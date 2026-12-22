@@ -13,7 +13,7 @@ import type { CouncilDraft } from '../council/useCouncil';
 import { Details } from '../details/Details';
 import { DiffView } from '../details/DiffView';
 import { Dock } from '../dock/Dock';
-import { approvalButton } from '../dock/dock-list';
+import { approvalButton, hasRows } from '../dock/dock-list';
 import type { DockList } from '../dock/dock-list';
 import { useDockKeys } from '../dock/useDockKeys';
 import { useGit } from '../git/useGit';
@@ -25,6 +25,7 @@ import { useCommentEditor } from '../review/useCommentEditor';
 import { useSplit } from '../runs/useSplit';
 import type { SplitDraft } from '../runs/useSplit';
 import { draftKeyOf, useChat } from '../screen/store';
+import { useDrawn } from '../screen/useDrawn';
 import type { Earlier } from '../transcript/EarlierMessages';
 import { Transcript } from '../transcript/Transcript';
 import { Trouble } from '../trouble/Trouble';
@@ -177,12 +178,29 @@ const useInterrupts = ({ snapshot, view, actions, agent, editor }: InterruptsOpt
   };
 };
 
+type DockOptions = {
+  ticket: Ticket;
+  actions: ConversationActions;
+  lists: readonly DockList[];
+  member?: string;
+};
+
+const useDock = ({ ticket, actions, lists, member }: DockOptions) => {
+  const run = useRun();
+
+  useDrawn({ dock: hasRows(lists), member });
+
+  return {
+    approval: approvalButton(ticket, () => run(() => actions.approve(ticket.stage))),
+    lists,
+  };
+};
+
 type OpenConversationProps = TroubleProps & { layout: ChatLayout; leave: () => void };
 
 const OpenConversation = ({ connection, layout, leave, ...props }: OpenConversationProps) => {
   const hex = useHex();
   const { chats } = useApp();
-  const run = useRun();
 
   const { snapshot, earlier } = useEarlierMessages(props.snapshot);
   const { ticket } = snapshot;
@@ -199,12 +217,9 @@ const OpenConversation = ({ connection, layout, leave, ...props }: OpenConversat
   const lists = useDockLists({ snapshot, view, actions, split, council, scope: git.scope, width });
   const editor = useEditor({ ticket, actions, split, council, git });
 
-  const dock = {
-    approval: approvalButton(ticket, () => run(() => actions.approve(ticket.stage))),
-    lists,
-  };
-
   const interrupts = useInterrupts({ snapshot, view, actions, agent, editor });
+
+  const dock = useDock({ ticket, actions, lists, member: opened.member });
 
   useConversationKeys({ opened, dock, ...interrupts });
   useDockKeys(dock);

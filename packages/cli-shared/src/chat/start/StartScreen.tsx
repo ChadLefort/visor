@@ -4,9 +4,11 @@ import { useHex } from '@visor/cli-shared/theme/colors';
 import type { Connection } from '../backend/live';
 import { editHints } from '../conversation/conversation-hints';
 import { Editing } from '../conversation/Editing';
-import { cancelMove } from '../conversation/interrupt';
-import { usePaneMoves } from '../keys/keys';
+import type { Editor } from '../conversation/editor';
+import { cancelMove, holdsEditor } from '../conversation/interrupt';
+import { usePaneHints, usePaneMoves } from '../keys/keys';
 import { useChat } from '../screen/store';
+import { useDrawn } from '../screen/useDrawn';
 import { recentGroups } from '../sidebar/chat-groups';
 import type { ChatGroup } from '../sidebar/chat-groups';
 import { Hints } from '../window/Hints';
@@ -39,16 +41,25 @@ const Starting = ({ content }: { content: string }) => {
   );
 };
 
-const StartEditing = ({ layout, width }: { layout: ChatLayout; width: number }) => {
-  const state = useChat((current) => current);
-  const editor = useTodoEditor()(state.editing);
+type EditHintsProps = { editor: Editor; width: number };
 
-  usePaneMoves('conversation', (current) => [cancelMove(current, editor)]);
+const StartEditHints = ({ editor, width }: EditHintsProps) => {
+  const state = useChat((current) => current);
+  const pane = usePaneHints(state.pane, state);
+  const hints = holdsEditor(state) ? editHints([cancelMove(state, editor)], editor) : pane;
+
+  return <Hints hints={hints} width={width} />;
+};
+
+const StartEditing = ({ layout, width }: { layout: ChatLayout; width: number }) => {
+  const editor = useTodoEditor()(useChat((state) => state.editing));
+
+  usePaneMoves('conversation', (state) => (holdsEditor(state) ? [cancelMove(state, editor)] : []));
 
   return (
     <box flexDirection="column" flexShrink={0} width={width}>
       <Editing editor={editor} layout={{ ...layout, columnWidth: width }} />
-      <Hints hints={editHints([cancelMove(state, editor)], editor)} width={width} />
+      <StartEditHints editor={editor} width={width} />
     </box>
   );
 };
@@ -65,12 +76,14 @@ export const StartScreen = ({ place, groups, connection, layout, leave }: StartS
   const chat = useNewChat(place);
   const editing = useChat((state) => state.editing !== undefined);
 
+  const recent = recentGroups(groups, RECENT);
+
+  useDrawn({ recent: recent.length > 0 });
+
   if (chat.starting !== undefined) return <Starting content={chat.starting} />;
 
   const { tall } = layout;
   const width = Math.min(WIDTH, layout.columnWidth);
-
-  const recent = recentGroups(groups, RECENT);
 
   return (
     <box flexDirection="column" flexGrow={1} alignItems="center">

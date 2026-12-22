@@ -17,7 +17,7 @@ type ConversationKeysOptions = Omit<InterruptOptions, 'agent'> & {
 };
 
 const agentMoves = ({ agent, beside }: Opened, state: ChatState): PaneMove[] => {
-  const { pane, diff, closeAgent, openAgent, write } = state;
+  const { pane, diff, closeAgent, openAgent } = state;
 
   if (!agent || diff || pane !== 'transcript') return [];
 
@@ -27,18 +27,12 @@ const agentMoves = ({ agent, beside }: Opened, state: ChatState): PaneMove[] => 
     if (next) openAgent(next.id);
   };
 
-  const leaveToWrite = () => {
-    closeAgent();
-    write();
-  };
-
   return [
     { key: 'q', label: 'Back', run: closeAgent },
     { key: 'esc', run: closeAgent },
     { key: 'H/L', label: agent.council ? 'Other members' : 'Other subagents' },
     { key: 'H', run: turn(-1) },
     { key: 'L', run: turn(1) },
-    ...(agent.council ? [{ key: 'ctrl+j', run: leaveToWrite }] : []),
   ];
 };
 

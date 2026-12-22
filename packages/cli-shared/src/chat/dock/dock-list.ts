@@ -59,6 +59,9 @@ export const OPENS: DockCell = { text: '▸', color: 'muted' };
 
 export const dockRows = ({ rows }: DockList) => rows.filter((row) => 'id' in row);
 
+export const hasRows = (lists: readonly DockList[]) =>
+  lists.some((list) => dockRows(list).length > 0);
+
 export const dockPlace = (lists: readonly DockList[], id?: string) => {
   const rows = lists.flatMap((list) => dockRows(list).map((row) => ({ list, row })));
 

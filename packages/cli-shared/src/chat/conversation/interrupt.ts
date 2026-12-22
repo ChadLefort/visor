@@ -16,6 +16,9 @@ export const stopAction = ({ source, shell }: ConversationView, actions: Convers
   return shell && (() => actions.stopShell(shell.requestId));
 };
 
+export const holdsEditor = ({ editing, pane }: ChatState) =>
+  editing !== undefined && pane === 'composer';
+
 export const cancelMove = ({ edit }: ChatState, editor?: Editor) => ({
   key: KEY,
   label: editor?.locked ? 'Close' : 'Cancel',
@@ -34,12 +37,12 @@ export const interruptMove = (
   state: ChatState,
   { agent, asking, editor, stop, clear }: InterruptOptions,
 ): PaneMove | undefined => {
-  const { key, diff, pane, openDiff, closeAgent, editing } = state;
+  const { key, diff, pane, openDiff, closeAgent } = state;
 
   const typed =
     pane === 'composer' && !asking && boxFilled(state, draftKeyOf({ key, agent: agent?.id }));
 
-  if (editing) return cancelMove(state, editor);
+  if (holdsEditor(state)) return cancelMove(state, editor);
 
   if (diff) return { key: KEY, run: () => openDiff(undefined) };
 

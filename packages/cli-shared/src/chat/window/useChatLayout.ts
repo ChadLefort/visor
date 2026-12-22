@@ -1,15 +1,19 @@
 import { useTerminalDimensions } from '@opentui/react';
+import { useLayoutEffect } from 'react';
 
-import { useChat } from '../screen/store';
+import { useChat, useChatStore } from '../screen/store';
 import { chatLayout } from './layout';
 
 export const useChatLayout = () => {
-  const size = useTerminalDimensions();
+  const store = useChatStore();
+  const { width, height } = useTerminalDimensions();
   const sidebar = useChat((state) => state.sidebar);
   const details = useChat((state) => state.details);
   const focused = useChat((state) => state.focused);
   const pane = useChat((state) => state.pane);
   const fresh = useChat((state) => state.key === undefined);
 
-  return chatLayout(size, { sidebar, details, focused, pane, fresh });
+  useLayoutEffect(() => store.getState().resize({ width, height }), [store, width, height]);
+
+  return chatLayout({ width, height }, { sidebar, details, focused, pane, fresh });
 };

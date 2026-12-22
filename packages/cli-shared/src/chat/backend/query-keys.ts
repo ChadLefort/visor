@@ -34,6 +34,8 @@ export const answerKey = (path: string) => [CHAT, 'answer', ...path.split(/[/?]/
 
 export const answersOf = (route: string) => answerKey(route.split('/:', 1)[0] ?? route);
 
+export const gitActionKey = (chat: string) => [CHAT, 'git-action', chat] as const;
+
 export const GIT_READS = ['status', 'diff', 'history', 'file'] as const;
 
 type GitRead = (typeof GIT_READS)[number];

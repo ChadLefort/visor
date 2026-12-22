@@ -32,12 +32,12 @@ type SendOptions = {
   leave: () => void;
 };
 
-const useCommandTools = (key: string, wanted: boolean) => ({
+const useCommandTools = (ticket: Ticket, wanted: boolean) => ({
   skills: useSkills(wanted),
-  models: useModelCatalog(`${ticketPath(key)}/models`, wanted).data?.models,
-  links: useExternalLinks(key, wanted),
+  models: useModelCatalog(`${ticketPath(ticket.key)}/models`, wanted).data?.models,
+  links: useExternalLinks(ticket, wanted),
   browse: useBrowse(),
-  showThinking: useShowThinking(key),
+  showThinking: useShowThinking(ticket.key),
 });
 
 const useDeliver = (draftKey: string, ticket: Ticket) => {
@@ -64,7 +64,7 @@ export const useSend = (options: SendOptions) => {
   const run = useRun();
   const { toast } = useToast();
   const slashing = useChat((state) => (state.drafts[draftKey] ?? '').startsWith('/'));
-  const tools = useCommandTools(snapshot.ticket.key, slashing);
+  const tools = useCommandTools(snapshot.ticket, slashing);
 
   const box = useBoxCommands(draftKey, leave);
   const deliver = useDeliver(draftKey, snapshot.ticket);

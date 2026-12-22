@@ -527,3 +527,39 @@ test('History offers the actions of the commit with the cursor before one is cho
   await click('r Actions');
   await sees('Copy SHA');
 });
+
+test('a commit still running when you come back keeps its message locked', async () => {
+  let finish = () => {};
+
+  const { click, press, enter, type, sees, gone, postedAll } = await open({
+    [ACTION]: () =>
+      new Promise((resolve) => {
+        finish = () => resolve(fixtures.results.done);
+      }),
+  });
+
+  await press('c');
+  await sees('Commit 1 staged file');
+  await type('Add the banner');
+  await enter();
+  await sees('Committing...');
+  await press('p', { ctrl: true });
+  await sees('Switch chats');
+  await type('New chat');
+  await enter();
+  await sees('enter Start');
+  await press('p', { ctrl: true });
+  await sees('Switch chats');
+  await type('Fix the login');
+  await click('Fix the login redirect');
+  await sees('Reply to Visor');
+  await press('g', { ctrl: true });
+  await sees('m More');
+  await press('c');
+  await sees('Committing...');
+  await enter();
+  finish();
+  await sees('Press u to undo it.');
+  await gone('Committing...');
+  expect(await postedAll(ACTION, 1)).toHaveLength(1);
+});

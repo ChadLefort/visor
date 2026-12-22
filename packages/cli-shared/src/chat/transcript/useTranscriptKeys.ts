@@ -104,22 +104,13 @@ export const useTranscriptKeys = (options: TranscriptKeysOptions) => {
     ];
   };
 
-  const write = (state: ChatState) =>
-    writeMove({
-      write: () => {
-        if (speaker?.council) state.closeAgent();
-
-        state.write();
-      },
-    });
-
   usePaneMoves(
     'transcript',
     (state) => [
       STEPS,
       ...(speaker ? withoutHints(rowMoves(state)) : rowMoves(state)),
       leaderMove(state),
-      write(state),
+      writeMove(state),
       ...turnMoves(state),
     ],
     (event: KeyEvent) => {

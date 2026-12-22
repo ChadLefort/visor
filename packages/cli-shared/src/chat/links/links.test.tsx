@@ -170,3 +170,30 @@ test('/progress closes the checklist and opens it again', async () => {
   await chat.enter();
   await chat.sees('Bake the cake');
 });
+
+test('/jira opens the ticket linked now, also right after another one was', async () => {
+  let ticket = 'PROJ-1';
+
+  chat = await ready(
+    conversationFixture({ ticket: { ...chatTicket, linkedTicket: { key: ticket } } }),
+    {
+      '/api/tickets/chat-1/links': () => ({
+        jira: available(`https://aperture.example.test/browse/${ticket}`),
+        github: unavailable,
+      }),
+    },
+  );
+
+  await chat.type('/jira');
+  await chat.sees('Open the Jira ticket');
+  ticket = 'PROJ-2';
+  chat.show(
+    conversationFixture({
+      ticket: { ...chatTicket, summary: 'Portal gun misfires', linkedTicket: { key: ticket } },
+    }),
+  );
+  await chat.sees('Portal gun misfires');
+  await chat.sees('Open the Jira ticket');
+  await chat.enter();
+  await chat.opened('/jira/PROJ-2');
+});

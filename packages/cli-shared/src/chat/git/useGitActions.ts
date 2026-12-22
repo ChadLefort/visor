@@ -1,4 +1,5 @@
-import { useQueryClient } from '@tanstack/react-query';
+import { hashKey, useMutation, useMutationState, useQueryClient } from '@tanstack/react-query';
+import type { MutationState } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
 import { useToast } from '@visor/cli-shared/components/Toast';
 import { errorMessage } from '@visor/cli-shared/error-message';
@@ -8,7 +9,7 @@ import { useRef, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 
 import { gitActions } from '../backend/actions';
-import { GIT_READS, gitReadKey } from '../backend/query-keys';
+import { GIT_READS, gitActionKey, gitReadKey } from '../backend/query-keys';
 import { useRun } from '../conversation/useRun';
 import { movesFiles } from './changed-files';
 import { useAsking } from './useAsking';
@@ -89,33 +90,31 @@ const useAsides = ({ calls, refresh, undo, setUndo }: AsidesOptions) => {
   };
 };
 
-type Settle = ReturnType<typeof useSettle>['settle'];
+type LineOptions = Pick<AsidesOptions, 'calls' | 'refresh'> & {
+  chat: string;
+  settle: ReturnType<typeof useSettle>['settle'];
+};
 
-const useLine = (
-  calls: AsidesOptions['calls'],
-  settle: Settle,
-  refresh: AsidesOptions['refresh'],
-) => {
+const useLine = ({ chat, calls, settle, refresh }: LineOptions) => {
   const { toast } = useToast();
-  const [pending, setPending] = useState<readonly GitAction['kind'][]>([]);
-  const line = useRef<Promise<unknown>>(undefined);
+  const mutationKey = gitActionKey(chat);
 
-  const act = (request: GitActionRequest) => {
-    setPending((kinds) => [...kinds, request.action.kind]);
+  const { mutate } = useMutation({
+    mutationKey,
+    scope: { id: hashKey(mutationKey) },
+    mutationFn: (request: GitActionRequest) => calls.act(request),
+    onSuccess: settle,
+    onError: (error) => toast(errorMessage(error), 'error'),
+    onSettled: () => {
+      void refresh();
+    },
+  });
 
-    line.current = Promise.resolve(line.current).then(() =>
-      calls
-        .act(request)
-        .then((result) => settle(result, request))
-        .catch((error: unknown) => toast(errorMessage(error), 'error'))
-        .finally(() => {
-          setPending((kinds) => kinds.slice(1));
-          void refresh();
-        }),
-    );
-  };
+  const pending = useMutationState<MutationState<unknown, Error, GitActionRequest>>({
+    filters: { mutationKey, status: 'pending' },
+  });
 
-  return { act, pending };
+  return { act: mutate, pending: pending.flatMap(({ variables }) => variables?.action.kind ?? []) };
 };
 
 export const useGitActions = (chat: string, onDone: (action: GitAction) => void) => {
@@ -145,7 +144,7 @@ export const useGitActions = (chat: string, onDone: (action: GitAction) => void)
       GIT_READS.map((read) => client.invalidateQueries({ queryKey: gitReadKey(read, chat) })),
     );
 
-  const { act, pending } = useLine(calls, settle, refresh);
+  const { act, pending } = useLine({ chat, calls, settle, refresh });
   const asides = useAsides({ calls, refresh, undo, setUndo });
 
   const run = (action: GitAction) => {

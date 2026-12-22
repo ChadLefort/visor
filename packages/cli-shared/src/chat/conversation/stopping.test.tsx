@@ -177,3 +177,30 @@ test('while something is written elsewhere, ctrl+c closes that, says so, and the
   await press('c', { ctrl: true });
   expect(await sent('stop')).toEqual({});
 });
+
+test('an editor over a subagent says what its keys do', async () => {
+  const { click, frame, press, sees } = await open({
+    agents: [
+      {
+        id: 'a1',
+        role: 'reviewer',
+        assignment: 'Check the fix',
+        agentName: 'tester',
+        status: 'running',
+        statusLabel: 'Working',
+      },
+    ],
+  });
+
+  await click('Check the fix');
+  await sees('Other subagents');
+  await press('i');
+  await sees('enter Steer');
+  await press('k', { ctrl: true });
+  await press(' ');
+  await press('w');
+  await click('Add a todo...');
+  await sees('What needs doing?');
+  await sees('ctrl+c Cancel');
+  expect(await frame()).not.toContain('Steer');
+});

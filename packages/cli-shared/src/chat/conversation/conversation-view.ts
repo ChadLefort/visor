@@ -59,6 +59,7 @@ export const openedAgent = ({ agents, members, source }: ConversationView, id?: 
 
   return {
     agent,
+    member: agent.id,
     beside: members.filter((each) => each.council === agent.council),
     title: member && `${memberName(member, council)}, ${agentName(agent)}`,
   };

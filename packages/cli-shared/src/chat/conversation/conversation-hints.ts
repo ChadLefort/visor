@@ -70,7 +70,9 @@ export const composerHints = (
   const interrupt = interruptMove(state, options);
   const leave = hintsOf(interrupt ? [interrupt] : []);
 
-  if (agent && state.mode === 'insert') return agentHints(state, agent, leave);
+  if (state.editing) return editHints(leave, editor);
 
-  return state.editing ? editHints(leave, editor) : messageHints(state, asking, box);
+  return agent && state.mode === 'insert'
+    ? agentHints(state, agent, leave)
+    : messageHints(state, asking, box);
 };

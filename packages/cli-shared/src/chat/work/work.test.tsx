@@ -304,3 +304,30 @@ test('a refused todo keeps its text while another one is being written', async (
   await sees('New todo');
   await sees('Water the potato');
 });
+
+test('a todo being written on a new chat leaves the recent chats their own keys', async () => {
+  const waiting = { ...chatTicket, key: 'chat-2', summary: 'Second chat' };
+
+  const { click, press, sees, gone, frame } = await openWork(
+    {},
+    { chats: [chatTicket, { ...waiting, status: 'approval' }] },
+  );
+
+  await press('ESCAPE');
+  await gone('Your tickets and todos');
+  await press('k', { ctrl: true });
+  await press(' ');
+  await sees('New chat');
+  await press('n');
+  await sees('enter Start');
+  await press('k', { ctrl: true });
+  await press(' ');
+  await press('w');
+  await click('Add a todo...');
+  await sees('What needs doing?');
+  await press('k', { ctrl: true });
+  await sees('enter Open');
+  expect(await frame()).not.toContain('ctrl+c Cancel');
+  await press('i');
+  await sees('ctrl+c Cancel');
+});

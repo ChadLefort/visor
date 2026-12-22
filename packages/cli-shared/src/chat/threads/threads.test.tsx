@@ -382,3 +382,25 @@ test('a message that comes back keeps its id when a comment is sent before it go
   expect(again).toEqual(first);
   expect(contentOf(comment)).toContain('Why three?');
 });
+
+test('ctrl+c in the diff closes it or stops the reply, and keeps a half-written comment', async () => {
+  const { click, gone, press, sees, sent, show, type } = await openFile();
+  const ticket = { ...chatTicket, repository: '/work/app', status: 'running' as const };
+
+  await click('const more = 3;');
+  await press('r');
+  await sees(EDITOR);
+  await type('Half a thought');
+  await sees('Half a thought');
+  await press('k', { ctrl: true });
+  await sees('j/k Move');
+  await press('c', { ctrl: true });
+  await gone('const more = 3;');
+  await sees('Half a thought');
+
+  show(conversationFixture({ ticket }));
+  await sees('ctrl+c Stop');
+  await press('c', { ctrl: true });
+  expect(await sent('stop')).toEqual({});
+  await sees('Half a thought');
+});

@@ -1,6 +1,6 @@
 import type { ChatPane } from '../screen/store';
 
-type Size = { width: number; height: number };
+export type Size = { width: number; height: number };
 
 type Panels = {
   sidebar?: boolean;

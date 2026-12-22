@@ -9,7 +9,7 @@ type CopyTicketProps = { ticket: Ticket; onLeave: () => void };
 
 export const CopyTicket = ({ ticket, onLeave }: CopyTicketProps) => {
   const copy = useCopy();
-  const jira = useExternalLinks(ticket.key, ticket.source === 'jira')?.jira;
+  const jira = useExternalLinks(ticket, ticket.source === 'jira')?.jira;
 
   return (
     <Picker

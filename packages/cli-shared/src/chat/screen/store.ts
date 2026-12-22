@@ -18,8 +18,11 @@ import { createSetup } from '../start/setup';
 import type { SetupState } from '../start/setup';
 import { createSent } from '../threads/sent';
 import type { SentState } from '../threads/sent';
+import type { Size } from '../window/layout';
 import { createDrafts } from './drafts';
 import type { DraftState } from './drafts';
+import { landing, readsMember } from './landing';
+import type { Drawn } from './landing';
 
 export type ChatPane = 'composer' | 'transcript' | 'dock' | 'sidebar' | 'details';
 
@@ -106,6 +109,8 @@ type ChatValues = {
   folds: Record<string, boolean>;
   selected: Partial<Record<ChatPane, string>>;
   latest: number;
+  size: Size;
+  drawn: Drawn;
 };
 
 type ChatMoves = {
@@ -129,6 +134,8 @@ type ChatMoves = {
   fold: (rows: Record<string, boolean>) => void;
   select: (pane: ChatPane, id: string | undefined) => void;
   toLatest: () => void;
+  resize: (size: Size) => void;
+  draws: (drawn: Drawn) => void;
 };
 
 export type ChatState = ChatValues &
@@ -190,76 +197,109 @@ const edited = (
   };
 };
 
-const writing = ({ editing, diff }: ChatValues): Partial<ChatValues> => ({
+const writing = (state: ChatState): Partial<ChatValues> => ({
   pane: 'composer',
-  diff: editing && diff,
+  diff: state.editing && state.diff,
+  agent: readsMember(state) ? undefined : state.agent,
 });
+
+const chatOpened = ({ key: before, drawn }: ChatValues, key?: string) => ({
+  ...CHAT_OPENED,
+  key,
+  drawn: key === before ? drawn : {},
+});
+
+type Change = Partial<ChatState> | ((state: ChatState) => Partial<ChatState>);
+
+const landed = (set: SetChat) => (change: Change) =>
+  set((state) => {
+    const changed = typeof change === 'function' ? change(state) : change;
+
+    return { ...changed, ...landing({ ...state, ...changed }) };
+  });
 
 const fromTheEnd = ({ selected }: ChatValues): Partial<ChatValues> => ({
   pane: 'transcript',
   selected: { ...selected, transcript: undefined },
 });
 
+type PanelMoves = Pick<ChatState, 'showTab' | 'showDetails' | 'showSidebar' | 'toggleFocused'>;
+
+const createPanels = (set: SetChat): PanelMoves => ({
+  showTab: (tab) =>
+    set(({ tab: before, selected }) => ({
+      tab,
+      details: true,
+      focused: false,
+      pane: 'details',
+      selected: tab === before ? selected : { ...selected, details: undefined },
+    })),
+  showDetails: (details, pane) =>
+    set((state) => ({
+      details,
+      focused: false,
+      pane: pane ?? (!details && state.pane === 'details' ? 'composer' : state.pane),
+    })),
+  showSidebar: (sidebar) =>
+    set(() => ({ sidebar, focused: false, pane: sidebar ? 'sidebar' : 'composer' })),
+  toggleFocused: () =>
+    set(({ focused, pane }) => ({
+      focused: !focused,
+      pane: pane === 'sidebar' || pane === 'details' ? 'composer' : pane,
+    })),
+});
+
 export const createChatStore = ({ key, ...choices }: ChatStart) =>
-  createStore<ChatState>()((set) => ({
-    ...CHAT_OPENED,
-    key,
-    ...createDrafts(set),
-    ...createAttached(set),
-    ...createSent(set),
-    ...createAsides(set),
-    ...createSetup(set),
-    ...createLineCursor(set),
-    ...createList(set),
-    ...createAlerts(set),
-    ...choices,
-    ...createVim(set),
-    focused: false,
-    latest: 0,
-    toLatest: () => set(({ latest }) => ({ latest: latest + 1 })),
-    openChat: (key, row) =>
-      set({ ...CHAT_OPENED, key, ...(row ? { pane: 'dock', selected: { dock: row } } : {}) }),
-    newChat: () => set({ ...CHAT_OPENED, key: undefined }),
-    openAgent: (agent) =>
-      set((state) => ({ ...fromTheEnd(state), agent, diff: undefined, overlay: undefined })),
-    closeAgent: () => set((state) => ({ ...fromTheEnd(state), agent: undefined })),
-    openDock: () => set({ pane: 'dock', agent: undefined, diff: undefined }),
-    edit: (editing, text = '') => set((state) => edited(state, editing, text)),
-    openDiff: (diff) =>
-      set({
-        diff,
-        lineCursor: diff?.card ? { file: diff.path ?? '', card: diff.card } : undefined,
-        agent: undefined,
-        pane: diff ? 'transcript' : 'details',
-      }),
-    focus: (pane) => set(pane === 'composer' ? writing : { pane }),
-    write: () => set((state) => ({ ...writing(state), mode: 'insert' })),
-    showTab: (tab) =>
-      set(({ tab: before, selected }) => ({
-        tab,
-        details: true,
-        focused: false,
-        pane: 'details',
-        selected: tab === before ? selected : { ...selected, details: undefined },
-      })),
-    showDetails: (details, pane) =>
-      set((state) => ({
-        details,
-        focused: false,
-        pane: pane ?? (!details && state.pane === 'details' ? 'composer' : state.pane),
-      })),
-    showSidebar: (sidebar) =>
-      set({ sidebar, focused: false, pane: sidebar ? 'sidebar' : 'composer' }),
-    toggleFocused: () =>
-      set(({ focused, pane }) => ({
-        focused: !focused,
-        pane: pane === 'sidebar' || pane === 'details' ? 'composer' : pane,
-      })),
-    open: (overlay, target) => set({ overlay, target }),
-    setLeader: (leader) => set({ leader }),
-    fold: (rows) => set(({ folds }) => ({ folds: { ...folds, ...rows } })),
-    select: (pane, id) => set(({ selected }) => ({ selected: { ...selected, [pane]: id } })),
-  }));
+  createStore<ChatState>()((setState) => {
+    const set = landed(setState);
+
+    return {
+      ...CHAT_OPENED,
+      key,
+      ...createDrafts(set),
+      ...createAttached(set),
+      ...createSent(set),
+      ...createAsides(set),
+      ...createSetup(set),
+      ...createLineCursor(set),
+      ...createList(set),
+      ...createAlerts(set),
+      ...choices,
+      ...createVim(set),
+      focused: false,
+      latest: 0,
+      size: { width: 0, height: 0 },
+      drawn: {},
+      resize: (size) => set({ size }),
+      draws: (drawn) => set({ drawn }),
+      toLatest: () => set(({ latest }) => ({ latest: latest + 1 })),
+      openChat: (key, row) =>
+        set((state) => ({
+          ...chatOpened(state, key),
+          ...(row ? { pane: 'dock', selected: { dock: row } } : {}),
+        })),
+      newChat: () => set(chatOpened),
+      openAgent: (agent) =>
+        set((state) => ({ ...fromTheEnd(state), agent, diff: undefined, overlay: undefined })),
+      closeAgent: () => set((state) => ({ ...fromTheEnd(state), agent: undefined })),
+      openDock: () => set({ pane: 'dock', agent: undefined, diff: undefined }),
+      edit: (editing, text = '') => set((state) => edited(state, editing, text)),
+      openDiff: (diff) =>
+        set({
+          diff,
+          lineCursor: diff?.card ? { file: diff.path ?? '', card: diff.card } : undefined,
+          agent: undefined,
+          pane: diff ? 'transcript' : 'details',
+        }),
+      focus: (pane) => set(pane === 'composer' ? writing : { pane }),
+      write: () => set((state) => ({ ...writing(state), mode: 'insert' })),
+      ...createPanels(set),
+      open: (overlay, target) => set({ overlay, target }),
+      setLeader: (leader) => set({ leader }),
+      fold: (rows) => set(({ folds }) => ({ folds: { ...folds, ...rows } })),
+      select: (pane, id) => set(({ selected }) => ({ selected: { ...selected, [pane]: id } })),
+    };
+  });
 
 export type ChatStore = ReturnType<typeof createChatStore>;
 

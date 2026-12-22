@@ -3,6 +3,7 @@ import { useApp } from '@visor/cli-shared/app/context';
 import { currentTheme, useThemeStore } from '@visor/cli-shared/theme/appearance';
 import { apiPath } from '@visor/shared/api/api-paths';
 import { STAGE_COLORS } from '@visor/shared/appearance/stage-colors';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { ticketPath } from '@visor/shared/chats/ticket-path';
 import { ExternalLinkSchema } from '@visor/shared/ci/external-links';
 import { GithubPullDetailSchema, parsePullPrefix } from '@visor/shared/github/github';
@@ -11,7 +12,8 @@ import { JiraIssueDetailSchema } from '@visor/shared/jira/jira-panel';
 import * as z from 'zod/mini';
 
 import type { ChatBackend } from '../backend/client';
-import { answerQuery, useRead } from '../backend/useRead';
+import { answerKey } from '../backend/query-keys';
+import { answerQuery } from '../backend/useRead';
 
 const LinksSchema = z.object({ jira: ExternalLinkSchema, github: ExternalLinkSchema });
 
@@ -25,8 +27,16 @@ export const useStageColor = () => {
   return (stage: WorkStage) => palette[STAGE_COLORS[stage]];
 };
 
-export const useExternalLinks = (key: string, wanted: boolean) =>
-  useRead({ path: `${ticketPath(key)}/links`, schema: LinksSchema, wanted });
+export const useExternalLinks = (ticket: Ticket, wanted: boolean) => {
+  const path = `${ticketPath(ticket.key)}/links`;
+
+  return useQuery({
+    ...answerQuery(useApp().chats, { path, schema: LinksSchema }),
+    queryKey: [...answerKey(path), ticket.linkedTicket?.key ?? '', ticket.pullRequest?.url ?? ''],
+    enabled: wanted,
+    staleTime: STALE,
+  }).data;
+};
 
 const issueOptions = (chats: ChatBackend, key: string) => ({
   ...answerQuery(chats, { path: apiPath('jiraIssue', { key }), schema: JiraIssueDetailSchema }),

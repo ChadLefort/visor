@@ -1,0 +1,193 @@
+import { afterEach, expect, test } from 'bun:test';
+
+import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
+import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
+
+import { chatTicket, conversationFixture, dashboardFixture } from '../backend/conversation.fixture';
+import { openDiffChat } from '../review/diff-chat.fixture';
+import { openChat } from './chat-driver.fixture';
+
+let chat: Awaited<ReturnType<typeof openChat>> | undefined;
+
+afterEach(async () => {
+  await chat?.close();
+  chat = undefined;
+});
+
+const open = async (changes: Partial<ConversationSnapshot> = {}) => {
+  chat = await openChat(conversationFixture(changes));
+  await chat.sees('Reply to Visor...');
+
+  return chat;
+};
+
+const MEMBER: StageAgentProgress = {
+  id: 'a1',
+  role: 'reviewer',
+  assignment: 'Check the fix',
+  council: 'run',
+  agentName: 'tester',
+  status: 'running',
+  statusLabel: 'Working',
+};
+
+const openMember = async () => {
+  const opened = await open({
+    council: {
+      runs: [
+        {
+          id: 'run',
+          council: 'review',
+          request: 'Check the fix',
+          mode: 'review',
+          phase: 'workers',
+          members: [
+            {
+              role: 'worker',
+              number: 1,
+              slot: 'w1',
+              state: 'running',
+              agent: 'a1',
+              agentName: 'tester',
+            },
+          ],
+          reviews: [],
+          startedAt: 0,
+        },
+      ],
+    },
+    agents: [MEMBER],
+  });
+
+  await opened.sees('Council: review');
+  await opened.press('k', { ctrl: true });
+  await opened.press('j');
+  await opened.enter();
+  await opened.sees('Worker 1, tester');
+  await opened.sees('q Back');
+
+  return opened;
+};
+
+const WAITING = conversationFixture({
+  ticket: { ...chatTicket, status: 'running' },
+  pending: [{ id: '1', text: 'Run the tests', images: 0, mode: 'steer' }],
+});
+
+test('typing goes to the message box after a diff whose details have no room', async () => {
+  chat = await openDiffChat({
+    ticket: {
+      agentComments: [
+        {
+          id: 'c-1',
+          path: 'src/login.ts',
+          line: 2,
+          endLine: 2,
+          text: 'Shorter?',
+          at: '2026-12-20T10:00:00.000Z',
+        },
+      ],
+    },
+  });
+
+  const { click, press, sees, type } = chat;
+
+  await click('src/login.ts:2');
+  await sees('Shorter?');
+  await press('q');
+  await sees('enter Send');
+  await type('Looks good');
+  await sees('Looks good');
+});
+
+test('typing goes to the message box once the focused details lose their room', async () => {
+  const linkedTickets = [{ key: 'PROJ-1' }, { key: 'PROJ-2' }];
+
+  const { press, resize, rightClick, sees, type } = await open({
+    ticket: { ...chatTicket, linkedTickets },
+  });
+
+  await resize(120);
+  await rightClick('PROJ-2');
+  await sees('j/k Move');
+  await resize(90);
+  await sees('enter Send');
+  await press('h');
+  await type('ello');
+  await sees('hello');
+});
+
+test('Space i leaves a council member to write to the chat', async () => {
+  const { gone, press, sees, type } = await openMember();
+
+  await press(' ');
+  await sees('Subagents and runs');
+  await press('i');
+  await gone('Worker 1, tester');
+  await type('Thanks');
+  await sees('Thanks');
+});
+
+test('i in the details leaves a council member to write to the chat', async () => {
+  const { gone, press, sees, type } = await openMember();
+
+  await press('TAB');
+  await gone('q Back');
+  await press('i');
+  await gone('Worker 1, tester');
+  await type('Thanks');
+  await sees('Thanks');
+});
+
+test('an editor opened over a council member gives its keys back', async () => {
+  const { click, gone, press, sees } = await openMember();
+
+  await press(' ');
+  await press('w');
+  await click('Add a todo...');
+  await sees('What needs doing?');
+  await press('c', { ctrl: true });
+  await gone('What needs doing?');
+  await press('ESCAPE');
+  await gone('Your tickets and todos');
+  await sees('q Back');
+  await press('q');
+  await gone('Worker 1, tester');
+});
+
+test('a list that empties behind a pop-up leaves you in the message box', async () => {
+  chat = await openChat(WAITING);
+
+  const { gone, press, sees, show, type } = chat;
+
+  await sees('Run the tests');
+  await press('k', { ctrl: true });
+  await press('j');
+  await sees('enter Send now');
+  await press('p', { ctrl: true });
+  await sees('Switch chats');
+  show(conversationFixture());
+  await gone('Run the tests');
+  await press('ESCAPE');
+  await gone('Switch chats');
+  await sees('enter Send');
+  await type('Next');
+  await sees('Next');
+});
+
+test('a new chat without recent ones keeps the keys in its message box', async () => {
+  chat = await openChat(conversationFixture(), undefined, dashboardFixture({ chats: [] }));
+
+  const { frame, press, sees, type } = chat;
+
+  await sees('Reply to Visor...');
+  await press('k', { ctrl: true });
+  await press(' ');
+  await sees('New chat');
+  await press('n');
+  await sees('enter Start');
+  await press('k', { ctrl: true });
+  await type('Look');
+  await sees('Look');
+  expect(await frame()).toContain('enter Start');
+});
