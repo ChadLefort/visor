@@ -57,7 +57,7 @@ const fakeCli = async () => {
   return {
     vms: createVms(root, {
       wake: async () => {},
-      removed: async () => {},
+      deleteVm: async () => ({ removed: true }),
     }),
     folder,
     refusing,

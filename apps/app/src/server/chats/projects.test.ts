@@ -1,5 +1,14 @@
 import { expect, it } from 'bun:test';
-import { mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises';
+import {
+  chmod,
+  mkdir,
+  mkdtemp,
+  readFile,
+  realpath,
+  rm,
+  symlink,
+  writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, relative } from 'node:path';
 
@@ -469,5 +478,61 @@ it('keeps a stored project or worktree directory the rules refuse, but uses neit
   } finally {
     await app.close();
     await rm(home, { recursive: true, force: true });
+  }
+});
+
+it('puts the projects of a deleted VM back on this computer, and no others', async () => {
+  const directory = await realpath(await mkdtemp(join(tmpdir(), 'pi-project-vm-')));
+  const [site, docs] = [join(directory, 'site'), join(directory, 'docs')];
+  const cli = join(directory, 'visor');
+  const { VISOR_CLI_PATH } = process.env;
+
+  for (const path of [site, docs]) await Bun.spawn(['git', 'init', '--quiet', path]).exited;
+
+  const config = { ...loadConfig({}), database: join(directory, 'profile', 'state.sqlite') };
+  const { options } = createFixtureModels();
+  const app = await openFixtureApplication({ config, modelOptions: options });
+
+  await Bun.write(
+    cli,
+    `#!/bin/sh
+cat > /dev/null
+case "$2" in
+  list) echo '{"ok":true,"result":[]}' ;;
+  remove) echo '{"ok":true,"result":{"removed":true}}' ;;
+esac
+`,
+  );
+  await chmod(cli, 0o755);
+  process.env.VISOR_CLI_PATH = cli;
+
+  try {
+    await app.projects.addProjects({ paths: [site, docs] });
+
+    for (const [path, vm] of [
+      [site, directory],
+      [docs, docs],
+    ] as const) {
+      await app.projects.editProject(
+        parseEditProject({ path, name: basename(path), color: 'default', icon: 'auto', vm }),
+      );
+    }
+
+    await app.vms.act('remove', directory);
+
+    const chosen = ((await app.dashboard()).projects ?? []).map(({ path, vm }) => [path, vm]);
+
+    expect(new Map(chosen as [string, string | undefined][])).toEqual(
+      new Map([
+        [site, undefined],
+        [docs, docs],
+      ]),
+    );
+  } finally {
+    if (VISOR_CLI_PATH === undefined) delete process.env.VISOR_CLI_PATH;
+    else process.env.VISOR_CLI_PATH = VISOR_CLI_PATH;
+
+    await app.close();
+    await rm(directory, { recursive: true, force: true });
   }
 });

@@ -8,8 +8,9 @@ import { hc } from 'hono/client';
 import type { VmsApp } from '~/server/vms/route';
 import { conversation, conversations, keyed } from '~/web/data/conversations';
 import { useInstalledTools } from '~/web/data/installed-tools';
+import { refreshDashboard } from '~/web/data/update-dashboard';
 
-const vms = hc<VmsApp>('/api').vms;
+export const vms = hc<VmsApp>('/api').vms;
 
 export const VMS_KEY = ['vms'] as const;
 
@@ -52,6 +53,17 @@ export const useStartAgain = (key: string) => {
     mutationFn: () => call(conversation['start-again'].$post(keyed(key))),
     onError: (error) => toast.error("Couldn't start the VM", { error }),
     onSettled: () => client.invalidateQueries({ queryKey: VMS_KEY }),
+  });
+};
+
+export const useDeleteVm = () => {
+  const client = useQueryClient();
+
+  return useMutation({
+    mutationFn: (folder: string) =>
+      call(vms[':action'].$post({ param: { action: 'remove' }, json: { folder } })),
+    onSuccess: () =>
+      Promise.all([refreshDashboard(client), client.invalidateQueries({ queryKey: VMS_KEY })]),
   });
 };
 

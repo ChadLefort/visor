@@ -15,11 +15,9 @@ import type { MadeWorktree, MadeWorktrees } from './made-worktrees';
 import { hasPassword } from './passwords';
 import type { ReadUsage } from './shown-here';
 import type { VmChatStarts } from './start';
+import { statusIn, uncommitted } from './unsaved';
 import { requireCommitted } from './worktree';
 import type { retireVmWorktree } from './worktree';
-
-const ChangesSchema = z.array(z.object({ path: z.string() }));
-const ChangedSchema = z.object({ staged: ChangesSchema, unstaged: ChangesSchema });
 
 type Options = {
   profile: string;
@@ -59,15 +57,13 @@ const reach = async (
 };
 
 const refuseUnsaved = async (guest: Guest, { path }: MadeWorktree) => {
-  const status = await guest.request(`/api/git/status?${new URLSearchParams({ folder: path })}`);
-  const { staged, unstaged } = z.parse(ChangedSchema, await status.json());
-  const files = new Set([...staged, ...unstaged].map((change) => change.path)).size;
+  const { changed } = await statusIn(guest, path);
 
-  if (!files) return;
+  if (!changed) return;
 
   throw new RequestError(
     'invalid-request',
-    `Removing this chat deletes its VM, where ${files === 1 ? '1 changed file isn’t' : `${files} changed files aren’t`} committed. Commit or discard ${files === 1 ? 'it' : 'them'} first.`,
+    `Removing this chat deletes its VM, where ${uncommitted(changed)}`,
   );
 };
 

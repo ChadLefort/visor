@@ -48,15 +48,27 @@ export const createVmPorts = ({ profile, owners, vms }: Options) => {
     return range;
   };
 
-  let giving: Promise<unknown> = Promise.resolve();
+  let working: Promise<unknown> = Promise.resolve();
 
-  return (vm: string): Promise<PortRange> => {
-    const given = giving.then(() => give(vm));
+  const inTurn = <T>(work: () => Promise<T>) => {
+    const done = working.then(work);
 
-    giving = given.catch(() => undefined);
+    working = done.catch(() => undefined);
 
-    return given;
+    return done;
+  };
+
+  return {
+    portsOf: (vm: string) => inTurn(() => give(vm)),
+    forgetGone: () =>
+      inTurn(async () => {
+        const saved = await readSaved(path, PortRangeSchema);
+        const existing = new Set((await vms()).map(({ name }) => name));
+        const kept = saved.filter(([name]) => existing.has(name));
+
+        if (kept.length < saved.length) await writeSaved(path, Object.fromEntries(kept));
+      }),
   };
 };
 
-export type VmPorts = ReturnType<typeof createVmPorts>;
+export type VmPorts = ReturnType<typeof createVmPorts>['portsOf'];

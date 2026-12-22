@@ -616,3 +616,30 @@ test('a commit that finishes while you are away names its chat, and can be undon
 
   expect(await postedAll(GIT_ROUTES.undo.path, 1)).toEqual([{ id: 'undo-id', override: false }]);
 });
+
+test('a chat in a VM brings its commits back, and says which branch they are on', async () => {
+  const vm = {
+    name: 'devvm-app',
+    folder: '/work/app',
+    clone: true,
+    running: true,
+    network: 'allowlist',
+    image: 'base',
+    desktop: false,
+  };
+
+  const { press, click, sees, posted } = await open(
+    {
+      '/api/tools': { vm: true },
+      '/api/vms': [vm],
+      '/api/vms/bring-back': { message: 'Brought back devvm/main (1 commit)' },
+    },
+    {},
+    { vm: '/work/app', workspaceRuntime: 'vm' },
+  );
+
+  await press('m');
+  await click('Bring commits back');
+  expect(await posted('/api/vms/bring-back')).toEqual({ folder: '/work/app' });
+  await sees('Brought back devvm/main');
+});

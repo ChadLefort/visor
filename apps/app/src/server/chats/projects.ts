@@ -357,6 +357,13 @@ const editProject = async (options: ProjectOptions, input: EditProjectDto) => {
   }, options.context);
 };
 
+export const leaveVm = (feature: FeatureContext, vm: string) =>
+  feature.root().commit(async (tx) => {
+    const { projects } = await tx.doc(ProjectsDoc, feature.root().id);
+
+    for (const project of Object.values(projects)) if (project.vm === vm) delete project.vm;
+  }, feature.context);
+
 export const checkoutFor = async (feature: FeatureContext, repository: string) =>
   checkoutOf(
     await projectDirectories(feature.harness(), feature.root(), feature.context),

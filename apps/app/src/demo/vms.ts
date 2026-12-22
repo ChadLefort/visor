@@ -75,6 +75,18 @@ export const createDemoVms = (home: string): Vms => {
 
       return { host: '127.0.0.1' as const, port: 5901, password: 'demopass' };
     },
+    bringBack: async (folder) => {
+      const vm = find(folder);
+
+      if (!vm.clone) {
+        throw new RequestError('invalid-request', `${vm.name} works on this computer’s files.`);
+      }
+
+      return {
+        message: 'Brought back devvm/main (2 commits)',
+        detail: `To merge one, run git merge devvm/main in ${folder}.`,
+      };
+    },
     act: async (action: VmAction, folder: string) => {
       const vm = find(folder);
 

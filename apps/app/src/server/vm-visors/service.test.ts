@@ -70,6 +70,7 @@ const setup = async (answer: Answer = () => undefined, worktree = WORKTREE) => {
   const own = new Set<string>();
   const usedHere: string[] = [];
   const kept: string[] = [];
+  const left: string[] = [];
   const pauses: { ms: number; end: () => void }[] = [];
   const uploads = createUploads(join(profile, 'uploads'));
 
@@ -147,6 +148,14 @@ const setup = async (answer: Answer = () => undefined, worktree = WORKTREE) => {
         (keepsWorktree ? kept : retired).push(path);
       },
       usedHere: async () => usedHere,
+      leaveProjects: async (folder) => {
+        left.push(folder);
+      },
+      removeVm: async () => {
+        if (vm.refuses) throw new RequestError('invalid-request', vm.refuses);
+
+        vm.gone = true;
+      },
       pause: (ms) => {
         const { promise, resolve } = Promise.withResolvers<void>();
 
@@ -231,6 +240,7 @@ const setup = async (answer: Answer = () => undefined, worktree = WORKTREE) => {
     own,
     usedHere,
     kept,
+    left,
     pauses,
     uploads,
     hangUp,
@@ -1367,4 +1377,84 @@ it('leaves a VM alone when its chats are archived, or once Visor quits', async (
   last.end();
   await reacted();
   expect(vm.asked).toBe(2);
+});
+
+const BESIDE = '/work/shop.worktrees/PROJ-2';
+
+type There = { branch: string | null; changed: string[] };
+
+const holdingWork =
+  (there: Record<string, There>, worktrees: string[] = []) =>
+  (path: string) => {
+    if (path === '/api/projects') return Response.json({ ok: true });
+
+    if (path.startsWith('/api/repositories/worktrees')) {
+      return Response.json(worktrees.map((each) => ({ path: each, branch: 'PROJ-2' })));
+    }
+
+    if (!path.startsWith('/api/git/status')) return undefined;
+
+    const folder = new URL(path, 'http://vm').searchParams.get('folder') ?? '';
+    const { branch, changed } = there[folder] ?? { branch: 'main', changed: [] };
+
+    return Response.json({
+      branch,
+      staged: [],
+      unstaged: changed.map((each) => ({ path: each })),
+    });
+  };
+
+it('deletes a project’s VM with its chats, its password and the project’s choice of it', async () => {
+  const { visors, vm, left, profile, stop } = await setup(holdingWork({}));
+
+  await visors.start(start('claude-opus-5-5'));
+  stop();
+  await visors.deleteVm(PROJECT);
+
+  expect(vm.gone).toBe(true);
+  expect(await visors.keys()).toEqual([]);
+  expect(left).toEqual([PROJECT]);
+  expect(await Bun.file(vmPasswordPath(profile, 'devvm-shop')).exists()).toBe(false);
+});
+
+it('keeps a VM that holds uncommitted work, also in a worktree beside its copy', async () => {
+  const cases = [
+    [holdingWork({ [PROJECT]: { branch: 'main', changed: ['a.ts'] } }), '1 changed file isn’t'],
+    [
+      holdingWork({ [BESIDE]: { branch: 'PROJ-2', changed: ['a.ts', 'b.ts'] } }, [BESIDE]),
+      '2 changed files aren’t',
+    ],
+    [holdingWork({ [BESIDE]: { branch: null, changed: [] } }, [BESIDE]), 'isn’t on a branch'],
+  ] as const;
+
+  for (const [answer, refusal] of cases) {
+    const { visors, vm, left } = await setup(answer);
+
+    await visors.start(start('claude-opus-5-5'));
+    await expect(visors.deleteVm(PROJECT)).rejects.toThrow(refusal);
+
+    expect(vm.gone).toBe(false);
+    expect(left).toEqual([]);
+    expect(await visors.keys()).toEqual([KEY]);
+  }
+});
+
+it('keeps a VM’s chats when devvm won’t delete it, or Visor can’t look inside', async () => {
+  const refused = await setup(holdingWork({}));
+  const locked = await setup(holdingWork({}));
+
+  refused.vm.refuses = 'This VM has commits that aren’t on this computer yet.';
+
+  for (const { visors } of [refused, locked]) await visors.start(start('claude-opus-5-5'));
+
+  await rm(vmPasswordPath(locked.profile, 'devvm-shop'));
+
+  await expect(refused.visors.deleteVm(PROJECT)).rejects.toThrow('aren’t on this computer yet');
+  await expect(locked.visors.deleteVm(PROJECT)).rejects.toThrow('devvm rm');
+
+  for (const { visors, left, vm } of [refused, locked]) {
+    expect(await visors.keys()).toEqual([KEY]);
+    expect(left).toEqual([]);
+    expect(vm.gone).toBe(false);
+  }
 });

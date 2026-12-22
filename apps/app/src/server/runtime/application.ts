@@ -44,6 +44,7 @@ import { createLinkedChatServices } from '~/server/chats/linked-runtime';
 import { createProfileProjects, createProjectActionsView } from '~/server/chats/project-runtime';
 import { checkProjectSettings } from '~/server/chats/project-settings';
 import {
+  leaveVm,
   readNamedProjects,
   readProjectDirectories,
   worktreeDirectoryOf,
@@ -1244,6 +1245,7 @@ const vmVisorsOf = ({ core, projects, usage, changed }: VmVisorsOptions) =>
     projects: projects.readProjects,
     ports: async () => (await core.readSettings()).managedPortRange,
     usedHere: () => directoriesInUse(core),
+    leaveProjects: (vm) => leaveVm(core.late, vm),
     addWorktree: async (project, input) =>
       addVmWorktree(
         project,

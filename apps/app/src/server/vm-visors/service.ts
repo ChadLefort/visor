@@ -12,11 +12,12 @@ import { runsInLabel } from '@visor/shared/vms/runs-in';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
 import { checkoutDirectory } from '~/server/cli/executable';
-import { listVms } from '~/server/vms/vm-cli';
+import { actOnVm, listVms } from '~/server/vms/vm-cli';
 import { publishVm } from '~/server/workspaces/managed-cli';
 
 import { createVmChatList } from './chat-list';
 import type { VmChatList } from './chat-list';
+import { createVmDeletion } from './deletion';
 import { createVmFiles } from './files';
 import type { SentFiles } from './files';
 import { followChats } from './follow';
@@ -59,6 +60,8 @@ type Options = {
   vms?: typeof listVms;
   publish?: (vm: string, portRange: PortRange) => Promise<unknown>;
   usedHere: () => Promise<readonly string[]>;
+  leaveProjects: (vm: string) => Promise<void>;
+  removeVm?: (folder: string) => Promise<unknown>;
   pause?: typeof pauseFor;
 };
 
@@ -102,10 +105,17 @@ const directoriesOf = (chats: readonly Ticket[]) => {
   return [...directories.values()];
 };
 
-const tidyPasswords = (profile: string, vms: typeof listVms) =>
-  forgetGonePasswords(profile, vms).catch((error: unknown) => {
-    logger.warning('Couldn’t forget the passwords of VMs that are gone: {error}', { error });
-  });
+type Tidying = { vms: typeof listVms; forgetGone: () => Promise<void> };
+
+const tidy = (profile: string, { vms, forgetGone }: Tidying) =>
+  Promise.all([forgetGonePasswords(profile, vms), forgetGone()]).then(
+    () => {},
+    (error: unknown) => {
+      logger.warning('Couldn’t forget the passwords and ports of VMs that are gone: {error}', {
+        error,
+      });
+    },
+  );
 
 type Chats = { list: VmChatList; guests: Guests; starts: VmChatStarts };
 
@@ -141,6 +151,8 @@ const createKnownChats = ({ list, guests, starts }: Chats) => {
   };
 
   return {
+    vmOf: async (key: string) => (await list.get(key))?.vm,
+    vmHolding: list.vmHolding,
     holds: async (key: string) => ((await list.get(key)) ?? (await starts.get(key))) !== undefined,
     keys: async () => (await all()).map(({ key }) => key),
     listed: async () => {
@@ -173,9 +185,11 @@ export const createVmVisors = ({
   vms = listVms,
   publish = publishVm,
   usedHere,
+  leaveProjects,
+  removeVm = (folder) => actOnVm('remove', folder),
   pause = pauseFor,
 }: Options) => {
-  const portsOf = createVmPorts({ profile, owners: ports, vms });
+  const { portsOf, forgetGone } = createVmPorts({ profile, owners: ports, vms });
 
   const served = publishInTurn({ vms, portsOf, publish });
   const files = createVmFiles(profile, uploads);
@@ -183,7 +197,7 @@ export const createVmVisors = ({
   const list = createVmChatList({ profile, ownKeys, changed, served, forgotten: files.forget });
   const made = createMadeWorktrees(profile);
 
-  const removed = () => tidyPasswords(profile, vms);
+  const removed = () => tidy(profile, { vms, forgetGone });
 
   const guests = createGuests({
     profile,
@@ -229,13 +243,20 @@ export const createVmVisors = ({
     start: starts.start,
     runsIn: createRunsIn({ projects, vms, vmHolding: list.vmHolding }),
     ...createKnownChats({ list, guests, starts }),
-    vmOf: async (key: string) => (await list.get(key))?.vm,
-    vmHolding: list.vmHolding,
     ...createVmRequests({ list, guests, usage, files, starts, remove }),
     wake: async (vm: string) => {
       if ((await list.chatsIn(vm)).length) await guests.to(vm, { wakes: true });
     },
-    removed,
+    deleteVm: createVmDeletion({
+      profile,
+      list,
+      guests,
+      vms,
+      removeVm,
+      startingIn: starts.startingIn,
+      leaveProjects,
+      removed,
+    }),
     close: async () => {
       await guests.close();
       await starts.close();

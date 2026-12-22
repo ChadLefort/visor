@@ -24,6 +24,7 @@ import type { SnoozeRequest } from '@visor/shared/notifications/snooze';
 import type { RowChange } from '@visor/shared/sections/row-change';
 import { TodoSchema, TodoWorkSchema } from '@visor/shared/todos/todo-list';
 import type { Todo, TodoInput } from '@visor/shared/todos/todo-list';
+import { VmBroughtBackSchema } from '@visor/shared/vms/vm-protocol';
 import type { CombineRuns, SplitLine } from '@visor/shared/workflow/orchestration';
 import * as z from 'zod/mini';
 
@@ -87,6 +88,9 @@ export const linkEvent = async (backend: ChatBackend, { id, field, linked, set }
     CalendarEventSchema,
   );
 };
+
+export const bringBack = (backend: ChatBackend, folder: string) =>
+  backend.post(API_PATHS.vmBringBack, { folder }, VmBroughtBackSchema);
 
 export const deleteLocalTask = (backend: ChatBackend, id: string, revision: number) =>
   backend.post(apiPath('deleteLocalTask', { id }), { revision }, AnySchema);

@@ -178,6 +178,7 @@ export const createGuests = ({ open, follow, needed, pause, changed, ...options 
 
   return {
     stateOf: states.of,
+    forget: (vm: string) => states.set(vm, undefined),
     ready: (vm: string) => ready.has(vm),
     signal: closing.signal,
     to,

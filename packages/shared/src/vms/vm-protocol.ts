@@ -74,6 +74,13 @@ export type VmState = z.infer<typeof VmStateSchema>;
 
 export const VmSetupLineSchema = z.object({ step: VmSetupStepSchema });
 
+export const VmBroughtBackSchema = z.object({
+  message: z.string(),
+  detail: z.optional(z.string()),
+});
+
+export type VmBroughtBack = z.infer<typeof VmBroughtBackSchema>;
+
 export const VM_ACTIONS = ['start', 'stop', 'restart', 'rebuild', 'remove', 'fetch'] as const;
 
 export type VmAction = (typeof VM_ACTIONS)[number];
@@ -94,7 +101,12 @@ export const VmResults = {
   remove: z.object({ removed: z.literal(true) }),
   fetch: z.object({
     repos: z.array(
-      z.object({ path: z.string(), remote: z.string(), branches: z.array(z.string()) }),
+      z.object({
+        path: z.string(),
+        remote: z.string(),
+        branches: z.array(z.string()),
+        saved: z.optional(z.array(z.string())),
+      }),
     ),
     branches: z.array(z.object({ name: z.string(), repos: z.array(z.string()) })),
   }),
