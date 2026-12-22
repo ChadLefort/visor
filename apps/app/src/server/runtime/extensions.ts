@@ -32,7 +32,6 @@ import {
 import { publishClaudeArtifact } from '~/server/claude-artifacts/cli';
 import { createClaudeArtifactExtension } from '~/server/claude-artifacts/tool';
 import { createCodeFinders } from '~/server/code/search/finders';
-import type { CodeFinderOptions } from '~/server/code/search/finders';
 import { createCodeTools } from '~/server/code/tools';
 import type { ShellTask } from '~/server/conversation-shell/task';
 import type { ChatSearch } from '~/server/conversations/search';
@@ -82,6 +81,7 @@ import { createPlanningExtension } from '~/server/planning/tools';
 import { codemodeGuidanceExtension, codemodeListing } from '~/server/runtime/codemode-guidance';
 import type { Config } from '~/server/runtime/config';
 import { homeDirectory, piAgentDir } from '~/server/runtime/home';
+import type { ApplicationOptions } from '~/server/runtime/options';
 import { scriptedScreens } from '~/server/runtime/scripted-screens';
 import { toolOrderExtension } from '~/server/runtime/tool-order';
 import { createToolSearchExtension } from '~/server/runtime/tool-search';
@@ -338,12 +338,14 @@ type ToolServices = Pick<
   'desktopBrowsers' | 'panes' | 'mcp' | 'codemodeSandbox' | 'codeFinders'
 >;
 
+type RegistryOptions = Pick<ApplicationOptions, 'desktopBrowsers' | 'codeFinders' | 'extensions'>;
+
 export const createToolRegistry = async (
   dependencies: Omit<ExtensionDependencies, keyof ToolServices>,
-  desktopBrowsers: DesktopBrowsers = createDesktopBrowsers(),
-  codeFinderOptions?: CodeFinderOptions,
+  options: RegistryOptions = {},
 ) => {
   const { readSettings } = dependencies;
+  const { desktopBrowsers = createDesktopBrowsers(), extensions: added = [] } = options;
   const registry = createRegistry();
 
   const mcp = createMcpServers({
@@ -352,7 +354,7 @@ export const createToolRegistry = async (
   });
 
   const codemodeSandbox = new CodemodeSandbox({ memoryLimitBytes: 256 * 1024 * 1024 });
-  const codeFinders = createCodeFinders(codeFinderOptions);
+  const codeFinders = createCodeFinders(options.codeFinders);
   const panes = createChatPanes(desktopBrowsers, dependencies.relayedPanes);
   const services: ToolServices = { desktopBrowsers, panes, mcp, codemodeSandbox, codeFinders };
 
@@ -376,7 +378,7 @@ export const createToolRegistry = async (
       codemode,
     );
 
-    installExtensions(registry, [...offered, ...mcp.extensions(codemode)], disabledTools);
+    installExtensions(registry, [...offered, ...mcp.extensions(codemode), ...added], disabledTools);
   };
 
   install();

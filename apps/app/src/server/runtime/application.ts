@@ -668,8 +668,7 @@ const prepareServices = async (
         discordConnected: () => late.discord().status()?.connected === true,
         relayedPanes: createRelayedPanes({ link: late.link }),
       },
-      options.desktopBrowsers,
-      options.codeFinders,
+      options,
     ),
   );
 

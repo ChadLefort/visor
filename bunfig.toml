@@ -462,6 +462,7 @@ files = [
   "apps/app/src/dev-demo.ts",
   "apps/frame/dev.ts",
   "apps/app/e2e/**",
+  "apps/app/evals/**",
   "playwright.config.ts",
   "playwright.e2e.config.ts",
   "**/*.server.ts",

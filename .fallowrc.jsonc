@@ -25,6 +25,8 @@
     "apps/frame/android/tools/generate.ts",
     // The bench runs its endpoint backend in a Bun process of its own, by path.
     "apps/app/src/build/bench/endpoint-backend.ts",
+    // The evals start this in the sandbox, by path.
+    "apps/app/evals/command/worker.ts",
     // The demo's mcp.json runs its working MCP server in a Bun process of its own, by path.
     "apps/app/src/demo/mcp-server.ts",
     // The desktop app and `visor backend` start the daemon by path, and setup runs the local owner
@@ -336,6 +338,7 @@
     "ignore": [
       "**/*.browser.ts",
       "apps/app/e2e/**",
+      "apps/app/evals/**",
       "packages/testing/**",
       "tooling/test-lanes/playwright-shared.ts",
     ],
