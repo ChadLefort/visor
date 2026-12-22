@@ -53,8 +53,8 @@ The terminal UI inherits your Visor theme (including custom themes) or defaults 
 
 The GitHub section uses the `gh` CLI, so sign in there first. It shows the repository of the folder you're in. Press `R` to pick another.
 
-- **Moving around.** `j` and `k` move through the list, and the pull request or run beside it follows. `Enter` or `l` moves into it and `h` goes back. `Ctrl-E` hides the list. In a window under 100 columns, the list and the pull request take turns. You can also click anything.
-- **Reading a pull request.** Overview has the description, checks and comments. `Tab` switches to Changes, which lists the files. `Enter` folds a file or a check open and closed. A check opens on the last lines of its log up to the error, and `v` shows the whole log.
+- **Moving around.** `j` and `k` move through the list, and the pull request or run beside it follows. `Enter` or `l` moves into it and `h` goes back. `Ctrl-E` hides the list, and it stays hidden the next time. In a window under 100 columns, the list and the pull request take turns. You can also click anything.
+- **Reading a pull request.** Overview has the description, checks and comments. `Tab` switches to Changes, which lists the files. `Enter` folds a file or a check open and closed. A check opens on the last lines of its log up to the error, and `v` shows the whole log. A pull request whose branch has a worktree here links it at the top.
 - **Acting on it.** `a` approves someone else's pull request. `m` merges yours once it's ready, the way the repository merges by default. Both ask first. `c` starts a chat with the pull request linked, `f` starts one to fix its failing checks, and `o` opens it in your browser.
 
 ## Worktrees

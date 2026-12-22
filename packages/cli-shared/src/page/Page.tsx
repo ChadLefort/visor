@@ -1,5 +1,6 @@
 import { useTerminalDimensions } from '@opentui/react';
 import { PaneProvider, usePane } from '@visor/cli-shared/app/pane';
+import { useRun } from '@visor/cli-shared/chat/backend/useRun';
 import { Hints } from '@visor/cli-shared/components/Hints';
 import { useViewKeyboard } from '@visor/cli-shared/hooks/useViewKeyboard';
 import { keyName } from '@visor/cli-shared/navigation/key-name';
@@ -8,6 +9,7 @@ import { useOpenKeys } from '@visor/cli-shared/shortcuts/open-keys';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import type { ReactNode } from 'react';
 
+import { keepListHidden } from './kept-list';
 import { PagePaneProvider } from './page-pane';
 import type { PagePane } from './page-pane';
 import { focusedKeys, pageMoves, useKeysOf, usePage, usePageStore } from './store';
@@ -40,9 +42,15 @@ const usePageKeys = ({ layout, hasList, onBack }: PageKeysOptions) => {
   const { focus, toggleList } = store.getState();
   const { beside, list, focused } = layout;
   const canReturn = hasList && focused === 'item' && (list || !beside);
+  const run = useRun();
+
+  const toggle = () => {
+    toggleList();
+    run(async () => keepListHidden(store.getState().listHidden));
+  };
 
   useKeysOf('page', {
-    here: hasList && beside ? [{ key: 'ctrl+e', label: 'List', run: toggleList }] : [],
+    here: hasList && beside ? [{ key: 'ctrl+e', label: 'List', run: toggle }] : [],
     acts: [],
     press: () => false,
   });

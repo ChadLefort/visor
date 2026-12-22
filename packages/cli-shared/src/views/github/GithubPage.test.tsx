@@ -1,15 +1,20 @@
 import { afterEach, expect, test } from 'bun:test';
+import { rm } from 'node:fs/promises';
 
 import { openShell } from '@visor/cli-shared/app/shell-driver.fixture';
 import type { View } from '@visor/cli-shared/app/view';
 import { sharedViews } from '@visor/cli-shared/app/views';
 import { fixtureBackend } from '@visor/cli-shared/chat/backend/backend.fixture';
 import { dashboardFixture } from '@visor/cli-shared/chat/backend/conversation.fixture';
+import { sharedStatePath } from '@visor/cli-shared/cli/state';
+import { restoreEnv } from '@visor/cli-shared/env.fixture';
 import {
   githubFixture,
   pullFixture,
   runFixture,
 } from '@visor/cli-shared/features/github/client.fixture';
+
+import { worktreesFixture } from '../worktrees/worktrees.fixture';
 
 const definition = { sections: [], views: sharedViews, worktree: { label: 'Worktree' } };
 
@@ -18,8 +23,13 @@ const NARROW = 80;
 
 const cleanups: (() => Promise<void>)[] = [];
 
+const originalEnv = { ...process.env };
+
 afterEach(async () => {
-  for (const cleanup of cleanups.splice(0)) await cleanup();
+  for (const cleanup of cleanups.splice(0).toReversed()) await cleanup();
+
+  await rm(sharedStatePath('pages.json'), { force: true });
+  restoreEnv(originalEnv);
 });
 
 const REVIEW = pullFixture(415, 'Cut the cold start in half', { author: 'atlas' });
@@ -50,7 +60,11 @@ const DIFF = `diff --git a/src/next-path.ts b/src/next-path.ts
 +export const nextPath = saved;
 `;
 
-const openGithub = async (width = WIDE, initialView: View = { name: 'github' }) => {
+const openGithub = async (
+  width = WIDE,
+  initialView: View = { name: 'github' },
+  given: Partial<Parameters<typeof openShell>[0]> = {},
+) => {
   const answers = githubFixture({
     reviews: [REVIEW],
     mine: [FAILING, READY],
@@ -69,6 +83,7 @@ const openGithub = async (width = WIDE, initialView: View = { name: 'github' }) 
     initialView,
     github: answers.github,
     chats: backend.chats,
+    ...given,
   });
 
   cleanups.push(async () => {
@@ -221,4 +236,51 @@ test('a folder without a repository says so, and you can pick one', async () => 
   await page.sees('aperture/portals');
   await page.enter();
   await page.sees('What 409 does.');
+});
+
+test('a list you hid stays hidden the next time, and a narrow window still starts on it', async () => {
+  const page = await openGithub();
+
+  await page.sees('Needs your review');
+  await page.press('e', { ctrl: true });
+  await page.gone('Needs your review');
+  await page.leave();
+
+  const again = await openGithub();
+
+  await again.sees('What 415 does.');
+  expect(await again.frame()).not.toContain('Needs your review');
+  await again.leave();
+
+  const narrow = await openGithub(NARROW);
+
+  await narrow.sees('Needs your review');
+  await narrow.leave();
+});
+
+test("a pull request links the worktree on its branch, unless it's another repository's", async () => {
+  const fixture = await worktreesFixture();
+
+  cleanups.push(fixture.remove);
+
+  const pull = pullFixture(420, 'Serve the shop', { branch: 'hosted' });
+
+  const other = pullFixture(421, 'Serve the lab', {
+    branch: 'hosted',
+    repository: 'aperture/lab',
+  });
+
+  const page = await openGithub(WIDE, undefined, {
+    github: githubFixture({ mine: [pull, other] }).github,
+    managed: fixture.managed,
+    worktree: { repo: fixture.repo, root: fixture.root },
+  });
+
+  await page.sees('Worktree hosted');
+  await page.press('j');
+  await page.sees('What 421 does.');
+  expect(await page.frame()).not.toContain('Worktree hosted');
+  await page.press('k');
+  await page.click('Worktree hosted');
+  await page.sees('Port 3001');
 });

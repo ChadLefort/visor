@@ -27,6 +27,8 @@ const offline = managedClient({
   },
 });
 
+const NO_REPOSITORY = { repo: '/no/repository', root: '/no/repository.worktrees' };
+
 const HEIGHT = 40;
 const DRAWS = 1000;
 
@@ -56,7 +58,11 @@ type ShellOptions = Pick<AppShellProps, 'definition'> &
     worktree?: CliConfig['worktree'];
   };
 
-export const openShell = async ({ width = 100, worktree, ...given }: ShellOptions) => {
+export const openShell = async ({
+  width = 100,
+  worktree = NO_REPOSITORY,
+  ...given
+}: ShellOptions) => {
   let setup!: Awaited<ReturnType<typeof testRender>>;
 
   await act(async () => {

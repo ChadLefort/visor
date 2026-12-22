@@ -130,6 +130,7 @@ test('ctrl-p finds a chat and a worktree, and opens them', async () => {
 test('a click on the rail opens that section, from inside another one too', async () => {
   const page = await openVisor();
 
+  await page.sees('Needs you  2');
   await page.click('GitHub');
   await page.sees('What 412 does.');
   await page.press('h', { ctrl: true });

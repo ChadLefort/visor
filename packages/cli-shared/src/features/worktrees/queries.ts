@@ -4,7 +4,7 @@ import { hasDevcontainerConfig } from '@visor/cli-shared/features/dev-containers
 import { serviceLog } from '@visor/cli-shared/managed/workspaces/services';
 import { defaultBranch } from '@visor/cli-shared/managed/workspaces/worktree';
 
-import { getWorktreePaths, listRefs, uncommittedFiles } from './git';
+import { getWorktreePaths, listRefs, listWorktrees, uncommittedFiles } from './git';
 import { loadWorktrees } from './overview';
 import { loadRunning } from './running';
 
@@ -21,6 +21,11 @@ export const useWorktreeQueries = () => {
       queryOptions({
         queryKey: [...WORKTREES_KEY, 'all', repo],
         queryFn: () => loadWorktrees(managed, repo, worktreesRoot),
+      }),
+    list: () =>
+      queryOptions({
+        queryKey: [...WORKTREES_KEY, 'list', repo],
+        queryFn: () => listWorktrees(repo, worktreesRoot),
       }),
     running: () =>
       queryOptions({

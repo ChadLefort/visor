@@ -122,7 +122,7 @@ export const ItemPane = (props: ItemPaneProps) => {
         {links.length > 0 && (
           <box flexDirection="row" gap={3}>
             {links.map((link) => (
-              <LinkText key={link.label} {...link} />
+              <LinkText key={`${link.label} ${link.text}`} {...link} />
             ))}
           </box>
         )}

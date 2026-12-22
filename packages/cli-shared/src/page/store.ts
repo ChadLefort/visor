@@ -2,6 +2,7 @@ import type { PaneMove } from '@visor/cli-shared/navigation/moves';
 import { createContext, use, useLayoutEffect } from 'react';
 import { createStore, useStore } from 'zustand';
 
+import { readListHidden } from './kept-list';
 import { usePagePane } from './page-pane';
 import type { PagePane } from './page-pane';
 
@@ -29,7 +30,7 @@ type PageState = {
 export const createPageStore = () =>
   createStore<PageState>()((set) => ({
     pane: 'list',
-    listHidden: false,
+    listHidden: readListHidden(),
     picks: {},
     folds: {},
     keys: {},

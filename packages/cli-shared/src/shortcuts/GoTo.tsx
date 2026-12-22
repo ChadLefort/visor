@@ -1,5 +1,3 @@
-import { basename } from 'node:path';
-
 import { useQuery } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
 import type { Section } from '@visor/cli-shared/app/definition';
@@ -33,18 +31,13 @@ const GoTo = ({ sections, navigate }: GoToProps) => {
   const { jira } = useApp().definition;
   const { pulls, issues = [], says } = useWork();
   const { issueItem, pullItem } = useWorkItems();
-  const worktrees = useQuery(useWorktreeQueries().all());
+  const { data: worktrees = [] } = useQuery(useWorktreeQueries().list());
   const chats = useChatItems(navigate);
-
-  const missing = [
-    ...says.map(({ text }) => text),
-    ...(worktrees.error ? [`Worktrees: ${worktrees.error.message}`] : []),
-  ];
 
   return (
     <Picker
       title="Go to"
-      about={missing.join('  ')}
+      about={says.map(({ text }) => text).join('  ')}
       wide
       items={[
         ...sections.map((section) => ({
@@ -64,9 +57,9 @@ const GoTo = ({ sections, navigate }: GoToProps) => {
         ...(jira
           ? issues.map((issue) => issueItem(issue, () => navigate(jira.view(issue.key))))
           : []),
-        ...(worktrees.data?.worktrees ?? []).map(({ path, branch }) => ({
+        ...worktrees.map(({ name, path, branch }) => ({
           id: path,
-          label: basename(path),
+          label: name,
           detail: branch,
           group: 'Worktrees',
           mark: <span fg={hex.success}>{icons.worktree}</span>,

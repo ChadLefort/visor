@@ -6,6 +6,7 @@ import { useGithubQueries } from '@visor/cli-shared/features/github/queries';
 import { ItemPane, useTab } from '@visor/cli-shared/page/ItemPane';
 import type { ItemLink } from '@visor/cli-shared/page/ItemPane';
 import { Says } from '@visor/cli-shared/page/Says';
+import { useLinkedWorktrees } from '@visor/cli-shared/views/worktrees/useLinkedWorktrees';
 import { pullTicket } from '@visor/shared/github/github';
 import type { GithubPull } from '@visor/shared/github/github';
 
@@ -17,11 +18,19 @@ import { usePullFacts } from './usePullFacts';
 const TABS = ['Overview', 'Changes'] as const;
 
 const usePullLinks = (pull: GithubPull): ItemLink[] => {
-  const { jira } = useApp().definition;
+  const { jira, githubRepo } = useApp().definition;
   const openView = useOpenView();
+  const { data: here } = useQuery(useGithubQueries().here(githubRepo));
   const ticket = jira && pullTicket(pull, jira.board.projectKeys);
 
-  return ticket ? [{ label: 'Ticket', text: ticket, run: () => openView(jira.view(ticket)) }] : [];
+  const worktrees = useLinkedWorktrees(
+    ({ branch }) => pull.repository === here && branch === pull.branch,
+  );
+
+  return [
+    ...(ticket ? [{ label: 'Ticket', text: ticket, run: () => openView(jira.view(ticket)) }] : []),
+    ...worktrees,
+  ];
 };
 
 type ShownPullProps = {
