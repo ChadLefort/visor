@@ -1,6 +1,6 @@
 ---
 title: VMs
-description: Run chats inside devvm Linux VMs, give worktrees and crons a VM, and set devvm up for Visor.
+description: Run chats and crons inside devvm Linux VMs, give worktrees a VM, and set devvm up for Visor.
 ---
 
 A chat can run in a Linux VM instead of on your computer. The agent, its commands and the files it edits are all inside the VM, which has its own copy of the project. You read and answer the chat in Visor like any other.
@@ -11,7 +11,7 @@ Three things can use a VM, and they use it differently:
 
 - **A chat** runs in the VM completely, the agent included. See [run a chat in a VM](#run-a-chat-in-a-vm).
 - **A ticket's or todo's worktree** has its commands, packages and dev servers in a VM. The agent stays on your computer and edits the worktree's files there. See [run a ticket's worktree in a VM](#run-a-tickets-worktree-in-a-vm).
-- **A cron** that reads untrusted text, such as mail, web pages or issue comments, runs its commands in a VM, and its file tools reach only that VM's folder. See [sandboxing](/docs/using/agent-tools/#sandbox) for exactly what it can and can't do.
+- **A cron**'s runs are chats in a VM, the agent included. That suits a cron that reads untrusted text, such as mail, web pages or issue comments. See [run a cron in a VM](#run-a-cron-in-a-vm).
 
 ## Set up devvm
 
@@ -116,12 +116,19 @@ Each VM runs its own Visor, which yours talks to over SSH. The app downloads it 
 ## Run a cron in a VM
 
 1. Open the cron in **Bot**, **Crons**.
-2. Under **Run in a VM**, pick a VM, or type a name and choose **Make VM**. Visor makes these in its profile's `vms` folder, which the VM shares with your computer. A VM with its own copy of the code isn't listed, because a cron's file tools work on your computer's files.
+2. Turn on **Run in a VM**. A new cron in a project whose chats run in a VM starts with it on.
 3. Save.
 
-Several crons can share a VM. The VM keeps running after a run ends, since devvm doesn't stop idle VMs.
+Each run is a chat in the VM, like one you start there yourself:
 
-Each run's chat starts in the VM's folder, unless the cron's project is inside it, in which case the chat starts in the project. A cron that was sandboxed before VMs existed refuses commands until you pick a VM for it. Saving other changes to it leaves it sandboxed.
+- **A cron with a project** runs in the VM that the project's chats use, on the VM's copy of the code. Visor makes the VM with the first run if there isn't one.
+- **Crons without a project** share one VM. Its folder is `vms/crons` in Visor's profile directory, and nothing else on your computer is in the VM.
+
+The schedule and the cron's script stay on your computer. The script runs there with its own logins, and only its output goes to the chat, so use one to collect what the VM can't reach.
+
+A run starts a stopped VM, and the VM keeps running afterwards, since devvm doesn't stop idle VMs. If Visor can't make or start the VM, the run is marked **Failed** in the cron's history with the reason, and its chat stays listed with **Try again**. When the VM doesn't have the cron's model, the chat uses Claude Code's default model and says so. A run fails when the VM has no Claude Code login. See [log in for chats](#log-in-for-chats).
+
+Crons that had a VM or the sandbox before this version now have **Run in a VM** on.
 
 ## Run a ticket's worktree in a VM
 
@@ -156,7 +163,7 @@ A VM whose folder holds several repositories can serve all of them and every wor
    ```
 
 2. Add the toolchains your repositories need, such as `devvm tools add node`.
-3. In Visor, pick the `development` VM under **Runs in** in each project's **Edit project**, and under **Run in a VM** for crons.
+3. In Visor, pick the `development` VM under **Runs in** in each project's **Edit project**. Crons in those projects can run in it too.
 
 This VM works on your own files, not a copy. Chats and commands in it change your checkouts directly, and packages it installs there are built for Linux, so they stop working on a Mac. Use worktrees to keep the two apart, and keep Visor's worktree folder inside the VM's folder too. See [projects and worktrees](/docs/using/projects-and-worktrees/).
 

@@ -1,13 +1,13 @@
 # VMs
 
-How chats run inside [devvm](https://devvm.dev) VMs. The [user docs](../../apps/site/src/content/docs/docs/using/vms.md) say what it does for people; this page is how it's built.
+How chats and crons run inside [devvm](https://devvm.dev) VMs. The [user docs](../../apps/site/src/content/docs/docs/using/vms.md) say what it does for people; this page is how it's built.
 
 ## Two ways to use a VM
 
-| What                     | Where the agent runs | Files in the VM                       | Code                                             |
-| ------------------------ | -------------------- | ------------------------------------- | ------------------------------------------------ |
-| A chat                   | The VM's own Visor   | A clone, or the folder if it's shared | `apps/app/src/server/vm-visors`                  |
-| A ticket, a todo, a cron | This computer        | The folder, shared with this computer | `packages/cli-shared/src/managed/vms`, `vm exec` |
+| What             | Where the agent runs | Files in the VM                       | Code                                             |
+| ---------------- | -------------------- | ------------------------------------- | ------------------------------------------------ |
+| A chat, a cron   | The VM's own Visor   | A clone, or the folder if it's shared | `apps/app/src/server/vm-visors`                  |
+| A ticket, a todo | This computer        | The folder, shared with this computer | `packages/cli-shared/src/managed/vms`, `vm exec` |
 
 One devvm VM belongs to one folder. A chat's VM belongs to its project's folder, or to a worktree that Visor makes for it.
 
@@ -31,9 +31,18 @@ The VM's Visor never cleans up old chats, because it doesn't know what the owner
 
 It also leaves out the tools that reach the owner's own things, such as memory and crons, because its profile has none of them (`createOwnerExtensions` in `runtime/extensions.ts`). `agent-section.ts` tells the agent that it's in a VM, and whether its files are a copy. `guest-profile.ts` gives the VM the owner's AGENTS.md, port range and list of Claude Code's models each time this computer connects, and the models again before each new chat. A VM's own list can miss a model that its Claude Code does run when asked by name. A model from another provider is refused before anything is made (`packages/shared/src/vms/vm-models.ts`).
 
-## A cron or worktree in a VM
+## A cron in a VM
 
-These edit files here and run only commands in the VM, so they need a VM that shares its folder. `visor vm exec` refuses a VM with its own copy. A sandboxed cron checks its VM before each run, because someone can replace a VM after they saved the cron.
+The schedule and the script stay here. Only the chat goes to the VM.
+
+- `crons/run-chats.ts` starts and continues a run's chat in the Visor it's called in. This computer calls it for its own crons, and the VM's Visor calls it for its host's, so a run is unattended and archives the same way in both.
+- `cron-runs.ts` picks the VM and starts the run through `start.ts`. A project uses what `runs-in.ts` answers for its chats. Crons without a project share the VM at `<profile>/vms/crons`, which `guest.ts` makes with `visor vm create` because that folder is no repository.
+- A run always waits in `starting.json` first. When Visor quits, the start carries on afterwards and the retried run joins it by its key. When a cron is switched off mid-start, the start is dropped.
+- `turns.ts` answers whether a chat still works from the list its VM pushes, and wakes the VM only to read a finished reply. A finished run is archived by the VM's own Visor, so archiving never starts a VM.
+
+## A worktree in a VM
+
+A ticket's agent edits files here and runs only commands in the VM, so it needs a VM that shares its folder. `visor vm exec` refuses a VM with its own copy.
 
 ## Registry logins
 
@@ -50,7 +59,7 @@ A clone has the same path in the VM as the folder it came from. To tell them apa
 An agent in a VM can change the Visor there, so nothing it answers is trusted:
 
 - `chat-list.ts` drops a chat whose key is on this computer's board or belongs to another VM.
-- `shown-here.ts` sets where a chat runs from what this computer knows, and drops directories outside the VM and links to chats elsewhere.
+- `shown-here.ts` sets where a chat runs from what this computer knows, and drops directories outside the VM and links to chats elsewhere. Only a chat this computer started as a cron's is shown as one.
 - `forward.ts` lets only JSON, event streams and pictures through, never HTML, cookies or redirects.
 - `files.ts` sends only files that were uploaded here, never another path a message names. The copy here takes the ID of the one in the VM, so a message shows its files without asking the VM. It goes when the chat is removed.
 - `visor managed publish` opens a VM's dev servers here. It takes service names and ports from the VM, refuses ports outside the range this computer gave it, and works out the `.localhost` names itself.

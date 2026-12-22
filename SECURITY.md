@@ -28,13 +28,13 @@ Bypassing any of these boundaries is a vulnerability:
 - **Other origins.** A web page, published agent artifact or browser extension acting as the owner against Visor.
 - **Link scope.** Linked instances belong to one owner and act as that owner on each other: a member can sign the owner in on another member, start and continue chats and runs there, restart its backend, send notifications through the leader and change shared settings, the password hash included. Something that isn't a current member doing any of this counts, as does a removed member still doing it, a member changing who is in the group or who leads without the leader's signature, or a member getting a certificate authority that could vouch for names outside `.local` and private addresses pinned, served or trusted. Every call between members is signed for one instance, one path, one body and one minute.
 - **The iPhone app.** The app trusting a certificate, or sending the owner's password or session, to a Visor the owner didn't confirm; Visor's own certificate authority vouching for a host that isn't Visor's; or a notification, widget or Siri action acting without the phone being unlocked. The app acts on a notification only when the owner's server signed it for that phone, and a terminal or approval answer only applies to the prompt or stage it showed.
-- **The sandbox.** A sandboxed chat or cron reading hidden paths, modifying read-only paths, running commands outside the sandbox, or reading an MCP token or reaching the control socket that creates them.
+- **The sandbox.** A sandboxed chat reading paths outside its reach, changing files or running commands, an agent in a VM reaching files or commands on the host, or reading an MCP token or reaching the control socket that creates them.
 - **The workflow guard.** Staged work running a command that merges a PR, deploys, pushes the default branch or edits files during a read-only stage.
 - **Secrets.** Credentials or file contents appearing in logs, browser downloads or requests to services you did not connect.
 
 ## What doesn't
 
-- Ordinary chats using their allowed tools. Ordinary chats run unsandboxed by design; only sandboxed crons, chats they spawn, and memory reviews run in a sandbox.
+- Ordinary chats using their allowed tools. Ordinary chats run unsandboxed by design; only memory reviews run in a sandbox, and chats and crons you put in a VM run there.
 - Users you allowed to message the bot via Discord or voice exercising ordinary chat capabilities.
 - Documented sandbox limits. The sandbox protects listed secret stores, not the whole machine or the network.
 - Documented workflow guard limits. The guard inspects top-level commands, not what invoked scripts do internally. Protect your default branch on GitHub as well.
