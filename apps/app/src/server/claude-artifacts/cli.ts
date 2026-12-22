@@ -204,6 +204,7 @@ type StreamState = {
   calls: Map<string, { name: string; input: unknown }>;
   detected: DetectedClaudeArtifact[];
   fallbackTexts: string[];
+  lastSaid?: string;
 };
 
 const recordAssistantBlocks = (content: unknown, state: StreamState) => {
@@ -220,13 +221,19 @@ const recordAssistantBlocks = (content: unknown, state: StreamState) => {
       }
     } else if (block.type === 'text' && typeof block.text === 'string' && block.text.trim()) {
       state.fallbackTexts.push(block.text);
+      state.lastSaid = block.text;
     }
   }
 };
 
 const recordToolResults = (content: unknown, state: StreamState) => {
   for (const block of contentBlocks(content)) {
-    if (block.type !== 'tool_result' || block.is_error === true) continue;
+    if (block.type !== 'tool_result') continue;
+
+    if (block.is_error === true) {
+      state.lastSaid = blockText(block.content) || state.lastSaid;
+      continue;
+    }
 
     const callId = typeof block.tool_use_id === 'string' ? block.tool_use_id : undefined;
     const call = callId ? state.calls.get(callId) : undefined;
@@ -337,6 +344,7 @@ const parseClaudeArtifactStream = (stdout: string, fallbackTitle: string, target
     initHasArtifact: state.initHasArtifact,
     isError: state.isError,
     resultError: state.resultError,
+    lastSaid: state.lastSaid,
   };
 };
 
@@ -452,7 +460,11 @@ export const publishClaudeArtifact = async (
         );
       }
 
-      throw new Error('Claude Code finished without returning a claude.ai artifact link.');
+      const said = tail(parsed.lastSaid ?? '');
+
+      throw new Error(
+        `Claude Code finished without returning a claude.ai artifact link.${said ? ` It said: ${said}` : ''}`,
+      );
     }
 
     logger.debug('Published Claude artifact {id}', { id: parsed.artifact.id });

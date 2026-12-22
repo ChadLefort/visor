@@ -285,6 +285,28 @@ describe('publishClaudeArtifact', () => {
       jsonLines(
         { type: 'system', subtype: 'init', tools: ['Artifact'] },
         {
+          type: 'user',
+          message: {
+            content: [
+              {
+                type: 'tool_result',
+                tool_use_id: 'a1',
+                is_error: true,
+                content: 'The page needs a title.',
+              },
+            ],
+          },
+        },
+        { type: 'result', subtype: 'success', result: '' },
+      ),
+    );
+
+    await expect(publishClaudeArtifact(upload)).rejects.toThrow('It said: The page needs a title.');
+
+    await claude.reply(
+      jsonLines(
+        { type: 'system', subtype: 'init', tools: ['Artifact'] },
+        {
           type: 'assistant',
           message: { content: [{ type: 'tool_use', id: 'a1', name: 'Artifact', input: {} }] },
         },

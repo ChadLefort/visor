@@ -28,6 +28,8 @@ import { vmExecution } from '~/server/vms/execution';
 import { readOwnedItem } from '~/server/workflow/documents';
 import { keepsToWorktree } from '~/server/workflow/guard';
 
+import { asAnswer } from './nothing-found';
+
 const NO_VM =
   "This chat runs sandboxed, and its commands run only in a VM, which it hasn't been given. Ask the owner to pick a VM for its cron.";
 
@@ -233,6 +235,15 @@ const guarded = <T extends ToolRegistration>(
   },
 });
 
+const answering = (tool: ReturnType<typeof createBashTool>): ReturnType<typeof createBashTool> => ({
+  ...tool,
+  execute: async (args, api, context) => {
+    const result = await tool.execute(args, api, context);
+
+    return result.kind === undefined ? asAnswer(args.command, result) : result;
+  },
+});
+
 export const createSandboxedCodingTools = ({
   confinement,
   prepareWorkspace,
@@ -246,9 +257,7 @@ export const createSandboxedCodingTools = ({
       guarded(createReadTool({ images: imageProcessor }), options),
       guarded(createWriteTool(), options),
       guarded(createEditTool(), options),
-      createBashTool({
-        prepare: prepareShellExecution({ prepareWorkspace }),
-      }),
+      answering(createBashTool({ prepare: prepareShellExecution({ prepareWorkspace }) })),
     ],
   });
 };
