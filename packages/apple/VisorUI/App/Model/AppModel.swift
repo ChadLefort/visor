@@ -599,6 +599,7 @@ extension AppModel {
     terminals.forget()
     pullComment = nil
     DraftStore.shared.forget()
+    RecentChats.shared.forget()
     reviewDrafts.forget()
     Task {
       await EditorWebView.forgetStorage()

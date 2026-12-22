@@ -39,6 +39,8 @@ final class RecentChats {
       ?? OpenChat(key: key, instance: instance, session: session)
   }
 
+  func forget() { chats = [] }
+
   func keep(_ chat: OpenChat) {
     chats.removeAll { $0.key == chat.key || $0.session !== chat.session }
     chats.append(chat)

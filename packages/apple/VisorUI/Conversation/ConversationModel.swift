@@ -43,6 +43,7 @@ final class ConversationModel {
   private(set) var claudeArtifacts: [ClaudeArtifact] = []
   private(set) var runningShell: Message.ShellCommand?
   private(set) var partialThinking: String?
+  private(set) var tools: [LiveTool] = []
   private(set) var activity: ResponseActivity?
   private(set) var working = false
   private(set) var isThinking = false
@@ -316,6 +317,7 @@ final class ConversationModel {
     show(next.claudeArtifacts ?? [], in: \.claudeArtifacts)
     show(next.latestClaudeArtifacts, in: \.latestClaudeArtifacts)
     show(next.partialThinking, in: \.partialThinking)
+    show(next.tools, in: \.tools)
     show(next.partialThinking != nil, in: \.isThinking)
     show(next.responseActivity, in: \.activity)
     show(next.responseActivity != nil && next.tools.isEmpty, in: \.awaitsReply)
