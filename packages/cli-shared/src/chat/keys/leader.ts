@@ -34,7 +34,7 @@ export const toggleSidebar = (store: ChatStore, layout: ChatLayout) =>
   store.getState().showSidebar(layout.sidebar === 'hidden');
 
 const chatItems = ({ store, layout, hasAgents, archive }: LeaderOptions): LeaderItem[] => {
-  const { focus, showTab, toggleFocused } = store.getState();
+  const { focus, open, showTab, toggleFocused } = store.getState();
 
   return [
     {
@@ -58,6 +58,7 @@ const chatItems = ({ store, layout, hasAgents, archive }: LeaderOptions): Leader
       color: 'secondary',
       run: () => showTab('history'),
     },
+    { key: 'u', label: 'Usage', icon: icons.gauge, color: 'warn', run: () => open('usage') },
     ...(hasAgents
       ? [
           {

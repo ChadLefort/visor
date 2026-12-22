@@ -48,6 +48,8 @@ export const Palette = ({ groups, commands = [] }: PaletteProps) => {
   return (
     <Picker
       title={commands.length ? 'Go to' : 'Needs you'}
+      about={commands.length ? 'Switch chats or run a command' : undefined}
+      wide
       items={items}
       empty="Nothing needs you right now."
     />

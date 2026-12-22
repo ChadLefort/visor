@@ -59,7 +59,7 @@ export const useStatusParts = ({ snapshot, agent }: StatusPartsOptions): StatusP
   return conversationParts(hex, snapshot, {
     spinner,
     onBranch: () => showTab('changes'),
-    onContext: () => showTab('details'),
+    onUsage: () => open('usage'),
     onModel: () => open('model'),
     onThinking: () => open('thinking'),
   });

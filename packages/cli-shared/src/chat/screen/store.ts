@@ -7,7 +7,7 @@ export const DETAIL_TABS = ['details', 'changes', 'history'] as const;
 
 export type DetailTab = (typeof DETAIL_TABS)[number];
 
-type Overlay = 'palette' | 'needs-you' | 'model' | 'thinking' | 'theme';
+type Overlay = 'palette' | 'needs-you' | 'model' | 'thinking' | 'theme' | 'usage';
 
 export type OpenDiff = { scope: string; path?: string };
 

@@ -4,12 +4,15 @@ import { useTerminalDimensions } from '@opentui/react';
 import { Line } from '@visor/cli-shared/components/Line';
 import { press } from '@visor/cli-shared/components/press';
 import { useHex } from '@visor/cli-shared/theme/colors';
+import { icons } from '@visor/cli-shared/theme/icons';
 import type { ReactNode } from 'react';
 import { useRef, useState } from 'react';
 
 import { keyName } from '../keys/key-name';
 import { usePaneKeys } from '../keys/keys';
 import { useChat } from '../screen/store';
+import { scrollbar } from '../window/scrollbar';
+import { Popup } from './Popup';
 
 type PickerItem = {
   id: string;
@@ -17,19 +20,25 @@ type PickerItem = {
   detail?: string;
   group?: string;
   mark?: ReactNode;
+  current?: boolean;
   also?: string;
   run: () => void;
 };
 
 type PickerProps = {
   title: string;
+  about?: string;
   items: readonly PickerItem[];
   initial?: string;
+  wide?: boolean;
+  searchable?: boolean;
   empty: string;
   onReach?: (item: PickerItem) => void;
 };
 
-const WIDTH = 72;
+const WIDTH = 60;
+const WIDE = 80;
+const CHROME = 10;
 
 const found = (items: readonly PickerItem[], query: string) => {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
@@ -41,18 +50,21 @@ const found = (items: readonly PickerItem[], query: string) => {
   });
 };
 
+const LIST_KEYS: Record<string, string> = { j: 'down', k: 'up', q: 'escape' };
+
 const rowId = ({ id }: PickerItem) => `picker-${id}`;
 
 type PickerRowProps = { item: PickerItem; lit: boolean; heading?: string; onPress: () => void };
 
 const PickerRow = ({ item, lit, heading, onPress }: PickerRowProps) => {
   const hex = useHex();
-  const { mark, label, detail } = item;
+  const { mark, label, detail, current } = item;
+  const color = current ? hex.primary : hex.text;
 
   return (
     <box id={rowId(item)} flexDirection="column" flexShrink={0}>
       {heading && (
-        <text fg={hex.muted} attributes={TextAttributes.BOLD}>
+        <text fg={hex.muted} wrapMode="none">
           {heading}
         </text>
       )}
@@ -60,26 +72,26 @@ const PickerRow = ({ item, lit, heading, onPress }: PickerRowProps) => {
         flexDirection="row"
         justifyContent="space-between"
         gap={2}
-        paddingX={1}
         backgroundColor={lit ? hex.focusBg : undefined}
         onMouseUp={press(onPress)}
       >
-        <Line fg={lit ? hex.primary : hex.text}>
+        <Line fg={color} attributes={lit ? TextAttributes.BOLD : undefined}>
           {mark}
           {mark ? '  ' : ''}
           {label}
         </Line>
-        {detail && (
-          <text fg={hex.muted} wrapMode="none" flexShrink={0}>
-            {detail}
-          </text>
-        )}
+        <text fg={hex.muted} wrapMode="none" flexShrink={0}>
+          {detail}
+          {current !== undefined && (
+            <span fg={hex.primary}>{current ? `  ${icons.checkmark}` : '   '}</span>
+          )}
+        </text>
       </box>
     </box>
   );
 };
 
-const usePicker = ({ items, initial, onReach }: PickerProps) => {
+const usePicker = ({ items, initial, searchable = true, onReach }: PickerProps) => {
   const box = useRef<ScrollBoxRenderable>(null);
   const [query, setQuery] = useState('');
   const [chosen, setChosen] = useState(initial);
@@ -109,7 +121,8 @@ const usePicker = ({ items, initial, onReach }: PickerProps) => {
   };
 
   usePaneKeys('overlay', (event) => {
-    const key = keyName(event);
+    const typed = keyName(event);
+    const key = searchable ? typed : (LIST_KEYS[typed] ?? typed);
 
     if (key === 'escape') close(undefined);
     else if (key === 'return') choose(shown[at]);
@@ -129,43 +142,42 @@ const usePicker = ({ items, initial, onReach }: PickerProps) => {
 };
 
 export const Picker = (props: PickerProps) => {
-  const { title, items, empty } = props;
+  const { title, about, items, empty, wide = false, searchable = true } = props;
   const hex = useHex();
-  const { width, height } = useTerminalDimensions();
+  const { height } = useTerminalDimensions();
   const { box, shown, at, choose, search } = usePicker(props);
-  const columns = Math.min(WIDTH, width - 4);
-  const rows = Math.min(shown.length + new Set(shown.map(({ group }) => group)).size, height - 10);
+  const rows = shown.length + new Set(shown.map(({ group }) => group).filter(Boolean)).size;
 
   return (
-    <box
-      position="absolute"
-      top={Math.max(1, Math.floor(height * 0.15))}
-      left={Math.floor((width - columns) / 2)}
-      width={columns}
-      flexDirection="column"
-      borderStyle="rounded"
-      borderColor={hex.primary}
-      backgroundColor={hex.panel}
-      title={` ${title} `}
-      paddingX={1}
-      zIndex={30}
-    >
-      <input
-        focused
-        placeholder="Search..."
-        placeholderColor={hex.muted}
-        textColor={hex.text}
-        focusedTextColor={hex.text}
-        backgroundColor={hex.panel}
-        focusedBackgroundColor={hex.panel}
-        cursorColor={hex.primary}
-        onInput={search}
-      />
+    <Popup title={title} about={about} width={wide ? WIDE : WIDTH}>
+      {searchable && (
+        <box
+          flexDirection="row"
+          gap={2}
+          flexShrink={0}
+          border={['bottom']}
+          borderColor={hex.border}
+        >
+          <text fg={hex.muted}>{icons.search}</text>
+          <input
+            focused
+            flexGrow={1}
+            placeholder="Search"
+            placeholderColor={hex.muted}
+            textColor={hex.text}
+            focusedTextColor={hex.text}
+            backgroundColor={hex.panel}
+            focusedBackgroundColor={hex.panel}
+            cursorColor={hex.primary}
+            onInput={search}
+          />
+        </box>
+      )}
       <scrollbox
         ref={box}
-        height={Math.max(1, rows)}
+        height={Math.max(1, Math.min(rows, height - CHROME))}
         focusable={false}
-        verticalScrollbarOptions={{ showArrows: false }}
+        verticalScrollbarOptions={scrollbar(hex)}
       >
         {!shown.length && <text fg={hex.muted}>{items.length ? 'Nothing matches.' : empty}</text>}
         {shown.map((item, index) => (
@@ -178,6 +190,6 @@ export const Picker = (props: PickerProps) => {
           />
         ))}
       </scrollbox>
-    </box>
+    </Popup>
   );
 };

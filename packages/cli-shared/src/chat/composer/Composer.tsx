@@ -25,6 +25,7 @@ type ComposerProps = {
   onUp: () => void;
 };
 
+const ROOMY_LINES = 3;
 const MAX_LINES = 6;
 
 type MessageBoxProps = {
@@ -34,6 +35,7 @@ type MessageBoxProps = {
   focused: boolean;
   writing: boolean;
   shell: boolean;
+  lines: number;
   onText: (text: string) => void;
   onCursor: (index: number) => void;
 };
@@ -45,6 +47,7 @@ const MessageBox = ({
   focused,
   writing,
   shell,
+  lines,
   onText,
   onCursor,
 }: MessageBoxProps) => {
@@ -78,7 +81,7 @@ const MessageBox = ({
       cursorColor={shell ? hex.purple : hex.primary}
       cursorStyle={{ style: writing ? 'line' : 'block', blinking: writing }}
       wrapMode="word"
-      minHeight={1}
+      minHeight={lines}
       maxHeight={MAX_LINES}
       keyBindings={[
         { name: 'return', shift: true, action: 'newline' },
@@ -157,6 +160,7 @@ export const Composer = ({
           focused={focused}
           writing={mode === 'insert'}
           shell={shell}
+          lines={tall ? ROOMY_LINES : 1}
           onText={(typed) => draft(draftKey, typed)}
           onCursor={setCursor}
         />

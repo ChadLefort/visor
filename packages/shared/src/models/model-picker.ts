@@ -1,7 +1,7 @@
-import { modelReference } from '@visor/shared/models/model-options';
-import type { ModelOption } from '@visor/shared/models/model-options';
-import { modelMatches } from '@visor/shared/models/model-search';
-import { formatTokens } from '@visor/shared/models/usage-labels';
+import { modelReference } from './model-options';
+import type { ModelOption } from './model-options';
+import { modelMatches } from './model-search';
+import { formatTokens } from './usage-labels';
 
 export const favoriteKey = (model: Pick<ModelOption, 'provider' | 'id'>) =>
   modelReference(model.provider, model.id);

@@ -19,7 +19,7 @@ const BRANCH_RANK = 10;
 const clip = (text: string, length: number) =>
   text.length > length ? `${text.slice(0, length - 1)}…` : text;
 
-const contextColor = (hex: CliColors, percent: number | null) => {
+export const contextColor = (hex: CliColors, percent: number | null) => {
   if (percent === null) return hex.secondary;
 
   if (percent > CONTEXT_LEVELS.near) return hex.error;
@@ -43,14 +43,14 @@ const statusColor = (hex: CliColors, ticket: Ticket) => {
   return needsOwner(ticket) ? hex.blue : hex.muted;
 };
 
-const modelMark = (hex: CliColors, provider: string): StatusSpan => {
+export const modelMark = (hex: CliColors, provider: string): StatusSpan => {
   if (provider.startsWith('anthropic') || provider === 'claude-code') {
-    return { text: `${icons.claude}  `, color: providerColors.anthropic };
+    return { text: icons.claude, color: providerColors.anthropic };
   }
 
   return provider.startsWith('openai')
-    ? { text: `${icons.openai}  `, color: providerColors.openai }
-    : { text: `${icons.robot}  `, color: hex.secondary };
+    ? { text: icons.openai, color: providerColors.openai }
+    : { text: icons.robot, color: hex.secondary };
 };
 
 type ModelPartsOptions = {
@@ -68,7 +68,7 @@ export const modelParts = (
     rank: 1,
     spans: [
       modelMark(hex, agent.model.provider),
-      { text: agent.model.name, color: hex.purple },
+      { text: `  ${agent.model.name}`, color: hex.purple },
       { text: agent.fast ? ` ${icons.bolt}` : '', color: hex.warn },
       { text: ' ▾', color: hex.muted },
     ],
@@ -117,7 +117,11 @@ const meterLabel = ({ label, windowMinutes }: ProviderUsageMeter) => {
   return windowMinutes % DAY === 0 ? `${windowMinutes / DAY}d` : `${windowMinutes / HOUR}h`;
 };
 
-const limitParts = (hex: CliColors, meters: readonly ProviderUsageMeter[]): StatusPart[] =>
+const limitParts = (
+  hex: CliColors,
+  meters: readonly ProviderUsageMeter[],
+  onPress: () => void,
+): StatusPart[] =>
   meters.map((meter, index) => ({
     id: `limit-${meter.label}`,
     rank: LIMITS_RANK + index,
@@ -125,18 +129,19 @@ const limitParts = (hex: CliColors, meters: readonly ProviderUsageMeter[]): Stat
       { text: `${meterLabel(meter)} `, color: hex.muted },
       { text: `${Math.round(meter.percentage)}%`, color: usageColor(hex, meter.percentage) },
     ],
+    onPress,
   }));
 
 type ConversationPartsOptions = ModelPartsOptions & {
   spinner: string;
   onBranch: () => void;
-  onContext: () => void;
+  onUsage: () => void;
 };
 
 export const conversationParts = (
   hex: CliColors,
   { ticket, agent }: Pick<ConversationSnapshot, 'ticket' | 'agent'>,
-  { spinner, onBranch, onContext, ...model }: ConversationPartsOptions,
+  { spinner, onBranch, onUsage, ...model }: ConversationPartsOptions,
 ): StatusPart[] => [
   {
     id: 'state',
@@ -161,6 +166,6 @@ export const conversationParts = (
       ]
     : []),
   ...modelParts(hex, agent, model),
-  contextPart(hex, agent.context, onContext),
-  ...limitParts(hex, agent.providerUsage?.meters ?? []),
+  contextPart(hex, agent.context, onUsage),
+  ...limitParts(hex, agent.providerUsage?.meters ?? [], onUsage),
 ];

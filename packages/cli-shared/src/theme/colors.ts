@@ -1,5 +1,5 @@
 import { BUILT_IN_THEMES, readablePalette } from '@visor/shared/appearance/themes';
-import type { Theme } from '@visor/shared/appearance/themes';
+import type { SyntaxTheme, Theme } from '@visor/shared/appearance/themes';
 import chalk from 'chalk';
 import { create } from 'zustand';
 
@@ -39,6 +39,7 @@ export const cliColors = (theme: Pick<Theme, 'palette' | 'scheme'>) => {
     info: palette.cyan,
     blue: palette.blue, // headings, links and keys
     orange: palette.orange,
+    code: palette.string,
   };
 };
 
@@ -50,16 +51,22 @@ export const DEFAULT_THEME = BUILT_IN_THEMES[0];
 
 const DEFAULT_COLORS = cliColors(DEFAULT_THEME);
 
-const useColorStore = create<{ colors: CliColors }>()(() => ({ colors: DEFAULT_COLORS }));
+type Worn = { colors: CliColors; syntax: SyntaxTheme };
 
-export const useHex = () => useColorStore((state) => state.colors);
+const useWorn = create<Worn>()(() => ({ colors: DEFAULT_COLORS, syntax: DEFAULT_THEME.syntax }));
 
-export const currentColors = () => useColorStore.getState().colors;
+export const useHex = () => useWorn((state) => state.colors);
 
-export const wearColors = (colors: CliColors) => {
-  if (JSON.stringify(colors) !== JSON.stringify(currentColors())) {
-    useColorStore.setState({ colors });
-  }
+export const useSyntaxTheme = () => useWorn((state) => state.syntax);
+
+export const currentColors = () => useWorn.getState().colors;
+
+export const wearTheme = (theme: Pick<Theme, 'palette' | 'scheme' | 'syntax'>) => {
+  const worn = currentColors();
+  const colors = cliColors(theme);
+  const same = JSON.stringify(colors) === JSON.stringify(worn);
+
+  useWorn.setState({ colors: same ? worn : colors, syntax: theme.syntax });
 };
 
 const isRole = (color: string): color is CliColor => Object.hasOwn(DEFAULT_COLORS, color);

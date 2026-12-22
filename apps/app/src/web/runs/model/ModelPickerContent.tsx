@@ -3,6 +3,13 @@ import { markFor } from '@visor/shared/models/model-availability';
 import type { ModelMark } from '@visor/shared/models/model-availability';
 import { modelReference } from '@visor/shared/models/model-options';
 import type { ModelOption } from '@visor/shared/models/model-options';
+import {
+  contextWindowLabel,
+  favoriteKey,
+  filterModels,
+  modelSections,
+  supportsReasoning,
+} from '@visor/shared/models/model-picker';
 import type { ModelPickerPreferences } from '@visor/shared/models/model-preferences';
 import { keepDeleteKeys } from '@visor/ui/controls/autocomplete-keys';
 import { Input, Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
@@ -34,13 +41,6 @@ import {
 } from 'react-aria-components';
 
 import type { Unavailable } from './availability';
-import {
-  contextWindowLabel,
-  favoriteKey,
-  filterModels,
-  modelSections,
-  supportsReasoning,
-} from './model-picker';
 import { ModelPickerAlert } from './ModelPickerAlert';
 import type { AlertIds } from './ModelPickerAlert';
 

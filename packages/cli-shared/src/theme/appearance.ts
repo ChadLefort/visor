@@ -3,7 +3,7 @@ import type { Appearance } from '@visor/shared/appearance/themes';
 import { create } from 'zustand';
 
 import { readDurableCli } from '../cli/durable-cli';
-import { cliColors, DEFAULT_THEME, wearColors } from './colors';
+import { DEFAULT_THEME, wearTheme } from './colors';
 
 export type AppearanceClient = {
   read: () => Promise<Appearance | undefined>;
@@ -44,7 +44,7 @@ type ThemeState = {
 export const useThemeStore = create<ThemeState>()((set, get) => ({
   revision: 0,
   apply: (appearance) => {
-    wearColors(cliColors(resolveTheme(appearance)));
+    wearTheme(resolveTheme(appearance));
     set({ appearance, revision: get().revision + 1 });
   },
 }));

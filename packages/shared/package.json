@@ -185,6 +185,7 @@
     "./link/link": "./src/link/link.ts",
     "./models/model-availability": "./src/models/model-availability.ts",
     "./models/model-options": "./src/models/model-options.ts",
+    "./models/model-picker": "./src/models/model-picker.ts",
     "./models/model-preferences": "./src/models/model-preferences.ts",
     "./models/model-search": "./src/models/model-search.ts",
     "./models/model-settings": "./src/models/model-settings.ts",

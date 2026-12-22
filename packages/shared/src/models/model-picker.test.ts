@@ -1,7 +1,6 @@
 import { expect, it } from 'bun:test';
 
-import type { ModelOption } from '@visor/shared/models/model-options';
-
+import type { ModelOption } from './model-options';
 import { favoriteKey, filterModels } from './model-picker';
 
 const models: ModelOption[] = [

@@ -9,7 +9,7 @@ import {
   DEFAULT_THEME,
   paint,
   providerColors,
-  wearColors,
+  wearTheme,
 } from './colors';
 
 const builtIn = (id: string) => BUILT_IN_THEMES.find((theme) => theme.id === id) as Theme;
@@ -49,14 +49,13 @@ it('paints a role in the given colours and leaves a provider colour as it is', (
 
 it('wears new colours for every reader, and leaves the same ones alone', () => {
   const before = currentColors();
-  const nord = cliColors(builtIn('nord'));
 
   try {
-    wearColors({ ...before });
+    wearTheme({ ...DEFAULT_THEME });
     expect(currentColors()).toBe(before);
-    wearColors(nord);
-    expect(currentColors()).toEqual(nord);
+    wearTheme(builtIn('nord'));
+    expect(currentColors()).toEqual(cliColors(builtIn('nord')));
   } finally {
-    wearColors(before);
+    wearTheme(DEFAULT_THEME);
   }
 });

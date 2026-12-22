@@ -1,11 +1,15 @@
 import { useHex } from '@visor/cli-shared/theme/colors';
-import { icons } from '@visor/cli-shared/theme/icons';
 import type { AgentChoice } from '@visor/shared/chats/conversation';
-import { modelReference } from '@visor/shared/models/model-options';
 import type { AgentSettings } from '@visor/shared/models/model-options';
+import {
+  contextWindowLabel,
+  favoriteKey,
+  filterModels,
+  modelSections,
+} from '@visor/shared/models/model-picker';
 import { settingsForModel } from '@visor/shared/models/model-settings';
-import { usageAccountLabel } from '@visor/shared/models/provider-usage';
 
+import { modelMark } from '../composer/conversation-parts';
 import { useChat } from '../screen/store';
 import { Picker } from './Picker';
 import { useModelCatalog } from './useModelCatalog';
@@ -16,40 +20,43 @@ type AgentPickerProps = {
   onChoose: (settings: AgentSettings) => void;
 };
 
-const Current = ({ shown }: { shown: boolean }) => {
-  const hex = useHex();
+const ModelMark = ({ provider }: { provider: string }) => {
+  const { text, color } = modelMark(useHex(), provider);
 
-  return <span fg={hex.success}>{shown ? icons.checkmark : ' '}</span>;
+  return <span fg={color}>{text}</span>;
 };
 
 const ModelPicker = ({ current, catalog, onChoose }: AgentPickerProps) => {
   const { data, error } = useModelCatalog(catalog);
 
-  const favorites = new Set(data?.preferences?.favorites);
-  const used = modelReference(current.model.provider, current.model.id);
+  const favorites = data?.preferences?.favorites ?? [];
+  const used = favoriteKey(current.model);
+  const sections = modelSections(filterModels(data?.models ?? [], favorites, ''), favorites);
 
-  const items = (data?.models ?? []).map((model) => {
-    const id = modelReference(model.provider, model.id);
-
-    return {
-      id,
+  const items = sections.flatMap(({ title, models }) =>
+    models.map((model) => ({
+      id: favoriteKey(model),
       label: model.name,
-      detail: usageAccountLabel(model.provider),
-      group: favorites.has(id) ? 'Favorites' : 'Models',
-      mark: <Current shown={id === used} />,
-      also: model.id,
+      detail: [title !== model.provider && model.provider, contextWindowLabel(model.contextWindow)]
+        .filter(Boolean)
+        .join('  '),
+      group: title,
+      mark: <ModelMark provider={model.provider} />,
+      current: favoriteKey(model) === used,
+      also: `${model.id} ${model.provider}`,
       run: () => {
         const settings = settingsForModel(model, current.thinkingLevel);
 
         if (settings) onChoose({ ...settings, fast: current.fast && model.fast === true });
       },
-    };
-  });
+    })),
+  );
 
   return (
     <Picker
       title="Model"
-      items={items.toSorted((a, b) => a.group.localeCompare(b.group))}
+      about="Applies to the next request"
+      items={items}
       initial={used}
       empty={error ? error.message : 'Reading the models...'}
     />
@@ -62,10 +69,12 @@ const ThinkingPicker = ({ current, onChoose }: AgentPickerProps) => {
   return (
     <Picker
       title="Thinking"
+      about={model.name}
+      searchable={false}
       items={model.thinkingLevels.map((level) => ({
         id: level,
         label: level,
-        mark: <Current shown={level === thinkingLevel} />,
+        current: level === thinkingLevel,
         run: () =>
           onChoose({ provider: model.provider, modelId: model.id, thinkingLevel: level, fast }),
       }))}

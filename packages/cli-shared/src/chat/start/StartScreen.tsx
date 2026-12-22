@@ -11,7 +11,7 @@ import { useNewChat } from './useNewChat';
 import { START_MODELS } from './useStartAgent';
 import { Welcome } from './Welcome';
 
-const WIDTH = 84;
+const WIDTH = 104;
 const RECENT = 5;
 
 const Starting = ({ content }: { content: string }) => {

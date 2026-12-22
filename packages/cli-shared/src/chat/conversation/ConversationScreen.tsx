@@ -14,6 +14,7 @@ import { Dock } from '../dock/Dock';
 import { AgentPickers } from '../palette/AgentPickers';
 import { useChat, useChatStore } from '../screen/store';
 import { Transcript } from '../transcript/Transcript';
+import { UsagePanel } from '../usage/UsagePanel';
 import { ChatHeader } from '../window/ChatHeader';
 import { Hints } from '../window/Hints';
 import type { ChatLayout } from '../window/layout';
@@ -111,6 +112,7 @@ const OpenConversation = ({ snapshot, connection, layout, leave }: OpenConversat
   const store = useChatStore();
   const run = useRun();
   const openAgent = useChat((state) => state.agent);
+  const overlay = useChat((state) => state.overlay);
 
   const { ticket, agent: settings, permission } = snapshot;
   const actions = conversationActions(chats, ticket.key);
@@ -165,6 +167,7 @@ const OpenConversation = ({ snapshot, connection, layout, leave }: OpenConversat
           <Details snapshot={snapshot} width={layout.detailsWidth} />
         </SidePanel>
       </box>
+      {overlay === 'usage' && <UsagePanel snapshot={snapshot} />}
       <AgentPickers
         current={settings}
         catalog={`${conversationPath(ticket.key)}/models`}
