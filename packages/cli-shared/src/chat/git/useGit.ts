@@ -44,7 +44,7 @@ export const useGit = (ticket: Ticket, shown: boolean) => {
 
   const { dropPicks, ...picking } = usePicks(status);
 
-  const actions = useGitActions(key, (action) => {
+  const actions = useGitActions(ticket, (action) => {
     dropPicks(action);
 
     if (action.kind === 'commit') finishCommit(store, key);

@@ -8,8 +8,8 @@ import {
 } from '@tanstack/react-query';
 import type { MutationState } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
-import { useToast } from '@visor/cli-shared/components/Toast';
 import { errorMessage } from '@visor/cli-shared/error-message';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { actionVerb, ASKED, runsDirectly } from '@visor/shared/git/action-words';
 import type { GitAction, GitActionRequest, GitActionResult, GitAsk } from '@visor/shared/git/git';
 
@@ -18,6 +18,8 @@ import { GIT_READS, gitActionKey, gitReadKey } from '../backend/query-keys';
 import { useRun } from '../backend/useRun';
 import { movesFiles } from './changed-files';
 import { useAsking } from './useAsking';
+import { useChatToast } from './useChatToast';
+import type { ChatToast } from './useChatToast';
 
 const undoKey = (chat: string) => ['chat', 'git-undo', chat] as const;
 
@@ -38,13 +40,14 @@ const useUndo = (chat: string) => {
 type Undo = ReturnType<typeof useUndo>;
 
 type SettleOptions = Pick<ReturnType<typeof useAsking>, 'show' | 'refuse'> & {
+  tell: ChatToast;
   keepUndo: Undo['keepUndo'];
   preview: (action: GitAction) => boolean;
   onDone: (action: GitAction) => void;
 };
 
-const useSettle = ({ show, refuse, preview, onDone, keepUndo }: SettleOptions) => {
-  const { toast } = useToast();
+const useSettle = ({ tell, show, refuse, preview, onDone, keepUndo }: SettleOptions) => {
+  const { toast, isOpen } = tell;
 
   return (result: GitActionResult, request: GitActionRequest) => {
     const { message } = result;
@@ -58,7 +61,7 @@ const useSettle = ({ show, refuse, preview, onDone, keepUndo }: SettleOptions) =
 
       if (movesFiles(request.action.kind)) return;
 
-      toast(result.undo ? `${message} Press u to undo it.` : message);
+      toast(result.undo && isOpen() ? `${message} Press u to undo it.` : message);
     } else if (reason === 'agent-running') {
       refuse(request, message);
     } else if (reason === 'changed') {
@@ -71,12 +74,12 @@ const useSettle = ({ show, refuse, preview, onDone, keepUndo }: SettleOptions) =
 
 type AsidesOptions = Pick<Undo, 'undo' | 'dropUndo'> & {
   chat: string;
+  toast: ChatToast['toast'];
   calls: ReturnType<typeof gitActions>;
   refresh: () => Promise<unknown>;
 };
 
-const useAsides = ({ chat, calls, refresh, undo, dropUndo }: AsidesOptions) => {
-  const { toast } = useToast();
+const useAsides = ({ chat, toast, calls, refresh, undo, dropUndo }: AsidesOptions) => {
   const attempt = useRun();
   const client = useQueryClient();
   const mutationKey = undoKey(chat);
@@ -110,12 +113,11 @@ const useAsides = ({ chat, calls, refresh, undo, dropUndo }: AsidesOptions) => {
   };
 };
 
-type LineOptions = Pick<AsidesOptions, 'chat' | 'calls' | 'refresh'> & {
+type LineOptions = Pick<AsidesOptions, 'chat' | 'toast' | 'calls' | 'refresh'> & {
   settle: ReturnType<typeof useSettle>;
 };
 
-const useLine = ({ chat, calls, settle, refresh }: LineOptions) => {
-  const { toast } = useToast();
+const useLine = ({ chat, toast, calls, settle, refresh }: LineOptions) => {
   const mutationKey = gitActionKey(chat);
 
   const { mutate } = useMutation({
@@ -136,11 +138,14 @@ const useLine = ({ chat, calls, settle, refresh }: LineOptions) => {
   return { act: mutate, pending: pending.flatMap(({ variables }) => variables?.action.kind ?? []) };
 };
 
-export const useGitActions = (chat: string, onDone: (action: GitAction) => void) => {
+export const useGitActions = (ticket: Ticket, onDone: (action: GitAction) => void) => {
+  const { key: chat } = ticket;
   const { chats } = useApp();
   const client = useQueryClient();
   const calls = gitActions(chats, chat);
-  const { asking, show, refuse, answer } = useAsking();
+  const tell = useChatToast(ticket);
+  const { toast } = tell;
+  const { asking, show, refuse, answer } = useAsking(tell);
 
   const preview = (action: GitAction) => {
     calls.preview(action).then(
@@ -157,15 +162,15 @@ export const useGitActions = (chat: string, onDone: (action: GitAction) => void)
   };
 
   const { undo, keepUndo, dropUndo } = useUndo(chat);
-  const settle = useSettle({ show, refuse, preview, onDone, keepUndo });
+  const settle = useSettle({ tell, show, refuse, preview, onDone, keepUndo });
 
   const refresh = () =>
     Promise.all(
       GIT_READS.map((read) => client.invalidateQueries({ queryKey: gitReadKey(read, chat) })),
     );
 
-  const { act, pending } = useLine({ chat, calls, settle, refresh });
-  const asides = useAsides({ chat, calls, refresh, undo, dropUndo });
+  const { act, pending } = useLine({ chat, toast, calls, settle, refresh });
+  const asides = useAsides({ chat, toast, calls, refresh, undo, dropUndo });
 
   const run = (action: GitAction) => {
     if (runsDirectly(action)) act({ action, override: false });

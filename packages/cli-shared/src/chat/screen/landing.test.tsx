@@ -74,6 +74,12 @@ const WAITING = conversationFixture({
   pending: [{ id: '1', text: 'Run the tests', images: 0, mode: 'steer' }],
 });
 
+const focusWaiting = async ({ press, sees }: Awaited<ReturnType<typeof openChat>>) => {
+  await press('k', { ctrl: true });
+  await press('j');
+  await sees('enter Send now');
+};
+
 test('typing goes to the message box after a diff whose details have no room', async () => {
   chat = await openDiffChat({
     ticket: {
@@ -161,9 +167,7 @@ test('a list that empties behind a pop-up leaves you in the message box', async 
   const { gone, press, sees, show, type } = chat;
 
   await sees('Run the tests');
-  await press('k', { ctrl: true });
-  await press('j');
-  await sees('enter Send now');
+  await focusWaiting(chat);
   await press('p', { ctrl: true });
   await sees('Switch chats');
   show(conversationFixture());
@@ -173,6 +177,50 @@ test('a list that empties behind a pop-up leaves you in the message box', async 
   await sees('enter Send');
   await type('Next');
   await sees('Next');
+});
+
+test('enter meant for a waiting message that just left does not send your draft', async () => {
+  chat = await openChat(WAITING);
+
+  const { enter, gone, press, sees, show, type, wasSent } = chat;
+
+  await sees('Run the tests');
+  await type('Half a thought');
+  await sees('Half a thought');
+  await focusWaiting(chat);
+  show(conversationFixture());
+  await gone('Run the tests');
+  await enter();
+  await press('i');
+  await sees('enter Send');
+  await type(' and the rest');
+  await sees('Half a thought and the rest');
+  expect(wasSent('messages')).toBe(false);
+});
+
+test('enter meant for a waiting message that just left does not allow a command', async () => {
+  chat = await openChat(WAITING);
+
+  const { enter, gone, press, sees, sentAll, show } = chat;
+
+  await sees('Run the tests');
+  await focusWaiting(chat);
+  show(
+    conversationFixture({
+      permission: {
+        id: 'rm',
+        title: 'Run rm -rf dist?',
+        options: [{ id: 'allow', label: 'Allow' }],
+      },
+    }),
+  );
+  await sees('Run rm -rf dist?');
+  await gone('Run the tests');
+  await enter();
+  await press('i');
+  await sees('enter Answer');
+  await press('2');
+  expect(await sentAll('permission', 1)).toEqual([{ id: 'rm' }]);
 });
 
 test('a new chat without recent ones keeps the keys in its message box', async () => {

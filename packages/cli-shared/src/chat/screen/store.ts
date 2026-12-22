@@ -215,7 +215,9 @@ const landed = (set: SetChat) => (change: Change) =>
   set((state) => {
     const changed = typeof change === 'function' ? change(state) : change;
 
-    return { ...changed, ...landing({ ...state, ...changed }) };
+    const next = { ...state, ...changed };
+
+    return { ...changed, ...landing(next, draftKeyOf(next)) };
   });
 
 const fromTheEnd = ({ selected }: ChatValues): Partial<ChatValues> => ({

@@ -1,17 +1,16 @@
-import { useToast } from '@visor/cli-shared/components/Toast';
 import type { GitAction, GitActionRequest, GitPreview } from '@visor/shared/git/git';
 import { useEffect, useRef, useState } from 'react';
 
 import { useChatStore } from '../screen/store';
+import type { ChatToast } from './useChatToast';
 
 export type Asking =
   | { kind: 'preview'; action: GitAction; preview?: GitPreview }
   | { kind: 'agent'; requests: readonly GitActionRequest[]; message: string }
   | { kind: 'failed'; title: string; message: string; retry?: GitAction };
 
-export const useAsking = () => {
+export const useAsking = ({ toast }: ChatToast) => {
   const store = useChatStore();
-  const { toast } = useToast();
   const [asking, setAsking] = useState<Asking>();
   const here = useRef(false);
 

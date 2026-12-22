@@ -1,7 +1,13 @@
 import { chatLayout } from './layout';
+import { hasDraft } from './outgoing';
 import type { ChatPane, ChatState } from './store';
 
-export type Drawn = { dock?: boolean; recent?: boolean; member?: string };
+export type Drawn = {
+  dock?: boolean;
+  recent?: boolean;
+  member?: string;
+  asking?: boolean;
+};
 
 export const readsMember = ({ agent, drawn, editing }: ChatState) =>
   agent !== undefined && agent === drawn.member && !editing;
@@ -22,8 +28,15 @@ const isDrawn = (state: ChatState, pane: ChatPane) => {
   }
 };
 
-export const landing = (state: ChatState): Partial<ChatState> => {
+const enterActs = (state: ChatState, draftKey: string) =>
+  state.editing !== undefined || state.drawn.asking === true || hasDraft(state, draftKey);
+
+export const landing = (state: ChatState, draftKey: string): Partial<ChatState> => {
   if (isDrawn(state, state.pane)) return {};
 
-  return isDrawn(state, 'composer') ? { pane: 'composer', mode: 'insert' } : { pane: 'transcript' };
+  const safe = !enterActs(state, draftKey) || !isDrawn(state, 'transcript');
+
+  return safe && isDrawn(state, 'composer')
+    ? { pane: 'composer', mode: 'insert' }
+    : { pane: 'transcript' };
 };

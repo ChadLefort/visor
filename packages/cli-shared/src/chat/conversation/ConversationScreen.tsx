@@ -183,12 +183,13 @@ type DockOptions = {
   actions: ConversationActions;
   lists: readonly DockList[];
   member?: string;
+  asking: boolean;
 };
 
-const useDock = ({ ticket, actions, lists, member }: DockOptions) => {
+const useDock = ({ ticket, actions, lists, member, asking }: DockOptions) => {
   const run = useRun();
 
-  useDrawn({ dock: hasRows(lists), member });
+  useDrawn({ dock: hasRows(lists), member, asking });
 
   return {
     approval: approvalButton(ticket, () => run(() => actions.approve(ticket.stage))),
@@ -208,7 +209,7 @@ const OpenConversation = ({ connection, layout, leave, ...props }: OpenConversat
   const view = conversationView(snapshot);
   const openAgent = useChat((state) => state.agent);
   const opened = openedAgent(view, openAgent);
-  const { agent } = opened;
+  const { agent, member } = opened;
 
   const split = useSplit(snapshot, actions);
   const council = useCouncil(snapshot, actions);
@@ -219,7 +220,7 @@ const OpenConversation = ({ connection, layout, leave, ...props }: OpenConversat
 
   const interrupts = useInterrupts({ snapshot, view, actions, agent, editor });
 
-  const dock = useDock({ ticket, actions, lists, member: opened.member });
+  const dock = useDock({ ticket, actions, lists, member, asking: interrupts.asking });
 
   useConversationKeys({ opened, dock, ...interrupts });
   useDockKeys(dock);

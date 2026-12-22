@@ -576,7 +576,7 @@ test('a commit still running when you come back keeps its message locked', async
   expect(await postedAll(ACTION, 1)).toHaveLength(1);
 });
 
-test('a commit that finishes while you are away can be undone once you are back', async () => {
+test('a commit that finishes while you are away names its chat, and can be undone there', async () => {
   let commit = () => {};
   let undo = () => {};
 
@@ -591,7 +591,7 @@ test('a commit that finishes while you are away can be undone once you are back'
       }),
   });
 
-  const { press, enter, type, sees, gone, postedAll } = chat;
+  const { press, enter, type, sees, gone, frame, postedAll } = chat;
 
   await press('c');
   await sees('Commit 1 staged file');
@@ -600,7 +600,8 @@ test('a commit that finishes while you are away can be undone once you are back'
   await sees('Committing...');
   await leaveChat(chat);
   commit();
-  await sees('Press u to undo it.');
+  await sees('In "Fix the login redirect": Committed');
+  expect(await frame()).not.toContain('Press u');
   await comeBack(chat);
   await sees('u Undo');
   await press('u');
