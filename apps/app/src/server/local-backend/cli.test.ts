@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { DEFAULT_APPEARANCE } from '@visor/shared/appearance/themes';
+import { BackendSignInSchema } from '@visor/shared/auth/backend-sign-in';
 
 import * as lanAddress from '~/server/sharing/lan-address';
 import { sharingTlsFiles } from '~/server/sharing/rules';
@@ -202,6 +203,24 @@ const ownTlsFiles = async (root: string) => {
 
   return tls;
 };
+
+test('session prints the running backend and a one-time claim, and never starts one', async () => {
+  const { root, ensure, connect, log, dependencies } = await cliFixture();
+
+  await runBackendCli(['session', '--root', root], dependencies);
+
+  expect(BackendSignInSchema.parse(JSON.parse(log.mock.lastCall?.[0] ?? ''))).toEqual({
+    origin: 'http://127.0.0.1:3141',
+    claim: 'unused',
+  });
+
+  connect.mockResolvedValue(undefined);
+
+  await expect(runBackendCli(['session', '--root', root], dependencies)).rejects.toThrow(
+    'Visor backend is not running.',
+  );
+  expect(ensure).not.toHaveBeenCalled();
+});
 
 test('instances prints the check of each linked instance from the running backend', async () => {
   const { root, connect, log, dependencies } = await cliFixture();

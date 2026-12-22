@@ -24,6 +24,7 @@ const BACKEND_COMMANDS = [
   'appearance',
   'instances',
   'usage',
+  'session',
   'mcp',
 ] as const;
 
@@ -35,7 +36,7 @@ const isBackendCommand = (command: string | undefined): command is BackendComman
 const backendCommand = (command: string | undefined): BackendCommand => {
   if (!isBackendCommand(command)) {
     throw new Error(
-      'Expected start, status, stop, share, unshare, appearance, instances, usage, or mcp. Use --help for accepted arguments.',
+      'Expected start, status, stop, share, unshare, appearance, instances, usage, session, or mcp. Use --help for accepted arguments.',
     );
   }
 

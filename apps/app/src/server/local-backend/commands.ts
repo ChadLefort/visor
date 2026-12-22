@@ -1,6 +1,7 @@
 import { access } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
+import type { BackendSignIn } from '@visor/shared/auth/backend-sign-in';
 import { DESKTOP_RUNTIME } from '@visor/shared/build/desktop-runtime';
 import { docsUrl } from '@visor/shared/site';
 import { DEFAULT_MCP_TIER, MCP_TIER_INFO } from '@visor/shared/tools/agent-mcp';
@@ -29,6 +30,7 @@ Usage: backend-cli start [--share] [--root PATH] [--resources PATH]
        backend-cli appearance [--theme ID] [--root PATH] [--resources PATH]
        backend-cli instances [--root PATH] [--resources PATH]
        backend-cli usage [--root PATH] [--resources PATH]
+       backend-cli session [--root PATH] [--resources PATH]
        backend-cli mcp token create NAME [--tier ${MCP_TIERS.join('|')}] [--json]
        backend-cli mcp token list [--json]
        backend-cli mcp token revoke NAME
@@ -59,6 +61,9 @@ Usage: backend-cli start [--share] [--root PATH] [--resources PATH]
               and the Visors nearby. Changes nothing and prints no secrets.
   usage       Print each signed-in account's usage as JSON, as the Usage page reads
               it, from the verified backend. Changes nothing.
+  session     Print the verified backend's address and a one-time sign-in as JSON,
+              for this computer's own clients like visor chat. It signs in as the
+              owner and stops working after 30 seconds.
   mcp token   Manage the MCP clients that may use Visor's tools, as Settings, Tools,
               skills and MCP does. create prints the client's token once: Visor keeps
               only its hash. --tier sets what it may call, ${DEFAULT_MCP_TIER} unless given:
@@ -209,7 +214,7 @@ const handleMissingBackend = (
     throw new BackendCliError('Start the private backend before enabling sharing.');
   }
 
-  if (['appearance', 'instances', 'usage', 'mcp'].includes(command)) {
+  if (['appearance', 'instances', 'usage', 'session', 'mcp'].includes(command)) {
     throw new BackendCliError('Visor backend is not running.');
   }
 
@@ -243,6 +248,14 @@ const executeBackendCommand = async (
 
   if (parsed.command === 'usage') {
     log(JSON.stringify(await client.usage()));
+
+    return;
+  }
+
+  if (parsed.command === 'session') {
+    const { claim } = await client.claimSession();
+
+    log(JSON.stringify({ origin: client.origin, claim } satisfies BackendSignIn));
 
     return;
   }
