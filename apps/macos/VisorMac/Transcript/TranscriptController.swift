@@ -14,9 +14,7 @@ final class TranscriptController: NSViewController, TranscriptShowing {
   private let scroll: TranscriptScroll
   private let pool: any TranscriptCellManaging
   private static let pad = (top: Space.lg, bottom: Space.xl)
-  private let rows = TranscriptRowFrames(
-    top: pad.top, side: ReadingColumn.side, bottom: pad.bottom, keepsWidths: true, spacing: Space.xl,
-    widest: { ReadingColumn.width(in: $0, widening: WindowLook.shared.readingWidth) })
+  private let rows: TranscriptRowFrames
   private var widening = WindowLook.shared.readingWidth
   private let list = NSScrollView()
   private let edge = TranscriptEdgeFade()
@@ -46,9 +44,13 @@ final class TranscriptController: NSViewController, TranscriptShowing {
   private let near: CGFloat = 8
 
   init(
-    scroll: TranscriptScroll, pool: any TranscriptCellManaging, slideUntil: @escaping () -> CFTimeInterval = { 0 }
+    scroll: TranscriptScroll, heights: TranscriptRowHeights, pool: any TranscriptCellManaging,
+    slideUntil: @escaping () -> CFTimeInterval = { 0 }
   ) {
     self.scroll = scroll
+    self.rows = TranscriptRowFrames(
+      top: Self.pad.top, side: ReadingColumn.side, bottom: Self.pad.bottom, spacing: Space.xl, kept: heights,
+      widest: { ReadingColumn.width(in: $0, widening: WindowLook.shared.readingWidth) })
     self.pool = pool
     self.glide = TranscriptGlide(slideUntil: slideUntil)
     super.init(nibName: nil, bundle: nil)
@@ -378,7 +380,7 @@ final class TranscriptController: NSViewController, TranscriptShowing {
 
       let knownHeight = !isStale && rows.hasHeight(id, across: across)
 
-      if !knownHeight && !mustMeasure.contains(index) && (CACurrentMediaTime() - budgetStart) > 0.0025 {
+      if !mustMeasure.contains(index) && (CACurrentMediaTime() - budgetStart) > 0.0025 {
         deferred = true
 
         continue

@@ -38,6 +38,7 @@ struct ConversationRows: View {
           TranscriptList(
             entries: prepared,
             scroll: scroll,
+            heights: rows.heights,
             insets: insets,
             hasEarlier: model.canLoadEarlier,
             loadingEarlier: model.loadingEarlier,

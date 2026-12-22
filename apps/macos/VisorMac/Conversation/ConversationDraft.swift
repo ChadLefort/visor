@@ -37,8 +37,6 @@ final class ConversationDraft {
     stashed = DraftStore.shared.hasStash(for: draftKey)
   }
 
-  var quote: String? { DraftStore.shared.quote(for: key) }
-
   func restore(_ message: WithdrawnMessage) {
     buffer.replaceAll(with: message.appended(to: buffer.text))
     images += message.images

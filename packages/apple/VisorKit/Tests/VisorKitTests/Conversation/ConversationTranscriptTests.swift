@@ -57,6 +57,22 @@ private func update(_ outcome: ConversationTranscript.Outcome?) throws -> Conver
   #expect(opened.items?.first?.id == "old")
 }
 
+@Test func aRevisitOpensTheChatAgain() async throws {
+  let transcript = ConversationTranscript()
+  let old = Message(id: "old", role: .user, text: "Hi")
+
+  _ = await transcript.receive(try demoSnapshot())
+  _ = await transcript.showEarlier([old])
+  await transcript.revisit()
+  await transcript.reset()
+
+  let again = try update(await transcript.receive(demoSnapshot()))
+
+  #expect(again.items?.contains { $0.id == old.id } == false)
+  #expect(again.replies != nil)
+  #expect(again.newVoiceReply == nil)
+}
+
 @Test func saysNothingOnceItsStreamHasStopped() async throws {
   let transcript = ConversationTranscript()
   let event = try demoSnapshot()

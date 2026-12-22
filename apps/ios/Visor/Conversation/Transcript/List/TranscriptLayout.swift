@@ -8,7 +8,7 @@ protocol TranscriptLayoutOwner: AnyObject {
 
 final class TranscriptLayout: UICollectionViewLayout {
   weak var owner: TranscriptLayoutOwner?
-  private let rows = TranscriptRowFrames(top: 12, side: 16, bottom: 31, keepsWidths: true)
+  private let rows = TranscriptRowFrames(top: 12, side: 16, bottom: 31)
   private var replaced: [Int: CGFloat] = [:]
 
   private var across: CGFloat { collectionView?.bounds.width ?? 0 }

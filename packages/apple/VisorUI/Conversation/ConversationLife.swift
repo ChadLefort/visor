@@ -72,8 +72,8 @@ extension View {
     modifier(CommitsOpened(links: links, model: model, opened: opened))
   }
 
-  func followsConversation(_ model: ConversationModel, voice: ReplyVoice, sideChat: Binding<String?>) -> some View {
-    modifier(ConversationFollowed(model: model, voice: voice, sideChat: sideChat))
+  func followsConversation(_ chat: OpenChat, sideChat: Binding<String?>) -> some View {
+    modifier(ConversationFollowed(chat: chat, sideChat: sideChat))
   }
 }
 
@@ -204,9 +204,11 @@ private struct CommitLinkResolver: View {
 
 private struct ConversationFollowed: ViewModifier {
   @Environment(AppModel.self) private var app
-  let model: ConversationModel
-  let voice: ReplyVoice
+  let chat: OpenChat
   @Binding var sideChat: String?
+  @State private var appeared = false
+
+  private var model: ConversationModel { chat.model }
 
   func body(content: Content) -> some View {
     content
@@ -216,6 +218,10 @@ private struct ConversationFollowed: ViewModifier {
       ) { question in
         SideChatSheet(question: question.text, parent: model.ticket).environment(model)
       }
+      .onAppear {
+        chat.appear(anew: !appeared)
+        appeared = true
+      }
       .task { await model.start(app) }
       .onChange(of: app.wakes) { model.reconnect() }
       .task(id: model.client == nil) {
@@ -223,8 +229,8 @@ private struct ConversationFollowed: ViewModifier {
       }
       .onDisappear {
         app.presence.leave(onScreen, on: model.client)
-        model.stop()
-        voice.stop()
+        model.disappear()
+        chat.voice.stop()
       }
   }
 

@@ -29,6 +29,9 @@ final class ConversationModel {
   private(set) var voiceRoleIDs: Set<String> = []
   @ObservationIgnored private var waiting: ConversationTranscript.Update?
   @ObservationIgnored private var earlierPages = 0
+  @ObservationIgnored private var readingEarlier: Task<Void, Never>?
+  @ObservationIgnored private var screens = 0
+  @ObservationIgnored private var revisited = false
 
   private(set) var replies: LiveReplies?
   private(set) var voiceRoles = VoiceRoles.none
@@ -58,8 +61,40 @@ final class ConversationModel {
   var quote: String?
   var drafted: String?
 
+  var isShown: Bool { screens > 0 }
+
+  func appear(anew: Bool) {
+    if anew, !isShown, let snapshot { revisit(snapshot) }
+
+    screens += 1
+  }
+
+  func disappear() {
+    screens -= 1
+
+    if !isShown { stop() }
+  }
+
+  private func revisit(_ left: ConversationSnapshot) {
+    revisited = true
+    status = .connecting
+    unreachable = nil
+    answering = nil
+    drafted = nil
+    newVoiceReply = nil
+    readingEarlier?.cancel()
+    earlierPages = 0
+    moreEarlier = nil
+    #if os(macOS)
+      earlierFailed = false
+    #endif
+    typings = [:]
+    liveStoredReplyIDs = []
+    replies = LiveReplies(opening: left.messages, partial: partial)
+  }
+
   func start(_ app: AppModel) async {
-    guard stream == nil else { return }
+    guard stream == nil, !Task.isCancelled else { return }
 
     self.app = app
 
@@ -76,12 +111,18 @@ final class ConversationModel {
       client = app.client
     }
 
-    guard let client else { return }
+    let transcript = transcript
+
+    if revisited {
+      revisited = false
+      await transcript.revisit()
+    }
+
+    guard let client, stream == nil, !Task.isCancelled else { return }
 
     app.seen.open(key, in: app.queries(for: client))
 
     let stream = client.conversationStream(key)
-    let transcript = transcript
 
     stream.start(
       onOpen: { await transcript.reset() },
@@ -273,7 +314,7 @@ final class ConversationModel {
 
     let pages = earlierPages
 
-    Task {
+    readingEarlier = Task {
       defer { loadingEarlier = false }
 
       await transcript.keepSlidMessages(true)
@@ -283,6 +324,8 @@ final class ConversationModel {
       await app?.attempt("Couldn't show earlier messages", on: client) { [key, app] in
         read = try await app?.queries(for: $0).fetch(ChatsService.earlier(key, pages: pages))
       }
+
+      guard !Task.isCancelled else { return }
 
       guard let page = read else {
         earlierPages -= 1

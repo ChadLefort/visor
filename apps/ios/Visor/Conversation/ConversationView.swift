@@ -3,7 +3,17 @@ import VisorKit
 
 struct ConversationView: View {
   @Environment(AppModel.self) private var app
-  @State private var model: ConversationModel
+  let key: String
+  var instance: LinkMember?
+
+  var body: some View {
+    ConversationPage(chat: RecentChats.shared.chat(key, on: instance, in: app.queries))
+  }
+}
+
+private struct ConversationPage: View {
+  @Environment(AppModel.self) private var app
+  @State private var chat: OpenChat
   @State private var draft = ""
   @State private var showsProgress = false
   @State private var showsPanel = false
@@ -16,28 +26,20 @@ struct ConversationView: View {
   @State private var composerOpen = false
   @State private var draftImages: [ImageAttachment] = []
   @State private var scroll = TranscriptScroll()
-  @State private var commitLinks: CommitLinks
   // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var openedCommit: GitCommitRef?
-  @State private var voice: ReplyVoice
 
-  private let draftKey: String
+  init(chat: OpenChat) {
+    let saved = DraftStore.shared.draft(for: chat.key)
+    let savedImages = DraftStore.shared.images(for: chat.key)
 
-  init(key: String, instance: LinkMember? = nil) {
-    let draftKey = DraftStore.chatKey(key, instance: instance?.id)
-    let saved = DraftStore.shared.draft(for: draftKey)
-    let savedImages = DraftStore.shared.images(for: draftKey)
-    let model = ConversationModel(key: key, instance: instance)
-
-    model.quote = DraftStore.shared.quote(for: draftKey)
-    self.draftKey = draftKey
-    _model = State(initialValue: model)
-    _commitLinks = State(initialValue: CommitLinks(key: key))
-    _voice = State(initialValue: ReplyVoice(chat: key))
+    _chat = State(initialValue: chat)
     _draft = State(initialValue: saved)
     _draftImages = State(initialValue: savedImages)
-    _composerOpen = State(initialValue: !saved.isEmpty || !savedImages.isEmpty || model.quote != nil)
+    _composerOpen = State(initialValue: !saved.isEmpty || !savedImages.isEmpty || chat.model.quote != nil)
   }
+
+  private var model: ConversationModel { chat.model }
 
   private var checkout: String? { model.ticket?.checkout }
 
@@ -54,7 +56,7 @@ struct ConversationView: View {
 
   var body: some View {
     transcript
-      .speaksReplies(model, voice: voice)
+      .speaksReplies(model, voice: chat.voice)
       .onChange(of: model.sendRevision) { scroll.toLatest() }
       .safeAreaInset(edge: .bottom) {
         VStack(spacing: 10) {
@@ -77,7 +79,7 @@ struct ConversationView: View {
             Composer(
               text: $draft, focused: $composing, open: $composerOpen, images: $draftImages, atLatest: scroll.atLatest,
               toLatest: { scroll.toLatest() },
-              voice: voiceOn.map { on in ChatVoiceSwitch(on: on) { voice.choose(!on) } }
+              voice: voiceOn.map { on in ChatVoiceSwitch(on: on) { chat.voice.choose(!on) } }
             ) { sideChat = $0 }
             .environment(model)
           }
@@ -93,7 +95,7 @@ struct ConversationView: View {
         composing = true
       }
       .environment(\.mediaClient, .resolved(model.client))
-      .savesDraft(draftKey, text: draft, images: draftImages, quote: model.quote)
+      .savesDraft(chat.key, text: draft, images: draftImages, quote: model.quote)
       .takesAsks(model) { asked in
         switch asked {
         case .prompt(let next): prompt = next
@@ -184,7 +186,7 @@ struct ConversationView: View {
           .transition(.move(edge: .top).combined(with: .opacity))
         }
       }
-      .opensCommits(commitLinks, model: model, opened: $openedCommit)
+      .opensCommits(chat.commitLinks, model: model, opened: $openedCommit)
       .navigationDestination(isPresented: $showsPanel) {
         ConversationPanelScreen(key: model.key, directory: checkout)
           .environment(model)
@@ -193,7 +195,7 @@ struct ConversationView: View {
       .sheet(item: $openedAgent) { SubagentSheet(agent: $0) }
       .sheet(isPresented: $splitting) { SplitSheet() }
       .presentsArtifacts()
-      .keepsTranscriptRows()
+      .keepsTranscriptRows(in: chat.rows)
       .environment(model)
       .overlay { UnreachableInstance(model: model) }
       #if DEBUG
@@ -205,10 +207,11 @@ struct ConversationView: View {
           }
         }
       #endif
-      .followsConversation(model, voice: voice, sideChat: $sideChat)
+      .followsConversation(chat, sideChat: $sideChat)
+      .onDisappear { RecentChats.shared.keep(chat) }
   }
 
-  private var voiceOn: Bool? { model.voiceOn(app, voice: voice) }
+  private var voiceOn: Bool? { model.voiceOn(app, voice: chat.voice) }
 }
 
 private struct ConversationTitlePill: View {
