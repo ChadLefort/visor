@@ -58,6 +58,18 @@ final class BrowserPaneModel {
   }
 
   func end() { session.closeAll() }
+
+  /// Closes the pages and keeps their addresses for when the pane is opened again. The agent's own tabs come back
+  /// from the server.
+  func detach() {
+    guard !session.tabs.isEmpty else { return }
+
+    let kept = session.tabs.filter { $0.serverTabID == nil && $0.address != nil }
+
+    restoredURLs = kept.compactMap(\.address)
+    restoredActive = kept.firstIndex { $0.id == session.shown?.id } ?? 0
+    session.closeAll()
+  }
 }
 
 @Observable
@@ -67,6 +79,8 @@ final class BrowserSession {
   private(set) var picker: BrowserPicker?
   private(set) var tabs: [BrowserTab] = []
   private(set) var active: BrowserTab.ID?
+  @ObservationIgnored private var context: BrowserContext?
+  @ObservationIgnored private var closedServerTabs: Set<String> = []
 
   init(conversation: String?, isGeneral: Bool) {
     self.conversation = conversation
@@ -74,6 +88,8 @@ final class BrowserSession {
     picker = conversation.map(BrowserPicker.init(conversation:))
     ExtensionWindows.shared.add(self)
   }
+
+  isolated deinit { closeAll() }
 
   var shown: BrowserTab? { tabs.first { $0.id == active } ?? tabs.first }
 
@@ -88,44 +104,45 @@ final class BrowserSession {
   }
 
   @discardableResult func add(_ reach: BrowserReach, url: URL?, serverTabID: String? = nil) -> BrowserTab {
-    var created: BrowserTab?
     let tab = BrowserTab(
       url: url, conversation: conversation, isGeneral: isGeneral, serverTabID: serverTabID
     ) { [weak self] popupURL in
       self?.add(reach, url: popupURL)
     } inspects: { [weak self] element in
       if let self { PaneStore.shared.showTools(of: self, at: element) }
-    } closes: { [weak self] in
-      if let self, let id = created?.id { self.close(id) }
+    } closes: { [weak self] id in
+      self?.close(id)
     }
-    created = tab
 
+    context = tab.context ?? context
     tabs.append(tab)
     select(tab.id)
 
     return tab
   }
 
-  func syncServerBrowser(_ browser: TicketBrowser, reach: BrowserReach) {
+  func syncServerBrowser(_ browser: TicketBrowser, following: Bool, reach: BrowserReach) {
     if tabs.count == 1, let only = tabs.first, only.serverTabID == nil, only.address == nil {
       close(only.id)
     }
 
     dropServerTabs(keeping: Set(browser.tabs.map(\.id)))
 
-    for serverTab in browser.tabs {
-      if tabs.contains(where: { $0.serverTabID == serverTab.id }) { continue }
-
-      add(reach, url: nil, serverTabID: serverTab.id)
+    let missing = browser.tabs.map(\.id).filter { id in
+      !closedServerTabs.contains(id) && !tabs.contains { $0.serverTabID == id }
     }
 
-    if let activeTab = tabs.first(where: { $0.serverTabID == browser.active }) {
+    for id in missing { add(reach, url: nil, serverTabID: id) }
+
+    if following || !missing.isEmpty, let activeTab = tabs.first(where: { $0.serverTabID == browser.active }) {
       select(activeTab.id)
     }
   }
 
   func dropServerTabs(keeping kept: Set<String>) {
-    for tab in tabs where tab.serverTabID.map({ !kept.contains($0) }) ?? false { close(tab.id) }
+    closedServerTabs.formIntersection(kept)
+
+    for tab in tabs where tab.serverTabID.map({ !kept.contains($0) }) ?? false { remove(tab.id) }
   }
 
   func select(_ id: BrowserTab.ID) {
@@ -138,6 +155,12 @@ final class BrowserSession {
   func move(from offsets: IndexSet, to destination: Int) { tabs.move(fromOffsets: offsets, toOffset: destination) }
 
   func close(_ id: BrowserTab.ID) {
+    if let closed = tabs.first(where: { $0.id == id })?.serverTabID { closedServerTabs.insert(closed) }
+
+    remove(id)
+  }
+
+  private func remove(_ id: BrowserTab.ID) {
     guard let index = tabs.firstIndex(where: { $0.id == id }) else { return }
 
     if id == shown?.id {
@@ -160,9 +183,7 @@ final class BrowserSession {
     picker?.stop()
     for tab in tabs { tab.close() }
     tabs = []
-    if let conversation, !isGeneral {
-      CEFRuntime.shared.releasePrivateContext(for: conversation)
-    }
+    closedServerTabs = []
   }
 
   func open(_ url: URL, _ reach: BrowserReach, sameTab: (URL) -> Bool) {

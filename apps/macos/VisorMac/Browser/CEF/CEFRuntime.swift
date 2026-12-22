@@ -24,6 +24,15 @@ struct VisorCEFCallbacks {
   var onCloseAsked: (@convention(c) (UnsafeMutableRawPointer?) -> Void)?
 }
 
+/// A ticket chat's own profile, which lasts for as long as one of its sessions or tabs holds it.
+final class BrowserContext {
+  let pointer: UnsafeMutableRawPointer
+
+  fileprivate init(_ pointer: UnsafeMutableRawPointer) { self.pointer = pointer }
+
+  isolated deinit { CEFRuntime.shared.release(pointer) }
+}
+
 // Never loads CEF at app launch; dlopen + cef_initialize run only when the first browser opens.
 final class CEFRuntime {
   static let shared = CEFRuntime()
@@ -61,7 +70,7 @@ final class CEFRuntime {
 
   private var dylib: UnsafeMutableRawPointer?
   private(set) var started = false
-  private var privateContexts: [String: UnsafeMutableRawPointer] = [:]
+  private var privateContexts: [String: HeldContext] = [:]
   private var terminateObserver: NSObjectProtocol?
 
   private var fnInit: InitFn?
@@ -85,6 +94,10 @@ final class CEFRuntime {
   private var fnDevToolsSend: DevToolsSendFn?
   private var fnDevToolsDetach: DevToolsDetachFn?
   private var fnWatchSwipes: WatchSwipesFn?
+
+  private struct HeldContext {
+    weak var context: BrowserContext?
+  }
 
   private init() {}
 
@@ -173,22 +186,20 @@ final class CEFRuntime {
 
   // General chats and standalone panes share the persistent profile (nil context);
   // ticket chats get an isolated in-memory context each.
-  func requestContext(for conversation: String?, isGeneral: Bool) -> UnsafeMutableRawPointer? {
+  func requestContext(for conversation: String?, isGeneral: Bool) -> BrowserContext? {
     guard started, let conversation, !isGeneral else { return nil }
 
-    if let existing = privateContexts[conversation] { return existing }
+    if let existing = privateContexts[conversation]?.context { return existing }
 
-    guard let ctx = fnCreatePrivateContext?() else { return nil }
+    guard let created = fnCreatePrivateContext?().map(BrowserContext.init) else { return nil }
 
-    privateContexts[conversation] = ctx
-    return ctx
+    privateContexts = privateContexts.filter { $0.value.context != nil }
+    privateContexts[conversation] = HeldContext(context: created)
+
+    return created
   }
 
-  func releasePrivateContext(for conversation: String) {
-    guard let ctx = privateContexts.removeValue(forKey: conversation) else { return }
-
-    fnReleaseContext?(ctx)
-  }
+  fileprivate func release(_ context: UnsafeMutableRawPointer) { fnReleaseContext?(context) }
 
   func clearStorage(context: UnsafeMutableRawPointer? = nil) {
     guard started else { return }
