@@ -20,7 +20,7 @@ const uploads = () => {
   return () => {
     saved += 1;
 
-    return { ...NOTES, id: String(saved).padStart(32, '0') };
+    return { ...NOTES, id: String(saved).padStart(32, '0'), size: 4 + saved };
   };
 };
 
@@ -237,7 +237,7 @@ test('stops at the number of files a message holds, and says what the server ref
   await sees('ctrl+s Attach 11 files');
   await press('s', { ctrl: true });
   await sees('Attach up to 10 files.');
-  expect((await frame()).split('5 B')).toHaveLength(11);
+  expect((await frame()).split('notes.txt  ')).toHaveLength(11);
 });
 
 test('sends a pasted path as text, and never the file behind it', async () => {
@@ -254,7 +254,7 @@ test('sends a pasted path as text, and never the file behind it', async () => {
 });
 
 test('swaps a pasted path for its file by key or click, until its text changes', async () => {
-  const { click, enter, gone, paste, postedAll, press, sees, sent, type, wasPosted } = await open(
+  const { click, enter, gone, paste, press, sees, sent, type, wasPosted } = await open(
     {},
     { '/api/uploads': uploads() },
   );
@@ -280,10 +280,11 @@ test('swaps a pasted path for its file by key or click, until its text changes',
   await sees('INSERT');
   await paste(path);
   await click('Attach file');
-  await postedAll('/api/uploads', 2);
-  await gone('Attach file');
+  await sees('notes.txt  6 B');
   await enter();
-  expect(await sent('messages')).toMatchObject({ content: withFiles('Read', [NOTES, NOTES]) });
+  expect(await sent('messages')).toMatchObject({
+    content: withFiles('Read', [NOTES, { ...NOTES, size: 6 }]),
+  });
 });
 
 test('keeps what you type while a file you named fails to attach', async () => {
