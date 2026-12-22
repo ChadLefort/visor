@@ -3,7 +3,7 @@ import { mkdtemp, realpath, rm, utimes, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { listWorktrees, projectWorktrees } from './worktrees';
+import { listWorktrees, projectWorktrees, removeWorktree } from './worktrees';
 
 const roots: string[] = [];
 
@@ -72,3 +72,24 @@ test('a directory that is no repository has no worktrees, and a missing one is l
     join(worktrees, 'a'),
   ]);
 });
+
+test.if(process.platform === 'darwin')(
+  'leaves a worktree devvm has locked whole, and removes it once unlocked',
+  async () => {
+    const { repository, worktrees } = await projectsDirectory();
+    const lock = join(repository, '.git', 'worktrees', 'a', 'commondir');
+
+    Bun.spawnSync(['chflags', 'uchg', lock]);
+
+    const refused = await removeWorktree(repository, join(worktrees, 'a')).catch(String);
+
+    Bun.spawnSync(['chflags', 'nouchg', lock]);
+
+    expect(refused).toContain('devvm git-protect off');
+    expect(await Bun.file(join(worktrees, 'a', 'base.txt')).text()).toBe('base\n');
+
+    await removeWorktree(repository, join(worktrees, 'a'));
+
+    expect((await listWorktrees(repository)).map(({ branch }) => branch)).toEqual(['spike']);
+  },
+);

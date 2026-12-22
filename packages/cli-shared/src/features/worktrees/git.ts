@@ -10,6 +10,7 @@ import { runCapture } from '@visor/cli-shared/process/shell';
 import type { ExecResult } from '@visor/cli-shared/process/shell';
 import type { Result } from '@visor/cli-shared/result';
 import { parseWorktreeList } from '@visor/shared/git/worktree-list';
+import { lockedWorktreeRefusal } from '@visor/shared/git/worktree-record.node';
 
 import { copySetupFiles } from './copy';
 
@@ -149,6 +150,10 @@ export const removeWorktree = async (
   path: string,
   force: boolean = false,
 ): Promise<Result> => {
+  const refusal = await lockedWorktreeRefusal(path);
+
+  if (refusal) return { ok: false, error: refusal };
+
   const args = ['-C', repo, 'worktree', 'remove'];
 
   if (force) args.push('--force');

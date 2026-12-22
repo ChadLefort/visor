@@ -136,6 +136,7 @@
     "./git/git": "./src/git/git.ts",
     "./git/git.fixtures.json": "./src/git/git.fixtures.json",
     "./git/worktree-list": "./src/git/worktree-list.ts",
+    "./git/worktree-record.node": "./src/git/worktree-record.node.ts",
     "./github/github": "./src/github/github.ts",
     "./github/github-stage": "./src/github/github-stage.ts",
     "./github/pull-lists": "./src/github/pull-lists.ts",

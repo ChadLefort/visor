@@ -1,7 +1,8 @@
-import { readFile, stat } from 'node:fs/promises';
-import { isAbsolute, join, resolve } from 'node:path';
+import { stat } from 'node:fs/promises';
+import { join } from 'node:path';
 
 import { parseWorktreeList } from '@visor/shared/git/worktree-list';
+import { lockedWorktreeRefusal, worktreeRecord } from '@visor/shared/git/worktree-record.node';
 import type { Worktree } from '@visor/shared/projects/repositories';
 
 import { captureGit } from '~/server/processes/git';
@@ -18,12 +19,9 @@ const branchWorktrees = (list: string) =>
 // Git touches a worktree's index and HEAD in its own directory under the repository's .git as it's
 // used, so the newer of the two says when that was.
 const usedAt = async (path: string) => {
-  const link = await readFile(join(path, '.git'), 'utf8').catch(() => '');
-  const gitdir = /^gitdir: (.+)$/m.exec(link)?.[1]?.trim();
+  const directory = await worktreeRecord(path);
 
-  if (!gitdir) return undefined;
-
-  const directory = isAbsolute(gitdir) ? gitdir : resolve(path, gitdir);
+  if (!directory) return undefined;
 
   const times = await Promise.all(
     ['index', 'HEAD'].map((file) =>
@@ -79,7 +77,13 @@ export const removeWorktree = async (primary: string, path: string) => {
     () => false,
   );
 
-  if (there) await removing(['-C', primary, 'worktree', 'remove', '--force', path]);
+  if (there) {
+    const refusal = await lockedWorktreeRefusal(path);
+
+    if (refusal) throw new Error(refusal);
+
+    await removing(['-C', primary, 'worktree', 'remove', '--force', path]);
+  }
 
   await removing(['-C', primary, 'worktree', 'prune']);
 };

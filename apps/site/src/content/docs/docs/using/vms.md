@@ -58,6 +58,8 @@ If your repositories live under one folder, one VM for that folder can hold all 
 
 A worktree can only use a VM whose folder holds it, so keep Visor's worktree folder inside that folder too. See [projects and worktrees](/docs/using/projects-and-worktrees/).
 
+On a Mac, this VM also changes how Git works in those repositories. See [Git on your Mac](#git-on-your-mac).
+
 ## Run a cron in a VM
 
 1. Open the cron in **Bot**, **Crons**.
@@ -101,6 +103,22 @@ For a VM with a graphical desktop, see [devvm's desktop docs](https://devvm.dev/
 ## Clone VMs
 
 A VM made with `devvm --clone` works on its own clone of the repository instead of your folder. Visor lists clone VMs too. `devvm clone fetch` brings the clone's branches back to your repository, and nothing reaches your repository until you fetch. See [devvm's clone docs](https://devvm.dev/docs/using/clone/).
+
+## Git on your Mac
+
+On a Mac, devvm's [Git protection](https://devvm.dev/docs/safety/git-protection/) locks the Git settings and hooks of the repositories in a VM's folder, so nothing in the VM can change what runs on your computer. The locks stay on while the VM is stopped. With them on, some Git commands don't fully work on your Mac:
+
+- `git push -u` pushes, but doesn't save the upstream.
+- `git config` and `git remote add` can't save to the repository.
+- `git worktree remove` deletes the worktree's folder but not Git's record of it, so you can't delete its branch. `visor wt remove` checks for the lock first and leaves the worktree as it was.
+
+A VM Visor makes for one worktree doesn't lock your repository. For a VM that holds your everyday repositories, you may want the locks off. Stop the VM and run this in its folder:
+
+```sh
+devvm git-protect off
+```
+
+devvm remembers the choice when the VM restarts. With the locks off, an agent in the VM can change a Git hook that later runs on your Mac, so leave them on for a VM whose agents you don't trust.
 
 ## What a VM doesn't protect
 

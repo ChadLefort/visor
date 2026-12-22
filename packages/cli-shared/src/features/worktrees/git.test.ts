@@ -115,3 +115,22 @@ it('removes a worktree with changes only when forced', async () => {
   expect(await removeWorktree(repo, target, true)).toEqual({ ok: true, data: undefined });
   expect(await listWorktrees(repo, trees)).toEqual([]);
 });
+
+it.if(process.platform === 'darwin')(
+  'leaves a worktree devvm has locked whole, and removes it once unlocked',
+  async () => {
+    const target = join(trees, 'locked');
+    const lock = join(repo, '.git', 'worktrees', 'locked', 'commondir');
+
+    await create('locked');
+    await execa('chflags', ['uchg', lock]);
+
+    const refused = await removeWorktree(repo, target, true).finally(() =>
+      execa('chflags', ['nouchg', lock]),
+    );
+
+    expect(!refused.ok && refused.error).toContain('devvm git-protect off');
+    expect(existsSync(join(target, 'README.md'))).toBe(true);
+    expect(await removeWorktree(repo, target)).toEqual({ ok: true, data: undefined });
+  },
+);
