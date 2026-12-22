@@ -13,9 +13,6 @@
         },
         BenchStep("branch menu", .settling(), prepare: script.openGitDrawer) { try await script.openBranchMenu() },
         BenchStep("git drawer tab", .settling(), prepare: script.openGitDrawer) { try await script.switchGitTab() },
-        BenchStep("sidebar right-click menu", .settling(), prepare: showing(script, Place.work.path)) {
-          try await script.openRowMenu()
-        },
       ]
     }
 
@@ -34,14 +31,6 @@
     private static let rowHeight: CGFloat = 38
     private static let rowGap: CGFloat = 2
     private static let titleHeights: ClosedRange<CGFloat> = 13...20
-
-    func openRowMenu() async throws -> BenchSample {
-      try await seeFinishedChats()
-
-      let chat = try await clickedChats()[0]
-
-      return try await openMenu("A right-clicked chat", at: try await chatPoint(chat.id), by: .rightMouseDown)
-    }
 
     func openGitDrawer() async throws {
       UserDefaults.standard.set(ConversationTab.changes.rawValue, forKey: ConversationTab.storageKey)

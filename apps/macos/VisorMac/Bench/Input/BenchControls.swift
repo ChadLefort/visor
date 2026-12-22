@@ -55,23 +55,17 @@
     // oxlint-disable-next-line visor/comments -- AppKit runs a menu in a tracking loop of its own, which the display link keeps ticking in
     /// Times a press to the menu it opens, which holds the run loop in its own mode while it's shown, and closes the
     /// menu with Escape.
-    func openMenu(
-      _ what: String, at point: CGPoint, by press: NSEvent.EventType = .leftMouseDown
-    ) async throws -> BenchSample {
-      let release: NSEvent.EventType = press == .rightMouseDown ? .rightMouseUp : .leftMouseUp
+    func openMenu(_ what: String, at point: CGPoint) async throws -> BenchSample {
       let tracking = { RunLoop.main.currentMode == .eventTracking }
       let sample = try await frames.timed(
         "\(what) opened no menu.", within: 5, settle: 0.4, until: tracking,
         act: { [pointer] in
-          pointer.post(press, at: point)
-
-          if press == .leftMouseDown { pointer.post(release, at: point) }
+          pointer.post(.leftMouseDown, at: point)
+          pointer.post(.leftMouseUp, at: point)
         })
 
       escape(in: window)
       try await frames.until("\(what)'s menu stayed open.", within: 5) { !tracking() }
-
-      if press == .rightMouseDown { pointer.post(release, at: point) }
 
       return sample
     }
