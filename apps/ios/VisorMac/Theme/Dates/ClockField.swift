@@ -12,10 +12,9 @@ struct ClockField: View {
     // AppKit's intrinsic width leaves room for a stepper this style doesn't draw, so the field takes its own width
     // and centres the time in it.
     ClockPicker(time: $time)
-      .frame(width: 64, height: 32)
+      .frame(width: 64)
       .padding(.horizontal, 6)
-      .background(.black.opacity(0.22), in: .rect(cornerRadius: 10))
-      .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(Palette.text.opacity(0.06)) }
+      .compactField()
       .accessibilityLabel(label)
   }
 }

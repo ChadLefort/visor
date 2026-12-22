@@ -27,9 +27,12 @@ struct BoardSwitchStyle: ToggleStyle {
 struct BoardSlider: View {
   @Binding var value: Double
   let range: ClosedRange<Double>
-  var width: CGFloat = 260
+  var width: CGFloat? = 260
+  var onCommit: () -> Void = {}
   @Environment(VimFocus.self) private var vimFocus
+  @Environment(\.isEnabled) private var enabled
   @FocusState private var focused: Bool
+  @State private var track: CGFloat = 0
 
   var body: some View {
     let span = range.upperBound - range.lowerBound
@@ -37,30 +40,42 @@ struct BoardSlider: View {
 
     ZStack(alignment: .leading) {
       Capsule().fill(Palette.text.opacity(0.12)).frame(height: 4)
-      Capsule().fill(Palette.accent).frame(width: width * share, height: 4)
+      Capsule().fill(Palette.accent).frame(width: track * share, height: 4)
       Circle()
         .fill(.white)
         .frame(width: 20, height: 20)
         .shadow(color: .black.opacity(0.4), radius: 2, y: 1)
-        .offset(x: (width - 20) * share)
+        .offset(x: max(track - 20, 0) * share)
     }
     .frame(width: width, height: 20)
+    .onGeometryChange(for: CGFloat.self, of: \.size.width) { track = $0 }
+    .opacity(enabled ? 1 : 0.5)
     .contentShape(.rect)
     .gesture(
-      DragGesture(minimumDistance: 0).onChanged { drag in
-        let share = min(max(drag.location.x / width, 0), 1)
+      DragGesture(minimumDistance: 0)
+        .onChanged { drag in
+          guard track > 0 else { return }
 
-        value = range.lowerBound + share * span
-      }
+          value = range.lowerBound + min(max(drag.location.x / track, 0), 1) * span
+        }
+        .onEnded { _ in onCommit() }
     )
     .focusable()
     .focused($focused)
     .vimFocusRing(focused && vimFocus.showsRing, in: Capsule())
     .onKeyPress(.leftArrow) { step(-1) }
     .onKeyPress(.rightArrow) { step(1) }
+    .onKeyPress(keys: [.leftArrow, .rightArrow], phases: .up) { _ in
+      onCommit()
+
+      return .ignored
+    }
     .accessibilityElement()
     .accessibilityValue(Text(share, format: .percent.precision(.fractionLength(0))))
-    .accessibilityAdjustableAction { direction in _ = step(direction == .increment ? 1 : -1) }
+    .accessibilityAdjustableAction { direction in
+      _ = step(direction == .increment ? 1 : -1)
+      onCommit()
+    }
   }
 
   private func step(_ by: Double) -> KeyPress.Result {
@@ -86,6 +101,22 @@ struct BoardButtonStyle: ButtonStyle {
       .boardCapsule(prominent: prominent, pressed: configuration.isPressed)
       .vimKeyboardRing(in: Capsule())
       .opacity(enabled ? 1 : 0.5)
+  }
+}
+
+struct BoardChipToggleStyle: ToggleStyle {
+  func makeBody(configuration: Configuration) -> some View {
+    Button {
+      configuration.isOn.toggle()
+    } label: {
+      configuration.label
+        .font(.system(size: 12.5, weight: .medium))
+        .foregroundStyle(configuration.isOn ? Palette.text : Palette.muted)
+        .boardChip(open: configuration.isOn)
+    }
+    .buttonStyle(.plain)
+    .vimKeyboardRing(in: Capsule())
+    .accessibilityRepresentation { Toggle(isOn: configuration.$isOn) { configuration.label } }
   }
 }
 

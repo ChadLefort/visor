@@ -24,15 +24,10 @@ struct MacCronVmField: View {
             .font(.system(size: 13, weight: .medium))
             .foregroundStyle(Palette.text)
 
-          Picker("Run in a VM", selection: vmSelection) {
-            Text("No VM, runs as you").tag("")
-
-            ForEach(vmChoices, id: \.folder) { item in
-              Text(item.name).tag(item.folder)
-            }
-          }
-          .pickerStyle(.radioGroup)
-          .labelsHidden()
+          BoardPicker(
+            title: "Run in a VM", selection: vmSelection,
+            choices: [("", "No VM, runs as you")] + vmChoices.map { ($0.folder, $0.name) }
+          )
           .disabled(disabled)
 
           if draft.vm != nil {

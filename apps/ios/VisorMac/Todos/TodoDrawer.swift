@@ -45,6 +45,8 @@ struct TodoDrawer: View {
         TodoEditorSections(draft: draft) { close() }
       }
       .formStyle(.grouped)
+      .toggleStyle(SettingsRowSwitch())
+      .labeledContentStyle(SettingsRowLabeled())
       .scrollContentBackground(.hidden)
       .scrollEdgeFades()
       .frame(maxHeight: .infinity, alignment: .top)

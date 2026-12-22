@@ -290,7 +290,7 @@ private struct FrameCardInspector: View {
           }
         )
       )
-      .toggleStyle(.checkbox)
+      .toggleStyle(SettingsRowSwitch())
       .font(.system(size: 13))
     }
   }
@@ -364,7 +364,7 @@ private struct FrameTabInspector: View {
             }
           )
         )
-        .toggleStyle(.checkbox)
+        .toggleStyle(SettingsRowSwitch())
         .font(.system(size: 13))
       }
 
@@ -383,7 +383,7 @@ private struct FrameTabInspector: View {
           }
         )
       )
-      .toggleStyle(.checkbox)
+      .toggleStyle(SettingsRowSwitch())
       .font(.system(size: 13))
 
       FrameTabPagesList(layout: layout, tab: tab, page: page, onPage: onPage, onLayout: onLayout)

@@ -112,7 +112,7 @@ private struct SettingsRowTitle<Label: View>: View {
   }
 }
 
-private struct SettingsRowLabeled: LabeledContentStyle {
+struct SettingsRowLabeled: LabeledContentStyle {
   func makeBody(configuration: Configuration) -> some View {
     HStack(spacing: 0) {
       SettingsRowTitle(label: configuration.label)

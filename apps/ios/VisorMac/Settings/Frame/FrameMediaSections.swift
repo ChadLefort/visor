@@ -8,6 +8,7 @@ struct FramePhotosCard: View {
 
   private static let recentKey = "__recent__"
   private static let noneKey = "__none__"
+  private static let seconds = FrameRules.server.photoSeconds
 
   var body: some View {
     VStack(alignment: .leading, spacing: 16) {
@@ -54,14 +55,8 @@ struct FramePhotosCard: View {
 
         VStack(alignment: .leading, spacing: 6) {
           Text("Each photo").font(.system(size: 13)).foregroundStyle(Palette.dim)
-          FrameSecondsStepper(value: view.photoSeconds) { next in
-            guard next != view.photoSeconds else { return }
-            model.change(
-              FrameSettingsUpdate(photoSeconds: next),
-              done: "Each photo shows for \(next) s.",
-              app
-            )
-          }
+          NumberStepper(
+            "Each photo", value: photoSeconds, in: Self.seconds.min...Self.seconds.max, step: 5, unit: "seconds")
         }
       }
 
@@ -264,6 +259,17 @@ struct FramePhotosCard: View {
     )
   }
 
+  private var photoSeconds: Binding<Int> {
+    Binding(
+      get: { view.photoSeconds },
+      set: { next in
+        guard next != view.photoSeconds else { return }
+
+        model.change(FrameSettingsUpdate(photoSeconds: next), done: "Each photo shows for \(next) s.", app)
+      }
+    )
+  }
+
   private var photoOrder: Binding<String> {
     Binding(
       get: { view.photoOrder },
@@ -273,60 +279,6 @@ struct FramePhotosCard: View {
         model.change(FrameSettingsUpdate(photoOrder: next), done: "Photos show \(label).", app)
       }
     )
-  }
-}
-
-private struct FrameSecondsStepper: View {
-  let value: Int
-  let onCommit: (Int) -> Void
-  @State private var draft = ""
-  @FocusState private var focused: Bool
-
-  private var bounds: FrameRules.PhotoSeconds { FrameRules.server.photoSeconds }
-
-  var body: some View {
-    HStack(spacing: Space.xs) {
-      TextField("Seconds", text: $draft)
-        .labelsHidden()
-        .multilineTextAlignment(.trailing)
-        .boardField(mono: true)
-        .frame(width: 76)
-        .focused($focused)
-        .onSubmit { commitDraft() }
-        .onChange(of: focused) { _, isFocused in
-          if isFocused {
-            draft = "\(value)"
-          } else {
-            commitDraft()
-          }
-        }
-        .onAppear { draft = "\(value)s" }
-        .onChange(of: value) { _, next in
-          if !focused { draft = "\(next)s" }
-        }
-
-      Stepper(
-        "Each photo",
-        value: Binding(
-          get: { value },
-          set: { next in onCommit(min(max(next, bounds.min), bounds.max)) }
-        ),
-        in: bounds.min...bounds.max,
-        step: 5
-      )
-      .labelsHidden()
-    }
-  }
-
-  private func commitDraft() {
-    let digits = draft.trimmingCharacters(in: CharacterSet.decimalDigits.inverted)
-    if let parsed = Int(digits) {
-      let clamped = min(max(parsed, bounds.min), bounds.max)
-      draft = "\(clamped)s"
-      onCommit(clamped)
-    } else {
-      draft = "\(value)s"
-    }
   }
 }
 

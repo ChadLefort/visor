@@ -64,14 +64,10 @@ struct MacCronSchedulePanel: View {
       VStack(alignment: .leading, spacing: Space.xs) {
         sectionLabel("Repeats")
 
-        Picker("Repeats", selection: $draft.kind) {
-          Text("Once").tag(CronDraft.Kind.once)
-          Text("Daily").tag(CronDraft.Kind.weekly)
-          Text("Monthly").tag(CronDraft.Kind.monthly)
-          Text("Interval").tag(CronDraft.Kind.interval)
-        }
-        .pickerStyle(.segmented)
-        .labelsHidden()
+        DeskSegments(
+          label: "Repeats", selection: $draft.kind,
+          choices: [(.once, "Once"), (.weekly, "Daily"), (.monthly, "Monthly"), (.interval, "Interval")]
+        )
         .disabled(disabled)
       }
 
@@ -79,11 +75,7 @@ struct MacCronSchedulePanel: View {
       case .once:
         VStack(alignment: .leading, spacing: Space.xs) {
           sectionLabel("Date and time")
-          DatePicker(
-            "Date and time", selection: atBinding, in: Date.now..., displayedComponents: [.date, .hourAndMinute]
-          )
-          .labelsHidden()
-          .disabled(disabled)
+          DateField(label: "Date and time", date: atBinding, earliest: .now).disabled(disabled)
         }
 
       case .weekly:
@@ -93,9 +85,10 @@ struct MacCronSchedulePanel: View {
       case .monthly:
         VStack(alignment: .leading, spacing: Space.xs) {
           sectionLabel("Day of the month")
-          Stepper("Day \(draft.day)", value: $draft.day, in: CronDraft.monthDayRange)
-            .font(.system(size: 13.5).monospacedDigit())
-            .disabled(disabled)
+          BoardStepper("Day of the month", value: $draft.day, in: CronDraft.monthDayRange) {
+            Text("Day \(draft.day)").frame(minWidth: 52)
+          }
+          .disabled(disabled)
           Text("Day \(CronDraft.monthDayRange.upperBound) runs on the last day of shorter months.")
             .font(.system(size: 12))
             .foregroundStyle(Palette.muted)
@@ -107,19 +100,11 @@ struct MacCronSchedulePanel: View {
           sectionLabel("Every")
 
           HStack(spacing: Space.sm) {
-            Stepper("\(draft.every)", value: $draft.every, in: intervalRange)
-              .font(.system(size: 13.5).monospacedDigit())
-              .fixedSize()
-              .disabled(disabled)
+            BoardStepper("Every", value: $draft.every, in: intervalRange) { Text("\(draft.every)").frame(minWidth: 28) }
 
-            Picker("Unit", selection: $draft.unit) {
-              Text("Minutes").tag(CronSchedule.Unit.minutes)
-              Text("Hours").tag(CronSchedule.Unit.hours)
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .disabled(disabled)
+            DeskSegments(label: "Unit", selection: $draft.unit, choices: [(.minutes, "Minutes"), (.hours, "Hours")])
           }
+          .disabled(disabled)
         }
       }
 
@@ -212,13 +197,12 @@ struct MacCronSchedulePanel: View {
     VStack(alignment: .leading, spacing: Space.xs) {
       sectionLabel("Runs")
 
-      Picker("Runs", selection: $draft.reuseChat) {
-        Text("New chat each run").tag(CronDraft.ReuseChat.new)
-        Text("Continue today’s chat").tag(CronDraft.ReuseChat.today)
-        Text("Continue until resolved").tag(CronDraft.ReuseChat.unresolved)
-      }
-      .pickerStyle(.radioGroup)
-      .labelsHidden()
+      BoardPicker(
+        title: "Runs", selection: $draft.reuseChat,
+        choices: [
+          (.new, "New chat each run"), (.today, "Continue today’s chat"), (.unresolved, "Continue until resolved"),
+        ]
+      )
       .disabled(disabled)
 
       if draft.reuseChat == .unresolved {
@@ -231,17 +215,14 @@ struct MacCronSchedulePanel: View {
 
   private func discordField(_ status: DiscordSettings.Status?) -> some View {
     VStack(alignment: .leading, spacing: Space.xs) {
+      let home = status?.home == true || draft.discord == .channel
+
       sectionLabel("Post replies to Discord")
 
-      Picker("Post replies to Discord", selection: $draft.discord) {
-        Text("Off").tag(CronDraft.Discord.off)
-        if status?.home == true || draft.discord == .channel {
-          Text("Home channel").tag(CronDraft.Discord.channel)
-        }
-        Text("DM").tag(CronDraft.Discord.dm)
-      }
-      .pickerStyle(.segmented)
-      .labelsHidden()
+      DeskSegments(
+        label: "Post replies to Discord", selection: $draft.discord,
+        choices: [(.off, "Off")] + (home ? [(.channel, "Home channel")] : []) + [(.dm, "DM")]
+      )
       .disabled(disabled)
     }
   }

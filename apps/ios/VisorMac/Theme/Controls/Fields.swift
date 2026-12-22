@@ -23,6 +23,15 @@ extension View {
     modifier(BoardEditor(prompt: prompt, empty: empty, mono: mono))
   }
 
+  func compactField(border: Color? = nil) -> some View {
+    let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
+
+    return frame(height: 32)
+      .background(Palette.text.opacity(0.07), in: shape)
+      .overlay { shape.strokeBorder(border ?? Palette.text.opacity(0.08)).allowsHitTesting(false) }
+      .contentShape(shape)
+  }
+
   func fieldText() -> some View {
     textFieldStyle(.plain).font(FieldLook.font())
   }

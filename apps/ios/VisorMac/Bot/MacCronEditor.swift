@@ -203,14 +203,10 @@ struct MacCronEditor: View {
           VStack(alignment: .leading, spacing: Space.xs) {
             fieldLabel("Script time limit")
 
-            HStack(spacing: Space.sm) {
-              Stepper(value: $draft.scriptMinutes, in: CronDraft.scriptMinutesRange) {
-                Text(draft.scriptMinutes == 1 ? "1 minute" : "\(draft.scriptMinutes) minutes")
-                  .font(.system(size: 13.5).monospacedDigit())
-                  .foregroundStyle(Palette.text)
-              }
-              .disabled(saving)
+            BoardStepper("Script time limit", value: $draft.scriptMinutes, in: CronDraft.scriptMinutesRange) {
+              Text(draft.scriptMinutes == 1 ? "1 minute" : "\(draft.scriptMinutes) minutes").frame(minWidth: 84)
             }
+            .disabled(saving)
           }
         }
       }

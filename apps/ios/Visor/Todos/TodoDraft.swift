@@ -131,7 +131,7 @@ struct TodoEditorSections: View {
 
       if draft.hasDue {
         #if os(macOS)
-          DatePicker("When", selection: $draft.due).datePickerStyle(.stepperField)
+          LabeledContent("When") { DateField(label: "When", date: $draft.due) }
         #else
           DatePicker("When", selection: $draft.due).datePickerStyle(.compact)
         #endif

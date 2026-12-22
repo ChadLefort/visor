@@ -143,14 +143,7 @@ struct CalendarView: View {
         .buttonStyle(ToolbarButtonStyle(iconOnly: true))
         .hint("Go to a date")
         .anchoredPopover(isPresented: $jumping, arrowEdge: .bottom) {
-          PopoverPanel {
-            PopoverHeading("Go to")
-            DatePicker("Go to", selection: $day, displayedComponents: .date)
-              .datePickerStyle(.graphical)
-              .labelsHidden()
-              .frame(maxWidth: .infinity)
-              .padding(.bottom, Space.xs)
-          }
+          PopoverPanel { MonthCalendar(selection: $day) { jumping = false } }
         }
     }
 

@@ -27,14 +27,10 @@ struct FrameNightCard: View {
 
         HStack(spacing: 10) {
           Text("From").font(.system(size: 13)).foregroundStyle(Palette.dim)
-          DatePicker("Night starts", selection: startTime, displayedComponents: .hourAndMinute)
-            .labelsHidden()
-            .frame(width: 96)
+          ClockField(label: "Night starts", time: startTime)
 
           Text("until").font(.system(size: 13)).foregroundStyle(Palette.dim)
-          DatePicker("Night ends", selection: endTime, displayedComponents: .hourAndMinute)
-            .labelsHidden()
-            .frame(width: 96)
+          ClockField(label: "Night ends", time: endTime)
         }
       }
 
@@ -366,8 +362,9 @@ private struct FrameUpdateRow: View {
 
         if same {
           Toggle("Reinstall this version", isOn: $reinstall)
-            .toggleStyle(.checkbox)
+            .toggleStyle(SettingsRowSwitch())
             .font(.system(size: 13))
+            .fixedSize()
             .padding(.top, 2)
         }
 

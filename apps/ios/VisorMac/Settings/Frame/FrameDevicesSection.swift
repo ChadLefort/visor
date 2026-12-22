@@ -482,36 +482,26 @@ struct FrameSlider: View {
   var disabled = false
   let onMove: (Int) -> Void
   let onCommit: (Int) -> Void
-  @State private var dragging = false
   @State private var latest: Int?
 
   var body: some View {
-    Slider(
-      value: Binding<Double>(
-        get: { Double(min(max(value, range.lowerBound), range.upperBound)) },
+    BoardSlider(
+      value: Binding(
+        get: { Double(value) },
         set: { next in
-          let rounded = min(max(Int(next.rounded()), range.lowerBound), range.upperBound)
+          let rounded = Int(next.rounded())
+
           latest = rounded
-          if dragging {
-            onMove(rounded)
-          } else {
-            onCommit(rounded)
-          }
+          onMove(rounded)
         }
       ),
-      in: Double(range.lowerBound)...Double(range.upperBound),
-      step: 1
+      range: Double(range.lowerBound)...Double(range.upperBound), width: nil
     ) {
-      Text(label)
-    } onEditingChanged: { editing in
-      dragging = editing
-      if !editing, let committed = latest {
-        latest = nil
-        onCommit(committed)
-      }
+      guard let committed = latest else { return }
+
+      latest = nil
+      onCommit(committed)
     }
-    .labelsHidden()
-    .tint(Palette.accent)
     .disabled(disabled)
     .accessibilityLabel(label)
   }

@@ -211,21 +211,17 @@ private struct SnoozeTimePicker: View {
     var body: some View {
       PopoverPanel {
         PopoverHeading("Snooze until")
-
-        DatePicker("Until", selection: $until, in: Date.now..., displayedComponents: [.date, .hourAndMinute])
-          .datePickerStyle(.graphical)
-          .labelsHidden()
-          .frame(maxWidth: .infinity)
+        MonthCalendar(selection: $until, earliest: .now)
 
         HStack {
+          ClockField(label: "Snooze until time", time: $until)
           Spacer()
           Button("Snooze", action: snooze)
             .buttonStyle(BoardButtonStyle(prominent: true))
-            .keyboardShortcut(.defaultAction)
             .disabled(until <= .now)
         }
-        .padding(Space.xxs)
-        .padding(.top, Space.xs)
+        .padding(.horizontal, Space.md)
+        .padding(.bottom, Space.sm)
       }
     }
   #else

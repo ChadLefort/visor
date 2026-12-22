@@ -104,13 +104,7 @@ struct MacEventEditor: View {
 
   private func date(_ label: String, _ date: Binding<Date>) -> some View {
     labeled(label) {
-      DatePicker(
-        label, selection: date, displayedComponents: draft.times.allDay ? .date : [.date, .hourAndMinute]
-      )
-      .datePickerStyle(.compact)
-      .labelsHidden()
-      .fixedSize()
-      .padding(.trailing, Space.xxs)
+      DateField(label: label, date: date, showsTime: !draft.times.allDay)
     }
   }
 

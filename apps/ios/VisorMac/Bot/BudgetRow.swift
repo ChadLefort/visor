@@ -62,7 +62,8 @@ struct BudgetSlider: View {
 
     HStack(spacing: Space.sm) {
       BoardSlider(
-        value: Binding(get: { Double(shown) }, set: { dragged = budget.snapped($0) }), range: range, width: width
+        value: Binding(get: { Double(shown) }, set: { dragged = budget.snapped($0) }), range: range, width: width,
+        onCommit: commit
       )
       .overlay(alignment: .bottomLeading) {
         Capsule()
@@ -70,12 +71,6 @@ struct BudgetSlider: View {
           .frame(width: 2, height: 5)
           .offset(x: (width - Self.knob) * share + Self.knob / 2 - 1, y: 8)
           .accessibilityHidden(true)
-      }
-      .simultaneousGesture(DragGesture(minimumDistance: 0).onEnded { _ in commit() })
-      .onKeyPress(keys: [.leftArrow, .rightArrow], phases: .up) { _ in
-        commit()
-
-        return .ignored
       }
       .accessibilityLabel(budget.label)
       .accessibilityValue(Text(MemoryBudget.size(shown)))

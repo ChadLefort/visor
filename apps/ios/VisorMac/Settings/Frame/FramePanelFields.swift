@@ -141,14 +141,10 @@ private struct StepBox: View {
   var body: some View {
     TextField(label, text: $text)
       .labelsHidden()
-      .textFieldStyle(.roundedBorder)
+      .textFieldStyle(.plain)
       .multilineTextAlignment(.center)
       .font(.mono(12.5))
-      .overlay {
-        if invalid {
-          RoundedRectangle(cornerRadius: 5).strokeBorder(Palette.red, lineWidth: 1)
-        }
-      }
+      .compactField(border: invalid ? Palette.red : focused ? Palette.accent : nil)
       .focused($focused)
       .onSubmit { commit() }
       .onChange(of: focused) { _, isFocused in

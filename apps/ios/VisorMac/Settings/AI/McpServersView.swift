@@ -117,10 +117,11 @@ struct McpServersView: View {
               name: skill.name, about: skill.description, tokens: skill.tokens, badge: skill.bundled ? "Bundled" : nil)
 
             Toggle("Slash only", isOn: slashOnly(skill))
-              .toggleStyle(.checkbox)
+              .toggleStyle(BoardChipToggleStyle())
               .help("Keep it out of the agent's list, so only /\(skill.name) runs it")
 
-            Toggle(skill.name, isOn: turn(skill.name, in: Self.disabledSkills, off: off)).labelsHidden()
+            Toggle(skill.name, isOn: turn(skill.name, in: Self.disabledSkills, off: off))
+              .toggleStyle(BoardSwitchStyle())
           }
           .contextMenu {
             Button("Show in Finder", systemImage: "folder") {

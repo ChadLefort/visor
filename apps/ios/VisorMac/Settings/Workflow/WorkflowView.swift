@@ -34,8 +34,8 @@ struct WorkflowView: View {
         if store.value(.jiraEnabled)?.bool == true {
           LabeledContent("Check Jira every") {
             NumberStepper(
-              value: jiraSeconds, range: JiraInterval.server.minMs / 1000...JiraInterval.server.maxMs / 1000,
-              unit: "seconds")
+              "Check Jira every", value: jiraSeconds,
+              in: JiraInterval.server.minMs / 1000...JiraInterval.server.maxMs / 1000, unit: "seconds")
           }
         }
       } header: {
@@ -138,6 +138,7 @@ struct WorkflowView: View {
   private func days(_ title: String, _ about: String, _ key: SettingKey) -> some View {
     LabeledContent {
       NumberStepper(
+        title,
         value: Binding(
           get: { store.value(key)?.number.map(Int.init) ?? 0 },
           set: { store.stage(key, .number(Double($0))) }
@@ -145,30 +146,6 @@ struct WorkflowView: View {
     } label: {
       Text(title)
       Text(about)
-    }
-  }
-}
-
-struct NumberStepper: View {
-  @Binding var value: Int
-  var range: ClosedRange<Int>?
-  let unit: String
-
-  var body: some View {
-    HStack(spacing: Space.xs) {
-      TextField(unit, value: $value, format: .number.grouping(.never))
-        .labelsHidden()
-        .multilineTextAlignment(.trailing)
-        .boardField()
-        .frame(width: 80)
-
-      if let range {
-        Stepper(unit, value: $value, in: range).labelsHidden()
-      } else {
-        Stepper(unit, value: $value).labelsHidden()
-      }
-
-      Text(unit).foregroundStyle(Palette.muted)
     }
   }
 }
