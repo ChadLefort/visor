@@ -173,6 +173,7 @@ struct FrameAddPanel: View {
     .menuStyle(.button)
     .buttonStyle(.plain)
     .menuIndicator(.hidden)
+    .menuChoices()
     .accessibilityLabel(label)
   }
 

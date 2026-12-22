@@ -125,6 +125,7 @@ struct HeartbeatWhenSection: View {
       .menuIndicator(.hidden)
       .buttonStyle(PopupButtonStyle())
       .fixedSize()
+      .menuChoices()
     }
   }
 

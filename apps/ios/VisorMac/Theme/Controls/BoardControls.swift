@@ -159,8 +159,12 @@ struct PopUpLabel<Content: View>: View {
 
 extension View {
   func boardPopUp() -> some View {
-    menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()
+    menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize().menuChoices()
   }
+
+  // oxlint-disable-next-line visor/comments -- SwiftUI draws a Picker's choices in a Menu as toggles, in the toggle style around it
+  /// A toggle style made of several views, like a settings row's, would turn each choice in a menu into as many items.
+  func menuChoices() -> some View { toggleStyle(.automatic) }
 
   func boardCapsule(prominent: Bool, pressed: Bool) -> some View {
     controlGlass(in: .capsule, tint: prominent ? Palette.accent : nil)
