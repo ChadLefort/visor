@@ -15,7 +15,9 @@ import { useThemeSync } from '@visor/cli-shared/theme/useThemeSync';
 
 import type { Ring } from '../chat/alerts/ring';
 import type { ChatBackend } from '../chat/backend/client';
+import type { UsageClient } from '../features/ai-usage/client';
 import type { GithubClient } from '../features/github/client';
+import type { ToolsClient } from '../features/tools/client';
 import type { ManagedClient } from '../managed/client';
 import { AppProvider } from './context';
 import type { AppDefinition } from './definition';
@@ -36,6 +38,8 @@ export type AppShellProps = {
   chats: ChatBackend;
   ring: Ring;
   github: GithubClient;
+  tools: ToolsClient;
+  usage: UsageClient;
 };
 
 const TitleRule = ({ width, joinAt }: { width: number; joinAt?: number }) => {
@@ -130,13 +134,17 @@ export const AppShell = ({
   chats,
   ring,
   github,
+  tools,
+  usage,
 }: AppShellProps) => {
   useThemeSync(appearance);
 
   return (
     <QueryClientProvider client={queryClient}>
       <ExitProvider value={onExit}>
-        <AppProvider value={{ definition, config, managed, appearance, chats, ring, github }}>
+        <AppProvider
+          value={{ definition, config, managed, appearance, chats, ring, github, tools, usage }}
+        >
           <Shell definition={definition} initialView={initialView} onExit={onExit} />
         </AppProvider>
       </ExitProvider>

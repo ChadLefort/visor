@@ -12,13 +12,9 @@ export type ChatAbout = {
 export interface ViewParams {
   'main-menu': object;
   'section-menu': { section: string };
-  'kill-processes': object;
-  'port-usage': object;
   worktrees: { at?: string; create?: { autoStartProfile?: string } };
-  'fresh-start': object;
+  tools: { open?: 'upgrade' };
   'ai-usage': object;
-  'package-upgrade': object;
-  theme: object;
   'chat-menu': object;
   chat: { key?: string; fromMenu?: true; about?: ChatAbout };
   github: object;

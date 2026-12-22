@@ -1,5 +1,6 @@
 import type { Command } from '@visor/cli-shared/navigation/moves';
 import { useHex } from '@visor/cli-shared/theme/colors';
+import { ThemeList } from '@visor/cli-shared/theme/ThemeList';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 
@@ -16,7 +17,6 @@ import { useChatKeys } from '../keys/useChatKeys';
 import { ArchivedChats } from '../palette/ArchivedChats';
 import { LeaderMenu } from '../palette/LeaderMenu';
 import { NeedsPicker, Palette } from '../palette/Palette';
-import { ThemeList } from '../palette/ThemeList';
 import type { ChatLayout } from '../screen/layout';
 import { useChat, useChatStore } from '../screen/store';
 import { useInFront } from '../screen/useInFront';

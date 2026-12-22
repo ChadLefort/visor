@@ -58,6 +58,7 @@ export const sharedSections = {
     iconColor: 'info',
     key: 't',
     hint: 'Ports, upgrades, fresh installs, theme',
+    view: { name: 'tools' },
   },
 } satisfies Record<string, Section>;
 

@@ -80,11 +80,11 @@ test('uses the first selection when a pushed view supplies none', async () => {
 });
 
 test('reset restores the custom initial view and discards its saved selection', async () => {
-  const current = await mount({ name: 'port-usage' });
+  const current = await mount({ name: 'worktrees' });
 
-  act(() => current().push({ name: 'kill-processes' }, restoreIndex(4)));
+  act(() => current().push({ name: 'tools' }, restoreIndex(4)));
   act(() => current().reset());
-  expect(current().viewStack).toEqual([{ name: 'port-usage' }]);
+  expect(current().viewStack).toEqual([{ name: 'worktrees' }]);
   expect(current().restoredSelection).toEqual(restoreIndex(0));
 });
 

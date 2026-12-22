@@ -39,11 +39,13 @@ Running `visor` with no arguments opens Home beside a section rail: Home, Chat, 
 - **Chat.** Starts a chat in this project or opens one that's already going. See [Chat](#chat).
 - **GitHub.** Lists the pull requests waiting for your review, your own, and recent Actions runs, with the selected one beside the list. See [GitHub](#github).
 - **Worktrees.** Lists this repository's worktrees with what runs in each. See [Worktrees](#worktrees).
+- **AI usage.** Shows how much of each provider's limits you've used. See [AI usage](#ai-usage).
+- **Tools.** Frees ports, upgrades packages, installs everything again and changes the theme. See [Tools](#tools).
 - **Navigation.** `j` and `k` move on the rail, section letters jump directly, `Enter`, `l`, `Tab` or `Ctrl-L` enter the pane, and `Ctrl-H` or `Tab` return. Backing out of a section's root view returns to the rail.
 - **Shortcuts.** Press `Space` or `?` for leader keys, `q` on the rail to quit, or `Ctrl-C` anywhere.
 - **Compact layout.** Terminals narrower than 80 columns or shorter than 20 rows collapse the rail into a menu. Direct subcommands like `visor usage` open standalone without the rail.
 
-The terminal UI inherits your Visor theme (including custom themes) or defaults to One Dark when Visor isn't running. Tools, Theme (`Space t t`) changes the theme in both the CLI and app. Icons require a Nerd Font (Nerd Fonts 3.5.1+ for provider marks).
+The terminal UI inherits your Visor theme (including custom themes) or defaults to One Dark when Visor isn't running. Theme on the Tools page changes the theme in both the CLI and app. Icons require a Nerd Font (Nerd Fonts 3.5.1+ for provider marks).
 
 ## GitHub
 
@@ -215,9 +217,18 @@ visor mcp status
 - **`token`.** `create` prints a token once for an agent you set up yourself. `--tier` is `read`, `act` (the default) or `automation`. `revoke` stops a client's token at once. `--json` prints one line of JSON.
 - **`status`.** Shows the endpoint, whether it answers, and the clients. With a client's token in `VISOR_MCP_TOKEN`, it also says whether Visor takes that token and how many tools it gets.
 
+## Tools
+
+- **Ports in use.** Lists the dev servers listening on this computer, with the worktree or folder each runs in and when it started. `Enter` shows the command, process id and folder. `x` frees the port after asking, which stops the whole process, so any other ports it holds are freed too. `visor kill` opens this page, and `visor kill 3000` frees a port right away.
+- **Upgrade a package.** Lists the project's packages, the ones behind first. Pick one to read its release notes and choose a version. `visor upgrade` opens this list.
+- **Fresh install.** Deletes `node_modules` in the current folder, every `node_modules` and `out-tsc` folder in `packages` and `apps`, and the Nx cache if there is one, then installs again. It asks first, and shows its progress on the page.
+- **Theme.** Shows each theme as you move through the list. `Enter` keeps it, for the app too.
+
+`r` looks for ports again.
+
 ## AI usage
 
-`visor usage` mirrors the app's Usage page, showing the primary limit to watch followed by each provider's usage windows sorted by fullness with reset times. Press `m` to show hidden windows. Anthropic results cache for one minute and back off on rate limits to avoid exhausting account-wide quotas.
+`visor usage` mirrors the app's Usage page, showing the primary limit to watch followed by each provider's usage windows sorted by fullness with reset times. Press `r` to read them again and `m` to show hidden windows. Anthropic results cache for one minute and back off on rate limits to avoid exhausting account-wide quotas.
 
 It reads Anthropic, Claude Code and every signed-in Pi provider supported by [pi-usage](https://github.com/narumiruna/pi-extensions/tree/main/packages/pi-usage), refreshing expiring Claude Code credentials automatically. Disable `anthropic` or `claude-code` via `ai_usage` in `config.json`. When Settings, Providers reads GitHub Copilot usage from an organization, `visor usage` uses that same GitHub CLI login. See [Copilot through an organization](/docs/connect/models/#copilot-through-an-organization).
 

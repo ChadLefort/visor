@@ -21,15 +21,7 @@ const LIST_KEYS: Record<string, ListAction> = {
   escape: 'back',
 };
 
-const SEARCH_KEYS = new Set(['down', 'up', 'ctrl+d', 'ctrl+u', 'return']);
-
 const keyNames = ({ name, ctrl }: ListKey) => (ctrl ? [`ctrl+${name}`, name] : [name]);
-
-export const searchListAction = (key: ListKey) => {
-  const name = keyNames(key).find((candidate) => SEARCH_KEYS.has(candidate));
-
-  return name ? LIST_KEYS[name] : undefined;
-};
 
 export const useListKeys = () => {
   const pendingG = useRef(false);

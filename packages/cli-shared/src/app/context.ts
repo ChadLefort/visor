@@ -3,7 +3,9 @@ import { createContext, use } from 'react';
 import type { Ring } from '../chat/alerts/ring';
 import type { ChatBackend } from '../chat/backend/client';
 import type { CliConfig } from '../cli/config';
+import type { UsageClient } from '../features/ai-usage/client';
 import type { GithubClient } from '../features/github/client';
+import type { ToolsClient } from '../features/tools/client';
 import type { ManagedClient } from '../managed/client';
 import type { AppearanceClient } from '../theme/appearance';
 import type { AppDefinition } from './definition';
@@ -16,6 +18,8 @@ type App = {
   chats: ChatBackend;
   ring: Ring;
   github: GithubClient;
+  tools: ToolsClient;
+  usage: UsageClient;
 };
 
 const AppContext = createContext<App | null>(null);

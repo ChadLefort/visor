@@ -117,13 +117,15 @@ See the [CLI docs page](https://visor.chadlefort.com/docs/settings/cli/) for `vi
 
 ## Pages
 
-A section other than chat is a `Page` (`packages/cli-shared/src/page`). GitHub and Worktrees are built this way.
+A section other than chat is a `Page` (`packages/cli-shared/src/page`). GitHub, Worktrees, AI usage and Tools are built this way.
 
 - **Layout.** `Page.tsx` draws one item, or a list with the picked item beside it. A list is for a page that would otherwise need a menu before each screen. Below 100 columns the list and the item take turns. `Ctrl-E` hides the list.
 - **Rows.** Lists and items both draw `PageRow`s (`rows.ts`) through `RowList.tsx`. A row with `inside` or `rows` folds, one with `run` opens something, and one with neither is only text the cursor skips.
 - **Moves.** A row's `moves` are its own, and an item's `acts` work from the list too. The key handler and the hints read the same lists, as in chat.
 - **What a page remembers.** Each entry of the navigation stack has its own `page/store.ts`: the lit row, open folds, the tab and the focused side. Going back finds the page as you left it.
 - **Pop-ups.** `showPopup` (`popup/page-popups.tsx`) opens one over any page. Build them from `popup/Picker.tsx`, or `popup/Ask.tsx` for a question. While one is open, `useViewKeyboard` gives the page no keys.
+- **Tools.** `features/tools/client.ts` holds every call that lists or stops a process, reads or upgrades packages, or installs. Tests pass `toolsFixture`, so none can touch this computer. A fresh install and an upgrade run as the page's one job (`views/tools/job`), which keeps going when you leave the page.
+- **AI usage.** Reads through `features/ai-usage/client.ts`, given in the same way. All its rows are text, so there is nothing to move between.
 - **GitHub.** `features/github/client.ts` holds every `gh` call a view makes, and views reach it only through `useGithubQueries` and `useApp().github`. Tests pass `githubFixture` instead, so none can reach GitHub. Merging sends the commit the page showed, so GitHub refuses if the branch moved.
 
 ## Machine interfaces

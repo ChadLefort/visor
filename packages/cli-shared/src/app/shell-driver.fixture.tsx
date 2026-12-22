@@ -3,8 +3,10 @@ import { MouseButtons } from '@opentui/core/testing';
 import type { MouseButton } from '@opentui/core/testing';
 import { testRender } from '@opentui/react/test-utils';
 import type { CliConfig } from '@visor/cli-shared/cli/config';
+import { usageFixture } from '@visor/cli-shared/features/ai-usage/client.fixture';
 import { AI_USAGE_DEFAULTS } from '@visor/cli-shared/features/ai-usage/config';
 import { noGithub } from '@visor/cli-shared/features/github/client.fixture';
+import { noTools } from '@visor/cli-shared/features/tools/client.fixture';
 import { managedClient } from '@visor/cli-shared/managed/client';
 import { queryClient } from '@visor/cli-shared/query-client';
 import { act } from 'react';
@@ -37,7 +39,18 @@ const hexOf = (color: RGBA) =>
 
 type ShellOptions = Pick<AppShellProps, 'definition'> &
   Partial<
-    Pick<AppShellProps, 'initialView' | 'chats' | 'ring' | 'github' | 'managed' | 'onExit'>
+    Pick<
+      AppShellProps,
+      | 'initialView'
+      | 'chats'
+      | 'ring'
+      | 'github'
+      | 'managed'
+      | 'tools'
+      | 'usage'
+      | 'appearance'
+      | 'onExit'
+    >
   > & {
     width?: number;
     worktree?: CliConfig['worktree'];
@@ -50,6 +63,8 @@ export const openShell = async ({ width = 100, worktree, ...given }: ShellOption
     setup = await testRender(
       <AppShell
         github={noGithub}
+        tools={noTools}
+        usage={usageFixture(() => [])}
         config={{ environments: [], process_matchers: [], ai_usage: AI_USAGE_DEFAULTS, worktree }}
         chats={noChats}
         ring={() => {}}

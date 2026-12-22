@@ -35,7 +35,7 @@ const limit = (label: string, percentage: number, kind: UsageLimit['kind'] = 'wi
   resetAt: null,
 });
 
-const usage: ProviderResult[] = [
+export const USAGE: ProviderResult[] = [
   {
     id: 'openai-codex',
     family: 'openai-codex',
@@ -61,15 +61,9 @@ const usage: ProviderResult[] = [
 ];
 
 export const seedHome = (client: QueryClient) => {
-  for (const key of [['home'], ['worktrees', 'running'], ['ai-usage']]) {
+  for (const key of [['home'], ['worktrees', 'running']]) {
     client.setQueryDefaults(key, { enabled: false, staleTime: Infinity });
   }
-
-  // No running Visor, so the TUI lists the accounts it reads itself.
-  client.setQueryData(['ai-usage', 'visor'], null);
-  client.setQueryData(['ai-usage', 'signed-in'], ['openai-codex', 'github-copilot']);
-
-  for (const result of usage) client.setQueryData(['ai-usage', result.id], result);
 
   const repo = 'owner/visor';
 

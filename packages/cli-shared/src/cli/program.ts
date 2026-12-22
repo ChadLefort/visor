@@ -174,7 +174,7 @@ const killCommand = <Config extends CliConfig>(context: CommandContext<Config>) 
     },
     args: { port: { type: 'positional', required: false, description: 'A port, or all' } },
     async run({ args }) {
-      if (!args.port) return context.openView({ name: 'kill-processes' });
+      if (!args.port) return context.openView({ name: 'tools' });
 
       const port = Number(args.port);
 
@@ -295,7 +295,7 @@ const sharedCommands = <Config extends CliConfig>(
   skill: async () => (await import('../features/skills/cli')).skillCommand(options),
   proxy: async () => (await import('../managed/proxy/proxy-cli')).proxyCommand(context),
   usage: view(context, 'Show AI provider usage', { name: 'ai-usage' }),
-  upgrade: view(context, 'Upgrade a package', { name: 'package-upgrade' }),
+  upgrade: view(context, 'Upgrade a package', { name: 'tools', open: 'upgrade' }),
   gh: defineCommand({
     meta: { description: 'Open GitHub, or a pull request by number' },
     args: { pr: { type: 'positional', required: false, description: 'Pull request number' } },

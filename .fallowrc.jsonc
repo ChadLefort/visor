@@ -1,6 +1,8 @@
 {
   "entry": [
     "apps/cli/src/index.ts",
+    // Only visors built outside this repository import it.
+    "packages/cli-shared/src/components/Summary.tsx",
     "apps/browser-extension/build.ts",
     "packages/brand/tooling/build.ts",
     "packages/brand/tooling/check.ts",
@@ -101,9 +103,7 @@
       "exports": ["readState", "statePath", "writeState"],
     },
     { "file": "packages/cli-shared/src/cli/visor.ts", "exports": ["runVisor", "visorCommand"] },
-    { "file": "packages/cli-shared/src/components/Confirm.tsx", "exports": ["Confirm"] },
     { "file": "packages/cli-shared/src/components/ErrorMessage.tsx", "exports": ["ErrorMessage"] },
-    { "file": "packages/cli-shared/src/components/FuzzySelect.tsx", "exports": ["FuzzySelect"] },
     { "file": "packages/cli-shared/src/components/Header.tsx", "exports": ["Header"] },
     { "file": "packages/cli-shared/src/components/KeyHint.tsx", "exports": ["KeyHint"] },
     { "file": "packages/cli-shared/src/components/PaneLoader.tsx", "exports": ["PaneLoader"] },
@@ -113,10 +113,6 @@
       "exports": ["SelectMenu", "SelectMenuItem"],
     },
     { "file": "packages/cli-shared/src/components/Spinner.tsx", "exports": ["Spinner"] },
-    {
-      "file": "packages/cli-shared/src/components/SuccessMessage.tsx",
-      "exports": ["SuccessMessage"],
-    },
     { "file": "packages/cli-shared/src/components/Summary.tsx", "exports": ["Summary"] },
     { "file": "packages/cli-shared/src/components/Toast.tsx", "exports": ["useToast"] },
     { "file": "packages/cli-shared/src/env.fixture.ts", "exports": ["restoreEnv"] },
@@ -156,14 +152,13 @@
       "exports": ["getWorktreePaths"],
     },
     { "file": "packages/cli-shared/src/hooks/useExit.ts", "exports": ["useExit"] },
-    { "file": "packages/cli-shared/src/hooks/useInputLock.ts", "exports": ["useInputLock"] },
     {
       "file": "packages/cli-shared/src/hooks/useMenuNavigation.ts",
       "exports": ["useMenuNavigation"],
     },
-    { "file": "packages/cli-shared/src/hooks/usePatchState.ts", "exports": ["usePatchState"] },
     { "file": "packages/cli-shared/src/hooks/useViewKeyboard.ts", "exports": ["useViewKeyboard"] },
     { "file": "packages/cli-shared/src/hooks/useVimScroll.ts", "exports": ["useVimScroll"] },
+    { "file": "packages/cli-shared/src/input-lock/store.ts", "exports": ["useInputLock"] },
     {
       "file": "packages/cli-shared/src/managed/client.ts",
       "exports": ["managedClient", "providerMaintenance"],

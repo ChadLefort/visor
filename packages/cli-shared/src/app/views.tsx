@@ -2,14 +2,10 @@ import { Page } from '@visor/cli-shared/page/Page';
 import { providerColors } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 import { AiUsage } from '@visor/cli-shared/views/ai-usage/AiUsage';
-import { FreshStart } from '@visor/cli-shared/views/env-tools/FreshStart';
-import { KillProcesses } from '@visor/cli-shared/views/env-tools/KillProcesses';
-import { PortUsage } from '@visor/cli-shared/views/env-tools/PortUsage';
 import { GithubLogViewer } from '@visor/cli-shared/views/github/GithubLogViewer';
 import { GithubPage } from '@visor/cli-shared/views/github/GithubPage';
 import { PullPane } from '@visor/cli-shared/views/github/pull/PullPane';
-import { PackageUpgrade } from '@visor/cli-shared/views/packages/upgrade/PackageUpgrade';
-import { ThemePicker } from '@visor/cli-shared/views/theme/ThemePicker';
+import { ToolsPage } from '@visor/cli-shared/views/tools/ToolsPage';
 import { WorktreesPage } from '@visor/cli-shared/views/worktrees/WorktreesPage';
 
 import { ChatView } from '../chat/app/ChatView';
@@ -83,34 +79,8 @@ export const sharedViews: ViewTable = {
     render: (_view, context) => <AiUsage onBack={context.back} />,
     leader: { keys: ['a'], label: 'AI Usage', icon: icons.chart, iconColor: providerColors.openai },
   },
-  'package-upgrade': {
-    render: (_view, context) => <PackageUpgrade onBack={context.back} />,
-    section: 'tools',
-    entry: { label: 'Upgrade a package', icon: icons.upgrade, iconColor: 'success' },
-    leader: { keys: ['tu'], label: 'Upgrade', icon: icons.upgrade, iconColor: 'success' },
-  },
-  'port-usage': {
-    render: (_view, context) => <PortUsage onBack={context.back} />,
-    section: 'tools',
-    entry: { label: 'Show port usage', icon: icons.terminal, iconColor: 'success' },
-    leader: { keys: ['p', 'tp'], label: 'Ports', icon: icons.terminal, iconColor: 'success' },
-  },
-  'kill-processes': {
-    render: (_view, context) => <KillProcesses onBack={context.back} />,
-    section: 'tools',
-    entry: { label: 'Kill processes', icon: icons.kill, iconColor: 'error' },
-    leader: { keys: ['tk'], label: 'Kill Ports', icon: icons.kill, iconColor: 'error' },
-  },
-  'fresh-start': {
-    render: (_view, context) => <FreshStart onBack={context.back} />,
-    section: 'tools',
-    entry: { label: 'Fresh start (clean install)', icon: icons.package, iconColor: 'warn' },
-    leader: { keys: ['tf'], label: 'Fresh Install', icon: icons.rocket, iconColor: 'error' },
-  },
-  theme: {
-    render: (_view, context) => <ThemePicker onBack={context.back} />,
-    section: 'tools',
-    entry: { label: 'Theme', icon: icons.palette, iconColor: 'purple' },
-    leader: { keys: ['tt'], label: 'Theme', icon: icons.palette, iconColor: 'purple' },
+  tools: {
+    render: ({ open }, context) => <ToolsPage open={open} onBack={context.back} />,
+    leader: { keys: ['t', 'p'], label: 'Tools', icon: icons.gear, iconColor: 'info' },
   },
 };

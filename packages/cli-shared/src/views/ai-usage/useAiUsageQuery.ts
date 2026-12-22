@@ -1,13 +1,10 @@
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { UseQueryResult } from '@tanstack/react-query';
+import { useApp } from '@visor/cli-shared/app/context';
 import type { AiUsageConfig } from '@visor/cli-shared/features/ai-usage/config';
-import {
-  getAiUsageProviders,
-  signedInPiUsageFamilies,
-} from '@visor/cli-shared/features/ai-usage/providers';
+import type { AiUsageProviderDefinition } from '@visor/cli-shared/features/ai-usage/providers';
 import { createProviderErrorResult } from '@visor/cli-shared/features/ai-usage/results';
 import type { ProviderResult } from '@visor/cli-shared/features/ai-usage/types';
-import { readVisorUsage } from '@visor/cli-shared/features/ai-usage/visor-usage';
 import { useMemo } from 'react';
 
 const AI_USAGE_KEY = ['ai-usage'] as const;
@@ -25,7 +22,7 @@ const getProgressStatus = (query: AiUsageQueryResult) => {
 };
 
 const getProviderResult = (
-  provider: ReturnType<typeof getAiUsageProviders>[number],
+  provider: AiUsageProviderDefinition,
   query: AiUsageQueryResult,
 ): ProviderResult | null => {
   if (query.data) return query.data;
@@ -36,11 +33,12 @@ const getProviderResult = (
 };
 
 export const useAiUsageQuery = (config: AiUsageConfig) => {
+  const { usage } = useApp();
   const queryClient = useQueryClient();
 
   const visor = useQuery({
     queryKey: [...AI_USAGE_KEY, 'visor'],
-    queryFn: async () => (await readVisorUsage(config)) ?? null,
+    queryFn: async () => (await usage.visor(config)) ?? null,
     staleTime: 60_000,
   });
 
@@ -48,7 +46,7 @@ export const useAiUsageQuery = (config: AiUsageConfig) => {
 
   const signedIn = useQuery({
     queryKey: [...AI_USAGE_KEY, 'signed-in'],
-    queryFn: () => signedInPiUsageFamilies(),
+    queryFn: usage.signedIn,
     staleTime: 60_000,
     enabled: own,
   });
@@ -56,8 +54,8 @@ export const useAiUsageQuery = (config: AiUsageConfig) => {
   const families = signedIn.data;
 
   const providers = useMemo(
-    () => (own ? getAiUsageProviders(config, families ?? []) : []),
-    [own, config, families],
+    () => (own ? usage.providers(config, families ?? []) : []),
+    [own, usage, config, families],
   );
 
   const queries = useQueries({
