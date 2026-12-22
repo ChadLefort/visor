@@ -15,6 +15,7 @@ it('stops making a VM when Visor quits', async () => {
     follow: async () => {},
     needed: async () => false,
     pause: async () => {},
+    changed: () => {},
     open: (_folder, { signal, onStep }) => {
       const { promise, reject } = Promise.withResolvers<never>();
 
@@ -28,5 +29,5 @@ it('stops making a VM when Visor quits', async () => {
   const making = guests.to('/work/shop', { wakes: true, makes: true });
 
   await Promise.all([expect(making).rejects.toThrow(), guests.close()]);
-  expect(guests.doing.size).toBe(0);
+  expect(guests.stateOf('/work/shop')).toBeUndefined();
 });

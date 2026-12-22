@@ -8,7 +8,7 @@ import { RequestError } from '@visor/shared/responses';
 import { SettingsSnapshotSchema } from '@visor/shared/settings/settings';
 import { singleQuote } from '@visor/shared/terminal/shell-quote';
 import { devvmSshConfig } from '@visor/shared/vms/ssh-config.node';
-import type { Vm, VmDoing } from '@visor/shared/vms/vm-protocol';
+import type { Vm, VmSetupStep } from '@visor/shared/vms/vm-protocol';
 import * as z from 'zod/mini';
 
 import type { CliCapabilitiesReader } from '~/server/cli/capabilities';
@@ -115,7 +115,7 @@ const runUntil =
     return stdout.trim();
   };
 
-type OnStep = (step: VmDoing) => void;
+type OnStep = (step: VmSetupStep) => void;
 
 type Part = { name: 'visor' | 'cli'; version: string; contents: Blob; after?: string };
 
@@ -363,9 +363,7 @@ export const openGuest = async (folder: string, options: OpenOptions) => {
   }
 
   if (whole && !starts && !(made.running && (await staysUp(run, made, signal)))) {
-    onStep('stopped');
-
-    throw new RequestError('unavailable', 'This chat’s VM is stopped.');
+    throw new RequestError('vm-stopped', 'This chat’s VM is stopped.');
   }
 
   if (!whole) await visor.found();

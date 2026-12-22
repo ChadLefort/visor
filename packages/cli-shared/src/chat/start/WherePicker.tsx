@@ -8,7 +8,6 @@ import type { Place } from '@visor/shared/chats/chat-place';
 import type { GithubPull } from '@visor/shared/github/github';
 import type { Project } from '@visor/shared/projects/projects';
 import type { Worktree } from '@visor/shared/projects/repositories';
-import { runsInLabel } from '@visor/shared/vms/runs-in';
 import { useState } from 'react';
 
 import { useProjects } from '../backend/live';
@@ -97,19 +96,15 @@ const useRunsInRows = ({ runsIn }: NewChat): PickerItem[] => {
   const hex = useHex();
   const { choices, vm: used, pick } = runsIn;
 
-  if (!choices.length) return [];
-
-  const row = (vm: string | null, detail?: string) => ({
+  return choices.map(({ vm, label, description }) => ({
     id: `runs-in ${vm ?? ''}`,
-    label: runsInLabel(vm, choices),
-    detail,
+    label,
+    detail: description,
     group: 'Runs in',
     mark: <span fg={hex.muted}>{vm ? icons.terminal : icons.home}</span>,
     current: vm === used,
     run: () => pick(vm),
-  });
-
-  return [row(null), ...choices.map(({ folder, description }) => row(folder, description))];
+  }));
 };
 
 type View = { kind: 'directory' } | { kind: 'project'; project: Project };

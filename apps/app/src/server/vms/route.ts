@@ -1,5 +1,5 @@
 import { VM_ACTIONS, VmCreateSchema, VmFolderSchema } from '@visor/shared/vms/vm-protocol';
-import type { Vm, VmAction, VmDesktop, VmDoing } from '@visor/shared/vms/vm-protocol';
+import type { Vm, VmAction, VmDesktop } from '@visor/shared/vms/vm-protocol';
 import { Hono } from 'hono';
 import * as z from 'zod';
 import type * as zm from 'zod/mini';
@@ -12,7 +12,6 @@ import type { actOnVm } from './vm-cli';
 
 export type Vms = {
   list: () => Promise<Vm[]>;
-  doing: () => Record<string, VmDoing>;
   create: (input: zm.infer<typeof VmCreateSchema>) => Promise<Vm>;
   act: (action: VmAction, folder: string) => ReturnType<typeof actOnVm>;
   desktop: (folder: string) => Promise<VmDesktop>;
@@ -28,7 +27,6 @@ export const createVmRoutes = (vms: Vms) =>
   new Hono<ApiEnv>()
     .basePath('/vms')
     .get('/', signedIn, async (c) => c.json(await vms.list()))
-    .get('/doing', signedIn, (c) => c.json(vms.doing()))
     .post(
       '/',
       jsonBody(VmCreateSchema, {

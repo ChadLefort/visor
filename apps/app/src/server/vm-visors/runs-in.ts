@@ -1,0 +1,86 @@
+import type { NewChatInput } from '@visor/shared/chats/chats';
+import type { Project } from '@visor/shared/projects/projects';
+import { isInVm, pathInVm } from '@visor/shared/vms/in-vm';
+import { runsInLabel, vmChoices, withVmInUse } from '@visor/shared/vms/runs-in';
+import type { RunsIn, VmChoice } from '@visor/shared/vms/runs-in';
+import { vmHolds } from '@visor/shared/vms/vm-holds';
+
+import { isRepository } from '~/server/repositories/repositories';
+import type { listVms } from '~/server/vms/vm-cli';
+
+export type NewChatPlace = Pick<NewChatInput, 'folder' | 'mode' | 'worktree'>;
+
+type SavedProject = Pick<Project, 'path' | 'vm'>;
+
+type Options = {
+  projects: () => Promise<readonly SavedProject[]>;
+  vms: typeof listVms;
+  vmHolding: (directory: string) => Promise<string | undefined>;
+};
+
+const usualVm = (
+  directory: string,
+  project: SavedProject | undefined,
+  choices: readonly VmChoice[],
+) => {
+  const made = (folder: string) =>
+    choices.some((choice) => choice.made && choice.folder === folder);
+
+  if (directory !== project?.path && made(directory)) return directory;
+
+  if (!project?.vm || made(project.vm)) return project?.vm ?? null;
+
+  const unmade = project.vm === directory && choices.find((choice) => !choice.made);
+
+  return unmade ? unmade.folder : null;
+};
+
+export const createRunsIn = ({ projects, vms, vmHolding }: Options) => {
+  const projectAt = async (path: string) => (await projects()).find((each) => each.path === path);
+
+  const read = async ({ folder, mode, worktree }: NewChatPlace): Promise<RunsIn> => {
+    if (!folder) return { vm: null, choices: [] };
+
+    if (isInVm(folder)) {
+      return { vm: (await vmHolding(pathInVm(folder))) ?? null, choices: [] };
+    }
+
+    const project = await projectAt(folder);
+    const directory = worktree ?? folder;
+    const listed = await vms().catch(() => undefined);
+    const copied = project !== undefined || (await isRepository(folder));
+
+    const offered = vmChoices(listed, directory, mode === 'worktree' && !worktree).filter(
+      ({ made }) => made || copied,
+    );
+
+    const saved = project?.vm && vmHolds(project.vm, directory) ? project.vm : null;
+    const vm = listed ? usualVm(directory, project, offered) : saved;
+    const choices = withVmInUse(offered, vm);
+
+    return {
+      vm,
+      choices: choices.length
+        ? [
+            { vm: null, label: runsInLabel(null) },
+            ...choices.map(({ folder: vm, label, description }) => ({ vm, label, description })),
+          ]
+        : [],
+    };
+  };
+
+  return {
+    read,
+    usual: async (place: NewChatPlace) => {
+      const { folder, worktree } = place;
+
+      if (!folder) return undefined;
+
+      const project = await projectAt(folder);
+
+      if (project && !project.vm && !worktree) return undefined;
+
+      return (await read(place)).vm ?? (project?.vm ? null : undefined);
+    },
+  };
+};

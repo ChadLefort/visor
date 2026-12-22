@@ -14,7 +14,7 @@ import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { LinkView } from '@visor/shared/link/link';
 import { DEFAULT_APNS_RELAY_URL } from '@visor/shared/notifications/push';
 import type { LinkedActivity } from '@visor/shared/notifications/push';
-import { isInVm, pathInVm } from '@visor/shared/vms/in-vm';
+import { RequestError } from '@visor/shared/responses';
 import { workflowLookup } from '@visor/shared/workflow/workflow-config';
 
 import { localImage } from '~/lib/http/response.server';
@@ -44,7 +44,6 @@ import { createLinkedChatServices } from '~/server/chats/linked-runtime';
 import { createProfileProjects, createProjectActionsView } from '~/server/chats/project-runtime';
 import { checkProjectSettings } from '~/server/chats/project-settings';
 import {
-  projectVmOf,
   readNamedProjects,
   readProjectDirectories,
   worktreeDirectoryOf,
@@ -156,6 +155,7 @@ import { peersOf, releaseRemote } from '~/server/orchestration/remote-runs';
 import { createOrchestration } from '~/server/orchestration/runtime';
 import { createPiFork } from '~/server/pi-handoff/runtime';
 import { createPinContext } from '~/server/pins/context';
+import { linkedSourceNote } from '~/server/planning/content';
 import { createLinkedRecords } from '~/server/planning/linked-records';
 import { ownerPlanning } from '~/server/planning/owner-tools';
 import { createPushService } from '~/server/push/service';
@@ -1198,19 +1198,14 @@ const projectsOf = (core: ApplicationCore) =>
   );
 
 const vmFor = async (
-  core: ApplicationCore,
-  { vmHolding, vmOf }: Pick<VmVisors, 'vmHolding' | 'vmOf'>,
-  { vm, folder, worktree, sideOf }: NewChatInput,
+  { runsIn, vmOf }: Pick<VmVisors, 'runsIn' | 'vmOf'>,
+  { vm, sideOf, ...place }: NewChatInput,
 ) => {
   const parents = sideOf && (await vmOf(sideOf));
 
   if (parents) return parents;
 
-  if (vm !== undefined || !folder || worktree) return vm;
-
-  return isInVm(folder)
-    ? vmHolding(pathInVm(folder))
-    : projectVmOf(core.harness, core.root, context, folder);
+  return vm === undefined ? runsIn.usual(place) : vm;
 };
 
 const directoriesInUse = async ({ harness, root }: ApplicationCore) =>
@@ -1218,6 +1213,45 @@ const directoriesInUse = async ({ harness, root }: ApplicationCore) =>
     ...(workspace ? [workspace] : []),
     ...(repository ? [repository] : []),
   ]);
+
+type VmVisorsOptions = {
+  core: ApplicationCore;
+  projects: ReturnType<typeof projectsOf>;
+  usage: ReturnType<typeof createUsageReader>;
+  changed: () => void;
+};
+
+const vmVisorsOf = ({ core, projects, usage, changed }: VmVisorsOptions) =>
+  createVmVisors({
+    profile: profilePaths(core.options.config.database).root,
+    usage: usage.read,
+    ownKeys: () => readBoardKeys(core.harness, core.root),
+    capabilities: core.integrations.cliCapabilities,
+    uploads: core.uploads,
+    linkPlanning: async (source, key, owner) => {
+      const link = core.planningActions.linkAdmittedChat(source, owner);
+
+      await core.root.commit((tx) => link(tx, key), context);
+    },
+    planningText: async ({ kind, id }, owner) => {
+      const linked = kind === 'todo' ? { todoIds: [id] } : { eventIds: [id] };
+      const resolved = await core.planning.resolveCron(linked, owner, {});
+
+      if (resolved.status === 'skip') throw new RequestError('invalid-request', resolved.reason);
+
+      return linkedSourceNote(resolved.text);
+    },
+    projects: projects.readProjects,
+    ports: async () => (await core.readSettings()).managedPortRange,
+    usedHere: () => directoriesInUse(core),
+    addWorktree: async (project, input) =>
+      addVmWorktree(
+        project,
+        await worktreeDirectoryOf(core.harness, core.root, context, project),
+        input,
+      ),
+    changed,
+  });
 
 const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts>) => {
   const { harness, options, late } = core;
@@ -1229,25 +1263,10 @@ const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts
   const commits = countCommits(harness);
   const views = createConversationViews(core, usage, commits.counts);
 
-  const vmVisors = createVmVisors({
-    profile: profilePaths(core.options.config.database).root,
-    usage: usage.read,
-    ownKeys: () => readBoardKeys(harness, core.root),
-    capabilities: core.integrations.cliCapabilities,
-    uploads: core.uploads,
-    linkPlanning: async (source, key, owner) => {
-      const link = core.planningActions.linkAdmittedChat(source, owner);
-
-      await core.root.commit((tx) => link(tx, key), context);
-    },
-    ports: async () => (await core.readSettings()).managedPortRange,
-    usedHere: () => directoriesInUse(core),
-    addWorktree: async (project, input) =>
-      addVmWorktree(
-        project,
-        await worktreeDirectoryOf(harness, core.root, context, project),
-        input,
-      ),
+  const vmVisors = vmVisorsOf({
+    core,
+    projects,
+    usage,
     changed: () => {
       commits.counts.settled++;
     },
@@ -1681,16 +1700,16 @@ const createApplicationActions = (
     chats: {
       remove: core.removeChat,
       removableRuns: createRemovableRuns(core.late),
-      createChat: async (...args: Parameters<typeof startChat>) => {
-        const [input, owner] = args;
-        const vm = await vmFor(core, parts.vmVisors, input);
+      createChat: async (...[input, owner, origin, ...rest]: Parameters<typeof startChat>) => {
+        const vm = await vmFor(parts.vmVisors, input);
 
-        if (!vm) return startChat(...args);
+        if (!vm) return startChat({ ...input, vm }, owner, origin, ...rest);
 
         const agent = input.agent ?? (await core.modelState.initialAgentSettings());
 
-        return parts.vmVisors.start({ ...input, agent, vm }, owner);
+        return parts.vmVisors.start({ ...input, agent, vm }, { owner, origin });
       },
+      ...(vmFolder() ? { startForHost: startChat } : {}),
     },
     vmVisors: parts.vmVisors,
     crons: core.crons,

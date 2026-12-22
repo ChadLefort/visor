@@ -1,239 +1,215 @@
 import { getLogger } from '@logtape/logtape';
-import type { NewChatInput } from '@visor/shared/chats/chats';
-import { ModelCatalogSchema } from '@visor/shared/chats/conversation';
-import { TicketSchema } from '@visor/shared/chats/ticket';
-import type { Ticket } from '@visor/shared/chats/ticket';
+import type { ChatOrigin, Ticket } from '@visor/shared/chats/ticket';
 import { RequestError } from '@visor/shared/responses';
+import { newChatKey } from '@visor/shared/tasks/local-tasks';
 import type { PlanningSource } from '@visor/shared/todos/planning';
-import { pathInVm } from '@visor/shared/vms/in-vm';
-import { vmHolds } from '@visor/shared/vms/vm-holds';
-import { NEW_VM, vmSetupKey } from '@visor/shared/vms/vm-protocol';
-import * as z from 'zod/mini';
+import { NEW_VM } from '@visor/shared/vms/vm-protocol';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
+import type { StartingChat } from '~/server/chats/actions';
 
-import { answerOf } from './answers';
 import type { VmChatList } from './chat-list';
-import { filesThere } from './files';
-import type { SentFiles } from './files';
-import type { Guest } from './guest';
+import type { VmFiles } from './files';
 import type { Guests } from './guests';
-import type { MadeWorktree, MadeWorktrees } from './made-worktrees';
-
-// oxlint-disable-next-line visor/comments -- pi-claude-code's id for whichever model that Claude Code defaults to
-// A VM's Claude Code can be older than this computer's, and always has this one.
-const CLAUDE_DEFAULT = { provider: 'claude-code', id: 'default' };
-
-const agentIn = (
-  { models }: Pick<z.infer<typeof ModelCatalogSchema>, 'models'>,
-  wanted: NewChatInput['agent'],
-): NewChatInput['agent'] => {
-  const has = (provider: string, id: string) =>
-    models.find((model) => model.provider === provider && model.id === id);
-
-  if (wanted && has(wanted.provider, wanted.modelId)) return wanted;
-
-  const usual = has(CLAUDE_DEFAULT.provider, CLAUDE_DEFAULT.id);
-
-  if (!usual) return wanted;
-
-  const levels = usual.thinkingLevels;
-  const thinkingLevel = levels.find((level) => level === wanted?.thinkingLevel) ?? levels[0];
-
-  return thinkingLevel && { provider: usual.provider, modelId: usual.id, thinkingLevel };
-};
-
-const post = async (guest: Guest, path: string, body: unknown) => {
-  const response = await guest.request(path, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-
-  return answerOf(response);
-};
-
-const begin = async (guest: Guest, input: Omit<NewChatInput, 'vm'>, uploads: SentFiles) => {
-  if (input.folder) await post(guest, '/api/projects', { paths: [input.folder] });
-
-  const catalog = z.parse(ModelCatalogSchema, await (await guest.request('/api/models')).json());
-  const agent = agentIn(catalog, input.agent);
-
-  const { content, sent } = await filesThere(guest, input.content, uploads);
-
-  const ticket = z.parse(
-    TicketSchema,
-    await post(guest, '/api/chats', { ...input, content, ...(agent ? { agent } : {}) }),
-  );
-
-  await sent();
-
-  return ticket;
-};
+import { createSavedStarts, startingTicket } from './saved-starts';
+import type { SavedStarts, Start } from './saved-starts';
+import { createPoster, requireHeld } from './start-post';
+import type { LinkPlanning, Poster } from './start-post';
+import { createStartWorktrees } from './start-worktrees';
+import type { StartWorktrees, WorktreeOptions } from './start-worktrees';
 
 const logger = getLogger(['visor', 'vm-visors']);
 
-export type LinkPlanning = (
-  source: PlanningSource,
-  key: string,
-  owner: OwnerPrincipal | undefined,
-) => Promise<void>;
+type RunOptions = {
+  saved: SavedStarts;
+  guests: Guests;
+  worktrees: StartWorktrees;
+  postTo: Poster['post'];
+  tidy: () => Promise<void>;
+};
 
-export type VmChatInput = NewChatInput & { vm: string };
+const createRuns = ({ saved, guests, worktrees, postTo, tidy }: RunOptions) => {
+  const { starts, put, forget } = saved;
+  const running = new Map<string, Promise<void>>();
 
-type Options = {
+  const vmFor = async ({ key, chat, vm }: Start) => {
+    if (vm) return vm;
+
+    const claim = (path: string) => {
+      const start = starts.get(key);
+
+      if (start) starts.set(key, { ...start, vm: path });
+    };
+
+    const path = await worktrees.add(chat.folder ?? '', chat, claim);
+    const start = starts.get(key);
+
+    if (start) await put(start);
+
+    return path;
+  };
+
+  const attempt = async (key: string) => {
+    const start = starts.get(key);
+
+    if (!start) return;
+
+    const vm = await vmFor(start);
+
+    if (!starts.has(key)) return;
+
+    await guests.to(vm, { wakes: true, makes: !start.chat.sideOf });
+
+    if (!starts.has(key)) return;
+
+    await postTo(vm, start);
+    await forget(key);
+  };
+
+  const failed = async (key: string, error: unknown) => {
+    const start = starts.get(key);
+
+    if (!start || guests.signal.aborted) return;
+
+    logger.warning('Couldn’t start {key} in its VM: {error}', { key, error });
+    await put({
+      ...start,
+      error: error instanceof RequestError ? error.message : 'The chat couldn’t start in its VM.',
+    });
+  };
+
+  const run = async (key: string) => {
+    try {
+      await attempt(key).catch((error: unknown) => failed(key, error));
+    } finally {
+      running.delete(key);
+    }
+
+    if (!guests.signal.aborted) await tidy();
+  };
+
+  return {
+    running,
+    go: (key: string) => {
+      if (running.has(key)) return;
+
+      const ran = run(key).catch((error: unknown) => {
+        logger.error('Couldn’t save how {key} went in its VM: {error}', { key, error });
+      });
+
+      running.set(key, ran);
+    },
+  };
+};
+
+export type VmChatInput = StartingChat & { vm: string };
+
+type StartContext = { owner?: OwnerPrincipal; origin?: ChatOrigin; key?: string };
+
+type Options = WorktreeOptions & {
+  profile: string;
   guests: Guests;
   list: VmChatList;
-  made: MadeWorktrees;
-  addWorktree: (project: string, input: NewChatInput) => Promise<MadeWorktree>;
-  discardWorktree: (made: MadeWorktree) => Promise<void>;
+  files: VmFiles;
   linkPlanning: LinkPlanning;
-  uploads: SentFiles;
+  planningText: (source: PlanningSource, owner: OwnerPrincipal) => Promise<string>;
+  changed: () => void;
 };
 
-const createUnusedWorktrees = ({
-  made,
-  discardWorktree,
-}: Pick<Options, 'made' | 'discardWorktree'>) => {
-  const discard = async (worktree: MadeWorktree) => {
-    try {
-      await discardWorktree(worktree);
-      await made.forget(worktree.path);
-    } catch (error) {
-      logger.warning('Couldn’t take away the unused worktree at {path}: {error}', {
-        path: worktree.path,
-        error,
-      });
-    }
-  };
+export const createVmChatStarts = (options: Options) => {
+  const { guests, list, planningText } = options;
+  const saved = createSavedStarts(options);
+  const { starts, loaded, put, forget } = saved;
+  const worktrees = createStartWorktrees(options);
+  const { post: postTo, posting } = createPoster(options);
 
-  return {
-    discard,
-    clear: async () => {
-      for (const worktree of await made.all()) if (!worktree.used) await discard(worktree);
-    },
-  };
-};
-
-const createStarting = () => {
-  const vms: string[] = [];
-
-  return {
-    has: (vm: string) => vms.includes(vm),
-    during: async <T>(vm: string, start: () => Promise<T>) => {
-      vms.push(vm);
-
-      try {
-        return await start();
-      } finally {
-        vms.splice(vms.indexOf(vm), 1);
-      }
-    },
-  };
-};
-
-export const createVmChatStarts = ({
-  guests,
-  list,
-  made,
-  addWorktree,
-  discardWorktree,
-  linkPlanning,
-  uploads,
-}: Options) => {
-  const unused = createUnusedWorktrees({ made, discardWorktree });
-  const starting = createStarting();
-
-  const kept = async (vm: string, ticket: Ticket, project?: string) => {
-    await list.keep(vm, [ticket], project);
-
-    const chat = await list.get(ticket.key);
-
-    if (chat?.vm !== vm) {
-      throw new RequestError('unavailable', 'The VM’s Visor didn’t start a chat of its own.');
-    }
-
-    return chat;
-  };
-
-  const inWorktree = async (guest: Guest, vm: string, input: NewChatInput) => {
-    const { vm: _vm, worktree: _worktree, folder: project, ...rest } = input;
-
-    const ticket = await begin(
-      guest,
-      { ...rest, folder: vm, mode: 'worktree', worktree: vm },
-      uploads,
+  const startingIn = (vm: string, except?: string) =>
+    [...starts.values(), ...[...posting].map(([key, { vm }]) => ({ key, vm }))].some(
+      (start) => start.vm === vm && start.key !== except,
     );
 
-    return kept(vm, ticket, project);
-  };
+  const tidy = () =>
+    worktrees.clearUnused(async (vm) => startingIn(vm) || (await list.chatsIn(vm)).length > 0);
 
-  const inNewWorktree = async (input: NewChatInput, project: string) => {
-    const setup = vmSetupKey(NEW_VM, project);
+  const { running, go } = createRuns({ saved, guests, worktrees, postTo, tidy });
 
-    guests.doing.set(setup, 'making');
+  const ticketOf = (start: Start) =>
+    startingTicket(start, start.vm ? guests.stateOf(start.vm) : 'making');
 
-    const worktree = await addWorktree(project, input).catch((error: unknown) => {
-      guests.doing.delete(setup);
+  const startOf = async (
+    { asides = [], fromOwner, ...chat }: VmChatInput,
+    { owner, origin, key = newChatKey() }: StartContext,
+  ) => {
+    const { vm, planningSource } = chat;
+    const planning = planningSource && owner ? [await planningText(planningSource, owner)] : [];
 
-      throw error;
-    });
-
-    await made.save(worktree);
-
-    try {
-      const guest = await guests.to(worktree.path, { setup, wakes: true, makes: true });
-      const ticket = await inWorktree(guest, worktree.path, input);
-
-      await made.save({ ...worktree, used: true });
-
-      return ticket;
-    } catch (error) {
-      await unused.discard(worktree);
-
-      throw error;
-    }
-  };
-
-  const startIn = async ({ vm, ...input }: VmChatInput) => {
-    const folder = input.folder && pathInVm(input.folder);
-    const project = input.sideOf && list.projectOf(vm);
-
-    if (vm !== input.worktree && !project && folder && !vmHolds(vm, folder)) {
-      throw new RequestError('invalid-request', 'That VM doesn’t have this folder.');
-    }
-
-    const guest = await guests.to(vm, { wakes: true, makes: !input.sideOf });
-
-    if (project) return inWorktree(guest, vm, { ...input, folder: project });
-
-    if (vm === input.worktree) return inWorktree(guest, vm, input);
-
-    return kept(vm, await begin(guest, { ...input, ...(folder ? { folder } : {}) }, uploads));
+    return {
+      key,
+      chat,
+      asides: [...asides, ...planning],
+      fromOwner,
+      origin,
+      owner,
+      vm: vm === NEW_VM ? undefined : vm,
+      startedAt: new Date().toISOString(),
+    };
   };
 
   return {
-    startingIn: starting.has,
-    start: async (
-      { planningSource, ...asked }: VmChatInput,
-      owner?: OwnerPrincipal,
-    ): Promise<Ticket> => {
-      const ticket =
-        asked.vm === NEW_VM && asked.folder
-          ? await inNewWorktree(asked, asked.folder)
-          : await starting.during(asked.vm, () => startIn(asked));
+    startingIn,
+    start: async (input: VmChatInput, context: StartContext = {}): Promise<Ticket> => {
+      requireHeld(input.vm, input, list);
 
-      if (planningSource) {
-        await linkPlanning(planningSource, ticket.key, owner).catch((error: unknown) => {
-          logger.warning('Couldn’t link {key} to its todo or event: {error}', {
-            key: ticket.key,
-            error,
-          });
-        });
+      const start = await startOf(input, context);
+
+      if (start.vm && guests.ready(start.vm)) return postTo(start.vm, start);
+
+      await loaded;
+      await put(start);
+      go(start.key);
+
+      return ticketOf(start);
+    },
+    get: async (key: string) => {
+      await loaded;
+
+      return starts.get(key);
+    },
+    all: async () => {
+      await loaded;
+
+      return [...starts.values()].map(ticketOf);
+    },
+    again: async (key: string) => {
+      const start = starts.get(key);
+
+      if (!start?.error) return;
+
+      await put({ ...start, error: undefined });
+      go(key);
+    },
+    settled: async (key: string) => {
+      await posting.get(key)?.done.catch(() => undefined);
+    },
+    drop: async (key: string) => {
+      await forget(key);
+
+      if (!running.has(key)) await tidy();
+    },
+    close: async () => {
+      await Promise.all(running.values());
+    },
+    resume: async () => {
+      await loaded;
+
+      for (const { key, error } of starts.values()) {
+        if (await list.get(key)) await forget(key);
+        else if (!error) go(key);
       }
 
-      return ticket;
+      await tidy();
     },
-    clearUnused: unused.clear,
   };
 };
+
+export type VmChatStarts = ReturnType<typeof createVmChatStarts>;

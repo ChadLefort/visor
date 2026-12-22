@@ -48,7 +48,7 @@ const readEarlier = async (page: Page) => {
   return start - 400;
 };
 
-const host = '[aria-label="Workspace runtime: Host"]';
+const host = '[aria-label="Workspace runtime: This computer"]';
 
 const frame = (page: Page) =>
   page.evaluate(() => {
@@ -118,7 +118,7 @@ test.describe('the transcript', () => {
     }
   });
 
-  test('details motions stay in details, including the Runtime Host picker and pane ends', async ({
+  test('details motions stay in details, including the runtime picker and pane ends', async ({
     page,
   }) => {
     const held = await readEarlier(page);
@@ -128,7 +128,7 @@ test.describe('the transcript', () => {
     await focusedText(page, 'Session');
     expect(await timelineTop(page)).toBe(held);
     await press(page, 'k');
-    await focusedText(page, 'Host');
+    await focusedText(page, 'This computer');
     await press(page, '}');
     await focusedText(page, 'Session');
     await press(page, '{');

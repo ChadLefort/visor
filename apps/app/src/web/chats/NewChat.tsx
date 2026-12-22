@@ -246,7 +246,6 @@ export const NewChat: FC<NewChatProps> = (props) => {
           content={started.content}
           images={started.images}
           since={chat.create.submittedAt}
-          vmSetup={chat.links.runsIn.setupKey}
         />
       ) : (
         <NewChatSplash project={project} hello={draft.hello} still={!greets} />

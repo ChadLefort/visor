@@ -10,12 +10,14 @@ import { SSE_EVENTS } from '@visor/shared/streams/transport';
 import { NEW_VM } from '@visor/shared/vms/vm-protocol';
 import { eventually } from '@visor/testing/eventually.fixture';
 import { Hono } from 'hono';
+import * as z from 'zod/mini';
 
 import type { ApiEnv } from '~/lib/http/middleware.server';
 import { gitAt, makeRepo, removeRepos, writeIn } from '~/server/git/repo.fixture';
 import { createUploads } from '~/server/uploads/uploads';
 
 import type { Guest, GuestRequest } from './guest';
+import { GUEST_CHATS_PATH } from './guest-route';
 import { vmChatsInBody, vmCode } from './middleware';
 import { vmPasswordPath } from './paths';
 import { createVmVisors } from './service';
@@ -23,6 +25,7 @@ import { createVmVisors } from './service';
 const PROJECT = '/work/shop';
 const WORKTREE = '/work/shop.worktrees/PROJ-1';
 const KEY = 'chat-00000000-0000-4000-8000-000000000001';
+const OWNER = { id: 'owner', username: 'owner', name: 'Owner' };
 const chat = { ...generalTicket, key: KEY, kind: 'chat' as const, repository: PROJECT };
 
 const limits = {
@@ -55,7 +58,7 @@ const model = (provider: string, id: string) => ({
   thinkingLevels: ['low', 'high'],
 });
 
-type Answer = (path: string, body: unknown) => Response | undefined | Promise<Response>;
+type Answer = (path: string, body: { key: string }) => Response | undefined | Promise<Response>;
 
 const setup = async (answer: Answer = () => undefined, worktree = WORKTREE) => {
   const profile = await mkdtemp(join(tmpdir(), 'visor-vm-visors-'));
@@ -75,6 +78,7 @@ const setup = async (answer: Answer = () => undefined, worktree = WORKTREE) => {
     gone: false,
     refuses: '',
     broken: '',
+    ready: Promise.resolve(),
     asked: 0,
     opened: 0,
     closed: 0,
@@ -111,7 +115,7 @@ const setup = async (answer: Answer = () => undefined, worktree = WORKTREE) => {
         );
       }
 
-      return (await answer(path, body)) ?? Response.json(chat);
+      return (await answer(path, body)) ?? Response.json({ ...chat, key: body?.key ?? KEY });
     },
   };
 
@@ -119,6 +123,8 @@ const setup = async (answer: Answer = () => undefined, worktree = WORKTREE) => {
     createVmVisors({
       profile,
       changed: () => {},
+      projects: async () => [],
+      planningText: async ({ id }) => `About ${id}`,
       ownKeys: async () => own,
       capabilities: async () => ({ status: 'missing' }),
       uploads,
@@ -161,15 +167,19 @@ const setup = async (answer: Answer = () => undefined, worktree = WORKTREE) => {
           })),
         ),
       ports: () => Promise.resolve(undefined),
-      open: async (_folder, { starts, onStep }) => {
+      open: async (_folder, { starts, onStep, signal }) => {
+        const quit = Promise.withResolvers<never>();
+
+        signal.addEventListener('abort', () => quit.reject(signal.reason), { once: true });
+        signal.throwIfAborted();
         vm.asked++;
+        onStep('making');
+        await Promise.race([vm.ready, quit.promise]);
 
         if (vm.broken) throw new RequestError('unavailable', vm.broken);
 
         if (!vm.running && !starts) {
-          onStep('stopped');
-
-          throw new RequestError('unavailable', 'This chat’s VM is stopped.');
+          throw new RequestError('vm-stopped', 'This chat’s VM is stopped.');
         }
 
         const { promise: exited, resolve } = Promise.withResolvers<number>();
@@ -191,6 +201,15 @@ const setup = async (answer: Answer = () => undefined, worktree = WORKTREE) => {
       },
       publish: async (vm, { min, max }) => published.push(`${vm} ${min}-${max}`),
     });
+
+  const visors = open();
+  let latest = visors;
+
+  const restart = async () => {
+    await latest.close();
+
+    return (latest = open());
+  };
 
   const lists = (chats: unknown[]) =>
     writer.write(
@@ -222,9 +241,9 @@ const setup = async (answer: Answer = () => undefined, worktree = WORKTREE) => {
     retired,
     vm,
     stop,
-    open,
+    restart,
     lists,
-    visors: open(),
+    visors,
   };
 };
 
@@ -237,17 +256,43 @@ const start = (modelId: string) => ({
 });
 
 const chatSent = (sent: { path: string; body: unknown }[]) =>
-  sent.find(({ path }) => path === '/api/chats')?.body;
+  z.parse(
+    z.object({ chat: z.record(z.string(), z.unknown()) }),
+    sent.findLast(({ path }) => path === GUEST_CHATS_PATH)?.body,
+  ).chat;
+
+type Visors = Awaited<ReturnType<typeof setup>>['visors'];
+
+const listedAs = async (visors: Visors, key: string) =>
+  (await visors.listed()).open.find((each) => each.key === key);
+
+const begin = async (visors: Visors, input: Parameters<Visors['start']>[0], key = KEY) => {
+  await visors.start(input, { owner: OWNER, key });
+
+  await eventually(async () => {
+    const starting = (await listedAs(visors, key))?.starting;
+
+    return !starting || starting.error !== undefined;
+  });
+
+  const listed = await listedAs(visors, key);
+
+  if (!listed) throw new Error(`${key} isn’t listed.`);
+
+  if (listed.starting?.error) throw new Error(listed.starting.error);
+
+  return listed;
+};
 
 it('starts a chat in the VM and lists it, also after a restart', async () => {
-  const { visors, open } = await setup();
+  const { visors, restart } = await setup();
 
-  expect(await visors.start(start('claude-opus-5-5'))).toMatchObject({ key: KEY, vm: PROJECT });
+  expect(await begin(visors, start('claude-opus-5-5'))).toMatchObject({ key: KEY, vm: PROJECT });
 
-  for (const each of [visors, open()]) {
-    expect((await each.listed()).open).toMatchObject([
-      { key: KEY, vm: PROJECT, workspaceRuntime: 'vm' },
-    ]);
+  const before = await visors.listed();
+
+  for (const { open } of [before, await (await restart()).listed()]) {
+    expect(open).toMatchObject([{ key: KEY, vm: PROJECT, workspaceRuntime: 'vm' }]);
   }
 });
 
@@ -255,7 +300,7 @@ it('takes an archived chat off the list, and puts it back when its VM lists it a
   const { visors, lists } = await setup();
   const listed = async () => (await visors.listed()).open.map(({ key }) => key);
 
-  await visors.start(start('claude-opus-5-5'));
+  await begin(visors, start('claude-opus-5-5'));
   await lists([]);
   await lists([chat]);
   await lists([]);
@@ -272,7 +317,7 @@ it('tells the VM’s Visor when its chat was seen, and leaves other chats to thi
     path === '/api/conversations/seen' ? Response.json({ viewed: true }) : undefined,
   );
 
-  await visors.start(start('claude-opus-5-5'));
+  await begin(visors, start('claude-opus-5-5'));
 
   const api = new Hono<ApiEnv>()
     .basePath('/api')
@@ -301,8 +346,8 @@ it('keeps the model picked when the VM has it, and takes its default Claude mode
   const known = await setup();
   const missing = await setup();
 
-  await known.visors.start(start('claude-opus-5-5'));
-  await missing.visors.start(start('claude-opus-5-6'));
+  await begin(known.visors, start('claude-opus-5-5'));
+  await begin(missing.visors, start('claude-opus-5-6'));
 
   expect(chatSent(known.sent)).toMatchObject({ agent: { modelId: 'claude-opus-5-5' } });
   expect(chatSent(missing.sent)).toMatchObject({
@@ -314,12 +359,12 @@ it('runs a new worktree in a VM of its own, and lists its chat under the project
   const there = { ...chat, repository: WORKTREE };
 
   const { visors, sent, lists } = await setup((path) =>
-    path === '/api/chats' || path.endsWith('/snapshot') ? Response.json(there) : undefined,
+    path === GUEST_CHATS_PATH || path.endsWith('/snapshot') ? Response.json(there) : undefined,
   );
 
   const listed = { key: KEY, vm: WORKTREE, repository: PROJECT, workspaceMode: 'worktree' };
 
-  const started = await visors.start({
+  const started = await begin(visors, {
     ...start('claude-opus-5-5'),
     vm: NEW_VM,
     mode: 'worktree',
@@ -344,17 +389,134 @@ it('runs a new worktree in a VM of its own, and lists its chat under the project
   expect(await snapshot.json()).toMatchObject({ repository: PROJECT });
 });
 
-it('takes a new VM and its worktree away again when no chat could start there', async () => {
-  const { visors, discarded } = await setup((path) =>
-    path === '/api/chats' ? Response.json({ error: 'No.' }, { status: 400 }) : undefined,
+it('keeps a chat that couldn’t start with its message, until it’s tried again or removed', async () => {
+  let refuses = true;
+
+  const { visors, sent, discarded } = await setup((path, body) =>
+    path === GUEST_CHATS_PATH && refuses
+      ? Response.json({ error: 'No such model.' }, { status: 400 })
+      : inItsWorktree(path, body),
   );
 
-  const asked = { ...start('claude-opus-5-5'), vm: NEW_VM, mode: 'worktree' as const };
+  await expect(begin(visors, newWorktree)).rejects.toThrow('No such model.');
 
-  await expect(visors.start(asked)).rejects.toThrow();
+  expect(await listedAs(visors, KEY)).toMatchObject({
+    status: 'blocked',
+    blocker: 'No such model.',
+    repository: PROJECT,
+    starting: { message: 'Hello', error: 'No such model.' },
+  });
+  expect(discarded).toEqual([]);
 
-  expect(discarded).toEqual([WORKTREE]);
+  refuses = false;
+  await visors.startAgain(KEY);
+  await eventually(async () => !(await listedAs(visors, KEY))?.starting);
+  expect(chatSent(sent)).toMatchObject({ content: 'Hello', worktree: WORKTREE });
+
+  refuses = true;
+  await expect(begin(visors, newWorktree, OTHER)).rejects.toThrow('No such model.');
+  await visors.forward(removing(OTHER), OTHER);
+  expect(await listedAs(visors, OTHER)).toBeUndefined();
+});
+
+it('takes a new worktree away with a chat that never started in it', async () => {
+  const { visors, vm, discarded, retired } = await setup();
+
+  vm.broken = 'devvm is out of space.';
+  await expect(begin(visors, newWorktree)).rejects.toThrow('out of space');
+  await visors.forward(removing(KEY), KEY);
+
+  expect({ discarded, retired }).toEqual({ discarded: [WORKTREE], retired: [] });
   expect((await visors.listed()).open).toEqual([]);
+});
+
+it('looks for unsaved work before a worktree goes with a chat its VM refused', async () => {
+  const { visors, discarded, retired } = await setup((path, body) =>
+    path === GUEST_CHATS_PATH
+      ? Response.json({ error: 'No.' }, { status: 400 })
+      : removal(['a.ts'])(path, body),
+  );
+
+  await expect(begin(visors, newWorktree)).rejects.toThrow('No.');
+  await expect(visors.forward(removing(KEY), KEY)).rejects.toThrow('1 changed file');
+  expect({ discarded, retired }).toEqual({ discarded: [], retired: [] });
+});
+
+it('lists a chat while its VM is being made, and starts it there once the VM is ready', async () => {
+  const making = Promise.withResolvers<void>();
+  const { visors, vm, sent, lists } = await setup();
+
+  vm.ready = making.promise;
+
+  const asked = { ...start('default'), content: 'Fix the login\nIt fails twice' };
+  const at = { owner: OWNER, key: KEY };
+
+  expect(await visors.start(asked, at)).toMatchObject({ key: KEY, status: 'running' });
+  await eventually(async () => (await listedAs(visors, KEY))?.vmState === 'making');
+
+  expect(await listedAs(visors, KEY)).toMatchObject({
+    summary: 'Fix the login',
+    vm: PROJECT,
+    starting: { message: asked.content },
+  });
+  expect(await visors.holds(KEY)).toBe(true);
+  await expect(visors.forward(new Request(`http://here/api/tickets/${KEY}`), KEY)).rejects.toThrow(
+    'once its VM is ready',
+  );
+
+  making.resolve();
+  await eventually(async () => !(await listedAs(visors, KEY))?.starting);
+  expect(sent.filter(({ path }) => path === GUEST_CHATS_PATH)).toMatchObject([
+    { body: { key: KEY } },
+  ]);
+
+  await lists([{ ...chat, vmState: 'stopped', starting: { message: 'Not from here' } }]);
+  await lists([{ ...chat, summary: 'Renamed', vmState: 'stopped' }]);
+  await eventually(async () => (await listedAs(visors, KEY))?.summary === 'Renamed');
+  expect(await listedAs(visors, KEY)).not.toHaveProperty('vmState');
+  expect(await listedAs(visors, KEY)).not.toHaveProperty('starting');
+});
+
+it('carries on after a restart with a chat whose VM was still being made', async () => {
+  const { visors, vm, restart } = await setup(inItsWorktree);
+
+  vm.ready = new Promise(() => {});
+  await visors.start(newWorktree, { owner: OWNER, key: KEY });
+  await eventually(async () => (await listedAs(visors, KEY))?.vm === WORKTREE);
+  await visors.close();
+  vm.ready = Promise.resolve();
+
+  const restarted = await restart();
+
+  await eventually(async () => {
+    const listed = await listedAs(restarted, KEY);
+
+    return listed && !listed.starting;
+  });
+  expect(await listedAs(restarted, KEY)).toMatchObject({ vm: WORKTREE, repository: PROJECT });
+});
+
+it('never starts a chat that was removed while its VM was being made', async () => {
+  const making = Promise.withResolvers<void>();
+  const { visors, vm, sent, discarded } = await setup();
+
+  vm.ready = making.promise;
+  await visors.start(newWorktree, { owner: OWNER, key: KEY });
+  await eventually(async () => (await listedAs(visors, KEY))?.vm === WORKTREE);
+  await visors.forward(removing(KEY), KEY);
+  expect((await visors.listed()).open).toEqual([]);
+
+  making.resolve();
+  await eventually(() => discarded.length === 1);
+  expect(sent.some(({ path }) => path === GUEST_CHATS_PATH)).toBe(false);
+});
+
+it('sends a linked pull request the way a page does', async () => {
+  const url = 'https://github.com/work/shop/pull/7';
+  const { visors, sent } = await setup();
+
+  await begin(visors, { ...start('default'), links: { pullRequest: { number: 7, url } } });
+  expect(chatSent(sent)).toMatchObject({ links: { pullRequest: url } });
 });
 
 it('opens a VM’s dev servers here when they start or change, and not for any other news', async () => {
@@ -368,7 +530,7 @@ it('opens a VM’s dev servers here when they start or change, and not for any o
     ],
   });
 
-  await visors.start(start('claude-opus-5-5'));
+  await begin(visors, start('claude-opus-5-5'));
   await lists([chat]);
   await lists([served(3961)]);
   await lists([served(3961, 'Renamed')]);
@@ -389,7 +551,7 @@ it('passes data on from a VM without its cookies, and refuses a page', async () 
       : undefined;
   });
 
-  await visors.start(start('claude-opus-5-5'));
+  await begin(visors, start('claude-opus-5-5'));
 
   const ask = (path: string) =>
     visors.forward(new Request(`http://here/api/tickets/${KEY}${path}`), KEY);
@@ -427,7 +589,7 @@ it('shows the account limits read here, in what a VM answers and streams', async
     return path.endsWith('/snapshot') ? Response.json(agent(limits)) : undefined;
   });
 
-  await visors.start(start('claude-opus-5-5'));
+  await begin(visors, start('claude-opus-5-5'));
 
   const ask = (path: string) =>
     visors.forward(new Request(`http://here/api/tickets/${KEY}${path}`), KEY);
@@ -440,34 +602,40 @@ it('shows the account limits read here, in what a VM answers and streams', async
 
 const newWorktree = { ...start('claude-opus-5-5'), vm: NEW_VM, mode: 'worktree' as const };
 
-const inItsWorktree = (path: string) =>
-  path === '/api/chats' ? Response.json({ ...chat, repository: WORKTREE }) : undefined;
+const inItsWorktree: Answer = (path, body) =>
+  path === GUEST_CHATS_PATH
+    ? Response.json({ ...chat, key: body.key, repository: WORKTREE })
+    : undefined;
 
 const removing = (key: string) =>
   new Request(`http://here/api/tickets/${key}/remove`, { method: 'POST' });
 
-const removal = (changed: string[]) => (path: string) => {
-  if (path.endsWith('/remove')) return Response.json({ ok: true, stayed: [] });
+const removal =
+  (changed: string[]): Answer =>
+  (path, body) => {
+    if (path.endsWith('/remove')) return Response.json({ ok: true, stayed: [] });
 
-  return path.startsWith('/api/git/status')
-    ? Response.json({ staged: [], unstaged: changed.map((each) => ({ path: each })) })
-    : inItsWorktree(path);
-};
+    return path.startsWith('/api/git/status')
+      ? Response.json({ staged: [], unstaged: changed.map((each) => ({ path: each })) })
+      : inItsWorktree(path, body);
+  };
 
 it('asks a chat’s VM about the code in its copy, and this computer about its own', async () => {
   const file = `file://${WORKTREE}/a.ts`;
 
-  const { visors, sent } = await setup((path) => {
+  const { visors, sent } = await setup((path, body) => {
     if (path.startsWith('/api/code/lsp/events')) {
       return new Response(`event: message\ndata: ${JSON.stringify({ uri: file })}\n\n`, {
         headers: { 'Content-Type': 'text/event-stream' },
       });
     }
 
-    return path.startsWith('/api/code/') ? Response.json({ there: true }) : inItsWorktree(path);
+    return path.startsWith('/api/code/')
+      ? Response.json({ there: true })
+      : inItsWorktree(path, body);
   });
 
-  const { workspace = '' } = await visors.start(newWorktree);
+  const { workspace = '' } = await begin(visors, newWorktree);
 
   const api = new Hono<ApiEnv>()
     .use('/api/code/*', vmCode(visors))
@@ -512,7 +680,7 @@ it('asks a chat’s VM about the code in its copy, and this computer about its o
 it('leaves a VM that stopped alone until its chat is sent something', async () => {
   const { visors, stop, vm } = await setup();
 
-  await visors.start(start('claude-opus-5-5'));
+  await begin(visors, start('claude-opus-5-5'));
 
   const ask = (method: string) =>
     visors.forward(new Request(`http://here/api/tickets/${KEY}/messages`, { method }), KEY);
@@ -520,13 +688,13 @@ it('leaves a VM that stopped alone until its chat is sent something', async () =
   stop();
   await eventually(async () => !(await ask('GET').catch(() => undefined)));
 
-  expect(visors.doing()).toEqual({ [PROJECT]: 'stopped' });
+  expect(await listedAs(visors, KEY)).toMatchObject({ vmState: 'stopped' });
   expect(vm).toMatchObject({ running: false, opened: 1 });
 
   expect((await ask('POST')).ok).toBe(true);
   expect((await ask('GET')).ok).toBe(true);
   expect(vm.opened).toBe(2);
-  expect(visors.doing()).toEqual({});
+  expect(await listedAs(visors, KEY)).not.toHaveProperty('vmState');
 });
 
 it('takes a worktree’s VM away with its last chat, unless work there would be lost', async () => {
@@ -537,7 +705,7 @@ it('takes a worktree’s VM away with its last chat, unless work there would be 
   stuck.vm.refuses = 'devvm failed.';
 
   const remove = async ({ visors }: typeof committed) => {
-    await visors.start(newWorktree);
+    await begin(visors, newWorktree);
 
     return (await visors.forward(removing(KEY), KEY)).json();
   };
@@ -553,17 +721,17 @@ it('takes a worktree’s VM away with its last chat, unless work there would be 
 });
 
 it('clears what it was still making for a VM when Visor last stopped, and nothing a chat used', async () => {
-  const { visors, profile, open, discarded } = await setup(inItsWorktree);
+  const { visors, profile, restart, discarded } = await setup(inItsWorktree);
 
-  await visors.start(newWorktree);
-  open();
+  await begin(visors, newWorktree);
+  await restart();
 
   const path = join(profile, 'vm-visors', 'worktrees.json');
   const [used] = await Bun.file(path).json();
   const unused = { ...used, path: `${WORKTREE}-2`, used: false };
 
   await Bun.write(path, JSON.stringify([used, unused]));
-  open();
+  await restart();
   await eventually(async () => (await Bun.file(path).json()).length === 1);
 
   expect(discarded).toEqual([unused.path]);
@@ -571,6 +739,7 @@ it('clears what it was still making for a VM when Visor last stopped, and nothin
 
 const OTHER = 'chat-00000000-0000-4000-8000-000000000002';
 const SPLIT = 'chat-00000000-0000-4000-8000-000000000003';
+const REFUSED = 'chat-00000000-0000-4000-8000-000000000004';
 
 const post = (path: string, body: unknown = {}) =>
   new Request(`http://here${path}`, {
@@ -580,13 +749,16 @@ const post = (path: string, body: unknown = {}) =>
   });
 
 it('never lets a VM have a key of this computer or of another VM', async () => {
-  const { visors, own, lists, profile, open } = await setup((path) =>
-    path === '/api/chats' ? Response.json({ ...chat, repository: WORKTREE }) : undefined,
+  const { visors, own, lists, profile, restart } = await setup((path) =>
+    path === GUEST_CHATS_PATH ? Response.json({ ...chat, repository: WORKTREE }) : undefined,
   );
 
   own.add('PROJ-7');
-  await visors.start({ ...start('default'), vm: WORKTREE, mode: 'worktree', worktree: WORKTREE });
-  await expect(visors.start(start('default'))).rejects.toThrow('didn’t start a chat of its own');
+  await begin(visors, { ...start('default'), vm: WORKTREE, mode: 'worktree', worktree: WORKTREE });
+  await expect(begin(visors, start('default'), REFUSED)).rejects.toThrow(
+    'didn’t start a chat of its own',
+  );
+  await visors.forward(removing(REFUSED), REFUSED);
   await lists([
     chat,
     { ...chat, key: 'PROJ-7' },
@@ -618,7 +790,7 @@ it('never lets a VM have a key of this computer or of another VM', async () => {
       [SPLIT]: saved[OTHER],
     }),
   );
-  expect((await open().keys()).toSorted()).toEqual([KEY, OTHER]);
+  expect((await (await restart()).keys()).toSorted()).toEqual([KEY, OTHER]);
 });
 
 it('shows a VM’s chat only in directories of that VM, and with no chat from elsewhere', async () => {
@@ -649,7 +821,7 @@ it('shows a VM’s chat only in directories of that VM, and with no chat from el
   const ask = async (path: string) =>
     (await visors.forward(new Request(`http://here/api/tickets/${KEY}${path}`), KEY)).json();
 
-  const listed = await visors.start(start('default'));
+  const listed = await begin(visors, start('default'));
   const { ticket: forwarded } = await ask('/snapshot');
 
   for (const shown of [listed, forwarded]) {
@@ -667,7 +839,7 @@ it('never takes a worktree inside a VM for the project of its chats', async () =
   const { visors, lists } = await setup();
   const inside = '/work/shop.worktrees/PROJ-2';
 
-  await visors.start(start('default'));
+  await begin(visors, start('default'));
   await lists([{ ...chat, key: OTHER, repository: inside }]);
   await eventually(async () => (await visors.keys()).includes(OTHER));
   await lists([{ ...chat, summary: 'Renamed' }]);
@@ -679,21 +851,21 @@ it('never takes a worktree inside a VM for the project of its chats', async () =
 });
 
 it('keeps the chats it can read when one it saved is broken', async () => {
-  const { visors, profile, open } = await setup();
+  const { visors, profile, restart } = await setup();
 
-  await visors.start(start('default'));
+  await begin(visors, start('default'));
 
   const path = join(profile, 'vm-visors', 'chats.json');
   const saved = await Bun.file(path).json();
 
   await Bun.write(path, JSON.stringify({ [OTHER]: { key: OTHER }, ...saved }));
-  expect(await open().keys()).toEqual([KEY]);
+  expect(await (await restart()).keys()).toEqual([KEY]);
 });
 
 it('connects again when a VM’s events end, once something asks', async () => {
   const { visors, vm, hangUp } = await setup();
 
-  await visors.start(start('default'));
+  await begin(visors, start('default'));
   await hangUp();
   await eventually(() => vm.closed === 1);
   expect(vm.opened).toBe(1);
@@ -708,12 +880,12 @@ it('connects again when a VM’s events end, once something asks', async () => {
 });
 
 it('leaves a stopped VM alone after a restart, and notices when it was started by hand', async () => {
-  const { visors, open, vm } = await setup();
+  const { visors, restart, vm } = await setup();
 
-  await visors.start(start('default'));
+  await begin(visors, start('default'));
   vm.running = false;
 
-  const restarted = open();
+  const restarted = await restart();
 
   const look = () => restarted.forward(new Request(`http://here/api/tickets/${KEY}/snapshot`), KEY);
 
@@ -723,16 +895,16 @@ it('leaves a stopped VM alone after a restart, and notices when it was started b
   vm.running = true;
 
   expect((await look()).ok).toBe(true);
-  expect(restarted.doing()).toEqual({});
+  expect(await listedAs(restarted, KEY)).not.toHaveProperty('vmState');
 });
 
 it('sends a message although a page is finding the VM stopped', async () => {
-  const { visors, open, vm } = await setup();
+  const { visors, restart, vm } = await setup();
 
-  await visors.start(start('default'));
+  await begin(visors, start('default'));
   vm.running = false;
 
-  const restarted = open();
+  const restarted = await restart();
 
   const [look, message] = await Promise.allSettled([
     restarted.forward(new Request(`http://here/api/tickets/${KEY}/snapshot`), KEY),
@@ -746,23 +918,23 @@ it('starts a stopped VM to archive or snooze its chat, and not to mark it seen',
   const completion = { id: 'answer', at: '2026-12-01T00:00:00.000Z' };
   const unseen = { ...chat, completion, unseenCompletion: true };
 
-  const { visors, open, vm } = await setup((path) =>
-    path === '/api/chats' ? Response.json(unseen) : undefined,
+  const { visors, restart, vm } = await setup((path) =>
+    path === GUEST_CHATS_PATH ? Response.json(unseen) : undefined,
   );
 
-  await visors.start(start('default'));
+  await begin(visors, start('default'));
 
-  const act = (path: string, body: object) => {
+  const act = async (path: string, body: object) => {
     vm.running = false;
 
-    return open().forward(post(path, { key: KEY, ...body }), KEY);
+    return (await restart()).forward(post(path, { key: KEY, ...body }), KEY);
   };
 
   const seen = await act('/api/conversations/seen', { completion: 'answer' });
 
   expect(await seen.json()).toEqual({ key: KEY, completion: 'answer', viewed: true });
   expect(vm.running).toBe(false);
-  expect((await open().listed()).open[0]).not.toHaveProperty('unseenCompletion');
+  expect((await (await restart()).listed()).open[0]).not.toHaveProperty('unseenCompletion');
 
   for (const path of ['/api/conversations/archive', '/api/conversations/snooze']) {
     expect((await act(path, {})).ok).toBe(true);
@@ -771,16 +943,10 @@ it('starts a stopped VM to archive or snooze its chat, and not to mark it seen',
 });
 
 it('takes a worktree’s VM away when its last two chats are removed together', async () => {
-  let started = 0;
+  const { visors, retired } = await setup(removal([]));
 
-  const { visors, retired } = await setup((path) =>
-    path === '/api/chats'
-      ? Response.json({ ...chat, key: started++ ? OTHER : KEY, repository: WORKTREE })
-      : removal([])(path),
-  );
-
-  await visors.start(newWorktree);
-  await visors.start({ ...newWorktree, vm: WORKTREE, worktree: WORKTREE });
+  await begin(visors, newWorktree);
+  await begin(visors, { ...newWorktree, vm: WORKTREE, worktree: WORKTREE }, OTHER);
 
   await Promise.all([KEY, OTHER].map((key) => visors.forward(removing(key), key)));
 
@@ -791,17 +957,17 @@ it('takes a worktree’s VM away when its last two chats are removed together', 
 it('forgets chats removed in their VM, and takes the VM along when none is left', async () => {
   const gone = new Set<string>();
 
-  const { visors, lists, retired } = await setup((path) => {
+  const { visors, lists, retired } = await setup((path, body) => {
     if (path.startsWith('/api/conversations/exist')) {
       const keys = new URL(path, 'http://vm').searchParams.getAll('keys');
 
       return Response.json({ keys: keys.filter((key) => !gone.has(key)) });
     }
 
-    return removal([])(path);
+    return removal([])(path, body);
   });
 
-  await visors.start(newWorktree);
+  await begin(visors, newWorktree);
   await lists([chat, { ...chat, key: OTHER }, { ...chat, key: SPLIT }]);
   await eventually(async () => (await visors.keys()).length === 3);
 
@@ -825,16 +991,17 @@ it('copies the files sent with a message into the VM, and no other file', async 
     path: `/home/me/uploads/${'b'.repeat(32)}/notes.txt`,
   };
 
-  const { visors, uploads, sent } = await setup((path) =>
-    path.startsWith('/api/uploads') ? Response.json(COPY) : undefined,
+  const { visors, uploads, sent } = await setup((path, body) =>
+    path.startsWith('/api/uploads') ? Response.json(COPY) : removal([])(path, body),
   );
 
   const attach = () => uploads.save({ name: 'notes.txt', body: 'hello' });
   const first = await attach();
 
-  await visors.start({ ...start('default'), content: withFiles('Read it', [first]) });
+  await begin(visors, { ...start('default'), content: withFiles('Read it', [first]) });
   expect(chatSent(sent)).toMatchObject({ content: withFiles('Read it', [COPY]) });
   expect(uploads.file(first.id)).toBeUndefined();
+  expect(uploads.file(COPY.id)).toEndWith('/notes.txt');
 
   const reply = await attach();
   const secret = { ...reply, path: `/etc/uploads/${reply.id}/passwd` };
@@ -853,55 +1020,51 @@ it('copies the files sent with a message into the VM, and no other file', async 
     { content: withFiles('And this', [secret]) },
     { content: withFiles('And this', [COPY]) },
   ]);
+
+  await visors.forward(removing(KEY), KEY);
+  expect(uploads.file(COPY.id)).toBeUndefined();
 });
 
 it('links a VM’s chat to its todo here, and starts it even when that fails', async () => {
   const planningSource = { kind: 'todo' as const, id: 'todo-00000000-0000-4000-8000-000000000001' };
   const { visors, linked, sent, vm } = await setup();
 
-  await visors.start({ ...start('default'), planningSource });
+  await begin(visors, { ...start('default'), planningSource });
   expect(chatSent(sent)).not.toHaveProperty('planningSource');
+  expect(sent.find(({ path }) => path === GUEST_CHATS_PATH)?.body).toMatchObject({
+    asides: [`About ${planningSource.id}`],
+  });
   expect(linked).toEqual([{ source: planningSource, key: KEY }]);
 
   vm.refuses = 'This todo is gone.';
-  expect(await visors.start({ ...start('default'), planningSource })).toMatchObject({ key: KEY });
+  expect(await begin(visors, { ...start('default'), planningSource })).toMatchObject({ key: KEY });
 });
 
 it('starts a side chat in its parent’s VM, also a worktree’s own', async () => {
-  let started = 0;
+  const { visors, sent } = await setup(inItsWorktree);
 
-  const { visors, sent } = await setup((path) =>
-    path === '/api/chats'
-      ? Response.json({ ...chat, key: started++ ? OTHER : KEY, repository: WORKTREE })
-      : undefined,
-  );
-
-  await visors.start(newWorktree);
+  await begin(visors, newWorktree);
 
   const side = { ...start('default'), vm: WORKTREE, folder: PROJECT, sideOf: KEY };
 
-  expect(await visors.start(side)).toMatchObject({ key: OTHER, vm: WORKTREE, repository: PROJECT });
-  expect(sent.findLast(({ path }) => path === '/api/chats')?.body).toMatchObject({
-    sideOf: KEY,
-    folder: WORKTREE,
-    worktree: WORKTREE,
-  });
+  expect(await begin(visors, side, OTHER)).toMatchObject({ vm: WORKTREE, repository: PROJECT });
+  expect(chatSent(sent)).toMatchObject({ sideOf: KEY, folder: WORKTREE, worktree: WORKTREE });
 });
 
-it('says why a chat didn’t start, also when its worktree can’t be taken away', async () => {
-  const { visors, vm, profile, open, discarded } = await setup((path) =>
-    path === '/api/chats' ? Response.json({ error: 'No such model.' }, { status: 400 }) : undefined,
-  );
+it('takes a worktree away at the next start when it couldn’t go with its chat', async () => {
+  const { visors, vm, profile, restart, discarded } = await setup();
 
+  vm.broken = 'devvm is out of space.';
   vm.refuses = 'devvm failed.';
-  await expect(visors.start(newWorktree)).rejects.toThrow('No such model.');
+  await expect(begin(visors, newWorktree)).rejects.toThrow('out of space');
+  await visors.forward(removing(KEY), KEY);
 
   const path = join(profile, 'vm-visors', 'worktrees.json');
 
   expect(await Bun.file(path).json()).toMatchObject([{ path: WORKTREE, used: false }]);
 
   vm.refuses = '';
-  open();
+  await restart();
   await eventually(async () => !(await Bun.file(path).json()).length);
   expect(discarded).toEqual([WORKTREE]);
 });
@@ -925,7 +1088,7 @@ it('passes on only types that can’t run as a page here, named by this computer
       : undefined,
   );
 
-  await visors.start(start('default'));
+  await begin(visors, start('default'));
 
   const ask = (named: string) => {
     type = named;
@@ -983,7 +1146,7 @@ it('checks what a VM says however it writes it', async () => {
       : undefined;
   });
 
-  await visors.start(start('default'));
+  await begin(visors, start('default'));
 
   const ask = async (path: string) =>
     (await visors.forward(new Request(`http://here/api/tickets/${KEY}${path}`), KEY)).text();
@@ -999,9 +1162,11 @@ it('checks what a VM says however it writes it', async () => {
 });
 
 const inWorktree =
-  (path: string, changed: string[] = []) =>
-  (asked: string) =>
-    asked === '/api/chats' ? Response.json({ ...chat, repository: path }) : removal(changed)(asked);
+  (path: string, changed: string[] = []): Answer =>
+  (asked, body) =>
+    asked === GUEST_CHATS_PATH
+      ? Response.json({ ...chat, key: body.key, repository: path })
+      : removal(changed)(asked, body);
 
 const realWorktree = async () => {
   const { root, path: project } = await makeRepo({ '.gitignore': 'dist\n', 'a.ts': '1\n' });
@@ -1017,7 +1182,7 @@ it('refuses to remove a chat whose worktree has changes on this computer', async
   const { visors, retired, sent } = await setup(inWorktree(path), path);
   const remove = () => visors.forward(removing(KEY), KEY);
 
-  await visors.start(newWorktree);
+  await begin(visors, newWorktree);
   await writeIn(path, 'dist/built.js', '1');
 
   for (const name of ['notes.md', 'a.ts']) {
@@ -1038,7 +1203,7 @@ it('keeps a worktree that a chat on this computer uses, with its changes, when i
   const path = await realWorktree();
   const { visors, retired, kept, usedHere } = await setup(inWorktree(path), path);
 
-  await visors.start(newWorktree);
+  await begin(visors, newWorktree);
   await writeIn(path, 'notes.md', 'edited here');
   usedHere.push(path);
 
@@ -1055,7 +1220,7 @@ it('takes a chat off the list when its VM is gone, or its password is', async ()
   const gone = await setup(removal([]));
   const locked = await setup(removal([]));
 
-  for (const { visors } of [gone, locked]) await visors.start(newWorktree);
+  for (const { visors } of [gone, locked]) await begin(visors, newWorktree);
 
   gone.vm.gone = true;
   await rm(vmPasswordPath(locked.profile, 'devvm-shop'));
@@ -1075,12 +1240,12 @@ it('takes a chat off the list when its VM is gone, or its password is', async ()
 });
 
 it('keeps a chat whose VM can’t be reached, and says what to do', async () => {
-  const { visors, open, vm } = await setup(removal([]));
+  const { visors, restart, vm } = await setup(removal([]));
 
-  await visors.start(newWorktree);
+  await begin(visors, newWorktree);
   vm.broken = 'devvm isn’t installed.';
 
-  const restarted = open();
+  const restarted = await restart();
 
   await expect(restarted.forward(removing(KEY), KEY)).rejects.toThrow(
     `devvm isn’t installed. The chat stays, because its VM can hold work that isn’t saved anywhere else. Try again once the VM works, or run devvm rm in ${WORKTREE}`,
@@ -1093,17 +1258,17 @@ it('keeps a worktree’s VM while another chat is starting there', async () => {
   const answered = Promise.withResolvers<Response>();
   let started = 0;
 
-  const { visors, retired } = await setup((path) => {
-    if (path !== '/api/chats' || !started++) return removal([])(path);
+  const { visors, retired } = await setup((path, body) => {
+    if (path !== GUEST_CHATS_PATH || !started++) return removal([])(path, body);
 
     asked.resolve();
 
     return answered.promise;
   });
 
-  await visors.start(newWorktree);
+  await begin(visors, newWorktree);
 
-  const second = visors.start({ ...newWorktree, vm: WORKTREE, worktree: WORKTREE });
+  const second = begin(visors, { ...newWorktree, vm: WORKTREE, worktree: WORKTREE }, OTHER);
 
   await asked.promise;
   await visors.forward(removing(KEY), KEY);
@@ -1120,7 +1285,7 @@ it('connects again by itself after a drop, waiting longer each time it fails', a
   const { visors, vm, hangUp, lists, pauses } = await setup();
   const next = () => eventually(() => pauses.shift());
 
-  await visors.start(start('default'));
+  await begin(visors, start('default'));
   vm.broken = 'No route.';
   await hangUp();
 
@@ -1144,13 +1309,13 @@ it('connects again by itself after a drop, waiting longer each time it fails', a
 });
 
 it('connects at startup to running VMs with open chats, and never starts one', async () => {
-  const { visors, open, vm, lists, pauses } = await setup();
+  const { visors, restart, vm, lists, pauses } = await setup();
 
-  open();
-  await visors.start(start('default'));
-  expect(vm.asked).toBe(1);
+  expect((await visors.listed()).open).toEqual([]);
+  expect(vm.asked).toBe(0);
+  await begin(visors, start('default'));
 
-  const restarted = open();
+  const restarted = await restart();
 
   await eventually(() => vm.opened === 2);
   await lists([{ ...chat, summary: 'Waiting for you' }]);
@@ -1158,9 +1323,9 @@ it('connects at startup to running VMs with open chats, and never starts one', a
 
   vm.running = false;
 
-  const stopped = open();
+  const stopped = await restart();
 
-  await eventually(() => stopped.doing()[PROJECT] === 'stopped');
+  await eventually(async () => (await listedAs(stopped, KEY))?.vmState === 'stopped');
   expect(vm).toMatchObject({ running: false, opened: 2 });
   expect(pauses).toEqual([]);
 });
@@ -1171,16 +1336,12 @@ const reacted = () =>
   });
 
 it('leaves a VM alone when its chats are archived, or once Visor quits', async () => {
-  const { visors, open, vm, lists, hangUp, pauses } = await setup();
+  const { visors, restart, vm, lists, hangUp, pauses } = await setup();
 
-  await visors.start(start('default'));
+  await begin(visors, start('default'));
   await lists([chat]);
   await lists([]);
   await eventually(async () => (await visors.listed()).archived.length === 1);
-
-  const restarted = open();
-
-  expect((await restarted.listed()).archived).toHaveLength(1);
 
   await hangUp();
 
@@ -1188,16 +1349,21 @@ it('leaves a VM alone when its chats are archived, or once Visor quits', async (
 
   end();
   await reacted();
+
+  const restarted = await restart();
+
+  expect((await restarted.listed()).archived).toHaveLength(1);
+  await reacted();
   expect(vm.asked).toBe(1);
 
-  await visors.forward(new Request(`http://here/api/tickets/${KEY}/snapshot`), KEY);
+  await restarted.forward(new Request(`http://here/api/tickets/${KEY}/snapshot`), KEY);
   await lists([chat]);
-  await eventually(async () => (await visors.listed()).open.length === 1);
+  await eventually(async () => (await restarted.listed()).open.length === 1);
   await hangUp();
 
   const last = await eventually(() => pauses.shift());
 
-  await visors.close();
+  await restarted.close();
   last.end();
   await reacted();
   expect(vm.asked).toBe(2);

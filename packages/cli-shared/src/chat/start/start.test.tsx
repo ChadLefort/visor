@@ -1,5 +1,7 @@
 import { afterEach, expect, test } from 'bun:test';
 
+import { API_PATHS } from '@visor/shared/api/api-paths';
+import { withQuery } from '@visor/shared/api/route-path';
 import type { GithubPull } from '@visor/shared/github/github';
 import type { JiraIssue } from '@visor/shared/jira/jira-panel';
 import type { Project } from '@visor/shared/projects/projects';
@@ -214,22 +216,25 @@ test('starts from a calendar event', async () => {
   expect(await send(opened)).toMatchObject({ planningSource: { kind: 'event', id: event.id } });
 });
 
+const HERE = { vm: null, label: 'This computer' };
+
 const siteVm = {
-  name: 'site',
-  folder: site.path,
-  running: true,
-  clone: false,
-  network: 'allowlist',
-  image: 'base',
-  desktop: false,
+  vm: site.path,
+  label: 'site VM',
+  description: 'Works on its own copy of the code',
 };
 
-test("runs in the project's VM, unless this computer is picked", async () => {
-  const opened = await newChat([{ ...site, vm: site.path }], {
-    '/api/tools': { vm: true },
-    '/api/vms': [siteVm],
-  });
+const runsInSite = (mode: 'folder' | 'worktree') => ({
+  [withQuery(API_PATHS.chatsRunIn, { folder: site.path, mode })]: {
+    vm: site.path,
+    choices: [HERE, siteVm],
+  },
+});
 
+const SITE_RUNS_IN = { ...runsInSite('folder'), ...runsInSite('worktree') };
+
+test("runs in the project's VM, unless this computer is picked", async () => {
+  const opened = await newChat([site], SITE_RUNS_IN);
   const { click, sees, gone } = opened;
 
   await click(' ▾');
@@ -244,12 +249,21 @@ test("runs in the project's VM, unless this computer is picked", async () => {
   expect(await send(opened)).toMatchObject({ folder: site.path, vm: null });
 });
 
-test('keeps this computer picked when the chat moves to a new worktree', async () => {
-  const opened = await newChat([{ ...site, vm: site.path }], {
-    '/api/tools': { vm: true },
-    '/api/vms': [{ ...siteVm, clone: true }],
-  });
+test('leaves where it runs to the server until one is picked', async () => {
+  const opened = await newChat([site], SITE_RUNS_IN);
+  const { click, sees } = opened;
 
+  await click(' ▾');
+  await click('site');
+  await sees('PROJ-1-portal');
+  await click('In the directory');
+  await sees('site, In the directory, site VM ▾');
+
+  expect(await send(opened)).not.toHaveProperty('vm');
+});
+
+test('keeps this computer picked when the chat moves to a new worktree', async () => {
+  const opened = await newChat([site], SITE_RUNS_IN);
   const { click, sees, gone } = opened;
 
   await click(' ▾');
@@ -266,35 +280,6 @@ test('keeps this computer picked when the chat moves to a new worktree', async (
   await sees('site, New worktree ▾');
 
   expect(await send(opened)).toMatchObject({ mode: 'worktree', vm: null });
-});
-
-test("asks where to run when the project's VM needs a devvm that isn't there", async () => {
-  const opened = await newChat([{ ...site, vm: site.path }], { '/api/tools': { vm: false } });
-  const { click, enter, sees, type, wasPosted } = opened;
-
-  await click(' ▾');
-  await click('site');
-  await sees('PROJ-1-portal');
-  await click('In the directory');
-  await sees('The site VM is gone. Choose where this chat runs.');
-  await type('Look into it');
-  await enter();
-  await click('This computer');
-  await sees('In the directory ▾');
-  expect(wasPosted('/api/chats')).toBe(false);
-  await enter();
-
-  expect(await opened.posted('/api/chats')).toMatchObject({ folder: site.path, vm: null });
-});
-
-test('started in a worktree with a VM of its own, a chat runs in that VM', async () => {
-  const opened = await newChat([site], {
-    '/api/tools': { vm: true },
-    '/api/vms': [{ ...siteVm, folder: launch.folder, clone: true }],
-  });
-
-  await opened.sees(`${launch.folder.split('/').at(-1)} VM ▾`);
-  expect(await send(opened)).toMatchObject({ folder: launch.folder, vm: launch.folder });
 });
 
 const inPortal = async (answers: Record<string, unknown> = {}) => {
@@ -393,11 +378,7 @@ test('a chat that starts while you write in another one leaves you there', async
 });
 
 test('keeps where it runs and its event too, until the chat is started', async () => {
-  const opened = await newChat([{ ...site, vm: site.path }], {
-    ...EVENTS,
-    '/api/tools': { vm: true },
-    '/api/vms': [siteVm],
-  });
+  const opened = await newChat([site], { ...EVENTS, ...SITE_RUNS_IN });
 
   const { click, sees, gone, press } = opened;
 

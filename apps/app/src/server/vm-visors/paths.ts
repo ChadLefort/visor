@@ -10,6 +10,10 @@ export const vmPackageRecordPath = (profile: string) => join(visorsRoot(profile)
 
 export const vmChatsPath = (profile: string) => join(visorsRoot(profile), 'chats.json');
 
+export const vmStartsPath = (profile: string) => join(visorsRoot(profile), 'starting.json');
+
+export const vmFilesPath = (profile: string) => join(visorsRoot(profile), 'files.json');
+
 export const vmWorktreesPath = (profile: string) => join(visorsRoot(profile), 'worktrees.json');
 
 export const vmPortsPath = (profile: string) => join(visorsRoot(profile), 'ports.json');

@@ -156,7 +156,7 @@ const expectResourcesAtWidth = async (page: Page, width: number) => {
 };
 
 const changeRuntime = async (page: Page) => {
-  await page.getByRole('button', { name: 'Workspace runtime: Host' }).click();
+  await page.getByRole('button', { name: 'Workspace runtime: This computer' }).click();
   await menuSettled(page);
   await page.locator('[role="menuitemradio"][data-key="container"]').click();
   await expect(

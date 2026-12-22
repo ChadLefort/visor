@@ -56,7 +56,6 @@ const fakeCli = async () => {
 
   return {
     vms: createVms(root, {
-      doing: () => ({}),
       wake: async () => {},
       removed: async () => {},
     }),

@@ -29,9 +29,13 @@ export const ticketLink = (key: string, summary?: string) => {
   return { key, ...(short ? { summary: short } : {}) };
 };
 
-const PullLinkSchema = z.pipe(
+const PullLinkSchema = z.codec(
   z.string().check(z.regex(PULL_REQUEST_URL)),
-  z.transform((url) => ({ number: Number(parsePullUrl(url)?.number), url })),
+  z.object({ number: z.number(), url: z.string() }),
+  {
+    decode: (url) => ({ number: Number(parsePullUrl(url)?.number), url }),
+    encode: ({ url }) => url,
+  },
 );
 
 // oxlint-disable-next-line visor/comments -- older Visors read only the single fields
@@ -168,6 +172,12 @@ export const NewChatSchema = z
   );
 
 export type NewChatInput = z.infer<typeof NewChatSchema>;
+
+export const NewChatPlaceSchema = z.object({
+  folder: z.optional(z.string()),
+  mode: z.enum(['folder', 'worktree']),
+  worktree: z.optional(z.string().check(z.maxLength(4096))),
+});
 
 type StartedChat = {
   key: string;

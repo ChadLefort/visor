@@ -25,7 +25,6 @@ import { whereHere } from './where';
 type Opening = {
   message: ReturnType<Outgoing['take']>;
   shown: string;
-  setupKey: string | undefined;
   request: Omit<Parameters<typeof startChat>[1], 'content'>;
   giveBack: () => void;
 };
@@ -48,7 +47,7 @@ const useStartPlace = (launch: ChatPlace) => {
     goTo,
     runsIn,
     links: useDraftLinks(picked?.path),
-    trouble: usePlaceTrouble(setup, runsIn.gone),
+    trouble: usePlaceTrouble(setup),
     toWorktree: project && (() => goTo({ project, place: { kind: 'worktree' } })),
     toFolder: () =>
       goTo(
@@ -129,7 +128,6 @@ export const useNewChat = (launch: ChatPlace) => {
       start.mutate({
         message,
         shown: text || attachmentNames(attachments[NEW_CHAT_DRAFT] ?? []),
-        setupKey: runsIn.setupKey,
         request: {
           ...placeRequest(where.project, where.place),
           vm: runsIn.request,

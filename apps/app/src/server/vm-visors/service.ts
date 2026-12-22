@@ -5,15 +5,19 @@ import type { Ticket } from '@visor/shared/chats/ticket';
 import type { CodeDirectory } from '@visor/shared/code/code';
 import type { PortRange } from '@visor/shared/network';
 import { repositoryName } from '@visor/shared/projects/project-groups';
+import type { Project } from '@visor/shared/projects/projects';
+import type { PlanningSource } from '@visor/shared/todos/planning';
 import { pathInVm } from '@visor/shared/vms/in-vm';
 import { runsInLabel } from '@visor/shared/vms/runs-in';
 
+import type { OwnerPrincipal } from '~/server/auth/principal';
 import { checkoutDirectory } from '~/server/cli/executable';
 import { listVms } from '~/server/vms/vm-cli';
 import { publishVm } from '~/server/workspaces/managed-cli';
 
 import { createVmChatList } from './chat-list';
 import type { VmChatList } from './chat-list';
+import { createVmFiles } from './files';
 import type { SentFiles } from './files';
 import { followChats } from './follow';
 import { openGuest } from './guest';
@@ -26,9 +30,11 @@ import { createVmPackage } from './package';
 import { forgetGonePasswords } from './passwords';
 import { createVmChatRemoval } from './removal';
 import { createVmRequests } from './requests';
+import { createRunsIn } from './runs-in';
 import type { ReadUsage } from './shown-here';
 import { createVmChatStarts } from './start';
-import type { LinkPlanning } from './start';
+import type { VmChatStarts } from './start';
+import type { LinkPlanning } from './start-post';
 import { createVmPorts } from './vm-ports';
 import type { VmPorts } from './vm-ports';
 import { discardVmWorktree, retireVmWorktree } from './worktree';
@@ -41,6 +47,8 @@ type Options = {
   capabilities: OpenOptions['capabilities'];
   uploads: SentFiles;
   linkPlanning: LinkPlanning;
+  planningText: (source: PlanningSource, owner: OwnerPrincipal) => Promise<string>;
+  projects: () => Promise<readonly Pick<Project, 'path' | 'vm'>[]>;
   changed: () => void;
   usage: ReadUsage;
   addWorktree: (project: string, input: NewChatInput) => Promise<MadeWorktree>;
@@ -99,11 +107,11 @@ const tidyPasswords = (profile: string, vms: typeof listVms) =>
     logger.warning('Couldn’t forget the passwords of VMs that are gone: {error}', { error });
   });
 
-type LeftOff = { list: VmChatList; guests: Guests; starts: ReturnType<typeof createVmChatStarts> };
+type Chats = { list: VmChatList; guests: Guests; starts: VmChatStarts };
 
-const pickUp = ({ list, guests, starts }: LeftOff) => {
-  starts.clearUnused().catch((error: unknown) => {
-    logger.warning('Couldn’t take away a VM that was still being made: {error}', { error });
+const pickUp = ({ list, guests, starts }: Chats) => {
+  starts.resume().catch((error: unknown) => {
+    logger.warning('Couldn’t carry on starting the chats of VMs: {error}', { error });
   });
 
   const resume = async () => {
@@ -117,12 +125,44 @@ const pickUp = ({ list, guests, starts }: LeftOff) => {
   });
 };
 
+const createKnownChats = ({ list, guests, starts }: Chats) => {
+  const all = async () => {
+    const chats = await list.all();
+    const made = new Set(chats.map(({ key }) => key));
+    const starting = (await starts.all()).filter(({ key }) => !made.has(key));
+
+    const known = chats.map((chat) => {
+      const vmState = chat.vm && guests.stateOf(chat.vm);
+
+      return vmState ? { ...chat, vmState } : chat;
+    });
+
+    return [...starting, ...known];
+  };
+
+  return {
+    holds: async (key: string) => ((await list.get(key)) ?? (await starts.get(key))) !== undefined,
+    keys: async () => (await all()).map(({ key }) => key),
+    listed: async () => {
+      const chats = await all();
+
+      return {
+        open: chats.filter((chat) => !isArchived(chat)),
+        archived: chats.filter(isArchived),
+      };
+    },
+    directories: async () => directoriesOf((await list.all()).filter((chat) => !isArchived(chat))),
+  };
+};
+
 export const createVmVisors = ({
   profile,
   ownKeys,
   capabilities,
   uploads,
   linkPlanning,
+  planningText,
+  projects,
   changed,
   usage,
   addWorktree,
@@ -138,7 +178,9 @@ export const createVmVisors = ({
   const portsOf = createVmPorts({ profile, owners: ports, vms });
 
   const served = publishInTurn({ vms, portsOf, publish });
-  const list = createVmChatList({ profile, ownKeys, changed, served });
+  const files = createVmFiles(profile, uploads);
+
+  const list = createVmChatList({ profile, ownKeys, changed, served, forgotten: files.forget });
   const made = createMadeWorktrees(profile);
 
   const removed = () => tidyPasswords(profile, vms);
@@ -152,15 +194,19 @@ export const createVmVisors = ({
     follow: (vm, guest) => followChats(vm, guest, list),
     needed: async (vm) => (await list.chatsIn(vm)).some((chat) => !isArchived(chat)),
     pause,
+    changed,
   });
 
   const starts = createVmChatStarts({
+    profile,
     guests,
     list,
     made,
+    files,
     addWorktree,
     linkPlanning,
-    uploads,
+    planningText,
+    changed,
     discardWorktree: (worktree) => discardWorktree(worktree).then(removed),
   });
 
@@ -172,35 +218,28 @@ export const createVmVisors = ({
     guests,
     made,
     usage,
-    uploads,
+    files,
     vms,
-    startingIn: starts.startingIn,
+    starts,
     usedHere,
     retireWorktree: (worktree, how) => retireWorktree(worktree, how).then(removed),
   });
 
   return {
-    doing: () => Object.fromEntries(guests.doing),
     start: starts.start,
-    holds: async (key: string) => (await list.get(key)) !== undefined,
+    runsIn: createRunsIn({ projects, vms, vmHolding: list.vmHolding }),
+    ...createKnownChats({ list, guests, starts }),
     vmOf: async (key: string) => (await list.get(key))?.vm,
     vmHolding: list.vmHolding,
-    ...createVmRequests({ list, guests, usage, uploads, remove }),
+    ...createVmRequests({ list, guests, usage, files, starts, remove }),
     wake: async (vm: string) => {
       if ((await list.chatsIn(vm)).length) await guests.to(vm, { wakes: true });
     },
     removed,
-    keys: async () => (await list.all()).map(({ key }) => key),
-    listed: async () => {
-      const all = await list.all();
-
-      return {
-        open: all.filter((chat) => !isArchived(chat)),
-        archived: all.filter(isArchived),
-      };
+    close: async () => {
+      await guests.close();
+      await starts.close();
     },
-    directories: async () => directoriesOf((await list.all()).filter((chat) => !isArchived(chat))),
-    close: guests.close,
   };
 };
 

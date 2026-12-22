@@ -68,16 +68,11 @@ export const VmSetupStepSchema = z.enum([
 
 export type VmSetupStep = z.infer<typeof VmSetupStepSchema>;
 
-const VmDoingSchema = z.enum([...VmSetupStepSchema.options, 'stopped']);
+export const VmStateSchema = z.enum([...VmSetupStepSchema.options, 'stopped']);
 
-export type VmDoing = z.infer<typeof VmDoingSchema>;
-
-export const VmsDoingSchema = z.record(z.string(), VmDoingSchema);
+export type VmState = z.infer<typeof VmStateSchema>;
 
 export const VmSetupLineSchema = z.object({ step: VmSetupStepSchema });
-
-export const vmSetupKey = (vm: string, project: string | undefined) =>
-  vm === NEW_VM ? `${NEW_VM}:${project}` : vm;
 
 export const VM_ACTIONS = ['start', 'stop', 'restart', 'rebuild', 'remove', 'fetch'] as const;
 

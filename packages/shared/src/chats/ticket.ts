@@ -3,6 +3,7 @@ import * as z from 'zod/mini';
 import { BrowserPartitionSchema } from '../browser/browser-partition';
 import { ServiceIdSchema } from '../cli/managed-services';
 import { isInVm } from '../vms/in-vm';
+import { VmStateSchema } from '../vms/vm-protocol';
 import { isDateString, WebUrlSchema } from '../wire';
 import { fallbackStageName, StageIdSchema } from '../workflow/workflow-config';
 import { WorkflowModeSchema } from '../workflow/workflow-policy';
@@ -250,6 +251,8 @@ export const TicketSchema = z.object({
   workspace: z.optional(z.string()),
   workspaceRuntime: z.optional(WorkspaceRuntimeSchema),
   vm: z.optional(z.string()),
+  vmState: z.optional(VmStateSchema),
+  starting: z.optional(z.object({ message: z.string(), error: z.optional(z.string()) })),
   branch: z.optional(z.string()),
   services: z.optional(z.array(TicketServiceSchema)),
   phone: z.optional(z.array(TicketPhoneSchema)),

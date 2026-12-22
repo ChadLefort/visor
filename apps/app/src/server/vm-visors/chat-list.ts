@@ -9,7 +9,7 @@ import { pathInVm } from '@visor/shared/vms/in-vm';
 import { vmHolds } from '@visor/shared/vms/vm-holds';
 
 import { vmChatsPath } from './paths';
-import { readSaved, writeSaved } from './saved';
+import { createSavedMap } from './saved';
 import { placedHere } from './shown-here';
 import type { VmSide } from './shown-here';
 
@@ -20,6 +20,7 @@ type Options = {
   ownKeys: () => Promise<ReadonlySet<string>>;
   changed: () => void;
   served: (vm: string) => void;
+  forgotten: (keys: readonly string[]) => Promise<void>;
 };
 
 const holding = (vms: readonly string[], path: string) =>
@@ -28,26 +29,21 @@ const holding = (vms: readonly string[], path: string) =>
     .toSorted((a, b) => b.length - a.length)[0];
 
 const createSavedChats = (path: string) => {
-  const chats = new Map<string, Ticket>();
+  const { entries: chats, loaded: read, save } = createSavedMap(path, TicketSchema);
 
-  const loaded = readSaved(path, TicketSchema).then((saved) => {
-    for (const [key, chat] of saved) {
-      if (isTaskKey(key) && chat.key === key && chat.vm) chats.set(key, chat);
-      else logger.warning('Dropped a saved VM chat with an unusable key or VM: {key}', { key });
+  const loaded = read.then(() => {
+    for (const [key, chat] of chats) {
+      if (isTaskKey(key) && chat.key === key && chat.vm) continue;
+
+      chats.delete(key);
+      logger.warning('Dropped a saved VM chat with an unusable key or VM: {key}', { key });
     }
   });
-
-  let saving = Promise.resolve();
-
-  const save = () =>
-    (saving = saving
-      .catch(() => undefined)
-      .then(() => writeSaved(path, Object.fromEntries(chats))));
 
   return { chats, loaded, save };
 };
 
-export const createVmChatList = ({ profile, ownKeys, changed, served }: Options) => {
+export const createVmChatList = ({ profile, ownKeys, changed, served, forgotten }: Options) => {
   const { chats, loaded, save } = createSavedChats(vmChatsPath(profile));
   const refused = new Set<string>();
   let own: ReadonlySet<string> = new Set();
@@ -152,7 +148,7 @@ export const createVmChatList = ({ profile, ownKeys, changed, served }: Options)
       for (const key of keys) chats.delete(key);
 
       changed();
-      await save();
+      await Promise.all([save(), forgotten(keys)]);
     },
   };
 };

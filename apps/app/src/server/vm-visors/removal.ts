@@ -6,7 +6,7 @@ import * as z from 'zod/mini';
 import type { listVms } from '~/server/vms/vm-cli';
 
 import type { VmChatList } from './chat-list';
-import type { SentFiles } from './files';
+import type { VmFiles } from './files';
 import { forgetRemoved } from './follow';
 import { passToVm } from './forward';
 import type { Guest } from './guest';
@@ -14,6 +14,7 @@ import type { Guests } from './guests';
 import type { MadeWorktree, MadeWorktrees } from './made-worktrees';
 import { hasPassword } from './passwords';
 import type { ReadUsage } from './shown-here';
+import type { VmChatStarts } from './start';
 import { requireCommitted } from './worktree';
 import type { retireVmWorktree } from './worktree';
 
@@ -26,9 +27,9 @@ type Options = {
   guests: Guests;
   made: MadeWorktrees;
   usage: ReadUsage;
-  uploads: SentFiles;
+  files: VmFiles;
   vms: typeof listVms;
-  startingIn: (vm: string) => boolean;
+  starts: Pick<VmChatStarts, 'startingIn' | 'settled' | 'drop'>;
   usedHere: () => Promise<readonly string[]>;
   retireWorktree: typeof retireVmWorktree;
 };
@@ -57,31 +58,31 @@ const reach = async (
   }
 };
 
+const refuseUnsaved = async (guest: Guest, { path }: MadeWorktree) => {
+  const status = await guest.request(`/api/git/status?${new URLSearchParams({ folder: path })}`);
+  const { staged, unstaged } = z.parse(ChangedSchema, await status.json());
+  const files = new Set([...staged, ...unstaged].map((change) => change.path)).size;
+
+  if (!files) return;
+
+  throw new RequestError(
+    'invalid-request',
+    `Removing this chat deletes its VM, where ${files === 1 ? '1 changed file isn’t' : `${files} changed files aren’t`} committed. Commit or discard ${files === 1 ? 'it' : 'them'} first.`,
+  );
+};
+
 export const createVmChatRemoval = ({
   profile,
   list,
   guests,
   made,
   usage,
-  uploads,
+  files,
   vms,
-  startingIn,
+  starts,
   usedHere,
   retireWorktree,
 }: Options) => {
-  const refuseUnsaved = async (guest: Guest, { path }: MadeWorktree) => {
-    const status = await guest.request(`/api/git/status?${new URLSearchParams({ folder: path })}`);
-    const { staged, unstaged } = z.parse(ChangedSchema, await status.json());
-    const files = new Set([...staged, ...unstaged].map((change) => change.path)).size;
-
-    if (!files) return;
-
-    throw new RequestError(
-      'invalid-request',
-      `Removing this chat deletes its VM, where ${files === 1 ? '1 changed file isn’t' : `${files} changed files aren’t`} committed. Commit or discard ${files === 1 ? 'it' : 'them'} first.`,
-    );
-  };
-
   const retire = async (worktree: MadeWorktree, keepsWorktree: boolean) => {
     await made.forget(worktree.path);
 
@@ -97,21 +98,27 @@ export const createVmChatRemoval = ({
   };
 
   const isLast = async (vm: string, key: string) =>
-    !startingIn(vm) && (await list.chatsIn(vm)).every((chat) => chat.key === key);
+    !starts.startingIn(vm, key) && (await list.chatsIn(vm)).every((chat) => chat.key === key);
 
   const removeThere = async (guest: Guest, request: Request, key: string, vm: string) => {
     if (!(await list.get(key))) return Response.json({ ok: true, stayed: [] });
 
-    return passToVm(guest, request, { usage, side: list.side(vm), uploads });
+    return passToVm(guest, request, { usage, side: list.side(vm), files });
   };
 
-  const remove = async (request: Request, key: string, vm: string) => {
-    const chat = await list.get(key);
+  const remove = async (request: Request, key: string, vm: string | undefined) => {
+    await starts.settled(key);
 
-    if (chat?.vm !== vm) return Response.json({ ok: true, stayed: [] });
+    const there = vm !== undefined && (await list.get(key))?.vm === vm;
+    const worktree = (await made.all()).find(({ path }) => path === vm);
+
+    if (!vm || !(there || (worktree?.used && (await isLast(vm, key))))) {
+      await starts.drop(key);
+
+      return Response.json({ ok: true, stayed: [] });
+    }
 
     const { guest, locked } = await reach({ profile, vms, guests }, vm);
-    const worktree = (await made.all()).find(({ path }) => path === vm);
 
     if (guest) await forgetRemoved(guest, list, await list.chatsIn(vm));
 
@@ -131,6 +138,7 @@ export const createVmChatRemoval = ({
     const { stayed } = z.parse(RemovedSchema, await removed.json());
 
     await list.forget([key]);
+    await starts.drop(key);
 
     if (retiring && (await isLast(vm, key))) {
       stayed.push(...(await retire(retiring, keepsWorktree)));
@@ -147,11 +155,12 @@ export const createVmChatRemoval = ({
 
   const turns = new Map<string, Promise<unknown>>();
 
-  return (request: Request, key: string, vm: string) => {
-    const removing = (turns.get(vm) ?? Promise.resolve()).then(() => remove(request, key, vm));
+  return (request: Request, key: string, vm: string | undefined) => {
+    const turn = vm ?? key;
+    const removing = (turns.get(turn) ?? Promise.resolve()).then(() => remove(request, key, vm));
 
     turns.set(
-      vm,
+      turn,
       removing.catch(() => undefined),
     );
 

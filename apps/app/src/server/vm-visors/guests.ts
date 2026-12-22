@@ -3,7 +3,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { getLogger } from '@logtape/logtape';
 import { RequestError } from '@visor/shared/responses';
 import { backoffDelay, SSE_BACKOFF_MAX_MS } from '@visor/shared/streams/transport';
-import type { VmDoing } from '@visor/shared/vms/vm-protocol';
+import type { VmSetupStep, VmState } from '@visor/shared/vms/vm-protocol';
 
 import type { Guest, openGuest, OpenOptions } from './guest';
 
@@ -14,6 +14,7 @@ type Options = Pick<OpenOptions, 'profile' | 'visor' | 'ports' | 'capabilities'>
   follow: (vm: string, guest: Guest) => Promise<void>;
   needed: (vm: string) => Promise<boolean>;
   pause: (ms: number, signal: AbortSignal) => Promise<void>;
+  changed: () => void;
 };
 
 export const pauseFor: Options['pause'] = (ms, signal) =>
@@ -22,7 +23,6 @@ export const pauseFor: Options['pause'] = (ms, signal) =>
   });
 
 type Asked = {
-  setup?: string;
   wakes?: boolean;
   makes?: boolean;
 };
@@ -61,9 +61,35 @@ const createRetries = ({ needed, pause, resume, signal }: RetryOptions) => {
   };
 };
 
-export const createGuests = ({ open, follow, needed, pause, ...options }: Options) => {
+const createStates = (changed: () => void) => {
+  const states = new Map<string, VmState>();
+
+  return {
+    of: (vm: string) => states.get(vm),
+    set: (vm: string, state: VmState | undefined) => {
+      if (states.get(vm) === state) return;
+
+      if (state) states.set(vm, state);
+      else states.delete(vm);
+
+      changed();
+    },
+  };
+};
+
+const failedWith = (error: unknown, code: RequestError['code']) =>
+  error instanceof RequestError && error.code === code;
+
+const closeAll = async (openings: Iterable<Opening>) => {
+  const opened = await Promise.allSettled([...openings].map(({ guest }) => guest));
+
+  for (const guest of opened) if (guest.status === 'fulfilled') guest.value.close();
+};
+
+export const createGuests = ({ open, follow, needed, pause, changed, ...options }: Options) => {
   const guests = new Map<string, Opening>();
-  const doing = new Map<string, VmDoing>();
+  const ready = new Set<string>();
+  const states = createStates(changed);
   const closing = new AbortController();
 
   const resume = (vm: string) => {
@@ -72,34 +98,40 @@ export const createGuests = ({ open, follow, needed, pause, ...options }: Option
 
   const retries = createRetries({ needed, pause, resume, signal: closing.signal });
 
-  const connect = (vm: string, { setup = vm, wakes = false, makes = false }: Asked) => {
-    let last: VmDoing | undefined;
-
-    const onStep = (step: VmDoing) => {
-      last = step;
-      doing.set(setup, step);
-    };
-
+  const connect = (vm: string, { wakes = false, makes = false }: Asked) => {
     const guest = open(vm, {
       ...options,
       makes,
       starts: wakes,
-      onStep,
+      onStep: (step: VmSetupStep) => states.set(vm, step),
       signal: closing.signal,
-    }).finally(() => {
-      if (last !== 'stopped') doing.delete(setup);
-    });
+    }).then(
+      (opened) => {
+        ready.add(vm);
+        states.set(vm, undefined);
+
+        return opened;
+      },
+      (error: unknown) => {
+        states.set(vm, failedWith(error, 'vm-stopped') ? 'stopped' : undefined);
+
+        throw error;
+      },
+    );
 
     const opening = { guest, wakes, makes };
 
     const forget = () => {
-      if (guests.get(vm) === opening) guests.delete(vm);
+      if (guests.get(vm) !== opening) return;
+
+      guests.delete(vm);
+      ready.delete(vm);
     };
 
     const failed = (error: unknown) => {
       forget();
 
-      if (last === 'stopped' || (error instanceof RequestError && error.code === 'not-found')) {
+      if (failedWith(error, 'vm-stopped') || failedWith(error, 'not-found')) {
         retries.startOver(vm);
       } else if (!closing.signal.aborted) {
         logger.warning('Couldn’t connect to the VM at {vm}: {error}', { vm, error });
@@ -145,15 +177,15 @@ export const createGuests = ({ open, follow, needed, pause, ...options }: Option
   };
 
   return {
-    doing,
+    stateOf: states.of,
+    ready: (vm: string) => ready.has(vm),
+    signal: closing.signal,
     to,
     resume,
     close: async () => {
       closing.abort();
 
-      const opened = await Promise.allSettled([...guests.values()].map(({ guest }) => guest));
-
-      for (const guest of opened) if (guest.status === 'fulfilled') guest.value.close();
+      await closeAll(guests.values());
     },
   };
 };

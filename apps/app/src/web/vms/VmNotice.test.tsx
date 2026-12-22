@@ -1,39 +1,55 @@
 /** @vitest-environment happy-dom */
 import { expect, it } from 'bun:test';
 
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
-import type { VmDoing } from '@visor/shared/vms/vm-protocol';
+import type { Ticket } from '@visor/shared/chats/ticket';
+import { conversationsOf } from '@visor/shared/home/dashboard';
+import { dashboard, withSections } from '@visor/shared/home/dashboard.fixture';
 
 import { activitySnapshot } from '~/web/conversation/activity-data.fixture';
+import { useDashboardPart } from '~/web/data/dashboard';
+import { DASHBOARD_KEY } from '~/web/data/query-keys';
 import { useSnapshot } from '~/web/data/snapshots';
 import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { ChatVmNotice } from './VmNotice';
 
-const vm = '/repos/bookshop';
 const chat: ConversationSnapshot = activitySnapshot('waiting', '2026-12-01T10:00:00.000Z');
 const { key } = chat.ticket;
+
+const listing = (state: Pick<Ticket, 'vmState'>) => ({
+  ...dashboard,
+  chats: [{ ...chat.ticket, ...state }],
+});
 
 const Chat = () => {
   const snapshot = useSnapshot(key);
 
-  return snapshot.isSuccess ? <p>Loaded</p> : <ChatVmNotice vm={vm} snapshot={snapshot} />;
+  const vmState = useDashboardPart((home) =>
+    conversationsOf(home).find((ticket) => ticket.key === key),
+  ).data?.vmState;
+
+  return snapshot.isSuccess ? (
+    <p>Loaded</p>
+  ) : (
+    <ChatVmNotice chatKey={key} vmState={vmState} snapshot={snapshot} />
+  );
 };
 
-const open = (backend: { doing?: VmDoing; refusal?: string }) => {
-  const started: unknown[] = [];
+type Backend = { vmState?: Ticket['vmState']; refusal?: { error: string; code: string } };
+
+const STOPPED = { error: 'This chat’s VM is stopped.', code: 'vm-stopped' };
+
+const open = async ({ vmState, refusal }: Backend) => {
+  const backend = { refusal };
+  const started: string[] = [];
 
   const handleRequest = async (request: Request) => {
     const { pathname } = new URL(request.url);
 
-    if (pathname === '/api/vms/doing') {
-      return Response.json(backend.doing ? { [vm]: backend.doing } : {});
-    }
-
-    if (pathname === '/api/vms/start') {
-      started.push(await request.json());
-      delete backend.doing;
+    if (pathname === `/api/tickets/${key}/start-again`) {
+      started.push(pathname);
       delete backend.refusal;
 
       return Response.json({ ok: true });
@@ -41,31 +57,45 @@ const open = (backend: { doing?: VmDoing; refusal?: string }) => {
 
     if (pathname !== `/api/tickets/${key}`) return undefined;
 
-    return backend.refusal
-      ? Response.json({ error: backend.refusal, code: 'unavailable' }, { status: 503 })
-      : Response.json(chat);
+    return backend.refusal ? Response.json(backend.refusal, { status: 503 }) : Response.json(chat);
   };
 
-  return renderWebComponent(<Chat />, { handleRequest }).then((page) => ({ ...page, started }));
+  const page = await renderWebComponent(<Chat />, {
+    dashboard: listing({ vmState }),
+    handleRequest,
+  });
+
+  return { ...page, backend, started };
 };
 
 it('says once that the VM is stopped, and shows the chat after starting it', async () => {
-  const page = await open({ doing: 'stopped', refusal: 'This chat’s VM is stopped.' });
+  const page = await open({ vmState: 'stopped', refusal: STOPPED });
 
   await page.user.click(await screen.findByRole('button', { name: 'Start the VM' }));
   await screen.findByText('Loaded');
-  expect(page.started).toEqual([{ folder: vm }]);
+  expect(page.started).toHaveLength(1);
 });
 
-it('has one message for a stopped VM', async () => {
-  await open({ doing: 'stopped', refusal: 'This chat’s VM is stopped.' });
+it('offers to start the VM of a chat that is not listed, as an archived one', async () => {
+  await open({ refusal: STOPPED });
   await screen.findByRole('button', { name: 'Start the VM' });
   expect(screen.getAllByText(/VM is stopped/)).toHaveLength(1);
   expect(screen.queryByRole('alert')).toBeNull();
 });
 
+it('says how far the VM is, and shows the chat once it is ready', async () => {
+  const page = await open({ vmState: 'packages', refusal: STOPPED });
+
+  await screen.findByText(/Installing the project’s packages/);
+  delete page.backend.refusal;
+  act(() => {
+    page.queryClient.setQueryData(DASHBOARD_KEY, withSections(listing({})));
+  });
+  await screen.findByText('Loaded');
+});
+
 it('says why a chat in a VM that is gone cannot be read', async () => {
-  await open({ refusal: 'This chat’s VM was deleted.' });
+  await open({ refusal: { error: 'This chat’s VM was deleted.', code: 'unavailable' } });
   await waitFor(() =>
     expect(screen.getByRole('alert').textContent).toContain('This chat’s VM was deleted.'),
   );

@@ -48,7 +48,6 @@ export const createDemoVms = (home: string): Vms => {
 
   return {
     list: async () => items.map((vm) => ({ ...vm })),
-    doing: () => ({}),
     create: async ({ name, network }) => {
       const folder = join(home, 'vms', name);
       const existing = items.find((entry) => entry.folder === folder);

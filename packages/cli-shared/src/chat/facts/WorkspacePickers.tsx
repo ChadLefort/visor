@@ -17,7 +17,7 @@ import { useVms } from './vms';
 type VmPickerProps = { ticket: Ticket; onPick: (vm?: string) => void; onLeave: () => void };
 
 const VmPicker = ({ ticket, onPick, onLeave }: VmPickerProps) => {
-  const holding = vmsHolding(useVms().vms ?? [], ticket.repository);
+  const holding = vmsHolding(useVms() ?? [], ticket.repository);
 
   return (
     <Picker

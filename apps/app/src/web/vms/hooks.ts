@@ -1,10 +1,12 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { placeRequest } from '@visor/shared/chats/chat-place';
 import { vmsHolding } from '@visor/shared/vms/runs-in';
 import { call } from '@visor/ui/api';
 import { toast } from '@visor/ui/toasts/toast';
 import { hc } from 'hono/client';
 
 import type { VmsApp } from '~/server/vms/route';
+import { conversation, conversations, keyed } from '~/web/data/conversations';
 import { useInstalledTools } from '~/web/data/installed-tools';
 
 const vms = hc<VmsApp>('/api').vms;
@@ -31,23 +33,23 @@ export const useKnownVms = () => {
   return installed ? list.data : undefined;
 };
 
-const DOING_POLL_MS = 1000;
+type NewChatPlace = ReturnType<typeof placeRequest>;
 
-export const useVmDoing = (setupKey: string) =>
+export const useRunsIn = (place: NewChatPlace, projectVm: string | undefined) =>
   useQuery({
-    queryKey: [...VMS_KEY, 'doing'],
-    queryFn: ({ signal }) => call(vms.doing.$get(undefined, { init: { signal } })),
-    select: (doing) => doing[setupKey],
-    refetchInterval: DOING_POLL_MS,
-    staleTime: 0,
+    queryKey: [...VMS_KEY, 'runs-in', place, projectVm],
+    queryFn: ({ signal }) =>
+      call(conversations.chats['runs-in'].$get({ query: place }, { init: { signal } })),
+    enabled: place.folder !== undefined,
+    placeholderData: keepPreviousData,
   });
 
-export const useStartVm = () => {
+export const useStartAgain = (key: string) => {
   const client = useQueryClient();
 
   return useMutation({
-    mutationFn: (folder: string) =>
-      call(vms[':action'].$post({ param: { action: 'start' }, json: { folder } })),
+    retry: false,
+    mutationFn: () => call(conversation['start-again'].$post(keyed(key))),
     onError: (error) => toast.error("Couldn't start the VM", { error }),
     onSettled: () => client.invalidateQueries({ queryKey: VMS_KEY }),
   });

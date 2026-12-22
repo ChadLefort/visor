@@ -48,6 +48,8 @@ type Placed = {
   browser?: object;
   linkedFrom?: unknown;
   remoteWaiting?: unknown;
+  vmState?: unknown;
+  starting?: unknown;
   runOf?: Linked;
   runs?: Linked[];
   runsWaiting?: Linked[];
@@ -64,6 +66,8 @@ export const placedHere = <T extends Placed>(ticket: T, side: VmSide): T => {
 
   delete placed.linkedFrom;
   delete placed.remoteWaiting;
+  delete placed.vmState;
+  delete placed.starting;
   delete placed.repository;
   delete placed.workspace;
 

@@ -10,7 +10,6 @@ const logger = getLogger(['visor', 'vms']);
 export const createVms = (
   profile: string,
   chats: {
-    doing: Vms['doing'];
     wake: (folder: string) => Promise<void>;
     removed: () => Promise<void>;
   },
@@ -45,7 +44,6 @@ export const createVms = (
 
   return {
     list: listVms,
-    doing: chats.doing,
     create: ({ name, network }) =>
       createVm({ folder: join(profile, 'vms', name), network, clone: false }),
     act: async (action, folder) => {

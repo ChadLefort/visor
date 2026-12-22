@@ -9,16 +9,21 @@ How chats run inside [devvm](https://devvm.dev) VMs. The [user docs](../../apps/
 | A chat                   | The VM's own Visor   | A clone, or the folder if it's shared | `apps/app/src/server/vm-visors`                  |
 | A ticket, a todo, a cron | This computer        | The folder, shared with this computer | `packages/cli-shared/src/managed/vms`, `vm exec` |
 
-One devvm VM belongs to one folder. A chat's VM belongs to its project's folder, or to a worktree that Visor makes for it. `packages/shared/src/vms/runs-in.ts` decides what a new chat can pick, for the web app and the terminal chat.
+One devvm VM belongs to one folder. A chat's VM belongs to its project's folder, or to a worktree that Visor makes for it.
+
+`GET /api/chats/runs-in` says where a new chat can run and where it does when nothing is picked. Every client shows that answer, so the rules live only in `vm-visors/runs-in.ts`. A client sends `vm` only once a person picked one.
 
 ## A chat in a VM
 
-1. `guest.ts` checks that there's a copy of Visor for the VM, makes the VM with `visor managed prepare` (`clone: true`), copies Visor's Linux package into `~/.visor-vm`, starts it and opens an SSH tunnel to its port 3141. The VM's Visor has a password that only this computer keeps, in `vm-visors/<vm>.password`. That file exists once the VM has its whole clone, so a VM without one is set up again.
-2. `middleware.ts` and `requests.ts` pass on requests that name a VM's chat or directory. `forward.ts` sends them through the tunnel.
-3. `follow.ts` reads the VM's own chat list and keeps a copy in `vm-visors/chats.json`, so chats stay listed while their VM is stopped. At startup, and when a tunnel drops, it reconnects to running VMs that have open chats.
-4. `removal.ts` removes a chat. With the last chat of a worktree made for a VM, it brings the commits back to the worktree's branch, then deletes the VM and the worktree. It refuses while files in the VM or in the worktree here aren't committed, and keeps a worktree that a chat here still uses.
+1. `start.ts` starts the chat. If the VM is connected, it asks the VM's Visor right away. If not, it saves the chat in `vm-visors/starting.json` and lists it at once, then makes or starts the VM in the background. The chat keeps its key from the first moment, and the VM's Visor starts a key only once, so Visor can carry on after a restart. When something fails, the chat stays listed with its message and the reason, to try again or remove.
+2. `guest.ts` checks that there's a copy of Visor for the VM, makes the VM with `visor managed prepare` (`clone: true`), copies Visor's Linux package into `~/.visor-vm`, starts it and opens an SSH tunnel to its port 3141. The VM's Visor has a password that only this computer keeps, in `vm-visors/<vm>.password`. That file exists once the VM has its whole clone, so a VM without one is set up again.
+3. `middleware.ts` and `requests.ts` pass on requests that name a VM's chat or directory. `forward.ts` sends them through the tunnel.
+4. `follow.ts` reads the VM's own chat list and keeps a copy in `vm-visors/chats.json`, so chats stay listed while their VM is stopped. At startup, and when a tunnel drops, it reconnects to running VMs that have open chats.
+5. `removal.ts` removes a chat. With the last chat of a worktree made for a VM, it brings the commits back to the worktree's branch, then deletes the VM and the worktree. It refuses while files in the VM or in the worktree here aren't committed, and keeps a worktree that a chat here still uses.
 
-Acting on a chat (a message, an answer, archive, snooze) or pressing **Start** starts a stopped VM. Looking at a chat doesn't.
+Acting on a chat (a message, an answer, archive, snooze) or pressing **Start the VM** starts a stopped VM. Looking at a chat doesn't.
+
+What a VM is busy with, or that it's stopped, goes out with the chat list as `vmState`. Clients never ask for it on a timer.
 
 The VM's Visor never cleans up old chats, because it doesn't know what the owner pinned, linked or set here.
 
@@ -37,7 +42,7 @@ An agent in a VM can change the Visor there, so nothing it answers is trusted:
 - `chat-list.ts` drops a chat whose key is on this computer's board or belongs to another VM.
 - `shown-here.ts` sets where a chat runs from what this computer knows, and drops directories outside the VM and links to chats elsewhere.
 - `forward.ts` lets only JSON, event streams and pictures through, never HTML, cookies or redirects.
-- `files.ts` sends only files that were uploaded here, never another path a message names.
+- `files.ts` sends only files that were uploaded here, never another path a message names. The copy here takes the ID of the one in the VM, so a message shows its files without asking the VM. It goes when the chat is removed.
 - `visor managed publish` opens a VM's dev servers here. It takes service names and ports from the VM, refuses ports outside the range this computer gave it, and works out the `.localhost` names itself.
 
 ## The Linux package
