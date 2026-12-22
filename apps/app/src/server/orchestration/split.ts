@@ -611,7 +611,12 @@ const startedInput = async (
   id: ConversationId,
   settled: Settled,
 ) => {
-  if (settled.chat) return { content: chatStartedMessage(settled.titles, settled.failed) };
+  if (settled.chat) {
+    return {
+      content: chatStartedMessage(settled.titles, settled.failed),
+      entry: { kind: WORKFLOW_ENTRY, data: {} },
+    };
+  }
 
   const content = startedMessage(settled);
 

@@ -114,6 +114,13 @@ const MessageText = ({ message }: { message: Message }) => {
   );
 };
 
+const Instructions = ({ title, text }: { title: string; text: string }) => (
+  <details className="payload-details">
+    <summary>{title}</summary>
+    <pre>{text}</pre>
+  </details>
+);
+
 type StageContextProps = { context: NonNullable<ReturnType<typeof stageContext>> };
 
 const StageContext = ({ context }: StageContextProps) => (
@@ -121,10 +128,7 @@ const StageContext = ({ context }: StageContextProps) => (
     <h3>{context.ticket}</h3>
     <div className="ticket-context-label">Workflow · {context.stage}</div>
     {context.description && <Markdown text={context.description} />}
-    <details className="payload-details">
-      <summary>Stage instructions</summary>
-      <pre>{context.raw}</pre>
-    </details>
+    <Instructions title="Stage instructions" text={context.raw} />
   </article>
 );
 
@@ -311,6 +315,9 @@ export const MessageItem = ({
   const context = stageContext(message, stages);
 
   if (context) return <StageContext context={context} />;
+
+  if (message.source === 'workflow')
+    return <Instructions title="Instructions" text={message.text} />;
 
   if (message.role === 'tool') {
     return <ToolMessage message={message} liveTool={liveTool} stages={stages} />;

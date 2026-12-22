@@ -564,7 +564,13 @@ test('a project chat and a chat with no project start runs and stay chats, with 
   const stem = `split-this-${project.key.slice(5, 9)}`;
 
   expect((await item(app, run?.key ?? ''))?.runOf?.stem).toBe(stem);
-  expect((await app.conversations.snapshot(project.key)).ticket.kind).toBe('chat');
+
+  const started = await app.conversations.snapshot(project.key);
+
+  expect(started.ticket.kind).toBe('chat');
+  expect(
+    started.messages.filter((message) => message.role === 'user').map(({ source }) => source),
+  ).toEqual([undefined, 'workflow']);
 
   const id = (await app.harness.snapshot(BoardDoc, app.root.id, context))?.tickets[project.key];
 

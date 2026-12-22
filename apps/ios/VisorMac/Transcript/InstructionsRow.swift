@@ -11,9 +11,10 @@ struct InstructionsRow: View {
     let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
 
     VStack(alignment: .leading, spacing: Space.sm) {
-      Text("Stage instructions").font(.system(size: 15, weight: .semibold)).foregroundStyle(Palette.text)
-
-      if let stage { Text("Workflow · \(stage)").font(.mono(13)).foregroundStyle(Palette.muted) }
+      if let stage {
+        Text("Stage instructions").font(.system(size: 15, weight: .semibold)).foregroundStyle(Palette.text)
+        Text("Workflow · \(stage)").font(.mono(13)).foregroundStyle(Palette.muted)
+      }
 
       Button {
         withAnimation(.snappy) { rows.toggle(message.id) }
@@ -23,7 +24,8 @@ struct InstructionsRow: View {
             .font(.system(size: 10, weight: .semibold))
             .rotationEffect(.degrees(open ? 90 : 0))
             .foregroundStyle(Palette.dim)
-          Text("Stage instructions").font(.system(size: 14)).foregroundStyle(Palette.muted)
+          Text(stage == nil ? "Instructions" : "Stage instructions").font(.system(size: 14))
+            .foregroundStyle(Palette.muted)
         }
         .padding(.leading, Space.sm)
         .contentShape(.rect)
