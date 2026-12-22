@@ -11,6 +11,7 @@
         "@types/node": "26.6.12",
         "@visor/app": "workspace:*",
         "@visor/brand": "workspace:*",
+        "@visor/editor": "workspace:*",
         "@visor/frame": "workspace:*",
         "@visor/shared": "workspace:*",
         "@visor/site": "workspace:*",

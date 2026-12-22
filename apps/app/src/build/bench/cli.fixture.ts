@@ -1,6 +1,7 @@
 import { mock } from 'bun:test';
 import { join } from 'node:path';
 
+import { parseMachineState } from './conditions/parse-machine-state';
 import { measured } from './metrics';
 import type { Result } from './metrics';
 
@@ -89,7 +90,7 @@ await mock.module('./mac/metrics', () => ({
 }));
 await mock.module('./remote', () => ({
   measureOnHost: async (_remote: unknown, _sha: string, result: Result) => {
-    result.machine.state = machineState.parseMachineState(
+    result.machine.state = parseMachineState(
       'lowpowermode 0',
       'com.apple.system.thermalpressurelevel 0',
       '60\nused = 0.00M',

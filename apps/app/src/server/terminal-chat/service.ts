@@ -563,6 +563,18 @@ const loadSelected = async (
   return { shown, agent, enriched, messages, elsewhere };
 };
 
+type LoadedTranscript = NonNullable<Awaited<ReturnType<typeof loadSelected>>>;
+
+const noteQueued = (
+  { queued, target: { paneKey } }: PaneRefreshState['context'],
+  session: string,
+  { agent, enriched, messages, elsewhere }: LoadedTranscript,
+) => {
+  if (!agent) queued.observe(paneKey, session, messages, enriched.queueHandedBackAt);
+
+  return queued.observeAgents(paneKey, session, agent ? [...messages, ...elsewhere] : elsewhere);
+};
+
 const emitSelectedSnapshot = async (
   state: PaneRefreshState,
   currentHome: string,
@@ -577,7 +589,7 @@ const emitSelectedSnapshot = async (
 
   if (!loaded || isClosed()) return;
 
-  const { shown, agent, enriched, messages, elsewhere } = loaded;
+  const { shown, agent, enriched, messages } = loaded;
 
   const { availableModels, model, providerUsage } = resolveModelsAndUsage(
     context,
@@ -591,21 +603,6 @@ const emitSelectedSnapshot = async (
   const prompt = agent ? undefined : await blockedPrompt(state, parsed);
 
   if (isClosed()) return;
-
-  if (!agent) {
-    context.queued.observe(
-      context.target.paneKey,
-      selected.id,
-      parsed.messages,
-      parsed.queueHandedBackAt,
-    );
-  }
-
-  const queued = context.queued.observeAgents(
-    context.target.paneKey,
-    selected.id,
-    agent ? [...parsed.messages, ...elsewhere] : elsewhere,
-  );
 
   emitter.emit({
     harness: context.harness,
@@ -621,7 +618,7 @@ const emitSelectedSnapshot = async (
           withScreenReplies(parsed, state.screenReplies()),
           prompt?.question,
         ),
-    queued,
+    queued: noteQueued(context, selected.id, loaded),
     canSend: context.queued.canSendNow(context.target.paneKey),
     availableModels,
     context: buildContext(context, parsed),

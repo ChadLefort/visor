@@ -1,4 +1,5 @@
 import { join, resolve } from 'node:path';
+import { parseArgs } from 'node:util';
 
 import { RELEASE } from '@visor/app/desktop/stage-layout';
 import { NATIVE_BUNDLE_ID } from '@visor/shared/build/desktop-runtime';
@@ -33,98 +34,52 @@ export type HelpCommand = {
 
 export type ReleaseCommand = BuildCommand | NotarizeCommand | HelpCommand;
 
-const takeValue = (args: readonly string[], index: number, flag: string) => {
-  const value = args[index + 1];
+const NOTARIZE_USAGE =
+  'Usage: bun run mac:release notarize <path.dmg|path.app> [--notary-profile <profile>]';
 
-  if (!value || value.startsWith('-')) {
-    throw new Error(`${flag} requires a value.`);
-  }
+const NOTARY_PROFILE = { 'notary-profile': { type: 'string' } } as const;
 
-  return value;
+const BUILD_OPTIONS = {
+  ...NOTARY_PROFILE,
+  identity: { type: 'string' },
+  'ad-hoc': { type: 'boolean', default: false },
+  'bundle-id': { type: 'string', default: NATIVE_BUNDLE_ID },
+  output: { type: 'string', default: DEFAULT_OUTPUT },
+  'derived-data': { type: 'string' },
+  payload: { type: 'string' },
+  notarize: { type: 'boolean', default: false },
+  'no-notarize': { type: 'boolean', default: false },
+  'dry-run': { type: 'boolean', default: false },
+} as const;
+
+const parseNotarizeArgs = (args: string[], env: NodeJS.ProcessEnv): NotarizeCommand => {
+  const { values, positionals } = parseArgs({
+    args,
+    options: NOTARY_PROFILE,
+    allowPositionals: true,
+  });
+
+  const [target, extra] = positionals;
+
+  if (!target || extra !== undefined) throw new Error(NOTARIZE_USAGE);
+
+  return {
+    kind: 'notarize',
+    target: resolve(target),
+    notaryProfile: values['notary-profile'] ?? env.APPLE_NOTARY_PROFILE,
+  };
 };
 
-const parseNotarizeArgs = (args: readonly string[], env: NodeJS.ProcessEnv): NotarizeCommand => {
-  let target: string | undefined;
-  let notaryProfile = env.APPLE_NOTARY_PROFILE;
+const parseBuildArgs = (args: string[], env: NodeJS.ProcessEnv): BuildCommand => {
+  const { values } = parseArgs({ args, options: BUILD_OPTIONS });
+  const { notarize, payload } = values;
+  const identity = values.identity ?? env.VISOR_SIGN_IDENTITY;
+  const adHoc = values['ad-hoc'];
+  const dryRun = values['dry-run'];
 
-  for (let index = 1; index < args.length; index++) {
-    const arg = args[index] ?? '';
-
-    if (arg === '--notary-profile') {
-      notaryProfile = takeValue(args, index, arg);
-      index++;
-    } else if (arg.startsWith('-')) {
-      throw new Error(`Unknown notarize option: ${arg}`);
-    } else if (!target) {
-      target = resolve(arg);
-    } else {
-      throw new Error(`Unexpected argument: ${arg}`);
-    }
+  if (notarize && (values['no-notarize'] || dryRun)) {
+    throw new Error('--notarize cannot be combined with --no-notarize or --dry-run.');
   }
-
-  if (!target) {
-    throw new Error(
-      'Usage: bun run mac:release notarize <path.dmg|path.app> [--notary-profile <profile>]',
-    );
-  }
-
-  return { kind: 'notarize', target, notaryProfile };
-};
-
-const parseBuildArgs = (args: readonly string[], env: NodeJS.ProcessEnv): BuildCommand => {
-  let identity = env.VISOR_SIGN_IDENTITY;
-  let adHoc = false;
-  let bundleId = NATIVE_BUNDLE_ID;
-  let output = DEFAULT_OUTPUT;
-  let derivedData = keptDerivedData('visor-mac-release');
-  let payload: string | undefined;
-  let notarize: boolean | undefined;
-  let dryRun = false;
-  let notaryProfile = env.APPLE_NOTARY_PROFILE;
-
-  for (let index = 0; index < args.length; index++) {
-    const arg = args[index] ?? '';
-
-    if (arg === '--identity') {
-      identity = takeValue(args, index, arg);
-      index++;
-    } else if (arg === '--ad-hoc') {
-      adHoc = true;
-    } else if (arg === '--bundle-id') {
-      bundleId = takeValue(args, index, arg);
-      index++;
-    } else if (arg === '--output') {
-      output = resolve(takeValue(args, index, arg));
-      index++;
-    } else if (arg === '--derived-data') {
-      derivedData = resolve(takeValue(args, index, arg));
-      index++;
-    } else if (arg === '--payload') {
-      payload = resolve(takeValue(args, index, arg));
-      index++;
-    } else if (arg === '--notarize') {
-      if (notarize === false || dryRun) {
-        throw new Error('--notarize cannot be combined with --no-notarize or --dry-run.');
-      }
-
-      notarize = true;
-    } else if (arg === '--no-notarize' || arg === '--dry-run') {
-      if (notarize === true) {
-        throw new Error(`--notarize cannot be combined with ${arg}.`);
-      }
-
-      if (arg === '--dry-run') dryRun = true;
-
-      notarize = false;
-    } else if (arg === '--notary-profile') {
-      notaryProfile = takeValue(args, index, arg);
-      index++;
-    } else {
-      throw new Error(`Unknown option: ${arg}`);
-    }
-  }
-
-  const shouldNotarize = notarize ?? false;
 
   if (!identity && !adHoc) {
     throw new Error(
@@ -132,7 +87,7 @@ const parseBuildArgs = (args: readonly string[], env: NodeJS.ProcessEnv): BuildC
     );
   }
 
-  if (shouldNotarize && !identity) {
+  if (notarize && !identity) {
     throw new Error('Notarizing requires a Developer ID signing identity.');
   }
 
@@ -140,23 +95,23 @@ const parseBuildArgs = (args: readonly string[], env: NodeJS.ProcessEnv): BuildC
     kind: 'build',
     identity,
     adHoc,
-    bundleId,
-    output,
-    derivedData,
-    payload,
-    notarize: shouldNotarize,
+    bundleId: values['bundle-id'],
+    output: resolve(values.output),
+    derivedData: resolve(values['derived-data'] ?? keptDerivedData('visor-mac-release')),
+    payload: payload && resolve(payload),
+    notarize,
     dryRun,
-    notaryProfile,
+    notaryProfile: values['notary-profile'] ?? env.APPLE_NOTARY_PROFILE,
   };
 };
 
 export const parseMacReleaseArgs = (
-  args: readonly string[],
+  args: string[],
   env: NodeJS.ProcessEnv = process.env,
 ): ReleaseCommand => {
   if (args.includes('-h') || args.includes('--help')) return { kind: 'help' };
 
-  if (args[0] === 'notarize') return parseNotarizeArgs(args, env);
+  if (args[0] === 'notarize') return parseNotarizeArgs(args.slice(1), env);
 
   return parseBuildArgs(args, env);
 };

@@ -1,7 +1,8 @@
 import { expect, it } from 'bun:test';
 
 import { unfit } from './conditions';
-import { parseMachineState, worstState } from './machine-state';
+import { worstState } from './machine-state';
+import { parseMachineState } from './parse-machine-state';
 
 const state = (over: Partial<ReturnType<typeof quiet>> = {}) => ({ ...quiet(), ...over });
 

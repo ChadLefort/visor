@@ -263,6 +263,7 @@ const useOpenFile = (
   const readme = tabs.closed ? undefined : tree?.files.find((item) => README.test(item.path))?.path;
   // The last one opened may be the second pane's, which isn't where this one was.
   const active = tabs.active === split?.file ? (tabs.previous ?? tabs.active) : tabs.active;
+
   const kept =
     embedded && shown.directory === directory
       ? tabs.paths.find((path) => path === shown.file)

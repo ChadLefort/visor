@@ -175,6 +175,22 @@ const sweepIdleShells = (state: PaneShellState) => {
   }
 };
 
+const folderAndCommand = async (
+  place: PaneShellPlace,
+  state: PaneShellState,
+): Promise<{ folder: string; command?: string } | { error: string; status: 404 }> => {
+  if (place.kind !== 'vm') return { folder: await folderForPlace(place, state) };
+
+  const vm = (await state.listVms?.())?.find((entry) => entry.folder === place.folder);
+
+  if (!vm) return { error: `No VM belongs to ${place.folder}.`, status: 404 };
+
+  return {
+    folder: await directoryOrHome(vm.folder, state.home()),
+    command: vmSshCommand(vm.name),
+  };
+};
+
 export const createPaneShells = ({
   terminals,
   workingDirectory,
@@ -211,19 +227,9 @@ export const createPaneShells = ({
 
   return {
     start: async ({ place, host, agent = false }: StartPaneShell) => {
-      let folder: string;
-      let command: string | undefined;
+      const opening = await folderAndCommand(place, state);
 
-      if (place.kind === 'vm') {
-        const vm = (await state.listVms?.())?.find((entry) => entry.folder === place.folder);
-
-        if (!vm) return { error: `No VM belongs to ${place.folder}.`, status: 404 as const };
-
-        folder = await directoryOrHome(vm.folder, state.home());
-        command = vmSshCommand(vm.name);
-      } else {
-        folder = await folderForPlace(place, state);
-      }
+      if ('error' in opening) return opening;
 
       const error = capacityRefusal(state, openPaneShells(state).length, agent);
 
@@ -231,11 +237,11 @@ export const createPaneShells = ({
 
       const id = `pane-${randomBytes(8).toString('hex')}`;
 
-      state.waiting.set(id, { folder, since: now(), ...(command ? { command } : {}) });
+      state.waiting.set(id, { ...opening, since: now() });
       state.owners.set(id, { host, agent });
       timer ??= setInterval(sweep, SWEEP_EVERY_MS).unref();
 
-      return { id, folder };
+      return { id, folder: opening.folder };
     },
     list: (host: string): Promise<PaneShell[]> => listHostShells(state, host),
     sweep,

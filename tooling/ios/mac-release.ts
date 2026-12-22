@@ -2,8 +2,7 @@ import { cp, lstat, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'no
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 
-import { extractBackendPayload, installBackendPayload } from '@visor/app/desktop/backend-payload';
-import { stageDesktop } from '@visor/app/desktop/build-artifact';
+import { attachBackendPayload } from '@visor/app/desktop/attach-payload';
 import { readInfoPlist, writeInfoPlist } from '@visor/app/desktop/info-plist';
 import {
   notarizeAndStaple,
@@ -94,28 +93,6 @@ const stageBundleMetadata = async (app: string, bundleId: string, version: strin
   });
 };
 
-const attachBackendPayload = async (app: string, existingPayload?: string) => {
-  if (existingPayload) {
-    console.log(`Installing backend payload from ${existingPayload}...`);
-    await installBackendPayload(existingPayload, app);
-
-    return;
-  }
-
-  console.log('Staging backend payload...');
-
-  const payload = await realpath(await mkdtemp(join(tmpdir(), 'visor-mac-payload-')));
-  const staged = await stageDesktop();
-
-  try {
-    await extractBackendPayload(staged.app, payload);
-    await installBackendPayload(payload, app);
-  } finally {
-    await rm(staged.artifact, { recursive: true, force: true });
-    await rm(payload, { recursive: true, force: true });
-  }
-};
-
 const runNotarizeCommand = async (command: NotarizeCommand) => {
   const { target, notaryProfile } = command;
 
@@ -148,6 +125,8 @@ const runBuildCommand = async (command: BuildCommand) => {
   try {
     await cp(builtApp, app, { recursive: true, verbatimSymlinks: true });
     await stageBundleMetadata(app, command.bundleId, version);
+
+    console.log(`Adding the backend from ${command.payload ?? 'a fresh build'}...`);
     await attachBackendPayload(app, command.payload);
 
     console.log('Bundling Chromium (CEF)...');

@@ -95,7 +95,7 @@ export const EditSplitSchema = z.strictObject({ lines: SplitLinesSchema });
 
 export type EditSplit = z.infer<typeof EditSplitSchema>;
 
-export const RunSchema = z.object({
+const RunSchema = z.object({
   key: z.string(),
   line: LineIdSchema,
   title: z.string(),

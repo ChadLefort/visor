@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 
 import type { Ticket } from '../chats/ticket';
 import { generalTicket } from '../home/dashboard.fixture';
-import { RunSchema } from './orchestration';
+import { SplitSchema } from './orchestration';
 import cases from './run-detail.fixtures.json';
 import {
   orchestratorReason,
@@ -48,7 +48,7 @@ test('the Start button counts the conversations, or the ones a split under way a
 
 test("a run's line names its stage, a project apart from the orchestrator's, and why it waits", () => {
   for (const { run, where, stops, detail, status, label } of cases) {
-    const parsed = RunSchema.parse(run);
+    const [parsed] = SplitSchema.shape.runs.parse([run]);
 
     expect(runDetail(parsed, where, stops)).toBe(detail);
     expect<{ status: string; label: string }>(runStatus(parsed)).toEqual({ status, label });

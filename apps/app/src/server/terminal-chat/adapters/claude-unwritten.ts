@@ -81,16 +81,15 @@ export const queueHandedBackAt = (entries: readonly Entry[]) => {
   return last?.operation === 'popAll' ? String(last.timestamp) : undefined;
 };
 
-// oxlint-disable-next-line visor/comments -- how Claude Code writes its log
-// After some compactions Claude Code writes none of a turn's entries until the turn ends, which can be
-// hours. What it takes from its queue and what it sends the API it still records as they happen, so
-// those stand in until the entries come. A request sent afresh repeats messages already written.
-export const withUnwrittenTurn = <T extends Entry>(entries: readonly T[]): T[] => {
-  const written = new Set(entries.filter(isWritten).flatMap(marksOf));
-  const lastWritten = entries.findLastIndex(isWritten);
-  const sent = new Map<string, T>();
+const isFromClaude = ({ message }: Entry) => message.role === 'assistant';
+
+const sentContent = (entry: Entry, answered: ReadonlySet<string>) =>
+  isFromClaude(entry)
+    ? blocksOf(entry).filter(({ type, id }) => type !== 'tool_use' || answered.has(id))
+    : resultsOf(blocksOf(entry));
+
+const queueStandIns = <T extends Entry>(shown: T[]) => {
   const taken = new Map<string, T>();
-  const shown: T[] = [];
 
   const place = (id: string, entry: T) => {
     const standIn = taken.get(id);
@@ -101,18 +100,44 @@ export const withUnwrittenTurn = <T extends Entry>(entries: readonly T[]): T[] =
     shown.push(entry);
   };
 
-  const placeMidTurn = (blocks: readonly Block[]) => {
-    for (const { text, images } of midTurnMessages(blocks)) {
-      const [id, standIn] = [...taken].find(([, { content }]) => text.startsWith(content)) ?? [];
+  return {
+    place,
+    take: (entry: T) => {
+      const standIn = {
+        ...entry,
+        type: 'user',
+        uuid: entry.commandUuid,
+        message: { ...entry.message, content: messageBlocks(entry.content) },
+      };
 
-      if (!id || !standIn) continue;
+      taken.set(standIn.uuid, standIn);
+      shown.push(standIn);
+    },
+    placeSent: (entry: T) => {
+      for (const { text, images } of midTurnMessages(blocksOf(entry))) {
+        const [id, standIn] = [...taken].find(([, { content }]) => text.startsWith(content)) ?? [];
 
-      place(id, {
-        ...standIn,
-        message: { ...standIn.message, content: messageBlocks(standIn.content, images) },
-      });
-    }
+        if (!id || !standIn) continue;
+
+        place(id, {
+          ...standIn,
+          message: { ...standIn.message, content: messageBlocks(standIn.content, images) },
+        });
+      }
+    },
   };
+};
+
+// oxlint-disable-next-line visor/comments -- how Claude Code writes its log
+// After some compactions Claude Code writes none of a turn's entries until the turn ends, which can be
+// hours. What it takes from its queue and what it sends the API it still records as they happen, so
+// those stand in until the entries come. A request sent afresh repeats messages already written.
+export const withUnwrittenTurn = <T extends Entry>(entries: readonly T[]): T[] => {
+  const written = new Set(entries.filter(isWritten).flatMap(marksOf));
+  const lastWritten = entries.findLastIndex(isWritten);
+  const sent = new Map<string, T>();
+  const shown: T[] = [];
+  const queue = queueStandIns(shown);
 
   const placeRequest = (request: T) => {
     const messages = request.tail.flatMap((hash) => sent.get(hash) ?? []);
@@ -121,26 +146,21 @@ export const withUnwrittenTurn = <T extends Entry>(entries: readonly T[]): T[] =
     const answered = new Set(fresh.flatMap(blocksOf).map(({ tool_use_id: id }) => id));
 
     for (const entry of fresh) {
-      const blocks = blocksOf(entry);
-      const says = entry.message.role === 'assistant';
-
-      const content = says
-        ? blocks.filter(({ type, id }) => type !== 'tool_use' || answered.has(id))
-        : resultsOf(blocks);
+      const content = sentContent(entry, answered);
 
       for (const mark of marksOf(entry)) written.add(mark);
 
       if (content.length > 0) {
         shown.push({
           ...entry,
-          type: says ? 'assistant' : 'user',
+          type: isFromClaude(entry) ? 'assistant' : 'user',
           uuid: entry.hash,
           thinkingDisplay: request.params.thinking.display,
           message: { ...entry.message, content },
         });
       }
 
-      if (!says) placeMidTurn(blocks);
+      if (!isFromClaude(entry)) queue.placeSent(entry);
     }
   };
 
@@ -150,21 +170,11 @@ export const withUnwrittenTurn = <T extends Entry>(entries: readonly T[]): T[] =
     } else if (entry.type === 'api-request') {
       if (index > lastWritten) placeRequest(entry);
     } else if (entry.reason === 'absorbed_mid_turn' && !HARNESS_MESSAGE.test(entry.content)) {
-      const { commandUuid: uuid } = entry;
-
-      const standIn = {
-        ...entry,
-        type: 'user',
-        uuid,
-        message: { ...entry.message, content: messageBlocks(entry.content) },
-      };
-
-      taken.set(uuid, standIn);
-      shown.push(standIn);
+      queue.take(entry);
     } else {
       const id = entry.attachment.source_uuid;
 
-      place(id, id ? { ...entry, uuid: id } : entry);
+      queue.place(id, id ? { ...entry, uuid: id } : entry);
     }
   });
 
