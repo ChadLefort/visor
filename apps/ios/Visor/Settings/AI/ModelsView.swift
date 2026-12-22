@@ -269,7 +269,7 @@ struct ModelDefaultsSection: View {
           set: { on in
             Task {
               await store.save(
-                app.client, now: on ? [:] : [.summarizeEarly: .bool(false)], remove: on ? [.summarizeEarly] : [])
+                app.queries, now: on ? [:] : [.summarizeEarly: .bool(false)], remove: on ? [.summarizeEarly] : [])
             }
           }
         ))
