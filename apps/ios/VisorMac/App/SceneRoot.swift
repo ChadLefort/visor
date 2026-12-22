@@ -24,6 +24,23 @@ extension View {
   func sceneRoot(_ app: AppModel) -> some View {
     modifier(SceneRoot(app: app))
   }
+
+  // oxlint-disable-next-line visor/comments -- a hosting view loses what it inherits once it leaves the window
+  /// What any of the app's views may read. A hosted view needs it handed over too: it only inherits these while it's in
+  /// the window, and SwiftUI may still draw it after that.
+  func sceneObjects(_ app: AppModel) -> some View {
+    let drawers = DrawerWidths.shared
+
+    return environment(app)
+      .environment(drawers)
+      .environment(\.drawerSlide, drawers.slideState)
+      .environment(\.desktopLayout, DesktopLayout.shared)
+      .environment(Keyboard.shared)
+      .environment(VimFocus.shared)
+      .environment(MarkdownFocus.shared)
+      .environment(PaneStore.shared)
+      .environment(TalkPanel.shared)
+  }
 }
 
 private struct SceneRoot: ViewModifier {
@@ -31,22 +48,11 @@ private struct SceneRoot: ViewModifier {
   @Environment(\.openWindow) private var openWindow
 
   func body(content: Content) -> some View {
-    let drawers = DrawerWidths.shared
-    let keyboard = Keyboard.shared
-
     content
-      .environment(app)
-      .environment(drawers)
-      .environment(\.drawerSlide, drawers.slideState)
-      .environment(\.desktopLayout, DesktopLayout.shared)
-      .environment(keyboard)
-      .environment(VimFocus.shared)
-      .environment(MarkdownFocus.shared)
-      .environment(PaneStore.shared)
-      .environment(TalkPanel.shared)
+      .sceneObjects(app)
       .tint(Palette.accent)
       .preferredColorScheme(ThemeStore.shared.theme.light ? .light : .dark)
       .onAppear { MainWindowOpener.open = { openWindow(id: VisorWindow.main) } }
-      .onChange(of: app.dashboard?.keyPreferences, initial: true) { keyboard.load(app.dashboard) }
+      .onChange(of: app.dashboard?.keyPreferences, initial: true) { Keyboard.shared.load(app.dashboard) }
   }
 }

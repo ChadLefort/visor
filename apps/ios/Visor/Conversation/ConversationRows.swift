@@ -65,7 +65,11 @@ struct ConversationRows: View {
 
   private func rowContent(_ entry: TranscriptEntry) -> some View {
     TranscriptEntryView(entry: entry, model: model, restore: restore)
-      .environment(app)
+      #if os(macOS)
+        .sceneObjects(app)
+      #else
+        .environment(app)
+      #endif
       .environment(model)
       .environment(scroll)
       .environment(voice)
