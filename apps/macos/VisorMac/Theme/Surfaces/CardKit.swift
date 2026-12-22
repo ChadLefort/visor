@@ -44,6 +44,28 @@ extension View {
   }
 }
 
+struct RowGroup<Content: View>: View {
+  let inset: CGFloat
+  @ViewBuilder let content: Content
+
+  var body: some View {
+    VStack(spacing: 0) {
+      Group(subviews: content) { rows in
+        ForEach(rows) { row in
+          if row.id != rows.first?.id {
+            Rectangle().fill(CardLook.hairline).frame(height: 1).padding(.leading, inset)
+              .padding(.trailing, Space.rowX)
+          }
+
+          row
+        }
+      }
+    }
+    .boardCard()
+    .padding(.top, Space.headingGap)
+  }
+}
+
 struct CardTitle<Icon: View>: View {
   let title: String
   var count: String?
@@ -275,10 +297,6 @@ struct BoardCard<Link: View, Content: View>: View {
       link.cardAction()
     }
   }
-}
-
-extension EnvironmentValues {
-  @Entry var asideSections = false
 }
 
 extension BoardCard where Link == EmptyView {

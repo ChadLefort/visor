@@ -177,7 +177,10 @@ struct KeyCommands {
   private func tabStep(_ by: Int) -> KeyCommand {
     if onCode, CodeSession.focused.editor.tabs.count > 1 { return code(by > 0 ? .nextTab : .previousTab) }
 
-    return KeyCommand(doing: .run { if !VimTabs.shared.step(by, in: window) { go(by).run() } })
+    return KeyCommand(
+      doing: .run {
+        if !VimTabs.shared.step(by, in: window, area: { VimFocus.shared.area(of: $0, in: window) }) { go(by).run() }
+      })
   }
 
   var window: NSWindow? { PaneStore.shared.canvas?.window ?? PaneWindows.main ?? NSApp.keyWindow }

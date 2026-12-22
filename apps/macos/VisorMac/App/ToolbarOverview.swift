@@ -74,7 +74,6 @@ struct ToolbarOverview: View {
 extension EnvironmentValues {
   // oxlint-disable-next-line visor/comments -- the web's page-columns breakpoint, carried in the contract
   /// The page column is narrower than the web's single-column breakpoint, so toolbar chips drop their words.
-  @Entry var toolbarNarrow = false
   @Entry var toolbarRoomy = false
 }
 

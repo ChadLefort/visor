@@ -3,17 +3,6 @@ import Observation
 import SwiftUI
 import VisorKit
 
-enum VimArea: Hashable, Sendable {
-  case rail
-  case sidebar
-  case pane(PaneID)
-  case content
-  case inspector
-  case drawer
-  case popover
-  case toolbar
-}
-
 @Observable
 final class VimFocus {
   static let shared = VimFocus()
@@ -308,96 +297,17 @@ final class VimFocus {
   }
 }
 
-extension View {
-  func vimArea(_ area: VimArea, dims: Bool = true) -> some View {
-    modifier(VimAreaModifier(area: area, dims: dims))
-  }
+extension VimFocus: VimKeys {
+  var on: Bool { Keyboard.shared.preferences.vim }
+  var map: KeyMap { Keyboard.shared.preferences.keys }
+  var mode: PromptMode { TextVim.shared.mode }
+  var pending: String { TextVim.shared.pending }
 
-  func vimLandingDim(_ area: VimArea) -> some View {
-    modifier(VimLandingDimModifier(area: area))
-  }
-}
+  func moved() { keyboardActed(in: NSApp.keyWindow, lift: true) }
 
-extension EnvironmentValues {
-  @Entry var vimArea: VimArea? = nil
-}
+  func focusChanged() { syncResponder() }
 
-private struct VimAreaModifier: ViewModifier {
-  let area: VimArea
-  let dims: Bool
+  func register(_ field: TextVimAnchorView) { TextVim.shared.registerAnchor(field) }
 
-  func body(content: Content) -> some View {
-    content
-      .background { VimAreaAnchor(area: area) }
-      .environment(\.vimArea, area)
-      .modifier(ConditionalDim(area: area, enabled: dims))
-  }
-}
-
-private struct ConditionalDim: ViewModifier {
-  let area: VimArea
-  let enabled: Bool
-
-  @ViewBuilder
-  func body(content: Content) -> some View {
-    if enabled { content.vimLandingDim(area) } else { content }
-  }
-}
-
-private struct VimLandingDimModifier: ViewModifier {
-  let area: VimArea
-  @Environment(VimFocus.self) private var vimFocus
-  @Environment(\.accessibilityReduceMotion) private var still
-
-  func body(content: Content) -> some View {
-    let dimmed = vimFocus.isDimmed(area)
-    let landing = VimLanding.shared
-
-    content
-      .opacity(dimmed ? landing.opacity : 1)
-      .animation(still ? nil : .easeInOut(duration: landing.duration), value: dimmed)
-  }
-}
-
-private struct VimAreaAnchor: NSViewRepresentable {
-  let area: VimArea
-  @Environment(VimFocus.self) private var vimFocus
-
-  func makeNSView(context: Context) -> VimAreaAnchorView { VimAreaAnchorView(area: area, focus: vimFocus) }
-
-  func updateNSView(_ view: VimAreaAnchorView, context: Context) { view.setArea(area) }
-}
-
-final class VimAreaAnchorView: NSView {
-  private(set) var area: VimArea
-  private let focus: VimFocus
-
-  init(area: VimArea, focus: VimFocus) {
-    self.area = area
-    self.focus = focus
-    super.init(frame: .zero)
-  }
-
-  @available(*, unavailable)
-  required init?(coder: NSCoder) { nil }
-
-  override func hitTest(_ point: NSPoint) -> NSView? { nil }
-
-  func setArea(_ next: VimArea) {
-    guard next != area else { return }
-
-    area = next
-
-    if window != nil { focus.register(self, for: area) }
-  }
-
-  override func viewDidMoveToWindow() {
-    super.viewDidMoveToWindow()
-
-    if window != nil {
-      focus.register(self, for: area)
-    } else {
-      focus.unregister(self)
-    }
-  }
+  func unregister(_ field: TextVimAnchorView) { TextVim.shared.unregisterAnchor(field) }
 }

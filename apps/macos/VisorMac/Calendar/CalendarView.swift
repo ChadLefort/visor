@@ -241,16 +241,6 @@ struct CalendarView: View {
   }
 }
 
-extension Calendar {
-  static var desk: Calendar {
-    var calendar = Calendar.current
-
-    calendar.firstWeekday = 2
-
-    return calendar
-  }
-}
-
 private struct CalendarSteps: View {
   @Environment(\.toolbarItemSpaced) private var spaced
   let mode: CalendarMode
