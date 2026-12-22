@@ -344,12 +344,9 @@ extension PaneCanvasView {
     store.isResizingDivider = false
     PaneDividerOverlay.shared.setSuppressesEdge(false)
 
-    if let finalShare {
-      let wasAnimating = store.animates
-
-      store.animates = false
+    if let finalShare, store.shown.id == live.workspace.id, store.shown.root == live.workspace.root {
+      workspace?.resize(live.divider, to: finalShare)
       store.resize(live.divider, to: finalShare)
-      store.animates = wasAnimating
     }
 
     PaneDividerOverlay.shared.didEndResize()

@@ -32,7 +32,7 @@ struct PaneCanvas: NSViewRepresentable {
   }
 
   func updateNSView(_ canvas: PaneCanvasView, context: Context) {
-    canvas.show(workspace, models: models, animated: PaneStore.shared.animates && !still)
+    canvas.show(workspace, models: models, animated: !still)
   }
 }
 
@@ -53,7 +53,6 @@ final class PaneCanvasView: NSView {
   private var monitor: Any?
   private var wantsKeys: PaneID?
   private var laid = CGSize.zero
-  private var recent: [String] = []
 
   init(store: PaneStore, environment: PaneEnvironment) {
     self.store = store
@@ -134,12 +133,13 @@ final class PaneCanvasView: NSView {
         .map { ($0.key, $0.value.visualFrame) })
 
     workspace = next
-    recent = ([next.id] + recent.filter { $0 != next.id }).prefix(Self.kept).map(\.self)
 
+    let tabbed = Set(store.workspaces.flatMap(\.panes))
     var departing: [PaneContainerView] = []
 
-    for (pane, host) in hosts
-    where models[pane] !== host.model || store.floats(pane) || !keeps(pane) {
+    // oxlint-disable-next-line visor/comments -- a hidden NSHostingView keeps its whole SwiftUI tree alive
+    // A tab left behind keeps its panes' pages, so going back to it builds nothing.
+    for (pane, host) in hosts where models[pane] !== host.model || !tabbed.contains(pane) {
       hosts[pane] = nil
 
       if animated, before?.id == next.id, models[pane] == nil, host.superview === self, !host.isHidden {
@@ -180,17 +180,6 @@ final class PaneCanvasView: NSView {
       giveKeys(to: pane)
     }
   }
-
-  // oxlint-disable-next-line visor/comments -- a hidden NSHostingView keeps its whole SwiftUI tree alive
-  /// A workspace left behind keeps its panes' views, pages and all, for as long as it is one of the last few
-  /// shown. An older one's are let go, and made again from their models when it is shown.
-  private func keeps(_ pane: PaneID) -> Bool {
-    guard let home = store.workspaces.first(where: { $0.panes.contains(pane) }) else { return false }
-
-    return recent.contains(home.id)
-  }
-
-  private static let kept = 4
 
   func rememberKeys() {
     guard let pane = workspace?.focused, let host = hosts[pane], let responder = window?.firstResponder as? NSView,
