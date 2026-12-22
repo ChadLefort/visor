@@ -84,7 +84,7 @@ export const openChat = async (
   };
 
   const until = async <T,>(ready: (frame: string) => T | undefined | false) => {
-    for (let draw = 0; draw < DRAWS; draw += 1) {
+    for (let draw = 0; draw < DRAWS; draw += queryClient.isFetching() ? 0 : 1) {
       const found = ready(await drawn());
 
       if (found) return found;
@@ -117,7 +117,7 @@ export const openChat = async (
     sent: (action: string) =>
       until(() => backend.sent.find((entry) => entry.path === `${path}/${action}`)?.body),
     wasSent: (action: string) => backend.sent.some((entry) => entry.path === `${path}/${action}`),
-    press: (key: string, modifiers?: { ctrl?: boolean }) =>
+    press: (key: string, modifiers?: { ctrl?: boolean; meta?: boolean }) =>
       act(async () => setup.mockInput.pressKey(key, modifiers)),
     type: (text: string) => act(async () => setup.mockInput.typeText(text)),
     enter: () => act(async () => setup.mockInput.pressEnter()),

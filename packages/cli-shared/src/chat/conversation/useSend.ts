@@ -3,11 +3,15 @@ import { useToast } from '@visor/cli-shared/components/Toast';
 import { copyText } from '@visor/cli-shared/hooks/useSelectionClipboard';
 import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
+import type { FileMention } from '@visor/shared/code/file-mentions';
 import { parseCommand } from '@visor/shared/composer/slash-commands';
 
+import { conversationPath } from '../backend/actions';
 import type { ConversationActions } from '../backend/actions';
 import { chatCommands } from '../composer/chat-commands';
-import { useChatStore } from '../screen/store';
+import { useModelCatalog } from '../palette/useModelCatalog';
+import { useChat, useChatStore } from '../screen/store';
+import { useSkills } from '../suggestions/useSkills';
 import { useRun } from './useRun';
 
 type SendOptions = {
@@ -25,6 +29,9 @@ export const useSend = ({ snapshot, agent, actions, draftKey, leave }: SendOptio
   const store = useChatStore();
   const run = useRun();
   const { toast } = useToast();
+  const slashing = useChat((state) => (state.drafts[draftKey] ?? '').startsWith('/'));
+  const skills = useSkills(slashing);
+  const catalog = useModelCatalog(`${conversationPath(snapshot.ticket.key)}/models`, slashing).data;
 
   const commands = agent
     ? []
@@ -39,15 +46,23 @@ export const useSend = ({ snapshot, agent, actions, draftKey, leave }: SendOptio
           toast('Copied the last reply.');
         },
         quit: leave,
+        skills,
+        models: catalog?.models ?? [],
       });
 
-  const send = (text: string) => {
+  const send = (text: string, files: FileMention[] = []) => {
     const deliver = (action: () => Promise<unknown>) =>
-      run(action, () => {
-        const { drafts, draft } = store.getState();
+      run(
+        async () => {
+          await action();
+          store.getState().unstash(draftKey);
+        },
+        () => {
+          const { drafts, draft } = store.getState();
 
-        if (!drafts[draftKey]) draft(draftKey, text);
-      });
+          if (!drafts[draftKey]) draft(draftKey, text);
+        },
+      );
 
     if (agent) return deliver(() => actions.steer(agent.id, text));
 
@@ -59,7 +74,7 @@ export const useSend = ({ snapshot, agent, actions, draftKey, leave }: SendOptio
 
     if (command) return deliver(() => actions.shell(command, mark === '!'));
 
-    deliver(() => actions.send(text));
+    deliver(() => actions.send(text, files));
   };
 
   return { commands, send };

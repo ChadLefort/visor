@@ -1,13 +1,14 @@
 import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
+import { conversationDirectory } from '@visor/shared/code/file-mentions';
 import { suggestedReplies } from '@visor/shared/composer/suggested-replies';
 
 import { conversationPath } from '../backend/actions';
 import type { ConversationActions } from '../backend/actions';
 import { Composer } from '../composer/Composer';
-import { useChat, useChatStore } from '../screen/store';
+import { draftKeyOf, useChat, useChatStore } from '../screen/store';
 import { SuggestedReplies } from '../suggestions/SuggestedReplies';
-import { useMentions } from '../suggestions/useMentions';
+import { useMentionSources } from '../suggestions/useMentionSources';
 import type { ChatLayout } from '../window/layout';
 import { Asking } from './Asking';
 import type { ConversationView } from './conversation-view';
@@ -43,9 +44,15 @@ export const Composing = ({ snapshot, view, agent, actions, layout, leave }: Com
   const run = useRun();
   const { permission, ticket } = snapshot;
   const { running } = view.source;
-  const draftKey = agent ? `${ticket.key}/${agent.id}` : ticket.key;
+  const draftKey = draftKeyOf({ key: ticket.key, agent: agent?.id });
   const draft = useChat((state) => state.drafts[draftKey] ?? '');
-  const mentions = useMentions(`${conversationPath(ticket.key)}/agent-definitions`, view.agents);
+
+  const mentions = useMentionSources({
+    place: { chat: ticket.key, agents: view.agents },
+    models: `${conversationPath(ticket.key)}/models`,
+    wanted: !agent && draft.includes('@'),
+  });
+
   const parts = useStatusParts({ snapshot, agent });
   const { commands, send } = useSend({ snapshot, agent, actions, draftKey, leave });
   const offer = agent || running ? undefined : offeredReplies(snapshot, draft);
@@ -71,7 +78,9 @@ export const Composing = ({ snapshot, view, agent, actions, layout, leave }: Com
         draftKey={draftKey}
         placeholder={placeholder(running, agent)}
         parts={parts}
-        sources={{ commands, mentions: agent ? [] : mentions }}
+        sources={
+          agent ? { commands } : { commands, mentions, folder: conversationDirectory(ticket) }
+        }
         replies={offer?.replies}
         width={layout.columnWidth}
         tall={layout.tall}

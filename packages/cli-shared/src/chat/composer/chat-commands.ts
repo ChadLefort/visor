@@ -3,14 +3,19 @@ import { isChat, stageNameOf } from '@visor/shared/chats/ticket';
 import {
   fillSlashTemplate,
   readThinkingCommand,
+  skillCommands,
   SLASH_COMMANDS,
 } from '@visor/shared/composer/slash-commands';
 import type { SlashCommand } from '@visor/shared/composer/slash-commands';
 import { BRANCH_NAME } from '@visor/shared/github/github';
-import type { AgentSettings } from '@visor/shared/models/model-options';
+import type { AgentSettings, ModelOption } from '@visor/shared/models/model-options';
+import { findModel } from '@visor/shared/models/model-search';
+import { settingsForModel } from '@visor/shared/models/model-settings';
+import { skillCommand } from '@visor/shared/skills/skill-block';
 
 import type { ConversationActions } from '../backend/actions';
 import type { ChatStore } from '../screen/store';
+import type { Skill } from '../suggestions/useSkills';
 
 type ChatCommandOptions = {
   snapshot: ConversationSnapshot;
@@ -20,6 +25,8 @@ type ChatCommandOptions = {
   say: (message: string) => void;
   copy: (text: string) => void;
   quit: () => void;
+  skills: readonly Skill[];
+  models: readonly ModelOption[];
 };
 
 const settingsOf = ({ model, thinkingLevel, fast }: ConversationSnapshot['agent']) =>
@@ -67,7 +74,7 @@ const workflowCommands = ({ snapshot, actions, run }: ChatCommandOptions): Slash
   ];
 };
 
-const modelCommands = ({ snapshot, actions, store, run, say }: ChatCommandOptions) => {
+const modelCommands = ({ snapshot, actions, store, run, say, models }: ChatCommandOptions) => {
   const { agent } = snapshot;
 
   const commands: SlashCommand[] = [
@@ -87,8 +94,15 @@ const modelCommands = ({ snapshot, actions, store, run, say }: ChatCommandOption
     },
     {
       name: 'model',
+      argument: '[model]',
       description: `${SLASH_COMMANDS.model.description} (now ${agent.model.name})`,
-      run: () => store.getState().open('model'),
+      run: (typed) => {
+        const model = findModel(models, typed);
+        const settings = model && settingsForModel(model, agent.thinkingLevel);
+
+        if (settings) run(() => actions.settings(settings));
+        else store.getState().open('model');
+      },
     },
   ];
 
@@ -107,7 +121,7 @@ const modelCommands = ({ snapshot, actions, store, run, say }: ChatCommandOption
 };
 
 export const chatCommands = (options: ChatCommandOptions): SlashCommand[] => {
-  const { snapshot, actions, store, run, copy, quit } = options;
+  const { snapshot, actions, store, run, copy, quit, skills } = options;
   const { ticket } = snapshot;
 
   const lastReply = snapshot.messages.findLast(
@@ -122,6 +136,19 @@ export const chatCommands = (options: ChatCommandOptions): SlashCommand[] => {
       ...SLASH_COMMANDS.todo,
       run: (subject) => {
         if (subject) run(() => actions.todo(subject));
+      },
+    },
+    {
+      name: 'btw',
+      ...SLASH_COMMANDS.btw,
+      run: (question) => {
+        if (!question) return;
+
+        run(async () => {
+          const { key } = await actions.aside(question, ticket.repository);
+
+          store.getState().openChat(key);
+        });
       },
     },
     {
@@ -148,5 +175,8 @@ export const chatCommands = (options: ChatCommandOptions): SlashCommand[] => {
     { name: 'theme', description: 'Change the theme', run: () => store.getState().open('theme') },
     { name: 'keys', description: 'Show the keys', run: () => store.getState().setLeader(true) },
     { name: 'quit', description: 'Leave, and let the chat carry on', run: quit },
+    ...skillCommands(skills, (name, request) =>
+      run(() => actions.send(skillCommand(name, request))),
+    ),
   ];
 };

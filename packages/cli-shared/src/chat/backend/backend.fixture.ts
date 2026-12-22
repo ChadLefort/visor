@@ -5,6 +5,14 @@ import { createChatBackend } from './client';
 
 const COOKIE = 'visor.session=fixture';
 
+const PLAIN_CODE = {
+  language: 'text',
+  theme: 'dark-plus',
+  background: '#1e1e1e',
+  colors: [],
+  lines: [],
+};
+
 type Stream = {
   send: (event: string, data: unknown) => void;
   end: () => void;
@@ -30,7 +38,8 @@ const eventStream = (opened: (stream: Stream) => void) => {
   );
 };
 
-export const fixtureBackend = (answers: Record<string, unknown> = {}) => {
+export const fixtureBackend = (given: Record<string, unknown> = {}) => {
+  const answers: Record<string, unknown> = { '/api/code/highlight': PLAIN_CODE, ...given };
   const claims = new Set<string>();
   const sent: Sent[] = [];
   const values = new Map<string, unknown>();

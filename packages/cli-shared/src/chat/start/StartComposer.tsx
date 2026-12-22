@@ -9,12 +9,15 @@ import { modelParts } from '../composer/conversation-parts';
 import type { StatusPart } from '../composer/status-parts';
 import { NEW_CHAT_DRAFT, useChat, useChatStore } from '../screen/store';
 import type { ChatState } from '../screen/store';
-import { useMentions } from '../suggestions/useMentions';
+import { useMentionSources } from '../suggestions/useMentionSources';
+import { useSkills } from '../suggestions/useSkills';
 import { Hints } from '../window/Hints';
 import type { Hint } from '../window/Hints';
+import { stashHint } from '../window/stash-hint';
 import type { ChatPlace } from './place';
 import { startCommands } from './start-commands';
 import type { NewChat } from './useNewChat';
+import { START_MODELS } from './useStartAgent';
 
 const placePart = (
   hex: CliColors,
@@ -49,6 +52,7 @@ const startHints = (state: ChatState, hasRecent: boolean): Hint[] => {
       ? [{ key: 'ctrl+k', label: 'Recent chats', run: () => focus('transcript') }]
       : []),
     { key: 'ctrl+p', label: 'Go to', run: () => open('palette') },
+    ...stashHint(state),
     { key: '/', label: 'Commands' },
     mode === 'insert' ? { key: 'shift+enter', label: 'New line' } : { key: 'space', label: 'Keys' },
   ];
@@ -64,10 +68,13 @@ const useStartCommands = (chat: NewChat, leave: () => void) => {
   const store = useChatStore();
   const { toast } = useToast();
   const { settings, choose } = chat;
+  const slashing = useChat((state) => (state.drafts[NEW_CHAT_DRAFT] ?? '').startsWith('/'));
+  const skills = useSkills(slashing);
 
   return startCommands({
     store,
     chat,
+    skills,
     onThinking: (thinkingLevel) => {
       if (settings) choose({ ...settings, thinkingLevel });
     },
@@ -98,10 +105,13 @@ export const StartComposer = ({
   const { agent, start } = chat;
   const { focus, open } = store.getState();
 
-  const mentions = useMentions(
-    `/api/agent-definitions?${new URLSearchParams({ project: place.repository })}`,
-    [],
-  );
+  const wanted = useChat((state) => (state.drafts[NEW_CHAT_DRAFT] ?? '').includes('@'));
+
+  const mentions = useMentionSources({
+    place: { project: place.repository },
+    models: START_MODELS,
+    wanted,
+  });
 
   const models = agent
     ? modelParts(hex, agent, {
@@ -118,15 +128,15 @@ export const StartComposer = ({
         draftKey={NEW_CHAT_DRAFT}
         placeholder={`What should change in ${place.name}?`}
         parts={[placePart(hex, place, chat), ...models]}
-        sources={{ commands, mentions }}
+        sources={{ commands, mentions, folder: place.repository }}
         width={width}
         tall={tall}
-        onSend={(text) => {
+        onSend={(text, files) => {
           const typed = parseCommand(commands, text);
 
           if (typed) return typed.command.run(typed.argument);
 
-          start(text);
+          start(text, files);
         }}
         onEscape={() => {}}
         onUp={() => {

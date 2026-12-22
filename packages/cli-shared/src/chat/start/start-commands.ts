@@ -1,14 +1,21 @@
 import type { AgentChoice } from '@visor/shared/chats/conversation';
-import { readThinkingCommand, SLASH_COMMANDS } from '@visor/shared/composer/slash-commands';
+import {
+  readThinkingCommand,
+  skillCommands,
+  SLASH_COMMANDS,
+} from '@visor/shared/composer/slash-commands';
 import type { SlashCommand } from '@visor/shared/composer/slash-commands';
 import type { ThinkingLevel } from '@visor/shared/models/model-options';
+import { skillCommand } from '@visor/shared/skills/skill-block';
 
 import type { ChatStore } from '../screen/store';
+import type { Skill } from '../suggestions/useSkills';
 import type { NewChat } from './useNewChat';
 
 type StartCommandOptions = {
   store: ChatStore;
-  chat: Pick<NewChat, 'agent' | 'worktree' | 'toggleWorktree'>;
+  chat: Pick<NewChat, 'agent' | 'worktree' | 'toggleWorktree' | 'start'>;
+  skills: readonly Skill[];
   onThinking: (level: ThinkingLevel) => void;
   say: (message: string) => void;
   quit: () => void;
@@ -16,7 +23,8 @@ type StartCommandOptions = {
 
 export const startCommands = ({
   store,
-  chat: { agent, worktree, toggleWorktree },
+  chat: { agent, worktree, toggleWorktree, start },
+  skills,
   onThinking,
   say,
   quit,
@@ -56,5 +64,6 @@ export const startCommands = ({
           },
         ]
       : []),
+    ...skillCommands(skills, (name, request) => start(skillCommand(name, request))),
   ];
 };

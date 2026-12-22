@@ -57,7 +57,8 @@ A new chat works in the folder you're in. Type `/worktree`, or click the branch 
 
 The window has the conversation in the middle, your chats on the left and the details panel on the right. The panels open by themselves when there's room, chats from 150 columns and details from about 100. In a smaller window they open over the conversation.
 
-- **Tool calls.** Each one is a line. Press `Enter` or click it to see what it ran and what came back. `O` opens or closes all of them.
+- **Message box.** Markdown and `!` commands are colored as you type, and `Shift-Enter` carries on a list, checkbox or quote. `@` names a file, a linked Visor, a subagent, a model, a workflow or a council. `/skill:` runs a skill, and `/btw` asks a side question in a chat of its own.
+- **Tool calls.** Each one is a line. Press `Enter` or click it to see what it ran and what came back, with commands, files and output in color. `O` opens or closes all of them.
 - **Details.** `Ctrl-D` shows or hides the panel. `H` and `L` switch between Details, Changes and History, and `Enter` on a changed file opens its diff.
 - **Status line.** Click the model or thinking level to change it. Click the context or an account limit to see what fills the context and when each limit resets.
 - **Subagents.** They're listed above the message box while they work. Open one to read its conversation, steer it, or resume it once it's done.
@@ -67,7 +68,8 @@ The window has the conversation in the middle, your chats on the left and the de
 | Key                          | What it does                                    |
 | ---------------------------- | ----------------------------------------------- |
 | `Enter`, `Shift-Enter`       | Send, or add a line                             |
-| `/`, `@`, `!`                | Commands, subagents, run a shell command        |
+| `/`, `@`, `!`                | Commands, mentions, run a shell command         |
+| `Alt-S`                      | Set the message aside, or bring it back         |
 | `Tab`                        | Put a suggested reply in the message box        |
 | `Ctrl-C`                     | Clear the message, stop the reply, or leave     |
 | `Ctrl-P`                     | Search chats and commands                       |
@@ -76,7 +78,7 @@ The window has the conversation in the middle, your chats on the left and the de
 | `Esc`                        | Vim keys in the message box, `i` to write again |
 | `Space`                      | Every other key, outside the message box        |
 
-Leaving doesn't stop anything. Your chats keep running in Visor, and `visor chat --continue` picks up the last one. Images, side chats, councils and splits need the app.
+Leaving doesn't stop anything. Your chats keep running in Visor, and `visor chat --continue` picks up the last one. Images, dictation, council results and splits need the app.
 
 ## Commands
 

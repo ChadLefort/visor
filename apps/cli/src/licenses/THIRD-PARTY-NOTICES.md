@@ -6,7 +6,7 @@ This file lists the third-party software in the `visor` CLI, with the licence te
 
 | Licence | Components |
 | --- | --- |
-| MIT | 73 |
+| MIT | 74 |
 | Apache-2.0 | 11 |
 | ISC | 7 |
 | BSD-3-Clause | 5 |
@@ -57,6 +57,7 @@ This file lists the third-party software in the `visor` CLI, with the licence te
 | diff | 8.0.4 | BSD-3-Clause | Copyright (c) 2009-2015, Kevin Decker <kpdecker@gmail.com> |
 | diff | 9.0.0 | BSD-3-Clause | Copyright (c) 2009-2015, Kevin Decker <kpdecker@gmail.com> |
 | ecdsa-sig-formatter | 1.0.11 | Apache-2.0 | Copyright 2015 D2L Corporation |
+| escape-string-regexp | 5.0.0 | MIT | Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com) |
 | eventsource-parser | 4.1.3 | MIT | Copyright (c) 2026 Espen Hovlandsdal <espen@hovlandsdal.com> |
 | execa | 10.2.1 | MIT | Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com) |
 | extend | 3.0.2 | MIT | Copyright (c) 2014 Stefan Thomas |
@@ -2153,7 +2154,7 @@ Apache License
    limitations under the License.
 ~~~~
 
-### @sindresorhus/merge-streams 4.0.0, chalk 6.0.0, chalk 6.0.1, execa 10.2.1, figures 6.1.0, get-east-asian-width 1.6.0, get-stream 9.0.1, is-plain-obj 4.1.0, is-stream 4.0.1, is-unicode-supported 2.1.0, npm-run-path 6.0.0, parse-ms 4.0.0, path-key 4.0.0, pretty-ms 9.3.1, strip-final-newline 4.0.0, unicorn-magic 0.3.0, which-command 0.1.0, yoctocolors 2.2.0
+### @sindresorhus/merge-streams 4.0.0, chalk 6.0.0, chalk 6.0.1, escape-string-regexp 5.0.0, execa 10.2.1, figures 6.1.0, get-east-asian-width 1.6.0, get-stream 9.0.1, is-plain-obj 4.1.0, is-stream 4.0.1, is-unicode-supported 2.1.0, npm-run-path 6.0.0, parse-ms 4.0.0, path-key 4.0.0, pretty-ms 9.3.1, strip-final-newline 4.0.0, unicorn-magic 0.3.0, which-command 0.1.0, yoctocolors 2.2.0
 
 license:
 

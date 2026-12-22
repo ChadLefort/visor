@@ -1,16 +1,19 @@
-import type { TextareaRenderable } from '@opentui/core';
+import type { SyntaxStyle, TextareaRenderable } from '@opentui/core';
 import { press } from '@visor/cli-shared/components/press';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import type { CliColors } from '@visor/cli-shared/theme/colors';
+import type { FileMention } from '@visor/shared/code/file-mentions';
 import { useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 
 import { useChat } from '../screen/store';
 import type { SuggestionSources } from '../suggestions/suggestions';
 import { SuggestMenu } from '../suggestions/SuggestMenu';
+import { cursorIndex } from './draft-edits';
 import type { StatusPart } from './status-parts';
 import { StatusLine } from './StatusLine';
 import { useComposerKeys } from './useComposerKeys';
+import { useDraftColors } from './useDraftColors';
 
 type ComposerProps = {
   draftKey: string;
@@ -20,10 +23,12 @@ type ComposerProps = {
   replies?: readonly string[];
   width: number;
   tall: boolean;
-  onSend: (text: string) => void;
+  onSend: (text: string, files: FileMention[]) => void;
   onEscape: () => void;
   onUp: () => void;
 };
+
+const NO_FILES: readonly FileMention[] = [];
 
 const ROOMY_LINES = 3;
 const MAX_LINES = 6;
@@ -38,6 +43,7 @@ type MessageBoxProps = {
   lines: number;
   onText: (text: string) => void;
   onCursor: (index: number) => void;
+  syntaxStyle: SyntaxStyle;
 };
 
 const MessageBox = ({
@@ -50,6 +56,7 @@ const MessageBox = ({
   lines,
   onText,
   onCursor,
+  syntaxStyle,
 }: MessageBoxProps) => {
   const hex = useHex();
   const color = shell ? hex.purple : hex.text;
@@ -64,7 +71,7 @@ const MessageBox = ({
   const readCursor = () => {
     const current = box.current;
 
-    if (current) onCursor(current.editBuffer.cellOffsetToStringIndex(current.cursorOffset));
+    if (current) onCursor(cursorIndex(current));
   };
 
   return (
@@ -72,6 +79,7 @@ const MessageBox = ({
       ref={box}
       focused={focused}
       initialValue={text}
+      syntaxStyle={syntaxStyle}
       placeholder={placeholder}
       placeholderColor={hex.muted}
       backgroundColor={hex.panel}
@@ -123,9 +131,11 @@ export const Composer = ({
   const mode = useChat((state) => state.mode);
   const focused = useChat((state) => state.pane === 'composer' && !state.overlay && !state.leader);
   const draft = useChat((state) => state.draft);
+  const files = useChat((state) => state.files[draftKey]) ?? NO_FILES;
   const write = useChat((state) => state.write);
   const shell = text.startsWith('!');
   const { label, color, edge } = boxLook(hex, mode, shell);
+  const syntaxStyle = useDraftColors({ box, text, sources, files });
 
   const { items, selected, pick, send } = useComposerKeys({
     box,
@@ -163,6 +173,7 @@ export const Composer = ({
           lines={tall ? ROOMY_LINES : 1}
           onText={(typed) => draft(draftKey, typed)}
           onCursor={setCursor}
+          syntaxStyle={syntaxStyle}
         />
         <StatusLine
           parts={parts}

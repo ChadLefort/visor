@@ -2,6 +2,7 @@ import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 
 import type { ChatState } from '../screen/store';
 import type { Hint } from '../window/Hints';
+import { stashHint } from '../window/stash-hint';
 
 export type HintOptions = {
   state: ChatState;
@@ -67,6 +68,7 @@ const composerHints = (state: ChatState, asking: boolean): Hint[] => {
 
   return [
     { key: 'enter', label: 'Send' },
+    ...stashHint(state),
     { key: 'ctrl+k', label: 'Conversation', run: talk },
     { key: 'ctrl+d', label: 'Details' },
     { key: 'ctrl+p', label: 'Go to', run: () => state.open('palette') },

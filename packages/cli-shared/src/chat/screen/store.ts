@@ -1,6 +1,9 @@
 import { createContext, use } from 'react';
 import { createStore, useStore } from 'zustand';
 
+import { createDrafts } from './drafts';
+import type { DraftState } from './drafts';
+
 export type ChatPane = 'composer' | 'transcript' | 'agents' | 'sidebar' | 'details';
 
 export const DETAIL_TABS = ['details', 'changes', 'history'] as const;
@@ -27,7 +30,6 @@ type ChatValues = {
   focused: boolean;
   folds: Record<string, boolean>;
   selected: Partial<Record<ChatPane, string>>;
-  drafts: Record<string, string>;
 };
 
 type ChatMoves = {
@@ -47,10 +49,9 @@ type ChatMoves = {
   setLeader: (leader: boolean) => void;
   fold: (rows: Record<string, boolean>) => void;
   select: (pane: ChatPane, id: string | undefined) => void;
-  draft: (to: string, text: string) => void;
 };
 
-export type ChatState = ChatValues & ChatMoves;
+export type ChatState = ChatValues & ChatMoves & DraftState;
 
 const CHAT_OPENED = {
   agent: undefined,
@@ -69,7 +70,7 @@ export const createChatStore = ({ key }: ChatStart) =>
     ...CHAT_OPENED,
     key,
     focused: false,
-    drafts: {},
+    ...createDrafts(set),
     openChat: (key) => set({ ...CHAT_OPENED, key }),
     newChat: () => set({ ...CHAT_OPENED, key: undefined }),
     openAgent: (agent) =>
@@ -108,7 +109,6 @@ export const createChatStore = ({ key }: ChatStart) =>
     setLeader: (leader) => set({ leader }),
     fold: (rows) => set(({ folds }) => ({ folds: { ...folds, ...rows } })),
     select: (pane, id) => set(({ selected }) => ({ selected: { ...selected, [pane]: id } })),
-    draft: (to, text) => set(({ drafts }) => ({ drafts: { ...drafts, [to]: text } })),
   }));
 
 export type ChatStore = ReturnType<typeof createChatStore>;
@@ -128,3 +128,9 @@ export const useChatStore = () => {
 export const useChat = <T>(select: (state: ChatState) => T) => useStore(useChatStore(), select);
 
 export const NEW_CHAT_DRAFT = 'new';
+
+export const draftKeyOf = ({ key, agent }: Pick<ChatState, 'key' | 'agent'>) => {
+  if (key === undefined) return NEW_CHAT_DRAFT;
+
+  return agent ? `${key}/${agent}` : key;
+};

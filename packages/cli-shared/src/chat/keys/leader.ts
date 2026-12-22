@@ -1,6 +1,7 @@
 import type { CliColor } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 
+import { draftKeyOf } from '../screen/store';
 import type { ChatStore } from '../screen/store';
 import type { ChatLayout } from '../window/layout';
 
@@ -106,6 +107,13 @@ export const leaderItems = (options: LeaderOptions): LeaderItem[] => {
     { key: 'm', label: 'Model', icon: icons.robot, color: 'purple', run: () => open('model') },
     { key: 't', label: 'Theme', icon: icons.palette, color: 'purple', run: () => open('theme') },
     { key: 'i', label: 'Write', icon: icons.pencil, color: 'success', run: write },
+    {
+      key: 'S',
+      label: 'Stash draft',
+      icon: icons.archive,
+      color: 'warn',
+      run: () => store.getState().stash(draftKeyOf(store.getState())),
+    },
     { key: 'q', label: 'Leave', icon: icons.goodbye, color: 'muted', run: leave },
   ];
 };

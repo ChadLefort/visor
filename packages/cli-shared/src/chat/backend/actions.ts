@@ -1,6 +1,7 @@
 import type { NewChatInput } from '@visor/shared/chats/chats';
 import { RestoredMessageSchema } from '@visor/shared/chats/conversation';
 import { TicketSchema } from '@visor/shared/chats/ticket';
+import type { FileMention } from '@visor/shared/code/file-mentions';
 import type { AgentSettings } from '@visor/shared/models/model-options';
 import * as z from 'zod/mini';
 
@@ -20,8 +21,10 @@ export const conversationActions = (backend: ChatBackend, key: string) => {
   const requestId = () => crypto.randomUUID();
 
   return {
-    send: (content: string) =>
-      post('messages', { content, readMentions: true, requestId: requestId() }),
+    send: (content: string, fileMentions: FileMention[] = []) =>
+      post('messages', { content, fileMentions, readMentions: true, requestId: requestId() }),
+    aside: (content: string, folder?: string) =>
+      startChat(backend, { content, folder, mode: 'folder', sideOf: key, readMentions: true }),
     steer: (agent: string, content: string) =>
       post(`agents/${encodeURIComponent(agent)}/messages`, { content, requestId: requestId() }),
     shell: (command: string, shared: boolean) =>

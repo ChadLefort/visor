@@ -1,34 +1,72 @@
 import { expect, test } from 'bun:test';
 
+import { cliColors, DEFAULT_THEME } from '@visor/cli-shared/theme/colors';
+import { mentionQuery } from '@visor/shared/composer/mention-query';
+import type { MentionSources } from '@visor/shared/composer/mentions';
 import type { SlashCommand } from '@visor/shared/composer/slash-commands';
 
-import { suggestionsFor } from './suggestions';
+import { commandSuggestions, mentionSuggestions } from './suggestions';
 
 const commands: SlashCommand[] = [
   { name: 'new', description: 'Start a new chat', run: () => {} },
   { name: 'todo', argument: '<text>', description: 'Add an item', run: () => {} },
+  { name: 'skill:unslop', description: 'Edit text', searchOnly: true, run: () => {} },
 ];
 
-const mention = (token: string) => ({ token, label: token, detail: '', icon: '', color: '' });
+const sources: MentionSources = {
+  instances: [{ name: 'Tower', url: 'https://tower.example.test' }],
+  models: [
+    {
+      provider: 'anthropic',
+      id: 'claude-opus-5-6',
+      name: 'Claude Opus 5.6',
+      contextWindow: 1_000_000,
+      thinkingLevels: ['low', 'high'],
+    },
+  ],
+  definitions: [{ name: 'Reviewer', description: 'Reads a diff\nclosely', source: 'global' }],
+  councils: [{ name: 'broken', problem: 'Its file does not parse' }],
+};
 
-const mentions = [mention('@Reviewer'), mention('@Researcher')];
+const offer = (text: string, files: string[] = []) => {
+  const mention = mentionQuery(text, text.length);
 
-const offer = (text: string, cursor = text.length) =>
-  suggestionsFor(text, cursor, { commands, mentions }).map(({ label }) => label);
+  if (!mention) return [];
 
-test('offers commands only while a command is being typed', () => {
-  expect(offer('/')).toEqual(['/new', '/todo']);
-  expect(offer('/to')).toEqual(['/todo']);
-  expect(offer('/todo buy milk')).toEqual([]);
-  expect(offer('see /to')).toEqual([]);
+  const hex = cliColors(DEFAULT_THEME);
+
+  return mentionSuggestions({ text, mention, sources, files, hex });
+};
+
+const names = (text: string, files?: string[]) =>
+  offer(text, files).map(({ group, label }) => `${group}: ${label}`);
+
+test('offers commands only while one is typed, and skills once they are searched for', () => {
+  const typed = (text: string) => commandSuggestions(commands, text).map(({ label }) => label);
+
+  expect(typed('/')).toEqual(['/new', '/todo']);
+  expect(typed('/uns')).toEqual(['/skill:unslop']);
+  expect(typed('/todo buy milk')).toEqual([]);
+  expect(typed('see /to')).toEqual([]);
 });
 
-test('offers who an @ could name, and puts the name where it was typed', () => {
-  expect(offer('ask @rev')).toEqual(['@Reviewer']);
-  expect(offer('mail me@rev')).toEqual([]);
-  expect(offer('@Reviewer')).toEqual([]);
+test('groups what an @ could name, files last, and leaves out what cannot run', () => {
+  expect(names('ask @', ['src/app.ts'])).toEqual([
+    'Instances: Tower',
+    'Start a subagent: Reviewer',
+    'General helper: New subagent',
+    'Models: Claude Opus 5.6',
+    'Files: src/app.ts',
+  ]);
+  expect(names('mail me@tow')).toEqual([]);
+});
 
-  const [picked] = suggestionsFor('ask @rev about it', 8, { commands, mentions });
-
-  expect(picked?.pick).toEqual({ text: 'ask @Reviewer about it' });
+test('a name typed out in full needs no menu, but a model still asks how hard to think', () => {
+  expect(names('@tower')).toEqual([]);
+  expect(names('@src/app.ts', ['src/app.ts'])).toEqual([]);
+  expect(names('@anthropic/claude-opus-5-6')).toEqual([
+    'Claude Opus 5.6 thinking: Claude Opus 5.6',
+    'Claude Opus 5.6 thinking: Claude Opus 5.6 low',
+    'Claude Opus 5.6 thinking: Claude Opus 5.6 high',
+  ]);
 });

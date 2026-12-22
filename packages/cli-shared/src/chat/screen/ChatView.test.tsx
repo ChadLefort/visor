@@ -202,3 +202,101 @@ test('ctrl+c stops a running turn, and clears a draft first', async () => {
   await gone('Steer or follow up...');
   expect(wasSent('messages')).toBe(false);
 });
+
+const highlighted = (colors: string[], lines: number[][][]) => ({
+  language: 'bash',
+  theme: 'dark-plus',
+  background: '#1e1e1e',
+  colors,
+  lines,
+});
+
+test('colors the command in a tool call, on its row and inside', async () => {
+  const { click, sees, seesIn } = await open(
+    { messages: readCall },
+    {
+      '/api/code/highlight': highlighted(
+        ['#d4d4d4', '#dcdcaa'],
+        [
+          [
+            [3, 1],
+            [13, 0],
+          ],
+        ],
+      ),
+    },
+  );
+
+  await seesIn('#dcdcaa', 'cat');
+  await click('src/login.ts');
+  await sees('$ cat src/login.ts');
+});
+
+const linked = {
+  '/api/link': {
+    linked: true,
+    self: 'https://here.example.test',
+    master: 'https://here.example.test',
+    members: [
+      { url: 'https://here.example.test', name: 'Here' },
+      { url: 'https://tower.example.test', name: 'Tower' },
+    ],
+    sync: { todos: false, calendar: false },
+  },
+};
+
+test('hands a message to another Visor picked from the @ menu', async () => {
+  const { type, enter, sees, gone, sent } = await open({}, linked);
+
+  await type('@tow');
+  await sees('Instances');
+  await enter();
+  await gone('Instances');
+  await type('run the tests');
+  await sees('@tower run the tests');
+  await enter();
+
+  expect(await sent('messages')).toMatchObject({
+    content: '@tower run the tests',
+    readMentions: true,
+  });
+});
+
+test('attaches the file picked from the @ menu', async () => {
+  const { type, enter, sees, gone, sent } = await open(
+    { ticket: { ...chatTicket, workspace: '/work/app' } },
+    { '/api/code/search': { mode: 'files', files: [{ path: 'src/login.ts' }], total: 1 } },
+  );
+
+  await type('read @login');
+  await sees('src/login.ts');
+  await enter();
+  await gone('Files');
+  await enter();
+
+  expect(await sent('messages')).toMatchObject({
+    content: 'read @src/login.ts',
+    fileMentions: [{ folder: '/work/app', path: 'src/login.ts' }],
+  });
+});
+
+test('parks a draft while another message goes, then brings it back', async () => {
+  const { type, enter, press, sees, gone, sent } = await open();
+
+  await type('for later');
+  await press('s', { meta: true });
+  await gone('for later');
+  await sees('Bring back draft');
+  await type('first this');
+  await enter();
+  expect(await sent('messages')).toMatchObject({ content: 'first this' });
+  await sees('for later');
+});
+
+test('keeps every letter of a line typed faster than the screen draws', async () => {
+  const { type, sent } = await open();
+
+  await type('- eggs\nmilk\r');
+
+  expect(await sent('messages')).toMatchObject({ content: '- eggs\n- milk' });
+});
