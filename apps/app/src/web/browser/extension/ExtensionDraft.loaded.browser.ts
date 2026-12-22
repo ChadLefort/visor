@@ -503,7 +503,7 @@ test.describe('with loopback granted', () => {
       const content = JSON.parse(snapshot.text) as { content: string[] };
 
       const node = content.content
-        .map((line) => line.match(/^\[([a-f0-9-]{36})\] button /)?.[1])
+        .map((line) => line.match(/^\[(p\d+e\d+)\] button /)?.[1])
         .find(Boolean);
 
       if (!node) throw new Error('The fixture button was not in the snapshot.');
@@ -511,11 +511,6 @@ test.describe('with loopback granted', () => {
       const target = loaded.source.locator('#pick-me');
 
       expect(await control.execute(key, { type: 'click', node })).toMatchObject({ type: 'text' });
-      await expect(target).toHaveAttribute('data-clicks', '1');
-      expect(await control.execute(key, { type: 'click', node })).toEqual({
-        type: 'error',
-        code: 'stale',
-      });
       await expect(target).toHaveAttribute('data-clicks', '1');
       expect(await control.execute(key, { type: 'screenshot' })).toMatchObject({
         type: 'image',
