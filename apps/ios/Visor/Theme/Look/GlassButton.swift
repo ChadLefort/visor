@@ -14,37 +14,35 @@ private struct GlassButton: ViewModifier {
     switch (level, prominent) {
     case (.solid, true): content.buttonStyle(.borderedProminent)
     case (_, true): content.buttonStyle(.glassProminent)
-    #if os(iOS)
-      case (.regular, false): content.buttonStyle(.glass)
+    case (.regular, false): content.buttonStyle(.glass)
+    // oxlint-disable-next-line visor/comments -- on macOS .buttonBorder is rounder than the corners .glass draws
+    #if os(macOS)
+      case (.clear, false): content.buttonStyle(.glass(.clear))
+      case (.solid, false): content.buttonStyle(.bordered)
+    #else
+      case (_, false): content.buttonStyle(EdgedButtonStyle(level: level))
     #endif
-    case (_, false): content.buttonStyle(EdgedButtonStyle(level: level))
     }
   }
 }
 
-// oxlint-disable-next-line visor/comments -- .bordered draws a see-through grey, and glass on a white sheet has no outline
-/// The system's glass button with an edge where its glass alone wouldn't show, over an opaque fill on Solid.
-private struct EdgedButtonStyle: PrimitiveButtonStyle {
-  let level: GlassLevel
-  @Environment(\.glassDepth) private var depth
-  @Environment(\.colorScheme) private var scheme
+#if os(iOS)
+  // oxlint-disable-next-line visor/comments -- iOS draws .bordered see-through, and .clear without an outline on white
+  /// The system's glass button with an edge where its glass alone wouldn't show, over an opaque fill on Solid.
+  private struct EdgedButtonStyle: PrimitiveButtonStyle {
+    let level: GlassLevel
+    @Environment(\.glassDepth) private var depth
+    @Environment(\.colorScheme) private var scheme
 
-  func makeBody(configuration: Configuration) -> some View {
-    Button(configuration)
-      .buttonStyle(.glass(glass))
-      .background(level == .solid ? GlassLevel.solid(depth: depth + 1) : .clear, in: .buttonBorder)
-      .overlay {
-        if level == .solid || scheme == .light {
-          ButtonBorderShape.buttonBorder.stroke(GlassLevel.edge(scheme)).allowsHitTesting(false)
+    func makeBody(configuration: Configuration) -> some View {
+      Button(configuration)
+        .buttonStyle(.glass(level == .solid ? .identity : .clear))
+        .background(level == .solid ? GlassLevel.solid(depth: depth + 1) : .clear, in: .buttonBorder)
+        .overlay {
+          if level == .solid || scheme == .light {
+            ButtonBorderShape.buttonBorder.stroke(GlassLevel.edge(scheme)).allowsHitTesting(false)
+          }
         }
-      }
-  }
-
-  private var glass: Glass {
-    switch level {
-    case .clear: .clear
-    case .regular: .regular
-    case .solid: .identity
     }
   }
-}
+#endif

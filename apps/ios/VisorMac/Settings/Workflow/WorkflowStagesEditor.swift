@@ -192,7 +192,7 @@ struct WorkflowStagesEditor: View {
     .controlSize(.large)
     .padding(.horizontal, Space.xl)
     .padding(.vertical, Space.sm)
-    .glassEffect(Palette.glass, in: .capsule)
+    .controlGlass(in: .capsule, interactive: false)
     .padding(.horizontal, Space.pageMargin)
     .padding(.bottom, Space.md)
   }

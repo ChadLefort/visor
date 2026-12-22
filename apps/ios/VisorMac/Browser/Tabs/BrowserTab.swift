@@ -31,7 +31,7 @@ final class BrowserTab: Identifiable {
   @ObservationIgnored private var iconTask: Task<Void, Never>?
   @ObservationIgnored private let ownsAddress: Bool
   @ObservationIgnored private var landed = false
-  @ObservationIgnored private var replacement: (() -> Void)?
+  @ObservationIgnored private var replacement: (@MainActor () -> Void)?
 
   var isPrivate: Bool { context != nil }
 

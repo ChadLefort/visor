@@ -139,7 +139,9 @@ struct MacEventEditor: View {
       }
       .focused($focus, equals: .notes)
       .openField(focused: focus == .notes, multiline: true)
-      .alignmentGuide(.firstTextBaseline) { $0[.top] + Space.xxs + NSFont.systemFont(ofSize: 14).ascender }
+      .alignmentGuide(.firstTextBaseline) { [gap = Space.xxs] in
+        $0[.top] + gap + NSFont.systemFont(ofSize: 14).ascender
+      }
       .accessibilityLabel("Notes")
   }
 

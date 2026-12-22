@@ -210,6 +210,6 @@ private struct PermissionGuideView: View {
     .padding(.vertical, words.drag ? 16 : 14)
     .frame(width: words.drag ? 480 : nil)
     .fixedSize(horizontal: !words.drag, vertical: true)
-    .glassEffect(.regular, in: .rect(cornerRadius: 20))
+    .controlGlass(in: .rect(cornerRadius: 20), interactive: false)
   }
 }

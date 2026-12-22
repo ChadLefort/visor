@@ -233,7 +233,7 @@ struct TalkListener: View {
     .foregroundStyle(Palette.muted)
     .padding(.horizontal, 14)
     .padding(.vertical, 6)
-    .glassEffect(.regular.tint(Palette.bg.opacity(0.55)), in: .rect(cornerRadius: 14))
+    .controlGlass(in: .rect(cornerRadius: 14), tint: Palette.bg.opacity(0.55), interactive: false)
   }
 
   private var hotKeyDoes: String {

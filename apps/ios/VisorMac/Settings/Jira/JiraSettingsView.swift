@@ -295,7 +295,7 @@ private struct JiraSaveBar: View {
     }
     .padding(.horizontal, 18)
     .padding(.vertical, 11)
-    .glassEffect(Palette.glass, in: .capsule)
+    .controlGlass(in: .capsule, interactive: false)
     .padding(.horizontal, 12)
   }
 }
