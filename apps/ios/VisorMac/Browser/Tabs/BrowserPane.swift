@@ -45,7 +45,7 @@ struct BrowserPaneView: View {
         }
       }
     }
-    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
     .clipped()
     .background {
       if session.tabs.count > 1 { Color.clear.vimTabs(step: step) }
@@ -268,13 +268,15 @@ struct BrowserFavicon: View {
 
 private nonisolated struct BarRoom: Equatable {
   let wide: Bool
+  let holdsTools: Bool
   let buttons: Int
 
   init(width: Double, picker: Bool) {
     wide = width >= 560
 
-    let taken = (wide ? 500.0 : 300) + (picker ? 92 : 0)
+    let taken = (wide ? 500.0 : 312) + (picker ? 92 : 0)
 
+    holdsTools = width >= taken
     buttons = max(0, Int((width - taken) / 52))
   }
 }
@@ -383,26 +385,18 @@ private struct BrowserBar: View {
   }
 
   private var tools: some View {
-    let page = tab.address != nil
-    let inspecting = paneStore.toolsPane(of: session) != nil
-
-    return HStack(spacing: Space.xs) {
-      if let picker = session.picker {
+    HStack(spacing: Space.xs) {
+      if room.holdsTools, let picker = session.picker {
         let picking = picker.mode == .element
 
         HStack(spacing: 0) {
-          Button(picking ? "Stop Picking" : "Pick an Element", systemImage: "cursorarrow.rays") {
-            picker.toggleElements(in: tab)
-          }
-          .foregroundStyle(picking ? Palette.onAccent : Palette.text)
-          .background { if picking { Capsule().fill(Palette.accent).padding(1) } }
-          .disabled(!page || picker.mode == .view)
-          .hint(picking ? "Stop picking" : "Pick an element")
-          .accessibilityAddTraits(picking ? .isSelected : [])
+          pick(picker)
+            .foregroundStyle(picking ? Palette.onAccent : Palette.text)
+            .background { if picking { Capsule().fill(Palette.accent).padding(1) } }
+            .hint(picking ? "Stop picking" : "Pick an element")
+            .accessibilityAddTraits(picking ? .isSelected : [])
 
-          Button("Capture the Page", systemImage: "camera") { picker.capturePage(in: tab) }
-            .disabled(!page || picker.mode != nil)
-            .hint("Capture the page")
+          capture(picker).hint("Capture the page")
         }
         .buttonStyle(BarButtonStyle())
         .padding(2)
@@ -413,21 +407,41 @@ private struct BrowserBar: View {
 
       ExtensionButtons(session: session, items: Array(extensions.prefix(room.buttons)))
 
-      Button(
-        inspecting ? "Hide Developer Tools" : "Show Developer Tools", systemImage: "wrench.and.screwdriver"
-      ) {
-        paneStore.toggleTools(of: session)
+      if room.holdsTools {
+        developerTools
+          .foregroundStyle(inspecting ? Palette.accent : Palette.text)
+          .buttonStyle(BarButtonStyle())
+          .padding(2)
+          .controlGlass(in: .capsule)
+          .hint("Developer tools", keys: "F12")
+          .accessibilityAddTraits(inspecting ? .isSelected : [])
       }
-      .foregroundStyle(inspecting ? Palette.accent : Palette.text)
-      .buttonStyle(BarButtonStyle())
-      .disabled(!page && !inspecting)
-      .padding(2)
-      .controlGlass(in: .capsule)
-      .hint("Developer tools", keys: "F12")
-      .accessibilityAddTraits(inspecting ? .isSelected : [])
 
       more
     }
+  }
+
+  private var inspecting: Bool { paneStore.toolsPane(of: session) != nil }
+
+  private func pick(_ picker: BrowserPicker) -> some View {
+    Button(picker.mode == .element ? "Stop Picking" : "Pick an Element", systemImage: "cursorarrow.rays") {
+      picker.toggleElements(in: tab)
+    }
+    .disabled(tab.address == nil || picker.mode == .view)
+  }
+
+  private func capture(_ picker: BrowserPicker) -> some View {
+    Button("Capture the Page", systemImage: "camera") { picker.capturePage(in: tab) }
+      .disabled(tab.address == nil || picker.mode != nil)
+  }
+
+  private var developerTools: some View {
+    Button(
+      inspecting ? "Hide Developer Tools" : "Show Developer Tools", systemImage: "wrench.and.screwdriver"
+    ) {
+      paneStore.toggleTools(of: session)
+    }
+    .disabled(tab.address == nil && !inspecting)
   }
 
   private var extensions: [InstalledExtension] { ExtensionBridge.shared.buttons(in: tab) }
@@ -438,6 +452,17 @@ private struct BrowserBar: View {
     return Menu("More", systemImage: "ellipsis") {
       if !others.isEmpty {
         ExtensionMenuItems(session: session, items: Array(others))
+
+        Divider()
+      }
+
+      if tab.address != nil, !room.holdsTools {
+        if let picker = session.picker {
+          pick(picker)
+          capture(picker)
+        }
+
+        developerTools
 
         Divider()
       }
