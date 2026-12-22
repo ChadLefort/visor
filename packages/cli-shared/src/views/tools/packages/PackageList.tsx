@@ -7,7 +7,7 @@ import { Picker } from '@visor/cli-shared/popup/Picker';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 
-import { VersionList } from './VersionList';
+import { ReleaseNotes } from './ReleaseNotes';
 
 const PackageMark = ({ outdated }: PackageStatus) => {
   const hex = useHex();
@@ -23,7 +23,7 @@ const packageItem = (pkg: PackageStatus) => ({
   mark: <PackageMark {...pkg} />,
   detail: pkg.outdated ? `${pkg.current} ${icons.arrow} ${pkg.outdated.latest}` : pkg.current,
   group: pkg.outdated ? 'Behind' : 'Up to date',
-  run: () => showPopup(<VersionList pkg={pkg} onLeave={() => showPopup(<PackageList />)} />),
+  run: () => showPopup(<ReleaseNotes pkg={pkg} onLeave={() => showPopup(<PackageList />)} />),
 });
 
 export const PackageList = () => {

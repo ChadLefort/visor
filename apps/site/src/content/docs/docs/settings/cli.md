@@ -222,7 +222,7 @@ visor mcp status
 ## Tools
 
 - **Ports in use.** Lists the dev servers listening on this computer, with the worktree or folder each runs in and when it started. `Enter` shows the command, process id and folder. `x` frees the port after asking, which stops the whole process, so any other ports it holds are freed too. `visor kill` opens this page, and `visor kill 3000` frees a port right away.
-- **Upgrade a package.** Lists the project's packages, the ones behind first. Pick one to read its release notes and choose a version. `visor upgrade` opens this list.
+- **Upgrade a package.** Lists the project's packages, the ones behind first. Pick one to read what changed, then press `Enter` to choose a version. `visor upgrade` opens this list.
 - **Fresh install.** Deletes `node_modules` in the current folder, every `node_modules` and `out-tsc` folder in `packages` and `apps`, and the Nx cache if there is one, then installs again. It asks first, and shows its progress on the page.
 - **Theme.** Shows each theme as you move through the list. `Enter` keeps it, for the app too.
 

@@ -152,17 +152,20 @@ test('a fresh install asks first, shows how it goes, and says what went wrong', 
   await page.sees('Removed ./node_modules');
 });
 
-test('visor upgrade opens on the packages, and installs the version you confirm', async () => {
+test('visor upgrade opens on the packages, then what changed, then the version you confirm', async () => {
   const page = await openTools({}, { name: 'tools', open: 'upgrade' });
 
   await page.sees('1 behind');
   await page.sees('1.3.0 → 2.0.0');
   await page.enter();
-  await page.sees('Newer versions');
-  await page.click('Release notes');
   await page.sees('Pads faster.');
-  await page.press('q');
-  await page.sees('Newer versions');
+  await page.enter();
+  await page.sees('Upgrade left-pad');
+  await page.press('ESCAPE');
+  await page.press('ESCAPE');
+  await page.sees('Pads faster.');
+  await page.click('Pick a version');
+  await page.sees('Upgrade left-pad');
   await page.enter();
   await page.sees('Upgrade left-pad to 2.0.0?');
   expect(page.upgraded).toEqual([]);
@@ -179,7 +182,9 @@ test('a failed upgrade keeps what the package manager said', async () => {
 
   await page.sees('1 behind');
   await page.enter();
-  await page.sees('Newer versions');
+  await page.sees('Pads faster.');
+  await page.enter();
+  await page.sees('Upgrade left-pad');
   await page.enter();
   await page.sees('Upgrade left-pad to 2.0.0?');
   await page.press('y');
