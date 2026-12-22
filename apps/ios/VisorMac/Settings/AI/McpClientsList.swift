@@ -90,53 +90,40 @@ private struct NewMcpClient: View {
   @State private var created: CreatedMcpClient?
 
   var body: some View {
-    VStack(alignment: .leading, spacing: Space.lg) {
-      Text(created == nil ? "Add an MCP client" : "Token for \(created?.client.name ?? "")")
-        .font(.system(size: 15, weight: .semibold))
-
-      if let created { shown(created) } else { form }
-    }
-    .padding(Space.xl)
-    .frame(width: 480)
+    if let created { token(created) } else { form }
   }
 
   private var form: some View {
-    VStack(alignment: .leading, spacing: Space.lg) {
-      Form {
+    DeskSheet("Add an MCP client") {
+      SheetField(label: "Client name") {
         TextField("Client name", text: $name, prompt: Text("Claude Code")).boardField()
+      }
 
-        LabeledContent("Access") {
-          DeskSegments(label: "Access", selection: $tier, choices: McpClient.Tier.allCases.map { ($0, $0.title) })
-        }
+      SheetField(label: "Access") {
+        DeskSegments(label: "Access", selection: $tier, choices: McpClient.Tier.allCases.map { ($0, $0.title) })
+      }
 
-        SecureField("Current password", text: $password)
-          .textContentType(.password)
+      SheetField(label: "Current password") {
+        SecureField("Current password", text: $password, prompt: Text(verbatim: "")).textContentType(.password)
           .boardField()
       }
-      .formStyle(.columns)
 
-      Text("A token skips sign-in, so this needs your password.").font(.system(size: 12)).foregroundStyle(Palette.muted)
-
-      if let problem { Text(problem).font(.system(size: 12)).foregroundStyle(Palette.red) }
-
-      HStack {
-        Spacer()
-        Button("Cancel", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction).buttonStyle(BoardButtonStyle())
-        Button(creating ? "Creating…" : "Create Token") { Task { await create() } }
-          .keyboardShortcut(.defaultAction)
-          .buttonStyle(BoardButtonStyle(prominent: true))
-          .disabled(creating || name.trimmingCharacters(in: .whitespaces).isEmpty || password.isEmpty)
-      }
-      .controlSize(.large)
+      SheetNote("A token skips sign-in, so this needs your password.", problem: problem)
+    } actions: {
+      Button("Cancel") { dismiss() }
+      Button(creating ? "Creating…" : "Create token") { Task { await create() } }
+        .buttonStyle(BoardButtonStyle(prominent: true))
+        .keyboardShortcut(.defaultAction)
+        .disabled(creating || name.trimmingCharacters(in: .whitespaces).isEmpty || password.isEmpty)
     }
   }
 
-  private func shown(_ created: CreatedMcpClient) -> some View {
+  private func token(_ created: CreatedMcpClient) -> some View {
     let endpoint = app.client.map { created.endpoint(on: $0.server.origin) } ?? ""
 
-    return VStack(alignment: .leading, spacing: Space.md) {
+    return DeskSheet("Token for \(created.client.name)", width: 480) {
       Label("Copy the token now. Visor won't show it again.", systemImage: "exclamationmark.triangle")
-        .font(.system(size: 12))
+        .font(.system(size: 12.5))
         .foregroundStyle(Palette.yellow)
 
       Grid(alignment: .leading, horizontalSpacing: Space.md, verticalSpacing: Space.sm) {
@@ -155,15 +142,11 @@ private struct NewMcpClient: View {
       }
       .padding(Space.md)
       .deskPanel(Palette.bg, radius: Space.rowRadius)
-
-      HStack {
-        Button("Copy Token", systemImage: "doc.on.doc") { Clipboard.copy(created.token) }
-        Spacer()
-        Button("Done") { dismiss() }
-          .keyboardShortcut(.defaultAction)
-          .buttonStyle(BoardButtonStyle(prominent: true))
-      }
-      .controlSize(.large)
+    } actions: {
+      Button("Copy token", systemImage: "doc.on.doc") { Clipboard.copy(created.token) }
+      Button("Done") { dismiss() }
+        .buttonStyle(BoardButtonStyle(prominent: true))
+        .keyboardShortcut(.defaultAction)
     }
   }
 

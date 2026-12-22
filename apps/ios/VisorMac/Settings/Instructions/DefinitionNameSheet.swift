@@ -22,7 +22,7 @@ struct DefinitionNaming: Identifiable {
 
   var action: String {
     switch intent {
-    case .create: "Add \(kind.noun.capitalized)"
+    case .create: "Add \(kind.noun)"
     case .rename: "Rename"
     case .duplicate: "Duplicate"
     }
@@ -54,40 +54,24 @@ struct DefinitionNameSheet: View {
   @FocusState private var typing: Bool
 
   var body: some View {
-    VStack(alignment: .leading, spacing: Space.lg) {
-      VStack(alignment: .leading, spacing: Space.xxs) {
-        Text(naming.title).font(.system(size: 17, weight: .semibold)).foregroundStyle(Palette.text)
-        Text("In \(place)").font(.system(size: 12.5)).foregroundStyle(Palette.muted)
-      }
-
-      VStack(alignment: .leading, spacing: Space.xs) {
-        Text("Name").font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.text)
-
+    DeskSheet(naming.title, subtitle: "In \(place)", width: 420) {
+      SheetField(label: "Name") {
         TextField("Name", text: $name, prompt: Text(naming.kind == .subagent ? "reviewer" : "best-of-three"))
-          .labelsHidden()
           .autocorrectionDisabled()
           .boardField(mono: true)
           .focused($typing)
           .onSubmit(submit)
           .onChange(of: name) { problem = nil }
-
-        Text(problem ?? naming.kind.mention)
-          .font(.system(size: 12))
-          .foregroundStyle(problem == nil ? Palette.muted : Palette.red)
-          .fixedSize(horizontal: false, vertical: true)
       }
 
-      HStack(spacing: Space.xs) {
-        Spacer()
-        Button("Cancel") { dismiss() }.buttonStyle(BoardButtonStyle()).keyboardShortcut(.cancelAction)
-        Button(busy ? "Saving…" : naming.action, action: submit)
-          .buttonStyle(BoardButtonStyle(prominent: true))
-          .keyboardShortcut(.defaultAction)
-          .disabled(!ready || busy)
-      }
+      SheetNote(naming.kind.mention, problem: problem)
+    } actions: {
+      Button("Cancel") { dismiss() }
+      Button(busy ? "Saving…" : naming.action, action: submit)
+        .buttonStyle(BoardButtonStyle(prominent: true))
+        .keyboardShortcut(.defaultAction)
+        .disabled(!ready || busy)
     }
-    .padding(Space.xl)
-    .frame(width: 420)
     .onAppear {
       name = naming.initial
       typing = true

@@ -12,36 +12,48 @@ struct ModelLoginSheet: View {
   var body: some View {
     let login = logins.chosenLogin
 
-    NavigationStack {
-      List {
-        LoginSteps(
-          provider: provider, login: login, elsewhere: login == nil && logins.login?.status == .waiting,
-          starting: logins.starting,
-          answer: { await logins.answer($0, app) },
-          start: { await logins.start(provider, $0, app) },
-          open: browse)
+    layout(login)
+      .task(id: login?.status == .waiting) { await logins.poll(app) }
+      .onChange(of: scenePhase) { _, phase in
+        if phase == .active { Task { await logins.load(app) } }
       }
-      .scrollContentBackground(.hidden)
-      .scrollEdgeFades()
-      .navigationTitle(LoginSteps.title(provider, login))
-      .inlineBarTitle()
-      .toolbar {
-        ToolbarItem(placement: .barClose) {
-          if login?.status == .waiting {
-            Button("Cancel") { dismiss() }
-          } else {
-            Button("Close", systemImage: "xmark") { dismiss() }
-          }
-        }
-      }
-    }
-    .drawer()
-    .task(id: login?.status == .waiting) { await logins.poll(app) }
-    .onChange(of: scenePhase) { _, phase in
-      if phase == .active { Task { await logins.load(app) } }
-    }
-    .failureAlert()
+      .failureAlert()
   }
+
+  private func steps(_ login: ModelLoginState?) -> some View {
+    LoginSteps(
+      provider: provider, login: login, elsewhere: login == nil && logins.login?.status == .waiting,
+      starting: logins.starting,
+      answer: { await logins.answer($0, app) },
+      start: { await logins.start(provider, $0, app) },
+      open: browse)
+  }
+
+  #if os(macOS)
+    private func layout(_ login: ModelLoginState?) -> some View {
+      DeskSheet(LoginSteps.title(provider, login)) { Form { steps(login) }.formStyle(SheetForm()) }
+    }
+  #else
+    private func layout(_ login: ModelLoginState?) -> some View {
+      NavigationStack {
+        List { steps(login) }
+          .scrollContentBackground(.hidden)
+          .scrollEdgeFades()
+          .navigationTitle(LoginSteps.title(provider, login))
+          .inlineBarTitle()
+          .toolbar {
+            ToolbarItem(placement: .barClose) {
+              if login?.status == .waiting {
+                Button("Cancel") { dismiss() }
+              } else {
+                Button("Close", systemImage: "xmark") { dismiss() }
+              }
+            }
+          }
+      }
+      .drawer()
+    }
+  #endif
 
   private func browse(_ browser: ModelLoginState.Browser) async {
     switch browser {
@@ -223,7 +235,11 @@ private struct AnswerField: View {
           TextField(prompt.placeholder ?? "", text: $value)
         }
       }
-      .font(.mono(15))
+      #if os(macOS)
+        .boardField(mono: true)
+      #else
+        .font(.mono(15))
+      #endif
       .verbatimInput()
       .submitLabel(.continue)
       .onSubmit(send)
@@ -235,9 +251,13 @@ private struct AnswerField: View {
         Spacer()
 
         Button(prompt.kind == .secret ? "Save key" : "Continue", action: send)
-          .fontWeight(.semibold)
-          .buttonStyle(.glassProminent)
-          .foregroundStyle(Palette.onAccent)
+          #if os(macOS)
+            .buttonStyle(BoardButtonStyle(prominent: true))
+          #else
+            .fontWeight(.semibold)
+            .buttonStyle(.glassProminent)
+            .foregroundStyle(Palette.onAccent)
+          #endif
           .disabled(sending || !(prompt.kind == .text || !typed.isEmpty))
       }
     } header: {

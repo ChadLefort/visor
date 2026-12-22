@@ -3,18 +3,11 @@ import VisorKit
 
 struct FramePairSheet: View {
   @Environment(AppModel.self) private var app
-  @Environment(\.dismiss) private var dismiss
   let model: FrameSettingsModel
   let lan: Bool
 
   var body: some View {
-    VStack(alignment: .leading, spacing: Space.lg) {
-      HStack {
-        Text("Pair a frame").font(.system(size: 18, weight: .semibold)).foregroundStyle(Palette.text)
-        Spacer()
-        Button("Done") { dismiss() }.buttonStyle(BoardButtonStyle(prominent: true))
-      }
-
+    DeskSheet("Pair a frame", width: 520) {
       if !lan {
         Text("Turn on Share on this network to pair a frame.")
           .font(.system(size: 13.5))
@@ -28,12 +21,10 @@ struct FramePairSheet: View {
         Text(problem).font(.system(size: 13)).foregroundStyle(Palette.red)
       } else if let created = model.setup {
         TimelineView(.periodic(from: .now, by: 10)) { context in
-          setupDetails(created, now: context.date)
+          VStack(alignment: .leading, spacing: Space.lg) { setupDetails(created, now: context.date) }
         }
       }
     }
-    .padding(Space.xl)
-    .frame(width: 520)
     .task {
       if lan { await model.createSetup(app) }
     }

@@ -21,7 +21,7 @@ struct MacCronEditor: View {
 
   var body: some View {
     VStack(spacing: 0) {
-      header
+      SheetHeader(title: title).disabled(saving)
       Rectangle().fill(Palette.borderSubtle).frame(height: 1)
 
       HStack(spacing: 0) {
@@ -65,26 +65,6 @@ struct MacCronEditor: View {
   private var saveLabel: String { hasContext ? "Save schedule" : "Save cron" }
 
   private var problem: String? { draft.problem() }
-
-  private var header: some View {
-    HStack(spacing: Space.md) {
-      Text(title)
-        .font(.system(size: 16, weight: .semibold))
-        .foregroundStyle(Palette.text)
-        .accessibilityAddTraits(.isHeader)
-
-      Spacer(minLength: Space.md)
-
-      Button("Close", systemImage: "xmark") { dismiss() }
-        .labelStyle(QuietIconLabel())
-        .buttonStyle(QuietButtonStyle())
-        .keyboardShortcut(.cancelAction)
-        .disabled(saving)
-        .help("Close")
-    }
-    .padding(.horizontal, Space.xl)
-    .padding(.vertical, Space.md)
-  }
 
   private var leftColumn: some View {
     ScrollView {

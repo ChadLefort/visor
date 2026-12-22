@@ -19,37 +19,34 @@ struct PasswordSheet: View {
   @State private var busy = false
 
   var body: some View {
-    Form {
-      Section {
-        if kind == .change { SecureField("Current password", text: $current).textContentType(.password).boardField() }
+    let action = kind == .change ? "Change password" : "Set password"
 
-        SecureField("New password", text: $new).textContentType(.newPassword).boardField()
-        SecureField("Confirm new password", text: $again).textContentType(.newPassword).boardField()
-      } header: {
-        Text(kind == .change ? "Change Password" : "Set a Password").font(.title3.weight(.semibold))
-      } footer: {
-        Text(
-          problem
-            ?? (kind == .change
-              ? "Other devices stay signed in." : "You'll sign in with it from other devices and browsers.")
-        )
-        .foregroundStyle(problem == nil ? Palette.muted : Palette.red)
+    DeskSheet(kind == .change ? "Change password" : "Set a password") {
+      if kind == .change {
+        SheetField(label: "Current password") {
+          SecureField("Current password", text: $current, prompt: Text(verbatim: "")).textContentType(.password)
+            .boardField()
+        }
       }
-    }
-    .formStyle(.grouped)
-    .scrollDisabled(true)
-    .frame(width: 460)
-    .fixedSize(horizontal: false, vertical: true)
-    .safeAreaInset(edge: .bottom, spacing: 0) {
-      HStack {
-        Spacer()
-        Button("Cancel", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
-        Button(kind == .change ? "Change Password" : "Set Password") { Task { await save() } }
-          .keyboardShortcut(.defaultAction)
-          .disabled(!ready || busy)
+
+      SheetField(label: "New password") {
+        SecureField("New password", text: $new, prompt: Text(verbatim: "")).textContentType(.newPassword).boardField()
       }
-      .padding(.horizontal, Space.xl)
-      .padding(.bottom, Space.lg)
+
+      SheetField(label: "Confirm new password") {
+        SecureField("Confirm new password", text: $again, prompt: Text(verbatim: "")).textContentType(.newPassword)
+          .boardField()
+      }
+
+      SheetNote(
+        kind == .change ? "Other devices stay signed in." : "You'll sign in with it from other devices and browsers.",
+        problem: problem)
+    } actions: {
+      Button("Cancel") { dismiss() }
+      Button(action) { Task { await save() } }
+        .buttonStyle(BoardButtonStyle(prominent: true))
+        .keyboardShortcut(.defaultAction)
+        .disabled(!ready)
     }
     .disabled(busy)
   }
@@ -85,52 +82,40 @@ struct BackupCodesSheet: View {
   @State private var busy = false
 
   var body: some View {
-    Form {
-      Section {
-        if codes.isEmpty {
-          SecureField("Password", text: $password)
+    DeskSheet("New backup codes") {
+      if codes.isEmpty {
+        SheetField(label: "Password") {
+          SecureField("Password", text: $password, prompt: Text(verbatim: ""))
             .textContentType(.password)
             .boardField()
             .onSubmit { Task { await make() } }
-        } else {
-          LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: Space.xs) {
-            ForEach(codes, id: \.self) { Text($0).font(.mono(14)).textSelection(.enabled) }
-          }
-          .padding(.vertical, Space.xs)
         }
-      } header: {
-        Text("New Backup Codes").font(.title3.weight(.semibold))
-      } footer: {
-        Text(
-          problem
-            ?? (codes.isEmpty
-              ? "Your old codes stop working once you make new ones."
-              : "Keep these somewhere safe. Each one works once, and Visor won't show them again.")
-        )
-        .foregroundStyle(problem == nil ? Palette.muted : Palette.red)
-      }
-    }
-    .formStyle(.grouped)
-    .scrollDisabled(true)
-    .frame(width: 460)
-    .fixedSize(horizontal: false, vertical: true)
-    .safeAreaInset(edge: .bottom, spacing: 0) {
-      HStack {
-        if !codes.isEmpty { Button("Copy Codes") { Clipboard.copy(codes.joined(separator: "\n")) } }
-
-        Spacer()
-
-        if codes.isEmpty {
-          Button("Cancel", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
-          Button("Make New Codes") { Task { await make() } }
-            .keyboardShortcut(.defaultAction)
-            .disabled(password.isEmpty || busy)
-        } else {
-          Button("Done") { dismiss() }.keyboardShortcut(.defaultAction)
+      } else {
+        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: Space.sm) {
+          ForEach(codes, id: \.self) { Text($0).font(.mono(14)).textSelection(.enabled) }
         }
+        .padding(Space.md)
+        .deskPanel(Palette.bg, radius: Space.rowRadius)
       }
-      .padding(.horizontal, Space.xl)
-      .padding(.bottom, Space.lg)
+
+      SheetNote(
+        codes.isEmpty
+          ? "Your old codes stop working once you make new ones."
+          : "Keep these somewhere safe. Each one works once, and Visor won't show them again.",
+        problem: problem)
+    } actions: {
+      if codes.isEmpty {
+        Button("Cancel") { dismiss() }
+        Button("Make new codes") { Task { await make() } }
+          .buttonStyle(BoardButtonStyle(prominent: true))
+          .keyboardShortcut(.defaultAction)
+          .disabled(password.isEmpty)
+      } else {
+        Button("Copy codes", systemImage: "doc.on.doc") { Clipboard.copy(codes.joined(separator: "\n")) }
+        Button("Done") { dismiss() }
+          .buttonStyle(BoardButtonStyle(prominent: true))
+          .keyboardShortcut(.defaultAction)
+      }
     }
     .disabled(busy)
   }

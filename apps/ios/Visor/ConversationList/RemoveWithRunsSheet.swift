@@ -11,51 +11,83 @@ struct RemoveWithRunsSheet: View {
   @State private var submission = Submission()
 
   var body: some View {
-    NavigationStack {
-      List {
-        Section {
-          Text(RemovalWords.outcome).foregroundStyle(Palette.muted)
-        }
-        .listRowBackground(Palette.panel)
+    #if os(macOS)
+      desk.task { await load() }
+    #else
+      phone.task { await load() }
+    #endif
+  }
+
+  #if os(macOS)
+    private var desk: some View {
+      DeskSheet(RemovalWords.title(item)) {
+        Text(RemovalWords.outcome).foregroundStyle(Palette.muted)
 
         if let choice = removable?.choice {
           let withRuns = chosen ?? choice.ticked
 
-          Section {
-            Toggle(choice.label, isOn: Binding(get: { withRuns }, set: { chosen = $0 })).tint(Palette.accent)
-          } footer: {
+          Toggle(isOn: Binding(get: { withRuns }, set: { chosen = $0 })) {
+            Text(choice.label)
             Text(withRuns ? choice.description : "\(choice.description) \(choice.off)")
           }
-          .listRowBackground(Palette.panel)
+          .toggleStyle(SettingsRowSwitch())
         } else if removable == nil && submission.problem == nil {
-          LoadingRing().frame(maxWidth: .infinity).listRowBackground(Color.clear)
+          LoadingRing()
         }
 
-        if let problem = submission.problem {
-          Text(problem).foregroundStyle(Palette.red).listRowBackground(Color.clear)
-        }
-      }
-      .listScreen()
-      .navigationTitle(RemovalWords.title(item))
-      .toggleStyle(.switch)
-      .inlineBarTitle()
-      .toolbar {
-        ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-      }
-      .safeAreaInset(edge: .bottom) {
-        Button(role: .destructive, action: remove) {
-          Text("Remove").fontWeight(.semibold).frame(maxWidth: .infinity)
-        }
-        .buttonStyle(.glassProminent)
-        .tint(Palette.red)
-        .controlSize(.large)
-        .disabled(submission.sending || removable == nil)
-        .padding(16)
+        if let problem = submission.problem { Text(problem).foregroundStyle(Palette.red) }
+      } actions: {
+        Button("Cancel") { dismiss() }
+        Button("Remove", role: .destructive, action: remove).disabled(submission.sending || removable == nil)
       }
     }
-    .drawer()
-    .task { await load() }
-  }
+  #else
+    private var phone: some View {
+      NavigationStack {
+        List {
+          Section {
+            Text(RemovalWords.outcome).foregroundStyle(Palette.muted)
+          }
+          .listRowBackground(Palette.panel)
+
+          if let choice = removable?.choice {
+            let withRuns = chosen ?? choice.ticked
+
+            Section {
+              Toggle(choice.label, isOn: Binding(get: { withRuns }, set: { chosen = $0 })).tint(Palette.accent)
+            } footer: {
+              Text(withRuns ? choice.description : "\(choice.description) \(choice.off)")
+            }
+            .listRowBackground(Palette.panel)
+          } else if removable == nil && submission.problem == nil {
+            LoadingRing().frame(maxWidth: .infinity).listRowBackground(Color.clear)
+          }
+
+          if let problem = submission.problem {
+            Text(problem).foregroundStyle(Palette.red).listRowBackground(Color.clear)
+          }
+        }
+        .listScreen()
+        .navigationTitle(RemovalWords.title(item))
+        .toggleStyle(.switch)
+        .inlineBarTitle()
+        .toolbar {
+          ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+        }
+        .safeAreaInset(edge: .bottom) {
+          Button(role: .destructive, action: remove) {
+            Text("Remove").fontWeight(.semibold).frame(maxWidth: .infinity)
+          }
+          .buttonStyle(.glassProminent)
+          .tint(Palette.red)
+          .controlSize(.large)
+          .disabled(submission.sending || removable == nil)
+          .padding(16)
+        }
+      }
+      .drawer()
+    }
+  #endif
 
   private func load() async {
     guard let client = app.client else { return }
