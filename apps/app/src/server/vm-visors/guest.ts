@@ -1,16 +1,16 @@
 import { createServer } from 'node:net';
-import { basename, dirname, join } from 'node:path';
+import { basename, dirname } from 'node:path';
 
+import { getLogger } from '@logtape/logtape';
 import { offers } from '@visor/shared/cli/cli-capabilities';
 import type { PortRange } from '@visor/shared/network';
 import { defaultWorktreeDirectory } from '@visor/shared/projects/projects';
 import { RequestError } from '@visor/shared/responses';
 import { singleQuote } from '@visor/shared/terminal/shell-quote';
 import { devvmSshConfig } from '@visor/shared/vms/ssh-config.node';
-import type { Vm, VmSetupStep } from '@visor/shared/vms/vm-protocol';
+import type { Vm } from '@visor/shared/vms/vm-protocol';
 
 import type { CliCapabilitiesReader } from '~/server/cli/capabilities';
-import { namedCli } from '~/server/cli/executable';
 import { captureGit } from '~/server/processes/git';
 import { actOnVm, createVm, listVms, openVmPorts } from '~/server/vms/vm-cli';
 import { managedCli } from '~/server/workspaces/managed-cli';
@@ -19,27 +19,16 @@ import type { OwnerProfile } from './owner-profile';
 import type { VmPackages } from './package';
 import { forgetGonePasswords, hasPassword, passwordOf } from './passwords';
 import { cronsVmPath } from './paths';
+import { installOwnCli, installSkills, installVisor } from './put';
+import type { OnStep, RunIn } from './put';
 import type { VmPorts } from './vm-ports';
+
+const logger = getLogger(['visor', 'vm-visors']);
 
 const PORT = 3141;
 const HOST = `127.0.0.1:${PORT}`;
 const READY_TRIES = 100;
 const SETTLE_TRIES = 40;
-
-const LAUNCHER = `#!/bin/sh
-root="$HOME/.visor-vm"
-exec "$root/visor/bun" --no-install "$root/cli/visor.js" "$@"`;
-
-const unpack = (name: 'visor' | 'cli', after = '') => `set -e
-root="$HOME/.visor-vm"
-mkdir -p "$root"
-rm -rf "$root/next" && mkdir "$root/next"
-tar -xzf - -C "$root/next"
-${after}
-if [ -f "$root/pid" ]; then kill "$(cat "$root/pid")" 2>/dev/null || true; fi
-rm -rf "$root/${name}" && mv "$root/next" "$root/${name}"`;
-
-const LAUNCH = `printf '%s\\n' ${singleQuote(LAUNCHER)} > "$root/next/visor" && chmod 755 "$root/next/visor"`;
 
 // oxlint-disable-next-line visor/comments -- devvm gives root the folders above a clone
 // So the folder beside the project that its worktrees go in is made for the agent here.
@@ -82,8 +71,6 @@ const ssh = (vm: Vm, options: string[], command?: string) => [
     : ['--', `exec bash -lc 'exec bash -c "$0"' ${singleQuote(command)}`]),
 ];
 
-type RunIn = (vm: Vm, command: string, stdin?: Blob | 'ignore') => Promise<string>;
-
 const runUntil =
   (signal: AbortSignal): RunIn =>
   async (vm, command, stdin = 'ignore') => {
@@ -114,47 +101,6 @@ const runUntil =
 
     return stdout.trim();
   };
-
-type OnStep = (step: VmSetupStep) => void;
-
-type Part = { name: 'visor' | 'cli'; version: string; contents: Blob; after?: string };
-
-const put = async (
-  run: RunIn,
-  vm: Vm,
-  { name, version, contents, after }: Part,
-  onStep: OnStep,
-) => {
-  const marker = `"$HOME/.visor-vm/${name === 'visor' ? 'version' : 'cli-version'}"`;
-  const installed = await run(vm, `cat ${marker} 2>/dev/null || true`);
-
-  if (installed === version) return;
-
-  onStep('installing');
-
-  await run(vm, unpack(name, after), contents);
-  await run(vm, `printf %s ${singleQuote(version)} > ${marker}`);
-};
-
-const installOwnCli = async (run: RunIn, vm: Vm, onStep: OnStep) => {
-  const named = namedCli();
-  const bundle = `${named}-bundle`;
-  const script = Bun.file(join(bundle, 'visor.js'));
-
-  if (!named || !(await script.exists())) return;
-
-  const packed = Bun.spawn(['tar', '--no-xattrs', '-czf', '-', '-C', bundle, '.'], {
-    env: { ...process.env, COPYFILE_DISABLE: '1' },
-    stdin: 'ignore',
-    stdout: 'pipe',
-    stderr: 'ignore',
-  });
-
-  const contents = await new Response(packed.stdout).blob();
-  const version = `${script.lastModified}-${script.size}`;
-
-  await put(run, vm, { name: 'cli', version, contents, after: LAUNCH }, onStep);
-};
 
 const gitIn = async (folder: string, args: string[]) => {
   const { ok, stdout } = await captureGit(['rev-parse', ...args], { cwd: folder });
@@ -304,7 +250,7 @@ export type OpenOptions = {
   starts: boolean;
   ports: VmPorts;
   capabilities: CliCapabilitiesReader;
-  owner: Pick<OwnerProfile, 'atConnect'>;
+  owner: Pick<OwnerProfile, 'atConnect' | 'skills'>;
   signal: AbortSignal;
 };
 
@@ -369,10 +315,15 @@ export const openGuest = async (folder: string, options: OpenOptions) => {
 
   if (!(await visor.held())) onStep('getting');
 
-  const { path, version } = await untilStopped(copy, signal);
-
-  await put(run, vm, { name: 'visor', version, contents: Bun.file(path) }, onStep);
+  await installVisor(run, vm, await untilStopped(copy, signal), onStep);
   await installOwnCli(run, vm, onStep);
+  await owner
+    .skills()
+    .then((skills) => installSkills(run, vm, skills, onStep))
+    .catch((error: unknown) => {
+      signal.throwIfAborted();
+      logger.warning('Couldn’t give the VM at {folder} your skills: {error}', { folder, error });
+    });
   onStep('starting');
   await run(vm, startIn(vm), new Blob([password]));
 

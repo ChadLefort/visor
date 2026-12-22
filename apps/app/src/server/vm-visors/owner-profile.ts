@@ -4,6 +4,7 @@ import type { PortRange } from '@visor/shared/network';
 import type { GivenSubagents } from '~/server/instructions/given-subagents';
 import type { MemoryGiving } from '~/server/memory/giving';
 import type { SettingsRepository } from '~/server/settings/repository';
+import { skillsToGive } from '~/server/skills/given-skills';
 
 import type { VmChatList } from './chat-list';
 import type { Guest } from './guest';
@@ -72,6 +73,7 @@ export const createOwnerProfile = (options: Options) => {
   ];
 
   return {
+    skills: async () => skillsToGive((await settings.read()).settings.skillsRoot),
     atConnect: async (vm: string, request: Request, ports: PortRange) => {
       await giveOwnersSettings(vm, request, ports);
       await giveInstructions(request, profile);

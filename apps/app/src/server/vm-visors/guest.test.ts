@@ -68,7 +68,7 @@ const options = (): OpenOptions => ({
   starts: true,
   ports: async () => ({ min: 3960, max: 3999 }),
   capabilities: async () => ({ status: 'missing' }),
-  owner: { atConnect: async () => {} },
+  owner: { atConnect: async () => {}, skills: async () => ({ version: '1', files: [] }) },
   signal: new AbortController().signal,
 });
 

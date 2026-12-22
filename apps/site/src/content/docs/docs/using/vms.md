@@ -79,7 +79,9 @@ In a VM's chat you can:
 
 Files in a VM don't open in an editor or Finder on your computer, because they aren't there.
 
-The agent knows it's in a VM. It follows your [own instructions](/docs/settings/settings/#instructions-and-subagents) and the project's, and it can use your subagents as well as the project's. It also follows your workflows, the tools, skills and MCP servers you switched off, and your other settings for how agents work, and a change to those reaches a running VM at once.
+The agent knows it's in a VM. It follows your [own instructions](/docs/settings/settings/#instructions-and-subagents) and the project's, and it can use your subagents and [skills](/docs/using/agent-tools/) as well as the project's. It also follows your workflows, the tools, skills and MCP servers you switched off, and your other settings for how agents work, and a change to those reaches a running VM at once.
+
+Your skills go to the VM each time Visor connects to it, without `.env` files, files Git ignores, or links that lead out of your skills directory. If the VM has a skill of the same name, it keeps its own. Skills over 32 MB in total don't all go, and Visor's log names the ones that stay behind.
 
 It reads and saves the same [memory](/docs/using/memory/#in-a-vm) as the project's chats on your computer. It can't use the tools that reach the rest of your Visor. Those are todos, the calendar, crons, scripts, chat search, your home, Google and your connected Chrome tab.
 

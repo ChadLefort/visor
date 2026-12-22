@@ -38,6 +38,7 @@ It also leaves out the tools that reach the owner's own things, such as crons an
 | What                                                         | When                                                       |
 | ------------------------------------------------------------ | ---------------------------------------------------------- |
 | AGENTS.md, the port range                                    | At each connect                                            |
+| The owner's skills                                           | At each connect                                            |
 | Claude Code's models, the owner's own subagents              | At each connect and before each new chat                   |
 | The settings in `agentSettings` (`server/settings/scope.ts`) | At each connect and when they change here                  |
 | Memory                                                       | At each connect, before each new chat, and when it changes |
@@ -45,6 +46,10 @@ It also leaves out the tools that reach the owner's own things, such as crons an
 A project's subagents are among its files, so a VM has those already. A setting that's cleared here is cleared there too.
 
 A VM's own list of models can miss a model that its Claude Code does run when asked by name. A model from another provider is refused before anything is made (`packages/shared/src/vms/vm-models.ts`).
+
+### Skills
+
+`skills/given-skills.ts` collects the files and `put.ts` sends them over SSH as one archive, the way Visor itself gets there. The VM keeps the hash of the last one, so skills that didn't change aren't sent. They go in `~/.visor-vm/skills`, which `readSkills` reads after the VM's own skills directory. The first skill of a name counts, so the VM's own wins. A link in a skill is followed only while it stays in that skill or the skills directory.
 
 ### Memory
 

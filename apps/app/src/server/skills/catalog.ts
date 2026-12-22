@@ -10,13 +10,16 @@ import type { SkillInfo } from '@visor/shared/tools/capabilities';
 import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
 
 import { tokensFor } from '~/server/models/tokens';
+import { givenSkillsRoots } from '~/server/runtime/vm-folder';
 
-export const readSkills = async (root: string): Promise<Skill[]> => {
+export const readSkills = async (root: string, given = givenSkillsRoots()): Promise<Skill[]> => {
   const { loadSkillsFromDir } = await import('@earendil-works/pi-coding-agent');
   const skills = new Map<string, Skill>();
 
-  for (const skill of loadSkillsFromDir({ dir: root, source: 'user' }).skills) {
-    if (!skills.has(skill.name)) skills.set(skill.name, skill);
+  for (const dir of [root, ...given]) {
+    for (const skill of loadSkillsFromDir({ dir, source: 'user' }).skills) {
+      if (!skills.has(skill.name)) skills.set(skill.name, skill);
+    }
   }
 
   return [...skills.values()].sort((a, b) => a.name.localeCompare(b.name));

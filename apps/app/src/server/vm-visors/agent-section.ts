@@ -8,7 +8,7 @@ const COPY =
 const SHARED = "The project's files are the owner's own, shared with the VM.";
 
 const REST =
-  "Beside it you have their instructions, their subagents and what you know from earlier chats, and what you save with the `memory` tool goes back to them. Nothing else of theirs is here: no other files, apps, browser tabs, earlier chats or logins. Pushing, `gh` and publishing work only if the owner gave the VM a login, so when one fails, tell them instead of looking for a way around it. The VM's network can refuse a host too, and then they need to know which.";
+  "Beside it you have their instructions, subagents, skills and what you know from earlier chats. What you save with the `memory` tool goes back to them. Nothing else of theirs is here: no other files, apps, browser tabs, earlier chats or logins. Pushing, `gh` and publishing work only if the owner gave the VM a login, so when one fails, tell them instead of looking for a way around it. The VM's network can refuse a host too, and then they need to know which.";
 
 const opened = ({ min, max }: PortRange) =>
   `Only ports ${min} to ${max} open on their computer, at the same localhost address, so start a server they should see on one of those.`;
