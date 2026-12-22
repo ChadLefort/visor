@@ -42,6 +42,15 @@ struct RecentChatsTests {
     #expect(chats.chat("a", on: nil, in: QueryStore(client: nil, disk: nil)) !== left)
   }
 
+  @Test func theChatOnScreenAtSignOutIsNotKept() {
+    let shown = chats.chat("a", on: nil, in: session)
+
+    chats.forget()
+    chats.keep(shown)
+
+    #expect(chats.chat("a", on: nil, in: session) !== shown)
+  }
+
   @Test func onlyTheLastFewAreKept() {
     let first = visit("0")
 

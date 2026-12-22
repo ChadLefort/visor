@@ -433,6 +433,8 @@ final class PaneWindows: NSObject, NSWindowDelegate {
     (notification.object as? PaneWindow)?.leftFullScreen()
   }
 
+  func windowDidFailToEnterFullScreen(_ window: NSWindow) { (window as? PaneWindow)?.leftFullScreen() }
+
   func windowDidFailToExitFullScreen(_ window: NSWindow) { (window as? PaneWindow)?.leftFullScreen() }
 
   // oxlint-disable-next-line visor/comments -- AppKit reports a window's frame over and over while it is dragged
