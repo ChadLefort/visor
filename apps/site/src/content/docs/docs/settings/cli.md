@@ -62,6 +62,8 @@ The window has the conversation in the middle, your chats on the left and the de
 - **Details.** `Ctrl-D` shows or hides the panel. `H` and `L` switch between Details, Changes and History, and `Enter` on a changed file opens its diff.
 - **Status line.** Click the model or thinking level to change it. Click the context or an account limit to see what fills the context and when each limit resets.
 - **Subagents.** They're listed above the message box while they work. Open one to read its conversation, steer it, or resume it once it's done.
+- **Runs.** A [split](/docs/using/orchestration/#the-split-card) is listed above the message box until you start it. `Enter` changes a part, `a` adds one, `x` removes one, and `Ctrl-Y` or the button starts them. After that the list shows how far each run is. Open one to go to its chat, or press `m` to move it to another instance and `x` to stop it. In a chat, `c` carries a run on and `b` combines finished runs into one stack.
+- **Councils.** A [council](/docs/using/councils/) is listed there too, with its request, workers and reviewers to change before you press `Ctrl-Y`. Open a member to read what it's doing. In the report, `Enter` ticks a finding and `f` puts the ticked ones in the message box for you to send, or all of them when none is ticked. When a council makes changes, pick what lands on your branch and press `Ctrl-Y`.
 - **Stages.** When a stage waits for your approval, `Ctrl-Y` or the button starts it. `Enter` never does.
 - **Questions.** Choices replace the message box. Pick one by number, or write your own answer.
 
@@ -78,7 +80,7 @@ The window has the conversation in the middle, your chats on the left and the de
 | `Esc`                        | Vim keys in the message box, `i` to write again |
 | `Space`                      | Every other key, outside the message box        |
 
-Leaving doesn't stop anything. Your chats keep running in Visor, and `visor chat --continue` picks up the last one. Images, dictation, council results and splits need the app.
+Leaving doesn't stop anything. Your chats keep running in Visor, and `visor chat --continue` picks up the last one. Images and dictation need the app.
 
 ## Commands
 
