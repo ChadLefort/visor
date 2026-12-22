@@ -119,11 +119,7 @@ export const createVm = async (
   await mkdir(folder, { recursive: true });
 
   if (!(await vmOf(folder, run))) {
-    await devvm(
-      ['--no-input', '--network', network, '--agents', 'none', '--ports', 'none'],
-      run,
-      folder,
-    );
+    await devvm(['--no-input', '--network', network, '--ports', 'none'], run, folder);
   }
 
   return requireVm(folder, run);

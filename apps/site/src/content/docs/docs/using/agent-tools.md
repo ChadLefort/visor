@@ -13,7 +13,7 @@ Pick a VM under **Run in a VM** on a cron when it reads untrusted content such a
 
 Use a VM for jobs that read external text like mail, web pages, feeds, or issue comments. Prompt injection in external text can try to steer the agent, and the VM limits what a steered agent's commands can reach.
 
-Leave it off for jobs that must act as you, including pushing branches, opening pull requests, publishing packages, SSHing to servers, installing tools, or updating macOS. A VM has none of your logins, with no override switch.
+Leave it off for jobs that must act as you, including pushing branches, opening pull requests, publishing packages, SSHing to servers, installing tools, or updating macOS. A VM has only [the logins you give devvm](/docs/using/vms/#what-a-vm-doesnt-protect).
 
 ### What a sandboxed chat can still do
 
@@ -32,7 +32,7 @@ Sandboxed chats lose host-acting tools. They cannot write memory, prepare worksp
 
 ### What it can't sign in with
 
-Its commands run in the VM, which holds none of your logins: no GitHub or GitLab CLI login, SSH keys or agent, signing keys, Git credentials, Keychain, package registry or cloud logins. Commands like `git push`, `gh pr create`, `npm publish`, and `ssh` fail as if you never signed in. Tokens stored inside the VM folder's own `.git/config` or `.env` are not hidden because they belong to that folder.
+Its commands run in the VM, which holds none of your logins unless [you give devvm one](/docs/using/vms/#what-a-vm-doesnt-protect): no GitHub or GitLab CLI login, SSH keys or agent, signing keys, Git credentials, Keychain, package registry or cloud logins. Commands like `git push`, `gh pr create`, `npm publish`, and `ssh` fail as if you never signed in. Tokens stored inside the VM folder's own `.git/config` or `.env` are not hidden because they belong to that folder.
 
 ### What the sandbox doesn't do
 

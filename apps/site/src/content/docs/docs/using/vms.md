@@ -7,7 +7,7 @@ Visor can run an agent's commands in a Linux VM instead of on your computer. It 
 
 Two things can use a VM:
 
-- **A cron** that reads untrusted text, such as mail, web pages or issue comments. Its commands and file tools stay in the VM's folder, and it holds none of your logins. See [sandboxing](/docs/using/agent-tools/#sandbox) for exactly what it can and can't do.
+- **A cron** that reads untrusted text, such as mail, web pages or issue comments. Its commands and file tools stay in the VM's folder, and it holds only the logins you give devvm. See [sandboxing](/docs/using/agent-tools/#sandbox) for exactly what it can and can't do.
 - **A ticket or chat's worktree**, as a third runtime beside Host and Dev container. Packages install in the VM and dev servers run there, while Git, `gh` and `jira` stay on your computer.
 
 ## Set up devvm
@@ -31,6 +31,7 @@ The first VM is slow, because devvm builds its base image first. That took about
 devvm's own settings apply to every VM Visor makes:
 
 - `devvm setup` picks the size, coding agents and layers new VMs get. A [layer](https://devvm.dev/docs/using/customizing/#your-own-layers) is your own script that runs on top of the base image, such as one that installs your shell and editor setup.
+- `devvm agent import claude` copies Claude Code's settings, skills and plugins from your computer, and `devvm agent login claude` logs it in once. Every VM with Claude Code gets both, a cron's VM included, so its commands can use that login. See devvm's [coding agents](https://devvm.dev/docs/using/coding-agents/) page for the others.
 - Add the toolchains your repositories need with `devvm tools add node python` in the VM's folder. devvm's list of [shared tools](https://devvm.dev/docs/using/toolchains/) doesn't include every package manager, so install anything else, such as Bun, in a layer or inside the VM.
 - `devvm network` in a VM's folder shows or changes its [network tier](https://devvm.dev/docs/safety/network/). **Make VM** in the cron editor and a worktree's own VM use the allowlist tier, which reaches only devvm's built-in hosts and the ones you add. Run `devvm network internet` in a VM's folder if its installs or jobs need hosts the allowlist doesn't have.
 
@@ -124,4 +125,4 @@ devvm remembers the choice when the VM restarts. With the locks off, an agent in
 
 - A VM sees its whole folder, read and write. A worktree VM for `~/development` can change every repository in it.
 - Git hooks in the folder are files the VM can edit, and some run on your computer the next time you commit. devvm warns about hooks paths inside the folder; see its [Git protection](https://devvm.dev/docs/safety/git-protection/) page.
-- A VM has none of your logins unless you give devvm a secret for it. `git push`, `gh`, `npm publish` and `ssh` from inside fail as if you never signed in.
+- A VM has only the logins you give devvm: a coding agent's login, or a [secret](https://devvm.dev/docs/cli/devvm_secret/) such as a GitHub token. Without a secret, `git push`, `gh`, `npm publish` and `ssh` from inside fail as if you never signed in.
