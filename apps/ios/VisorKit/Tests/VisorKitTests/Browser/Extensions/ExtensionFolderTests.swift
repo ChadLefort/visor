@@ -1,4 +1,3 @@
-import CryptoKit
 import Foundation
 import Testing
 
@@ -8,95 +7,80 @@ struct ExtensionFolderTests {
   private struct Broken: Error {}
 
   private let support: URL
+  private let folder: ExtensionFolder
+  private let store: StoreFixture
 
   init() throws {
     support = try FileManager.default.url(
       for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: .temporaryDirectory, create: true)
+    store = try StoreFixture()
+    folder = ExtensionFolder(of: store.id, in: support)
   }
 
-  private static func release(_ download: Data) -> ChromiumExtension {
-    ChromiumExtension(
-      id: .ublock, name: "Fixture", summary: "", version: "1", licence: "MIT", onByDefault: true,
-      address: "https://example.test/a.zip",
-      sha256: SHA256.hash(data: download).map { String(format: "%02x", $0) }.joined())
+  private func package(_ version: String, asks permissions: String = "") throws -> StorePackage {
+    let manifest =
+      #"{"name":"__MSG_name__","default_locale":"nl","version":"\#(version)","permissions":[\#(permissions)]}"#
+
+    return try StorePackage(try store.file(Data(manifest.utf8)), of: store.id, publisher: store.google)
   }
 
   private static func unpack(_ archive: URL, into folder: URL) throws {
     try FileManager.default.copyItem(at: archive, to: folder.appending(path: "manifest.json"))
+    try write(#"{"name":{"message":"Naam"},"other":{"message":"Anders"}}"#, to: folder, "nl")
+    try write(#"{"Name":{"message":"Name"}}"#, to: folder, "en")
   }
 
-  @Test func refusesADownloadThatIsNotTheRelease() {
-    let item = Self.release(Data("PK one".utf8))
+  private static func write(_ words: String, to folder: URL, _ language: String) throws {
+    let place = folder.appending(path: "_locales/\(language)")
 
-    #expect(throws: ChromiumExtension.Damage.checksum) { try item.archive(from: Data("PK two".utf8)) }
+    try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
+    try Data(words.utf8).write(to: place.appending(path: "messages.json"))
   }
 
-  @Test func findsTheZipBehindASignature() throws {
-    let zip = Data("PK zip".utf8)
-    let crx = Data("Cr24".utf8) + Data([3, 0, 0, 0, 5, 0, 0, 0]) + Data("SIGNS".utf8) + zip
-    let cut = crx.dropLast(zip.count)
-
-    #expect(try Self.release(zip).archive(from: zip) == zip)
-    #expect(try Self.release(crx).archive(from: crx) == zip)
-    #expect(throws: ChromiumExtension.Damage.archive) { try Self.release(cut).archive(from: cut) }
-  }
-
-  @Test func aNewReleaseTakesOverAtTheNextStartInTheSameFolder() async throws {
+  @Test func aNewVersionWaitsUntilItsAskedFor() async throws {
     defer { try? FileManager.default.removeItem(at: support) }
 
-    let old = ExtensionFolder(for: Self.release(Data("old".utf8)), in: support)
-    let new = ExtensionFolder(for: Self.release(Data("new".utf8)), in: support)
+    try await folder.unpack(try package("1"), with: Self.unpack)
+    #expect(folder.current == nil)
 
-    #expect(try old.folderAtStart() == nil)
+    try folder.useDownload()
+    let first = try #require(folder.current)
 
-    try await old.add(Data("old".utf8), unpack: Self.unpack)
-    let folder = try #require(try old.folderAtStart())
+    #expect(first.name == "Name")
+    #expect(folder.extra == nil)
 
-    #expect(!new.isReady)
-    #expect(try new.folderAtStart() == folder)
+    try await folder.unpack(try package("2"), with: Self.unpack)
+    try folder.keepDownloadWaiting()
+    #expect(folder.current?.manifest.version == "1")
+    #expect(folder.extra?.list == [])
 
-    try await new.add(Data("new".utf8), unpack: Self.unpack)
-    #expect(new.isReady)
-    #expect(try Data(contentsOf: folder.appending(path: "manifest.json")) == Data("old".utf8))
-
-    #expect(try new.folderAtStart() == folder)
-    #expect(try Data(contentsOf: folder.appending(path: "manifest.json")) == Data("new".utf8))
-    #expect(new.isReady)
+    try folder.useWaiting()
+    #expect(folder.current?.manifest.version == "2")
+    #expect(folder.current?.folder == first.folder)
+    #expect(folder.waiting == nil)
   }
 
-  @Test func aCopyChromiumCannotStartIsReplaced() async throws {
+  @Test func aVersionThatWantsMoreSaysWhat() async throws {
     defer { try? FileManager.default.removeItem(at: support) }
 
-    let folder = ExtensionFolder(for: Self.release(Data("one".utf8)), in: support)
+    try await folder.unpack(try package("1"), with: Self.unpack)
+    try folder.useDownload()
+    try await folder.unpack(try package("2", asks: #""history""#), with: Self.unpack)
+    try folder.keepDownloadWaiting()
 
-    try await folder.add(Data("one".utf8), unpack: Self.unpack)
-    let current = try #require(try folder.folderAtStart())
-
-    folder.distrust()
-    #expect(!folder.isReady)
-    #expect(try folder.folderAtStart() == nil)
-
-    try await folder.add(Data("one".utf8), unpack: Self.unpack)
-    #expect(try folder.folderAtStart() == current)
+    #expect(folder.extra?.list == ["Read and change your browsing history"])
   }
 
-  @Test func aFailedUnpackKeepsTheReleaseThatWorks() async throws {
+  @Test func aFailedUnpackKeepsTheVersionThatWorks() async throws {
     defer { try? FileManager.default.removeItem(at: support) }
 
-    let old = ExtensionFolder(for: Self.release(Data("old".utf8)), in: support)
-    let new = ExtensionFolder(for: Self.release(Data("new".utf8)), in: support)
+    try await folder.unpack(try package("1"), with: Self.unpack)
+    try folder.useDownload()
 
-    try await old.add(Data("old".utf8), unpack: Self.unpack)
-    let folder = try #require(try old.folderAtStart())
+    let next = try package("2")
 
-    await #expect(throws: Broken.self) {
-      try await new.add(Data("new".utf8)) { archive, folder in
-        try Self.unpack(archive, into: folder)
-        throw Broken()
-      }
-    }
-
-    #expect(!new.isReady)
-    #expect(try new.folderAtStart() == folder)
+    await #expect(throws: Broken.self) { try await folder.unpack(next) { _, _ in throw Broken() } }
+    #expect(folder.current?.manifest.version == "1")
+    #expect(folder.waiting == nil)
   }
 }

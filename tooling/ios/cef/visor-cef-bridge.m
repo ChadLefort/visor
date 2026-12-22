@@ -111,7 +111,6 @@ static cef_string_list_value_fn p_cef_string_list_value;
 static BOOL gInitialized = NO;
 static BOOL gPumpScheduled = NO;
 static NSTimer* gFallbackPumpTimer = nil;
-static NSString* gExtensionDirs = nil;
 static BOOL gExtensionPipe = NO;
 
 static cef_string_t make_cef_string(const char* s) {
@@ -234,8 +233,6 @@ static void CEF_CALLBACK on_before_cmd_line(
 
   // An extension that can't load would otherwise stop the app with an alert of Chromium's own.
   add_switch(cmd, "noerrdialogs", NULL);
-
-  if (gExtensionDirs.length > 0) add_switch(cmd, "load-extension", gExtensionDirs.UTF8String);
 
   if (gExtensionPipe) {
     add_switch(cmd, "remote-debugging-pipe", NULL);
@@ -788,12 +785,10 @@ int visor_cef_init(
     const char* cache_dir,
     const char* keychain_service_name,
     const char* keychain_account_name,
-    const char* extension_dirs,
     bool extension_pipe) {
   if (gInitialized) return 1;
   if (!framework_dir || !main_bundle_dir || !cache_dir) return 0;
 
-  gExtensionDirs = extension_dirs ? [NSString stringWithUTF8String:extension_dirs] : nil;
   gExtensionPipe = extension_pipe;
 
   NSString* binPath = [[NSString stringWithUTF8String:framework_dir]

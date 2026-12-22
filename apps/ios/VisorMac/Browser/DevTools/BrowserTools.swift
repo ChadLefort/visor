@@ -107,9 +107,9 @@ final class BrowserTools {
 
   private func inspectedTab() async -> Int? {
     do {
-      guard let origin = try BrowserExtensions.shared.origin(of: .react) else { return nil }
+      guard ExtensionLibrary.shared.isOn(StoreExtension.react) else { return nil }
 
-      return try await ExtensionTab.id(of: page, for: origin)
+      return try await ExtensionTab.id(of: page, for: "chrome-extension://\(StoreExtension.react)")
     } catch {
       Log.browser.error("React Developer Tools can't tell which tab this is: \(error, privacy: .public)")
 

@@ -26,15 +26,18 @@ final class ExtensionBridge {
     }
   }
 
-  // oxlint-disable-next-line visor/comments -- Chromium saves this choice but tells it only to the extension itself
-  private static let privateKey = "browser.extensions.inTicketChats"
+  static let support = URL.applicationSupportDirectory
+    .appending(path: Bundle.main.bundleIdentifier ?? "com.visor.ios.mac", directoryHint: .isDirectory)
+    .appending(path: "browser-extensions", directoryHint: .isDirectory)
+  static let helperFolder = "visor"
 
   private(set) var installed: [InstalledExtension] = []
+  // oxlint-disable-next-line visor/comments -- Chromium keeps this choice too, but tells it only to the extension itself
+  var inTicketChats: Set<String> = []
   @ObservationIgnored private let pipe = ExtensionPipe.shared
   @ObservationIgnored private var workers: ExtensionWorkers?
   @ObservationIgnored private var helper: ExtensionPage?
-  @ObservationIgnored private var helperID = ""
-  @ObservationIgnored private var helperFolder: URL?
+  @ObservationIgnored private var starting: Task<Void, any Error>?
   @ObservationIgnored private var listening: [String: Set<String>] = [:]
   @ObservationIgnored private let anchors = NSHashTable<ExtensionAnchorView>.weakObjects()
 
@@ -42,20 +45,12 @@ final class ExtensionBridge {
 
   private var windows: ExtensionWindows { .shared }
 
-  private var script: String { ExtensionScript.tabs(helper: helperID) }
-
   // oxlint-disable-next-line visor/comments -- Chromium reads the pipe as soon as it starts, before its extensions run
   /// Call before Chromium starts, so no extension's worker runs without Visor's answers.
   func listen() {
     guard pipe.isReserved else { return }
 
-    do {
-      helperFolder = try writeHelper()
-    } catch {
-      return Log.browser.error("Visor's own extension can't be written: \(error, privacy: .public)")
-    }
-
-    let workers = ExtensionWorkers(on: pipe, helper: helperID)
+    let workers = ExtensionWorkers(on: pipe)
 
     self.workers = workers
     pipe.listen()
@@ -63,33 +58,37 @@ final class ExtensionBridge {
   }
 
   func start() {
-    guard let helperFolder else { return }
-
-    Task {
+    starting = Task {
       do {
-        try await begin(with: helperFolder)
+        guard pipe.isReserved else { throw CDPError.unavailable }
+
+        try await begin()
       } catch {
         Log.browser.error("Extensions didn't start: \(error, privacy: .public)")
+        throw error
       }
     }
   }
 
+  func ready() async throws {
+    guard CEFRuntime.shared.ensureStarted(), let starting else { throw CDPError.unavailable }
+
+    try await starting.value
+  }
+
   private func writeHelper() throws -> URL {
-    let folder = URL.applicationSupportDirectory
-      .appending(path: Bundle.main.bundleIdentifier ?? "com.visor.ios.mac", directoryHint: .isDirectory)
-      .appending(path: "browser-extensions/visor", directoryHint: .isDirectory)
+    let folder = Self.support.appending(path: Self.helperFolder, directoryHint: .isDirectory)
 
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     try Data(ExtensionScript.helperManifest.utf8).write(to: folder.appending(path: "manifest.json"), options: .atomic)
-    helperID = try ExtensionFolder.id(of: folder)
 
     return folder
   }
 
-  private func begin(with folder: URL) async throws {
-    try await pipe.send("Extensions.loadUnpacked", ["path": folder.path, "enableInIncognito": true])
+  private func begin() async throws {
+    try await pipe.send("Extensions.loadUnpacked", ["path": try writeHelper().path, "enableInIncognito": true])
 
-    let helper = try await ExtensionPage.open("chrome-extension://\(helperID)/manifest.json")
+    let helper = try await ExtensionPage.open("chrome-extension://\(ExtensionScript.helperID)/manifest.json")
 
     try await helper.listen(to: ExtensionScript.binding) { [weak self] in self?.heard($0) }
     _ = try await helper.run(ExtensionScript.helper)
@@ -98,17 +97,50 @@ final class ExtensionBridge {
     Task { await follow() }
   }
 
-  func add(_ folder: URL, inTicketChats: Bool = false) async throws {
+  func chromiumVersion() async throws -> String {
+    try await ready()
+
+    guard let product = try await pipe.send("Browser.getVersion")["product"] as? String,
+      let version = product.split(separator: "/").last
+    else { throw CDPError.invalidReply }
+
+    return String(version)
+  }
+
+  func has(_ id: String) -> Bool { installed.contains { $0.id == id } }
+
+  func turn(_ id: String, on: Bool) async throws {
+    guard let item = installed.first(where: { $0.id == id }), item.isOn != on else { return }
+
+    guard let helper else { throw CDPError.unavailable }
+
+    _ = try await helper.run("chrome.management.setEnabled('\(id)', \(on)).then(() => true)")
+    await refresh()
+
+    if on { keepLater(id) }
+  }
+
+  func remove(_ id: String) async throws {
+    guard has(id) else { return }
+
+    try await pipe.send("Extensions.uninstall", ["id": id])
+    inTicketChats.remove(id)
+    await refresh()
+  }
+
+  func add(_ folder: URL, inTicketChats allowed: Bool) async throws {
     let reply = try await pipe.send(
-      "Extensions.loadUnpacked", ["path": folder.path, "enableInIncognito": inTicketChats])
+      "Extensions.loadUnpacked", ["path": folder.path, "enableInIncognito": allowed])
 
     guard let id = reply["id"] as? String else { throw CDPError.invalidReply }
 
-    let others = Self.inTicketChats.subtracting([id])
+    if allowed { inTicketChats.insert(id) } else { inTicketChats.remove(id) }
 
-    UserDefaults.standard.set(Array(inTicketChats ? others.union([id]) : others), forKey: Self.privateKey)
     await refresh()
+    keepLater(id)
+  }
 
+  private func keepLater(_ id: String) {
     Task {
       do {
         try await keep(id)
@@ -117,8 +149,6 @@ final class ExtensionBridge {
       }
     }
   }
-
-  private static var inTicketChats: Set<String> { Set(UserDefaults.standard.stringArray(forKey: privateKey) ?? []) }
 
   // oxlint-disable-next-line visor/comments -- Chromium forgets what DevTools loaded at the next start, but keeps an extension that reloads itself
   /// Reloading once makes Chromium keep an extension for good. It waits until the extension has set itself up and
@@ -151,7 +181,7 @@ final class ExtensionBridge {
   }
 
   func prepare(_ tab: CEFDevToolsClient) async {
-    guard !helperID.isEmpty else { return }
+    guard pipe.isReserved else { return }
 
     do {
       let session = try await tab.openSession { [weak self, weak tab] message in
@@ -166,7 +196,7 @@ final class ExtensionBridge {
 
   private func answer(in tab: CEFDevToolsClient, session: String) {
     tab.post("Page.enable", [:], session: session)
-    tab.post("Page.addScriptToEvaluateOnNewDocument", ["source": script], session: session)
+    tab.post("Page.addScriptToEvaluateOnNewDocument", ["source": ExtensionScript.tabs], session: session)
 
     if installed.contains(where: { $0.isOn && $0.manifest.opensInPages }) {
       tab.post(
@@ -192,8 +222,10 @@ final class ExtensionBridge {
   // MARK: - Buttons and shortcuts
 
   func buttons(in tab: BrowserTab) -> [InstalledExtension] {
-    installed.filter { $0.isOn && $0.manifest.hasButton && (!tab.isPrivate || $0.seesPrivate) }
+    installed.filter { $0.isOn && $0.manifest.hasButton && $0.id != StoreExtension.ublock && sees($0.id, tab) }
   }
+
+  func sees(_ id: String, _ tab: BrowserTab) -> Bool { !tab.isPrivate || inTicketChats.contains(id) }
 
   func add(_ anchor: ExtensionAnchorView) { anchors.add(anchor) }
 
@@ -220,7 +252,7 @@ final class ExtensionBridge {
 
     Task {
       do {
-        try await ExtensionPopup.show(page, running: script, from: anchor)
+        try await ExtensionPopup.show(page, running: ExtensionScript.tabs, from: anchor)
       } catch {
         session.shown?.notice = "\(item.name) didn't open. \(error.localizedDescription)"
       }
@@ -237,7 +269,7 @@ final class ExtensionBridge {
     let key = typed.key.count == 1 ? event.characters(byApplyingModifiers: [])?.lowercased() : nil
     let chord = KeyChord(mod: typed.mod, ctrl: typed.ctrl, alt: typed.alt, shift: typed.shift, key: key ?? typed.key)
 
-    for item in installed where item.isOn && (!tab.isPrivate || item.seesPrivate) {
+    for item in installed where item.isOn && sees(item.id, tab) {
       guard let shortcut = item.manifest.shortcuts.first(where: { $0.chord == chord }) else { continue }
 
       guard !Self.isTaken(chord), !Self.isTaken(typed) else { return false }
@@ -257,7 +289,8 @@ final class ExtensionBridge {
   static func isTaken(_ chord: KeyChord) -> Bool {
     let keys = Keyboard.shared.preferences.keys
 
-    return KeyMap.actions.contains { keys.sequences($0.id).contains { $0.first == chord } }
+    return PaneStore.browserKeys[chord] != nil
+      || KeyMap.actions.contains { keys.sequences($0.id).contains { $0.first == chord } }
       || NSApp.mainMenu.map { holds(chord, in: $0) } == true
   }
 
@@ -414,9 +447,7 @@ final class ExtensionBridge {
       let listed = reply["extensions"] as? [[String: Any]]
     else { return }
 
-    let allowed = Self.inTicketChats
-
-    installed = listed.compactMap { InstalledExtension($0, seesPrivate: allowed.contains) }.filter { $0.id != helperID }
+    installed = listed.compactMap(InstalledExtension.init).filter { $0.id != ExtensionScript.helperID }
       .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
   }
 

@@ -31,7 +31,7 @@ final class CEFRuntime {
   typealias InitFn =
     @convention(c) (
       UnsafePointer<CChar>, UnsafePointer<CChar>, UnsafePointer<CChar>, UnsafePointer<CChar>, UnsafePointer<CChar>,
-      UnsafePointer<CChar>, Bool
+      Bool
     ) -> Int32
   typealias ShutdownFn = @convention(c) () -> Void
   typealias CreatePrivateContextFn = @convention(c) () -> UnsafeMutableRawPointer?
@@ -133,8 +133,8 @@ final class CEFRuntime {
     let cacheDir = Self.profileDirectory()
     let keychainService = Self.keychainServiceName
     let keychainAccount = Self.keychainAccountName
-    let extensions = BrowserExtensions.shared.foldersAtStart()
 
+    ExtensionLibrary.shared.takeUpdates()
     ExtensionBridge.shared.listen()
 
     let ok = fwDir.withCString { fw in
@@ -142,9 +142,7 @@ final class CEFRuntime {
         cacheDir.withCString { cache in
           keychainService.withCString { service in
             keychainAccount.withCString { account in
-              extensions.values.map(\.path).joined(separator: ",").withCString { folders in
-                fnInit(fw, bundle, cache, service, account, folders, ExtensionPipe.shared.isReserved)
-              }
+              fnInit(fw, bundle, cache, service, account, ExtensionPipe.shared.isReserved)
             }
           }
         }
@@ -163,9 +161,8 @@ final class CEFRuntime {
         }
       }
       watchSwipes()
-      if let folder = extensions[.ublock] { UBlock.shared.start(in: folder) }
-      BrowserExtensions.shared.check(.react)
       ExtensionBridge.shared.start()
+      ExtensionLibrary.shared.start()
       Log.browser.info("CEF started (in-process DevTools, keychain: \(keychainService, privacy: .public))")
     } else {
       Log.browser.error("CEF initialization failed")

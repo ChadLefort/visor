@@ -6,14 +6,8 @@ import os
 /// Gives every extension's worker Visor's answers before its own first line runs, each time Chromium starts it.
 final class ExtensionWorkers {
   private let pipe: ExtensionPipe
-  private let script: String
-  private let helper: String
 
-  init(on pipe: ExtensionPipe, helper: String) {
-    self.pipe = pipe
-    self.helper = helper
-    script = ExtensionScript.tabs(helper: helper)
-  }
+  init(on pipe: ExtensionPipe) { self.pipe = pipe }
 
   func follow() {
     pipe.heard = { [weak self] in self?.heard($0) }
@@ -48,7 +42,8 @@ final class ExtensionWorkers {
   }
 
   private func attached(_ session: String, to address: String, waits: Bool) {
-    let isOurs = address.hasPrefix("chrome-extension://") && !address.hasPrefix("chrome-extension://\(helper)/")
+    let isOurs =
+      address.hasPrefix("chrome-extension://") && !address.hasPrefix("chrome-extension://\(ExtensionScript.helperID)/")
 
     guard isOurs else {
       pipe.post("Runtime.runIfWaitingForDebugger", session: session)
@@ -66,7 +61,7 @@ final class ExtensionWorkers {
   }
 
   private func answer(in session: String) {
-    pipe.post("Runtime.evaluate", ["expression": script], session: session)
+    pipe.post("Runtime.evaluate", ["expression": ExtensionScript.tabs], session: session)
     pipe.post("Debugger.disable", session: session)
     detach(session)
   }

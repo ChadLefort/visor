@@ -10,7 +10,7 @@ struct BrowserPaneView: View {
   var showsTabs = true
   @Environment(\.paneFocused) private var focused
   @Environment(\.vimCovered) private var covered
-  @State private var room = BarRoom(width: 800, picker: false)
+  @State private var room = BarRoom(width: 800, picker: false, adding: false)
 
   private var session: BrowserSession { model.session }
 
@@ -51,7 +51,9 @@ struct BrowserPaneView: View {
       if session.tabs.count > 1 { Color.clear.vimTabs(step: step) }
     }
     .onGeometryChange(for: BarRoom.self) {
-      BarRoom(width: $0.size.width, picker: session.picker != nil)
+      BarRoom(
+        width: $0.size.width, picker: session.picker != nil,
+        adding: session.shown.flatMap { AddExtensionButton.offers(on: $0) } != nil)
     } action: {
       room = $0
     }
@@ -271,10 +273,10 @@ private nonisolated struct BarRoom: Equatable {
   let holdsTools: Bool
   let buttons: Int
 
-  init(width: Double, picker: Bool) {
+  init(width: Double, picker: Bool, adding: Bool) {
     wide = width >= 560
 
-    let taken = (wide ? 500.0 : 312) + (picker ? 92 : 0)
+    let taken = (wide ? 500.0 : 312) + (picker ? 92 : 0) + (adding ? (wide ? 140 : 60) : 0)
 
     holdsTools = width >= taken
     buttons = max(0, Int((width - taken) / 52))
@@ -287,9 +289,10 @@ private struct BrowserBar: View {
   let room: BarRoom
   @Environment(PaneStore.self) private var paneStore
   @State private var signingOut = false
+  @State private var adding = ExtensionRequest()
 
   var body: some View {
-    Group {
+    ZStack {
       if tab.address == nil {
         let title = Text("New tab").font(.system(size: 13, weight: .medium)).lineLimit(1)
 
@@ -341,6 +344,7 @@ private struct BrowserBar: View {
         .frame(height: 1)
         .padding(.horizontal, Space.floatInset)
     }
+    .asksToAdd(adding)
     .confirmationDialog("Sign out of this browser?", isPresented: $signingOut) {
       Button("Sign Out", role: .destructive) {
         CEFRuntime.shared.clearStorage()
@@ -403,7 +407,11 @@ private struct BrowserBar: View {
         .controlGlass(in: .capsule)
       }
 
-      if !tab.isPrivate, let sites = UBlock.shared.sites { BrowserBlockerButton(tab: tab, sites: sites) }
+      AddExtensionButton(tab: tab, wide: room.wide, request: adding)
+
+      if let sites = UBlock.shared.sites, ExtensionBridge.shared.sees(StoreExtension.ublock, tab) {
+        BrowserBlockerButton(tab: tab, sites: sites)
+      }
 
       ExtensionButtons(session: session, items: Array(extensions.prefix(room.buttons)))
 

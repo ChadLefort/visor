@@ -1,31 +1,28 @@
 import AppKit
 import VisorKit
 
+extension UnpackedExtension {
+  var image: NSImage? { manifest.icon.flatMap { NSImage(contentsOf: folder.appending(path: $0)) } }
+}
+
 struct InstalledExtension: Identifiable, Equatable {
   let id: String
-  let name: String
-  let folder: URL
+  let unpacked: UnpackedExtension
   let isOn: Bool
-  let seesPrivate: Bool
-  let manifest: ExtensionManifest
   let icon: NSImage?
 
-  init?(_ listed: [String: Any], seesPrivate: (String) -> Bool) {
-    guard let id = listed["id"] as? String, let path = listed["path"] as? String else { return nil }
+  var name: String { unpacked.name }
+  var manifest: ExtensionManifest { unpacked.manifest }
 
-    let folder = URL(filePath: path, directoryHint: .isDirectory)
-
-    guard let data = try? Data(contentsOf: folder.appending(path: "manifest.json")),
-      let manifest = try? JSONDecoder().decode(ExtensionManifest.self, from: data)
+  init?(_ listed: [String: Any]) {
+    guard let id = listed["id"] as? String, let path = listed["path"] as? String,
+      let unpacked = UnpackedExtension(in: URL(filePath: path, directoryHint: .isDirectory))
     else { return nil }
 
     self.id = id
-    self.folder = folder
-    self.manifest = manifest
-    name = listed["name"] as? String ?? id
+    self.unpacked = unpacked
     isOn = listed["enabled"] as? Bool ?? false
-    self.seesPrivate = seesPrivate(id)
-    icon = manifest.icon.flatMap { NSImage(contentsOf: folder.appending(path: $0)) }
+    icon = unpacked.image
   }
 
   func page(_ path: String) -> String {

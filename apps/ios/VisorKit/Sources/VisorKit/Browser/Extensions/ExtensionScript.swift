@@ -7,8 +7,13 @@ import Foundation
 public enum ExtensionScript {
   public static let binding = "visorBridge"
 
+  // oxlint-disable-next-line visor/comments -- Chromium names an unpacked extension after its folder unless its manifest has a key
+  /// Its key gives Visor's own extension this id in every copy of Visor. Only the public half is needed for that.
+  public static let helperID = "acaeaahckdcdmdmedfjeocahbifbijfn"
+
   public static let helperManifest = """
     {
+      "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAq8ibdV4NS0As1SesyjC3/Ew0qjidEf+MroAzGy8sPa0ywEe92iAoj+nEcYf5VMiYkJtK/EnN8aRwOF2wrZbvOZzPw9aTmfey/opYAZribuGrBL5LT+rzPXuwlyadKpPw9tIapT+H+ZkMRoIzlsTbHhaDoxFKj3I1l6/8ljhMaSArPpwA/Rb0LQD8gz3pnoEUYEZxwA4cSLuy8Z3flcFJovwZ4pmPPtxDnjW/pr6LA/3P3T5QhrX+8gwgt9bbUqJdNyKkK/s2jcYBY+CYMKaSU92svQfXZX/PFT+VoyNFhdWgzRgUMETBDph09zLW/Vb45ExqoIv7lcpJA+Lz2ccuyQIDAQAB",
       "manifest_version": 3,
       "name": "Visor",
       "version": "1",
@@ -62,16 +67,14 @@ public enum ExtensionScript {
     })()
     """
 
-  public static func tabs(helper: String) -> String { tabs.replacing("HELPER", with: helper) }
-
-  private static let tabs = #"""
+  public static let tabs = #"""
     (() => {
       if (location.protocol !== 'chrome-extension:') return;
       const chrome = self.chrome;
       if (!chrome?.runtime?.id || !chrome.tabs || chrome.tabs.query.visor) return;
 
       const { tabs, windows, runtime, action, commands } = chrome;
-      const helper = 'HELPER';
+      const helper = '\#(helperID)';
       const send = runtime.sendMessage.bind(runtime);
       const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 

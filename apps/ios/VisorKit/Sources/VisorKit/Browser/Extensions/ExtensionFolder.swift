@@ -1,76 +1,64 @@
-import CryptoKit
 import Foundation
 
-// oxlint-disable-next-line visor/comments -- Chromium names an unpacked extension after its folder
-/// Where one extension is unpacked. Chromium derives an extension's id, and so its saved settings, from this path, and
-/// reads the files for as long as it runs, so a new release waits beside the old one until the next start.
+// oxlint-disable-next-line visor/comments -- Chromium loads an unpacked extension's files from disk as it needs them
+/// Where one extension is unpacked. Chromium reads the files for as long as it runs, so a new version waits beside the
+/// one in use.
 public struct ExtensionFolder: Sendable {
   private let root: URL
-  private let release: String
 
   private var files: FileManager { .default }
-  private var current: URL { root.appending(path: "current", directoryHint: .isDirectory) }
+  private var download: URL { root.appending(path: "download", directoryHint: .isDirectory) }
   private var next: URL { root.appending(path: "next", directoryHint: .isDirectory) }
+  private var now: URL { root.appending(path: "current", directoryHint: .isDirectory) }
 
-  public init(for item: ChromiumExtension, in support: URL) {
-    root = support.appending(path: item.id.rawValue, directoryHint: .isDirectory)
-    release = item.sha256
+  public init(of id: String, in support: URL) { root = support.appending(path: id, directoryHint: .isDirectory) }
+
+  public var current: UnpackedExtension? { UnpackedExtension(in: now) }
+  public var waiting: UnpackedExtension? { UnpackedExtension(in: next) }
+
+  public var extra: ExtensionAccess? {
+    guard let current, let waiting else { return nil }
+
+    return waiting.manifest.access.beyond(current.manifest.access)
   }
 
-  public var isReady: Bool { holds(release, current) || holds(release, next) }
+  @discardableResult
+  public func unpack(
+    _ package: StorePackage, with unpack: (URL, URL) async throws -> Void
+  ) async throws -> ExtensionManifest {
+    try? files.removeItem(at: download)
+    try files.createDirectory(at: download, withIntermediateDirectories: true)
 
-  public func add(_ archive: Data, unpack: (URL, URL) async throws -> Void) async throws {
-    try? files.removeItem(at: mark(of: next))
+    let archive = root.appending(path: "download.zip")
+
+    defer { try? files.removeItem(at: archive) }
+
+    try package.archive.write(to: archive)
+    try await unpack(archive, download)
+
+    let manifest = download.appending(path: "manifest.json")
+
+    guard let store = try? Data(contentsOf: manifest) else { throw StorePackage.Damage.format }
+
+    try StoreManifest.ours(store, key: package.key).write(to: manifest, options: .atomic)
+
+    return try ExtensionManifest(json: store)
+  }
+
+  public var downloaded: UnpackedExtension? { UnpackedExtension(in: download) }
+
+  public func useDownload() throws {
     try? files.removeItem(at: next)
-    try files.createDirectory(at: next, withIntermediateDirectories: true)
-
-    let file = root.appending(path: "download.zip")
-
-    defer { try? files.removeItem(at: file) }
-
-    try archive.write(to: file)
-    try await unpack(file, next)
-
-    guard isExtension(next) else { throw ChromiumExtension.Damage.archive }
-
-    try Data(release.utf8).write(to: mark(of: next), options: .atomic)
+    try move(download, to: now)
   }
 
-  public func folderAtStart() throws -> URL? {
-    if holds(release, next) {
-      try? files.removeItem(at: mark(of: current))
-      try? files.removeItem(at: current)
-      try files.moveItem(at: next, to: current)
-      try files.moveItem(at: mark(of: next), to: mark(of: current))
-    }
+  public func keepDownloadWaiting() throws { try move(download, to: next) }
+  public func useWaiting() throws { try move(next, to: now) }
 
-    return isExtension(current) && files.fileExists(atPath: mark(of: current).path) ? current : nil
-  }
+  public func delete() { try? files.removeItem(at: root) }
 
-  public func distrust() {
-    try? files.removeItem(at: mark(of: current))
-  }
-
-  // oxlint-disable-next-line visor/comments -- how Chromium names an unpacked extension
-  /// The id Chromium gives an unpacked extension: half of its path's SHA-256, written with the letters a to p.
-  public static func id(of folder: URL) throws -> String {
-    let path = try folder.resourceValues(forKeys: [.canonicalPathKey]).canonicalPath ?? folder.path
-
-    return SHA256.hash(data: Data(path.utf8)).prefix(16)
-      .flatMap { [$0 >> 4, $0 & 15] }
-      .map { String(UnicodeScalar(UInt8(ascii: "a") + $0)) }
-      .joined()
-  }
-
-  private func holds(_ release: String, _ folder: URL) -> Bool {
-    (try? String(contentsOf: mark(of: folder), encoding: .utf8)) == release && isExtension(folder)
-  }
-
-  private func isExtension(_ folder: URL) -> Bool {
-    files.fileExists(atPath: folder.appending(path: "manifest.json").path)
-  }
-
-  private func mark(of folder: URL) -> URL {
-    root.appending(path: "\(folder.lastPathComponent).sha256")
+  private func move(_ from: URL, to place: URL) throws {
+    try? files.removeItem(at: place)
+    try files.moveItem(at: from, to: place)
   }
 }

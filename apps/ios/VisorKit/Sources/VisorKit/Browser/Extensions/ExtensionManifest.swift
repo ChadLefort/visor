@@ -18,11 +18,17 @@ public struct ExtensionManifest: Decodable, Equatable, Sendable {
     }
 
     let suggested: Keys?
+    let description: String?
 
-    enum CodingKeys: String, CodingKey { case suggested = "suggested_key" }
+    enum CodingKeys: String, CodingKey {
+      case suggested = "suggested_key"
+      case description
+    }
 
     init(from decoder: any Decoder) throws {
       let container = try decoder.container(keyedBy: CodingKeys.self)
+
+      description = try container.decodeIfPresent(String.self, forKey: .description)
 
       if let one = try? container.decodeIfPresent(String.self, forKey: .suggested) {
         suggested = Keys(mac: nil, default: one)
@@ -31,6 +37,8 @@ public struct ExtensionManifest: Decodable, Equatable, Sendable {
       }
     }
   }
+
+  private struct Script: Decodable, Equatable { let matches: [String]? }
 
   private enum Icons: Decodable, Equatable {
     case one(String)
@@ -54,6 +62,16 @@ public struct ExtensionManifest: Decodable, Equatable, Sendable {
     }
   }
 
+  let name: String
+  let language: String?
+  public let version: String
+  private let permissions: [JSONValue]?
+  private let hosts: [String]?
+  private let scripts: [Script]?
+  private let panel: JSONValue?
+  private let replaced: [String: JSONValue]?
+  private let omnibox: JSONValue?
+  private let theme: JSONValue?
   private let action: Action?
   private let icons: Icons?
   private let commands: [String: Command]?
@@ -61,8 +79,54 @@ public struct ExtensionManifest: Decodable, Equatable, Sendable {
   private let resources: JSONValue?
 
   enum CodingKeys: String, CodingKey {
-    case action, icons, commands, background
+    case name, version, permissions, omnibox, theme, action, icons, commands, background
+    case language = "default_locale"
+    case hosts = "host_permissions"
+    case scripts = "content_scripts"
+    case panel = "side_panel"
+    case replaced = "chrome_url_overrides"
     case resources = "web_accessible_resources"
+  }
+
+  // oxlint-disable-next-line visor/comments -- Chromium reads manifests with a parser that takes comments
+  /// Chrome allows comments in a manifest.
+  public init(json: Data) throws {
+    let decoder = JSONDecoder()
+
+    decoder.allowsJSON5 = true
+    self = try decoder.decode(ExtensionManifest.self, from: json)
+  }
+
+  private var granted: [String] { permissions?.compactMap(\.string) ?? [] }
+
+  public var access: ExtensionAccess {
+    ExtensionAccess(permissions: granted, sites: (hosts ?? []) + (scripts ?? []).flatMap { $0.matches ?? [] })
+  }
+
+  // oxlint-disable-next-line visor/comments -- what Chrome's activeTab permission means
+  /// Whether it reads a page only after a click on its button, which Chrome calls activeTab.
+  public var readsOnClick: Bool {
+    granted.contains("activeTab") && !(hosts ?? []).contains { ExtensionAccess.host($0) == "*" }
+  }
+
+  public var missing: [String] {
+    let pages = ["newtab": "new tab page", "bookmarks": "bookmarks page", "history": "history page"]
+    let permitted = [
+      "tabGroups": "tab groups", "identity": "sign-in windows", "nativeMessaging": "connection to other apps",
+      "downloads": "downloads", "contextMenus": "right-click items",
+    ]
+    var missing: [String] = []
+
+    if panel != nil || granted.contains("sidePanel") { missing.append("side panel") }
+
+    missing += (replaced ?? [:]).keys.sorted().compactMap { pages[$0] }
+    missing += granted.compactMap { permitted[$0] }
+
+    if omnibox != nil { missing.append("address bar keyword") }
+
+    if theme != nil { missing.append("theme") }
+
+    return missing
   }
 
   public var hasButton: Bool { action != nil }
@@ -76,13 +140,14 @@ public struct ExtensionManifest: Decodable, Equatable, Sendable {
       guard let keys = command.suggested?.mac ?? command.suggested?.default, let chord = ExtensionShortcut.chord(keys)
       else { return nil }
 
-      return ExtensionShortcut(command: name, chord: chord)
+      return ExtensionShortcut(command: name, about: command.description, chord: chord)
     }
   }
 }
 
 public struct ExtensionShortcut: Equatable, Sendable {
   public let command: String
+  public let about: String?
   public let chord: KeyChord
 
   public var pressesButton: Bool { command == "_execute_action" }

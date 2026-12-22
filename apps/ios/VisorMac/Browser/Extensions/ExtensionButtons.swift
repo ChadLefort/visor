@@ -15,7 +15,7 @@ struct ExtensionButtons: View {
         Label {
           Text(item.name)
         } icon: {
-          ExtensionIcon(item: item, size: 18)
+          ExtensionIcon(image: item.icon, size: 18)
         }
       }
       .buttonStyle(BarButtonStyle())
@@ -39,7 +39,7 @@ struct ExtensionMenuItems: View {
         Label {
           Text(item.name)
         } icon: {
-          ExtensionIcon(item: item, size: 16)
+          ExtensionIcon(image: item.icon, size: 16)
         }
       }
     }
@@ -47,12 +47,12 @@ struct ExtensionMenuItems: View {
 }
 
 struct ExtensionIcon: View {
-  let item: InstalledExtension
+  let image: NSImage?
   let size: CGFloat
 
   var body: some View {
-    if let icon = item.icon {
-      Image(nsImage: sized(icon))
+    if let image {
+      Image(nsImage: sized(image))
     } else {
       Image(systemName: "puzzlepiece.extension")
     }

@@ -51,7 +51,7 @@ struct ExtensionScriptTests {
 
     context.exceptionHandler = { _, error in problem = error?.toString() }
     context.evaluateScript(Self.browser + setup)
-    context.evaluateScript(ExtensionScript.tabs(helper: "visor"))
+    context.evaluateScript(ExtensionScript.tabs)
     context.evaluateScript(
       "var out; (async () => (\(script)))().then((it) => { out = JSON.stringify(it) }, (it) => { out = String(it) })")
 
@@ -81,8 +81,8 @@ struct ExtensionScriptTests {
           const shows = (tab, incognito, from) =>
             onMessage.dispatch({ event: 'tabs.onActivated', tab, window: 1, incognito }, { id: from });
           shows(11, false, 'stranger');
-          shows(20, true, 'visor');
-          shows(10, false, 'visor');
+          shows(20, true, '\(ExtensionScript.helperID)');
+          shows(10, false, '\(ExtensionScript.helperID)');
         })
         """) == #"[["shown",10]]"#)
   }

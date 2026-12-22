@@ -5,7 +5,9 @@ import Testing
 
 struct ExtensionManifestTests {
   private func manifest(_ json: String) throws -> ExtensionManifest {
-    try JSONDecoder().decode(ExtensionManifest.self, from: Data(json.utf8))
+    let named = json.replacing("{", with: #"{"name":"Fixture","version":"1","#, maxReplacements: 1)
+
+    return try ExtensionManifest(json: Data(named.replacing(",}", with: "}").utf8))
   }
 
   @Test func theButtonHasItsPopupAndLargestIcon() throws {
@@ -34,16 +36,30 @@ struct ExtensionManifestTests {
     let read = try manifest(
       """
       {"commands":{"_execute_action":{"suggested_key":{"default":"Ctrl+Shift+Y"}},
-       "fill":{"suggested_key":{"default":"Ctrl+Shift+L","mac":"MacCtrl+Alt+Period"}},
+       "fill":{"description":"Fill in","suggested_key":{"default":"Ctrl+Shift+L","mac":"MacCtrl+Alt+Period"}},
        "lock":{"description":"No key"},"plain":{"suggested_key":"Alt+N"}}}
       """)
 
     #expect(
       read.shortcuts == [
-        ExtensionShortcut(command: "_execute_action", chord: KeyChord(mod: true, shift: true, key: "y")),
-        ExtensionShortcut(command: "fill", chord: KeyChord(ctrl: true, alt: true, key: ".")),
-        ExtensionShortcut(command: "plain", chord: KeyChord(alt: true, key: "n")),
+        ExtensionShortcut(command: "_execute_action", about: nil, chord: KeyChord(mod: true, shift: true, key: "y")),
+        ExtensionShortcut(command: "fill", about: "Fill in", chord: KeyChord(ctrl: true, alt: true, key: ".")),
+        ExtensionShortcut(command: "plain", about: nil, chord: KeyChord(alt: true, key: "n")),
       ])
     #expect(read.shortcuts.first?.pressesButton == true)
+  }
+
+  @Test func whatAPaneHasNoPlaceForIsNamed() throws {
+    let read = try manifest(
+      """
+      {"side_panel":{},"chrome_url_overrides":{"newtab":"tab.html"},"omnibox":{"keyword":"x"},
+       "permissions":["contextMenus","nativeMessaging","storage"]}
+      """)
+
+    #expect(
+      read.missing == [
+        "side panel", "new tab page", "right-click items", "connection to other apps", "address bar keyword",
+      ])
+    #expect(try manifest("{}").missing.isEmpty)
   }
 }

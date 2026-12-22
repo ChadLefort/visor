@@ -21,7 +21,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
 
   func applicationDidFinishLaunching(_ notification: Notification) {
     NSApp.servicesProvider = SendToVisorService.shared
-    fetchExtensions()
     NotificationCenter.default.addObserver(
       self, selector: #selector(menuClosed), name: NSMenu.didEndTrackingNotification, object: nil)
   }
@@ -87,14 +86,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
 
   func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
     await Notifications.handle(response, app: app)
-  }
-
-  private func fetchExtensions() {
-    #if DEBUG
-      if DemoMode.server != nil { return }
-    #endif
-
-    if CEFRuntime.shared.isBundled { BrowserExtensions.shared.fetchMissing() }
   }
 
   private func followSignIn() async {
