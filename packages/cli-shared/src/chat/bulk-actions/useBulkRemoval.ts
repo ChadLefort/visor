@@ -1,0 +1,121 @@
+import { useQueries } from '@tanstack/react-query';
+import { useApp } from '@visor/cli-shared/app/context';
+import { useToast } from '@visor/cli-shared/components/Toast';
+import {
+  bulkRemoval,
+  chatCount,
+  defaultRunsChoice,
+  itemsWithRuns,
+} from '@visor/shared/chats/bulk-actions';
+import type { Picked, RunsChoice } from '@visor/shared/chats/bulk-actions';
+import { RemovableRunsSchema } from '@visor/shared/chats/chats';
+import { settleEach } from '@visor/shared/chats/settle-each';
+import { ticketPath } from '@visor/shared/chats/ticket-path';
+import { conversationsOf } from '@visor/shared/home/dashboard';
+import { useState } from 'react';
+
+import { conversationActions, deleteLocalTask } from '../backend/actions';
+import { useDashboardPart } from '../backend/live';
+import { answerQuery } from '../backend/useRead';
+import { useChat, useChatStore } from '../screen/store';
+
+const useRunsChoices = (items: readonly Picked[]) => {
+  const { chats } = useApp();
+  const conversations = useDashboardPart((dashboard) => conversationsOf(dashboard)) ?? [];
+
+  const splits = itemsWithRuns(items, conversations);
+
+  const answers = useQueries({
+    queries: splits.map(({ ticket }) => ({
+      ...answerQuery(chats, {
+        path: `${ticketPath(ticket.key)}/remove`,
+        schema: RemovableRunsSchema,
+      }),
+      gcTime: 0,
+    })),
+  });
+
+  return {
+    choices: new Map(
+      splits.flatMap(({ ticket }, index): [string, RunsChoice][] => {
+        const data = answers[index]?.data;
+
+        return data ? [[ticket.key, defaultRunsChoice(data)]] : [];
+      }),
+    ),
+    ready: answers.every(({ data }) => data),
+    error: answers.find(({ error }) => error)?.error?.message,
+  };
+};
+
+export const useBulkRemoval = (picked: readonly Picked[]) => {
+  const { chats } = useApp();
+  const { toast } = useToast();
+  const store = useChatStore();
+  const [opened] = useState(picked);
+  const [removing, setRemoving] = useState(false);
+  const [failed, setFailed] = useState<string>();
+  const left = useChat((state) => state.picked);
+  const items = opened.filter(({ ticket }) => left.includes(ticket.key));
+  const { choices, ready, error } = useRunsChoices(items);
+
+  const removeOne = async ({ ticket, task }: Picked) => {
+    if (task) {
+      await deleteLocalTask(chats, task.id, task.revision);
+
+      return;
+    }
+
+    const { stayed } = await conversationActions(chats, ticket.key).remove(choices.get(ticket.key));
+
+    if (stayed.length) toast(stayed.join(' '), 'info');
+  };
+
+  const removeAll = async () => {
+    const { done, failure } = await settleEach(
+      items,
+      removeOne,
+      ({ ticket }) => ticket.summary,
+      "couldn't be removed",
+    );
+
+    const gone = new Set(done.map(({ ticket }) => ticket.key));
+    const { key, picked: before, newChat, setPicked, open } = store.getState();
+
+    if (key && gone.has(key)) newChat();
+
+    setPicked(before.filter((each) => !gone.has(each)));
+    setRemoving(false);
+    setFailed(failure?.message);
+    open(failure && 'bulk-remove');
+
+    if (!failure) toast(`Removed ${chatCount(done.length)}.`);
+  };
+
+  const { verb, title, notes } = bulkRemoval(
+    items,
+    items.flatMap(({ ticket }) => choices.get(ticket.key) ?? []),
+  );
+
+  return {
+    title,
+    label: verb,
+    note: [
+      ...notes,
+      failed,
+      error,
+      ready || error ? undefined : 'Reading their runs...',
+      removing && (verb === 'Delete' ? 'Deleting...' : 'Removing...'),
+    ]
+      .filter(Boolean)
+      .join('\n'),
+    removing,
+    remove:
+      ready && !removing
+        ? () => {
+            setRemoving(true);
+            void removeAll();
+          }
+        : undefined,
+  };
+};

@@ -1,5 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
+import { chatCount, pickedItems } from '@visor/shared/chats/bulk-actions';
+import type { Picked } from '@visor/shared/chats/bulk-actions';
+import { settleEach } from '@visor/shared/chats/settle-each';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { call } from '@visor/ui/api';
 import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
@@ -20,9 +23,7 @@ import { SnoozeDialog } from '~/web/notifications/SnoozeDialog';
 import { useSetPins } from '~/web/pins/hooks';
 import { mutateWithRetry } from '~/web/shared/mutate-with-retry';
 
-import { bulkMenuSections, pickedItems } from './menu';
-import type { Picked } from './menu';
-import { settleEach } from './settle-each';
+import { bulkMenuSections } from './menu';
 
 const RemoveSelected = lazy(() =>
   import('./RemoveSelected').then((module) => ({ default: module.RemoveSelected })),
@@ -33,8 +34,6 @@ type BulkDialog = { kind: 'snooze' | 'remove'; items: readonly Picked[]; current
 const copy = async (text: string, what: string) => {
   if (!(await copyText(text))) toast.error(`Couldn't copy the ${what}`);
 };
-
-const chats = (items: readonly Picked[]) => `${items.length} chats`;
 
 const copyTicketLinks = (client: QueryClient, items: readonly Picked[]) =>
   Promise.all(items.map((item) => client.query(ticketLinksOptions(item.ticket)))).then(
@@ -87,21 +86,21 @@ const useBulkMenuOpen = (onDialog: (dialog: BulkDialog) => void) => {
               .map((item) => ({ kind: 'item' as const, key: item.ticket.key })),
             pinned,
           },
-          `Couldn't ${pinned ? 'pin' : 'unpin'} ${chats(items)}`,
+          `Couldn't ${pinned ? 'pin' : 'unpin'} ${chatCount(items.length)}`,
         ),
       snooze: () => onDialog({ kind: 'snooze', items, current }),
       unsnooze: () =>
         mutateWithRetry(
           wake.mutate,
           items.map((item) => ({ key: item.ticket.key, seconds: null })),
-          `Couldn't wake ${chats(items)}`,
+          `Couldn't wake ${chatCount(items.length)}`,
         ),
       markDone: () => done.mutate(items),
       setArchived: (archived) =>
         mutateWithRetry(
           archive.mutate,
           items.map((item) => ({ key: item.ticket.key, archived })),
-          `Couldn't ${archived ? 'archive' : 'unarchive'} ${chats(items)}`,
+          `Couldn't ${archived ? 'archive' : 'unarchive'} ${chatCount(items.length)}`,
         ),
       copyKeys: () => void copy(items.map((item) => item.ticket.key).join('\n'), 'ticket keys'),
       copyLinks: () => void copyTicketLinks(client, items),

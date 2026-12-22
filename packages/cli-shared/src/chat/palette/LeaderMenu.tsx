@@ -1,12 +1,19 @@
 import { TextAttributes } from '@opentui/core';
+import { useTerminalDimensions } from '@opentui/react';
 import { press } from '@visor/cli-shared/components/press';
 import { useHex } from '@visor/cli-shared/theme/colors';
 
 import type { Command } from '../keys/moves';
 import { useChat } from '../screen/store';
 
+const WIDTH = 30;
+const EDGES = 4;
+
 export const LeaderMenu = ({ items }: { items: readonly Command[] }) => {
   const hex = useHex();
+  const { height } = useTerminalDimensions();
+  const rows = Math.max(1, Math.min(items.length, height - EDGES));
+  const columns = Math.ceil(items.length / rows);
   const setLeader = useChat((state) => state.setLeader);
 
   return (
@@ -14,8 +21,10 @@ export const LeaderMenu = ({ items }: { items: readonly Command[] }) => {
       position="absolute"
       right={2}
       bottom={1}
-      width={30}
+      width={WIDTH * columns}
+      height={rows + 2}
       flexDirection="column"
+      flexWrap="wrap"
       borderStyle="rounded"
       borderColor={hex.primary}
       backgroundColor={hex.focusBg}
@@ -26,6 +35,7 @@ export const LeaderMenu = ({ items }: { items: readonly Command[] }) => {
       {items.map(({ key, label, icon, color, run }) => (
         <text
           key={key}
+          width={WIDTH - EDGES}
           onMouseUp={press(() => {
             setLeader(false);
             run();

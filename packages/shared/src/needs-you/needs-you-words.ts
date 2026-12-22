@@ -1,6 +1,7 @@
 import { isChat, remoteWaitingLabel, stageNameOf } from '../chats/ticket';
 import type { Ticket } from '../chats/ticket';
 import { runsWaitingReason } from '../workflow/orchestration';
+import { linkedPlace } from './priority';
 import type { RemoteItem } from './priority';
 
 const plainBlocker = (blocker: string) =>
@@ -34,6 +35,9 @@ export const waitingWords = (item: Ticket | RemoteItem) => {
 
   return item.status === 'completed' || item.unseenCompletion ? 'Finished' : 'Replied';
 };
+
+export const linkedWords = (item: RemoteItem) =>
+  item.remoteWaiting ? waitingWords(item) : `${linkedPlace(item).name} · ${waitingWords(item)}`;
 
 export const statusLine = (ticket: Ticket) => {
   const stage = stageNameOf(ticket, ticket.stage);

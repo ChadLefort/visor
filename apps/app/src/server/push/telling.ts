@@ -40,11 +40,21 @@ export const hears = async (state: PushState) =>
   audience(state) || (leads(state) && (await linkedDesks(state)).some((desk) => desk.visor));
 
 export const showHere = ({ listeners }: PushState, notice: ShownNotice) => {
-  let taken = false;
+  const taken = [...listeners].filter(
+    (listener) => listener.terminal === undefined && listener.show(notice),
+  );
 
-  for (const listener of listeners) if (listener.show(notice) && listener.desktop) taken = true;
+  return { app: taken.length > 0, desktop: taken.some(({ desktop }) => desktop) };
+};
 
-  return taken;
+const showInTerminal = ({ listeners, presence }: PushState, notice: ShownNotice) => {
+  const terminals = [...listeners].filter(({ terminal }) => terminal !== undefined).toReversed();
+
+  const inFront = terminals.filter(
+    ({ terminal }) => terminal !== undefined && presence.isInFront(terminal),
+  );
+
+  return [...inFront, ...terminals].some(({ show }) => show(notice));
 };
 
 type Told = { where: string; teller: 'Visor' | 'Rex' };
@@ -68,7 +78,11 @@ const whoTells = async (
 
   const there = leads(state) ? await state.options.link.desktops(notice, sender?.url) : [];
 
-  if (here.active && shown) return { where: HERE, teller: 'Visor' };
+  if (!sender && !shown.app && !there.length && !state.presence.showsAlerts()) {
+    showInTerminal(state, notice);
+  }
+
+  if (here.active && shown.desktop) return { where: HERE, teller: 'Visor' };
 
   if (sender?.told) return { where: sender.name, teller: 'Visor' };
 

@@ -50,6 +50,7 @@ const setup = await testRender(
     definition={definition}
     config={loadConfig()}
     chats={noChats}
+    ring={() => {}}
     initialView={script.view}
     managed={offline}
     appearance={{

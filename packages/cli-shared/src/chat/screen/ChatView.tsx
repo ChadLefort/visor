@@ -7,6 +7,7 @@ import { useLiveDashboard } from '../backend/live';
 import { PaneKeysProvider } from '../keys/keys';
 import { useChatPlace } from '../start/place';
 import { ChatScreen } from './ChatScreen';
+import { keepChoices, readChoices } from './keep-choices';
 import { keepDrafts } from './keep-drafts';
 import { ChatStoreProvider, createChatStore } from './store';
 
@@ -20,7 +21,7 @@ const LEFT_NOTE =
 
 export const ChatView = ({ chat, onBack }: ChatViewProps) => {
   const exit = useExit();
-  const [store] = useState(() => createChatStore({ key: chat }));
+  const [store] = useState(() => createChatStore({ key: chat, ...readChoices() }));
   const { dashboard, connection } = useLiveDashboard();
   const place = useChatPlace();
   const { toast } = useToast();
@@ -32,6 +33,14 @@ export const ChatView = ({ chat, onBack }: ChatViewProps) => {
     () =>
       keepDrafts(store, (error) =>
         toast(`Your drafts can't be saved: ${errorMessage(error)}`, 'error'),
+      ),
+    [store, toast],
+  );
+
+  useEffect(
+    () =>
+      keepChoices(store, (error) =>
+        toast(`Your choice can't be saved: ${errorMessage(error)}`, 'error'),
       ),
     [store, toast],
   );

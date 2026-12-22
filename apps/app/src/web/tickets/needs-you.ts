@@ -1,17 +1,10 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
-import type { Dashboard } from '@visor/shared/home/dashboard';
-import type { NeedsYouItem } from '@visor/shared/needs-you/needs-you';
-import {
-  activeDismissals,
-  dismissedNeed,
-  undismissedNeeds,
-} from '@visor/shared/needs-you/needs-you-dismissals';
+import { handoffsOf, listedNeeds, needsNow } from '@visor/shared/needs-you/listed-needs';
+import { activeDismissals, dismissedNeed } from '@visor/shared/needs-you/needs-you-dismissals';
 import { NEEDS_EVENT, NeedsSchema } from '@visor/shared/needs-you/needs-you-rows';
-import type { NeedRow, Needs } from '@visor/shared/needs-you/needs-you-rows';
-import { priorityItems } from '@visor/shared/needs-you/priority';
+import type { Needs } from '@visor/shared/needs-you/needs-you-rows';
 import { localTimeZone } from '@visor/shared/time/time-zone';
-import type { Todo } from '@visor/shared/todos/todo-list';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 import { useEffect } from 'react';
@@ -23,8 +16,6 @@ import { NEEDS_KEY } from '~/web/data/query-keys';
 import { useHostPaused } from '~/web/instances/useHostPaused';
 import { useLinkedNow } from '~/web/instances/useInstances';
 import { useNow } from '~/web/shared/useNow';
-import { isRemote, linkedRowKey } from '~/web/tickets/attention';
-import type { AttentionItem } from '~/web/tickets/attention';
 
 import { useLinkedItems } from './linked-items';
 import { useDismissNeed } from './need-dismissals';
@@ -32,25 +23,7 @@ import { useDismissNeed } from './need-dismissals';
 const API = '/api';
 const api = hc<NeedsApp>(API);
 
-export type Need =
-  | { kind: 'need'; id: string; need: NeedsYouItem }
-  | { kind: 'item'; id: string; item: AttentionItem };
-
-export const itemNeed = (item: AttentionItem): Need => ({
-  kind: 'item',
-  id: isRemote(item) ? linkedRowKey(item) : item.key,
-  item,
-});
-
-const cachedParts = (dashboard: Dashboard, now: number) => {
-  const { waiting } = priorityItems(dashboard, now);
-
-  return { waiting, dismissals: dashboard.needDismissals, todos: dashboard.todos };
-};
-
-type Cached = ReturnType<typeof cachedParts>;
-
-const NO_CACHE: Cached = { waiting: [], dismissals: undefined, todos: undefined };
+const NO_NEEDS: ReturnType<typeof needsNow> = { waiting: [] };
 
 const LOADING_REFRESH_MS = 2000;
 
@@ -111,55 +84,16 @@ const useNeedsRead = () => {
   });
 };
 
-// A todo on a linked instance isn't among this one's todos.
-const openTodo = (todos: Todo[] | undefined) => (need: NeedsYouItem) => {
-  if (!todos || need.target.kind !== 'todo' || need.instance) return true;
-
-  const { id } = need.target;
-
-  return todos.some((todo) => todo.id === id && !todo.completedAt);
-};
-
-type Remote = ReturnType<typeof useLinkedItems>;
-
-const listedNeed = (
-  { source, id }: NeedRow,
-  cached: Cached,
-  remote: Remote,
-  now: number,
-): Need | undefined => {
-  if (source.kind === 'item') {
-    const item = cached.waiting.find(({ key }) => key === source.item.key);
-
-    return item && { kind: 'item', id, item };
-  }
-
-  if (source.kind === 'linked') {
-    const item = remote.waiting.find((each) => linkedRowKey(each) === id);
-
-    return item && { kind: 'item', id, item };
-  }
-
-  const [need] = undismissedNeeds([source.need], cached.dismissals, now).filter(
-    openTodo(cached.todos),
-  );
-
-  return need && { kind: 'need', id, need };
-};
-
-export const handoffsOf = (all: Need[]) =>
-  all.flatMap((need) => (need.kind === 'need' ? [need.need] : []));
-
 /** Everything Needs you shows, for the sidebar, Home and the top bar alike; dismissed rows are in `dismissed`, not `all`. */
 export const useNeeds = () => {
   const now = useNow();
-  const parts = useDashboardPart((dashboard) => cachedParts(dashboard, now)).data;
-  const cached = parts ?? NO_CACHE;
+  const parts = useDashboardPart((dashboard) => needsNow(dashboard, now)).data;
+  const cached = parts ?? NO_NEEDS;
   const remote = useLinkedItems();
   const linkedRead = useLinkedNow();
   const read = useNeedsRead();
   const answer = parts && read.data;
-  const all = (answer?.rows ?? []).flatMap((row) => listedNeed(row, cached, remote, now) ?? []);
+  const all = listedNeeds(answer?.rows ?? [], { here: cached, linked: remote.waiting, now });
   const { dismiss } = useDismissNeed();
 
   return {

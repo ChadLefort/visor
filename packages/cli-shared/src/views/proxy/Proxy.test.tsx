@@ -216,6 +216,7 @@ const openProxy = async ({
       <AppShell
         definition={definition}
         chats={noChats}
+        ring={() => {}}
         config={{
           environments: [],
           process_matchers: [],

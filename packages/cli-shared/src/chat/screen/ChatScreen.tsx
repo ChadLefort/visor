@@ -1,16 +1,23 @@
 import { useHex } from '@visor/cli-shared/theme/colors';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 
+import { Notices } from '../alerts/Notices';
+import { useAlerts, useOpenNotice } from '../alerts/useAlerts';
+import { useInFront } from '../alerts/useInFront';
+import { useLiveNeeds } from '../backend/live';
 import type { Connection } from '../backend/live';
 import { ChatActions } from '../chat-actions/ChatActions';
 import { ConversationScreen } from '../conversation/ConversationScreen';
 import { leaderItems } from '../keys/leader';
+import type { Command } from '../keys/moves';
 import { useChatKeys } from '../keys/useChatKeys';
+import { NeedActions } from '../needs/NeedActions';
 import { ArchivedChats } from '../palette/ArchivedChats';
 import { LeaderMenu } from '../palette/LeaderMenu';
-import { NeedsYou, Palette } from '../palette/Palette';
+import { NeedsPicker, Palette } from '../palette/Palette';
 import { ThemeList } from '../palette/ThemeList';
 import { chatGroups, groupChats } from '../sidebar/chat-groups';
+import type { ChatGroup } from '../sidebar/chat-groups';
 import { ChatList } from '../sidebar/ChatList';
 import type { ChatPlace } from '../start/place';
 import { StartScreen } from '../start/StartScreen';
@@ -38,29 +45,53 @@ const useLeaderItems = (layout: ChatLayout, leave: () => void) => {
   const lists = useLists(key);
   const archive = useArchive(key);
   const { agent } = useStartAgent(key === undefined);
+  const alerts = useChat((state) => state.alerts);
+  const notice = useChat((state) => state.notices.at(-1));
+  const openNotice = useOpenNotice();
 
   return leaderItems({
     store,
     layout,
     lists,
     archive,
+    alerts,
+    openNotice: notice && (() => openNotice(notice)),
     hasAgent: key !== undefined || agent !== undefined,
     leave,
   });
+};
+
+type OverlaysProps = { groups: readonly ChatGroup[]; commands: readonly Command[] };
+
+const Overlays = ({ groups, commands }: OverlaysProps) => {
+  const overlay = useChat((state) => state.overlay);
+
+  return (
+    <>
+      {overlay === 'palette' && <Palette groups={groups} commands={commands} />}
+      {overlay === 'needs-you' && <NeedsPicker groups={groups} />}
+      {overlay === 'need-actions' && <NeedActions groups={groups} />}
+      {overlay === 'archived' && <ArchivedChats />}
+      {overlay === 'theme' && <ThemeList />}
+      <ChatActions groups={groups} />
+      {overlay === 'work' && <WorkPicker />}
+    </>
+  );
 };
 
 export const ChatScreen = ({ dashboard, connection, place, leave }: ChatScreenProps) => {
   const hex = useHex();
   const layout = useChatLayout();
   const key = useChat((state) => state.key);
-  const overlay = useChat((state) => state.overlay);
   const choosing = useChat((state) => state.leader);
 
-  const groups = chatGroups(dashboard, place);
-  const waiting = groups.filter(({ id }) => id === 'needs-you');
+  const groups = chatGroups(dashboard, place, useLiveNeeds());
+  const waiting = groups.find(({ id }) => id === 'needs-you');
   const here = groupChats(groups).find((item) => item.key === key);
+  const front = useInFront();
 
-  useSeen(here);
+  useSeen(here, front.inFront);
+  useAlerts(front);
 
   const leader = useLeaderItems(layout, leave);
 
@@ -69,7 +100,7 @@ export const ChatScreen = ({ dashboard, connection, place, leave }: ChatScreenPr
   return (
     <box flexDirection="column" width="100%" height="100%" backgroundColor={hex.panel}>
       <ChatTitle
-        waiting={waiting[0]?.items.length ?? 0}
+        waiting={waiting?.rows.length ?? 0}
         project={place.name}
         branch={here?.branch ?? place.branch}
       />
@@ -96,12 +127,8 @@ export const ChatScreen = ({ dashboard, connection, place, leave }: ChatScreenPr
         )}
       </box>
       {choosing && <LeaderMenu items={leader} />}
-      {overlay === 'palette' && <Palette groups={groups} commands={leader} />}
-      {overlay === 'needs-you' && <NeedsYou groups={waiting} />}
-      {overlay === 'archived' && <ArchivedChats />}
-      {overlay === 'theme' && <ThemeList />}
-      <ChatActions />
-      {overlay === 'work' && <WorkPicker />}
+      <Overlays groups={groups} commands={leader} />
+      <Notices inFront={front.inFront} onOpen={useOpenNotice()} />
     </box>
   );
 };

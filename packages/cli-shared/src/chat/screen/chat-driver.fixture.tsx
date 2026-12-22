@@ -10,11 +10,15 @@ import { sharedStatePath } from '@visor/cli-shared/cli/state';
 import { AI_USAGE_DEFAULTS } from '@visor/cli-shared/features/ai-usage/config';
 import { managedClient } from '@visor/cli-shared/managed/client';
 import { queryClient } from '@visor/cli-shared/query-client';
+import { API_PATHS } from '@visor/shared/api/api-paths';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { ticketPath } from '@visor/shared/chats/ticket-path';
 import type { Dashboard } from '@visor/shared/home/dashboard';
+import type { Needs } from '@visor/shared/needs-you/needs-you-rows';
+import { PUSH_NOTICES_PATH } from '@visor/shared/notifications/push';
 import { act } from 'react';
 
+import type { Ring } from '../alerts/ring';
 import { fixtureBackend } from '../backend/backend.fixture';
 import { chatTicket, dashboardFixture } from '../backend/conversation.fixture';
 
@@ -46,6 +50,7 @@ export const openChat = async (
 ) => {
   const backend = fixtureBackend(answers);
   const path = ticketPath(chatTicket.key);
+  const rung: Parameters<Ring>[0][] = [];
 
   const show = (next: ConversationSnapshot) =>
     backend.show(`${ticketPath(next.ticket.key)}/events`, next);
@@ -61,6 +66,7 @@ export const openChat = async (
         definition={{ sections: [], views: sharedViews, worktree: { label: 'Worktree' } }}
         config={{ environments: [], process_matchers: [], ai_usage: AI_USAGE_DEFAULTS }}
         chats={backend.chats}
+        ring={(alert) => rung.push(alert)}
         managed={offline}
         appearance={{
           read: async () => undefined,
@@ -125,6 +131,10 @@ export const openChat = async (
   return {
     show,
     showDashboard: (next: Dashboard) => backend.show('/api/events', next),
+    showNeeds: (needs: Needs) => backend.show(API_PATHS.needsEvents, needs),
+    tell: (event: string, data: unknown) => backend.send(PUSH_NOTICES_PATH, event, data),
+    look: (way: 'focus' | 'blur') => act(async () => setup.renderer.emit(way)),
+    rung,
     frame: drawn,
     until,
     sees,
@@ -185,6 +195,7 @@ export const openChat = async (
     close: async () => {
       await leave();
       await rm(sharedStatePath('chat-drafts'), { recursive: true, force: true });
+      await rm(sharedStatePath('chat-window.json'), { force: true });
     },
   };
 };

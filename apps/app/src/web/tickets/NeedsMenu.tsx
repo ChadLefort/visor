@@ -1,3 +1,4 @@
+import type { Need } from '@visor/shared/needs-you/listed-needs';
 import { InstanceMark } from '@visor/ui/marks/InstanceMark';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import type { FC, ReactNode } from 'react';
@@ -9,7 +10,6 @@ import { useOpenAttention } from './attention';
 import { AttentionDetail } from './AttentionDetail';
 import { AttentionIcon } from './AttentionIcon';
 import { NeedIcon } from './NeedIcon';
-import type { Need } from './needs-you';
 import { useOpenNeed } from './needs-you-target';
 
 type NeedsMenuProps = {

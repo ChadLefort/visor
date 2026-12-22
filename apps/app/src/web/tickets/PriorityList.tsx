@@ -1,5 +1,7 @@
 import { isChat } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
+import { handoffsOf, isRemote } from '@visor/shared/needs-you/listed-needs';
+import type { Need } from '@visor/shared/needs-you/listed-needs';
 import { NEEDS_YOU_SHOWN } from '@visor/shared/needs-you/needs-you';
 import type { NeedsYouItem } from '@visor/shared/needs-you/needs-you';
 import type {
@@ -24,11 +26,9 @@ import { SectionToggle } from '~/web/shared/SectionToggle';
 import type { NeedsShape } from '~/web/shell/sidebar-shape';
 import { SkeletonMore, SkeletonRows } from '~/web/shell/SidebarListSkeleton';
 
-import { isRemote, openRemoteWaiting } from './attention';
+import { openRemoteWaiting } from './attention';
 import { DismissedNeeds } from './DismissedNeeds';
 import { LinkedRow } from './LinkedRow';
-import { handoffsOf } from './needs-you';
-import type { Need } from './needs-you';
 import { NeedsYouRow } from './NeedsYouRow';
 import { TicketItem } from './TicketItem';
 

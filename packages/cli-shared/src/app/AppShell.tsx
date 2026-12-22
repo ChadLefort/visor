@@ -12,6 +12,7 @@ import type { AppearanceClient } from '@visor/cli-shared/theme/appearance';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { useThemeSync } from '@visor/cli-shared/theme/useThemeSync';
 
+import type { Ring } from '../chat/alerts/ring';
 import type { ChatBackend } from '../chat/backend/client';
 import type { ManagedClient } from '../managed/client';
 import { AppProvider } from './context';
@@ -31,6 +32,7 @@ export type AppShellProps = {
   managed: ManagedClient;
   appearance: AppearanceClient;
   chats: ChatBackend;
+  ring: Ring;
 };
 
 const renderWith = <Name extends ViewName>(
@@ -76,7 +78,7 @@ const TitleRule = ({ width, joinAt }: { width: number; joinAt?: number }) => {
   );
 };
 
-type ShellProps = Omit<AppShellProps, 'config' | 'managed' | 'appearance' | 'chats'>;
+type ShellProps = Omit<AppShellProps, 'config' | 'managed' | 'appearance' | 'chats' | 'ring'>;
 
 const Shell = ({ definition, initialView, onExit }: ShellProps) => {
   const shell = useShell({ definition, initialView, exit: () => void onExit({ force: true }) });
@@ -146,13 +148,14 @@ export const AppShell = ({
   managed,
   appearance,
   chats,
+  ring,
 }: AppShellProps) => {
   useThemeSync(appearance);
 
   return (
     <QueryClientProvider client={queryClient}>
       <ExitProvider value={onExit}>
-        <AppProvider value={{ definition, config, managed, appearance, chats }}>
+        <AppProvider value={{ definition, config, managed, appearance, chats, ring }}>
           <Shell definition={definition} initialView={initialView} onExit={onExit} />
         </AppProvider>
       </ExitProvider>

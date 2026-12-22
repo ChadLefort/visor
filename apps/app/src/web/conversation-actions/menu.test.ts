@@ -1,11 +1,11 @@
 import { describe, expect, it, mock } from 'bun:test';
 
+import type { Picked } from '@visor/shared/chats/bulk-actions';
 import type { Ticket } from '@visor/shared/chats/ticket';
-import { dashboard, generalTicket, task } from '@visor/shared/home/dashboard.fixture';
+import { generalTicket } from '@visor/shared/home/dashboard.fixture';
 import type { ContextMenuItem } from '@visor/ui/context-menu/ContextMenu';
 
-import { bulkMenuSections, pickedItems, removeLabel } from './menu';
-import type { Picked } from './menu';
+import { bulkMenuSections } from './menu';
 
 const jira = (key: string, extra: Partial<Ticket> = {}): Ticket => ({
   ...generalTicket,
@@ -48,28 +48,6 @@ const picked = (ticket: Ticket, extra: Partial<Picked> = {}): Picked => ({
   ticket,
   pinned: false,
   ...extra,
-});
-
-describe('pickedItems', () => {
-  it('finds tickets and chats, their pins and local tasks, and skips rows gone from the dashboard', () => {
-    const local = { ...generalTicket, key: task.id };
-
-    const found = pickedItems(
-      {
-        ...dashboard,
-        tickets: [jira('PROJ-1'), local],
-        chats: [chat('chat-1')],
-        pins: [{ kind: 'item', key: 'chat-1' }],
-      },
-      ['chat-1', 'gone', 'PROJ-1', task.id],
-    );
-
-    expect(found.map((item) => [item.ticket.key, item.pinned, item.task?.id])).toEqual([
-      ['chat-1', true, undefined],
-      ['PROJ-1', false, undefined],
-      [task.id, false, task.id],
-    ]);
-  });
 });
 
 describe('bulkMenuSections', () => {
@@ -169,17 +147,5 @@ describe('bulkMenuSections', () => {
     });
 
     expect(items(sections).find((item) => item.id === 'snooze')?.isDisabled).toBe(true);
-  });
-});
-
-describe('removeLabel', () => {
-  it('names what goes, deleting local tasks and removing a mix', () => {
-    const local = picked({ ...generalTicket }, { task });
-
-    expect(removeLabel([picked(chat('a')), picked(chat('b'))])).toBe('Remove 2 chats');
-    expect(removeLabel([local, local])).toBe('Delete 2 local tasks');
-    expect(removeLabel([local, picked(chat('a')), picked(jira('PROJ-1'))])).toBe(
-      'Remove 3 conversations',
-    );
   });
 });

@@ -91,7 +91,12 @@ The window has the conversation in the middle, your chats on the left and the de
 - **Stages.** When a stage waits for your approval, `Ctrl-Y` or the button starts it. `Enter` never does.
 - **Questions.** Choices replace the message box. Pick one by number, or write your own answer. If one comes up while you have a message written or something attached, nothing is picked until you press `↓`, and your message comes back afterwards. An answer you're writing is kept until the question is answered or gone, even if you quit.
 - **Chat actions.** `Space r` lists what you can do with the open chat: pin, snooze, archive, rename, move to a project, copy its ticket key and links, link and remove, and on staged work, continue as a chat or mark done. In the chat list, `r`, a right-click or `⋯` opens the same menu for the selected chat. `Esc` goes back a step. The search has these actions too.
+- **Needs you.** The top of the chat list has everything the app's **Needs you** has: chats waiting for you, pull requests to merge or review, failing checks, due todos and events, and work on linked instances. `Enter` opens a chat, ticket or todo in the terminal, and anything else in your browser. The first seven show, with the rest behind **Show more**. `r` or a right-click on a row that isn't a chat dismisses it, as in the app. `Space y` lists them all, with the dismissed ones to bring back.
+- **Projects.** Other projects' chats are grouped under their project's name, below the project you're in. `h` folds the group you're in, and `Enter` or a click on its name folds or opens it. Folded groups stay folded the next time you open `visor chat`.
 - **Pinned and snoozed chats.** Each has its own group in the chat list. A snoozed chat shows when it comes back, and **Unsnooze** wakes it early.
+- **Order.** `K` and `J` move the chat with the cursor up or down in its group, and so do **Move up** and **Move down** in its menu. The app shows the same order.
+- **Several chats.** `t` in the chat list selects a chat. With two or more selected, `r` pins, snoozes, archives or removes all of them, marks them done, or copies their Jira keys or links. Chats that couldn't be removed stay selected, with the reason. `Esc` clears the selection.
+- **Alerts.** When another chat finishes or needs you, a notice shows in the window. Click it or press `Space v` to open what it's about. To be told while you're in another window, press `Space N`: the terminal then rings its bell and sends its own notification. Alerts start off on each computer and need a terminal that reports when it loses focus. The terminal stays quiet when the app or a browser on your account already tells you.
 - **Links.** Search for a Jira ticket, pull request, todo or calendar event, or paste a ticket key or pull request URL, and press `Enter` to link it. Press `Enter` on a linked one to remove the link. The same search links work to a new chat, and tickets, events, chats and web pages to a todo.
 - **Fork.** In a chat with a repository, `/fork` copies the conversation into a Pi session and gives you the command that opens it.
 - **Archive.** `Space a` archives the chat. `Space A` lists your archived chats, and `Space a` in one of them brings it back.
@@ -121,6 +126,9 @@ The window has the conversation in the middle, your chats on the left and the de
 | `Esc`                        | Leave the message box, or use its Vim keys             |
 | `i`                          | Write again                                            |
 | `Space r`, `r` in the chats  | Pin, snooze, rename, link or remove a chat             |
+| `t`, `h`, `J`, `K`           | In the chats, select, fold the group, move down or up  |
+| `Space y`                    | What needs you, and what you dismissed                 |
+| `Space N`, `Space v`         | Turn alerts on or off, open the last notice            |
 | `b`                          | Links in the conversation                              |
 | `]]`, `[[`, `t`              | Next turn, previous turn, list the turns               |
 | `y`, `Y`                     | In Details, copy a ticket's key or its link            |

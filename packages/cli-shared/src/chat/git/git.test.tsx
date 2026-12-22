@@ -509,10 +509,12 @@ test('a commit that finishes while you are in a pop-up leaves you there', async 
   await postedAll(ACTION, 1);
   await press('p', { ctrl: true });
   await sees('Switch chats, find work or run a command');
+  await type('qx');
+  await sees('Nothing matches.');
   finish();
   await sees('Press u to undo it.');
   await type('au');
-  await sees('Nothing matches.');
+  await sees('qxau');
   expect(await frame()).toContain('Switch chats, find work or run a command');
   expect(await postedAll(ACTION, 1)).toHaveLength(1);
 });

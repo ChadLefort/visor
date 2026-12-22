@@ -1,11 +1,14 @@
 import { conversationsOf } from '@visor/shared/home/dashboard';
 import type { Dashboard } from '@visor/shared/home/dashboard';
-import { PinPlaceSchema, placePin } from '@visor/shared/home/pin-places';
+import { PinPlaceSchema } from '@visor/shared/home/pin-places';
 import type { PinPlace } from '@visor/shared/home/pin-places';
+import { pinKey } from '@visor/shared/home/pins';
 import type { Pin } from '@visor/shared/home/pins';
 import { rowDrop, stepPlacement } from '@visor/shared/order/order';
 import type { Placement } from '@visor/shared/order/order';
 import { repositoryName } from '@visor/shared/projects/project-groups';
+import { rowChange, withRowChange } from '@visor/shared/sections/row-change';
+import type { RowChange } from '@visor/shared/sections/row-change';
 import { moveRow, MoveRowSchema } from '@visor/shared/sections/section-order';
 import type { RowMove } from '@visor/shared/sections/section-order';
 import { call } from '@visor/ui/api';
@@ -26,8 +29,6 @@ const api = hc<SectionsApp>('/api');
 
 export const ROW_TYPE = 'application/x-visor-row';
 
-export const pinKey = (pin: Pin) => (pin.kind === 'project' ? `project:${pin.path}` : pin.key);
-
 export type RowOrder = DragOrder & {
   ordered: (id: string) => boolean;
   step: (id: string) => Step | undefined;
@@ -38,15 +39,11 @@ export type RowOrder = DragOrder & {
 
 export const RowOrderContext = createContext<RowOrder | undefined>(undefined);
 
-const withPending = (dashboard: Dashboard, moves: RowMove[], places: PinPlace[]): Dashboard => ({
-  ...dashboard,
-  ...(dashboard.sections
-    ? { sections: moves.reduce((shown, move) => moveRow(shown, move) ?? shown, dashboard.sections) }
-    : {}),
-  ...(dashboard.pins
-    ? { pins: places.reduce((shown, place) => placePin(shown, place) ?? shown, dashboard.pins) }
-    : {}),
-});
+const withPending = (dashboard: Dashboard, moves: RowMove[], places: PinPlace[]) =>
+  [
+    ...moves.map((move): RowChange => ({ kind: 'row', move })),
+    ...places.map((place): RowChange => ({ kind: 'pin', place })),
+  ].reduce(withRowChange, dashboard);
 
 const useRowChanges = (dashboard: Dashboard | undefined) => {
   const nameOf = (key: string) =>
@@ -118,19 +115,10 @@ export const useRowOrder = (dashboard: Dashboard | undefined) => {
       rowDrop(pinnedKeys, sections, id, target);
 
     const apply = (id: string, placement: Placement) => {
-      const target = pinned.get(placement.target);
+      const change = rowChange(pins, id, placement);
 
-      if (!target) {
-        moves.push({ key: id, ...placement });
-
-        return;
-      }
-
-      places.push({
-        pin: pinned.get(id) ?? { kind: 'item', key: id },
-        target,
-        place: placement.place,
-      });
+      if (change.kind === 'pin') places.push(change.place);
+      else moves.push(change.move);
     };
 
     const step = (id: string) =>

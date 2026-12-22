@@ -214,6 +214,39 @@ it('pushes nothing about a chat someone has in view', async () => {
   expect(posted).toEqual([]);
 });
 
+it('tells one terminal, the one in front or else the newest, and none once the app shows it', async () => {
+  const { push } = setup();
+  const told: string[] = [];
+  const reply = { title: 'Morning', body: 'Replied', path: '/chat/c', tag: 'c' };
+
+  for (const terminal of ['terminal-1', 'terminal-2']) {
+    push.listen({
+      desktop: false,
+      terminal,
+      show: () => told.push(terminal) > 0,
+      withdraw: () => {},
+    });
+  }
+
+  await push.start();
+  await push.announce(reply);
+  expect(told).toEqual(['terminal-2']);
+
+  push.presence({ page: 'terminal-1', conversation: 'chat-other' });
+  await push.announce(reply);
+  expect(told).toEqual(['terminal-2', 'terminal-1']);
+
+  push.presence({ page: 'browser-1', alerts: true });
+  await push.announce(reply);
+  push.presence({ page: 'browser-1' });
+
+  const desktop = desktopApp(push);
+
+  await push.announce(reply);
+  expect(desktop.shown).toEqual(['/chat/c']);
+  expect(told).toHaveLength(2);
+});
+
 it("refuses subscriptions that don't point at a browser push service", async () => {
   for (const endpoint of ['http://web.push.apple.com/x', 'https://evil.example.com/push']) {
     const subscription = await browserSubscription(endpoint);

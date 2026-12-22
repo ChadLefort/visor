@@ -5,6 +5,8 @@ import type { QueryClient } from '@tanstack/react-query';
 import { act, screen, waitFor } from '@testing-library/react';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { generalTicket } from '@visor/shared/home/dashboard.fixture';
+import { isRemote } from '@visor/shared/needs-you/listed-needs';
+import type { Need } from '@visor/shared/needs-you/listed-needs';
 import type { NeedDismissalsRequest } from '@visor/shared/needs-you/needs-you-dismissals';
 import { testQueryClient } from '@visor/testing/render.fixture';
 
@@ -24,10 +26,8 @@ import {
 } from '~/web/shell/sidebar-routes-data.fixture';
 import { renderWebComponent } from '~/web/testing/render.fixture';
 
-import { isRemote } from './attention';
 import { answerNeeds } from './needs-backend.fixture';
 import { useNeeds } from './needs-you';
-import type { Need } from './needs-you';
 
 const keysOf = (all: Need[], remote: boolean) =>
   all.flatMap((need) =>

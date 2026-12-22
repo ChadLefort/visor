@@ -31,7 +31,7 @@ const useGreeting = () =>
 
 const listRows = (groups: readonly ChatGroup[]) =>
   groups.reduce(
-    (rows, { id, items }) => rows + 1 + items.length * (id === 'needs-you' ? 2 : 1),
+    (sum, { id, rows }) => sum + 1 + rows.length * (id === 'needs-you' ? 2 : 1),
     groups.length - 1,
   );
 

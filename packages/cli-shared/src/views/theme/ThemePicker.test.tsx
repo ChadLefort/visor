@@ -80,6 +80,7 @@ const openPicker = async (appearance: AppearanceClient, shown = definition) => {
       <AppShell
         definition={shown}
         chats={noChats}
+        ring={() => {}}
         config={{ environments: [], process_matchers: [], ai_usage: AI_USAGE_DEFAULTS }}
         managed={offline}
         appearance={tracked}

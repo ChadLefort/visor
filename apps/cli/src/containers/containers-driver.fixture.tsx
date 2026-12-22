@@ -140,6 +140,7 @@ const setup = await testRender(
     config={{ ...loadConfig(), worktree: { repo: script.repo, root: script.root } }}
     initialView={{ name: 'dev-container' }}
     chats={noChats}
+    ring={() => {}}
     onExit={async () => {}}
     appearance={{
       read: async () => undefined,

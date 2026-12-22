@@ -17,17 +17,15 @@ import { useRun } from '../conversation/useRun';
 import { Picker } from '../palette/Picker';
 import { useChat } from '../screen/store';
 
-type SnoozeProps = { ticket: Ticket; onLeave: () => void };
-
 type SnoozeUntil = (until: Date) => void;
+
+type SnoozeProps = { about: string; onSnooze: SnoozeUntil; onLeave: () => void };
 
 const shownTime = (date: Date) => shownDateTime(localDateTime(date));
 
 const typedTime = (text: string) => parseLocalSnooze(typedDateTime(text));
 
-type SnoozeAtProps = SnoozeProps & { onSnooze: SnoozeUntil };
-
-const SnoozeAt = ({ ticket, onSnooze, onLeave }: SnoozeAtProps) => {
+const SnoozeAt = ({ about, onSnooze, onLeave }: SnoozeProps) => {
   const [first] = useState(() => shownTime(snoozeTime('hour')));
   const [text, setText] = useState(first);
   const until = typedTime(text);
@@ -35,7 +33,7 @@ const SnoozeAt = ({ ticket, onSnooze, onLeave }: SnoozeAtProps) => {
   return (
     <Picker
       title="Choose date and time"
-      about={ticket.summary}
+      about={about}
       typing={{ icon: icons.clock, first, placeholder: 'YYYY-MM-DD HH:MM', onText: setText }}
       empty={SNOOZE_TIME_PROBLEM}
       onLeave={onLeave}
@@ -55,13 +53,40 @@ const SnoozeAt = ({ ticket, onSnooze, onLeave }: SnoozeAtProps) => {
   );
 };
 
-export const SnoozeChat = ({ ticket, onLeave }: SnoozeProps) => {
+export const SnoozePicker = ({ about, onSnooze, onLeave }: SnoozeProps) => {
+  const [now] = useState(() => new Date());
+  const [choosing, setChoosing] = useState<boolean>();
+
+  if (choosing) {
+    return <SnoozeAt about={about} onSnooze={onSnooze} onLeave={() => setChoosing(false)} />;
+  }
+
+  return (
+    <Picker
+      title="Snooze"
+      about={about}
+      searchable={false}
+      initial={choosing === false ? 'custom' : undefined}
+      empty=""
+      onLeave={onLeave}
+      items={[
+        ...SNOOZE_PRESETS.map(({ id, label }) => ({
+          id,
+          label,
+          detail: snoozeTimeLabel(snoozeTime(id, now)),
+          run: () => onSnooze(snoozeTime(id)),
+        })),
+        { id: 'custom', label: 'Choose date and time', run: () => setChoosing(true) },
+      ]}
+    />
+  );
+};
+
+export const SnoozeChat = ({ ticket, onLeave }: { ticket: Ticket; onLeave: () => void }) => {
   const { chats } = useApp();
   const { toast } = useToast();
   const run = useRun();
   const open = useChat((state) => state.open);
-  const [now] = useState(() => new Date());
-  const [choosing, setChoosing] = useState<boolean>();
 
   const snooze: SnoozeUntil = (until) => {
     open();
@@ -72,27 +97,5 @@ export const SnoozeChat = ({ ticket, onLeave }: SnoozeProps) => {
     });
   };
 
-  if (choosing) {
-    return <SnoozeAt ticket={ticket} onSnooze={snooze} onLeave={() => setChoosing(false)} />;
-  }
-
-  return (
-    <Picker
-      title="Snooze"
-      about={ticket.summary}
-      searchable={false}
-      initial={choosing === false ? 'custom' : undefined}
-      empty=""
-      onLeave={onLeave}
-      items={[
-        ...SNOOZE_PRESETS.map(({ id, label }) => ({
-          id,
-          label,
-          detail: snoozeTimeLabel(snoozeTime(id, now)),
-          run: () => snooze(snoozeTime(id)),
-        })),
-        { id: 'custom', label: 'Choose date and time', run: () => setChoosing(true) },
-      ]}
-    />
-  );
+  return <SnoozePicker about={ticket.summary} onSnooze={snooze} onLeave={onLeave} />;
 };

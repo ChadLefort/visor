@@ -1,10 +1,12 @@
 import { needsOwner } from '@visor/shared/chats/ticket';
-import type { RemoteWaiting, Ticket } from '@visor/shared/chats/ticket';
+import type { RemoteWaiting } from '@visor/shared/chats/ticket';
 import type { Dashboard } from '@visor/shared/home/dashboard';
-import { conversationPage, itemPage } from '@visor/shared/navigation/web-shell';
+import { isRemote } from '@visor/shared/needs-you/listed-needs';
+import type { AttentionItem } from '@visor/shared/needs-you/listed-needs';
 import { waitingWords } from '@visor/shared/needs-you/needs-you-words';
 import { priorityItems } from '@visor/shared/needs-you/priority';
 import type { RemoteItem } from '@visor/shared/needs-you/priority';
+import { remotePlace, waitingPlace } from '@visor/shared/needs-you/remote-place';
 import { TICKET_STATUS } from '@visor/ui/feedback/status-presentation';
 
 import { rowKey } from '~/web/conversation-list/row-key';
@@ -15,10 +17,6 @@ import { useIsLinked } from '~/web/settings/instances/link-hooks';
 
 import { useLinkedItems } from './linked-items';
 
-export type AttentionItem = Ticket | RemoteItem;
-
-export const isRemote = (item: AttentionItem): item is RemoteItem => 'instance' in item;
-
 const newest = (a: AttentionItem, b: AttentionItem) => b.updatedAt.localeCompare(a.updatedAt);
 
 export const useWorking = (dashboard?: Dashboard) => {
@@ -28,25 +26,20 @@ export const useWorking = (dashboard?: Dashboard) => {
   return [...local.working, ...remote.working].sort(newest);
 };
 
-export const linkedRowKey = (item: RemoteItem) => `${item.instance.url}:${item.key}`;
+export const openRemoteWaiting = (waiting: RemoteWaiting) => {
+  const { instance, page } = waitingPlace(waiting);
 
-export const openRemoteWaiting = ({ instance, chat }: RemoteWaiting) =>
-  switchInstance(instance.url, conversationPage('chat', chat.key), instance.name);
-
-// Where Visor may go for the chat a linked item waits on: that instance named it, so it must be linked here.
-const waitingThere = (item: RemoteItem, linked: (url: string) => boolean) =>
-  item.remoteWaiting && linked(item.remoteWaiting.instance.url) ? item.remoteWaiting : undefined;
+  return switchInstance(instance.url, page, instance.name);
+};
 
 export const openRemote = (item: RemoteItem, linked: (url: string) => boolean) => {
-  const waiting = waitingThere(item, linked);
+  const { instance, page } = remotePlace(item, linked);
 
-  return waiting
-    ? openRemoteWaiting(waiting)
-    : switchInstance(item.instance.url, itemPage(item), item.instance.name);
+  return switchInstance(instance.url, page, instance.name);
 };
 
 export const remoteInstanceName = (item: RemoteItem, linked: (url: string) => boolean) =>
-  (waitingThere(item, linked) ?? item).instance.name;
+  remotePlace(item, linked).instance.name;
 
 export const useOpenAttention = () => {
   const [, select] = useSelectedTicket();

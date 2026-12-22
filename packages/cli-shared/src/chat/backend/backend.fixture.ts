@@ -1,4 +1,7 @@
+import { API_PATHS } from '@visor/shared/api/api-paths';
 import { LOCAL_LAUNCH_PATH } from '@visor/shared/auth/backend-sign-in';
+import { NEEDS_EVENT } from '@visor/shared/needs-you/needs-you-rows';
+import { PUSH_NOTICES_PATH } from '@visor/shared/notifications/push';
 import { SSE_EVENTS, VIEW_STREAMS } from '@visor/shared/streams/transport';
 
 import { createChatBackend } from './client';
@@ -66,6 +69,7 @@ export const fixtureBackend = (chosen: Record<string, unknown> = {}) => {
     if (!open || value === undefined) return;
 
     if (path === '/api/events') open.stream.send(VIEW_STREAMS.dashboard.event, value);
+    else if (path === API_PATHS.needsEvents) open.stream.send(NEEDS_EVENT, value);
     else open.stream.send(SSE_EVENTS.snapshot, { revision: open.revision++, value });
   };
 
@@ -107,7 +111,9 @@ export const fixtureBackend = (chosen: Record<string, unknown> = {}) => {
         return Response.json({ error: 'Sign in.' }, { status: 401 });
       }
 
-      if (pathname.endsWith('/events')) return eventStream((stream) => connected(pathname, stream));
+      if (pathname.endsWith('/events') || pathname === PUSH_NOTICES_PATH) {
+        return eventStream((stream) => connected(pathname, stream));
+      }
 
       if (request.method !== 'GET') sent.push({ path: pathname, body: await bodyOf(request) });
 
@@ -157,6 +163,8 @@ export const fixtureBackend = (chosen: Record<string, unknown> = {}) => {
       values.set(path, value);
       push(path);
     },
+    send: (path: string, event: string, data: unknown) =>
+      streams.get(path)?.stream.send(event, data),
     refuse: (path: string, error: string) => refusals.set(path, error),
     allow: (path: string) => refusals.delete(path),
     patch: (path: string, change: object) => {

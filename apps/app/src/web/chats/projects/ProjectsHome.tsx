@@ -1,5 +1,6 @@
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { Project } from '@visor/shared/projects/projects';
+import { sectionItems } from '@visor/shared/sections/section-items';
 import { projectSection } from '@visor/shared/sections/sections';
 import { foldedRuns } from '@visor/shared/workflow/run-rows';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
@@ -11,7 +12,6 @@ import { useStore } from 'zustand';
 import { ConversationList } from '~/web/conversation-list/ConversationList';
 import { layout, setProjectOpen } from '~/web/preferences/layout';
 import { SectionItem } from '~/web/sections/SectionItem';
-import { sectionItems } from '~/web/sections/sections';
 
 import { useStartNewChat } from '../hooks';
 import { AddProject } from './AddProject';

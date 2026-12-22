@@ -24,8 +24,8 @@ import {
 } from '@visor/shared/needs-you/needs-you-dismissals';
 import { NEED_ACTIONS } from '@visor/shared/needs-you/needs-you-rows';
 import type { NeedAction, NeedRow } from '@visor/shared/needs-you/needs-you-rows';
-import { waitingWords } from '@visor/shared/needs-you/needs-you-words';
-import { linkedPlace, priorityItems, remoteItems } from '@visor/shared/needs-you/priority';
+import { linkedWords, waitingWords } from '@visor/shared/needs-you/needs-you-words';
+import { priorityItems, remoteItems } from '@visor/shared/needs-you/priority';
 import type { RemoteItem } from '@visor/shared/needs-you/priority';
 import type { Todo } from '@visor/shared/todos/todo-list';
 
@@ -236,9 +236,6 @@ const agentActions = (ticket: Ticket, answers: string[], max: number): Action[] 
   return [SNOOZE];
 };
 
-const linkedDetail = (item: RemoteItem) =>
-  item.remoteWaiting ? waitingWords(item) : `${linkedPlace(item).name} · ${waitingWords(item)}`;
-
 const offeredBy = (ticket: Ticket, answers: string[]) => (ticket.question ? answers : []);
 
 const needView = (source: NeedEntry, answers: string[], max: number): NeedView => {
@@ -262,7 +259,7 @@ const needView = (source: NeedEntry, answers: string[], max: number): NeedView =
       kind: agentKind(item),
       title: clip(item.summary, max),
       ...(item.kind === 'chat' ? {} : { ref: clip(item.key, max) }),
-      detail: clip(linkedDetail(item), max),
+      detail: clip(linkedWords(item), max),
       at: item.updatedAt,
       actions: [],
     };

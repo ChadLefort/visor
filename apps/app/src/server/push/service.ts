@@ -289,7 +289,7 @@ const pagesAndMacs = (state: PushState) => ({
 
     const shown = showHere(state, masked(notice));
 
-    return { told: shown && (await deskHere(state)).active };
+    return { told: shown.desktop && (await deskHere(state)).active };
   },
 });
 

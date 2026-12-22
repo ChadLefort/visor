@@ -1,6 +1,8 @@
 import { stageNameOf } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import type { Dashboard } from '@visor/shared/home/dashboard';
+import { isRemote } from '@visor/shared/needs-you/listed-needs';
+import type { AttentionItem, Need } from '@visor/shared/needs-you/listed-needs';
 import { NEEDS_YOU_TONES } from '@visor/shared/needs-you/needs-you';
 import type { NeedsYouItem } from '@visor/shared/needs-you/needs-you';
 import type { NeedDismissalMode } from '@visor/shared/needs-you/needs-you-dismissals';
@@ -16,17 +18,10 @@ import { Button } from 'react-aria-components';
 import { InstanceUnanswered } from '~/web/instances/InstanceUnanswered';
 import { itemView } from '~/web/router/workspace-state';
 import { useTicketAction } from '~/web/runs/ticket-actions';
-import {
-  attentionPlace,
-  attentionState,
-  isRemote,
-  useOpenAttention,
-} from '~/web/tickets/attention';
-import type { AttentionItem } from '~/web/tickets/attention';
+import { attentionPlace, attentionState, useOpenAttention } from '~/web/tickets/attention';
 import { AttentionIcon } from '~/web/tickets/AttentionIcon';
 import { needMenu } from '~/web/tickets/need-dismissals';
 import { NeedIcon } from '~/web/tickets/NeedIcon';
-import type { Need } from '~/web/tickets/needs-you';
 import { useOpenNeed } from '~/web/tickets/needs-you-target';
 import { NeedsMenu } from '~/web/tickets/NeedsMenu';
 

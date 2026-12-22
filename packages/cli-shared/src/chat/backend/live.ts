@@ -2,20 +2,26 @@ import { skipToken, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
 import { errorMessage } from '@visor/cli-shared/error-message';
+import { API_PATHS } from '@visor/shared/api/api-paths';
+import { withQuery } from '@visor/shared/api/route-path';
 import { ConversationSnapshotSchema } from '@visor/shared/chats/conversation';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { ticketPath } from '@visor/shared/chats/ticket-path';
 import { DashboardSchema } from '@visor/shared/home/dashboard';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { IMAGE_REFS_HEADERS } from '@visor/shared/images/attachments';
+import { NEEDS_EVENT, NeedsSchema } from '@visor/shared/needs-you/needs-you-rows';
+import type { Needs } from '@visor/shared/needs-you/needs-you-rows';
 import type { Project } from '@visor/shared/projects/projects';
 import { heldSnapshot } from '@visor/shared/streams/held-snapshot';
 import { dashboardEventsPath, SSE_EVENTS, VIEW_STREAMS } from '@visor/shared/streams/transport';
+import { localTimeZone } from '@visor/shared/time/time-zone';
 import type { Todo } from '@visor/shared/todos/todo-list';
 import { useEffect, useState } from 'react';
+import * as z from 'zod/mini';
 
 import type { ChatBackend } from './client';
-import { conversationKey, DASHBOARD_KEY, earlierKey } from './query-keys';
+import { conversationKey, DASHBOARD_KEY, earlierKey, NEEDS_KEY } from './query-keys';
 
 export type Connection = {
   status: 'connecting' | 'connected' | 'reconnecting';
@@ -61,17 +67,23 @@ const followConversation = (
   });
 };
 
-const followDashboard = (backend: ChatBackend, { publish, connection }: LiveOptions<Dashboard>) =>
-  backend.follow(dashboardEventsPath(), {
+type Followed<T> = { path: string; event: string; schema: z.core.$ZodType<T> };
+
+const followView = <T>(
+  backend: ChatBackend,
+  { path, event, schema }: Followed<T>,
+  { publish, connection }: LiveOptions<T>,
+) =>
+  backend.follow(path, {
     onOpen: () => {},
-    onEvent: (event, value) => {
-      if (event !== VIEW_STREAMS.dashboard.event) return true;
+    onEvent: (name, value) => {
+      if (name !== event) return true;
 
-      const dashboard = DashboardSchema.safeParse(value);
+      const view = z.safeParse(schema, value);
 
-      if (!dashboard.success) return false;
+      if (!view.success) return false;
 
-      publish(dashboard.data);
+      publish(view.data);
       connection(CONNECTED);
 
       return true;
@@ -143,6 +155,12 @@ export const useDashboardCache = () => {
   };
 };
 
+const DASHBOARD_VIEW = {
+  path: dashboardEventsPath(),
+  event: VIEW_STREAMS.dashboard.event,
+  schema: DashboardSchema,
+};
+
 export const useLiveDashboard = () => {
   const { chats } = useApp();
   const client = useQueryClient();
@@ -156,7 +174,7 @@ export const useLiveDashboard = () => {
 
   useEffect(
     () =>
-      followDashboard(chats, {
+      followView(chats, DASHBOARD_VIEW, {
         publish: (value) => client.setQueryData(DASHBOARD_KEY, value),
         connection: setConnection,
       }),
@@ -164,4 +182,27 @@ export const useLiveDashboard = () => {
   );
 
   return { dashboard: data, connection };
+};
+
+export const useLiveNeeds = () => {
+  const { chats } = useApp();
+  const client = useQueryClient();
+
+  const { data } = useQuery<Needs>({ queryKey: NEEDS_KEY, queryFn: skipToken });
+
+  useEffect(
+    () =>
+      followView(
+        chats,
+        {
+          path: withQuery(API_PATHS.needsEvents, { timeZone: localTimeZone() }),
+          event: NEEDS_EVENT,
+          schema: NeedsSchema,
+        },
+        { publish: (value) => client.setQueryData(NEEDS_KEY, value), connection: () => {} },
+      ),
+    [chats, client],
+  );
+
+  return data;
 };

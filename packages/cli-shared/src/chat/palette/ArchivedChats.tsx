@@ -4,7 +4,7 @@ import { ARCHIVED_MAX } from '@visor/shared/chats/archive';
 
 import { answerQuery } from '../backend/useRead';
 import { useChat } from '../screen/store';
-import { ChatMark } from '../sidebar/ChatRow';
+import { ChatMark } from '../sidebar/ChatMark';
 import { archivedAnswer } from './archived';
 import { Picker } from './Picker';
 

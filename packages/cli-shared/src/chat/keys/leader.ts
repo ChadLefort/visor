@@ -11,6 +11,8 @@ type LeaderOptions = {
   layout: ChatLayout;
   lists?: () => void;
   archive: Command;
+  alerts: boolean;
+  openNotice?: () => void;
   hasAgent: boolean;
   leave: () => void;
 };
@@ -130,6 +132,38 @@ const agentItems = (store: ChatStore): Command[] => {
   ];
 };
 
+const alertItems = ({ store, alerts, openNotice }: LeaderOptions): Command[] => {
+  const { toggleAlerts, open } = store.getState();
+
+  return [
+    ...(openNotice
+      ? [
+          {
+            key: 'v',
+            label: 'Open the notice',
+            icon: icons.shield,
+            color: 'primary' as const,
+            run: openNotice,
+          },
+        ]
+      : []),
+    {
+      key: 'y',
+      label: 'Needs you',
+      icon: icons.shield,
+      color: 'warn',
+      run: () => open('needs-you'),
+    },
+    {
+      key: 'N',
+      label: alerts ? 'Turn off alerts' : 'Turn on alerts',
+      icon: icons.bolt,
+      color: 'info',
+      run: toggleAlerts,
+    },
+  ];
+};
+
 export const leaderItems = (options: LeaderOptions): Command[] => {
   const { store, layout, hasAgent, leave } = options;
   const { key, newChat, open, write } = store.getState();
@@ -151,6 +185,7 @@ export const leaderItems = (options: LeaderOptions): Command[] => {
       run: () => toggleSidebar(store, layout),
     },
     { key: 'w', label: 'Work', icon: icons.checklist, color: 'orange', run: () => open('work') },
+    ...alertItems(options),
     ...sideChatItems(options),
     ...(key === undefined ? startItems(store) : chatItems(options)),
     {

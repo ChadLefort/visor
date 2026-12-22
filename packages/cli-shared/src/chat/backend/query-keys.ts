@@ -4,6 +4,8 @@ const CHAT = 'chat';
 
 export const DASHBOARD_KEY = [CHAT, 'dashboard'] as const;
 
+export const NEEDS_KEY = [CHAT, 'needs'] as const;
+
 export const CHAT_PLACE_KEY = [CHAT, 'place'] as const;
 
 export const TODO_START_KEY = [CHAT, 'todo-start'] as const;

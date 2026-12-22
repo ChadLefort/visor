@@ -1,4 +1,5 @@
 import type { Ticket } from '@visor/shared/chats/ticket';
+import { linkedRowKey } from '@visor/shared/needs-you/listed-needs';
 import type { RemoteItem } from '@visor/shared/needs-you/priority';
 import { displayTime } from '@visor/shared/time/display-time';
 import { IconButton } from '@visor/ui/controls/controls';
@@ -11,7 +12,6 @@ import { useSectionFold } from '~/web/preferences/useSectionFold';
 import { mutateWithRetry } from '~/web/shared/mutate-with-retry';
 import { SectionToggle } from '~/web/shared/SectionToggle';
 
-import { linkedRowKey } from './attention';
 import { useLinkedItems } from './linked-items';
 import { LinkedRow } from './LinkedRow';
 import { LocalRow } from './PriorityList';

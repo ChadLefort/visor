@@ -11,10 +11,9 @@ import * as z from 'zod/mini';
 
 import { useSearch } from '../backend/useSearch';
 import { useViewShown } from '../backend/useViewShown';
-import { pullPage } from '../links/pages';
-import { useBrowse } from '../links/useBrowse';
+import { useOpenTarget } from '../links/useOpenTarget';
 import { useChat } from '../screen/store';
-import { ChatMark } from '../sidebar/ChatRow';
+import { ChatMark } from '../sidebar/ChatMark';
 import { archivedAnswer } from './archived';
 import type { PickerItem } from './Picker';
 
@@ -50,9 +49,8 @@ const useFoundItems = (query: string) => {
 
 export const useFoundRows = (query: string) => {
   const hex = useHex();
-  const browse = useBrowse();
+  const openTarget = useOpenTarget();
   const openChat = useChat((state) => state.openChat);
-  const open = useChat((state) => state.open);
   const { archived, issues, pulls, searching } = useFoundItems(query);
 
   return {
@@ -70,13 +68,13 @@ export const useFoundRows = (query: string) => {
         ...issueEntry(issue),
         group: 'Jira',
         mark: <span fg={providerColors.jira}>{icons.jira}</span>,
-        run: () => open('work', issue.key),
+        run: () => openTarget({ kind: 'jira', key: issue.key }),
       })),
       ...pulls.map((pull): PickerItem => ({
         ...pullEntry(pull),
         group: 'GitHub',
         mark: <span fg={hex.purple}>{icons.pullRequest}</span>,
-        run: () => browse(pullPage(pull.url)),
+        run: () => openTarget({ kind: 'pull', repository: pull.repository, number: pull.number }),
       })),
     ],
   };

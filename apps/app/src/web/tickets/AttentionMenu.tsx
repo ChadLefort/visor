@@ -1,11 +1,12 @@
+import { isRemote } from '@visor/shared/needs-you/listed-needs';
+import type { AttentionItem } from '@visor/shared/needs-you/listed-needs';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import type { FC, ReactNode } from 'react';
 import { Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
 
 import { UnansweredBeside } from '~/web/instances/InstanceUnanswered';
 
-import { isRemote, useOpenAttention } from './attention';
-import type { AttentionItem } from './attention';
+import { useOpenAttention } from './attention';
 import { AttentionDetail } from './AttentionDetail';
 import { AttentionIcon } from './AttentionIcon';
 

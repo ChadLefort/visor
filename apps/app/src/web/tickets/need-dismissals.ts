@@ -1,9 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
 import type { NeedsYouItem } from '@visor/shared/needs-you/needs-you';
-import { needDismissal } from '@visor/shared/needs-you/needs-you-dismissals';
+import { DISMISSAL_WORDS, needDismissal } from '@visor/shared/needs-you/needs-you-dismissals';
 import type {
-  DismissedNeed,
   NeedDismissal,
   NeedDismissalMode,
   NeedDismissalsRequest,
@@ -64,11 +63,6 @@ const dismissFailed =
       },
     });
 
-const MODE_TEXT: Record<NeedDismissalMode, { menu: string; done: string; failed: string }> = {
-  dismiss: { menu: 'Dismiss', done: 'Dismissed', failed: 'dismiss' },
-  mute: { menu: "Don't suggest this", done: 'Not suggesting', failed: 'stop suggesting' },
-};
-
 export const useDismissNeed = () => {
   const client = useQueryClient();
   const write = useWriteDismissals();
@@ -81,7 +75,7 @@ export const useDismissNeed = () => {
       { add: [dismissal] },
       {
         onSuccess: () =>
-          toast.show(MODE_TEXT[mode].done, {
+          toast.show(DISMISSAL_WORDS[mode].done, {
             id: dismissal.key,
             detail: item.title,
             action: { label: 'Undo', onPress: () => undoDismissal(client, dismissal.key) },
@@ -89,7 +83,7 @@ export const useDismissNeed = () => {
         onError: dismissFailed(
           client,
           dismissal,
-          `Couldn't ${MODE_TEXT[mode].failed} ${item.title}`,
+          `Couldn't ${DISMISSAL_WORDS[mode].failed} ${item.title}`,
         ),
       },
     );
@@ -105,24 +99,15 @@ export const needMenu = (
   [
     {
       id: 'dismiss',
-      label: MODE_TEXT.dismiss.menu,
+      label: DISMISSAL_WORDS.dismiss.menu,
       icon: EyeOff,
       onAction: () => dismiss(item, 'dismiss'),
     },
     {
       id: 'mute',
-      label: MODE_TEXT.mute.menu,
+      label: DISMISSAL_WORDS.mute.menu,
       icon: BellOff,
       onAction: () => dismiss(item, 'mute'),
     },
   ],
 ];
-
-const DAY = new Intl.DateTimeFormat('en-US', {
-  month: 'short',
-  day: 'numeric',
-  timeZone: localTimeZone(),
-});
-
-export const shownStatus = ({ status, until }: Pick<DismissedNeed, 'status' | 'until'>) =>
-  until ? `${status} ${DAY.format(Date.parse(until))}` : status;

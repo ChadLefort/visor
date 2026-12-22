@@ -14,10 +14,12 @@ import type { KeybindingsApp } from '~/server/keybindings/route';
 import type { LinkApp } from '~/server/link/route';
 import type { LocalTasksApp } from '~/server/local-tasks/route';
 import type { ModelsApp } from '~/server/models/route';
+import type { NeedsApp } from '~/server/needs/route';
 import type { NoticesApp } from '~/server/notices/route';
 import type { PinsApp } from '~/server/pins/route';
 import type { PlanningApp } from '~/server/planning/route';
 import type { RepositoriesApp } from '~/server/repositories/route';
+import type { SectionsApp } from '~/server/sections/route';
 import type { SettingsApp } from '~/server/settings/route';
 import type { CapabilitiesApp } from '~/server/setup/route';
 import type { SitesApp } from '~/server/sites/route';
@@ -41,10 +43,12 @@ type ServedApp =
   | LinkApp
   | LocalTasksApp
   | ModelsApp
+  | NeedsApp
   | NoticesApp
   | PinsApp
   | PlanningApp
   | RepositoriesApp
+  | SectionsApp
   | SettingsApp
   | SitesApp
   | TodosApp

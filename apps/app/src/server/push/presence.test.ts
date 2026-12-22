@@ -35,3 +35,23 @@ it('holds no more than 32 pages, so a flood of made-up ones can’t grow it', ()
 
   expect(presence.viewing().size).toBe(32);
 });
+
+it('knows which page is in front, and whether a page shows notifications itself, even hidden', () => {
+  let now = 0;
+  const presence = createPresence(() => now);
+
+  presence.report({ page: 'terminal-1', conversation: 'chat-1' });
+  expect(presence.isInFront('terminal-1')).toBe(true);
+  expect(presence.isInFront('terminal-2')).toBe(false);
+  expect(presence.showsAlerts()).toBe(false);
+
+  presence.report({ page: 'browser-1', alerts: true });
+  expect([...presence.viewing()]).toEqual(['chat-1']);
+
+  now = 60_000;
+  expect(presence.isInFront('terminal-1')).toBe(false);
+  expect(presence.showsAlerts()).toBe(true);
+
+  now = 200_000;
+  expect(presence.showsAlerts()).toBe(false);
+});

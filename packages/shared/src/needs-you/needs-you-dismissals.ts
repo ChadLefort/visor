@@ -7,6 +7,7 @@ import * as z from 'zod/mini';
 import { pullId, pullTicket } from '../github/github';
 import type { GithubPull, GithubPulls } from '../github/github';
 import type { JiraBoard, JiraIssue } from '../jira/jira-panel';
+import { localTimeZone } from '../time/time-zone';
 import type { Todo } from '../todos/todo-list';
 import { isIsoInstant } from '../wire';
 import { kindMark, NEED_MARKS, needsYouItems } from './needs-you';
@@ -17,6 +18,14 @@ import { signature } from './signature';
 export const NEED_DISMISSAL_MODES = ['dismiss', 'mute'] as const;
 
 export type NeedDismissalMode = (typeof NEED_DISMISSAL_MODES)[number];
+
+export const DISMISSAL_WORDS: Record<
+  NeedDismissalMode,
+  { menu: string; done: string; failed: string }
+> = {
+  dismiss: { menu: 'Dismiss', done: 'Dismissed', failed: 'dismiss' },
+  mute: { menu: "Don't suggest this", done: 'Not suggesting', failed: 'stop suggesting' },
+};
 
 const InstantSchema = z.string().check(z.refine(isIsoInstant));
 const KeySchema = z.string().check(z.minLength(1), z.maxLength(1500));
@@ -73,6 +82,15 @@ export const dismissedNeed = (dismissal: NeedDismissal): DismissedNeed => {
     ),
   };
 };
+
+const DAY = new Intl.DateTimeFormat('en-US', {
+  month: 'short',
+  day: 'numeric',
+  timeZone: localTimeZone(),
+});
+
+export const shownStatus = ({ status, until }: Pick<DismissedNeed, 'status' | 'until'>) =>
+  until ? `${status} ${DAY.format(Date.parse(until))}` : status;
 
 export const NeedDismissalsRequestSchema = z.strictObject({
   add: z.optional(z.array(NeedDismissalInputSchema).check(z.maxLength(50))),

@@ -13,6 +13,8 @@ export const PinInputSchema = z.object({ pin: PinSchema, pinned: z.boolean() });
 
 export type PinInput = z.infer<typeof PinInputSchema>;
 
+export const pinKey = (pin: Pin) => (pin.kind === 'project' ? `project:${pin.path}` : pin.key);
+
 export const samePin = (a: Pin, b: Pin) =>
   a.kind === 'item'
     ? b.kind === 'item' && a.key === b.key

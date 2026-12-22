@@ -2,13 +2,13 @@ import { afterEach, expect, it } from 'bun:test';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { instanceColor } from '@visor/shared/link/instances';
+import { itemNeed } from '@visor/shared/needs-you/listed-needs';
 import type { SettingsSnapshot } from '@visor/shared/settings/settings';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { SETTINGS_KEY } from '~/web/settings/data';
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';
 import { useLinkedItems } from '~/web/tickets/linked-items';
-import { itemNeed } from '~/web/tickets/needs-you';
 import { PriorityList } from '~/web/tickets/PriorityList';
 import { SnoozedList } from '~/web/tickets/SnoozedList';
 

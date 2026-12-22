@@ -1,4 +1,5 @@
 import type { Dashboard } from '@visor/shared/home/dashboard';
+import type { AttentionItem, Need } from '@visor/shared/needs-you/listed-needs';
 import { displayTime } from '@visor/shared/time/display-time';
 import { IconButton } from '@visor/ui/controls/controls';
 import { Bone } from '@visor/ui/feedback/Skeleton';
@@ -15,10 +16,8 @@ import type { useEventStream } from '~/web/data/event-stream';
 import { Notifications } from '~/web/notifications/Notifications';
 import { useOpenNotification } from '~/web/notifications/useNotificationNavigation';
 import { useWorking } from '~/web/tickets/attention';
-import type { AttentionItem } from '~/web/tickets/attention';
 import { AttentionMenu } from '~/web/tickets/AttentionMenu';
 import { useNeeds } from '~/web/tickets/needs-you';
-import type { Need } from '~/web/tickets/needs-you';
 import { NeedsMenu } from '~/web/tickets/NeedsMenu';
 
 const DOWN_LABELS = { reconnecting: 'Reconnecting...', offline: 'Offline, retrying' };

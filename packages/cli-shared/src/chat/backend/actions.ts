@@ -2,6 +2,7 @@ import type { ApplyCouncil, EditCouncil } from '@visor/shared/agents/council';
 import { API_PATHS, apiPath } from '@visor/shared/api/api-paths';
 import { withQuery } from '@visor/shared/api/route-path';
 import { CalendarEventSchema, relinkedEvent } from '@visor/shared/calendar/calendar';
+import type { ArchiveRequest } from '@visor/shared/chats/archive';
 import { chatLinkBody } from '@visor/shared/chats/chat-links';
 import type { ChatLinkChange } from '@visor/shared/chats/chat-links';
 import { RemovedSchema } from '@visor/shared/chats/chats';
@@ -19,7 +20,9 @@ import type { GitAction, GitActionRequest, GitAsk } from '@visor/shared/git/git'
 import type { PinInput } from '@visor/shared/home/pins';
 import type { ImageAttachment } from '@visor/shared/images/attachments';
 import type { AgentSettings } from '@visor/shared/models/model-options';
+import type { NeedDismissalsRequest } from '@visor/shared/needs-you/needs-you-dismissals';
 import type { SnoozeRequest } from '@visor/shared/notifications/snooze';
+import type { RowChange } from '@visor/shared/sections/row-change';
 import { TodoSchema, TodoWorkSchema } from '@visor/shared/todos/todo-list';
 import type { Todo, TodoInput } from '@visor/shared/todos/todo-list';
 import type { CombineRuns, SplitLine } from '@visor/shared/workflow/orchestration';
@@ -104,6 +107,17 @@ export const snoozeChat = (backend: ChatBackend, key: string, until?: Date) => {
 
 export const changeComment = (backend: ChatBackend, key: string, change: CommentChange) =>
   backend.post(`${ticketPath(key)}/code-comment`, change, AnySchema);
+
+export const setArchived = (backend: ChatBackend, request: ArchiveRequest) =>
+  backend.post(API_PATHS.archive, request, AnySchema);
+
+export const saveRowChange = (backend: ChatBackend, change: RowChange) =>
+  change.kind === 'pin'
+    ? backend.post(API_PATHS.movePin, change.place, AnySchema)
+    : backend.post(API_PATHS.moveRow, change.move, AnySchema);
+
+export const writeDismissals = (backend: ChatBackend, request: NeedDismissalsRequest) =>
+  backend.post(API_PATHS.needDismissals, request, AnySchema);
 
 export const saveVim = (backend: ChatBackend, enabled: boolean) =>
   backend.post(API_PATHS.vim, { enabled }, AnySchema);

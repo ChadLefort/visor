@@ -10,13 +10,13 @@ import {
 } from '@visor/shared/appearance/themes';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { dashboard, generalTicket, withSections } from '@visor/shared/home/dashboard.fixture';
+import { itemNeed } from '@visor/shared/needs-you/listed-needs';
 import { PROJECT_COLORS } from '@visor/shared/projects/projects';
 import type { Project } from '@visor/shared/projects/projects';
 
 import { setProjectFolded } from '~/web/preferences/layout';
 import { renderWebComponent } from '~/web/testing/render.fixture';
 import { useLinkedItems } from '~/web/tickets/linked-items';
-import { itemNeed } from '~/web/tickets/needs-you';
 import { PriorityList } from '~/web/tickets/PriorityList';
 
 import { ProjectList } from './ProjectList';

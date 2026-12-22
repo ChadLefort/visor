@@ -1,5 +1,5 @@
 import type { NeedsYouItem } from '@visor/shared/needs-you/needs-you';
-import { dismissKey, muteKey } from '@visor/shared/needs-you/needs-you-dismissals';
+import { dismissKey, muteKey, shownStatus } from '@visor/shared/needs-you/needs-you-dismissals';
 import type { DismissedNeed } from '@visor/shared/needs-you/needs-you-dismissals';
 import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
@@ -11,7 +11,7 @@ import { Button, Disclosure, DisclosurePanel, GridList, GridListItem } from 'rea
 import { ConversationRowContent } from '~/web/conversation-list/ConversationRowContent';
 import { mutateWithRetry } from '~/web/shared/mutate-with-retry';
 
-import { shownStatus, useWriteDismissals } from './need-dismissals';
+import { useWriteDismissals } from './need-dismissals';
 import { NeedMarkIcon } from './NeedIcon';
 
 type Restoring = { key: string; index: number; waiting?: boolean };

@@ -1,6 +1,8 @@
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
+import { conversationsOf } from '@visor/shared/home/dashboard';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { generalTicket } from '@visor/shared/home/dashboard.fixture';
+import { orderedSections } from '@visor/shared/sections/section-order';
 
 export const chatTicket = {
   ...generalTicket,
@@ -47,13 +49,19 @@ export const conversationFixture = (
   ...changes,
 });
 
-export const dashboardFixture = (changes: Partial<Dashboard> = {}): Dashboard => ({
-  tickets: [],
-  chats: [chatTicket],
-  archivedCount: 0,
-  doneTodos: 0,
-  jira: { enabled: false, baseline: false },
-  capabilities: { chrome: false },
-  vim: true,
-  ...changes,
-});
+export const dashboardFixture = (changes: Partial<Dashboard> = {}): Dashboard => {
+  const dashboard = {
+    tickets: [],
+    chats: [chatTicket],
+    archivedCount: 0,
+    doneTodos: 0,
+    jira: { enabled: false, baseline: false },
+    capabilities: { chrome: false },
+    vim: true,
+    ...changes,
+  };
+
+  const paths = dashboard.projects?.map(({ path }) => path) ?? [];
+
+  return { sections: orderedSections(conversationsOf(dashboard), paths, {}), ...dashboard };
+};

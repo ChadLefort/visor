@@ -1,5 +1,6 @@
 import { createContext, use } from 'react';
 
+import type { Ring } from '../chat/alerts/ring';
 import type { ChatBackend } from '../chat/backend/client';
 import type { CliConfig } from '../cli/config';
 import type { ManagedClient } from '../managed/client';
@@ -12,6 +13,7 @@ type App = {
   managed: ManagedClient;
   appearance: AppearanceClient;
   chats: ChatBackend;
+  ring: Ring;
 };
 
 const AppContext = createContext<App | null>(null);

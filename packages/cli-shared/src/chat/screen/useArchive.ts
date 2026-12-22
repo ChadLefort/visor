@@ -1,9 +1,8 @@
 import { useApp } from '@visor/cli-shared/app/context';
 import { useToast } from '@visor/cli-shared/components/Toast';
 import { icons } from '@visor/cli-shared/theme/icons';
-import { API_PATHS } from '@visor/shared/api/api-paths';
-import * as z from 'zod/mini';
 
+import { setArchived } from '../backend/actions';
 import { useChatTicket } from '../chat-actions/useChatTicket';
 import { useRun } from '../conversation/useRun';
 import type { Command } from '../keys/moves';
@@ -20,7 +19,7 @@ export const useArchive = (key?: string) => {
     store.getState().open();
 
     run(async () => {
-      await chats.post(API_PATHS.archive, { key, archived: !archived }, z.unknown());
+      await setArchived(chats, { key: key ?? '', archived: !archived });
 
       if (archived) return toast('Back with your other chats.');
 

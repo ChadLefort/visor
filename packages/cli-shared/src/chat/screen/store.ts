@@ -4,12 +4,16 @@ import type { GIT_SIDES } from '@visor/shared/git/git';
 import { createContext, use } from 'react';
 import { createStore, useStore } from 'zustand';
 
+import { createAlerts } from '../alerts/alert-state';
+import type { AlertState } from '../alerts/alert-state';
 import { createAttached } from '../attached/attached';
 import type { AttachedState } from '../attached/attached';
 import { createLineCursor } from '../review/line-cursor';
 import type { LineCursorState } from '../review/line-cursor';
 import { createAsides } from '../side-chat/asides';
 import type { AsideState } from '../side-chat/asides';
+import { createList } from '../sidebar/list-state';
+import type { ListState } from '../sidebar/list-state';
 import { createSetup } from '../start/setup';
 import type { SetupState } from '../start/setup';
 import { createSent } from '../threads/sent';
@@ -28,6 +32,9 @@ export type ChatPage = 'snooze' | 'move-chat' | 'remove-chat' | 'chat-links' | '
 export type Overlay =
   | ChatPage
   | 'chat-actions'
+  | 'bulk-snooze'
+  | 'bulk-remove'
+  | 'need-actions'
   | 'palette'
   | 'needs-you'
   | 'archived'
@@ -79,7 +86,7 @@ export type OpenDiff = {
   card?: string;
 };
 
-type ChatStart = { key?: string };
+type ChatStart = { key?: string } & Partial<Pick<ChatState, 'alerts' | 'foldedGroups'>>;
 
 type ChatValues = {
   key?: string;
@@ -131,6 +138,8 @@ export type ChatState = ChatValues &
   SentState &
   AsideState &
   SetupState &
+  ListState &
+  AlertState &
   LineCursorState;
 
 const CHAT_OPENED = {
@@ -145,7 +154,8 @@ const CHAT_OPENED = {
   leader: false,
   folds: {},
   selected: {},
-} satisfies Partial<ChatValues>;
+  picked: [],
+} satisfies Partial<ChatState>;
 
 type SetChat = (change: (state: ChatState) => Partial<ChatState>) => void;
 
@@ -190,7 +200,7 @@ const fromTheEnd = ({ selected }: ChatValues): Partial<ChatValues> => ({
   selected: { ...selected, transcript: undefined },
 });
 
-export const createChatStore = ({ key }: ChatStart) =>
+export const createChatStore = ({ key, ...choices }: ChatStart) =>
   createStore<ChatState>()((set) => ({
     ...CHAT_OPENED,
     key,
@@ -200,6 +210,9 @@ export const createChatStore = ({ key }: ChatStart) =>
     ...createAsides(set),
     ...createSetup(set),
     ...createLineCursor(set),
+    ...createList(set),
+    ...createAlerts(set),
+    ...choices,
     ...createVim(set),
     focused: false,
     latest: 0,

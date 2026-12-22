@@ -1,12 +1,13 @@
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { RemoteItem } from '@visor/shared/needs-you/priority';
+import { sectionItems } from '@visor/shared/sections/section-items';
 import { sectionProject } from '@visor/shared/sections/sections';
 import type { FC } from 'react';
 
 import { useChatProject } from '~/web/chats/hooks';
 import { ProjectList } from '~/web/chats/projects/ProjectList';
 import type { ProjectSplit } from '~/web/orchestration/fold';
-import { sectionHolding, sectionItems } from '~/web/sections/sections';
+import { sectionHolding } from '~/web/sections/sections';
 import { JiraCandidates, UnsortedTickets } from '~/web/tickets/SidebarTickets';
 
 type WorkListProps = {

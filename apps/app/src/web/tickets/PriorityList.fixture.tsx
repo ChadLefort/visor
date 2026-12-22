@@ -8,6 +8,7 @@ import {
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { dashboard, generalTicket } from '@visor/shared/home/dashboard.fixture';
 import type { LinkedItem } from '@visor/shared/link/link';
+import { itemNeed } from '@visor/shared/needs-you/listed-needs';
 import { priorityItems, remoteItems } from '@visor/shared/needs-you/priority';
 import type { RemoteItem } from '@visor/shared/needs-you/priority';
 import { useState } from 'react';
@@ -22,7 +23,6 @@ import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
 import '~/web/shell/assets/sidebar.css';
 
-import { itemNeed } from './needs-you';
 import { PriorityList } from './PriorityList';
 
 const GLADOS = { url: 'https://glados.example.test', name: 'GLaDOS' };

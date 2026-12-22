@@ -1,11 +1,12 @@
 import type { Cron } from '@visor/shared/crons/crons';
 import type { Dashboard } from '@visor/shared/home/dashboard';
+import { isRemote, linkedRowKey } from '@visor/shared/needs-you/listed-needs';
 import { displayTime } from '@visor/shared/time/display-time';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import type { FC } from 'react';
 
 import { useNow } from '~/web/shared/useNow';
-import { isRemote, linkedRowKey, useWorking } from '~/web/tickets/attention';
+import { useWorking } from '~/web/tickets/attention';
 
 import { HOME_CARD_INFO } from './home-card-kinds';
 import { rowsThatFit, useHomeCardSize } from './home-card-size';

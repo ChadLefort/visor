@@ -1,4 +1,5 @@
 import type { Dashboard } from '@visor/shared/home/dashboard';
+import { pinKey } from '@visor/shared/home/pins';
 import type { Pin } from '@visor/shared/home/pins';
 import type { Project } from '@visor/shared/projects/projects';
 import { use, useRef, useState } from 'react';
@@ -13,7 +14,7 @@ import { ConversationList } from '~/web/conversation-list/ConversationList';
 import { droppedText } from '~/web/order/order-drag';
 import { useSectionFold } from '~/web/preferences/useSectionFold';
 import { useRowDrag } from '~/web/sections/row-drag';
-import { pinKey, ROW_TYPE, RowOrderContext } from '~/web/sections/row-order';
+import { ROW_TYPE, RowOrderContext } from '~/web/sections/row-order';
 import { SectionToggle } from '~/web/shared/SectionToggle';
 import { TicketItem } from '~/web/tickets/TicketItem';
 

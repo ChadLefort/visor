@@ -3,6 +3,7 @@ import {
   ApnsRegisterSchema,
   ApnsToggleSchema,
   ApnsUnregisterSchema,
+  NOTICE_EVENTS,
   PRESENCE_EVERY_MS,
   PUSH_CLEARED_PATH,
   PUSH_DESK_PATH,
@@ -11,6 +12,7 @@ import {
   PUSH_ROUTES,
   PushDeviceRemoveSchema,
   PushDismissedSchema,
+  PushPageSchema,
   PushPresenceSchema,
 } from '@visor/shared/notifications/push';
 import { Hono } from 'hono';
@@ -40,12 +42,13 @@ export const createPushRoutes = (
       ownedEventStream(c.req.raw, hooks(c), { backlog: NOTICE_BACKLOG }, (events) =>
         push.listen({
           desktop: c.req.query('desktop') === '1' && !cameOverNetwork(c.req.raw.headers),
+          terminal: PushPageSchema.safeParse(c.req.query('terminal')).data,
           show: (notice) => {
-            events.send('notice', JSON.stringify(notice));
+            events.send(NOTICE_EVENTS.notice, JSON.stringify(notice));
 
             return !events.closed();
           },
-          withdraw: (ids) => events.send('withdraw', JSON.stringify({ ids })),
+          withdraw: (ids) => events.send(NOTICE_EVENTS.withdraw, JSON.stringify({ ids })),
         }),
       ),
     )

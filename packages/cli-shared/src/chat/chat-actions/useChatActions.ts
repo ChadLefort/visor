@@ -16,6 +16,8 @@ import type { Command } from '../keys/moves';
 import { useChatStore } from '../screen/store';
 import type { ChatPage } from '../screen/store';
 import { useArchive } from '../screen/useArchive';
+import type { ChatGroup } from '../sidebar/chat-groups';
+import { useRowSteps } from '../sidebar/useRowSteps';
 import { useChatTicket } from './useChatTicket';
 
 type ChatAction = Command & { id: string };
@@ -154,15 +156,55 @@ const flowActions = (
   },
 ];
 
-export const useChatActions = (key: string | undefined, onPage: OnPage): ChatAction[] => {
+const useMoveActions = (key: string, groups: readonly ChatGroup[]): (ChatAction | false)[] => {
+  const store = useChatStore();
+  const step = useRowSteps(groups);
+
+  const closing = (move?: () => void) =>
+    move &&
+    (() => {
+      store.getState().open();
+      move();
+    });
+
+  const up = closing(step(key, -1));
+  const down = closing(step(key, 1));
+
+  return [
+    up !== undefined && {
+      id: 'up',
+      key: 'K',
+      label: 'Move up',
+      icon: icons.scrollUp,
+      color: 'secondary',
+      run: up,
+    },
+    down !== undefined && {
+      id: 'down',
+      key: 'J',
+      label: 'Move down',
+      icon: icons.scrollDown,
+      color: 'secondary',
+      run: down,
+    },
+  ];
+};
+
+export const useChatActions = (
+  key: string | undefined,
+  groups: readonly ChatGroup[],
+  onPage: OnPage,
+): ChatAction[] => {
   const ticket = useChatTicket(key);
   const projects = useProjects();
   const quick = useQuickActions(ticket);
+  const moves = useMoveActions(key ?? '', groups);
 
   if (!ticket) return [];
 
   return [
     ...listActions(ticket, quick, onPage),
+    ...moves,
     ...flowActions(ticket, quick, canMoveToProject(ticket, projects), onPage),
   ].filter((action) => action !== false);
 };

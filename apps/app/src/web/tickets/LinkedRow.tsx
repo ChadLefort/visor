@@ -1,3 +1,4 @@
+import { linkedRowKey } from '@visor/shared/needs-you/listed-needs';
 import type { RemoteItem } from '@visor/shared/needs-you/priority';
 import { StatusIcon } from '@visor/ui/feedback/ui';
 import { ProviderIcon } from '@visor/ui/marks/BrandIcons';
@@ -15,7 +16,7 @@ import { RunRows, RunsPill } from '~/web/orchestration/RunFold';
 import { useLinkedRunFold } from '~/web/orchestration/useRunFold';
 import { useIsLinked } from '~/web/settings/instances/link-hooks';
 
-import { linkedRowKey, openRemote, remoteInstanceName } from './attention';
+import { openRemote, remoteInstanceName } from './attention';
 import { AttentionIcon } from './AttentionIcon';
 
 type LinkedRowProps = {

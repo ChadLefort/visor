@@ -146,6 +146,13 @@ export type PushNotice = z.infer<typeof PushNoticeSchema>;
 
 export const PUSH_NOTICES_PATH = `/api${PUSH_ROUTES.notices}`;
 
+export const terminalNoticesPath = (page: string) =>
+  `${PUSH_NOTICES_PATH}?${new URLSearchParams({ terminal: page })}`;
+
+export const NOTICE_EVENTS = { notice: 'notice', withdraw: 'withdraw' } as const;
+
+export const WithdrawnSchema = z.object({ ids: z.array(z.string()) });
+
 export const ShownNoticeSchema = z.extend(PushNoticeSchema, {
   instance: z.optional(
     z.strictObject({
@@ -167,9 +174,12 @@ export const PushDesktopAnswerSchema = z.strictObject({ told: z.boolean() });
 
 export type PushDesktopAnswer = z.infer<typeof PushDesktopAnswerSchema>;
 
+export const PushPageSchema = z.string().check(z.regex(/^[\w-]{8,64}$/));
+
 export const PushPresenceSchema = z.strictObject({
-  page: z.string().check(z.regex(/^[\w-]{8,64}$/)),
+  page: PushPageSchema,
   conversation: z.optional(z.string().check(z.minLength(1), z.maxLength(200))),
+  alerts: z.optional(z.literal(true)),
 });
 
 export type PushPresence = z.infer<typeof PushPresenceSchema>;

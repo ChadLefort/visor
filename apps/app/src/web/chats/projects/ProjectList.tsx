@@ -1,10 +1,12 @@
 import type { Ticket } from '@visor/shared/chats/ticket';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { isPinned } from '@visor/shared/home/pins';
+import { linkedRowKey } from '@visor/shared/needs-you/listed-needs';
 import type { RemoteItem } from '@visor/shared/needs-you/priority';
-import { repositoryName } from '@visor/shared/projects/project-groups';
+import { listedProjects } from '@visor/shared/projects/listed-projects';
 import type { Project } from '@visor/shared/projects/projects';
-import { projectSection, sectionProject } from '@visor/shared/sections/sections';
+import { sectionItems } from '@visor/shared/sections/section-items';
+import { projectSection } from '@visor/shared/sections/sections';
 import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
 import type { ContextMenuItem } from '@visor/ui/context-menu/ContextMenu';
 import { Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
@@ -27,9 +29,7 @@ import { pinMenuItem, useSetPin } from '~/web/pins/hooks';
 import { layout, setProjectFolded } from '~/web/preferences/layout';
 import { useSectionFold } from '~/web/preferences/useSectionFold';
 import { SectionItem } from '~/web/sections/SectionItem';
-import { sectionItems } from '~/web/sections/sections';
 import { SectionToggle } from '~/web/shared/SectionToggle';
-import { linkedRowKey } from '~/web/tickets/attention';
 import { LinkedRow } from '~/web/tickets/LinkedRow';
 
 import { useEditProject, useStartNewChat } from '../hooks';
@@ -337,20 +337,13 @@ const useProjectGroups = (
   splits: ProjectSplit<RemoteItem>[],
 ) => {
   const order = useProjectOrder(dashboard.projects ?? [], dashboard.pins ?? []);
-  const known = new Set(order.projects.map(({ path }) => path));
 
-  const others = (dashboard.sections ?? []).flatMap(({ id }) => {
-    const path = sectionProject(id);
-
-    return path && !known.has(path) ? [{ path, name: repositoryName(path) }] : [];
-  });
-
-  const groups = [...order.projects, ...others].map((project) => {
+  const groups = listedProjects(order.projects, dashboard.sections).map(({ project, known }) => {
     const id = projectSection(project.path);
 
     return {
       project,
-      known: known.has(project.path),
+      known,
       items: sectionItems(dashboard, id, excluded),
       working: sectionItems(dashboard, id).filter((item) => item.status === 'running').length,
       splits: splits.flatMap(({ row, repository }) => (repository === project.path ? [row] : [])),

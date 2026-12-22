@@ -7,6 +7,7 @@ import { Editing } from '../conversation/Editing';
 import { cancelMove } from '../conversation/interrupt';
 import { usePaneMoves } from '../keys/keys';
 import { useChat } from '../screen/store';
+import { recentGroups } from '../sidebar/chat-groups';
 import type { ChatGroup } from '../sidebar/chat-groups';
 import { Hints } from '../window/Hints';
 import type { ChatLayout } from '../window/layout';
@@ -69,11 +70,7 @@ export const StartScreen = ({ place, groups, connection, layout, leave }: StartS
   const { tall } = layout;
   const width = Math.min(WIDTH, layout.columnWidth);
 
-  const recent = ['needs-you', 'here'].flatMap((wanted) =>
-    groups
-      .filter(({ id }) => id === wanted)
-      .map((group) => ({ ...group, items: group.items.slice(0, RECENT) })),
-  );
+  const recent = recentGroups(groups, RECENT);
 
   return (
     <box flexDirection="column" flexGrow={1} alignItems="center">

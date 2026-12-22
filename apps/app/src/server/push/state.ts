@@ -72,6 +72,7 @@ export type PushState = {
 
 export type NoticeListener = {
   desktop: boolean;
+  terminal?: string;
   show: (notice: ShownNotice) => boolean;
   withdraw: (ids: string[]) => void;
 };

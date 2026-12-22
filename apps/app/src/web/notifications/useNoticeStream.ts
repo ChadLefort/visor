@@ -1,12 +1,16 @@
 import { isNoticePath } from '@visor/shared/notifications/notices';
 import type { NoticeTarget } from '@visor/shared/notifications/notices';
-import { PUSH_NOTICES_PATH, ShownNoticeSchema } from '@visor/shared/notifications/push';
+import {
+  NOTICE_EVENTS,
+  PUSH_NOTICES_PATH,
+  ShownNoticeSchema,
+  WithdrawnSchema,
+} from '@visor/shared/notifications/push';
 import { openEventSource } from '@visor/ui/streams/event-source';
 import type { StreamSource } from '@visor/ui/streams/event-source';
 import { toast } from '@visor/ui/toasts/toast';
 import { hc } from 'hono/client';
 import { useEffect, useEffectEvent } from 'react';
-import * as z from 'zod/mini';
 import { useStore } from 'zustand';
 
 import type { PushApp } from '~/server/push/route';
@@ -53,8 +57,6 @@ export const reportDismissed = (ids: string[]) =>
     .$post({ json: { ids } })
     .then((response) => response.body?.cancel())
     .catch(() => {});
-
-const WithdrawnSchema = z.object({ ids: z.array(z.string()) });
 
 const withdrawnIds = (data: unknown) => {
   try {
@@ -123,8 +125,8 @@ const openNotices = (kind: Kind, open: (target: NoticeTarget) => void) => {
     const current = openEventSource(path);
 
     source = current;
-    current.addEventListener('notice', onNotice);
-    current.addEventListener('withdraw', onWithdraw);
+    current.addEventListener(NOTICE_EVENTS.notice, onNotice);
+    current.addEventListener(NOTICE_EVENTS.withdraw, onWithdraw);
     current.addEventListener('error', () => {
       if (source !== current || current.readyState !== EventSource.CLOSED) return;
 

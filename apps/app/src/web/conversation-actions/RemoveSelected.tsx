@@ -1,5 +1,7 @@
 import { useMutation, useQueries, useQueryClient } from '@tanstack/react-query';
-import { removeTakesRuns } from '@visor/shared/chats/archive';
+import { bulkRemoval, defaultRunsChoice, itemsWithRuns } from '@visor/shared/chats/bulk-actions';
+import type { Picked, RunsChoice } from '@visor/shared/chats/bulk-actions';
+import { settleEach } from '@visor/shared/chats/settle-each';
 import { conversationsOf } from '@visor/shared/home/dashboard';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import { toast } from '@visor/ui/toasts/toast';
@@ -15,17 +17,11 @@ import { useDashboardView } from '~/web/router/workspace-state';
 import { removableRunsOptions, removeWithRuns } from '~/web/runs/remove-runs';
 import { removeConversation } from '~/web/runs/ticket-actions';
 
-import { removeLabel, removeVerb } from './menu';
-import type { Picked } from './menu';
-import { settleEach } from './settle-each';
-
 type RemoveSelectedProps = {
   items: readonly Picked[];
   current: string;
   onClose: () => void;
 };
-
-type RunsChoice = { runs: boolean; seen: string[] };
 
 // A local task goes with its task at the revision its menu saw, as from its own confirm.
 const removeOne = async ({ ticket, task }: Picked, runs?: RunsChoice) => {
@@ -41,19 +37,20 @@ const removeOne = async ({ ticket, task }: Picked, runs?: RunsChoice) => {
 const useRunsChoices = (items: readonly Picked[]) => {
   const conversations = useDashboardPart(conversationsOf).data ?? [];
 
-  const splits = items.filter(
-    ({ ticket, task }) => !task && removeTakesRuns(ticket, conversations),
-  );
+  const splits = itemsWithRuns(items, conversations);
 
   const answers = useQueries({
-    queries: splits.map(({ ticket }) => removableRunsOptions(ticket.key)),
+    queries: splits.map(({ ticket }) => ({
+      ...removableRunsOptions(ticket.key),
+      select: defaultRunsChoice,
+    })),
   });
 
   const choices = new Map(
     splits.flatMap(({ ticket }, index) => {
       const data = answers[index]?.data;
 
-      return data ? [[ticket.key, { runs: data.choice?.ticked ?? false, seen: data.keys }]] : [];
+      return data ? [[ticket.key, data]] : [];
     }),
   );
 
@@ -104,9 +101,8 @@ export const RemoveSelected: FC<RemoveSelectedProps> = ({ items, current, onClos
   const { mutation, removed } = useRemoveSelected(current, runs.choices);
   const remaining = items.filter((item) => !removed.has(item.ticket.key));
   const shown = remaining.length ? remaining : items;
-  const verb = removeVerb(shown);
   const picked = shown.flatMap(({ ticket }) => runs.choices.get(ticket.key) ?? []);
-  const taking = picked.some((choice) => choice.runs);
+  const { verb, title, notes } = bulkRemoval(shown, picked);
 
   return (
     <ConfirmDialog
@@ -114,7 +110,7 @@ export const RemoveSelected: FC<RemoveSelectedProps> = ({ items, current, onClos
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
-      title={`${removeLabel(shown)}${taking ? ' and their runs' : ''}?`}
+      title={title}
       confirmLabel={verb}
       pendingLabel={verb === 'Delete' ? 'Deleting...' : 'Removing...'}
       pending={mutation.isPending}
@@ -122,16 +118,9 @@ export const RemoveSelected: FC<RemoveSelectedProps> = ({ items, current, onClos
       confirmDisabled={runs.loading}
       onConfirm={() => mutation.mutate(remaining, { onSuccess: onClose })}
     >
-      <p>
-        Visor stops each one and they leave the list. Their artifacts are deleted. Their files,
-        worktrees and branches stay on disk
-        {shown.some((item) => item.ticket.source === 'jira') ? ', and Jira is not changed' : ''}.
-      </p>
-      {taking && <p>Their runs leave with them.</p>}
-      {picked.some((choice) => !choice.runs) && (
-        <p>Runs still working stay as conversations of their own.</p>
-      )}
-      {shown.some((item) => item.task) && <p>Their local tasks are deleted too.</p>}
+      {notes.map((note) => (
+        <p key={note}>{note}</p>
+      ))}
     </ConfirmDialog>
   );
 };

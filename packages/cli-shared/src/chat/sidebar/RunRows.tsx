@@ -6,7 +6,8 @@ import { runTitle } from '@visor/shared/workflow/runs';
 import type { ReactNode } from 'react';
 
 import { RunMark } from '../runs/RunMark';
-import { ChatMark, RowMenu } from './ChatRow';
+import { ChatMark, PickedMark } from './ChatMark';
+import { RowMenu } from './ListRow';
 
 type RunRowProps = {
   id?: string;
@@ -46,6 +47,7 @@ const RunRow = (props: RunRowProps) => {
 
 type RunRowsProps = {
   ticket: Ticket;
+  picked: readonly string[];
   runs: readonly Ticket[];
   current?: string;
   selected?: string;
@@ -55,9 +57,15 @@ type RunRowsProps = {
 };
 
 export const RunRows = (props: RunRowsProps) => {
-  const { ticket, runs, current, selected, rowId, onOpen, onMenu } = props;
+  const { ticket, runs, picked, current, selected, rowId, onOpen, onMenu } = props;
   const elsewhere = ticket.runs ?? [];
   const last = runs.length + elsewhere.length - 1;
+
+  const markOf = (run: Ticket) => {
+    if (picked.includes(run.key)) return <PickedMark />;
+
+    return run.runOf?.state ? <RunMark state={run.runOf.state} /> : <ChatMark ticket={run} />;
+  };
 
   return (
     <>
@@ -66,7 +74,7 @@ export const RunRows = (props: RunRowsProps) => {
           key={run.key}
           id={rowId(run.key)}
           title={run.summary}
-          mark={run.runOf?.state ? <RunMark state={run.runOf.state} /> : <ChatMark ticket={run} />}
+          mark={markOf(run)}
           last={index === last}
           current={run.key === current}
           selected={run.key === selected}
