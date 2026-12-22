@@ -1,12 +1,12 @@
 import { expect, it } from 'bun:test';
 
 import type { Message } from '@visor/shared/chats/transcript';
+import { conversationMessages } from '@visor/shared/transcript/conversation-messages';
 import { DEFAULT_WORKFLOW } from '@visor/shared/workflow/workflow-config';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { ConversationOutline } from './ConversationOutline';
 import { atLatest, conversationOutline, outlineLocation } from './outline';
-import { conversationMessages } from './presentation';
 
 it('outlines actual user turns and recognized visible stage contexts, not tools or fabricated reviewer stages', () => {
   const messages: Message[] = [

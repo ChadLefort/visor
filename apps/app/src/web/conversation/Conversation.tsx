@@ -6,6 +6,11 @@ import { supportsRepository } from '@visor/shared/chats/ticket';
 import type { PendingMessage } from '@visor/shared/chats/transcript';
 import { conversationDirectory } from '@visor/shared/code/file-mentions';
 import { voiceRoles } from '@visor/shared/speech/voice-roles';
+import {
+  conversationMessages,
+  withEmptyTurnNotice,
+  withLiveShells,
+} from '@visor/shared/transcript/conversation-messages';
 import { errorText } from '@visor/ui/api';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { LiveMascot } from '@visor/ui/marks/LiveMascot';
@@ -49,7 +54,6 @@ import { useLiveReplies } from './messages/useLiveReplies';
 import { conversationOutline, OUTLINE_ANCHOR } from './outline';
 import { pendingText } from './pending-text';
 import { PermissionPrompt } from './PermissionPrompt';
-import { conversationMessages, withEmptyTurnNotice, withLiveShells } from './presentation';
 import { QuestionPrompt } from './QuestionPrompt';
 import { QuoteProvider } from './QuoteContext';
 import { reviewFiles } from './review-threads/open-threads';

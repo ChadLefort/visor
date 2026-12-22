@@ -1,10 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
-import {
-  applyPatch,
-  SnapshotPatchSchema,
-  StreamSnapshotSchema,
-} from '@visor/shared/streams/snapshot-patch';
+import { heldSnapshot } from '@visor/shared/streams/held-snapshot';
+import type { SnapshotPatch } from '@visor/shared/streams/held-snapshot';
 import { backoffDelay, SSE_EVENTS, SSE_STALE_MS } from '@visor/shared/streams/transport';
 import { openEventSource } from '@visor/ui/streams/event-source';
 import { useEffect, useId, useState } from 'react';
@@ -131,52 +128,6 @@ const dataListener =
     handle(value);
   };
 
-type SnapshotPatch = z.infer<typeof SnapshotPatchSchema>;
-
-// Only what a patch changes is checked, against those keys' own schemas, so a long conversation
-// isn't checked whole for every token of a reply. The rest was checked when it arrived.
-const checkedPatch = (
-  schema: z.core.$ZodObject,
-  base: Record<string, unknown>,
-  patch: SnapshotPatch,
-  split: string,
-) => {
-  const { shape, catchall } = schema._zod.def;
-
-  const fieldOf = (key: string) => (Object.hasOwn(shape, key) ? shape[key] : catchall);
-
-  const list = fieldOf(split);
-  const items = patch.append && list && z.safeParse(list, patch.append.items);
-
-  if (items && !items.success) return undefined;
-
-  const append = patch.append && items && { from: patch.append.from, items: items.data };
-
-  const next = applyPatch(base, { ...patch, append }, split);
-
-  if (!next) return undefined;
-
-  const changed = new Set([
-    ...Object.keys(patch.set),
-    ...(patch.text ?? []).map(([key]) => key),
-    ...patch.unset,
-  ]);
-
-  changed.delete(split);
-
-  for (const key of changed) {
-    const field = fieldOf(key);
-    const parsed = field && z.safeParse(field, next[key]);
-
-    if (parsed && !parsed.success) return undefined;
-
-    if (parsed?.data === undefined) delete next[key];
-    else next[key] = parsed.data;
-  }
-
-  return next;
-};
-
 const isLivePartialGrowth = (previous: Record<string, unknown>, patch: SnapshotPatch): boolean =>
   patch.drop === undefined &&
   patch.append === undefined &&
@@ -197,8 +148,7 @@ const splitListeners = <T>(
 ): StreamListener[] => {
   const { event, path, setState } = options;
   const channelKey = partialChannelKey(options.key);
-  let revision = -1;
-  let rebuilt: Record<string, unknown> | undefined;
+  const held = heldSnapshot(schema, split);
 
   const track = (value: Record<string, unknown>) => {
     if (typeof value.partial === 'string') publishLivePartial(channelKey, value.partial);
@@ -206,56 +156,42 @@ const splitListeners = <T>(
   };
 
   const recover = () => {
-    revision = -1;
-    rebuilt = undefined;
+    held.reset();
     clearLivePartial(channelKey);
     resync();
   };
 
   const whole = (value: unknown) => {
-    const parsed = StreamSnapshotSchema.safeParse(value);
+    const change = held.whole(value);
 
-    const checked =
-      parsed.success && parsed.data.revision === revision + 1
-        ? z.safeParse(schema, parsed.data.value)
-        : undefined;
-
-    if (!parsed.success || !checked?.success) {
+    if (!change) {
       recover();
 
       return;
     }
 
-    revision = parsed.data.revision;
-    rebuilt = checked.data;
-    track(rebuilt);
-    publish(rebuilt);
+    track(change.next);
+    publish(change.next);
   };
 
   const patch = (value: unknown) => {
-    const parsed = SnapshotPatchSchema.safeParse(value);
+    const change = held.patch(value);
 
-    const next =
-      rebuilt && parsed.success && parsed.data.revision === revision + 1
-        ? checkedPatch(schema, rebuilt, parsed.data, split)
-        : undefined;
-
-    if (!next) {
+    if (!change) {
       recover();
 
       return;
     }
 
-    const partialOnly =
-      rebuilt !== undefined &&
-      parsed.success &&
-      isLivePartialGrowth(rebuilt, parsed.data) &&
-      typeof next.partial === 'string';
+    const { previous, patch: changes, next } = change;
 
-    revision++;
-    rebuilt = next;
-
-    if (partialOnly && hasLivePartialListener(channelKey) && typeof next.partial === 'string') {
+    if (
+      previous &&
+      changes &&
+      isLivePartialGrowth(previous, changes) &&
+      typeof next.partial === 'string' &&
+      hasLivePartialListener(channelKey)
+    ) {
       publishLivePartial(channelKey, next.partial);
       setState({ path, status: 'connected' });
 
@@ -267,13 +203,7 @@ const splitListeners = <T>(
   };
 
   return [
-    [
-      'open',
-      () => {
-        revision = -1;
-        rebuilt = undefined;
-      },
-    ],
+    ['open', held.reset],
     [event, dataListener(options, whole)],
     [SSE_EVENTS.patch, dataListener(options, patch)],
   ];

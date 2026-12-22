@@ -1,3 +1,4 @@
+import { contextPercent, contextText } from '@visor/shared/chats/context-usage';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { isChat, isIdleChat, stageNameOf } from '@visor/shared/chats/ticket';
 import { modelReference } from '@visor/shared/models/model-options';
@@ -15,9 +16,8 @@ import { FastToggle } from '../model/FastToggle';
 import { ModelPicker } from '../model/ModelPicker';
 import { ThinkingPicker } from '../model/ThinkingPicker';
 import { AccountLimits } from './AccountLimits';
-import { contextColor, contextPercent } from './color';
+import { contextColor } from './color';
 import { ContextBurdenList } from './ContextBurden';
-import { contextText } from './format';
 import { ContextRing, UsageRing } from './RingPills';
 import { RuntimeError } from './RuntimeError';
 import { BranchDetails, ContextDetails, StatusDetails } from './StatusDetails';

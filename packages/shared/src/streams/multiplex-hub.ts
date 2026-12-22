@@ -1,4 +1,3 @@
-import { createParser } from 'eventsource-parser';
 import * as z from 'zod/mini';
 
 import {
@@ -9,6 +8,7 @@ import {
   MULTIPLEX_EVENTS,
 } from './multiplex';
 import type { ChannelEndReason, RejectedChannel } from './multiplex';
+import { readEventStream } from './read-event-stream';
 
 const DEFAULT_BACKLOG_BYTES = 16 * 1024 * 1024;
 const CONTROL_RESERVE_BYTES = 64 * 1024;
@@ -71,33 +71,11 @@ const pumpSseResponse = async (
     return;
   }
 
-  const reader = response.body.getReader();
-  const decoder = new TextDecoder();
-
-  const parser = createParser({
-    onEvent: ({ event = 'message', data }) => handlers.event(event, data),
-  });
-
-  const stopReading = () => {
-    void reader.cancel().catch(() => {});
-  };
-
-  signal.addEventListener('abort', stopReading, { once: true });
   handlers.open();
 
   try {
-    while (handlers.active()) {
-      const read = await reader.read();
-
-      if (read.done || !handlers.active()) {
-        break;
-      }
-
-      parser.feed(decoder.decode(read.value, { stream: true }));
-    }
+    await readEventStream(response.body, { signal, ...handlers });
   } finally {
-    signal.removeEventListener('abort', stopReading);
-    await reader.cancel().catch(() => {});
     handlers.end('ended');
   }
 };

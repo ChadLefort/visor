@@ -4,8 +4,6 @@
   "apps/app/src/web/code/phone-comments.fixtures.json",
   "apps/app/src/web/code/phone-protocol.fixtures.json",
   "apps/app/src/web/conversation/messages/typing.fixtures.json",
-  "apps/app/src/web/conversation/presentation.fixtures.json",
-  "apps/app/src/web/conversation/tools/tool-batches.fixtures.json",
   "apps/app/src/web/github/stack-entries.fixtures.json",
   "apps/app/src/web/link-picker/link-picker.fixtures.json",
   "apps/app/src/web/terminal/chat-history.fixtures.json",
@@ -75,5 +73,7 @@
   "packages/shared/src/todos/todo-project.fixtures.json",
   "packages/shared/src/todos/todo-repeat.fixtures.json",
   "packages/shared/src/tools/tool-summary.fixtures.json",
+  "packages/shared/src/transcript/conversation-messages.fixtures.json",
+  "packages/shared/src/transcript/tool-batches.fixtures.json",
   "packages/shared/src/workflow/split-line-ids.fixtures.json"
 ]

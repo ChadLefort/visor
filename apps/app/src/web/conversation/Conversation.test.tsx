@@ -1,6 +1,7 @@
 import { expect, it } from 'bun:test';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { toolPresentation } from '@visor/shared/transcript/tool-presentation';
 import type { ReactNode } from 'react';
 import { renderToStaticMarkup as renderMarkup } from 'react-dom/server';
 import * as yaml from 'yaml';
@@ -8,7 +9,7 @@ import * as yaml from 'yaml';
 import { SESSION_KEY } from '~/web/data/query-keys';
 
 import { MessageItem } from './messages/MessageItem';
-import { toolPresentation } from './presentation';
+import { skillReader } from './messages/skill-presentation';
 import { ToolCallRow } from './tools/ToolActivity';
 import { ToolOutput } from './tools/ToolOutput';
 
@@ -115,7 +116,7 @@ it('shows compact skill metadata and Markdown without exposing raw output', () =
         output,
         false,
         undefined,
-        yaml,
+        skillReader(yaml),
       )}
     />,
   );

@@ -1,8 +1,9 @@
-import { JIRA_KEY } from '@visor/shared/jira/jira-panel';
-import { adfMarkdown } from '@visor/shared/jira/ticket-description';
-import { toolInfo } from '@visor/shared/tools/tool-catalog';
-import { JsonObjectSchema, MAX_PARSE_LENGTH } from '@visor/shared/wire';
 import * as z from 'zod/mini';
+
+import { JIRA_KEY } from '../jira/jira-panel';
+import { adfMarkdown } from '../jira/ticket-description';
+import { toolInfo } from '../tools/tool-catalog';
+import { JsonObjectSchema, MAX_PARSE_LENGTH } from '../wire';
 
 const inspect = 'Only a readable preview is shown.';
 

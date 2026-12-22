@@ -233,7 +233,9 @@ it("runs the iPhone app's Swift tests only when the app or what it shares change
   ]);
   expect(swiftLane(['apps/ios/Visor.xcodeproj/project.pbxproj'])).toHaveLength(1);
   expect(swiftLane(['packages/shared/src/streams/snapshot-patch.fixtures.json'])).toHaveLength(1);
-  expect(swiftLane(['apps/app/src/web/conversation/presentation.fixtures.json'])).toHaveLength(1);
+  expect(
+    swiftLane(['packages/shared/src/transcript/conversation-messages.fixtures.json']),
+  ).toHaveLength(1);
   expect(swiftLane(['packages/shared/shared-fixtures.json'])).toHaveLength(1);
   expect(swiftLane(['tooling/ios/ios-contract.ts'])).toHaveLength(1);
   expect(swiftLane(['tooling/ios/swift.ts'])).toHaveLength(1);

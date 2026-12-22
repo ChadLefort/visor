@@ -6,6 +6,7 @@ import {
   readThinkingCommand,
   SLASH_COMMANDS,
 } from '@visor/shared/composer/slash-commands';
+import type { SlashCommand } from '@visor/shared/composer/slash-commands';
 import { BRANCH_NAME } from '@visor/shared/github/github';
 import type { ModelOption, ThinkingLevel } from '@visor/shared/models/model-options';
 import { findModel } from '@visor/shared/models/model-search';
@@ -16,8 +17,6 @@ import { toast } from '@visor/ui/toasts/toast';
 
 import { choose, preferences } from '~/web/preferences/store';
 import { SHOW_KEYS } from '~/web/vim/command-ids';
-
-import type { SlashCommand } from './slash-commands';
 
 type CommandActions = {
   approve: () => void;

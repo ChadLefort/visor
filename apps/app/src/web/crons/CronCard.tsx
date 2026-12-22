@@ -2,6 +2,7 @@ import { describeSchedule } from '@visor/shared/crons/cron-schedule';
 import { cronRunLabel } from '@visor/shared/crons/crons';
 import type { Cron, CronRun } from '@visor/shared/crons/crons';
 import { repositoryName } from '@visor/shared/projects/project-groups';
+import { plainText } from '@visor/shared/transcript/plain-text';
 import { displayTime } from '@visor/ui/display-time';
 import { DiscordIcon } from '@visor/ui/marks/BrandIcons';
 import { toast } from '@visor/ui/toasts/toast';
@@ -10,7 +11,6 @@ import type { FC, ReactNode } from 'react';
 import { Button, SwitchButton, SwitchField } from 'react-aria-components';
 
 import { useSelectedTicket } from '~/web/router/workspace-state';
-import { plainText } from '~/web/shared/plain-text';
 import { browserTimeZone } from '~/web/shared/time-zone';
 
 import { DeleteCron } from './DeleteCron';

@@ -1,6 +1,8 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import type { ClaudeArtifact } from '@visor/shared/chats/artifacts';
+import { contextPercent, contextText } from '@visor/shared/chats/context-usage';
 import type { ContextSnapshot } from '@visor/shared/chats/conversation';
+import type { SlashCommand } from '@visor/shared/composer/slash-commands';
 import { modelReference } from '@visor/shared/models/model-options';
 import type { ModelOption } from '@visor/shared/models/model-options';
 import { parseModelReferenceParts } from '@visor/shared/models/model-preferences';
@@ -30,7 +32,6 @@ import { Button } from 'react-aria-components';
 
 import { ClaudeArtifactsProvider } from '~/web/artifacts/ClaudeArtifactCard';
 import { ComposerForm } from '~/web/conversation/composer/ComposerForm';
-import type { SlashCommand } from '~/web/conversation/composer/slash-commands';
 import { MessagesSkeleton } from '~/web/conversation/ConversationSkeleton';
 import { useScopedFileMentions } from '~/web/conversation/file-mentions/useScopedFileMentions';
 import { JumpToLatest } from '~/web/conversation/JumpToLatest';
@@ -39,8 +40,7 @@ import { TimelineItems } from '~/web/conversation/TimelineItems';
 import { ModelPicker } from '~/web/runs/model/ModelPicker';
 import { ThinkingPicker } from '~/web/runs/model/ThinkingPicker';
 import { AccountLimits } from '~/web/runs/statusline/AccountLimits';
-import { contextColor, contextPercent } from '~/web/runs/statusline/color';
-import { contextText } from '~/web/runs/statusline/format';
+import { contextColor } from '~/web/runs/statusline/color';
 import { ContextDetails, StatusDetails } from '~/web/runs/statusline/StatusDetails';
 import '~/web/conversation/assets/outline.css';
 import '~/web/runs/assets/statusline.css';

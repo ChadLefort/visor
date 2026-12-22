@@ -1,5 +1,5 @@
-import type { Message } from '@visor/shared/chats/transcript';
-import { callAction, toolInfo } from '@visor/shared/tools/tool-catalog';
+import type { Message } from '../chats/transcript';
+import { callAction, toolInfo } from '../tools/tool-catalog';
 
 export const callArguments = (messages: readonly Message[]) =>
   new Map(

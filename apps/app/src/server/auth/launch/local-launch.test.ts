@@ -2,17 +2,14 @@ import { afterEach, expect, it } from 'bun:test';
 import { lstat, readdir, readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
+import { LOCAL_LAUNCH_PATH } from '@visor/shared/auth/backend-sign-in';
 import { decodeHTML } from 'entities';
 
 import { session } from '~/server/database/schema';
 
 import { createLocalFixture } from '../local.fixture';
 import { createBrowserHandoff } from './browser-handoff';
-import {
-  handleLocalLaunch,
-  LOCAL_LAUNCH_COMPLETE_PATH,
-  LOCAL_LAUNCH_PATH,
-} from './local-launch-route';
+import { handleLocalLaunch, LOCAL_LAUNCH_COMPLETE_PATH } from './local-launch-route';
 
 const cleanups: (() => Promise<void>)[] = [];
 

@@ -1,3 +1,4 @@
+import { LOCAL_LAUNCH_PATH } from '@visor/shared/auth/backend-sign-in';
 import { EXTENSION_CLIENT_PATH } from '@visor/shared/browser/browser-extension-client';
 import { MERMAID_SCRIPT_PATH } from '@visor/shared/chats/artifacts';
 import { EDITOR_API_ROOT } from '@visor/shared/code/paths';
@@ -21,7 +22,6 @@ import { createArchiveRoutes } from '~/server/archive/route';
 import {
   handleLocalLaunch,
   LOCAL_LAUNCH_COMPLETE_PATH,
-  LOCAL_LAUNCH_PATH,
 } from '~/server/auth/launch/local-launch-route';
 import type { OwnerSession } from '~/server/auth/principal';
 import { requestPolicy, transportHeaders } from '~/server/auth/request-policy';

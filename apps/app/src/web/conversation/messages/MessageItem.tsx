@@ -13,6 +13,7 @@ import type { SkillBlock } from '@visor/shared/skills/skill-block';
 import { parseVoiceMessage } from '@visor/shared/speech/speech';
 import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
 import { toolOutputText } from '@visor/shared/tools/tool-output';
+import { stageContext } from '@visor/shared/transcript/conversation-messages';
 import { InstanceBadge } from '@visor/ui/marks/InstanceBadge';
 import { MascotMark } from '@visor/ui/marks/MascotMark';
 import { AlertTriangle, BookOpen, Bot, Terminal } from 'lucide-react';
@@ -34,7 +35,6 @@ import { ListenButton, SpokenReply, VoiceMessage } from '~/web/speech/VoiceMessa
 
 import { MentionText } from '../mentions/MentionText';
 import { sentMessage } from '../mentions/sent-mentions';
-import { stageContext } from '../presentation';
 import { MessageComment } from './MessageComment';
 import { HandOffCards, SwitchNote, WorkflowNote } from './SendNotes';
 import { ShellCommandEntry } from './ShellCommandEntry';
@@ -42,7 +42,7 @@ import { StartedChatCard } from './StartedChatCard';
 import { ThinkingTrace } from './ThinkingTrace';
 import '../assets/messages.css';
 import '../assets/skill.css';
-import { TOOL_BATCH } from '../tools/tool-batches';
+import { TOOL_BATCH } from '../tools/tool-batch-attribute';
 import { ToolCallRow } from '../tools/ToolActivity';
 
 type SkillInvocationProps = { skill: SkillBlock };

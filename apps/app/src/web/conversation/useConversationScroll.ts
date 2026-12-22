@@ -13,7 +13,7 @@ import type {
 import { markAppScroll } from '~/web/shared/layout/scroll-activity';
 
 import { atLatest, OUTLINE_ANCHOR, outlineLocation } from './outline';
-import { TOOL_BATCH } from './tools/tool-batches';
+import { TOOL_BATCH } from './tools/tool-batch-attribute';
 
 // Following is the owner's to stop, and only the owner's: a wheel, finger or key that takes the
 // transcript up, focus moving into earlier output, or any scroll off the end the page didn't make,

@@ -1,4 +1,6 @@
+import { getFiletypeFromFileName } from '@pierre/diffs';
 import { OpenInEditor } from '@visor/editor/open-in/OpenInEditor';
+import type { CodeSource, ToolPresentation } from '@visor/shared/transcript/tool-presentation';
 import type * as React from 'react';
 import { lazy, Suspense, useContext } from 'react';
 
@@ -6,27 +8,30 @@ import { CodeOutput } from '~/web/shared/markdown/CodeOutput';
 import { projectFile } from '~/web/shared/markdown/file-reference';
 import { Markdown } from '~/web/shared/markdown/Markdown';
 import { ToolDirectory } from '~/web/shared/markdown/tool-directory';
-
-import type { toolPresentation } from '../presentation';
 import '../assets/skill.css';
 
 const EditDiff = lazy(() => import('./EditDiff').then((module) => ({ default: module.EditDiff })));
 
 type ToolOutputProps = {
-  presentation: ReturnType<typeof toolPresentation>;
+  presentation: ToolPresentation;
   fallback?: string;
   running?: boolean;
 };
 
+const languageOf = (source: CodeSource) =>
+  'path' in source ? getFiletypeFromFileName(source.path) : source.language;
+
 const ResultText: React.FC<ToolOutputProps> = ({ presentation, fallback = '', running }) => {
   if (presentation.edits?.applied) return null;
 
-  if (presentation.language && presentation.text) {
+  const language = presentation.source && languageOf(presentation.source);
+
+  if (language && presentation.text) {
     return (
       <div className="activity-result">
         <CodeOutput
           text={presentation.text}
-          language={presentation.language}
+          language={language}
           plain={running}
           startLine={presentation.startLine}
         />
@@ -99,7 +104,7 @@ export const ToolOutput: React.FC<ToolOutputProps> = ({
         <summary>{presentation.inputCode.label}</summary>
         <CodeOutput
           text={presentation.inputCode.text}
-          language={presentation.inputCode.language}
+          language={languageOf(presentation.inputCode.source) ?? 'text'}
           startLine={presentation.file ? 1 : undefined}
         />
       </details>

@@ -5,12 +5,11 @@ import type { EditDiffView } from '@visor/editor/code-view/edit-diff';
 import { EditDiffSchema } from '@visor/shared/code/edit-diff';
 import type { EditDiffInput } from '@visor/shared/code/edit-diff';
 import { editorApiPath } from '@visor/shared/code/paths';
+import type { FileEdit } from '@visor/shared/transcript/tool-presentation';
 import { post } from '@visor/ui/api';
 import { useSyntaxTheme } from '@visor/ui/themes/syntax';
 import { useState } from 'react';
 import type { FC } from 'react';
-
-import type { FileEdit } from '../presentation';
 import '@visor/editor/code-view/assets/diff.css';
 import '../assets/edit-diff.css';
 

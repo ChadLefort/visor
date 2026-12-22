@@ -201,7 +201,7 @@ private struct BatchCases: Decodable {
   let results: [Finished]
 }
 
-private let batchCases = "apps/app/src/web/conversation/tools/tool-batches.fixtures.json"
+private let batchCases = "packages/shared/src/transcript/tool-batches.fixtures.json"
 
 @Test func sumsUpBatchesLikeTypeScript() throws {
   let cases = try sharedFixture(batchCases, as: BatchCases.self).summaries

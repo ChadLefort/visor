@@ -1,6 +1,11 @@
 import { MAX_MESSAGE_LENGTH } from '@visor/shared/chats/messages';
 import type { MentionSources } from '@visor/shared/composer/mentions';
-import { matchingCommands } from '@visor/shared/composer/slash-commands';
+import {
+  matchingCommands,
+  parseCommand,
+  typedCommand,
+} from '@visor/shared/composer/slash-commands';
+import type { SlashCommand } from '@visor/shared/composer/slash-commands';
 import { IMAGE_TYPES } from '@visor/shared/images/attachments';
 import { held } from '@visor/shared/navigation/keybindings';
 import { errorText } from '@visor/ui/api';
@@ -52,8 +57,6 @@ import type { ComposerField } from './ComposerEditor';
 import { ComposerMore } from './ComposerMore';
 import { DictateButton } from './DictateButton';
 import { markScrollEdges } from './scroll-edges';
-import { parseCommand, typedCommand } from './slash-commands';
-import type { SlashCommand } from './slash-commands';
 import { toolbarKey } from './toolbar-keys';
 import { useComposerAttachments } from './useComposerAttachments';
 import type { ComposerFiles, ComposerImages } from './useComposerAttachments';

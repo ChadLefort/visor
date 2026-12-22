@@ -1,9 +1,9 @@
 import type { TicketStage } from '@visor/shared/chats/ticket';
 import type { LiveTool, Message } from '@visor/shared/chats/transcript';
+import { batchState, timelineItems } from '@visor/shared/transcript/tool-batches';
 import { Fragment } from 'react';
 import type { ReactNode } from 'react';
 
-import { batchState, timelineItems } from './tools/tool-batches';
 import { ToolBatch } from './tools/ToolBatch';
 
 type TimelineMessage = Extract<ReturnType<typeof timelineItems>[number], { type: 'message' }>;

@@ -3,6 +3,8 @@ import type { LiveTool, Message } from '@visor/shared/chats/transcript';
 import type { MessageImage } from '@visor/shared/images/attachments';
 import { toolInfo, toolKind } from '@visor/shared/tools/tool-catalog';
 import type { ToolKind, ToolMetadata } from '@visor/shared/tools/tool-catalog';
+import { toolPresentation } from '@visor/shared/transcript/tool-presentation';
+import type { ToolPresentation } from '@visor/shared/transcript/tool-presentation';
 import { LoadingRing } from '@visor/ui/feedback/LoadingRing';
 import {
   Bot,
@@ -26,8 +28,7 @@ import { useState } from 'react';
 
 import { ImageGallery } from '~/web/shared/attachments/ImageAttachments';
 
-import { useSkillYaml } from '../messages/skill-presentation';
-import { toolPresentation } from '../presentation';
+import { skillReader, useSkillYaml } from '../messages/skill-presentation';
 import { ToolFullScreen } from './ToolFullScreen';
 import { ToolOutput } from './ToolOutput';
 import '../assets/activity.css';
@@ -93,7 +94,7 @@ const EditStats = ({ added, removed }: { added: number; removed: number }) => (
   </>
 );
 
-type SubjectProps = { presentation: ReturnType<typeof toolPresentation> };
+type SubjectProps = { presentation: ToolPresentation };
 
 const Subject = ({ presentation: { command, subject, subjectParts } }: SubjectProps) => (
   <span
@@ -127,10 +128,11 @@ const ToolActivity: React.FC<ToolActivityProps> = ({
   stages,
 }) => {
   const yaml = useSkillYaml(toolInfo(name)?.role === 'read' && args.includes('SKILL.md'));
+  const skill = yaml && skillReader(yaml);
   const [expanded, setExpanded] = useState(false);
   const error = state === 'error';
 
-  const presentation = toolPresentation(name, args, output, error, edit, yaml, expanded, stages);
+  const presentation = toolPresentation(name, args, output, error, edit, skill, expanded, stages);
 
   const shown = (
     <ToolOutput

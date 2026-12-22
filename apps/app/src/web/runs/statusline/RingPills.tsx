@@ -1,3 +1,4 @@
+import { contextPercent } from '@visor/shared/chats/context-usage';
 import type { AgentStatus } from '@visor/shared/chats/conversation';
 import type { ProviderUsageSnapshot } from '@visor/shared/models/provider-usage';
 import { windowLabel } from '@visor/shared/models/usage-labels';
@@ -7,7 +8,7 @@ import type { ReactNode } from 'react';
 import { Button, DialogTrigger } from 'react-aria-components';
 
 import { AccountLimitsContent } from './AccountLimits';
-import { contextColor, contextPercent, usageColor } from './color';
+import { contextColor, usageColor } from './color';
 import { ContextBurdenList } from './ContextBurden';
 import { ContextDetails } from './StatusDetails';
 

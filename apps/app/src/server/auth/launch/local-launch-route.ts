@@ -1,4 +1,5 @@
 import { getLogger } from '@logtape/logtape';
+import { LOCAL_LAUNCH_PATH } from '@visor/shared/auth/backend-sign-in';
 import * as z from 'zod/mini';
 
 import { readBodyBytes } from '~/lib/http/response.server';
@@ -8,7 +9,6 @@ import type { ProfileAuthentication } from '../service';
 
 const logger = getLogger(['visor', 'auth', 'local-launch']);
 
-export const LOCAL_LAUNCH_PATH = '/api/auth/local-launch';
 export const LOCAL_LAUNCH_COMPLETE_PATH = `${LOCAL_LAUNCH_PATH}/complete`;
 
 const isLocalLaunchPath = (path: string) =>

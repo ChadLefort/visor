@@ -1,11 +1,10 @@
 import { isBundledLanguage } from '@visor/editor/code-view/highlight-language';
 import type { SyntaxTheme } from '@visor/shared/appearance/themes';
+import { withoutTerminalColors } from '@visor/shared/terminal/terminal-colors';
 import { useSyntaxTheme } from '@visor/ui/themes/syntax';
 import { LRUCache } from 'lru-cache';
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
-
-import { withoutTerminalColors } from './terminal-colors';
 import './assets/code-output.css';
 
 const MAX_HIGHLIGHT_CHARS = 100_000;

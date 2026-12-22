@@ -5,8 +5,7 @@ import { hideCommentIds } from '@visor/shared/code/comment-ids';
 import { messageFiles } from '@visor/shared/composer/uploads';
 import { parseSkillBlock, skillCommand } from '@visor/shared/skills/skill-block';
 import { parseVoiceMessage } from '@visor/shared/speech/speech';
-
-import { stageContext } from './presentation';
+import { stageContext } from '@visor/shared/transcript/conversation-messages';
 
 export const OUTLINE_ANCHOR = 'data-outline-anchor';
 

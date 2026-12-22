@@ -1,3 +1,4 @@
+import { contextPercent, contextText } from '@visor/shared/chats/context-usage';
 import type { AgentStatus } from '@visor/shared/chats/conversation';
 import { SegmentedMeter } from '@visor/ui/feedback/SegmentedBar';
 import { ChevronDown, Coins, Gauge, Ruler } from 'lucide-react';
@@ -5,8 +6,7 @@ import { lazy, Suspense } from 'react';
 import type { ReactNode } from 'react';
 import { Button, Dialog, DialogTrigger, Popover } from 'react-aria-components';
 
-import { contextColor, contextPercent } from './color';
-import { contextText } from './format';
+import { contextColor } from './color';
 import { DetailRow } from './StatusDetailRow';
 
 type StatusDetailsProps = {

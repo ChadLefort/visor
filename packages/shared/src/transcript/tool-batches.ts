@@ -1,17 +1,8 @@
-import type { LiveTool, Message } from '@visor/shared/chats/transcript';
-import {
-  callAction,
-  hiddenCall,
-  mcpToolParts,
-  toolInfo,
-  toolKind,
-} from '@visor/shared/tools/tool-catalog';
-
+import type { LiveTool, Message } from '../chats/transcript';
+import { callAction, hiddenCall, mcpToolParts, toolInfo, toolKind } from '../tools/tool-catalog';
 import { callArguments, finishedAttachment } from './tool-details';
 
 export type ToolCall = { message: Message; liveTool?: LiveTool };
-
-export const TOOL_BATCH = 'data-tool-batch';
 
 type TimelineItem =
   | { type: 'message'; message: Message; liveTool?: LiveTool; index: number }

@@ -3,9 +3,11 @@ import { mkdir, mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { LOCAL_LAUNCH_PATH } from '@visor/shared/auth/backend-sign-in';
+
 import { createLocalFixture } from '../local.fixture';
 import { createBrowserHandoff } from './browser-handoff';
-import { handleLocalLaunch, LOCAL_LAUNCH_PATH } from './local-launch-route';
+import { handleLocalLaunch } from './local-launch-route';
 import { createMacBrowserOpener } from './mac-browser-opener';
 
 const cleanups: (() => Promise<void>)[] = [];

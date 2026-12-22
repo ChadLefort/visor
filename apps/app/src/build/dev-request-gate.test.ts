@@ -1,8 +1,7 @@
 import { expect, test } from 'bun:test';
 
+import { LOCAL_LAUNCH_PATH } from '@visor/shared/auth/backend-sign-in';
 import { MERMAID_SCRIPT_PATH } from '@visor/shared/chats/artifacts';
-
-import { LOCAL_LAUNCH_PATH } from '~/server/auth/launch/local-launch-route';
 
 import { devRequestGate } from './dev-request-gate';
 

@@ -1,6 +1,6 @@
 import { expect, it } from 'bun:test';
 
-import { readableOutput } from './tool-output';
+import { readableOutput } from './readable-output';
 
 it('summarizes unknown structured, malformed, oversized and deeply nested payloads instead of rendering JSON walls', () => {
   const payload = {

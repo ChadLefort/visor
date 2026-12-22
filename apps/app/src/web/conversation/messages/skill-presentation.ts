@@ -1,7 +1,8 @@
+import type { ReadSkill } from '@visor/shared/transcript/tool-presentation';
 import { useEffect, useState } from 'react';
 import type * as YamlModule from 'yaml';
 
-export type Yaml = typeof YamlModule;
+type Yaml = typeof YamlModule;
 
 let loaded: Yaml | undefined;
 let loading: Promise<Yaml> | undefined;
@@ -53,54 +54,52 @@ export const useSkillYaml = (needed: boolean) => {
 // oxlint-disable-next-line visor/comments -- mirrors pi's skill loader rules
 // Accepted the way pi's skill loader accepts one: a description is required, and a missing name is
 // the folder's.
-export const skillDocument = (
-  text: string,
-  path: string,
-  { isMap, isScalar, parseDocument }: Yaml,
-) => {
-  if (!text.startsWith('---\n') && !text.startsWith('---\r\n')) {
-    return undefined;
-  }
-
-  const opening = text.indexOf('\n') + 1;
-  const closing = /^---[\t ]*\r?$/m.exec(text.slice(opening, opening + 16_384));
-
-  if (!closing) {
-    return undefined;
-  }
-
-  const metadata = text.slice(opening, opening + closing.index);
-
-  if (metadata.split('\n').length > 128) {
-    return undefined;
-  }
-
-  try {
-    const document = parseDocument(metadata, { schema: 'core', uniqueKeys: true, strict: true });
-
-    if (document.errors.length || document.warnings.length || !isMap(document.contents)) {
+export const skillReader =
+  ({ isMap, isScalar, parseDocument }: Yaml): ReadSkill =>
+  (text, path) => {
+    if (!text.startsWith('---\n') && !text.startsWith('---\r\n')) {
       return undefined;
     }
 
-    const name = document.get('name', true);
-    const description = document.get('description', true);
+    const opening = text.indexOf('\n') + 1;
+    const closing = /^---[\t ]*\r?$/m.exec(text.slice(opening, opening + 16_384));
 
-    if (!isScalar(description) || typeof description.value !== 'string') return undefined;
+    if (!closing) {
+      return undefined;
+    }
 
-    const summary = description.value.replaceAll(/\s+/g, ' ').trim();
+    const metadata = text.slice(opening, opening + closing.index);
 
-    if (!summary) return undefined;
+    if (metadata.split('\n').length > 128) {
+      return undefined;
+    }
 
-    const end = opening + closing.index + closing[0].length;
+    try {
+      const document = parseDocument(metadata, { schema: 'core', uniqueKeys: true, strict: true });
 
-    return {
-      name:
-        (isScalar(name) && typeof name.value === 'string' && name.value) ||
-        (path.split('/').at(-2) ?? ''),
-      description: summary,
-      body: text.slice(end).replace(/^\r?\n/, ''),
-    };
-  } catch {
-    return undefined;
-  }
-};
+      if (document.errors.length || document.warnings.length || !isMap(document.contents)) {
+        return undefined;
+      }
+
+      const name = document.get('name', true);
+      const description = document.get('description', true);
+
+      if (!isScalar(description) || typeof description.value !== 'string') return undefined;
+
+      const summary = description.value.replaceAll(/\s+/g, ' ').trim();
+
+      if (!summary) return undefined;
+
+      const end = opening + closing.index + closing[0].length;
+
+      return {
+        name:
+          (isScalar(name) && typeof name.value === 'string' && name.value) ||
+          (path.split('/').at(-2) ?? ''),
+        description: summary,
+        body: text.slice(end).replace(/^\r?\n/, ''),
+      };
+    } catch {
+      return undefined;
+    }
+  };

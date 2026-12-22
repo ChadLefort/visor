@@ -1,8 +1,6 @@
 import { expect, it } from 'bun:test';
 
-import type { LiveTool, Message } from '@visor/shared/chats/transcript';
-
-import { toolPresentation } from '../presentation';
+import type { LiveTool, Message } from '../chats/transcript';
 import {
   batchKinds,
   batchState,
@@ -12,6 +10,7 @@ import {
   workingSummary,
 } from './tool-batches';
 import fixtures from './tool-batches.fixtures.json';
+import { toolPresentation } from './tool-presentation';
 
 const pi = (id: string): Message => ({ id, role: 'assistant', text: 'Reply' });
 

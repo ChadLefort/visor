@@ -1,11 +1,12 @@
 import type { TicketStage } from '@visor/shared/chats/ticket';
+import { batchKinds, batchSummary, workingSummary } from '@visor/shared/transcript/tool-batches';
+import type { ToolCall } from '@visor/shared/transcript/tool-batches';
 import { reflow, toggleSection } from '@visor/ui/controls/disclosure-motion';
 import { ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from 'react-aria-components';
 
-import { batchKinds, batchSummary, TOOL_BATCH, workingSummary } from './tool-batches';
-import type { ToolCall } from './tool-batches';
+import { TOOL_BATCH } from './tool-batch-attribute';
 import { ToolCallRow, ToolKindIcon } from './ToolActivity';
 
 // While folded, the calls before these are marked earlier, which activity.css hides unless open.

@@ -4,10 +4,10 @@ import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { getLogger } from '@logtape/logtape';
+import { LOCAL_LAUNCH_PATH } from '@visor/shared/auth/backend-sign-in';
 
 import { privateFilePath, writePrivateFile } from '~/server/files/private-files';
 
-import { LOCAL_LAUNCH_PATH } from './local-launch-route';
 import { createMacBrowserOpener } from './mac-browser-opener';
 
 const logger = getLogger(['visor', 'auth', 'launch', 'browser-handoff']);
