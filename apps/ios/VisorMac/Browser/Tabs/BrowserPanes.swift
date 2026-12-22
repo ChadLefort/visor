@@ -9,7 +9,7 @@ final class BrowserPaneModel {
   @ObservationIgnored private var restoredURLs: [URL]
   @ObservationIgnored private var restoredActive: Int
 
-  init(conversation: String? = nil, isGeneral: Bool = true, urls: [String] = [], active: Int = 0) {
+  init(conversation: String? = nil, isGeneral: Bool = false, urls: [String] = [], active: Int = 0) {
     self.conversation = conversation
     self.isGeneral = isGeneral
     session = BrowserSession(conversation: conversation, isGeneral: isGeneral)
@@ -29,7 +29,7 @@ final class BrowserPaneModel {
       active = 0
     }
 
-    return .browser(conversation: conversation, urls: urls, active: active)
+    return .browser(conversation: conversation, isGeneral: isGeneral, urls: urls, active: active)
   }
 
   var title: String { session.shown?.label ?? "Browser" }
@@ -68,7 +68,7 @@ final class BrowserSession {
   private(set) var tabs: [BrowserTab] = []
   private(set) var active: BrowserTab.ID?
 
-  init(conversation: String? = nil, isGeneral: Bool = true) {
+  init(conversation: String?, isGeneral: Bool) {
     self.conversation = conversation
     self.isGeneral = isGeneral
     picker = conversation.map(BrowserPicker.init(conversation:))

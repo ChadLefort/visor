@@ -127,7 +127,7 @@ extension PaneStore {
 
     switch kind {
     case .browser:
-      let isGeneral = app.conversation(conversation)?.isChat ?? true
+      let isGeneral = app.conversation(conversation)?.isChat ?? false
       models[created]?.show(BrowserPaneModel(conversation: conversation, isGeneral: isGeneral))
     case .device: models[created]?.show(DevicePaneModel(conversation: conversation))
     }

@@ -267,7 +267,7 @@ public enum PaneContent: Codable, Equatable, Sendable {
   case page(place: String, paths: [String])
   case terminal(shell: String, folder: String? = nil, fontSize: Double? = nil)
   case rex(machine: String?, session: String, window: String)
-  case browser(conversation: String? = nil, urls: [String] = [], active: Int = 0)
+  case browser(conversation: String? = nil, isGeneral: Bool? = nil, urls: [String] = [], active: Int = 0)
   case device(conversation: String? = nil, deviceId: String? = nil)
   case vmDesktop(folder: String, name: String)
 }

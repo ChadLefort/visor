@@ -72,8 +72,11 @@ final class PaneModel: Identifiable {
       self.init(id: id, showing: .terminal(terminal))
     case .rex(let machine, let session, let window):
       self.init(id: id, showing: .rex(RexWindowPaneModel(machine: machine, session: session, window: window)))
-    case .browser(let conversation, let urls, let active):
-      self.init(id: id, showing: .browser(BrowserPaneModel(conversation: conversation, urls: urls, active: active)))
+    case .browser(let conversation, let isGeneral, let urls, let active):
+      self.init(
+        id: id,
+        showing: .browser(
+          BrowserPaneModel(conversation: conversation, isGeneral: isGeneral ?? false, urls: urls, active: active)))
     case .device(let conversation, let deviceId):
       self.init(id: id, showing: .device(DevicePaneModel(conversation: conversation, deviceId: deviceId)))
     case .vmDesktop(let folder, let name):

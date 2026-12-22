@@ -32,7 +32,7 @@ final class BrowserTab: Identifiable {
   @ObservationIgnored private var landed = false
 
   init(
-    url: URL?, conversation: String? = nil, isGeneral: Bool = true, serverTabID: String? = nil,
+    url: URL?, conversation: String?, isGeneral: Bool, serverTabID: String? = nil,
     opensPopup: @escaping (URL) -> Void, inspects: @escaping (CGPoint) -> Void, closes: @escaping () -> Void
   ) {
     self.serverTabID = serverTabID

@@ -259,6 +259,16 @@ struct PaneLayoutTests {
     #expect(try JSONDecoder().decode(PaneContent.self, from: JSONEncoder().encode(kept)) == kept)
   }
 
+  @Test func aBrowserPaneStoredBeforeItKeptItsKindOfChatStillReads() throws {
+    let saved = Data(#"{"browser":{"conversation":"TEST-428","urls":["https://example.com/"],"active":0}}"#.utf8)
+    let general = PaneContent.browser(conversation: "chat", isGeneral: true, urls: ["https://example.com/"])
+
+    #expect(
+      try JSONDecoder().decode(PaneContent.self, from: saved)
+        == .browser(conversation: "TEST-428", isGeneral: nil, urls: ["https://example.com/"]))
+    #expect(try JSONDecoder().decode(PaneContent.self, from: JSONEncoder().encode(general)) == general)
+  }
+
   @Test func aPaneMovesBesideAnotherAndTakesFocus() throws {
     let moved = try #require(mainBoard.moving(pull, beside: chat, .left, in: board))
 

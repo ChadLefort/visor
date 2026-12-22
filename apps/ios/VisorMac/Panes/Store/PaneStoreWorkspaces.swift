@@ -257,7 +257,7 @@ extension PaneContent {
     switch self {
     case .terminal(_, let folder, let fontSize):
       return .terminal(shell: "", folder: folder, fontSize: fontSize)
-    case .browser(_, let urls, let active):
+    case .browser(_, _, let urls, let active):
       return .browser(conversation: nil, urls: urls, active: active)
     case .device(_, let deviceId):
       return .device(conversation: nil, deviceId: deviceId)
