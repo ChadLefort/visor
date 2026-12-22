@@ -396,6 +396,9 @@ private struct MarkdownTextViewRepresentable: NSViewRepresentable {
 
       context.coordinator.syncingText = true
       textView.string = text
+      // oxlint-disable-next-line visor/comments -- NSTextView registers no undo for a set string and keeps the old steps
+      // The undo steps name ranges of the text just replaced, and AppKit raises on one past the new end.
+      context.coordinator.history.removeAllActions()
       textView.setSelectedRange(targetSelection)
       context.coordinator.syncingText = false
     } else if selectionChanged {
@@ -437,6 +440,9 @@ private struct MarkdownTextViewRepresentable: NSViewRepresentable {
     weak var textView: LiveMarkdownNSTextView?
     var glyphDelegate: MarkdownGlyphDelegate?
     let styler = MarkdownLiveStyler()
+    // oxlint-disable-next-line visor/comments -- NSTextView's undo steps don't retain its text storage
+    /// The editor's own undo steps. In the window's they outlive the editor, and undoing one then crashes.
+    let history = UndoManager()
     var syncingText = false
     var reportedFocus = false
     var lastFocusRequest = 0
@@ -476,9 +482,8 @@ private struct MarkdownTextViewRepresentable: NSViewRepresentable {
 
         self.reportedFocus = focused
 
-        if self.parent.isFocused != focused {
-          Task { @MainActor [weak self] in self?.parent.isFocused = focused }
-        }
+        // One click can give the field focus and take it away, before the first of the two reports has landed.
+        Task { @MainActor [weak self] in self?.parent.isFocused = focused }
       }
     }
 
@@ -526,6 +531,8 @@ private struct MarkdownTextViewRepresentable: NSViewRepresentable {
 
       parent.onHeightChange(total)
     }
+
+    func undoManager(for view: NSTextView) -> UndoManager? { history }
 
     func textDidChange(_ notification: Notification) {
       guard !syncingText, let textView = notification.object as? LiveMarkdownNSTextView else { return }
