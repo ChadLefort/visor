@@ -13,8 +13,6 @@ enum StepMark {
   case current(Color, Sign)
 }
 
-/// Steps in a line, circles joined by connectors, the way a ticket's stages and setup's steps show how far along they
-/// are. It scrolls to the current one when they don't all fit.
 struct StepRow<Step: Identifiable, Head: View, Badge: View>: View {
   let steps: [Step]
   let current: Step.ID?
@@ -23,7 +21,6 @@ struct StepRow<Step: Identifiable, Head: View, Badge: View>: View {
   @ViewBuilder let badge: (Step) -> Badge
   @State private var room: CGFloat = 0
 
-  /// Room for the current step's outer ring, which the scroll view would cut off.
   private static var inset: CGFloat { Space.xxs }
 
   var body: some View {

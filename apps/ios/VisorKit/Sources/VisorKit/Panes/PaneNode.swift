@@ -62,7 +62,6 @@ public indirect enum PaneNode: Codable, Equatable, Sendable {
       axis: axis, children: flat.map(\.0), shares: flat.map { ($1 / total * 1_000_000).rounded() / 1_000_000 })
   }
 
-  /// `share` is the part of the target's room that the new pane takes.
   func inserting(_ new: PaneID, beside target: PaneID, _ side: PaneSide, share: Double = 0.5) -> PaneNode {
     switch self {
     case .leaf(target):

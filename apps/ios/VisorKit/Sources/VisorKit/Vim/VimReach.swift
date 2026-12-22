@@ -26,7 +26,6 @@ extension VimMotion {
     }
   }
 
-  /// How far a second of holding the key scrolls when it repeats every `interval` seconds.
   public func reachPerSecond(every interval: Double) -> VimReach? {
     guard [.down, .up, .halfDown, .halfUp].contains(self) else { return nil }
 
