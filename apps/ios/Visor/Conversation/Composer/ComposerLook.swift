@@ -2,42 +2,6 @@ import SwiftUI
 import UIKit
 import VisorKit
 
-enum ComposerText {
-  static let font = Font.body
-  static var platformFont: PlatformFont { .preferredFont(forTextStyle: .body) }
-  static let lines = 2...6
-}
-
-enum ComposerLook {
-  static let outer = EdgeInsets(top: 0, leading: 12, bottom: 6, trailing: 12)
-  static let stack: CGFloat = 8
-  static let card = EdgeInsets(top: 8, leading: 10, bottom: 8, trailing: 10)
-  static let prompt: CGFloat = 10
-  static let questionRowFill = Palette.panelDark
-  static let cardStack: CGFloat = 6
-  static let fieldTop: CGFloat = 12
-  static let control = CGSize(width: 42, height: 40)
-  static let glyph: CGFloat = 19
-  static let overlayBottom: CGFloat = 8
-  static let menuName = Font.mono(16)
-  static let mentionName = menuName
-  static let mentionMark: CGFloat? = nil
-  static let menuDetail = ChatFont.subheadline
-  static let menuInset: CGFloat = 6
-  static let commandToken = false
-  static let menusInStack = true
-  static let newChatPlaceAbove = false
-  static let chipChevron = false
-
-  static func chipName(_ model: ModelOption) -> String { model.shortName }
-  static let send = CGSize(width: 22, height: 26)
-  static let slimCard = card
-  static let restsSlim = false
-  static let opening = Animation.snappy
-  static let clipsInTray = false
-  static let clipChange = Animation.snappy
-}
-
 extension View {
   func composerControls() -> some View { self }
 
