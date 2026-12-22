@@ -153,6 +153,7 @@ final class CEFRuntime {
       }
       watchSwipes()
       if let folder = extensions[.ublock] { UBlock.shared.start(in: folder) }
+      BrowserExtensions.shared.check(.react)
       Log.browser.info("CEF started (in-process DevTools, keychain: \(keychainService, privacy: .public))")
     } else {
       Log.browser.error("CEF initialization failed")

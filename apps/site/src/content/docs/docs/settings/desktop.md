@@ -96,6 +96,8 @@ The pane supports multiple tabs, `window.open` and `window.close()` (only for sc
 
 Visor's browser tools inspect all tabs and navigate the active tab. If an agent opens a page while the pane is hidden or the chat isn't open, the tools fall back to the Chrome debugging address in Settings, Browser until a pane exists (or report an error if neither is available).
 
+In the native Mac app, Settings, Browser has two extensions for Visor's own browser. **uBlock Origin Lite** blocks ads and trackers and is on by default. **React Developer Tools** adds Components and Profiler to the developer tools and is off by default. Visor downloads each one's official release the first time it's on, and a change takes effect once you quit and reopen the app. Neither runs in ticket chats, and agents can't reach them.
+
 ### Sign-in popups
 
 Popup-based sign-ins (such as Firebase) open as a linked tab via `window.open`:

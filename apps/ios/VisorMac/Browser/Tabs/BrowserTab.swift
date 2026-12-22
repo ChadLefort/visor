@@ -17,7 +17,7 @@ final class BrowserTab: Identifiable {
   private(set) var favicon: NSImage?
   private(set) var tools: BrowserTools?
   private(set) var browserReady = false
-  private(set) var isPrivate = false
+  private var context: UnsafeMutableRawPointer?
 
   @ObservationIgnored let keys: BrowserPageKeys
   @ObservationIgnored let hosts: BrowserPageHosts
@@ -31,6 +31,8 @@ final class BrowserTab: Identifiable {
   @ObservationIgnored private var iconTask: Task<Void, Never>?
   @ObservationIgnored private let ownsAddress: Bool
   @ObservationIgnored private var landed = false
+
+  var isPrivate: Bool { context != nil }
 
   init(
     url: URL?, conversation: String?, isGeneral: Bool, serverTabID: String? = nil,
@@ -103,7 +105,7 @@ final class BrowserTab: Identifiable {
 
   func inspect(at element: CGPoint? = nil) {
     if tools == nil, let page = try? ensureDevTools() {
-      tools = BrowserTools(for: page, opensPage: onPopup)
+      tools = BrowserTools(for: page, in: context, opensPage: onPopup)
     }
 
     if let element { tools?.inspect(element) }
@@ -176,8 +178,7 @@ final class BrowserTab: Identifiable {
 
     let box = Unmanaged.passRetained(self)
     selfBox = box
-    let context = CEFRuntime.shared.requestContext(for: conversation, isGeneral: isGeneral)
-    isPrivate = context != nil
+    context = CEFRuntime.shared.requestContext(for: conversation, isGeneral: isGeneral)
     let callbacks = Self.makeCallbacks()
 
     cefHandle = CEFRuntime.shared.createBrowser(

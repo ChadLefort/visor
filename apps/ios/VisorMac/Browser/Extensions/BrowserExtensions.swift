@@ -20,7 +20,7 @@ final class BrowserExtensions {
 
   private(set) var downloads: [ChromiumExtension.ID: Download] = [:]
   private var chosen: [ChromiumExtension.ID: Bool] = [:]
-  private var started: Set<ChromiumExtension.ID>?
+  private var started: [ChromiumExtension.ID: URL]?
 
   private init() {
     for item in ChromiumExtension.all {
@@ -40,7 +40,7 @@ final class BrowserExtensions {
   func waitsForRelaunch(_ item: ChromiumExtension) -> Bool {
     guard let started, downloads[item.id] == nil else { return false }
 
-    return started.contains(item.id) != isOn(item)
+    return (started[item.id] != nil) != isOn(item)
   }
 
   func fetchMissing() {
@@ -67,9 +67,26 @@ final class BrowserExtensions {
     }
   }
 
+  func origin(of item: ChromiumExtension) throws -> String? {
+    try started?[item.id].map { "chrome-extension://\(try ExtensionFolder.id(of: $0))" }
+  }
+
+  func check(_ item: ChromiumExtension) {
+    Task {
+      do {
+        guard let origin = try origin(of: item) else { return }
+
+        _ = try await ExtensionPage.run("chrome.runtime.id", at: "\(origin)/manifest.json")
+      } catch {
+        Log.browser.error("\(item.id.rawValue, privacy: .public) didn't start: \(error, privacy: .public)")
+        didNotStart(item)
+      }
+    }
+  }
+
   func didNotStart(_ item: ChromiumExtension) {
     Self.folder(item).distrust()
-    started?.remove(item.id)
+    started?[item.id] = nil
     downloads[item.id] = .failed("The browser couldn't start it. Try again to download a new copy.")
   }
 
@@ -78,7 +95,7 @@ final class BrowserExtensions {
 
     for item in ChromiumExtension.all where isOn(item) { folders[item.id] = try? Self.folder(item).folderAtStart() }
 
-    started = Set(folders.keys)
+    started = folders
 
     return folders
   }

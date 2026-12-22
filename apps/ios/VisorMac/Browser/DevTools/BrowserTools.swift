@@ -17,7 +17,9 @@ final class BrowserTools {
   @ObservationIgnored private var created = false
   @ObservationIgnored private var closed = false
 
-  init(for page: CEFDevToolsClient, opensPage: @escaping (URL) -> Void) {
+  // oxlint-disable-next-line visor/comments -- Chromium keeps extensions out of a private context
+  /// The tools share a private page's context, as an extension in them could read the page they inspect.
+  init(for page: CEFDevToolsClient, in context: UnsafeMutableRawPointer?, opensPage: @escaping (URL) -> Void) {
     self.page = page
     self.opensPage = opensPage
 
@@ -25,7 +27,7 @@ final class BrowserTools {
 
     self.box = box
     handle = CEFRuntime.shared.createBrowser(
-      in: hosts.page, url: "about:blank", context: nil, callbacks: Self.callbacks, userData: box.toOpaque())
+      in: hosts.page, url: "about:blank", context: context, callbacks: Self.callbacks, userData: box.toOpaque())
   }
 
   func inspect(_ element: CGPoint) {
@@ -88,7 +90,10 @@ final class BrowserTools {
         try await front.send("Page.enable")
         try await front.send("Runtime.enable")
         try await front.send("Runtime.addBinding", params: ["name": DevToolsLink.binding])
-        try await front.send("Page.addScriptToEvaluateOnNewDocument", params: ["source": DevToolsLink.script])
+
+        let link = DevToolsLink.script(tab: await inspectedTab())
+
+        try await front.send("Page.addScriptToEvaluateOnNewDocument", params: ["source": link])
         dress()
         // oxlint-disable-next-line visor/comments -- Chromium drops scripts registered while a page is on its way
         // This answer comes after the look before it was taken, so the front end never draws without either.
@@ -97,6 +102,18 @@ final class BrowserTools {
       } catch {
         Log.browser.error("The developer tools didn't start: \(error.localizedDescription)")
       }
+    }
+  }
+
+  private func inspectedTab() async -> Int? {
+    do {
+      guard let origin = try BrowserExtensions.shared.origin(of: .react) else { return nil }
+
+      return try await ExtensionTab.id(of: page, for: origin)
+    } catch {
+      Log.browser.error("React Developer Tools can't tell which tab this is: \(error, privacy: .public)")
+
+      return nil
     }
   }
 

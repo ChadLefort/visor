@@ -190,6 +190,24 @@ static void CEF_CALLBACK on_schedule_work(
   schedule_pump(delay_ms);
 }
 
+// With this feature on, Chromium starts its Alerts helper with the browser, and macOS asks to allow notifications in
+// that helper's name. Setting the switch again replaces its value, so CEF's own list is kept.
+static void disable_native_notifications(cef_command_line_t* cmd) {
+  cef_string_t name = make_cef_string("disable-features");
+  cef_string_userfree_t current = cmd->get_switch_value(cmd, &name);
+  NSString* features = @"NativeNotifications";
+  if (current && current->length > 0) {
+    NSString* existing = [NSString stringWithCharacters:(const unichar*)current->str
+                                                 length:current->length];
+    features = [NSString stringWithFormat:@"%@,%@", existing, features];
+  }
+  if (current) p_cef_string_userfree_utf16_free(current);
+  cef_string_t value = make_cef_string(features.UTF8String);
+  cmd->append_switch_with_value(cmd, &name, &value);
+  p_cef_string_utf16_clear(&name);
+  p_cef_string_utf16_clear(&value);
+}
+
 static void CEF_CALLBACK on_before_cmd_line(
     cef_app_t* self, const cef_string_t* process_type, cef_command_line_t* cmd) {
   (void)self;
@@ -197,6 +215,8 @@ static void CEF_CALLBACK on_before_cmd_line(
   cef_string_t k1 = make_cef_string("enable-media-stream");
   cmd->append_switch(cmd, &k1);
   p_cef_string_utf16_clear(&k1);
+
+  disable_native_notifications(cmd);
 
   if (gExtensionDirs.length == 0) return;
 
@@ -624,6 +644,15 @@ static cef_context_menu_handler_t* CEF_CALLBACK client_get_menu(cef_client_t* ba
   return &self->menu->handler;
 }
 
+// Pages that ask to send notifications get "denied" at once, since nothing here shows the question or a notification.
+static void block_page_notifications(void) {
+  cef_request_context_t* ctx = p_cef_request_context_get_global_context();
+  if (!ctx) return;
+  ctx->set_content_setting(ctx, NULL, NULL, CEF_CONTENT_SETTING_TYPE_NOTIFICATIONS,
+                           CEF_CONTENT_SETTING_VALUE_BLOCK);
+  ctx->base.base.release(&ctx->base.base);
+}
+
 // Public C ABI
 int visor_cef_init(
     const char* framework_dir,
@@ -713,6 +742,7 @@ int visor_cef_init(
   if (!ok) return 0;
 
   gInitialized = YES;
+  block_page_notifications();
   // Light fallback pump keeps CEF responsive if a timer coalesces while hidden.
   gFallbackPumpTimer = [NSTimer scheduledTimerWithTimeInterval:0.05
                                                        repeats:YES

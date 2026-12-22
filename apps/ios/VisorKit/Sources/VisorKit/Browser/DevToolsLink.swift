@@ -41,7 +41,9 @@ public enum DevToolsLink {
   // oxlint-disable-next-line visor/comments -- how the DevTools protocol finds and reveals an element
   /// The front end reveals an element when the page says it was picked, once its overlay is on. Places arrive in the
   /// view's points, and `DOM.getNodeForLocation` takes them in the document's CSS pixels.
-  public static let script = """
+  /// It connects before it loads extensions, which ask for the tab's id as they load.
+  public static func script(tab: Int?) -> String {
+    """
     (() => {
       const send = window.\(binding);
       const pending = new Map();
@@ -75,6 +77,7 @@ public enum DevToolsLink {
           socket = this;
           overlay = false;
           send('session');
+          window.InspectorFrontendAPI.setInspectedTabId(\(tab.map(String.init) ?? "undefined"));
         }
 
         send(text) {
@@ -118,4 +121,5 @@ public enum DevToolsLink {
       });
     })();
     """
+  }
 }

@@ -12,9 +12,10 @@ struct DevToolsLinkTests {
       context = try #require(JSContext())
       context.evaluateScript(
         """
-        var window = this, sent = [], heard = [], document = { addEventListener() {} };
+        var window = this, sent = [], heard = [], document = { addEventListener() {} }, inspected;
+        var InspectorFrontendAPI = { setInspectedTabId(id) { inspected = id; } };
         window.\(DevToolsLink.binding) = (text) => sent.push(text);
-        \(DevToolsLink.script)
+        \(DevToolsLink.script(tab: 7))
         var socket = new WebSocket('ws://visor'), opened = false;
         socket.onopen = () => { opened = true; };
         socket.onmessage = ({ data }) => heard.push(data);
@@ -41,6 +42,12 @@ struct DevToolsLinkTests {
     page.run(try DevToolsLink.attach("s1"))
 
     #expect(page.context.evaluateScript("opened").toBool())
+  }
+
+  @Test func extensionsAreToldWhichTabTheToolsInspect() throws {
+    let page = try Page()
+
+    #expect(page.context.evaluateScript("inspected").toInt32() == 7)
   }
 
   @Test func messagesCarryTheToolsSessionAndFramesKeepTheirOwn() throws {
