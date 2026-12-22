@@ -76,11 +76,10 @@
       window.contentView.flatMap(transcript)
     }
 
-    /// Every transcript the window shows, taller than its room, as each pane of a busy tab has one.
-    static func transcripts(in window: NSWindow) -> [NSScrollView] {
-      scrollViews(under: window.contentView).filter { list in
+    static func transcripts(in window: NSWindow, short: Bool = false) -> [NSScrollView] {
+      views(under: window.contentView).filter { (list: NSScrollView) in
         list.accessibilityIdentifier() == "transcript"
-          && (list.documentView?.frame.height ?? 0) > list.contentView.bounds.height
+          && (short || (list.documentView?.frame.height ?? 0) > list.contentView.bounds.height)
       }
     }
 
@@ -137,6 +136,18 @@
         .max { room($0) < room($1) }
     }
 
+    static func sideList(in window: NSWindow, within xs: ClosedRange<CGFloat>) -> NSScrollView? {
+      lists(in: window)
+        .filter { list in
+          let shown = list.convert(list.visibleRect, to: nil)
+
+          return !shown.isEmpty && xs.contains(shown.midX)
+        }
+        .max { room($0) < room($1) }
+    }
+
+    static func tables(in window: NSWindow) -> [NSTableView] { views(under: window.contentView) }
+
     static func room(_ list: NSScrollView) -> CGFloat {
       (list.documentView?.frame.height ?? 0) - list.contentView.bounds.height
     }
@@ -153,7 +164,7 @@
     }
 
     private static func lists(in window: NSWindow) -> [NSScrollView] {
-      scrollViews(under: window.contentView).filter { list in
+      views(under: window.contentView).filter { (list: NSScrollView) in
         !list.isHiddenOrHasHiddenAncestor
           && (list.documentView?.frame.height ?? 0) > list.contentView.bounds.height + 20
       }
@@ -169,10 +180,10 @@
       return nil
     }
 
-    private static func scrollViews(under view: NSView?) -> [NSScrollView] {
+    private static func views<Kind: NSView>(under view: NSView?) -> [Kind] {
       guard let view else { return [] }
 
-      return ((view as? NSScrollView).map { [$0] } ?? []) + view.subviews.flatMap(scrollViews)
+      return ((view as? Kind).map { [$0] } ?? []) + view.subviews.flatMap { views(under: $0) }
     }
 
     // oxlint-disable-next-line visor/comments -- the display link stops while its window is hidden

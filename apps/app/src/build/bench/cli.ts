@@ -326,7 +326,7 @@ const measureMacGroup = async (
   // The list steps run against a demo of their own, so their rows don't change what the others see.
   const { destination, metrics } = macMetrics(
     main,
-    await measured('mac lists', ['--long-lists'], ['lists']),
+    await measured('mac lists', ['--long-lists'], ['lists', 'sidebars']),
   );
 
   result.metrics.push(...metrics);

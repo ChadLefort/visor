@@ -22,10 +22,24 @@ const RELEASE = join(DERIVED, 'release/Build/Products/Release/VisorMac.app');
 // The owner's display is 2560x1440, which leaves this under the menu bar.
 const LARGEST_WINDOW = { width: 2560, height: 1410 };
 const ITERATIONS = 5;
-const SUITES = ['frames', 'shaped', 'places', 'lists', 'panes', 'code', 'busy', 'editor'] as const;
 
-// These run against demos of their own: `lists` with --long-lists, `editor` with --code-files.
-const OWN_DEMOS = new Set<string>(['lists', 'editor']);
+const SUITES = [
+  'frames',
+  'shaped',
+  'places',
+  'lists',
+  'panes',
+  'code',
+  'busy',
+  'sidebars',
+  'chats',
+  'layout',
+  'editor',
+] as const;
+
+const OWN_DEMOS = new Set<string>(['lists', 'sidebars', 'editor']);
+
+const CLICKS = ['navigation', 'busy-navigation', 'sidebars', 'layout'] as const;
 
 const SCENARIOS = [
   'launch',
@@ -34,6 +48,8 @@ const SCENARIOS = [
   'browse',
   'busy-launch',
   'visits',
+  'navigation',
+  'busy-navigation',
   ...SUITES,
 ] as const;
 
@@ -146,10 +162,17 @@ const windowSize = () => {
   return `${Math.min(width, LARGEST_WINDOW.width)}x${Math.min(height, LARGEST_WINDOW.height)}`;
 };
 
-type Launch = { run: Run; scratch: string; fresh: string; window: string; bundle: string };
+type Launch = {
+  run: Run;
+  scratch: string;
+  fresh: string;
+  window: string;
+  bundle: string;
+  map: string;
+};
 
 const served = async (scenario: string, scratch: string, out: string, exited: Promise<unknown>) => {
-  if (scenario !== 'editor') return;
+  if (scenario !== 'editor' && scenario !== 'locate') return;
 
   const helper = buildEditorCheckHelper(scratch);
   const front = frontmostApp(helper);
@@ -273,6 +296,8 @@ const launch = async (scenario: string, context: Launch) => {
       out,
       '-captureFrame',
       context.window,
+      '-VisorBenchMap',
+      context.map,
       '-VisorFresh',
       context.fresh,
       '-ApplePersistenceIgnoreState',
@@ -349,6 +374,16 @@ const requireEverySuite = (launched: unknown) => {
   }
 };
 
+const locate = async (context: Launch) => {
+  const located: unknown = await launch('locate', context);
+
+  if (typeof located !== 'object' || located === null || !('map' in located)) {
+    throw new Error('Visor Bench located nothing to click.');
+  }
+
+  writeFileSync(context.map, JSON.stringify(located.map));
+};
+
 const measure = async (context: Launch, identity: Identity) => {
   const wanted = new Set(context.run.scenarios);
   const start = (scenario: string) => () => launch(scenario, context);
@@ -369,6 +404,16 @@ const measure = async (context: Launch, identity: Identity) => {
   if (wanted.has('browse')) measured.browse = await repeated(ITERATIONS, start('browse'));
 
   if (wanted.has('visits')) measured.visits = await repeated(VISIT_LAUNCHES, start('visits'));
+
+  if (CLICKS.some((scenario) => wanted.has(scenario))) await locate(context);
+
+  if (wanted.has('navigation')) {
+    measured.navigation = await repeated(VISIT_LAUNCHES, start('navigation'));
+  }
+
+  if (wanted.has('busy-navigation')) {
+    measured.busyNavigation = await repeated(VISIT_LAUNCHES, start('busy-navigation'));
+  }
 
   if (wanted.has('busy-launch')) {
     measured.busyLaunches = await repeated(ITERATIONS, start('busy-launch'));
@@ -393,6 +438,7 @@ const test = async (run: Run) => {
     fresh: crypto.randomUUID(),
     window: windowSize(),
     bundle: identity.id,
+    map: join(scratch, 'map.json'),
   };
 
   const cleanUp = () => {

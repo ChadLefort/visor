@@ -8,14 +8,18 @@
     var frames: [Double]
     var stalls: [Double]
     var walls: [Double] = []
+    var phases: [String: [Double]] = [:]
     var bodies: [String: Int] = [:]
     var defaultsChanged: Set<String> = []
 
-    var report: [String: Any] { ["frames": frames, "stalls": stalls, "walls": walls] }
+    var report: [String: Any] {
+      ["frames": frames, "stalls": stalls, "walls": walls].merging(phases.isEmpty ? [:] : ["phases": phases]) { $1 }
+    }
 
     static func + (one: BenchSample, other: BenchSample) -> BenchSample {
       BenchSample(
         frames: one.frames + other.frames, stalls: one.stalls + other.stalls, walls: one.walls + other.walls,
+        phases: one.phases.merging(other.phases, uniquingKeysWith: +),
         bodies: one.bodies.merging(other.bodies, uniquingKeysWith: +),
         defaultsChanged: one.defaultsChanged.union(other.defaultsChanged))
     }
@@ -27,6 +31,8 @@
   /// defaults it writes.
   final class BenchMeter {
     private static let limit = 1000.0 / 60
+    private static let working = 4.0
+    private(set) var lastBusy: CFTimeInterval = 0
     private var observer: CFRunLoopObserver?
     private var defaultsWatch: (any NSObjectProtocol)?
     private let defaultsBefore = BenchMeter.storedDefaults()
@@ -47,9 +53,13 @@
 
         let busy = (now - awake) * 1000
 
-        guard busy > Self.limit else { return }
+        guard busy > Self.working else { return }
 
-        MainActor.assumeIsolated { self?.stalls.append(busy) }
+        MainActor.assumeIsolated {
+          self?.lastBusy = now
+
+          if busy > Self.limit { self?.stalls.append(busy) }
+        }
       }
 
       CFRunLoopAddObserver(CFRunLoopGetMain(), observer, .commonModes)

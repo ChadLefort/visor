@@ -284,7 +284,10 @@ try {
   const repository = join(home, 'development', 'test-chambers');
 
   await mkdir(repository, { recursive: true });
-  await createDemoRepository(repository, { codeFiles });
+  await createDemoRepository(repository, {
+    codeFiles,
+    chamberNotes: longLists ? LONG_LIST_ROWS : 0,
+  });
 
   const turrets = join(home, 'development', 'turret-calibration');
 

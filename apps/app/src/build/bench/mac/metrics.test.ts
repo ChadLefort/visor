@@ -42,6 +42,21 @@ type Suites = Record<
   }
 >;
 
+const click = (highlight: number, content: number, settled?: number) => ({
+  ...sample(),
+  phases: {
+    highlight: [highlight],
+    content: [content],
+    ...(settled === undefined ? {} : { settled: [settled] }),
+  },
+});
+
+const clicked = (work = [click(REFRESH, 60, 200)]) => ({
+  ...report(),
+  navigation: { work: { first: click(REFRESH, 300, 900), again: work } },
+  failures: {},
+});
+
 const suites = (): Suites => ({
   frames: {
     ...report(),
@@ -95,6 +110,8 @@ const output = () => ({
     },
   ],
   busyLaunches: [{ ...report(), busy: { layoutMs: 4000, cpuMs: 300, footprint: 500 * 1024 ** 2 } }],
+  navigation: [clicked()],
+  busyNavigation: [clicked([click(REFRESH, 90)])],
   suites: suites(),
 });
 
@@ -186,16 +203,43 @@ it('says a step within its budget still misses the refresh, though its median sa
   expect(row('scroll heavy chat')).toEndWith('-');
 });
 
+it('tells a first click from a later one, over every launch, and gates only what repeats', () => {
+  const measured = output();
+
+  measured.navigation = [
+    clicked([click(10, 60, 200), click(20, 80, 300)]),
+    clicked([click(30, 100, 400)]),
+  ];
+
+  expect(metric(measured, 'click work to highlight')).toMatchObject({ value: 20, target: REFRESH });
+  expect(metric(measured, 'click work to highlight')?.informational).toBeUndefined();
+  expect(metric(measured, 'click work to content')?.value).toBe(80);
+  expect(metric(measured, 'click work to settled')).toMatchObject({
+    value: 300,
+    informational: true,
+  });
+  expect(metric(measured, 'first click work to content')).toMatchObject({
+    value: 300,
+    informational: true,
+  });
+  expect(metric(measured, 'busy click work to content')?.value).toBe(90);
+  expect(metric(measured, 'busy click work to settled')).toBeUndefined();
+});
+
 it('refuses a run with a failed step or an empty suite, or a launch at another window size', () => {
   const failed = output();
   const empty = output();
 
+  const unclicked = output();
+
+  Object.assign(unclicked.navigation[0].failures, { work: "1 clicks weren't taken." });
   failed.suites.code.failures = { 'code open file': "Code didn't open README.md." };
   empty.suites.code.steps = {};
 
   expect(() => macMetrics(failed, lists)).toThrow(
     "code: code open file: Code didn't open README.md.",
   );
+  expect(() => macMetrics(unclicked, lists)).toThrow("click work: 1 clicks weren't taken.");
   expect(() => macMetrics(empty, lists)).toThrow('no steps in code');
   expect(() =>
     macMetrics(

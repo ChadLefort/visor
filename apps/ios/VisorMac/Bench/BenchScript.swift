@@ -207,15 +207,13 @@
       return field
     }
 
-    /// Scrolls the page's longest list fast, away from the end it rests at and back, once its rows have stopped
-    /// arriving; it must travel the whole way.
-    func scrollList() async throws -> BenchSample {
+    func settledList(_ find: @escaping () -> NSScrollView?) async throws -> NSScrollView {
       var room: CGFloat = -1
       var still = 0.0
 
       do {
-        try await frames.until("") { [window, frames] in
-          let now = BenchWindow.pageList(in: window).map(BenchWindow.room) ?? -1
+        try await frames.until("") { [frames] in
+          let now = find().map(BenchWindow.room) ?? -1
 
           still = now >= Self.minListTravel && now == room ? still + frames.refresh : 0
           room = now
@@ -223,13 +221,18 @@
           return still >= 0.5
         }
       } catch {
-        throw BenchFailure("The page's lists didn't settle: \(BenchWindow.describeLists(in: window)).")
+        throw BenchFailure("The lists didn't settle: \(BenchWindow.describeLists(in: window)).")
       }
 
-      guard let list = BenchWindow.pageList(in: window) else {
+      guard let list = find() else {
         throw BenchFailure("Nothing scrolls there: \(BenchWindow.describeLists(in: window)).")
       }
 
+      return list
+    }
+
+    func scrollList() async throws -> BenchSample {
+      let list = try await settledList { [window] in BenchWindow.pageList(in: window) }
       let lowest = BenchWindow.room(list)
       let down = list.contentView.bounds.minY < lowest - 1
       let needed = min(lowest, Self.fast * Self.listSeconds)

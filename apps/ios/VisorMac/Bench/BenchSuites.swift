@@ -48,7 +48,7 @@
   /// The bench's one catalog of steps, by suite: `MacBench` runs a suite's steps in one process, in order, and
   /// `HitchSurvey` runs every suite the launch arguments allow.
   enum BenchSuites {
-    static let all = ["frames", "shaped", "places", "lists", "panes", "code", "busy"]
+    static let all = ["frames", "shaped", "places", "lists", "panes", "code", "busy", "sidebars", "chats", "layout"]
 
     private static let rail: [(Place, BenchLimits)] = [
       (.work, .settling(hitch: 250, time: 350)), (.chats, .settling(hitch: 200, time: 350)),
@@ -71,6 +71,9 @@
       case "lists": lists(script)
       case "panes": panes(script)
       case "code": code(script)
+      case "sidebars": sidebars(script)
+      case "chats": chats(script, long: long, heavy: heavy)
+      case "layout": tabs(script) + paneMoves(script)
       default: nil
       }
     }
@@ -244,7 +247,7 @@
     }
 
     /// Shows `routes`, and lets the place settle.
-    private static func showing(_ script: BenchScript, _ routes: [Route]) -> () async throws -> Void {
+    static func showing(_ script: BenchScript, _ routes: [Route]) -> () async throws -> Void {
       {
         try await script.show(routes)
         try await script.rest(1.2)
@@ -252,7 +255,7 @@
     }
 
     /// Opens the chat `title` unless it shows.
-    private static func opening(_ script: BenchScript, _ title: String) -> () async throws -> Void {
+    static func opening(_ script: BenchScript, _ title: String) -> () async throws -> Void {
       { _ = try await script.opened(title) }
     }
 

@@ -332,12 +332,12 @@
     }
 
     func railTo(_ place: Place) async throws {
-      var found = try await element(named: place.title, within: 0...90)
+      var found = try await finder.element(named: place.title, within: 0...90)
 
       // The rail can still be settling in a window that just moved to its display.
       for _ in 0..<4 where found == nil {
         try await rest(0.5)
-        found = try await element(named: place.title, within: 0...90)
+        found = try await finder.element(named: place.title, within: 0...90)
       }
 
       guard let tile = found else {
@@ -348,7 +348,7 @@
             + "\(NSScreen.screens.count) displays).")
       }
 
-      await input.click(at: tile.center)
+      await input.click(at: CGPoint(x: tile.midX, y: tile.midY))
       try await frames.until("A click on the rail's \(place.title) didn't show it.", within: 5) {
         self.app.shownTab == place
       }
@@ -432,8 +432,8 @@
         // oxlint-disable-next-line visor/comments -- a List row ignores clicks an app posts to itself, from inside or out
         // The row takes the press as VoiceOver gives it, which runs the row's own action: no click an app can post,
         // from inside it or another process, makes a SwiftUI List row select.
-        if try await element(
-          named: path, within: point.minX...point.maxX, ys: (point.minY - 12)...(point.maxY + 12), press: true)
+        if try await finder.element(
+          named: path, within: point.minX...point.maxX, ys: (point.minY - 12)...(point.maxY + 12), by: .press)
           != nil
         {
           return
@@ -450,7 +450,7 @@
     private func tree(of session: CodeSession) -> NSTableView? {
       let editor = session.shownWebView.map { $0.convert($0.bounds, to: nil).minX } ?? .infinity
 
-      return tables(under: window.contentView)
+      return BenchWindow.tables(in: window)
         .filter { table in
           !table.isHiddenOrHasHiddenAncestor && !table.visibleRect.isEmpty
             && table.convert(table.bounds, to: nil).minX < editor && reaches(table)
@@ -469,20 +469,14 @@
       return hit === view || hit.isDescendant(of: view)
     }
 
-    private func tables(under view: NSView?) -> [NSTableView] {
-      guard let view else { return [] }
-
-      return ((view as? NSTableView).map { [$0] } ?? []) + view.subviews.flatMap(tables)
-    }
-
     // oxlint-disable-next-line visor/comments -- EditorTab's help names the file's folder and name, which is its path
     /// A tab, by the help its button carries, which is the file's path.
-    private func tab(_ path: String) async throws -> CGPoint? {
+    private func tab(_ path: String) async throws -> CGRect? {
       guard let web = session.shownWebView else { return nil }
 
       let editor = web.convert(web.bounds, to: nil)
 
-      return try await element(named: path, within: editor.minX...(editor.maxX + 4000), press: true)?.center
+      return try await finder.element(named: path, within: editor.minX...(editor.maxX + 4000), by: .press)
     }
   }
 #endif

@@ -449,8 +449,22 @@ export const createTurretRepository = async (path: string) => {
   );
 };
 
-export const createDemoRepository = async (path: string, { codeFiles = false } = {}) => {
-  for (const [file, content] of Object.entries({ ...FILES, ...(codeFiles ? CODE_FILES : {}) })) {
+export const createDemoRepository = async (
+  path: string,
+  { codeFiles = false, chamberNotes = 0 } = {},
+) => {
+  const notes = Object.fromEntries(
+    Array.from({ length: chamberNotes }, (_, index) => [
+      `notes/chamber-${String(index + 1).padStart(3, '0')}.md`,
+      `# Test chamber ${index + 1}\n`,
+    ]),
+  );
+
+  for (const [file, content] of Object.entries({
+    ...FILES,
+    ...(codeFiles ? CODE_FILES : {}),
+    ...notes,
+  })) {
     await mkdir(join(path, file, '..'), { recursive: true });
     await writeFile(join(path, file), content);
   }

@@ -1,0 +1,48 @@
+#if DEBUG
+  import AppKit
+  import VisorKit
+
+  extension BenchSuites {
+    static func chats(_ script: BenchScript, long: String, heavy: String) -> [BenchStep] {
+      [
+        BenchStep("scroll while older messages load", prepare: opening(script, long)) {
+          try await script.scrollIntoOlder()
+        },
+        BenchStep("scroll while reply streams", prepare: opening(script, heavy)) {
+          try await script.scrollWhileStreaming(heavy)
+        },
+      ]
+    }
+  }
+
+  extension BenchScript {
+    func scrollIntoOlder() async throws -> BenchSample {
+      guard let list = BenchWindow.transcript(in: window), let document = list.documentView else {
+        throw BenchFailure("No transcript to scroll.")
+      }
+
+      let before = document.frame.height
+      let sample = try await wheel(list, for: 4, speed: -Self.fast, back: false)
+
+      guard document.frame.height > before + list.contentView.bounds.height else {
+        throw BenchFailure("No older messages loaded.")
+      }
+
+      return sample
+    }
+
+    func scrollWhileStreaming(_ title: String) async throws -> BenchSample {
+      let key = try await opened(title)
+
+      try await restartStream(key)
+
+      guard let list = BenchWindow.transcript(in: window) else { throw BenchFailure("No transcript to scroll.") }
+
+      let sample = try await wheel(list, for: 1.5, speed: -Self.fast)
+
+      guard streaming(key) else { throw BenchFailure("The reply ended before the step did.") }
+
+      return sample
+    }
+  }
+#endif

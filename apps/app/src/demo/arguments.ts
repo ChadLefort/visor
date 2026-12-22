@@ -28,7 +28,7 @@ Options:
   --shaped-chats Add four made-up chats told in the shape of long real ones, a study chat of 300
                  entries, a ticket chat of 1,100 with about 100 pictures, which take a pass too,
                  and two ticket runs of 2,200 and 3,400 entries.
-  --long-lists   Add ${LONG_LIST_ROWS} archived chats, todos, Jira tickets and pull requests, enough for
+  --long-lists   Add ${LONG_LIST_ROWS} archived chats, todos, Jira tickets, pull requests and files, enough for
                  each list to scroll a while, as the Mac bench's list steps do.
   --terminal-colors
                  Add a chat whose commands print in terminal colors: bun test, git diff and ls.

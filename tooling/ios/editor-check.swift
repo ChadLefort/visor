@@ -1,12 +1,14 @@
 import AppKit
 import ApplicationServices
 
+// oxlint-disable-next-line visor/comments -- SwiftUI builds its accessibility elements for clients in other processes
 // The Mac bench's editor check asks the script that launched it for what the app can't do itself: SwiftUI builds its
 // accessibility elements for a client in another process, so lookups and presses happen here.
 //
-//   editor-check find|press <pid> <name> <minX> <maxX> <top> <bottom>
+//   editor-check find|press|text <pid> <name> <minX> <maxX> <top> <bottom>
 //     The frame (screen points, top-left origin) of the first control whose title, description or help is <name>,
-//     with its left edge between minX and maxX and its middle between top and bottom; press also presses it.
+//     with its left edge between minX and maxX and its middle between top and bottom; press also presses it, and text also
+//     matches the words it shows and the first line of its help.
 //   editor-check front            The process id of the frontmost app.
 //   editor-check restore <pid>    Brings that app to the front again.
 
@@ -38,7 +40,9 @@ let roles: Set<String> = [
   "AXButton", "AXRadioButton", "AXCell", "AXRow", "AXStaticText", "AXGroup",
 ]
 
-func find(pid: pid_t, name: String, xs: ClosedRange<Double>, ys: ClosedRange<Double>, press: Bool)
+func find(
+  pid: pid_t, name: String, xs: ClosedRange<Double>, ys: ClosedRange<Double>, how: String
+)
   -> CGRect?
 {
   var queue = [AXUIElementCreateApplication(pid)]
@@ -53,15 +57,23 @@ func find(pid: pid_t, name: String, xs: ClosedRange<Double>, ys: ClosedRange<Dou
     if role == "AXMenuBar" { continue }
 
     if roles.contains(role) {
-      let names = [kAXTitleAttribute, kAXDescriptionAttribute, kAXHelpAttribute].map {
+      var names = [kAXTitleAttribute, kAXDescriptionAttribute, kAXHelpAttribute].map {
         text(element, $0)
       }
+
+      if how == "text" {
+        names.append(text(element, kAXValueAttribute))
+        // oxlint-disable-next-line visor/comments -- SwiftUI joins a combined element's texts with commas
+        // A group's heading reads its count after its name, and a row's help its state on a second line.
+        names += names.compactMap { $0.split(whereSeparator: { ",\n".contains($0) }).first.map(String.init) }
+      }
+
       let shown = frame(element)
 
       if names.contains(name) || names.contains(name + ", directory"), xs.contains(shown.minX),
         ys.contains(shown.midY),
         shown.width >= 4, shown.height >= 4,
-        !press || AXUIElementPerformAction(element, kAXPressAction as CFString) == .success
+        how != "press" || AXUIElementPerformAction(element, kAXPressAction as CFString) == .success
       {
         return shown
       }
@@ -80,13 +92,13 @@ case "front":
   print(NSWorkspace.shared.frontmostApplication?.processIdentifier ?? 0)
 case "restore":
   if let pid = Int32(arguments[2]) { NSRunningApplication(processIdentifier: pid)?.activate() }
-case "find", "press":
+case "find", "press", "text":
   let numbers = arguments[4...7].compactMap(Double.init)
 
   guard let pid = Int32(arguments[2]), numbers.count == 4,
     let found = find(
       pid: pid, name: arguments[3], xs: numbers[0]...numbers[1], ys: numbers[2]...numbers[3],
-      press: arguments[1] == "press")
+      how: arguments[1])
   else { exit(1) }
 
   print("\(found.minX) \(found.minY) \(found.width) \(found.height)")

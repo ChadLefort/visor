@@ -1,0 +1,119 @@
+#if DEBUG
+  import AppKit
+  import VisorKit
+
+  extension BenchSuites {
+    static func tabs(_ script: BenchScript) -> [BenchStep] {
+      let arranged = { (tabs: Int, panes: Int) in { try await script.arrange(tabs: tabs, panes: panes) } }
+      let most = PaneLimits.shared.workspaces
+
+      return [
+        BenchStep("open tab", .settling(), prepare: arranged(2, 1)) { try await script.openTab() },
+        BenchStep("close tab", .settling(), prepare: arranged(3, 1)) { try await script.closeTab() },
+        BenchStep("reorder tabs", prepare: arranged(4, 1)) { try await script.reorderTabs() },
+        BenchStep("move pane to another tab", prepare: arranged(2, 2)) { try await script.movePaneToTab() },
+        BenchStep("click through \(most) tabs", .settling(), prepare: arranged(most, 1)) {
+          try await script.clickThroughTabs()
+        },
+      ]
+    }
+  }
+
+  extension BenchScript {
+    private var store: PaneStore { .shared }
+
+    func arrange(tabs: Int, panes: Int) async throws {
+      let pages = [Place.chats, .todos, .calendar, .jira]
+
+      store.reset()
+      app.show(pages[0].path)
+
+      for index in 1..<max(panes, 1) {
+        store.split(.right)
+        app.show(pages[index % pages.count].path)
+      }
+
+      for index in 1..<max(tabs, 1) {
+        guard store.newTab() != nil else { throw BenchFailure("Visor opened no tab \(index + 1).") }
+
+        app.show(pages[index % pages.count].path)
+      }
+
+      store.showTab(1)
+      try await rest(1)
+
+      guard store.workspaces.count == tabs, store.shown.panes.count == panes else {
+        throw BenchFailure("Visor has \(store.workspaces.count) tabs and \(store.shown.panes.count) panes.")
+      }
+    }
+
+    func openTab() async throws -> BenchSample {
+      let count = store.workspaces.count
+      let last = try tab(count - 1)
+      let plus = CGPoint(x: last.maxX + 16, y: last.midY)
+
+      return try await click(
+        "A new tab", [BenchClick(point: plus) { self.store.workspaces.count > count }], shown: { true })
+    }
+
+    // oxlint-disable-next-line visor/comments -- AppKit runs a context menu in a tracking loop of its own, which holds the main thread
+    /// Closed as its menu does it, since a tab has no button that closes it.
+    func closeTab() async throws -> BenchSample {
+      let closing = store.shownID
+
+      return try await frames.timed(
+        "The tab didn't close.", until: { !self.store.workspaces.contains { $0.id == closing } },
+        act: { store.closeTab(closing) })
+    }
+
+    func reorderTabs() async throws -> BenchSample {
+      let first = store.workspaces[0].id
+      let (from, to) = (try tab(0), try tab(store.workspaces.count - 1))
+      let sample = await drag(
+        along: [CGPoint(x: from.midX, y: from.midY), CGPoint(x: to.maxX - 4, y: to.midY)], for: 0.8)
+
+      guard store.workspaces[0].id != first else { throw BenchFailure("The dragged tab stayed first.") }
+
+      return sample
+    }
+
+    func movePaneToTab() async throws -> BenchSample {
+      let pane = store.shown.panes[1]
+      let target = store.workspaces[1]
+      let over = try tab(1)
+      let sample = await drag(along: [try header(of: pane), CGPoint(x: over.midX, y: over.midY)], for: 0.8)
+
+      guard store.workspaces.first(where: { $0.id == target.id })?.panes.contains(pane) == true else {
+        throw BenchFailure("The pane didn't move to the tab.")
+      }
+
+      return sample
+    }
+
+    func clickThroughTabs() async throws -> BenchSample {
+      var sample = BenchSample(frames: [], stalls: [])
+
+      for (index, workspace) in store.workspaces.enumerated().dropFirst() {
+        let frame = try tab(index)
+
+        sample =
+          sample
+          + (try await click(
+            "Tab \(index + 1)",
+            [BenchClick(point: CGPoint(x: frame.midX, y: frame.midY)) { self.store.shownID == workspace.id }],
+            shown: { true }))
+      }
+
+      return sample
+    }
+
+    private func tab(_ index: Int) throws -> CGRect {
+      guard let frame = PaneDrag.shared.tabFrames[store.workspaces[index].id], let content = window.contentView else {
+        throw BenchFailure("The tab strip shows no tab \(index + 1).")
+      }
+
+      return CGRect(
+        x: frame.minX, y: content.bounds.height - frame.maxY, width: frame.width, height: frame.height)
+    }
+  }
+#endif

@@ -76,6 +76,7 @@
     let frames: BenchFrames
     let probe: EditorProbe
     let input: EditorInput
+    let finder: BenchFinder
     private var checks: [[String: Any]] = []
 
     init(window: NSWindow, frames: BenchFrames, out: String) {
@@ -83,6 +84,7 @@
       self.frames = frames
       probe = EditorProbe(window: window, out: out)
       input = EditorInput(window: window)
+      finder = BenchFinder(window: window, out: out)
     }
 
     var session: CodeSession { CodeSession.focused }

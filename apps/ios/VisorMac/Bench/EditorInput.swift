@@ -1,27 +1,14 @@
 #if DEBUG
   import AppKit
 
-  // oxlint-disable-next-line visor/comments -- AppKit runs a List row's click in a tracking loop that reads queued events
+  // oxlint-disable-next-line visor/comments -- AppKit and WebKit take a queued event as they take a person's
   /// Clicks and keys as a person makes them, queued to the app so each takes AppKit's whole path: event monitors,
-  /// hit testing, a List's own tracking loop and the web view's key handling. Both halves of a click are queued
-  /// before either runs, as a row's tracking loop waits for the release inside the press.
+  /// hit testing, a List's own tracking loop and the web view's key handling.
   struct EditorInput {
     let window: NSWindow
 
     func click(at point: CGPoint) async {
-      let now = ProcessInfo.processInfo.systemUptime
-
-      for (type, after) in [(NSEvent.EventType.leftMouseDown, 0.0), (.leftMouseUp, 0.08)] {
-        guard
-          let event = NSEvent.mouseEvent(
-            with: type, location: point, modifierFlags: [], timestamp: now + after,
-            windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1,
-            pressure: type == .leftMouseDown ? 1 : 0)
-        else { continue }
-
-        NSApp.postEvent(event, atStart: false)
-      }
-
+      BenchPointer(window: window).click([point])
       try? await Task.sleep(for: .milliseconds(350))
     }
 

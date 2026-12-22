@@ -48,6 +48,37 @@ const VisitsSchema = z.object({
   ),
 });
 
+const PHASES = ['highlight', 'content', 'settled'] as const;
+
+const ClickSchema = z.object({
+  ...SampleSchema.shape,
+  phases: z.object({
+    highlight: z.array(z.number()).check(z.minLength(1)),
+    content: z.array(z.number()).check(z.minLength(1)),
+    settled: z.optional(z.array(z.number())),
+  }),
+});
+
+type Click = z.infer<typeof ClickSchema>;
+
+const NavigationSchema = z
+  .array(
+    z.object({
+      ...ReportSchema.shape,
+      navigation: z.record(
+        z.string(),
+        z.object({
+          first: z.optional(ClickSchema),
+          again: z.array(ClickSchema).check(z.minLength(1)),
+        }),
+      ),
+      failures: z.record(z.string(), z.string()),
+    }),
+  )
+  .check(z.minLength(1));
+
+type Navigation = z.infer<typeof NavigationSchema>;
+
 // oxlint-disable-next-line visor/comments -- the Mac app writes these fields
 // `BenchLimits` in apps/ios/VisorMac/Bench/BenchSuites.swift says what holds a step's samples to what.
 const StepSchema = z.object({
@@ -96,6 +127,8 @@ const MeasurementsSchema = z.object({
     )
     .check(z.minLength(1)),
   visits: z.array(VisitsSchema).check(z.minLength(1)),
+  navigation: NavigationSchema,
+  busyNavigation: NavigationSchema,
   suites: SuitesSchema,
 });
 
@@ -266,6 +299,8 @@ const readings = (measurements: Measurements, suites: Suites): Metric[] => [
     measurements.busyLaunches.map(({ busy }) => busy.footprint),
   ),
   ...screenReadings(measurements.visits),
+  ...navigationReadings('', measurements.navigation),
+  ...navigationReadings('busy ', measurements.busyNavigation),
   ...suiteReadings(suites),
   measured('mac size', 'mac: app size', measurements.appBytes),
 ];
@@ -316,6 +351,46 @@ const screenReadings = (launches: Measurements['visits']) =>
     ];
   });
 
+const clickReadings = (name: string, clicks: Click[], refreshMs: number, gates: boolean) =>
+  PHASES.flatMap((phase) => {
+    const values = clicks.flatMap(({ phases }) => phases[phase] ?? []);
+
+    if (!values.length) return [];
+
+    const reading = {
+      ...mac('mac step', `${name} to ${phase}`, values),
+      ...(phase === 'highlight' ? { target: refreshMs } : {}),
+    };
+
+    return [gates && phase !== 'settled' ? reading : shown(reading)];
+  });
+
+const navigationReadings = (prefix: string, launches: Navigation) => {
+  const { refreshMs } = launches[0].display;
+
+  return Object.keys(launches[0].navigation).flatMap((name) => {
+    const seen = launches.map(({ navigation }) => navigation[name]);
+
+    if (seen.some((clicks) => !clicks)) throw new Error(`Visor Bench didn't always click ${name}.`);
+
+    const first = seen.flatMap((clicks) => clicks.first ?? []);
+    const again = seen.flatMap((clicks) => clicks.again);
+
+    return [
+      ...clickReadings(`${prefix}first click ${name}`, first, refreshMs, false),
+      ...clickReadings(`${prefix}click ${name}`, again, refreshMs, true),
+      shown({
+        ...mac(
+          'mac hitch',
+          `${prefix}click ${name} hitch ratio`,
+          again.map((click) => sampleStats(click, refreshMs).hitch),
+        ),
+        target: 0,
+      }),
+    ];
+  });
+};
+
 const failures = (suites: Suites) =>
   Object.entries(suites).flatMap(([suite, { failures: failed }]) =>
     Object.entries(failed).map(([step, reason]) => `${suite}: ${step}: ${reason}`),
@@ -326,7 +401,13 @@ export const macMetrics = (written: unknown, lists: unknown) => {
   const measurements = MeasurementsSchema.parse(written);
   const suites = { ...measurements.suites, ...ListsSchema.parse(lists).suites };
   const { display } = measurements.launches[0];
-  const failed = failures(suites);
+
+  const failed = [
+    ...failures(suites),
+    ...[...measurements.navigation, ...measurements.busyNavigation].flatMap((launched) =>
+      Object.entries(launched.failures).map(([name, reason]) => `click ${name}: ${reason}`),
+    ),
+  ];
 
   if (failed.length) {
     throw new Error(`Visor Bench's steps failed:\n${failed.join('\n')}`);
