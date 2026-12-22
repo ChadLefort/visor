@@ -108,7 +108,7 @@ Pushing from inside a VM needs a login you give devvm. See [what a VM doesn't pr
 
 A VM keeps running until you stop it with `devvm stop` in its folder. Its chats then say the VM is stopped. Choose **Start the VM** there, or send a message if the chat is still open. If you start the VM yourself with `devvm`, its chats come back by themselves. Archiving or snoozing one of its chats starts the VM too.
 
-A project's VM stays when you remove its chats. To delete it, open **Edit project** from the project's menu and choose **Delete VM** under **Runs in**. The VM's chats keep their messages inside it, so they go too, and the project runs on your computer again. If other projects use the VM, Visor names them first. Visor refuses while a VM with its own copy has uncommitted changes, or commits you haven't brought back. **Bring commits back** is there too.
+A project's VM stays when you remove its chats. To delete it, open **Edit project** from the project's menu and choose **Delete VM** under **Runs in**. The VM's chats keep their messages inside it, so they go too, and the project runs on your computer again. If other projects use the VM, Visor names them first. Visor refuses while a VM with its own copy has uncommitted changes, or commits you haven't brought back. **Bring commits back** is there too. Branches you brought back but haven't merged stay in your checkout, with `saved/` in front, such as `saved/devvm/main`.
 
 `devvm ls` lists every VM, and `devvm rm` in a VM's folder deletes it from a terminal. [Chat cleanup](/docs/settings/settings/#chat-cleanup) leaves VM chats alone.
 
