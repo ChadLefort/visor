@@ -3,7 +3,7 @@ import SwiftUI
 import VisorKit
 
 @MainActor
-private final class BrowserPlace {
+final class BrowserPlace {
   static let shared = BrowserPlace()
 
   let model = BrowserPaneModel()
@@ -11,18 +11,28 @@ private final class BrowserPlace {
 
 struct SitesView: View {
   @Environment(AppModel.self) private var app
+  @Environment(DrawerWidths.self) private var drawers
+  @Environment(Keyboard.self) private var keyboard
+  @Environment(PaneStore.self) private var paneStore
+  @Environment(\.paneModel) private var pane
   private let model = BrowserPlace.shared.model
 
   var body: some View {
     if app.client != nil {
       let title = model.session.shown?.address == nil ? "Browser" : model.title
 
-      BrowserPaneView(model: model)
+      BrowserPaneView(model: model, showsTabs: !sidebarListsTabs)
         .pageTitle(title, subtitle: model.subtitle)
     } else {
       ContentUnavailableView("Not connected", systemImage: "network.slash")
         .pageTitle("Browser")
     }
+  }
+
+  // oxlint-disable-next-line visor/comments -- a split keeps the row of tabs so moving focus doesn't resize the page
+  /// The sidebar follows the focused pane, so beside another pane the page keeps its own row of tabs.
+  private var sidebarListsTabs: Bool {
+    drawers.slide.columnOpen && !keyboard.focusing && paneStore.shown.panes.count == 1 && paneStore.ownsSidebar(pane)
   }
 }
 

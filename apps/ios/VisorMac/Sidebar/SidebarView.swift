@@ -54,6 +54,8 @@ struct SidebarView: View {
 }
 
 private struct SidebarTree: View {
+  private enum Panel: String { case settings, diff, code, browser, places }
+
   let search: SidebarSearch
   @Environment(PaneStore.self) private var paneStore
   @Environment(\.accessibilityReduceMotion) private var still
@@ -63,7 +65,10 @@ private struct SidebarTree: View {
     let place = sidebar.place
     let settings = sidebar.settings
     let diff = settings ? nil : DiffSidebarStore.shared.current
-    let shown = settings ? "settings" : diff != nil ? "diff" : place.rawValue
+    let browser = place == .sites && sidebar.path.isEmpty
+    let panel: Panel =
+      settings ? .settings : diff != nil ? .diff : place == .code ? .code : browser ? .browser : .places
+    let shown = panel == .places ? place.rawValue : panel.rawValue
 
     VStack(alignment: .leading, spacing: 0) {
       HStack(spacing: 0) {
@@ -71,7 +76,7 @@ private struct SidebarTree: View {
 
         Spacer(minLength: 0)
 
-        if !settings && place != .code && diff == nil {
+        if panel == .places {
           SidebarTools(search: search, place: place)
           // oxlint-disable-next-line visor/comments -- the window's buttons sit in this header while the sidebar is open
           // A narrow sidebar gives up the tools' gap from the corner before they reach the window's buttons.
@@ -88,18 +93,20 @@ private struct SidebarTree: View {
           SettingsSidebar().padding(.horizontal, Space.xs)
         } else if let diff {
           ChangedFileTreePane(content: diff)
-        } else if place == .code {
+        } else if panel == .code {
           CodeSidebar()
+        } else if panel == .browser {
+          BrowserSidebar(session: BrowserPlace.shared.model.session).padding(.horizontal, Space.xs)
         } else {
           SearchedConversations(search: search, place: place).padding(.horizontal, Space.xs)
         }
       }
       .sidebarScroll(shown)
-      .id(settings ? "settings" : diff != nil ? "diff" : place == .code ? "code" : "places")
+      .id(panel)
       .transition(.asymmetric(insertion: .opacity, removal: .identity))
       .mounted(at: .sidebarList)
 
-      if place != .code && !settings && diff == nil { SidebarFooter().mounted(at: .sidebarList) }
+      if panel == .places || panel == .browser { SidebarFooter().mounted(at: .sidebarList) }
     }
     .animation(still ? nil : DeskMotion.fade, value: shown)
     .onChange(of: place) {
@@ -577,7 +584,7 @@ extension View {
 }
 
 extension View {
-  fileprivate func sidebarRow(chosen: Bool, focused: Bool, wash: Color? = nil) -> some View {
+  func sidebarRow(chosen: Bool, focused: Bool, wash: Color? = nil) -> some View {
     padding(.horizontal, Space.xs)
       .background(wash ?? .clear, in: .rect(cornerRadius: Space.sm, style: .continuous))
       .rowHighlight(chosen: chosen, focused: focused, radius: Space.sm)

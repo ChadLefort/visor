@@ -132,6 +132,8 @@ final class BrowserSession {
     active = id
   }
 
+  func move(from offsets: IndexSet, to destination: Int) { tabs.move(fromOffsets: offsets, toOffset: destination) }
+
   func close(_ id: BrowserTab.ID) {
     guard let index = tabs.firstIndex(where: { $0.id == id }) else { return }
 

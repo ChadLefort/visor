@@ -6,6 +6,7 @@ struct BrowserPaneView: View {
   @Environment(AppModel.self) private var app
   let model: BrowserPaneModel
   var pane: PaneID?
+  var showsTabs = true
   @State private var wide = true
 
   private var session: BrowserSession { model.session }
@@ -19,10 +20,10 @@ struct BrowserPaneView: View {
       if let client = app.client {
         let reach = BrowserReach(client: client, linkedHosts: app.group.hosts)
 
-        BrowserTabStrip(session: session, reach: reach)
+        if showsTabs { BrowserTabStrip(session: session, reach: reach) }
 
         if let tab = session.shown {
-          BrowserBar(session: session, tab: tab, wide: wide)
+          BrowserBar(session: session, tab: tab, wide: wide).padding(.top, showsTabs ? 0 : Space.xs)
 
           if let status = status(tab) { statusLine(status) }
 
@@ -109,6 +110,7 @@ private struct BrowserPage: View {
           } actions: {
             Button("Try Again") { tab.reload() }.buttonStyle(BoardButtonStyle())
           }
+          .frame(maxWidth: .infinity, maxHeight: .infinity)
           .background(Palette.bg)
         }
       }
