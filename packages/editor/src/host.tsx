@@ -48,9 +48,9 @@ export type TabActions = {
   open: (path: string, line?: number) => void;
   close: (path: string) => void;
   closeOthers: (path: string) => void;
-  read: (path: string) => HeldEdits | undefined;
+  read: (path: string) => Promise<HeldEdits | undefined>;
   take: (path: string, edits: HeldEdits) => Promise<boolean>;
-  leave: (path: string, text: string) => void;
+  leave: (path: string, text: string) => Promise<void>;
 };
 
 export type NativeTabs = {

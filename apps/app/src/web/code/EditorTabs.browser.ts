@@ -216,17 +216,17 @@ test('hosted, a tab that moved to another pane leaves its file clean and shows t
   await showing(page, 'src/a.ts');
   await edit(page, 'src/b.ts', 'zz');
 
-  await page.evaluate(() => {
+  await page.evaluate(async () => {
     const { phoneTabMethods } = window as unknown as {
       phoneTabMethods: {
-        readEdits: (input: unknown) => { text: string };
-        leaveTab: (input: unknown) => void;
+        readEdits: (input: unknown) => Promise<{ text: string }>;
+        leaveTab: (input: unknown) => Promise<void>;
       };
     };
 
-    const { text } = phoneTabMethods.readEdits({ path: 'src/b.ts' });
+    const { text } = await phoneTabMethods.readEdits({ path: 'src/b.ts' });
 
-    phoneTabMethods.leaveTab({ path: 'src/b.ts', text });
+    await phoneTabMethods.leaveTab({ path: 'src/b.ts', text });
   });
   await showing(page, 'src/a.ts');
 

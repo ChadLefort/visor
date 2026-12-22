@@ -20,7 +20,6 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { FC } from 'react';
 
 import { draftKey, isDraftDirty, isDraftReviewing, useDirtyDrafts } from '../file-editor/drafts';
-import { dropEdits, readEdits, takeEdits } from '../file-editor/hand-over';
 import type { HeldEdits } from '../file-editor/hand-over';
 import { useEditorHost } from '../host';
 import type { NativeTabs } from '../host';
@@ -56,6 +55,8 @@ import { isViewTab } from './view-tabs';
 // Agents commit and move files without telling the view, so tabs look again this often.
 const CHECK_MS = 15_000;
 const SCANNING_CHECK_MS = 2000;
+
+const importHandOver = () => import('../file-editor/hand-over');
 
 type EditorTabsProps = {
   directory: string;
@@ -471,7 +472,8 @@ const useNativeTabs = ({
 }: NativeTabOptions) => {
   const client = useQueryClient();
 
-  const leave = useEffectEvent((path: string, text: string) => {
+  const leave = useEffectEvent(async (path: string, text: string) => {
+    const { dropEdits } = await importHandOver();
     const disk = client.getQueryData(codeFileOptions(directory, path).queryKey);
     const saved = disk && 'text' in disk ? disk : undefined;
 
@@ -482,11 +484,17 @@ const useNativeTabs = ({
     if (next) onOpen(next);
   });
 
-  const read = useEffectEvent((path: string) => readEdits(draftKey(directory, path)));
+  const read = useEffectEvent(async (path: string) => {
+    const { readEdits } = await importHandOver();
 
-  const take = useEffectEvent((path: string, edits: HeldEdits) =>
-    takeEdits(draftKey(directory, path), edits),
-  );
+    return readEdits(draftKey(directory, path));
+  });
+
+  const take = useEffectEvent(async (path: string, edits: HeldEdits) => {
+    const { takeEdits } = await importHandOver();
+
+    return takeEdits(draftKey(directory, path), edits);
+  });
 
   const act = useEffectEvent(
     (action: 'open' | 'close' | 'closeOthers', path: string, line?: number) => {

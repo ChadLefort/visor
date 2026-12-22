@@ -44,7 +44,7 @@ export const phoneTabs = (
     leaveTab: (input: unknown) => {
       const { path, text } = PhoneInputs.leaveTab.parse(input);
 
-      actions.get()?.leave(path, text);
+      return actions.get()?.leave(path, text);
     },
   };
 

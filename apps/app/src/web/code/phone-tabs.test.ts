@@ -11,9 +11,9 @@ const noop = () => {};
 const idle = {
   close: noop,
   closeOthers: noop,
-  read: () => EDITS,
+  read: async () => EDITS,
   take: async () => true,
-  leave: noop,
+  leave: async () => {},
 };
 
 const TABS = [
@@ -91,10 +91,14 @@ test('a moving tab gives up its edits, takes them and lets go, and only while th
 
   expect(await methods.takeEdits(move)).toBe(false);
 
-  tabs.handle({ ...idle, open: noop, leave: (path, text) => left.push(`${path} ${text}`) });
+  tabs.handle({
+    ...idle,
+    open: noop,
+    leave: async (path, text) => void left.push(`${path} ${text}`),
+  });
 
-  expect(methods.readEdits({ path: 'src/a.ts' })).toEqual(EDITS);
+  expect(await methods.readEdits({ path: 'src/a.ts' })).toEqual(EDITS);
   expect(await methods.takeEdits(move)).toBe(true);
-  methods.leaveTab({ path: 'src/a.ts', text: 'b' });
+  await methods.leaveTab({ path: 'src/a.ts', text: 'b' });
   expect(left).toEqual(['src/a.ts b']);
 });
