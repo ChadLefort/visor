@@ -104,6 +104,9 @@ struct CodeSidebar: View {
             Divider()
             Button("Copy Path", systemImage: "doc.on.doc") { Clipboard.copy(row.path) }
           }
+          .paneLiftable(
+            row.path, name: row.name, pages: row.kind == .directory ? nil : { session.pages(at: row.path) }
+          )
           .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
           .listRowSeparator(.hidden)
           .listRowBackground(Color.clear)

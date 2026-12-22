@@ -129,7 +129,9 @@ final class PaneModel: Identifiable {
     case .device(let device): return device.stored
     case .vmDesktop(let desktop): return desktop.stored
     case .page:
-      let pages = (navigation.paths[navigation.tab] ?? []).map(PaneRoutes.path).prefix { $0 != nil }
+      let stack = navigation.paths[navigation.tab] ?? []
+      let file = navigation.tab == .code && stack.isEmpty ? CodeSession.file(in: id) : nil
+      let pages = (file.map { [$0] } ?? stack).map(PaneRoutes.path).prefix { $0 != nil }
 
       return .page(place: navigation.tab.rawValue, paths: pages.compactMap(\.self))
     }

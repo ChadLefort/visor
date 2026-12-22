@@ -120,9 +120,9 @@ struct RowPlaces {
 
 extension View {
   @ViewBuilder
-  func rowReorderable(_ item: Ticket, _ places: RowPlaces?) -> some View {
+  func rowReorderable(_ item: Ticket, _ places: RowPlaces?, lifts: Bool = true) -> some View {
     if let places {
-      reorderable(item.key, name: item.summary, dragging: Bindable(places.moves).dragging) { held, _ in
+      reorderable(item.key, name: item.summary, dragging: Bindable(places.moves).dragging, lifts: lifts) { held, _ in
         places.landing(held, onto: item.key)
       }
     } else {

@@ -17,6 +17,7 @@ final class CodeSession {
   private(set) var status: GitStatus?
   private(set) var visibleRows: [FileTree.Row] = []
   var browsing = FileTree.Browsing()
+  @ObservationIgnored private var pendingLine: Int?
   @ObservationIgnored private var restore: String?
   @ObservationIgnored private var watching: Task<Void, Never>?
   @ObservationIgnored private var deadline: Task<Void, Never>?
@@ -45,7 +46,7 @@ final class CodeSession {
     webHost?.takeFocus()
   }
 
-  func show(_ directory: CodeDirectory?, file: String?, client: VisorClient?) async {
+  func show(_ directory: CodeDirectory?, file: String?, line: Int? = nil, client: VisorClient?) async {
     guard let client else { return }
 
     if origin != client.server.origin {
@@ -68,14 +69,16 @@ final class CodeSession {
 
     let found = directories.value ?? []
 
+    let asked = directory.map { asked in found.first { $0.path == asked.path } ?? asked }
+
     guard
-      let target = directory ?? self.directory ?? found.first(where: { $0.path == savedPath }) ?? found.first
+      let target = asked ?? self.directory ?? found.first(where: { $0.path == savedPath }) ?? found.first
     else { return }
 
     if target.path == self.directory?.path {
-      if let file { open(file) }
+      if let file { open(file, line: line) }
     } else {
-      pick(target, file: file, client: client)
+      pick(target, file: file, line: line, client: client)
     }
   }
 
@@ -92,6 +95,7 @@ final class CodeSession {
     self.directory = directory
     opening = file
     pending = file
+    pendingLine = line
     restore = nil
     browsing = FileTree.Browsing(open: OpenDirectories.read(directory.path))
 
@@ -129,8 +133,13 @@ final class CodeSession {
     }
   }
 
+  func pages(at path: String, in chosen: CodeDirectory? = nil, line: Int? = nil) -> [Route]? {
+    (chosen ?? directory).map { Place.code.path + [.editor($0, path, line: line)] }
+  }
+
   func open(_ path: String, line: Int? = nil) {
     pending = path
+    pendingLine = line
 
     guard editor.ready, directory != nil else { return }
 
@@ -190,6 +199,7 @@ final class CodeSession {
       }
 
       pending = nil
+      pendingLine = nil
       recoveries = 0
       deadline?.cancel()
     }
@@ -232,10 +242,10 @@ final class CodeSession {
   }
 
   private func reopen(showing active: String?) {
-    guard let target = pending ?? restore, target != active else { return }
+    guard let target = pending ?? restore, target != active || pendingLine != nil else { return }
 
     pending = target
-    send(target)
+    send(target, line: pendingLine)
   }
 
   private func expectAnswer() {

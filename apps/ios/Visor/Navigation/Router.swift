@@ -29,7 +29,7 @@ enum Route: Hashable {
   case newPage
   case server(String, String)
   case container(systemId: String, systemName: String, ref: String, containerId: String?, name: String)
-  case editor(CodeDirectory, String)
+  case editor(CodeDirectory, String, line: Int? = nil)
   case usage
   #if os(macOS)
     case bot

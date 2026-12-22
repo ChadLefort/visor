@@ -63,7 +63,7 @@ extension AppModel {
       case .pull(let repository, let number): published ?? "\(repository) #\(number)"
       case .run(let repository, let id): published ?? "\(repository) run \(id)"
       case .server(_, let name): name
-      case .editor(_, let file): file
+      case .editor(_, let file, _): file
       case .site(let site, _): published ?? (site.title.isEmpty ? Self.siteLabel(site) : site.title)
       default: nil
       }

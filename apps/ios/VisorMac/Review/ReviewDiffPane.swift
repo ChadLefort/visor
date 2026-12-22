@@ -17,6 +17,7 @@ struct ReviewDiffPane: View {
       .focusSection()
       .diffSidebar(
         files: review.files,
+        folder: model.folder,
         current: review.currentFile ?? review.files.first?.path,
         isViewed: { review.isViewed($0) },
         setViewed: { review.mark($0, viewed: $1) },
@@ -168,9 +169,7 @@ struct ReviewDiffPane: View {
   }
 
   private func openInEditor(_ file: PatchFile) -> (() -> Void)? {
-    guard model.instance == nil, let client = model.client,
-      let folder = model.ticket?.workspace ?? model.ticket?.checkout
-    else { return nil }
+    guard let client = model.client, let folder = model.folder else { return nil }
 
     let path = file.path
 

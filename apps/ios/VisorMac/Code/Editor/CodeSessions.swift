@@ -27,6 +27,14 @@ extension CodeSession {
     return session
   }
 
+  static func file(in pane: PaneID) -> Route? {
+    guard let session = byPane[pane], let directory = session.directory,
+      let file = session.editor.active ?? session.pending
+    else { return nil }
+
+    return .editor(directory, file)
+  }
+
   static var focused: CodeSession { of(PaneStore.shared.docked.id) }
 
   private static var all: [CodeSession] { Array(byPane.values) + (spare.map { [$0] } ?? []) }

@@ -4,6 +4,7 @@ import VisorKit
 enum PaneRoutes {
   private static let site = "/site"
   private static let editor = "/editor"
+  private static let linked = "/linked"
 
   static func path(_ route: Route) -> String? {
     let link: DeepLink? =
@@ -21,7 +22,12 @@ enum PaneRoutes {
 
   private static func named(_ route: Route) -> String? {
     switch route {
-    case .editor(let directory, let file): VisorClient.path(editor, ["folder": directory.path, "file": file])
+    case .editor(let directory, let file, _): VisorClient.path(editor, ["folder": directory.path, "file": file])
+    case .linked(let key, let member):
+      VisorClient.path(
+        linked,
+        [("key", key), ("url", member.url), ("name", member.name)]
+          + [("color", member.color), ("icon", member.icon)].compactMap { name, value in value.map { (name, $0) } })
     case .site(let site, _):
       (site.address ?? URL(string: site.localUrl)).map { VisorClient.path(Self.site, ["url": $0.absoluteString]) }
     default: nil
@@ -49,8 +55,8 @@ enum PaneRoutes {
   }
 
   // oxlint-disable-next-line visor/comments -- the app's deep links carry no web page and open a file in a window of its own
-  /// A web page and an open file have no deep link that shows them in place, so a stored layout names them with
-  /// paths of its own.
+  /// A web page, an open file and a linked Visor's conversation have no deep link that shows them in place, so a
+  /// stored layout names them with paths of its own.
   private static func asked(_ path: String) -> Route? {
     guard let parts = URLComponents(string: path) else { return nil }
 
@@ -62,6 +68,10 @@ enum PaneRoutes {
       guard let folder = value("folder"), let file = value("file") else { return nil }
 
       return .editor(CodeDirectory(path: folder, name: (folder as NSString).lastPathComponent), file)
+    case linked:
+      guard let key = value("key"), let url = value("url"), let name = value("name") else { return nil }
+
+      return .linked(key, LinkMember(url: url, name: name, color: value("color"), icon: value("icon")))
     default: return nil
     }
   }

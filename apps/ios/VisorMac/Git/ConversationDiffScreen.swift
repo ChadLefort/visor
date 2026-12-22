@@ -4,6 +4,7 @@ import VisorKit
 struct ConversationDiffScreen: View {
   let git: GitModel
   let diff: EditorBridge
+  @Environment(ConversationModel.self) private var model
   @Environment(Keyboard.self) private var keyboard
   // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var sending = false
@@ -23,6 +24,7 @@ struct ConversationDiffScreen: View {
       .focusSection()
       .diffSidebar(
         files: files,
+        folder: model.folder,
         current: diff.changes?.active ?? files.first?.path,
         commentCounts: commentCounts,
         onSelect: { diff.showFile($0) }

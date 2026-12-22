@@ -9,6 +9,7 @@ struct MacGitCommitView: View {
   @State private var model: MacGitCommitModel
   @State private var visibleFiles: Set<String> = []
   @State private var pickingFile = false
+  @Environment(ConversationModel.self) private var conversation: ConversationModel?
   @Environment(Keyboard.self) private var keyboard
   @Environment(\.conversationDrawer) private var conversationDrawer
   @AppStorage("conversation.drawer") private var drawerOpen = true
@@ -43,6 +44,7 @@ struct MacGitCommitView: View {
     .pageTitle(activeCommit.short, subtitle: headerSubtitle)
     .diffSidebar(
       files: model.files,
+      folder: conversation?.folder,
       current: model.currentFile ?? model.files.first?.path,
       isViewed: { model.isViewed($0) },
       setViewed: { model.mark($0, viewed: $1) },

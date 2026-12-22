@@ -16,8 +16,9 @@ struct DirectoryView: View {
 struct EditorScreen: View {
   let directory: CodeDirectory
   let path: String
+  let line: Int?
 
-  var body: some View { CodeEditor(directory: directory, file: path, pushed: true) }
+  var body: some View { CodeEditor(directory: directory, file: path, line: line, pushed: true) }
 }
 
 private struct CodeEditor: View {
@@ -25,6 +26,7 @@ private struct CodeEditor: View {
   @Environment(PaneStore.self) private var paneStore
   let directory: CodeDirectory?
   let file: String?
+  var line: Int?
   let pushed: Bool
   @State private var attempt = 0
   @Environment(\.dismiss) private var dismiss
@@ -102,7 +104,7 @@ private struct CodeEditor: View {
       Text(editorProblem ?? "")
     }
     .task(id: app.client?.server.origin) {
-      await session.show(directory, file: file, client: app.client)
+      await session.show(directory, file: file, line: line, client: app.client)
       if pushed { dismiss() }
     }
   }

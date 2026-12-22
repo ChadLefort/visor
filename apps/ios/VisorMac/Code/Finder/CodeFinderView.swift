@@ -70,6 +70,9 @@ struct CodeFinderView: View {
       .frame(width: panelWidth, height: panelHeight)
       .glassPanel(radius: Space.xl, tint: 0.92)
     }
+    .opacity(state.lifting ? 0 : 1)
+    .allowsHitTesting(!state.lifting)
+    .animation(DeskMotion.fade, value: state.lifting)
     .ignoresSafeArea()
     .onGeometryChange(for: CGRect.self) {
       $0.frame(in: .global)
@@ -250,6 +253,9 @@ struct CodeFinderView: View {
                   resultRow(row, highlighted: row.id == active?.id)
                 }
                 .buttonStyle(.plain)
+                .paneLiftable(row.id, name: row.name, lift: lifted) {
+                  session.pages(at: row.path, in: directory, line: row.line)
+                }
                 .id(row.id)
               }
             }
@@ -364,6 +370,14 @@ struct CodeFinderView: View {
     }
 
     session.focusEditor()
+  }
+
+  private func lifted(_ lift: RowLift) {
+    switch lift {
+    case .held: if !state.lifting { state.lifting = true }
+    case .dropped: close()
+    case .cancelled: state.lifting = false
+    }
   }
 
   private func close() {

@@ -18,7 +18,7 @@ extension Place {
 extension Route {
   var paneIcon: Image? {
     switch self {
-    case .conversation: Image(systemName: "bubble.left")
+    case .conversation, .linked: Image(systemName: "bubble.left")
     case .jiraIssue: Place.jira.paneIcon
     case .pull, .pullFiles: Image(systemName: "arrow.triangle.pull")
     case .run: Image(systemName: "play.circle")
@@ -82,7 +82,7 @@ extension AppModel {
       return name.isEmpty ? nil : PaneTitle(title: name, subtitle: nil)
     case .site(let site, _):
       return PaneTitle(title: site.shownTitle, subtitle: site.address?.host(percentEncoded: false))
-    case .editor(_, let path):
+    case .editor(_, let path, _):
       return PaneTitle(title: (path as NSString).lastPathComponent, subtitle: nil)
     default: return nil
     }

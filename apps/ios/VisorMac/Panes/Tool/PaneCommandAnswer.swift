@@ -68,7 +68,7 @@ extension PaneCommandRunner {
       switch app.pages(in: model).last {
       case .conversation(let key): return (.conversation, key)
       case .site(let site, _): return (.page, (site.address ?? URL(string: site.localUrl)).map(PanesAnswer.address))
-      case .editor(let directory, let file), .file(let directory, let file):
+      case .editor(let directory, let file, _), .file(let directory, let file):
         return (.file, (directory.path as NSString).appendingPathComponent(file))
       case let page?: return PaneRoutes.path(page).map { (.link, $0) } ?? (.place, nil)
       case nil: return (.place, nil)

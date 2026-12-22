@@ -26,6 +26,7 @@ struct DiffSidebarFile: ChangedFile, Equatable {
 struct DiffSidebarContent {
   let owner: UUID
   let files: [DiffSidebarFile]
+  let folder: String?
   let current: String?
   let viewed: Set<String>?
   let setViewed: ((String, Bool) -> Void)?
@@ -68,9 +69,14 @@ final class DiffSidebarStore {
   }
 }
 
+extension ConversationModel {
+  var folder: String? { instance == nil ? ticket?.workspace ?? ticket?.checkout : nil }
+}
+
 extension View {
   func diffSidebar<File: ChangedFile>(
     files: [File],
+    folder: String? = nil,
     current: String?,
     isViewed: ((File) -> Bool)? = nil,
     setViewed: ((File, Bool) -> Void)? = nil,
@@ -79,13 +85,14 @@ extension View {
   ) -> some View {
     modifier(
       DiffSidebarModifier(
-        files: files, current: current, isViewed: isViewed, setViewed: setViewed,
+        files: files, folder: folder, current: current, isViewed: isViewed, setViewed: setViewed,
         commentCounts: commentCounts, onSelect: onSelect))
   }
 }
 
 private struct DiffSidebarModifier<File: ChangedFile>: ViewModifier {
   let files: [File]
+  let folder: String?
   let current: String?
   let isViewed: ((File) -> Bool)?
   let setViewed: ((File, Bool) -> Void)?
@@ -103,6 +110,7 @@ private struct DiffSidebarModifier<File: ChangedFile>: ViewModifier {
     let active: Bool
     let paneID: PaneID?
     let files: [DiffSidebarFile]
+    let folder: String?
     let current: String?
     let viewed: Set<String>?
     let commentCounts: [String: Int]
@@ -124,7 +132,7 @@ private struct DiffSidebarModifier<File: ChangedFile>: ViewModifier {
 
   private var stamp: Stamp {
     Stamp(
-      active: active, paneID: pane?.id, files: mappedFiles, current: current,
+      active: active, paneID: pane?.id, files: mappedFiles, folder: folder, current: current,
       viewed: viewedPaths, commentCounts: commentCounts)
   }
 
@@ -154,7 +162,7 @@ private struct DiffSidebarModifier<File: ChangedFile>: ViewModifier {
 
     DiffSidebarStore.shared.publish(
       DiffSidebarContent(
-        owner: owner, files: next.files, current: next.current, viewed: next.viewed,
+        owner: owner, files: next.files, folder: next.folder, current: next.current, viewed: next.viewed,
         setViewed: toggleViewed, commentCounts: next.commentCounts, onSelect: onSelect),
       for: next.paneID)
   }
@@ -392,6 +400,7 @@ struct ChangedFileTreePane: View {
       }
       .buttonStyle(.plain)
       .accessibilityIdentifier("diff-tree-file:\(file.path)")
+      .paneLiftable(file.path, name: row.name, pages: editorPages(file))
     }
     .padding(.leading, CGFloat(row.depth) * 14 + Space.xs + (content.setViewed == nil ? 16 : 0))
     .padding(.trailing, Space.xs)
@@ -418,6 +427,14 @@ struct ChangedFileTreePane: View {
       Divider()
       Button("Copy Path", systemImage: "doc.on.doc") { Clipboard.copy(file.path) }
     }
+  }
+
+  private func editorPages(_ file: DiffSidebarFile) -> (() -> [Route]?)? {
+    guard let folder = content.folder, file.change != "deleted" else { return nil }
+
+    let directory = CodeDirectory(path: folder, name: (folder as NSString).lastPathComponent)
+
+    return { Place.code.path + [.editor(directory, file.path)] }
   }
 
   private func fileRowLabel(_ row: FileTree.Row, file: DiffSidebarFile, active: Bool, seen: Bool) -> some View {

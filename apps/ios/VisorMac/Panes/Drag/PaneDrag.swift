@@ -144,13 +144,7 @@ final class PaneDrag {
     track(item, at: CGPoint(x: store.area.minX + at.x, y: store.area.minY + at.y), from: start)
   }
 
-  func lift(conversation key: String?) {
-    let next = key.flatMap { key in
-      app.conversation(key).map {
-        PaneDragItem(title: $0.summary.isEmpty ? $0.key : $0.summary, pages: app.routes(toConversation: key))
-      }
-    }
-
+  func lift(_ next: PaneDragItem?) {
     if lifted != next { lifted = next }
 
     if lifted == nil, pointer == nil { clear() }
@@ -402,6 +396,26 @@ final class PaneDrag {
 
     origin = nil
     outside = false
+  }
+}
+
+extension View {
+  @ViewBuilder
+  func paneLiftable(
+    _ id: String, name: String, lift: @escaping (RowLift) -> Void = { _ in }, pages: (() -> [Route]?)?
+  ) -> some View {
+    if let pages {
+      // oxlint-disable-next-line visor/comments -- a macOS List drags a row itself when .draggable is at the row's root
+      // The List then never tells the row that its drag began, so the row's drag sits inside a stack.
+      HStack(spacing: 0) {
+        liftable(id, name: name) { now in
+          lift(now)
+          PaneDrag.shared.lift(now == .held ? pages().map { PaneDragItem(title: name, pages: $0) } : nil)
+        }
+      }
+    } else {
+      self
+    }
   }
 }
 

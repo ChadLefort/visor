@@ -10,7 +10,9 @@ enum WindowModal: Equatable {
 
     if PictureLightbox.shared.isOpen { return .picture(fullScreen: PictureLightbox.shared.isFullScreen) }
 
-    if app.paletteOpen || keyboard.guideOpen || CodeFinderState.shared.isOpen { return .sheet }
+    let finder = CodeFinderState.shared
+
+    if app.paletteOpen || keyboard.guideOpen || finder.isOpen && !finder.lifting { return .sheet }
 
     return nil
   }

@@ -40,6 +40,7 @@ final class CodeFinderState {
   }
 
   var open: PickerKind?
+  var lifting = false
   var grep: GrepKind = .plain
   var options = CodeGrepOptions()
 
@@ -59,6 +60,7 @@ final class CodeFinderState {
 
   func close() {
     open = nil
+    lifting = false
   }
 }
 

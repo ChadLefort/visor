@@ -44,7 +44,7 @@ struct RouteScreen: View {
     case .sites: SitesView()
     case .site(let site, let layout): SiteScreen(site: site, layout: layout)
     case .newPage: SiteScreen(site: nil, layout: nil)
-    case .editor(let directory, let path): EditorScreen(directory: directory, path: path)
+    case .editor(let directory, let path, let line): EditorScreen(directory: directory, path: path, line: line)
     case .terminal, .terminals, .rexTerminal: TerminalRouteScreen(route: route)
     case .usage:
       #if os(macOS)

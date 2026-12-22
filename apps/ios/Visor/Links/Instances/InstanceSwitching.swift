@@ -125,16 +125,20 @@ extension AppModel {
   }
 
   private func openConversation(_ key: String, on instance: LinkMember) {
-    if ownVisor != nil, instance.url == ownURL {
+    guard let page = page(ofConversation: key, on: instance) else {
       switchHome()
       show([.conversation(key)])
 
       return
     }
 
-    let member = group.link?.members.first { $0.url == instance.url } ?? instance
+    path.append(page)
+  }
 
-    path.append(.linked(key, member))
+  func page(ofConversation key: String, on instance: LinkMember) -> Route? {
+    if ownVisor != nil, instance.url == ownURL { return nil }
+
+    return .linked(key, group.link?.members.first { $0.url == instance.url } ?? instance)
   }
 
   func openLinkedConversation(_ key: String, at address: String) async {

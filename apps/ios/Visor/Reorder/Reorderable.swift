@@ -16,12 +16,20 @@ nonisolated struct ReorderDrag: Transferable, Hashable {
   }
 }
 
+enum RowLift {
+  case held, dropped, cancelled
+}
+
 struct ReorderLanding {
   let edge: VerticalEdge
   let drop: () -> Void
 }
 
 extension View {
+  func liftable(_ id: String, name: String, lift: @escaping (RowLift) -> Void) -> some View {
+    modifier(Liftable(id: id, name: name, lift: lift))
+  }
+
   // oxlint-disable-next-line visor/comments -- what each closure argument means
   /// A row the owner can hold and drag onto another, or that takes such drops only when it doesn't `lift`.
   /// `landing` gets the held row's id and whether it is over this row's lower half.
@@ -80,26 +88,41 @@ private struct Reorderable: ViewModifier {
   @ViewBuilder
   private func lifted(_ content: Content) -> some View {
     if lifts {
-      content
-        .draggable(ReorderDrag(id: id)) {
-          Text(name)
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(Palette.text)
-            .lineLimit(1)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-            .background(Palette.panelLight, in: .capsule)
-            .overlay { Capsule().strokeBorder(Palette.accent, lineWidth: 1.5) }
-            .contentShape(.dragPreview, .capsule)
-        }
-        .onDragSessionUpdated { session in
-          switch session.phase {
-          case .initial, .active: if dragging != id { dragging = id }
-          default: dragging = nil
-          }
-        }
+      content.liftable(id, name: name) { lift in
+        let held = lift == .held ? id : nil
+
+        if dragging != held { dragging = held }
+      }
     } else {
       content
     }
+  }
+}
+
+private struct Liftable: ViewModifier {
+  let id: String
+  let name: String
+  let lift: (RowLift) -> Void
+
+  func body(content: Content) -> some View {
+    content
+      .draggable(ReorderDrag(id: id)) {
+        Text(name)
+          .font(.subheadline.weight(.semibold))
+          .foregroundStyle(Palette.text)
+          .lineLimit(1)
+          .padding(.horizontal, 12)
+          .padding(.vertical, 8)
+          .background(Palette.panelLight, in: .capsule)
+          .overlay { Capsule().strokeBorder(Palette.accent, lineWidth: 1.5) }
+          .contentShape(.dragPreview, .capsule)
+      }
+      .onDragSessionUpdated { session in
+        switch session.phase {
+        case .initial, .active: lift(.held)
+        case .ended(.cancel), .ended(.forbidden): lift(.cancelled)
+        default: lift(.dropped)
+        }
+      }
   }
 }

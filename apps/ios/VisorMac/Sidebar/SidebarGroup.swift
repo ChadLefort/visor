@@ -2,26 +2,11 @@ import Foundation
 import VisorKit
 
 struct SidebarRow: Identifiable {
-  enum Fold: String {
-    case needs, dismissed, archived
-  }
-
-  enum Target {
-    case conversation(Ticket)
-    case need(NeedRow, Ticket?)
-    case pull(GithubPull)
-    case issue(JiraIssue, stage: String)
-    case assigned(Dashboard.JiraState.Candidate)
-    case dismissed(NeedDismissal)
-    case stack(PullStackGroup, open: Bool)
-    case fold(Fold, open: Bool)
-  }
-
   let id: String
   let title: String
   let detail: String
   let key: String?
-  let target: Target
+  let target: SidebarTarget
   var nested = false
 
   init(_ ticket: Ticket) {
@@ -59,7 +44,7 @@ struct SidebarRow: Identifiable {
     target = .stack(stack, open: open)
   }
 
-  init(_ fold: Fold, title: String, open: Bool) {
+  init(_ fold: SidebarTarget.Fold, title: String, open: Bool) {
     id = "fold:\(fold.rawValue)"
     self.title = title
     detail = ""
@@ -120,13 +105,19 @@ struct SidebarRow: Identifiable {
 
   func open(_ app: AppModel, from place: Place? = nil) {
     switch target {
-    case .conversation: app.showConversation(id, from: place)
-    case .need(let need, _): app.showNeed(need, from: place)
-    case .pull(let pull): app.show([.github, .pull(pull.repository, pull.number)])
-    case .issue(let issue, _): app.show([.jira, .jiraIssue(issue.key)])
-    case .assigned(let candidate): app.show([.work, .jiraIssue(candidate.key)])
     case .dismissed(let dismissal): app.restoreNeed(dismissal.key)
-    case .stack, .fold: break
+    case .need(let need, _) where need.instance != nil: app.openNeed(need)
+    default: if let pages = pages(app, from: place) { app.show(pages) }
+    }
+  }
+
+  func pages(_ app: AppModel, from place: Place?) -> [Route]? {
+    switch (target.page, target) {
+    case (.chat(let key), _): app.routes(toConversation: key, from: place)
+    case (.linked(let key, _), .need(let need, _)):
+      need.instance.flatMap { app.page(ofConversation: key, on: $0) }.map { [$0] }
+    case (.jira(let key?), .assigned): Place.work.path + [.jiraIssue(key)]
+    case (let page, _): page?.routes
     }
   }
 }
@@ -180,7 +171,7 @@ struct SidebarGroup: Identifiable {
 
   static func all(
     _ dashboard: Dashboard?, needs: Needs, scope: Scope, projects: [String]? = nil, own: [SidebarGroup] = [],
-    unfolded: Set<SidebarRow.Fold> = []
+    unfolded: Set<SidebarTarget.Fold> = []
   ) -> [SidebarGroup] {
     var shown = Set<String>()
 
@@ -222,7 +213,7 @@ struct SidebarGroup: Identifiable {
   }
 
   private static func needsRows(
-    _ needing: [SidebarRow], dismissed: [SidebarRow], unfolded: Set<SidebarRow.Fold>
+    _ needing: [SidebarRow], dismissed: [SidebarRow], unfolded: Set<SidebarTarget.Fold>
   ) -> [SidebarRow] {
     let all = unfolded.contains(.needs)
     var rows = all ? needing : Array(needing.prefix(needsShown))
