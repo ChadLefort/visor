@@ -269,7 +269,7 @@ private final class PaneZonesOverlayView: NSView {
     CATransaction.begin()
     CATransaction.setDisableActions(!animateMove && !(animated && wasActive != active))
     CATransaction.setAnimationDuration(wasActive != active && !animateMove ? DeskMotion.fast : DeskMotion.base)
-    CATransaction.setAnimationTimingFunction(DeskMotion.drawerTiming)
+    CATransaction.setAnimationTimingFunction(DeskMotion.easeOutTiming)
 
     if active, let dimmed = drop?.dimmed {
       dimmedLayer.frame = dimmed
@@ -296,7 +296,7 @@ private final class PaneZonesOverlayView: NSView {
         morph.fromValue = previous
         morph.toValue = nextPath
         morph.duration = DeskMotion.base
-        morph.timingFunction = DeskMotion.drawerTiming
+        morph.timingFunction = DeskMotion.easeOutTiming
         litStrokeLayer.add(morph, forKey: "path")
       }
 
@@ -349,7 +349,7 @@ private final class PaneZonesOverlayView: NSView {
       slide.fromValue = NSValue(caTransform3D: current)
       slide.toValue = NSValue(caTransform3D: nextTransform)
       slide.duration = DeskMotion.base
-      slide.timingFunction = DeskMotion.drawerTiming
+      slide.timingFunction = DeskMotion.easeOutTiming
       layer.add(slide, forKey: "transform")
       CATransaction.begin()
       CATransaction.setDisableActions(true)
@@ -367,7 +367,7 @@ private final class PaneZonesOverlayView: NSView {
     CATransaction.begin()
     CATransaction.setDisableActions(!animated)
     CATransaction.setAnimationDuration(active ? DeskMotion.base : DeskMotion.fast)
-    CATransaction.setAnimationTimingFunction(DeskMotion.drawerTiming)
+    CATransaction.setAnimationTimingFunction(DeskMotion.easeOutTiming)
 
     for side in PaneSide.allCases {
       guard let edge = edgeLayers[side] else { continue }

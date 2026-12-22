@@ -42,7 +42,7 @@ extension CALayer {
     slide.fromValue = from
     slide.toValue = to
     slide.duration = DeskMotion.drawerDuration
-    slide.timingFunction = DeskMotion.drawerTiming
+    slide.timingFunction = DeskMotion.easeOutTiming
     add(slide, forKey: key)
   }
 

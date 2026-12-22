@@ -256,7 +256,7 @@ private final class PaneChipTrackView: NSView {
 
     group.animations = [move, fade]
     group.duration = duration
-    group.timingFunction = DeskMotion.drawerTiming
+    group.timingFunction = DeskMotion.easeOutTiming
 
     CATransaction.begin()
     CATransaction.setCompletionBlock(settled)
