@@ -4,12 +4,6 @@ import { runsWaitingReason } from '../workflow/orchestration';
 import { linkedPlace } from './priority';
 import type { RemoteItem } from './priority';
 
-const plainBlocker = (blocker: string) =>
-  blocker
-    .replaceAll(/<\/?harness>/g, '')
-    .replaceAll(/^\s*\[\w+\]\s*/gm, '')
-    .trim() || 'Blocked';
-
 const lastResult = (ticket: Ticket) => {
   const result = ticket.results.at(-1);
 
@@ -27,7 +21,7 @@ export const waitingWords = (item: Ticket | RemoteItem) => {
 
   if (runs) return runs;
 
-  if (item.status === 'blocked') return ticket?.blocker ? plainBlocker(ticket.blocker) : 'Blocked';
+  if (item.status === 'blocked') return ticket?.blocker || 'Blocked';
 
   if (item.question) return item.question;
 

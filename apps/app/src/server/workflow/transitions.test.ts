@@ -330,6 +330,21 @@ test('a stage that needs a pull request waits for one, by the stage’s rule', (
   expect(report(item, workflow, { outcome: 'blocked', blockers: ['No access.'] }).ends).toBe(true);
 });
 
+test('a blocker that quotes a failed tool keeps its words, not the harness marks', () => {
+  const item = ticket('review', { stagePlan: DEFAULT_IDS });
+
+  report(item, DEFAULT_WORKFLOW, {
+    outcome: 'blocked',
+    blockers: ['<harness>\n[error] Tool screen is not available\n</harness>', '[docs] No access.'],
+  });
+
+  expect(item.blocker).toBe('Tool screen is not available\n[docs] No access.');
+  expect(item.results.at(-1)?.blockers).toEqual([
+    'Tool screen is not available',
+    '[docs] No access.',
+  ]);
+});
+
 test('work that turns out to need no change completes from any stage, until a pull request is up', () => {
   const item = ticket('research');
 

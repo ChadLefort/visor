@@ -418,11 +418,20 @@ const advanceStage = (
   };
 };
 
+const withoutHarnessMarks = (text: string) =>
+  text.replaceAll(/<harness>\s*(?:\[\w+\]\s*)?|<\/harness>/g, '').trim();
+
 export const recordStageReport = (
   item: StoredItem,
-  args: StageReport,
+  report: StageReport,
   workflow: WorkflowConfig,
 ) => {
+  const args = {
+    ...report,
+    summary: withoutHarnessMarks(report.summary),
+    blockers: report.blockers?.map(withoutHarnessMarks).filter(Boolean),
+  };
+
   if (!hasStages(item)) throw new Error('Chats have no stages to report.');
 
   if (args.stage !== item.stage) {

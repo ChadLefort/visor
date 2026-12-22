@@ -65,13 +65,8 @@ test('says what an agent waits on the owner for, the most pressing first', () =>
   expect(waitingWords(ticket({ question: 'Which branch?' }))).toBe('Which branch?');
 });
 
-test('words a blocker as people read it, without the harness block the model gets', () => {
-  const blocker = '<harness>\n[error] Tool screen is not available\n</harness>';
-
-  expect(waitingWords(ticket({ status: 'blocked', blocker }))).toBe('Tool screen is not available');
-  expect(waitingWords(ticket({ status: 'blocked', blocker: '<harness></harness>' }))).toBe(
-    'Blocked',
-  );
+test('a blocked ticket says what blocks it, when that is known', () => {
+  expect(waitingWords(ticket({ status: 'blocked', blocker: 'No access.' }))).toBe('No access.');
   expect(waitingWords(ticket({ status: 'blocked' }))).toBe('Blocked');
 });
 
