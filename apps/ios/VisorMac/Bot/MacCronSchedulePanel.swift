@@ -43,7 +43,7 @@ struct MacCronSchedulePanel: View {
     }
     .scrollContentBackground(.hidden)
     .scrollEdgeFades()
-    .frame(width: 356)
+    .frame(width: 400)
     .frame(maxHeight: .infinity)
     .onChange(of: draft.unit) {
       let range = intervalRange

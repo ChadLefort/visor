@@ -13,17 +13,14 @@ struct EventDrawer: View {
 
   var body: some View {
     VStack(spacing: 0) {
-      DrawerHeader {
-        EmptyView()
-      } title: {
-        Text(event.title).font(.system(size: 16, weight: .semibold)).foregroundStyle(Palette.text).lineLimit(2)
-          .accessibilityAddTraits(.isHeader)
-      } actions: {
-        EmptyView()
+      EventPanelHeader(tint: EventRow.tint(event)) {
+        VStack(alignment: .leading, spacing: Space.xxs) {
+          Text(event.title).lineLimit(3).textSelection(.enabled).accessibilityAddTraits(.isHeader)
+          Text(event.calendarName).font(.system(size: 13)).foregroundStyle(Palette.muted)
+        }
       }
 
-      ScrollView { details }.scrollBounceBehavior(.basedOnSize).scrollEdgeFades()
-        .frame(maxHeight: .infinity, alignment: .top)
+      EventPanelRows { details }
 
       DrawerFooter { actions }
     }
@@ -42,60 +39,36 @@ struct EventDrawer: View {
     }
   }
 
-  private var details: some View {
-    VStack(alignment: .leading, spacing: Space.md) {
-      calendarChip
+  @ViewBuilder private var details: some View {
+    EventPanelRow("clock") { Text(EventWhen.text(start: event.start, end: event.end, allDay: event.allDay)) }
 
-      DrawerCard("When") {
-        Label(EventWhen.text(start: event.start, end: event.end, allDay: event.allDay), systemImage: "clock")
-          .eventRow()
-        if let location = event.location {
-          Label(location, systemImage: "mappin.and.ellipse").eventRow().cardHairline()
-        }
-        if let remind {
-          HStack {
-            Label("Reminder", systemImage: "bell")
-            Spacer(minLength: Space.sm)
-            Text(remind).foregroundStyle(Palette.muted)
-          }
-          .eventRow()
-          .cardHairline()
-        }
-      }
+    if let location = event.location {
+      EventPanelRow("mappin.and.ellipse") { Text(location).textSelection(.enabled) }
+    }
 
-      if let notes = event.notes {
-        DrawerCard("Notes") {
-          MarkdownText(text: notes).frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, Space.xxs)
-        }
-      }
+    if let remind {
+      EventPanelRow("bell") { Text(remind) }
+    }
 
-      if case .visor(let visor) = event.source, let keys = visor.links?.conversationKeys, !keys.isEmpty {
-        DrawerCard("Conversations") {
+    if let notes = event.notes {
+      EventPanelRow("text.alignleft") { MarkdownText(text: notes) }
+    }
+
+    if case .visor(let visor) = event.source, let keys = visor.links?.conversationKeys, !keys.isEmpty {
+      EventPanelRow("bubble.left") {
+        VStack(alignment: .leading, spacing: Space.xs) {
           ForEach(keys, id: \.self) { key in
-            Button {
+            Button(app.conversation(key)?.summary ?? key) {
               close()
               app.path.append(.conversation(key))
-            } label: {
-              Label(app.conversation(key)?.summary ?? key, systemImage: "bubble.left").lineLimit(1).eventRow()
-                .contentShape(.rect)
             }
             .buttonStyle(.plain)
-            .cardHairline()
+            .foregroundStyle(Palette.accent)
+            .lineLimit(1)
           }
         }
       }
     }
-    .padding(DrawerLook.side)
-  }
-
-  private var calendarChip: some View {
-    Label(event.calendarName, systemImage: calendarSymbol)
-      .font(.system(size: 12.5, weight: .medium))
-      .foregroundStyle(Palette.text)
-      .labelStyle(TintedIconLabel(tint: EventRow.tint(event)))
-      .padding(.horizontal, 10)
-      .frame(height: 26)
-      .background(EventRow.tint(event).opacity(0.16), in: .capsule)
   }
 
   private var remind: String? {
@@ -103,13 +76,6 @@ struct EventDrawer: View {
 
     return visor.reminder.flatMap(EventReminder.init)?.label
       ?? EventReminder.defaultLabel(allDay: event.allDay, fallback: reminder)
-  }
-
-  private var calendarSymbol: String {
-    switch event.source {
-    case .home, .google: CalendarIcon.calendar.symbol
-    case .visor, .planned: "circle.fill"
-    }
   }
 
   @ViewBuilder private var actions: some View {
@@ -126,8 +92,4 @@ struct EventDrawer: View {
       Button("Open in Google Calendar", systemImage: "arrow.up.right.square") { openURL(link) }
     }
   }
-}
-
-extension View {
-  fileprivate func eventRow() -> some View { frame(maxWidth: .infinity, minHeight: 38, alignment: .leading) }
 }

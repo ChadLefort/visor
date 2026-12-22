@@ -11,6 +11,7 @@ struct MacCronEditor: View {
   @State private var confirmingDelete = false
   @State private var pickingModel = false
   @State private var discord = Resource<DiscordSettings>()
+  @State private var size = Self.size(in: NSApp.keyWindow ?? PaneWindows.main)
   @FocusState private var nameFocused: Bool
 
   init(cron: Cron?) {
@@ -33,7 +34,7 @@ struct MacCronEditor: View {
       Rectangle().fill(Palette.borderSubtle).frame(height: 1)
       footer
     }
-    .frame(width: 980, height: 780)
+    .frame(width: size.width, height: size.height)
     .background(Palette.panel)
     .overlay { MarkdownFocusLayer() }
     .task {
@@ -45,6 +46,12 @@ struct MacCronEditor: View {
       if cron == nil { nameFocused = true }
     }
     .onChange(of: draft) { saveError = nil }
+  }
+
+  private static func size(in window: NSWindow?) -> CGSize {
+    let room = window?.frame.size ?? CGSize(width: 1440, height: 900)
+
+    return CGSize(width: min(max(room.width - 160, 980), 1280), height: min(max(room.height - 100, 640), 1120))
   }
 
   private var hasContext: Bool { cron?.stored["context"]?.object != nil }
@@ -119,7 +126,7 @@ struct MacCronEditor: View {
       "Prompt",
       text: $draft.prompt,
       prompt: "What should Visor do each time this runs?",
-      height: .grows(min: 200, max: 360),
+      height: .grows(min: 200, max: 440),
       expands: true
     )
     .disabled(saving)

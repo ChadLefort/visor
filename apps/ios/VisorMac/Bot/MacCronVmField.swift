@@ -37,7 +37,7 @@ struct MacCronVmField: View {
 
           if draft.vm != nil {
             Text(
-              "Its commands run only in this VM, and it can't sign in as you: no pushing, pull requests, SSH or publishing."
+              "Its commands run only in this VM and use only the logins you've given devvm. Without one, pushing, pull requests, SSH and publishing fail."
             )
             .font(.system(size: 12))
             .foregroundStyle(Palette.muted)

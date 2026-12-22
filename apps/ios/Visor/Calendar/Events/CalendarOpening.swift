@@ -51,9 +51,26 @@ private struct CalendarOpening: ViewModifier {
 
   func body(content: Content) -> some View {
     content
-      .entryDetails(item: $opened.entry, detents: \.detents) { details($0).failureAlert() }
+      #if canImport(UIKit)
+        .entryDetails(item: $opened.entry, detents: \.detents) { details($0).failureAlert() }
+      #else
+        .entryDetails(item: entry(todo: true), detents: \.detents) { details($0).failureAlert() }
+        .eventPanel(item: entry(todo: false)) { details($0).failureAlert() }
+      #endif
       .navigationDestination(item: $opened.cron) { CronDetail(id: $0, switches: cronSwitches) }
   }
+
+  #if !canImport(UIKit)
+    private func entry(todo: Bool) -> Binding<CalendarEntry?> {
+      Binding {
+        opened.entry.flatMap { entry in
+          if case .todo = entry { todo ? entry : nil } else { todo ? nil : entry }
+        }
+      } set: {
+        opened.entry = $0
+      }
+    }
+  #endif
 
   @ViewBuilder private func details(_ entry: CalendarEntry) -> some View {
     switch entry {

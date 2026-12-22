@@ -2,9 +2,13 @@ import SwiftUI
 import VisorKit
 
 struct MacEventEditor: View {
+  private enum Field { case title, location, notes }
+
   @Environment(AppModel.self) private var app
   @State private var draft: EventDraft
   @State private var confirmingDelete = false
+  @State private var notesWidth: CGFloat = 0
+  @FocusState private var focus: Field?
   let reminder: String?
   let saved: () -> Void
   let close: () -> Void
@@ -21,40 +25,166 @@ struct MacEventEditor: View {
 
   var body: some View {
     VStack(spacing: 0) {
-      DrawerHeader {
-        EmptyView()
-      } title: {
-        Text(draft.heading)
-          .font(.system(size: 16, weight: .semibold))
-          .foregroundStyle(Palette.text)
-          .accessibilityAddTraits(.isHeader)
-      } actions: {
-        EmptyView()
+      EventPanelHeader(tint: tint) {
+        TextField("Title", text: $draft.title, prompt: Text("What's happening?"), axis: .vertical)
+          .textFieldStyle(.plain)
+          .lineLimit(1...3)
+          .focused($focus, equals: .title)
+          .openField(focused: focus == .title)
       }
 
-      form
-        .frame(maxHeight: .infinity, alignment: .top)
+      EventPanelRows {
+        EventPanelRow("clock") { times }
 
-      DrawerFooter {
-        if draft.event != nil {
-          Button("Delete", systemImage: "trash", role: .destructive) { confirmingDelete = true }
-            .disabled(draft.saving)
-            .confirmationDialog("Delete this event?", isPresented: $confirmingDelete, titleVisibility: .visible) {
-              Button("Delete", role: .destructive) { finish(draft.delete) }
-            }
+        EventPanelRow("mappin.and.ellipse") {
+          TextField("Location", text: $draft.location, prompt: Text("A room, an address or a link"))
+            .textFieldStyle(.plain)
+            .focused($focus, equals: .location)
+            .openField(focused: focus == .location)
         }
 
-        Spacer(minLength: 0)
+        EventPanelRow("bell") {
+          labeled("Remind me") {
+            BoardPicker(
+              title: "Remind me", selection: $draft.reminder, choices: draft.reminderChoices(fallback: reminder))
+          }
+        }
 
-        Button("Cancel", role: .cancel, action: close)
-          .disabled(draft.saving)
+        if calendars.count > 1 {
+          EventPanelRow("calendar") {
+            labeled("Calendar") {
+              BoardPicker(
+                title: "Calendar", selection: $draft.target, choices: calendars.map { ($0.key, $0.name) })
+            }
+          }
+        }
 
-        Button("Save") { finish(draft.save) }
-          .buttonStyle(BoardButtonStyle(prominent: true))
-          .keyboardShortcut(.defaultAction)
-          .disabled(!draft.savable)
+        EventPanelRow("text.alignleft") { notes }
+
+        if draft.linkable(app) {
+          EventPanelRow("link") { links }
+        }
+      }
+
+      DrawerFooter { actions }
+    }
+    .disabled(draft.saving)
+    .accessibilityElement(children: .contain)
+    .accessibilityLabel(draft.heading)
+    .onAppear { if draft.event == nil { focus = .title } }
+  }
+
+  private var calendars: [CalendarInfo] { draft.calendars(app) }
+
+  private var tint: Color {
+    let google = calendars.first { $0.key == draft.target && $0.googleID != nil }
+
+    return Palette.calendar(google?.resolvedTint ?? .visorEvent)
+  }
+
+  private var times: some View {
+    VStack(spacing: Space.xs) {
+      labeled("All day") {
+        Toggle("All day", isOn: $draft.times.allDay.animation(DeskMotion.enter))
+          .labelsHidden()
+          .toggleStyle(BoardSwitchStyle())
+      }
+
+      date(draft.startLabel, $draft.times.start)
+      date(draft.endLabel, $draft.times.end)
+
+      if let problem = draft.times.problem {
+        Text(problem)
+          .font(.system(size: 12.5))
+          .foregroundStyle(Palette.red)
+          .frame(maxWidth: .infinity, alignment: .trailing)
       }
     }
+  }
+
+  private func date(_ label: String, _ date: Binding<Date>) -> some View {
+    labeled(label) {
+      DatePicker(
+        label, selection: date, displayedComponents: draft.times.allDay ? .date : [.date, .hourAndMinute]
+      )
+      .datePickerStyle(.compact)
+      .labelsHidden()
+      .fixedSize()
+      .padding(.trailing, Space.xxs)
+    }
+  }
+
+  private func labeled(_ label: String, @ViewBuilder control: () -> some View) -> some View {
+    HStack(spacing: Space.sm) {
+      Text(label)
+      Spacer(minLength: 0)
+      control()
+    }
+  }
+
+  private var notes: some View {
+    let height = MarkdownLook.textHeight(draft.notes, width: notesWidth, size: 14)
+
+    return TextEditor(text: $draft.notes)
+      .lineSpacing(MarkdownLook.lineSpacing)
+      .scrollContentBackground(.hidden)
+      .frame(height: min(max(height, 48), 220))
+      .padding(.horizontal, -FieldLook.lineInset)
+      .overlay(alignment: .topLeading) {
+        if draft.notes.isEmpty {
+          Text("Add notes")
+            .foregroundStyle(FieldLook.placeholder)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
+      }
+      .onGeometryChange(for: CGFloat.self) {
+        $0.size.width
+      } action: {
+        notesWidth = $0
+      }
+      .focused($focus, equals: .notes)
+      .openField(focused: focus == .notes, multiline: true)
+      .alignmentGuide(.firstTextBaseline) { $0[.top] + Space.xxs + NSFont.systemFont(ofSize: 14).ascender }
+      .accessibilityLabel("Notes")
+  }
+
+  private var links: some View {
+    VStack(alignment: .leading, spacing: Space.xs) {
+      ForEach(draft.linked(app)) { item in
+        HStack {
+          LinkRow(choice: item, linked: false)
+
+          Button("Remove \(item.name)", systemImage: "xmark.circle.fill") { draft.link(item, set: false, in: app) }
+            .labelStyle(.iconOnly)
+            .buttonStyle(.plain)
+            .foregroundStyle(Palette.dim)
+            .hint("Remove \(item.name)")
+        }
+      }
+
+      Button("Add link", systemImage: "plus") { draft.linking.toggle() }
+        .buttonStyle(BoardButtonStyle())
+        .anchoredPopover(isPresented: $draft.linking, arrowEdge: .leading) { EventLinkPicker(draft: draft) }
+    }
+  }
+
+  @ViewBuilder private var actions: some View {
+    if draft.event != nil {
+      Button("Delete", systemImage: "trash", role: .destructive) { confirmingDelete = true }
+        .confirmationDialog("Delete this event?", isPresented: $confirmingDelete, titleVisibility: .visible) {
+          Button("Delete", role: .destructive) { finish(draft.delete) }
+        }
+    }
+
+    Spacer(minLength: 0)
+
+    Button("Cancel", role: .cancel, action: close)
+
+    Button("Save") { finish(draft.save) }
+      .buttonStyle(BoardButtonStyle(prominent: true))
+      .keyboardShortcut(.defaultAction)
+      .disabled(!draft.savable)
   }
 
   private func finish(_ change: @escaping (AppModel) async -> Bool) {
@@ -64,161 +194,5 @@ struct MacEventEditor: View {
       saved()
       close()
     }
-  }
-
-  private var form: some View {
-    Form {
-      Section {
-        HStack(spacing: Space.sm) {
-          Text("Title")
-            .frame(width: 64, alignment: .leading)
-
-          TextField("Title", text: $draft.title, prompt: Text("What's happening?"))
-            .labelsHidden()
-            .multilineTextAlignment(.leading)
-            .boardField()
-        }
-
-        HStack(spacing: Space.sm) {
-          Text("Location")
-            .frame(width: 64, alignment: .leading)
-
-          TextField("Location", text: $draft.location, prompt: Text("A room, an address or a link"))
-            .labelsHidden()
-            .multilineTextAlignment(.leading)
-            .boardField()
-        }
-      }
-      .listRowBackground(Palette.panel)
-
-      Section {
-        LabeledContent("All day") {
-          Toggle("All day", isOn: $draft.times.allDay.animation(DeskMotion.enter))
-            .labelsHidden()
-            .toggleStyle(BoardSwitchStyle())
-        }
-
-        EventDateRow(label: draft.startLabel, date: $draft.times.start, allDay: draft.times.allDay)
-        EventDateRow(label: draft.endLabel, date: $draft.times.end, allDay: draft.times.allDay)
-      } footer: {
-        if let problem = draft.times.problem {
-          Text(problem).foregroundStyle(Palette.red)
-        }
-      }
-      .listRowBackground(Palette.panel)
-
-      Section {
-        let calendars = draft.calendars(app)
-
-        if !calendars.isEmpty {
-          HStack(spacing: Space.sm) {
-            Text("Calendar")
-            Spacer(minLength: 0)
-            BoardPicker(
-              title: "Calendar", selection: $draft.target,
-              choices: calendars.map { ($0.key, $0.name) })
-          }
-        }
-
-        HStack(spacing: Space.sm) {
-          Text("Remind me")
-          Spacer(minLength: 0)
-          BoardPicker(
-            title: "Remind me", selection: $draft.reminder, choices: draft.reminderChoices(fallback: reminder))
-        }
-      }
-      .listRowBackground(Palette.panel)
-
-      Section("Notes") {
-        TextEditor(text: $draft.notes)
-          .boardEditor("Add notes", empty: draft.notes.isEmpty)
-          .frame(minHeight: 110, maxHeight: 220)
-      }
-      .listRowBackground(Palette.panel)
-
-      if draft.linkable(app) {
-        Section("Links") {
-          ForEach(draft.linked(app)) { item in
-            HStack {
-              LinkRow(choice: item, linked: false)
-
-              Button("Remove \(item.name)", systemImage: "xmark.circle.fill") { draft.link(item, set: false, in: app) }
-                .labelStyle(.iconOnly)
-                .buttonStyle(.plain)
-                .foregroundStyle(Palette.dim)
-                .hint("Remove \(item.name)")
-            }
-          }
-
-          Button("Add link", systemImage: "plus") { draft.linking = true }
-            .buttonStyle(BoardButtonStyle())
-            .anchoredPopover(isPresented: $draft.linking, arrowEdge: .trailing) { EventLinkPicker(draft: draft) }
-        }
-        .listRowBackground(Palette.panel)
-      }
-    }
-    .formStyle(.grouped)
-    .scrollContentBackground(.hidden)
-    .scrollEdgeFades()
-    .disabled(draft.saving)
-  }
-}
-
-private struct EventDateRow: View {
-  let label: String
-  @Binding var date: Date
-  let allDay: Bool
-  @State private var picking = false
-
-  var body: some View {
-    LabeledContent(label) {
-      HStack(spacing: Space.xs) {
-        DatePicker(label, selection: $date, displayedComponents: allDay ? .date : [.date, .hourAndMinute])
-          .datePickerStyle(.stepperField)
-          .labelsHidden()
-
-        Button("Choose \(label.lowercased()) date", systemImage: "calendar") {
-          picking.toggle()
-        }
-        .labelStyle(.iconOnly)
-        .buttonStyle(QuietButtonStyle(selected: picking))
-        .hint("Choose \(label.lowercased()) date")
-        .anchoredPopover(isPresented: $picking, arrowEdge: .bottom) {
-          PopoverPanel(width: 280) {
-            PopoverHeading(label)
-            DatePicker(label, selection: calendarBinding, displayedComponents: .date)
-              .datePickerStyle(.graphical)
-              .labelsHidden()
-              .frame(maxWidth: .infinity)
-              .padding(.bottom, Space.xs)
-          }
-        }
-      }
-    }
-  }
-
-  private var calendarBinding: Binding<Date> {
-    Binding(
-      get: { date },
-      set: { picked in
-        let calendar = Calendar.current
-
-        if allDay {
-          date = calendar.startOfDay(for: picked)
-        } else {
-          let day = calendar.dateComponents([.year, .month, .day], from: picked)
-          let time = calendar.dateComponents([.hour, .minute, .second], from: date)
-          var merged = DateComponents()
-
-          merged.year = day.year
-          merged.month = day.month
-          merged.day = day.day
-          merged.hour = time.hour
-          merged.minute = time.minute
-          merged.second = time.second
-          date = calendar.date(from: merged) ?? picked
-        }
-      }
-    )
   }
 }

@@ -189,6 +189,8 @@ public enum CalendarTint: Sendable, Hashable {
 
   public static var allColors: [String] { Contract.shared.calendarColors }
 
+  public static var visorEvent: CalendarTint { .named("blue") }
+
   public static func of(key: String, color: String?, style: CalendarInfo.Style?) -> CalendarTint {
     if let named = style?.color { return .named(named) }
 
@@ -293,7 +295,7 @@ public struct Occurrence: Sendable, Hashable, Identifiable {
 
       let key = source.calendarKey ?? ""
       let tint: CalendarTint =
-        if case .visor = source { .named("blue") } else {
+        if case .visor = source { .visorEvent } else {
           .of(key: key, color: byKey[key]?.color, style: byKey[key]?.style)
         }
 
