@@ -1,4 +1,3 @@
-import { ticketPath } from '@visor/shared/chats/ticket-path';
 import type { Page } from 'playwright';
 import * as z from 'zod/mini';
 
@@ -92,7 +91,7 @@ export const measureWebBeside = async (origin: string): Promise<Metric[]> => {
   await closeBrowser();
 
   const { page, close } = await openSettled(`${origin}/`);
-  const chat = ticketPath(await chatKey(origin, HEAVY_CHAT_TITLE));
+  const chat = `/chat/${await chatKey(origin, HEAVY_CHAT_TITLE)}`;
 
   try {
     await Bun.sleep(3000);

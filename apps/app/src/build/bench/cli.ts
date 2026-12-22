@@ -330,7 +330,19 @@ const measureMacGroup = async (
 
   await step('load settling', watch.nextPart);
 
-  const web = await withDemo('mac beside the web', [], measureWebBeside);
+  const attempt = async <T>(what: string, measure: () => Promise<T>) => {
+    try {
+      return await measure();
+    } catch (error) {
+      progress(`\n${what} failed: ${error instanceof Error ? error.message : String(error)}\n`);
+
+      return undefined;
+    }
+  };
+
+  const web = await attempt('The web beside the Mac', () =>
+    withDemo('mac beside the web', [], measureWebBeside),
+  );
 
   await step('load settling', watch.nextPart);
 
@@ -344,20 +356,16 @@ const measureMacGroup = async (
     progress(`\nThese Mac steps failed and have no reading:\n${failed.join('\n')}\n`);
   }
 
-  result.metrics.push(...metrics, ...web);
+  result.metrics.push(...metrics, ...(web ?? []));
   result.machine = { ...result.machine, os: `${destination.os} in ${destination.name}` };
 
   // The editor check passes or fails rather than measures, against the web client --code-files
   // adds, so a failure is reported without losing what the Mac measured.
-  try {
-    const skipped = editorSkipped(await measured('mac editor', ['--code-files'], ['editor']));
+  const skipped = await attempt('The Mac editor check', async () =>
+    editorSkipped(await measured('mac editor', ['--code-files'], ['editor'])),
+  );
 
-    if (skipped) progress(`\nThe Mac editor check was skipped: ${skipped}\n`);
-  } catch (error) {
-    progress(
-      `\nThe Mac editor check failed: ${error instanceof Error ? error.message : String(error)}\n`,
-    );
-  }
+  if (skipped) progress(`\nThe Mac editor check was skipped: ${skipped}\n`);
 
   progress(
     `\nThe Mac beside the web:\n${formatMacVersusWeb(metrics, (await webLoads()).metrics)}\n\n${formatInteractionsBeside(result.metrics)}\n`,
