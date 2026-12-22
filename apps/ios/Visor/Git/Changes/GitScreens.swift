@@ -72,7 +72,7 @@ struct GitFileScreen: View {
               await page.refresh()
             }
           }
-          .buttonStyle(.glassProminent)
+          .glassButton(prominent: true)
         }
         .disabled(git.working)
       }
@@ -213,7 +213,7 @@ struct GitActionBar<Content: View>: View {
       HStack(spacing: 8) { content }
         .padding(.horizontal, 6)
         .padding(.vertical, 6)
-        .glassEffect(Palette.glass.interactive(), in: .capsule)
+        .controlGlass(in: .capsule)
     }
     .padding(.bottom, 8)
     .frame(maxWidth: .infinity)

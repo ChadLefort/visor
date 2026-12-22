@@ -7,7 +7,7 @@ struct DesktopControls: View {
     if desktop.zoomedIn {
       HStack(alignment: .bottom) {
         Button("Fit", systemImage: "arrow.down.right.and.arrow.up.left") { desktop.fit() }
-          .buttonStyle(.glass)
+          .glassButton()
 
         Spacer()
 

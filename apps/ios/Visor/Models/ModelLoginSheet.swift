@@ -255,7 +255,7 @@ private struct AnswerField: View {
             .buttonStyle(BoardButtonStyle(prominent: true))
           #else
             .fontWeight(.semibold)
-            .buttonStyle(.glassProminent)
+            .glassButton(prominent: true)
             .foregroundStyle(Palette.onAccent)
           #endif
           .disabled(sending || !(prompt.kind == .text || !typed.isEmpty))

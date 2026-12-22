@@ -292,7 +292,7 @@ private struct TranscriptEntryView: View {
           .font(ChatFont.subheadline.weight(.medium))
           .frame(maxWidth: .infinity, minHeight: 20)
         }
-        .buttonStyle(.glass)
+        .glassButton()
         .disabled(loading)
       #endif
     case .item(let item):

@@ -13,7 +13,7 @@ struct SetupCodeRow: View {
         Clipboard.copy(code)
         copied = true
       }
-      .buttonStyle(.glass)
+      .glassButton()
     }
     .padding(.vertical, 4)
   }

@@ -57,7 +57,7 @@ struct UnreachableInstance: View {
           app.forgetLinked(instance)
           Task { await model.start(app) }
         }
-        .buttonStyle(.glassProminent)
+        .glassButton(prominent: true)
       }
       .screenBackground()
     }

@@ -34,13 +34,13 @@ struct SaveBar: View {
 
       Button(Self.saveTitle) { Task { await save() } }
         .fontWeight(.semibold)
-        .buttonStyle(.glassProminent)
+        .glassButton(prominent: true)
         .foregroundStyle(Palette.onAccent)
         .disabled(!canSave)
     }
     .padding(.horizontal, 18)
     .padding(.vertical, 12)
-    .glassEffect(Palette.glass, in: .capsule)
+    .controlGlass(in: .capsule, interactive: false)
     .padding(.horizontal, 12)
   }
 }

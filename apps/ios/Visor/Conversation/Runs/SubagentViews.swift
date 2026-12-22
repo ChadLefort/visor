@@ -120,7 +120,7 @@ struct ConversationAgentPill: View {
       .font(ChatFont.caption.weight(.semibold))
       .padding(.horizontal, 11)
       .frame(height: 32)
-      .glassEffect(Palette.glass.interactive(), in: .capsule)
+      .controlGlass(in: .capsule)
     }
 
     private static func detail(_ agent: StageAgent) -> String {
@@ -365,7 +365,7 @@ struct SubagentTranscript: View {
       Image(systemName: "exclamationmark.triangle").foregroundStyle(Palette.red)
       Text(message).font(.footnote).foregroundStyle(Palette.text)
       Spacer()
-      Button("Retry", action: retry).font(.footnote.weight(.semibold)).buttonStyle(.glass)
+      Button("Retry", action: retry).font(.footnote.weight(.semibold)).glassButton()
     }
     .padding(12)
     .background(Palette.panelDark, in: .rect(cornerRadius: 12))

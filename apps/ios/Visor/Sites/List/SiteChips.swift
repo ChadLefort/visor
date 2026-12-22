@@ -19,7 +19,7 @@ struct SiteChips: View {
           }
           .padding(.horizontal, 10)
           .frame(minHeight: 30)
-          .glassEffect(Palette.glass.interactive(), in: .capsule)
+          .controlGlass(in: .capsule)
         }
         .buttonStyle(.plain)
         .contextMenu { SiteActions(site: site) }

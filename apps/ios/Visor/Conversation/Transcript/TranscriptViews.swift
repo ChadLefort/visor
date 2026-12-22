@@ -473,7 +473,7 @@ struct ToolSheet: View {
               } label: {
                 Text("Ask about this").fontWeight(.semibold).frame(maxWidth: .infinity, minHeight: 30)
               }
-              .buttonStyle(.glassProminent)
+              .glassButton(prominent: true)
               .foregroundStyle(Palette.onAccent)
               .padding(.horizontal, 20)
             }

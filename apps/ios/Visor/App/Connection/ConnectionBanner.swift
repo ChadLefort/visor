@@ -33,11 +33,11 @@ struct ConnectionBanner: View {
           retry()
         }
         .font(.subheadline.weight(.medium))
-        .buttonStyle(.glass)
+        .glassButton()
         .sensoryFeedback(.impact(weight: .light), trigger: taps)
       }
       .padding(14)
-      .glassEffect(.regular.tint(Palette.yellow.opacity(0.16)), in: .rect(cornerRadius: 22))
+      .controlGlass(in: .rect(cornerRadius: 22), tint: Palette.yellow.opacity(0.16), interactive: false)
       .padding(.horizontal, 12)
       .padding(.top, 4)
       .transition(.move(edge: .top).combined(with: .opacity))

@@ -48,13 +48,13 @@ struct SubagentReplyField: View {
           .textFieldStyle(.plain)
           .padding(.horizontal, 16)
           .padding(.vertical, 12)
-          .glassEffect(Palette.glass.interactive(), in: .capsule)
+          .controlGlass(in: .capsule)
           .disabled(sending)
         Button("Send", systemImage: "arrow.up") {
           Task { await send() }
         }
         .labelStyle(.iconOnly)
-        .buttonStyle(.glassProminent)
+        .glassButton(prominent: true)
         .foregroundStyle(Palette.onAccent)
         .buttonBorderShape(.circle)
         .disabled(sending || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)

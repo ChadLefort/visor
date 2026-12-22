@@ -58,7 +58,7 @@ private struct NoticeBanner: View {
       Button("Dismiss", systemImage: "xmark", action: dismiss).labelStyle(.iconOnly).hint("Dismiss")
     }
     .padding(10)
-    .glassEffect(Palette.glass, in: .rect(cornerRadius: 12))
+    .controlGlass(in: .rect(cornerRadius: 12), interactive: false)
     .padding(.horizontal, 12)
     .accessibilityElement(children: .combine)
     .accessibilityLabel("Page problem: \(notice)")

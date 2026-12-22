@@ -383,7 +383,7 @@ private struct GitCommitSheet: View {
       #if os(macOS)
         .buttonStyle(BoardButtonStyle())
       #else
-        .buttonStyle(.glass)
+        .glassButton()
         .controlSize(.small)
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
@@ -472,7 +472,7 @@ private struct GitUndoToast: View {
     }
     .padding(.horizontal, 16)
     .padding(.vertical, 12)
-    .glassEffect(Palette.glass, in: .capsule)
+    .controlGlass(in: .capsule, interactive: false)
     .padding(.horizontal, 16)
     .accessibilityElement(children: .combine)
     .accessibilityIdentifier("git-undo")

@@ -66,7 +66,7 @@ struct TerminalNavPad: View {
       .padding(.bottom, 4)
     }
     .padding(8)
-    .glassEffect(Palette.glass, in: .rect(cornerRadius: 22))
+    .controlGlass(in: .rect(cornerRadius: 22), interactive: false)
     .offset(x: x + drag.width, y: y + drag.height)
     .transaction { $0.animation = nil }
   }

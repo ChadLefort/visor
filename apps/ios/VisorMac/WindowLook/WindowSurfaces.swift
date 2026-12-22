@@ -7,8 +7,8 @@ extension View {
       .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
   }
 
-  func controlGlass(in shape: some Shape, tint: Color? = nil) -> some View {
-    modifier(ControlGlass(shape: shape, tint: tint))
+  func controlGlass(in shape: some Shape, tint: Color? = nil, interactive: Bool = true) -> some View {
+    modifier(ControlGlass(shape: shape, tint: tint, interactive: interactive))
   }
 
   func glassPanel(radius: CGFloat) -> some View {
@@ -64,7 +64,7 @@ private struct FloatingGlass<S: Shape>: ViewModifier {
 
   func body(content: Content) -> some View {
     let look = WindowLook.shared
-    let level = look.glass.drawn(plain: plain)
+    let level = GlassLook.shared.level.drawn(plain: plain)
     let solid = opaque || plain ? 1 : look.opacity
 
     content
@@ -94,7 +94,7 @@ private struct PopoverGlass: ViewModifier {
   @Environment(\.accessibilityReduceTransparency) private var plain
 
   func body(content: Content) -> some View {
-    let level = WindowLook.shared.glass.drawn(plain: plain)
+    let level = GlassLook.shared.level.drawn(plain: plain)
 
     content
       .environment(\.onGlass, level != .solid)
@@ -108,7 +108,7 @@ private struct GlassBand: ViewModifier {
   @Environment(\.onGlass) private var onGlass
 
   func body(content: Content) -> some View {
-    content.background(fill.opacity(onGlass ? WindowLook.shared.glass.wash : 1))
+    content.background(fill.opacity(onGlass ? GlassLook.shared.level.wash : 1))
   }
 }
 
@@ -154,39 +154,34 @@ struct WindowBackdrop: View {
 private struct ControlGlass<S: Shape>: ViewModifier {
   let shape: S
   let tint: Color?
+  let interactive: Bool
   @Environment(\.accessibilityReduceTransparency) private var plain
   @Environment(\.glassDepth) private var depth
   @Environment(\.onGlass) private var onGlass
+  @Environment(\.colorScheme) private var scheme
 
   func body(content: Content) -> some View {
-    let level = WindowLook.shared.glass.drawn(plain: plain)
+    let level = GlassLook.shared.level.drawn(plain: plain)
     let nested = level != .solid && (onGlass || depth > 0)
+    let edged = level == .solid || scheme == .light && !nested && tint == nil
 
     content
       .environment(\.glassDepth, depth + 1)
       // oxlint-disable-next-line visor/comments -- macOS greys tinted glass in an inactive window
       // Tinted glass greys out in a window that isn't key, so a tint is also painted under it to keep a main action
       // the accent.
-      .background(tint ?? (level == .solid ? solid : nested ? Palette.text.opacity(0.08) : .clear), in: shape)
-      .overlay { if level == .solid { shape.stroke(Palette.text.opacity(0.08)).allowsHitTesting(false) } }
+      .background(
+        tint ?? (level == .solid ? GlassLevel.solid(depth: depth) : nested ? Palette.text.opacity(0.08) : .clear),
+        in: shape
+      )
+      .overlay { if edged { shape.stroke(GlassLevel.edge(scheme)).allowsHitTesting(false) } }
       // oxlint-disable-next-line visor/comments -- Liquid Glass over Liquid Glass turns milky
       // Glass on glass turns milky, so a control in a glass panel is a plain fill.
-      .glassEffect(nested ? .identity : level.control(tint: tint), in: shape)
-  }
-
-  // oxlint-disable-next-line visor/comments -- Liquid Glass on glass renders lighter
-  /// Glass on glass reads lighter by itself.
-  private var solid: Color {
-    switch depth {
-    case 0: Palette.panel
-    case 1: Palette.panelLight
-    default: Palette.panelLight.mix(with: Palette.text, by: 0.06)
-    }
+      .glassEffect(nested ? .identity : level.control(tint: tint, interactive: interactive), in: shape)
   }
 }
 
 extension EnvironmentValues {
-  @Entry var glassDepth = 0
   @Entry var onGlass = false
 }
 

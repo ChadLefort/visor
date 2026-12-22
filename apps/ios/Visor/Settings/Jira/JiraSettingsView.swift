@@ -84,7 +84,7 @@ struct JiraSettingsView: View {
         .foregroundStyle(Palette.muted)
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
-        .glassEffect(Palette.glass, in: .capsule)
+        .controlGlass(in: .capsule, interactive: false)
         .padding(.bottom, 6)
       }
     }

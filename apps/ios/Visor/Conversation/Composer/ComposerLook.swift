@@ -42,12 +42,12 @@ extension View {
   func composerBar() -> some View {
     padding(.horizontal, 16)
       .padding(.vertical, 10)
-      .glassEffect(Palette.glass, in: .rect(cornerRadius: 22))
+      .controlGlass(in: .rect(cornerRadius: 22), interactive: false)
       .padding(.horizontal, 12)
   }
 
   func composerBarAction() -> some View {
-    fontWeight(.semibold).buttonStyle(.glassProminent).foregroundStyle(Palette.onAccent)
+    fontWeight(.semibold).glassButton(prominent: true).foregroundStyle(Palette.onAccent)
   }
 
   func overlaidComposer() -> some View {
@@ -59,7 +59,7 @@ extension View {
   }
 
   func composerMenuChrome(_ title: String, note: String? = nil, returns: String = "pick") -> some View {
-    glassEffect(Palette.glass, in: .rect(cornerRadius: 22))
+    controlGlass(in: .rect(cornerRadius: 22), interactive: false)
   }
 
   func composerCard() -> some View { composerSurface() }
@@ -79,7 +79,7 @@ extension View {
     padding(.horizontal, 10)
       .frame(minHeight: 30)
       .fixedSize()
-      .glassEffect(Palette.glass.interactive(), in: .capsule)
+      .controlGlass(in: .capsule)
       .contentShape(.capsule)
   }
 

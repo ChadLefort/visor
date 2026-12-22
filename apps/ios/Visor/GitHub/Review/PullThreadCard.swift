@@ -54,12 +54,12 @@ struct PullThread: View {
 
         if thread.resolvable == true, !thread.resolved {
           Button("Resolve", systemImage: "checkmark.circle") { resolve(true) }
-            .buttonStyle(.glass)
+            .glassButton()
             .controlSize(.small)
             .disabled(changing)
         } else if thread.unresolvable == true, thread.resolved {
           Button("Unresolve", systemImage: "arrow.uturn.backward") { resolve(false) }
-            .buttonStyle(.glass)
+            .glassButton()
             .controlSize(.small)
             .disabled(changing)
         }
@@ -105,7 +105,7 @@ struct PullThread: View {
         }
       }
       .labelStyle(.iconOnly)
-      .buttonStyle(.glassProminent)
+      .glassButton(prominent: true)
       .buttonBorderShape(.circle)
       .tint(Palette.accent)
       .disabled(sending || draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)

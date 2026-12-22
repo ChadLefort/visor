@@ -42,7 +42,7 @@ struct TerminalChatTranscript: View {
                   .frame(width: 44, height: 44)
               }
               .foregroundStyle(Palette.text)
-              .glassEffect(Palette.glass.interactive(), in: .circle)
+              .controlGlass(in: .circle)
               .padding(.trailing, 16)
               .padding(.bottom, 12)
               .accessibilityLabel("Jump to latest")
@@ -113,7 +113,7 @@ struct TerminalChatTranscript: View {
       } description: {
         Text(error)
       } actions: {
-        Button("Try again") { model.reconnect() }.buttonStyle(.glassProminent)
+        Button("Try again") { model.reconnect() }.glassButton(prominent: true)
       }
       .padding(.top, 40)
     } else if let snapshot = model.snapshot {

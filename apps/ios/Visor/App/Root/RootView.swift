@@ -323,7 +323,7 @@ struct Sidebar: View {
         .font(.body.weight(.semibold))
         .foregroundStyle(Palette.accent)
         .frame(width: 40, height: 40)
-        .glassEffect(Palette.glass.interactive(), in: .circle)
+        .controlGlass(in: .circle)
         .accessibilityIdentifier("palette")
       }
       .padding(.horizontal, 20)
@@ -381,7 +381,7 @@ struct Sidebar: View {
             .font(.body.weight(.semibold))
             .foregroundStyle(Palette.accent)
             .frame(width: 40, height: 40)
-            .glassEffect(Palette.glass, in: .circle)
+            .controlGlass(in: .circle, interactive: false)
         }
         .foregroundStyle(Palette.text)
         .padding(.horizontal, 20)

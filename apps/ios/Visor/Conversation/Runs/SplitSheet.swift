@@ -196,13 +196,13 @@ struct SplitSheet: View {
     VStack(spacing: 8) {
       HStack(spacing: 10) {
         Button("Add a part") { editing = PartEdit(line: nil, title: "", brief: "") }
-          .buttonStyle(.glass)
+          .glassButton()
           .controlSize(.large)
 
         Button(action: start) {
           Text(startLabel).fontWeight(.semibold).frame(maxWidth: .infinity)
         }
-        .buttonStyle(.glassProminent)
+        .glassButton(prominent: true)
         .foregroundStyle(Palette.onAccent)
         .controlSize(.large)
       }

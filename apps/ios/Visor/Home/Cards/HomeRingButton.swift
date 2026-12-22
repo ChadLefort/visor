@@ -12,7 +12,7 @@ struct HomeRingButton: View {
     // A plain view keeps its number; a toolbar button would draw it as a one-color symbol.
     UsageRingFace(tightest: tightest)
       .frame(width: 44, height: 44)
-      .glassEffect(Palette.glass.interactive(), in: .circle)
+      .controlGlass(in: .circle)
       .contentShape(.circle)
       .onTapGesture(perform: open)
       .contextMenu { HomeUsageCornerPicker() }

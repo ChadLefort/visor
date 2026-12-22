@@ -148,7 +148,7 @@ struct RunningAccessory: View {
         } else {
           Button("Stop", systemImage: "stop.fill") { app.stop(item.key) }
             .labelStyle(.iconOnly)
-            .buttonStyle(.glass)
+            .glassButton()
             .buttonBorderShape(.circle)
         }
       }
@@ -156,7 +156,7 @@ struct RunningAccessory: View {
       .padding(.trailing, 6)
       .padding(.vertical, 6)
       .contentShape(.rect)
-      .glassEffect(Palette.glass.interactive(), in: .capsule)
+      .controlGlass(in: .capsule)
       .onTapGesture {
         if running.count > 1 { listing = true } else { app.path.append(.conversation(item.key)) }
       }
@@ -200,7 +200,7 @@ private struct RunningSheet: View {
 
           Button("Stop", systemImage: "stop.fill") { app.stop(item.key) }
             .labelStyle(.iconOnly)
-            .buttonStyle(.glass)
+            .glassButton()
             .buttonBorderShape(.circle)
         }
         .listRowBackground(Palette.panel)

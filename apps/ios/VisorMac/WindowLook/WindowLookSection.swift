@@ -7,6 +7,7 @@ struct WindowLookSection: View {
 
   var body: some View {
     @Bindable var look = WindowLook.shared
+    @Bindable var glass = GlassLook.shared
 
     Section {
       LabeledContent {
@@ -23,7 +24,7 @@ struct WindowLookSection: View {
 
       LabeledContent {
         DeskSegments(
-          label: "Glass", selection: $look.glass, choices: GlassLevel.allCases.map { ($0, $0.title) })
+          label: "Glass", selection: $glass.level, choices: GlassLevel.allCases.map { ($0, $0.title) })
       } label: {
         Text("Glass")
         Text("How much shows through the sidebar, popups and controls")

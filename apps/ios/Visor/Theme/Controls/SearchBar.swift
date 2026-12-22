@@ -45,7 +45,7 @@ struct SearchField<Accessory: View>: View {
             .labelStyle(.iconOnly)
             .frame(width: 44, height: 44)
             .foregroundStyle(Palette.text)
-            .glassEffect(Palette.glass.interactive(), in: .circle)
+            .controlGlass(in: .circle)
             .transition(.scale.combined(with: .opacity))
           }
         }
@@ -89,7 +89,7 @@ struct SearchField<Accessory: View>: View {
       .padding(.leading, 14)
       .padding(.trailing, 10)
       .frame(minHeight: 44)
-      .glassEffect(Palette.glass.interactive(), in: .capsule)
+      .controlGlass(in: .capsule)
     #endif
   }
 }

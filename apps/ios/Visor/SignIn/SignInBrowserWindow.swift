@@ -73,11 +73,11 @@ enum BrowserSignInOutcome {
     @ViewBuilder
     func signInActionStyle(tint: Color? = nil, ink: Color = Palette.text) -> some View {
       if let tint {
-        buttonStyle(.glassProminent)
+        glassButton(prominent: true)
           .tint(tint)
           .foregroundStyle(ink)
       } else {
-        buttonStyle(.glass)
+        glassButton()
       }
     }
   }

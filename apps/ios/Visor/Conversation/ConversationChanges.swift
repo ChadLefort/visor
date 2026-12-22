@@ -43,7 +43,7 @@ struct ConversationChanges: View {
             #if os(macOS)
               .buttonStyle(BoardButtonStyle(prominent: true))
             #else
-              .buttonStyle(.glassProminent)
+              .glassButton(prominent: true)
             #endif
             .disabled(sending || diff.drafts == 0)
             .accessibilityLabel("Send review to Visor")

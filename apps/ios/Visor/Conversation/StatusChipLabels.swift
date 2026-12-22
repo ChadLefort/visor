@@ -55,7 +55,7 @@ struct RingChip: View {
     RingShare(percent: percent, color: color)
       .padding(.horizontal, 9)
       .frame(minHeight: 30)
-      .glassEffect(Palette.glass.interactive(), in: .capsule)
+      .controlGlass(in: .capsule)
   }
 
   static func context(_ percent: Double?) -> Color { color(percent, .context) }

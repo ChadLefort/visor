@@ -226,7 +226,7 @@ struct PullView: View {
       } label: {
         Text("Ask Visor").fixedSize().frame(maxWidth: .infinity)
       }
-      .buttonStyle(.glass)
+      .glassButton()
       .disabled(asking)
       .accessibilityIdentifier("pull-ask-visor")
 
@@ -237,7 +237,7 @@ struct PullView: View {
         } label: {
           Text("GitHub").fixedSize().frame(maxWidth: .infinity)
         }
-        .buttonStyle(.glass)
+        .glassButton()
       }
 
       if pull.state == .open {
@@ -246,7 +246,7 @@ struct PullView: View {
         } label: {
           Text("Review").fixedSize().frame(maxWidth: .infinity)
         }
-        .buttonStyle(.glassProminent)
+        .glassButton(prominent: true)
         .accessibilityIdentifier("pull-review")
       }
     }

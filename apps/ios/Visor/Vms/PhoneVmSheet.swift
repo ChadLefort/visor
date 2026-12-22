@@ -33,7 +33,7 @@ struct PhoneVmChip: View {
       }
       .padding(.horizontal, 10)
       .padding(.vertical, 6)
-      .glassEffect(Palette.glass.interactive(), in: .capsule)
+      .controlGlass(in: .capsule)
     }
     .buttonStyle(.plain)
     .accessibilityLabel("\(name), \(running ? "running" : "stopped")")

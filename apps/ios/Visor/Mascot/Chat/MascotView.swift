@@ -16,7 +16,7 @@ struct MascotView: View {
         Button("Close", systemImage: "xmark") { close() }
           .labelStyle(.iconOnly)
           .frame(width: 44, height: 44)
-          .glassEffect(Palette.glass.interactive(), in: .circle)
+          .controlGlass(in: .circle)
           .closesOnEscape()
 
         Spacer()
@@ -28,7 +28,7 @@ struct MascotView: View {
         Button("Open the voice chat", systemImage: "bubble.left") { openChat() }
           .labelStyle(.iconOnly)
           .frame(width: 44, height: 44)
-          .glassEffect(Palette.glass.interactive(), in: .circle)
+          .controlGlass(in: .circle)
           .disabled(voiceChat == nil)
       }
       .foregroundStyle(Palette.text)
@@ -76,7 +76,7 @@ struct MascotView: View {
           Text(VoiceSession.MicrophoneOff().localizedDescription).font(.body).foregroundStyle(Palette.muted)
 
           if let settings = VoiceSession.MicrophoneOff.settings {
-            Button("Open Settings") { openURL(settings) }.buttonStyle(.glass)
+            Button("Open Settings") { openURL(settings) }.glassButton()
           }
         case .resting:
           Text(model.reply.isEmpty ? "Tap to talk" : model.reply).font(.title3).foregroundStyle(Palette.muted)
@@ -113,7 +113,7 @@ struct MascotView: View {
               Label("Talk", systemImage: "mic.fill").fontWeight(.semibold).padding(.horizontal, 16).padding(
                 .vertical, 6)
             }
-            .buttonStyle(.glassProminent)
+            .glassButton(prominent: true)
             .foregroundStyle(Palette.onAccent)
           }
         }

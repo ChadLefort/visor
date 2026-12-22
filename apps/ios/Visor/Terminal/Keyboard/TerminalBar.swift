@@ -15,7 +15,7 @@ struct TerminalBar: View {
         DictationBar(dictation: host.keyboard.dictation)
           .padding(.horizontal, 10)
           .padding(.vertical, 4)
-          .glassEffect(Palette.glass, in: .capsule)
+          .controlGlass(in: .capsule, interactive: false)
       } else {
         HStack(spacing: 6) {
           pinned(layout.left)
@@ -24,7 +24,7 @@ struct TerminalBar: View {
             ForEach(layout.middle) { item($0, round: false) }
           }
           .padding(5)
-          .glassEffect(Palette.glass, in: .capsule)
+          .controlGlass(in: .capsule, interactive: false)
 
           pinned(layout.right)
         }
@@ -53,7 +53,7 @@ struct TerminalBar: View {
         ForEach(items) { item($0, round: true) }
       }
       .padding(5)
-      .glassEffect(Palette.glass, in: .capsule)
+      .controlGlass(in: .capsule, interactive: false)
     }
   }
 

@@ -244,7 +244,7 @@ struct JiraIssueView: View {
           Image(systemName: "arrow.up")
         }
         .accessibilityLabel("Send")
-        .buttonStyle(.glassProminent)
+        .glassButton(prominent: true)
         .foregroundStyle(Palette.onAccent)
         .buttonBorderShape(.circle)
         .tint(Palette.accent)

@@ -56,14 +56,14 @@ struct InputSheet: View {
       VStack(spacing: 20) {
         HStack {
           Button("Cancel", systemImage: "xmark") { dismiss() }
-            .buttonStyle(.glass)
+            .glassButton()
 
           Spacer()
           Text(title).font(.headline).foregroundStyle(Palette.text)
           Spacer()
 
           Button(action, systemImage: "checkmark", action: confirm)
-            .buttonStyle(.glassProminent)
+            .glassButton(prominent: true)
             .tint(Palette.accent)
             .disabled(!takes)
         }

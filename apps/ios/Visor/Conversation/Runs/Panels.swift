@@ -33,7 +33,7 @@ struct ProgressPanel: View {
       }
       .frame(maxHeight: 460)
       .fixedSize(horizontal: false, vertical: true)
-      .glassEffect(Palette.glass, in: .rect(cornerRadius: 24))
+      .controlGlass(in: .rect(cornerRadius: 24), interactive: false)
     #endif
   }
 }
@@ -107,7 +107,7 @@ struct ProgressSections: View {
           Button("Add a run", systemImage: "plus", action: addRun)
         }
         .font(.footnote.weight(.semibold))
-        .buttonStyle(.glass)
+        .glassButton()
       }
 
       if let run = snapshot.council?.runs.last {
@@ -194,7 +194,7 @@ struct RunRow: View {
       Text(run.stateLabel).font(.footnote.weight(.medium)).foregroundStyle(stateColor)
 
       if run.carryOn != nil {
-        Button("Carry on") { carrying = true }.font(.footnote.weight(.semibold)).buttonStyle(.glass)
+        Button("Carry on") { carrying = true }.font(.footnote.weight(.semibold)).glassButton()
       }
 
       Menu {
@@ -213,7 +213,7 @@ struct RunRow: View {
         Image(systemName: "ellipsis").frame(width: 32, height: 32)
       }
       .detailSheet(isPresented: $moving) { MoveRunSheet(run: run) }
-      .buttonStyle(.glass)
+      .glassButton()
       .buttonBorderShape(.circle)
       .hint("More")
     }
@@ -495,7 +495,7 @@ struct StageRow: View {
       Spacer()
 
       if current && ticket.status == .approval {
-        Button("Approve", action: approve).fontWeight(.semibold).buttonStyle(.glassProminent)
+        Button("Approve", action: approve).fontWeight(.semibold).glassButton(prominent: true)
       } else if let result, result.skipped, !current {
         Button("Skipped") { showsReason = true }
           .font(.footnote.weight(.medium))

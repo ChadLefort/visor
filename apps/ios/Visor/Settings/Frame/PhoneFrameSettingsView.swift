@@ -220,7 +220,7 @@ struct PhoneFrameSettingsView: View {
       }
       .padding(.horizontal, 16)
       .padding(.vertical, 10)
-      .glassEffect(Palette.glass, in: .capsule)
+      .controlGlass(in: .capsule, interactive: false)
       .padding(.horizontal, 16)
       .padding(.bottom, 6)
     }

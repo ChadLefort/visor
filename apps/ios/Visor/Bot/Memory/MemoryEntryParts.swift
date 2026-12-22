@@ -24,8 +24,8 @@ struct MemoryEntryRow: View {
       status
 
       HStack {
-        if entry.flagged { Button("Keep", action: keep).buttonStyle(.glassProminent) }
-        Button("Edit", action: edit).buttonStyle(.glass)
+        if entry.flagged { Button("Keep", action: keep).glassButton(prominent: true) }
+        Button("Edit", action: edit).glassButton()
       }
       .font(.subheadline.weight(.semibold))
     }

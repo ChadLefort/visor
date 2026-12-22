@@ -466,7 +466,7 @@ private struct TwoFactorStepView: View {
         }
         .frame(maxWidth: .infinity, minHeight: 30)
       }
-      .buttonStyle(.glassProminent)
+      .glassButton(prominent: true)
       .foregroundStyle(Palette.onAccent)
       .disabled(working || !canVerify)
 
@@ -481,7 +481,7 @@ private struct TwoFactorStepView: View {
           Text(usingBackupCode ? "Use an authenticator code" : "Use a backup code")
             .frame(maxWidth: .infinity, minHeight: 30)
         }
-        .buttonStyle(.glass)
+        .glassButton()
         .disabled(working)
       }
 
@@ -490,7 +490,7 @@ private struct TwoFactorStepView: View {
       } label: {
         Label("Back to sign in", systemImage: "chevron.left").frame(maxWidth: .infinity, minHeight: 30)
       }
-      .buttonStyle(.glass)
+      .glassButton()
       .disabled(working)
     }
     .padding(20)

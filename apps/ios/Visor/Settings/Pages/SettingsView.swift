@@ -325,11 +325,37 @@ struct AppearanceView: View {
       }
       .listRowBackground(Palette.panel)
 
+      GlassSection()
       ConversationLookSection(store: store)
     }
     .listScreen()
     .pageTitle("Appearance")
     .onChange(of: override) { Appearance.update(app.dashboard) }
     .onChange(of: iconFollows) { Appearance.updateIcon(ThemeStore.shared.theme) }
+  }
+}
+
+private struct GlassSection: View {
+  @Environment(\.accessibilityReduceTransparency) private var plain
+
+  var body: some View {
+    @Bindable var glass = GlassLook.shared
+
+    Section {
+      Picker("Glass", selection: $glass.level) {
+        ForEach(GlassLevel.allCases) { Text($0.title).tag($0) }
+      }
+      .pickerStyle(.segmented)
+      .disabled(plain)
+      .accessibilityIdentifier("glass-level")
+    } header: {
+      Text("Glass")
+    } footer: {
+      Text(
+        plain
+          ? "Reduce Transparency is on in the iPhone's Settings, so Visor draws solid."
+          : "How much shows through Visor's buttons, bars and composer. This iPhone only.")
+    }
+    .listRowBackground(Palette.panel)
   }
 }

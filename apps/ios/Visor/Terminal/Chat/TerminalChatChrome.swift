@@ -330,7 +330,7 @@ struct TerminalChatEmpty: View {
 
         if !snapshot.candidates.isEmpty {
           Button("Resume session", action: onPickSession)
-            .buttonStyle(.glass)
+            .glassButton()
             .foregroundStyle(Palette.text)
         }
       case .unsupported:
@@ -338,7 +338,7 @@ struct TerminalChatEmpty: View {
           .font(.subheadline)
           .foregroundStyle(Palette.muted)
         Button("Open Terminal", action: onOpenTerminal)
-          .buttonStyle(.glassProminent)
+          .glassButton(prominent: true)
           .foregroundStyle(Palette.onAccent)
       case .ambiguous:
         Text("Waiting to match this \(name) pane.")
@@ -383,7 +383,7 @@ struct TerminalChatBlockedBar: View {
             .foregroundStyle(Palette.muted)
             .frame(width: 30, height: 30)
         }
-        .buttonStyle(.glass)
+        .glassButton()
         .buttonBorderShape(.circle)
         .accessibilityLabel("Open terminal")
       }
@@ -400,7 +400,7 @@ struct TerminalChatBlockedBar: View {
           onCancel()
         }
         .font(.subheadline.weight(.medium))
-        .buttonStyle(.glass)
+        .glassButton()
         .disabled(acted)
 
         Spacer(minLength: 0)
@@ -412,14 +412,14 @@ struct TerminalChatBlockedBar: View {
           onAllow()
         }
         .font(.subheadline.weight(.semibold))
-        .buttonStyle(.glassProminent)
+        .glassButton(prominent: true)
         .foregroundStyle(Palette.onAccent)
         .disabled(acted)
       }
     }
     .padding(.horizontal, 14)
     .padding(.vertical, 12)
-    .glassEffect(Palette.glass, in: .rect(cornerRadius: 22))
+    .controlGlass(in: .rect(cornerRadius: 22), interactive: false)
     .padding(.horizontal, 12)
     .onAppear { acted = false }
     .onChange(of: revision) { _, _ in acted = false }

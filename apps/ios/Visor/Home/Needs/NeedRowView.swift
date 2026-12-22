@@ -32,7 +32,7 @@ struct NeedRowView: View {
       if let action = row.primary, action.id != NeedRow.Action.done {
         Button(action.label) { app.act(action, on: row) }
           .font(.subheadline.weight(.semibold))
-          .buttonStyle(.glass)
+          .glassButton()
           .controlSize(.small)
           .tint(Palette.accent)
           .padding(.leading, NeedIcon.size + Self.gap)

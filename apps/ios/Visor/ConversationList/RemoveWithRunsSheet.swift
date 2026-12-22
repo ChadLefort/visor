@@ -78,7 +78,7 @@ struct RemoveWithRunsSheet: View {
           Button(role: .destructive, action: remove) {
             Text("Remove").fontWeight(.semibold).frame(maxWidth: .infinity)
           }
-          .buttonStyle(.glassProminent)
+          .glassButton(prominent: true)
           .tint(Palette.red)
           .controlSize(.large)
           .disabled(submission.sending || removable == nil)

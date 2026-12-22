@@ -116,7 +116,7 @@ struct DropStrip: View {
       }
     }
     .padding(10)
-    .glassEffect(.regular, in: .rect(cornerRadius: 24))
+    .controlGlass(in: .rect(cornerRadius: 24), tint: .clear, interactive: false)
     .padding(.horizontal, 16)
     .padding(.bottom, 12)
   }

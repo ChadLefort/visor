@@ -606,7 +606,7 @@ struct LatestButton: View {
         width: Self.size, height: Self.size)
     }
     .foregroundStyle(Palette.text)
-    .glassEffect(Palette.glass.interactive(), in: .circle)
+    .controlGlass(in: .circle)
     .hint("Latest message")
     .transition(.scale.combined(with: .opacity))
   }

@@ -32,7 +32,7 @@ struct TerminalAgentSwitcher: View {
       .foregroundStyle(Palette.text)
       .padding(.horizontal, 11)
       .frame(height: 32)
-      .glassEffect(Palette.glass.interactive(), in: .capsule)
+      .controlGlass(in: .capsule)
     }
     .accessibilityLabel("Agent: \(label)")
   }

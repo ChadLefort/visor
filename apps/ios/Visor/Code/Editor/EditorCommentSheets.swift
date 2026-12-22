@@ -194,7 +194,7 @@ struct CommentThreadView: View {
         }
       }
       .labelStyle(.iconOnly)
-      .buttonStyle(.glassProminent)
+      .glassButton(prominent: true)
       .buttonBorderShape(.circle)
       .tint(Palette.accent)
       .disabled(sending || reply.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)

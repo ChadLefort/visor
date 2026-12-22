@@ -8,7 +8,7 @@ extension View {
           Button(action: action) {
             Text(title).fontWeight(.semibold).frame(maxWidth: .infinity)
           }
-          .buttonStyle(.glassProminent)
+          .glassButton(prominent: true)
           .foregroundStyle(Palette.onAccent)
           .controlSize(.large)
           .disabled(disabled)

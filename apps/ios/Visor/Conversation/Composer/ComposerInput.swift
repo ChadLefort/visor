@@ -17,7 +17,7 @@ struct ComposerInput: View {
         MascotMark().frame(width: 26).frame(width: 48, height: 48).contentShape(.circle)
       }
       .foregroundStyle(Palette.accent)
-      .glassEffect(Palette.glass.interactive(), in: .circle)
+      .controlGlass(in: .circle)
       .accessibilityLabel("Ask Visor")
     }
   }
@@ -42,6 +42,6 @@ struct ComposerInput: View {
       .accessibilityLabel("Dictate")
     }
     .padding(.trailing, 4)
-    .glassEffect(Palette.glass.interactive(), in: .capsule)
+    .controlGlass(in: .capsule)
   }
 }

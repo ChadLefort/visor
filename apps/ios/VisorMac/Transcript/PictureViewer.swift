@@ -307,7 +307,7 @@ private struct PictureChromeBar: View {
     let ready = session.currentImage != nil
     let multiple = session.items.count > 1
     let zoomed = session.zoom > 1.01
-    let level = WindowLook.shared.glass.drawn(plain: plain)
+    let level = GlassLook.shared.level.drawn(plain: plain)
 
     HStack(spacing: 2) {
       barButton("Close", symbol: "xmark", keys: PictureKeys.close) { lightbox.close() }

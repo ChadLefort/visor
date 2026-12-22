@@ -49,6 +49,6 @@ struct SearchInBar<Field: View>: ViewModifier {
       .font(.body.weight(.semibold))
       .foregroundStyle(Palette.text)
       .frame(width: 44, height: 44)
-      .glassEffect(Palette.glass.interactive(), in: .circle)
+      .controlGlass(in: .circle)
   }
 }

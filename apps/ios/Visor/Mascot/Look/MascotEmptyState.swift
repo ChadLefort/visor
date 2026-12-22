@@ -33,7 +33,7 @@ struct MascotEmptyState: View {
           }
         }
         .fontWeight(.semibold)
-        .buttonStyle(.glassProminent)
+        .glassButton(prominent: true)
         .tint(Palette.accent)
         .padding(.top, 8)
       }

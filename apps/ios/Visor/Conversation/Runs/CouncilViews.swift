@@ -21,7 +21,7 @@ struct CouncilSection: View {
         } label: {
           Image(systemName: "ellipsis").frame(width: 32, height: 32)
         }
-        .buttonStyle(.glass)
+        .glassButton()
         .buttonBorderShape(.circle)
         .hint("More for the \(run.council) council")
         .confirmationDialog("Stop the \(run.council) council?", isPresented: $stopping, titleVisibility: .visible) {

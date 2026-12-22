@@ -241,7 +241,7 @@ private struct ConversationTitlePill: View {
     .padding(.horizontal, 18)
     .padding(.vertical, 6)
     .frame(maxWidth: 250)
-    .glassEffect(Palette.glass.interactive(), in: .capsule)
+    .controlGlass(in: .capsule)
   }
 
   private func subtitle(_ ticket: Ticket) -> String {

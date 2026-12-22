@@ -335,7 +335,7 @@ private struct TerminalContent: View {
       .font(.footnote.weight(.medium))
       .padding(.horizontal, 14)
       .padding(.vertical, 8)
-      .glassEffect(Palette.glass, in: .capsule)
+      .controlGlass(in: .capsule, interactive: false)
       .padding(.top, 8)
     }
   }

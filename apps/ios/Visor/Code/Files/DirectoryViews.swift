@@ -115,7 +115,7 @@ struct DirectoryView: View {
             .disabled(git.status.value.map { $0.staged.isEmpty && $0.unstaged.isEmpty } ?? true)
 
           Button("Commit", systemImage: "checkmark.circle") { git.composingCommit = true }
-            .buttonStyle(.glassProminent)
+            .glassButton(prominent: true)
             .disabled(git.status.value?.staged.isEmpty ?? true)
             .accessibilityIdentifier("git-commit")
         }

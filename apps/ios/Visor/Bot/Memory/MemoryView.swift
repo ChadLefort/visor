@@ -153,7 +153,7 @@ private struct MemoryReviewSection: View {
           }
           .disabled(review.running || starting)
         }
-        .buttonStyle(.glass)
+        .glassButton()
       }
       .listRowBackground(Palette.panel)
     }

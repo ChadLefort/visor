@@ -76,7 +76,7 @@ struct RexQuickSelect: View {
     }
     .padding(.horizontal, breakingOut ? 20 : 16)
     .padding(.vertical, breakingOut ? 12 : 8)
-    .glassEffect(Palette.glass, in: .capsule)
+    .controlGlass(in: .capsule, interactive: false)
     .contentShape(.contextMenuPreview, .capsule)
     .rexDropRow(.session(current), drag: drag, cornerRadius: 24, workspace: deck.workspace, on: deck.target)
     .rexSessionMenu(current, workspace: deck.workspace, on: deck.target)

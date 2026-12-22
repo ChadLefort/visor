@@ -72,7 +72,7 @@ struct ImageMarkupView: View {
       }
     }
     .padding(4)
-    .glassEffect(Palette.glass, in: .capsule)
+    .controlGlass(in: .capsule, interactive: false)
     .padding(.bottom, 8)
   }
 

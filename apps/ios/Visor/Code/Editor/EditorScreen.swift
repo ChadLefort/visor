@@ -55,7 +55,7 @@ struct EditorScreen: View {
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 4)
-        .glassEffect(Palette.glass.interactive(), in: .capsule)
+        .controlGlass(in: .capsule)
         .padding(.bottom, 52)
         .transition(.move(edge: .bottom).combined(with: .opacity))
         .sensoryFeedback(.selection, trigger: editor.selected)

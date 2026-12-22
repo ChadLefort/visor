@@ -353,7 +353,7 @@ struct SendButton: View {
       Image(systemName: "arrow.up").font(ChatFont.body.weight(.semibold))
         .frame(width: ComposerLook.send.width, height: ComposerLook.send.height)
     }
-    .buttonStyle(.glassProminent)
+    .glassButton(prominent: true)
     .buttonBorderShape(.circle)
     .tint(enabled ? Palette.accent : Palette.panelLight)
     .foregroundStyle(enabled ? Palette.onAccent : Palette.dim)
@@ -375,7 +375,7 @@ struct StopButton: View {
       Image(systemName: "stop.fill").font(ChatFont.caption.weight(.bold))
         .frame(width: ComposerLook.send.width, height: ComposerLook.send.height)
     }
-    .buttonStyle(.glassProminent)
+    .glassButton(prominent: true)
     .buttonBorderShape(.circle)
     .tint(Palette.panelLight)
     .foregroundStyle(Palette.text)

@@ -43,7 +43,7 @@ struct CouncilOutcome: View {
       HStack {
         Text("Manual waits here.").font(.footnote).foregroundStyle(Palette.dim)
         Spacer()
-        Button("Apply", action: apply).buttonStyle(.glassProminent).disabled(run.decision?.state == "running")
+        Button("Apply", action: apply).glassButton(prominent: true).disabled(run.decision?.state == "running")
       }
     }
     .padding(12)
@@ -81,11 +81,11 @@ struct CouncilProposalCard: View {
             try await $0.startCouncil(proposal, in: key)
           }
         }
-        .buttonStyle(.glassProminent)
+        .glassButton(prominent: true)
         .disabled(!proposal.problems.isEmpty)
 
         Button("Dismiss") { dismissing = true }
-          .buttonStyle(.glass)
+          .glassButton()
           .confirmationDialog(
             "Dismiss the \(proposal.council) council?", isPresented: $dismissing, titleVisibility: .visible
           ) {

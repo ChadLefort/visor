@@ -150,20 +150,20 @@ struct GitOperationBanner: View {
       HStack(spacing: 8) {
         if operation.conflicts.isEmpty {
           Button("Continue") { Task { await git.ask(.continue, client) } }
-            .buttonStyle(.glassProminent)
+            .glassButton(prominent: true)
         } else {
           Button("Ask Visor to resolve", systemImage: "sparkles") {
             Task { await git.askVisor(.resolve, client) }
           }
-          .buttonStyle(.glassProminent)
+          .glassButton(prominent: true)
 
           Button("Continue") {}
-            .buttonStyle(.glass)
+            .glassButton()
             .disabled(true)
         }
 
         Button("Abort", role: .destructive) { Task { await git.ask(.abort, client) } }
-          .buttonStyle(.glass)
+          .glassButton()
       }
       .controlSize(.small)
       .disabled(git.working)

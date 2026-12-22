@@ -188,7 +188,7 @@ struct CalendarView: View {
           Text("Today").font(.subheadline.weight(.semibold)).foregroundStyle(Palette.accent)
             .padding(.horizontal, 14)
             .padding(.vertical, 7)
-            .glassEffect(Palette.glass.interactive(), in: .capsule)
+            .controlGlass(in: .capsule)
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("calendar-today")

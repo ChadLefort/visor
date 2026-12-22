@@ -123,7 +123,7 @@ struct TicketPlaces: View {
       .font(.subheadline.weight(.semibold))
       .foregroundStyle(tint)
     }
-    .buttonStyle(.glass)
+    .glassButton()
     .tint(tint)
   }
 }

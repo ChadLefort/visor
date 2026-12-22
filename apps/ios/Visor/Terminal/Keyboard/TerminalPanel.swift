@@ -59,7 +59,7 @@ struct TerminalSnippetsPanel: View {
       }
     }
     .padding(14)
-    .glassEffect(Palette.glass, in: .rect(cornerRadius: 30))
+    .controlGlass(in: .rect(cornerRadius: 30), interactive: false)
     .padding(.horizontal, 8)
     .sheet(item: $adding) { group in SnippetsSheet(snippets: app.terminals.snippets, adding: group) }
     .task { await app.terminals.agents.load(host.client) }

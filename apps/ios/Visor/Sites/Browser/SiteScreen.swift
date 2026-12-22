@@ -62,10 +62,10 @@ private struct SitePage: View {
                   UIApplication.shared.open(settings)
                 }
               }
-              .buttonStyle(.glassProminent)
+              .glassButton(prominent: true)
             }
 
-            Button("Try again") { browser.reload() }.buttonStyle(.glass)
+            Button("Try again") { browser.reload() }.glassButton()
           }
           .background(Palette.bg)
         }
@@ -184,7 +184,7 @@ private struct AddressField: View {
         .font(.mono(13))
         .padding(.horizontal, 12)
         .frame(maxWidth: .infinity, minHeight: 36)
-        .glassEffect(Palette.glass, in: .capsule)
+        .controlGlass(in: .capsule, interactive: false)
         .accessibilityIdentifier("site-address")
         .onSubmit {
           if browser.go(typed) {
@@ -205,7 +205,7 @@ private struct AddressField: View {
         browser.typing = nil
         browser.starting = false
       }
-      .buttonStyle(.glass)
+      .glassButton()
     }
     .padding(.horizontal, 12)
     .padding(.vertical, 6)

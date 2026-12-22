@@ -40,7 +40,7 @@ struct AssignedTicketRow: View {
         } label: {
           Label(starting ? "Starting…" : "Start", systemImage: "play.fill").fontWeight(.semibold)
         }
-        .buttonStyle(.glassProminent)
+        .glassButton(prominent: true)
         .foregroundStyle(Palette.onAccent)
         .tint(Palette.accent)
         .disabled(starting)

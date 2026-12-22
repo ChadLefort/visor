@@ -18,7 +18,7 @@ struct MascotButton: View {
     MascotMark(halo: 0)
       .frame(width: 36, height: 36)
       .frame(width: Self.side, height: Self.side)
-      .glassEffect(Palette.glass, in: .circle)
+      .controlGlass(in: .circle, interactive: false)
       .scaleEffect(touching && !reduceMotion ? 1.08 : 1)
       .animation(.snappy, value: touching)
       .contentShape(.circle)

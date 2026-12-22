@@ -215,7 +215,7 @@ struct QuestionPrompt: View {
         .font(ChatFont.subheadline.weight(.semibold))
         .frame(maxWidth: .infinity, minHeight: 34)
     }
-    .buttonStyle(.glassProminent)
+    .glassButton(prominent: true)
     .foregroundStyle(Palette.onAccent)
     .disabled(!enabled)
     .opacity(enabled ? 1 : 0.5)

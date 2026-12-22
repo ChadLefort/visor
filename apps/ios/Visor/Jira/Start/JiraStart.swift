@@ -36,7 +36,7 @@ struct JiraStartControls: View {
         }
         .fontWeight(.semibold)
       }
-      .buttonStyle(.glassProminent)
+      .glassButton(prominent: true)
       .foregroundStyle(Palette.onAccent)
       .tint(Palette.accent)
       .disabled(starting)
