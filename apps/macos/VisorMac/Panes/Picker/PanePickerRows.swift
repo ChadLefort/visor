@@ -15,6 +15,19 @@ struct PanePickerHeading: View {
   }
 }
 
+/// Keeps its own hover, so the pointer redraws the row it is over and not the picker.
+struct PanePickerButton<Label: View>: View {
+  let action: () -> Void
+  @ViewBuilder let label: (Bool) -> Label
+  @State private var hovered = false
+
+  var body: some View {
+    Button(action: action) { label(hovered) }
+      .buttonStyle(.plain)
+      .onHover { hovered = $0 }
+  }
+}
+
 struct PanePickerRow: View {
   static let height = 36.0
 

@@ -3,62 +3,92 @@ import SwiftUI
 import VisorKit
 
 struct PanePicker: View {
-  private static let tiled: CGFloat = 480
-  private static let hinted: CGFloat = 500
-  private static let roomy = CGSize(width: 360, height: 300)
-
   let model: PaneModel
   let focused: Bool
   @Environment(AppModel.self) private var app
-  @Environment(Keyboard.self) private var keyboard
-  @Environment(PaneStore.self) private var store
-  @State private var size = CGSize.zero
-  @State private var query = ""
-  @State private var selected = ""
-  @State private var column = 0
-  @State private var hovered: String?
+  @State private var room = PanePickerRoom()
+  @State private var state = PanePickerState()
   @State private var search = PaletteSearch()
-  @State private var detached: [PaneShell] = []
   @State private var rexMachines = MacRexMachines()
-  @State private var creatingRex: String?
-  @State private var opened = false
-  @FocusState private var typing: Bool
 
   var body: some View {
     Group {
-      if focused { picker } else { PaneWaiting(reason: model.gone) }
+      if focused {
+        PanePickerChoices(
+          model: model, sections: sections, room: room, state: state, search: search, rexMachines: rexMachines)
+      } else {
+        PaneWaiting(reason: model.gone)
+      }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .onChange(of: focused) { _, now in
-      if !now { opened = false }
+      if !now { state.opened = false }
     }
-    .onGeometryChange(for: CGSize.self) {
-      $0.size
+    .onGeometryChange(for: PanePickerRoom.self) {
+      PanePickerRoom($0.size)
     } action: {
-      size = $0
+      room = $0
     }
   }
 
-  private var term: String { String(query.drop { $0 == " " || $0 == "#" }) }
+  private var sections: [PanePickerSection] {
+    PanePickerSource(
+      app: app, pane: model, query: state.term, search: search, detached: state.detached,
+      machines: rexMachines.machines
+    )
+    .sections
+  }
+}
 
-  private var small: Bool { size.width < Self.roomy.width || size.height < Self.roomy.height }
+@Observable
+private final class PanePickerState {
+  var query = ""
+  var selected = ""
+  var column = 0
+  var opened = false
+  var detached: [PaneShell] = []
+  var creatingRex: String?
+
+  var term: String { String(query.drop { $0 == " " || $0 == "#" }) }
+}
+
+nonisolated private struct PanePickerRoom: Equatable, Sendable {
+  var small = true
+  var tiled = false
+  var hinted = false
+
+  init() {}
+
+  init(_ size: CGSize) {
+    small = size.width < 360 || size.height < 300
+    tiled = size.width >= 480
+    hinted = size.width >= 500
+  }
+}
+
+private struct PanePickerChoices: View {
+  let model: PaneModel
+  let sections: [PanePickerSection]
+  let room: PanePickerRoom
+  @Bindable var state: PanePickerState
+  let search: PaletteSearch
+  let rexMachines: MacRexMachines
+  @Environment(AppModel.self) private var app
+  @Environment(Keyboard.self) private var keyboard
+  @Environment(PaneStore.self) private var store
+  @FocusState private var typing: Bool
 
   private var covered: Bool {
     PaneMap.shared.open || app.paletteOpen || keyboard.guideOpen || app.compose != nil
       || store.renamingTab != nil
   }
 
-  private var picker: some View {
-    let shown = Shown(
-      sections: PanePickerSource(
-        app: app, pane: model, query: term, search: search, detached: detached, machines: rexMachines.machines
-      )
-      .sections,
-      tiled: term.isEmpty && size.width >= Self.tiled)
-    let current = shown.entries.first { $0.id == selected } ?? shown.entries.first
-    let waiting = small && query.isEmpty && !opened && !model.replacing
+  var body: some View {
+    let shown = Shown(sections: sections, tiled: state.term.isEmpty && room.tiled)
+    let current = shown.entries.first { $0.id == state.selected } ?? shown.entries.first
+    let waiting = room.small && state.query.isEmpty && !state.opened && !model.replacing
 
-    return VStack(alignment: .leading, spacing: 0) {
+    VStack(alignment: .leading, spacing: 0) {
       field(shown, current: current)
         .frame(height: waiting ? 1 : nil, alignment: .top)
         .clipped()
@@ -69,7 +99,7 @@ struct PanePicker: View {
         PaneWaiting(reason: model.gone)
           .contentShape(.rect)
           .onTapGesture {
-            opened = true
+            state.opened = true
             typing = true
           }
       } else {
@@ -80,8 +110,8 @@ struct PanePicker: View {
 
         list(shown, current: current)
 
-        if !small {
-          PanePickerBar(origin: model.origin, replacing: model.replacing, wide: size.width >= Self.hinted) {
+        if !room.small {
+          PanePickerBar(origin: model.origin, replacing: model.replacing, wide: room.hinted) {
             if let current { open(current) }
           } cancel: {
             cancel()
@@ -91,35 +121,35 @@ struct PanePicker: View {
     }
     .onAppear {
       typing = !covered
-      model.choosing = model.replacing || !query.isEmpty
+      model.choosing = model.replacing || !state.query.isEmpty
     }
     .task {
       async let shells = store.detachedShells()
       async let loadRex: Void = rexMachines.load(app)
-      detached = await shells
+      state.detached = await shells
       await loadRex
     }
-    .task(id: term) { await search.run(term, app: app) }
-    .onChange(of: query) {
-      selected = ""
-      model.choosing = model.replacing || !query.isEmpty
+    .task(id: state.term) { await search.run(state.term, app: app) }
+    .onChange(of: state.query) {
+      state.selected = ""
+      model.choosing = model.replacing || !state.query.isEmpty
     }
     .onDisappear { model.choosing = false }
   }
 
   private func field(_ shown: Shown, current: PanePickerEntry?) -> some View {
     DeskSearchField(
-      prompt: "What goes in this pane?", text: $query, width: nil, height: 44,
+      prompt: "What goes in this pane?", text: $state.query, width: nil, height: 44,
       registration: TextVimRegistration(
         kind: .picker, multiline: false, styled: true,
         onPickerMove: { move, count in pickerMove(move, count: count, shown: shown, from: current) },
-        onPickerClose: { if query.isEmpty { cancel() } else { query = "" } })
+        onPickerClose: { if state.query.isEmpty { cancel() } else { state.query = "" } })
     )
     .tint(Palette.accent)
     .focused($typing)
     .autocorrectionDisabled()
     .onKeyPress { press in pressed(press, shown, current: current) }
-    .background { PickerFieldFocus(active: focused && !covered) { typing = true } }
+    .background { PickerFieldFocus(active: !covered) { typing = true } }
     .accessibilityAddTraits(.isSearchField)
     .padding(.horizontal, 18 - ToolbarButtonStyle.itemGap)
     .padding(.top, 18)
@@ -136,8 +166,8 @@ struct PanePicker: View {
     switch move {
     case .down: _ = step(steps, shown, from: current)
     case .up: _ = step(-steps, shown, from: current)
-    case .first: selected = entries[min(max(steps - 1, 0), entries.count - 1)].id
-    case .last: selected = entries[count.map { min(max($0 - 1, 0), entries.count - 1) } ?? (entries.count - 1)].id
+    case .first: state.selected = entries[min(max(steps - 1, 0), entries.count - 1)].id
+    case .last: state.selected = entries[count.map { min(max($0 - 1, 0), entries.count - 1) } ?? (entries.count - 1)].id
     }
   }
 
@@ -146,15 +176,16 @@ struct PanePicker: View {
       ScrollView {
         VStack(alignment: .leading, spacing: 0) {
           if shown.sections.isEmpty {
-            Text("Nothing matches \(term)").font(.system(size: 13)).foregroundStyle(Palette.dim)
+            Text("Nothing matches \(state.term)").font(.system(size: 13)).foregroundStyle(Palette.dim)
               .padding(.horizontal, 18).padding(.top, 4)
           }
 
           ForEach(shown.sections) { section in
             if section.title == PanePickerSource.rexTitle {
               PanePickerRexSection(
-                groups: section.rex, query: term, results: PaletteResults(app: app, query: term, search: search),
-                selected: current?.id, hovered: $hovered, creating: creatingRex,
+                groups: section.rex, query: state.term,
+                results: PaletteResults(app: app, query: state.term, search: search),
+                selected: current?.id, creating: state.creatingRex,
                 open: { open($0) },
                 newSession: { createRexSession(on: $0) },
                 newWindow: { createRexWindow(on: $0, in: $1) }
@@ -169,7 +200,7 @@ struct PanePicker: View {
               }
 
               if shown.tiled, section.title == PanePickerSource.places {
-                PanePlaceGrid(entries: section.entries, selected: current?.id, hovered: $hovered) { open($0) }
+                PanePlaceGrid(entries: section.entries, selected: current?.id) { open($0) }
                   .padding(.horizontal, 18)
                   .padding(.top, 10)
                   .padding(.bottom, 4)
@@ -189,19 +220,16 @@ struct PanePicker: View {
   }
 
   private func rows(_ entries: [PanePickerEntry], current: PanePickerEntry?) -> some View {
-    let results = PaletteResults(app: app, query: term, search: search)
+    let results = PaletteResults(app: app, query: state.term, search: search)
 
     return VStack(spacing: 0) {
       ForEach(entries) { entry in
-        Button {
+        PanePickerButton {
           open(entry)
-        } label: {
-          PanePickerRow(
-            entry: entry, title: results.lit(entry.title), lit: entry.id == current?.id || entry.id == hovered)
+        } label: { hovered in
+          PanePickerRow(entry: entry, title: results.lit(entry.title), lit: hovered || entry.id == current?.id)
         }
-        .buttonStyle(.plain)
         .disabled(!entry.offered)
-        .onHover { hovered = $0 ? entry.id : hovered == entry.id ? nil : hovered }
         .contextMenu {
           if let end = entry.end {
             Button("End terminal", role: .destructive) { endShell(end) }
@@ -217,7 +245,7 @@ struct PanePicker: View {
   private func endShell(_ end: @escaping () async -> Void) {
     Task {
       await end()
-      detached = await store.detachedShells()
+      state.detached = await store.detachedShells()
     }
   }
 
@@ -228,7 +256,7 @@ struct PanePicker: View {
 
     switch press.key {
     case .escape:
-      if query.isEmpty { cancel() } else { query = "" }
+      if state.query.isEmpty { cancel() } else { state.query = "" }
     case .return:
       if let current { open(current, staying: press.modifiers.contains(.command)) }
     case .tab:
@@ -250,7 +278,7 @@ struct PanePicker: View {
         return step(-1, shown, from: current)
       }
 
-      guard query.isEmpty, press.modifiers.isEmpty,
+      guard state.query.isEmpty, press.modifiers.isEmpty,
         let entry = shown.entries.first(where: { $0.digit == press.characters })
       else { return .ignored }
 
@@ -267,7 +295,7 @@ struct PanePicker: View {
       return .handled
     }
 
-    selected = entries[at + by].id
+    state.selected = entries[at + by].id
 
     return .handled
   }
@@ -283,9 +311,9 @@ struct PanePicker: View {
       let to = (rows.firstIndex { $0.id == current?.id } ?? 0) + (side == .up ? -1 : 1)
 
       if rows.indices.contains(to) {
-        selected = rows[to].id
+        state.selected = rows[to].id
       } else if to < 0, let tile = lowest(tiles) {
-        selected = tile.id
+        state.selected = tile.id
       }
 
       return .handled
@@ -297,10 +325,10 @@ struct PanePicker: View {
     while tiles.indices.contains(to), !tiles[to].offered { to += stride }
 
     if tiles.indices.contains(to) {
-      selected = tiles[to].id
-      column = to % columns
+      state.selected = tiles[to].id
+      state.column = to % columns
     } else if side == .down, let first = shown.rows.first {
-      selected = first.id
+      state.selected = first.id
     }
 
     return .handled
@@ -310,15 +338,15 @@ struct PanePicker: View {
     let columns = PanePlaceGrid.columns
     let start = (max(tiles.count, 1) - 1) / columns * columns
 
-    return tiles.indices.contains(start + column) && tiles[start + column].offered
-      ? tiles[start + column] : tiles.last(where: \.offered)
+    return tiles.indices.contains(start + state.column) && tiles[start + state.column].offered
+      ? tiles[start + state.column] : tiles.last(where: \.offered)
   }
 
   private func swap(_ shown: Shown, from current: PanePickerEntry?, backwards: Bool) {
     if shown.tiled {
       let onTiles = shown.tiles.contains { $0.id == current?.id }
 
-      if let next = onTiles ? shown.rows.first : shown.tiles.first(where: \.offered) { selected = next.id }
+      if let next = onTiles ? shown.rows.first : shown.tiles.first(where: \.offered) { state.selected = next.id }
 
       return
     }
@@ -329,7 +357,7 @@ struct PanePicker: View {
 
     let next = (at + (backwards ? -1 : 1) + groups.count) % groups.count
 
-    selected = groups[next][0].id
+    state.selected = groups[next][0].id
   }
 
   // MARK: Opening
@@ -337,11 +365,11 @@ struct PanePicker: View {
   private func createRexSession(on machine: MacRexMachine) {
     let busyID = "session:\(machine.id)"
 
-    guard creatingRex == nil else { return }
+    guard state.creatingRex == nil else { return }
 
-    creatingRex = busyID
+    state.creatingRex = busyID
     Task {
-      defer { if creatingRex == busyID { creatingRex = nil } }
+      defer { if state.creatingRex == busyID { state.creatingRex = nil } }
 
       do {
         guard let created = try await MacRexMachines.createSession(on: machine, app: app) else { return }
@@ -356,11 +384,11 @@ struct PanePicker: View {
   private func createRexWindow(on machine: MacRexMachine, in session: RexSessions.Session) {
     let busyID = "window:\(machine.id):\(session.id)"
 
-    guard creatingRex == nil else { return }
+    guard state.creatingRex == nil else { return }
 
-    creatingRex = busyID
+    state.creatingRex = busyID
     Task {
-      defer { if creatingRex == busyID { creatingRex = nil } }
+      defer { if state.creatingRex == busyID { state.creatingRex = nil } }
 
       do {
         guard let window = try await MacRexMachines.createWindow(in: session, on: machine, app: app) else { return }
@@ -397,8 +425,8 @@ struct PanePicker: View {
       store.keepContent(model.id)
     } else if model.origin != nil {
       store.cancelSplit(model.id)
-    } else if opened {
-      opened = false
+    } else if state.opened {
+      state.opened = false
     }
   }
 

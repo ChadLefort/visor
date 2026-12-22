@@ -30,7 +30,6 @@ struct PanePickerRexSection: View {
   let query: String
   let results: PaletteResults
   let selected: String?
-  @Binding var hovered: String?
   let creating: String?
   let open: (PanePickerEntry) -> Void
   let newSession: (MacRexMachine) -> Void
@@ -66,15 +65,12 @@ struct PanePickerRexSection: View {
             sessionRow(group.machine, sessionGroup.session)
 
             ForEach(sessionGroup.windows) { item in
-              Button {
+              PanePickerButton {
                 open(item.entry)
-              } label: {
+              } label: { hovered in
                 RexWindowPickerRow(
-                  window: item.window, title: results.lit(item.name),
-                  lit: item.id == selected || item.id == hovered)
+                  window: item.window, title: results.lit(item.name), lit: hovered || item.id == selected)
               }
-              .buttonStyle(.plain)
-              .onHover { hovered = $0 ? item.id : hovered == item.id ? nil : hovered }
               .id(item.id)
             }
           }

@@ -80,24 +80,32 @@ struct PanePickerSource {
     let visible = store.shown.panes + store.floating.map(\.pane)
     let showing = Set(
       visible.compactMap { store.models[$0] }.compactMap { app.pages(in: $0).last.flatMap(PaneRoutes.path) })
-    let chats = (app.dashboard?.conversations ?? []).filter { !$0.isArchived }.newestFirst
-      .compactMap { app.recent(.conversation($0.key)) }
     var seen = showing
+    var rows = Array(PaneRecents.shared.items.filter { seen.insert($0.path).inserted }.prefix(Self.recentRows))
 
-    return (PaneRecents.shared.items + chats).filter { seen.insert($0.path).inserted }.prefix(Self.recentRows)
-      .map { recent in
-        let route = PaneRoutes.route(recent.path)
-        let live = route.flatMap { app.recent($0) }
+    if rows.count < Self.recentRows {
+      for chat in (app.dashboard?.conversations ?? []).filter({ !$0.isArchived }).newestFirst {
+        guard let recent = app.recent(.conversation(chat.key)), seen.insert(recent.path).inserted else { continue }
 
-        return PanePickerEntry(
-          id: "recent:\(recent.path)", title: live?.title ?? recent.title, kind: recent.kind,
-          mark: .icon(Self.icon(for: route))
-        ) {
-          let pages = Self.pages(for: recent.path, route: route, app: app)
+        rows.append(recent)
 
-          if !pages.isEmpty { PaneStore.shared.fill(pane.id, with: pages) }
-        }
+        if rows.count == Self.recentRows { break }
       }
+    }
+
+    return rows.map { recent in
+      let route = PaneRoutes.route(recent.path)
+      let live = route.flatMap { app.recent($0) }
+
+      return PanePickerEntry(
+        id: "recent:\(recent.path)", title: live?.title ?? recent.title, kind: recent.kind,
+        mark: .icon(Self.icon(for: route))
+      ) {
+        let pages = Self.pages(for: recent.path, route: route, app: app)
+
+        if !pages.isEmpty { PaneStore.shared.fill(pane.id, with: pages) }
+      }
+    }
   }
 
   private static func icon(for route: Route?) -> Image {
