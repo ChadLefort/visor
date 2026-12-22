@@ -1,5 +1,6 @@
 import { DEFAULT_SEARCH_ENGINE, SEARCH_ENGINES } from '@visor/shared/browser/search-engine';
-import { ChevronDown } from 'lucide-react';
+import { SearchEngineIcon } from '@visor/ui/marks/SearchEngineIcon';
+import { Check, ChevronDown } from 'lucide-react';
 import type { FC } from 'react';
 import {
   Button,
@@ -44,14 +45,27 @@ export const SearchEngineSelect: FC<SearchEngineSelectProps> = ({ disabled }) =>
     >
       <Label>{SEARCH_ENGINE_LABEL}</Label>
       <Button className="select-trigger">
-        <SelectValue />
+        <SelectValue>
+          {() => (
+            <>
+              <SearchEngineIcon engine={engine.id} />
+              <span className="option-label">{engine.name}</span>
+            </>
+          )}
+        </SelectValue>
         <ChevronDown size={16} aria-hidden="true" />
       </Button>
       <Popover className="popover">
         <ListBox>
           {SEARCH_ENGINES.map(({ id, name }) => (
-            <ListBoxItem key={id} id={id}>
-              {name}
+            <ListBoxItem key={id} id={id} textValue={name}>
+              {({ isSelected }) => (
+                <>
+                  <SearchEngineIcon engine={id} />
+                  <span className="option-label">{name}</span>
+                  {isSelected && <Check size={16} aria-hidden="true" />}
+                </>
+              )}
             </ListBoxItem>
           ))}
         </ListBox>
