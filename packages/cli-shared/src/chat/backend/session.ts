@@ -9,7 +9,7 @@ export type Session = { origin: string; cookie: string };
 
 // oxlint-disable-next-line visor/comments -- what visor printed before it had this command
 // An older Visor answers a command it doesn't have with the ones it does.
-const UNKNOWN_COMMAND = 'Expected start, status';
+const UNKNOWN_COMMAND = 'Expected start,';
 
 const signInError = (error: unknown) => {
   if (!(error instanceof ExecaError)) return error;
