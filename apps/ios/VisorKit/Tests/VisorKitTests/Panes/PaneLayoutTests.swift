@@ -49,6 +49,26 @@ struct PaneLayoutTests {
     #expect(split.focused == new)
   }
 
+  @Test func aSplitGivesTheNewPaneTheShareItIsAskedFor() throws {
+    let new = PaneID("new")
+    let alone = PaneWorkspace(pane: chat)
+    let below = try #require(alone.splitting(chat, .down, share: 0.35, new: new, in: board))
+    let above = try #require(alone.splitting(chat, .up, share: 0.35, new: new, in: board))
+    let nested = try #require(
+      mainBoard.splitting(todos, .down, share: 0.35, new: new, in: board.insetBy(dx: 0, dy: -600)))
+
+    #expect(below.root == .split(axis: .column, children: [.leaf(chat), .leaf(new)], shares: [0.65, 0.35]))
+    #expect(above.root == .split(axis: .column, children: [.leaf(new), .leaf(chat)], shares: [0.35, 0.65]))
+
+    guard case .split(.row, let columns, _) = nested.root, case .split(.column, _, let shares) = columns[1] else {
+      Issue.record("the side column is gone")
+
+      return
+    }
+
+    #expect(abs(shares[0] - 360.0 / 808 * 0.65) < 0.000_01 && abs(shares[1] - 360.0 / 808 * 0.35) < 0.000_01)
+  }
+
   @Test func aSplitAcrossItsParentsAxisNestsAPair() throws {
     let new = PaneID("new")
     let split = try #require(

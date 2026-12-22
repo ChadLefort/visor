@@ -3,7 +3,7 @@ import Observation
 import VisorKit
 
 extension PaneStore {
-  private static let besideWidth = 900.0
+  private static let toolsShare = 0.35
 
   func toolsPane(of session: BrowserSession) -> PaneID? {
     models.values.first { $0.tools?.session === session }?.id
@@ -44,10 +44,11 @@ extension PaneStore {
     } else {
       let browser = active.id
       let anchor = floats(browser) ? shown.focused : browser
-      let width = shown.frames(in: bounds).panes[anchor]?.width ?? bounds.width
-      let (side, other): (PaneSide, PaneSide) = width >= Self.besideWidth ? (.right, .down) : (.down, .right)
 
-      guard let pane = open(side, beside: anchor) ?? open(other, beside: anchor) else { return NSSound.beep() }
+      guard
+        let pane = open(.down, beside: anchor, share: Self.toolsShare) ?? open(.down, beside: anchor)
+          ?? open(.right, beside: anchor)
+      else { return NSSound.beep() }
 
       models[pane]?.show(BrowserToolsModel(session: session, browser: browser))
       followBrowser(of: pane)

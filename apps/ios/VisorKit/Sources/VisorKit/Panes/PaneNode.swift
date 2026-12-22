@@ -62,26 +62,28 @@ public indirect enum PaneNode: Codable, Equatable, Sendable {
       axis: axis, children: flat.map(\.0), shares: flat.map { ($1 / total * 1_000_000).rounded() / 1_000_000 })
   }
 
-  func inserting(_ new: PaneID, beside target: PaneID, _ side: PaneSide) -> PaneNode {
+  /// `share` is the part of the target's room that the new pane takes.
+  func inserting(_ new: PaneID, beside target: PaneID, _ side: PaneSide, share: Double = 0.5) -> PaneNode {
     switch self {
     case .leaf(target):
       let pair: [PaneNode] = side.leading ? [.leaf(new), self] : [self, .leaf(new)]
 
-      return .split(axis: side.axis, children: pair, shares: [0.5, 0.5])
+      return .split(axis: side.axis, children: pair, shares: side.leading ? [share, 1 - share] : [1 - share, share])
     case .leaf:
       return self
     case .split(let axis, let children, let shares):
       guard axis == side.axis, let index = children.firstIndex(of: .leaf(target)) else {
-        return .split(axis: axis, children: children.map { $0.inserting(new, beside: target, side) }, shares: shares)
+        return .split(
+          axis: axis, children: children.map { $0.inserting(new, beside: target, side, share: share) }, shares: shares)
       }
 
       var nodes = children
       var parts = shares
-      let half = shares[index] / 2
+      let taken = shares[index] * share
 
-      parts[index] = half
+      parts[index] -= taken
       nodes.insert(.leaf(new), at: side.leading ? index : index + 1)
-      parts.insert(half, at: side.leading ? index : index + 1)
+      parts.insert(taken, at: side.leading ? index : index + 1)
 
       return .split(axis: axis, children: nodes, shares: parts)
     }

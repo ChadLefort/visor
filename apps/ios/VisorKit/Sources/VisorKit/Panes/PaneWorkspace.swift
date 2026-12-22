@@ -75,12 +75,14 @@ public struct PaneWorkspace: Codable, Identifiable, Equatable, Sendable {
     if maximized != nil { maximized = pane }
   }
 
-  public func splitting(_ target: PaneID, _ side: PaneSide, new: PaneID, in bounds: CGRect) -> PaneWorkspace? {
+  public func splitting(
+    _ target: PaneID, _ side: PaneSide, share: Double = 0.5, new: PaneID, in bounds: CGRect
+  ) -> PaneWorkspace? {
     guard panes.contains(target), !panes.contains(new), panes.count < PaneLimits.shared.panes else { return nil }
 
     var next = self
 
-    next.root = root.inserting(new, beside: target, side).normalized()
+    next.root = root.inserting(new, beside: target, side, share: share).normalized()
     next.maximized = nil
 
     let frames = next.frames(in: bounds).panes

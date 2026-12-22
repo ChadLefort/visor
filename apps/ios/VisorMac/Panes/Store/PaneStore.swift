@@ -188,12 +188,12 @@ final class PaneStore {
     say("Split \(side.axis == .row ? "right" : "down"). New pane, \(place(of: shown.focused)).")
   }
 
-  func open(_ side: PaneSide, beside target: PaneID, focusing: Bool = true) -> PaneID? {
+  func open(_ side: PaneSide, beside target: PaneID, share: Double = 0.5, focusing: Bool = true) -> PaneID? {
     guard let home = workspaces.first(where: { $0.panes.contains(target) }) else { return nil }
 
     let new = PaneModel(showing: .empty)
 
-    guard var next = home.splitting(target, side, new: new.id, in: bounds) else { return nil }
+    guard var next = home.splitting(target, side, share: share, new: new.id, in: bounds) else { return nil }
 
     if !focusing { next.focus(home.focused) }
 
