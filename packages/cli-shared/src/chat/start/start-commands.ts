@@ -1,4 +1,5 @@
 import type { AgentChoice } from '@visor/shared/chats/conversation';
+import { startPlaceCommands } from '@visor/shared/composer/conversation-commands';
 import { skillCommands, SLASH_COMMANDS } from '@visor/shared/composer/slash-commands';
 import type { SlashCommand } from '@visor/shared/composer/slash-commands';
 import { thinkingCommand } from '@visor/shared/composer/thinking-command';
@@ -18,7 +19,6 @@ type StartCommandOptions = {
   onThinking: (level: ThinkingLevel) => void;
   onShowThinking: (on?: boolean) => void;
   say: (message: string) => void;
-  quit: () => void;
 };
 
 export const startCommands = ({
@@ -29,9 +29,9 @@ export const startCommands = ({
   onThinking,
   onShowThinking,
   say,
-  quit,
 }: StartCommandOptions): SlashCommand[] => {
-  const { open, setLeader } = store.getState();
+  const { open } = store.getState();
+  const inWorktree = where.place.kind === 'worktree';
 
   const forAgent = (chosen: AgentChoice): SlashCommand[] => [
     { name: 'model', ...SLASH_COMMANDS.model, run: () => open('model') },
@@ -48,29 +48,9 @@ export const startCommands = ({
     ...(agent ? forAgent(agent) : []),
     { name: 'resume', ...SLASH_COMMANDS.resume, run: () => open('palette') },
     ...box,
-    { name: 'theme', description: 'Change the theme', run: () => open('theme') },
-    { name: 'keys', description: 'Show the keys', run: () => setLeader(true) },
-    { name: 'quit', description: 'Leave Visor', run: quit },
     { name: 'where', description: 'Choose where this chat runs', run: () => open('where') },
     { name: 'link', description: linkTitle(chatOffer([])), run: () => open('link') },
-    ...(toWorktree && where.place.kind !== 'worktree'
-      ? [
-          {
-            name: 'worktree',
-            description: 'Start this chat in its own worktree',
-            run: toWorktree,
-          },
-        ]
-      : []),
-    ...(where.place.kind === 'worktree'
-      ? [
-          {
-            name: 'folder',
-            description: 'Start this chat in the project directory',
-            run: toFolder,
-          },
-        ]
-      : []),
+    ...startPlaceCommands(inWorktree ? undefined : toWorktree, inWorktree ? toFolder : undefined),
     ...skillCommands(skills, (name, request) => start(skillCommand(name, request))),
   ];
 };

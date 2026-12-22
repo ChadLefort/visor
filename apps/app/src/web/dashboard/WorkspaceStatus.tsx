@@ -1,6 +1,6 @@
 import type { Dashboard } from '@visor/shared/home/dashboard';
+import { displayTime } from '@visor/shared/time/display-time';
 import { IconButton } from '@visor/ui/controls/controls';
-import { displayTime } from '@visor/ui/display-time';
 import { Bone } from '@visor/ui/feedback/Skeleton';
 import { Activity, GitBranch, LogOut, Radio, Search, ShieldCheck } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';

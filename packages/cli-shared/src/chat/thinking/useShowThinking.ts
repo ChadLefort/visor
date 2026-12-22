@@ -12,7 +12,7 @@ export const useShowThinking = (key?: string) => {
   const { toast } = useToast();
 
   return async (on?: boolean) => {
-    const { showThinking } = await changeSettings(chats, (settings) => ({
+    const { showThinking } = await changeSettings(chats, client, (settings) => ({
       showThinking: (on ?? settings.showThinking !== true) || undefined,
     }));
 

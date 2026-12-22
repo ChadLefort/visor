@@ -9,6 +9,8 @@ type WorktreeRemoveProps = {
   onBack: () => void;
 };
 
+const WORKTREES_KEY = ['worktrees'] as const;
+
 export const WorktreeRemove = ({ onBack }: WorktreeRemoveProps) => {
   const { repo, worktreesRoot } = getWorktreePaths(useAppConfig());
 
@@ -17,7 +19,7 @@ export const WorktreeRemove = ({ onBack }: WorktreeRemoveProps) => {
     isFetching: loading,
     refetch,
   } = useQuery({
-    queryKey: ['worktrees', repo, worktreesRoot],
+    queryKey: [...WORKTREES_KEY, repo, worktreesRoot],
     queryFn: () => listWorktrees(repo, worktreesRoot),
   });
 

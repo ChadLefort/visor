@@ -1,3 +1,5 @@
+import { API_PATHS } from '@visor/shared/api/api-paths';
+import { withQuery } from '@visor/shared/api/route-path';
 import { mentionInstances } from '@visor/shared/composer/mentions';
 import { LinkViewSchema } from '@visor/shared/link/link';
 import { UNASKED_INSTANCE } from '@visor/shared/workflow/orchestration';
@@ -19,7 +21,7 @@ const RunInstancesSchema = z.object({
 });
 
 export const useLinked = (wanted: boolean) => {
-  const link = useRead({ name: 'link', path: '/api/link', schema: LinkViewSchema, wanted });
+  const link = useRead({ path: API_PATHS.link, schema: LinkViewSchema, wanted });
 
   return {
     self: link?.linked ? link.members.find(({ url }) => url === link.self) : undefined,
@@ -32,8 +34,7 @@ export const useInstances = (project = '') => {
   const { others, ...linked } = useLinked(true);
 
   const answers = useRead({
-    name: 'run-instances',
-    path: `/api/link/repository?${new URLSearchParams({ project })}`,
+    path: withQuery(API_PATHS.linkRepository, { project }),
     schema: RunInstancesSchema,
     wanted: project !== '' && others.length > 0,
   });

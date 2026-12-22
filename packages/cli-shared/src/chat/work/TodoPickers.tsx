@@ -1,3 +1,4 @@
+import { API_PATHS } from '@visor/shared/api/api-paths';
 import type { LinkChoice } from '@visor/shared/link-picker/link-choice';
 import {
   autoTodoWorkflow,
@@ -13,7 +14,6 @@ import { LinkSearch } from '../link-picker/LinkSearch';
 import { ModelChoicePicker } from '../palette/ModelChoicePicker';
 import { Picker } from '../palette/Picker';
 import { ProjectPicker } from '../palette/ProjectPicker';
-import { AVAILABLE_MODELS } from '../palette/useModelCatalog';
 import { WorkflowPicker } from '../palette/WorkflowPicker';
 import { PlaceList } from '../runs/PlaceList';
 import { useInstances } from '../runs/useInstances';
@@ -104,7 +104,7 @@ const StartField = ({ field, todo, onChange, onLeave }: StartFieldProps) => {
   return (
     <ModelChoicePicker
       {...{ field, about, onLeave }}
-      catalog={AVAILABLE_MODELS}
+      catalog={API_PATHS.availableModels}
       choice={start.model}
       unset={DEFAULT_TODO_MODEL}
       onChange={(model) => onChange({ model })}

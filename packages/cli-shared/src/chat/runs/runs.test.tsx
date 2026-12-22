@@ -56,7 +56,7 @@ const running = (runs: Run[], combinable: string[] = []): Partial<ConversationSn
 test('starts the proposed runs with ctrl+y', async () => {
   const { press, sees, sent } = await open(proposing());
 
-  await sees('Start 2 runs from this chat');
+  await sees('Start runs from this chat');
   await press('y', { ctrl: true });
 
   expect(await sent('split/start')).toEqual({ lines: LINES });
@@ -288,4 +288,33 @@ test('a run that reported back opens from the conversation, or carries on', asyn
   await click('Open this run');
   await click('← Fix the login redirect');
   await sees('The login routes are ported.');
+});
+
+test('the @ menu reuses the settings and instances a proposed split already read', async () => {
+  const reads: string[] = [];
+
+  const reading = (what: string, answer: object) => () => {
+    reads.push(what);
+
+    return answer;
+  };
+
+  const { sees, type } = await open(proposing(), {
+    '/api/settings': reading('settings', SETTINGS['/api/settings']),
+    '/api/link': reading('link', {
+      linked: true,
+      self: 'https://here.example.test',
+      master: 'https://here.example.test',
+      members: [
+        { url: 'https://here.example.test', name: 'Here' },
+        { url: 'https://tower.example.test', name: 'Tower' },
+      ],
+      sync: { todos: false, calendar: false },
+    }),
+  });
+
+  await sees('Move the API');
+  await type('@tow');
+  await sees('Tower');
+  expect(reads.toSorted()).toEqual(['link', 'settings']);
 });

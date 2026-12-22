@@ -15,5 +15,4 @@ export const inTodoOrder = (todos: readonly ConversationTodo[]) =>
 export const doneTodos = (todos: readonly ConversationTodo[]) =>
   todos.filter(({ status }) => status === 'completed').length;
 
-export const checklistOpens = (todos: readonly ConversationTodo[], tall: boolean) =>
-  tall && doneTodos(todos) < todos.length;
+export const todosLeft = (todos: readonly ConversationTodo[]) => doneTodos(todos) < todos.length;

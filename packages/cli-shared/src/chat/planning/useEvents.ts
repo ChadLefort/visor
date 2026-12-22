@@ -1,3 +1,5 @@
+import { API_PATHS, apiPath } from '@visor/shared/api/api-paths';
+import { withQuery } from '@visor/shared/api/route-path';
 import { CalendarEventSchema } from '@visor/shared/calendar/calendar';
 import { CalendarSourcesSchema } from '@visor/shared/calendar/calendar-sources';
 import { nearbyRange, nearestEvents } from '@visor/shared/link-picker/nearby-events';
@@ -6,14 +8,12 @@ import type { Todo } from '@visor/shared/todos/todo-list';
 import * as z from 'zod/mini';
 
 import { useRead, useReadQuery } from '../backend/useRead';
-import { PLANNING } from './usePlanning';
 
 const EventsSchema = z.array(CalendarEventSchema);
 
 export const useNearbyEvents = (wanted: boolean) => {
   const { data, isFetching, error } = useReadQuery({
-    name: 'events',
-    path: `/api/calendar/sources?${new URLSearchParams(nearbyRange())}`,
+    path: withQuery(API_PATHS.calendarSources, nearbyRange()),
     schema: CalendarSourcesSchema,
     wanted,
   });
@@ -23,8 +23,6 @@ export const useNearbyEvents = (wanted: boolean) => {
 
 export const useTodoEvents = ({ id }: Todo) =>
   useRead({
-    name: PLANNING.todo,
-    path: `/api/calendar/todos/${id}`,
+    path: apiPath('todoEvents', { id }),
     schema: EventsSchema,
-    wanted: true,
   })?.map(planningEvent) ?? [];

@@ -6,6 +6,7 @@ import { SNOOZE_PRESETS, snoozeTime } from '@visor/shared/notifications/snooze';
 import {
   localDateTime,
   parseLocalSnooze,
+  SNOOZE_TIME_PROBLEM,
   snoozeTimeLabel,
 } from '@visor/shared/notifications/snooze-options';
 import { useState } from 'react';
@@ -36,7 +37,7 @@ const SnoozeAt = ({ ticket, onSnooze, onLeave }: SnoozeAtProps) => {
       title="Choose date and time"
       about={ticket.summary}
       typing={{ icon: icons.clock, first, placeholder: 'YYYY-MM-DD HH:MM', onText: setText }}
-      empty="Choose a valid date and time in the future."
+      empty={SNOOZE_TIME_PROBLEM}
       onLeave={onLeave}
       items={
         until

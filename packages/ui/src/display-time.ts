@@ -1,16 +1,3 @@
-const dateTime = new Intl.DateTimeFormat(undefined, {
-  month: 'short',
-  day: 'numeric',
-  hour: 'numeric',
-  minute: '2-digit',
-});
-
-export const displayTime = (value: string | number) => {
-  const date = new Date(value);
-
-  return Number.isNaN(date.getTime()) ? 'Unknown time' : dateTime.format(date);
-};
-
 const day = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' });
 
 export const displayDay = (value: string) => {

@@ -10,6 +10,12 @@ export const DirectorySuggestionSchema = z.object({ path: z.string(), label: z.s
 
 export type DirectorySuggestion = z.infer<typeof DirectorySuggestionSchema>;
 
+export const DIRECTORY_SEARCH = {
+  first: '~/',
+  wait: 150,
+  hint: "Type a directory's path, like ~/homelab.",
+};
+
 export const matchingDirectories = (directories: DirectorySuggestion[], typed: string) => {
   const text = typed.trim().toLowerCase();
 

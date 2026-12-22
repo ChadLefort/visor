@@ -2,6 +2,7 @@ import { useToast } from '@visor/cli-shared/components/Toast';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import type { CliColors } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
+import { API_PATHS } from '@visor/shared/api/api-paths';
 import { parseCommand } from '@visor/shared/composer/slash-commands';
 import type { LinkChoice } from '@visor/shared/link-picker/link-choice';
 import { runsInLabel } from '@visor/shared/vms/runs-in';
@@ -15,7 +16,6 @@ import { imageHint } from '../images/image-hint';
 import { usePaneHints } from '../keys/keys';
 import { leaderMove } from '../keys/moves';
 import { choiceName } from '../link-picker/choice-name';
-import { AVAILABLE_MODELS } from '../palette/useModelCatalog';
 import { NEW_CHAT_DRAFT, useChat, useChatStore } from '../screen/store';
 import type { ChatState } from '../screen/store';
 import { useMentionSources } from '../suggestions/useMentionSources';
@@ -116,7 +116,7 @@ const useStartCommands = (chat: NewChat, leave: () => void) => {
   const slashing = useChat((state) => (state.drafts[NEW_CHAT_DRAFT] ?? '').startsWith('/'));
   const skills = useSkills(slashing);
 
-  const box = useBoxCommands(NEW_CHAT_DRAFT);
+  const box = useBoxCommands(NEW_CHAT_DRAFT, leave);
 
   return startCommands({
     store,
@@ -128,7 +128,6 @@ const useStartCommands = (chat: NewChat, leave: () => void) => {
     },
     onShowThinking: (on) => run(() => showThinking(on)),
     say: (message) => toast(message, 'info'),
-    quit: leave,
   });
 };
 
@@ -168,7 +167,11 @@ export const StartComposer = ({
 
   const wanted = useChat((state) => (state.drafts[NEW_CHAT_DRAFT] ?? '').includes('@'));
 
-  const mentions = useMentionSources({ place: { project }, models: AVAILABLE_MODELS, wanted });
+  const mentions = useMentionSources({
+    place: { project },
+    models: API_PATHS.availableModels,
+    wanted,
+  });
 
   const models = agent
     ? modelParts(hex, agent, {

@@ -3,10 +3,10 @@ import { useToast } from '@visor/cli-shared/components/Toast';
 import { copyText } from '@visor/cli-shared/hooks/useSelectionClipboard';
 import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
+import { ticketPath } from '@visor/shared/chats/ticket-path';
 import type { FileMention } from '@visor/shared/code/file-mentions';
 import { parseCommand } from '@visor/shared/composer/slash-commands';
 
-import { conversationPath } from '../backend/actions';
 import type { ConversationActions } from '../backend/actions';
 import { chatCommands } from '../composer/chat-commands';
 import { shellCommand } from '../composer/shell-mode';
@@ -33,7 +33,7 @@ type SendOptions = {
 
 const useCommandTools = (key: string, wanted: boolean) => ({
   skills: useSkills(wanted),
-  models: useModelCatalog(`${conversationPath(key)}/models`, wanted).data?.models ?? [],
+  models: useModelCatalog(`${ticketPath(key)}/models`, wanted).data?.models,
   links: useExternalLinks(key, wanted),
   browse: useBrowse(),
   showThinking: useShowThinking(key),
@@ -62,7 +62,7 @@ export const useSend = (options: SendOptions) => {
   const slashing = useChat((state) => (state.drafts[draftKey] ?? '').startsWith('/'));
   const tools = useCommandTools(snapshot.ticket.key, slashing);
 
-  const box = useBoxCommands(draftKey);
+  const box = useBoxCommands(draftKey, leave);
   const deliver = useDeliver(draftKey);
 
   const commandsFor = ({ take, giveBack }: Outgoing) =>
@@ -79,7 +79,6 @@ export const useSend = (options: SendOptions) => {
             copyText(renderer, text);
             toast('Copied the last reply.');
           },
-          quit: leave,
           take,
           box,
           tall,
@@ -95,7 +94,7 @@ export const useSend = (options: SendOptions) => {
 
     const typed = parseCommand(commandsFor(letter), text);
 
-    if (typed) return typed.command.run(typed.argument);
+    if (typed) return typed.command.isDisabled ? false : typed.command.run(typed.argument);
 
     const command = shellCommand(text);
 

@@ -2,6 +2,7 @@ import type { CliConfig } from '@visor/cli-shared/cli/config';
 import { fail } from '@visor/cli-shared/cli/output';
 import type { CommandContext } from '@visor/cli-shared/cli/program';
 import { errorMessage } from '@visor/cli-shared/error-message';
+import { API_PATHS } from '@visor/shared/api/api-paths';
 import { DashboardSchema } from '@visor/shared/home/dashboard';
 import { defineCommand } from 'citty';
 
@@ -20,7 +21,7 @@ const chatToOpen = async (backend: ChatBackend, { message, latest }: ChatArgs) =
   const place = await readChatPlace();
 
   if (latest) {
-    const last = latestChat(await backend.get('/api/dashboard', DashboardSchema), place);
+    const last = latestChat(await backend.get(API_PATHS.dashboard, DashboardSchema), place);
 
     if (last && message) {
       await conversationActions(backend, last.key).send(message, crypto.randomUUID());

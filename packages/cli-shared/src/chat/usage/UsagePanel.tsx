@@ -7,6 +7,7 @@ import { BURDEN_TONES, ContextBurdenSchema } from '@visor/shared/chats/context-b
 import type { BurdenPart } from '@visor/shared/chats/context-burden';
 import { contextPercent, contextText } from '@visor/shared/chats/context-usage';
 import type { AgentStatus, ConversationSnapshot } from '@visor/shared/chats/conversation';
+import { ticketPath } from '@visor/shared/chats/ticket-path';
 import { usageAccountLabel } from '@visor/shared/models/provider-usage';
 import type {
   ProviderUsageShownAccount,
@@ -15,7 +16,7 @@ import type {
 import { formatTokens, usageStaleLabel, windowLabel } from '@visor/shared/models/usage-labels';
 import type { ReactNode } from 'react';
 
-import { conversationPath } from '../backend/actions';
+import { answerQuery } from '../backend/useRead';
 import { contextColor, usageColor } from '../composer/conversation-parts';
 import { keyName } from '../keys/key-name';
 import { usePaneKeys } from '../keys/keys';
@@ -79,9 +80,10 @@ const Context = ({ chat, context }: { chat: string; context: AgentStatus['contex
   const percent = contextPercent(context);
 
   const { data } = useQuery({
-    queryKey: ['chat', 'burden', chat],
-    queryFn: ({ signal }) =>
-      chats.get(`${conversationPath(chat)}/context-burden`, ContextBurdenSchema, signal),
+    ...answerQuery(chats, {
+      path: `${ticketPath(chat)}/context-burden`,
+      schema: ContextBurdenSchema,
+    }),
     staleTime: 10_000,
   });
 

@@ -18,6 +18,7 @@ import type { Failure } from '@visor/cli-shared/managed/containers/failure';
 import type { ManagedService } from '@visor/shared/cli/managed-services';
 import { useEffect, useEffectEvent } from 'react';
 
+import { HOME_WORKTREES_KEY } from '../home/home-data';
 import { performAction, stagesFor } from './actions';
 import type { DevContainerAction } from './actions';
 
@@ -147,7 +148,7 @@ export const useDevContainers = ({ onBack, onNavigate }: UseDevContainersOptions
       });
     }
 
-    void client.invalidateQueries({ queryKey: ['home', 'worktrees'] });
+    void client.invalidateQueries({ queryKey: HOME_WORKTREES_KEY });
   };
 
   // A repository without its own config gets visor's generic Node container, so the owner hears it first.

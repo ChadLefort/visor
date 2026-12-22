@@ -1,8 +1,8 @@
 import type { FrameDevice, FrameSettingsView } from '@visor/shared/frame/frame';
 import { frameUpdateRefusal } from '@visor/shared/frame/frame-update';
 import type { FrameApp, FrameUpdateStatus } from '@visor/shared/frame/frame-update';
+import { displayTime } from '@visor/shared/time/display-time';
 import { errorText } from '@visor/ui/api';
-import { displayTime } from '@visor/ui/display-time';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { Check, Smartphone, Upload } from 'lucide-react';
 import { useId, useState } from 'react';

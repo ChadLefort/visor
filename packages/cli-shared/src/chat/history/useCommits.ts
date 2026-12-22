@@ -1,12 +1,13 @@
-import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
+import { partialMatchKey, useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
 import { GIT_ROUTES, GRAPH_MOVED_STATUS } from '@visor/shared/git/git';
 import type { GitStatus } from '@visor/shared/git/git';
+import { GIT_FRESH_MS } from '@visor/shared/git/status-poll';
 import { SEARCH_WAIT } from '@visor/shared/search';
 import { useEffect, useEffectEvent } from 'react';
 
 import { gitPath } from '../backend/actions';
-import { GIT_FRESH_MS, gitReadKey } from '../backend/git-reads';
+import { gitReadKey } from '../backend/query-keys';
 
 type CommitsOptions = { chat: string; status?: GitStatus; focus?: string; query?: string };
 
@@ -14,7 +15,7 @@ export const useCommits = ({ chat, status, focus = '', query = '' }: CommitsOpti
   const { chats } = useApp();
   const client = useQueryClient();
   const { path, answer } = GIT_ROUTES.graph;
-  const queryKey = gitReadKey('history', chat, focus, query, status?.head);
+  const queryKey = gitReadKey('history', chat, query, focus, status?.head);
 
   const commits = useInfiniteQuery({
     queryKey,
@@ -42,7 +43,9 @@ export const useCommits = ({ chat, status, focus = '', query = '' }: CommitsOpti
     staleTime: GIT_FRESH_MS,
     retry: false,
     placeholderData: (previous, last) =>
-      last?.queryKey[2] === chat && last.queryKey[4] === query ? previous : undefined,
+      last && partialMatchKey(last.queryKey, gitReadKey('history', chat, query))
+        ? previous
+        : undefined,
   });
 
   const { data, error, isPending, hasNextPage, isFetchingNextPage, isPlaceholderData } = commits;

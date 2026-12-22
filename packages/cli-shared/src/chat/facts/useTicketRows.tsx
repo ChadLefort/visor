@@ -8,6 +8,7 @@ import { stageNameOf, supportsRepository } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { repositoryName } from '@visor/shared/projects/project-groups';
 import { GENERAL_SCOPE } from '@visor/shared/tasks/scopes';
+import { displayTime } from '@visor/shared/time/display-time';
 import type { ConversationTodo } from '@visor/shared/todos/todos';
 
 import type { PanelRow } from '../details/PanelList';
@@ -16,7 +17,6 @@ import { pullPage } from '../links/pages';
 import { useBrowse } from '../links/useBrowse';
 import { useChat } from '../screen/store';
 import { StepMark } from '../window/ChatHeader';
-import { shortTime } from '../window/short-time';
 import { Aside, Entry, fact } from './fact-rows';
 import { checklistTarget, DESCRIPTION, ORIGINAL, resultTarget } from './readable';
 
@@ -129,7 +129,7 @@ export const useResultRows = (ticket: Ticket): PanelRow[] => {
             <Entry
               mark={<span fg={hex[color]}>{mark}</span>}
               title={`${stageNameOf(ticket, stage)}${back}`}
-              end={<Aside>{shortTime(recordedAt)}</Aside>}
+              end={<Aside>{displayTime(recordedAt)}</Aside>}
               notes={[conciseResult(summary), ...blockers]}
             />
           ),

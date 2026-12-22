@@ -1,5 +1,5 @@
 import { timeOfDay } from '@visor/shared/todos/todo-dates';
-import { draftRepeat, TODO_REPEATS } from '@visor/shared/todos/todo-draft';
+import { draftRepeat, TODO_REPEAT_NOTE, TODO_REPEATS } from '@visor/shared/todos/todo-draft';
 import { todoRepeatKind } from '@visor/shared/todos/todo-list';
 import type { TodoInput } from '@visor/shared/todos/todo-list';
 import { Segment } from '@visor/ui/controls/controls';
@@ -40,9 +40,7 @@ export const TodoRepeat: FC<TodoRepeatProps> = ({ value, due, timeZone, onChange
           ))}
           {kind === 'custom' && <Segment value="custom">Custom</Segment>}
         </div>
-        <Text slot="description">
-          Completing an occurrence keeps it under Completed and adds the next one.
-        </Text>
+        <Text slot="description">{TODO_REPEAT_NOTE}</Text>
       </RadioGroup>
       {kind === 'weekly' && value?.kind === 'weekly' && (
         <DayPicker

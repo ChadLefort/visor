@@ -1,7 +1,7 @@
 import type { Extension } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import type { CodeBlame } from '@visor/shared/code/code';
-import { displayTime } from '@visor/ui/display-time';
+import { displayTime } from '@visor/shared/time/display-time';
 
 import { colorCode } from '../file-editor/file-syntax';
 import { docsBox, docsTheme } from '../lsp/docs-box';

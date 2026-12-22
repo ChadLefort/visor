@@ -4,9 +4,9 @@ import { ErrorMessage } from '@visor/cli-shared/components/ErrorMessage';
 import { PaneLoader } from '@visor/cli-shared/components/PaneLoader';
 import { useViewKeyboard } from '@visor/cli-shared/hooks/useViewKeyboard';
 import { isBackKey } from '@visor/cli-shared/navigation/keyboard';
-import { getRunningProcesses } from '@visor/cli-shared/process/process';
 
 import { PortTable } from './PortTable';
+import { runningProcessesQuery } from './running-processes';
 
 type PortUsageProps = {
   onBack?: () => void;
@@ -27,10 +27,7 @@ export const PortUsage = ({ onBack }: PortUsageProps) => {
     data: processes = [],
     isFetching: loading,
     error,
-  } = useQuery({
-    queryKey: ['running-processes', matchers],
-    queryFn: () => getRunningProcesses(matchers),
-  });
+  } = useQuery(runningProcessesQuery(matchers));
 
   usePortUsageKeyboard(onBack);
 

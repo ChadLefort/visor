@@ -107,12 +107,14 @@ const usePackageUpgrade = () => {
   return { state, update, loadDetail, upgrade };
 };
 
+const PACKAGE_UPDATES_KEY = ['package-updates'] as const;
+
 export const PackageUpgrade = ({ onBack }: { onBack: () => void }) => {
   const {
     data: packages,
     isFetching: loading,
     error,
-  } = useQuery({ queryKey: ['package-updates'], queryFn: fetchPackagesWithStatus });
+  } = useQuery({ queryKey: PACKAGE_UPDATES_KEY, queryFn: fetchPackagesWithStatus });
 
   const { state, update, loadDetail, upgrade } = usePackageUpgrade();
   const { pkg, detail, version } = state;

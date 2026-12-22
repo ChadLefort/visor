@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { chatTickets } from '@visor/shared/chats/chats';
-import { isChat } from '@visor/shared/chats/ticket';
+import { isChat, PUSH_HOLD } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { parsePullPrefix } from '@visor/shared/github/github';
 import { pullLabel } from '@visor/shared/github/pull-label';
@@ -180,9 +180,9 @@ const TicketExtras: React.FC<{ ticket: Ticket }> = ({ ticket }) => (
     <ResourceLinks ticket={ticket} />
     {/* A fix the heartbeat handed over can't be pushed until the owner replies. */}
     {ticket.pushHold && (
-      <span className="push-hold" title="Reply in the conversation to let Visor push its fix.">
+      <span className="push-hold" title={PUSH_HOLD.about}>
         <Hand size={15} aria-hidden="true" />
-        Push waits for you
+        {PUSH_HOLD.title}
       </span>
     )}
   </>

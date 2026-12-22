@@ -10,6 +10,7 @@ import type {
   GithubPullDetail,
   GithubThread,
 } from '@visor/shared/github/github';
+import { displayTime } from '@visor/shared/time/display-time';
 import { call } from '@visor/ui/api';
 import {
   CopyButton,
@@ -18,7 +19,7 @@ import {
   ToggleIconButton,
 } from '@visor/ui/controls/controls';
 import { morph } from '@visor/ui/controls/disclosure-motion';
-import { displayTime, relativeTime } from '@visor/ui/display-time';
+import { relativeTime } from '@visor/ui/display-time';
 import { GithubIcon } from '@visor/ui/marks/BrandIcons';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import {

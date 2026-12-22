@@ -1,4 +1,6 @@
 import { useApp } from '@visor/cli-shared/app/context';
+import { API_PATHS } from '@visor/shared/api/api-paths';
+import { withQuery } from '@visor/shared/api/route-path';
 import { withChat } from '@visor/shared/todos/planning-links';
 import { TodoSchema } from '@visor/shared/todos/todo-list';
 import * as z from 'zod/mini';
@@ -18,9 +20,9 @@ export const useLinkTodoChat = () => {
 
   const find = async (id: string) =>
     todos.find((todo) => todo.id === id) ??
-    (
-      await chats.get(`/api/todos/lookup?${new URLSearchParams({ ids: id })}`, FoundSchema)
-    ).items.find((todo) => todo.id === id);
+    (await chats.get(withQuery(API_PATHS.findTodos, { ids: id }), FoundSchema)).items.find(
+      (todo) => todo.id === id,
+    );
 
   return (id: string, chat: string, set: boolean) =>
     run(async () => {

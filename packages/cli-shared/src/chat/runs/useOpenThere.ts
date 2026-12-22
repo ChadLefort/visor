@@ -1,5 +1,7 @@
 import { useApp } from '@visor/cli-shared/app/context';
 import { useToast } from '@visor/cli-shared/components/Toast';
+import { API_PATHS } from '@visor/shared/api/api-paths';
+import { withQuery } from '@visor/shared/api/route-path';
 import { InstanceOnlineSchema } from '@visor/shared/link/instances';
 import * as z from 'zod/mini';
 
@@ -11,7 +13,7 @@ const SignInSchema = z.object({ url: z.string() });
 
 const signedInPage = async (backend: ChatBackend, url: string, page: string) => {
   try {
-    const signed = await backend.post('/api/link/sign-in', { url, next: page }, SignInSchema);
+    const signed = await backend.post(API_PATHS.linkSignIn, { url, next: page }, SignInSchema);
 
     return URL.parse(signed.url)?.origin === url ? signed.url : undefined;
   } catch {
@@ -20,7 +22,7 @@ const signedInPage = async (backend: ChatBackend, url: string, page: string) => 
 };
 
 const answers = (backend: ChatBackend, url: string) =>
-  backend.get(`/api/instances/status?${new URLSearchParams({ url })}`, InstanceOnlineSchema).then(
+  backend.get(withQuery(API_PATHS.instanceStatus, { url }), InstanceOnlineSchema).then(
     ({ online }) => online,
     () => false,
   );

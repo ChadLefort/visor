@@ -1,4 +1,5 @@
 import { formatTokens } from '../models/usage-labels';
+import { elapsedText } from '../time/display-time';
 import type {
   COUNCIL_CHOICES,
   CouncilMember,
@@ -75,12 +76,6 @@ export const roleLine = (run: Pick<CouncilRun, 'phase' | 'members'>, role: Counc
   const settled = members.filter((member) => SETTLED.has(member.state)).length;
 
   return `${settled} of ${members.length} done`;
-};
-
-const elapsedText = (milliseconds: number) => {
-  const seconds = Math.max(0, Math.floor(milliseconds / 1000));
-
-  return seconds < 60 ? `${seconds}s` : `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
 };
 
 const count = (value: number | undefined, one: string) =>

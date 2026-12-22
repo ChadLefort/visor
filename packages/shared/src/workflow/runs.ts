@@ -110,5 +110,16 @@ export const startLabel = (count: number, more: boolean, chat = false) => {
   return count === 1 ? 'Start 1 conversation' : `Start ${count} conversations`;
 };
 
+export const splitTitle = (more: boolean, chat: boolean) => {
+  if (chat) return 'Start runs from this chat';
+
+  return more ? 'More runs for this split' : 'Split into separate conversations';
+};
+
+export const CHAT_SPLIT_NOTE =
+  'This chat stays a chat. Each run stops where its line says and reports back here.';
+
+export const NO_LATER_STAGE = "It stopped after its workflow's last stage.";
+
 export const withAddRun = (content: string) =>
   content.startsWith(ADD_RUN) ? content : `${ADD_RUN}${content}`;

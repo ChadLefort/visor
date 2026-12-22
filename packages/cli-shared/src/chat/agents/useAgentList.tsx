@@ -2,6 +2,7 @@ import { icons } from '@visor/cli-shared/theme/icons';
 import { agentTone } from '@visor/shared/agents/agent-tones';
 import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 
+import { AGENT_LIST } from '../dock/dock-list';
 import type { DockCell, DockList } from '../dock/dock-list';
 import { useChat } from '../screen/store';
 import { agentName, agentsWorking, toneRole } from './agent-look';
@@ -28,7 +29,7 @@ export const useAgentList = (
   });
 
   return {
-    id: 'agents',
+    id: AGENT_LIST,
     title: 'Agents',
     detail: working ? `${working} working` : `${agents.length} done`,
     open: working > 0,

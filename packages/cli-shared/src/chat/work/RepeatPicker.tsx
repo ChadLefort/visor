@@ -1,6 +1,11 @@
 import { useToast } from '@visor/cli-shared/components/Toast';
 import { WEEK_DAYS } from '@visor/shared/crons/crons';
-import { draftRepeat, TODO_REPEATS, todoDraft } from '@visor/shared/todos/todo-draft';
+import {
+  draftRepeat,
+  TODO_REPEAT_NOTE,
+  TODO_REPEATS,
+  todoDraft,
+} from '@visor/shared/todos/todo-draft';
 import { todoRepeatKind } from '@visor/shared/todos/todo-list';
 import type { Todo, TodoInput } from '@visor/shared/todos/todo-list';
 import { useState } from 'react';
@@ -81,7 +86,7 @@ export const RepeatPicker = ({ todo, onChange, onLeave }: RepeatPickerProps) => 
     <Picker
       title="Repeat"
       about={todo.title}
-      note="Completing an occurrence keeps it under Completed and adds the next one."
+      note={TODO_REPEAT_NOTE}
       searchable={false}
       initial={used}
       empty=""

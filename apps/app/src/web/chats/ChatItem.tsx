@@ -1,8 +1,8 @@
 import { remoteWaitingLabel } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import type { Project } from '@visor/shared/projects/projects';
+import { displayTime } from '@visor/shared/time/display-time';
 import { orchestratorReason, runOfLabel } from '@visor/shared/workflow/runs';
-import { displayTime } from '@visor/ui/display-time';
 import { useRef, useState } from 'react';
 import type { FC, ReactNode } from 'react';
 

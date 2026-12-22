@@ -1,4 +1,4 @@
-import { displayTime } from '@visor/ui/display-time';
+import { displayTime } from '@visor/shared/time/display-time';
 import type { FC } from 'react';
 
 import { CopyCode } from '~/web/shared/CopyCode';

@@ -1,24 +1,23 @@
 import { useQuery } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
-import { AgentTranscriptSchema } from '@visor/shared/agents/stage-agents';
+import { AGENT_POLL_MS, AgentTranscriptSchema } from '@visor/shared/agents/stage-agents';
 import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
+import { ticketPath } from '@visor/shared/chats/ticket-path';
 
-import { conversationPath } from '../backend/actions';
-
-const POLL_MS = 1500;
+import { agentKey } from '../backend/query-keys';
 
 export const useAgentTranscript = (chat: string, agent: StageAgentProgress) => {
   const { chats } = useApp();
 
   return useQuery({
-    queryKey: ['chat', 'agent', chat, agent.id, agent.status],
+    queryKey: agentKey(chat, agent.id, agent.status),
     queryFn: ({ signal }) =>
       chats.get(
-        `${conversationPath(chat)}/agents/${encodeURIComponent(agent.id)}`,
+        `${ticketPath(chat)}/agents/${encodeURIComponent(agent.id)}`,
         AgentTranscriptSchema,
         signal,
       ),
-    refetchInterval: agent.status === 'running' ? POLL_MS : false,
+    refetchInterval: agent.status === 'running' ? AGENT_POLL_MS : false,
     placeholderData: (previous) => (previous?.agent.id === agent.id ? previous : undefined),
   });
 };

@@ -1,25 +1,28 @@
-import { skipToken, useQuery } from '@tanstack/react-query';
+import { queryOptions, useQuery } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
-import type * as z from 'zod/mini';
+import * as z from 'zod/mini';
 
-type ReadOptions<T> = {
-  name: string;
-  path: string;
-  schema: z.core.$ZodType<T>;
-  wanted: boolean;
-};
+import { readAnswer } from './client';
+import type { ChatBackend } from './client';
+import { answerKey } from './query-keys';
 
-export const readKey = (name: string) => ['chat', name] as const;
+type Answer<T> = { path: string; schema: z.core.$ZodType<T> };
 
-export const useReadQuery = <T>({ name, path, schema, wanted }: ReadOptions<T>) => {
-  const { chats } = useApp();
+export const answerQuery = <T>(chats: ChatBackend, { path, schema }: Answer<T>) =>
+  queryOptions({
+    queryKey: answerKey(path),
+    queryFn: ({ signal }) => chats.get(path, z.unknown(), signal),
+    select: (answer) => readAnswer(schema, answer),
+  });
 
-  return useQuery({
-    queryKey: [...readKey(name), path],
-    queryFn: wanted ? ({ signal }) => chats.get(path, schema, signal) : skipToken,
+type ReadOptions<T> = Answer<T> & { wanted?: boolean };
+
+export const useReadQuery = <T>({ path, schema, wanted = true }: ReadOptions<T>) =>
+  useQuery({
+    ...answerQuery(useApp().chats, { path, schema }),
+    enabled: wanted,
     staleTime: 60_000,
     retry: false,
   });
-};
 
 export const useRead = <T>(options: ReadOptions<T>) => useReadQuery(options).data;

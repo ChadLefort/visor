@@ -397,6 +397,11 @@ export const supportsRepository = (item: Kind) => TICKET_KINDS[item.kind].reposi
 
 export const requiresRepository = (item: Kind) => TICKET_KINDS[item.kind].repository === 'required';
 
+export const PUSH_HOLD = {
+  title: 'Push waits for you',
+  about: 'Reply in the conversation to let Visor push its fix.',
+};
+
 // Coding tickets have code tools even before setup; chats need an attached repository.
 export const hasRepository = (item: Kind & Pick<Ticket, 'repository'>) =>
   requiresRepository(item) || (isChat(item) && Boolean(item.repository));

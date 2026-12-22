@@ -274,6 +274,7 @@ files = [
   "apps/app/src/routes/**",
   "apps/browser-extension/src/**",
   "apps/frame/src/**",
+  "packages/cli-shared/src/**",
   "packages/editor/src/**",
   "packages/ui/src/**",
 ]
@@ -433,7 +434,7 @@ files = [
 # A feature imports its query keys from the module that owns them, so a query and the
 # invalidations that refresh it can't drift apart.
 [[lint.overrides]]
-files = ["apps/app/src/web/**", "packages/ui/**"]
+files = ["apps/app/src/web/**", "packages/cli-shared/src/**", "packages/ui/**"]
 
 [lint.overrides.rules]
 "visor/no-inline-query-keys" = "error"

@@ -3,6 +3,7 @@ import { mix } from '@visor/cli-shared/theme/blend';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { WORKING_SHIMMER } from '@visor/shared/appearance/working-shimmer';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
+import { elapsedText } from '@visor/shared/time/display-time';
 
 const { periodMs, staggerMs, peak, rise, fall } = WORKING_SHIMMER;
 
@@ -12,11 +13,7 @@ const shine = (at: number) => {
   return at < rise ? (peak * at) / rise : (peak * (fall - at)) / (fall - rise);
 };
 
-const elapsedText = (since: string) => {
-  const seconds = Math.max(0, Math.floor((Date.now() - Date.parse(since)) / 1000));
-
-  return seconds < 60 ? `${seconds}s` : `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
-};
+const workedFor = (since: string) => elapsedText(Date.now() - Date.parse(since));
 
 type WorkingProps = {
   activity: NonNullable<ConversationSnapshot['responseActivity']>;
@@ -50,7 +47,7 @@ export const Working = (props: WorkingProps) => {
           {letter}
         </span>
       ))}
-      {activity.since && `  ${elapsedText(activity.since)}`}
+      {activity.since && `  ${workedFor(activity.since)}`}
     </text>
   );
 };

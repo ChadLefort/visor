@@ -1,5 +1,6 @@
 import { WORKING_SHIMMER } from '@visor/shared/appearance/working-shimmer';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
+import { elapsedText } from '@visor/shared/time/display-time';
 import { prefersReducedMotion } from '@visor/ui/controls/disclosure-motion';
 import { LoadingRing } from '@visor/ui/feedback/LoadingRing';
 import { MascotMark } from '@visor/ui/marks/MascotMark';
@@ -22,11 +23,8 @@ const useElapsed = (since?: string) => {
     return () => clearInterval(timer);
   }, [since]);
 
-  return since ? Math.max(0, Math.floor((now - Date.parse(since)) / 1000)) : undefined;
+  return since ? now - Date.parse(since) : undefined;
 };
-
-const elapsedText = (seconds: number) =>
-  seconds < 60 ? `${seconds}s` : `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
 
 // Waiting for the model and its thinking read the same here, so the label doesn't jump between
 // them; the backend's debug log tells them apart.

@@ -1,4 +1,5 @@
 import type { Run } from '@visor/shared/workflow/orchestration';
+import { NO_LATER_STAGE } from '@visor/shared/workflow/runs';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import { FastForward } from 'lucide-react';
 import { useState } from 'react';
@@ -55,7 +56,7 @@ export const CarryOnDialog: FC<CarryOnDialogProps> = ({ orchestrator, run, onClo
           />
         </div>
       ) : (
-        <p className="run-dialog-label">It stopped after its workflow's last stage.</p>
+        <p className="run-dialog-label">{NO_LATER_STAGE}</p>
       )}
     </ConfirmDialog>
   );

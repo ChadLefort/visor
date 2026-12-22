@@ -1,17 +1,17 @@
-import { queryOptions, useQueries, useQuery } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
 import { currentTheme, useThemeStore } from '@visor/cli-shared/theme/appearance';
+import { apiPath } from '@visor/shared/api/api-paths';
 import { STAGE_COLORS } from '@visor/shared/appearance/stage-colors';
+import { ticketPath } from '@visor/shared/chats/ticket-path';
 import { ExternalLinkSchema } from '@visor/shared/ci/external-links';
-import { GithubPullDetailSchema } from '@visor/shared/github/github';
+import { GithubPullDetailSchema, parsePullPrefix } from '@visor/shared/github/github';
 import type { WorkStage } from '@visor/shared/github/work-stage';
 import { JiraIssueDetailSchema } from '@visor/shared/jira/jira-panel';
 import * as z from 'zod/mini';
 
-import { conversationPath } from '../backend/actions';
 import type { ChatBackend } from '../backend/client';
-import { useRead } from '../backend/useRead';
-import { pullOf } from './pages';
+import { answerQuery, useRead } from '../backend/useRead';
 
 const LinksSchema = z.object({ jira: ExternalLinkSchema, github: ExternalLinkSchema });
 
@@ -26,21 +26,12 @@ export const useStageColor = () => {
 };
 
 export const useExternalLinks = (key: string, wanted: boolean) =>
-  useRead({
-    name: 'external-links',
-    path: `${conversationPath(key)}/links`,
-    schema: LinksSchema,
-    wanted,
-  });
+  useRead({ path: `${ticketPath(key)}/links`, schema: LinksSchema, wanted });
 
-const issueOptions = (chats: ChatBackend, key: string) =>
-  queryOptions({
-    queryKey: ['chat', 'issue', key],
-    queryFn: ({ signal }) =>
-      chats.get(`/api/jira/issues/${encodeURIComponent(key)}`, JiraIssueDetailSchema, signal),
-    staleTime: STALE,
-    retry: false,
-  });
+const issueOptions = (chats: ChatBackend, key: string) => ({
+  ...answerQuery(chats, { path: apiPath('jiraIssue', { key }), schema: JiraIssueDetailSchema }),
+  staleTime: STALE,
+});
 
 export const useIssue = (key: string) => useQuery(issueOptions(useApp().chats, key));
 
@@ -57,20 +48,16 @@ export const usePulls = (urls: readonly string[]) => {
 
   return useQueries({
     queries: urls.map((url) => {
-      const pull = pullOf(url);
+      const { owner = '', repo = '', number = '' } = parsePullPrefix(url) ?? {};
 
       return {
-        queryKey: ['chat', 'pull', url],
-        queryFn: ({ signal }: { signal: AbortSignal }) =>
-          chats.get(
-            `/api/github/pulls/${pull?.repository}/${pull?.number}`,
-            GithubPullDetailSchema,
-            signal,
-          ),
-        enabled: Boolean(pull),
+        ...answerQuery(chats, {
+          path: apiPath('pull', { owner, name: repo, number }),
+          schema: GithubPullDetailSchema,
+        }),
+        enabled: number !== '',
         staleTime: STALE,
         refetchInterval: STALE,
-        retry: false,
       };
     }),
   }).map(({ data }) => data);

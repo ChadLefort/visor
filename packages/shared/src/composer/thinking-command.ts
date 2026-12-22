@@ -2,12 +2,15 @@ import type { ThinkingLevel } from '../models/model-options';
 import { readThinkingCommand, SLASH_COMMANDS } from './slash-commands';
 import type { SlashCommand } from './slash-commands';
 
-type ThinkingCommandOptions = {
-  levels: readonly ThinkingLevel[];
-  current?: ThinkingLevel;
+export type ThinkingRuns = {
   show: (on?: boolean) => void;
   setLevel: (level: ThinkingLevel) => void;
   say: (message: string) => void;
+};
+
+type ThinkingCommandOptions = ThinkingRuns & {
+  levels: readonly ThinkingLevel[];
+  current?: ThinkingLevel;
 };
 
 export const thinkingShownNotice = (on: boolean) => `Chats ${on ? 'show' : 'hide'} thinking`;

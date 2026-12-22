@@ -1,7 +1,7 @@
 import type { Ticket } from '@visor/shared/chats/ticket';
 import type { RemoteItem } from '@visor/shared/needs-you/priority';
+import { displayTime } from '@visor/shared/time/display-time';
 import { IconButton } from '@visor/ui/controls/controls';
-import { displayTime } from '@visor/ui/display-time';
 import { AlarmClockOff } from 'lucide-react';
 import type { FC } from 'react';
 

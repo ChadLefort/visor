@@ -46,7 +46,9 @@ test('flags a query key written inline as an array that starts with a string', a
     "export const g = { queryKey: [\n  'multi',\n  1,\n] };",
   ];
 
-  expect(await flaggedLines(QUERY_KEYS, WEB_FILE, flagged)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+  for (const file of [WEB_FILE, 'packages/cli-shared/src/example/example.ts']) {
+    expect(await flaggedLines(QUERY_KEYS, file, flagged)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+  }
 });
 
 test('lets owned keys and keys that start with something else through', async () => {

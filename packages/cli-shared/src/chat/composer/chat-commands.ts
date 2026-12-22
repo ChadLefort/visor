@@ -1,25 +1,18 @@
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
-import { hasRepository, isChat, stageNameOf } from '@visor/shared/chats/ticket';
 import { conversationDirectory } from '@visor/shared/code/file-mentions';
+import { conversationCommands } from '@visor/shared/composer/conversation-commands';
 import { progressCommand } from '@visor/shared/composer/progress-command';
-import {
-  CODE_COMMAND,
-  fillSlashTemplate,
-  skillCommands,
-  SLASH_COMMANDS,
-} from '@visor/shared/composer/slash-commands';
+import { skillCommands } from '@visor/shared/composer/slash-commands';
 import type { SlashCommand } from '@visor/shared/composer/slash-commands';
-import { thinkingCommand } from '@visor/shared/composer/thinking-command';
-import { BRANCH_NAME } from '@visor/shared/github/github';
-import type { AgentSettings, ModelOption } from '@visor/shared/models/model-options';
-import { findModel } from '@visor/shared/models/model-search';
+import type { AgentSettings, ModelOption, ThinkingLevel } from '@visor/shared/models/model-options';
 import { settingsForModel } from '@visor/shared/models/model-settings';
 import { codePage } from '@visor/shared/navigation/web-shell';
 import { skillCommand } from '@visor/shared/skills/skill-block';
 
 import { agentsWorking } from '../agents/agent-look';
 import type { ConversationActions } from '../backend/actions';
-import { checklistOpens } from '../dock/todo-marks';
+import { AGENT_LIST, CHECKLIST, dockOpens } from '../dock/dock-list';
+import { todosLeft } from '../dock/todo-marks';
 import { jiraPage, pullPage } from '../links/pages';
 import type { ExternalLinks } from '../links/useWorkState';
 import { enterChat, startedNotice } from '../screen/enter-chat';
@@ -35,7 +28,6 @@ type ChatCommandOptions = {
   run: (action: () => Promise<unknown>) => void;
   say: (message: string) => void;
   copy: (text: string) => void;
-  quit: () => void;
   take: Outgoing['take'];
   box: readonly SlashCommand[];
   browse: (target: string) => void;
@@ -43,16 +35,8 @@ type ChatCommandOptions = {
   links?: ExternalLinks;
   tall: boolean;
   skills: readonly Skill[];
-  models: readonly ModelOption[];
+  models?: readonly ModelOption[];
 };
-
-const settingsOf = ({ model, thinkingLevel, fast }: ConversationSnapshot['agent']) =>
-  ({
-    provider: model.provider,
-    modelId: model.id,
-    thinkingLevel,
-    fast,
-  }) satisfies AgentSettings;
 
 const sendWithImages = ({ actions, take }: ChatCommandOptions, content: string) => {
   const { images, requestId } = take();
@@ -60,113 +44,22 @@ const sendWithImages = ({ actions, take }: ChatCommandOptions, content: string) 
   return actions.send(content, requestId, { images });
 };
 
-const workflowCommands = (options: ChatCommandOptions): SlashCommand[] => {
-  const { snapshot, actions, run } = options;
-  const { ticket } = snapshot;
+const askAside = (
+  { snapshot, actions, store, run, say, take }: ChatCommandOptions,
+  question: string,
+) => {
+  const { key: parent, summary, repository } = snapshot.ticket;
 
-  if (isChat(ticket)) {
-    if (!ticket.repository || ticket.workspace) return [];
+  run(async () => {
+    const { key } = await actions.aside(question, repository, take().images);
 
-    return [
-      {
-        name: 'worktree',
-        ...SLASH_COMMANDS.worktree,
-        run: (branch) => {
-          if (!BRANCH_NAME.test(branch)) return;
+    store.getState().aside(key, { key: parent, summary });
 
-          run(() =>
-            sendWithImages(options, fillSlashTemplate(SLASH_COMMANDS.worktree.prompt, { branch })),
-          );
-        },
-      },
-    ];
-  }
-
-  const next = ticket.mode === 'auto' ? 'manual' : 'auto';
-
-  return [
-    ...(ticket.status === 'approval'
-      ? [
-          {
-            name: 'approve',
-            description: fillSlashTemplate(SLASH_COMMANDS.approve.description, {
-              stage: stageNameOf(ticket, ticket.stage),
-            }),
-            run: () => run(() => actions.approve(ticket.stage)),
-          },
-        ]
-      : []),
-    { name: next, ...SLASH_COMMANDS[next], run: () => run(() => actions.mode(next)) },
-  ];
+    if (!enterChat(store, { to: key, from: parent })) say(startedNotice('side chat'));
+  });
 };
 
-const modelCommands = ({
-  snapshot,
-  actions,
-  store,
-  run,
-  say,
-  models,
-  showThinking,
-}: ChatCommandOptions) => {
-  const { agent } = snapshot;
-
-  const commands: SlashCommand[] = [
-    thinkingCommand({
-      levels: agent.model.thinkingLevels,
-      current: agent.thinkingLevel,
-      show: (on) => run(() => showThinking(on)),
-      setLevel: (thinkingLevel) =>
-        run(() => actions.settings({ ...settingsOf(agent), thinkingLevel })),
-      say,
-    }),
-    {
-      name: 'model',
-      argument: '[model]',
-      description: `${SLASH_COMMANDS.model.description} (now ${agent.model.name})`,
-      run: (typed) => {
-        const model = findModel(models, typed);
-        const settings = model && settingsForModel(model, agent.thinkingLevel);
-
-        if (settings) run(() => actions.settings(settings));
-        else store.getState().open('model');
-      },
-    },
-  ];
-
-  if (!agent.model.fast) return commands;
-
-  return [
-    ...commands,
-    {
-      name: 'fast',
-      description: fillSlashTemplate(SLASH_COMMANDS.fast.description, {
-        state: agent.fast ? 'off' : 'on',
-      }),
-      run: () => run(() => actions.settings({ ...settingsOf(agent), fast: !agent.fast })),
-    },
-  ];
-};
-
-const asideCommand = ({ snapshot, actions, store, run, say, take }: ChatCommandOptions) => ({
-  name: 'btw',
-  ...SLASH_COMMANDS.btw,
-  run: (question: string) => {
-    const { key: parent, summary, repository } = snapshot.ticket;
-
-    if (!question) return;
-
-    run(async () => {
-      const { key } = await actions.aside(question, repository, take().images);
-
-      store.getState().aside(key, { key: parent, summary });
-
-      if (!enterChat(store, { to: key, from: parent })) say(startedNotice('side chat'));
-    });
-  },
-});
-
-const SECTIONS = ['todos', 'agents'];
+const SECTIONS: Record<string, string> = { todos: CHECKLIST, agents: AGENT_LIST };
 
 const sectionsCommand = ({ snapshot, store, tall }: ChatCommandOptions) => {
   const { todos = [], agents = [] } = snapshot;
@@ -174,79 +67,90 @@ const sectionsCommand = ({ snapshot, store, tall }: ChatCommandOptions) => {
   const helpers = agents.filter(({ council }) => !council);
 
   const open: Record<string, boolean> = {
-    todos: !todos.length || (folds.checklist ?? checklistOpens(todos, tall)),
-    agents: !helpers.length || (folds.agents ?? (tall && agentsWorking(helpers) > 0)),
+    todos: !todos.length || dockOpens(todosLeft(todos), tall, folds[CHECKLIST]),
+    agents: !helpers.length || dockOpens(agentsWorking(helpers) > 0, tall, folds[AGENT_LIST]),
   };
 
-  return progressCommand(SECTIONS, {
+  return progressCommand(Object.keys(SECTIONS), {
     isClosed: (section) => !open[section],
-    close: (section, closed) => fold({ [section === 'todos' ? 'checklist' : section]: !closed }),
+    close: (section, closed) => fold({ [SECTIONS[section] ?? section]: !closed }),
   });
 };
 
-const openCommands = (options: ChatCommandOptions): SlashCommand[] => {
-  const { snapshot, store, browse, links } = options;
+const linkRuns = ({ snapshot, browse, links }: ChatCommandOptions) => {
   const directory = conversationDirectory(snapshot.ticket);
   const pull = links?.github.state === 'available' ? links.github.url : undefined;
   const jira = links?.jira.state === 'available' ? links.jira.url : undefined;
 
-  return [
-    { name: 'context', ...SLASH_COMMANDS.context, run: () => store.getState().open('usage') },
-    ...(directory ? [{ ...CODE_COMMAND, run: () => browse(codePage(directory)) }] : []),
-    {
-      name: 'diff',
-      description: 'Show what changed',
-      run: () => store.getState().showTab('changes'),
+  return {
+    code: directory ? () => browse(codePage(directory)) : undefined,
+    pr: pull ? () => browse(pullPage(pull)) : undefined,
+    jira: jira ? () => browse(jiraPage(jira)) : undefined,
+  };
+};
+
+const agentRuns = ({ snapshot, actions, store, run, say, showThinking }: ChatCommandOptions) => {
+  const { agent } = snapshot;
+
+  const settings = {
+    provider: agent.model.provider,
+    modelId: agent.model.id,
+    thinkingLevel: agent.thinkingLevel,
+    fast: agent.fast,
+  } satisfies AgentSettings;
+
+  return {
+    thinking: {
+      show: (on?: boolean) => run(() => showThinking(on)),
+      setLevel: (thinkingLevel: ThinkingLevel) =>
+        run(() => actions.settings({ ...settings, thinkingLevel })),
+      say,
     },
-    ...(pull ? [{ name: 'pr', ...SLASH_COMMANDS.pr, run: () => browse(pullPage(pull)) }] : []),
-    ...(jira ? [{ name: 'jira', ...SLASH_COMMANDS.jira, run: () => browse(jiraPage(jira)) }] : []),
-    { name: 'resume', ...SLASH_COMMANDS.resume, run: () => store.getState().open('palette') },
-    sectionsCommand(options),
-    ...(hasRepository(snapshot.ticket)
-      ? [
-          {
-            name: 'fork',
-            description: 'Fork this conversation to Pi',
-            run: () => store.getState().open('fork'),
-          },
-        ]
-      : []),
-  ];
+    setModel: (model?: ModelOption) => {
+      const picked = model && settingsForModel(model, agent.thinkingLevel);
+
+      if (picked) run(() => actions.settings(picked));
+      else store.getState().open('model');
+    },
+    toggleFast: agent.model.fast
+      ? () => run(() => actions.settings({ ...settings, fast: !agent.fast }))
+      : undefined,
+  };
 };
 
 export const chatCommands = (options: ChatCommandOptions): SlashCommand[] => {
-  const { snapshot, actions, stop, store, run, copy, quit, box, skills } = options;
+  const { snapshot, actions, stop, store, run, copy, box, skills, models } = options;
+  const { ticket, agent, messages } = snapshot;
+  const { open, newChat, showTab } = store.getState();
+  const send = (content: string) => run(() => sendWithImages(options, content));
 
-  const lastReply = snapshot.messages.findLast(
+  const lastReply = messages.findLast(
     ({ role, thinking, text }) => role === 'assistant' && thinking === undefined && text,
   )?.text;
 
   return [
-    { name: 'new', ...SLASH_COMMANDS.new, run: () => store.getState().newChat() },
-    ...workflowCommands(options),
-    {
-      name: 'todo',
-      ...SLASH_COMMANDS.todo,
-      run: (subject) => {
-        if (subject) run(() => actions.todo(subject));
+    ...conversationCommands(
+      { ticket, agent, models },
+      {
+        new: () => newChat(),
+        approve: () => run(() => actions.approve(ticket.stage)),
+        setMode: (mode) => run(() => actions.mode(mode)),
+        moveToWorktree: send,
+        todo: (subject) => run(() => actions.todo(subject)),
+        btw: (question) => askAside(options, question),
+        compact: (focus) => run(() => actions.compact(focus)),
+        stop: stop && (() => run(stop)),
+        copy: lastReply ? () => copy(lastReply) : undefined,
+        context: () => open('usage'),
+        diff: () => showTab('changes'),
+        fork: () => open('fork'),
+        resume: () => open('palette'),
+        ...agentRuns(options),
+        ...linkRuns(options),
       },
-    },
-    asideCommand(options),
-    {
-      name: 'compact',
-      ...SLASH_COMMANDS.compact,
-      run: (focus) => run(() => actions.compact(focus)),
-    },
-    ...modelCommands(options),
-    ...(stop ? [{ name: 'stop', ...SLASH_COMMANDS.stop, run: () => run(stop) }] : []),
-    ...(lastReply ? [{ name: 'copy', ...SLASH_COMMANDS.copy, run: () => copy(lastReply) }] : []),
-    ...openCommands(options),
-    ...box,
-    { name: 'theme', description: 'Change the theme', run: () => store.getState().open('theme') },
-    { name: 'keys', description: 'Show the keys', run: () => store.getState().setLeader(true) },
-    { name: 'quit', description: 'Leave, and let the chat carry on', run: quit },
-    ...skillCommands(skills, (name, request) =>
-      run(() => sendWithImages(options, skillCommand(name, request))),
     ),
+    sectionsCommand(options),
+    ...box,
+    ...skillCommands(skills, (name, request) => send(skillCommand(name, request))),
   ];
 };

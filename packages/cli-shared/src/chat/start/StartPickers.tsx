@@ -1,9 +1,9 @@
+import { API_PATHS } from '@visor/shared/api/api-paths';
 import { chatOffer } from '@visor/shared/link-picker/offer';
 
 import { useTodos } from '../backend/live';
 import { LinkSearch } from '../link-picker/LinkSearch';
 import { AgentPickers } from '../palette/AgentPickers';
-import { AVAILABLE_MODELS } from '../palette/useModelCatalog';
 import { useChat } from '../screen/store';
 import type { ChatPlace } from './place';
 import type { NewChat } from './useNewChat';
@@ -33,5 +33,7 @@ export const StartPickers = ({ place, chat }: StartPickersProps) => {
 
   if (overlay === 'link') return <StartLinks links={links} />;
 
-  return agent && <AgentPickers current={agent} catalog={AVAILABLE_MODELS} onChoose={choose} />;
+  return (
+    agent && <AgentPickers current={agent} catalog={API_PATHS.availableModels} onChoose={choose} />
+  );
 };

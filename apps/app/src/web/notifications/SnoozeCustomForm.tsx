@@ -1,5 +1,9 @@
 import { useForm, useSelector } from '@tanstack/react-form';
-import { localDateTime, parseLocalSnooze } from '@visor/shared/notifications/snooze-options';
+import {
+  localDateTime,
+  parseLocalSnooze,
+  SNOOZE_TIME_PROBLEM,
+} from '@visor/shared/notifications/snooze-options';
 import { Input } from '@visor/ui/controls/controls';
 import { useRef } from 'react';
 import type { FC } from 'react';
@@ -62,7 +66,7 @@ export const SnoozeCustomForm: FC<SnoozeCustomFormProps> = (props) => {
             <Text slot="description" className="field-hint">
               Your local time
             </Text>
-            <FieldError>Choose a valid date and time in the future.</FieldError>
+            <FieldError>{SNOOZE_TIME_PROBLEM}</FieldError>
           </TextField>
         )}
       </form.Field>

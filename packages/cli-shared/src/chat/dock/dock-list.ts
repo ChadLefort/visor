@@ -42,6 +42,12 @@ export type DockList = {
 
 export type DockContents = { approval?: DockButton; lists: readonly DockList[] };
 
+export const CHECKLIST = 'checklist';
+export const AGENT_LIST = 'agents';
+
+export const dockOpens = (opens: boolean, tall: boolean, chosen?: boolean) =>
+  chosen ?? (tall && opens);
+
 export const OPENS: DockCell = { text: '▸', color: 'muted' };
 
 export const dockRows = ({ rows }: DockList) => rows.filter((row) => 'id' in row);

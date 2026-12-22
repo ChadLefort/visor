@@ -1,6 +1,12 @@
 import { useApp } from '@visor/cli-shared/app/context';
 import { icons } from '@visor/cli-shared/theme/icons';
-import { DirectorySuggestionSchema, matchingDirectories } from '@visor/shared/projects/directories';
+import { API_PATHS } from '@visor/shared/api/api-paths';
+import { withQuery } from '@visor/shared/api/route-path';
+import {
+  DIRECTORY_SEARCH,
+  DirectorySuggestionSchema,
+  matchingDirectories,
+} from '@visor/shared/projects/directories';
 import type { DirectorySuggestion } from '@visor/shared/projects/directories';
 import { useState } from 'react';
 import * as z from 'zod/mini';
@@ -9,8 +15,7 @@ import { useSearch } from '../backend/useSearch';
 import { useRun } from '../conversation/useRun';
 import { Picker } from '../palette/Picker';
 
-const HOME = '~/';
-const TYPING_WAIT = 150;
+const { first, wait, hint } = DIRECTORY_SEARCH;
 
 const SuggestionsSchema = z.array(DirectorySuggestionSchema);
 
@@ -22,21 +27,18 @@ type DirectoryPickerProps = {
 export const DirectoryPicker = ({ onPick, onLeave }: DirectoryPickerProps) => {
   const { chats } = useApp();
   const run = useRun();
-  const [typed, setTyped] = useState(HOME);
+  const [typed, setTyped] = useState(first);
 
   const { data = [] } = useSearch({
-    path: `/api/folders?${new URLSearchParams({ q: typed })}`,
+    path: withQuery(API_PATHS.folders, { q: typed }),
     schema: SuggestionsSchema,
-    wait: TYPING_WAIT,
+    wait,
   });
 
   const choose = (path: string) =>
     run(async () =>
       onPick(
-        await chats.get(
-          `/api/folders/check?${new URLSearchParams({ path })}`,
-          DirectorySuggestionSchema,
-        ),
+        await chats.get(withQuery(API_PATHS.checkFolder, { path }), DirectorySuggestionSchema),
       ),
     );
 
@@ -48,11 +50,11 @@ export const DirectoryPicker = ({ onPick, onLeave }: DirectoryPickerProps) => {
     <Picker
       title="Choose a directory"
       wide
-      typing={{ icon: icons.search, first: HOME, placeholder: 'Search', onText: setTyped }}
-      empty="Type a directory's path, like ~/homelab."
+      typing={{ icon: icons.search, first, placeholder: 'Search', onText: setTyped }}
+      empty={hint}
       onLeave={onLeave}
       items={[
-        ...(path && path !== HOME && !isListed
+        ...(path && path !== first && !isListed
           ? [{ id: 'typed', label: path, detail: 'Use this path', run: () => choose(path) }]
           : []),
         ...found.map((directory) => ({

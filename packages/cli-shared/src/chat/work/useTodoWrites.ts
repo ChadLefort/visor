@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
 import { useToast } from '@visor/cli-shared/components/Toast';
 import { errorMessage } from '@visor/cli-shared/error-message';
+import { API_PATHS } from '@visor/shared/api/api-paths';
 import { withPlacedTodo } from '@visor/shared/todos/placed-todo';
 import type { PlacedTodo } from '@visor/shared/todos/placed-todo';
 import { completionWords } from '@visor/shared/todos/start-words';
@@ -11,8 +12,8 @@ import type { Todo } from '@visor/shared/todos/todo-list';
 
 import { todoActions } from '../backend/actions';
 import { useDashboardCache } from '../backend/live';
+import { answerKey } from '../backend/query-keys';
 import { useRefreshPlanning } from '../planning/usePlanning';
-import { TODO_PROGRESS } from './useTodoWork';
 
 type Write = { run: () => Promise<unknown>; undo?: () => void };
 
@@ -41,7 +42,10 @@ const useTodoWrite = () => {
       toast(errorMessage(error), 'error');
     },
     onSettled: () =>
-      Promise.all([client.invalidateQueries({ queryKey: TODO_PROGRESS }), refreshPlanning()]),
+      Promise.all([
+        client.invalidateQueries({ queryKey: answerKey(API_PATHS.todoProgress) }),
+        refreshPlanning(),
+      ]),
   }).mutate;
 };
 

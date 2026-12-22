@@ -1,5 +1,6 @@
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import type { Run } from '@visor/shared/workflow/orchestration';
+import { NO_LATER_STAGE } from '@visor/shared/workflow/runs';
 
 import type { ConversationActions } from '../backend/actions';
 import { useRun } from '../conversation/useRun';
@@ -22,7 +23,7 @@ const CarryOnPicker = ({ run, actions }: CarryOnProps) => {
       about={run.title}
       searchable={false}
       initial={later.at(-1)?.id}
-      empty="It stopped after its workflow's last stage."
+      empty={NO_LATER_STAGE}
       items={later.map(({ id, name }) => ({
         id,
         label: name,

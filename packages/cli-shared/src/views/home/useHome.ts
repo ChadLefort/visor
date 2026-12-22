@@ -15,7 +15,7 @@ import { NEEDS_YOU_SHOWN, needsYouItems } from '@visor/shared/needs-you/needs-yo
 import type { NeedsYouItem } from '@visor/shared/needs-you/needs-you';
 
 import { useAiUsageQuery } from '../ai-usage/useAiUsageQuery';
-import { jiraQuery, pullsQuery, worktreesQuery } from './home-data';
+import { HOME_KEY, jiraQuery, pullsQuery, worktreesQuery } from './home-data';
 
 // What Home's other rows take beside Needs you's: the headings, a worktree, four usage bars, the
 // lines between sections, the key line and a row to spare. With room a blank row sits on each side
@@ -84,7 +84,7 @@ export const useHome = ({ onNavigate, onBack, initialRestore }: UseHomeOptions) 
 
     if (event.name === 'r') {
       toast('Refreshing...', 'info');
-      void client.invalidateQueries({ queryKey: ['home'] });
+      void client.invalidateQueries({ queryKey: HOME_KEY });
       void usage.refresh();
 
       return;

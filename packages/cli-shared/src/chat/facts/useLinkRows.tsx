@@ -1,6 +1,7 @@
 import { checkColor, checkIcon } from '@visor/cli-shared/features/github/status';
 import { providerColors, useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
+import { PUSH_HOLD } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { CHECK_STATE } from '@visor/shared/ci/checks';
 import type { GithubCheckState } from '@visor/shared/github/github';
@@ -114,8 +115,8 @@ export const useLinkRows = (ticket: Ticket): PanelRow[] => {
     start: (
       <Entry
         mark={<span fg={hex.warn}>{icons.pause}</span>}
-        title="Push waits for you"
-        notes={['Reply in the conversation to let Visor push its fix.']}
+        title={PUSH_HOLD.title}
+        notes={[PUSH_HOLD.about]}
       />
     ),
   };

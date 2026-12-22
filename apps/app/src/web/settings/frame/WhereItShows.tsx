@@ -6,11 +6,11 @@ import type {
   FrameSettingsView,
   FrameSetupCreated,
 } from '@visor/shared/frame/frame';
+import { displayTime } from '@visor/shared/time/display-time';
 import { errorText } from '@visor/ui/api';
 import { Input, Modal } from '@visor/ui/controls/controls';
 import { useCopy } from '@visor/ui/controls/useCopy';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
-import { displayTime } from '@visor/ui/display-time';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { ChevronRight, Copy, Ellipsis, Globe, Mic, Monitor, Pencil } from 'lucide-react';
 import { Fragment, useState } from 'react';

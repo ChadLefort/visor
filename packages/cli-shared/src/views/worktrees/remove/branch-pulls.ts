@@ -5,9 +5,11 @@ import { resultData } from '@visor/cli-shared/result';
 // The list reads again only after a minute, so coming back from a removal doesn't call gh again.
 const STALE_MS = 60_000;
 
+const BRANCH_PULLS_KEY = ['branch-pulls'] as const;
+
 export const branchPullsQuery = (repository: string | undefined, branches: readonly string[]) =>
   queryOptions({
-    queryKey: ['worktrees', 'branch-pulls', repository ?? 'checkout', branches],
+    queryKey: [...BRANCH_PULLS_KEY, repository ?? 'checkout', branches],
     queryFn: async () => {
       const repo = await buildRepo(repository);
 

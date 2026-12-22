@@ -1,20 +1,21 @@
 import { CouncilDefinitionSchema } from '@visor/shared/agents/council';
 import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
+import { API_PATHS } from '@visor/shared/api/api-paths';
+import { withQuery } from '@visor/shared/api/route-path';
+import { ticketPath } from '@visor/shared/chats/ticket-path';
 import {
   councilChoices,
   MentionAgentDefinitionsSchema,
   mentionConversations,
-  mentionInstances,
 } from '@visor/shared/composer/mentions';
 import type { MentionSources } from '@visor/shared/composer/mentions';
-import { LinkViewSchema, RemoteChatSchema } from '@visor/shared/link/link';
+import { RemoteChatSchema } from '@visor/shared/link/link';
 import { workflowChoices } from '@visor/shared/workflow/workflow-config';
 import * as z from 'zod/mini';
 
-import { conversationPath } from '../backend/actions';
-import { SETTINGS_PATH } from '../backend/change-settings';
 import { useRead } from '../backend/useRead';
 import { useModelCatalog } from '../palette/useModelCatalog';
+import { useLinked } from '../runs/useInstances';
 
 const CouncilsSchema = z.object({ councils: z.array(CouncilDefinitionSchema) });
 
@@ -26,9 +27,6 @@ const WorkflowsSchema = z.object({
   }),
 });
 
-const useSource = <T>(path: string, schema: z.core.$ZodType<T>, wanted: boolean) =>
-  useRead({ name: 'mentions', path, schema, wanted });
-
 type MentionPlace = { chat: string; agents: readonly StageAgentProgress[] } | { project?: string };
 
 type MentionSourcesOptions = { place: MentionPlace; models: string; wanted: boolean };
@@ -38,27 +36,31 @@ export const useMentionSources = ({
   models: catalog,
   wanted,
 }: MentionSourcesOptions): MentionSources => {
-  const chat = 'chat' in place ? conversationPath(place.chat) : undefined;
+  const chat = 'chat' in place ? ticketPath(place.chat) : undefined;
 
-  const project =
-    'project' in place && place.project !== undefined
-      ? `?${new URLSearchParams({ project: place.project })}`
-      : '';
+  const project = 'project' in place ? place.project : undefined;
+  const { others: instances } = useLinked(wanted);
 
-  const link = useSource('/api/link', LinkViewSchema, wanted);
-  const settings = useSource(SETTINGS_PATH, WorkflowsSchema, wanted)?.settings;
-  const definitionsPath = `${chat ?? '/api'}/agent-definitions${project}`;
-  const definitions = useSource(definitionsPath, MentionAgentDefinitionsSchema, wanted);
+  const settings = useRead({ path: API_PATHS.settings, schema: WorkflowsSchema, wanted })?.settings;
 
-  const councils = useSource(
-    `${chat ?? '/api'}/councils${project}`,
-    CouncilsSchema,
+  const definitions = useRead({
+    path: chat ? `${chat}/agent-definitions` : withQuery(API_PATHS.agentDefinitions, { project }),
+    schema: MentionAgentDefinitionsSchema,
     wanted,
-  )?.councils;
+  });
 
-  const instances = link ? mentionInstances(link) : [];
-  const linked = wanted && chat !== undefined && instances.length > 0;
-  const remote = useSource(`${chat}/remote-chats`, RemoteChatsSchema, linked);
+  const councils = useRead({
+    path: chat ? `${chat}/councils` : withQuery(API_PATHS.councils, { project }),
+    schema: CouncilsSchema,
+    wanted,
+  })?.councils;
+
+  const remote = useRead({
+    path: `${chat}/remote-chats`,
+    schema: RemoteChatsSchema,
+    wanted: wanted && chat !== undefined && instances.length > 0,
+  });
+
   const { models = [], hidden = [] } = useModelCatalog(catalog, wanted).data ?? {};
 
   return {

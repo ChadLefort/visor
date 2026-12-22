@@ -48,6 +48,8 @@ export const StageAgentProgressSchema = z.extend(StageAgentRecordSchema, {
 
 export type StageAgentProgress = z.infer<typeof StageAgentProgressSchema>;
 
+export const AGENT_POLL_MS = 1500;
+
 export const AgentTranscriptSchema = z.object({
   agent: StageAgentProgressSchema,
   messages: z.array(MessageSchema),

@@ -8,20 +8,24 @@ import { useRef, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 
 import { gitActions } from '../backend/actions';
-import { GIT_READS, gitReadKey } from '../backend/git-reads';
+import { GIT_READS, gitReadKey } from '../backend/query-keys';
 import { useRun } from '../conversation/useRun';
 import { movesFiles } from './changed-files';
 import { useAsking } from './useAsking';
 
-const useSettle = (
-  { show, refuse }: Pick<ReturnType<typeof useAsking>, 'show' | 'refuse'>,
-  onDone: (action: GitAction) => void,
-) => {
+type SettleOptions = Pick<ReturnType<typeof useAsking>, 'show' | 'refuse'> & {
+  preview: (action: GitAction) => boolean;
+  onDone: (action: GitAction) => void;
+};
+
+const useSettle = ({ show, refuse, preview, onDone }: SettleOptions) => {
   const { toast } = useToast();
   const [undo, setUndo] = useState<string>();
 
   const settle = (result: GitActionResult, request: GitActionRequest) => {
     const { message } = result;
+    const reason = result.outcome === 'refused' ? result.reason : undefined;
+    const title = `Couldn't ${actionVerb(request.action).toLowerCase()}`;
 
     if (result.outcome === 'done') {
       if (result.undo) setUndo(result.undo);
@@ -31,13 +35,13 @@ const useSettle = (
       if (movesFiles(request.action.kind)) return;
 
       toast(result.undo ? `${message} Press u to undo it.` : message);
-    } else if (result.outcome === 'refused' && result.reason === 'agent-running') {
+    } else if (reason === 'agent-running') {
       refuse(request, message);
+    } else if (reason === 'changed') {
+      show({ kind: 'failed', title, message, retry: request.action });
     } else if (result.outcome === 'failed') {
-      const title = `Couldn't ${actionVerb(request.action).toLowerCase()}`;
-
       show({ kind: 'failed', title, message: result.output || message });
-    } else toast(message, 'info');
+    } else if (reason !== 'confirm' || !preview(request.action)) toast(message, 'info');
   };
 
   return { undo, setUndo, settle };
@@ -119,7 +123,22 @@ export const useGitActions = (chat: string, onDone: (action: GitAction) => void)
   const client = useQueryClient();
   const calls = gitActions(chats, chat);
   const { asking, show, refuse, answer } = useAsking();
-  const { undo, setUndo, settle } = useSettle({ show, refuse }, onDone);
+
+  const preview = (action: GitAction) => {
+    calls.preview(action).then(
+      (answered) => answer(action, { kind: 'preview', action, preview: answered }),
+      (error: unknown) =>
+        answer(action, {
+          kind: 'failed',
+          title: "Couldn't check what it would do",
+          message: errorMessage(error),
+        }),
+    );
+
+    return show({ kind: 'preview', action });
+  };
+
+  const { undo, setUndo, settle } = useSettle({ show, refuse, preview, onDone });
 
   const refresh = () =>
     Promise.all(
@@ -130,19 +149,8 @@ export const useGitActions = (chat: string, onDone: (action: GitAction) => void)
   const asides = useAsides({ calls, refresh, undo, setUndo });
 
   const run = (action: GitAction) => {
-    if (runsDirectly(action)) return act({ action, override: false });
-
-    show({ kind: 'preview', action });
-
-    calls.preview(action).then(
-      (preview) => answer(action, { kind: 'preview', action, preview }),
-      (error: unknown) =>
-        answer(action, {
-          kind: 'failed',
-          title: "Couldn't check what it would do",
-          message: errorMessage(error),
-        }),
-    );
+    if (runsDirectly(action)) act({ action, override: false });
+    else preview(action);
   };
 
   const confirm = () => {

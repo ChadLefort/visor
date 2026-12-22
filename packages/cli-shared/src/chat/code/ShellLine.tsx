@@ -4,7 +4,10 @@ import { useApp } from '@visor/cli-shared/app/context';
 import { useSyntaxTheme } from '@visor/cli-shared/theme/colors';
 import type { ReactNode } from 'react';
 
+import { codeColorsKey } from '../backend/query-keys';
 import { isBold, isItalic, isUnderlined, readCodeSpans } from './code-colors';
+
+const LANGUAGE = 'bash';
 
 const attributesOf = (style: number) =>
   (isBold(style) ? TextAttributes.BOLD : 0) |
@@ -18,8 +21,8 @@ export const ShellLine = ({ command, children }: ShellLineProps) => {
   const theme = useSyntaxTheme();
 
   const { data: spans } = useQuery({
-    queryKey: ['chat', 'shell-line', theme, command],
-    queryFn: () => readCodeSpans(chats, theme, command, 'language', 'bash'),
+    queryKey: codeColorsKey(theme, LANGUAGE, command),
+    queryFn: () => readCodeSpans(chats, theme, command, 'language', LANGUAGE),
     staleTime: Infinity,
     retry: false,
   });

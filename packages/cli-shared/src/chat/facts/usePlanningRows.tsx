@@ -1,13 +1,13 @@
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 import { needHref } from '@visor/shared/needs-you/needs-you';
+import { displayTime } from '@visor/shared/time/display-time';
 import { eventSearch } from '@visor/shared/todos/event-search';
 
 import type { PanelRow } from '../details/PanelList';
 import { useBrowse } from '../links/useBrowse';
 import { eventTime } from '../planning/event-time';
 import { usePlanning } from '../planning/usePlanning';
-import { shortTime } from '../window/short-time';
 import { Entry } from './fact-rows';
 
 export const usePlanningRows = (chat: string): PanelRow[] => {
@@ -16,7 +16,7 @@ export const usePlanningRows = (chat: string): PanelRow[] => {
 
   const linked = usePlanning(chat);
 
-  const todoWhen = (dueAt?: string) => (dueAt ? shortTime(dueAt) : 'No due date');
+  const todoWhen = (dueAt?: string) => (dueAt ? displayTime(dueAt) : 'No due date');
 
   return [
     ...(linked?.todos ?? []).map(({ id, title, completed, dueAt }) => ({

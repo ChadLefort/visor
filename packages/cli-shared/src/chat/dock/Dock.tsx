@@ -9,11 +9,11 @@ import type { ConversationTodo } from '@visor/shared/todos/todos';
 
 import { useChat } from '../screen/store';
 import type { ChatLayout } from '../window/layout';
-import { dockPlace, nextButton } from './dock-list';
+import { CHECKLIST, dockOpens, dockPlace, nextButton } from './dock-list';
 import type { DockButton as Button, DockContents } from './dock-list';
 import { DockListView } from './DockListView';
 import { DockButton, DockSection } from './DockSection';
-import { checklistOpens, doneTodos, inTodoOrder, TODO_MARKS } from './todo-marks';
+import { doneTodos, inTodoOrder, TODO_MARKS, todosLeft } from './todo-marks';
 
 type ApprovalProps = { ticket: Ticket; button: Button; keyed: boolean };
 
@@ -44,7 +44,8 @@ const Checklist = ({ todos, tall }: { todos: readonly ConversationTodo[]; tall: 
   const fold = useChat((state) => state.fold);
   const showTab = useChat((state) => state.showTab);
   const done = doneTodos(todos);
-  const open = useChat((state) => state.folds.checklist) ?? checklistOpens(todos, tall);
+  const chosen = useChat((state) => state.folds[CHECKLIST]);
+  const open = dockOpens(todosLeft(todos), tall, chosen);
   const ordered = inTodoOrder(todos);
   const more = ordered.length - TODOS_SHOWN;
 
@@ -53,7 +54,7 @@ const Checklist = ({ todos, tall }: { todos: readonly ConversationTodo[]; tall: 
       title="Checklist"
       detail={`${done} of ${todos.length} done`}
       open={open}
-      onToggle={() => fold({ checklist: !open })}
+      onToggle={() => fold({ [CHECKLIST]: !open })}
     >
       {ordered.slice(0, TODOS_SHOWN).map(({ id, subject, status }) => {
         const { mark, color, text } = TODO_MARKS[status];

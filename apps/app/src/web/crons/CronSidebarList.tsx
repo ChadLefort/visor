@@ -1,5 +1,5 @@
 import type { Dashboard } from '@visor/shared/home/dashboard';
-import { displayTime } from '@visor/ui/display-time';
+import { displayTime } from '@visor/shared/time/display-time';
 import { TICKET_STATUS } from '@visor/ui/feedback/status-presentation';
 import { useId, useState } from 'react';
 import type { FC } from 'react';

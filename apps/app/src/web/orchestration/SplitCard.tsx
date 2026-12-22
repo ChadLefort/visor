@@ -1,6 +1,6 @@
 import type { Ticket } from '@visor/shared/chats/ticket';
 import type { Split, SplitLine } from '@visor/shared/workflow/orchestration';
-import { startLabel } from '@visor/shared/workflow/runs';
+import { CHAT_SPLIT_NOTE, splitTitle, startLabel } from '@visor/shared/workflow/runs';
 import {
   addLine,
   canAddLine,
@@ -216,17 +216,9 @@ export const SplitCard: FC<SplitCardProps> = ({ orchestrator, split }) => {
     <section className="split-card" aria-labelledby={heading} {...{ [VIM.pane]: true }}>
       <h3 id={heading} className="split-card-heading">
         <GitFork size={16} aria-hidden="true" />
-        {chat
-          ? 'Start runs from this chat'
-          : more
-            ? 'More runs for this split'
-            : 'Split into separate conversations'}
+        {splitTitle(more, chat)}
       </h3>
-      {chat && (
-        <p className="split-card-note">
-          This chat stays a chat. Each run stops where its line says and reports back here.
-        </p>
-      )}
+      {chat && <p className="split-card-note">{CHAT_SPLIT_NOTE}</p>}
       <ol className="split-lines">
         {lines.map((line, index) => (
           <LineRow

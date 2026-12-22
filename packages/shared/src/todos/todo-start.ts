@@ -6,6 +6,8 @@ import type { Todo, TodoProgress, TodoWork } from './todo-list';
 // What Start runs and how a todo's work stands, which only the screens that start todos and the
 // server read. Apart from the todo itself, so pages that only show todos don't load them.
 
+export const TODO_PROGRESS_POLL = { staleTime: 1000, refetchInterval: 15_000 };
+
 export type TodoStartKind = 'ticket' | 'project' | 'chat';
 
 export const todoStartKind = (

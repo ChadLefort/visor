@@ -1,5 +1,6 @@
 import { useApp } from '@visor/cli-shared/app/context';
 import { useHex } from '@visor/cli-shared/theme/colors';
+import { API_PATHS } from '@visor/shared/api/api-paths';
 import { markFor } from '@visor/shared/models/model-availability';
 import type { ModelOption } from '@visor/shared/models/model-options';
 import {
@@ -45,7 +46,7 @@ const useRefusals = () => {
 
   const retry = ({ provider, id }: ModelOption, then: () => void) =>
     run(async () => {
-      await chats.post('/api/models/retry', { provider, modelId: id }, z.unknown());
+      await chats.post(API_PATHS.retryModel, { provider, modelId: id }, z.unknown());
       then();
     });
 

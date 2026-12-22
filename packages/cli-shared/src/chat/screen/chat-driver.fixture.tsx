@@ -11,10 +11,10 @@ import { AI_USAGE_DEFAULTS } from '@visor/cli-shared/features/ai-usage/config';
 import { managedClient } from '@visor/cli-shared/managed/client';
 import { queryClient } from '@visor/cli-shared/query-client';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
+import { ticketPath } from '@visor/shared/chats/ticket-path';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { act } from 'react';
 
-import { conversationPath } from '../backend/actions';
 import { fixtureBackend } from '../backend/backend.fixture';
 import { chatTicket, dashboardFixture } from '../backend/conversation.fixture';
 
@@ -45,10 +45,10 @@ export const openChat = async (
   dashboard = dashboardFixture(),
 ) => {
   const backend = fixtureBackend(answers);
-  const path = conversationPath(chatTicket.key);
+  const path = ticketPath(chatTicket.key);
 
   const show = (next: ConversationSnapshot) =>
-    backend.show(`${conversationPath(next.ticket.key)}/events`, next);
+    backend.show(`${ticketPath(next.ticket.key)}/events`, next);
 
   backend.show('/api/events', dashboard);
   show(snapshot);
@@ -165,9 +165,10 @@ export const openChat = async (
       act(async () => {
         const { promise, resolve } = Promise.withResolvers<unknown>();
 
-        setup.renderer.keyInput.prependOnceListener('keypress', resolve);
+        setup.renderer.keyInput.prependListener('keypress', resolve);
         setup.mockInput.pressKey(key, modifiers);
         await promise;
+        setup.renderer.keyInput.off('keypress', resolve);
       }),
     type: (text: string) => act(async () => setup.mockInput.typeText(text)),
     enter: () => act(async () => setup.mockInput.pressEnter()),

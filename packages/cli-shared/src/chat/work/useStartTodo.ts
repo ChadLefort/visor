@@ -2,6 +2,7 @@ import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-quer
 import { useApp } from '@visor/cli-shared/app/context';
 import { useToast } from '@visor/cli-shared/components/Toast';
 import { errorMessage } from '@visor/cli-shared/error-message';
+import { API_PATHS } from '@visor/shared/api/api-paths';
 import { keyPage } from '@visor/shared/navigation/web-shell';
 import { instanceRefusal, startLabel, todoInstanceChoices } from '@visor/shared/todos/start-words';
 import type { Todo, TodoWork } from '@visor/shared/todos/todo-list';
@@ -9,14 +10,12 @@ import { finishedWork, todoStartRefusal } from '@visor/shared/todos/todo-start';
 
 import { todoActions } from '../backend/actions';
 import { useProjects } from '../backend/live';
+import { answerKey, TODO_START_KEY } from '../backend/query-keys';
 import { useInstances } from '../runs/useInstances';
 import { useOpenThere } from '../runs/useOpenThere';
 import { useRunWorkflows } from '../runs/useRunWorkflows';
 import { useOpenStarted } from './useOpenStarted';
-import { TODO_PROGRESS } from './useTodoWork';
 import { TODO_WRITES, useTodoCache } from './useTodoWrites';
-
-const STARTS = ['chat', 'todo-start'] as const;
 
 export const useInstanceName = () => {
   const { others } = useInstances();
@@ -59,10 +58,10 @@ export const useStartTodo = (todo: Todo, work: TodoWork | undefined) => {
   const { latest, place } = useTodoCache();
   const openStarted = useOpenStarted();
   const openWork = useOpenWork();
-  const isStarting = useIsMutating({ mutationKey: STARTS }) > 0;
+  const isStarting = useIsMutating({ mutationKey: TODO_START_KEY }) > 0;
 
   const { mutate } = useMutation({
-    mutationKey: STARTS,
+    mutationKey: TODO_START_KEY,
     scope: TODO_WRITES,
     mutationFn: () => todoActions(chats).start(latest(todo)),
     onSuccess: async ({ todo: started, key, on }) => {
@@ -72,7 +71,7 @@ export const useStartTodo = (todo: Todo, work: TodoWork | undefined) => {
       else openStarted(key, started.title);
     },
     onError: (error) => toast(`Couldn't start the todo. ${errorMessage(error)}`, 'error'),
-    onSettled: () => client.invalidateQueries({ queryKey: TODO_PROGRESS }),
+    onSettled: () => client.invalidateQueries({ queryKey: answerKey(API_PATHS.todoProgress) }),
   });
 
   return {
@@ -80,7 +79,7 @@ export const useStartTodo = (todo: Todo, work: TodoWork | undefined) => {
     refusal: useRefusal(todo),
     isStarting,
     start: () => {
-      if (client.isMutating({ mutationKey: STARTS }) === 0) mutate();
+      if (client.isMutating({ mutationKey: TODO_START_KEY }) === 0) mutate();
     },
   };
 };

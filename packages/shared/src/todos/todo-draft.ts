@@ -78,6 +78,9 @@ export const todoDraftProblem = (draft: TodoDraft) => {
 
 export const TODO_REPEATS = ['never', 'daily', 'weekly', 'monthly'] as const;
 
+export const TODO_REPEAT_NOTE =
+  'Completing an occurrence keeps it under Completed and adds the next one.';
+
 export const draftRepeat = (
   kind: (typeof TODO_REPEATS)[number],
   { due, repeat }: Pick<TodoDraft, 'due' | 'repeat'>,

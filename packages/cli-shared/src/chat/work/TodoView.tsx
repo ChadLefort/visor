@@ -1,3 +1,4 @@
+import { API_PATHS } from '@visor/shared/api/api-paths';
 import { autoTodoWorkflow, DEFAULT_TODO_MODEL, projectName } from '@visor/shared/todos/start-words';
 import { dueLabel, repeatLabel } from '@visor/shared/todos/todo-dates';
 import { todoDraft } from '@visor/shared/todos/todo-draft';
@@ -11,7 +12,7 @@ import { titledText } from '../conversation/titled-text';
 import { choiceName } from '../link-picker/choice-name';
 import { Picker } from '../palette/Picker';
 import type { PickerItem } from '../palette/Picker';
-import { AVAILABLE_MODELS, useModelCatalog } from '../palette/useModelCatalog';
+import { useModelCatalog } from '../palette/useModelCatalog';
 import { useInstances } from '../runs/useInstances';
 import { useRunWorkflows } from '../runs/useRunWorkflows';
 import { useChat } from '../screen/store';
@@ -79,7 +80,7 @@ const workflowLabel = (
 const useStartFields = (todo: Todo, show: ShowField): PickerItem[] => {
   const projects = useProjects();
   const choices = useRunWorkflows(true)?.choices ?? [];
-  const catalog = useModelCatalog(AVAILABLE_MODELS).data;
+  const catalog = useModelCatalog(API_PATHS.availableModels).data;
   const { self, others } = useInstances();
   const nameOf = useInstanceName();
   const { project, start: { model, instance } = {} } = todo;

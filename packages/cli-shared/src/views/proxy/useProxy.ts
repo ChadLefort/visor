@@ -21,6 +21,8 @@ import { ensureProxy, stopProxy } from '@visor/cli-shared/managed/proxy/proxy';
 import { openInBrowser } from '@visor/cli-shared/process/shell';
 import { useEffect, useEffectEvent } from 'react';
 
+import { HOME_WORKTREES_KEY } from '../home/home-data';
+
 type ProxyStep =
   | 'loading'
   | 'no-docker'
@@ -101,7 +103,7 @@ const useProxyState = () => {
     );
 
     await refresh(step, outcome);
-    void client.invalidateQueries({ queryKey: ['home', 'worktrees'] });
+    void client.invalidateQueries({ queryKey: HOME_WORKTREES_KEY });
   };
 
   return { managed, repo, worktreesRoot, state, update, load, perform };

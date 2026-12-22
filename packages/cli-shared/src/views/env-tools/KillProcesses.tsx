@@ -2,13 +2,13 @@ import { useQuery } from '@tanstack/react-query';
 import { useAppConfig } from '@visor/cli-shared/app/context';
 import { ErrorMessage } from '@visor/cli-shared/components/ErrorMessage';
 import { PaneLoader } from '@visor/cli-shared/components/PaneLoader';
-import { getRunningProcesses } from '@visor/cli-shared/process/process';
 
 import {
   KillProcessesConfirm,
   KillProcessesResult,
   KillProcessesSelectStep,
 } from './KillProcessesViews';
+import { runningProcessesQuery } from './running-processes';
 import { useBackKeyboard } from './useBackKeyboard';
 import { useKillProcessesController } from './useKillProcessesController';
 
@@ -23,10 +23,7 @@ export const KillProcesses = ({ onBack }: KillProcessesProps) => {
     data: processes = [],
     isFetching: loading,
     error,
-  } = useQuery({
-    queryKey: ['running-processes', matchers],
-    queryFn: () => getRunningProcesses(matchers),
-  });
+  } = useQuery(runningProcessesQuery(matchers));
 
   const { step, selectedPid, result, selectPid, confirmKill } = useKillProcessesController();
   const noProcesses = !loading && processes.length === 0;

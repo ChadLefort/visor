@@ -1,19 +1,17 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
+import { API_PATHS, apiPath } from '@visor/shared/api/api-paths';
 import { LinkedPlanningSchema } from '@visor/shared/todos/planning';
 
 import { linkEvent } from '../backend/actions';
-import { readKey, useRead } from '../backend/useRead';
+import { answersOf } from '../backend/query-keys';
+import { useRead } from '../backend/useRead';
 import { useRun } from '../conversation/useRun';
-
-export const PLANNING = { chat: 'planning', todo: 'todo-events' } as const;
 
 export const usePlanning = (chat: string) =>
   useRead({
-    name: PLANNING.chat,
-    path: `/api/planning/${encodeURIComponent(chat)}`,
+    path: apiPath('planning', { key: chat }),
     schema: LinkedPlanningSchema,
-    wanted: true,
   });
 
 export const useRefreshPlanning = () => {
@@ -21,7 +19,9 @@ export const useRefreshPlanning = () => {
 
   return () =>
     Promise.all(
-      Object.values(PLANNING).map((name) => client.invalidateQueries({ queryKey: readKey(name) })),
+      [API_PATHS.planning, API_PATHS.todoEvents].map((route) =>
+        client.invalidateQueries({ queryKey: answersOf(route) }),
+      ),
     );
 };
 

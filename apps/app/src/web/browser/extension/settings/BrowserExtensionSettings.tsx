@@ -1,5 +1,5 @@
+import { displayTime } from '@visor/shared/time/display-time';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
-import { displayTime } from '@visor/ui/display-time';
 import { Bone, range, skeleton } from '@visor/ui/feedback/Skeleton';
 import { toast } from '@visor/ui/toasts/toast';
 import { useId, useState } from 'react';

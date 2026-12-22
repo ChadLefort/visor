@@ -4,6 +4,8 @@ import { useQuery } from '@tanstack/react-query';
 import { runCapture } from '@visor/cli-shared/process/shell';
 import type { Ticket } from '@visor/shared/chats/ticket';
 
+import { CHAT_PLACE_KEY } from '../backend/query-keys';
+
 export type ChatPlace = {
   folder: string;
   repository: string;
@@ -31,7 +33,7 @@ export const readChatPlace = async (): Promise<ChatPlace> => {
 };
 
 export const useChatPlace = () =>
-  useQuery({ queryKey: ['chat', 'place'], queryFn: readChatPlace, staleTime: Infinity }).data;
+  useQuery({ queryKey: CHAT_PLACE_KEY, queryFn: readChatPlace, staleTime: Infinity }).data;
 
 export const isInPlace = (
   { repository, workspace }: Pick<Ticket, 'repository' | 'workspace'>,

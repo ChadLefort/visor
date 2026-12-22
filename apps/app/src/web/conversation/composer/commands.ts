@@ -1,19 +1,14 @@
 import type { AgentStatus } from '@visor/shared/chats/conversation';
-import { hasRepository, isChat, stageNameOf } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
-import { progressCommand } from '@visor/shared/composer/progress-command';
 import {
-  CODE_COMMAND,
-  fillSlashTemplate,
-  skillCommands,
-  SLASH_COMMANDS,
-  VIM_COMMAND,
-} from '@visor/shared/composer/slash-commands';
+  conversationCommands,
+  startPlaceCommands,
+} from '@visor/shared/composer/conversation-commands';
+import { progressCommand } from '@visor/shared/composer/progress-command';
+import { KEYS_COMMAND, skillCommands, VIM_COMMAND } from '@visor/shared/composer/slash-commands';
 import type { SlashCommand } from '@visor/shared/composer/slash-commands';
 import { thinkingCommand } from '@visor/shared/composer/thinking-command';
-import { BRANCH_NAME } from '@visor/shared/github/github';
 import type { ModelOption, ThinkingLevel } from '@visor/shared/models/model-options';
-import { findModel } from '@visor/shared/models/model-search';
 import type { SkillInfo } from '@visor/shared/tools/capabilities';
 import { runCommand } from '@visor/ui/commands/registry';
 import { toast } from '@visor/ui/toasts/toast';
@@ -45,110 +40,14 @@ type CommandActions = {
   resume: () => void;
 };
 
-const workflowCommands = (ticket: Ticket, actions: CommandActions): SlashCommand[] => {
-  if (isChat(ticket)) {
-    return ticket.repository && !ticket.workspace
-      ? [
-          {
-            name: 'worktree',
-            argument: SLASH_COMMANDS.worktree.argument,
-            description: SLASH_COMMANDS.worktree.description,
-            run: (branch) => {
-              if (BRANCH_NAME.test(branch)) {
-                actions.send(fillSlashTemplate(SLASH_COMMANDS.worktree.prompt, { branch }));
-              }
-            },
-          },
-        ]
-      : [];
-  }
-
-  const auto = ticket.mode === 'auto';
-
-  return [
-    ...(ticket.status === 'approval'
-      ? [
-          {
-            name: 'approve',
-            description: fillSlashTemplate(SLASH_COMMANDS.approve.description, {
-              stage: stageNameOf(ticket, ticket.stage),
-            }),
-            run: actions.approve,
-          },
-        ]
-      : []),
-    {
-      name: auto ? 'manual' : 'auto',
-      ...SLASH_COMMANDS[auto ? 'manual' : 'auto'],
-      run: () => actions.setMode(auto ? 'manual' : 'auto'),
-    },
-  ];
-};
-
-const thinking = (
-  levels: readonly ThinkingLevel[],
-  current: ThinkingLevel | undefined,
-  { setThinking, thinkingShown }: Pick<CommandActions, 'setThinking' | 'thinkingShown'>,
-) =>
-  thinkingCommand({
-    levels,
-    current,
-    show: (on = !thinkingShown.on) => thinkingShown.set(on),
-    setLevel: setThinking,
-    say: toast.info,
-  });
-
-const modelCommands = (agent: AgentStatus, actions: CommandActions): SlashCommand[] => [
-  {
-    name: 'model',
-    ...SLASH_COMMANDS.model,
-    description: `${SLASH_COMMANDS.model.description} (now ${agent.model.name})`,
-    isDisabled: actions.models.length < 2,
-    run: (typed) => {
-      const model = findModel(actions.models, typed);
-
-      if (model) actions.setModel(model);
-    },
-  },
-  ...(actions.toggleFast
-    ? [
-        {
-          name: 'fast',
-          description: fillSlashTemplate(SLASH_COMMANDS.fast.description, {
-            state: agent.fast ? 'off' : 'on',
-          }),
-          run: actions.toggleFast,
-        },
-      ]
-    : []),
-];
-
-const openCommands = (ticket: Ticket, actions: CommandActions): SlashCommand[] => {
-  const optional = (name: string, description: string, run?: () => void) =>
-    run ? [{ name, description, run }] : [];
-
-  const coding = hasRepository(ticket);
-
-  return [
-    { name: 'copy', ...SLASH_COMMANDS.copy, run: actions.copyReply },
-    { name: 'context', ...SLASH_COMMANDS.context, run: () => runCommand('context') },
-    ...optional(CODE_COMMAND.name, CODE_COMMAND.description, actions.openCode),
-    ...(coding
-      ? [
-          { name: 'diff', description: 'Show the diff', run: () => runCommand('diff') },
-          {
-            name: 'fork',
-            description: 'Fork this conversation to Visor',
-            run: () => runCommand('fork'),
-          },
-        ]
-      : []),
-    ...optional('pr', SLASH_COMMANDS.pr.description, actions.openPullRequest),
-    ...optional('jira', SLASH_COMMANDS.jira.description, actions.openJira),
-    { name: 'resume', ...SLASH_COMMANDS.resume, run: actions.resume },
-    { name: 'keys', description: 'Show all keyboard shortcuts', run: () => runCommand(SHOW_KEYS) },
-  ];
-};
+const thinkingRuns = ({
+  setThinking,
+  thinkingShown,
+}: Pick<CommandActions, 'setThinking' | 'thinkingShown'>) => ({
+  show: (on = !thinkingShown.on) => thinkingShown.set(on),
+  setLevel: setThinking,
+  say: toast.info,
+});
 
 const progress = () =>
   progressCommand(['todos', 'agents', 'review'], {
@@ -176,33 +75,33 @@ export const composerCommands = (
   actions: CommandActions,
   skills: SkillInfo[] = [],
 ): SlashCommand[] => [
-  ...(actions.newChat ? [{ name: 'new', ...SLASH_COMMANDS.new, run: actions.newChat }] : []),
-  ...workflowCommands(ticket, actions),
-  {
-    name: 'todo',
-    ...SLASH_COMMANDS.todo,
-    run: (subject) => {
-      if (subject) actions.addTodo(subject);
+  ...conversationCommands(
+    { ticket, agent, models: actions.models },
+    {
+      new: actions.newChat,
+      approve: actions.approve,
+      setMode: actions.setMode,
+      moveToWorktree: actions.send,
+      todo: actions.addTodo,
+      btw: actions.btw,
+      compact: actions.compact,
+      thinking: thinkingRuns(actions),
+      setModel: (model) => {
+        if (model) actions.setModel(model);
+      },
+      toggleFast: actions.toggleFast,
+      stop: ticket.status === 'running' ? actions.stop : undefined,
+      copy: actions.copyReply,
+      context: () => runCommand('context'),
+      code: actions.openCode,
+      diff: () => runCommand('diff'),
+      fork: () => runCommand('fork'),
+      pr: actions.openPullRequest,
+      jira: actions.openJira,
+      resume: actions.resume,
     },
-  },
-  {
-    name: 'btw',
-    ...SLASH_COMMANDS.btw,
-    run: (question) => {
-      if (question) actions.btw(question);
-    },
-  },
-  {
-    name: 'compact',
-    ...SLASH_COMMANDS.compact,
-    run: actions.compact,
-  },
-  thinking(agent.model.thinkingLevels, agent.thinkingLevel, actions),
-  ...modelCommands(agent, actions),
-  ...(ticket.status === 'running'
-    ? [{ name: 'stop', ...SLASH_COMMANDS.stop, run: actions.stop }]
-    : []),
-  ...openCommands(ticket, actions),
+  ),
+  { ...KEYS_COMMAND, run: () => runCommand(SHOW_KEYS) },
   progress(),
   ...(actions.toggleVim ? [vimCommand(actions.toggleVim)] : []),
   ...(actions.voice ? [voiceCommand(actions.voice)] : []),
@@ -219,24 +118,20 @@ type NewChatActions = Pick<
 export const newChatCommands = (
   model: { thinkingLevels: ThinkingLevel[] } | undefined,
   level: ThinkingLevel | undefined,
-  actions: NewChatActions,
+  { setMode, ...actions }: NewChatActions,
   skills: SkillInfo[] = [],
 ): SlashCommand[] => [
-  ...(actions.setMode
-    ? [
-        {
-          name: 'worktree',
-          description: 'Start this chat in its own worktree',
-          run: () => actions.setMode?.('worktree'),
-        },
-        {
-          name: 'folder',
-          description: 'Start this chat in the project directory',
-          run: () => actions.setMode?.('folder'),
-        },
-      ]
+  ...(setMode
+    ? startPlaceCommands(
+        () => setMode('worktree'),
+        () => setMode('folder'),
+      )
     : []),
-  thinking(model?.thinkingLevels ?? [], level, actions),
+  thinkingCommand({
+    levels: model?.thinkingLevels ?? [],
+    current: level,
+    ...thinkingRuns(actions),
+  }),
   ...(actions.toggleVim ? [vimCommand(actions.toggleVim)] : []),
   ...skillCommands(skills, actions.runSkill),
 ];

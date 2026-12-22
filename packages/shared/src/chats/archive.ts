@@ -36,7 +36,7 @@ export const removeTakesRuns = (
 
 const ARCHIVED_PAGE = 50;
 
-const ARCHIVED_MAX = 200;
+export const ARCHIVED_MAX = 200;
 
 export const ARCHIVED_KEYS_MAX = 50;
 

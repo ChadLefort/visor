@@ -1,7 +1,6 @@
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { stageNameOf } from '@visor/shared/chats/ticket';
-
-import { shortTime } from '../window/short-time';
+import { displayTime } from '@visor/shared/time/display-time';
 
 type Readable = { title: string; about?: string; text: string; plain?: boolean };
 
@@ -31,7 +30,7 @@ export const readable = (
   if (result) {
     return {
       title: stageNameOf(ticket, result.stage),
-      about: shortTime(result.recordedAt),
+      about: displayTime(result.recordedAt),
       text: [result.summary, ...(result.blockers ?? [])].join('\n\n'),
     };
   }

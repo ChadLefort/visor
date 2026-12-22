@@ -1,3 +1,4 @@
+import { API_PATHS } from '@visor/shared/api/api-paths';
 import { workflowsForRuns } from '@visor/shared/workflow/run-workflows';
 import {
   workflowChoices,
@@ -6,7 +7,6 @@ import {
 } from '@visor/shared/workflow/workflow-config';
 import * as z from 'zod/mini';
 
-import { SETTINGS_PATH } from '../backend/change-settings';
 import { useProjects } from '../backend/live';
 import { useRead } from '../backend/useRead';
 
@@ -22,8 +22,7 @@ export const useRunWorkflows = (wanted: boolean) => {
   const projects = useProjects();
 
   const settings = useRead({
-    name: 'run-workflows',
-    path: SETTINGS_PATH,
+    path: API_PATHS.settings,
     schema: SettingsSchema,
     wanted,
   })?.settings;

@@ -4,6 +4,8 @@ export const localDateTime = (date: Date) => {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 };
 
+export const SNOOZE_TIME_PROBLEM = 'Choose a valid date and time in the future.';
+
 export const parseLocalSnooze = (value: string, now = Date.now()) => {
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return;
 

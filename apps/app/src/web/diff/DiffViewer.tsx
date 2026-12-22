@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { DiffSkeleton } from '@visor/editor/code-view/DiffSkeleton';
 import { DEFAULT_SCOPE, isNamedScope, scopeLabels } from '@visor/shared/git/diff-scopes';
 import type { DiffScope, NamedDiffScope } from '@visor/shared/git/diff-scopes';
-import { displayTime } from '@visor/ui/display-time';
+import { displayTime } from '@visor/shared/time/display-time';
 import { Bone } from '@visor/ui/feedback/Skeleton';
 import { toast } from '@visor/ui/toasts/toast';
 import { GitBranch, RefreshCw } from 'lucide-react';

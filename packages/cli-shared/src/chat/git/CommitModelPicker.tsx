@@ -1,16 +1,14 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
+import { API_PATHS } from '@visor/shared/api/api-paths';
 import { modelReference } from '@visor/shared/models/model-options';
 import * as z from 'zod/mini';
 
-import { changeSettings, SETTINGS_PATH } from '../backend/change-settings';
+import { changeSettings } from '../backend/change-settings';
 import { useRead } from '../backend/useRead';
 import { useRun } from '../conversation/useRun';
 import { ModelPicker } from '../palette/ModelPicker';
 import { Picker } from '../palette/Picker';
-import { AVAILABLE_MODELS } from '../palette/useModelCatalog';
-
-const SETTING = 'commit-model';
 
 const ABOUT = 'For commit messages';
 
@@ -24,10 +22,8 @@ export const CommitModelPicker = () => {
   const run = useRun();
 
   const saved = useRead({
-    name: SETTING,
-    path: SETTINGS_PATH,
+    path: API_PATHS.settings,
     schema: SettingsSchema,
-    wanted: true,
   })?.settings;
 
   if (!saved) {
@@ -45,15 +41,12 @@ export const CommitModelPicker = () => {
   const used = saved.gitCommitModel;
 
   const save = (gitCommitModel?: string) =>
-    run(async () => {
-      await changeSettings(chats, () => ({ gitCommitModel }));
-      await client.invalidateQueries({ queryKey: ['chat', SETTING] });
-    });
+    run(() => changeSettings(chats, client, () => ({ gitCommitModel })));
 
   return (
     <ModelPicker
       about={ABOUT}
-      catalog={AVAILABLE_MODELS}
+      catalog={API_PATHS.availableModels}
       used={used}
       first={{
         id: 'default',

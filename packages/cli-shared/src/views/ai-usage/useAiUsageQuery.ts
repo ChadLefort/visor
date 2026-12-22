@@ -10,6 +10,8 @@ import type { ProviderResult } from '@visor/cli-shared/features/ai-usage/types';
 import { readVisorUsage } from '@visor/cli-shared/features/ai-usage/visor-usage';
 import { useMemo } from 'react';
 
+const AI_USAGE_KEY = ['ai-usage'] as const;
+
 type ProviderProgress = Map<string, 'fetching' | 'done' | 'error'>;
 
 type AiUsageQueryResult = UseQueryResult<ProviderResult>;
@@ -37,7 +39,7 @@ export const useAiUsageQuery = (config: AiUsageConfig) => {
   const queryClient = useQueryClient();
 
   const visor = useQuery({
-    queryKey: ['ai-usage', 'visor'],
+    queryKey: [...AI_USAGE_KEY, 'visor'],
     queryFn: async () => (await readVisorUsage(config)) ?? null,
     staleTime: 60_000,
   });
@@ -45,7 +47,7 @@ export const useAiUsageQuery = (config: AiUsageConfig) => {
   const own = visor.data === null;
 
   const signedIn = useQuery({
-    queryKey: ['ai-usage', 'signed-in'],
+    queryKey: [...AI_USAGE_KEY, 'signed-in'],
     queryFn: () => signedInPiUsageFamilies(),
     staleTime: 60_000,
     enabled: own,
@@ -60,7 +62,7 @@ export const useAiUsageQuery = (config: AiUsageConfig) => {
 
   const queries = useQueries({
     queries: providers.map((provider) => ({
-      queryKey: ['ai-usage', provider.id],
+      queryKey: [...AI_USAGE_KEY, provider.id],
       queryFn: provider.fetch,
       staleTime: 60_000,
       gcTime: 300_000,
@@ -84,7 +86,7 @@ export const useAiUsageQuery = (config: AiUsageConfig) => {
       loading: visor.isFetching,
       progress: new Map(visor.data.map(({ id }) => [id, 'done'] as const)) as ProviderProgress,
       results: visor.data,
-      refresh: () => queryClient.refetchQueries({ queryKey: ['ai-usage'], type: 'active' }),
+      refresh: () => queryClient.refetchQueries({ queryKey: AI_USAGE_KEY, type: 'active' }),
     };
   }
 
@@ -102,6 +104,6 @@ export const useAiUsageQuery = (config: AiUsageConfig) => {
       queries.some((query) => query.isPending || query.isFetching),
     progress,
     results,
-    refresh: () => queryClient.refetchQueries({ queryKey: ['ai-usage'], type: 'active' }),
+    refresh: () => queryClient.refetchQueries({ queryKey: AI_USAGE_KEY, type: 'active' }),
   };
 };

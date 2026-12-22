@@ -4,6 +4,7 @@ import { useApp } from '@visor/cli-shared/app/context';
 import { errorMessage } from '@visor/cli-shared/error-message';
 import { ConversationSnapshotSchema } from '@visor/shared/chats/conversation';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
+import { ticketPath } from '@visor/shared/chats/ticket-path';
 import { DashboardSchema } from '@visor/shared/home/dashboard';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { IMAGE_REFS_HEADERS } from '@visor/shared/images/attachments';
@@ -13,8 +14,8 @@ import { dashboardEventsPath, SSE_EVENTS, VIEW_STREAMS } from '@visor/shared/str
 import type { Todo } from '@visor/shared/todos/todo-list';
 import { useEffect, useState } from 'react';
 
-import { conversationPath } from './actions';
 import type { ChatBackend } from './client';
+import { conversationKey, DASHBOARD_KEY, earlierKey } from './query-keys';
 
 export type Connection = {
   status: 'connecting' | 'connected' | 'reconnecting';
@@ -40,7 +41,7 @@ const followConversation = (
 ) => {
   const held = heldSnapshot(ConversationSnapshotSchema, 'messages');
 
-  return backend.follow(`${conversationPath(key)}/events`, {
+  return backend.follow(`${ticketPath(key)}/events`, {
     headers: IMAGE_REFS_HEADERS,
     onOpen: held.reset,
     onEvent: (event, value) => {
@@ -78,18 +79,12 @@ const followDashboard = (backend: ChatBackend, { publish, connection }: LiveOpti
     onDrop: (error) => connection(dropped(error)),
   });
 
-const conversationKey = (key: string) => ['chat', 'conversation', key] as const;
-
-export const earlierKey = (key: string) => ['chat', 'earlier', key] as const;
-
 export const refreshConversation = async (chats: ChatBackend, client: QueryClient, key: string) => {
-  const snapshot = await chats.get(conversationPath(key), ConversationSnapshotSchema);
+  const snapshot = await chats.get(ticketPath(key), ConversationSnapshotSchema);
 
   client.setQueryData(conversationKey(key), snapshot);
   await client.invalidateQueries({ queryKey: earlierKey(key) });
 };
-
-const DASHBOARD_KEY = ['chat', 'dashboard'] as const;
 
 export const useLiveConversation = (key: string) => {
   const { chats } = useApp();

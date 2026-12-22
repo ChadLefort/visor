@@ -1,4 +1,4 @@
-import { skipToken, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
 import { useToast } from '@visor/cli-shared/components/Toast';
 import { icons } from '@visor/cli-shared/theme/icons';
@@ -12,11 +12,13 @@ import {
   taskForRemoval,
 } from '@visor/shared/chats/removal';
 import type { Ticket } from '@visor/shared/chats/ticket';
+import { ticketPath } from '@visor/shared/chats/ticket-path';
 import { conversationsOf } from '@visor/shared/home/dashboard';
 import { useState } from 'react';
 
-import { conversationActions, conversationPath, deleteLocalTask } from '../backend/actions';
+import { conversationActions, deleteLocalTask } from '../backend/actions';
 import { useDashboardPart } from '../backend/live';
+import { answerQuery } from '../backend/useRead';
 import { useRun } from '../conversation/useRun';
 import { useChatStore } from '../screen/store';
 
@@ -29,14 +31,12 @@ const useRunsToRemove = (ticket: Ticket) => {
   );
 
   const { data, error } = useQuery({
-    queryKey: ['chat', 'removable-runs', ticket.key],
-    queryFn: taken
-      ? ({ signal }) =>
-          chats.get(`${conversationPath(ticket.key)}/remove`, RemovableRunsSchema, signal)
-      : skipToken,
-    staleTime: 0,
+    ...answerQuery(chats, {
+      path: `${ticketPath(ticket.key)}/remove`,
+      schema: RemovableRunsSchema,
+    }),
+    enabled: taken,
     gcTime: 0,
-    retry: false,
   });
 
   if (!taken) return { ready: true, notes: [] };

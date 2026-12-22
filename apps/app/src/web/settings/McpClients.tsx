@@ -1,5 +1,6 @@
 import { useForm, useSelector } from '@tanstack/react-form';
 import { useQuery } from '@tanstack/react-query';
+import { displayTime } from '@visor/shared/time/display-time';
 import {
   AGENT_MCP_PATH,
   DEFAULT_MCP_TIER,
@@ -14,7 +15,6 @@ import { errorText } from '@visor/ui/api';
 import { Input } from '@visor/ui/controls/controls';
 import { useCopy } from '@visor/ui/controls/useCopy';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
-import { displayTime } from '@visor/ui/display-time';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { range, skeleton } from '@visor/ui/feedback/Skeleton';
 import { draftForm, onDraftSubmit, resetDraft } from '@visor/ui/forms/form';

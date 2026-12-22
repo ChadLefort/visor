@@ -1,3 +1,4 @@
+import { API_PATHS } from '@visor/shared/api/api-paths';
 import { JiraConnectionSchema } from '@visor/shared/jira/jira-boards';
 import {
   DEFAULT_JIRA_BOARD,
@@ -22,23 +23,20 @@ const BoardSettingsSchema = z.object({
 const IssuesSchema = z.array(JiraIssueSchema);
 
 export const useJiraBoard = () =>
-  useRead({ name: 'jira-board', path: '/api/settings', schema: BoardSettingsSchema, wanted: true })
-    ?.settings.jiraBoard ?? DEFAULT_JIRA_BOARD;
+  useRead({ path: API_PATHS.settings, schema: BoardSettingsSchema })?.settings.jiraBoard ??
+  DEFAULT_JIRA_BOARD;
 
 export const useMyTickets = () => {
   const board = useJiraBoard();
   const isOn = useDashboardPart(({ jira }) => jira.panel !== false) ?? false;
 
   const connection = useReadQuery({
-    name: 'jira-connection',
-    path: '/api/jira/connection',
+    path: API_PATHS.jiraConnection,
     schema: JiraConnectionSchema,
-    wanted: true,
   }).data;
 
   const issues = useReadQuery({
-    name: 'jira-issues',
-    path: '/api/jira/issues/board',
+    path: API_PATHS.jiraBoardIssues,
     schema: IssuesSchema,
     wanted: isOn && connection?.connected === true,
   });

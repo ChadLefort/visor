@@ -3,7 +3,7 @@ import { useHex } from '@visor/cli-shared/theme/colors';
 import { pressMove } from '../keys/moves';
 import { useChat, useChatStore } from '../screen/store';
 import type { ChatLayout } from '../window/layout';
-import { rowButtons } from './dock-list';
+import { dockOpens, rowButtons } from './dock-list';
 import type { DockList, DockRow } from './dock-list';
 import { DockRows } from './DockRows';
 import { DockButton, DockFrame, DockSection } from './DockSection';
@@ -23,7 +23,7 @@ export const DockListView = ({ list, current, holds, keyed, layout }: DockListVi
   const inDock = useChat((state) => state.pane === 'dock');
   const lit = useChat((state) => state.pane === 'dock' && !state.overlay);
   const { tall, roomy, columnWidth } = layout;
-  const open = (inDock && holds) || (chosen ?? (tall && list.open));
+  const open = (inDock && holds) || dockOpens(list.open, tall, chosen);
   const { title, detail, alert, icon, tone, note, problem, button } = list;
 
   const toggle = () => {

@@ -1,10 +1,12 @@
 import { useApp } from '@visor/cli-shared/app/context';
 import { useCopy } from '@visor/cli-shared/hooks/useCopy';
+import { API_PATHS } from '@visor/shared/api/api-paths';
 import { phoneClients, resourceContainers, resourceLinks } from '@visor/shared/chats/resources';
 import { requiresRepository, runtimeLabel } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { repositoryName } from '@visor/shared/projects/project-groups';
 import { SiteSchema } from '@visor/shared/sites/sites';
+import { displayTime } from '@visor/shared/time/display-time';
 import * as z from 'zod/mini';
 
 import { conversationActions } from '../backend/actions';
@@ -12,7 +14,6 @@ import { useRead } from '../backend/useRead';
 import { useRun } from '../conversation/useRun';
 import type { PanelRow } from '../details/PanelList';
 import { useBrowse } from '../links/useBrowse';
-import { shortTime } from '../window/short-time';
 import { Aside, Entry, fact } from './fact-rows';
 
 const SitesSchema = z.object({ sites: z.array(SiteSchema) });
@@ -25,8 +26,7 @@ export const useWorkspaceRows = (ticket: Ticket): PanelRow[] => {
   const { workspace, branch, repository } = ticket;
 
   const sites = useRead({
-    name: 'sites',
-    path: '/api/sites',
+    path: API_PATHS.sites,
     schema: SitesSchema,
     wanted: Boolean(ticket.services?.length),
   })?.sites;
@@ -41,7 +41,7 @@ export const useWorkspaceRows = (ticket: Ticket): PanelRow[] => {
     ...(requiresRepository(ticket)
       ? [fact('Project', repository ? repositoryName(repository) : 'None')]
       : []),
-    fact('Started', shortTime(ticket.createdAt)),
+    fact('Started', displayTime(ticket.createdAt)),
     ...(workspace ? [copied('Workspace', workspace)] : []),
     ...(branch ? [fact('Branch', branch)] : []),
     ...(ticket.plainFolder ? [] : [fact('Runtime', runtimeLabel(ticket.workspaceRuntime))]),

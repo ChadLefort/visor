@@ -1,5 +1,6 @@
 import { useBlur, useFocus } from '@opentui/react';
 import { useApp } from '@visor/cli-shared/app/context';
+import { API_PATHS } from '@visor/shared/api/api-paths';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { CompletionViewResultSchema } from '@visor/shared/home/completion-views';
 import { useEffect, useState } from 'react';
@@ -19,7 +20,7 @@ export const useSeen = (chat: Ticket | undefined) => {
     if (!key || !unseen) return;
 
     chats
-      .post('/api/conversations/seen', { key, completion: unseen }, CompletionViewResultSchema)
+      .post(API_PATHS.seen, { key, completion: unseen }, CompletionViewResultSchema)
       .catch(() => {});
   }, [chats, key, unseen]);
 };

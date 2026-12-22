@@ -7,6 +7,7 @@ import type { FileMention } from '@visor/shared/code/file-mentions';
 import { useEffect } from 'react';
 import type { RefObject } from 'react';
 
+import { codeColorsKey } from '../backend/query-keys';
 import { readCodeSpans } from '../code/code-colors';
 import type { SuggestionSources } from '../suggestions/suggestions';
 import { draftCode, draftMarks, paintDraft } from './draft-colors';
@@ -27,7 +28,7 @@ export const useDraftColors = ({ box, text, sources, files }: DraftColorsOptions
   const marks = draftMarks({ text, sources, files, hex });
 
   const { data: spans, isFetching } = useQuery({
-    queryKey: ['chat', 'draft-colors', theme, language, code],
+    queryKey: codeColorsKey(theme, language, code),
     queryFn: () => readCodeSpans(chats, theme, code, 'language', language),
     enabled: code.trim() !== '',
     gcTime: 0,

@@ -70,7 +70,7 @@ const noInlineQueryKeys = {
     type: 'problem',
     messages: {
       inline:
-        'Query key written inline. Import its key constant or builder from apps/app/src/web/data/query-keys.ts or the feature that owns it, adding one if none exists, so every query and invalidation names the same key.',
+        'Query key written inline. Import its key constant or builder from query-keys.ts or the feature that owns it, adding one if none exists, so every query and invalidation names the same key.',
     },
   },
   create: (context: Context<'inline'>) => ({

@@ -2,7 +2,12 @@ import { queryOptions, useQuery } from '@tanstack/react-query';
 import { linkedProjectKeys } from '@visor/shared/jira/jira-panel';
 import { todoProject } from '@visor/shared/todos/todo-list';
 import type { Todo, TodoWork } from '@visor/shared/todos/todo-list';
-import { finishedWork, mayWorkElsewhere, todoWork } from '@visor/shared/todos/todo-start';
+import {
+  finishedWork,
+  mayWorkElsewhere,
+  TODO_PROGRESS_POLL,
+  todoWork,
+} from '@visor/shared/todos/todo-start';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
@@ -28,8 +33,7 @@ export type TodoState = {
 const progressOptions = queryOptions({
   queryKey: PROGRESS_KEY,
   queryFn: ({ signal }) => call(todos.progress.$get(undefined, { init: { signal } })),
-  staleTime: 1000,
-  refetchInterval: 15_000,
+  ...TODO_PROGRESS_POLL,
   refetchOnWindowFocus: true,
   retry: false,
 });
@@ -39,8 +43,7 @@ const progressOptions = queryOptions({
 const linkedOptions = queryOptions({
   queryKey: LINKED_PROGRESS_KEY,
   queryFn: ({ signal }) => call(todos.progress.linked.$get(undefined, { init: { signal } })),
-  staleTime: 1000,
-  refetchInterval: 15_000,
+  ...TODO_PROGRESS_POLL,
   refetchOnWindowFocus: true,
   retry: false,
 });

@@ -10,6 +10,7 @@ export const traefikRawData = (port = 80) =>
       {
         host: '127.0.0.1',
         port,
+        // oxlint-disable-next-line no-restricted-syntax -- Traefik's own API, not Visor's.
         path: '/api/rawdata',
         headers: { Host: PROXY_DASHBOARD_HOST },
         timeout: 2000,

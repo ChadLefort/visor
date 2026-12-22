@@ -59,12 +59,14 @@ type GithubRepoFlowProps = {
   }) => ReactNode;
 };
 
+const ACTION_REPOS_KEY = ['github-action-repos'] as const;
+
 const GithubRepoPicker = ({ onBack, initialRestore, children }: GithubRepoFlowProps) => {
   const {
     data: repos,
     isFetching: loading,
     error,
-  } = useQuery({ queryKey: ['github-action-repos'], queryFn: loadActionRepos });
+  } = useQuery({ queryKey: ACTION_REPOS_KEY, queryFn: loadActionRepos });
 
   const [selectedRepo, setSelectedRepo] = useState<GithubRepo | null>(null);
 

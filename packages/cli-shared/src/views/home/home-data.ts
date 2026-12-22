@@ -7,12 +7,16 @@ import { runningWorkspaces } from '@visor/cli-shared/managed/workspaces/services
 import { resultData } from '@visor/cli-shared/result';
 import type { ManagedEndpoint, ManagedPhone } from '@visor/shared/cli/managed-services';
 
+export const HOME_KEY = ['home'] as const;
+
+export const HOME_WORKTREES_KEY = [...HOME_KEY, 'worktrees'] as const;
+
 // Home reads again only after a minute, so moving along the rail doesn't call gh and Jira each time.
 const STALE_MS = 60_000;
 
 export const pullsQuery = (repository?: string) =>
   queryOptions({
-    queryKey: ['home', 'pulls', repository ?? 'checkout'],
+    queryKey: [...HOME_KEY, 'pulls', repository ?? 'checkout'],
     queryFn: async () => {
       const repo = await buildRepo(repository);
 
@@ -23,7 +27,7 @@ export const pullsQuery = (repository?: string) =>
 
 export const jiraQuery = (load: NonNullable<AppDefinition['jira']>['issues']) =>
   queryOptions({
-    queryKey: ['home', 'jira'],
+    queryKey: [...HOME_KEY, 'jira'],
     queryFn: async () => resultData(await load()),
     staleTime: STALE_MS,
   });
@@ -49,7 +53,7 @@ const runningContainers = async (managed: ManagedClient) =>
 
 export const worktreesQuery = (managed: ManagedClient) =>
   queryOptions({
-    queryKey: ['home', 'worktrees'],
+    queryKey: HOME_WORKTREES_KEY,
     queryFn: async (): Promise<RunningWorktree[]> => {
       const [host, containers] = await Promise.all([
         runningWorkspaces(),

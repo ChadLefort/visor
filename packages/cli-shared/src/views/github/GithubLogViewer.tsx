@@ -42,13 +42,15 @@ const useGithubLogBackHandler =
     setFilter('');
   };
 
+const JOB_LOG_KEY = ['github-job-log'] as const;
+
 export const GithubLogViewer = ({ repo, jobId, jobName, onBack }: GithubLogViewerProps) => {
   const {
     data = null,
     isFetching: loading,
     error,
   } = useQuery({
-    queryKey: ['github-job-log', repo, jobId],
+    queryKey: [...JOB_LOG_KEY, repo, jobId],
     queryFn: () => fetchJobLog(jobId, repo),
   });
 

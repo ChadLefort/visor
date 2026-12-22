@@ -1,6 +1,6 @@
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
+import { ticketPath } from '@visor/shared/chats/ticket-path';
 
-import { conversationPath } from '../backend/actions';
 import type { ConversationActions } from '../backend/actions';
 import { SeatEditor } from '../council/SeatEditor';
 import type { CouncilDraft } from '../council/useCouncil';
@@ -29,7 +29,7 @@ export const Overlays = ({ snapshot, actions, split, council, git }: OverlaysPro
   const run = useRun();
   const overlay = useChat((state) => state.overlay);
   const { key, summary } = snapshot.ticket;
-  const catalog = `${conversationPath(key)}/models`;
+  const catalog = `${ticketPath(key)}/models`;
 
   if (overlay === 'usage') return <UsagePanel snapshot={snapshot} />;
 

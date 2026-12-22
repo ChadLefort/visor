@@ -1,5 +1,5 @@
 import { useApp } from '@visor/cli-shared/app/context';
-import { VIM_COMMAND } from '@visor/shared/composer/slash-commands';
+import { KEYS_COMMAND, VIM_COMMAND } from '@visor/shared/composer/slash-commands';
 import type { SlashCommand } from '@visor/shared/composer/slash-commands';
 
 import { saveVim } from '../backend/actions';
@@ -7,10 +7,11 @@ import { useRun } from '../conversation/useRun';
 import { imageAttacher } from '../images/image-attacher';
 import { useChatStore } from '../screen/store';
 
-export const useBoxCommands = (draftKey: string): SlashCommand[] => {
+export const useBoxCommands = (draftKey: string, leave: () => void): SlashCommand[] => {
   const { chats } = useApp();
   const store = useChatStore();
   const run = useRun();
+  const { open, setLeader } = store.getState();
 
   const toggleVim = () => run(() => saveVim(chats, !store.getState().vim));
 
@@ -30,5 +31,8 @@ export const useBoxCommands = (draftKey: string): SlashCommand[] => {
       run: attach,
     },
     { ...VIM_COMMAND, run: toggleVim },
+    { name: 'theme', description: 'Change the theme', run: () => open('theme') },
+    { ...KEYS_COMMAND, run: () => setLeader(true) },
+    { name: 'quit', description: 'Leave Visor, and let your chats carry on', run: leave },
   ];
 };

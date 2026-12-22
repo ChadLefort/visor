@@ -12,7 +12,7 @@ import type {
   GitRefsPage,
   GitTarget,
 } from '@visor/shared/git/git';
-import { statusPoll } from '@visor/shared/git/status-poll';
+import { GIT_FRESH_MS, statusPoll } from '@visor/shared/git/status-poll';
 import { ApiError, request } from '@visor/ui/api';
 import type * as z from 'zod/mini';
 
@@ -57,7 +57,7 @@ export const statusQuery = (target: GitTarget) =>
   queryOptions({
     queryKey: [...gitKey(target), 'status'],
     queryFn: ({ signal }) => read(GIT_ROUTES.status, target, {}, signal),
-    staleTime: 5000,
+    staleTime: GIT_FRESH_MS,
     refetchInterval: ({ state }) => statusPoll(state),
   });
 

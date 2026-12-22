@@ -34,6 +34,14 @@ const openTarget = async (
   if (!(await openUrl(url))) throw new Error(`No browser opened. The link is ${url}`);
 };
 
+export const readAnswer = <T>(schema: z.core.$ZodType<T>, value: unknown) => {
+  const answer = z.safeParse(schema, value);
+
+  if (!answer.success) throw new Error('Visor sent something this terminal cannot read.');
+
+  return answer.data;
+};
+
 export const createChatBackend = (signIn: SignIn, openUrl = openInBrowser) => {
   let session: Promise<Session> | undefined;
 
@@ -87,13 +95,8 @@ export const createChatBackend = (signIn: SignIn, openUrl = openInBrowser) => {
     return response;
   };
 
-  const read = async <T>(path: string, schema: z.core.$ZodType<T>, options?: RequestOptions) => {
-    const answer = z.safeParse(schema, await (await open(path, options)).json().catch(() => null));
-
-    if (!answer.success) throw new Error('Visor sent something this terminal cannot read.');
-
-    return answer.data;
-  };
+  const read = async <T>(path: string, schema: z.core.$ZodType<T>, options?: RequestOptions) =>
+    readAnswer(schema, await (await open(path, options)).json().catch(() => null));
 
   const send =
     (method: 'POST' | 'PUT') =>

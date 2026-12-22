@@ -1,3 +1,4 @@
+import { withQuery } from '@visor/shared/api/route-path';
 import { CodeSearchSchema } from '@visor/shared/code/code';
 import { editorApiPath } from '@visor/shared/code/paths';
 import { rankFiles } from '@visor/shared/composer/mention-options';
@@ -11,7 +12,7 @@ export const useFileMatches = (folder: string | undefined, query: string | undef
   const { data } = useSearch({
     path:
       folder && query !== undefined
-        ? `${editorApiPath('search')}?${new URLSearchParams({ folder, mode: 'files', q: query })}`
+        ? withQuery(editorApiPath('search'), { folder, mode: 'files', q: query })
         : undefined,
     schema: CodeSearchSchema,
     wait: MENTION_SEARCH_WAIT,

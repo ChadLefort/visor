@@ -1,5 +1,7 @@
 import * as z from 'zod/mini';
 
+import { filledRoute } from '../api/route-path';
+import type { RouteParts } from '../api/route-path';
 import { ClockTimeSchema } from '../time/clock-time';
 import { FrameCamerasSchema } from './frame-camera';
 import { FRAME_ICON_NAMES } from './frame-icon-names';
@@ -47,22 +49,12 @@ export const FRAME_ROUTES = {
 
 export type FrameRoute = keyof typeof FRAME_ROUTES;
 
-type PartsOf<Path extends string> = Path extends `${string}:${infer Name}/${infer Rest}`
-  ? Name | PartsOf<Rest>
-  : Path extends `${string}:${infer Name}`
-    ? Name
-    : never;
-
-type RouteParts<R extends FrameRoute> = PartsOf<(typeof FRAME_ROUTES)[R]>;
+type FrameParts<R extends FrameRoute> = RouteParts<(typeof FRAME_ROUTES)[R]>;
 
 export const framePath = <R extends FrameRoute>(
   route: R,
-  ...[parts]: [RouteParts<R>] extends [never] ? [] : [Record<RouteParts<R>, string>]
-) => {
-  const values: Readonly<Record<string, string>> = parts ?? {};
-
-  return `${FRAME_API_PATH}${FRAME_ROUTES[route].replaceAll(/:(\w+)/g, (_, name: string) => encodeURIComponent(values[name] ?? ''))}`;
-};
+  ...[parts]: [FrameParts<R>] extends [never] ? [] : [Record<FrameParts<R>, string>]
+) => `${FRAME_API_PATH}${filledRoute(FRAME_ROUTES[route], parts)}`;
 
 /** The cookie a paired frame carries. HttpOnly, Secure, SameSite=Strict. */
 export const FRAME_COOKIE = 'visor_frame';

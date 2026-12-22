@@ -152,6 +152,37 @@ test('a pull whose branches diverged offers a rebase, which is previewed in turn
   ]);
 });
 
+test('a checkout that moved on offers a retry, which previews it again', async () => {
+  const { press, click, sees, posted, postedAll } = await open({
+    [PREVIEW]: PUSH,
+    [ACTION]: {
+      outcome: 'refused',
+      reason: 'changed',
+      message: 'The checkout changed since the preview. Preview it again.',
+    },
+  });
+
+  await press('P', { shift: true });
+  await sees('81458c8 Greet test subjects by name');
+  await click('Push    ');
+  await posted(ACTION);
+  await sees('The checkout changed since the preview.');
+  await click('Retry');
+  await sees('81458c8 Greet test subjects by name');
+  expect(await postedAll(PREVIEW, 2)).toHaveLength(2);
+});
+
+test('an action that needs a preview first shows it', async () => {
+  const { press, sees, postedAll } = await open({
+    [PREVIEW]: DISCARD,
+    [ACTION]: { outcome: 'refused', reason: 'confirm', message: 'Preview it first: index.html.' },
+  });
+
+  await press('s');
+  await sees('Unstaged changes to index.html');
+  expect(await postedAll(PREVIEW, 1)).toEqual([staging('unstage', 'src/banner.ts').action]);
+});
+
 test('keeps the message a hook refused, and shows what the hook said', async () => {
   const { press, enter, type, click, sees, gone, posted } = await open({
     [ACTION]: { ...fixtures.results.failed, output: 'Lint found 2 problems\nMissing semicolon' },

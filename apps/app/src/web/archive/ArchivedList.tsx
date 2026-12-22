@@ -1,7 +1,7 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import type { Ticket } from '@visor/shared/chats/ticket';
+import { displayTime } from '@visor/shared/time/display-time';
 import { IconButton } from '@visor/ui/controls/controls';
-import { displayTime } from '@visor/ui/display-time';
 import { toast } from '@visor/ui/toasts/toast';
 import { ArchiveRestore } from 'lucide-react';
 import { useEffect } from 'react';

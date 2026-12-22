@@ -6,14 +6,13 @@ import {
   PiForkResultSchema,
 } from '@visor/shared/chats/pi-handoff';
 import type { PiForkInput } from '@visor/shared/chats/pi-handoff';
+import { ticketPath } from '@visor/shared/chats/ticket-path';
 import { useRef } from 'react';
-
-import { conversationPath } from '../backend/actions';
 
 export const usePiFork = (chat: string) => {
   const { chats } = useApp();
   const request = useRef<PiForkInput>(undefined);
-  const path = `${conversationPath(chat)}/pi-fork`;
+  const path = `${ticketPath(chat)}/pi-fork`;
 
   const prepared = async () => {
     const { checkpointId } = await chats.get(path, PiForkPreparationSchema);

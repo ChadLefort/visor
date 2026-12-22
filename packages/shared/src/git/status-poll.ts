@@ -1,3 +1,5 @@
+export const GIT_FRESH_MS = 5000;
+
 const POLL_MS = 4000;
 
 const FAILING_POLL_MS = 30_000;

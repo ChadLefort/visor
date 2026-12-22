@@ -7,7 +7,7 @@ import { useChatStore } from '../screen/store';
 export type Asking =
   | { kind: 'preview'; action: GitAction; preview?: GitPreview }
   | { kind: 'agent'; requests: readonly GitActionRequest[]; message: string }
-  | { kind: 'failed'; title: string; message: string };
+  | { kind: 'failed'; title: string; message: string; retry?: GitAction };
 
 export const useAsking = () => {
   const store = useChatStore();
@@ -28,6 +28,8 @@ export const useAsking = () => {
       setAsking(next);
       store.getState().open('git');
     } else if (next.kind !== 'preview') toast(next.message, 'error');
+
+    return here.current;
   };
 
   return {

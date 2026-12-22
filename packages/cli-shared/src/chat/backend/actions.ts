@@ -1,4 +1,6 @@
 import type { ApplyCouncil, EditCouncil } from '@visor/shared/agents/council';
+import { API_PATHS, apiPath } from '@visor/shared/api/api-paths';
+import { withQuery } from '@visor/shared/api/route-path';
 import { CalendarEventSchema, relinkedEvent } from '@visor/shared/calendar/calendar';
 import { chatLinkBody } from '@visor/shared/chats/chat-links';
 import type { ChatLinkChange } from '@visor/shared/chats/chat-links';
@@ -6,6 +8,7 @@ import { RemovedSchema } from '@visor/shared/chats/chats';
 import type { NewChatSchema } from '@visor/shared/chats/chats';
 import { RestoredMessageSchema } from '@visor/shared/chats/conversation';
 import { TicketSchema } from '@visor/shared/chats/ticket';
+import { ticketPath } from '@visor/shared/chats/ticket-path';
 import type { StartRuntime } from '@visor/shared/chats/workspace-runtimes';
 import type { FileMention } from '@visor/shared/code/file-mentions';
 import { GIT_ROUTES } from '@visor/shared/git/git';
@@ -25,16 +28,14 @@ export const LINKED_THROUGH = 'Another todo or event links this one, so it stays
 
 const AnySchema = z.unknown();
 
-export const conversationPath = (key: string) => `/api/tickets/${encodeURIComponent(key)}`;
-
 const StartedSchema = z.pick(TicketSchema, { key: true });
 
 export const startChat = (backend: ChatBackend, input: z.input<typeof NewChatSchema>) =>
-  backend.post('/api/chats', input, StartedSchema);
+  backend.post(API_PATHS.chats, input, StartedSchema);
 
 export const startTicket = (backend: ChatBackend, key: string, runtime: StartRuntime) =>
   backend.post(
-    `/api/jira/${encodeURIComponent(key)}/start`,
+    apiPath('startTicket', { key }),
     runtime === 'project' ? {} : { workspaceRuntime: runtime },
     StartedSchema,
   );
@@ -47,21 +48,19 @@ const StartedTodoSchema = z.object({
 });
 
 export const todoActions = (backend: ChatBackend) => {
-  const post = <T>({ id }: Todo, action: string, body: object, schema: z.core.$ZodType<T>) =>
-    backend.post(`/api/todos/${id}/${action}`, body, schema);
-
-  const revised = (todo: Todo, action: string) =>
-    post(todo, action, { revision: todo.revision }, TodoSchema);
+  const revised = (name: 'completeTodo' | 'reopenTodo', { id, revision }: Todo) =>
+    backend.post(apiPath(name, { id }), { revision }, TodoSchema);
 
   return {
-    add: (input: TodoInput) => backend.post('/api/todos', input, TodoSchema),
-    edit: (todo: Todo, input: TodoInput) =>
-      post(todo, 'edit', { ...input, revision: todo.revision }, TodoSchema),
-    complete: (todo: Todo) => revised(todo, 'complete'),
-    reopen: (todo: Todo) => revised(todo, 'reopen'),
-    remove: (todo: Todo) => post(todo, 'delete', { revision: todo.revision }, AnySchema),
-    start: (todo: Todo) =>
-      post(todo, 'start', { revision: todo.revision, action: 'run' }, StartedTodoSchema),
+    add: (input: TodoInput) => backend.post(API_PATHS.todos, input, TodoSchema),
+    edit: ({ id, revision }: Todo, input: TodoInput) =>
+      backend.post(apiPath('editTodo', { id }), { ...input, revision }, TodoSchema),
+    complete: (todo: Todo) => revised('completeTodo', todo),
+    reopen: (todo: Todo) => revised('reopenTodo', todo),
+    remove: ({ id, revision }: Todo) =>
+      backend.post(apiPath('deleteTodo', { id }), { revision }, AnySchema),
+    start: ({ id, revision }: Todo) =>
+      backend.post(apiPath('startTodo', { id }), { revision, action: 'run' }, StartedTodoSchema),
   };
 };
 
@@ -73,34 +72,41 @@ type EventLink = {
 };
 
 export const linkEvent = async (backend: ChatBackend, { id, field, linked, set }: EventLink) => {
-  const path = `/api/calendar/${encodeURIComponent(id)}`;
-  const event = await backend.get(path, CalendarEventSchema);
+  const event = await backend.get(apiPath('event', { id }), CalendarEventSchema);
 
   if (!set && !event.links?.[field]?.includes(linked)) throw new Error(LINKED_THROUGH);
 
-  await backend.post(`${path}/edit`, relinkedEvent(event, field, linked, set), CalendarEventSchema);
+  await backend.post(
+    apiPath('editEvent', { id }),
+    relinkedEvent(event, field, linked, set),
+    CalendarEventSchema,
+  );
 };
 
 export const deleteLocalTask = (backend: ChatBackend, id: string, revision: number) =>
-  backend.post(`/api/local-tasks/${encodeURIComponent(id)}/delete`, { revision }, AnySchema);
+  backend.post(apiPath('deleteLocalTask', { id }), { revision }, AnySchema);
 
 export const setPinned = (backend: ChatBackend, key: string, pinned: boolean) =>
-  backend.post('/api/pins', { pin: { kind: 'item', key }, pinned } satisfies PinInput, AnySchema);
+  backend.post(
+    API_PATHS.pins,
+    { pin: { kind: 'item', key }, pinned } satisfies PinInput,
+    AnySchema,
+  );
 
 export const snoozeChat = (backend: ChatBackend, key: string, until?: Date) => {
   const body: SnoozeRequest = until ? { key, until: until.toISOString() } : { key, seconds: null };
 
-  return backend.post('/api/conversations/snooze', body, AnySchema);
+  return backend.post(API_PATHS.snooze, body, AnySchema);
 };
 
 export const saveVim = (backend: ChatBackend, enabled: boolean) =>
-  backend.post('/api/vim', { enabled }, AnySchema);
+  backend.post(API_PATHS.vim, { enabled }, AnySchema);
 
 type SentWith = { fileMentions?: FileMention[]; images?: ImageAttachment[] };
 
 export const conversationActions = (backend: ChatBackend, key: string) => {
   const post = (action: string, body: object = {}) =>
-    backend.post(`${conversationPath(key)}/${action}`, body, AnySchema);
+    backend.post(`${ticketPath(key)}/${action}`, body, AnySchema);
 
   const onRun = (run: string, action: string, body?: object) =>
     post(`runs/${encodeURIComponent(run)}/${action}`, body);
@@ -153,14 +159,14 @@ export const conversationActions = (backend: ChatBackend, key: string) => {
     finish: () => post('finish'),
     link: (change: ChatLinkChange) => post('links', chatLinkBody(change)),
     remove: (withRuns: { runs?: boolean; seen?: string[] } = {}) =>
-      backend.post(`${conversationPath(key)}/remove`, withRuns, RemovedSchema),
+      backend.post(`${ticketPath(key)}/remove`, withRuns, RemovedSchema),
     withdraw: (id: string) =>
-      backend.post(`${conversationPath(key)}/withdraw`, { id }, RestoredMessageSchema),
+      backend.post(`${ticketPath(key)}/withdraw`, { id }, RestoredMessageSchema),
   };
 };
 
 export const gitPath = (path: string, key: string, query: Record<string, string> = {}) =>
-  `${path}?${new URLSearchParams({ key, ...query })}`;
+  withQuery(path, { key, ...query });
 
 type GitRoute<T> = { path: string; answer: z.core.$ZodType<T> };
 

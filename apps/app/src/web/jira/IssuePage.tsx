@@ -8,9 +8,10 @@ import {
   mentionMarkdown,
 } from '@visor/shared/jira/jira-panel';
 import type { JiraComment, JiraIssueDetail } from '@visor/shared/jira/jira-panel';
+import { displayTime } from '@visor/shared/time/display-time';
 import { call } from '@visor/ui/api';
 import { CopyButton, RefreshButton } from '@visor/ui/controls/controls';
-import { displayTime, relativeTime } from '@visor/ui/display-time';
+import { relativeTime } from '@visor/ui/display-time';
 import { JiraIcon } from '@visor/ui/marks/BrandIcons';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Link2, Play, Reply } from 'lucide-react';

@@ -6,11 +6,11 @@ import { DEFAULT_SCOPE } from '@visor/shared/git/diff-scopes';
 import type { DiffScope } from '@visor/shared/git/diff-scopes';
 import { GIT_ROUTES } from '@visor/shared/git/git';
 import { panelActions } from '@visor/shared/git/panel-actions';
-import { statusPoll } from '@visor/shared/git/status-poll';
+import { GIT_FRESH_MS, statusPoll } from '@visor/shared/git/status-poll';
 import { useState } from 'react';
 
 import { gitPath } from '../backend/actions';
-import { GIT_FRESH_MS, gitReadKey } from '../backend/git-reads';
+import { gitReadKey } from '../backend/query-keys';
 import { useChat, useChatStore } from '../screen/store';
 import { finishCommit, useCommitEditor } from './useCommit';
 import { useGitActions } from './useGitActions';
@@ -21,7 +21,7 @@ const useGitStatus = (chat: string, wanted: boolean) => {
   const { path, answer } = GIT_ROUTES.status;
 
   return useQuery({
-    queryKey: gitReadKey('git', chat),
+    queryKey: gitReadKey('status', chat),
     queryFn: ({ signal }) => chats.get(gitPath(path, chat), answer, signal),
     enabled: wanted,
     staleTime: GIT_FRESH_MS,

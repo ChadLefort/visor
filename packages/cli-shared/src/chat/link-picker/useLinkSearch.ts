@@ -1,3 +1,5 @@
+import { API_PATHS, apiPath } from '@visor/shared/api/api-paths';
+import { withQuery } from '@visor/shared/api/route-path';
 import { GithubPullSchema, GithubPullsSchema } from '@visor/shared/github/github';
 import { JiraIssueSchema } from '@visor/shared/jira/jira-panel';
 import { typedKey } from '@visor/shared/link-picker/link-groups';
@@ -15,29 +17,25 @@ import { useNearbyEvents } from '../planning/useEvents';
 const IssuesSchema = z.array(JiraIssueSchema);
 const PullListSchema = z.array(GithubPullSchema);
 
-const MY_PULLS = { name: 'my-pulls', path: '/api/github/pulls', schema: GithubPullsSchema };
+const MY_PULLS = { path: API_PATHS.pulls, schema: GithubPullsSchema };
 
 export const useMyPulls = (wanted: boolean) => useRead({ ...MY_PULLS, wanted })?.authored ?? [];
 
 const pullSearch = (term: string) => {
   const key = typedKey(term);
 
-  return key
-    ? `/api/github/tickets/${key}/pulls`
-    : `/api/github/pulls/search?${new URLSearchParams({ q: term })}`;
+  return key ? apiPath('ticketPulls', { key }) : withQuery(API_PATHS.searchPulls, { q: term });
 };
 
 const useTickets = (wanted: boolean, term: string) => {
   const suggested = useReadQuery({
-    name: 'suggested-tickets',
-    path: '/api/jira/issues/suggestions',
+    path: API_PATHS.jiraSuggestions,
     schema: IssuesSchema,
     wanted,
   });
 
   const found = useSearch({
-    path:
-      wanted && term ? `/api/jira/issues/search?${new URLSearchParams({ q: term })}` : undefined,
+    path: wanted && term ? withQuery(API_PATHS.searchJira, { q: term }) : undefined,
     schema: IssuesSchema,
     wait: SEARCH_WAIT,
   });

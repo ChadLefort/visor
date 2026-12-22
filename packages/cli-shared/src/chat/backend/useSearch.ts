@@ -1,6 +1,8 @@
-import { keepPreviousData, skipToken, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
-import type * as z from 'zod/mini';
+import * as z from 'zod/mini';
+
+import { answerQuery } from './useRead';
 
 type SearchOptions<T> = {
   path?: string;
@@ -8,19 +10,18 @@ type SearchOptions<T> = {
   wait: number;
 };
 
-export const useSearch = <T>({ path, schema, wait }: SearchOptions<T>) => {
+export const useSearch = <T>({ path = '', schema, wait }: SearchOptions<T>) => {
   const { chats } = useApp();
 
   return useQuery({
-    queryKey: ['chat', 'search', path],
-    queryFn: path
-      ? async ({ signal }) => {
-          await Bun.sleep(wait);
-          signal.throwIfAborted();
+    ...answerQuery(chats, { path, schema }),
+    queryFn: async ({ signal }) => {
+      await Bun.sleep(wait);
+      signal.throwIfAborted();
 
-          return chats.get(path, schema, signal);
-        }
-      : skipToken,
+      return chats.get(path, z.unknown(), signal);
+    },
+    enabled: path !== '',
     placeholderData: keepPreviousData,
     staleTime: 5000,
     retry: false,

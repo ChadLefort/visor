@@ -2,7 +2,7 @@ import { useToast } from '@visor/cli-shared/components/Toast';
 import { icons } from '@visor/cli-shared/theme/icons';
 import { SPLIT_LINE_LIMIT } from '@visor/shared/workflow/orchestration';
 import type { SplitLine } from '@visor/shared/workflow/orchestration';
-import { startLabel } from '@visor/shared/workflow/runs';
+import { CHAT_SPLIT_NOTE, splitTitle, startLabel } from '@visor/shared/workflow/runs';
 import { canAddLine, canRemoveLine, removeLine } from '@visor/shared/workflow/split-lines';
 
 import type { DockCell, DockList } from '../dock/dock-list';
@@ -14,12 +14,6 @@ import type { SplitDraft } from './useSplit';
 const SAYS_IT_PUBLISHES = 110;
 
 const PUBLISHES: DockCell = { text: 'Opens a pull request  ', color: 'warn' };
-
-const title = (start: string, { chat, started }: SplitDraft) => {
-  if (chat) return `${start} from this chat`;
-
-  return started.length ? 'More runs for this split' : 'Split into separate conversations';
-};
 
 const partCells = (split: SplitDraft, line: SplitLine, at: number): DockCell[] => {
   const { workflow, stop } = split.plan(line);
@@ -45,7 +39,8 @@ export const useSplitList = (split: SplitDraft, width: number): DockList | undef
 
   if (!lines.length) return undefined;
 
-  const start = startLabel(lines.length, started.length > 0, chat);
+  const more = started.length > 0;
+  const start = startLabel(lines.length, more, chat);
 
   const add = () => {
     if (canAddLine(lines)) edit({ what: 'part', back: { pane: 'dock' } });
@@ -62,12 +57,10 @@ export const useSplitList = (split: SplitDraft, width: number): DockList | undef
 
   return {
     id: 'split',
-    title: title(start, split),
+    title: splitTitle(more, chat),
     icon: icons.sitemap,
     tone: 'warn',
-    note: chat
-      ? 'This chat stays a chat. Each run stops where its line says and reports back here.'
-      : undefined,
+    note: chat ? CHAT_SPLIT_NOTE : undefined,
     problem: split.problem,
     button: { label: start, hint: 'Start', run: begin },
     ask: 'Start the runs, or say what to change...',

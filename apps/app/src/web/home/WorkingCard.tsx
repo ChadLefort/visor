@@ -1,6 +1,6 @@
 import type { Cron } from '@visor/shared/crons/crons';
 import type { Dashboard } from '@visor/shared/home/dashboard';
-import { displayTime } from '@visor/ui/display-time';
+import { displayTime } from '@visor/shared/time/display-time';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import type { FC } from 'react';
 

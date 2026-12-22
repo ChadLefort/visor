@@ -11,7 +11,14 @@ const CANCEL = 'cancel';
 const cancel = (label: string): PickerItem => ({ id: CANCEL, label, run: () => {} });
 
 const choicesFor = (asking: Asking, { run, confirm }: Git): PickerItem[] => {
-  if (asking.kind === 'failed') return [cancel('Close')];
+  if (asking.kind === 'failed') {
+    const { retry } = asking;
+
+    return [
+      ...(retry ? [{ id: 'retry', label: 'Retry', run: () => run(retry) }] : []),
+      cancel('Close'),
+    ];
+  }
 
   if (asking.kind === 'agent') {
     return [{ id: 'confirm', label: AGENT_ASK.confirm, run: confirm }, cancel('Cancel')];
