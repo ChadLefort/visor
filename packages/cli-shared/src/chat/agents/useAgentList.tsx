@@ -32,7 +32,6 @@ export const useAgentList = (
     title: 'Agents',
     detail: working ? `${working} working` : `${agents.length} done`,
     open: working > 0,
-    tips: [{ key: 'enter', label: 'Open' }],
     rows: agents.map((agent) => ({
       id: `agent:${agent.id}`,
       mark: <AgentMark agent={agent} />,
@@ -49,7 +48,7 @@ export const useAgentList = (
         { text: agent.statusLabel, color: STATUS_COLORS[agent.status] },
         { text: ' →', color: 'muted' },
       ],
-      open: () => openAgent(agent.id),
+      moves: [{ key: 'enter', label: 'Open', run: () => openAgent(agent.id) }],
     })),
   };
 };

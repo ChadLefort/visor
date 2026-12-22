@@ -5,7 +5,7 @@ import { statusLine, waitingWords } from '@visor/shared/needs-you/needs-you-word
 import { snoozeTimeLabel } from '@visor/shared/notifications/snooze-options';
 
 import { useChatActions } from '../chat-actions/useChatActions';
-import type { LeaderItem } from '../keys/leader';
+import type { Command } from '../keys/moves';
 import { useChat } from '../screen/store';
 import { groupChats } from '../sidebar/chat-groups';
 import type { ChatGroup } from '../sidebar/chat-groups';
@@ -15,7 +15,7 @@ import { Picker } from './Picker';
 
 type PaletteProps = {
   groups: readonly ChatGroup[];
-  commands?: readonly LeaderItem[];
+  commands?: readonly Command[];
 };
 
 const DETAIL_SHOWN = 26;
@@ -33,6 +33,8 @@ export const Palette = ({ groups, commands = [] }: PaletteProps) => {
   const key = useChat((state) => state.key);
   const actions = useChatActions(commands.length ? key : undefined, open);
 
+  const listed = new Set(commands.map(({ id }) => id));
+
   const items = [
     ...groups.flatMap((group) =>
       groupChats([group]).map((ticket) => ({
@@ -46,7 +48,7 @@ export const Palette = ({ groups, commands = [] }: PaletteProps) => {
       })),
     ),
     ...actions
-      .filter(({ id }) => id !== 'archive')
+      .filter(({ id }) => !listed.has(id))
       .map(({ id, label, icon, color, run }) => ({
         id: `action-${id}`,
         label,

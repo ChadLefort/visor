@@ -4,9 +4,9 @@ import { useHex } from '@visor/cli-shared/theme/colors';
 import type { Connection } from '../backend/live';
 import { editHints } from '../conversation/conversation-hints';
 import { Editing } from '../conversation/Editing';
-import { keyName } from '../keys/key-name';
-import { usePaneKeys } from '../keys/keys';
-import { useChat, useChatStore } from '../screen/store';
+import { cancelMove } from '../conversation/interrupt';
+import { usePaneMoves } from '../keys/keys';
+import { useChat } from '../screen/store';
 import type { ChatGroup } from '../sidebar/chat-groups';
 import { Hints } from '../window/Hints';
 import type { ChatLayout } from '../window/layout';
@@ -39,22 +39,15 @@ const Starting = ({ content }: { content: string }) => {
 };
 
 const StartEditing = ({ layout, width }: { layout: ChatLayout; width: number }) => {
-  const store = useChatStore();
-  const editing = useChat((state) => state.editing);
-  const editorFor = useTodoEditor();
+  const state = useChat((current) => current);
+  const editor = useTodoEditor()(state.editing);
 
-  usePaneKeys('conversation', (event) => {
-    if (keyName(event) !== 'ctrl+c') return false;
-
-    store.getState().edit();
-
-    return true;
-  });
+  usePaneMoves('conversation', (current) => [cancelMove(current, editor)]);
 
   return (
     <box flexDirection="column" flexShrink={0} width={width}>
-      <Editing editor={editorFor(editing)} layout={{ ...layout, columnWidth: width }} />
-      <Hints hints={editHints(store.getState())} width={width} />
+      <Editing editor={editor} layout={{ ...layout, columnWidth: width }} />
+      <Hints hints={editHints([cancelMove(state, editor)], editor)} width={width} />
     </box>
   );
 };

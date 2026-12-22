@@ -12,15 +12,11 @@ import type { ChatStore } from '../screen/store';
 const commitDraft = (key: string) => draftKeyOf({ key, editing: { what: 'commit' } });
 
 export const finishCommit = (store: ChatStore, chat: string) => {
-  const { draft, editing, key, pane, edit, focus } = store.getState();
+  const { draft, editing, key, edit } = store.getState();
 
   draft(commitDraft(chat), '');
 
-  if (key !== chat || editing?.what !== 'commit') return;
-
-  edit();
-
-  if (pane !== 'composer') focus(pane);
+  if (key === chat && editing?.what === 'commit') edit();
 };
 
 const useGenerate = (chat: string) => {

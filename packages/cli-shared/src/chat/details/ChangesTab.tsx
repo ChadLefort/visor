@@ -3,7 +3,6 @@ import { useHex } from '@visor/cli-shared/theme/colors';
 import { AGENT_NOTE, operationWords } from '@visor/shared/git/action-words';
 import { DEFAULT_SCOPE, scopeLabels } from '@visor/shared/git/diff-scopes';
 
-import { pressKey } from '../conversation/editor';
 import { operationMoves, panelMoves } from '../git/git-moves';
 import type { Git } from '../git/useGit';
 import { WorkingChanges } from '../git/WorkingChanges';
@@ -38,7 +37,7 @@ const ComparedChanges = ({ chat, turn, width, git }: ChangesProps) => {
   return (
     <PanelList
       note={note()}
-      onKey={(key, id) => pressKey(panelMoves(git, store, id), key)}
+      moves={(state, id) => panelMoves(git, state, id)}
       rows={(data?.files ?? []).map((file) => ({
         id: file.path,
         start: <FileName path={file.path} width={width - STATS_WIDTH} />,

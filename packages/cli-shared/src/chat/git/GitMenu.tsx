@@ -3,10 +3,10 @@ import { DEFAULT_SCOPE } from '@visor/shared/git/diff-scopes';
 import type { GitDistance, GitStatus } from '@visor/shared/git/git';
 import { checkoutName, NO_UPSTREAM } from '@visor/shared/git/panel-actions';
 
+import type { Move } from '../keys/moves';
 import { Picker } from '../palette/Picker';
 import type { PickerItem } from '../palette/Picker';
-import { useChat, useChatStore } from '../screen/store';
-import type { Hint } from '../window/Hints';
+import { useChat } from '../screen/store';
 import { chosenFile } from './changed-files';
 import { branchMoves, operationMoves, stagingMoves, tabMoves } from './git-moves';
 import type { Git } from './useGit';
@@ -20,15 +20,15 @@ const standing = ({ upstream, main }: GitStatus) =>
     .concat(upstream ? [] : NO_UPSTREAM)
     .join('\n');
 
-const asItems = (moves: readonly Hint[]): PickerItem[] =>
-  moves.flatMap(({ key, label, run }) => (run ? [{ id: key, key, label, run }] : []));
+const asItems = (moves: readonly Move[]): PickerItem[] =>
+  moves.map((move) => ({ id: move.key, ...move }));
 
 const FILE_LABELS: Record<string, (label: string, path: string) => string> = {
   s: (label, path) => `${label} ${path}`,
   x: (_label, path) => `Discard changes to ${path}`,
 };
 
-const fileItems = (git: Git, moves: readonly Hint[], id?: string) => {
+const fileItems = (git: Git, moves: readonly Move[], id?: string) => {
   const chosen = git.status && chosenFile(git.status, id);
 
   if (!chosen || !moves.length) return [];
@@ -57,7 +57,6 @@ const branchItems = ({ offers, run, ask, write }: Git): PickerItem[] => {
 };
 
 export const GitMenu = ({ git }: { git: Git }) => {
-  const store = useChatStore();
   const state = useChat((current) => current);
   const copy = useCopy();
   const { status, scope } = git;
@@ -78,7 +77,7 @@ export const GitMenu = ({ git }: { git: Git }) => {
       searchable={false}
       empty=""
       items={[
-        ...asItems(branchMoves(git, store).filter(({ key }) => key !== 'm')),
+        ...asItems(branchMoves(git, state).filter(({ key }) => key !== 'm')),
         ...asItems(operationMoves(git)),
         ...branchItems(git),
         ...fileItems(git, staging, id),

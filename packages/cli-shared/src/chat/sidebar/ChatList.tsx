@@ -10,15 +10,18 @@ import { snoozeTimeLabel } from '@visor/shared/notifications/snooze-options';
 import { useRef } from 'react';
 
 import { keyName } from '../keys/key-name';
-import { usePaneKeys } from '../keys/keys';
+import { usePaneMoves } from '../keys/keys';
+import { leaderMove, pressMove, STEPS, writeMove } from '../keys/moves';
+import type { PaneMove } from '../keys/moves';
 import { useChat, useChatStore } from '../screen/store';
-import type { ChatPane } from '../screen/store';
+import type { ChatPane, ChatState } from '../screen/store';
 import { scrollbar } from '../window/scrollbar';
 import { showsRuns } from './chat-groups';
 import type { ChatGroup } from './chat-groups';
 import { ChatRow } from './ChatRow';
-import { NEW_CHAT_ROW } from './row-menu-hint';
 import { RunRows } from './RunRows';
+
+const NEW_CHAT_ROW = 'new';
 
 type ChatListProps = {
   pane: ChatPane;
@@ -40,19 +43,37 @@ const rowId = (pane: ChatPane, key: string) => `${pane}-${key}`;
 type ListKeysOptions = {
   pane: ChatPane;
   keys: readonly string[];
-  selected?: string;
+  selectedIn: (state: Pick<ChatState, 'selected'>) => string | undefined;
   box: React.RefObject<ScrollBoxRenderable | null>;
   open: (key: string) => void;
   menu: (key: string) => void;
 };
 
-const useListKeys = ({ pane, keys, selected, box, open, menu }: ListKeysOptions) => {
+const useListKeys = ({ pane, keys, selectedIn, box, open, menu }: ListKeysOptions) => {
   const store = useChatStore();
 
-  usePaneKeys(pane, (event) => {
+  const movesNow = (state: ChatState): PaneMove[] => {
+    const selected = selectedIn(state);
+
+    return [
+      STEPS,
+      ...(selected ? [{ key: 'enter', label: 'Open', run: () => open(selected) }] : []),
+      ...(selected && selected !== NEW_CHAT_ROW
+        ? [{ key: 'r', label: 'Actions', run: () => menu(selected) }]
+        : []),
+      leaderMove(state),
+      writeMove(state),
+      { key: 'n', run: state.newChat },
+    ];
+  };
+
+  usePaneMoves(pane, movesNow, (event) => {
     const key = keyName(event);
-    const at = keys.indexOf(selected ?? '');
-    const { select, write, newChat } = store.getState();
+    const state = store.getState();
+    const { select, write } = state;
+    const at = keys.indexOf(selectedIn(state) ?? '');
+
+    if (key === 'o' || key === 'l') return pressMove(movesNow(state), 'enter');
 
     const move = (to: number) => {
       const next = keys[Math.min(keys.length - 1, Math.max(0, to))];
@@ -69,9 +90,6 @@ const useListKeys = ({ pane, keys, selected, box, open, menu }: ListKeysOptions)
     } else if (key === 'k' || key === 'up') move(at - 1);
     else if (key === 'g') move(0);
     else if (key === 'G') move(keys.length - 1);
-    else if (key === 'n') newChat();
-    else if (key === 'r' && selected && selected !== NEW_CHAT_ROW) menu(selected);
-    else if ((key === 'return' || key === 'o' || key === 'l') && selected) open(selected);
     else return false;
 
     return true;
@@ -140,11 +158,8 @@ const ChatWithRuns = ({
   </>
 );
 
-export const ChatList = ({ pane, groups, current, empty }: ChatListProps) => {
-  const hex = useHex();
+const useChatRows = ({ pane, groups, current }: Omit<ChatListProps, 'empty'>) => {
   const box = useRef<ScrollBoxRenderable>(null);
-  const chosen = useChat((state) => state.selected[pane]);
-  const focused = useChat((state) => state.pane === pane && !state.overlay);
   const openChat = useChat((state) => state.openChat);
   const newChat = useChat((state) => state.newChat);
   const showOverlay = useChat((state) => state.open);
@@ -167,12 +182,24 @@ export const ChatList = ({ pane, groups, current, empty }: ChatListProps) => {
     ),
   ];
 
-  const selected = keys.find((key) => key === chosen) ?? current ?? keys[0];
+  const selectedIn = ({ selected: chosen }: Pick<ChatState, 'selected'>) =>
+    keys.find((key) => key === chosen[pane]) ?? current ?? keys[0];
+
+  const selected = useChat(selectedIn);
   const open = (key: string) => (key === NEW_CHAT_ROW ? newChat() : openChat(key));
 
   const menu = (key: string) => showOverlay('chat-actions', key);
 
-  useListKeys({ pane, keys, selected, box, open, menu });
+  useListKeys({ pane, keys, selectedIn, box, open, menu });
+
+  return { box, offersNew, runsUnder, selected, open, menu };
+};
+
+export const ChatList = ({ empty, ...list }: ChatListProps) => {
+  const { pane, groups, current } = list;
+  const hex = useHex();
+  const focused = useChat((state) => state.pane === pane && !state.overlay);
+  const { box, offersNew, runsUnder, selected, open, menu } = useChatRows(list);
 
   return (
     <scrollbox
@@ -182,7 +209,9 @@ export const ChatList = ({ pane, groups, current, empty }: ChatListProps) => {
       focusable={false}
       verticalScrollbarOptions={scrollbar(hex)}
     >
-      {offersNew && <NewChatRow lit={focused && selected === NEW_CHAT_ROW} onPress={newChat} />}
+      {offersNew && (
+        <NewChatRow lit={focused && selected === NEW_CHAT_ROW} onPress={() => open(NEW_CHAT_ROW)} />
+      )}
       {!groups.length && (
         <text fg={hex.muted} paddingX={1}>
           {empty}

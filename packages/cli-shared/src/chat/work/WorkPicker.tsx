@@ -120,7 +120,7 @@ const WorkList = ({ last, onView }: WorkListProps) => {
       label: 'Add a todo...',
       group: 'Todos',
       mark: <span fg={hex.success}>{icons.plus}</span>,
-      run: () => edit({ what: 'todo' }),
+      run: () => edit({ what: 'todo', back: { pane: 'composer', overlay: 'work' } }),
     },
   ];
 

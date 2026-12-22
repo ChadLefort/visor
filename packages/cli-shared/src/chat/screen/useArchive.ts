@@ -1,9 +1,11 @@
 import { useApp } from '@visor/cli-shared/app/context';
 import { useToast } from '@visor/cli-shared/components/Toast';
+import { icons } from '@visor/cli-shared/theme/icons';
 import * as z from 'zod/mini';
 
 import { useChatTicket } from '../chat-actions/useChatTicket';
 import { useRun } from '../conversation/useRun';
+import type { Command } from '../keys/moves';
 import { useChatStore } from './store';
 
 export const useArchive = (key?: string) => {
@@ -13,7 +15,9 @@ export const useArchive = (key?: string) => {
   const { toast } = useToast();
   const archived = Boolean(useChatTicket(key)?.archivedAt);
 
-  const toggle = () =>
+  const toggle = () => {
+    store.getState().open();
+
     run(async () => {
       await chats.post('/api/conversations/archive', { key, archived: !archived }, z.unknown());
 
@@ -25,6 +29,14 @@ export const useArchive = (key?: string) => {
 
       toast('Archived. Space, then A, lists your archived chats.', 'info');
     });
+  };
 
-  return { archived, toggle };
+  return {
+    id: 'archive',
+    key: 'a',
+    label: archived ? 'Unarchive' : 'Archive',
+    icon: icons.archive,
+    color: 'muted',
+    run: toggle,
+  } satisfies Command;
 };

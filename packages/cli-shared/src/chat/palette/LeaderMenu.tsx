@@ -2,10 +2,10 @@ import { TextAttributes } from '@opentui/core';
 import { press } from '@visor/cli-shared/components/press';
 import { useHex } from '@visor/cli-shared/theme/colors';
 
-import type { LeaderItem } from '../keys/leader';
+import type { Command } from '../keys/moves';
 import { useChat } from '../screen/store';
 
-export const LeaderMenu = ({ items }: { items: readonly LeaderItem[] }) => {
+export const LeaderMenu = ({ items }: { items: readonly Command[] }) => {
   const hex = useHex();
   const setLeader = useChat((state) => state.setLeader);
 

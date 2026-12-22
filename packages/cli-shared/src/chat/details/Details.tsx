@@ -10,6 +10,7 @@ import { DETAIL_TABS, useChat } from '../screen/store';
 import type { DetailTab } from '../screen/store';
 import { ChangesTab } from './ChangesTab';
 import { DetailsTab } from './DetailsTab';
+import { PanelList } from './PanelList';
 
 const TAB_LABELS: Record<DetailTab, string> = {
   details: 'Details',
@@ -19,18 +20,16 @@ const TAB_LABELS: Record<DetailTab, string> = {
 
 type DetailsProps = { snapshot: ConversationSnapshot; width: number; git: Git };
 
+const NO_CHECKOUT =
+  'No checkout yet. Its changes and history show here once Visor makes its worktree.';
+
 const GitTab = ({ snapshot, width, git }: DetailsProps) => {
-  const hex = useHex();
   const tab = useChat((state) => state.tab);
   const { key, status, updatedAt } = snapshot.ticket;
   const turn = `${status} ${updatedAt}`;
 
   if (!git.checkout) {
-    return (
-      <text fg={hex.muted} wrapMode="word" paddingX={1}>
-        No checkout yet. Its changes and history show here once Visor makes its worktree.
-      </text>
-    );
+    return <PanelList note={NO_CHECKOUT} rows={[]} />;
   }
 
   return (

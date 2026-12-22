@@ -370,3 +370,32 @@ test('keeps where it runs and its event too, until the chat is started', async (
     planningSource: { kind: 'event', id: event.id },
   });
 });
+
+test('offers a model only once the agent is known', async () => {
+  const { press, sees, frame } = await newChat();
+
+  await press('ESCAPE');
+  await sees('space Keys');
+  await press(' ');
+  await sees('Where it runs');
+  expect(await frame()).not.toContain('Thinking level');
+});
+
+test('space m picks the model a new chat starts with', async () => {
+  const { model } = conversationFixture().agent;
+
+  const { press, sees } = await newChat([site], {
+    '/api/chat-agent': {
+      settings: { provider: model.provider, modelId: model.id, thinkingLevel: 'high' },
+    },
+    '/api/models/available': { models: [model], workspace: { path: null, branch: null } },
+  });
+
+  await sees(model.name);
+  await press('ESCAPE');
+  await sees('space Keys');
+  await press(' ');
+  await sees('Thinking level');
+  await press('m');
+  await sees('Applies to the next request');
+});

@@ -139,6 +139,7 @@ const useDetailFields = (todo: Todo, show: ShowField): PickerItem[] => {
   const { id, title, notes, completedAt } = todo;
   const [first, ...more] = linked;
   const due = dueLabel(todo);
+  const back = { pane: 'composer', overlay: 'work', target: id } as const;
 
   const links = [
     first && clip(choiceName(first), LINK_SHOWN),
@@ -153,7 +154,7 @@ const useDetailFields = (todo: Todo, show: ShowField): PickerItem[] => {
       key: 'd',
       label: 'Due date',
       detail: due ? `${due.label}, ${due.time}` : 'None',
-      run: () => edit({ what: 'due', id }, todoDraft(todo).due.replace('T', ' ')),
+      run: () => edit({ what: 'due', id, back }, todoDraft(todo).due.replace('T', ' ')),
     },
     ...(due
       ? [
@@ -171,7 +172,7 @@ const useDetailFields = (todo: Todo, show: ShowField): PickerItem[] => {
       id: 'edit',
       key: 'e',
       label: 'Edit the title and notes',
-      run: () => edit({ what: 'todo', id }, titledText(title, notes).trim()),
+      run: () => edit({ what: 'todo', id, back }, titledText(title, notes).trim()),
     },
     {
       id: 'complete',

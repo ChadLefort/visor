@@ -13,22 +13,19 @@ import type { CouncilDraft } from '../council/useCouncil';
 import { Details } from '../details/Details';
 import { DiffView } from '../details/DiffView';
 import { Dock } from '../dock/Dock';
-import { dockPlace } from '../dock/dock-list';
+import { approvalButton } from '../dock/dock-list';
 import type { DockList } from '../dock/dock-list';
 import { useDockKeys } from '../dock/useDockKeys';
-import { tabMoves } from '../git/git-moves';
 import { useGit } from '../git/useGit';
 import type { Git } from '../git/useGit';
 import { HunkView } from '../hunks/HunkView';
-import { useQuote } from '../quote/useQuote';
+import { usePaneHints } from '../keys/keys';
 import { useCommentEditor } from '../review/useCommentEditor';
 import { useSplit } from '../runs/useSplit';
 import type { SplitDraft } from '../runs/useSplit';
 import { useChat } from '../screen/store';
 import type { Earlier } from '../transcript/EarlierMessages';
 import { Transcript } from '../transcript/Transcript';
-import type { TranscriptSource } from '../transcript/transcript-rows';
-import { transcriptTips } from '../transcript/transcript-tips';
 import { Trouble } from '../trouble/Trouble';
 import type { TroubleProps } from '../trouble/Trouble';
 import { ChatHeader } from '../window/ChatHeader';
@@ -37,11 +34,12 @@ import type { ChatLayout } from '../window/layout';
 import { SidePanel } from '../window/SidePanel';
 import { useTodoEditor } from '../work/useTodoEditor';
 import { Composing } from './Composing';
-import { conversationHints } from './conversation-hints';
-import type { HintOptions } from './conversation-hints';
+import { composerHints } from './conversation-hints';
 import { conversationView, openedAgent } from './conversation-view';
 import type { ConversationView } from './conversation-view';
 import { Editing } from './Editing';
+import { stopAction } from './interrupt';
+import type { InterruptOptions } from './interrupt';
 import { Overlays } from './Overlays';
 import { useConversationKeys } from './useConversationKeys';
 import { useDockLists } from './useDockLists';
@@ -104,28 +102,15 @@ const Middle = ({ snapshot, view, opened, earlier, layout, lists, git }: MiddleP
   );
 };
 
-type ConversationHintsProps = Omit<HintOptions, 'state' | 'tips'> & {
-  source: TranscriptSource;
-  lists: readonly DockList[];
-  git: Git;
-  width: number;
-};
+type ConversationHintsProps = InterruptOptions & { width: number };
 
-const ConversationHints = ({ source, lists, git, width, ...options }: ConversationHintsProps) => {
+const ConversationHints = ({ width, ...options }: ConversationHintsProps) => {
   const state = useChat((current) => current);
-  const quote = useQuote();
-  const { row, list } = dockPlace(lists, state.selected.dock);
-  const dockTips = row?.tips ?? list?.tips ?? [];
+  const everywhere = usePaneHints('conversation', state);
+  const pane = usePaneHints(state.pane, state);
+  const hints = state.pane === 'composer' ? composerHints(state, options) : pane;
 
-  const tips = () => {
-    if (state.pane === 'details') return tabMoves(git, state, state.selected.details);
-
-    return state.pane === 'transcript' && !options.agent
-      ? transcriptTips(source, state, quote)
-      : dockTips;
-  };
-
-  return <Hints hints={conversationHints({ ...options, state, tips: tips() })} width={width} />;
+  return <Hints hints={[...everywhere, ...hints]} width={width} />;
 };
 
 type EditorOptions = {
@@ -167,17 +152,10 @@ const DetailsPanel = ({ snapshot, layout, git }: DetailsPanelProps) => (
 
 type OpenConversationProps = TroubleProps & { layout: ChatLayout; leave: () => void };
 
-const useStop = ({ source, shell }: ConversationView, actions: ConversationActions) => {
-  const run = useRun();
-
-  if (source.running) return () => run(actions.stop);
-
-  return shell && (() => run(() => actions.stopShell(shell.requestId)));
-};
-
 const OpenConversation = ({ connection, layout, leave, ...props }: OpenConversationProps) => {
   const hex = useHex();
   const { chats } = useApp();
+  const run = useRun();
 
   const { snapshot, earlier } = useEarlierMessages(props.snapshot);
   const { ticket, permission } = snapshot;
@@ -187,7 +165,8 @@ const OpenConversation = ({ connection, layout, leave, ...props }: OpenConversat
   const opened = openedAgent(view, openAgent);
   const { agent } = opened;
   const asking = !agent && Boolean(view.question ?? permission);
-  const stop = useStop(view, actions);
+  const stopping = stopAction(view, actions);
+  const stop = stopping && (() => run(stopping));
 
   const split = useSplit(snapshot, actions);
   const council = useCouncil(snapshot, actions);
@@ -196,8 +175,13 @@ const OpenConversation = ({ connection, layout, leave, ...props }: OpenConversat
   const lists = useDockLists({ snapshot, view, actions, split, council, width });
   const editor = useEditor({ ticket, actions, split, council, git });
 
-  useConversationKeys({ ticket, opened, asking, actions, lists, editor, stop });
-  useDockKeys(lists);
+  const dock = {
+    approval: approvalButton(ticket, () => run(() => actions.approve(ticket.stage))),
+    lists,
+  };
+
+  useConversationKeys({ opened, dock, asking, editor, stop });
+  useDockKeys(dock);
 
   return (
     <box flexDirection="column" flexGrow={1}>
@@ -212,7 +196,7 @@ const OpenConversation = ({ connection, layout, leave, ...props }: OpenConversat
         <box flexDirection="column" flexGrow={1} width={layout.columnWidth} paddingLeft={1}>
           <Middle {...{ snapshot, view, opened, earlier, layout, lists, git }} />
           <Trouble snapshot={snapshot} connection={connection} />
-          {!agent && <Dock {...{ snapshot, lists, actions, layout }} />}
+          {!agent && <Dock {...{ snapshot, dock, layout }} />}
           {editor && <Editing editor={editor} layout={layout} />}
           {!editor && !agent?.council && (
             <Composing
@@ -220,12 +204,7 @@ const OpenConversation = ({ connection, layout, leave, ...props }: OpenConversat
               ask={lists.find((list) => list.ask)?.ask}
             />
           )}
-          <ConversationHints
-            running={agent ? agent.status === 'running' : view.source.running}
-            source={view.source}
-            {...{ asking, agent, lists, git, editor, stop }}
-            width={layout.columnWidth - 2}
-          />
+          <ConversationHints {...{ asking, agent, editor, stop }} width={layout.columnWidth - 2} />
         </box>
         <DetailsPanel {...{ snapshot, layout, git }} />
       </box>

@@ -36,7 +36,7 @@ export const GitHead = ({ git, width }: { git: Git; width: number }) => {
           )}
         </text>
       </box>
-      <Hints hints={branchMoves(git, store)} width={width - 2} />
+      <Hints hints={branchMoves(git, store.getState())} width={width - 2} />
     </box>
   );
 };

@@ -1,20 +1,21 @@
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 
 import { useConversationPart } from '../backend/live';
+import { dockHolds } from '../conversation/dock-holds';
 import { runRow } from '../runs/run-row';
-import { useChatStore } from './store';
-
-const hasLists = ({ agents = [], split, council }: ConversationSnapshot) =>
-  agents.length > 0 ||
-  Boolean(split?.proposal ?? split?.runs.length) ||
-  Boolean(council?.proposal ?? council?.runs.length);
+import { useChat, useChatStore } from './store';
 
 const parentOf = ({ ticket: { runOf } }: ConversationSnapshot) =>
   runOf?.instance ? undefined : runOf?.key;
 
-export const useLists = (key?: string) => {
+export const useLists = (key = '') => {
   const store = useChatStore();
-  const shown = useConversationPart(key, hasLists);
+  const attached = useChat((state) => state.attached[key]);
+
+  const shown = useConversationPart(key, (snapshot) =>
+    Object.values(dockHolds(snapshot, attached)).some(Boolean),
+  );
+
   const parent = useConversationPart(key, parentOf);
 
   if (shown) return () => store.getState().openDock();

@@ -1,94 +1,34 @@
 import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
-import { DEFAULT_SCOPE } from '@visor/shared/git/diff-scopes';
 
 import { imageHint } from '../images/image-hint';
-import type { ChatState, OpenDiff } from '../screen/store';
-import { parentChat } from '../side-chat/parent-chat';
-import { rowMenuHint } from '../sidebar/row-menu-hint';
+import { hintsOf, leaderMove, writeMove } from '../keys/moves';
+import type { ChatState } from '../screen/store';
 import type { Hint } from '../window/Hints';
 import { stashHint } from '../window/stash-hint';
 import type { Editor } from './editor';
+import { interruptMove } from './interrupt';
+import type { InterruptOptions } from './interrupt';
 
-export type HintOptions = {
-  state: ChatState;
-  running: boolean;
-  asking: boolean;
-  agent?: StageAgentProgress;
-  editor?: Editor;
-  tips: readonly Hint[];
-  stop?: () => void;
-};
-
-const leaderHint = ({ setLeader }: ChatState): Hint => ({
-  key: 'space',
-  label: 'Keys',
-  run: () => setLeader(true),
-});
-
-const writeHint = ({ write }: ChatState): Hint => ({ key: 'i', label: 'Write', run: write });
-
-const leaveToWrite = ({ closeAgent, write }: ChatState): Hint => ({
-  key: 'i',
-  label: 'Write',
-  run: () => {
-    closeAgent();
-    write();
-  },
-});
-
-const diffHints = (state: ChatState, { scope, side }: OpenDiff): Hint[] => [
-  { key: 'q', label: 'Back', run: () => state.openDiff(undefined) },
-  { key: 'j/k', label: 'Move' },
-  ...(side
-    ? []
-    : [
-        { key: 'v', label: 'Pick lines' },
-        { key: 'r', label: 'Comment' },
-      ]),
-  { key: 'J/K', label: 'Other files' },
-  ...(scope === DEFAULT_SCOPE && !side ? [{ key: 'S', label: 'Hunks' }] : []),
-  leaderHint(state),
+const agentHints = (state: ChatState, { status }: StageAgentProgress, leave: Hint[]): Hint[] => [
+  { key: 'enter', label: status === 'running' ? 'Steer' : 'Resume' },
+  ...leave,
+  { key: 'ctrl+k', label: 'Conversation', run: () => state.focus('transcript') },
 ];
 
-type TranscriptHintsOptions = Pick<HintOptions, 'state' | 'agent' | 'tips'>;
-
-const transcriptHints = ({ state, agent, tips }: TranscriptHintsOptions): Hint[] => {
-  if (state.diff) return diffHints(state, state.diff);
-
-  return [
-    ...(agent
-      ? [
-          { key: 'q', label: 'Back', run: state.closeAgent },
-          { key: 'H/L', label: agent.council ? 'Other members' : 'Other subagents' },
-        ]
-      : []),
-    { key: 'j/k', label: 'Move' },
-    ...(agent ? [] : tips),
-    leaderHint(state),
-    agent?.council ? leaveToWrite(state) : writeHint(state),
-  ];
-};
-
-const agentComposerHints = ({ focus, closeAgent }: ChatState, working: boolean): Hint[] => [
-  { key: 'enter', label: working ? 'Steer' : 'Resume' },
-  { key: 'ctrl+c', label: 'Back to the chat', run: closeAgent },
-  { key: 'ctrl+k', label: 'Conversation', run: () => focus('transcript') },
-];
-
-export const editHints = ({ edit }: ChatState, editor?: Editor): Hint[] => {
+export const editHints = (leave: readonly Hint[], editor?: Editor): Hint[] => {
   const keys = editor?.keys ?? [];
 
-  if (editor?.locked) return [...keys, { key: 'ctrl+c', label: 'Close', run: () => edit() }];
+  if (editor?.locked) return [...keys, ...leave];
 
   return [
     { key: 'enter', label: editor?.verb ?? 'Save' },
     ...keys,
     { key: 'shift+enter', label: 'New line' },
-    { key: 'ctrl+c', label: 'Cancel', run: () => edit() },
+    ...leave,
   ];
 };
 
-const composerHints = (state: ChatState, asking: boolean): Hint[] => {
+const messageHints = (state: ChatState, asking: boolean): Hint[] => {
   const talk = () => state.focus('transcript');
 
   if (asking) {
@@ -100,7 +40,7 @@ const composerHints = (state: ChatState, asking: boolean): Hint[] => {
   }
 
   if (state.mode === 'normal') {
-    return [writeHint(state), { key: 'k', label: 'Conversation', run: talk }, leaderHint(state)];
+    return [writeMove(state), { key: 'k', label: 'Conversation', run: talk }, leaderMove(state)];
   }
 
   return [
@@ -117,54 +57,12 @@ const composerHints = (state: ChatState, asking: boolean): Hint[] => {
   ];
 };
 
-const sideChatHint = (state: ChatState): Hint[] => {
-  const parent = parentChat(state);
+export const composerHints = (state: ChatState, options: InterruptOptions): Hint[] => {
+  const { agent, asking, editor } = options;
+  const interrupt = interruptMove(state, options);
+  const leave = hintsOf(interrupt ? [interrupt] : []);
 
-  return parent ? [{ key: 'ctrl+b', label: 'Back to the chat', run: parent.open }] : [];
-};
+  if (agent && state.mode === 'insert') return agentHints(state, agent, leave);
 
-type PaneHintsOptions = Pick<HintOptions, 'state' | 'asking' | 'agent' | 'editor' | 'tips'>;
-
-const paneHints = ({ state, asking, agent, editor, tips }: PaneHintsOptions): Hint[] => {
-  const { pane } = state;
-
-  if (pane === 'transcript') return transcriptHints({ state, agent, tips });
-
-  if (pane === 'composer') {
-    return state.editing ? editHints(state, editor) : composerHints(state, asking);
-  }
-
-  const move = { key: 'j/k', label: 'Move' };
-  const enter = { key: 'enter', label: 'Open' };
-
-  if (pane === 'dock') return [move, ...tips, writeHint(state), leaderHint(state)];
-
-  if (pane !== 'details') {
-    return [move, enter, ...rowMenuHint(state), leaderHint(state), writeHint(state)];
-  }
-
-  return [
-    move,
-    enter,
-    ...tips,
-    { key: 'H/L', label: 'Tabs' },
-    { key: 'ctrl+d', label: 'Hide', run: () => state.showDetails(false) },
-    writeHint(state),
-  ];
-};
-
-export const conversationHints = (options: HintOptions): Hint[] => {
-  const { state, running, agent, stop } = options;
-
-  if (agent && state.pane === 'composer' && state.mode === 'insert') {
-    return agentComposerHints(state, running);
-  }
-
-  const hints = paneHints(options);
-
-  return [
-    ...(stop && !agent ? [{ key: 'ctrl+c', label: 'Stop', run: stop }] : []),
-    ...(agent ? [] : sideChatHint(state)),
-    ...hints,
-  ];
+  return state.editing ? editHints(leave, editor) : messageHints(state, asking);
 };

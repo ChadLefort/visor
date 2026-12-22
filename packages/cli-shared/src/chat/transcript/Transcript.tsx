@@ -14,6 +14,7 @@ import { CardRow } from '../cards/CardRow';
 import { reportRowSpaced } from '../council/report-rows';
 import { CouncilHeading, ReportRowView } from '../council/ReportRows';
 import { ImageRow } from '../images/ImageRow';
+import type { Move } from '../keys/moves';
 import { LinkPicker } from '../links/LinkPicker';
 import { messageLinks } from '../links/message-links';
 import { CarryOnRow, RunHeading } from '../runs/RunHeading';
@@ -99,9 +100,10 @@ type RowContentProps = {
   stages: TranscriptSource['stages'];
   selected: boolean;
   onPress: () => void;
+  stop?: Move;
 };
 
-const RowContent = ({ row, stages, selected, onPress }: RowContentProps) => {
+const RowContent = ({ row, stages, selected, onPress, stop }: RowContentProps) => {
   const show = useChat((state) => state.open);
   const { open } = row;
 
@@ -131,7 +133,7 @@ const RowContent = ({ row, stages, selected, onPress }: RowContentProps) => {
 
   if (isReportRow(row)) return <ReportRowView row={row} selected={selected} onPress={onPress} />;
 
-  return <MessageRow {...{ message: row.message, stages, open, selected, onPress }} />;
+  return <MessageRow {...{ message: row.message, stages, open, selected, onPress, stop }} />;
 };
 
 const spaced = (row: TranscriptRow, before?: TranscriptRow) =>
@@ -275,7 +277,7 @@ type RowsProps = Pick<TranscriptProps, 'agents' | 'speaker'> & {
   stages: TranscriptSource['stages'];
   indent: number;
   selected?: string;
-  keys: Pick<ReturnType<typeof useTranscriptKeys>, 'activate'>;
+  keys: Pick<ReturnType<typeof useTranscriptKeys>, 'activate' | 'stopOf'>;
 };
 
 const Rows = ({ rows, stages, indent, speaker, agents, selected, keys }: RowsProps) =>
@@ -286,6 +288,7 @@ const Rows = ({ rows, stages, indent, speaker, agents, selected, keys }: RowsPro
       before={rows[index - 1]}
       selected={row.id === selected}
       onPress={() => keys.activate(row)}
+      stop={keys.stopOf(row)}
     />
   ));
 
@@ -307,7 +310,7 @@ export const Transcript = ({
   const choosing = useChat((state) => state.overlay === 'links');
   const rows = transcriptRows(source, folds);
 
-  const keys = useTranscriptKeys({ box, rows, source, agents, earlier, below });
+  const keys = useTranscriptKeys({ box, rows, source, agents, speaker, earlier, below });
 
   useEarlierScroll({ box, rows, earlier });
 

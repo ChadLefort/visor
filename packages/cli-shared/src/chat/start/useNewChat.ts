@@ -95,7 +95,7 @@ export const useNewChat = (launch: ChatPlace) => {
   const store = useChatStore();
   const startPlace = useStartPlace(launch);
   const { where, links, trouble } = startPlace;
-  const { agent, settings, chosen, choose } = useStartAgent();
+  const { agent, settings, chosen, choose } = useStartAgent(true);
   const start = useStart();
 
   return {

@@ -48,7 +48,7 @@ export const useSplitList = (split: SplitDraft, width: number): DockList | undef
   const start = startLabel(lines.length, started.length > 0, chat);
 
   const add = () => {
-    if (canAddLine(lines)) edit({ what: 'part' });
+    if (canAddLine(lines)) edit({ what: 'part', back: { pane: 'dock' } });
     else toast(`Split into up to ${SPLIT_LINE_LIMIT} parts.`, 'info');
   };
 
@@ -69,29 +69,28 @@ export const useSplitList = (split: SplitDraft, width: number): DockList | undef
       ? 'This chat stays a chat. Each run stops where its line says and reports back here.'
       : undefined,
     problem: split.problem,
-    button: { label: start, run: begin },
+    button: { label: start, hint: 'Start', run: begin },
     ask: 'Start the runs, or say what to change...',
     open: true,
-    tips: [
-      { key: 'enter', label: 'Change' },
-      { key: 'a', label: 'Add a part', run: add },
-      { key: 'x', label: 'Remove' },
-      { key: 'ctrl+y', label: 'Start', run: begin },
-    ],
     rows: [
       ...lines.map((line, at) => ({
         id: partRow(line.id),
         cells: partCells(split, line, at),
         end:
           split.plan(line).publishes && width >= SAYS_IT_PUBLISHES ? [PUBLISHES, OPENS] : [OPENS],
-        open: () => open('part', line.id),
-        keys: { a: add, x: () => remove(line, at) },
+        moves: [
+          { key: 'enter', label: 'Change', run: () => open('part', line.id) },
+          { key: 'a', label: 'Add a part', run: add },
+          { key: 'x', label: 'Remove', run: () => remove(line, at) },
+        ],
       })),
       {
         id: 'add-part',
         cells: [{ text: '+  Add a part', color: 'primary' }],
-        open: add,
-        keys: { a: add },
+        moves: [
+          { key: 'enter', label: 'Add a part', run: add },
+          { key: 'a', run: add },
+        ],
       },
     ],
   };

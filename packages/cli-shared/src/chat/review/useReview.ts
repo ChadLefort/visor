@@ -5,6 +5,7 @@ import { useRef } from 'react';
 import type { RefObject } from 'react';
 
 import { NOTHING_ATTACHED } from '../attached/attached';
+import type { Move } from '../keys/moves';
 import { useChat } from '../screen/store';
 import { commentOn, diffLines } from './diff-lines';
 import { useDiffCursor } from './useDiffCursor';
@@ -38,13 +39,13 @@ export const useReview = ({ chat, scope, path = '', patch = '', box }: ReviewOpt
     if (!on) return toast(REVIEW_RANGE_ERROR, 'error');
 
     cursor.letGo();
-    edit({ what: 'comment', id: on.id, on });
+    edit({ what: 'comment', id: on.id, on, back: { pane: 'transcript' } });
   };
 
-  return {
-    diff,
-    cursor,
-    keys: lines.length ? { ...cursor.moves, r: comment } : cursor.moves,
-    comment: lines.length ? comment : undefined,
-  };
+  const moves = {
+    pick: { key: 'v', label: 'Pick lines', run: cursor.pick },
+    comment: { key: 'r', label: 'Comment', run: comment },
+  } satisfies Record<string, Move>;
+
+  return { diff, cursor, moves: lines.length ? moves : undefined };
 };

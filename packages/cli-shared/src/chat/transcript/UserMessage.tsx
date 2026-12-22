@@ -1,4 +1,5 @@
 import { TextAttributes } from '@opentui/core';
+import { press } from '@visor/cli-shared/components/press';
 import { Spin } from '@visor/cli-shared/components/Spin';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
@@ -9,6 +10,7 @@ import type { ShellCommand } from '@visor/shared/terminal/shell-command';
 import { SendNotes } from '../cards/SendNotes';
 import { ShellLine } from '../code/ShellLine';
 import { TerminalOutput } from '../code/TerminalOutput';
+import type { Move } from '../keys/moves';
 import { FoldRow } from './FoldRow';
 import type { FoldProps } from './FoldRow';
 import { Prose } from './Prose';
@@ -21,7 +23,9 @@ const SHELL_STATUS = {
   failed: 'Failed',
 } as const;
 
-const ShellEntry = ({ shell }: { shell: ShellCommand }) => {
+type ShellEntryProps = { shell: ShellCommand; stop?: Move };
+
+const ShellEntry = ({ shell, stop }: ShellEntryProps) => {
   const hex = useHex();
   const failed = shell.status === 'failed' || Boolean(shell.exitCode);
   const outcome = shell.exitCode ? `Exit ${shell.exitCode}` : SHELL_STATUS[shell.status];
@@ -36,6 +40,11 @@ const ShellEntry = ({ shell }: { shell: ShellCommand }) => {
         <span fg={failed ? hex.error : hex.muted}>{status && `  ${status}`}</span>
         {shell.status === 'running' && <Spin color={hex.info} />}
       </text>
+      {stop && (
+        <text fg={hex.blue} onMouseUp={press(stop.run)}>
+          {stop.label}
+        </text>
+      )}
       {shell.truncated && <text fg={hex.muted}>Earlier output truncated</text>}
       {shell.output.trim() !== '' && (
         <TerminalOutput text={shell.output.trimEnd()} color={hex.secondary} />
@@ -63,7 +72,9 @@ const Skill = ({ skill, ...fold }: FoldProps & { skill: SkillBlock }) => {
   );
 };
 
-export const UserMessage = ({ message, ...fold }: FoldProps & { message: Message }) => {
+type UserMessageProps = FoldProps & { message: Message; stop?: Move };
+
+export const UserMessage = ({ message, stop, ...fold }: UserMessageProps) => {
   const hex = useHex();
   const { shell, sendOutcome } = message;
   const { text, notes, skill } = userText(message.text, sendOutcome);
@@ -75,7 +86,7 @@ export const UserMessage = ({ message, ...fold }: FoldProps & { message: Message
       </text>
       <SendNotes switched={sendOutcome?.switched} workflow={sendOutcome?.workflow} />
       {skill && <Skill skill={skill} {...fold} />}
-      {shell ? <ShellEntry shell={shell} /> : text !== '' && <Prose text={text} />}
+      {shell ? <ShellEntry shell={shell} stop={stop} /> : text !== '' && <Prose text={text} />}
       {notes.map((note) => (
         <text key={note} fg={hex.muted}>
           {note}

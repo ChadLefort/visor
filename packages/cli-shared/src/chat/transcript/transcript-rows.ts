@@ -77,9 +77,19 @@ export const messageOpens = (message: Message, stages?: readonly TicketStage[]) 
   Boolean(stageContext(message, stages)) ||
   (message.role === 'user' && userText(message.text).skill !== undefined);
 
+export const runningCommand = (row: TranscriptRow) => {
+  const shell = row.type === 'message' ? row.message.shell : undefined;
+
+  return shell?.status === 'running' ? shell : undefined;
+};
+
 const stops = (row: TranscriptRow, { stages, quotes }: Stops) => {
   if (row.type === 'message') {
-    return messageOpens(row.message, stages) || (quotes === true && quotable(row.message) !== '');
+    return (
+      messageOpens(row.message, stages) ||
+      runningCommand(row) !== undefined ||
+      (quotes === true && quotable(row.message) !== '')
+    );
   }
 
   if (row.type === 'card') return cardOpens(row.card);

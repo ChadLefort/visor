@@ -78,14 +78,9 @@ export const useLandingList = ({
     icon: icons.robot,
     tone: 'blue',
     problem: run.decision?.state === 'failed' ? run.decision.error : undefined,
-    button: busy || !picked ? undefined : { label: picked.apply, run: apply },
+    button: busy || !picked ? undefined : { label: picked.apply, hint: 'Apply', run: apply },
     ask: 'Pick what to apply, or say what to change...',
     open: true,
-    tips: [
-      { key: 'enter', label: 'Pick' },
-      { key: 'd', label: 'See its work' },
-      ...(busy ? [] : [{ key: 'ctrl+y', label: 'Apply', run: apply }]),
-    ],
     rows: landings.map(({ id, label, about, agent }) => {
       const on = id === picked?.id;
       const worker = agents.find((each) => each.id === agent);
@@ -96,8 +91,10 @@ export const useLandingList = ({
           { text: `${on ? '●' : '○'}  ${label}`, color: on ? 'primary' : 'text', lit: true },
           { text: about },
         ],
-        open: () => setChosen({ run: run.id, id }),
-        keys: worker ? { d: () => openAgent(worker.id) } : undefined,
+        moves: [
+          { key: 'enter', label: 'Pick', run: () => setChosen({ run: run.id, id }) },
+          ...(worker ? [{ key: 'd', label: 'See its work', run: () => openAgent(worker.id) }] : []),
+        ],
       };
     }),
   };

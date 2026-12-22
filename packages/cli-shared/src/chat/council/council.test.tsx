@@ -231,3 +231,39 @@ test('writes the ticked findings into the message box, or all of them when none 
   await sees('**Critical**');
   await gone('- **Minor**');
 });
+
+test('ctrl+y does what the hints say for the row with the cursor, with two lists waiting', async () => {
+  const { click, press, sees, sent, wasSent } = await open({
+    ...council({
+      mode: 'changes',
+      phase: 'decide',
+      members: [member({ role: 'worker', diff: { added: 41, removed: 12, files: 3 } })],
+    }),
+    split: {
+      mode: 'chat',
+      proposal: { lines: [{ id: 'api', title: 'Move the API', brief: 'Port it.' }] },
+      runs: [],
+    },
+  });
+
+  await sees('ctrl+y    Start 1 run');
+  await click('Worker 1 as it is');
+  await sees('ctrl+y    Apply Worker 1');
+  await sees('ctrl+y Apply');
+  await press('y', { ctrl: true });
+
+  expect(await sent('council/runs/run/apply')).toEqual({ choice: 'worker', worker: 1 });
+  expect(wasSent('split/start')).toBe(false);
+});
+
+test("a reviewer's row adds another reviewer, by key and by click", async () => {
+  const driver = await open(proposing());
+
+  await driver.sees('Start 2 workers');
+  await toList(driver, 3);
+  await driver.click('a Add a reviewer');
+
+  expect(await driver.sent('council')).toMatchObject({
+    lineup: { workers: [{}, {}], reviewers: [{}, {}] },
+  });
+});

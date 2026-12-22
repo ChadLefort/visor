@@ -9,17 +9,18 @@ import type { GitHunk } from '@visor/shared/git/git';
 import { useRef, useState } from 'react';
 import type { RefObject } from 'react';
 
-import { pressKey } from '../conversation/editor';
 import { DiffTitle } from '../details/DiffView';
+import { closeMoves, fileMoves } from '../details/file-moves';
 import { BINARY_NOTE, useSideDiff } from '../details/workspace-diff';
 import type { ChangedFile } from '../git/changed-files';
 import type { Git } from '../git/useGit';
 import { keyName } from '../keys/key-name';
-import { usePaneKeys } from '../keys/keys';
+import { usePaneMoves } from '../keys/keys';
+import { leaderMove, STEPS, withoutHints } from '../keys/moves';
+import type { Move } from '../keys/moves';
 import { useChatStore } from '../screen/store';
 import { Patch } from '../tool-calls/ToolBody';
 import { Hints } from '../window/Hints';
-import type { Hint } from '../window/Hints';
 import { moveToStop } from '../window/next-stop';
 import { scrollKeys } from '../window/scroll-keys';
 import { scrollbar } from '../window/scrollbar';
@@ -43,7 +44,7 @@ type HunkKeysOptions = {
   count: number;
   at: number;
   select: (at: number) => void;
-  moves: readonly Hint[];
+  moves: readonly Move[];
   step: (by: number) => void;
   close: () => void;
 };
@@ -60,36 +61,38 @@ const useHunkKeys = ({ box, count, at, select, moves, step, close }: HunkKeysOpt
     if (next) select(stops.indexOf(next));
   };
 
-  const keys: Record<string, () => void> = {
+  const scrolls: Record<string, () => void> = {
     ...scrollKeys(box),
     j: move(1),
     down: move(1),
     k: move(-1),
     up: move(-1),
-    J: () => step(1),
-    L: () => step(1),
-    K: () => step(-1),
-    H: () => step(-1),
-    q: close,
-    escape: close,
   };
 
-  usePaneKeys('transcript', (event) => {
-    const key = keyName(event);
+  usePaneMoves(
+    'transcript',
+    (state) => [
+      ...closeMoves(close),
+      STEPS,
+      ...fileMoves(step),
+      ...withoutHints(moves),
+      leaderMove(state),
+    ],
+    (event) => {
+      const key = keyName(event);
 
-    if (pressKey(moves, key)) return true;
+      scrolls[key]?.();
 
-    keys[key]?.();
-
-    return Object.hasOwn(keys, key);
-  });
+      return Object.hasOwn(scrolls, key);
+    },
+  );
 };
 
 type HunkProps = {
   hunk: GitHunk;
   head: string;
   path: string;
-  moves: readonly Hint[];
+  moves: readonly Move[];
   index: number;
   lit: boolean;
   onSelect: () => void;
@@ -111,7 +114,7 @@ const Hunk = ({ hunk, head, path, moves, index, lit, onSelect }: HunkProps) => {
         <Line fg={lit ? hex.text : hex.muted}>{hunk.header}</Line>
         <box flexDirection="row" gap={2} flexShrink={0}>
           {moves.map(({ key, label, run }) => (
-            <text key={key} fg={hex.secondary} onMouseUp={run && press(run)}>
+            <text key={key} fg={hex.secondary} onMouseUp={press(run)}>
               {label}
             </text>
           ))}
@@ -122,7 +125,7 @@ const Hunk = ({ hunk, head, path, moves, index, lit, onSelect }: HunkProps) => {
   );
 };
 
-const HunkTitle = ({ path, side, git, width, moves }: HunkViewProps & { moves: Hint[] }) => {
+const HunkTitle = ({ path, side, git, width, moves }: HunkViewProps & { moves: Move[] }) => {
   const hex = useHex();
   const store = useChatStore();
   const files = git.status?.[side] ?? [];

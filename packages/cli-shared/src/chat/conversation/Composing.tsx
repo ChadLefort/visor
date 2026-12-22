@@ -12,6 +12,7 @@ import { useOffer } from '../suggestions/useOffer';
 import type { ChatLayout } from '../window/layout';
 import { Asking } from './Asking';
 import type { ConversationView } from './conversation-view';
+import { stopAction } from './interrupt';
 import { useAnswerDrafts } from './useAnswerDrafts';
 import { useSend } from './useSend';
 import { useStatusParts } from './useStatusParts';
@@ -81,6 +82,7 @@ export const Composing = (props: ComposingProps) => {
     snapshot,
     agent,
     actions,
+    stop: stopAction(view, actions),
     draftKey,
     tall: layout.tall,
     leave,

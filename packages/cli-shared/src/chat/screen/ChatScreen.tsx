@@ -14,7 +14,9 @@ import { chatGroups, groupChats } from '../sidebar/chat-groups';
 import { ChatList } from '../sidebar/ChatList';
 import type { ChatPlace } from '../start/place';
 import { StartScreen } from '../start/StartScreen';
+import { useStartAgent } from '../start/useStartAgent';
 import { ChatTitle } from '../window/ChatTitle';
+import type { ChatLayout } from '../window/layout';
 import { SidePanel } from '../window/SidePanel';
 import { useChatLayout } from '../window/useChatLayout';
 import { WorkPicker } from '../work/WorkPicker';
@@ -30,15 +32,29 @@ type ChatScreenProps = {
   leave: () => void;
 };
 
+const useLeaderItems = (layout: ChatLayout, leave: () => void) => {
+  const store = useChatStore();
+  const key = useChat((state) => state.key);
+  const lists = useLists(key);
+  const archive = useArchive(key);
+  const { agent } = useStartAgent(key === undefined);
+
+  return leaderItems({
+    store,
+    layout,
+    lists,
+    archive,
+    hasAgent: key !== undefined || agent !== undefined,
+    leave,
+  });
+};
+
 export const ChatScreen = ({ dashboard, connection, place, leave }: ChatScreenProps) => {
   const hex = useHex();
-  const store = useChatStore();
   const layout = useChatLayout();
   const key = useChat((state) => state.key);
   const overlay = useChat((state) => state.overlay);
   const choosing = useChat((state) => state.leader);
-
-  const lists = useLists(key);
 
   const groups = chatGroups(dashboard, place);
   const waiting = groups.filter(({ id }) => id === 'needs-you');
@@ -46,15 +62,7 @@ export const ChatScreen = ({ dashboard, connection, place, leave }: ChatScreenPr
 
   useSeen(here);
 
-  const archive = useArchive(key);
-
-  const leader = leaderItems({
-    store,
-    layout,
-    lists,
-    archive,
-    leave,
-  });
+  const leader = useLeaderItems(layout, leave);
 
   useChatKeys({ layout, leader, leave });
 

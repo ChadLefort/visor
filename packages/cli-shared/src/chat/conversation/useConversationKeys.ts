@@ -1,97 +1,74 @@
-import type { Ticket } from '@visor/shared/chats/ticket';
-
-import type { ConversationActions } from '../backend/actions';
-import type { DockList } from '../dock/dock-list';
-import { keyName } from '../keys/key-name';
-import { usePaneKeys } from '../keys/keys';
-import { boxFilled } from '../screen/drafts';
-import { useChatStore } from '../screen/store';
-import type { ChatStore } from '../screen/store';
+import { nextButton } from '../dock/dock-list';
+import type { DockContents } from '../dock/dock-list';
+import { usePaneMoves } from '../keys/keys';
+import { withoutHints } from '../keys/moves';
+import type { PaneMove } from '../keys/moves';
+import type { ChatState } from '../screen/store';
 import { parentChat } from '../side-chat/parent-chat';
 import type { openedAgent } from './conversation-view';
-import { pressKey } from './editor';
-import type { Editor } from './editor';
-import { useRun } from './useRun';
+import { interruptMove } from './interrupt';
+import type { InterruptOptions } from './interrupt';
 
 type Opened = ReturnType<typeof openedAgent>;
 
-type ConversationKeysOptions = {
-  ticket: Ticket;
+type ConversationKeysOptions = Omit<InterruptOptions, 'agent'> & {
   opened: Opened;
-  asking: boolean;
-  actions: ConversationActions;
-  lists: readonly DockList[];
-  editor?: Editor;
-  stop?: () => void;
+  dock: DockContents;
 };
 
-const nextAgent = (store: ChatStore, { agent, beside }: Opened, by: number) => {
-  const count = beside.length;
-  const next = agent && beside[(beside.indexOf(agent) + by + count) % count];
+const agentMoves = ({ agent, beside }: Opened, state: ChatState): PaneMove[] => {
+  const { pane, diff, closeAgent, openAgent, write } = state;
 
-  if (next) store.getState().openAgent(next.id);
+  if (!agent || diff || pane !== 'transcript') return [];
+
+  const turn = (by: number) => () => {
+    const next = beside[(beside.indexOf(agent) + by + beside.length) % beside.length];
+
+    if (next) openAgent(next.id);
+  };
+
+  const leaveToWrite = () => {
+    closeAgent();
+    write();
+  };
+
+  return [
+    { key: 'q', label: 'Back', run: closeAgent },
+    { key: 'esc', run: closeAgent },
+    { key: 'H/L', label: agent.council ? 'Other members' : 'Other subagents' },
+    { key: 'H', run: turn(-1) },
+    { key: 'L', run: turn(1) },
+    ...(agent.council ? [{ key: 'ctrl+j', run: leaveToWrite }] : []),
+  ];
 };
 
-const backToChat = (store: ChatStore) => {
-  const parent = parentChat(store.getState());
+const parentMoves = (state: ChatState): PaneMove[] => {
+  const parent = parentChat(state);
 
-  parent?.open();
-
-  return parent !== undefined;
+  return parent ? [{ key: 'ctrl+b', label: 'Back to the chat', run: parent.open }] : [];
 };
 
-export const useConversationKeys = (options: ConversationKeysOptions) => {
-  const { ticket, opened, asking, actions, lists, editor, stop } = options;
-  const store = useChatStore();
-  const run = useRun();
+export const useConversationKeys = ({ opened, dock, ...options }: ConversationKeysOptions) => {
   const { agent } = opened;
-  const draftKey = agent ? `${ticket.key}/${agent.id}` : ticket.key;
+  const { editor, stop } = options;
 
-  const interrupt = () => {
-    const state = store.getState();
-    const { diff, pane, clearDraft, openDiff, closeAgent, editing, edit } = state;
-    const typed = pane === 'composer' && !asking && boxFilled(state, draftKey);
+  usePaneMoves('conversation', (state) => {
+    const interrupt = interruptMove(state, { ...options, agent });
+    const stops = interrupt?.run === stop;
+    const interrupts = interrupt ? [interrupt] : [];
+    const parents = parentMoves(state);
 
-    if (editing) edit();
-    else if (diff) openDiff(undefined);
-    else if (typed && (agent || !stop)) clearDraft(draftKey);
-    else if (agent) closeAgent();
-    else if (stop) stop();
-    else return false;
-
-    return true;
-  };
-
-  const start = () => {
-    if (agent || store.getState().editing) return true;
-
-    if (ticket.status === 'approval') run(() => actions.approve(ticket.stage));
-    else lists.find(({ button }) => button)?.button?.run();
-
-    return true;
-  };
-
-  usePaneKeys('conversation', (event) => {
-    const key = keyName(event);
-    const { pane, diff, closeAgent, write } = store.getState();
-
-    if (key === 'ctrl+c') return interrupt();
-
-    if (key === 'ctrl+y') return start();
-
-    if (key === 'ctrl+b') return backToChat(store);
-
-    if (pane === 'composer' && pressKey(editor?.keys ?? [], key)) return true;
-
-    if (!agent || diff || pane !== 'transcript') return false;
-
-    if (key === 'q' || key === 'escape') closeAgent();
-    else if (key === 'H' || key === 'L') nextAgent(store, opened, key === 'L' ? 1 : -1);
-    else if (agent.council && (key === 'i' || key === 'ctrl+j')) {
-      closeAgent();
-      write();
-    } else return false;
-
-    return true;
+    return [
+      ...(stops ? interrupts : withoutHints(interrupts)),
+      {
+        key: 'ctrl+y',
+        run: () => {
+          if (!agent) nextButton(dock, state)?.run();
+        },
+      },
+      ...(agent ? withoutHints(parents) : parents),
+      ...(state.pane === 'composer' ? withoutHints(editor?.keys ?? []) : []),
+      ...agentMoves(opened, state),
+    ];
   });
 };

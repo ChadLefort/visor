@@ -10,7 +10,8 @@ import type { ConversationActions } from '../backend/actions';
 import { useProjects } from '../backend/live';
 import { useRun } from '../conversation/useRun';
 import type { DockList, DockRow } from '../dock/dock-list';
-import { useChat, useChatStore } from '../screen/store';
+import type { Move, PaneMove } from '../keys/moves';
+import { useChatStore } from '../screen/store';
 import { runRow } from './run-row';
 import { RUN_LOOKS, RunMark } from './RunMark';
 import { useOpenRun } from './useOpenRun';
@@ -49,13 +50,15 @@ const useRunWords = (runs: readonly Run[], home: string | undefined, width: numb
   };
 };
 
-const useRunKeys = (combinable: readonly string[], actions: ConversationActions) => {
+const useRunMoves = (combinable: readonly string[], actions: ConversationActions) => {
   const store = useChatStore();
   const attempt = useRun();
   const { toast } = useToast();
+  const openRun = useOpenRun();
   const { open } = store.getState();
 
-  const combine = () => open('combine');
+  const offer = (move: Move, ready: boolean | undefined, why: string): PaneMove =>
+    ready ? move : { key: move.key, run: () => toast(why, 'info') };
 
   const add = () => {
     const { key = '', drafts, draft, write } = store.getState();
@@ -64,26 +67,28 @@ const useRunKeys = (combinable: readonly string[], actions: ConversationActions)
     write();
   };
 
-  const keys = (run: Run) => ({
-    c: () => {
-      if (run.carryOn) open('carry-on', run.key);
-      else toast("This run hasn't handed back yet.", 'info');
-    },
-    m: () => {
-      if (canStopRun(run)) open('move-run', run.key);
-      else toast('This run has already ended.', 'info');
-    },
-    x: () => {
-      if (canStopRun(run)) attempt(() => actions.stopRun(run.key));
-    },
-    b: () => {
-      if (combinable.length > 1) combine();
-      else toast('Two runs need to hand back first.', 'info');
-    },
-    a: add,
-  });
-
-  return { keys, combine, add };
+  return (run: Run): PaneMove[] => [
+    { key: 'enter', label: 'Open', run: () => openRun(run) },
+    offer(
+      { key: 'c', label: 'Carry on', run: () => open('carry-on', run.key) },
+      run.carryOn !== undefined,
+      "This run hasn't handed back yet.",
+    ),
+    offer(
+      { key: 'm', label: 'Move', run: () => open('move-run', run.key) },
+      canStopRun(run),
+      'This run has already ended.',
+    ),
+    ...(canStopRun(run)
+      ? [{ key: 'x', label: 'Stop', run: () => attempt(() => actions.stopRun(run.key)) }]
+      : []),
+    offer(
+      { key: 'b', label: 'Combine', run: () => open('combine') },
+      combinable.length > 1,
+      'Two runs need to hand back first.',
+    ),
+    { key: 'a', label: 'Add a run', run: add },
+  ];
 };
 
 export const useRunList = (
@@ -92,15 +97,11 @@ export const useRunList = (
   width: number,
 ): DockList | undefined => {
   const runs = split?.runs ?? [];
-  const combinable = split?.combinable ?? [];
-  const openRun = useOpenRun();
-  const chosen = useChat((state) => state.selected.dock);
   const words = useRunWords(runs, ticket.repository, width);
-  const { keys, combine, add } = useRunKeys(combinable, actions);
+  const movesOf = useRunMoves(split?.combinable ?? [], actions);
   const waiting = runs.filter(({ state }) => state === 'waiting').length;
-  const picked = runs.find(({ key }) => runRow(key) === chosen) ?? runs[0];
 
-  if (!picked) return undefined;
+  if (!runs.length) return undefined;
 
   const rowOf = (run: Run): DockRow => ({
     id: runRow(run.key),
@@ -115,8 +116,7 @@ export const useRunList = (
       { text: ' →', color: 'muted' },
     ],
     about: run.note ? { text: run.note } : undefined,
-    open: () => openRun(run),
-    keys: keys(run),
+    moves: movesOf(run),
   });
 
   return {
@@ -125,18 +125,6 @@ export const useRunList = (
     detail: String(runs.length),
     alert: waiting ? `${waiting} ${waiting === 1 ? 'needs' : 'need'} you` : undefined,
     open: true,
-    tips: [
-      { key: 'enter', label: 'Open' },
-      ...(picked.carryOn ? [{ key: 'c', label: 'Carry on' }] : []),
-      ...(canStopRun(picked)
-        ? [
-            { key: 'm', label: 'Move' },
-            { key: 'x', label: 'Stop' },
-          ]
-        : []),
-      ...(combinable.length > 1 ? [{ key: 'b', label: 'Combine', run: combine }] : []),
-      { key: 'a', label: 'Add a run', run: add },
-    ],
     rows: runs.map(rowOf),
   };
 };

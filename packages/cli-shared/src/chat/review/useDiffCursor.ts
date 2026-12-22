@@ -93,7 +93,8 @@ export const useDiffCursor = ({ box, ...shown }: DiffCursorOptions) => {
   };
 
   return {
-    moves: { ...moves, v: pick },
+    moves,
+    pick,
     picked: () => {
       const { first, last } = now();
 

@@ -39,8 +39,6 @@ export const useQueueList = (
 
   const rows = pending.map((message): DockRow => {
     const { id, mode } = message;
-    const sendNow = () => run(() => actions.sendNow(id));
-    const back = () => takeBack(id);
 
     return {
       id: `queue:${id}`,
@@ -49,19 +47,18 @@ export const useQueueList = (
         { text: wordsOf(message), color: 'text', lit: true },
         ...(width >= SAYS_WHEN ? [{ text: WHEN[mode], color: 'muted' as const }] : []),
       ],
-      buttons: [
-        { label: 'Send now', color: 'blue', run: sendNow },
-        { label: 'Take back', run: back },
-      ],
-      open: sendNow,
-      keys: { x: back, ...(sendAll ? { a: sendAll } : {}) },
-      tips: [
-        { key: 'enter', label: 'Send now' },
-        { key: 'x', label: 'Take back' },
+      moves: [
+        {
+          key: 'enter',
+          label: 'Send now',
+          run: () => run(() => actions.sendNow(id)),
+          button: 'blue',
+        },
+        { key: 'x', label: 'Take back', run: () => takeBack(id), button: 'muted' },
         ...(sendAll ? [{ key: 'a', label: 'Send all now', run: sendAll }] : []),
       ],
     };
   });
 
-  return { id: 'queue', open: true, tips: [], rows };
+  return { id: 'queue', open: true, rows };
 };

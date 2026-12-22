@@ -1,11 +1,17 @@
 import type { CliColor } from '@visor/cli-shared/theme/colors';
+import { stageNameOf } from '@visor/shared/chats/ticket';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import type { ReactNode } from 'react';
 
-import type { Hint } from '../window/Hints';
+import { leaderMove, STEPS, writeMove } from '../keys/moves';
+import type { PaneMove } from '../keys/moves';
+import type { ChatState } from '../screen/store';
 
 export type DockCell = { text: string; color?: CliColor; bold?: boolean; lit?: boolean };
 
-export type DockAction = { label: string; color?: CliColor; run: () => void };
+type DockMove = PaneMove & { button?: CliColor };
+
+export type DockButton = { label: string; hint: string; run: () => void };
 
 export type DockRow = {
   id: string;
@@ -13,10 +19,7 @@ export type DockRow = {
   cells: readonly DockCell[];
   end?: readonly DockCell[];
   about?: DockCell;
-  buttons?: readonly DockAction[];
-  tips?: readonly Hint[];
-  open?: () => void;
-  keys?: Readonly<Record<string, () => void>>;
+  moves: readonly DockMove[];
 };
 
 export type DockHeading = { heading: string; detail: string };
@@ -30,13 +33,14 @@ export type DockList = {
   tone?: CliColor;
   note?: string;
   problem?: string;
-  button?: { label: string; run: () => void };
+  button?: DockButton;
   ask?: string;
-  tips: readonly Hint[];
   rows: readonly (DockRow | DockHeading)[];
   long?: boolean;
   open: boolean;
 };
+
+export type DockContents = { approval?: DockButton; lists: readonly DockList[] };
 
 export const OPENS: DockCell = { text: '▸', color: 'muted' };
 
@@ -51,4 +55,40 @@ export const dockPlace = (lists: readonly DockList[], id?: string) => {
   );
 
   return { rows: rows.map(({ row }) => row), at, row: rows[at]?.row, list: rows[at]?.list };
+};
+
+export const rowButtons = ({ moves }: DockRow) =>
+  moves.flatMap(({ button, label, run }) =>
+    button && label && run ? [{ color: button, label, run }] : [],
+  );
+
+export const approvalButton = (ticket: Ticket, run: () => void): DockButton | undefined =>
+  ticket.status === 'approval'
+    ? { label: `Start ${stageNameOf(ticket, ticket.stage)}`, hint: 'Start', run }
+    : undefined;
+
+export const nextButton = (
+  { approval, lists }: DockContents,
+  { editing, selected }: Pick<ChatState, 'editing' | 'selected'>,
+) => {
+  if (editing) return undefined;
+
+  return (
+    approval ??
+    dockPlace(lists, selected.dock).list?.button ??
+    lists.find(({ button }) => button)?.button
+  );
+};
+
+export const dockMoves = (dock: DockContents, state: ChatState): PaneMove[] => {
+  const { row, list } = dockPlace(dock.lists, state.selected.dock);
+  const next = nextButton(dock, state);
+
+  return [
+    STEPS,
+    ...(row?.moves ?? []),
+    ...(next && next === list?.button ? [{ key: 'ctrl+y', label: next.hint, run: next.run }] : []),
+    writeMove(state),
+    leaderMove(state),
+  ];
 };

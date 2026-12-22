@@ -63,7 +63,7 @@ The window has the conversation in the middle, your chats on the left and the de
 - **Drafts.** What you typed, quoted, attached and set aside in each chat is there when you come back to `visor chat`, until you send it. Two terminals open at once keep their own drafts. A new chat also keeps where it runs, its links and its model. If its worktree, project or VM is gone, Visor says so and asks you to choose again.
 - **Vim keys.** They follow the app's setting, and `/vim` turns them on or off in both. With them off, `Esc` moves to the conversation and `i` brings you back to write.
 - **Work.** `Space w` lists your Jira tickets and [todos](/docs/using/planning/). Search it, and open one to read it before you start it with `s`. One that already has work going opens that work, and `Tab` shows the ticket or todo instead. Todos can be added, edited, marked done and deleted there, with their due date, repeat, project, workflow, model and links. A weekly repeat asks for its days.
-- **Tool calls.** Each one is a line. Press `Enter` or click it to see what it ran and what came back, with commands, files and output in color. `O` opens or closes all of them, and `v` shows a long one in full.
+- **Tool calls.** Each one is a line. Press `Enter` or click it to see what it ran and what came back, with commands, files and output in color. `O` opens or closes all of them, and `v` shows a long one in full. While a `!` command runs, `x` on it or **Stop command** stops only that command.
 - **Hand-offs.** When a chat couldn't start on another instance, the message says why. `Enter` tries again and `m` uses that instance's default model.
 - **Saved work.** An artifact shows as a card where the agent saved it. `Enter` or a click opens it in your browser, and so do Claude artifacts and chats started on another instance.
 - **Older messages.** They load as you scroll up, and `g` goes to the top of what's loaded.
@@ -104,7 +104,8 @@ The window has the conversation in the middle, your chats on the left and the de
 | `Tab`, `Ctrl-X`              | Take a suggested reply, or dismiss them                |
 | `r`                          | Quote a message, or comment on a diff                  |
 | `Ctrl-B`                     | Go back from a side chat                               |
-| `Ctrl-C`                     | Stop the reply or command, clear the message, or leave |
+| `Ctrl-C`                     | Cancel an edit, stop a reply, clear the text, or leave |
+| `x` on a running command     | Stop only that command                                 |
 | `Ctrl-P`                     | Search chats and commands                              |
 | `Ctrl-H`, `J`, `K`, `L`      | Move between the panels                                |
 | `Ctrl-E`, `Ctrl-D`, `Ctrl-G` | Chats, details, changes                                |

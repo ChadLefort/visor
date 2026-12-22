@@ -51,10 +51,10 @@ type MemberRowOptions = {
   members: readonly CouncilMember[];
   agents: readonly StageAgentProgress[];
   colorOf: CouncilDraft['colorOf'];
-  keys: DockRow['keys'];
+  stop?: () => void;
 };
 
-const useMemberRow = ({ members, agents, colorOf, keys }: MemberRowOptions) => {
+const useMemberRow = ({ members, agents, colorOf, stop }: MemberRowOptions) => {
   const openAgent = useChat((state) => state.openAgent);
   const modelName = useModelNames(members.some(({ model }) => model));
   const now = useNow(members.some(({ state }) => state === 'running'));
@@ -85,8 +85,10 @@ const useMemberRow = ({ members, agents, colorOf, keys }: MemberRowOptions) => {
         { text: STATE_WORDS[state], color: STATE_LOOKS[state].color },
         { text: agent ? ' →' : '  ', color: 'muted' },
       ],
-      open: agent && (() => openAgent(agent.id)),
-      keys,
+      moves: [
+        ...(agent ? [{ key: 'enter', label: 'Open', run: () => openAgent(agent.id) }] : []),
+        ...(stop ? [{ key: 'x', label: 'Stop the council', run: stop }] : []),
+      ],
     };
   };
 };
@@ -103,10 +105,12 @@ export const useCouncilPanel = ({
   actions,
 }: CouncilPanelOptions): DockList | undefined => {
   const attempt = useRun();
-  const working = run !== undefined && councilWorking(run);
-  const stop = () => working && attempt(() => actions.stopCouncil(run.id));
   const members = run?.members ?? NOBODY;
-  const rowOf = useMemberRow({ members, agents, colorOf, keys: { x: stop } });
+
+  const stop =
+    run && councilWorking(run) ? () => attempt(() => actions.stopCouncil(run.id)) : undefined;
+
+  const rowOf = useMemberRow({ members, agents, colorOf, stop });
 
   if (!run) return undefined;
 
@@ -122,10 +126,6 @@ export const useCouncilPanel = ({
     problem: run.error,
     long: true,
     open: run.phase !== 'decide',
-    tips: [
-      { key: 'enter', label: 'Open' },
-      ...(working ? [{ key: 'x', label: 'Stop the council', run: stop }] : []),
-    ],
     rows: ROLES[run.mode].flatMap(phase),
   };
 };

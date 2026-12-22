@@ -90,3 +90,14 @@ test('takes a waiting message back with its images', async () => {
   await enter();
   expect(await sent('messages')).toMatchObject({ content: 'Run the tests', images: [image] });
 });
+
+test('space s goes to the lists when only messages wait', async () => {
+  const { press, sees } = await open(waiting(TESTS));
+
+  await sees('Run the tests');
+  await press('k', { ctrl: true });
+  await press(' ');
+  await sees('Subagents and runs');
+  await press('s');
+  await sees('enter Send now');
+});

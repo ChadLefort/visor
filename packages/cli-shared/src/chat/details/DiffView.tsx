@@ -8,43 +8,18 @@ import { useRef, useState } from 'react';
 
 import { CommitAbout } from '../history/CommitAbout';
 import { keyName } from '../keys/key-name';
-import { usePaneKeys } from '../keys/keys';
+import { usePaneMoves } from '../keys/keys';
+import { leaderMove, STEPS } from '../keys/moves';
+import type { Move } from '../keys/moves';
 import { ReviewedPatch } from '../review/ReviewedPatch';
 import { useReview } from '../review/useReview';
 import { useChat } from '../screen/store';
 import type { OpenDiff } from '../screen/store';
 import { scrollbar } from '../window/scrollbar';
+import { closeMoves, fileMoves } from './file-moves';
 import { FileStats } from './FileStats';
 import type { PatchFile } from './patch-files';
 import { BINARY_NOTE, useCommitFiles, useFilePatch, useWorkspaceDiff } from './workspace-diff';
-
-type DiffKeysOptions = {
-  moves: Record<string, () => void>;
-  step: (by: number) => void;
-  close: () => void;
-  hunks?: () => void;
-};
-
-const useDiffKeys = ({ moves, step, close, hunks }: DiffKeysOptions) => {
-  const keys: Record<string, () => void> = {
-    ...moves,
-    J: () => step(1),
-    L: () => step(1),
-    K: () => step(-1),
-    H: () => step(-1),
-    q: close,
-    escape: close,
-    ...(hunks ? { S: hunks } : {}),
-  };
-
-  usePaneKeys('transcript', (event) => {
-    const run = keys[keyName(event)];
-
-    run?.();
-
-    return run !== undefined;
-  });
-};
 
 type DiffTitleProps = {
   name?: string;
@@ -52,7 +27,7 @@ type DiffTitleProps = {
   at: number;
   count: number;
   onClose: () => void;
-  onComment?: () => void;
+  comment?: Move;
 };
 
 export const DiffTitle = ({
@@ -61,7 +36,7 @@ export const DiffTitle = ({
   at,
   count,
   onClose,
-  onComment,
+  comment,
 }: DiffTitleProps) => {
   const hex = useHex();
 
@@ -80,10 +55,10 @@ export const DiffTitle = ({
         {name}
       </Line>
       <box flexDirection="row" gap={2} flexShrink={0}>
-        {onComment && (
-          <text fg={hex.muted} onMouseUp={press(onComment)}>
-            <span fg={hex.blue}>r</span>
-            {' Comment'}
+        {comment && (
+          <text fg={hex.muted} onMouseUp={press(comment.run)}>
+            <span fg={hex.blue}>{comment.key}</span>
+            {` ${comment.label}`}
           </text>
         )}
         {file && <FileStats file={file} />}
@@ -137,6 +112,48 @@ const useDiffFiles = ({ chat, turn, diff }: DiffViewProps) => {
   };
 };
 
+type DiffMovesOptions = {
+  opened: OpenDiff;
+  name?: string;
+  review: ReturnType<typeof useReview>;
+  step: (by: number) => void;
+  close: () => void;
+};
+
+const useDiffMoves = ({ opened: { scope }, name, review, step, close }: DiffMovesOptions) => {
+  const { cursor, moves } = review;
+  const openDiff = useChat((state) => state.openDiff);
+
+  const letGo = () => {
+    if (!cursor.letGo()) close();
+  };
+
+  const hunks = (path: string): Move => ({
+    key: 'S',
+    label: 'Hunks',
+    run: () => openDiff({ scope, path, side: 'unstaged' }),
+  });
+
+  usePaneMoves(
+    'transcript',
+    (state) => [
+      ...closeMoves(letGo),
+      STEPS,
+      ...(moves ? [moves.pick, moves.comment] : []),
+      ...fileMoves(step),
+      ...(name && scope === DEFAULT_SCOPE ? [hunks(name)] : []),
+      leaderMove(state),
+    ],
+    (event) => {
+      const key = keyName(event);
+
+      cursor.moves[key]?.();
+
+      return Object.hasOwn(cursor.moves, key);
+    },
+  );
+};
+
 export const DiffView = (props: DiffViewProps) => {
   const hex = useHex();
   const box = useRef<ScrollBoxRenderable>(null);
@@ -144,7 +161,8 @@ export const DiffView = (props: DiffViewProps) => {
   const { files, at, file, name, patch, note, show } = useDiffFiles(props);
   const { chat, diff: opened } = props;
   const { scope, commit } = opened;
-  const { diff, cursor, keys, comment } = useReview({ chat, scope, path: file?.path, patch, box });
+  const review = useReview({ chat, scope, path: file?.path, patch, box });
+  const { diff, cursor, moves } = review;
 
   const step = (by: number) => {
     const next = files[at + by];
@@ -157,20 +175,16 @@ export const DiffView = (props: DiffViewProps) => {
 
   const close = () => openDiff(undefined);
 
-  const hunks = () => name && openDiff({ scope, path: name, side: 'unstaged' });
-
-  useDiffKeys({
-    moves: keys,
-    step,
-    close: () => {
-      if (!cursor.letGo()) close();
-    },
-    hunks: scope === DEFAULT_SCOPE ? hunks : undefined,
-  });
+  useDiffMoves({ opened, name, review, step, close });
 
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1}>
-      <DiffTitle {...{ name, file, at }} count={files.length} onClose={close} onComment={comment} />
+      <DiffTitle
+        {...{ name, file, at }}
+        count={files.length}
+        onClose={close}
+        comment={moves?.comment}
+      />
       <scrollbox
         ref={box}
         flexGrow={1}

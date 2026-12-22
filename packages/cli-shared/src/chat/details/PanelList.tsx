@@ -5,8 +5,11 @@ import type { ReactNode, RefObject } from 'react';
 import { useRef } from 'react';
 
 import { keyName } from '../keys/key-name';
-import { usePaneKeys } from '../keys/keys';
+import { usePaneMoves } from '../keys/keys';
+import { STEPS, writeMove } from '../keys/moves';
+import type { PaneMove } from '../keys/moves';
 import { DETAIL_TABS, useChat, useChatStore } from '../screen/store';
+import type { ChatState } from '../screen/store';
 import { moveToStop } from '../window/next-stop';
 import { scrollKeys } from '../window/scroll-keys';
 import { scrollbar } from '../window/scrollbar';
@@ -26,24 +29,41 @@ type PanelListProps = {
   rows: readonly PanelRow[];
   later?: MoreToRead;
   note?: string;
-  onKey?: (key: string, id?: string) => boolean;
+  moves?: (state: ChatState, id?: string) => readonly PaneMove[];
 };
+
+const chosenRow = (stops: readonly PanelRow[], { selected }: Pick<ChatState, 'selected'>) =>
+  stops.find(({ id }) => id === selected.details) ?? stops[0];
 
 const rowId = (id: string) => `detail-${id}`;
 
-type PanelKeysOptions = Pick<PanelListProps, 'onKey'> & {
+type PanelKeysOptions = Pick<PanelListProps, 'moves'> & {
   box: RefObject<ScrollBoxRenderable | null>;
   stops: readonly PanelRow[];
 };
 
-const usePanelKeys = ({ box, stops, onKey }: PanelKeysOptions) => {
+const usePanelKeys = ({ box, stops, moves }: PanelKeysOptions) => {
   const store = useChatStore();
   const scrolls = scrollKeys(box);
 
-  usePaneKeys('details', (event) => {
+  const movesNow = (state: ChatState): PaneMove[] => {
+    const selected = chosenRow(stops, state);
+
+    return [
+      STEPS,
+      ...(selected ? [{ key: 'enter', label: 'Open', run: selected.run }] : []),
+      ...(moves?.(state, selected?.id) ?? []),
+      { key: 'H/L', label: 'Tabs' },
+      { key: 'ctrl+d', label: 'Hide', run: () => state.showDetails(false) },
+      writeMove(state),
+    ];
+  };
+
+  usePaneMoves('details', movesNow, (event) => {
     const key = keyName(event);
-    const { select, showTab, tab, selected: chosen } = store.getState();
-    const selected = stops.find(({ id }) => id === chosen.details) ?? stops[0];
+    const state = store.getState();
+    const { select, showTab, tab } = state;
+    const selected = chosenRow(stops, state);
 
     const move = (by: 1 | -1) => {
       const view = box.current;
@@ -65,13 +85,11 @@ const usePanelKeys = ({ box, stops, onKey }: PanelKeysOptions) => {
       showTab(DETAIL_TABS[(DETAIL_TABS.indexOf(tab) + by + tabs) % tabs] ?? tab);
     };
 
-    if (onKey?.(key, selected?.id)) return true;
-
     if (key === 'j' || key === 'down') move(1);
     else if (key === 'k' || key === 'up') move(-1);
     else if (key === 'L' || key === 'l' || key === 'right') turn(1);
     else if (key === 'H' || key === 'h' || key === 'left') turn(-1);
-    else if (key === 'return' || key === 'o') selected?.run?.();
+    else if (key === 'o') selected?.run?.();
     else if (Object.hasOwn(scrolls, key)) scrolls[key]?.();
     else return false;
 
@@ -79,7 +97,7 @@ const usePanelKeys = ({ box, stops, onKey }: PanelKeysOptions) => {
   });
 };
 
-export const PanelList = ({ rows, note, later, onKey }: PanelListProps) => {
+export const PanelList = ({ rows, note, later, moves }: PanelListProps) => {
   const hex = useHex();
   const box = useRef<ScrollBoxRenderable>(null);
   const select = useChat((state) => state.select);
@@ -88,7 +106,7 @@ export const PanelList = ({ rows, note, later, onKey }: PanelListProps) => {
   const stops = rows.filter(({ run }) => run);
   const selected = stops.find(({ id }) => id === chosen) ?? stops[0];
 
-  usePanelKeys({ box, stops, onKey });
+  usePanelKeys({ box, stops, moves });
   useScrollRead({ box, source: later, isNear: nearEnd });
 
   return (

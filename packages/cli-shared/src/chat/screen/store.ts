@@ -52,9 +52,12 @@ export type Overlay =
   | 'output'
   | 'fork';
 
-export type Editing =
+type EditorBack = { pane: ChatPane; overlay?: Overlay; target?: string };
+
+export type Editing = { back: EditorBack } & (
   | { what: 'part' | 'request' | 'focus' | 'title' | 'commit' | 'todo' | 'due'; id?: string }
-  | { what: 'comment'; id: string; on: CodeComment };
+  | { what: 'comment'; id: string; on: CodeComment }
+);
 
 export type OpenDiff = {
   scope: string;
@@ -138,21 +141,8 @@ const createVim = (set: SetChat): Pick<ChatState, 'vim' | 'setMode' | 'setVim'> 
   setVim: (vim) => set(({ mode }) => ({ vim, mode: vim ? mode : 'insert' })),
 });
 
-const afterEditing = ({ editing: before, diff }: ChatValues): Partial<ChatValues> => {
-  switch (before?.what) {
-    case 'commit':
-      return { pane: 'details', overlay: undefined };
-    case 'title':
-      return { pane: 'composer', overlay: undefined };
-    case 'comment':
-      return { pane: diff ? 'transcript' : 'dock', overlay: undefined };
-    case 'todo':
-    case 'due':
-      return { pane: 'composer', overlay: 'work', target: before.id };
-    default:
-      return { pane: 'dock', overlay: undefined };
-  }
-};
+const writes = ({ pane, overlay, leader }: ChatValues) =>
+  pane === 'composer' && !overlay && !leader;
 
 const edited = (
   state: ChatState,
@@ -165,8 +155,13 @@ const edited = (
 
   return {
     editing,
-    ...(editing ? { pane: 'composer', overlay: undefined } : afterEditing(state)),
-    mode: 'insert',
+    ...(editing || writes(state)
+      ? {
+          overlay: undefined,
+          mode: 'insert',
+          ...(editing ? { pane: 'composer' } : before?.back),
+        }
+      : {}),
     drafts: { ...drafts, [at]: editing || commits ? drafts[at] || text : '' },
   };
 };
@@ -260,7 +255,7 @@ export const draftKeyOf = ({
   key,
   agent,
   editing,
-}: Pick<ChatState, 'key' | 'agent' | 'editing'>) => {
+}: Pick<ChatState, 'key' | 'agent'> & { editing?: Pick<Editing, 'what' | 'id'> }) => {
   if (editing?.what === 'todo' || editing?.what === 'due') {
     return `edit/${editing.what}/${editing.id ?? ''}`;
   }

@@ -457,4 +457,40 @@ test('every action refused while Visor works is named, and all of them run anywa
     { ...staging('stage', 'index.html'), override: true },
     { ...staging('stage', 'notes.md'), override: true },
   ]);
+  answers[3]?.(fixtures.results.failed);
+  await sees('Lint found 2 problems');
+});
+
+test('a commit that finishes while you are in a pop-up leaves you there', async () => {
+  let finish = () => {};
+
+  const { press, enter, type, sees, frame, postedAll } = await open({
+    [ACTION]: () =>
+      new Promise((resolve) => {
+        finish = () => resolve(fixtures.results.done);
+      }),
+  });
+
+  await press('c');
+  await sees('Commit 1 staged file');
+  await type('Add the banner');
+  await enter();
+  await postedAll(ACTION, 1);
+  await press('p', { ctrl: true });
+  await sees('Switch chats or run a command');
+  finish();
+  await sees('Press u to undo it.');
+  await type('au');
+  await sees('Nothing matches.');
+  expect(await frame()).toContain('Switch chats or run a command');
+  expect(await postedAll(ACTION, 1)).toHaveLength(1);
+});
+
+test('History offers the actions of the commit with the cursor before one is chosen', async () => {
+  const { click, sees } = await open();
+
+  await click('History');
+  await sees('r Actions');
+  await click('r Actions');
+  await sees('Copy SHA');
 });

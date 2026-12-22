@@ -10,17 +10,18 @@ import { useChat } from '../screen/store';
 
 const DefaultsSchema = z.object({ settings: AgentSettingsSchema });
 
-export const useStartAgent = () => {
+export const useStartAgent = (wanted: boolean) => {
   const { chats } = useApp();
   const chosen = useChat(({ setup }) => setup.agent);
   const changeSetup = useChat((state) => state.changeSetup);
 
-  const { data: catalog } = useModelCatalog(AVAILABLE_MODELS);
+  const { data: catalog } = useModelCatalog(AVAILABLE_MODELS, wanted);
 
   const { data: defaults } = useQuery({
     queryKey: ['chat', 'default-agent'],
     queryFn: ({ signal }) => chats.get('/api/chat-agent', DefaultsSchema, signal),
     staleTime: 60_000,
+    enabled: wanted,
   });
 
   const settings = chosen ?? defaults?.settings;

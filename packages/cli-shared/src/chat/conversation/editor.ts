@@ -11,15 +11,6 @@ export type Editor = {
   save: (text: string) => boolean;
 };
 
-export const pressKey = (keys: readonly Hint[], key: string) => {
-  const named = key === 'escape' ? 'esc' : key;
-  const pressed = keys.find((each) => each.key === named);
-
-  pressed?.run?.();
-
-  return pressed !== undefined;
-};
-
 export const GONE_EDITOR: Editor = {
   label: 'This is no longer proposed',
   tip: 'Copy what you need, then press Ctrl-C.',

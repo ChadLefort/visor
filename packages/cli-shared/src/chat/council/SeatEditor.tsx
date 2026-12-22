@@ -52,7 +52,7 @@ const Fields = ({ council, seat, last, copies, onField }: FieldsProps) => {
           ? []
           : [
               field('focus', 'Focus', focus || 'The whole request', () =>
-                edit({ what: 'focus', id }, focus),
+                edit({ what: 'focus', id, back: { pane: 'dock' } }, focus),
               ),
             ]),
       ]}

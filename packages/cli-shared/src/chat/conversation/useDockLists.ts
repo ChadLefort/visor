@@ -11,8 +11,22 @@ import type { DockList } from '../dock/dock-list';
 import { useRunList } from '../runs/useRunList';
 import type { SplitDraft } from '../runs/useSplit';
 import { useSplitList } from '../runs/useSplitList';
+import { useChat } from '../screen/store';
 import type { ConversationView } from './conversation-view';
+import { dockHolds } from './dock-holds';
+import type { DockKind } from './dock-holds';
 import { useQueueList } from './useQueueList';
+
+const DOCK_KINDS: readonly DockKind[] = [
+  'split',
+  'runs',
+  'councilCard',
+  'landing',
+  'council',
+  'agents',
+  'queue',
+  'attached',
+];
 
 type DockListsOptions = {
   snapshot: ConversationSnapshot;
@@ -35,16 +49,21 @@ export const useDockLists = ({
   const run = snapshot.council?.runs.at(-1);
   const { key, branch } = snapshot.ticket;
 
-  const lists: (DockList | undefined)[] = [
-    useSplitList(split, width),
-    useRunList(snapshot, actions, width),
-    useCouncilCard(council, actions),
-    useLandingList({ run, agents, branch, actions }),
-    useCouncilPanel({ run, agents, colorOf: council.colorOf, actions }),
-    useAgentList(view.agents, width),
-    useQueueList(key, snapshot.pending, actions, width),
-    useAttachedList(key),
-  ];
+  const holds = dockHolds(
+    snapshot,
+    useChat((state) => state.attached[key]),
+  );
 
-  return lists.filter((list) => list !== undefined);
+  const lists: Record<DockKind, DockList | undefined> = {
+    split: useSplitList(split, width),
+    runs: useRunList(snapshot, actions, width),
+    councilCard: useCouncilCard(council, actions),
+    landing: useLandingList({ run, agents, branch, actions }),
+    council: useCouncilPanel({ run, agents, colorOf: council.colorOf, actions }),
+    agents: useAgentList(view.agents, width),
+    queue: useQueueList(key, snapshot.pending, actions, width),
+    attached: useAttachedList(key),
+  };
+
+  return DOCK_KINDS.flatMap((kind) => (holds[kind] && lists[kind]) || []);
 };

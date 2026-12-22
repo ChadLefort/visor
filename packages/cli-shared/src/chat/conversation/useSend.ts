@@ -25,6 +25,7 @@ type SendOptions = {
   snapshot: ConversationSnapshot;
   agent?: StageAgentProgress;
   actions: ConversationActions;
+  stop?: () => Promise<unknown>;
   draftKey: string;
   tall: boolean;
   leave: () => void;
@@ -52,7 +53,8 @@ const useDeliver = (draftKey: string) => {
     }, giveBack);
 };
 
-export const useSend = ({ snapshot, agent, actions, draftKey, tall, leave }: SendOptions) => {
+export const useSend = (options: SendOptions) => {
+  const { snapshot, agent, actions, stop, draftKey, tall, leave } = options;
   const renderer = useRenderer();
   const store = useChatStore();
   const run = useRun();
@@ -69,6 +71,7 @@ export const useSend = ({ snapshot, agent, actions, draftKey, tall, leave }: Sen
       : chatCommands({
           snapshot,
           actions,
+          stop,
           store,
           run: (action) => run(action, giveBack),
           say: (message) => toast(message, 'info'),

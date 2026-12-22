@@ -6,11 +6,12 @@ import type { ChatLayout } from '../window/layout';
 import { keyName } from './key-name';
 import { useKeyOwners } from './keys';
 import { toggleDetails, toggleSidebar } from './leader';
-import type { LeaderItem } from './leader';
+import { leaderMove, pressMove, writeMove } from './moves';
+import type { Command } from './moves';
 
 type ChatKeysOptions = {
   layout: ChatLayout;
-  leader: readonly LeaderItem[];
+  leader: readonly Command[];
   leave: () => void;
 };
 
@@ -49,9 +50,7 @@ const useWindowKeys = (layout: ChatLayout) => {
         state.pane === 'details' && state.tab === 'changes'
           ? state.showDetails(false)
           : state.showTab('changes'),
-      ...(state.pane === 'composer' || state.pane === 'details'
-        ? { 'ctrl+d': () => toggleDetails(store, layout) }
-        : {}),
+      ...(state.pane === 'composer' ? { 'ctrl+d': () => toggleDetails(store, layout) } : {}),
       tab: () => go(state.pane === 'details' ? 'h' : 'l'),
     };
 
@@ -64,26 +63,42 @@ const useWindowKeys = (layout: ChatLayout) => {
   };
 };
 
+const useFallbackKeys = () => {
+  const store = useChatStore();
+
+  return (key: string) => {
+    const state = store.getState();
+    const { pane, write, setMode, open } = state;
+    const choose = leaderMove(state);
+
+    const leavePane = () => {
+      write();
+      setMode('normal');
+    };
+
+    if (pane === 'composer') return false;
+
+    pressMove(
+      [
+        choose,
+        { key: '?', run: choose.run },
+        writeMove(state),
+        { key: '/', run: () => open('palette') },
+        { key: 'esc', run: leavePane },
+        { key: 'q', run: leavePane },
+      ],
+      key,
+    );
+
+    return true;
+  };
+};
+
 export const useChatKeys = ({ layout, leader, leave }: ChatKeysOptions) => {
   const store = useChatStore();
   const { press, listens } = useKeyOwners();
   const windowKey = useWindowKeys(layout);
-
-  const paneKey = (key: string) => {
-    const { pane, write, setLeader, setMode, open } = store.getState();
-
-    if (pane === 'composer') return false;
-
-    if (key === 'space' || key === '?') setLeader(true);
-    else if (key === 'i') write();
-    else if (key === '/') open('palette');
-    else if (key === 'escape' || key === 'q') {
-      write();
-      setMode('normal');
-    }
-
-    return true;
-  };
+  const paneKey = useFallbackKeys();
 
   const interrupt = () => {
     const { overlay, open, leader: choosing, setLeader } = store.getState();
@@ -109,7 +124,7 @@ export const useChatKeys = ({ layout, leader, leave }: ChatKeysOptions) => {
 
     if (choosing) {
       setLeader(false);
-      leader.find((item) => item.key === key)?.run();
+      pressMove(leader, key);
 
       return true;
     }

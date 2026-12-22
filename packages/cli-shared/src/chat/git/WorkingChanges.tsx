@@ -6,7 +6,6 @@ import { DEFAULT_SCOPE } from '@visor/shared/git/diff-scopes';
 import { CHANGE_LETTERS } from '@visor/shared/git/git';
 import type { GitFileChange, GitStatus } from '@visor/shared/git/git';
 
-import { pressKey } from '../conversation/editor';
 import { FileName } from '../details/FileName';
 import { PanelList } from '../details/PanelList';
 import type { PanelRow } from '../details/PanelList';
@@ -129,7 +128,7 @@ export const WorkingChanges = ({ git, width }: { git: Git; width: number }) => {
     <PanelList
       note={note()}
       rows={[...rows('staged'), ...rows('unstaged')]}
-      onKey={(key, id) => pressKey(panelMoves(git, store, id), key)}
+      moves={(state, id) => panelMoves(git, state, id)}
     />
   );
 };

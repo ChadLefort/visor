@@ -17,6 +17,7 @@ import type { ConversationActions } from '../backend/actions';
 import { useRun } from '../conversation/useRun';
 import type { DockCell, DockList, DockRow } from '../dock/dock-list';
 import { OPENS } from '../dock/dock-list';
+import type { Move } from '../keys/moves';
 import { useChat } from '../screen/store';
 import { removeSeat, seatRow } from './seats';
 import type { Seat } from './seats';
@@ -51,7 +52,7 @@ const useCardMoves = (council: CouncilDraft, actions: ConversationActions) => {
   const { proposal, edit, seats, setLineup, begin } = council;
   const { lineup } = edit;
 
-  const add = (part: Part) => {
+  const addTo = (part: Part) => {
     if (!canAddSlot(lineup, part)) {
       return toast(`No room for another ${MEMBER_ROLES[part]}.`, 'info');
     }
@@ -82,7 +83,20 @@ const useCardMoves = (council: CouncilDraft, actions: ConversationActions) => {
     else begin();
   };
 
-  return { add, remove, start, dismiss: () => attempt(() => actions.dismissCouncil(edit.id)) };
+  return {
+    remove,
+    start,
+    add: (part: Part): Move => ({
+      key: 'a',
+      label: `Add a ${MEMBER_ROLES[part]}`,
+      run: () => addTo(part),
+    }),
+    dismiss: {
+      key: 'X',
+      label: 'Dismiss',
+      run: () => attempt(() => actions.dismissCouncil(edit.id)),
+    } satisfies Move,
+  };
 };
 
 const useSeatRows = (council: CouncilDraft, moves: ReturnType<typeof useCardMoves>) => {
@@ -101,12 +115,12 @@ const useSeatRows = (council: CouncilDraft, moves: ReturnType<typeof useCardMove
       cells: cellsOf(seat),
       end: [OPENS],
       about: problem ? { text: problem, color: 'error' } : undefined,
-      open: () => open('seat', id),
-      keys: {
-        a: () => add(seat.part === 'reviewers' ? 'reviewers' : 'workers'),
-        x: () => remove(seat),
-        X: dismiss,
-      },
+      moves: [
+        { key: 'enter', label: 'Change', run: () => open('seat', id) },
+        add(seat.part === 'reviewers' ? 'reviewers' : 'workers'),
+        { key: 'x', label: 'Remove', run: () => remove(seat) },
+        dismiss,
+      ],
     };
   });
 
@@ -119,10 +133,17 @@ const useSeatRows = (council: CouncilDraft, moves: ReturnType<typeof useCardMove
       { text: 'A general helper carries out the plan' },
     ],
     end: [OPENS],
-    open: () => {
-      if (setLineup(addApply(lineup))) open('seat', APPLY_SLOT);
-    },
-    keys: { a: () => add('workers'), X: dismiss },
+    moves: [
+      {
+        key: 'enter',
+        label: 'Change',
+        run: () => {
+          if (setLineup(addApply(lineup))) open('seat', APPLY_SLOT);
+        },
+      },
+      add('workers'),
+      dismiss,
+    ],
   };
 
   return [...rows, applies];
@@ -141,7 +162,12 @@ export const useCouncilCard = (
 
   if (!proposal) return undefined;
 
-  const keys = { a: () => add('workers'), X: dismiss };
+  const changedBy = (run: () => void): Move[] => [
+    { key: 'enter', label: 'Change', run },
+    add('workers'),
+    dismiss,
+  ];
+
   const digest = lineup.digest ? icons.checkmark : icons.circle;
 
   return {
@@ -151,23 +177,15 @@ export const useCouncilCard = (
     icon: icons.robot,
     tone: 'warn',
     problem: council.problem,
-    button: { label: startLabel(lineup), run: start },
+    button: { label: startLabel(lineup), hint: 'Start', run: start },
     ask: 'Start the council, or say what to change...',
     long: true,
     open: true,
-    tips: [
-      { key: 'enter', label: 'Change' },
-      { key: 'a', label: 'Add a worker', run: keys.a },
-      { key: 'x', label: 'Remove' },
-      { key: 'X', label: 'Dismiss', run: dismiss },
-      { key: 'ctrl+y', label: 'Start', run: start },
-    ],
     rows: [
       {
         id: 'council:request',
         cells: [{ text: 'Request', color: 'text', lit: true }, { text: oneLine(request) }],
-        open: () => edit({ what: 'request' }, request),
-        keys,
+        moves: changedBy(() => edit({ what: 'request', back: { pane: 'dock' } }, request)),
       },
       ...seats,
       {
@@ -176,8 +194,7 @@ export const useCouncilCard = (
           { text: 'Digest', color: 'text', lit: true },
           { text: `${digest}  Give reviewers a short digest of this conversation` },
         ],
-        open: () => setLineup({ ...lineup, digest: !lineup.digest }),
-        keys,
+        moves: changedBy(() => setLineup({ ...lineup, digest: !lineup.digest })),
       },
     ],
   };

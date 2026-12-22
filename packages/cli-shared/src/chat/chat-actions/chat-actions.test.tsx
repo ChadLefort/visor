@@ -260,3 +260,28 @@ test('deletes a local task, unless it changed since the question came up', async
   await enter();
   expect(await posted(`/api/local-tasks/${task.id}/delete`)).toEqual({ revision: 2 });
 });
+
+test('the Actions hint takes the row that is lit, after the one chosen left the list', async () => {
+  const waiting = (key: string, summary: string): Ticket => ({
+    ...chatTicket,
+    key,
+    summary,
+    status: 'approval',
+  });
+
+  const chats = [chatTicket, waiting('chat-2', 'Speed up the build'), waiting('chat-3', 'Sort it')];
+  const { click, gone, press, sees, showDashboard } = await open({ dashboard: { chats } });
+
+  await press('k', { ctrl: true });
+  await press(' ');
+  await sees('New chat');
+  await press('n');
+  await sees('Sort it');
+  await press('k', { ctrl: true });
+  await sees('r Actions');
+  await press('j');
+  showDashboard(dashboardFixture({ chats: chats.slice(0, 2) }));
+  await gone('Sort it');
+  await click('r Actions');
+  await sees('Chat actions');
+});

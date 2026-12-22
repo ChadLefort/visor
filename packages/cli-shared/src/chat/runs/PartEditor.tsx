@@ -57,7 +57,7 @@ const Fields = ({ split, line, last, onField }: FieldsProps) => {
       items={[
         {
           ...field('words', 'Title and brief', undefined, () =>
-            edit({ what: 'part', id: line.id }, partText(line)),
+            edit({ what: 'part', id: line.id, back: { pane: 'dock' } }, partText(line)),
           ),
           key: 'e',
         },

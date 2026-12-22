@@ -30,6 +30,7 @@ import type { Skill } from '../suggestions/useSkills';
 type ChatCommandOptions = {
   snapshot: ConversationSnapshot;
   actions: ConversationActions;
+  stop?: () => Promise<unknown>;
   store: ChatStore;
   run: (action: () => Promise<unknown>) => void;
   say: (message: string) => void;
@@ -214,8 +215,7 @@ const openCommands = (options: ChatCommandOptions): SlashCommand[] => {
 };
 
 export const chatCommands = (options: ChatCommandOptions): SlashCommand[] => {
-  const { snapshot, actions, store, run, copy, quit, box, skills } = options;
-  const { ticket } = snapshot;
+  const { snapshot, actions, stop, store, run, copy, quit, box, skills } = options;
 
   const lastReply = snapshot.messages.findLast(
     ({ role, thinking, text }) => role === 'assistant' && thinking === undefined && text,
@@ -238,9 +238,7 @@ export const chatCommands = (options: ChatCommandOptions): SlashCommand[] => {
       run: (focus) => run(() => actions.compact(focus)),
     },
     ...modelCommands(options),
-    ...(ticket.status === 'running'
-      ? [{ name: 'stop', ...SLASH_COMMANDS.stop, run: () => run(actions.stop) }]
-      : []),
+    ...(stop ? [{ name: 'stop', ...SLASH_COMMANDS.stop, run: () => run(stop) }] : []),
     ...(lastReply ? [{ name: 'copy', ...SLASH_COMMANDS.copy, run: () => copy(lastReply) }] : []),
     ...openCommands(options),
     ...box,

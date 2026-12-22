@@ -7,19 +7,17 @@ import { stageNameOf } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import type { ConversationTodo } from '@visor/shared/todos/todos';
 
-import type { ConversationActions } from '../backend/actions';
-import { useRun } from '../conversation/useRun';
 import { useChat } from '../screen/store';
 import type { ChatLayout } from '../window/layout';
-import { dockPlace } from './dock-list';
-import type { DockList } from './dock-list';
+import { dockPlace, nextButton } from './dock-list';
+import type { DockButton as Button, DockContents } from './dock-list';
 import { DockListView } from './DockListView';
 import { DockButton, DockSection } from './DockSection';
 import { checklistOpens, doneTodos, inTodoOrder, TODO_MARKS } from './todo-marks';
 
-type ApprovalProps = { ticket: Ticket; onApprove: () => void };
+type ApprovalProps = { ticket: Ticket; button: Button; keyed: boolean };
 
-const Approval = ({ ticket, onApprove }: ApprovalProps) => {
+const Approval = ({ ticket, button: { label, run }, keyed }: ApprovalProps) => {
   const hex = useHex();
   const stage = stageNameOf(ticket, ticket.stage);
 
@@ -34,7 +32,7 @@ const Approval = ({ ticket, onApprove }: ApprovalProps) => {
       paddingX={1}
     >
       <Line fg={hex.warn}>{`${icons.pause}  ${stage} is ready to start`}</Line>
-      <DockButton label={`Start ${stage}`} keyed onPress={onApprove} />
+      <DockButton label={label} keyed={keyed} onPress={run} />
     </box>
   );
 };
@@ -78,24 +76,24 @@ const Checklist = ({ todos, tall }: { todos: readonly ConversationTodo[]; tall: 
 
 type DockProps = {
   snapshot: ConversationSnapshot;
-  lists: readonly DockList[];
-  actions: ConversationActions;
+  dock: DockContents;
   layout: ChatLayout;
 };
 
-export const Dock = ({ snapshot, lists, actions, layout }: DockProps) => {
-  const run = useRun();
+export const Dock = ({ snapshot, dock, layout }: DockProps) => {
   const { ticket, todos = [] } = snapshot;
-  const chosen = useChat((state) => state.selected.dock);
-  const current = dockPlace(lists, chosen);
-  const approval = ticket.status === 'approval';
-  const first = approval ? undefined : lists.find(({ button }) => button);
+  const { approval, lists } = dock;
+
+  const current = dockPlace(
+    lists,
+    useChat((state) => state.selected.dock),
+  );
+
+  const next = useChat((state) => nextButton(dock, state));
 
   return (
     <box flexDirection="column" flexShrink={0}>
-      {approval && (
-        <Approval ticket={ticket} onApprove={() => run(() => actions.approve(ticket.stage))} />
-      )}
+      {approval && <Approval ticket={ticket} button={approval} keyed={next === approval} />}
       {todos.length > 0 && <Checklist todos={todos} tall={layout.tall} />}
       {lists.map((list) => (
         <DockListView
@@ -103,7 +101,7 @@ export const Dock = ({ snapshot, lists, actions, layout }: DockProps) => {
           list={list}
           current={current.row}
           holds={current.list === list}
-          keyed={list === first}
+          keyed={next !== undefined && next === list.button}
           layout={layout}
         />
       ))}

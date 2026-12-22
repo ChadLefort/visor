@@ -1,33 +1,67 @@
 import type { KeyEvent } from '@opentui/core';
-import { createContext, use, useLayoutEffect, useState } from 'react';
+import { createContext, use, useLayoutEffect, useState, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
 
-import type { ChatPane } from '../screen/store';
+import { useChatStore } from '../screen/store';
+import type { ChatPane, ChatState, ChatStore } from '../screen/store';
+import { keyName } from './key-name';
+import { hintsOf, leaderMove, pressMove, writeMove } from './moves';
+import type { PaneMove } from './moves';
 
 export type KeyHandler = (event: KeyEvent) => boolean;
 
 type KeyOwner = ChatPane | 'overlay' | 'conversation';
 
-const createPaneKeys = () => {
-  const handlers = new Map<KeyOwner, KeyHandler>();
+type MovesNow = (state: ChatState) => readonly PaneMove[];
+
+type PaneKeys = { moves: MovesNow; handler?: KeyHandler };
+
+const createPaneKeys = (store: ChatStore) => {
+  const panes = new Map<KeyOwner, PaneKeys>();
+  const readers = new Set<() => void>();
+
+  const changed = () => {
+    for (const read of readers) read();
+  };
 
   return {
-    register: (owner: KeyOwner, handler: KeyHandler) => {
-      handlers.set(owner, handler);
+    register: (owner: KeyOwner, pane: PaneKeys) => {
+      panes.set(owner, pane);
+      changed();
 
       return () => {
-        if (handlers.get(owner) === handler) handlers.delete(owner);
+        if (panes.get(owner) !== pane) return;
+
+        panes.delete(owner);
+        changed();
       };
     },
-    listens: (owner: KeyOwner) => handlers.has(owner),
-    press: (owner: KeyOwner, event: KeyEvent) => handlers.get(owner)?.(event) ?? false,
+    subscribe: (read: () => void) => {
+      readers.add(read);
+
+      return () => {
+        readers.delete(read);
+      };
+    },
+    movesOf: (owner: KeyOwner) => panes.get(owner)?.moves,
+    listens: (owner: KeyOwner) => panes.has(owner),
+    press: (owner: KeyOwner, event: KeyEvent) => {
+      const pane = panes.get(owner);
+
+      if (!pane) return false;
+
+      return (
+        pressMove(pane.moves(store.getState()), keyName(event)) || (pane.handler?.(event) ?? false)
+      );
+    },
   };
 };
 
 const PaneKeysContext = createContext<ReturnType<typeof createPaneKeys> | null>(null);
 
 export const PaneKeysProvider = ({ children }: { children: ReactNode }) => {
-  const [keys] = useState(createPaneKeys);
+  const store = useChatStore();
+  const [keys] = useState(() => createPaneKeys(store));
 
   return <PaneKeysContext.Provider value={keys}>{children}</PaneKeysContext.Provider>;
 };
@@ -40,8 +74,22 @@ export const useKeyOwners = () => {
   return keys;
 };
 
-export const usePaneKeys = (owner: KeyOwner, handler: KeyHandler) => {
-  const keys = use(PaneKeysContext);
+export const usePaneMoves = (owner: KeyOwner, moves: MovesNow, handler?: KeyHandler) => {
+  const keys = useKeyOwners();
 
-  useLayoutEffect(() => keys?.register(owner, handler), [keys, owner, handler]);
+  useLayoutEffect(() => keys.register(owner, { moves, handler }), [keys, owner, moves, handler]);
+};
+
+const NO_LIST: MovesNow = () => [];
+
+export const usePaneKeys = (owner: KeyOwner, handler: KeyHandler) =>
+  usePaneMoves(owner, NO_LIST, handler);
+
+const WITHOUT_PANE: MovesNow = (state) => [leaderMove(state), writeMove(state)];
+
+export const usePaneHints = (owner: KeyOwner, state: ChatState) => {
+  const { subscribe, movesOf } = useKeyOwners();
+  const moves = useSyncExternalStore(subscribe, () => movesOf(owner)) ?? WITHOUT_PANE;
+
+  return hintsOf(moves(state));
 };

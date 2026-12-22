@@ -2,7 +2,6 @@ import { Line } from '@visor/cli-shared/components/Line';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { commitScope } from '@visor/shared/git/diff-scopes';
 
-import { pressKey } from '../conversation/editor';
 import { PanelList } from '../details/PanelList';
 import type { PanelRow } from '../details/PanelList';
 import { panelMoves } from '../git/git-moves';
@@ -62,7 +61,7 @@ export const HistoryTab = ({ chat, git }: HistoryProps) => {
     <PanelList
       note={note()}
       later={later}
-      onKey={(key, id) => pressKey(panelMoves(git, store, id), key)}
+      moves={(state, id) => panelMoves(git, state, id)}
       rows={[
         ...rows.map(({ id, short, subject, date, pills, own }) => ({
           id,

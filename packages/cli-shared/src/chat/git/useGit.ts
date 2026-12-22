@@ -70,7 +70,9 @@ export const useGit = (ticket: Ticket, shown: boolean) => {
     setScope,
     offers: status && panelActions(status),
     editor,
-    write: commits ? () => store.getState().edit({ what: 'commit' }) : undefined,
+    write: commits
+      ? () => store.getState().edit({ what: 'commit', back: { pane: 'details' } })
+      : undefined,
   };
 };
 

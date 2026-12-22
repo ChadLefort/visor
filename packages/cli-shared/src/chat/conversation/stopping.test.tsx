@@ -108,3 +108,72 @@ test('puts back a message that did not go, in front of what was typed since', as
   await sees('First');
   await sees('second');
 });
+
+const COMMAND = {
+  ticket: { ...chatTicket, status: 'running' as const },
+  messages: [{ id: 'one', role: 'user' as const, text: '', shell: SHELL }],
+  shells: { one: SHELL },
+};
+
+test('/stop stops a running command when no reply runs', async () => {
+  const { type, enter, sees, sent, wasSent } = await open({ shells: { one: SHELL } });
+
+  await sees('ctrl+c Stop');
+  await type('/stop');
+  await sees('/stop');
+  await enter();
+  expect(await sent('shell/stop')).toEqual({ requestId: SHELL.requestId });
+  expect(wasSent('messages')).toBe(false);
+});
+
+test('x stops only the command while a reply runs too', async () => {
+  const { press, sees, sent, wasSent } = await open(COMMAND);
+
+  await sees('bun run dev');
+  await press('k', { ctrl: true });
+  await sees('x Stop command');
+  await press('x');
+  expect(await sent('shell/stop')).toEqual({ requestId: SHELL.requestId });
+  expect(wasSent('stop')).toBe(false);
+});
+
+test('a click stops only the command, and a command that ended has nothing to stop', async () => {
+  const { click, gone, sent, show, wasSent } = await open(COMMAND);
+
+  await click('Stop command');
+  expect(await sent('shell/stop')).toEqual({ requestId: SHELL.requestId });
+  expect(wasSent('stop')).toBe(false);
+
+  const shell = { ...SHELL, status: 'stopped' as const };
+
+  show(
+    conversationFixture({
+      messages: [{ id: 'one', role: 'user', text: '', shell }],
+      shells: { one: shell },
+    }),
+  );
+  await gone('Stop command');
+  await gone('ctrl+c Stop');
+});
+
+test('while something is written elsewhere, ctrl+c closes that, says so, and the reply goes on', async () => {
+  const { press, type, sees, gone, frame, sent, wasSent } = await open({
+    ticket: { ...chatTicket, status: 'running' },
+  });
+
+  await sees('ctrl+c Stop');
+  await press('p', { ctrl: true });
+  await type('rename');
+  await sees('Rename');
+  await press('RETURN');
+  await sees('What the chat is called');
+  await sees('ctrl+c Cancel');
+  expect(await frame()).not.toContain('ctrl+c Stop');
+  await press('c', { ctrl: true });
+  await gone('What the chat is called');
+  expect(wasSent('stop')).toBe(false);
+
+  await sees('ctrl+c Stop');
+  await press('c', { ctrl: true });
+  expect(await sent('stop')).toEqual({});
+});

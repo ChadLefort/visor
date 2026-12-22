@@ -12,11 +12,12 @@ import type { StatusPart } from '../composer/status-parts';
 import { useBoxCommands } from '../composer/useBoxCommands';
 import { useRun } from '../conversation/useRun';
 import { imageHint } from '../images/image-hint';
+import { usePaneHints } from '../keys/keys';
+import { leaderMove } from '../keys/moves';
 import { choiceName } from '../link-picker/choice-name';
 import { AVAILABLE_MODELS } from '../palette/useModelCatalog';
 import { NEW_CHAT_DRAFT, useChat, useChatStore } from '../screen/store';
 import type { ChatState } from '../screen/store';
-import { rowMenuHint } from '../sidebar/row-menu-hint';
 import { useMentionSources } from '../suggestions/useMentionSources';
 import { useSkills } from '../suggestions/useSkills';
 import { useShowThinking } from '../thinking/useShowThinking';
@@ -82,21 +83,7 @@ const linksPart = (links: readonly LinkChoice[], { hex, onPress }: PartOptions):
 };
 
 const startHints = (state: ChatState, hasRecent: boolean): Hint[] => {
-  const { pane, mode, focus, open, write } = state;
-
-  if (pane !== 'composer') {
-    return [
-      ...(hasRecent
-        ? [
-            { key: 'j/k', label: 'Move' },
-            { key: 'enter', label: 'Open' },
-          ]
-        : []),
-      ...rowMenuHint(state),
-      { key: 'space', label: 'Keys' },
-      { key: 'i', label: 'Write', run: write },
-    ];
-  }
+  const { mode, focus, open } = state;
 
   return [
     { key: 'enter', label: 'Start' },
@@ -107,14 +94,17 @@ const startHints = (state: ChatState, hasRecent: boolean): Hint[] => {
     { key: 'ctrl+p', label: 'Go to', run: () => open('palette') },
     ...stashHint(state),
     { key: '/', label: 'Commands' },
-    mode === 'insert' ? { key: 'shift+enter', label: 'New line' } : { key: 'space', label: 'Keys' },
+    mode === 'insert' ? { key: 'shift+enter', label: 'New line' } : leaderMove(state),
   ];
 };
 
 const StartHints = ({ hasRecent, width }: { hasRecent: boolean; width: number }) => {
   const state = useChat((current) => current);
 
-  return <Hints hints={startHints(state, hasRecent)} width={width} />;
+  const pane = usePaneHints(state.pane, state);
+  const hints = state.pane === 'composer' ? startHints(state, hasRecent) : pane;
+
+  return <Hints hints={hints} width={width} />;
 };
 
 const useStartCommands = (chat: NewChat, leave: () => void) => {

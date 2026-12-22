@@ -18,23 +18,16 @@ export const useAttachedList = (key: string): DockList | undefined => {
 
   if (!quote && !comments.length) return undefined;
 
-  const quoted = (text: string): DockRow => {
-    const remove = () => dropQuote(key);
-
-    return {
-      id: 'quote',
-      mark: <span fg={hex.primary}>❝</span>,
-      cells: [{ text: oneLine(text), color: 'text', lit: true }],
-      buttons: [{ label: 'Remove', run: remove }],
-      keys: { x: remove },
-      tips: [{ key: 'x', label: 'Remove', run: remove }],
-    };
-  };
+  const quoted = (text: string): DockRow => ({
+    id: 'quote',
+    mark: <span fg={hex.primary}>❝</span>,
+    cells: [{ text: oneLine(text), color: 'text', lit: true }],
+    moves: [{ key: 'x', label: 'Remove', run: () => dropQuote(key), button: 'muted' }],
+  });
 
   const commented = (comment: CodeComment): DockRow => {
     const { id, note = '' } = comment;
-    const change = () => edit({ what: 'comment', id, on: comment }, note);
-    const remove = () => dropComment(key, id);
+    const change = () => edit({ what: 'comment', id, on: comment, back: { pane: 'dock' } }, note);
 
     return {
       id: `comment:${id}`,
@@ -43,15 +36,9 @@ export const useAttachedList = (key: string): DockList | undefined => {
         { text: commentChipLabel(comment).split('/').at(-1) ?? '', color: 'info' },
         { text: oneLine(note), color: 'text', lit: true },
       ],
-      buttons: [
-        { label: 'Edit', color: 'blue', run: change },
-        { label: 'Remove', run: remove },
-      ],
-      open: change,
-      keys: { x: remove },
-      tips: [
-        { key: 'enter', label: 'Edit', run: change },
-        { key: 'x', label: 'Remove', run: remove },
+      moves: [
+        { key: 'enter', label: 'Edit', run: change, button: 'blue' },
+        { key: 'x', label: 'Remove', run: () => dropComment(key, id), button: 'muted' },
       ],
     };
   };
@@ -60,7 +47,6 @@ export const useAttachedList = (key: string): DockList | undefined => {
     id: 'attached',
     title: 'Goes with your next message',
     open: true,
-    tips: [],
     rows: [...(quote ? [quoted(quote)] : []), ...comments.map(commented)],
   };
 };

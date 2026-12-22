@@ -1,6 +1,5 @@
 import { useApp } from '@visor/cli-shared/app/context';
 import { useToast } from '@visor/cli-shared/components/Toast';
-import type { CliColor } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 import { removeLabel } from '@visor/shared/chats/removal';
 import { canMarkDone, canMoveToProject, hasStages, isChat } from '@visor/shared/chats/ticket';
@@ -12,19 +11,13 @@ import { isSnoozed } from '@visor/shared/notifications/notices';
 import { conversationActions, setPinned, snoozeChat } from '../backend/actions';
 import { useDashboardPart, useProjects } from '../backend/live';
 import { useRun } from '../conversation/useRun';
+import type { Command } from '../keys/moves';
 import { useChatStore } from '../screen/store';
 import type { ChatPage } from '../screen/store';
 import { useArchive } from '../screen/useArchive';
 import { useChatTicket } from './useChatTicket';
 
-type ChatAction = {
-  id: string;
-  key: string;
-  label: string;
-  icon: string;
-  color: CliColor;
-  run: () => void;
-};
+type ChatAction = Command & { id: string };
 
 const useQuickActions = (ticket?: Ticket) => {
   const { chats } = useApp();
@@ -51,18 +44,14 @@ const useQuickActions = (ticket?: Ticket) => {
     wake: now(() => snoozeChat(chats, key), 'Back with your other chats.'),
     continueAsChat: now(actions.continueAsChat, 'This goes on as a chat.'),
     finish: now(actions.finish, 'Marked done.'),
-    archived: archive.archived,
-    archive: () => {
-      store.getState().open();
-      archive.toggle();
-    },
+    archive,
     rename: () => {
       const { key: open, openChat, closeAgent, edit } = store.getState();
 
       if (open === key) closeAgent();
       else openChat(key);
 
-      edit({ what: 'title' }, ticket?.summary);
+      edit({ what: 'title', back: { pane: 'composer' } }, ticket?.summary);
     },
   };
 };
@@ -97,14 +86,7 @@ const listActions = (ticket: Ticket, quick: Quick, onPage: OnPage): (ChatAction 
         color: 'info',
         run: () => onPage('snooze'),
       },
-  {
-    id: 'archive',
-    key: 'a',
-    label: quick.archived ? 'Unarchive' : 'Archive',
-    icon: icons.archive,
-    color: 'muted',
-    run: quick.archive,
-  },
+  quick.archive,
   isChat(ticket) && {
     id: 'rename',
     key: 'e',

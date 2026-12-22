@@ -8,6 +8,7 @@ import type { TicketStage } from '@visor/shared/chats/ticket';
 import type { Message } from '@visor/shared/chats/transcript';
 import { stageContext } from '@visor/shared/transcript/conversation-messages';
 
+import type { Move } from '../keys/moves';
 import { FoldRow } from './FoldRow';
 import type { FoldProps } from './FoldRow';
 import { Prose } from './Prose';
@@ -57,9 +58,13 @@ const Thinking = ({ text, ...fold }: FoldProps & { text: string }) =>
     <Prose text={text} quiet />
   );
 
-type MessageRowProps = FoldProps & { message: Message; stages?: readonly TicketStage[] };
+type MessageRowProps = FoldProps & {
+  message: Message;
+  stages?: readonly TicketStage[];
+  stop?: Move;
+};
 
-export const MessageRow = ({ message, stages, ...fold }: MessageRowProps) => {
+export const MessageRow = ({ message, stages, stop, ...fold }: MessageRowProps) => {
   const { role, source, thinking, text } = message;
   const context = stageContext(message, stages);
 
@@ -73,7 +78,7 @@ export const MessageRow = ({ message, stages, ...fold }: MessageRowProps) => {
 
   return (
     <box flexDirection="column" onMouseUp={source ? undefined : press(fold.onPress)}>
-      {user ? <UserMessage message={message} {...fold} /> : <Prose text={text} />}
+      {user ? <UserMessage message={message} stop={stop} {...fold} /> : <Prose text={text} />}
     </box>
   );
 };

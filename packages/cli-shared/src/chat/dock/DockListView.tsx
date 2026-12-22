@@ -1,7 +1,9 @@
 import { useHex } from '@visor/cli-shared/theme/colors';
 
+import { pressMove } from '../keys/moves';
 import { useChat, useChatStore } from '../screen/store';
 import type { ChatLayout } from '../window/layout';
+import { rowButtons } from './dock-list';
 import type { DockList, DockRow } from './dock-list';
 import { DockRows } from './DockRows';
 import { DockButton, DockFrame, DockSection } from './DockSection';
@@ -38,7 +40,7 @@ export const DockListView = ({ list, current, holds, keyed, layout }: DockListVi
     focus('dock');
     select('dock', row.id);
 
-    if (!row.buttons) row.open?.();
+    if (!rowButtons(row).length) pressMove(row.moves, 'enter');
   };
 
   const rows = (
