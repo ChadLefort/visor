@@ -26,6 +26,7 @@ export type PickerItem = {
   current?: boolean;
   also?: string;
   key?: string;
+  isOld?: boolean;
   run: () => void;
 };
 
@@ -145,7 +146,7 @@ const usePicker = (props: PickerProps) => {
   const leave = onLeave ?? (() => close(undefined));
 
   const choose = (item: PickerItem | undefined) => {
-    if (!item) return;
+    if (!item || item.isOld) return;
 
     if (!onLeave) close(undefined);
 

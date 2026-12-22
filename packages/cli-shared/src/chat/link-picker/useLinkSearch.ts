@@ -3,7 +3,7 @@ import { withQuery } from '@visor/shared/api/route-path';
 import { GithubPullSchema, GithubPullsSchema } from '@visor/shared/github/github';
 import { JiraIssueSchema } from '@visor/shared/jira/jira-panel';
 import { typedKey } from '@visor/shared/link-picker/link-groups';
-import type { FoundLinks } from '@visor/shared/link-picker/link-groups';
+import type { FoundLinks, LinkItem } from '@visor/shared/link-picker/link-groups';
 import { offered } from '@visor/shared/link-picker/offer';
 import type { LinkOffer } from '@visor/shared/link-picker/offer';
 import { SEARCH_MIN, SEARCH_WAIT, SUGGESTED } from '@visor/shared/search';
@@ -52,9 +52,14 @@ const usePulls = (wanted: boolean, term: string) => {
     wait: SEARCH_WAIT,
   });
 
-  const { isFetching, error } = term ? found : mine;
+  const { isFetching, error, isPlaceholderData } = term ? found : mine;
 
-  return { data: term ? found.data : mine.data?.authored, isFetching, error };
+  return {
+    data: term ? found.data : mine.data?.authored,
+    isFetching,
+    error,
+    isPlaceholderData,
+  };
 };
 
 export const useLinkSearch = (offer: LinkOffer, query: string) => {
@@ -72,8 +77,13 @@ export const useLinkSearch = (offer: LinkOffer, query: string) => {
     projects: useProjects(),
   };
 
+  const isOld = (item: LinkItem) =>
+    (item.kind === 'ticket' && tickets.isPlaceholderData && found.tickets.includes(item.ticket)) ||
+    (item.kind === 'pull' && pulls.isPlaceholderData && found.pulls.includes(item.pull));
+
   return {
     found,
+    isOld,
     searching: tickets.isFetching || pulls.isFetching || events.isFetching,
     error: tickets.error ?? pulls.error ?? events.error,
   };

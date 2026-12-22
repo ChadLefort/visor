@@ -11,7 +11,7 @@ import type { DirectorySuggestion } from '@visor/shared/projects/directories';
 import { useState } from 'react';
 import * as z from 'zod/mini';
 
-import { useSearch } from '../backend/useSearch';
+import { useAnsweredTerm, useSearch } from '../backend/useSearch';
 import { useRun } from '../conversation/useRun';
 import { Picker } from '../palette/Picker';
 
@@ -29,7 +29,7 @@ export const DirectoryPicker = ({ onPick, onLeave }: DirectoryPickerProps) => {
   const run = useRun();
   const [typed, setTyped] = useState(first);
 
-  const { data = [] } = useSearch({
+  const { data = [], isPlaceholderData: isOld } = useSearch({
     path: withQuery(API_PATHS.folders, { q: typed }),
     schema: SuggestionsSchema,
     wait,
@@ -42,9 +42,11 @@ export const DirectoryPicker = ({ onPick, onLeave }: DirectoryPickerProps) => {
       ),
     );
 
-  const found = matchingDirectories(data, typed);
+  const found = matchingDirectories(data, useAnsweredTerm(typed, isOld));
   const path = typed.trim();
-  const isListed = found.some((directory) => [directory.path, directory.label].includes(path));
+
+  const isListed =
+    !isOld && found.some((directory) => [directory.path, directory.label].includes(path));
 
   return (
     <Picker
@@ -60,6 +62,7 @@ export const DirectoryPicker = ({ onPick, onLeave }: DirectoryPickerProps) => {
         ...found.map((directory) => ({
           id: directory.path,
           label: directory.label,
+          isOld,
           run: () => choose(directory.path),
         })),
       ]}

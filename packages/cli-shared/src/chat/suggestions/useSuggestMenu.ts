@@ -37,26 +37,23 @@ const useOffered = ({
   const mention = mentioning ? (mentionQuery(text, cursor) ?? step) : undefined;
   const searching = !stepping && attached < MAX_FILE_MENTIONS;
 
-  const { files, searching: finding } = useFileMatches(
-    folder,
-    searching ? mention?.query : undefined,
-  );
+  const found = useFileMatches(folder, searching ? mention?.query : undefined);
 
   const slash = commandSuggestions(commands, text);
 
   const offered =
     slash.length || !mention || !mentions
       ? slash
-      : mentionSuggestions({ text, mention, sources: mentions, files, hex });
+      : mentionSuggestions({ text, mention, sources: mentions, files: found.files, hex });
 
-  return { offered, finding, mention, setAfter };
+  return { offered, found, mention, setAfter };
 };
 
 export const useSuggestMenu = (options: SuggestMenuOptions) => {
   const { draftKey, text, cursor, sources, place } = options;
   const attach = useChat((state) => state.attach);
   const [menu, setMenu] = useState({ text: '', selected: 0, closed: false });
-  const { offered, finding, mention, setAfter } = useOffered(options);
+  const { offered, found, mention, setAfter } = useOffered(options);
   const current = menu.text === text ? menu : { text, selected: 0, closed: false };
   const items = current.closed ? [] : offered;
   const selected = Math.min(current.selected, Math.max(0, items.length - 1));
@@ -71,6 +68,9 @@ export const useSuggestMenu = (options: SuggestMenuOptions) => {
     }
 
     const { insert, file, startsAgent } = picked;
+
+    if (file && found.isOld) return;
+
     const next = replaceMentionQuery(text, mention ?? { from: cursor, to: cursor }, insert);
 
     place(next);
@@ -86,7 +86,7 @@ export const useSuggestMenu = (options: SuggestMenuOptions) => {
 
     const picks = key === 'return' || key === 'tab';
 
-    if (!item) return picks && finding && !current.closed;
+    if (!item) return picks && found.searching && !current.closed;
 
     const move = (by: number) => {
       const next = Math.min(items.length - 1, Math.max(0, selected + by));

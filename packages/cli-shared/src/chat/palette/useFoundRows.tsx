@@ -21,9 +21,17 @@ const IssuesSchema = z.array(JiraIssueSchema);
 const PullsSchema = z.array(GithubPullSchema);
 
 const useFound = <T,>(path: string | undefined, schema: z.ZodMiniType<T[]>) => {
-  const { data = [], isFetching } = useSearch({ path, schema, wait: SEARCH_WAIT });
+  const {
+    data = [],
+    isFetching,
+    isPlaceholderData,
+  } = useSearch({
+    path,
+    schema,
+    wait: SEARCH_WAIT,
+  });
 
-  return { items: data, isFetching };
+  return { items: data, isFetching, isOld: isPlaceholderData };
 };
 
 const useFoundItems = (query: string) => {
@@ -40,9 +48,9 @@ const useFoundItems = (query: string) => {
   const pulls = useFound(inView('github', API_PATHS.searchPulls), PullsSchema);
 
   return {
-    archived: archived.data?.items ?? [],
-    issues: issues.items,
-    pulls: pulls.items,
+    archived: { items: archived.data?.items ?? [], isOld: archived.isPlaceholderData },
+    issues,
+    pulls,
     searching: archived.isFetching || issues.isFetching || pulls.isFetching,
   };
 };
@@ -55,23 +63,26 @@ export const useFoundRows = (query: string) => {
 
   return {
     searching,
-    archived: archivedGroups(archived).flatMap(({ title, entries }) =>
+    archived: archivedGroups(archived.items).flatMap(({ title, entries }) =>
       entries.map(({ item, ...entry }): PickerItem => ({
         ...entry,
+        isOld: archived.isOld,
         group: title,
         mark: <ChatMark ticket={item} />,
         run: () => openChat(item.key),
       })),
     ),
     elsewhere: [
-      ...issues.map((issue): PickerItem => ({
+      ...issues.items.map((issue): PickerItem => ({
         ...issueEntry(issue),
+        isOld: issues.isOld,
         group: 'Jira',
         mark: <span fg={providerColors.jira}>{icons.jira}</span>,
         run: () => openTarget({ kind: 'jira', key: issue.key }),
       })),
-      ...pulls.map((pull): PickerItem => ({
+      ...pulls.items.map((pull): PickerItem => ({
         ...pullEntry(pull),
+        isOld: pulls.isOld,
         group: 'GitHub',
         mark: <span fg={hex.purple}>{icons.pullRequest}</span>,
         run: () => openTarget({ kind: 'pull', repository: pull.repository, number: pull.number }),

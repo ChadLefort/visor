@@ -55,7 +55,14 @@ const itemDetail = (item: LinkItem) => {
   }
 };
 
-type Row = { choice: LinkChoice; id: string; group: string; label: string; detail?: string };
+type Row = {
+  choice: LinkChoice;
+  id: string;
+  group: string;
+  label: string;
+  detail?: string;
+  isOld?: boolean;
+};
 
 const foundRow = (item: LinkItem, group: string): Row => {
   const choice = itemChoice(item);
@@ -83,10 +90,10 @@ const linkedRow = (choice: LinkChoice, among: readonly LinkChoice[]): Row => ({
 });
 
 const useRows = (offer: LinkOffer, linked: readonly LinkChoice[], query: string) => {
-  const { found, searching, error } = useLinkSearch(offer, query);
+  const { found, isOld, searching, error } = useLinkSearch(offer, query);
 
   const results = linkGroups(offer, query, found).flatMap(({ name, items }) =>
-    items.map((item) => foundRow(item, name)),
+    items.map((item) => ({ ...foundRow(item, name), isOld: isOld(item) })),
   );
 
   const linkedNow = linked.map((choice) => linkedRow(choice, linked));
@@ -135,10 +142,11 @@ export const LinkSearch = ({
       typing={{ icon: icons.search, placeholder: linkPrompt(offer), onText: setQuery }}
       empty={empty}
       onLeave={onLeave}
-      items={rows.map(({ id, label, group, detail, choice, isLinked }) => ({
+      items={rows.map(({ id, label, group, detail, choice, isLinked, isOld }) => ({
         id,
         label,
         group,
+        isOld,
         detail: isLinked ? 'Linked' : detail,
         current: isLinked,
         mark: <LinkMark kind={choice.kind} />,

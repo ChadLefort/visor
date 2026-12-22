@@ -132,3 +132,36 @@ test('keeps an event that only comes with a linked todo', async () => {
   await sees('so it stays linked');
   expect(wasPosted(`${eventPath}/edit`)).toBe(false);
 });
+
+test('keeps the tickets of the last search until the next answer, and links none of them', async () => {
+  const { promise, resolve } = Promise.withResolvers<object[]>();
+
+  const issue = {
+    key: 'SHOP-8',
+    summary: 'Login loops',
+    status: 'To Do',
+    type: 'Bug',
+    updated: '2026-12-01T00:00:00.000Z',
+    priority: 'High',
+  };
+
+  const { type, click, sees, gone, enter, sentAll, wasSent } = await open(chatTicket, {
+    '/api/jira/issues/search': () => promise,
+    '/api/jira/issues/search?q=login': [issue],
+  });
+
+  await type('login');
+  await sees('SHOP-8');
+  await type(' zebra');
+  await sees('login zebra');
+  await enter();
+  await click('SHOP-8');
+  await sees('SHOP-8');
+  expect(wasSent('links')).toBe(false);
+  resolve([{ ...issue, key: 'SHOP-9', summary: 'Zebra login' }]);
+  await gone('SHOP-8');
+  await click('SHOP-9');
+  expect(await sentAll('links', 1)).toEqual([
+    { linkedTickets: [{ key: 'SHOP-9', summary: 'Zebra login' }] },
+  ]);
+});

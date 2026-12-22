@@ -268,11 +268,11 @@ test('attaches the file picked from the @ menu', async () => {
   });
 });
 
-test('enter waits for the files that match the text, and never sends half a mention', async () => {
+test('the @ menu keeps its files until the next answer, and picks and sends nothing meanwhile', async () => {
   const { promise, resolve } = Promise.withResolvers<object>();
   const files = (path: string) => ({ mode: 'files', files: [{ path }], total: 1 });
 
-  const { type, enter, sees, gone, wasSent } = await open(
+  const { type, enter, click, sees, gone, wasSent } = await open(
     { ticket: { ...chatTicket, workspace: '/work/app' } },
     {
       '/api/code/search': () => promise,
@@ -282,11 +282,15 @@ test('enter waits for the files that match the text, and never sends half a ment
 
   await type('read @log');
   await sees('src/login.ts');
-  await type('in');
-  await gone('src/login.ts');
+  await type('zz');
+  await sees('read @logzz');
   await enter();
-  resolve(files('lib/login.ts'));
-  await sees('lib/login.ts');
+  await click('src/login.ts');
+  await sees('src/login.ts');
+  await sees('read @logzz');
+  resolve(files('lib/logzz.ts'));
+  await sees('lib/logzz.ts');
+  await gone('src/login.ts');
   expect(wasSent('messages')).toBe(false);
 });
 

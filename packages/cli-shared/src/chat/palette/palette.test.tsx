@@ -103,10 +103,10 @@ test('finds archived chats, projects, Jira tickets and pull requests, in the ord
   expect(rows).toEqual(rows.toSorted((a, b) => a - b));
 });
 
-test('drops what the last search found as soon as the text changes', async () => {
+test('keeps the rows of the last search until the next answer, and opens none of them', async () => {
   const { promise, resolve } = Promise.withResolvers<object>();
 
-  const { sees, gone, type, enter } = await search(
+  const { sees, gone, type, click, enter, frame } = await search(
     'old',
     {},
     {
@@ -123,8 +123,13 @@ test('drops what the last search found as soon as the text changes', async () =>
   await sees('Login loops on Safari');
   await sees('Keep the login path');
   await type(' zebra');
-  await sees('Searching...');
+  await sees('old zebra');
   await enter();
+  await click('Login loops on Safari');
+  await click('Keep the login path');
+  await click('Old login chat');
+  expect(await frame()).toContain('Old login chat');
+  expect(await frame()).toContain('Switch chats, find work or run a command');
   resolve({ items: [], total: 0 });
   await sees('Nothing matches.');
   await gone('Old login chat');
