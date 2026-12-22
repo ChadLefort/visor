@@ -230,6 +230,18 @@ test('screen tools drive a browser tab end to end through the authenticated rela
           await host.reply(command.requestId, {
             result: { frameTree: { frame: { id: 'main', loaderId: '1', url: target.url } } },
           });
+        } else if (command.method === 'Page.createIsolatedWorld') {
+          await host.reply(command.requestId, { result: { executionContextId: 3 } });
+        } else if (command.method === 'Runtime.evaluate') {
+          await host.reply(command.requestId, {
+            result: { result: { type: 'string', value: 'changed' } },
+          });
+        } else if (command.method === 'Page.setLifecycleEventsEnabled') {
+          await host.emit(command.sessionId, {
+            method: 'Page.lifecycleEvent',
+            params: { name: 'networkIdle', loaderId: '1' },
+          });
+          await host.reply(command.requestId, { result: {} });
         } else if (command.method === 'Accessibility.getFullAXTree') {
           await host.reply(command.requestId, {
             result: {
@@ -249,8 +261,9 @@ test('screen tools drive a browser tab end to end through the authenticated rela
       workspace: '/tmp/workspace',
       owned: {
         list: async () => desktopBrowsers.pages('chat-1'),
-        open: (url, signal) =>
-          desktopBrowsers.open('chat-1', url, signal ?? AbortSignal.timeout(5000)),
+        open: async (url, signal) => ({
+          page: await desktopBrowsers.open('chat-1', url, signal ?? AbortSignal.timeout(5000)),
+        }),
       },
     }),
     createConfinement('/memory'),

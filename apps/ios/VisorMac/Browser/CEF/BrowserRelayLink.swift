@@ -151,7 +151,7 @@ final class BrowserRelayLink {
     let host = hostID
     let token = devTools.addListener(
       onEvent: { [weak self] method, paramsData in
-        guard let self, let active = self.sessions[sessionId] else { return }
+        guard BrowserRelayWire.passesOn(method), let self, let active = self.sessions[sessionId] else { return }
 
         guard
           let body = try? BrowserRelayWire.encodeRawEvent(

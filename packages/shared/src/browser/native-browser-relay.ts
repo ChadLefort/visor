@@ -18,6 +18,19 @@ export const BROWSER_RELAY_EVENT_BYTES = 256 * 1024;
 
 export const BROWSER_RELAY_ERROR_TOO_LARGE = 'response-too-large';
 
+// oxlint-disable-next-line visor/comments -- how many events Chrome sends while a page loads
+/** The page events Visor listens for. A loading page sends thousands of others, and each would be its own request. */
+export const BROWSER_PAGE_EVENTS = [
+  'DOM.documentUpdated',
+  'Network.loadingFailed',
+  'Network.loadingFinished',
+  'Network.requestWillBeSent',
+  'Overlay.inspectModeCanceled',
+  'Overlay.inspectNodeRequested',
+  'Page.lifecycleEvent',
+  'Target.attachedToTarget',
+] as const;
+
 export const BrowserRelayHostSchema = z.strictObject({ host: z.uuid() });
 
 export const BrowserRelayTargetSchema = z.strictObject({

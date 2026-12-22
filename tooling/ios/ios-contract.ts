@@ -82,6 +82,7 @@ import { MOBILE_SSO_CALLBACK, OIDC_PRESET_IDS } from '@visor/shared/auth/oidc';
 import { EXTENSION_RECEIVER_POLICY } from '@visor/shared/browser/browser-extension';
 import { MAX_PICK_HTML, MAX_PICKS, PICK_MEASURE } from '@visor/shared/browser/browser-pick';
 import {
+  BROWSER_PAGE_EVENTS,
   BROWSER_RELAY_COMMAND,
   BROWSER_RELAY_ERROR_TOO_LARGE,
   BROWSER_RELAY_REPLY_BYTES,
@@ -1222,6 +1223,7 @@ const browserContract = () => ({
     command: BROWSER_RELAY_COMMAND,
     replyBytes: BROWSER_RELAY_REPLY_BYTES,
     tooLargeError: BROWSER_RELAY_ERROR_TOO_LARGE,
+    pageEvents: BROWSER_PAGE_EVENTS,
   },
   deviceInputBatch: DEVICE_INPUT_BATCH,
 });

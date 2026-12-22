@@ -7,6 +7,7 @@ struct BrowserRelayRules: Decodable, Sendable {
   let command: String
   let replyBytes: Int
   let tooLargeError: String
+  let pageEvents: Set<String>
 
   static var shared: BrowserRelayRules { Contract.shared.browserRelay }
 }
@@ -53,6 +54,8 @@ public struct BrowserRelayTarget: Codable, Equatable, Sendable {
 }
 
 public enum BrowserRelayWire {
+  public static func passesOn(_ event: String) -> Bool { BrowserRelayRules.shared.pageEvents.contains(event) }
+
   private struct TargetsResult: Encodable {
     let targets: [BrowserRelayTarget]
   }
