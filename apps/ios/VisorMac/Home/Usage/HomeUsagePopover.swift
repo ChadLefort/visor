@@ -33,7 +33,7 @@ struct HomeUsagePopover: View {
         .buttonStyle(HoverRowStyle())
       }
       .frame(width: PopoverWidth.rich)
-      .background(PopoverSurface.fill)
+      .popoverSurface()
     }
   }
 

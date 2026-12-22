@@ -306,6 +306,6 @@ private struct Shimmer: View {
 
 extension View {
   fileprivate func listenerGlass(radius: CGFloat) -> some View {
-    glassPanel(radius: radius, tint: 0.82)
+    glassPanel(radius: radius)
   }
 }

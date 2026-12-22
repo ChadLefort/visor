@@ -52,7 +52,7 @@ struct InstanceSwitcherPopover: View {
       footer
     }
     .frame(width: Self.width)
-    .background(PopoverSurface.fill)
+    .popoverSurface()
     .vimArea(.popover, dims: false)
     .popoverKeys(
       navigable, highlighted: $highlighted, vim: true, close: close,

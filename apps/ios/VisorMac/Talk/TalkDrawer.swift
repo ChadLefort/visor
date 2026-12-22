@@ -79,7 +79,7 @@ private struct TalkDrawer: View {
     .animation(.smooth(duration: 0.35), value: conversationHeight)
     .frame(width: Self.width)
     .frame(maxHeight: .infinity)
-    .glassPanel(radius: Self.radius, tint: 0.88).focusSection()
+    .glassPanel(radius: Self.radius).focusSection()
     .accessibilityElement(children: .contain)
     .accessibilityLabel("Talk to Visor")
     .task { start() }

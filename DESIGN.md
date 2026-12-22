@@ -79,7 +79,7 @@ All toasts sit on a plain `panel` surface with an icon (`green`, `teal`, `info`,
 - **Cards in cards.** Do not nest bordered or filled boxes inside a card, disclosure or dialog. Group with spacing, labels or hairline dividers, and lay out stats as rows or a plain grid. Controls, code blocks and media keep their own backgrounds.
 - **Gradients.** Keep surfaces flat token colors. No background washes, radial glows, gradient buttons or gradient text. Scroll edge fades (see [Edges and scrolling](#edges-and-scrolling)) are the only exception.
 - **Glows and heavy shadows.** the mascot's halo is the only glow. Popovers, menus and tooltips may use light neutral shadows; dialogs and the command palette have none.
-- **Frosted glass.** Use `--overlay-blur` behind overlays, not drawers. The Mac window's optional transparency is the only exception, where page surfaces follow opacity and floating layers stay solid.
+- **Frosted glass.** Use `--overlay-blur` behind overlays, not drawers. The Mac window's optional transparency is the only exception, where page surfaces follow opacity. In the native Mac app, the Glass setting also turns the sidebar, drawers and popups to glass, except on Solid.
 - **Filler chrome.** No eyebrow labels above headings, marketing copy, fake team controls, token prices or repeated status-line data.
 
 ### The marketing site

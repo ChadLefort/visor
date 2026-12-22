@@ -35,7 +35,7 @@ private struct EventPanel<Item: Identifiable, Panel: View>: ViewModifier {
               .frame(width: 440)
               .frame(maxHeight: area.size.height - Space.floatInset * 2)
               .fixedSize(horizontal: false, vertical: true)
-              .glassPanel(radius: 22, tint: 0.8)
+              .glassPanel(radius: 22)
               .focusSection()
               .padding(Space.floatInset)
               .onExitCommand { self.item = nil }

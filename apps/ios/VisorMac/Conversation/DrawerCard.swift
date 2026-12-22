@@ -56,11 +56,13 @@ extension View {
     frame(maxWidth: .infinity, minHeight: 38, alignment: .leading).cardHairline()
   }
 
-  func floatingPanel(radius: CGFloat = 20, fill: Color = WindowLayer.sidebar) -> some View {
+  func floatingPanel(
+    radius: CGFloat = 20, fill: Color = WindowLayer.sidebar, over backing: GlassBacking = .desktop
+  ) -> some View {
     let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
     let inner = shape.inset(by: 1)
 
-    return windowSurface(fill, in: shape)
+    return floatingGlass(fill, in: shape, over: backing)
       .overlay { shape.strokeBorder(Palette.text.opacity(0.1)) }
       .overlay { inner.subtracting(inner.offset(y: 1)).fill(Palette.text.opacity(0.08)) }
       .clipShape(shape)

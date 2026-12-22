@@ -11,24 +11,104 @@ extension View {
     modifier(ControlGlass(shape: shape, tint: tint))
   }
 
-  func glassPanel(radius: CGFloat, tint: Double) -> some View {
-    modifier(GlassPanel(radius: radius, tint: tint))
+  func glassPanel(radius: CGFloat) -> some View {
+    modifier(GlassPanel(radius: radius))
   }
 }
 
 private struct GlassPanel: ViewModifier {
   let radius: CGFloat
-  let tint: Double
-  @Environment(\.accessibilityReduceTransparency) private var plain
 
   func body(content: Content) -> some View {
     let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-    let level = plain ? .solid : WindowLook.shared.glass
 
     content
-      .background(Palette.panel.opacity(level == .solid ? 1 : tint), in: shape)
-      .glassEffect(level == .clear ? .clear : level == .solid ? .identity : .regular, in: shape)
+      .floatingGlass(Palette.panel, in: shape, opaque: true)
+      // oxlint-disable-next-line visor/comments -- text fields under a glassEffect draw their placeholder dimmer, even with no glass
+      // Keeps the search fields' placeholder as quiet as the system draws it on glass.
+      .glassEffect(.identity, in: shape)
       .overlay { shape.strokeBorder(Palette.text.opacity(0.12)) }
+  }
+}
+
+enum GlassBacking {
+  case page
+  // oxlint-disable-next-line visor/comments -- an NSVisualEffectView blending behind the window draws over the window's own background
+  /// The desktop, for a panel beside the page with only the window's flat background under it.
+  case desktop
+}
+
+extension View {
+  func floatingGlass(
+    _ fill: Color, in shape: some Shape, over backing: GlassBacking = .page, past edges: Edge.Set = [],
+    opaque: Bool = false
+  ) -> some View {
+    modifier(FloatingGlass(fill: fill, shape: shape, backing: backing, edges: edges, opaque: opaque))
+  }
+
+  func glassBand(_ fill: Color) -> some View { modifier(GlassBand(fill: fill)) }
+
+  func popoverSurface() -> some View { modifier(PopoverGlass()) }
+}
+
+private struct FloatingGlass<S: Shape>: ViewModifier {
+  let fill: Color
+  let shape: S
+  let backing: GlassBacking
+  // oxlint-disable-next-line visor/comments -- Liquid Glass lights every edge of its shape
+  /// Edges the glass runs past, where the caller's clip cuts off the light along its rim.
+  let edges: Edge.Set
+  let opaque: Bool
+  @Environment(\.colorScheme) private var scheme
+  @Environment(\.accessibilityReduceTransparency) private var plain
+
+  func body(content: Content) -> some View {
+    let look = WindowLook.shared
+    let level = look.glass.drawn(plain: plain)
+    let solid = opaque || plain ? 1 : look.opacity
+
+    content
+      .environment(\.onGlass, level != .solid)
+      .background(level == .solid ? fill.opacity(solid) : .clear, in: shape)
+      .background {
+        if level != .solid {
+          ZStack {
+            if backing == .desktop { BehindWindowBlur().clipShape(shape) }
+
+            if scheme == .dark { shape.fill(.black.opacity(GlassLevel.shade)) }
+
+            shape.fill(fill.opacity(level.wash))
+
+            Color.clear.glassEffect(level.panel, in: shape)
+          }
+          .padding(edges, -Space.xl)
+        }
+      }
+  }
+}
+
+// oxlint-disable-next-line visor/comments -- NSPopover draws its own glass
+/// The system draws a popover's glass, so this only washes it. The fills reach into the safe area, under the arrow.
+private struct PopoverGlass: ViewModifier {
+  @Environment(\.colorScheme) private var scheme
+  @Environment(\.accessibilityReduceTransparency) private var plain
+
+  func body(content: Content) -> some View {
+    let level = WindowLook.shared.glass.drawn(plain: plain)
+
+    content
+      .environment(\.onGlass, level != .solid)
+      .background(PopoverSurface.fill.opacity(level.wash))
+      .background(.black.opacity(level != .solid && scheme == .dark ? GlassLevel.shade : 0))
+  }
+}
+
+private struct GlassBand: ViewModifier {
+  let fill: Color
+  @Environment(\.onGlass) private var onGlass
+
+  func body(content: Content) -> some View {
+    content.background(fill.opacity(onGlass ? WindowLook.shared.glass.wash : 1))
   }
 }
 
@@ -76,18 +156,22 @@ private struct ControlGlass<S: Shape>: ViewModifier {
   let tint: Color?
   @Environment(\.accessibilityReduceTransparency) private var plain
   @Environment(\.glassDepth) private var depth
+  @Environment(\.onGlass) private var onGlass
 
   func body(content: Content) -> some View {
-    let level = plain ? .solid : WindowLook.shared.glass
+    let level = WindowLook.shared.glass.drawn(plain: plain)
+    let nested = level != .solid && (onGlass || depth > 0)
 
     content
       .environment(\.glassDepth, depth + 1)
       // oxlint-disable-next-line visor/comments -- macOS greys tinted glass in an inactive window
       // Tinted glass greys out in a window that isn't key, so a tint is also painted under it to keep a main action
       // the accent.
-      .background(tint ?? (level == .solid ? solid : .clear), in: shape)
+      .background(tint ?? (level == .solid ? solid : nested ? Palette.text.opacity(0.08) : .clear), in: shape)
       .overlay { if level == .solid { shape.stroke(Palette.text.opacity(0.08)).allowsHitTesting(false) } }
-      .glassEffect(glass(level), in: shape)
+      // oxlint-disable-next-line visor/comments -- Liquid Glass over Liquid Glass turns milky
+      // Glass on glass turns milky, so a control in a glass panel is a plain fill.
+      .glassEffect(nested ? .identity : level.control(tint: tint), in: shape)
   }
 
   // oxlint-disable-next-line visor/comments -- Liquid Glass on glass renders lighter
@@ -99,18 +183,11 @@ private struct ControlGlass<S: Shape>: ViewModifier {
     default: Palette.panelLight.mix(with: Palette.text, by: 0.06)
     }
   }
-
-  private func glass(_ level: GlassLevel) -> Glass {
-    switch level {
-    case .clear: Glass.clear.tint(tint ?? Palette.panel.opacity(0.2)).interactive()
-    case .regular: (tint.map { Glass.regular.tint($0) } ?? Palette.glass).interactive()
-    case .solid: .identity
-    }
-  }
 }
 
 extension EnvironmentValues {
   @Entry var glassDepth = 0
+  @Entry var onGlass = false
 }
 
 private struct BehindWindowBlur: NSViewRepresentable {

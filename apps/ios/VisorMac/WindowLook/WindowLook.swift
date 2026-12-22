@@ -2,12 +2,6 @@ import Foundation
 import Observation
 import VisorKit
 
-enum GlassLevel: String, CaseIterable, Identifiable {
-  case clear, regular, solid
-
-  var id: Self { self }
-}
-
 @Observable
 final class WindowLook {
   static let shared = WindowLook()

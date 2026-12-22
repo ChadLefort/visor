@@ -23,10 +23,10 @@ struct WindowLookSection: View {
 
       LabeledContent {
         DeskSegments(
-          label: "Glass", selection: $look.glass, choices: GlassLevel.allCases.map { ($0, $0.rawValue.capitalized) })
+          label: "Glass", selection: $look.glass, choices: GlassLevel.allCases.map { ($0, $0.title) })
       } label: {
         Text("Glass")
-        Text("How much glass the window's controls have")
+        Text("How much shows through the sidebar, popups and controls")
       }
 
       LabeledContent {

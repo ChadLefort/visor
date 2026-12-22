@@ -59,7 +59,7 @@ struct NeedsPopover: View {
       footer
     }
     .frame(width: Self.width)
-    .background(PopoverSurface.fill)
+    .popoverSurface()
     .vimArea(.popover, dims: false)
     .popoverKeys(
       ordered.map(\.id), highlighted: $highlighted, vim: true, close: close,

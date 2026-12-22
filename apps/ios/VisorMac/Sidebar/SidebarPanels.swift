@@ -27,7 +27,7 @@ struct SidebarRailPanel: View {
 
     shape
       .fill(.clear)
-      .windowSurface(WindowLayer.sidebar, in: shape)
+      .floatingGlass(WindowLayer.sidebar, in: shape, over: .desktop, past: joined ? .trailing : [])
       .overlay {
         shape.strokeBorder(Palette.text.opacity(0.1)).padding(.trailing, joined ? -1 : 0)
       }
@@ -47,7 +47,7 @@ struct SidebarWingPanel: View {
 
     shape
       .fill(.clear)
-      .windowSurface(WindowLayer.sidebar, in: shape)
+      .floatingGlass(WindowLayer.sidebar, in: shape, over: .desktop, past: .leading)
       .overlay { shape.strokeBorder(Palette.text.opacity(0.1)).padding(.leading, -1) }
       .overlay { inner.subtracting(inner.offset(y: 1)).fill(Palette.text.opacity(0.08)).padding(.leading, -1) }
       .clipShape(shape)

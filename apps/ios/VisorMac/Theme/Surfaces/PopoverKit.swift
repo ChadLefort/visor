@@ -11,7 +11,7 @@ enum PopoverWidth {
 }
 
 enum PopoverSurface {
-  static var fill: Color { Palette.panelLight.opacity(WindowLook.shared.glass == .solid ? 1 : 0.95) }
+  static var fill: Color { ThemeStore.shared.theme.light ? Palette.panel : Palette.panelLight }
 
   static var edge: some View {
     RoundedRectangle(cornerRadius: PopoverWidth.radius)
@@ -43,7 +43,7 @@ struct PopoverPanel<Content: View>: View {
     // oxlint-disable-next-line visor/comments -- NSPopover clips content and draws its own edge
     // The system popover clips its content to its own 18 pt glass shape and draws the edge, arrow and shadow; an edge
     // of ours would sit inside the system's as a second line.
-    .background(PopoverSurface.fill)
+    .popoverSurface()
     .vimArea(.popover, dims: false)
   }
 }
@@ -74,7 +74,7 @@ struct PopoverSearchField: View {
     .padding([.horizontal, .top], Space.xs)
     .padding(.bottom, Space.xxs)
     .frame(width: width)
-    .background(PopoverSurface.fill)
+    .popoverSurface()
     .task { typing = true }
   }
 }

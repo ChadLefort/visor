@@ -59,7 +59,7 @@ struct CommandPalette: View {
       }
       .animation(DeskMotion.hover, value: acting)
       .frame(width: Self.width, height: PaletteFrame.height(in: frame.maxY))
-      .glassPanel(radius: Space.xl, tint: 0.9)
+      .glassPanel(radius: Space.xl)
       .padding(.top, PaletteFrame.top(in: frame.maxY))
       .conversationPromptHost(promptHost)
     }

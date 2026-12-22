@@ -11,7 +11,7 @@ struct ClockField: View {
     // oxlint-disable-next-line visor/comments -- NSDatePicker intrinsic width includes an undrawn stepper
     // AppKit's intrinsic width leaves room for a stepper this style doesn't draw, so the field takes its own width
     // and centres the time in it.
-    ClockPicker(time: $time)
+    ClockPicker(time: $time, color: NSColor(Palette.text))
       .frame(width: 64)
       .padding(.horizontal, 6)
       .compactField()
@@ -21,6 +21,7 @@ struct ClockField: View {
 
 private struct ClockPicker: NSViewRepresentable {
   @Binding var time: Date
+  let color: NSColor
 
   func makeNSView(context: Context) -> NSDatePicker {
     let picker = NSDatePicker()
@@ -32,7 +33,6 @@ private struct ClockPicker: NSViewRepresentable {
     picker.isBordered = false
     picker.drawsBackground = false
     picker.font = .systemFont(ofSize: 13.5).withMonospacedDigits
-    picker.textColor = NSColor(Palette.text)
     picker.target = context.coordinator
     picker.action = #selector(Coordinator.changed(_:))
 
@@ -41,6 +41,7 @@ private struct ClockPicker: NSViewRepresentable {
 
   func updateNSView(_ picker: NSDatePicker, context: Context) {
     context.coordinator.time = $time
+    picker.textColor = color
 
     if picker.dateValue != time { picker.dateValue = time }
   }

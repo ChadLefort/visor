@@ -38,8 +38,7 @@ struct KeyGuide: View {
         }
       }
       .frame(maxWidth: 1200)
-      .background(Palette.panel, in: .rect(cornerRadius: Space.cardRadius))
-      .background(Palette.bg, in: .rect(cornerRadius: Space.cardRadius))
+      .floatingGlass(Palette.panel, in: .rect(cornerRadius: Space.cardRadius), opaque: true)
       .overlay { RoundedRectangle(cornerRadius: Space.cardRadius).strokeBorder(Palette.text.opacity(0.1)) }
       .padding(.horizontal, Space.pageMargin)
       .padding(.vertical, Space.xxxl)

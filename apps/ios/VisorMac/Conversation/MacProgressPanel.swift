@@ -31,7 +31,7 @@ struct MacProgressPanel: View {
       footer
     }
     .padding(EdgeInsets(top: 18, leading: 20, bottom: 16, trailing: 20))
-    .glassPanel(radius: PopoverWidth.radius, tint: 0.94)
+    .glassPanel(radius: PopoverWidth.radius)
     .shadow(color: .black.opacity(0.28), radius: 22, y: 10)
     .focusable()
     .focusEffectDisabled()

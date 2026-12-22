@@ -68,7 +68,7 @@ struct CodeFinderView: View {
         footerBar(active: active)
       }
       .frame(width: panelWidth, height: panelHeight)
-      .glassPanel(radius: Space.xl, tint: 0.92)
+      .glassPanel(radius: Space.xl)
     }
     .opacity(state.lifting ? 0 : 1)
     .allowsHitTesting(!state.lifting)

@@ -94,7 +94,7 @@ struct ModelPopover: View {
       footer(snapshot)
     }
     .frame(width: Self.width)
-    .background(PopoverSurface.fill)
+    .popoverSurface()
     .vimArea(.popover, dims: false)
     .onKeyPress(.downArrow) { step(1, in: ids) }
     .onKeyPress(.upArrow) { step(-1, in: ids) }

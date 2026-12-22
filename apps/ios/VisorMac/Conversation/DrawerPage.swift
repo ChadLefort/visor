@@ -101,7 +101,7 @@ struct DrawerHeader<Lead: View, Title: View, Actions: View>: View {
     .padding(.horizontal, DrawerLook.side)
     .padding(.vertical, Space.md)
     .frame(minHeight: DrawerLook.control + Space.md * 2)
-    .background(Palette.named("sidebar"))
+    .glassBand(Palette.named("sidebar"))
     .overlay(alignment: .bottom) { Rectangle().fill(Palette.border).frame(height: 1) }
   }
 }
@@ -145,7 +145,7 @@ struct DrawerToolStyle: ButtonStyle {
 }
 
 extension View {
-  func drawerSurface() -> some View { floatingPanel(radius: 22, fill: Palette.bg) }
+  func drawerSurface() -> some View { floatingPanel(radius: 22, fill: Palette.bg, over: .page) }
 
   func drawerPlacement() -> some View { modifier(DrawerPlacement()) }
 }
