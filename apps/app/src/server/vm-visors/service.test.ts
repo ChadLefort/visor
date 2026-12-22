@@ -1407,7 +1407,7 @@ const holdingWork =
 it('deletes a project’s VM with its chats, its password and the project’s choice of it', async () => {
   const { visors, vm, left, profile, stop } = await setup(holdingWork({}));
 
-  await visors.start(start('claude-opus-5-5'));
+  await begin(visors, start('claude-opus-5-5'));
   stop();
   await visors.deleteVm(PROJECT);
 
@@ -1430,7 +1430,7 @@ it('keeps a VM that holds uncommitted work, also in a worktree beside its copy',
   for (const [answer, refusal] of cases) {
     const { visors, vm, left } = await setup(answer);
 
-    await visors.start(start('claude-opus-5-5'));
+    await begin(visors, start('claude-opus-5-5'));
     await expect(visors.deleteVm(PROJECT)).rejects.toThrow(refusal);
 
     expect(vm.gone).toBe(false);
@@ -1445,7 +1445,7 @@ it('keeps a VM’s chats when devvm won’t delete it, or Visor can’t look ins
 
   refused.vm.refuses = 'This VM has commits that aren’t on this computer yet.';
 
-  for (const { visors } of [refused, locked]) await visors.start(start('claude-opus-5-5'));
+  for (const { visors } of [refused, locked]) await begin(visors, start('claude-opus-5-5'));
 
   await rm(vmPasswordPath(locked.profile, 'devvm-shop'));
 
