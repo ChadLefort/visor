@@ -3,8 +3,9 @@ import { afterEach, expect, test } from 'bun:test';
 import { ticketPath } from '@visor/shared/chats/ticket-path';
 
 import { openChat } from '../app/chat-driver.fixture';
+import { withJira } from '../app/screens.fixture';
 import { NO_BROWSER } from '../backend/backend.fixture';
-import { chatTicket, conversationFixture } from '../backend/conversation.fixture';
+import { chatTicket, conversationFixture, dashboardFixture } from '../backend/conversation.fixture';
 
 const available = (url: string) => ({ state: 'available', url });
 
@@ -65,10 +66,27 @@ test('the keyboard picks a link, the latest first and each once', async () => {
 
   await chat.press('k', { ctrl: true });
   await chat.press('b');
-  await chat.sees('Enter opens one in the browser');
+  await chat.sees('Enter opens one');
   await chat.type('two');
   await chat.enter();
   await chat.opened('https://b.example.test/two_(b)');
+});
+
+test("pull requests and tickets in a reply open in the CLI's own screens, and come back to your draft", async () => {
+  const text = `Fixes [the ticket](https://aperture.example.test/browse/PROJ-1) in [the pull](${PULL}).`;
+
+  chat = await ready(saying(text), undefined, dashboardFixture(), withJira);
+
+  await chat.type('Half a thought');
+  await chat.click('the pull');
+  await chat.sees('Screen of aperture/portals#12');
+  await chat.type('x');
+  await chat.press('ESCAPE');
+  await chat.click('the ticket');
+  await chat.sees('Log of PROJ-1 in Jira');
+  await chat.press('ESCAPE');
+  await chat.type(' and the rest');
+  await chat.sees('Half a thought and the rest');
 });
 
 test('says where the link goes when no browser opens', async () => {
@@ -90,7 +108,9 @@ test('/pr and /jira show only with something to open', async () => {
   await chat.type('/pr');
   await chat.sees('Open the pull request');
   await chat.enter();
-  await chat.opened('/github/aperture/portals/pull/12');
+  await chat.sees('Screen of aperture/portals#12');
+  await chat.press('ESCAPE');
+  await chat.sees('Reply to Visor...');
 
   await chat.type('/j');
   await chat.sees('/j');

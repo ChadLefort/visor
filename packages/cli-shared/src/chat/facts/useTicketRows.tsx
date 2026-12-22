@@ -11,9 +11,8 @@ import { GENERAL_SCOPE } from '@visor/shared/tasks/scopes';
 import { displayTime } from '@visor/shared/time/display-time';
 import type { ConversationTodo } from '@visor/shared/todos/todos';
 
-import { useBrowse } from '../backend/useBrowse';
+import { useOpenLink } from '../backend/useOpenLink';
 import { inTodoOrder, TODO_MARKS } from '../dock/todo-marks';
-import { pullPage } from '../links/pages';
 import { useChat } from '../screen/store';
 import type { PanelRow } from '../window/PanelList';
 import { StepMark } from './ChatHeader';
@@ -110,7 +109,7 @@ export const useChecklistRows = (todos: readonly ConversationTodo[]): PanelRow[]
 export const useResultRows = (ticket: Ticket): PanelRow[] => {
   const hex = useHex();
   const open = useChat((state) => state.open);
-  const browse = useBrowse();
+  const openLink = useOpenLink();
 
   if (!ticket.results.length) {
     return [{ id: 'no-results', start: <Entry title="No stage results yet." color="muted" /> }];
@@ -140,7 +139,7 @@ export const useResultRows = (ticket: Ticket): PanelRow[] => {
               {
                 id: `part-${pull.url}`,
                 start: <Entry mark=" " title={`Finished part: pull request #${pull.number}`} />,
-                run: () => browse(pullPage(pull.url)),
+                run: () => openLink(pull.url),
               },
             ]
           : []),

@@ -1,6 +1,6 @@
 import { isTicketKey } from '../tasks/local-tasks';
 import type { LocalTask } from '../tasks/local-tasks';
-import { isChat } from './ticket';
+import { isChat, worksInVm } from './ticket';
 import type { Ticket } from './ticket';
 
 const TITLE_LIMIT = 60;
@@ -19,11 +19,28 @@ const removeName = (ticket: Pick<Ticket, 'key' | 'kind' | 'summary'>) => {
 export const removeTitle = (ticket: Pick<Ticket, 'key' | 'kind' | 'summary'>) =>
   isChat(ticket) ? 'this chat' : removeName(ticket);
 
-export const removeNote = (ticket: Pick<Ticket, 'key' | 'kind' | 'summary' | 'source'>) => {
+type Worked = Pick<Ticket, 'workspace' | 'workspaceMode'>;
+
+const worksInVmWorktree = (ticket: Worked) =>
+  ticket.workspaceMode === 'worktree' && worksInVm(ticket);
+
+const whatStays = (ticket: Worked) =>
+  worksInVmWorktree(ticket)
+    ? 'If its worktree has its own VM and no other chat uses it, both go too, and its commits stay in a branch on this computer'
+    : 'Its files, worktree and branch stay on disk';
+
+export const whatStaysOf = (tickets: readonly Worked[]) =>
+  tickets.some(worksInVmWorktree)
+    ? 'A worktree with its own VM goes with its last chat, and its commits stay in a branch on this computer. Other files, worktrees and branches stay on disk'
+    : 'Their files, worktrees and branches stay on disk';
+
+export const removeNote = (
+  ticket: Pick<Ticket, 'key' | 'kind' | 'summary' | 'source'> & Worked,
+) => {
   const name = isChat(ticket) ? `“${ticket.summary}”` : removeName(ticket);
   const jira = ticket.source === 'jira' ? ', and Jira is not changed' : '';
 
-  return `Visor stops and ${name} leaves the list. Its artifacts are deleted. Its files, worktree and branch stay on disk${jira}.`;
+  return `Visor stops and ${name} leaves the list. Its artifacts are deleted. ${whatStays(ticket)}${jira}.`;
 };
 
 export const removeLabel = (ticket: Pick<Ticket, 'source'>) =>

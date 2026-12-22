@@ -1,17 +1,17 @@
 import { spinnerAt, useFrame } from '@visor/cli-shared/components/frames';
 import { useHex } from '@visor/cli-shared/theme/colors';
+import { VM_SETUP_WORDS } from '@visor/shared/vms/vm-setup';
 
 import type { Connection } from '../backend/live';
 import { editHints } from '../conversation/conversation-hints';
 import { Editing } from '../conversation/Editing';
 import { cancelMove, holdsEditor } from '../conversation/interrupt';
+import { useVmDoing } from '../facts/vms';
 import { Hints } from '../keys/Hints';
 import { usePaneHints, usePaneMoves } from '../keys/keys';
 import type { ChatLayout } from '../screen/layout';
 import { useChat } from '../screen/store';
 import { useDrawn } from '../screen/useDrawn';
-import { recentGroups } from '../sidebar/chat-groups';
-import type { ChatGroup } from '../sidebar/chat-groups';
 import type { ChatPlace } from '../sidebar/place';
 import type { Editor } from '../window/editor';
 import { useTodoEditor } from '../work/useTodoEditor';
@@ -22,10 +22,12 @@ import { Welcome } from './Welcome';
 import { whereName } from './where';
 
 const WIDTH = 104;
-const RECENT = 5;
 
-const Starting = ({ content }: { content: string }) => {
+type StartingProps = { content: string; setupKey: string | undefined };
+
+const Starting = ({ content, setupKey }: StartingProps) => {
   const hex = useHex();
+  const doing = useVmDoing(setupKey);
   const spinner = spinnerAt(useFrame());
 
   return (
@@ -35,7 +37,7 @@ const Starting = ({ content }: { content: string }) => {
       </text>
       <text fg={hex.muted}>
         <span fg={hex.info}>{spinner}</span>
-        {'  Starting the chat...'}
+        {`  ${doing && doing !== 'stopped' ? VM_SETUP_WORDS[doing] : 'Starting the chat...'}`}
       </text>
     </box>
   );
@@ -66,32 +68,31 @@ const StartEditing = ({ layout, width }: { layout: ChatLayout; width: number }) 
 
 type StartScreenProps = {
   place: ChatPlace;
-  groups: readonly ChatGroup[];
   connection: Connection;
   layout: ChatLayout;
   leave: () => void;
 };
 
-export const StartScreen = ({ place, groups, connection, layout, leave }: StartScreenProps) => {
+export const StartScreen = ({ place, connection, layout, leave }: StartScreenProps) => {
   const chat = useNewChat(place);
   const editing = useChat((state) => state.editing !== undefined);
 
-  const recent = recentGroups(groups, RECENT);
+  useDrawn({});
 
-  useDrawn({ recent: recent.length > 0 });
-
-  if (chat.starting !== undefined) return <Starting content={chat.starting} />;
+  if (chat.starting) {
+    return <Starting content={chat.starting.shown} setupKey={chat.starting.setupKey} />;
+  }
 
   const { tall } = layout;
   const width = Math.min(WIDTH, layout.columnWidth);
 
   return (
     <box flexDirection="column" flexGrow={1} alignItems="center">
-      <Welcome project={whereName(chat.where, place)} {...{ connection, recent, width, tall }} />
+      <Welcome project={whereName(chat.where, place)} {...{ connection, width, tall }} />
       {editing ? (
         <StartEditing layout={layout} width={width} />
       ) : (
-        <StartComposer {...{ place, chat, width, tall, leave }} hasRecent={recent.length > 0} />
+        <StartComposer {...{ place, chat, width, tall, leave }} />
       )}
       <StartPickers place={place} chat={chat} />
     </box>

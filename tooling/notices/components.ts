@@ -427,6 +427,16 @@ export const fetchedOnUse = (): Fetched[] =>
     flags: [flag('unusual', VOICE_LICENSES[voice.id].why)],
   }));
 
+export const INSTALLED_SEPARATELY = [
+  {
+    name: 'devvm',
+    source: 'https://github.com/devvmhq/devvm',
+    license: 'MIT',
+    copyright: 'Copyright (c) 2026 w3cj',
+    use: 'Makes and runs the Linux VMs that Visor works in.',
+  },
+];
+
 export const desktopComponents = (root: string) => [
   bunRuntime(root),
   ...desktopRuntime(root),

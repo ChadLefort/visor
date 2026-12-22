@@ -29,7 +29,7 @@ Visor shows **Connected** with the visible system count and expiry date, and kee
 
 Switch between **Systems** and **Containers** in the **Servers** view on desktop, web and iPhone:
 
-- **Systems** shows each host's status, uptime, OS, a CPU sparkline with peak (**1 hour**, **24 hours** or **1 week**), CPU/memory/disk meters (yellow at 80%, red at 90%), network traffic, temperature, container count and any unhealthy container callouts. A banner above the cards links to any down system, disk at 80% or higher, or unhealthy container, and **Open Beszel** opens the hub.
+- **Systems** shows each host's status, uptime, OS, network traffic, temperature and container count, and calls out unhealthy containers. A CPU sparkline covers **1 hour**, **24 hours** or **1 week**, with its peak. The CPU, memory and disk meters turn yellow at 80% and red at 90%. A banner above the cards links to any down system, disk at 80% or higher, or unhealthy container, and **Open Beszel** opens the hub.
 - **Containers** lists every Docker or Podman container across your hosts with search, host filtering, quick filters (**Unhealthy**, **Updates**, **Stopped**) and sorting by CPU, memory, network, name or uptime.
 
 Click a system card to open its detail page:
@@ -40,9 +40,9 @@ Click a system card to open its detail page:
 
 Click or tap any container to open its inspector:
 
-- **Metrics**: per-container CPU, memory and network history over **1 hour** to **30 days**.
-- **Logs**: searchable recent container stdout/stderr from Beszel (requires `CONTAINER_DETAILS` enabled on the hub, which is Beszel's default).
-- **Inspect**: structured runtime state, restart policy, Docker Compose project/service, ports, networks and mounts. Environment variables are never shown.
+- **Metrics.** Per-container CPU, memory and network history over **1 hour** to **30 days**.
+- **Logs.** Searchable recent container stdout/stderr from Beszel (requires `CONTAINER_DETAILS` enabled on the hub, which is Beszel's default).
+- **Inspect.** Structured runtime state, restart policy, Docker Compose project/service, ports, networks and mounts. Environment variables are never shown.
 
 ## Needs you
 

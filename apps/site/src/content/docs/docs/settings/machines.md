@@ -36,7 +36,7 @@ Logs rotate past 10 MB, keeping one backup (`backend.log.1`). The default level 
 
 ## Change or recover the password
 
-Change your password in Settings, Account with the current password. This signs out every other session, forgets browsers trusted to skip two-factor codes and removes every [MCP client](/docs/using/agent-tools/#let-a-harness-in), while keeping device sign-in.
+Change your password in Settings, Account with the current password. This signs out every other session, forgets browsers trusted to skip two-factor codes and removes every [MCP client](/docs/using/agent-tools/#let-another-agent-in), while keeping device sign-in.
 
 To recover access after a forgotten password, a lost authenticator, a broken single sign-on provider or a passkey lockout, work on the machine Visor runs on:
 

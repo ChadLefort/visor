@@ -44,6 +44,7 @@ import { Editing } from './Editing';
 import { stopAction } from './interrupt';
 import type { InterruptOptions } from './interrupt';
 import { Overlays } from './Overlays';
+import { Unopened } from './Unopened';
 import { useConversationKeys } from './useConversationKeys';
 import { useDockLists } from './useDockLists';
 import { useEarlierMessages } from './useEarlierMessages';
@@ -259,8 +260,7 @@ const OpenConversation = ({ connection, layout, leave, ...props }: OpenConversat
 type ConversationScreenProps = { chat: string; layout: ChatLayout; leave: () => void };
 
 export const ConversationScreen = ({ chat, layout, leave }: ConversationScreenProps) => {
-  const hex = useHex();
-  const { conversation, connection } = useLiveConversation(chat);
+  const { conversation, connection, reconnect } = useLiveConversation(chat);
 
   if (conversation) {
     return (
@@ -274,10 +274,12 @@ export const ConversationScreen = ({ chat, layout, leave }: ConversationScreenPr
   }
 
   return (
-    <box flexGrow={1} alignItems="center" justifyContent="center">
-      <text fg={connection.error ? hex.error : hex.muted} wrapMode="word">
-        {connection.error ?? 'Opening the chat...'}
-      </text>
-    </box>
+    <Unopened
+      key={chat}
+      chat={chat}
+      connection={connection}
+      layout={layout}
+      reconnect={reconnect}
+    />
   );
 };

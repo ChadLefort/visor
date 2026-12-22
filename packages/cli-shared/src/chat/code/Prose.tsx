@@ -1,6 +1,6 @@
 import { useHex } from '@visor/cli-shared/theme/colors';
 
-import { useLinkPress } from '../backend/useBrowse';
+import { useLinkPress } from '../backend/useOpenLink';
 import { useCodeColors } from './useCodeColors';
 
 type ProseProps = {

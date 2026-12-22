@@ -15,8 +15,10 @@ import { join } from 'node:path';
 import { singleQuote } from '@visor/shared/terminal/shell-quote';
 import { execa } from 'execa';
 
+import type { VmPlan } from '../provider';
+import { saveRouting } from '../proxy/proxy';
 import { savedMode } from '../workspaces/saved-mode';
-import { prepareVm, removeOwnVm, vmFolderOf } from './vm-workspace';
+import { prepareVm, removeOwnVm, serveSupport, vmFolderOf, vmPlanOf } from './vm-workspace';
 
 let root = '';
 let worktree = '';
@@ -42,11 +44,12 @@ beforeEach(async () => {
   const made = singleQuote(join(root, 'vms'));
 
   await script('devvm', [
+    `echo "$*" >> ${singleQuote(join(root, 'calls'))}`,
     'case "$1" in',
     '  ls)',
-    `    entries=$(sed 's/.*/{"name":"devvm-fake","folder":"&","status":"Running"}/' ${made} | paste -sd, -)`,
+    `    entries=$(sed 's/.*/{"name":"devvm-fake","folder":"&","status":"Running","image":"base"}/' ${made} | paste -sd, -)`,
     `    printf '{"vms":[%s]}' "$entries" ;;`,
-    `  --no-input) pwd -P >> ${made} ;;`,
+    `  --here) pwd -P >> ${made} ;;`,
     `  rm) grep -vxF "$(pwd -P)" ${made} > ${made}.next; mv ${made}.next ${made} ;;`,
     'esac',
   ]);
@@ -60,8 +63,8 @@ afterEach(async () => {
 });
 
 it("a worktree's own VM is made once and goes with it, even after devvm already removed it", async () => {
-  await prepareVm(worktree);
-  await prepareVm(worktree);
+  await prepareVm({}, worktree);
+  await prepareVm({}, worktree);
 
   expect(await vms()).toEqual([worktree]);
   expect(await savedMode(worktree)).toBe('vm');
@@ -79,8 +82,8 @@ it('a chosen VM is found through a symlink, kept when prepared again and left al
 
   await writeFile(join(root, 'vms'), `${shared}\n`);
   await symlink(shared, link);
-  await prepareVm(worktree, link);
-  await prepareVm(worktree);
+  await prepareVm({}, worktree, { vm: link });
+  await prepareVm({}, worktree);
 
   expect(await vmFolderOf(worktree)).toBe(shared);
 
@@ -92,10 +95,10 @@ it('a chosen VM that is gone or mounts another folder is refused, and nothing is
   const other = join(root, 'other');
 
   await mkdir(other);
-  await expect(prepareVm(worktree, other)).rejects.toThrow('No VM belongs to');
+  await expect(prepareVm({}, worktree, { vm: other })).rejects.toThrow('No VM belongs to');
 
   await writeFile(join(root, 'vms'), `${other}\n`);
-  await expect(prepareVm(worktree, other)).rejects.toThrow("that VM can't see it");
+  await expect(prepareVm({}, worktree, { vm: other })).rejects.toThrow("that VM can't see it");
 
   expect(await vms()).toEqual([other]);
   expect(await savedMode(worktree)).toBeUndefined();
@@ -106,7 +109,7 @@ it('a failed install in the VM shows what the package manager said', async () =>
   await writeFile(join(worktree, 'package-lock.json'), '{}');
   await script('ssh', ["echo 'npm error lock file is out of date' >&2", 'exit 1']);
 
-  await expect(prepareVm(worktree)).rejects.toThrow(
+  await expect(prepareVm({}, worktree)).rejects.toThrow(
     'npm ci failed:\nnpm error lock file is out of date',
   );
 });
@@ -120,13 +123,162 @@ it('a worktree whose VM was made but never became ready still removes it', async
   );
   await chmod(join(root, 'bin', 'devvm-works'), 0o755);
   await script('devvm', [
-    `[ "$1" = --no-input ] && { pwd -P >> ${made}; echo 'the VM never answered' >&2; exit 1; }`,
+    `[ "$1" = --here ] && { pwd -P >> ${made}; echo 'the VM never answered' >&2; exit 1; }`,
     'exec "$0-works" "$@"',
   ]);
 
-  await expect(prepareVm(worktree)).rejects.toThrow('the VM never answered');
+  await expect(prepareVm({}, worktree)).rejects.toThrow('the VM never answered');
   expect(await vms()).toEqual([worktree]);
 
   await removeOwnVm(worktree);
   expect(await vms()).toEqual([]);
+});
+
+const inVm = () =>
+  script('ssh', [
+    'for remote; do :; done',
+    String.raw`exec bash -c "setsid() { [ \"\$1\" = -- ] && shift; \"\$@\"; }; export -f setsid; $remote"`,
+  ]);
+
+const written = async (name: string) =>
+  (await readFile(join(root, name), 'utf8').catch(() => '')).split('\n').filter(Boolean);
+
+const stack = (overrides: Partial<VmPlan> = {}) => {
+  const log = singleQuote(join(root, 'log'));
+
+  const plan: VmPlan = {
+    layers: ['docker'],
+    memory: 10,
+    hosts: ['images.example.com'],
+    env: { STACK: 'shop' },
+    ports: ['auth'],
+    support: ({ auth }) => ['sh', '-c', `echo "support ${auth ?? 'unpublished'}" >> ${log}`],
+    restore: {
+      dump: ['sh', '-c', 'echo "rows of $OWNER"'],
+      env: { OWNER: 'ada' },
+      load: ['sh', '-c', `cat >> ${log}`],
+      source: 'your local database',
+    },
+    initialize: ['sh', '-c', `echo "set up $STACK" >> ${log}`],
+    refresh: ['sh', '-c', `echo refreshed >> ${log}`],
+    launches: () => [],
+    ...overrides,
+  };
+
+  return { vm: () => plan };
+};
+
+it("a project's plan makes its VM and sets up its data once, and each start serves it at new ports", async () => {
+  await inVm();
+
+  const provider = stack();
+
+  await prepareVm(provider, worktree);
+  await prepareVm(provider, worktree);
+
+  expect(await written('log')).toEqual(['support unpublished', 'rows of ada', 'set up shop']);
+
+  const calls = await written('calls');
+
+  expect(calls.find((call) => call.startsWith('--here'))).toContain('--memory 10');
+  expect(calls).toContain('layer add docker --force --no-input');
+  expect(calls).toContain('network allow images.example.com --no-input');
+
+  const plan = await vmPlanOf(provider, worktree);
+
+  if (!plan) throw new Error('The worktree has its own VM, so its plan applies.');
+
+  await serveSupport(provider, worktree, plan, { auth: 4310 });
+
+  expect((await written('log')).slice(3)).toEqual(['support 4310', 'refreshed']);
+  expect(await written('calls')).toContain('ports add 4310 --no-input');
+});
+
+it("a clone gets the plan's untracked files and says how far it is, then serves itself from inside", async () => {
+  await inVm();
+  await saveRouting(worktree, 'ticket');
+
+  const provider = stack({ setupFiles: ['accounts.env', 'missing.env'] });
+  const steps: string[] = [];
+
+  await writeFile(join(worktree, 'accounts.env'), 'ADMIN=ada');
+  await prepareVm(provider, worktree, { clone: true, onStep: (step) => steps.push(step) });
+
+  expect(steps).toEqual(['packages', 'services', 'data']);
+  expect(await written('calls')).toContain(
+    '--here --no-input --network allowlist --ports none --layers docker --memory 10 --clone',
+  );
+  expect(await readFile(join(worktree, 'accounts.env'), 'utf8')).toBe('ADMIN=ada');
+
+  await rm(join(worktree, '.git', 'managed-vm.json'));
+  expect(await savedMode(worktree)).toBeUndefined();
+
+  const plan = await vmPlanOf(provider, worktree);
+
+  if (!plan) throw new Error('The visor inside the VM serves the project by its plan.');
+
+  const before = await written('calls');
+
+  await serveSupport(provider, worktree, plan, { auth: 4310 });
+
+  expect((await written('log')).slice(-2)).toEqual(['support 4310', 'refreshed']);
+  expect(await written('calls')).toEqual(before);
+});
+
+it('a worktree of a project that uses Playwright can download its browsers in its own VM', async () => {
+  await writeFile(join(worktree, 'package.json'), '{}');
+  await writeFile(join(worktree, 'package-lock.json'), '{"packages":{"playwright-core":{}}}');
+  await script('ssh', ['exit 0']);
+  await prepareVm({}, worktree);
+
+  expect((await written('calls')).find((call) => call.startsWith('network allow'))).toContain(
+    'cdn.playwright.dev',
+  );
+});
+
+it('a VM deleted by hand is made and set up again by the next prepare', async () => {
+  await inVm();
+  await prepareVm(stack(), worktree);
+  await writeFile(join(root, 'vms'), '');
+  await prepareVm(stack(), worktree);
+
+  expect((await written('log')).filter((line) => line === 'set up shop')).toHaveLength(2);
+});
+
+it('a worktree with a plan gets its own VM even when a shared one is chosen', async () => {
+  const shared = join(root, 'trees');
+
+  await inVm();
+  await writeFile(join(root, 'vms'), `${shared}\n`);
+
+  expect((await prepareVm(stack(), worktree, { vm: shared })).shared).toBeUndefined();
+  expect(await vms()).toEqual([shared, worktree]);
+});
+
+it('data that could not be copied says why, and the next prepare copies it again', async () => {
+  await inVm();
+
+  const broken = stack({
+    restore: {
+      dump: ['sh', '-c', 'echo half; echo "connection refused for hunter2-secret" >&2; exit 1'],
+      env: { PGPASSWORD: 'hunter2-secret' },
+      load: ['cat'],
+      source: 'your local database',
+    },
+  });
+
+  const failure = await prepareVm(broken, worktree).then(() => '', String);
+
+  expect(failure).toContain("Couldn't copy your local database into the VM.");
+  expect(failure).toContain('connection refused');
+  expect(failure).not.toContain('hunter2-secret');
+
+  await prepareVm(stack(), worktree);
+
+  expect(await written('log')).toEqual([
+    'support unpublished',
+    'support unpublished',
+    'rows of ada',
+    'set up shop',
+  ]);
 });

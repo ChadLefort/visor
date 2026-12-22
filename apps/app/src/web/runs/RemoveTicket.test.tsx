@@ -5,6 +5,7 @@ import { screen, waitFor } from '@testing-library/react';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { dashboard, generalTicket } from '@visor/shared/home/dashboard.fixture';
 import { Toasts } from '@visor/ui/toasts/Toasts';
+import { useState } from 'react';
 
 import { renderWebComponent } from '~/web/testing/render.fixture';
 
@@ -48,6 +49,36 @@ test('a Remove that leaves dev servers running says so in the dialog, and the ne
   await waitFor(() => expect(onRemoved).toHaveBeenCalledWith('chat-1'));
   expect(onOpenChange).toHaveBeenCalledWith(false);
   expect(requests).toHaveLength(2);
+});
+
+test('a refusal is gone when the dialog opens again', async () => {
+  const Reopened = () => {
+    const [open, setOpen] = useState(true);
+
+    return (
+      <>
+        <button type="button" onClick={() => setOpen(true)}>
+          Open again
+        </button>
+        <RemoveTicket ticket={chat} isOpen={open} onOpenChange={setOpen} />
+      </>
+    );
+  };
+
+  const { user } = await renderWebComponent(<Reopened />, {
+    handleRequest: (request) =>
+      new URL(request.url).pathname === '/api/tickets/chat-1/remove'
+        ? Response.json({ error: refusal, code: 'managed-conflict' }, { status: 409 })
+        : Response.json({}),
+  });
+
+  await user.click(await screen.findByRole('button', { name: 'Remove' }));
+  await screen.findByText(refusal);
+  await user.click(screen.getByRole('button', { name: 'Cancel' }));
+  await user.click(await screen.findByRole('button', { name: 'Open again' }));
+
+  expect(await screen.findByRole('button', { name: 'Remove' })).toBeTruthy();
+  expect(screen.queryByText(refusal)).toBeNull();
 });
 
 const orchestrator: Ticket = {

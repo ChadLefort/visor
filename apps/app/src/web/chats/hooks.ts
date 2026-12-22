@@ -5,6 +5,8 @@ import type { ImageAttachment } from '@visor/shared/images/attachments';
 import type { AgentSettings } from '@visor/shared/models/model-options';
 import type { PlanningSource } from '@visor/shared/todos/planning';
 import { call } from '@visor/ui/api';
+import { toast } from '@visor/ui/toasts/toast';
+import { useEffect, useRef } from 'react';
 
 import { ARCHIVED_KEY } from '~/web/archive/archive';
 import { CALENDAR_KEY } from '~/web/calendar/hooks';
@@ -13,6 +15,7 @@ import { refreshDashboard } from '~/web/data/update-dashboard';
 import { invalidatePlanning } from '~/web/planning/queries';
 import type { DashboardSearch } from '~/web/router/search';
 import { useWorkspaceSearch } from '~/web/router/workspace-state';
+import { VMS_KEY } from '~/web/vms/hooks';
 
 export type NewChat = {
   content: string;
@@ -20,6 +23,7 @@ export type NewChat = {
   fileMentions?: FileMention[];
   folder?: string;
   mode: 'folder' | 'worktree';
+  vm?: string | null;
   agent?: AgentSettings;
   links?: {
     linkedTicket?: { key: string };
@@ -33,22 +37,40 @@ export type NewChat = {
   sideOf?: string;
 };
 
+type Creating = { input: NewChat; giveBack?: () => void };
+
 export const useCreateChat = (onCreated: (key: string) => void) => {
   const client = useQueryClient();
+  const showing = useRef(false);
+
+  useEffect(() => {
+    showing.current = true;
+
+    return () => {
+      showing.current = false;
+    };
+  }, []);
 
   return useMutation({
     retry: false,
-    mutationFn: (input: NewChat) => call(conversations.chats.$post({ json: input })),
-    onSuccess: async (chat, input) => {
+    mutationFn: ({ input }: Creating) => call(conversations.chats.$post({ json: input })),
+    onSuccess: async (chat, { input }) => {
       // A new item opens at once, so the sidebar reads it now rather than at the next tick.
       void refreshDashboard(client);
+
+      if (chat.vm) void client.invalidateQueries({ queryKey: VMS_KEY });
 
       if (input.planningSource) {
         await invalidatePlanning(client);
         void client.invalidateQueries({ queryKey: CALENDAR_KEY });
       }
 
-      onCreated(chat.key);
+      if (showing.current) onCreated(chat.key);
+    },
+    onError: (error, { giveBack }) => {
+      giveBack?.();
+
+      if (!showing.current) toast.error("Couldn't start your chat", { error });
     },
   });
 };

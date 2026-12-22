@@ -1,0 +1,122 @@
+import { afterEach, beforeEach, expect, it } from 'bun:test';
+import { chmod, mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { eventually } from '@visor/testing/eventually.fixture';
+
+import { openGuest } from './guest';
+import type { OpenOptions } from './guest';
+
+const FOLDER = '/work/shop';
+const { PATH, VISOR_CLI_PATH } = process.env;
+
+let root: string;
+
+const command = async (name: string, script: string) => {
+  const path = join(root, name);
+
+  await Bun.write(path, script);
+  await chmod(path, 0o755);
+
+  return path;
+};
+
+beforeEach(async () => {
+  root = await mkdtemp(join(tmpdir(), 'visor-guest-'));
+
+  await command(
+    'ssh',
+    `#!${process.execPath}
+const forwarded = process.argv.find((each) => each.startsWith('127.0.0.1:'));
+if (forwarded) {
+  Bun.serve({ port: Number(forwarded.split(':')[1]), hostname: '127.0.0.1', fetch: () => new Response('', { status: 401 }) });
+  await Bun.write('${root}/tunnel', String(process.pid));
+}
+`,
+  );
+
+  process.env.PATH = `${root}:${PATH}`;
+});
+
+afterEach(async () => {
+  process.env.PATH = PATH;
+
+  if (VISOR_CLI_PATH === undefined) delete process.env.VISOR_CLI_PATH;
+  else process.env.VISOR_CLI_PATH = VISOR_CLI_PATH;
+
+  await rm(root, { recursive: true, force: true });
+});
+
+const listing = async (vms: object[]) => {
+  process.env.VISOR_CLI_PATH = await command(
+    'visor',
+    `#!/bin/sh\ncat > /dev/null\necho "$*" >> '${root}/asked'\necho '${JSON.stringify({ ok: true, result: vms })}'\n`,
+  );
+};
+
+const options = (): OpenOptions => ({
+  profile: join(root, 'profile'),
+  visor: {
+    get: async () => ({ path: join(root, 'ssh'), version: '1' }),
+    held: async () => ({ path: join(root, 'ssh'), version: '1' }),
+    found: async () => {},
+  },
+  onStep: () => {},
+  makes: true,
+  starts: true,
+  ports: async () => ({ min: 3960, max: 3999 }),
+  capabilities: async () => ({ status: 'missing' }),
+  signal: new AbortController().signal,
+});
+
+const alive = (pid: number) => {
+  try {
+    return process.kill(pid, 0);
+  } catch {
+    return false;
+  }
+};
+
+it('closes the tunnel to a VM that it can’t sign in to', async () => {
+  await listing([
+    {
+      name: 'devvm-shop',
+      folder: FOLDER,
+      running: true,
+      clone: false,
+      network: 'internet',
+      image: 'base',
+      desktop: false,
+    },
+  ]);
+
+  await expect(openGuest(FOLDER, options())).rejects.toThrow("this computer didn't set up");
+
+  const pid = Number(await Bun.file(join(root, 'tunnel')).text());
+
+  expect(pid).toBeGreaterThan(0);
+  await eventually(() => !alive(pid));
+});
+
+it('makes no VM when there is no copy of Visor to put in it', async () => {
+  await listing([]);
+
+  const { visor, ...rest } = options();
+
+  const found = async () => {
+    throw new Error('this build has none');
+  };
+
+  await expect(openGuest(FOLDER, { ...rest, visor: { ...visor, found } })).rejects.toThrow(
+    'this build has none',
+  );
+  expect(await Bun.file(join(root, 'asked')).text()).toBe('vm list\n');
+});
+
+it('makes no VM with a visor that can’t give one its own copy', async () => {
+  await listing([]);
+
+  await expect(openGuest(FOLDER, options())).rejects.toThrow('Update your Visor CLI');
+  expect(await Bun.file(join(root, 'asked')).text()).toBe('vm list\n');
+});

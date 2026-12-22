@@ -1,4 +1,5 @@
 import type { FileDiffMetadata } from '@pierre/diffs';
+import { pathInVm } from '@visor/shared/vms/in-vm';
 import { errorText } from '@visor/ui/api';
 import {
   ArrowRightLeft,
@@ -77,7 +78,7 @@ export const BranchDetails = ({ ticketKey, path, branch }: BranchDetailsProps) =
         </DetailRow>
       )}
       <DetailRow icon={FolderGit2} label="Directory" tone="folder">
-        <span className="status-mono">{path}</span>
+        <span className="status-mono">{pathInVm(path)}</span>
       </DetailRow>
       <DetailRow icon={FilePen} label="Uncommitted">
         <ChangeCounts diff={working} />

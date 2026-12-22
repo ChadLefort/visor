@@ -79,6 +79,7 @@ For contributors: [contributor docs](docs/internal/README.md), [design](DESIGN.m
 
 - [Pi](https://github.com/earendil-works/pi) and [Pi Durable](https://github.com/earendil-works/pi/tree/main/packages/durable) by Mario Zechner and Earendil (MIT).
 - [Electrobun](https://electrobun.dev), [TanStack Start](https://tanstack.com/start), [React Aria](https://react-spectrum.adobe.com/react-aria/) and [Bun](https://bun.sh).
+- [devvm](https://devvm.dev) by [w3cj](https://github.com/w3cj) (MIT) for VMs, which you install separately.
 
 Third-party licenses ship with each download and are summarized in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 

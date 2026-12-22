@@ -65,6 +65,23 @@ test('makes a Pi session and shows the command that opens it', async () => {
   await gone('Session ready');
 });
 
+test('a chat in a VM offers no fork', async () => {
+  const ticket: ConversationSnapshot['ticket'] = {
+    ...chatTicket,
+    repository: '/work/test-chambers',
+    workspace: '/in-vm/work/test-chambers',
+    vm: '/work/test-chambers',
+  };
+
+  chat = await openChat(conversationFixture({ ticket }), {});
+  await chat.sees('Fix the login redirect');
+  await chat.type('/');
+  await chat.sees('Show the diff');
+  await chat.type('fork');
+  await chat.gone('Show the diff');
+  await chat.gone('Fork this conversation to Pi');
+});
+
 test('asks for the same session again after a failure', async () => {
   const { allow, click, enter, refuse, sees, sentAll } = await openFork(answers);
 

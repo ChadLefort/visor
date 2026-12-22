@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import { closeSync, existsSync, openSync } from 'node:fs';
 import { mkdir, readFile, rm } from 'node:fs/promises';
 import { networkInterfaces } from 'node:os';
-import { dirname } from 'node:path';
+import { basename, dirname } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 import { sharedStatePath } from '@visor/cli-shared/cli/state';
@@ -16,12 +16,14 @@ import {
   readProcessOwner,
 } from '@visor/cli-shared/process/process-owner';
 import type { ProcessOwner as Owner } from '@visor/cli-shared/process/process-owner';
+import { forwardPorts, vmExec } from '@visor/cli-shared/vms/devvm';
 import type { ManagedRequest } from '@visor/shared/cli/managed-protocol';
 import { ManagedEndpointSchema } from '@visor/shared/cli/managed-services';
 import type {
   ManagedEndpoint as Endpoint,
   ManagedPhone as PhoneEndpoint,
 } from '@visor/shared/cli/managed-services';
+import { MANAGED_PORTS } from '@visor/shared/network';
 import { z } from 'zod';
 
 import { runContainer } from '../containers/run';
@@ -41,7 +43,7 @@ import {
   writeRoutes,
 } from '../proxy/proxy';
 import type { ProxyProbe, Routing } from '../proxy/proxy';
-import { vmFolderOf, vmLaunch } from '../vms/vm-workspace';
+import { serveSupport, vmFolderOf, vmLaunch, vmPlanOf } from '../vms/vm-workspace';
 import { workspaceFiles } from '../workspace-files';
 import type { WorkspaceFiles } from '../workspace-files';
 import { savedMode } from './saved-mode';
@@ -124,9 +126,16 @@ const signalGroup = (system: ServiceSystem, pid: number, signal: NodeJS.Signals)
 const StateSchema = z.object({
   services: z.array(RecordedSchema),
   phone: z.array(RecordedSchema).optional(),
+  support: z.record(z.string(), z.number().int()).optional(),
 });
 
 type State = z.infer<typeof StateSchema>;
+
+const portsOf = ({ services, phone = [], support = {} }: State) => [
+  ...services.map(({ port }) => port),
+  ...phone.map(({ port }) => port),
+  ...Object.values(support),
+];
 
 const reservationSchema = z.object({
   workspace: z.string(),
@@ -146,6 +155,58 @@ const readState = async (files: WorkspaceFiles): Promise<State | undefined> =>
     (text) => StateSchema.parse(JSON.parse(text)),
     () => undefined,
   );
+
+const VM_STATE = 'cat "$(git rev-parse --absolute-git-dir)/$1"';
+
+const readVmState = async (workspace: string, files: WorkspaceFiles) => {
+  const folder = await vmFolderOf(workspace);
+
+  if (!folder) throw new ManagedError(`${workspace} doesn't run in a VM.`);
+
+  const { stdout, exitCode } = await vmExec(
+    folder,
+    folder,
+    ['sh', '-c', VM_STATE, 'state', basename(files.state)],
+    { capture: true },
+  );
+
+  return exitCode === 0 ? StateSchema.parse(JSON.parse(stdout)) : { services: [] };
+};
+
+// oxlint-disable-next-line visor/comments -- the VM writes this state, so its ports are checked and its names worked out here
+export const publish = async (
+  provider: ManagedProvider,
+  { workspace, portRange }: ManagedRequest<'publish'>,
+  system = localSystem,
+) => {
+  const state = await readVmState(workspace, await workspaceFiles(workspace));
+  const ports = portsOf(state);
+  const outside = ports.filter((port) => port < portRange.min || port > portRange.max);
+
+  if (outside.length) {
+    throw new ManagedError(
+      `${workspace}'s VM asked for ports outside ${portRange.min}–${portRange.max}: ${outside.join(', ')}.`,
+    );
+  }
+
+  await removeRoutes(workspace);
+
+  if (!state.services.length) return { services: [] };
+
+  const routing = await saveRouting(workspace);
+
+  const services = state.services.map(({ service, port }) => ({
+    service,
+    port,
+    origin: serviceOrigin(provider, routing, service, port),
+  }));
+
+  await forwardPorts(workspace, ports);
+  await ensureProxy(system.run);
+  await awaitRoutes(await writeRoutes(routing, services), system.run, system.proxy);
+
+  return { services };
+};
 
 export const describeWorkspace = async (workspace: string) => {
   const saved = await savedMode(workspace);
@@ -531,6 +592,22 @@ const proxied = async (system: ServiceSystem, routing: Routing) => {
   }
 };
 
+const launchesOf = async (
+  provider: ManagedProvider,
+  workspace: string,
+  endpoints: Endpoint[],
+  { support = {} }: Pick<State, 'support'>,
+) => {
+  const plan = await vmPlanOf(provider, workspace);
+
+  return plan
+    ? (await plan.launches(endpoints, support)).map((launch) => ({
+        ...launch,
+        env: { ...plan.env, ...launch.env },
+      }))
+    : provider.launches(workspace, endpoints);
+};
+
 const launchMissing = async (
   system: ServiceSystem,
   provider: ManagedProvider,
@@ -540,30 +617,44 @@ const launchMissing = async (
   state: State,
   missing: string[],
 ) => {
-  const range = input.portRange ?? { min: 3000, max: 3999 };
+  const range = input.portRange ?? MANAGED_PORTS;
   const self = await system.owner(process.pid);
   const kept = [...state.services, ...(state.phone ?? [])];
+  const plan = await vmPlanOf(provider, input.workspace);
+  const support = state.support ? [] : (plan?.ports ?? []);
   let added: Endpoint[] = [];
 
   await reserve(system, input.workspace, async (reserved) => {
-    for (const { port } of kept) reserved.add(port);
+    for (const port of portsOf(state)) reserved.add(port);
 
-    added = (await allocate(system, missing, range, reserved)).map((endpoint) => ({
+    const allocated = await allocate(system, [...missing, ...support], range, reserved);
+
+    added = allocated.slice(0, missing.length).map((endpoint) => ({
       ...endpoint,
       origin: serviceOrigin(provider, routing, endpoint.service, endpoint.port),
     }));
 
+    if (support.length) {
+      state.support = Object.fromEntries(
+        allocated.slice(missing.length).map(({ service, port }) => [service, port]),
+      );
+    }
+
     return {
       workspace: input.workspace,
-      ports: [...kept, ...added].map(({ port }) => port),
+      ports: [...portsOf(state), ...added.map(({ port }) => port)],
       owners: [...kept.map(ownerOf), self],
     };
   });
 
   const endpoints = [...state.services.map(endpointOf), ...added];
 
-  const launches = (await provider.launches(input.workspace, endpoints)).filter(({ service }) =>
-    missing.includes(service),
+  if (plan && !kept.length) {
+    await serveSupport(provider, input.workspace, plan, state.support ?? {});
+  }
+
+  const launches = (await launchesOf(provider, input.workspace, endpoints, state)).filter(
+    ({ service }) => missing.includes(service),
   );
 
   await launchServices(system, input.workspace, files, added, launches, state);
@@ -599,11 +690,13 @@ const startWorkspace = async (
   const notes = failure ? [`No .localhost names, so the services use their ports: ${failure}`] : [];
 
   const { keep, drop, missing } = await planStart(system, provider, routing, services, state);
+  const plan = await vmPlanOf(provider, input.workspace);
 
-  const result = (endpoints: Endpoint[]) => ({
-    services: endpoints,
-    ...(notes.length ? { notes } : {}),
-  });
+  const result = (endpoints: Endpoint[]) => {
+    const said = [...(plan?.notes?.(state.support ?? {}) ?? []), ...notes];
+
+    return { services: endpoints, ...(said.length ? { notes: said } : {}) };
+  };
 
   if (!missing.length && !drop.length) {
     if (routing) {
@@ -617,6 +710,7 @@ const startWorkspace = async (
     await stopWorkspace(system, input.workspace, files);
     state.services = [];
     state.phone = [];
+    delete state.support;
   } else {
     // oxlint-disable-next-line visor/comments -- a phone server proxies to the API ports it started with
     // Phone servers call the APIs, so they go with any service that stops or starts again.
@@ -692,7 +786,7 @@ const restartPlan = async (
 
   const selected = state.services.filter(({ service }) => requested.has(service));
 
-  const launches = (await provider.launches(input.workspace, state.services)).filter(
+  const launches = (await launchesOf(provider, input.workspace, state.services, state)).filter(
     ({ service }) => requested.has(service),
   );
 
@@ -780,14 +874,15 @@ const phoneEndpoint = (system: ServiceSystem, { service, port }: Endpoint): Phon
 const reserveState = (system: ServiceSystem, workspace: string, state: State, starting?: Owner) =>
   reserve(system, workspace, async (reserved) => {
     const records = [...state.services, ...(state.phone ?? [])];
+    const ports = portsOf(state);
 
-    if (records.some(({ port }) => reserved.has(port))) {
+    if (ports.some((port) => reserved.has(port))) {
       throw new ManagedError('A recorded port is reserved by another workspace.');
     }
 
     return {
       workspace,
-      ports: records.map(({ port }) => port),
+      ports,
       owners: [...records.map(ownerOf), ...(starting ? [starting] : [])],
     };
   });

@@ -10,8 +10,7 @@ import type { Ticket } from '@visor/shared/chats/ticket';
 import { linksOf, ticketPulls } from '@visor/shared/home/dashboard';
 import { onInstance } from '@visor/shared/workflow/orchestration';
 
-import { useBrowse } from '../backend/useBrowse';
-import { pullPage, ticketPage } from '../links/pages';
+import { useOpenLink } from '../backend/useOpenLink';
 import { runRow } from '../runs/run-row';
 import { useOpenRun } from '../runs/useOpenRun';
 import { parentChat } from '../screen/parent-chat';
@@ -109,7 +108,7 @@ export const ChatHeader = ({ ticket, width }: { ticket: Ticket; width: number })
   const hex = useHex();
   const [linked] = linksOf(ticket).tickets;
   const pull = ticketPulls(ticket).at(-1);
-  const browse = useBrowse();
+  const openLink = useOpenLink();
 
   return (
     <box flexDirection="column" flexShrink={0} paddingX={1}>
@@ -123,13 +122,16 @@ export const ChatHeader = ({ ticket, width }: { ticket: Ticket; width: number })
         </box>
         <box flexDirection="row" gap={3} flexShrink={0}>
           {linked && (
-            <text fg={hex.secondary} onMouseUp={press(() => browse(ticketPage(linked.id)))}>
+            <text
+              fg={hex.secondary}
+              onMouseUp={press(() => openLink({ kind: 'jira', key: linked.id }))}
+            >
               <span fg={providerColors.jira}>{`${icons.jira} `}</span>
               {linked.id}
             </text>
           )}
           {pull && (
-            <text fg={hex.secondary} onMouseUp={press(() => browse(pullPage(pull.url)))}>
+            <text fg={hex.secondary} onMouseUp={press(() => openLink(pull.url))}>
               <span fg={hex.muted}>{`${icons.pullRequest} `}</span>
               {`#${pull.number}`}
             </text>

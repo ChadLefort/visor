@@ -17,6 +17,7 @@ import type { Dashboard } from '@visor/shared/home/dashboard';
 import { repositoryName } from '@visor/shared/projects/project-groups';
 import { GENERAL_SCOPE } from '@visor/shared/tasks/scopes';
 import { displayTime } from '@visor/shared/time/display-time';
+import { pathInVm } from '@visor/shared/vms/in-vm';
 import { CopyButton } from '@visor/ui/controls/controls';
 import { GithubIcon } from '@visor/ui/marks/BrandIcons';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
@@ -177,7 +178,7 @@ const TicketWorkspace = ({ ticket }: TicketDetailsProps) => {
       {ticket.workspace && (
         <div className="workspace-path">
           <FolderGit2 size={14} />
-          <code>{ticket.workspace}</code>
+          <code>{pathInVm(ticket.workspace)}</code>
         </div>
       )}
       {ticket.branch && (

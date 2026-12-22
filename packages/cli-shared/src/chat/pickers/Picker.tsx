@@ -58,7 +58,25 @@ const CHROME = 10;
 const EDGES = 4;
 const NOTE_LINES = 5;
 
-const LIST_KEYS: Record<string, string> = { j: 'down', k: 'up', q: 'escape' };
+const MOVES: Record<string, number> = {
+  down: 1,
+  'ctrl+n': 1,
+  'ctrl+j': 1,
+  up: -1,
+  'ctrl+p': -1,
+  'ctrl+k': -1,
+};
+
+const listMoves = (page: number): Record<string, number> => ({
+  j: 1,
+  k: -1,
+  g: -Infinity,
+  G: Infinity,
+  'ctrl+d': page,
+  'ctrl+u': -page,
+});
+
+const WRITE_KEYS = new Set(['i', '/']);
 
 const rowId = ({ id }: PickerItem) => `picker-${id}`;
 
@@ -126,6 +144,8 @@ const usePicker = (props: PickerProps) => {
   const [query, setQuery] = useState('');
   const [chosen, setChosen] = useState(initial);
   const close = useChat((state) => state.open);
+  const vim = useChat((state) => state.vim);
+  const [writing, setWriting] = useState(searchable);
   const shown = typing ? items : matching(items, query);
 
   const at = Math.max(
@@ -153,19 +173,30 @@ const usePicker = (props: PickerProps) => {
     item.run();
   };
 
-  usePaneKeys('overlay', (event) => {
-    const typed = keyName(event);
-    const key = searchable ? typed : (LIST_KEYS[typed] ?? typed);
-    const direct = searchable ? undefined : items.find((item) => item.key === typed);
+  const listKey = (key: string) => {
+    const by = listMoves(Math.ceil((box.current?.viewport.height ?? 0) / 2))[key];
 
-    if (onKey?.(typed, shown[at])) return true;
+    if (by !== undefined) move(by);
+    else if (key === 'q') leave();
+    else if (searchable && WRITE_KEYS.has(key)) setWriting(true);
+    else return false;
+
+    return true;
+  };
+
+  usePaneKeys('overlay', (event) => {
+    const key = keyName(event);
+    const direct = searchable ? undefined : items.find((item) => item.key === key);
+    const by = MOVES[key];
+
+    if (onKey?.(key, shown[at]) || scrollNote(note.current, key)) return true;
 
     if (direct) choose(direct);
+    else if (key === 'escape' && writing && vim) setWriting(false);
     else if (key === 'escape') leave();
     else if (key === 'return') choose(shown[at]);
-    else if (key === 'down' || key === 'ctrl+n' || key === 'ctrl+j') move(1);
-    else if (key === 'up' || key === 'ctrl+p' || key === 'ctrl+k') move(-1);
-    else return scrollNote(note.current, key);
+    else if (by !== undefined) move(by);
+    else return !writing && listKey(key);
 
     return true;
   });
@@ -176,17 +207,27 @@ const usePicker = (props: PickerProps) => {
     setChosen(undefined);
   };
 
-  return { box, note, shown, at, choose, search };
+  return { box, note, shown, at, choose, search, writing, write: () => setWriting(true) };
 };
 
-const TypingField = ({ icon, placeholder, first, onText }: Typing) => {
+type TypingFieldProps = Typing & { writing: boolean; onWrite: () => void };
+
+const TypingField = (props: TypingFieldProps) => {
+  const { icon, placeholder, first, onText, writing, onWrite } = props;
   const hex = useHex();
 
   return (
-    <box flexDirection="row" gap={2} flexShrink={0} border={['bottom']} borderColor={hex.border}>
+    <box
+      flexDirection="row"
+      gap={2}
+      flexShrink={0}
+      border={['bottom']}
+      borderColor={hex.border}
+      onMouseUp={press(onWrite)}
+    >
       <text fg={hex.muted}>{icon}</text>
       <input
-        focused
+        focused={writing}
         flexGrow={1}
         value={first}
         placeholder={placeholder}
@@ -198,6 +239,11 @@ const TypingField = ({ icon, placeholder, first, onText }: Typing) => {
         cursorColor={hex.primary}
         onInput={onText}
       />
+      {!writing && (
+        <text fg={hex.blue} flexShrink={0}>
+          i
+        </text>
+      )}
     </box>
   );
 };
@@ -227,7 +273,7 @@ export const Picker = (props: PickerProps) => {
   const { title, about, note, items, empty, typing = SEARCH, searchable = true } = props;
   const { onKey, onLeave } = props;
   const hex = useHex();
-  const { box, note: noteBox, shown, at, choose, search } = usePicker(props);
+  const { box, note: noteBox, shown, at, choose, search, writing, write } = usePicker(props);
 
   const room = usePickerRoom(
     props,
@@ -242,7 +288,7 @@ export const Picker = (props: PickerProps) => {
       onLeave={onLeave}
     >
       {note && <PickerNote box={noteBox} lines={room.lines} height={room.noteLines} />}
-      {searchable && <TypingField {...typing} onText={search} />}
+      {searchable && <TypingField {...typing} onText={search} writing={writing} onWrite={write} />}
       <scrollbox
         ref={box}
         height={room.rows}

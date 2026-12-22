@@ -13,7 +13,7 @@ Under Settings, Frame, **Screens**, click any miniature screen or **Edit screens
 
 The top strip shows **Photos**, your tab group (up to six tabs), the idle timeout pill and **Night**. Reorder tabs by dragging or pressing `Enter` on a grip and using arrow keys. Clicking any screen previews it live with your real data.
 
-For a selected tab, configure **Name**, searchable **Icon** (or **Remove icon**), **Center the cards**, **Pages**, **Remove this tab** (at least one tab must remain), and **Show rooms as chips above the cards** (when the tab holds devices or cameras). The URL tracks your active screen, page and card so reloads keep your place.
+Select a tab to set its **Name**, **Pages** and **Icon**, which you can search for or take off with **Remove icon**. **Center the cards** is there too, and so is **Show rooms as chips above the cards** when the tab holds devices or cameras. **Remove this tab** works on any tab but the last one. The URL tracks your active screen, page and card so reloads keep your place.
 
 ### Pages
 

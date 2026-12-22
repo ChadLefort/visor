@@ -31,7 +31,11 @@ To revisit first-run setup without losing existing values, open Settings, Accoun
 
 ## Appearance
 
-Settings, Appearance holds the theme, sidebar size, working pets and message sides. **Messages on opposite sides** puts your messages on the right and replies on the left, like a messaging app, on every device and linked instance, the iPhone app included, which has the same switch in Settings, Appearance. Off, your messages sit in the same column as replies. **Glass**, in the native Mac app and for that Mac only, sets how much shows through Visor's buttons, bars and composer: **Clear** lets more through, and **Solid** draws them opaque. **Show thinking** shows the model's thinking in Visor's chats, in faint text above each reply and while it streams, on every device and linked instance. It's off until you turn it on, and `/thinking` in a chat flips it too. Providers that redact or encrypt their thinking show nothing for it. An open chat shows the change with its next update. Agent CLIs in the terminal's [chat view](/docs/using/conversations/#chat-view-for-agent-clis) show their thinking whenever they write it, whatever this switch says.
+Settings, Appearance holds the theme, sidebar size, working pets and message sides. **Messages on opposite sides** puts your messages on the right and replies on the left, like a messaging app. It applies on every device and linked instance, and the iPhone app has the same switch in Settings, Appearance. When it's off, your messages sit in the same column as replies.
+
+**Glass**, in the native Mac app and for that Mac only, sets how much shows through Visor's buttons, bars and composer. **Clear** lets more through, and **Solid** draws them opaque.
+
+**Show thinking** shows the model's thinking in Visor's chats, in faint text above each reply and while it streams, on every device and linked instance. It's off until you turn it on, and `/thinking` in a chat flips it too. Providers that redact or encrypt their thinking show nothing for it. An open chat shows the change with its next update. Agent CLIs in the terminal's [chat view](/docs/using/conversations/#chat-view-for-agent-clis) show their thinking whenever they write it, whatever this switch says.
 
 ## Sidebar
 
@@ -140,9 +144,15 @@ Jira tickets follow their project key's workflow in [Settings, Jira](/docs/conne
 
 ### Stages
 
-The canvas renders stages in order with tags for their rules (**Off**, **Read-only**, **Can skip**, **Approval**, **Needs PR**, **Jira**, **Council**, check count and **Worktree** on the first writable stage, and on the next ones while those before can be skipped). Narrow windows switch to a vertical list (and phones open stages in a sheet).
+The canvas shows stages in order, with tags for their rules: **Off**, **Read-only**, **Can skip**, **Approval**, **Needs PR**, **Jira**, **Council** and the check count. **Worktree** tags the first writable stage, and the next ones while those before can be skipped. Narrow windows switch to a vertical list (and phones open stages in a sheet).
 
-On the canvas, drag a stage's right handle onto another stage to change order, drag its top handle onto an earlier writable stage to allow returning there (press Delete on a return arc to remove it), drag stages to reposition them, and use **Tidy up** or **Fit to view** to reset the layout. All changes are also available in the stage form.
+On the canvas:
+
+- Drag a stage's right handle onto another stage to change order.
+- Drag its top handle onto an earlier writable stage to allow returning there. Press Delete on a return arc to remove it.
+- Drag stages to reposition them. **Tidy up** or **Fit to view** resets the layout.
+
+All changes are also available in the stage form.
 
 Each stage configures:
 
@@ -212,7 +222,7 @@ Each lane stage has a **What this stage does** role:
 - **Starts runs.** Launches one run per line and waits for all runs to hand back.
 - **The work itself.** Standard stage such as Combine or Report.
 
-A lane requires one **Waits for Start** stage followed by one **Starts runs** stage. On **Starts runs**, **A run hands back after** picks the final stage each run executes before returning its branch (defaulting to **The last stage it stands in for**, Validate in Default, and always before any PR or Jira stage). Runs started from chats use this stop point even with Orchestrator off. See [runs from a chat](/docs/using/orchestration/#runs-from-a-chat).
+A lane requires one **Waits for Start** stage followed by one **Starts runs** stage. On **Starts runs**, **A run hands back after** picks the last stage each run does before returning its branch. It starts at **The last stage it stands in for**, which is Validate in Default, and is always before any PR or Jira stage. Runs started from chats use this stop point even with Orchestrator off. See [runs from a chat](/docs/using/orchestration/#runs-from-a-chat).
 
 Enabling Orchestrator shows the default lane without marking the workflow dirty until you save. Disabling it hides saved lanes without deleting them.
 
@@ -234,7 +244,7 @@ Settings, GitHub filters which pull requests and workflow runs appear on this in
 
 ## Jira
 
-Settings, Jira shows the connected Jira site and account, the **Default board** for devices without a local selection, **Project keys Visor links** (with each key's projects and workflow), **Refresh boards** and the column-to-stage workflow mapping. See [Jira](/docs/connect/jira/#settings-jira).
+Settings, Jira shows the connected Jira site and account, and the **Default board** for devices without a local selection. **Project keys Visor links** lists each key's projects and workflow. **Refresh boards** and the column-to-stage workflow mapping are here too. See [Jira](/docs/connect/jira/#settings-jira).
 
 ## Project appearance
 
@@ -248,16 +258,16 @@ Visor can send crash and error reports to Sentry (sentry.io). Reporting is off b
 
 Reports include:
 
-- **Errors.** Scrubbed error message (filenames, paths, links, IP addresses, host names, email addresses, ticket keys, quoted text and secret-like strings stripped, capped at 200 characters), stack trace of Visor's own code (without local directories or URLs), Visor version/build, OS and browser.
+- **Errors.** The error message, capped at 200 characters, and the stack trace of Visor's own code, without local directories or URLs. Also the Visor version and build, OS and browser. Visor strips filenames, paths, links, IP addresses, host names, email addresses, ticket keys, quoted text and secret-like strings from the message.
 - **Agent run stats (backend).** Model, provider, duration, pass/fail and tool durations/outcomes. MCP tools are reported only as `"mcp"`. Only runs started after enabling reports are counted.
 
-Reports never include code, file contents, prompts, chat messages, tool arguments or results, token counts, file paths, IP addresses, user identity, which screens you open or what you click, session recordings, screenshots, HTTP requests, breadcrumbs, hostnames, or the device's name, model or language.
+Reports never include code, file contents, prompts, chat messages, tool arguments or results, token counts or file paths. They never say who you are, which screens you open or what you click. They also leave out IP addresses, hostnames, session recordings, screenshots, HTTP requests, breadcrumbs, and the device's name, model or language.
 
 Three clients report when enabled:
 
 - **Backend.** Uncaught errors, failed requests, Pi Durable failures (with model and provider), error-level logs and run stats.
 - **Web app.** Uncaught errors, page errors and unexpected failed requests.
-- **iPhone app.** Crashes and server-error responses. Its switch lives in Settings, Error reports. The app keeps no copy of the setting: it starts reporting only once your Visor server says reports are on, and stops whenever it can't reach the server, so a crash before that answer goes unreported.
+- **iPhone app.** Crashes and server-error responses. Its switch lives in Settings, Error reports. The app keeps no copy of the setting. It starts reporting only once your Visor server says reports are on, and stops whenever it can't reach the server. A crash before that answer goes unreported.
 
 Toggling the switch on one client updates the others the next time they open.
 

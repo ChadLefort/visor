@@ -1,19 +1,21 @@
 import { stat } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { isMissing } from '@visor/shared/fs-errors';
 import { parseWorktreeList } from '@visor/shared/git/worktree-list';
 import { lockedWorktreeRefusal, worktreeRecord } from '@visor/shared/git/worktree-record.node';
 import type { Worktree } from '@visor/shared/projects/repositories';
 
+import { hasUncommittedChanges } from '~/server/git/status';
 import { captureGit } from '~/server/processes/git';
 
 const LIST_TIMEOUT = 5000;
 const REMOVE_TIMEOUT = 120_000;
 
 // The checkout's own entry comes first; a bare, detached or missing worktree has no branch to offer.
-const branchWorktrees = (list: string) =>
+const branchWorktrees = (list: string, ownCheckout: boolean) =>
   parseWorktreeList(list)
-    .slice(1)
+    .slice(ownCheckout ? 0 : 1)
     .flatMap(({ path, branch, prunable }) => (branch && !prunable ? [{ path, branch }] : []));
 
 // Git touches a worktree's index and HEAD in its own directory under the repository's .git as it's
@@ -37,9 +39,14 @@ const usedAt = async (path: string) => {
   return newest ? new Date(newest).toISOString() : undefined;
 };
 
+type ListOptions = {
+  ticketOf?: (branch: string) => Promise<string | undefined>;
+  vmFolder?: string;
+};
+
 export const listWorktrees = async (
   repository: string,
-  ticketOf?: (branch: string) => Promise<string | undefined>,
+  { ticketOf, vmFolder }: ListOptions = {},
 ): Promise<Worktree[]> => {
   const result = await captureGit(['worktree', 'list', '--porcelain'], {
     cwd: repository,
@@ -49,7 +56,7 @@ export const listWorktrees = async (
   if (!result?.ok) return [];
 
   const worktrees = await Promise.all(
-    branchWorktrees(result.stdout).map(async ({ path, branch }) => {
+    branchWorktrees(result.stdout, repository === vmFolder).map(async ({ path, branch }) => {
       const [ticket, used] = await Promise.all([ticketOf?.(branch), usedAt(path)]);
 
       return { path, branch, ...(ticket ? { ticket } : {}), ...(used ? { usedAt: used } : {}) };
@@ -63,6 +70,19 @@ export const projectWorktrees = async (projects: readonly string[]) => {
   const lists = await Promise.all(projects.map((path) => listWorktrees(path)));
 
   return lists.flat().map(({ path }) => path);
+};
+
+const gone = (directory: string) =>
+  stat(directory).then(
+    () => false,
+    (error: unknown) => isMissing(error),
+  );
+
+export const uncommittedChanges = async (directory: string) => {
+  if (await gone(directory)) return false;
+
+  // Git that can't say counts as uncommitted work, so nothing there is deleted.
+  return (await hasUncommittedChanges(directory)) ?? true;
 };
 
 const removing = async (args: readonly string[]) => {

@@ -12,6 +12,7 @@ Start with the [introduction](https://visor.chadlefort.com/docs/getting-started/
 
 - **macOS on Apple silicon.** Open `Visor-0.1.0.dmg` and drag Visor to Applications. The app is signed with an Apple Developer ID and notarized by Apple. See [install on macOS](https://visor.chadlefort.com/docs/install/macos/).
 - **Linux on x86-64.** Install the `.deb` on Ubuntu 24.04 or newer, the `.rpm` on Fedora 42 or newer, or the Arch package, then open Visor from your app menu. See [install on Linux](https://visor.chadlefort.com/docs/install/linux/).
+- **VMs.** `Visor-VM-0.1.0-arm64.tar.gz` and `Visor-VM-0.1.0-x64.tar.gz` are the copy of Visor that runs inside a VM. The app downloads the one your computer needs by itself, the first time you start a chat in a VM.
 - **Wall frame.** `Visor-Frame-0.1.0.apk` is the Android app for a wall photo frame. See [the frame's install steps](https://visor.chadlefort.com/docs/frame/overview/#install-the-app).
 - Each download has a `.sha256` beside it, to check with `sha256sum -c`.
 - First launch walks you through your profile, a model sign-in, a theme, your tools, skills and directories. You need `git`; `gh` and `jira` are optional, and Visor leaves out its GitHub and Jira pages without them.
@@ -21,13 +22,13 @@ Start with the [introduction](https://visor.chadlefort.com/docs/getting-started/
 ### Tickets and tasks
 
 - A Jira ticket or a local task started from Todos stays in one conversation from research to a green pull request. Manual pauses after each stage for your approval, and Auto continues until it's blocked.
-- Each item works in its own worktree, on your computer or in a [dev container](https://visor.chadlefort.com/docs/using/dev-containers/), with its dependencies installed and its dev servers started.
+- Each item works in its own worktree, on your computer, in a [dev container](https://visor.chadlefort.com/docs/using/dev-containers/) or in a [VM](https://visor.chadlefort.com/docs/using/vms/#run-a-tickets-worktree-in-a-vm), with its dependencies installed and its dev servers started.
 - Workflow agents never merge a pull request, push the default branch or deploy, and they only move a Jira ticket at the handoff. You can merge from the app yourself.
 - Needs you gathers every approval, question and blocker, and finished work archives itself.
 
 ### Conversations
 
-- Plain chats, chats in a project's directory or worktree, and side chats with `/btw`. Sign in with Claude, ChatGPT or GitHub Copilot, or add an API key, and switch model or thinking level mid-conversation.
+- Plain chats, chats in a project's directory or worktree, and side chats with `/btw`. With [devvm](https://devvm.dev) installed, a chat can [run in a Linux VM](https://visor.chadlefort.com/docs/using/vms/), agent and all, with its own copy of the project. Sign in with Claude, ChatGPT or GitHub Copilot, or add an API key, and switch model or thinking level mid-conversation.
 - Mention files, models, subagents and linked instances with `@`, run shell commands with `!`, and use the `/` menu for the rest. Replies stream in, and earlier messages load as you scroll up.
 - Agents get a browser pane beside the chat, iOS simulators and Android emulators, Mac apps through `agent-desktop`, MCP servers, skills, named subagents and artifacts. [Agent tools and sandboxing](https://visor.chadlefort.com/docs/using/agent-tools/) covers what they can use and how the sandbox and the workflow guard limit them.
 - Voice messages and spoken replies, with local speech tools.

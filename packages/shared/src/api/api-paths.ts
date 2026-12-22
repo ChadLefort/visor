@@ -106,7 +106,9 @@ export const API_PATHS = {
   upload: '/api/uploads/:id',
   uploads: '/api/uploads',
   vim: '/api/vim',
+  vmAction: '/api/vms/:action',
   vms: '/api/vms',
+  vmsDoing: '/api/vms/doing',
   withdrawMessage: '/api/tickets/:key/withdraw',
   worktrees: '/api/repositories/worktrees',
 } as const;

@@ -1,5 +1,7 @@
+import { pathInVm } from '@visor/shared/vms/in-vm';
+
 export const projectFile = (directory: string, path: string) => {
-  const root = `${directory.replace(/\/+$/, '')}/`;
+  const root = `${pathInVm(directory).replace(/\/+$/, '')}/`;
   const relative = path.startsWith(root) ? path.slice(root.length) : path.replace(/^\.\//, '');
 
   if (!relative || /^[/~]/.test(relative) || relative.split('/').includes('..')) return undefined;

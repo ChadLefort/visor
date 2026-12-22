@@ -502,6 +502,7 @@ export const useEventStream = <T, E = never>(
   notices?: readonly { event: string; key: readonly string[] }[],
   /** Kept the same between renders, like a module's constant, or the stream opens again. */
   entries?: StreamEntries<E>,
+  showsConnection = true,
 ) => {
   const client = useQueryClient();
 
@@ -537,10 +538,10 @@ export const useEventStream = <T, E = never>(
   const id = useId();
 
   useEffect(() => {
-    reportStream(id, Boolean(path) && status === 'reconnecting');
+    reportStream(id, showsConnection && Boolean(path) && status === 'reconnecting');
 
     return () => reportStream(id, false);
-  }, [id, path, status]);
+  }, [id, path, showsConnection, status]);
 
   return status;
 };

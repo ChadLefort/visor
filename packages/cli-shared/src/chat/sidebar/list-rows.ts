@@ -18,13 +18,12 @@ export type ListedGroup = Pick<ChatGroup, 'id' | 'label'> & {
 type ListedOptions = {
   folded: readonly string[];
   allNeeds: boolean;
-  unfolds: boolean;
   current?: string;
 };
 
 export const listedGroups = (
   groups: readonly ChatGroup[],
-  { folded, allNeeds, unfolds, current }: ListedOptions,
+  { folded, allNeeds, current }: ListedOptions,
 ): ListedGroup[] =>
   groups.map(({ id, label, rows, runs }) => {
     const isFolded = folded.includes(id);
@@ -49,7 +48,7 @@ export const listedGroups = (
           need,
           ticket,
           runs: under,
-          unfolded: unfolds && ticket !== undefined && showsRuns(ticket, under, current),
+          unfolded: ticket !== undefined && showsRuns(ticket, under, current),
         };
       }),
       ...(extra > 0 && !isFolded ? { more: allNeeds ? 'Show fewer' : `Show ${extra} more` } : {}),

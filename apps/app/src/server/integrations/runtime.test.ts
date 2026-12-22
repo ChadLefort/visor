@@ -62,8 +62,8 @@ test.each([false, true])(
 );
 
 test.each([
-  [['workspaces', 'vms'], true, true],
-  [['workspaces', 'vms'], false, false],
+  [['workspaces', 'vm-copies'], true, true],
+  [['workspaces', 'vm-copies'], false, false],
   [['workspaces'], true, false],
 ] as const)(
   'VMs show only when the CLI offers them and devvm is installed (%j, %p)',

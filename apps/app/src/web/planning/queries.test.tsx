@@ -109,10 +109,12 @@ test('planning mutations invalidate every cached conversation without discarding
     () => mount(client, () => useDeleteTodo('todo-one')).mutateAsync({ revision: 0 }),
     () =>
       mount(client, () => useCreateChat(() => {})).mutateAsync({
-        content: 'Hello',
-        images: [],
-        mode: 'folder',
-        planningSource: { kind: 'event', id: fixtureEvent.id },
+        input: {
+          content: 'Hello',
+          images: [],
+          mode: 'folder',
+          planningSource: { kind: 'event', id: fixtureEvent.id },
+        },
       }),
   ];
 

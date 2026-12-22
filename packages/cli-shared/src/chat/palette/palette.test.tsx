@@ -133,8 +133,6 @@ test('keeps the rows of the last search until the next answer, and opens none of
     },
   );
 
-  await sees('Old login chat');
-  await sees('Login loops on Safari');
   await sees('Keep the login path');
   await type(' zebra');
   await sees('old zebra');
@@ -150,19 +148,25 @@ test('keeps the rows of the last search until the next answer, and opens none of
 });
 
 test('a ticket opens its details, and a pull request its page', async () => {
-  const { click, sees, press, type, opened } = await search('login');
+  const { click, sees, press, type } = await search('login');
+
+  await sees('Old login chat');
+  await sees('Keep the login path');
 
   await click('Login loops on Safari');
   await sees('It never lands.');
   await press('ESCAPE');
   await sees('Your tickets and todos');
   await press('ESCAPE');
+  await press('ESCAPE');
   await sees('Reply to Visor...');
   await press('p', { ctrl: true });
   await sees('Switch chats, find work or run a command');
   await type('login');
+  await sees('Old login chat');
+  await sees('Login loops on Safari');
   await click('Keep the login path');
-  expect(await opened('/github/aperture/portals/pull/12')).toBeTruthy();
+  await sees('Screen of aperture/portals#12');
 });
 
 test('starts a new chat in the project picked', async () => {

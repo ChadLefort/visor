@@ -1,8 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { canChangeRuntime } from '@visor/shared/chats/before-worktree';
-import { runtimeLabel } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { IMAGE_REFS_HEADERS } from '@visor/shared/images/attachments';
+import { ticketRunsInLabel } from '@visor/shared/vms/runs-in';
 import { call } from '@visor/ui/api';
 import { toast } from '@visor/ui/toasts/toast';
 
@@ -38,7 +38,7 @@ export const TicketRuntime: React.FC<{ ticket: Ticket }> = ({ ticket }) => {
 
   return (
     <div className="context-property">
-      <span>Runtime</span>
+      <span>Runs in</span>
       {canChangeRuntime(ticket) ? (
         <>
           <WorkspaceRuntimeChoice
@@ -57,7 +57,7 @@ export const TicketRuntime: React.FC<{ ticket: Ticket }> = ({ ticket }) => {
           )}
         </>
       ) : (
-        <span>{runtimeLabel(ticket.workspaceRuntime)}</span>
+        <span>{ticketRunsInLabel(ticket)}</span>
       )}
     </div>
   );

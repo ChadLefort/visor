@@ -1,3 +1,4 @@
+import { getUsageColor } from '@visor/cli-shared/features/ai-usage/formatting';
 import { providerColors } from '@visor/cli-shared/theme/colors';
 import type { CliColors } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
@@ -6,7 +7,6 @@ import { CONTEXT_LEVELS } from '@visor/shared/chats/conversation';
 import type { AgentStatus, ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { needsOwner } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
-import { nearUsageLimit, USAGE_LEVELS } from '@visor/shared/models/provider-usage';
 import type { ProviderUsageMeter } from '@visor/shared/models/provider-usage';
 import { windowLabel } from '@visor/shared/models/usage-labels';
 
@@ -23,12 +23,6 @@ export const contextColor = (hex: CliColors, percent: number | null) => {
   if (percent > CONTEXT_LEVELS.near) return hex.error;
 
   return percent > CONTEXT_LEVELS.warn ? hex.warn : hex.success;
-};
-
-export const usageColor = (hex: CliColors, percent: number) => {
-  if (nearUsageLimit(percent)) return hex.error;
-
-  return percent > USAGE_LEVELS.warn ? hex.warn : hex.success;
 };
 
 const statusColor = (hex: CliColors, ticket: Ticket) => {
@@ -125,7 +119,7 @@ const limitParts = (
     rank: LIMITS_RANK + index,
     spans: [
       { text: `${meterLabel(meter)} `, color: hex.muted },
-      { text: `${Math.round(meter.percentage)}%`, color: usageColor(hex, meter.percentage) },
+      { text: `${Math.round(meter.percentage)}%`, color: getUsageColor(hex, meter.percentage) },
     ],
     onPress,
   }));
@@ -133,13 +127,14 @@ const limitParts = (
 type ConversationPartsOptions = ModelPartsOptions & {
   spinner: string;
   onBranch: () => void;
+  onContext: () => void;
   onUsage: () => void;
 };
 
 export const conversationParts = (
   hex: CliColors,
   { ticket, agent }: Pick<ConversationSnapshot, 'ticket' | 'agent'>,
-  { spinner, onBranch, onUsage, ...model }: ConversationPartsOptions,
+  { spinner, onBranch, onContext, onUsage, ...model }: ConversationPartsOptions,
 ): StatusPart[] => [
   {
     id: 'state',
@@ -164,6 +159,6 @@ export const conversationParts = (
       ]
     : []),
   ...modelParts(hex, agent, model),
-  contextPart(hex, agent.context, onUsage),
+  contextPart(hex, agent.context, onContext),
   ...limitParts(hex, agent.providerUsage?.meters ?? [], onUsage),
 ];

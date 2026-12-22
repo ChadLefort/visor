@@ -5,6 +5,7 @@ import { assertFitsMessage } from '@visor/shared/code/feedback';
 import { conversationDirectory } from '@visor/shared/code/file-mentions';
 import { conversationsOf } from '@visor/shared/home/dashboard';
 import type { Dashboard } from '@visor/shared/home/dashboard';
+import { isInVm } from '@visor/shared/vms/in-vm';
 import { call } from '@visor/ui/api';
 
 import { conversation as conversationRoutes, keyed } from '~/web/data/conversations';
@@ -127,6 +128,7 @@ export const startChatWith = async (client: QueryClient, directory: string, ques
     fileMentions: [],
     folder: directory,
     mode: 'folder',
+    ...(isInVm(directory) ? {} : { vm: null }),
   });
 
   sent(chat);

@@ -87,6 +87,20 @@ it('speaks of one when only one is left', () => {
   });
 });
 
+it('says when a worktree goes with the VM made for it', () => {
+  const inVm = {
+    ...chat('a'),
+    workspace: '/in-vm/work/shop.worktrees/fix',
+    workspaceMode: 'worktree' as const,
+  };
+
+  expect(removeNote(inVm)).toContain('its commits stay in a branch on this computer.');
+  expect(bulkRemoval([picked(inVm), picked(chat('b'))], []).notes[0]).toContain(
+    'A worktree with its own VM goes with its last chat',
+  );
+  expect(removeNote({ ...inVm, workspaceMode: 'folder' })).toContain('branch stay on disk.');
+});
+
 it('offers Mark done and copying only when every one can take it', () => {
   const mixed = bulkOffers([picked(jira('PROJ-1')), picked(chat('a'))]);
 

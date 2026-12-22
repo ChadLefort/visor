@@ -49,7 +49,7 @@ const messages: Message[] = [
   { id: 'long', role: 'assistant', text: long },
 ];
 
-const started = async (body: object) => {
+const started = async (body: object, inVm = false) => {
   const chats: NewChatInput[] = [];
   const asked: string[] = [];
 
@@ -66,6 +66,7 @@ const started = async (body: object) => {
 
           return ticket({ key: 'chat-side', kind: 'chat', summary: input.content });
         },
+        inVm: async () => inVm,
         snapshot: async (key) => {
           asked.push(key);
 
@@ -112,7 +113,7 @@ it('starts a side chat with the conversation it was asked from as its background
   expect(status).toBe(201);
   expect(asked).toEqual([PARENT]);
   expect(chats[0]).not.toHaveProperty('sideOf');
-  expect(chats[0]).toHaveProperty('fromOwner', true);
+  expect(chats[0]).toMatchObject({ fromOwner: true, vm: null });
   expect(context).toStartWith(
     `The owner asked this in passing from the conversation "Fix the flaky deploy" (${PARENT}, /work/${PARENT}).`,
   );
@@ -121,6 +122,15 @@ it('starts a side chat with the conversation it was asked from as its background
   expect(context).not.toContain('Stage instructions');
   expect(context).not.toContain('Owner: ls');
   expect(context).toEndWith(`Visor: ${long.slice(0, 2000)}…`);
+});
+
+it('leaves the background of a side chat of a VM’s chat to that VM', async () => {
+  const { status, chats, asked } = await started({ sideOf: PARENT }, true);
+
+  expect(status).toBe(201);
+  expect(asked).toEqual([]);
+  expect(chats[0]).toMatchObject({ sideOf: PARENT, content: 'why three retries?' });
+  expect(chats[0]).not.toHaveProperty('context');
 });
 
 it('keeps a chat without a parent as it was asked', async () => {

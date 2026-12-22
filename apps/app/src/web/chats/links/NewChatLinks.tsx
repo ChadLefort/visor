@@ -130,7 +130,7 @@ export const NewChatLinks: FC<NewChatLinksProps> = ({ project, links, directory,
               isDisabled={isDisabled}
             />
             <RunsInChip
-              folder={links.runsIn.folder}
+              choices={links.runsIn.choices}
               vm={links.runsIn.vm}
               onChange={links.runsIn.pick}
               isDisabled={isDisabled}

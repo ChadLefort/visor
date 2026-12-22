@@ -1,7 +1,8 @@
 import { CronContextSchema } from '@visor/shared/crons/crons';
 import type { CronContext } from '@visor/shared/crons/crons';
 import { contains } from '@visor/shared/profile/paths.node';
-import { parseRequest } from '@visor/shared/responses';
+import { parseRequest, RequestError } from '@visor/shared/responses';
+import type { Vm } from '@visor/shared/vms/vm-protocol';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
 import { dailyTitle } from '~/server/chats/daily';
@@ -78,6 +79,22 @@ type CronChatOptions = {
   deliver: (chat: string, home: DiscordHome & { after?: string }) => Promise<void> | undefined;
   archiveWhenFinished: (chat: string, follow?: boolean) => Promise<void>;
   noteContinuedRun: (chat: string) => Promise<void>;
+  vms: () => Promise<Vm[]>;
+};
+
+const requireSharedVm = async ({ sandboxed, vm }: StoredCron, vms: CronChatOptions['vms']) => {
+  if (!sandboxed || !vm) return;
+
+  const made = (await vms()).find(({ folder }) => folder === vm);
+
+  if (!made || made.clone) {
+    throw new RequestError(
+      'invalid-request',
+      made
+        ? `The VM for ${vm} has its own copy of the code, so a cron can't use it. Pick another VM.`
+        : `The VM for ${vm} was deleted. Pick another VM.`,
+    );
+  }
 };
 
 const resolveLinkedContext = async (
@@ -248,6 +265,8 @@ export const createCronChatStarter =
 
     // Its message would read as the owner's answer; Run now is the owner's call.
     if (asking && !run.manual) return { status: 'skipped', reason: AWAITING_ANSWER };
+
+    await requireSharedVm(cron, options.vms);
 
     const prepared = await prepareCronChat(options, cron, run, Boolean(turn));
 

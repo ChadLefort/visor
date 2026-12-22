@@ -29,4 +29,6 @@ Workflow agents never merge pull requests, push to the default branch or deploy.
 
 ## Built on
 
-Visor runs conversations on [Pi and Pi Durable](https://github.com/earendil-works/pi) by Mario Zechner and Earendil, uses [Electrobun](https://electrobun.dev) for the desktop app, and is MIT licensed.
+Visor is built on [Pi and Pi Durable](https://github.com/earendil-works/pi) by Mario Zechner and Earendil. Pi Durable is what every conversation runs on. It saves each step, picks up again after a restart, and handles schedules and cancelling.
+
+[VMs](/docs/using/vms/) run on [devvm](https://devvm.dev) by [w3cj](https://github.com/w3cj), and the desktop app uses [Electrobun](https://electrobun.dev). Visor is MIT licensed.

@@ -110,6 +110,7 @@ import { createTodoRoutes } from '~/server/todos/route';
 import { createUploadRoutes } from '~/server/uploads/route';
 import { createUsageHistoryRoutes } from '~/server/usage-history/route';
 import { createVaultRoutes } from '~/server/vault/route';
+import { vmChats, vmChatsInBody, vmCode } from '~/server/vm-visors/middleware';
 import { createVmRoutes } from '~/server/vms/route';
 import { createPaneHostRoutes } from '~/server/window-panes/route';
 import { mermaidScriptResponse } from '~/server/workflow/artifacts';
@@ -210,6 +211,7 @@ const conversationRoutes = (app: Application, events: Events) =>
       '/',
       createChatRoutes({
         createChat: app.chats.createChat,
+        inVm: app.vmVisors.holds,
         snapshot: app.conversations.snapshot,
         instances: () => mentionInstances(app.link.view()),
         models: app.models.availableModels,
@@ -218,7 +220,7 @@ const conversationRoutes = (app: Application, events: Events) =>
       }),
     )
     .route('/', createTicketAdmissionRoutes(app.jira))
-    .use(`${TICKET}/*`, knownKey)
+    .use(`${TICKET}/*`, knownKey, vmChats(app.vmVisors))
     .route('/', createPiForkRoutes(app.piFork))
     .route('/', createTicketCiRoutes(app.ticketCi))
     .route('/', createTicketRoutes(app, events.snapshot))
@@ -264,7 +266,12 @@ const settingsRoutes = (app: Application, auth: ProfileAuthentication, authRoute
     .route('/', createCouncilFileRoutes(app.councilFiles))
     .route('/', createPinRoutes(app.pins))
     .route('/', createSectionRoutes(app.sections))
-    .route('/', createArchiveRoutes(app.context, app.archived))
+    .on(
+      'POST',
+      ['/conversations/seen', '/conversations/snooze', '/conversations/archive'],
+      vmChatsInBody(app.vmVisors),
+    )
+    .route('/', createArchiveRoutes(app.context, app.archived, app.conversationKeys))
     .route('/', createAppearanceRoutes(app.settings.appearance))
     .route('/', createKeybindingRoutes(app.context))
     .route('/', createNoticeRoutes(app.notices))
@@ -309,7 +316,9 @@ const workRoutes = (app: Application, hooks: Hooks) =>
         return { tickets, chats, todos, crons };
       }),
     )
+    .use('/planning/:key', vmChats(app.vmVisors))
     .route('/', createPlanningRoutes(app.planning))
+    .use('/terminals/:id/*', vmChats(app.vmVisors, 'id'))
     .route('/', createTerminalRoutes(app, app.terminals, hooks, app.terminalChat, app.code.allowed))
     .route(
       '/',
@@ -346,6 +355,7 @@ const workRoutes = (app: Application, hooks: Hooks) =>
 
 const codeRoutes = (app: Application, hooks: Hooks) =>
   new Hono<ApiEnv>()
+    .use(vmCode(app.vmVisors))
     .route('/', createLspRoutes(app.code, app.lspSessions, hooks, app.languageServer))
     .route('/', createCodeChangeRoutes(app.code, hooks))
     .route(
@@ -353,7 +363,7 @@ const codeRoutes = (app: Application, hooks: Hooks) =>
       createHighlightRoutes(() => readSyntaxTheme(app.settings.appearance)),
     )
     .route('/', createEditDiffRoutes())
-    .route('/', createCodeRoutes(app.code));
+    .route('/', createCodeRoutes(app.code, app.vmVisors.directories));
 
 const mountPublic = (api: Hono<ApiEnv>, context: ApiContext) => {
   const { app, auth, config } = context;
@@ -459,6 +469,7 @@ const createApi = (context: ApiContext) => {
   api.route('/api', settingsRoutes(app, auth, context.authRoutes));
   api.route('/api', workRoutes(app, hooks));
   api.route(EDITOR_API_ROOT, codeRoutes(app, hooks));
+  api.use(`${GIT_API_ROOT}/*`, vmCode(app.vmVisors));
   api.route(GIT_API_ROOT, createGitRoutes(app.git));
   api.route('/api', conversationRoutes(app, events));
 

@@ -66,14 +66,15 @@ test('lists every kind in the order Visor sends, and counts them in the title', 
   expect(rows).toEqual(rows.toSorted((a, b) => a - b));
 });
 
-test('opens a pull request in the browser, a todo here and a linked chat on its instance', async () => {
+test('opens a pull request and a todo here, and a linked chat on its instance', async () => {
   const { press, sees, click, opened, posted } = await open(ALL, {
     '/api/link/sign-in': { url: `${TOWER.url}/signed-in` },
   });
 
   await press('e', { ctrl: true });
   await click('Merge PR Change 12');
-  await opened('/github/work/shop/pull/12');
+  await sees('Screen of work/shop#12');
+  await press('ESCAPE');
   await click('Run the audit');
   expect(await posted('/api/link/sign-in')).toEqual({ url: TOWER.url, next: '/chat/chat-9' });
   await opened('/signed-in');

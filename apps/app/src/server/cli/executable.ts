@@ -31,6 +31,16 @@ const ownCliProblem = (named: string) => {
   return undefined;
 };
 
+const runningFrom = () => (isCompiled() ? dirname(process.execPath) : import.meta.dir);
+
+export const checkoutDirectory = (from = runningFrom()) => {
+  for (let root = from; ; root = dirname(root)) {
+    if (existsSync(join(root, 'apps', 'cli', 'package.json'))) return root;
+
+    if (dirname(root) === root) return undefined;
+  }
+};
+
 type CliPlaces = { from?: string; bundled?: string; named?: string };
 
 /**
@@ -38,7 +48,7 @@ type CliPlaces = { from?: string; bundled?: string; named?: string };
  * the one this checkout built. Never one on PATH.
  */
 export const cliExecutable = ({
-  from = isCompiled() ? dirname(process.execPath) : import.meta.dir,
+  from = runningFrom(),
   bundled = runningBundle().tools,
   named = namedCli(),
 }: CliPlaces = {}) => {
@@ -52,15 +62,13 @@ export const cliExecutable = ({
 
   if (bundled) return join(bundled, 'visor');
 
-  for (let root = from; ; root = dirname(root)) {
-    if (existsSync(join(root, 'apps', 'cli', 'package.json'))) {
-      return join(root, 'apps', 'cli', 'dist', 'visor');
-    }
+  const checkout = checkoutDirectory(from);
 
-    if (dirname(root) === root) break;
+  if (!checkout) {
+    throw new Error('Cannot locate the visor CLI. In a checkout, run bun run cli:build.');
   }
 
-  throw new Error('Cannot locate the visor CLI. In a checkout, run bun run cli:build.');
+  return join(checkout, 'apps', 'cli', 'dist', 'visor');
 };
 
 /**

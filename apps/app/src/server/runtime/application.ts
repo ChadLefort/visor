@@ -6,6 +6,7 @@ import { antigravityProvider } from '@visor/antigravity/provider';
 import { memoryLimits } from '@visor/shared/agents/memory';
 import { searchEngineOf } from '@visor/shared/browser/search-engine';
 import type { ArchivedQuery } from '@visor/shared/chats/archive';
+import type { NewChatInput } from '@visor/shared/chats/chats';
 import type { CreateTicket, Ticket } from '@visor/shared/chats/ticket';
 import type { Message } from '@visor/shared/chats/transcript';
 import { mentionInstances } from '@visor/shared/composer/mentions';
@@ -14,6 +15,7 @@ import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { LinkView } from '@visor/shared/link/link';
 import { DEFAULT_APNS_RELAY_URL } from '@visor/shared/notifications/push';
 import type { LinkedActivity } from '@visor/shared/notifications/push';
+import { isInVm, pathInVm } from '@visor/shared/vms/in-vm';
 import { workflowLookup } from '@visor/shared/workflow/workflow-config';
 
 import { localImage } from '~/lib/http/response.server';
@@ -43,7 +45,12 @@ import { createFlowActions } from '~/server/chats/flow';
 import { createLinkedChatServices } from '~/server/chats/linked-runtime';
 import { createProfileProjects, createProjectActionsView } from '~/server/chats/project-runtime';
 import { checkProjectSettings } from '~/server/chats/project-settings';
-import { readNamedProjects, readProjectDirectories } from '~/server/chats/projects';
+import {
+  projectVmOf,
+  readNamedProjects,
+  readProjectDirectories,
+  worktreeDirectoryOf,
+} from '~/server/chats/projects';
 import { createChatPruner } from '~/server/chats/prune';
 import { createPullTicketLinker } from '~/server/chats/pull-ticket';
 import { createChatTurnReader, idleChatWait } from '~/server/chats/read-turn';
@@ -169,6 +176,7 @@ import type { ApplicationLifecycle } from '~/server/runtime/lifecycle';
 import type { ApplicationOptions } from '~/server/runtime/options';
 import { reviveCutOffTasks } from '~/server/runtime/revive';
 import { startupBuild, timeStartupAsync } from '~/server/runtime/startup-timing';
+import { vmFolder } from '~/server/runtime/vm-folder';
 import { createNativeToolsGate } from '~/server/sandbox/native-tools';
 import { prepareShellExecution } from '~/server/sandbox/tools';
 import { createProfileScripts } from '~/server/scripts/runtime';
@@ -200,6 +208,9 @@ import { createUsageHistory } from '~/server/usage-history/service';
 import { createVault } from '~/server/vault/bitwarden';
 import { createVaultConfigStore } from '~/server/vault/config';
 import { createVaultService } from '~/server/vault/service';
+import { createVmVisors } from '~/server/vm-visors/service';
+import type { VmVisors } from '~/server/vm-visors/service';
+import { addVmWorktree } from '~/server/vm-visors/worktree';
 import { projectRuntime } from '~/server/vms/project-runtime';
 import { createVms } from '~/server/vms/vms';
 import { createPaneHosts } from '~/server/window-panes/hosts';
@@ -811,7 +822,11 @@ const setUpChats = (
   timeStartupAsync('chat setup', async () => {
     await ensureJiraWatcher(config, runtime.harness, runtime.root, services.jiraWatcher);
     await relinkGeneralChats(runtime.harness, runtime.root, profilePaths(config.database).chats);
-    await ensureChatPruner(runtime.harness, runtime.root, services.chatPruner);
+
+    // oxlint-disable-next-line visor/comments -- the pins, snoozes, links and settings that keep a VM's chats are on the computer that made it
+    if (!vmFolder()) {
+      await ensureChatPruner(runtime.harness, runtime.root, services.chatPruner);
+    }
   });
 
 const openApplicationCore = async (
@@ -1204,6 +1219,28 @@ const projectsOf = (core: ApplicationCore) =>
     }),
   );
 
+const vmFor = async (
+  core: ApplicationCore,
+  { vmHolding, vmOf }: Pick<VmVisors, 'vmHolding' | 'vmOf'>,
+  { vm, folder, worktree, sideOf }: NewChatInput,
+) => {
+  const parents = sideOf && (await vmOf(sideOf));
+
+  if (parents) return parents;
+
+  if (vm !== undefined || !folder || worktree) return vm;
+
+  return isInVm(folder)
+    ? vmHolding(pathInVm(folder))
+    : projectVmOf(core.harness, core.root, context, folder);
+};
+
+const directoriesInUse = async ({ harness, root }: ApplicationCore) =>
+  (await readBoardItems(harness, root)).flatMap(({ workspace, repository }) => [
+    ...(workspace ? [workspace] : []),
+    ...(repository ? [repository] : []),
+  ]);
+
 const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts>) => {
   const { harness, options, late } = core;
   const usage = createUsageReader(core.config, options.modelOptions);
@@ -1214,14 +1251,42 @@ const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts
   const commits = countCommits(harness, () => opened.link?.sharedChanged());
   const views = createConversationViews(core, usage, commits.counts);
 
+  const vmVisors = createVmVisors({
+    profile: profilePaths(core.options.config.database).root,
+    usage: usage.read,
+    ownKeys: () => readBoardKeys(harness, core.root),
+    capabilities: core.integrations.cliCapabilities,
+    uploads: core.uploads,
+    linkPlanning: async (source, key, owner) => {
+      const link = core.planningActions.linkAdmittedChat(source, owner);
+
+      await core.root.commit((tx) => link(tx, key), context);
+    },
+    ports: async () => (await core.readSettings()).managedPortRange,
+    usedHere: () => directoriesInUse(core),
+    addWorktree: async (project, input) =>
+      addVmWorktree(
+        project,
+        await worktreeDirectoryOf(harness, core.root, context, project),
+        input,
+      ),
+    changed: () => {
+      commits.counts.settled++;
+    },
+  });
+
   // The link starts with the services that read the dashboard, so it's asked for once it's there.
-  const dashboardReader = createDashboardReader(core, projects, commits.counts, () => ({
+  const dashboardReader = createDashboardReader(core, projects, commits.counts, vmVisors, () => ({
     follows: Boolean(late.link().forward()),
     held: late.link().heldReminders(),
   }));
 
   const dashboard = dashboardReader.read;
   const dashboardConversations = dashboardReader.conversations;
+
+  const conversationKeys = async () =>
+    new Set([...(await readBoardKeys(harness, core.root)), ...(await vmVisors.keys())]);
+
   const archivedReuse = conversationCache<Ticket>(commits.counts, Number.POSITIVE_INFINITY);
 
   const agentPanes = createAgentPanes();
@@ -1266,7 +1331,9 @@ const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts
     commits,
     dashboard,
     dashboardConversations,
+    conversationKeys,
     archivedReuse,
+    vmVisors,
     ...instances,
     ...surfaces,
   };
@@ -1308,6 +1375,7 @@ const closeApplication = async (
     parts.ticketCi.close(),
     parts.usage.close(),
     parts.rex.close(),
+    parts.vmVisors.close(),
     workspaces.close(),
     tools.mcp.close(),
     agentMcp.close(),
@@ -1344,6 +1412,7 @@ const archivedOf = (core: ApplicationCore, parts: ApplicationParts) => (query: A
       workflows: async () => workflowLookup(await core.readSettings()),
       projects: parts.projects.readProjects,
       reuse: parts.archivedReuse,
+      elsewhere: async () => (await parts.vmVisors.listed()).archived,
     },
     query,
   );
@@ -1454,7 +1523,7 @@ const createApplicationReads = (
     installedTools: core.integrations.installedTools,
     vms:
       core.options.vms ??
-      createVms(profilePaths(core.options.config.database).root, readProjectDirectories(core.late)),
+      createVms(profilePaths(core.options.config.database).root, parts.vmVisors),
     code,
     lspSessions: parts.lspSessions,
     copilot: parts.copilot,
@@ -1525,6 +1594,7 @@ const ownerChatOptions = (
 
   return {
     ownerDirectory: (path: string) => checkOwnerDirectory(path, directoryRules()),
+    vmFolder: vmFolder(),
     engine: core.late.engine,
     settings: readSettings,
     profileAgents: profilePaths(options.config.database).agents,
@@ -1600,6 +1670,11 @@ const createApplicationActions = (
   const directoryRules = ownerDirectoryRules(options);
   const chatOptions = ownerChatOptions(core, parts, directoryRules);
 
+  const startChat = createChatStarter({
+    ...chatOptions,
+    linkAdmittedChat: core.planningActions.linkAdmittedChat,
+  });
+
   return {
     agentMcp: core.agentMcp,
     mcpTokens: core.mcpTokens,
@@ -1635,14 +1710,22 @@ const createApplicationActions = (
     chats: {
       remove: core.removeChat,
       removableRuns: createRemovableRuns(core.late),
-      createChat: createChatStarter({
-        ...chatOptions,
-        linkAdmittedChat: core.planningActions.linkAdmittedChat,
-      }),
+      createChat: async (...args: Parameters<typeof startChat>) => {
+        const [input, owner] = args;
+        const vm = await vmFor(core, parts.vmVisors, input);
+
+        if (!vm) return startChat(...args);
+
+        const agent = input.agent ?? (await core.modelState.initialAgentSettings());
+
+        return parts.vmVisors.start({ ...input, agent, vm }, owner);
+      },
     },
+    vmVisors: parts.vmVisors,
     crons: core.crons,
-    pins: createPinContext(core.late, projects.readProjects),
-    sections: createSectionContext(core.late, parts.dashboardConversations),
+    conversationKeys: parts.conversationKeys,
+    pins: createPinContext(core.late, projects.readProjects, parts.conversationKeys),
+    sections: createSectionContext(core.late, parts.dashboardConversations, parts.conversationKeys),
     notices: createNoticeContext(core.late, parts.dashboardConversations, parts.dismissals),
     close: () => {
       stopJiraSync();

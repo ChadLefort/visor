@@ -27,6 +27,9 @@ const openWindow = () => {
   return store;
 };
 
+const WIDE = { width: 160, height: 40 };
+const SMALL = { width: 90, height: 40 };
+
 const alertsBecome = (store: ChatStore, wanted: boolean) =>
   new Promise<void>((resolve) => {
     const check = () => {
@@ -80,4 +83,34 @@ test('groups folded and unfolded in two windows are all remembered', () => {
   newer.getState().foldGroup('/work/shop', true);
   older.getState().foldGroup('/work/old', false);
   expect(readChoices().foldedGroups).toEqual(['/work/blog', '/work/shop']);
+});
+
+test('chats hidden in a wide window stay hidden in the next one, until they are shown', () => {
+  const first = openWindow().getState();
+
+  first.resize(WIDE);
+  first.showSidebar(false);
+
+  const next = openWindow().getState();
+
+  expect(next.sidebar).toBe(false);
+  next.resize(WIDE);
+  next.showSidebar(true);
+  expect(openWindow().getState().sidebar).toBeUndefined();
+});
+
+test('looking at the chats in a small window changes nothing for the next one', () => {
+  const small = openWindow().getState();
+
+  small.resize(SMALL);
+  small.showSidebar(true);
+  small.showSidebar(false);
+  expect(openWindow().getState().sidebar).toBeUndefined();
+
+  const wide = openWindow().getState();
+
+  wide.resize(WIDE);
+  wide.showSidebar(false);
+  small.showSidebar(true);
+  expect(openWindow().getState().sidebar).toBe(false);
 });

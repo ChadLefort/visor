@@ -63,7 +63,7 @@ Each setup code works once and expires after 10 minutes. It embeds Visor's addre
 
 ![Settings, Frame: On the wall now previews the Home tab, and Where it shows lists the Wall frame online showing Home, the Relaxation Vault frame offline, any signed-in browser, the Observation Deck Voice satellite and Brightness under them](../../../../assets/screenshots/settings-frame.webp)
 
-Settings, Frame shows a live **On the wall now** preview beside **Where it shows** (each paired frame's online state, current view, model, app version, rename button and **More** menu, plus signed-in browsers with **Copy link** and Home Assistant voice satellites). Below are [Brightness](/docs/frame/quick-controls/#brightness-in-settings), [Photos](/docs/frame/photos/), [Screens](/docs/frame/screens/), [Night](/docs/frame/night/) and [Frame app](#update-the-app-from-visor).
+Settings, Frame shows a live **On the wall now** preview beside **Where it shows**. That list has each paired frame's online state, current view, model and app version, with a rename button and a **More** menu. It also has signed-in browsers, with **Copy link**, and Home Assistant voice satellites. Below are [Brightness](/docs/frame/quick-controls/#brightness-in-settings), [Photos](/docs/frame/photos/), [Screens](/docs/frame/screens/), [Night](/docs/frame/night/) and [Frame app](#update-the-app-from-visor).
 
 Changes save immediately, push live to every frame, and offer a brief **Undo**.
 

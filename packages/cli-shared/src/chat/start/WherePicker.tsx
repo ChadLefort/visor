@@ -95,16 +95,21 @@ const ProjectPlaces = ({ project, chat, onLeave }: ProjectPlacesProps) => {
 
 const useRunsInRows = ({ runsIn }: NewChat): PickerItem[] => {
   const hex = useHex();
+  const { choices, vm: used, pick } = runsIn;
 
-  return runsIn.choices.map((vm) => ({
+  if (!choices.length) return [];
+
+  const row = (vm: string | null, detail?: string) => ({
     id: `runs-in ${vm ?? ''}`,
-    label: runsInLabel(vm),
-    detail: vm ?? undefined,
+    label: runsInLabel(vm, choices),
+    detail,
     group: 'Runs in',
     mark: <span fg={hex.muted}>{vm ? icons.terminal : icons.home}</span>,
-    current: vm === runsIn.vm,
-    run: () => runsIn.pick(vm),
-  }));
+    current: vm === used,
+    run: () => pick(vm),
+  });
+
+  return [row(null), ...choices.map(({ folder, description }) => row(folder, description))];
 };
 
 type View = { kind: 'directory' } | { kind: 'project'; project: Project };

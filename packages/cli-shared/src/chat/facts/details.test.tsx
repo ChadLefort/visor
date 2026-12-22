@@ -107,7 +107,7 @@ const linkedAnswers = {
   '/api/github/pulls/aperture/portals/12': pullDetail,
 };
 
-test("links show where they stand and open Visor's own pages", async () => {
+test("links show where they stand, and a pull request opens in the CLI's own screen", async () => {
   const details = await openDetails(linked, linkedAnswers);
 
   await details.sees('In Review');
@@ -118,7 +118,9 @@ test("links show where they stand and open Visor's own pages", async () => {
   await details.sees('Opened in browser');
 
   await details.click('portals#12');
-  await details.opened('/github/aperture/portals/pull/12');
+  await details.sees('Screen of aperture/portals#12');
+  await details.press('ESCAPE');
+  await details.sees('Changes requested');
 });
 
 test("a status takes its color from the owner's own board", async () => {
@@ -157,7 +159,7 @@ test('the ticket and pull request in the header open too', async () => {
   await chat.click('PROJ-1');
   await chat.opened('/jira/PROJ-1');
   await chat.click('#12');
-  await chat.opened('/github/aperture/portals/pull/12');
+  await chat.sees('Screen of aperture/portals#12');
 });
 
 test('a description opens in full, and Escape comes back to the panel', async () => {
@@ -343,6 +345,23 @@ test('a ticket moves to another project until it has a worktree', async () => {
   await gone('Change ');
 });
 
+test('a chat in a VM names it, and shows its directory as the VM has it', async () => {
+  const ticket = {
+    ...chatTicket,
+    repository: '/work/portals',
+    workspace: '/in-vm/work/portals',
+    workspaceRuntime: 'vm' as const,
+    vm: '/work/portals',
+    archivedAt: AT,
+  };
+
+  const { sees, gone } = await openDetails({ ticket });
+
+  await sees('portals VM');
+  await sees('/work/portals');
+  await gone('/in-vm');
+});
+
 test('a chat picks where it runs, and which VM, until it has a worktree', async () => {
   const ticket = { ...chatTicket, repository: '/work/portals' };
 
@@ -364,7 +383,7 @@ test('a chat picks where it runs, and which VM, until it has a worktree', async 
     },
   );
 
-  await click('Runtime ');
+  await click('Runs in ');
   await click('A Linux VM with its own packages');
   expect(await sent('workspace-runtime')).toEqual({ workspaceRuntime: 'vm' });
   show(conversationFixture({ ticket: { ...ticket, workspaceRuntime: 'vm' } }));

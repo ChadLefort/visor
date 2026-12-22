@@ -21,7 +21,7 @@ Changes lists **Staged** and **Unstaged** files as a tree or flat list, saved pe
 
 Staging and unstaging run at once. Discarding asks first and moves untracked files to Trash.
 
-A commit box stays pinned at the bottom of Changes with multi-line Vim motions, a sparkle button and saved model picker (`gitCommitModel`) to draft a message from the staged diff, direct **Commit** (`Mod+Enter`), and **Ask Visor** to hand committing to the checkout's chat (or start one for Code). The `...` menu holds **Pull**, **Push**, **Rebase onto main**, and **Discard all changes**. On iPhone, the Changes bar offers both **Commit** (with the same message generator and model picker) and **Ask Visor to commit**.
+A commit box stays pinned at the bottom of Changes, with multi-line Vim motions. Its sparkle button drafts a message from the staged diff with the model you pick, which Visor saves as `gitCommitModel`. **Commit** (`Mod+Enter`) commits directly. **Ask Visor** hands committing to the checkout's chat, or starts one for Code. The `...` menu holds **Pull**, **Push**, **Rebase onto main**, and **Discard all changes**. On iPhone, the Changes bar offers both **Commit** (with the same message generator and model picker) and **Ask Visor to commit**.
 
 Chat panels also include read-only **Against main** and **Against base** views, keeping review comments, viewed files, and **Send review to Visor**.
 
@@ -62,7 +62,7 @@ Drag a branch label or commit onto a highlighted target to open its action menu 
 
 ## Menus
 
-Right-click a commit, long-press on phone, or press the menu key with Vim to open it, check it out, start a branch, merge, rebase onto it, cherry-pick, revert, reset soft, mixed, or hard, or copy its SHA. A branch label's menu checks it out, starts a branch, focuses, merges, rebases, pushes, or deletes it.
+Right-click a commit, long-press on phone, or press the menu key with Vim for its menu. You can open the commit, check it out, start a branch, merge, rebase onto it, cherry-pick or revert. You can also reset to it, soft, mixed or hard, or copy its SHA. A branch label's menu checks it out, starts a branch, focuses, merges, rebases, pushes, or deletes it.
 
 Each action previews inline first. Hard reset previews list uncommitted changes Undo cannot restore.
 

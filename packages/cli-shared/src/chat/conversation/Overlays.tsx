@@ -16,6 +16,7 @@ import { PartEditor } from '../runs/PartEditor';
 import { RunPickers } from '../runs/RunPickers';
 import type { SplitDraft } from '../runs/useSplit';
 import { useChat } from '../screen/store';
+import { ContextPanel } from '../usage/ContextPanel';
 import { UsagePanel } from '../usage/UsagePanel';
 
 type OverlaysProps = {
@@ -31,6 +32,8 @@ export const Overlays = ({ snapshot, actions, split, council, git }: OverlaysPro
   const overlay = useChat((state) => state.overlay);
   const { key, summary } = snapshot.ticket;
   const catalog = apiPath('chatModels', { key });
+
+  if (overlay === 'context') return <ContextPanel snapshot={snapshot} />;
 
   if (overlay === 'usage') return <UsagePanel snapshot={snapshot} />;
 

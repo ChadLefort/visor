@@ -21,10 +21,10 @@ Settings, Background controls **Start Visor when you log in** and lets you stop 
 
 ## Your shell environment
 
-The backend runs with your login shell's environment (`PATH`, tokens like `JIRA_API_TOKEN` and other exports from your shell profile). Because reading a login shell can take a couple of seconds, the macOS app caches the last read and starts the backend immediately with it, then refreshes from your shell in the background for the next start.
+The backend runs with your login shell's environment (`PATH`, tokens like `JIRA_API_TOKEN` and other exports from your shell profile). Reading a login shell can take a couple of seconds, so the macOS app caches the last read and starts the backend with it immediately. It then reads your shell again in the background for the next start.
 
 - **Reloading shell changes.** Choose **Stop Backend** or **Restart Backend** from the Visor menu or Settings, Background to discard the cached copy and read your shell fresh. Running `bun run backend:stop` from a checkout stops the backend without clearing the cache.
-- **Detecting drift.** Quitting the window leaves the backend running. When the backend later starts from the cache (such as after a reboot) and the background shell read sees differences, `backend.log` and Settings, Background list the changed variable names (never values) and offer **Restart backend**.
+- **Detecting drift.** Quitting the window leaves the backend running. When the backend later starts from the cache, such as after a reboot, the background shell read may find differences. `backend.log` and Settings, Background then list the changed variable names, never their values, and Settings offers **Restart backend**.
 - **Shell read failures.** If your shell profile fails or times out after 15 seconds, the backend keeps the cached environment and reports the reason in `backend.log` and Settings, Background until a read succeeds. While broken, restarting keeps the working cache instead of clearing it.
 - **Exceptions.** First launch, login startup, backends started from a checkout and all Linux launches read your shell directly without caching.
 
@@ -48,7 +48,7 @@ App Management, Full Disk Access and Accessibility include **Show Visor in Finde
 
 The backend needs Local Network permission to reach addresses on your LAN, such as linked instances, Home Assistant, Beszel and Immich. Internet services don't require it.
 
-Visor launches the backend via a background helper inside the app bundle that stays alive with the backend, so the backend retains Visor's Local Network and Full Disk Access after you quit the window and appears as Visor in System Settings.
+Visor launches the backend through a background helper inside the app bundle, which stays alive with the backend. That way the backend keeps Visor's Local Network and Full Disk Access after you quit the window, and appears as Visor in System Settings.
 
 If you denied Local Network access, linked instances show as away and LAN services fail while internet access still works. Enable Visor in System Settings, Privacy & Security, Local Network, then click **Check again**. If the toggle is already on after an ad hoc source build, toggle it off and on, then choose **Restart Backend** from the Visor menu.
 
@@ -98,9 +98,9 @@ The address field opens an address, or searches for anything else with the engin
 
 In the native Mac app, ⌘R or F5 reloads the page, and F12 or ⌥⌘I opens and closes its developer tools. Right-click a toolbar button to hide it, or pick **Customize toolbar…** in the **More** menu to show, hide and reorder them all. Hidden extensions move to the extensions menu (the puzzle piece) and hidden buttons to **More**, as do any that don't fit.
 
-A new tab is a page with its own address field (**⌘L** goes to it) and up to four sections: **Favorites**, **Proxied** (a card per ticket or project behind the `.localhost` proxy, with a button per service), **Localhost** (servers on a port) and **Recent**. Typing filters all of them, and a line under the field says what Return opens. Star a row to add it to Favorites, or use **Add to Favorites** on an open page (the star in the toolbar, or the **More** menu in the native Mac app). **Customize** turns sections on and off, reorders them, removes favorites and picks the search engine; Settings, Browser has the same section choices. In the native Mac app, **New tab** (⌥⌘T) opens a small search box over the page you're on instead: type an address or a search, or pick an open tab, a site or a page from your history. Return opens it in a new tab, or switches to a tab that's already open, and Escape closes the box. You get the full page when no tab is open. With **Proxied** off, its servers show under Localhost by port. Sections and favorites save with your portable settings, while Recent stays on that device.
+A new tab is a page with its own address field (**⌘L** goes to it) and up to four sections: **Favorites**, **Proxied** (a card per ticket or project behind the `.localhost` proxy, with a button per service, plus **Proxy dashboard**), **Localhost** (servers on a port) and **Recent**. Typing filters all of them, and a line under the field says what Return opens. Star a row to add it to Favorites, or use **Add to Favorites** on an open page (the star in the toolbar, or the **More** menu in the native Mac app). **Customize** turns sections on and off, reorders them, removes favorites and picks the search engine; Settings, Browser has the same section choices. In the native Mac app, **New tab** (⌥⌘T) opens a small search box over the page you're on instead: type an address or a search, or pick an open tab, a site or a page from your history. Return opens it in a new tab, or switches to a tab that's already open, and Escape closes the box. You get the full page when no tab is open. With **Proxied** off, its servers show under Localhost by port. Sections and favorites save with your portable settings, while Recent stays on that device.
 
-Visor's browser tools inspect all tabs and navigate the active tab. If an agent opens a page while the pane is hidden or the chat isn't open, the tools fall back to the Chrome debugging address in Settings, Browser until a pane exists (or report an error if neither is available).
+Visor's browser tools inspect all tabs and navigate the active tab. If an agent opens a page while the pane is hidden or the chat isn't open, the tools use the Chrome debugging address in Settings, Browser until a pane exists. If neither is available, they report an error.
 
 In the native Mac app, Settings, Browser lists the Chrome extensions in Visor's own browser. **uBlock Origin Lite** comes with Visor and is on by default. To add another, paste its Chrome Web Store link there, or open its store page in Visor's browser and click **Add to Visor**. Visor says what the extension can read and change before you add it. Each one has a switch, **Remove**, and **Allow in ticket chats**, which is off at first. Settings also lists the shortcuts an extension asks for; Visor's own keys win when both want the same one. New versions arrive the next time Visor starts, and one that asks for more access waits until you agree. An extension that reads a page only when you click its button in Chrome can read every page you open here, and items that extensions add to the right-click menu don't appear.
 
@@ -134,7 +134,7 @@ The toolbar's **Sign out of this browser** button clears the active profile afte
 
 ### Chats from linked instances
 
-Enable **Let linked instances use this Mac's browser pane** in Settings, Browser (off by default, Mac app on its own backend only) to let a [linked instance's](/docs/settings/instances/) chats open a browser pane in this window.
+Enable **Let linked instances use this Mac's browser pane** in Settings, Browser to let a [linked instance's](/docs/settings/instances/) chats open a browser pane in this window. It's off by default, and only works in the Mac app on its own backend.
 
 The remote agent drives the pane over the link without accessing this Mac's DevTools port or cookies. Each remote instance and chat gets its own isolated profile, with these limits:
 

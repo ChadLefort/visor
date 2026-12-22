@@ -5,19 +5,19 @@ import { canChangeProject, canChangeRuntime } from '@visor/shared/chats/before-w
 import { WorkspaceRuntimeSchema } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { repositoryName } from '@visor/shared/projects/project-groups';
-import { OWN_VM } from '@visor/shared/vms/runs-in';
+import { OWN_VM, vmsHolding } from '@visor/shared/vms/runs-in';
 
 import type { ConversationActions } from '../backend/actions';
 import { Picker } from '../pickers/Picker';
 import { ProjectPicker } from '../pickers/ProjectPicker';
 import { RuntimePicker } from '../pickers/RuntimePicker';
 import { useChat } from '../screen/store';
-import { useVmsHolding } from './useVmsHolding';
+import { useVms } from './vms';
 
 type VmPickerProps = { ticket: Ticket; onPick: (vm?: string) => void; onLeave: () => void };
 
 const VmPicker = ({ ticket, onPick, onLeave }: VmPickerProps) => {
-  const { holding } = useVmsHolding(ticket.repository);
+  const holding = vmsHolding(useVms().vms ?? [], ticket.repository);
 
   return (
     <Picker
@@ -35,7 +35,7 @@ const VmPicker = ({ ticket, onPick, onLeave }: VmPickerProps) => {
           current: ticket.vm === undefined,
           run: () => onPick(),
         },
-        ...holding.map((folder) => ({
+        ...holding.map(({ folder }) => ({
           id: folder,
           label: repositoryName(folder),
           detail: folder,

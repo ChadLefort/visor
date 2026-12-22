@@ -41,7 +41,7 @@ export const useSessionRows = ({ ticket, agent, usage }: ConversationSnapshot): 
           fact(
             'Context',
             <span fg={percent === null ? hex.text : contextColor(hex, percent)}>{used}</span>,
-            { run: () => open('usage') },
+            { run: () => open('context') },
           ),
         ]),
     fact('Input', formatTokens(usage.input)),

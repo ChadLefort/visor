@@ -4,6 +4,8 @@ import type { VmCommand, VmRequest } from '@visor/shared/vms/vm-protocol';
 import * as z from 'zod/mini';
 
 import { commandError, failExec, readJsonInput } from '../cli/json-command';
+import { findGitDir } from '../managed/git-dir';
+import { removeRoutes } from '../managed/proxy/proxy';
 import {
   createVm,
   fetchClone,
@@ -28,7 +30,13 @@ const ANSWERS: { [C in Answered]: (input: VmRequest<C>) => Promise<unknown> } = 
   stop: ({ folder }) => stopVm(folder),
   restart: ({ folder }) => restartVm(folder),
   rebuild: ({ folder }) => rebuildVm(folder),
-  remove: ({ folder }) => removeVm(folder),
+  remove: async ({ folder }) => {
+    const removed = await removeVm(folder);
+
+    if (await findGitDir(folder)) await removeRoutes(folder);
+
+    return removed;
+  },
   fetch: ({ folder }) => fetchClone(folder),
 };
 
@@ -47,7 +55,9 @@ const execInVm = async (inline?: string) => {
   try {
     const { folder, cwd, argv, detached } = VmRequests.exec.parse(await readJsonInput(inline));
 
-    return VmResults.exec.parse((await vmExec(folder, cwd, argv, { detached })).exitCode);
+    const { exitCode } = await vmExec(folder, cwd, argv, { shared: true, detached });
+
+    return VmResults.exec.parse(exitCode);
   } catch (error) {
     return failExec(error);
   }

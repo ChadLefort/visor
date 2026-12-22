@@ -34,7 +34,15 @@ Visor stores tokens and keys in its backend database and never sends them to a b
 
 ## Replace or remove one
 
-To rotate a token, paste the new one and choose **Save changes**. To remove a connector, choose **Disconnect** for Google, Immich, Beszel or Vaultwarden, choose **Remove** beside the token field then **Save changes** for Home Assistant or Discord, or choose **Turn off widget** for Homepage (which applies immediately). Visor forgets the address and token without modifying the remote service.
+To rotate a token, paste the new one and choose **Save changes**.
+
+To remove a connector:
+
+- **Google, Immich, Beszel or Vaultwarden.** Choose **Disconnect**, then **Save changes**.
+- **Home Assistant or Discord.** Choose **Remove** beside the token field, then **Save changes**.
+- **Homepage.** Choose **Turn off widget**. It applies immediately.
+
+Visor forgets the address and token without modifying the remote service.
 
 To invalidate a token everywhere, revoke it in the issuing service (delete the Home Assistant token or Immich key, reset the Discord bot token, or change the Beszel user's password).
 

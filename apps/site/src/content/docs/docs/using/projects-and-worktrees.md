@@ -51,7 +51,7 @@ Jira tickets use their key's workflow from [Settings, Jira](/docs/connect/jira/#
 
 ### Where a project runs
 
-**Runs in** in **Edit project** assigns the project to a [VM](/docs/using/vms/#run-a-project-in-a-vm), or keeps it on this computer. New chats, tickets and todos in the project follow it, and the composer's chip changes it for one chat. The field appears once devvm is installed.
+**Runs in** in **Edit project** picks whether new chats in the project run in a [VM](/docs/using/vms/#run-a-project-in-a-vm) or on this computer, and the composer's **Runs in** changes it for one chat. Tickets and todos in a project with a VM get [a VM for their worktree](/docs/using/vms/#run-a-tickets-worktree-in-a-vm), or share the project's when its folder holds the worktree. The field appears once devvm is installed.
 
 ## Work in the directory or a worktree
 

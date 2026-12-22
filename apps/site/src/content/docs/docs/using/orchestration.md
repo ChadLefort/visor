@@ -83,13 +83,13 @@ A chat starting runs stays unstaged and needs no Orchestrator toggle. Runs appea
 
 ### Where a chat's run stops
 
-Each chat split line stops after the stage chosen in **Stops after**, defaulting to the workflow's **A run hands back after** stage in its [split lane](/docs/settings/settings/#the-split-lane), which is Validate in Default and Research in Research only. Visor never auto-selects a PR-creating stage. Picking a stage that opens a pull request, like Publish, marks the line **Opens a pull request** and lets that run open its own PR.
+Each chat split line stops after the stage chosen in **Stops after**. It starts at the workflow's **A run hands back after** stage in its [split lane](/docs/settings/settings/#the-split-lane), which is Validate in Default and Research in Research only. Visor never auto-selects a PR-creating stage. Picking a stage that opens a pull request, like Publish, marks the line **Opens a pull request** and lets that run open its own PR.
 
 Changing project, workflow, or instance resets **Stops after** to the workflow default. Plain-chat and remote-instance lines have no stop selector; projectless lines run only stage one.
 
 ### Carry on
 
-To push a handed-back local chat run further, choose **Carry on** from the Runs panel menu or under its report, pick a later stage in **Carry on to**, defaulting to the last stage, and confirm. The run continues in the same conversation, worktree, and branch. Carrying on to a publishing stage lets it open a PR.
+To push a handed-back local chat run further, choose **Carry on** from the Runs panel menu or under its report. Pick a later stage in **Carry on to**, which starts at the last stage, and confirm. The run continues in the same conversation, worktree, and branch. Carrying on to a publishing stage lets it open a PR.
 
 You can also ask in words, such as "take the API part through Review", so the agent calls `run` with `continue`, once you have sent a message since the runs started. Remote runs, plain chats, active runs, and runs already at their last stage cannot carry on.
 
@@ -162,7 +162,7 @@ Moves are refused if the run is not working or waiting, already runs on or is mo
 
 An agent can run a shell command on another linked instance without starting a run, such as a long test suite on a faster machine. It calls `run` with `exec`, the `instance`, the `command`, and optional `minutes`, 30 by default and at most 120. It needs no approval from you, and the turn carries on while the command runs.
 
-Visor commits the conversation's work as it stands, staged, unstaged, and untracked files included but not ignored ones, to a ref of its own, without touching your branch, index, or files. The other instance fetches that commit as a Git bundle, checks it out in a temporary worktree of its own checkout of the repository, or clones it into the clone directory first, and runs the command there. The exit code, or a note that it ran out of time, and the last 6,000 characters of output come back as a report under the instance's name. The temporary worktree and ref are removed afterward.
+Visor commits the conversation's work as it stands to a ref of its own, without touching your branch, index or files. That includes staged, unstaged and untracked files, but not ignored ones. The other instance fetches that commit as a Git bundle and checks it out in a temporary worktree of its own checkout. If it has no checkout of the repository, it clones one into the clone directory first. Then it runs the command there. The exit code, or a note that it ran out of time, and the last 6,000 characters of output come back as a report under the instance's name. The temporary worktree and ref are removed afterward.
 
 Commands follow the same rules as the agent's own shell commands, so read-only stages and the push and Jira rules still apply. Sandboxed chats and memory reviews cannot run them. If the other instance restarts while the command runs, the command stops and the report says so. Pressing Stop on the conversation stops the command on the other instance too, and no report comes back.
 

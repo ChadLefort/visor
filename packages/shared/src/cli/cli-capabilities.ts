@@ -7,10 +7,11 @@ import * as z from 'zod/mini';
  */
 export const CLI_CAPABILITIES_VERSION = 1;
 
+// oxlint-disable-next-line visor/comments -- a visor built outside this repository answers with these names too
 /**
  * What a visor CLI can do for Visor. `workspaces` is the managed protocol, `deploy` answers
- * `deploy-json`, `environment-check` checks a repository's env files and `phone` serves a client
- * to a phone.
+ * `deploy-json`, `environment-check` checks a repository's env files, `phone` serves a client to a
+ * phone and `vm-copies` makes a VM with its own copy of a repository, saying how far it is.
  */
 export const CLI_CAPABILITIES = [
   'workspaces',
@@ -18,7 +19,7 @@ export const CLI_CAPABILITIES = [
   'environment-check',
   'phone',
   'skills',
-  'vms',
+  'vm-copies',
 ] as const;
 
 export type CliCapability = (typeof CLI_CAPABILITIES)[number];
@@ -29,7 +30,7 @@ export const CLI_OFFERS: Readonly<Record<CliCapability, string>> = {
   'environment-check': 'Environment check',
   phone: 'Phone',
   skills: 'Skills',
-  vms: 'VMs',
+  'vm-copies': 'VMs',
 };
 
 export const CLI_SOURCES = {

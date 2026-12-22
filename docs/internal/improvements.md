@@ -19,7 +19,14 @@ The phone is for keeping work moving while away from the desk: unblocking, check
 
 Nothing right now. A web settings section classified `'to-add'` in the parity test is listed here.
 
-Left on the web on purpose: workflow stages, Jira column mapping, subagents and councils, AGENTS.md, the theme editor, keyboard and editor settings, image generation, GitHub repositories, the browser and its extension, two-factor, passkeys, OIDC and password changes, linking and pairing instances, adding projects, backups, deploys, Frame settings, which the frame and the desktop app already cover, and the This computer sections (Mac app window, background, macOS permissions and simulators), which only apply to the Mac.
+Left on the web on purpose:
+
+- Workflow stages, Jira column mapping, subagents and councils, and AGENTS.md.
+- The theme editor, keyboard and editor settings, image generation, GitHub repositories, and the browser and its extension.
+- Two-factor, passkeys, OIDC and password changes, and linking and pairing instances.
+- Adding projects, backups and deploys.
+- Frame settings, which the frame and the desktop app already cover.
+- The This computer sections (Mac app window, background, macOS permissions and simulators), which only apply to the Mac.
 
 ## Mac app parity
 
@@ -68,24 +75,24 @@ Removed from main on 2026-12-05 to cut SSH and socket handling the owner rarely 
 
 ### Pane chat on machines without Visor
 
-- For a machine without Visor, read transcripts over SSH (`tail` from an offset, `lsof` for the open transcript), with a security review. Rex alone falls short: `download_begin` has no offset and gives no version for a file changed in the last second, so an active transcript downloads whole on every check, and Rex can't report a process's open files. OpenCode's SQLite sessions can't be read either way.
+- For a machine without Visor, read transcripts over SSH (`tail` from an offset, `lsof` for the open transcript), with a security review. Rex alone falls short. `download_begin` has no offset and gives no version for a file changed in the last second, so an active transcript downloads whole on every check. Rex also can't report a process's open files. OpenCode's SQLite sessions can't be read either way.
 
 ### Usage from outside Visor
 
 The Usage page's spend and tokens graphs only count Visor's own conversations (the limit bars are account-wide already). Show work done outside Visor as its own "outside Visor" series:
 
-- Start with the harnesses the owner uses: Claude Code, Codex and Pi, read from their local session logs on each machine. One small reader per harness, behind a shared shape, so another harness is one more reader and no page change.
+- Start with the agents the owner uses: Claude Code, Codex and Pi, read from their local session logs on each machine. One small reader per agent, behind a shared shape, so another agent is one more reader and no page change.
 - Skip sessions Visor started, so nothing counts twice, and have each instance report its own machine.
-- Every other harness waits until someone asks for it.
+- Every other agent waits until someone asks for it.
 
 ### Talk to Visor on the web
 
-Bring the Mac's Talk to Visor drawer to the web desktop: the mascot button in the top bar opens a slide-out panel with the voice conversation, hands-free switch and typed fallback, sharing the Mac's behavior rather than a second design.
+Bring the Mac's Talk to Visor drawer to the web desktop. The mascot button in the top bar opens a slide-out panel with the voice conversation, hands-free switch and typed fallback. It shares the Mac's behavior rather than getting a second design.
 
 ### Panes and tiling on the web
 
-Bring the Mac's panes to the web desktop: split the window into tiled panes of any place (chat, terminal, code, todos and the rest), the pane map and pane mode keys, Ctrl+H/J/K/L across panes, saved workspaces, and popping a pane out into its own window where the browser allows. Reuse the pane layout rules the Mac app keeps in `packages/shared`, so the Mac and the web keep one model.
+Bring the Mac's panes to the web desktop. That means splitting the window into tiled panes of any place (chat, terminal, code, todos and the rest), the pane map and pane mode keys, and Ctrl+H/J/K/L across panes. It also means saved workspaces, and popping a pane out into its own window where the browser allows. Reuse the pane layout rules the Mac app keeps in `packages/shared`, so the Mac and the web keep one model.
 
 ### Update all instances
 
-- Trigger a coordinated update across linked Visor instances (Settings → Instances / Linked machines) so peers can pull/install the latest release or build, drain running work, restart cleanly, and report version and sharing health back to the initiating instance instead of updating each machine manually.
+- Trigger a coordinated update across linked Visor instances (Settings → Instances / Linked machines) instead of updating each machine by hand. Peers pull and install the latest release or build, drain running work and restart cleanly. They then report version and sharing health back to the instance that started it.

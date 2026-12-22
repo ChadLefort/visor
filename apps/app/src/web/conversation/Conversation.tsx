@@ -2,7 +2,7 @@ import type { PermissionRequest } from '@visor/shared/agents/agent-access';
 import { openQuestion } from '@visor/shared/agents/ask-question';
 import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
-import { supportsRepository } from '@visor/shared/chats/ticket';
+import { supportsRepository, worksInVm } from '@visor/shared/chats/ticket';
 import type { PendingMessage } from '@visor/shared/chats/transcript';
 import { conversationDirectory } from '@visor/shared/code/file-mentions';
 import { reviewFiles } from '@visor/shared/comment-threads/open-threads';
@@ -325,7 +325,9 @@ const ConversationHeading = ({
       {controls ?? (
         <div className="pi-fork-header-actions">
           {focusControl}
-          {supportsRepository(snapshot.ticket) && <PiForkButton ticketKey={snapshot.ticket.key} />}
+          {supportsRepository(snapshot.ticket) && !worksInVm(snapshot.ticket) && (
+            <PiForkButton ticketKey={snapshot.ticket.key} />
+          )}
         </div>
       )}
     </div>

@@ -24,7 +24,7 @@ export const VmFolderSchema = z.object({ folder: absolute });
 
 export const VmRequests = {
   list: z.object({}),
-  create: z.extend(VmFolderSchema, { network, gitProtect: z._default(z.boolean(), true) }),
+  create: z.extend(VmFolderSchema, { network, clone: z._default(z.boolean(), false) }),
   start: VmFolderSchema,
   stop: VmFolderSchema,
   restart: VmFolderSchema,
@@ -54,7 +54,30 @@ export const VmCreateSchema = z.object({
   network,
 });
 
-export const ProjectVmSchema = z.object({ project: absolute, network });
+export const NEW_VM = 'new';
+
+export const VmSetupStepSchema = z.enum([
+  'making',
+  'packages',
+  'services',
+  'data',
+  'getting',
+  'installing',
+  'starting',
+]);
+
+export type VmSetupStep = z.infer<typeof VmSetupStepSchema>;
+
+const VmDoingSchema = z.enum([...VmSetupStepSchema.options, 'stopped']);
+
+export type VmDoing = z.infer<typeof VmDoingSchema>;
+
+export const VmsDoingSchema = z.record(z.string(), VmDoingSchema);
+
+export const VmSetupLineSchema = z.object({ step: VmSetupStepSchema });
+
+export const vmSetupKey = (vm: string, project: string | undefined) =>
+  vm === NEW_VM ? `${NEW_VM}:${project}` : vm;
 
 export const VM_ACTIONS = ['start', 'stop', 'restart', 'rebuild', 'remove', 'fetch'] as const;
 

@@ -395,9 +395,7 @@ test('picking a stage shows its form and its arcs back', async ({ page, openFixt
   await canvas(page).getByRole('button', { name: 'Fit to view' }).click();
   await clean(page);
 
-  const described = await node(page, 'review').getAttribute('aria-describedby');
-
-  await expect(page.locator(`[id="${described}"]`)).toHaveText(
+  await expect(node(page, 'review')).toHaveAccessibleDescription(
     'Press Enter to pick this stage. Once it is picked, the arrow keys move it.',
   );
 
@@ -665,6 +663,16 @@ test.describe('on a touch screen', () => {
 
     await clean(page);
     await expect(formHeading(page)).toHaveText('Research');
+  });
+
+  test('a stage says nothing of arrow keys, which move it only where it drags', async ({
+    page,
+    openFixture,
+  }) => {
+    await openStages(page, openFixture);
+    await expect(node(page, 'review')).toHaveAccessibleDescription(
+      'Press Enter to pick this stage.',
+    );
   });
 });
 

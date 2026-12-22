@@ -54,7 +54,16 @@ const fakeCli = async () => {
   const started = async () =>
     (await readFile(starts, 'utf8').catch(() => '')).split('\n').filter(Boolean).length;
 
-  return { vms: createVms(root, async () => []), folder, refusing, started };
+  return {
+    vms: createVms(root, {
+      doing: () => ({}),
+      wake: async () => {},
+      removed: async () => {},
+    }),
+    folder,
+    refusing,
+    started,
+  };
 };
 
 test("a VM's desktop starts one relay for every caller, and a new one once the VM stops", async () => {

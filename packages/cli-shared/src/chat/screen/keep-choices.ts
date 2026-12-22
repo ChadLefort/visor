@@ -4,6 +4,7 @@ import { dirname } from 'node:path';
 import { sharedStatePath } from '@visor/cli-shared/cli/state';
 import * as z from 'zod/mini';
 
+import { sidebarFits } from './layout';
 import type { ChatState, ChatStore } from './store';
 
 const FILE = 'chat-window.json';
@@ -11,9 +12,10 @@ const FILE = 'chat-window.json';
 const ChoicesSchema = z.object({
   alerts: z.catch(z.boolean(), false),
   foldedGroups: z.catch(z.array(z.string()), []),
+  sidebar: z.catch(z.optional(z.literal(false)), undefined),
 });
 
-type Choices = Partial<Pick<ChatState, 'alerts' | 'foldedGroups'>>;
+type Choices = Partial<z.infer<typeof ChoicesSchema>>;
 
 export const readChoices = (): Choices => {
   try {
@@ -71,7 +73,7 @@ export const keepChoices = (store: ChatStore, onTrouble: (error: unknown) => voi
 
   const unfollow = attempt(() => followAlerts(store));
 
-  const unsubscribe = store.subscribe(({ alerts, foldedGroups }, before) => {
+  const unsubscribe = store.subscribe(({ alerts, foldedGroups, sidebar, size }, before) => {
     if (alerts !== before.alerts && alerts !== readChoices().alerts) {
       attempt(() => saveChoices(() => ({ alerts })));
     }
@@ -82,6 +84,10 @@ export const keepChoices = (store: ChatStore, onTrouble: (error: unknown) => voi
           foldedGroups: withFolds(saved, before.foldedGroups, foldedGroups),
         })),
       );
+    }
+
+    if (sidebar !== before.sidebar && sidebarFits(size)) {
+      attempt(() => saveChoices(() => ({ sidebar: sidebar === false ? false : undefined })));
     }
   });
 

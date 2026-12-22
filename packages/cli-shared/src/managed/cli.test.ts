@@ -10,9 +10,9 @@ await mock.module('./workspaces/worktree', () => ({ prepare: mock() }));
 await mock.module('./vms/vm-workspace', () => ({
   prepareVm: mock(),
   removeOwnVm: mock(),
-  vmFolderOf: mock(),
+  stopPlannedVm: mock(),
+  worktreeExec: mock(),
 }));
-await mock.module('../vms/devvm', () => ({ vmExec: mock() }));
 await mock.module('./git-dir', () => ({ findGitDir: mock() }));
 await mock.module('./workspaces/services', () => ({
   phone: mock(),
@@ -34,8 +34,7 @@ const { savedMode } = await import('./workspaces/saved-mode');
 const { phone, restart, start, stop } = await import('./workspaces/services');
 const { prepare } = await import('./workspaces/worktree');
 const { findGitDir } = await import('./git-dir');
-const { prepareVm, removeOwnVm, vmFolderOf } = await import('./vms/vm-workspace');
-const { vmExec } = await import('../vms/devvm');
+const { prepareVm, removeOwnVm, stopPlannedVm, worktreeExec } = await import('./vms/vm-workspace');
 
 const provider: ManagedProvider = { name: 'fixture', services: [], launches: () => [] };
 
@@ -58,7 +57,6 @@ const input = {
 beforeEach(() => {
   vi.resetAllMocks();
   (savedMode as Mock<typeof savedMode>).mockResolvedValue(undefined);
-  (vmFolderOf as Mock<typeof vmFolderOf>).mockResolvedValue(undefined);
   (findGitDir as Mock<typeof findGitDir>).mockResolvedValue('/worktrees/ticket/.git');
   (prepare as Mock<typeof prepare>).mockResolvedValue({
     workspace: '/worktrees/ticket',
@@ -160,23 +158,88 @@ it('routes remove to container cleanup or host stop and returns the removal resu
 });
 
 it('keeps a VM worktree in its VM: installs, exec and removal happen there', async () => {
-  (prepareVm as Mock<typeof prepareVm>).mockResolvedValue('bun install --frozen-lockfile');
+  (prepareVm as Mock<typeof prepareVm>).mockResolvedValue({
+    installed: 'bun install --frozen-lockfile',
+    shared: '/worktrees',
+  });
 
   expect(await reply(provider, 'prepare', { ...input, mode: 'vm', vm: '/worktrees' })).toEqual({
     ok: true,
-    result: expect.objectContaining({ installed: 'bun install --frozen-lockfile in the VM' }),
+    result: expect.objectContaining({
+      installed: 'bun install --frozen-lockfile in the VM',
+      vm: '/worktrees',
+    }),
   });
-  expect(prepareVm).toHaveBeenCalledWith('/worktrees/ticket', '/worktrees');
+  expect(prepareVm).toHaveBeenCalledWith(
+    provider,
+    '/worktrees/ticket',
+    expect.objectContaining({ vm: '/worktrees' }),
+  );
 
-  (vmFolderOf as Mock<typeof vmFolderOf>).mockResolvedValue('/worktrees');
   (savedMode as Mock<typeof savedMode>).mockResolvedValue('vm');
-  (vmExec as Mock<typeof vmExec>).mockResolvedValue({ stdout: '', output: '', exitCode: 0 });
+  (worktreeExec as Mock<typeof worktreeExec>).mockResolvedValue({
+    stdout: '',
+    output: '',
+    exitCode: 0,
+  });
   await reply(provider, 'exec', { workspace: '/worktrees/ticket', argv: ['uname'], cwd: 'apps' });
-  expect(vmExec).toHaveBeenCalledWith('/worktrees', '/worktrees/ticket/apps', ['uname']);
+  expect(worktreeExec).toHaveBeenCalledWith(
+    provider,
+    '/worktrees/ticket',
+    '/worktrees/ticket/apps',
+    ['uname'],
+  );
   expect(containerExec).not.toHaveBeenCalled();
+
+  await reply(provider, 'stop', { workspace: '/worktrees/ticket', services: ['web'] });
+  expect(stopPlannedVm).not.toHaveBeenCalled();
+  await reply(provider, 'stop', { workspace: '/worktrees/ticket' });
+  expect(stopPlannedVm).toHaveBeenCalledWith(provider, '/worktrees/ticket');
 
   await reply(provider, 'remove', { workspace: '/worktrees/ticket' });
   expect(removeOwnVm).toHaveBeenCalledWith('/worktrees/ticket');
+});
+
+it("copies a VM plan's own files and refuses one that no longer fits the repo before making anything", async () => {
+  const problems: string[] = [];
+
+  const planned: ManagedProvider = {
+    ...provider,
+    vm: () => ({
+      layers: [],
+      memory: 8,
+      hosts: [],
+      setupFiles: ['db/.env'],
+      check: async () => problems,
+      ports: [],
+      support: () => ['true'],
+      initialize: ['true'],
+      launches: () => [],
+    }),
+  };
+
+  (prepareVm as Mock<typeof prepareVm>).mockResolvedValue({
+    installed: undefined,
+    shared: undefined,
+  });
+
+  await reply(planned, 'prepare', { ...input, setupFiles: ['notes.md'], mode: 'vm' });
+  expect(prepare).toHaveBeenCalledWith(
+    planned,
+    expect.objectContaining({ setupFiles: ['notes.md', 'db/.env'] }),
+  );
+
+  problems.push('db/.env is gone');
+  (prepare as Mock<typeof prepare>).mockClear();
+
+  expect(await reply(planned, 'prepare', { ...input, mode: 'vm' })).toEqual(
+    refused("fixture's VM plan no longer fits this repo:\n- db/.env is gone"),
+  );
+  expect(prepare).not.toHaveBeenCalled();
+  expect(await reply(planned, 'doctor', { sourceRepo: '/source' })).toEqual({
+    ok: true,
+    result: { ok: false, problems: ['db/.env is gone'] },
+  });
 });
 
 it('supports generic dev containers without changing prepare results or saved mode', async () => {

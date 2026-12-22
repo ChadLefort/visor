@@ -2,6 +2,7 @@ import * as z from 'zod/mini';
 
 import { BrowserPartitionSchema } from '../browser/browser-partition';
 import { ServiceIdSchema } from '../cli/managed-services';
+import { isInVm } from '../vms/in-vm';
 import { isDateString, WebUrlSchema } from '../wire';
 import { fallbackStageName, StageIdSchema } from '../workflow/workflow-config';
 import { WorkflowModeSchema } from '../workflow/workflow-policy';
@@ -117,7 +118,7 @@ export const WorkspaceRuntimeSchema = z.enum(['host', 'container', 'vm']);
 export type WorkspaceRuntime = z.infer<typeof WorkspaceRuntimeSchema>;
 
 export const RUNTIME_LABELS: Record<WorkspaceRuntime, string> = {
-  host: 'Host',
+  host: 'This computer',
   container: 'Dev container',
   vm: 'VM',
 };
@@ -407,6 +408,9 @@ export const PUSH_HOLD = {
 // Coding tickets have code tools even before setup; chats need an attached repository.
 export const hasRepository = (item: Kind & Pick<Ticket, 'repository'>) =>
   requiresRepository(item) || (isChat(item) && Boolean(item.repository));
+
+export const worksInVm = ({ workspace }: Pick<Ticket, 'workspace'>) =>
+  workspace !== undefined && isInVm(workspace);
 
 export const needsOwnerDecision = (item: Status) =>
   item.status === 'approval' || item.status === 'blocked';

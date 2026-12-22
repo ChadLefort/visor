@@ -66,9 +66,9 @@ The **Where** chip above a new chat's composer sets its working directory:
 - **In a project.** Pick **In the directory** for your checkout, **New worktree** branched from main on first edit, or an existing worktree showing branch, last activity, linked Jira ticket, and open PR. Chats in existing worktrees stay in the project's section in [Work](/docs/using/sidebar-and-needs-you/#chats-and-work).
 - **Outside projects.** Pick **No directory**, a recent directory, or **Choose directory...**, which opens a native directory dialog in the desktop app or path autocomplete in a browser. The chat works there without adding it as a project, and non-Git directories edit directly without worktree options. A chat with **No directory** lists under Chats, and one in a chosen directory under Work.
 
-On the iPhone, a new chat in a project shows a **Where** chip beside the project's chip. Tap it to pick **In the directory** for your checkout, **New worktree** branched from main on first edit, or one of the project's existing worktrees, listed with its branch, when it was last used and its Jira ticket. Picking an existing worktree links its ticket.
+On the iPhone, a new chat in a project shows a **Where** chip beside the project's chip. Tap it to pick **In the directory** for your checkout, **New worktree** branched from main on first edit, or one of the project's existing worktrees. Each worktree shows its branch, when it was last used and its Jira ticket. Picking an existing worktree links its ticket.
 
-Visor validates chosen directories before starting. The directory must exist and be readable, and cannot be your home directory, a parent of home or Visor data, a system directory like `/usr`, `/etc`, or `/System`, `~/Library`, or a hidden home directory like `~/.ssh` or `~/.config`. Symlinks are resolved before checking. Only you can pick a chat's directory; remote instances can only clone into the [clone directory](/docs/using/orchestration/#the-clone-directory) you configured.
+Visor validates chosen directories before starting. The directory must exist and be readable. It can't be your home directory, a parent of home or Visor data, or `~/Library`. System directories like `/usr`, `/etc` and `/System` are out too, and so are hidden home directories like `~/.ssh` and `~/.config`. Symlinks are resolved before checking. Only you can pick a chat's directory; remote instances can only clone into the [clone directory](/docs/using/orchestration/#the-clone-directory) you configured.
 
 ### Link a chat to tickets, pull requests, todos and events
 
@@ -126,7 +126,7 @@ If a turn ends or stops without written text, Visor shows "The model ended witho
 
 Turn on **Vim mode** in Settings, Keyboard. While it's on, the composer shows the current mode, and clicking it turns Vim off. With Vim mode on, Markdown boxes for the composer, tasks, crons, descriptions, comments, and reviews start in insert mode using the editor's Vim mappings and text objects like `daq`. Exit insert mode with Esc, `jj`, or `hh`. In the composer, a second Esc moves focus to the conversation for scrolling with Ctrl+D, Ctrl+U, Ctrl+F, and Ctrl+B, and Enter in normal mode sends.
 
-Single-line fields such as **What needs doing?**, filters, search, and Settings use picker Vim (`w`, `b`, `e`, `x`, `dw`, `ciw`, `cc`, `u`, Ctrl+H/J/K/L to switch panes, `i`/`a`/`I`/`A` to type, Enter to submit, and a second Esc to clear search). Fields inside dialogs and popovers keep Esc to close.
+Single-line fields such as **What needs doing?**, filters, search and Settings use picker Vim. The keys are `w`, `b`, `e`, `x`, `dw`, `ciw`, `cc` and `u`, with `i`/`a`/`I`/`A` to type. Ctrl+H/J/K/L switches panes, Enter submits, and a second Esc clears search. Fields inside dialogs and popovers keep Esc to close.
 
 ### Mention instances, models, subagents and files
 
@@ -134,7 +134,7 @@ Type `@` in the composer, including a chat's first message, to insert chips for 
 
 Sent messages keep raw syntax such as `@studio` for an instance, `@studio:2` for a remote chat, `@anthropic/claude-opus-5-5:high` for a model and thinking level, `@agent:7` for an existing subagent, `@workflow:research-only`, `@council:co-review`, and `@src/app.ts`. Visor appends an internal note describing what each mention triggered. Plain-text requests also work via [`hand_off`](/docs/using/agent-tools/#chats-on-other-instances).
 
-On the iPhone, `@` in a conversation's composer or a new chat's first message offers linked instances and their chats, models, subagent definitions and files. The phone inserts the raw syntax, and it takes effect the same way: a leading model switches the conversation's model, instance and remote chat mentions hand off, and a leading `@agent:7` steers that subagent, quote included. A steer takes text alone, so one with images attached is refused. Typed mentions the menu doesn't offer, like `@workflow:` and `@council:`, work too. Text you didn't type in the composer, like Siri requests and notification replies, never switches the model, hands off or steers a subagent.
+On the iPhone, `@` in a conversation's composer or a new chat's first message offers linked instances and their chats, models, subagent definitions and files. The phone inserts the raw syntax, and it takes effect the same way. A leading model switches the conversation's model, instance and remote chat mentions hand off, and a leading `@agent:7` steers that subagent, quote included. A steer takes text alone, so one with images attached is refused. Typed mentions the menu doesn't offer, like `@workflow:` and `@council:`, work too. Text you didn't type in the composer, like Siri requests and notification replies, never switches the model, hands off or steers a subagent.
 
 #### Models
 
@@ -166,7 +166,7 @@ The `@` menu lists **New subagent**, named definitions from global directories a
 
 - **Starting a new subagent.** Start a message with `@Reviewer <task>` or `@subagent <task>` to instruct the agent to call `hand_off` with `action: subagent` (background by default). Selecting a subagent in the `@` menu offers an optional model override right after it.
 - **Pairing with a model.** A model mention placed directly before or after a subagent with only spaces between overrides the definition's model for that subagent without changing the conversation's model. Words between them break the pairing, except a leading subagent with one model elsewhere in the message like `@Reviewer use @anthropic/claude-opus-5-5:high to review`.
-- **Messaging an existing subagent.** Starting a message with `@agent:7` steers it if running or resumes it in the background if finished or stopped (except council members, which cannot be resumed), reporting back to the conversation when done. Mentioning an existing subagent elsewhere references it and passes its id for `hand_off`'s `resume`.
+- **Messaging an existing subagent.** Starting a message with `@agent:7` steers that subagent if it's running, or resumes it in the background if it finished or stopped. It reports back to the conversation when done. Council members can't be resumed. Mentioning an existing subagent elsewhere references it and passes its id for `hand_off`'s `resume`.
 
 #### Workflows
 
@@ -189,7 +189,7 @@ In project conversations, `@` matches files from the instance's FFF index, exclu
 
 ### Read back through a long conversation
 
-Long conversations load the latest messages first and fetch older pages smoothly as you scroll up or jump via the outline's first mark. On phones, the title bar hides while scrolling down and reappears on scroll up, showing a count of other chats with unread completions.
+Long conversations load the latest messages first and fetch older pages as you scroll up or jump via the outline's first mark. On phones, the title bar hides while scrolling down and reappears on scroll up, showing a count of other chats with unread completions.
 
 ### Manage context and panels
 
@@ -203,7 +203,11 @@ The built-in terminal runs Ghostty's emulator with your login shell, including y
 
 ### Chat view for agent CLIs
 
-When the terminal runs Claude Code, Codex, Pi, OpenCode or Antigravity, its agent icon flips the terminal into a chat view of that agent's own session: your messages, its replies, its tool calls, and its thinking in faint text above the reply. In the Mac app the icon sits in the pane's header, on each pane of a Rex window split into several, and the terminal keeps running under the chat. A message you send from the chat view shows as queued until the agent takes it, which for a busy agent can be a while. If you stop Claude Code first, it puts what was queued back in its input box, and the chat says it goes with your next message. In a Rex pane running Claude Code, Visor types each part of a message only once Claude Code shows the part before it, so an attached image arrives as an image, and a message Claude Code never takes shows an error instead of staying queued. Thinking shows whenever the agent writes it to its transcript, which its own settings decide, whatever **Show thinking** says. Long thinking folds to its first lines until you open it.
+When the terminal runs Claude Code, Codex, Pi, OpenCode or Antigravity, its agent icon flips the terminal into a chat view of that agent's own session. You see your messages, its replies and tool calls, and its thinking in faint text above the reply. In the Mac app the icon sits in the pane's header, on each pane of a Rex window split into several, and the terminal keeps running under the chat.
+
+A message you send from the chat view shows as queued until the agent takes it, which for a busy agent can be a while. If you stop Claude Code first, it puts what was queued back in its input box, and the chat says it goes with your next message. In a Rex pane running Claude Code, Visor types each part of a message only once Claude Code shows the part before it, so an attached image arrives as an image. A message Claude Code never takes shows an error instead of staying queued.
+
+Thinking shows whenever the agent writes it to its transcript, which its own settings decide, whatever **Show thinking** says. Long thinking folds to its first lines until you open it.
 
 The thinking level and `/thinking` set how hard the agent thinks with its own command. On the web and the Mac it's the **Thinking level** chip; on the iPhone it's the **Thinking** row at the top of the model chip's sheet, as in Visor's own chats:
 
@@ -216,6 +220,6 @@ The thinking level and `/thinking` set how hard the agent thinks with its own co
 
 The level shown is the one the agent last wrote down (Claude Code's `/effort` answers and Pi's level changes). Until it does, the chip on the web and the Mac reads **unknown** and the iPhone's model chip shows no level. `/thinking` on its own opens the agent's picker in the terminal. Antigravity has no thinking control in chat view.
 
-Typing `/` in the chat view, or in the iPhone's terminal composer, lists the agent's own commands. One that opens something in the agent, like `/model` or `/resume`, switches to the terminal to show it. Type a letter after `/` to find the agent's skills and custom commands in the pane's directory, sent the way that agent runs them: `/name` for Claude Code and OpenCode, `/skill:name` for Pi and `$name` for Codex. When the pane's directory is a project, repository or worktree Visor knows, `@` finds its files. Antigravity has no command list Visor can read.
+Typing `/` in the chat view, or in the iPhone's terminal composer, lists the agent's own commands. One that opens something in the agent, like `/model` or `/resume`, switches to the terminal to show it. Type a letter after `/` to find the agent's skills and custom commands in the pane's directory. Visor sends each one the way that agent runs it: `/name` for Claude Code and OpenCode, `/skill:name` for Pi and `$name` for Codex. When the pane's directory is a project, repository or worktree Visor knows, `@` finds its files. Antigravity has no command list Visor can read.
 
-When the session has started subagents (Claude Code, Codex, OpenCode and Antigravity record them; Pi doesn't), the switcher at the chat's top right lists the main session and each subagent with what it was asked and whether it's running or done. Picking a subagent shows its transcript to read, without the composer, which comes back with the main session.
+When the session has started subagents, the switcher at the chat's top right lists the main session and each subagent, with what it was asked and whether it's running or done. Claude Code, Codex, OpenCode and Antigravity record their subagents. Pi doesn't. Picking a subagent shows its transcript to read, without the composer, which comes back with the main session.

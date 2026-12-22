@@ -12313,7 +12313,7 @@
       "environment-check": "Environment check",
       "phone": "Phone",
       "skills": "Skills",
-      "vms": "VMs"
+      "vm-copies": "VMs"
     },
     "sources": {
       "bundled": "Bundled with Visor",

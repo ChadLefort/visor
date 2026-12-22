@@ -51,7 +51,7 @@ const placePart = (
       color: hex.blue,
     },
     {
-      text: [whereLabel(where, launch), runsIn.vm && runsInLabel(runsIn.vm)]
+      text: [whereLabel(where, launch), runsIn.vm && runsInLabel(runsIn.vm, runsIn.choices)]
         .filter(Boolean)
         .join(', '),
       color: hex.blue,
@@ -81,15 +81,12 @@ const linksPart = (links: readonly LinkChoice[], { hex, onPress }: PartOptions):
   };
 };
 
-const startHints = (state: ChatState, hasRecent: boolean, box: readonly Hint[]): Hint[] => {
-  const { mode, focus, open } = state;
+const startHints = (state: ChatState, box: readonly Hint[]): Hint[] => {
+  const { mode, open } = state;
 
   return [
     { key: 'enter', label: 'Start' },
     ...box,
-    ...(hasRecent
-      ? [{ key: 'ctrl+k', label: 'Recent chats', run: () => focus('transcript') }]
-      : []),
     { key: 'ctrl+p', label: 'Go to', run: () => open('palette') },
     ...stashHint(state),
     { key: '/', label: 'Commands' },
@@ -97,11 +94,11 @@ const startHints = (state: ChatState, hasRecent: boolean, box: readonly Hint[]):
   ];
 };
 
-const StartHints = ({ hasRecent, width }: { hasRecent: boolean; width: number }) => {
+const StartHints = ({ width }: { width: number }) => {
   const state = useChat((current) => current);
 
   const pane = usePaneHints(state.pane, state);
-  const hints = state.pane === 'composer' ? startHints(state, hasRecent, pane) : pane;
+  const hints = state.pane === 'composer' ? startHints(state, pane) : pane;
 
   return <Hints hints={hints} width={width} />;
 };
@@ -143,20 +140,12 @@ const PlaceTrouble = ({ trouble }: { trouble: string }) => {
 type StartComposerProps = {
   place: ChatPlace;
   chat: NewChat;
-  hasRecent: boolean;
   width: number;
   tall: boolean;
   leave: () => void;
 };
 
-export const StartComposer = ({
-  place,
-  chat,
-  hasRecent,
-  width,
-  tall,
-  leave,
-}: StartComposerProps) => {
+export const StartComposer = ({ place, chat, width, tall, leave }: StartComposerProps) => {
   const hex = useHex();
   const store = useChatStore();
   const { agent, start, where, links, trouble } = chat;
@@ -203,12 +192,10 @@ export const StartComposer = ({
 
           return start(text);
         }}
-        onLeave={() => focus('transcript')}
-        onUp={() => {
-          if (hasRecent) focus('transcript');
-        }}
+        onLeave={() => focus('composer')}
+        onUp={() => focus('composer')}
       />
-      <StartHints hasRecent={hasRecent} width={width} />
+      <StartHints width={width} />
     </box>
   );
 };

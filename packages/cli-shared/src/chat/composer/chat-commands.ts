@@ -1,4 +1,5 @@
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
+import { canForkToPi } from '@visor/shared/chats/pi-handoff';
 import type { TicketExternalLinks } from '@visor/shared/ci/view';
 import { conversationDirectory } from '@visor/shared/code/file-mentions';
 import { conversationCommands } from '@visor/shared/composer/conversation-commands';
@@ -12,9 +13,10 @@ import { skillCommand } from '@visor/shared/skills/skill-block';
 
 import { agentsWorking } from '../agents/agent-look';
 import type { ConversationActions } from '../backend/actions';
+import { jiraTarget } from '../backend/useOpenLink';
+import type { useOpenLink } from '../backend/useOpenLink';
 import { AGENT_LIST, CHECKLIST, dockOpens } from '../dock/dock-list';
 import { todosLeft } from '../dock/todo-marks';
-import { jiraPage, pullPage } from '../links/pages';
 import { enterChat, startedNotice } from '../screen/enter-chat';
 import type { Outgoing } from '../screen/outgoing';
 import type { ChatStore } from '../screen/store';
@@ -30,7 +32,7 @@ type ChatCommandOptions = {
   copy: (text: string) => void;
   take: Outgoing['take'];
   box: readonly SlashCommand[];
-  browse: (target: string) => void;
+  openLink: ReturnType<typeof useOpenLink>;
   showThinking: (on?: boolean) => Promise<void>;
   links?: TicketExternalLinks;
   tall: boolean;
@@ -71,15 +73,15 @@ const sectionsCommand = ({ snapshot, store, tall }: ChatCommandOptions) => {
   });
 };
 
-const linkRuns = ({ snapshot, browse, links }: ChatCommandOptions) => {
+const linkRuns = ({ snapshot, openLink, links }: ChatCommandOptions) => {
   const directory = conversationDirectory(snapshot.ticket);
   const pull = links?.github.state === 'available' ? links.github.url : undefined;
   const jira = links?.jira.state === 'available' ? links.jira.url : undefined;
 
   return {
-    code: directory ? () => browse(codePage(directory)) : undefined,
-    pr: pull ? () => browse(pullPage(pull)) : undefined,
-    jira: jira ? () => browse(jiraPage(jira)) : undefined,
+    code: directory ? () => openLink(codePage(directory)) : undefined,
+    pr: pull ? () => openLink(pull) : undefined,
+    jira: jira ? () => openLink(jiraTarget(jira) ?? jira) : undefined,
   };
 };
 
@@ -135,14 +137,14 @@ export const chatCommands = (options: ChatCommandOptions): SlashCommand[] => {
         compact: (focus) => run(() => actions.compact(focus)),
         stop: stop && (() => run(stop)),
         copy: lastReply ? () => copy(lastReply) : undefined,
-        context: () => open('usage'),
+        context: () => open('context'),
         diff: () => showTab('changes'),
         fork: () => open('fork'),
         resume: () => open('palette'),
         ...agentRuns(options),
         ...linkRuns(options),
       },
-    ),
+    ).filter(({ name }) => name !== 'fork' || canForkToPi(ticket)),
     sectionsCommand(options),
     ...box,
     ...skillCommands(skills, (name, request) => send(skillCommand(name, request))),

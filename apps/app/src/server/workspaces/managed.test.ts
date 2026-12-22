@@ -272,6 +272,41 @@ test('a worktree another chat holds is refused by the chat’s title', async () 
   );
 });
 
+test('a conversation that started in a worktree stays there when it asks for a branch nothing has', async () => {
+  const parent = await realpath(await mkdtemp(join(tmpdir(), 'visor-worktree-stay-')));
+  const site = await repository('site', parent);
+  const started = join(parent, 'started');
+  const { cli, calls } = fakeCli();
+  const { app, config, ticket } = await openApp(parent, cli);
+
+  git(site, 'worktree', 'add', '-q', '-b', 'start-the-stack-1a5b', started);
+
+  const workspaces = createWorkspaces({
+    config,
+    settings: async () => config,
+    harness: () => app.harness,
+    root: () => app.root,
+    cliFor: () => cli,
+    vmFolder: site,
+  });
+
+  const prepared = await workspaces.prepare(
+    await ticket('PROJ-1'),
+    {
+      key: 'PROJ-1',
+      sourceRepo: site,
+      branch: 'start-the-stack',
+      startedOn: 'start-the-stack-1a5b',
+      services: [],
+    },
+    () => {},
+    BACKGROUND_CONTEXT,
+  );
+
+  expect(prepared).toMatchObject({ workspace: started, branch: 'start-the-stack-1a5b' });
+  expect(calls).toEqual(['prepare started']);
+});
+
 test('a branch checked out in a worktree of another name moves the conversation there', async () => {
   const parent = await realpath(await mkdtemp(join(tmpdir(), 'visor-worktree-move-')));
   const site = await repository('site', parent);

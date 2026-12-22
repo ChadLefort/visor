@@ -18,12 +18,6 @@ export const ownerView = async <Item extends TicketState>(
   tickets: Item[],
 ) => readArchivedTickets(tx, root, await readSnoozedTickets(tx, root, tickets));
 
-export const existingKeys = async (harness: Harness, root: Conversation, keys: string[]) => {
-  const board = await harness.snapshot(BoardDoc, root.id, context);
-
-  return keys.filter((key) => ticketId(board, key) !== undefined);
-};
-
 export const readBoardKeys = async (harness: Harness, root: Conversation) =>
   new Set(Object.keys((await harness.snapshot(BoardDoc, root.id, context))?.tickets ?? {}));
 

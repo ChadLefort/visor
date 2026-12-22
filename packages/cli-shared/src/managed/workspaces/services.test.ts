@@ -1,11 +1,22 @@
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it, mock, spyOn } from 'bun:test';
 import { readFileSync, writeFileSync, writeSync } from 'node:fs';
-import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import {
+  chmod,
+  cp,
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  realpath,
+  rm,
+  writeFile,
+} from 'node:fs/promises';
 import type { NetworkInterfaceInfo } from 'node:os';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { restoreEnv } from '@visor/cli-shared/env.fixture';
+import { runVm } from '@visor/cli-shared/vms/cli';
 import { eventually } from '@visor/testing/eventually.fixture';
 import { execa } from 'execa';
 
@@ -18,6 +29,7 @@ import {
   describeWorkspace,
   foregroundPhone,
   phone,
+  publish,
   restart,
   start,
   status,
@@ -1327,4 +1339,126 @@ it('rejects unknown services', async () => {
   await expect(start(provider, { workspace: root, services: ['db'] }, fake.system)).rejects.toThrow(
     'Unknown service: db',
   );
+});
+
+const ownVm = async (ssh: string) => {
+  workspace = await realpath(root);
+
+  const calls = join(root, 'calls');
+
+  await mkdir(join(root, 'bin'));
+
+  for (const [name, answer] of [
+    [
+      'devvm',
+      `[ "$1" = ls ] && printf '{"vms":[{"name":"vm","folder":"%s","status":"Running"}]}' '${workspace}'`,
+    ],
+    ['ssh', ssh],
+  ] as const) {
+    await writeFile(
+      join(root, 'bin', name),
+      `#!/bin/sh\necho "${name} $*" >> '${calls}'\n${answer}\nexit 0\n`,
+    );
+    await chmod(join(root, 'bin', name), 0o755);
+  }
+
+  spyOn(Bun, 'which').mockImplementation((command) => join(root, 'bin', command));
+  await writeFile(
+    join(await gitDir(workspace), 'managed-vm.json'),
+    JSON.stringify({ folder: workspace }),
+  );
+
+  return calls;
+};
+
+it("serves a VM plan's databases at ports of their own, and gives them to its services and notes", async () => {
+  const calls = await ownVm('cat >/dev/null &');
+  const spawn = fake.system.spawn;
+  const requests: string[] = [];
+
+  fake.system.spawn = (request) => {
+    requests.push(request.args.at(-1) ?? '');
+
+    return spawn({ ...request, command: 'managed-fixture' });
+  };
+
+  const planned: ManagedProvider = {
+    ...provider,
+    vm: () => ({
+      layers: [],
+      memory: 8,
+      hosts: [],
+      env: { STACK: 'shop' },
+      ports: ['auth'],
+      support: (ports) => ['start-stack', JSON.stringify(ports)],
+      initialize: [],
+      notes: ({ auth }) => [`Accounts are at ${auth}.`],
+      launches: (endpoints, { auth }) =>
+        endpoints.map(({ service }) => ({
+          service,
+          command: 'serve',
+          args: [],
+          env: { AUTH_PORT: String(auth) },
+        })),
+    }),
+  };
+
+  const range = { min: 3100, max: 3199 };
+
+  const started = await start(
+    planned,
+    { workspace, services: ['web-api'], portRange: range },
+    fake.system,
+  );
+
+  expect(started.notes).toEqual(['Accounts are at 3101.']);
+  expect(requests[0]).toContain('"STACK=shop","AUTH_PORT=3101","PORT=3100","serve"');
+  expect(await reservations()).toEqual([
+    expect.objectContaining({ workspace, ports: [3100, 3101] }),
+  ]);
+
+  await start(
+    planned,
+    { workspace, services: ['web-api', 'store-api'], portRange: range },
+    fake.system,
+  );
+
+  const log = await readFile(calls, 'utf8');
+
+  expect(requests[1]).toContain('"AUTH_PORT=3101","PORT=3102"');
+  expect(log.match(/start-stack/g)).toHaveLength(1);
+  expect(log).toContain('devvm ports add 3101');
+});
+
+it("opens a VM's dev servers here at its ports, by names this computer works out", async () => {
+  const state = join(root, 'vm-state.json');
+  const calls = await ownVm(`cat '${state}'`);
+  const portRange = { min: 3961, max: 4000 };
+  const says = (services: unknown[]) => writeFile(state, JSON.stringify({ services }));
+  const owner = { pid: 7, started: 'in the VM' };
+  const served = { service: 'web-api', port: 3961, origin: 'http://someone-else.localhost' };
+
+  await says([{ ...served, ...owner }]);
+
+  expect(await publish(provider, { workspace, portRange }, fake.system)).toEqual({
+    services: [{ service: 'web-api', port: 3961, origin: 'http://main.api.example.localhost' }],
+  });
+  expect(await readFile(calls, 'utf8')).toContain('devvm ports add 3961');
+
+  const routes = await readdir(routeDirectory());
+
+  await says([{ ...served, ...owner, service: '../../elsewhere' }]);
+  await expect(publish(provider, { workspace, portRange }, fake.system)).rejects.toThrow();
+
+  await says([{ ...served, ...owner, port: 5432 }]);
+  await expect(publish(provider, { workspace, portRange }, fake.system)).rejects.toThrow(
+    'asked for ports outside 3961–4000: 5432.',
+  );
+  expect(await readdir(routeDirectory())).toEqual(routes);
+  expect(await readFile(calls, 'utf8')).not.toContain('5432');
+
+  expect(routes).not.toEqual([]);
+  expect(await runVm(['remove', JSON.stringify({ folder: workspace })])).toBe(0);
+  expect(await readFile(calls, 'utf8')).toContain('devvm rm');
+  expect(await readdir(routeDirectory())).toEqual([]);
 });

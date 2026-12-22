@@ -4,7 +4,6 @@ import { parseRequest, RequestError } from '@visor/shared/responses';
 import { moveRow, MoveRowSchema, placeRows } from '@visor/shared/sections/section-order';
 import type { RowMove, SavedOrder } from '@visor/shared/sections/section-order';
 
-import { readBoardKeys } from '~/server/dashboard/board';
 import { ownerDoc } from '~/server/database/owner-doc';
 import type { FeatureContext } from '~/server/runtime/feature-context';
 
@@ -21,8 +20,10 @@ export const readSectionOrder = async (feature: FeatureContext): Promise<SavedOr
 export const createSectionContext = (
   store: FeatureContext,
   dashboard: () => Promise<Pick<Dashboard, 'tickets' | 'chats'>>,
+  keys: () => Promise<ReadonlySet<string>>,
 ) => ({
   ...store,
+  keys,
   rows: async () => conversationsOf(await dashboard()),
 });
 
@@ -41,10 +42,7 @@ const withoutGone = (saved: SavedOrder, existing: ReadonlySet<string>) =>
   );
 
 export const moveSectionRow = async (options: SectionContext, move: RowMove) => {
-  const [rows, existing] = await Promise.all([
-    options.rows(),
-    readBoardKeys(options.harness(), options.root()),
-  ]);
+  const [rows, existing] = await Promise.all([options.rows(), options.keys()]);
 
   const shown = new Set(rows.map((row) => row.key));
 

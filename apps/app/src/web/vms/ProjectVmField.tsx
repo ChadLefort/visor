@@ -1,6 +1,4 @@
-import { runsInLabel } from '@visor/shared/vms/runs-in';
-import { errorText } from '@visor/ui/api';
-import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
+import { runsInLabel, vmChoices, withVmInUse } from '@visor/shared/vms/runs-in';
 import { ChevronDown } from 'lucide-react';
 import type { FC } from 'react';
 import {
@@ -14,7 +12,7 @@ import {
   Text,
 } from 'react-aria-components';
 
-import { useCreateProjectVm, useVmsHolding } from './hooks';
+import { useKnownVms } from './hooks';
 
 const HOST = 'host';
 
@@ -26,51 +24,36 @@ type ProjectVmFieldProps = {
 };
 
 export const ProjectVmField: FC<ProjectVmFieldProps> = ({ path, value, onChange, disabled }) => {
-  const { installed, vms } = useVmsHolding(path);
-  const create = useCreateProjectVm();
+  const choices = withVmInUse(vmChoices(useKnownVms(), path), value);
 
-  if (!installed && !value) return null;
-
-  const folders = [...new Set([...vms.map((vm) => vm.folder), ...(value ? [value] : [])])];
+  if (!choices.length) return null;
 
   return (
-    <div className="project-vm">
-      <Select
-        className="field"
-        value={value ?? HOST}
-        onChange={(key) => onChange(key === HOST || key === null ? null : String(key))}
-        isDisabled={disabled || create.isPending}
-      >
-        <Label>Runs in</Label>
-        <Button className="select-trigger">
-          <SelectValue />
-          <ChevronDown size={16} aria-hidden="true" />
-        </Button>
-        <Popover className="popover">
-          <ListBox>
-            <ListBoxItem id={HOST}>{runsInLabel(null)}</ListBoxItem>
-            {folders.map((folder) => (
-              <ListBoxItem key={folder} id={folder} textValue={runsInLabel(folder)}>
-                {runsInLabel(folder)}
-              </ListBoxItem>
-            ))}
-          </ListBox>
-        </Popover>
-        <Text slot="description">
-          Where new chats and worktrees in this project run their commands. Git and pull requests
-          stay on this computer.
-        </Text>
-      </Select>
-      {installed && !folders.includes(path) && (
-        <Button
-          className="button"
-          isDisabled={disabled || create.isPending}
-          onPress={() => create.mutate(path, { onSuccess: (vm) => onChange(vm.folder) })}
-        >
-          {create.isPending ? 'Making its VM…' : 'Make a VM for this project'}
-        </Button>
-      )}
-      {create.error && <ErrorNotice>{errorText(create.error)}</ErrorNotice>}
-    </div>
+    <Select
+      className="field"
+      value={value ?? HOST}
+      onChange={(key) => onChange(key === HOST ? null : String(key))}
+      isDisabled={disabled}
+    >
+      <Label>Runs in</Label>
+      <Button className="select-trigger">
+        <SelectValue />
+        <ChevronDown size={16} aria-hidden="true" />
+      </Button>
+      <Popover className="popover">
+        <ListBox>
+          <ListBoxItem id={HOST}>{runsInLabel(null)}</ListBoxItem>
+          {choices.map((choice) => (
+            <ListBoxItem key={choice.folder} id={choice.folder}>
+              {choice.label}
+            </ListBoxItem>
+          ))}
+        </ListBox>
+      </Popover>
+      <Text slot="description">
+        Where new chats in this project run. A new VM is made with the first one, and works on its
+        own copy of the code.
+      </Text>
+    </Select>
   );
 };
