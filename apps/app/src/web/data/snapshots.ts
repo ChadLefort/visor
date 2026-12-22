@@ -1,9 +1,9 @@
 import { useDebouncer } from '@tanstack/react-pacer/debouncer';
 import { noop, queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
+import { apiPath } from '@visor/shared/api/api-paths';
 import { ConversationSnapshotSchema } from '@visor/shared/chats/conversation';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
-import { ticketPath } from '@visor/shared/chats/ticket-path';
 import { IMAGE_REFS_HEADERS } from '@visor/shared/images/attachments';
 import { VIEW_STREAMS } from '@visor/shared/streams/transport';
 import { ApiError, call } from '@visor/ui/api';
@@ -28,7 +28,7 @@ export const useLiveSnapshot = (key: string, paused = false) => {
 
   // Its connection only feeds the page's one connection notice.
   useEventStream(
-    paused ? null : `${ticketPath(key)}/events`,
+    paused ? null : apiPath('chatEvents', { key }),
     VIEW_STREAMS.snapshot.event,
     snapshotKey(key),
     ConversationSnapshotSchema,

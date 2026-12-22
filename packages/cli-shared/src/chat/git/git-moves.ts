@@ -2,14 +2,15 @@ import { fileCount, pathsOffers } from '@visor/shared/git/change-offers';
 import { DEFAULT_SCOPE } from '@visor/shared/git/diff-scopes';
 
 import { withoutHints } from '../keys/moves';
-import type { Move, PaneMove } from '../keys/moves';
+import type { PaneMove } from '../keys/moves';
 import type { ChatState } from '../screen/store';
 import { chosenFile, fileBeside, stageLabel } from './changed-files';
 import type { ChangedFile } from './changed-files';
 import { commitMoves } from './commit-moves';
+import type { GitMove } from './commit-moves';
 import type { Git } from './useGit';
 
-export const branchMoves = (git: Git, state: ChatState): Move[] => {
+export const branchMoves = (git: Git, state: ChatState): GitMove[] => {
   const { offers, write, run, status } = git;
 
   if (!status || !offers) return [];
@@ -18,21 +19,28 @@ export const branchMoves = (git: Git, state: ChatState): Move[] => {
   const ahead = status.upstream?.ahead;
 
   return [
-    ...(write ? [{ key: 'c', label: 'Commit', run: write }] : []),
-    { key: 'm', label: 'More', run: () => state.open('git-menu') },
-    ...(push ? [{ key: 'P', label: ahead ? `Push ${ahead}` : 'Push', run: () => run(push) }] : []),
-    ...(pull ? [{ key: 'p', label: 'Pull', run: () => run(pull) }] : []),
+    ...(write ? [{ id: 'commit', key: 'c', label: 'Commit', run: write }] : []),
+    { id: 'more', key: 'm', label: 'More', run: () => state.open('git-menu') },
+    ...(push
+      ? [{ id: 'push', key: 'P', label: ahead ? `Push ${ahead}` : 'Push', run: () => run(push) }]
+      : []),
+    ...(pull ? [{ id: 'pull', key: 'p', label: 'Pull', run: () => run(pull) }] : []),
   ];
 };
 
-export const operationMoves = ({ status, run, ask }: Git): Move[] => {
+export const operationMoves = ({ status, run, ask }: Git): GitMove[] => {
   if (!status?.operation) return [];
 
   return [
     status.operation.conflicts.length
-      ? { key: 'V', label: 'Ask Visor to resolve', run: () => ask({ intent: 'resolve' }) }
-      : { key: 'C', label: 'Continue', run: () => run({ kind: 'continue' }) },
-    { key: 'A', label: 'Abort', run: () => run({ kind: 'abort' }) },
+      ? {
+          id: 'resolve',
+          key: 'V',
+          label: 'Ask Visor to resolve',
+          run: () => ask({ intent: 'resolve' }),
+        }
+      : { id: 'continue', key: 'C', label: 'Continue', run: () => run({ kind: 'continue' }) },
+    { id: 'abort', key: 'A', label: 'Abort', run: () => run({ kind: 'abort' }) },
   ];
 };
 
@@ -55,22 +63,30 @@ export const offerMoves = (
   { run }: Git,
   { stage, discard }: ReturnType<typeof pathsOffers>,
   stageKey = 's',
-): Move[] => [
-  { key: stageKey, label: stage.label, run: () => run(stage.action) },
-  ...(discard ? [{ key: 'x', label: discard.label, run: () => run(discard.action) }] : []),
+): GitMove[] => [
+  { id: 'stage', key: stageKey, label: stage.label, run: () => run(stage.action) },
+  ...(discard
+    ? [{ id: 'discard', key: 'x', label: discard.label, run: () => run(discard.action) }]
+    : []),
 ];
 
-const fileMoves = (git: Git, state: ChatState, chosen: ChangedFile): Move[] => {
+const fileMoves = (git: Git, state: ChatState, chosen: ChangedFile): GitMove[] => {
   const { side, file } = chosen;
   const { path, change } = file;
   const conflicted = change === 'conflicted';
 
   return [
-    { key: 's', label: stageLabel(chosen), run: () => toggleStaged(git, state, chosen) },
-    { key: 'a', ...stageAll(git, side) },
+    {
+      id: 'stage',
+      key: 's',
+      label: stageLabel(chosen),
+      run: () => toggleStaged(git, state, chosen),
+    },
+    { id: 'stage-all', key: 'a', ...stageAll(git, side) },
     ...(side === 'unstaged'
       ? [
           {
+            id: 'discard',
             key: 'x',
             label: 'Discard',
             run: () => git.run({ kind: 'discard', selection: { paths: [path] } }),
@@ -81,6 +97,7 @@ const fileMoves = (git: Git, state: ChatState, chosen: ChangedFile): Move[] => {
       ? []
       : [
           {
+            id: 'hunks',
             key: 'S',
             label: 'Hunks',
             run: () => state.openDiff({ scope: DEFAULT_SCOPE, path, side }),
@@ -89,7 +106,7 @@ const fileMoves = (git: Git, state: ChatState, chosen: ChangedFile): Move[] => {
   ];
 };
 
-export const stagingMoves = (git: Git, state: ChatState, id?: string): Move[] => {
+export const stagingMoves = (git: Git, state: ChatState, id?: string): GitMove[] => {
   const chosen = git.scope === DEFAULT_SCOPE && git.status && chosenFile(git.status, id);
 
   if (!chosen) return [];
@@ -100,24 +117,29 @@ export const stagingMoves = (git: Git, state: ChatState, id?: string): Move[] =>
     ...(picks
       ? [
           ...offerMoves(git, pathsOffers(picks.side, picks.paths, fileCount(picks.paths.length))),
-          { key: 'esc', label: 'Clear', run: git.clearPicks },
+          { id: 'clear', key: 'esc', label: 'Clear', run: git.clearPicks },
         ]
       : fileMoves(git, state, chosen)),
-    { key: 't', label: git.isPicked(chosen) ? 'Unselect' : 'Select', run: () => git.pick(chosen) },
+    {
+      id: 'select',
+      key: 't',
+      label: git.isPicked(chosen) ? 'Unselect' : 'Select',
+      run: () => git.pick(chosen),
+    },
   ];
 };
 
-const undoMove = ({ undoLast }: Git): Move[] =>
-  undoLast ? [{ key: 'u', label: 'Undo', run: undoLast }] : [];
+const undoMove = ({ undoLast }: Git): GitMove[] =>
+  undoLast ? [{ id: 'undo', key: 'u', label: 'Undo', run: undoLast }] : [];
 
-export const tabMoves = (git: Git, state: ChatState, id?: string): Move[] => {
+export const tabMoves = (git: Git, state: ChatState, id?: string): GitMove[] => {
   if (!git.checkout || state.tab === 'details') return [];
 
   if (state.tab === 'changes') {
     return [
       ...undoMove(git),
       ...stagingMoves(git, state, id),
-      { key: 'v', label: 'Compare', run: () => state.open('compare') },
+      { id: 'compare', key: 'v', label: 'Compare', run: () => state.open('compare') },
     ];
   }
 

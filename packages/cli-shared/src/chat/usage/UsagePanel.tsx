@@ -3,11 +3,11 @@ import { useApp } from '@visor/cli-shared/app/context';
 import { currentTheme, useThemeStore } from '@visor/cli-shared/theme/appearance';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
+import { apiPath } from '@visor/shared/api/api-paths';
 import { BURDEN_TONES, ContextBurdenSchema } from '@visor/shared/chats/context-burden';
 import type { BurdenPart } from '@visor/shared/chats/context-burden';
 import { contextPercent, contextText } from '@visor/shared/chats/context-usage';
 import type { AgentStatus, ConversationSnapshot } from '@visor/shared/chats/conversation';
-import { ticketPath } from '@visor/shared/chats/ticket-path';
 import { usageAccountLabel } from '@visor/shared/models/provider-usage';
 import type {
   ProviderUsageShownAccount,
@@ -81,7 +81,7 @@ const Context = ({ chat, context }: { chat: string; context: AgentStatus['contex
 
   const { data } = useQuery({
     ...answerQuery(chats, {
-      path: `${ticketPath(chat)}/context-burden`,
+      path: apiPath('contextBurden', { key: chat }),
       schema: ContextBurdenSchema,
     }),
     staleTime: 10_000,

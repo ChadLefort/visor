@@ -6,6 +6,13 @@ import { draftKeyOf } from '../screen/store';
 import type { ChatStore } from '../screen/store';
 import type { Command } from './moves';
 
+const LISTS = {
+  'needs-you': { key: 'y', label: 'Needs you', icon: icons.shield, color: 'warn' },
+  archived: { key: 'A', label: 'Archived chats', icon: icons.archive, color: 'muted' },
+} satisfies Record<string, Omit<Command, 'run'>>;
+
+export const leaderKeysTo = (list: keyof typeof LISTS) => `Space, then ${LISTS[list].key}`;
+
 type LeaderOptions = {
   store: ChatStore;
   layout: ChatLayout;
@@ -147,13 +154,7 @@ const alertItems = ({ store, alerts, openNotice }: LeaderOptions): Command[] => 
           },
         ]
       : []),
-    {
-      key: 'y',
-      label: 'Needs you',
-      icon: icons.shield,
-      color: 'warn',
-      run: () => open('needs-you'),
-    },
+    { ...LISTS['needs-you'], run: () => open('needs-you') },
     {
       key: 'N',
       label: alerts ? 'Turn off alerts' : 'Turn on alerts',
@@ -170,6 +171,7 @@ export const leaderItems = (options: LeaderOptions): Command[] => {
 
   return [
     {
+      id: 'palette',
       key: 'o',
       label: 'Go to...',
       icon: icons.search,
@@ -188,13 +190,7 @@ export const leaderItems = (options: LeaderOptions): Command[] => {
     ...alertItems(options),
     ...sideChatItems(options),
     ...(key === undefined ? startItems(store) : chatItems(options)),
-    {
-      key: 'A',
-      label: 'Archived chats',
-      icon: icons.archive,
-      color: 'muted',
-      run: () => open('archived'),
-    },
+    { ...LISTS.archived, run: () => open('archived') },
     ...(hasAgent ? agentItems(store) : []),
     { key: 't', label: 'Theme', icon: icons.palette, color: 'purple', run: () => open('theme') },
     { key: 'i', label: 'Write', icon: icons.pencil, color: 'success', run: write },

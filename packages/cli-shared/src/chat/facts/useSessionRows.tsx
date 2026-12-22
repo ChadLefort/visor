@@ -1,7 +1,7 @@
 import { useHex } from '@visor/cli-shared/theme/colors';
+import { apiPath } from '@visor/shared/api/api-paths';
 import { contextPercent } from '@visor/shared/chats/context-usage';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
-import { ticketPath } from '@visor/shared/chats/ticket-path';
 import { modelReference } from '@visor/shared/models/model-options';
 import { CacheMissesSchema } from '@visor/shared/models/session-usage';
 import { formatTokens } from '@visor/shared/models/usage-labels';
@@ -20,7 +20,7 @@ export const useSessionRows = ({ ticket, agent, usage }: ConversationSnapshot): 
   const percent = contextPercent(context);
 
   const misses = useRead({
-    path: `${ticketPath(ticket.key)}/cache-misses`,
+    path: apiPath('cacheMisses', { key: ticket.key }),
     schema: CacheMissesSchema,
     wanted: usage.cacheRead > 0,
   });

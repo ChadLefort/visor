@@ -1,5 +1,7 @@
 import { afterEach, expect, test } from 'bun:test';
 
+import { ticketPath } from '@visor/shared/chats/ticket-path';
+
 import { openChat } from '../app/chat-driver.fixture';
 import { NO_BROWSER } from '../backend/backend.fixture';
 import { chatTicket, conversationFixture } from '../backend/conversation.fixture';
@@ -10,15 +12,21 @@ const unavailable = { state: 'unavailable', reason: 'None' };
 
 const PULL = 'https://github.com/aperture/portals/pull/12';
 
-const externalLinks = (changes: object = {}) => ({
-  '/api/tickets/chat-1/links': {
-    ticketId: 'chat-1',
-    identity: null,
-    jira: unavailable,
-    github: unavailable,
-    repository: unavailable,
-    ...changes,
-  },
+const KEY = 'chat-5b0f6a52-3c1d-4e8a-9f27-0a6b1c2d3e4f';
+
+const linkedChat = { ...chatTicket, key: KEY };
+
+const linksAnswer = (changes: object = {}) => ({
+  ticketId: KEY,
+  identity: null,
+  jira: unavailable,
+  github: unavailable,
+  repository: unavailable,
+  ...changes,
+});
+
+const externalLinks = (changes?: object) => ({
+  [`${ticketPath(KEY)}/links`]: linksAnswer(changes),
 });
 
 const settings = (showThinking?: boolean) => ({
@@ -71,7 +79,13 @@ test('says where the link goes when no browser opens', async () => {
 });
 
 test('/pr and /jira show only with something to open', async () => {
-  chat = await ready(conversationFixture(), externalLinks({ github: available(PULL) }));
+  chat = await ready(
+    conversationFixture({ ticket: linkedChat }),
+    externalLinks({
+      github: available(PULL),
+      repository: available('https://github.com/aperture/portals'),
+    }),
+  );
 
   await chat.type('/pr');
   await chat.sees('Open the pull request');
@@ -85,7 +99,7 @@ test('/pr and /jira show only with something to open', async () => {
 
 test("/jira opens the ticket's page", async () => {
   chat = await ready(
-    conversationFixture(),
+    conversationFixture({ ticket: linkedChat }),
     externalLinks({ jira: available('https://aperture.example.test/browse/PROJ-1') }),
   );
 
@@ -175,12 +189,10 @@ test('/jira opens the ticket linked now, also right after another one was', asyn
   let ticket = 'PROJ-1';
 
   chat = await ready(
-    conversationFixture({ ticket: { ...chatTicket, linkedTicket: { key: ticket } } }),
+    conversationFixture({ ticket: { ...linkedChat, linkedTicket: { key: ticket } } }),
     {
-      '/api/tickets/chat-1/links': () => ({
-        jira: available(`https://aperture.example.test/browse/${ticket}`),
-        github: unavailable,
-      }),
+      [`${ticketPath(KEY)}/links`]: () =>
+        linksAnswer({ jira: available(`https://aperture.example.test/browse/${ticket}`) }),
     },
   );
 
@@ -189,7 +201,7 @@ test('/jira opens the ticket linked now, also right after another one was', asyn
   ticket = 'PROJ-2';
   chat.show(
     conversationFixture({
-      ticket: { ...chatTicket, summary: 'Portal gun misfires', linkedTicket: { key: ticket } },
+      ticket: { ...linkedChat, summary: 'Portal gun misfires', linkedTicket: { key: ticket } },
     }),
   );
   await chat.sees('Portal gun misfires');

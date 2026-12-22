@@ -2,11 +2,10 @@ import { skipToken, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
 import { errorMessage } from '@visor/cli-shared/error-message';
-import { API_PATHS } from '@visor/shared/api/api-paths';
+import { API_PATHS, apiPath } from '@visor/shared/api/api-paths';
 import { withQuery } from '@visor/shared/api/route-path';
 import { ConversationSnapshotSchema } from '@visor/shared/chats/conversation';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
-import { ticketPath } from '@visor/shared/chats/ticket-path';
 import { DashboardSchema } from '@visor/shared/home/dashboard';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { IMAGE_REFS_HEADERS } from '@visor/shared/images/attachments';
@@ -47,7 +46,7 @@ const followConversation = (
 ) => {
   const held = heldSnapshot(ConversationSnapshotSchema, 'messages');
 
-  return backend.follow(`${ticketPath(key)}/events`, {
+  return backend.follow(apiPath('chatEvents', { key }), {
     headers: IMAGE_REFS_HEADERS,
     onOpen: held.reset,
     onEvent: (event, value) => {
@@ -92,7 +91,7 @@ const followView = <T>(
   });
 
 export const refreshConversation = async (chats: ChatBackend, client: QueryClient, key: string) => {
-  const snapshot = await chats.get(ticketPath(key), ConversationSnapshotSchema);
+  const snapshot = await chats.get(apiPath('chat', { key }), ConversationSnapshotSchema);
 
   client.setQueryData(conversationKey(key), snapshot);
   await client.invalidateQueries({ queryKey: earlierKey(key) });

@@ -2,6 +2,7 @@ import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 
 import type { Hint } from '../keys/Hints';
 import { hintsOf, leaderMove, writeMove } from '../keys/moves';
+import { draftKeyOf } from '../screen/store';
 import type { ChatState } from '../screen/store';
 import type { Editor } from '../window/editor';
 import { stashHint } from '../window/stash-hint';
@@ -29,6 +30,7 @@ export const editHints = (leave: readonly Hint[], editor?: Editor): Hint[] => {
 
 const messageHints = (state: ChatState, asking: boolean, box: readonly Hint[]): Hint[] => {
   const talk = () => state.focus('transcript');
+  const draftKey = draftKeyOf(state);
 
   if (asking) {
     return [
@@ -54,9 +56,9 @@ const messageHints = (state: ChatState, asking: boolean, box: readonly Hint[]): 
     { key: state.vim ? 'ctrl+k' : 'esc', label: 'Conversation', run: talk },
     { key: 'ctrl+d', label: 'Details' },
     { key: 'ctrl+p', label: 'Go to', run: () => state.open('palette') },
-    ...(state.drafts[state.key ?? '']
+    ...(state.drafts[draftKey]
       ? []
-      : [{ key: '/', label: 'Commands', run: () => state.draft(state.key ?? '', '/') }]),
+      : [{ key: '/', label: 'Commands', run: () => state.draft(draftKey, '/') }]),
     ...(state.vim ? [{ key: 'esc', label: 'Vim keys', run: () => state.setMode('normal') }] : []),
   ];
 };

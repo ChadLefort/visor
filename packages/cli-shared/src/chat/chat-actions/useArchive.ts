@@ -4,6 +4,7 @@ import { icons } from '@visor/cli-shared/theme/icons';
 
 import { setArchived } from '../backend/actions';
 import { useRun } from '../backend/useRun';
+import { leaderKeysTo } from '../keys/leader';
 import type { Command } from '../keys/moves';
 import { useChatStore } from '../screen/store';
 import { useChatTicket } from './useChatTicket';
@@ -26,7 +27,7 @@ export const useArchive = (key?: string) => {
       if (archived) return toast('Back with your other chats.');
 
       store.getState().chatsGone([key]);
-      toast('Archived. Space, then A, lists your archived chats.', 'info');
+      toast(`Archived. ${leaderKeysTo('archived')}, lists your archived chats.`, 'info');
     });
   };
 

@@ -1,4 +1,5 @@
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
+import type { TicketExternalLinks } from '@visor/shared/ci/view';
 import { conversationDirectory } from '@visor/shared/code/file-mentions';
 import { conversationCommands } from '@visor/shared/composer/conversation-commands';
 import { progressCommand } from '@visor/shared/composer/progress-command';
@@ -14,7 +15,6 @@ import type { ConversationActions } from '../backend/actions';
 import { AGENT_LIST, CHECKLIST, dockOpens } from '../dock/dock-list';
 import { todosLeft } from '../dock/todo-marks';
 import { jiraPage, pullPage } from '../links/pages';
-import type { ExternalLinks } from '../links/useWorkState';
 import { enterChat, startedNotice } from '../screen/enter-chat';
 import type { Outgoing } from '../screen/outgoing';
 import type { ChatStore } from '../screen/store';
@@ -32,7 +32,7 @@ type ChatCommandOptions = {
   box: readonly SlashCommand[];
   browse: (target: string) => void;
   showThinking: (on?: boolean) => Promise<void>;
-  links?: ExternalLinks;
+  links?: TicketExternalLinks;
   tall: boolean;
   skills: readonly Skill[];
   models?: readonly ModelOption[];

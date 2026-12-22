@@ -4,20 +4,14 @@ import { currentTheme, useThemeStore } from '@visor/cli-shared/theme/appearance'
 import { apiPath } from '@visor/shared/api/api-paths';
 import { STAGE_COLORS } from '@visor/shared/appearance/stage-colors';
 import type { Ticket } from '@visor/shared/chats/ticket';
-import { ticketPath } from '@visor/shared/chats/ticket-path';
-import { ExternalLinkSchema } from '@visor/shared/ci/external-links';
+import { ticketExternalLinksSchema } from '@visor/shared/ci/view';
 import { GithubPullDetailSchema, parsePullPrefix } from '@visor/shared/github/github';
 import type { WorkStage } from '@visor/shared/github/work-stage';
 import { JiraIssueDetailSchema } from '@visor/shared/jira/jira-panel';
-import * as z from 'zod/mini';
 
 import type { ChatBackend } from '../backend/client';
 import { answerKey } from '../backend/query-keys';
 import { answerQuery } from '../backend/useRead';
-
-const LinksSchema = z.object({ jira: ExternalLinkSchema, github: ExternalLinkSchema });
-
-export type ExternalLinks = z.infer<typeof LinksSchema>;
 
 const STALE = 60_000;
 
@@ -28,10 +22,10 @@ export const useStageColor = () => {
 };
 
 export const useExternalLinks = (ticket: Ticket, wanted: boolean) => {
-  const path = `${ticketPath(ticket.key)}/links`;
+  const path = apiPath('chatLinks', { key: ticket.key });
 
   return useQuery({
-    ...answerQuery(useApp().chats, { path, schema: LinksSchema }),
+    ...answerQuery(useApp().chats, { path, schema: ticketExternalLinksSchema(ticket.key) }),
     queryKey: [...answerKey(path), ticket.linkedTicket?.key ?? '', ticket.pullRequest?.url ?? ''],
     enabled: wanted,
     staleTime: STALE,

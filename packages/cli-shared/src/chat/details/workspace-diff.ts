@@ -1,6 +1,7 @@
 import { partialMatchKey, queryOptions, skipToken, useQuery } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
-import { ticketPath } from '@visor/shared/chats/ticket-path';
+import { apiPath } from '@visor/shared/api/api-paths';
+import { withQuery } from '@visor/shared/api/route-path';
 import { fileFingerprint } from '@visor/shared/code/viewed-files';
 import type { WorkspaceDiff } from '@visor/shared/git/diff-scopes';
 import { GIT_ROUTES } from '@visor/shared/git/git';
@@ -49,7 +50,7 @@ export const useWorkspaceDiff = (chat: string, turn: string, scope?: string) => 
         ? skipToken
         : async ({ signal }) => {
             const diff = await chats.get(
-              `${ticketPath(chat)}/diff?${new URLSearchParams({ scope })}`,
+              withQuery(apiPath('chatDiff', { key: chat }), { scope }),
               WorkspaceDiffSchema,
               signal,
             );

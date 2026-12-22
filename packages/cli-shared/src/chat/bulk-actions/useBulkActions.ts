@@ -4,10 +4,10 @@ import { useToast } from '@visor/cli-shared/components/Toast';
 import { errorMessage } from '@visor/cli-shared/error-message';
 import { copyText } from '@visor/cli-shared/hooks/useSelectionClipboard';
 import { icons } from '@visor/cli-shared/theme/icons';
+import { apiPath } from '@visor/shared/api/api-paths';
 import { bulkOffers, chatCount } from '@visor/shared/chats/bulk-actions';
 import type { Picked } from '@visor/shared/chats/bulk-actions';
 import { settleEach } from '@visor/shared/chats/settle-each';
-import { ticketPath } from '@visor/shared/chats/ticket-path';
 import { ticketExternalLinksSchema } from '@visor/shared/ci/view';
 
 import { conversationActions, setArchived, setPinned, snoozeChat } from '../backend/actions';
@@ -31,7 +31,7 @@ const finishAll = async (chats: ChatBackend, items: readonly Picked[]) => {
 const jiraLinks = async (chats: ChatBackend, items: readonly Picked[]) => {
   const links = await Promise.all(
     items.map(({ ticket: { key } }) =>
-      chats.get(`${ticketPath(key)}/links`, ticketExternalLinksSchema(key)),
+      chats.get(apiPath('chatLinks', { key }), ticketExternalLinksSchema(key)),
     ),
   );
 

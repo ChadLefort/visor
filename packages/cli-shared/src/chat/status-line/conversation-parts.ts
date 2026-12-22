@@ -10,14 +10,12 @@ import { nearUsageLimit, USAGE_LEVELS } from '@visor/shared/models/provider-usag
 import type { ProviderUsageMeter } from '@visor/shared/models/provider-usage';
 import { windowLabel } from '@visor/shared/models/usage-labels';
 
+import { clip } from '../window/clip';
 import type { StatusPart, StatusSpan } from './status-parts';
 
 const BRANCH_SHOWN = 26;
 const LIMITS_RANK = 4;
 const BRANCH_RANK = 10;
-
-const clip = (text: string, length: number) =>
-  text.length > length ? `${text.slice(0, length - 1)}…` : text;
 
 export const contextColor = (hex: CliColors, percent: number | null) => {
   if (percent === null) return hex.secondary;

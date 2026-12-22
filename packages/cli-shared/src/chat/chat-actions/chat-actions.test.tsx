@@ -27,9 +27,9 @@ type OpenOptions = {
 
 const open = async ({ ticket = chatTicket, dashboard, answers }: OpenOptions = {}) => {
   chat = await openChat(
-    conversationFixture({ ticket: { ...ticket, key: chatTicket.key } }),
+    conversationFixture({ ticket }),
     answers,
-    dashboardFixture({ chats: [{ ...ticket, key: chatTicket.key }], ...dashboard }),
+    dashboardFixture({ chats: [ticket], ...dashboard }),
   );
 
   await chat.sees('Reply to Visor...');
@@ -290,9 +290,12 @@ test("copies a ticket's key and link, and each pull request's", async () => {
   const url = 'https://github.com/aperture/portals/pull/12';
 
   const driver = await open({
-    ticket: { ...chatTicket, source: 'jira', pullRequests: [{ number: 12, url }] },
+    ticket: { ...chatTicket, key: 'PROJ-1', source: 'jira', pullRequests: [{ number: 12, url }] },
     answers: {
-      '/api/tickets/chat-1/links': {
+      '/api/tickets/PROJ-1/links': {
+        ticketId: 'PROJ-1',
+        identity: null,
+        repository: { state: 'unavailable', reason: 'None.' },
         jira: { state: 'available', url: 'https://aperture.atlassian.net/browse/PROJ-1' },
         github: { state: 'unavailable', reason: 'None.' },
       },

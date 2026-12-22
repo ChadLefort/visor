@@ -109,7 +109,7 @@ const useCommandRows = ({ groups, commands }: PaletteProps) => {
         group: 'Chat actions',
       })),
     ...commands
-      .filter((command) => command.key !== 'o')
+      .filter(({ id }) => id !== 'palette')
       .map((command): PickerItem => ({
         ...row(command),
         id: `command-${command.key}`,

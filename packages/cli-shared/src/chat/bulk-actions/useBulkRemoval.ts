@@ -1,6 +1,7 @@
 import { useQueries } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
 import { useToast } from '@visor/cli-shared/components/Toast';
+import { apiPath } from '@visor/shared/api/api-paths';
 import {
   bulkRemoval,
   chatCount,
@@ -10,7 +11,6 @@ import {
 import type { Picked, RunsChoice } from '@visor/shared/chats/bulk-actions';
 import { RemovableRunsSchema } from '@visor/shared/chats/chats';
 import { settleEach } from '@visor/shared/chats/settle-each';
-import { ticketPath } from '@visor/shared/chats/ticket-path';
 import { conversationsOf } from '@visor/shared/home/dashboard';
 import { useState } from 'react';
 
@@ -43,7 +43,7 @@ const useRunsChoices = (items: readonly Picked[]) => {
   const answers = useQueries({
     queries: splits.map(({ ticket }) => ({
       ...answerQuery(chats, {
-        path: `${ticketPath(ticket.key)}/remove`,
+        path: apiPath('removeChat', { key: ticket.key }),
         schema: RemovableRunsSchema,
       }),
       gcTime: 0,

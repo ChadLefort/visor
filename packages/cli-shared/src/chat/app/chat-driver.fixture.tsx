@@ -20,7 +20,7 @@ import { act } from 'react';
 
 import type { Ring } from '../alerts/ring';
 import { fixtureBackend } from '../backend/backend.fixture';
-import { chatTicket, dashboardFixture } from '../backend/conversation.fixture';
+import { dashboardFixture } from '../backend/conversation.fixture';
 
 const offline = managedClient({
   select: async () => ({ name: 'fixture', services: [], launches: () => [] }),
@@ -49,7 +49,8 @@ export const openChat = async (
   dashboard = dashboardFixture(),
 ) => {
   const backend = fixtureBackend(answers);
-  const path = ticketPath(chatTicket.key);
+  const { key } = snapshot.ticket;
+  const path = ticketPath(key);
   const rung: Parameters<Ring>[0][] = [];
 
   const show = (next: ConversationSnapshot) =>
@@ -74,7 +75,7 @@ export const openChat = async (
             throw new Error('This fixture saves no theme.');
           },
         }}
-        initialView={{ name: 'chat', key: chatTicket.key }}
+        initialView={{ name: 'chat', key }}
         onExit={async () => {}}
       />,
       { width: 100, height: 40, exitOnCtrlC: false },

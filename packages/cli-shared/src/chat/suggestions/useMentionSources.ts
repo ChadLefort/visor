@@ -1,8 +1,7 @@
 import { CouncilDefinitionSchema } from '@visor/shared/agents/council';
 import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
-import { API_PATHS } from '@visor/shared/api/api-paths';
+import { API_PATHS, apiPath } from '@visor/shared/api/api-paths';
 import { withQuery } from '@visor/shared/api/route-path';
-import { ticketPath } from '@visor/shared/chats/ticket-path';
 import {
   councilChoices,
   MentionAgentDefinitionsSchema,
@@ -36,7 +35,7 @@ export const useMentionSources = ({
   models: catalog,
   wanted,
 }: MentionSourcesOptions): MentionSources => {
-  const chat = 'chat' in place ? ticketPath(place.chat) : undefined;
+  const chat = 'chat' in place ? { key: place.chat } : undefined;
 
   const project = 'project' in place ? place.project : undefined;
   const { others: instances } = useLinked(wanted);
@@ -44,19 +43,21 @@ export const useMentionSources = ({
   const settings = useRead({ path: API_PATHS.settings, schema: WorkflowsSchema, wanted })?.settings;
 
   const definitions = useRead({
-    path: chat ? `${chat}/agent-definitions` : withQuery(API_PATHS.agentDefinitions, { project }),
+    path: chat
+      ? apiPath('chatAgentDefinitions', chat)
+      : withQuery(API_PATHS.agentDefinitions, { project }),
     schema: MentionAgentDefinitionsSchema,
     wanted,
   });
 
   const councils = useRead({
-    path: chat ? `${chat}/councils` : withQuery(API_PATHS.councils, { project }),
+    path: chat ? apiPath('chatCouncils', chat) : withQuery(API_PATHS.councils, { project }),
     schema: CouncilsSchema,
     wanted,
   })?.councils;
 
   const remote = useRead({
-    path: `${chat}/remote-chats`,
+    path: apiPath('remoteChats', chat ?? { key: '' }),
     schema: RemoteChatsSchema,
     wanted: wanted && chat !== undefined && instances.length > 0,
   });

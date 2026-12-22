@@ -1,10 +1,6 @@
 import { API_PATHS } from '@visor/shared/api/api-paths';
 import { JiraConnectionSchema } from '@visor/shared/jira/jira-boards';
-import {
-  DEFAULT_JIRA_BOARD,
-  JiraBoardSchema,
-  JiraIssueSchema,
-} from '@visor/shared/jira/jira-panel';
+import { JiraIssueSchema } from '@visor/shared/jira/jira-panel';
 import {
   isActiveIssue,
   JIRA_DISCONNECTED,
@@ -14,17 +10,10 @@ import {
 import * as z from 'zod/mini';
 
 import { useDashboardPart } from '../backend/live';
-import { useRead, useReadQuery } from '../backend/useRead';
-
-const BoardSettingsSchema = z.object({
-  settings: z.object({ jiraBoard: JiraBoardSchema }),
-});
+import { useReadQuery } from '../backend/useRead';
+import { useJiraBoard } from '../links/useJiraBoard';
 
 const IssuesSchema = z.array(JiraIssueSchema);
-
-export const useJiraBoard = () =>
-  useRead({ path: API_PATHS.settings, schema: BoardSettingsSchema })?.settings.jiraBoard ??
-  DEFAULT_JIRA_BOARD;
 
 export const useMyTickets = () => {
   const board = useJiraBoard();

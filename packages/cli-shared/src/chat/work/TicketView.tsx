@@ -14,12 +14,12 @@ import { startTicket } from '../backend/actions';
 import { useDashboardPart } from '../backend/live';
 import { useBrowse } from '../backend/useBrowse';
 import { ticketPage } from '../links/pages';
+import { useJiraBoard } from '../links/useJiraBoard';
 import { useIssue } from '../links/useWorkState';
 import { Picker } from '../pickers/Picker';
 import type { PickerItem } from '../pickers/Picker';
 import { RuntimePicker } from '../pickers/RuntimePicker';
 import { useChat } from '../screen/store';
-import { useJiraBoard } from './useMyTickets';
 import { useOpenStarted } from './useOpenStarted';
 
 const useStartTicket = (ticket: string) => {

@@ -11,10 +11,10 @@ import { pullLabel } from '@visor/shared/github/pull-label';
 import type { WorkStage } from '@visor/shared/github/work-stage';
 import { linksOf, ticketPulls } from '@visor/shared/home/dashboard';
 import { statusStage } from '@visor/shared/jira/jira-boards';
-import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira/jira-panel';
 
 import { useBrowse } from '../backend/useBrowse';
 import { pullPage, ticketPage } from '../links/pages';
+import { useJiraBoard } from '../links/useJiraBoard';
 import { useIssues, usePulls, useStageColor } from '../links/useWorkState';
 import { useChat } from '../screen/store';
 import type { PanelRow } from '../window/PanelList';
@@ -60,6 +60,7 @@ const useJiraRows = (ticket: Ticket) => {
   const copies = useRowCopies();
   const tickets = linksOf(ticket).tickets.map(({ id }) => id);
   const issues = useIssues(tickets);
+  const board = useJiraBoard();
 
   return tickets.map((key, index): PanelRow => {
     const issue = issues[index];
@@ -73,7 +74,7 @@ const useJiraRows = (ticket: Ticket) => {
           end={
             issue && (
               <Status
-                stage={statusStage(issue.status, DEFAULT_JIRA_BOARD, issue.statusCategory)}
+                stage={statusStage(issue.status, board, issue.statusCategory)}
                 label={issue.status}
               />
             )

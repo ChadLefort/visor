@@ -1,8 +1,9 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
+import { apiPath } from '@visor/shared/api/api-paths';
+import { withQuery } from '@visor/shared/api/route-path';
 import { ConversationSnapshotSchema, MAX_EARLIER_PAGES } from '@visor/shared/chats/conversation';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
-import { ticketPath } from '@visor/shared/chats/ticket-path';
 import { joinMessages, keepSlid } from '@visor/shared/transcript/earlier-messages';
 import type { KeptMessages } from '@visor/shared/transcript/earlier-messages';
 import { useState } from 'react';
@@ -27,7 +28,11 @@ export const useEarlierMessages = (snapshot: ConversationSnapshot) => {
   const { data, error, isLoading, isPlaceholderData } = useQuery({
     queryKey: earlierKey(ticket.key, from, pages),
     queryFn: ({ signal }) =>
-      chats.get(`${ticketPath(ticket.key)}/earlier?pages=${pages}`, EarlierSchema, signal),
+      chats.get(
+        withQuery(apiPath('earlierMessages', { key: ticket.key }), { pages: String(pages) }),
+        EarlierSchema,
+        signal,
+      ),
     enabled: pages > 0,
     staleTime: Infinity,
     placeholderData: keepPreviousData,

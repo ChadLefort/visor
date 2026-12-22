@@ -13,6 +13,7 @@ import { localTimeZone } from '@visor/shared/time/time-zone';
 import { writeDismissals } from '../backend/actions';
 import { useDashboardPart } from '../backend/live';
 import { useRun } from '../backend/useRun';
+import { leaderKeysTo } from '../keys/leader';
 
 export const useDismissals = () => {
   const { chats } = useApp();
@@ -29,7 +30,10 @@ export const useDismissals = () => {
         const options = { now: Date.now(), timeZone: localTimeZone() };
 
         await writeDismissals(chats, { add: [needDismissal(need, mode, options)] });
-        toast(`${DISMISSAL_WORDS[mode].done}. Space, then y, can bring it back.`, 'info');
+        toast(
+          `${DISMISSAL_WORDS[mode].done}. ${leaderKeysTo('needs-you')}, can bring it back.`,
+          'info',
+        );
       }),
     restore: (key: string) =>
       run(async () => {

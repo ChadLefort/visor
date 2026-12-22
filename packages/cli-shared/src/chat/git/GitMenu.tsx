@@ -3,11 +3,11 @@ import { DEFAULT_SCOPE } from '@visor/shared/git/diff-scopes';
 import type { GitDistance, GitStatus } from '@visor/shared/git/git';
 import { checkoutName, NO_UPSTREAM } from '@visor/shared/git/panel-actions';
 
-import type { Move } from '../keys/moves';
 import { Picker } from '../pickers/Picker';
 import type { PickerItem } from '../pickers/Picker';
 import { useChat } from '../screen/store';
 import { chosenFile } from './changed-files';
+import type { GitMove } from './commit-moves';
 import { branchMoves, operationMoves, stagingMoves, tabMoves } from './git-moves';
 import type { Git } from './useGit';
 
@@ -20,24 +20,21 @@ const standing = ({ upstream, main }: GitStatus) =>
     .concat(upstream ? [] : NO_UPSTREAM)
     .join('\n');
 
-const asItems = (moves: readonly Move[]): PickerItem[] =>
-  moves.map((move) => ({ id: move.key, ...move }));
-
 const FILE_LABELS: Record<string, (label: string, path: string) => string> = {
-  s: (label, path) => `${label} ${path}`,
-  x: (_label, path) => `Discard changes to ${path}`,
+  stage: (label, path) => `${label} ${path}`,
+  discard: (_label, path) => `Discard changes to ${path}`,
 };
 
-const fileItems = (git: Git, moves: readonly Move[], id?: string) => {
+const fileItems = (git: Git, moves: readonly GitMove[], id?: string): PickerItem[] => {
   const chosen = git.status && chosenFile(git.status, id);
 
   if (!chosen || !moves.length) return [];
 
-  if (git.picks) return asItems(moves);
+  if (git.picks) return [...moves];
 
   const { path } = chosen.file;
 
-  return asItems(moves).map((item) => ({
+  return moves.map((item) => ({
     ...item,
     label: FILE_LABELS[item.id]?.(item.label, path) ?? item.label,
   }));
@@ -52,7 +49,9 @@ const branchItems = ({ offers, run, ask, write }: Git): PickerItem[] => {
       ? [{ id: 'ask', label: 'Ask Visor to commit', run: () => ask({ intent: 'commit' }) }]
       : []),
     ...(rebasing ? [{ id: 'rebase', label: rebase.label, run: () => run(rebasing) }] : []),
-    ...(discard ? [{ id: 'discard', label: 'Discard all changes', run: () => run(discard) }] : []),
+    ...(discard
+      ? [{ id: 'discard-all', label: 'Discard all changes', run: () => run(discard) }]
+      : []),
   ];
 };
 
@@ -66,7 +65,7 @@ export const GitMenu = ({ git }: { git: Git }) => {
   const { tab } = state;
   const id = state.selected.details;
   const staging = tab === 'changes' && scope === DEFAULT_SCOPE ? stagingMoves(git, state, id) : [];
-  const staged = new Set(staging.map(({ key }) => key));
+  const staged = new Set(staging.map((move) => move.id));
   const path = staging.length ? chosenFile(status, id)?.file.path : undefined;
 
   return (
@@ -77,12 +76,12 @@ export const GitMenu = ({ git }: { git: Git }) => {
       searchable={false}
       empty=""
       items={[
-        ...asItems(branchMoves(git, state).filter(({ key }) => key !== 'm')),
-        ...asItems(operationMoves(git)),
+        ...branchMoves(git, state).filter((move) => move.id !== 'more'),
+        ...operationMoves(git),
         ...branchItems(git),
         ...fileItems(git, staging, id),
         ...(path ? [{ id: 'copy', label: 'Copy path', run: () => copy(path) }] : []),
-        ...asItems(tabMoves(git, state, id).filter(({ key }) => !staged.has(key))),
+        ...tabMoves(git, state, id).filter((move) => !staged.has(move.id)),
         { id: 'model', label: 'Commit message model', run: () => state.open('commit-model') },
       ]}
     />

@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
 import { useToast } from '@visor/cli-shared/components/Toast';
 import { icons } from '@visor/cli-shared/theme/icons';
+import { apiPath } from '@visor/shared/api/api-paths';
 import { removeTakesRuns } from '@visor/shared/chats/archive';
 import { RemovableRunsSchema } from '@visor/shared/chats/chats';
 import {
@@ -12,7 +13,6 @@ import {
   taskForRemoval,
 } from '@visor/shared/chats/removal';
 import type { Ticket } from '@visor/shared/chats/ticket';
-import { ticketPath } from '@visor/shared/chats/ticket-path';
 import { conversationsOf } from '@visor/shared/home/dashboard';
 import { useState } from 'react';
 
@@ -32,7 +32,7 @@ const useRunsToRemove = (ticket: Ticket) => {
 
   const { data, error } = useQuery({
     ...answerQuery(chats, {
-      path: `${ticketPath(ticket.key)}/remove`,
+      path: apiPath('removeChat', { key: ticket.key }),
       schema: RemovableRunsSchema,
     }),
     enabled: taken,

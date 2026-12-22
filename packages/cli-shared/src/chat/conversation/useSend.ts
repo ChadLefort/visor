@@ -2,9 +2,9 @@ import { useRenderer } from '@opentui/react';
 import { useToast } from '@visor/cli-shared/components/Toast';
 import { copyText } from '@visor/cli-shared/hooks/useSelectionClipboard';
 import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
+import { apiPath } from '@visor/shared/api/api-paths';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import type { Ticket } from '@visor/shared/chats/ticket';
-import { ticketPath } from '@visor/shared/chats/ticket-path';
 import { conversationDirectory } from '@visor/shared/code/file-mentions';
 import { parseCommand } from '@visor/shared/composer/slash-commands';
 
@@ -34,7 +34,7 @@ type SendOptions = {
 
 const useCommandTools = (ticket: Ticket, wanted: boolean) => ({
   skills: useSkills(wanted),
-  models: useModelCatalog(`${ticketPath(ticket.key)}/models`, wanted).data?.models,
+  models: useModelCatalog(apiPath('chatModels', { key: ticket.key }), wanted).data?.models,
   links: useExternalLinks(ticket, wanted),
   browse: useBrowse(),
   showThinking: useShowThinking(ticket.key),

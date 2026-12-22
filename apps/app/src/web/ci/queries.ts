@@ -1,5 +1,6 @@
 import { queryOptions } from '@tanstack/react-query';
 import type { Query } from '@tanstack/react-query';
+import { apiPath } from '@visor/shared/api/api-paths';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { ticketPath } from '@visor/shared/chats/ticket-path';
 import {
@@ -81,7 +82,9 @@ export const ticketLinksOptions = (ticket: CiTicketContext) =>
     ...readOptions,
     queryKey: [...ticketKey(ticket), 'links'],
     queryFn: ({ signal }) =>
-      request(`${ticketPath(ticket.key)}/links`, ticketExternalLinksSchema(ticket.key), { signal }),
+      request(apiPath('chatLinks', { key: ticket.key }), ticketExternalLinksSchema(ticket.key), {
+        signal,
+      }),
   });
 
 export const ciViewOptions = (ticket: CiTicketContext, refresh = 0) =>

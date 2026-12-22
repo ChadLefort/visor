@@ -11,7 +11,6 @@ import { RestoredMessageSchema } from '@visor/shared/chats/conversation';
 import type { CommentChange } from '@visor/shared/chats/conversation';
 import { TicketSchema } from '@visor/shared/chats/ticket';
 import type { ChatRuntimeInput } from '@visor/shared/chats/ticket';
-import { ticketPath } from '@visor/shared/chats/ticket-path';
 import type { StartRuntime } from '@visor/shared/chats/workspace-runtimes';
 import type { FileMention } from '@visor/shared/code/file-mentions';
 import { UploadedFileSchema } from '@visor/shared/composer/uploads';
@@ -106,7 +105,7 @@ export const snoozeChat = (backend: ChatBackend, key: string, until?: Date) => {
 };
 
 export const changeComment = (backend: ChatBackend, key: string, change: CommentChange) =>
-  backend.post(`${ticketPath(key)}/code-comment`, change, AnySchema);
+  backend.post(apiPath('codeComment', { key }), change, AnySchema);
 
 export const setArchived = (backend: ChatBackend, request: ArchiveRequest) =>
   backend.post(API_PATHS.archive, request, AnySchema);
@@ -134,16 +133,28 @@ const SIDE_CHAT = { mode: 'folder', readMentions: true } as const;
 
 type Said = { content: string; fileMentions?: FileMention[]; images?: ImageAttachment[] };
 
-export const conversationActions = (backend: ChatBackend, key: string) => {
-  const post = (action: string, body: object = {}) =>
-    backend.post(`${ticketPath(key)}/${action}`, body, AnySchema);
+type PostTo = (path: string, body?: object) => Promise<unknown>;
 
-  const onRun = (run: string, action: string, body?: object) =>
-    post(`runs/${encodeURIComponent(run)}/${action}`, body);
+const runActions = (post: PostTo, key: string) => ({
+  stopRun: (run: string) => post(apiPath('stopRun', { key, run })),
+  moveRun: (run: string, instance: string) => post(apiPath('moveRun', { key, run }), { instance }),
+  carryOnRun: (run: string, stage: string) => post(apiPath('carryOnRun', { key, run }), { stage }),
+  saveCouncil: (edit: EditCouncil) => post(apiPath('council', { key }), edit),
+  startCouncil: (edit: EditCouncil) => post(apiPath('startCouncil', { key }), edit),
+  dismissCouncil: (id: string) => post(apiPath('dismissCouncil', { key }), { id }),
+  stopCouncil: (run: string) => post(apiPath('stopCouncil', { key, run })),
+  applyCouncil: (run: string, pick: ApplyCouncil) =>
+    post(apiPath('applyCouncil', { key, run }), pick),
+});
+
+export const conversationActions = (backend: ChatBackend, key: string) => {
+  const chat = { key };
+
+  const post = (path: string, body: object = {}) => backend.post(path, body, AnySchema);
 
   return {
     send: (message: Said & { requestId: string }) =>
-      post('messages', { ...message, readMentions: true }),
+      post(apiPath('sendMessage', chat), { ...message, readMentions: true }),
     aside: ({ content, fileMentions, images }: Said, folder?: string) =>
       startChat(backend, {
         content,
@@ -154,46 +165,40 @@ export const conversationActions = (backend: ChatBackend, key: string) => {
         ...SIDE_CHAT,
       }),
     steer: (agent: string, content: string, id: string) =>
-      post(`agents/${encodeURIComponent(agent)}/messages`, { content, requestId: id }),
+      post(apiPath('messageAgent', { key, id: agent }), { content, requestId: id }),
     shell: (command: { command: string; shared: boolean }, id: string) =>
-      post('shell', { ...command, requestId: id }),
-    stopShell: (id: string) => post('shell/stop', { requestId: id }),
-    stop: () => post('stop'),
-    approve: (stage: string) => post('approve', { stage }),
-    mode: (mode: 'auto' | 'manual') => post('mode', { mode }),
-    compact: (instructions: string) => post('compact', instructions ? { instructions } : {}),
-    phone: (service: string) => post('phone', { service }),
-    todo: (subject: string) => post('todos', { subject }),
-    settings: (settings: AgentSettings) => post('settings', settings),
-    permission: (id: string, optionId?: string) => post('permission', { id, optionId }),
-    dismissReplies: (offer: string) => post('replies/dismiss', { offer }),
+      post(apiPath('runShell', chat), { ...command, requestId: id }),
+    stopShell: (id: string) => post(apiPath('stopShell', chat), { requestId: id }),
+    stop: () => post(apiPath('stopChat', chat)),
+    approve: (stage: string) => post(apiPath('approveStage', chat), { stage }),
+    mode: (mode: 'auto' | 'manual') => post(apiPath('chatMode', chat), { mode }),
+    compact: (instructions: string) =>
+      post(apiPath('compactChat', chat), instructions ? { instructions } : {}),
+    phone: (service: string) => post(apiPath('chatPhone', chat), { service }),
+    todo: (subject: string) => post(apiPath('chatTodos', chat), { subject }),
+    settings: (settings: AgentSettings) => post(apiPath('chatSettings', chat), settings),
+    permission: (id: string, optionId?: string) =>
+      post(apiPath('answerPermission', chat), { id, optionId }),
+    dismissReplies: (offer: string) => post(apiPath('dismissReplies', chat), { offer }),
     retryHandOff: (id: string, withoutModel?: true) =>
-      post('hand-offs/retry', { id, withoutModel }),
-    sendNow: (id: string) => post('send-now', { id }),
-    sendAllNow: (ids: string[]) => post('send-all-now', { ids }),
-    saveSplit: (lines: SplitLine[]) => post('split', { lines }),
-    startSplit: (lines: SplitLine[]) => post('split/start', { lines }),
-    combineRuns: (input: CombineRuns) => post('split/combine', input),
-    stopRun: (run: string) => onRun(run, 'stop'),
-    moveRun: (run: string, instance: string) => onRun(run, 'move', { instance }),
-    carryOnRun: (run: string, stage: string) => onRun(run, 'carry-on', { stage }),
-    saveCouncil: (edit: EditCouncil) => post('council', edit),
-    startCouncil: (edit: EditCouncil) => post('council/start', edit),
-    dismissCouncil: (id: string) => post('council/dismiss', { id }),
-    stopCouncil: (run: string) => post(`council/runs/${encodeURIComponent(run)}/stop`),
-    applyCouncil: (run: string, pick: ApplyCouncil) =>
-      post(`council/runs/${encodeURIComponent(run)}/apply`, pick),
-    rename: (title: string) => post('title', { title }),
-    moveToProject: (folder: string) => post('move-to-project', { folder }),
-    setProject: (path: string) => post('repository', { path }),
-    setRuntime: (runtime: ChatRuntimeInput) => post('workspace-runtime', runtime),
-    continueAsChat: () => post('continue-as-chat'),
-    finish: () => post('finish'),
-    link: (change: ChatLinkChange) => post('links', chatLinkBody(change)),
+      post(apiPath('retryHandOff', chat), { id, withoutModel }),
+    sendNow: (id: string) => post(apiPath('sendNow', chat), { id }),
+    sendAllNow: (ids: string[]) => post(apiPath('sendAllNow', chat), { ids }),
+    saveSplit: (lines: SplitLine[]) => post(apiPath('split', chat), { lines }),
+    startSplit: (lines: SplitLine[]) => post(apiPath('startSplit', chat), { lines }),
+    combineRuns: (input: CombineRuns) => post(apiPath('combineRuns', chat), input),
+    ...runActions(post, key),
+    rename: (title: string) => post(apiPath('chatTitle', chat), { title }),
+    moveToProject: (folder: string) => post(apiPath('moveToProject', chat), { folder }),
+    setProject: (path: string) => post(apiPath('chatRepository', chat), { path }),
+    setRuntime: (runtime: ChatRuntimeInput) => post(apiPath('chatRuntime', chat), runtime),
+    continueAsChat: () => post(apiPath('continueAsChat', chat)),
+    finish: () => post(apiPath('finishChat', chat)),
+    link: (change: ChatLinkChange) => post(apiPath('chatLinks', chat), chatLinkBody(change)),
     remove: (withRuns: { runs?: boolean; seen?: string[] } = {}) =>
-      backend.post(`${ticketPath(key)}/remove`, withRuns, RemovedSchema),
+      backend.post(apiPath('removeChat', chat), withRuns, RemovedSchema),
     withdraw: (id: string) =>
-      backend.post(`${ticketPath(key)}/withdraw`, { id }, RestoredMessageSchema),
+      backend.post(apiPath('withdrawMessage', chat), { id }, RestoredMessageSchema),
   };
 };
 

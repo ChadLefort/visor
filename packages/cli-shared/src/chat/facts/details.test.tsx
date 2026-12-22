@@ -1,5 +1,8 @@
 import { afterEach, expect, test } from 'bun:test';
 
+import { currentTheme, useThemeStore } from '@visor/cli-shared/theme/appearance';
+import { icons } from '@visor/cli-shared/theme/icons';
+import { STAGE_COLORS } from '@visor/shared/appearance/stage-colors';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import type { GithubPullDetail } from '@visor/shared/github/github';
 import type { JiraIssueDetail } from '@visor/shared/jira/jira-panel';
@@ -116,6 +119,27 @@ test("links show where they stand and open Visor's own pages", async () => {
 
   await details.click('portals#12');
   await details.opened('/github/aperture/portals/pull/12');
+});
+
+test("a status takes its color from the owner's own board", async () => {
+  const jiraBoard = {
+    name: 'Portals',
+    projectKeys: ['PROJ'],
+    columns: [{ name: 'Lab', statuses: [{ id: '7', name: 'Turret trial' }] }],
+    stages: { 7: 'testing' },
+  };
+
+  const details = await openDetails(linked, {
+    ...linkedAnswers,
+    '/api/jira/issues/PROJ-1': { ...issue, status: 'Turret trial' },
+    '/api/settings': { revision: 4, settings: { jiraBoard } },
+  });
+
+  await details.sees('Turret trial');
+  await details.seesIn(
+    currentTheme(useThemeStore.getState().appearance).palette[STAGE_COLORS.testing],
+    icons.circleFilled,
+  );
 });
 
 test('checks list the failed ones first and open their run', async () => {
