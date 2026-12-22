@@ -3,6 +3,7 @@ import type {
   JiraBoardSummary,
   JiraConnection,
 } from '@visor/shared/jira/jira-boards';
+import { jiraPerson, jiraStatusCategory } from '@visor/shared/jira/jira-issues';
 import {
   JiraBoardIdSchema,
   JiraBoardSchema,
@@ -12,7 +13,6 @@ import { lenient, looseList, LooseTextSchema } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
 import { JIRA_READ_FAILED } from './jira';
-import { jiraPerson, jiraStatusCategory } from './jira-issues';
 import { createJiraPanel, JiraError, JiraNotFound } from './panel';
 import type { JiraRest, ReadJiraBoard } from './panel';
 

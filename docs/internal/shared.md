@@ -1,6 +1,6 @@
 # @visor/shared
 
-Shared types, Zod schemas, and domain rules for Visor's server and clients under `packages/shared/src/`.
+Shared types, Zod schemas, and domain rules for Visor's server and clients under `packages/shared/src/`. CLIs built outside this repository on `VISOR_CLI_PATH` import it too, so an export with one caller here can have another there, like `jira/jira-issues`.
 
 ## Where things are
 
