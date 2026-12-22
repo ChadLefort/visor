@@ -1241,20 +1241,15 @@ const directoriesInUse = async ({ harness, root }: ApplicationCore) =>
     ...(repository ? [repository] : []),
   ]);
 
-const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts>) => {
-  const { harness, options, late } = core;
-  const usage = createUsageReader(core.config, options.modelOptions);
-  const ticketCi = ticketCiOf(core);
-  const projects = projectsOf(core);
-
-  const lifecycle: ApplicationLifecycle = {};
-  const commits = countCommits(harness, () => opened.link?.sharedChanged());
-  const views = createConversationViews(core, usage, commits.counts);
-
-  const vmVisors = createVmVisors({
+const vmVisorsOf = (
+  core: ApplicationCore,
+  usage: ReturnType<typeof createUsageReader>['read'],
+  changed: () => void,
+) =>
+  createVmVisors({
     profile: profilePaths(core.options.config.database).root,
-    usage: usage.read,
-    ownKeys: () => readBoardKeys(harness, core.root),
+    usage,
+    ownKeys: () => readBoardKeys(core.harness, core.root),
     capabilities: core.integrations.cliCapabilities,
     uploads: core.uploads,
     linkPlanning: async (source, key, owner) => {
@@ -1267,13 +1262,23 @@ const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts
     addWorktree: async (project, input) =>
       addVmWorktree(
         project,
-        await worktreeDirectoryOf(harness, core.root, context, project),
+        await worktreeDirectoryOf(core.harness, core.root, context, project),
         input,
       ),
-    changed: () => {
-      commits.counts.settled++;
-    },
+    changed,
   });
+
+const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts>) => {
+  const { harness, options, late } = core;
+  const usage = createUsageReader(core.config, options.modelOptions);
+  const ticketCi = ticketCiOf(core);
+  const projects = projectsOf(core);
+
+  const lifecycle: ApplicationLifecycle = {};
+  const commits = countCommits(harness, () => opened.link?.sharedChanged());
+  const views = createConversationViews(core, usage, commits.counts);
+
+  const vmVisors = vmVisorsOf(core, usage.read, commits.settle);
 
   // The link starts with the services that read the dashboard, so it's asked for once it's there.
   const dashboardReader = createDashboardReader(core, projects, commits.counts, vmVisors, () => ({

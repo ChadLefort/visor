@@ -168,7 +168,14 @@ export const countCommits = (harness: Harness, settled = () => {}) => {
     end: () => {},
   });
 
-  return { counts, stop: () => observation.detach() };
+  return {
+    counts,
+    settle: () => {
+      counts.settled++;
+      settled();
+    },
+    stop: () => observation.detach(),
+  };
 };
 
 export const conversationCommits = (commits: CommitCounts, id: ConversationId) =>
