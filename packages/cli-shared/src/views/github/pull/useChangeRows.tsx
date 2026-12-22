@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
-import { Patch } from '@visor/cli-shared/chat/code/Patch';
-import { patchFiles } from '@visor/cli-shared/chat/code/patch-files';
-import type { PatchFile } from '@visor/cli-shared/chat/code/patch-files';
+import { Patch } from '@visor/cli-shared/code/Patch';
+import { patchFiles } from '@visor/cli-shared/code/patch-files';
+import type { PatchFile } from '@visor/cli-shared/code/patch-files';
 import { Line } from '@visor/cli-shared/components/Line';
 import { useGithubQueries } from '@visor/cli-shared/features/github/queries';
 import type { PageRow } from '@visor/cli-shared/page/rows';

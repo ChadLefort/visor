@@ -89,7 +89,16 @@
       "file": "packages/cli-shared/src/app/sections.ts",
       "exports": ["homeSection", "sharedSections"],
     },
+    { "file": "packages/cli-shared/src/app/shell-driver.fixture.tsx", "exports": ["openShell"] },
     { "file": "packages/cli-shared/src/app/views.tsx", "exports": ["sharedViews"] },
+    {
+      "file": "packages/cli-shared/src/chat/backend/backend.fixture.ts",
+      "exports": ["fixtureBackend", "noChats"],
+    },
+    {
+      "file": "packages/cli-shared/src/chat/backend/conversation.fixture.ts",
+      "exports": ["dashboardFixture"],
+    },
     { "file": "packages/cli-shared/src/cli/args.ts", "exports": ["passthroughArgs"] },
     {
       "file": "packages/cli-shared/src/cli/config.ts",
@@ -103,13 +112,20 @@
       "exports": ["readState", "statePath", "writeState"],
     },
     { "file": "packages/cli-shared/src/cli/visor.ts", "exports": ["runVisor", "visorCommand"] },
+    { "file": "packages/cli-shared/src/code/Prose.tsx", "exports": ["Prose"] },
     { "file": "packages/cli-shared/src/components/ErrorMessage.tsx", "exports": ["ErrorMessage"] },
+    { "file": "packages/cli-shared/src/components/FilterInput.tsx", "exports": ["FilterInput"] },
     { "file": "packages/cli-shared/src/components/KeyHint.tsx", "exports": ["KeyHint"] },
+    { "file": "packages/cli-shared/src/components/Line.tsx", "exports": ["Line"] },
     { "file": "packages/cli-shared/src/components/PaneLoader.tsx", "exports": ["PaneLoader"] },
     { "file": "packages/cli-shared/src/components/Spinner.tsx", "exports": ["Spinner"] },
     { "file": "packages/cli-shared/src/components/Summary.tsx", "exports": ["Summary"] },
     { "file": "packages/cli-shared/src/components/Toast.tsx", "exports": ["useToast"] },
     { "file": "packages/cli-shared/src/env.fixture.ts", "exports": ["restoreEnv"] },
+    {
+      "file": "packages/cli-shared/src/features/ai-usage/client.fixture.ts",
+      "exports": ["usageFixture"],
+    },
     {
       "file": "packages/cli-shared/src/features/ai-usage/config.ts",
       "exports": ["AI_USAGE_DEFAULTS"],
@@ -134,20 +150,31 @@
     },
     { "file": "packages/cli-shared/src/features/github/api.ts", "exports": ["fetchJobLog"] },
     {
+      "file": "packages/cli-shared/src/features/github/client.fixture.ts",
+      "exports": ["githubFixture", "noGithub", "pullFixture"],
+    },
+    {
+      "file": "packages/cli-shared/src/features/github/queries.ts",
+      "exports": ["useGithubQueries"],
+    },
+    {
       "file": "packages/cli-shared/src/features/github/status.ts",
       "exports": ["statusColor", "statusIcon"],
     },
+    { "file": "packages/cli-shared/src/features/jira/queries.ts", "exports": ["JIRA_ISSUES_KEY"] },
     {
       "file": "packages/cli-shared/src/features/rex/rex.ts",
       "exports": ["RexLayout", "insideRex", "openRexTab", "rexSplit", "rexTerminal"],
     },
+    { "file": "packages/cli-shared/src/features/tools/client.fixture.ts", "exports": ["noTools"] },
     {
       "file": "packages/cli-shared/src/features/worktrees/git.ts",
-      "exports": ["getWorktreePaths"],
+      "exports": ["getWorktreePaths", "listRefs"],
     },
-    { "file": "packages/cli-shared/src/hooks/useExit.ts", "exports": ["useExit"] },
+    { "file": "packages/cli-shared/src/hooks/useExit.ts", "exports": ["useExit", "ExitFn"] },
     { "file": "packages/cli-shared/src/hooks/useViewKeyboard.ts", "exports": ["useViewKeyboard"] },
     { "file": "packages/cli-shared/src/hooks/useVimScroll.ts", "exports": ["useVimScroll"] },
+    { "file": "packages/cli-shared/src/input-lock/store.ts", "exports": ["useInputLock"] },
     {
       "file": "packages/cli-shared/src/managed/client.ts",
       "exports": ["managedClient", "providerMaintenance"],
@@ -177,9 +204,28 @@
       "file": "packages/cli-shared/src/managed/workspaces/services.ts",
       "exports": ["describeWorkspace", "foregroundPhone", "status"],
     },
+    { "file": "packages/cli-shared/src/navigation/key-name.ts", "exports": ["keyName"] },
+    { "file": "packages/cli-shared/src/navigation/moves.ts", "exports": ["Move", "PaneMove"] },
+    { "file": "packages/cli-shared/src/navigation/useOpenLink.ts", "exports": ["useOpenView"] },
+    {
+      "file": "packages/cli-shared/src/page/ItemPane.tsx",
+      "exports": ["Fact", "ItemLink", "ItemPane"],
+    },
+    {
+      "file": "packages/cli-shared/src/page/ListPane.tsx",
+      "exports": ["ListGroup", "ListItem", "ListPane", "useChosen"],
+    },
+    { "file": "packages/cli-shared/src/page/Message.tsx", "exports": ["Message"] },
+    { "file": "packages/cli-shared/src/page/Page.tsx", "exports": ["Page"] },
+    { "file": "packages/cli-shared/src/page/Says.tsx", "exports": ["Says"] },
+    { "file": "packages/cli-shared/src/page/SectionHeading.tsx", "exports": ["SectionHeading"] },
+    { "file": "packages/cli-shared/src/page/rows.ts", "exports": ["PageRow"] },
+    { "file": "packages/cli-shared/src/page/store.ts", "exports": ["usePage", "usePageStore"] },
+    { "file": "packages/cli-shared/src/popup/Picker.tsx", "exports": ["Picker"] },
+    { "file": "packages/cli-shared/src/popup/page-popups.tsx", "exports": ["showPopup"] },
     {
       "file": "packages/cli-shared/src/query-client.ts",
-      "exports": ["queryClient", "resultQuery"],
+      "exports": ["queryClient", "resultQuery", "itemQuery"],
     },
     {
       "file": "packages/cli-shared/src/theme/colors.ts",
@@ -187,6 +233,7 @@
     },
     { "file": "packages/cli-shared/src/theme/icons.ts", "exports": ["icons"] },
     { "file": "packages/cli-shared/src/theme/markdown.ts", "exports": ["useMarkdownSyntaxStyle"] },
+    { "file": "packages/cli-shared/src/theme/stage-color.ts", "exports": ["useStageColor"] },
     { "file": "packages/cli-shared/src/timers.fixture.ts", "exports": ["advanceTime"] },
     { "file": "packages/cli-shared/src/result.ts", "exports": ["Result", "resultData"] },
     { "file": "packages/cli-shared/src/app/view.ts", "exports": ["View"] },
@@ -227,7 +274,7 @@
       ],
     },
     { "file": "packages/shared/src/fs-errors.ts", "exports": ["isMissing"] },
-    { "file": "packages/shared/src/github/github.ts", "exports": ["GithubPull"] },
+    { "file": "packages/shared/src/github/github.ts", "exports": ["GithubPull", "pullTicket"] },
     {
       "file": "packages/shared/src/jira/jira-panel.ts",
       "exports": [
@@ -237,9 +284,16 @@
         "boardStatusNames",
         "jiraBoardJql",
         "jiraProjectJql",
+        "JiraBoard",
+        "boardStage",
+        "jiraBoardFilterJql",
       ],
     },
     { "file": "packages/shared/src/cli/managed-services.ts", "exports": ["ManagedEndpoint"] },
+    {
+      "file": "packages/shared/src/models/provider-usage.ts",
+      "exports": ["PROVIDER_USAGE_PROTOCOL_VERSION"],
+    },
     { "file": "packages/shared/src/network.ts", "exports": ["LOOPBACK_HOSTS"] },
     { "file": "packages/shared/src/skills/managed-skills.ts", "exports": ["SkillBundle"] },
     {
@@ -256,6 +310,15 @@
       "exports": ["test", "expect"],
     },
     { "file": "apps/app/e2e/visual/screen.fixture.ts", "exports": ["test", "expect"] },
+    {
+      "file": "packages/cli-shared/src/views/worktrees/useLinkedWorktrees.ts",
+      "exports": ["useLinkedWorktrees"],
+    },
+    {
+      "file": "packages/cli-shared/src/views/worktrees/worktrees.fixture.ts",
+      "exports": ["git", "worktreesFixture"],
+    },
+    { "file": "packages/shared/src/wire.ts", "exports": ["looseList"] },
   ],
   "minimumVersion": "3.46.0",
   // Only tooling/health/dead-code.ts runs production mode, to find exports only tests use. Production

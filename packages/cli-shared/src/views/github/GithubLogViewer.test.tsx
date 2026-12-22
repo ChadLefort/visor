@@ -15,7 +15,7 @@ test.each(['h', 'q'])('%s leaves the log once, so the view behind it stays', asy
   const onExit = mock(async () => {});
 
   page = await openShell({
-    definition: { sections: [], views: sharedViews, worktree: { label: 'Worktree' } },
+    definition: { sections: [], views: sharedViews },
     github: githubFixture({ log: 'build passed' }).github,
     initialView: { name: 'github-log-viewer', repo: 'acme/app', jobId: 7, jobName: 'build' },
     onExit,

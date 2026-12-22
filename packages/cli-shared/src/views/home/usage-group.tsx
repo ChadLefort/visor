@@ -13,7 +13,7 @@ import { getVisibleUsageLimits, resetLabel } from '../ai-usage/usage-limits';
 import { noUsageText } from '../ai-usage/useAiUsageQuery';
 import type { AiUsageRead } from '../ai-usage/useAiUsageQuery';
 
-const NAME = 16;
+const NAME = 18;
 const BAR = 16;
 
 const fullestLimit = (result: ProviderResult) =>

@@ -1,13 +1,13 @@
 import { TextAttributes } from '@opentui/core';
 import type { TextareaRenderable } from '@opentui/core';
+import { Code } from '@visor/cli-shared/code/Code';
 import { press } from '@visor/cli-shared/components/press';
+import { useRun } from '@visor/cli-shared/hooks/useRun';
 import { keyName } from '@visor/cli-shared/navigation/key-name';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 import { useEffect, useRef, useState } from 'react';
 
-import { useRun } from '../backend/useRun';
-import { Code } from '../code/Code';
 import { usePaneKeys } from '../keys/keys';
 import { useChat, useChatStore } from '../screen/store';
 

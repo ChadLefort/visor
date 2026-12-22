@@ -1,10 +1,8 @@
-import { useQuery } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
-import { useBrowse } from '@visor/cli-shared/chat/backend/useBrowse';
-import { useOpenView } from '@visor/cli-shared/chat/backend/useOpenLink';
-import { useGithubQueries } from '@visor/cli-shared/features/github/queries';
 import type { RoutedWorktree, ServiceRoute } from '@visor/cli-shared/features/worktrees/overview';
 import type { Move } from '@visor/cli-shared/navigation/moves';
+import { useBrowse } from '@visor/cli-shared/navigation/useBrowse';
+import { useOpenView } from '@visor/cli-shared/navigation/useOpenLink';
 import { RowName } from '@visor/cli-shared/page/RowName';
 import type { PageRow } from '@visor/cli-shared/page/rows';
 import { Says } from '@visor/cli-shared/page/Says';
@@ -13,28 +11,30 @@ import { icons } from '@visor/cli-shared/theme/icons';
 import { pullTicket } from '@visor/shared/github/github';
 
 import { outcomeRows } from './outcome-rows';
+import type { BranchPulls } from './useBranchPulls';
 import type { Run } from './useRuns';
 import { useWorktreeMoves } from './useWorktreeMoves';
 import { PullWord, ServiceLog, ServiceState, WorktreeFacts, WorktreeState } from './WorktreeLines';
 
-const useWorktreeLinks = (worktrees: readonly RoutedWorktree[]) => {
+const useWorktreeLinks = ({ repo, pullOf, error }: BranchPulls) => {
   const hex = useHex();
-  const { jira, githubRepo } = useApp().definition;
+  const { jira } = useApp().definition;
   const openView = useOpenView();
-  const queries = useGithubQueries();
-  const { data: repo } = useQuery(queries.here(githubRepo));
-  const branches = worktrees.map(({ branch }) => branch);
 
-  const pulls = useQuery({
-    ...queries.branchPulls(repo ?? '', branches),
-    enabled: repo !== undefined && branches.length > 0,
-  });
-
-  return ({ path, branch }: RoutedWorktree) => {
-    const pull = pulls.data?.[branch];
+  return (worktree: RoutedWorktree) => {
+    const { path, branch } = worktree;
+    const pull = pullOf(worktree);
     const ticket = jira && pullTicket({ branch, title: '' }, jira.board.projectKeys);
 
     const rows: PageRow[] = [
+      ...(error
+        ? [
+            {
+              id: `${path} github`,
+              start: <Says text={`Pull request unknown. ${error.message}`} />,
+            },
+          ]
+        : []),
       ...(repo && pull
         ? [
             {
@@ -98,7 +98,7 @@ const useServiceRow = () => {
           icon={icons.globe}
           color={server ? hex.success : hex.muted}
           label={service}
-          rest={server && host}
+          rest={host}
         />
       ),
       end: <ServiceState service={route} port={port} />,
@@ -115,9 +115,9 @@ const useServiceRow = () => {
 
 type WorktreeRowOptions = { run?: Run; opened: boolean };
 
-export const useWorktreeRow = (worktrees: readonly RoutedWorktree[]) => {
+export const useWorktreeRow = (pulls: BranchPulls) => {
   const hex = useHex();
-  const linksOf = useWorktreeLinks(worktrees);
+  const linksOf = useWorktreeLinks(pulls);
   const serviceRow = useServiceRow();
   const { worktreeMoves, serviceMoves } = useWorktreeMoves();
 

@@ -1,11 +1,11 @@
 import type { SyntaxStyle, TextareaRenderable } from '@opentui/core';
+import { codeStyle } from '@visor/cli-shared/code/code-colors';
+import type { CodeSpan } from '@visor/cli-shared/code/code-colors';
 import type { CliColors } from '@visor/cli-shared/theme/colors';
 import type { FileMention } from '@visor/shared/code/file-mentions';
 import { findMentions } from '@visor/shared/composer/mentions';
 import { parseCommand } from '@visor/shared/composer/slash-commands';
 
-import { codeStyle } from '../code/code-colors';
-import type { CodeSpan } from '../code/code-colors';
 import { mentionLook } from '../suggestions/mention-look';
 import type { SuggestionSources } from '../suggestions/suggestions';
 

@@ -1,8 +1,7 @@
 import { TextAttributes } from '@opentui/core';
+import { Prose } from '@visor/cli-shared/code/Prose';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
-
-import { Prose } from '../chat/code/Prose';
 
 type MessageProps = { author: string; when: string; text: string };
 

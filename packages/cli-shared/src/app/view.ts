@@ -5,6 +5,8 @@ export type ChatAbout = {
   text?: string;
 };
 
+export const ADDRESSES = 'addresses';
+
 /**
  * Each view's parameters, by its name. A visor of your own adds its views by augmenting this, so
  * shared code never names them.

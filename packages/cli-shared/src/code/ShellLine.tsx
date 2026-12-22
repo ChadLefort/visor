@@ -1,10 +1,10 @@
 import { TextAttributes } from '@opentui/core';
 import { useQuery } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
+import { codeColorsKey } from '@visor/cli-shared/chat/backend/query-keys';
 import { useSyntaxTheme } from '@visor/cli-shared/theme/colors';
 import type { ReactNode } from 'react';
 
-import { codeColorsKey } from '../backend/query-keys';
 import { isBold, isItalic, isUnderlined, readCodeSpans } from './code-colors';
 
 const LANGUAGE = 'bash';

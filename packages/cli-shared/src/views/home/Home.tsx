@@ -1,10 +1,10 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useAppConfig } from '@visor/cli-shared/app/context';
-import { useOpenView } from '@visor/cli-shared/chat/backend/useOpenLink';
 import { useToast } from '@visor/cli-shared/components/Toast';
 import { githubKey } from '@visor/cli-shared/features/github/queries';
 import { JIRA_ISSUES_KEY } from '@visor/cli-shared/features/jira/queries';
 import { WORKTREES_KEY } from '@visor/cli-shared/features/worktrees/queries';
+import { useOpenView } from '@visor/cli-shared/navigation/useOpenLink';
 import { groupRows } from '@visor/cli-shared/page/groups';
 import { Page } from '@visor/cli-shared/page/Page';
 import { RowList } from '@visor/cli-shared/page/RowList';

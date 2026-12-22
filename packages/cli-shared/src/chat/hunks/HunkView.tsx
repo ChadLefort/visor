@@ -1,4 +1,5 @@
 import type { ScrollBoxRenderable } from '@opentui/core';
+import { Patch } from '@visor/cli-shared/code/Patch';
 import { Hints } from '@visor/cli-shared/components/Hints';
 import { Line } from '@visor/cli-shared/components/Line';
 import { press } from '@visor/cli-shared/components/press';
@@ -16,7 +17,6 @@ import type { GitHunk } from '@visor/shared/git/git';
 import { useRef, useState } from 'react';
 import type { RefObject } from 'react';
 
-import { Patch } from '../code/Patch';
 import { DiffTitle } from '../details/DiffView';
 import { closeMoves, fileMoves } from '../details/file-moves';
 import { BINARY_NOTE, useSideDiff } from '../details/workspace-diff';

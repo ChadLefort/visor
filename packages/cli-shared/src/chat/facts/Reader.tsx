@@ -1,5 +1,6 @@
 import type { ScrollBoxRenderable } from '@opentui/core';
 import { useTerminalDimensions } from '@opentui/react';
+import { Prose } from '@visor/cli-shared/code/Prose';
 import { keyName } from '@visor/cli-shared/navigation/key-name';
 import { scrollKeys } from '@visor/cli-shared/navigation/scroll-keys';
 import { Popup } from '@visor/cli-shared/popup/Popup';
@@ -8,7 +9,6 @@ import { scrollbar } from '@visor/cli-shared/theme/scrollbar';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { useRef } from 'react';
 
-import { Prose } from '../code/Prose';
 import { usePaneKeys } from '../keys/keys';
 import { useChat } from '../screen/store';
 import { readable } from './readable';

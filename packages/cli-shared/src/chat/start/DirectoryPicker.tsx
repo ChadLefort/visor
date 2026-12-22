@@ -1,4 +1,5 @@
 import { useApp } from '@visor/cli-shared/app/context';
+import { useRun } from '@visor/cli-shared/hooks/useRun';
 import { Picker } from '@visor/cli-shared/popup/Picker';
 import { icons } from '@visor/cli-shared/theme/icons';
 import { API_PATHS } from '@visor/shared/api/api-paths';
@@ -12,7 +13,6 @@ import type { DirectorySuggestion } from '@visor/shared/projects/directories';
 import { useState } from 'react';
 import * as z from 'zod/mini';
 
-import { useRun } from '../backend/useRun';
 import { useAnsweredTerm, useSearch } from '../backend/useSearch';
 
 const { first, wait, hint } = DIRECTORY_SEARCH;

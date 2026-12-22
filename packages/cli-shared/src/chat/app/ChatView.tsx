@@ -2,10 +2,10 @@ import type { ChatAbout } from '@visor/cli-shared/app/view';
 import { useToast } from '@visor/cli-shared/components/Toast';
 import { errorMessage } from '@visor/cli-shared/error-message';
 import { useExit } from '@visor/cli-shared/hooks/useExit';
+import { OpenViewProvider } from '@visor/cli-shared/navigation/useOpenLink';
 import { useEffect, useState } from 'react';
 
 import { useLiveDashboard } from '../backend/live';
-import { OpenViewProvider } from '../backend/useOpenLink';
 import { ChatPopups, PaneKeysProvider } from '../keys/keys';
 import { keepChoices, readChoices } from '../screen/keep-choices';
 import { keepDrafts } from '../screen/keep-drafts';

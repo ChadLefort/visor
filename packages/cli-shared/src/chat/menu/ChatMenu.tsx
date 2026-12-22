@@ -1,3 +1,4 @@
+import { useOpenView } from '@visor/cli-shared/navigation/useOpenLink';
 import type { RowGroup } from '@visor/cli-shared/page/groups';
 import { RowName } from '@visor/cli-shared/page/RowName';
 import { RowsPage } from '@visor/cli-shared/page/RowsPage';
@@ -6,7 +7,6 @@ import { icons } from '@visor/cli-shared/theme/icons';
 import { itemNeed } from '@visor/shared/needs-you/listed-needs';
 
 import { useLiveDashboard } from '../backend/live';
-import { useOpenView } from '../backend/useOpenLink';
 import { needRow } from '../needs/need-row';
 import { chatGroups, groupChats } from '../sidebar/chat-groups';
 import { useChatPlace } from '../sidebar/place';

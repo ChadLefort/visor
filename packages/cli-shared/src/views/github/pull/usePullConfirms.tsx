@@ -6,9 +6,11 @@ import { Ask } from '@visor/cli-shared/popup/Ask';
 import { showPopup } from '@visor/cli-shared/popup/page-popups';
 import type { Result } from '@visor/cli-shared/result';
 import type { GithubPull } from '@visor/shared/github/github';
-import { GITHUB_MERGE_METHOD_LABELS } from '@visor/shared/github/pull-merge';
 
-export const usePullConfirms = ({ number, repository, base, head = '' }: GithubPull) => {
+import { MergePull } from './MergePull';
+
+export const usePullConfirms = (pull: GithubPull) => {
+  const { number, repository, head = '' } = pull;
   const { github } = useApp();
   const queries = useQueryClient();
   const { toast } = useToast();
@@ -32,25 +34,15 @@ export const usePullConfirms = ({ number, repository, base, head = '' }: GithubP
       />,
     );
 
-  const merge = async () => {
-    const found = await github.mergeMethod(repository);
-
-    if (!found.ok) return toast(found.error, 'error');
-
-    const method = found.data;
-
+  const merge = () =>
     showPopup(
-      <Ask
-        title={`Merge #${number}?`}
-        body={`${GITHUB_MERGE_METHOD_LABELS[method]} into ${base}.`}
-        yes="Merge"
-        danger
-        onYes={() =>
+      <MergePull
+        pull={pull}
+        onMerge={(method) =>
           void tell(`Merged #${number}`, github.merge(number, repository, { method, head }))
         }
       />,
     );
-  };
 
   return { approve, merge };
 };

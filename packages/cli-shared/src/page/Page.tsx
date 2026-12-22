@@ -1,9 +1,11 @@
 import { useTerminalDimensions } from '@opentui/react';
 import { PaneProvider, usePane } from '@visor/cli-shared/app/pane';
-import { useRun } from '@visor/cli-shared/chat/backend/useRun';
 import { Hints } from '@visor/cli-shared/components/Hints';
+import { useRun } from '@visor/cli-shared/hooks/useRun';
 import { useViewKeyboard } from '@visor/cli-shared/hooks/useViewKeyboard';
+import { endKey } from '@visor/cli-shared/navigation/end-key';
 import { keyName } from '@visor/cli-shared/navigation/key-name';
+import { isBackKey } from '@visor/cli-shared/navigation/keyboard';
 import { hintsOf, pressMove } from '@visor/cli-shared/navigation/moves';
 import { useOpenKeys } from '@visor/cli-shared/shortcuts/open-keys';
 import { useHex } from '@visor/cli-shared/theme/colors';
@@ -19,7 +21,6 @@ const RULE = 3;
 const BESIDE_FROM = 100;
 const TEXT_WIDTH = 100;
 
-const BACK = new Set(['h', 'left', 'escape', 'q']);
 const FORWARD = new Set(['l', 'right']);
 
 const usePageLayout = (hasList: boolean) => {
@@ -55,17 +56,23 @@ const usePageKeys = ({ layout, hasList, onBack }: PageKeysOptions) => {
     press: () => false,
   });
 
+  const take = (key: string) => {
+    const state = store.getState();
+
+    if (pressMove(pageMoves(state), key) || focusedKeys(state)?.press(key)) return true;
+
+    if (isBackKey(key) && canReturn) focus('list');
+    else if (isBackKey(key)) onBack();
+    else if (FORWARD.has(key) && focused === 'list') focus('item');
+    else return false;
+
+    return true;
+  };
+
   useViewKeyboard((event) => {
     if (event.eventType === 'release') return;
 
-    const key = keyName(event);
-    const state = store.getState();
-
-    if (pressMove(pageMoves(state), key) || focusedKeys(state)?.press(key)) return;
-
-    if (BACK.has(key) && canReturn) focus('list');
-    else if (BACK.has(key)) onBack();
-    else if (FORWARD.has(key) && focused === 'list') focus('item');
+    endKey(event, () => take(keyName(event)));
   });
 };
 

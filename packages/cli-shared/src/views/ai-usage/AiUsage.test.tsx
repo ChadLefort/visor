@@ -5,7 +5,7 @@ import { sharedViews } from '@visor/cli-shared/app/views';
 import { usageFixture } from '@visor/cli-shared/features/ai-usage/client.fixture';
 import type { ProviderResult, UsageLimit } from '@visor/cli-shared/features/ai-usage/types';
 
-const definition = { sections: [], views: sharedViews, worktree: { label: 'Worktree' } };
+const definition = { sections: [], views: sharedViews };
 
 const cleanups: (() => Promise<void>)[] = [];
 

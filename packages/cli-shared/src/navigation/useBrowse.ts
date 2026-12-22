@@ -1,7 +1,6 @@
 import { useApp } from '@visor/cli-shared/app/context';
 import { useToast } from '@visor/cli-shared/components/Toast';
-
-import { useRun } from './useRun';
+import { useRun } from '@visor/cli-shared/hooks/useRun';
 
 export const useBrowse = () => {
   const { chats } = useApp();

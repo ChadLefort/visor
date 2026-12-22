@@ -3,12 +3,12 @@ import { sharedSections } from '@visor/cli-shared/app/sections';
 import type { ViewParams } from '@visor/cli-shared/app/view';
 import { RowName } from '@visor/cli-shared/page/RowName';
 import { RowsPage } from '@visor/cli-shared/page/RowsPage';
+import { usePopupOnArrival } from '@visor/cli-shared/page/usePopupOnArrival';
 import { showPopup } from '@visor/cli-shared/popup/page-popups';
 import { currentTheme, useThemeStore } from '@visor/cli-shared/theme/appearance';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 import { ThemeList } from '@visor/cli-shared/theme/ThemeList';
-import { useEffect } from 'react';
 
 import { FreshInstall } from './fresh/FreshInstall';
 import { useJob } from './job/job';
@@ -62,9 +62,7 @@ export const ToolsPage = ({ open, onBack }: ToolsPageProps) => {
   const more = useMoreRows();
   const job = useJob();
 
-  useEffect(() => {
-    if (open === 'upgrade') showPopup(<PackageList />);
-  }, [open]);
+  usePopupOnArrival(open === 'upgrade' && <PackageList />);
 
   return (
     <RowsPage

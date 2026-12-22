@@ -34,7 +34,6 @@ export type ServiceRoute = {
 };
 
 export type RoutedWorktree = DevWorktree & {
-  host?: string;
   services: ServiceRoute[];
   running: string[];
 };
@@ -119,7 +118,6 @@ const loadWorktree = async (
   return {
     worktree: {
       ...current,
-      host: routing?.host,
       running,
       services: serviceRoutes(catalog, hosts, routing, current.status?.services ?? [], own),
     },

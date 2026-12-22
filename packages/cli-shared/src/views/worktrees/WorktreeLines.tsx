@@ -1,9 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
+import { formatDuration } from '@visor/cli-shared/cli/history';
 import { Spinner } from '@visor/cli-shared/components/Spinner';
 import type { BranchPull } from '@visor/cli-shared/features/github/api';
 import { mergeableColor } from '@visor/cli-shared/features/github/status';
 import type { RoutedWorktree, ServiceRoute } from '@visor/cli-shared/features/worktrees/overview';
 import { useWorktreeQueries } from '@visor/cli-shared/features/worktrees/queries';
+import { useNow } from '@visor/cli-shared/hooks/useNow';
 import type { Failure } from '@visor/cli-shared/managed/containers/failure';
 import { OutputText } from '@visor/cli-shared/page/Output';
 import { Says } from '@visor/cli-shared/page/Says';
@@ -41,13 +43,19 @@ export const ServicesUp = ({ count }: { count: number }) => {
   return count > 0 && <text fg={hex.success}>{`${counted(count, 'service')} up`}</text>;
 };
 
+export const RunProgress = ({ doing, since }: { doing: string; since: number }) => {
+  const now = useNow(true);
+
+  return <Spinner label={`${doing}  ${formatDuration(now - since)}`} />;
+};
+
 type WorktreeStateProps = { worktree: RoutedWorktree; run?: Run; pull?: BranchPull };
 
 export const WorktreeState = ({ worktree, run, pull }: WorktreeStateProps) => {
   const hex = useHex();
   const up = worktree.services.filter(({ server }) => server).length;
 
-  if (run?.doing) return <Spinner label={run.doing} />;
+  if (run?.doing) return <RunProgress doing={run.doing} since={run.since} />;
 
   return (
     <>

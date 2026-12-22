@@ -29,8 +29,12 @@ export const useWorktreeQueries = () => {
       }),
     running: () =>
       queryOptions({
-        queryKey: [...WORKTREES_KEY, 'running'],
-        queryFn: () => loadRunning(managed),
+        queryKey: [...WORKTREES_KEY, 'running', repo],
+        queryFn: async () => {
+          const linked = await listWorktrees(repo, worktreesRoot);
+
+          return loadRunning(managed, new Set([repo, ...linked.map(({ path }) => path)]));
+        },
         staleTime: RUNNING_FRESH_MS,
       }),
     uncommitted: (path: string) =>

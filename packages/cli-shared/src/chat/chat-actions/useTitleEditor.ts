@@ -1,9 +1,9 @@
 import { useToast } from '@visor/cli-shared/components/Toast';
+import { useRun } from '@visor/cli-shared/hooks/useRun';
 import { MAX_CHAT_TITLE, RENAME_CHAT_ERROR } from '@visor/shared/chats/chats';
 import type { Ticket } from '@visor/shared/chats/ticket';
 
 import type { ConversationActions } from '../backend/actions';
-import { useRun } from '../backend/useRun';
 import { draftKeyOf, useChatStore } from '../screen/store';
 import type { Editor } from '../window/editor';
 

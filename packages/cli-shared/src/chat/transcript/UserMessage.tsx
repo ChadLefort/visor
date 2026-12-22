@@ -1,4 +1,7 @@
 import { TextAttributes } from '@opentui/core';
+import { Prose } from '@visor/cli-shared/code/Prose';
+import { ShellLine } from '@visor/cli-shared/code/ShellLine';
+import { TerminalOutput } from '@visor/cli-shared/code/TerminalOutput';
 import { press } from '@visor/cli-shared/components/press';
 import { Spin } from '@visor/cli-shared/components/Spin';
 import type { Move } from '@visor/cli-shared/navigation/moves';
@@ -9,9 +12,6 @@ import type { SkillBlock } from '@visor/shared/skills/skill-block';
 import type { ShellCommand } from '@visor/shared/terminal/shell-command';
 
 import { SendNotes } from '../cards/SendNotes';
-import { Prose } from '../code/Prose';
-import { ShellLine } from '../code/ShellLine';
-import { TerminalOutput } from '../code/TerminalOutput';
 import { FoldRow } from './FoldRow';
 import type { FoldProps } from './FoldRow';
 import { userText } from './user-text';

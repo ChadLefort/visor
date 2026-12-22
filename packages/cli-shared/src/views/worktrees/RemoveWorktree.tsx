@@ -25,14 +25,17 @@ export const RemoveWorktree = (props: RemoveWorktreeProps) => {
   const { worktree, onRemove, onRemoveContainer } = props;
   const { name, path, branch, mode, running } = worktree;
 
-  const { data: count, error } = useQuery({
+  const {
+    data: count,
+    error,
+    isFetching,
+  } = useQuery({
     ...useWorktreeQueries().uncommitted(path),
     staleTime: 0,
     refetchOnMount: 'always',
   });
 
   const force = Boolean(count);
-  const known = count !== undefined || error !== null;
 
   const removals: PickerItem[] = [
     {
@@ -58,7 +61,7 @@ export const RemoveWorktree = (props: RemoveWorktreeProps) => {
   };
 
   const note: NoteLine[] = [
-    count === undefined
+    isFetching || count === undefined
       ? { text: error?.message ?? 'Looking for files not committed...', tone: 'secondary' }
       : changesLine(count),
     ...(running.length
@@ -82,7 +85,7 @@ export const RemoveWorktree = (props: RemoveWorktreeProps) => {
       searchable={false}
       initial="cancel"
       items={[
-        ...(known ? removals : []),
+        ...(isFetching ? [] : removals),
         ...(mode === 'container' ? [container] : []),
         { id: 'cancel', label: 'Cancel', key: 'n', run: () => {} },
       ]}

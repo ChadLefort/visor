@@ -1,8 +1,8 @@
 import { basename } from 'node:path';
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { ADDRESSES } from '@visor/cli-shared/app/view';
 import type { ViewParams } from '@visor/cli-shared/app/view';
-import { Spinner } from '@visor/cli-shared/components/Spinner';
 import { githubKey } from '@visor/cli-shared/features/github/queries';
 import type {
   RoutedWorktree,
@@ -14,29 +14,43 @@ import { RowName } from '@visor/cli-shared/page/RowName';
 import type { PageRow } from '@visor/cli-shared/page/rows';
 import { RowsPage } from '@visor/cli-shared/page/RowsPage';
 import { usePageStore } from '@visor/cli-shared/page/store';
+import { usePopupOnArrival } from '@visor/cli-shared/page/usePopupOnArrival';
+import { showPopup } from '@visor/cli-shared/popup/page-popups';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
-import { useEffect, useEffectEvent } from 'react';
 
 import { outcomeRows } from './outcome-rows';
-import { ADDRESSES, useAddressRow } from './useAddressRow';
+import { useAddressRow } from './useAddressRow';
+import { useBranchPulls } from './useBranchPulls';
 import { useNewWorktree } from './useNewWorktree';
-import { useRuns } from './useRuns';
+import { usePerform, useRuns } from './useRuns';
 import type { Run } from './useRuns';
 import { useWorktreeRow } from './useWorktreeRow';
+import { RunProgress } from './WorktreeLines';
 
 const NAME = 'worktrees';
 
 const useMakingRow = () => {
   const hex = useHex();
+  const perform = usePerform();
+
+  const again = ({ work, dismiss }: Run) => {
+    dismiss();
+    perform(work);
+  };
 
   return (path: string, run: Run): PageRow => ({
     id: path,
     start: <RowName icon={icons.worktree} color={hex.muted} label={basename(path)} />,
-    end: run.doing && <Spinner label={run.doing} />,
+    end: run.doing && <RunProgress doing={run.doing} since={run.since} />,
     rows: outcomeRows(path, run),
     opened: true,
-    moves: run.doing ? [] : [{ key: 'x', label: 'Dismiss', run: run.dismiss }],
+    moves: run.doing
+      ? []
+      : [
+          { key: 'R', label: 'Try again', run: () => again(run) },
+          { key: 'x', label: 'Dismiss', run: run.dismiss },
+        ],
   });
 };
 
@@ -48,7 +62,8 @@ const useWorktreeGroups = ({ overview, at, openNew }: WorktreeGroupsOptions): Ro
   const hex = useHex();
   const { worktrees } = overview;
   const runs = useRuns();
-  const worktreeRow = useWorktreeRow(worktrees);
+  const pulls = useBranchPulls(worktrees);
+  const worktreeRow = useWorktreeRow(pulls);
   const makingRow = useMakingRow();
   const addressRow = useAddressRow();
   const known = new Set([ADDRESSES, ...worktrees.map(({ path }) => path)]);
@@ -65,10 +80,14 @@ const useWorktreeGroups = ({ overview, at, openNew }: WorktreeGroupsOptions): Ro
       worktreeRow(worktree, { run: runs[worktree.path], opened: worktree.path === at }),
     );
 
+  const isMerged = (worktree: RoutedWorktree) => pulls.pullOf(worktree)?.state === 'merged';
+  const stopped = worktrees.filter((worktree) => !isUp(worktree));
+
   return [
     ...group('making', 'Getting ready', making),
     ...group('running', 'Running', rowsOf(worktrees.filter(isUp))),
-    ...group('stopped', 'Stopped', rowsOf(worktrees.filter((worktree) => !isUp(worktree)))),
+    ...group('stopped', 'Stopped', rowsOf(stopped.filter((worktree) => !isMerged(worktree)))),
+    ...group('merged', 'Merged', rowsOf(stopped.filter(isMerged))),
     {
       id: 'more',
       label: 'More',
@@ -108,21 +127,16 @@ export const WorktreesPage = ({ at, create, onBack }: WorktreesPageProps) => {
   const overview = data ?? EMPTY;
   const ready = data !== undefined;
 
-  const openNew = useNewWorktree({
+  const newWorktree = useNewWorktree({
     overview,
     fromCommand: create,
     onMade: (path) => pick(NAME, path),
   });
 
+  const openNew = () => showPopup(newWorktree);
   const groups = useWorktreeGroups({ overview, at, openNew });
 
-  const openAsked = useEffectEvent(() => {
-    if (create) openNew();
-  });
-
-  useEffect(() => {
-    if (ready) openAsked();
-  }, [ready]);
+  usePopupOnArrival(ready && create && newWorktree);
 
   const refresh = () => {
     void queries.invalidateQueries({ queryKey: WORKTREES_KEY });
@@ -140,7 +154,7 @@ export const WorktreesPage = ({ at, create, onBack }: WorktreesPageProps) => {
     <RowsPage
       name={NAME}
       start={at}
-      groups={ready ? groups : [reading]}
+      groups={[...(error || !ready ? [reading] : []), ...(ready ? groups : [])]}
       acts={[
         ...(ready ? [{ key: 'n', label: 'New worktree', run: openNew }] : []),
         { key: 'r', label: 'Refresh', run: refresh },

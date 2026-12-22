@@ -1,5 +1,6 @@
 import { useApp } from '@visor/cli-shared/app/context';
 import { useToast } from '@visor/cli-shared/components/Toast';
+import { useRun } from '@visor/cli-shared/hooks/useRun';
 import type { Command } from '@visor/cli-shared/navigation/moves';
 import { icons } from '@visor/cli-shared/theme/icons';
 import { removeLabel } from '@visor/shared/chats/removal';
@@ -12,7 +13,6 @@ import { isSnoozed } from '@visor/shared/notifications/notices';
 
 import { conversationActions, setPinned, snoozeChat } from '../backend/actions';
 import { useDashboardPart, useProjects } from '../backend/live';
-import { useRun } from '../backend/useRun';
 import { useChatStore } from '../screen/store';
 import type { ChatPage } from '../screen/store';
 import type { ChatGroup } from '../sidebar/chat-groups';

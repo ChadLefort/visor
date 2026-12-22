@@ -10,7 +10,7 @@ import { useThemeStore } from './appearance';
 import type { AppearanceClient } from './appearance';
 import { cliColors, currentColors, useHex } from './colors';
 
-const definition = { sections: [], views: sharedViews, worktree: { label: 'Worktree' } };
+const definition = { sections: [], views: sharedViews };
 
 const cleanups: (() => Promise<void>)[] = [];
 

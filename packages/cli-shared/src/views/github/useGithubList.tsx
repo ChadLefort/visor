@@ -51,6 +51,7 @@ const runItem = (run: GithubRun): GithubItem => ({
   id: `run ${run.id}`,
   mark: <StateMark state={run.state} />,
   title: run.workflow,
+  about: run.branch,
   note: relativeTime(run.createdAt),
   run,
 });

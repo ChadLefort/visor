@@ -1,5 +1,7 @@
 import { useApp } from '@visor/cli-shared/app/context';
 import { useCopy } from '@visor/cli-shared/hooks/useCopy';
+import { useRun } from '@visor/cli-shared/hooks/useRun';
+import { useBrowse } from '@visor/cli-shared/navigation/useBrowse';
 import { API_PATHS } from '@visor/shared/api/api-paths';
 import { canChangeProject, canChangeRuntime } from '@visor/shared/chats/before-worktree';
 import { phoneClients, resourceContainers, resourceLinks } from '@visor/shared/chats/resources';
@@ -13,9 +15,7 @@ import { OWN_VM, ticketRunsInLabel } from '@visor/shared/vms/runs-in';
 import * as z from 'zod/mini';
 
 import { conversationActions } from '../backend/actions';
-import { useBrowse } from '../backend/useBrowse';
 import { useRead } from '../backend/useRead';
-import { useRun } from '../backend/useRun';
 import { useChat } from '../screen/store';
 import type { Overlay } from '../screen/store';
 import type { PanelRow } from '../window/PanelList';

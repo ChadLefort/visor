@@ -1,5 +1,5 @@
 import { useApp } from '@visor/cli-shared/app/context';
-import { useOpenView } from '@visor/cli-shared/chat/backend/useOpenLink';
+import { useToast } from '@visor/cli-shared/components/Toast';
 import { getWorktreePaths } from '@visor/cli-shared/features/worktrees/git';
 import type { RoutedWorktree, ServiceRoute } from '@visor/cli-shared/features/worktrees/overview';
 import {
@@ -10,6 +10,7 @@ import {
   startServices,
 } from '@visor/cli-shared/features/worktrees/runs';
 import type { Move } from '@visor/cli-shared/navigation/moves';
+import { useOpenView } from '@visor/cli-shared/navigation/useOpenLink';
 import { showPopup } from '@visor/cli-shared/popup/page-popups';
 
 import { RunsInPicker, ServicesPicker } from './pickers';
@@ -22,61 +23,79 @@ export const pickServices = (services: string[], begin: (services: string[]) => 
   else begin(services);
 };
 
+type Begin = (worktree: RoutedWorktree, services: string[]) => void;
+
+const askWhere = (worktree: RoutedWorktree, onHost: () => void, onContainer: () => void) =>
+  showPopup(
+    <RunsInPicker
+      name={worktree.name}
+      configPath={worktree.path}
+      onHost={onHost}
+      onContainer={onContainer}
+    />,
+  );
+
 const useStarts = () => {
   const { config, managed } = useApp();
   const { repo } = getWorktreePaths(config);
+  const { toast } = useToast();
   const perform = usePerform();
   const runs = useRuns();
 
-  const pickThen = (worktree: RoutedWorktree, begin: (services: string[]) => void) => {
+  const begin: Begin = (worktree, services) =>
+    perform({
+      id: worktree.path,
+      doing: 'Starting...',
+      act: async () => ({
+        ...(await startServices(managed, repo, { worktree, services })),
+        done: `Started ${worktree.name}`,
+      }),
+    });
+
+  const beginInContainer: Begin = (worktree, services) =>
+    perform({
+      id: worktree.path,
+      doing: 'Building its container, which can take minutes...',
+      act: async () => ({
+        ...(await startInContainer(managed, { repo, worktree, services })),
+        done: `Started ${worktree.name}`,
+      }),
+    });
+
+  const pickThen = (worktree: RoutedWorktree, start: Begin) => {
     const free = worktree.services
       .filter(({ server }) => server !== 'terminal')
       .map(({ service }) => service);
 
+    if (worktree.services.length && !free.length) {
+      return toast(`Terminals already run every service of ${worktree.name}`, 'info');
+    }
+
     const before = runs[worktree.path]?.stopped?.filter((service) => free.includes(service));
 
-    if (before?.length) begin(before);
-    else pickServices(free, begin);
+    if (before?.length) start(worktree, before);
+    else pickServices(free, (services) => start(worktree, services));
   };
-
-  const begin = (worktree: RoutedWorktree) =>
-    pickThen(worktree, (services) =>
-      perform({
-        id: worktree.path,
-        doing: 'Starting...',
-        act: async () => ({
-          ...(await startServices(managed, repo, { worktree, services })),
-          done: `Started ${worktree.name}`,
-        }),
-      }),
-    );
-
-  const beginInContainer = (worktree: RoutedWorktree) =>
-    pickThen(worktree, (services) =>
-      perform({
-        id: worktree.path,
-        doing: 'Building its container, which can take minutes...',
-        act: async () => ({
-          ...(await startInContainer(managed, { repo, worktree, services })),
-          done: `Started ${worktree.name}`,
-        }),
-      }),
-    );
 
   const start = (worktree: RoutedWorktree) => {
-    if (worktree.mode !== 'new') return begin(worktree);
+    if (worktree.mode !== 'new') return pickThen(worktree, begin);
 
-    showPopup(
-      <RunsInPicker
-        name={worktree.name}
-        configPath={worktree.path}
-        onHost={() => begin(worktree)}
-        onContainer={() => beginInContainer(worktree)}
-      />,
+    askWhere(
+      worktree,
+      () => pickThen(worktree, begin),
+      () => pickThen(worktree, beginInContainer),
     );
   };
 
-  const startOne = (worktree: RoutedWorktree, service: string) =>
+  const startOne = (worktree: RoutedWorktree, service: string) => {
+    if (worktree.mode === 'new') {
+      return askWhere(
+        worktree,
+        () => begin(worktree, [service]),
+        () => beginInContainer(worktree, [service]),
+      );
+    }
+
     perform({
       id: worktree.path,
       doing: `Starting ${service}...`,
@@ -85,6 +104,7 @@ const useStarts = () => {
         done: `Started ${service}`,
       }),
     });
+  };
 
   return { start, startOne };
 };
@@ -182,6 +202,7 @@ export const useWorktreeMoves = () => {
       ...move('c', 'Chat here', () =>
         openView({
           name: 'chat',
+          fromMenu: true,
           about: { place: { path, label: branch }, ticket: ticket ? { key: ticket } : undefined },
         }),
       ),

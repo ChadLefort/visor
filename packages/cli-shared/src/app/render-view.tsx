@@ -1,9 +1,9 @@
 import type { View, ViewName, ViewOf } from '@visor/cli-shared/app/view';
 import type { StackEntry } from '@visor/cli-shared/hooks/useNavigation';
+import { OpenViewProvider } from '@visor/cli-shared/navigation/useOpenLink';
 import { PageStoreProvider } from '@visor/cli-shared/page/store';
 import { useHex } from '@visor/cli-shared/theme/colors';
 
-import { OpenViewProvider } from '../chat/backend/useOpenLink';
 import type { AppViewContext, ViewTable } from './definition';
 import { SectionPage } from './entries';
 

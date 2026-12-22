@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
-import { useOpenView } from '@visor/cli-shared/chat/backend/useOpenLink';
 import type { GithubPullChecks, GithubPullPage } from '@visor/cli-shared/features/github/api';
 import { useGithubQueries } from '@visor/cli-shared/features/github/queries';
+import { useOpenView } from '@visor/cli-shared/navigation/useOpenLink';
 import { ItemPane, useTab } from '@visor/cli-shared/page/ItemPane';
 import type { ItemLink } from '@visor/cli-shared/page/ItemPane';
 import { Says } from '@visor/cli-shared/page/Says';
@@ -18,9 +18,9 @@ import { usePullFacts } from './usePullFacts';
 const TABS = ['Overview', 'Changes'] as const;
 
 const usePullLinks = (pull: GithubPull): ItemLink[] => {
-  const { jira, githubRepo } = useApp().definition;
+  const { jira } = useApp().definition;
   const openView = useOpenView();
-  const { data: here } = useQuery(useGithubQueries().here(githubRepo));
+  const { data: here } = useQuery(useGithubQueries().here());
   const ticket = jira && pullTicket(pull, jira.board.projectKeys);
 
   const worktrees = useLinkedWorktrees(
@@ -28,7 +28,9 @@ const usePullLinks = (pull: GithubPull): ItemLink[] => {
   );
 
   return [
-    ...(ticket ? [{ label: 'Ticket', text: ticket, run: () => openView(jira.view(ticket)) }] : []),
+    ...(ticket
+      ? [{ key: 't', label: 'Ticket', text: ticket, run: () => openView(jira.view(ticket)) }]
+      : []),
     ...worktrees,
   ];
 };

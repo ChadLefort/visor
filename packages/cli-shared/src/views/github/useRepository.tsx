@@ -12,7 +12,7 @@ export const useRepository = () => {
   const fixed = useApp().definition.githubRepo;
   const { pick } = usePageStore().getState();
   const picked = usePage((state) => state.picks[PICK]);
-  const here = useQuery(useGithubQueries().here(fixed));
+  const here = useQuery(useGithubQueries().here());
   const repo = picked ?? here.data;
 
   const choose = () =>

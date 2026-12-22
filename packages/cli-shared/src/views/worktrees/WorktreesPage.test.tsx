@@ -4,16 +4,19 @@ import { readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { openShell } from '@visor/cli-shared/app/shell-driver.fixture';
+import { ADDRESSES } from '@visor/cli-shared/app/view';
 import type { View } from '@visor/cli-shared/app/view';
 import { sharedViews } from '@visor/cli-shared/app/views';
+import { fixtureBackend } from '@visor/cli-shared/chat/backend/backend.fixture';
+import type { ChatBackend } from '@visor/cli-shared/chat/backend/client';
+import { dashboardFixture } from '@visor/cli-shared/chat/backend/conversation.fixture';
 import { restoreEnv } from '@visor/cli-shared/env.fixture';
 import { githubFixture, pullFixture } from '@visor/cli-shared/features/github/client.fixture';
 import { routeDirectory } from '@visor/cli-shared/managed/proxy/traefik.fixture';
 
-import { ADDRESSES } from './useAddressRow';
 import { git, worktreesFixture } from './worktrees.fixture';
 
-const definition = { sections: [], views: sharedViews, worktree: { label: 'Worktree' } };
+const definition = { sections: [], views: sharedViews };
 
 const originalEnv = { ...process.env };
 
@@ -25,16 +28,21 @@ afterEach(async () => {
   restoreEnv(originalEnv);
 });
 
-type Options = NonNullable<Parameters<typeof worktreesFixture>[0]> & { view?: View };
+type Options = NonNullable<Parameters<typeof worktreesFixture>[0]> & {
+  view?: View;
+  chats?: ChatBackend;
+  merged?: string;
+};
 
-const openWorktrees = async ({ view = { name: 'worktrees' }, ...given }: Options = {}) => {
+const openWorktrees = async (options: Options = {}) => {
+  const { view = { name: 'worktrees' }, chats, merged = 'side', ...given } = options;
   const fixture = await worktreesFixture(given);
 
   cleanups.push(fixture.remove);
 
   const { github } = githubFixture({
     mine: [pullFixture(412, 'Keep the login path')],
-    branchPulls: { side: { number: 412, state: 'merged', mergeable: 'unknown' } },
+    branchPulls: { [merged]: { number: 412, state: 'merged', mergeable: 'unknown' } },
   });
 
   const exits: ((() => Promise<number>) | undefined)[] = [];
@@ -46,13 +54,14 @@ const openWorktrees = async ({ view = { name: 'worktrees' }, ...given }: Options
     managed: fixture.managed,
     worktree: { repo: fixture.repo, root: fixture.root },
     initialView: view,
+    ...(chats && { chats }),
     onExit: async (options) => {
       exits.push(options?.run);
     },
   });
 
   cleanups.push(page.leave);
-  await page.sees('Stopped  3');
+  await page.sees('Running  2');
 
   return { ...fixture, page, exits };
 };
@@ -154,7 +163,8 @@ test('a failed start keeps its output under the worktree, without secrets', asyn
 
   await page.click('box');
   await page.press('s');
-  await page.click('Everything');
+  await page.sees('What should run?');
+  await page.enter();
   await page.sees("Didn't work");
   await page.sees('npm ERR! _authToken=[redacted]');
   await page.sees('Full output: /repo/managed-container.log');
@@ -288,4 +298,93 @@ test('names a removed worktree left behind go after asking', async () => {
   await page.gone('Orphaned routes');
 
   expect(await readdir(routeDirectory())).not.toContain(left);
+});
+
+test('the keys stay with a worktree when stopping it moves its row', async () => {
+  const { page, root, requests } = await openWorktrees();
+  const hosted = join(root, 'hosted');
+
+  await page.press('s');
+  await page.sees('Stopped hosted');
+  await page.sees('Start services');
+  await page.press('s');
+  await page.sees('Started hosted');
+
+  expect(requests('stop')).toEqual([{ workspace: hosted, services: undefined }]);
+});
+
+test('keys typed in one go act on the row the first one moved to', async () => {
+  const { page, requests } = await openWorktrees();
+
+  await page.type('js');
+  await page.sees('Started side');
+  expect(requests('stop')).toEqual([]);
+});
+
+test('files left after the question was asked keep the worktree and its container', async () => {
+  const { page, root, requests } = await openWorktrees();
+  const box = join(root, 'box');
+
+  await page.click('box');
+  await page.press('x');
+  await page.sees('Everything in it is committed.');
+  await writeFile(join(box, 'notes.md'), 'not committed\n');
+  await page.press('y');
+  await page.sees("box has files that aren't committed. Nothing was removed.");
+
+  expect(requests('remove')).toEqual([]);
+  expect(existsSync(box)).toBeTrue();
+});
+
+test('one service of a worktree not set up yet asks where to run too', async () => {
+  const { page, root, requests } = await openWorktrees();
+
+  await page.click('fresh');
+  await page.press('j');
+  await page.press('s');
+  await page.sees('Where should fresh run?');
+  await page.sees('Runs beside your own files');
+  await page.enter();
+  await page.sees('Started fresh');
+
+  expect(requests('start')).toEqual([{ workspace: join(root, 'fresh'), services: ['api'] }]);
+});
+
+test('worktrees whose pull request merged are listed apart', async () => {
+  const { page } = await openWorktrees({ merged: 'fresh' });
+
+  await page.sees('Merged  1');
+  expect(await page.rowOf('fresh')).toBeGreaterThan(await page.rowOf('Merged  1'));
+});
+
+test('leaving a chat started in a worktree comes back to it', async () => {
+  const backend = fixtureBackend();
+
+  cleanups.push(backend.close);
+  backend.show('/api/events', dashboardFixture());
+
+  const { page, exits } = await openWorktrees({ chats: backend.chats });
+
+  await page.press('c');
+  await page.sees('What should change in hosted?');
+  await page.press('ESCAPE');
+  await page.press(' ');
+  await page.click('Leave');
+  await page.sees('Running  2');
+  expect(exits).toEqual([]);
+});
+
+test('the new worktree pop-up a command asked for opens once', async () => {
+  const { page } = await openWorktrees({ view: { name: 'worktrees', create: {} } });
+
+  await page.sees('spare');
+  await page.press('ESCAPE');
+  await page.press('ESCAPE');
+  await page.gone('spare');
+  await page.click('side');
+  await page.click('Pull request');
+  await page.sees('What 412 does.');
+  await page.press('q');
+  await page.sees('Running  2');
+  expect(await page.frame()).not.toContain('spare');
 });

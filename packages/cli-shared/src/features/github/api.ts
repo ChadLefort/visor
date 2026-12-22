@@ -43,10 +43,7 @@ export type GithubPullPage = GithubPullChecks & Pick<GithubPullDetail, 'body' | 
 
 export type GithubRepo = {
   nameWithOwner: string;
-  owner: string;
-  name: string;
   description: string;
-  isPrivate: boolean;
 };
 
 const runGh = async (args: string[]): Promise<Result<string>> => {
@@ -110,9 +107,7 @@ const BranchNodesSchema = lenient({
 
 const RepoSchema = lenient({
   nameWithOwner: LooseTextSchema,
-  name: LooseTextSchema,
   description: LooseTextSchema,
-  isPrivate: LooseFlagSchema,
 });
 
 const readGh = async <T>(
@@ -278,26 +273,13 @@ export const fetchPRDetail = (prNumber: number, repo: string): Promise<Result<Gi
     },
   );
 
-const parseRepo = (value: unknown): GithubRepo => {
-  const raw = RepoSchema.parse(value);
-  const { owner, name } = splitRepository(raw.nameWithOwner);
-
-  return {
-    nameWithOwner: raw.nameWithOwner,
-    owner,
-    name: name || raw.name,
-    description: raw.description,
-    isPrivate: raw.isPrivate,
-  };
-};
-
 export const fetchActionRepos = (): Promise<Result<GithubRepo[]>> =>
   readGh(
-    ['repo', 'list', '--json', 'name,nameWithOwner,description,isPrivate', '--limit', '100'],
+    ['repo', 'list', '--json', 'nameWithOwner,description', '--limit', '100'],
     'repository list',
     (value) =>
       parseOrThrow(GhListSchema, value, wrongShape)
-        .map(parseRepo)
+        .map((repo): GithubRepo => RepoSchema.parse(repo))
         .sort((a, b) => a.nameWithOwner.localeCompare(b.nameWithOwner)),
   );
 

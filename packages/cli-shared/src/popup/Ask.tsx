@@ -5,7 +5,7 @@ type AskProps = {
   body: string;
   yes: string;
   danger?: boolean;
-  onYes: () => void;
+  onYes?: () => void;
 };
 
 export const Ask = ({ title, body, yes, danger = false, onYes }: AskProps) => (
@@ -15,7 +15,7 @@ export const Ask = ({ title, body, yes, danger = false, onYes }: AskProps) => (
     searchable={false}
     initial={danger ? 'cancel' : 'yes'}
     items={[
-      { id: 'yes', label: yes, key: 'y', run: onYes },
+      ...(onYes ? [{ id: 'yes', label: yes, key: 'y', run: onYes }] : []),
       { id: 'cancel', label: 'Cancel', key: 'n', run: () => {} },
     ]}
     empty=""

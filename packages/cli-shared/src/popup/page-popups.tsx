@@ -1,4 +1,5 @@
 import { useKeyboard } from '@opentui/react';
+import { endKey } from '@visor/cli-shared/navigation/end-key';
 import type { KeyHandler } from '@visor/cli-shared/navigation/key-name';
 import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
@@ -25,13 +26,13 @@ export const PagePopups = () => {
   useKeyboard((event) => {
     if (event.eventType === 'release' || !isPopupOpen()) return;
 
-    const cancels = event.ctrl && event.name === 'c';
+    endKey(event, () => {
+      if (!event.ctrl || event.name !== 'c') return heard.current?.(event) ?? false;
 
-    if (cancels) closePopup();
-    else if (!heard.current?.(event)) return;
+      closePopup();
 
-    event.preventDefault();
-    event.stopPropagation();
+      return true;
+    });
   });
 
   const listen = (handler: KeyHandler) => {

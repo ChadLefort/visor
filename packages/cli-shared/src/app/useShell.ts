@@ -29,7 +29,12 @@ const useSectionViews = (
 ) => {
   const [sectionId, setSectionId] = useState(() => sectionFor(sections, views, start).id);
 
-  const { entry, depth, push, pop, reset } = useNavigation(start);
+  const { entry, depth, pop, reset, ...navigation } = useNavigation(start);
+
+  const push = (view: View) => {
+    navigation.push(view);
+    focusPane(true);
+  };
 
   const section = sections.find((item) => item.id === sectionId) ?? homeSection;
 
@@ -47,10 +52,9 @@ const useSectionViews = (
 
     setSectionId(next.id);
     reset(isRoot ? view : root);
+    focusPane(true);
 
     if (!isRoot) push(view);
-
-    focusPane(true);
   };
 
   const back = () => {

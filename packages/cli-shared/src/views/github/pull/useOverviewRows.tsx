@@ -1,10 +1,10 @@
-import { useBrowse } from '@visor/cli-shared/chat/backend/useBrowse';
-import { useOpenView } from '@visor/cli-shared/chat/backend/useOpenLink';
-import { Prose } from '@visor/cli-shared/chat/code/Prose';
+import { Prose } from '@visor/cli-shared/code/Prose';
 import type { GithubPullChecks, GithubPullPage } from '@visor/cli-shared/features/github/api';
 import { replaceGithubEmojis } from '@visor/cli-shared/features/github/github-emoji';
 import { relativeTime } from '@visor/cli-shared/features/github/relative-time';
 import { stripHtml } from '@visor/cli-shared/features/github/strip-html';
+import { useBrowse } from '@visor/cli-shared/navigation/useBrowse';
+import { useOpenView } from '@visor/cli-shared/navigation/useOpenLink';
 import { Message } from '@visor/cli-shared/page/Message';
 import type { PageRow } from '@visor/cli-shared/page/rows';
 import { Says } from '@visor/cli-shared/page/Says';

@@ -27,3 +27,5 @@ export const withoutHints = (moves: readonly PaneMove[]): PaneMove[] =>
   moves.map(({ key, run }) => ({ key, run }));
 
 export const STEPS: PaneMove = { key: 'j/k', label: 'Move' };
+
+export const SCROLLS: PaneMove = { key: 'j/k', label: 'Scroll' };

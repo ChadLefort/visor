@@ -1,11 +1,10 @@
 import { pathToFiletype, TreeSitterClient } from '@opentui/core';
 import type { SyntaxStyle } from '@opentui/core';
+import type { ChatBackend } from '@visor/cli-shared/chat/backend/client';
 import type { SyntaxTheme } from '@visor/shared/appearance/themes';
 import { CodeHighlightSchema, MAX_HIGHLIGHT_LENGTH } from '@visor/shared/code/highlight';
 import type { CodeHighlight } from '@visor/shared/code/highlight';
 import { editorApiPath } from '@visor/shared/code/paths';
-
-import type { ChatBackend } from '../backend/client';
 
 const BITS = { italic: 1, bold: 2, underline: 4 };
 

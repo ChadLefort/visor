@@ -1,4 +1,5 @@
 import { useToast } from '@visor/cli-shared/components/Toast';
+import { useRun } from '@visor/cli-shared/hooks/useRun';
 import type { Move } from '@visor/cli-shared/navigation/moves';
 import { icons } from '@visor/cli-shared/theme/icons';
 import { APPLY_SLOT } from '@visor/shared/agents/council';
@@ -15,7 +16,6 @@ import { modelReference } from '@visor/shared/models/model-options';
 
 import { useModelNames } from '../agents/useAgentModel';
 import type { ConversationActions } from '../backend/actions';
-import { useRun } from '../backend/useRun';
 import type { DockCell, DockList, DockRow } from '../dock/dock-list';
 import { OPENS } from '../dock/dock-list';
 import { useChat } from '../screen/store';

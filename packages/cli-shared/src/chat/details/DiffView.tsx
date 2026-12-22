@@ -1,5 +1,6 @@
 import { TextAttributes } from '@opentui/core';
 import type { ScrollBoxRenderable } from '@opentui/core';
+import type { PatchFile } from '@visor/cli-shared/code/patch-files';
 import { Line } from '@visor/cli-shared/components/Line';
 import { press } from '@visor/cli-shared/components/press';
 import { keyName } from '@visor/cli-shared/navigation/key-name';
@@ -12,7 +13,6 @@ import type { Ticket } from '@visor/shared/chats/ticket';
 import { DEFAULT_SCOPE } from '@visor/shared/git/diff-scopes';
 import { useRef } from 'react';
 
-import type { PatchFile } from '../code/patch-files';
 import { usePaneMoves } from '../keys/keys';
 import { leaderMove } from '../keys/moves';
 import { LeftOutCards, ReviewedPatch } from '../review/ReviewedPatch';

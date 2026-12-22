@@ -1,12 +1,13 @@
 import { basename } from 'node:path';
 
 import { useApp } from '@visor/cli-shared/app/context';
-import { useBrowse } from '@visor/cli-shared/chat/backend/useBrowse';
+import { ADDRESSES } from '@visor/cli-shared/app/view';
 import { getWorktreePaths } from '@visor/cli-shared/features/worktrees/git';
 import { removeStale, staleLabel } from '@visor/cli-shared/features/worktrees/overview';
 import type { StaleRoutes, WorktreesOverview } from '@visor/cli-shared/features/worktrees/overview';
 import { ensureProxy, PROXY_DASHBOARD, stopProxy } from '@visor/cli-shared/managed/proxy/proxy';
 import type { Move } from '@visor/cli-shared/navigation/moves';
+import { useBrowse } from '@visor/cli-shared/navigation/useBrowse';
 import { RowName } from '@visor/cli-shared/page/RowName';
 import type { PageRow } from '@visor/cli-shared/page/rows';
 import { Says } from '@visor/cli-shared/page/Says';
@@ -18,8 +19,6 @@ import { icons } from '@visor/cli-shared/theme/icons';
 import { usePerform } from './useRuns';
 import type { Run } from './useRuns';
 import { counted } from './words';
-
-export const ADDRESSES = 'addresses';
 
 const STALE_REASONS: Record<StaleRoutes['reason'], (stale: StaleRoutes, repo: string) => string> = {
   stale: ({ workspace }) =>
@@ -201,8 +200,11 @@ export const useAddressRow = () => {
               rest="another repository"
             />
           ),
-          inside: <Says text={urlsText(hosts)} />,
-          moves: [{ key: 'o', label: 'Browser', run: () => browse(`http://${hosts[0]}`) }],
+          rows: hosts.map((host) => ({
+            id: `other ${key} ${host}`,
+            start: <RowName icon={icons.globe} color={hex.blue} label={host} />,
+            run: () => browse(`http://${host}`),
+          })),
         })),
         ...stale.map(staleRow),
       ],

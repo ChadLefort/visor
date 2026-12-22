@@ -9,9 +9,11 @@ const RUN_KEY = ['worktree-runs'];
 
 type Ended = { done: string; notes?: readonly string[]; stopped?: readonly string[] };
 
-type Work = { id: string; doing: string; act: () => Promise<Ended> };
+type Work = { id: string; doing: string; act: () => Promise<Ended>; next?: () => void };
 
 export type Run = {
+  work: Work;
+  since: number;
   doing?: string;
   failure?: Failure;
   notes?: readonly string[];
@@ -36,13 +38,15 @@ export const useRuns = () => {
   const runs: Record<string, Run | undefined> = {};
 
   for (const { mutation, state } of all) {
-    const id = state.variables?.id;
+    const work = state.variables;
 
-    if (id === undefined) continue;
+    if (!work) continue;
 
-    const before = runs[id];
+    const before = runs[work.id];
 
-    runs[id] = {
+    runs[work.id] = {
+      work,
+      since: state.submittedAt,
       ...outcomeOf(state),
       stopped: state.data?.stopped ?? before?.stopped,
       dismiss: () => {
@@ -64,9 +68,10 @@ export const usePerform = () => {
     mutationKey: RUN_KEY,
     gcTime: Infinity,
     mutationFn: ({ act }: Work) => act(),
-    onSuccess: async ({ done }) => {
+    onSuccess: async ({ done }, { next }) => {
       await reread();
       toast(done);
+      next?.();
     },
     onError: async (error) => {
       await reread();

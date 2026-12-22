@@ -8,7 +8,7 @@ import type { ManagedClient } from '@visor/cli-shared/managed/client';
 import { resultData } from '@visor/cli-shared/result';
 import { lockedWorktreeRefusal } from '@visor/shared/git/worktree-record.node';
 
-import { deleteBranch, ensureBranch, removeWorktree } from './git';
+import { deleteBranch, ensureBranch, removeWorktree, uncommittedFiles } from './git';
 
 const needDocker = async (managed: ManagedClient) => {
   if (!(await managed.docker.ready())) {
@@ -71,6 +71,10 @@ export const removeWithServices = async (
   const refusal = await lockedWorktreeRefusal(path);
 
   if (refusal) throw new Error(refusal);
+
+  if (!force && (await uncommittedFiles(path))) {
+    throw new Error(`${name} has files that aren't committed. Nothing was removed.`);
+  }
 
   await managed.remove(path);
   resultData(await removeWorktree(repo, path, force));

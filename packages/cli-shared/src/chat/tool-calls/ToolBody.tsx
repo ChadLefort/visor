@@ -1,14 +1,13 @@
+import { Code } from '@visor/cli-shared/code/Code';
+import { Patch } from '@visor/cli-shared/code/Patch';
+import { Prose } from '@visor/cli-shared/code/Prose';
+import { TerminalOutput } from '@visor/cli-shared/code/TerminalOutput';
 import { press } from '@visor/cli-shared/components/press';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import type { Message } from '@visor/shared/chats/transcript';
 import type { ToolPresentation } from '@visor/shared/transcript/tool-presentation';
 import { Fragment } from 'react';
 import type { ReactNode } from 'react';
-
-import { Code } from '../code/Code';
-import { Patch } from '../code/Patch';
-import { Prose } from '../code/Prose';
-import { TerminalOutput } from '../code/TerminalOutput';
 
 const LINES_SHOWN = 40;
 const CHARACTERS_SHOWN = 8000;

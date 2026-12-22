@@ -1,5 +1,6 @@
 import { useApp } from '@visor/cli-shared/app/context';
 import { Hints } from '@visor/cli-shared/components/Hints';
+import { useRun } from '@visor/cli-shared/hooks/useRun';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import type { Ticket } from '@visor/shared/chats/ticket';
@@ -8,7 +9,6 @@ import { AgentView } from '../agent-view/AgentView';
 import { conversationActions } from '../backend/actions';
 import type { ConversationActions } from '../backend/actions';
 import { useLiveConversation } from '../backend/live';
-import { useRun } from '../backend/useRun';
 import { useTitleEditor } from '../chat-actions/useTitleEditor';
 import { useCouncil } from '../council/useCouncil';
 import type { CouncilDraft } from '../council/useCouncil';

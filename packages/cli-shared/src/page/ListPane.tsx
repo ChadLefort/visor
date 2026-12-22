@@ -8,9 +8,15 @@ import { usePagePane } from './page-pane';
 import { RowList } from './RowList';
 import type { PageRow } from './rows';
 import { Says } from './Says';
-import { usePage, usePageStore } from './store';
+import { useLitId, usePageStore } from './store';
 
-export type ListItem = { id: string; mark: ReactNode; title: string; note?: string };
+export type ListItem = {
+  id: string;
+  mark: ReactNode;
+  title: string;
+  about?: string;
+  note?: string;
+};
 
 export type ListGroup<Item extends ListItem = ListItem> = {
   id: string;
@@ -23,10 +29,14 @@ export const useChosen = <Item extends ListItem>(
   name: string,
   groups: readonly ListGroup<Item>[],
 ) => {
-  const picked = usePage((state) => state.picks[name]);
   const items = groups.flatMap((group) => group.items);
 
-  return items.find(({ id }) => id === picked) ?? items[0];
+  const lit = useLitId(
+    name,
+    items.map(({ id }) => id),
+  );
+
+  return items.find(({ id }) => id === lit);
 };
 
 const Heading = ({ label, count }: { label: string; count: number }) => {
@@ -42,7 +52,7 @@ const Heading = ({ label, count }: { label: string; count: number }) => {
 
 type ItemLineProps = { item: ListItem; chosen: boolean };
 
-const ItemLine = ({ item: { mark, title }, chosen }: ItemLineProps) => {
+const ItemLine = ({ item: { mark, title, about }, chosen }: ItemLineProps) => {
   const hex = useHex();
 
   return (
@@ -53,6 +63,7 @@ const ItemLine = ({ item: { mark, title }, chosen }: ItemLineProps) => {
       {mark}
       {'  '}
       {title}
+      {about && <span fg={hex.muted}>{`  ${about}`}</span>}
     </Line>
   );
 };

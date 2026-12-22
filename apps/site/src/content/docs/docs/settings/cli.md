@@ -41,7 +41,7 @@ Running `visor` with no arguments opens Home beside a section rail: Home, Chat, 
 - **Worktrees.** Lists this repository's worktrees with what runs in each. See [Worktrees](#worktrees).
 - **AI usage.** Shows how much of each provider's limits you've used. See [AI usage](#ai-usage).
 - **Tools.** Frees ports, upgrades packages, installs everything again and changes the theme. See [Tools](#tools).
-- **Navigation.** `j` and `k` move on the rail, section letters jump directly, `Enter`, `l`, `Tab` or `Ctrl-L` enter the pane, and `Ctrl-H` or `Tab` return. Backing out of a section's root view returns to the rail.
+- **Navigation.** `j` and `k` move on the rail, section letters jump directly, `Enter`, `l`, `Tab` or `Ctrl-L` enter the pane, and `Ctrl-H` or `Tab` return. On a pull request `Tab` switches between its tabs instead. Backing out of a section's root view returns to the rail.
 - **Shortcuts.** `Space` or `?` lists what this page can do and the sections, each with its key, so `Space g` opens GitHub from anywhere. `q` on the rail quits, and so does `Ctrl-C` anywhere.
 - **Go to.** `Ctrl-P` finds a section, chat, pull request or worktree by name and opens it.
 - **Mouse.** Click the rail, any row, or a key in the bottom line.
@@ -53,17 +53,17 @@ The terminal UI inherits your Visor theme (including custom themes) or defaults 
 
 The GitHub section uses the `gh` CLI, so sign in there first. It shows the repository of the folder you're in. Press `R` to pick another.
 
-- **Moving around.** `j` and `k` move through the list, and the pull request or run beside it follows. `Enter` or `l` moves into it and `h` goes back. `Ctrl-E` hides the list, and it stays hidden the next time. In a window under 100 columns, the list and the pull request take turns. You can also click anything.
-- **Reading a pull request.** Overview has the description, checks and comments. `Tab` switches to Changes, which lists the files. `Enter` folds a file or a check open and closed. A check opens on the last lines of its log up to the error, and `v` shows the whole log. A pull request whose branch has a worktree here links it at the top.
+- **Moving around.** `j` and `k` move through the list, and the pull request or run beside it follows. `Enter` or `l` moves into it and `h` goes back. `Ctrl-E` hides the list, and it stays hidden the next time. In a window under 100 columns, the list and the pull request take turns. `/` finds a pull request or run in the list. You can also click anything.
+- **Reading a pull request.** Overview has the description, checks and comments. `Tab` switches to Changes, which lists the files. `Enter` folds a file or a check open and closed. A check opens on the last lines of its log up to the error, and `v` shows the whole log. A pull request whose branch has a worktree here links it at the top, and `w` opens it.
 - **Acting on it.** `a` approves someone else's pull request. `m` merges yours once it's ready, the way the repository merges by default. Both ask first. `c` starts a chat with the pull request linked, `f` starts one to fix its failing checks, and `o` opens it in your browser.
 
 ## Worktrees
 
-The Worktrees section lists the worktrees of the repository in `visor config`, or of the folder you're in. The ones with services running come first.
+The Worktrees section lists the worktrees of the repository in `visor config`, or of the folder you're in. The ones with services running come first, and the ones whose pull request has merged come last.
 
-- **What each one shows.** `Enter` unfolds a worktree: where it runs, how many files aren't committed, its path, its services, its pull request and its ticket. A service unfolds to the end of its log, and `o` opens it in your browser.
-- **Services.** `s` starts or stops them. On one service's row it starts or stops only that one. A worktree that hasn't run yet asks whether it should run on this computer or in a [dev container](/docs/using/dev-containers/). `R` restarts a dev container's services.
-- **New worktree.** `n` makes one. Type a name for a new branch, or pick a branch you have. A slow start or install keeps going when you leave the page.
+- **What each one shows.** `Enter` unfolds a worktree: where it runs, how many files aren't committed, its path, its services, its pull request and its ticket. A service running on this computer unfolds to the end of its log, and `o` opens it in your browser.
+- **Services.** `s` starts or stops them. On one service's row it starts or stops only that one, except in a dev container, where they all stop together. A worktree that hasn't run yet asks whether it should run on this computer or in a [dev container](/docs/using/dev-containers/). `R` restarts a dev container's services.
+- **New worktree.** `n` makes one. Type a name for a new branch, or pick one you have or one on origin. A slow start or install keeps going when you leave the page, and `R` tries again if it fails.
 - **Removing one.** `x` asks first and says how many files would be lost. It stops the worktree's services and removes its container, then the worktree. The branch goes too only if you choose that, and Git keeps one that isn't merged. A dev container can also go alone.
 - **From a worktree.** `c` starts a chat in it and `t` opens a shell there.
 - **Local addresses.** The last row turns the proxy behind the `.localhost` names on and off, and lists names nothing uses any more, which `x` removes.
@@ -194,7 +194,7 @@ visor wt create origin PROJ-123       # from origin
 visor wt remove PROJ-123-fix
 ```
 
-Running `wt create` or `wt remove` without arguments opens the terminal UI. With `gh` signed in inside a GitHub repo, the removal list annotates each branch with its latest PR state (`merged`, `closed`, `mergeable`, `conflicting` or no PR) and supports filtering like `/merged`.
+Running `wt create` or `wt remove` without arguments opens the [Worktrees page](#worktrees). With `gh` signed in, it shows each branch's latest pull request and lists the merged ones together, so you can see which are safe to remove.
 
 Install zsh completions:
 

@@ -8,7 +8,7 @@ import type { ToolsClient } from '@visor/cli-shared/features/tools/client';
 import { portFixture, toolsFixture } from '@visor/cli-shared/features/tools/client.fixture';
 import { icons } from '@visor/cli-shared/theme/icons';
 
-const definition = { sections: [], worktree: { label: 'Worktree' } };
+const definition = { sections: [] };
 
 const cleanups: (() => Promise<void>)[] = [];
 

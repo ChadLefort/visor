@@ -20,7 +20,6 @@ import { sharedSections } from '../app/sections';
 const definition = {
   sections: [Object.values(sharedSections)],
   views: sharedViews,
-  worktree: { label: 'Worktree' },
 };
 
 const originalEnv = { ...process.env };
@@ -135,6 +134,27 @@ test('a click on the rail opens that section, from inside another one too', asyn
   await page.sees('What 412 does.');
   await page.press('h', { ctrl: true });
   await page.click('Tools');
+  await page.sees('Fresh install');
+});
+
+test('a click on a row gives the page the keys', async () => {
+  const page = await openVisor();
+
+  await page.sees('Needs you  2');
+  await page.click('Keep the login path');
+  await page.sees('What 412 does.');
+  await page.press('a');
+  await page.sees('Approve #412?');
+});
+
+test('Tab leaves a list for the rail', async () => {
+  const page = await openVisor();
+
+  await page.sees('Needs you  2');
+  await page.press('g');
+  await page.sees('What 412 does.');
+  await page.press('TAB');
+  await page.press('t');
   await page.sees('Fresh install');
 });
 

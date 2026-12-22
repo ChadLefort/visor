@@ -1,9 +1,9 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
-import { useBrowse } from '@visor/cli-shared/chat/backend/useBrowse';
 import { getVersionBumpLabel } from '@visor/cli-shared/features/packages/api';
 import { PACKAGES_KEY } from '@visor/cli-shared/features/packages/packages';
 import type { PackageDetail, PackageStatus } from '@visor/cli-shared/features/packages/packages';
+import { useBrowse } from '@visor/cli-shared/navigation/useBrowse';
 import { Ask } from '@visor/cli-shared/popup/Ask';
 import { showPopup } from '@visor/cli-shared/popup/page-popups';
 import { Picker } from '@visor/cli-shared/popup/Picker';

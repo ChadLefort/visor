@@ -4,17 +4,19 @@ import { Line } from '@visor/cli-shared/components/Line';
 import { press } from '@visor/cli-shared/components/press';
 import type { PaneMove } from '@visor/cli-shared/navigation/moves';
 import { useHex } from '@visor/cli-shared/theme/colors';
+import { useHover } from '@visor/cli-shared/theme/useHover';
 import { useEffect, useState } from 'react';
 
+import { usePagePane } from './page-pane';
 import { RowList } from './RowList';
 import type { PageRow } from './rows';
-import { usePage, usePageStore } from './store';
+import { usePage, usePageStore, useTakeFocus } from './store';
 
 const NBSP = '\u00A0';
 
 export type Fact = { text: string; color?: string };
 
-export type ItemLink = { label: string; text: string; run: () => void };
+export type ItemLink = { key: string; label: string; text: string; run: () => void };
 
 export const useTab = <Tab extends string>(id: string, tabs: readonly [Tab, ...Tab[]]) => {
   const { pick } = usePageStore().getState();
@@ -41,7 +43,7 @@ const Facts = ({ facts }: { facts: readonly Fact[] }) => {
   );
 };
 
-const LinkText = ({ label, text, run }: ItemLink) => {
+const LinkText = ({ link: { label, text, run } }: { link: ItemLink }) => {
   const hex = useHex();
   const [over, setOver] = useState(false);
 
@@ -61,26 +63,46 @@ const LinkText = ({ label, text, run }: ItemLink) => {
   );
 };
 
-const TabBar = ({ tabs, shown, show }: Tabs) => {
+type TabNameProps = { name: string; open: boolean; onOpen: () => void };
+
+const TabName = ({ name, open, onOpen }: TabNameProps) => {
   const hex = useHex();
+  const { fill, ...hover } = useHover();
+  const takeFocus = useTakeFocus();
 
   return (
-    <box flexDirection="row" gap={2} flexShrink={0} marginTop={1}>
-      {tabs.map((tab) => (
-        <text
-          key={tab}
-          fg={tab === shown ? hex.text : hex.muted}
-          attributes={
-            tab === shown ? TextAttributes.BOLD | TextAttributes.UNDERLINE : TextAttributes.NONE
-          }
-          onMouseUp={press(() => show(tab))}
-        >
-          {tab}
-        </text>
-      ))}
-    </box>
+    <text
+      bg={fill}
+      fg={open ? hex.text : hex.muted}
+      attributes={open ? TextAttributes.BOLD | TextAttributes.UNDERLINE : TextAttributes.NONE}
+      onMouseUp={press(() => {
+        takeFocus();
+        onOpen();
+      })}
+      {...hover}
+    >
+      {name}
+    </text>
   );
 };
+
+const TabBar = ({ tabs, shown, show }: Tabs) => (
+  <box flexDirection="row" gap={2} flexShrink={0} marginTop={1}>
+    {tabs.map((tab) => (
+      <TabName key={tab} name={tab} open={tab === shown} onOpen={() => show(tab)} />
+    ))}
+  </box>
+);
+
+const nextTab = ({ tabs, shown, show }: Tabs): PaneMove => ({
+  key: 'tab',
+  label: 'Next tab',
+  run: () => {
+    const next = tabs[(tabs.indexOf(shown) + 1) % tabs.length];
+
+    if (next) show(next);
+  },
+});
 
 type ItemPaneProps = {
   id: string;
@@ -88,7 +110,7 @@ type ItemPaneProps = {
   note?: string;
   facts: readonly Fact[];
   links?: readonly ItemLink[];
-  tabs: Tabs;
+  tabs?: Tabs;
   rows: readonly PageRow[];
   acts: readonly PaneMove[];
 };
@@ -96,20 +118,15 @@ type ItemPaneProps = {
 export const ItemPane = (props: ItemPaneProps) => {
   const { id, title, note, facts, links = [], tabs, rows, acts } = props;
   const hex = useHex();
-  const several = tabs.tabs.length > 1;
+  const { focused } = usePagePane();
+  const ownsTab = tabs !== undefined && focused;
+  const list = [id, tabs?.shown].filter(Boolean).join(' ');
 
-  const nextTab: PaneMove = {
-    key: 'tab',
-    label: 'Next tab',
-    run: () => {
-      const { tabs: names, shown, show } = tabs;
-      const next = names[(names.indexOf(shown) + 1) % names.length];
+  const linkMoves = links.filter(
+    ({ key }, index) => links.findIndex((link) => link.key === key) === index,
+  );
 
-      if (next) show(next);
-    },
-  };
-
-  useEffect(() => claimTab(), []);
+  useEffect(() => (ownsTab ? claimTab() : undefined), [ownsTab]);
 
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1}>
@@ -122,19 +139,19 @@ export const ItemPane = (props: ItemPaneProps) => {
         {links.length > 0 && (
           <box flexDirection="row" gap={3}>
             {links.map((link) => (
-              <LinkText key={`${link.label} ${link.text}`} {...link} />
+              <LinkText key={`${link.label} ${link.text}`} link={link} />
             ))}
           </box>
         )}
-        {several && <TabBar {...tabs} />}
+        {tabs && <TabBar {...tabs} />}
       </box>
       <box flexDirection="column" flexGrow={1} flexShrink={1} marginTop={1}>
         <RowList
-          key={`${id} ${tabs.shown}`}
-          name={`${id} ${tabs.shown}`}
+          key={list}
+          name={list}
           rows={rows}
-          extra={several ? [nextTab] : []}
-          acts={acts}
+          extra={tabs && [nextTab(tabs)]}
+          acts={[...acts, ...linkMoves]}
         />
       </box>
     </box>

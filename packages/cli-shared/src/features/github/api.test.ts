@@ -118,11 +118,11 @@ describe('buildRepo', () => {
 
 describe('fetchActionRepos', () => {
   it('lists the signed-in account’s own repositories', async () => {
-    const mock = await mockGhSuccess([
-      { name: 'app', nameWithOwner: 'example/app', description: '', isPrivate: true },
-    ]);
+    const mock = await mockGhSuccess([{ nameWithOwner: 'example/app', description: 'Shop' }]);
 
-    expect(expectOkResult(await fetchActionRepos()).map(({ owner }) => owner)).toEqual(['example']);
+    expect(expectOkResult(await fetchActionRepos())).toEqual([
+      { nameWithOwner: 'example/app', description: 'Shop' },
+    ]);
     expect(mock).toHaveBeenCalledWith('gh', expect.not.arrayContaining(['acme']));
   });
 });

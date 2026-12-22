@@ -1,3 +1,4 @@
+import { useOpenLink } from '@visor/cli-shared/navigation/useOpenLink';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import type { CliColor } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
@@ -11,7 +12,6 @@ import { GENERAL_SCOPE } from '@visor/shared/tasks/scopes';
 import { displayTime } from '@visor/shared/time/display-time';
 import type { ConversationTodo } from '@visor/shared/todos/todos';
 
-import { useOpenLink } from '../backend/useOpenLink';
 import { inTodoOrder, TODO_MARKS } from '../dock/todo-marks';
 import { useChat } from '../screen/store';
 import type { PanelRow } from '../window/PanelList';

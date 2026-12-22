@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from 'bun:test';
+import { afterEach, test } from 'bun:test';
 
 import { openShell } from '@visor/cli-shared/app/shell-driver.fixture';
 import { sharedViews } from '@visor/cli-shared/app/views';
@@ -21,7 +21,7 @@ const openMenu = async () => {
   backend.show(`${ticketPath(chatTicket.key)}/events`, conversationFixture());
 
   const page = await openShell({
-    definition: { sections: [], views: sharedViews, worktree: { label: 'Worktree' } },
+    definition: { sections: [], views: sharedViews },
     chats: backend.chats,
     initialView: { name: 'chat-menu' },
   });
@@ -43,6 +43,5 @@ test('n starts a new chat', async () => {
   const page = await openMenu();
 
   await page.press('n');
-  await page.gone('Fix the login redirect  ');
-  expect(await page.frame()).not.toContain('The redirect drops the path.');
+  await page.sees('What should change in');
 });

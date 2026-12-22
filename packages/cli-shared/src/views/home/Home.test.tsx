@@ -21,7 +21,6 @@ import type { JiraIssue } from '@visor/shared/jira/jira-panel';
 const definition: AppDefinition = {
   sections: [],
   views: sharedViews,
-  worktree: { label: 'Worktree' },
 };
 
 const originalEnv = { ...process.env };
@@ -86,6 +85,33 @@ test('a chat that waits on you is listed with its question, and opens', async ()
   await page.sees('Which page should it open?');
   await page.click('Fix the login redirect');
   await page.sees('The redirect drops the path.');
+});
+
+test('a chat that waits on you comes before a long list of pull requests', async () => {
+  const backend = fixtureBackend();
+  const ticket = { ...chatTicket, question: 'Which page should it open?' };
+
+  const mine = Array.from({ length: 9 }, (_, index) =>
+    pullFixture(index + 1, `Chamber ${index + 1}`, { checks: 'failed' }),
+  );
+
+  cleanups.push(backend.close);
+  backend.show('/api/events', dashboardFixture({ chats: [ticket] }));
+
+  const page = await openHome({ chats: backend.chats, github: githubFixture({ mine }).github });
+
+  await page.sees('3 more');
+  await page.sees('Which page should it open?');
+});
+
+test("another repository's worktrees stay off Home", async () => {
+  const fixture = await worktreesFixture();
+
+  cleanups.push(fixture.remove);
+
+  const page = await openHome({ managed: fixture.managed });
+
+  await page.sees('No managed worktrees running.');
 });
 
 test('needs past the first seven wait behind a row that opens', async () => {

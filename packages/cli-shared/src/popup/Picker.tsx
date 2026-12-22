@@ -7,6 +7,7 @@ import { keyName } from '@visor/cli-shared/navigation/key-name';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 import { scrollbar } from '@visor/cli-shared/theme/scrollbar';
+import { useHover } from '@visor/cli-shared/theme/useHover';
 import type { ReactNode } from 'react';
 import { useRef, useState } from 'react';
 
@@ -89,6 +90,7 @@ type PickerRowProps = {
 
 const PickerRow = ({ item, lit, heading, onPress, onKey }: PickerRowProps) => {
   const hex = useHex();
+  const { fill, ...hover } = useHover();
   const { mark, label, key, detail, current } = item;
   const color = current ? hex.primary : hex.text;
 
@@ -103,8 +105,9 @@ const PickerRow = ({ item, lit, heading, onPress, onKey }: PickerRowProps) => {
         flexDirection="row"
         justifyContent="space-between"
         gap={2}
-        backgroundColor={lit ? hex.focusBg : undefined}
+        backgroundColor={lit ? hex.focusBg : fill}
         onMouseUp={press(onPress)}
+        {...hover}
       >
         <Line fg={color} attributes={lit ? TextAttributes.BOLD : undefined}>
           {mark}

@@ -1,13 +1,14 @@
 import type { ScrollBoxRenderable } from '@opentui/core';
 import { useTerminalDimensions } from '@opentui/react';
-import { useBrowse } from '@visor/cli-shared/chat/backend/useBrowse';
 import { Hints } from '@visor/cli-shared/components/Hints';
 import type { GitHubRelease } from '@visor/cli-shared/features/packages/api';
 import type { PackageDetail } from '@visor/cli-shared/features/packages/packages';
 import { keyName } from '@visor/cli-shared/navigation/key-name';
-import { hintsOf, pressMove } from '@visor/cli-shared/navigation/moves';
+import { isBackKey } from '@visor/cli-shared/navigation/keyboard';
+import { hintsOf, pressMove, SCROLLS } from '@visor/cli-shared/navigation/moves';
 import type { PaneMove } from '@visor/cli-shared/navigation/moves';
 import { scrollKeys } from '@visor/cli-shared/navigation/scroll-keys';
+import { useBrowse } from '@visor/cli-shared/navigation/useBrowse';
 import { usePopupKeys } from '@visor/cli-shared/popup/host';
 import { Popup } from '@visor/cli-shared/popup/Popup';
 import { useHex } from '@visor/cli-shared/theme/colors';
@@ -17,7 +18,6 @@ import { useRef } from 'react';
 
 const WIDTH = 100;
 const CHROME = 12;
-const LEAVES = new Set(['escape', 'q', 'h', 'left']);
 
 const notesOf = (releases: readonly GitHubRelease[]) =>
   releases
@@ -39,7 +39,7 @@ export const ReleaseNotes = ({ name, detail, onBack }: ReleaseNotesProps) => {
   const { npmUrl, repositoryUrl } = detail.metadata;
 
   const moves: PaneMove[] = [
-    { key: 'j/k', label: 'Scroll' },
+    SCROLLS,
     { key: 'enter', label: 'Pick a version', run: onBack },
     { key: 'o', label: 'npmx', run: () => browse(npmUrl) },
     ...(repositoryUrl ? [{ key: 'O', label: 'GitHub', run: () => browse(repositoryUrl) }] : []),
@@ -48,7 +48,7 @@ export const ReleaseNotes = ({ name, detail, onBack }: ReleaseNotesProps) => {
   usePopupKeys((event) => {
     const key = keyName(event);
 
-    if (LEAVES.has(key)) onBack();
+    if (isBackKey(key)) onBack();
     else if (!pressMove(moves, key)) scrollKeys(box)[key]?.();
 
     return true;

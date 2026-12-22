@@ -16,7 +16,7 @@ import {
 
 import { worktreesFixture } from '../worktrees/worktrees.fixture';
 
-const definition = { sections: [], views: sharedViews, worktree: { label: 'Worktree' } };
+const definition = { sections: [], views: sharedViews };
 
 const WIDE = 140;
 const NARROW = 80;
@@ -38,10 +38,7 @@ const READY = pullFixture(409, 'Remember the panel width', { review: 'approved' 
 
 const PORTALS = {
   nameWithOwner: 'aperture/portals',
-  owner: 'aperture',
-  name: 'portals',
   description: '',
-  isPrivate: true,
 };
 
 const LOG = [
@@ -281,6 +278,84 @@ test("a pull request links the worktree on its branch, unless it's another repos
   await page.sees('What 421 does.');
   expect(await page.frame()).not.toContain('Worktree hosted');
   await page.press('k');
-  await page.click('Worktree hosted');
+  await page.sees('Worktree hosted');
+  await page.press('w');
   await page.sees('Port 3001');
+});
+
+test('merge asks at once, and offers no yes until it knows how', async () => {
+  const { promise, resolve } = Promise.withResolvers<{ ok: true; data: 'SQUASH' }>();
+  const { github, merged } = githubFixture({ mine: [READY] });
+
+  const page = await openGithub(WIDE, undefined, {
+    github: { ...github, mergeMethod: () => promise },
+  });
+
+  await page.sees('What 409 does.');
+  await page.press('m');
+  await page.sees('Checking how this repository merges...');
+  await page.press('y');
+  resolve({ ok: true, data: 'SQUASH' });
+  await page.sees('Squash and merge into main.');
+  expect(merged).toEqual([]);
+  await page.press('y');
+  await page.sees('Merged #409');
+});
+
+test('a pull request that leaves the list hands the keys to its neighbour', async () => {
+  const mine = [FAILING, pullFixture(410, 'Paint the walls'), READY];
+  const { github } = githubFixture({ mine });
+
+  const page = await openGithub(WIDE, undefined, {
+    github: { ...github, mine: async () => ({ ok: true, data: [...mine] }) },
+  });
+
+  await page.sees('What 412 does.');
+  await page.press('j');
+  await page.sees('What 410 does.');
+  mine.splice(1, 1);
+  await page.press('r');
+  await page.gone('Paint the walls');
+  await page.sees('What 409 does.');
+});
+
+test('a run says its branch, and / finds it', async () => {
+  const page = await openGithub();
+
+  await page.sees('What 415 does.');
+  await page.press('/');
+  await page.type('login deploy');
+  await page.sees('Deploy');
+  await page.enter();
+  await page.sees('Started');
+});
+
+test('refresh works with nothing listed', async () => {
+  const mine: ReturnType<typeof pullFixture>[] = [];
+  const { github } = githubFixture({ mine });
+
+  const page = await openGithub(WIDE, undefined, {
+    github: { ...github, mine: async () => ({ ok: true, data: [...mine] }) },
+  });
+
+  await page.sees('No open pull requests.');
+  mine.push(READY);
+  await page.press('r');
+  await page.sees('What 409 does.');
+});
+
+test('the keys for a whole log are listed like any page', async () => {
+  const page = await openGithub(WIDE, {
+    name: 'github-log-viewer',
+    repo: 'aperture/portals',
+    jobId: 1,
+    jobName: 'unit',
+  });
+
+  await page.sees('Post job cleanup.');
+  await page.press(' ');
+  await page.sees('On this page');
+  await page.click('Filter');
+  await page.type('cleanup');
+  await page.sees('1/3 lines');
 });

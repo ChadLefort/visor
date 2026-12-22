@@ -1,3 +1,4 @@
+import { useRun } from '@visor/cli-shared/hooks/useRun';
 import { Picker } from '@visor/cli-shared/popup/Picker';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
@@ -6,7 +7,6 @@ import type { Run } from '@visor/shared/workflow/orchestration';
 import { useState } from 'react';
 
 import type { ConversationActions } from '../backend/actions';
-import { useRun } from '../backend/useRun';
 import { useChat } from '../screen/store';
 import { StopPicker } from './StopPicker';
 import { useRunWorkflows } from './useRunWorkflows';

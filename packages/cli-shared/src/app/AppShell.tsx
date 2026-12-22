@@ -74,7 +74,6 @@ const Shell = ({ definition, initialView, onExit }: ShellProps) => {
     return (
       <box width="100%" height="100%">
         {renderView(definition.views, shell.entry.view, shell.context)}
-        <PagePopups />
         <ToastDisplay />
       </box>
     );

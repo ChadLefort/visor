@@ -1,9 +1,9 @@
+import { useRun } from '@visor/cli-shared/hooks/useRun';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 import type { PendingMessage } from '@visor/shared/chats/transcript';
 
 import type { ConversationActions } from '../backend/actions';
-import { useRun } from '../backend/useRun';
 import type { DockList, DockRow } from '../dock/dock-list';
 import { useRowLeft } from '../dock/useRowLeft';
 import { imageCount } from '../drafts/attachments';

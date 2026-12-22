@@ -2,7 +2,7 @@ import type { ScrollBoxRenderable } from '@opentui/core';
 import { usePaneFocused } from '@visor/cli-shared/app/focus';
 import { press } from '@visor/cli-shared/components/press';
 import type { PaneMove } from '@visor/cli-shared/navigation/moves';
-import { STEPS } from '@visor/cli-shared/navigation/moves';
+import { SCROLLS, STEPS } from '@visor/cli-shared/navigation/moves';
 import { moveToStop } from '@visor/cli-shared/navigation/next-stop';
 import { scrollKeys } from '@visor/cli-shared/navigation/scroll-keys';
 import { usePopupOpen } from '@visor/cli-shared/popup/page-popups';
@@ -15,7 +15,7 @@ import { useEffect, useRef } from 'react';
 import { usePagePane } from './page-pane';
 import { isStop, opens, shownRows } from './rows';
 import type { PageRow, ShownRow } from './rows';
-import { usePage, usePageStore, usePaneKeys } from './store';
+import { useLitId, usePage, usePageStore, usePaneKeys, useTakeFocus } from './store';
 
 const INDENT = 3;
 
@@ -81,6 +81,12 @@ const useRowKeys = (options: RowKeysOptions) => {
   const { name, box, stops, lit, enter, extra = [], acts = [], onRun } = options;
   const { pick } = usePageStore().getState();
 
+  const pickAt = (spot: number) => {
+    const found = stops[spot];
+
+    if (found) pick(name, found.row.id, spot);
+  };
+
   const step = (by: 1 | -1) => {
     if (!box.current) return;
 
@@ -90,26 +96,20 @@ const useRowKeys = (options: RowKeysOptions) => {
       by,
     });
 
-    const found = stops.find(({ row }) => targetId(row.id) === next);
+    const spot = stops.findIndex(({ row }) => targetId(row.id) === next);
 
-    if (found) pick(name, found.row.id);
+    pickAt(spot);
   };
 
   const scrolls = scrollKeys(box);
 
   const ends: Record<string, () => void> = {
     g: () => {
-      const first = stops[0];
-
-      if (first) pick(name, first.row.id);
-
+      pickAt(0);
       scrolls.g?.();
     },
     G: () => {
-      const last = stops.at(-1);
-
-      if (last) pick(name, last.row.id);
-
+      pickAt(stops.length - 1);
       scrolls.G?.();
     },
   };
@@ -123,7 +123,7 @@ const useRowKeys = (options: RowKeysOptions) => {
   };
 
   const here: PaneMove[] = [
-    ...(stops.length ? [STEPS] : []),
+    stops.length ? STEPS : SCROLLS,
     ...(lit && opens(lit)
       ? [{ key: 'enter', label: enter ?? runLabel(lit), run: () => onRun(lit) }]
       : []),
@@ -137,7 +137,11 @@ const useRowKeys = (options: RowKeysOptions) => {
     return Object.hasOwn(moves, key);
   };
 
-  usePaneKeys({ here, acts, press: takeKey });
+  const settle = () => {
+    if (lit) pickAt(stops.indexOf(lit));
+  };
+
+  usePaneKeys({ here, acts, press: takeKey, settle });
 };
 
 type RowListProps = Pick<RowKeysOptions, 'name' | 'enter' | 'extra' | 'acts'> & {
@@ -148,9 +152,9 @@ type RowListProps = Pick<RowKeysOptions, 'name' | 'enter' | 'extra' | 'acts'> & 
 export const RowList = ({ name, start, rows, enter, extra, acts }: RowListProps) => {
   const hex = useHex();
   const box = useRef<ScrollBoxRenderable>(null);
-  const { focus, pick, fold } = usePageStore().getState();
+  const { pick, fold } = usePageStore().getState();
+  const takeFocus = useTakeFocus();
   const folds = usePage((state) => state.folds);
-  const picked = usePage((state) => state.picks[name]) ?? start;
   const { pane, focused } = usePagePane();
   const railAway = usePaneFocused();
   const popup = usePopupOpen();
@@ -158,7 +162,14 @@ export const RowList = ({ name, start, rows, enter, extra, acts }: RowListProps)
   const foldId = (id: string) => `${name} ${id}`;
   const shown = shownRows(rows, (id) => folds[foldId(id)]);
   const stops = shown.filter(isStop);
-  const lit = stops.find(({ row }) => row.id === picked) ?? stops[0];
+
+  const chosen = useLitId(
+    name,
+    stops.map(({ row }) => row.id),
+    start,
+  );
+
+  const lit = stops.find(({ row }) => row.id === chosen);
   const litId = lit && targetId(lit.row.id);
 
   const run = ({ row, folds: canFold, open }: ShownRow) => {
@@ -191,8 +202,8 @@ export const RowList = ({ name, start, rows, enter, extra, acts }: RowListProps)
             lit={isLit && active}
             chosen={isLit && pane === 'list'}
             onPress={() => {
-              focus(pane);
-              pick(name, row.id);
+              takeFocus();
+              pick(name, row.id, stops.indexOf(each));
 
               if (row.press) row.press();
               else run(each);

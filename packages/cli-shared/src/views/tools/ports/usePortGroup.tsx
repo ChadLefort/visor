@@ -1,9 +1,9 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
-import { useRun } from '@visor/cli-shared/chat/backend/useRun';
 import { useToast } from '@visor/cli-shared/components/Toast';
 import { relativeTime } from '@visor/cli-shared/features/github/relative-time';
 import type { Port } from '@visor/cli-shared/features/ports/ports';
+import { useRun } from '@visor/cli-shared/hooks/useRun';
 import type { RowGroup } from '@visor/cli-shared/page/groups';
 import { RowName } from '@visor/cli-shared/page/RowName';
 import type { PageRow } from '@visor/cli-shared/page/rows';

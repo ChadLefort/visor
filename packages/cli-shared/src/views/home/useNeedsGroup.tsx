@@ -1,8 +1,8 @@
 import { useApp } from '@visor/cli-shared/app/context';
 import { useLiveDashboard } from '@visor/cli-shared/chat/backend/live';
-import { useOpenLink, useOpenView } from '@visor/cli-shared/chat/backend/useOpenLink';
 import { needRow } from '@visor/cli-shared/chat/needs/need-row';
 import { useWork } from '@visor/cli-shared/features/work/useWork';
+import { useOpenLink, useOpenView } from '@visor/cli-shared/navigation/useOpenLink';
 import type { RowGroup } from '@visor/cli-shared/page/groups';
 import type { PageRow } from '@visor/cli-shared/page/rows';
 import { Says } from '@visor/cli-shared/page/Says';
@@ -48,11 +48,11 @@ export const useNeedsGroup = (): RowGroup => {
   const openView = useOpenView();
 
   const rows = [
-    ...needs.map((need) =>
-      needRow({ kind: 'need', id: need.id, need }, () => openLink(need.target)),
-    ),
     ...chats.map((chat) =>
       needRow(itemNeed(chat), () => openView({ name: 'chat', key: chat.key, fromMenu: true })),
+    ),
+    ...needs.map((need) =>
+      needRow({ kind: 'need', id: need.id, need }, () => openLink(need.target)),
     ),
   ];
 

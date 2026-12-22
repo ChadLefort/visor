@@ -1,4 +1,5 @@
 import { useApp } from '@visor/cli-shared/app/context';
+import { useRun } from '@visor/cli-shared/hooks/useRun';
 import type { Move } from '@visor/cli-shared/navigation/moves';
 import type { CommentChange } from '@visor/shared/chats/conversation';
 import type { Ticket } from '@visor/shared/chats/ticket';
@@ -17,7 +18,6 @@ import { withConversations } from '@visor/shared/home/dashboard';
 
 import { changeComment } from '../backend/actions';
 import { useDashboardCache } from '../backend/live';
-import { useRun } from '../backend/useRun';
 import { useChatStore } from '../screen/store';
 import type { ChatStore } from '../screen/store';
 

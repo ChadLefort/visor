@@ -1,18 +1,25 @@
 import { useApp } from '@visor/cli-shared/app/context';
-import { itemQuery } from '@visor/cli-shared/page/item-query';
-import { resultQuery } from '@visor/cli-shared/query-client';
+import { itemQuery, resultQuery } from '@visor/cli-shared/query-client';
 
 export const githubKey = (repo?: string) => (repo ? ['github', repo] : ['github']);
 
 export const useGithubQueries = () => {
-  const { github } = useApp();
+  const {
+    github,
+    definition: { githubRepo },
+  } = useApp();
 
   return {
-    here: (fixed?: string) => ({
-      ...resultQuery([...githubKey(), 'here', fixed], () => github.repository(fixed)),
+    here: () => ({
+      ...resultQuery([...githubKey(), 'here', githubRepo], () => github.repository(githubRepo)),
       staleTime: Infinity,
     }),
     repositories: () => resultQuery([...githubKey(), 'repositories'], github.repositories),
+    mergeMethod: (repo: string) =>
+      itemQuery({
+        key: [...githubKey(repo), 'merge-method'],
+        read: () => github.mergeMethod(repo),
+      }),
     mine: (repo: string) =>
       itemQuery({ key: [...githubKey(repo), 'mine'], read: () => github.mine(repo) }),
     reviews: (repo: string) =>

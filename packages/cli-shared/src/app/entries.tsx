@@ -1,9 +1,9 @@
+import { useOpenView } from '@visor/cli-shared/navigation/useOpenLink';
 import { RowName } from '@visor/cli-shared/page/RowName';
 import type { PageRow } from '@visor/cli-shared/page/rows';
 import { RowsPage } from '@visor/cli-shared/page/RowsPage';
 import { paint, useHex } from '@visor/cli-shared/theme/colors';
 
-import { useOpenView } from '../chat/backend/useOpenLink';
 import { useApp } from './context';
 import { sectionEntries } from './sections';
 

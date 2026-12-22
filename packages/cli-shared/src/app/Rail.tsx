@@ -2,7 +2,6 @@ import { TextAttributes } from '@opentui/core';
 import { Hints } from '@visor/cli-shared/components/Hints';
 import { press } from '@visor/cli-shared/components/press';
 import { paint, useHex } from '@visor/cli-shared/theme/colors';
-import { icons } from '@visor/cli-shared/theme/icons';
 import { useHover } from '@visor/cli-shared/theme/useHover';
 import { Fragment } from 'react';
 
@@ -103,6 +102,43 @@ export const Rail = ({ groups, selected, focused, iconsOnly, onOpen }: RailProps
   );
 };
 
+type SectionRowProps = { section: Section; selected: boolean; onOpen: () => void };
+
+const SectionRow = ({ section, selected, onOpen }: SectionRowProps) => {
+  const hex = useHex();
+  const { fill, ...hover } = useHover();
+
+  return (
+    <box
+      flexDirection="row"
+      gap={2}
+      paddingX={1}
+      backgroundColor={selected ? hex.focusBg : fill}
+      onMouseUp={press(onOpen)}
+      {...hover}
+    >
+      <text flexShrink={0} fg={paint(hex, section.iconColor)}>
+        {section.icon}
+      </text>
+      <text
+        flexShrink={0}
+        width={10}
+        wrapMode="none"
+        fg={selected ? hex.primary : hex.secondary}
+        attributes={TextAttributes.BOLD}
+      >
+        {section.label}
+      </text>
+      <text flexGrow={1} fg={hex.muted} wrapMode="none" truncate>
+        {section.hint}
+      </text>
+      <text flexShrink={0} fg={hex.warn}>
+        {section.key}
+      </text>
+    </box>
+  );
+};
+
 type SectionMenuProps = Pick<RailProps, 'selected' | 'onOpen'> & {
   sections: Section[];
   width: number;
@@ -112,44 +148,17 @@ type SectionMenuProps = Pick<RailProps, 'selected' | 'onOpen'> & {
 
 export const SectionMenu = (props: SectionMenuProps) => {
   const { sections, selected, width, onOpen, openKeys, exit } = props;
-  const hex = useHex();
 
   return (
     <box flexDirection="column" flexGrow={1} paddingTop={1}>
-      {sections.map((section) => {
-        const active = section.id === selected;
-
-        return (
-          <box
-            key={section.id}
-            flexDirection="row"
-            gap={2}
-            onMouseUp={press(() => onOpen(section))}
-          >
-            <text flexShrink={0} fg={hex.primary} attributes={TextAttributes.BOLD}>
-              {active ? icons.arrow : ' '}
-            </text>
-            <text flexShrink={0} fg={paint(hex, section.iconColor)}>
-              {section.icon}
-            </text>
-            <text
-              flexShrink={0}
-              width={10}
-              wrapMode="none"
-              fg={active ? hex.primary : hex.secondary}
-              attributes={TextAttributes.BOLD}
-            >
-              {section.label}
-            </text>
-            <text flexGrow={1} fg={hex.muted} wrapMode="none" truncate>
-              {section.hint}
-            </text>
-            <text flexShrink={0} fg={hex.warn}>
-              {section.key}
-            </text>
-          </box>
-        );
-      })}
+      {sections.map((section) => (
+        <SectionRow
+          key={section.id}
+          section={section}
+          selected={section.id === selected}
+          onOpen={() => onOpen(section)}
+        />
+      ))}
       <box flexGrow={1} />
       <Hints
         hints={[

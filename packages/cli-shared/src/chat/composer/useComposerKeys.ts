@@ -1,12 +1,12 @@
 import type { KeyEvent, TextareaRenderable } from '@opentui/core';
 import { useToast } from '@visor/cli-shared/components/Toast';
+import { useRun } from '@visor/cli-shared/hooks/useRun';
 import { keyName } from '@visor/cli-shared/navigation/key-name';
 import type { PaneMove } from '@visor/cli-shared/navigation/moves';
 import { MAX_MESSAGE_LENGTH } from '@visor/shared/chats/messages';
 import type { RefObject } from 'react';
 import { useState } from 'react';
 
-import { useRun } from '../backend/useRun';
 import { attachmentKind, attachmentProblem } from '../drafts/attachments';
 import { attachmentsWith, pastedIn } from '../drafts/drafts';
 import { isShell } from '../drafts/shell-mode';

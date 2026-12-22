@@ -76,7 +76,7 @@ Machine-wide state lives under `$XDG_CONFIG_HOME/visor` (default `~/.config/viso
 ### Shared proxy
 
 - One Docker container, `visor-managed-proxy` (`traefik:v3.7.15`), starts under a machine-wide lock with the first start that routes. Managed stop and remove never stop it or its network.
-- Route files are `managed-proxy/<key>.<service>.yaml`, one per service; an older single `<key>.yaml` is split on the first change. Comments record the worktree and, for a terminal run, the process serving it. A name a live terminal run serves stays with that run: managed stacks and later runs skip it, and only that run removes it. The proxy view offers to remove files whose process ended or whose stack stopped serving them, checking again before it deletes.
+- Route files are `managed-proxy/<key>.<service>.yaml`, one per service; an older single `<key>.yaml` is split on the first change. Comments record the worktree and, for a terminal run, the process serving it. A name a live terminal run serves stays with that run: managed stacks and later runs skip it, and only that run removes it. **Local addresses** on the CLI's Worktrees page offers to remove files whose process ended or whose stack stopped serving them, checking again before it deletes.
 - Docker context selection picks the engine already holding the proxy (running before stopped), else the current reachable context, else any reachable context. `DOCKER_CONTEXT` or `DOCKER_HOST` overrides this. All managed Docker and Dev Containers commands use the chosen context so stacks share the proxy network.
 - Binds `127.0.0.1:80`, except on Kiri where rootless engines publish `80:80` on all interfaces.
 - Dashboard sits at `http://proxy.visor.localhost/dashboard/` (no TLS; three-label worktree hosts cannot collide).

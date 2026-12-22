@@ -1,8 +1,8 @@
 import { basename } from 'node:path';
 
 import { useQuery } from '@tanstack/react-query';
-import { useOpenView } from '@visor/cli-shared/chat/backend/useOpenLink';
 import { useWorktreeQueries } from '@visor/cli-shared/features/worktrees/queries';
+import { useOpenView } from '@visor/cli-shared/navigation/useOpenLink';
 import type { RowGroup } from '@visor/cli-shared/page/groups';
 import { RowName } from '@visor/cli-shared/page/RowName';
 import { useHex } from '@visor/cli-shared/theme/colors';

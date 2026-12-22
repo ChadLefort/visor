@@ -1,5 +1,6 @@
 import { TextAttributes } from '@opentui/core';
 import type { ScrollBoxRenderable } from '@opentui/core';
+import { Prose } from '@visor/cli-shared/code/Prose';
 import { press } from '@visor/cli-shared/components/press';
 import type { Move } from '@visor/cli-shared/navigation/moves';
 import { useHex } from '@visor/cli-shared/theme/colors';
@@ -13,7 +14,6 @@ import { useEffect, useRef, useState } from 'react';
 
 import { toneColor } from '../agents/agent-look';
 import { CardRow } from '../cards/CardRow';
-import { Prose } from '../code/Prose';
 import { reportRowSpaced } from '../council/report-rows';
 import { CouncilHeading, ReportRowView } from '../council/ReportRows';
 import { AttachmentRow } from '../images/AttachmentRow';

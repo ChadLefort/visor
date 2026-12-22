@@ -23,14 +23,16 @@ export const NewWorktree = ({ taken, onChosen }: NewWorktreeProps) => {
   const [picksBase, setPicksBase] = useState(false);
   const name = nameFrom(text);
   const { base, local = [], origin = [] } = data ?? {};
-  const away = origin.filter((branch) => !local.includes(branch));
 
   const choose = (source: WorktreeSource) => () => {
     close();
     onChosen(source);
   };
 
-  const branches = (named: (branch: string) => string, shown: readonly string[]): PickerItem[] => {
+  const branches = (
+    named: (branch: string) => string,
+    shown: { local: readonly string[]; origin: readonly string[] },
+  ): PickerItem[] => {
     const rows = (scope: WorktreeSource['scope'], group: string, refs: readonly string[]) =>
       refs.map((ref) => ({
         id: `${scope} ${ref}`,
@@ -40,7 +42,10 @@ export const NewWorktree = ({ taken, onChosen }: NewWorktreeProps) => {
         run: choose({ name: named(ref), ref, scope }),
       }));
 
-    return [...rows('local', 'Your branches', shown), ...rows('origin', 'On origin', away)];
+    return [
+      ...rows('local', 'Your branches', shown.local),
+      ...rows('origin', 'On origin', shown.origin),
+    ];
   };
 
   if (picksBase) {
@@ -49,7 +54,7 @@ export const NewWorktree = ({ taken, onChosen }: NewWorktreeProps) => {
         title={`New branch ${name}`}
         about="From which one?"
         wide
-        items={branches(() => name, local)}
+        items={branches(() => name, { local, origin })}
         empty=""
         onLeave={() => setPicksBase(false)}
       />
@@ -74,10 +79,10 @@ export const NewWorktree = ({ taken, onChosen }: NewWorktreeProps) => {
         ]
       : [];
 
-  const open = branches(
-    nameFrom,
-    local.filter((branch) => !taken.has(branch)),
-  );
+  const open = branches(nameFrom, {
+    local: local.filter((branch) => !taken.has(branch)),
+    origin: origin.filter((branch) => !local.includes(branch)),
+  });
 
   return (
     <Picker

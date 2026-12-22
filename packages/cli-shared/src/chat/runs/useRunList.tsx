@@ -1,4 +1,5 @@
 import { useToast } from '@visor/cli-shared/components/Toast';
+import { useRun } from '@visor/cli-shared/hooks/useRun';
 import type { Move, PaneMove } from '@visor/cli-shared/navigation/moves';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { modelReference } from '@visor/shared/models/model-options';
@@ -9,7 +10,6 @@ import { canStopRun, runStatus, withAddRun } from '@visor/shared/workflow/runs';
 import { useModelNames } from '../agents/useAgentModel';
 import type { ConversationActions } from '../backend/actions';
 import { useProjects } from '../backend/live';
-import { useRun } from '../backend/useRun';
 import type { DockList, DockRow } from '../dock/dock-list';
 import { useChatStore } from '../screen/store';
 import { runRow } from './run-row';

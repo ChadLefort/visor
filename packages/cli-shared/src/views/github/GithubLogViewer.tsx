@@ -1,10 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
+import { usePane } from '@visor/cli-shared/app/pane';
 import { ErrorMessage } from '@visor/cli-shared/components/ErrorMessage';
 import { FilterInput } from '@visor/cli-shared/components/FilterInput';
-import { KeyHint } from '@visor/cli-shared/components/KeyHint';
+import { Hints } from '@visor/cli-shared/components/Hints';
 import { PaneLoader } from '@visor/cli-shared/components/PaneLoader';
 import { useGithubQueries } from '@visor/cli-shared/features/github/queries';
 import { useVimScroll } from '@visor/cli-shared/hooks/useVimScroll';
+import { hintsOf, SCROLLS } from '@visor/cli-shared/navigation/moves';
+import type { PaneMove } from '@visor/cli-shared/navigation/moves';
+import { useOpenKeys } from '@visor/cli-shared/shortcuts/open-keys';
 import { GithubLogContent } from '@visor/cli-shared/views/github/GithubLogContent';
 import { useState } from 'react';
 
@@ -18,14 +22,11 @@ type GithubLogViewerProps = {
   onBack: () => void;
 };
 
-const githubLogViewerHints = [
-  { key: 'j/k', label: 'Scroll' },
+const SCROLL_HINTS: PaneMove[] = [
+  SCROLLS,
   { key: 'J/K', label: 'Fast' },
   { key: 'd/u', label: 'Half-page' },
   { key: 'g/G', label: 'Top/Bottom' },
-  { key: '/', label: 'Filter' },
-  { key: 'n', label: 'Line #' },
-  { key: 'h', label: 'Back' },
 ];
 
 const getFilterStatus = (filter: string, visibleLineCount: number, totalLineCount: number) =>
@@ -41,6 +42,8 @@ const useGithubLogBackHandler =
 export const GithubLogViewer = ({ repo, jobId, jobName, onBack }: GithubLogViewerProps) => {
   const { data = '', isPending, error } = useQuery(useGithubQueries().log(repo, jobId));
 
+  const openKeys = useOpenKeys();
+  const { width } = usePane();
   const [filter, setFilter] = useState('');
   const [searching, setSearching] = useState(false);
   const [showLineNumbers, setShowLineNumbers] = useState(false);
@@ -55,7 +58,13 @@ export const GithubLogViewer = ({ repo, jobId, jobName, onBack }: GithubLogViewe
   const lines = filteredLines(allLines, filter);
   const filterStatus = getFilterStatus(filter, lines.length, allLines.length);
 
-  useGithubLogViewerKeyboard({ searching, setSearching, setShowLineNumbers });
+  const moves: PaneMove[] = [
+    { key: '/', label: 'Filter', run: () => setSearching(true) },
+    { key: 'n', label: 'Line numbers', run: () => setShowLineNumbers((shown) => !shown) },
+    ...SCROLL_HINTS,
+  ];
+
+  useGithubLogViewerKeyboard({ searching, setSearching, moves });
 
   if (isPending) return <PaneLoader label={`Loading logs for ${jobName}...`} />;
 
@@ -82,7 +91,11 @@ export const GithubLogViewer = ({ repo, jobId, jobName, onBack }: GithubLogViewe
         scrollboxRef={scrollboxRef}
         viewportHeight={viewportHeight}
       />
-      <KeyHint hints={githubLogViewerHints} />
+      <Hints
+        hints={hintsOf(moves)}
+        always={{ key: 'space', label: 'Keys', run: openKeys }}
+        width={width}
+      />
     </box>
   );
 };

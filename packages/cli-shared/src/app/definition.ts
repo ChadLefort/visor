@@ -48,8 +48,7 @@ export type AppDefinition = {
     view: (issueKey: string) => View;
     board: JiraBoard;
   };
-  worktree: {
-    label: string;
+  worktree?: {
     profiles?: (config: CliConfig) => Record<string, { description: string }>;
     startCommand?: (profile: string) => string[];
     autoStartProfile?: string;
