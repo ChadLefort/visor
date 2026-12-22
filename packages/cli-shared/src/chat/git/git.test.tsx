@@ -528,26 +528,17 @@ test('History offers the actions of the commit with the cursor before one is cho
   await sees('Copy SHA');
 });
 
-test('a commit still running when you come back keeps its message locked', async () => {
-  let finish = () => {};
+type GitChat = Awaited<ReturnType<typeof open>>;
 
-  const { click, press, enter, type, sees, gone, postedAll } = await open({
-    [ACTION]: () =>
-      new Promise((resolve) => {
-        finish = () => resolve(fixtures.results.done);
-      }),
-  });
-
-  await press('c');
-  await sees('Commit 1 staged file');
-  await type('Add the banner');
-  await enter();
-  await sees('Committing...');
+const leaveChat = async ({ press, enter, type, sees }: GitChat) => {
   await press('p', { ctrl: true });
   await sees('Switch chats');
   await type('New chat');
   await enter();
   await sees('enter Start');
+};
+
+const comeBack = async ({ press, click, type, sees }: GitChat) => {
   await press('p', { ctrl: true });
   await sees('Switch chats');
   await type('Fix the login');
@@ -555,6 +546,27 @@ test('a commit still running when you come back keeps its message locked', async
   await sees('Reply to Visor');
   await press('g', { ctrl: true });
   await sees('m More');
+};
+
+test('a commit still running when you come back keeps its message locked', async () => {
+  let finish = () => {};
+
+  const chat = await open({
+    [ACTION]: () =>
+      new Promise((resolve) => {
+        finish = () => resolve(fixtures.results.done);
+      }),
+  });
+
+  const { press, enter, type, sees, gone, postedAll } = chat;
+
+  await press('c');
+  await sees('Commit 1 staged file');
+  await type('Add the banner');
+  await enter();
+  await sees('Committing...');
+  await leaveChat(chat);
+  await comeBack(chat);
   await press('c');
   await sees('Committing...');
   await enter();
@@ -562,4 +574,44 @@ test('a commit still running when you come back keeps its message locked', async
   await sees('Press u to undo it.');
   await gone('Committing...');
   expect(await postedAll(ACTION, 1)).toHaveLength(1);
+});
+
+test('a commit that finishes while you are away can be undone once you are back', async () => {
+  let commit = () => {};
+  let undo = () => {};
+
+  const chat = await open({
+    [ACTION]: () =>
+      new Promise((resolve) => {
+        commit = () => resolve(fixtures.results.done);
+      }),
+    [GIT_ROUTES.undo.path]: () =>
+      new Promise((resolve) => {
+        undo = () => resolve({ outcome: 'done', message: 'Undid it.' });
+      }),
+  });
+
+  const { press, enter, type, sees, gone, postedAll } = chat;
+
+  await press('c');
+  await sees('Commit 1 staged file');
+  await type('Add the banner');
+  await enter();
+  await sees('Committing...');
+  await leaveChat(chat);
+  commit();
+  await sees('Press u to undo it.');
+  await comeBack(chat);
+  await sees('u Undo');
+  await press('u');
+  await postedAll(GIT_ROUTES.undo.path, 1);
+
+  await leaveChat(chat);
+  await comeBack(chat);
+  await press('u');
+  undo();
+  await sees('Undid it.');
+  await gone('u Undo');
+
+  expect(await postedAll(GIT_ROUTES.undo.path, 1)).toEqual([{ id: 'undo-id', override: false }]);
 });
