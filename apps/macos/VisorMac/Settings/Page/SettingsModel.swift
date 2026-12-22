@@ -93,7 +93,7 @@ final class SettingsModel {
       ) {
         NotificationsView(store: self.store)
       },
-      pages.calendars,
+      pages.calendars { CalendarsView(store: self.store) },
       SettingsRow(
         "Sidebar", "sidebar.left", value: off == 0 ? "" : "\(off) off",
         terms: ["Rail", "Divider", "Order", "Features", "Turn off", "Hide"]
@@ -105,7 +105,7 @@ final class SettingsModel {
 
   private func ai(_ pages: SettingsPages) -> [SettingsRow] {
     var rows: [SettingsRow] = [
-      pages.models,
+      pages.models { ModelsView(store: self.store) },
       SettingsRow(
         "Instructions and subagents", "text.document",
         terms: [
@@ -115,8 +115,8 @@ final class SettingsModel {
       ) {
         InstructionsView().modifier(SettingsHeadingAbove())
       },
-      pages.memory,
-      renamed(pages.providers, "Providers"),
+      pages.memory { MemoryView() },
+      renamed(pages.providers { ModelProvidersView(logins: self.logins) }, "Providers"),
     ]
 
     if logins.status.value == nil || logins.status.value?.images != nil,
@@ -144,7 +144,7 @@ final class SettingsModel {
 
   private func work(_ pages: SettingsPages) -> [SettingsRow] {
     var rows: [SettingsRow] = [
-      pages.workflow,
+      pages.workflow { WorkflowView(store: self.store) },
       SettingsRow(
         "Workflow stages", "list.bullet.indent",
         terms: [
@@ -155,12 +155,7 @@ final class SettingsModel {
       ) {
         WorkflowStagesEditor(store: self.store).modifier(SettingsHeadingAbove())
       },
-      SettingsRow(
-        "Projects", pages.projects.icon, value: pages.projects.value,
-        terms: pages.projects.terms + ["Clone directory", "Worktrees", "Visor CLI"]
-      ) {
-        ProjectSettingsView(store: self.store)
-      },
+      pages.projects(terms: ["Clone directory", "Worktrees", "Visor CLI"]) { ProjectSettingsView(store: self.store) },
     ]
 
     if let section = Self.section("github") {

@@ -72,16 +72,6 @@ struct SettingsPages {
   let voices: Resource<[SpeechVoice]>
   let logins: ModelLogins
 
-  var voiceSummary: String {
-    let engine = WhisperStore.shared.engine.title
-
-    if let name = voices.value?.first(where: { $0.id == app.dashboard?.speech?.voice })?.name, !name.isEmpty {
-      return "\(engine) · \(name)"
-    }
-
-    return engine
-  }
-
   private var defaultModel: ModelOption? {
     let provider = store.value(.provider)?.string
     let id = store.value(.model)?.string
@@ -95,80 +85,39 @@ struct SettingsPages {
     return off == 0 ? "" : "\(off) off"
   }
 
-  var ai: SettingsGroup {
-    SettingsGroup(
-      title: "AI",
-      rows: [
-        models, providers,
-        SettingsRow(
-          "Web search", "globe", value: WebProviders.search.label(store.value(.webSearchProvider)?.string),
-          terms: ["Reading web pages"] + (WebProviders.search.choices + WebProviders.fetch.choices).map(\.label)
-        ) {
-          WebSearchView(store: store)
-        },
-        SettingsRow(
-          "MCP servers", "server.rack", value: mcpServersOff, terms: ["Tools", "mcp.json", "Turn off"]
-        ) {
-          McpServersView(store: store)
-        },
-      ])
-  }
-
-  var models: SettingsRow {
+  func models(_ page: @escaping () -> some View) -> SettingsRow {
     SettingsRow(
       "Models", "brain", value: defaultModel?.shortName ?? "",
       terms: [
         "New chats start on", "Thinking", "Fast mode", "Prompt cache", "Summarize long chats early", "Commit messages",
-      ]
-    ) {
-      ModelsView(store: store)
-    }
+      ],
+      destination: page)
   }
 
-  var providers: SettingsRow {
+  func providers(_ page: @escaping () -> some View) -> SettingsRow {
     SettingsRow(
       "Model providers", "person.badge.key", value: logins.status.value.map { "\($0.connected.count)" } ?? "",
-      terms: ["Sign in", "Sign out", "Reconnect", "API key", "Providers"]
-    ) {
-      ModelProvidersView(logins: logins)
-    }
+      terms: ["Sign in", "Sign out", "Reconnect", "API key", "Providers"],
+      destination: page)
   }
 
-  var work: SettingsGroup { SettingsGroup(title: "Work", rows: [workflow, projects]) }
-
-  var workflow: SettingsRow {
+  func workflow(_ page: @escaping () -> some View) -> SettingsRow {
     SettingsRow(
       "Workflow", "point.topleft.down.to.point.bottomright.curvepath",
       value: store.value(.workflowDefaultMode)?.string?.capitalized ?? "",
-      terms: ["Stages", "Jira", "Pause automatic runs", "Spend cap", "Clean up chats"]
-    ) {
-      WorkflowView(store: store)
-    }
+      terms: ["Stages", "Jira", "Pause automatic runs", "Spend cap", "Clean up chats"],
+      destination: page)
   }
 
-  var projects: SettingsRow {
-    SettingsRow("Projects", "folder", value: "\(app.dashboard?.projects?.count ?? 0)") {
-      ProjectsView()
-    }
-  }
-
-  var home: SettingsRow {
+  func projects(terms: [String] = [], _ page: @escaping () -> some View) -> SettingsRow {
     SettingsRow(
-      "Home", "house", value: "\(app.homeCards.count) cards",
-      terms: ["Customize Home", "cards"]
-    ) {
-      CustomizeHomeView()
-    }
+      "Projects", "folder", value: "\(app.dashboard?.projects?.count ?? 0)", terms: terms, destination: page)
   }
 
-  var visor: [SettingsRow] { [calendars, errorReports, persona, memory, heartbeat, crons, connectors] }
-
-  var calendars: SettingsRow {
+  func calendars(_ page: @escaping () -> some View) -> SettingsRow {
     SettingsRow(
-      "Calendars", "calendar", terms: ["New events go to", "Hidden calendars", "Google", "Home Assistant"]
-    ) {
-      CalendarsView(store: store)
-    }
+      "Calendars", "calendar", terms: ["New events go to", "Hidden calendars", "Google", "Home Assistant"],
+      destination: page)
   }
 
   var errorReports: SettingsRow {
@@ -179,30 +128,8 @@ struct SettingsPages {
     }
   }
 
-  var persona: SettingsRow { SettingsRow("Persona", "person.text.rectangle") { PersonaView() } }
-
-  var memory: SettingsRow {
-    SettingsRow("Memory", "brain", terms: ["Entries", "Flagged", "Review on a schedule"]) { MemoryView() }
-  }
-
-  var heartbeat: SettingsRow {
-    SettingsRow("Heartbeat", "waveform.path.ecg", terms: ["Watch", "Recent checks"]) {
-      HeartbeatSettingsView()
-    }
-  }
-
-  var crons: SettingsRow {
-    SettingsRow("Crons", "clock.arrow.circlepath", value: "\(app.dashboard?.crons?.count ?? 0)") {
-      CronsView()
-    }
-  }
-
-  var connectors: SettingsRow {
-    SettingsRow(
-      "Connectors", "powerplug", terms: ["Home Assistant", "Home channel", "Beszel", "Jira"]
-    ) {
-      ConnectorsView()
-    }
+  func memory(_ page: @escaping () -> some View) -> SettingsRow {
+    SettingsRow("Memory", "brain", terms: ["Entries", "Flagged", "Review on a schedule"], destination: page)
   }
 
   var about: SettingsGroup {

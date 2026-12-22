@@ -1,7 +1,19 @@
 import SwiftUI
 import VisorKit
 
-struct HeartbeatStatusSection: View {
+struct HeartbeatSections: View {
+  let store: HeartbeatStore
+
+  var body: some View {
+    HeartbeatStatusSection(store: store)
+    HeartbeatWhenSection(store: store)
+    HeartbeatWatchSection(store: store)
+    HeartbeatInstructionsSection(store: store)
+    HeartbeatChecksSection(beats: store.saved?.beats ?? [])
+  }
+}
+
+private struct HeartbeatStatusSection: View {
   @Environment(AppModel.self) private var app
   let store: HeartbeatStore
 
@@ -56,7 +68,7 @@ struct HeartbeatStatusSection: View {
   }
 }
 
-struct HeartbeatWhenSection: View {
+private struct HeartbeatWhenSection: View {
   let store: HeartbeatStore
 
   var body: some View {
@@ -187,7 +199,7 @@ struct HeartbeatWindowRow: View {
   }
 }
 
-struct HeartbeatWatchSection: View {
+private struct HeartbeatWatchSection: View {
   let store: HeartbeatStore
 
   var body: some View {
@@ -218,7 +230,7 @@ struct HeartbeatWatchSection: View {
   }
 }
 
-struct HeartbeatInstructionsSection: View {
+private struct HeartbeatInstructionsSection: View {
   let store: HeartbeatStore
 
   var body: some View {
@@ -237,7 +249,7 @@ struct HeartbeatInstructionsSection: View {
   }
 }
 
-struct HeartbeatChecksSection: View {
+private struct HeartbeatChecksSection: View {
   let beats: [Heartbeat.Beat]
 
   var body: some View {

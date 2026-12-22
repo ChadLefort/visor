@@ -46,15 +46,7 @@ struct RouteScreen: View {
     case .newPage: SiteScreen(site: nil, layout: nil)
     case .editor(let directory, let path, let line): EditorScreen(directory: directory, path: path, line: line)
     case .terminal, .terminals, .rexTerminal: TerminalRouteScreen(route: route)
-    case .usage:
-      #if os(macOS)
-        UsagePage()
-      #else
-        UsageScreen()
-      #endif
-    #if os(macOS)
-      case .bot: BotPage()
-    #endif
+    case .usage: UsageScreen()
     }
   }
 }

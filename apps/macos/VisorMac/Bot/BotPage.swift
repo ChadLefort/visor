@@ -23,7 +23,7 @@ struct BotPage: View {
       Group {
         switch tab {
         case .crons: CronsView()
-        case .heartbeat: HeartbeatSettingsView()
+        case .heartbeat: HeartbeatSettingsView { HeartbeatSections(store: $0) }
         case .persona: PersonaView()
         case .voice: VoiceView()
         case .connectors: ConnectorsView()

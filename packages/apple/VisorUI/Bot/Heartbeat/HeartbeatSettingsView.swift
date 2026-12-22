@@ -1,18 +1,15 @@
 import SwiftUI
 import VisorKit
 
-struct HeartbeatSettingsView: View {
+struct HeartbeatSettingsView<Sections: View>: View {
+  @ViewBuilder let sections: (HeartbeatStore) -> Sections
   @Environment(AppModel.self) private var app
   @State private var store = HeartbeatStore()
 
   var body: some View {
     SettingsList {
       if store.saved != nil {
-        HeartbeatStatusSection(store: store)
-        HeartbeatWhenSection(store: store)
-        HeartbeatWatchSection(store: store)
-        HeartbeatInstructionsSection(store: store)
-        HeartbeatChecksSection(beats: store.saved?.beats ?? [])
+        sections(store)
       } else if store.read.loading {
         GhostSections(label: "Loading the heartbeat", rows: [2, 3, 2])
       }
