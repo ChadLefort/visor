@@ -90,10 +90,12 @@ A VM you made by running `devvm` in the project's folder is different. It works 
 
 ### Get the work back
 
-Commits stay in the VM until you bring them back.
+Commits stay in the VM until you bring them back. Choose **Bring commits back** in the chat's Git panel. In the terminal chat, it's in the Git section under **More**. Changes that aren't committed in the VM stay there.
 
-- **A worktree with its own VM.** Remove its last chat. Visor brings the commits to that worktree's branch on your computer, then deletes the VM and the worktree. It refuses while the VM or the worktree on your computer has changes that aren't committed, and it keeps a worktree that another chat on your computer uses.
-- **A project's VM.** Run `devvm clone fetch` in the project's folder. It lists the branches it brought, such as `devvm/main`, and `git merge` with one of those names brings it into yours. If another VM took the name `devvm` first, the names start with `devvm-` and the folder instead.
+- **A worktree with its own VM.** The commits go onto that worktree's branch on your computer. Visor refuses if files there aren't committed. If the branch has commits the VM doesn't, Visor leaves it alone and names the branch that holds the VM's commits, so you can merge them yourself.
+- **A project's VM.** Visor lists the branches that have new commits, such as `devvm/main`, and doesn't touch your own. `git merge` with one of those names brings it into yours. If another VM took the name `devvm` first, the names start with `devvm-` and the folder instead.
+
+Removing the last chat of a worktree with its own VM also brings its commits back, then deletes the VM and the worktree. It refuses while the VM or the worktree on your computer has changes that aren't committed, and it keeps a worktree that another chat on your computer uses.
 
 Pushing from inside a VM needs a login you give devvm. See [what a VM doesn't protect](#what-a-vm-doesnt-protect).
 
@@ -101,7 +103,9 @@ Pushing from inside a VM needs a login you give devvm. See [what a VM doesn't pr
 
 A VM keeps running until you stop it with `devvm stop` in its folder. Its chats then say the VM is stopped. Choose **Start the VM** there, or send a message if the chat is still open. Archiving or snoozing one of its chats starts the VM too.
 
-A project's VM stays when you remove its chats. `devvm ls` lists every VM, and `devvm rm` in a VM's folder deletes it, after asking about work you haven't brought back. The VM's chats keep their messages inside it, so they go too. [Chat cleanup](/docs/settings/settings/#chat-cleanup) leaves VM chats alone.
+A project's VM stays when you remove its chats. To delete it, open **Edit project** from the project's menu and choose **Delete VM** under **Runs in**. The VM's chats keep their messages inside it, so they go too, and the project runs on your computer again. If other projects use the VM, Visor names them first. Visor refuses while a VM with its own copy has uncommitted changes, or commits you haven't brought back. **Bring commits back** is there too.
+
+`devvm ls` lists every VM, and `devvm rm` in a VM's folder deletes it from a terminal. [Chat cleanup](/docs/settings/settings/#chat-cleanup) leaves VM chats alone.
 
 ### Visor's copy in the VM
 
@@ -190,4 +194,4 @@ devvm remembers the choice when the VM restarts. With the locks off, an agent in
 - A VM that shares a folder can read and write all of it. One for `~/development` can change every repository there, Git hooks included. A chat's VM with its own copy can't.
 - A VM reaches whatever its network tier allows, so an agent in it can send what it reads to those hosts.
 - A VM has only the logins you give devvm, such as a coding agent's login or a [secret](https://devvm.dev/docs/cli/devvm_secret/) like a GitHub token. Without a secret, `git push`, `gh`, `npm publish` and `ssh` from inside fail as if you never signed in.
-- Installing packages is the one time Visor passes a login in. When the project's `.npmrc` or `.yarnrc.yml` names a private registry, the VM gets your login for that registry while Visor installs, and Visor deletes it afterwards. For GitHub Packages that's `gh`'s token. The project's install scripts can read it then, as they can when you install on your computer.
+- Installing packages is the one time Visor lets a VM use a login of yours. When the project's `.npmrc` or `.yarnrc.yml` names a private registry, Visor saves your login for it as a devvm secret, which devvm keeps on your computer (in the Keychain on a Mac), and deletes it once the packages are installed. For GitHub Packages that's `gh`'s token. The VM only gets a placeholder, and devvm swaps in the login as requests leave for that registry. Until the install ends, the project's install scripts can read from the registry as you, but they can't read the login or publish with it. A registry on a port other than 443 gets no login, because devvm can't send one there.

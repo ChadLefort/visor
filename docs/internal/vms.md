@@ -20,6 +20,8 @@ One devvm VM belongs to one folder. A chat's VM belongs to its project's folder,
 3. `middleware.ts` and `requests.ts` pass on requests that name a VM's chat or directory. `forward.ts` sends them through the tunnel.
 4. `follow.ts` reads the VM's own chat list and keeps a copy in `vm-visors/chats.json`, so chats stay listed while their VM is stopped. At startup, and when a tunnel drops, it reconnects to running VMs that have open chats.
 5. `removal.ts` removes a chat. With the last chat of a worktree made for a VM, it brings the commits back to the worktree's branch, then deletes the VM and the worktree. It refuses while files in the VM or in the worktree here aren't committed, and keeps a worktree that a chat here still uses.
+6. `bring-back.ts` fetches a VM's commits when asked. It fast-forwards a worktree's branch, and only names the branches of a project's own checkout.
+7. `deletion.ts` deletes a VM from Edit project. devvm checks the clone for commits that weren't fetched, but not the worktrees beside it, so Visor asks the VM's own Visor about uncommitted files in all of them first.
 
 Acting on a chat (a message, an answer, archive, snooze) or pressing **Start the VM** starts a stopped VM. Looking at a chat doesn't.
 
@@ -30,6 +32,12 @@ The VM's Visor never cleans up old chats, because it doesn't know what the owner
 ## A cron or worktree in a VM
 
 These edit files here and run only commands in the VM, so they need a VM that shares its folder. `visor vm exec` refuses a VM with its own copy. A sandboxed cron checks its VM before each run, because someone can replace a VM after they saved the cron.
+
+## Registry logins
+
+`registry-logins.ts` in `packages/cli-shared/src/managed/vms` gives an install in a VM devvm's placeholders instead of the owner's registry logins. `withVmLogins` saves each login as a devvm secret named `visor-login-<workspace>-<number>`, for its registry's host and for `GET` and `HEAD` only, and deletes it after the install. A new install sets the login again, so a changed one is never stale. If Visor is killed halfway, the next install in that workspace or deleting the VM takes the leftover secret away.
+
+devvm fills the placeholder in inside `Bearer` and `Basic` headers, which npm, pnpm, Yarn and Bun were checked to send. Dev containers have no such proxy, so they still get the login itself.
 
 ## Paths
 
