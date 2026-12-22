@@ -181,6 +181,10 @@ private final class ChromeView: NSView {
 
     center.addObserver(self, selector: #selector(reposition), name: NSWindow.didResizeNotification, object: window)
     center.addObserver(
+      self, selector: #selector(reposition), name: NSWindow.didEnterFullScreenNotification, object: window)
+    center.addObserver(
+      self, selector: #selector(reposition), name: NSWindow.didBecomeKeyNotification, object: window)
+    center.addObserver(
       self, selector: #selector(reposition), name: NSWindow.willExitFullScreenNotification, object: window)
     center.addObserver(
       self, selector: #selector(reposition), name: NSWindow.didExitFullScreenNotification, object: window)
@@ -281,7 +285,9 @@ private final class ChromeView: NSView {
 
     for split in splits.allObjects where split.window === window { Self.hideSeams(of: split) }
 
-    guard sidebar, !window.styleMask.contains(.fullScreen) else { return }
+    if window.styleMask.contains(.fullScreen) { return Self.clearSidebarBar(in: window) }
+
+    guard sidebar else { return }
 
     let buttons = WindowLights.buttons(in: window)
 
@@ -330,6 +336,25 @@ private final class ChromeView: NSView {
     return keys.contains { $0 != SidebarSlide.lightsAnimationKey }
   }
 
+  // oxlint-disable-next-line visor/comments -- AppKit moves the title bar into a window over this one in full screen
+  /// Full screen moves the title bar into a window over this one, and that window's content view paints a solid
+  /// layer of its own over the sidebar's column, which covers the sidebar's top row.
+  private static func clearSidebarBar(in window: NSWindow) {
+    guard let bar = WindowLights.buttons(in: window).first?.superview?.superview?.superview, bar.window !== window
+    else { return }
+
+    if !bar.subviews.contains(where: { $0 is ClicksThrough }) {
+      bar.addSubview(ClicksThrough(to: window, filling: bar), positioned: .below, relativeTo: nil)
+    }
+
+    CATransaction.begin()
+    CATransaction.setDisableActions(true)
+
+    for strip in bar.layer?.sublayers ?? [] where strip.delegate === bar { strip.opacity = 0 }
+
+    CATransaction.commit()
+  }
+
   // oxlint-disable-next-line visor/comments -- NSSplitView draws column seams
   /// AppKit draws a hairline and a shadow where each column of a split view meets the next.
   private static func hideSeams(of split: NSSplitView) {
@@ -362,4 +387,44 @@ private final class ChromeView: NSView {
   }
 
   private static let seams: Set<String> = ["NSSplitDividerView", "_NSSplitViewShadowView"]
+}
+
+// oxlint-disable-next-line visor/comments -- the full screen title bar window takes clicks meant for the page under it
+/// The title bar's own window lies over the page in full screen and takes every click in its strip, so the ones that
+/// land between its toolbar items go on to the page.
+private final class ClicksThrough: NSView {
+  private weak var page: NSWindow?
+
+  init(to page: NSWindow, filling bar: NSView) {
+    self.page = page
+    super.init(frame: bar.bounds)
+    autoresizingMask = [.width, .height]
+  }
+
+  @available(*, unavailable)
+  required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+  override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+  override func mouseDown(with event: NSEvent) { pass(event) }
+
+  override func mouseDragged(with event: NSEvent) { pass(event) }
+
+  override func mouseUp(with event: NSEvent) { pass(event) }
+
+  override func rightMouseDown(with event: NSEvent) { pass(event) }
+
+  override func rightMouseUp(with event: NSEvent) { pass(event) }
+
+  private func pass(_ event: NSEvent) {
+    guard let page, let window else { return }
+
+    let place = page.convertPoint(fromScreen: window.convertPoint(toScreen: event.locationInWindow))
+    let passed = NSEvent.mouseEvent(
+      with: event.type, location: place, modifierFlags: event.modifierFlags, timestamp: event.timestamp,
+      windowNumber: page.windowNumber, context: nil, eventNumber: event.eventNumber, clickCount: event.clickCount,
+      pressure: event.pressure)
+
+    if let passed { page.sendEvent(passed) }
+  }
 }

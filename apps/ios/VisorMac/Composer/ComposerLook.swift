@@ -32,6 +32,11 @@ enum ComposerLook {
   static func chipName(_ model: ModelOption) -> String { model.name }
   static let send = CGSize(width: 30, height: 30)
   static let slimCard = EdgeInsets(top: Space.xs, leading: card.leading, bottom: Space.xs, trailing: Space.xs)
+  static let slimField: EdgeInsets = {
+    let spare = (control.height - NSLayoutManager().defaultLineHeight(for: ComposerText.platformFont)) / 2
+
+    return EdgeInsets(top: spare, leading: 0, bottom: spare, trailing: 0)
+  }()
   static let restsSlim = true
   static var opening: Animation { DeskMotion.panel() }
   static let clipsInTray = true
