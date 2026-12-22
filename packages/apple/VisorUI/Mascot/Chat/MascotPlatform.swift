@@ -6,16 +6,6 @@ import SwiftUI
   import AppKit
 #endif
 
-extension View {
-  func closesOnEscape() -> some View {
-    #if canImport(UIKit)
-      self
-    #else
-      keyboardShortcut(.cancelAction)
-    #endif
-  }
-}
-
 extension AppModel {
   func dropFieldFocus() {
     #if canImport(UIKit)

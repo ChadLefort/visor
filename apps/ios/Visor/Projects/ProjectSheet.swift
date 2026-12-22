@@ -19,7 +19,7 @@ struct ProjectSheet: View {
       Form {
         Section {
           TextField("Project name", text: $edit.name)
-            .capitalizesWords()
+            .textInputAutocapitalization(.words)
             .submitLabel(.done)
         } header: {
           Text("Name")

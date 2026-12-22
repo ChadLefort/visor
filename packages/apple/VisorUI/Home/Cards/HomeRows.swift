@@ -2,10 +2,6 @@ import SwiftUI
 import VisorKit
 
 extension Dashboard {
-  var openTodos: [OwnerTodo] {
-    (todos ?? []).filter { !$0.done }.sorted { ($0.due ?? .distantFuture) < ($1.due ?? .distantFuture) }
-  }
-
   var nextCrons: [Cron] {
     (crons ?? []).filter { $0.isEnabled && ($0.nextRun ?? .distantPast) > .now }
       .sorted { ($0.nextRunAt ?? "") < ($1.nextRunAt ?? "") }

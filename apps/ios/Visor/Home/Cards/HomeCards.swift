@@ -520,3 +520,9 @@ struct ContainersCard: View {
     }
   }
 }
+
+extension Dashboard {
+  var openTodos: [OwnerTodo] {
+    (todos ?? []).filter { !$0.done }.sorted { ($0.due ?? .distantFuture) < ($1.due ?? .distantFuture) }
+  }
+}

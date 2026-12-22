@@ -157,14 +157,6 @@ extension UsageSeries {
   }
 }
 
-#if DEBUG
-  extension UsageCard {
-    // oxlint-disable-next-line visor/comments -- launch argument read by the screenshot capture scripts
-    /// For screenshots: `-usageProvider anthropic` opens that provider's page.
-    static var providerAtLaunch: String? { UserDefaults.standard.string(forKey: "usageProvider") }
-  }
-#endif
-
 struct HomeUsageLimit {
   let provider: String
   let label: String

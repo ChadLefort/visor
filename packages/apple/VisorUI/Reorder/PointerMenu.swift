@@ -25,13 +25,3 @@ extension View {
     #endif
   }
 }
-
-struct PointerItems<Items: View>: View {
-  @ViewBuilder let items: Items
-
-  var body: some View {
-    #if !canImport(UIKit)
-      items
-    #endif
-  }
-}

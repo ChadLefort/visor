@@ -31,15 +31,6 @@ struct CronsView: View {
             }
             .contextMenu {
               CronRunButton(cron: cron)
-
-              PointerItems {
-                Button("Edit", systemImage: "pencil") { editing = cron }
-                Button(enabled.wrappedValue ? "Turn off" : "Turn on", systemImage: "power") {
-                  enabled.wrappedValue.toggle()
-                }
-                Divider()
-                Button("Delete", systemImage: "trash", role: .destructive) { deleting = cron }
-              }
             }
             .cronDeletion(cron, isPresented: $deleting.presents(cron))
         }

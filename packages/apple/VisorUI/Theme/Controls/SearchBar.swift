@@ -100,22 +100,6 @@ extension View {
 
     return pinnedBar(.top) { VStack(alignment: .leading, spacing: 6) { content } }
   }
-
-  func searchInBar(
-    _ prompt: String, text: Binding<String>, identifier: String = "search", enabled: Bool = true
-  )
-    -> some View
-  {
-    searchInBar(text: text, enabled: enabled) { SearchField(prompt, text: text, identifier: identifier) }
-  }
-
-  func searchInBar<Field: View>(
-    text: Binding<String>, enabled: Bool = true, @ViewBuilder field: @escaping () -> Field
-  )
-    -> some View
-  {
-    modifier(SearchInBar(text: text, enabled: enabled, field: field))
-  }
 }
 
 extension EnvironmentValues {

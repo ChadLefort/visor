@@ -45,26 +45,7 @@ struct GhostSections: View {
   }
 }
 
-struct GhostCardSections: View {
-  let label: String
-  let rows: [Int]
-
-  var body: some View {
-    ForEach(rows.indices, id: \.self) { section in
-      let offset = rows.prefix(section).reduce(0, +)
-
-      GhostTitle(section: section, wave: offset).cardTitle()
-
-      SwipeCard(inset: 16) {
-        ForEach(offset..<offset + rows[section], id: \.self) { index in
-          GhostLines(index: index).ghostRow(index, label: label).cardRowSurface()
-        }
-      }
-    }
-  }
-}
-
-private struct GhostTitle: View {
+struct GhostTitle: View {
   let section: Int
   let wave: Int
 
@@ -73,7 +54,7 @@ private struct GhostTitle: View {
   }
 }
 
-private struct GhostLines: View {
+struct GhostLines: View {
   let index: Int
 
   var body: some View {

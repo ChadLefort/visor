@@ -18,7 +18,6 @@ struct MascotView: View {
           .labelStyle(.iconOnly)
           .frame(width: 44, height: 44)
           .controlGlass(in: .circle)
-          .closesOnEscape()
 
         Spacer()
 

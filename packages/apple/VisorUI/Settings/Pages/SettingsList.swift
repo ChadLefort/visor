@@ -25,15 +25,3 @@ struct SettingsList<Content: View>: View {
     }
   }
 #endif
-
-extension View {
-  // oxlint-disable-next-line visor/comments -- macOS Form shows a field's title as its label
-  /// A Mac form shows a field's title as a label beside it.
-  func besideRowLabel() -> some View {
-    #if canImport(UIKit)
-      self
-    #else
-      labelsHidden()
-    #endif
-  }
-}

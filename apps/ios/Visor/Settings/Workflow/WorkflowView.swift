@@ -21,7 +21,6 @@ struct WorkflowView: View {
           Text("Auto").tag(WorkflowMode.auto)
         }
         .segmentedTabs(store.value(.workflowDefaultMode))
-        .besideRowLabel()
         .listRowBackground(Color.clear)
       } header: {
         Text("New work starts in")
@@ -115,7 +114,6 @@ struct AutomaticRunsSection: View {
         TextField("No cap", value: cap, format: .currency(code: "USD"), prompt: Text("No cap"))
           .keyboardKeys(.decimalPad)
           .multilineTextAlignment(.trailing)
-          .besideRowLabel()
       }
     } header: {
       Text("Automatic runs")
@@ -164,7 +162,6 @@ struct ChatCleanupSection: View {
       )
       .keyboardKeys(.numberPad)
       .multilineTextAlignment(.trailing)
-      .besideRowLabel()
     }
   }
 }
