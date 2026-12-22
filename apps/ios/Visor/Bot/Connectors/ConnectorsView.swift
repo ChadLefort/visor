@@ -25,7 +25,7 @@ struct ConnectorsView: View {
       JiraSection()
 
       Section {
-        ForEach(Connector.allCases) { ConnectorStatusRow(connector: $0) }
+        ForEach([Connector.google, .immich, .vault]) { ConnectorStatusRow(connector: $0) }
       } footer: {
         Text("Set these up on the desktop.")
       }

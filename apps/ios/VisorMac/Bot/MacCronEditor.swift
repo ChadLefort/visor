@@ -9,14 +9,18 @@ struct MacCronEditor: View {
   @State private var saving = false
   @State private var saveError: String?
   @State private var confirmingDelete = false
-  @State private var pickingModel = false
   @State private var discord = Resource<DiscordSettings>()
   @State private var size = Self.size(in: NSApp.keyWindow ?? PaneWindows.main)
   @FocusState private var nameFocused: Bool
 
-  init(cron: Cron?) {
+  init(cron: Cron?, template: CronTemplate? = nil) {
     self.cron = cron
-    _draft = State(initialValue: CronDraft(cron))
+    _draft = State(initialValue: template.map { CronDraft($0) } ?? CronDraft(cron))
+  }
+
+  init(scheduling item: ScheduledItem) {
+    cron = nil
+    _draft = State(initialValue: CronDraft(item))
   }
 
   var body: some View {
@@ -38,9 +42,7 @@ struct MacCronEditor: View {
     .background(Palette.panel)
     .overlay { MarkdownFocusLayer() }
     .task {
-      async let loadDiscord: Void = discord.load(app.client) { try await $0.discord() }
-      async let loadModels: Void = loadCatalog()
-      _ = await (loadDiscord, loadModels)
+      await discord.load(app.client) { try await $0.discord() }
     }
     .onAppear {
       if cron == nil { nameFocused = true }
@@ -54,7 +56,7 @@ struct MacCronEditor: View {
     return CGSize(width: min(max(room.width - 160, 980), 1280), height: min(max(room.height - 100, 640), 1120))
   }
 
-  private var hasContext: Bool { cron?.stored["context"]?.object != nil }
+  private var hasContext: Bool { draft.context != nil }
 
   private var title: String {
     if hasContext { return cron == nil ? "Schedule an agent" : "Edit schedule" }
@@ -69,7 +71,7 @@ struct MacCronEditor: View {
   private var leftColumn: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: Space.lg) {
-        if let context = cron?.stored["context"]?.object {
+        if let context = draft.context {
           MacCronContextSection(context: context)
         }
 
@@ -77,7 +79,11 @@ struct MacCronEditor: View {
         promptField
         projectField
         scriptFields
-        modelFields
+        MacModelField(
+          model: $draft.model, fast: $draft.fast, purpose: "For this cron", chosen: "Each run starts on this model.",
+          fallback: "Runs use your default model."
+        )
+        .disabled(saving)
       }
       .padding(Space.xl)
       .frame(maxWidth: .infinity, alignment: .leading)
@@ -96,7 +102,7 @@ struct MacCronEditor: View {
         .boardField()
         .disabled(saving)
         .onChange(of: draft.name) { _, next in
-          if next.count > 100 { draft.name = String(next.prefix(100)) }
+          if next.count > CronDraft.maxName { draft.name = String(next.prefix(CronDraft.maxName)) }
         }
     }
   }
@@ -193,114 +199,6 @@ struct MacCronEditor: View {
     }
   }
 
-  private var modelFields: some View {
-    VStack(alignment: .leading, spacing: Space.md) {
-      HStack(alignment: .top, spacing: Space.md) {
-        VStack(alignment: .leading, spacing: Space.xs) {
-          fieldLabel("Model")
-
-          Button {
-            pickingModel = true
-          } label: {
-            PopUpLabel {
-              if let model = draft.model {
-                ProviderMark(provider: model.provider, size: 15)
-              } else {
-                Image(systemName: "cpu")
-                  .font(.system(size: 13))
-                  .foregroundStyle(Palette.muted)
-              }
-              Text(modelName)
-              Spacer(minLength: Space.xs)
-            }
-          }
-          .buttonStyle(.plain)
-          .disabled(saving)
-          .accessibilityLabel("Model")
-          .anchoredPopover(isPresented: $pickingModel, arrowEdge: .bottom) {
-            ModelPopover(
-              title: "Model",
-              context: .defaults,
-              purpose: "For this cron",
-              current: chosenOption,
-              selectedReference: draft.model?.reference,
-              pick: { draft.choose($0) },
-              unset: ModelUnset(name: "Use default model", chosen: draft.model == nil) { draft.model = nil },
-              showsManageLink: false
-            )
-          }
-
-          Text(draft.model == nil ? "Runs use your default model." : "Each run starts on this model.")
-            .font(.system(size: 12.5))
-            .foregroundStyle(Palette.muted)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-
-        if let option = chosenOption, draft.model != nil, !option.thinkingLevels.isEmpty {
-          VStack(alignment: .leading, spacing: Space.xs) {
-            fieldLabel("Thinking")
-
-            Menu {
-              Picker("Thinking", selection: thinkingBinding(option)) {
-                ForEach(option.thinkingLevels, id: \.self) { level in
-                  Text(level.rawValue).tag(level)
-                }
-              }
-              .pickerStyle(.inline)
-              .labelsHidden()
-            } label: {
-              PopUpLabel {
-                Text(draft.thinking.rawValue)
-                Spacer(minLength: Space.xs)
-              }
-            }
-            .menuStyle(.button)
-            .buttonStyle(.plain)
-            .menuIndicator(.hidden)
-            .disabled(saving)
-            .accessibilityLabel("Thinking")
-          }
-          .frame(width: 170, alignment: .leading)
-        }
-      }
-
-      fastModeRow
-    }
-  }
-
-  private var fastModeRow: some View {
-    let without = chosenOption.flatMap { $0.fast == true ? nil : $0.name }
-    let unavailable = without != nil
-
-    return HStack(alignment: .center, spacing: Space.md) {
-      VStack(alignment: .leading, spacing: 2) {
-        Text("Fast mode")
-          .font(.system(size: 13.5, weight: .medium))
-          .foregroundStyle(unavailable ? Palette.muted : Palette.text)
-
-        Text(
-          without.map { "\($0) has no fast mode." }
-            ?? "Answers sooner for about twice the usage, on models that have it."
-        )
-        .font(.system(size: 12.5))
-        .foregroundStyle(Palette.muted)
-      }
-
-      Spacer(minLength: Space.md)
-
-      Toggle(
-        "Fast mode",
-        isOn: Binding(
-          get: { draft.fast && !unavailable },
-          set: { draft.fast = $0 }
-        )
-      )
-      .labelsHidden()
-      .toggleStyle(BoardSwitchStyle())
-      .disabled(saving || unavailable)
-    }
-  }
-
   private var footer: some View {
     HStack(spacing: Space.md) {
       if let cron {
@@ -358,27 +256,6 @@ struct MacCronEditor: View {
     return scripts.names.contains(chosen) ? chosen : "\(chosen) (missing)"
   }
 
-  private var chosenOption: ModelOption? {
-    app.catalog.models.first { $0.provider == draft.model?.provider && $0.id == draft.model?.modelId }
-  }
-
-  private var modelName: String {
-    guard let model = draft.model else { return "Use default model" }
-
-    return chosenOption?.name ?? model.modelId
-  }
-
-  private func thinkingBinding(_ option: ModelOption) -> Binding<ThinkingLevel> {
-    Binding(
-      get: { draft.thinking },
-      set: { draft.choose(option, thinking: $0) }
-    )
-  }
-
-  private func loadCatalog() async {
-    if app.catalog.models.isEmpty { await app.catalog.load() }
-  }
-
   private func save() {
     guard problem == nil, !saving else { return }
 
@@ -407,7 +284,9 @@ struct MacCronEditor: View {
 }
 
 private struct MacCronContextSection: View {
+  @Environment(AppModel.self) private var app
   let context: [String: JSONValue]
+  @State private var titles = Resource<[String: String]>()
 
   var body: some View {
     let todos = strings("todoIds")
@@ -422,16 +301,25 @@ private struct MacCronContextSection: View {
 
         VStack(alignment: .leading, spacing: 4) {
           ForEach(todos, id: \.self) { id in
-            Label(id, systemImage: "checklist").font(.system(size: 12.5)).foregroundStyle(Palette.muted)
+            row(OwnerTodo.linked(app.dashboard?.todos ?? [], id)?.title ?? "Todo unavailable", "checklist")
           }
 
           ForEach(events, id: \.self) { id in
-            Label(id, systemImage: "calendar").font(.system(size: 12.5)).foregroundStyle(Palette.muted)
+            row(titles.value.map { $0[id] ?? "Event unavailable" } ?? "…", "calendar")
           }
 
           ForEach(chats, id: \.self) { key in
-            Label(key, systemImage: "bubble.left").font(.system(size: 12.5)).foregroundStyle(Palette.muted)
+            row(app.conversation(key)?.summary ?? "Conversation unavailable", "bubble.left")
           }
+        }
+      }
+      .task {
+        await titles.load(app.client) { client in
+          var found: [String: String] = [:]
+
+          for id in events { found[id] = try? await client.event(id).title }
+
+          return found
         }
       }
       .padding(Space.md)
@@ -441,6 +329,10 @@ private struct MacCronContextSection: View {
         RoundedRectangle(cornerRadius: Space.sm, style: .continuous).strokeBorder(Palette.borderSubtle)
       }
     }
+  }
+
+  private func row(_ title: String, _ symbol: String) -> some View {
+    Label(title, systemImage: symbol).font(.system(size: 12.5)).foregroundStyle(Palette.muted).lineLimit(1)
   }
 
   private func strings(_ key: String) -> [String] {

@@ -42,7 +42,7 @@ extension AppModel {
       item.snoozed == nil
         ? snoozeAction(item.key)
         : requesting(
-          ConversationAction.Ids.unsnooze, "Unsnooze", symbol: "alarm.waves.left.and.right",
+          ConversationAction.Ids.unsnooze, "Unsnooze", symbol: "alarm.slash",
           .snooze(item.key, until: nil)),
     ]
 

@@ -13,6 +13,19 @@ private func cron(_ fields: String) throws -> Cron {
   return try JSONDecoder().decode(Cron.self, from: Data(json.utf8))
 }
 
+@Test func aCronSaysWhereItRunsAndWhoItTells() throws {
+  let schedule = #","schedule":{"kind":"weekly","days":[1],"times":["07:00"]}"#
+  let plain = try cron(schedule)
+  let busy = try cron(
+    schedule
+      + #","project":"/code/turret-calibration","script":"check.ts","discord":true,"sandboxed":true,"vm":"/vm/lab""#)
+
+  #expect(plain.notes.isEmpty)
+  #expect(busy.notes.map(\.text) == ["turret-calibration", "check.ts", "Posts to Discord", "Runs in VM lab"])
+  #expect(try cron(schedule + #","sandboxed":true"#).notes.map(\.text) == ["Needs a VM to run commands"])
+  #expect(try cron(schedule + #","discord":true,"discordDm":true"#).notes.map(\.text) == ["DMs you on Discord"])
+}
+
 @Test func anEditSendsBackTheCronWithoutWhatOnlyTheServerSets() throws {
   let briefing = try cron(
     #","schedule":{"kind":"weekly","days":[1,2,3,4,5],"times":["07:00"]},"model":{"provider":"anthropic","modelId":"m"},"#
@@ -246,4 +259,20 @@ private func namesAndJudgesRunsAsTheWebDoes(_ test: RunCase) {
   draft.removeTime(at: 0)
   draft.removeTime(at: 0)
   #expect(draft.times == ["09:00"])
+}
+
+@Test func aSuggestedCronIsCreatedAsItIsShown() throws {
+  let briefing = try #require(CronTemplate.all.first { $0.name == "Morning briefing" })
+  let body = CronDraft(briefing, discord: .channel).body(for: nil)
+
+  #expect(briefing.summary == "Weekdays at 7:00 AM")
+  #expect(body["prompt"] == .string(briefing.prompt))
+  #expect(body["enabled"] == .bool(true))
+  #expect(body["discord"] == .bool(true))
+  #expect(
+    body["schedule"]
+      == .object([
+        "kind": .string("weekly"), "days": .array([1, 2, 3, 4, 5].map(JSONValue.number)),
+        "times": .array([.string("07:00")]),
+      ]))
 }

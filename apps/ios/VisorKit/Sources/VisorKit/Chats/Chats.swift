@@ -358,9 +358,13 @@ extension VisorClient {
         ?? ["key": JSONValue.string(key), "seconds": .null])
   }
 
-  public func pin(_ key: String, _ pinned: Bool) async throws {
-    try await send(
-      "/api/pins", ["pin": JSONValue.object(["kind": .string("item"), "key": .string(key)]), "pinned": .bool(pinned)])
+  public func pin(_ id: String, _ pinned: Bool) async throws {
+    nonisolated struct Change: Encodable {
+      let pin: Dashboard.Pin
+      let pinned: Bool
+    }
+
+    try await send("/api/pins", Change(pin: Dashboard.Pin(id: id), pinned: pinned))
   }
 
   public func dismissNeed(_ dismissal: JSONValue) async throws {

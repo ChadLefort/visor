@@ -16,6 +16,7 @@ public struct CronDraft: Sendable, Hashable {
   public static var minuteRange: ClosedRange<Int> { Contract.shared.crons.minutes.range }
   public static var hourRange: ClosedRange<Int> { Contract.shared.crons.hours.range }
   public static var monthDayRange: ClosedRange<Int> { Contract.shared.crons.monthDays.range }
+  public static var maxName: Int { Contract.shared.crons.maxName }
   public static var maxTimes: Int { Contract.shared.crons.maxTimes }
   public static var scriptMinutesRange: ClosedRange<Int> { Contract.shared.crons.scriptMinutes.range }
   public static var defaultScriptMinutes: Int { Contract.shared.crons.scriptMinutes.default }
@@ -23,13 +24,12 @@ public struct CronDraft: Sendable, Hashable {
   static var discordTargets: [String: [String: Bool]] { Contract.shared.crons.discordTargets }
   static var discordFlags: Set<String> { Set(discordTargets.values.flatMap(\.keys)) }
 
-  public var thinking: ThinkingLevel { model?.thinking ?? Contract.shared.cronThinkingLevel }
+  public static var defaultThinking: ThinkingLevel { Contract.shared.cronThinkingLevel }
+
+  public var thinking: ThinkingLevel { model?.thinking ?? Self.defaultThinking }
 
   public mutating func choose(_ option: ModelOption, thinking wanted: ThinkingLevel? = nil) {
-    let level = wanted ?? thinking
-
-    model = ChosenModel(
-      option, thinking: option.thinkingLevels.contains(level) ? level : Contract.shared.cronThinkingLevel)
+    model = ChosenModel(option, wanting: wanted ?? thinking)
   }
 
   public var name = ""
@@ -52,6 +52,7 @@ public struct CronDraft: Sendable, Hashable {
   public var fast = false
   public var sandboxed = false
   public var vm: String?
+  public private(set) var context: [String: JSONValue]?
   public let timeZone: String
   public let editsSchedule: Bool
 
@@ -89,10 +90,35 @@ public struct CronDraft: Sendable, Hashable {
     fast = cron.stored["fast"]?.bool == true
     sandboxed = cron.stored["sandboxed"]?.bool == true
     vm = cron.stored["vm"]?.string
+    context = cron.stored["context"]?.object
 
     discord = Discord.allCases.first { Self.stores(cron.stored, target: $0) } ?? .off
 
-    switch cron.schedule {
+    use(cron.schedule)
+  }
+
+  public init(_ template: CronTemplate, discord: Discord = .off) {
+    self.init(nil)
+
+    name = template.name
+    prompt = template.prompt
+    self.discord = discord
+    use(CronSchedule(template.schedule))
+  }
+
+  public init(_ item: ScheduledItem, now: Date = .now) {
+    self.init(nil, now: now, zone: item.zone)
+
+    name = String(item.name.prefix(Self.maxName))
+    context = item.context
+    enabled = false
+    kind = .once
+
+    if let due = item.at { at = Self.wallClock(due, calendar: Self.calendar(timeZone) ?? .current) }
+  }
+
+  private mutating func use(_ schedule: CronSchedule?) {
+    switch schedule {
     case .once(let at):
       kind = .once
       self.at = at
@@ -152,6 +178,7 @@ public struct CronDraft: Sendable, Hashable {
     body["prompt"] = .string(prompt)
     body["enabled"] = .bool(enabled)
     body["project"] = project.map(JSONValue.string)
+    body["context"] = context.map(JSONValue.object)
 
     for flag in Self.discordFlags { body[flag] = nil }
 
@@ -231,6 +258,7 @@ struct CronLimits: Decodable, Sendable {
     let unit: CronSchedule.Unit
   }
 
+  let maxName: Int
   let maxTimes: Int
   let minutes: Bounds
   let hours: Bounds
@@ -242,4 +270,5 @@ struct CronLimits: Decodable, Sendable {
   let editFields: [String]
   let runLabels: [String: String]
   let skippedWithReason: String
+  let templates: [CronTemplate]
 }

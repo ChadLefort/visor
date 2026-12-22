@@ -8,6 +8,8 @@ extension Project {
     return tone == ProjectGroups.tone(nil) ? nil : Palette.named(tone)
   }
 
+  var hasIcon: Bool { (icon ?? "auto") != "auto" || iconVersion != nil }
+
   var rowBackground: Color { tint.map { Palette.panel.mix(with: $0, by: 0.08) } ?? Palette.panel }
 }
 

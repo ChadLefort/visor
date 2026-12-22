@@ -76,6 +76,10 @@ extension HeartbeatStore {
     setWindows(next)
   }
 
+  var days: Set<Int> { value(.days)?.array.map { Set($0.compactMap(\.number).map(Int.init)) } ?? Set(0...6) }
+
+  func setDays(_ days: Set<Int>) { stage(.days, .array(days.sorted().map { .number(Double($0)) })) }
+
   var sources: [String] { value(.sources)?.array?.compactMap(\.string) ?? [] }
 
   func minutes(_ key: HeartbeatSetting, fallback: Int) -> Int { value(key)?.number.map(Int.init) ?? fallback }

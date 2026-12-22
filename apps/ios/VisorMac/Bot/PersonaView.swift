@@ -14,18 +14,18 @@ struct PersonaView: View {
 
   var body: some View {
     SettingsList {
+      BotHeading(
+        title: "Persona",
+        about:
+          "Who Visor is in every chat without a project, on Discord and in crons. Project and ticket work never sees it."
+      )
+
       Section {
         if files.value != nil {
           editor
         } else if files.loading {
           GhostRows(label: "Loading the persona", count: 3)
         }
-      } header: {
-        Text("Persona")
-      } footer: {
-        Text(
-          "Who Visor is in every chat without a project, on Discord and in crons. Project and ticket work never sees it."
-        )
       }
     }
     .overlay { ResourceStatus(resource: files, failure: "Couldn't load", ghosted: true) }

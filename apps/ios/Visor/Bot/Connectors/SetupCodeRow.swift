@@ -2,6 +2,7 @@ import SwiftUI
 
 struct SetupCodeRow: View {
   let code: String
+  var name = "setup code"
   @State private var copied = false
 
   var body: some View {
@@ -9,7 +10,7 @@ struct SetupCodeRow: View {
       Text(code).font(.mono(12)).foregroundStyle(Palette.text).lineLimit(4).truncationMode(.middle).textSelection(
         .enabled)
 
-      Button(copied ? "Copied" : "Copy setup code", systemImage: copied ? "checkmark" : "doc.on.doc") {
+      Button(copied ? "Copied" : "Copy \(name)", systemImage: copied ? "checkmark" : "doc.on.doc") {
         Clipboard.copy(code)
         copied = true
       }

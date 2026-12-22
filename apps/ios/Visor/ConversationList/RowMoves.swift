@@ -70,6 +70,12 @@ struct RowStep: Identifiable {
   let run: () -> Void
 
   var id: String { label }
+
+  static func both(_ step: (Int) -> (() -> Void)?) -> [RowStep] {
+    [("Move up", "arrow.up", -1), ("Move down", "arrow.down", 1)].compactMap { label, symbol, by in
+      step(by).map { RowStep(label: label, symbol: symbol, run: $0) }
+    }
+  }
 }
 
 // oxlint-disable-next-line visor/comments -- the shared rule works on what the list shows
@@ -84,11 +90,11 @@ struct RowPlaces {
   var pinning: Bool { moves.dragging.map(fromSection) ?? false }
 
   func steps(_ key: String) -> [RowStep] {
-    [("Move up", "arrow.up", -1), ("Move down", "arrow.down", 1)].compactMap { label, symbol, step in
-      Order.stepPlacement(groups, key, by: step).map { placement in
-        RowStep(label: label, symbol: symbol) { move(key, placement) }
-      }
-    }
+    RowStep.both { step(key, by: $0) }
+  }
+
+  func step(_ key: String, by step: Int) -> (() -> Void)? {
+    Order.stepPlacement(groups, key, by: step).map { placement in { move(key, placement) } }
   }
 
   func landing(_ held: String, onto target: String) -> ReorderLanding? {

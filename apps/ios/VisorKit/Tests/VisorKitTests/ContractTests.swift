@@ -97,6 +97,7 @@ where Value: CaseIterable & RawRepresentable & Equatable, Value.RawValue == Stri
     "skillStatuses": rawValues(of: SkillCheck.Status.self, but: .unknown),
     "workspaceModes": rawValues(of: WorkspaceMode.self),
     "instructionsFileStates": rawValues(of: InstructionsFile.State.self, but: .unknown),
+    "connectionStates": rawValues(of: Connection.State.self, but: .unknown),
   ]
 
   for (name, values) in read {

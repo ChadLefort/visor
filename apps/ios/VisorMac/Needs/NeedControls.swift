@@ -19,13 +19,32 @@ private struct NeedMenu: ViewModifier {
 
   func body(content: Content) -> some View {
     content.itemActions {
-      Button("Open", systemImage: "arrow.up.forward.app") { app.openNeed(row) }
+      Button("Open", systemImage: "arrow.up.forward.app") { app.showNeed(row) }
       Divider()
-      ForEach(row.actions.filter { $0.id != NeedRow.Action.done }, id: \.id) { action in
-        Button(action.label) { app.act(action, on: row) }
-      }
+      NeedMenuActions(row: row)
     } preview: {
       NeedPreview(row: row)
+    }
+  }
+}
+
+struct NeedMenuActions: View {
+  @Environment(AppModel.self) private var app
+  let row: NeedRow
+
+  var body: some View {
+    ForEach(row.actions.filter { $0.id != NeedRow.Action.done }, id: \.id) { action in
+      Button(action.label, systemImage: symbol(action)) { app.act(action, on: row) }
+    }
+  }
+
+  private func symbol(_ action: NeedRow.Action) -> String {
+    switch action.id {
+    case NeedRow.Action.approve: "play"
+    case NeedRow.Action.snooze: "alarm"
+    case NeedRow.Action.dismiss: "eye.slash"
+    case NeedRow.Action.mute: "bell.slash"
+    default: "arrowshape.turn.up.left"
     }
   }
 }

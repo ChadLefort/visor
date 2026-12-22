@@ -146,6 +146,20 @@ describe('Needs you on the server', () => {
     );
 
     expect(row).toMatchObject({ kind: 'completed', ref: 'PROJ-9' });
+
+    const [chat] = rows(
+      input({
+        dashboard: jiraDashboard({
+          chats: [
+            ticket({ key: 'chat-d', kind: 'chat', status: 'waiting', unseenCompletion: true }),
+          ],
+        }),
+        linked: [],
+        pulls: undefined,
+      }),
+    );
+
+    expect(chat).toMatchObject({ kind: 'completed', conversation: 'chat-d' });
   });
 
   test('marks a todo due on an earlier day as overdue', () => {
@@ -333,7 +347,7 @@ describe("linked instances' own rows", () => {
 
     const row = rows(input({ shared: [due] })).find(({ id }) => id === due.id);
 
-    expect(row?.actions.map(({ id }) => id)).toEqual(['dismiss']);
+    expect(row?.actions.map(({ id }) => id)).toEqual(['dismiss', 'mute']);
   });
 });
 

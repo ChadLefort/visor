@@ -123,7 +123,7 @@ struct ProjectSheet: View {
         .padding(.horizontal, Space.sm)
 
       if let about {
-        Text(about).font(.system(size: 12)).foregroundStyle(Palette.dim)
+        Text(about).font(.system(size: 12)).foregroundStyle(Palette.dim).lineLimit(nil)
           .fixedSize(horizontal: false, vertical: true)
           .padding(.horizontal, Space.sm)
           .padding(.top, 6)

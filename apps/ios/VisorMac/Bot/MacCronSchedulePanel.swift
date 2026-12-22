@@ -117,38 +117,9 @@ struct MacCronSchedulePanel: View {
   }
 
   private var daysField: some View {
-    let order = [1, 2, 3, 4, 5, 6, 0]
-    let labels = Calendar.current.shortWeekdaySymbols
-
-    return VStack(alignment: .leading, spacing: Space.xs) {
+    VStack(alignment: .leading, spacing: Space.xs) {
       sectionLabel("Days")
-
-      HStack(spacing: 4) {
-        ForEach(order, id: \.self) { day in
-          let on = draft.days.contains(day)
-
-          Button {
-            if on { draft.days.remove(day) } else { draft.days.insert(day) }
-          } label: {
-            Text(labels[day])
-              .font(.system(size: 12, weight: .medium))
-              .frame(maxWidth: .infinity, minHeight: 28)
-              .foregroundStyle(on ? Palette.text : Palette.muted)
-              .background(
-                on ? Palette.accentSoft : Palette.bg,
-                in: RoundedRectangle(cornerRadius: 7, style: .continuous)
-              )
-              .overlay {
-                RoundedRectangle(cornerRadius: 7, style: .continuous)
-                  .strokeBorder(on ? Palette.accent : Palette.border)
-              }
-          }
-          .buttonStyle(.plain)
-          .disabled(disabled)
-          .accessibilityLabel(Calendar.current.weekdaySymbols[day])
-          .accessibilityAddTraits(on ? .isSelected : [])
-        }
-      }
+      DayChips(days: $draft.days).disabled(disabled)
     }
   }
 

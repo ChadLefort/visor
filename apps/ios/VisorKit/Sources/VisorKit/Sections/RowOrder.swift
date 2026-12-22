@@ -12,10 +12,10 @@ extension Dashboard {
   }
 
   // oxlint-disable-next-line visor/comments -- what the shown order is until the server sends the saved one
-  /// The pins with a chat or ticket pinned beside another pinned one, or moved there if it's pinned already: the shared
-  /// `placePin`.
-  public func placingPin(_ key: String, _ placement: Order.Placement) -> [Pin]? {
-    (pins ?? []).placing(.item(key), beside: .item(placement.target), placement.place)
+  /// The pins with a chat, ticket or project pinned beside another pinned one, or moved there if it's pinned already:
+  /// the shared `placePin`.
+  public func placingPin(_ id: String, _ placement: Order.Placement) -> [Pin]? {
+    (pins ?? []).placing(Pin(id: id), beside: Pin(id: placement.target), placement.place)
   }
 }
 
@@ -30,10 +30,6 @@ extension [Dashboard.Pin] {
   }
 }
 
-extension Dashboard.Pin {
-  fileprivate var id: String { kind == "item" ? "item:\(key ?? "")" : "project:\(path ?? "")" }
-}
-
 extension VisorClient {
   public func moveRow(_ key: String, _ placement: Order.Placement) async throws {
     nonisolated struct Move: Encodable {
@@ -45,7 +41,7 @@ extension VisorClient {
     try await send("/api/sections/move", Move(key: key, target: placement.target, place: placement.place))
   }
 
-  public func placePin(_ key: String, _ placement: Order.Placement) async throws {
+  public func placePin(_ id: String, _ placement: Order.Placement) async throws {
     nonisolated struct Place: Encodable {
       let pin: Dashboard.Pin
       let target: Dashboard.Pin
@@ -53,6 +49,7 @@ extension VisorClient {
     }
 
     try await send(
-      "/api/pins/place", Place(pin: .item(key), target: .item(placement.target), place: placement.place))
+      "/api/pins/place",
+      Place(pin: Dashboard.Pin(id: id), target: Dashboard.Pin(id: placement.target), place: placement.place))
   }
 }

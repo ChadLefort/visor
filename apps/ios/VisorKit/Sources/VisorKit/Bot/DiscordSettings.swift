@@ -3,6 +3,7 @@ import Foundation
 public struct DiscordSettings: Decodable, Sendable, Hashable {
   public struct Status: Decodable, Sendable, Hashable {
     public let connected: Bool
+    public let bot: String?
     public let home: Bool
     public let error: String?
   }

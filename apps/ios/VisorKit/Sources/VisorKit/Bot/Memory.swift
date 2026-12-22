@@ -26,8 +26,19 @@ public struct MemorySummary: Decodable, Sendable, Hashable, Identifiable {
   public let kind: Kind
   public let name: String
   public let file: String
+  public let limit: Int
   public let enabled: Bool
   public let entries: [MemoryEntry]
+
+  // oxlint-disable-next-line visor/comments -- a JavaScript string's length counts UTF-16 units
+  /// Counted in UTF-16 units, as the server counts a budget.
+  public var used: Int { entries.map(\.text).joined(separator: MemoryBudgetRules.shared.entrySeparator).utf16.count }
+
+  public var nearlyFull: Bool { Double(used) > Double(limit) * MemoryBudgetRules.shared.nearlyFull }
+
+  public var size: String {
+    "\(used.formatted()) of \(limit.formatted()) characters\(used > limit ? ", over budget" : "")"
+  }
 
   public func shown(flaggedOnly: Bool) -> [MemoryEntry] { flaggedOnly ? entries.filter(\.flagged) : entries }
 }

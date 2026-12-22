@@ -59,6 +59,7 @@ private struct SidebarTree: View {
   let search: SidebarSearch
   @Environment(PaneStore.self) private var paneStore
   @Environment(\.accessibilityReduceMotion) private var still
+  @State private var reads = SidebarReads()
 
   var body: some View {
     let sidebar = paneStore.sidebar
@@ -77,7 +78,7 @@ private struct SidebarTree: View {
         Spacer(minLength: 0)
 
         if panel == .places {
-          SidebarTools(search: search, place: place)
+          SidebarTools(search: search, reads: reads, place: place)
           // oxlint-disable-next-line visor/comments -- the window's buttons sit in this header while the sidebar is open
           // A narrow sidebar gives up the tools' gap from the corner before they reach the window's buttons.
           Spacer(minLength: 0).frame(maxWidth: SidebarPanel.corner)
@@ -98,7 +99,7 @@ private struct SidebarTree: View {
         } else if panel == .browser {
           BrowserSidebar(session: BrowserPlace.shared.model.session).padding(.horizontal, Space.xs)
         } else {
-          SearchedConversations(search: search, place: place).padding(.horizontal, Space.xs)
+          SearchedConversations(search: search, reads: reads, place: place).padding(.horizontal, Space.xs)
         }
       }
       .sidebarScroll(shown)
@@ -121,6 +122,7 @@ private struct SearchedConversations: View {
   @Environment(AppModel.self) private var app
   @Environment(Keyboard.self) private var keyboard
   let search: SidebarSearch
+  let reads: SidebarReads
   let place: Place
   @FocusState private var typing: Bool
 
@@ -129,7 +131,7 @@ private struct SearchedConversations: View {
     let found =
       scope.conversations && (search.active || typing)
       ? SidebarFound(
-        search, place: place, dashboard: app.dashboard, waiting: Set(app.live.needs.rows.compactMap(\.conversation)))
+        search, scope: scope, dashboard: app.dashboard, waiting: Set(app.live.needs.rows.compactMap(\.conversation)))
       : nil
 
     if search.open || search.active {
@@ -139,10 +141,8 @@ private struct SearchedConversations: View {
         .onAppear { typing = true }
         .onChange(of: typing) { _, now in if !now && !search.active { search.open = false } }
     }
-    ConversationGroups(
-      found: search.active ? found : nil, place: place, query: scope.conversations ? "" : search.query
-    )
-    .onChange(of: keyboard.searching, initial: true) { _, asked in if asked { search.open = true } }
+    ConversationGroups(found: search.active ? found : nil, place: place, search: search, reads: reads)
+      .onChange(of: keyboard.searching, initial: true) { _, asked in if asked { search.open = true } }
   }
 }
 
@@ -156,7 +156,10 @@ private struct ConversationGroups: View {
   @Environment(VimFocus.self) private var vimFocus
   let found: SidebarFound?
   let place: Place
-  let query: String
+  let search: SidebarSearch
+  let reads: SidebarReads
+  @Environment(Keyboard.self) private var keyboard
+  @AppStorage("sidebar.runs") private var runs = SidebarRuns()
   @AppStorage("sidebar.folded") private var folded = Folded()
   @AppStorage("sidebar.archived.open") private var archivedOpen = false
   @Environment(\.accessibilityReduceMotion) private var still
@@ -164,7 +167,6 @@ private struct ConversationGroups: View {
   @State private var projects = ProjectMoves()
   // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var heldProject: String?
-  @State private var reads = SidebarReads()
   @State private var unfolded: Set<SidebarTarget.Fold> = []
   @State private var stacks: [String: Bool] = [:]
   @State private var cursor: String?
@@ -174,11 +176,14 @@ private struct ConversationGroups: View {
       let _ = HitchMeter.body("ConversationGroups")
     #endif
     let dashboard = app.dashboard.map(moves.shown)
-    let listed =
-      found.map(Self.groups)
-      ?? SidebarGroup.all(
-        dashboard, needs: app.live.needs, scope: scope, projects: dashboard?.projects.map(projects.order),
-        own: own.map { $0.matching(query) }, unfolded: unfolded)
+    let selected = selected
+    let scoped = SidebarScoped(
+      scope, search: search, reads: reads, app: app, viewing: selected, stacks: stacks)
+    let all = SidebarGroup.all(
+      dashboard, needs: app.live.needs, scope: scope, projects: dashboard?.projects.map(projects.order),
+      linked: app.group.now.flatMap(SidebarRow.working), own: scoped?.groups ?? [], unfolded: unfolded, runs: runs,
+      open: selected)
+    let listed = found.map { Self.groups($0, under: all.first { $0.id == "needs" }) } ?? all
     let arranging = found == nil ? Arranging(groups: listed, dashboard: dashboard, moves: moves, app: app) : nil
     let groups = listed.filter { $0.project == nil || !folded.ids.contains(SidebarGroup.projectsHeading) }
     let archived = archivedGroup(dashboard)
@@ -201,8 +206,12 @@ private struct ConversationGroups: View {
         groupSection(group, in: groups, active: active, ring: ring, rows: rows, arranging: arranging)
       }
 
-      if found == nil, let empty = emptyOwn {
-        Text(empty.text).font(.system(size: 13)).foregroundStyle(empty.color).selectionDisabled()
+      if found == nil, let scoped, let text = scoped.problem ?? scoped.empty {
+        SidebarNote(text: text, color: scoped.problem == nil ? Palette.muted : Palette.red).selectionDisabled()
+      }
+
+      if let found, found.open.isEmpty, found.archived.isEmpty {
+        SidebarNote(text: "No conversations match this search and filter.").selectionDisabled()
       }
 
       if let archived {
@@ -217,6 +226,7 @@ private struct ConversationGroups: View {
 
       return .handled
     }
+    .onKeyPress(phases: [.down, .repeat]) { _ in move(active, among: arranging?.rows) }
     .onChange(of: selected) { _, next in
       if !vimFocus.holdsCursor(in: .sidebar) { cursor = next }
     }
@@ -226,16 +236,15 @@ private struct ConversationGroups: View {
     .onChange(of: vimFocus.focusedArea) { _, area in
       if area == .sidebar, cursor == nil { cursor = selected ?? rows.first?.id }
     }
-    .overlay {
-      if let found, found.open.isEmpty, found.archived.isEmpty {
-        ContentUnavailableView.search(text: found.query)
-      }
-    }
     .task(id: archived != nil && archivedOpen) {
       if archived != nil, archivedOpen { await archivedPages.watch() }
     }
-    .task(id: Reading(scope: scope, needs: app.live.needs.rows.map(\.id))) {
-      await reads.watch(scope, app.queries)
+    .task(
+      id: Reading(
+        scope: scope, needs: app.live.needs.rows.map(\.id),
+        cronRuns: scope == .crons ? SidebarReads.archivedRuns(app.dashboard) : [])
+    ) {
+      await reads.watch(scope, app)
     }
     .onChange(of: app.dashboard.map(RowMoves.Ordering.init)) { moves.settle($1) }
     .onChange(of: app.dashboard?.projects) { projects.settle() }
@@ -263,18 +272,25 @@ private struct ConversationGroups: View {
     // AppKit's own section chevron sits trailing, so the header folds the rows instead. The section itself is always
     // expanded, since a sidebar List never shows rows added to one that began empty unless it's told so.
     Section(isExpanded: .constant(true)) {
-      if open.wrappedValue {
-        ForEach(group.rows) { row in
+      if open.wrappedValue || group.project != nil {
+        ForEach(open.wrappedValue ? group.rows : group.rows.filter { $0.shows(selected) }) { row in
           let project = chatProject(row, in: group)
-          HStack(spacing: 0) {
+          let chosen = row.shows(selected)
+          HStack(spacing: Space.xs) {
             SidebarRowItem(
-              row: row, selected: row.id == selected, places: group.arranges ? arranging?.rows : nil,
+              row: row, selected: chosen, places: group.arranges && row.arranges ? arranging?.rows : nil,
               project: project)
+
+            if let pill = row.runs, let key = row.ticket?.key {
+              RunsPill(runs: pill) { DeskMotion.panel { runs[key] = !pill.open } }
+            }
+
             trailing(row, in: group)
           }
-          .sidebarRow(chosen: row.id == selected, focused: ring && row.id == active, wash: project?.wash(0.06))
+          .sidebarRow(chosen: chosen, focused: ring && row.id == active, wash: found == nil ? project?.wash(0.06) : nil)
+          .selectionDisabled(row.target == .note)
           .onTapGesture {
-            guard row.id != selected else { return }
+            guard !chosen else { return }
             ListRowClick.handleTap {
               cursor = row.id
               self.open(row.id, rows: rows)
@@ -285,8 +301,8 @@ private struct ConversationGroups: View {
       }
     } header: {
       SidebarHeader(
-        group: group, open: open, ruled: ruled(group, in: groups),
-        active: group.rows.contains { $0.id == selected }
+        group: group, open: open, ruled: ruled(group, in: groups), steps: steps(group, arranging),
+        active: group.rows.contains { $0.shows(selected) }
       )
       .projectReorderable(group, arranging, projects: projects, held: $heldProject)
       .pinLanding(group.id == SidebarGroup.pinned ? arranging?.rows : nil)
@@ -308,10 +324,39 @@ private struct ConversationGroups: View {
     }
   }
 
-  private func chatProject(_ row: SidebarRow, in group: SidebarGroup) -> Project? {
-    guard group.id == "running", let ticket = row.ticket, ticket.isChat else { return nil }
+  private func move(_ id: String?, among places: RowPlaces?) -> KeyPress.Result {
+    let keys = keyboard.preferences.keys
 
-    return app.project(at: ticket.repository)
+    guard let id, let places, let chord = NSApp.currentEvent.flatMap(KeyChord.init) else { return .ignored }
+
+    let up = keys.sequences("list.move-up").contains([chord])
+
+    guard up || keys.sequences("list.move-down").contains([chord]), let step = places.step(id, by: up ? -1 : 1) else {
+      return .ignored
+    }
+
+    step()
+
+    return .handled
+  }
+
+  private func steps(_ group: SidebarGroup, _ arranging: Arranging?) -> [RowStep] {
+    guard let path = group.project, let arranging, let project = arranging.named.first(where: { $0.path == path })
+    else { return [] }
+
+    return RowStep.both { by in
+      Order.stepPlacement(arranging.projects, path, by: by).map { placement in
+        { projects.move(project, placement, in: arranging.projects, app: app) }
+      }
+    }
+  }
+
+  private func chatProject(_ row: SidebarRow, in group: SidebarGroup) -> Project? {
+    guard let ticket = row.ticket, let project = app.project(at: ticket.repository) else { return nil }
+
+    if found != nil { return group.id != "needs" && project.hasIcon ? project : nil }
+
+    return group.id == "running" && ticket.isChat ? project : nil
   }
 
   private func ruled(_ group: SidebarGroup, in groups: [SidebarGroup]) -> Bool {
@@ -322,55 +367,20 @@ private struct ConversationGroups: View {
 
   private var scope: SidebarGroup.Scope { SidebarGroup.Scope(place) }
 
-  private var own: [SidebarGroup] {
-    switch scope {
-    case .github:
-      SidebarGroup.pulls(
-        reads.overview(app.queries).value?.open, needs: app.live.needs, viewing: selected, searching: !query.isEmpty,
-        stacks: stacks)
-    case .jira:
-      SidebarGroup.tickets(
-        reads.issues(app.queries)?.value, board: reads.jira.board(app.queries), needs: app.live.needs,
-        searching: !query.isEmpty)
-    case .crons: SidebarGroup.crons(app.dashboard, needs: app.live.needs)
-    default: []
-    }
-  }
-
-  private var emptyOwn: (text: String, color: Color)? {
-    let read: (problem: String?, loading: Bool)
-    let none: String
-
-    switch scope {
-    case .github:
-      read = (reads.overview(app.queries).problem, reads.overview(app.queries).loading)
-      none = query.isEmpty ? "No open pull requests or review requests." : "No matching pull requests."
-    case .jira:
-      read = (reads.issues(app.queries)?.problem, reads.issues(app.queries)?.loading ?? true)
-      none = query.isEmpty ? "Nothing on the board is assigned to you." : "No matching tickets."
-    case .crons:
-      read = (nil, app.dashboard == nil)
-      none = query.isEmpty ? "No open cron conversations." : "No matching cron conversations."
-    default: return nil
-    }
-
-    if let problem = read.problem { return (problem, Palette.red) }
-
-    guard !read.loading, own.allSatisfy({ $0.matching(query).rows.isEmpty }) else { return nil }
-
-    return (none, Palette.muted)
-  }
-
-  private static func groups(_ found: SidebarFound) -> [SidebarGroup] {
+  private static func groups(_ found: SidebarFound, under needs: SidebarGroup?) -> [SidebarGroup] {
     let count = found.open.count
+    let listed = Set(needs?.rows.map(\.id) ?? [])
 
-    return [
+    let results = [
       SidebarGroup(
         id: "found", title: "\(count) \(count == 1 ? "conversation" : "conversations")",
-        rows: found.open.map(SidebarRow.init)),
-      SidebarGroup(id: "archived", title: "Archived", rows: found.archived.map(SidebarRow.init), counted: true),
+        rows: found.open.map(SidebarRow.init).map { listed.contains($0.id) ? $0.again : $0 }),
+      SidebarGroup(
+        id: "archived", title: "Archived", rows: found.archived.map(SidebarRow.init), count: found.archived.count),
     ]
     .filter { $0.id == "found" || !$0.rows.isEmpty }
+
+    return [needs].compactMap { $0 } + results
   }
 
   private static let archived = "archived"
@@ -398,7 +408,7 @@ private struct ConversationGroups: View {
         app.perform(.archive(ticket.key, false))
       }
     case (SidebarGroup.snoozed, .conversation(let ticket)):
-      rowButton("Unsnooze \(ticket.summary)", symbol: "alarm.waves.left.and.right", hint: "Unsnooze") {
+      rowButton("Unsnooze \(ticket.summary)", symbol: "alarm.slash", hint: "Unsnooze") {
         app.perform(.snooze(ticket.key, until: nil))
       }
     case (_, .dismissed(let dismissal)):
@@ -414,13 +424,15 @@ private struct ConversationGroups: View {
       .labelStyle(.iconOnly)
       .buttonStyle(.plain)
       .foregroundStyle(Palette.muted)
-      .padding(.trailing, Space.sm)
+      .frame(width: 22, height: 22)
+      .contentShape(.rect)
       .hint(hint)
   }
 
   private struct Reading: Hashable {
     let scope: SidebarGroup.Scope
     let needs: [String]
+    let cronRuns: [String]
   }
 
   private var selected: String? {
@@ -438,23 +450,32 @@ private struct SidebarHeader: View {
   let group: SidebarGroup
   @Binding var open: Bool
   let ruled: Bool
+  let steps: [RowStep]
   let active: Bool
-  @State private var editing = false
 
   var body: some View {
-    let project = group.project.map { path in app.dashboard?.projects?.first { $0.path == path } ?? Project(path: path)
-    }
+    let known = group.project.flatMap { path in app.dashboard?.projects?.first { $0.path == path } }
+    let project = known ?? group.project.map(Project.init)
 
     VStack(alignment: .leading, spacing: Space.sm) {
       if ruled { SidebarDivider() }
 
-      HStack(spacing: Space.xs) {
-        title(project)
+      Group {
+        if let project {
+          ProjectBar(project: project, known: known != nil, working: open ? 0 : group.working, steps: steps) {
+            title(project)
+          }
+        } else {
+          HStack(spacing: Space.xs) {
+            title(nil)
 
-        Spacer(minLength: Space.xs)
+            Spacer(minLength: Space.xs)
 
-        actions(project)
+            action
+          }
+        }
       }
+      .frame(minHeight: 28)
       .padding(.horizontal, Space.xs)
       .background {
         if let wash = project?.wash(0.12) {
@@ -462,20 +483,17 @@ private struct SidebarHeader: View {
         }
       }
     }
-    .padding(.top, Space.sm)
-    .padding(.bottom, Space.xs)
+    .padding(.top, project == nil ? Space.sm : 0)
+    .padding(.bottom, Space.xxs)
   }
 
   private func title(_ project: Project?) -> some View {
     // oxlint-disable-next-line visor/comments -- SwiftUI Button swallows the press that starts a List drag
     // A tap rather than a button, so a press on a project's name still lifts the group to drag it.
     SidebarSectionLabel(
-      project?.name ?? group.title,
-      count: group.count ?? (group.counted ? group.rows.count : nil),
-      open: open,
-      accent: project != nil && active
+      project?.name ?? group.title, count: group.count, open: open, accent: project != nil && active
     ) {
-      if let project { ProjectIcon(project: project, size: 16) }
+      if let project, project.hasIcon { ProjectIcon(project: project, size: 16) }
     }
     .contentShape(.rect)
     .onTapGesture(perform: toggle)
@@ -489,39 +507,13 @@ private struct SidebarHeader: View {
     DeskMotion.panel { open.toggle() }
   }
 
-  @ViewBuilder
-  private func actions(_ project: Project?) -> some View {
-    let tools = HStack(spacing: 0) { buttons(project) }
-
-    if group.id == Dashboard.Section.chats || project != nil || group.id == "assigned" {
-      tools.frame(minHeight: 36)
-    }
-  }
-
-  @ViewBuilder
-  private func buttons(_ project: Project?) -> some View {
-    if group.id == Dashboard.Section.chats {
+  @ViewBuilder private var action: some View {
+    switch group.id {
+    case Dashboard.Section.chats:
       HeaderButton(title: "New chat", symbol: "plus") { app.compose = NewChatRequest() }
-    } else if let project {
-      HeaderButton(title: "New chat in \(project.name)", symbol: "plus") {
-        app.compose = NewChatRequest(directory: project)
-      }
-
-      Menu {
-        Button("New Chat", systemImage: "plus") { app.compose = NewChatRequest(directory: project) }
-        Button("Edit Project…", systemImage: "pencil") { editing = true }
-      } label: {
-        Image(systemName: "ellipsis").font(.system(size: 13, weight: .medium)).frame(width: 22, height: 22)
-      }
-      .menuStyle(.button)
-      .buttonStyle(HoverRowStyle(radius: 6))
-      .menuIndicator(.hidden)
-      .foregroundStyle(Palette.muted)
-      .fixedSize()
-      .hint("More")
-      .anchoredPopover(isPresented: $editing, arrowEdge: .trailing) { ProjectSheet(project: project) }
-    } else if group.id == "assigned" {
-      HeaderButton(title: "Refresh", symbol: "arrow.clockwise") { Task { await app.refresh() } }
+    case SidebarGroup.projectsHeading: AddProjectButton()
+    case "assigned": HeaderButton(title: "Refresh", symbol: "arrow.clockwise") { Task { await app.refresh() } }
+    default: EmptyView()
     }
   }
 }
@@ -534,11 +526,11 @@ private struct Arranging {
 
   init(groups: [SidebarGroup], dashboard: Dashboard?, moves: RowMoves, app: AppModel) {
     rows = RowPlaces(
-      pinned: groups.first { $0.id == SidebarGroup.pinned }?.rows.map(\.id) ?? [],
-      sections: groups.filter(\.isSection).map { $0.rows.map(\.id) }, moves: moves, app: app)
+      pinned: groups.first { $0.id == SidebarGroup.pinned }?.arranged ?? [],
+      sections: groups.filter(\.isSection).map(\.arranged), moves: moves, app: app)
     projects = ProjectOrder.pinGroups(
       groups.compactMap(\.project),
-      pinned: dashboard?.pins?.compactMap { $0.kind == "project" ? $0.path : nil } ?? [])
+      pinned: dashboard?.pinnedProjects ?? [])
     named = dashboard?.projects ?? []
     pinSlot =
       rows.pinned.isEmpty ? groups.first { $0.isSection || $0.id == SidebarGroup.projectsHeading }?.id : nil
@@ -588,7 +580,7 @@ extension View {
     padding(.horizontal, Space.xs)
       .background(wash ?? .clear, in: .rect(cornerRadius: Space.sm, style: .continuous))
       .rowHighlight(chosen: chosen, focused: focused, radius: Space.sm)
-      .listRowInsets(EdgeInsets(top: 1, leading: 0, bottom: 1, trailing: 0))
+      .listRowInsets(EdgeInsets(top: 1, leading: 0, bottom: 1, trailing: -Space.sm))
       .listRowBackground(Color.clear)
   }
 }

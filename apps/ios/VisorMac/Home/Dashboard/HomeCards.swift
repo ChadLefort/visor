@@ -75,7 +75,7 @@ private struct NeedCardRow: View {
 
   var body: some View {
     Button {
-      app.openNeed(row)
+      app.showNeed(row)
     } label: {
       Group {
         if row.approval == nil {
@@ -155,18 +155,16 @@ private struct TodayCard: View {
   @Environment(AppModel.self) private var app
   @Environment(\.homeCardRoom) private var room
 
+  private static let mostCrons = 2
+
   var body: some View {
+    let archived = app.dashboard?.archivedCronsToday() ?? []
+
     HomeCardFrame(kind: .today) {
       HomeCardLink(label: "Calendar", route: .calendar)
     } content: {
       if let today = app.homeSources.today {
-        if today.isEmpty {
-          HomeEmpty(
-            symbol: "calendar.badge.checkmark", title: "Free for the rest of today",
-            detail: "Nothing else on your calendar.")
-        } else {
-          TimelineView(.everyMinute) { context in events(today, now: context.date) }
-        }
+        TimelineView(.everyMinute) { context in rows(today, archived: archived, now: context.date) }
       } else {
         VStack(spacing: HomeRoom.gap) {
           ForEach(Array(GhostSamples.events.enumerated()), id: \.offset) { index, event in
@@ -175,15 +173,45 @@ private struct TodayCard: View {
         }
       }
     }
+    .task(id: archived) {
+      for query in ChatsService.archived(keys: archived) { await app.queries[query].load() }
+    }
   }
 
-  private func events(_ today: [Occurrence], now: Date) -> some View {
+  private func rows(_ today: [Occurrence], archived: [String], now: Date) -> some View {
     let left = today.filter { $0.allDay || $0.end > now }
+    let fits = HomeRoom.fits(HomeRoom.row, in: room)
+    let found = ChatsService.archived(keys: archived).flatMap { app.queries[$0].value ?? [] }
+    let crons = (app.dashboard?.finishedCrons(archived: found, now: now) ?? [])
+      .prefix(max(0, min(Self.mostCrons, left.isEmpty ? fits : fits - 1)))
 
     return VStack(spacing: HomeRoom.gap) {
-      ForEach(left.prefix(HomeRoom.fits(HomeRoom.row, in: room))) { event in
+      ForEach(left.prefix(fits - crons.count)) { event in
         TodayRow(event: event) { app.show([.calendar]) }
       }
+
+      ForEach(crons) { FinishedCronRow(finished: $0) }
+
+      if left.isEmpty {
+        HomeEmpty(
+          symbol: "calendar.badge.checkmark", title: "Free for the rest of today",
+          detail: "Nothing else on your calendar.")
+      }
+    }
+  }
+}
+
+private struct FinishedCronRow: View {
+  @Environment(AppModel.self) private var app
+  let finished: FinishedCron
+
+  var body: some View {
+    HomeRow(title: finished.cron.title, color: Palette.muted) {
+      app.showConversation(finished.chat.key)
+    } leading: {
+      Text("Done").font(.mono(HomeRoom.detail)).foregroundStyle(Palette.dim).lineLimit(1)
+        .frame(width: 72, alignment: .leading)
+    } trailing: {
     }
   }
 }
@@ -282,7 +310,7 @@ private struct WorkingCard: View {
         VStack(spacing: HomeRoom.gap) {
           ForEach(running.prefix(fits)) { item in
             HomeRow(title: item.summary) {
-              app.show([.conversation(item.key)])
+              app.showConversation(item.key)
             } leading: {
               LoadingRing(size: .small)
             } trailing: {

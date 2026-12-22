@@ -16,10 +16,10 @@ extension PaletteEntry {
   }
 
   private static func entries(
-    for action: ConversationAction, of item: Ticket, under parent: String?, app: AppModel
+    for action: ConversationAction, of item: Ticket, under parent: ConversationAction?, app: AppModel
   ) -> [PaletteEntry] {
-    let label = parent.map { "\($0): \(action.label)" } ?? action.label
-    let mark = action.symbol.map(PaletteMark.symbol)
+    let label = parent.map { "\($0.label): \(action.label)" } ?? action.label
+    let mark = (action.symbol ?? parent?.symbol).map(PaletteMark.symbol)
 
     switch action.perform {
     case .run(let run): return [PaletteEntry(id: "this:\(action.id)", label: label, mark: mark, run: run)]
@@ -27,7 +27,7 @@ extension PaletteEntry {
       return [
         PaletteEntry(id: "this:\(action.id)", label: label, mark: mark) { ask(.prompt(prompt), of: item, app: app) }
       ]
-    case .choose(_, let choices): return choices.flatMap { entries(for: $0, of: item, under: label, app: app) }
+    case .choose(_, let choices): return choices.flatMap { entries(for: $0, of: item, under: action, app: app) }
     }
   }
 

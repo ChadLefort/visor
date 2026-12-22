@@ -16,20 +16,25 @@ struct MemoryEntriesView: View {
   var body: some View {
     List(selection: $chosen) {
       if let memory = overview.value?.memory(id) {
-        HStack(spacing: Space.md) {
-          VStack(alignment: .leading, spacing: 3) {
-            Text("On").font(.system(size: 14.5)).foregroundStyle(Palette.text)
-            Text(
-              MemoryWords.readers(memory)
-                + (overview.value?.enabled == false ? " Memory is off, so nothing reads or saves this." : "")
-            )
-            .font(.system(size: 12.5)).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+        VStack(alignment: .leading, spacing: Space.md) {
+          HStack(spacing: Space.md) {
+            VStack(alignment: .leading, spacing: 3) {
+              Text("On").font(.system(size: 14.5)).foregroundStyle(Palette.text)
+              Text(
+                MemoryWords.readers(memory)
+                  + (overview.value?.enabled == false ? " Memory is off, so nothing reads or saves this." : "")
+              )
+              .font(.system(size: 12.5)).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: Space.md)
+            Toggle("\(memory.name) on", isOn: Binding(get: { memory.enabled }, set: { turn(memory, $0) }))
+              .labelsHidden()
+              .toggleStyle(BoardSwitchStyle())
           }
-          Spacer(minLength: Space.md)
-          Toggle("\(memory.name) on", isOn: Binding(get: { memory.enabled }, set: { turn(memory, $0) }))
-            .labelsHidden()
-            .toggleStyle(BoardSwitchStyle())
+
+          MemoryMeter(memory: memory).frame(maxWidth: 320)
         }
+        .padding(.vertical, Space.sm)
         .frame(minHeight: ConversationRowLabel.height)
         .selectionDisabled()
         .cardRow(first: true, last: true)
@@ -182,6 +187,21 @@ struct MemoryEntriesView: View {
       defer { busy = false }
 
       await overview.change(app, what, action)
+    }
+  }
+}
+
+private struct MemoryMeter: View {
+  let memory: MemorySummary
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: Space.xxs) {
+      SegmentedBar(
+        fraction: Double(memory.used) / Double(memory.limit), tint: memory.nearlyFull ? Palette.yellow : Palette.accent
+      )
+      .accessibilityLabel("\(memory.name) size")
+
+      Text(memory.size).font(.system(size: 12.5)).foregroundStyle(Palette.muted).monospacedDigit()
     }
   }
 }

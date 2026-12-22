@@ -17,6 +17,7 @@ import {
   dismissedNeed,
   dismissKey,
   muteKey,
+  DISMISSAL_WORDS,
   needDismissal,
   needSubject,
   staleDismissals,
@@ -188,7 +189,7 @@ export const needDismissals = (input: DismissalsInput) => {
 type Action = Pick<NeedAction, 'id' | 'label' | 'primary'>;
 
 const SNOOZE: Action = { id: NEED_ACTIONS.snooze, label: 'Snooze 1 hr' };
-const DISMISS: Action = { id: NEED_ACTIONS.dismiss, label: 'Dismiss' };
+const DISMISS: Action = { id: NEED_ACTIONS.dismiss, label: DISMISSAL_WORDS.dismiss.menu };
 // Room for a snooze beside the answers, within the four actions a need may offer.
 const MAX_ANSWERS = 3;
 
@@ -206,7 +207,9 @@ const agentKind = (item: Ticket | RemoteItem): Kind => {
 
   if (item.status === 'completed') return 'completed';
 
-  return item.question ? 'question' : 'other';
+  if (item.question) return 'question';
+
+  return item.unseenCompletion ? 'completed' : 'other';
 };
 
 const agentActions = (ticket: Ticket, answers: string[], max: number): Action[] => {
@@ -237,6 +240,12 @@ const agentActions = (ticket: Ticket, answers: string[], max: number): Action[] 
 };
 
 const offeredBy = (ticket: Ticket, answers: string[]) => (ticket.question ? answers : []);
+
+const muteAction = (need: NeedsYouItem, clock: Clock): NeedAction => ({
+  id: NEED_ACTIONS.mute,
+  label: DISMISSAL_WORDS.mute.menu,
+  dismissal: needDismissal(need, 'mute', clock),
+});
 
 const needView = (source: NeedEntry, answers: string[], max: number): NeedView => {
   if (source.kind === 'item') {
@@ -317,6 +326,21 @@ export const needRow = (
 ): NeedRow => {
   const { actions, ...view } = needView(source, answers, TEXT_MAX);
   const offered = source.kind === 'item' ? offeredBy(source.item, answers) : [];
+  const sent = actions.map((action): NeedAction => {
+    if (action.id.startsWith(NEED_ACTIONS.reply)) {
+      return { ...action, answer: offered[Number(action.id.slice(NEED_ACTIONS.reply.length))] };
+    }
+
+    if (action.id === NEED_ACTIONS.dismiss && source.kind === 'need') {
+      return { ...action, dismissal: needDismissal(source.need, 'dismiss', clock) };
+    }
+
+    if (action.id === NEED_ACTIONS.approve && source.kind === 'item') {
+      return { ...action, stage: source.item.stage };
+    }
+
+    return action;
+  });
 
   return {
     id: rowId(source),
@@ -331,21 +355,7 @@ export const needRow = (
     ...(source.kind === 'need' && source.need.instance
       ? { instance: withInstanceColor(source.need.instance) }
       : {}),
-    actions: actions.map((action): NeedAction => {
-      if (action.id.startsWith(NEED_ACTIONS.reply)) {
-        return { ...action, answer: offered[Number(action.id.slice(NEED_ACTIONS.reply.length))] };
-      }
-
-      if (action.id === NEED_ACTIONS.dismiss && source.kind === 'need') {
-        return { ...action, dismissal: needDismissal(source.need, 'dismiss', clock) };
-      }
-
-      if (action.id === NEED_ACTIONS.approve && source.kind === 'item') {
-        return { ...action, stage: source.item.stage };
-      }
-
-      return action;
-    }),
+    actions: source.kind === 'need' ? [...sent, muteAction(source.need, clock)] : sent,
     source,
   };
 };

@@ -36,7 +36,9 @@ struct BotPage: View {
   private func choice(_ tab: Tab) -> BotTabs.Choice {
     switch tab {
     case .crons:
-      BotTabs.Choice(value: tab, title: "Crons", symbol: "calendar.badge.clock", count: app.dashboard?.crons?.count)
+      BotTabs.Choice(
+        value: tab, title: "Crons", symbol: "calendar.badge.clock",
+        count: app.dashboard?.crons.flatMap { $0.isEmpty ? nil : $0.count })
     case .heartbeat: BotTabs.Choice(value: tab, title: "Heartbeat", symbol: "waveform.path.ecg")
     case .persona: BotTabs.Choice(value: tab, title: "Persona", symbol: "sparkles")
     case .voice: BotTabs.Choice(value: tab, title: "Voice", symbol: "waveform")
@@ -52,21 +54,40 @@ private struct BotStatus: View {
     let crons = app.dashboard?.crons ?? []
 
     HStack(spacing: Space.xs) {
-      if let home = app.dashboard?.homeAssistant {
+      if let dashboard = app.dashboard {
+        let discord = dashboard.discord
+
         pill(
-          home.connected == true ? "Home Assistant connected" : "Home Assistant not connected", symbol: "house",
-          tint: home.connected == true ? Palette.accent : Palette.muted)
+          discord.map(Self.label) ?? "Discord not set up", mark: "Brand-Discord",
+          tint: discord?.error != nil ? Palette.red : discord?.connected == true ? Palette.accent : Palette.muted)
+
+        if let home = dashboard.homeAssistant {
+          pill(
+            home.connected == true ? "Home Assistant connected" : "Can't reach Home Assistant",
+            mark: "Brand-HomeAssistant", tint: home.connected == true ? Palette.accent : Palette.red)
+        }
       }
 
-      if !crons.isEmpty {
-        pill("\(crons.filter(\.isEnabled).count) of \(crons.count) crons on", symbol: nil, tint: Palette.muted)
+      if app.dashboard != nil {
+        pill(
+          crons.isEmpty ? "No crons yet" : "\(crons.filter(\.isEnabled).count) of \(crons.count) crons on", mark: nil,
+          tint: Palette.muted)
       }
     }
   }
 
-  private func pill(_ text: String, symbol: String?, tint: Color) -> some View {
+  private static func label(_ discord: DiscordSettings.Status) -> String {
+    if discord.error != nil { return "Discord didn't connect" }
+
+    return discord.connected ? "On Discord as \(discord.bot ?? "Visor")" : "Connecting to Discord"
+  }
+
+  private func pill(_ text: String, mark: String?, tint: Color) -> some View {
     HStack(spacing: 6) {
-      if let symbol { Image(systemName: symbol).font(.system(size: 11, weight: .semibold)) }
+      if let mark {
+        Image(mark).renderingMode(.template).resizable().scaledToFit().frame(width: 14, height: 14)
+      }
+
       Text(text)
     }
     .font(.system(size: 13))
@@ -75,6 +96,23 @@ private struct BotStatus: View {
     .frame(height: 26)
     .background(tint.opacity(0.08), in: .capsule)
     .overlay { Capsule().strokeBorder(Palette.borderSubtle) }
+  }
+}
+
+struct BotHeading: View {
+  let title: String
+  let about: String
+
+  var body: some View {
+    Section {
+      VStack(alignment: .leading, spacing: Space.xxs) {
+        Text(title).font(.system(size: 20, weight: .semibold)).foregroundStyle(Palette.text)
+          .accessibilityAddTraits(.isHeader)
+        Text(about).font(.system(size: 14)).foregroundStyle(Palette.muted)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+    }
+    .settingsBare()
   }
 }
 

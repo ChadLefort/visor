@@ -149,6 +149,7 @@ extension HomeEmpty where Action == EmptyView {
 struct HomeRow<Leading: View, Trailing: View>: View {
   let title: String
   var strong = false
+  var color = Palette.text
   let action: () -> Void
   @ViewBuilder let leading: Leading
   @ViewBuilder let trailing: Trailing
@@ -158,7 +159,7 @@ struct HomeRow<Leading: View, Trailing: View>: View {
       HStack(spacing: Space.xs) {
         leading
         Text(title).font(.system(size: HomeRoom.text, weight: strong ? .semibold : .regular))
-          .foregroundStyle(Palette.text)
+          .foregroundStyle(color)
           .lineLimit(1)
         Spacer(minLength: Space.xs)
         trailing.font(.system(size: HomeRoom.detail)).foregroundStyle(Palette.dim).lineLimit(1).fixedSize()

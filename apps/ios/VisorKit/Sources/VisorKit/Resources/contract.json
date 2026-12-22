@@ -5720,7 +5720,8 @@
       "reply": "reply:",
       "snooze": "snooze",
       "done": "done",
-      "dismiss": "dismiss"
+      "dismiss": "dismiss",
+      "mute": "mute"
     },
     "snoozeSeconds": 3600
   },
@@ -11407,6 +11408,11 @@
       "ready",
       "missing",
       "unreadable"
+    ],
+    "connectionStates": [
+      "on",
+      "off",
+      "error"
     ]
   },
   "slashCommands": {
@@ -11770,6 +11776,8 @@
       "default": 1000
     },
     "entrySetting": "memoryEntryLength",
+    "entrySeparator": "\n\n",
+    "nearlyFull": 0.85,
     "projectInstructions": {
       "min": 10000,
       "max": 200000,

@@ -21,7 +21,41 @@ struct GithubContract: Decodable, Sendable {
 public struct ListFilter<Item>: Sendable, Identifiable {
   public let id: String
   public let label: String
+  let group: String
   let test: @Sendable (Item) -> Bool
+
+  public init(id: String, label: String, group: String = "", test: @escaping @Sendable (Item) -> Bool) {
+    self.id = id
+    self.label = label
+    self.group = group
+    self.test = test
+  }
+
+  public func grouped(_ group: String) -> Self { Self(id: id, label: label, group: group, test: test) }
+
+  public static func narrow(_ items: [Item], by filters: [Self], chosen: Set<String>) -> [Item] {
+    let groups = Dictionary(grouping: filters.filter { chosen.contains($0.id) }, by: \.group).values
+
+    return items.filter { item in groups.allSatisfy { group in group.contains { $0.test(item) } } }
+  }
+
+  public static func menu(_ items: [Item], filters: [Self], chosen: Set<String>) -> [ConversationFilters.Heading] {
+    var groups: [String] = []
+
+    for filter in filters where !groups.contains(filter.group) { groups.append(filter.group) }
+
+    return groups.compactMap { group in
+      let choices = filters.filter { $0.group == group }.compactMap { filter -> ConversationFilters.Choice? in
+        let count = items.count(where: filter.test)
+
+        guard chosen.contains(filter.id) || (count > 0 && count < items.count) else { return nil }
+
+        return ConversationFilters.Choice(id: filter.id, label: filter.label, count: count, disabled: false)
+      }
+
+      return choices.isEmpty ? nil : ConversationFilters.Heading(label: group, choices: choices)
+    }
+  }
 }
 
 public enum GithubFilters {

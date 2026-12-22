@@ -6,10 +6,15 @@ struct HeartbeatStatusSection: View {
   let store: HeartbeatStore
 
   var body: some View {
+    BotHeading(
+      title: "Heartbeat",
+      about:
+        "Visor looks over your tickets, pull requests and calendar, and messages you when something needs you.")
+
     Section {
       Toggle(isOn: Binding(get: { enabled }, set: toggle)) {
         Text("Message me on Discord")
-        if enabled || store.checking, !status.isEmpty { Text(status) }
+        if !status.isEmpty { Text(status) }
       }
 
       LabeledContent {
@@ -23,8 +28,6 @@ struct HeartbeatStatusSection: View {
         Text("Last check")
         Text(waiting.map { "\(last) · \($0)" } ?? last)
       }
-    } header: {
-      Text("Heartbeat")
     }
   }
 
@@ -58,28 +61,28 @@ struct HeartbeatWhenSection: View {
 
   var body: some View {
     Section {
-      LabeledContent("Time zone", value: (store.value(.timeZone)?.string ?? "").replacing("_", with: " "))
-
-      ForEach(Array(store.windows.enumerated()), id: \.offset) { index, window in
-        HeartbeatWindowRow(
-          window: window, title: store.windows.count == 1 ? "Hours" : "Hours \(index + 1)",
-          remove: { store.removeWindow(at: index) }
-        ) {
-          store.changeWindow(at: index, to: $0)
-        }
+      VStack(alignment: .leading, spacing: Space.xs) {
+        Text("Days")
+        DayChips(days: Binding(get: { store.days }, set: { store.setDays($0) }))
       }
+      .padding(.vertical, Space.xxs)
 
-      if store.windows.count < HeartbeatLimits.server.windows {
-        LabeledContent {
-          Button("Add hours") {
-            let window = HeartbeatLimits.server.defaults.window
-
-            store.setWindows(store.windows + [HeartbeatWindow(start: window.start, end: window.end)])
+      LabeledContent("Hours") {
+        VStack(alignment: .trailing, spacing: Space.xs) {
+          ForEach(Array(store.windows.enumerated()), id: \.offset) { index, window in
+            HeartbeatWindowRow(window: window, index: index, remove: { store.removeWindow(at: index) }) {
+              store.changeWindow(at: index, to: $0)
+            }
           }
-          .buttonStyle(BoardButtonStyle())
-        } label: {
-          Text("More hours")
-          Text("Another stretch of the day to check in")
+
+          if store.windows.count < HeartbeatLimits.server.windows {
+            Button("Add hours") {
+              let window = HeartbeatLimits.server.defaults.window
+
+              store.setWindows(store.windows + [HeartbeatWindow(start: window.start, end: window.end)])
+            }
+            .buttonStyle(BoardButtonStyle())
+          }
         }
       }
 
@@ -90,7 +93,11 @@ struct HeartbeatWhenSection: View {
         "At most one message every", key: .quietMinutes, options: HeartbeatLimits.server.quiet,
         fallback: HeartbeatLimits.server.defaults.quiet)
     } header: {
-      Text("When")
+      HStack(alignment: .firstTextBaseline, spacing: Space.sm) {
+        Text("When")
+        Text((store.value(.timeZone)?.string ?? "").replacing("_", with: " "))
+          .font(.system(size: 13, weight: .regular)).foregroundStyle(Palette.dim)
+      }
     } footer: {
       if let footer { Text(footer) }
     }
@@ -147,27 +154,22 @@ private struct PopupButtonStyle: ButtonStyle {
 
 struct HeartbeatWindowRow: View {
   let window: HeartbeatWindow
-  let title: String
+  let index: Int
   let remove: () -> Void
   let change: (HeartbeatWindow) -> Void
 
   var body: some View {
-    LabeledContent {
-      HStack(spacing: Space.xs) {
-        ClockField(label: "From", time: clock(\.start))
-        Text("to").foregroundStyle(Palette.dim)
-        ClockField(label: "Until", time: clock(\.end))
+    HStack(spacing: Space.xs) {
+      ClockField(label: "From, hours \(index + 1)", time: clock(\.start))
+      Text("to").foregroundStyle(Palette.dim)
+      ClockField(label: "Until, hours \(index + 1)", time: clock(\.end))
 
-        Button("Remove hours", systemImage: "minus.circle", action: remove)
-          .labelStyle(.iconOnly)
-          .buttonStyle(.borderless)
-          .foregroundStyle(Palette.muted)
-          .hint("Remove hours")
-      }
-      .fixedSize()
-    } label: {
-      Text(title)
+      Button("Remove hours \(index + 1)", systemImage: "xmark", action: remove)
+        .labelStyle(QuietIconLabel())
+        .buttonStyle(QuietButtonStyle())
+        .hint("Remove hours")
     }
+    .fixedSize()
     .itemActions {
       Button("Remove hours", systemImage: "trash", role: .destructive, action: remove)
     }
@@ -193,6 +195,18 @@ struct HeartbeatWatchSection: View {
       ForEach(HeartbeatLimits.server.sources, id: \.id) { source in
         Toggle(source.label, isOn: Binding(get: { store.sources.contains(source.id) }, set: { set(source.id, $0) }))
       }
+    }
+    .settingsSpan()
+
+    Section {
+      MacModelField(
+        model: Binding(
+          get: { ChosenModel(store.value(.model)) }, set: { store.stage(.model, $0?.json ?? .null) }),
+        fast: Binding(get: { store.value(.fast)?.bool == true }, set: { store.stage(.fast, .bool($0)) }),
+        purpose: "For heartbeat checks", chosen: "Checks start on this model.",
+        fallback: "Checks use your default model."
+      )
+      .padding(.vertical, Space.xs)
     }
     .settingsSpan()
   }

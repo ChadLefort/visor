@@ -6,6 +6,7 @@ public struct NeedRow: Decodable, Sendable, Hashable, Identifiable {
     public static var snooze: String { Contract.shared.needActions.ids.snooze }
     public static var done: String { Contract.shared.needActions.ids.done }
     public static var dismiss: String { Contract.shared.needActions.ids.dismiss }
+    public static var mute: String { Contract.shared.needActions.ids.mute }
     public static var snoozeLength: TimeInterval { TimeInterval(Contract.shared.needActions.snoozeSeconds) }
 
     public let id: String
@@ -92,6 +93,7 @@ struct NeedActions: Decodable, Sendable {
     let snooze: String
     let done: String
     let dismiss: String
+    let mute: String
   }
 
   let ids: Ids

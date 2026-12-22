@@ -37,12 +37,14 @@ import {
 import { INSTRUCTIONS_FILE_STATES } from '@visor/shared/agents/instructions';
 import {
   CHARACTERS_PER_TOKEN,
+  ENTRY_SEPARATOR,
   MEMORY_BUDGET_DEFAULTS,
   MEMORY_BUDGET_RANGE,
   MEMORY_BUDGET_SETTINGS,
   MEMORY_ENTRY_DEFAULT,
   MEMORY_ENTRY_RANGE,
   MEMORY_ENTRY_SETTING,
+  MEMORY_NEARLY_FULL,
   MEMORY_VERDICTS,
   MEMORY_WORDS,
   MemorySummarySchema,
@@ -335,6 +337,7 @@ import {
   TEMP_HOT_C,
   TEMP_WARN_C,
 } from '@visor/shared/integrations/beszel-system';
+import { ConnectionSchema } from '@visor/shared/integrations/connection';
 import { MIN_HOME_ASSISTANT_TOKEN } from '@visor/shared/integrations/home-assistant';
 import { JIRA_ATTACHMENT_PATH } from '@visor/shared/jira/jira-attachments';
 import { CATEGORY_STAGES, COMMON_STAGES, JIRA_BOARD_TYPES } from '@visor/shared/jira/jira-boards';
@@ -616,6 +619,7 @@ const wireValues = () => ({
   activityStatuses: LIVE_ACTIVITY_STATUSES,
   skillStatuses: MANAGED_SKILL_STATUSES,
   instructionsFileStates: INSTRUCTIONS_FILE_STATES,
+  connectionStates: ConnectionSchema.shape.state.options,
 });
 
 // oxlint-disable-next-line visor/comments -- Swift's Regex takes case-insensitive and multiline flags inline
@@ -1353,6 +1357,8 @@ const memoryBudgets = () => ({
   settings: MEMORY_BUDGET_SETTINGS,
   entry: { ...MEMORY_ENTRY_RANGE, default: MEMORY_ENTRY_DEFAULT },
   entrySetting: MEMORY_ENTRY_SETTING,
+  entrySeparator: ENTRY_SEPARATOR,
+  nearlyFull: MEMORY_NEARLY_FULL,
   projectInstructions: PROJECT_INSTRUCTIONS_RANGE,
   charactersPerToken: CHARACTERS_PER_TOKEN,
 });

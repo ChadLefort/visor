@@ -14,6 +14,10 @@ extension AppModel {
       }
     case NeedRow.Action.dismiss:
       if let dismissal = action.dismissal { perform("Couldn't dismiss") { try await $0.dismissNeed(dismissal) } }
+    case NeedRow.Action.mute:
+      if let dismissal = action.dismissal {
+        perform("Couldn't stop suggesting it") { try await $0.dismissNeed(dismissal) }
+      }
     default:
       if action.isReply, let key = row.conversation, let answer = action.answer {
         perform("Couldn't reply") { try await $0.sendMessage(answer, to: key) }

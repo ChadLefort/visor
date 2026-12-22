@@ -20,20 +20,19 @@ final class SidebarSearch {
 }
 
 struct SidebarFound {
-  let query: String
   let label: String
   let open: [Ticket]
   let archived: [Ticket]
   let menu: [ConversationFilters.Heading]
 
-  init(_ search: SidebarSearch, place: Place, dashboard: Dashboard?, waiting: Set<String>) {
-    let chats = place == .chats
+  init(_ search: SidebarSearch, scope: SidebarGroup.Scope, dashboard: Dashboard?, waiting: Set<String>) {
+    let chats = scope == .chats
     let projects = dashboard?.projects ?? []
     let names = Dictionary(projects.map { ($0.path, $0.name) }) { first, _ in first }
     let inView = { (item: Ticket) in
       let chat = item.repository == nil && item.isChat
 
-      return chats ? chat : place != .work || !chat
+      return chats ? chat : scope != .work || !chat
     }
     let items = (dashboard?.conversations ?? []).filter { !$0.isArchived && inView($0) }
     let typed = items.filter { $0.matches(search.query) { names[$0] } }
@@ -41,9 +40,9 @@ struct SidebarFound {
     let options = (chats ? ConversationFilters.chats : ConversationFilters.work)
       .options(items + archived, chosen: search.chosen, projects: projects)
 
-    query = search.query
     label = chats ? "Filter chats" : "Filter work"
-    open = typed.filter { options.keeps($0, chosen: search.chosen, waiting: waiting) }
+    let kept = typed.filter { options.keeps($0, chosen: search.chosen, waiting: waiting) }
+    open = dashboard?.withOrchestrators(kept) ?? kept
     self.archived = archived.filter { options.keeps($0, chosen: search.chosen, waiting: waiting) }
     menu = options.menu(typed + archived, chosen: search.chosen, waiting: waiting)
   }

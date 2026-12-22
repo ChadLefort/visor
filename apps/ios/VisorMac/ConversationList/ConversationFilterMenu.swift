@@ -9,6 +9,7 @@ struct ConversationFilterMenu: View {
   @State private var keyed: String?
   private static let clear = "clear"
   private static let oneColumn = 8
+  private static let twoColumns = PopoverWidth.rich + 2 * Space.xxl
 
   var body: some View {
     let columns = columns
@@ -20,7 +21,7 @@ struct ConversationFilterMenu: View {
     }
     .hint(label)
     .anchoredPopover(isPresented: $open, arrowEdge: .bottom) {
-      PopoverPanel(width: columns.count > 1 ? PopoverWidth.rich : PopoverWidth.short) {
+      PopoverPanel(width: columns.count > 1 ? Self.twoColumns : PopoverWidth.short) {
         HStack(alignment: .top, spacing: Space.xxs) {
           ForEach(columns.indices, id: \.self) { column in
             VStack(alignment: .leading, spacing: 0) {

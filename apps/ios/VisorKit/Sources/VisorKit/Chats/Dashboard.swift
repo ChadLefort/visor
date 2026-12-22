@@ -49,6 +49,7 @@ public struct Dashboard: Decodable, Sendable, Hashable {
   public let speech: Speech?
   public let appearance: Appearance?
   public let homeAssistant: HomeAssistantStatus?
+  public let discord: DiscordSettings.Status?
   public let crons: [Cron]?
   public internal(set) var todos: [OwnerTodo]?
   public let home: Home?
@@ -65,7 +66,8 @@ public struct Dashboard: Decodable, Sendable, Hashable {
   private var conversationIndex: ConversationIndex
 
   private enum CodingKeys: String, CodingKey {
-    case tickets, chats, archivedCount, projects, speech, appearance, homeAssistant, crons, todos, home, sidebar,
+    case tickets, chats, archivedCount, projects, speech, appearance, homeAssistant, discord, crons, todos, home,
+      sidebar,
       browser, pins,
       sections, localTasks, scripts, keybindings, vim, clearedNotices, jira
   }
@@ -82,6 +84,7 @@ public struct Dashboard: Decodable, Sendable, Hashable {
     speech = try container.decodeIfPresent(Speech.self, forKey: .speech)
     appearance = try container.decodeIfPresent(Appearance.self, forKey: .appearance)
     homeAssistant = try container.decodeIfPresent(HomeAssistantStatus.self, forKey: .homeAssistant)
+    discord = try container.decodeIfPresent(DiscordSettings.Status.self, forKey: .discord)
     crons = try container.decodeIfPresent([Cron].self, forKey: .crons)
     todos = try container.decodeIfPresent([OwnerTodo].self, forKey: .todos)
     home = try container.decodeIfPresent(Home.self, forKey: .home)
@@ -110,7 +113,26 @@ public struct Dashboard: Decodable, Sendable, Hashable {
     public let key: String?
     public let path: String?
 
-    static func item(_ key: String) -> Self { Self(kind: "item", key: key, path: nil) }
+    private static let projectPrefix = "project:"
+
+    public static func item(_ key: String) -> Self { Self(kind: "item", key: key, path: nil) }
+
+    public static func project(_ path: String) -> Self { Self(kind: "project", key: nil, path: path) }
+
+    public static func id(ofProject path: String) -> String { projectPrefix + path }
+
+    public init(id: String) {
+      self =
+        id.hasPrefix(Self.projectPrefix) ? .project(String(id.dropFirst(Self.projectPrefix.count))) : .item(id)
+    }
+
+    init(kind: String, key: String?, path: String?) {
+      self.kind = kind
+      self.key = key
+      self.path = path
+    }
+
+    public var id: String { path.map(Self.id(ofProject:)) ?? key ?? "" }
   }
 
   public func pinned(_ key: String) -> Bool { pinnedKeys.contains(key) }
@@ -118,6 +140,8 @@ public struct Dashboard: Decodable, Sendable, Hashable {
   public func pinned(among items: [Ticket]) -> [Ticket] {
     pinnedKeys.compactMap { key in items.first { $0.key == key } }
   }
+
+  public var pinnedProjects: [String] { pins?.compactMap(\.path) ?? [] }
 
   private var pinnedKeys: [String] { pins?.compactMap { $0.kind == "item" ? $0.key : nil } ?? [] }
 
@@ -186,6 +210,7 @@ public struct Dashboard: Decodable, Sendable, Hashable {
     speech = nil
     appearance = nil
     homeAssistant = nil
+    discord = nil
     crons = nil
     todos = nil
     home = nil

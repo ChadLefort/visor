@@ -24,6 +24,21 @@ private let overview = """
   #expect(memory.entries.last?.verdict == .other)
 }
 
+@Test func countsAMemorysSizeAsTheServerDoes() throws {
+  let memory = try #require(try decoded(MemoryOverview.self, overview).memory("/code/app"))
+  let emoji = try decoded(
+    MemorySummary.self,
+    #"{"id":"user","kind":"bot","name":"You","file":"/m/USER.md","limit":4,"enabled":true,"entries":[{"text":"a😀","flagged":false},{"text":"b","flagged":false}]}"#
+  )
+
+  #expect(memory.used == 21)
+  #expect(!memory.nearlyFull)
+  #expect(memory.size == "21 of \(2000.formatted()) characters")
+  #expect(emoji.used == 6)
+  #expect(emoji.nearlyFull)
+  #expect(emoji.size == "6 of 4 characters, over budget")
+}
+
 @Test func savesTheReviewWithWhatThePhoneDoesNotEdit() throws {
   let review = try decoded(MemoryOverview.self, overview).review
 

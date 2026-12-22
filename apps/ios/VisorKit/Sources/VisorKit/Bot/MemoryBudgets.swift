@@ -79,6 +79,8 @@ public struct MemoryBudgetRules: Decodable, Sendable {
   public let settings: [String: String]
   public let entry: Bounds
   public let entrySetting: String
+  let entrySeparator: String
+  let nearlyFull: Double
   public let projectInstructions: Bounds
   public let charactersPerToken: Int
 

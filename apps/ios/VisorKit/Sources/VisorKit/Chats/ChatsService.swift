@@ -93,6 +93,19 @@ public enum ChatsService {
       .invalidating(root.appending("archived"))
   }
 
+  public static func archived(keys: [String]) -> [Query<[Ticket]>] {
+    let most = Contract.shared.limits.archivedKeys
+
+    return stride(from: 0, to: keys.count, by: most).map { start in
+      let asked = keys[start..<min(start + most, keys.count)].map { (key: "keys", value: $0) }
+
+      return .get(
+        root.appending("archived", "keys", asked.map(\.value).joined(separator: " ")),
+        VisorClient.path(archivedPath, asked), as: ArchivedPage.self, saved: false
+      ) { $0.items }
+    }
+  }
+
   public static func archived(linkedTo target: String) -> Query<[Ticket]> {
     .get(
       root.appending("archived", "linked", target), VisorClient.path(archivedPath, ["linked": target]),

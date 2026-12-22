@@ -21,6 +21,19 @@
             "title": "Fix the checkout",
             "action": "Fix checks"
           }
+        },
+        {
+          "id": "mute",
+          "label": "Don't suggest this",
+          "dismissal": {
+            "key": "mute:pull:PROJ-1:Fix checks",
+            "mode": "mute",
+            "subject": "pull:PROJ-1",
+            "kind": "pull",
+            "label": "PROJ-1",
+            "title": "Fix the checkout",
+            "action": "Fix checks"
+          }
         }
       ],
       "source": {
@@ -62,6 +75,19 @@
           "dismissal": {
             "key": "dismiss:review:example/storefront#7:review:1ebpor5",
             "mode": "dismiss",
+            "subject": "review:example/storefront#7",
+            "kind": "review",
+            "label": "storefront#7",
+            "title": "Tidy the cart",
+            "action": "Review PR"
+          }
+        },
+        {
+          "id": "mute",
+          "label": "Don't suggest this",
+          "dismissal": {
+            "key": "mute:review:example/storefront#7:Review PR",
+            "mode": "mute",
             "subject": "review:example/storefront#7",
             "kind": "review",
             "label": "storefront#7",
@@ -114,8 +140,22 @@
           "dismissal": {
             "key": "dismiss:jira:PROJ-9:ready-for-qa:5ikzkc",
             "mode": "dismiss",
-            "instance": "https://studio.example.test",
             "subject": "jira:PROJ-9",
+            "instance": "https://studio.example.test",
+            "kind": "jira",
+            "label": "PROJ-9",
+            "title": "Ship the export",
+            "action": "Move to Ready to Test"
+          }
+        },
+        {
+          "id": "mute",
+          "label": "Don't suggest this",
+          "dismissal": {
+            "key": "mute:jira:PROJ-9:Move to Ready to Test",
+            "mode": "mute",
+            "subject": "jira:PROJ-9",
+            "instance": "https://studio.example.test",
             "kind": "jira",
             "label": "PROJ-9",
             "title": "Ship the export",
@@ -173,6 +213,19 @@
             "title": "Core-Zero",
             "action": "Check the server"
           }
+        },
+        {
+          "id": "mute",
+          "label": "Don't suggest this",
+          "dismissal": {
+            "key": "mute:server:server:c0re:down:Check the server",
+            "mode": "mute",
+            "subject": "server:server:c0re:down",
+            "kind": "server",
+            "label": "Core-Zero",
+            "title": "Core-Zero",
+            "action": "Check the server"
+          }
         }
       ],
       "source": {
@@ -212,6 +265,19 @@
           "dismissal": {
             "key": "dismiss:model:models:default:1ktcj5w",
             "mode": "dismiss",
+            "subject": "model:model:models:default",
+            "kind": "model",
+            "label": "Default model",
+            "title": "Default model",
+            "action": "Pick another model"
+          }
+        },
+        {
+          "id": "mute",
+          "label": "Don't suggest this",
+          "dismissal": {
+            "key": "mute:model:model:models:default:Pick another model",
+            "mode": "mute",
             "subject": "model:model:models:default",
             "kind": "model",
             "label": "Default model",
@@ -264,6 +330,19 @@
             "title": "Digest",
             "action": "Pick another model"
           }
+        },
+        {
+          "id": "mute",
+          "label": "Don't suggest this",
+          "dismissal": {
+            "key": "mute:model:model:cron:digest:Pick another model",
+            "mode": "mute",
+            "subject": "model:model:cron:digest",
+            "kind": "model",
+            "label": "Digest",
+            "title": "Digest",
+            "action": "Pick another model"
+          }
         }
       ],
       "source": {
@@ -306,6 +385,19 @@
             "mode": "dismiss",
             "subject": "event:pi:standup",
             "until": "2026-11-12T00:00:00.000Z",
+            "kind": "event",
+            "label": "12:30 PM",
+            "title": "Standup",
+            "action": "In 30 min"
+          }
+        },
+        {
+          "id": "mute",
+          "label": "Don't suggest this",
+          "dismissal": {
+            "key": "mute:event:pi:standup",
+            "mode": "mute",
+            "subject": "event:pi:standup",
             "kind": "event",
             "label": "12:30 PM",
             "title": "Standup",
@@ -366,6 +458,19 @@
             "title": "Family dinner",
             "action": "In 6 hr"
           }
+        },
+        {
+          "id": "mute",
+          "label": "Don't suggest this",
+          "dismissal": {
+            "key": "mute:event:google:dinner",
+            "mode": "mute",
+            "subject": "event:google:dinner",
+            "kind": "event",
+            "label": "6:00 PM",
+            "title": "Family dinner",
+            "action": "In 6 hr"
+          }
         }
       ],
       "source": {
@@ -417,6 +522,19 @@
             "mode": "dismiss",
             "subject": "todo:todo-1",
             "until": "2026-11-12T00:00:00.000Z",
+            "kind": "todo",
+            "label": "11:00 AM",
+            "title": "Renew the passport",
+            "action": "Due"
+          }
+        },
+        {
+          "id": "mute",
+          "label": "Don't suggest this",
+          "dismissal": {
+            "key": "mute:todo:todo-1",
+            "mode": "mute",
+            "subject": "todo:todo-1",
             "kind": "todo",
             "label": "11:00 AM",
             "title": "Renew the passport",

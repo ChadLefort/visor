@@ -228,6 +228,7 @@ struct DeskSearchField: View {
   var focusRequest: Binding<Bool>?
   @Environment(Keyboard.self) private var keyboard
   @Environment(\.toolbarItemSpaced) private var spaced
+  @Environment(\.toolbarNarrow) private var narrow
   @FocusState private var focused: Bool
 
   var body: some View {
@@ -243,7 +244,7 @@ struct DeskSearchField: View {
           .hint("Clear search")
       }
     }
-    .frame(width: width)
+    .frame(width: spaced && narrow ? width.map { min($0, 150) } : width)
     .searchGlass(height: height)
     .vimFieldRing(mode: vimMode, in: Capsule())
     .vimTextField(registration)

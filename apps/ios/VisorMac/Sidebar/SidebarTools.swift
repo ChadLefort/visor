@@ -4,6 +4,7 @@ import VisorKit
 struct SidebarTools: View {
   @Environment(AppModel.self) private var app
   @Bindable var search: SidebarSearch
+  let reads: SidebarReads
   let place: Place
 
   var body: some View {
@@ -11,8 +12,10 @@ struct SidebarTools: View {
     let found =
       scope.conversations
       ? SidebarFound(
-        search, place: place, dashboard: app.dashboard, waiting: Set(app.live.needs.rows.compactMap(\.conversation)))
+        search, scope: scope, dashboard: app.dashboard, waiting: Set(app.live.needs.rows.compactMap(\.conversation)))
       : nil
+    let scoped = SidebarScoped(scope, search: search, reads: reads, app: app, viewing: nil)
+    let menu = found?.menu ?? scoped?.menu ?? []
     let closes = search.open || !search.query.isEmpty
 
     HStack(spacing: Space.xxs) {
@@ -23,8 +26,9 @@ struct SidebarTools: View {
       }
       .hint(closes ? "Close search" : scope.prompt)
 
-      if let found, found.menu.showsMenu(chosen: search.chosen) {
-        ConversationFilterMenu(label: found.label, headings: found.menu, chosen: $search.chosen)
+      if menu.showsMenu(chosen: search.chosen) {
+        ConversationFilterMenu(
+          label: found?.label ?? scoped?.label ?? "Filter", headings: menu, chosen: $search.chosen)
       }
     }
     .labelStyle(QuietIconLabel())

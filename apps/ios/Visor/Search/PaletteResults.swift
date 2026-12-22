@@ -80,15 +80,18 @@ struct PaletteResults {
     for item in open {
       if item.isChat {
         chats.append(
-          PaletteEntry(id: "chat:\(item.key)", label: item.summary, detail: "Chat", mark: .status(item)) {
-            app.show([.conversation(item.key)])
+          PaletteEntry(
+            id: "chat:\(item.key)", label: item.summary, detail: app.project(at: item.repository)?.name ?? "Chat",
+            mark: .status(item)
+          ) {
+            app.showConversation(item.key)
           })
       } else {
         tickets.append(
           PaletteEntry(
             id: "ticket:\(item.key)", label: item.summary, detail: item.shownKey, mark: .status(item)
           ) {
-            app.show([.conversation(item.key)])
+            app.showConversation(item.key)
           })
       }
     }
@@ -183,7 +186,7 @@ struct PaletteResults {
         id: "archived:\(item.key)", label: item.summary, detail: item.shownKey ?? "Archived",
         matched: true, mark: .symbol("archivebox")
       ) {
-        app.show([.conversation(item.key)])
+        app.showConversation(item.key)
       }
     }
   }

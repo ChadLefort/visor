@@ -2,12 +2,19 @@ import Foundation
 import VisorKit
 
 struct SidebarRow: Identifiable {
-  let id: String
+  struct Runs: Hashable {
+    let count: Int
+    let open: Bool
+  }
+
+  private(set) var id: String
   let title: String
   let detail: String
   let key: String?
   let target: SidebarTarget
   var nested = false
+  var mark: RunStanding?
+  var runs: Runs?
 
   init(_ ticket: Ticket) {
     id = ticket.key
@@ -15,6 +22,63 @@ struct SidebarRow: Identifiable {
     detail = ticket.isChat ? ticket.statusLine : ticket.runningDetail
     key = ticket.shownKey
     target = .conversation(ticket)
+    mark = ticket.isChat ? ticket.chatMark : nil
+  }
+
+  var again: SidebarRow {
+    var row = self
+
+    row.id = "again:\(id)"
+
+    return row
+  }
+
+  init(run: Ticket, listed: Bool) {
+    id = listed ? "run:\(run.key)" : run.key
+    title = run.summary
+    detail = run.isChat ? run.statusLine : run.runningDetail
+    key = nil
+    target = .conversation(run)
+    nested = true
+    mark = run.runMark
+  }
+
+  init(_ run: Ticket.RunRow) {
+    id = "run:\(run.key)"
+    title = run.title
+    detail = run.instance.map { "On \($0.name)" } ?? ""
+    key = nil
+    target = .run(run)
+    nested = true
+    mark = run.mark
+  }
+
+  init(_ item: LinkedItem, on instance: LinkMember) {
+    id = "linked:\(instance.url) \(item.key)"
+    title = item.summary
+    detail = "On \(instance.name)"
+    key = item.isChat ? nil : item.key
+    target = .linked(item, instance)
+  }
+
+  static func working(_ now: LinkedNow) -> [SidebarRow] {
+    now.items.filter { $0.status == .running && $0.snoozedUntil == nil }.map { SidebarRow($0, on: now.instance) }
+  }
+
+  init(_ project: Project) {
+    id = Dashboard.Pin.id(ofProject: project.path)
+    title = project.name
+    detail = project.path
+    key = nil
+    target = .project(project)
+  }
+
+  init(note: String, in group: String) {
+    id = "note:\(group)"
+    title = note
+    detail = ""
+    key = nil
+    target = .note
   }
 
   init(_ need: NeedRow, ticket: Ticket?) {
@@ -65,8 +129,9 @@ struct SidebarRow: Identifiable {
     title = cron.name
     detail = [ConversationRow.when(cron.at), cron.runFailed ? "Run failed" : nil, cron.chat.statusLine]
       .compactMap { $0 }.joined(separator: " · ")
-    key = nil
+    key = ConversationRow.when(cron.at)
     target = .conversation(cron.chat)
+    mark = cron.chat.answeredMark
   }
 
   init(_ issue: JiraIssue, stage: String) {
@@ -103,10 +168,21 @@ struct SidebarRow: Identifiable {
     }
   }
 
+  var arranges: Bool {
+    switch target {
+    case .conversation: !nested
+    case .project: true
+    default: false
+    }
+  }
+
+  func shows(_ page: String?) -> Bool { page != nil && (id == page || nested && ticket?.key == page) }
+
   func open(_ app: AppModel, from place: Place? = nil) {
     switch target {
     case .dismissed(let dismissal): app.restoreNeed(dismissal.key)
     case .need(let need, _) where need.instance != nil: app.openNeed(need)
+    case .linked(let item, let instance): app.openLinked(item, on: instance)
     default: if let pages = pages(app, from: place) { app.show(pages) }
     }
   }
@@ -116,6 +192,8 @@ struct SidebarRow: Identifiable {
     case (.chat(let key), _): app.routes(toConversation: key, from: place)
     case (.linked(let key, _), .need(let need, _)):
       need.instance.flatMap { app.page(ofConversation: key, on: $0) }.map { [$0] }
+    case (.linked(let key, let url), _):
+      app.group.link?.members.first { $0.url == url }.flatMap { app.page(ofConversation: key, on: $0) }.map { [$0] }
     case (.jira(let key?), .assigned): Place.work.path + [.jiraIssue(key)]
     case (let page, _): page?.routes
     }
@@ -126,19 +204,19 @@ struct SidebarGroup: Identifiable {
   let id: String
   let title: String
   let rows: [SidebarRow]
-  var counted = false
-  var project: String?
-  var heads = false
   var count: Int?
+  var project: String?
+  var working = 0
   var isSection = false
 
   var arranges: Bool { isSection || id == Self.pinned }
+
+  var arranged: [String] { rows.filter(\.arranges).map(\.id) }
 
   static let pinned = "pinned"
   static let projectsHeading = "projects"
   static let snoozed = "snoozed"
   static let needsShown = 7
-  private static let ended: Set<String> = ["merged", "done", "stopped"]
 
   enum Scope {
     case chats
@@ -162,6 +240,14 @@ struct SidebarGroup: Identifiable {
 
     var conversations: Bool { self != .github && self != .jira && self != .crons }
 
+    func lists(_ section: Dashboard.Section) -> Bool {
+      switch self {
+      case .chats: section.id == Dashboard.Section.chats
+      case .work: section.id != Dashboard.Section.chats
+      default: false
+      }
+    }
+
     var prompt: String {
       switch self {
       case .github: "Search pull requests"
@@ -173,46 +259,33 @@ struct SidebarGroup: Identifiable {
   }
 
   static func all(
-    _ dashboard: Dashboard?, needs: Needs, scope: Scope, projects: [String]? = nil, own: [SidebarGroup] = [],
-    unfolded: Set<SidebarTarget.Fold> = []
+    _ dashboard: Dashboard?, needs: Needs, scope: Scope, projects: [String]? = nil, linked: [SidebarRow] = [],
+    own: [SidebarGroup] = [], unfolded: Set<SidebarTarget.Fold> = [], runs: SidebarRuns = SidebarRuns(),
+    open: String? = nil
   ) -> [SidebarGroup] {
-    var shown = Set<String>()
-
-    func fresh(_ rows: [SidebarRow]) -> [SidebarRow] { rows.filter { shown.insert($0.id).inserted } }
-
-    let needing = fresh(
+    var lists = SidebarLists(dashboard, needs: needs, scope: scope, runs: runs, open: open)
+    let needing = lists.fresh(
       needs.rows.map { SidebarRow($0, ticket: $0.conversation.flatMap { dashboard?.conversation($0) }) })
-    let dismissed = (needs.dismissed ?? []).map(SidebarRow.init)
-    let needsYou = [
-      SidebarGroup(
-        id: "needs", title: "Needs you", rows: needsRows(needing, dismissed: dismissed, unfolded: unfolded),
-        count: needing.count)
-    ]
-    .filter { !$0.rows.isEmpty }
+    let needsRows = needsRows(
+      needing, dismissed: (needs.dismissed ?? []).map(SidebarRow.init), unfolded: unfolded)
+    let needsYou =
+      needsRows.isEmpty
+      ? []
+      : [SidebarGroup(id: "needs", title: "Needs you", rows: lists.withRuns(needsRows), count: needing.count)]
 
-    guard let dashboard, scope.conversations else { return needsYou + own.filter { !$0.rows.isEmpty } }
+    guard let dashboard, scope.conversations else { return needsYou + own }
 
-    let running = SidebarGroup(
-      id: "running", title: "Working", rows: fresh(dashboard.running.map(SidebarRow.init)), counted: true)
-    let open = dashboard.conversations.filter { !$0.isArchived }
-    let snoozed = SidebarGroup(
-      id: Self.snoozed, title: "Snoozed", rows: fresh(open.filter { $0.snoozed != nil }.map(SidebarRow.init)),
-      counted: true)
-    let pinned = SidebarGroup(
-      id: Self.pinned, title: "Pinned", rows: fresh(dashboard.pinned(among: open).map(SidebarRow.init)), counted: true)
-    let nonProject = (dashboard.sections ?? []).filter { $0.project == nil && shows($0, in: scope) }.map { section in
-      SidebarGroup(
-        id: section.id, title: section.id == Dashboard.Section.chats ? "Chats" : "Unsorted",
-        rows: fresh(section.keys.compactMap(dashboard.conversation).map(SidebarRow.init)),
-        counted: section.id == Dashboard.Section.chats, isSection: true)
-    }
-    let named = scope == .work ? projectGroups(dashboard, order: projects, fresh: fresh) : []
-    let heading =
-      scope == .work && !named.isEmpty
-      ? [SidebarGroup(id: projectsHeading, title: "Projects", rows: [], heads: true, count: named.count)] : []
+    let working = lists.group("running", "Working", dashboard.running, and: linked)
+    let snoozed = lists.group(Self.snoozed, "Snoozed", dashboard.conversations.filter { $0.snoozed != nil })
+    let pinned = lists.pinned()
+    let own =
+      switch scope {
+      case .chats: [lists.chats()]
+      case .work: lists.work(order: projects) + lists.assigned()
+      default: [SidebarGroup]()
+      }
 
-    return needsYou + ([running, pinned] + nonProject).filter { !$0.rows.isEmpty } + heading + named
-      + (assigned(dashboard, scope) + [snoozed]).filter { !$0.rows.isEmpty }
+    return needsYou + [working, pinned].filter { !$0.rows.isEmpty } + own + [snoozed].filter { !$0.rows.isEmpty }
   }
 
   private static func needsRows(
@@ -235,145 +308,142 @@ struct SidebarGroup: Identifiable {
 
     return open ? rows + dismissed : rows
   }
+}
 
-  // oxlint-disable-next-line visor/comments -- the server records a run after its chat starts and prunes old runs
-  /// A chat can start before its run is recorded and a cron keeps only its latest runs, so cron chats without a run are
-  /// listed too.
-  static func crons(_ dashboard: Dashboard?, needs: Needs) -> [SidebarGroup] {
-    guard let dashboard else { return [] }
+private struct SidebarLists {
+  private let dashboard: Dashboard?
+  private let runs: SidebarRuns
+  private let open: String?
+  private let folded: Set<String>
+  private let scope: SidebarGroup.Scope
+  private var shown = Set<String>()
 
-    let waiting = Set(needs.rows.compactMap(\.conversation))
-    let chats = Dictionary(dashboard.conversations.map { ($0.key, $0) }) { first, _ in first }
-    let recorded = (dashboard.crons ?? []).flatMap { cron in
-      (cron.runs ?? []).compactMap { run in
-        run.chat.flatMap { chats[$0] }.map { CronChat(chat: $0, name: cron.title, run: run) }
-      }
+  init(_ dashboard: Dashboard?, needs: Needs, scope: SidebarGroup.Scope, runs: SidebarRuns, open: String?) {
+    self.dashboard = dashboard
+    self.scope = scope
+    self.runs = runs
+    self.open = open
+
+    guard let dashboard, scope.conversations else {
+      folded = []
+      return
     }
-    let linked = Set(recorded.map(\.chat.key))
-    let unrecorded = dashboard.conversations.filter { $0.origin == "cron" && !linked.contains($0.key) }
-      .map { CronChat(chat: $0, name: $0.summary, run: nil) }
-    var seen = Set<String>()
-    let listed = (recorded + unrecorded).sorted { $0.at > $1.at }
-      .filter { seen.insert($0.chat.key).inserted && !waiting.contains($0.chat.key) }
 
-    return [
-      SidebarGroup(
-        id: "crons.attention", title: "Needs attention", rows: listed.filter(\.wantsOwner).map(\.row), counted: true),
-      SidebarGroup(
-        id: "crons.recent", title: "Recent runs", rows: listed.filter { !$0.wantsOwner }.map(\.row), counted: true),
-    ]
+    let busy = dashboard.conversations.filter { $0.status == .running || $0.snoozed != nil }.map(\.key)
+    let listed =
+      needs.rows.compactMap(\.conversation) + busy + dashboard.pinned(among: dashboard.conversations).map(\.key)
+      + (dashboard.sections ?? []).filter { scope.lists($0) }.flatMap(\.keys)
+
+    folded = dashboard.runsFolded(under: Set(listed))
   }
 
-  static func pulls(
-    _ pulls: GithubPulls?, needs: Needs, viewing: String?, searching: Bool, stacks: [String: Bool] = [:]
-  ) -> [SidebarGroup] {
-    guard let pulls else { return [] }
+  mutating func fresh(_ rows: [SidebarRow]) -> [SidebarRow] {
+    rows.filter { !folded.contains($0.id) && shown.insert($0.id).inserted }
+  }
 
-    let covered = Set(
-      needs.rows.compactMap { row -> String? in
-        guard case .pull(let repository, let number)? = row.link else { return nil }
+  mutating func group(
+    _ id: String, _ title: String, _ tickets: [Ticket], and others: [SidebarRow] = []
+  ) -> SidebarGroup {
+    let rows = fresh(tickets.filter { !$0.isArchived }.map(SidebarRow.init)) + others
 
-        return SidebarRow.pullId(repository, number)
-      })
-    var seen = Set<String>()
-    let listed = (pulls.authored + pulls.reviewing).filter { seen.insert($0.id).inserted }
-      .filter { pull in
-        let id = SidebarRow.pullId(pull.repository, pull.number)
+    return SidebarGroup(id: id, title: title, rows: withRuns(rows), count: rows.count)
+  }
 
-        return searching || id == viewing || !covered.contains(id)
-      }
+  mutating func pinned() -> SidebarGroup {
+    let projects = dashboard?.projects ?? []
+    let rows = (dashboard?.pins ?? []).compactMap { pin -> SidebarRow? in
+      if let path = pin.path { return projects.first { $0.path == path }.map(SidebarRow.init) }
 
-    var repositories: [String] = []
+      guard let item = pin.key.flatMap({ dashboard?.conversation($0) }), !item.isArchived else { return nil }
 
-    for pull in listed where !repositories.contains(pull.repository) { repositories.append(pull.repository) }
+      return fresh([SidebarRow(item)]).first
+    }
 
-    return repositories.map { repository in
-      let mine = listed.filter { $0.repository == repository }
-      let rows = GithubPulls.entries(mine).flatMap { entry -> [SidebarRow] in
-        switch entry {
-        case .pull(let pull): return [SidebarRow(pull)]
-        case .stack(let stack):
-          let open =
-            stacks[stack.id]
-            ?? (stack.attention || stack.pulls.contains { SidebarRow.pullId($0.repository, $0.number) == viewing })
+    return SidebarGroup(id: SidebarGroup.pinned, title: "Pinned", rows: withRuns(rows), count: rows.count)
+  }
 
-          return [SidebarRow(stack, open: open)] + (open ? stack.pulls.map { SidebarRow($0, nested: true) } : [])
-        }
-      }
+  mutating func chats() -> SidebarGroup {
+    let keys = dashboard?.section(Dashboard.Section.chats) ?? []
+    let rows = section(keys)
+    let note = SidebarRow(note: keys.isEmpty ? "No chats yet." : "No other chats.", in: Dashboard.Section.chats)
 
-      return SidebarGroup(id: "repo:\(repository)", title: repository, rows: rows, count: mine.count)
+    return SidebarGroup(
+      id: Dashboard.Section.chats, title: "Chats", rows: rows.isEmpty ? [note] : withRuns(rows), count: rows.count,
+      isSection: true)
+  }
+
+  mutating func work(order: [String]?) -> [SidebarGroup] {
+    let unsorted = section(dashboard?.section(Dashboard.Section.unsorted) ?? [])
+    let projects = projects(order: order)
+    let known = dashboard?.projects?.count ?? 0
+    let note = SidebarRow(note: "Add a repository to start chats in it.", in: SidebarGroup.projectsHeading)
+    let heading = SidebarGroup(
+      id: SidebarGroup.projectsHeading, title: "Projects", rows: projects.isEmpty ? [note] : [], count: known)
+
+    return
+      (unsorted.isEmpty
+      ? []
+      : [
+        SidebarGroup(id: Dashboard.Section.unsorted, title: "Unsorted", rows: withRuns(unsorted), isSection: true)
+      ]) + [heading] + projects
+  }
+
+  func assigned() -> [SidebarGroup] {
+    guard let jira = dashboard?.jira, jira.panel == true else { return [] }
+
+    let rows = (jira.candidates ?? []).filter { dashboard?.conversation($0.key) == nil }.map(SidebarRow.init)
+
+    return rows.isEmpty ? [] : [SidebarGroup(id: "assigned", title: "Assigned", rows: rows, count: rows.count)]
+  }
+
+  func withRuns(_ rows: [SidebarRow]) -> [SidebarRow] {
+    guard let dashboard else { return rows }
+
+    return rows.flatMap { row -> [SidebarRow] in
+      guard let orchestrator = row.ticket, !orchestrator.isArchived else { return [row] }
+
+      let here = dashboard.runs(of: orchestrator.key)
+      let elsewhere = orchestrator.runs ?? []
+
+      guard !here.isEmpty || !elsewhere.isEmpty else { return [row] }
+
+      let unfolded = orchestrator.unfoldsRuns(here, chosen: runs[orchestrator.key], open: open)
+      var row = row
+
+      row.runs = SidebarRow.Runs(count: here.count + elsewhere.count, open: unfolded)
+
+      guard unfolded else { return [row] }
+
+      return [row] + here.map { SidebarRow(run: $0, listed: shown.contains($0.key)) } + elsewhere.map(SidebarRow.init)
     }
   }
 
-  static func tickets(_ issues: [JiraIssue]?, board: JiraBoard?, needs: Needs, searching: Bool) -> [SidebarGroup] {
-    guard let issues else { return [] }
-
-    let covered = Set(needs.rows.filter { $0.needMark == .jira || $0.needMark == .github }.compactMap(\.ref))
-    let statuses = board?.lanes.map(\.name) ?? []
-    let order = { (issue: JiraIssue) in statuses.firstIndex(of: issue.status) ?? statuses.count }
-    let stage = { (issue: JiraIssue) in
-      board?.stage(status: issue.status, category: issue.statusCategory)
-        ?? JiraBoard.stage(status: issue.status, category: issue.statusCategory)
-    }
-    let mine = issues.filter {
-      $0.mine == true && (searching || !covered.contains($0.key) && !ended.contains(stage($0)))
-    }
-    .sorted { order($0) < order($1) }
-
-    return [
-      SidebarGroup(
-        id: "tickets", title: "My tickets", rows: mine.map { SidebarRow($0, stage: stage($0)) }, counted: true)
-    ]
+  private mutating func section(_ keys: [String]) -> [SidebarRow] {
+    fresh(keys.compactMap { dashboard?.conversation($0) }.filter { !$0.isArchived }.map(SidebarRow.init))
   }
 
-  private static func assigned(_ dashboard: Dashboard, _ scope: Scope) -> [SidebarGroup] {
-    guard scope == .work, dashboard.jira?.panel == true else { return [] }
+  private mutating func projects(order: [String]?) -> [SidebarGroup] {
+    let known = SidebarGroup.ordered(dashboard?.projects ?? [], by: order)
+    let paths = Set(known.map(\.path))
+    let others = (dashboard?.sections ?? []).compactMap(\.project).filter { !paths.contains($0) }.map(Project.init)
 
-    let candidates = (dashboard.jira?.candidates ?? []).filter { dashboard.conversation($0.key) == nil }
+    return (known + others).compactMap { project in
+      let section = dashboard?.sections?.first { $0.project == project.path }
+      let keys = section?.keys ?? []
+      let rows = self.section(keys)
 
-    return [SidebarGroup(id: "assigned", title: "Assigned", rows: candidates.map(SidebarRow.init), counted: true)]
-  }
-
-  private static func shows(_ section: Dashboard.Section, in scope: Scope) -> Bool {
-    switch scope {
-    case .chats: section.id == Dashboard.Section.chats
-    case .work: section.id != Dashboard.Section.chats
-    default: false
-    }
-  }
-
-  private static func projectGroups(
-    _ dashboard: Dashboard, order: [String]?, fresh: ([SidebarRow]) -> [SidebarRow]
-  ) -> [SidebarGroup] {
-    let known = ordered(dashboard.projects ?? [], by: order)
-    let knownPaths = Set(known.map(\.path))
-    let sections = Dictionary(
-      (dashboard.sections ?? []).compactMap { section in section.project.map { ($0, section) } }
-    ) { first, _ in first }
-
-    let listed = known.map { project in
-      let section = sections[project.path]
+      guard paths.contains(project.path) || !rows.isEmpty else { return nil }
 
       return SidebarGroup(
-        id: section?.id ?? "project:\(project.path)", title: project.name,
-        rows: fresh((section?.keys ?? []).compactMap(dashboard.conversation).map(SidebarRow.init)),
-        project: project.path, isSection: true)
+        id: section?.id ?? "project:\(project.path)", title: project.name, rows: withRuns(rows),
+        project: project.path,
+        working: keys.count { dashboard?.conversation($0)?.status == .running }, isSection: true)
     }
-    let others = (dashboard.sections ?? []).compactMap { section -> SidebarGroup? in
-      guard let path = section.project, !knownPaths.contains(path) else { return nil }
-
-      let rows = fresh(section.keys.compactMap(dashboard.conversation).map(SidebarRow.init))
-
-      guard !rows.isEmpty else { return nil }
-
-      return SidebarGroup(
-        id: section.id, title: ProjectGroups.repositoryName(path), rows: rows, project: path, isSection: true)
-    }
-
-    return listed + others
   }
+}
 
-  private static func ordered(_ known: [Project], by order: [String]?) -> [Project] {
+extension SidebarGroup {
+  fileprivate static func ordered(_ known: [Project], by order: [String]?) -> [Project] {
     guard let order else { return known }
 
     return known.enumerated()
@@ -383,18 +453,4 @@ struct SidebarGroup: Identifiable {
       }
       .map(\.element)
   }
-}
-
-struct CronChat {
-  let chat: Ticket
-  let name: String
-  let run: CronRun?
-
-  var at: Date { run.flatMap { ISO8601.date($0.at) } ?? ISO8601.date(chat.createdAt) ?? chat.updated }
-
-  var runFailed: Bool { run?.status == "failed" }
-
-  var wantsOwner: Bool { chat.status == .approval || chat.status == .blocked || runFailed }
-
-  var row: SidebarRow { SidebarRow(self) }
 }

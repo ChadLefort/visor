@@ -1,0 +1,149 @@
+{
+  "folds": [
+    {
+      "name": "a run folds under its listed orchestrator",
+      "items": [
+        {
+          "key": "loader"
+        },
+        {
+          "key": "tests",
+          "runOf": "loader"
+        }
+      ],
+      "shown": ["loader", "tests"],
+      "folded": ["tests"]
+    },
+    {
+      "name": "a run whose orchestrator has no row keeps its own",
+      "items": [
+        {
+          "key": "loader"
+        },
+        {
+          "key": "tests",
+          "runOf": "loader"
+        }
+      ],
+      "shown": ["tests"],
+      "folded": []
+    },
+    {
+      "name": "a run whose orchestrator is archived keeps its own",
+      "items": [
+        {
+          "key": "loader",
+          "archived": true
+        },
+        {
+          "key": "tests",
+          "runOf": "loader"
+        }
+      ],
+      "shown": ["loader", "tests"],
+      "folded": []
+    },
+    {
+      "name": "an archived run is in Archived, not folded",
+      "items": [
+        {
+          "key": "loader"
+        },
+        {
+          "key": "tests",
+          "runOf": "loader",
+          "archived": true
+        }
+      ],
+      "shown": ["loader"],
+      "folded": []
+    }
+  ],
+  "unfolds": [
+    {
+      "name": "closed to begin with",
+      "waiting": false,
+      "runs": ["tests"],
+      "open": "",
+      "unfolded": false
+    },
+    {
+      "name": "open while a run waits",
+      "waiting": true,
+      "runs": ["tests"],
+      "open": "",
+      "unfolded": true
+    },
+    {
+      "name": "open while one of its runs is the open page",
+      "waiting": false,
+      "runs": ["tests"],
+      "open": "tests",
+      "unfolded": true
+    },
+    {
+      "name": "the owner's choice wins",
+      "chosen": false,
+      "waiting": true,
+      "runs": ["tests"],
+      "open": "tests",
+      "unfolded": false
+    },
+    {
+      "name": "the owner's choice to open wins",
+      "chosen": true,
+      "waiting": false,
+      "runs": ["tests"],
+      "open": "",
+      "unfolded": true
+    }
+  ],
+  "marks": [
+    {
+      "name": "working",
+      "status": "running",
+      "kind": "chat",
+      "mark": "running"
+    },
+    {
+      "name": "handed back beats a quiet chat",
+      "status": "waiting",
+      "kind": "chat",
+      "state": "handed-back",
+      "mark": "completed"
+    },
+    {
+      "name": "stopped",
+      "status": "waiting",
+      "kind": "chat",
+      "state": "stopped",
+      "mark": "stopped"
+    },
+    {
+      "name": "failed",
+      "status": "waiting",
+      "kind": "coding",
+      "state": "failed",
+      "mark": "blocked"
+    },
+    {
+      "name": "asks",
+      "status": "waiting",
+      "kind": "chat",
+      "question": "Keep it?",
+      "mark": "waiting"
+    },
+    {
+      "name": "a chat that answered",
+      "status": "waiting",
+      "kind": "chat",
+      "mark": "completed"
+    },
+    {
+      "name": "a staged run that waits",
+      "status": "waiting",
+      "kind": "coding",
+      "mark": "waiting"
+    }
+  ]
+}

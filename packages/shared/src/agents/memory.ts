@@ -7,6 +7,8 @@ import { withError } from '../wire';
 
 const BETWEEN_ENTRIES = /\n\s*\n/;
 
+export const ENTRY_SEPARATOR = '\n\n';
+
 export const entriesOf = (text: string) =>
   text
     .split(BETWEEN_ENTRIES)
@@ -15,7 +17,7 @@ export const entriesOf = (text: string) =>
 
 // A blank line inside an entry would split it, so its lines close up instead.
 export const joinEntries = (entries: string[]) =>
-  entries.map((entry) => entry.trim().replaceAll(/\n\s*\n/g, '\n')).join('\n\n');
+  entries.map((entry) => entry.trim().replaceAll(/\n\s*\n/g, '\n')).join(ENTRY_SEPARATOR);
 
 export const MemoryFilesSchema = z.strictObject({
   soul: z.string(),
@@ -121,6 +123,8 @@ export const memoryLimits = (
     ),
   ),
 });
+
+export const MEMORY_NEARLY_FULL = 0.85;
 
 export const fitsBudget = ({
   next,

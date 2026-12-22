@@ -40,7 +40,7 @@ private struct NotificationsInbox: View {
     PopoverPanel(width: PopoverWidth.rich) {
       PopoverHeading("Notifications", note: notices.isEmpty ? nil : "\(notices.count)") {
         if !notices.isEmpty {
-          Button("Clear All") { clear(notices.map(\.id)) }
+          Button("Clear all") { clear(notices.map(\.id)) }
             .buttonStyle(.plain)
             .font(.system(size: 12, weight: .medium))
             .foregroundStyle(Palette.accent)
@@ -80,7 +80,7 @@ private struct NotificationsInbox: View {
 
   private func open(_ notice: TaskNotice) {
     close()
-    app.show([.conversation(notice.target.ticket)])
+    app.showConversation(notice.target.ticket)
   }
 
   private func clear(_ ids: [String]) {

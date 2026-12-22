@@ -3,7 +3,7 @@ import Observation
 import VisorKit
 
 enum HeartbeatSetting: String {
-  case enabled, windows, days, everyMinutes, quietMinutes, timeZone, sources, instructions, model
+  case enabled, windows, days, everyMinutes, quietMinutes, timeZone, sources, instructions, model, fast
 }
 
 /// The heartbeat as the server keeps it, with typed changes held for the save bar. A save sends every

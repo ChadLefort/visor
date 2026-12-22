@@ -143,11 +143,13 @@ private struct MemoryReviewSection: View {
     var enabled: Bool
     var time: Date
     var days: Set<Int>
+    var model: ChosenModel?
 
     init(_ review: MemoryReview) {
       enabled = review.enabled
       time = WallClock.date(review.time)
       days = review.days
+      model = ChosenModel(review.settings["model"])
     }
   }
 
@@ -169,13 +171,16 @@ private struct MemoryReviewSection: View {
             Text("Time")
           }
 
-          LabeledContent {
-            WeekdayPicker(days: binding(\.days, review)).frame(width: 300)
-          } label: {
+          VStack(alignment: .leading, spacing: Space.xs) {
             Text("Days")
-            Text(MemoryReviewSheet.daysText(shown.days))
+            DayChips(days: binding(\.days, review))
           }
+          .padding(.vertical, Space.xxs)
         }
+
+        MacModelField(model: binding(\.model, review), purpose: "For memory reviews")
+          .frame(maxWidth: 580, alignment: .leading)
+          .padding(.vertical, Space.xs)
 
         LabeledContent {
           HStack(spacing: Space.xs) {
@@ -193,7 +198,8 @@ private struct MemoryReviewSection: View {
         } label: {
           Text(
             shown.enabled
-              ? "\(MemoryReviewSheet.daysText(shown.days)) at \(WallClock.text(shown.time))" : "Not scheduled")
+              ? "\(MemoryReviewSheet.daysText(shown.days)) at \(shown.time.formatted(date: .omitted, time: .shortened))"
+              : "Not scheduled")
           if draft != nil {
             Text("Unsaved changes")
           } else if !review.status.isEmpty {
@@ -247,9 +253,11 @@ private struct MemoryReviewSection: View {
     saving = true
     defer { saving = false }
 
-    let settings = review.changed(
+    var settings = review.changed(
       enabled: draft.enabled, time: WallClock.text(draft.time), days: draft.days,
       timeZone: TimeZone.current.identifier)
+
+    settings["model"] = draft.model?.json ?? .null
 
     if await overview.change(app, "Couldn't save the review", { try await $0.saveMemoryReview(settings) }) {
       self.draft = nil

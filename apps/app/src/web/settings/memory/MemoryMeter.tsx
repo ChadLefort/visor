@@ -1,3 +1,4 @@
+import { MEMORY_NEARLY_FULL } from '@visor/shared/agents/memory';
 import { SegmentedMeter } from '@visor/ui/feedback/SegmentedBar';
 import type { FC } from 'react';
 
@@ -9,7 +10,7 @@ export const MemoryMeter: FC<MemoryMeterProps> = ({ name, used, limit }) => (
       value={used}
       maxValue={limit}
       aria-label={`${name} size`}
-      color={used / limit > 0.85 ? 'var(--warning)' : 'var(--accent)'}
+      color={used / limit > MEMORY_NEARLY_FULL ? 'var(--warning)' : 'var(--accent)'}
     />
     <span className="memory-meter-count">
       {used.toLocaleString()} of {limit.toLocaleString()} characters

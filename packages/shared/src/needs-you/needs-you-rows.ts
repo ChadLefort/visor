@@ -32,6 +32,7 @@ export const NEED_ACTIONS = {
   snooze: 'snooze',
   done: 'done',
   dismiss: 'dismiss',
+  mute: 'mute',
 } as const;
 
 export const NEEDS_EVENT = 'needs';

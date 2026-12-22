@@ -81,5 +81,21 @@ extension StubbedNetworkTests {
         "target": .object(["kind": .string("item"), "key": .string("TEST-1")]),
         "place": .string("after"),
       ])
+
+    try await client.placePin(
+      Dashboard.Pin.id(ofProject: "/work/visor"), Order.Placement(target: "chat-c", place: .before))
+    #expect(
+      try sentBody() == [
+        "pin": .object(["kind": .string("project"), "path": .string("/work/visor")]),
+        "target": .object(["kind": .string("item"), "key": .string("chat-c")]),
+        "place": .string("before"),
+      ])
+
+    try await client.pin(Dashboard.Pin.id(ofProject: "/work/visor"), true)
+    #expect(StubProtocol.seen?.url?.path == "/api/pins")
+    #expect(
+      try sentBody() == [
+        "pin": .object(["kind": .string("project"), "path": .string("/work/visor")]), "pinned": .bool(true),
+      ])
   }
 }

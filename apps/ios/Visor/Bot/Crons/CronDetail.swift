@@ -40,7 +40,7 @@ struct CronDetail: View {
     Section {
       VStack(alignment: .leading, spacing: 4) {
         Text(cron.title).font(.title3.weight(.semibold)).foregroundStyle(Palette.text)
-        Text(schedule(cron)).font(.subheadline).foregroundStyle(Palette.muted)
+        Text(cron.scheduleText()).font(.subheadline).foregroundStyle(Palette.muted)
       }
       .padding(.vertical, 2)
 
@@ -74,14 +74,6 @@ struct CronDetail: View {
         .cronDeletion(cron, isPresented: $deleting) { dismiss() }
     }
     .listRowBackground(Palette.panel)
-  }
-
-  private func schedule(_ cron: Cron) -> String {
-    let summary = cron.summary ?? ""
-
-    guard let zone = cron.timeZone, zone != TimeZone.current.identifier else { return summary }
-
-    return "\(summary) (\(zone.replacingOccurrences(of: "_", with: " ")))"
   }
 
   private func open(_ chat: String) { app.path.append(.conversation(chat)) }

@@ -41,7 +41,7 @@ struct NeedsYouView: View {
               NeedPageRow(row: row)
                 .opens {
                   cursor = .need(row.id)
-                  app.openNeed(row)
+                  app.showNeed(row)
                 }
                 .pageCardRow(
                   chosen: cursor == .need(row.id), first: row.id == shown.first?.id, last: row.id == shown.last?.id
@@ -60,7 +60,7 @@ struct NeedsYouView: View {
             RunningRow(item: item)
               .opens {
                 cursor = .running(item.key)
-                app.show([.conversation(item.key)])
+                app.showConversation(item.key)
               }
               .pageCardRow(
                 chosen: cursor == .running(item.key), first: item.key == running.first?.key,
@@ -107,8 +107,8 @@ struct NeedsYouView: View {
       case .need(let id):
         guard let row = rows.first(where: { $0.id == id }) else { return .ignored }
 
-        app.openNeed(row)
-      case .running(let key): app.show([.conversation(key)])
+        app.showNeed(row)
+      case .running(let key): app.showConversation(key)
       case nil: return .ignored
       }
 
@@ -147,7 +147,27 @@ private struct NeedPageRow: View {
   let row: NeedRow
   @State private var hovering = false
 
+  private static let words: CGFloat = 280
+
   var body: some View {
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: Space.sm) {
+        words.frame(idealWidth: Self.words, maxWidth: .infinity)
+        actions
+      }
+
+      VStack(alignment: .trailing, spacing: Space.xs) {
+        words
+        actions
+      }
+    }
+    .listRowSurface()
+    .onHover { hovering = $0 }
+    .needMenu(row)
+    .accessibilityElement(children: .contain)
+  }
+
+  private var words: some View {
     HStack(spacing: Space.sm) {
       HStack(alignment: .firstTextBaseline, spacing: Space.rowGap) {
         NeedIcon(row: row).alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 5 }
@@ -162,27 +182,25 @@ private struct NeedPageRow: View {
       .help(row.title)
 
       if let instance = row.instance { InstanceBadge(instance: instance, size: 20) }
-
-      HStack(spacing: Space.xs) {
-        ForEach(row.quickReplies, id: \.id) { reply in
-          Button(reply.label) { app.act(reply, on: row) }.buttonStyle(BoardButtonStyle())
-        }
-
-        if let primary = row.shownPrimary {
-          Button(primary.label) { app.act(primary, on: row) }.buttonStyle(BoardButtonStyle(prominent: true))
-        } else if row.quickReplies.isEmpty, row.link != nil {
-          Button(row.conversation == nil ? "Open" : "Reply") { app.openNeed(row) }.buttonStyle(BoardButtonStyle())
-        }
-
-        quiet(NeedRow.Action.snooze, symbol: "alarm")
-        quiet(NeedRow.Action.dismiss, symbol: "eye.slash")
-      }
-      .fixedSize()
     }
-    .listRowSurface()
-    .onHover { hovering = $0 }
-    .needMenu(row)
-    .accessibilityElement(children: .contain)
+  }
+
+  private var actions: some View {
+    HStack(spacing: Space.xs) {
+      ForEach(row.quickReplies, id: \.id) { reply in
+        Button(reply.label) { app.act(reply, on: row) }.buttonStyle(BoardButtonStyle())
+      }
+
+      if let primary = row.shownPrimary {
+        Button(primary.label) { app.act(primary, on: row) }.buttonStyle(BoardButtonStyle(prominent: true))
+      } else if row.quickReplies.isEmpty, row.link != nil {
+        Button(row.conversation == nil ? "Open" : "Reply") { app.showNeed(row) }.buttonStyle(BoardButtonStyle())
+      }
+
+      quiet(NeedRow.Action.snooze, symbol: "alarm")
+      quiet(NeedRow.Action.dismiss, symbol: "eye.slash")
+    }
+    .fixedSize()
   }
 
   @ViewBuilder private func quiet(_ id: String, symbol: String) -> some View {
@@ -246,7 +264,7 @@ struct RunningActions: View {
   let item: Ticket
 
   var body: some View {
-    Button("Open", systemImage: "arrow.up.forward.app") { app.show([.conversation(item.key)]) }
+    Button("Open", systemImage: "arrow.up.forward.app") { app.showConversation(item.key) }
     Divider()
     Button("Stop", systemImage: "stop.circle", role: .destructive) { app.stop(item.key) }
   }

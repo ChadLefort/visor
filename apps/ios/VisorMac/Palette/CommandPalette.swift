@@ -159,7 +159,8 @@ struct CommandPalette: View {
   private func list(_ sections: [PaletteSection], current: PaletteEntry?) -> some View {
     LazyVStack(alignment: .leading, spacing: 0) {
       if sections.isEmpty {
-        Text("Nothing matches \(query)").font(.system(size: 13)).foregroundStyle(Palette.dim).padding(Space.sm)
+        Text("Nothing matches \(query)").font(.system(size: 13)).foregroundStyle(Palette.dim)
+          .padding(.horizontal, Space.md).padding(.vertical, Space.sm)
       }
 
       ForEach(sections, id: \.title) { section in
@@ -217,9 +218,10 @@ struct CommandPalette: View {
         }
       }
     }
-    .padding(.horizontal, Space.md)
+    .padding(.horizontal, Space.md - Space.xs)
     .frame(minHeight: Self.rowHeight)
-    .rowHighlight(chosen: highlighted, focused: highlighted && keyboard.preferences.vim)
+    .rowHighlight(chosen: highlighted, focused: highlighted && keyboard.preferences.vim, radius: Space.sm)
+    .padding(.horizontal, Space.xs)
   }
 
   private func primary(_ entry: PaletteEntry) -> String {
@@ -319,10 +321,24 @@ private struct PaletteSourceSync: View {
 @Observable @MainActor
 private final class PaletteModel {
   static let commandPrefix = "command:"
-  private static let commandIds = [
-    "leader.keys", "app.find-files", "app.search-code", "leader.go-composer", "app.details", "app.diff",
-    "leader.git-history", "leader.go-git", "app.browser", "app.sidebar", "app.focus", "app.filter", "mac.back",
-    "mac.forward", "panes.change-content", "panes.new-tab", "panes.rename-tab",
+  private static let offered = [
+    (id: "leader.keys", symbol: "keyboard"),
+    (id: "app.find-files", symbol: "doc.text.magnifyingglass"),
+    (id: "app.search-code", symbol: "text.magnifyingglass"),
+    (id: "leader.go-composer", symbol: "character.cursor.ibeam"),
+    (id: "app.details", symbol: "sidebar.right"),
+    (id: "app.diff", symbol: "plus.forwardslash.minus"),
+    (id: "leader.git-history", symbol: "clock.arrow.circlepath"),
+    (id: "leader.go-git", symbol: "arrow.triangle.branch"),
+    (id: "app.browser", symbol: "globe"),
+    (id: "app.sidebar", symbol: "sidebar.left"),
+    (id: "app.focus", symbol: "arrow.up.left.and.arrow.down.right"),
+    (id: "app.filter", symbol: "line.3.horizontal.decrease"),
+    (id: "mac.back", symbol: "chevron.left"),
+    (id: "mac.forward", symbol: "chevron.right"),
+    (id: "panes.change-content", symbol: "rectangle.on.rectangle"),
+    (id: "panes.new-tab", symbol: "plus.rectangle.on.rectangle"),
+    (id: "panes.rename-tab", symbol: "pencil"),
   ]
 
   @ObservationIgnored var commands: KeyCommands
@@ -432,11 +448,11 @@ private final class PaletteModel {
 
   private func buildCommands(app: AppModel) -> [PaletteEntry] {
     let keyboard = commands.keyboard
-    var built: [PaletteEntry] = Self.commandIds.compactMap { id in
+    var built: [PaletteEntry] = Self.offered.compactMap { id, symbol in
       guard let action = KeyMap.action(id), let command = commands.command(id), command.enabled else { return nil }
 
       return PaletteEntry(
-        id: Self.commandPrefix + id, label: action.label, detail: commands.labels(id).first, mark: .symbol("command")
+        id: Self.commandPrefix + id, label: action.label, detail: commands.labels(id).first, mark: .symbol(symbol)
       ) {
         command.run()
       }

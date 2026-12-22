@@ -151,6 +151,7 @@ extension AppModel {
   func open(_ link: DeepLink) {
     switch link {
     case .search: paletteOpen = true
+    case .chat(let key): showConversation(key)
     case .newChat: if compose == nil { compose = NewChatRequest() }
     case .mascot:
       QuickAsk.shared.stop()
@@ -160,11 +161,15 @@ extension AppModel {
     case .reply(let key):
       replying = ReplyRequest(key: key)
 
-      if path.last == .conversation(key) { sidebarOpen = false } else { show([.conversation(key)]) }
+      if path.last == .conversation(key) { sidebarOpen = false } else { showConversation(key) }
     case .linked(let key, let instance):
       Task { await openLinkedConversation(key, at: instance) }
     default:
       if let routes = link.routes { show(routes) }
     }
   }
+
+  #if canImport(UIKit)
+    func showConversation(_ key: String) { show([.conversation(key)]) }
+  #endif
 }
