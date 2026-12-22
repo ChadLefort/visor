@@ -86,6 +86,21 @@ export const bunRuntime = (root: string) => {
   });
 };
 
+const chromium = (root: string) =>
+  declare(root, {
+    name: 'Chromium Embedded Framework',
+    version: ELECTROBUN.cef,
+    license: 'BSD-3-Clause',
+    texts: [`${TEXTS}/CEF-LICENSE.txt`],
+    note: 'The browser pane, from the release Electrobun bundles. Chromium and its own third-party code come with it; their notices are the CEF distribution’s CREDITS.html, which isn’t in the app.',
+    flags: [
+      flag(
+        'no-text',
+        "Chromium's credits (hundreds of licences, some LGPL and MPL) aren't in the app; CEF builds them into chrome://credits, but the app doesn't carry them as a file.",
+      ),
+    ],
+  });
+
 const desktopRuntime = (root: string) => {
   const installed = String(
     z.object({ version: z.unknown() }).parse(json(root, 'node_modules/electrobun/package.json'))
@@ -112,19 +127,7 @@ const desktopRuntime = (root: string) => {
         ),
       ],
     }),
-    declare(root, {
-      name: 'Chromium Embedded Framework',
-      version: ELECTROBUN.cef,
-      license: 'BSD-3-Clause',
-      texts: [`${TEXTS}/CEF-LICENSE.txt`],
-      note: 'The inline browser pane, bundled by Electrobun. Chromium and its own third-party code come with it; their notices are the CEF distribution’s CREDITS.html, which Electrobun leaves out.',
-      flags: [
-        flag(
-          'no-text',
-          "Chromium's credits (hundreds of licences, some LGPL and MPL) aren't in the app; CEF builds them into chrome://credits, but the app doesn't carry them as a file.",
-        ),
-      ],
-    }),
+    chromium(root),
   ];
 };
 
@@ -342,6 +345,7 @@ const iosPin = (root: string, name: keyof typeof IOS_PINS) => {
 };
 
 export const iosLibraries = (root: string) => [
+  { ...chromium(root), platforms: ['Mac'] },
   declare(root, {
     name: 'libghostty-vt (Ghostty)',
     version: GHOSTTY_COMMIT.slice(0, 12),

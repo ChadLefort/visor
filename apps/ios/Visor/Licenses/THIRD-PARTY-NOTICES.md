@@ -7,6 +7,7 @@ This file lists the third-party software in the Visor apps for iPhone and Mac, w
 | Licence | Components |
 | --- | --- |
 | MIT | 3 |
+| BSD-3-Clause | 1 |
 | MIT AND Apache-2.0 AND CC-BY-4.0 AND OFL-1.1 | 1 |
 | OFL-1.1 | 1 |
 
@@ -14,6 +15,7 @@ This file lists the third-party software in the Visor apps for iPhone and Mac, w
 
 | Component | Version | Licence | Copyright |
 | --- | --- | --- | --- |
+| Chromium Embedded Framework (Mac only) | 156.0.7 | BSD-3-Clause | Copyright (c) 2008-2020 Marshall A. Greenblatt. Portions Copyright (c) |
 | JetBrains Mono | font | OFL-1.1 | Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono); Copyright Holder. This restriction only applies to the primary font name as; Copyright Holder(s) and the Author(s) or with their explicit written; COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, |
 | libghostty-vt (Ghostty) | 9ad3c422222e | MIT | Copyright (c) 2024 Mitchell Hashimoto, Ghostty contributors; Copyright (c) 2026 Jacob Sandlund; Copyright (c) 2008-2009 Bjoern Hoehrmann <bjoern@hoehrmann.de>; Copyright (c) 1991-2025 Unicode, Inc. |
 | Nerd Fonts glyphs | font | MIT AND Apache-2.0 AND CC-BY-4.0 AND OFL-1.1 | Not stated |
@@ -22,11 +24,48 @@ This file lists the third-party software in the Visor apps for iPhone and Mac, w
 
 ## Notes
 
+- Chromium Embedded Framework: The browser pane, from the release Electrobun bundles. Chromium and its own third-party code come with it; their notices are the CEF distribution’s CREDITS.html, which isn’t in the app.
 - libghostty-vt (Ghostty): The terminal, built from Ghostty at that commit by `bun run ios:ghostty` and linked into the app.
 - Sentry Cocoa: Error reports, sent only once the owner turns them on.
 - whisper.cpp and ggml: On-device dictation, from the release xcframework.
 
 ## Licence texts
+
+### Chromium Embedded Framework 156.0.7
+
+CEF-LICENSE.txt:
+
+~~~~text
+// Copyright (c) 2008-2020 Marshall A. Greenblatt. Portions Copyright (c)
+// 2006-2009 Google Inc. All rights reserved.
+//
+// Redistribution and use in source and binary forms, with or without
+// modification, are permitted provided that the following conditions are
+// met:
+//
+//    * Redistributions of source code must retain the above copyright
+// notice, this list of conditions and the following disclaimer.
+//    * Redistributions in binary form must reproduce the above
+// copyright notice, this list of conditions and the following disclaimer
+// in the documentation and/or other materials provided with the
+// distribution.
+//    * Neither the name of Google Inc. nor the name Chromium Embedded
+// Framework nor the names of its contributors may be used to endorse
+// or promote products derived from this software without specific prior
+// written permission.
+//
+// THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+// "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+// LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+// A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+// OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+// SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+// LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+// DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+// THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+// (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+// OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+~~~~
 
 ### JetBrains Mono font
 

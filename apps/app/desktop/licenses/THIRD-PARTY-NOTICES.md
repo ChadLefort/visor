@@ -689,7 +689,7 @@ These state a licence but ship no text of it, so none is reproduced here: @aws-s
 - agent-desktop skill: From https://github.com/vercel-labs/agent-desktop/tree/v1.1.0/skills/agent-desktop, changed for Visor as its SKILL.md says.
 - Brand marks: packages/ui/src/marks/BrandIcons.tsx: Simple Icons paths (CC0-1.0), the Immich flower from immich-app/immich and the Beszel mark (MIT). The marks remain their owners’ trademarks.
 - Bun: The Bun that builds the release, 1.5.0 or later. It statically links JavaScriptCore and WebKit (LGPL-2) and tinycc (LGPL-2.1), and the libraries its licence lists.
-- Chromium Embedded Framework: The inline browser pane, bundled by Electrobun. Chromium and its own third-party code come with it; their notices are the CEF distribution’s CREDITS.html, which Electrobun leaves out.
+- Chromium Embedded Framework: The browser pane, from the release Electrobun bundles. Chromium and its own third-party code come with it; their notices are the CEF distribution’s CREDITS.html, which isn’t in the app.
 - Electrobun: The launcher, libNativeWrapper, libElectrobunCore, libasar, process helpers, bspatch, zig-zstd, main.js and the preload scripts.
 - gh-stack skill: From https://github.com/github/gh-stack, changed for Visor as its SKILL.md says.
 - Lobe Icons provider marks: packages/ui/src/marks/BrandIcons.tsx: the Fireworks, Vercel and opencode marks, from @lobehub/icons-static-svg. The marks remain their owners’ trademarks.
