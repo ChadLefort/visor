@@ -6,6 +6,7 @@ struct ConversationTitlePill: View {
   let subtitle: String
   let project: Project?
   let working: Bool
+  let staged: Bool
   let todos: [ConversationTodo]
   let open: Bool
   let shortcut: String?
@@ -16,7 +17,11 @@ struct ConversationTitlePill: View {
 
   private var done: Int { todos.filter(\.done).count }
 
-  private var titleWidth: CGFloat { drawers.window < 1680 ? 210 : 360 }
+  private var titleWidth: CGFloat {
+    let room = drawers.window - 1100 - (staged ? 80 : 0) - (todos.isEmpty ? 0 : 80)
+
+    return min(360, max(180, room))
+  }
 
   private var tip: String {
     guard let shortcut else { return "Toggle checklist" }

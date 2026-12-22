@@ -424,7 +424,7 @@ private struct SlashPanel: View {
               pick(command)
             } label: {
               HStack(spacing: 14) {
-                Text(command.text + (command.argument == nil ? "" : " …")).composerMenuName(chosen: index == chosen)
+                name(command, chosen: index == chosen)
                 Text(command.description).font(ComposerLook.menuDetail).foregroundStyle(Palette.muted).lineLimit(1)
                 Spacer(minLength: 0)
               }
@@ -445,5 +445,15 @@ private struct SlashPanel: View {
     .fixedSize(horizontal: false, vertical: true)
     .scrollEdgeFades()
     .composerMenuChrome("Commands", note: note, returns: "run")
+  }
+
+  private func name(_ command: SlashCommand, chosen: Bool) -> some View {
+    #if os(macOS)
+      let argument = Text(command.argument.map { " \($0)" } ?? "").foregroundStyle(Palette.dim)
+
+      return Text("\(Text(command.text))\(argument)").composerMenuName(chosen: chosen)
+    #else
+      return Text(command.text + (command.argument == nil ? "" : " …")).composerMenuName(chosen: chosen)
+    #endif
   }
 }

@@ -17,6 +17,9 @@ struct StepRow<Step: Identifiable, Head: View, Badge: View>: View {
   let steps: [Step]
   let current: Step.ID?
   let finished: (Step) -> Bool
+  // oxlint-disable-next-line visor/comments -- SwiftUI's ViewThatFits goes by a view's least width
+  /// Off, the row keeps its least width, so `ViewThatFits` can pass over it for a shorter one.
+  var scrolls = true
   @ViewBuilder let head: (Int, Step) -> Head
   @ViewBuilder let badge: (Step) -> Badge
   @State private var room: CGFloat = 0
@@ -24,22 +27,29 @@ struct StepRow<Step: Identifiable, Head: View, Badge: View>: View {
   private static var inset: CGFloat { Space.xxs }
 
   var body: some View {
+    if scrolls { scrolling } else { strip(fill: nil) }
+  }
+
+  private func strip(fill: CGFloat?) -> some View {
+    StepStrip(fill: fill, spacing: Space.xs) {
+      ForEach(Array(steps.enumerated()), id: \.element.id) { index, step in
+        head(index, step).fixedSize().id(step.id)
+        badge(step).layoutValue(key: StepRole.self, value: .badge)
+
+        if index < steps.count - 1 {
+          Rectangle()
+            .fill(finished(step) ? Palette.accent.opacity(0.4) : Palette.text.opacity(0.14))
+            .frame(height: 1)
+            .layoutValue(key: StepRole.self, value: .connector)
+        }
+      }
+    }
+  }
+
+  private var scrolling: some View {
     ScrollViewReader { reader in
       ScrollView(.horizontal) {
-        StepStrip(fill: room - Self.inset * 2, spacing: Space.xs) {
-          ForEach(Array(steps.enumerated()), id: \.element.id) { index, step in
-            head(index, step).fixedSize().id(step.id)
-            badge(step).layoutValue(key: StepRole.self, value: .badge)
-
-            if index < steps.count - 1 {
-              Rectangle()
-                .fill(finished(step) ? Palette.accent.opacity(0.4) : Palette.text.opacity(0.14))
-                .frame(height: 1)
-                .layoutValue(key: StepRole.self, value: .connector)
-            }
-          }
-        }
-        .padding(Self.inset)
+        strip(fill: room - Self.inset * 2).padding(Self.inset)
       }
       .scrollIndicators(.never)
       .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
@@ -111,7 +121,7 @@ nonisolated extension StepRole: LayoutValueKey {
 /// Lays steps out as the web's stage bar does: each step's name, then a connector, with any badge under the name
 /// spanning the connector, so connectors share the spare width equally and a badge never widens its name.
 private struct StepStrip: Layout {
-  let fill: CGFloat
+  let fill: CGFloat?
   let spacing: CGFloat
 
   private struct Step {
@@ -123,7 +133,7 @@ private struct StepStrip: Layout {
   func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
     let steps = Self.steps(subviews)
 
-    return CGSize(width: max(fill, least(steps)), height: height(steps))
+    return CGSize(width: max(fill ?? proposal.width ?? 0, least(steps)), height: height(steps))
   }
 
   func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {

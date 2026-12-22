@@ -175,7 +175,9 @@ struct RunDetails: View {
       }
     } else {
       if !ticket.description.isEmpty {
-        MarkdownText(text: ticket.description).textSelection(.enabled).padding(.bottom, Space.sm)
+        MarkdownText(text: ticket.description).textSelection(.enabled)
+          .padding(.top, Space.xxs)
+          .padding(.bottom, Space.md)
       }
 
       if let key = ticket.shownKey { ticketKey(key) }
@@ -630,7 +632,7 @@ private struct WorkspacePath: View {
   var body: some View {
     HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
       Image(systemName: "folder").font(.system(size: 12)).foregroundStyle(Palette.muted)
-      Text(path).font(.mono(11.5)).foregroundStyle(Palette.text).fixedSize(horizontal: false, vertical: true)
+      Text(path).font(.mono(11.5)).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
         .textSelection(.enabled)
     }
     .padding(.vertical, Space.xs)

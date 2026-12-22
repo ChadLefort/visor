@@ -51,15 +51,16 @@ struct StageBanner: View {
   }
 
   private func alert(_ title: String, message: String?, detail: String) -> some View {
-    VStack(alignment: .leading, spacing: 6) {
-      Label(title, systemImage: "exclamationmark.triangle").fontWeight(.medium).foregroundStyle(Palette.red)
+    HStack(alignment: .firstTextBaseline, spacing: Space.sm) {
+      Image(systemName: "exclamationmark.triangle").foregroundStyle(Palette.red).accessibilityHidden(true)
 
-      Group {
+      VStack(alignment: .leading, spacing: 6) {
+        Text(title).fontWeight(.medium).foregroundStyle(Palette.red)
+
         if let message { Text(message).foregroundStyle(Palette.text).textSelection(.enabled) }
 
         Text(detail).foregroundStyle(Palette.muted)
       }
-      .padding(.leading, Space.xl)
     }
     .font(.system(size: 16))
     .frame(maxWidth: .infinity, alignment: .leading)

@@ -10,13 +10,14 @@ import VisorKit
 
 struct MarkdownTable: View {
   let rows: [[String]]
+  var columns: [MarkdownColumn] = []
   @Environment(\.dynamicTypeSize) private var typeSize
 
   // oxlint-disable-next-line visor/comments -- ViewThatFits proposes nothing to measure a choice's ideal width
   /// The table fits its columns to the width when their narrowest widths fit it; ViewThatFits asks the first choice's
   /// ideal width, which is that narrowest width, so a wider table falls to the second, which scrolls sideways.
   var body: some View {
-    let cells = TableCells.of(rows, style: MarkdownStyle.current(size: typeSize))
+    let cells = TableCells.of(rows, columns: columns, style: MarkdownStyle.current(size: typeSize))
 
     ViewThatFits(in: .horizontal) {
       DrawnTable(cells: cells, scrolls: false).tableEdges()
@@ -60,27 +61,29 @@ nonisolated final class TableCells: @unchecked Sendable {
   }()
 
   @MainActor
-  static func of(_ rows: [[String]], style: MarkdownStyle) -> TableCells {
+  static func of(_ rows: [[String]], columns: [MarkdownColumn] = [], style: MarkdownStyle) -> TableCells {
     let key =
-      "\(style.theme)|\(style.size)|" + rows.map { $0.joined(separator: "\u{1F}") }.joined(separator: "\u{1E}")
+      "\(style.theme)|\(style.size)|\(columns)|"
+      + rows.map { $0.joined(separator: "\u{1F}") }.joined(separator: "\u{1E}")
 
     if let cells = cache.object(forKey: key as NSString) { return cells }
 
-    let cells = TableCells(rows, style: style, size: ProseLook.em(.subheadline))
+    let cells = TableCells(rows, columns: columns, style: style, size: ProseLook.em(.subheadline))
 
     cache.setObject(cells, forKey: key as NSString)
 
     return cells
   }
 
-  private init(_ rows: [[String]], style: MarkdownStyle, size: CGFloat) {
+  private init(_ rows: [[String]], columns aligned: [MarkdownColumn], style: MarkdownStyle, size: CGFloat) {
     let columns = rows.map(\.count).max() ?? 0
     let fonts = [PlatformFont.systemFont(ofSize: size, weight: .semibold), PlatformFont.systemFont(ofSize: size)]
 
     let texts = rows.enumerated().map { index, row in
       (0..<columns).map { column in
         MarkdownProse.words(
-          column < row.count ? row[column] : "", font: fonts[min(index, 1)], color: style.textColor,
+          column < row.count ? row[column] : "", font: fonts[min(index, 1)],
+          color: index == 0 ? style.headingColor : style.textColor,
           paragraph: .default, commits: [:], style: style)
       }
     }
@@ -90,8 +93,23 @@ nonisolated final class TableCells: @unchecked Sendable {
 
       return min((widest + 2 * Self.pad.width).rounded(.up), Self.widest)
     }
-    edge = style.textColor.withAlphaComponent(0.1)
-    band = style.textColor.withAlphaComponent(0.05)
+    edge = style.headingColor.withAlphaComponent(0.1)
+    band = style.headingColor.withAlphaComponent(0.05)
+
+    #if os(macOS)
+      // oxlint-disable-next-line visor/comments -- AppKit measures an aligned line across the whole width offered
+      // Aligned once the natural widths are known: an aligned line measures as wide as the room it's given.
+      for (column, side) in aligned.prefix(columns).enumerated() where side != .leading {
+        let paragraph = NSMutableParagraphStyle()
+
+        paragraph.alignment = side == .center ? .center : .right
+
+        for row in texts {
+          row[column].addAttribute(
+            .paragraphStyle, value: paragraph, range: NSRange(location: 0, length: row[column].length))
+        }
+      }
+    #endif
   }
 
   var least: CGFloat { natural.reduce(0) { $0 + min($1, Self.narrowest) } }
@@ -101,7 +119,7 @@ nonisolated final class TableCells: @unchecked Sendable {
 
     guard let fill, total > 0 else { return natural }
 
-    if fill >= total { return natural.map { ($0 + $0 / total * (fill - total)).rounded(.down) } }
+    if fill >= total { return Self.filling(natural.map { $0 + $0 / total * (fill - total) }, fill) }
 
     let spare = natural.reduce(0) { $0 + max(0, $1 - Self.narrowest) }
 
@@ -109,7 +127,16 @@ nonisolated final class TableCells: @unchecked Sendable {
 
     let taken = min(total - fill, spare) / spare
 
-    return natural.map { ($0 - max(0, $0 - Self.narrowest) * taken).rounded(.down) }
+    return Self.filling(natural.map { $0 - max(0, $0 - Self.narrowest) * taken }, fill)
+  }
+
+  private static func filling(_ widths: [CGFloat], _ fill: CGFloat) -> [CGFloat] {
+    var rounded = widths.map { $0.rounded(.down) }
+    let rest = fill.rounded(.down) - rounded.reduce(0, +)
+
+    rounded[rounded.count - 1] += min(max(0, rest), CGFloat(rounded.count))
+
+    return rounded
   }
 
   func rowHeights(_ widths: [CGFloat]) -> [CGFloat] {
@@ -136,14 +163,9 @@ nonisolated final class TableCells: @unchecked Sendable {
     guard let row = Self.slot(point.y, heights), let column = Self.slot(point.x, widths) else { return nil }
 
     let text = texts[row][column]
-    let storage = NSTextStorage(attributedString: text)
-    let layout = NSLayoutManager()
-    let container = NSTextContainer(
-      size: CGSize(width: widths[column] - 2 * Self.pad.width, height: .greatestFiniteMagnitude))
+    let (storage, layout, container) = Self.laid(text, width: widths[column] - 2 * Self.pad.width)
 
-    container.lineFragmentPadding = 0
-    layout.addTextContainer(container)
-    storage.addLayoutManager(layout)
+    defer { withExtendedLifetime(storage) {} }
 
     let inside = CGPoint(
       x: point.x - widths[..<column].reduce(0, +) - Self.pad.width,
@@ -156,6 +178,33 @@ nonisolated final class TableCells: @unchecked Sendable {
     let index = layout.characterIndexForGlyph(at: glyph)
 
     return index < text.length ? text.attribute(.link, at: index, effectiveRange: nil) as? URL : nil
+  }
+
+  private static func laid(
+    _ text: NSAttributedString, width: CGFloat
+  ) -> (NSTextStorage, MarkdownLayoutManager, NSTextContainer) {
+    let storage = NSTextStorage(attributedString: text)
+    let layout = MarkdownLayoutManager()
+    let container = NSTextContainer(size: CGSize(width: width, height: .greatestFiniteMagnitude))
+
+    container.lineFragmentPadding = 0
+    layout.addTextContainer(container)
+    storage.addLayoutManager(layout)
+
+    return (storage, layout, container)
+  }
+
+  private static func hasChips(_ text: NSAttributedString) -> Bool {
+    var found = false
+
+    text.enumerateAttribute(.backgroundColor, in: NSRange(location: 0, length: text.length)) { color, _, stop in
+      guard color != nil else { return }
+
+      found = true
+      stop.pointee = true
+    }
+
+    return found
   }
 
   private static func measured(_ text: NSAttributedString, in size: CGSize) -> CGRect {
@@ -203,7 +252,20 @@ nonisolated final class TableCells: @unchecked Sendable {
           height: height - 2 * Self.pad.height)
 
         #if os(macOS)
-          texts[row][column].draw(with: room, options: Self.options)
+          let text = texts[row][column]
+
+          // oxlint-disable-next-line visor/comments -- NSAttributedString draws a background as a bare square
+          // A string drawn by itself has square backgrounds, so a cell with code goes through the layout that rounds them.
+          if Self.hasChips(text) {
+            let (storage, layout, container) = Self.laid(text, width: room.width)
+            let glyphs = layout.glyphRange(for: container)
+
+            layout.drawBackground(forGlyphRange: glyphs, at: room.origin)
+            layout.drawGlyphs(forGlyphRange: glyphs, at: room.origin)
+            withExtendedLifetime(storage) {}
+          } else {
+            text.draw(with: room, options: Self.options)
+          }
         #else
           texts[row][column].draw(with: room, options: Self.options, context: nil)
         #endif

@@ -5,7 +5,8 @@ import UIKit
 /// SwiftUI's selectable Text takes no edit menu items, so a reply's prose is a UITextView to offer Comment.
 struct SelectableLine: UIViewRepresentable {
   let spec: SelectableSpec
-  let comment: ReplyComment
+  let comment: ReplyComment?
+  let hugs: Bool
   @Environment(\.openURL) private var openURL
   @Environment(\.replyListen) private var listen
 

@@ -43,7 +43,11 @@ struct TimelineRow: View {
         } else if let shell = message.shell {
           ShellMessage(shell: shell)
         } else if message.isReport {
-          NoteMessage(message: message)
+          #if os(macOS)
+            ReportMessage(message: message)
+          #else
+            NoteMessage(message: message)
+          #endif
         } else if message.isInstructions {
           let stage = message.workflowStage.map { id in
             model.stages.first { $0.id == id }?.name ?? Ticket.fallbackStageName(id)
@@ -197,7 +201,7 @@ struct AssistantName: View {
 
   var body: some View {
     Text(name).font(ProseLook.assistantName).foregroundStyle(ProseLook.assistantNameColor)
-      .padding(.bottom, ProseLook.namesVisor ? -6 : 0)
+      .padding(.bottom, ProseLook.nameGap - 12)
   }
 }
 
@@ -340,52 +344,54 @@ struct StageReportCard: View {
   }
 }
 
-struct ToolCallLine: View {
-  let call: ToolCall
+#if !os(macOS)
+  struct ToolCallLine: View {
+    let call: ToolCall
 
-  var body: some View {
-    let shown = ToolPresentationCache.of(call)
+    var body: some View {
+      let shown = ToolPresentationCache.of(call)
 
-    HStack(spacing: 10) {
-      Group {
-        if call.running {
-          LoadingRing(size: .mini)
-        } else if shown.command != nil {
-          Text(">_").font(.mono(13, weight: .semibold)).tracking(-1)
-            .foregroundStyle(call.failed ? Palette.red : Palette.cyan)
+      HStack(spacing: 10) {
+        Group {
+          if call.running {
+            LoadingRing(size: .mini)
+          } else if shown.command != nil {
+            Text(">_").font(.mono(13, weight: .semibold)).tracking(-1)
+              .foregroundStyle(call.failed ? Palette.red : Palette.cyan)
+          } else {
+            Image(systemName: shown.icon).foregroundStyle(call.failed ? Palette.red : Palette.dim)
+          }
+        }
+        .font(ChatFont.footnote)
+        .frame(width: 16)
+
+        if let command = shown.command {
+          Text(command).font(.mono(14)).foregroundStyle(Palette.text).lineLimit(1).truncationMode(.tail)
         } else {
-          Image(systemName: shown.icon).foregroundStyle(call.failed ? Palette.red : Palette.dim)
+          Text(shown.label).font(ProseLook.tool).foregroundStyle(Palette.muted).lineLimit(1).fixedSize()
+          Text(shown.subject).font(.mono(14)).foregroundStyle(shown.path == nil ? Palette.text : Palette.cyan)
+            .lineLimit(1).truncationMode(shown.path == nil ? .tail : .middle)
         }
-      }
-      .font(ChatFont.footnote)
-      .frame(width: 16)
 
-      if let command = shown.command {
-        Text(command).font(.mono(14)).foregroundStyle(Palette.text).lineLimit(1).truncationMode(.tail)
-      } else {
-        Text(shown.label).font(ProseLook.tool).foregroundStyle(Palette.muted).lineLimit(1).fixedSize()
-        Text(shown.subject).font(.mono(14)).foregroundStyle(shown.path == nil ? Palette.text : Palette.cyan)
-          .lineLimit(1).truncationMode(shown.path == nil ? .tail : .middle)
-      }
-
-      if call.failed {
-        Text("Failed").font(ChatFont.footnote).foregroundStyle(Palette.red).fixedSize().help(shown.note)
-      } else if !shown.note.isEmpty {
-        Text(shown.note).font(ChatFont.footnote).foregroundStyle(Palette.red).lineLimit(1)
-      }
-
-      Spacer(minLength: 0)
-
-      if shown.added + shown.removed > 0 {
-        HStack(spacing: 6) {
-          if shown.added > 0 { Text("+\(shown.added)").foregroundStyle(Palette.green) }
-          if shown.removed > 0 { Text("−\(shown.removed)").foregroundStyle(Palette.red) }
+        if call.failed {
+          Text("Failed").font(ChatFont.footnote).foregroundStyle(Palette.red).fixedSize().help(shown.note)
+        } else if !shown.note.isEmpty {
+          Text(shown.note).font(ChatFont.footnote).foregroundStyle(Palette.red).lineLimit(1)
         }
-        .font(.mono(13))
+
+        Spacer(minLength: 0)
+
+        if shown.added + shown.removed > 0 {
+          HStack(spacing: 6) {
+            if shown.added > 0 { Text("+\(shown.added)").foregroundStyle(Palette.green) }
+            if shown.removed > 0 { Text("−\(shown.removed)").foregroundStyle(Palette.red) }
+          }
+          .font(.mono(13))
+        }
       }
     }
   }
-}
+#endif
 
 private struct StageReportLine: View {
   @Environment(TranscriptRowState.self) private var rows

@@ -32,6 +32,26 @@ final class MentionSearch {
     var filePath: String?
 
     var id: String { kind.rawValue + ":" + token }
+
+    #if os(macOS)
+      fileprivate var shown: (name: String, note: String) {
+        switch kind {
+        case .workflow: (detail, token)
+        case .council: ("Council · " + token.dropFirst(MentionRules.shared.councilPrefix.count), detail)
+        case .conversation: (detail, label == token ? "" : label)
+        case .file:
+          (
+            (token as NSString).lastPathComponent,
+            detail.isEmpty ? (token as NSString).deletingLastPathComponent : detail
+          )
+        case .agent where token == MentionRules.shared.newAgent: (detail, "Start a general helper")
+        case .instance, .runningAgent, .agent, .model:
+          (label.hasPrefix("@") ? String(label.dropFirst()) : label, detail)
+        }
+      }
+    #else
+      fileprivate var shown: (name: String, note: String) { (label, detail) }
+    #endif
   }
 
   private(set) var options: [Option] = []
@@ -289,13 +309,22 @@ final class MentionSearch {
 
   private func councilOptions(matches: (String) -> Bool, prefix: String) -> [Option] {
     (councils ?? [])
-      .filter { matches($0.name) || matches(prefix) }
+      .filter { matches($0.name) || matches($0.description ?? "") || matches(prefix) }
       .prefix(4)
       .map { council in
         Option(
-          kind: .council, token: prefix + council.name, label: "@" + prefix + council.name, detail: council.title,
+          kind: .council, token: prefix + council.name, label: "@" + prefix + council.name,
+          detail: Self.about(council),
           mark: .symbol("person.3"), disabled: council.lineup == nil)
       }
+  }
+
+  private static func about(_ council: CouncilFile) -> String {
+    #if os(macOS)
+      council.lineup == nil ? council.title : council.description ?? council.title
+    #else
+      council.title
+    #endif
   }
 
   private func localConversationOptions(
@@ -386,10 +415,10 @@ struct MentionPanel: View {
                   if !option.disabled { pick(option) }
                 } label: {
                   HStack(spacing: 10) {
-                    mark(option)
-                    Text(option.label).font(ComposerLook.menuName).foregroundStyle(labelColor(option))
+                    mark(option).frame(width: ComposerLook.mentionMark)
+                    Text(option.shown.name).font(ComposerLook.mentionName).foregroundStyle(labelColor(option))
                       .lineLimit(1)
-                    Text(option.detail).font(ComposerLook.menuDetail).foregroundStyle(Palette.muted).lineLimit(1)
+                    Text(option.shown.note).font(ComposerLook.menuDetail).foregroundStyle(Palette.muted).lineLimit(1)
                     Spacer(minLength: 0)
                   }
                   .composerMenuRow(chosen: option.id == chosen)

@@ -70,11 +70,7 @@ private struct RunRow: View {
     return run.detail(project: project, place: place?.name ?? run.instance?.name, stops: stops)
   }
 
-  private var page: Route? {
-    guard let instance = run.instance else { return .conversation(run.key) }
-
-    return place.flatMap { place in instance.key.map { .linked($0, place) } }
-  }
+  private var page: Route? { app.page(ofRun: run.key, on: run.instance) }
 
   var body: some View {
     HStack(spacing: Space.xs) {

@@ -5,15 +5,25 @@ struct StageBar: View {
   let ticket: Ticket
 
   var body: some View {
-    let steps = ticket.stageSteps
-
-    StepRow(steps: steps, current: steps.first(where: \.isCurrent)?.id, finished: \.finished) { index, step in
-      StageHead(step: step, number: index + 1, ticket: ticket)
-    } badge: { step in
-      StageBadge(step: step, ticket: ticket)
+    ViewThatFits(in: .horizontal) {
+      row(scrolls: false) { _ in true }
+      row(scrolls: false) { !$0.finished }
+      row(scrolls: true, names: \.isCurrent)
     }
     .accessibilityElement(children: .contain)
     .accessibilityLabel("Stage \(ticket.stageName)")
+  }
+
+  private func row(scrolls: Bool, names: @escaping (StageStep) -> Bool) -> some View {
+    let steps = ticket.stageSteps
+
+    return StepRow(
+      steps: steps, current: steps.first(where: \.isCurrent)?.id, finished: \.finished, scrolls: scrolls
+    ) { index, step in
+      StageHead(step: step, number: index + 1, ticket: ticket, named: names(step))
+    } badge: { step in
+      if names(step) { StageBadge(step: step, ticket: ticket) }
+    }
   }
 }
 
@@ -21,12 +31,14 @@ private struct StageHead: View {
   let step: StageStep
   let number: Int
   let ticket: Ticket
+  let named: Bool
 
   var body: some View {
     HStack(spacing: Space.xs) {
       StageMarker(step: step, number: number, ticket: ticket)
-      StageName(step: step).font(.system(size: 14))
+      if named { StageName(step: step).font(.system(size: 14)) }
     }
+    .hint(step.stage.name, shown: !named)
   }
 }
 

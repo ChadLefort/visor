@@ -55,10 +55,10 @@ enum TypedBlocks {
       return cut(.list(shown), shown[shown.count - 1].text, typed.text, length: MarkdownText.drawnLength)
     case (.code(let code, _), .code(let typed, _)):
       return cut(block, code, typed) { $0.utf16.count }
-    case (.table(let rows), .table(let typedRows)):
+    case (.table(let rows, let columns), .table(let typedRows, _)):
       guard typedRows.count <= rows.count else { return nil }
 
-      return TypedBlock(block: .table(Array(rows.prefix(typedRows.count))), drawn: nil, cursor: false)
+      return TypedBlock(block: .table(Array(rows.prefix(typedRows.count)), columns), drawn: nil, cursor: false)
     default:
       return block == part ? TypedBlock(block: block, drawn: nil, cursor: false) : nil
     }

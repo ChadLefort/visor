@@ -241,6 +241,7 @@ struct MarkdownTextView: View {
       },
       formatTrigger: formatTrigger
     )
+    .padding(.horizontal, min(0, inset.leading - ProseLook.codePad))
     .background {
       if let focusTrigger {
         Color.clear
@@ -313,7 +314,9 @@ private struct MarkdownTextViewRepresentable: NSViewRepresentable {
 
     layoutManager.delegate = glyphDelegate
     container.widthTracksTextView = true
-    container.lineFragmentPadding = 0
+    // oxlint-disable-next-line visor/comments -- an NSTextView draws nothing outside its container
+    // A code chip that opens a line reaches this far past it.
+    container.lineFragmentPadding = ProseLook.codePad
     layoutManager.addTextContainer(container)
     storage.addLayoutManager(layoutManager)
 
@@ -455,7 +458,8 @@ private struct MarkdownTextViewRepresentable: NSViewRepresentable {
     }
 
     func configure(_ textView: LiveMarkdownNSTextView, from view: MarkdownTextViewRepresentable) {
-      let expectedInset = NSSize(width: view.inset.leading, height: view.inset.top)
+      let expectedInset = NSSize(
+        width: max(0, view.inset.leading - ProseLook.codePad), height: view.inset.top)
 
       if textView.textContainerInset != expectedInset { textView.textContainerInset = expectedInset }
 
@@ -568,7 +572,7 @@ private struct MarkdownTextViewRepresentable: NSViewRepresentable {
 
     private func publishCaret(_ textView: LiveMarkdownNSTextView, range: NSRange) {
       if let onCaretAcross = parent.onCaretAcross, reportedFocus {
-        let width = textView.bounds.width - textView.textContainerInset.width * 2
+        let width = textView.bounds.width - (textView.textContainerInset.width + ProseLook.codePad) * 2
 
         if width > 0 {
           let index = String.Index(utf16Offset: min(range.location, textView.string.utf16.count), in: textView.string)

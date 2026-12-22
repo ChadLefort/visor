@@ -20,6 +20,8 @@ enum ComposerLook {
   static let glyph: CGFloat = 19
   static let overlayBottom: CGFloat = 8
   static let menuName = Font.mono(16)
+  static let mentionName = menuName
+  static let mentionMark: CGFloat? = nil
   static let menuDetail = ChatFont.subheadline
   static let menuInset: CGFloat = 6
   static let commandToken = false

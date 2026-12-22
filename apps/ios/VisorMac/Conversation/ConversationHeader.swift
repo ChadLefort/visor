@@ -2,14 +2,27 @@ import SwiftUI
 import VisorKit
 
 struct ConversationHeader: View {
+  @Environment(AppModel.self) private var app
   @Environment(ConversationModel.self) private var model
   let external: TicketLinks?
 
   var body: some View {
+    row.task(id: model.ticket?.updatedAt) { await planned?.load() }
+  }
+
+  private var planned: Cached<LinkedPlanning>? {
+    guard let ticket = model.ticket, ticket.isChat, let client = model.client else { return nil }
+
+    return app.queries(for: client)[ChatsService.planning(ticket.key)]
+  }
+
+  private var hasPlanning: Bool { planned?.value.map { !$0.todos.isEmpty || !$0.events.isEmpty } ?? false }
+
+  @ViewBuilder private var row: some View {
     if let ticket = model.ticket {
       let hasLinks =
-        ticket.isChat || ticket.runsInVm || !ticket.pulls.isEmpty || external?.jira.available != nil
-        || ticket.source == "jira"
+        ticket.runsInVm || !ticket.pulls.isEmpty || !ticket.chatTickets.isEmpty || hasPlanning
+        || (!ticket.isChat && (external?.jira.available != nil || ticket.source == "jira"))
       let hasStages = ticket.kind.hasStages
 
       if hasLinks || hasStages {
@@ -18,7 +31,7 @@ struct ConversationHeader: View {
             connectedTab
 
             if hasLinks {
-              HeaderLinks(ticket: ticket, external: external)
+              HeaderLinks(ticket: ticket, external: external, planning: planned?.value)
                 .frame(maxWidth: .infinity, alignment: .trailing)
             }
           }
@@ -51,6 +64,7 @@ private struct HeaderLinks: View {
   @Environment(\.openURL) private var openURL
   let ticket: Ticket
   let external: TicketLinks?
+  let planning: LinkedPlanning?
   @State private var board = JiraBoardModel()
   @State private var checking = false
   @State private var linking = false
@@ -113,17 +127,14 @@ private struct HeaderLinks: View {
     PullRequestURL.parts(url).map { GitHubService.pull("\($0.owner)/\($0.name)", $0.number) }
   }
 
-  private var planning: LinkedPlanning? { ticket.isChat ? cell(ChatsService.planning(ticket.key))?.value : nil }
   private func issue(_ key: String) -> JiraIssueDetail? { cell(JiraService.issue(key))?.value }
   private func pullDetail(_ url: String) -> GithubPullDetail? { pullQuery(url).flatMap { cell($0)?.value } }
 
   private func load() async {
-    let planning = ticket.isChat ? cell(ChatsService.planning(ticket.key)) : nil
     let issues = jiraKeys.compactMap { cell(JiraService.issue($0)) }
     let pulls = ticket.pulls.compactMap { pull in pullQuery(pull.url).flatMap { cell($0) } }
 
     await withTaskGroup(of: Void.self) { group in
-      if let planning { group.addTask { await planning.load() } }
       for issue in issues { group.addTask { await issue.load() } }
       for pull in pulls { group.addTask { await pull.load() } }
     }

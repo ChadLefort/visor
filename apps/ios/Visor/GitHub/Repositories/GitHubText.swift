@@ -35,7 +35,7 @@ struct GitHubText: View {
       DisclosureGroup(isExpanded: $expanded.animation(.snappy)) {
         Sections(sections: sections, images: images).padding(.top, 4)
       } label: {
-        MarkdownText(text: summary)
+        MarkdownText(text: summary, plain: true)
       }
       .tint(Palette.dim)
     }

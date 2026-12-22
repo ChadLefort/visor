@@ -137,6 +137,16 @@ private struct CommitsOpened: ViewModifier {
 
   func body(content: Content) -> some View {
     opener.handle = { url in
+      #if os(macOS)
+        if let reference = FileReference(url), let directory = model.ticket?.workspace ?? model.ticket?.repository {
+          let folder = CodeDirectory(path: directory, name: (directory as NSString).lastPathComponent)
+
+          app.show(Place.code.path + [.editor(folder, reference.file, line: reference.line)])
+
+          return .handled
+        }
+      #endif
+
       guard let commit = links.commit(url) else { return app.openLink(url) }
 
       opened = commit
@@ -171,11 +181,16 @@ private struct CommitLinkResolver: View {
   var body: some View {
     Color.clear
       .task(id: [String(model.snapshot?.messages.count ?? 0), model.snapshot?.messages.last?.id ?? ""]) {
-        if model.ticket?.checkout != nil {
-          await links.resolve(
-            (model.snapshot?.messages ?? []).filter { $0.toolName == nil }.map(\.text),
-            model.client.map { app.queries(for: $0) })
-        }
+        let texts = (model.snapshot?.messages ?? []).filter { $0.toolName == nil }.map(\.text)
+        let queries = model.client.map { app.queries(for: $0) }
+
+        if model.ticket?.checkout != nil { await links.resolve(texts, queries) }
+
+        #if os(macOS)
+          if model.instance == nil, let directory = model.ticket?.workspace ?? model.ticket?.repository {
+            await links.resolveFiles(texts, in: directory, queries)
+          }
+        #endif
       }
       .onChange(of: links.git.asked) {
         guard links.git.asked != nil else { return }

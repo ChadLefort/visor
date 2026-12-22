@@ -209,6 +209,7 @@ public struct CouncilFile: Decodable, Sendable, Hashable, Identifiable {
   public struct Lineup: Decodable, Sendable, Hashable { public let mode: String }
 
   public let name: String
+  public let description: String?
   public let lineup: Lineup?
 
   public var id: String { name }

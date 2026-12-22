@@ -19,6 +19,7 @@ enum ProseLook {
     static let tool = Font.subheadline.weight(.medium)
     static let toolLines = false
     static let toolHeight: CGFloat = 0
+    static let toolPad: (batch: CGFloat, call: CGFloat) = (12, 11)
     static let namesVisor = false
     static var assistantName: Font { ChatFont.caption.weight(.semibold) }
     static var assistantNameColor: Color { Palette.muted }
@@ -28,10 +29,18 @@ enum ProseLook {
     static let inlineCode: CGFloat = 15
     static let avatarGap: CGFloat = 12
     static let avatar: CGFloat = 26
-    static var codeText: Color { Palette.string }
+    static var text: Color { Palette.text }
+    nonisolated static let lineSpacing: CGFloat = 5
+    nonisolated static let blockGap: CGFloat = 14
+    nonisolated static let itemGap: CGFloat = 6
+    nonisolated static let headingGap: (above: CGFloat, below: CGFloat) = (22, 8)
+    nonisolated static let splitsLists = false
+    static let nameGap: CGFloat = 12
+    static let codeSpacing: CGFloat = 0
     static var codeFill: Color { Palette.panelLight }
     nonisolated static let codeRadius: CGFloat = 0
     nonisolated static let codeChipHeight: CGFloat = 0
+    nonisolated static let codePad: CGFloat = 0
     // oxlint-disable-next-line visor/comments -- a non-scrolling UITextView lays out its whole height at once
     // A text view that doesn't scroll lays out and draws its whole height at once, so a very long
     // reply splits into a few views rather than one several screens tall.
@@ -49,7 +58,8 @@ enum ProseLook {
     static let table = Font.system(size: em(.subheadline))
     static let tool = Font.system(size: 14)
     static let toolLines = true
-    static let toolHeight: CGFloat = 36
+    static let toolHeight: CGFloat = 34
+    static let toolPad: (batch: CGFloat, call: CGFloat) = (6, 8)
     static let namesVisor = true
     static let assistantName = Font.system(size: 14, weight: .semibold)
     static var assistantNameColor: Color { Palette.text }
@@ -59,10 +69,18 @@ enum ProseLook {
     static let inlineCode: CGFloat = 13.5
     static let avatarGap: CGFloat = 16
     static let avatar: CGFloat = 30
-    static var codeText: Color { Palette.orange }
+    static var text: Color { Palette.muted.mix(with: Palette.text, by: 0.4, in: .device) }
+    nonisolated static let lineSpacing: CGFloat = 7
+    nonisolated static let blockGap: CGFloat = 20
+    nonisolated static let itemGap: CGFloat = 8
+    nonisolated static let headingGap: (above: CGFloat, below: CGFloat) = (28, 12)
+    nonisolated static let splitsLists = true
+    static let nameGap: CGFloat = 9
+    static let codeSpacing: CGFloat = 4
     static var codeFill: Color { Palette.text.opacity(0.06) }
     nonisolated static let codeRadius: CGFloat = 6
     nonisolated static let codeChipHeight: CGFloat = 21
+    nonisolated static let codePad: CGFloat = 4
     // oxlint-disable-next-line visor/comments -- AppKit tiles a long text view up to the texture size
     // AppKit draws a long text view in tiles, so a reply stays one selectable run until it nears a texture's height.
     static let longestRun = 30_000

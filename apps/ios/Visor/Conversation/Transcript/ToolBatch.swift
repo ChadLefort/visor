@@ -60,7 +60,7 @@ struct ToolBatchView: View {
             .animation(motion) { $0.rotationEffect(.degrees(expanded ? 90 : 0)) }
         }
         .padding(.horizontal, Self.inset)
-        .padding(.vertical, 12)
+        .padding(.vertical, ProseLook.toolPad.batch)
         #if os(macOS)
           // oxlint-disable-next-line visor/comments -- SwiftUI min-height frames answer a zero proposal with zero
           // A min-height frame answers a zero-height proposal with zero, so the phone's batch would measure flat.
@@ -165,7 +165,7 @@ struct ToolBatchView: View {
               .rotationEffect(.degrees(open ? 90 : 0))
           }
           .padding(.horizontal, 14)
-          .padding(.vertical, 11)
+          .padding(.vertical, ProseLook.toolPad.call)
           .contentShape(.rect)
         }
         .buttonStyle(.plain)

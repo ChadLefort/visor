@@ -97,6 +97,7 @@ public struct Message: Decodable, Sendable, Hashable, Identifiable {
   public let shell: ShellCommand?
   public let thinking: String?
   public let council: CouncilReportNote?
+  public let run: Ticket.RunRow?
 
   public struct ShellCommand: Decodable, Sendable, Hashable {
     public let requestId: String?
@@ -132,6 +133,7 @@ public struct Message: Decodable, Sendable, Hashable, Identifiable {
     shell = nil
     thinking = nil
     council = nil
+    run = nil
   }
 
   public struct Workflow: Decodable, Sendable, Hashable {
@@ -368,6 +370,16 @@ public enum RunState: OpenEnum, Sendable, Hashable {
 
   public init(unknown: String) { self = .other(unknown) }
 
+  public var status: TicketStatus {
+    switch self {
+    case .working: .running
+    case .waiting: .waiting
+    case .handedBack: .completed
+    case .stopped, .moved, .other: .stopped
+    case .failed: .blocked
+    }
+  }
+
   public var rawValue: String {
     switch self {
     case .working: "working"
@@ -411,15 +423,7 @@ public struct Run: Decodable, Sendable, Hashable, Identifiable {
     return runs.labels[state.rawValue] ?? state.rawValue.capitalized
   }
 
-  public var status: TicketStatus {
-    switch state {
-    case .working: .running
-    case .waiting: .waiting
-    case .handedBack: .completed
-    case .stopped, .moved, .other: .stopped
-    case .failed: .blocked
-    }
-  }
+  public var status: TicketStatus { state.status }
 
   public var statusLabel: String { movedTo.map { "Moved to \($0.name)" } ?? stateLabel }
 

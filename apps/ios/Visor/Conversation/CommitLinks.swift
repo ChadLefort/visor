@@ -15,8 +15,9 @@ final class CommitLinks {
   func resolve(_ texts: [String], _ queries: QueryStore?) async {
     guard let queries, let client = queries.client else { return }
 
+    let named = await Self.mentions(in: texts, CommitMentions.candidates)
     var seen = asked
-    let fresh = texts.flatMap(CommitMentions.candidates).filter { seen.insert($0).inserted }
+    let fresh = named.filter { seen.insert($0).inserted }
     let target = git.target
     let known = fresh.filter { queries[GitService.commit(target, $0)].value != nil }
     let missing = fresh.filter { !known.contains($0) }
@@ -38,12 +39,34 @@ final class CommitLinks {
     }
   }
 
+  #if os(macOS)
+    func resolveFiles(_ texts: [String], in directory: String, _ queries: QueryStore?) async {
+      let fresh = Set(await Self.mentions(in: texts, FileReference.candidates)).filter { ids[$0] == nil }
+
+      guard let queries, !fresh.isEmpty else { return }
+
+      let tree = queries[CodeService.tree(directory)]
+
+      await tree.load()
+
+      let named = await FileReference.resolve(Array(fresh), in: directory, files: tree.value?.files ?? [])
+      let found = named.compactMapValues { $0.url?.absoluteString }
+
+      if !found.isEmpty { ids.merge(found) { $1 } }
+    }
+  #endif
+
+  @concurrent
+  nonisolated private static func mentions(
+    in texts: [String], _ find: @Sendable (String) -> [String]
+  ) async -> [String] { texts.flatMap(find) }
+
   private func show(_ resolved: [String: GitResolvedCommit?]) {
     var found: [String: String] = [:]
 
     for (hash, named) in resolved {
       if let commit = named?.commit {
-        found[hash] = commit.id
+        found[hash] = "\(Self.scheme):\(commit.id)"
         commits[commit.id] = commit
       }
     }

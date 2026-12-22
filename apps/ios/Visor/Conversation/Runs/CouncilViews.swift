@@ -49,10 +49,11 @@ struct CouncilRoles: View {
   let open: (StageAgent) -> Void
 
   var body: some View {
-    if let error = run.error { Text(error).font(.footnote).foregroundStyle(Palette.red) }
+    if let error = run.error { Text(error).font(ChatFont.footnote).foregroundStyle(Palette.red) }
 
     ForEach(run.roles, id: \.self) { role in
-      Text("\(role.heading) · \(run.roleLine(role))").font(.caption.weight(.semibold)).foregroundStyle(Palette.dim)
+      Text("\(role.heading) · \(run.roleLine(role))")
+        .font(ChatFont.caption.weight(.semibold)).foregroundStyle(Palette.dim)
 
       ForEach(run.members(role)) { member in
         let agent = agents.first { $0.id == member.agent }
@@ -86,8 +87,13 @@ private struct CouncilMemberRow: View {
 
       VStack(alignment: .leading, spacing: 2) {
         HStack(spacing: 6) {
-          Text(member.title).font(.body.weight(.semibold)).foregroundStyle(Palette.text)
-          Text(member.label).font(.footnote).foregroundStyle(Palette.muted).lineLimit(1)
+          Text(member.title).font(ChatFont.body.weight(.semibold)).foregroundStyle(Palette.text)
+          #if os(macOS)
+            AgentRuntime(model: member.model, thinking: nil)
+              .font(.system(size: 12)).foregroundStyle(Palette.muted).lineLimit(1)
+          #else
+            Text(member.label).font(ChatFont.footnote).foregroundStyle(Palette.muted).lineLimit(1)
+          #endif
           if let diff = member.diff { CouncilDiffText(diff: diff) }
         }
 
@@ -106,7 +112,8 @@ private struct CouncilMemberRow: View {
   }
 
   private func meta(at now: Date) -> some View {
-    Text(member.meta(now: now)).font(.footnote).foregroundStyle(member.error == nil ? Palette.muted : Palette.red)
+    Text(member.meta(now: now)).font(ChatFont.footnote)
+      .foregroundStyle(member.error == nil ? Palette.muted : Palette.red)
       .lineLimit(2)
   }
 
@@ -140,17 +147,34 @@ struct CouncilReportView: View {
   @State private var reviewer = 1
 
   var body: some View {
+    #if os(macOS)
+      ReportRow(title: "Council: \(note.name)", badge: "Council report") {
+        ReportMark(symbol: "person.3")
+      } content: {
+        report
+      }
+    #else
+      VStack(alignment: .leading, spacing: 12) {
+        HStack(spacing: 8) {
+          Label("Council: \(note.name)", systemImage: "person.3").font(.subheadline.weight(.semibold))
+          Text("Council report").font(.caption.weight(.semibold)).padding(.horizontal, 7).padding(.vertical, 2)
+            .background(Palette.panelLight, in: .capsule)
+        }
+        .foregroundStyle(Palette.muted)
+
+        report
+      }
+      .padding(14)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .panel(radius: 14)
+    #endif
+  }
+
+  private var report: some View {
     let run = model.snapshot?.council?.runs.first { $0.id == note.run }
     let reviews = run?.reviews ?? []
 
-    VStack(alignment: .leading, spacing: 12) {
-      HStack(spacing: 8) {
-        Label("Council: \(note.name)", systemImage: "person.3").font(.subheadline.weight(.semibold))
-        Text("Council report").font(.caption.weight(.semibold)).padding(.horizontal, 7).padding(.vertical, 2)
-          .background(Palette.panelLight, in: .capsule)
-      }
-      .foregroundStyle(Palette.muted)
-
+    return VStack(alignment: .leading, spacing: 12) {
       if let run, run.makesChanges { CouncilWorkers(workers: run.members(.worker)) }
 
       if reviews.count > 1 {
@@ -165,13 +189,17 @@ struct CouncilReportView: View {
         #endif
       }
 
-      MarkdownText(text: reviews.first { $0.number == reviewer }?.text ?? reviews.first?.text ?? message.text)
+      let review = reviews.first { $0.number == reviewer } ?? reviews.first
+      let text = review?.text ?? message.text
+
+      #if os(macOS)
+        CouncilReview(id: "\(message.id):\(review?.number ?? 1)", council: note.name, text: text)
+      #else
+        MarkdownText(text: text)
+      #endif
 
       if let run, run.makesChanges { CouncilOutcome(run: run, branch: model.ticket?.branch ?? "this branch") }
     }
-    .padding(14)
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .panel(radius: 14)
   }
 }
 
@@ -183,13 +211,13 @@ private struct CouncilWorkers: View {
       ForEach(workers) { worker in
         HStack(alignment: .firstTextBaseline, spacing: 8) {
           Text(worker.title).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
-          Text(worker.label).font(.footnote).foregroundStyle(Palette.muted).lineLimit(1)
+          Text(worker.label).font(ChatFont.footnote).foregroundStyle(Palette.muted).lineLimit(1)
           Spacer(minLength: 4)
 
           if let diff = worker.diff {
             CouncilDiffText(diff: diff)
           } else {
-            Text(worker.error ?? worker.state.words).font(.footnote)
+            Text(worker.error ?? worker.state.words).font(ChatFont.footnote)
               .foregroundStyle(worker.error == nil ? Palette.muted : Palette.red).lineLimit(1)
           }
         }

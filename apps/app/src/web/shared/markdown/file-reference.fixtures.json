@@ -1,0 +1,60 @@
+{
+  "directory": "/repo",
+  "files": ["src/app.ts", "src/pricing.ts", "test/pricing.ts", "src/web/App.tsx", "Makefile"],
+  "found": [
+    {
+      "text": "src/app.ts",
+      "file": "src/app.ts"
+    },
+    {
+      "text": "src/app.ts:12",
+      "file": "src/app.ts",
+      "line": 12
+    },
+    {
+      "text": "src/app.ts:4-6",
+      "file": "src/app.ts",
+      "line": 4
+    },
+    {
+      "text": "src/app.ts:4:2",
+      "file": "src/app.ts",
+      "line": 4
+    },
+    {
+      "text": "./src/app.ts:3",
+      "file": "src/app.ts",
+      "line": 3
+    },
+    {
+      "text": "/repo/src/app.ts:3",
+      "file": "src/app.ts",
+      "line": 3
+    },
+    {
+      "text": "App.tsx:9",
+      "file": "src/web/App.tsx",
+      "line": 9
+    },
+    {
+      "text": "web/App.tsx",
+      "file": "src/web/App.tsx"
+    },
+    {
+      "text": "src/pricing.ts:1",
+      "file": "src/pricing.ts",
+      "line": 1
+    }
+  ],
+  "plain": [
+    "pricing.ts:1",
+    "missing.ts:1",
+    "../outside.ts",
+    "/etc/passwd",
+    "1.2.3",
+    "https://example.com/app.ts",
+    "const a = 1",
+    "npm run build",
+    "app"
+  ]
+}

@@ -203,7 +203,7 @@ private struct SettledReplyHead: View, Equatable {
   let text: String
 
   var body: some View {
-    MarkdownText(text: text, images: .local).environment(\.replyComment, nil)
+    MarkdownText(text: text, images: .local, plain: true)
   }
 }
 

@@ -6,13 +6,14 @@ struct MarkdownText: View {
   var typed: TypedMarkdown?
   var images = ImagePolicy.none
   var hugs = false
+  var plain = false
   @Environment(CommitLinks.self) private var links: CommitLinks?
   @Environment(\.replyComment) private var comment
   @Environment(\.dynamicTypeSize) private var typeSize
 
   var body: some View {
-    if let comment, typed == nil {
-      selectable(comment)
+    if selects {
+      selectable
     } else {
       let read = typed == nil ? MarkdownRead.of(text) : nil
       let blocks = typed.map { $0.blocks.map(\.block) } ?? read?.blocks ?? []
@@ -37,17 +38,28 @@ struct MarkdownText: View {
     }
   }
 
-  private func selectable(_ comment: ReplyComment) -> some View {
+  private var selects: Bool {
+    guard !plain, typed == nil else { return false }
+
+    #if os(macOS)
+      return true
+    #else
+      return comment != nil
+    #endif
+  }
+
+  private var selectable: some View {
     let read = MarkdownRead.of(text)
-    let pieces = read.pieces(commits: commits(read), size: typeSize)
+    let pieces = read.pieces(commits: commits(read), size: typeSize, bright: hugs)
 
     return VStack(alignment: .leading, spacing: 0) {
       ForEach(Array(pieces.enumerated()), id: \.offset) { _, piece in
         Group {
           switch piece.kind {
           case .prose(let prose):
-            SelectableLine(spec: SelectableSpec(text: prose), comment: comment)
+            SelectableLine(spec: SelectableSpec(text: prose), comment: comment, hugs: hugs)
               .frame(maxWidth: hugs ? nil : .infinity, alignment: .leading)
+              .padding(.horizontal, -ProseLook.codePad)
           case .block(let block):
             MarkdownBlockView(block: block, images: images, hugs: hugs)
           }
@@ -58,7 +70,7 @@ struct MarkdownText: View {
   }
 
   private func commits(_ read: MarkdownRead) -> [String: String] {
-    read.hashes.isEmpty ? [:] : links?.ids ?? [:]
+    read.mentions.isEmpty ? [:] : links?.ids ?? [:]
   }
 
   // The web's margins: 1em under a block, 1.2em over a heading and 0.5em under it. A list or quote
@@ -97,7 +109,7 @@ struct MarkdownText: View {
     }
 
     for hash in CommitMentions.candidates(String(text.characters)) {
-      guard let id = commits[hash], let url = URL(string: "\(CommitLinks.scheme):\(id)") else { continue }
+      guard let url = commits[hash].flatMap(URL.init(string:)) else { continue }
 
       var from = text.startIndex
 
@@ -116,6 +128,17 @@ struct MarkdownText: View {
       }
     }
   }
+
+  #if os(macOS)
+    private nonisolated static func linkFiles(in text: inout AttributedString, _ links: [String: String]) {
+      for run in text.runs where run.link == nil && run.inlinePresentationIntent?.contains(.code) == true {
+        guard let url = links[String(text[run.range].characters)].flatMap(URL.init(string:)) else { continue }
+
+        text[run.range].link = url
+        text[run.range].underlineStyle = .single
+      }
+    }
+  #endif
 
   nonisolated static func isPlainInline(_ line: String) -> Bool {
     for byte in line.utf8 {
@@ -181,7 +204,24 @@ struct MarkdownText: View {
       text[run.range].foregroundColor = style.accentColor
     }
 
+    #if os(macOS)
+      linkFiles(in: &text, commits)
+    #endif
+
+    padChips(in: &text)
+
     return text
+  }
+
+  private nonisolated static func padChips(in text: inout AttributedString) {
+    guard ProseLook.codePad > 0 else { return }
+
+    for chip in text.runs.filter({ $0.backgroundColor != nil }).map(\.range) {
+      for edge in [chip.lowerBound, chip.upperBound] where edge > text.startIndex {
+        text[text.index(beforeCharacter: edge)..<edge][AttributeScopes.SwiftUIAttributes.KerningAttribute.self] =
+          ProseLook.codePad
+      }
+    }
   }
 }
 
@@ -198,6 +238,7 @@ struct CodeBlock: View {
   var body: some View {
     ScrollView(.horizontal, showsIndicators: false) {
       content
+        .lineSpacing(ProseLook.codeSpacing)
         .textSelection(.enabled)
         .padding(12)
     }
@@ -232,21 +273,22 @@ struct MarkdownBlockView: View {
     case .heading(let level, let line):
       heading(level, line, commits, reveal: reveal)
     case .list(let items):
-      VStack(alignment: .leading, spacing: 6) {
+      VStack(alignment: .leading, spacing: 0) {
         ForEach(Array(items.enumerated()), id: \.offset) { index, item in
           HStack(alignment: .firstTextBaseline, spacing: 8) {
             Text(item.marker)
-              .foregroundStyle(item.marker.first?.isNumber == true ? Palette.muted : Palette.text)
+              .foregroundStyle(item.marker.first?.isNumber == true ? Palette.muted : textColor)
               .frame(minWidth: 14, alignment: .leading)
             paragraph(item.text, commits, reveal: index == items.count - 1 ? reveal : nil)
           }
           .padding(.leading, CGFloat(item.depth) * 20 + 4)
+          .padding(.top, index == 0 ? 0 : MarkdownProse.gap(before: index, in: items))
         }
       }
     case .code(let code, let language):
       CodeBlock(code: code, language: language, reveal: reveal)
-    case .table(let rows):
-      MarkdownTable(rows: rows)
+    case .table(let rows, let columns):
+      MarkdownTable(rows: rows, columns: columns)
     case .quote(let quoted):
       paragraph(quoted, commits, color: Palette.muted, reveal: reveal)
         .padding(.leading, 14)
@@ -263,14 +305,15 @@ struct MarkdownBlockView: View {
     }
   }
 
-  // The web reads Markdown at 1.7 times its size; the system's body leaves about 5 points of that.
+  private var textColor: Color { hugs ? Palette.text : ProseLook.text }
+
   private func paragraph(
-    _ line: String, _ commits: [String: String], color: Color = Palette.text, reveal: TextReveal? = nil
+    _ line: String, _ commits: [String: String], color: Color? = nil, reveal: TextReveal? = nil
   ) -> some View {
     Text(MarkdownText.inline(line, commits: commits))
       .font(ProseLook.body)
-      .foregroundStyle(color)
-      .lineSpacing(MarkdownProse.bodySpacing)
+      .foregroundStyle(color ?? textColor)
+      .lineSpacing(ProseLook.lineSpacing)
       .textSelection(.enabled)
       .frame(maxWidth: hugs ? nil : .infinity, alignment: .leading)
       .revealed(reveal, em: ProseLook.em(.body))

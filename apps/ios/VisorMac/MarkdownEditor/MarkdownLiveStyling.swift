@@ -222,8 +222,10 @@ final class MarkdownLiveStyler {
         if editing {
           storage.addAttribute(.foregroundColor, value: dim, range: marker)
         } else {
+          storage.addAttribute(.markdownHidden, value: true, range: marker)
+          // oxlint-disable-next-line visor/comments -- a line is as tall as its line break's font, which the marker's range leaves out
           storage.addAttributes(
-            [.markdownHidden: true, .font: collapsedFont, .paragraphStyle: collapsedParagraph], range: marker)
+            [.font: collapsedFont, .paragraphStyle: collapsedParagraph], range: source.paragraphRange(for: marker))
         }
       }
     }
@@ -288,6 +290,12 @@ final class MarkdownLiveStyler {
     }
   }
 
+  private func padChip(from start: Int, to end: Int, in storage: NSTextStorage) {
+    for last in [start - 1, end - 1] where last >= 0 {
+      storage.addAttribute(.kern, value: ProseLook.codePad, range: NSRange(location: last, length: 1))
+    }
+  }
+
   private func applyInlineSpans(
     _ spans: [MarkdownLiveDocument.InlineSpan], selection: NSRange, baseSize: CGFloat, dim: NSColor,
     to storage: NSTextStorage
@@ -310,11 +318,11 @@ final class MarkdownLiveStyler {
       case .strikethrough:
         storage.addAttribute(.strikethroughStyle, value: NSUnderlineStyle.single.rawValue, range: span.contentRange)
       case .code:
-        storage.addAttributes(
-          [
-            .font: codeFont, .foregroundColor: codeColor, .backgroundColor: codeFill,
-            .markdownCodeChipBorder: codeBorder,
-          ], range: span.fullRange)
+        let chip = editing ? span.fullRange : span.contentRange
+
+        storage.addAttributes([.font: codeFont, .foregroundColor: codeColor], range: span.fullRange)
+        storage.addAttributes([.backgroundColor: codeFill, .markdownCodeChipBorder: codeBorder], range: chip)
+        padChip(from: span.fullRange.location, to: NSMaxRange(chip), in: storage)
       }
 
       for marker in [span.openMark, span.closeMark] {

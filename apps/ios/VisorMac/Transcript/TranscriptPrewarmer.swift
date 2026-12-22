@@ -26,9 +26,8 @@ final class TranscriptPrewarmer {
   ) {
     resetIfThemeChanged()
 
-    var texts: [String] = []
-
-    texts.reserveCapacity(items.count)
+    var replies: [String] = []
+    var written: [String] = []
 
     for item in items {
       guard warmedIDs.insert(item.id).inserted else { continue }
@@ -36,21 +35,24 @@ final class TranscriptPrewarmer {
       guard case .message(let message) = item else { continue }
 
       if message.role == .assistant, message.thinking == nil, !message.text.isEmpty {
-        texts.append(message.text)
+        replies.append(message.text)
       } else if message.role == .user, message.shell == nil, !message.isReport, !message.isInstructions,
         !message.text.isEmpty
       {
-        texts.append(message.text)
+        written.append(message.text)
       }
     }
 
-    guard !texts.isEmpty else { return }
+    guard !replies.isEmpty || !written.isEmpty else { return }
 
     let style = MarkdownStyle.current(size: typeSize)
+    let bright = MarkdownStyle.current(size: typeSize, bright: true)
 
     task?.cancel()
     task = Task(priority: .utility) {
-      let codes = await MarkdownRead.prewarm(texts: texts, style: style, commits: commits)
+      let codes =
+        await MarkdownRead.prewarm(texts: replies, style: style, commits: commits)
+        + MarkdownRead.prewarm(texts: written, style: bright, commits: commits)
 
       guard let client, !codes.isEmpty, !Task.isCancelled else { return }
 

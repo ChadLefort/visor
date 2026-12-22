@@ -48,7 +48,7 @@ struct SubagentReplyField: View {
       .composerPlace("subagent")
       .disabled(sending)
     }
-    .padding(.horizontal, 26)
+    .padding(.horizontal, SubagentLook.side)
     .padding(.vertical, Space.md)
     .overlay(alignment: .top) { Rectangle().fill(Palette.text.opacity(0.07)).frame(height: 1) }
     .onChange(of: dictation.active) { _, active in

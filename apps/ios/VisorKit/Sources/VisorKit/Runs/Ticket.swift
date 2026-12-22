@@ -222,10 +222,15 @@ public struct Ticket: Decodable, Sendable, Hashable, Identifiable {
 
   public struct RunOf: Decodable, Sendable, Hashable {
     public let key: String
+    public let state: RunState?
   }
 
   public struct RunRow: Decodable, Sendable, Hashable {
     public let key: String
+    public let title: String
+    public let state: RunState
+    public let instance: RunPeer?
+    public let provider: String?
   }
 
   public struct RunWaiting: Decodable, Sendable, Hashable {

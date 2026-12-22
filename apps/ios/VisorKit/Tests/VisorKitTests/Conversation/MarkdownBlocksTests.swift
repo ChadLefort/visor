@@ -85,5 +85,16 @@ import Testing
   let text = "| Run | Wait |\n| --- | --- |\n| a\\|b | `x \\|\\| y` |\n| 4\\.5% |  |"
 
   #expect(
-    MarkdownBlocks.read(text) == [.table([["Run", "Wait"], ["a|b", "`x || y`"], ["4\\.5%", ""]])])
+    MarkdownBlocks.read(text) == [
+      .table([["Run", "Wait"], ["a|b", "`x || y`"], ["4\\.5%", ""]], [.leading, .leading])
+    ])
+}
+
+@Test func readsWhichSideATablesColumnsLineUpOn() {
+  let text = "| Name | Size | Fits |\n| :--- | ---: | :---: |\n| a | 1 | no |"
+
+  #expect(
+    MarkdownBlocks.read(text) == [
+      .table([["Name", "Size", "Fits"], ["a", "1", "no"]], [.leading, .trailing, .center])
+    ])
 }

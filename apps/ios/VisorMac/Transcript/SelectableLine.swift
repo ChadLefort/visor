@@ -6,7 +6,8 @@ import VisorKit
 /// SwiftUI's selectable Text takes no menu items, so a reply's prose is an NSTextView to offer Comment.
 struct SelectableLine: NSViewRepresentable {
   let spec: SelectableSpec
-  let comment: ReplyComment
+  let comment: ReplyComment?
+  let hugs: Bool
   @Environment(\.openURL) private var openURL
   @Environment(\.replyListen) private var listen
 
@@ -34,7 +35,9 @@ struct SelectableLine: NSViewRepresentable {
 
     guard width > 0 else { return CGSize(width: 0, height: 18) }
 
-    return CGSize(width: width, height: coordinator.fit(width).height)
+    let size = coordinator.fit(width)
+
+    return CGSize(width: hugs ? min(size.width, width) : width, height: size.height)
   }
 
   private struct FitKey: Hashable {
@@ -60,11 +63,13 @@ struct SelectableLine: NSViewRepresentable {
     // oxlint-disable-next-line visor/comments -- TextKit 1 lays out whole text for sizing and draws quote bars
     func makeView() -> NSTextView {
       container.widthTracksTextView = true
-      container.lineFragmentPadding = 0
+      // oxlint-disable-next-line visor/comments -- an NSTextView draws nothing outside its container
+      // A code chip reaches this far past a line's edge, and an NSTextView draws nothing outside its container.
+      container.lineFragmentPadding = ProseLook.codePad
       layout.addTextContainer(container)
       storage.addLayoutManager(layout)
 
-      let view = NSTextView(frame: .zero, textContainer: container)
+      let view = StillTextView(frame: .zero, textContainer: container)
 
       view.isEditable = false
       view.isSelectable = true
@@ -96,7 +101,7 @@ struct SelectableLine: NSViewRepresentable {
       guard appliedTheme != current else { return }
 
       appliedTheme = current
-      view.linkTextAttributes = [.foregroundColor: NSColor(Palette.accent), .cursor: NSCursor.pointingHand]
+      view.linkTextAttributes = [.cursor: NSCursor.pointingHand]
       TextSelectionLook.apply(to: view)
     }
 
@@ -184,4 +189,19 @@ struct SelectableLine: NSViewRepresentable {
 
     @objc private func listenToPick() { listen?.play(picked) }
   }
+}
+
+// oxlint-disable-next-line visor/comments -- NSTextView scrolls itself into view in viewDidEndLiveResize
+/// An NSTextView scrolls itself into view once a window or sidebar resize ends, which would move the transcript.
+private final class StillTextView: NSTextView {
+  private var endingResize = false
+
+  override func viewDidEndLiveResize() {
+    endingResize = true
+    defer { endingResize = false }
+
+    super.viewDidEndLiveResize()
+  }
+
+  override func scrollToVisible(_ rect: NSRect) -> Bool { endingResize ? false : super.scrollToVisible(rect) }
 }

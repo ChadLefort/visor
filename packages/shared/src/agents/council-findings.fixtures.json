@@ -1,0 +1,100 @@
+{
+  "reports": [
+    {
+      "name": "pulls findings out of the Markdown around them, in order",
+      "text": "## Code Review: uncommitted changes -> main\n\n### Findings\n- [ ] **Critical** `src/server/auth.ts:42` The token check runs after the write, so an\n  unauthenticated request still saves. Move the check first. (Source: Worker 1)\n\n- [ ] **Important** `src/web/Card.tsx:10` The effect never cleans up its timer. (Source: Multiple)\n\n### Limitations\nWorker 2 failed before it read the tests.",
+      "blocks": [
+        {
+          "kind": "markdown",
+          "at": 0,
+          "text": "## Code Review: uncommitted changes -> main\n\n### Findings"
+        },
+        {
+          "kind": "findings",
+          "at": 1,
+          "findings": [
+            {
+              "index": 0,
+              "severity": "Critical",
+              "path": "src/server/auth.ts:42",
+              "text": "The token check runs after the write, so an unauthenticated request still saves. Move the check first.",
+              "source": "Worker 1"
+            },
+            {
+              "index": 1,
+              "severity": "Important",
+              "path": "src/web/Card.tsx:10",
+              "text": "The effect never cleans up its timer.",
+              "source": "Multiple"
+            }
+          ]
+        },
+        {
+          "kind": "markdown",
+          "at": 2,
+          "text": "\n### Limitations\nWorker 2 failed before it read the tests."
+        }
+      ]
+    },
+    {
+      "name": "reads a finding with no path or source, and one without a tick box",
+      "text": "- [x] **Minor** Rename the helper.\n- **Important**: The cache never expires.",
+      "blocks": [
+        {
+          "kind": "findings",
+          "at": 0,
+          "findings": [
+            {
+              "index": 0,
+              "severity": "Minor",
+              "text": "Rename the helper."
+            },
+            {
+              "index": 1,
+              "severity": "Important",
+              "text": "The cache never expires."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "leaves a report with nothing it reads as findings as Markdown",
+      "text": "No verified in-scope issues.\n\n- **Strengths** The tests cover the new route.",
+      "blocks": [
+        {
+          "kind": "markdown",
+          "at": 0,
+          "text": "No verified in-scope issues.\n\n- **Strengths** The tests cover the new route."
+        }
+      ]
+    }
+  ],
+  "tones": [
+    {
+      "severity": "Critical",
+      "tone": "danger"
+    },
+    {
+      "severity": "important",
+      "tone": "warning"
+    },
+    {
+      "severity": "Minor",
+      "tone": "muted"
+    }
+  ],
+  "fix": {
+    "council": "co-review",
+    "findings": [
+      {
+        "index": 0,
+        "severity": "Critical",
+        "path": "src/server/auth.ts:42",
+        "text": "The token check runs after the write, so an unauthenticated request still saves. Move the check first.",
+        "source": "Worker 1"
+      }
+    ],
+    "message": "Fix these findings from the co-review council:\n\n- **Critical** `src/server/auth.ts:42` The token check runs after the write, so an unauthenticated request still saves. Move the check first. (Source: Worker 1)"
+  }
+}

@@ -5,10 +5,14 @@ public enum MarkdownBlock: Hashable, Sendable {
   case heading(Int, String)
   case list([MarkdownListItem])
   case code(String, language: String? = nil)
-  case table([[String]])
+  case table([[String]], [MarkdownColumn] = [])
   case quote(String)
   case rule
   case picture(alt: String, source: String)
+}
+
+public enum MarkdownColumn: Hashable, Sendable {
+  case leading, center, trailing
 }
 
 public struct MarkdownListItem: Hashable, Sendable {
@@ -164,13 +168,23 @@ private struct BlockReader {
   private mutating func row(_ line: String) {
     let cells = Self.cells(line)
 
-    if cells.allSatisfy({ $0.allSatisfy { "-: ".contains($0) } }) { return }
+    if cells.allSatisfy({ $0.allSatisfy { "-: ".contains($0) } }) {
+      if case .table(let rows, []) = blocks.last { blocks[blocks.count - 1] = .table(rows, cells.map(Self.column)) }
 
-    if case .table(let rows) = blocks.last {
-      blocks[blocks.count - 1] = .table(rows + [cells])
+      return
+    }
+
+    if case .table(let rows, let columns) = blocks.last {
+      blocks[blocks.count - 1] = .table(rows + [cells], columns)
     } else {
       blocks.append(.table([cells]))
     }
+  }
+
+  private static func column(_ rule: String) -> MarkdownColumn {
+    guard rule.hasSuffix(":") else { return .leading }
+
+    return rule.hasPrefix(":") ? .center : .trailing
   }
 
   // GFM ends a cell at any pipe but an escaped one, which reads as a plain pipe, in code too.

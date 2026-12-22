@@ -19,6 +19,8 @@ struct ConversationView: View {
   @State private var readingTranscript = false
   @State private var forking = false
   // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
+  @State private var linking = false
+  // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var agent: StageAgent?
   @State private var showsChecklist = false
   @FocusState private var composing: Bool
@@ -267,6 +269,7 @@ struct ConversationView: View {
       PageTool(.leading) {
         ConversationTitlePill(
           title: summary, subtitle: pillSubtitle, project: pillProject, working: model.working,
+          staged: model.ticket?.kind.hasStages == true,
           todos: model.snapshot?.todos ?? [],
           open: showsChecklist, shortcut: keys.labels("mac.checklist").first, toggle: toggleChecklist
         )
@@ -375,6 +378,11 @@ struct ConversationView: View {
 
       PageToolGroup {
         Menu("More", systemImage: "ellipsis") {
+          if ticket.isChat {
+            Button("Link a Ticket or Page…", systemImage: "link") { linking = true }
+              .help("Link a ticket, pull request, todo or event")
+          }
+
           if ticket.repository != nil {
             Button("Fork to Pi", systemImage: "arrow.up.forward.app") { forking = true }
               .help("Copy this conversation into the Pi CLI")
@@ -385,6 +393,7 @@ struct ConversationView: View {
         .menuIndicator(.hidden)
         .hint("More")
         .anchoredPopover(isPresented: $forking, arrowEdge: .bottom) { PiForkSheet(ticket: ticket).environment(model) }
+        .anchoredPopover(isPresented: $linking, arrowEdge: .bottom) { ChatLinkPicker().environment(model) }
         .modifier(LeavingPrompts(ticket: ticket, prompt: $prompt))
       }
     }

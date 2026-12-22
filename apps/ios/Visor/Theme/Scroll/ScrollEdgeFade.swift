@@ -139,9 +139,8 @@ extension View {
     init(_ geometry: ScrollGeometry, axes: Axis.Set, topInset: CGFloat = 0) {
       if axes.contains(.vertical) {
         let topPast = geometry.contentOffset.y + geometry.contentInsets.top
-        let bottomPast =
-          geometry.contentSize.height + geometry.contentInsets.bottom - geometry.containerSize.height
-          - geometry.contentOffset.y
+        // oxlint-disable-next-line visor/comments -- containerSize leaves the insets out, so the arrow of a popover isn't more to scroll to
+        let bottomPast = geometry.contentSize.height - geometry.containerSize.height - topPast
 
         self.topInset = topInset
         top = Self.fade(topPast)
@@ -150,9 +149,7 @@ extension View {
 
       if axes.contains(.horizontal) {
         let leadingPast = geometry.contentOffset.x + geometry.contentInsets.leading
-        let trailingPast =
-          geometry.contentSize.width + geometry.contentInsets.trailing - geometry.containerSize.width
-          - geometry.contentOffset.x
+        let trailingPast = geometry.contentSize.width - geometry.containerSize.width - leadingPast
 
         leading = Self.fade(leadingPast)
         trailing = Self.fade(trailingPast)

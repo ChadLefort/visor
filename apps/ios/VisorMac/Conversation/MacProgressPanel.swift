@@ -31,7 +31,8 @@ struct MacProgressPanel: View {
       footer
     }
     .padding(EdgeInsets(top: 18, leading: 20, bottom: 16, trailing: 20))
-    .glassPanel(radius: PopoverWidth.radius)
+    .background(PopoverSurface.fill, in: .rect(cornerRadius: PopoverWidth.radius))
+    .overlay { PopoverSurface.edge }
     .shadow(color: .black.opacity(0.28), radius: 22, y: 10)
     .focusable()
     .focusEffectDisabled()
@@ -382,7 +383,7 @@ private struct ChecklistAgentRow: View {
           .lineLimit(1)
           .frame(maxWidth: .infinity, alignment: .leading)
 
-        AgentRuntime(agent: agent)
+        AgentRuntime(model: agent.model, thinking: agent.thinking)
           .font(.mono(11.5))
           .foregroundStyle(Palette.dim)
           .fixedSize()

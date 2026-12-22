@@ -27,7 +27,8 @@ private struct RemoveRunsCases: Decodable {
   let conversations = try fixtures.conversations.map { item in
     try demoTicket([
       "key": item.key, "runOf": item.runOf.map { ["key": $0.key] } ?? NSNull(),
-      "archivedAt": item.archivedAt ?? NSNull(), "runs": item.runs.map { $0.map { ["key": $0.key] } } ?? NSNull(),
+      "archivedAt": item.archivedAt ?? NSNull(),
+      "runs": item.runs.map { $0.map { ["key": $0.key, "title": $0.key, "state": "working"] } } ?? NSNull(),
     ])
   }
 

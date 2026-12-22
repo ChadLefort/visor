@@ -3,18 +3,19 @@ import VisorKit
 
 struct AgentRuntime: View {
   @Environment(AppModel.self) private var app
-  let agent: StageAgent
+  let model: String?
+  let thinking: String?
 
   var body: some View {
     HStack(spacing: Space.xs) {
-      if let reference = agent.model {
+      if let reference = model {
         HStack(spacing: 5) {
           ProviderMark(provider: String(reference.prefix { $0 != "/" }), size: 12)
           Text(name(reference))
         }
       }
 
-      if let thinking = agent.thinking, thinking != ThinkingLevel.off.rawValue {
+      if let thinking, thinking != ThinkingLevel.off.rawValue {
         HStack(spacing: Space.xxs) {
           Image(systemName: "brain")
           Text(thinking.capitalized)

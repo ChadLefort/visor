@@ -14,50 +14,76 @@ nonisolated final class MarkdownLayoutManager: NSLayoutManager {
     _ rects: UnsafePointer<CGRect>, count: Int, forCharacterRange range: NSRange, color: ProseColor
   ) {
     // oxlint-disable-next-line visor/comments -- NSLayoutManager fills the selection through this call too
-    // Only the text's own background attribute is a chip; the selection comes through here too and stays square.
-    guard ProseLook.codeRadius > 0, let context = TranscriptPlatform.drawingContext, let storage = textStorage,
-      range.location < storage.length,
+    // The text's own background is a chip, already drawn; the selection comes through here too and stays square.
+    guard ProseLook.codeRadius > 0, let storage = textStorage, range.location < storage.length,
       storage.attribute(.backgroundColor, at: range.location, effectiveRange: nil) as? ProseColor == color
     else {
       return super.fillBackgroundRectArray(rects, count: count, forCharacterRange: range, color: color)
     }
+  }
 
-    let border = storage.attribute(.markdownCodeChipBorder, at: range.location, effectiveRange: nil) as? ProseColor
+  // oxlint-disable-next-line visor/comments -- NSLayoutManager clips its own background fills to the text container
+  /// Drawn here rather than as TextKit's background fill, which cuts a chip off at the text's edge.
+  private func drawCodeChips(
+    in storage: NSTextStorage, characters: NSRange, origin: CGPoint, context: CGContext
+  ) {
+    guard ProseLook.codeRadius > 0 else { return }
 
-    context.saveGState()
-    context.setFillColor(color.cgColor)
+    storage.enumerateAttribute(.backgroundColor, in: characters) { value, range, _ in
+      guard let color = value as? ProseColor else { return }
 
-    for index in 0..<count {
-      let line = rects[index]
-      let height = min(line.height, max(ProseLook.codeChipHeight, line.height - 2))
-      let chip = CGRect(x: line.minX - 3, y: line.midY - height / 2, width: line.width + 6, height: height)
-      let path = CGPath(
-        roundedRect: chip, cornerWidth: ProseLook.codeRadius, cornerHeight: ProseLook.codeRadius, transform: nil)
+      let border = storage.attribute(.markdownCodeChipBorder, at: range.location, effectiveRange: nil) as? ProseColor
+      let chips = codeChips(range, in: storage, origin: origin)
 
-      context.addPath(path)
-    }
+      context.setFillColor(color.cgColor)
+      for chip in chips { context.addPath(Self.chipPath(chip)) }
+      context.fillPath()
 
-    context.fillPath()
-
-    if let border {
-      context.setStrokeColor(border.cgColor)
-      context.setLineWidth(1)
-
-      for index in 0..<count {
-        let line = rects[index]
-        let height = min(line.height, max(ProseLook.codeChipHeight, line.height - 2))
-        let chip = CGRect(x: line.minX - 3, y: line.midY - height / 2, width: line.width + 6, height: height)
-          .insetBy(dx: 0.5, dy: 0.5)
-        let path = CGPath(
-          roundedRect: chip, cornerWidth: ProseLook.codeRadius, cornerHeight: ProseLook.codeRadius, transform: nil)
-
-        context.addPath(path)
+      if let border {
+        context.setStrokeColor(border.cgColor)
+        context.setLineWidth(1)
+        for chip in chips { context.addPath(Self.chipPath(chip.insetBy(dx: 0.5, dy: 0.5))) }
+        context.strokePath()
       }
+    }
+  }
 
-      context.strokePath()
+  private static func chipPath(_ chip: CGRect) -> CGPath {
+    CGPath(roundedRect: chip, cornerWidth: ProseLook.codeRadius, cornerHeight: ProseLook.codeRadius, transform: nil)
+  }
+
+  // oxlint-disable-next-line visor/comments -- NSLayoutManager's background rects run to the edge of a line that wraps
+  /// One chip per line round the code's own glyphs: the rects TextKit hands over reach the edge of a wrapped line.
+  private func codeChips(_ range: NSRange, in storage: NSTextStorage, origin: CGPoint) -> [CGRect] {
+    let code = glyphRange(forCharacterRange: range, actualCharacterRange: nil)
+    var chips: [CGRect] = []
+
+    enumerateLineFragments(forGlyphRange: code) { line, _, container, glyphs, _ in
+      var shown = NSIntersectionRange(glyphs, code)
+
+      while shown.length > 0, self.isSpace(atGlyph: NSMaxRange(shown) - 1, in: storage) { shown.length -= 1 }
+
+      guard shown.length > 0,
+        let font = storage.attribute(
+          .font, at: self.characterIndexForGlyph(at: shown.location), effectiveRange: nil) as? PlatformFont
+      else { return }
+
+      let text = self.boundingRect(forGlyphRange: shown, in: container)
+      let baseline = line.minY + self.location(forGlyphAt: shown.location).y
+      let middle = baseline - (font.ascender + font.descender) / 2
+
+      chips.append(
+        CGRect(
+          x: origin.x + text.minX - ProseLook.codePad,
+          y: origin.y + middle - ProseLook.codeChipHeight / 2,
+          width: text.width + ProseLook.codePad, height: ProseLook.codeChipHeight))
     }
 
-    context.restoreGState()
+    return chips
+  }
+
+  private func isSpace(atGlyph glyph: Int, in storage: NSTextStorage) -> Bool {
+    (storage.string as NSString).character(at: characterIndexForGlyph(at: glyph)) == 0x20
   }
 
   override func drawBackground(forGlyphRange glyphsToShow: NSRange, at origin: CGPoint) {
@@ -65,6 +91,7 @@ nonisolated final class MarkdownLayoutManager: NSLayoutManager {
       let characters = characterRange(forGlyphRange: glyphsToShow, actualGlyphRange: nil)
 
       drawCodeBlocks(in: storage, characters: characters, origin: origin, context: context)
+      drawCodeChips(in: storage, characters: characters, origin: origin, context: context)
       drawMentions(in: storage, characters: characters, origin: origin, context: context)
     }
 
@@ -103,7 +130,9 @@ nonisolated final class MarkdownLayoutManager: NSLayoutManager {
       let trailing = NSMaxRange(glyphs) < numberOfGlyphs ? spacing : 0
 
       context.setFillColor(color.cgColor)
-      context.fill(CGRect(x: origin.x, y: origin.y + bar.minY, width: 3, height: max(0, bar.height - trailing)))
+      let left = origin.x + (textContainers.first?.lineFragmentPadding ?? 0)
+
+      context.fill(CGRect(x: left, y: origin.y + bar.minY, width: 3, height: max(0, bar.height - trailing)))
     }
   }
 

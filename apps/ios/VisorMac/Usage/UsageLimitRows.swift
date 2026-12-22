@@ -104,7 +104,9 @@ private struct UsageWindowLabel: LabelStyle {
 
 extension ProviderUsage.Limit {
   var resets: String {
-    guard let reset = resetAt.flatMap(ISO8601.date) else { return resetText ?? "Reset time unavailable" }
+    guard let reset = resetAt.flatMap(ISO8601.date) else {
+      return resetText?.replacing("↻ ", with: "Resets ") ?? "Reset time unavailable"
+    }
 
     let calendar = Calendar.current
     let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: .now), to: reset).day ?? 0

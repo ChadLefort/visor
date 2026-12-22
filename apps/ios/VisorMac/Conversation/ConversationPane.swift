@@ -191,5 +191,12 @@ private struct DraftedReply: View {
     }
     .composerControls()
     .onChange(of: model.quote) { _, next in DraftStore.shared.setQuote(next, for: draft.key) }
+    .onChange(of: model.drafted) { _, next in
+      guard let next else { return }
+
+      model.drafted = nil
+      draft.text = [next, draft.text].filter { !$0.isEmpty }.joined(separator: "\n\n")
+      composing.wrappedValue = true
+    }
   }
 }

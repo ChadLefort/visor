@@ -22,6 +22,8 @@ enum ComposerLook {
   static let barAction: CGFloat = 40
   static let glyph: CGFloat = 16
   static let menuName = Font.mono(14)
+  static let mentionName = Font.system(size: 14, weight: .medium)
+  static let mentionMark: CGFloat? = 22
   static let menuDetail = Font.system(size: 14)
   static let menuInset: CGFloat = 0
   static let commandToken = true
@@ -147,7 +149,7 @@ extension View {
       .padding(.top, Space.xxs)
     }
     .padding(Space.xxs)
-    .controlGlass(in: RoundedRectangle(cornerRadius: PopoverWidth.radius, style: .continuous))
+    .background(PopoverSurface.fill, in: RoundedRectangle(cornerRadius: PopoverWidth.radius))
     .overlay { PopoverSurface.edge }
     .modifier(ComposerMenuNameColumn())
   }

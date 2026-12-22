@@ -58,6 +58,7 @@ nonisolated final class MarkdownSpan: NSObject {
 nonisolated struct MarkdownStyle: @unchecked Sendable {
   let theme: VisorTheme
   let size: DynamicTypeSize
+  let bright: Bool
   let bodyFont: PlatformFont
   let title3Font: PlatformFont
   let headlineFont: PlatformFont
@@ -67,6 +68,7 @@ nonisolated struct MarkdownStyle: @unchecked Sendable {
   let inlineCodeSize: CGFloat
   let longestRun: Int
   let textColor: ProseColor
+  let headingColor: ProseColor
   let mutedColor: ProseColor
   let borderColor: ProseColor
   let accentColor: Color
@@ -75,7 +77,7 @@ nonisolated struct MarkdownStyle: @unchecked Sendable {
   let panelLightColor: Color
 
   @MainActor
-  static func current(size: DynamicTypeSize) -> MarkdownStyle {
+  static func current(size: DynamicTypeSize, bright: Bool = false) -> MarkdownStyle {
     let monoFace = Fonts.monoFace
     let inlineCodeSize = ProseLook.inlineCode
     let monoFont =
@@ -85,6 +87,7 @@ nonisolated struct MarkdownStyle: @unchecked Sendable {
     return MarkdownStyle(
       theme: ThemeStore.shared.theme,
       size: size,
+      bright: bright,
       bodyFont: PlatformFont.systemFont(ofSize: ProseLook.em(.body)),
       title3Font: PlatformFont.systemFont(ofSize: ProseLook.em(.title3), weight: .semibold),
       headlineFont: PlatformFont.systemFont(ofSize: ProseLook.em(.headline), weight: .semibold),
@@ -93,11 +96,12 @@ nonisolated struct MarkdownStyle: @unchecked Sendable {
       monoSwiftUI: Fonts.mono,
       inlineCodeSize: inlineCodeSize,
       longestRun: ProseLook.longestRun,
-      textColor: ProseLook.color("text"),
+      textColor: bright ? ProseLook.color("text") : ProseColor(ProseLook.text),
+      headingColor: ProseLook.color("text"),
       mutedColor: ProseLook.color("muted"),
       borderColor: ProseLook.color("border"),
       accentColor: Palette.accent,
-      codeTextColor: ProseLook.codeText,
+      codeTextColor: Palette.string,
       codeFillColor: ProseLook.codeFill,
       panelLightColor: Palette.panelLight)
   }
@@ -109,12 +113,13 @@ nonisolated struct MarkdownStyle: @unchecked Sendable {
 
 nonisolated final class MarkdownRead: @unchecked Sendable {
   let blocks: [MarkdownBlock]
-  let hashes: [String]
+  let mentions: Set<String>
   private let drawn = Mutex<(look: Look, pieces: [MarkdownPiece])?>(nil)
 
   private struct Look: Hashable, Sendable {
     let theme: VisorTheme
     let size: DynamicTypeSize
+    let bright: Bool
     let commits: [String: String]
   }
 
@@ -140,7 +145,11 @@ nonisolated final class MarkdownRead: @unchecked Sendable {
 
   private init(_ text: String) {
     blocks = MarkdownBlocks.read(text)
-    hashes = CommitMentions.candidates(text)
+    #if os(macOS)
+      mentions = Set(CommitMentions.candidates(text) + FileReference.candidates(text))
+    #else
+      mentions = Set(CommitMentions.candidates(text))
+    #endif
   }
 
   static func of(_ text: String) -> MarkdownRead {
@@ -156,13 +165,13 @@ nonisolated final class MarkdownRead: @unchecked Sendable {
   }
 
   @MainActor
-  func pieces(commits: [String: String], size: DynamicTypeSize) -> [MarkdownPiece] {
-    pieces(commits: commits, style: MarkdownStyle.current(size: size))
+  func pieces(commits: [String: String], size: DynamicTypeSize, bright: Bool = false) -> [MarkdownPiece] {
+    pieces(commits: commits, style: MarkdownStyle.current(size: size, bright: bright))
   }
 
   func pieces(commits: [String: String], style: MarkdownStyle) -> [MarkdownPiece] {
-    let relevant = commits.isEmpty ? [:] : commits.filter { hashes.contains($0.key) }
-    let look = Look(theme: style.theme, size: style.size, commits: relevant)
+    let relevant = commits.isEmpty ? [:] : commits.filter { mentions.contains($0.key) }
+    let look = Look(theme: style.theme, size: style.size, bright: style.bright, commits: relevant)
 
     if let cached = drawn.withLock({ $0?.look == look ? $0?.pieces : nil }) { return cached }
 
@@ -239,8 +248,6 @@ nonisolated struct MarkdownPiece: @unchecked Sendable {
 }
 
 nonisolated final class MarkdownProse {
-  static let bodySpacing: CGFloat = 5
-
   let gap: CGFloat
   private let commits: [String: String]
   private let style: MarkdownStyle
@@ -258,12 +265,24 @@ nonisolated final class MarkdownProse {
 
   static func gap(after previous: MarkdownBlock, before block: MarkdownBlock) -> CGFloat {
     switch (previous, block) {
-    case (_, .heading): 22
-    case (.heading, _): 8
-    case (.list, .list): 6
-    case (.quote, .quote): 5
-    default: 14
+    case (_, .heading): ProseLook.headingGap.above
+    case (.heading, _): ProseLook.headingGap.below
+    case (.list, .list): ProseLook.itemGap
+    case (.quote, .quote): ProseLook.lineSpacing
+    default: ProseLook.blockGap
     }
+  }
+
+  static func gap(before index: Int, in items: [MarkdownListItem]) -> CGFloat {
+    guard ProseLook.splitsLists, items[index].depth == 0,
+      let previous = items[..<index].last(where: { $0.depth == 0 }), kind(previous) != kind(items[index])
+    else { return ProseLook.itemGap }
+
+    return ProseLook.blockGap
+  }
+
+  private static func kind(_ item: MarkdownListItem) -> String {
+    item.marker.first?.isNumber == true ? "1" : item.marker == "☑" ? "☐" : item.marker
   }
 
   static func words(_ text: NSAttributedString) -> String {
@@ -288,7 +307,7 @@ nonisolated final class MarkdownProse {
   }
 
   func add(_ block: MarkdownBlock, after previous: MarkdownBlock, gap: CGFloat) {
-    let above: CGFloat = if case .heading = previous { 0 } else { Self.bodySpacing }
+    let above: CGFloat = if case .heading = previous { 0 } else { ProseLook.lineSpacing }
 
     add(block, spacing: max(0, gap - above))
   }
@@ -297,23 +316,26 @@ nonisolated final class MarkdownProse {
     switch block {
     case .paragraph(let line):
       append(
-        words(line, font: style.bodyFont, color: style.textColor, style: Self.paragraphStyle(Self.bodySpacing)),
+        words(line, font: style.bodyFont, color: style.textColor, style: Self.paragraphStyle(ProseLook.lineSpacing)),
         spacing: spacing)
     case .heading(let level, let line):
       append(
-        words(line, font: style.headingFont(level), color: style.textColor, style: Self.paragraphStyle(0)),
+        words(line, font: style.headingFont(level), color: style.headingColor, style: Self.paragraphStyle(0)),
         spacing: spacing, as: MarkdownSpan(heading: true))
     case .quote(let quoted):
-      let paragraph = Self.paragraphStyle(Self.bodySpacing, indent: 14, hanging: 14)
+      let paragraph = Self.paragraphStyle(ProseLook.lineSpacing, indent: 14, hanging: 14)
       let piece = words(quoted, font: style.bodyFont, color: style.mutedColor, style: paragraph)
 
       piece.addAttribute(.markdownQuote, value: style.borderColor, range: NSRange(location: 0, length: piece.length))
+      #if os(macOS)
+        shortenBlankLines(in: piece)
+      #endif
       append(piece, spacing: spacing)
     case .list(let items):
       for (index, item) in items.enumerated() {
         append(
           self.item(item, font: style.bodyFont, color: style.textColor),
-          spacing: index == 0 ? spacing : 6 - Self.bodySpacing,
+          spacing: index == 0 ? spacing : Self.gap(before: index, in: items) - ProseLook.lineSpacing,
           as: MarkdownSpan(lead: Self.spoken(item.marker)))
       }
     case .code, .table, .rule, .picture:
@@ -325,7 +347,7 @@ nonisolated final class MarkdownProse {
     let indent = CGFloat(item.depth) * 20 + 4
     let marker = (item.marker as NSString).size(withAttributes: [.font: font]).width.rounded(.up)
     let column = indent + max(14, marker) + 8
-    let paragraph = Self.paragraphStyle(Self.bodySpacing, indent: indent, hanging: column)
+    let paragraph = Self.paragraphStyle(ProseLook.lineSpacing, indent: indent, hanging: column)
 
     paragraph.tabStops = [NSTextTab(textAlignment: .natural, location: column)]
 
@@ -341,6 +363,21 @@ nonisolated final class MarkdownProse {
 
     return piece
   }
+
+  #if os(macOS)
+    private func shortenBlankLines(in quote: NSMutableAttributedString) {
+      let words = quote.string as NSString
+      let blank = Self.paragraphStyle(0, indent: 14, hanging: 14)
+
+      blank.minimumLineHeight = ProseLook.blockGap - ProseLook.lineSpacing
+      blank.maximumLineHeight = blank.minimumLineHeight
+
+      for index in 1..<max(1, words.length)
+      where words.character(at: index) == 0x0A && words.character(at: index - 1) == 0x0A {
+        quote.addAttribute(.paragraphStyle, value: blank, range: NSRange(location: index, length: 1))
+      }
+    }
+  #endif
 
   // oxlint-disable-next-line visor/comments -- VoiceOver reads Unicode ballot boxes by name
   private static func spoken(_ marker: String) -> String {
@@ -428,7 +465,21 @@ nonisolated final class MarkdownProse {
 
       if let link = run.link { attributes[.link] = link }
 
+      if run[AttributeScopes.SwiftUIAttributes.UnderlineStyleAttribute.self] != nil {
+        attributes[.underlineStyle] = NSUnderlineStyle.single.rawValue
+      }
+
+      if let kern = run[AttributeScopes.SwiftUIAttributes.KerningAttribute.self] { attributes[.kern] = kern }
+
       result.append(NSAttributedString(string: String(text[run.range].characters), attributes: attributes))
+    }
+
+    if ProseLook.codePad > 0, paragraph.firstLineHeadIndent == paragraph.headIndent, result.length > 0,
+      result.attribute(.backgroundColor, at: 0, effectiveRange: nil) != nil,
+      let indented = paragraph.mutableCopy() as? NSMutableParagraphStyle
+    {
+      indented.firstLineHeadIndent += ProseLook.codePad
+      result.addAttribute(.paragraphStyle, value: indented, range: NSRange(location: 0, length: result.length))
     }
 
     return result

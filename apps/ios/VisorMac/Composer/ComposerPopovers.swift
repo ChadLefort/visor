@@ -6,6 +6,7 @@ struct ContextPopover: View {
   let agent: AgentStatus
   @State private var burden = Resource<ContextBurden>()
   @State private var focus = ""
+  @State private var opened: String?
   @Environment(\.dismiss) private var dismiss
 
   var body: some View {
@@ -13,7 +14,7 @@ struct ContextPopover: View {
     let percent = context?.percent
 
     PopoverPanel(width: PopoverWidth.rich) {
-      PopoverHeading("Context", note: size(context))
+      PopoverHeading("Context", note: context?.size)
       PopoverMeter(
         label: context?.estimated == true ? "Used, estimated" : "Used",
         value: percent.map { "\(Int($0.rounded()))%" } ?? "Unknown", fraction: (percent ?? 0) / 100,
@@ -22,17 +23,7 @@ struct ContextPopover: View {
       if let burden = burden.value, burden.tokens > 0 {
         shares(burden).padding(.horizontal, Space.sm).padding(.bottom, Space.xs)
 
-        ForEach(burden.parts) { part in
-          PopoverRow(part.label) {
-          } lead: {
-            RoundedRectangle(cornerRadius: 3).fill(ContextSheet.tone(part.label)).frame(width: 10, height: 10)
-          } trailing: {
-            Text("\(UsageLabels.tokens(part.tokens)) · \(Int((part.tokens / burden.tokens * 100).rounded()))%")
-              .font(.mono(12.5))
-              .foregroundStyle(Palette.muted)
-          }
-          .allowsHitTesting(false)
-        }
+        ForEach(burden.parts) { part in ContextPart(part: part, total: burden.tokens, opened: $opened) }
       } else if let problem = burden.problem {
         PopoverNote("Couldn't measure what's in it: \(problem)")
       } else if burden.loading {
@@ -70,12 +61,6 @@ struct ContextPopover: View {
     .task { await burden.load(model.client) { [key = model.key] in try await $0.contextBurden(key) } }
   }
 
-  private func size(_ context: AgentStatus.Context?) -> String? {
-    guard let tokens = context?.tokens, let window = context?.window else { return nil }
-
-    return "\(UsageLabels.tokens(tokens)) of \(UsageLabels.tokens(window))"
-  }
-
   private func shares(_ burden: ContextBurden) -> some View {
     GeometryReader { bar in
       HStack(spacing: 3) {
@@ -88,6 +73,77 @@ struct ContextPopover: View {
     }
     .frame(height: 6)
     .accessibilityHidden(true)
+  }
+}
+
+private struct ContextPart: View {
+  let part: ContextBurden.Part
+  let total: Double
+  @Binding var opened: String?
+  @State private var all = false
+
+  private static let shown = 8
+  private static let line: CGFloat = 22
+
+  private var open: Bool { opened == part.label }
+
+  var body: some View {
+    PopoverRow(part.label) {
+      opened = open ? nil : part.label
+    } lead: {
+      RoundedRectangle(cornerRadius: 3).fill(ContextSheet.tone(part.label)).frame(width: 10, height: 10)
+    } trailing: {
+      Text("\(UsageLabels.tokens(part.tokens)) · \(Int((part.tokens / total * 100).rounded()))%")
+        .font(.mono(12.5))
+        .foregroundStyle(Palette.muted)
+      Image(systemName: "chevron.right")
+        .font(.system(size: 11, weight: .medium))
+        .foregroundStyle(Palette.dim)
+        .rotationEffect(.degrees(open ? 90 : 0))
+    }
+    .accessibilityValue(open ? "Expanded" : "Collapsed")
+
+    if open {
+      let items = all ? part.items : Array(part.items.prefix(Self.shown))
+
+      VStack(alignment: .leading, spacing: 0) {
+        ScrollView {
+          VStack(spacing: 0) {
+            ForEach(Array(items.enumerated()), id: \.offset) { _, item in
+              HStack(spacing: Space.sm) {
+                Text(item.label).lineLimit(1).truncationMode(.middle)
+                Spacer(minLength: 0)
+                Text(UsageLabels.tokens(item.tokens)).font(.mono(12.5))
+              }
+              .font(.system(size: 13))
+              .foregroundStyle(Palette.muted)
+              .frame(height: Self.line)
+            }
+          }
+        }
+        .frame(height: Self.line * CGFloat(min(items.count, Self.shown)))
+        .scrollEdgeFades()
+
+        if part.items.count > Self.shown {
+          Button(all ? "Show fewer" : "\(part.items.count - Self.shown) more") { all.toggle() }
+            .buttonStyle(.plain)
+            .font(.system(size: 13))
+            .foregroundStyle(Palette.accent)
+            .frame(height: Self.line)
+        }
+      }
+      .padding(.leading, Space.md + 20 + Space.sm)
+      .padding(.trailing, Space.md)
+      .padding(.bottom, Space.xs)
+    }
+  }
+}
+
+extension AgentStatus.Context {
+  var size: String? {
+    guard let tokens, let window else { return nil }
+
+    return "\(UsageLabels.tokens(tokens)) of \(UsageLabels.tokens(window))"
   }
 }
 

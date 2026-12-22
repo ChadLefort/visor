@@ -66,6 +66,16 @@ struct SubagentDrawer: View {
         SubagentTranscript(feed: feed)
       }
 
+      if current.council != nil, !current.running {
+        Text("This council member has finished. Message the primary agent to follow up.")
+          .font(.system(size: 13))
+          .foregroundStyle(Palette.dim)
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .padding(.horizontal, SubagentLook.side)
+          .padding(.vertical, Space.sm)
+          .overlay(alignment: .top) { Rectangle().fill(Palette.borderSubtle).frame(height: 1) }
+      }
+
       footer(current)
     }
     .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -114,7 +124,7 @@ struct SubagentDrawer: View {
 
       if runtime, current.model != nil || current.thinking != nil {
         Text("·")
-        AgentRuntime(agent: current)
+        AgentRuntime(model: current.model, thinking: current.thinking)
       }
     }
   }
@@ -147,13 +157,6 @@ struct SubagentDrawer: View {
 
   private func footer(_ current: StageAgent) -> some View {
     DrawerFooter {
-      if current.council != nil, !current.running {
-        Text("This council member has finished. Message the primary agent to follow up.")
-          .font(.system(size: 13))
-          .foregroundStyle(Palette.dim)
-          .frame(maxWidth: .infinity, alignment: .leading)
-      }
-
       if let summary = current.summary {
         Button("Copy result") { Clipboard.copy(summary) }
 
