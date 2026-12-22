@@ -9,11 +9,11 @@ import type {
   CalendarSources,
   CalendarStyle,
 } from '@visor/shared/calendar/calendar-sources';
+import { localTimeZone } from '@visor/shared/time/time-zone';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
 import { createPromiseCache, within } from '~/server/cache/promises';
 import type { GoogleCalendar } from '~/server/google/calendar';
-import { machineTimeZone } from '~/server/time/local-day';
 
 import { googleListError, readGoogle } from './google-source';
 import type { GoogleRead, GoogleSource } from './google-source';
@@ -314,7 +314,7 @@ export type CalendarSourcesReader = ReturnType<typeof createCalendarSources>;
  * read, so a reminder up to a day ahead is in it before it's due.
  */
 export const aroundToday = (at: number): CalendarRange => {
-  const timeZone = machineTimeZone();
+  const timeZone = localTimeZone();
   const today = toCalendarDate(fromAbsolute(at, timeZone));
 
   return {

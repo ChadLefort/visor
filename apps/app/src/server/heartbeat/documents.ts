@@ -14,11 +14,12 @@ import type {
   HeartbeatView,
 } from '@visor/shared/crons/heartbeat';
 import { parseRequest, RequestError } from '@visor/shared/responses';
+import { localTimeZone } from '@visor/shared/time/time-zone';
 import { keepValid, parseOrThrow, reportOnce } from '@visor/shared/wire';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
-import { localDay, machineTimeZone } from '~/server/time/local-day';
+import { localDay } from '~/server/time/local-day';
 
 import type { Signal } from './signals';
 import { beatsSaid, heartbeatStatus } from './status';
@@ -51,7 +52,7 @@ export const HeartbeatDoc = defineDoc<HeartbeatState>({
 
 /** This machine's zone until the owner saves one from their browser. */
 const settingsOf = (state: HeartbeatState | undefined) =>
-  state?.settings ?? defaultHeartbeat(machineTimeZone());
+  state?.settings ?? defaultHeartbeat(localTimeZone());
 
 // A plain copy: nested values read inside a commit stop working once it settles.
 export const publicHeartbeat = (state: HeartbeatState | undefined, now: number): HeartbeatView => {

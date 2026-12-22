@@ -6,6 +6,7 @@ import type { FrameChat } from '@visor/shared/frame/frame';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { HomeWeather } from '@visor/shared/integrations/home-assistant';
 import type { LinkView } from '@visor/shared/link/link';
+import { localTimeZone } from '@visor/shared/time/time-zone';
 
 import { readActiveTheme } from '~/server/appearance/appearance';
 import type { SecretRows } from '~/server/database/secret-rows';
@@ -13,7 +14,6 @@ import type { LinkedNeedsNow } from '~/server/needs/linked-needs';
 import { snoozeConversation } from '~/server/notices/cleared';
 import type { NoticeContext } from '~/server/notices/context';
 import type { SettingsRepository } from '~/server/settings/repository';
-import { machineTimeZone } from '~/server/time/local-day';
 import type { TodoActions } from '~/server/todos/actions';
 
 import type { FrameAuthoritiesSource } from './authorities';
@@ -86,7 +86,7 @@ export const openFrame = (
     archived: async (keys) => (await app.archived({ keys, limit: keys.length })).items,
     messages: async (key) => (await app.conversations.snapshot(key)).messages,
     instances: () => mentionInstances(app.link.view()),
-    timeZone: machineTimeZone,
+    timeZone: localTimeZone,
     theme: {
       read: () => readActiveTheme(app.settings.appearance),
       watch: app.settings.appearance.watch,

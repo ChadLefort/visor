@@ -3,10 +3,10 @@ import type { Message } from '@visor/shared/chats/transcript';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { JiraBoard } from '@visor/shared/jira/jira-panel';
 import type { LinkView } from '@visor/shared/link/link';
+import { localTimeZone } from '@visor/shared/time/time-zone';
 
 import type { Panels } from '~/server/integrations/panel-http';
 import type { DismissalSync } from '~/server/notices/dismissal-sync';
-import { machineTimeZone } from '~/server/time/local-day';
 import type { TodoActions } from '~/server/todos/actions';
 
 import type { LinkedNeedsNow } from './linked-needs';
@@ -35,7 +35,7 @@ export const openNeeds = (app: NeedsApplication, ghInstalled: () => boolean) =>
     todos: async (ids) => (await app.todos.findTodos(ids)).items,
     calendars: async () => (await app.calendar.listCalendars()).calendars,
     messages: async (key) => (await app.conversations.snapshot(key)).messages,
-    timeZone: machineTimeZone,
+    timeZone: localTimeZone,
     self: () => {
       const view = app.link.view();
 

@@ -2,6 +2,7 @@ import type { TaskId, Tx } from '@earendil-works/pi-durable';
 import { defaultMemoryReview } from '@visor/shared/agents/memory';
 import type { MemoryReviewInput, MemoryReviewSettings } from '@visor/shared/agents/memory';
 import type { AgentSettings } from '@visor/shared/models/model-options';
+import { localTimeZone } from '@visor/shared/time/time-zone';
 
 import { ownerOf } from '~/server/auth/owner';
 import type { OwnerPrincipal } from '~/server/auth/principal';
@@ -73,7 +74,7 @@ const run = async (options: MemoryReviewServiceOptions) => {
   await root.commit(async (tx) => {
     const { review } = await tx.doc(MemoryDoc, root.id);
 
-    review.settings ??= defaultMemoryReview(Intl.DateTimeFormat().resolvedOptions().timeZone);
+    review.settings ??= defaultMemoryReview(localTimeZone());
     review.revision++;
     review.owner = { ...owner };
     // Running from the press, so Settings says so before the task wakes.

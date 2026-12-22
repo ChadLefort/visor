@@ -6,9 +6,10 @@ import { USAGE_RANGE_DAYS } from '@visor/shared/models/usage-history';
 import type { UsageRange } from '@visor/shared/models/usage-history';
 import { contains } from '@visor/shared/profile/paths.node';
 import type { Project } from '@visor/shared/projects/projects';
+import { localTimeZone } from '@visor/shared/time/time-zone';
 
 import type { FeatureContext } from '~/server/runtime/feature-context';
-import { localDay, machineTimeZone } from '~/server/time/local-day';
+import { localDay } from '~/server/time/local-day';
 import { BoardDoc, ItemDoc } from '~/server/workflow/documents';
 import type { StoredItem } from '~/server/workflow/documents';
 import { agentConversations, AgentsDoc } from '~/server/workflow/subagents/documents';
@@ -129,7 +130,7 @@ export const createUsageHistory = ({
   };
 
   const windowFor = async (range: UsageRange) => {
-    const timeZone = machineTimeZone();
+    const timeZone = localTimeZone();
 
     return {
       chats: await readChats(range, timeZone),
@@ -150,7 +151,7 @@ export const createUsageHistory = ({
 
       if (!id || !item) return;
 
-      const timeZone = machineTimeZone();
+      const timeZone = localTimeZone();
       const chat = await readChat(id, item, await projects(), timeZone);
       const oldest = localDay(now() - 2 * LONGEST_RANGE * DAY_MS, timeZone);
 

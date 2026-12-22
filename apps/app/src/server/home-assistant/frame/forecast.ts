@@ -5,10 +5,11 @@ import type {
   FrameForecastHour,
   FrameWeatherNow,
 } from '@visor/shared/frame/frame';
+import { localTimeZone } from '@visor/shared/time/time-zone';
 import { lenient, looseList, ObjectOrEmptySchema } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
-import { localDay, machineTimeZone } from '~/server/time/local-day';
+import { localDay } from '~/server/time/local-day';
 
 import type { HomeAssistantLive, LiveChange, LiveEntity } from '../live';
 import { text } from '../socket';
@@ -327,7 +328,7 @@ const createForecastFeed = (live: HomeAssistantLive, heard: () => void) => {
 export const createFrameForecast = ({
   live,
   now = Date.now,
-  timeZone = machineTimeZone,
+  timeZone = localTimeZone,
 }: FrameForecastOptions) => {
   const snapshot = () => readForecast(live, feed.raw(), now(), timeZone());
 

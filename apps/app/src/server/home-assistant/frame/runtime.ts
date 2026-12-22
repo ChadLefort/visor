@@ -1,8 +1,7 @@
 import type { FrameListening } from '@visor/shared/frame/frame';
 import type { FrameIconName } from '@visor/shared/frame/frame-icons';
 import { RequestError } from '@visor/shared/responses';
-
-import { machineTimeZone } from '~/server/time/local-day';
+import { localTimeZone } from '@visor/shared/time/time-zone';
 
 import { createHomeCamera } from '../camera';
 import type { HomeAssistantClient } from '../client';
@@ -62,7 +61,7 @@ export const openHomeAssistantFrame = ({
   client: HomeAssistantClient;
 }) => {
   const voice = createFrameVoice({ live });
-  const forecast = createFrameForecast({ live, timeZone: machineTimeZone });
+  const forecast = createFrameForecast({ live, timeZone: localTimeZone });
 
   return {
     voice,

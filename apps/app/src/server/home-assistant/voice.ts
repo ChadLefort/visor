@@ -4,6 +4,7 @@ import { defineDoc } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
 import { HOME_ASSISTANT_VOICE_REPLY_MS } from '@visor/shared/integrations/home-assistant';
 import { newChatKey } from '@visor/shared/tasks/local-tasks';
+import { localTimeZone } from '@visor/shared/time/time-zone';
 
 import { linkDayChat } from '~/server/chats/day-chats';
 import { askOnSurface, failUnsettled, recordReplied } from '~/server/chats/surface-replies';
@@ -13,7 +14,7 @@ import { pendingQuestion } from '~/server/chats/turn-end';
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 import type { FeatureContext } from '~/server/runtime/feature-context';
 import { createSerial } from '~/server/runtime/serialize';
-import { localDay, machineTimeZone } from '~/server/time/local-day';
+import { localDay } from '~/server/time/local-day';
 
 import { spokenQuestion, spokenReply } from './speech';
 
@@ -271,7 +272,7 @@ export const createVoice = (options: VoiceOptions) => {
   const serial = createSerial();
 
   const send = async (heard: string, asked: string) => {
-    const request = withAskedTime(heard, now(), options.timeZone ?? machineTimeZone());
+    const request = withAskedTime(heard, now(), options.timeZone ?? localTimeZone());
     const followedChat = followLease.take();
 
     if (followedChat) {

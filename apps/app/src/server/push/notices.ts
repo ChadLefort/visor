@@ -16,9 +16,9 @@ import type { CalendarNeed } from '@visor/shared/needs-you/needs-you-calendar';
 import { waitingWords } from '@visor/shared/needs-you/needs-you-words';
 import { newNotices, notificationUrl, taskNotices } from '@visor/shared/notifications/notices';
 import type { PushNotice } from '@visor/shared/notifications/push';
+import { localTimeZone } from '@visor/shared/time/time-zone';
 
 import { clip } from '~/server/chats/text';
-import { machineTimeZone } from '~/server/time/local-day';
 
 const logger = getLogger(['visor', 'push', 'notices']);
 
@@ -47,7 +47,7 @@ const needNotice = (need: CalendarNeed): PushNotice => ({
 });
 
 const calendarNow = (dashboard: Dashboard, now: number) =>
-  calendarInput(dashboard, { now, timeZone: machineTimeZone() });
+  calendarInput(dashboard, { now, timeZone: localTimeZone() });
 
 /** When the next event or todo comes due for a notice, so a poll with nothing new reads again then. */
 export const nextNotice = (dashboard: Dashboard, now: number) =>
