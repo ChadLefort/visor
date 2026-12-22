@@ -1,6 +1,6 @@
-import type { FrameIconElement } from '@visor/shared/frame/frame-icons';
-import { backdropParts, FRAME_BACKDROP_SIZE } from '@visor/shared/frame/frame-weather';
-import type { FrameBackdropArt } from '@visor/shared/frame/frame-weather';
+import type { FrameIconElement } from '@visor/frame-shared/icons/icons';
+import { backdropParts, FRAME_BACKDROP_SIZE } from '@visor/frame-shared/weather/weather';
+import type { FrameBackdropArt } from '@visor/frame-shared/weather/weather';
 import { createElement } from 'react';
 
 const VIEW_BOX = `0 0 ${FRAME_BACKDROP_SIZE.width} ${FRAME_BACKDROP_SIZE.height}`;

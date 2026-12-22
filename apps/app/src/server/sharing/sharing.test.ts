@@ -7,6 +7,8 @@ import { join } from 'node:path';
 import { zstdDecompressSync } from 'node:zlib';
 
 import type { ConversationId } from '@earendil-works/pi-durable';
+import { FRAME_APP_HEADER, FRAME_CA_HEADER } from '@visor/frame-shared/wire/frame';
+import { FRAME_BUILD_HEADER, FRAME_SIGNER_HEADER } from '@visor/frame-shared/wire/update';
 import {
   LINK_EXTENSION_AUTHORIZE,
   LINK_EXTENSION_CAPTURE,
@@ -17,8 +19,6 @@ import {
   LINK_EXTENSION_CONTROL_LIST,
 } from '@visor/shared/browser/browser-extension-control';
 import { MERMAID_SCRIPT_PATH } from '@visor/shared/chats/artifacts';
-import { FRAME_APP_HEADER, FRAME_CA_HEADER } from '@visor/shared/frame/frame';
-import { FRAME_BUILD_HEADER, FRAME_SIGNER_HEADER } from '@visor/shared/frame/frame-update';
 import { generalTicket } from '@visor/shared/home/dashboard.fixture';
 import {
   LINK_BACKEND_PATH,

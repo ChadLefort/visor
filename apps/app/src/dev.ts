@@ -33,7 +33,12 @@ if (options.help) {
     options.open,
   );
 
-  const watches = ['src/server', 'src/lib', '../../packages/shared/src'].map((path) =>
+  const watches = [
+    'src/server',
+    'src/lib',
+    '../../packages/shared/src',
+    '../../packages/frame-shared/src',
+  ].map((path) =>
     watch(new URL(`../${path}`, import.meta.url), { recursive: true }, (_event, filename) => {
       if (filename && !/\.(?:test|fixture)\.[^.]+$/.test(filename)) {
         supervisor.changed();

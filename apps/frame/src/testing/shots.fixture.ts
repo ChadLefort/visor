@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { DEFAULT_FRAME_LAYOUT } from '@visor/shared/frame/frame';
+import type { FrameCameras } from '@visor/frame-shared/wire/camera';
+import { DEFAULT_FRAME_LAYOUT } from '@visor/frame-shared/wire/frame';
 import type {
   FrameAlbum,
   FrameCard,
@@ -13,9 +14,8 @@ import type {
   FrameScreen,
   FrameSettingsView,
   FrameToday,
-} from '@visor/shared/frame/frame';
-import type { FrameCameras } from '@visor/shared/frame/frame-camera';
-import type { FrameServers } from '@visor/shared/frame/frame-servers';
+} from '@visor/frame-shared/wire/frame';
+import type { FrameServers } from '@visor/frame-shared/wire/servers';
 
 import { fixtureServer, fixtureVoice, fixtureWeather } from './sections.fixture';
 import type { ServerSample } from './sections.fixture';

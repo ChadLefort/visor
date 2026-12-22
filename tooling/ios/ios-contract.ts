@@ -18,6 +18,57 @@ import {
 import { LOADING_RING, PULL_REFRESH } from '@visor/brand/loading-ring';
 import { MASCOT_GLOW } from '@visor/brand/mascot';
 import { MASCOT_LAYERS, MASCOT_STEEL } from '@visor/brand/mascot-mark';
+import { FRAME_WHITES } from '@visor/frame-shared/devices/lights';
+import { FRAME_ICON_NAMES } from '@visor/frame-shared/icons/icon-names';
+import { FRAME_ICONS } from '@visor/frame-shared/icons/icons';
+import { CHIPS_CELL, FRAME_DIAL_RANGES } from '@visor/frame-shared/layout/cards';
+import {
+  CARD_LABELS,
+  CARD_LIBRARY,
+  FRAME_DEFAULT_ENTITY_PRESETS,
+  FRAME_ENTITY_KIND_LABELS,
+  FRAME_ENTITY_PRESETS,
+  FRAME_KIND_PRESETS,
+  SCALES,
+} from '@visor/frame-shared/layout/editor';
+import {
+  FRAME_DEFAULT_ENTITY_SIZE,
+  FRAME_ENTITY_SIZES,
+  FRAME_KIND_SIZES,
+} from '@visor/frame-shared/layout/layout';
+import { FRAME_WEATHER_COLORS } from '@visor/frame-shared/weather/colors';
+import { FRAME_CONDITIONS, FRAME_OTHER_CONDITION } from '@visor/frame-shared/weather/conditions';
+import {
+  FRAME_WEATHER_GLYPH_PARTS,
+  FRAME_WEATHER_GLYPHS,
+} from '@visor/frame-shared/weather/glyphs';
+import { FRAME_BACKDROP_ART, FRAME_NIGHT_BACKDROPS } from '@visor/frame-shared/weather/weather';
+import {
+  FRAME_API_PATH,
+  FRAME_BRIGHTNESS_RANGE,
+  FRAME_GRID,
+  FRAME_IDLE_AFTER,
+  FRAME_IDLE_AFTER_DEFAULT,
+  FRAME_IDLE_KINDS,
+  FRAME_LIGHT_STEPS,
+  FRAME_LIMITS,
+  FRAME_PAGE_CARDS_MAX,
+  FRAME_PAGE_PATH,
+  FRAME_PAGES_MAX,
+  FRAME_PANEL,
+  FRAME_PHOTO_ORDERS,
+  FRAME_PHOTO_SECONDS,
+  FRAME_RECENT_PHOTOS,
+  FRAME_RECENT_PHOTOS_NAME,
+  FRAME_SERVERS_EVENT,
+  FRAME_STREAM,
+  FRAME_TABS_MAX,
+  FRAME_TITLE_MAX,
+  FrameCardKindSchema,
+  FrameDeviceSchema,
+  FrameLayoutSchema,
+} from '@visor/frame-shared/wire/frame';
+import { FRAME_APK_MAX_BYTES, FrameUpdateStateSchema } from '@visor/frame-shared/wire/update';
 import { PERMISSION_ALLOW, PERMISSION_DECLINE } from '@visor/shared/agents/agent-access';
 import { AGENT_TONE_FALLBACK, AGENT_TONES } from '@visor/shared/agents/agent-tones';
 import {
@@ -219,57 +270,6 @@ import {
   ErrorReportsStatusSchema,
   REPORTING_OFF_VARIABLES,
 } from '@visor/shared/error-reports/error-reports';
-import {
-  FRAME_API_PATH,
-  FRAME_BRIGHTNESS_RANGE,
-  FRAME_GRID,
-  FRAME_IDLE_AFTER,
-  FRAME_IDLE_AFTER_DEFAULT,
-  FRAME_IDLE_KINDS,
-  FRAME_LIGHT_STEPS,
-  FRAME_LIMITS,
-  FRAME_PAGE_CARDS_MAX,
-  FRAME_PAGE_PATH,
-  FRAME_PAGES_MAX,
-  FRAME_PANEL,
-  FRAME_PHOTO_ORDERS,
-  FRAME_PHOTO_SECONDS,
-  FRAME_RECENT_PHOTOS,
-  FRAME_RECENT_PHOTOS_NAME,
-  FRAME_SERVERS_EVENT,
-  FRAME_STREAM,
-  FRAME_TABS_MAX,
-  FRAME_TITLE_MAX,
-  FrameCardKindSchema,
-  FrameDeviceSchema,
-  FrameLayoutSchema,
-} from '@visor/shared/frame/frame';
-import { CHIPS_CELL, FRAME_DIAL_RANGES } from '@visor/shared/frame/frame-cards';
-import { FRAME_CONDITIONS, FRAME_OTHER_CONDITION } from '@visor/shared/frame/frame-conditions';
-import {
-  CARD_LABELS,
-  CARD_LIBRARY,
-  FRAME_DEFAULT_ENTITY_PRESETS,
-  FRAME_ENTITY_KIND_LABELS,
-  FRAME_ENTITY_PRESETS,
-  FRAME_KIND_PRESETS,
-  SCALES,
-} from '@visor/shared/frame/frame-editor';
-import { FRAME_ICON_NAMES } from '@visor/shared/frame/frame-icon-names';
-import { FRAME_ICONS } from '@visor/shared/frame/frame-icons';
-import {
-  FRAME_DEFAULT_ENTITY_SIZE,
-  FRAME_ENTITY_SIZES,
-  FRAME_KIND_SIZES,
-} from '@visor/shared/frame/frame-layout';
-import { FRAME_WHITES } from '@visor/shared/frame/frame-lights';
-import { FRAME_APK_MAX_BYTES, FrameUpdateStateSchema } from '@visor/shared/frame/frame-update';
-import { FRAME_BACKDROP_ART, FRAME_NIGHT_BACKDROPS } from '@visor/shared/frame/frame-weather';
-import { FRAME_WEATHER_COLORS } from '@visor/shared/frame/frame-weather-colors';
-import {
-  FRAME_WEATHER_GLYPH_PARTS,
-  FRAME_WEATHER_GLYPHS,
-} from '@visor/shared/frame/frame-weather-glyphs';
 import { GIT_ACTION_VERBS } from '@visor/shared/git/action-words';
 import { COMMIT_IN_TEXT, COMMIT_RESOLVE_LIMIT } from '@visor/shared/git/commit-ids';
 import { DEFAULT_SCOPE, DIFF_SCOPE_LABELS, DIFF_SCOPES } from '@visor/shared/git/diff-scopes';

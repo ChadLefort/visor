@@ -1,9 +1,9 @@
-import type { FrameEntity } from '@visor/shared/frame/frame';
-import { climateVariant, lightVariant } from '@visor/shared/frame/frame-cards';
-import type { CardSize } from '@visor/shared/frame/frame-cards';
-import { climateStatus } from '@visor/shared/frame/frame-entity-text';
-import type { FrameIconName } from '@visor/shared/frame/frame-icons';
-import { dimmable } from '@visor/shared/frame/frame-lights';
+import { climateStatus } from '@visor/frame-shared/devices/entity-text';
+import { dimmable } from '@visor/frame-shared/devices/lights';
+import type { FrameIconName } from '@visor/frame-shared/icons/icons';
+import { climateVariant, lightVariant } from '@visor/frame-shared/layout/cards';
+import type { CardSize } from '@visor/frame-shared/layout/cards';
+import type { FrameEntity } from '@visor/frame-shared/wire/frame';
 
 import type { View } from '../active/view';
 import { ClimateDial } from '../cards/ClimateDial';

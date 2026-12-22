@@ -1,6 +1,6 @@
-import type { FrameEntity } from '@visor/shared/frame/frame';
-import type { CardSize } from '@visor/shared/frame/frame-cards';
-import type { FrameIconName } from '@visor/shared/frame/frame-icons';
+import type { FrameIconName } from '@visor/frame-shared/icons/icons';
+import type { CardSize } from '@visor/frame-shared/layout/cards';
+import type { FrameEntity } from '@visor/frame-shared/wire/frame';
 
 import type { View } from '../active/view';
 import { tint, unavailable } from '../home/entity';

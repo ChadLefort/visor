@@ -11,6 +11,7 @@
     "packages/brand",
     "packages/design-system",
     "packages/editor",
+    "packages/frame-shared",
     "packages/shared",
     "packages/testing",
     "packages/ui",

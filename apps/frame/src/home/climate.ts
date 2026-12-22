@@ -1,5 +1,5 @@
-import type { FrameEntity } from '@visor/shared/frame/frame';
-import { halfDegrees } from '@visor/shared/frame/frame-entity-text';
+import { halfDegrees } from '@visor/frame-shared/devices/entity-text';
+import type { FrameEntity } from '@visor/frame-shared/wire/frame';
 
 export const climateReading = (entity: FrameEntity) =>
   [

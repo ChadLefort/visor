@@ -1,4 +1,4 @@
-import { FramePairSchema } from '@visor/shared/frame/frame';
+import { FramePairSchema } from '@visor/frame-shared/wire/frame';
 
 import { FrameRequestError, pairFrame } from './api';
 import { retryDelay } from './stream';

@@ -1,6 +1,6 @@
 import { expect, it } from 'bun:test';
 
-import type { FrameCard } from '@visor/shared/frame/frame';
+import type { FrameCard } from '@visor/frame-shared/wire/frame';
 
 import { fixtureHome } from '../testing/sections.fixture';
 import { shownPages, swipeTo } from './pages';

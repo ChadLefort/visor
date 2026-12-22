@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import type { FrameSettingsView } from '@visor/shared/frame/frame';
+import type { FrameSettingsView } from '@visor/frame-shared/wire/frame';
 import { IMAGE_LOGIN } from '@visor/shared/setup/setup';
 import type { ModelLoginStatus } from '@visor/shared/setup/setup';
 import { expect, test } from '@visor/testing/browser/browser.fixture';

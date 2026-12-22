@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from 'bun:test';
 
-import { FrameVacuumUpkeepSchema } from '@visor/shared/frame/frame-vacuum';
+import { FrameVacuumUpkeepSchema } from '@visor/frame-shared/devices/vacuum';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { FAKE_TOKEN, startFakeHome } from '../fake-home.fixture';

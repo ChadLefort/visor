@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { FrameSettingsUpdateSchema } from '@visor/shared/frame/frame';
+import { FrameSettingsUpdateSchema } from '@visor/frame-shared/wire/frame';
 import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
 import type { OpenFixture } from '@visor/testing/browser/browser.fixture';
 import * as z from 'zod/mini';

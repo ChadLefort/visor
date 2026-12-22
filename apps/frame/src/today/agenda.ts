@@ -1,4 +1,4 @@
-import type { FrameToday } from '@visor/shared/frame/frame';
+import type { FrameToday } from '@visor/frame-shared/wire/frame';
 
 type Event = FrameToday['events'][number];
 

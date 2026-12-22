@@ -194,7 +194,7 @@ ${owner.map(({ name }) => `  '${name}',`).join('\n')}
 `;
 
   const icons = `${header}
-import type { FRAME_ICON_NAMES } from './frame-icon-names';
+import type { FRAME_ICON_NAMES } from './icon-names';
 
 ${LICENSE}
 
@@ -217,8 +217,8 @@ ${owner
 `;
 
   return {
-    'packages/shared/src/frame/frame-icon-names.ts': names,
-    'packages/shared/src/frame/frame-icons.ts': icons,
+    'packages/frame-shared/src/icons/icon-names.ts': names,
+    'packages/frame-shared/src/icons/icons.ts': icons,
   };
 };
 
@@ -232,7 +232,7 @@ const glyphFiles = async (header: string) => {
   );
 
   const frameGlyphs = `${header}
-import type { FrameIconElement } from './frame-icons';
+import type { FrameIconElement } from '@visor/frame-shared/icons/icons';
 
 ${LICENSE}
 
@@ -248,8 +248,8 @@ export const FRAME_FILLED_GLYPHS: readonly FrameGlyphName[] = [${FILLED.map((nam
 `;
 
   const weatherGlyphs = `${header}
-import type { FrameIconElement } from './frame-icons';
-import type { FrameWeatherTone } from './frame-weather-colors';
+import type { FrameIconElement } from '../icons/icons';
+import type { FrameWeatherTone } from './colors';
 
 ${LICENSE}
 
@@ -276,8 +276,8 @@ ${weather
 `;
 
   return {
-    'packages/shared/src/frame/frame-glyphs.ts': frameGlyphs,
-    'packages/shared/src/frame/frame-weather-glyphs.ts': weatherGlyphs,
+    'apps/frame/src/ui/glyphs.ts': frameGlyphs,
+    'packages/frame-shared/src/weather/glyphs.ts': weatherGlyphs,
   };
 };
 

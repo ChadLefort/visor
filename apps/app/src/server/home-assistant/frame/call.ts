@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 
-import type { FrameCallResult, FrameHomeCall } from '@visor/shared/frame/frame';
-import { confirmPrompt } from '@visor/shared/frame/frame-confirm';
+import { confirmPrompt } from '@visor/frame-shared/wire/confirm';
+import type { FrameCallResult, FrameHomeCall } from '@visor/frame-shared/wire/frame';
 import { RequestError } from '@visor/shared/responses';
 
 import type { HomeServiceCall } from '../client';

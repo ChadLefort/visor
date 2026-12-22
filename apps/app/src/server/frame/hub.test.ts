@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'bun:test';
 
-import { DEFAULT_FRAME_LAYOUT, FrameEventNames } from '@visor/shared/frame/frame';
-import type { FrameToday } from '@visor/shared/frame/frame';
+import { DEFAULT_FRAME_LAYOUT, FrameEventNames } from '@visor/frame-shared/wire/frame';
+import type { FrameToday } from '@visor/frame-shared/wire/frame';
 
 import { createFrameHub } from './hub';
 import type { FrameSection, FrameSources, SectionSource } from './hub';

@@ -1,14 +1,10 @@
-import type { FrameEntity, FrameHomeCall } from '@visor/shared/frame/frame';
-import {
-  coverTiltAt,
-  FRAME_COVER_POSITIONS,
-  FRAME_COVER_TILTS,
-} from '@visor/shared/frame/frame-covers';
+import type { FrameEntity, FrameHomeCall } from '@visor/frame-shared/wire/frame';
 import { useState } from 'react';
 
 import { Icon } from '../ui/Icon';
 import type { IconName } from '../ui/Icon';
 import { Choices } from './Choices';
+import { coverTiltAt, FRAME_COVER_POSITIONS, FRAME_COVER_TILTS } from './covers';
 import { DetailHeader } from './DetailHeader';
 import { coverWords, positionText } from './devices';
 import { stateText } from './entity';

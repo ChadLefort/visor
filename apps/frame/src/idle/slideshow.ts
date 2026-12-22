@@ -1,4 +1,4 @@
-import { FRAME_PHOTO_FIT, FRAME_SLIDESHOW } from '@visor/shared/frame/frame';
+import { FRAME_PHOTO_FIT, FRAME_SLIDESHOW } from '@visor/frame-shared/wire/frame';
 
 import { coverPosition, fitFor } from './photo-fit';
 import type { Focus, Size } from './photo-fit';

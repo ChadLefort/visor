@@ -2,8 +2,8 @@ import {
   FRAME_IDLE_AFTER_DEFAULT,
   frameClockMinutes,
   isFrameNight,
-} from '@visor/shared/frame/frame';
-import type { FrameIdleAfter, FrameNight } from '@visor/shared/frame/frame';
+} from '@visor/frame-shared/wire/frame';
+import type { FrameIdleAfter, FrameNight } from '@visor/frame-shared/wire/frame';
 
 const isNight = (now: Date, night: FrameNight | undefined) =>
   night !== undefined && isFrameNight(now.getHours() * 60 + now.getMinutes(), night);

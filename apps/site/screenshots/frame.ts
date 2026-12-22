@@ -6,13 +6,13 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { FrameVacuumMapSchema } from '@visor/frame-shared/devices/vacuum';
 import {
   FRAME_API_PATH,
   FrameAlbumSchema,
   FrameEntityCatalogSchema,
   FrameSettingsViewSchema,
-} from '@visor/shared/frame/frame';
-import { FrameVacuumMapSchema } from '@visor/shared/frame/frame-vacuum';
+} from '@visor/frame-shared/wire/frame';
 import { FRAME_OWNER_COOKIE, frameShotsPattern } from '@visor/testing/frame/frame-shots';
 import type { Page, Route } from 'playwright';
 import * as z from 'zod/mini';

@@ -1,4 +1,4 @@
-import { stepButtons } from '@visor/shared/frame/frame-cards';
+import { stepButtons } from '@visor/frame-shared/layout/cards';
 
 import { StepButtons } from '../home/LevelSteps';
 import { LevelTrack } from '../home/LevelTrack';

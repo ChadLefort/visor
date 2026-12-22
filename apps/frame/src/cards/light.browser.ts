@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { DEFAULT_FRAME_LAYOUT } from '@visor/shared/frame/frame';
+import { DEFAULT_FRAME_LAYOUT } from '@visor/frame-shared/wire/frame';
 
 import { expect, FRAME_SCREEN, pauseClock, photoShown, test } from '../testing/frame.fixture';
 import type { FrameServer } from '../testing/server.fixture';

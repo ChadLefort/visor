@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import { weatherNowVariant } from '@visor/shared/frame/frame-cards';
+import { weatherNowVariant } from '@visor/frame-shared/layout/cards';
 import { CloudOff } from 'lucide-react';
 import { lazy, Suspense } from 'react';
 import type { FC } from 'react';

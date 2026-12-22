@@ -348,7 +348,7 @@ test('treats a comment whose only change is a moved path as unchanged', async ()
   const { reported } = await lintChange(
     {
       'Port.swift': [
-        '/// Port of `packages/shared/src/frame/frame-cards.ts`, tested against its fixtures.',
+        '/// Port of `packages/frame-shared/src/layout/cards.ts`, tested against its fixtures.',
         '/// Mirrors `@visor/shared/sites/sites` and its cases.',
         'struct Port {}',
       ].join('\n'),
@@ -363,7 +363,7 @@ test('treats a comment whose only change is a moved path as unchanged', async ()
   );
 
   expect(reported).toEqual([
-    'Port.swift:2  /// Port of `packages/shared/src/frame/frame-cards.ts`, tested against its fixtures.',
+    'Port.swift:2  /// Port of `packages/frame-shared/src/layout/cards.ts`, tested against its fixtures.',
   ]);
 });
 

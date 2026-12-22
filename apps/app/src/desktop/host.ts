@@ -1,6 +1,4 @@
 import { getLogger } from '@logtape/logtape';
-import { DEFAULT_LAUNCH_COLORS } from '@visor/shared/appearance/launch-colors';
-import type { LaunchColors } from '@visor/shared/appearance/launch-colors';
 import { DEFAULT_WINDOW_LOOK } from '@visor/shared/appearance/window-look';
 import type { WindowLook } from '@visor/shared/appearance/window-look';
 import { DEFAULT_EDITOR_PREFERENCES } from '@visor/shared/code/editor';
@@ -17,6 +15,8 @@ import type { LaunchTiming } from '~/server/runtime/launch-timing';
 
 import { desktopInstances } from './instances';
 import type { DesktopInstance } from './interactions';
+import { DEFAULT_LAUNCH_COLORS } from './launch-colors-schema';
+import type { LaunchColors } from './launch-colors-schema';
 import { launchPage } from './launch-page';
 import { createDesktopLifecycle } from './lifecycle';
 import type { DesktopLifetime } from './lifecycle';

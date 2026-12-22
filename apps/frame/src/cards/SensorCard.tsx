@@ -1,15 +1,15 @@
-import type { FrameEntity } from '@visor/shared/frame/frame';
-import { sensorVariant } from '@visor/shared/frame/frame-cards';
-import type { CardSize } from '@visor/shared/frame/frame-cards';
-import { readingText } from '@visor/shared/frame/frame-format';
-import type { FrameIconName } from '@visor/shared/frame/frame-icons';
-import { sensorThresholds } from '@visor/shared/frame/frame-sensor-graph';
+import { readingText } from '@visor/frame-shared/devices/format';
+import type { FrameIconName } from '@visor/frame-shared/icons/icons';
+import { sensorVariant } from '@visor/frame-shared/layout/cards';
+import type { CardSize } from '@visor/frame-shared/layout/cards';
+import type { FrameEntity } from '@visor/frame-shared/wire/frame';
 import { useId } from 'react';
 
 import type { View } from '../active/view';
 import { useFrame } from '../data/store';
 import { stateText } from '../home/entity';
 import { sensorLook } from '../home/sensor';
+import { sensorThresholds } from '../home/sensor-graph';
 import { CardHead } from '../home/SmallCards';
 import { CardIcon } from '../ui/OwnerIcon';
 import { GradientDefs } from './GradientDefs';

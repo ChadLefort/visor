@@ -1,10 +1,11 @@
-import { instanceRefusal } from '@visor/shared/link/instance-refusal';
 import { UNASKED_INSTANCE } from '@visor/shared/workflow/orchestration';
 import type {
   InstanceAnswer,
   InstanceStart,
   InstanceVerdict,
 } from '@visor/shared/workflow/orchestration';
+
+import { instanceRefusal } from './instance-refusal';
 
 const verdict = (answer: InstanceAnswer, clones: boolean): InstanceVerdict => {
   if (!answer.online) return { status: "Doesn't answer", pickable: false };

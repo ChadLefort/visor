@@ -1,5 +1,3 @@
-import { LaunchColorsSchema } from '@visor/shared/appearance/launch-colors';
-import type { LaunchColors } from '@visor/shared/appearance/launch-colors';
 import { WindowLookSchema } from '@visor/shared/appearance/window-look';
 import type { WindowLook } from '@visor/shared/appearance/window-look';
 import { BrowserPartitionSchema } from '@visor/shared/browser/browser-partition';
@@ -32,6 +30,8 @@ import type {
   DesktopNotificationPermission,
   DesktopSwitchStatus,
 } from './interactions';
+import { LaunchColorsSchema } from './launch-colors-schema';
+import type { LaunchColors } from './launch-colors-schema';
 import { MacPermissionRequestSchema } from './mac-permissions';
 import type { MacPermissionAction } from './mac-permissions';
 import { MenuKeysSchema, MenuViewsSchema } from './menu';

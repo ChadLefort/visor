@@ -1,6 +1,5 @@
+import type { FrameServer } from '@visor/frame-shared/wire/servers';
 import { formatBytes } from '@visor/shared/bytes';
-import { FRAME_COPY } from '@visor/shared/frame/frame-copy';
-import type { FrameServer } from '@visor/shared/frame/frame-servers';
 import {
   cpuDetail,
   formatPercent,
@@ -23,6 +22,7 @@ import { GradientDefs } from '../cards/GradientDefs';
 import { thresholdGradient } from '../cards/graph';
 import { DetailHeader } from '../home/DetailHeader';
 import { clock } from '../time/format';
+import { FRAME_COPY } from '../ui/copy';
 import { serverFoot } from './foot';
 import { Meter } from './Meter';
 import { useServers } from './useServers';

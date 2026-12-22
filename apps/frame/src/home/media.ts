@@ -1,5 +1,5 @@
-import { FRAME_MEDIA_REPEATS } from '@visor/shared/frame/frame';
-import type { FrameEntity, FrameHomeCall, FrameMediaControl } from '@visor/shared/frame/frame';
+import { FRAME_MEDIA_REPEATS } from '@visor/frame-shared/wire/frame';
+import type { FrameEntity, FrameHomeCall, FrameMediaControl } from '@visor/frame-shared/wire/frame';
 
 export const canDo = (entity: FrameEntity, control: FrameMediaControl) =>
   entity.mediaControls?.includes(control) ?? false;

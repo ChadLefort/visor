@@ -17,7 +17,7 @@ object PhotoFit {
   fun portrait(width: Int, height: Int) = height > width
 
   // oxlint-disable-next-line visor/comments -- mirrors the shared TypeScript rule
-  /** `framePhotoCovers` in `@visor/shared/frame/frame`, tested against its `FIT_CASES`. */
+  /** `framePhotoCovers` in `@visor/frame-shared/wire/frame`, tested against its `FIT_CASES`. */
   fun covers(width: Int, height: Int, boxWidth: Int, boxHeight: Int): Boolean {
     val scale = max(boxWidth / width.toFloat(), boxHeight / height.toFloat())
     val across = 1 - boxWidth / (width * scale)

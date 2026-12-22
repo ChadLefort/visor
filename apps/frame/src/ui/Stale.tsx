@@ -1,4 +1,4 @@
-import { agoText } from '@visor/shared/frame/frame-format';
+import { agoText } from '@visor/frame-shared/devices/format';
 
 import { useFrame } from '../data/store';
 import { useMinuteSelect } from '../time/clock';

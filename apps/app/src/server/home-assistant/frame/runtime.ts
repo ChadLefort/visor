@@ -1,5 +1,5 @@
-import type { FrameListening } from '@visor/shared/frame/frame';
-import type { FrameIconName } from '@visor/shared/frame/frame-icons';
+import type { FrameIconName } from '@visor/frame-shared/icons/icons';
+import type { FrameListening } from '@visor/frame-shared/wire/frame';
 import { RequestError } from '@visor/shared/responses';
 import { localTimeZone } from '@visor/shared/time/time-zone';
 

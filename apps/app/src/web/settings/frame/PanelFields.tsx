@@ -1,4 +1,4 @@
-import { FRAME_LIGHT_STEPS, FrameLightStepsSchema } from '@visor/shared/frame/frame';
+import { FRAME_LIGHT_STEPS, FrameLightStepsSchema } from '@visor/frame-shared/wire/frame';
 import { Input } from '@visor/ui/controls/controls';
 import { useId, useState } from 'react';
 import type { FC } from 'react';

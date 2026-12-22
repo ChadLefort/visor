@@ -1,5 +1,6 @@
-import type { FramePhotos } from '@visor/shared/frame/frame';
-import { shuffleRound } from '@visor/shared/frame/frame-shuffle';
+import type { FramePhotos } from '@visor/frame-shared/wire/frame';
+
+import { shuffleRound } from './shuffle';
 
 export type PhotoOrder = FramePhotos['order'];
 

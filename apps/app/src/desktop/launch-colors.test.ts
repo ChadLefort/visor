@@ -3,9 +3,8 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { DEFAULT_LAUNCH_COLORS } from '@visor/shared/appearance/launch-colors';
-
 import { readLaunchColors, writeLaunchColors } from './launch-colors';
+import { DEFAULT_LAUNCH_COLORS } from './launch-colors-schema';
 
 const cleanup: string[] = [];
 

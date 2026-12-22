@@ -1,6 +1,6 @@
-import { framePath } from '@visor/shared/frame/frame';
-import { FrameVacuumUpkeepSchema } from '@visor/shared/frame/frame-vacuum';
-import type { FrameVacuumUpkeep } from '@visor/shared/frame/frame-vacuum';
+import { FrameVacuumUpkeepSchema } from '@visor/frame-shared/devices/vacuum';
+import type { FrameVacuumUpkeep } from '@visor/frame-shared/devices/vacuum';
+import { framePath } from '@visor/frame-shared/wire/frame';
 
 import { read } from '../data/read';
 

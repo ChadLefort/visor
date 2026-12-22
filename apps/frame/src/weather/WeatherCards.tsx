@@ -1,12 +1,12 @@
-import type { FrameForecast } from '@visor/shared/frame/frame';
-import { hoursShown } from '@visor/shared/frame/frame-cards';
-import type { CardSize } from '@visor/shared/frame/frame-cards';
-import { nextHours } from '@visor/shared/frame/frame-forecast';
+import { hoursShown } from '@visor/frame-shared/layout/cards';
+import type { CardSize } from '@visor/frame-shared/layout/cards';
+import type { FrameForecast } from '@visor/frame-shared/wire/frame';
 
 import { useMinute } from '../time/clock';
 import type { CardLabel, CardOpens } from '../today/TodayTab';
 import { OwnerIcon } from '../ui/OwnerIcon';
 import { DayRows, HourGrid, SunLines } from './ForecastRows';
+import { nextHours } from './hours';
 import { NoWeather, NowPanel } from './NowPanel';
 import { useForecast } from './useForecast';
 

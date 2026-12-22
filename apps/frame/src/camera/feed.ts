@@ -1,4 +1,4 @@
-import { FRAME_GATES } from '@visor/shared/frame/frame';
+import { FRAME_GATES } from '@visor/frame-shared/wire/frame';
 
 import type { CameraView } from './connect';
 import { INITIAL_CAMERA } from './signalling';

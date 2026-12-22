@@ -1,5 +1,5 @@
-import { FRAME_GRID } from '@visor/shared/frame/frame';
-import type { FrameCard } from '@visor/shared/frame/frame';
+import { FRAME_GRID } from '@visor/frame-shared/wire/frame';
+import type { FrameCard } from '@visor/frame-shared/wire/frame';
 import type { CSSProperties } from 'react';
 
 export const cardPlace = ({

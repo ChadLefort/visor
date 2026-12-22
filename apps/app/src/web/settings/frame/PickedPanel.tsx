@@ -1,11 +1,3 @@
-import { FRAME_PANEL, FRAME_TITLE_MAX } from '@visor/shared/frame/frame';
-import type {
-  FrameCard,
-  FrameCardKind,
-  FrameEntityCatalog,
-  FrameLayout,
-  FrameScreen,
-} from '@visor/shared/frame/frame';
 import {
   CARD_LABELS,
   cardName,
@@ -19,9 +11,17 @@ import {
   removeTab,
   screenCards,
   withCards,
-} from '@visor/shared/frame/frame-editor';
-import type { SystemName } from '@visor/shared/frame/frame-editor';
-import { entityDomain, tabCards } from '@visor/shared/frame/frame-layout';
+} from '@visor/frame-shared/layout/editor';
+import type { SystemName } from '@visor/frame-shared/layout/editor';
+import { entityDomain, tabCards } from '@visor/frame-shared/layout/layout';
+import { FRAME_PANEL, FRAME_TITLE_MAX } from '@visor/frame-shared/wire/frame';
+import type {
+  FrameCard,
+  FrameCardKind,
+  FrameEntityCatalog,
+  FrameLayout,
+  FrameScreen,
+} from '@visor/frame-shared/wire/frame';
 import { Check, ChevronDown, Trash2 } from 'lucide-react';
 import { useId, useState } from 'react';
 import type { FC } from 'react';

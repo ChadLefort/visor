@@ -1,5 +1,5 @@
-import { cardBox, serverParts } from '@visor/shared/frame/frame-cards';
-import type { CardSize } from '@visor/shared/frame/frame-cards';
+import { cardBox, serverParts } from '@visor/frame-shared/layout/cards';
+import type { CardSize } from '@visor/frame-shared/layout/cards';
 
 const scaled = (px: number) => `calc(${px}px * var(--scale))`;
 

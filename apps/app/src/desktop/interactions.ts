@@ -1,10 +1,10 @@
-import type { LaunchColors } from '@visor/shared/appearance/launch-colors';
 import type { WindowLook } from '@visor/shared/appearance/window-look';
 import type { Instance } from '@visor/shared/link/instances';
 import type { ViewId } from '@visor/shared/navigation/views';
 import { isNoticePath } from '@visor/shared/notifications/notices';
 import * as z from 'zod/mini';
 
+import type { LaunchColors } from './launch-colors-schema';
 import type { MacPermissionAction } from './mac-permissions';
 import type { DesktopMenuAction, MenuKeys } from './menu';
 

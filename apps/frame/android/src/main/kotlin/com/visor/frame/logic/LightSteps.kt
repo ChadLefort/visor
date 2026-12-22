@@ -6,7 +6,7 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 // oxlint-disable-next-line visor/comments -- mirrors the shared TypeScript rule
-/** `tapLevel`, `dragLevel` and `activeStep` in `@visor/shared/frame/frame-lights`, tested against its `FRAME_LIGHT_STEP_CASES`. */
+/** `tapLevel`, `dragLevel` and `activeStep` in `@visor/frame-shared/devices/lights`, tested against its `FRAME_LIGHT_STEP_CASES`. */
 object LightSteps {
   val DEFAULT = FrameLayoutContract.LIGHT_STEPS
   const val REACH = FrameCardRules.LIGHT_REACH

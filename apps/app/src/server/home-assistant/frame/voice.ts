@@ -1,4 +1,4 @@
-import type { FrameVoice } from '@visor/shared/frame/frame';
+import type { FrameVoice } from '@visor/frame-shared/wire/frame';
 import * as z from 'zod/mini';
 
 import type { HomeAssistantLive, LiveChange } from '../live';

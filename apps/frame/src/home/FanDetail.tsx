@@ -1,11 +1,11 @@
-import type { FrameEntity, FrameHomeCall } from '@visor/shared/frame/frame';
-import { fanSpeeds } from '@visor/shared/frame/frame-fans';
+import type { FrameEntity, FrameHomeCall } from '@visor/frame-shared/wire/frame';
 
 import { Icon } from '../ui/Icon';
 import { Choices } from './Choices';
 import { DetailHeader } from './DetailHeader';
 import { fanSpeedAt, fanStatus } from './devices';
 import { unavailable } from './entity';
+import { fanSpeeds } from './fans';
 import { Switch } from './LightDetail';
 import { useAreaName } from './useAreaName';
 import { useHeld } from './useHeld';

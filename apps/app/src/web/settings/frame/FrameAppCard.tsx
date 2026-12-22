@@ -1,6 +1,6 @@
-import type { FrameDevice, FrameSettingsView } from '@visor/shared/frame/frame';
-import { frameUpdateRefusal } from '@visor/shared/frame/frame-update';
-import type { FrameApp, FrameUpdateStatus } from '@visor/shared/frame/frame-update';
+import type { FrameDevice, FrameSettingsView } from '@visor/frame-shared/wire/frame';
+import { frameUpdateRefusal } from '@visor/frame-shared/wire/update';
+import type { FrameApp, FrameUpdateStatus } from '@visor/frame-shared/wire/update';
 import { displayTime } from '@visor/shared/time/display-time';
 import { errorText } from '@visor/ui/api';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';

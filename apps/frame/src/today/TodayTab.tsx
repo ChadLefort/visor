@@ -1,15 +1,14 @@
-import type { FrameToday } from '@visor/shared/frame/frame';
-import { eventsVariant } from '@visor/shared/frame/frame-cards';
-import type { CardSize } from '@visor/shared/frame/frame-cards';
-import { FRAME_COPY } from '@visor/shared/frame/frame-copy';
 import {
   dayNameText,
   lastedText,
   spanText,
   timeText,
   untilText,
-} from '@visor/shared/frame/frame-format';
-import type { FrameIconName } from '@visor/shared/frame/frame-icons';
+} from '@visor/frame-shared/devices/format';
+import type { FrameIconName } from '@visor/frame-shared/icons/icons';
+import { eventsVariant } from '@visor/frame-shared/layout/cards';
+import type { CardSize } from '@visor/frame-shared/layout/cards';
+import type { FrameToday } from '@visor/frame-shared/wire/frame';
 import { useId, useRef, useState } from 'react';
 import type { CSSProperties, MouseEvent, PointerEvent, ReactNode } from 'react';
 
@@ -17,6 +16,7 @@ import type { TodayDetailKind, View } from '../active/view';
 import { doNeed, setTodoDone } from '../data/details-api';
 import { showNotice, useFrame } from '../data/store';
 import { useMinute } from '../time/clock';
+import { FRAME_COPY } from '../ui/copy';
 import { Glyph } from '../ui/Glyph';
 import { Icon } from '../ui/Icon';
 import type { IconName } from '../ui/Icon';

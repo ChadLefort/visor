@@ -1,12 +1,12 @@
-import { FRAME_FILLED_GLYPHS, FRAME_GLYPHS } from '@visor/shared/frame/frame-glyphs';
 import {
   FRAME_WEATHER_GLYPH_PARTS,
   FRAME_WEATHER_GLYPHS,
-} from '@visor/shared/frame/frame-weather-glyphs';
-import type { FrameWeatherGlyphName } from '@visor/shared/frame/frame-weather-glyphs';
+} from '@visor/frame-shared/weather/glyphs';
+import type { FrameWeatherGlyphName } from '@visor/frame-shared/weather/glyphs';
 
 import { drawGlyph } from './draw-glyph';
 import { Glyph } from './Glyph';
+import { FRAME_FILLED_GLYPHS, FRAME_GLYPHS } from './glyphs';
 
 // Lucide's shapes as data, drawn inline, so no icon library reaches the bundle.
 const SHAPES = { ...FRAME_WEATHER_GLYPHS, ...FRAME_GLYPHS };

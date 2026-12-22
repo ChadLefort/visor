@@ -1,6 +1,6 @@
-import { FRAME_IDLE_AFTER, FRAME_IDLE_AFTER_DEFAULT } from '@visor/shared/frame/frame';
-import type { FrameIdleAfter } from '@visor/shared/frame/frame';
-import { idleLabel } from '@visor/shared/frame/frame-editor';
+import { idleLabel } from '@visor/frame-shared/layout/editor';
+import { FRAME_IDLE_AFTER, FRAME_IDLE_AFTER_DEFAULT } from '@visor/frame-shared/wire/frame';
+import type { FrameIdleAfter } from '@visor/frame-shared/wire/frame';
 import { ChevronDown } from 'lucide-react';
 import type { FC, ReactNode } from 'react';
 import { Button, ListBox, ListBoxItem, Popover, Select, SelectValue } from 'react-aria-components';

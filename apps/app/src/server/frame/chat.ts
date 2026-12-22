@@ -1,7 +1,7 @@
+import { FRAME_LIMITS } from '@visor/frame-shared/wire/frame';
+import type { FrameChat } from '@visor/frame-shared/wire/frame';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import type { Message } from '@visor/shared/chats/transcript';
-import { FRAME_LIMITS } from '@visor/shared/frame/frame';
-import type { FrameChat } from '@visor/shared/frame/frame';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { LinkMember } from '@visor/shared/link/link';
 import { maskSecrets } from '@visor/shared/secret-text';

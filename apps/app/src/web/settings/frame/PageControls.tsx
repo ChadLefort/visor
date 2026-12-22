@@ -1,6 +1,6 @@
-import type { FrameCard, FrameLayout, FrameScreen } from '@visor/shared/frame/frame';
-import { FRAME_PAGES_MAX } from '@visor/shared/frame/frame';
-import { addPage, moveToPage, orderPages, removePage } from '@visor/shared/frame/frame-editor';
+import { addPage, moveToPage, orderPages, removePage } from '@visor/frame-shared/layout/editor';
+import type { FrameCard, FrameLayout, FrameScreen } from '@visor/frame-shared/wire/frame';
+import { FRAME_PAGES_MAX } from '@visor/frame-shared/wire/frame';
 import { ChevronDown, GripVertical, Plus, Trash2 } from 'lucide-react';
 import { useId } from 'react';
 import type { FC } from 'react';

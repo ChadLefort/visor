@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'bun:test';
 
-import { mixHex } from '@visor/shared/appearance/themes';
-import { ROSE_RED_SHARE } from '@visor/shared/calendar/calendar-sources';
-import type { CalendarList, CalendarSources } from '@visor/shared/calendar/calendar-sources';
-import type { FrameTheme } from '@visor/shared/frame/frame';
 import {
   FRAME_CALENDAR_LIMITS,
   FrameCalendarParamsSchema,
-} from '@visor/shared/frame/frame-calendar';
+} from '@visor/frame-shared/wire/calendar';
+import type { FrameTheme } from '@visor/frame-shared/wire/frame';
+import { mixHex } from '@visor/shared/appearance/themes';
+import { ROSE_RED_SHARE } from '@visor/shared/calendar/calendar-sources';
+import type { CalendarList, CalendarSources } from '@visor/shared/calendar/calendar-sources';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import * as z from 'zod/mini';
 

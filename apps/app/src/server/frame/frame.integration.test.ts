@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { MemoryStorage } from '@earendil-works/pi-durable';
+import { FRAME_ICON_NAMES } from '@visor/frame-shared/icons/icon-names';
 import {
   DEFAULT_FRAME_LAYOUT,
   FRAME_API_PATH,
@@ -19,15 +20,14 @@ import {
   FrameEventNames,
   FrameSettingsViewSchema,
   FrameSetupSchema,
-} from '@visor/shared/frame/frame';
-import type { FrameSetupCreated, FrameToday } from '@visor/shared/frame/frame';
-import { FRAME_ICON_NAMES } from '@visor/shared/frame/frame-icon-names';
+} from '@visor/frame-shared/wire/frame';
+import type { FrameSetupCreated, FrameToday } from '@visor/frame-shared/wire/frame';
 import {
   FRAME_APK_MAX_BYTES,
   FRAME_BUILD_HEADER,
   FRAME_SIGNER_HEADER,
   FRAME_UPDATE_EVENT,
-} from '@visor/shared/frame/frame-update';
+} from '@visor/frame-shared/wire/update';
 import { RequestError } from '@visor/shared/responses';
 import { PEM_MAX } from '@visor/shared/sharing/certificates';
 import { eventually } from '@visor/testing/eventually.fixture';

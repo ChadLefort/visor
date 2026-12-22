@@ -1,6 +1,6 @@
 import { resolve } from 'node:path';
 
-import { FRAME_PAGE_PATH } from '@visor/shared/frame/frame';
+import { FRAME_PAGE_PATH } from '@visor/frame-shared/wire/frame';
 
 import { assetResponse } from '~/lib/compression.server';
 import { containedFile } from '~/lib/http/client-assets.server';

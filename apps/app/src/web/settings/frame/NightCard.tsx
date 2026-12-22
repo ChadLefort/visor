@@ -1,8 +1,8 @@
 import type { Time } from '@internationalized/date';
 import { parseTime } from '@internationalized/date';
-import { frameClockMinutes } from '@visor/shared/frame/frame';
-import type { FrameNight, FrameSettingsView } from '@visor/shared/frame/frame';
-import { clockLabel } from '@visor/shared/frame/frame-editor';
+import { clockLabel } from '@visor/frame-shared/layout/editor';
+import { frameClockMinutes } from '@visor/frame-shared/wire/frame';
+import type { FrameNight, FrameSettingsView } from '@visor/frame-shared/wire/frame';
 import { Moon } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
 import type { FC } from 'react';

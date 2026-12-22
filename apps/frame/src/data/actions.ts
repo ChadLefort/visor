@@ -1,7 +1,7 @@
-import { FrameCallResultSchema, framePath } from '@visor/shared/frame/frame';
-import type { FrameHomeCall } from '@visor/shared/frame/frame';
-import { FRAME_COPY } from '@visor/shared/frame/frame-copy';
+import { FrameCallResultSchema, framePath } from '@visor/frame-shared/wire/frame';
+import type { FrameHomeCall } from '@visor/frame-shared/wire/frame';
 
+import { FRAME_COPY } from '../ui/copy';
 import { jsonBody, requestJson } from './api';
 import { showNotice, store } from './store';
 import { visit } from './visits';

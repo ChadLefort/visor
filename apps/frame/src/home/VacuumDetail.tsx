@@ -1,12 +1,5 @@
-import type { FrameEntity, FrameHomeCall } from '@visor/shared/frame/frame';
-import type { FrameVacuumMap } from '@visor/shared/frame/frame-vacuum';
-import {
-  shownVacuumOptions,
-  vacuumOptionLabel,
-  vacuumPhase,
-  vacuumStatus,
-} from '@visor/shared/frame/frame-vacuum-text';
-import type { FrameVacuumPhase } from '@visor/shared/frame/frame-vacuum-text';
+import type { FrameVacuumMap } from '@visor/frame-shared/devices/vacuum';
+import type { FrameEntity, FrameHomeCall } from '@visor/frame-shared/wire/frame';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 
@@ -17,6 +10,8 @@ import { Robot } from './Robot';
 import { useAreaName } from './useAreaName';
 import { useHomeCall } from './useHomeCall';
 import { useVacuumMap } from './useVacuumMap';
+import { shownVacuumOptions, vacuumOptionLabel, vacuumPhase, vacuumStatus } from './vacuum-text';
+import type { FrameVacuumPhase } from './vacuum-text';
 import { RoutineButton } from './VacuumCard';
 import { VacuumMap } from './VacuumMap';
 import type { Zone } from './VacuumMap';

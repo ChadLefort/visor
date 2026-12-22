@@ -3,7 +3,7 @@ import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { FramePhotosSchema } from '@visor/shared/frame/frame';
+import { FramePhotosSchema } from '@visor/frame-shared/wire/frame';
 
 import { createMemorySecretRows } from '~/server/database/secret-rows';
 import { encodePng, paint } from '~/server/images/png.fixture';

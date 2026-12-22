@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from 'bun:test';
 
-import type { FrameCameraEvent } from '@visor/shared/frame/frame-camera';
+import type { FrameCameraEvent } from '@visor/frame-shared/wire/camera';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { createHomeCamera } from './camera';

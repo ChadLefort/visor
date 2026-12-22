@@ -1,9 +1,9 @@
-import { framePath, FramePhotoChoicesSchema } from '@visor/shared/frame/frame';
-import type { FrameBrightness, FramePhotoChoice } from '@visor/shared/frame/frame';
-import { FRAME_COPY } from '@visor/shared/frame/frame-copy';
+import { framePath, FramePhotoChoicesSchema } from '@visor/frame-shared/wire/frame';
+import type { FrameBrightness, FramePhotoChoice } from '@visor/frame-shared/wire/frame';
 
 import { requestJson, sendJson } from '../data/api';
 import { showNotice, store } from '../data/store';
+import { FRAME_COPY } from '../ui/copy';
 
 /**
  * Sets every frame's brightness. It applies here at once, and when Visor doesn't take it goes back

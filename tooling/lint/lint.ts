@@ -33,6 +33,7 @@ for (const args of [
     'apps/frame',
     'apps/site',
     'packages/editor',
+    'packages/frame-shared',
     'packages/shared',
     'packages/testing',
     'packages/ui',

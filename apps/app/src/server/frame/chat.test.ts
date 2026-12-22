@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test';
 
+import { FRAME_LIMITS, FrameChatSchema } from '@visor/frame-shared/wire/frame';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import type { Message } from '@visor/shared/chats/transcript';
-import { FRAME_LIMITS, FrameChatSchema } from '@visor/shared/frame/frame';
 import type { LinkMember } from '@visor/shared/link/link';
 import * as z from 'zod/mini';
 

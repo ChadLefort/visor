@@ -1,4 +1,4 @@
-import type { CardSize } from '@visor/shared/frame/frame-cards';
+import type { CardSize } from '@visor/frame-shared/layout/cards';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { HomeCard, HomeCardKind } from '@visor/shared/home/home-cards';
 import { placeHomeCards } from '@visor/shared/home/home-grid';

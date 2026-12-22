@@ -1,5 +1,5 @@
-import { findIcons, iconLabel } from '@visor/shared/frame/frame-editor';
-import type { FrameIconName } from '@visor/shared/frame/frame-icons';
+import type { FrameIconName } from '@visor/frame-shared/icons/icons';
+import { findIcons, iconLabel } from '@visor/frame-shared/layout/editor';
 import { IconButton, Input } from '@visor/ui/controls/controls';
 import { ChevronDown, CircleDashed, X } from 'lucide-react';
 import { useState } from 'react';

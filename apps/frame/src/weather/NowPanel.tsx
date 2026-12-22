@@ -1,15 +1,15 @@
-import type { FrameForecast } from '@visor/shared/frame/frame';
-import { cardBox, nowLook, weatherNowVariant } from '@visor/shared/frame/frame-cards';
-import type { CardSize } from '@visor/shared/frame/frame-cards';
-import { sunDown } from '@visor/shared/frame/frame-conditions';
-import { rainHint } from '@visor/shared/frame/frame-forecast';
-import { backdropFor, FRAME_BACKDROP_SIZE } from '@visor/shared/frame/frame-weather';
+import { cardBox, nowLook, weatherNowVariant } from '@visor/frame-shared/layout/cards';
+import type { CardSize } from '@visor/frame-shared/layout/cards';
+import { sunDown } from '@visor/frame-shared/weather/conditions';
+import { backdropFor, FRAME_BACKDROP_SIZE } from '@visor/frame-shared/weather/weather';
+import type { FrameForecast } from '@visor/frame-shared/wire/frame';
 
 import { rgba } from '../theme/derived';
 import { conditionIcon, conditionLabel, conditionTone, degrees } from '../today/weather';
 import { Icon } from '../ui/Icon';
 import { Backdrop } from './Backdrop';
 import { hourText, nowFoot, readings } from './forecast';
+import { rainHint } from './hours';
 
 import './weather.css';
 

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'bun:test';
 
-import { FRAME_STREAM, framePath } from '@visor/shared/frame/frame';
+import { FRAME_STREAM, framePath } from '@visor/frame-shared/wire/frame';
 
 import { fixtureHome, fixtureToday } from '../testing/sections.fixture';
 import { settle } from '../testing/settle.fixture';

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 
-import type { FrameCameraChange } from '@visor/shared/frame/frame-camera';
+import type { FrameCameraChange } from '@visor/frame-shared/wire/camera';
 import { eventually } from '@visor/testing/eventually.fixture';
 import { Hono } from 'hono';
 import { defineMiddleware } from 'hono/handler';

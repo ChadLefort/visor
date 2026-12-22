@@ -1,8 +1,8 @@
-import { FRAME_GRID } from '@visor/shared/frame/frame';
-import type { FrameCard, FrameEntityCatalog, FrameLayout } from '@visor/shared/frame/frame';
-import { CHIPS_CELL } from '@visor/shared/frame/frame-cards';
-import { CARD_LABELS, cardName, cardVariant, dragCard } from '@visor/shared/frame/frame-editor';
-import { centerOffset, clampCard, firstRow } from '@visor/shared/frame/frame-layout';
+import { CHIPS_CELL } from '@visor/frame-shared/layout/cards';
+import { CARD_LABELS, cardName, cardVariant, dragCard } from '@visor/frame-shared/layout/editor';
+import { centerOffset, clampCard, firstRow } from '@visor/frame-shared/layout/layout';
+import { FRAME_GRID } from '@visor/frame-shared/wire/frame';
+import type { FrameCard, FrameEntityCatalog, FrameLayout } from '@visor/frame-shared/wire/frame';
 import { overlapping } from '@visor/shared/grid/grid';
 import type { FC } from 'react';
 import { ToggleButton } from 'react-aria-components';

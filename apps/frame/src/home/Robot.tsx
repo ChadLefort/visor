@@ -1,4 +1,4 @@
-import type { FrameVacuumPhase } from '@visor/shared/frame/frame-vacuum-text';
+import type { FrameVacuumPhase } from './vacuum-text';
 
 const LIGHT: Record<FrameVacuumPhase, string> = {
   cleaning: 'var(--accent)',

@@ -1,8 +1,8 @@
+import type { FrameIconName } from '@visor/frame-shared/icons/icons';
+import { frameCondition } from '@visor/frame-shared/weather/conditions';
+import { FRAME_GRID, FRAME_PANEL } from '@visor/frame-shared/wire/frame';
+import type { FrameLayout, FrameWeatherNow } from '@visor/frame-shared/wire/frame';
 import { cssVars } from '@visor/shared/appearance/css-vars';
-import { FRAME_GRID, FRAME_PANEL } from '@visor/shared/frame/frame';
-import type { FrameLayout, FrameWeatherNow } from '@visor/shared/frame/frame';
-import { frameCondition } from '@visor/shared/frame/frame-conditions';
-import type { FrameIconName } from '@visor/shared/frame/frame-icons';
 import type { FC, ReactNode, Ref } from 'react';
 import { ToggleButton, ToggleButtonGroup } from 'react-aria-components';
 

@@ -1,4 +1,4 @@
-import type { FrameCard, FrameCardKind, FrameEntityOption } from '@visor/shared/frame/frame';
+import type { FrameCard, FrameCardKind, FrameEntityOption } from '@visor/frame-shared/wire/frame';
 import {
   Activity,
   CalendarDays,

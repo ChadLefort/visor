@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 
-import { DEFAULT_FRAME_LAYOUT } from '@visor/shared/frame/frame';
-import type { FrameCard, FrameLayout } from '@visor/shared/frame/frame';
+import { DEFAULT_FRAME_LAYOUT } from '@visor/frame-shared/wire/frame';
+import type { FrameCard, FrameLayout } from '@visor/frame-shared/wire/frame';
 
 import { createMemorySecretRows } from '~/server/database/secret-rows';
 

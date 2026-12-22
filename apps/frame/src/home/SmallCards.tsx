@@ -1,6 +1,6 @@
-import type { FrameEntity, FrameHomeCall } from '@visor/shared/frame/frame';
-import type { FrameIconName } from '@visor/shared/frame/frame-icons';
-import { bulbColor } from '@visor/shared/frame/frame-lights';
+import { bulbColor } from '@visor/frame-shared/devices/lights';
+import type { FrameIconName } from '@visor/frame-shared/icons/icons';
+import type { FrameEntity, FrameHomeCall } from '@visor/frame-shared/wire/frame';
 import type { CSSProperties, ReactNode } from 'react';
 
 import type { View } from '../active/view';

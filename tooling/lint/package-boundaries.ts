@@ -3,7 +3,15 @@ import { isBuiltin } from 'node:module';
 import { dirname, join, relative, resolve } from 'node:path';
 
 /** Lowest first: a package may only import the ones before it, and never an app. */
-const PACKAGE_ORDER = ['shared', 'antigravity', 'brand', 'ui', 'testing', 'editor'] as const;
+const PACKAGE_ORDER = [
+  'shared',
+  'frame-shared',
+  'antigravity',
+  'brand',
+  'ui',
+  'testing',
+  'editor',
+] as const;
 
 // The test harness sits above UI, which it renders with, yet UI's own tests use it too.
 const HARNESS = 'testing';
@@ -135,7 +143,7 @@ export const packageViolations = (root: string) => {
 const RUNTIME_USE = /\b(?:Buffer|Bun)\./;
 
 const sharedRuntimeViolations = (root: string) =>
-  ['packages/shared/src', 'packages/brand/src'].flatMap((directory) =>
+  ['packages/shared/src', 'packages/frame-shared/src', 'packages/brand/src'].flatMap((directory) =>
     sourceFiles(join(root, directory)).flatMap((file) => {
       if (file.endsWith('.node.ts') || TEST_FILE.test(file) || file.endsWith('.bench.ts')) {
         return [];
@@ -159,6 +167,7 @@ const SITE_PACKAGES = new Set([
   '@visor/ui',
   '@visor/brand',
   '@visor/shared',
+  '@visor/frame-shared',
   '@visor/testing',
 ]);
 
@@ -172,7 +181,7 @@ const siteImportViolation = (file: string, specifier: string, declared: Set<stri
   }
 
   if (npm?.startsWith('@visor/') && !SITE_PACKAGES.has(npm)) {
-    return `${file} imports ${npm}; ${SITE} may only use @visor/design-system, @visor/ui, @visor/brand, @visor/shared and, in tests, @visor/testing`;
+    return `${file} imports ${npm}; ${SITE} may only use @visor/design-system, @visor/ui, @visor/brand, @visor/shared, @visor/frame-shared and, in tests, @visor/testing`;
   }
 
   if (specifier.startsWith('astro:')) {
@@ -209,7 +218,12 @@ const siteViolations = (root: string) => {
  * The frame's page runs in a slow photo frame's WebView, so it reads only the wire contract, the
  * brand and the design system: no UI, editor or app code, whose CSS and size it can't afford.
  */
-const FRAME_PACKAGES = new Set(['@visor/shared', '@visor/brand', '@visor/design-system']);
+const FRAME_PACKAGES = new Set([
+  '@visor/shared',
+  '@visor/frame-shared',
+  '@visor/brand',
+  '@visor/design-system',
+]);
 
 const FRAME = 'apps/frame';
 
@@ -224,7 +238,7 @@ const frameImportViolation = (file: string, specifier: string) => {
     return undefined;
   }
 
-  return `${file} imports ${npm}; ${FRAME} may only use @visor/shared, @visor/brand and @visor/design-system`;
+  return `${file} imports ${npm}; ${FRAME} may only use @visor/shared, @visor/frame-shared, @visor/brand and @visor/design-system`;
 };
 
 const frameViolations = (root: string) =>

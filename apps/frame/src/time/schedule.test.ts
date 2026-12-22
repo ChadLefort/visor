@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'bun:test';
 
-import { FRAME_NIGHT_CASES } from '@visor/shared/frame/frame';
+import { FRAME_NIGHT_CASES } from '@visor/frame-shared/wire/frame';
 
 import { settle } from '../testing/settle.fixture';
 import { localDateKey } from './format';

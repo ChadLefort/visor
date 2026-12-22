@@ -2,7 +2,7 @@ import type {
   FrameUpdatePush,
   FrameUpdateReport,
   FrameUpdateStatus,
-} from '@visor/shared/frame/frame-update';
+} from '@visor/frame-shared/wire/update';
 
 type Listener = (push: FrameUpdatePush) => void;
 

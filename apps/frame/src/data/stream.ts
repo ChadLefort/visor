@@ -1,11 +1,11 @@
+import { FRAME_RING_EVENT } from '@visor/frame-shared/wire/camera';
 import {
   FRAME_SERVERS_EVENT,
   FRAME_STREAM,
   FrameEventNames,
   framePath,
   FrameStreamSchemas,
-} from '@visor/shared/frame/frame';
-import { FRAME_RING_EVENT } from '@visor/shared/frame/frame-camera';
+} from '@visor/frame-shared/wire/frame';
 import type * as z from 'zod/mini';
 
 import { parseRing } from '../camera/ring';

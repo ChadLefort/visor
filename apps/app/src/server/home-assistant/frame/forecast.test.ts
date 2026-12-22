@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, spyOn, test } from 'bun:test';
 
-import { FrameStreamSchemas } from '@visor/shared/frame/frame';
+import { FrameStreamSchemas } from '@visor/frame-shared/wire/frame';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { changeHeard, FAKE_TOKEN, startFakeHome } from '../fake-home.fixture';

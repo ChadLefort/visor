@@ -1,10 +1,10 @@
-import { FRAME_REVEAL_WORDS } from '@visor/shared/frame/frame';
-import type { FrameVoice } from '@visor/shared/frame/frame';
-import { FRAME_VOICE_LABELS } from '@visor/shared/frame/frame-copy';
+import { FRAME_REVEAL_WORDS } from '@visor/frame-shared/wire/frame';
+import type { FrameVoice } from '@visor/frame-shared/wire/frame';
 import type { CSSProperties } from 'react';
 
 import { usePanelLook } from '../idle/panel';
 import { useNightClock } from '../idle/useNightClock';
+import { FRAME_VOICE_LABELS } from '../ui/copy';
 import { Icon } from '../ui/Icon';
 import { Mascot } from '../ui/Mascot';
 

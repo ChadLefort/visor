@@ -3,9 +3,9 @@ import { networkInterfaces } from 'node:os';
 import { isAbsolute } from 'node:path';
 
 import { getLogger } from '@logtape/logtape';
+import { FRAME_API_PATH, FRAME_APP_HEADER, FRAME_CA_HEADER } from '@visor/frame-shared/wire/frame';
+import { FRAME_BUILD_HEADER, FRAME_SIGNER_HEADER } from '@visor/frame-shared/wire/update';
 import { MERMAID_SCRIPT_PATH } from '@visor/shared/chats/artifacts';
-import { FRAME_API_PATH, FRAME_APP_HEADER, FRAME_CA_HEADER } from '@visor/shared/frame/frame';
-import { FRAME_BUILD_HEADER, FRAME_SIGNER_HEADER } from '@visor/shared/frame/frame-update';
 import { IMAGE_REFS_HEADER } from '@visor/shared/images/attachments';
 import { HOME_ASSISTANT_VOICE_PATH } from '@visor/shared/integrations/home-assistant';
 import { LINK_SIGNED_HEADERS } from '@visor/shared/link/link';

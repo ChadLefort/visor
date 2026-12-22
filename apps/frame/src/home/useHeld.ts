@@ -1,4 +1,4 @@
-import { FRAME_HOME_SETTLE_MS } from '@visor/shared/frame/frame';
+import { FRAME_HOME_SETTLE_MS } from '@visor/frame-shared/wire/frame';
 import { useEffect, useRef, useState } from 'react';
 
 type Held<T> = { value: T; from: unknown };

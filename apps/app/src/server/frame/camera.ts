@@ -1,6 +1,6 @@
 import { getLogger } from '@logtape/logtape';
-import type { FrameLayout } from '@visor/shared/frame/frame';
-import { FRAME_CAMERA_LIMITS } from '@visor/shared/frame/frame-camera';
+import { tabCards } from '@visor/frame-shared/layout/layout';
+import { FRAME_CAMERA_LIMITS } from '@visor/frame-shared/wire/camera';
 import type {
   FrameCameraCandidate,
   FrameCameraClosed,
@@ -9,8 +9,8 @@ import type {
   FrameCameras as FrameCamerasSection,
   FrameCameraToday,
   FrameRing,
-} from '@visor/shared/frame/frame-camera';
-import { tabCards } from '@visor/shared/frame/frame-layout';
+} from '@visor/frame-shared/wire/camera';
+import type { FrameLayout } from '@visor/frame-shared/wire/frame';
 import { RequestError } from '@visor/shared/responses';
 
 const logger = getLogger(['visor', 'frame', 'camera']);

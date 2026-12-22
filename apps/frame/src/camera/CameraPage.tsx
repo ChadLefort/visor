@@ -1,4 +1,4 @@
-import { FRAME_PAGE_PATH } from '@visor/shared/frame/frame';
+import { FRAME_PAGE_PATH } from '@visor/frame-shared/wire/frame';
 import { useEffect, useState } from 'react';
 
 import { Icon } from '../ui/Icon';

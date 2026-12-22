@@ -1,4 +1,4 @@
-import type { FrameVacuumPart, FrameVacuumUpkeep } from '@visor/shared/frame/frame-vacuum';
+import type { FrameVacuumPart, FrameVacuumUpkeep } from '@visor/frame-shared/devices/vacuum';
 import * as z from 'zod/mini';
 
 import type { HomeAssistantLive, LiveEntity } from '../live';

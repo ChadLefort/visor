@@ -1,6 +1,6 @@
-import type { FrameEntityOption } from '@visor/shared/frame/frame';
-import { FRAME_ENTITY_KIND_LABELS } from '@visor/shared/frame/frame-editor';
-import { stateWords } from '@visor/shared/frame/frame-entity-text';
+import { stateWords } from '@visor/frame-shared/devices/entity-text';
+import { FRAME_ENTITY_KIND_LABELS } from '@visor/frame-shared/layout/editor';
+import type { FrameEntityOption } from '@visor/frame-shared/wire/frame';
 import {
   ArrowUpDown,
   Bot,

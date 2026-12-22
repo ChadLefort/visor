@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { FrameSettingsUpdateSchema } from '@visor/shared/frame/frame';
-import type { FrameSettingsUpdate, FrameSettingsView } from '@visor/shared/frame/frame';
+import { FrameSettingsUpdateSchema } from '@visor/frame-shared/wire/frame';
+import type { FrameSettingsUpdate, FrameSettingsView } from '@visor/frame-shared/wire/frame';
 import { call } from '@visor/ui/api';
 import { toast } from '@visor/ui/toasts/toast';
 import * as z from 'zod/mini';

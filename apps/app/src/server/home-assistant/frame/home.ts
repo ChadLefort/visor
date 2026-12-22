@@ -1,14 +1,14 @@
-import { FRAME_LIMITS } from '@visor/shared/frame/frame';
+import type { FrameIconName } from '@visor/frame-shared/icons/icons';
+import { asksFirst } from '@visor/frame-shared/wire/confirm';
+import type { FrameSensorDays, FrameSensorHistory } from '@visor/frame-shared/wire/devices';
+import { FRAME_LIMITS } from '@visor/frame-shared/wire/frame';
 import type {
   FrameCallResult,
   FrameEntity,
   FrameEntityCatalog,
   FrameHome,
   FrameHomeCall,
-} from '@visor/shared/frame/frame';
-import { asksFirst } from '@visor/shared/frame/frame-confirm';
-import type { FrameSensorDays, FrameSensorHistory } from '@visor/shared/frame/frame-devices';
-import type { FrameIconName } from '@visor/shared/frame/frame-icons';
+} from '@visor/frame-shared/wire/frame';
 import { RequestError } from '@visor/shared/responses';
 
 import { decodePng } from '~/server/images/png';

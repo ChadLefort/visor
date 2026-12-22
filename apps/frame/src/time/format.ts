@@ -1,4 +1,4 @@
-import { dueDays } from '@visor/shared/frame/frame-format';
+import { dueDays } from '@visor/frame-shared/devices/format';
 
 // Formatters cost far more to make than to use on the frame, so each is made once and kept. The
 // page reloads every night, which picks up a changed locale or time zone.

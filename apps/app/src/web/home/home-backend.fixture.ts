@@ -1,5 +1,5 @@
+import type { FrameForecast } from '@visor/frame-shared/wire/frame';
 import type { Ticket } from '@visor/shared/chats/ticket';
-import type { FrameForecast } from '@visor/shared/frame/frame';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { dashboard, generalTicket } from '@visor/shared/home/dashboard.fixture';
 import type { HomeCard } from '@visor/shared/home/home-cards';

@@ -2,17 +2,17 @@ import {
   FRAME_PHOTO_ORDERS,
   FRAME_RECENT_PHOTOS,
   FRAME_RECENT_PHOTOS_NAME,
-} from '@visor/shared/frame/frame';
+} from '@visor/frame-shared/wire/frame';
 import type {
   FramePhotoChoice,
   FramePhotoChoices,
   FramePhotoOrder,
   FramePhotoSource,
-} from '@visor/shared/frame/frame';
-import { FRAME_COPY } from '@visor/shared/frame/frame-copy';
+} from '@visor/frame-shared/wire/frame';
 import { useEffect, useRef, useState } from 'react';
 
 import { store, useFrame } from '../data/store';
+import { FRAME_COPY } from '../ui/copy';
 import { choosePhotos, photoChoices } from './api';
 import { Toggle } from './Toggle';
 

@@ -1,0 +1,35 @@
+{
+  "name": "@visor/frame-shared",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./devices/dial": "./src/devices/dial.ts",
+    "./devices/dial-text": "./src/devices/dial-text.ts",
+    "./devices/entity-text": "./src/devices/entity-text.ts",
+    "./devices/format": "./src/devices/format.ts",
+    "./devices/lights": "./src/devices/lights.ts",
+    "./devices/vacuum": "./src/devices/vacuum.ts",
+    "./icons/icon-names": "./src/icons/icon-names.ts",
+    "./icons/icons": "./src/icons/icons.ts",
+    "./layout/cards": "./src/layout/cards.ts",
+    "./layout/editor": "./src/layout/editor.ts",
+    "./layout/layout": "./src/layout/layout.ts",
+    "./weather/colors": "./src/weather/colors.ts",
+    "./weather/conditions": "./src/weather/conditions.ts",
+    "./weather/glyphs": "./src/weather/glyphs.ts",
+    "./weather/weather": "./src/weather/weather.ts",
+    "./wire/authorities": "./src/wire/authorities.ts",
+    "./wire/calendar": "./src/wire/calendar.ts",
+    "./wire/camera": "./src/wire/camera.ts",
+    "./wire/confirm": "./src/wire/confirm.ts",
+    "./wire/devices": "./src/wire/devices.ts",
+    "./wire/frame": "./src/wire/frame.ts",
+    "./wire/servers": "./src/wire/servers.ts",
+    "./wire/update": "./src/wire/update.ts"
+  },
+  "dependencies": {
+    "@visor/shared": "workspace:*",
+    "zod": "4.6.7"
+  }
+}

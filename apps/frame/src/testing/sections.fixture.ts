@@ -1,6 +1,10 @@
-import { colorTokens } from '@visor/frame/build/tokens';
-import { chipTime } from '@visor/shared/calendar/calendar-view';
-import { DEFAULT_FRAME_LAYOUT, FRAME_BRIGHTNESS_DEFAULT } from '@visor/shared/frame/frame';
+import type { FrameVacuumMap, FrameVacuumUpkeep } from '@visor/frame-shared/devices/vacuum';
+import { defaultCardSize, findSpot, firstRow } from '@visor/frame-shared/layout/layout';
+import type { FrameCalendar } from '@visor/frame-shared/wire/calendar';
+import type { FrameCameraToday } from '@visor/frame-shared/wire/camera';
+import { FRAME_SENSOR_RANGES } from '@visor/frame-shared/wire/devices';
+import type { FrameMediaQueue, FrameSensorHistory } from '@visor/frame-shared/wire/devices';
+import { DEFAULT_FRAME_LAYOUT, FRAME_BRIGHTNESS_DEFAULT } from '@visor/frame-shared/wire/frame';
 import type {
   FrameCard,
   FrameChat,
@@ -14,14 +18,10 @@ import type {
   FrameTheme,
   FrameToday,
   FrameVoice,
-} from '@visor/shared/frame/frame';
-import type { FrameCalendar } from '@visor/shared/frame/frame-calendar';
-import type { FrameCameraToday } from '@visor/shared/frame/frame-camera';
-import { FRAME_SENSOR_RANGES } from '@visor/shared/frame/frame-devices';
-import type { FrameMediaQueue, FrameSensorHistory } from '@visor/shared/frame/frame-devices';
-import { defaultCardSize, findSpot, firstRow } from '@visor/shared/frame/frame-layout';
-import type { FrameServers } from '@visor/shared/frame/frame-servers';
-import type { FrameVacuumMap, FrameVacuumUpkeep } from '@visor/shared/frame/frame-vacuum';
+} from '@visor/frame-shared/wire/frame';
+import type { FrameServers } from '@visor/frame-shared/wire/servers';
+import { colorTokens } from '@visor/frame/build/tokens';
+import { chipTime } from '@visor/shared/calendar/calendar-view';
 
 const HOUR = 3_600_000;
 

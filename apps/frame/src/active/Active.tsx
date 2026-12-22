@@ -1,8 +1,8 @@
-import { FRAME_NOTICE_MS } from '@visor/shared/frame/frame';
-import type { FrameHome, FrameScreen } from '@visor/shared/frame/frame';
-import { clockText } from '@visor/shared/frame/frame-format';
-import type { FrameIconName } from '@visor/shared/frame/frame-icons';
-import { tabCards } from '@visor/shared/frame/frame-layout';
+import { clockText } from '@visor/frame-shared/devices/format';
+import type { FrameIconName } from '@visor/frame-shared/icons/icons';
+import { tabCards } from '@visor/frame-shared/layout/layout';
+import { FRAME_NOTICE_MS } from '@visor/frame-shared/wire/frame';
+import type { FrameHome, FrameScreen } from '@visor/frame-shared/wire/frame';
 import { useContext, useEffect, useRef, useState } from 'react';
 import type { MouseEvent, PointerEvent, ReactNode } from 'react';
 

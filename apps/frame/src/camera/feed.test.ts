@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, vi } from 'bun:test';
 
-import { FRAME_GATES } from '@visor/shared/frame/frame';
+import { FRAME_GATES } from '@visor/frame-shared/wire/frame';
 
 import type { CameraView } from './connect';
 import { createFeeds } from './feed';

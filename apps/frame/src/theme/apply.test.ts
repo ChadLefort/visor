@@ -1,8 +1,8 @@
 import { expect, it } from 'bun:test';
 
 import tokens from '@visor/design-system/tokens.json';
+import { FRAME_WEATHER_COLORS as WEATHER_COLORS } from '@visor/frame-shared/weather/colors';
 import { colorTokens, frameTokensCss } from '@visor/frame/build/tokens';
-import { FRAME_WEATHER_COLORS as WEATHER_COLORS } from '@visor/shared/frame/frame-weather-colors';
 
 import { fixtureTheme } from '../testing/sections.fixture';
 import { applyRoot } from './apply';

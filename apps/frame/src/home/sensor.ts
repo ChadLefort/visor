@@ -1,10 +1,10 @@
-import type { FrameSensorDays } from '@visor/shared/frame/frame-devices';
-import { sensorScale } from '@visor/shared/frame/frame-sensor-graph';
+import type { FrameSensorDays } from '@visor/frame-shared/wire/devices';
 
 import type { GraphDomain, Point } from '../cards/graph';
 import { midnight, monthDay, shortWeekday } from '../time/format';
 import type { IconName } from '../ui/Icon';
 import { hourText, timeWithPeriod } from '../weather/forecast';
+import { sensorScale } from './sensor-graph';
 
 export type SensorRange = '24h' | FrameSensorDays;
 

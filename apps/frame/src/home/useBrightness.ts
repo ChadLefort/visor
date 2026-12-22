@@ -1,5 +1,5 @@
-import type { FrameEntity } from '@visor/shared/frame/frame';
-import { bulbColor } from '@visor/shared/frame/frame-lights';
+import { bulbColor } from '@visor/frame-shared/devices/lights';
+import type { FrameEntity } from '@visor/frame-shared/wire/frame';
 import { useState } from 'react';
 
 import { useHeld } from './useHeld';

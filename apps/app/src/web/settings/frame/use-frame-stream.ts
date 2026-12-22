@@ -3,16 +3,16 @@ import {
   FRAME_SERVERS_EVENT,
   FRAME_STREAM,
   FrameStreamSchemas,
-} from '@visor/shared/frame/frame';
+} from '@visor/frame-shared/wire/frame';
 import type {
   FrameForecast,
   FrameHistory,
   FrameHome,
   FramePhotos,
   FrameToday,
-} from '@visor/shared/frame/frame';
-import { FrameServersSchema } from '@visor/shared/frame/frame-servers';
-import type { FrameServers } from '@visor/shared/frame/frame-servers';
+} from '@visor/frame-shared/wire/frame';
+import { FrameServersSchema } from '@visor/frame-shared/wire/servers';
+import type { FrameServers } from '@visor/frame-shared/wire/servers';
 import { useEffect, useState } from 'react';
 import * as z from 'zod/mini';
 

@@ -3,7 +3,6 @@ import { randomUUID } from 'node:crypto';
 import { AgentDoc } from '@earendil-works/pi-durable';
 import type { Conversation, ConversationId, Tx } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
-import { instanceRefusal } from '@visor/shared/link/instance-refusal';
 import type { AgentSettings, ModelChoice } from '@visor/shared/models/model-options';
 import { RequestError } from '@visor/shared/responses';
 import type { SettingsValues } from '@visor/shared/settings/settings';
@@ -32,6 +31,7 @@ import { moveItemToStage, stageInstructions, workflowContext } from '~/server/wo
 import { chatRunPlan, chatStartedMessage, runPublishes, stopsAfterOf } from './chat-runs';
 import { noteRuns, publicSplit, runKey, SplitDoc } from './documents';
 import type { StoredRun } from './documents';
+import { instanceRefusal } from './instance-refusal';
 import { checkLines } from './lines';
 import { isRemote, placedOn, startRemote } from './remote-runs';
 import type { Peers } from './remote-runs';

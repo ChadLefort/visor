@@ -4,7 +4,7 @@ import com.visor.frame.data.Card
 import com.visor.frame.data.Grid
 
 /**
- * A centered tab's page as Visor's `centerOffset` (`packages/shared/src/frame/frame-layout.ts`) draws
+ * A centered tab's page as Visor's `centerOffset` (`packages/frame-shared/src/layout/layout.ts`) draws
  * it: its cards as one block, their bounds moved to the middle of the grid below row `top`, by
  * half a cell when the space left is odd. Checked against `FRAME_CENTER_CASES`.
  */

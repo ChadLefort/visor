@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
-import { DEFAULT_FRAME_LAYOUT } from '@visor/shared/frame/frame';
-import type { FrameToday } from '@visor/shared/frame/frame';
+import { DEFAULT_FRAME_LAYOUT } from '@visor/frame-shared/wire/frame';
+import type { FrameToday } from '@visor/frame-shared/wire/frame';
 
 import { expect, FRAME_SCREEN, photoShown, test } from '../testing/frame.fixture';
 import type { FrameServer } from '../testing/server.fixture';

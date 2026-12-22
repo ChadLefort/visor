@@ -1,4 +1,4 @@
-import { DEFAULT_FRAME_LAYOUT } from '@visor/shared/frame/frame';
+import { DEFAULT_FRAME_LAYOUT } from '@visor/frame-shared/wire/frame';
 
 import { useRememberedCount } from '~/web/settings/remembered-counts';
 

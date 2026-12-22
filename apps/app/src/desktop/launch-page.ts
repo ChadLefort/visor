@@ -6,9 +6,10 @@ import {
   STARTUP_MARK_SIZE,
   toneColor,
 } from '@visor/brand/mascot';
-import type { LaunchColors } from '@visor/shared/appearance/launch-colors';
 
 import { introEyeKeyframes } from '~/web/pwa/launch-intro';
+
+import type { LaunchColors } from './launch-colors-schema';
 
 const paths = (
   layers: readonly { tone: Parameters<typeof toneColor>[0]; d: string }[],

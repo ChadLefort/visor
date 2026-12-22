@@ -7,7 +7,7 @@ import com.visor.frame.generated.FrameWire
 import com.visor.frame.theme.Tokens
 
 /*
- * The stream's sections, as packages/shared/src/frame/frame.ts defines them, read from each event's JSON.
+ * The stream's sections, as packages/frame-shared/src/wire/frame.ts defines them, read from each event's JSON.
  * Instants become epoch milliseconds. Unknown fields are ignored; a list item the frame can't use
  * (an instant it can't read, an entity kind newer than this app) is left out rather than losing the
  * whole section, and a section missing a required field is dropped so the last good one stays.

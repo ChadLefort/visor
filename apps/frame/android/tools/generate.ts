@@ -3,28 +3,60 @@ import { join } from 'node:path';
 
 import { MASCOT_PARTS, MASCOT_SIZE } from '@visor/brand/mascot';
 import { MASCOT_STEEL } from '@visor/brand/mascot-mark';
-import { lucideIcon } from '@visor/frame/build/lucide.ts';
-import { colorTokens } from '@visor/frame/build/tokens.ts';
+import { cardPixels, DIAL_PLAN_CASES } from '@visor/frame-shared/devices/dial';
+import { DIAL_TEXT_CASES } from '@visor/frame-shared/devices/dial-text';
 import {
-  COVER_WORDS_CASES,
-  DEVICE_VIEW_CASES,
-  FAN_STATUS_CASES,
-  POSITION_TEXT_CASES,
-  SPEEDS_FIT_CASES,
-} from '@visor/frame/src/home/device-cases.ts';
-import type { DeviceCase } from '@visor/frame/src/home/device-cases.ts';
+  FRAME_CLIMATE_CASES,
+  FRAME_HUMANIZE_CASES,
+  FRAME_STATE_TEXT_CASES,
+} from '@visor/frame-shared/devices/entity-text';
 import {
-  GROUP_CALL_CASES,
-  MEDIA_LINE_CASES,
-  MEDIA_POSITION_CASES,
-  PLAY_ON_CASES,
-  TRACK_TIME_CASES,
-} from '@visor/frame/src/home/media-cases.ts';
-import { DERIVED_CASES } from '@visor/frame/src/theme/derived-cases.ts';
-import { MARKDOWN_CASES, MARKDOWN_STRESS } from '@visor/frame/src/today/markdown-cases.ts';
-import { QR_CASES, QR_SPEC } from '@visor/frame/src/today/qr-cases.ts';
-import { BYTE_UNITS } from '@visor/shared/bytes';
-import type { CalendarIcon } from '@visor/shared/calendar/calendar-sources';
+  FRAME_DUE_CASES,
+  FRAME_DURATION_CASES,
+  FRAME_READING_CASES,
+  FRAME_TIME_CASES,
+} from '@visor/frame-shared/devices/format';
+import {
+  FRAME_LIGHT_CASES,
+  FRAME_LIGHT_STEP_CASES,
+  FRAME_LIGHT_STEP_RULES,
+  FRAME_WHITES,
+} from '@visor/frame-shared/devices/lights';
+import { FRAME_ICON_NAMES } from '@visor/frame-shared/icons/icon-names';
+import { FRAME_ICONS } from '@visor/frame-shared/icons/icons';
+import type { FrameIconElement } from '@visor/frame-shared/icons/icons';
+import {
+  CHIPS_CELL,
+  FRAME_DIAL_RANGES,
+  FRAME_SIZE_CASES,
+  FRAME_TIMELINE_HIT_CASES,
+} from '@visor/frame-shared/layout/cards';
+import { FRAME_CENTER_CASES, FRAME_PACK_CASES } from '@visor/frame-shared/layout/layout';
+import type { PackBox } from '@visor/frame-shared/layout/layout';
+import { FRAME_WEATHER_COLORS } from '@visor/frame-shared/weather/colors';
+import {
+  FRAME_CONDITIONS,
+  FRAME_OTHER_CONDITION,
+  FRAME_SUN_CASES,
+} from '@visor/frame-shared/weather/conditions';
+import type { FrameConditionLook } from '@visor/frame-shared/weather/conditions';
+import {
+  FRAME_WEATHER_GLYPH_PARTS,
+  FRAME_WEATHER_GLYPHS,
+} from '@visor/frame-shared/weather/glyphs';
+import {
+  FRAME_BACKDROP_ART,
+  FRAME_BACKDROP_SIZE,
+  FRAME_BACKDROPS,
+  FRAME_NIGHT_BACKDROPS,
+} from '@visor/frame-shared/weather/weather';
+import { FRAME_AUTHORITIES_MAX, FRAME_KEYS_MAX } from '@visor/frame-shared/wire/authorities';
+import { FRAME_CALENDAR_KINDS, FRAME_CALENDAR_VIEWS } from '@visor/frame-shared/wire/calendar';
+import {
+  FRAME_CAMERA_ENTITY_MAX,
+  FRAME_CAMERA_ENTITY_PATTERN,
+  FRAME_RING_EVENT,
+} from '@visor/frame-shared/wire/camera';
 import {
   DEFAULT_FRAME_LAYOUT,
   FRAME_ALARM_CODE_MAX,
@@ -76,72 +108,8 @@ import {
   FramePhotoSourceSchema,
   FrameSetupSchema,
   FrameVoiceSchema,
-} from '@visor/shared/frame/frame';
-import type { FrameCard } from '@visor/shared/frame/frame';
-import { FRAME_AUTHORITIES_MAX, FRAME_KEYS_MAX } from '@visor/shared/frame/frame-authorities';
-import { FRAME_CALENDAR_KINDS, FRAME_CALENDAR_VIEWS } from '@visor/shared/frame/frame-calendar';
-import {
-  FRAME_CAMERA_ENTITY_MAX,
-  FRAME_CAMERA_ENTITY_PATTERN,
-  FRAME_RING_EVENT,
-} from '@visor/shared/frame/frame-camera';
-import {
-  CHIPS_CELL,
-  FRAME_DIAL_RANGES,
-  FRAME_SIZE_CASES,
-  FRAME_TIMELINE_HIT_CASES,
-} from '@visor/shared/frame/frame-cards';
-import {
-  FRAME_CONDITIONS,
-  FRAME_OTHER_CONDITION,
-  FRAME_SUN_CASES,
-} from '@visor/shared/frame/frame-conditions';
-import type { FrameConditionLook } from '@visor/shared/frame/frame-conditions';
-import { FRAME_COPY, FRAME_VOICE_LABELS } from '@visor/shared/frame/frame-copy';
-import {
-  FRAME_COVER_POSITIONS,
-  FRAME_COVER_TILTS,
-  FRAME_TILT_CASES,
-} from '@visor/shared/frame/frame-covers';
-import { cardPixels, DIAL_PLAN_CASES } from '@visor/shared/frame/frame-dial';
-import { DIAL_TEXT_CASES } from '@visor/shared/frame/frame-dial-text';
-import {
-  FRAME_CLIMATE_CASES,
-  FRAME_HUMANIZE_CASES,
-  FRAME_STATE_TEXT_CASES,
-} from '@visor/shared/frame/frame-entity-text';
-import { FRAME_FAN_SPEED_CASES } from '@visor/shared/frame/frame-fans';
-import {
-  FRAME_COMPASS_CASES,
-  FRAME_MEASURE_CASES,
-  FRAME_RAIN_CASES,
-  FRAME_UV_CASES,
-  FRAME_WEEK_CASES,
-  FRAME_WIND_CASES,
-} from '@visor/shared/frame/frame-forecast';
-import {
-  FRAME_DUE_CASES,
-  FRAME_DURATION_CASES,
-  FRAME_READING_CASES,
-  FRAME_TIME_CASES,
-} from '@visor/shared/frame/frame-format';
-import { FRAME_FILLED_GLYPHS, FRAME_GLYPHS } from '@visor/shared/frame/frame-glyphs';
-import { FRAME_ICON_NAMES } from '@visor/shared/frame/frame-icon-names';
-import { FRAME_ICONS } from '@visor/shared/frame/frame-icons';
-import type { FrameIconElement } from '@visor/shared/frame/frame-icons';
-import { FRAME_CENTER_CASES, FRAME_PACK_CASES } from '@visor/shared/frame/frame-layout';
-import type { PackBox } from '@visor/shared/frame/frame-layout';
-import {
-  FRAME_LIGHT_CASES,
-  FRAME_LIGHT_STEP_CASES,
-  FRAME_LIGHT_STEP_RULES,
-  FRAME_WHITES,
-} from '@visor/shared/frame/frame-lights';
-import {
-  FRAME_SENSOR_SCALE_CASES,
-  FRAME_SENSOR_THRESHOLDS,
-} from '@visor/shared/frame/frame-sensor-graph';
-import { FRAME_SHUFFLE_CASES } from '@visor/shared/frame/frame-shuffle';
+} from '@visor/frame-shared/wire/frame';
+import type { FrameCard } from '@visor/frame-shared/wire/frame';
 import {
   FRAME_APK_MAX_BYTES,
   FRAME_APP_PACKAGE,
@@ -152,7 +120,34 @@ import {
   FRAME_VERSION_CODE_MAX,
   FRAME_VERSION_NAME_MAX,
   FrameUpdateReportSchema,
-} from '@visor/shared/frame/frame-update';
+} from '@visor/frame-shared/wire/update';
+import { lucideIcon } from '@visor/frame/build/lucide.ts';
+import { colorTokens } from '@visor/frame/build/tokens.ts';
+import {
+  FRAME_COVER_POSITIONS,
+  FRAME_COVER_TILTS,
+  FRAME_TILT_CASES,
+} from '@visor/frame/src/home/covers.ts';
+import {
+  COVER_WORDS_CASES,
+  DEVICE_VIEW_CASES,
+  FAN_STATUS_CASES,
+  POSITION_TEXT_CASES,
+  SPEEDS_FIT_CASES,
+} from '@visor/frame/src/home/device-cases.ts';
+import type { DeviceCase } from '@visor/frame/src/home/device-cases.ts';
+import { FRAME_FAN_SPEED_CASES } from '@visor/frame/src/home/fans.ts';
+import {
+  GROUP_CALL_CASES,
+  MEDIA_LINE_CASES,
+  MEDIA_POSITION_CASES,
+  PLAY_ON_CASES,
+  TRACK_TIME_CASES,
+} from '@visor/frame/src/home/media-cases.ts';
+import {
+  FRAME_SENSOR_SCALE_CASES,
+  FRAME_SENSOR_THRESHOLDS,
+} from '@visor/frame/src/home/sensor-graph.ts';
 import {
   FRAME_UPKEEP_FACT_CASES,
   FRAME_UPKEEP_PART_CASES,
@@ -160,18 +155,23 @@ import {
   FRAME_VACUUM_OPTION_CASES,
   FRAME_VACUUM_SHOWN_OPTIONS_CASES,
   FRAME_VACUUM_STATUS_CASES,
-} from '@visor/shared/frame/frame-vacuum-text';
+} from '@visor/frame/src/home/vacuum-text.ts';
+import { FRAME_SHUFFLE_CASES } from '@visor/frame/src/idle/shuffle.ts';
+import { DERIVED_CASES } from '@visor/frame/src/theme/derived-cases.ts';
+import { MARKDOWN_CASES, MARKDOWN_STRESS } from '@visor/frame/src/today/markdown-cases.ts';
+import { QR_CASES, QR_SPEC } from '@visor/frame/src/today/qr-cases.ts';
+import { FRAME_COPY, FRAME_VOICE_LABELS } from '@visor/frame/src/ui/copy.ts';
+import { FRAME_FILLED_GLYPHS, FRAME_GLYPHS } from '@visor/frame/src/ui/glyphs.ts';
 import {
-  FRAME_BACKDROP_ART,
-  FRAME_BACKDROP_SIZE,
-  FRAME_BACKDROPS,
-  FRAME_NIGHT_BACKDROPS,
-} from '@visor/shared/frame/frame-weather';
-import { FRAME_WEATHER_COLORS } from '@visor/shared/frame/frame-weather-colors';
-import {
-  FRAME_WEATHER_GLYPH_PARTS,
-  FRAME_WEATHER_GLYPHS,
-} from '@visor/shared/frame/frame-weather-glyphs';
+  FRAME_COMPASS_CASES,
+  FRAME_MEASURE_CASES,
+  FRAME_RAIN_CASES,
+  FRAME_UV_CASES,
+  FRAME_WEEK_CASES,
+  FRAME_WIND_CASES,
+} from '@visor/frame/src/weather/hours.ts';
+import { BYTE_UNITS } from '@visor/shared/bytes';
+import type { CalendarIcon } from '@visor/shared/calendar/calendar-sources';
 import { NICE_BYTE_STEPS, SERVER_TEMP_STOPS } from '@visor/shared/integrations/beszel-format';
 import beszelFormatCases from '@visor/shared/integrations/beszel-format.fixtures.json';
 import {
@@ -318,7 +318,7 @@ const argb = (color: string) => {
 const kotlinCondition = ({ label, icon, tone, backdrop }: FrameConditionLook) =>
   `Condition(${[label, icon, tone, backdrop].map(kotlinString).join(', ')})`;
 
-const icons = `// Generated by tools/generate.ts from @visor/shared/frame/frame-icons. Don't edit.
+const icons = `// Generated by tools/generate.ts from @visor/frame-shared/icons/icons. Don't edit.
 package com.visor.frame.generated
 
 /**
@@ -335,7 +335,7 @@ ${FRAME_ICON_NAMES.map((name) => `    ${kotlinString(name)} to listOf(${FRAME_IC
 const shape = ([tag, a]: FrameIconElement) =>
   `Shape(${kotlinString(pathOf([tag, a]))}, ${a.fill ? argb(a.fill) : 'null'}, ${a.stroke ? argb(a.stroke) : 'null'}, ${number(a['stroke-width'])}f)`;
 
-const weather = `// Generated by tools/generate.ts from @visor/shared/frame/frame-weather, frame-conditions and frame-forecast. Don't edit.
+const weather = `// Generated by tools/generate.ts from @visor/frame-shared/weather/weather, frame-conditions and frame-forecast. Don't edit.
 package com.visor.frame.generated
 
 object FrameWeather {
@@ -477,7 +477,7 @@ const card = ({ id, kind, entity, x, y, w, h }: FrameCard) =>
 
 const cards = (list: readonly FrameCard[]) => `listOf(${list.map(card).join(', ')})`;
 
-const layout = `// Generated by tools/generate.ts from @visor/shared/frame/frame, frame-layout and frame-shuffle. Don't edit.
+const layout = `// Generated by tools/generate.ts from @visor/frame-shared/wire/frame, frame-layout and frame-shuffle. Don't edit.
 package com.visor.frame.generated
 
 import com.visor.frame.data.Card
@@ -604,7 +604,7 @@ ${FRAME_CENTER_CASES.map(
 }
 `;
 
-const glyphs = `// Generated by tools/generate.ts from @visor/shared/frame/frame-glyphs and frame-weather-glyphs. Don't edit.
+const glyphs = `// Generated by tools/generate.ts from apps/frame/src/ui/glyphs.ts and frame-weather-glyphs. Don't edit.
 package com.visor.frame.generated
 
 /**
@@ -637,7 +637,7 @@ ${Object.entries(FRAME_WEATHER_GLYPH_PARTS)
 }
 `;
 
-const rules = `// Generated by tools/generate.ts from @visor/shared/frame/frame-cards, frame-lights, frame-fans, frame-covers, frame-dial, frame-dial-text, frame-entity-text, frame-format, frame-vacuum-text and frame-sensor-graph. Don't edit.
+const rules = `// Generated by tools/generate.ts from @visor/frame-shared/layout/cards, frame-lights, frame-fans, frame-covers, frame-dial, frame-dial-text, frame-entity-text, frame-format, frame-vacuum-text and frame-sensor-graph. Don't edit.
 package com.visor.frame.generated
 
 import com.visor.frame.logic.Dial
@@ -956,7 +956,7 @@ const routeFunction = ([name, path]: [string, string]) => {
   return `  fun ${name}(${parts.map((part) => `${part}: String`).join(', ')}) = "${FRAME_API_PATH}${built}"`;
 };
 
-const paths = `// Generated by tools/generate.ts from @visor/shared/frame/frame's FRAME_ROUTES. Don't edit.
+const paths = `// Generated by tools/generate.ts from @visor/frame-shared/wire/frame's FRAME_ROUTES. Don't edit.
 package com.visor.frame.generated
 
 import java.net.URLEncoder
@@ -979,7 +979,7 @@ const wireNames = (prefix: string, names: readonly string[]) =>
     .map((name) => `  const val ${prefix}_${name.toUpperCase()} = ${kotlinString(name)}`)
     .join('\n');
 
-const wire = `// Generated by tools/generate.ts from @visor/shared/frame/frame, frame-camera and frame-update. Don't edit.
+const wire = `// Generated by tools/generate.ts from @visor/frame-shared/wire/frame, frame-camera and frame-update. Don't edit.
 package com.visor.frame.generated
 
 object FrameWire {
@@ -1297,7 +1297,7 @@ ${entries.map(([id, label]) => `  ${id.toUpperCase()}(${kotlinString(id)}, ${kot
   }
 }`;
 
-const calendar = `// Generated by tools/generate.ts from @visor/shared/frame/frame-calendar. Don't edit.
+const calendar = `// Generated by tools/generate.ts from @visor/frame-shared/wire/calendar. Don't edit.
 package com.visor.frame.generated
 
 ${calendarEnum(
@@ -1427,7 +1427,7 @@ const copyLine = ([key, value]: [string, string | ((name: string) => string)]) =
     ? `  const val ${constantName(key)} = ${kotlinString(value)}`
     : `  fun ${key}(name: String): String = ${kotlinString(value(SLOT)).replaceAll(SLOT, `\${name}`)}`;
 
-const copy = `// Generated by tools/generate.ts from @visor/shared/frame/frame-copy. Don't edit.
+const copy = `// Generated by tools/generate.ts from apps/frame/src/ui/copy.ts. Don't edit.
 package com.visor.frame.generated
 
 object FrameCopy {

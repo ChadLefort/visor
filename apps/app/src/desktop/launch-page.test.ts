@@ -2,10 +2,10 @@ import { expect, test } from 'bun:test';
 
 import { INTRO_MS, SCAN_MS } from '@visor/brand/intro';
 import { LAUNCH_BACKGROUND } from '@visor/brand/palette';
-import { DEFAULT_LAUNCH_COLORS } from '@visor/shared/appearance/launch-colors';
 
 import { introEyeKeyframes } from '~/web/pwa/launch-intro';
 
+import { DEFAULT_LAUNCH_COLORS } from './launch-colors-schema';
 import { launchPage } from './launch-page';
 
 const page = launchPage(DEFAULT_LAUNCH_COLORS);

@@ -1,5 +1,4 @@
-import { FRAME_PAGE_PATH } from '@visor/shared/frame/frame';
-import { FRAME_COPY } from '@visor/shared/frame/frame-copy';
+import { FRAME_PAGE_PATH } from '@visor/frame-shared/wire/frame';
 import { useEffect, useState } from 'react';
 
 import { tabView } from './active/view';
@@ -13,6 +12,7 @@ import { useNightClock } from './idle/useNightClock';
 import { loadActive } from './lazy';
 import { isKiosk } from './stage';
 import { idleWait } from './time/schedule';
+import { FRAME_COPY } from './ui/copy';
 import { Dim } from './ui/Dim';
 import { Mascot } from './ui/Mascot';
 import { useModule } from './useModule';

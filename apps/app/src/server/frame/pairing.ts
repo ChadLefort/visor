@@ -1,7 +1,7 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 
-import { FRAME_LIMITS, FRAME_SETUP_VERSION } from '@visor/shared/frame/frame';
-import type { FrameDevice, FrameSetup, FrameSetupCreated } from '@visor/shared/frame/frame';
+import { FRAME_LIMITS, FRAME_SETUP_VERSION } from '@visor/frame-shared/wire/frame';
+import type { FrameDevice, FrameSetup, FrameSetupCreated } from '@visor/frame-shared/wire/frame';
 import { RequestError } from '@visor/shared/responses';
 import { plainFingerprint } from '@visor/shared/sharing/certificates';
 import * as z from 'zod';

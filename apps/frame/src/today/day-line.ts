@@ -1,5 +1,5 @@
-import type { FrameToday } from '@visor/shared/frame/frame';
-import { hitTimelineBlock } from '@visor/shared/frame/frame-cards';
+import { hitTimelineBlock } from '@visor/frame-shared/layout/cards';
+import type { FrameToday } from '@visor/frame-shared/wire/frame';
 
 import { hourText } from '../weather/forecast';
 import { todaysEvents } from './agenda';

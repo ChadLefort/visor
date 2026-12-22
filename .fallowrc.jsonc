@@ -142,7 +142,7 @@
     },
     { "file": "packages/cli-shared/src/features/ai-usage/json.ts", "exports": ["queryUsageJson"] },
     {
-      "file": "packages/shared/src/jira/jira-issues.ts",
+      "file": "apps/app/src/server/jira/jira-issues.ts",
       "exports": ["parseJiraIssue", "parseJiraIssueDetail"],
     },
     {
@@ -377,9 +377,9 @@
       "**/*.visual.ts",
       "**/*.browser.ts",
       // Generated from Lucide by tooling/frame-icons.ts, so their repeats can't be merged by hand.
-      "packages/shared/src/frame/frame-glyphs.ts",
-      "packages/shared/src/frame/frame-icons.ts",
-      "packages/shared/src/frame/frame-weather-glyphs.ts",
+      "apps/frame/src/ui/glyphs.ts",
+      "packages/frame-shared/src/icons/icons.ts",
+      "packages/frame-shared/src/weather/glyphs.ts",
     ],
   },
   "health": {

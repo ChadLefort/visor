@@ -1,4 +1,4 @@
-import { FrameChatSchema } from '@visor/shared/frame/frame';
+import { FrameChatSchema } from '@visor/frame-shared/wire/frame';
 import { FrameChatAskSchema, LINK_FRAME_CHAT_PATH } from '@visor/shared/link/link';
 import { parseRequest, RequestError } from '@visor/shared/responses';
 

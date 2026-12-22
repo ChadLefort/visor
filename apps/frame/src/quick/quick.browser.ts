@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { FrameBrightnessSchema } from '@visor/shared/frame/frame';
+import { FrameBrightnessSchema } from '@visor/frame-shared/wire/frame';
 
 import { expect, FRAME_SCREEN, photoShown, test } from '../testing/frame.fixture';
 import type { FrameServer } from '../testing/server.fixture';

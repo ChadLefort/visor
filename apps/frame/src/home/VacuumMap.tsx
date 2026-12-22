@@ -1,10 +1,10 @@
-import type { FrameHomeCall } from '@visor/shared/frame/frame';
-import type { FrameVacuumMap } from '@visor/shared/frame/frame-vacuum';
-import type { FrameVacuumPhase } from '@visor/shared/frame/frame-vacuum-text';
+import type { FrameVacuumMap } from '@visor/frame-shared/devices/vacuum';
+import type { FrameHomeCall } from '@visor/frame-shared/wire/frame';
 import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent, ReactNode } from 'react';
 
 import { Robot } from './Robot';
+import type { FrameVacuumPhase } from './vacuum-text';
 
 type Shapes = {
   walls: string;

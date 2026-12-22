@@ -1,4 +1,4 @@
-import type { FrameTheme } from '@visor/shared/frame/frame';
+import type { FrameTheme } from '@visor/frame-shared/wire/frame';
 
 import { derivedTokens } from './derived';
 

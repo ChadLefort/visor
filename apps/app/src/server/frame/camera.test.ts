@@ -1,7 +1,7 @@
 import { afterEach, expect, test, vi } from 'bun:test';
 
-import { FRAME_CAMERA_LIMITS } from '@visor/shared/frame/frame-camera';
-import type { FrameCameraEvent } from '@visor/shared/frame/frame-camera';
+import { FRAME_CAMERA_LIMITS } from '@visor/frame-shared/wire/camera';
+import type { FrameCameraEvent } from '@visor/frame-shared/wire/camera';
 
 import { createFrameCameras } from './camera';
 

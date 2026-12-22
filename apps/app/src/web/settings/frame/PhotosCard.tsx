@@ -4,8 +4,12 @@ import {
   FRAME_PHOTO_SECONDS,
   FRAME_RECENT_PHOTOS,
   FRAME_RECENT_PHOTOS_NAME,
-} from '@visor/shared/frame/frame';
-import type { FrameAlbum, FramePhotoSource, FrameSettingsView } from '@visor/shared/frame/frame';
+} from '@visor/frame-shared/wire/frame';
+import type {
+  FrameAlbum,
+  FramePhotoSource,
+  FrameSettingsView,
+} from '@visor/frame-shared/wire/frame';
 import { errorText } from '@visor/ui/api';
 import { Input } from '@visor/ui/controls/controls';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';

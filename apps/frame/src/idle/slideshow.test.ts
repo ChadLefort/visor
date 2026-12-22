@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'bun:test';
 
-import { FRAME_SLIDESHOW } from '@visor/shared/frame/frame';
+import { FRAME_SLIDESHOW } from '@visor/frame-shared/wire/frame';
 
 import { settle } from '../testing/settle.fixture';
 import type { Focus } from './photo-fit';

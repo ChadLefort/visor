@@ -1,6 +1,4 @@
-import { FRAME_IDLE_AFTER_DEFAULT } from '@visor/shared/frame/frame';
-import type { FrameEntityCatalog, FrameSettingsView } from '@visor/shared/frame/frame';
-import { CHIPS_CELL } from '@visor/shared/frame/frame-cards';
+import { CHIPS_CELL } from '@visor/frame-shared/layout/cards';
 import {
   CARD_LABELS,
   cardName,
@@ -10,8 +8,10 @@ import {
   screenCards,
   showingText,
   tabAreas,
-} from '@visor/shared/frame/frame-editor';
-import { centerOffset, tabCards } from '@visor/shared/frame/frame-layout';
+} from '@visor/frame-shared/layout/editor';
+import { centerOffset, tabCards } from '@visor/frame-shared/layout/layout';
+import { FRAME_IDLE_AFTER_DEFAULT } from '@visor/frame-shared/wire/frame';
+import type { FrameEntityCatalog, FrameSettingsView } from '@visor/frame-shared/wire/frame';
 import type { FC } from 'react';
 
 import { CardFace } from './CardFace';

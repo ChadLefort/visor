@@ -1,5 +1,4 @@
-import type { FrameForecast } from '@visor/shared/frame/frame';
-import { nextHours } from '@visor/shared/frame/frame-forecast';
+import type { FrameForecast } from '@visor/frame-shared/wire/frame';
 
 import { DetailHeader } from '../home/DetailHeader';
 import { useMinute } from '../time/clock';
@@ -7,6 +6,7 @@ import { conditionLabel, degrees, weatherSummary } from '../today/weather';
 import { Icon } from '../ui/Icon';
 import { nowFoot, readings } from './forecast';
 import { DayRows, HourGrid, SunLines } from './ForecastRows';
+import { nextHours } from './hours';
 import { Condition, NoWeather } from './NowPanel';
 import { useForecast } from './useForecast';
 

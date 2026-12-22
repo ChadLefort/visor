@@ -1,12 +1,12 @@
-import { FRAME_CHAT } from '@visor/shared/frame/frame';
-import type { FrameChat } from '@visor/shared/frame/frame';
-import { FRAME_COPY } from '@visor/shared/frame/frame-copy';
+import { FRAME_CHAT } from '@visor/frame-shared/wire/frame';
+import type { FrameChat } from '@visor/frame-shared/wire/frame';
 import { useEffect, useRef, useState } from 'react';
 
 import { FrameRequestError } from '../data/api';
 import { fetchChat, listenForChat, stopListening } from '../data/details-api';
 import { showNotice, useFrame } from '../data/store';
 import { DetailHeader } from '../home/DetailHeader';
+import { FRAME_COPY } from '../ui/copy';
 import { Icon } from '../ui/Icon';
 import { Mascot } from '../ui/Mascot';
 import { InstanceBadge } from './InstanceBadge';

@@ -1,10 +1,6 @@
 import { getLogger } from '@logtape/logtape';
-import { FRAME_QUIET_MS } from '@visor/shared/frame/frame-camera';
-import type {
-  FrameCameraInfo,
-  FrameCameraToday,
-  FrameRing,
-} from '@visor/shared/frame/frame-camera';
+import { FRAME_QUIET_MS } from '@visor/frame-shared/wire/camera';
+import type { FrameCameraInfo, FrameCameraToday, FrameRing } from '@visor/frame-shared/wire/camera';
 import * as z from 'zod/mini';
 
 import type { HomeAssistantLive, LiveChange, LiveEntity } from '../live';

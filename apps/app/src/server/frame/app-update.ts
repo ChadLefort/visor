@@ -1,9 +1,5 @@
-import { frameUpdateRefusal } from '@visor/shared/frame/frame-update';
-import type {
-  FrameApp,
-  FrameUpdatePush,
-  FrameUpdateReport,
-} from '@visor/shared/frame/frame-update';
+import { frameUpdateRefusal } from '@visor/frame-shared/wire/update';
+import type { FrameApp, FrameUpdatePush, FrameUpdateReport } from '@visor/frame-shared/wire/update';
 import { RequestError } from '@visor/shared/responses';
 
 import { securityHeaders } from '~/lib/http/response.server';

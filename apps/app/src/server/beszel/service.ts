@@ -1,6 +1,6 @@
 import { getLogger } from '@logtape/logtape';
-import { FRAME_SYSTEMS_MAX, NO_FRAME_SERVERS } from '@visor/shared/frame/frame-servers';
-import type { FrameServers } from '@visor/shared/frame/frame-servers';
+import { FRAME_SYSTEMS_MAX, NO_FRAME_SERVERS } from '@visor/frame-shared/wire/servers';
+import type { FrameServers } from '@visor/frame-shared/wire/servers';
 import { BESZEL_POLL_MS, serverAlerts, serverNotices } from '@visor/shared/integrations/beszel';
 import type {
   BeszelSettingsView,

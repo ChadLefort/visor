@@ -1,3 +1,5 @@
+import type { FrameIconName } from '@visor/frame-shared/icons/icons';
+import { pinnedEntities, tabCards, tidyLayout } from '@visor/frame-shared/layout/layout';
 import {
   DEFAULT_FRAME_LAYOUT,
   FRAME_BRIGHTNESS_DEFAULT,
@@ -7,7 +9,7 @@ import {
   FrameLayoutSchema,
   FrameNightSchema,
   FramePhotoSourceSchema,
-} from '@visor/shared/frame/frame';
+} from '@visor/frame-shared/wire/frame';
 import type {
   FrameBrightness,
   FrameCard,
@@ -16,9 +18,7 @@ import type {
   FramePhotoOrder,
   FramePhotoSource,
   FrameSettingsUpdate,
-} from '@visor/shared/frame/frame';
-import type { FrameIconName } from '@visor/shared/frame/frame-icons';
-import { pinnedEntities, tabCards, tidyLayout } from '@visor/shared/frame/frame-layout';
+} from '@visor/frame-shared/wire/frame';
 import { RequestError } from '@visor/shared/responses';
 import * as z from 'zod';
 import * as mini from 'zod/mini';

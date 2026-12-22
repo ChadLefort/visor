@@ -1,4 +1,4 @@
-import type { FrameEntity } from '@visor/shared/frame/frame';
+import type { FrameEntity } from '@visor/frame-shared/wire/frame';
 
 export const powerText = ({ value, unit }: NonNullable<FrameEntity['power']>) =>
   unit === 'W' && Math.abs(value) >= 1000

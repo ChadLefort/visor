@@ -1,4 +1,4 @@
-import type { FrameHomeCall } from '@visor/shared/frame/frame';
+import type { FrameHomeCall } from '@visor/frame-shared/wire/frame';
 
 export const MEDIA_POSITION_CASES: readonly {
   name: string;

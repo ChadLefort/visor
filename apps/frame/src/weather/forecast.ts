@@ -1,15 +1,9 @@
-import type { FrameForecast } from '@visor/shared/frame/frame';
-import {
-  measureText,
-  uvText,
-  weekRange,
-  weekShare,
-  windText,
-} from '@visor/shared/frame/frame-forecast';
+import type { FrameForecast } from '@visor/frame-shared/wire/frame';
 
 import { clock, fromKey, localDateKey, shortWeekday } from '../time/format';
 import { degrees } from '../today/weather';
 import type { IconName } from '../ui/Icon';
+import { measureText, uvText, weekRange, weekShare, windText } from './hours';
 
 type Day = FrameForecast['daily'][number];
 

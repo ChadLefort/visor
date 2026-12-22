@@ -1,4 +1,4 @@
-import { activeStep } from '@visor/shared/frame/frame-lights';
+import { activeStep } from '@visor/frame-shared/devices/lights';
 
 export const StepMarks = ({ steps, axis }: { steps: readonly number[]; axis: 'x' | 'y' }) =>
   steps.map((step) => (

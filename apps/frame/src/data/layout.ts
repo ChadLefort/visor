@@ -1,6 +1,11 @@
-import { DEFAULT_FRAME_LAYOUT } from '@visor/shared/frame/frame';
-import type { FrameCard, FrameEntity, FrameHome, FrameLayout } from '@visor/shared/frame/frame';
-import type { FrameCameras } from '@visor/shared/frame/frame-camera';
+import type { FrameCameras } from '@visor/frame-shared/wire/camera';
+import { DEFAULT_FRAME_LAYOUT } from '@visor/frame-shared/wire/frame';
+import type {
+  FrameCard,
+  FrameEntity,
+  FrameHome,
+  FrameLayout,
+} from '@visor/frame-shared/wire/frame';
 import type { GridBox } from '@visor/shared/grid/grid';
 import type { CSSProperties } from 'react';
 

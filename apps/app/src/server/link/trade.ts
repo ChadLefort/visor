@@ -3,8 +3,8 @@ import { rename, rm } from 'node:fs/promises';
 import { rootCertificates } from 'node:tls';
 
 import { getLogger } from '@logtape/logtape';
+import type { FrameChat } from '@visor/frame-shared/wire/frame';
 import { BoundedBodyError, pumpBounded, readBoundedJson } from '@visor/shared/bounded-body';
-import type { FrameChat } from '@visor/shared/frame/frame';
 import { LINK_SYNC_PATH, LINK_VERSION } from '@visor/shared/link/link';
 import type { LinkedItems, LinkMember } from '@visor/shared/link/link';
 import { RequestError } from '@visor/shared/responses';

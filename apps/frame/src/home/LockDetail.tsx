@@ -1,7 +1,7 @@
-import type { FrameEntity } from '@visor/shared/frame/frame';
-import { FRAME_COPY } from '@visor/shared/frame/frame-copy';
-import { humanize } from '@visor/shared/frame/frame-entity-text';
+import { humanize } from '@visor/frame-shared/devices/entity-text';
+import type { FrameEntity } from '@visor/frame-shared/wire/frame';
 
+import { FRAME_COPY } from '../ui/copy';
 import { Icon } from '../ui/Icon';
 import { DetailHeader } from './DetailHeader';
 import { lockCall, unavailable } from './entity';

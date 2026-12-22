@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from 'bun:test';
 
-import type { FrameChat } from '@visor/shared/frame/frame';
+import type { FrameChat } from '@visor/frame-shared/wire/frame';
 import {
   LINK_ACCEPT_PATH,
   LINK_BACKEND_PATH,

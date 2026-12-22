@@ -1,5 +1,7 @@
 import { join, normalize } from 'node:path';
 
+import type { FrameVacuumUpkeep } from '@visor/frame-shared/devices/vacuum';
+import { asksFirst, confirmPrompt } from '@visor/frame-shared/wire/confirm';
 import {
   FRAME_API_PATH,
   FRAME_COOKIE,
@@ -8,15 +10,13 @@ import {
   FrameHomeCallSchema,
   FramePairSchema,
   FramePhotoChoiceSchema,
-} from '@visor/shared/frame/frame';
+} from '@visor/frame-shared/wire/frame';
 import type {
   FrameHome,
   FrameHomeCall,
   FramePhotoChoices,
   FramePhotos,
-} from '@visor/shared/frame/frame';
-import { asksFirst, confirmPrompt } from '@visor/shared/frame/frame-confirm';
-import type { FrameVacuumUpkeep } from '@visor/shared/frame/frame-vacuum';
+} from '@visor/frame-shared/wire/frame';
 import { FRAME_OWNER_COOKIE } from '@visor/testing/frame/frame-shots';
 
 import { createFakeRelay, ringEvent } from '../camera/relay.fixture';

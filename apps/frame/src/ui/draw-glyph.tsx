@@ -1,5 +1,5 @@
-import type { FrameIconElement } from '@visor/shared/frame/frame-icons';
-import type { FrameGlyphParts } from '@visor/shared/frame/frame-weather-glyphs';
+import type { FrameIconElement } from '@visor/frame-shared/icons/icons';
+import type { FrameGlyphParts } from '@visor/frame-shared/weather/glyphs';
 import { createElement } from 'react';
 
 // The shapes are fixed and never reorder, so their place is their key.

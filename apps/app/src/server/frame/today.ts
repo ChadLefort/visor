@@ -1,10 +1,15 @@
+import { FRAME_LIMITS } from '@visor/frame-shared/wire/frame';
+import type {
+  FrameInstance,
+  FrameNeed,
+  FrameToday,
+  FrameWeather,
+} from '@visor/frame-shared/wire/frame';
 import { descriptionFormat, richTextPlain } from '@visor/shared/calendar/rich-text';
 import type { RichTextFormat } from '@visor/shared/calendar/rich-text';
 import { isArchived } from '@visor/shared/chats/archive';
 import { isChat, needsOwner, stageNameOf } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
-import { FRAME_LIMITS } from '@visor/shared/frame/frame';
-import type { FrameInstance, FrameNeed, FrameToday, FrameWeather } from '@visor/shared/frame/frame';
 import { conversationsOf } from '@visor/shared/home/dashboard';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira/jira-panel';

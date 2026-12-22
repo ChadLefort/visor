@@ -1,10 +1,10 @@
-import { FRAME_PAGE_PATH } from '@visor/shared/frame/frame';
-import { FrameCameraEntitySchema, FrameCameraEvents } from '@visor/shared/frame/frame-camera';
+import { FrameCameraEntitySchema, FrameCameraEvents } from '@visor/frame-shared/wire/camera';
 import type {
   FrameCameraCandidate,
   FrameCameraClosed,
   FrameCameraEvent,
-} from '@visor/shared/frame/frame-camera';
+} from '@visor/frame-shared/wire/camera';
+import { FRAME_PAGE_PATH } from '@visor/frame-shared/wire/frame';
 import type * as z from 'zod/mini';
 
 const CAMERA_PAGE_PATH = `${FRAME_PAGE_PATH}camera/`;

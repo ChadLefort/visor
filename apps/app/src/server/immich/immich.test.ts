@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 import { configure, getConfig } from '@logtape/logtape';
 import type { LogRecord } from '@logtape/logtape';
-import { FRAME_LIMITS, FRAME_RECENT_PHOTOS } from '@visor/shared/frame/frame';
+import { FRAME_LIMITS, FRAME_RECENT_PHOTOS } from '@visor/frame-shared/wire/frame';
 
 import { createMemorySecretRows } from '~/server/database/secret-rows';
 import { encodePng, paint } from '~/server/images/png.fixture';

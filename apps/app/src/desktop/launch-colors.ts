@@ -1,8 +1,9 @@
 import { join } from 'node:path';
 
-import { DEFAULT_LAUNCH_COLORS, LaunchColorsSchema } from '@visor/shared/appearance/launch-colors';
-import type { LaunchColors } from '@visor/shared/appearance/launch-colors';
 import { writeFileAtomic } from '@visor/shared/files/write-atomic.node';
+
+import { DEFAULT_LAUNCH_COLORS, LaunchColorsSchema } from './launch-colors-schema';
+import type { LaunchColors } from './launch-colors-schema';
 
 const FILE = 'desktop-launch.json';
 

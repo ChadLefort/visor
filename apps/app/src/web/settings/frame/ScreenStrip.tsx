@@ -1,5 +1,3 @@
-import { FRAME_IDLE_AFTER_DEFAULT, FRAME_PAGES_MAX } from '@visor/shared/frame/frame';
-import type { FrameLayout, FrameNight, FrameScreen } from '@visor/shared/frame/frame';
 import {
   addPage,
   clockLabel,
@@ -7,7 +5,9 @@ import {
   idleLabel,
   moveTabs,
   NIGHT_SCREEN,
-} from '@visor/shared/frame/frame-editor';
+} from '@visor/frame-shared/layout/editor';
+import { FRAME_IDLE_AFTER_DEFAULT, FRAME_PAGES_MAX } from '@visor/frame-shared/wire/frame';
+import type { FrameLayout, FrameNight, FrameScreen } from '@visor/frame-shared/wire/frame';
 import { GripVertical, Image, Moon, Plus } from 'lucide-react';
 import type { FC, ReactNode } from 'react';
 import {

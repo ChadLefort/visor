@@ -1,15 +1,6 @@
-import type { FrameEntity } from '@visor/shared/frame/frame';
-import { momentText } from '@visor/shared/frame/frame-format';
-import type { FrameVacuumPart, FrameVacuumUpkeep } from '@visor/shared/frame/frame-vacuum';
-import {
-  factText,
-  factWants,
-  hoursSpan,
-  lengthText,
-  partDue,
-  partText,
-  totalText,
-} from '@visor/shared/frame/frame-vacuum-text';
+import { momentText } from '@visor/frame-shared/devices/format';
+import type { FrameVacuumPart, FrameVacuumUpkeep } from '@visor/frame-shared/devices/vacuum';
+import type { FrameEntity } from '@visor/frame-shared/wire/frame';
 import type { ReactNode } from 'react';
 
 import { useRead } from '../data/useRead';
@@ -23,6 +14,15 @@ import { fetchVacuumUpkeep } from './upkeep';
 import { useHeld } from './useHeld';
 import { switchCall, useHomeCall } from './useHomeCall';
 import { useThrottled } from './useThrottled';
+import {
+  factText,
+  factWants,
+  hoursSpan,
+  lengthText,
+  partDue,
+  partText,
+  totalText,
+} from './vacuum-text';
 
 import './upkeep.css';
 

@@ -1,12 +1,12 @@
-import type { FrameCard } from '@visor/shared/frame/frame';
-import { busyRows } from '@visor/shared/frame/frame-cards';
-import type { CardSize } from '@visor/shared/frame/frame-cards';
-import { FRAME_COPY } from '@visor/shared/frame/frame-copy';
-import type { FrameServer } from '@visor/shared/frame/frame-servers';
+import { busyRows } from '@visor/frame-shared/layout/cards';
+import type { CardSize } from '@visor/frame-shared/layout/cards';
+import type { FrameCard } from '@visor/frame-shared/wire/frame';
+import type { FrameServer } from '@visor/frame-shared/wire/servers';
 import { formatPercent, formatUsage, statusText } from '@visor/shared/integrations/beszel-format';
 import { useId } from 'react';
 
 import type { CardLabel, CardOpens } from '../today/TodayTab';
+import { FRAME_COPY } from '../ui/copy';
 import { OwnerIcon } from '../ui/OwnerIcon';
 import { serverFoot } from './foot';
 import { Meter } from './Meter';

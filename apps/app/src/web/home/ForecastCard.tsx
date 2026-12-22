@@ -1,4 +1,4 @@
-import { cardBox, hoursShown } from '@visor/shared/frame/frame-cards';
+import { cardBox, hoursShown } from '@visor/frame-shared/layout/cards';
 import type { HomeWeatherShows } from '@visor/shared/home/home-cards';
 import type { FC, ReactNode } from 'react';
 

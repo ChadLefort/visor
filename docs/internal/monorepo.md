@@ -23,16 +23,17 @@ Visor is a single Bun workspace with one lockfile and root-level checks. `apps/`
 
 Packages export TypeScript source directly with no build step.
 
-| Package                                                          | Contents                                                                             | May import                     |
-| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------ |
-| [`@visor/shared`](../../packages/shared/README.md)               | Client/server types, schemas, and rules (no React)                                   | npm only                       |
-| [`@visor/antigravity`](antigravity.md)                           | Antigravity ACP agent relay, session runner, and turn tool (no React)                | shared                         |
-| [`@visor/brand`](../../packages/brand/README.md)                 | the mascot, palette, wordmark, and brand asset renderers (no React)                  | shared, antigravity            |
-| [`@visor/ui`](../../packages/ui/README.md)                       | Controls, overlays, commands, keymap, Vim, themes, styles, API helpers ([UI](ui.md)) | shared, antigravity, brand     |
-| [`@visor/testing`](../../packages/testing/README.md)             | Shared test utilities (tests and test tooling only)                                  | shared, antigravity, brand, ui |
-| [`@visor/editor`](../../packages/editor/README.md)               | In-app editor and Code view                                                          | shared, antigravity, brand, ui |
-| [`@visor/design-system`](../../packages/design-system/README.md) | Tokens, brand book, guidelines, and logos (readable anywhere)                        | nothing (tooling: shared, ui)  |
-| `@visor/app`                                                     | Everything else                                                                      | all of the above               |
+| Package                                                          | Contents                                                                                   | May import                     |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------ |
+| [`@visor/shared`](../../packages/shared/README.md)               | Client/server types, schemas, and rules (no React)                                         | npm only                       |
+| [`@visor/frame-shared`](../../packages/frame-shared/README.md)   | What the server, web settings, iPhone app and the wall frame's clients agree on (no React) | shared                         |
+| [`@visor/antigravity`](antigravity.md)                           | Antigravity ACP agent relay, session runner, and turn tool (no React)                      | shared                         |
+| [`@visor/brand`](../../packages/brand/README.md)                 | the mascot, palette, wordmark, and brand asset renderers (no React)                        | shared, antigravity            |
+| [`@visor/ui`](../../packages/ui/README.md)                       | Controls, overlays, commands, keymap, Vim, themes, styles, API helpers ([UI](ui.md))       | shared, antigravity, brand     |
+| [`@visor/testing`](../../packages/testing/README.md)             | Shared test utilities (tests and test tooling only)                                        | shared, antigravity, brand, ui |
+| [`@visor/editor`](../../packages/editor/README.md)               | In-app editor and Code view                                                                | shared, antigravity, brand, ui |
+| [`@visor/design-system`](../../packages/design-system/README.md) | Tokens, brand book, guidelines, and logos (readable anywhere)                              | nothing (tooling: shared, ui)  |
+| `@visor/app`                                                     | Everything else                                                                            | all of the above               |
 
 - `tooling/lint/package-boundaries.test.ts` enforces this table, blocks package imports into `apps/app/src/`, checks declared npm deps, and blocks shipping code from importing `@visor/testing`.
 - Export only cross-package entrypoints in `package.json`; use relative imports internally. `@visor/editor` exposes internal test helpers to app tests via one `testing/*` export.

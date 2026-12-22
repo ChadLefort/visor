@@ -220,7 +220,7 @@ it("runs the frame's Kotlin tests when its Android project or what Gradle genera
     { name: 'kotlin', args: [], script: 'frame:test:kotlin' },
   ]);
   expect(kotlin(['apps/frame/build/kotlin-tests.ts'])).toHaveLength(1);
-  expect(kotlin(['packages/shared/src/frame/frame-lights.ts'])).toHaveLength(1);
+  expect(kotlin(['packages/frame-shared/src/devices/lights.ts'])).toHaveLength(1);
   expect(kotlin(['packages/shared/src/sharing/certificates.ts'])).toHaveLength(1);
   expect(kotlin(['packages/design-system/tokens.json'])).toHaveLength(1);
   expect(kotlin(['apps/frame/src/today/qr-cases.ts'])).toHaveLength(1);
@@ -408,7 +408,7 @@ it("runs a whole app's tests when the app or any package changed", async () => {
   expect(started(['apps/app/src/web/Thing.tsx'])).toEqual([
     'apps/app/src/build/auth-startup.test.ts',
   ]);
-  expect(started(['packages/shared/src/frame/frame.ts'])).toEqual([
+  expect(started(['packages/frame-shared/src/wire/frame.ts'])).toEqual([
     'apps/app/src/build/auth-startup.test.ts',
   ]);
   expect(started(['apps/frame/src/frame.ts'])).toEqual([]);

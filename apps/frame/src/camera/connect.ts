@@ -1,9 +1,6 @@
-import { framePath } from '@visor/shared/frame/frame';
-import {
-  FrameCameraConfigSchema,
-  FrameCameraStartedSchema,
-} from '@visor/shared/frame/frame-camera';
-import type { FrameCameraCandidate, FrameCameraConfig } from '@visor/shared/frame/frame-camera';
+import { FrameCameraConfigSchema, FrameCameraStartedSchema } from '@visor/frame-shared/wire/camera';
+import type { FrameCameraCandidate, FrameCameraConfig } from '@visor/frame-shared/wire/camera';
+import { framePath } from '@visor/frame-shared/wire/frame';
 
 import { post, request, send, sendJson } from '../data/api';
 import {

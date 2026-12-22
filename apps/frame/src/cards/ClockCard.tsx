@@ -1,5 +1,5 @@
-import type { CardSize } from '@visor/shared/frame/frame-cards';
-import { clockText } from '@visor/shared/frame/frame-format';
+import { clockText } from '@visor/frame-shared/devices/format';
+import type { CardSize } from '@visor/frame-shared/layout/cards';
 
 import { useMinute } from '../time/clock';
 import { dateText, shortDateText } from '../time/format';

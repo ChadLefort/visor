@@ -1,7 +1,7 @@
 import { hostname as machineName } from 'node:os';
 
 import { getLogger } from '@logtape/logtape';
-import type { FrameAuthorities } from '@visor/shared/frame/frame-authorities';
+import type { FrameAuthorities } from '@visor/frame-shared/wire/authorities';
 import { instanceColor } from '@visor/shared/link/instances';
 import { RequestError } from '@visor/shared/responses';
 import { plainFingerprint } from '@visor/shared/sharing/certificates';

@@ -2,12 +2,12 @@ import { getLogger } from '@logtape/logtape';
 import {
   FrameCameraCandidateSchema,
   FrameCameraConfigSchema,
-} from '@visor/shared/frame/frame-camera';
+} from '@visor/frame-shared/wire/camera';
 import type {
   FrameCameraCandidate,
   FrameCameraConfig,
   FrameCameraEvent,
-} from '@visor/shared/frame/frame-camera';
+} from '@visor/frame-shared/wire/camera';
 import { RequestError } from '@visor/shared/responses';
 import * as z from 'zod/mini';
 

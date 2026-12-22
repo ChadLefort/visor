@@ -1,11 +1,11 @@
-import { FRAME_IDLE_KINDS } from '@visor/shared/frame/frame';
+import { CARD_LIBRARY, NIGHT_SCREEN } from '@visor/frame-shared/layout/editor';
+import { FRAME_IDLE_KINDS } from '@visor/frame-shared/wire/frame';
 import type {
   FrameCard,
   FrameCardKind,
   FrameEntityCatalog,
   FrameEntityOption,
-} from '@visor/shared/frame/frame';
-import { CARD_LIBRARY, NIGHT_SCREEN } from '@visor/shared/frame/frame-editor';
+} from '@visor/frame-shared/wire/frame';
 import { Input } from '@visor/ui/controls/controls';
 import { Check, ChevronDown, Plus, Search, X } from 'lucide-react';
 import { useState } from 'react';

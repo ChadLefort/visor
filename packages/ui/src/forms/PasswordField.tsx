@@ -1,4 +1,3 @@
-import { scorePassword } from '@visor/shared/auth/password-strength';
 import { Eye, EyeOff } from 'lucide-react';
 import { useState } from 'react';
 import type { FC, ReactNode, Ref } from 'react';
@@ -7,6 +6,7 @@ import type { InputProps, TextFieldProps } from 'react-aria-components';
 
 import { Input, ToggleIconButton } from '../controls/controls';
 import { SegmentedMeter } from '../feedback/SegmentedBar';
+import { scorePassword } from './password-strength';
 
 type PasswordInputProps = Omit<InputProps, 'type'> & {
   ref?: Ref<HTMLInputElement>;

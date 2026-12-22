@@ -1,13 +1,18 @@
 import { getLogger } from '@logtape/logtape';
-import type { CalendarView } from '@visor/shared/calendar/calendar-view';
-import { ARCHIVED_KEYS_MAX } from '@visor/shared/chats/archive';
-import type { Ticket } from '@visor/shared/chats/ticket';
-import type { Message } from '@visor/shared/chats/transcript';
+import type { FrameVacuumMap, FrameVacuumUpkeep } from '@visor/frame-shared/devices/vacuum';
+import type { FrameIconName } from '@visor/frame-shared/icons/icons';
+import type { FrameAuthorities } from '@visor/frame-shared/wire/authorities';
+import type { FrameCameraChange, FrameRing } from '@visor/frame-shared/wire/camera';
+import type {
+  FrameMediaQueue,
+  FrameSensorDays,
+  FrameSensorHistory,
+} from '@visor/frame-shared/wire/devices';
 import {
   FRAME_ALBUMS_MAX,
   FRAME_LIMITS,
   FRAME_RECENT_PHOTOS_NAME,
-} from '@visor/shared/frame/frame';
+} from '@visor/frame-shared/wire/frame';
 import type {
   FrameAlbum,
   FrameBrightness,
@@ -28,18 +33,13 @@ import type {
   FrameTheme,
   FrameVoice,
   FrameWeather,
-} from '@visor/shared/frame/frame';
-import type { FrameAuthorities } from '@visor/shared/frame/frame-authorities';
-import type { FrameCameraChange, FrameRing } from '@visor/shared/frame/frame-camera';
-import type {
-  FrameMediaQueue,
-  FrameSensorDays,
-  FrameSensorHistory,
-} from '@visor/shared/frame/frame-devices';
-import type { FrameIconName } from '@visor/shared/frame/frame-icons';
-import { NO_FRAME_SERVERS } from '@visor/shared/frame/frame-servers';
-import type { FrameServers } from '@visor/shared/frame/frame-servers';
-import type { FrameVacuumMap, FrameVacuumUpkeep } from '@visor/shared/frame/frame-vacuum';
+} from '@visor/frame-shared/wire/frame';
+import { NO_FRAME_SERVERS } from '@visor/frame-shared/wire/servers';
+import type { FrameServers } from '@visor/frame-shared/wire/servers';
+import type { CalendarView } from '@visor/shared/calendar/calendar-view';
+import { ARCHIVED_KEYS_MAX } from '@visor/shared/chats/archive';
+import type { Ticket } from '@visor/shared/chats/ticket';
+import type { Message } from '@visor/shared/chats/transcript';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { LinkMember } from '@visor/shared/link/link';
 import { dayOf, dayStart } from '@visor/shared/needs-you/needs-you-calendar';

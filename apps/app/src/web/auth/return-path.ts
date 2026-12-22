@@ -1,4 +1,4 @@
-import { FRAME_PAGE_PATH } from '@visor/shared/frame/frame';
+import { FRAME_PAGE_PATH } from '@visor/frame-shared/wire/frame';
 import { isAppPage } from '@visor/shared/navigation/app-page';
 
 /**

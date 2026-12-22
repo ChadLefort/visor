@@ -49,7 +49,13 @@ val generateFrameSources = tasks.register<GenerateFrameSources>("generateFrameSo
     "tools/generate.ts",
     repo.resolve("bun.lock"),
     repo.resolve("packages/design-system/tokens.json"),
-    listOf("packages/brand/src", "packages/shared/src", "apps/frame/build", "apps/frame/src").map {
+    listOf(
+      "packages/brand/src",
+      "packages/shared/src",
+      "packages/frame-shared/src",
+      "apps/frame/build",
+      "apps/frame/src",
+    ).map {
       fileTree(repo.resolve(it)) { exclude("**/*.test.ts", "**/*.test.tsx") }
     },
   )

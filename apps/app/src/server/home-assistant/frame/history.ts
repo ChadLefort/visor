@@ -1,8 +1,8 @@
 import { getLogger } from '@logtape/logtape';
-import { FRAME_HISTORY, FRAME_LIMITS } from '@visor/shared/frame/frame';
-import type { FrameHistory } from '@visor/shared/frame/frame';
-import { FRAME_SENSOR_RANGES } from '@visor/shared/frame/frame-devices';
-import type { FrameSensorDays, FrameSensorHistory } from '@visor/shared/frame/frame-devices';
+import { FRAME_SENSOR_RANGES } from '@visor/frame-shared/wire/devices';
+import type { FrameSensorDays, FrameSensorHistory } from '@visor/frame-shared/wire/devices';
+import { FRAME_HISTORY, FRAME_LIMITS } from '@visor/frame-shared/wire/frame';
+import type { FrameHistory } from '@visor/frame-shared/wire/frame';
 import * as z from 'zod/mini';
 
 import type { HomeAssistantLive, LiveChange, LiveEntity } from '../live';

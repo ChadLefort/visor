@@ -1,6 +1,6 @@
-import type { FrameEntity } from '@visor/shared/frame/frame';
-import { climateStatus } from '@visor/shared/frame/frame-entity-text';
-import type { FrameIconName } from '@visor/shared/frame/frame-icons';
+import { climateStatus } from '@visor/frame-shared/devices/entity-text';
+import type { FrameIconName } from '@visor/frame-shared/icons/icons';
+import type { FrameEntity } from '@visor/frame-shared/wire/frame';
 
 import type { View } from '../active/view';
 import { CardIcon } from '../ui/OwnerIcon';

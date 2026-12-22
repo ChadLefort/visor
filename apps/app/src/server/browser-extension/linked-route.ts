@@ -7,13 +7,13 @@ import {
   LINK_EXTENSION_CONTROL_EXECUTE,
   LINK_EXTENSION_CONTROL_LIST,
 } from '@visor/shared/browser/browser-extension-control';
-import { EXTENSION_LINK_OPERATIONS } from '@visor/shared/browser/browser-extension-linked';
 import { Hono } from 'hono';
 
 import { noQuery } from '~/lib/http/middleware.server';
 import { linked } from '~/server/link/middleware';
 import type { LinkedEnv } from '~/server/link/middleware';
 
+import { EXTENSION_LINK_OPERATIONS } from '../link/extension-operations';
 import { deliveryFailure } from './delivery-error';
 import { operationBody } from './route';
 import type { BrowserExtensionService } from './service';

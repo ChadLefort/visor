@@ -1,7 +1,7 @@
-import type { FrameCard } from '@visor/shared/frame/frame';
-import { cameraVariant } from '@visor/shared/frame/frame-cards';
-import type { CardSize } from '@visor/shared/frame/frame-cards';
-import { whenText } from '@visor/shared/frame/frame-format';
+import { whenText } from '@visor/frame-shared/devices/format';
+import { cameraVariant } from '@visor/frame-shared/layout/cards';
+import type { CardSize } from '@visor/frame-shared/layout/cards';
+import type { FrameCard } from '@visor/frame-shared/wire/frame';
 
 import type { View } from '../active/view';
 import { useCameraViews } from '../camera/lazy';

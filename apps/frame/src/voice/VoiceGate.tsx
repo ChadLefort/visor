@@ -1,4 +1,4 @@
-import { FRAME_GATES } from '@visor/shared/frame/frame';
+import { FRAME_GATES } from '@visor/frame-shared/wire/frame';
 import { useEffect, useState } from 'react';
 
 import { useFrame } from '../data/store';

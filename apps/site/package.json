@@ -20,6 +20,7 @@
     "@astrojs/react": "7.1.11",
     "@astrojs/starlight": "0.43.4",
     "@visor/brand": "workspace:*",
+    "@visor/frame-shared": "workspace:*",
     "@visor/shared": "workspace:*",
     "@visor/ui": "workspace:*",
     "astro": "7.5.3",

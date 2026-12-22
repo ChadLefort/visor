@@ -1,4 +1,4 @@
-import { FRAME_PHOTO_FOCUS, framePhotoCovers } from '@visor/shared/frame/frame';
+import { FRAME_PHOTO_FOCUS, framePhotoCovers } from '@visor/frame-shared/wire/frame';
 
 export type Size = { width: number; height: number };
 

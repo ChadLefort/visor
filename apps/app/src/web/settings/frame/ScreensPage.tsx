@@ -1,13 +1,4 @@
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
-import { FrameCardKindSchema } from '@visor/shared/frame/frame';
-import type {
-  FrameCard,
-  FrameCardKind,
-  FrameEntityCatalog,
-  FrameLayout,
-  FrameScreen,
-  FrameSettingsView,
-} from '@visor/shared/frame/frame';
 import {
   addCard,
   addTab,
@@ -20,8 +11,17 @@ import {
   screenCards,
   tabAreas,
   withCards,
-} from '@visor/shared/frame/frame-editor';
-import { packCards, tabCards } from '@visor/shared/frame/frame-layout';
+} from '@visor/frame-shared/layout/editor';
+import { packCards, tabCards } from '@visor/frame-shared/layout/layout';
+import { FrameCardKindSchema } from '@visor/frame-shared/wire/frame';
+import type {
+  FrameCard,
+  FrameCardKind,
+  FrameEntityCatalog,
+  FrameLayout,
+  FrameScreen,
+  FrameSettingsView,
+} from '@visor/frame-shared/wire/frame';
 import { errorText } from '@visor/ui/api';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { ChevronLeft } from 'lucide-react';

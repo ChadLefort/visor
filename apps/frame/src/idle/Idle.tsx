@@ -1,5 +1,5 @@
-import { frameNightOffset } from '@visor/shared/frame/frame';
-import { clockText, timeText } from '@visor/shared/frame/frame-format';
+import { clockText, timeText } from '@visor/frame-shared/devices/format';
+import { frameNightOffset } from '@visor/frame-shared/wire/frame';
 import { useRef } from 'react';
 import type { CSSProperties, PointerEvent } from 'react';
 

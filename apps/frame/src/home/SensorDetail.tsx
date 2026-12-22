@@ -1,7 +1,5 @@
-import type { FrameEntity } from '@visor/shared/frame/frame';
-import { FRAME_COPY } from '@visor/shared/frame/frame-copy';
-import { readingText } from '@visor/shared/frame/frame-format';
-import { sensorThresholds } from '@visor/shared/frame/frame-sensor-graph';
+import { readingText } from '@visor/frame-shared/devices/format';
+import type { FrameEntity } from '@visor/frame-shared/wire/frame';
 import { useId, useState } from 'react';
 
 import type { DetailKind } from '../active/view';
@@ -11,6 +9,7 @@ import { sparkPaths, thresholdGradient, thresholdTokenAt } from '../cards/graph'
 import { useFrame } from '../data/store';
 import { useMinute } from '../time/clock';
 import { degrees } from '../today/weather';
+import { FRAME_COPY } from '../ui/copy';
 import { Icon } from '../ui/Icon';
 import type { IconName } from '../ui/Icon';
 import { DetailHeader } from './DetailHeader';
@@ -24,6 +23,7 @@ import {
   sensorStats,
 } from './sensor';
 import type { SensorRange } from './sensor';
+import { sensorThresholds } from './sensor-graph';
 import { useAreaName } from './useAreaName';
 import { useSensorRange } from './useSensorRange';
 import type { RangeRead } from './useSensorRange';

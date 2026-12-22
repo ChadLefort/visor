@@ -1,10 +1,10 @@
 import { join, resolve } from 'node:path';
 import { crc32, deflateSync } from 'node:zlib';
 
+import { FramePhotoChoicesSchema } from '@visor/frame-shared/wire/frame';
 import { fixtureSheetEntities, fixtureTheme } from '@visor/frame/src/testing/sections.fixture';
 import { FIXTURE_CODE, startFrameServer } from '@visor/frame/src/testing/server.fixture';
 import type { FrameServer } from '@visor/frame/src/testing/server.fixture';
-import { FramePhotoChoicesSchema } from '@visor/shared/frame/frame';
 
 // oxlint-disable-next-line visor/comments -- adb reverse use and Android's missing SVG decoder
 /**

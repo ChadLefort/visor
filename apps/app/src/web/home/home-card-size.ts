@@ -1,4 +1,4 @@
-import type { CardSize } from '@visor/shared/frame/frame-cards';
+import type { CardSize } from '@visor/frame-shared/layout/cards';
 import { HOME_GRID } from '@visor/shared/home/home-cards';
 import { HOME_GAP, HOME_ROW, HOME_WIDEST } from '@visor/shared/layout/desktop-layout';
 import { coarsePointer } from '@visor/ui/responsive/media-query';

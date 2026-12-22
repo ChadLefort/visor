@@ -1,4 +1,4 @@
-import type { FrameIconName } from '@visor/shared/frame/frame-icons';
+import type { FrameIconName } from '@visor/frame-shared/icons/icons';
 import { useContext, useEffect, useRef } from 'react';
 
 import { DashboardShown } from '../active/shown';

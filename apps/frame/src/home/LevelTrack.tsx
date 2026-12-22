@@ -1,4 +1,4 @@
-import { dragLevel, shade, tapLevel, trackLevel } from '@visor/shared/frame/frame-lights';
+import { dragLevel, shade, tapLevel, trackLevel } from '@visor/frame-shared/devices/lights';
 import type { PointerEvent } from 'react';
 
 import { StepMarks } from './LevelSteps';

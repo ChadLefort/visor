@@ -2,7 +2,7 @@
 import { expect, it } from 'bun:test';
 
 import { screen, waitFor, within } from '@testing-library/react';
-import type { FrameSettingsView } from '@visor/shared/frame/frame';
+import type { FrameSettingsView } from '@visor/frame-shared/wire/frame';
 
 import { renderWebComponent } from '~/web/testing/render.fixture';
 

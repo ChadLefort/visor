@@ -1,13 +1,13 @@
-import type { FrameCard, FrameToday } from '@visor/shared/frame/frame';
+import { clockText, timeText, untilText } from '@visor/frame-shared/devices/format';
 import {
   eventsVariant,
   needsVariant,
   nowLook,
   titled,
   weatherNowVariant,
-} from '@visor/shared/frame/frame-cards';
-import type { CardSize } from '@visor/shared/frame/frame-cards';
-import { clockText, timeText, untilText } from '@visor/shared/frame/frame-format';
+} from '@visor/frame-shared/layout/cards';
+import type { CardSize } from '@visor/frame-shared/layout/cards';
+import type { FrameCard, FrameToday } from '@visor/frame-shared/wire/frame';
 import { useId } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 

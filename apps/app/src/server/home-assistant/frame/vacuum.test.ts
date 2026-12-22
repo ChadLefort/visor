@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from 'bun:test';
 
-import { FrameStreamSchemas } from '@visor/shared/frame/frame';
+import { FrameStreamSchemas } from '@visor/frame-shared/wire/frame';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { encodePng, paint } from '~/server/images/png.fixture';

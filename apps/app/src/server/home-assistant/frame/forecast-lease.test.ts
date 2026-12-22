@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from 'bun:test';
 
-import { FrameStreamSchemas } from '@visor/shared/frame/frame';
+import { FrameStreamSchemas } from '@visor/frame-shared/wire/frame';
 
 import { FAKE_TOKEN, startFakeHome } from '../fake-home.fixture';
 import type { FakeHomeOptions } from '../fake-home.fixture';

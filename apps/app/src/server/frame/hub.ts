@@ -3,8 +3,8 @@ import {
   FRAME_SERVERS_EVENT,
   FrameEventNames,
   FrameStreamSchemas,
-} from '@visor/shared/frame/frame';
-import { FrameServersSchema } from '@visor/shared/frame/frame-servers';
+} from '@visor/frame-shared/wire/frame';
+import { FrameServersSchema } from '@visor/frame-shared/wire/servers';
 import * as z from 'zod/mini';
 
 const logger = getLogger(['visor', 'frame', 'hub']);

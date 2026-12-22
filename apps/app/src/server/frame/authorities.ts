@@ -1,5 +1,5 @@
-import type { FrameDevice } from '@visor/shared/frame/frame';
-import type { FrameAuthorities } from '@visor/shared/frame/frame-authorities';
+import type { FrameAuthorities } from '@visor/frame-shared/wire/authorities';
+import type { FrameDevice } from '@visor/frame-shared/wire/frame';
 import { plainFingerprint } from '@visor/shared/sharing/certificates';
 
 import { certificateFingerprint } from '~/server/sharing/authority';

@@ -4,7 +4,7 @@ import type {
   FrameForecastDay,
   FrameForecastHour,
   FrameWeatherNow,
-} from '@visor/shared/frame/frame';
+} from '@visor/frame-shared/wire/frame';
 import { localTimeZone } from '@visor/shared/time/time-zone';
 import { lenient, looseList, ObjectOrEmptySchema } from '@visor/shared/wire';
 import * as z from 'zod/mini';

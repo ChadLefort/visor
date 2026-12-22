@@ -1,4 +1,4 @@
-import { humanize } from '@visor/shared/frame/frame-entity-text';
+import { humanize } from '@visor/frame-shared/devices/entity-text';
 
 import { choiceLayout } from './climate';
 

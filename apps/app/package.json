@@ -89,6 +89,7 @@
     "@visor/antigravity": "workspace:*",
     "@visor/brand": "workspace:*",
     "@visor/editor": "workspace:*",
+    "@visor/frame-shared": "workspace:*",
     "@visor/shared": "workspace:*",
     "@visor/ui": "workspace:*",
     "@xyflow/react": "13.1.0",

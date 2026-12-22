@@ -1,7 +1,5 @@
-import type { FrameEntity, FrameHomeCall } from '@visor/shared/frame/frame';
-import type { CardSize } from '@visor/shared/frame/frame-cards';
-import { vacuumPhase, vacuumStatus } from '@visor/shared/frame/frame-vacuum-text';
-import type { FrameVacuumPhase } from '@visor/shared/frame/frame-vacuum-text';
+import type { CardSize } from '@visor/frame-shared/layout/cards';
+import type { FrameEntity, FrameHomeCall } from '@visor/frame-shared/wire/frame';
 
 import { runHomeCall } from '../data/actions';
 import { CardIcon, OwnerIcon } from '../ui/OwnerIcon';
@@ -10,6 +8,8 @@ import { Robot } from './Robot';
 import { Action, CardHead, SquareButton } from './SmallCards';
 import type { SmallProps } from './SmallCards';
 import { useHomeCall } from './useHomeCall';
+import { vacuumPhase, vacuumStatus } from './vacuum-text';
+import type { FrameVacuumPhase } from './vacuum-text';
 
 export const RoutineButton = ({
   entity,

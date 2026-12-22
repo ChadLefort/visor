@@ -1,5 +1,5 @@
-import type { FrameEntity, FrameHomeCall } from '@visor/shared/frame/frame';
-import { climateStatus } from '@visor/shared/frame/frame-entity-text';
+import { climateStatus } from '@visor/frame-shared/devices/entity-text';
+import type { FrameEntity, FrameHomeCall } from '@visor/frame-shared/wire/frame';
 
 import { useFrame } from '../data/store';
 import { degrees } from '../today/weather';

@@ -1,5 +1,6 @@
-import type { FrameEntity } from '@visor/shared/frame/frame';
-import { fanSpeeds, FRAME_FAN_MOST_SPEEDS } from '@visor/shared/frame/frame-fans';
+import type { FrameEntity } from '@visor/frame-shared/wire/frame';
+
+import { fanSpeeds, FRAME_FAN_MOST_SPEEDS } from './fans';
 
 export const fanSpeedAt = (entity: FrameEntity, percent: number | undefined) => {
   const speeds = fanSpeeds(entity);

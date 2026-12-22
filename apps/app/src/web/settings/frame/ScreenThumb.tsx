@@ -1,5 +1,5 @@
-import type { FrameCard } from '@visor/shared/frame/frame';
-import { centerOffset, entityDomain } from '@visor/shared/frame/frame-layout';
+import { centerOffset, entityDomain } from '@visor/frame-shared/layout/layout';
+import type { FrameCard } from '@visor/frame-shared/wire/frame';
 import type { FC } from 'react';
 
 import { useNow } from '~/web/shared/useNow';

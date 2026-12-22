@@ -4,7 +4,7 @@ import com.visor.frame.data.Card
 import com.visor.frame.data.Grid
 
 /**
- * Cards packed as Visor's `packCards` (`packages/shared/src/frame/frame-layout.ts`) packs them, which an
+ * Cards packed as Visor's `packCards` (`packages/frame-shared/src/layout/layout.ts`) packs them, which an
  * area chip shows: in the order given (the caller's reading order: page, then y, then x), each at
  * its own size, clamped to the grid, in the first free spot scanning row by row from the top and
  * left; a card that doesn't fit on the page starts a new one at its top left. Checked against

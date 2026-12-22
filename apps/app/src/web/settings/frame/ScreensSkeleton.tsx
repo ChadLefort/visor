@@ -1,4 +1,4 @@
-import { CARD_LIBRARY } from '@visor/shared/frame/frame-editor';
+import { CARD_LIBRARY } from '@visor/frame-shared/layout/editor';
 import { Bone, lineWidth, range, skeleton, wave } from '@visor/ui/feedback/Skeleton';
 import type { FC, ReactNode } from 'react';
 

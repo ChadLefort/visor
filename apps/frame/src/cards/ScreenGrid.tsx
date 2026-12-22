@@ -1,9 +1,9 @@
-import { FRAME_GRID } from '@visor/shared/frame/frame';
-import type { FrameCard } from '@visor/shared/frame/frame';
-import { CHIPS_CELL } from '@visor/shared/frame/frame-cards';
-import type { CardSize } from '@visor/shared/frame/frame-cards';
-import { centerOffset } from '@visor/shared/frame/frame-layout';
-import { lightSteps } from '@visor/shared/frame/frame-lights';
+import { lightSteps } from '@visor/frame-shared/devices/lights';
+import { CHIPS_CELL } from '@visor/frame-shared/layout/cards';
+import type { CardSize } from '@visor/frame-shared/layout/cards';
+import { centerOffset } from '@visor/frame-shared/layout/layout';
+import { FRAME_GRID } from '@visor/frame-shared/wire/frame';
+import type { FrameCard } from '@visor/frame-shared/wire/frame';
 import type { CSSProperties } from 'react';
 
 import type { View } from '../active/view';

@@ -1,16 +1,16 @@
-import { FRAME_SCALES } from '@visor/shared/frame/frame';
-import type { FrameEntity, FrameHomeCall } from '@visor/shared/frame/frame';
-import { dialRange } from '@visor/shared/frame/frame-cards';
-import type { CardSize } from '@visor/shared/frame/frame-cards';
-import { DIAL, dialFooter, dialPaths, dialPlan } from '@visor/shared/frame/frame-dial';
-import type { DialPlan } from '@visor/shared/frame/frame-dial';
+import { DIAL, dialFooter, dialPaths, dialPlan } from '@visor/frame-shared/devices/dial';
+import type { DialPlan } from '@visor/frame-shared/devices/dial';
 import {
   climateAction,
   climateModeIcon,
   climateStatus,
   humanize,
-} from '@visor/shared/frame/frame-entity-text';
-import type { FrameIconName } from '@visor/shared/frame/frame-icons';
+} from '@visor/frame-shared/devices/entity-text';
+import type { FrameIconName } from '@visor/frame-shared/icons/icons';
+import { dialRange } from '@visor/frame-shared/layout/cards';
+import type { CardSize } from '@visor/frame-shared/layout/cards';
+import { FRAME_SCALES } from '@visor/frame-shared/wire/frame';
+import type { FrameEntity, FrameHomeCall } from '@visor/frame-shared/wire/frame';
 
 import type { View } from '../active/view';
 import { useLayout } from '../data/layout';

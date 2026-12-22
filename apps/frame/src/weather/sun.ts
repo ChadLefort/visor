@@ -1,4 +1,4 @@
-import type { FrameForecast } from '@visor/shared/frame/frame';
+import type { FrameForecast } from '@visor/frame-shared/wire/frame';
 
 import { timeWithPeriod } from './forecast';
 

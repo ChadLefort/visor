@@ -78,7 +78,7 @@ struct FrameEditorTests {
   @Test("Shared frame-editor fixtures match Swift implementation")
   func sharedFixtures() throws {
     let fixtures = try sharedFixture(
-      "packages/shared/src/frame/frame-editor.fixtures.json", as: FrameEditorFixtures.self)
+      "packages/frame-shared/src/layout/editor.fixtures.json", as: FrameEditorFixtures.self)
 
     for item in fixtures.dragCard {
       let card = try #require(item.cards.first { $0.id == item.cardId })

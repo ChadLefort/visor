@@ -1,5 +1,5 @@
 import { getLogger } from '@logtape/logtape';
-import { FRAME_COOKIE } from '@visor/shared/frame/frame';
+import { FRAME_COOKIE } from '@visor/frame-shared/wire/frame';
 import { errorCode } from '@visor/shared/fs-errors';
 import { SITE_TICKET_PARAM } from '@visor/shared/sites/sites';
 import type { Server, ServerWebSocket } from 'bun';

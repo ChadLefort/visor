@@ -1,4 +1,4 @@
-import type { FrameEntity, FrameHomeCall } from '@visor/shared/frame/frame';
+import type { FrameEntity, FrameHomeCall } from '@visor/frame-shared/wire/frame';
 import { useEffect, useRef } from 'react';
 
 import { useHeld } from './useHeld';

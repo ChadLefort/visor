@@ -1,7 +1,7 @@
-import type { FrameEntityCatalog, FrameLayout, FrameScreen } from '@visor/shared/frame/frame';
-import { tabAreas } from '@visor/shared/frame/frame-editor';
-import type { FrameIconName } from '@visor/shared/frame/frame-icons';
-import { tabCards } from '@visor/shared/frame/frame-layout';
+import type { FrameIconName } from '@visor/frame-shared/icons/icons';
+import { tabAreas } from '@visor/frame-shared/layout/editor';
+import { tabCards } from '@visor/frame-shared/layout/layout';
+import type { FrameEntityCatalog, FrameLayout, FrameScreen } from '@visor/frame-shared/wire/frame';
 import { CircleDashed } from 'lucide-react';
 import { useId } from 'react';
 import type { FC } from 'react';

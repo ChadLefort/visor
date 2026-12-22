@@ -1,6 +1,5 @@
-import type { FrameCameraChange, FrameCameraToday } from '@visor/shared/frame/frame-camera';
-import { FRAME_COPY } from '@visor/shared/frame/frame-copy';
-import { momentText } from '@visor/shared/frame/frame-format';
+import { momentText } from '@visor/frame-shared/devices/format';
+import type { FrameCameraChange, FrameCameraToday } from '@visor/frame-shared/wire/camera';
 import { useEffect, useState } from 'react';
 
 import { useLayout } from '../data/layout';
@@ -10,6 +9,7 @@ import { Switch } from '../home/LightDetail';
 import { useAreaName } from '../home/useAreaName';
 import { useHeld } from '../home/useHeld';
 import { useMinute } from '../time/clock';
+import { FRAME_COPY } from '../ui/copy';
 import { OwnerIcon } from '../ui/OwnerIcon';
 import { useCameraViews } from './lazy';
 import { changeCamera, EVENT_NAMES, fetchCameraToday, quietUntil, ringsOnFrame } from './today';

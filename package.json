@@ -129,6 +129,7 @@
     "@visor/brand": "workspace:*",
     "@visor/editor": "workspace:*",
     "@visor/frame": "workspace:*",
+    "@visor/frame-shared": "workspace:*",
     "@visor/shared": "workspace:*",
     "@visor/site": "workspace:*",
     "@visor/testing": "workspace:*",

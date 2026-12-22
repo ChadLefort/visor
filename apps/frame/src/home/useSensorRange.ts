@@ -1,4 +1,4 @@
-import type { FrameSensorHistory } from '@visor/shared/frame/frame-devices';
+import type { FrameSensorHistory } from '@visor/frame-shared/wire/devices';
 
 import { fetchSensorRange } from '../data/details-api';
 import { useFrame } from '../data/store';

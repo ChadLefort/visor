@@ -1,5 +1,4 @@
 import { Link } from '@tanstack/react-router';
-import type { FrameLayout, FrameSettingsView } from '@visor/shared/frame/frame';
 import {
   addTab,
   IDLE_SCREEN,
@@ -7,7 +6,8 @@ import {
   idleSentence,
   NIGHT_SCREEN,
   SCALES,
-} from '@visor/shared/frame/frame-editor';
+} from '@visor/frame-shared/layout/editor';
+import type { FrameLayout, FrameSettingsView } from '@visor/frame-shared/wire/frame';
 import { LayoutGrid, Plus } from 'lucide-react';
 import { useId } from 'react';
 import type { FC, ReactNode } from 'react';

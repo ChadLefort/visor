@@ -4,12 +4,12 @@ import { join } from 'node:path';
 
 import { chromium } from '@playwright/test';
 import type { CDPSession, Page } from '@playwright/test';
-import { timingsLine } from '@visor/shared/build/bench-timings';
 import {
   DEFAULT_FRAME_LAYOUT,
   FramePhotosSchema,
   FrameTodaySchema,
-} from '@visor/shared/frame/frame';
+} from '@visor/frame-shared/wire/frame';
+import { timingsLine } from '@visor/shared/build/bench-timings';
 import * as z from 'zod/mini';
 
 import { fixtureHome } from '../src/testing/sections.fixture';

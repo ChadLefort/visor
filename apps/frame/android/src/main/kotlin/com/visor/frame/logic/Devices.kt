@@ -12,7 +12,7 @@ object Devices {
   private val QUARTERS = listOf(25, 50, 75, 100)
 
   // oxlint-disable-next-line visor/comments -- mirrors the shared TypeScript rule
-  /** As `@visor/shared/frame/frame-fans` gives them, checked against its cases in SharedCasesTest. */
+  /** As `apps/frame/src/home/fans.ts` gives them, checked against its cases in SharedCasesTest. */
   fun fanSpeeds(entity: Entity): List<FanSpeed> {
     val count = entity.speeds ?: return emptyList()
     if (count < 2) return emptyList()

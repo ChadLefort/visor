@@ -1,7 +1,6 @@
-import { FRAME_LINK_TITLE_MAX } from '@visor/shared/frame/frame';
-import type { FrameEvent, FrameToday } from '@visor/shared/frame/frame';
-import { FRAME_COPY } from '@visor/shared/frame/frame-copy';
-import { dayNameText, spanText, untilText } from '@visor/shared/frame/frame-format';
+import { dayNameText, spanText, untilText } from '@visor/frame-shared/devices/format';
+import { FRAME_LINK_TITLE_MAX } from '@visor/frame-shared/wire/frame';
+import type { FrameEvent, FrameToday } from '@visor/frame-shared/wire/frame';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 
@@ -9,6 +8,7 @@ import { setTodoDone } from '../data/details-api';
 import { showNotice, useFrame } from '../data/store';
 import { useMinute } from '../time/clock';
 import { dayKeyText, dueInText } from '../time/format';
+import { FRAME_COPY } from '../ui/copy';
 import { Glyph } from '../ui/Glyph';
 import { Icon } from '../ui/Icon';
 import type { IconName } from '../ui/Icon';

@@ -20,7 +20,6 @@ Shared types, Zod schemas, and domain rules for Visor's server and clients under
 | `jira/`, `github/`, `git/`, `ci/`              | Jira, pull requests, Git panel, CI run/log parsing and safe links                               |
 | `todos/`, `calendar/`, `crons/`                | Todos, planning and planning links, calendar sources, crons and heartbeat                       |
 | `link/`, `sharing/`                            | Linked instances and LAN sharing                                                                |
-| `frame/`                                       | Wall frame wire contract, layout, icons, and weather                                            |
 | `browser/`                                     | Chrome extension protocol, browser partitions, and element picks                                |
 | `terminal/`, `rex/`                            | Terminals, terminal chat, shell commands, and Rex                                               |
 | `cli/`                                         | CLI capabilities, deploy, and managed workspace protocol                                        |

@@ -51,7 +51,7 @@ class PhotoOrder(private val random: () -> Double = Math::random) {
     const val SHUFFLE = FrameWire.PHOTO_ORDER_SHUFFLE
 
     // oxlint-disable-next-line visor/comments -- mirrors the shared TypeScript rule
-    /** A round as `shuffleRound` in `@visor/shared/frame/frame-shuffle` deals it from the same draws. */
+    /** A round as `shuffleRound` in `apps/frame/src/idle/shuffle.ts` deals it from the same draws. */
     fun round(count: Int, last: Int, random: () -> Double): IntArray {
       val out = IntArray(count) { it }
       for (i in count - 1 downTo 1) {

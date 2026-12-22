@@ -1,10 +1,10 @@
-import type { FrameEntity, FrameHomeCall } from '@visor/shared/frame/frame';
-import { stateWords } from '@visor/shared/frame/frame-entity-text';
-import { lastedText, sinceText } from '@visor/shared/frame/frame-format';
-import { vacuumStatus } from '@visor/shared/frame/frame-vacuum-text';
+import { stateWords } from '@visor/frame-shared/devices/entity-text';
+import { lastedText, sinceText } from '@visor/frame-shared/devices/format';
+import type { FrameEntity, FrameHomeCall } from '@visor/frame-shared/wire/frame';
 
 import type { IconName } from '../ui/Icon';
 import { fanStatus } from './devices';
+import { vacuumStatus } from './vacuum-text';
 
 export const TOGGLES = new Set<FrameEntity['kind']>(['light', 'switch', 'fan']);
 

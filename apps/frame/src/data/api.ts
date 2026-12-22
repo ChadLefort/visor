@@ -1,4 +1,4 @@
-import { FRAME_PAGE_PATH, framePath } from '@visor/shared/frame/frame';
+import { FRAME_PAGE_PATH, framePath } from '@visor/frame-shared/wire/frame';
 import * as z from 'zod/mini';
 
 export class FrameRequestError extends Error {

@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
 import type { Conversation, Tx } from '@earendil-works/pi-durable';
-import { cantCloneWords } from '@visor/shared/link/instance-refusal';
 import { RequestError } from '@visor/shared/responses';
 
 import { hasUncommittedChanges } from '~/server/git/status';
@@ -10,6 +9,7 @@ import type { StoredItem } from '~/server/workflow/documents';
 
 import { noteRuns, runCopy, runKey, SplitDoc } from './documents';
 import type { StoredRun } from './documents';
+import { cantCloneWords } from './instance-refusal';
 import { lineIds } from './lines';
 import { LinkedRepositoryReplySchema, PENDING_MARK } from './linked-runs';
 import { fetchAndLand } from './remote-landing';

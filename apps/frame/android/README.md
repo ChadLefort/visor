@@ -1,6 +1,6 @@
 # Visor frame app
 
-Native Android app for Visor's wall photo frame. It displays crossfading photos with time, weather, upcoming items, and alerts, dims to a night clock, opens Today, Home, and Weather tabs on tap, and renders the mascot during Home Assistant voice phases. The owner menu can switch to the **web version**, which loads `<origin>/frame/` in a WebView against the same stream (`packages/shared/src/frame/frame.ts`).
+Native Android app for Visor's wall photo frame. It displays crossfading photos with time, weather, upcoming items, and alerts, dims to a night clock, opens Today, Home, and Weather tabs on tap, and renders the mascot during Home Assistant voice phases. The owner menu can switch to the **web version**, which loads `<origin>/frame/` in a WebView against the same stream (`packages/frame-shared/src/wire/frame.ts`).
 
 The app supports Android 6 (API 23) and later and targets API 28. It uses Kotlin with Android Views and Canvas only (no Jetpack Compose or AndroidX in production code; instrumented tests use the AndroidX test runner). OkHttp and its SSE module are the only runtime dependencies.
 
@@ -137,7 +137,7 @@ adb shell am start -n com.visor.frame/.Setup --ez web false
 
 ### JVM tests
 
-`./gradlew testReleaseUnitTest` tests setup codes, pinning, origin locking, stream parsing, markdown parsing (`src/today/markdown-cases.ts`), QR encoding (`src/today/qr-cases.ts`), speaker rules (`src/home/media-cases.ts`), fan and cover rules (`src/home/device-cases.ts`), vacuum and upkeep wording, rain hints, weather readings, the week's bar and sensor graph scales (`@visor/shared/frame/frame-vacuum-text`, `frame-forecast` and `frame-sensor-graph`), SSE reconnects, cookies, API calls, formatting, night hours, weather wording, entity states, motion rules, voice gating, optimistic updates, derived theme colors, and the mascot pixels.
+`./gradlew testReleaseUnitTest` tests setup codes, pinning, origin locking, stream parsing, markdown parsing (`src/today/markdown-cases.ts`), QR encoding (`src/today/qr-cases.ts`), speaker rules (`src/home/media-cases.ts`), fan and cover rules (`src/home/device-cases.ts`), vacuum and upkeep wording, rain hints, weather readings, the week's bar and sensor graph scales (`apps/frame/src/home/vacuum-text.ts`, `frame-forecast` and `frame-sensor-graph`), SSE reconnects, cookies, API calls, formatting, night hours, weather wording, entity states, motion rules, voice gating, optimistic updates, derived theme colors, and the mascot pixels.
 
 ### Emulator tests
 

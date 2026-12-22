@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import type { FrameEntity } from '@visor/shared/frame/frame';
+import type { FrameEntity } from '@visor/frame-shared/wire/frame';
 
 import { groupCall, mediaLine, mediaPosition, nextRepeat, playOn, trackTime } from './media';
 import {

@@ -14,6 +14,7 @@ const WORKSPACES = {
   'packages/cli-shared': '@visor/cli-shared',
   'packages/design-system': '@visor/design-system',
   'packages/editor': '@visor/editor',
+  'packages/frame-shared': '@visor/frame-shared',
   'packages/shared': '@visor/shared',
   'packages/testing': '@visor/testing',
   'packages/ui': '@visor/ui',
@@ -46,9 +47,10 @@ const NOT_CLI_SHARED =
   "imports a package the CLI doesn't share, outside packages/shared and packages/brand";
 
 const SITE_ONLY =
-  'apps/site may only use @visor/design-system, @visor/ui, @visor/brand, @visor/shared and, in tests, @visor/testing';
+  'apps/site may only use @visor/design-system, @visor/ui, @visor/brand, @visor/shared, @visor/frame-shared and, in tests, @visor/testing';
 
-const FRAME_ONLY = 'apps/frame may only use @visor/shared, @visor/brand and @visor/design-system';
+const FRAME_ONLY =
+  'apps/frame may only use @visor/shared, @visor/frame-shared, @visor/brand and @visor/design-system';
 
 it('keeps packages pointing one way, app to editor to testing to ui to brand to shared', () => {
   expect(packageViolations(fileURLToPath(new URL('../..', import.meta.url)))).toEqual([]);
@@ -194,7 +196,7 @@ it.each([
 
 it('lets the frame use the contract, the brand, the design system and, in tests, the harness', async () => {
   for (const [file, specifier] of [
-    ['apps/frame/src/data/stream.ts', '@visor/shared/frame/frame'],
+    ['apps/frame/src/data/stream.ts', '@visor/frame-shared/wire/frame'],
     ['apps/frame/src/ui/Mascot.tsx', '@visor/brand/mascot'],
     ['apps/frame/build/tokens.ts', '@visor/design-system/tokens.json'],
     ['apps/frame/src/frame.browser.ts', '@visor/testing/browser/browser.fixture'],

@@ -1,3 +1,7 @@
+import { FRAME_AUTHORITIES_MAX } from '@visor/frame-shared/wire/authorities';
+import { FrameCalendarParamsSchema } from '@visor/frame-shared/wire/calendar';
+import { FRAME_RING_EVENT } from '@visor/frame-shared/wire/camera';
+import { FrameSensorDaysSchema } from '@visor/frame-shared/wire/devices';
 import {
   FRAME_API_PATH,
   FRAME_APP_HEADER,
@@ -18,18 +22,14 @@ import {
   FrameSettingsUpdateSchema,
   FrameShowingSchema,
   FrameTodoDoneSchema,
-} from '@visor/shared/frame/frame';
-import { FRAME_AUTHORITIES_MAX } from '@visor/shared/frame/frame-authorities';
-import { FrameCalendarParamsSchema } from '@visor/shared/frame/frame-calendar';
-import { FRAME_RING_EVENT } from '@visor/shared/frame/frame-camera';
-import { FrameSensorDaysSchema } from '@visor/shared/frame/frame-devices';
+} from '@visor/frame-shared/wire/frame';
 import {
   FRAME_BUILD_HEADER,
   FRAME_SIGNER_HEADER,
   FRAME_UPDATE_EVENT,
   FrameUpdateReportSchema,
   FrameUpdateSendSchema,
-} from '@visor/shared/frame/frame-update';
+} from '@visor/frame-shared/wire/update';
 import { TODO_ID } from '@visor/shared/todos/todo-list';
 import { Hono } from 'hono';
 import type { Context, MiddlewareHandler } from 'hono';

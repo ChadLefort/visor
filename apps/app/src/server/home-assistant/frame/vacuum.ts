@@ -1,4 +1,4 @@
-import type { FrameEntity, FrameHomeCall } from '@visor/shared/frame/frame';
+import type { FrameEntity, FrameHomeCall } from '@visor/frame-shared/wire/frame';
 import { RequestError } from '@visor/shared/responses';
 import * as z from 'zod/mini';
 

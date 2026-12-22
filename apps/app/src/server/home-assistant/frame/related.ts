@@ -1,4 +1,4 @@
-import type { FrameEntity } from '@visor/shared/frame/frame';
+import type { FrameEntity } from '@visor/frame-shared/wire/frame';
 
 import type { LiveEntity } from '../live';
 import { deviceEntities } from '../registry';

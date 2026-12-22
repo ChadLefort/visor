@@ -1,13 +1,13 @@
-import type { FrameEntity } from '@visor/shared/frame/frame';
-import { cardBox } from '@visor/shared/frame/frame-cards';
-import type { CardSize } from '@visor/shared/frame/frame-cards';
-import { fanSpeeds } from '@visor/shared/frame/frame-fans';
-import type { FrameIconName } from '@visor/shared/frame/frame-icons';
+import type { FrameIconName } from '@visor/frame-shared/icons/icons';
+import { cardBox } from '@visor/frame-shared/layout/cards';
+import type { CardSize } from '@visor/frame-shared/layout/cards';
+import type { FrameEntity } from '@visor/frame-shared/wire/frame';
 
 import type { View } from '../active/view';
 import { CardIcon } from '../ui/OwnerIcon';
 import { fanHasView, fanSpeedAt, fanStatus, speedsFit } from './devices';
 import { unavailable } from './entity';
+import { fanSpeeds } from './fans';
 import { Switch } from './LightDetail';
 import { CardHead } from './SmallCards';
 import { useHeld } from './useHeld';

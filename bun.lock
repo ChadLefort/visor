@@ -13,6 +13,7 @@
         "@visor/brand": "workspace:*",
         "@visor/editor": "workspace:*",
         "@visor/frame": "workspace:*",
+        "@visor/frame-shared": "workspace:*",
         "@visor/shared": "workspace:*",
         "@visor/site": "workspace:*",
         "@visor/testing": "workspace:*",
@@ -68,6 +69,7 @@
         "@visor/antigravity": "workspace:*",
         "@visor/brand": "workspace:*",
         "@visor/editor": "workspace:*",
+        "@visor/frame-shared": "workspace:*",
         "@visor/shared": "workspace:*",
         "@visor/ui": "workspace:*",
         "@xyflow/react": "13.1.0",
@@ -212,6 +214,7 @@
       "dependencies": {
         "@visor/brand": "workspace:*",
         "@visor/design-system": "workspace:*",
+        "@visor/frame-shared": "workspace:*",
         "@visor/shared": "workspace:*",
         "react": "19.3.1",
         "react-dom": "19.3.1",
@@ -259,6 +262,7 @@
         "@astrojs/react": "7.1.11",
         "@astrojs/starlight": "0.43.4",
         "@visor/brand": "workspace:*",
+        "@visor/frame-shared": "workspace:*",
         "@visor/shared": "workspace:*",
         "@visor/ui": "workspace:*",
         "astro": "7.5.3",
@@ -389,6 +393,14 @@
         "@playwright/test": "1.66.1",
         "@visor/testing": "workspace:*",
         "fake-indexeddb": "6.2.9",
+      },
+    },
+    "packages/frame-shared": {
+      "name": "@visor/frame-shared",
+      "version": "0.1.0",
+      "dependencies": {
+        "@visor/shared": "workspace:*",
+        "zod": "4.6.7",
       },
     },
     "packages/shared": {
@@ -1770,6 +1782,8 @@
     "@visor/editor": ["@visor/editor@workspace:packages/editor"],
 
     "@visor/frame": ["@visor/frame@workspace:apps/frame"],
+
+    "@visor/frame-shared": ["@visor/frame-shared@workspace:packages/frame-shared"],
 
     "@visor/home-assistant": ["@visor/home-assistant@workspace:apps/home-assistant"],
 

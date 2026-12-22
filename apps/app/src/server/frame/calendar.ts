@@ -1,6 +1,19 @@
 import { parseDate, startOfMonth } from '@internationalized/date';
 import type { CalendarDate } from '@internationalized/date';
 import {
+  FRAME_CALENDAR_KINDS,
+  FRAME_CALENDAR_LIMITS,
+  frameReminderText,
+} from '@visor/frame-shared/wire/calendar';
+import type {
+  FrameCalendar,
+  FrameCalendarItem,
+  FrameCalendarKindColors,
+  FrameCalendarSourceInfo,
+} from '@visor/frame-shared/wire/calendar';
+import { FRAME_LIMITS } from '@visor/frame-shared/wire/frame';
+import type { FrameTheme } from '@visor/frame-shared/wire/frame';
+import {
   DEFAULT_APPEARANCE,
   mixHex,
   readableColor,
@@ -37,19 +50,6 @@ import { isChat } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { describeSchedule } from '@visor/shared/crons/cron-schedule';
 import type { Cron } from '@visor/shared/crons/crons';
-import { FRAME_LIMITS } from '@visor/shared/frame/frame';
-import type { FrameTheme } from '@visor/shared/frame/frame';
-import {
-  FRAME_CALENDAR_KINDS,
-  FRAME_CALENDAR_LIMITS,
-  frameReminderText,
-} from '@visor/shared/frame/frame-calendar';
-import type {
-  FrameCalendar,
-  FrameCalendarItem,
-  FrameCalendarKindColors,
-  FrameCalendarSourceInfo,
-} from '@visor/shared/frame/frame-calendar';
 import { conversationsOf } from '@visor/shared/home/dashboard';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { dayOf } from '@visor/shared/needs-you/needs-you-calendar';

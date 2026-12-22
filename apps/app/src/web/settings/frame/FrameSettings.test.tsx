@@ -2,7 +2,7 @@
 import { expect, it } from 'bun:test';
 
 import { act, screen, waitFor, within } from '@testing-library/react';
-import { FrameSettingsUpdateSchema } from '@visor/shared/frame/frame';
+import { FrameSettingsUpdateSchema } from '@visor/frame-shared/wire/frame';
 import * as z from 'zod/mini';
 
 import { renderSettings } from '../settings-page.fixture';

@@ -1,6 +1,6 @@
-import { FRAME_ALARM_CODE_MAX } from '@visor/shared/frame/frame';
-import type { FrameEntity } from '@visor/shared/frame/frame';
-import { humanize } from '@visor/shared/frame/frame-entity-text';
+import { humanize } from '@visor/frame-shared/devices/entity-text';
+import { FRAME_ALARM_CODE_MAX } from '@visor/frame-shared/wire/frame';
+import type { FrameEntity } from '@visor/frame-shared/wire/frame';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 

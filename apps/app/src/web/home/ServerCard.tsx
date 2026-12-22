@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { serverParts } from '@visor/shared/frame/frame-cards';
+import { serverParts } from '@visor/frame-shared/layout/cards';
 import type { ServerCard as System, ServersOverview } from '@visor/shared/integrations/beszel';
 import {
   formatPercent,

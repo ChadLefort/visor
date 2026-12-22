@@ -1,6 +1,6 @@
+import { FRAME_LIMITS } from '@visor/frame-shared/wire/frame';
+import type { FrameInstance } from '@visor/frame-shared/wire/frame';
 import { badgeInk } from '@visor/shared/appearance/themes';
-import { FRAME_LIMITS } from '@visor/shared/frame/frame';
-import type { FrameInstance } from '@visor/shared/frame/frame';
 import { instanceColor } from '@visor/shared/link/instances';
 import type { InstanceIcon } from '@visor/shared/link/instances';
 import type { LinkMember } from '@visor/shared/link/link';

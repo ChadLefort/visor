@@ -1,12 +1,12 @@
 import { Link as RouterLink } from '@tanstack/react-router';
-import { FRAME_LIMITS, FRAME_PAGE_PATH } from '@visor/shared/frame/frame';
+import { showingText } from '@visor/frame-shared/layout/editor';
+import { FRAME_LIMITS, FRAME_PAGE_PATH } from '@visor/frame-shared/wire/frame';
 import type {
   FrameDevice,
   FrameLayout,
   FrameSettingsView,
   FrameSetupCreated,
-} from '@visor/shared/frame/frame';
-import { showingText } from '@visor/shared/frame/frame-editor';
+} from '@visor/frame-shared/wire/frame';
 import { displayTime } from '@visor/shared/time/display-time';
 import { errorText } from '@visor/ui/api';
 import { Input, Modal } from '@visor/ui/controls/controls';

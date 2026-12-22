@@ -1,13 +1,13 @@
-import { FrameChatSchema, FrameListeningSchema, framePath } from '@visor/shared/frame/frame';
-import type { FrameChat } from '@visor/shared/frame/frame';
-import { FrameMediaQueueSchema, FrameSensorHistorySchema } from '@visor/shared/frame/frame-devices';
+import { FrameVacuumMapSchema } from '@visor/frame-shared/devices/vacuum';
+import type { FrameVacuumMap } from '@visor/frame-shared/devices/vacuum';
+import { FrameMediaQueueSchema, FrameSensorHistorySchema } from '@visor/frame-shared/wire/devices';
 import type {
   FrameMediaQueue,
   FrameSensorDays,
   FrameSensorHistory,
-} from '@visor/shared/frame/frame-devices';
-import { FrameVacuumMapSchema } from '@visor/shared/frame/frame-vacuum';
-import type { FrameVacuumMap } from '@visor/shared/frame/frame-vacuum';
+} from '@visor/frame-shared/wire/devices';
+import { FrameChatSchema, FrameListeningSchema, framePath } from '@visor/frame-shared/wire/frame';
+import type { FrameChat } from '@visor/frame-shared/wire/frame';
 
 import { jsonBody, requestJson, sendJson } from './api';
 import { read } from './read';

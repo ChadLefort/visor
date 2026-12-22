@@ -1,8 +1,4 @@
 import { getLogger } from '@logtape/logtape';
-import type {
-  ExtensionLinkedOperation,
-  ExtensionLinkedRequest,
-} from '@visor/shared/browser/browser-extension-linked';
 import { instanceHandle } from '@visor/shared/composer/mentions';
 import type {
   LINK_CHAT_PATH,
@@ -67,6 +63,7 @@ import {
   takeInvite,
 } from './config';
 import type { LinkConfig } from './config';
+import type { ExtensionLinkedOperation, ExtensionLinkedRequest } from './extension-operations';
 import { createLinkedFrameChats } from './frame-chats';
 import {
   groupAuthority,

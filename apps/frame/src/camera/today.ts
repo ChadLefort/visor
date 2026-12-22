@@ -1,11 +1,11 @@
-import { framePath } from '@visor/shared/frame/frame';
-import type { FrameLayout } from '@visor/shared/frame/frame';
-import { FrameCameraTodaySchema } from '@visor/shared/frame/frame-camera';
+import { FrameCameraTodaySchema } from '@visor/frame-shared/wire/camera';
 import type {
   FrameCameraChange,
   FrameCameraInfo,
   FrameCameraToday,
-} from '@visor/shared/frame/frame-camera';
+} from '@visor/frame-shared/wire/camera';
+import { framePath } from '@visor/frame-shared/wire/frame';
+import type { FrameLayout } from '@visor/frame-shared/wire/frame';
 
 import { sendJson } from '../data/api';
 import { read } from '../data/read';

@@ -1,4 +1,7 @@
-import type { FrameCard, FrameEntity, FrameEntityOption } from '@visor/shared/frame/frame';
+import { DIAL, dialFooter, dialPaths, dialPlan } from '@visor/frame-shared/devices/dial';
+import { climateAction, climateStatus } from '@visor/frame-shared/devices/entity-text';
+import { dueLabel } from '@visor/frame-shared/devices/format';
+import { bulbColor, dimmable, lightSteps } from '@visor/frame-shared/devices/lights';
 import {
   busyRows,
   cardBox,
@@ -6,16 +9,13 @@ import {
   hoursShown,
   nowLook,
   stepButtons,
-} from '@visor/shared/frame/frame-cards';
-import type { CardSize } from '@visor/shared/frame/frame-cards';
-import { frameCondition, sunDown } from '@visor/shared/frame/frame-conditions';
-import { DIAL, dialFooter, dialPaths, dialPlan } from '@visor/shared/frame/frame-dial';
-import { cardLook, listRows } from '@visor/shared/frame/frame-editor';
-import type { CardLook } from '@visor/shared/frame/frame-editor';
-import { climateAction, climateStatus } from '@visor/shared/frame/frame-entity-text';
-import { dueLabel } from '@visor/shared/frame/frame-format';
-import { entityDomain } from '@visor/shared/frame/frame-layout';
-import { bulbColor, dimmable, lightSteps } from '@visor/shared/frame/frame-lights';
+} from '@visor/frame-shared/layout/cards';
+import type { CardSize } from '@visor/frame-shared/layout/cards';
+import { cardLook, listRows } from '@visor/frame-shared/layout/editor';
+import type { CardLook } from '@visor/frame-shared/layout/editor';
+import { entityDomain } from '@visor/frame-shared/layout/layout';
+import { frameCondition, sunDown } from '@visor/frame-shared/weather/conditions';
+import type { FrameCard, FrameEntity, FrameEntityOption } from '@visor/frame-shared/wire/frame';
 import { formatPercent, meterTone } from '@visor/shared/integrations/beszel-format';
 import {
   ArrowDown,
