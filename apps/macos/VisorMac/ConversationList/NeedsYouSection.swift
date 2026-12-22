@@ -38,9 +38,9 @@ struct NeedsYouRowLabel: View {
         Spacer(minLength: Space.md)
 
         if let action = row.shownPrimary {
-          Button(action.label) { app.act(action, on: row) }.buttonStyle(BoardButtonStyle()).fixedSize()
+          Button(action.label) { app.act(action, on: row) }.buttonStyle(BoardButtonStyle(small: true)).fixedSize()
         } else {
-          Button("Reply") { app.openNeed(row) }.buttonStyle(BoardButtonStyle()).fixedSize()
+          Button("Reply") { app.openNeed(row) }.buttonStyle(BoardButtonStyle(small: true)).fixedSize()
         }
       }
       .help(row.title)

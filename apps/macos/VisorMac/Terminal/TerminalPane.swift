@@ -103,7 +103,7 @@ private struct TerminalFailureView: View {
               Spacer(minLength: 0)
 
               Button("Attach") { model.attach(shell.id, folder: shell.folder) }
-                .buttonStyle(BoardButtonStyle(height: 26))
+                .buttonStyle(BoardButtonStyle(small: true))
 
               Button("End") {
                 Task {
@@ -111,7 +111,7 @@ private struct TerminalFailureView: View {
                   detached = await paneStore.detachedShells()
                 }
               }
-              .buttonStyle(BoardButtonStyle(height: 26))
+              .buttonStyle(BoardButtonStyle(small: true))
             }
             .padding(.horizontal, Space.sm)
             .padding(.vertical, Space.xs)
@@ -196,7 +196,7 @@ private struct TerminalNotice: View {
           prominentKeyCap(KeyChord.plain("Enter").macLabel)
         }
       }
-      .buttonStyle(BoardButtonStyle(prominent: true, height: 26))
+      .buttonStyle(BoardButtonStyle(prominent: true, small: true))
       .fixedSize()
       .keyboardShortcut(active ? .defaultAction : nil)
 
@@ -210,7 +210,7 @@ private struct TerminalNotice: View {
             if let key = keys.labels("panes.close").first { PaneKeyCap(text: key) }
           }
         }
-        .buttonStyle(BoardButtonStyle(height: 26))
+        .buttonStyle(BoardButtonStyle(small: true))
         .fixedSize()
       }
     }

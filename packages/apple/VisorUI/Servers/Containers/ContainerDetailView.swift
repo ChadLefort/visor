@@ -395,7 +395,7 @@ private struct ContainerLogsSections: View {
     Section {
       #if os(macOS)
         HStack(spacing: Space.sm) {
-          DeskSearchField(prompt: "Filter log lines…", text: $logFilter, height: 32)
+          DeskSearchField(prompt: "Filter log lines…", text: $logFilter)
           Spacer(minLength: Space.sm)
           Toggle("Timestamps", isOn: $showTimestamps).toggleStyle(BoardChipToggleStyle())
           copyButton(lines)

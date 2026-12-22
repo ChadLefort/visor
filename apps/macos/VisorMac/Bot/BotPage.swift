@@ -157,7 +157,7 @@ struct BotTabs: View {
           .font(.system(size: 13.5, weight: chosen ? .medium : .regular))
           .foregroundStyle(chosen ? Palette.text : Palette.muted)
           .padding(.horizontal, Space.md)
-          .frame(height: 32)
+          .frame(height: ControlHeight.regular - Space.xxs * 2)
           .background {
             if chosen { Capsule().fill(Palette.text.opacity(0.12)).matchedGeometryEffect(id: "thumb", in: thumb) }
           }
@@ -168,7 +168,7 @@ struct BotTabs: View {
         .accessibilityAddTraits(chosen ? .isSelected : [])
       }
     }
-    .padding(3)
+    .padding(Space.xxs)
     .controlGlass(in: .capsule)
     .fixedSize()
   }

@@ -187,7 +187,7 @@ private struct MemoryReviewSection: View {
             if draft != nil {
               Button("Discard") { draft = nil }.buttonStyle(BoardButtonStyle())
               Button(saving ? "Saving…" : "Save") { Task { await save(review) } }
-                .buttonStyle(BoardButtonStyle(prominent: true, height: 30))
+                .buttonStyle(BoardButtonStyle(prominent: true))
                 .disabled(saving || shown.days.isEmpty)
             } else {
               Button(review.running || starting ? "Reviewing…" : "Review now") { Task { await run() } }

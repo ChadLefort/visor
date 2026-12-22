@@ -322,7 +322,7 @@ struct ConversationView: View {
           }
           .disabled(git.status.value?.head == nil)
         } label: {
-          PopUpLabel { Text(DiffScope.labels(for: review.scope).short) }
+          PopUpLabel(inBar: true) { Text(DiffScope.labels(for: review.scope).short) }
         }
         .boardPopUp()
         .hint("Compare with")

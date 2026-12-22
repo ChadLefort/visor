@@ -80,7 +80,7 @@ struct AssignedTicketRow: View {
       } label: {
         Label(starting ? "Starting…" : "Start", systemImage: "play")
       }
-      .buttonStyle(BoardButtonStyle(prominent: true, height: 30))
+      .buttonStyle(BoardButtonStyle(prominent: true, small: true))
       .fixedSize()
       .disabled(starting)
       .accessibilityLabel("Start \(candidate.key): \(candidate.summary)")

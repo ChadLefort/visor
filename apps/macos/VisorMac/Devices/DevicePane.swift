@@ -219,7 +219,7 @@ private struct DeviceStage: View {
       }
     } else {
       DeviceMessage(symbol: "power", title: "\(device.name) is off", detail: device.version) {
-        Button("Boot") { boot(device) }.buttonStyle(BoardButtonStyle(prominent: true, height: 40))
+        Button("Boot") { boot(device) }.buttonStyle(BoardButtonStyle(prominent: true))
       }
     }
   }

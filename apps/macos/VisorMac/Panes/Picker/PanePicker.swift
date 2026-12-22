@@ -109,7 +109,7 @@ struct PanePicker: View {
 
   private func field(_ shown: Shown, current: PanePickerEntry?) -> some View {
     DeskSearchField(
-      prompt: "What goes in this pane?", text: $query, width: nil, height: 44,
+      prompt: "What goes in this pane?", text: $query, width: nil,
       registration: TextVimRegistration(
         kind: .picker, multiline: false, styled: true,
         onPickerMove: { move, count in pickerMove(move, count: count, shown: shown, from: current) },

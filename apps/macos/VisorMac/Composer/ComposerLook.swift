@@ -19,7 +19,6 @@ enum ComposerLook {
   static let cardStack: CGFloat = 14
   static let fieldTop = Space.xxs
   static let control = CGSize(width: 34, height: 34)
-  static let barAction: CGFloat = 40
   static let glyph: CGFloat = 16
   static let menuName = Font.mono(14)
   static let mentionName = Font.system(size: 14, weight: .medium)
@@ -63,7 +62,7 @@ extension View {
   }
 
   func composerBarAction() -> some View {
-    buttonStyle(BoardButtonStyle(prominent: true, height: ComposerLook.barAction))
+    buttonStyle(BoardButtonStyle(prominent: true))
   }
 
   func composerCard() -> some View {

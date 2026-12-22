@@ -12,9 +12,8 @@ struct ClockField: View {
     // AppKit's intrinsic width leaves room for a stepper this style doesn't draw, so the field takes its own width
     // and centres the time in it.
     ClockPicker(time: $time, color: NSColor(Palette.text))
-      .frame(width: 64)
-      .padding(.horizontal, 6)
-      .compactField()
+      .frame(width: 76)
+      .fieldBox()
       .accessibilityLabel(label)
   }
 }
@@ -32,7 +31,7 @@ private struct ClockPicker: NSViewRepresentable {
     picker.isBezeled = false
     picker.isBordered = false
     picker.drawsBackground = false
-    picker.font = .systemFont(ofSize: 13.5).withMonospacedDigits
+    picker.font = .systemFont(ofSize: FieldLook.size).withMonospacedDigits
     picker.target = context.coordinator
     picker.action = #selector(Coordinator.changed(_:))
 

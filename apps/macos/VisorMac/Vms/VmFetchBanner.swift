@@ -41,7 +41,7 @@ struct VmFetchBanner: View {
                 Text(fetching ? "Fetching…" : "Fetch from VM")
               }
             }
-            .buttonStyle(BoardButtonStyle(height: 26))
+            .buttonStyle(BoardButtonStyle(small: true))
             .disabled(fetching || !vm.running)
             .help(vm.running ? "Fetch branches from \(vm.name)" : "Start \(vm.name) before fetching")
           }

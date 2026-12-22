@@ -22,7 +22,7 @@ struct MarkdownComposer<Preview: View>: View {
         Spacer()
 
         Button(sendTitle, action: send)
-          .buttonStyle(BoardButtonStyle(prominent: true, height: ToolbarButtonStyle.height))
+          .buttonStyle(BoardButtonStyle(prominent: true))
           .keyboardShortcut(.return, modifiers: .command)
           .disabled(busy || !sendsEmpty && text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
       }
