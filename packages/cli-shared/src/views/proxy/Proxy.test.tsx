@@ -10,6 +10,7 @@ import { sharedViews } from '@visor/cli-shared/app/views';
 import { noChats } from '@visor/cli-shared/chat/backend/backend.fixture';
 import { restoreEnv } from '@visor/cli-shared/env.fixture';
 import { AI_USAGE_DEFAULTS } from '@visor/cli-shared/features/ai-usage/config';
+import { noGithub } from '@visor/cli-shared/features/github/client.fixture';
 import { managedClient } from '@visor/cli-shared/managed/client';
 import type { ManagedRunner } from '@visor/cli-shared/managed/client';
 import { PortInUseError } from '@visor/cli-shared/managed/containers/run';
@@ -214,6 +215,7 @@ const openProxy = async ({
   await act(async () => {
     setup = await testRender(
       <AppShell
+        github={noGithub}
         definition={definition}
         chats={noChats}
         ring={() => {}}

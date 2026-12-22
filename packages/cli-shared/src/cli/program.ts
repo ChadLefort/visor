@@ -301,7 +301,7 @@ const sharedCommands = <Config extends CliConfig>(
     args: { pr: { type: 'positional', required: false, description: 'Pull request number' } },
     run: async ({ args }) => {
       if (!args.pr || !/^\d+$/.test(args.pr)) {
-        return context.openView({ name: 'section-menu', section: 'github' });
+        return context.openView({ name: 'github' });
       }
 
       const repo = await buildRepo(context.definition.githubRepo);

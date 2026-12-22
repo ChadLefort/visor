@@ -1,3 +1,5 @@
+import { Hints } from '@visor/cli-shared/components/Hints';
+import type { Hint } from '@visor/cli-shared/components/Hints';
 import { useToast } from '@visor/cli-shared/components/Toast';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import type { CliColors } from '@visor/cli-shared/theme/colors';
@@ -10,8 +12,6 @@ import { runsInLabel } from '@visor/shared/vms/runs-in';
 import { useRun } from '../backend/useRun';
 import { Composer } from '../composer/Composer';
 import { useBoxCommands } from '../composer/useBoxCommands';
-import { Hints } from '../keys/Hints';
-import type { Hint } from '../keys/Hints';
 import { usePaneHints } from '../keys/keys';
 import { leaderMove } from '../keys/moves';
 import { choiceName } from '../link-picker/choice-name';

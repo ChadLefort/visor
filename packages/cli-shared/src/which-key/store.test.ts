@@ -18,7 +18,7 @@ const TREE: LeaderTree = {
     label: 'Forge',
     icon: '+',
     iconColor: 'primary',
-    binds: { p: leaf('github-my-prs', 'Mine') },
+    binds: { p: leaf('github', 'Mine') },
   },
 };
 
@@ -83,7 +83,7 @@ describe('which-key store', () => {
     press(LEADER_KEY);
     press('g');
 
-    expect(press('p')).toBe('github-my-prs');
+    expect(press('p')).toBe('github');
     expect(isWhichKeyActive()).toBe(false);
 
     vi.advanceTimersByTime(WHICH_KEY_DELAY);

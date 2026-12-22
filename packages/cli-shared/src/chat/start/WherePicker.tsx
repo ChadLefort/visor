@@ -1,4 +1,6 @@
 import { relativeTime } from '@visor/cli-shared/features/github/relative-time';
+import { Picker } from '@visor/cli-shared/popup/Picker';
+import type { PickerItem } from '@visor/cli-shared/popup/Picker';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 import { worktreePull } from '@visor/shared/chats/chat-place';
@@ -12,8 +14,6 @@ import { useState } from 'react';
 import { useProjects } from '../backend/live';
 import type { Where } from '../drafts/setup';
 import { useMyPulls } from '../link-picker/useLinkSearch';
-import { Picker } from '../pickers/Picker';
-import type { PickerItem } from '../pickers/Picker';
 import { useChat } from '../screen/store';
 import type { ChatPlace } from '../sidebar/place';
 import { DirectoryPicker } from './DirectoryPicker';

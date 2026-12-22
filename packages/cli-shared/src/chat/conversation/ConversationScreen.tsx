@@ -1,4 +1,5 @@
 import { useApp } from '@visor/cli-shared/app/context';
+import { Hints } from '@visor/cli-shared/components/Hints';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import type { Ticket } from '@visor/shared/chats/ticket';
@@ -22,7 +23,6 @@ import { useGit } from '../git/useGit';
 import type { Git } from '../git/useGit';
 import { HunkView } from '../hunks/HunkView';
 import { useAttachments } from '../images/useAttachments';
-import { Hints } from '../keys/Hints';
 import { usePaneHints } from '../keys/keys';
 import { useCommentEditor } from '../review/useCommentEditor';
 import { useSplit } from '../runs/useSplit';

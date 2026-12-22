@@ -3,7 +3,7 @@ import type { DiffRenderable, Renderable } from '@opentui/core';
 import { mix } from '@visor/cli-shared/theme/blend';
 import type { CliColors } from '@visor/cli-shared/theme/colors';
 
-import { patchColors } from '../tool-calls/ToolBody';
+import { patchColors } from '../code/Patch';
 import type { DiffLine } from './diff-lines';
 
 const codeIn = (renderable: Renderable): CodeRenderable | undefined => {

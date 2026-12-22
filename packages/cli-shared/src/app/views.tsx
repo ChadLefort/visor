@@ -1,3 +1,4 @@
+import { Page } from '@visor/cli-shared/page/Page';
 import { providerColors } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 import { AiUsage } from '@visor/cli-shared/views/ai-usage/AiUsage';
@@ -5,13 +6,9 @@ import { DevContainers } from '@visor/cli-shared/views/dev-containers/DevContain
 import { FreshStart } from '@visor/cli-shared/views/env-tools/FreshStart';
 import { KillProcesses } from '@visor/cli-shared/views/env-tools/KillProcesses';
 import { PortUsage } from '@visor/cli-shared/views/env-tools/PortUsage';
-import { GithubActions } from '@visor/cli-shared/views/github/GithubActions';
 import { GithubLogViewer } from '@visor/cli-shared/views/github/GithubLogViewer';
-import { GithubMyPRs } from '@visor/cli-shared/views/github/GithubMyPRs';
-import { GithubPRComments } from '@visor/cli-shared/views/github/GithubPRComments';
-import { GithubPRDetail } from '@visor/cli-shared/views/github/GithubPRDetail';
-import { GithubReviewRequests } from '@visor/cli-shared/views/github/GithubReviewRequests';
-import { GithubRunJobs } from '@visor/cli-shared/views/github/GithubRunJobs';
+import { GithubPage } from '@visor/cli-shared/views/github/GithubPage';
+import { PullPane } from '@visor/cli-shared/views/github/pull/PullPane';
 import { PackageUpgrade } from '@visor/cli-shared/views/packages/upgrade/PackageUpgrade';
 import { Proxy } from '@visor/cli-shared/views/proxy/Proxy';
 import { ThemePicker } from '@visor/cli-shared/views/theme/ThemePicker';
@@ -39,7 +36,11 @@ export const sharedViews: ViewTable = {
   },
   chat: {
     render: (view, context) => (
-      <ChatView chat={view.key} onBack={view.fromMenu ? context.back : undefined} />
+      <ChatView
+        chat={view.key}
+        about={view.about}
+        onBack={view.fromMenu ? context.back : undefined}
+      />
     ),
     fullScreen: true,
   },
@@ -53,68 +54,15 @@ export const sharedViews: ViewTable = {
     ),
     leader: { keys: ['c'], label: 'Chat', icon: icons.chat, iconColor: 'success' },
   },
-  'github-my-prs': {
-    render: (_view, context) => (
-      <GithubMyPRs
-        onNavigate={context.push}
-        onBack={context.back}
-        initialRestore={context.restoredSelection}
-      />
-    ),
-    section: 'github',
-    entry: { label: 'My PRs', ...github },
-    leader: { keys: ['gp'], label: 'My PRs', ...github },
-  },
-  'github-review-requests': {
-    render: (_view, context) => (
-      <GithubReviewRequests
-        onNavigate={context.push}
-        onBack={context.back}
-        initialRestore={context.restoredSelection}
-      />
-    ),
-    section: 'github',
-    entry: { label: 'Review Requests', icon: icons.profile, iconColor: 'primary' },
-    leader: { keys: ['gr'], label: 'Reviews', ...github },
+  github: {
+    render: (_view, context) => <GithubPage onBack={context.back} />,
+    leader: { keys: ['g'], label: 'GitHub', ...github },
   },
   'github-pr-detail': {
     render: (view, context) => (
-      <GithubPRDetail
-        repo={view.repo}
-        prNumber={view.prNumber}
-        onNavigate={context.push}
-        onBack={context.back}
-      />
-    ),
-    section: 'github',
-  },
-  'github-pr-comments': {
-    render: (view, context) => (
-      <GithubPRComments repo={view.repo} prNumber={view.prNumber} onBack={context.back} />
-    ),
-    section: 'github',
-  },
-  'github-actions': {
-    render: (_view, context) => (
-      <GithubActions
-        onNavigate={context.push}
-        onBack={context.back}
-        initialRestore={context.restoredSelection}
-      />
-    ),
-    section: 'github',
-    entry: { label: 'Actions', icon: icons.bolt, iconColor: 'warn' },
-    leader: { keys: ['ga'], label: 'Actions', ...github },
-  },
-  'github-run-jobs': {
-    render: (view, context) => (
-      <GithubRunJobs
-        repo={view.repo}
-        runId={view.runId}
-        onNavigate={context.push}
-        onBack={context.back}
-        initialRestore={context.restoredSelection}
-      />
+      <Page onBack={context.back}>
+        <PullPane repo={view.repo} number={view.prNumber} />
+      </Page>
     ),
     section: 'github',
   },

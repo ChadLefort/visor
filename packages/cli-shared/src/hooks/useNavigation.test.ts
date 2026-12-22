@@ -47,7 +47,7 @@ test('restores each view’s selection when unwinding several levels', async () 
   const current = await mount();
 
   act(() => current().push({ name: 'section-menu', section: 'github' }, restoreIndex(4)));
-  act(() => current().push({ name: 'github-my-prs' }, restoreValue('42')));
+  act(() => current().push({ name: 'github' }, restoreValue('42')));
   act(() =>
     current().push(
       { name: 'github-pr-detail', repo: 'example/app', prNumber: 42 },
@@ -57,13 +57,13 @@ test('restores each view’s selection when unwinding several levels', async () 
   expect(current().viewStack.map(({ name }) => name)).toEqual([
     'main-menu',
     'section-menu',
-    'github-my-prs',
+    'github',
     'github-pr-detail',
   ]);
   expect(current().restoredSelection).toEqual(restoreIndex(0));
 
   act(() => current().pop());
-  expect(current().currentView).toEqual({ name: 'github-my-prs' });
+  expect(current().currentView).toEqual({ name: 'github' });
   expect(current().restoredSelection).toEqual(restoreIndex(2));
   act(() => current().pop());
   expect(current().restoredSelection).toEqual(restoreValue('42'));
@@ -93,10 +93,10 @@ test('reset can replace the root view before pushing a new one', async () => {
 
   act(() => {
     current().reset({ name: 'section-menu', section: 'github' });
-    current().push({ name: 'github-my-prs' });
+    current().push({ name: 'github' });
   });
   expect(current().viewStack).toEqual([
     { name: 'section-menu', section: 'github' },
-    { name: 'github-my-prs' },
+    { name: 'github' },
   ]);
 });

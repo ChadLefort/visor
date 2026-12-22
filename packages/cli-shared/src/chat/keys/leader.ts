@@ -1,10 +1,10 @@
+import type { Command } from '@visor/cli-shared/navigation/moves';
 import { icons } from '@visor/cli-shared/theme/icons';
 
 import type { ChatLayout } from '../screen/layout';
 import { parentChat } from '../screen/parent-chat';
 import { draftKeyOf } from '../screen/store';
 import type { ChatStore } from '../screen/store';
-import type { Command } from './moves';
 
 const LISTS = {
   'needs-you': { key: 'y', label: 'Needs you', icon: icons.shield, color: 'warn' },

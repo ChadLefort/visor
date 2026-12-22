@@ -1,5 +1,6 @@
+import type { PaneMove } from '@visor/cli-shared/navigation/moves';
+
 import { useRetryHandOff } from '../cards/useOpenCard';
-import type { PaneMove } from '../keys/moves';
 import { useQuote } from '../quote/useQuote';
 import { useChatStore } from '../screen/store';
 import { quotable } from './quotable';

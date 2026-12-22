@@ -1,8 +1,9 @@
+import { withoutHints } from '@visor/cli-shared/navigation/moves';
+import type { PaneMove } from '@visor/cli-shared/navigation/moves';
+
 import { nextButton } from '../dock/dock-list';
 import type { DockContents } from '../dock/dock-list';
 import { usePaneMoves } from '../keys/keys';
-import { withoutHints } from '../keys/moves';
-import type { PaneMove } from '../keys/moves';
 import { parentChat } from '../screen/parent-chat';
 import type { ChatState } from '../screen/store';
 import type { openedAgent } from './conversation-view';

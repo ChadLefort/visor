@@ -1,12 +1,12 @@
 import type { ScrollBoxRenderable } from '@opentui/core';
 import { useToast } from '@visor/cli-shared/components/Toast';
+import type { Move } from '@visor/cli-shared/navigation/moves';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { REVIEW_RANGE_ERROR } from '@visor/shared/code/review';
 import { useRef } from 'react';
 import type { RefObject } from 'react';
 
 import { NOTHING_ATTACHED } from '../drafts/attached';
-import type { Move } from '../keys/moves';
 import { useChat } from '../screen/store';
 import { useDiffCards } from '../threads/useDiffCards';
 import { commentOn, diffLines, linesId } from './diff-lines';

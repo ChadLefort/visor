@@ -1,6 +1,7 @@
 import { TextAttributes } from '@opentui/core';
 import { press } from '@visor/cli-shared/components/press';
 import { Spin } from '@visor/cli-shared/components/Spin';
+import type { Move } from '@visor/cli-shared/navigation/moves';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 import type { Message } from '@visor/shared/chats/transcript';
@@ -11,7 +12,6 @@ import { SendNotes } from '../cards/SendNotes';
 import { Prose } from '../code/Prose';
 import { ShellLine } from '../code/ShellLine';
 import { TerminalOutput } from '../code/TerminalOutput';
-import type { Move } from '../keys/moves';
 import { FoldRow } from './FoldRow';
 import type { FoldProps } from './FoldRow';
 import { userText } from './user-text';

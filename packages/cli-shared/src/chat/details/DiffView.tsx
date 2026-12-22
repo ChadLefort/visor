@@ -2,27 +2,28 @@ import { TextAttributes } from '@opentui/core';
 import type { ScrollBoxRenderable } from '@opentui/core';
 import { Line } from '@visor/cli-shared/components/Line';
 import { press } from '@visor/cli-shared/components/press';
+import { keyName } from '@visor/cli-shared/navigation/key-name';
+import { STEPS, withoutHints } from '@visor/cli-shared/navigation/moves';
+import type { Move } from '@visor/cli-shared/navigation/moves';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
+import { scrollbar } from '@visor/cli-shared/theme/scrollbar';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { DEFAULT_SCOPE } from '@visor/shared/git/diff-scopes';
 import { useRef } from 'react';
 
-import { keyName } from '../keys/key-name';
+import type { PatchFile } from '../code/patch-files';
 import { usePaneMoves } from '../keys/keys';
-import { leaderMove, STEPS, withoutHints } from '../keys/moves';
-import type { Move } from '../keys/moves';
+import { leaderMove } from '../keys/moves';
 import { LeftOutCards, ReviewedPatch } from '../review/ReviewedPatch';
 import { useReview } from '../review/useReview';
 import { useChat } from '../screen/store';
 import type { OpenDiff } from '../screen/store';
 import { useViewed } from '../viewed/useViewed';
 import type { Viewed } from '../viewed/useViewed';
-import { scrollbar } from '../window/scrollbar';
 import { CommitAbout } from './CommitAbout';
 import { closeMoves, fileMoves } from './file-moves';
 import { FileStats } from './FileStats';
-import type { PatchFile } from './patch-files';
 import { BINARY_NOTE, useCommitFiles, useFilePatch, useWorkspaceDiff } from './workspace-diff';
 
 type DiffTitleProps = {

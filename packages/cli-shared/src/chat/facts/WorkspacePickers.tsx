@@ -1,6 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { useToast } from '@visor/cli-shared/components/Toast';
 import { errorMessage } from '@visor/cli-shared/error-message';
+import { Picker } from '@visor/cli-shared/popup/Picker';
 import { canChangeProject, canChangeRuntime } from '@visor/shared/chats/before-worktree';
 import { WorkspaceRuntimeSchema } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
@@ -8,7 +9,6 @@ import { repositoryName } from '@visor/shared/projects/project-groups';
 import { OWN_VM, vmsHolding } from '@visor/shared/vms/runs-in';
 
 import type { ConversationActions } from '../backend/actions';
-import { Picker } from '../pickers/Picker';
 import { ProjectPicker } from '../pickers/ProjectPicker';
 import { RuntimePicker } from '../pickers/RuntimePicker';
 import { useChat } from '../screen/store';

@@ -10,6 +10,7 @@ import { basename, join } from 'node:path';
 import { testRender } from '@opentui/react/test-utils';
 import { AppShell } from '@visor/cli-shared/app/AppShell';
 import { noChats } from '@visor/cli-shared/chat/backend/backend.fixture';
+import { noGithub } from '@visor/cli-shared/features/github/client.fixture';
 import { managedClient } from '@visor/cli-shared/managed/client';
 import type { ManagedRunner } from '@visor/cli-shared/managed/client';
 import { genericProvider } from '@visor/cli-shared/managed/generic-provider';
@@ -136,6 +137,7 @@ const run: ManagedRunner = async (command, input) => {
 
 const setup = await testRender(
   <AppShell
+    github={noGithub}
     definition={definition}
     config={{ ...loadConfig(), worktree: { repo: script.repo, root: script.root } }}
     initialView={{ name: 'dev-container' }}

@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
+import { Picker } from '@visor/cli-shared/popup/Picker';
 import { API_PATHS } from '@visor/shared/api/api-paths';
 import { modelReference } from '@visor/shared/models/model-options';
 import * as z from 'zod/mini';
@@ -8,7 +9,6 @@ import { changeSettings } from '../backend/change-settings';
 import { useRead } from '../backend/useRead';
 import { useRun } from '../backend/useRun';
 import { ModelPicker } from '../pickers/ModelPicker';
-import { Picker } from '../pickers/Picker';
 
 const ABOUT = 'For commit messages';
 

@@ -11,7 +11,7 @@ import { KeyHint } from '@visor/cli-shared/components/KeyHint';
 import { PaneLoader } from '@visor/cli-shared/components/PaneLoader';
 import { SuccessMessage } from '@visor/cli-shared/components/SuccessMessage';
 import type { BranchPull } from '@visor/cli-shared/features/github/api';
-import { githubMergeColor } from '@visor/cli-shared/features/github/presenters';
+import { mergeableColor } from '@visor/cli-shared/features/github/status';
 import { hasUncommittedChanges } from '@visor/cli-shared/features/worktrees/git';
 import type { Worktree } from '@visor/cli-shared/features/worktrees/git';
 import { useHex } from '@visor/cli-shared/theme/colors';
@@ -29,7 +29,7 @@ const mergeWord = (pull: BranchPull) => (pull.state === 'open' ? pull.mergeable 
 const mergeColor = (hex: CliColors, pull: BranchPull) => {
   if (pull.state === 'merged') return hex.purple;
 
-  return pull.state === 'closed' ? hex.error : githubMergeColor(hex, pull.mergeable);
+  return pull.state === 'closed' ? hex.error : mergeableColor(hex, pull.mergeable);
 };
 
 const PullState = ({ pull }: { pull: PullStatus }) => {

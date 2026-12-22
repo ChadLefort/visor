@@ -1,11 +1,11 @@
 import { getUsageColor } from '@visor/cli-shared/features/ai-usage/formatting';
+import { Popup } from '@visor/cli-shared/popup/Popup';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { usageAccountLabel } from '@visor/shared/models/provider-usage';
 import type { ProviderUsageShownAccount } from '@visor/shared/models/provider-usage';
 import { usageStaleLabel, windowLabel } from '@visor/shared/models/usage-labels';
 
-import { Popup } from '../pickers/Popup';
 import { USAGE_WIDTH, UsageMeter } from './UsageMeter';
 import { useClosingKeys } from './useClosingKeys';
 

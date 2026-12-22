@@ -1,16 +1,16 @@
 import type { ScrollBoxRenderable } from '@opentui/core';
 import { useTerminalDimensions } from '@opentui/react';
+import { keyName } from '@visor/cli-shared/navigation/key-name';
+import { scrollKeys } from '@visor/cli-shared/navigation/scroll-keys';
+import { Popup } from '@visor/cli-shared/popup/Popup';
 import { useHex } from '@visor/cli-shared/theme/colors';
+import { scrollbar } from '@visor/cli-shared/theme/scrollbar';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { useRef } from 'react';
 
 import { Prose } from '../code/Prose';
-import { keyName } from '../keys/key-name';
 import { usePaneKeys } from '../keys/keys';
-import { Popup } from '../pickers/Popup';
 import { useChat } from '../screen/store';
-import { scrollKeys } from '../window/scroll-keys';
-import { scrollbar } from '../window/scrollbar';
 import { readable } from './readable';
 
 const WIDTH = 92;

@@ -149,20 +149,20 @@ describe('visor shell', () => {
         width: 100,
         height: 30,
         keys: [
-          { key: 'g' },
+          { key: 't' },
           { key: 'j' },
           { key: 'h', ctrl: true },
-          { key: 'j' },
           { key: 'k' },
+          { key: 'j' },
           { key: 'RETURN' },
           { key: 'j' },
         ],
       });
 
-      expect(focusedRow(paneMove)).toContain('Review Requests');
-      expect(railMove).toContain('Create worktree');
-      expect(focusedRow(back)).toContain('My PRs');
-      expect(focusedRow(opened)).toContain('Review Requests');
+      expect(focusedRow(paneMove)).toContain('Show port usage');
+      expect(railMove).toContain('Limit to watch');
+      expect(focusedRow(back)).toContain('Upgrade a package');
+      expect(focusedRow(opened)).toContain('Show port usage');
     },
     TIMEOUT_MS,
   );

@@ -1,3 +1,4 @@
+import type { PickerItem } from '@visor/cli-shared/popup/Picker';
 import { providerColors, useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 import { API_PATHS } from '@visor/shared/api/api-paths';
@@ -12,7 +13,6 @@ import * as z from 'zod/mini';
 import { useSearch } from '../backend/useSearch';
 import { useViewShown } from '../backend/useViewShown';
 import { useOpenTarget } from '../links/useOpenTarget';
-import type { PickerItem } from '../pickers/Picker';
 import { useChat } from '../screen/store';
 import { ChatMark } from '../sidebar/ChatMark';
 import { archivedAnswer } from './archived';

@@ -12,9 +12,9 @@ import * as z from 'zod/mini';
 import { gitPath } from '../backend/actions';
 import type { ChatBackend } from '../backend/client';
 import { commitKey, gitReadKey } from '../backend/query-keys';
+import { patchFiles } from '../code/patch-files';
+import type { PatchFile } from '../code/patch-files';
 import type { ChangedFile } from '../git/changed-files';
-import { patchFiles } from './patch-files';
-import type { PatchFile } from './patch-files';
 
 const WorkspaceDiffSchema = z.discriminatedUnion('available', [
   z.object({ available: z.literal(false), scope: z.string(), reason: z.string() }),

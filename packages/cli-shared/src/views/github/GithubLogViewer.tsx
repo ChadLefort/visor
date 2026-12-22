@@ -3,14 +3,13 @@ import { ErrorMessage } from '@visor/cli-shared/components/ErrorMessage';
 import { FilterInput } from '@visor/cli-shared/components/FilterInput';
 import { KeyHint } from '@visor/cli-shared/components/KeyHint';
 import { PaneLoader } from '@visor/cli-shared/components/PaneLoader';
-import { fetchJobLog } from '@visor/cli-shared/features/github/api';
+import { useGithubQueries } from '@visor/cli-shared/features/github/queries';
 import { useVimScroll } from '@visor/cli-shared/hooks/useVimScroll';
 import { GithubLogContent } from '@visor/cli-shared/views/github/GithubLogContent';
-import { getGithubLogError } from '@visor/cli-shared/views/github/log-viewer/error';
-import { useGithubLogLines } from '@visor/cli-shared/views/github/log-viewer/logic';
 import { useState } from 'react';
 
 import { useGithubLogViewerKeyboard } from './log-viewer/keyboard';
+import { filteredLines, githubLogLines } from './log-viewer/logic';
 
 type GithubLogViewerProps = {
   repo: string;
@@ -29,9 +28,6 @@ const githubLogViewerHints = [
   { key: 'h', label: 'Back' },
 ];
 
-const hasGithubLogError = (data: Awaited<ReturnType<typeof fetchJobLog>> | null) =>
-  Boolean(data && !data.ok);
-
 const getFilterStatus = (filter: string, visibleLineCount: number, totalLineCount: number) =>
   filter ? `${visibleLineCount}/${totalLineCount} lines` : '';
 
@@ -42,17 +38,8 @@ const useGithubLogBackHandler =
     setFilter('');
   };
 
-const JOB_LOG_KEY = ['github-job-log'] as const;
-
 export const GithubLogViewer = ({ repo, jobId, jobName, onBack }: GithubLogViewerProps) => {
-  const {
-    data = null,
-    isFetching: loading,
-    error,
-  } = useQuery({
-    queryKey: [...JOB_LOG_KEY, repo, jobId],
-    queryFn: () => fetchJobLog(jobId, repo),
-  });
+  const { data = '', isPending, error } = useQuery(useGithubQueries().log(repo, jobId));
 
   const [filter, setFilter] = useState('');
   const [searching, setSearching] = useState(false);
@@ -64,20 +51,17 @@ export const GithubLogViewer = ({ repo, jobId, jobName, onBack }: GithubLogViewe
     onBack: handleBack,
   });
 
-  const { allLines, lines } = useGithubLogLines(data, filter);
+  const allLines = githubLogLines(data);
+  const lines = filteredLines(allLines, filter);
   const filterStatus = getFilterStatus(filter, lines.length, allLines.length);
 
   useGithubLogViewerKeyboard({ searching, setSearching, setShowLineNumbers });
 
-  if (loading) return <PaneLoader label={`Loading logs for ${jobName}...`} />;
+  if (isPending) return <PaneLoader label={`Loading logs for ${jobName}...`} />;
 
-  if (error || hasGithubLogError(data)) {
+  if (error) {
     return (
-      <ErrorMessage
-        message={getGithubLogError({ error, data })}
-        hint="Log may not be available yet"
-        onBack={onBack}
-      />
+      <ErrorMessage message={error.message} hint="Log may not be available yet" onBack={onBack} />
     );
   }
 

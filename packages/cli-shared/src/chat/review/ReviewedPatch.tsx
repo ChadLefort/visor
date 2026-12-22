@@ -1,10 +1,10 @@
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { Fragment } from 'react';
 
+import { Patch } from '../code/Patch';
 import { useChat } from '../screen/store';
 import { CommentCard } from '../threads/CommentCard';
 import type { DiffCard } from '../threads/diff-cards';
-import { Patch } from '../tool-calls/ToolBody';
 import { patchPieces } from './patch-pieces';
 import type { useReview } from './useReview';
 

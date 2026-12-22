@@ -1,11 +1,10 @@
 import { useApp } from '@visor/cli-shared/app/context';
 import { useToast } from '@visor/cli-shared/components/Toast';
+import { Picker } from '@visor/cli-shared/popup/Picker';
 import { currentTheme, useThemeStore } from '@visor/cli-shared/theme/appearance';
 import { wearTheme } from '@visor/cli-shared/theme/colors';
 import { BUILT_IN_THEMES } from '@visor/shared/appearance/themes';
 import { useEffect } from 'react';
-
-import { Picker } from '../pickers/Picker';
 
 export const ThemeList = () => {
   const { appearance: client } = useApp();

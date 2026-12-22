@@ -1,10 +1,10 @@
+import { Picker } from '@visor/cli-shared/popup/Picker';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import type { Run } from '@visor/shared/workflow/orchestration';
 import { NO_LATER_STAGE } from '@visor/shared/workflow/runs';
 
 import type { ConversationActions } from '../backend/actions';
 import { useRun } from '../backend/useRun';
-import { Picker } from '../pickers/Picker';
 import { useChat } from '../screen/store';
 import { CombinePicker } from './CombinePicker';
 import { PlacePicker } from './PlacePicker';

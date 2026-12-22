@@ -37,11 +37,20 @@ Running `visor` with no arguments opens Home beside a section rail: Home, Chat, 
 
 - **Home.** Shows pull requests and review requests needing attention, active worktrees with ports, and each provider's fullest usage window. Each panel loads independently.
 - **Chat.** Starts a chat in this project or opens one that's already going. See [Chat](#chat).
+- **GitHub.** Lists the pull requests waiting for your review, your own, and recent Actions runs, with the selected one beside the list. See [GitHub](#github).
 - **Navigation.** `j` and `k` move on the rail, section letters jump directly, `Enter`, `l`, `Tab` or `Ctrl-L` enter the pane, and `Ctrl-H` or `Tab` return. Backing out of a section's root view returns to the rail.
 - **Shortcuts.** Press `Space` or `?` for leader keys, `q` on the rail to quit, or `Ctrl-C` anywhere.
 - **Compact layout.** Terminals narrower than 80 columns or shorter than 20 rows collapse the rail into a menu. Direct subcommands like `visor usage` open standalone without the rail.
 
 The terminal UI inherits your Visor theme (including custom themes) or defaults to One Dark when Visor isn't running. Tools, Theme (`Space t t`) changes the theme in both the CLI and app. Icons require a Nerd Font (Nerd Fonts 3.5.1+ for provider marks).
+
+## GitHub
+
+The GitHub section uses the `gh` CLI, so sign in there first. It shows the repository of the folder you're in. Press `R` to pick another.
+
+- **Moving around.** `j` and `k` move through the list, and the pull request or run beside it follows. `Enter` or `l` moves into it and `h` goes back. `Ctrl-E` hides the list. In a window under 100 columns, the list and the pull request take turns. You can also click anything.
+- **Reading a pull request.** Overview has the description, checks and comments. `Tab` switches to Changes, which lists the files. `Enter` folds a file or a check open and closed. A check opens on the last lines of its log up to the error, and `v` shows the whole log.
+- **Acting on it.** `a` approves someone else's pull request. `m` merges yours once it's ready, the way the repository merges by default. Both ask first. `c` starts a chat with the pull request linked, `f` starts one to fix its failing checks, and `o` opens it in your browser.
 
 ## Chat
 

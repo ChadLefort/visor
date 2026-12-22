@@ -1,4 +1,6 @@
 import { useApp } from '@visor/cli-shared/app/context';
+import { Picker } from '@visor/cli-shared/popup/Picker';
+import type { PickerItem } from '@visor/cli-shared/popup/Picker';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { API_PATHS } from '@visor/shared/api/api-paths';
 import { markFor } from '@visor/shared/models/model-availability';
@@ -15,8 +17,6 @@ import { useDashboardPart } from '../backend/live';
 import { useModelCatalog } from '../backend/useModelCatalog';
 import { useRun } from '../backend/useRun';
 import { modelMark } from '../status-line/conversation-parts';
-import { Picker } from './Picker';
-import type { PickerItem } from './Picker';
 
 type ModelPickerProps = {
   about: string;

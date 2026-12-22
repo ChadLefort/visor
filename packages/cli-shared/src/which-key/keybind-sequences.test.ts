@@ -17,7 +17,7 @@ const TREE: LeaderTree = {
     label: 'Forge',
     icon: '+',
     iconColor: 'primary',
-    binds: { p: leaf('github-my-prs', 'Mine'), r: leaf('github-review-requests', 'Asked') },
+    binds: { p: leaf('github', 'Mine'), r: leaf('github-log-viewer', 'Asked') },
   },
 };
 
@@ -44,7 +44,7 @@ describe('leader key', () => {
     const grouped = press('g', leader().buffer);
 
     expect(grouped).toEqual({ buffer: 'g', match: null });
-    expect(press('r', grouped.buffer).match).toBe('github-review-requests');
+    expect(press('r', grouped.buffer).match).toBe('github-log-viewer');
   });
 });
 

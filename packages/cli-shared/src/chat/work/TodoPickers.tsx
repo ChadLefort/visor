@@ -1,3 +1,4 @@
+import { Picker } from '@visor/cli-shared/popup/Picker';
 import { API_PATHS } from '@visor/shared/api/api-paths';
 import type { LinkChoice } from '@visor/shared/link-picker/link-choice';
 import {
@@ -12,7 +13,6 @@ import type { Todo, TodoStart } from '@visor/shared/todos/todo-list';
 
 import { LinkSearch } from '../link-picker/LinkSearch';
 import { ModelChoicePicker } from '../pickers/ModelChoicePicker';
-import { Picker } from '../pickers/Picker';
 import { ProjectPicker } from '../pickers/ProjectPicker';
 import { WorkflowPicker } from '../pickers/WorkflowPicker';
 import { PlaceList } from '../runs/PlaceList';

@@ -1,5 +1,7 @@
 import { restoreIndex } from '@visor/cli-shared/navigation/navigation-restore';
 import type { NavigationRestore } from '@visor/cli-shared/navigation/navigation-restore';
+import { createPageStore } from '@visor/cli-shared/page/store';
+import type { PageStore } from '@visor/cli-shared/page/store';
 import { useCallback, useState } from 'react';
 
 import type { View } from '../app/view';
@@ -7,14 +9,19 @@ import type { View } from '../app/view';
 type StackEntry = {
   view: View;
   restore: NavigationRestore;
+  page: PageStore;
 };
 
-export const useNavigation = (initialView: View = { name: 'main-menu' }) => {
-  const [stack, setStack] = useState<StackEntry[]>([
-    { view: initialView, restore: restoreIndex(0) },
-  ]);
+const entryOf = (view: View): StackEntry => ({
+  view,
+  restore: restoreIndex(0),
+  page: createPageStore(),
+});
 
-  const currentEntry = stack.at(-1) ?? { view: initialView, restore: restoreIndex(0) };
+export const useNavigation = (initialView: View = { name: 'main-menu' }) => {
+  const [first] = useState(() => entryOf(initialView));
+  const [stack, setStack] = useState([first]);
+  const currentEntry = stack.at(-1) ?? first;
   const currentView = currentEntry.view;
   const viewStack = stack.map((e) => e.view);
   const restoredSelection = currentEntry.restore;
@@ -24,10 +31,10 @@ export const useNavigation = (initialView: View = { name: 'main-menu' }) => {
       const last = prev.at(-1);
 
       if (!last) {
-        return [{ view, restore: restoreIndex(0) }];
+        return [entryOf(view)];
       }
 
-      return [...prev.slice(0, -1), { ...last, restore }, { view, restore: restoreIndex(0) }];
+      return [...prev.slice(0, -1), { ...last, restore }, entryOf(view)];
     });
   }, []);
 
@@ -37,10 +44,18 @@ export const useNavigation = (initialView: View = { name: 'main-menu' }) => {
 
   const reset = useCallback(
     (view: View = initialView) => {
-      setStack([{ view, restore: restoreIndex(0) }]);
+      setStack([entryOf(view)]);
     },
     [initialView],
   );
 
-  return { currentView, viewStack, restoredSelection, push, pop, reset };
+  return {
+    currentView,
+    viewStack,
+    restoredSelection,
+    page: currentEntry.page,
+    push,
+    pop,
+    reset,
+  };
 };

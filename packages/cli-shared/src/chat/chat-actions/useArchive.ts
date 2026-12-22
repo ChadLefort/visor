@@ -1,11 +1,11 @@
 import { useApp } from '@visor/cli-shared/app/context';
 import { useToast } from '@visor/cli-shared/components/Toast';
+import type { Command } from '@visor/cli-shared/navigation/moves';
 import { icons } from '@visor/cli-shared/theme/icons';
 
 import { setArchived } from '../backend/actions';
 import { useRun } from '../backend/useRun';
 import { leaderKeysTo } from '../keys/leader';
-import type { Command } from '../keys/moves';
 import { useChatStore } from '../screen/store';
 import { useChatTicket } from './useChatTicket';
 

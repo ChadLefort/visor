@@ -1,7 +1,7 @@
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 
-import type { PatchFile } from './patch-files';
+import type { PatchFile } from '../code/patch-files';
 
 export const FileStats = ({ file }: { file: PatchFile }) => {
   const hex = useHex();

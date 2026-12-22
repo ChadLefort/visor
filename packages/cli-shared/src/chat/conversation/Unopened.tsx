@@ -1,5 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
+import { Hints } from '@visor/cli-shared/components/Hints';
+import type { Move } from '@visor/cli-shared/navigation/moves';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { apiPath } from '@visor/shared/api/api-paths';
 import { worksInVm } from '@visor/shared/chats/ticket';
@@ -10,9 +12,7 @@ import { VM_SETUP_WORDS } from '@visor/shared/vms/vm-setup';
 import type { Connection } from '../backend/live';
 import { useDashboardPart } from '../backend/live';
 import { useVmDoing } from '../facts/vms';
-import { Hints } from '../keys/Hints';
 import { usePaneMoves } from '../keys/keys';
-import type { Move } from '../keys/moves';
 import type { ChatLayout } from '../screen/layout';
 
 type UnopenedProps = {

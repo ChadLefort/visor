@@ -1,5 +1,6 @@
 import { useApp } from '@visor/cli-shared/app/context';
 import { useToast } from '@visor/cli-shared/components/Toast';
+import { Picker } from '@visor/cli-shared/popup/Picker';
 import { icons } from '@visor/cli-shared/theme/icons';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { SNOOZE_PRESETS, snoozeTime } from '@visor/shared/notifications/snooze';
@@ -13,7 +14,6 @@ import { useState } from 'react';
 
 import { snoozeChat } from '../backend/actions';
 import { useRun } from '../backend/useRun';
-import { Picker } from '../pickers/Picker';
 import { shownDateTime, typedDateTime } from '../planning/typed-time';
 import { useChat } from '../screen/store';
 

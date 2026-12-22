@@ -1,3 +1,4 @@
+import type { ChatAbout } from '@visor/cli-shared/app/view';
 import { useToast } from '@visor/cli-shared/components/Toast';
 import { errorMessage } from '@visor/cli-shared/error-message';
 import { useExit } from '@visor/cli-shared/hooks/useExit';
@@ -5,22 +6,24 @@ import { useEffect, useState } from 'react';
 
 import { useLiveDashboard } from '../backend/live';
 import { OpenViewProvider } from '../backend/useOpenLink';
-import { PaneKeysProvider } from '../keys/keys';
+import { ChatPopups, PaneKeysProvider } from '../keys/keys';
 import { keepChoices, readChoices } from '../screen/keep-choices';
 import { keepDrafts } from '../screen/keep-drafts';
 import { ChatStoreProvider, createChatStore } from '../screen/store';
 import { useChatPlace } from '../sidebar/place';
+import { startAbout } from '../start/start-about';
 import { ChatScreen } from './ChatScreen';
 
 type ChatViewProps = {
   chat?: string;
+  about?: ChatAbout;
   onBack?: () => void;
 };
 
 const LEFT_NOTE =
   'Your chats keep running in Visor. `visor chat --continue` picks up the last one.';
 
-export const ChatView = ({ chat, onBack }: ChatViewProps) => {
+export const ChatView = ({ chat, about, onBack }: ChatViewProps) => {
   const exit = useExit();
   const [store] = useState(() => createChatStore({ key: chat, ...readChoices() }));
   const { dashboard, connection } = useLiveDashboard();
@@ -37,6 +40,10 @@ export const ChatView = ({ chat, onBack }: ChatViewProps) => {
       ),
     [store, toast],
   );
+
+  useEffect(() => {
+    if (about) startAbout(store, about);
+  }, [store, about]);
 
   useEffect(
     () =>
@@ -63,9 +70,11 @@ export const ChatView = ({ chat, onBack }: ChatViewProps) => {
   return (
     <ChatStoreProvider value={store}>
       <PaneKeysProvider>
-        <OpenViewProvider value={store.getState().openPage}>
-          <ChatScreen dashboard={dashboard} connection={connection} place={place} leave={leave} />
-        </OpenViewProvider>
+        <ChatPopups>
+          <OpenViewProvider value={store.getState().openPage}>
+            <ChatScreen dashboard={dashboard} connection={connection} place={place} leave={leave} />
+          </OpenViewProvider>
+        </ChatPopups>
       </PaneKeysProvider>
     </ChatStoreProvider>
   );

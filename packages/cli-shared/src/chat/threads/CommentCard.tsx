@@ -1,11 +1,11 @@
 import { TextAttributes } from '@opentui/core';
 import { Line } from '@visor/cli-shared/components/Line';
 import { press } from '@visor/cli-shared/components/press';
+import type { Move } from '@visor/cli-shared/navigation/moves';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 
 import { Prose } from '../code/Prose';
-import type { Move } from '../keys/moves';
 import type { DiffCard, ShownReply } from './diff-cards';
 
 const Reply = ({ by, text, status }: ShownReply) => {

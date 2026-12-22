@@ -8,6 +8,7 @@ import { testRender } from '@opentui/react/test-utils';
 import { AppShell } from '@visor/cli-shared/app/AppShell';
 import type { View } from '@visor/cli-shared/app/view';
 import { noChats } from '@visor/cli-shared/chat/backend/backend.fixture';
+import { noGithub } from '@visor/cli-shared/features/github/client.fixture';
 import { managedClient } from '@visor/cli-shared/managed/client';
 import { queryClient } from '@visor/cli-shared/query-client';
 import { z } from 'zod';
@@ -47,6 +48,7 @@ const offline = managedClient({
 
 const setup = await testRender(
   <AppShell
+    github={noGithub}
     definition={definition}
     config={loadConfig()}
     chats={noChats}

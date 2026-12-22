@@ -7,6 +7,7 @@ import type { ExitOptions } from '@visor/cli-shared/hooks/useExit';
 import { terminalRing } from '../chat/alerts/ring';
 import { createChatBackend } from '../chat/backend/client';
 import { durableSignIn } from '../chat/backend/session';
+import { githubClient } from '../features/github/client';
 import type { ManagedClient } from '../managed/client';
 import { backendAppearance } from '../theme/appearance';
 import { AppShell } from './AppShell';
@@ -51,6 +52,7 @@ export const renderApp = async (
           write: (text) => process.stdout.write(text),
           notify: (message, title) => renderer.triggerNotification(message, title),
         })}
+        github={githubClient}
         initialView={initialView}
         onExit={exit}
       />,

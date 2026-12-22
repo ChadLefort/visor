@@ -7,6 +7,7 @@ import { WhichKey } from '@visor/cli-shared/components/WhichKey';
 import { ExitProvider } from '@visor/cli-shared/hooks/useExit';
 import type { ExitFn } from '@visor/cli-shared/hooks/useExit';
 import { useSelectionClipboard } from '@visor/cli-shared/hooks/useSelectionClipboard';
+import { PagePopups } from '@visor/cli-shared/popup/page-popups';
 import { queryClient } from '@visor/cli-shared/query-client';
 import type { AppearanceClient } from '@visor/cli-shared/theme/appearance';
 import { useHex } from '@visor/cli-shared/theme/colors';
@@ -14,13 +15,14 @@ import { useThemeSync } from '@visor/cli-shared/theme/useThemeSync';
 
 import type { Ring } from '../chat/alerts/ring';
 import type { ChatBackend } from '../chat/backend/client';
+import type { GithubClient } from '../features/github/client';
 import type { ManagedClient } from '../managed/client';
 import { AppProvider } from './context';
 import type { AppDefinition } from './definition';
 import { layoutFor, MARGIN, RAIL_ICON_WIDTH, RAIL_WIDTH } from './layout';
 import { PaneProvider } from './pane';
 import { Rail, SectionMenu } from './Rail';
-import { renderView } from './render-view';
+import { renderView, ShownView } from './render-view';
 import { TitleBar } from './TitleBar';
 import { useShell } from './useShell';
 
@@ -33,6 +35,7 @@ export type AppShellProps = {
   appearance: AppearanceClient;
   chats: ChatBackend;
   ring: Ring;
+  github: GithubClient;
 };
 
 const TitleRule = ({ width, joinAt }: { width: number; joinAt?: number }) => {
@@ -47,7 +50,7 @@ const TitleRule = ({ width, joinAt }: { width: number; joinAt?: number }) => {
   );
 };
 
-type ShellProps = Omit<AppShellProps, 'config' | 'managed' | 'appearance' | 'chats' | 'ring'>;
+type ShellProps = Pick<AppShellProps, 'definition' | 'initialView' | 'onExit'>;
 
 const Shell = ({ definition, initialView, onExit }: ShellProps) => {
   const shell = useShell({ definition, initialView, exit: () => void onExit({ force: true }) });
@@ -67,6 +70,7 @@ const Shell = ({ definition, initialView, onExit }: ShellProps) => {
     return (
       <box width="100%" height="100%">
         {renderView(definition.views, shell.currentView, shell.context)}
+        <PagePopups />
         <ToastDisplay />
       </box>
     );
@@ -99,11 +103,18 @@ const Shell = ({ definition, initialView, onExit }: ShellProps) => {
           <PaneProvider
             value={{ width: Math.max(1, contentWidth - railWidth - paneGap), height: paneHeight }}
           >
-            {renderView(definition.views, shell.currentView, shell.context)}
+            <ShownView
+              key={shell.depth}
+              views={definition.views}
+              view={shell.currentView}
+              context={shell.context}
+              page={shell.page}
+            />
           </PaneProvider>
           <WhichKey tree={shell.leaderTree} prefix={shell.whichKeyPrefix ?? null} />
         </box>
       </box>
+      <PagePopups />
       <ToastDisplay />
     </box>
   );
@@ -118,13 +129,14 @@ export const AppShell = ({
   appearance,
   chats,
   ring,
+  github,
 }: AppShellProps) => {
   useThemeSync(appearance);
 
   return (
     <QueryClientProvider client={queryClient}>
       <ExitProvider value={onExit}>
-        <AppProvider value={{ definition, config, managed, appearance, chats, ring }}>
+        <AppProvider value={{ definition, config, managed, appearance, chats, ring, github }}>
           <Shell definition={definition} initialView={initialView} onExit={onExit} />
         </AppProvider>
       </ExitProvider>

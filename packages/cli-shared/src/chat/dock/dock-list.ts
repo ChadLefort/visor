@@ -1,10 +1,11 @@
+import { STEPS } from '@visor/cli-shared/navigation/moves';
+import type { PaneMove } from '@visor/cli-shared/navigation/moves';
 import type { CliColor } from '@visor/cli-shared/theme/colors';
 import { stageNameOf } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import type { ReactNode } from 'react';
 
-import { leaderMove, STEPS, writeMove } from '../keys/moves';
-import type { PaneMove } from '../keys/moves';
+import { leaderMove, writeMove } from '../keys/moves';
 import type { ChatState } from '../screen/store';
 
 export type DockCell = { text: string; color?: CliColor; bold?: boolean; lit?: boolean };

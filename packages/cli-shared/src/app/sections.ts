@@ -31,6 +31,7 @@ export const sharedSections = {
     iconColor: 'secondary',
     key: 'g',
     hint: 'PRs, reviews, Actions',
+    view: { name: 'github' },
   },
   worktrees: {
     id: 'worktrees',

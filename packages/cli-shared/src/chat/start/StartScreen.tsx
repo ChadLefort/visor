@@ -1,4 +1,5 @@
 import { spinnerAt, useFrame } from '@visor/cli-shared/components/frames';
+import { Hints } from '@visor/cli-shared/components/Hints';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { VM_SETUP_WORDS } from '@visor/shared/vms/vm-setup';
 
@@ -7,7 +8,6 @@ import { editHints } from '../conversation/conversation-hints';
 import { Editing } from '../conversation/Editing';
 import { cancelMove, holdsEditor } from '../conversation/interrupt';
 import { useVmDoing } from '../facts/vms';
-import { Hints } from '../keys/Hints';
 import { usePaneHints, usePaneMoves } from '../keys/keys';
 import type { ChatLayout } from '../screen/layout';
 import { useChat } from '../screen/store';

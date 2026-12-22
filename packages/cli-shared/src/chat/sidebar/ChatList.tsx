@@ -2,11 +2,11 @@ import { TextAttributes } from '@opentui/core';
 import { press } from '@visor/cli-shared/components/press';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
+import { scrollbar } from '@visor/cli-shared/theme/scrollbar';
 import { isChat } from '@visor/shared/chats/ticket';
 
 import { markOf, NeedTitle, needWords } from '../needs/need-words';
 import { useChat } from '../screen/store';
-import { scrollbar } from '../window/scrollbar';
 import type { ChatGroup } from './chat-groups';
 import { ChatMark, PickedMark } from './ChatMark';
 import { headingKey, MORE_NEEDS, NEW_CHAT, stopOf } from './list-rows';

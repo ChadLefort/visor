@@ -3,6 +3,7 @@ import { useApp } from '@visor/cli-shared/app/context';
 import { useToast } from '@visor/cli-shared/components/Toast';
 import { errorMessage } from '@visor/cli-shared/error-message';
 import { copyText } from '@visor/cli-shared/hooks/useSelectionClipboard';
+import type { Command } from '@visor/cli-shared/navigation/moves';
 import { icons } from '@visor/cli-shared/theme/icons';
 import { apiPath } from '@visor/shared/api/api-paths';
 import { bulkOffers, chatCount } from '@visor/shared/chats/bulk-actions';
@@ -12,7 +13,6 @@ import { ticketExternalLinksSchema } from '@visor/shared/ci/view';
 
 import { conversationActions, setArchived, setPinned, snoozeChat } from '../backend/actions';
 import type { ChatBackend } from '../backend/client';
-import type { Command } from '../keys/moves';
 import { useChatStore } from '../screen/store';
 
 type BulkAction = Command & { id: string };

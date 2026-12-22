@@ -1,4 +1,5 @@
 import { checkColor, checkIcon } from '@visor/cli-shared/features/github/status';
+import { Picker } from '@visor/cli-shared/popup/Picker';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { CHECK_STATE, checksByWorkflow } from '@visor/shared/ci/checks';
 import type { GithubCheck } from '@visor/shared/github/github';
@@ -6,7 +7,6 @@ import { actionsRunPage } from '@visor/shared/navigation/web-shell';
 
 import { useBrowse } from '../backend/useBrowse';
 import { pullOf, useOpenView } from '../backend/useOpenLink';
-import { Picker } from '../pickers/Picker';
 import { useChat } from '../screen/store';
 import { usePulls } from './useWorkState';
 

@@ -1,3 +1,4 @@
+import { Hints } from '@visor/cli-shared/components/Hints';
 import { press } from '@visor/cli-shared/components/press';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { AGENT_NOTE, operationWords } from '@visor/shared/git/action-words';
@@ -7,7 +8,6 @@ import { FileName } from '../git/FileName';
 import { operationMoves, panelMoves } from '../git/git-moves';
 import type { Git } from '../git/useGit';
 import { WorkingChanges } from '../git/WorkingChanges';
-import { Hints } from '../keys/Hints';
 import { useChat, useChatStore } from '../screen/store';
 import { useViewed } from '../viewed/useViewed';
 import type { Viewed } from '../viewed/useViewed';

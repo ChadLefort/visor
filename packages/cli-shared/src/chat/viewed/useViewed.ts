@@ -1,4 +1,5 @@
-import type { PaneMove } from '../keys/moves';
+import type { PaneMove } from '@visor/cli-shared/navigation/moves';
+
 import { useChat } from '../screen/store';
 import type { ViewedState } from '../screen/viewed-state';
 

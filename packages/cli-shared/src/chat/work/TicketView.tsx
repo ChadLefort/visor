@@ -2,6 +2,8 @@ import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-quer
 import { useApp } from '@visor/cli-shared/app/context';
 import { useToast } from '@visor/cli-shared/components/Toast';
 import { errorMessage } from '@visor/cli-shared/error-message';
+import { Picker } from '@visor/cli-shared/popup/Picker';
+import type { PickerItem } from '@visor/cli-shared/popup/Picker';
 import { START_RUNTIME_WORDS } from '@visor/shared/chats/workspace-runtimes';
 import type { StartRuntime } from '@visor/shared/chats/workspace-runtimes';
 import { conversationsOf } from '@visor/shared/home/dashboard';
@@ -16,8 +18,6 @@ import { useBrowse } from '../backend/useBrowse';
 import { useOpenLink } from '../backend/useOpenLink';
 import { useJiraBoard } from '../links/useJiraBoard';
 import { useIssue } from '../links/useWorkState';
-import { Picker } from '../pickers/Picker';
-import type { PickerItem } from '../pickers/Picker';
 import { RuntimePicker } from '../pickers/RuntimePicker';
 import { useChat } from '../screen/store';
 import { useOpenStarted } from './useOpenStarted';

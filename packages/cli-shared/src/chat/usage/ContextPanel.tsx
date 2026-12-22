@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
+import { Popup } from '@visor/cli-shared/popup/Popup';
 import { currentTheme, useThemeStore } from '@visor/cli-shared/theme/appearance';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
@@ -11,7 +12,6 @@ import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { formatTokens } from '@visor/shared/models/usage-labels';
 
 import { answerQuery } from '../backend/useRead';
-import { Popup } from '../pickers/Popup';
 import { contextColor } from '../status-line/conversation-parts';
 import { BAR_AT, USAGE_WIDTH, UsageMeter } from './UsageMeter';
 import { useClosingKeys } from './useClosingKeys';

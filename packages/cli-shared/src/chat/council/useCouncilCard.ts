@@ -1,4 +1,5 @@
 import { useToast } from '@visor/cli-shared/components/Toast';
+import type { Move } from '@visor/cli-shared/navigation/moves';
 import { icons } from '@visor/cli-shared/theme/icons';
 import { APPLY_SLOT } from '@visor/shared/agents/council';
 import {
@@ -17,7 +18,6 @@ import type { ConversationActions } from '../backend/actions';
 import { useRun } from '../backend/useRun';
 import type { DockCell, DockList, DockRow } from '../dock/dock-list';
 import { OPENS } from '../dock/dock-list';
-import type { Move } from '../keys/moves';
 import { useChat } from '../screen/store';
 import { removeSeat, seatRow } from './seats';
 import type { Seat } from './seats';

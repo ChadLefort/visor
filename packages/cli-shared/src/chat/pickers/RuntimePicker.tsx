@@ -1,7 +1,6 @@
+import { Picker } from '@visor/cli-shared/popup/Picker';
 import { START_RUNTIME_WORDS } from '@visor/shared/chats/workspace-runtimes';
 import type { StartRuntime } from '@visor/shared/chats/workspace-runtimes';
-
-import { Picker } from './Picker';
 
 type RuntimePickerProps<Runtime extends StartRuntime> = {
   about: string;

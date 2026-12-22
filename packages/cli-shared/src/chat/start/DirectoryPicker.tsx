@@ -1,4 +1,5 @@
 import { useApp } from '@visor/cli-shared/app/context';
+import { Picker } from '@visor/cli-shared/popup/Picker';
 import { icons } from '@visor/cli-shared/theme/icons';
 import { API_PATHS } from '@visor/shared/api/api-paths';
 import { withQuery } from '@visor/shared/api/route-path';
@@ -13,7 +14,6 @@ import * as z from 'zod/mini';
 
 import { useRun } from '../backend/useRun';
 import { useAnsweredTerm, useSearch } from '../backend/useSearch';
-import { Picker } from '../pickers/Picker';
 
 const { first, wait, hint } = DIRECTORY_SEARCH;
 

@@ -25,7 +25,6 @@ const {
   fetchReviewRequests,
   fetchRunJobs,
   openPRDiff,
-  openPRInBrowser,
 } = await import('@visor/cli-shared/features/github/api');
 
 const REPO = 'acme/app';
@@ -457,15 +456,15 @@ describe('when gh fails', () => {
     },
   );
 
-  it.each([
-    ['fetchJobLog', () => fetchJobLog(999, REPO)],
-    ['openPRInBrowser', () => openPRInBrowser(567, REPO)],
-  ] as const)('%s reports a failed gh', async (_name, run) => {
-    const mock = await mockRunCapture();
+  it.each([['fetchJobLog', () => fetchJobLog(999, REPO)]] as const)(
+    '%s reports a failed gh',
+    async (_name, run) => {
+      const mock = await mockRunCapture();
 
-    mock.mockResolvedValueOnce({ exitCode: 1, stdout: '', stderr: '' });
-    expect((await run()).ok).toBe(false);
-  });
+      mock.mockResolvedValueOnce({ exitCode: 1, stdout: '', stderr: '' });
+      expect((await run()).ok).toBe(false);
+    },
+  );
 });
 
 describe('openPRDiff', () => {

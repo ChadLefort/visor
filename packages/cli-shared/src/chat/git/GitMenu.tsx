@@ -1,10 +1,10 @@
 import { useCopy } from '@visor/cli-shared/hooks/useCopy';
+import { Picker } from '@visor/cli-shared/popup/Picker';
+import type { PickerItem } from '@visor/cli-shared/popup/Picker';
 import { DEFAULT_SCOPE } from '@visor/shared/git/diff-scopes';
 import type { GitDistance, GitStatus } from '@visor/shared/git/git';
 import { checkoutName, NO_UPSTREAM } from '@visor/shared/git/panel-actions';
 
-import { Picker } from '../pickers/Picker';
-import type { PickerItem } from '../pickers/Picker';
 import { useChat } from '../screen/store';
 import { chosenFile } from './changed-files';
 import type { GitMove } from './commit-moves';

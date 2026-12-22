@@ -3,12 +3,13 @@ import { useKeyboard } from '@opentui/react';
 import { useGlobalKeybinds } from '@visor/cli-shared/hooks/useGlobalKeybinds';
 import { useNavigation } from '@visor/cli-shared/hooks/useNavigation';
 import { useInputLockStore } from '@visor/cli-shared/input-lock/store';
+import { isPopupOpen } from '@visor/cli-shared/popup/page-popups';
 import { isLeaderKey, leaderTree } from '@visor/cli-shared/which-key/keybind-sequences';
 import { isWhichKeyActive } from '@visor/cli-shared/which-key/store';
 import { useEffect, useState } from 'react';
 
 import type { AppDefinition, Section, ViewTable } from './definition';
-import { focusPane, isPaneFocused, isPaneKey, isRailKey, useFocusStore } from './focus';
+import { focusPane, isPaneFocused, isPaneKey, leavesPane, useFocusStore } from './focus';
 import { homeSection, rootView, sectionFor } from './sections';
 import type { View } from './view';
 
@@ -28,7 +29,10 @@ const useSectionViews = (
   exit: () => void,
 ) => {
   const [sectionId, setSectionId] = useState(() => sectionFor(sections, views, start).id);
-  const { currentView, viewStack, restoredSelection, push, pop, reset } = useNavigation(start);
+
+  const { currentView, viewStack, restoredSelection, page, push, pop, reset } =
+    useNavigation(start);
+
   const section = sections.find((item) => item.id === sectionId) ?? homeSection;
 
   const select = (next: Section) => {
@@ -69,6 +73,7 @@ const useSectionViews = (
     currentView,
     viewStack,
     restoredSelection,
+    page,
     push,
     pop,
     select,
@@ -137,7 +142,7 @@ const useShellKeys = ({
       return true;
     }
 
-    if (isRailKey(event) || event.name === 'tab') {
+    if (leavesPane(event)) {
       event.stopPropagation();
       focusPane(false);
 
@@ -148,7 +153,7 @@ const useShellKeys = ({
   };
 
   useKeyboard((event) => {
-    if (event.eventType !== 'press' || fullScreen) return;
+    if (event.eventType !== 'press' || fullScreen || isPopupOpen()) return;
 
     if (event.ctrl && event.name === 'c') return exit();
 
@@ -162,7 +167,7 @@ export const useShell = ({ definition, initialView, exit }: UseShellOptions) => 
   const railless = Boolean(initialView);
   const start = initialView ?? rootView(homeSection);
   const views = useSectionViews(sections, definition.views, start, railless, exit);
-  const { section, currentView, restoredSelection, push, pop, back } = views;
+  const { section, currentView, viewStack, restoredSelection, page, push, pop, back } = views;
   const paneFocused = useFocusStore((state) => state.pane);
   const fullScreen = definition.views[currentView.name]?.fullScreen === true;
 
@@ -193,6 +198,8 @@ export const useShell = ({ definition, initialView, exit }: UseShellOptions) => 
     sections,
     section,
     currentView,
+    depth: viewStack.length,
+    page,
     fullScreen,
     railless,
     paneFocused,
