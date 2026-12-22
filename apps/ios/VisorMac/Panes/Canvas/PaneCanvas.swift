@@ -218,7 +218,13 @@ final class PaneCanvasView: NSView {
     }
 
     if let previous = host.lastResponder, previous.window === window, previous.isDescendant(of: host),
-      window.makeFirstResponder(previous)
+      !previous.isHiddenOrHasHiddenAncestor, window.makeFirstResponder(previous)
+    {
+      return
+    }
+
+    if let session = host.model?.browserPane?.session,
+      let page = BrowserFocus.shownPage(of: session, in: window), window.makeFirstResponder(page)
     {
       return
     }

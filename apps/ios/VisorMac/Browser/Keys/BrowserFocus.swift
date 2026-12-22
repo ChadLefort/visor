@@ -71,6 +71,10 @@ enum BrowserFocus {
     }
   }
 
+  static func shownPage(of session: BrowserSession, in window: NSWindow) -> NSView? {
+    page(of: session, in: window).flatMap(keyView)
+  }
+
   static func editsAddress(in window: NSWindow) -> Bool {
     PaneStore.shared.shownBrowser != nil && TextVim.shared.editableTextView(window.firstResponder) != nil
   }
@@ -127,7 +131,7 @@ enum BrowserFocus {
   }
 
   static func follow(_ hosts: BrowserPageHosts?, in window: NSWindow?) {
-    guard Keyboard.shared.preferences.vim, let window, let hosts, let view = keyView(in: hosts.page) else { return }
+    guard let window, let hosts, let view = keyView(in: hosts.page) else { return }
 
     window.makeFirstResponder(view)
     VimFocus.shared.syncResponder(in: window)
