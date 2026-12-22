@@ -1,13 +1,14 @@
 import { basename } from 'node:path';
 
 import { TextAttributes } from '@opentui/core';
+import { ProgressBar } from '@visor/cli-shared/components/ProgressBar';
+import { getUsageColor } from '@visor/cli-shared/features/ai-usage/formatting';
 import type { ProviderResult } from '@visor/cli-shared/features/ai-usage/types';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 import { windowLabel } from '@visor/shared/models/usage-labels';
 import type { ReactNode } from 'react';
 
-import { ProgressBar } from '../ai-usage/ProgressBar';
 import { getProviderStatusMessage } from '../ai-usage/provider-status';
 import { providerStyle } from '../ai-usage/provider-style';
 import { getVisibleUsageLimits } from '../ai-usage/usage-limits';
@@ -97,7 +98,9 @@ export const UsageRow = ({ result }: { result: ProviderResult }) => {
       <text flexShrink={0} width={15} wrapMode="none" truncate fg={hex.text}>
         {result.name}
       </text>
-      {limit ? <ProgressBar percentage={limit.used} width={16} /> : null}
+      {limit ? (
+        <ProgressBar percentage={limit.used} width={16} color={getUsageColor(hex, limit.used)} />
+      ) : null}
       <text flexGrow={1} wrapMode="none" fg={message?.color ?? hex.muted}>
         {limit ? windowLabel(limit.label) : (message?.text ?? '')}
       </text>

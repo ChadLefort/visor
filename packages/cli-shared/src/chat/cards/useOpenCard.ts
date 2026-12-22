@@ -6,6 +6,7 @@ import { useRef } from 'react';
 
 import { conversationActions } from '../backend/actions';
 import { useBrowse } from '../backend/useBrowse';
+import { useOpenLink } from '../backend/useOpenLink';
 import { useRun } from '../backend/useRun';
 import { useFindLinked } from '../runs/useInstances';
 import { useOpenThere } from '../runs/useOpenThere';
@@ -38,6 +39,7 @@ export const useOpenCard = () => {
   const { toast } = useToast();
   const store = useChatStore();
   const browse = useBrowse();
+  const openLink = useOpenLink();
   const openThere = useOpenThere();
   const retry = useRetryHandOff();
   const run = useRun();
@@ -57,7 +59,7 @@ export const useOpenCard = () => {
   return (card: Card) => {
     if (card.kind === 'failed') return retry(card.handOff.id);
 
-    if (card.kind === 'link') return browse(card.url);
+    if (card.kind === 'link') return openLink(card.url);
 
     if (card.kind === 'chat') return openChat(card.chat);
 

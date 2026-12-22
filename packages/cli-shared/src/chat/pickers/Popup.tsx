@@ -1,18 +1,56 @@
-import { RGBA, TextAttributes } from '@opentui/core';
+import { BorderChars, RGBA, TextAttributes } from '@opentui/core';
 import { createPortal, useRenderer, useTerminalDimensions } from '@opentui/react';
 import { Line } from '@visor/cli-shared/components/Line';
 import { press } from '@visor/cli-shared/components/press';
+import { mix } from '@visor/cli-shared/theme/blend';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import type { ReactNode } from 'react';
 
 import { useChat } from '../screen/store';
 
-const DIMMED = 0.55;
+const DARKER = 0.4;
+const DIMMED = 0.6;
 
 const shade = (color: string) => {
-  const { r, g, b } = RGBA.fromHex(color);
+  const { r, g, b } = mix(color, '#000000', DARKER);
 
   return RGBA.fromValues(r, g, b, DIMMED);
+};
+
+// oxlint-disable-next-line visor/comments -- a terminal cell has one background color
+// Box lines run through the middle of a cell, so the panel's color would show outside them.
+const LEFT_EDGE = { ...BorderChars.single, vertical: '▕' };
+const RIGHT_EDGE = { ...BorderChars.single, vertical: '▏' };
+
+type PanelProps = { width: number; children: ReactNode };
+
+const Panel = ({ width, children }: PanelProps) => {
+  const hex = useHex();
+  const line = (edge: string) => <text fg={hex.border}>{` ${edge.repeat(width - 2)}`}</text>;
+
+  return (
+    <box
+      flexDirection="column"
+      flexShrink={1}
+      width={width}
+      onMouseUp={(event) => event.stopPropagation()}
+    >
+      {line('▁')}
+      <box flexShrink={1} border={['left']} borderColor={hex.border} customBorderChars={LEFT_EDGE}>
+        <box
+          flexShrink={1}
+          border={['right']}
+          borderColor={hex.border}
+          customBorderChars={RIGHT_EDGE}
+        >
+          <box flexDirection="column" flexShrink={1} padding={1} backgroundColor={hex.panel}>
+            {children}
+          </box>
+        </box>
+      </box>
+      {line('▔')}
+    </box>
+  );
 };
 
 type PopupProps = {
@@ -46,16 +84,7 @@ export const Popup = ({ title, about, width, onLeave, children }: PopupProps) =>
           onMouseUp={close}
         >
           <box flexGrow={1} />
-          <box
-            flexDirection="column"
-            flexShrink={1}
-            width={Math.min(width, window.width - 4)}
-            borderStyle="rounded"
-            borderColor={hex.border}
-            backgroundColor={hex.panel}
-            paddingX={1}
-            onMouseUp={(event) => event.stopPropagation()}
-          >
+          <Panel width={Math.min(width, window.width - 4)}>
             <box flexDirection="row" justifyContent="space-between" gap={2} flexShrink={0}>
               <Line fg={hex.muted}>
                 <span fg={hex.text} attributes={TextAttributes.BOLD}>
@@ -68,7 +97,7 @@ export const Popup = ({ title, about, width, onLeave, children }: PopupProps) =>
               </text>
             </box>
             {children}
-          </box>
+          </Panel>
           <box flexGrow={2} />
         </box>,
         root,

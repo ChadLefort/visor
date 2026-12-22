@@ -8,6 +8,7 @@ import type { ReactNode } from 'react';
 import { RunMark } from '../runs/RunMark';
 import { ChatMark, PickedMark } from './ChatMark';
 import { RowMenu } from './ListRow';
+import { rowId } from './useChatList';
 
 type RunRowProps = {
   id?: string;
@@ -51,13 +52,12 @@ type RunRowsProps = {
   runs: readonly Ticket[];
   current?: string;
   selected?: string;
-  rowId: (key: string) => string;
   onOpen: (key: string) => void;
   onMenu: (key: string) => void;
 };
 
 export const RunRows = (props: RunRowsProps) => {
-  const { ticket, runs, picked, current, selected, rowId, onOpen, onMenu } = props;
+  const { ticket, runs, picked, current, selected, onOpen, onMenu } = props;
   const elsewhere = ticket.runs ?? [];
   const last = runs.length + elsewhere.length - 1;
 

@@ -10,8 +10,6 @@ import { usePaneHints, usePaneMoves } from '../keys/keys';
 import type { ChatLayout } from '../screen/layout';
 import { useChat } from '../screen/store';
 import { useDrawn } from '../screen/useDrawn';
-import { recentGroups } from '../sidebar/chat-groups';
-import type { ChatGroup } from '../sidebar/chat-groups';
 import type { ChatPlace } from '../sidebar/place';
 import type { Editor } from '../window/editor';
 import { useTodoEditor } from '../work/useTodoEditor';
@@ -22,7 +20,6 @@ import { Welcome } from './Welcome';
 import { whereName } from './where';
 
 const WIDTH = 104;
-const RECENT = 5;
 
 const Starting = ({ content }: { content: string }) => {
   const hex = useHex();
@@ -66,19 +63,16 @@ const StartEditing = ({ layout, width }: { layout: ChatLayout; width: number }) 
 
 type StartScreenProps = {
   place: ChatPlace;
-  groups: readonly ChatGroup[];
   connection: Connection;
   layout: ChatLayout;
   leave: () => void;
 };
 
-export const StartScreen = ({ place, groups, connection, layout, leave }: StartScreenProps) => {
+export const StartScreen = ({ place, connection, layout, leave }: StartScreenProps) => {
   const chat = useNewChat(place);
   const editing = useChat((state) => state.editing !== undefined);
 
-  const recent = recentGroups(groups, RECENT);
-
-  useDrawn({ recent: recent.length > 0 });
+  useDrawn({});
 
   if (chat.starting !== undefined) return <Starting content={chat.starting} />;
 
@@ -87,11 +81,11 @@ export const StartScreen = ({ place, groups, connection, layout, leave }: StartS
 
   return (
     <box flexDirection="column" flexGrow={1} alignItems="center">
-      <Welcome project={whereName(chat.where, place)} {...{ connection, recent, width, tall }} />
+      <Welcome project={whereName(chat.where, place)} {...{ connection, width, tall }} />
       {editing ? (
         <StartEditing layout={layout} width={width} />
       ) : (
-        <StartComposer {...{ place, chat, width, tall, leave }} hasRecent={recent.length > 0} />
+        <StartComposer {...{ place, chat, width, tall, leave }} />
       )}
       <StartPickers place={place} chat={chat} />
     </box>

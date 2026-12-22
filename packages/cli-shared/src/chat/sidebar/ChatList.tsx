@@ -6,7 +6,6 @@ import { isChat } from '@visor/shared/chats/ticket';
 
 import { markOf, NeedTitle, needWords } from '../needs/need-words';
 import { useChat } from '../screen/store';
-import type { ChatPane } from '../screen/store';
 import { scrollbar } from '../window/scrollbar';
 import type { ChatGroup } from './chat-groups';
 import { ChatMark, PickedMark } from './ChatMark';
@@ -17,13 +16,12 @@ import { RunRows } from './RunRows';
 import { hasMenu, rowId, useChatList } from './useChatList';
 
 type ChatListProps = {
-  pane: ChatPane;
   groups: readonly ChatGroup[];
   current?: string;
   empty: string;
 };
 
-type RowsProps = Pick<ChatListProps, 'pane' | 'current'> & {
+type RowsProps = Pick<ChatListProps, 'current'> & {
   group: ListedGroup;
   selected?: string;
   open: (stop: ListStop) => void;
@@ -63,7 +61,7 @@ const RowMark = ({ need, picked }: { need: GroupRow['need']; picked: readonly st
 };
 
 const RowWithRuns = ({ row, ...props }: RowsProps & { row: GroupRow }) => {
-  const { pane, group, current, selected, open, menu } = props;
+  const { group, current, selected, open, menu } = props;
   const picked = useChat((state) => state.picked);
   const { need, ticket, runs, unfolded } = row;
   const { id } = need;
@@ -73,7 +71,7 @@ const RowWithRuns = ({ row, ...props }: RowsProps & { row: GroupRow }) => {
   return (
     <>
       <ListRow
-        id={rowId(pane, id)}
+        id={rowId(id)}
         mark={<RowMark need={need} picked={picked} />}
         title={<RowTitle {...row} />}
         current={id === current}
@@ -90,7 +88,6 @@ const RowWithRuns = ({ row, ...props }: RowsProps & { row: GroupRow }) => {
           picked={picked}
           current={current}
           selected={selected}
-          rowId={(key) => rowId(pane, key)}
           onOpen={(key) => open(chat(key))}
           onMenu={(key) => menu(chat(key))}
         />
@@ -99,9 +96,9 @@ const RowWithRuns = ({ row, ...props }: RowsProps & { row: GroupRow }) => {
   );
 };
 
-type HeadingProps = Pick<RowsProps, 'pane' | 'group' | 'selected'> & { onFold?: () => void };
+type HeadingProps = Pick<RowsProps, 'group' | 'selected'> & { onFold: () => void };
 
-const Heading = ({ pane, group, selected, onFold }: HeadingProps) => {
+const Heading = ({ group, selected, onFold }: HeadingProps) => {
   const hex = useHex();
   const { id, label, count, folded } = group;
   const lit = selected === headingKey(id);
@@ -109,7 +106,7 @@ const Heading = ({ pane, group, selected, onFold }: HeadingProps) => {
 
   return (
     <text
-      id={rowId(pane, headingKey(id))}
+      id={rowId(headingKey(id))}
       fg={lit ? hex.primary : color}
       bg={lit ? hex.focusBg : undefined}
       attributes={TextAttributes.BOLD}
@@ -117,7 +114,7 @@ const Heading = ({ pane, group, selected, onFold }: HeadingProps) => {
       width="100%"
       flexShrink={0}
       wrapMode="none"
-      onMouseUp={onFold && press(onFold)}
+      onMouseUp={press(onFold)}
     >
       {label}
       <span fg={hex.muted}>{`  ${count}${folded ? ` ${icons.more}` : ''}`}</span>
@@ -126,9 +123,9 @@ const Heading = ({ pane, group, selected, onFold }: HeadingProps) => {
 };
 
 export const ChatList = ({ empty, ...list }: ChatListProps) => {
-  const { pane, groups, current } = list;
+  const { groups, current } = list;
   const hex = useHex();
-  const { box, listed, selected, inSidebar, open, menu, fold } = useChatList(list);
+  const { box, listed, selected, open, menu, fold } = useChatList(list);
 
   return (
     <scrollbox
@@ -138,41 +135,31 @@ export const ChatList = ({ empty, ...list }: ChatListProps) => {
       focusable={false}
       verticalScrollbarOptions={scrollbar(hex)}
     >
-      {inSidebar && (
-        <WordRow
-          id={rowId(pane, NEW_CHAT.key)}
-          text={` ${icons.plus}  New chat`}
-          lit={selected === NEW_CHAT.key}
-          color={hex.secondary}
-          onPress={() => open(NEW_CHAT)}
-        />
-      )}
+      <WordRow
+        id={rowId(NEW_CHAT.key)}
+        text={` ${icons.plus}  New chat`}
+        lit={selected === NEW_CHAT.key}
+        color={hex.secondary}
+        onPress={() => open(NEW_CHAT)}
+      />
       {!groups.length && (
         <text fg={hex.muted} paddingX={1}>
           {empty}
         </text>
       )}
-      {listed.map((group, index) => (
-        <box
-          key={group.id}
-          flexDirection="column"
-          flexShrink={0}
-          marginTop={index || inSidebar ? 1 : 0}
-        >
-          <Heading
-            {...{ pane, group, selected }}
-            onFold={inSidebar ? () => fold(group) : undefined}
-          />
+      {listed.map((group) => (
+        <box key={group.id} flexDirection="column" flexShrink={0} marginTop={1}>
+          <Heading {...{ group, selected }} onFold={() => fold(group)} />
           {group.rows.map((row) => (
             <RowWithRuns
               key={row.need.id}
               row={row}
-              {...{ pane, group, current, selected, open, menu }}
+              {...{ group, current, selected, open, menu }}
             />
           ))}
           {group.more && (
             <WordRow
-              id={rowId(pane, MORE_NEEDS.key)}
+              id={rowId(MORE_NEEDS.key)}
               text={`    ${group.more}`}
               lit={selected === MORE_NEEDS.key}
               color={hex.secondary}

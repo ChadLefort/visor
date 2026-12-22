@@ -1,6 +1,6 @@
 import { createTestRenderer } from '@opentui/core/testing';
 import { createRoot } from '@opentui/react';
-import { ProgressBar } from '@visor/cli-shared/views/ai-usage/ProgressBar';
+import { ProgressBar } from '@visor/cli-shared/components/ProgressBar';
 
 const PERCENTAGE = 42;
 const POLL_MS = 16;
@@ -12,7 +12,7 @@ const { renderer, renderOnce, captureCharFrame } = await createTestRenderer({
   height: 1,
 });
 
-createRoot(renderer).render(<ProgressBar percentage={PERCENTAGE} width={10} />);
+createRoot(renderer).render(<ProgressBar percentage={PERCENTAGE} width={10} color="#ffffff" />);
 
 const deadline = Date.now() + LIMIT_MS;
 let frame = '';

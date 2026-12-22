@@ -7,7 +7,7 @@ import { leaderMove, pressMove, STEPS, writeMove } from '../keys/moves';
 import type { PaneMove } from '../keys/moves';
 import { useOpenNeed } from '../needs/useOpenNeed';
 import { useChat, useChatStore } from '../screen/store';
-import type { ChatPane, ChatState } from '../screen/store';
+import type { ChatState } from '../screen/store';
 import { chatOf } from './chat-groups';
 import type { ChatGroup } from './chat-groups';
 import { headingKey, listedGroups, listStops, NEW_CHAT } from './list-rows';
@@ -15,9 +15,9 @@ import type { ListedGroup, ListStop } from './list-rows';
 import { useOpenActions } from './useOpenActions';
 import { useRowSteps } from './useRowSteps';
 
-export const rowId = (pane: ChatPane, key: string) => `${pane}-${key}`;
+export const rowId = (key: string) => `sidebar-${key}`;
 
-type ChatListOptions = { pane: ChatPane; groups: readonly ChatGroup[]; current?: string };
+type ChatListOptions = { groups: readonly ChatGroup[]; current?: string };
 
 const holdsChat = (stop: ListStop) =>
   stop.kind === 'chat' || (stop.kind === 'need' && chatOf(stop.need) !== undefined);
@@ -27,7 +27,7 @@ export const hasMenu = (stop: ListStop) =>
 
 type Selected = Pick<ChatState, 'selected'>;
 
-const useListActions = (pane: ChatPane) => {
+const useListActions = () => {
   const store = useChatStore();
   const openNeed = useOpenNeed();
   const openActions = useOpenActions();
@@ -36,7 +36,7 @@ const useListActions = (pane: ChatPane) => {
     const { foldGroup, select } = store.getState();
 
     foldGroup(id, !folded);
-    select(pane, folded ? first : headingKey(id));
+    select('sidebar', folded ? first : headingKey(id));
   };
 
   const open = (stop: ListStop) => {
@@ -66,7 +66,7 @@ type ListActions = ReturnType<typeof useListActions> & { step: ReturnType<typeof
 
 const OPEN_WORDS: Partial<Record<ListStop['kind'], string>> = { heading: 'Unfold', more: 'Show' };
 
-const sidebarMoves = (
+const rowMoves = (
   state: ChatState,
   stop: ListStop | undefined,
   { fold, step }: ListActions,
@@ -95,14 +95,14 @@ const sidebarMoves = (
 
 const listMoves = (
   state: ChatState,
-  { pane, stop, actions }: { pane: ChatPane; stop?: ListStop; actions: ListActions },
+  { stop, actions }: { stop?: ListStop; actions: ListActions },
 ): PaneMove[] => [
   STEPS,
   ...(stop
     ? [{ key: 'enter', label: OPEN_WORDS[stop.kind] ?? 'Open', run: () => actions.open(stop) }]
     : []),
   ...(stop && hasMenu(stop) ? [{ key: 'r', label: 'Actions', run: () => actions.menu(stop) }] : []),
-  ...(pane === 'sidebar' ? sidebarMoves(state, stop, actions) : []),
+  ...rowMoves(state, stop, actions),
   leaderMove(state),
   writeMove(state),
   { key: 'n', run: state.newChat },
@@ -120,34 +120,26 @@ const useOnceDrawn = (active: boolean, run: () => void) => {
   }, [active]);
 };
 
-export const useChatList = ({ pane, groups, current }: ChatListOptions) => {
+export const useChatList = ({ groups, current }: ChatListOptions) => {
   const store = useChatStore();
   const box = useRef<ScrollBoxRenderable>(null);
   const folded = useChat((state) => state.foldedGroups);
   const allNeeds = useChat((state) => state.allNeeds);
-  const actions = { ...useListActions(pane), step: useRowSteps(groups) };
-  const focused = useChat((state) => state.pane === pane && !state.overlay);
-  const inSidebar = pane === 'sidebar';
-
-  const listed = listedGroups(groups, {
-    folded: inSidebar ? folded : [],
-    unfolds: inSidebar,
-    allNeeds,
-    current,
-  });
-
-  const stops = [...(inSidebar ? [NEW_CHAT] : []), ...listStops(listed)];
+  const actions = { ...useListActions(), step: useRowSteps(groups) };
+  const focused = useChat((state) => state.pane === 'sidebar' && !state.overlay);
+  const listed = listedGroups(groups, { folded, allNeeds, current });
+  const stops = [NEW_CHAT, ...listStops(listed)];
 
   const chosenIn = ({ selected }: Selected) =>
-    stops.find(({ key }) => key === selected[pane]) ??
+    stops.find(({ key }) => key === selected.sidebar) ??
     stops.find(({ key }) => key === current) ??
     stops[0];
 
   const selected = useChat((state) => chosenIn(state)?.key);
 
-  const movesNow = (state: ChatState) => listMoves(state, { pane, stop: chosenIn(state), actions });
+  const movesNow = (state: ChatState) => listMoves(state, { stop: chosenIn(state), actions });
 
-  usePaneMoves(pane, movesNow, (event) => {
+  usePaneMoves('sidebar', movesNow, (event) => {
     const key = keyName(event);
     const state = store.getState();
     const at = stops.findIndex((stop) => stop.key === chosenIn(state)?.key);
@@ -159,14 +151,12 @@ export const useChatList = ({ pane, groups, current }: ChatListOptions) => {
 
       if (!next) return;
 
-      state.select(pane, next.key);
-      box.current?.scrollChildIntoView(rowId(pane, next.key));
+      state.select('sidebar', next.key);
+      box.current?.scrollChildIntoView(rowId(next.key));
     };
 
-    if (key === 'j' || key === 'down') {
-      if (!inSidebar && at === stops.length - 1) state.write();
-      else move(at + 1);
-    } else if (key === 'k' || key === 'up') move(at - 1);
+    if (key === 'j' || key === 'down') move(at + 1);
+    else if (key === 'k' || key === 'up') move(at - 1);
     else if (key === 'g') move(0);
     else if (key === 'G') move(stops.length - 1);
     else return false;
@@ -174,9 +164,9 @@ export const useChatList = ({ pane, groups, current }: ChatListOptions) => {
     return true;
   });
 
-  useOnceDrawn(focused && inSidebar, () => {
-    if (selected) box.current?.scrollChildIntoView(rowId(pane, selected));
+  useOnceDrawn(focused, () => {
+    if (selected) box.current?.scrollChildIntoView(rowId(selected));
   });
 
-  return { box, listed, selected: focused ? selected : undefined, inSidebar, ...actions };
+  return { box, listed, selected: focused ? selected : undefined, ...actions };
 };

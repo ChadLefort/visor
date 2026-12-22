@@ -9,8 +9,8 @@ import { conversationDirectory } from '@visor/shared/code/file-mentions';
 import { parseCommand } from '@visor/shared/composer/slash-commands';
 
 import type { ConversationActions } from '../backend/actions';
-import { useBrowse } from '../backend/useBrowse';
 import { useModelCatalog } from '../backend/useModelCatalog';
+import { useOpenLink } from '../backend/useOpenLink';
 import { useRun } from '../backend/useRun';
 import { chatCommands } from '../composer/chat-commands';
 import { useBoxCommands } from '../composer/useBoxCommands';
@@ -36,7 +36,7 @@ const useCommandTools = (ticket: Ticket, wanted: boolean) => ({
   skills: useSkills(wanted),
   models: useModelCatalog(apiPath('chatModels', { key: ticket.key }), wanted).data?.models,
   links: useExternalLinks(ticket, wanted),
-  browse: useBrowse(),
+  openLink: useOpenLink(),
   showThinking: useShowThinking(ticket.key),
 });
 

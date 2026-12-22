@@ -34,6 +34,7 @@ import { SidePanel } from '../window/SidePanel';
 import { useChatLayout } from '../window/useChatLayout';
 import { WorkPicker } from '../work/WorkPicker';
 import { useLists } from './useLists';
+import { ViewPage } from './ViewPage';
 
 type ChatScreenProps = {
   dashboard?: Dashboard;
@@ -70,6 +71,7 @@ type OverlaysProps = { groups: readonly ChatGroup[]; commands: readonly Command[
 
 const Overlays = ({ groups, commands }: OverlaysProps) => {
   const overlay = useChat((state) => state.overlay);
+  const page = useChat((state) => state.page);
 
   return (
     <>
@@ -81,6 +83,7 @@ const Overlays = ({ groups, commands }: OverlaysProps) => {
       <ChatActions groups={groups} />
       <BulkActions />
       {overlay === 'work' && <WorkPicker />}
+      {overlay === 'page' && page && <ViewPage view={page.view} />}
     </>
   );
 };
@@ -134,14 +137,13 @@ export const ChatScreen = ({ dashboard, connection, place, leave }: ChatScreenPr
       >
         <SidePanel side="left" place={layout.sidebar} width={layout.sidebarWidth}>
           <ChatList
-            pane="sidebar"
             groups={groups}
             current={key}
             empty={connection.error ?? (dashboard ? 'No chats yet.' : 'Reading the chats...')}
           />
         </SidePanel>
         {key === undefined ? (
-          <StartScreen {...{ place, groups, connection, layout, leave }} />
+          <StartScreen {...{ place, connection, layout, leave }} />
         ) : (
           <ConversationScreen key={key} chat={key} layout={layout} leave={leave} />
         )}

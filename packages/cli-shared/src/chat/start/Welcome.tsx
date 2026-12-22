@@ -7,8 +7,6 @@ import { greeting } from '@visor/shared/home/greeting';
 import { useState } from 'react';
 
 import type { Connection } from '../backend/live';
-import type { ChatGroup } from '../sidebar/chat-groups';
-import { ChatList } from '../sidebar/ChatList';
 
 const LOGO_ROWS = 8;
 
@@ -29,21 +27,14 @@ const useGreeting = () =>
     return greeting({ hour: now.getHours(), weekday: now.getDay() });
   })[0];
 
-const listRows = (groups: readonly ChatGroup[]) =>
-  groups.reduce(
-    (sum, { id, rows }) => sum + 1 + rows.length * (id === 'needs-you' ? 2 : 1),
-    groups.length - 1,
-  );
-
 type WelcomeProps = {
   project?: string;
   connection: Connection;
-  recent: readonly ChatGroup[];
   width: number;
   tall: boolean;
 };
 
-export const Welcome = ({ project, connection, recent, width, tall }: WelcomeProps) => {
+export const Welcome = ({ project, connection, width, tall }: WelcomeProps) => {
   const hex = useHex();
   const hello = useGreeting();
 
@@ -66,11 +57,6 @@ export const Welcome = ({ project, connection, recent, width, tall }: WelcomePro
         <text fg={hex.warn} alignSelf="center" flexShrink={0} wrapMode="word">
           {`${icons.warning}  ${connection.error ?? 'Lost Visor.'} Open the Visor app to carry on.`}
         </text>
-      )}
-      {recent.length > 0 && (
-        <box flexShrink={1} height={listRows(recent)}>
-          <ChatList pane="transcript" groups={recent} empty="" />
-        </box>
       )}
       <box flexGrow={1} />
     </box>

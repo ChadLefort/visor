@@ -4,7 +4,7 @@ import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 
 import { openChat } from '../app/chat-driver.fixture';
-import { chatTicket, conversationFixture, dashboardFixture } from '../backend/conversation.fixture';
+import { chatTicket, conversationFixture } from '../backend/conversation.fixture';
 import { openDiffChat } from '../review/diff-chat.fixture';
 
 let chat: Awaited<ReturnType<typeof openChat>> | undefined;
@@ -155,6 +155,7 @@ test('an editor opened over a council member gives its keys back', async () => {
   await press('c', { ctrl: true });
   await gone('What needs doing?');
   await press('ESCAPE');
+  await press('ESCAPE');
   await gone('Your tickets and todos');
   await sees('q Back');
   await press('q');
@@ -172,6 +173,7 @@ test('a list that empties behind a pop-up leaves you in the message box', async 
   await sees('Switch chats');
   show(conversationFixture());
   await gone('Run the tests');
+  await press('ESCAPE');
   await press('ESCAPE');
   await gone('Switch chats');
   await sees('enter Send');
@@ -223,8 +225,8 @@ test('enter meant for a waiting message that just left does not allow a command'
   expect(await sentAll('permission', 1)).toEqual([{ id: 'rm' }]);
 });
 
-test('a new chat without recent ones keeps the keys in its message box', async () => {
-  chat = await openChat(conversationFixture(), undefined, dashboardFixture({ chats: [] }));
+test('a new chat has nothing above its message box, so the keys stay there', async () => {
+  chat = await openChat(conversationFixture());
 
   const { frame, press, sees, type } = chat;
 
@@ -238,4 +240,25 @@ test('a new chat without recent ones keeps the keys in its message box', async (
   await type('Look');
   await sees('Look');
   expect(await frame()).toContain('enter Start');
+});
+
+test('Vim keys stay in normal mode on a new chat when there is nowhere to go', async () => {
+  chat = await openChat(conversationFixture());
+
+  const { frame, press, sees, type } = chat;
+
+  await sees('Reply to Visor...');
+  await press('ESCAPE');
+  await press(' ');
+  await sees('New chat');
+  await press('n');
+  await sees('enter Start');
+  await press('ESCAPE');
+  await sees('NORMAL');
+  await press('ESCAPE');
+  await press('k', { ctrl: true });
+  await press('i');
+  await type('Look');
+  await sees('Look');
+  expect(await frame()).not.toContain('iLook');
 });

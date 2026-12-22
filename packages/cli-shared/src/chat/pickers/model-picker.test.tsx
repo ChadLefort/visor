@@ -48,3 +48,50 @@ test('says why the model is unavailable, and picking it again has it tried again
   });
   expect(await sent('settings')).toMatchObject({ modelId: model.id });
 });
+
+const NAMES = ['GPT-6 Astra', 'GPT-6 Lumen', 'GPT-6 Orbit'];
+
+const openModels = async (vim: boolean) => {
+  const models = NAMES.map((name) => ({ ...model, provider: 'openai-codex', id: name, name }));
+
+  chat = await openChat(
+    conversationFixture(),
+    { '/api/tickets/chat-1/models': { models, workspace: { path: null, branch: null } } },
+    dashboardFixture({ vim }),
+  );
+
+  await chat.click('Claude Opus 5.6 ▾');
+  await chat.sees('GPT-6 Orbit');
+
+  return chat;
+};
+
+test('Escape leaves the search for the list, where Vim keys move, and i searches again', async () => {
+  const { press, type, enter, gone, sees, sentAll } = await openModels(true);
+
+  await press('ESCAPE');
+  await press('G');
+  await press('k');
+  await enter();
+  await sentAll('settings', 1);
+
+  await chat?.click('Claude Opus 5.6 ▾');
+  await sees('GPT-6 Orbit');
+  await press('ESCAPE');
+  await press('i');
+  await type('orbit');
+  await gone('GPT-6 Lumen');
+  await enter();
+
+  expect(await sentAll('settings', 2)).toMatchObject([
+    { modelId: 'GPT-6 Lumen' },
+    { modelId: 'GPT-6 Orbit' },
+  ]);
+});
+
+test('with Vim keys off, Escape closes the list at once', async () => {
+  const { press, gone } = await openModels(false);
+
+  await press('ESCAPE');
+  await gone('GPT-6 Orbit');
+});

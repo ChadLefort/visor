@@ -5,20 +5,24 @@ import type { GithubCheck } from '@visor/shared/github/github';
 import { actionsRunPage } from '@visor/shared/navigation/web-shell';
 
 import { useBrowse } from '../backend/useBrowse';
+import { pullOf, useOpenView } from '../backend/useOpenLink';
 import { Picker } from '../pickers/Picker';
 import { useChat } from '../screen/store';
-import { pullOf, pullPage } from './pages';
 import { usePulls } from './useWorkState';
 
 export const ChecksPicker = () => {
   const hex = useHex();
   const browse = useBrowse();
+  const openView = useOpenView();
   const url = useChat((state) => state.target ?? '');
   const [detail] = usePulls([url]);
   const pull = pullOf(url);
 
-  const pageOf = ({ runId, url: page = pullPage(url) }: GithubCheck) =>
-    runId && pull ? actionsRunPage(pull.repository, runId) : page;
+  const openCheck = ({ name, runId, jobId, url: page = url }: GithubCheck) => {
+    if (pull && jobId) {
+      openView({ name: 'github-log-viewer', repo: pull.repository, jobId, jobName: name });
+    } else browse(pull && runId ? actionsRunPage(pull.repository, runId) : page);
+  };
 
   return (
     <Picker
@@ -33,7 +37,7 @@ export const ChecksPicker = () => {
           mark: <span fg={checkColor(hex, check.state)}>{checkIcon(check.state)}</span>,
           label: check.name,
           detail: CHECK_STATE[check.state].runLabel,
-          run: () => browse(pageOf(check)),
+          run: () => openCheck(check),
         })),
       )}
       empty={detail ? CHECK_STATE.none.label : 'Reading the checks...'}

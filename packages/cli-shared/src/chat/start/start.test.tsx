@@ -192,6 +192,7 @@ test('links tickets and pull requests to the chat, and takes them off again', as
   await click('PROJ-2  Turret greets the wrong subject');
   await gone('PROJ-2 +1');
   await press('ESCAPE');
+  await press('ESCAPE');
   await gone('Turret greets');
 
   const sent = await send(opened);
@@ -207,6 +208,7 @@ test('starts from a calendar event', async () => {
   await click('Link');
   await click(event.title);
   await sees('Linked');
+  await press('ESCAPE');
   await press('ESCAPE');
   await gone('Linked');
   await sees(event.title);
@@ -358,6 +360,7 @@ test('keeps where it runs and its event too, until the chat is started', async (
   await click('Link');
   await click(event.title);
   await sees('Linked');
+  await press('ESCAPE');
   await press('ESCAPE');
   await gone('Linked');
   await toFirstChat(opened);

@@ -1,6 +1,7 @@
 import { afterEach, expect, test } from 'bun:test';
 
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
+import { providerUsageSnapshot } from '@visor/shared/models/provider-usage';
 
 import { chatTicket, conversationFixture } from '../backend/conversation.fixture';
 import { openChat } from './chat-driver.fixture';
@@ -123,7 +124,7 @@ test("colors a file and a code block in the app's code theme", async () => {
   await seesIn('#b5cea8', '1');
 });
 
-test('opens the usage from the status line, and closes it with a click outside', async () => {
+test('opens the context from the status line, and closes it with a click outside', async () => {
   const { click, sees, gone, press } = await open();
 
   await click('12%');
@@ -135,6 +136,47 @@ test('opens the usage from the status line, and closes it with a click outside',
   await sees('120K of 1M tokens');
   await press('q');
   await gone('120K of 1M tokens');
+});
+
+test('a limit in the status line opens the account limits, without the context', async () => {
+  const observedAt = new Date().toISOString();
+  const { agent } = conversationFixture();
+
+  const seen = { observedAt, cacheAgeMs: 0, stale: false };
+
+  const { click, sees, frame } = await open({
+    agent: {
+      ...agent,
+      providerUsage: providerUsageSnapshot({
+        ...seen,
+        state: 'ready',
+        providerId: 'anthropic',
+        family: 'anthropic',
+        label: 'Provider account limits',
+        account: {
+          ...seen,
+          label: 'Anthropic',
+          credentialSource: 'pi-oauth',
+          status: 'success',
+          limits: [
+            {
+              label: 'Weekly limit',
+              kind: 'window',
+              percentage: 62,
+              percentageMeaning: 'used',
+              resetLabel: null,
+              resetAt: null,
+              amount: { used: 31, limit: 50, unit: 'usd' },
+            },
+          ],
+        },
+      }),
+    },
+  });
+
+  await click('62%');
+  await sees('$31.00 of $50.00 used');
+  expect(await frame()).not.toContain('120K of 1M tokens');
 });
 
 test('groups the models by provider and switches to the one clicked', async () => {

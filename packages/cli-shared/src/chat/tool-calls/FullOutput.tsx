@@ -15,7 +15,7 @@ import { shownTool } from './ToolRow';
 import type { Stages } from './ToolRow';
 
 const CLOSES: ReadonlySet<string> = new Set(['q', 'escape', 'v', 'return']);
-const CHROME = 5;
+const CHROME = 7;
 
 export const FullOutput = ({ call, stages }: { call: ToolCall; stages: Stages }) => {
   const hex = useHex();

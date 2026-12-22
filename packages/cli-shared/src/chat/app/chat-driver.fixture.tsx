@@ -5,7 +5,6 @@ import { MouseButtons } from '@opentui/core/testing';
 import type { MouseButton } from '@opentui/core/testing';
 import { testRender } from '@opentui/react/test-utils';
 import { AppShell } from '@visor/cli-shared/app/AppShell';
-import { sharedViews } from '@visor/cli-shared/app/views';
 import { sharedStatePath } from '@visor/cli-shared/cli/state';
 import { AI_USAGE_DEFAULTS } from '@visor/cli-shared/features/ai-usage/config';
 import { managedClient } from '@visor/cli-shared/managed/client';
@@ -21,6 +20,7 @@ import { act } from 'react';
 import type { Ring } from '../alerts/ring';
 import { fixtureBackend } from '../backend/backend.fixture';
 import { dashboardFixture } from '../backend/conversation.fixture';
+import { screensFixture } from './screens.fixture';
 
 const offline = managedClient({
   select: async () => ({ name: 'fixture', services: [], launches: () => [] }),
@@ -47,6 +47,7 @@ export const openChat = async (
   snapshot: ConversationSnapshot,
   answers?: Record<string, unknown>,
   dashboard = dashboardFixture(),
+  definition = screensFixture,
 ) => {
   const backend = fixtureBackend(answers);
   const { key } = snapshot.ticket;
@@ -64,7 +65,7 @@ export const openChat = async (
   await act(async () => {
     setup = await testRender(
       <AppShell
-        definition={{ sections: [], views: sharedViews, worktree: { label: 'Worktree' } }}
+        definition={definition}
         config={{ environments: [], process_matchers: [], ai_usage: AI_USAGE_DEFAULTS }}
         chats={backend.chats}
         ring={(alert) => rung.push(alert)}

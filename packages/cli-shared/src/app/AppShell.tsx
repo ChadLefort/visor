@@ -1,6 +1,6 @@
 import { useTerminalDimensions } from '@opentui/react';
 import { QueryClientProvider } from '@tanstack/react-query';
-import type { View, ViewName, ViewOf } from '@visor/cli-shared/app/view';
+import type { View } from '@visor/cli-shared/app/view';
 import type { CliConfig } from '@visor/cli-shared/cli/config';
 import { ToastDisplay } from '@visor/cli-shared/components/Toast';
 import { WhichKey } from '@visor/cli-shared/components/WhichKey';
@@ -16,11 +16,11 @@ import type { Ring } from '../chat/alerts/ring';
 import type { ChatBackend } from '../chat/backend/client';
 import type { ManagedClient } from '../managed/client';
 import { AppProvider } from './context';
-import type { AppDefinition, AppViewContext, ViewTable } from './definition';
+import type { AppDefinition } from './definition';
 import { layoutFor, MARGIN, RAIL_ICON_WIDTH, RAIL_WIDTH } from './layout';
 import { PaneProvider } from './pane';
-import { Rail, SectionEntries, SectionMenu } from './Rail';
-import { sectionEntries } from './sections';
+import { Rail, SectionMenu } from './Rail';
+import { renderView } from './render-view';
 import { TitleBar } from './TitleBar';
 import { useShell } from './useShell';
 
@@ -33,37 +33,6 @@ export type AppShellProps = {
   appearance: AppearanceClient;
   chats: ChatBackend;
   ring: Ring;
-};
-
-const renderWith = <Name extends ViewName>(
-  views: ViewTable,
-  view: ViewOf<Name>,
-  context: AppViewContext,
-) => views[view.name]?.render(view, context);
-
-const UnknownView = () => {
-  const hex = useHex();
-
-  return <text fg={hex.error}>Unknown view</text>;
-};
-
-const renderView = (views: ViewTable, view: View, context: AppViewContext) => {
-  if (view.name === 'section-menu') {
-    // oxlint-disable-next-line visor/comments -- React reuses a same-type component's state without a key
-    // Every section renders this same component, so without a key React would carry one
-    // section's focused entry into the next.
-    return (
-      <SectionEntries
-        key={view.section}
-        entries={sectionEntries(views, view.section)}
-        onNavigate={context.push}
-        onBack={context.back}
-        initialRestore={context.restoredSelection}
-      />
-    );
-  }
-
-  return renderWith(views, view, context) ?? <UnknownView />;
 };
 
 const TitleRule = ({ width, joinAt }: { width: number; joinAt?: number }) => {

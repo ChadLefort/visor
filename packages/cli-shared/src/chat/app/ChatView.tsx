@@ -4,6 +4,7 @@ import { useExit } from '@visor/cli-shared/hooks/useExit';
 import { useEffect, useState } from 'react';
 
 import { useLiveDashboard } from '../backend/live';
+import { OpenViewProvider } from '../backend/useOpenLink';
 import { PaneKeysProvider } from '../keys/keys';
 import { keepChoices, readChoices } from '../screen/keep-choices';
 import { keepDrafts } from '../screen/keep-drafts';
@@ -62,7 +63,9 @@ export const ChatView = ({ chat, onBack }: ChatViewProps) => {
   return (
     <ChatStoreProvider value={store}>
       <PaneKeysProvider>
-        <ChatScreen dashboard={dashboard} connection={connection} place={place} leave={leave} />
+        <OpenViewProvider value={store.getState().openPage}>
+          <ChatScreen dashboard={dashboard} connection={connection} place={place} leave={leave} />
+        </OpenViewProvider>
       </PaneKeysProvider>
     </ChatStoreProvider>
   );
