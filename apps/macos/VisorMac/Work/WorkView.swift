@@ -3,6 +3,7 @@ import VisorKit
 
 struct WorkView: View {
   @Environment(AppModel.self) private var app
+  @ShownDashboard private var dashboard
   @Environment(\.windowVisibility) private var window
   @State private var query = ""
   @State private var chosen: Set<String> = []
@@ -16,7 +17,7 @@ struct WorkView: View {
   @State private var jira = JiraBoardModel()
 
   var body: some View {
-    let listed = app.dashboard.map {
+    let listed = dashboard.map {
       WorkListing(
         rows.shown($0), query: query, chosen: chosen, waiting: app.live.needs.rows.compactMap(\.conversation),
         order: moves.order($0.projects ?? []))
@@ -28,7 +29,7 @@ struct WorkView: View {
         sections: ([board.unsorted] + board.projects.map(\.rows)).map { $0.map(\.key) },
         moves: rows, app: app)
     }
-    let candidates = showsAssigned ? app.dashboard?.jira?.candidates ?? [] : []
+    let candidates = showsAssigned ? dashboard?.jira?.candidates ?? [] : []
 
     ConversationListPage(
       list: .work, shown: listed?.shown(folds, showAll: showAll) ?? [], picked: $picked, places: places,
@@ -104,7 +105,7 @@ struct WorkView: View {
       await app.refresh()
       await assignedRead
     }
-    .task(id: app.dashboard?.jira?.panel) { await watchAssigned() }
+    .task(id: dashboard?.jira?.panel) { await watchAssigned() }
     .overlay {
       if board?.isEmpty == true, searching {
         ContentUnavailableView.search(text: query)
@@ -115,7 +116,7 @@ struct WorkView: View {
       }
     }
     .overlay {
-      if let held = moves.held, let project = app.dashboard?.projects?.first(where: { $0.path == held.id }) {
+      if let held = moves.held, let project = dashboard?.projects?.first(where: { $0.path == held.id }) {
         HeldHeaderPreview(held: held) {
           HStack(spacing: Space.xs) {
             ProjectIcon(project: project)
@@ -124,8 +125,8 @@ struct WorkView: View {
         }
       }
     }
-    .onChange(of: app.dashboard?.projects) { moves.settle() }
-    .onChange(of: app.dashboard.map(RowMoves.Ordering.init)) { rows.settle($1) }
+    .onChange(of: dashboard?.projects) { moves.settle() }
+    .onChange(of: dashboard.map(RowMoves.Ordering.init)) { rows.settle($1) }
     .pageTools {
       // oxlint-disable-next-line visor/comments -- macOS popover placement near the window edge
       // The filter before the search field, so its popover opens inside the window rather than past its edge.
@@ -146,14 +147,14 @@ struct WorkView: View {
     return board.needs.isEmpty ? "\(open) open" : "\(open) open, \(board.needs.count) need you"
   }
 
-  private var showsAssigned: Bool { !searching && app.dashboard?.jira?.panel == true }
+  private var showsAssigned: Bool { !searching && dashboard?.jira?.panel == true }
 
   private var searching: Bool { WorkListing.searching(query: query, chosen: chosen) }
 
   private var assigned: Cached<[Dashboard.JiraState.Candidate]> { app.queries[JiraService.assigned] }
 
   private func watchAssigned() async {
-    guard app.dashboard?.jira?.panel == true else { return }
+    guard dashboard?.jira?.panel == true else { return }
 
     async let shape: Void = app.queries[SettingsService.snapshot].watch()
 

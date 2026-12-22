@@ -8,6 +8,7 @@ struct JiraView: View {
   }
 
   @Environment(AppModel.self) private var app
+  @ShownDashboard private var dashboard
   @Environment(\.desktopLayout) private var desktopLayout
   @AppStorage(JiraSettings.backlog) private var showsBacklog = false
   @AppStorage("jiraTab") private var shown = Shown.board
@@ -163,13 +164,13 @@ struct JiraView: View {
   }
 
   private var runs: [String: String] {
-    let runs = (app.dashboard?.conversations ?? []).filter { $0.isRun(of: $0.key) }
+    let runs = (dashboard?.conversations ?? []).filter { $0.isRun(of: $0.key) }
 
     return Dictionary(runs.map { ($0.key, $0.statusLine) }) { first, _ in first }
   }
 
   private func lanes(_ board: JiraBoard, cards: [JiraIssue], shown: [ShownJiraColumn]) -> some View {
-    let linked = app.dashboard?.linkedTicketKeys ?? []
+    let linked = dashboard?.linkedTicketKeys ?? []
     let runs = runs
 
     return GeometryReader { geometry in

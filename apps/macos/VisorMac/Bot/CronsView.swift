@@ -10,6 +10,7 @@ struct CronsView: View {
   }
 
   @Environment(AppModel.self) private var app
+  @ShownDashboard private var dashboard
   @State private var switches = CronSwitches()
   @State private var query = ""
   @State private var showing = Showing.all
@@ -37,7 +38,7 @@ struct CronsView: View {
           .cronDeletion(cron, isPresented: $deleting.presents(cron))
         }
 
-        if app.dashboard != nil, crons.isEmpty { SuggestedCrons { template = $0 } }
+        if dashboard != nil, crons.isEmpty { SuggestedCrons { template = $0 } }
 
         if !crons.isEmpty, shown.isEmpty {
           Text("No crons match.").font(.system(size: 14)).foregroundStyle(Palette.muted).padding(.vertical, Space.lg)
@@ -50,10 +51,10 @@ struct CronsView: View {
     .sheet(isPresented: $creating) { MacCronEditor(cron: nil).failureAlert() }
     .sheet(item: $template) { MacCronEditor(cron: nil, template: $0).failureAlert() }
     .sheet(item: $editing) { MacCronEditor(cron: $0).failureAlert() }
-    .onChange(of: app.dashboard?.crons) { switches.settle(crons) }
+    .onChange(of: dashboard?.crons) { switches.settle(crons) }
   }
 
-  private var crons: [Cron] { app.dashboard?.crons ?? [] }
+  private var crons: [Cron] { dashboard?.crons ?? [] }
 
   private var shown: [Cron] {
     crons.filter { cron in

@@ -3,6 +3,7 @@ import VisorKit
 
 struct ChatsView: View {
   @Environment(AppModel.self) private var app
+  @ShownDashboard private var dashboard
   @State private var query = ""
   @State private var chosen: Set<String> = []
   @State private var showAll = false
@@ -11,7 +12,7 @@ struct ChatsView: View {
   private var folds = Folds()
 
   var body: some View {
-    let listed = app.dashboard.map {
+    let listed = dashboard.map {
       ChatListing(
         moves.shown($0), query: query, chosen: chosen, waiting: app.live.needs.rows.compactMap(\.conversation))
     }
@@ -61,7 +62,7 @@ struct ChatsView: View {
         }
       }
     } aside: {
-      if let dashboard = app.dashboard, let sections {
+      if let dashboard, let sections {
         ForEach(linkedShown) { now in
           OtherVisorSection(now: now, items: linked(now), folds: folds)
         }
@@ -92,7 +93,7 @@ struct ChatsView: View {
         NoChats(inWork: chatsInWork)
       }
     }
-    .onChange(of: app.dashboard.map(RowMoves.Ordering.init)) { moves.settle($1) }
+    .onChange(of: dashboard.map(RowMoves.Ordering.init)) { moves.settle($1) }
     .pageTools {
       // oxlint-disable-next-line visor/comments -- AppKit popovers anchored at the toolbar's trailing edge open past the window
       // The filter before the search field, so its popover opens inside the window rather than past its edge.
@@ -131,14 +132,14 @@ struct ChatsView: View {
     return opens
   }
 
-  private var open: [Ticket] { (app.dashboard?.conversations ?? []).filter { !$0.isArchived } }
+  private var open: [Ticket] { (dashboard?.conversations ?? []).filter { !$0.isArchived } }
 
   private var linkedShown: [LinkedNow] {
     app.group.now.filter { chosen.isEmpty && (!linked($0).isEmpty || ($0.error != nil && !app.group.quiet($0))) }
   }
 
   private var chatsInWork: Int {
-    let inProjects = Set((app.dashboard?.projectSections ?? []).flatMap(\.keys))
+    let inProjects = Set((dashboard?.projectSections ?? []).flatMap(\.keys))
 
     return open.filter { $0.isChat && inProjects.contains($0.key) }.count
   }
