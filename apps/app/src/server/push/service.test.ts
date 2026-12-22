@@ -247,7 +247,7 @@ it('tells one terminal, the one in front or else the newest, and none once the a
   expect(told).toHaveLength(2);
 });
 
-it('tells a terminal that reports focus before a newer one that never does', async () => {
+it('tells the terminal that can ring, and one that has yet to say it is in front', async () => {
   const { push } = setup();
   const told: string[] = [];
 
@@ -260,11 +260,16 @@ it('tells a terminal that reports focus before a newer one that never does', asy
     });
   }
 
+  const reply = { title: 'Morning', body: 'Replied', path: '/chat/c', tag: 'c' };
+
   push.presence({ page: 'terminal-1' });
   await push.start();
-  await push.announce({ title: 'Morning', body: 'Replied', path: '/chat/c', tag: 'c' });
+  await push.announce(reply);
+  expect(told).toEqual(['terminal-1', 'terminal-2']);
 
-  expect(told).toEqual(['terminal-1']);
+  push.presence({ page: 'terminal-2', conversation: 'chat-other' });
+  await push.announce(reply);
+  expect(told.slice(2)).toEqual(['terminal-2']);
 });
 
 it('tells other devices about a reply once the terminal that had the chat in view is gone', async () => {

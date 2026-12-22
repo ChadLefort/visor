@@ -50,13 +50,16 @@ export const showHere = ({ listeners }: PushState, notice: ShownNotice) => {
 const showInTerminal = ({ listeners, presence }: PushState, notice: ShownNotice) => {
   const terminals = [...listeners].filter(({ terminal }) => terminal !== undefined).toReversed();
 
+  const tellOne = (choices: typeof terminals) => choices.some(({ show }) => show(notice));
+
   const inFront = terminals.filter(
     ({ terminal }) => terminal !== undefined && presence.isInFront(terminal),
   );
 
-  const reporting = terminals.filter(({ reportsFocus }) => reportsFocus);
+  if (tellOne(inFront)) return;
 
-  return [...inFront, ...reporting, ...terminals].some(({ show }) => show(notice));
+  tellOne(terminals.filter(({ reportsFocus }) => reportsFocus));
+  tellOne(terminals.filter(({ reportsFocus }) => !reportsFocus));
 };
 
 type Told = { where: string; teller: 'Visor' | 'Rex' };
