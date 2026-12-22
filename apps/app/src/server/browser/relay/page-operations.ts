@@ -5,7 +5,7 @@ import {
   pages,
   safeUrl,
   SCREENSHOT_BYTES,
-  SNAPSHOT_BYTES,
+  snapshotBytes,
   snapshotPage,
   withPage,
 } from '~/server/browser/page';
@@ -45,7 +45,7 @@ export const snapshotScreen = async (
     screen,
     signal,
     (cdp) => snapshotPage(scope, screen, cdp, options),
-    SNAPSHOT_BYTES,
+    snapshotBytes(options.waitFor),
   );
 
   if (text.length > PANE_SNAPSHOT_CHARS) throw replyTooLarge();

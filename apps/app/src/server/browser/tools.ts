@@ -56,12 +56,11 @@ import {
   screenParameter,
   SCREENSHOT_BYTES,
   SCREENSHOT_TOO_LARGE,
-  SNAPSHOT_BYTES,
   SNAPSHOT_TOO_LARGE,
+  snapshotBytes,
   snapshotPage,
   timedStep,
   tooLarge,
-  WAITING_BYTES,
   webUrl,
   withPage,
 } from './page';
@@ -203,7 +202,7 @@ const snapshotScreen = async (
     pageOf(screen),
     signal,
     async (cdp) => snapshotPage(scope, pageOf(screen), cdp, options),
-    waitFor ? WAITING_BYTES : SNAPSHOT_BYTES,
+    snapshotBytes(waitFor),
   ).catch(tooLarge(SNAPSHOT_TOO_LARGE));
 
   return textOutput(text);
@@ -279,10 +278,10 @@ const openPage = async (
     });
   }
 
-  const pageId = await openOwned(scope.config, url, signal);
-  const status = await arrived(scope, pageId, url, signal);
+  const { page, chrome = scope.config } = await openOwned(scope.config, url, signal);
+  const status = await arrived({ ...scope, config: chrome }, page, url, signal);
 
-  return output(scope.privateValues, { screen: pageScreen(pageId), status });
+  return output(scope.privateValues, { screen: pageScreen(page), status });
 };
 
 const navigateScreen = async (

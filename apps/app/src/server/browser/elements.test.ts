@@ -1,6 +1,6 @@
 import { expect, it } from 'bun:test';
 
-import { matching, readWanted, severalMatch } from './elements';
+import { matching, noneMatch, readWanted, severalMatch } from './elements';
 import type { Wanted } from './elements';
 
 const LINES = [
@@ -48,6 +48,19 @@ it('prefers the exact name, then a control over text that says the same', () => 
   expect(found('Save')).toEqual(['e8']);
   expect(found('heading "save"')).toEqual(['e7']);
   expect(found('your work')).toEqual(['e7']);
+});
+
+it('takes no part of a name when it needs the whole one, and says which come close', () => {
+  const wanted = { role: 'button', name: 'Save a' };
+
+  expect(matching(tree, wanted).map(({ ref }) => ref)).toEqual(['e9']);
+  expect(matching(tree, wanted, { wholeName: true })).toEqual([]);
+  expect(matching(tree, { name: 'save as' }, { wholeName: true }).map(({ ref }) => ref)).toEqual([
+    'e9',
+  ]);
+  expect(noneMatch('button "Save a"', tree, wanted, 10)).toEndWith(
+    'The page has:\n- button "Save as" [e9]',
+  );
 });
 
 it('names a part that has no name of its own by what is in it', () => {

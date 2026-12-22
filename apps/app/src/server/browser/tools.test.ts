@@ -138,6 +138,7 @@ const chromeState = () => ({
   extraAxNodes: 0,
   screenshot: PNG,
   loading: 0,
+  requests: 0,
   commands: [] as { method: string; params: Record<string, unknown> }[],
 });
 
@@ -318,6 +319,8 @@ const cdpResult = (
     case 'Accessibility.getFullAXTree':
       return { nodes: axNodes(state) };
     case 'Network.enable':
+    case 'Page.enable':
+    case 'Page.setLifecycleEventsEnabled':
       return {};
     case 'Page.createIsolatedWorld':
       return { executionContextId: 11 };
@@ -341,6 +344,21 @@ const cdpResult = (
     default:
       throw new Error(`Unexpected test CDP method ${method}`);
   }
+};
+
+const cdpEvents = (state: ChromeState, method: string) => {
+  if (method === 'Page.setLifecycleEventsEnabled') {
+    return [
+      { method: 'Page.lifecycleEvent', params: { name: 'networkIdle', loaderId: state.loader } },
+    ];
+  }
+
+  if (method !== 'Page.navigate') return [];
+
+  return Array.from({ length: state.requests }, (_unused, index) => ({
+    method: 'Network.requestWillBeSent',
+    params: { requestId: String(index), type: 'Image', headers: ' '.repeat(4000) },
+  }));
 };
 
 const cdpMessage = (
@@ -384,6 +402,8 @@ const cdpMessage = (
   }
 
   const reply = JSON.stringify({ id, result: cdpResult(state, dom, method, params) });
+
+  for (const event of cdpEvents(state, method)) socket.send(JSON.stringify(event));
 
   if (method === state.slow.method) {
     setTimeout(() => socket.send(reply), state.slow.ms);
@@ -930,8 +950,20 @@ const boundsTests = () => {
 
     state.extraAxNodes = 2;
     await expect(
-      invoke(tools, 'screen', { action: 'click', node: 'button "Action"' }),
+      invoke(tools, 'screen', { action: 'type', node: 'button "Action"', text: 'pi' }),
     ).rejects.toThrow(/2 elements match button "Action".*\n- button "Action 0" \[e\d+\]\n/);
+    expect(state.value).toBe('pi');
+  });
+
+  it('clicks only what has the whole name, so an open menu never gets a dialog’s click', async () => {
+    const { state, tools } = fakeChrome();
+
+    state.extraAxNodes = 1;
+    await expect(
+      invoke(tools, 'screen', { action: 'click', node: 'button "Action"' }),
+    ).rejects.toThrow(
+      /Nothing on the page matched button "Action".*nothing happened.*\n- button "Action 0" \[e\d+\]$/,
+    );
     expect(state.clicks).toBe(0);
   });
 
@@ -1079,7 +1111,7 @@ const cdpFailureTests = () => {
     const pending = invoke(tools, 'screen', { action: 'snapshot', screen: 'page1' });
 
     await asked;
-    vi.advanceTimersToNextTimer();
+    vi.advanceTimersByTime(10_000);
     await expect(pending).rejects.toThrow("Chrome didn't answer Page.getFrameTree in time.");
     vi.useRealTimers();
     await connectionsClosed(state);
@@ -1099,6 +1131,63 @@ const cdpFailureTests = () => {
     ).rejects.toThrow(
       `The page at ${origin}/next couldn't load (net::ERR_CONNECTION_REFUSED). The browser is open`,
     );
+  });
+
+  it('loads a page however many requests it makes', async () => {
+    const { state, tools } = fakeChrome();
+
+    state.requests = 300;
+    expect(
+      parsed(
+        await invoke(tools, 'screen', {
+          action: 'navigate',
+          screen: 'page1',
+          url: `${origin}/dev`,
+        }),
+      ),
+    ).toBe(`loaded ${origin}/dev`);
+  });
+
+  it('waits for a loading page whose own script keeps it busy', async () => {
+    const { state, tools } = fakeChrome();
+
+    // oxlint-disable-next-line visor/comments -- CDP command timeouts are 2 s and 10 s
+    // Past the 2 s other commands get.
+    state.slow = { method: 'Page.createIsolatedWorld', ms: 5000 };
+    vi.useFakeTimers();
+
+    const busy = commandArrives(state, state.slow.method);
+
+    const navigating = invoke(tools, 'screen', {
+      action: 'navigate',
+      screen: 'page1',
+      url: `${origin}/busy`,
+    });
+
+    await busy;
+    vi.advanceTimersByTime(state.slow.ms);
+    expect(parsed(await navigating)).toBe(`loaded ${origin}/busy`);
+    vi.useRealTimers();
+    await connectionsClosed(state);
+  });
+
+  it('follows a page to Chrome when it opened there and not in the pane', async () => {
+    const chrome = fakeChrome();
+    const pane = fakeChrome();
+
+    const owned = {
+      list: async () => new Set<string>(),
+      open: async () => ({ page: 'page1', chrome: chrome.config }),
+    };
+
+    expect(
+      parsed(
+        await invoke(browserTools({ ...pane.config, owned }), 'screen', {
+          action: 'open',
+          url: `${origin}/login`,
+        }),
+      ),
+    ).toEqual({ screen: 'page:page1', status: `opened ${origin}/login` });
   });
 
   it('says a page slow to start loading was, and that the browser is open', async () => {
@@ -1282,7 +1371,7 @@ const screenshotTests = () => {
       await expect(screenshot(tools, pageId)).rejects.toThrow('not found');
     }
 
-    const owned = { list: async () => new Set(['other']), open: async () => 'other' };
+    const owned = { list: async () => new Set(['other']), open: async () => ({ page: 'other' }) };
 
     await expect(screenshot(browserTools({ ...config, owned }))).rejects.toThrow('not found');
     state.screenshot = PNG.slice(0, 20);
@@ -1517,7 +1606,7 @@ const fakeVault = () => {
 const generalChat = () => {
   const chrome = fakeChrome();
   const { vault, saved } = fakeVault();
-  const owned = { list: async () => new Set(['page1']), open: async () => 'page1' };
+  const owned = { list: async () => new Set(['page1']), open: async () => ({ page: 'page1' }) };
   const tools = browserTools({ ...chrome.config, vault, owned });
 
   chrome.state.url = 'https://forum.example.com/login';

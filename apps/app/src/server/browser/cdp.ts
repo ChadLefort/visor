@@ -14,17 +14,25 @@ const TIMEOUT_MS = 2000;
  */
 const NAVIGATE_MS = 20_000;
 
-/** A screenshot waits for Chrome to draw the page, and a snapshot for it to walk the whole tree. */
+// oxlint-disable-next-line visor/comments -- how Chrome answers its debugging commands
+/**
+ * A screenshot waits for Chrome to draw the page, and a snapshot for it to walk the whole tree. The
+ * page's own thread answers the others, so a script that keeps it busy while loading holds them up.
+ */
 const READ_PAGE_MS = 10_000;
+
+const READS_PAGE = new Set<Method>([
+  'Page.captureScreenshot',
+  'Accessibility.getFullAXTree',
+  'Page.getFrameTree',
+  'Page.createIsolatedWorld',
+  'Runtime.evaluate',
+]);
 
 const commandLimit = (method: Method) => {
   if (method === 'Page.navigate') return NAVIGATE_MS;
 
-  if (method === 'Page.captureScreenshot' || method === 'Accessibility.getFullAXTree') {
-    return READ_PAGE_MS;
-  }
-
-  return TIMEOUT_MS;
+  return READS_PAGE.has(method) ? READ_PAGE_MS : TIMEOUT_MS;
 };
 
 const invalidResponse = () => new Error('Invalid Chrome response.');

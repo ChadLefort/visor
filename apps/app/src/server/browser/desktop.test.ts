@@ -245,7 +245,9 @@ const desktopTools = (browsers: ReturnType<typeof createDesktopBrowsers>, owner:
       workspace: '/tmp/workspace',
       owned: {
         list: async () => browsers.pages(owner),
-        open: (url, signal) => browsers.open(owner, url, signal ?? AbortSignal.timeout(5000)),
+        open: async (url, signal) => ({
+          page: await browsers.open(owner, url, signal ?? AbortSignal.timeout(5000)),
+        }),
       },
     }),
     createConfinement('/memory'),

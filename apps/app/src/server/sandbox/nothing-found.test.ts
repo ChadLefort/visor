@@ -33,6 +33,9 @@ it('leaves a failure that could be another command’s, or a broken search, as a
   expect(answers('grep -r route src || exit 1')).toBe(false);
   expect(answers('grep route src; bun test')).toBe(false);
   expect(answers('set -o pipefail; bun test | grep fail')).toBe(false);
+  expect(answers('set -e; bun run build; grep -r route dist')).toBe(false);
+  expect(answers('bun test || exit 1; rg route src')).toBe(false);
+  expect(answers('(bun test) || { echo broken; exit; }\nrg route src')).toBe(false);
   expect(answers('! grep route src')).toBe(false);
   expect(
     answers(

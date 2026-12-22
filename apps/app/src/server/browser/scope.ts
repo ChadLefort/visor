@@ -8,11 +8,11 @@ import { BrowserUnreachable } from './cdp';
 import { chromePages, openChromePage } from './context';
 import { PaneMissing } from './desktop';
 import type { DesktopBrowsers } from './desktop';
-import type { OwnedPages } from './page';
+import type { BrowserConfig, OwnedPages } from './page';
 import type { ChatPanes } from './panes';
 import type { BrowserScopeResolver } from './tools';
 
-type ChromeScope = { chromeEndpoint: string; owned: OwnedPages };
+type ChromeScope = BrowserConfig & { owned: OwnedPages };
 
 /**
  * Opens with a pane, and in configured Chrome instead when the pane never appeared. A Chrome that
@@ -20,14 +20,18 @@ type ChromeScope = { chromeEndpoint: string; owned: OwnedPages };
  * browser was there, not only the one it never asked for.
  */
 const orChrome =
-  (open: OwnedPages['open'], chrome: ChromeScope | undefined, inChrome: () => void) =>
-  async (url: string, signal?: AbortSignal) => {
+  (
+    open: (url: string, signal?: AbortSignal) => Promise<string>,
+    chrome: ChromeScope | undefined,
+    inChrome: () => void,
+  ): OwnedPages['open'] =>
+  async (url, signal) => {
     try {
-      return await open(url, signal);
+      return { page: await open(url, signal) };
     } catch (error) {
       if (!chrome || !(error instanceof PaneMissing)) throw error;
 
-      const page = await chrome.owned.open(url).catch((error: unknown) => {
+      const { page } = await chrome.owned.open(url).catch((error: unknown) => {
         if (!(error instanceof BrowserUnreachable)) throw error;
 
         throw new Error(
@@ -38,7 +42,7 @@ const orChrome =
 
       inChrome();
 
-      return page;
+      return { page, chrome };
     }
   };
 
@@ -79,22 +83,26 @@ export const resolveBrowserScope = (
           chromeEndpoint: endpoint,
           owned: {
             list: async () => chromePages(api, toolContext, general),
-            open: async (url: string) => openChromePage(api, endpoint, url, toolContext, general),
+            open: async (url: string) => ({
+              page: await openChromePage(api, endpoint, url, toolContext, general),
+            }),
           },
         }
       : undefined;
 
-    const fallback = (open: OwnedPages['open']) =>
+    const fallback = (open: Parameters<typeof orChrome>[0]) =>
       orChrome(open, chrome, () => inChrome.add(ownerKey));
 
     const stayInChrome = chrome && inChrome.has(ownerKey) && !panes.get(ownerKey);
     const relay = stayInChrome ? undefined : panes.place(ownerKey);
 
     if (relay) {
+      const open = fallback(relay.open);
+
       return {
         ...scope,
         relayed: true,
-        relay: { ...relay, open: fallback(relay.open) },
+        relay: { ...relay, open: async (url, signal) => (await open(url, signal)).page },
       };
     }
 

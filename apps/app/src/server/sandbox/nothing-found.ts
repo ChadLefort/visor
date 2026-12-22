@@ -24,9 +24,18 @@ const decidesAlone = ({ commands, operators }: AndOr) =>
   operators.every((operator) => operator === '&&') &&
   commands.slice(0, -1).every((step) => QUIET.has(nameOf(step) ?? ''));
 
+// oxlint-disable-next-line visor/comments -- the shell's own ways to stop or change what a failure does
+// After these the exit code 1 could be an earlier command's.
+const ENDS_EARLY = /\b(?:exec|exit|return|set|trap)\b/;
+
 const decider = (script: string) => {
   const statement = parse(script).commands.at(-1);
-  let last: SyntaxNode | undefined = statement?.background ? undefined : statement?.command;
+
+  if (!statement || statement.background || ENDS_EARLY.test(script.slice(0, statement.pos))) {
+    return undefined;
+  }
+
+  let last: SyntaxNode | undefined = statement.command;
 
   if (last?.type === 'AndOr') last = decidesAlone(last) ? last.commands.at(-1) : undefined;
 
@@ -40,7 +49,7 @@ const ExitSchema = z.object({ exitCode: z.number(), output: z.string() });
 export const asAnswer = (command: string, result: ToolExecutionResult): ToolExecutionResult => {
   const exit = ExitSchema.safeParse(result.structuredOutput).data;
 
-  if (!result.isError || exit?.exitCode !== 1 || /\bcd: |pipefail/.test(exit.output + command)) {
+  if (!result.isError || exit?.exitCode !== 1 || /\bcd: /.test(exit.output)) {
     return result;
   }
 

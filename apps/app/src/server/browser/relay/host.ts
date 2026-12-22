@@ -115,8 +115,13 @@ const scopeOf = (
       ...relayed,
       owned: {
         list: async () => registry.pages(key),
-        open: (url, signal) =>
-          registry.open(key, url, signal ?? AbortSignal.timeout(PANE_OPERATIONS.open.deadlineMs)),
+        open: async (url, signal) => ({
+          page: await registry.open(
+            key,
+            url,
+            signal ?? AbortSignal.timeout(PANE_OPERATIONS.open.deadlineMs),
+          ),
+        }),
       },
     },
     privateValues: new Set(),

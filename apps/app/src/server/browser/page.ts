@@ -48,7 +48,7 @@ import type { AxNode, Numbering } from './snapshot';
 
 export type OwnedPages = {
   list: () => Promise<Set<string>>;
-  open: (url: string, signal?: AbortSignal) => Promise<string>;
+  open: (url: string, signal?: AbortSignal) => Promise<{ page: string; chrome?: BrowserConfig }>;
 };
 
 export type BrowserConfig = Pick<Config, 'chromeEndpoint'> & {
@@ -82,8 +82,12 @@ export type ScopeState = PageMemory & {
 export const PATIENCE_MS = 10_000;
 
 // Big documentation and app pages send several megabytes of accessibility tree.
-export const SNAPSHOT_BYTES = 32_000_000;
-export const WAITING_BYTES = SNAPSHOT_BYTES * 4;
+const SNAPSHOT_BYTES = 32_000_000;
+const WAITING_BYTES = SNAPSHOT_BYTES * 4;
+
+export const snapshotBytes = (waitFor: string | undefined) =>
+  waitFor ? WAITING_BYTES : SNAPSHOT_BYTES;
+
 const MAX_AX_NODES = 60_000;
 // Room for a large window's PNG before it's shrunk to what the model takes.
 export const SCREENSHOT_BYTES = 24_000_000;
@@ -495,20 +499,26 @@ export const navigatePage = async (
 
   browserEndpoint(config);
 
-  return connected(config, pageId, signal, async (cdp, current) => {
-    if (!couldNotLoad(current)) await webUrl(current.url, config);
+  return connected(
+    config,
+    pageId,
+    signal,
+    async (cdp, current) => {
+      if (!couldNotLoad(current)) await webUrl(current.url, config);
 
-    const loading = await watchLoading(cdp);
+      const loading = await watchLoading(cdp);
 
-    await timedStep('screen navigate', () => navigateTo(cdp, url), url);
-    await settled(cdp, () => browserWorld(cdp, current.id), loading);
+      await timedStep('screen navigate', () => navigateTo(cdp, url), url);
+      await settled(cdp, () => browserWorld(cdp, current.id), loading);
 
-    const after = await frame(cdp);
+      const after = await frame(cdp);
 
-    await webUrl(after.url, config);
+      await webUrl(after.url, config);
 
-    return `loaded ${safeUrl(after.url)}`;
-  });
+      return `loaded ${safeUrl(after.url)}`;
+    },
+    WAITING_BYTES,
+  );
 };
 
 export const arrived = async (
@@ -528,14 +538,20 @@ export const arrived = async (
   return timedStep(
     'screen open',
     () =>
-      withPage(config, pageId, signal, async (cdp, current) => {
-        const loading = await watchLoading(cdp);
+      withPage(
+        config,
+        pageId,
+        signal,
+        async (cdp, current) => {
+          const loading = await watchLoading(cdp);
 
-        await loadedBefore(cdp, current.loaderId);
-        await settled(cdp, () => browserWorld(cdp, current.id), loading);
+          await loadedBefore(cdp, current.loaderId);
+          await settled(cdp, () => browserWorld(cdp, current.id), loading);
 
-        return `opened ${safeUrl((await frame(cdp)).url)}`;
-      }),
+          return `opened ${safeUrl((await frame(cdp)).url)}`;
+        },
+        WAITING_BYTES,
+      ),
     url,
   );
 };
@@ -684,14 +700,14 @@ const inPage = async (
   return answer === 'done' ? undefined : refusal(answer);
 };
 
-type Asked = { node: string; wanted: Wanted };
+type Asked = { node: string; wanted: Wanted; wholeName?: boolean };
 
 const locate = async (
   scope: Scope,
   pageId: string,
   cdp: Cdp,
   current: Frame,
-  { node, wanted }: Asked,
+  { node, wanted, wholeName }: Asked,
 ) => {
   const page = pageNumbering(scope, pageId, current);
 
@@ -705,10 +721,10 @@ const locate = async (
   }
 
   const tree = await readTree(scope, cdp, current, page, { whole: true });
-  const [first, ...others] = matching(tree, wanted);
+  const [first, ...others] = matching(tree, wanted, { wholeName });
 
   if (!first) {
-    return new BrowserRefusal(noneMatch(node, tree, wanted.role, scope.patienceMs / 1000), {
+    return new BrowserRefusal(noneMatch(node, tree, wanted, scope.patienceMs / 1000), {
       code: 'refused',
       reason: 'missing',
     });
@@ -769,7 +785,11 @@ export const mutate = async (
 
         await webUrl(current.url, scope.config);
 
-        const ref = await locate(scope, pageId, cdp, current, { node, wanted });
+        const ref = await locate(scope, pageId, cdp, current, {
+          node,
+          wanted,
+          wholeName: action === 'click',
+        });
 
         if (ref instanceof BrowserRefusal) return ref;
 

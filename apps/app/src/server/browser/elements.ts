@@ -91,6 +91,7 @@ const isInside = (lines: readonly string[], at: number, { role, name }: Named) =
 export const matching = (
   { lines, elements }: Tree,
   { role, name, inside }: Named & { inside?: Named },
+  { wholeName = false } = {},
 ) => {
   const wanted = plain(name);
 
@@ -104,7 +105,7 @@ export const matching = (
     fits.filter((element) => element.name === name),
     fits.filter((element) => !role && element.role === name),
     fits.filter((element) => plain(element.name) === wanted),
-    fits.filter((element) => wanted !== '' && plain(element.name).includes(wanted)),
+    fits.filter((element) => !wholeName && wanted !== '' && plain(element.name).includes(wanted)),
     fits.filter(
       (element) => role && wanted && !element.name && holds(heldBy(lines, element.at), name),
     ),
@@ -159,11 +160,14 @@ export const severalMatch = (node: string, { lines }: Tree, found: readonly Snap
 export const noneMatch = (
   node: string,
   { lines, elements }: Tree,
-  role: string | undefined,
+  wanted: Named & { inside?: Named },
   seconds: number,
 ) => {
-  const alike = elements.filter((element) => element.role.toLowerCase() === role);
-  const shown = alike.length ? alike : elements.filter((element) => element.control);
+  const close = matching({ lines, elements }, wanted);
+  const alike = elements.filter((element) => element.role.toLowerCase() === wanted.role);
+
+  const shown =
+    [close, alike].find((found) => found.length) ?? elements.filter((element) => element.control);
 
   return `Nothing on the page matched ${node} within ${seconds} seconds, so nothing happened. ${shown.length ? `The page has:\n${listed(lines, shown)}` : 'The page has nothing to click or type into yet.'}`;
 };
