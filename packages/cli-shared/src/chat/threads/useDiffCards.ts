@@ -8,6 +8,7 @@ import type { AgentCard, SentCard } from '@visor/shared/comment-threads/threads'
 import { agentCard, sentCard, waitingCard } from './diff-cards';
 import { useCardMoves } from './useCardMoves';
 import { useThreads } from './useThreads';
+import { useWaitingReplies } from './useWaitingReplies';
 
 type DiffCardsOptions = {
   ticket: Ticket;
@@ -30,6 +31,7 @@ export const useDiffCards = ({
 }: DiffCardsOptions) => {
   const threads = useThreads(conversationDirectory(ticket));
   const moves = useCardMoves(ticket);
+  const repliesTo = useWaitingReplies(ticket);
 
   const place = {
     scope,
@@ -40,8 +42,11 @@ export const useDiffCards = ({
 
   const indexOf = ({ side, line }: Spot) => lines.findIndex((each) => each[side] === line);
 
-  const ofSent = (card: SentCard) => sentCard(card, moves.sent(card));
-  const ofAgent = (card: AgentCard) => agentCard(card, moves.agent(card));
+  const ofSent = (card: SentCard) => sentCard(card, moves.sent(card), repliesTo(card.comment.id));
+
+  const ofAgent = (card: AgentCard) =>
+    agentCard(card, moves.agent(card), repliesTo(card.comment.id));
+
   const { sent, agent } = placeThreads(place, threads);
 
   const placed = [

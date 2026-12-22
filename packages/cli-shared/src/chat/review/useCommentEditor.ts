@@ -25,14 +25,14 @@ export const useCommentEditor = (ticket: Ticket) => {
 
   return {
     comment: ({ on, to }: CommentEditing): Editor => {
-      const save = (note: string) =>
-        ifFits(note, () => store.getState().saveComment(to.key, { ...on, note }));
+      const keepIn = (key: string, note: string) =>
+        ifFits(note, () => store.getState().saveComment(key, { ...on, note }));
 
       const sendNow = () => {
         const state = store.getState();
         const note = state.drafts[draftKeyOf(state)]?.trim();
 
-        if (!note || !save(note)) return;
+        if (!note || !keepIn(to.key, note)) return;
 
         state.edit();
         send(to);
@@ -40,11 +40,11 @@ export const useCommentEditor = (ticket: Ticket) => {
 
       return {
         label: `${on.replyTo ? 'Reply' : 'Comment'} on ${commentChipLabel(on)}`,
-        tip: `Send to ${to.summary}`,
+        tip: `Send now goes to ${to.summary}`,
         placeholder: on.replyTo ? 'Reply...' : 'What should change here?',
         verb: 'Add to next message',
         keys: [{ key: 'ctrl+o', label: 'Send now', run: sendNow }],
-        save,
+        save: (note) => keepIn(ticket.key, note),
       };
     },
     review: {

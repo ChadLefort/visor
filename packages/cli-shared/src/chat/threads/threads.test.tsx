@@ -251,25 +251,68 @@ test('n goes from comment to comment, and one the diff leaves out still shows', 
   await sees('Far below.');
 });
 
-test("another chat's comment is answered in that chat", async () => {
-  const { click, posted, press, sees, showDashboard, type } = await openFile();
+const TIDY = {
+  ...chatTicket,
+  key: 'chat-2',
+  summary: 'Tidy the login',
+  repository: '/work/app',
+  agentComments: [AGENT],
+};
 
-  const chats = [
-    { ...chatTicket, repository: '/work/app' },
-    {
-      ...chatTicket,
-      key: 'chat-2',
-      summary: 'Tidy the login',
-      repository: '/work/app',
-      agentComments: [AGENT],
-    },
-  ];
+const BOTH = dashboardFixture({ chats: [{ ...chatTicket, repository: '/work/app' }, TIDY] });
 
-  showDashboard(dashboardFixture({ chats }));
+test("a reply to another chat's comment waits on its thread, and goes with the next message", async () => {
+  const { click, enter, gone, press, sees, sent, showDashboard, type } = await openFile();
+
+  showDashboard(BOTH);
   await click('These two could be one.');
   await sees('R Reply');
   await press('R');
-  await sees('Send to Tidy the login');
+  await sees('Reply...');
+  await type('Go on.');
+  await sees('Go on.');
+  await enter();
+  await sees('You  Goes with your next message');
+  await sees('Go on.');
+  await sees('login.ts:3   Go on.');
+  await press('i');
+  await sees('enter Send');
+  await enter();
+  expect(contentOf(await sent('messages'))).toContain('Go on.');
+  await gone('Goes with your next message');
+  await click('login.ts');
+  await sees('These two could be one.');
+  await sees('Go on.');
+});
+
+test('a reply that waits in another chat says which one', async () => {
+  const { click, enter, press, sees, show, showDashboard, type } = await openFile();
+
+  show(conversationFixture({ ticket: TIDY }));
+  showDashboard(BOTH);
+  await click('These two could be one.');
+  await sees('R Reply');
+  await press('R');
+  await sees('Reply...');
+  await type('Go on.');
+  await sees('Go on.');
+  await enter();
+  await sees('You  Goes with your next message');
+  await press('o');
+  await sees('Tidy the login');
+  await click('src/login.ts:2');
+  await sees('You  Waits in Fix the login redirect');
+  await sees('Go on.');
+});
+
+test("another chat's comment is answered in that chat", async () => {
+  const { click, posted, press, sees, showDashboard, type } = await openFile();
+
+  showDashboard(BOTH);
+  await click('These two could be one.');
+  await sees('R Reply');
+  await press('R');
+  await sees('Send now goes to Tidy the login');
   await type('Go on.');
   await sees('Go on.');
   await press('o', { ctrl: true });

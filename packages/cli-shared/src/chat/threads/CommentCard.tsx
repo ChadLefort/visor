@@ -3,18 +3,20 @@ import { Line } from '@visor/cli-shared/components/Line';
 import { press } from '@visor/cli-shared/components/press';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
-import type { ThreadReply } from '@visor/shared/comment-threads/threads';
 
 import type { Move } from '../keys/moves';
 import { Prose } from '../transcript/Prose';
-import type { DiffCard } from './diff-cards';
+import type { DiffCard, ShownReply } from './diff-cards';
 
-const Reply = ({ by, text }: ThreadReply) => {
+const Reply = ({ by, text, status }: ShownReply) => {
   const hex = useHex();
 
   return (
     <box flexDirection="column" flexShrink={0} paddingLeft={2} marginTop={1}>
-      <text fg={by === 'agent' ? hex.primary : hex.info}>{by === 'agent' ? 'Visor' : 'You'}</text>
+      <Line fg={by === 'agent' ? hex.primary : hex.info}>
+        {by === 'agent' ? 'Visor' : 'You'}
+        {status && <span fg={hex.muted}>{`  ${status}`}</span>}
+      </Line>
       <Prose text={text} />
     </box>
   );
