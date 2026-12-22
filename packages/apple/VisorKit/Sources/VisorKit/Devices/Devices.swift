@@ -180,7 +180,7 @@ nonisolated private struct DeviceInputBatch: Encodable { let events: [DeviceInpu
 // oxlint-disable-next-line visor/comments -- serve-sim and the Android emulator frame H.264 differently
 /// serve-sim sends tagged AVCC records for an iOS simulator; an Android emulator sends annex B access units,
 /// some behind a SEMU header.
-public struct DeviceVideo {
+nonisolated public struct DeviceVideo {
   public enum Output {
     case size(CGSize)
     case frame(CMSampleBuffer)
