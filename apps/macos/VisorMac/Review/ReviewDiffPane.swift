@@ -59,7 +59,7 @@ struct ReviewDiffPane: View {
       ScrollView {
         LazyVStack(alignment: .leading, spacing: 0, pinnedViews: .sectionHeaders) {
           if review.diff.loading {
-            DiffGhost(label: "Loading the changes").padding(Space.lg)
+            DiffGhost(label: "Loading the changes")
           }
 
           ForEach(review.files, id: \.path) { file in

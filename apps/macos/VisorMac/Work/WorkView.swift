@@ -171,9 +171,7 @@ struct WorkView: View {
 
 private struct NeedsGhost: View {
   var body: some View {
-    Text("Needs you").font(.system(size: 15, weight: .semibold)).ghost()
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .cardHeader(open: true)
+    GhostGroupHeader(title: "Needs you", symbol: Place.needs.symbol, wave: 0)
 
     ForEach(0..<2, id: \.self) { index in
       ConversationRowLabel(item: GhostSamples.tickets[index + 1])
@@ -190,9 +188,7 @@ private struct WorkGhosts: View {
     ForEach(0..<2, id: \.self) { part in
       let indices = GhostSamples.tickets.indices.filter { $0 / 3 == part }
 
-      Text(part == 0 ? "Unsorted" : "Project").font(.system(size: 15, weight: .semibold)).ghost(part * 3)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .cardHeader(open: true)
+      GhostGroupHeader(title: part == 0 ? "Unsorted" : "Project", symbol: "tray", wave: part * 3)
 
       ForEach(indices, id: \.self) { index in
         ConversationRowLabel(item: GhostSamples.tickets[index])

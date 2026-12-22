@@ -58,7 +58,7 @@ struct PullDiffPane: View {
     }
     .overlay(alignment: .top) {
       if model.files == nil, model.diff.loading {
-        DiffGhost(label: "Loading the diff").padding(Space.lg)
+        DiffGhost(label: "Loading the diff")
       } else if model.files == nil {
         ResourceStatus(resource: model.diff, failure: "Can't read the diff", ghosted: true)
           .frame(maxHeight: .infinity)

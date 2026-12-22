@@ -20,6 +20,7 @@ struct NeedsYouView: View {
       if !app.live.needsLoaded, app.live.needsProblem == nil {
         Section {
           SectionHeading(title: NeedGroups.all[0].title, count: GhostSamples.needs.count, counting: "items")
+            .ghost()
             .headingRow()
 
           ForEach(Array(GhostSamples.needs.enumerated()), id: \.offset) { index, row in

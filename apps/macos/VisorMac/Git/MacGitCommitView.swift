@@ -107,7 +107,7 @@ struct MacGitCommitView: View {
           }
 
           if model.commit.loading || model.loadingPatches {
-            DiffGhost(label: "Reading the commit").padding(Space.lg)
+            DiffGhost(label: "Reading the commit")
           }
 
           ForEach(model.files, id: \.path) { file in
