@@ -1,4 +1,6 @@
-import { getLocalTimeZone, parseAbsolute, toCalendarDate } from '@internationalized/date';
+import { parseAbsolute, toCalendarDate } from '@internationalized/date';
+
+import { localTimeZone } from '../time/time-zone';
 
 type Groupable = { dueAt?: string; completedAt?: string };
 
@@ -11,7 +13,7 @@ export type TodoGroups<T> = {
 
 export const groupTodos = <T extends Groupable>(
   todos: readonly T[],
-  timeZone = getLocalTimeZone(),
+  timeZone = localTimeZone(),
   now = new Date(),
 ): TodoGroups<T> => {
   const today = toCalendarDate(parseAbsolute(now.toISOString(), timeZone));

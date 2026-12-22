@@ -1,11 +1,27 @@
 import { expect, it } from 'bun:test';
 
-import { getLocalTimeZone, setLocalTimeZone } from '@internationalized/date';
+import { getLocalTimeZone } from '@internationalized/date';
 
 import { MAX_LINKS } from './planning-links';
 import { dueLabel, todoDateTime, todoDueAt } from './todo-dates';
 import { todoDraft, todoDraftProblem, todoInput } from './todo-draft';
+import { groupTodos } from './todo-groups';
 import { todo } from './todo.fixture';
+
+const movedTo = (zone: string, check: () => void) => {
+  const before = process.env.TZ;
+
+  process.env.TZ = 'Asia/Tokyo';
+  getLocalTimeZone();
+
+  try {
+    process.env.TZ = zone;
+    check();
+  } finally {
+    if (before === undefined) delete process.env.TZ;
+    else process.env.TZ = before;
+  }
+};
 
 it('round trips todo metadata without losing links or repeats', () => {
   const original = {
@@ -84,31 +100,24 @@ it('clears dates and links deliberately while leaving ordinary capture simple', 
 });
 
 it('links near-midnight dates to the browser calendar day rather than the UTC date', () => {
-  const previous = getLocalTimeZone();
-
-  try {
-    setLocalTimeZone('America/Los_Angeles');
+  movedTo('America/Los_Angeles', () =>
     expect(dueLabel({ ...todo, dueAt: '2026-07-15T02:00:00.000Z', timeZone: 'UTC' })).toMatchObject(
       { day: '2026-07-15', calendarDay: '2026-07-14' },
-    );
-  } finally {
-    setLocalTimeZone(previous);
-  }
+    ),
+  );
 });
 
 it('gives a new todo the zone the computer is in now, though the zone was read before', () => {
-  const before = process.env.TZ;
+  movedTo('Pacific/Honolulu', () => expect(todoDraft().timeZone).toBe('Pacific/Honolulu'));
+});
 
-  process.env.TZ = 'Asia/Tokyo';
-  getLocalTimeZone();
+it('groups todos by the day it is where the computer is now', () => {
+  const lateToday = [{ dueAt: '2026-07-15T16:00:00.000Z' }];
+  const now = new Date('2026-07-15T14:00:00.000Z');
 
-  try {
-    process.env.TZ = 'Pacific/Honolulu';
-    expect(todoDraft().timeZone).toBe('Pacific/Honolulu');
-  } finally {
-    if (before === undefined) delete process.env.TZ;
-    else process.env.TZ = before;
-  }
+  movedTo('Pacific/Honolulu', () =>
+    expect(groupTodos(lateToday, undefined, now).today).toEqual(lateToday),
+  );
 });
 
 it('uses the todo time zone for calendar days and only marks open todos overdue', () => {

@@ -1,4 +1,3 @@
-import { getLocalTimeZone } from '@internationalized/date';
 import { useSelector } from '@tanstack/react-form';
 import { useNavigate } from '@tanstack/react-router';
 import {
@@ -7,6 +6,7 @@ import {
   MAX_EVENT_TITLE,
 } from '@visor/shared/calendar/calendar';
 import type { Ticket } from '@visor/shared/chats/ticket';
+import { localTimeZone } from '@visor/shared/time/time-zone';
 import { MAX_LINKS } from '@visor/shared/todos/planning-links';
 import { linkableTodos, linkedTodo } from '@visor/shared/todos/todo-list';
 import { Input } from '@visor/ui/controls/controls';
@@ -97,7 +97,7 @@ const ZoneChip: FC<EventDraftProps> = ({ draft: { form, pending } }) => {
   const allDay = useSelector(form.store, (state) => state.values.allDay);
   const timeZone = useSelector(form.store, (state) => state.values.timeZone);
 
-  if (allDay || timeZone === getLocalTimeZone()) return null;
+  if (allDay || timeZone === localTimeZone()) return null;
 
   return (
     <PropertyChip

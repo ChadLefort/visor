@@ -3,6 +3,7 @@ import { expect, it } from 'bun:test';
 import { dashboard, generalTicket, task } from '../home/dashboard.fixture';
 import { bulkOffers, bulkRemoval, pickedItems } from './bulk-actions';
 import type { Picked } from './bulk-actions';
+import { removeNote } from './removal';
 import type { Ticket } from './ticket';
 
 const jira = (key: string, extra: Partial<Ticket> = {}): Ticket => ({
@@ -72,6 +73,18 @@ it('says what a removal takes along, and what stays', () => {
     'Their runs leave with them.',
     'Runs still working stay as conversations of their own.',
   ]);
+});
+
+it('speaks of one when only one is left', () => {
+  const left = [picked(chat('a'))];
+
+  expect(bulkOffers(left).remove.label).toBe('Remove 1 chat');
+
+  expect(bulkRemoval(left, [{ runs: true, seen: ['run-1'] }])).toEqual({
+    verb: 'Remove',
+    title: 'Remove 1 chat and its runs?',
+    notes: [removeNote(chat('a')), 'Its runs leave with it.'],
+  });
 });
 
 it('offers Mark done and copying only when every one can take it', () => {

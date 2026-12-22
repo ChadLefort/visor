@@ -55,9 +55,7 @@ ignorePatterns = [".claude/**"]
 # An import climbs at most one `../`. Anything further goes through the workspace's own `~/`.
 "no-restricted-imports" = [
   "error",
-  { patterns = [
-    { regex = "^(\\.\\./){2,}", message = "Relative import goes up more than one directory. Use the ~/ path alias." },
-  ] },
+  { paths = [{ name = "@internationalized/date", importNames = ["getLocalTimeZone"], message = "It keeps its first answer after the computer changes time zone. Use localTimeZone from @visor/shared/time/time-zone." }], patterns = [{ regex = "^(\\.\\./){2,}", message = "Relative import goes up more than one directory. Use the ~/ path alias." }] },
 ]
 "array-callback-return" = "error"
 "no-restricted-syntax" = [
@@ -337,6 +335,13 @@ files = [
 
 [lint.overrides.rules]
 "max-lines-per-function" = "off"
+# Tests of the date library's kept zone read it, so only the relative import rule stays.
+"no-restricted-imports" = [
+  "error",
+  { patterns = [
+    { regex = "^(\\.\\./){2,}", message = "Relative import goes up more than one directory. Use the ~/ path alias." },
+  ] },
+]
 # A test takes its values when it loads, which is when it wants them.
 "react-doctor/no-impure-call-at-module-scope" = "off"
 "typescript/no-implied-eval" = "off"

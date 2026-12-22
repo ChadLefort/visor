@@ -177,7 +177,7 @@ test('asks before removing, and keeps the ones that stayed selected with why', a
   await enter();
   await posted('/api/tickets/chat-4/remove');
   await sees("1 couldn't be removed: Paint the door (It is busy.)");
-  await sees('Remove 1 chats?');
+  await sees('Remove 1 chat?');
 });
 
 test('offers Mark done and the Jira copies only when all of them are tickets', async () => {

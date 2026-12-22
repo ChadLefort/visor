@@ -1,10 +1,11 @@
-import { fromDate, getLocalTimeZone, toCalendarDate } from '@internationalized/date';
+import { fromDate, toCalendarDate } from '@internationalized/date';
 import { useSelector } from '@tanstack/react-form';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import type { CalendarEvent } from '@visor/shared/calendar/calendar';
 import type { LinkChoice } from '@visor/shared/link-picker/link-choice';
 import { linkedId } from '@visor/shared/link-picker/offer';
+import { localTimeZone } from '@visor/shared/time/time-zone';
 import { MAX_LINKS } from '@visor/shared/todos/planning-links';
 import { projectName } from '@visor/shared/todos/start-words';
 import { todoSeries } from '@visor/shared/todos/todo-list';
@@ -39,7 +40,7 @@ const kindOf = (id: string) => {
 const eventDay = (event: CalendarEvent) =>
   event.time.kind === 'all-day'
     ? event.time.startDate
-    : toCalendarDate(fromDate(new Date(event.time.start), getLocalTimeZone())).toString();
+    : toCalendarDate(fromDate(new Date(event.time.start), localTimeZone())).toString();
 
 const useEventLink = (todo: Todo | undefined) => {
   const client = useQueryClient();

@@ -1,5 +1,6 @@
-import { fromAbsolute, getLocalTimeZone, toCalendarDate } from '@internationalized/date';
+import { fromAbsolute, toCalendarDate } from '@internationalized/date';
 import type { CalendarDate } from '@internationalized/date';
+import { localTimeZone } from '@visor/shared/time/time-zone';
 
 export const MINUTE = 60_000;
 
@@ -12,7 +13,7 @@ export type DemoClock = {
 };
 
 export const demoClock = (startedAt: number): DemoClock => {
-  const timeZone = getLocalTimeZone();
+  const timeZone = localTimeZone();
 
   return {
     timeZone,

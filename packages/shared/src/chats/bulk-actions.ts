@@ -5,7 +5,7 @@ import { isSnoozed } from '../notifications/notices';
 import type { LocalTask } from '../tasks/local-tasks';
 import { isArchived, removeTakesRuns } from './archive';
 import type { RemovableRuns } from './chats';
-import { taskForRemoval } from './removal';
+import { removeNote, taskForRemoval } from './removal';
 import { canMarkDone, isChat } from './ticket';
 import type { Ticket } from './ticket';
 
@@ -40,9 +40,9 @@ export const itemsWithRuns = (items: readonly Picked[], conversations: readonly 
   items.filter(({ ticket, task }) => !task && removeTakesRuns(ticket, conversations));
 
 const noun = ({ ticket, task }: Picked) => {
-  if (isChat(ticket)) return 'chats';
+  if (isChat(ticket)) return 'chat';
 
-  return task ? 'local tasks' : 'tickets';
+  return task ? 'local task' : 'ticket';
 };
 
 const removeVerb = (items: readonly Picked[]) =>
@@ -52,7 +52,7 @@ const bulkRemoveLabel = (items: readonly Picked[]) => {
   const nouns = new Set(items.map(noun));
   const [only] = nouns;
 
-  return `${removeVerb(items)} ${items.length} ${nouns.size === 1 ? only : 'conversations'}`;
+  return `${removeVerb(items)} ${items.length} ${nouns.size === 1 ? only : 'conversation'}${items.length === 1 ? '' : 's'}`;
 };
 
 const isJiraTicket = ({ ticket }: Picked) => !isChat(ticket) && ticket.source === 'jira';
@@ -84,20 +84,38 @@ export const defaultRunsChoice = ({ runs, choice }: RemovableRuns): RunsChoice =
   seen: runs.map(({ key }) => key),
 });
 
+const REMOVAL_WORDS = {
+  one: {
+    andRuns: ' and its runs',
+    runs: 'Its runs leave with it.',
+    tasks: 'Its local task is deleted too.',
+  },
+  several: {
+    andRuns: ' and their runs',
+    runs: 'Their runs leave with them.',
+    tasks: 'Their local tasks are deleted too.',
+  },
+};
+
 export const bulkRemoval = (items: readonly Picked[], choices: readonly RunsChoice[]) => {
   const taking = choices.some(({ runs }) => runs);
   const jira = items.some(({ ticket }) => ticket.source === 'jira');
+  const [first, ...others] = items;
+  const only = others.length ? undefined : first;
+  const words = REMOVAL_WORDS[only ? 'one' : 'several'];
 
   return {
     verb: removeVerb(items),
-    title: `${bulkRemoveLabel(items)}${taking ? ' and their runs' : ''}?`,
+    title: `${bulkRemoveLabel(items)}${taking ? words.andRuns : ''}?`,
     notes: [
-      `Visor stops each one and they leave the list. Their artifacts are deleted. Their files, worktrees and branches stay on disk${jira ? ', and Jira is not changed' : ''}.`,
-      ...(taking ? ['Their runs leave with them.'] : []),
+      only
+        ? removeNote(only.ticket)
+        : `Visor stops each one and they leave the list. Their artifacts are deleted. Their files, worktrees and branches stay on disk${jira ? ', and Jira is not changed' : ''}.`,
+      ...(taking ? [words.runs] : []),
       ...(choices.some(({ runs }) => !runs)
         ? ['Runs still working stay as conversations of their own.']
         : []),
-      ...(items.some(({ task }) => task) ? ['Their local tasks are deleted too.'] : []),
+      ...(items.some(({ task }) => task) ? [words.tasks] : []),
     ],
   };
 };

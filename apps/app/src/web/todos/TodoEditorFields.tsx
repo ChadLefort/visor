@@ -1,5 +1,6 @@
-import { getLocalTimeZone, parseDateTime } from '@internationalized/date';
+import { parseDateTime } from '@internationalized/date';
 import { useSelector } from '@tanstack/react-form';
+import { localTimeZone } from '@visor/shared/time/time-zone';
 import { dueLabel, repeatLabel, todoDueAt } from '@visor/shared/todos/todo-dates';
 import { MAX_TODO_NOTES, MAX_TODO_TITLE } from '@visor/shared/todos/todo-list';
 import { tryParse } from '@visor/shared/try-parse';
@@ -111,7 +112,7 @@ const ZoneChip: FC<TodoDraftProps> = ({ draft: { form, disabled } }) => {
   const timeZone = useSelector(form.store, (state) => state.values.timeZone);
   const due = useSelector(form.store, (state) => state.values.due);
 
-  if (!due || timeZone === getLocalTimeZone()) return null;
+  if (!due || timeZone === localTimeZone()) return null;
 
   return (
     <PropertyChip

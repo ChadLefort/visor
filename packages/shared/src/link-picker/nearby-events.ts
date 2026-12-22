@@ -1,11 +1,12 @@
-import { getLocalTimeZone, today } from '@internationalized/date';
+import { today } from '@internationalized/date';
 
 import type { CalendarEvent, CalendarRange } from '../calendar/calendar';
 import { EVENTS_AFTER, EVENTS_BEFORE } from '../search';
+import { localTimeZone } from '../time/time-zone';
 import { planningEvent } from '../todos/planning';
 
 export const nearbyRange = (): CalendarRange => {
-  const timeZone = getLocalTimeZone();
+  const timeZone = localTimeZone();
   const day = today(timeZone);
 
   return {

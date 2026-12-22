@@ -1,7 +1,8 @@
 import { expect, it } from 'bun:test';
 
-import { fromDate, getLocalTimeZone, toCalendarDate } from '@internationalized/date';
+import { fromDate, toCalendarDate } from '@internationalized/date';
 
+import { localTimeZone } from '../time/time-zone';
 import { eventSearch } from './event-search';
 
 it("opens a timed event on the owner's day, as the calendar reads it", () => {
@@ -11,7 +12,7 @@ it("opens a timed event on the owner's day, as the calendar reads it", () => {
     '2030-04-15T23:30:00.000Z',
     '2030-12-31T23:59:00.000Z',
   ]) {
-    const day = toCalendarDate(fromDate(new Date(start), getLocalTimeZone())).toString();
+    const day = toCalendarDate(fromDate(new Date(start), localTimeZone())).toString();
 
     expect(eventSearch({ id: 'event-1', start, allDay: false })).toEqual({
       event: 'event-1',

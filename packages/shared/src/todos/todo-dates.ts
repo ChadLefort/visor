@@ -1,6 +1,5 @@
 import {
   DateFormatter,
-  getLocalTimeZone,
   parseAbsolute,
   parseDate,
   parseDateTime,
@@ -9,6 +8,7 @@ import {
   toZoned,
 } from '@internationalized/date';
 
+import { localTimeZone } from '../time/time-zone';
 import { todoRepeatKind } from './todo-list';
 import type { Todo, TodoInput } from './todo-list';
 
@@ -26,7 +26,7 @@ export const dueLabel = (
 ) => {
   if (!todo.dueAt) return undefined;
 
-  const zone = todo.timeZone ?? getLocalTimeZone();
+  const zone = todo.timeZone ?? localTimeZone();
   const due = parseAbsolute(todo.dueAt, zone);
   const today = toCalendarDate(parseAbsolute(now.toISOString(), zone));
   const day = toCalendarDate(due);
@@ -47,7 +47,7 @@ export const dueLabel = (
     time: new DateFormatter(LOCALE, { timeStyle: 'short', timeZone: zone }).format(due.toDate()),
     overdue,
     day: day.toString(),
-    calendarDay: toCalendarDate(parseAbsolute(todo.dueAt, getLocalTimeZone())).toString(),
+    calendarDay: toCalendarDate(parseAbsolute(todo.dueAt, localTimeZone())).toString(),
     detail:
       new DateFormatter(LOCALE, {
         dateStyle: 'full',
@@ -65,7 +65,7 @@ export const timeOfDay = (time: string) => {
   );
 };
 
-export const dayLabel = (date: string, now = new Date(), timeZone = getLocalTimeZone()) => {
+export const dayLabel = (date: string, now = new Date(), timeZone = localTimeZone()) => {
   const day = parseDate(date);
   const today = toCalendarDate(parseAbsolute(now.toISOString(), timeZone));
 
