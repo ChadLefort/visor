@@ -86,13 +86,6 @@ struct ConversationView: View {
 
           if !showsDiff { ConversationHeader(external: external).vimControls(.runHeader) }
         }
-        .overlay(alignment: .bottomTrailing) {
-          if model.instance == nil {
-            ConnectedTabBadge(conversation: model.key, revision: model.snapshot?.messages.count ?? 0)
-              .alignmentGuide(.bottom) { $0[.top] }
-              .padding(.trailing, ReadingColumn.side)
-          }
-        }
       }
       .overlay(alignment: .topLeading) { checklistOverlay }
       .animation(DeskMotion.panel(still: still), value: showsChecklist)

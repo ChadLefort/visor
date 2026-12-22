@@ -42,6 +42,7 @@ struct Contract: Decodable, Sendable {
   let eventStream: EventStreamRules
   let queryRoots: QueryRoots
   let dashboardNotices: [StreamNotice]
+  let controlledTabsNotice: String
   let queryTiming: QueryTimings
   let sessionCookieSuffix: String
   let trustDeviceCookieSuffix: String

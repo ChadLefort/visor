@@ -13,19 +13,29 @@ struct ConversationHeader: View {
       let hasStages = ticket.kind.hasStages
 
       if hasLinks || hasStages {
-        VStack(alignment: .leading, spacing: Space.sm) {
-          if hasLinks {
-            HeaderLinks(ticket: ticket, external: external)
-              .frame(maxWidth: .infinity, alignment: .trailing)
+        VStack(alignment: .leading, spacing: 0) {
+          HStack(spacing: Space.xs) {
+            connectedTab
+
+            if hasLinks {
+              HeaderLinks(ticket: ticket, external: external)
+                .frame(maxWidth: .infinity, alignment: .trailing)
+            }
           }
 
-          if hasStages { StageBar(ticket: ticket) }
+          if hasStages { StageBar(ticket: ticket).padding(.top, hasLinks ? Space.sm : 0) }
         }
         .readingColumn()
         .padding(.top, Space.sm)
         .padding(.bottom, Space.sm)
+      } else {
+        connectedTab.readingColumn()
       }
     }
+  }
+
+  @ViewBuilder private var connectedTab: some View {
+    if model.instance == nil { ConnectedTabBadge(conversation: model.key) }
   }
 }
 

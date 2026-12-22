@@ -90,31 +90,28 @@ private struct ExtensionReceiver: ViewModifier {
   @State private var receiver = UUID()
 
   func body(content: Content) -> some View {
-    content.task(id: "\(app.client?.server.origin.absoluteString ?? "") \(open ?? "")") {
-      guard let client = app.client else { return }
+    let origin = app.client?.server.origin.absoluteString ?? ""
 
-      let pairings = app.queries[BrowserExtensionService.pairings]
+    content
+      .task(id: "\(origin) \(open ?? "")") {
+        guard let client = app.client else { return }
 
-      async let watching: Void = pairings.watch()
+        await receive(client, app.queries[BrowserExtensionService.pairings])
+      }
+      .task(id: origin) {
+        guard let client = app.client else { return }
 
-      await receive(client, pairings)
-      await watching
-    }
+        defer { Task { [receiver] in try? await client.unregisterReceiver(receiver) } }
+
+        await app.queries[BrowserExtensionService.pairings].watch()
+      }
   }
 
   private func receive(_ client: VisorClient, _ pairings: Cached<[ExtensionPairing]>) async {
-    var registered = false
-
-    defer {
-      if registered { Task { [receiver] in try? await client.unregisterReceiver(receiver) } }
-    }
-
     while !Task.isCancelled {
       let paired = pairings.value?.contains { $0.revokedAt == nil } == true
 
       if paired, let captures = try? await client.receiveCaptures(receiver: receiver, open: open) {
-        registered = true
-
         for capture in captures {
           switch capture {
           case .success(let capture):

@@ -40,6 +40,10 @@ public enum BrowserExtensionService {
 
   public static var pairingPoll: Duration? { Contract.shared.queryTiming.extensionPairing.every }
 
+  public nonisolated static func changesTabs(_ event: ServerSentEvent) -> Bool {
+    event.event == Contract.shared.controlledTabsNotice
+  }
+
   public static func tabs(of conversation: String) -> Query<[ControlledTab]> {
     let path =
       conversation.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(["/"])) ?? conversation

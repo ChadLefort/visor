@@ -456,6 +456,7 @@ import {
   SSE_BACKOFF_MAX_MS,
   SSE_EVENTS,
   SSE_STALE_MS,
+  VIEW_STREAMS,
 } from '@visor/shared/streams/transport';
 import {
   CHAT_HARNESS_NAMES,
@@ -1418,6 +1419,7 @@ const siteContract = () => ({
   eventStream: eventStream(),
   queryRoots: QUERY_ROOTS,
   dashboardNotices: DASHBOARD_NOTICES,
+  controlledTabsNotice: VIEW_STREAMS.snapshot.notice,
   queryTiming: QUERY_TIMING,
   ...authContract(),
   loopbackHosts: LOOPBACK_HOSTS,

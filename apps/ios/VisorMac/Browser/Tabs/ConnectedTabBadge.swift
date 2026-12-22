@@ -7,7 +7,6 @@ struct ConnectedTabBadge: View {
   @Environment(\.windowVisibility) private var window
   @Environment(\.paneModel) private var paneModel
   let conversation: String
-  let revision: Int
 
   private var read: Cached<[ControlledTab]> {
     app.queries[BrowserExtensionService.tabs(of: conversation)]
@@ -25,12 +24,12 @@ struct ConnectedTabBadge: View {
         paneBadge(linked, browser: browser)
       }
     }
-    .task(id: "\(conversation) \(revision)") {
+    .task(id: conversation) {
       await window.seen()
 
       guard !Task.isCancelled else { return }
 
-      await read.load()
+      await read.watch()
     }
   }
 

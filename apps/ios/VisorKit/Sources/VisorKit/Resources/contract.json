@@ -5985,6 +5985,7 @@
       ]
     }
   ],
+  "controlledTabsNotice": "browser-extension-control",
   "queryTiming": {
     "standard": {
       "fresh": 10000

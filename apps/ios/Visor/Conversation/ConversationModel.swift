@@ -87,6 +87,8 @@ final class ConversationModel {
       status: { [weak self] status in await MainActor.run { self?.status = status } },
       refused: { [weak self] error in await MainActor.run { self?.refused(error) } },
       handle: { [weak self] event in
+        if BrowserExtensionService.changesTabs(event) { return await MainActor.run { self?.controlChanged() } }
+
         guard let outcome = await transcript.receive(event) else { return }
 
         await MainActor.run { self?.receive(outcome) }
@@ -102,6 +104,8 @@ final class ConversationModel {
   }
 
   func reconnect() { stream?.reconnect() }
+
+  private func controlChanged() { app?.queries.invalidate(BrowserExtensionService.tabs(of: key).key) }
 
   func perform(_ what: String, _ action: @escaping (VisorClient) async throws -> Void) {
     guard let client, let app else { return }
