@@ -7,6 +7,7 @@ import { eventually } from '@visor/testing/eventually.fixture';
 
 import { openGuest } from './guest';
 import type { OpenOptions } from './guest';
+import { cronsVmPath } from './paths';
 
 const FOLDER = '/work/shop';
 const { PATH, VISOR_CLI_PATH } = process.env;
@@ -71,6 +72,13 @@ const options = (): OpenOptions => ({
   signal: new AbortController().signal,
 });
 
+const canCopy = {
+  status: 'ready' as const,
+  cli: { id: 'default', version: '1.0.0' },
+  capabilities: ['vm-copies' as const],
+  others: [],
+};
+
 const alive = (pid: number) => {
   try {
     return process.kill(pid, 0);
@@ -120,4 +128,30 @@ it('makes no VM with a visor that can’t give one its own copy', async () => {
 
   await expect(openGuest(FOLDER, options())).rejects.toThrow('Update your Visor CLI');
   expect(await Bun.file(join(root, 'asked')).text()).toBe('vm list\n');
+});
+
+it('makes the VM that crons without a project share in a folder that is no repository', async () => {
+  const cli = await command(
+    'visor',
+    `#!/bin/sh
+case "$2" in
+  list) cat > /dev/null; echo '{"ok":true,"result":[]}' ;;
+  create) cat > '${root}/created'; echo '{"ok":false,"error":"devvm is out of space."}' ;;
+esac
+`,
+  );
+
+  process.env.VISOR_CLI_PATH = cli;
+
+  const making = { ...options(), capabilities: async () => canCopy };
+  const folder = cronsVmPath(making.profile);
+
+  await expect(openGuest(folder, making)).rejects.toThrow('out of space');
+  expect(await Bun.file(join(root, 'created')).json()).toEqual({
+    folder,
+    network: 'allowlist',
+    clone: false,
+  });
+
+  await expect(openGuest(root, making)).rejects.toThrow("isn't one");
 });

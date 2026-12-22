@@ -3,6 +3,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { withFiles } from '@visor/shared/composer/uploads';
 import { generalTicket } from '@visor/shared/home/dashboard.fixture';
 import { RequestError } from '@visor/shared/responses';
@@ -18,9 +19,9 @@ import { claudeModel } from '~/server/models/claude-model.fixture';
 import { createUploads } from '~/server/uploads/uploads';
 
 import type { Guest, GuestRequest } from './guest';
-import { GUEST_CHATS_PATH, GUEST_MODELS_PATH } from './guest-route';
+import { GUEST_CHATS_PATH, GUEST_MODELS_PATH, GUEST_RUNS_PATH } from './guest-route';
 import { vmChatsInBody, vmCode } from './middleware';
-import { vmPasswordPath } from './paths';
+import { cronsVmPath, vmPasswordPath } from './paths';
 import { createVmVisors } from './service';
 
 const PROJECT = '/work/shop';
@@ -374,7 +375,7 @@ it('refuses a model VMs can’t run before it makes one', async () => {
   const agent = { provider: 'openai-codex', modelId: 'gpt-6-luna', thinkingLevel: 'high' as const };
 
   await expect(visors.start({ ...start('default'), agent }, { owner: OWNER })).rejects.toThrow(
-    'VMs run only Claude Code’s models. Pick one of them, or run this chat on this computer.',
+    'VMs run only Claude Code’s models. Pick one of them, or run this on this computer.',
   );
   expect(vm.asked).toBe(0);
   expect((await visors.listed()).open).toEqual([]);
@@ -1490,4 +1491,154 @@ it('keeps a VM’s chats when devvm won’t delete it, or Visor can’t look ins
     expect(left).toEqual([]);
     expect(vm.gone).toBe(false);
   }
+});
+
+const cronRun = {
+  chat: KEY,
+  title: 'Mail',
+  prompt: 'Summarize the mail.',
+  description: 'Two new mails.\n\nSummarize the mail.',
+  asides: ['Nobody is watching.'],
+  archives: true,
+  agent: { provider: 'claude-code', modelId: 'claude-opus-5-5', thinkingLevel: 'high' as const },
+};
+
+const chatsSent = (sent: { path: string; body: unknown }[]) =>
+  sent.filter(({ path }) => path === GUEST_CHATS_PATH).map(({ body }) => body);
+
+it('runs a cron in its project’s VM, and one without a project in the VM those share', async () => {
+  const { visors, sent, profile } = await setup();
+
+  await visors.crons.start(cronRun, OWNER);
+  await visors.crons.start({ ...cronRun, chat: OTHER, project: PROJECT }, OWNER);
+
+  expect(await listedAs(visors, KEY)).toMatchObject({ vm: cronsVmPath(profile), origin: 'cron' });
+  expect(await listedAs(visors, OTHER)).toMatchObject({ vm: PROJECT, origin: 'cron' });
+  expect(chatsSent(sent)).toMatchObject([
+    {
+      key: KEY,
+      asides: cronRun.asides,
+      run: { title: 'Mail', description: cronRun.description, archives: true },
+    },
+    { key: OTHER, chat: { folder: PROJECT } },
+  ]);
+});
+
+it('says why a cron’s chat couldn’t start, also when its run is tried again', async () => {
+  const { visors, vm, sent } = await setup();
+
+  vm.broken = 'devvm is out of space.';
+  await expect(visors.crons.start(cronRun, OWNER)).rejects.toThrow('out of space');
+  vm.broken = '';
+
+  expect(await visors.crons.holds(KEY)).toBe(true);
+  await expect(visors.crons.started(KEY)).rejects.toThrow('out of space');
+  expect(chatsSent(sent)).toEqual([]);
+
+  await visors.startAgain(KEY);
+  await visors.crons.started(KEY);
+  expect(chatsSent(sent)).toHaveLength(1);
+});
+
+it('starts a cron’s chat once when Visor quits while its VM is made', async () => {
+  const { visors, vm, sent, restart } = await setup();
+
+  vm.ready = new Promise(() => {});
+
+  const cutOff = visors.crons.start(cronRun, OWNER).catch(String);
+
+  await eventually(() => vm.asked === 1);
+  await visors.close();
+  expect(await cutOff).toContain('Visor quit');
+  vm.ready = Promise.resolve();
+
+  const restarted = await restart();
+
+  await restarted.crons.started(KEY);
+  await restarted.crons.started(KEY);
+  expect(chatsSent(sent)).toHaveLength(1);
+  expect(await listedAs(restarted, KEY)).toMatchObject({ origin: 'cron' });
+});
+
+it('drops a cron’s chat when its cron is switched off before the VM is ready', async () => {
+  const making = Promise.withResolvers<void>();
+  const { visors, vm, sent } = await setup();
+  const off = new AbortController();
+
+  vm.ready = making.promise;
+
+  const run = visors.crons.start(cronRun, OWNER, off.signal);
+
+  await eventually(() => vm.asked === 1);
+  off.abort();
+  await expect(run).rejects.toThrow();
+  expect(await visors.crons.holds(KEY)).toBe(false);
+
+  making.resolve();
+  await visors.crons.start({ ...cronRun, chat: OTHER }, OWNER);
+  expect(chatsSent(sent)).toMatchObject([{ key: OTHER }]);
+});
+
+it('never lets a VM say that a cron started its chat', async () => {
+  const { visors, lists } = await setup();
+
+  await begin(visors, start('default'));
+  await lists([
+    { ...chat, origin: 'cron' },
+    { ...chat, key: OTHER, origin: 'cron' },
+    { ...chat, key: SPLIT, origin: 'agent' },
+  ]);
+  await eventually(async () => (await visors.keys()).includes(SPLIT));
+
+  expect(await listedAs(visors, KEY)).not.toHaveProperty('origin');
+  expect(await listedAs(visors, OTHER)).not.toHaveProperty('origin');
+  expect(await listedAs(visors, SPLIT)).toMatchObject({ origin: 'agent' });
+});
+
+it('sends a cron’s next run to its chat, starting the VM when it’s stopped', async () => {
+  const { visors, sent, stop, vm } = await setup();
+  const { chat: _chat, prompt: _prompt, title: _title, agent: _agent, ...next } = cronRun;
+
+  const look = () => visors.forward(new Request(`http://here/api/tickets/${KEY}/snapshot`), KEY);
+
+  await visors.crons.start({ ...cronRun, project: PROJECT }, OWNER);
+  stop();
+  await eventually(async () => !(await look().catch(() => undefined)));
+  expect(vm.running).toBe(false);
+  await visors.crons.send({ ...next, chat: KEY, id: 'cron:1' });
+
+  expect(vm.running).toBe(true);
+  expect(sent.find(({ path }) => path === GUEST_RUNS_PATH)).toMatchObject({
+    body: { chat: KEY, id: 'cron:1', description: cronRun.description, archives: true },
+  });
+  await expect(visors.crons.send({ ...next, chat: OTHER, id: 'cron:2' })).rejects.toThrow('gone');
+});
+
+it('learns that a cron’s chat finished from what its VM pushes, without asking', async () => {
+  const working = { ...chat, status: 'running' as const };
+  const reply = { id: 'reply', role: 'assistant', text: 'Done.' };
+
+  const { visors, sent, lists } = await setup((path) => {
+    if (path === GUEST_CHATS_PATH) return Response.json(working);
+
+    return path.endsWith('/snapshot')
+      ? Response.json({ ticket: chat, messages: [reply] })
+      : undefined;
+  });
+
+  await visors.crons.start(cronRun, OWNER);
+
+  const asked = sent.length;
+  const idle = visors.waitForIdle(KEY, 60_000, BACKGROUND_CONTEXT);
+
+  expect(await visors.finishedTurn(KEY)).toEqual({ status: 'running', messages: [] });
+  await lists([{ ...working, summary: 'Renamed' }]);
+  await lists([chat]);
+  expect(await idle).toBe(true);
+  expect(sent.length).toBe(asked);
+  expect(await visors.finishedTurn(KEY)).toMatchObject({ messages: [reply] });
+
+  await lists([{ ...chat, archivedAt: '2026-12-01T00:00:00.000Z' }]);
+  await eventually(async () => (await visors.stateOf(KEY)) === 'archived');
+  expect(await visors.stateOf(OTHER)).toBeUndefined();
 });

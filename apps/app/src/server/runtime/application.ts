@@ -53,6 +53,7 @@ import {
 import { createChatPruner } from '~/server/chats/prune';
 import { createPullTicketLinker } from '~/server/chats/pull-ticket';
 import { createChatTurnReader, idleChatWait } from '~/server/chats/read-turn';
+import type { ChatTurnReader } from '~/server/chats/read-turn';
 import { createChatRemoval, createRemovableRuns } from '~/server/chats/remove';
 import type { ChatRemoval } from '~/server/chats/remove';
 import { createChatScopes } from '~/server/chats/scope';
@@ -239,6 +240,7 @@ type LateParts = {
   connectedTabs: ConnectedTabControl;
   deviceScreens: DeviceScreens;
   needs: NeedsService;
+  vmVisors: VmVisors;
 };
 
 const NOT_OPEN: Record<keyof LateParts, string> = {
@@ -249,6 +251,7 @@ const NOT_OPEN: Record<keyof LateParts, string> = {
   connectedTabs: 'Connected tabs are',
   deviceScreens: 'Devices are',
   needs: 'Needs you is',
+  vmVisors: 'The chats in VMs are',
 };
 
 type LateServices = FeatureContext & {
@@ -261,6 +264,7 @@ type LateServices = FeatureContext & {
   connectedTabs: () => ConnectedTabControl;
   deviceScreens: () => DeviceScreens;
   needs: () => NeedsService;
+  vmVisors: () => VmVisors;
 };
 
 const createLateServices = () => {
@@ -287,6 +291,7 @@ const createLateServices = () => {
     connectedTabs: () => get('connectedTabs'),
     deviceScreens: () => get('deviceScreens'),
     needs: () => get('needs'),
+    vmVisors: () => get('vmVisors'),
   };
 
   return { opened, late };
@@ -365,7 +370,7 @@ type BackgroundDependencies = {
 const createStartedChats = (
   { options, late, readSettings, modelState, local }: BackgroundDependencies,
   agent: ReturnType<typeof createUnattendedAgent>,
-  readChatTurn: ReturnType<typeof createChatTurnReader>,
+  readChatTurn: ChatTurnReader,
   gate: ReturnType<typeof createAutomaticRunGate>,
 ) => {
   const scheduled = createScheduledChats(
@@ -437,7 +442,7 @@ const createMemory = (
 
 type BackgroundMonitorInputs = {
   agent: ReturnType<typeof createUnattendedAgent>;
-  readChatTurn: ReturnType<typeof createChatTurnReader>;
+  readChatTurn: ChatTurnReader;
   gate: ReturnType<typeof createAutomaticRunGate>;
   retained: ReturnType<typeof createStartedChats>['scheduled']['planning']['retainedConversations'];
 };
@@ -453,6 +458,7 @@ const createBackgroundMonitors = (
     speech: local.speech,
     readTurn: readChatTurn,
     waitForIdle: idleChatWait(late),
+    inVms: late.vmVisors,
     store: late,
     confinement: dependencies.confinement,
   });
@@ -516,7 +522,10 @@ const createBackgroundTasks = (dependencies: BackgroundDependencies) => {
     dependencies.integrations.jiraReader,
   );
 
-  const readChatTurn = createChatTurnReader(late);
+  const readChatTurnHere = createChatTurnReader(late);
+
+  const readChatTurn: ChatTurnReader = async (chat) =>
+    (await late.vmVisors().holds(chat)) ? late.vmVisors().readTurn(chat) : readChatTurnHere(chat);
 
   const gate = createAutomaticRunGate({
     harness: late.harness,
@@ -1289,6 +1298,8 @@ const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts
     },
   });
 
+  opened.vmVisors = vmVisors;
+
   // The link starts with the services that read the dashboard, so it's asked for once it's there.
   const dashboardReader = createDashboardReader(core, projects, commits.counts, vmVisors, () => ({
     follows: Boolean(late.link().forward()),
@@ -1528,9 +1539,7 @@ const createApplicationReads = (
     panels: createPanels(core.integrations, parts.projects.readProjects, settings),
     deploy: core.integrations.deploy,
     installedTools: core.integrations.installedTools,
-    vms:
-      core.options.vms ??
-      createVms(profilePaths(core.options.config.database).root, parts.vmVisors),
+    vms: core.options.vms ?? createVms(parts.vmVisors),
     code,
     lspSessions: parts.lspSessions,
     copilot: parts.copilot,
@@ -1726,7 +1735,9 @@ const createApplicationActions = (
 
         return parts.vmVisors.start({ ...input, agent, vm }, { owner, origin });
       },
-      ...(vmFolder() ? { forHost: { startChat, keepModels: keepModelsOf(core) } } : {}),
+      ...(vmFolder()
+        ? { forHost: { startChat, runs: core.cronRunChats, keepModels: keepModelsOf(core) } }
+        : {}),
     },
     vmVisors: parts.vmVisors,
     crons: core.crons,

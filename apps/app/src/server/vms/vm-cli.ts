@@ -44,7 +44,8 @@ const call = async <C extends VmCommand>(
 
 export const listVms = (signal?: AbortSignal) => call('list', {}, TIMEOUT_MS, signal);
 
-export const createVm = (input: VmRequest<'create'>) => call('create', input, VM_BUILD_TIMEOUT_MS);
+export const createVm = (input: VmRequest<'create'>, signal?: AbortSignal) =>
+  call('create', input, VM_BUILD_TIMEOUT_MS, signal);
 
 export const actOnVm = <A extends VmAction>(action: A, folder: string, signal?: AbortSignal) =>
   call(action, { folder }, action === 'rebuild' ? VM_BUILD_TIMEOUT_MS : TIMEOUT_MS, signal);

@@ -1,22 +1,17 @@
-import { join } from 'node:path';
-
 import { getLogger } from '@logtape/logtape';
 import type { VmResult } from '@visor/shared/vms/vm-protocol';
 
 import { bringBack } from '~/server/vm-visors/bring-back';
 
 import type { Vms } from './route';
-import { actOnVm, createVm, listVms, startDesktop } from './vm-cli';
+import { actOnVm, listVms, startDesktop } from './vm-cli';
 
 const logger = getLogger(['visor', 'vms']);
 
-export const createVms = (
-  profile: string,
-  chats: {
-    wake: (folder: string) => Promise<void>;
-    deleteVm: (folder: string) => Promise<VmResult<'remove'>>;
-  },
-): Vms => {
+export const createVms = (chats: {
+  wake: (folder: string) => Promise<void>;
+  deleteVm: (folder: string) => Promise<VmResult<'remove'>>;
+}): Vms => {
   const desktops = new Map<string, ReturnType<typeof startDesktop>>();
 
   const forget = (folder: string, opening: Promise<unknown>) => {
@@ -48,8 +43,6 @@ export const createVms = (
   return {
     list: listVms,
     bringBack,
-    create: ({ name, network }) =>
-      createVm({ folder: join(profile, 'vms', name), network, clone: false }),
     act: async (action, folder) => {
       if (action === 'remove') {
         const deleted = await chats.deleteVm(folder);

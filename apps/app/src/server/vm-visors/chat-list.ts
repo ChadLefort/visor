@@ -2,7 +2,7 @@ import { resolve } from 'node:path';
 
 import { getLogger } from '@logtape/logtape';
 import { TicketSchema } from '@visor/shared/chats/ticket';
-import type { Ticket } from '@visor/shared/chats/ticket';
+import type { ChatOrigin, Ticket } from '@visor/shared/chats/ticket';
 import { defaultWorktreeDirectory } from '@visor/shared/projects/projects';
 import { isTaskKey } from '@visor/shared/tasks/local-tasks';
 import { pathInVm } from '@visor/shared/vms/in-vm';
@@ -43,17 +43,46 @@ const createSavedChats = (path: string) => {
   return { chats, loaded, save };
 };
 
-export const createVmChatList = ({ profile, ownKeys, changed, served, forgotten }: Options) => {
-  const { chats, loaded, save } = createSavedChats(vmChatsPath(profile));
-  const refused = new Set<string>();
-  let own: ReadonlySet<string> = new Set();
+const createOrigins = (chats: ReadonlyMap<string, Ticket>) => {
+  const expected = new Map<string, ChatOrigin | undefined>();
 
-  const refuse = (vm: string, key: string) => {
+  return {
+    expect: (key: string, origin: ChatOrigin | undefined) => {
+      expected.set(key, origin);
+    },
+    listed: (key: string) => {
+      expected.delete(key);
+    },
+    originOf: ({ key, origin }: Parameters<VmSide['originOf']>[0]) => {
+      if (expected.has(key)) return expected.get(key);
+
+      if (chats.has(key)) return chats.get(key)?.origin;
+
+      return origin === 'agent' ? origin : undefined;
+    },
+  };
+};
+
+const createRefusals = () => {
+  const refused = new Set<string>();
+
+  return (vm: string, key: string) => {
     if (refused.has(key)) return;
 
     refused.add(key);
     logger.warning('The VM at {vm} listed {key}, which isn’t a chat of its own.', { vm, key });
   };
+};
+
+const vmsOf = (chats: ReadonlyMap<string, Ticket>) => [
+  ...new Set([...chats.values()].flatMap((chat) => chat.vm ?? [])),
+];
+
+export const createVmChatList = ({ profile, ownKeys, changed, served, forgotten }: Options) => {
+  const { chats, loaded, save } = createSavedChats(vmChatsPath(profile));
+  const origins = createOrigins(chats);
+  const refuse = createRefusals();
+  let own: ReadonlySet<string> = new Set();
 
   const ready = async () => {
     await loaded;
@@ -80,16 +109,15 @@ export const createVmChatList = ({ profile, ownKeys, changed, served, forgotten 
 
   const servicesIn = (vm: string) => chatsIn(vm).flatMap((chat) => chat.services ?? []);
 
-  const vms = () => [...new Set([...chats.values()].flatMap((chat) => chat.vm ?? []))];
-
   const side = (vm: string, project = projectOf(vm)): VmSide => ({
     vm,
     project,
     directory: (named) => {
       const directory = resolve(pathInVm(named));
 
-      return holding([vm, ...vms()], directory) === vm ? directory : undefined;
+      return holding([vm, ...vmsOf(chats)], directory) === vm ? directory : undefined;
     },
+    originOf: origins.originOf,
     elsewhere: (key) => own.has(key) || (chats.get(key)?.vm ?? vm) !== vm,
   });
 
@@ -108,7 +136,10 @@ export const createVmChatList = ({ profile, ownKeys, changed, served, forgotten 
 
     const before = servicesIn(vm);
 
-    for (const ticket of next) chats.set(ticket.key, ticket);
+    for (const ticket of next) {
+      chats.set(ticket.key, ticket);
+      origins.listed(ticket.key);
+    }
 
     if (!Bun.deepEquals(before, servicesIn(vm))) served(vm);
 
@@ -117,6 +148,7 @@ export const createVmChatList = ({ profile, ownKeys, changed, served, forgotten 
   };
 
   return {
+    expect: origins.expect,
     keep,
     side,
     projectOf,
@@ -140,7 +172,7 @@ export const createVmChatList = ({ profile, ownKeys, changed, served, forgotten 
     vmHolding: async (directory: string) => {
       await readyToRead();
 
-      return holding(vms(), directory);
+      return holding(vmsOf(chats), directory);
     },
     forget: async (keys: readonly string[]) => {
       if (!keys.length) return;

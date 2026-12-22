@@ -49,11 +49,6 @@ export const VmDesktopSchema = z.object({
 
 export type VmDesktop = z.infer<typeof VmDesktopSchema>;
 
-export const VmCreateSchema = z.object({
-  name: z.string().check(z.regex(/^[a-z0-9][a-z0-9-]{0,39}$/)),
-  network,
-});
-
 export const NEW_VM = 'new';
 
 export const VmSetupStepSchema = z.enum([

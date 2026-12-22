@@ -62,6 +62,10 @@ it('gives the VM this computer’s Claude models, and nothing when there are non
     '/api',
     createGuestRoutes({
       startChat: () => Promise.reject(new Error('No chat starts here.')),
+      runs: {
+        start: () => Promise.reject(new Error('No cron runs here.')),
+        send: () => Promise.reject(new Error('No cron runs here.')),
+      },
       keepModels: async ({ models }) => void given.push(models),
     }),
   );

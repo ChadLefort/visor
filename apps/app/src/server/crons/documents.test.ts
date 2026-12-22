@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 
 import type { CronInput } from '@visor/shared/crons/crons';
 
-import { parseCronEdit, parseCronInput } from './documents';
+import { CronsDoc, parseCronEdit, parseCronInput } from './documents';
 
 const input: CronInput = {
   name: 'Review linked notes',
@@ -45,4 +45,27 @@ test('keeping finished runs is stored only when it is on', () => {
   expect(parseCronInput({ ...input, keepFinishedRuns: false })).not.toHaveProperty(
     'keepFinishedRuns',
   );
+});
+
+test('a cron that ran sandboxed moves to a VM, in a chat of its own, and others stay here', () => {
+  const last = { day: '2026-12-01', chat: 'chat-old' };
+
+  const migrated = CronsDoc.definition.migrate?.(
+    {
+      crons: {
+        picked: { ...input, last, sandboxed: true, vm: '/work/mail' },
+        unpicked: { ...input, sandboxed: true },
+        ordinary: { ...input, last },
+      },
+    },
+    1,
+  );
+
+  const crons: unknown = migrated?.crons;
+
+  expect(crons).toEqual({
+    picked: { ...input, inVm: true },
+    unpicked: { ...input, inVm: true },
+    ordinary: { ...input, last },
+  });
 });

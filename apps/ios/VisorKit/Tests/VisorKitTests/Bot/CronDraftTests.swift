@@ -16,7 +16,7 @@ private func cron(_ fields: String) throws -> Cron {
 @Test func anEditSendsBackTheCronWithoutWhatOnlyTheServerSets() throws {
   let briefing = try cron(
     #","schedule":{"kind":"weekly","days":[1,2,3,4,5],"times":["07:00"]},"model":{"provider":"anthropic","modelId":"m"},"#
-      + #""context":{"todoIds":["todo-1"]},"sandboxed":true,"lastOutcome":"posted""#)
+      + #""context":{"todoIds":["todo-1"]},"inVm":true,"lastOutcome":"posted""#)
   var draft = CronDraft(briefing)
 
   draft.name = " Morning briefing "
@@ -27,11 +27,11 @@ private func cron(_ fields: String) throws -> Cron {
 
   #expect(
     Set(body.keys) == [
-      "name", "prompt", "schedule", "timeZone", "enabled", "revision", "model", "context", "sandboxed",
+      "name", "prompt", "schedule", "timeZone", "enabled", "revision", "model", "context", "inVm",
     ])
   #expect(body["name"] == .string("Morning briefing"))
   #expect(body["revision"] == .number(2))
-  #expect(body["sandboxed"] == .bool(true))
+  #expect(body["inVm"] == .bool(true))
   #expect(body["schedule"] == CronSchedule.weekly(days: [1, 5], times: ["07:00", "09:00"]).json)
 }
 
@@ -155,16 +155,16 @@ private func namesAndJudgesRunsAsTheWebDoes(_ test: RunCase) {
   #expect(body["script"] == nil && body["scriptTimeoutMinutes"] == nil)
 }
 
-@Test func aNewCronSendsItsModelSandboxAndFastModeOnlyWhenChosen() throws {
+@Test func aNewCronSendsItsModelVMAndFastModeOnlyWhenChosen() throws {
   var draft = CronDraft(nil)
 
-  #expect(draft.body(for: nil)["model"] == nil && draft.body(for: nil)["sandboxed"] == nil)
+  #expect(draft.body(for: nil)["model"] == nil && draft.body(for: nil)["inVm"] == nil)
 
   let model = try JSONDecoder().decode(
     ModelOption.self, from: Data(#"{"provider":"anthropic","id":"m","name":"M","thinkingLevels":["low","high"]}"#.utf8))
 
   draft.model = ChosenModel(model, thinking: .off)
-  draft.sandboxed = true
+  draft.inVm = false
   draft.fast = true
 
   let body = draft.body(for: nil)
@@ -172,7 +172,7 @@ private func namesAndJudgesRunsAsTheWebDoes(_ test: RunCase) {
   #expect(
     body["model"]
       == .object(["provider": .string("anthropic"), "modelId": .string("m"), "thinkingLevel": .string("low")]))
-  #expect(body["sandboxed"] == .bool(true) && body["fast"] == .bool(true))
+  #expect(body["inVm"] == .bool(false) && body["fast"] == .bool(true))
 }
 
 @Test func aCronKeepsItsThinkingOnANewModelAndOtherwiseFallsBackToOff() throws {

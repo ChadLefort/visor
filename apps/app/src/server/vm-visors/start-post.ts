@@ -5,7 +5,6 @@ import { RequestError } from '@visor/shared/responses';
 import type { PlanningSource } from '@visor/shared/todos/planning';
 import { pathInVm } from '@visor/shared/vms/in-vm';
 import { vmHolds } from '@visor/shared/vms/vm-holds';
-import { NOT_IN_VM, runsInVm } from '@visor/shared/vms/vm-models';
 import { NEW_VM } from '@visor/shared/vms/vm-protocol';
 import * as z from 'zod/mini';
 
@@ -24,7 +23,7 @@ import type { Start } from './saved-starts';
 
 const logger = getLogger(['visor', 'vm-visors']);
 
-const post = async (guest: Guest, path: string, body: unknown) => {
+export const post = async (guest: Guest, path: string, body: unknown) => {
   const response = await guest.request(path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -41,15 +40,19 @@ const begin = async (
   asked: z.infer<typeof GuestChatSchema>,
   { files, claudeModels }: BeginOptions,
 ) => {
-  const { key, chat } = asked;
+  const { key, chat, run } = asked;
 
   if (chat.folder) await post(guest, '/api/projects', { paths: [chat.folder] });
 
   await giveModels(guest.request, claudeModels);
 
-  const { content, sent } = await files.there(guest, key, chat.content);
+  const { content, sent } = await files.there(guest, key, run?.description ?? chat.content);
 
-  const there = z.encode(GuestChatSchema, { ...asked, chat: { ...chat, content } });
+  const there = z.encode(GuestChatSchema, {
+    ...asked,
+    chat: { ...chat, ...(run ? {} : { content }) },
+    ...(run ? { run: { ...run, description: content } } : {}),
+  });
 
   const ticket = z.parse(TicketSchema, await post(guest, GUEST_CHATS_PATH, there));
 
@@ -81,15 +84,6 @@ export const requireHeld = (vm: string, chat: NewChatInput, list: VmChatList) =>
   }
 };
 
-export const requireVmModel = ({ agent }: NewChatInput) => {
-  if (agent && !runsInVm(agent)) {
-    throw new RequestError(
-      'invalid-request',
-      `${NOT_IN_VM}. Pick one of them, or run this chat on this computer.`,
-    );
-  }
-};
-
 type Posting = { vm: string; done: Promise<unknown> };
 
 type PosterOptions = {
@@ -116,15 +110,16 @@ export const createPoster = ({
     const { vm: _vm, planningSource, ...asked } = chat;
     const guest = await guests.to(vm, { wakes: true, makes: !chat.sideOf });
     const { place, project } = placeIn(vm, chat, list);
-    const { asides, fromOwner, origin } = start;
+    const { asides, fromOwner, origin, run } = start;
 
     // oxlint-disable-next-line visor/comments -- the tunnel can drop after the VM got the request
     // From here on the chat can be there and work in it, even when its answer gets lost.
     await made.use(vm);
+    list.expect(key, origin);
 
     const ticket = await begin(
       guest,
-      { key, asides, fromOwner, origin, chat: { ...asked, ...place } },
+      { key, asides, fromOwner, origin, run, chat: { ...asked, ...place } },
       { files, claudeModels },
     );
 

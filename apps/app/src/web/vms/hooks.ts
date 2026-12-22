@@ -14,7 +14,7 @@ export const vms = hc<VmsApp>('/api').vms;
 
 export const VMS_KEY = ['vms'] as const;
 
-export const useVms = (enabled: boolean) =>
+const useVms = (enabled: boolean) =>
   useQuery({
     queryKey: VMS_KEY,
     queryFn: ({ signal }) => call(vms.$get(undefined, { init: { signal } })),
@@ -64,14 +64,5 @@ export const useDeleteVm = () => {
       call(vms[':action'].$post({ param: { action: 'remove' }, json: { folder } })),
     onSuccess: () =>
       Promise.all([refreshDashboard(client), client.invalidateQueries({ queryKey: VMS_KEY })]),
-  });
-};
-
-export const useCreateVm = () => {
-  const client = useQueryClient();
-
-  return useMutation({
-    mutationFn: (name: string) => call(vms.$post({ json: { name } })),
-    onSuccess: () => client.invalidateQueries({ queryKey: VMS_KEY }),
   });
 };

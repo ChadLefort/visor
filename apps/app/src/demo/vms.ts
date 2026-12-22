@@ -48,26 +48,6 @@ export const createDemoVms = (home: string): Vms => {
 
   return {
     list: async () => items.map((vm) => ({ ...vm })),
-    create: async ({ name, network }) => {
-      const folder = join(home, 'vms', name);
-      const existing = items.find((entry) => entry.folder === folder);
-
-      if (existing) return { ...existing };
-
-      const created: Vm = {
-        name,
-        folder,
-        running: true,
-        clone: false,
-        network,
-        image: 'devvm-ubuntu:24.04',
-        desktop: false,
-      };
-
-      items.push(created);
-
-      return { ...created };
-    },
     desktop: async (folder) => {
       const vm = find(folder);
 

@@ -1,8 +1,7 @@
-import { VM_ACTIONS, VmCreateSchema, VmFolderSchema } from '@visor/shared/vms/vm-protocol';
+import { VM_ACTIONS, VmFolderSchema } from '@visor/shared/vms/vm-protocol';
 import type { Vm, VmAction, VmBroughtBack, VmDesktop } from '@visor/shared/vms/vm-protocol';
 import { Hono } from 'hono';
 import * as z from 'zod';
-import type * as zm from 'zod/mini';
 
 import { jsonBody, paramOf, stillSignedIn } from '~/lib/http/middleware.server';
 import type { ApiEnv } from '~/lib/http/middleware.server';
@@ -12,7 +11,6 @@ import type { actOnVm } from './vm-cli';
 
 export type Vms = {
   list: () => Promise<Vm[]>;
-  create: (input: zm.infer<typeof VmCreateSchema>) => Promise<Vm>;
   act: (action: VmAction, folder: string) => ReturnType<typeof actOnVm>;
   desktop: (folder: string) => Promise<VmDesktop>;
   bringBack: (folder: string) => Promise<VmBroughtBack>;
@@ -28,14 +26,6 @@ export const createVmRoutes = (vms: Vms) =>
   new Hono<ApiEnv>()
     .basePath('/vms')
     .get('/', signedIn, async (c) => c.json(await vms.list()))
-    .post(
-      '/',
-      jsonBody(VmCreateSchema, {
-        message: 'Name the VM with lowercase letters, digits and dashes.',
-      }),
-      signedIn,
-      async (c) => c.json(await vms.create(c.req.valid('json')), 201),
-    )
     .post(
       '/desktop',
       jsonBody(VmFolderSchema, { message: "Name the VM's folder." }),

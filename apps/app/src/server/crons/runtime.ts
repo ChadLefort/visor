@@ -11,7 +11,10 @@ import type { ChatTurnReader } from '~/server/chats/read-turn';
 import type { StartChat } from '~/server/chats/start-chat-tool';
 import { createCronActions } from '~/server/crons/actions';
 import { createCronChatStarter } from '~/server/crons/chat';
+import type { ResolveCronContext } from '~/server/crons/chat';
+import { createCronRunChats } from '~/server/crons/run-chats';
 import { createCronTask } from '~/server/crons/task';
+import type { StartCronChat } from '~/server/crons/task';
 import { conversationState } from '~/server/dashboard/board';
 import type { DiscordService } from '~/server/discord/service';
 import type { LinkService } from '~/server/link/service';
@@ -23,7 +26,7 @@ import { createPlanningContext } from '~/server/planning/context';
 import type { FeatureContext } from '~/server/runtime/feature-context';
 import type { Scripts } from '~/server/scripts/scripts';
 import type { ReadSettings } from '~/server/settings/repository';
-import { listVms } from '~/server/vms/vm-cli';
+import type { VmVisors } from '~/server/vm-visors/service';
 import type { Engine } from '~/server/workflow/engine';
 
 const context = BACKGROUND_CONTEXT;
@@ -33,6 +36,7 @@ type ScheduledChatDependencies = {
     engine: () => Engine;
     discord: () => Pick<DiscordService, 'deliver'>;
     link: () => Pick<LinkService, 'view'>;
+    vmVisors: () => Pick<VmVisors, 'crons' | 'stateOf'>;
   };
   scripts: Scripts;
   readSettings: ReadSettings;
@@ -41,6 +45,49 @@ type ScheduledChatDependencies = {
   agent: UnattendedAgent;
   owner?: OwnerPrincipal;
   now?: () => number;
+};
+
+type CronChatParts = {
+  projects: () => Promise<string[]>;
+  readTurn: ChatTurnReader;
+  resolveContext: ResolveCronContext;
+};
+
+const createCronChats = (
+  { late, now = Date.now, modelState, scripts, agent }: ScheduledChatDependencies,
+  parts: CronChatParts,
+) => {
+  const store = { harness: late.harness, root: late.root, context };
+
+  const cronRunChats = createCronRunChats({
+    engine: late.engine,
+    archiveWhenFinished: (chat, follow) => archiveWhenFinished(store, chat, follow),
+    noteContinuedRun: (chat) => noteContinuedRun({ ...store, now }, chat),
+  });
+
+  const start = createCronChatStarter({
+    ...parts,
+    here: cronRunChats,
+    inVms: () => late.vmVisors().crons,
+    defaultAgent: () => modelState.initialAgentSettings(),
+    scripts,
+    agent,
+    deliver: (chat, home) => late.discord().deliver(chat, home),
+  });
+
+  const startCronChat: StartCronChat = (cron, chat, run) =>
+    start(cron, chat, run).catch(async (error: unknown) => {
+      await late.vmVisors().crons.untilQuit(run.signal);
+
+      throw error;
+    });
+
+  return {
+    cronRunChats,
+    startCronChat,
+    chatState: async (chat: string) =>
+      (await late.vmVisors().stateOf(chat)) ?? conversationState(store, chat),
+  };
 };
 
 export const createScheduledChats = (
@@ -60,26 +107,13 @@ export const createScheduledChats = (
 
   const projects = readProjectDirectories(late);
 
-  const startCronChat = createCronChatStarter({
-    engine: late.engine,
+  const cronChats = createCronChats(dependencies, {
     projects,
-    scripts: dependencies.scripts,
-    agent: dependencies.agent,
-    resolveContext: planning.resolveCron,
     readTurn,
-    deliver: (chat, home) => late.discord().deliver(chat, home),
-    archiveWhenFinished: (chat, follow) =>
-      archiveWhenFinished({ harness: late.harness, root: late.root, context }, chat, follow),
-    vms: listVms,
-    noteContinuedRun: (chat) =>
-      noteContinuedRun(
-        { harness: late.harness, root: late.root, context, now: dependencies.now ?? Date.now },
-        chat,
-      ),
+    resolveContext: planning.resolveCron,
   });
 
-  const chatState = (chat: string) =>
-    conversationState({ harness: late.harness, root: late.root, context }, chat);
+  const { startCronChat, chatState } = cronChats;
 
   const cronTask = createCronTask({ startChat: startCronChat, gate, chatState });
 
@@ -122,5 +156,5 @@ export const createScheduledChats = (
     context,
   });
 
-  return { startCronChat, cronTask, startChat, crons, planning, planningActions };
+  return { ...cronChats, cronTask, startChat, crons, planning, planningActions };
 };

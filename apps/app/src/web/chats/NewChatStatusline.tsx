@@ -2,7 +2,6 @@
 import { useQuery } from '@tanstack/react-query';
 import type { AgentSettings } from '@visor/shared/models/model-options';
 import { settingsForModel } from '@visor/shared/models/model-settings';
-import { NOT_IN_VM, runsInVm } from '@visor/shared/vms/vm-models';
 import { errorText } from '@visor/ui/api';
 import type { FC } from 'react';
 
@@ -12,6 +11,7 @@ import { FastToggle } from '~/web/runs/model/FastToggle';
 import { ModelPicker } from '~/web/runs/model/ModelPicker';
 import { chatAgentOptions, useAvailableModelCatalog } from '~/web/runs/model/queries';
 import { ThinkingPicker } from '~/web/runs/model/ThinkingPicker';
+import { offeredModels, refusedInVm } from '~/web/runs/model/vm-models';
 import { AccountLimits } from '~/web/runs/statusline/AccountLimits';
 import { UsageRing } from '~/web/runs/statusline/RingPills';
 import { RuntimeError } from '~/web/runs/statusline/RuntimeError';
@@ -31,9 +31,8 @@ export const useNewChatAgent = (value: AgentSettings | undefined, inVm: boolean)
   const catalog = useAvailableModelCatalog();
   const defaults = useChatAgentDefaults(value?.provider, value?.modelId);
   const settings = value ?? defaults.data?.settings;
-  const { models = [], hidden = [], runnable } = catalog.data ?? {};
-  const { marks, unavailable } = useUnavailable(settings, runnable);
-  const refused = inVm && settings !== undefined && !runsInVm(settings);
+  const { models = [], hidden = [] } = catalog.data ?? {};
+  const { marks, unavailable } = useUnavailable(settings, catalog.data?.runnable);
 
   // The default can be a model the pickers leave out; a new chat still starts on it.
   const model = [...models, ...hidden].find(
@@ -45,10 +44,9 @@ export const useNewChatAgent = (value: AgentSettings | undefined, inVm: boolean)
     defaults,
     settings,
     model,
-    models: inVm ? models.filter(runsInVm) : models,
-    hidden: inVm ? hidden.filter(runsInVm) : hidden,
+    ...offeredModels(catalog.data, inVm),
     marks,
-    unavailable: refused ? { kind: 'missing' as const, reason: NOT_IN_VM } : unavailable,
+    unavailable: refusedInVm(settings, inVm) ?? unavailable,
   };
 };
 

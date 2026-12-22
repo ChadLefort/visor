@@ -12,9 +12,10 @@ import type { VmChatList } from './chat-list';
 import type { VmFiles } from './files';
 import type { ClaudeModels } from './guest-profile';
 import type { Guests } from './guests';
+import { requireVmModel } from './require-model';
 import { createSavedStarts, startingTicket } from './saved-starts';
 import type { SavedStarts, Start } from './saved-starts';
-import { createPoster, requireHeld, requireVmModel } from './start-post';
+import { createPoster, requireHeld } from './start-post';
 import type { LinkPlanning, Poster } from './start-post';
 import { createStartWorktrees } from './start-worktrees';
 import type { StartWorktrees, WorktreeOptions } from './start-worktrees';
@@ -30,7 +31,7 @@ type RunOptions = {
 };
 
 const createRuns = ({ saved, guests, worktrees, postTo, tidy }: RunOptions) => {
-  const { starts, put, forget } = saved;
+  const { starts, loaded, put, forget } = saved;
   const running = new Map<string, Promise<void>>();
 
   const vmFor = async ({ key, chat, vm }: Start) => {
@@ -89,23 +90,46 @@ const createRuns = ({ saved, guests, worktrees, postTo, tidy }: RunOptions) => {
     if (!guests.signal.aborted) await tidy();
   };
 
+  const go = (key: string) => {
+    if (running.has(key)) return;
+
+    const ran = run(key).catch((error: unknown) => {
+      logger.error('Couldn’t save how {key} went in its VM: {error}', { key, error });
+    });
+
+    running.set(key, ran);
+  };
+
   return {
     running,
-    go: (key: string) => {
-      if (running.has(key)) return;
+    go,
+    finished: async (key: string) => {
+      await loaded;
 
-      const ran = run(key).catch((error: unknown) => {
-        logger.error('Couldn’t save how {key} went in its VM: {error}', { key, error });
-      });
+      const waiting = starts.get(key);
 
-      running.set(key, ran);
+      if (waiting && !waiting.error) go(key);
+
+      await running.get(key);
+
+      const left = starts.get(key);
+
+      if (left) {
+        throw new RequestError(
+          'unavailable',
+          left.error ?? 'Visor quit while this started. Its chat starts once Visor is back.',
+        );
+      }
     },
   };
 };
 
 export type VmChatInput = StartingChat & { vm: string };
 
-type StartContext = { owner?: OwnerPrincipal; origin?: ChatOrigin; key?: string };
+type StartContext = { owner?: OwnerPrincipal; origin?: ChatOrigin; key?: string } & Pick<
+  Start,
+  'run'
+>;
 
 type Options = WorktreeOptions & {
   profile: string;
@@ -118,8 +142,28 @@ type Options = WorktreeOptions & {
   changed: () => void;
 };
 
+const startOf = async (
+  { asides = [], fromOwner, ...chat }: VmChatInput,
+  { key = newChatKey(), ...context }: StartContext,
+  planningText: Options['planningText'],
+) => {
+  const { owner } = context;
+  const { vm, planningSource } = chat;
+  const planning = planningSource && owner ? [await planningText(planningSource, owner)] : [];
+
+  return {
+    ...context,
+    key,
+    chat,
+    asides: [...asides, ...planning],
+    fromOwner,
+    vm: vm === NEW_VM ? undefined : vm,
+    startedAt: new Date().toISOString(),
+  };
+};
+
 export const createVmChatStarts = (options: Options) => {
-  const { guests, list, planningText } = options;
+  const { guests, list } = options;
   const saved = createSavedStarts(options);
   const { starts, loaded, put, forget } = saved;
   const worktrees = createStartWorktrees(options);
@@ -133,39 +177,20 @@ export const createVmChatStarts = (options: Options) => {
   const tidy = () =>
     worktrees.clearUnused(async (vm) => startingIn(vm) || (await list.chatsIn(vm)).length > 0);
 
-  const { running, go } = createRuns({ saved, guests, worktrees, postTo, tidy });
+  const { running, go, finished } = createRuns({ saved, guests, worktrees, postTo, tidy });
 
   const ticketOf = (start: Start) =>
     startingTicket(start, start.vm ? guests.stateOf(start.vm) : 'making');
-
-  const startOf = async (
-    { asides = [], fromOwner, ...chat }: VmChatInput,
-    { owner, origin, key = newChatKey() }: StartContext,
-  ) => {
-    const { vm, planningSource } = chat;
-    const planning = planningSource && owner ? [await planningText(planningSource, owner)] : [];
-
-    return {
-      key,
-      chat,
-      asides: [...asides, ...planning],
-      fromOwner,
-      origin,
-      owner,
-      vm: vm === NEW_VM ? undefined : vm,
-      startedAt: new Date().toISOString(),
-    };
-  };
 
   return {
     startingIn,
     start: async (input: VmChatInput, context: StartContext = {}): Promise<Ticket> => {
       requireHeld(input.vm, input, list);
-      requireVmModel(input);
+      requireVmModel(input.agent);
 
-      const start = await startOf(input, context);
+      const start = await startOf(input, context, options.planningText);
 
-      if (start.vm && guests.ready(start.vm)) return postTo(start.vm, start);
+      if (!start.run && start.vm && guests.ready(start.vm)) return postTo(start.vm, start);
 
       await loaded;
       await put(start);
@@ -191,6 +216,7 @@ export const createVmChatStarts = (options: Options) => {
       await put({ ...start, error: undefined });
       go(key);
     },
+    finished,
     settled: async (key: string) => {
       await posting.get(key)?.done.catch(() => undefined);
     },
@@ -204,6 +230,8 @@ export const createVmChatStarts = (options: Options) => {
     },
     resume: async () => {
       await loaded;
+
+      for (const { key, origin } of starts.values()) list.expect(key, origin);
 
       for (const { key, error } of starts.values()) {
         if (await list.get(key)) await forget(key);

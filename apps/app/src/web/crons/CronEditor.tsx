@@ -28,8 +28,6 @@ import {
   RadioButton,
   RadioField,
   RadioGroup,
-  SwitchButton,
-  SwitchField,
   Text,
   TextField,
 } from 'react-aria-components';
@@ -42,13 +40,13 @@ import { LazyMarkdownEditor } from '~/web/shared/markdown-editor/LazyMarkdownEdi
 
 import { CronContext } from './CronContext';
 import { CronVmField } from './CronVmField';
-import type { CronSandbox } from './CronVmField';
 import { DeleteCron } from './DeleteCron';
 import { useCronAction } from './hooks';
 import { draftFromSchedule, scheduleFromDraft } from './schedule-draft';
 import type { ScheduleDraft } from './schedule-draft';
 import { ScheduleFields } from './ScheduleFields';
 import { ScriptPicker } from './ScriptPicker';
+import { ToggleField } from './ToggleField';
 import './assets/crons.css';
 
 export type CronTemplate = Pick<CronInput, 'name' | 'prompt' | 'schedule'> &
@@ -68,11 +66,13 @@ const RUNS_CHOICES = [
 
 type RunsChoice = (typeof RUNS_CHOICES)[number]['value'];
 
-type CronDraft = Pick<CronInput, 'name' | 'prompt' | 'project' | 'enabled' | 'script' | 'model'> & {
+type CronDraft = Pick<
+  CronInput,
+  'name' | 'prompt' | 'project' | 'enabled' | 'script' | 'model' | 'inVm'
+> & {
   scriptTimeoutMinutes: number;
   discord: CronDiscordTarget;
   fast: boolean;
-  sandbox: CronSandbox;
   keepFinishedRuns: boolean;
   reuseChat: RunsChoice;
   schedule: ScheduleDraft;
@@ -92,7 +92,7 @@ const initialDraft = (
   scriptTimeoutMinutes: cron?.scriptTimeoutMinutes ?? SCRIPT_TIMEOUT_MINUTES,
   model: cron?.model,
   fast: cron?.fast ?? false,
-  sandbox: cron?.sandboxed ? { vm: cron.vm } : undefined,
+  inVm: cron && cron.inVm === true,
   keepFinishedRuns: cron?.keepFinishedRuns ?? false,
   reuseChat: cron?.reuseChat ?? 'new',
   schedule: draftFromSchedule(cron?.schedule ?? template?.schedule, timeZone),
@@ -149,7 +149,7 @@ const cronInput = (draft: CronDraft, schedule: CronSchedule, timeZone: string) =
     : {}),
   ...(draft.model ? { model: draft.model } : {}),
   ...(draft.fast ? { fast: true } : {}),
-  ...(draft.sandbox ? { sandboxed: true, ...draft.sandbox } : {}),
+  ...(draft.inVm === undefined ? {} : { inVm: draft.inVm }),
   ...(draft.keepFinishedRuns ? { keepFinishedRuns: true } : {}),
   ...(draft.reuseChat === 'new' ? {} : { reuseChat: draft.reuseChat }),
   enabled: draft.enabled,
@@ -198,6 +198,15 @@ const useCronForm = (
 type CronForm = ReturnType<typeof useCronForm>;
 
 type CronDraftProps = { draft: CronForm };
+
+const useDraftInVm = ({ form }: CronForm) => {
+  const chosen = useSelector(form.store, (state) => state.values.inVm);
+  const project = useSelector(form.store, (state) => state.values.project);
+  const projects = useDashboardPart((dashboard) => dashboard.projects ?? []).data ?? [];
+  const usual = projects.some((each) => each.path === project && each.vm !== undefined);
+
+  return { inVm: chosen ?? usual, project };
+};
 
 const CronFields: FC<CronDraftProps> = ({ draft }) => {
   const { form, pending } = draft;
@@ -290,7 +299,9 @@ const CronScript: FC<CronDraftProps> = ({ draft: { form, pending } }) => {
   );
 };
 
-const CronModel: FC<CronDraftProps> = ({ draft: { form, pending } }) => {
+const CronModel: FC<CronDraftProps> = ({ draft }) => {
+  const { form, pending } = draft;
+  const { inVm } = useDraftInVm(draft);
   const model = useSelector(form.store, (state) => state.values.model);
   const fast = useSelector(form.store, (state) => state.values.fast);
 
@@ -303,7 +314,12 @@ const CronModel: FC<CronDraftProps> = ({ draft: { form, pending } }) => {
       disabled={pending}
       purpose="For this cron"
       chosen="Each run starts on this model."
-      fallback="Runs use your default model."
+      fallback={
+        inVm
+          ? 'Runs use your default model if it’s one of Claude Code’s, and Claude Code’s own default if not.'
+          : 'Runs use your default model.'
+      }
+      inVm={inVm}
     />
   );
 };
@@ -398,24 +414,9 @@ const RunsField: FC<RunsFieldProps> = ({ value, onChange, isDisabled }) => (
   </RadioGroup>
 );
 
-type ToggleFieldProps = {
-  label: string;
-  isSelected: boolean;
-  onChange: (isSelected: boolean) => void;
-  isDisabled: boolean;
-};
-
-const ToggleField: FC<ToggleFieldProps> = ({ label, ...props }) => (
-  <SwitchField {...props}>
-    <SwitchButton className="switch">
-      <span>{label}</span>
-      <span className="switch-track" aria-hidden="true" />
-    </SwitchButton>
-  </SwitchField>
-);
-
 const CronSchedulePanel: FC<CronDraftProps> = ({ draft }) => {
   const { form, pending, timeZone } = draft;
+  const { inVm, project } = useDraftInVm(draft);
 
   return (
     <aside className="form-modal-details" aria-label="Schedule">
@@ -453,10 +454,11 @@ const CronSchedulePanel: FC<CronDraftProps> = ({ draft }) => {
           />
         )}
       </form.Field>
-      <form.Field name="sandbox">
+      <form.Field name="inVm">
         {(field) => (
           <CronVmField
-            value={field.state.value}
+            inVm={inVm}
+            project={project}
             onChange={field.handleChange}
             isDisabled={pending}
           />

@@ -18,5 +18,7 @@ export const vmWorktreesPath = (profile: string) => join(visorsRoot(profile), 'w
 
 export const vmPortsPath = (profile: string) => join(visorsRoot(profile), 'ports.json');
 
+export const cronsVmPath = (profile: string) => join(profile, 'vms', 'crons');
+
 export const vmPasswordPath = (profile: string, vm: string) =>
   join(visorsRoot(profile), `${vm}.password`);

@@ -45,8 +45,7 @@ public struct CronDraft: Sendable, Hashable {
   public var scriptMinutes = Self.defaultScriptMinutes
   public var model: ChosenModel?
   public var fast = false
-  public var sandboxed = false
-  public private(set) var vm: String?
+  public var inVm: Bool?
   public let timeZone: String
   public let editsSchedule: Bool
 
@@ -70,8 +69,7 @@ public struct CronDraft: Sendable, Hashable {
     scriptMinutes = cron.stored["scriptTimeoutMinutes"]?.number.map { Int($0) } ?? Self.defaultScriptMinutes
     model = ChosenModel(cron.stored["model"])
     fast = cron.stored["fast"]?.bool == true
-    sandboxed = cron.stored["sandboxed"]?.bool == true
-    vm = cron.stored["vm"]?.string
+    inVm = cron.stored["inVm"]?.bool == true
 
     discord = Discord.allCases.first { Self.stores(cron.stored, target: $0) } ?? .off
 
@@ -140,8 +138,7 @@ public struct CronDraft: Sendable, Hashable {
     body["scriptTimeoutMinutes"] = script == nil ? nil : .number(Double(scriptMinutes))
     body["model"] = model?.json
     body["fast"] = fast ? .bool(true) : nil
-    body["sandboxed"] = sandboxed ? .bool(true) : nil
-    body["vm"] = sandboxed ? vm.map(JSONValue.string) : nil
+    body["inVm"] = inVm.map(JSONValue.bool)
 
     if editsSchedule { body["schedule"] = schedule.json }
 

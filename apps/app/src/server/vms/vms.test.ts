@@ -55,7 +55,7 @@ const fakeCli = async () => {
     (await readFile(starts, 'utf8').catch(() => '')).split('\n').filter(Boolean).length;
 
   return {
-    vms: createVms(root, {
+    vms: createVms({
       wake: async () => {},
       deleteVm: async () => ({ removed: true }),
     }),

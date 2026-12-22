@@ -69,18 +69,21 @@ export const createRunsIn = ({ projects, vms, vmHolding }: Options) => {
     };
   };
 
+  const usual = async (place: NewChatPlace) => {
+    const { folder, worktree } = place;
+
+    if (!folder) return undefined;
+
+    const project = await projectAt(folder);
+
+    if (project && !project.vm && !worktree) return undefined;
+
+    return (await read(place)).vm ?? (project?.vm ? null : undefined);
+  };
+
   return {
     read,
-    usual: async (place: NewChatPlace) => {
-      const { folder, worktree } = place;
-
-      if (!folder) return undefined;
-
-      const project = await projectAt(folder);
-
-      if (project && !project.vm && !worktree) return undefined;
-
-      return (await read(place)).vm ?? (project?.vm ? null : undefined);
-    },
+    usual,
+    ofProject: async (folder: string) => (await usual({ folder, mode: 'folder' })) ?? folder,
   };
 };

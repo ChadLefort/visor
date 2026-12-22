@@ -19,13 +19,13 @@ const StartSchema = z.object({
 export type Start = z.infer<typeof StartSchema>;
 
 export const startingTicket = (
-  { key, chat, vm, startedAt, error }: Start,
+  { key, chat, vm, origin, run, startedAt, error }: Start,
   vmState: Ticket['vmState'],
 ): Ticket => ({
   key,
   source: 'local',
   kind: 'chat',
-  summary: chatTitle(chat.content),
+  summary: run?.title ?? chatTitle(chat.content),
   description: chat.content,
   conversationId: key,
   mode: 'manual',
@@ -36,6 +36,7 @@ export const startingTicket = (
   createdAt: startedAt,
   updatedAt: startedAt,
   workspaceRuntime: 'vm',
+  ...(origin ? { origin } : {}),
   ...(chat.folder ? { repository: pathInVm(chat.folder) } : {}),
   ...(vm ? { vm } : {}),
   ...(error ? { blocker: error } : {}),

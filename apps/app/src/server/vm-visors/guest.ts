@@ -12,13 +12,14 @@ import type { Vm, VmSetupStep } from '@visor/shared/vms/vm-protocol';
 import type { CliCapabilitiesReader } from '~/server/cli/capabilities';
 import { namedCli } from '~/server/cli/executable';
 import { captureGit } from '~/server/processes/git';
-import { actOnVm, listVms } from '~/server/vms/vm-cli';
+import { actOnVm, createVm, listVms } from '~/server/vms/vm-cli';
 import { managedCli } from '~/server/workspaces/managed-cli';
 
 import { giveInstructions, giveModels, givePorts } from './guest-profile';
 import type { ClaudeModels } from './guest-profile';
 import type { VmPackages } from './package';
 import { forgetGonePasswords, hasPassword, passwordOf } from './passwords';
+import { cronsVmPath } from './paths';
 import type { VmPorts } from './vm-ports';
 
 const PORT = 3141;
@@ -182,6 +183,12 @@ const make = async (folder: string, { profile, capabilities, onStep, signal }: O
   await requireVmCopies(capabilities);
   onStep('making');
 
+  if (folder === cronsVmPath(profile)) {
+    await forgetGonePasswords(profile, () => listVms(signal));
+
+    return createVm({ folder, network: 'allowlist', clone: false }, signal);
+  }
+
   const [common, branch] = await Promise.all([
     gitIn(folder, ['--path-format=absolute', '--git-common-dir']),
     gitIn(folder, ['--abbrev-ref', 'HEAD']),
@@ -276,7 +283,7 @@ const staysUp = async (run: RunIn, { folder }: Vm, signal: AbortSignal) => {
   return false;
 };
 
-const untilStopped = async <T>(work: Promise<T>, signal: AbortSignal) => {
+export const untilStopped = async <T>(work: Promise<T>, signal: AbortSignal) => {
   const { promise: stopped, reject } = Promise.withResolvers<never>();
   const stop = () => reject(signal.reason);
 

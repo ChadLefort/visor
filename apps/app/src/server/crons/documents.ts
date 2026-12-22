@@ -33,11 +33,29 @@ export type StoredCron = Omit<Cron, 'summary'> & {
   last?: { day: string; chat: string };
 };
 
+type OldCron = StoredCron & { sandboxed?: boolean; vm?: string };
+
 export const CronsDoc = defineDoc<{ crons: Record<string, StoredCron> }>({
   kind: 'durable.crons',
-  version: 1,
+  version: 2,
   ...LATEST_DOC_OPTIONS,
   initial: () => ({ crons: {} }),
+  migrate: (value) => {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- pi-durable hands migrate the stored JSON and wants the doc's type back, and StoredCron has no schema to parse it with.
+    const crons = value.crons as Record<string, OldCron>;
+
+    for (const cron of Object.values(crons)) {
+      if (cron.sandboxed) {
+        cron.inVm = true;
+        delete cron.last;
+      }
+
+      delete cron.sandboxed;
+      delete cron.vm;
+    }
+
+    return { crons };
+  },
 });
 
 // A plain copy: nested values read inside a commit stop working once it settles.
@@ -75,7 +93,8 @@ const normalized = ({ discordDm, ...input }: CronInput) =>
     CronInputSchema,
     Object.fromEntries(
       Object.entries({ ...input, ...(input.discord ? { discordDm } : {}) }).filter(
-        ([key, value]) => key === 'enabled' || (value !== undefined && value !== false),
+        ([key, value]) =>
+          value !== undefined && (value !== false || key === 'enabled' || key === 'inVm'),
       ),
     ),
   );

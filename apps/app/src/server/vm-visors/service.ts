@@ -17,6 +17,7 @@ import { publishVm } from '~/server/workspaces/managed-cli';
 
 import { createVmChatList } from './chat-list';
 import type { VmChatList } from './chat-list';
+import { createVmCronRuns } from './cron-runs';
 import { createVmDeletion } from './deletion';
 import { createVmFiles } from './files';
 import type { SentFiles } from './files';
@@ -36,6 +37,7 @@ import type { ReadUsage } from './shown-here';
 import { createVmChatStarts } from './start';
 import type { VmChatStarts } from './start';
 import type { LinkPlanning } from './start-post';
+import { createNews, createVmTurns } from './turns';
 import { createVmPorts } from './vm-ports';
 import type { VmPorts } from './vm-ports';
 import { createVmWatch } from './watch-vms';
@@ -216,10 +218,15 @@ const createParts = ({ profile, vms, changed, discardWorktree, ...options }: Opt
   const made = createMadeWorktrees(profile);
   const removed = () => tidy(profile, { vms, forgetGone });
 
+  const news = createNews();
+
   const list = createVmChatList({
     profile,
     ownKeys: options.ownKeys,
-    changed,
+    changed: () => {
+      changed();
+      news.tell();
+    },
     served: publishInTurn({ vms, portsOf, publish: options.publish }),
     forgotten: files.forget,
   });
@@ -250,7 +257,7 @@ const createParts = ({ profile, vms, changed, discardWorktree, ...options }: Opt
     discardWorktree: (worktree) => discardWorktree(worktree).then(removed),
   });
 
-  return { ...connections, files, list, made, removed, starts };
+  return { ...connections, files, list, made, news, removed, starts };
 };
 
 export const createVmVisors = (given: Options & Partial<Outside>) => {
@@ -259,7 +266,8 @@ export const createVmVisors = (given: Options & Partial<Outside>) => {
   const { profile, projects, usage, vms, usedHere, retireWorktree, removeVm, leaveProjects } =
     options;
 
-  const { guests, connect, disconnect, files, list, made, removed, starts } = createParts(options);
+  const parts = createParts(options);
+  const { guests, connect, disconnect, files, list, made, removed, starts } = parts;
 
   starts.resume().catch((error: unknown) => {
     logger.warning('Couldn’t carry on starting the chats of VMs: {error}', { error });
@@ -280,11 +288,17 @@ export const createVmVisors = (given: Options & Partial<Outside>) => {
     retireWorktree: (worktree, how) => retireWorktree(worktree, how).then(removed),
   });
 
+  const runsIn = createRunsIn({ projects, vms, vmHolding: list.vmHolding });
+  const known = createKnownChats({ list, guests, starts });
+  const requests = createVmRequests({ list, guests, usage, files, starts, remove });
+
   return {
     start: starts.start,
-    runsIn: createRunsIn({ projects, vms, vmHolding: list.vmHolding }),
-    ...createKnownChats({ list, guests, starts }),
-    ...createVmRequests({ list, guests, usage, files, starts, remove }),
+    runsIn,
+    crons: createVmCronRuns({ ...parts, profile, runsIn, holds: known.holds }),
+    ...known,
+    ...requests,
+    ...createVmTurns({ ...parts, forward: requests.forward }),
     wake: async (vm: string) => {
       if ((await list.chatsIn(vm)).length) await guests.to(vm, { wakes: true });
     },

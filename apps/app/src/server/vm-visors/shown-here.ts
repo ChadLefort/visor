@@ -1,3 +1,5 @@
+import { CHAT_ORIGINS } from '@visor/shared/chats/ticket';
+import type { ChatOrigin } from '@visor/shared/chats/ticket';
 import type { ProviderUsageSnapshot } from '@visor/shared/models/provider-usage';
 import { inVm } from '@visor/shared/vms/in-vm';
 import { createParser } from 'eventsource-parser';
@@ -18,6 +20,7 @@ const LinkedChatSchema = z.looseObject({ key: z.string(), instance: z.optional(z
 const TicketShapeSchema = z.looseObject({
   key: z.string(),
   conversationId: z.optional(z.string()),
+  origin: z.catch(z.optional(z.enum(CHAT_ORIGINS)), undefined),
   repository: z.optional(z.string()),
   workspace: z.optional(z.string()),
   browser: z.optional(z.looseObject({})),
@@ -37,12 +40,15 @@ export type VmSide = {
   vm: string;
   project?: string | undefined;
   directory: (path: string) => string | undefined;
+  originOf: (chat: { key: string; origin?: ChatOrigin | undefined }) => ChatOrigin | undefined;
   elsewhere: (key: string) => boolean;
 };
 
 type Linked = { key: string; instance?: unknown };
 
 type Placed = {
+  key: string;
+  origin?: ChatOrigin | undefined;
   repository?: string;
   workspace?: string;
   browser?: object;
@@ -55,15 +61,17 @@ type Placed = {
   runsWaiting?: Linked[];
 };
 
-// oxlint-disable-next-line visor/comments -- a VM's answers aren't trusted, so they can't name another VM, project, conversation or instance
+// oxlint-disable-next-line visor/comments -- a VM's answers aren't trusted, so they can't name another VM, project, conversation or instance, or say who started a chat
 export const placedHere = <T extends Placed>(ticket: T, side: VmSide): T => {
-  const { vm, project, directory, elsewhere } = side;
+  const { vm, project, directory, originOf, elsewhere } = side;
   const inside = (path: string | undefined) => (path ? directory(path) : undefined);
   const mine = ({ key, instance }: Linked) => !instance && !elsewhere(key);
   const repository = inside(ticket.repository);
   const workspace = inside(ticket.workspace ?? ticket.repository);
+  const origin = originOf(ticket);
   const placed = { ...ticket, vm, workspaceRuntime: 'vm' as const };
 
+  delete placed.origin;
   delete placed.linkedFrom;
   delete placed.remoteWaiting;
   delete placed.vmState;
@@ -85,6 +93,7 @@ export const placedHere = <T extends Placed>(ticket: T, side: VmSide): T => {
 
   return {
     ...placed,
+    ...(origin ? { origin } : {}),
     ...(repository ? { repository } : {}),
     ...(project ? { repository: project, workspaceMode: 'worktree' as const } : {}),
     ...(workspace ? { workspace: inVm(workspace) } : {}),
