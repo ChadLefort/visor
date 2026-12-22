@@ -165,11 +165,12 @@ private struct SettingsButton: View {
   let lit: Namespace.ID
 
   var body: some View {
-    let sidebar = paneStore.sidebar
-    let open = sidebar.settings
+    let open = paneStore.sidebar.settings
 
     Button {
-      if open {
+      let sidebar = paneStore.sidebar
+
+      if sidebar.settings {
         paneStore.docked.navigation.paths[sidebar.place]?.removeLast()
       } else if app.path.last == .settings {
         app.path.removeLast()

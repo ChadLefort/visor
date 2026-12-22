@@ -484,7 +484,7 @@ private func popShown(_ app: AppModel, in paneStore: PaneStore) -> (() -> Void)?
 
   guard let top = path.last, !(top.isConversation && path.first == top), !paneStore.chrome else { return nil }
 
-  return { docked.paths[place]?.removeLast() }
+  return { if docked.paths[place]?.last == top { docked.paths[place]?.removeLast() } }
 }
 
 extension Route {

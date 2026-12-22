@@ -111,7 +111,7 @@ struct SelectableLine: NSViewRepresentable {
     }
 
     func fit(_ width: CGFloat) -> CGSize {
-      let key = width.isFinite ? Int((width * 10).rounded()) : -1
+      let key = Int(exactly: (width * 10).rounded()) ?? -1
 
       if let known = fits[key] { return known }
 
