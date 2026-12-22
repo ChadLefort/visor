@@ -110,7 +110,7 @@ export const CronVmField: FC<CronVmFieldProps> = ({ value, onChange, isDisabled 
       {value && (
         <Text slot="description">
           {value.vm
-            ? "Its commands run only in this VM, and it can't sign in as you: no pushing, pull requests, SSH or publishing."
+            ? "Its commands run only in this VM and use only the logins you've given devvm. Without one, pushing, pull requests, SSH and publishing fail."
             : "This cron is sandboxed, so it can't run commands until you pick a VM."}
         </Text>
       )}

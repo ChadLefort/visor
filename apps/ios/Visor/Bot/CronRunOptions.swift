@@ -16,8 +16,8 @@ struct CronRunOptions: View {
     } footer: {
       if draft.sandboxed, let vm = draft.vm {
         Text(
-          "Its commands run in \((vm as NSString).lastPathComponent), and it can't sign in as you: no "
-            + "pushing, pull requests, SSH or publishing.")
+          "Its commands run in \((vm as NSString).lastPathComponent) and use only the logins you've given "
+            + "devvm. Without one, pushing, pull requests, SSH and publishing fail.")
       } else if draft.sandboxed {
         Text("Pick its VM in Visor on the web. Until then its commands don't run.")
       }
