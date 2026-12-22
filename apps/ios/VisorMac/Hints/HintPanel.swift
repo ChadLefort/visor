@@ -91,6 +91,12 @@ final class HintPanel {
     let spot = window.convertToScreen(anchor.convert(anchor.bounds, to: nil))
     let room = (window.screen?.visibleFrame ?? window.frame).intersection(window.frame)
       .insetBy(dx: Self.edge, dy: Self.edge)
+
+    // oxlint-disable-next-line visor/comments -- insetBy and intersection answer CGRect.null, whose edges are infinite
+    // A window moved off its screen, or one whose screen went away, has no room, and AppKit raises on the frame that
+    // would give.
+    guard !room.isEmpty else { return close() }
+
     let place = tip.placement == .beside ? beside(spot, size) : below(spot, size, room: room)
     let x = min(max(place.x, room.minX), room.maxX - size.width)
     let y = min(max(place.y, room.minY), room.maxY - Self.windowButtons - size.height)
