@@ -8,6 +8,8 @@ struct BrowserSettingsView: View {
 
   var body: some View {
     SettingsList {
+      SearchEngineSection(store: store)
+
       Section {
         LabeledContent {
           TextField("Chrome debugging address", text: $endpoint, prompt: Text(verbatim: "http://127.0.0.1:9222"))

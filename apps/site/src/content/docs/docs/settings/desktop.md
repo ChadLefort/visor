@@ -94,6 +94,8 @@ Click the globe button or press ⌘B to toggle a conversation's browser pane. Hi
 
 The pane supports multiple tabs, `window.open` and `window.close()` (only for script-opened tabs), and developer tools via the code button. New tabs list local dev servers running on this Mac with their ticket names; when the `.localhost` worktree proxy is running, proxied servers (plus **Proxy dashboard**) and plain `localhost` servers split into **Proxied** and **Localhost** tabs.
 
+The address field opens an address, or searches for anything else with the engine you pick under **Search engine** in Settings, Browser: DuckDuckGo (the default), Google, Bing or Brave. In the Mac app, suggestions come only from that engine, so what you type goes to no other. Brave refuses suggestion requests from Visor, so with Brave only your open tabs, sites and history are suggested. A plain name like `example.com` opens over https. Anything on this Mac or your local network, or typed with a port, opens over http.
+
 Visor's browser tools inspect all tabs and navigate the active tab. If an agent opens a page while the pane is hidden or the chat isn't open, the tools fall back to the Chrome debugging address in Settings, Browser until a pane exists (or report an error if neither is available).
 
 In the native Mac app, Settings, Browser has two extensions for Visor's own browser. **uBlock Origin Lite** blocks ads and trackers and is on by default. **React Developer Tools** adds Components and Profiler to the developer tools and is off by default. Visor downloads each one's official release the first time it's on, and a change takes effect once you quit and reopen the app. Neither runs in ticket chats.

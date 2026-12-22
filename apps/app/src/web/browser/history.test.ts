@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test } from 'bun:test';
 
 import { clearPersistedStores } from '@visor/ui/state/persisted';
 
-import { addressHistory, matchingVisits, rememberAddress, typedAddress } from './history';
+import { addressHistory, matchingVisits, rememberAddress } from './history';
 import { BROWSER_HISTORY_KEY } from './history-key';
 
 const store = new Map<string, string>();
@@ -51,12 +51,4 @@ test('matches the typed text in the address or the title', () => {
   expect(matchingVisits(visits, '', 'https://github.com').map((visit) => visit.title)).toEqual([
     'Storefront',
   ]);
-});
-
-test('a typed host and port opens over http, while real schemes stay as typed', () => {
-  expect(typedAddress('localhost:3000')).toBe('http://localhost:3000');
-  expect(typedAddress('localhost:3000/login?x=1')).toBe('http://localhost:3000/login?x=1');
-  expect(typedAddress('example.com')).toBe('http://example.com');
-  expect(typedAddress('https://example.com')).toBe('https://example.com');
-  expect(typedAddress('about:blank')).toBe('about:blank');
 });

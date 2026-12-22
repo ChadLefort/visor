@@ -79,10 +79,11 @@ extension Site {
   public var isVisor: Bool { title == Contract.shared.visorTitle && isLocal }
 
   fileprivate var isLocal: Bool {
-    guard let host = URL(string: localUrl)?.host()?.lowercased() else { return false }
+    URL(string: localUrl)?.host().map { Self.isLocalHost($0.lowercased()) } ?? false
+  }
 
-    return Self.loopback.contains(host) || host.hasSuffix(".localhost") || host.hasSuffix(".local")
-      || Self.isPrivateIPv4(host)
+  static func isLocalHost(_ host: String) -> Bool {
+    loopback.contains(host) || host.hasSuffix(".localhost") || host.hasSuffix(".local") || isPrivateIPv4(host)
   }
 
   static func isPrivateIPv4(_ host: String) -> Bool {

@@ -25,13 +25,6 @@ const browserHistory = persistedStore<z.infer<typeof HistorySchema>>({
   schema: HistorySchema,
 });
 
-/** What a typed address opens: `localhost:3000` is a host and port, not a scheme, so it gets `http://`. */
-export const typedAddress = (value: string) => {
-  if (/^[^/:\s]+:\d+(?:[/?#]|$)/.test(value)) return `http://${value}`;
-
-  return /^[a-z][a-z0-9+.-]*:/i.test(value) ? value : `http://${value}`;
-};
-
 // One address per page, so `localhost:3000` and `localhost:3000/` are the same visit.
 const normalized = (url: string) => URL.parse(url)?.href ?? url;
 

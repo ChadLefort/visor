@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { MemoryStorage } from '@earendil-works/pi-durable';
 import type { ConversationId, Harness } from '@earendil-works/pi-durable';
+import { DEFAULT_SEARCH_ENGINE } from '@visor/shared/browser/search-engine';
 import { INSTANCES_EVENT } from '@visor/shared/link/instances';
 import type { ProviderUsageAccount } from '@visor/shared/models/provider-usage';
 import { dashboardEventsPath, SSE_EVENTS } from '@visor/shared/streams/transport';
@@ -432,6 +433,7 @@ const windowOf = async (query: string) => {
       harness: {} as Harness,
       engine: {} as Engine,
       tools: { desktopBrowsers, panes: createChatPanes(desktopBrowsers, relayedPanes) },
+      searchEngine: async () => DEFAULT_SEARCH_ENGINE,
     }),
   } as unknown as Application;
 

@@ -53,7 +53,7 @@ export const isPrivateIPv4 = (host: string) => {
   );
 };
 
-const isLocalHost = (host: string) =>
+export const isLocalHost = (host: string) =>
   LOOPBACK_HOSTS.includes(host) ||
   host.endsWith('.localhost') ||
   host.endsWith('.local') ||

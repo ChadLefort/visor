@@ -75,7 +75,7 @@ import {
   BROWSER_RELAY_REPLY_BYTES,
   BROWSER_RELAY_ROUTES,
 } from '@visor/shared/browser/native-browser-relay';
-import { SEARCH_ENGINE } from '@visor/shared/browser/search-engine';
+import { DEFAULT_SEARCH_ENGINE, SEARCH_ENGINES } from '@visor/shared/browser/search-engine';
 import {
   bundleLayout,
   DESKTOP_RUNTIME,
@@ -1168,7 +1168,10 @@ const desktopLayout = () => ({
 });
 
 const browserContract = () => ({
-  browserSearch: { name: SEARCH_ENGINE.name, searchUrl: SEARCH_ENGINE.searchUrl },
+  searchEngines: {
+    choices: SEARCH_ENGINES.map(({ id, name, searchUrl }) => ({ id, name, searchUrl })),
+    standard: DEFAULT_SEARCH_ENGINE.id,
+  },
   browserPicks: {
     most: MAX_PICKS,
     maxHtml: MAX_PICK_HTML,

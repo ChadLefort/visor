@@ -74,6 +74,7 @@ export const DashboardSchema = z.object({
   home: z.optional(
     z.object({ cards: z.optional(z.array(z.unknown())), usage: z.optional(z.unknown()) }),
   ),
+  browser: z.optional(z.object({ searchEngine: z.optional(z.string()) })),
   scripts: z.optional(z.object({ folder: z.string(), names: z.array(z.string()) })),
   speech: z.optional(
     z.object({
@@ -101,10 +102,14 @@ export const DashboardSchema = z.object({
 export type Dashboard = z.infer<typeof DashboardSchema>;
 
 export const settingsDashboardParts = (
-  settings: Pick<SettingsValues, 'sidebarOrder' | 'sidebarOff' | 'homeCards' | 'homeUsage'>,
-): Required<Pick<Dashboard, 'sidebar' | 'home'>> => ({
+  settings: Pick<
+    SettingsValues,
+    'sidebarOrder' | 'sidebarOff' | 'homeCards' | 'homeUsage' | 'searchEngine'
+  >,
+): Required<Pick<Dashboard, 'sidebar' | 'home' | 'browser'>> => ({
   sidebar: { order: settings.sidebarOrder, off: settings.sidebarOff },
   home: { cards: settings.homeCards, usage: settings.homeUsage },
+  browser: { searchEngine: settings.searchEngine },
 });
 
 export const conversationsOf = <T>(

@@ -4,33 +4,9 @@ public struct BrowserSuggestionsResponse: Decodable, Sendable, Hashable {
   public let suggestions: [String]
 }
 
-public struct BrowserSearch: Decodable, Sendable {
-  public let name: String
-  let searchUrl: String
-
-  public static var shared: BrowserSearch { Contract.shared.browserSearch }
-
-  public func url(for query: String) -> URL? {
-    let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
-
-    guard !trimmed.isEmpty else { return nil }
-
-    var allowed = CharacterSet.urlQueryAllowed
-    allowed.remove(charactersIn: "+&=?#")
-
-    guard let encoded = trimmed.addingPercentEncoding(withAllowedCharacters: allowed) else { return nil }
-
-    return URL(string: searchUrl.replacingOccurrences(of: "{query}", with: encoded))
-  }
-}
-
 extension VisorClient {
   public func browserSuggestions(for query: String) async throws -> BrowserSuggestionsResponse {
-    var allowed = CharacterSet.urlQueryAllowed
-    allowed.remove(charactersIn: "+&=?#")
-    let encoded = query.addingPercentEncoding(withAllowedCharacters: allowed) ?? ""
-
-    return try await get("/api/browser/suggestions?q=\(encoded)")
+    try await get(Self.path("/api/browser/suggestions", ["q": query]))
   }
 }
 
@@ -71,34 +47,25 @@ public enum BrowserAddressFormatting {
       return url
     }
 
-    let isLocalHost = value.lowercased() == "localhost" || value.lowercased().hasPrefix("localhost/")
-    let hasDot = value.contains(".")
-
-    guard hostAndPort || isLocalHost || hasDot else { return nil }
-
-    let scheme = (hostAndPort || isLocalHost) ? "http://" : "https://"
-
-    guard let url = URL(string: scheme + value), let host = url.host(percentEncoded: false), !host.isEmpty else {
+    guard let host = URL(string: "http://" + value)?.host(percentEncoded: false)?.lowercased(), !host.isEmpty else {
       return nil
     }
 
-    if !hostAndPort, !isLocalHost {
-      let parts = host.split(separator: ".")
-
-      guard parts.count >= 2, parts.allSatisfy({ !$0.isEmpty }) else { return nil }
+    if hostAndPort || Site.isLocalHost(host) {
+      return URL(string: "http://" + value).flatMap { ($0.port ?? 0) <= UInt16.max ? $0 : nil }
     }
 
-    return url
+    return host.split(separator: ".").count > 1 ? URL(string: "https://" + value) : nil
   }
 
-  public static func resolveInput(_ raw: String) -> URL? {
+  public static func resolveInput(_ raw: String, engine: SearchEngine) -> URL? {
     let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
 
     guard !trimmed.isEmpty else { return nil }
 
     if let direct = directURL(trimmed) { return direct }
 
-    return BrowserSearch.shared.url(for: trimmed)
+    return engine.url(for: trimmed)
   }
 
   public static func splitPrefix(_ text: String, query: String) -> (prefix: String, rest: String) {

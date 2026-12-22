@@ -62,6 +62,7 @@ const SCOPES = {
   homeCards: 'portable',
   homeUsage: 'portable',
   sidebarOff: 'portable',
+  searchEngine: 'portable',
   showThinking: 'portable',
   memoryBudget: 'portable',
   userMemoryBudget: 'portable',

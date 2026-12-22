@@ -53,6 +53,7 @@ public struct Dashboard: Decodable, Sendable, Hashable {
   public internal(set) var todos: [OwnerTodo]?
   public let home: Home?
   public let sidebar: Sidebar?
+  let browser: Browser?
   public var pins: [Pin]?
   public var sections: [Section]?
   public let localTasks: [LocalTask]?
@@ -64,7 +65,8 @@ public struct Dashboard: Decodable, Sendable, Hashable {
   private var conversationIndex: ConversationIndex
 
   private enum CodingKeys: String, CodingKey {
-    case tickets, chats, archivedCount, projects, speech, appearance, homeAssistant, crons, todos, home, sidebar, pins,
+    case tickets, chats, archivedCount, projects, speech, appearance, homeAssistant, crons, todos, home, sidebar,
+      browser, pins,
       sections, localTasks, scripts, keybindings, vim, clearedNotices, jira
   }
 
@@ -84,6 +86,7 @@ public struct Dashboard: Decodable, Sendable, Hashable {
     todos = try container.decodeIfPresent([OwnerTodo].self, forKey: .todos)
     home = try container.decodeIfPresent(Home.self, forKey: .home)
     sidebar = try container.decodeIfPresent(Sidebar.self, forKey: .sidebar)
+    browser = try container.decodeIfPresent(Browser.self, forKey: .browser)
     pins = try container.decodeIfPresent([Pin].self, forKey: .pins)
     sections = try container.decodeIfPresent([Section].self, forKey: .sections)
     localTasks = try container.decodeIfPresent([LocalTask].self, forKey: .localTasks)
@@ -122,6 +125,12 @@ public struct Dashboard: Decodable, Sendable, Hashable {
     public let order: [String]?
     public let off: [String]?
   }
+
+  struct Browser: Decodable, Sendable, Hashable {
+    let searchEngine: String?
+  }
+
+  public var searchEngine: SearchEngine { .saved(browser?.searchEngine) }
 
   public struct Home: Decodable, Sendable, Hashable {
     public let cards: [JSONValue]?
@@ -176,6 +185,7 @@ public struct Dashboard: Decodable, Sendable, Hashable {
     home = nil
     jira = nil
     sidebar = nil
+    browser = nil
     pins = nil
     sections = nil
     localTasks = nil

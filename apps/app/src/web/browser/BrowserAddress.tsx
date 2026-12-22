@@ -1,3 +1,4 @@
+import { typedDestination } from '@visor/shared/browser/search-engine';
 import { IconButton, Input } from '@visor/ui/controls/controls';
 import { ArrowLeft, ArrowRight, RotateCw } from 'lucide-react';
 import { useState } from 'react';
@@ -5,8 +6,9 @@ import type { FC } from 'react';
 import { ComboBox, Form, ListBox, ListBoxItem, Popover } from 'react-aria-components';
 
 import { Favicon } from './Favicon';
-import { addressHistory, matchingVisits, typedAddress } from './history';
+import { addressHistory, matchingVisits } from './history';
 import type { Visit } from './history';
+import { useSearchEngine } from './search/use-search-engine';
 
 const AddressSuggestions: FC = () => (
   <Popover className="popover browser-history" placement="bottom start">
@@ -31,6 +33,8 @@ type BrowserAddressProps = {
 };
 
 const useAddressDraft = (url: string, onNavigate: BrowserAddressProps['onNavigate']) => {
+  const engine = useSearchEngine();
+
   // BrowserPane keys this by url, so a new url remounts with a fresh draft.
   const [draft, setDraft] = useState(url);
   // Read once per address: the list only changes as pages are visited, which remounts this.
@@ -39,7 +43,7 @@ const useAddressDraft = (url: string, onNavigate: BrowserAddressProps['onNavigat
 
   // The pane keeps the page it lands on, so a typed address that redirects isn't remembered.
   const go = (value: string) => {
-    if (value.trim()) onNavigate(typedAddress(value.trim()));
+    if (value.trim()) onNavigate(typedDestination(value, engine));
   };
 
   return { draft, setDraft, suggestions, go };
@@ -85,6 +89,7 @@ export const BrowserAddress: FC<BrowserAddressProps> = ({
       >
         <Input
           noPasswordManager
+          placeholder="Search or enter an address"
           autoComplete="off"
           spellCheck={false}
           onKeyDown={(event) => {

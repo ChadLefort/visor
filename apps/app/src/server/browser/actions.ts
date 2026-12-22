@@ -1,6 +1,7 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { Harness } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
+import type { SearchEngine } from '@visor/shared/browser/search-engine';
 import type { BrowserFrameInput, BrowserTabInput } from '@visor/shared/chats/conversation';
 import { RequestError } from '@visor/shared/responses';
 
@@ -28,6 +29,7 @@ type BrowserActionsOptions = {
   tools: { desktopBrowsers: DesktopBrowsers; panes: ChatPanes };
   listDevServers?: typeof listDevServers;
   suggestions?: BrowserSuggestions;
+  searchEngine: () => Promise<SearchEngine>;
 };
 
 const sharedDevServers = (list = listDevServers) => {
@@ -88,7 +90,7 @@ export const createBrowserActions = (options: BrowserActionsOptions) => {
   return {
     devServers: sharedDevServers(options.listDevServers),
     favicon: desktopBrowsers.favicon,
-    suggestions: options.suggestions ?? createBrowserSuggestions(),
+    suggestions: options.suggestions ?? createBrowserSuggestions({ engine: options.searchEngine }),
     connectWindow: panes.connect,
     openBrowser: async (key: string, url?: string) => panes.open(await idOf(key), url),
     stopBrowser,

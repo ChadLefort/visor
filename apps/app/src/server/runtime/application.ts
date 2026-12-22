@@ -4,6 +4,7 @@ import { BACKGROUND_CONTEXT, withAbortSignal } from '@earendil-works/chord/conte
 import { getLogger } from '@logtape/logtape';
 import { antigravityProvider } from '@visor/antigravity/provider';
 import { memoryLimits } from '@visor/shared/agents/memory';
+import { searchEngineOf } from '@visor/shared/browser/search-engine';
 import type { ArchivedQuery } from '@visor/shared/chats/archive';
 import type { CreateTicket, Ticket } from '@visor/shared/chats/ticket';
 import type { Message } from '@visor/shared/chats/transcript';
@@ -845,6 +846,7 @@ const openApplicationCore = async (
     tools: services.tools,
     listDevServers: options.devServers,
     suggestions: options.browserSuggestions,
+    searchEngine: async () => searchEngineOf((await readSettings()).searchEngine),
   });
 
   const uploads = createUploads(profilePaths(config.database).uploads);

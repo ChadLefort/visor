@@ -70,6 +70,14 @@ it('keeps favorites and chosen models in the database, bounded and apart from Pi
   expect(await chosenModels.read()).toEqual({ fixture: ['a'], other: [] });
 });
 
+it('falls back to the standard search engine for one this build doesn’t know', () => {
+  const read = (searchEngine: string) =>
+    readStoredSettings({ ...defaultSettings(), searchEngine }).searchEngine;
+
+  expect(read('brave')).toBe('brave');
+  expect(read('retired')).toBeUndefined();
+});
+
 it('drops sidebar views this build doesn’t know rather than refusing the settings', () => {
   expect(
     readStoredSettings({

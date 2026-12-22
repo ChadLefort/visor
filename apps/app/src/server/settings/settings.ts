@@ -1,5 +1,6 @@
 import { join, resolve } from 'node:path';
 
+import { SearchEngineIdSchema } from '@visor/shared/browser/search-engine';
 import { storedHomeCards } from '@visor/shared/home/home-cards';
 import { isRailEntry, isViewId } from '@visor/shared/navigation/views';
 import { isLoopbackHost } from '@visor/shared/network';
@@ -79,6 +80,8 @@ export const readStoredSettings = (input: unknown) => {
   if (Array.isArray(values.sidebarOff)) values.sidebarOff = values.sidebarOff.filter(isViewId);
 
   if (Array.isArray(values.homeCards)) values.homeCards = storedHomeCards(values.homeCards);
+
+  if (!z.safeParse(SearchEngineIdSchema, values.searchEngine).success) delete values.searchEngine;
 
   return parseSettings(values);
 };

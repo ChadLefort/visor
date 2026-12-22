@@ -1,0 +1,138 @@
+{
+  "typed": [
+    {
+      "name": "a host opens over https",
+      "typed": "example.com",
+      "address": "https://example.com"
+    },
+    {
+      "name": "a path and query stay",
+      "typed": "  docs.example.com/a?b=c#d ",
+      "address": "https://docs.example.com/a?b=c#d"
+    },
+    {
+      "name": "a whole address stays as typed",
+      "typed": "http://example.com/",
+      "address": "http://example.com/"
+    },
+    {
+      "name": "a host and port opens over http",
+      "typed": "localhost:3000/login?x=1",
+      "address": "http://localhost:3000/login?x=1"
+    },
+    {
+      "name": "an address and port opens over http",
+      "typed": "127.0.0.1:45000",
+      "address": "http://127.0.0.1:45000"
+    },
+    {
+      "name": "localhost alone is a server",
+      "typed": "Localhost",
+      "address": "http://Localhost"
+    },
+    {
+      "name": "a proxied server opens over http",
+      "typed": "web.proj-12.shop.localhost/cart",
+      "address": "http://web.proj-12.shop.localhost/cart"
+    },
+    {
+      "name": "a machine on the network opens over http",
+      "typed": "192.168.1.20",
+      "address": "http://192.168.1.20"
+    },
+    {
+      "name": "a word is searched",
+      "typed": "calculator",
+      "address": null
+    },
+    {
+      "name": "a number is searched",
+      "typed": "42",
+      "address": null
+    },
+    {
+      "name": "words are searched, even with a host in them",
+      "typed": "is example.com down",
+      "address": null
+    },
+    {
+      "name": "a name with no second part is searched",
+      "typed": "docs.",
+      "address": null
+    },
+    {
+      "name": "a file path is searched",
+      "typed": "src/main.ts",
+      "address": null
+    },
+    {
+      "name": "a page inside the browser is searched",
+      "typed": "about:blank",
+      "address": null
+    },
+    {
+      "name": "a script is searched",
+      "typed": "javascript:alert(1)",
+      "address": null
+    },
+    {
+      "name": "another scheme is searched",
+      "typed": "mailto:chell@example.com",
+      "address": null
+    },
+    {
+      "name": "http without a host is searched",
+      "typed": "http://",
+      "address": null
+    },
+    {
+      "name": "nothing typed opens nothing",
+      "typed": "   ",
+      "address": null
+    },
+    {
+      "name": "a port no machine has is searched",
+      "typed": "localhost:99999",
+      "address": null
+    }
+  ],
+  "searches": [
+    {
+      "engine": "duckduckgo",
+      "words": " chat gpt ",
+      "address": "https://duckduckgo.com/?q=chat%20gpt"
+    },
+    {
+      "engine": "google",
+      "words": "c++ & c#",
+      "address": "https://www.google.com/search?q=c%2B%2B%20%26%20c%23"
+    },
+    {
+      "engine": "bing",
+      "words": "50% off?",
+      "address": "https://www.bing.com/search?q=50%25%20off%3F"
+    },
+    {
+      "engine": "brave",
+      "words": "café $& a/b=c",
+      "address": "https://search.brave.com/search?q=caf%C3%A9%20%24%26%20a%2Fb%3Dc"
+    }
+  ],
+  "engines": [
+    {
+      "name": "the one chosen",
+      "saved": "brave",
+      "engine": "brave"
+    },
+    {
+      "name": "none chosen",
+      "saved": null,
+      "engine": "duckduckgo"
+    },
+    {
+      "name": "one this build does not know",
+      "saved": "altavista",
+      "engine": "duckduckgo"
+    }
+  ]
+}

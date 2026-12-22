@@ -61,7 +61,7 @@ struct BrowserAddress: View {
         query: activeQuery,
         topHit: ranked.topHit,
         localMatches: ranked.others,
-        searchEngineName: BrowserSearch.shared.name,
+        searchEngineName: engine.name,
         searchSuggestions: searchRows,
         highlightedID: highlightedID,
         width: barWidth,
@@ -84,6 +84,10 @@ struct BrowserAddress: View {
         suggestTask?.cancel()
         typed = tab.address?.absoluteString ?? ""
       }
+    }
+    .onChange(of: engine) {
+      remoteSuggestions = []
+      if editing { scheduleSuggestions(for: activeQuery) }
     }
     .onChange(of: activeQuery) { _, query in
       scheduleSuggestions(for: query)
@@ -390,7 +394,7 @@ struct BrowserAddress: View {
       return
     }
 
-    if let url = BrowserAddressFormatting.resolveInput(typed) {
+    if let url = BrowserAddressFormatting.resolveInput(typed, engine: engine) {
       tab.open(url)
       finishEditing()
     } else {
@@ -407,7 +411,7 @@ struct BrowserAddress: View {
         tab.open(url)
       }
     case .search(let query):
-      if let url = BrowserSearch.shared.url(for: query) {
+      if let url = engine.url(for: query) {
         tab.open(url)
       }
     }
@@ -422,6 +426,8 @@ struct BrowserAddress: View {
 
     DispatchQueue.main.async { BrowserFocus.follow(session.shown?.hosts, in: window) }
   }
+
+  private var engine: SearchEngine { app.dashboard?.searchEngine ?? .saved(nil) }
 
   private func scheduleSuggestions(for query: String) {
     suggestTask?.cancel()

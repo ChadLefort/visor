@@ -1,6 +1,7 @@
 import { afterEach, expect, setSystemTime, spyOn, test } from 'bun:test';
 
 import type { Harness } from '@earendil-works/pi-durable';
+import { DEFAULT_SEARCH_ENGINE } from '@visor/shared/browser/search-engine';
 import { RequestError } from '@visor/shared/responses';
 
 import { PaneRefusedError } from '~/server/link/pane';
@@ -31,6 +32,7 @@ const devServersOf = (listDevServers: (signal: AbortSignal) => Promise<DevServer
     engine: {} as Engine,
     tools: { desktopBrowsers: {} as DesktopBrowsers, panes: {} as ChatPanes },
     listDevServers,
+    searchEngine: async () => DEFAULT_SEARCH_ENGINE,
   }).devServers;
 
 test('panes polling close together share one look at the ports, and look again after it', async () => {
@@ -98,6 +100,7 @@ const relayedActions = (answer: (call: PaneCall) => unknown) => {
     harness: {} as Harness,
     engine: { conversationFor: async () => ({ id: 7 }) } as unknown as Engine,
     tools: { desktopBrowsers: noWindow, panes: createChatPanes(noWindow, panes) },
+    searchEngine: async () => DEFAULT_SEARCH_ENGINE,
   });
 
   return { actions, calls, signals, panes, own, release };
@@ -234,6 +237,7 @@ test('pickInBrowser forwards the requested tab and reports when that tab is not 
     harness: {} as Harness,
     engine: { conversationFor: async () => ({ id: 7 }) } as unknown as Engine,
     tools: { desktopBrowsers: own, panes: createChatPanes(own, panes) },
+    searchEngine: async () => DEFAULT_SEARCH_ENGINE,
   });
 
   await expect(

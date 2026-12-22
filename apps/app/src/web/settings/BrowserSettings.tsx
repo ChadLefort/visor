@@ -3,6 +3,7 @@ import { Input } from '@visor/ui/controls/controls';
 import type { FC } from 'react';
 import { FieldError, Label, TextField } from 'react-aria-components';
 
+import { SearchEngineSection } from '~/web/browser/search/SearchEngineSection';
 import { lendPaneLabel } from '~/web/browser/this-computer';
 import { HelpTip } from '~/web/settings/HelpTip';
 import { useOwnWindow } from '~/web/shared/desktop-bridge';
@@ -48,22 +49,25 @@ const LinkedPane: FC<SwitchProps> = (props) =>
   useOwnWindow() ? <LinkedPaneSwitch {...props} /> : null;
 
 export const BrowserSettings: FC<SettingsGroupProps> = ({ value, onChange, disabled }) => (
-  <fieldset className="settings-section">
-    <legend>Browser</legend>
-    <p className="settings-section-description">{ABOUT}</p>
-    <TextField
-      className="field"
-      name="chromeEndpoint"
-      data-setting-id="chromeEndpoint"
-      value={value.chromeEndpoint ?? ''}
-      onChange={(chromeEndpoint) => onChange({ chromeEndpoint: optionalText(chromeEndpoint) })}
-      isDisabled={disabled}
-      maxLength={MAX_SETTING_TEXT}
-    >
-      <ChromeLabel />
-      <Input />
-      <FieldError />
-    </TextField>
-    <LinkedPane value={value} disabled={disabled} />
-  </fieldset>
+  <>
+    <fieldset className="settings-section">
+      <legend>Browser</legend>
+      <p className="settings-section-description">{ABOUT}</p>
+      <TextField
+        className="field"
+        name="chromeEndpoint"
+        data-setting-id="chromeEndpoint"
+        value={value.chromeEndpoint ?? ''}
+        onChange={(chromeEndpoint) => onChange({ chromeEndpoint: optionalText(chromeEndpoint) })}
+        isDisabled={disabled}
+        maxLength={MAX_SETTING_TEXT}
+      >
+        <ChromeLabel />
+        <Input />
+        <FieldError />
+      </TextField>
+      <LinkedPane value={value} disabled={disabled} />
+    </fieldset>
+    <SearchEngineSection disabled={disabled} />
+  </>
 );

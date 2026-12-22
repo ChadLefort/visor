@@ -11,16 +11,57 @@ struct BrowserSuggestionsTests {
     #expect(BrowserAddressFormatting.compactHost(for: URL(string: "https://example.com:443/x")!) == "example.com")
   }
 
-  @Test func resolveInputDistinguishesDirectURLsAndSearches() {
-    #expect(BrowserAddressFormatting.resolveInput("chadlefort.com")?.absoluteString == "https://chadlefort.com")
-    #expect(BrowserAddressFormatting.resolveInput("localhost:3000")?.absoluteString == "http://localhost:3000")
-    #expect(BrowserAddressFormatting.resolveInput("http://127.0.0.1:45000")?.absoluteString == "http://127.0.0.1:45000")
+  private struct SearchCases: Decodable {
+    struct Typed: Decodable {
+      let name, typed: String
+      let address: String?
+    }
+    struct Search: Decodable { let engine, words, address: String }
+    struct Saved: Decodable {
+      let name: String
+      let saved: String?
+      let engine: String
+    }
+
+    let typed: [Typed]
+    let searches: [Search]
+    let engines: [Saved]
+  }
+
+  private let cases: SearchCases
+
+  init() throws {
+    cases = try sharedFixture("packages/shared/src/browser/search-engine.fixtures.json", as: SearchCases.self)
+  }
+
+  @Test func typedTextOpensAnAddressOrIsSearched() {
+    for typed in cases.typed {
+      #expect(BrowserAddressFormatting.directURL(typed.typed)?.absoluteString == typed.address, "\(typed.name)")
+    }
+
+    let google = SearchEngine.saved("google")
     #expect(
-      BrowserAddressFormatting.resolveInput("chat gpt")?.absoluteString
-        == "https://duckduckgo.com/?q=chat%20gpt")
+      BrowserAddressFormatting.resolveInput("localhost:3000", engine: google)?.absoluteString
+        == "http://localhost:3000")
     #expect(
-      BrowserAddressFormatting.resolveInput("calculator")?.absoluteString
-        == "https://duckduckgo.com/?q=calculator")
+      BrowserAddressFormatting.resolveInput("portal gun", engine: google)?.absoluteString
+        == "https://www.google.com/search?q=portal%20gun")
+  }
+
+  @Test func eachEngineEscapesTheWords() {
+    for search in cases.searches {
+      #expect(SearchEngine.saved(search.engine).url(for: search.words)?.absoluteString == search.address)
+    }
+  }
+
+  @Test func theDashboardNamesTheEngineChosen() throws {
+    for engine in cases.engines {
+      let saved = engine.saved.map { "\"\($0)\"" } ?? "null"
+      let sent = #"{"tickets":[],"archivedCount":0,"browser":{"searchEngine":\#(saved)}}"#
+      let dashboard = try JSONDecoder().decode(Dashboard.self, from: Data(sent.utf8))
+
+      #expect(dashboard.searchEngine.id == engine.engine, "\(engine.name)")
+    }
   }
 
   @Test func splitPrefixPreservesTypedPrefixCaseInsensitively() {
