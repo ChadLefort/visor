@@ -105,21 +105,21 @@ it('uses the real SDK catalog with zero helper, network, or Pi-file effects, inc
   expect(existsSync(join(agentDir, 'settings.json.lock'))).toBe(false);
 });
 
+const standIn = (id: string) => ({
+  id,
+  name: `${id} (Claude Code)`,
+  provider: 'claude-code',
+  api: 'claude-code-stream-json',
+  baseUrl: 'process://claude-code',
+  input: ['text'],
+  cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+  reasoning: true,
+  contextWindow: 200_000,
+  maxTokens: 64_000,
+});
+
 it('gives a Claude Code model saved with made-up numbers the size and price Pi knows', async () => {
   const agentDir = mkdtempSync(join(tmpdir(), 'visor-models-store-'));
-
-  const standIn = (id: string) => ({
-    id,
-    name: `${id} (Claude Code)`,
-    provider: 'claude-code',
-    api: 'claude-code-stream-json',
-    baseUrl: 'process://claude-code',
-    input: ['text'],
-    cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-    reasoning: true,
-    contextWindow: 200_000,
-    maxTokens: 64_000,
-  });
 
   try {
     writeFileSync(
@@ -145,6 +145,48 @@ it('gives a Claude Code model saved with made-up numbers the size and price Pi k
   } finally {
     rmSync(agentDir, { recursive: true, force: true });
   }
+});
+
+it("keeps a Claude Code model's real size after its first request loads Pi's own runtime", async () => {
+  const home = await childHome('visor-sizes-');
+  const agentDir = join(home, '.pi/agent');
+
+  mkdirSync(agentDir, { recursive: true });
+  writeFileSync(
+    join(agentDir, 'models-store.json'),
+    JSON.stringify({ 'claude-code': { models: [standIn('claude-opus-5-6')] } }),
+    { mode: 0o600 },
+  );
+
+  const result = await child(
+    home,
+    `
+    import { createProvider } from '@earendil-works/pi-ai';
+    import { fauxProvider, fauxAssistantMessage } from '@earendil-works/pi-ai/providers/faux';
+    import { createDiscoveryRuntime } from ${JSON.stringify(discoveryUrl)};
+    const models = await createDiscoveryRuntime();
+    const api = 'claude-code-stream-json';
+    const faux = fauxProvider({provider:'claude-code',api,models:[{id:'claude-opus-5-6'}],tokensPerSecond:Infinity});
+    faux.setResponses([fauxAssistantMessage('fixture reply')]);
+    const { stream, streamSimple } = faux.provider;
+    models.registerNativeProvider(createProvider({
+      id:'claude-code',
+      auth:{apiKey:{name:'Fixture',resolve:async() => ({auth:{apiKey:'fixture'}})}},
+      models:[],
+      fetchModels:async() => [],
+      api:{stream,streamSimple},
+    }));
+    await models.refresh();
+    const model = () => models.getModel('claude-code','claude-opus-5-6');
+    const before = model()?.contextWindow;
+    const reply = await models.completeSimple(model(),{messages:[{role:'user',content:'hi',timestamp:0}]});
+    await new Promise((resolve) => setImmediate(resolve));
+    console.log(JSON.stringify({before,after:model()?.contextWindow,stop:reply.stopReason}));
+  `,
+  );
+
+  expect(result.stderr).toBe('');
+  expect(JSON.parse(result.stdout)).toEqual({ before: 1_000_000, after: 1_000_000, stop: 'stop' });
 });
 
 it('defers writable and helper-resolving SDK auth until a real scripted model request', async () => {

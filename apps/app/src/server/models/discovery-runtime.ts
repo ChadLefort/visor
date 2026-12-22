@@ -30,7 +30,12 @@ const requestRuntime = (state: RequestRuntime, options?: { signal?: AbortSignal 
   // Settings and catalog reads never construct the SDK's writable auth store.
   state.runtime ??= import('@earendil-works/pi-coding-agent')
     .then(({ ModelRuntime }) =>
-      ModelRuntime.create({ allowModelNetwork: false, refreshOnCreate: false }),
+      ModelRuntime.create({
+        // oxlint-disable-next-line visor/comments -- a Pi provider keeps the models of the runtime that loaded its catalog last
+        modelsStore: createDiscoveryModelsStore(),
+        allowModelNetwork: false,
+        refreshOnCreate: false,
+      }),
     )
     .then((runtime) => {
       for (const provider of state.providers.values()) runtime.registerNativeProvider(provider);
