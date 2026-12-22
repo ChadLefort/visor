@@ -58,7 +58,7 @@ extension View {
     return padding(.vertical, alert ? Space.sm : Space.xs)
       .padding(.horizontal, Space.md)
       .background(Palette.red.opacity(alert ? 0.06 : 0), in: shape)
-      .controlGlass(in: shape)
+      .paperGlass(Palette.panel, in: shape)
       .overlay { if alert { shape.strokeBorder(Palette.red.opacity(0.35)) } }
   }
 
@@ -67,7 +67,7 @@ extension View {
   }
 
   func composerCard() -> some View {
-    controlGlass(in: RoundedRectangle(cornerRadius: ComposerLook.radius, style: .continuous))
+    paperGlass(Palette.panel, in: RoundedRectangle(cornerRadius: ComposerLook.radius, style: .continuous))
       .coordinateSpace(.named(ComposerChipLift.space))
   }
 

@@ -39,15 +39,13 @@ struct StatusChips: View {
       .accessibilityLabel(agent.context?.percent.map { "Context \(Int($0))% used" } ?? "Context unknown")
       .contextPopover(isPresented: shows(.context), agent: agent)
 
-      if let usage = agent.providerUsage, usage.available {
-        let percent = usage.primary?.percentage
-
+      if let usage = agent.providerUsage, UsageChipLabel.shows(usage) {
         Button {
           sheet = .usage
         } label: {
-          FullnessChip(percent: percent, color: RingChip.usage(percent), open: sheet == .usage)
+          UsageChipLabel(usage: usage, open: sheet == .usage)
         }
-        .accessibilityLabel(percent.map { "Usage \(Int($0))%" } ?? "Usage unavailable")
+        .accessibilityLabel(usage.spoken)
         .chipPopover(isPresented: shows(.usage)) { UsageSheet(usage: agent.providerUsage).failureAlert() }
       }
     }

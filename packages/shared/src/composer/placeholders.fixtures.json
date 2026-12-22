@@ -1,0 +1,132 @@
+{
+  "newChat": [
+    {
+      "hour": 14,
+      "project": null,
+      "roll": 0,
+      "text": "What are you working on today?"
+    },
+    {
+      "hour": 14,
+      "project": null,
+      "roll": 0.4,
+      "text": "Let’s hear it."
+    },
+    {
+      "hour": 14,
+      "project": null,
+      "roll": 0.74,
+      "text": "Point me at something."
+    },
+    {
+      "hour": 14,
+      "project": null,
+      "roll": 0.75,
+      "text": "There will be cake later."
+    },
+    {
+      "hour": 14,
+      "project": null,
+      "roll": 0.99,
+      "text": "Ready for testing..."
+    },
+    {
+      "hour": 14,
+      "project": null,
+      "roll": 1,
+      "text": "Ready for testing..."
+    },
+    {
+      "hour": 8,
+      "project": null,
+      "roll": 0.74,
+      "text": "First thing on the list?"
+    },
+    {
+      "hour": 6,
+      "project": null,
+      "roll": 0.74,
+      "text": "First thing on the list?"
+    },
+    {
+      "hour": 2,
+      "project": null,
+      "roll": 0.74,
+      "text": "Late-night rabbit hole?"
+    },
+    {
+      "hour": 2,
+      "project": null,
+      "roll": 0.7,
+      "text": "One last thing?"
+    },
+    {
+      "hour": 2,
+      "project": null,
+      "roll": 0.8,
+      "text": "There will be cake later."
+    },
+    {
+      "hour": 20,
+      "project": null,
+      "roll": 0.74,
+      "text": "Point me at something."
+    },
+    {
+      "hour": 14,
+      "project": "visor",
+      "roll": 0,
+      "text": "What should change in visor?"
+    },
+    {
+      "hour": 14,
+      "project": "visor",
+      "roll": 0.5,
+      "text": "What are we shipping in visor?"
+    },
+    {
+      "hour": 8,
+      "project": "visor",
+      "roll": 0.74,
+      "text": "Take a look at visor..."
+    },
+    {
+      "hour": 14,
+      "project": "visor",
+      "roll": 0.76,
+      "text": "What broke in visor this time?"
+    },
+    {
+      "hour": 14,
+      "project": "test-chambers",
+      "roll": 0.95,
+      "text": "Let’s see what test-chambers did now."
+    }
+  ],
+  "reply": [
+    {
+      "roll": 0,
+      "text": "Reply to Visor..."
+    },
+    {
+      "roll": 0.3,
+      "text": "Tell Visor what you think..."
+    },
+    {
+      "roll": 0.74,
+      "text": "What should change?"
+    },
+    {
+      "roll": 0.75,
+      "text": "Noted. What’s next?"
+    },
+    {
+      "roll": 0.9,
+      "text": "Proceed."
+    },
+    {
+      "roll": 0.99,
+      "text": "Ready for the next step..."
+    }
+  ]
+}

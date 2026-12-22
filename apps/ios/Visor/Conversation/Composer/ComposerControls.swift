@@ -406,10 +406,16 @@ struct ComposerChips<Content: View>: View {
 
   var body: some View {
     #if os(macOS)
-      ScrollView(.horizontal, showsIndicators: false) {
+      ViewThatFits(in: .horizontal) {
         HStack(spacing: 6) { content() }.padding(.horizontal, 2)
+
+        ScrollView(.horizontal, showsIndicators: false) {
+          HStack(spacing: 6) { content() }.padding(.horizontal, 2)
+        }
+        .scrollEdgeFades(.horizontal)
+        .environment(\.composerChipsNarrow, true)
       }
-      .scrollEdgeFades(.horizontal)
+      .frame(maxWidth: .infinity, alignment: .leading)
     #else
       ScrollView(.horizontal, showsIndicators: false) {
         HStack(spacing: 6) { content() }.padding(.horizontal, 2)

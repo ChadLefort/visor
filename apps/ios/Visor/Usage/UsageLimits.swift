@@ -16,19 +16,6 @@ struct UsageNotice {
   let problem: Bool
 }
 
-extension ProviderUsage.ErrorReason {
-  var phrase: String? {
-    switch self {
-    case .network: "the provider couldn't be reached"
-    case .timeout: "the provider took too long to answer"
-    case .rateLimited: "the provider is limiting reads for now"
-    case .providerError: "the provider answered with an error"
-    case .needsCli: "install or update the provider's CLI to see it"
-    case .unknown: nil
-    }
-  }
-}
-
 extension ProviderUsage {
   var isSignedIn: Bool { reason != "account-not-configured" }
 
@@ -37,6 +24,12 @@ extension ProviderUsage {
   var shownOnUsage: Bool { providerId != nil && isSignedIn && !isFirstRead && (account != nil || state == "error") }
 
   var isStale: Bool { state != "loading" && (stale == true || account?.stale == true) }
+
+  var spoken: String {
+    let meters = (meters ?? []).map { "\($0.label): \(UsagePercent.text($0.percentage)) used" }
+
+    return "Account limits: \(meters.isEmpty ? summary : meters.joined(separator: ", "))"
+  }
 
   func staleNotice(now: Date) -> String? {
     guard isStale else { return nil }
@@ -57,40 +50,26 @@ extension ProviderUsage {
 
     guard let account else {
       return state == "error"
-        ? UsageNotice(text: "Couldn't refresh usage. Visor tries again in a few minutes.", problem: true) : nil
+        ? UsageNotice(text: UsageReadingWords.shared.refreshFailed, problem: true) : nil
     }
 
-    if account.needsSignIn { return UsageNotice(text: "Sign in again to read this account's usage.", problem: true) }
+    if account.needsSignIn { return UsageNotice(text: UsageReadingWords.shared.signIn, problem: true) }
 
     if account.status == "error" {
-      let text =
-        account.errorReason?.phrase.map { "Usage unavailable for now: \($0)." }
-        ?? "Usage unavailable for this account."
+      let text = UsageReadingWords.shared.failed(account.errorReason?.phrase)
 
       return UsageNotice(text: text, problem: true)
     }
 
-    if account.status == "not-configured" { return UsageNotice(text: "No account configured.", problem: false) }
+    if account.status == "not-configured" {
+      return UsageNotice(text: UsageReadingWords.shared.notConfigured, problem: false)
+    }
 
     if account.status == "success" && !UsageAccounts.reports(account) {
-      return UsageNotice(text: "No limits reported.", problem: false)
+      return UsageNotice(text: UsageReadingWords.shared.noLimits, problem: false)
     }
 
     return nil
-  }
-
-  private var unavailableText: String {
-    switch reason {
-    case "provider-not-selected": "No provider selected."
-    case "unsupported-provider": "Account limits are unavailable for this provider."
-    case "adapter-not-configured": "This build of Visor reads no account usage."
-    case "account-not-configured": "No account configured for this provider."
-    case "no-limits-reported": "No usage percentages reported."
-    case "closed": "Usage reader restarting. Try again shortly."
-    case "cli-outdated":
-      "The visor \(cliPath.map { "at \($0)" } ?? "that reads usage") is older than this Visor. Rebuild it."
-    default: "Account usage is unavailable for this provider."
-    }
   }
 }
 
@@ -108,7 +87,7 @@ extension ProviderUsage.Account {
   }
 }
 
-extension ProviderUsage.Limit.Window {
+extension ProviderUsage.Window {
   var symbol: String {
     switch self {
     case .clock: "clock"

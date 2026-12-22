@@ -606,6 +606,8 @@ public struct ProviderUsage: Decodable, Sendable, Hashable {
 
   public struct Meter: Decodable, Sendable, Hashable {
     public let label: String
+    public let kind: String?
+    public let windowMinutes: Int?
     public let percentage: Double
   }
 
@@ -618,6 +620,7 @@ public struct ProviderUsage: Decodable, Sendable, Hashable {
   public let stale: Bool?
   /// None from a Visor too old to say.
   public let primary: Meter?
+  public let meters: [Meter]?
 
   public var available: Bool { state != "unavailable" }
 

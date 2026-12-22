@@ -5935,6 +5935,50 @@
   "usagePoll": {
     "loadingMs": 2000
   },
+  "usageWindows": {
+    "dayMinutes": 1440,
+    "credits": [
+      "extra",
+      "credits"
+    ]
+  },
+  "usageWords": {
+    "summary": {
+      "ready": "Limits",
+      "loading": "Limits loading",
+      "error": "Limits error",
+      "unavailable": "Limits unavailable"
+    },
+    "unread": "Account usage is unavailable.",
+    "unavailable": {
+      "provider-not-selected": "No provider selected.",
+      "unsupported-provider": "Account limits are unavailable for this provider.",
+      "adapter-not-configured": "This build of Visor reads no account usage.",
+      "account-not-configured": "No account configured for this provider.",
+      "no-limits-reported": "No usage percentages reported.",
+      "closed": "Usage reader restarting. Try again shortly.",
+      "cli-outdated": "The visor {cli} is older than this Visor. Rebuild it."
+    },
+    "unexplained": "Account usage is unavailable for this provider.",
+    "cli": {
+      "at": "at {path}",
+      "unknown": "that reads usage"
+    },
+    "loading": "Loading usage…",
+    "refreshFailed": "Couldn’t refresh usage. Visor tries again in a few minutes.",
+    "signIn": "Sign in again to read this account’s usage.",
+    "failedFor": "Usage unavailable for now: {reason}.",
+    "failed": "Usage unavailable for this account.",
+    "notConfigured": "No account configured.",
+    "noLimits": "No limits reported.",
+    "reasons": {
+      "network": "the provider couldn’t be reached",
+      "timeout": "the provider took too long to answer",
+      "rate-limited": "the provider is limiting reads for now",
+      "provider-error": "the provider answered with an error",
+      "needs-cli": "install or update the provider’s CLI to see it"
+    }
+  },
   "usageHistory": {
     "ranges": [
       "7d",
@@ -6806,12 +6850,32 @@
         "sha256": "c6138d6d58ecc8322097e0f987c32f1be8bb0a18532a3f88f734d1bbf9c41e5d"
       }
     ],
+    "installPollMs": 2000,
     "bars": 13,
     "levelFloor": 0.08,
     "turn": {
       "pauseSeconds": 1.3,
       "maxSeconds": 25
     }
+  },
+  "speechWords": {
+    "about": "Dictate into any message with the mic or the dictation key, or send Visor a voice message on Discord, where it answers out loud.",
+    "voice": "Visor speaks as",
+    "voiceDownload": "Downloads the first time Visor speaks as {name}",
+    "dictation": "Dictation model",
+    "models": {
+      "downloaded": "Downloaded",
+      "downloading": "Downloading…",
+      "missing": "Downloads the first time you dictate"
+    },
+    "listen": "Listen on Visor's replies",
+    "listenAbout": {
+      "everywhere": "In every conversation, replies get a Listen button and a voice message gets a spoken reply.",
+      "command": "/voice",
+      "here": "puts one conversation in voice mode: it listens, sends when you pause and reads each reply aloud."
+    },
+    "setup": "Finish setting up speech",
+    "setupAbout": "Whisper hears voice messages and Piper speaks, both on this Mac. Still missing:"
   },
   "rail": {
     "views": [
@@ -9974,6 +10038,97 @@
         "plain": "Back at it?"
       }
     ]
+  },
+  "placeholders": {
+    "newChat": {
+      "everyday": [
+        "What are you working on today?",
+        "What’s on your mind?",
+        "Where should we start?",
+        "What should we build?",
+        "What you got cooking?",
+        "Ready to lock in?",
+        "What’s up?",
+        "What’s the plan?",
+        "Where were we?",
+        "What’s the move?",
+        "Need a hand?",
+        "What are we shipping?",
+        "Let’s hear it.",
+        "What’s bugging you?",
+        "Anything on deck?",
+        "Ask anything...",
+        "What do you need?",
+        "What are we tackling?",
+        "What are we looking into?",
+        "Drop a link, ticket, or idea...",
+        "What needs fixing?",
+        "Think something through...",
+        "Point me at something."
+      ],
+      "mascot": [
+        "There will be cake later.",
+        "For science.",
+        "Direct the core...",
+        "Ready for testing..."
+      ]
+    },
+    "newChatAt": {
+      "earlyMorning": [
+        "First thing on the list?"
+      ],
+      "morning": [
+        "First thing on the list?"
+      ],
+      "afternoon": [],
+      "evening": [],
+      "lateNight": [
+        "One last thing?",
+        "Late-night rabbit hole?"
+      ]
+    },
+    "newProjectChat": {
+      "everyday": [
+        "What should change in {project}?",
+        "What’s next for {project}?",
+        "Anything in {project} need a look?",
+        "Back in {project}?",
+        "What’s up in {project}?",
+        "What’s broken in {project}?",
+        "What are we building in {project}?",
+        "What are we shipping in {project}?",
+        "What needs fixing in {project}?",
+        "Where are we digging into {project}?",
+        "Take a look at {project}..."
+      ],
+      "mascot": [
+        "What broke in {project} this time?",
+        "What’s misbehaving in {project}?",
+        "Anything on fire in {project}?",
+        "Let’s see what {project} did now."
+      ]
+    },
+    "reply": {
+      "everyday": [
+        "Reply to Visor...",
+        "What’s next?",
+        "Anything else?",
+        "Ask a follow-up...",
+        "Tell Visor what you think...",
+        "Go on...",
+        "Say more...",
+        "Keep going...",
+        "Steer or follow up...",
+        "Add more context...",
+        "Anything to tweak?",
+        "What should change?"
+      ],
+      "mascot": [
+        "Noted. What’s next?",
+        "Proceed.",
+        "Ready for the next step..."
+      ]
+    }
   },
   "homeCards": {
     "needs": {

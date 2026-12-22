@@ -33,6 +33,7 @@ export const DICTATION = {
       sha256: 'c6138d6d58ecc8322097e0f987c32f1be8bb0a18532a3f88f734d1bbf9c41e5d',
     },
   ],
+  installPollMs: 2000,
   bars: 13,
   levelFloor: 0.08,
   turn: { pauseSeconds: 1.3, maxSeconds: 25 },
@@ -40,6 +41,7 @@ export const DICTATION = {
   revision: string;
   defaultModel: DictationModelId;
   models: readonly { id: DictationModelId; [field: string]: string }[];
+  installPollMs: number;
   bars: number;
   levelFloor: number;
   turn: { pauseSeconds: number; maxSeconds: number };

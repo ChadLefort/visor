@@ -1,5 +1,6 @@
 import { DICTATION } from '@visor/shared/speech/dictation';
 import type { DictationModelId } from '@visor/shared/speech/dictation';
+import { SPEECH_WORDS } from '@visor/shared/speech/speech';
 import type { SpeechStatus, VoiceId, VoiceInfo } from '@visor/shared/speech/speech';
 import { errorText } from '@visor/ui/api';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
@@ -66,7 +67,7 @@ const VoicePicker: FC<VoicePickerProps> = ({ voices, value, onChange, disabled }
     }}
     isDisabled={disabled}
   >
-    <Label>Visor speaks as</Label>
+    <Label>{SPEECH_WORDS.voice}</Label>
     <Button className="select-trigger">
       <SelectValue />
       <ChevronDown size={16} aria-hidden="true" />
@@ -105,7 +106,7 @@ const VoiceCard: FC<{ status: SpeechStatus }> = ({ status }) => {
         <span>{voice.description}</span>
         {!voice.installed && (
           <span className="voice-download">
-            Downloads the first time Visor speaks as {voice.name}
+            {SPEECH_WORDS.voiceDownload.replace('{name}', () => voice.name)}
           </span>
         )}
       </div>
@@ -131,12 +132,6 @@ const modelState = (status: SpeechStatus, id: DictationModelId) => {
   return status.dictation.installing.includes(id) ? 'downloading' : 'missing';
 };
 
-const MODEL_STATES = {
-  downloaded: 'Downloaded',
-  downloading: 'Downloading…',
-  missing: 'Downloads the first time you dictate',
-} as const;
-
 const DictationCard: FC<{ status: SpeechStatus }> = ({ status }) => {
   const save = useSaveDictation();
   const download = useDownloadDictation();
@@ -159,7 +154,7 @@ const DictationCard: FC<{ status: SpeechStatus }> = ({ status }) => {
           }}
           isDisabled={unavailable}
         >
-          <Label>Dictation model</Label>
+          <Label>{SPEECH_WORDS.dictation}</Label>
           <Button className="select-trigger">
             <SelectValue />
             <ChevronDown size={16} aria-hidden="true" />
@@ -175,7 +170,7 @@ const DictationCard: FC<{ status: SpeechStatus }> = ({ status }) => {
           </Popover>
         </Select>
         <span>{model.detail}</span>
-        <span className="voice-download">{MODEL_STATES[modelState(status, model.id)]}</span>
+        <span className="voice-download">{SPEECH_WORDS.models[modelState(status, model.id)]}</span>
         {download.error && <ErrorNotice>{errorText(download.error)}</ErrorNotice>}
       </div>
       {modelState(status, model.id) === 'missing' && (
@@ -193,11 +188,10 @@ const DictationCard: FC<{ status: SpeechStatus }> = ({ status }) => {
 
 const ListenLabel: FC = () => (
   <span className="voice-fast-label">
-    <strong>Listen on Visor's replies</strong>
+    <strong>{SPEECH_WORDS.listen}</strong>
     <span>
-      In every conversation, replies get a Listen button and a voice message gets a spoken reply.{' '}
-      <code>/voice</code> puts one conversation in voice mode: it listens, sends when you pause and
-      reads each reply aloud.
+      {SPEECH_WORDS.listenAbout.everywhere} <code>{SPEECH_WORDS.listenAbout.command}</code>{' '}
+      {SPEECH_WORDS.listenAbout.here}
     </span>
   </span>
 );
@@ -229,10 +223,8 @@ const SpeechSetup: FC<{ status: SpeechStatus }> = ({ status }) => {
 
   return (
     <div className="bot-card voice-setup">
-      <h3>Finish setting up speech</h3>
-      <p className="bot-muted">
-        Whisper hears voice messages and Piper speaks, both on this Mac. Still missing:
-      </p>
+      <h3>{SPEECH_WORDS.setup}</h3>
+      <p className="bot-muted">{SPEECH_WORDS.setupAbout}</p>
       <ul>
         {status.missing.map((item) => (
           <li key={item}>
@@ -252,7 +244,7 @@ const VoiceSkeleton: FC = () => {
       <div className="bot-card voice-option" {...skeleton('Loading voices')}>
         <div className="voice-about">
           <div className="field voice-picker">
-            <span className="field-label">Visor speaks as</span>
+            <span className="field-label">{SPEECH_WORDS.voice}</span>
             <Bone height="var(--control-height)" className="bone-field" />
           </div>
           <span className="skeleton-stack">
@@ -269,7 +261,7 @@ const VoiceSkeleton: FC = () => {
       <div className="bot-card voice-option" aria-hidden="true" data-skeleton>
         <div className="voice-about">
           <div className="field voice-picker">
-            <span className="field-label">Dictation model</span>
+            <span className="field-label">{SPEECH_WORDS.dictation}</span>
             <Bone height="var(--control-height)" className="bone-field" />
           </div>
           <Bone width="40%" />
@@ -290,7 +282,7 @@ const VoiceSkeleton: FC = () => {
           data-skeleton
           style={{ blockSize: setup }}
         >
-          <h3>Finish setting up speech</h3>
+          <h3>{SPEECH_WORDS.setup}</h3>
           <span className="skeleton-stack">
             <Bone width="80%" />
             <Bone width="40%" />
@@ -312,10 +304,7 @@ export const VoicePanel: FC = () => {
       <header className="bot-panel-heading">
         <div>
           <h2 id="voice-title">Voice</h2>
-          <p>
-            Dictate into any message with the mic or the dictation key, or send Visor a voice
-            message on Discord, where it answers out loud.
-          </p>
+          <p>{SPEECH_WORDS.about}</p>
         </div>
       </header>
       {speech.error && <ErrorNotice>{errorText(speech.error)}</ErrorNotice>}

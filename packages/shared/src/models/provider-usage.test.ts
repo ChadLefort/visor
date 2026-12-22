@@ -3,6 +3,7 @@ import { expect, it } from 'bun:test';
 import {
   limitToWatch,
   mostUsedFirst,
+  narrowMeter,
   providerUsageSnapshot,
   selectModelUsage,
   usageWindowKind,
@@ -54,6 +55,27 @@ it("shows the first three windows with a share, leaving a model's own for the de
 
   expect(meters.map(({ label }) => label)).toEqual(['5-hour limit', 'Weekly limit', 'Extra usage']);
   expect(primary?.label).toBe('Weekly limit');
+});
+
+const session = (percentage: number) => ({
+  ...limit('5-hour limit', percentage),
+  windowMinutes: 300,
+});
+
+it('keeps the session meter when narrow, until another limit nears its end', () => {
+  expect(narrowMeter(snapshot([session(12), limit('Weekly limit', 40)]))?.label).toBe(
+    '5-hour limit',
+  );
+  expect(narrowMeter(snapshot([session(12), limit('Weekly limit', 87)]))?.label).toBe(
+    'Weekly limit',
+  );
+});
+
+it('keeps the fullest meter when narrow and there is no session', () => {
+  const usage = snapshot([limit('Weekly limit', 12), limit('Monthly limit', 40)]);
+
+  expect(narrowMeter(usage)?.label).toBe('Monthly limit');
+  expect(narrowMeter(snapshot([]))).toBeUndefined();
 });
 
 it('has no meters or ring for an account that reported none', () => {

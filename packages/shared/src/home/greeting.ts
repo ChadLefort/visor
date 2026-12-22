@@ -61,7 +61,7 @@ export const GREETINGS = {
   ],
 } as const;
 
-type TimeSlot = keyof typeof GREETINGS.timeOfDay;
+export type TimeSlot = keyof typeof GREETINGS.timeOfDay;
 
 export const timeSlot = (hour: number): TimeSlot => {
   const { earlyMorning, morning, afternoon, evening } = GREETINGS.hours;
@@ -81,13 +81,13 @@ const weekdayTemplates = (weekday: number): readonly GreetingTemplate[] => {
   return key ? GREETINGS.weekdays[key] : [];
 };
 
-const pickAt = (options: readonly GreetingTemplate[], fraction: number) => {
+export const pickAt = <Option>(options: readonly Option[], fraction: number) => {
   const index = Math.min(options.length - 1, Math.max(0, Math.floor(fraction * options.length)));
 
   return options[index] ?? options[0];
 };
 
-const clampRoll = (roll: number) => (roll < 0 ? 0 : roll >= 1 ? 1 - Number.EPSILON : roll);
+export const clampRoll = (roll: number) => (roll < 0 ? 0 : roll >= 1 ? 1 - Number.EPSILON : roll);
 
 export type GreetingInput = {
   hour: number;
@@ -100,7 +100,9 @@ const pickTemplate = (hour: number, weekday: number, roll: number) => {
   const r = clampRoll(roll);
   const { casual, mascot } = GREETINGS.thresholds;
 
-  if (r < casual) return pickAt(GREETINGS.timeOfDay[timeSlot(hour)], r / casual);
+  if (r < casual) {
+    return pickAt<GreetingTemplate>(GREETINGS.timeOfDay[timeSlot(hour)], r / casual);
+  }
 
   if (r < mascot) {
     const pool = [...GREETINGS.casual, ...weekdayTemplates(weekday)];

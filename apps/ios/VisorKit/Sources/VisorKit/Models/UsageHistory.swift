@@ -107,16 +107,66 @@ extension UsageLabels {
   }
 }
 
-extension ProviderUsage.Limit {
+extension ProviderUsage {
   public enum Window: Sendable {
     case clock, calendar, credits, gauge
+
+    init(kind: String?, minutes: Int?) {
+      let rules = Contract.shared.usageWindows
+
+      if let minutes {
+        self = minutes < rules.dayMinutes ? .clock : .calendar
+      } else {
+        self = kind.map(rules.credits.contains) == true ? .credits : .gauge
+      }
+    }
   }
 
-  public var window: Window {
-    if let windowMinutes { return windowMinutes < 24 * 60 ? .clock : .calendar }
-
-    return kind == "extra" || kind == "credits" ? .credits : .gauge
+  struct WindowRules: Decodable, Sendable {
+    let dayMinutes: Int
+    let credits: [String]
   }
+
+  public var narrowMeter: Meter? {
+    let meters = meters ?? []
+    let fullest = meters.first { $0.label == primary?.label } ?? meters.first
+
+    if let primary, primary.percentage > FullnessLevels.usage.near { return fullest }
+
+    return meters.first { $0.window == .clock } ?? fullest
+  }
+
+  public var summary: String {
+    let words = UsageReadingWords.shared.summary
+
+    if state == "ready", account == nil { return words["unavailable"] ?? "" }
+
+    let summary = words[state] ?? words["unavailable"] ?? ""
+
+    return state == "ready" && stale == true ? "\(summary) · stale" : summary
+  }
+
+  public var unavailableText: String {
+    let words = UsageReadingWords.shared
+
+    guard let text = reason.flatMap({ words.unavailable[$0] }) else { return words.unexplained }
+
+    let cli = cliPath.map { words.cli.at.replacing("{path}", with: $0) } ?? words.cli.unknown
+
+    return text.replacing("{cli}", with: cli)
+  }
+}
+
+extension ProviderUsage.Meter {
+  public var window: ProviderUsage.Window { ProviderUsage.Window(kind: kind, minutes: windowMinutes) }
+}
+
+extension ProviderUsage.ErrorReason {
+  public var phrase: String? { UsageReadingWords.shared.reasons[rawValue] }
+}
+
+extension ProviderUsage.Limit {
+  public var window: ProviderUsage.Window { ProviderUsage.Window(kind: kind, minutes: windowMinutes) }
 
   public func fullAt(_ now: Date) -> Date? {
     guard let percentage, percentage > 0, percentage < 100, let windowMinutes,

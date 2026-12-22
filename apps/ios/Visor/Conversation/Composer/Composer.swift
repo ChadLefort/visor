@@ -22,6 +22,8 @@ struct Composer: View {
   var blurRequest = 0
   @State private var macFocused = false
   @State private var focusRequest = 0
+  @State private var line = ComposerPlaceholder.reply()
+  @Environment(\.greetingDate) private var greetingDate
   @State private var shellMode: ShellComposerMode?
   @State private var shellRetry: ShellCommandRetry?
   @State private var sendingShell = false
@@ -395,11 +397,7 @@ struct Composer: View {
   private var placeholder: String {
     if let shellMode { return shellMode.placeholder }
 
-    guard let ticket = model.ticket else { return "Message" }
-
-    if ticket.isChat { return model.working ? "Reply to steer Visor" : "Reply to Visor" }
-
-    return model.working ? "Reply to steer \(ticket.stageName)" : "Reply about \(ticket.stageName)"
+    return greetingDate == nil ? line : ComposerPlaceholder.reply(roll: 0)
   }
 }
 

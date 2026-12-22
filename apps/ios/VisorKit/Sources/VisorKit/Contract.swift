@@ -34,6 +34,8 @@ struct Contract: Decodable, Sendable {
   let heartbeat: HeartbeatLimits
   let levels: Levels
   let usagePoll: UsagePollRules
+  let usageWindows: ProviderUsage.WindowRules
+  let usageWords: UsageReadingWords
   let usageHistory: UsageRange.Rules
   let visorService: String
   let visorTitle: String
@@ -63,12 +65,14 @@ struct Contract: Decodable, Sendable {
   let checkStates: [String: GithubCheckState.Words]
   let voiceMarker: String
   let dictation: DictationRules
+  let speechWords: SpeechWords
   let rail: RailContract
   let keys: KeysContract
   let weatherWords: [String: String]
   let search: SearchRules
   let snooze: SnoozeRules
   let greetings: GreetingRules
+  let placeholders: PlaceholderRules
   let homeCards: [String: HomeCard.Kind.Label]
   let home: HomeGrid.Rules
   let typing: TypingPace

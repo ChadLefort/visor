@@ -494,12 +494,8 @@
   }
 }
 
-/* Narrow, only the session limit shows, or the fullest when there's none or one is near its end;
-   the popover lists them all. */
 @container (max-width: 480px) {
-  .runtime-quota:not([data-warning]):has([data-session]) .limits-meter-item:not([data-session]),
-  .runtime-quota:is([data-warning], :not(:has([data-session])))
-    .limits-meter-item:not([data-peak]) {
+  .runtime-quota .limits-meter-item:not([data-kept]) {
     display: none;
   }
 }

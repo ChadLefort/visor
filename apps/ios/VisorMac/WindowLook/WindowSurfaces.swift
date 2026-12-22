@@ -8,7 +8,11 @@ extension View {
   }
 
   func controlGlass(in shape: some Shape, tint: Color? = nil, interactive: Bool = true) -> some View {
-    modifier(ControlGlass(shape: shape, tint: tint, interactive: interactive))
+    modifier(ControlGlass(shape: shape, tint: tint, paper: nil, interactive: interactive))
+  }
+
+  func paperGlass(_ paper: Color, in shape: some Shape) -> some View {
+    modifier(ControlGlass(shape: shape, tint: nil, paper: paper, interactive: true))
   }
 
   func glassPanel(radius: CGFloat) -> some View {
@@ -154,6 +158,7 @@ struct WindowBackdrop: View {
 private struct ControlGlass<S: Shape>: ViewModifier {
   let shape: S
   let tint: Color?
+  let paper: Color?
   let interactive: Bool
   @Environment(\.accessibilityReduceTransparency) private var plain
   @Environment(\.glassDepth) private var depth
@@ -174,6 +179,7 @@ private struct ControlGlass<S: Shape>: ViewModifier {
         tint ?? (level == .solid ? GlassLevel.solid(depth: depth) : nested ? Palette.text.opacity(0.08) : .clear),
         in: shape
       )
+      .background(paper?.opacity(level.wash) ?? .clear, in: shape)
       .overlay { if edged { shape.stroke(GlassLevel.edge(scheme)).allowsHitTesting(false) } }
       // oxlint-disable-next-line visor/comments -- Liquid Glass over Liquid Glass turns milky
       // Glass on glass turns milky, so a control in a glass panel is a plain fill.

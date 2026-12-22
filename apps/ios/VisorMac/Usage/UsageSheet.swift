@@ -5,48 +5,28 @@ struct UsageSheet: View {
   @Environment(\.dismiss) private var dismiss
   @Environment(AppModel.self) private var app: AppModel?
   @State private var logins = ModelLogins()
-  let accounts: UsageAccounts
-
-  init(usage: ProviderUsage?) { accounts = UsageAccounts(usage: usage) }
-
-  init(_ app: AppModel) { accounts = UsageAccounts(app) }
+  let usage: ProviderUsage?
 
   var body: some View {
-    let reported = accounts.reported
-    let signedOut = accounts.signedOut
-
     PopoverPanel(width: PopoverWidth.rich) {
-      ForEach(Array(reported.enumerated()), id: \.offset) { index, entry in
-        if index > 0 { PopoverSeparator() }
-        limits(entry.0, entry.1, first: index == 0)
-      }
+      heading
 
-      if !signedOut.isEmpty {
-        if !reported.isEmpty { PopoverSeparator() }
+      if let usage {
+        UsageLimitRows(usage: usage).padding(.horizontal, Space.md).padding(.bottom, Space.sm)
 
-        ForEach(Array(signedOut.enumerated()), id: \.offset) { _, entry in signInAgain(entry.0, entry.1, entry.2) }
-      }
+        if let account = usage.account, account.needsSignIn, let provider = usage.providerId {
+          PopoverSeparator()
+          PopoverRow("Sign in again") {
+            guard let app else { return }
 
-      if accounts.loading {
-        PopoverHeading("Account limits")
-
-        ForEach(0..<2, id: \.self) { index in
-          PopoverMeter(label: "Weekly limit", value: "50%", fraction: 0.5, tint: Palette.border, reset: "Resets Monday")
-            .ghostRow(index, label: "Loading the limits")
+            Task { await logins.signInAgain(provider, account, in: app) }
+          } lead: {
+            Image(systemName: "person.badge.key").foregroundStyle(Palette.muted)
+          }
+          .disabled(app == nil || logins.starting)
         }
-      } else if reported.isEmpty && signedOut.isEmpty {
-        PopoverHeading("Account limits")
-        PopoverNote("Visor can't read this account's limits right now.")
-      }
-
-      if let refresh = accounts.refresh {
-        PopoverSeparator()
-        PopoverRow("Refresh usage") {
-          Task { await refresh() }
-        } lead: {
-          Image(systemName: "arrow.clockwise").foregroundStyle(Palette.muted)
-        }
-        .disabled(accounts.busy)
+      } else {
+        PopoverNote(UsageReadingWords.shared.unread)
       }
     }
     .onExitCommand { dismiss() }
@@ -55,55 +35,27 @@ struct UsageSheet: View {
     }
   }
 
+  private var heading: some View {
+    HStack(spacing: Space.xs) {
+      if let provider = usage?.providerId { ProviderMark(provider: provider, size: 18) }
+
+      Text(usage?.account?.label ?? usage?.providerId?.capitalized ?? "Account limits")
+        .font(.system(size: 16, weight: .semibold))
+        .foregroundStyle(Palette.text)
+        .accessibilityAddTraits(.isHeader)
+
+      if let name = usage?.account?.accountName {
+        Text(name).font(.system(size: 13)).foregroundStyle(Palette.muted).lineLimit(1).truncationMode(.middle)
+      }
+    }
+    .padding(.horizontal, Space.md)
+    .padding(.top, Space.md)
+    .padding(.bottom, Space.sm)
+  }
+
   private func loginClosed() {
     guard let app else { return }
 
     Task { await logins.dismissed(app) }
-  }
-
-  private func signInAgain(_ usage: ProviderUsage, _ account: ProviderUsage.Account, _ provider: String) -> some View {
-    PopoverRow("Sign in again", detail: "\(name(usage, account)) stopped reporting its usage") {
-      guard let app else { return }
-
-      Task { await logins.signInAgain(provider, account, in: app) }
-    } lead: {
-      if let provider = usage.providerId {
-        ProviderMark(provider: provider, size: 16)
-      } else {
-        Image(systemName: "person.badge.key").foregroundStyle(Palette.muted)
-      }
-    }
-    .disabled(app == nil || logins.starting)
-  }
-
-  private func name(_ usage: ProviderUsage, _ account: ProviderUsage.Account) -> String {
-    account.label ?? usage.providerId?.capitalized ?? "Account"
-  }
-
-  @ViewBuilder private func limits(_ usage: ProviderUsage, _ account: ProviderUsage.Account, first: Bool) -> some View {
-    if first {
-      PopoverHeading("Account limits", note: name(usage, account))
-    } else {
-      PopoverHeading(name(usage, account))
-    }
-
-    ForEach(account.limits ?? []) { limit in
-      let notes = [limit.resets, limit.amountLabel].compactMap { $0 }
-
-      PopoverMeter(
-        label: limit.label, value: limit.percentage.map(UsagePercent.text) ?? "Not reported",
-        fraction: (limit.percentage ?? 0) / 100, tint: RingChip.usage(limit.percentage),
-        reset: notes.isEmpty ? nil : notes.joined(separator: " · "))
-    }
-
-    ForEach(Array((account.readings ?? []).enumerated()), id: \.offset) { _, reading in
-      HStack(alignment: .firstTextBaseline) {
-        Text(reading.label).font(.system(size: 14)).foregroundStyle(Palette.text)
-        Spacer(minLength: Space.xs)
-        Text(reading.valueLabel).font(.mono(13, weight: .semibold)).foregroundStyle(Palette.muted)
-      }
-      .padding(.horizontal, Space.sm)
-      .frame(minHeight: 40)
-    }
   }
 }

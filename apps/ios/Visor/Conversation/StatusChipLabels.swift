@@ -65,7 +65,7 @@ struct RingChip: View {
   private static func color(_ percent: Double?, _ levels: FullnessLevels) -> Color {
     guard let percent else { return Palette.text }
 
-    return percent > levels.near ? Palette.red : percent > levels.warn ? Palette.yellow : Palette.accent
+    return percent > levels.near ? Palette.red : percent > levels.warn ? Palette.yellow : Palette.teal
   }
 }
 

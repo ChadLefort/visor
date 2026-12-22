@@ -18,17 +18,27 @@ struct GreetingRules: Decodable, Sendable {
     let plain: String
   }
 
-  struct TimeOfDay: Decodable, Sendable {
-    let earlyMorning: [Template]
-    let morning: [Template]
-    let afternoon: [Template]
-    let evening: [Template]
-    let lateNight: [Template]
+  struct TimeOfDay<Line: Decodable & Sendable>: Decodable, Sendable {
+    let earlyMorning: [Line]
+    let morning: [Line]
+    let afternoon: [Line]
+    let evening: [Line]
+    let lateNight: [Line]
+
+    func at(_ hour: Int, _ hours: Hours) -> [Line] {
+      if hour < hours.earlyMorning { return lateNight }
+
+      if hour < hours.morning { return earlyMorning }
+
+      if hour < hours.afternoon { return morning }
+
+      return hour < hours.evening ? afternoon : evening
+    }
   }
 
   let hours: Hours
   let thresholds: Thresholds
-  let timeOfDay: TimeOfDay
+  let timeOfDay: TimeOfDay<Template>
   let casual: [Template]
   let weekdays: [String: [Template]]
   let mascot: [Template]
@@ -41,11 +51,11 @@ public enum Greeting {
     hour: Int, weekday: Int, name: String? = nil, roll: Double = Double.random(in: 0..<1)
   ) -> String {
     let rules = Contract.shared.greetings
-    let clamped = roll < 0 ? 0 : (roll >= 1 ? 1 - Double.ulpOfOne : roll)
+    let clamped = clamp(roll)
     let template: GreetingRules.Template?
 
     if clamped < rules.thresholds.casual {
-      template = pick(timePool(hour, from: rules), fraction: clamped / rules.thresholds.casual)
+      template = pick(rules.timeOfDay.at(hour, rules.hours), fraction: clamped / rules.thresholds.casual)
     } else if clamped < rules.thresholds.mascot {
       let pool = rules.casual + (rules.weekdays[String(weekday)] ?? [])
       let span = rules.thresholds.mascot - rules.thresholds.casual
@@ -64,19 +74,9 @@ public enum Greeting {
     return first.map { template.named.replacingOccurrences(of: "{name}", with: $0) } ?? template.plain
   }
 
-  private static func timePool(_ hour: Int, from rules: GreetingRules) -> [GreetingRules.Template] {
-    let hours = rules.hours
+  static func clamp(_ roll: Double) -> Double { roll < 0 ? 0 : (roll >= 1 ? 1 - Double.ulpOfOne : roll) }
 
-    if hour < hours.earlyMorning { return rules.timeOfDay.lateNight }
-
-    if hour < hours.morning { return rules.timeOfDay.earlyMorning }
-
-    if hour < hours.afternoon { return rules.timeOfDay.morning }
-
-    return hour < hours.evening ? rules.timeOfDay.afternoon : rules.timeOfDay.evening
-  }
-
-  private static func pick(_ options: [GreetingRules.Template], fraction: Double) -> GreetingRules.Template? {
+  static func pick<Option>(_ options: [Option], fraction: Double) -> Option? {
     guard !options.isEmpty else { return nil }
 
     let index = min(options.count - 1, max(0, Int((fraction * Double(options.count)).rounded(.down))))

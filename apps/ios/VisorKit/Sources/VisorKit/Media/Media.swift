@@ -147,6 +147,8 @@ public struct SpeechVoice: Decodable, Sendable, Hashable, Identifiable {
   public let id: String
   public let name: String
   public let description: String
+  public let sample: String?
+  public let installed: Bool?
 }
 
 public enum AvatarSource: String, Sendable {
@@ -168,7 +170,13 @@ extension VisorClient {
     try await download("/api/speech/clips/\(Self.escape(id))/audio")
   }
 
-  public func speak(_ text: String) async throws -> VoiceClip { try await post("/api/speech/speak", ["text": text]) }
+  public func speak(_ text: String, as voice: String? = nil) async throws -> VoiceClip {
+    var spoken = ["text": text]
+
+    spoken["voice"] = voice
+
+    return try await post("/api/speech/speak", spoken)
+  }
 
   public func voices() async throws -> [SpeechVoice] {
     nonisolated struct Status: Decodable { let voices: [SpeechVoice] }

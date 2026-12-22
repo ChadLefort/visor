@@ -74,6 +74,7 @@ private struct Workspace: View {
   @State private var frozen: [Place: CGSize] = [:]
   @State private var room = PlaceRoom()
   @State private var narrow = false
+  @State private var roomy = false
   @Environment(\.accessibilityReduceMotion) private var still
 
   var body: some View {
@@ -139,6 +140,7 @@ private struct Workspace: View {
             .blursUnderModal()
             .windowItems(app)
             .environment(\.toolbarNarrow, narrow)
+            .environment(\.toolbarRoomy, roomy)
             .toolbarTitleDisplayMode(.inline)
             .navigationBarBackButtonHidden()
         }
@@ -151,7 +153,13 @@ private struct Workspace: View {
       } action: {
         narrow = $0
       }
+      .onGeometryChange(for: Bool.self) { [room = JiraWatcher.room(on: place, pushed: !stack.isEmpty)] in
+        $0.size.width >= room
+      } action: {
+        roomy = $0
+      }
       .environment(\.toolbarNarrow, narrow)
+      .environment(\.toolbarRoomy, roomy)
       .id(app.server?.origin.absoluteString ?? "")
       .vimFocusRing(!paneChrome && vimFocus.showsPaneBodyRing(for: .content), radius: Space.md)
       .vimArea(.content, dims: !paneChrome)
@@ -290,6 +298,7 @@ private struct WindowItems: ViewModifier {
   let app: AppModel
   @Environment(PaneStore.self) private var paneStore
   @Environment(Keyboard.self) private var keyboard
+  @Environment(\.toolbarRoomy) private var roomy
 
   func body(content: Content) -> some View {
     // oxlint-disable-next-line visor/comments -- SwiftUI toolbar ordering: the system title is the toolbar's flexible room
@@ -321,13 +330,28 @@ private struct WindowItems: ViewModifier {
               }
 
               if path.last != .settings, !paneStore.chrome {
-                ToolbarItem(placement: .navigation) {
-                  ToolbarOverview()
+                // oxlint-disable-next-line visor/comments -- AppKit keeps the size it measured for an overflowed toolbar item
+                // Two items rather than one that shrinks, which would stay in the overflow menu after a sudden resize.
+                if roomy, let jira = app.dashboard?.jira, jira.enabled == true {
+                  ToolbarItem(placement: .navigation) {
+                    HStack(spacing: 0) {
+                      ToolbarOverview()
+                      JiraWatcher(jira: jira).padding(.leading, Space.xs)
+                    }
                     .vimControls(.topBar)
                     .underPaneMap()
                     .vimLandingDim(.toolbar)
+                  }
+                  .sharedBackgroundVisibility(.hidden)
+                } else {
+                  ToolbarItem(placement: .navigation) {
+                    ToolbarOverview()
+                      .vimControls(.topBar)
+                      .underPaneMap()
+                      .vimLandingDim(.toolbar)
+                  }
+                  .sharedBackgroundVisibility(.hidden)
                 }
-                .sharedBackgroundVisibility(.hidden)
               }
 
               ToolbarItem(placement: .primaryAction) { TrailingWindowTools() }

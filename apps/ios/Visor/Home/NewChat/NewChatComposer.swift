@@ -10,6 +10,8 @@ struct NewChatComposer: View {
   @State private var focusRequest = 0
   @State private var blurRequest = 0
   @State private var buffer = ComposerTextBuffer()
+  @State private var line = ComposerPlaceholder.newChat()
+  @Environment(\.greetingDate) private var greetingDate
   @State private var directory: Project?
   @State private var picked: AgentSettings?
   @State private var links = NewChatDraft()
@@ -79,7 +81,10 @@ struct NewChatComposer: View {
       .onChange(of: picking) { if !picking { focused = true } }
     #endif
     .onChange(of: app.compose, initial: true) { _, request in take(request) }
-    .onChange(of: directory) { move(to: .directory) }
+    .onChange(of: directory) {
+      move(to: .directory)
+      ask()
+    }
     .task(id: buffer.mentionQuery) {
       if let query = buffer.mentionQuery {
         let mentionedCount = MentionQuery.mentionedFiles(in: buffer.text, from: fileMentions).count
@@ -109,7 +114,7 @@ struct NewChatComposer: View {
 
       ComposerCard(
         textSource: .buffer(buffer), focused: $focused,
-        placeholder: docked ? "Ask Visor to start something…" : "Ask Visor anything",
+        placeholder: placeholder,
         dictation: dictation, canSend: canSend, attach: { attaching = true }, tray: tray,
         lead: ComposerLook.newChatPlaceAbove ? AnyView(ComposerChips { placeChips }) : nil, chips: chips, send: send,
         mentionTokens: mentions.knownTokens(app: app, runningAgents: [], fileMentions: fileMentions),
@@ -155,12 +160,18 @@ struct NewChatComposer: View {
       })
   }
 
-  private var defaults: Cached<AgentSettings>? {
-    app.client.map { app.queries(for: $0)[ChatAgentService.defaults] }
+  private var defaults: Cached<ChatAgent>? { app.client.map { app.queries(for: $0)[ChatAgentService.defaults] } }
+
+  private var placeholder: String {
+    greetingDate.map {
+      ComposerPlaceholder.newChat(hour: Calendar.current.component(.hour, from: $0), project: directory?.name, roll: 0)
+    } ?? line
   }
 
+  private func ask() { line = ComposerPlaceholder.newChat(project: directory?.name) }
+
   private var agent: AgentSettings? {
-    picked ?? defaults?.value ?? app.catalog.defaultModel?.settings(thinking: .medium)
+    picked ?? defaults?.value?.settings ?? app.catalog.defaultModel?.settings(thinking: .medium)
   }
 
   private var current: ModelOption? {
@@ -217,6 +228,12 @@ struct NewChatComposer: View {
       ThinkingChip(levels: current?.thinkingLevels ?? [], level: thinking, choose: think)
 
       FastChip(available: current?.fast == true, fast: fast, toggle: hurry)
+
+      #if os(macOS)
+        if current != nil {
+          NewChatUsageChip(model: picked.map { ModelReference(provider: $0.provider, modelId: $0.modelId) })
+        }
+      #endif
     }
   }
 
@@ -333,6 +350,8 @@ struct NewChatComposer: View {
       return
     }
 
+    if !docked { ask() }
+
     Task { await defaults?.load() }
 
     if let project = request.directory { directory = project } else if request.general { directory = nil }
@@ -417,6 +436,7 @@ struct NewChatComposer: View {
       links = NewChatDraft()
       place = .directory
       picked = nil
+      ask()
       dismiss()
       navigation.paths[navigation.shown(among: app.tabs), default: []].append(.conversation(key))
     }

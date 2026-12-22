@@ -44,7 +44,7 @@ final class ReplyVoice {
     return playback.isPlaying ? .playing : .idle
   }
 
-  func listen(_ text: String, in reply: String, client: VisorClient) {
+  func listen(_ text: String, in reply: String, as voice: String? = nil, client: VisorClient) {
     stop()
     self.reply = reply
     loading = true
@@ -52,7 +52,7 @@ final class ReplyVoice {
       defer { if !Task.isCancelled { loading = false } }
 
       do {
-        let clip = try await client.speak(text)
+        let clip = try await client.speak(text, as: voice)
         let audio = try await client.voiceClipAudio(clip.id)
 
         try Task.checkCancellation()

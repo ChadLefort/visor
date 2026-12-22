@@ -137,6 +137,19 @@ struct FullnessChip: View {
   var body: some View { RingChip(percent: percent, color: color) }
 }
 
+struct UsageChipLabel: View {
+  let usage: ProviderUsage
+  var open = false
+
+  static func shows(_ usage: ProviderUsage) -> Bool { usage.available }
+
+  var body: some View {
+    let percent = usage.primary?.percentage
+
+    FullnessChip(percent: percent, color: RingChip.usage(percent), open: open)
+  }
+}
+
 struct ChipModelMark: View {
   let provider: String
 

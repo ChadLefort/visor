@@ -125,6 +125,7 @@
     "./composer/mention-query": "./src/composer/mention-query.ts",
     "./composer/mention-rows": "./src/composer/mention-rows.ts",
     "./composer/mentions": "./src/composer/mentions.ts",
+    "./composer/placeholders": "./src/composer/placeholders.ts",
     "./composer/progress-command": "./src/composer/progress-command.ts",
     "./composer/quote": "./src/composer/quote.ts",
     "./composer/send-notes": "./src/composer/send-notes.ts",

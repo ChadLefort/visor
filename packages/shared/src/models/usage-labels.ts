@@ -1,5 +1,10 @@
 import { isIsoInstant } from '../wire';
-import type { ProviderUsageBanked, ProviderUsageLimitKind } from './provider-usage';
+import type {
+  ProviderUsageBanked,
+  ProviderUsageErrorReason,
+  ProviderUsageLimitKind,
+  ProviderUsageRead,
+} from './provider-usage';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const MONTH_DAYS = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
@@ -69,6 +74,67 @@ export const usageStaleLabel = (observedAt: string | null | undefined, now = Dat
   const minutes = Math.max(1, Math.floor((now - observed) / 60_000));
 
   return `Couldn’t refresh, showing limits from ${ageText(minutes)}`;
+};
+
+export const USAGE_WORDS = {
+  summary: {
+    ready: 'Limits',
+    loading: 'Limits loading',
+    error: 'Limits error',
+    unavailable: 'Limits unavailable',
+  },
+  unread: 'Account usage is unavailable.',
+  unavailable: {
+    'provider-not-selected': 'No provider selected.',
+    'unsupported-provider': 'Account limits are unavailable for this provider.',
+    'adapter-not-configured': 'This build of Visor reads no account usage.',
+    'account-not-configured': 'No account configured for this provider.',
+    'no-limits-reported': 'No usage percentages reported.',
+    closed: 'Usage reader restarting. Try again shortly.',
+    'cli-outdated': 'The visor {cli} is older than this Visor. Rebuild it.',
+  },
+  unexplained: 'Account usage is unavailable for this provider.',
+  cli: { at: 'at {path}', unknown: 'that reads usage' },
+  loading: 'Loading usage…',
+  refreshFailed: 'Couldn’t refresh usage. Visor tries again in a few minutes.',
+  signIn: 'Sign in again to read this account’s usage.',
+  failedFor: 'Usage unavailable for now: {reason}.',
+  failed: 'Usage unavailable for this account.',
+  notConfigured: 'No account configured.',
+  noLimits: 'No limits reported.',
+  reasons: {
+    network: 'the provider couldn’t be reached',
+    timeout: 'the provider took too long to answer',
+    'rate-limited': 'the provider is limiting reads for now',
+    'provider-error': 'the provider answered with an error',
+    'needs-cli': 'install or update the provider’s CLI to see it',
+  },
+} as const satisfies {
+  summary: Record<ProviderUsageRead['state'], string>;
+  unavailable: Record<NonNullable<ProviderUsageRead['reason']>, string>;
+  reasons: Record<ProviderUsageErrorReason, string>;
+  [words: string]: string | Record<string, string>;
+};
+
+export const limitsLabel = (usage?: ProviderUsageRead) => {
+  if (!usage || (usage.state === 'ready' && !usage.account)) return USAGE_WORDS.summary.unavailable;
+
+  const words = USAGE_WORDS.summary[usage.state];
+
+  return usage.state === 'ready' && usage.stale ? `${words} · stale` : words;
+};
+
+export const unavailableText = ({
+  reason,
+  cliPath,
+}: Pick<ProviderUsageRead, 'reason' | 'cliPath'>) => {
+  if (!reason) return USAGE_WORDS.unexplained;
+
+  const { at, unknown } = USAGE_WORDS.cli;
+
+  return USAGE_WORDS.unavailable[reason].replace('{cli}', () =>
+    cliPath ? at.replace('{path}', () => cliPath) : unknown,
+  );
 };
 
 const compact = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });

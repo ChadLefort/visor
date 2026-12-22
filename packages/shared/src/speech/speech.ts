@@ -31,6 +31,28 @@ export const SpeechStatusSchema = z.object({
 
 export type SpeechStatus = z.infer<typeof SpeechStatusSchema>;
 
+export const SPEECH_WORDS = {
+  about:
+    'Dictate into any message with the mic or the dictation key, or send Visor a voice message on Discord, where it answers out loud.',
+  voice: 'Visor speaks as',
+  voiceDownload: 'Downloads the first time Visor speaks as {name}',
+  dictation: 'Dictation model',
+  models: {
+    downloaded: 'Downloaded',
+    downloading: 'Downloading…',
+    missing: 'Downloads the first time you dictate',
+  },
+  listen: "Listen on Visor's replies",
+  listenAbout: {
+    everywhere:
+      'In every conversation, replies get a Listen button and a voice message gets a spoken reply.',
+    command: '/voice',
+    here: 'puts one conversation in voice mode: it listens, sends when you pause and reads each reply aloud.',
+  },
+  setup: 'Finish setting up speech',
+  setupAbout: 'Whisper hears voice messages and Piper speaks, both on this Mac. Still missing:',
+} as const;
+
 export const VoiceClipSchema = z.object({
   id: z.string(),
   seconds: z.number(),

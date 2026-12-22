@@ -39,7 +39,8 @@ extension Snapshots {
     defer { model.stop() }
 
     try assertLook(
-      ComposerHost(open: open).environment(model).environment(app), named: open ? "open" : "slim", screen: false)
+      ComposerHost(open: open).environment(model).environment(app).environment(\.greetingDate, .now),
+      named: open ? "open" : "slim", screen: false)
   }
 
   @Test func newChatComposer() async throws {
@@ -47,7 +48,7 @@ extension Snapshots {
 
     app.compose = NewChatRequest()
 
-    try assertLook(NewChatComposer().environment(app), named: "new-chat")
+    try assertLook(NewChatComposer().environment(app).environment(\.greetingDate, .now), named: "new-chat")
   }
 
   @Test func newChatWhere() async throws {

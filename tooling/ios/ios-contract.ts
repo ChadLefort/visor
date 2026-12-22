@@ -176,6 +176,7 @@ import {
   VIM_MAPPING_OTHER_NAMES,
 } from '@visor/shared/code/vim-mappings';
 import { agentToken, COUNCIL_PREFIX, WORKFLOW_PREFIX } from '@visor/shared/composer/mentions';
+import { PLACEHOLDERS } from '@visor/shared/composer/placeholders';
 import { MAX_QUOTE_LENGTH } from '@visor/shared/composer/quote';
 import { SLASH_COMMANDS } from '@visor/shared/composer/slash-commands';
 import { MAX_UPLOADS } from '@visor/shared/composer/uploads';
@@ -382,12 +383,14 @@ import {
   ProviderUsageAccountSchema,
   USAGE_LEVELS,
   USAGE_LOADING_POLL_MS,
+  USAGE_WINDOWS,
 } from '@visor/shared/models/provider-usage';
 import {
   DEFAULT_USAGE_RANGE,
   USAGE_RANGE_DAYS,
   USAGE_RANGES,
 } from '@visor/shared/models/usage-history';
+import { USAGE_WORDS } from '@visor/shared/models/usage-labels';
 import {
   definition,
   EDITING,
@@ -499,7 +502,7 @@ import { SITE_TICKET_PARAM, VISOR_TITLE } from '@visor/shared/sites/sites';
 import { MANAGED_SKILL_STATUSES } from '@visor/shared/skills/managed-skills';
 import { SKILL_BLOCK, SKILL_COMMAND } from '@visor/shared/skills/skill-block';
 import { DICTATION } from '@visor/shared/speech/dictation';
-import { VOICE_MARKER } from '@visor/shared/speech/speech';
+import { SPEECH_WORDS, VOICE_MARKER } from '@visor/shared/speech/speech';
 import { QUERY_TIMING } from '@visor/shared/streams/query-timing';
 import { DASHBOARD_NOTICES, QUERY_ROOTS } from '@visor/shared/streams/stream-notices';
 import {
@@ -1453,6 +1456,7 @@ const weatherWords = () =>
 
 const presentationContract = () => ({
   greetings: GREETINGS,
+  placeholders: PLACEHOLDERS,
   homeCards: HOME_CARD_LABELS,
   home: homeContract(),
   ...mascotMotion(),
@@ -1515,6 +1519,8 @@ const needsContract = () => ({
 const usageContract = () => ({
   levels: { usage: USAGE_LEVELS, context: CONTEXT_LEVELS },
   usagePoll: { loadingMs: USAGE_LOADING_POLL_MS },
+  usageWindows: USAGE_WINDOWS,
+  usageWords: USAGE_WORDS,
   usageHistory: { ranges: USAGE_RANGES, range: DEFAULT_USAGE_RANGE, days: USAGE_RANGE_DAYS },
 });
 
@@ -1539,6 +1545,7 @@ const runContract = () => ({
   runPollMs: RUN_POLL_MS,
   voiceMarker: pattern(VOICE_MARKER),
   dictation: DICTATION,
+  speechWords: SPEECH_WORDS,
   ...keyboardContract(),
   weatherWords: weatherWords(),
   search: search(),

@@ -32,6 +32,7 @@ struct DictationRules: Decodable, Sendable {
   let revision: String
   let defaultModel: String
   let models: [WhisperModel]
+  let installPollMs: Int
   let bars: Int
   let levelFloor: Float
   let turn: TurnRules

@@ -1,5 +1,32 @@
 import Foundation
 
+public struct UsageReadingWords: Decodable, Sendable {
+  struct Cli: Decodable, Sendable {
+    let at: String
+    let unknown: String
+  }
+
+  public static var shared: UsageReadingWords { Contract.shared.usageWords }
+
+  let summary: [String: String]
+  let unavailable: [String: String]
+  let unexplained: String
+  let cli: Cli
+  let reasons: [String: String]
+  public let unread: String
+  public let loading: String
+  public let refreshFailed: String
+  public let signIn: String
+  let failedFor: String
+  let failed: String
+  public let notConfigured: String
+  public let noLimits: String
+
+  public func failed(_ reason: String?) -> String {
+    reason.map { failedFor.replacing("{reason}", with: $0) } ?? failed
+  }
+}
+
 public enum UsageLabels {
   public static func tokens(_ value: Double) -> String {
     value.formatted(

@@ -263,6 +263,7 @@
 				Settings/AI/ImageGenerationView.swift,
 				Settings/AI/McpServersView.swift,
 				Settings/AI/ModelsView.swift,
+				Settings/AI/VoiceView.swift,
 				Settings/Account/AccountView.swift,
 				Settings/Editor/EditorLanguagesView.swift,
 				Settings/Editor/EditorSettingsView.swift,

@@ -45,6 +45,10 @@ private struct UsageNotices: View {
       }
     }
 
+    if usage.isFirstRead {
+      Text(UsageReadingWords.shared.loading).font(.system(size: 13)).foregroundStyle(Palette.muted)
+    }
+
     if let notice = usage.notice {
       Text(notice.text).font(.system(size: 13)).foregroundStyle(notice.problem ? Palette.red : Palette.muted)
         .fixedSize(horizontal: false, vertical: true)

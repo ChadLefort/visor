@@ -4,10 +4,10 @@ import { afterEach, expect, it, setSystemTime } from 'bun:test';
 import { render } from '@testing-library/react';
 import { providerUsageSnapshot } from '@visor/shared/models/provider-usage';
 import type { ProviderUsageAccount, ProviderUsageRead } from '@visor/shared/models/provider-usage';
+import { limitsLabel } from '@visor/shared/models/usage-labels';
 import { Dialog } from 'react-aria-components';
 
 import { AccountLimits, AccountLimitsContent } from './AccountLimits';
-import { limitsLabel } from './format';
 
 const account: ProviderUsageAccount = {
   label: 'Codex',
@@ -97,7 +97,8 @@ const limits = (value?: ProviderUsageRead) => {
     name: button.querySelector('.sr-only')?.textContent,
     meters: [...button.querySelectorAll('.limits-meter-item')].map((item) => item.textContent),
     compact: button.querySelector('.limits-summary-compact')?.textContent,
-    warning: view.container.querySelector('[data-warning]') !== null,
+    warning:
+      view.container.querySelector<HTMLElement>('.runtime-quota')?.style.color === 'var(--red)',
   };
 
   view.unmount();

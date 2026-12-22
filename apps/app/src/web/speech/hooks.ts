@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { DICTATION } from '@visor/shared/speech/dictation';
 import type { DictationModelId } from '@visor/shared/speech/dictation';
 import type { SpeechStatus, VoiceId } from '@visor/shared/speech/speech';
 import { call } from '@visor/ui/api';
@@ -19,14 +20,12 @@ const voiceClipKey = (id: string) => ['voice-clip', id] as const;
 const spokenKey = (speaker: VoiceId | undefined, text: string) =>
   ['spoken', speaker, text] as const;
 
-const DOWNLOAD_POLL_MS = 2000;
-
 export const useSpeech = () =>
   useQuery({
     queryKey: SPEECH_KEY,
     queryFn: ({ signal }) => call(speech.$get(undefined, { init: { signal } })),
     refetchInterval: (query) =>
-      query.state.data?.dictation.installing.length ? DOWNLOAD_POLL_MS : false,
+      query.state.data?.dictation.installing.length ? DICTATION.installPollMs : false,
   });
 
 export const useSaveDictation = () => {

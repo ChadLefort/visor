@@ -6,6 +6,7 @@ import type { Ticket } from '@visor/shared/chats/ticket';
 import { conversationDirectory } from '@visor/shared/code/file-mentions';
 import type { FileMention } from '@visor/shared/code/file-mentions';
 import { agentToken, messageIntent, sentWith } from '@visor/shared/composer/mentions';
+import { replyPlaceholder } from '@visor/shared/composer/placeholders';
 import type { ImageAttachment } from '@visor/shared/images/attachments';
 import { skillCommand } from '@visor/shared/skills/skill-block';
 import type { ShellCommand } from '@visor/shared/terminal/shell-command';
@@ -13,7 +14,7 @@ import { call } from '@visor/ui/api';
 import { useCommands } from '@visor/ui/commands/registry';
 import { useVimToggle } from '@visor/ui/vim/preference';
 import { Archive, ArchiveRestore } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import type { ReactNode, SyntheticEvent } from 'react';
 
 import { PickChips } from '~/web/browser/PickChips';
@@ -42,7 +43,6 @@ import { useCommandTargets } from './command-targets';
 import { composerCommands } from './commands';
 import { linkPicker } from './composer-pickers';
 import { ComposerForm } from './ComposerForm';
-import { useReplyPlaceholder } from './placeholders';
 import type { Message, useComposerDraft } from './useComposerDraft';
 
 type ComposerProps = {
@@ -242,7 +242,7 @@ const useComposer = (props: ComposerProps) => {
   const stopShell = useStopShell(ticket.key);
   const { authenticated } = draft;
   const busy = ticket.status === 'running';
-  const placeholder = useReplyPlaceholder();
+  const [placeholder] = useState(() => replyPlaceholder());
   const directory = conversationDirectory(ticket);
   const picks = usePendingPicks(ticket.key);
   const snippets = usePendingSnippets(directory);

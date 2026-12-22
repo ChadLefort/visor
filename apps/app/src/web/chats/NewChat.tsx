@@ -3,6 +3,7 @@ import { placeLabel } from '@visor/shared/chats/chat-place';
 import type { FileMention } from '@visor/shared/code/file-mentions';
 import { mentionedFiles } from '@visor/shared/composer/mention-options';
 import { messageIntent, sentWith } from '@visor/shared/composer/mentions';
+import { newChatPlaceholder } from '@visor/shared/composer/placeholders';
 import { withFiles } from '@visor/shared/composer/uploads';
 import type { UploadedFile } from '@visor/shared/composer/uploads';
 import { greeting } from '@visor/shared/home/greeting';
@@ -19,7 +20,6 @@ import { newChatCommands } from '~/web/conversation/composer/commands';
 import { directoryPicker, linkPicker } from '~/web/conversation/composer/composer-pickers';
 import type { ComposerField } from '~/web/conversation/composer/ComposerEditor';
 import { ComposerForm } from '~/web/conversation/composer/ComposerForm';
-import { useNewChatPlaceholder } from '~/web/conversation/composer/placeholders';
 import { useScopedFileMentions } from '~/web/conversation/file-mentions/useScopedFileMentions';
 import { useMentionSources } from '~/web/conversation/mentions/useMentionSources';
 import { useHomeUsageCorner } from '~/web/home/home-layout';
@@ -198,7 +198,9 @@ export const NewChat: FC<NewChatProps> = (props) => {
   const { project } = props;
   const draft = useNewChatDraft(props);
   const { chat } = draft;
-  const placeholder = useNewChatPlaceholder(project?.name);
+  const [placeholder] = useState(() =>
+    newChatPlaceholder({ hour: new Date().getHours(), project: project?.name }),
+  );
   const directory = useDirectoryChoice(chat.links.choosePlace);
   const where = { project, place: chat.links.place, onChange: chat.links.choosePlace, directory };
   const greets = useGreetingPlays();

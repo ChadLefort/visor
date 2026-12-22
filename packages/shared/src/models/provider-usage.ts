@@ -64,6 +64,8 @@ export type ProviderUsageLimitKind = (typeof PROVIDER_USAGE_LIMIT_KINDS)[number]
 
 const DAY_MINUTES = 1440;
 
+export const USAGE_WINDOWS = { dayMinutes: DAY_MINUTES, credits: ['extra', 'credits'] } as const;
+
 export const usageWindowKind = ({
   windowMinutes,
   kind,
@@ -71,9 +73,11 @@ export const usageWindowKind = ({
   windowMinutes?: number;
   kind: ProviderUsageLimitKind;
 }) => {
-  if (windowMinutes !== undefined) return windowMinutes < DAY_MINUTES ? 'clock' : 'calendar';
+  if (windowMinutes !== undefined) {
+    return windowMinutes < USAGE_WINDOWS.dayMinutes ? 'clock' : 'calendar';
+  }
 
-  return kind === 'extra' || kind === 'credits' ? 'credits' : 'gauge';
+  return USAGE_WINDOWS.credits.some((credits) => credits === kind) ? 'credits' : 'gauge';
 };
 
 const TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
@@ -431,6 +435,17 @@ export const USAGE_LOADING_POLL_MS = 2000;
 
 export const nearUsageLimit = (percent: number | null) =>
   percent !== null && percent > USAGE_LEVELS.near;
+
+export const narrowMeter = ({
+  meters,
+  primary,
+}: Pick<ProviderUsageSnapshot, 'meters' | 'primary'>) => {
+  const fullest = meters.find(({ label }) => label === primary?.label) ?? meters[0];
+
+  if (nearUsageLimit(primary?.percentage ?? null)) return fullest;
+
+  return meters.find((meter) => usageWindowKind(meter) === 'clock') ?? fullest;
+};
 
 type RingLimit = {
   label: string;
