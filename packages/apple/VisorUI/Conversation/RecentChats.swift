@@ -18,10 +18,10 @@ final class OpenChat {
     model.quote = DraftStore.shared.quote(for: self.key)
   }
 
-  func appear(anew: Bool, in app: AppModel) {
+  func appear(anew: Bool) {
     if anew, !model.isShown { rows.closeTool() }
 
-    model.appear(anew: anew, in: app)
+    model.appear(anew: anew)
   }
 }
 

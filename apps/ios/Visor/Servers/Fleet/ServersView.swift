@@ -105,10 +105,14 @@ struct ServersView: View {
     if let overview = feed.overview(app) {
       overviewContent(overview)
     } else if feed.systems(app).loading {
-      ForEach(Array(GhostSamples.systems.enumerated()), id: \.offset) { index, system in
-        ServerCardRow(system: system, range: feed.range)
-          .ghostRow(index, label: "Loading servers")
-          .listRowBackground(Palette.panel)
+      Section {
+        ForEach(Array(GhostSamples.systems.enumerated()), id: \.offset) { index, system in
+          ServerCardRow(system: system, range: feed.range)
+            .ghostRow(index, label: "Loading servers")
+            .listRowBackground(Palette.panel)
+        }
+      } header: {
+        GhostTitle(section: 0, wave: 0)
       }
     }
   }

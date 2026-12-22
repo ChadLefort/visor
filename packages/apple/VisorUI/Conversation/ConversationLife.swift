@@ -215,9 +215,10 @@ private struct ConversationFollowed: ViewModifier {
         SideChatSheet(question: question.text, parent: model.ticket).environment(model)
       }
       .onAppear {
-        chat.appear(anew: !appeared, in: app)
+        chat.appear(anew: !appeared)
         appeared = true
       }
+      .onChange(of: app.dashboard == nil, initial: true) { model.learn(from: app) }
       .task { await model.start(app, typeSize: typeSize) }
       .onChange(of: app.wakes) { model.reconnect() }
       .task(id: model.client == nil) {
