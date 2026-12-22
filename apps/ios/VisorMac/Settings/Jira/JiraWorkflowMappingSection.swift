@@ -48,7 +48,7 @@ struct JiraWorkflowMappingSection: View {
           unmappedTray(unmapped)
         }
 
-        UniformColumnsLayout(columns: rules.workStages.count, spacing: Space.xs, minHeight: 136) {
+        MappingLanesLayout(spacing: Space.xs, minHeight: 136) {
           ForEach(rules.workStages, id: \.self) { place in
             MappingLaneView(
               place: place,
@@ -61,8 +61,8 @@ struct JiraWorkflowMappingSection: View {
           }
         }
 
-        EndsLanesLayout(spacing: Space.xs, minHeight: 136) {
-          endsHeader
+        MappingLanesLayout(spacing: Space.xs, minHeight: 136) {
+          endsHeader.layoutValue(key: LanePlace.self, value: LanePlace(span: 3, isHeading: true))
 
           ForEach(rules.endStages, id: \.self) { place in
             MappingLaneView(
@@ -83,6 +83,7 @@ struct JiraWorkflowMappingSection: View {
             drag: drag,
             onMove: move
           )
+          .layoutValue(key: LanePlace.self, value: LanePlace(span: 2))
         }
       }
       .coordinateSpace(.named(drag.space))

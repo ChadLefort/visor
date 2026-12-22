@@ -7,19 +7,27 @@ struct InstructionsScopePicker: View {
   let settings: Cached<SettingsSnapshot>
 
   var body: some View {
-    HStack(spacing: Space.md) {
-      ScrollView(.horizontal, showsIndicators: false) {
-        DeskSegments(
-          label: "Projects",
-          selection: $project,
-          choices: [(nil, "All projects")] + projects.map { ($0.path, $0.name) },
-          tabs: true
-        )
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: Space.md) {
+        scopes
+        Spacer(minLength: 0)
+        ProjectInstructionsLimitButton(settings: settings)
       }
-      .frame(maxWidth: .infinity, alignment: .leading)
 
-      ProjectInstructionsLimitButton(settings: settings)
+      VStack(alignment: .leading, spacing: Space.xs) {
+        ScrollView(.horizontal) { scopes }.scrollIndicators(.never)
+        ProjectInstructionsLimitButton(settings: settings)
+      }
     }
+  }
+
+  private var scopes: some View {
+    DeskSegments(
+      label: "Projects",
+      selection: $project,
+      choices: [(nil, "All projects")] + projects.map { ($0.path, $0.name) },
+      tabs: true
+    )
   }
 }
 

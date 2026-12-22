@@ -20,7 +20,7 @@ struct NotificationsView: View {
             Text(alertsWords).foregroundStyle(Palette.muted)
 
             if alerts == .notDetermined {
-              Button("Allow Alerts") {
+              Button("Allow alerts") {
                 Task {
                   await Notifications.requestPermission()
                   alerts = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
@@ -148,7 +148,7 @@ struct NotificationsView: View {
 
           Spacer(minLength: Space.md)
 
-          Button("Remove") { removing = device }.buttonStyle(.borderless).foregroundStyle(Palette.red)
+          Button("Remove…", role: .destructive) { removing = device }.buttonStyle(BoardButtonStyle())
         }
         .padding(.vertical, Space.xxs)
       }

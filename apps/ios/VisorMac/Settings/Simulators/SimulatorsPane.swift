@@ -18,7 +18,8 @@ struct SimulatorsPane: View {
           SettingsLabel(title: "Couldn't check", detail: problem).settingsCardRow(last: true)
         } else {
           fact("Xcode", tools.map { $0.xcode }).settingsCardRow(last: false)
-          fact("Android SDK", tools.map { $0.android }).settingsCardRow(last: true)
+          fact("Android SDK", tools.map { $0.android }).settingsCardRow(last: false)
+          row("Device hub", path: tools?.hub.summary).settingsCardRow(last: true)
         }
       }
     }
@@ -27,17 +28,21 @@ struct SimulatorsPane: View {
   }
 
   private func fact(_ name: String, _ tool: DeviceList.Tool?) -> some View {
-    HStack(spacing: Space.xl) {
-      SettingsLabel(title: name, detail: tool?.problem)
+    row(name, path: tool?.path, problem: tool?.problem)
+  }
 
-      if let path = tool?.path {
+  private func row(_ name: String, path: String?, problem: String? = nil) -> some View {
+    HStack(spacing: Space.xl) {
+      SettingsLabel(title: name, detail: problem)
+
+      if let path {
         Text(path)
           .font(.mono(13))
           .foregroundStyle(Palette.muted)
           .lineLimit(1)
           .truncationMode(.middle)
           .textSelection(.enabled)
-      } else if tool == nil {
+      } else if problem == nil {
         LoadingRing(size: .small)
       }
     }

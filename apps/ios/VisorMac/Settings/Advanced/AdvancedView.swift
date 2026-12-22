@@ -9,6 +9,8 @@ struct AdvancedView: View {
 
   var body: some View {
     SettingsList {
+      NetworkSection(store: store)
+
       Section {
         Toggle(
           "Orchestrator",
@@ -34,12 +36,15 @@ struct AdvancedView: View {
             portField("First port", text: $first)
             Text("to").foregroundStyle(Palette.muted)
             portField("Last port", text: $last)
-          }
-        }
 
-        if store.value(.managedPortRange) != nil {
-          SettingsAction(title: "Custom range") {
-            Button("Use Default Range") { Task { await store.save(app.queries, remove: [.managedPortRange]) } }
+            if let count {
+              Text("\(count) \(count == 1 ? "port" : "ports")").foregroundStyle(Palette.muted).fixedSize()
+            }
+
+            if store.value(.managedPortRange) != nil {
+              Button("Use default") { Task { await store.save(app.queries, remove: [.managedPortRange]) } }
+                .buttonStyle(BoardButtonStyle())
+            }
           }
         }
       } header: {
@@ -51,7 +56,12 @@ struct AdvancedView: View {
     }
     .onAppear(perform: showRange)
     .onChange(of: store.value(.managedPortRange)) { showRange() }
-    .onDisappear { store.discard() }
+  }
+
+  private var count: Int? {
+    guard let min = Int(first), let max = Int(last), max >= min else { return nil }
+
+    return max - min + 1
   }
 
   private func portField(_ title: String, text: Binding<String>) -> some View {
@@ -79,7 +89,8 @@ struct AdvancedView: View {
   private func saveRange() {
     guard let min = Int(first), let max = Int(last) else { return }
 
-    store.stage(.managedPortRange, .object(["min": .number(Double(min)), "max": .number(Double(max))]))
-    Task { await store.save(app.queries) }
+    let range = JSONValue.object(["min": .number(Double(min)), "max": .number(Double(max))])
+
+    Task { await store.save(app.queries, now: [.managedPortRange: range]) }
   }
 }

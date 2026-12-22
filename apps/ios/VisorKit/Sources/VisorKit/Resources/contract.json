@@ -5864,6 +5864,7 @@
     "quote": 4000,
     "message": 20000,
     "fileMentions": 10,
+    "archivedKeys": 50,
     "attachments": {
       "images": 6,
       "imageLength": 2000000,
@@ -6130,7 +6131,44 @@
   ],
   "modelLogin": {
     "imageLogin": "codex-images",
-    "pollMs": 1500
+    "pollMs": 1500,
+    "copy": {
+      "claude-code": {
+        "tile": "Your Claude plan",
+        "row": "Claude plan",
+        "docs": "https://visor.chadlefort.com/docs/connect/models/#claude-through-claude-code"
+      },
+      "anthropic": {
+        "tile": "Your Claude account",
+        "row": "Claude account",
+        "note": "Billed at API prices, not against your Claude plan."
+      },
+      "openai-codex": {
+        "tile": "Your ChatGPT plan, with usage",
+        "row": "ChatGPT plan"
+      },
+      "openai": {
+        "tile": "OpenAI API, by key or ChatGPT sign-in",
+        "row": "OpenAI account"
+      },
+      "github-copilot": {
+        "tile": "Your GitHub account",
+        "row": "GitHub account"
+      },
+      "antigravity": {
+        "tile": "Your Google account, with its AI plan",
+        "row": "Google AI plan",
+        "docs": "https://visor.chadlefort.com/docs/connect/models/#antigravity"
+      },
+      "xai": {
+        "tile": "SuperGrok or X Premium",
+        "row": "xAI account"
+      },
+      "openrouter": {
+        "tile": "OpenRouter account",
+        "row": "OpenRouter account"
+      }
+    }
   },
   "themes": [
     {
@@ -10895,6 +10933,7 @@
     }
   ],
   "crons": {
+    "maxName": 100,
     "maxTimes": 12,
     "minutes": {
       "min": 5,
@@ -10971,7 +11010,55 @@
       "missed": "Missed",
       "failed": "Failed"
     },
-    "skippedWithReason": "Skipped"
+    "skippedWithReason": "Skipped",
+    "templates": [
+      {
+        "name": "Morning briefing",
+        "prompt": "Give me a short morning briefing: what's on my calendar today, what's waiting on me, and anything I asked you to keep an eye on. Keep it scannable.",
+        "schedule": {
+          "kind": "weekly",
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "times": [
+            "07:00"
+          ]
+        },
+        "summary": "Weekdays at 7:00 AM"
+      },
+      {
+        "name": "Weekly wrap-up",
+        "prompt": "Summarize what I worked on this week from our chats, and list anything still open for next week.",
+        "schedule": {
+          "kind": "weekly",
+          "days": [
+            5
+          ],
+          "times": [
+            "16:00"
+          ]
+        },
+        "summary": "Fridays at 4:00 PM"
+      },
+      {
+        "name": "Dependency review",
+        "prompt": "Review open dependency update pull requests and tell me which look safe to merge and which need a closer look.",
+        "schedule": {
+          "kind": "weekly",
+          "days": [
+            6
+          ],
+          "times": [
+            "09:00"
+          ]
+        },
+        "summary": "Saturdays at 9:00 AM"
+      }
+    ]
   },
   "reminders": {
     "choices": [
@@ -11381,6 +11468,7 @@
   },
   "skillCommand": "skill:",
   "skillBlock": "^<skill name=\"([^\"]+)\" location=\"([^\"]+)\">\\n([\\s\\S]*?)\\n<\\/skill>(?:\\n\\n([\\s\\S]+))?$",
+  "firstSentence": "^[\\s\\S]*?[.!?](?=\\s|$)",
   "mentionRules": {
     "workflowPrefix": "workflow:",
     "councilPrefix": "council:",
@@ -11843,7 +11931,8 @@
         "label": "Book"
       }
     ],
-    "nameLength": 100
+    "nameLength": 100,
+    "addedAtOnce": 200
   },
   "instanceIcons": [
     "laptop",
@@ -11860,6 +11949,28 @@
     "linux",
     "raspberry-pi"
   ],
+  "instanceColors": [
+    "#4ec9b0",
+    "#569cd6",
+    "#c586c0",
+    "#ce9178",
+    "#dcdcaa",
+    "#ff8e87"
+  ],
+  "cli": {
+    "offers": {
+      "workspaces": "Workspaces",
+      "deploy": "Deploys",
+      "environment-check": "Environment check",
+      "phone": "Phone",
+      "skills": "Skills",
+      "vms": "VMs"
+    },
+    "sources": {
+      "bundled": "Bundled with Visor",
+      "checkout": "This checkout's build"
+    }
+  },
   "notifications": {
     "actions": {
       "approve": "VISOR_APPROVE",
@@ -12731,7 +12842,8 @@
         }
       }
     ],
-    "maxName": 40
+    "maxName": 40,
+    "maxThemes": 20
   },
   "mcpTiers": {
     "read": {
@@ -17249,6 +17361,26 @@
       "lead": "Here is what Visor starts with. All of it lives in Settings if you want to change it later."
     }
   ],
+  "setupTools": {
+    "git": {
+      "name": "Git",
+      "purpose": "Branches and worktrees."
+    },
+    "gh": {
+      "name": "GitHub CLI",
+      "purpose": "Pull requests, checks and reviews.",
+      "optional": "Optional. Without it Visor leaves out its GitHub page: pull requests, checks and reviews."
+    },
+    "jira": {
+      "name": "Jira CLI",
+      "purpose": "Reading tickets and moving them at Publish.",
+      "optional": "Optional. Only Jira tickets need it; chats, projects and local tasks work without it."
+    },
+    "visor": {
+      "name": "visor",
+      "purpose": "Worktrees, dependencies and dev servers."
+    }
+  },
   "macPermissions": [
     {
       "id": "notifications",

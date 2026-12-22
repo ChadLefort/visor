@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { CRON_TEMPLATES } from '@visor/app/src/web/crons/templates';
 import { STAGE_COPY } from '@visor/app/src/web/jira/stage-copy';
 import { SECTION_ICONS } from '@visor/app/src/web/settings/section-icons';
 import { GROUPS, SECTIONS } from '@visor/app/src/web/settings/sections';
@@ -54,6 +55,7 @@ import { STAGE_COLORS } from '@visor/shared/appearance/stage-colors';
 import {
   BADGE_INK,
   BUILT_IN_THEMES,
+  MAX_CUSTOM_THEMES,
   MAX_THEME_NAME,
   PALETTE_KEYS,
   PALETTE_LABELS,
@@ -118,6 +120,7 @@ import {
   ROSE_RED_SHARE,
 } from '@visor/shared/calendar/calendar-sources';
 import { PLANNED_KINDS } from '@visor/shared/calendar/planned';
+import { ARCHIVED_KEYS_MAX } from '@visor/shared/chats/archive';
 import { ARTIFACT_KIND_LABELS, SAVED_ARTIFACT } from '@visor/shared/chats/artifacts';
 import { CHAT_FILTERS, WORK_FILTERS } from '@visor/shared/chats/chat-filters';
 import { MAX_TICKET_SUMMARY, NewChatSchema } from '@visor/shared/chats/chats';
@@ -137,6 +140,7 @@ import {
 import { MessageSchema } from '@visor/shared/chats/transcript';
 import { CHECK_STATE } from '@visor/shared/ci/checks';
 import { RUN_POLL_MS } from '@visor/shared/ci/view';
+import { CLI_OFFERS, CLI_SOURCES } from '@visor/shared/cli/cli-capabilities';
 import { PROXY_DASHBOARD_HOST } from '@visor/shared/cli/managed-services';
 import { COMMENT_HINTS, COMMENT_ID_LINE } from '@visor/shared/code/comment-ids';
 import { EDITOR_LAUNCH_TIMEOUT_MS, EDITORS, SSH_HOST } from '@visor/shared/code/editor';
@@ -163,12 +167,14 @@ import { agentToken, COUNCIL_PREFIX, WORKFLOW_PREFIX } from '@visor/shared/compo
 import { MAX_QUOTE_LENGTH } from '@visor/shared/composer/quote';
 import { SLASH_COMMANDS } from '@visor/shared/composer/slash-commands';
 import { MAX_UPLOADS } from '@visor/shared/composer/uploads';
+import { describeSchedule } from '@visor/shared/crons/cron-schedule';
 import {
   CRON_DISCORD_TARGETS,
   CRON_DRAFT_DEFAULTS,
   CRON_RUN_LABELS,
   CRON_SCHEDULE_PROBLEMS,
   CronEditSchema,
+  MAX_CRON_NAME,
   MAX_CRON_TIMES,
   MAX_INTERVAL_HOURS,
   MAX_INTERVAL_MINUTES,
@@ -351,7 +357,7 @@ import {
   SIDE_PANE_MIN,
 } from '@visor/shared/layout/desktop-layout';
 import { BACKEND_RESTART, BACKEND_RESTART_WORDS } from '@visor/shared/link/backend-restart';
-import { INSTANCE_ICONS } from '@visor/shared/link/instances';
+import { INSTANCE_COLORS, INSTANCE_ICONS } from '@visor/shared/link/instances';
 import { THINKING_LEVELS } from '@visor/shared/models/model-options';
 import { MAX_MODEL_ID_LENGTH, MAX_PROVIDER_LENGTH } from '@visor/shared/models/model-preferences';
 import {
@@ -425,6 +431,7 @@ import { BACKUP_KEEP, BACKUP_RESTART_WAIT_MS } from '@visor/shared/profile/backu
 import { BACKEND_LOG, VISOR_PROFILE } from '@visor/shared/profile/profile-layout';
 import {
   MAX_PROJECT_NAME,
+  MAX_PROJECTS_AT_ONCE,
   PROJECT_COLORS,
   PROJECT_ICON_LABELS,
   PROJECT_ICONS,
@@ -459,6 +466,7 @@ import {
   WEB_SEARCH_PROVIDERS,
 } from '@visor/shared/settings/settings';
 import type { SettingId } from '@visor/shared/settings/settings';
+import { PROVIDER_COPY } from '@visor/shared/setup/provider-copy';
 import {
   IMAGE_LOGIN,
   LoginMethodSchema,
@@ -467,6 +475,7 @@ import {
   MODEL_LOGIN_POLL_MS,
   ModelLoginStateSchema,
 } from '@visor/shared/setup/setup';
+import { SETUP_TOOL_COPY } from '@visor/shared/setup/tool-copy';
 import { VISOR_SERVICE } from '@visor/shared/sharing/network-names';
 import { SITE_ORIGIN } from '@visor/shared/site';
 import { SITE_TICKET_PARAM, VISOR_TITLE } from '@visor/shared/sites/sites';
@@ -506,6 +515,7 @@ import { MAX_LINKS, MAX_WEB_URL } from '@visor/shared/todos/planning-links';
 import { MAX_TODO_NOTES, MAX_TODO_TITLE } from '@visor/shared/todos/todo-list';
 import { MCP_TIER_INFO } from '@visor/shared/tools/agent-mcp';
 import {
+  FIRST_SENTENCE,
   MCP_CONNECTING_POLL_MS,
   MCP_STATUS_WORDS,
   McpServerInfoSchema,
@@ -714,6 +724,7 @@ const limits = () => ({
   quote: MAX_QUOTE_LENGTH,
   message: MAX_MESSAGE_LENGTH,
   fileMentions: MAX_FILE_MENTIONS,
+  archivedKeys: ARCHIVED_KEYS_MAX,
   attachments: {
     images: MAX_IMAGES,
     imageLength: MAX_IMAGE_LENGTH,
@@ -730,6 +741,7 @@ const shippedWorkflows = () =>
   }));
 
 const crons = () => ({
+  maxName: MAX_CRON_NAME,
   maxTimes: MAX_CRON_TIMES,
   minutes: { min: MIN_INTERVAL_MINUTES, max: MAX_INTERVAL_MINUTES },
   hours: { min: 1, max: MAX_INTERVAL_HOURS },
@@ -741,6 +753,10 @@ const crons = () => ({
   editFields: Object.keys(CronEditSchema.shape),
   runLabels: CRON_RUN_LABELS,
   skippedWithReason: SKIPPED_WITH_REASON,
+  templates: CRON_TEMPLATES.map((template) => ({
+    ...template,
+    summary: describeSchedule(template.schedule),
+  })),
 });
 
 const homeContract = () => ({
@@ -935,6 +951,7 @@ const looksContract = () => ({
     colors: PROJECT_COLORS,
     icons: PROJECT_ICONS.map((id) => ({ id, label: PROJECT_ICON_LABELS[id] })),
     nameLength: MAX_PROJECT_NAME,
+    addedAtOnce: MAX_PROJECTS_AT_ONCE,
   },
 });
 
@@ -1252,6 +1269,7 @@ const settingsPanesContract = () => ({
     paletteLabels: Object.entries(PALETTE_LABELS).map(([key, label]) => ({ key, label })),
     syntaxThemes: SYNTAX,
     maxName: MAX_THEME_NAME,
+    maxThemes: MAX_CUSTOM_THEMES,
   },
   mcpTiers: MCP_TIER_INFO,
   editors: {
@@ -1381,6 +1399,8 @@ const vimContract = () => ({
 
 const ownContract = () => ({
   instanceIcons: INSTANCE_ICONS,
+  instanceColors: INSTANCE_COLORS,
+  cli: { offers: CLI_OFFERS, sources: CLI_SOURCES },
   notifications: notificationsContract(),
   savedImage: pattern(SAVED_IMAGE),
   imageRefs: { header: IMAGE_REFS_HEADER, value: IMAGE_REFS_VALUE },
@@ -1476,7 +1496,7 @@ const siteContract = () => ({
   queryTiming: QUERY_TIMING,
   ...authContract(),
   loopbackHosts: LOOPBACK_HOSTS,
-  modelLogin: { imageLogin: IMAGE_LOGIN, pollMs: MODEL_LOGIN_POLL_MS },
+  modelLogin: { imageLogin: IMAGE_LOGIN, pollMs: MODEL_LOGIN_POLL_MS, copy: PROVIDER_COPY },
 });
 
 const runContract = () => ({
@@ -1495,6 +1515,7 @@ const promptToolsContract = () => ({
   slashCommands: SLASH_COMMANDS,
   skillCommand: SKILL_COMMAND,
   skillBlock: pattern(SKILL_BLOCK),
+  firstSentence: pattern(FIRST_SENTENCE),
   mentionRules: {
     workflowPrefix: WORKFLOW_PREFIX,
     councilPrefix: COUNCIL_PREFIX,
@@ -1562,6 +1583,7 @@ export const iosContract = () =>
       frame: frameContract(),
       settingsSections: settingsSectionsContract(),
       setupSteps: STEPS,
+      setupTools: SETUP_TOOL_COPY,
       macPermissions: MAC_PERMISSIONS.map((id) => ({ id, ...MAC_PERMISSION_INFO[id] })),
       ownerMessage: ownerMessage(),
       vim: vimContract(),

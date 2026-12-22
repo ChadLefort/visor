@@ -1,6 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
-import { CLI_CAPABILITIES_VERSION } from '@visor/shared/cli/cli-capabilities';
-import type { CliCapabilities, CliCapability } from '@visor/shared/cli/cli-capabilities';
+import {
+  CLI_CAPABILITIES_VERSION,
+  CLI_OFFERS,
+  CLI_SOURCES,
+} from '@visor/shared/cli/cli-capabilities';
+import type { CliCapabilities } from '@visor/shared/cli/cli-capabilities';
 import { SquareTerminal } from 'lucide-react';
 import { useId } from 'react';
 import type { FC } from 'react';
@@ -10,17 +14,6 @@ import { installedToolsOptions } from '~/web/data/installed-tools';
 
 import { VisorInUseBones } from './ProjectSkeleton';
 import { SettingsPanel } from './SettingsPanel';
-
-const OFFERS: Record<CliCapability, string> = {
-  workspaces: 'Workspaces',
-  deploy: 'Deploys',
-  'environment-check': 'Environment check',
-  phone: 'Phone',
-  skills: 'Skills',
-  vms: 'VMs',
-};
-
-const SOURCES = { bundled: 'Bundled with Visor', checkout: "This checkout's build" };
 
 const cliName = (answer: CliCapabilities) => {
   if (answer.status !== 'ready') return 'Visor CLI';
@@ -52,7 +45,7 @@ const CliSource: FC<{ inUse: CliInUse }> = ({ inUse }) =>
       Yours, at <CliPath path={inUse.path} />
     </span>
   ) : (
-    <span className="cli-source">{SOURCES[inUse.source]}</span>
+    <span className="cli-source">{CLI_SOURCES[inUse.source]}</span>
   );
 
 const CliOffers: FC<{ answer: CliCapabilities }> = ({ answer }) => {
@@ -60,7 +53,7 @@ const CliOffers: FC<{ answer: CliCapabilities }> = ({ answer }) => {
 
   if (answer.status !== 'ready') return null;
 
-  const offered = [...answer.capabilities.map((id) => OFFERS[id]), ...answer.others];
+  const offered = [...answer.capabilities.map((id) => CLI_OFFERS[id]), ...answer.others];
 
   if (!offered.length) return null;
 

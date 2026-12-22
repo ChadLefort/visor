@@ -25,6 +25,11 @@ export const SkillInfoSchema = z.object({
 
 export type SkillInfo = z.infer<typeof SkillInfoSchema>;
 
+export const FIRST_SENTENCE = /^[\s\S]*?[.!?](?=\s|$)/;
+
+export const summary = (description: string) =>
+  FIRST_SENTENCE.exec(description)?.[0] ?? description;
+
 export const SkillSlashOnlySchema = z.strictObject({
   name: z.string().check(z.minLength(1), z.maxLength(200)),
   slashOnly: z.boolean(),

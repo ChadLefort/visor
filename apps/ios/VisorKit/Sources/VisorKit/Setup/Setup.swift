@@ -12,6 +12,18 @@ public struct ToolCheck: Decodable, Sendable, Hashable, Identifiable {
   public var id: String { tool }
 
   public var ready: Bool { installed && signedIn != false }
+
+  public var copy: SetupToolCopy { Contract.shared.setupTools[tool] ?? SetupToolCopy(name: tool) }
+}
+
+public struct SetupToolCopy: Decodable, Sendable, Hashable {
+  public let name: String
+  public var purpose: String?
+  public var optional: String?
+}
+
+extension [ToolCheck] {
+  public var needed: [ToolCheck] { filter { $0.copy.optional == nil } }
 }
 
 public struct LinkedTool: Decodable, Sendable, Hashable {
@@ -40,10 +52,20 @@ public struct PermissionCheck: Decodable, Sendable, Hashable {
 }
 
 public struct SkillCheck: Decodable, Sendable, Hashable, Identifiable {
+  public enum Status: String, OpenEnum, Sendable, CaseIterable {
+    case current, outdated, modified, missing, linked, foreign, unreadable, unknown
+
+    public init(unknown: String) { self = .unknown }
+  }
+
   public let name: String
   public let description: String
   public let installed: Bool
+  public let status: Status?
+  public let cliName: String?
   public let error: String?
+
+  public var isBlocked: Bool { status == .unreadable || (status == .foreign && !installed) }
 
   public var id: String { name }
 }
@@ -73,8 +95,13 @@ extension VisorClient {
 
   public func setupSkills() async throws -> SkillChecks { try await get("/api/setup/skills") }
 
-  public func installSetupSkills(_ names: [String]) async throws -> SkillChecks {
-    try await post("/api/setup/skills/install", ["names": names])
+  public func installSetupSkills(_ names: [String], replacing: Bool = false) async throws -> SkillChecks {
+    nonisolated struct Install: Encodable {
+      let names: [String]
+      let force: Bool
+    }
+
+    return try await post("/api/setup/skills/install", Install(names: names, force: replacing))
   }
 
   public func refreshSetup() async throws {

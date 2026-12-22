@@ -2,7 +2,7 @@ import SwiftUI
 import VisorKit
 
 enum SetupStep: String, CaseIterable, Identifiable {
-  case you, appearance, models, tools, projects, skills, permissions, done
+  case you, appearance, models, tools, projects, jira, skills, permissions, done
 
   var id: Self { self }
 
@@ -15,6 +15,7 @@ enum SetupStep: String, CaseIterable, Identifiable {
   var title: String { words.title }
   var heading: String { words.heading }
   var lead: String { words.lead }
+  var skip: String? { SetupStepWords.all.first { $0.id == rawValue }?.skip }
 
   private var words: (title: String, heading: String, lead: String) {
     guard self != .permissions else {
@@ -36,6 +37,7 @@ final class SetupDraft {
   var name = ""
   let tools = Resource<[ToolCheck]>()
   let skills = Resource<SkillChecks>()
+  let settings = SettingsStore()
   var linked: LinkedTool?
   var declined: Set<String> = []
 
@@ -55,6 +57,13 @@ final class SetupDraft {
       return await app.attempt("Couldn't install the skills") { client in
         skills.set(try await client.installSetupSkills(install))
       } != nil
+    case .jira:
+      guard !settings.pending.isEmpty else { return true }
+
+      await settings.save(app.queries)
+      app.failure = settings.failure ?? app.failure
+
+      return settings.failure == nil
     default: return true
     }
   }
@@ -69,128 +78,52 @@ struct SetupStepBody: View {
 
   var body: some View {
     switch step {
-    case .you: you
-    case .appearance: SettingsList { ThemeGrid() }
-    case .models: ModelProvidersView(logins: logins)
+    case .you: SetupYou(draft: draft)
+    case .appearance: SettingsList { ThemeGrid {} }.settingsInline()
+    case .models: models
     case .tools: SetupTools(draft: draft)
     case .projects: SetupProjects()
+    case .jira: jira
     case .skills: SetupSkills(draft: draft)
     case .permissions: PermissionsList(layout: .tiles)
     case .done: SetupReady(draft: draft, logins: logins, edit: edit)
     }
   }
 
-  private var you: some View {
-    HStack(spacing: Space.xl) {
-      AccountAvatar(owner: app.owner, size: 88)
+  private var models: some View {
+    VStack(spacing: Space.xl) {
+      ModelProvidersView(logins: logins)
 
-      VStack(alignment: .leading, spacing: Space.xs) {
-        Text("Your name").sectionLabel()
-
-        TextField("Your name", text: $draft.name, prompt: Text("Your name"))
-          .textContentType(.name)
-          .boardField()
-
-        Text("Visor shows it, and your photo from Settings, Account, on every device.")
-          .font(.system(size: 12.5)).foregroundStyle(Palette.dim)
+      if logins.status.value?.connected.isEmpty == false {
+        SettingsList { Section("New tasks start on") { DefaultModelRows(store: draft.settings) } }
+          .task { await app.catalog.load() }
       }
     }
-    .padding(Space.xxl)
-    .boardCard()
-  }
-}
-
-private struct SetupTools: View {
-  @Environment(AppModel.self) private var app
-  let draft: SetupDraft
-
-  var body: some View {
-    VStack(alignment: .leading, spacing: Space.md) {
-      if let linked = draft.linked {
-        Text(
-          linked.addToPath.map {
-            "Linked \(linked.path). Add \($0.line) to \($0.profile), then open a new Terminal window."
-          } ?? "Linked \(linked.path)."
-        )
-        .font(.system(size: 13)).foregroundStyle(Palette.green)
-      }
-
-      SetupCard(draft.tools.value ?? []) { check in
-        SetupToolRow(check: check) { await link(check) }
-      }
-      .overlay { SetupLoading(resource: draft.tools) }
-
-      Button("Check Again", systemImage: "arrow.clockwise") {
-        Task { await draft.tools.load(app.client) { try await $0.setupTools() } }
-      }
-      .buttonStyle(BoardButtonStyle())
-    }
-    .task { await draft.tools.load(app.client) { try await $0.setupTools() } }
+    .settingsInline()
   }
 
-  private func link(_ check: ToolCheck) async {
-    await app.attempt("Couldn't link \(check.tool)") { client in
-      draft.linked = try await client.linkSetupTool(check.tool)
-      draft.tools.set(try await client.setupTools())
-    }
-  }
-}
+  private var jira: some View {
+    VStack(spacing: Space.xl) {
+      JiraSettingsView(store: draft.settings)
 
-private struct SetupToolRow: View {
-  let check: ToolCheck
-  let link: () async -> Void
-
-  var body: some View {
-    HStack(spacing: Space.md) {
-      mark.frame(width: 24, height: 24)
-
-      VStack(alignment: .leading, spacing: 3) {
-        HStack(spacing: Space.xs) {
-          Text(check.tool).font(.mono(14, weight: .semibold)).foregroundStyle(Palette.text)
-
-          if let version = check.version { Text(version).font(.system(size: 12)).foregroundStyle(Palette.dim) }
-        }
-
-        if let fix = check.fix, !check.ready {
-          Text(fix).font(.mono(12)).foregroundStyle(Palette.muted).textSelection(.enabled).lineLimit(2)
+      if draft.settings.value(.jiraBoard)?["id"]?.number != nil {
+        SettingsList {
+          Section {
+            Toggle(isOn: startsTickets) {
+              Text("Start assigned Jira tickets automatically")
+              Text("New tickets assigned to you start on their own. Agents start work on them without asking.")
+            }
+          }
         }
       }
-      .frame(maxWidth: .infinity, alignment: .leading)
-
-      if check.linkable == true {
-        Button("Use in Terminal Too", systemImage: "terminal") { Task { await link() } }
-          .buttonStyle(BoardButtonStyle())
-      }
-
-      Text(status).font(.system(size: 12, weight: .semibold)).foregroundStyle(tone)
-        .padding(.horizontal, Space.sm).frame(height: 26)
-        .background(tone.opacity(0.14), in: .capsule)
     }
+    .settingsInline()
   }
 
-  @ViewBuilder
-  private var mark: some View {
-    switch check.tool {
-    case "gh": BrandMark.github.image.resizable().renderingMode(.template).scaledToFit().foregroundStyle(Palette.text)
-    case "jira": BrandMark.jira.image.resizable().renderingMode(.template).scaledToFit().foregroundStyle(Palette.text)
-    case "visor": MascotMark(halo: 0)
-    default:
-      Image(systemName: "point.3.connected.trianglepath.dotted").font(.system(size: 17)).foregroundStyle(Palette.muted)
-    }
-  }
-
-  private var status: String {
-    if !check.installed { return "Not installed" }
-
-    if check.signedIn == false { return "Signed out" }
-
-    return check.bundled == true ? "From the app" : "Ready"
-  }
-
-  private var tone: Color {
-    if !check.installed { return Palette.red }
-
-    return check.signedIn == false ? Palette.yellow : Palette.green
+  private var startsTickets: Binding<Bool> {
+    Binding(
+      get: { draft.settings.value(.jiraEnabled)?.bool ?? false },
+      set: { on in Task { await draft.settings.save(app.queries, now: [.jiraEnabled: .bool(on)]) } })
   }
 }
 
@@ -198,29 +131,7 @@ private struct SetupProjects: View {
   @Environment(AppModel.self) private var app
 
   var body: some View {
-    let projects = app.dashboard?.projects ?? []
-
-    if projects.isEmpty {
-      ContentUnavailableView(
-        "No projects yet", systemImage: "folder.badge.plus",
-        description: Text("Start a chat in a folder, or add one from Work, and Visor keeps it as a project.")
-      )
-      .padding(.vertical, Space.xl)
-      .boardCard()
-    } else {
-      SetupCard(projects) { project in
-        HStack(spacing: Space.md) {
-          Image(systemName: "folder").font(.system(size: 16, weight: .light)).foregroundStyle(Palette.muted)
-            .frame(width: 24)
-
-          VStack(alignment: .leading, spacing: 3) {
-            Text(project.name).font(.system(size: 14.5, weight: .semibold)).foregroundStyle(Palette.text)
-            Text((project.path as NSString).abbreviatingWithTildeInPath).font(.system(size: 12.5))
-              .foregroundStyle(Palette.dim).lineLimit(1).truncationMode(.middle)
-          }
-        }
-      }
-    }
+    SettingsList { ProjectListSection(projects: app.dashboard?.projects ?? []) }.settingsInline()
   }
 }
 
@@ -230,16 +141,20 @@ private struct SetupSkills: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Space.md) {
-      if let folder = draft.skills.value?.folder {
-        Text("Installs into \((folder as NSString).abbreviatingWithTildeInPath)").font(.system(size: 12.5))
-          .foregroundStyle(Palette.dim)
+      if let checks = draft.skills.value {
+        Text(
+          checks.skills.isEmpty
+            ? "This copy of Visor has none to add."
+            : "\(checks.skills.filter(\.installed).count) of \(checks.skills.count) installed"
+        )
+        .font(.system(size: 14, weight: .semibold)).foregroundStyle(Palette.text)
       }
 
       SetupCard(draft.skills.value?.skills ?? []) { skill in
         Toggle(isOn: chosen(skill)) {
           VStack(alignment: .leading, spacing: 3) {
             Text(skill.name).font(.mono(14, weight: .semibold)).foregroundStyle(Palette.text)
-            Text(skill.error ?? skill.description).font(.system(size: 12.5))
+            Text(skill.error ?? Capabilities.summary(skill.description)).font(.system(size: 12.5))
               .foregroundStyle(skill.error == nil ? Palette.muted : Palette.red).lineLimit(2)
           }
         }
@@ -247,6 +162,13 @@ private struct SetupSkills: View {
         .disabled(skill.installed)
       }
       .overlay { SetupLoading(resource: draft.skills) }
+
+      if let folder = draft.skills.value?.folder {
+        Text(
+          "Continue installs the checked skills into \(TildePath.short(folder)). A skill you already have stays as it is."
+        )
+        .font(.system(size: 12.5)).foregroundStyle(Palette.dim)
+      }
     }
     .task { await draft.skills.load(app.client) { try await $0.setupSkills() } }
   }
@@ -260,52 +182,7 @@ private struct SetupSkills: View {
   }
 }
 
-private struct SetupReady: View {
-  @Environment(AppModel.self) private var app
-  let draft: SetupDraft
-  let logins: ModelLogins
-  let edit: (SetupStep) -> Void
-
-  var body: some View {
-    let connected = logins.status.value?.connected ?? []
-    let tools = draft.tools.value ?? []
-    let skills = draft.skills.value?.skills ?? []
-
-    VStack(spacing: 0) {
-      line(.you, "person.crop.circle", app.owner?.name ?? draft.name)
-      line(.appearance, "paintpalette", ThemeStore.shared.theme.name)
-      line(
-        .models, "cpu", connected.isEmpty ? "No model signed in" : connected.map(\.name).formatted(.list(type: .and)))
-      line(.tools, "terminal", tools.isEmpty ? "Not checked" : "\(tools.filter(\.ready).count) of \(tools.count) ready")
-      line(.projects, "folder", "\(app.dashboard?.projects?.count ?? 0) projects")
-      line(
-        .skills, "sparkles",
-        skills.isEmpty ? "Not checked" : "\(skills.filter(\.installed).count) of \(skills.count) installed")
-    }
-    .padding(.vertical, Space.xs)
-    .deskPanel(radius: 18)
-  }
-
-  private func line(_ step: SetupStep, _ symbol: String, _ value: String) -> some View {
-    Button {
-      edit(step)
-    } label: {
-      HStack(spacing: Space.md) {
-        Image(systemName: symbol).font(.system(size: 16)).foregroundStyle(Palette.muted).frame(width: 24)
-        Text(step.title).font(.system(size: 14, weight: .semibold)).foregroundStyle(Palette.text)
-        Spacer()
-        Text(value).font(.system(size: 13)).foregroundStyle(Palette.muted).lineLimit(1)
-        Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(Palette.dim)
-      }
-      .padding(.horizontal, Space.xl)
-      .frame(height: 56)
-      .contentShape(.rect)
-    }
-    .buttonStyle(HoverRowStyle(radius: 0))
-  }
-}
-
-private struct SetupCard<Item: Identifiable, Row: View>: View {
+struct SetupCard<Item: Identifiable, Row: View>: View {
   let items: [Item]
   @ViewBuilder let row: (Item) -> Row
 
@@ -331,7 +208,7 @@ private struct SetupCard<Item: Identifiable, Row: View>: View {
   }
 }
 
-private struct SetupLoading<Value>: View {
+struct SetupLoading<Value>: View {
   let resource: Resource<Value>
 
   var body: some View {

@@ -27,15 +27,19 @@ struct McpServersView: View {
 
   var body: some View {
     VStack(spacing: 0) {
-      HStack(spacing: Space.md) {
-        DeskSegments(label: "Show", selection: $part, choices: Part.allCases.map { ($0, $0.title) }, tabs: true)
-
-        if part.lists {
-          DeskSearchField(prompt: "Find \(part.title.lowercased())", text: $query, width: 220, height: 36)
+      ViewThatFits(in: .horizontal) {
+        HStack(spacing: Space.md) {
+          parts
+          if part.lists { search(width: 220) }
+          Spacer(minLength: 0)
         }
 
-        Spacer(minLength: 0)
+        VStack(alignment: .leading, spacing: Space.sm) {
+          parts
+          if part.lists { search(width: nil) }
+        }
       }
+      .environment(\.toolbarItemSpaced, true)
       .padding(.top, Space.md)
       .padding(.bottom, Space.sm)
       .pageColumnWidth(column.width, side: column.side)
@@ -54,6 +58,14 @@ struct McpServersView: View {
 
       await capabilities.poll(every: McpServer.connectingPoll, while: connecting)
     }
+  }
+
+  private var parts: some View {
+    DeskSegments(label: "Show", selection: $part, choices: Part.allCases.map { ($0, $0.title) }, tabs: true)
+  }
+
+  private func search(width: CGFloat?) -> some View {
+    DeskSearchField(prompt: "Find \(part.title.lowercased())", text: $query, width: width, height: 36)
   }
 
   private var connecting: Bool { capabilities.value?.mcpServers.contains { $0.status == .connecting } == true }
@@ -79,24 +91,34 @@ struct McpServersView: View {
         if !mine.isEmpty {
           Section {
             ForEach(mine) { tool in
-              if tool.required {
-                HStack(spacing: Space.md) {
-                  CapabilityRow(name: tool.name, about: tool.description, tokens: tool.tokens)
+              HStack(spacing: Space.md) {
+                CapabilityRow(
+                  name: tool.name, about: tool.description, tokens: tool.tokens,
+                  facts: [
+                    (
+                      "Loaded",
+                      deferred
+                        ? "On demand, once an agent asks for it"
+                        : "With every chat it applies to, from the first message"
+                    ),
+                    ("Size", "\(CapabilityRow.compact(tool.tokens)) of the \(CapabilityRow.compact(total)) tokens on"),
+                  ])
+
+                if tool.required {
                   Image(systemName: "lock").font(.system(size: 13)).foregroundStyle(Palette.dim)
                     .hint("Always on: Visor needs it.")
+                } else {
+                  Toggle(tool.name, isOn: turn(tool.name, in: .disabledTools, off: off))
+                    .toggleStyle(BoardSwitchStyle())
                 }
-                .help("Stages or other tools need it, so it stays on.")
-              } else {
-                Toggle(isOn: turn(tool.name, in: .disabledTools, off: off)) {
-                  CapabilityRow(name: tool.name, about: tool.description, tokens: tool.tokens)
-                }
-                .help(tool.description)
               }
             }
           } header: {
             Text(deferred ? "Loaded on demand" : "Sent with every chat")
           } footer: {
-            Text("\(Self.compact(total)) tokens \(deferred ? "once agents ask for them" : "with every chat") while on.")
+            Text(
+              "\(CapabilityRow.compact(total)) tokens \(deferred ? "once agents ask for them" : "with every chat") while on."
+            )
           }
         }
       }
@@ -111,26 +133,50 @@ struct McpServersView: View {
 
     return CapabilityList(resource: capabilities, empty: shown.isEmpty ? "No skills match" : nil) {
       Section {
-        ForEach(shown) { skill in
-          HStack(spacing: Space.md) {
-            CapabilityRow(
-              name: skill.name, about: skill.description, tokens: skill.tokens, badge: skill.bundled ? "Bundled" : nil)
-
-            Toggle("Slash only", isOn: slashOnly(skill))
-              .toggleStyle(BoardChipToggleStyle())
-              .help("Keep it out of the agent's list, so only /\(skill.name) runs it")
-
-            Toggle(skill.name, isOn: turn(skill.name, in: .disabledSkills, off: off))
-              .toggleStyle(BoardSwitchStyle())
-          }
-          .contextMenu {
-            Button("Show in Finder", systemImage: "folder") {
-              NSWorkspace.shared.activateFileViewerSelecting([URL(filePath: skill.path)])
-            }
-          }
+        DirectorySetting(store: store, key: .skillsRoot, title: "Skills directory", isRequired: true) {
+          await capabilities.refresh()
         }
       } footer: {
-        Text("Skills the agent can pick up by itself. Slash only keeps one out of its list, so only /name runs it.")
+        Text(
+          "Slash only keeps a skill out of the agent's list, so only its slash command runs it. Press Return to save.")
+      }
+
+      BundledSkillsSection(checks: capabilities.value?.bundledSkills ?? []) { await capabilities.refresh() }
+
+      ForEach([true, false], id: \.self) { bundled in
+        let mine = shown.filter { $0.bundled == bundled }
+
+        if !mine.isEmpty {
+          Section(bundled ? "Bundled with Visor" : "Your own") { ForEach(mine) { row($0, off: off) } }
+        }
+      }
+    }
+  }
+
+  private func row(_ skill: Capabilities.Skill, off: Set<String>) -> some View {
+    HStack(spacing: Space.md) {
+      CapabilityRow(
+        name: skill.name, about: skill.description, tokens: skill.manualOnly ? nil : skill.tokens,
+        facts: [
+          (
+            "Loaded",
+            skill.manualOnly
+              ? "Only when you run /skill:\(skill.name)"
+              : "Its description goes with every chat. The skill itself loads when an agent uses it."
+          ),
+          ("File", TildePath.short(skill.path)),
+        ])
+
+      Toggle("Slash only", isOn: slashOnly(skill))
+        .toggleStyle(BoardChipToggleStyle())
+        .help("Keep it out of the agent's list, so only /\(skill.name) runs it")
+
+      Toggle(skill.name, isOn: turn(skill.name, in: .disabledSkills, off: off))
+        .toggleStyle(BoardSwitchStyle())
+    }
+    .contextMenu {
+      Button("Show in Finder", systemImage: "folder") {
+        NSWorkspace.shared.activateFileViewerSelecting([URL(filePath: skill.path)])
       }
     }
   }
@@ -151,14 +197,17 @@ struct McpServersView: View {
                 Text(server.transport).font(.system(size: 11)).foregroundStyle(Palette.dim)
               }
 
-              if !server.description.isEmpty { Text(server.description).foregroundStyle(Palette.muted) }
+              if !server.description.isEmpty {
+                Text(Capabilities.summary(server.description)).font(.system(size: 12.5)).foregroundStyle(Palette.dim)
+              }
 
               HStack(spacing: Space.xs) {
                 Circle().fill(Self.statusColor(server.status)).frame(width: 7, height: 7)
-                Text(server.summary).foregroundStyle(server.status == .error ? Palette.red : Palette.muted)
+                Text(server.summary).font(.system(size: 12.5)).foregroundStyle(
+                  server.status == .error ? Palette.red : Palette.muted)
               }
 
-              if let error = server.error { Text(error).foregroundStyle(Palette.red) }
+              if let error = server.error { Text(error).font(.system(size: 12.5)).foregroundStyle(Palette.red) }
             }
           }
         }
@@ -204,10 +253,6 @@ struct McpServersView: View {
     return term.isEmpty || texts.contains { $0.localizedCaseInsensitiveContains(term) }
   }
 
-  fileprivate static func compact(_ tokens: Double) -> String {
-    tokens.formatted(.number.notation(.compactName).precision(.significantDigits(2)))
-  }
-
   private static func statusColor(_ status: McpServer.Status) -> Color {
     switch status {
     case .connected: Palette.green
@@ -236,27 +281,5 @@ private struct CapabilityList<Content: View>: View {
         ContentUnavailableView(empty, systemImage: "magnifyingglass")
       }
     }
-  }
-}
-
-private struct CapabilityRow: View {
-  let name: String
-  let about: String
-  let tokens: Double
-  var badge: String?
-
-  var body: some View {
-    VStack(alignment: .leading, spacing: 2) {
-      HStack(spacing: Space.xs) {
-        Text(name).font(.mono(13))
-
-        if let badge { Text(badge).font(.system(size: 11)).foregroundStyle(Palette.dim) }
-
-        Text("\(McpServersView.compact(tokens)) tokens").font(.system(size: 11)).foregroundStyle(Palette.dim)
-      }
-
-      Text(about).foregroundStyle(Palette.muted).lineLimit(1)
-    }
-    .frame(maxWidth: .infinity, alignment: .leading)
   }
 }

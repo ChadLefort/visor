@@ -4,6 +4,7 @@ import VisorKit
 struct JiraSettingsView: View {
   @Environment(AppModel.self) private var app
   @Environment(\.desktopLayout) private var desktopLayout
+  @Environment(\.settingsInline) private var inline
   let store: SettingsStore
 
   @State private var pickedBoardId: Int?
@@ -78,7 +79,7 @@ struct JiraSettingsView: View {
     }
     .onDisappear { store.discard() }
     .safeAreaInset(edge: .bottom, spacing: 0) {
-      if !store.pending.isEmpty || saving || savedBanner {
+      if !inline, !store.pending.isEmpty || saving || savedBanner {
         JiraSaveBar(
           status: saveStatus,
           dirty: !store.pending.isEmpty,

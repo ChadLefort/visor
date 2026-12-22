@@ -56,6 +56,7 @@ struct SettingsView: View {
 
             row.destination()
               .environment(\.settingsHeading, SettingsHeading(title: row.title, notice: notice))
+              .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
               .opacity(top ? 1 : 0)
               .allowsHitTesting(top)
               .disabled(!top)

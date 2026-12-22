@@ -1,4 +1,5 @@
 import type { LinkedTool, ToolCheck } from '@visor/shared/setup/setup';
+import { SETUP_TOOL_COPY } from '@visor/shared/setup/tool-copy';
 import { IconButton } from '@visor/ui/controls/controls';
 import { copyText } from '@visor/ui/controls/useCopy';
 import { SegmentedMeter } from '@visor/ui/feedback/SegmentedBar';
@@ -21,17 +22,10 @@ import { mutateWithRetry } from '~/web/shared/mutate-with-retry';
 import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 
 import { useLinkTool, useToolChecks } from './api';
-import { neededTools, OPTIONAL_TOOLS } from './tools';
-
-const LABELS: Record<ToolCheck['tool'], { name: string; purpose: string }> = {
-  git: { name: 'Git', purpose: 'Branches and worktrees.' },
-  gh: { name: 'GitHub CLI', purpose: 'Pull requests, checks and reviews.' },
-  jira: { name: 'Jira CLI', purpose: 'Reading tickets and moving them at Publish.' },
-  visor: { name: 'visor', purpose: 'Worktrees, dependencies and dev servers.' },
-};
+import { neededTools } from './tools';
 
 const statusOf = (check: ToolCheck) => {
-  if (!check.installed && OPTIONAL_TOOLS[check.tool]) {
+  if (!check.installed && SETUP_TOOL_COPY[check.tool].optional) {
     return { icon: CircleMinus, tone: 'optional', badge: '', text: 'Not installed' };
   }
 
@@ -98,7 +92,7 @@ type ToolRowProps = { check: ToolCheck; linking: boolean; onLink: LinkProps['onL
 const ToolRow: FC<ToolRowProps> = ({ check, linking, onLink }) => {
   const status = statusOf(check);
   const Icon = status.icon;
-  const label = LABELS[check.tool];
+  const label = SETUP_TOOL_COPY[check.tool];
 
   return (
     <li className="setup-row" data-tone={status.tone}>
@@ -109,9 +103,7 @@ const ToolRow: FC<ToolRowProps> = ({ check, linking, onLink }) => {
           {check.version && <span className="setup-row-version">{check.version}</span>}
         </span>
         <span className="setup-muted">{label.purpose}</span>
-        {OPTIONAL_TOOLS[check.tool] && (
-          <span className="setup-muted">{OPTIONAL_TOOLS[check.tool]}</span>
-        )}
+        {label.optional && <span className="setup-muted">{label.optional}</span>}
         {check.linkable && <LinkTool tool={check.tool} busy={linking} onLink={onLink} />}
         {check.fix && (
           <div className="setup-command">
@@ -162,7 +154,11 @@ export const ToolsStep: FC = () => {
 
   // Linking again only replaces the link, so a failed one offers Try again.
   const linkTool = (tool: ToolCheck['tool']) =>
-    mutateWithRetry(link.mutate, tool, `Couldn't link ${LABELS[tool].name} into ~/.local/bin`);
+    mutateWithRetry(
+      link.mutate,
+      tool,
+      `Couldn't link ${SETUP_TOOL_COPY[tool].name} into ~/.local/bin`,
+    );
 
   const { ready: done, total } = neededTools(tools.data ?? []);
 

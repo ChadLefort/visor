@@ -87,13 +87,30 @@ struct BoardSlider: View {
   }
 }
 
+private struct WholeWords: Layout {
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    subviews.first?.sizeThatFits(widened(proposal, subviews)) ?? .zero
+  }
+
+  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    subviews.first?.place(
+      at: CGPoint(x: bounds.midX, y: bounds.midY), anchor: .center, proposal: widened(proposal, subviews))
+  }
+
+  private func widened(_ proposal: ProposedViewSize, _ subviews: Subviews) -> ProposedViewSize {
+    let whole = subviews.first?.sizeThatFits(.unspecified).width ?? 0
+
+    return ProposedViewSize(width: proposal.width.map { max($0, whole) }, height: proposal.height)
+  }
+}
+
 struct BoardButtonStyle: ButtonStyle {
   var prominent = false
   var height: CGFloat = 32
   @Environment(\.isEnabled) private var enabled
 
   func makeBody(configuration: Configuration) -> some View {
-    configuration.label
+    WholeWords { configuration.label.lineLimit(1) }
       .font(.system(size: 13.5, weight: prominent ? .semibold : .medium))
       .foregroundStyle(prominent ? Palette.onAccent : configuration.role == .destructive ? Palette.red : Palette.text)
       .padding(.horizontal, height > 32 ? Space.lg : 14)

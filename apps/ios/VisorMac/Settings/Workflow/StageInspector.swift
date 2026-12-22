@@ -34,7 +34,7 @@ struct StageInspector: View {
           }
         }
       }
-      .frame(maxWidth: .infinity, alignment: .leading)
+      .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
       .onGeometryChange(for: Bool.self) { [split = Self.wordsWidth + Self.rulesWidth + Space.xxl] in
         $0.size.width >= split
       } action: {
@@ -57,10 +57,10 @@ struct StageInspector: View {
       Spacer(minLength: Space.md)
 
       HStack(spacing: Space.xs) {
-        Button("Move Earlier", systemImage: "arrow.left") { change(stages.moving(stage.id, by: -1)) }
+        Button("Move earlier", systemImage: "arrow.left") { change(stages.moving(stage.id, by: -1)) }
           .disabled(!stages.canMove(stage.id, by: -1))
           .hint("Move earlier")
-        Button("Move Later", systemImage: "arrow.right") { change(stages.moving(stage.id, by: 1)) }
+        Button("Move later", systemImage: "arrow.right") { change(stages.moving(stage.id, by: 1)) }
           .disabled(!stages.canMove(stage.id, by: 1))
           .hint("Move later")
       }
@@ -146,7 +146,7 @@ struct StageInspector: View {
       if stage.inSplitLane { kind }
 
       field("What Visor enforces here") {
-        VStack(alignment: .leading, spacing: Space.sm) {
+        RowGroup(inset: Space.rowX) {
           rule("Run this stage", \.enabled)
           rule("Read-only", about: "No file edits, commands that change things, or worktree.", \.readOnly)
           rule("The first stage can leave it out", \.skippable)
@@ -245,6 +245,8 @@ struct StageInspector: View {
       if let about { Text(about).font(.system(size: 11)).foregroundStyle(Palette.muted) }
     }
     .toggleStyle(SettingsRowSwitch())
+    .padding(.horizontal, Space.rowX)
+    .padding(.vertical, 10)
   }
 
   private func field(_ title: String, about: String? = nil, @ViewBuilder content: () -> some View) -> some View {

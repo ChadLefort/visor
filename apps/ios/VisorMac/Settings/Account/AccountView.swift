@@ -1,14 +1,10 @@
 import SwiftUI
-import UniformTypeIdentifiers
 import VisorKit
 
 struct AccountView: View {
   @Environment(AppModel.self) private var app
   @State private var name = ""
-  @State private var choosing = false
-  @State private var removingPhoto = false
   @State private var signingOut = false
-  @State private var dropping = false
   @State private var busy = false
   @Environment(\.rerunSetup) private var rerunSetup
 
@@ -18,7 +14,7 @@ struct AccountView: View {
 
       Section {
         VStack(alignment: .leading, spacing: Space.lg) {
-          photo
+          ProfilePhotoField()
           nameField
         }
         .padding(.vertical, Space.xs)
@@ -42,20 +38,8 @@ struct AccountView: View {
       }
     }
     .disabled(busy)
-    .fileImporter(isPresented: $choosing, allowedContentTypes: [.image]) { result in
-      guard let url = try? result.get() else { return }
-
-      Task { await savePhoto(from: url) }
-    }
-    .confirmationDialog("Remove your photo?", isPresented: $removingPhoto, titleVisibility: .visible) {
-      Button("Remove", role: .destructive) {
-        Task { await run("Couldn't remove the photo") { try await $0.removeProfilePhoto() } }
-      }
-    } message: {
-      Text("Visor shows your initials instead, on every device.")
-    }
     .confirmationDialog("Sign out of Visor on this Mac?", isPresented: $signingOut, titleVisibility: .visible) {
-      Button("Sign Out", role: .destructive) { app.signOut() }
+      Button("Sign out", role: .destructive) { app.signOut() }
     }
     .onAppear { name = app.owner?.name ?? "" }
     .onChange(of: app.owner?.name) { name = $1 ?? "" }
@@ -75,36 +59,6 @@ struct AccountView: View {
       Button("Sign out", systemImage: "rectangle.portrait.and.arrow.right") { signingOut = true }
         .buttonStyle(BoardButtonStyle())
         .help("This Mac forgets its sign-in. Other devices stay signed in.")
-    }
-  }
-
-  private var photo: some View {
-    HStack(spacing: Space.lg) {
-      AccountAvatar(owner: app.owner, size: 72)
-        .overlay {
-          if dropping { RoundedRectangle(cornerRadius: 72 * 0.24).stroke(Palette.accent, lineWidth: 3) }
-        }
-        .dropDestination(for: Data.self) { items, _ in
-          guard let data = items.first else { return false }
-
-          Task { await savePhoto(data) }
-
-          return true
-        } isTargeted: {
-          dropping = $0
-        }
-
-      VStack(alignment: .leading, spacing: Space.xs) {
-        HStack(spacing: Space.sm) {
-          Button(app.ownerPhoto == nil ? "Add a photo" : "Change photo", systemImage: "camera") { choosing = true }
-
-          if app.ownerPhoto != nil { Button("Remove photo", systemImage: "trash") { removingPhoto = true } }
-        }
-        .buttonStyle(BoardButtonStyle())
-
-        Text("Cropped to a square. Shown beside your messages, or drop a picture on it.")
-          .font(.system(size: 14)).foregroundStyle(Palette.muted)
-      }
     }
   }
 
@@ -141,29 +95,6 @@ struct AccountView: View {
     }
 
     await run("Couldn't rename you") { _ = try await $0.rename(owner: renamed) }
-  }
-
-  private func savePhoto(from url: URL) async {
-    let open = url.startAccessingSecurityScopedResource()
-    defer { if open { url.stopAccessingSecurityScopedResource() } }
-
-    guard let data = try? Data(contentsOf: url) else {
-      app.failure = "Couldn't read that photo."
-
-      return
-    }
-
-    await savePhoto(data)
-  }
-
-  private func savePhoto(_ data: Data) async {
-    guard let jpeg = ProfilePhoto.square(data) else {
-      app.failure = "Couldn't read that photo."
-
-      return
-    }
-
-    await run("Couldn't save the photo") { try await $0.saveProfilePhoto(jpeg: jpeg) }
   }
 
   private func run(_ what: String, _ action: (VisorClient) async throws -> Void) async {

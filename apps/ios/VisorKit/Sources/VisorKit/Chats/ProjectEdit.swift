@@ -9,6 +9,7 @@ public struct ProjectRules: Decodable, Sendable {
   public let colors: [String]
   public let icons: [Icon]
   public let nameLength: Int
+  public let addedAtOnce: Int
 
   public static var server: ProjectRules { Contract.shared.projects }
 

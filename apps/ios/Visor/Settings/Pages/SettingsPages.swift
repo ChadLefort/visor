@@ -117,7 +117,9 @@ struct SettingsPages {
   var models: SettingsRow {
     SettingsRow(
       "Models", "brain", value: defaultModel?.shortName ?? "",
-      terms: ["New chats start on", "Thinking", "Fast mode", "Prompt cache", "Commit messages"]
+      terms: [
+        "New chats start on", "Thinking", "Fast mode", "Prompt cache", "Summarize long chats early", "Commit messages",
+      ]
     ) {
       ModelsView(store: store)
     }

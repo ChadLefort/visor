@@ -9,7 +9,6 @@ struct SignInView: View {
   @State private var working = false
   @State private var browserWorking: MobileSignInMethod?
   #if os(macOS)
-    @Environment(\.isPresented) private var inSheet
     @State private var browserTask: Task<Void, Never>?
   #endif
   @State private var error: String?
@@ -21,8 +20,11 @@ struct SignInView: View {
   @State private var authMethods: AuthMethods?
   @State private var probedOrigin: URL?
 
-  init(nearby: NearbyBrowser = NearbyBrowser()) {
+  private let inSheet: Bool
+
+  init(nearby: NearbyBrowser = NearbyBrowser(), inSheet: Bool = false) {
     _nearby = State(initialValue: nearby)
+    self.inSheet = inSheet
   }
 
   private var resolvedServer: Server? {
@@ -49,6 +51,7 @@ struct SignInView: View {
           .transition(.move(edge: .leading).combined(with: .opacity))
       }
     }
+    .defaultScrollAnchor(ThisDevice.centersForms ? .center : .top, for: .alignment)
     .animation(.snappy, value: app.pendingTwoFactor != nil)
     .scrollDismissesKeyboard(.interactively)
     .scrollEdgeFades()
@@ -77,25 +80,18 @@ struct SignInView: View {
     }
   }
 
-  private var showsBrand: Bool {
-    #if os(macOS)
-      !inSheet
-    #else
-      true
-    #endif
-  }
-
   private var credentialsStep: some View {
-    VStack(spacing: showsBrand ? 28 : 20) {
-      if showsBrand {
-        ScanningMascot(scanning: working || browserWorking != nil).frame(width: 96).padding(.top, 48)
-      }
+    VStack(spacing: inSheet ? 20 : 28) {
+      if !inSheet {
+        ScanningMascot(scanning: working || browserWorking != nil).frame(width: 96)
+          .padding(.top, ThisDevice.centersForms ? 0 : 48)
 
-      VStack(spacing: 6) {
-        if showsBrand { Wordmark(size: 30) }
+        VStack(spacing: 6) {
+          Wordmark(size: 30)
 
-        Text("Sign in to the Visor on your Mac or server.")
-          .font(.subheadline).foregroundStyle(Palette.muted).multilineTextAlignment(.center)
+          Text("Sign in to the Visor on your Mac or server.")
+            .font(.subheadline).foregroundStyle(Palette.muted).multilineTextAlignment(.center)
+        }
       }
 
       NearbyVisors(browser: nearby, choosing: choosing) { visor in Task { await choose(visor) } }
@@ -135,7 +131,9 @@ struct SignInView: View {
           .font(.footnote).foregroundStyle(Palette.accent)
       }
     }
-    .padding(20)
+    .padding(.horizontal, 20)
+    .padding(.top, inSheet ? 0 : 20)
+    .padding(.bottom, 20)
     .frame(maxWidth: ThisDevice.formWidth)
   }
 
@@ -447,7 +445,7 @@ private struct TwoFactorStepView: View {
 
   var body: some View {
     VStack(spacing: 28) {
-      ScanningMascot(scanning: working).frame(width: 96).padding(.top, 48)
+      ScanningMascot(scanning: working).frame(width: 96).padding(.top, ThisDevice.centersForms ? 0 : 48)
 
       VStack(spacing: 6) {
         Text("Two-factor verification").font(.title2.weight(.semibold)).foregroundStyle(Palette.text)

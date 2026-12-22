@@ -137,7 +137,7 @@ struct LocalBackendStoppedView: View {
           }
 
           HStack(spacing: Space.sm) {
-            Button("Start Backend") { app.launchLocalBackend() }
+            Button("Start backend") { app.launchLocalBackend() }
               .buttonStyle(BoardButtonStyle(prominent: true, height: 36))
               .keyboardShortcut(.defaultAction)
               .accessibilityIdentifier("local-backend-start")

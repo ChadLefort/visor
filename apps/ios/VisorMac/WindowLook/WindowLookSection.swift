@@ -15,7 +15,7 @@ struct WindowLookSection: View {
           BoardSlider(value: $look.opacity, range: WindowOpacity.range).accessibilityLabel("Window opacity")
           Text(look.opacity, format: .percent.precision(.fractionLength(0)))
             .font(.mono(12.5))
-            .frame(width: 40, alignment: .trailing)
+            .frame(width: 64, alignment: .trailing)
         }
       } label: {
         Text("Window opacity")

@@ -29,10 +29,14 @@ struct PermissionsList: View {
     SettingsList {
       Section {
         ForEach(permissions) { row($0, of: permissions) }
-
-        Button("Check Again", systemImage: "arrow.clockwise") { refresh(permissions) }.disabled(model.checking)
       } header: {
-        Text("This Mac")
+        HStack {
+          Text("This Mac")
+          Spacer(minLength: Space.md)
+          Button("Check again", systemImage: "arrow.clockwise") { refresh(permissions) }
+            .buttonStyle(BoardButtonStyle())
+            .disabled(model.checking)
+        }
       } footer: {
         Text(footer)
       }
@@ -121,7 +125,7 @@ extension PermissionsList {
         Text(compact ? "Waiting" : "Waiting for System Settings").font(.system(size: 12.5)).foregroundStyle(Palette.dim)
       }
     } else if let state, state != .granted {
-      Button(state == .notAsked ? "Allow…" : compact ? "Open Settings" : "Open System Settings") {
+      Button(state == .notAsked ? "Allow…" : "Open System Settings") {
         Task { await model.turnOn(permission, of: permissions, client: app.homeClient) }
       }
       .buttonStyle(BoardButtonStyle(prominent: state == .notAsked))

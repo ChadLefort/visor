@@ -9,11 +9,17 @@ struct SettingsCardForm: FormStyle {
 }
 
 extension View {
+  func settingsInline() -> some View { environment(\.settingsInline, true) }
+
   func settingsSpan() -> some View { containerValue(\.settingsSpan, true) }
 
   func settingsBare() -> some View { containerValue(\.settingsBare, true) }
 
   func settingsRowHeight(_ height: CGFloat) -> some View { containerValue(\.settingsRowHeight, height) }
+}
+
+extension EnvironmentValues {
+  @Entry fileprivate(set) var settingsInline = false
 }
 
 extension ContainerValues {
@@ -26,22 +32,33 @@ private struct SettingsCards<Content: View>: View {
   let content: Content
   @Environment(\.settingsHeading) private var heading
   @Environment(\.pageColumnSpec) private var column
+  @Environment(\.settingsInline) private var inline
 
   var body: some View {
-    ScrollView {
-      VStack(alignment: .leading, spacing: SettingsCard.gap) {
-        if let heading { SettingsHeadingView(heading: heading) }
-
-        ForEach(sections: content) { SectionCard(section: $0) }
+    Group {
+      if inline {
+        cards
+      } else {
+        ScrollView {
+          cards
+            .padding(.top, heading == nil ? Space.lg : 0)
+            .padding(.bottom, Space.xxxl)
+            .pageColumnWidth(column.width, side: column.side)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .scrollContentBackground(.hidden)
+        .edgeFades()
       }
-      .padding(.top, heading == nil ? Space.lg : 0)
-      .padding(.bottom, Space.xxxl)
-      .pageColumnWidth(column.width, side: column.side)
     }
-    .frame(maxWidth: .infinity, maxHeight: .infinity)
-    .scrollContentBackground(.hidden)
-    .edgeFades()
     .font(.system(size: 14.5))
+  }
+
+  private var cards: some View {
+    VStack(alignment: .leading, spacing: SettingsCard.gap) {
+      if let heading { SettingsHeadingView(heading: heading) }
+
+      ForEach(sections: content) { SectionCard(section: $0) }
+    }
   }
 }
 

@@ -130,6 +130,8 @@ struct Contract: Decodable, Sendable {
   let roseRedShare: Double
   let plannedKinds: [PlannedItem.Filter]
   let instanceIcons: [String]
+  let instanceColors: [String]
+  let cli: InstalledCli.Words
   let notifications: NotificationButtons
   let savedImage: String
   let imageRefs: ImageRefsHeader
@@ -166,11 +168,13 @@ struct Contract: Decodable, Sendable {
   let editorSettings: EditorSettingsRules
   let vimMappings: VimMappingRules
   let skillBlock: String
+  let firstSentence: String
   let mentionRules: MentionRules
   let commentIds: CommentIdRules
   let frame: FrameRules
   let settingsSections: SettingsSections
   let setupSteps: [SetupStepWords]
+  let setupTools: [String: SetupToolCopy]
   let macPermissions: [MacPermissionInfo]
   let ownerMessage: OwnerMessageWidth
   let earlierMessages: EarlierMessagesRules
@@ -555,6 +559,7 @@ public struct ServerLimits: Decodable, Sendable {
   let quote: Int
   public let message: Int
   public let fileMentions: Int
+  let archivedKeys: Int
   let attachments: AttachmentLimits
 
   public static var server: ServerLimits { Contract.shared.limits }
@@ -632,6 +637,7 @@ public struct ThemeEditorRules: Decodable, Sendable {
   public let paletteLabels: [PaletteLabel]
   public let syntaxThemes: [SyntaxTheme]
   public let maxName: Int
+  public let maxThemes: Int
 
   public static var server: ThemeEditorRules { Contract.shared.themeEditor }
 }

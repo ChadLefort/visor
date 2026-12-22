@@ -2,7 +2,7 @@ import SwiftUI
 import VisorKit
 
 struct SetupFlow: View {
-  private static let column: CGFloat = 880
+  private static let column: CGFloat = 920
 
   @Environment(AppModel.self) private var app
   let snapshot: SettingsSnapshot
@@ -12,8 +12,7 @@ struct SetupFlow: View {
   @State private var busy = false
   @State private var draft = SetupDraft()
   @State private var logins = ModelLogins()
-  @State private var height: CGFloat = 900
-  @State private var contentHeight: CGFloat = 0
+  @State private var room = CGSize(width: 1440, height: 900)
 
   var body: some View {
     let step = SetupStep.allCases[current]
@@ -23,27 +22,24 @@ struct SetupFlow: View {
 
       progress.padding(.horizontal, Space.pageMargin).padding(.bottom, Space.xxxl)
 
-      ScrollView {
-        VStack(spacing: 0) {
-          header(step)
+      HuggingScroll {
+        ScrollView {
+          VStack(spacing: 0) {
+            header(step)
 
-          SetupStepBody(step: step, draft: draft, logins: logins) {
-            go(to: place(of: $0))
+            SetupStepBody(step: step, draft: draft, logins: logins) {
+              go(to: place(of: $0))
+            }
+            .frame(maxWidth: Self.column)
+            .id(step)
+            .transition(.opacity)
           }
-          .frame(maxWidth: Self.column)
-          .id(step)
-          .transition(.opacity)
+          .padding(.horizontal, Space.pageMargin)
+          .frame(maxWidth: .infinity)
         }
-        .padding(.horizontal, Space.pageMargin)
-        .frame(maxWidth: .infinity)
-        .onGeometryChange(for: CGFloat.self) {
-          $0.size.height
-        } action: {
-          contentHeight = $0
-        }
+        .scrollEdgeFades()
       }
-      .frame(maxHeight: contentHeight)
-      .scrollEdgeFades()
+      .layoutPriority(1)
 
       footer(step)
         .frame(maxWidth: Self.column)
@@ -52,10 +48,10 @@ struct SetupFlow: View {
 
       Spacer(minLength: Space.xl)
     }
-    .onGeometryChange(for: CGFloat.self) {
-      $0.size.height
+    .onGeometryChange(for: CGSize.self) {
+      $0.size
     } action: {
-      height = $0
+      room = $0
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .toolbar(removing: .title)
@@ -67,10 +63,11 @@ struct SetupFlow: View {
       draft.name = app.owner?.name ?? ""
     }
     .task { await logins.load(app) }
+    .task { await draft.settings.load(app.queries) }
   }
 
   private func header(_ step: SetupStep) -> some View {
-    let eye: CGFloat = height < 760 ? 88 : 120
+    let eye: CGFloat = room.height < 760 ? 88 : 120
 
     return VStack(spacing: Space.sm) {
       MascotMark().frame(width: eye, height: eye).padding(.bottom, Space.sm)
@@ -87,6 +84,7 @@ struct SetupFlow: View {
 
   private var progress: some View {
     let steps = SetupStep.allCases
+    let named = room.width >= Self.column + Space.pageMargin * 2
 
     return StepRow(steps: steps, current: steps[current], finished: { place(of: $0) < reached }) { index, step in
       Button {
@@ -95,13 +93,16 @@ struct SetupFlow: View {
         HStack(spacing: Space.xs) {
           StepMarker(mark: mark(index))
 
-          Text(step.title).font(.system(size: 14, weight: index == current ? .semibold : .regular))
-            .foregroundStyle(index <= reached ? Palette.text : Palette.dim)
+          if named || index == current {
+            Text(step.title).font(.system(size: 14, weight: index == current ? .semibold : .regular))
+              .foregroundStyle(index <= reached ? Palette.text : Palette.dim)
+          }
         }
         .contentShape(.rect)
       }
       .buttonStyle(.plain)
       .disabled(index > reached)
+      .help(step.title)
       .accessibilityLabel("\(step.title), step \(index + 1) of \(steps.count)")
       .accessibilityAddTraits(index == current ? .isSelected : [])
     } badge: { _ in
@@ -135,6 +136,14 @@ struct SetupFlow: View {
         .keyboardShortcut(.leftArrow, modifiers: .command)
       }
 
+      if let skip = step.skip {
+        Button(skip) {
+          draft.settings.discard()
+          go(to: current + 1)
+        }
+        .buttonStyle(BoardButtonStyle(height: 40))
+      }
+
       Button {
         Task { await next(step) }
       } label: {
@@ -164,6 +173,18 @@ struct SetupFlow: View {
     try? await app.client?.refreshSetup()
 
     if let marked = await app.attempt("Couldn't finish setup", SetupService.mark(done: true)) { finished(marked) }
+  }
+}
+
+private struct HuggingScroll: Layout {
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    let whole = subviews.first?.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil)) ?? .zero
+
+    return CGSize(width: whole.width, height: min(whole.height, proposal.height ?? .infinity))
+  }
+
+  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
   }
 }
 

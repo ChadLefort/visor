@@ -23,31 +23,12 @@ struct DiagnosticsView: View {
   var body: some View {
     SettingsList {
       Section {
-        Picker("Time window", selection: $minutes) {
-          ForEach(windows, id: \.self) { count in
-            Text("Last \(count) minutes").tag(count)
-          }
-        }
-        .onChange(of: minutes) { _, _ in
+        window.onChange(of: minutes) { _, _ in
           exportedURL = nil
           status = nil
         }
 
-        Button("Copy diagnostics", systemImage: "doc.on.doc") {
-          Task { await copyLogs() }
-        }
-        .disabled(busy)
-
-        Button("Export diagnostics", systemImage: "square.and.arrow.up") {
-          Task { await exportLogs() }
-        }
-        .disabled(busy)
-
-        if let exportedURL {
-          ShareLink(item: exportedURL) {
-            Label("Share exported file", systemImage: "paperplane")
-          }
-        }
+        actions.disabled(busy)
       } footer: {
         VStack(alignment: .leading, spacing: 6) {
           Text(
@@ -78,6 +59,38 @@ struct DiagnosticsView: View {
       }
     }
   }
+
+  #if canImport(UIKit)
+    private var window: some View {
+      Picker("Time window", selection: $minutes) {
+        ForEach(windows, id: \.self) { Text(Self.name($0)).tag($0) }
+      }
+    }
+
+    @ViewBuilder private var actions: some View {
+      Button("Copy diagnostics", systemImage: "doc.on.doc") { Task { await copyLogs() } }
+      Button("Export diagnostics", systemImage: "square.and.arrow.up") { Task { await exportLogs() } }
+
+      if let exportedURL {
+        ShareLink(item: exportedURL) { Label("Share exported file", systemImage: "paperplane") }
+      }
+    }
+  #else
+    private var window: some View {
+      LabeledContent("Time window") {
+        BoardPicker(title: "Time window", selection: $minutes, choices: windows.map { ($0, Self.name($0)) })
+      }
+    }
+
+    private var actions: some View {
+      SettingsAction(title: "Recent log") {
+        Button("Copy", systemImage: "doc.on.doc") { Task { await copyLogs() } }
+        Button("Export…", systemImage: "square.and.arrow.up") { Task { await exportLogs() } }
+      }
+    }
+  #endif
+
+  private static func name(_ minutes: Int) -> String { "Last \(minutes) minutes" }
 
   private func copyLogs() async {
     busy = true

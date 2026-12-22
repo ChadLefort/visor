@@ -12,6 +12,7 @@ struct InstructionsView: View {
   @State private var naming: DefinitionNaming?
   @State private var removing: DefinitionRemoval?
   @State private var local = false
+  @State private var width: CGFloat = 1000
 
   private var settings: Cached<SettingsSnapshot> { app.queries[SettingsService.snapshot] }
 
@@ -21,14 +22,16 @@ struct InstructionsView: View {
 
       HStack(spacing: 0) {
         list
-          .frame(width: 268)
+          .frame(width: width < 700 ? 200 : 268)
           .background(Palette.panelDark)
           .overlay(alignment: .trailing) { Rectangle().fill(Palette.borderSubtle).frame(width: 1) }
 
-        editor.frame(maxWidth: .infinity, maxHeight: .infinity)
+        editor.frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
       }
       .boardCard()
     }
+    .frame(minWidth: 0, maxWidth: .infinity)
+    .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
     .padding(.bottom, Space.pageBottom)
     .pageColumnWidth(column.width, side: column.side)
     .task(id: project) { await load() }
@@ -185,7 +188,7 @@ struct InstructionsView: View {
         .buttonStyle(.plain)
         .help("Set for every project. Edit it under All projects.")
         .contextMenu {
-          Button("Edit Under All Projects", systemImage: "arrow.up.forward") {
+          Button("Edit under All projects", systemImage: "arrow.up.forward") {
             project = nil
             picked = .definition(kind, file.id)
           }
@@ -310,7 +313,7 @@ struct InstructionsView: View {
 
     guard local else { return nil }
 
-    return InstructionsFileActions.Open(name: "Default App") { NSWorkspace.shared.open(URL(filePath: path)) }
+    return InstructionsFileActions.Open(name: "default app") { NSWorkspace.shared.open(URL(filePath: path)) }
   }
 
   private func reveal(_ path: String) {

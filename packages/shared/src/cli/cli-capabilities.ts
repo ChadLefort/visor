@@ -23,6 +23,20 @@ export const CLI_CAPABILITIES = [
 
 export type CliCapability = (typeof CLI_CAPABILITIES)[number];
 
+export const CLI_OFFERS: Readonly<Record<CliCapability, string>> = {
+  workspaces: 'Workspaces',
+  deploy: 'Deploys',
+  'environment-check': 'Environment check',
+  phone: 'Phone',
+  skills: 'Skills',
+  vms: 'VMs',
+};
+
+export const CLI_SOURCES = {
+  bundled: 'Bundled with Visor',
+  checkout: "This checkout's build",
+} as const;
+
 const ID = z.string().check(z.maxLength(64), z.regex(/^[a-z][a-z0-9-]*$/));
 
 const VERSION = z.int().check(z.positive());

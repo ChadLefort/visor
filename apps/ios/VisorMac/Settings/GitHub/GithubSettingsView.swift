@@ -18,16 +18,6 @@ struct GithubSettingsView: View {
           Text("Repositories")
           Text("Whose pull requests and runs appear on this instance. This instance only.")
         }
-      } header: {
-        HStack(spacing: Space.xs) {
-          Image("Brand-Github")
-            .renderingMode(.template)
-            .resizable()
-            .scaledToFit()
-            .frame(width: 16, height: 16)
-            .foregroundStyle(Palette.text)
-          Text("GitHub")
-        }
       }
     }
   }

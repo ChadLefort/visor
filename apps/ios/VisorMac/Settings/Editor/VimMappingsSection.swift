@@ -77,6 +77,7 @@ struct VimMappingsSection: View {
             selection: $mode,
             choices: VimMappingMode.allCases.map { ($0, $0.label) }
           )
+          .frame(height: FieldLook.height)
         }
 
         VStack(alignment: .leading, spacing: Space.xxs) {
@@ -101,6 +102,7 @@ struct VimMappingsSection: View {
 
         Button(warned == nil ? "Add" : "Add anyway") { add() }
           .buttonStyle(BoardButtonStyle())
+          .frame(height: FieldLook.height)
 
         Spacer(minLength: 0)
       }

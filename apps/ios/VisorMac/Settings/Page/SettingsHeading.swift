@@ -13,7 +13,7 @@ struct SettingsHeadingView: View {
   let heading: SettingsHeading
 
   var body: some View {
-    VStack(alignment: .leading, spacing: Space.sm) {
+    VStack(alignment: .leading, spacing: Space.md) {
       Text(heading.title)
         .font(.system(size: 28, weight: .semibold))
         .foregroundStyle(Palette.text)
@@ -30,6 +30,7 @@ struct SettingsHeadingView: View {
           .background(Palette.yellow.opacity(0.08), in: .rect(cornerRadius: Space.rowRadius))
       }
     }
+    .padding(.top, Space.md)
   }
 }
 

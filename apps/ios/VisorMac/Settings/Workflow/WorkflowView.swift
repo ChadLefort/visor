@@ -82,7 +82,7 @@ struct WorkflowView: View {
       }
     }
     .confirmationDialog("Start assigned Jira tickets automatically?", isPresented: $askingJira) {
-      Button("Turn On") { Task { await store.save(app.queries, now: [.jiraEnabled: .bool(true)]) } }
+      Button("Turn on") { Task { await store.save(app.queries, now: [.jiraEnabled: .bool(true)]) } }
     } message: {
       Text("Once Visor's backend restarts, agents start work on new tickets assigned to you without asking.")
     }

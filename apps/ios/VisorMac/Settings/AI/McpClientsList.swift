@@ -36,7 +36,7 @@ struct McpClientsList: View {
           }
         }
 
-        Button("Add Client…", systemImage: "plus") { adding = true }
+        Button("Add a client…", systemImage: "plus") { adding = true }.buttonStyle(BoardButtonStyle())
       } header: {
         Text("MCP clients")
       } footer: {

@@ -155,7 +155,12 @@ final class SettingsModel {
       ) {
         WorkflowStagesEditor(store: self.store).modifier(SettingsHeadingAbove())
       },
-      pages.projects,
+      SettingsRow(
+        "Projects", pages.projects.icon, value: pages.projects.value,
+        terms: pages.projects.terms + ["Clone directory", "Worktrees", "Visor CLI"]
+      ) {
+        ProjectSettingsView(store: self.store)
+      },
     ]
 
     if let section = Self.section("github") {
@@ -201,7 +206,7 @@ final class SettingsModel {
           "Switcher", "Link", "Badge", "Sync", "Share on this network", "Add a phone", "LAN", "Linked Visors",
         ]
       ) {
-        InstancesView(linked: pages.linkedRows(""))
+        InstancesView(store: self.store, linked: pages.linkedRows(""))
       },
       SettingsRow(
         "Browser", "safari",
@@ -252,7 +257,11 @@ final class SettingsModel {
         BackupsView()
       },
       SettingsRow(
-        "Advanced", "slider.horizontal.3", terms: ["Orchestrator", "Runs", "Split", "Ports", "Port range", "Network"]
+        "Advanced", "slider.horizontal.3",
+        terms: [
+          "Orchestrator", "Runs", "Split", "Ports", "Port range", "Network", "Listen address",
+          "Browser address",
+        ]
       ) {
         AdvancedView(store: self.store)
       },

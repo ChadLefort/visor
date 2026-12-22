@@ -45,8 +45,8 @@ struct BackupsView: View {
     .disabled(waiting != nil)
     .confirmationDialog(title, isPresented: $choice.shown(), titleVisibility: .visible, presenting: choice) { choice in
       switch choice {
-      case .backUp: Button("Back Up and Restart") { restart(restoring: nil) }
-      case .restore(let backup): Button("Restore and Restart", role: .destructive) { restart(restoring: backup) }
+      case .backUp: Button("Back up and restart") { restart(restoring: nil) }
+      case .restore(let backup): Button("Restore and restart", role: .destructive) { restart(restoring: backup) }
       case .remove(let backup): Button("Delete", role: .destructive) { remove(backup) }
       }
     } message: { choice in
@@ -73,17 +73,14 @@ struct BackupsView: View {
         isOn: Binding(get: { shown.beforeUpdates }, set: { save(beforeUpdates: $0, keep: shown.keep) })
       )
       LabeledContent("Keep") {
-        Stepper {
-          Text(shown.keep == 1 ? "1 backup" : "\(shown.keep) backups").monospacedDigit()
-        } onIncrement: {
-          save(beforeUpdates: shown.beforeUpdates, keep: shown.keep + 1)
-        } onDecrement: {
-          save(beforeUpdates: shown.beforeUpdates, keep: shown.keep - 1)
-        }
+        NumberStepper(
+          "Backups to keep",
+          value: Binding(get: { shown.keep }, set: { save(beforeUpdates: shown.beforeUpdates, keep: $0) }),
+          in: BackupsSnapshot.keepRange, unit: shown.keep == 1 ? "backup" : "backups")
       }
 
       SettingsAction(title: "Back up now") {
-        Button("Back Up Now…") { choice = .backUp }.disabled(!shown.available)
+        Button("Back up now…") { choice = .backUp }.disabled(!shown.available)
       }
     } footer: {
       Text(footer(shown)).foregroundStyle(shown.last?.outcome == "failed" ? Palette.red : Palette.muted)
@@ -103,7 +100,8 @@ struct BackupsView: View {
       return "There's no backup from before the data upgrade at \(Self.when(missed.at)). \(missed.message)"
     }
 
-    return "Backing up restarts Visor and copies its data before it serves again. Older automatic backups go first."
+    return
+      "Your profile, model sign-ins and Pi settings, kept in ~/.visor-backups. Backing up restarts Visor, and older automatic backups go first."
   }
 
   private func list(_ shown: BackupsSnapshot) -> some View {

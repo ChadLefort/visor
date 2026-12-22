@@ -92,6 +92,16 @@ extension VisorClient {
 
   public func linkedNow() async throws -> [LinkedNow] { try await get("/api/link/now") }
 
+  public func inviteToLink(origin: String) async throws -> String {
+    nonisolated struct Invite: Decodable { let code: String }
+
+    return try await post("/api/link/invite", ["origin": origin], as: Invite.self).code
+  }
+
+  public func joinLink(code: String, origin: String) async throws {
+    try await send("/api/link/join", ["code": code, "origin": origin])
+  }
+
   public func remoteChats(_ key: String) async throws -> [RemoteChat] {
     try await get(Self.conversationPath(key, "remote-chats"))
   }

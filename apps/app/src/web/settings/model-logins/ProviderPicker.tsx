@@ -1,6 +1,6 @@
+import { PROVIDER_COPY } from '@visor/shared/setup/provider-copy';
 import { IMAGE_LOGIN } from '@visor/shared/setup/setup';
 import type { ModelLoginState, ModelProvider } from '@visor/shared/setup/setup';
-import { docsUrl } from '@visor/shared/site';
 import { IconButton, Modal } from '@visor/ui/controls/controls';
 import { PasswordField } from '@visor/ui/forms/PasswordField';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
@@ -37,34 +37,11 @@ import '~/web/shared/assets/setup-controls.css';
 
 const FEATURED = ['claude-code', 'openai-codex', 'github-copilot', 'antigravity'];
 
-const COPY: Record<string, { tile: string; row: string; note?: string; docs?: string }> = {
-  'claude-code': {
-    tile: 'Your Claude plan',
-    row: 'Claude plan',
-    docs: docsUrl('connect/models/#claude-through-claude-code'),
-  },
-  anthropic: {
-    tile: 'Your Claude account',
-    row: 'Claude account',
-    note: 'Billed at API prices, not against your Claude plan.',
-  },
-  'openai-codex': { tile: 'Your ChatGPT plan, with usage', row: 'ChatGPT plan' },
-  openai: { tile: 'OpenAI API, by key or ChatGPT sign-in', row: 'OpenAI account' },
-  'github-copilot': { tile: 'Your GitHub account', row: 'GitHub account' },
-  antigravity: {
-    tile: 'Your Google account, with its AI plan',
-    row: 'Google AI plan',
-    docs: docsUrl('connect/models/#antigravity'),
-  },
-  xai: { tile: 'SuperGrok or X Premium', row: 'xAI account' },
-  openrouter: { tile: 'OpenRouter account', row: 'OpenRouter account' },
-};
-
 const tileCaption = (provider: ModelProvider) =>
-  COPY[provider.id]?.tile ?? (provider.signIn ? 'Your account' : 'API key');
+  PROVIDER_COPY[provider.id]?.tile ?? (provider.signIn ? 'Your account' : 'API key');
 
 const rowCaption = (provider: ModelProvider, account?: string) => {
-  const kind = COPY[provider.id]?.row ?? (provider.signIn ? 'Account' : 'API key');
+  const kind = PROVIDER_COPY[provider.id]?.row ?? (provider.signIn ? 'Account' : 'API key');
 
   return account ? `${kind} · ${account}` : kind;
 };
@@ -133,13 +110,13 @@ const Connected: FC<ConnectedProps> = ({ providers, accounts, ...actions }) => (
           <div className="provider-text">
             <strong>{provider.name}</strong>
             <span>{rowCaption(provider, accounts?.get(provider.id))}</span>
-            {COPY[provider.id]?.note && (
-              <span className="provider-note">{COPY[provider.id]?.note}</span>
+            {PROVIDER_COPY[provider.id]?.note && (
+              <span className="provider-note">{PROVIDER_COPY[provider.id]?.note}</span>
             )}
-            {COPY[provider.id]?.docs && (
+            {PROVIDER_COPY[provider.id]?.docs && (
               <a
                 className="provider-docs"
-                href={COPY[provider.id]?.docs}
+                href={PROVIDER_COPY[provider.id]?.docs}
                 target="_blank"
                 rel="noopener noreferrer"
               >

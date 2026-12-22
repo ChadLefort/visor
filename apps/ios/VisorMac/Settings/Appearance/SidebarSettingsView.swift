@@ -57,8 +57,7 @@ struct SidebarSettingsView: View {
             Task { await store.save(app.queries, remove: [.sidebarOrder, .sidebarOff]) }
           }
         }
-        .font(.system(size: 14, weight: .medium))
-        .buttonStyle(QuietButtonStyle())
+        .buttonStyle(BoardButtonStyle())
       }
       .settingsBare()
     }

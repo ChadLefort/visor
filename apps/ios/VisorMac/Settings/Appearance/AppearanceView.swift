@@ -5,14 +5,95 @@ struct AppearanceView: View {
   @Environment(AppModel.self) private var app
   let store: SettingsStore
   @AppStorage(ThemeSettings.override) private var override = ""
+  @State private var draft: ThemeDraft?
+  @State private var saving = false
+  @State private var deleting: VisorTheme?
 
   var body: some View {
+    let current = Appearance.resolve(app.dashboard)
+    let custom = app.dashboard?.appearance?.custom ?? []
+
     SettingsList {
-      ThemeGrid()
+      ThemeGrid {
+        if draft == nil {
+          HStack(spacing: Space.xs) {
+            if custom.count < ThemeEditorRules.server.maxThemes {
+              Button("New theme from \(current.name)") { draft = ThemeDraft(copying: current) }
+            }
+
+            if custom.contains(where: { $0.id == current.id }) {
+              Button("Edit") { draft = ThemeDraft(editing: current) }
+              Button("Delete…", role: .destructive) { deleting = current }
+            }
+          }
+          .buttonStyle(BoardButtonStyle())
+          .disabled(app.client == nil || saving)
+        }
+      }
+      .disabled(draft != nil)
+
+      if let shown = draft {
+        // oxlint-disable-next-line visor/comments -- SwiftUI's own unwrapping binding crashes here
+        // The fields read their binding once more after the draft is gone.
+        ThemeEditor(draft: Binding(get: { draft ?? shown }, set: { draft = $0 }), saving: saving, save: save) {
+          draft = nil
+        }
+      }
+
       WindowLookSection()
       SidebarDensitySection(store: store)
       ConversationLookSection(store: store)
     }
     .onChange(of: override) { Appearance.update(app.dashboard) }
+    .onChange(of: draft) { wear($1) }
+    .onChange(of: ThemeStore.shared.theme) { if draft != nil { wear(draft) } }
+    .onDisappear { if draft != nil { wear(nil) } }
+    .confirmationDialog(
+      "Delete \(deleting?.name ?? "")?", isPresented: $deleting.shown(), titleVisibility: .visible, presenting: deleting
+    ) { theme in
+      Button("Delete theme", role: .destructive) { remove(theme) }
+    } message: { _ in
+      Text("Every device goes back to One Dark if it was using it.")
+    }
+  }
+
+  private func wear(_ draft: ThemeDraft?) {
+    if let draft { _ = ThemeStore.shared.apply(draft.theme) } else { Appearance.update(app.dashboard) }
+  }
+
+  private func save() {
+    guard let theme = draft?.theme else { return }
+
+    let everywhere = override.isEmpty
+
+    change("Couldn't save \(theme.name)") {
+      try await $0.saveTheme(theme, everywhere: everywhere)
+    } then: {
+      if !everywhere { override = theme.id }
+      draft = nil
+    }
+  }
+
+  private func remove(_ theme: VisorTheme) {
+    change("Couldn't delete \(theme.name)") {
+      try await $0.removeTheme(theme.id)
+    } then: {
+      if override == theme.id { override = "" }
+    }
+  }
+
+  private func change(
+    _ failure: String, _ action: @escaping (VisorClient) async throws -> Void, then: @escaping () -> Void
+  ) {
+    saving = true
+
+    Task {
+      if await app.attempt(failure, action) != nil {
+        await app.live.refresh()
+        then()
+      }
+
+      saving = false
+    }
   }
 }

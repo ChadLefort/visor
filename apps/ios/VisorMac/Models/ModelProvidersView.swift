@@ -48,19 +48,11 @@ struct ModelProvidersView: View {
       Section {
         ForEach(status.connected) { provider in
           row(provider) {
-            if provider.canSignIn, provider.signOut == true {
-              Menu("Reconnect") {
-                Button("Sign out…") { signingOut = provider }
-              } primaryAction: {
-                Task { await logins.start(provider, provider.method, app) }
-              }
-              .menuStyle(.button)
-              .menuIndicator(.visible)
-            } else if provider.canSignIn {
+            if provider.canSignIn {
               Button("Reconnect") { Task { await logins.start(provider, provider.method, app) } }
-            } else if provider.signOut == true {
-              Button("Sign out") { signingOut = provider }
             }
+
+            if provider.signOut == true { Button("Sign out…") { signingOut = provider } }
           }
           .itemActions {
             if provider.canSignIn {
@@ -108,7 +100,17 @@ struct ModelProvidersView: View {
 
       VStack(alignment: .leading, spacing: 3) {
         Text(provider.name).font(.system(size: 14.5, weight: .medium))
-        Text(Self.about(provider)).font(.system(size: 12.5)).foregroundStyle(Palette.dim).lineLimit(1)
+        Text(provider.configured ? provider.rowCaption : provider.tileCaption).font(.system(size: 12.5))
+          .foregroundStyle(Palette.dim)
+
+        if provider.configured, let copy = provider.copy {
+          if let note = copy.note { Text(note).font(.system(size: 12.5)).foregroundStyle(Palette.yellow) }
+
+          if let docs = copy.docs {
+            Link("How \(provider.name) works in Visor", destination: docs)
+              .font(.system(size: 12.5)).foregroundStyle(Palette.accent)
+          }
+        }
       }
 
       Spacer(minLength: Space.md)
@@ -118,12 +120,5 @@ struct ModelProvidersView: View {
         .disabled(logins.starting)
     }
     .padding(.vertical, Space.xxs)
-  }
-
-  private static func about(_ provider: ModelLoginProvider) -> String {
-    let how = provider.signIn ?? "API key"
-    let parts = [provider.configured ? "Signed in" : nil, how == provider.name ? nil : how].compactMap { $0 }
-
-    return parts.isEmpty ? "Not signed in" : parts.joined(separator: " · ")
   }
 }

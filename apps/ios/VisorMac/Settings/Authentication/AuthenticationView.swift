@@ -20,7 +20,7 @@ struct AuthenticationView: View {
         twoFactorSection(details)
         passkeySection(details)
 
-        if let oidc = details.oidc, oidc.configured { singleSignOnSection(oidc) }
+        if let oidc = details.oidc { singleSignOnSection(oidc) }
 
         localSection(details)
       } else if let problem = details.problem {
@@ -45,7 +45,7 @@ struct AuthenticationView: View {
       Text("Sessions it signed in end, and it can't sign in to this Visor again.")
     }
     .confirmationDialog("Turn off sign-in from this computer?", isPresented: $revoking, titleVisibility: .visible) {
-      Button("Turn Off", role: .destructive) {
+      Button("Turn off", role: .destructive) {
         change("Couldn't turn off sign-in from this computer") { try await $0.revokeLocalTrust() }
       }
     } message: {
@@ -67,9 +67,9 @@ struct AuthenticationView: View {
     Section {
       SettingsAction(title: "Password", value: details.passwordConfigured ? "Set" : "Not set") {
         if details.canChangePassword {
-          Button("Change Password…") { password = .change }
+          Button("Change password…") { password = .change }
         } else if details.canSetPassword {
-          Button("Set Password…") { password = .set }
+          Button("Set password…") { password = .set }
         }
       }
 
@@ -87,15 +87,17 @@ struct AuthenticationView: View {
 
     return Section {
       SettingsAction(title: "Two-factor codes", value: on ? "On" : "Off") {
-        if on { Button("New Backup Codes…") { codes = true } }
+        if on { Button("New backup codes…") { codes = true } }
+        if details.passwordConfigured { browser(on ? "Turn off in browser" : "Set up in browser") }
       }
     } header: {
       Text("Two-factor authentication")
     } footer: {
       Text(
         on
-          ? "Backup codes sign you in when your authenticator app can't. Turn two-factor off from Visor in a browser."
-          : "Turn it on from Visor in a browser.")
+          ? "Backup codes sign you in when your authenticator app can't."
+          : details.passwordConfigured
+            ? "Asks for a code from your authenticator app after your password." : "Set a password first.")
     }
     .listRowBackground(Palette.panel)
   }
@@ -111,11 +113,16 @@ struct AuthenticationView: View {
         Text(passkeys.problem ?? "No passkeys yet.").foregroundStyle(Palette.muted)
       }
     } header: {
-      Text("Passkeys")
+      HStack(spacing: Space.sm) {
+        Text("Passkeys")
+        Spacer(minLength: Space.md)
+        if details.passkeysAvailable != false { browser("Add in browser").buttonStyle(BoardButtonStyle()) }
+      }
     } footer: {
       Text(
         details.passkeysAvailable == false
-          ? "Passkeys need Visor at an HTTPS address." : "Add a passkey from Visor in a browser at its own address.")
+          ? "Passkeys need Visor at an HTTPS address."
+          : "A passkey belongs to the address it's made at, so a browser makes it at Visor's own.")
     }
     .listRowBackground(Palette.panel)
   }
@@ -153,15 +160,18 @@ struct AuthenticationView: View {
 
   private func singleSignOnSection(_ oidc: SingleSignOnStatus) -> some View {
     Section {
-      LabeledContent("Provider", value: oidc.displayName)
-      LabeledContent("Status", value: oidc.enabled ? "On" : "Off")
-      SettingsAction(title: "Linked account", value: oidc.linked ? (oidc.boundEmail ?? "Linked") : "Not linked") {
-        if oidc.linked { Button("Unlink…") { unlinking = true } }
+      if oidc.configured {
+        SettingsAction(title: oidc.displayName, value: oidc.enabled ? "On" : "Off") { browser("Change in browser") }
+        SettingsAction(title: "Linked account", value: oidc.linked ? (oidc.boundEmail ?? "Linked") : "Not linked") {
+          if oidc.linked { Button("Unlink…") { unlinking = true } }
+        }
+      } else {
+        SettingsAction(title: "Provider", value: "Not set up") { browser("Set up in browser") }
       }
     } header: {
       Text("Single sign-on")
     } footer: {
-      Text("Set up the provider from Visor in a browser.")
+      Text("Sign in through your identity provider, like Authentik or Google.")
     }
     .listRowBackground(Palette.panel)
   }
@@ -169,7 +179,7 @@ struct AuthenticationView: View {
   private func localSection(_ details: AuthenticationDetails) -> some View {
     Section {
       SettingsAction(title: "Sign in without a password", value: Self.localTrust(details.localTrust)) {
-        if details.canRevokeLocalTrust { Button("Turn Off…") { revoking = true } }
+        if details.canRevokeLocalTrust { Button("Turn off…") { revoking = true } }
       }
     } header: {
       Text("Computer Visor runs on")
@@ -177,6 +187,14 @@ struct AuthenticationView: View {
       Text("Visor's own app on that computer can sign in as you without a password.")
     }
     .listRowBackground(Palette.panel)
+  }
+
+  private func browser(_ title: String) -> some View {
+    Button(title, systemImage: "arrow.up.forward") {
+      guard let origin = app.homeClient?.server.origin else { return }
+
+      NSWorkspace.shared.open(origin.appending(path: "settings/authentication"))
+    }
   }
 
   private func reload() async {

@@ -21,9 +21,17 @@ public struct DeviceList: Decodable, Sendable {
     public let problem: String?
   }
 
+  public struct Hub: Decodable, Sendable {
+    let version: String
+    let running: Bool
+
+    public var summary: String { "expo-device-hub \(version)\(running ? ", running" : "")" }
+  }
+
   public struct Tools: Decodable, Sendable {
     public let xcode: Tool
     public let android: Tool
+    public let hub: Hub
   }
 
   public let devices: [Device]

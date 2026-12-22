@@ -111,10 +111,14 @@ struct MarkdownEditor<Preview: View>: View {
         MarkdownPreviewBody(text: text, preview: preview)
       } else {
         VStack(spacing: 0) {
-          MarkdownFormatBar { action in
-            focusRequest += 1
-            pendingFormat = action
+          ScrollView(.horizontal) {
+            MarkdownFormatBar { action in
+              focusRequest += 1
+              pendingFormat = action
+            }
           }
+          .scrollIndicators(.never)
+          .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
           Rectangle().fill(Palette.borderSubtle).frame(height: 1)
           MarkdownTextArea(
             text: $text, selectionRange: $selectionRange, isFocused: $editorFocused, focusTrigger: focus,

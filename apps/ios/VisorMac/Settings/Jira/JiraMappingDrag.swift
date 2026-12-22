@@ -86,107 +86,89 @@ final class JiraStatusDrag {
   }
 }
 
-struct UniformColumnsLayout: Layout {
-  let columns: Int
+struct MappingLanesLayout: Layout {
   let spacing: CGFloat
   let minHeight: CGFloat
 
+  private struct Row {
+    var lanes: [(index: Int, span: Int)] = []
+    var isHeading = false
+
+    var used: Int { lanes.reduce(0) { $0 + $1.span } }
+  }
+
   func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
     let width = proposal.width ?? 800
-    let colWidth = columnWidth(in: width)
-    let height = rowHeight(subviews: subviews, colWidth: colWidth)
+    let rows = rows(of: subviews, in: width)
+    let heights = rows.map { height(of: $0, subviews, in: width) }
 
-    return CGSize(width: width, height: height)
+    return CGSize(width: width, height: heights.reduce(0, +) + spacing * CGFloat(max(0, rows.count - 1)))
   }
 
   func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-    let colWidth = columnWidth(in: bounds.width)
-    let height = rowHeight(subviews: subviews, colWidth: colWidth)
+    var y = bounds.minY
 
-    for (index, subview) in subviews.enumerated() {
-      let x = bounds.minX + CGFloat(index) * (colWidth + spacing)
+    for row in rows(of: subviews, in: bounds.width) {
+      let height = height(of: row, subviews, in: bounds.width)
+      var x = bounds.minX
 
-      subview.place(
-        at: CGPoint(x: x, y: bounds.minY),
-        proposal: ProposedViewSize(width: colWidth, height: height)
-      )
+      for lane in row.lanes {
+        let width = laneWidth(lane.span, in: bounds.width)
+
+        subviews[lane.index].place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(width: width, height: height))
+        x += width + spacing
+      }
+
+      y += height + spacing
     }
   }
 
-  private func columnWidth(in total: CGFloat) -> CGFloat {
-    let count = max(columns, 1)
+  private func columns(in width: CGFloat) -> Int { width < 640 ? 3 : 5 }
 
-    return max(0, (total - spacing * CGFloat(count - 1)) / CGFloat(count))
+  private func rows(of subviews: Subviews, in width: CGFloat) -> [Row] {
+    let columns = columns(in: width)
+    var rows = [Row()]
+
+    for index in subviews.indices {
+      let place = subviews[index][LanePlace.self]
+      let span = min(place.span, columns)
+
+      if let last = rows.last, last.isHeading || place.isHeading || last.used + span > columns { rows.append(Row()) }
+
+      rows[rows.count - 1].lanes.append((index, span))
+      rows[rows.count - 1].isHeading = place.isHeading
+    }
+
+    return rows.filter { !$0.lanes.isEmpty }.map { row in
+      var row = row
+
+      if !row.isHeading { row.lanes[row.lanes.count - 1].span += columns - row.used }
+
+      return row
+    }
   }
 
-  private func rowHeight(subviews: Subviews, colWidth: CGFloat) -> CGFloat {
-    subviews.reduce(minHeight) { tallest, subview in
-      max(tallest, subview.sizeThatFits(ProposedViewSize(width: colWidth, height: nil)).height)
+  private func height(of row: Row, _ subviews: Subviews, in width: CGFloat) -> CGFloat {
+    row.lanes.reduce(row.isHeading ? 0 : minHeight) { tallest, lane in
+      let proposal = ProposedViewSize(width: laneWidth(lane.span, in: width), height: nil)
+
+      return max(tallest, subviews[lane.index].sizeThatFits(proposal).height)
     }
+  }
+
+  private func laneWidth(_ span: Int, in width: CGFloat) -> CGFloat {
+    let columns = CGFloat(columns(in: width))
+    let column = max(0, (width - spacing * (columns - 1)) / columns)
+
+    return column * CGFloat(span) + spacing * CGFloat(span - 1)
   }
 }
 
-struct EndsLanesLayout: Layout {
-  let spacing: CGFloat
-  let minHeight: CGFloat
+nonisolated struct LanePlace: LayoutValueKey {
+  var span = 1
+  var isHeading = false
 
-  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-    guard subviews.count == 5 else { return .zero }
-
-    let width = proposal.width ?? 800
-    let col = columnWidth(in: width)
-    let headerHeight = subviews[0].sizeThatFits(ProposedViewSize(width: col * 3 + spacing * 2, height: nil)).height
-    let laneHeight = maxLaneHeight(subviews: subviews, col: col)
-
-    return CGSize(width: width, height: headerHeight + spacing + laneHeight)
-  }
-
-  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-    guard subviews.count == 5 else { return }
-
-    let col = columnWidth(in: bounds.width)
-    let leftGroupWidth = col * 3 + spacing * 2
-    let ignoredWidth = col * 2 + spacing
-    let headerHeight = subviews[0].sizeThatFits(ProposedViewSize(width: leftGroupWidth, height: nil)).height
-    let laneHeight = maxLaneHeight(subviews: subviews, col: col)
-    let laneY = bounds.minY + headerHeight + spacing
-
-    subviews[0].place(
-      at: CGPoint(x: bounds.minX, y: bounds.minY),
-      proposal: ProposedViewSize(width: leftGroupWidth, height: headerHeight)
-    )
-
-    for index in 0..<3 {
-      let x = bounds.minX + CGFloat(index) * (col + spacing)
-
-      subviews[index + 1].place(
-        at: CGPoint(x: x, y: laneY),
-        proposal: ProposedViewSize(width: col, height: laneHeight)
-      )
-    }
-
-    subviews[4].place(
-      at: CGPoint(x: bounds.minX + 3 * (col + spacing), y: laneY),
-      proposal: ProposedViewSize(width: ignoredWidth, height: laneHeight)
-    )
-  }
-
-  private func columnWidth(in total: CGFloat) -> CGFloat {
-    max(0, (total - spacing * 4) / 5)
-  }
-
-  private func maxLaneHeight(subviews: Subviews, col: CGFloat) -> CGFloat {
-    let ignoredWidth = col * 2 + spacing
-    var tallest = minHeight
-
-    for index in 1...3 {
-      tallest = max(tallest, subviews[index].sizeThatFits(ProposedViewSize(width: col, height: nil)).height)
-    }
-
-    tallest = max(tallest, subviews[4].sizeThatFits(ProposedViewSize(width: ignoredWidth, height: nil)).height)
-
-    return tallest
-  }
+  static let defaultValue = LanePlace()
 }
 
 struct JiraStatusGrip: View {

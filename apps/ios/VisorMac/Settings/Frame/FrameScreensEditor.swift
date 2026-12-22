@@ -29,7 +29,7 @@ struct FrameScreensEditor: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
       }
     }
-    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
     .onGeometryChange(for: CGFloat.self) {
       $0.size.width
     } action: {
@@ -39,17 +39,7 @@ struct FrameScreensEditor: View {
 
   private var topBar: some View {
     HStack(spacing: 14) {
-      Button {
-        model.closeScreens()
-      } label: {
-        HStack(spacing: 4) {
-          Image(systemName: "chevron.left").font(.system(size: 13, weight: .semibold))
-          Text("Frame").font(.system(size: 14, weight: .medium))
-        }
-        .padding(.horizontal, 8)
-        .frame(height: 32)
-      }
-      .buttonStyle(QuietButtonStyle())
+      SettingsBackLink(title: "Frame") { model.closeScreens() }
 
       Text("Screens")
         .font(.system(size: 17, weight: .semibold))
@@ -104,6 +94,7 @@ struct FrameScreensEditor: View {
     editorColumns(view: view, screen: screen, tab: tab, page: page, photo: photo)
   }
 
+  @ViewBuilder
   private func editorColumns(
     view: FrameSettingsView,
     screen: String,
@@ -112,20 +103,16 @@ struct FrameScreensEditor: View {
     photo: NSImage?
   ) -> some View {
     let layout = view.layout
-    let idle = screen == FrameEditor.idleScreen
     let cards = FrameEditor.screenCards(layout, screen: screen, page: page)
-    let pickedCard = cards.first { $0.id == model.pickedCardId }
     let systems = model.live.servers?.systems ?? []
-    let addWidth: CGFloat = editorWidth < 1200 ? 214 : editorWidth < 1400 ? 232 : 252
-    let pickedWidth: CGFloat = editorWidth < 1200 ? 242 : editorWidth < 1400 ? 256 : 272
     let previewView = draftLayout.map { view.applying(FrameSettingsUpdate(layout: $0)) } ?? view
 
-    return HStack(alignment: .top, spacing: 16) {
+    let add =
       FrameAddPanel(
         screen: screen,
         title: screenName(layout, screen: screen),
         placed: tab.map(FrameEditor.tabCards) ?? cards,
-        idle: idle,
+        idle: screen == FrameEditor.idleScreen,
         hasServers: !systems.isEmpty,
         catalog: model.catalog,
         onAdd: { kind, entity in
@@ -136,8 +123,8 @@ struct FrameScreensEditor: View {
         },
         onPick: { id in model.pickCardOnTab(id, tab: tab) }
       )
-      .frame(width: addWidth)
 
+    let canvas =
       FrameGridCanvas(
         view: previewView,
         screen: screen,
@@ -158,11 +145,12 @@ struct FrameScreensEditor: View {
       )
       .id(screen)
 
+    let inspector =
       FramePickedPanel(
         layout: layout,
         screen: screen,
         page: page,
-        card: pickedCard,
+        card: cards.first { $0.id == model.pickedCardId },
         catalog: model.catalog,
         systems: systems,
         onPage: { nextPage in
@@ -173,11 +161,32 @@ struct FrameScreensEditor: View {
         onPicked: { model.pickCard($0) },
         onDraft: { draftLayout = $0 }
       )
-      .frame(width: pickedWidth)
+
+    if editorWidth < 860 {
+      ScrollView {
+        VStack(spacing: Space.md) {
+          canvas.frame(height: editorWidth * 0.72)
+
+          HStack(alignment: .top, spacing: Space.md) {
+            add
+            inspector
+          }
+          .frame(height: 460)
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 16)
+      }
+      .scrollEdgeFades()
+    } else {
+      HStack(alignment: .top, spacing: 16) {
+        add.frame(width: editorWidth < 1200 ? 214 : editorWidth < 1400 ? 232 : 252)
+        canvas
+        inspector.frame(width: editorWidth < 1200 ? 242 : editorWidth < 1400 ? 256 : 272)
+      }
+      .padding(.horizontal, 20)
+      .padding(.vertical, 16)
+      .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
-    .padding(.horizontal, 20)
-    .padding(.vertical, 16)
-    .frame(maxWidth: .infinity, maxHeight: .infinity)
   }
 
   private func saveLayout(_ next: FrameLayout, message: String) {

@@ -1,9 +1,10 @@
 import SwiftUI
 import VisorKit
 
-struct ThemeGrid: View {
+struct ThemeGrid<Actions: View>: View {
   @Environment(AppModel.self) private var app
   @AppStorage(ThemeSettings.override) private var override = ""
+  @ViewBuilder let actions: Actions
 
   var body: some View {
     let visor = app.dashboard?.theme ?? .oneDark
@@ -17,6 +18,8 @@ struct ThemeGrid: View {
         }
       }
       .padding(.vertical, Space.xs)
+
+      actions
     } header: {
       Text("Theme")
     } footer: {

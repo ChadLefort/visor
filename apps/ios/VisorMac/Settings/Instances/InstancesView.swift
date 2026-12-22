@@ -3,6 +3,7 @@ import VisorKit
 
 struct InstancesView: View {
   @Environment(AppModel.self) private var app
+  let store: SettingsStore
   let linked: [LinkMember]
   @State private var sharing = Resource<SharingView>()
   @State private var name = ""
@@ -10,6 +11,8 @@ struct InstancesView: View {
 
   var body: some View {
     SettingsList {
+      InstanceNameSection(store: store)
+
       if let shown = sharing.value {
         network(shown)
       } else if let problem = sharing.problem {
@@ -18,7 +21,11 @@ struct InstancesView: View {
         GhostSections(label: "Loading sharing", rows: [5])
       }
 
-      LinkedVisors(rows: linked)
+      if app.group.link?.linked == false {
+        LinkStartSection(shared: sharing.value?.url)
+      } else {
+        LinkedVisors(rows: linked)
+      }
     }
     .sheet(isPresented: $addingPhone) { AddPhoneSheet() }
     .task { await sharing.load(app.homeClient) { try await $0.sharing() } }
@@ -43,11 +50,11 @@ struct InstancesView: View {
       }
 
       SettingsAction(title: "Phones", value: "\(shown.phones)") {
-        Button("Add a Phone…") { addingPhone = true }
+        Button("Add a phone…") { addingPhone = true }
           .disabled(!shown.enabled || shown.certificate != "visor")
       }
     } header: {
-      Text("This Visor")
+      Text("On this network")
     } footer: {
       Text(footer(shown)).foregroundStyle(shown.problem == nil ? Palette.muted : Palette.red)
     }

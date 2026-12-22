@@ -98,6 +98,7 @@ private struct SectionLabel: View {
           .frame(width: 18)
       }
       Text(row.title).font(.system(size: 14)).foregroundStyle(chosen ? Palette.accent : Palette.muted)
+        .layoutPriority(1)
 
       if !row.value.isEmpty {
         Spacer(minLength: Space.xs)

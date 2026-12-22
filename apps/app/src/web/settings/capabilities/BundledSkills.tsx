@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { SkillCheck } from '@visor/shared/setup/setup';
 import type { ManagedSkillStatus } from '@visor/shared/skills/managed-skills';
+import { summary } from '@visor/shared/tools/capabilities';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import { toast } from '@visor/ui/toasts/toast';
 import { useState } from 'react';
@@ -11,7 +12,6 @@ import { installSkills, removeSkills, SKILLS_KEY } from '~/web/setup/api';
 
 import { capabilitiesOptions } from '../data';
 import { SettingsPanel } from '../SettingsPanel';
-import { summary } from './capability-list';
 
 type SkillMutation = {
   kind: 'install' | 'remove';

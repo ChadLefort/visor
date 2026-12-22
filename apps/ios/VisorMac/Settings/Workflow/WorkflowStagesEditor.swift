@@ -97,56 +97,44 @@ struct WorkflowStagesEditor: View {
   private func header(_ draft: WorkflowDraft) -> some View {
     let named = workflow != WorkflowDraft.defaultId
 
-    return VStack(alignment: .leading, spacing: Space.sm) {
-      HStack(spacing: Space.sm) {
-        BoardPicker(title: "Workflow", selection: $workflow, choices: draft.choices.map { ($0.id, $0.name) })
-          .vimTabs($workflow, among: draft.choices.map(\.id))
+    return VStack(alignment: .leading, spacing: Space.md) {
+      ScrollView(.horizontal) {
+        DeskSegments(
+          label: "Workflows", selection: $workflow, choices: draft.choices.map { ($0.id, $0.name) }, tabs: true)
+      }
+      .scrollIndicators(.never)
 
-        Menu {
-          Button("New Workflow", systemImage: "plus") { workflow = self.draft?.adding() ?? workflow }
-          Button("Duplicate", systemImage: "plus.square.on.square") {
-            workflow = self.draft?.duplicating(workflow) ?? workflow
-          }
-
-          if named {
-            Button("Rename…", systemImage: "pencil") {
-              name = draft.choices.first { $0.id == workflow }?.name ?? ""
-              renaming = true
-            }
-
-            Divider()
-
-            Button("Remove…", systemImage: "trash", role: .destructive) { removing = true }
-          }
-        } label: {
-          Label("Workflows", systemImage: "ellipsis")
+      WrappingRow(spacing: Space.xs) {
+        Button("New workflow", systemImage: "plus") { workflow = self.draft?.adding() ?? workflow }
+        Button("Duplicate", systemImage: "plus.square.on.square") {
+          workflow = self.draft?.duplicating(workflow) ?? workflow
         }
-        .menuIndicator(.hidden)
-        .fixedSize()
-        .help("Add, copy, rename or remove workflows")
 
-        Spacer(minLength: Space.md)
+        if named {
+          Button("Rename…", systemImage: "pencil") {
+            name = draft.choices.first { $0.id == workflow }?.name ?? ""
+            renaming = true
+          }
+          Button("Remove…", systemImage: "trash", role: .destructive) { removing = true }
+        }
 
         Button("Import…", systemImage: "square.and.arrow.down") { importing = true }
           .help("Fill this workflow from a workflow file")
         Button("Export…", systemImage: "square.and.arrow.up") { exporting = true }
           .help("Save this workflow as a file")
 
-        if let shipped = shipped {
-          Button("Use the Shipped \(shipped.name)", systemImage: "arrow.counterclockwise") {
-            setStages(shipped.stages)
-          }
+        if let shipped {
+          Button(
+            named ? "Use the shipped \(shipped.name)" : "Use the default workflow",
+            systemImage: "arrow.counterclockwise"
+          ) { setStages(shipped.stages) }
         }
       }
       .buttonStyle(BoardButtonStyle())
-      .controlSize(.large)
 
-      Text(
-        "Changes reach only work that hasn't finished its first stage. Drag a stage to move it; drag from its right edge to the stage that comes next, or from its top to one it can go back to."
-      )
-      .font(.system(size: 12))
-      .foregroundStyle(Palette.muted)
-      .fixedSize(horizontal: false, vertical: true)
+      Text("Changes reach only work that hasn't finished its first stage.")
+        .font(.system(size: 13))
+        .foregroundStyle(Palette.muted)
     }
   }
 
@@ -160,9 +148,10 @@ struct WorkflowStagesEditor: View {
       }
       .toggleStyle(SettingsRowSwitch())
 
+      Rectangle().fill(Palette.borderSubtle).frame(height: 1)
+
       StatusList(
-        title: "Statuses tickets can move to", empty: "Any status",
-        statuses: binding(\.config.jira.moveTo, in: draft))
+        board: try? store.value(.jiraBoard)?.decode(JiraBoard.self), statuses: binding(\.config.jira.moveTo, in: draft))
     }
     .padding(Space.xl)
     .frame(maxWidth: .infinity, alignment: .leading)
@@ -184,7 +173,7 @@ struct WorkflowStagesEditor: View {
       Button("Discard") { start(over: true) }
         .disabled(saving)
 
-      Button("Save Workflow") { Task { await save() } }
+      Button("Save workflow") { Task { await save() } }
         .buttonStyle(BoardButtonStyle(prominent: true))
         .keyboardShortcut("s", modifiers: .command)
         .disabled(saving || draft == saved)
@@ -281,51 +270,45 @@ private struct WorkflowFile: FileDocument {
 }
 
 private struct StatusList: View {
-  let title: String
-  let empty: String
+  let board: JiraBoard?
   @Binding var statuses: [String]
   @State private var typed = ""
 
   var body: some View {
-    VStack(alignment: .leading, spacing: Space.xs) {
-      Text(title).font(.system(size: 13))
+    let choices = StatusChoices(board: board, saved: statuses)
 
-      WrappingRow(spacing: Space.xs) {
-        if statuses.isEmpty {
-          Text(empty).font(.system(size: 12)).foregroundStyle(Palette.muted).padding(.vertical, 5)
-        }
+    VStack(alignment: .leading, spacing: Space.sm) {
+      SettingsLabel(
+        title: "Statuses tickets can move to",
+        detail: choices.board.isEmpty
+          ? "Add the statuses agents may move a ticket to by name, like In Review. With none, any status is allowed."
+          : "Pick the statuses agents may move a ticket to, or add one by name. With none, any status is allowed.")
 
-        ForEach(statuses, id: \.self) { status in
-          Button {
-            statuses.removeAll { $0 == status }
-          } label: {
-            Label(status, systemImage: "xmark").labelStyle(TrailingIcon()).font(.system(size: 13))
-              .boardChip()
+      if !choices.names.isEmpty {
+        WrappingRow(spacing: Space.xs) {
+          ForEach(choices.names, id: \.self) { name in
+            let on = choices.picks(name)
+
+            Toggle(isOn: Binding(get: { on }, set: { statuses = choices.setting(name, $0) })) {
+              HStack(spacing: 6) {
+                if on { Image(systemName: "checkmark").font(.system(size: 11, weight: .semibold)) }
+                Text(name)
+                if choices.missing(name) { Text("not on the board").foregroundStyle(Palette.yellow) }
+              }
+            }
+            .toggleStyle(BoardChipToggleStyle())
           }
-          .buttonStyle(.plain)
-          .help("Remove \(status)")
         }
-
-        TextField("Add a status", text: $typed)
-          .boardField()
-          .frame(width: 160)
-          .onSubmit {
-            let status = typed.trimmingCharacters(in: .whitespaces)
-
-            if !status.isEmpty, !statuses.contains(status) { statuses.append(status) }
-
-            typed = ""
-          }
       }
-    }
-  }
-}
 
-private struct TrailingIcon: LabelStyle {
-  func makeBody(configuration: Configuration) -> some View {
-    HStack(spacing: Space.xxs) {
-      configuration.title
-      configuration.icon.imageScale(.small).foregroundStyle(Palette.muted)
+      TextField("Add a status", text: $typed, prompt: Text("Type a status, then Return"))
+        .labelsHidden()
+        .boardField()
+        .frame(maxWidth: 320)
+        .onSubmit {
+          statuses = choices.adding(typed)
+          typed = ""
+        }
     }
   }
 }

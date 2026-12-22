@@ -10,24 +10,7 @@ struct ModelsView: View {
   var body: some View {
     SettingsList {
       Section {
-        LabeledContent {
-          ModelMenu(
-            title: "Default model", purpose: "For new tasks and chats", none: "Use default model",
-            selection: defaultModel)
-        } label: {
-          Text("Default model")
-          Text(savedModel?.rawValue ?? "Visor's default")
-        }
-
-        LabeledContent {
-          BoardPicker(
-            title: "Thinking", selection: thinking, choices: [("", "Use default thinking")] + levels.map { ($0, $0) })
-        } label: {
-          Text("Thinking")
-          Text(
-            chosen?.thinkingLevels.isEmpty == false
-              ? "Supported by the selected model." : "Choose a listed model to see supported levels.")
-        }
+        DefaultModelRows(store: store)
 
         Toggle(isOn: fast) {
           Text("Fast mode")
@@ -41,6 +24,13 @@ struct ModelsView: View {
         } label: {
           Text("Keep conversations cached for")
           Text("Replies within this time are faster and cheaper. The hour costs a little more to keep.")
+        }
+
+        Toggle(isOn: summarizeEarly) {
+          Text("Summarize long chats early")
+          Text(
+            "Costs less on some models, since every reply rereads the whole chat. The full chat stays to scroll back through."
+          )
         }
 
         DisclosureGroup("Custom model IDs") {
@@ -87,7 +77,7 @@ struct ModelsView: View {
   @ViewBuilder
   private var pickerModels: some View {
     Section {
-      DeskSearchField(prompt: "Find a model", text: $picker.filter, width: nil)
+      DeskSearchField(prompt: "Find a model", text: $picker.filter, width: nil).environment(\.toolbarItemSpaced, true)
     } header: {
       Text("Models in the picker")
     } footer: {
@@ -111,7 +101,7 @@ struct ModelsView: View {
       } label: {
         Label {
           Text(provider.name)
-          Text(provider.summary)
+          Text(provider.summary).foregroundStyle(Palette.dim)
         } icon: {
           ProviderMark(provider: provider.name, size: 18)
         }
@@ -160,49 +150,6 @@ struct ModelsView: View {
 
   // MARK: Defaults
 
-  private var savedModel: ModelReference? {
-    guard let provider = store.value(.provider)?.string, let model = store.value(.model)?.string else { return nil }
-
-    return ModelReference(provider: provider, modelId: model)
-  }
-
-  private var chosen: ModelOption? { app.catalog.option(for: savedModel) }
-
-  private var defaultModel: Binding<ModelReference?> {
-    Binding(
-      get: { savedModel },
-      set: { model in
-        Task {
-          if let model {
-            await store.save(app.queries, now: [.provider: .string(model.provider), .model: .string(model.modelId)])
-          } else {
-            await store.save(app.queries, remove: [.provider, .model, .thinkingLevel])
-          }
-        }
-      }
-    )
-  }
-
-  private var levels: [String] {
-    let listed = (chosen?.thinkingLevels ?? []).map(\.rawValue)
-    let saved = store.value(.thinkingLevel)?.string ?? ""
-
-    return saved.isEmpty || listed.contains(saved) ? listed : listed + [saved]
-  }
-
-  private var thinking: Binding<String> {
-    Binding(
-      get: { store.value(.thinkingLevel)?.string ?? "" },
-      set: { level in
-        Task {
-          await store.save(
-            app.queries, now: level.isEmpty ? [:] : [.thinkingLevel: .string(level)],
-            remove: level.isEmpty ? [.thinkingLevel] : [])
-        }
-      }
-    )
-  }
-
   private var fast: Binding<Bool> {
     Binding(
       get: { store.value(.fastMode)?.bool ?? false },
@@ -214,6 +161,18 @@ struct ModelsView: View {
     Binding(
       get: { store.value(.promptCache)?.string ?? PromptCache.standard },
       set: { cache in Task { await store.save(app.queries, now: [.promptCache: .string(cache)]) } }
+    )
+  }
+
+  private var summarizeEarly: Binding<Bool> {
+    Binding(
+      get: { store.value(.summarizeEarly)?.bool != false },
+      set: { on in
+        Task {
+          await store.save(
+            app.queries, now: on ? [:] : [.summarizeEarly: .bool(false)], remove: on ? [.summarizeEarly] : [])
+        }
+      }
     )
   }
 
@@ -230,42 +189,5 @@ struct ModelsView: View {
         }
       }
     )
-  }
-}
-
-private struct ModelMenu: View {
-  @Environment(AppModel.self) private var app
-  let title: String
-  var purpose: String?
-  let none: String
-  @Binding var selection: ModelReference?
-  @State private var open = false
-
-  var body: some View {
-    let picked = app.catalog.option(for: selection)
-
-    Button {
-      open = true
-    } label: {
-      PopUpLabel {
-        if let selection { ProviderMark(provider: selection.provider, size: 16) }
-        Text(picked?.name ?? selection?.rawValue ?? none)
-      }
-    }
-    .buttonStyle(.plain)
-    .boardPopUp()
-    .accessibilityLabel(title)
-    .anchoredPopover(isPresented: $open, arrowEdge: .bottom) {
-      ModelPopover(
-        title: title,
-        context: .defaults,
-        purpose: purpose,
-        current: picked,
-        selectedReference: selection,
-        pick: { selection = ModelReference($0) },
-        unset: ModelUnset(name: none, chosen: selection == nil) { selection = nil },
-        showsManageLink: false
-      )
-    }
   }
 }

@@ -117,6 +117,17 @@ struct PageTool<Content: View>: PageTools {
 }
 
 // oxlint-disable-next-line visor/comments -- AppKit draws a toolbar item group as one glass capsule of plain buttons
+private struct PageToolToggle: ToggleStyle {
+  func makeBody(configuration: Configuration) -> some View {
+    Button {
+      configuration.isOn.toggle()
+    } label: {
+      configuration.label.foregroundStyle(configuration.isOn ? Palette.accent : Palette.text)
+    }
+    .accessibilityAddTraits(configuration.isOn ? .isSelected : [])
+  }
+}
+
 /// Controls the window's toolbar draws itself, as one glass capsule of icon buttons, which the page's bar draws
 /// the same way.
 struct PageToolGroup<Content: View>: PageTools {
@@ -132,7 +143,7 @@ struct PageToolGroup<Content: View>: PageTools {
         .vimControls(.pageTools)
         .labelStyle(.iconOnly)
         .buttonStyle(.plain)
-        .toggleStyle(.button)
+        .toggleStyle(PageToolToggle())
         .menuStyle(.button)
         .font(.system(size: 15))
         .foregroundStyle(Palette.text)

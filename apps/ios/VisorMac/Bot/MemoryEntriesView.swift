@@ -5,6 +5,7 @@ struct MemoryEntriesView: View {
   @Environment(AppModel.self) private var app
   let id: String
   let overview: Resource<MemoryOverview>
+  let back: () -> Void
   @State private var flaggedOnly = false
   @State private var chosen: String?
   @State private var editing: EntryEdit?
@@ -36,19 +37,19 @@ struct MemoryEntriesView: View {
         entries(memory)
       }
     }
-    .listPage()
+    .modifier(SettingsPane())
     .contextMenu(forSelectionType: String.self) { _ in
     } primaryAction: { texts in
       if !locked, let text = texts.first { edit(text) }
     }
     .focusSection()
+    .onExitCommand(perform: leave)
     .disabled(busy)
     .overlay {
       if overview.value != nil, overview.value?.memory(id) == nil {
         ContentUnavailableView("This memory is gone", systemImage: "brain")
       }
     }
-    .pageTitle(overview.value?.memory(id)?.name ?? "Memory")
     .ringRefreshable { await overview.read(app.client) }
   }
 
@@ -128,6 +129,12 @@ struct MemoryEntriesView: View {
     }
     .selectionDisabled()
     .cardRow(last: true)
+  }
+
+  private func leave() {
+    guard let editing else { return back() }
+
+    if draft == editing.entry ?? "" { self.editing = nil }
   }
 
   private var locked: Bool {

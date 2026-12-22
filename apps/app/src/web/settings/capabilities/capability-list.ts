@@ -30,9 +30,6 @@ export type CapabilityGroup = {
   items: CapabilityItem[];
 };
 
-export const summary = (description: string) =>
-  /^[\s\S]*?[.!?](?=\s|$)/.exec(description)?.[0] ?? description;
-
 const compactNumber = new Intl.NumberFormat('en', {
   notation: 'compact',
   maximumFractionDigits: 1,

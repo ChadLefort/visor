@@ -16,6 +16,8 @@ struct StageCanvas: View {
     let board = StageBoard(stages: stages, width: width)
 
     VStack(alignment: .leading, spacing: 0) {
+      bar
+
       ScrollView(.horizontal) {
         ZStack(alignment: .topLeading) {
           lines(board)
@@ -185,19 +187,19 @@ struct StageCanvas: View {
 
   @ViewBuilder
   private func menu(_ stage: WorkflowStage) -> some View {
-    Button("Move Earlier", systemImage: "arrow.left") { change(stages.moving(stage.id, by: -1)) }
+    Button("Move earlier", systemImage: "arrow.left") { change(stages.moving(stage.id, by: -1)) }
       .disabled(!stages.canMove(stage.id, by: -1))
-    Button("Move Later", systemImage: "arrow.right") { change(stages.moving(stage.id, by: 1)) }
+    Button("Move later", systemImage: "arrow.right") { change(stages.moving(stage.id, by: 1)) }
       .disabled(!stages.canMove(stage.id, by: 1))
 
     Divider()
 
-    Button(stage.enabled ? "Turn Off" : "Turn On", systemImage: stage.enabled ? "pause.circle" : "play.circle") {
+    Button(stage.enabled ? "Turn off" : "Turn on", systemImage: stage.enabled ? "pause.circle" : "play.circle") {
       change(stages.changing(stage.id) { $0.enabled.toggle() })
     }
 
     if stage.position != nil {
-      Button("Put Back in Line", systemImage: "arrow.uturn.backward") {
+      Button("Put back in line", systemImage: "arrow.uturn.backward") {
         change(stages.changing(stage.id) { $0.position = nil })
       }
     }
@@ -306,21 +308,60 @@ struct StageCanvas: View {
     .position(x: board.addCenter.x, y: board.addCenter.y - StageBoard.radius + board.nodeHeight / 2)
   }
 
-  private var legend: some View {
-    HStack(spacing: Space.xl) {
-      key("Comes next", dash: [], tint: Palette.dim)
-      key("Can be left out", dash: [5, 6], tint: Palette.dim)
-      key("Picked stage can go back", dash: [], tint: Palette.accent)
+  private var bar: some View {
+    HStack(spacing: Space.md) {
+      Text(
+        "Drag a stage's right handle to the next stage, or its top handle to an earlier one it can go back to."
+      )
+      .font(.system(size: 12.5))
+      .foregroundStyle(Palette.muted)
+      .fixedSize(horizontal: false, vertical: true)
 
       Spacer(minLength: 0)
 
-      Text("← → pick a stage · Delete removes it").foregroundStyle(Palette.dim)
+      Button("Tidy up", systemImage: "sparkles") {
+        change(
+          stages.map { stage in
+            var stage = stage
+
+            stage.position = nil
+
+            return stage
+          })
+      }
+      .buttonStyle(QuietButtonStyle())
+      .font(.system(size: 13, weight: .medium))
+      .disabled(stages.allSatisfy { $0.position == nil })
+      .help("Put every stage back in line")
     }
+    .padding(.leading, Space.xl)
+    .padding(.trailing, Space.md)
+    .padding(.vertical, Space.sm)
+    .overlay(alignment: .bottom) { Rectangle().fill(Palette.borderSubtle).frame(height: 1) }
+  }
+
+  private var legend: some View {
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: Space.xl) {
+        keys
+        Spacer(minLength: 0)
+        Text("← → pick a stage · Delete removes it").foregroundStyle(Palette.dim)
+      }
+
+      HStack(spacing: Space.md) { keys }.frame(maxWidth: .infinity, alignment: .leading)
+    }
+    .lineLimit(1)
     .font(.system(size: 12))
     .foregroundStyle(Palette.muted)
     .padding(.horizontal, Space.lg)
     .padding(.vertical, Space.sm)
     .overlay(alignment: .top) { Rectangle().fill(Palette.borderSubtle).frame(height: 1) }
+  }
+
+  @ViewBuilder private var keys: some View {
+    key("Comes next", dash: [], tint: Palette.dim)
+    key("Can be left out", dash: [5, 6], tint: Palette.dim)
+    key("Picked stage can go back", dash: [], tint: Palette.accent)
   }
 
   private func key(_ title: String, dash: [CGFloat], tint: Color) -> some View {

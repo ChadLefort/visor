@@ -51,7 +51,7 @@ struct InstructionsFileEditor: View {
 
       footer
     }
-    .padding(.horizontal, Space.xl)
+    .padding(.horizontal, Space.lg)
     .padding(.vertical, Space.lg)
   }
 
@@ -66,35 +66,49 @@ struct InstructionsFileEditor: View {
   }
 
   private var header: some View {
-    HStack(alignment: .top, spacing: Space.md) {
-      VStack(alignment: .leading, spacing: Space.xxs) {
-        HStack(spacing: Space.xs) {
-          if let badge {
-            DefinitionGlyph(kind: badge.kind, icon: badge.icon, color: badge.color, size: 17)
-          }
-
-          Text(title)
-            .font(.system(size: 18, weight: .semibold))
-            .foregroundStyle(badge.map { $0.kind.toneColor(for: $0.color) } ?? Palette.text)
-        }
-
-        if let about {
-          Text(about)
-            .font(.system(size: 13))
-            .foregroundStyle(Palette.muted)
-        }
-
-        Text(displayedPath)
-          .font(.mono(12))
-          .foregroundStyle(Palette.dim)
-          .lineLimit(1)
-          .truncationMode(.middle)
-          .textSelection(.enabled)
-          .help(target ?? path)
+    ViewThatFits(in: .horizontal) {
+      HStack(alignment: .top, spacing: Space.md) {
+        words.frame(minWidth: 300, idealWidth: 300, maxWidth: .infinity, alignment: .leading)
+        openButtons.fixedSize()
       }
 
-      Spacer(minLength: Space.md)
+      VStack(alignment: .leading, spacing: Space.sm) {
+        words
+        openButtons
+      }
+    }
+  }
 
+  private var words: some View {
+    VStack(alignment: .leading, spacing: Space.xxs) {
+      HStack(spacing: Space.xs) {
+        if let badge {
+          DefinitionGlyph(kind: badge.kind, icon: badge.icon, color: badge.color, size: 17)
+        }
+
+        Text(title)
+          .font(.system(size: 18, weight: .semibold))
+          .foregroundStyle(badge.map { $0.kind.toneColor(for: $0.color) } ?? Palette.text)
+      }
+
+      if let about {
+        Text(about)
+          .font(.system(size: 13))
+          .foregroundStyle(Palette.muted)
+      }
+
+      Text(displayedPath)
+        .font(.mono(12))
+        .foregroundStyle(Palette.dim)
+        .lineLimit(1)
+        .truncationMode(.middle)
+        .textSelection(.enabled)
+        .help(target ?? path)
+    }
+  }
+
+  private var openButtons: some View {
+    WrappingRow(spacing: Space.xs) {
       if let reveal = actions.reveal {
         Button("Show in Finder", systemImage: "folder", action: reveal).buttonStyle(BoardButtonStyle())
       }

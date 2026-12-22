@@ -140,7 +140,7 @@ struct FrameNightCard: View {
                 Image(systemName: "moon").font(.system(size: 13))
                 Text("Dim clock").font(.system(size: 13))
               }
-              .foregroundStyle(Palette.dim)
+              .foregroundStyle(FrameColors.mascot)
               .padding(.leading, 14)
             }
           }

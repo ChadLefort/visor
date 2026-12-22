@@ -1,6 +1,11 @@
 import Foundation
 
 public struct Capabilities: Decodable, Sendable, Hashable {
+  public static func summary(_ description: String) -> String {
+    Contract.regex(Contract.shared.firstSentence).flatMap { description.prefixMatch(of: $0) }
+      .map { String(description[$0.range]) } ?? description
+  }
+
   public struct Tool: Decodable, Sendable, Hashable, Identifiable {
     public let name: String
     public let description: String
@@ -24,6 +29,7 @@ public struct Capabilities: Decodable, Sendable, Hashable {
 
   public let tools: [Tool]
   public let skills: [Skill]
+  public let bundledSkills: [SkillCheck]?
   public let mcpServers: [McpServer]
 }
 

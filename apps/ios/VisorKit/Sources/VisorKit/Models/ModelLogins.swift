@@ -25,6 +25,21 @@ public struct ModelLoginProvider: Decodable, Sendable, Hashable, Identifiable {
   public var canSignIn: Bool { signIn != nil || apiKey }
 }
 
+public struct ProviderCopy: Decodable, Sendable, Hashable {
+  let tile: String
+  let row: String
+  public let note: String?
+  public let docs: URL?
+}
+
+extension ModelLoginProvider {
+  public var copy: ProviderCopy? { ModelLoginRules.server.copy[id] }
+
+  public var tileCaption: String { copy?.tile ?? (signIn == nil ? "API key" : "Your account") }
+
+  public var rowCaption: String { copy?.row ?? (signIn == nil ? "API key" : "Account") }
+}
+
 public enum LoginMethod: OpenEnum, Sendable, Hashable, CaseIterable {
   case oauth, apiKey
   case unknown(String)
@@ -170,6 +185,7 @@ public struct LoginPrompt: Decodable, Sendable, Equatable {
 public struct ModelLoginRules: Decodable, Sendable {
   let imageLogin: String
   let pollMs: Int
+  let copy: [String: ProviderCopy]
 
   static var server: ModelLoginRules { Contract.shared.modelLogin }
 

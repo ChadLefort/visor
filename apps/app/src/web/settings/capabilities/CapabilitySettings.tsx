@@ -8,7 +8,11 @@ import {
 } from '@visor/shared/settings/settings';
 import type { SettingsValues } from '@visor/shared/settings/settings';
 import type { SkillCheck } from '@visor/shared/setup/setup';
-import { MCP_CONNECTING_POLL_MS, MCP_STATUS_WORDS } from '@visor/shared/tools/capabilities';
+import {
+  MCP_CONNECTING_POLL_MS,
+  MCP_STATUS_WORDS,
+  summary,
+} from '@visor/shared/tools/capabilities';
 import type { Capabilities, McpServerInfo } from '@visor/shared/tools/capabilities';
 import { toolInfo } from '@visor/shared/tools/tool-catalog';
 import { errorText } from '@visor/ui/api';
@@ -25,7 +29,7 @@ import { useRememberCounts } from '../remembered-counts';
 import { turnFailure, useSettingChanges } from '../setting-changes';
 import { InlineBone } from '../SettingsBones';
 import { BundledSkillsPanel, BundledSkillStatus } from './BundledSkills';
-import { compact, SCOPES, summary, useListViews } from './capability-list';
+import { compact, SCOPES, useListViews } from './capability-list';
 import type { CapabilityGroup, Fact, ListViews, Scope } from './capability-list';
 import { CapabilityList } from './CapabilityList';
 import { CapabilityListBones } from './CapabilitySkeleton';

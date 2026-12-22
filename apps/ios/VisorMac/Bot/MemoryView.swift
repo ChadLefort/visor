@@ -7,7 +7,35 @@ struct MemoryView: View {
   private var settings: Cached<SettingsSnapshot> { app.queries[SettingsService.snapshot] }
   @State private var opened: String?
 
+  @Environment(\.pageColumnSpec) private var column
+
   var body: some View {
+    Group {
+      if let opened { entries(opened) } else { list }
+    }
+    .task {
+      async let budgets: Void = settings.load()
+
+      await overview.read(app.client)
+      await budgets
+    }
+  }
+
+  private func entries(_ id: String) -> some View {
+    VStack(alignment: .leading, spacing: 0) {
+      SettingsBackLink(title: "Memory") { opened = nil }
+        .padding(.leading, -Space.xs)
+        .padding(.top, Space.xs)
+        .pageColumnWidth(column.width, side: column.side)
+
+      MemoryEntriesView(id: id, overview: overview) { opened = nil }
+        .modifier(SettingsHeadingAbove())
+        .environment(
+          \.settingsHeading, SettingsHeading(title: overview.value?.memory(id)?.name ?? "Memory", notice: nil))
+    }
+  }
+
+  private var list: some View {
     SettingsList {
       if let read = overview.value {
         Section {
@@ -38,13 +66,6 @@ struct MemoryView: View {
     }
     .overlay { ResourceStatus(resource: overview, failure: "Couldn't load", ghosted: true) }
     .ringRefreshable { await overview.read(app.client) }
-    .navigationDestination(item: $opened) { MemoryEntriesView(id: $0, overview: overview) }
-    .task {
-      async let budgets: Void = settings.load()
-
-      await overview.read(app.client)
-      await budgets
-    }
   }
 
   private func turn(_ on: Bool) {

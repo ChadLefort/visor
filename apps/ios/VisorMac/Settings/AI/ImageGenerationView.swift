@@ -19,8 +19,6 @@ struct ImageGenerationView: View {
         if let provider = status.images {
           Section {
             providerRow(provider)
-          } header: {
-            Text("Image generation")
           } footer: {
             Text("Uses your ChatGPT plan's image quota, separate from your OpenAI model sign-in.")
           }
