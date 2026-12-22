@@ -734,3 +734,37 @@ test('presses nothing more when no confirmation shows, or for other commands and
   expect(await typeCommand('claude', '/compact', [effortDialog])).toEqual(typedOnce('/compact'));
   expect(await typeCommand('pi', '/effort max', [effortDialog])).toEqual(typedOnce('/effort max'));
 });
+
+test('keeps a letter whole when the agent has written only half of it', async () => {
+  const home = mkdtempSync(join(tmpdir(), 'visor-chat-'));
+  const transcript = join(claudeDirectory(home), 'fcb5e606-2fe1-4736-85c9-ba8293f00fa1.jsonl');
+
+  mkdirSync(claudeDirectory(home), { recursive: true });
+  writeFileSync(transcript, harnesses[0]?.started ?? '');
+
+  const { snapshots, stop } = follow(home, 'claude');
+  const texts = () => snapshots.at(-1)?.messages.map(({ text }) => text);
+
+  const reply = (uuid: string, text: string) =>
+    line({
+      uuid,
+      type: 'assistant',
+      message: { role: 'assistant', content: [{ type: 'text', text }] },
+    });
+
+  try {
+    await eventually(() => texts()?.length === 1);
+
+    const next = Buffer.from(reply('r1', 'First') + reply('r2', 'Café 日本 🎉'));
+    const cut = next.indexOf(Buffer.from('🎉')) + 2;
+
+    appendFileSync(transcript, next.subarray(0, cut));
+    await eventually(() => texts()?.at(-1) === 'First');
+
+    appendFileSync(transcript, next.subarray(cut));
+    await eventually(() => texts()?.at(-1) === 'Café 日本 🎉');
+  } finally {
+    stop();
+    rmSync(home, { recursive: true, force: true });
+  }
+});

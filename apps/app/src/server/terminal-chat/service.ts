@@ -35,9 +35,11 @@ import { codexAdapter } from './adapters/codex';
 import { opencodeAdapter } from './adapters/opencode';
 import { piAdapter } from './adapters/pi';
 import type {
+  FileTranscriptAdapter,
   ParsedTranscript,
   TranscriptAdapter,
   TranscriptCandidate,
+  TranscriptReader,
   TranscriptSubagent,
 } from './adapters/types';
 import { createLocalImageLoader } from './images';
@@ -126,44 +128,52 @@ type TailState = {
   filePath?: string;
   offset: number;
   raw: string;
+  reader?: TranscriptReader;
+  parsed?: ParsedTranscript;
 };
 
 const resetTail = (tail: TailState) => {
   tail.filePath = undefined;
   tail.offset = 0;
   tail.raw = '';
+  tail.reader = undefined;
+  tail.parsed = undefined;
 };
 
-const readTranscriptText = async (root: string, filePath: string, tail: TailState) => {
-  const safe = await assertSafeTranscriptFile(root, filePath).catch(() => undefined);
+// Room to grow past the most that is read at first, so a long transcript isn't read whole for each line added.
+const TAIL_ROOM_BYTES = DEFAULT_MAX_BYTES / 4;
 
-  if (!safe) return '';
+const startTail = async (adapter: FileTranscriptAdapter, filePath: string, tail: TailState) => {
+  const { text, offset } = await readBoundedTail(filePath);
+  const reader = adapter.open();
 
-  if (tail.filePath !== safe.path) {
-    const initial = await readBoundedTail(safe.path);
+  reader.add(text);
+  tail.filePath = filePath;
+  tail.offset = offset;
+  tail.raw = text;
+  tail.reader = reader;
+  tail.parsed = undefined;
 
-    tail.filePath = safe.path;
-    tail.offset = initial.offset;
-    tail.raw = initial.text;
+  return reader;
+};
 
-    return tail.raw;
+const followTail = async (adapter: FileTranscriptAdapter, filePath: string, tail: TailState) => {
+  if (tail.filePath !== filePath || !tail.reader) return startTail(adapter, filePath, tail);
+
+  const next = await readRange(filePath, tail.offset);
+
+  if (next.reset || tail.raw.length + next.text.length > DEFAULT_MAX_BYTES + TAIL_ROOM_BYTES) {
+    return startTail(adapter, filePath, tail);
   }
 
-  const next = await readRange(safe.path, tail.offset);
-
-  if (next.reset || tail.raw.length + next.text.length > DEFAULT_MAX_BYTES) {
-    const initial = await readBoundedTail(safe.path);
-
-    tail.offset = initial.offset;
-    tail.raw = initial.text;
-
-    return tail.raw;
+  if (next.text) {
+    tail.reader.add(next.text);
+    tail.offset = next.offset;
+    tail.raw += next.text;
+    tail.parsed = undefined;
   }
 
-  tail.offset = next.offset;
-  tail.raw += next.text;
-
-  return tail.raw;
+  return tail.reader;
 };
 
 type SnapshotFields = {
@@ -478,11 +488,18 @@ const readTranscript = async (
     resetTail(tail);
     base = await context.adapter.readSession(transcript.id, currentHome, limit);
   } else {
-    raw = await readTranscriptText(root, transcript.filePath, tail);
+    const safe = await assertSafeTranscriptFile(root, transcript.filePath).catch(() => undefined);
 
-    if (isClosed()) return undefined;
+    if (safe) {
+      const reader = await followTail(context.adapter, safe.path, tail);
 
-    base = context.adapter.parse(raw, limit, agentId);
+      if (isClosed()) return undefined;
+
+      raw = tail.raw;
+      base = tail.parsed ??= reader.parse(limit, agentId);
+    } else {
+      base = context.adapter.parse('', limit, agentId);
+    }
   }
 
   if (isClosed()) return undefined;

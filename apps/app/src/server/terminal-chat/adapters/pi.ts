@@ -11,7 +11,6 @@ import {
   looseRecord,
   normalizeCwd,
   normalizeToolName,
-  parseJsonLines,
   readHeadLines,
   sanitizeSessionId,
   toolResultMessage,
@@ -22,6 +21,7 @@ import {
   createParseState,
   discoverProjectJsonls,
   finishParsedTranscript,
+  jsonLinesTranscript,
   metaByModification,
   parseAssistantBlocks,
   qualifyProviderModel,
@@ -122,7 +122,7 @@ const discoverPi = (cwd: string | undefined, home: string) =>
     readMeta: piMeta,
   });
 
-const activeBranch = (entries: PiEntry[]): PiEntry[] => {
+const activeBranch = (entries: readonly PiEntry[]): readonly PiEntry[] => {
   const byId = new Map<string, PiEntry>();
   let leaf: PiEntry | undefined;
 
@@ -223,9 +223,9 @@ const handlePiMessage = (msg: PiMessage, id: string, state: TranscriptParseState
   }
 };
 
-const parsePiTranscript = (raw: string, limit: number): ParsedTranscript => {
+const parsePiTranscript = (entries: readonly PiEntry[], limit: number): ParsedTranscript => {
   const state = createParseState();
-  const branch = activeBranch(parseJsonLines(raw, PiEntrySchema));
+  const branch = activeBranch(entries);
 
   branch.forEach((entry, index) => {
     const id = entry.id || `pi-${index}`;
@@ -275,7 +275,7 @@ export const piAdapter: FileTranscriptAdapter = {
   harness: 'pi',
   rootDir: piRoot,
   discover: discoverPi,
-  parse: parsePiTranscript,
+  ...jsonLinesTranscript(PiEntrySchema, parsePiTranscript),
   extraWatchPaths: (_sessionId, home) => [piSettingsPath(home)],
   enrich: enrichPi,
 };
