@@ -87,6 +87,10 @@
         }
       }
       let inHeavy = opening(script, heavy)
+      let climbed = {
+        try await opening(script, long)()
+        try await script.climb()
+      }
 
       return [
         BenchStep("open conversation", .settling(time: 1300)) { try await script.openTimed(heavy) },
@@ -94,6 +98,7 @@
       ] + scrolls + [
         BenchStep("vim line keys", .init(hitch: 200), prepare: inHeavy) { try await script.holdLineKeys() },
         BenchStep("vim page keys", .init(hitch: 200), prepare: inHeavy) { try await script.holdPageKeys() },
+        BenchStep("vim page down long chat", prepare: climbed) { try await script.holdPageDown() },
         BenchStep("drawer toggle", .settling(hitch: 700, time: 150), prepare: inHeavy) {
           try await script.toggleDrawer(on: .details)
         },

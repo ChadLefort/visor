@@ -135,6 +135,13 @@ const MeasurementsSchema = z.object({
 // The list steps run against a demo of their own, started with --long-lists.
 const ListsSchema = z.object({ suites: SuitesSchema });
 
+const EditorSchema = z.object({
+  suites: z.object({ editor: z.object({ skipped: z.optional(z.string()) }) }),
+});
+
+export const editorSkipped = (written: unknown) =>
+  EditorSchema.parse(written).suites.editor.skipped;
+
 type Measurements = z.infer<typeof MeasurementsSchema>;
 
 type Sample = z.infer<typeof SampleSchema>;

@@ -8,13 +8,48 @@
     func holdLineKeys() async throws -> BenchSample {
       try readTranscript()
 
-      return await hold("k", for: 1.5) + hold("j", for: 1.5)
+      return try await hold("k", for: 1.5) + hold("j", for: 1.5)
     }
 
     func holdPageKeys() async throws -> BenchSample {
       try readTranscript()
 
-      return await hold("u", control: true, for: 1.5) + hold("d", control: true, for: 1.5)
+      return try await hold("u", control: true, for: 1.5) + hold("d", control: true, for: 1.5)
+    }
+
+    private static let pagesPerSecond = 0.5 / keyRepeat
+
+    func climb() async throws {
+      try readTranscript()
+
+      for _ in 0..<12 where try pagesBelow() < Self.pagesPerSecond {
+        _ = try await hold("u", control: true, for: 0.5)
+        try await rest(0.5)
+      }
+
+      let pages = try pagesBelow()
+
+      guard pages >= Self.pagesPerSecond else {
+        throw BenchFailure("The chat gave only \(Int(pages)) screens to scroll.")
+      }
+    }
+
+    func holdPageDown() async throws -> BenchSample {
+      let before = try pagesBelow()
+      let sample = try await hold("d", control: true, for: 1)
+      let travelled = try before - pagesBelow()
+
+      guard travelled >= Self.pagesPerSecond / 2 else {
+        throw BenchFailure("Ctrl+D moved the chat only \(Int(travelled)) screens.")
+      }
+
+      return sample
+    }
+
+    private func pagesBelow() throws -> Double {
+      guard let list = BenchWindow.transcript(in: window) else { throw BenchFailure("No transcript to scroll.") }
+
+      return (BenchWindow.room(list) - list.contentView.bounds.minY) / list.contentView.bounds.height
     }
 
     private func readTranscript() throws {

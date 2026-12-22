@@ -7,7 +7,6 @@
   struct BenchFinder {
     enum How: String {
       case find, press
-      case text
     }
 
     let window: NSWindow

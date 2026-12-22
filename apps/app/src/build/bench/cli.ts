@@ -22,7 +22,7 @@ import type { AppLane, RunStatus } from './history';
 import { measureInteractions } from './interactions';
 import { buildIos, measureIos } from './ios';
 import { measureLighthouse } from './lighthouse';
-import { macMetrics } from './mac/metrics';
+import { editorSkipped, macMetrics } from './mac/metrics';
 import { buildMac, runMac } from './mac/run';
 import { formatTargets } from './mac/targets';
 import { formatMacVersusWeb } from './mac/web';
@@ -335,7 +335,9 @@ const measureMacGroup = async (
   // The editor check passes or fails rather than measures, against the web client --code-files
   // adds, so a failure is reported without losing what the Mac measured.
   try {
-    await measured('mac editor', ['--code-files'], ['editor']);
+    const skipped = editorSkipped(await measured('mac editor', ['--code-files'], ['editor']));
+
+    if (skipped) progress(`\nThe Mac editor check was skipped: ${skipped}\n`);
   } catch (error) {
     progress(
       `\nThe Mac editor check failed: ${error instanceof Error ? error.message : String(error)}\n`,

@@ -3,7 +3,8 @@ import VisorKit
 
 struct PlaceRail: View {
   static let width: CGFloat = 60 - Space.floatInset
-  private static let gap = Space.xxs
+  static let gap = Space.xxs
+  static let groupGap = 2 * gap + 1
   @Environment(AppModel.self) private var app
   @Environment(PaneStore.self) private var paneStore
   @State private var settings = SettingsStore()
@@ -26,7 +27,7 @@ struct PlaceRail: View {
           ForEach(reorder.arranged(places, id: \.rawValue)) { place in
             RailTile(place: place, here: here == place, count: count(place), lit: lit) { app.show(place.path) }
               .paneDragMark(place)
-              .padding(.top, starts.contains(place) ? 2 * Self.gap + 1 : 0)
+              .padding(.top, starts.contains(place) ? Self.groupGap : 0)
               .overlay(alignment: .top) {
                 if starts.contains(place) {
                   Rectangle().fill(Palette.text.opacity(0.08)).frame(width: 24, height: 1).padding(.top, Self.gap)
@@ -107,7 +108,7 @@ struct PlaceRail: View {
   }
 }
 
-private struct RailTile: View {
+struct RailTile: View {
   static let size = CGSize(width: 44, height: 40)
   let place: Place
   let here: Bool

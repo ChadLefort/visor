@@ -4,7 +4,7 @@
 
   // oxlint-disable-next-line visor/comments -- the bench's launch arguments
   /// What `bun run bench --only mac` has the app do (`tooling/ios/mac-bench.ts`). Launched with `-VisorBench` and a
-  /// script (`launch`, `locate`, `navigation`, `busy-launch`, `busy-navigation`, `idle`, `browse`, `editor`, or a suite `BenchSuites` names) against the demo
+  /// script (`launch`, `navigation`, `busy-launch`, `busy-navigation`, `idle`, `browse`, `editor`, or a suite `BenchSuites` names) against the demo
   /// `-VisorServer` names, it sizes its window to `-captureFrame`, runs that script with no input from outside, writes
   /// what it measured as JSON to the file `-VisorBenchOut` names, and quits. `-VisorBenchChat` and `-VisorBenchHeavyChat` are the titles of the demo's long
   /// and heavy chats.
@@ -52,8 +52,6 @@
       case "idle": report["idle"] = try await idle(window, script)
       case "browse": report["browse"] = try await browse(script)
       case "visits": report["visits"] = try await script.visits(heavy: try chat("VisorBenchHeavyChat"))
-      case "locate":
-        report["map"] = try await script.locate(BenchFinder(window: window, out: try out())).report()
       case "navigation", "busy-navigation":
         let stream = scenario == "navigation" ? nil : defaults.string(forKey: "VisorBenchStreamKey")
 
@@ -162,14 +160,6 @@
       try await script.rest(10)
 
       return ["layoutMs": shown, "cpuMs": BenchUsage.cpu - cpu, "footprint": BenchUsage.footprint]
-    }
-
-    private static func out() throws -> String {
-      guard let out = defaults.string(forKey: "VisorBenchOut") else {
-        throw BenchFailure("-VisorBenchOut names no file.")
-      }
-
-      return out
     }
 
     static func chat(_ argument: String) throws -> String {

@@ -60,33 +60,30 @@
     }
 
     func foldGroup() async throws -> BenchSample {
-      let heading = try BenchMap.load().chatsHeading
-      let table = {
-        BenchWindow.tables(in: self.window).first { table in
-          table.convert(table.visibleRect, to: nil).contains(heading)
-        }
-      }
-
-      guard let open = table()?.numberOfRows else { throw BenchFailure("The sidebar has no list at its heading.") }
-
+      let (table, heading) = try await chatsHeading()
+      let open = table.numberOfRows
       let folded = try await click(
-        "Folding Chats", [BenchClick(point: heading) { (table()?.numberOfRows ?? open) < open }], shown: { true })
+        "Folding Chats", [BenchClick(point: heading) { table.numberOfRows < open }], shown: { true })
 
       try await rest(0.4)
 
       let unfolded = try await click(
-        "Unfolding Chats", [BenchClick(point: heading) { table()?.numberOfRows == open }], shown: { true })
+        "Unfolding Chats", [BenchClick(point: heading) { table.numberOfRows == open }], shown: { true })
 
       return folded + unfolded
     }
 
     func streamChats() async throws {
-      for chat in try BenchMap.load().chats.suffix(Self.streaming) { try await restartStream(chat.key) }
+      if streamed.isEmpty { streamed = listedChats.prefix(Self.chatsClicked).suffix(Self.streaming).map(\.id) }
+
+      guard streamed.count == Self.streaming else { throw BenchFailure("The sidebar lists too few chats to stream.") }
+
+      for chat in streamed { try await restartStream(chat) }
     }
 
     func whileChatsStream(_ step: () async throws -> BenchSample) async throws -> BenchSample {
       let sample = try await step()
-      let ended = try BenchMap.load().chats.suffix(Self.streaming).filter { !streaming($0.key) }
+      let ended = streamed.filter { !streaming($0) }
 
       guard ended.isEmpty else { throw BenchFailure("\(ended.count) chats' replies ended before the step did.") }
 

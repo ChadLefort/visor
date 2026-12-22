@@ -14,7 +14,6 @@
     private static let quickly = 0.12
 
     func navigation(stream: String?) async throws -> (clicks: [String: Any], failures: [String: String]) {
-      let map = try BenchMap.load()
       let pump = try stream.map { _ in try liveTerminal() }
       var measured: [String: (first: [String: Any]?, again: [[String: Any]])] = [:]
       var failures: [String: String] = [:]
@@ -43,11 +42,11 @@
         }
       }
 
-      for (group, start, targets) in [
-        ("places", [Route](), places(map)), ("chats", Place.chats.path, chats(map)),
-      ] {
+      for (group, start, find) in [("places", [Route](), places), ("chats", Place.chats.path, chats)] {
         app.show(start)
         try await rest(1.5)
+
+        let targets = try await find()
 
         for round in 0..<Self.rounds {
           for target in targets { await take(target.name, [target.click], round: round, target) }
@@ -72,21 +71,21 @@
       return (clicks, failures)
     }
 
-    private func places(_ map: BenchMap) -> [BenchTarget] {
-      (railPlaces.filter { $0 != .home } + [.home]).compactMap { place in
-        map.rail[place.rawValue].map { point in
-          BenchTarget(
-            name: place.rawValue,
-            click: BenchClick(point: point) { PaneStore.shared.sidebar.place == place }, countsFirst: place != .home)
-        }
+    private func places() async throws -> [BenchTarget] {
+      let tiles = try railPoints().filter { $0.place != .sites }
+
+      return (tiles.filter { $0.place != .home } + tiles.filter { $0.place == .home }).map { place, point in
+        BenchTarget(
+          name: place.rawValue,
+          click: BenchClick(point: point) { PaneStore.shared.sidebar.place == place }, countsFirst: place != .home)
       }
     }
 
-    private func chats(_ map: BenchMap) -> [BenchTarget] {
-      map.chats.map { chat in
+    private func chats() async throws -> [BenchTarget] {
+      try await chatPoints().map { chat, point in
         BenchTarget(
           name: "chat \(chat.title)",
-          click: BenchClick(point: chat.point) { PaneStore.shared.sidebar.path.last == .conversation(chat.key) },
+          click: BenchClick(point: point) { PaneStore.shared.sidebar.path.last == .conversation(chat.id) },
           arriving: { self.arrivingTranscript() })
       }
     }

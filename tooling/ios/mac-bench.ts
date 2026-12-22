@@ -7,8 +7,10 @@ import { ROOT } from '../repo';
 import { BENCH_APP, bytesIn, env, OPTIMIZED, xcodebuild } from './bench-build';
 import {
   buildEditorCheckHelper,
+  editorCheckBlocked,
   frontmostApp,
   restoreFront,
+  screenRoom,
   serveEditorCheck,
 } from './editor-check';
 import { linkGhostty } from './ios-ghostty';
@@ -38,8 +40,6 @@ const SUITES = [
 ] as const;
 
 const OWN_DEMOS = new Set<string>(['lists', 'sidebars', 'editor']);
-
-const CLICKS = ['navigation', 'busy-navigation', 'sidebars', 'layout'] as const;
 
 const SCENARIOS = [
   'launch',
@@ -145,19 +145,8 @@ type Run = {
   busy: { layout: string; stream: string };
 };
 
-// oxlint-disable-next-line visor/comments -- NSScreen.screens[0] has the menu bar; the Dock may cover a window, the menu bar can't
-// The room on the display with the menu bar, below the menu bar: the largest window the app can take
-// there, up to the owner's display's.
-const windowSize = () => {
-  const [width, height] = read([
-    'osascript',
-    '-l',
-    'JavaScript',
-    '-e',
-    "ObjC.import('AppKit'); const s = $.NSScreen.screens.objectAtIndex(0); const f = s.frame; const v = s.visibleFrame; f.size.width + ' ' + (v.origin.y + v.size.height - f.origin.y)",
-  ])
-    .split(' ')
-    .map(Number);
+const windowSize = (helper: string) => {
+  const { width, height } = screenRoom(helper);
 
   return `${Math.min(width, LARGEST_WINDOW.width)}x${Math.min(height, LARGEST_WINDOW.height)}`;
 };
@@ -168,13 +157,12 @@ type Launch = {
   fresh: string;
   window: string;
   bundle: string;
-  map: string;
+  helper: string;
 };
 
-const served = async (scenario: string, scratch: string, out: string, exited: Promise<unknown>) => {
-  if (scenario !== 'editor' && scenario !== 'locate') return;
+const served = async (scenario: string, helper: string, out: string, exited: Promise<unknown>) => {
+  if (scenario !== 'editor') return;
 
-  const helper = buildEditorCheckHelper(scratch);
   const front = frontmostApp(helper);
 
   try {
@@ -296,8 +284,6 @@ const launch = async (scenario: string, context: Launch) => {
       out,
       '-captureFrame',
       context.window,
-      '-VisorBenchMap',
-      context.map,
       '-VisorFresh',
       context.fresh,
       '-ApplePersistenceIgnoreState',
@@ -313,7 +299,7 @@ const launch = async (scenario: string, context: Launch) => {
       app.exited,
       floatWindows(context.bundle, app.exited),
       watchPid(out, app.exited),
-      served(scenario, context.scratch, out, app.exited),
+      served(scenario, context.helper, out, app.exited),
     ]);
   } finally {
     clearTimeout(late);
@@ -374,16 +360,6 @@ const requireEverySuite = (launched: unknown) => {
   }
 };
 
-const locate = async (context: Launch) => {
-  const located: unknown = await launch('locate', context);
-
-  if (typeof located !== 'object' || located === null || !('map' in located)) {
-    throw new Error('Visor Bench located nothing to click.');
-  }
-
-  writeFileSync(context.map, JSON.stringify(located.map));
-};
-
 const measure = async (context: Launch, identity: Identity) => {
   const wanted = new Set(context.run.scenarios);
   const start = (scenario: string) => () => launch(scenario, context);
@@ -405,8 +381,6 @@ const measure = async (context: Launch, identity: Identity) => {
 
   if (wanted.has('visits')) measured.visits = await repeated(VISIT_LAUNCHES, start('visits'));
 
-  if (CLICKS.some((scenario) => wanted.has(scenario))) await locate(context);
-
   if (wanted.has('navigation')) {
     measured.navigation = await repeated(VISIT_LAUNCHES, start('navigation'));
   }
@@ -422,7 +396,11 @@ const measure = async (context: Launch, identity: Identity) => {
   const suites: Record<string, unknown> = {};
 
   for (const suite of SUITES) {
-    if (wanted.has(suite)) suites[suite] = await launch(suite, context);
+    if (!wanted.has(suite)) continue;
+
+    const skipped = suite === 'editor' ? editorCheckBlocked(context.helper) : undefined;
+
+    suites[suite] = skipped ? { skipped } : await launch(suite, context);
   }
 
   return { ...measured, suites };
@@ -432,13 +410,15 @@ const test = async (run: Run) => {
   const identity = benchIdentity();
   const scratch = mkdtempSync(join(tmpdir(), 'visor-mac-bench-'));
 
+  const helper = buildEditorCheckHelper(scratch);
+
   const context: Launch = {
     run,
     scratch,
     fresh: crypto.randomUUID(),
-    window: windowSize(),
+    window: windowSize(helper),
     bundle: identity.id,
-    map: join(scratch, 'map.json'),
+    helper,
   };
 
   const cleanUp = () => {

@@ -1,7 +1,7 @@
 import { expect, it } from 'bun:test';
 
 import { ResultSchema } from '../metrics';
-import { macMetrics } from './metrics';
+import { editorSkipped, macMetrics } from './metrics';
 import { formatTargets } from './targets';
 
 const REFRESH = 1000 / 144;
@@ -250,4 +250,11 @@ it('refuses a run with a failed step or an empty suite, or a launch at another w
       lists,
     ),
   ).toThrow("didn't open at the bench's window size");
+});
+
+it('says why the editor check was skipped, and nothing when it ran', () => {
+  expect(editorSkipped({ suites: { editor: { skipped: 'No Accessibility.' } } })).toBe(
+    'No Accessibility.',
+  );
+  expect(editorSkipped({ suites: { editor: { editor: { passed: 30 } } } })).toBeUndefined();
 });

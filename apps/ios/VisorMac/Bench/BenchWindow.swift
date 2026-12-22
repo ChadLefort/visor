@@ -146,7 +146,23 @@
         .max { room($0) < room($1) }
     }
 
-    static func tables(in window: NSWindow) -> [NSTableView] { views(under: window.contentView) }
+    static func tables(
+      in window: NSWindow, within xs: ClosedRange<CGFloat> = -.infinity ... .infinity
+    ) -> [NSTableView] {
+      shown(in: window, within: xs)
+    }
+
+    static func scrollers(in window: NSWindow, within xs: ClosedRange<CGFloat>) -> [NSScrollView] {
+      shown(in: window, within: xs)
+    }
+
+    private static func shown<Kind: NSView>(in window: NSWindow, within xs: ClosedRange<CGFloat>) -> [Kind] {
+      views(under: window.contentView).filter { (view: Kind) in
+        let shown = view.convert(view.visibleRect, to: nil)
+
+        return !view.isHiddenOrHasHiddenAncestor && !shown.isEmpty && xs.contains(shown.midX)
+      }
+    }
 
     static func room(_ list: NSScrollView) -> CGFloat {
       (list.documentView?.frame.height ?? 0) - list.contentView.bounds.height

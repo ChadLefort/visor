@@ -5,10 +5,11 @@ import ApplicationServices
 // The Mac bench's editor check asks the script that launched it for what the app can't do itself: SwiftUI builds its
 // accessibility elements for a client in another process, so lookups and presses happen here.
 //
-//   editor-check find|press|text <pid> <name> <minX> <maxX> <top> <bottom>
+//   editor-check find|press <pid> <name> <minX> <maxX> <top> <bottom>
 //     The frame (screen points, top-left origin) of the first control whose title, description or help is <name>,
-//     with its left edge between minX and maxX and its middle between top and bottom; press also presses it, and text also
-//     matches the words it shows and the first line of its help.
+//     with its left edge between minX and maxX and its middle between top and bottom; press also presses it.
+//   editor-check trusted          Exits 0 if macOS lets this process look up and press another app's controls.
+//   editor-check screen           The width and height below the menu bar of the display that has it.
 //   editor-check front            The process id of the frontmost app.
 //   editor-check restore <pid>    Brings that app to the front again.
 
@@ -57,15 +58,8 @@ func find(
     if role == "AXMenuBar" { continue }
 
     if roles.contains(role) {
-      var names = [kAXTitleAttribute, kAXDescriptionAttribute, kAXHelpAttribute].map {
+      let names = [kAXTitleAttribute, kAXDescriptionAttribute, kAXHelpAttribute].map {
         text(element, $0)
-      }
-
-      if how == "text" {
-        names.append(text(element, kAXValueAttribute))
-        // oxlint-disable-next-line visor/comments -- SwiftUI joins a combined element's texts with commas
-        // A group's heading reads its count after its name, and a row's help its state on a second line.
-        names += names.compactMap { $0.split(whereSeparator: { ",\n".contains($0) }).first.map(String.init) }
       }
 
       let shown = frame(element)
@@ -92,7 +86,16 @@ case "front":
   print(NSWorkspace.shared.frontmostApplication?.processIdentifier ?? 0)
 case "restore":
   if let pid = Int32(arguments[2]) { NSRunningApplication(processIdentifier: pid)?.activate() }
-case "find", "press", "text":
+case "trusted":
+  // oxlint-disable-next-line visor/comments -- AXIsProcessTrustedWithOptions can put up a permission prompt
+  // This call only reads the permission and never asks for it.
+  exit(AXIsProcessTrusted() ? 0 : 1)
+case "screen":
+  // oxlint-disable-next-line visor/comments -- NSScreen.screens[0] has the menu bar; the Dock may cover a window, the menu bar can't
+  guard let screen = NSScreen.screens.first else { exit(1) }
+
+  print("\(screen.frame.width) \(screen.visibleFrame.maxY - screen.frame.minY)")
+case "find", "press":
   let numbers = arguments[4...7].compactMap(Double.init)
 
   guard let pid = Int32(arguments[2]), numbers.count == 4,

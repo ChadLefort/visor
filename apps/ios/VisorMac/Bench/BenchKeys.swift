@@ -48,9 +48,23 @@
       return sample
     }
 
-    /// Holds a key, repeating it as the keyboard does (a page key every quarter second), for `seconds`.
-    func hold(_ key: Character, control: Bool = false, for seconds: Double) async -> BenchSample {
-      let every = control ? 0.25 : 1.0 / 30
+    // oxlint-disable-next-line visor/comments -- NSEvent reads the rate from the keyboard driver, which no launch argument reaches
+    /// Every machine's held keys scroll at one rate, as fast a key repeat as System Settings offers, whatever its own is.
+    private static let fixedRepeat: Void = {
+      let fixed: @convention(block) (AnyObject) -> TimeInterval = { _ in keyRepeat }
+
+      class_getClassMethod(NSEvent.self, #selector(getter: NSEvent.keyRepeatInterval)).map {
+        _ = method_setImplementation($0, imp_implementationWithBlock(fixed))
+      }
+    }()
+
+    static let keyRepeat = 1.0 / 30
+
+    func hold(_ key: Character, control: Bool = false, for seconds: Double) async throws -> BenchSample {
+      _ = Self.fixedRepeat
+
+      guard NSEvent.keyRepeatInterval == Self.keyRepeat else { throw BenchFailure("The key repeat rate isn't fixed.") }
+
       var next = 0.0
 
       let sample = await frames.sample { elapsed in
@@ -58,7 +72,7 @@
 
         if elapsed >= next {
           self.send(key, .keyDown, control: control, repeating: next > 0)
-          next += every
+          next += Self.keyRepeat
         }
 
         return true

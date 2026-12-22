@@ -10,6 +10,7 @@
     static let fast: Double = 2400
     static let slow: Double = 600
     private var shownKey: String?
+    var streamed: [String] = []
 
     init(window: NSWindow, frames: BenchFrames, drawers: DrawerWidths = .shared) {
       self.window = window

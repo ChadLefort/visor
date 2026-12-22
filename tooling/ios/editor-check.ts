@@ -18,7 +18,6 @@ const run = (command: string[]) => {
   return { ok: ran.exitCode === 0, text: ran.stdout.toString().trim() };
 };
 
-/** Builds the helper that finds and presses controls and brings an app back to the front. */
 export const buildEditorCheckHelper = (scratch: string) => {
   const helper = join(scratch, 'editor-check');
 
@@ -32,6 +31,22 @@ export const buildEditorCheckHelper = (scratch: string) => {
   }
 
   return helper;
+};
+
+const NOT_TRUSTED =
+  "macOS doesn't allow whatever started the bench to control other apps (Accessibility, in System Settings under Privacy & Security), which the check needs to find and press controls.";
+
+export const editorCheckBlocked = (helper: string) =>
+  run([helper, 'trusted']).ok ? undefined : NOT_TRUSTED;
+
+export const screenRoom = (helper: string) => {
+  const { ok, text } = run([helper, 'screen']);
+
+  if (!ok) throw new Error('No display to size the window for.');
+
+  const [width, height] = text.split(' ').map(Number);
+
+  return { width, height };
 };
 
 export const frontmostApp = (helper: string) => run([helper, 'front']).text;
@@ -103,6 +118,14 @@ if (import.meta.main) {
   Bun.spawnSync(['mkdir', '-p', scratch]);
 
   const helper = buildEditorCheckHelper(scratch);
+  const blocked = editorCheckBlocked(helper);
+
+  if (blocked) {
+    rmSync(scratch, { recursive: true, force: true });
+    console.error(`The editor check was skipped: ${blocked}`);
+    process.exit(1);
+  }
+
   const front = frontmostApp(helper);
 
   const app = Bun.spawn(
