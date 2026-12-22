@@ -1,4 +1,5 @@
 import type { CodeComment } from '@visor/shared/code/comments';
+import type { SentTo } from '@visor/shared/comment-threads/sent-comments';
 import type { GIT_SIDES } from '@visor/shared/git/git';
 import { createContext, use } from 'react';
 import { createStore, useStore } from 'zustand';
@@ -11,6 +12,8 @@ import { createAsides } from '../side-chat/asides';
 import type { AsideState } from '../side-chat/asides';
 import { createSetup } from '../start/setup';
 import type { SetupState } from '../start/setup';
+import { createSent } from '../threads/sent';
+import type { SentState } from '../threads/sent';
 import { createDrafts } from './drafts';
 import type { DraftState } from './drafts';
 
@@ -54,9 +57,14 @@ export type Overlay =
 
 type EditorBack = { pane: ChatPane; overlay?: Overlay; target?: string };
 
+export type CommentEditing = { what: 'comment'; id: string; on: CodeComment; to: SentTo };
+
 export type Editing = { back: EditorBack } & (
-  | { what: 'part' | 'request' | 'focus' | 'title' | 'commit' | 'todo' | 'due'; id?: string }
-  | { what: 'comment'; id: string; on: CodeComment }
+  | {
+      what: 'part' | 'request' | 'focus' | 'title' | 'commit' | 'todo' | 'due' | 'review';
+      id?: string;
+    }
+  | CommentEditing
 );
 
 export type OpenDiff = {
@@ -64,6 +72,7 @@ export type OpenDiff = {
   path?: string;
   commit?: string;
   side?: (typeof GIT_SIDES)[number];
+  card?: string;
 };
 
 type ChatStart = { key?: string };
@@ -115,6 +124,7 @@ export type ChatState = ChatValues &
   ChatMoves &
   DraftState &
   AttachedState &
+  SentState &
   AsideState &
   SetupState &
   LineCursorState;
@@ -182,6 +192,7 @@ export const createChatStore = ({ key }: ChatStart) =>
     key,
     ...createDrafts(set),
     ...createAttached(set),
+    ...createSent(set),
     ...createAsides(set),
     ...createSetup(set),
     ...createLineCursor(set),
@@ -200,7 +211,7 @@ export const createChatStore = ({ key }: ChatStart) =>
     openDiff: (diff) =>
       set({
         diff,
-        lineCursor: undefined,
+        lineCursor: diff?.card ? { file: diff.path ?? '', card: diff.card } : undefined,
         agent: undefined,
         pane: diff ? 'transcript' : 'details',
       }),

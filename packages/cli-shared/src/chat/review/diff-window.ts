@@ -6,42 +6,47 @@ import { drawnLines } from './drawn-lines';
 export const within = (low: number, value: number, high: number) =>
   Math.max(low, Math.min(value, high));
 
+export type DrawnPieces = Map<number, DiffRenderable>;
+
 export type DiffPlace = {
   box: RefObject<ScrollBoxRenderable | null>;
-  diff: RefObject<DiffRenderable | null>;
+  pieces: RefObject<DrawnPieces>;
 };
 
-export const diffWindow = ({ box, diff }: DiffPlace) => {
-  const drawn = () => (diff.current ? drawnLines(diff.current) : []);
-
-  const above = () => (diff.current?.y ?? 0) - (box.current?.content.y ?? 0);
+export const diffWindow = ({ box, pieces }: DiffPlace) => {
+  const drawn = () =>
+    [...pieces.current]
+      .toSorted(([one], [two]) => one - two)
+      .flatMap(([start, diff]) =>
+        drawnLines(diff).map((line, row) => ({ line: start + line, y: diff.y + row })),
+      );
 
   return {
     reveal: (line: number) => {
       const view = box.current;
-      const top = drawn().indexOf(line) + above();
-      const bottom = drawn().lastIndexOf(line) + above();
+      const rows = drawn().filter((row) => row.line === line);
+      const [first] = rows;
+      const last = rows.at(-1);
 
-      if (!view || !drawn().includes(line)) return;
+      if (!view || !first || !last) return;
 
-      const lowest = Math.max(0, bottom - view.viewport.height + 1);
-      const highest = line === 0 ? lowest : top;
+      const lowest = Math.max(0, last.y - view.content.y - view.viewport.height + 1);
+      const highest = line === 0 ? lowest : first.y - view.content.y;
 
       if (highest < view.scrollTop) view.scrollTo(highest);
       else if (lowest > view.scrollTop) view.scrollTo(lowest);
     },
     nearest: (line: number) => {
       const view = box.current;
-      const rows = drawn();
 
-      if (!view || !rows.length) return line;
+      if (!view) return line;
 
-      const first = view.scrollTop - above();
-      const rowAt = (row: number) => rows[within(0, row, rows.length - 1)] ?? line;
+      const { y, height } = view.viewport;
+      const seen = drawn().filter((row) => row.y >= y && row.y < y + height);
 
-      return within(rowAt(first), line, rowAt(first + view.viewport.height - 1));
+      return within(seen[0]?.line ?? line, line, seen.at(-1)?.line ?? line);
     },
     half: () => Math.max(1, Math.floor((box.current?.viewport.height ?? 2) / 2)),
-    lineAt: (y: number) => (diff.current ? drawn()[y - diff.current.y] : undefined),
+    lineAt: (y: number) => drawn().find((row) => row.y === y)?.line,
   };
 };

@@ -81,10 +81,11 @@ type PatchProps = {
   patch: string;
   path: string;
   lineNumbers?: boolean;
+  digits?: number;
   ref?: Ref<DiffRenderable>;
 };
 
-export const Patch = ({ patch, path, lineNumbers = true, ref }: PatchProps) => {
+export const Patch = ({ patch, path, lineNumbers = true, digits, ref }: PatchProps) => {
   const hex = useHex();
   const colors = useCodeColors('path');
 
@@ -96,6 +97,7 @@ export const Patch = ({ patch, path, lineNumbers = true, ref }: PatchProps) => {
       filetype={path}
       {...colors}
       showLineNumbers={lineNumbers}
+      gutter={{ minDigits: digits }}
       lineNumberFg={hex.muted}
       wrapMode="char"
       {...patchColors(hex)}

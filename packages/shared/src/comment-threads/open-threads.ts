@@ -1,20 +1,18 @@
-import type { AgentCard, CommentThread, SentCard } from '@visor/editor/host';
+import type { CommentThread, DirectoryComments } from './threads';
 
-export type ReviewFile = { file: string; line: number; threads: number; at: string };
+export type ReviewFile = { id: string; file: string; line: number; threads: number; at: string };
 
-type OpenThread = { file: string; line: number; at: string };
+type OpenThread = Omit<ReviewFile, 'threads'>;
 
 const latest = (started: string | undefined, thread: CommentThread) =>
   thread.replies.reduce((at, reply) => (reply.at > at ? reply.at : at), started ?? '');
 
-export const reviewFiles = (
-  key: string,
-  { sent, agent }: { sent: SentCard[]; agent: AgentCard[] },
-): ReviewFile[] => {
+export const reviewFiles = (key: string, { sent, agent }: DirectoryComments): ReviewFile[] => {
   const threads: OpenThread[] = [
     ...sent
       .filter(({ comment, thread }) => comment.sentKey === key && !thread.resolved)
       .map(({ comment, thread }) => ({
+        id: comment.id,
         file: comment.path,
         line: comment.line,
         at: latest(comment.sentAt, thread),
@@ -22,6 +20,7 @@ export const reviewFiles = (
     ...agent
       .filter(({ conversation, thread }) => conversation.key === key && !thread.resolved)
       .map(({ comment, thread }) => ({
+        id: comment.id,
         file: comment.path,
         line: comment.line,
         at: latest(comment.at, thread),
@@ -32,14 +31,9 @@ export const reviewFiles = (
 
   for (const thread of threads) {
     const seen = files.get(thread.file);
-    const newer = !seen || thread.at > seen.at;
+    const newest = !seen || thread.at > seen.at ? thread : seen;
 
-    files.set(thread.file, {
-      file: thread.file,
-      line: newer ? thread.line : seen.line,
-      threads: (seen?.threads ?? 0) + 1,
-      at: newer ? thread.at : seen.at,
-    });
+    files.set(thread.file, { ...newest, threads: (seen?.threads ?? 0) + 1 });
   }
 
   return [...files.values()].toSorted((a, b) => b.at.localeCompare(a.at));

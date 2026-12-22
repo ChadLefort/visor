@@ -1,22 +1,23 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { feedbackMessage } from '@visor/editor/comments/feedback';
 import { dismissSent, markSent } from '@visor/editor/comments/snippets';
-import type { AgentCard, NativeComments, SentCard } from '@visor/editor/host';
+import type { NativeComments } from '@visor/editor/host';
 import { commentEndLine, commentLine } from '@visor/shared/code/comments';
 import type { CodeComment } from '@visor/shared/code/comments';
 import { assertFitsMessage } from '@visor/shared/code/feedback';
 import { commentChipLabel, snippetLocation } from '@visor/shared/code/review';
+import { quoted, takesReply } from '@visor/shared/comment-threads/threads';
+import type { DirectoryComments } from '@visor/shared/comment-threads/threads';
 
 import { snapshotOptions } from '~/web/data/snapshots';
 import { refreshDashboard } from '~/web/data/update-dashboard';
 import type { PhoneHost } from '~/web/phone-host/phone-host';
 
 import { conversationsFrom } from './ask-agent';
-import { quoted, takesReply } from './comment-threads';
 import { PhoneInputs } from './phone-protocol';
 import type { PhoneMessage, PhoneThread } from './phone-protocol';
 
-export const phoneThreads = ({ sent, agent }: { sent: SentCard[]; agent: AgentCard[] }) => [
+export const phoneThreads = ({ sent, agent }: DirectoryComments) => [
   ...sent.map(({ comment, thread }): PhoneThread => ({
     id: comment.id,
     by: 'owner',

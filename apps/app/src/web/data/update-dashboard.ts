@@ -1,5 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query';
 import type { Ticket } from '@visor/shared/chats/ticket';
+import { withConversations } from '@visor/shared/home/dashboard';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 
 import { refetchUnlessStreamed } from '~/web/data/event-stream';
@@ -7,15 +8,6 @@ import { DASHBOARD_KEY, snapshotKey } from '~/web/data/query-keys';
 
 export const updateDashboard = (client: QueryClient, update: (dashboard: Dashboard) => Dashboard) =>
   client.setQueryData<Dashboard>(DASHBOARD_KEY, (dashboard) => dashboard && update(dashboard));
-
-export const withConversations = (
-  dashboard: Dashboard,
-  update: (item: Ticket) => Ticket,
-): Dashboard => ({
-  ...dashboard,
-  tickets: dashboard.tickets.map(update),
-  ...(dashboard.chats ? { chats: dashboard.chats.map(update) } : {}),
-});
 
 export const withConversation = (
   dashboard: Dashboard,

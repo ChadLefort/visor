@@ -111,6 +111,15 @@ export const conversationsOf = <T>(
   dashboard: { tickets: readonly T[]; chats?: readonly T[] } | undefined,
 ): T[] => [...(dashboard?.tickets ?? []), ...(dashboard?.chats ?? [])];
 
+export const withConversations = (
+  dashboard: Dashboard,
+  update: (item: Ticket) => Ticket,
+): Dashboard => ({
+  ...dashboard,
+  tickets: dashboard.tickets.map(update),
+  ...(dashboard.chats ? { chats: dashboard.chats.map(update) } : {}),
+});
+
 export const ticketPulls = (ticket: Pick<Ticket, 'pullRequest' | 'pullRequests'>): PullRequest[] =>
   ticket.pullRequests ?? (ticket.pullRequest ? [ticket.pullRequest] : []);
 

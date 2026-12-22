@@ -52,6 +52,17 @@ test('comments from a diff and a file make one review, with what’s typed as it
   );
 });
 
+test('a comment on a commit names it, since its lines may have moved since', () => {
+  const on = { ...COMMENT, scope: 'commit:abc1234def', commit: 'abc1234def' };
+
+  expect(feedbackMessage({ typed: '', comments: [on] })).toContain(
+    '### 1. `src/app.ts` new line 4 in commit abc1234\n',
+  );
+  expect(feedbackMessage({ typed: '', comments: [{ ...on, commit: undefined }] })).toContain(
+    '### 1. `src/app.ts` new line 4\n',
+  );
+});
+
 test('yanks come after the review', () => {
   const message = feedbackMessage({
     typed: '',

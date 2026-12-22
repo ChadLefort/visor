@@ -1,5 +1,6 @@
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import type { CodeComment } from '@visor/shared/code/comments';
 import { commentChipLabel } from '@visor/shared/code/review';
 
@@ -9,7 +10,8 @@ import { NOTHING_ATTACHED } from './attached';
 
 const oneLine = (text: string) => text.replaceAll(/\s+/g, ' ').trim();
 
-export const useAttachedList = (key: string): DockList | undefined => {
+export const useAttachedList = (ticket: Ticket): DockList | undefined => {
+  const { key } = ticket;
   const hex = useHex();
   const { quote, comments } = useChat((state) => state.attached[key]) ?? NOTHING_ATTACHED;
   const dropQuote = useChat((state) => state.dropQuote);
@@ -27,7 +29,8 @@ export const useAttachedList = (key: string): DockList | undefined => {
 
   const commented = (comment: CodeComment): DockRow => {
     const { id, note = '' } = comment;
-    const change = () => edit({ what: 'comment', id, on: comment, back: { pane: 'dock' } }, note);
+    const back = { pane: 'dock' } as const;
+    const change = () => edit({ what: 'comment', id, on: comment, to: ticket, back }, note);
 
     return {
       id: `comment:${id}`,
@@ -38,6 +41,7 @@ export const useAttachedList = (key: string): DockList | undefined => {
       ],
       moves: [
         { key: 'enter', label: 'Edit', run: change, button: 'blue' },
+        { key: 's', label: 'Send review', run: () => edit({ what: 'review', back }) },
         { key: 'x', label: 'Remove', run: () => dropComment(key, id), button: 'muted' },
       ],
     };

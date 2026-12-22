@@ -1,5 +1,6 @@
-import type { DiffRenderable, ScrollBoxRenderable } from '@opentui/core';
+import type { ScrollBoxRenderable } from '@opentui/core';
 import { useToast } from '@visor/cli-shared/components/Toast';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { REVIEW_RANGE_ERROR } from '@visor/shared/code/review';
 import { useRef } from 'react';
 import type { RefObject } from 'react';
@@ -7,45 +8,76 @@ import type { RefObject } from 'react';
 import { NOTHING_ATTACHED } from '../attached/attached';
 import type { Move } from '../keys/moves';
 import { useChat } from '../screen/store';
-import { commentOn, diffLines } from './diff-lines';
+import { useDiffCards } from '../threads/useDiffCards';
+import { commentOn, diffLines, linesId } from './diff-lines';
+import type { DrawnPieces } from './diff-window';
 import { useDiffCursor } from './useDiffCursor';
 
 type ReviewOptions = {
-  chat: string;
+  ticket: Ticket;
   scope: string;
+  commit?: string;
   path?: string;
   patch?: string;
+  reading: boolean;
   box: RefObject<ScrollBoxRenderable | null>;
 };
 
-export const useReview = ({ chat, scope, path = '', patch = '', box }: ReviewOptions) => {
+export const useReview = ({
+  ticket,
+  scope,
+  commit,
+  path = '',
+  patch = '',
+  reading,
+  box,
+}: ReviewOptions) => {
   const { toast } = useToast();
-  const diff = useRef<DiffRenderable>(null);
+  const pieces = useRef<DrawnPieces>(new Map());
   const edit = useChat((state) => state.edit);
-  const { comments } = useChat((state) => state.attached[chat]) ?? NOTHING_ATTACHED;
+  const { comments } = useChat((state) => state.attached[ticket.key]) ?? NOTHING_ATTACHED;
   const lines = diffLines(patch);
 
-  const cursor = useDiffCursor({
-    box,
-    diff,
-    file: path,
-    lines,
-    comments: comments.filter((comment) => comment.scope === scope && comment.path === path),
-  });
+  const here = comments.filter(
+    (comment) =>
+      !comment.replyTo &&
+      comment.scope === scope &&
+      comment.commit === commit &&
+      comment.path === path,
+  );
+
+  const cards = useDiffCards({ ticket, scope, commit, path, lines, waiting: here, reading });
+  const all = [...cards.leftOut, ...cards.placed];
+  const cursor = useDiffCursor({ box, pieces, file: path, lines, comments: here, cards: all });
 
   const comment = () => {
-    const on = commentOn(cursor.picked(), lines, { scope, path });
+    const on = commentOn(cursor.picked(), lines, { scope, commit, path });
 
     if (!on) return toast(REVIEW_RANGE_ERROR, 'error');
 
     cursor.letGo();
-    edit({ what: 'comment', id: on.id, on, back: { pane: 'transcript' } });
+    edit({
+      what: 'comment',
+      id: linesId(on),
+      on,
+      to: ticket,
+      back: { pane: 'transcript' },
+    });
   };
 
-  const moves = {
-    pick: { key: 'v', label: 'Pick lines', run: cursor.pick },
-    comment: { key: 'r', label: 'Comment', run: comment },
-  } satisfies Record<string, Move>;
+  const moves: Move[] = [
+    ...(lines.length ? [{ key: 'r', label: 'Comment', run: comment }] : []),
+    ...(all.length ? [{ key: 'n', label: 'Next comment', run: cursor.step(1) }] : []),
+    ...(comments.length
+      ? [
+          {
+            key: 's',
+            label: 'Send review',
+            run: () => edit({ what: 'review', back: { pane: 'transcript' } }),
+          },
+        ]
+      : []),
+  ];
 
-  return { diff, cursor, moves: lines.length ? moves : undefined };
+  return { pieces, cursor, cards, lines, moves };
 };

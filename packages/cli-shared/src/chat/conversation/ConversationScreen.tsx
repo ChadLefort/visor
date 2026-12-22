@@ -74,7 +74,14 @@ const Middle = ({ snapshot, view, opened, earlier, layout, lists, git }: MiddleP
   }
 
   if (diff) {
-    return <DiffView key={`${diff.scope} ${diff.path}`} chat={key} turn={turn} diff={diff} />;
+    return (
+      <DiffView
+        key={`${diff.scope} ${diff.commit} ${diff.path}`}
+        ticket={snapshot.ticket}
+        turn={turn}
+        diff={diff}
+      />
+    );
   }
 
   if (agent) {
@@ -126,15 +133,17 @@ const useEditor = ({ ticket, actions, split, council, git }: EditorOptions) => {
   const editing = useChat((state) => state.editing);
   const todoEditor = useTodoEditor();
   const title = useTitleEditor(ticket, actions);
-  const commentEditor = useCommentEditor(ticket.key);
+  const commentEditor = useCommentEditor(ticket);
 
   if (!editing) return undefined;
 
-  if (editing.what === 'comment') return commentEditor(editing.on);
+  if (editing.what === 'comment') return commentEditor.comment(editing);
 
   const { what, id } = editing;
 
   if (what === 'commit') return git.editor;
+
+  if (what === 'review') return commentEditor.review;
 
   if (what === 'title') return title;
 
@@ -187,7 +196,7 @@ const OpenConversation = ({ connection, layout, leave, ...props }: OpenConversat
   const council = useCouncil(snapshot, actions);
   const git = useGit(ticket, layout.details !== 'hidden');
   const width = layout.columnWidth;
-  const lists = useDockLists({ snapshot, view, actions, split, council, width });
+  const lists = useDockLists({ snapshot, view, actions, split, council, scope: git.scope, width });
   const editor = useEditor({ ticket, actions, split, council, git });
 
   const dock = {

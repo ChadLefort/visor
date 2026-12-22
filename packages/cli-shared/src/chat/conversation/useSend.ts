@@ -3,7 +3,9 @@ import { useToast } from '@visor/cli-shared/components/Toast';
 import { copyText } from '@visor/cli-shared/hooks/useSelectionClipboard';
 import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { ticketPath } from '@visor/shared/chats/ticket-path';
+import { conversationDirectory } from '@visor/shared/code/file-mentions';
 import { parseCommand } from '@visor/shared/composer/slash-commands';
 
 import type { ConversationActions } from '../backend/actions';
@@ -38,17 +40,20 @@ const useCommandTools = (key: string, wanted: boolean) => ({
   showThinking: useShowThinking(key),
 });
 
-const useDeliver = (draftKey: string) => {
+const useDeliver = (draftKey: string, ticket: Ticket) => {
   const store = useChatStore();
   const run = useRun();
 
   return (
-    { take, giveBack }: Outgoing,
+    { take, giveBack, carried }: Outgoing,
     action: (taken: ReturnType<Outgoing['take']>) => Promise<unknown>,
   ) =>
     run(async () => {
+      const { markSent, unstash } = store.getState();
+
       await action(take());
-      store.getState().unstash(draftKey);
+      markSent(conversationDirectory(ticket), carried(), ticket);
+      unstash(draftKey);
     }, giveBack);
 };
 
@@ -62,7 +67,7 @@ export const useSend = (options: SendOptions) => {
   const tools = useCommandTools(snapshot.ticket.key, slashing);
 
   const box = useBoxCommands(draftKey, leave);
-  const deliver = useDeliver(draftKey);
+  const deliver = useDeliver(draftKey, snapshot.ticket);
 
   const commandsFor = ({ take, giveBack }: Outgoing) =>
     agent
@@ -99,7 +104,7 @@ export const useSend = (options: SendOptions) => {
 
     if (command) return deliver(letter, ({ requestId }) => actions.shell(command, requestId));
 
-    deliver(outgoing(store, draftKey, { text, carries: true }), actions.send);
+    deliver(outgoing(store, draftKey, { text, carries: 'all' }), actions.send);
   };
 
   return { commands: commandsFor(outgoing(store, draftKey, { text: '' })), send };

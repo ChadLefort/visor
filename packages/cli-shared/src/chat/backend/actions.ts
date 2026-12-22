@@ -7,6 +7,7 @@ import type { ChatLinkChange } from '@visor/shared/chats/chat-links';
 import { RemovedSchema } from '@visor/shared/chats/chats';
 import type { NewChatSchema } from '@visor/shared/chats/chats';
 import { RestoredMessageSchema } from '@visor/shared/chats/conversation';
+import type { CommentChange } from '@visor/shared/chats/conversation';
 import { TicketSchema } from '@visor/shared/chats/ticket';
 import { ticketPath } from '@visor/shared/chats/ticket-path';
 import type { StartRuntime } from '@visor/shared/chats/workspace-runtimes';
@@ -99,6 +100,9 @@ export const snoozeChat = (backend: ChatBackend, key: string, until?: Date) => {
 
   return backend.post(API_PATHS.snooze, body, AnySchema);
 };
+
+export const changeComment = (backend: ChatBackend, key: string, change: CommentChange) =>
+  backend.post(`${ticketPath(key)}/code-comment`, change, AnySchema);
 
 export const saveVim = (backend: ChatBackend, enabled: boolean) =>
   backend.post(API_PATHS.vim, { enabled }, AnySchema);

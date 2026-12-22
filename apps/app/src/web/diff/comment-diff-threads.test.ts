@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 
 import { parsePatchFiles } from '@pierre/diffs';
-import type { SentCard } from '@visor/editor/host';
+import type { SentCard } from '@visor/shared/comment-threads/threads';
 import type { DiffScope } from '@visor/shared/git/diff-scopes';
 
 import { placeComments } from './comment-diff-threads';

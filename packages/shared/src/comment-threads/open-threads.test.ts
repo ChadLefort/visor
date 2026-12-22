@@ -1,10 +1,9 @@
 import { expect, test } from 'bun:test';
 
-import type { SentComment } from '@visor/editor/comments/snippets';
-import type { CommentThread } from '@visor/editor/host';
-import type { AgentComment, Ticket } from '@visor/shared/chats/ticket';
-
+import type { AgentComment, Ticket } from '../chats/ticket';
 import { reviewFiles } from './open-threads';
+import type { SentComment } from './sent-comments';
+import type { CommentThread } from './threads';
 
 const sent = (id: string, extra: Partial<SentComment> = {}): SentComment => ({
   id,
@@ -55,8 +54,8 @@ test('one chip per file with open threads, newest activity first, going to the n
   };
 
   expect(reviewFiles('PROJ-1', comments)).toEqual([
-    { file: 'src/b.ts', line: 2, threads: 1, at: '2026-01-01T00:00:05.000Z' },
-    { file: 'src/a.ts', line: 9, threads: 2, at: '2026-01-01T00:00:03.000Z' },
+    { id: 'c-1', file: 'src/b.ts', line: 2, threads: 1, at: '2026-01-01T00:00:05.000Z' },
+    { id: 'second', file: 'src/a.ts', line: 9, threads: 2, at: '2026-01-01T00:00:03.000Z' },
   ]);
   expect(reviewFiles('PROJ-2', comments).map(({ file }) => file)).toEqual(['src/e.ts']);
 });

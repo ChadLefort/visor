@@ -65,7 +65,13 @@ export const withAttached = (
   { quote, comments }: Attached,
   files: UploadedFile[],
 ) => {
-  const content = withFiles(feedbackMessage({ typed, comments }), files);
+  const feedback = feedbackMessage({
+    typed,
+    comments: comments.filter(({ replyTo }) => !replyTo),
+    snippets: comments.filter(({ replyTo }) => replyTo),
+  });
+
+  const content = withFiles(feedback, files);
 
   assertFitsMessage(content);
 

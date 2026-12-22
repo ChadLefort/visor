@@ -1,0 +1,79 @@
+import { TextAttributes } from '@opentui/core';
+import { Line } from '@visor/cli-shared/components/Line';
+import { press } from '@visor/cli-shared/components/press';
+import { useHex } from '@visor/cli-shared/theme/colors';
+import { icons } from '@visor/cli-shared/theme/icons';
+import type { ThreadReply } from '@visor/shared/comment-threads/threads';
+
+import type { Move } from '../keys/moves';
+import { Prose } from '../transcript/Prose';
+import type { DiffCard } from './diff-cards';
+
+const Reply = ({ by, text }: ThreadReply) => {
+  const hex = useHex();
+
+  return (
+    <box flexDirection="column" flexShrink={0} paddingLeft={2} marginTop={1}>
+      <text fg={by === 'agent' ? hex.primary : hex.info}>{by === 'agent' ? 'Visor' : 'You'}</text>
+      <Prose text={text} />
+    </box>
+  );
+};
+
+const Moves = ({ moves, lit }: { moves: readonly Move[]; lit: boolean }) => {
+  const hex = useHex();
+
+  return (
+    <box flexDirection="row" flexWrap="wrap" columnGap={2} flexShrink={0}>
+      {moves.map(({ key, label, run }) => (
+        <text key={key} fg={hex.muted} flexShrink={0} onMouseUp={press(run)}>
+          {lit && (
+            <span fg={hex.blue} attributes={TextAttributes.BOLD}>
+              {`${key} `}
+            </span>
+          )}
+          {label}
+        </text>
+      ))}
+    </box>
+  );
+};
+
+type CommentCardProps = {
+  card: DiffCard;
+  lit: boolean;
+  onSelect: () => void;
+  onPlaced?: () => void;
+};
+
+export const CommentCard = ({ card, lit, onSelect, onPlaced }: CommentCardProps) => {
+  const hex = useHex();
+  const { id, by, label, status, text, resolved, replies, moves } = card;
+  const color = by === 'agent' ? hex.primary : hex.info;
+
+  return (
+    <box
+      id={id}
+      flexDirection="column"
+      flexShrink={0}
+      marginLeft={2}
+      paddingX={1}
+      border={['left']}
+      borderColor={lit ? hex.blue : hex.border}
+      backgroundColor={lit ? hex.focusBg : undefined}
+      onMouseUp={press(onSelect)}
+      onSizeChange={onPlaced}
+    >
+      <Line fg={hex.muted}>
+        <span fg={resolved ? hex.muted : color}>{by === 'agent' ? icons.robot : icons.chat}</span>
+        <span fg={hex.secondary}>{`  ${label}`}</span>
+        {status && `  ${status}`}
+      </Line>
+      <Prose text={text} quiet={resolved} />
+      {replies.map((reply) => (
+        <Reply key={reply.id} {...reply} />
+      ))}
+      <Moves moves={moves} lit={lit} />
+    </box>
+  );
+};

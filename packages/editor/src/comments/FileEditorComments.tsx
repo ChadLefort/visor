@@ -1,11 +1,13 @@
 import { snippetLocation } from '@visor/shared/code/review';
+import type { SentComment } from '@visor/shared/comment-threads/sent-comments';
+import type { AgentCard, SentCard } from '@visor/shared/comment-threads/threads';
 import { useEffect } from 'react';
 import type { FC } from 'react';
 import { createPortal } from 'react-dom';
 
 import type { FileEditorStatus, FileSession } from '../file-editor/session';
 import { useEditorHost } from '../host';
-import type { AgentCard, NativeComments, SentCard } from '../host';
+import type { NativeComments } from '../host';
 import {
   closeComment,
   commentHost,
@@ -19,7 +21,6 @@ import {
   startChatFromComment,
 } from './file-comments';
 import { usePendingSnippets } from './snippets';
-import type { SentComment } from './snippets';
 import { markThreads } from './thread-marks';
 
 type CommentsProps = { session: FileSession; editing: FileEditorStatus['commenting'] };

@@ -1,6 +1,7 @@
 import type { CouncilRun } from '@visor/shared/agents/council';
 import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import type { Ticket, TicketStage } from '@visor/shared/chats/ticket';
+import type { ReviewFile } from '@visor/shared/comment-threads/open-threads';
 import type { ConversationTodo } from '@visor/shared/todos/todos';
 import type { Run } from '@visor/shared/workflow/orchestration';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
@@ -15,7 +16,6 @@ import { StageAgents } from '~/web/runs/agents/StageAgents';
 
 import { markVerticalScrollEdges } from './composer/scroll-edges';
 import { ProgressSection, ReopenProgressSection } from './ProgressSection';
-import type { ReviewFile } from './review-threads/open-threads';
 import { ReviewProgress } from './review-threads/ReviewProgress';
 import './assets/progress.css';
 

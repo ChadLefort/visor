@@ -5,6 +5,7 @@ import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { supportsRepository } from '@visor/shared/chats/ticket';
 import type { PendingMessage } from '@visor/shared/chats/transcript';
 import { conversationDirectory } from '@visor/shared/code/file-mentions';
+import { reviewFiles } from '@visor/shared/comment-threads/open-threads';
 import { hasCheckout } from '@visor/shared/git/checkout';
 import { voiceRoles } from '@visor/shared/speech/voice-roles';
 import {
@@ -56,7 +57,6 @@ import { pendingText } from './pending-text';
 import { PermissionPrompt } from './PermissionPrompt';
 import { QuestionPrompt } from './QuestionPrompt';
 import { QuoteProvider } from './QuoteContext';
-import { reviewFiles } from './review-threads/open-threads';
 import { createScrollKeys, isJump, stepOffset } from './scroll-keys';
 import type { ScrollAction } from './scroll-keys';
 import { SuggestedReplies } from './SuggestedReplies';

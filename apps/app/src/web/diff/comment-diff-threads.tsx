@@ -1,7 +1,7 @@
 import type { FileDiffMetadata } from '@pierre/diffs';
 import { dismissSent } from '@visor/editor/comments/snippets';
-import type { AgentCard, SentCard } from '@visor/editor/host';
-import { commentEndLine } from '@visor/shared/code/comments';
+import { placeThreads } from '@visor/shared/comment-threads/place-threads';
+import type { DirectoryComments } from '@visor/shared/comment-threads/threads';
 import type { DiffScope } from '@visor/shared/git/diff-scopes';
 
 import { AgentCommentCard, SentCommentCard } from '~/web/code/CommentCards';
@@ -9,59 +9,20 @@ import { AgentCommentCard, SentCommentCard } from '~/web/code/CommentCards';
 import type { DiffThread } from './DiffBrowser';
 import { diffLineText } from './review';
 
-const shownLine = (
-  file: FileDiffMetadata | undefined,
-  side: 'old' | 'new',
-  first: number,
-  last: number,
-) => {
-  if (!file) return undefined;
-
-  for (let line = last; line >= first; line -= 1) {
-    if (diffLineText(file, side, line) !== undefined) return line;
-  }
-
-  return undefined;
-};
-
 type DiffPlace = { files: readonly FileDiffMetadata[]; scope: DiffScope };
 
-type Spot = Pick<DiffThread, 'file' | 'side' | 'line'>;
+export const placeComments = ({ files, scope }: DiffPlace, comments: DirectoryComments) =>
+  placeThreads(
+    {
+      scope,
+      shows: (path, side, line) => {
+        const file = files.find(({ name }) => name === path);
 
-const fileNamed = (files: DiffPlace['files'], name: string) =>
-  files.find((file) => file.name === name);
-
-const sentSpot = ({ files, scope }: DiffPlace, { comment }: SentCard): Spot | undefined => {
-  // An old side's lines only mean something in the comparison they were written in.
-  if (comment.whole || (comment.oldSide && comment.oldSide !== scope)) return undefined;
-
-  const side = comment.oldSide ? 'old' : 'new';
-  const last = commentEndLine(comment);
-  const line = shownLine(fileNamed(files, comment.path), side, comment.line, last);
-
-  return line === undefined ? undefined : { file: comment.path, side, line };
-};
-
-const agentSpot = ({ files }: DiffPlace, { comment }: AgentCard): Spot | undefined => {
-  const line = shownLine(fileNamed(files, comment.path), 'new', comment.line, comment.endLine);
-
-  return line === undefined ? undefined : { file: comment.path, side: 'new', line };
-};
-
-const placed = <Card,>(cards: Card[], spotOf: (card: Card) => Spot | undefined) =>
-  cards.flatMap((card) => {
-    const spot = spotOf(card);
-
-    return spot ? [{ card, spot }] : [];
-  });
-
-export const placeComments = (
-  place: DiffPlace,
-  { sent, agent }: { sent: SentCard[]; agent: AgentCard[] },
-) => ({
-  sent: placed(sent, (card) => sentSpot(place, card)),
-  agent: placed(agent, (card) => agentSpot(place, card)),
-});
+        return file !== undefined && diffLineText(file, side, line) !== undefined;
+      },
+    },
+    comments,
+  );
 
 export type DiffComments = ReturnType<typeof placeComments>;
 

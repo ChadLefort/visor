@@ -1,3 +1,4 @@
+import { shortCommit } from '../git/commit-ids';
 import { commentEndLine } from './comments';
 import type { CodeComment } from './comments';
 
@@ -32,7 +33,10 @@ export const commentLocation = (comment: CodeComment) => {
   const start = comment.line;
   const end = commentEndLine(comment);
 
-  return start === end ? `${side} line ${start}` : `${side} lines ${start}–${end}`;
+  const lines = start === end ? `line ${start}` : `lines ${start}–${end}`;
+  const commit = comment.commit ? ` in commit ${shortCommit(comment.commit)}` : '';
+
+  return `${side} ${lines}${commit}`;
 };
 
 export const pathAndLines = (path: string, first: number, last: number) =>

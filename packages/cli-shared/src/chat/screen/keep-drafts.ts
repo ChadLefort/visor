@@ -3,6 +3,7 @@ import { join } from 'node:path';
 
 import { sharedStatePath } from '@visor/cli-shared/cli/state';
 import { FileMentionSchema } from '@visor/shared/code/file-mentions';
+import { SentCommentSchema } from '@visor/shared/comment-threads/sent-comments';
 import * as z from 'zod/mini';
 
 import { AttachedSchema } from '../attached/attached';
@@ -50,15 +51,16 @@ const KeptSchema = z.object({
   attached: readable(AttachedSchema),
   asides: readable(ParentChatSchema),
   setup: z._default(z.catch(SetupSchema, UNREADABLE), NO_SETUP),
+  sent: readable(z.array(SentCommentSchema)),
 });
 
-type Kept = Drafts & Pick<ChatState, 'attached' | 'asides' | 'setup'>;
+type Kept = Drafts & Pick<ChatState, 'attached' | 'asides' | 'setup' | 'sent'>;
 
 const filled = <Value extends { length: number }>(values: Record<string, Value>) =>
   Object.fromEntries(Object.entries(values).filter(([, value]) => value.length));
 
 const written = (state: Kept): Kept => {
-  const { drafts, stashes, files, attached, asides } = state;
+  const { drafts, stashes, files, attached, asides, sent } = state;
 
   return {
     drafts: filled(drafts),
@@ -71,6 +73,7 @@ const written = (state: Kept): Kept => {
     ),
     asides,
     setup: isWritten(state) ? state.setup : NO_SETUP,
+    sent: filled(sent),
   };
 };
 
@@ -139,7 +142,7 @@ const takeOver = (store: ChatStore, folder: string, file: ReturnType<typeof draf
 
   const found = leftBehind(folder);
 
-  const { restoreDrafts, restoreAttached, restoreAsides } = store.getState();
+  const { restoreDrafts, restoreAttached, restoreAsides, restoreSent } = store.getState();
 
   for (const { kept } of found) {
     if (isWritten(kept)) bringSetup(store, kept.setup);
@@ -147,6 +150,7 @@ const takeOver = (store: ChatStore, folder: string, file: ReturnType<typeof draf
     restoreDrafts(kept);
     restoreAttached(kept.attached);
     restoreAsides(kept.asides);
+    restoreSent(kept.sent);
   }
 
   file.save(store.getState());
@@ -162,7 +166,8 @@ const sameDrafts = (one: Kept, two: Kept) =>
   one.stashedAttachments === two.stashedAttachments &&
   one.attached === two.attached &&
   one.asides === two.asides &&
-  one.setup === two.setup;
+  one.setup === two.setup &&
+  one.sent === two.sent;
 
 export const keepDrafts = (store: ChatStore, onTrouble: (error: unknown) => void) => {
   const folder = sharedStatePath(FOLDER);

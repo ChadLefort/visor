@@ -3,60 +3,21 @@ import { mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { GIT_ROUTES } from '@visor/shared/git/git';
 import gitFixtures from '@visor/shared/git/git.fixtures.json';
 
-import { chatTicket, conversationFixture } from '../backend/conversation.fixture';
-import { openChat } from '../screen/chat-driver.fixture';
+import { openDiffChat } from './diff-chat.fixture';
 
-let chat: Awaited<ReturnType<typeof openChat>> | undefined;
+let chat: Awaited<ReturnType<typeof openDiffChat>> | undefined;
 
 afterEach(async () => {
   await chat?.close();
   chat = undefined;
 });
 
-const PATCH = [
-  'diff --git a/src/login.ts b/src/login.ts',
-  '--- a/src/login.ts',
-  '+++ b/src/login.ts',
-  '@@ -1,3 +1,4 @@',
-  ' const keep = 1;',
-  '-const gone = 2;',
-  '+const come = 2;',
-  '+const more = 3;',
-  ' const end = 4;',
-  '',
-].join('\n');
+const { commit, graph } = gitFixtures;
 
-const { status, commit, graph } = gitFixtures;
-
-const LOGIN = { path: 'src/login.ts', change: 'modified', added: 2, removed: 1 };
-
-const open = async (committed = PATCH) => {
-  chat = await openChat(
-    conversationFixture({ ticket: { ...chatTicket, repository: '/work/app' } }),
-    {
-      [GIT_ROUTES.status.path]: {
-        ...status,
-        unstaged: [LOGIN],
-      },
-      [GIT_ROUTES.graph.path]: graph,
-      [GIT_ROUTES.commit.path]: { ...commit, files: [LOGIN] },
-      [GIT_ROUTES.commitFile.path]: { ...gitFixtures.file, path: LOGIN.path, patch: committed },
-      '/api/tickets/chat-1/diff': {
-        available: true,
-        scope: 'working',
-        patch: PATCH,
-        branch: 'fix-login',
-        base: 'abc',
-        untracked: [],
-        capturedAt: '2026-12-20T10:00:00.000Z',
-      },
-    },
-  );
-
-  await chat.sees('Reply to Visor...');
+const open = async (committed?: string) => {
+  chat = await openDiffChat({ committed });
 
   return chat;
 };
@@ -163,6 +124,7 @@ const commentAndQuote = async () => {
 };
 
 test('comments on a commit, and names it in the message', async () => {
+  const tweak = graph.rows.find(({ subject }) => subject.includes('Tweak t'));
   const { click, enter, press, sees, sent, type } = await open();
 
   await press('g', { ctrl: true });
@@ -183,8 +145,12 @@ test('comments on a commit, and names it in the message', async () => {
 
   const { content } = Object(await sent('messages'));
 
-  expect(content).toContain('`src/login.ts` new line 3');
+  expect(content).toContain(`\`src/login.ts\` new line 3 in commit ${tweak?.short}`);
   expect(content).toContain('Why three?');
+
+  await click('src/login.ts:3');
+  await sees('Sent to Fix the login redirect');
+  await sees(commit.author.email);
 });
 
 test('moves through a long file under what the commit says, and back up to it', async () => {

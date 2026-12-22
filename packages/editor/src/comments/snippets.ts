@@ -1,16 +1,14 @@
 import { CodeCommentSchema } from '@visor/shared/code/comments';
 import type { CodeComment } from '@visor/shared/code/comments';
+import {
+  SentCommentSchema,
+  withoutSent,
+  withSent,
+} from '@visor/shared/comment-threads/sent-comments';
+import type { SentComment, SentTo } from '@visor/shared/comment-threads/sent-comments';
 import { persistedStore } from '@visor/ui/state/persisted';
 import * as z from 'zod/mini';
 import { useStore } from 'zustand';
-
-const SentCommentSchema = z.extend(CodeCommentSchema, {
-  sentTo: z.string(),
-  sentKey: z.optional(z.string()),
-  sentAt: z.optional(z.string()),
-});
-
-export type SentComment = z.infer<typeof SentCommentSchema>;
 
 const DirectorySnippetsSchema = z.object({
   pending: z.array(CodeCommentSchema),
@@ -24,7 +22,6 @@ const SnippetsSchema = z.object({ folders: z.record(z.string(), DirectorySnippet
 type Snippets = z.infer<typeof SnippetsSchema>;
 
 const MAX_SNIPPETS = 10;
-const MAX_SENT = 50;
 const MAX_SNIPPET_LENGTH = 6000;
 const NONE: CodeComment[] = [];
 const NONE_SENT: SentComment[] = [];
@@ -124,11 +121,7 @@ export const removeSnippets = (directory: string | undefined, gone: CodeComment[
   change(directory, { pending: pendingSnippets(directory).filter(({ id }) => !ids.has(id)) });
 };
 
-export const markSent = (
-  directory: string | undefined,
-  carried: CodeComment[],
-  to: { key: string; summary: string },
-) => {
+export const markSent = (directory: string | undefined, carried: CodeComment[], to: SentTo) => {
   if (!directory || !carried.length) return;
 
   // One edited while this was sending isn't what went, so it keeps waiting.
@@ -137,29 +130,14 @@ export const markSent = (
       ({ id, note, text }) => id === item.id && note === item.note && text === item.text,
     );
 
-  const sentAt = new Date().toISOString();
-
   change(directory, {
     pending: pendingSnippets(directory).filter((item) => !went(item)),
-    sent: [
-      ...sentComments(directory),
-      ...carried
-        .filter(({ note }) => note)
-        .map((item) => ({
-          ...item,
-          text: item.text.replace(/\n+$/, ''),
-          sentTo: to.summary,
-          sentKey: to.key,
-          sentAt,
-        })),
-    ].slice(-MAX_SENT),
+    sent: withSent(sentComments(directory), carried, to),
   });
 };
 
 export const dismissSent = (directory: string, id: string) =>
-  change(directory, {
-    sent: sentComments(directory).filter((item) => item.id !== id && item.replyTo?.id !== id),
-  });
+  change(directory, { sent: withoutSent(sentComments(directory), id) });
 
 /**
  * The lines comments are on now, after edits above them. At once, since one command can make several

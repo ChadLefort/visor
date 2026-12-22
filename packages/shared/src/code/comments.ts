@@ -13,6 +13,7 @@ export const CodeCommentSchema = z.object({
   replyTo: z.optional(z.object({ id: z.string(), text: z.string() })),
   oldSide: z.optional(DiffScopeSchema),
   scope: z.optional(DiffScopeSchema),
+  commit: z.optional(z.string()),
 });
 
 export type CodeComment = z.infer<typeof CodeCommentSchema>;

@@ -1,9 +1,25 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { addSnippet, dismissSent } from '@visor/editor/comments/snippets';
-import type { AgentCard, SentCard, ThreadReply } from '@visor/editor/host';
 import type { AgentComment } from '@visor/shared/chats/ticket';
 import { snippetLocation } from '@visor/shared/code/review';
+import type { SentTo } from '@visor/shared/comment-threads/sent-comments';
+import {
+  agentRoot,
+  applyCommentChange,
+  replyComment,
+  resolvedStatus,
+  sentRoot,
+  sentStatus,
+  takesReply,
+} from '@visor/shared/comment-threads/threads';
+import type {
+  AgentCard,
+  Replied,
+  SentCard,
+  ThreadReply,
+} from '@visor/shared/comment-threads/threads';
+import { withConversations } from '@visor/shared/home/dashboard';
 import { call } from '@visor/ui/api';
 import { MascotMark } from '@visor/ui/marks/MascotMark';
 import { toast } from '@visor/ui/toasts/toast';
@@ -14,21 +30,14 @@ import { Button } from 'react-aria-components';
 
 import { conversation, keyed } from '~/web/data/conversations';
 import { DASHBOARD_KEY } from '~/web/data/query-keys';
-import { refreshDashboard, updateDashboard, withConversations } from '~/web/data/update-dashboard';
+import { refreshDashboard, updateDashboard } from '~/web/data/update-dashboard';
 import { Avatar } from '~/web/profile/Avatar';
 import { Markdown } from '~/web/shared/markdown/Markdown';
 import { ReviewCommentCard, ReviewCommentEditor } from '~/web/shared/review/Comment';
 import { useOptimisticChanges } from '~/web/shared/useOptimisticChanges';
 
 import { sendToConversation } from './ask-agent';
-import {
-  agentCommentChanges,
-  AgentCommentChangeSchema,
-  applyCommentChange,
-  quoted,
-  resolvedStatus,
-  takesReply,
-} from './comment-threads';
+import { agentCommentChanges, AgentCommentChangeSchema } from './comment-threads';
 import type { AgentCommentChange } from './comment-threads';
 import { openConversation } from './open-conversation';
 
@@ -69,14 +78,10 @@ const ConversationButton: FC<{ conversationKey: string }> = ({ conversationKey }
   );
 };
 
-type Replied = { id: string; path: string; line: number; text: string };
-
-type Addressee = { key: string; summary: string };
-
 const useReplyBox = (
   directory: string,
   root: Replied,
-  to: Addressee | undefined,
+  to: SentTo | undefined,
   done?: () => void,
 ) => {
   const client = useQueryClient();
@@ -84,20 +89,14 @@ const useReplyBox = (
   const [open, setOpen] = useState(false);
 
   const send = useMutation({
-    mutationFn: (addressee: Addressee) => sendToConversation(client, directory, addressee, ''),
+    mutationFn: (addressee: SentTo) => sendToConversation(client, directory, addressee, ''),
     onSuccess: (_, addressee) => openConversation(navigate, client, addressee.key),
     // The reply waits with the next message. No Try again: one that went would go twice.
     onError: (error) => toast.error("Couldn't send the reply now", { error }),
   });
 
   const add = (note: string) => {
-    addSnippet(directory, {
-      path: root.path,
-      line: root.line,
-      text: '',
-      note: note.trim(),
-      replyTo: { id: root.id, text: quoted(root.text) },
-    });
+    addSnippet(directory, replyComment(root, note));
     setOpen(false);
     done?.();
   };
@@ -147,15 +146,14 @@ export const SentCommentCard: FC<SentCommentCardProps> = ({
   onDismiss,
   onDone,
 }) => {
-  const root = { id: comment.id, path: comment.path, line: comment.line, text: comment.note ?? '' };
   const to = comment.sentKey ? { key: comment.sentKey, summary: comment.sentTo } : undefined;
-  const reply = useReplyBox(directory, root, to, onDone);
+  const reply = useReplyBox(directory, sentRoot(comment), to, onDone);
 
   return (
     <ReviewCommentCard
       label={snippetLocation(comment)}
       text={comment.note ?? ''}
-      status={resolvedStatus(thread) ?? `Sent to ${comment.sentTo}`}
+      status={sentStatus({ comment, thread })}
       resolved={Boolean(thread.resolved)}
       actions={
         !thread.resolved &&
@@ -224,8 +222,7 @@ export const AgentCommentCard: FC<AgentCommentCardProps> = ({
   thread,
   onDone,
 }) => {
-  const root = { id: comment.id, path: comment.path, line: comment.endLine, text: comment.text };
-  const reply = useReplyBox(directory, root, conversation, onDone);
+  const reply = useReplyBox(directory, agentRoot(comment), conversation, onDone);
   const change = useAgentCommentChange(directory, conversation.key);
 
   const actions: ReactNode = !thread.resolved && (

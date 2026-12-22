@@ -73,7 +73,8 @@ The window has the conversation in the middle, your chats on the left and the de
 - **Links.** Click a link in the conversation to open it in your browser, or press `b` to pick one from a list.
 - **Thinking.** `/thinking` shows or hides thinking in every chat, the same setting as in the app. `/thinking high` sets this chat's level, and `Space T` lists the levels.
 - **Lists.** `/progress` opens or closes the checklist and subagents above the message box. `/context` shows what fills the context.
-- **Comments on a diff.** `j` and `k` move through the lines, `v` picks a range and `r` writes a comment. You can click or drag too. Comments wait above the message box, where `Enter` changes one and `x` removes it, and go with your next message. They're kept with your drafts.
+- **Comments on a diff.** `j` and `k` move through the lines, `v` picks a range and `r` writes a comment. You can click or drag too. `Enter` adds the comment to your next message and `Ctrl-O` sends it now, with any others that wait. They wait above the message box, where `Enter` changes one and `x` removes it. `s` sends the whole review, with an overall note if you want one. A comment on a commit names that commit. One you leave half-written is there when you comment on the same lines again.
+- **Threads.** Your sent comments and the agent's stay on their lines in the diff with their replies, and the open ones are listed as **Review** above the message box. `Enter` or a click there goes to the line. `n` and `N` step through a file's comments. On one, `R` replies, `o` opens its conversation, `x` dismisses it, and `c` resolves one the agent left. A comment on lines the diff doesn't show is listed above it. The terminal and the app each keep the comments you sent from there, and both show the agent's.
 - **Staging.** Changes lists staged and unstaged files under the branch and how far it is ahead and behind. `s` stages or unstages a file, `a` does all of them, and `x` discards a file's changes after showing what you'd lose. You can also click the mark before a file, or **Stage all**. `t` selects a file, and then `s` and `x` act on every selected one until `Esc` clears them. Right-click a file for its menu.
 - **Hunks.** `S` on a file, or in its diff, shows its hunks. `j` and `k` move between them, `s` stages or unstages one, and `x` discards one after asking. `a` does the whole file, `Tab` switches between staged and unstaged, and `q` goes back.
 - **Committing.** `c` opens the message box for a commit message. `Ctrl-O` writes one from what's staged, `Ctrl-T` picks the model that writes it, `Enter` commits, and `Ctrl-C` leaves with the message kept. The message is locked while it's written or committed. If a hook refuses, you see what it said and keep the message. `u` undoes the commit.
@@ -104,6 +105,7 @@ The window has the conversation in the middle, your chats on the left and the de
 | `Ctrl-Z`                     | Undo what you typed                                    |
 | `Tab`, `Ctrl-X`              | Take a suggested reply, or dismiss them                |
 | `r`                          | Quote a message, or comment on a diff                  |
+| `n`, `R`, `c`, `x`           | In a diff, next comment, reply, resolve, dismiss       |
 | `Ctrl-B`                     | Go back from a side chat                               |
 | `Ctrl-C`                     | Cancel an edit, stop a reply, clear the text, or leave |
 | `x` on a running command     | Stop only that command                                 |

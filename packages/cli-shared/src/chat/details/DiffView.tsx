@@ -3,15 +3,16 @@ import type { ScrollBoxRenderable } from '@opentui/core';
 import { Line } from '@visor/cli-shared/components/Line';
 import { press } from '@visor/cli-shared/components/press';
 import { useHex } from '@visor/cli-shared/theme/colors';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { DEFAULT_SCOPE } from '@visor/shared/git/diff-scopes';
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 
 import { CommitAbout } from '../history/CommitAbout';
 import { keyName } from '../keys/key-name';
 import { usePaneMoves } from '../keys/keys';
-import { leaderMove, STEPS } from '../keys/moves';
+import { leaderMove, STEPS, withoutHints } from '../keys/moves';
 import type { Move } from '../keys/moves';
-import { ReviewedPatch } from '../review/ReviewedPatch';
+import { LeftOutCards, ReviewedPatch } from '../review/ReviewedPatch';
 import { useReview } from '../review/useReview';
 import { useChat } from '../screen/store';
 import type { OpenDiff } from '../screen/store';
@@ -27,7 +28,7 @@ type DiffTitleProps = {
   at: number;
   count: number;
   onClose: () => void;
-  comment?: Move;
+  moves?: readonly Move[];
 };
 
 export const DiffTitle = ({
@@ -36,7 +37,7 @@ export const DiffTitle = ({
   at,
   count,
   onClose,
-  comment,
+  moves,
 }: DiffTitleProps) => {
   const hex = useHex();
 
@@ -55,12 +56,12 @@ export const DiffTitle = ({
         {name}
       </Line>
       <box flexDirection="row" gap={2} flexShrink={0}>
-        {comment && (
-          <text fg={hex.muted} onMouseUp={press(comment.run)}>
-            <span fg={hex.blue}>{comment.key}</span>
-            {` ${comment.label}`}
+        {moves?.map(({ key, label, run }) => (
+          <text key={key} fg={hex.muted} onMouseUp={press(run)}>
+            <span fg={hex.blue}>{key}</span>
+            {` ${label}`}
           </text>
-        )}
+        ))}
         {file && <FileStats file={file} />}
         {at >= 0 && count > 1 && <text fg={hex.muted}>{`${at + 1} of ${count}`}</text>}
       </box>
@@ -68,11 +69,10 @@ export const DiffTitle = ({
   );
 };
 
-type DiffViewProps = { chat: string; turn: string; diff: OpenDiff };
+type DiffViewProps = { ticket: Ticket; turn: string; diff: OpenDiff };
 
-const useDiffFiles = ({ chat, turn, diff }: DiffViewProps) => {
-  const [chosen, setChosen] = useState(diff.path);
-  const { commit, scope } = diff;
+const useDiffFiles = ({ ticket: { key: chat }, turn, diff }: DiffViewProps) => {
+  const { path: chosen, commit, scope } = diff;
   const compared = useWorkspaceDiff(chat, turn, commit ? undefined : scope);
   const committed = useCommitFiles(chat, commit);
   const { data, error, isPending, isPlaceholderData } = commit ? committed : compared;
@@ -83,9 +83,12 @@ const useDiffFiles = ({ chat, turn, diff }: DiffViewProps) => {
   const file = files[at];
   const { patch, binary, error: unread } = useFilePatch({ chat, turn, file, commit });
 
-  const note = () => {
-    const failed = error ?? unread;
+  const failed = error ?? unread;
 
+  const reading =
+    !failed && (isPending || isPlaceholderData || (file && !binary && patch === undefined));
+
+  const note = () => {
     if (failed) return failed.message;
 
     if (binary) return BINARY_NOTE;
@@ -108,20 +111,35 @@ const useDiffFiles = ({ chat, turn, diff }: DiffViewProps) => {
     name: chosen ?? file?.path,
     patch: binary ? undefined : patch,
     note: note(),
-    show: setChosen,
+    reading: Boolean(reading),
+  };
+};
+
+type PlacesOptions = { files: readonly PatchFile[]; at: number; opened: OpenDiff };
+
+const usePlaces = ({ files, at, opened: { scope, commit } }: PlacesOptions) => {
+  const openDiff = useChat((state) => state.openDiff);
+
+  return {
+    step: (by: number) => {
+      const next = files[at + by];
+
+      if (next) openDiff({ scope, commit, path: next.path });
+    },
+    close: () => openDiff(undefined),
   };
 };
 
 type DiffMovesOptions = {
   opened: OpenDiff;
   name?: string;
-  review: ReturnType<typeof useReview>;
+  review: Pick<ReturnType<typeof useReview>, 'cursor' | 'lines' | 'moves'>;
   step: (by: number) => void;
   close: () => void;
 };
 
 const useDiffMoves = ({ opened: { scope }, name, review, step, close }: DiffMovesOptions) => {
-  const { cursor, moves } = review;
+  const { cursor, lines, moves } = review;
   const openDiff = useChat((state) => state.openDiff);
 
   const letGo = () => {
@@ -139,7 +157,9 @@ const useDiffMoves = ({ opened: { scope }, name, review, step, close }: DiffMove
     (state) => [
       ...closeMoves(letGo),
       STEPS,
-      ...(moves ? [moves.pick, moves.comment] : []),
+      ...(lines.length ? [{ key: 'v', label: 'Pick lines', run: cursor.pick }] : []),
+      ...withoutHints([...moves, ...(cursor.cardIn(state)?.moves ?? [])]),
+      { key: 'N', run: cursor.step(-1) },
       ...fileMoves(step),
       ...(name && scope === DEFAULT_SCOPE ? [hunks(name)] : []),
       leaderMove(state),
@@ -157,34 +177,27 @@ const useDiffMoves = ({ opened: { scope }, name, review, step, close }: DiffMove
 export const DiffView = (props: DiffViewProps) => {
   const hex = useHex();
   const box = useRef<ScrollBoxRenderable>(null);
-  const openDiff = useChat((state) => state.openDiff);
-  const { files, at, file, name, patch, note, show } = useDiffFiles(props);
-  const { chat, diff: opened } = props;
+  const { files, at, file, name, patch, note, reading } = useDiffFiles(props);
+  const { ticket, diff: opened } = props;
   const { scope, commit } = opened;
-  const review = useReview({ chat, scope, path: file?.path, patch, box });
-  const { diff, cursor, moves } = review;
 
-  const step = (by: number) => {
-    const next = files[at + by];
+  const { pieces, cursor, cards, lines, moves } = useReview({
+    ticket,
+    scope,
+    commit,
+    path: name,
+    patch,
+    reading,
+    box,
+  });
 
-    if (!next) return;
+  const { step, close } = usePlaces({ files, at, opened });
 
-    show(next.path);
-    box.current?.scrollTo(0);
-  };
-
-  const close = () => openDiff(undefined);
-
-  useDiffMoves({ opened, name, review, step, close });
+  useDiffMoves({ opened, name, review: { cursor, lines, moves }, step, close });
 
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1}>
-      <DiffTitle
-        {...{ name, file, at }}
-        count={files.length}
-        onClose={close}
-        comment={moves?.comment}
-      />
+      <DiffTitle {...{ name, file, at, moves }} count={files.length} onClose={close} />
       <scrollbox
         ref={box}
         flexGrow={1}
@@ -197,9 +210,14 @@ export const DiffView = (props: DiffViewProps) => {
             {note}
           </text>
         )}
-        {commit && at === 0 && <CommitAbout chat={chat} id={commit} />}
+        {commit && at === 0 && <CommitAbout chat={ticket.key} id={commit} />}
+        <LeftOutCards cards={cards.leftOut} cursor={cursor} />
         {file && patch !== undefined && (
-          <ReviewedPatch path={file.path} {...{ patch, diff, cursor }} />
+          <ReviewedPatch
+            path={file.path}
+            cards={cards.placed}
+            {...{ patch, pieces, cursor, lines }}
+          />
         )}
       </scrollbox>
     </box>

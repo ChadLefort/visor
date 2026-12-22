@@ -1,10 +1,10 @@
 import { Link } from '@tanstack/react-router';
+import type { ReviewFile } from '@visor/shared/comment-threads/open-threads';
 import { ChevronRight, MessageSquareCode } from 'lucide-react';
 import type { FC } from 'react';
 import { Button, Disclosure, DisclosurePanel, Heading } from 'react-aria-components';
 
 import { ProgressSection } from '../ProgressSection';
-import type { ReviewFile } from './open-threads';
 import './assets/review-threads.css';
 
 const SHOWN = 3;

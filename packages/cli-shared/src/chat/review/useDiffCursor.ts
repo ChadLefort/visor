@@ -3,34 +3,37 @@ import type { CodeComment } from '@visor/shared/code/comments';
 import { useEffect } from 'react';
 
 import { useChat, useChatStore } from '../screen/store';
+import type { DiffCard } from '../threads/diff-cards';
 import { isCommented } from './diff-lines';
 import type { DiffLine } from './diff-lines';
 import { diffWindow, within } from './diff-window';
 import type { DiffPlace } from './diff-window';
 import { paintLines } from './drawn-lines';
 import { pickedLines } from './line-cursor';
+import type { LineCursorState } from './line-cursor';
 
 type DiffCursorOptions = DiffPlace & {
   file: string;
   lines: readonly DiffLine[];
   comments: readonly CodeComment[];
+  cards: readonly DiffCard[];
 };
 
-const usePaint = ({ diff, file, lines, comments }: Omit<DiffCursorOptions, 'box'>) => {
+const usePaint = ({ pieces, file, lines, comments, cards }: Omit<DiffCursorOptions, 'box'>) => {
   const hex = useHex();
   const cursor = useChat((state) => state.lineCursor);
 
   useEffect(() => {
-    if (!diff.current) return;
+    const { first, last } = pickedLines(cursor, { file, count: lines.length, cards });
 
-    const { first, last } = pickedLines(cursor, file, lines.length);
-
-    paintLines(diff.current, {
-      hex,
-      lines,
-      picked: (index) => index >= first && index <= last,
-      commented: (line) => isCommented(line, comments),
-    });
+    for (const [start, diff] of pieces.current) {
+      paintLines(diff, {
+        hex,
+        lines: lines.slice(start),
+        picked: (index) => start + index >= first && start + index <= last,
+        commented: (line) => isCommented(line, comments),
+      });
+    }
   });
 };
 
@@ -61,14 +64,83 @@ const cursorMoves = ({ by, go, half, end }: CursorMovesOptions): Record<string, 
   };
 };
 
+type PickedLines = ReturnType<typeof pickedLines>;
+
+const cardAfter = (cards: readonly DiffCard[], { at, card }: PickedLines, by: 1 | -1) => {
+  if (card) return cards.at((cards.findIndex(({ id }) => id === card.id) + by) % cards.length);
+
+  const next =
+    by > 0
+      ? cards.find((each) => (each.at ?? -1) > at)
+      : cards.findLast((each) => (each.at ?? -1) < at);
+
+  return next ?? cards.at(by > 0 ? 0 : -1);
+};
+
+type ArrivingOptions = Pick<DiffCursorOptions, 'box' | 'file'>;
+
+const useArriving = ({ box, file }: ArrivingOptions) => {
+  const cursor = useChat((state) => state.lineCursor);
+  const arriving = cursor?.file === file && cursor.at === undefined ? cursor.card : undefined;
+
+  useEffect(() => {
+    if (arriving) box.current?.scrollChildIntoView(arriving);
+  }, [box, cursor, arriving]);
+
+  return (id: string) => (id === arriving ? () => box.current?.scrollChildIntoView(id) : undefined);
+};
+
+type CardStepsOptions = Pick<DiffCursorOptions, 'box' | 'file' | 'cards'> & {
+  now: () => PickedLines;
+  place: LineCursorState['placeCursor'];
+};
+
+const cardSteps = ({ box, file, cards, now, place }: CardStepsOptions) => {
+  const choose = ({ id, at }: DiffCard) => place({ file, at, card: id });
+
+  return {
+    choose,
+    step: (by: 1 | -1) => () => {
+      const next = cardAfter(cards, now(), by);
+
+      if (!next) return;
+
+      choose(next);
+      box.current?.scrollChildIntoView(next.id);
+    },
+  };
+};
+
+type LinePointerOptions = {
+  lineAt: (y: number) => number | undefined;
+  now: () => { at: number; from?: number };
+  place: (at: number, from?: number) => void;
+};
+
+const linePointer = ({ lineAt, now, place }: LinePointerOptions) => ({
+  pressAt: (y: number) => {
+    const line = lineAt(y);
+
+    if (line !== undefined) place(line);
+  },
+  dragTo: (y: number) => {
+    const line = lineAt(y);
+    const { at, from = at } = now();
+
+    if (line !== undefined && line !== at) place(line, from);
+  },
+});
+
 export const useDiffCursor = ({ box, ...shown }: DiffCursorOptions) => {
-  const { diff, file, lines } = shown;
+  const { pieces, file, lines, cards } = shown;
   const store = useChatStore();
+  const spot = { file, count: lines.length, cards };
 
   usePaint(shown);
 
-  const view = diffWindow({ box, diff });
-  const now = () => pickedLines(store.getState().lineCursor, file, lines.length);
+  const view = diffWindow({ box, pieces });
+  const now = () => pickedLines(store.getState().lineCursor, spot);
+  const arrived = useArriving({ box, file });
 
   const place = (at: number, from?: number) => store.getState().placeCursor({ file, at, from });
 
@@ -95,6 +167,9 @@ export const useDiffCursor = ({ box, ...shown }: DiffCursorOptions) => {
   return {
     moves,
     pick,
+    cardIn: ({ lineCursor }: LineCursorState) => pickedLines(lineCursor, spot).card,
+    ...cardSteps({ box, now, cards, place: store.getState().placeCursor, file }),
+    arrived,
     picked: () => {
       const { first, last } = now();
 
@@ -107,16 +182,6 @@ export const useDiffCursor = ({ box, ...shown }: DiffCursorOptions) => {
 
       return from !== undefined;
     },
-    pressAt: (y: number) => {
-      const line = view.lineAt(y);
-
-      if (line !== undefined) place(line);
-    },
-    dragTo: (y: number) => {
-      const line = view.lineAt(y);
-      const { at, from = at } = now();
-
-      if (line !== undefined && line !== at) place(line, from);
-    },
+    ...linePointer({ lineAt: view.lineAt, now, place }),
   };
 };

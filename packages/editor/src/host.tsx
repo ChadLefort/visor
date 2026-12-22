@@ -1,11 +1,10 @@
 import type { QueryClient } from '@tanstack/react-query';
-import type { AgentComment, ResolvedComment, Ticket } from '@visor/shared/chats/ticket';
 import type { CodeChanges } from '@visor/shared/code/code';
 import type { EditorSelection } from '@visor/shared/code/editor';
+import type { AgentCard, DirectoryComments, SentCard } from '@visor/shared/comment-threads/threads';
 import { createContext, use } from 'react';
 import type { ComponentType, ReactNode } from 'react';
 
-import type { SentComment } from './comments/snippets';
 import type { EditorNavigation } from './file-editor/file-opener';
 import type { CommentDraft, SessionAgent } from './file-editor/session';
 
@@ -36,18 +35,10 @@ type DiffModalProps = {
   onOpenChange: (isOpen: boolean) => void;
 };
 
-export type ThreadReply = { id: string; by: 'agent' | 'owner'; text: string; at: string };
-
-export type CommentThread = { resolved?: ResolvedComment; replies: ThreadReply[] };
-
-export type SentCard = { comment: SentComment; thread: CommentThread };
-
-export type AgentCard = { comment: AgentComment; conversation: Ticket; thread: CommentThread };
-
 export type NativeComments = {
   compose: (draft: CommentDraft) => void;
   open: (ids: readonly string[]) => void;
-  show: (directory: string, path: string, cards: { sent: SentCard[]; agent: AgentCard[] }) => void;
+  show: (directory: string, path: string, cards: DirectoryComments) => void;
 };
 
 export type NativeTab = { path: string; name: string; folder?: string | undefined };
@@ -110,7 +101,7 @@ export type EditorHost = {
   AgentCommentCard: ComponentType<AgentCard & { folder: string; onDone?: () => void }>;
   DirectoryComments: ComponentType<{
     folder: string;
-    children: (comments: { sent: SentCard[]; agent: AgentCard[] }) => ReactNode;
+    children: (comments: DirectoryComments) => ReactNode;
   }>;
   watchDirectoryChanges: (
     directory: string,
