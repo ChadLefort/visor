@@ -117,7 +117,7 @@ extension Connector {
   func facts(_ saved: Settings) -> [String] {
     switch self {
     case .beszel:
-      let systems = saved.values["status"]?["systems"]?.number.map(Int.init)
+      let systems = saved.values["status"]?["systems"]?.integer
       let expires = saved.values["expiresAt"]?.string.flatMap(ISO8601.date)
 
       return [

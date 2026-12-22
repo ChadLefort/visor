@@ -66,7 +66,7 @@ struct GithubView: View {
         deploys = (try? await app.queries.fetch(DeployService.available)) ?? false
         deploying = deploys && remembered == "deploy"
       }
-      .task(id: deploying) { if deploying { await desk.watch(app.queries) } }
+      .task(id: deploying) { if deploying { await desk.watch(app.queries, in: window) } }
       .onChange(of: list.tab) { list.tabChanged() }
   }
 
