@@ -3,6 +3,7 @@ import VisorKit
 
 struct InstancesView: View {
   @Environment(AppModel.self) private var app
+  @Environment(\.windowVisibility) private var window
   let store: SettingsStore
   @State private var name = ""
   @State private var addingPhone = false
@@ -28,9 +29,9 @@ struct InstancesView: View {
       }
     }
     .sheet(isPresented: $addingPhone) { AddPhoneSheet() }
-    .task { await sharing?.watch() }
+    .task { await sharing?.watch(seen: window.seen) }
     .task(id: sharing?.value?.state) {
-      if sharing?.value?.state == "starting" { await sharing?.poll(every: .seconds(2), while: true) }
+      if sharing?.value?.state == "starting" { await sharing?.poll(every: .seconds(2), while: true, seen: window.seen) }
     }
     .onChange(of: sharing?.value?.name, initial: true) { name = $1 ?? "" }
   }

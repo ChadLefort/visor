@@ -17,6 +17,7 @@ private enum ContainerTab: String, CaseIterable, Identifiable {
 
 struct ContainerDetailView: View {
   @Environment(AppModel.self) private var app
+  @Environment(\.windowVisibility) private var window
   let systemId: String
   let systemName: String
   let ref: String
@@ -103,7 +104,7 @@ struct ContainerDetailView: View {
     await detailRead.load(app.client) {
       try await $0.containerDetail(system: systemId, container: ref, range: range)
     }
-    await detailRead.poll(app.client, every: ServerText.poll) {
+    await detailRead.poll(app.client, every: ServerText.poll, seen: window.seen) {
       try await $0.containerDetail(system: systemId, container: ref, range: range)
     }
   }

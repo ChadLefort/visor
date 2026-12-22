@@ -4,6 +4,7 @@ import VisorKit
 struct JiraIssueView: View {
   @Environment(AppModel.self) private var app
   @Environment(\.openURL) private var openURL
+  @Environment(\.windowVisibility) private var window
   let key: String
   @State private var page: JiraIssuePage
   @State private var assigning = false
@@ -57,7 +58,7 @@ struct JiraIssueView: View {
     .pageTitle(key, subtitle: subtitle)
     .overlay { ResourceStatus(resource: page.issue(app), failure: "Can't read \(key)", ghosted: true) }
     .task(id: key) { await page.watch(app) }
-    .task(id: key) { await pulls.watch() }
+    .task(id: key) { await pulls.watch(seen: window.seen) }
   }
 
   private var crumbs: some View {

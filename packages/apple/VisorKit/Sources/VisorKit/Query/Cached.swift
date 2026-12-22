@@ -120,7 +120,9 @@ public final class Cached<Value: Sendable>: StoredQuery {
 
   public func refresh() async { await revalidate(force: true) }
 
-  public func poll(every interval: Duration, while keepGoing: @autoclosure () -> Bool) async {
+  public func poll(
+    every interval: Duration, while keepGoing: @autoclosure () -> Bool, seen: @MainActor () async -> Void = {}
+  ) async {
     watchers += 1
 
     defer {
@@ -133,7 +135,8 @@ public final class Cached<Value: Sendable>: StoredQuery {
     while keepGoing() {
       do { try await Task.sleep(for: interval) } catch { return }
 
-      await refresh()
+      await seen()
+      if !Task.isCancelled { await refresh() }
     }
   }
 

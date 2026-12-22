@@ -134,6 +134,7 @@ private struct MemoryRow: View {
 
 private struct MemoryReviewSection: View {
   @Environment(AppModel.self) private var app
+  @Environment(\.windowVisibility) private var window
   let overview: Resource<MemoryOverview>
   @State private var draft: Draft?
   @State private var saving = false
@@ -210,7 +211,8 @@ private struct MemoryReviewSection: View {
           guard let recheck = review.recheckMs else { return }
 
           await overview.poll(
-            app.client, every: .milliseconds(recheck), while: overview.value?.review.recheckMs != nil
+            app.client, every: .milliseconds(recheck), while: overview.value?.review.recheckMs != nil,
+            seen: window.seen
           ) { try await $0.memoryOverview() }
         }
 

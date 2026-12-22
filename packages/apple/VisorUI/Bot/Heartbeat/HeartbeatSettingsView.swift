@@ -4,6 +4,7 @@ import VisorKit
 struct HeartbeatSettingsView<Sections: View>: View {
   @ViewBuilder let sections: (HeartbeatStore) -> Sections
   @Environment(AppModel.self) private var app
+  @Environment(\.windowVisibility) private var window
   @State private var store = HeartbeatStore()
 
   var body: some View {
@@ -26,7 +27,7 @@ struct HeartbeatSettingsView<Sections: View>: View {
       }
     }
     .ringRefreshable { await store.load(app.client) }
-    .task { await store.poll(app.client) }
+    .task { await store.poll(app.client, seen: window.seen) }
   }
 
   private var valid: Bool {

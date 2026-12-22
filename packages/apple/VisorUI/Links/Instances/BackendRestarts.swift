@@ -31,11 +31,13 @@ final class BackendRestarts {
     unsupported = false
   }
 
-  func watch() async {
+  func watch(seen: () async -> Void = {}) async {
     while !unsupported {
       await load()
 
       do { try await Task.sleep(for: BackendRestart.statusEvery) } catch { return }
+
+      await seen()
     }
   }
 

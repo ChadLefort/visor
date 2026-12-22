@@ -53,6 +53,7 @@ struct BrowserSettingsView: View {
 
 struct BrowserExtensionView: View {
   @Environment(AppModel.self) private var app
+  @Environment(\.windowVisibility) private var window
   private var pairings: Cached<[ExtensionPairing]>? {
     app.homeClient.map { app.queries(for: $0)[BrowserExtensionService.pairings] }
   }
@@ -107,7 +108,9 @@ struct BrowserExtensionView: View {
       Text("That extension stops reaching Visor until it connects with a new code.")
     }
     .task {
-      if let every = BrowserExtensionService.pairingPoll { await pairings?.poll(every: every, while: true) }
+      if let every = BrowserExtensionService.pairingPoll {
+        await pairings?.poll(every: every, while: true, seen: window.seen)
+      }
     }
   }
 

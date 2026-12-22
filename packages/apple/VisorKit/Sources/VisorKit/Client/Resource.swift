@@ -32,14 +32,15 @@ public final class Resource<Value>: Fetching {
 
   public func poll(
     _ client: VisorClient?, every interval: Duration, while keepGoing: @autoclosure () -> Bool = true,
-    _ read: (VisorClient) async throws -> Value
+    seen: @MainActor () async -> Void = {}, _ read: (VisorClient) async throws -> Value
   ) async {
     if value == nil { await load(client, read) }
 
     while keepGoing() {
       do { try await Task.sleep(for: interval) } catch { return }
 
-      await load(client, read)
+      await seen()
+      if !Task.isCancelled { await load(client, read) }
     }
   }
 

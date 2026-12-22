@@ -3,6 +3,7 @@ import VisorKit
 
 struct FrameSettingsPage: View {
   @Environment(AppModel.self) private var app
+  @Environment(\.windowVisibility) private var window
   @Environment(\.settingsHeading) private var heading
   @State private var model = FrameSettingsModel()
   @State private var pairing = false
@@ -24,6 +25,7 @@ struct FrameSettingsPage: View {
 
       while !Task.isCancelled {
         try? await Task.sleep(for: .seconds(10))
+        await window.seen()
         guard !Task.isCancelled else { break }
 
         await model.load(app)

@@ -10,6 +10,7 @@ struct LinkedGroupSection: View {
   }
 
   @Environment(AppModel.self) private var app
+  @Environment(\.windowVisibility) private var window
   let link: LinkView
   @State private var asking: Ask?
   @State private var changing = false
@@ -47,7 +48,7 @@ struct LinkedGroupSection: View {
       Text(words.about)
     }
     .listRowBackground(Palette.panel)
-    .task { await backends.watch() }
+    .task { await backends.watch(seen: window.seen) }
     .confirmationDialog(title, isPresented: $asking.shown(), titleVisibility: .visible, presenting: asking) { ask in
       switch ask {
       case .one(let member): Button(restarting.restartOne) { backends.restart([member.url], last: link.selfURL) }
