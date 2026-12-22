@@ -111,15 +111,17 @@ export const useConversationPart = <T>(key = '', select: (snapshot: Conversation
     select,
   }).data;
 
-const NO_PROJECTS: Project[] = [];
-
-export const useProjects = () =>
-  useQuery<Dashboard, Error, Project[]>({
+export const useDashboardPart = <T>(select: (dashboard: Dashboard) => T) =>
+  useQuery<Dashboard, Error, T>({
     queryKey: DASHBOARD_KEY,
     queryFn: skipToken,
     structuralSharing: false,
-    select: ({ projects }) => projects ?? NO_PROJECTS,
-  }).data ?? NO_PROJECTS;
+    select,
+  }).data;
+
+const NO_PROJECTS: Project[] = [];
+
+export const useProjects = () => useDashboardPart(({ projects }) => projects) ?? NO_PROJECTS;
 
 export const useLiveDashboard = () => {
   const { chats } = useApp();

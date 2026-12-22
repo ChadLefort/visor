@@ -4,7 +4,7 @@ import { useKeyboard } from '@opentui/react';
 import { useChatStore } from '../screen/store';
 import type { ChatLayout } from '../window/layout';
 import { keyName } from './key-name';
-import { usePressPane } from './keys';
+import { useKeyOwners } from './keys';
 import { toggleDetails, toggleSidebar } from './leader';
 import type { LeaderItem } from './leader';
 
@@ -49,7 +49,9 @@ const useWindowKeys = (layout: ChatLayout) => {
         state.pane === 'details' && state.tab === 'changes'
           ? state.showDetails(false)
           : state.showTab('changes'),
-      ...(state.pane === 'composer' ? { 'ctrl+d': () => toggleDetails(store, layout) } : {}),
+      ...(state.pane === 'composer' || state.pane === 'details'
+        ? { 'ctrl+d': () => toggleDetails(store, layout) }
+        : {}),
       tab: () => go(state.pane === 'details' ? 'h' : 'l'),
     };
 
@@ -64,7 +66,7 @@ const useWindowKeys = (layout: ChatLayout) => {
 
 export const useChatKeys = ({ layout, leader, leave }: ChatKeysOptions) => {
   const store = useChatStore();
-  const press = usePressPane();
+  const { press, listens } = useKeyOwners();
   const windowKey = useWindowKeys(layout);
 
   const paneKey = (key: string) => {
@@ -93,15 +95,17 @@ export const useChatKeys = ({ layout, leader, leave }: ChatKeysOptions) => {
 
   const take = (event: KeyEvent): boolean => {
     const key = keyName(event);
-    const { overlay, leader: choosing, setLeader, pane } = store.getState();
+    const { overlay, leader: choosing, setLeader, pane, open } = store.getState();
 
     if (key === 'ctrl+c') {
-      if (overlay || choosing || !press('conversation', event)) interrupt();
+      if (overlay || choosing || !(press(pane, event) || press('conversation', event))) interrupt();
 
       return true;
     }
 
-    if (overlay) return press('overlay', event);
+    if (overlay && listens('overlay')) return press('overlay', event);
+
+    if (overlay) open();
 
     if (choosing) {
       setLeader(false);

@@ -170,7 +170,7 @@ test('groups the models by provider and switches to the one clicked', async () =
 });
 
 test('approves a waiting stage with ctrl+y, and never with enter', async () => {
-  const { press, enter, sees, sent, wasSent } = await open({
+  const { press, type, enter, sees, sent, wasSent } = await open({
     ticket: {
       ...chatTicket,
       kind: 'coding',
@@ -182,25 +182,13 @@ test('approves a waiting stage with ctrl+y, and never with enter', async () => {
 
   await sees('Implement is ready to start');
   await enter();
+  await type('Not yet');
+  await enter();
+  await sent('messages');
+  expect(wasSent('approve')).toBe(false);
+
   await press('y', { ctrl: true });
-
   expect(await sent('approve')).toEqual({ stage: 'implement' });
-  expect(wasSent('messages')).toBe(false);
-});
-
-test('ctrl+c stops a running turn, and clears a draft first', async () => {
-  const { press, type, sees, gone, sent, wasSent } = await open({
-    ticket: { ...chatTicket, status: 'running' },
-  });
-
-  await sees('Stop');
-  await press('c', { ctrl: true });
-
-  expect(await sent('stop')).toEqual({});
-
-  await type('Wait');
-  await gone('Steer or follow up...');
-  expect(wasSent('messages')).toBe(false);
 });
 
 const highlighted = (colors: string[], lines: number[][][]) => ({

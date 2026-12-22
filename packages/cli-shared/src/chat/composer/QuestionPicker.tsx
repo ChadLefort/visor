@@ -6,20 +6,24 @@ import { icons } from '@visor/cli-shared/theme/icons';
 import { useRef, useState } from 'react';
 
 import { Code } from '../code/Code';
+import { useRun } from '../conversation/useRun';
 import { keyName } from '../keys/key-name';
 import { usePaneKeys } from '../keys/keys';
 import { useChat, useChatStore } from '../screen/store';
 
 type Choice = { label: string; description?: string };
 
+const NONE = -1;
+
 type QuestionPickerProps = {
   question: string;
   command?: string;
   choices: readonly Choice[];
   open: boolean;
+  drafting: boolean;
   tall: boolean;
-  onPick: (choice: Choice, index: number) => void;
-  onWrite: (answer: string) => void;
+  onPick: (choice: Choice, index: number) => Promise<unknown>;
+  onWrite?: (answer: string) => Promise<unknown>;
   onUp: () => void;
 };
 
@@ -101,6 +105,7 @@ type QuestionKeysOptions = Pick<QuestionPickerProps, 'choices' | 'open' | 'onUp'
   selected: number;
   select: (index: number) => void;
   answer: (index: number) => void;
+  clear: () => boolean;
 };
 
 const useQuestionKeys = ({
@@ -110,6 +115,7 @@ const useQuestionKeys = ({
   selected,
   select,
   answer,
+  clear,
 }: QuestionKeysOptions) => {
   const store = useChatStore();
   const last = open ? choices.length : choices.length - 1;
@@ -125,6 +131,10 @@ const useQuestionKeys = ({
 
   usePaneKeys('composer', (event) => {
     const key = keyName(event);
+
+    if (key === 'ctrl+c') return clear();
+
+    if (selected === NONE && key !== 'down') return !event.ctrl && !event.meta;
 
     if (key === 'return') answer(selected);
     else if (key === 'down' || (!writing && key === 'j')) select(Math.min(last, selected + 1));
@@ -159,35 +169,53 @@ const Asked = ({ question, command }: Pick<QuestionPickerProps, 'question' | 'co
   );
 };
 
-export const QuestionPicker = ({
-  question,
-  command,
-  choices,
-  open,
-  tall,
-  onPick,
-  onWrite,
-  onUp,
-}: QuestionPickerProps) => {
-  const hex = useHex();
-  const write = useChat((state) => state.write);
+type AnswerOptions = Pick<
+  QuestionPickerProps,
+  'choices' | 'open' | 'drafting' | 'onPick' | 'onWrite' | 'onUp'
+>;
+
+const useAnswer = ({ choices, open, drafting, onPick, onWrite, onUp }: AnswerOptions) => {
+  const run = useRun();
   const own = useRef<TextareaRenderable>(null);
-  const [selected, select] = useState(0);
-  const focused = useChat((state) => state.pane === 'composer' && !state.overlay && !state.leader);
+  const [selected, select] = useState(drafting ? NONE : 0);
+  const [answered, setAnswered] = useState(false);
+
+  const reply = (action: () => Promise<unknown>) => {
+    if (answered) return;
+
+    setAnswered(true);
+    run(action, () => setAnswered(false));
+  };
 
   const answer = (index: number) => {
     const choice = choices[index];
+    const text = own.current?.plainText.trim();
 
     select(index);
 
-    if (choice) return onPick(choice, index);
-
-    const text = own.current?.plainText.trim();
-
-    if (text) onWrite(text);
+    if (choice) reply(() => onPick(choice, index));
+    else if (text && onWrite) reply(() => onWrite(text));
   };
 
-  const writing = useQuestionKeys({ choices, open, onUp, selected, select, answer }) && focused;
+  const clear = () => {
+    const written = Boolean(own.current?.plainText);
+
+    own.current?.setText('');
+
+    return written;
+  };
+
+  const writing = useQuestionKeys({ choices, open, onUp, selected, select, answer, clear });
+
+  return { own, selected, select, answer, writing };
+};
+
+export const QuestionPicker = (props: QuestionPickerProps) => {
+  const { question, command, choices, open, tall } = props;
+  const hex = useHex();
+  const write = useChat((state) => state.write);
+  const focused = useChat((state) => state.pane === 'composer' && !state.overlay && !state.leader);
+  const { own, selected, select, answer, writing } = useAnswer(props);
 
   return (
     <box
@@ -200,6 +228,11 @@ export const QuestionPicker = ({
       onMouseUp={press(write)}
     >
       <Asked question={question} command={command} />
+      {selected === NONE && (
+        <text fg={hex.info} wrapMode="word">
+          Your message is kept for after this. Press ↓ to answer.
+        </text>
+      )}
       <box flexDirection="column">
         {choices.map((choice, index) => (
           <ChoiceRow
@@ -215,7 +248,7 @@ export const QuestionPicker = ({
           <OwnAnswer
             box={own}
             number={choices.length + 1}
-            focused={writing}
+            focused={writing && focused}
             onPress={() => {
               write();
               select(choices.length);

@@ -1,8 +1,9 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { MAX_EARLIER_PAGES } from '@visor/shared/chats/conversation';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
-import type { Message } from '@visor/shared/chats/transcript';
 import { IMAGE_REFS_HEADERS } from '@visor/shared/images/attachments';
+import { joinMessages, keepSlid } from '@visor/shared/transcript/earlier-messages';
+import type { KeptMessages } from '@visor/shared/transcript/earlier-messages';
 import { call } from '@visor/ui/api';
 import { useState } from 'react';
 
@@ -10,24 +11,6 @@ import { conversation, keyed } from '~/web/data/conversations';
 
 const earlierKey = (key: string, anchor: string | undefined, pages: number) =>
   ['earlier', key, anchor, pages] as const;
-
-type Kept = { latest: Message[]; slid: Message[] };
-
-const keepSlid = (kept: Kept, latest: Message[]): Kept => {
-  const shown = new Set(latest.map((item) => item.id));
-
-  return { latest, slid: [...kept.slid, ...kept.latest.filter((item) => !shown.has(item.id))] };
-};
-
-const joinMessages = (lists: Message[][]) => {
-  const seen = new Set<string>();
-
-  return lists
-    .flat()
-    .reverse()
-    .filter((item) => !seen.has(item.id) && Boolean(seen.add(item.id)))
-    .reverse();
-};
 
 /**
  * The snapshot with older messages before its own, a page more each time `show` runs. Older pages
@@ -39,7 +22,7 @@ export const useEarlierMessages = (snapshot: ConversationSnapshot) => {
   const [pages, setPages] = useState(0);
   // The first message when earlier ones were first asked for, so each opening reads its own pages.
   const [anchor, setAnchor] = useState<string>();
-  const [kept, setKept] = useState<Kept>({ latest: snapshot.messages, slid: [] });
+  const [kept, setKept] = useState<KeptMessages>({ latest: snapshot.messages, slid: [] });
 
   if (kept.latest !== snapshot.messages) {
     setKept(pages ? keepSlid(kept, snapshot.messages) : { latest: snapshot.messages, slid: [] });

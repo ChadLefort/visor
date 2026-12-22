@@ -5,23 +5,25 @@ import type { DockList } from '../dock/dock-list';
 import { keyName } from '../keys/key-name';
 import { usePaneKeys } from '../keys/keys';
 import { useChatStore } from '../screen/store';
-import type { ConversationView, openedAgent } from './conversation-view';
+import type { openedAgent } from './conversation-view';
 import { useRun } from './useRun';
 
 type ConversationKeysOptions = {
   ticket: Ticket;
-  view: ConversationView;
   opened: ReturnType<typeof openedAgent>;
+  asking: boolean;
   actions: ConversationActions;
   lists: readonly DockList[];
+  stop?: () => void;
 };
 
 export const useConversationKeys = ({
   ticket,
-  view,
   opened: { agent, beside },
+  asking,
   actions,
   lists,
+  stop,
 }: ConversationKeysOptions) => {
   const store = useChatStore();
   const run = useRun();
@@ -37,21 +39,23 @@ export const useConversationKeys = ({
   const interrupt = () => {
     const { diff, pane, drafts, draft, openDiff, closeAgent, editing, edit } = store.getState();
 
-    const typed = pane === 'composer' && drafts[draftKey];
+    const typed = pane === 'composer' && !asking && drafts[draftKey];
 
     if (diff) openDiff(undefined);
     else if (editing) edit();
-    else if (typed && (agent || !view.source.running)) draft(draftKey, '');
+    else if (typed && (agent || !stop)) draft(draftKey, '');
     else if (agent) closeAgent();
-    else if (view.source.running) run(actions.stop);
+    else if (stop) stop();
     else return false;
 
     return true;
   };
 
   const start = () => {
+    if (agent || store.getState().editing) return true;
+
     if (ticket.status === 'approval') run(() => actions.approve(ticket.stage));
-    else if (!agent) lists.find(({ button }) => button)?.button?.run();
+    else lists.find(({ button }) => button)?.button?.run();
 
     return true;
   };

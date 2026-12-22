@@ -1,3 +1,4 @@
+import { IMAGE_REFS_HEADERS } from '@visor/shared/images/attachments';
 import { ErrorSchema } from '@visor/shared/responses';
 import * as z from 'zod/mini';
 
@@ -67,7 +68,7 @@ export const createChatBackend = (signIn: SignIn) => {
 
   return {
     get: <T>(path: string, schema: z.core.$ZodType<T>, signal?: AbortSignal) =>
-      read(path, schema, { signal }),
+      read(path, schema, { signal, headers: IMAGE_REFS_HEADERS }),
     post: <T>(path: string, body: object, schema: z.core.$ZodType<T>) =>
       read(path, schema, {
         method: 'POST',

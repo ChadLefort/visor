@@ -17,7 +17,7 @@ type LeaderOptions = {
   store: ChatStore;
   layout: ChatLayout;
   lists?: () => void;
-  archive: () => void;
+  archive: { archived: boolean; toggle: () => void };
   leave: () => void;
 };
 
@@ -79,7 +79,13 @@ const chatItems = ({ store, layout, lists, archive }: LeaderOptions): LeaderItem
       run: () => focus('transcript'),
     },
     { key: 'z', label: 'Focus', icon: icons.search, color: 'secondary', run: toggleFocused },
-    { key: 'a', label: 'Archive', icon: icons.archive, color: 'muted', run: archive },
+    {
+      key: 'a',
+      label: archive.archived ? 'Unarchive' : 'Archive',
+      icon: icons.archive,
+      color: 'muted',
+      run: archive.toggle,
+    },
   ];
 };
 
@@ -104,6 +110,13 @@ export const leaderItems = (options: LeaderOptions): LeaderItem[] => {
       run: () => toggleSidebar(store, layout),
     },
     ...(key === undefined ? [] : chatItems(options)),
+    {
+      key: 'A',
+      label: 'Archived chats',
+      icon: icons.archive,
+      color: 'muted',
+      run: () => open('archived'),
+    },
     { key: 'm', label: 'Model', icon: icons.robot, color: 'purple', run: () => open('model') },
     { key: 't', label: 'Theme', icon: icons.palette, color: 'purple', run: () => open('theme') },
     { key: 'i', label: 'Write', icon: icons.pencil, color: 'success', run: write },

@@ -4,14 +4,7 @@ import { icons } from '@visor/cli-shared/theme/icons';
 import { Composer } from '../composer/Composer';
 import { draftKeyOf, useChat, useChatStore } from '../screen/store';
 import type { ChatLayout } from '../window/layout';
-
-export type Editor = {
-  label: string;
-  tip: string;
-  placeholder: string;
-  blank?: boolean;
-  save: (text: string) => boolean;
-};
+import type { Editor } from './editor';
 
 const NOTHING = { commands: [] };
 

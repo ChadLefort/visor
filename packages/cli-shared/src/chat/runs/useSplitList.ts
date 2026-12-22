@@ -68,6 +68,7 @@ export const useSplitList = (split: SplitDraft, width: number): DockList | undef
     note: chat
       ? 'This chat stays a chat. Each run stops where its line says and reports back here.'
       : undefined,
+    problem: split.problem,
     button: { label: start, run: begin },
     ask: 'Start the runs, or say what to change...',
     open: true,

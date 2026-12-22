@@ -1,13 +1,11 @@
-import { useApp } from '@visor/cli-shared/app/context';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import type { Dashboard } from '@visor/shared/home/dashboard';
-import * as z from 'zod/mini';
 
 import type { Connection } from '../backend/live';
 import { ConversationScreen } from '../conversation/ConversationScreen';
-import { useRun } from '../conversation/useRun';
 import { leaderItems } from '../keys/leader';
 import { useChatKeys } from '../keys/useChatKeys';
+import { ArchivedChats } from '../palette/ArchivedChats';
 import { LeaderMenu } from '../palette/LeaderMenu';
 import { Palette } from '../palette/Palette';
 import { ThemeList } from '../palette/ThemeList';
@@ -19,6 +17,7 @@ import { ChatTitle } from '../window/ChatTitle';
 import { SidePanel } from '../window/SidePanel';
 import { useChatLayout } from '../window/useChatLayout';
 import { useChat, useChatStore } from './store';
+import { useArchive } from './useArchive';
 import { useLists } from './useLists';
 import { useSeen } from './useSeen';
 
@@ -31,9 +30,7 @@ type ChatScreenProps = {
 
 export const ChatScreen = ({ dashboard, connection, place, leave }: ChatScreenProps) => {
   const hex = useHex();
-  const { chats } = useApp();
   const store = useChatStore();
-  const run = useRun();
   const layout = useChatLayout();
   const key = useChat((state) => state.key);
   const overlay = useChat((state) => state.overlay);
@@ -47,14 +44,7 @@ export const ChatScreen = ({ dashboard, connection, place, leave }: ChatScreenPr
 
   useSeen(here);
 
-  const archive = () => {
-    if (!key) return;
-
-    run(async () => {
-      await chats.post('/api/conversations/archive', { key, archived: true }, z.unknown());
-      store.getState().newChat();
-    });
-  };
+  const archive = useArchive(key);
 
   const leader = leaderItems({
     store,
@@ -98,6 +88,7 @@ export const ChatScreen = ({ dashboard, connection, place, leave }: ChatScreenPr
       {choosing && <LeaderMenu items={leader} />}
       {overlay === 'palette' && <Palette groups={groups} commands={leader} />}
       {overlay === 'needs-you' && <Palette groups={waiting} />}
+      {overlay === 'archived' && <ArchivedChats />}
       {overlay === 'theme' && <ThemeList />}
     </box>
   );

@@ -5,12 +5,15 @@ import type { Hint } from '../window/Hints';
 
 export type DockCell = { text: string; color?: CliColor; bold?: boolean; lit?: boolean };
 
+export type DockAction = { label: string; color?: CliColor; run: () => void };
+
 export type DockRow = {
   id: string;
   mark?: ReactNode;
   cells: readonly DockCell[];
   end?: readonly DockCell[];
   about?: DockCell;
+  buttons?: readonly DockAction[];
   tips?: readonly Hint[];
   open?: () => void;
   keys?: Readonly<Record<string, () => void>>;
@@ -20,7 +23,7 @@ export type DockHeading = { heading: string; detail: string };
 
 export type DockList = {
   id: string;
-  title: string;
+  title?: string;
   detail?: string;
   alert?: string;
   icon?: string;

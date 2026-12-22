@@ -10,7 +10,7 @@ export type HintOptions = {
   asking: boolean;
   agent?: StageAgentProgress;
   tips: readonly Hint[];
-  stop: () => void;
+  stop?: () => void;
 };
 
 const leaderHint = ({ setLeader }: ChatState): Hint => ({
@@ -89,7 +89,9 @@ const composerHints = (state: ChatState, asking: boolean): Hint[] => {
     { key: 'ctrl+k', label: 'Conversation', run: talk },
     { key: 'ctrl+d', label: 'Details' },
     { key: 'ctrl+p', label: 'Go to', run: () => state.open('palette') },
-    { key: '/', label: 'Commands', run: () => state.draft(state.key ?? '', '/') },
+    ...(state.drafts[state.key ?? '']
+      ? []
+      : [{ key: '/', label: 'Commands', run: () => state.draft(state.key ?? '', '/') }]),
     { key: 'esc', label: 'Vim keys', run: () => state.setMode('normal') },
   ];
 };
@@ -114,7 +116,7 @@ const paneHints = ({ state, asking, agent, tips }: PaneHintsOptions): Hint[] => 
     move,
     { key: 'H/L', label: 'Tabs' },
     enter,
-    { key: 'space d', label: 'Hide', run: () => state.showDetails(false) },
+    { key: 'ctrl+d', label: 'Hide', run: () => state.showDetails(false) },
     writeHint(state),
   ];
 };
@@ -128,5 +130,5 @@ export const conversationHints = (options: HintOptions): Hint[] => {
 
   const hints = paneHints(options);
 
-  return running && !agent ? [{ key: 'ctrl+c', label: 'Stop', run: stop }, ...hints] : hints;
+  return stop && !agent ? [{ key: 'ctrl+c', label: 'Stop', run: stop }, ...hints] : hints;
 };

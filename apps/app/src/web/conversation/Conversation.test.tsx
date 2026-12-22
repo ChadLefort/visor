@@ -104,6 +104,17 @@ it('opens a command to its directory and full text, and other tools to labelled 
   expect(fields).toContain('<dt>since</dt><dd>24h</dd>');
 });
 
+it('shows a file that was read as code, never as Markdown', () => {
+  const html = renderToStaticMarkup(
+    <ToolOutput
+      presentation={toolPresentation('read', '{"path":"src/login.py"}', '# where login goes')}
+    />,
+  );
+
+  expect(html).toContain('# where login goes');
+  expect(html).not.toContain('<h1>');
+});
+
 it('shows compact skill metadata and Markdown without exposing raw output', () => {
   const output =
     '---\nname: jira\ndescription: Read and update Jira issues safely.\n---\n# Jira instructions\n\n**Read the issue first.**';

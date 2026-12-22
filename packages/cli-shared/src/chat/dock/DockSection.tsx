@@ -24,6 +24,22 @@ export const DockButton = ({ label, keyed, onPress }: DockButtonProps) => {
   );
 };
 
+export const DockFrame = ({ children }: { children: ReactNode }) => {
+  const hex = useHex();
+
+  return (
+    <box
+      flexDirection="column"
+      flexShrink={0}
+      border={['top']}
+      borderColor={hex.border}
+      paddingX={1}
+    >
+      {children}
+    </box>
+  );
+};
+
 type DockSectionProps = {
   title: string;
   detail?: string;
@@ -50,13 +66,7 @@ export const DockSection = ({
   const hex = useHex();
 
   return (
-    <box
-      flexDirection="column"
-      flexShrink={0}
-      border={['top']}
-      borderColor={hex.border}
-      paddingX={1}
-    >
+    <DockFrame>
       <box flexDirection="row" justifyContent="space-between" gap={2} onMouseUp={press(onToggle)}>
         <Line fg={hex[tone]}>
           <span fg={hex.blue}>{open ? '▾ ' : '▸ '}</span>
@@ -72,6 +82,6 @@ export const DockSection = ({
         {button}
       </box>
       {open && children}
-    </box>
+    </DockFrame>
   );
 };

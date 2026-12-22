@@ -26,8 +26,8 @@ export const conversationActions = (backend: ChatBackend, key: string) => {
   const requestId = () => crypto.randomUUID();
 
   return {
-    send: (content: string, fileMentions: FileMention[] = []) =>
-      post('messages', { content, fileMentions, readMentions: true, requestId: requestId() }),
+    send: (content: string, fileMentions: FileMention[] = [], id = requestId()) =>
+      post('messages', { content, fileMentions, readMentions: true, requestId: id }),
     aside: (content: string, folder?: string) =>
       startChat(backend, { content, folder, mode: 'folder', sideOf: key, readMentions: true }),
     steer: (agent: string, content: string) =>
@@ -43,6 +43,7 @@ export const conversationActions = (backend: ChatBackend, key: string) => {
     settings: (settings: AgentSettings) => post('settings', settings),
     permission: (id: string, optionId?: string) => post('permission', { id, optionId }),
     sendNow: (id: string) => post('send-now', { id }),
+    sendAllNow: (ids: string[]) => post('send-all-now', { ids }),
     saveSplit: (lines: SplitLine[]) => post('split', { lines }),
     startSplit: (lines: SplitLine[]) => post('split/start', { lines }),
     combineRuns: (input: CombineRuns) => post('split/combine', input),

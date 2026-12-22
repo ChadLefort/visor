@@ -11,6 +11,7 @@ import { useRunList } from '../runs/useRunList';
 import type { SplitDraft } from '../runs/useSplit';
 import { useSplitList } from '../runs/useSplitList';
 import type { ConversationView } from './conversation-view';
+import { useQueueList } from './useQueueList';
 
 type DockListsOptions = {
   snapshot: ConversationSnapshot;
@@ -31,7 +32,7 @@ export const useDockLists = ({
 }: DockListsOptions) => {
   const { members: agents } = view;
   const run = snapshot.council?.runs.at(-1);
-  const { branch } = snapshot.ticket;
+  const { key, branch } = snapshot.ticket;
 
   const lists: (DockList | undefined)[] = [
     useSplitList(split, width),
@@ -40,6 +41,7 @@ export const useDockLists = ({
     useLandingList({ run, agents, branch, actions }),
     useCouncilPanel({ run, agents, colorOf: council.colorOf, actions }),
     useAgentList(view.agents, width),
+    useQueueList(key, snapshot.pending, actions, width),
   ];
 
   return lists.filter((list) => list !== undefined);

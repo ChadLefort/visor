@@ -31,10 +31,7 @@ export const useProposalDraft = <Edit extends object>({
 
   if (settled) setDraft(undefined);
 
-  const onError = (error: Error) => {
-    setDraft(undefined);
-    toast(errorMessage(error), 'error');
-  };
+  const onError = (error: Error) => toast(errorMessage(error), 'error');
 
   const saving = useMutation({ mutationFn: save, scope: { id }, onError });
   const starting = useMutation({ mutationFn: start, scope: { id }, onError });
@@ -58,5 +55,7 @@ export const useProposalDraft = <Edit extends object>({
     if (!starting.isPending) starting.mutate(edit);
   };
 
-  return { edit, change, begin };
+  const problem = own && saving.error ? `Not saved. ${errorMessage(saving.error)}` : undefined;
+
+  return { edit, change, begin, problem };
 };

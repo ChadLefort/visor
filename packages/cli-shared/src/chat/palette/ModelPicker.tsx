@@ -1,4 +1,6 @@
+import { useApp } from '@visor/cli-shared/app/context';
 import { useHex } from '@visor/cli-shared/theme/colors';
+import { markFor } from '@visor/shared/models/model-availability';
 import type { ModelOption } from '@visor/shared/models/model-options';
 import {
   contextWindowLabel,
@@ -6,8 +8,11 @@ import {
   filterModels,
   modelSections,
 } from '@visor/shared/models/model-picker';
+import * as z from 'zod/mini';
 
+import { useDashboardPart } from '../backend/live';
 import { modelMark } from '../composer/conversation-parts';
+import { useRun } from '../conversation/useRun';
 import { Picker } from './Picker';
 import type { PickerItem } from './Picker';
 import { useModelCatalog } from './useModelCatalog';
@@ -27,24 +32,52 @@ const ModelMark = ({ provider }: { provider: string }) => {
   return <span fg={color}>{text}</span>;
 };
 
+const useRefusals = () => {
+  const { chats } = useApp();
+  const run = useRun();
+  const marks = useDashboardPart(({ modelAvailability }) => modelAvailability?.marks);
+
+  const refusal = ({ provider, id }: ModelOption) => {
+    const mark = markFor(marks, { provider, modelId: id });
+
+    return mark?.kind === 'refused' ? mark.reason : undefined;
+  };
+
+  const retry = ({ provider, id }: ModelOption, then: () => void) =>
+    run(async () => {
+      await chats.post('/api/models/retry', { provider, modelId: id }, z.unknown());
+      then();
+    });
+
+  return { refusal, retry };
+};
+
 export const ModelPicker = ({ about, catalog, used, first, onPick, onLeave }: ModelPickerProps) => {
   const { data, error } = useModelCatalog(catalog);
+  const { refusal, retry } = useRefusals();
   const favorites = data?.preferences?.favorites ?? [];
   const sections = modelSections(filterModels(data?.models ?? [], favorites, ''), favorites);
 
   const items = sections.flatMap(({ title, models }) =>
-    models.map((model) => ({
-      id: favoriteKey(model),
-      label: model.name,
-      detail: [title !== model.provider && model.provider, contextWindowLabel(model.contextWindow)]
-        .filter(Boolean)
-        .join('  '),
-      group: title,
-      mark: <ModelMark provider={model.provider} />,
-      current: favoriteKey(model) === used,
-      also: `${model.id} ${model.provider}`,
-      run: () => onPick(model),
-    })),
+    models.map((model) => {
+      const refused = refusal(model);
+
+      return {
+        id: favoriteKey(model),
+        label: model.name,
+        detail: [
+          title !== model.provider && model.provider,
+          refused ? 'Unavailable' : contextWindowLabel(model.contextWindow),
+        ]
+          .filter(Boolean)
+          .join('  '),
+        group: title,
+        mark: <ModelMark provider={model.provider} />,
+        current: favoriteKey(model) === used,
+        also: `${model.id} ${model.provider}`,
+        run: () => (refused ? retry(model, () => onPick(model)) : onPick(model)),
+      };
+    }),
   );
 
   return (

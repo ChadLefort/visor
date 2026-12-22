@@ -12,7 +12,6 @@ import { useMentionSources } from '../suggestions/useMentionSources';
 import type { ChatLayout } from '../window/layout';
 import { Asking } from './Asking';
 import type { ConversationView } from './conversation-view';
-import { useRun } from './useRun';
 import { useSend } from './useSend';
 import { useStatusParts } from './useStatusParts';
 
@@ -23,6 +22,7 @@ type ComposingProps = {
   actions: ConversationActions;
   layout: ChatLayout;
   ask?: string;
+  stop?: () => void;
   leave: () => void;
 };
 
@@ -47,10 +47,10 @@ export const Composing = ({
   actions,
   layout,
   ask,
+  stop,
   leave,
 }: ComposingProps) => {
   const store = useChatStore();
-  const run = useRun();
   const { permission, ticket } = snapshot;
   const { running } = view.source;
   const draftKey = draftKeyOf({ key: ticket.key, agent: agent?.id });
@@ -70,7 +70,14 @@ export const Composing = ({
   if (!agent && (permission || view.question)) {
     const { question } = view;
 
-    return <Asking {...{ permission, question, actions, tall: layout.tall, onUp: up }} />;
+    return (
+      <Asking
+        {...{ permission, question, actions }}
+        drafting={draft.trim() !== ''}
+        tall={layout.tall}
+        onUp={up}
+      />
+    );
   }
 
   return (
@@ -96,7 +103,7 @@ export const Composing = ({
         onSend={send}
         onEscape={() => {
           if (agent) store.getState().closeAgent();
-          else if (running) run(actions.stop);
+          else stop?.();
         }}
         onUp={up}
       />

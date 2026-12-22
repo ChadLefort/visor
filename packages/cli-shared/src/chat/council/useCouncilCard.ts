@@ -150,6 +150,7 @@ export const useCouncilCard = (
     detail: MODE_LABELS[lineup.mode],
     icon: icons.robot,
     tone: 'warn',
+    problem: council.problem,
     button: { label: startLabel(lineup), run: start },
     ask: 'Start the council, or say what to change...',
     long: true,

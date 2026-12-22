@@ -36,6 +36,7 @@ const hexOf = (color: RGBA) =>
 export const openChat = async (
   snapshot: ConversationSnapshot,
   answers?: Record<string, unknown>,
+  dashboard = dashboardFixture(),
 ) => {
   const backend = fixtureBackend(answers);
   const path = conversationPath(chatTicket.key);
@@ -43,7 +44,7 @@ export const openChat = async (
   const show = (next: ConversationSnapshot) =>
     backend.show(`${conversationPath(next.ticket.key)}/events`, next);
 
-  backend.show('/api/events', dashboardFixture());
+  backend.show('/api/events', dashboard);
   show(snapshot);
 
   let setup!: Awaited<ReturnType<typeof testRender>>;
@@ -105,6 +106,7 @@ export const openChat = async (
 
   return {
     show,
+    frame: drawn,
     sees,
     seesIn: (color: string, text: string) =>
       until(() =>
@@ -118,7 +120,19 @@ export const openChat = async (
     sent: (action: string) =>
       until(() => backend.sent.find((entry) => entry.path === `${path}/${action}`)?.body),
     wasSent: (action: string) => backend.sent.some((entry) => entry.path === `${path}/${action}`),
-    press: (key: string, modifiers?: { ctrl?: boolean; meta?: boolean }) =>
+    posted: (route: string) =>
+      until(() => backend.sent.find((entry) => entry.path === route)?.body),
+    lastPosted: (route: string) => backend.sent.findLast((entry) => entry.path === route)?.body,
+    sentAll: (action: string, count: number) =>
+      until(() => {
+        const all = backend.sent.filter((entry) => entry.path === `${path}/${action}`);
+
+        return all.length >= count && all.map(({ body }) => body);
+      }),
+    refuse: (action: string, error: string) => backend.refuse(`${path}/${action}`, error),
+    allow: (action: string) => backend.allow(`${path}/${action}`),
+    rowOf: async (text: string) => (await find(text)).row,
+    press: (key: string, modifiers?: { ctrl?: boolean; meta?: boolean; shift?: boolean }) =>
       act(async () => setup.mockInput.pressKey(key, modifiers)),
     type: (text: string) => act(async () => setup.mockInput.typeText(text)),
     enter: () => act(async () => setup.mockInput.pressEnter()),

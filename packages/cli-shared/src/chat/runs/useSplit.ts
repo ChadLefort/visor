@@ -7,7 +7,8 @@ import { addLine, changeLine, linesProblem } from '@visor/shared/workflow/split-
 import { useModelNames } from '../agents/useAgentModel';
 import type { ConversationActions } from '../backend/actions';
 import { useProjects } from '../backend/live';
-import type { Editor } from '../conversation/Editing';
+import { GONE_EDITOR } from '../conversation/editor';
+import type { Editor } from '../conversation/editor';
 import { useProposalDraft } from '../dock/useProposalDraft';
 import { useChat } from '../screen/store';
 import { partFrom, partPlan } from './part-plan';
@@ -22,7 +23,7 @@ export const partRow = (id: string) => `part:${id}`;
 const useParts = ({ ticket, split, agent }: ConversationSnapshot, actions: ConversationActions) => {
   const proposed = split?.proposal?.lines ?? [];
 
-  const { edit, change, begin } = useProposalDraft({
+  const { edit, change, begin, problem } = useProposalDraft({
     id: `split-${ticket.key}`,
     proposed,
     signature,
@@ -35,6 +36,7 @@ const useParts = ({ ticket, split, agent }: ConversationSnapshot, actions: Conve
     lines: proposed.length ? edit : proposed,
     change,
     begin,
+    problem,
     chat: split?.mode === 'chat',
     started: split?.runs ?? [],
     home: ticket.repository,
@@ -79,6 +81,8 @@ export const useSplit = (snapshot: ConversationSnapshot, actions: ConversationAc
   const editor = (id?: string): Editor => {
     const at = lines.findIndex((line) => line.id === id);
     const taken = started.map(({ line }) => line);
+
+    if (!lines.length || (id && at < 0)) return GONE_EDITOR;
 
     return {
       label: at < 0 ? 'New part' : `Part ${at + 1} of ${lines.length}`,

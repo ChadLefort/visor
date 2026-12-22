@@ -45,7 +45,7 @@ The terminal UI inherits your Visor theme (including custom themes) or defaults 
 
 ## Chat
 
-`visor chat` opens Visor's chats in your terminal, for the project of the folder you're in. They're the same chats the app shows. Start one here and finish it there, or leave both open and watch the same reply arrive. Visor has to be running on this computer.
+`visor chat` opens Visor's chats in your terminal, for the project of the folder you're in. They're the same chats the app shows. Start one here and finish it there, or leave both open and watch the same reply arrive. Visor has to be running on this computer and signs you in with its [device sign-in](/docs/install/signing-in/#device-sign-in), like the desktop app.
 
 ```sh
 visor chat                      # a new chat in this project
@@ -59,26 +59,30 @@ The window has the conversation in the middle, your chats on the left and the de
 
 - **Message box.** Markdown and `!` commands are colored as you type, and `Shift-Enter` carries on a list, checkbox or quote. `@` names a file, a linked Visor, a subagent, a model, a workflow or a council. `/skill:` runs a skill, and `/btw` asks a side question in a chat of its own.
 - **Tool calls.** Each one is a line. Press `Enter` or click it to see what it ran and what came back, with commands, files and output in color. `O` opens or closes all of them.
+- **Older messages.** They load as you scroll up, and `g` goes to the top of what's loaded.
+- **Waiting messages.** What you send during a reply waits above the message box. `Enter` sends one now, `x` takes it back and `a` sends them all, or use the buttons. Take back a message with images in the app.
 - **Details.** `Ctrl-D` shows or hides the panel. `H` and `L` switch between Details, Changes and History, and `Enter` on a changed file opens its diff.
 - **Status line.** Click the model or thinking level to change it. Click the context or an account limit to see what fills the context and when each limit resets.
 - **Subagents.** They're listed above the message box while they work. Open one to read its conversation, steer it, or resume it once it's done.
 - **Runs.** A [split](/docs/using/orchestration/#the-split-card) is listed above the message box until you start it. `Enter` changes a part, `a` adds one, `x` removes one, and `Ctrl-Y` or the button starts them. After that the list shows how far each run is. Open one to go to its chat, or press `m` to move it to another instance and `x` to stop it. In a chat, `c` carries a run on and `b` combines finished runs into one stack.
 - **Councils.** A [council](/docs/using/councils/) is listed there too, with its request, workers and reviewers to change before you press `Ctrl-Y`. Open a member to read what it's doing. In the report, `Enter` ticks a finding and `f` puts the ticked ones in the message box for you to send, or all of them when none is ticked. When a council makes changes, pick what lands on your branch and press `Ctrl-Y`.
 - **Stages.** When a stage waits for your approval, `Ctrl-Y` or the button starts it. `Enter` never does.
-- **Questions.** Choices replace the message box. Pick one by number, or write your own answer.
+- **Questions.** Choices replace the message box. Pick one by number, or write your own answer. If one comes up while you're typing, nothing is picked until you press `↓`, and your message comes back afterwards.
+- **Archive.** `Space a` archives the chat. `Space A` lists your archived chats, and `Space a` in one of them brings it back.
+- **Unavailable models.** When a provider refuses a model, the chat says why. Pick another one, or pick it again to retry it.
 
-| Key                          | What it does                                    |
-| ---------------------------- | ----------------------------------------------- |
-| `Enter`, `Shift-Enter`       | Send, or add a line                             |
-| `/`, `@`, `!`                | Commands, mentions, run a shell command         |
-| `Alt-S`                      | Set the message aside, or bring it back         |
-| `Tab`                        | Put a suggested reply in the message box        |
-| `Ctrl-C`                     | Clear the message, stop the reply, or leave     |
-| `Ctrl-P`                     | Search chats and commands                       |
-| `Ctrl-H`, `J`, `K`, `L`      | Move between the panels                         |
-| `Ctrl-E`, `Ctrl-D`, `Ctrl-G` | Chats, details, changes                         |
-| `Esc`                        | Vim keys in the message box, `i` to write again |
-| `Space`                      | Every other key, outside the message box        |
+| Key                          | What it does                                           |
+| ---------------------------- | ------------------------------------------------------ |
+| `Enter`, `Shift-Enter`       | Send, or add a line                                    |
+| `/`, `@`, `!`                | Commands, mentions, run a shell command                |
+| `Alt-S`                      | Set the message aside, or bring it back                |
+| `Tab`                        | Put a suggested reply in the message box               |
+| `Ctrl-C`                     | Stop the reply or command, clear the message, or leave |
+| `Ctrl-P`                     | Search chats and commands                              |
+| `Ctrl-H`, `J`, `K`, `L`      | Move between the panels                                |
+| `Ctrl-E`, `Ctrl-D`, `Ctrl-G` | Chats, details, changes                                |
+| `Esc`                        | Vim keys in the message box, `i` to write again        |
+| `Space`                      | Every other key, outside the message box               |
 
 Leaving doesn't stop anything. Your chats keep running in Visor, and `visor chat --continue` picks up the last one. Images and dictation need the app.
 

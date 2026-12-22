@@ -91,7 +91,33 @@ test('refuses an answer of another shape', async () => {
   await expect(started.chats.get('/api/models', Named)).rejects.toThrow('cannot read');
 });
 
-test('opens a stream again once it ends, or brings something it cannot use', async () => {
+test('opens a stream again after something it cannot use', async () => {
+  const started = backend();
+  const path = '/api/tickets/chat-1/events';
+  const again = started.reopened(path);
+  const seen: string[] = [];
+
+  cleanups.push(
+    started.chats.follow(path, {
+      onOpen: () => {},
+      onEvent: (event) => {
+        seen.push(event);
+
+        return seen.length > 1;
+      },
+      onDrop: () => {},
+    }),
+  );
+  started.show(path, 'first');
+  await again;
+
+  const twice = started.reopened(path);
+
+  await twice;
+  expect(seen).toHaveLength(1);
+});
+
+test('opens a stream again once it ends', async () => {
   const started = backend();
   const path = '/api/tickets/chat-1/events';
 

@@ -282,6 +282,7 @@
     "./tools/tool-output": "./src/tools/tool-output.ts",
     "./tools/tool-summary": "./src/tools/tool-summary.ts",
     "./transcript/conversation-messages": "./src/transcript/conversation-messages.ts",
+    "./transcript/earlier-messages": "./src/transcript/earlier-messages.ts",
     "./transcript/plain-text": "./src/transcript/plain-text.ts",
     "./transcript/tool-batches": "./src/transcript/tool-batches.ts",
     "./transcript/tool-presentation": "./src/transcript/tool-presentation.ts",

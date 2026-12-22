@@ -1,6 +1,6 @@
 import type { CliColor, CliColors } from '@visor/cli-shared/theme/colors';
 
-const ESCAPE = /\p{Control}\[([0-9;]*)m/gu;
+const COLORS = /\p{Control}\[([0-9;]*)m/gu;
 
 const NORMAL: CliColor[] = ['muted', 'error', 'success', 'warn', 'blue', 'purple', 'info', 'text'];
 
@@ -78,14 +78,20 @@ export const terminalSpans = (text: string, hex: CliColors): TerminalSpan[] => {
   let look: TerminalLook = {};
   let at = 0;
 
-  for (const found of text.matchAll(ESCAPE)) {
-    if (found.index > at) spans.push({ ...look, text: text.slice(at, found.index) });
+  const add = (from: string) => {
+    const shown = Bun.stripANSI(from);
+
+    if (shown) spans.push({ ...look, text: shown });
+  };
+
+  for (const found of text.matchAll(COLORS)) {
+    add(text.slice(at, found.index));
 
     look = turned(hex, look, (found[1] || '0').split(';').map(Number));
     at = found.index + found[0].length;
   }
 
-  if (at < text.length) spans.push({ ...look, text: text.slice(at) });
+  add(text.slice(at));
 
   return spans;
 };

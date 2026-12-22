@@ -1,52 +1,54 @@
 import { PERMISSION_DECLINE } from '@visor/shared/agents/agent-access';
-import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
+import type { PermissionRequest } from '@visor/shared/agents/agent-access';
+import type { OpenQuestion } from '@visor/shared/agents/ask-question';
+import { useState } from 'react';
 
 import type { ConversationActions } from '../backend/actions';
 import { QuestionPicker } from '../composer/QuestionPicker';
-import type { ConversationView } from './conversation-view';
-import { useRun } from './useRun';
 
 type AskingProps = {
-  permission?: ConversationSnapshot['permission'];
-  question?: ConversationView['question'];
+  permission?: PermissionRequest;
+  question?: OpenQuestion;
   actions: ConversationActions;
+  drafting: boolean;
   tall: boolean;
   onUp: () => void;
 };
 
-export const Asking = ({ permission, question, actions, tall, onUp }: AskingProps) => {
-  const run = useRun();
+type QuestionProps = Omit<AskingProps, 'permission' | 'question'> & { question: OpenQuestion };
 
-  if (permission) {
-    const { id, title, options } = permission;
-
-    return (
-      <QuestionPicker
-        key={id}
-        question={title}
-        choices={[...options, { label: PERMISSION_DECLINE }]}
-        open={false}
-        tall={tall}
-        onPick={(_choice, index) => run(() => actions.permission(id, options[index]?.id))}
-        onWrite={() => {}}
-        onUp={onUp}
-      />
-    );
-  }
+const Question = ({ question: asked, actions, ...props }: QuestionProps) => {
+  const { question, command, options } = asked;
+  const [requestId] = useState(() => crypto.randomUUID());
+  const send = (answer: string) => actions.send(answer, [], requestId);
 
   return (
-    question && (
-      <QuestionPicker
-        key={question.id}
-        question={question.question}
-        command={question.command}
-        choices={question.options}
-        open
-        tall={tall}
-        onPick={({ label }) => run(() => actions.send(label))}
-        onWrite={(answer) => run(() => actions.send(answer))}
-        onUp={onUp}
-      />
-    )
+    <QuestionPicker
+      {...props}
+      question={question}
+      command={command}
+      choices={options}
+      open
+      onPick={({ label }) => send(label)}
+      onWrite={send}
+    />
+  );
+};
+
+export const Asking = ({ permission, question, ...props }: AskingProps) => {
+  if (!permission) return question && <Question key={question.id} question={question} {...props} />;
+
+  const { id, title, options } = permission;
+  const { actions, ...rest } = props;
+
+  return (
+    <QuestionPicker
+      key={id}
+      {...rest}
+      question={title}
+      choices={[...options, { label: PERMISSION_DECLINE }]}
+      open={false}
+      onPick={(_choice, index) => actions.permission(id, options[index]?.id)}
+    />
   );
 };

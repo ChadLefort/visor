@@ -27,6 +27,12 @@ test('reads indexed and exact colors, and skips backgrounds without losing what 
   expect(read('\u001b[48;5;31;3mc')).toEqual([{ text: 'c', italic: true }]);
 });
 
+test('leaves out links, titles and cursor moves', () => {
+  expect(read('\u001b]8;;https://visor.test\u0007docs\u001b]8;;\u0007 \u001b[2Kdone')).toEqual([
+    { text: 'docs done' },
+  ]);
+});
+
 test('keeps a color going over a line break', () => {
   expect(read('\u001b[33mone\ntwo')).toEqual([{ text: 'one\ntwo', color: hex.warn }]);
 });

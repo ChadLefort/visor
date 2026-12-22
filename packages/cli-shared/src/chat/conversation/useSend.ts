@@ -33,40 +33,45 @@ export const useSend = ({ snapshot, agent, actions, draftKey, leave }: SendOptio
   const skills = useSkills(slashing);
   const catalog = useModelCatalog(`${conversationPath(snapshot.ticket.key)}/models`, slashing).data;
 
-  const commands = agent
-    ? []
-    : chatCommands({
-        snapshot,
-        actions,
-        store,
-        run,
-        say: (message) => toast(message, 'info'),
-        copy: (text) => {
-          copyText(renderer, text);
-          toast('Copied the last reply.');
-        },
-        quit: leave,
-        skills,
-        models: catalog?.models ?? [],
-      });
+  const commandsWith = (attempt: (action: () => Promise<unknown>) => void) =>
+    agent
+      ? []
+      : chatCommands({
+          snapshot,
+          actions,
+          store,
+          run: attempt,
+          say: (message) => toast(message, 'info'),
+          copy: (text) => {
+            copyText(renderer, text);
+            toast('Copied the last reply.');
+          },
+          quit: leave,
+          skills,
+          models: catalog?.models ?? [],
+        });
 
   const send = (text: string, files: FileMention[] = []) => {
-    const deliver = (action: () => Promise<unknown>) =>
-      run(
-        async () => {
-          await action();
-          store.getState().unstash(draftKey);
-        },
-        () => {
-          const { drafts, draft } = store.getState();
+    const giveBack = () => {
+      const { drafts, draft, attach } = store.getState();
 
-          if (!drafts[draftKey]) draft(draftKey, text);
-        },
-      );
+      draft(draftKey, [text, drafts[draftKey]].filter(Boolean).join('\n\n'));
+
+      for (const file of files) attach(draftKey, file);
+    };
+
+    const deliver = (action: () => Promise<unknown>) =>
+      run(async () => {
+        await action();
+        store.getState().unstash(draftKey);
+      }, giveBack);
 
     if (agent) return deliver(() => actions.steer(agent.id, text));
 
-    const typed = parseCommand(commands, text);
+    const typed = parseCommand(
+      commandsWith((action) => run(action, giveBack)),
+      text,
+    );
 
     if (typed) return typed.command.run(typed.argument);
 
@@ -77,5 +82,5 @@ export const useSend = ({ snapshot, agent, actions, draftKey, leave }: SendOptio
     deliver(() => actions.send(text, files));
   };
 
-  return { commands, send };
+  return { commands: commandsWith(run), send };
 };

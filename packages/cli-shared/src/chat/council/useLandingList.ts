@@ -10,13 +10,27 @@ import { useRun } from '../conversation/useRun';
 import type { DockList } from '../dock/dock-list';
 import { useChat } from '../screen/store';
 
-type Landing = { id: string; label: string; about: string; pick: ApplyCouncil; agent?: string };
+type Landing = {
+  id: string;
+  label: string;
+  apply: string;
+  about: string;
+  pick: ApplyCouncil;
+  agent?: string;
+};
 
 const landingsOf = (run: CouncilRun): Landing[] => [
-  { id: 'land:plan', label: CHOICE_LABELS.plan, about: '', pick: { choice: 'plan' } },
+  {
+    id: 'land:plan',
+    label: CHOICE_LABELS.plan,
+    apply: 'Apply the plan',
+    about: '',
+    pick: { choice: 'plan' },
+  },
   ...changedWorkers(run).map((worker) => ({
     id: `land:${worker.number}`,
     label: `${memberTitle(worker)} as it is`,
+    apply: `Apply ${memberTitle(worker)}`,
     about: worker.diff ? `+${worker.diff.added} -${worker.diff.removed}` : '',
     pick: { choice: 'worker' as const, worker: worker.number },
     agent: worker.agent,
@@ -24,6 +38,7 @@ const landingsOf = (run: CouncilRun): Landing[] => [
   {
     id: 'land:none',
     label: CHOICE_LABELS.none,
+    apply: 'Apply none',
     about: 'Leaves your branch alone',
     pick: { choice: 'none' },
   },
@@ -44,12 +59,13 @@ export const useLandingList = ({
 }: LandingOptions): DockList | undefined => {
   const attempt = useRun();
   const openAgent = useChat((state) => state.openAgent);
-  const [chosen, setChosen] = useState<string>();
+  const [chosen, setChosen] = useState<{ run: string; id: string }>();
 
   if (run?.phase !== 'decide') return undefined;
 
   const landings = landingsOf(run);
-  const picked = landings.find(({ id }) => id === chosen) ?? landings[0];
+  const own = chosen?.run === run.id ? chosen.id : undefined;
+  const picked = landings.find(({ id }) => id === own) ?? landings[0];
   const busy = run.decision?.state === 'running';
 
   const apply = () => {
@@ -62,9 +78,7 @@ export const useLandingList = ({
     icon: icons.robot,
     tone: 'blue',
     problem: run.decision?.state === 'failed' ? run.decision.error : undefined,
-    button: busy
-      ? undefined
-      : { label: picked?.pick.choice === 'none' ? 'Apply none' : 'Apply', run: apply },
+    button: busy || !picked ? undefined : { label: picked.apply, run: apply },
     ask: 'Pick what to apply, or say what to change...',
     open: true,
     tips: [
@@ -82,7 +96,7 @@ export const useLandingList = ({
           { text: `${on ? '●' : '○'}  ${label}`, color: on ? 'primary' : 'text', lit: true },
           { text: about },
         ],
-        open: () => setChosen(id),
+        open: () => setChosen({ run: run.id, id }),
         keys: worker ? { d: () => openAgent(worker.id) } : undefined,
       };
     }),

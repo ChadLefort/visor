@@ -20,19 +20,22 @@ type Stream = {
 
 type Sent = { path: string; body: unknown };
 
-const eventStream = (opened: (stream: Stream) => void) => {
+const eventStream = (opened: (stream: Stream) => () => void) => {
   const encoder = new TextEncoder();
+  let closed = () => {};
 
   return new Response(
     new ReadableStream<Uint8Array>({
-      start: (controller) =>
-        opened({
+      start: (controller) => {
+        closed = opened({
           send: (event, data) =>
             controller.enqueue(
               encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`),
             ),
           end: () => controller.close(),
-        }),
+        });
+      },
+      cancel: () => closed(),
     }),
     { headers: { 'Content-Type': 'text/event-stream' } },
   );
@@ -40,6 +43,7 @@ const eventStream = (opened: (stream: Stream) => void) => {
 
 export const fixtureBackend = (given: Record<string, unknown> = {}) => {
   const answers: Record<string, unknown> = { '/api/code/highlight': PLAIN_CODE, ...given };
+  const refusals = new Map<string, string>();
   const claims = new Set<string>();
   const sent: Sent[] = [];
   const values = new Map<string, unknown>();
@@ -63,6 +67,10 @@ export const fixtureBackend = (given: Record<string, unknown> = {}) => {
     for (const { resolve } of waiting.filter((entry) => entry.path === path)) resolve();
 
     waiting = waiting.filter((entry) => entry.path !== path);
+
+    return () => {
+      if (streams.get(path)?.stream === stream) streams.delete(path);
+    };
   };
 
   const launch = async (request: Request) => {
@@ -94,6 +102,10 @@ export const fixtureBackend = (given: Record<string, unknown> = {}) => {
 
       if (request.method === 'POST') sent.push({ path: pathname, body: await request.json() });
 
+      const refusal = refusals.get(pathname);
+
+      if (refusal) return Response.json({ error: refusal }, { status: 409 });
+
       return Response.json(answers[`${pathname}${search}`] ?? answers[pathname] ?? { ok: true });
     },
   });
@@ -123,6 +135,8 @@ export const fixtureBackend = (given: Record<string, unknown> = {}) => {
       values.set(path, value);
       push(path);
     },
+    refuse: (path: string, error: string) => refusals.set(path, error),
+    allow: (path: string) => refusals.delete(path),
     patch: (path: string, change: object) => {
       const open = streams.get(path);
 

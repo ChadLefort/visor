@@ -4,7 +4,7 @@ import { useChat, useChatStore } from '../screen/store';
 import type { ChatLayout } from '../window/layout';
 import type { DockList, DockRow } from './dock-list';
 import { DockRows } from './DockRows';
-import { DockButton, DockSection } from './DockSection';
+import { DockButton, DockFrame, DockSection } from './DockSection';
 
 type DockListViewProps = {
   list: DockList;
@@ -37,8 +37,21 @@ export const DockListView = ({ list, current, holds, keyed, layout }: DockListVi
 
     focus('dock');
     select('dock', row.id);
-    row.open?.();
+
+    if (!row.buttons) row.open?.();
   };
+
+  const rows = (
+    <DockRows
+      list={list}
+      selected={lit && holds ? current?.id : undefined}
+      shown={list.long ? layout.dockRows : Math.min(5, layout.dockRows)}
+      width={columnWidth}
+      onPress={openRow}
+    />
+  );
+
+  if (!title) return <DockFrame>{rows}</DockFrame>;
 
   return (
     <DockSection
@@ -56,13 +69,7 @@ export const DockListView = ({ list, current, holds, keyed, layout }: DockListVi
           {problem}
         </text>
       )}
-      <DockRows
-        list={list}
-        selected={lit && holds ? current?.id : undefined}
-        shown={list.long ? layout.dockRows : Math.min(5, layout.dockRows)}
-        width={columnWidth}
-        onPress={openRow}
-      />
+      {rows}
     </DockSection>
   );
 };

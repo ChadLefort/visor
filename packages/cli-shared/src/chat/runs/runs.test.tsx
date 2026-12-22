@@ -90,6 +90,58 @@ test('writes a new part in the message box, its first line the title', async () 
   });
 });
 
+test('keeps a change that would not save, and starts with it', async () => {
+  const driver = await open(proposing());
+  const { press, sees, gone, sent, refuse } = driver;
+
+  refuse('split', 'The chat is busy.');
+  await sees('Move the web app');
+  await toList(driver);
+  await press('j');
+  await press('x');
+  await sees('Not saved. The chat is busy.');
+  await gone('Move the web app');
+  await press('y', { ctrl: true });
+
+  expect(await sent('split/start')).toEqual({ lines: LINES.slice(0, 1) });
+});
+
+test('never saves an edit of a part that is gone, or starts while one is written', async () => {
+  const { click, type, enter, press, sees, show, wasSent } = await open(proposing());
+
+  await click('Move the API');
+  await sees('Part 1 of 2');
+  await press('e');
+  await sees('Port the login routes.');
+  await type(' And the tests.');
+  await press('y', { ctrl: true });
+  show(
+    conversationFixture(
+      proposing([{ id: 'docs', title: 'Write the docs', brief: 'Cover the token.' }]),
+    ),
+  );
+  await sees('This is no longer proposed');
+  await enter();
+  await sees('And the tests.');
+
+  expect(wasSent('split')).toBe(false);
+  expect(wasSent('split/start')).toBe(false);
+});
+
+test('an open part whose proposal is replaced leaves the keys working', async () => {
+  const { click, type, enter, sees, sent, show } = await open(proposing());
+
+  await click('Move the API');
+  await sees('Part 1 of 2');
+  show(conversationFixture({ ticket: { ...chatTicket, repository: '/work/site' } }));
+  await sees('Reply to Visor...');
+  await type(' ');
+  await type('Carry on');
+  await enter();
+
+  expect(await sent('messages')).toMatchObject({ content: 'Carry on' });
+});
+
 test('changes where a part stops from its editor', async () => {
   const { click, enter, press, sees, sent } = await open(proposing());
 

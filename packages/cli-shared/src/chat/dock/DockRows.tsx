@@ -7,7 +7,7 @@ import { Fragment, useEffect, useRef } from 'react';
 
 import { scrollbar } from '../window/scrollbar';
 import { columnWidths, inColumn } from './columns';
-import type { DockCell, DockHeading, DockList, DockRow } from './dock-list';
+import type { DockAction, DockCell, DockHeading, DockList, DockRow } from './dock-list';
 import { dockRows } from './dock-list';
 
 type CellsProps = { cells: readonly DockCell[]; widths?: readonly number[]; selected: boolean };
@@ -27,6 +27,18 @@ const Cells = ({ cells, widths, selected }: CellsProps) => {
   ));
 };
 
+const BUTTON_GAP = 2;
+
+const Buttons = ({ buttons }: { buttons: readonly DockAction[] }) => {
+  const hex = useHex();
+
+  return buttons.map(({ label, color = 'muted', run }) => (
+    <text key={label} fg={hex[color]} flexShrink={0} onMouseUp={press(run)}>
+      {label}
+    </text>
+  ));
+};
+
 type RowProps = {
   row: DockRow;
   widths: readonly number[];
@@ -36,7 +48,7 @@ type RowProps = {
 
 const Row = ({ row, widths, selected, onPress }: RowProps) => {
   const hex = useHex();
-  const { id, mark, cells, end, about } = row;
+  const { id, mark, cells, end, about, buttons } = row;
 
   return (
     <box
@@ -58,6 +70,11 @@ const Row = ({ row, widths, selected, onPress }: RowProps) => {
           <text flexShrink={0}>
             <Cells cells={end} selected={false} />
           </text>
+        )}
+        {buttons && (
+          <box flexDirection="row" gap={BUTTON_GAP} flexShrink={0}>
+            <Buttons buttons={buttons} />
+          </box>
         )}
       </box>
       {about && (
@@ -84,8 +101,10 @@ const PADDING = 7;
 const MARK = 3;
 
 const cellRoom = (rows: readonly DockRow[], width: number) => {
-  const ends = rows.map(({ end = [] }) =>
-    end.reduce((sum, { text }) => sum + Bun.stringWidth(text), 0),
+  const ends = rows.map(
+    ({ end = [], buttons = [] }) =>
+      end.reduce((sum, { text }) => sum + Bun.stringWidth(text), 0) +
+      buttons.reduce((sum, { label }) => sum + Bun.stringWidth(label) + BUTTON_GAP, 0),
   );
 
   return (

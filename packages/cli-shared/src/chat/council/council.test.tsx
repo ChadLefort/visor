@@ -173,9 +173,30 @@ test('applies the worker picked, and shows why the last pick did not land', asyn
   await sees('Pick what lands on login-fix');
   await sees('The branch moved.');
   await click('Worker 1 as it is');
+  await sees('Apply Worker 1');
   await press('y', { ctrl: true });
 
   expect(await sent('council/runs/run/apply')).toEqual({ choice: 'worker', worker: 1 });
+});
+
+test('starts the next council on its plan, whatever was picked for the last one', async () => {
+  const deciding = (id: string) =>
+    council({
+      id,
+      mode: 'changes',
+      phase: 'decide',
+      members: [member({ role: 'worker', diff: { added: 41, removed: 12, files: 3 } })],
+    });
+
+  const { click, press, sees, sent, show } = await open(deciding('one'));
+
+  await click('Worker 1 as it is');
+  await sees('Apply Worker 1');
+  show(conversationFixture(deciding('two')));
+  await sees('Apply the plan');
+  await press('y', { ctrl: true });
+
+  expect(await sent('council/runs/two/apply')).toEqual({ choice: 'plan' });
 });
 
 const REPORT = [

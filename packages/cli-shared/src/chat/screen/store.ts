@@ -13,6 +13,7 @@ export type DetailTab = (typeof DETAIL_TABS)[number];
 type Overlay =
   | 'palette'
   | 'needs-you'
+  | 'archived'
   | 'model'
   | 'thinking'
   | 'theme'
@@ -109,16 +110,17 @@ export const createChatStore = ({ key }: ChatStart) =>
       })),
     openDock: () => set({ pane: 'dock', agent: undefined, diff: undefined }),
     edit: (editing, text = '') =>
-      set((state) => ({
-        editing,
-        pane: editing ? 'composer' : 'dock',
-        mode: 'insert',
-        overlay: undefined,
-        drafts: {
-          ...state.drafts,
-          [draftKeyOf({ key: state.key, editing: editing ?? state.editing })]: text,
-        },
-      })),
+      set(({ key, drafts, editing: before }) => {
+        const at = draftKeyOf({ key, editing: editing ?? before });
+
+        return {
+          editing,
+          pane: editing ? 'composer' : 'dock',
+          mode: 'insert',
+          overlay: undefined,
+          drafts: { ...drafts, [at]: editing ? drafts[at] || text : '' },
+        };
+      }),
     openDiff: (diff) => set({ diff, agent: undefined, pane: diff ? 'transcript' : 'details' }),
     focus: (pane) => set(pane === 'composer' ? { pane, diff: undefined } : { pane }),
     write: () => set({ pane: 'composer', mode: 'insert', diff: undefined }),
@@ -168,7 +170,7 @@ export const draftKeyOf = ({
 }: Pick<ChatState, 'key' | 'agent' | 'editing'>) => {
   if (key === undefined) return NEW_CHAT_DRAFT;
 
-  if (editing) return `${key}/edit`;
+  if (editing) return `${key}/edit/${editing.what}/${editing.id ?? ''}`;
 
   return agent ? `${key}/${agent}` : key;
 };

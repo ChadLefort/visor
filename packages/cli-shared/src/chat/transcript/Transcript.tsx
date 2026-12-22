@@ -16,6 +16,8 @@ import { CarryOnRow, RunHeading } from '../runs/RunHeading';
 import { useChat } from '../screen/store';
 import type { ChatPane } from '../screen/store';
 import { scrollbar } from '../window/scrollbar';
+import { EarlierMessages, useEarlierScroll } from './EarlierMessages';
+import type { Earlier } from './EarlierMessages';
 import { markWithin } from './mark-within';
 import { MessageRow, reportedBy } from './MessageRow';
 import { Prose } from './Prose';
@@ -122,6 +124,26 @@ const spaced = (row: TranscriptRow, before?: TranscriptRow) =>
   before?.type === 'message' ||
   (isReportRow(row) && reportRowSpaced(row, before));
 
+type RowProps = RowContentProps &
+  Omit<HeadingProps, 'row' | 'selected'> & {
+    before?: TranscriptRow;
+  };
+
+const Row = ({ row, before, indent, speaker, agents, ...content }: RowProps) => (
+  <box
+    id={row.id}
+    flexDirection="column"
+    flexShrink={0}
+    marginTop={spaced(row, before) ? 1 : 0}
+    paddingRight={1}
+  >
+    <Heading {...{ row, indent, speaker, agents }} selected={content.selected} />
+    <box flexDirection="column" paddingLeft={indent}>
+      <RowContent row={row} {...content} />
+    </box>
+  </box>
+);
+
 const AT_END_ROWS = 2;
 
 const useAtEnd = (box: React.RefObject<ScrollBoxRenderable | null>) => {
@@ -208,6 +230,7 @@ type TranscriptProps = {
   waiting?: ConversationSnapshot['responseActivity'];
   agents: readonly StageAgentProgress[];
   speaker?: StageAgentProgress;
+  earlier?: Earlier;
   below?: ChatPane;
   narrow: boolean;
   empty: string;
@@ -218,6 +241,7 @@ export const Transcript = ({
   waiting,
   agents,
   speaker,
+  earlier,
   below = 'composer',
   narrow,
   empty,
@@ -234,8 +258,11 @@ export const Transcript = ({
     rows,
     stages: source.stages,
     agents,
+    earlier,
     below,
   });
+
+  useEarlierScroll({ box, rows, earlier });
 
   const selected = focused ? current : undefined;
   const atEnd = useAtEnd(box);
@@ -263,25 +290,16 @@ export const Transcript = ({
             {empty}
           </text>
         )}
+        {earlier && <EarlierMessages earlier={earlier} />}
         {rows.map((row, index) => (
-          <box
+          <Row
             key={row.id}
-            id={row.id}
-            flexDirection="column"
-            flexShrink={0}
-            marginTop={spaced(row, rows[index - 1]) ? 1 : 0}
-            paddingRight={1}
-          >
-            <Heading {...{ row, indent, speaker, agents }} selected={row.id === selected} />
-            <box flexDirection="column" paddingLeft={indent}>
-              <RowContent
-                row={row}
-                stages={source.stages}
-                selected={row.id === selected}
-                onPress={() => activate(row)}
-              />
-            </box>
-          </box>
+            {...{ row, indent, speaker, agents }}
+            before={rows[index - 1]}
+            stages={source.stages}
+            selected={row.id === selected}
+            onPress={() => activate(row)}
+          />
         ))}
         {working && <LiveReply {...{ source, waiting, speaking, indent, speaker }} />}
         <box height={1} flexShrink={0} />

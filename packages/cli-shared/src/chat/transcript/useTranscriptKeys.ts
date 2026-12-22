@@ -8,6 +8,7 @@ import { usePaneKeys } from '../keys/keys';
 import { useOpenRun } from '../runs/useOpenRun';
 import { useChat, useChatStore } from '../screen/store';
 import type { ChatPane } from '../screen/store';
+import type { Earlier } from './EarlierMessages';
 import { reportedBy } from './MessageRow';
 import { currentStop, foldsForAll } from './transcript-rows';
 import type { TranscriptRow } from './transcript-rows';
@@ -24,6 +25,7 @@ type TranscriptKeysOptions = {
   rows: readonly TranscriptRow[];
   stages?: readonly TicketStage[];
   agents: readonly StageAgentProgress[];
+  earlier?: Earlier;
   below: ChatPane;
 };
 
@@ -117,7 +119,14 @@ const useActivate = (
   return { activate, fix };
 };
 
-export const useTranscriptKeys = ({ box, rows, stages, agents, below }: TranscriptKeysOptions) => {
+export const useTranscriptKeys = ({
+  box,
+  rows,
+  stages,
+  agents,
+  earlier,
+  below,
+}: TranscriptKeysOptions) => {
   const store = useChatStore();
   const chosen = useChat((state) => state.selected.transcript);
   const { stops, current } = currentStop(rows, stages, chosen);
@@ -133,7 +142,11 @@ export const useTranscriptKeys = ({ box, rows, stages, agents, below }: Transcri
     down: () => step(1),
     k: () => step(-1),
     up: () => step(-1),
-    g: () => jump(stops[0], 0),
+    g: () => {
+      if (earlier?.error) earlier.show();
+
+      jump(stops[0], 0);
+    },
     G: () => jump(stops.at(-1), Number.POSITIVE_INFINITY),
     d: () => box.current?.scrollBy(0.5, 'viewport'),
     u: () => box.current?.scrollBy(-0.5, 'viewport'),

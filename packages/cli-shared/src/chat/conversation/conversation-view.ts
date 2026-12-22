@@ -37,6 +37,7 @@ export const conversationView = (snapshot: ConversationSnapshot) => {
   return {
     source,
     question: openQuestion(messages),
+    shell: Object.values(snapshot.shells ?? {}).at(-1),
     waiting: partial || partialThinking || tools.length ? undefined : responseActivity,
     agents: agents.filter(({ council }) => !council),
     members: agents.filter(({ council }) => council),

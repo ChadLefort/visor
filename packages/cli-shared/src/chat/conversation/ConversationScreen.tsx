@@ -1,12 +1,11 @@
 import { useApp } from '@visor/cli-shared/app/context';
 import { useHex } from '@visor/cli-shared/theme/colors';
-import { icons } from '@visor/cli-shared/theme/icons';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 
 import { AgentView } from '../agents/AgentView';
 import { conversationActions } from '../backend/actions';
+import type { ConversationActions } from '../backend/actions';
 import { useLiveConversation } from '../backend/live';
-import type { Connection } from '../backend/live';
 import { useCouncil } from '../council/useCouncil';
 import type { CouncilDraft } from '../council/useCouncil';
 import { Details } from '../details/Details';
@@ -19,6 +18,7 @@ import { useSplit } from '../runs/useSplit';
 import type { SplitDraft } from '../runs/useSplit';
 import { useChat } from '../screen/store';
 import type { ChatState } from '../screen/store';
+import type { Earlier } from '../transcript/EarlierMessages';
 import { Transcript } from '../transcript/Transcript';
 import type { TranscriptSource } from '../transcript/transcript-rows';
 import { transcriptTips } from '../transcript/transcript-tips';
@@ -33,44 +33,23 @@ import { conversationView, openedAgent } from './conversation-view';
 import type { ConversationView } from './conversation-view';
 import { Editing } from './Editing';
 import { Overlays } from './Overlays';
+import { Trouble } from './Trouble';
+import type { TroubleProps } from './Trouble';
 import { useConversationKeys } from './useConversationKeys';
 import { useDockLists } from './useDockLists';
+import { useEarlierMessages } from './useEarlierMessages';
 import { useRun } from './useRun';
-import { useTakeBack } from './useTakeBack';
-
-type TroubleProps = { snapshot: ConversationSnapshot; connection: Connection };
-
-const Trouble = ({ snapshot, connection }: TroubleProps) => {
-  const hex = useHex();
-  const { failure, blocker, status } = snapshot.ticket;
-  const wrong = failure?.message ?? (status === 'blocked' ? (blocker ?? 'Blocked') : undefined);
-
-  if (connection.status === 'reconnecting') {
-    return (
-      <text fg={hex.warn} paddingX={1} flexShrink={0} wrapMode="word">
-        {`${icons.warning}  Lost Visor, trying again. ${connection.error ?? ''}`}
-      </text>
-    );
-  }
-
-  return (
-    wrong && (
-      <text fg={hex.error} paddingX={1} flexShrink={0} wrapMode="word">
-        {`${icons.warning}  ${wrong}`}
-      </text>
-    )
-  );
-};
 
 type MiddleProps = {
   snapshot: ConversationSnapshot;
   view: ConversationView;
   opened: ReturnType<typeof openedAgent>;
+  earlier: Earlier;
   layout: ChatLayout;
   hasDock: boolean;
 };
 
-const Middle = ({ snapshot, view, opened, layout, hasDock }: MiddleProps) => {
+const Middle = ({ snapshot, view, opened, earlier, layout, hasDock }: MiddleProps) => {
   const { agent, beside, title } = opened;
   const diff = useChat((state) => state.diff);
   const { key, status, updatedAt } = snapshot.ticket;
@@ -104,6 +83,7 @@ const Middle = ({ snapshot, view, opened, layout, hasDock }: MiddleProps) => {
       source={view.source}
       waiting={view.waiting}
       agents={view.agents}
+      earlier={earlier}
       below={hasDock ? 'dock' : 'composer'}
       narrow={layout.narrow}
       empty="Say something to begin."
@@ -136,18 +116,29 @@ const editorFor = (
 
 type OpenConversationProps = TroubleProps & { layout: ChatLayout; leave: () => void };
 
-const OpenConversation = ({ snapshot, connection, layout, leave }: OpenConversationProps) => {
+const useStop = ({ source, shell }: ConversationView, actions: ConversationActions) => {
+  const run = useRun();
+
+  if (source.running) return () => run(actions.stop);
+
+  return shell && (() => run(() => actions.stopShell(shell.requestId)));
+};
+
+const OpenConversation = ({ connection, layout, leave, ...props }: OpenConversationProps) => {
   const hex = useHex();
   const { chats } = useApp();
   const run = useRun();
   const openAgent = useChat((state) => state.agent);
   const editing = useChat((state) => state.editing);
 
+  const { snapshot, earlier } = useEarlierMessages(props.snapshot);
   const { ticket, permission } = snapshot;
   const actions = conversationActions(chats, ticket.key);
   const view = conversationView(snapshot);
   const opened = openedAgent(view, openAgent);
   const { agent } = opened;
+  const asking = !agent && Boolean(view.question ?? permission);
+  const stop = useStop(view, actions);
 
   const split = useSplit(snapshot, actions);
   const council = useCouncil(snapshot, actions);
@@ -155,10 +146,8 @@ const OpenConversation = ({ snapshot, connection, layout, leave }: OpenConversat
   const lists = useDockLists({ snapshot, view, actions, split, council, width });
   const editor = editing && editorFor(editing, split, council);
 
-  useConversationKeys({ ticket, view, opened, actions, lists });
+  useConversationKeys({ ticket, opened, asking, actions, lists, stop });
   useDockKeys(lists);
-
-  const takeBack = useTakeBack(ticket.key, actions);
 
   return (
     <box flexDirection="column" flexGrow={1}>
@@ -171,32 +160,20 @@ const OpenConversation = ({ snapshot, connection, layout, leave }: OpenConversat
         borderColor={hex.border}
       >
         <box flexDirection="column" flexGrow={1} width={layout.columnWidth} paddingLeft={1}>
-          <Middle {...{ snapshot, view, opened, layout }} hasDock={lists.length > 0} />
+          <Middle {...{ snapshot, view, opened, earlier, layout }} hasDock={lists.length > 0} />
           <Trouble snapshot={snapshot} connection={connection} />
-          {!agent && (
-            <Dock
-              snapshot={snapshot}
-              lists={lists}
-              actions={actions}
-              run={run}
-              layout={layout}
-              onTakeBack={takeBack}
-            />
-          )}
+          {!agent && <Dock {...{ snapshot, lists, actions, run, layout }} />}
           {editor && <Editing editor={editor} layout={layout} />}
           {!editor && !agent?.council && (
             <Composing
-              {...{ snapshot, view, agent, actions, layout, leave }}
+              {...{ snapshot, view, agent, actions, layout, stop, leave }}
               ask={lists.find((list) => list.ask)?.ask}
             />
           )}
           <ConversationHints
             running={agent ? agent.status === 'running' : view.source.running}
-            asking={!agent && Boolean(view.question ?? permission)}
-            agent={agent}
             source={view.source}
-            lists={lists}
-            stop={() => run(actions.stop)}
+            {...{ asking, agent, lists, stop }}
             width={layout.columnWidth - 2}
           />
         </box>

@@ -1,11 +1,9 @@
 import { Line } from '@visor/cli-shared/components/Line';
-import { press } from '@visor/cli-shared/components/press';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { stageNameOf } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
-import type { PendingMessage } from '@visor/shared/chats/transcript';
 import type { ConversationTodo } from '@visor/shared/todos/todos';
 
 import type { ConversationActions } from '../backend/actions';
@@ -80,57 +78,16 @@ const Checklist = ({ todos, tall }: { todos: readonly ConversationTodo[]; tall: 
   );
 };
 
-type PendingProps = {
-  messages: readonly PendingMessage[];
-  onSendNow: (id: string) => void;
-  onTakeBack: (id: string) => void;
-};
-
-const Pending = ({ messages, onSendNow, onTakeBack }: PendingProps) => {
-  const hex = useHex();
-
-  return (
-    <box
-      flexDirection="column"
-      flexShrink={0}
-      border={['top']}
-      borderColor={hex.border}
-      paddingX={1}
-    >
-      {messages.map(({ id, text, images, mode }) => (
-        <box key={id} flexDirection="row" justifyContent="space-between" gap={2}>
-          <Line fg={hex.text}>
-            <span fg={hex.muted}>{`${icons.clock}  `}</span>
-            {text.trim() || (images === 1 ? '1 image' : `${images} images`)}
-            <span fg={hex.muted}>
-              {mode === 'steer' ? '  Goes in after the current step' : '  Goes in after this turn'}
-            </span>
-          </Line>
-          <box flexDirection="row" gap={2} flexShrink={0}>
-            <text fg={hex.blue} onMouseUp={press(() => onSendNow(id))}>
-              Send now
-            </text>
-            <text fg={hex.muted} onMouseUp={press(() => onTakeBack(id))}>
-              Take back
-            </text>
-          </box>
-        </box>
-      ))}
-    </box>
-  );
-};
-
 type DockProps = {
   snapshot: ConversationSnapshot;
   lists: readonly DockList[];
   actions: ConversationActions;
   run: Run;
   layout: ChatLayout;
-  onTakeBack: (id: string) => void;
 };
 
-export const Dock = ({ snapshot, lists, actions, run, layout, onTakeBack }: DockProps) => {
-  const { ticket, todos = [], pending } = snapshot;
+export const Dock = ({ snapshot, lists, actions, run, layout }: DockProps) => {
+  const { ticket, todos = [] } = snapshot;
   const chosen = useChat((state) => state.selected.dock);
   const current = dockPlace(lists, chosen);
   const approval = ticket.status === 'approval';
@@ -152,13 +109,6 @@ export const Dock = ({ snapshot, lists, actions, run, layout, onTakeBack }: Dock
           layout={layout}
         />
       ))}
-      {pending.length > 0 && (
-        <Pending
-          messages={pending}
-          onSendNow={(id) => run(() => actions.sendNow(id))}
-          onTakeBack={onTakeBack}
-        />
-      )}
     </box>
   );
 };

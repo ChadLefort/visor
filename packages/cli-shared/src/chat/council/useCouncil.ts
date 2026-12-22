@@ -7,7 +7,8 @@ import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { toneRole } from '../agents/agent-look';
 import { useAgentDefinitions } from '../agents/useAgentDefinitions';
 import type { ConversationActions } from '../backend/actions';
-import type { Editor } from '../conversation/Editing';
+import { GONE_EDITOR } from '../conversation/editor';
+import type { Editor } from '../conversation/editor';
 import { useProposalDraft } from '../dock/useProposalDraft';
 import { changeSeat, seatsOf } from './seats';
 
@@ -26,7 +27,7 @@ export const useCouncil = (
 ) => {
   const proposal = council?.proposal;
 
-  const { edit, change, begin } = useProposalDraft({
+  const { edit, change, begin, problem } = useProposalDraft({
     id: `council-${ticket.key}`,
     proposed: proposal
       ? { id: proposal.id, request: proposal.request, lineup: proposal.lineup }
@@ -41,7 +42,9 @@ export const useCouncil = (
   const definitions = useAgentDefinitions(ticket.key, council !== undefined);
   const setLineup = (lineup: CouncilLineup) => change({ ...edit, lineup });
 
-  const editor = (what: 'request' | 'focus', id?: string): Editor | undefined => {
+  const editor = (what: 'request' | 'focus', id?: string): Editor => {
+    if (!proposal) return GONE_EDITOR;
+
     if (what === 'request') {
       return {
         label: 'Request',
@@ -53,15 +56,15 @@ export const useCouncil = (
 
     const seat = seats.find(({ slot }) => slot.id === id);
 
-    return (
-      seat && {
-        label: `Focus for ${seat.title}`,
-        tip: 'Save it empty for the whole request.',
-        placeholder: 'What this one pays most attention to...',
-        blank: true,
-        save: (focus) => setLineup(changeSeat(edit.lineup, seat, { focus })),
-      }
-    );
+    if (!seat) return GONE_EDITOR;
+
+    return {
+      label: `Focus for ${seat.title}`,
+      tip: 'Save it empty for the whole request.',
+      placeholder: 'What this one pays most attention to...',
+      blank: true,
+      save: (focus) => setLineup(changeSeat(edit.lineup, seat, { focus })),
+    };
   };
 
   return {
@@ -73,6 +76,7 @@ export const useCouncil = (
       toneRole(agentTone(definitions.find(({ name }) => name === agent)?.color)),
     setLineup,
     begin,
+    problem,
     editor,
   };
 };
