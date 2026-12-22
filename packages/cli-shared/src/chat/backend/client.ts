@@ -1,0 +1,86 @@
+import { ErrorSchema } from '@visor/shared/responses';
+import * as z from 'zod/mini';
+
+import { openSession } from './session';
+import type { Session, SignIn } from './session';
+import { followStream } from './stream';
+import type { StreamHandlers } from './stream';
+
+type Input = { method?: 'GET' | 'POST'; body?: string; headers?: Record<string, string> };
+
+type RequestOptions = Input & { signal?: AbortSignal };
+
+const failure = async (response: Response) => {
+  const answer = ErrorSchema.safeParse(await response.json().catch(() => null));
+
+  return new Error(answer.data?.error ?? `Visor answered ${response.status}. Try again.`);
+};
+
+export const createChatBackend = (signIn: SignIn) => {
+  let session: Promise<Session> | undefined;
+
+  const forget = (used: Promise<Session>) => {
+    if (session === used) session = undefined;
+  };
+
+  const attempt = async (path: string, { signal, ...input }: RequestOptions, last: boolean) => {
+    const used = (session ??= openSession(signIn));
+
+    try {
+      const { origin, cookie } = await used;
+
+      const response = await fetch(`${origin}${path}`, {
+        ...input,
+        signal,
+        redirect: 'error',
+        headers: { ...input.headers, Origin: origin, Cookie: cookie },
+      });
+
+      if (response.status !== 401 || last) return response;
+
+      await response.body?.cancel();
+      forget(used);
+
+      return undefined;
+    } catch (error) {
+      if (!signal?.aborted) forget(used);
+
+      throw error;
+    }
+  };
+
+  const open = async (path: string, options: RequestOptions = {}) => {
+    const response = (await attempt(path, options, false)) ?? (await attempt(path, options, true));
+
+    if (!response?.ok) throw response ? await failure(response) : new Error('Sign in again.');
+
+    return response;
+  };
+
+  const read = async <T>(path: string, schema: z.core.$ZodType<T>, options?: RequestOptions) => {
+    const answer = z.safeParse(schema, await (await open(path, options)).json().catch(() => null));
+
+    if (!answer.success) throw new Error('Visor sent something this terminal cannot read.');
+
+    return answer.data;
+  };
+
+  return {
+    get: <T>(path: string, schema: z.core.$ZodType<T>, signal?: AbortSignal) =>
+      read(path, schema, { signal }),
+    post: <T>(path: string, body: object, schema: z.core.$ZodType<T>) =>
+      read(path, schema, {
+        method: 'POST',
+        body: JSON.stringify(body),
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    follow: (path: string, handlers: StreamHandlers) =>
+      followStream(
+        (signal) =>
+          open(path, { signal, headers: { Accept: 'text/event-stream', ...handlers.headers } }),
+        handlers,
+      ),
+  };
+};
+
+export type ChatBackend = ReturnType<typeof createChatBackend>;

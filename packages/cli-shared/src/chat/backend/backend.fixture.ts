@@ -1,0 +1,133 @@
+import { LOCAL_LAUNCH_PATH } from '@visor/shared/auth/backend-sign-in';
+import { SSE_EVENTS, VIEW_STREAMS } from '@visor/shared/streams/transport';
+
+import { createChatBackend } from './client';
+
+const COOKIE = 'visor.session=fixture';
+
+type Stream = {
+  send: (event: string, data: unknown) => void;
+  end: () => void;
+};
+
+type Sent = { path: string; body: unknown };
+
+const eventStream = (opened: (stream: Stream) => void) => {
+  const encoder = new TextEncoder();
+
+  return new Response(
+    new ReadableStream<Uint8Array>({
+      start: (controller) =>
+        opened({
+          send: (event, data) =>
+            controller.enqueue(
+              encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`),
+            ),
+          end: () => controller.close(),
+        }),
+    }),
+    { headers: { 'Content-Type': 'text/event-stream' } },
+  );
+};
+
+export const fixtureBackend = (answers: Record<string, unknown> = {}) => {
+  const claims = new Set<string>();
+  const sent: Sent[] = [];
+  const values = new Map<string, unknown>();
+  const streams = new Map<string, { stream: Stream; revision: number }>();
+  let waiting: { path: string; resolve: () => void }[] = [];
+
+  const push = (path: string) => {
+    const open = streams.get(path);
+    const value = values.get(path);
+
+    if (!open || value === undefined) return;
+
+    if (path === '/api/events') open.stream.send(VIEW_STREAMS.dashboard.event, value);
+    else open.stream.send(SSE_EVENTS.snapshot, { revision: open.revision++, value });
+  };
+
+  const opened = (path: string, stream: Stream) => {
+    streams.set(path, { stream, revision: 0 });
+    push(path);
+
+    for (const { resolve } of waiting.filter((entry) => entry.path === path)) resolve();
+
+    waiting = waiting.filter((entry) => entry.path !== path);
+  };
+
+  const launch = async (request: Request) => {
+    const { claim } = await request.json();
+
+    return claims.delete(claim)
+      ? Response.json({ ok: true }, { headers: { 'Set-Cookie': `${COOKIE}; HttpOnly; Path=/` } })
+      : Response.json({ error: 'Used already.' }, { status: 401 });
+  };
+
+  const server = Bun.serve({
+    hostname: '127.0.0.1',
+    port: 0,
+    idleTimeout: 0,
+    fetch: async (request) => {
+      const { pathname, search } = new URL(request.url);
+
+      if (request.headers.get('origin') !== server.url.origin) {
+        return Response.json({ error: 'Wrong origin.' }, { status: 403 });
+      }
+
+      if (pathname === LOCAL_LAUNCH_PATH) return launch(request);
+
+      if (request.headers.get('cookie') !== COOKIE || !signedIn) {
+        return Response.json({ error: 'Sign in.' }, { status: 401 });
+      }
+
+      if (pathname.endsWith('/events')) return eventStream((stream) => opened(pathname, stream));
+
+      if (request.method === 'POST') sent.push({ path: pathname, body: await request.json() });
+
+      return Response.json(answers[`${pathname}${search}`] ?? answers[pathname] ?? { ok: true });
+    },
+  });
+
+  let signedIn = false;
+  let signIns = 0;
+
+  const signIn = async () => {
+    const claim = crypto.randomUUID();
+
+    claims.add(claim);
+    signedIn = true;
+    signIns += 1;
+
+    return { origin: server.url.origin, claim };
+  };
+
+  return {
+    chats: createChatBackend(signIn),
+    signIn,
+    sent,
+    signIns: () => signIns,
+    signOut: () => {
+      signedIn = false;
+    },
+    show: (path: string, value: unknown) => {
+      values.set(path, value);
+      push(path);
+    },
+    patch: (path: string, change: object) => {
+      const open = streams.get(path);
+
+      open?.stream.send(SSE_EVENTS.patch, { revision: open.revision++, ...change });
+    },
+    drop: (path: string) => streams.get(path)?.stream.end(),
+    reopened: (path: string) =>
+      new Promise<void>((resolve) => {
+        waiting.push({ path, resolve });
+      }),
+    close: () => server.stop(true),
+  };
+};
+
+export const noChats = createChatBackend(async () => {
+  throw new Error('This fixture has no backend.');
+});

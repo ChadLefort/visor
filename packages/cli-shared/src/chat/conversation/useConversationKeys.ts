@@ -1,0 +1,64 @@
+import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
+import type { Ticket } from '@visor/shared/chats/ticket';
+
+import type { ConversationActions } from '../backend/actions';
+import { keyName } from '../keys/key-name';
+import { usePaneKeys } from '../keys/keys';
+import { useChatStore } from '../screen/store';
+import type { ConversationView } from './conversation-view';
+import { useRun } from './useRun';
+
+type ConversationKeysOptions = {
+  ticket: Ticket;
+  view: ConversationView;
+  agent?: StageAgentProgress;
+  actions: ConversationActions;
+};
+
+export const useConversationKeys = ({ ticket, view, agent, actions }: ConversationKeysOptions) => {
+  const store = useChatStore();
+  const run = useRun();
+  const draftKey = agent ? `${ticket.key}/${agent.id}` : ticket.key;
+
+  const nextAgent = (by: number) => {
+    const count = view.agents.length;
+    const next = agent && view.agents[(view.agents.indexOf(agent) + by + count) % count];
+
+    if (next) store.getState().openAgent(next.id);
+  };
+
+  const interrupt = () => {
+    const { diff, pane, drafts, draft, openDiff, closeAgent } = store.getState();
+
+    const typed = pane === 'composer' && drafts[draftKey];
+
+    if (diff) openDiff(undefined);
+    else if (typed && (agent || !view.source.running)) draft(draftKey, '');
+    else if (agent) closeAgent();
+    else if (view.source.running) run(actions.stop);
+    else return false;
+
+    return true;
+  };
+
+  usePaneKeys('conversation', (event) => {
+    const key = keyName(event);
+    const { pane, diff, closeAgent } = store.getState();
+
+    if (key === 'ctrl+c') return interrupt();
+
+    if (key === 'ctrl+y' && ticket.status === 'approval') {
+      run(() => actions.approve(ticket.stage));
+
+      return true;
+    }
+
+    if (!agent || diff || pane !== 'transcript') return false;
+
+    if (key === 'q' || key === 'escape') closeAgent();
+    else if (key === 'H' || key === 'L') nextAgent(key === 'L' ? 1 : -1);
+    else return false;
+
+    return true;
+  });
+};

@@ -1,6 +1,6 @@
 # visor
 
-Command-line tool for worktrees, GitHub, AI usage, and dev servers, and the interface the Visor app calls to prepare worktrees.
+Command-line tool for chats, worktrees, GitHub, AI usage, and dev servers, and the interface the Visor app calls to prepare worktrees.
 
 ## Run, build and test
 

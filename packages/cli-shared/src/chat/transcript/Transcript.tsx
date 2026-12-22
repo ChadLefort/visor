@@ -1,0 +1,270 @@
+import { TextAttributes } from '@opentui/core';
+import type { ScrollBoxRenderable } from '@opentui/core';
+import { press } from '@visor/cli-shared/components/press';
+import { useHex } from '@visor/cli-shared/theme/colors';
+import { icons } from '@visor/cli-shared/theme/icons';
+import { agentTone } from '@visor/shared/agents/agent-tones';
+import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
+import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
+import { useEffect, useRef, useState } from 'react';
+
+import { toneColor } from '../agents/agent-look';
+import { useChat } from '../screen/store';
+import { scrollbar } from '../window/scrollbar';
+import { MessageRow, reportedBy } from './MessageRow';
+import { Prose } from './Prose';
+import { BatchRow, ToolRow } from './ToolRow';
+import { transcriptRows } from './transcript-rows';
+import type { TranscriptRow, TranscriptSource } from './transcript-rows';
+import { useTranscriptKeys } from './useTranscriptKeys';
+import { Working } from './Working';
+
+// oxlint-disable-next-line visor/comments -- Nerd Font glyphs are surrogate pairs
+// Nerd Font icons are two characters in one cell, which padEnd would count as two.
+const markWithin = (icon: string, cells: number) =>
+  icon + ' '.repeat(Math.max(1, cells - Bun.stringWidth(icon)));
+
+type HeadingProps = {
+  row: TranscriptRow;
+  indent: number;
+  speaker?: StageAgentProgress;
+  agents: readonly StageAgentProgress[];
+  selected: boolean;
+};
+
+const AgentHeading = ({ row, indent, agents, selected }: HeadingProps) => {
+  const hex = useHex();
+  const openAgent = useChat((state) => state.openAgent);
+
+  if (row.type !== 'message') return null;
+
+  const agent = reportedBy(row.message, agents);
+  const color = toneColor(hex, agentTone(agent?.color));
+
+  return (
+    <box
+      flexDirection="row"
+      justifyContent="space-between"
+      backgroundColor={selected ? hex.focusBg : undefined}
+      onMouseUp={agent && press(() => openAgent(agent.id))}
+    >
+      <text>
+        <span fg={color}>{markWithin(agent?.icon ?? icons.robot, indent)}</span>
+        <span fg={selected ? hex.primary : color} attributes={TextAttributes.BOLD}>
+          {row.message.agent ?? 'Subagent'}
+        </span>
+        <span fg={hex.muted}>{'  Background report'}</span>
+      </text>
+      {agent && <text fg={hex.muted}>→</text>}
+    </box>
+  );
+};
+
+const Heading = (props: HeadingProps) => {
+  const { row, indent, speaker } = props;
+  const hex = useHex();
+
+  if (row.heading === 'agent') return <AgentHeading {...props} />;
+
+  if (row.heading !== 'visor') return null;
+
+  const color = speaker ? toneColor(hex, agentTone(speaker.color)) : hex.primary;
+
+  return (
+    <text>
+      <span fg={color}>{markWithin(speaker ? (speaker.icon ?? icons.robot) : '◉', indent)}</span>
+      <span fg={speaker ? color : hex.text} attributes={TextAttributes.BOLD}>
+        {speaker ? (speaker.agentName ?? 'Subagent') : 'Visor'}
+      </span>
+    </text>
+  );
+};
+
+type RowContentProps = {
+  row: TranscriptRow;
+  stages: TranscriptSource['stages'];
+  selected: boolean;
+  onPress: () => void;
+};
+
+const RowContent = ({ row, stages, selected, onPress }: RowContentProps) => {
+  const { open } = row;
+
+  if (row.type === 'batch') {
+    const { calls, working } = row;
+
+    return <BatchRow {...{ calls, working, open, selected, onPress }} />;
+  }
+
+  if (row.type === 'tool') {
+    const { call, nested } = row;
+
+    return <ToolRow {...{ call, nested, stages, open, selected, onPress }} />;
+  }
+
+  return <MessageRow {...{ message: row.message, stages, open, selected, onPress }} />;
+};
+
+const spaced = (row: TranscriptRow, before?: TranscriptRow) =>
+  Boolean(row.heading) || row.type === 'message' || before?.type === 'message';
+
+const AT_END_ROWS = 2;
+
+const useAtEnd = (box: React.RefObject<ScrollBoxRenderable | null>) => {
+  const [atEnd, setAtEnd] = useState(true);
+
+  useEffect(() => {
+    const bar = box.current?.verticalScrollBar;
+
+    if (!bar) return;
+
+    const read = () => {
+      const current = box.current;
+
+      if (!current) return;
+
+      setAtEnd(current.scrollTop + current.viewport.height >= current.scrollHeight - AT_END_ROWS);
+    };
+
+    bar.on('change', read);
+
+    return () => {
+      bar.off('change', read);
+    };
+  }, [box]);
+
+  return atEnd;
+};
+
+const Latest = ({ onPress }: { onPress: () => void }) => {
+  const hex = useHex();
+
+  return (
+    <box position="absolute" bottom={0} width="100%" alignItems="center">
+      <text
+        fg={hex.text}
+        bg={hex.focusBg}
+        attributes={TextAttributes.BOLD}
+        onMouseUp={press(onPress)}
+      >
+        {'  ↓ Latest  '}
+      </text>
+    </box>
+  );
+};
+
+type LiveReplyProps = {
+  source: TranscriptSource;
+  waiting?: ConversationSnapshot['responseActivity'];
+  speaking: boolean;
+  indent: number;
+  speaker?: StageAgentProgress;
+};
+
+const LiveReply = ({ source, waiting, speaking, indent, speaker }: LiveReplyProps) => {
+  const { partial, partialThinking } = source;
+
+  const row: TranscriptRow = {
+    type: 'message',
+    id: 'live',
+    heading: speaking ? undefined : 'visor',
+    message: { id: 'live', role: 'assistant', text: partial },
+    open: false,
+  };
+
+  return (
+    <box flexDirection="column" flexShrink={0} marginTop={1} paddingRight={1}>
+      <Heading {...{ row, indent, speaker }} agents={[]} selected={false} />
+      <box flexDirection="column" paddingLeft={indent}>
+        {partialThinking && !partial && <Prose text={partialThinking} streaming quiet />}
+        {partial && <Prose text={partial} streaming />}
+        {waiting && <Working activity={waiting} />}
+      </box>
+    </box>
+  );
+};
+
+type TranscriptProps = {
+  source: TranscriptSource;
+  waiting?: ConversationSnapshot['responseActivity'];
+  agents: readonly StageAgentProgress[];
+  speaker?: StageAgentProgress;
+  narrow: boolean;
+  empty: string;
+};
+
+export const Transcript = ({
+  source,
+  waiting,
+  agents,
+  speaker,
+  narrow,
+  empty,
+}: TranscriptProps) => {
+  const hex = useHex();
+  const box = useRef<ScrollBoxRenderable>(null);
+  const folds = useChat((state) => state.folds);
+
+  const focused = useChat((state) => state.pane === 'transcript' && !state.overlay);
+  const rows = transcriptRows(source, folds);
+
+  const { activate, toEnd, current } = useTranscriptKeys({
+    box,
+    rows,
+    stages: source.stages,
+    agents,
+  });
+
+  const selected = focused ? current : undefined;
+  const atEnd = useAtEnd(box);
+  const asked = source.messages.findLast(({ role, source: from }) => role === 'user' && !from)?.id;
+
+  useEffect(() => box.current?.scrollTo(Number.POSITIVE_INFINITY), [asked]);
+
+  const indent = narrow ? 3 : 4;
+  const speaking = rows.findLast((row) => row.heading)?.heading === 'visor';
+
+  const working = Boolean(source.partial || source.partialThinking || waiting);
+
+  return (
+    <box flexGrow={1} flexShrink={1} minHeight={3}>
+      <scrollbox
+        ref={box}
+        height="100%"
+        stickyScroll
+        stickyStart="bottom"
+        focusable={false}
+        verticalScrollbarOptions={scrollbar(hex)}
+      >
+        {!rows.length && !working && (
+          <text fg={hex.muted} paddingTop={1}>
+            {empty}
+          </text>
+        )}
+        {rows.map((row, index) => (
+          <box
+            key={row.id}
+            id={row.id}
+            flexDirection="column"
+            flexShrink={0}
+            marginTop={spaced(row, rows[index - 1]) ? 1 : 0}
+            paddingRight={1}
+          >
+            <Heading {...{ row, indent, speaker, agents }} selected={row.id === selected} />
+            <box flexDirection="column" paddingLeft={indent}>
+              <RowContent
+                row={row}
+                stages={source.stages}
+                selected={row.id === selected}
+                onPress={() => activate(row)}
+              />
+            </box>
+          </box>
+        ))}
+        {working && <LiveReply {...{ source, waiting, speaking, indent, speaker }} />}
+        <box height={1} flexShrink={0} />
+      </scrollbox>
+      {!atEnd && <Latest onPress={toEnd} />}
+    </box>
+  );
+};

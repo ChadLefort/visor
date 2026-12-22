@@ -12,6 +12,7 @@ import type { AppearanceClient } from '@visor/cli-shared/theme/appearance';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { useThemeSync } from '@visor/cli-shared/theme/useThemeSync';
 
+import type { ChatBackend } from '../chat/backend/client';
 import type { ManagedClient } from '../managed/client';
 import { AppProvider } from './context';
 import type { AppDefinition, AppViewContext, ViewTable } from './definition';
@@ -29,6 +30,7 @@ export type AppShellProps = {
   onExit: ExitFn;
   managed: ManagedClient;
   appearance: AppearanceClient;
+  chats: ChatBackend;
 };
 
 const renderWith = <Name extends ViewName>(
@@ -74,7 +76,7 @@ const TitleRule = ({ width, joinAt }: { width: number; joinAt?: number }) => {
   );
 };
 
-type ShellProps = Omit<AppShellProps, 'config' | 'managed' | 'appearance'>;
+type ShellProps = Omit<AppShellProps, 'config' | 'managed' | 'appearance' | 'chats'>;
 
 const Shell = ({ definition, initialView, onExit }: ShellProps) => {
   const shell = useShell({ definition, initialView, exit: () => void onExit({ force: true }) });
@@ -89,6 +91,15 @@ const Shell = ({ definition, initialView, onExit }: ShellProps) => {
   const paneHeight = height - 3;
 
   useSelectionClipboard();
+
+  if (shell.fullScreen) {
+    return (
+      <box width="100%" height="100%">
+        {renderView(definition.views, shell.currentView, shell.context)}
+        <ToastDisplay />
+      </box>
+    );
+  }
 
   // The theme's panel fills the background, so views draw no fills of their own.
   return (
@@ -134,13 +145,14 @@ export const AppShell = ({
   onExit,
   managed,
   appearance,
+  chats,
 }: AppShellProps) => {
   useThemeSync(appearance);
 
   return (
     <QueryClientProvider client={queryClient}>
       <ExitProvider value={onExit}>
-        <AppProvider value={{ definition, config, managed, appearance }}>
+        <AppProvider value={{ definition, config, managed, appearance, chats }}>
           <Shell definition={definition} initialView={initialView} onExit={onExit} />
         </AppProvider>
       </ExitProvider>

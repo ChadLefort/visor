@@ -7,6 +7,7 @@ import { testRender } from '@opentui/react/test-utils';
 import { AppShell } from '@visor/cli-shared/app/AppShell';
 import type { AppDefinition } from '@visor/cli-shared/app/definition';
 import { sharedViews } from '@visor/cli-shared/app/views';
+import { noChats } from '@visor/cli-shared/chat/backend/backend.fixture';
 import { restoreEnv } from '@visor/cli-shared/env.fixture';
 import { AI_USAGE_DEFAULTS } from '@visor/cli-shared/features/ai-usage/config';
 import { managedClient } from '@visor/cli-shared/managed/client';
@@ -214,6 +215,7 @@ const openProxy = async ({
     setup = await testRender(
       <AppShell
         definition={definition}
+        chats={noChats}
         config={{
           environments: [],
           process_matchers: [],

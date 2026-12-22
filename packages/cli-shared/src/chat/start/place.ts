@@ -1,0 +1,39 @@
+import { basename, dirname } from 'node:path';
+
+import { useQuery } from '@tanstack/react-query';
+import { runCapture } from '@visor/cli-shared/process/shell';
+import type { Ticket } from '@visor/shared/chats/ticket';
+
+export type ChatPlace = {
+  folder: string;
+  repository: string;
+  name: string;
+  branch?: string;
+};
+
+const git = async (...args: string[]) => {
+  const { exitCode, stdout } = await runCapture('git', ['rev-parse', ...args]);
+
+  return exitCode === 0 ? stdout.trim() : undefined;
+};
+
+export const readChatPlace = async (): Promise<ChatPlace> => {
+  const [top, common, branch] = await Promise.all([
+    git('--show-toplevel'),
+    git('--path-format=absolute', '--git-common-dir'),
+    git('--abbrev-ref', 'HEAD'),
+  ]);
+
+  const folder = top ?? process.cwd();
+  const repository = top && common && basename(common) === '.git' ? dirname(common) : folder;
+
+  return { folder, repository, name: basename(repository), branch };
+};
+
+export const useChatPlace = () =>
+  useQuery({ queryKey: ['chat', 'place'], queryFn: readChatPlace, staleTime: Infinity }).data;
+
+export const isInPlace = (
+  { repository, workspace }: Pick<Ticket, 'repository' | 'workspace'>,
+  place: ChatPlace,
+) => repository === place.repository || workspace === place.folder || repository === place.folder;

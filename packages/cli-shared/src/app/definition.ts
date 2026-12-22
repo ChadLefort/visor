@@ -26,6 +26,7 @@ export type ViewSpec<Name extends ViewName> = {
   section?: string;
   entry?: Offer<Name, Look>;
   leader?: Offer<Name, Look & { keys: readonly string[] }>;
+  fullScreen?: true;
 };
 
 /** A build's views. Section menus list their entries in this order. */

@@ -1,0 +1,121 @@
+import { testRender } from '@opentui/react/test-utils';
+import { AppShell } from '@visor/cli-shared/app/AppShell';
+import { sharedViews } from '@visor/cli-shared/app/views';
+import { AI_USAGE_DEFAULTS } from '@visor/cli-shared/features/ai-usage/config';
+import { managedClient } from '@visor/cli-shared/managed/client';
+import { queryClient } from '@visor/cli-shared/query-client';
+import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
+import { act } from 'react';
+
+import { conversationPath } from '../backend/actions';
+import { fixtureBackend } from '../backend/backend.fixture';
+import { chatTicket, dashboardFixture } from '../backend/conversation.fixture';
+
+const offline = managedClient({
+  select: async () => ({ name: 'fixture', services: [], launches: () => [] }),
+  run: async () => ({ ok: false, error: 'This fixture runs no managed commands.' }),
+  docker: {
+    ready: async () => false,
+    workspaces: async () => [],
+    run: async () => {
+      throw new Error('This fixture runs no Docker.');
+    },
+  },
+});
+
+const DRAWS = 1000;
+
+export const openChat = async (snapshot: ConversationSnapshot) => {
+  const backend = fixtureBackend();
+  const path = conversationPath(chatTicket.key);
+
+  const show = (next: ConversationSnapshot) => backend.show(`${path}/events`, next);
+
+  backend.show('/api/events', dashboardFixture());
+  show(snapshot);
+
+  let setup!: Awaited<ReturnType<typeof testRender>>;
+
+  await act(async () => {
+    setup = await testRender(
+      <AppShell
+        definition={{ sections: [], views: sharedViews, worktree: { label: 'Worktree' } }}
+        config={{ environments: [], process_matchers: [], ai_usage: AI_USAGE_DEFAULTS }}
+        chats={backend.chats}
+        managed={offline}
+        appearance={{
+          read: async () => undefined,
+          choose: async () => {
+            throw new Error('This fixture saves no theme.');
+          },
+        }}
+        initialView={{ name: 'chat', key: chatTicket.key }}
+        onExit={async () => {}}
+      />,
+      { width: 100, height: 40, exitOnCtrlC: false },
+    );
+  });
+
+  // oxlint-disable-next-line visor/comments -- OpenTUI throws OutputBusy for a held frame
+  // Read in the same step, before the window draws itself again and holds the frame.
+  const drawn = async () => {
+    let frame = '';
+
+    await act(async () => {
+      await new Promise<void>((resolve) => {
+        setImmediate(resolve);
+      });
+      await setup.renderOnce();
+      frame = setup.captureCharFrame();
+    });
+
+    return frame;
+  };
+
+  const until = async <T,>(ready: (frame: string) => T | undefined | false) => {
+    for (let draw = 0; draw < DRAWS; draw += 1) {
+      const found = ready(await drawn());
+
+      if (found) return found;
+    }
+
+    throw new Error(`Never came up:\n${await drawn()}`);
+  };
+
+  const sees = (text: string) => until((frame) => frame.includes(text));
+
+  const find = async (text: string) => {
+    const rows = (await until((frame) => frame.includes(text) && frame)).split('\n');
+    const row = rows.findIndex((line) => line.includes(text));
+
+    return { row, column: Bun.stringWidth((rows[row] ?? '').split(text)[0] ?? '') };
+  };
+
+  return {
+    show,
+    sees,
+    gone: (text: string) => until((frame) => !frame.includes(text)),
+    sent: (action: string) =>
+      until(() => backend.sent.find((entry) => entry.path === `${path}/${action}`)?.body),
+    wasSent: (action: string) => backend.sent.some((entry) => entry.path === `${path}/${action}`),
+    press: (key: string, modifiers?: { ctrl?: boolean }) =>
+      act(async () => setup.mockInput.pressKey(key, modifiers)),
+    type: (text: string) => act(async () => setup.mockInput.typeText(text)),
+    enter: () => act(async () => setup.mockInput.pressEnter()),
+    click: async (text: string) => {
+      const { column, row } = await find(text);
+
+      await act(async () => setup.mockMouse.click(column, row));
+    },
+    drag: async (text: string) => {
+      const { column, row } = await find(text);
+
+      await act(async () => setup.mockMouse.drag(column, row, column + text.length, row));
+    },
+    close: async () => {
+      await act(async () => setup.renderer.destroy());
+      queryClient.clear();
+      await backend.close();
+    },
+  };
+};

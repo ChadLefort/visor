@@ -1,0 +1,139 @@
+import type { TicketStage } from '@visor/shared/chats/ticket';
+import type { LiveTool, Message } from '@visor/shared/chats/transcript';
+import { stageContext } from '@visor/shared/transcript/conversation-messages';
+import { batchState, timelineItems } from '@visor/shared/transcript/tool-batches';
+import type { ToolCall } from '@visor/shared/transcript/tool-batches';
+
+export type TranscriptSource = {
+  messages: Message[];
+  tools: LiveTool[];
+  partial: string;
+  partialThinking?: string;
+  running: boolean;
+  stages?: readonly TicketStage[];
+};
+
+type Speaker = 'user' | 'visor' | 'agent' | 'system';
+
+type RowPlace = {
+  id: string;
+  heading?: Speaker;
+};
+
+export type TranscriptRow = RowPlace &
+  (
+    | { type: 'message'; message: Message; open: boolean }
+    | { type: 'tool'; call: ToolCall; open: boolean; nested: boolean }
+    | { type: 'batch'; calls: ToolCall[]; open: boolean; working: boolean }
+  );
+
+const callId = ({ message }: ToolCall) => `tool-${message.toolCallId ?? message.id}`;
+
+const speakerOf = (message: Message): Speaker => {
+  if (message.source === 'agent') return 'agent';
+
+  if (message.role === 'user') return 'user';
+
+  return message.role === 'system' ? 'system' : 'visor';
+};
+
+export const opens = (row: TranscriptRow, stages?: readonly TicketStage[]) =>
+  row.type !== 'message' ||
+  row.message.source === 'agent' ||
+  Boolean(row.message.thinking) ||
+  Boolean(stageContext(row.message, stages));
+
+type Folds = Record<string, boolean>;
+
+const toolRow = (call: ToolCall, folds: Folds, place: { heading?: Speaker; nested: boolean }) => {
+  const id = callId(call);
+
+  return { type: 'tool', id, call, open: folds[id] ?? false, ...place } satisfies TranscriptRow;
+};
+
+type BatchOptions = {
+  key: string;
+  calls: ToolCall[];
+  heading?: Speaker;
+  folds: Folds;
+  source: TranscriptSource;
+  last: boolean;
+};
+
+const batchRows = ({ key, calls, heading, folds, source, last }: BatchOptions): TranscriptRow[] => {
+  const { running, partial, partialThinking } = source;
+  const [only] = calls;
+
+  if (calls.length === 1 && only) return [toolRow(only, folds, { heading, nested: false })];
+
+  const { working, stoppedOnFailure } = batchState(calls, {
+    last,
+    running,
+    streaming: Boolean(partial || partialThinking),
+  });
+
+  const id = `batch-${key}`;
+  const open = folds[id] ?? (working || stoppedOnFailure);
+
+  return [
+    { type: 'batch', id, heading, calls, open, working },
+    ...(open ? calls.map((call) => toolRow(call, folds, { nested: true })) : []),
+  ];
+};
+
+export const transcriptRows = (source: TranscriptSource, folds: Folds): TranscriptRow[] => {
+  const { messages, tools, stages } = source;
+  const items = timelineItems(messages, tools);
+  let speaker: Speaker | undefined;
+
+  const heading = (next: Speaker) => {
+    if (next === speaker && next !== 'user' && next !== 'agent') return undefined;
+
+    speaker = next;
+
+    return next;
+  };
+
+  return items.flatMap((item, index): TranscriptRow[] => {
+    if (item.type !== 'message') {
+      const { key, calls } = item;
+      const last = index === items.length - 1;
+
+      return batchRows({ key, calls, heading: heading('visor'), folds, source, last });
+    }
+
+    const { message, liveTool } = item;
+
+    if (message.role === 'tool') {
+      return [toolRow({ message, liveTool }, folds, { heading: heading('visor'), nested: false })];
+    }
+
+    const id = `message-${message.id}`;
+
+    return [
+      {
+        type: 'message',
+        id,
+        heading: heading(stageContext(message, stages) ? 'system' : speakerOf(message)),
+        message,
+        open: folds[id] ?? false,
+      },
+    ];
+  });
+};
+
+export const foldsForAll = (rows: readonly TranscriptRow[]) => {
+  const calls = rows.flatMap((row) => {
+    if (row.type === 'tool') return [row.id];
+
+    return row.type === 'batch' ? [row.id, ...row.calls.map(callId)] : [];
+  });
+
+  const shown = new Set(
+    rows.filter((row) => row.type !== 'message' && row.open).map(({ id }) => id),
+  );
+
+  const open = !calls.every((id) => shown.has(id));
+
+  return Object.fromEntries(calls.map((id) => [id, open]));
+};

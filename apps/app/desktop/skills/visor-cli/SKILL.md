@@ -51,7 +51,7 @@ A range is always `MIN-MAX`, so `visor ports 3000` is an error. In a dev contain
 
 ## Commands agents must not run
 
-- Interactive views open a terminal UI or an editor and hang your shell. Never run bare `visor`, `visor menu`, `visor config`, `visor usage`, `visor upgrade`, `visor gh` with or without a number, `visor proxy` without a subcommand, or `visor kill` without a port. Use the `gh` CLI for GitHub.
+- Interactive views open a terminal UI or an editor and hang your shell. Never run bare `visor`, `visor menu`, `visor chat`, `visor config`, `visor usage`, `visor upgrade`, `visor gh` with or without a number, `visor proxy` without a subcommand, or `visor kill` without a port. Use the `gh` CLI for GitHub.
 - Never run `visor wt create` or `visor wt remove`. In Visor, `prepare_workspace` sets up your worktree. Elsewhere, ask the owner. [worktrees.md](references/worktrees.md) explains what they do.
 - Don't run `visor kill all`, or `visor kill` on a port you didn't start. Report a port conflict instead.
 - Run `visor fresh` only when the owner asks. It deletes `node_modules` and build output, resets Nx in an Nx repository and reinstalls.

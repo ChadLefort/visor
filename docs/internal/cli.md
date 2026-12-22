@@ -52,6 +52,17 @@ bun run cli:install
 
 See the [CLI docs page](https://visor.chadlefort.com/docs/settings/cli/) for `visor wt` and the TUI. **Worktrees > Dev containers** launches a worktree in a [dev container](https://visor.chadlefort.com/docs/using/dev-containers/) via `visor managed`, skipping `wt create`'s host install and checkout hooks. Repos without `.devcontainer/devcontainer.json` or `.devcontainer.json` prompt to use a generic Node 24 container; worktrees that run on the host or in a VM can't convert to containers. **Worktrees > .localhost proxy** (bare `visor proxy`) shows the shared proxy and each worktree's name and services, and what serves each: managed services, or a terminal run whose route file names its process. It maps route files to worktrees by `readRouting(worktree).key`, offers to remove files nothing serves, and starts or stops stacks, or one service of a host worktree, through the same managed commands as Dev containers. `wt create` names the worktree (`saveRouting`), and a CLI's dev servers serve its names while they run through `withRoutes`.
 
+## Chat
+
+`visor chat` (`packages/cli-shared/src/chat`) is a client of the running backend, like the web app. It keeps no chats of its own.
+
+- **Sign-in.** `backend/session.ts` runs `visor durable session` and trades the claim for the owner's cookie at `LOCAL_LAUNCH_PATH`, the route the desktop app uses. The cookie stays in memory. On a 401 it asks for a new one.
+- **Live state.** `backend/live.ts` follows the same event streams as the web app and puts each snapshot in the query cache. Actions post to the app's routes and leave their answers unread, because the stream brings the change.
+- **Shared rules.** What a tool call shows, how calls group, context usage, stage progress and slash commands come from `packages/shared` (`transcript/`, `chats/`, `composer/`), so the terminal and the web app agree. Move a web rule there when the terminal needs it.
+- **Keys.** `keys/useChatKeys.ts` is the only keyboard listener. It handles the window's own keys, then gives the rest to whichever pane has focus through `usePaneKeys`.
+- **Clicks.** OpenTUI has no click event and reports every click on text as a drag. Use `press` (`components/press.ts`) on `onMouseUp`.
+- **Tests.** `openChat` (`screen/chat-driver.fixture.tsx`) runs the whole window against a fixture backend with real keys and clicks.
+
 ## Machine interfaces
 
 Visor invokes these subcommands with stable arguments and JSON shapes:
@@ -61,6 +72,7 @@ Visor invokes these subcommands with stable arguments and JSON shapes:
 - `visor vm <list|create|start|stop|restart|rebuild|remove|fetch|desktop|exec>` drives [devvm](https://devvm.dev) VMs, which each mount one folder at the same path ([`vm-protocol.ts`](../../packages/shared/src/vms/vm-protocol.ts), `packages/cli-shared/src/vms`). It reads its request as JSON from stdin or one argument, and answers with the managed JSON reply; `exec` runs argv over devvm's ssh entry under the same heartbeat supervisor as containers and exits with its status. Sandboxed chats' bash goes through it (`apps/app/src/server/vms/execution.ts`). `desktop` runs `devvm desktop --no-open` with `DEVVM_MESSAGES=names`, prints one reply with the loopback port and VNC password once devvm's relay listens, and serves until its stdin closes, a signal comes or the VM stops; the server keeps one per VM and stops it with the VM.
 - `visor --ai-usage-json` for sanitized provider account limits ([usage protocol v4](../../apps/cli/USAGE-PROTOCOL.md))
 - `visor durable <start|status|stop|share|unshare|instances|usage>` for backend control and JSON output, and `visor durable appearance [--theme ID]` for JSON appearance output
+- `visor durable session` prints `{ origin, claim }` for `visor chat`. The claim comes over the control socket, works once and signs the terminal in as the owner, so never log it (see [Chat](#chat)).
 - `visor durable mcp token <create NAME [--tier TIER]|list|revoke NAME> [--json]` and `visor durable mcp status [--json]` for the owner's MCP clients over the control socket. `visor mcp` forwards to these and adds `connect`, which writes a harness's own config ([Visor's MCP server](mcp.md#other-harnesses))
 - `visor deploy-json` for Deploy tab planning and dispatch when `deployJson` is defined (schemas in `packages/shared/src/cli/deploy.ts`)
 - `visor skill <status|setup|remove|show>` for checking, installing, updating, removing, and printing bundled skills in `~/.agents/skills` (or `--project` / `--dir`, with `--json` for Setup and Settings; external CLIs contribute extra skills via `skills` on `runVisor`). Each install records its bundle version, the commit time of the last change to `apps/app/desktop/skills`, in `.visor-skill.json`, so a copy a newer `visor` installed reads as current and an older `visor` leaves it alone

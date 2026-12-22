@@ -1,0 +1,173 @@
+import type { TextareaRenderable } from '@opentui/core';
+import { press } from '@visor/cli-shared/components/press';
+import { useHex } from '@visor/cli-shared/theme/colors';
+import type { CliColors } from '@visor/cli-shared/theme/colors';
+import { useEffect, useRef, useState } from 'react';
+import type { RefObject } from 'react';
+
+import { useChat } from '../screen/store';
+import type { SuggestionSources } from '../suggestions/suggestions';
+import { SuggestMenu } from '../suggestions/SuggestMenu';
+import type { StatusPart } from './status-parts';
+import { StatusLine } from './StatusLine';
+import { useComposerKeys } from './useComposerKeys';
+
+type ComposerProps = {
+  draftKey: string;
+  placeholder: string;
+  parts: readonly StatusPart[];
+  sources: SuggestionSources;
+  replies?: readonly string[];
+  width: number;
+  tall: boolean;
+  onSend: (text: string) => void;
+  onEscape: () => void;
+  onUp: () => void;
+};
+
+const MAX_LINES = 6;
+
+type MessageBoxProps = {
+  box: RefObject<TextareaRenderable | null>;
+  text: string;
+  placeholder: string;
+  focused: boolean;
+  writing: boolean;
+  shell: boolean;
+  onText: (text: string) => void;
+  onCursor: (index: number) => void;
+};
+
+const MessageBox = ({
+  box,
+  text,
+  placeholder,
+  focused,
+  writing,
+  shell,
+  onText,
+  onCursor,
+}: MessageBoxProps) => {
+  const hex = useHex();
+  const color = shell ? hex.purple : hex.text;
+
+  useEffect(() => {
+    if (!box.current || box.current.plainText === text) return;
+
+    box.current.setText(text);
+    box.current.gotoBufferEnd();
+  }, [box, text]);
+
+  const readCursor = () => {
+    const current = box.current;
+
+    if (current) onCursor(current.editBuffer.cellOffsetToStringIndex(current.cursorOffset));
+  };
+
+  return (
+    <textarea
+      ref={box}
+      focused={focused}
+      initialValue={text}
+      placeholder={placeholder}
+      placeholderColor={hex.muted}
+      backgroundColor={hex.panel}
+      focusedBackgroundColor={hex.panel}
+      textColor={color}
+      focusedTextColor={color}
+      cursorColor={shell ? hex.purple : hex.primary}
+      cursorStyle={{ style: writing ? 'line' : 'block', blinking: writing }}
+      wrapMode="word"
+      minHeight={1}
+      maxHeight={MAX_LINES}
+      keyBindings={[
+        { name: 'return', shift: true, action: 'newline' },
+        { name: 'linefeed', action: 'newline' },
+      ]}
+      onContentChange={() => {
+        onText(box.current?.plainText ?? '');
+        readCursor();
+      }}
+      onCursorChange={readCursor}
+    />
+  );
+};
+
+const boxLook = (hex: CliColors, mode: string, shell: boolean) => {
+  if (shell) return { label: 'bash', color: hex.purple, edge: hex.purple };
+
+  return mode === 'insert'
+    ? { label: 'INSERT', color: hex.success, edge: hex.primary }
+    : { label: 'NORMAL', color: hex.blue, edge: hex.blue };
+};
+
+export const Composer = ({
+  draftKey,
+  placeholder,
+  parts,
+  sources,
+  replies = [],
+  width,
+  tall,
+  onSend,
+  onEscape,
+  onUp,
+}: ComposerProps) => {
+  const hex = useHex();
+  const box = useRef<TextareaRenderable>(null);
+  const [cursor, setCursor] = useState(0);
+  const text = useChat((state) => state.drafts[draftKey] ?? '');
+  const mode = useChat((state) => state.mode);
+  const focused = useChat((state) => state.pane === 'composer' && !state.overlay && !state.leader);
+  const draft = useChat((state) => state.draft);
+  const write = useChat((state) => state.write);
+  const shell = text.startsWith('!');
+  const { label, color, edge } = boxLook(hex, mode, shell);
+
+  const { items, selected, pick, send } = useComposerKeys({
+    box,
+    draftKey,
+    text,
+    cursor,
+    sources,
+    replies,
+    onSend,
+    onEscape,
+    onUp,
+  });
+
+  return (
+    <box flexDirection="column" flexShrink={0}>
+      {items.length > 0 && focused && (
+        <SuggestMenu items={items} selected={selected} onPick={pick} />
+      )}
+      <box
+        flexDirection="column"
+        borderStyle="rounded"
+        borderColor={focused ? edge : hex.border}
+        paddingX={1}
+        gap={tall ? 1 : 0}
+        onMouseUp={press(write)}
+      >
+        <MessageBox
+          key={draftKey}
+          box={box}
+          text={text}
+          placeholder={placeholder}
+          focused={focused}
+          writing={mode === 'insert'}
+          shell={shell}
+          onText={(typed) => draft(draftKey, typed)}
+          onCursor={setCursor}
+        />
+        <StatusLine
+          parts={parts}
+          width={width - 4}
+          badge={{ label, color: focused ? color : hex.muted }}
+          sendable={text.trim() !== ''}
+          onSend={send}
+        />
+      </box>
+    </box>
+  );
+};

@@ -1,9 +1,9 @@
 ---
 title: The visor CLI
-description: Use Visor's own command-line tool in your terminal for worktrees, GitHub, AI usage and dev servers.
+description: Use Visor's own command-line tool in your terminal for chats, worktrees, GitHub, AI usage and dev servers.
 ---
 
-`visor` is Visor's CLI. The app runs it internally via `visor managed` to prepare worktrees and dev servers, and you can run the same binary in your terminal for worktrees, pull requests, AI usage and local dev servers.
+`visor` is Visor's CLI. The app runs it internally via `visor managed` to prepare worktrees and dev servers, and you can run the same binary in your terminal for chats, worktrees, pull requests, AI usage and local dev servers.
 
 The desktop app bundles its own `visor`, and source checkouts build one. Visor always executes that copy or [your custom binary](#using-your-own-visor), never an arbitrary `visor` on your PATH.
 
@@ -33,14 +33,49 @@ source ~/development/visor/apps/cli/bin/visor-wrapper.sh
 
 ## Terminal UI
 
-Running `visor` with no arguments opens Home beside a section rail: Home, GitHub, Worktrees, AI usage and Tools.
+Running `visor` with no arguments opens Home beside a section rail: Home, Chat, GitHub, Worktrees, AI usage and Tools.
 
 - **Home.** Shows pull requests and review requests needing attention, active worktrees with ports, and each provider's fullest usage window. Each panel loads independently.
+- **Chat.** Starts a chat in this project or opens one that's already going. See [Chat](#chat).
 - **Navigation.** `j` and `k` move on the rail, section letters jump directly, `Enter`, `l`, `Tab` or `Ctrl-L` enter the pane, and `Ctrl-H` or `Tab` return. Backing out of a section's root view returns to the rail.
 - **Shortcuts.** Press `Space` or `?` for leader keys, `q` on the rail to quit, or `Ctrl-C` anywhere.
 - **Compact layout.** Terminals narrower than 80 columns or shorter than 20 rows collapse the rail into a menu. Direct subcommands like `visor usage` open standalone without the rail.
 
 The terminal UI inherits your Visor theme (including custom themes) or defaults to One Dark when Visor isn't running. Tools, Theme (`Space t t`) changes the theme in both the CLI and app. Icons require a Nerd Font (Nerd Fonts 3.5.1+ for provider marks).
+
+## Chat
+
+`visor chat` opens Visor's chats in your terminal, for the project of the folder you're in. They're the same chats the app shows. Start one here and finish it there, or leave both open and watch the same reply arrive. Visor has to be running on this computer.
+
+```sh
+visor chat                      # a new chat in this project
+visor chat "Fix the login page" # start it with a message
+visor chat --continue           # this project's last chat
+```
+
+A new chat works in the folder you're in. Type `/worktree`, or click the branch under the message box, to give it a worktree of its own.
+
+The window has the conversation in the middle, your chats on the left and the details panel on the right. The panels open by themselves when there's room, chats from 150 columns and details from about 100. In a smaller window they open over the conversation.
+
+- **Tool calls.** Each one is a line. Press `Enter` or click it to see what it ran and what came back. `O` opens or closes all of them.
+- **Details.** `Ctrl-D` shows or hides the panel. `H` and `L` switch between Details, Changes and History, and `Enter` on a changed file opens its diff.
+- **Subagents.** They're listed above the message box while they work. Open one to read its conversation, steer it, or resume it once it's done.
+- **Stages.** When a stage waits for your approval, `Ctrl-Y` or the button starts it. `Enter` never does.
+- **Questions.** Choices replace the message box. Pick one by number, or write your own answer.
+
+| Key                          | What it does                                    |
+| ---------------------------- | ----------------------------------------------- |
+| `Enter`, `Shift-Enter`       | Send, or add a line                             |
+| `/`, `@`, `!`                | Commands, subagents, run a shell command        |
+| `Tab`                        | Put a suggested reply in the message box        |
+| `Ctrl-C`                     | Clear the message, stop the reply, or leave     |
+| `Ctrl-P`                     | Search chats and commands                       |
+| `Ctrl-H`, `J`, `K`, `L`      | Move between the panels                         |
+| `Ctrl-E`, `Ctrl-D`, `Ctrl-G` | Chats, details, changes                         |
+| `Esc`                        | Vim keys in the message box, `i` to write again |
+| `Space`                      | Every other key, outside the message box        |
+
+Leaving doesn't stop anything. Your chats keep running in Visor, and `visor chat --continue` picks up the last one. Images, side chats, councils and splits need the app.
 
 ## Commands
 
@@ -49,6 +84,7 @@ Run `visor --help` or `visor <command> --help` for full options.
 | Command                                                      | What it does                                                  |
 | ------------------------------------------------------------ | ------------------------------------------------------------- |
 | `wt create [local\|origin] <ref> [name]`, `wt remove [name]` | Create or remove worktrees, by argument or in the terminal UI |
+| `chat [message]`                                             | Start a chat here, or go on with the last one (`--continue`)  |
 | `gh [pr]`                                                    | Open GitHub, or a pull request by number                      |
 | `usage`                                                      | Show AI provider usage                                        |
 | `upgrade`                                                    | Upgrade a package                                             |

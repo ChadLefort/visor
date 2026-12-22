@@ -18,6 +18,8 @@ import { ThemePicker } from '@visor/cli-shared/views/theme/ThemePicker';
 import { WorktreeCreate } from '@visor/cli-shared/views/worktrees/create/WorktreeCreate';
 import { WorktreeRemove } from '@visor/cli-shared/views/worktrees/remove/WorktreeRemove';
 
+import { ChatMenu } from '../chat/menu/ChatMenu';
+import { ChatView } from '../chat/screen/ChatView';
 import { Home } from '../views/home/Home';
 import type { ViewTable } from './definition';
 
@@ -34,6 +36,22 @@ export const sharedViews: ViewTable = {
       />
     ),
     leader: { keys: ['h'], label: 'Home', icon: icons.back, iconColor: 'primary' },
+  },
+  chat: {
+    render: (view, context) => (
+      <ChatView chat={view.key} onBack={view.fromMenu ? context.back : undefined} />
+    ),
+    fullScreen: true,
+  },
+  'chat-menu': {
+    render: (_view, context) => (
+      <ChatMenu
+        onNavigate={context.push}
+        onBack={context.back}
+        initialRestore={context.restoredSelection}
+      />
+    ),
+    leader: { keys: ['c'], label: 'Chat', icon: icons.chat, iconColor: 'success' },
   },
   'github-my-prs': {
     render: (_view, context) => (

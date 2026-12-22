@@ -15,6 +15,8 @@ export interface ViewParams {
   'ai-usage': object;
   'package-upgrade': object;
   theme: object;
+  'chat-menu': object;
+  chat: { key?: string; fromMenu?: true };
   'github-my-prs': object;
   'github-review-requests': object;
   'github-pr-detail': { repo: string; prNumber: number };

@@ -4,6 +4,8 @@ import type { View } from '@visor/cli-shared/app/view';
 import type { CliConfig } from '@visor/cli-shared/cli/config';
 import type { ExitOptions } from '@visor/cli-shared/hooks/useExit';
 
+import { createChatBackend } from '../chat/backend/client';
+import { durableSignIn } from '../chat/backend/session';
 import type { ManagedClient } from '../managed/client';
 import { backendAppearance } from '../theme/appearance';
 import { AppShell } from './AppShell';
@@ -43,6 +45,7 @@ export const renderApp = async (
         config={config}
         managed={managed}
         appearance={backendAppearance()}
+        chats={createChatBackend(durableSignIn)}
         initialView={initialView}
         onExit={exit}
       />,

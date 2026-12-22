@@ -79,6 +79,7 @@ const useSectionViews = (
 };
 
 type ShellKeysOptions = {
+  fullScreen: boolean;
   sections: Section[];
   section: Section;
   railless: boolean;
@@ -87,7 +88,15 @@ type ShellKeysOptions = {
   leader: (key: string) => void;
 };
 
-const useShellKeys = ({ sections, section, railless, select, exit, leader }: ShellKeysOptions) => {
+const useShellKeys = ({
+  fullScreen,
+  sections,
+  section,
+  railless,
+  select,
+  exit,
+  leader,
+}: ShellKeysOptions) => {
   const railKey = (event: KeyEvent) => {
     const index = sections.indexOf(section);
     const shortcut = sections.find((item) => item.key === event.name);
@@ -139,7 +148,7 @@ const useShellKeys = ({ sections, section, railless, select, exit, leader }: She
   };
 
   useKeyboard((event) => {
-    if (event.eventType !== 'press') return;
+    if (event.eventType !== 'press' || fullScreen) return;
 
     if (event.ctrl && event.name === 'c') return exit();
 
@@ -155,6 +164,7 @@ export const useShell = ({ definition, initialView, exit }: UseShellOptions) => 
   const views = useSectionViews(sections, definition.views, start, railless, exit);
   const { section, currentView, restoredSelection, push, pop, back } = views;
   const paneFocused = useFocusStore((state) => state.pane);
+  const fullScreen = definition.views[currentView.name]?.fullScreen === true;
 
   useEffect(() => {
     focusPane(railless);
@@ -168,13 +178,22 @@ export const useShell = ({ definition, initialView, exit }: UseShellOptions) => 
     navigate: views.navigate,
   });
 
-  useShellKeys({ sections, section, railless, select: views.select, exit, leader: leader.onKey });
+  useShellKeys({
+    fullScreen,
+    sections,
+    section,
+    railless,
+    select: views.select,
+    exit,
+    leader: leader.onKey,
+  });
 
   return {
     groups,
     sections,
     section,
     currentView,
+    fullScreen,
     railless,
     paneFocused,
     whichKeyPrefix: leader.whichKeyPrefix,

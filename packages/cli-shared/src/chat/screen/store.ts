@@ -1,0 +1,130 @@
+import { createContext, use } from 'react';
+import { createStore, useStore } from 'zustand';
+
+export type ChatPane = 'composer' | 'transcript' | 'agents' | 'sidebar' | 'details';
+
+export const DETAIL_TABS = ['details', 'changes', 'history'] as const;
+
+export type DetailTab = (typeof DETAIL_TABS)[number];
+
+type Overlay = 'palette' | 'needs-you' | 'model' | 'thinking' | 'theme';
+
+export type OpenDiff = { scope: string; path?: string };
+
+type ChatStart = { key?: string };
+
+type ChatValues = {
+  key?: string;
+  agent?: string;
+  diff?: OpenDiff;
+  pane: ChatPane;
+  mode: 'insert' | 'normal';
+  tab: DetailTab;
+  overlay?: Overlay;
+  leader: boolean;
+  sidebar?: boolean;
+  details?: boolean;
+  focused: boolean;
+  folds: Record<string, boolean>;
+  selected: Partial<Record<ChatPane, string>>;
+  drafts: Record<string, string>;
+};
+
+type ChatMoves = {
+  openChat: (key: string) => void;
+  newChat: () => void;
+  openAgent: (id: string) => void;
+  closeAgent: () => void;
+  openDiff: (diff?: OpenDiff) => void;
+  focus: (pane: ChatPane) => void;
+  write: () => void;
+  setMode: (mode: ChatValues['mode']) => void;
+  showTab: (tab: DetailTab) => void;
+  showDetails: (shown: boolean, pane?: ChatPane) => void;
+  showSidebar: (shown: boolean) => void;
+  toggleFocused: () => void;
+  open: (overlay?: Overlay) => void;
+  setLeader: (leader: boolean) => void;
+  fold: (rows: Record<string, boolean>) => void;
+  select: (pane: ChatPane, id: string | undefined) => void;
+  draft: (to: string, text: string) => void;
+};
+
+export type ChatState = ChatValues & ChatMoves;
+
+const CHAT_OPENED = {
+  agent: undefined,
+  diff: undefined,
+  pane: 'composer',
+  mode: 'insert',
+  tab: 'details',
+  overlay: undefined,
+  leader: false,
+  folds: {},
+  selected: {},
+} satisfies Partial<ChatValues>;
+
+export const createChatStore = ({ key }: ChatStart) =>
+  createStore<ChatState>()((set) => ({
+    ...CHAT_OPENED,
+    key,
+    focused: false,
+    drafts: {},
+    openChat: (key) => set({ ...CHAT_OPENED, key }),
+    newChat: () => set({ ...CHAT_OPENED, key: undefined }),
+    openAgent: (agent) =>
+      set(({ selected }) => ({
+        agent,
+        diff: undefined,
+        pane: 'transcript',
+        overlay: undefined,
+        selected: { ...selected, transcript: undefined },
+      })),
+    closeAgent: () =>
+      set(({ selected }) => ({
+        agent: undefined,
+        pane: 'transcript',
+        selected: { ...selected, transcript: undefined },
+      })),
+    openDiff: (diff) => set({ diff, agent: undefined, pane: diff ? 'transcript' : 'details' }),
+    focus: (pane) => set(pane === 'composer' ? { pane, diff: undefined } : { pane }),
+    write: () => set({ pane: 'composer', mode: 'insert', diff: undefined }),
+    setMode: (mode) => set({ mode }),
+    showTab: (tab) => set({ tab, details: true, focused: false, pane: 'details' }),
+    showDetails: (details, pane) =>
+      set((state) => ({
+        details,
+        focused: false,
+        pane: pane ?? (!details && state.pane === 'details' ? 'composer' : state.pane),
+      })),
+    showSidebar: (sidebar) =>
+      set({ sidebar, focused: false, pane: sidebar ? 'sidebar' : 'composer' }),
+    toggleFocused: () =>
+      set(({ focused, pane }) => ({
+        focused: !focused,
+        pane: pane === 'sidebar' || pane === 'details' ? 'composer' : pane,
+      })),
+    open: (overlay) => set({ overlay }),
+    setLeader: (leader) => set({ leader }),
+    fold: (rows) => set(({ folds }) => ({ folds: { ...folds, ...rows } })),
+    select: (pane, id) => set(({ selected }) => ({ selected: { ...selected, [pane]: id } })),
+    draft: (to, text) => set(({ drafts }) => ({ drafts: { ...drafts, [to]: text } })),
+  }));
+
+export type ChatStore = ReturnType<typeof createChatStore>;
+
+const ChatStoreContext = createContext<ChatStore | null>(null);
+
+export const ChatStoreProvider = ChatStoreContext.Provider;
+
+export const useChatStore = () => {
+  const store = use(ChatStoreContext);
+
+  if (!store) throw new Error('useChatStore() needs a ChatStoreProvider.');
+
+  return store;
+};
+
+export const useChat = <T>(select: (state: ChatState) => T) => useStore(useChatStore(), select);
+
+export const NEW_CHAT_DRAFT = 'new';

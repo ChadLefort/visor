@@ -5,6 +5,7 @@ import { testRender } from '@opentui/react/test-utils';
 import { AppShell } from '@visor/cli-shared/app/AppShell';
 import type { AppDefinition } from '@visor/cli-shared/app/definition';
 import { sharedViews } from '@visor/cli-shared/app/views';
+import { noChats } from '@visor/cli-shared/chat/backend/backend.fixture';
 import { AI_USAGE_DEFAULTS } from '@visor/cli-shared/features/ai-usage/config';
 import { managedClient } from '@visor/cli-shared/managed/client';
 import { useThemeStore } from '@visor/cli-shared/theme/appearance';
@@ -78,6 +79,7 @@ const openPicker = async (appearance: AppearanceClient, shown = definition) => {
     setup = await testRender(
       <AppShell
         definition={shown}
+        chats={noChats}
         config={{ environments: [], process_matchers: [], ai_usage: AI_USAGE_DEFAULTS }}
         managed={offline}
         appearance={tracked}

@@ -22,6 +22,21 @@ const markdownStyles = (hex: CliColors) => ({
   'markup.quote': { fg: RGBA.fromHex(hex.muted), italic: true },
   'markup.strikethrough': { fg: RGBA.fromHex(hex.muted), dim: true },
   default: { fg: RGBA.fromHex(hex.secondary) },
+  keyword: { fg: RGBA.fromHex(hex.purple) },
+  string: { fg: RGBA.fromHex(hex.success) },
+  comment: { fg: RGBA.fromHex(hex.muted), italic: true },
+  number: { fg: RGBA.fromHex(hex.orange) },
+  boolean: { fg: RGBA.fromHex(hex.orange) },
+  constant: { fg: RGBA.fromHex(hex.orange) },
+  function: { fg: RGBA.fromHex(hex.blue) },
+  constructor: { fg: RGBA.fromHex(hex.warn) },
+  type: { fg: RGBA.fromHex(hex.warn) },
+  tag: { fg: RGBA.fromHex(hex.error) },
+  attribute: { fg: RGBA.fromHex(hex.orange) },
+  property: { fg: RGBA.fromHex(hex.info) },
+  variable: { fg: RGBA.fromHex(hex.text) },
+  operator: { fg: RGBA.fromHex(hex.secondary) },
+  punctuation: { fg: RGBA.fromHex(hex.secondary) },
 });
 
 // A syntax style belongs to one renderer and dies with it, so each renderer gets its own, made

@@ -9,6 +9,7 @@ import { basename, join } from 'node:path';
 
 import { testRender } from '@opentui/react/test-utils';
 import { AppShell } from '@visor/cli-shared/app/AppShell';
+import { noChats } from '@visor/cli-shared/chat/backend/backend.fixture';
 import { managedClient } from '@visor/cli-shared/managed/client';
 import type { ManagedRunner } from '@visor/cli-shared/managed/client';
 import { genericProvider } from '@visor/cli-shared/managed/generic-provider';
@@ -138,6 +139,7 @@ const setup = await testRender(
     definition={definition}
     config={{ ...loadConfig(), worktree: { repo: script.repo, root: script.root } }}
     initialView={{ name: 'dev-container' }}
+    chats={noChats}
     onExit={async () => {}}
     appearance={{
       read: async () => undefined,

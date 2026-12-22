@@ -1,5 +1,6 @@
 import { createContext, use } from 'react';
 
+import type { ChatBackend } from '../chat/backend/client';
 import type { CliConfig } from '../cli/config';
 import type { ManagedClient } from '../managed/client';
 import type { AppearanceClient } from '../theme/appearance';
@@ -10,6 +11,7 @@ type App = {
   config: CliConfig;
   managed: ManagedClient;
   appearance: AppearanceClient;
+  chats: ChatBackend;
 };
 
 const AppContext = createContext<App | null>(null);

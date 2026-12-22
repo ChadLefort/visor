@@ -19,14 +19,16 @@ const copyToMacClipboard = (text: string): boolean => {
   }
 };
 
-const copySelection = (renderer: CliRenderer, selection: Selection) => {
-  const text = selection.getSelectedText();
-
-  if (!text) return;
-
+export const copyText = (renderer: CliRenderer, text: string) => {
   if (copyToMacClipboard(text)) return;
 
   renderer.copyToClipboardOSC52(text);
+};
+
+const copySelection = (renderer: CliRenderer, selection: Selection) => {
+  const text = selection.getSelectedText();
+
+  if (text) copyText(renderer, text);
 };
 
 export const useSelectionClipboard = () => {

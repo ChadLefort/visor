@@ -15,6 +15,15 @@ export const homeSection: Section = {
 };
 
 export const sharedSections = {
+  chat: {
+    id: 'chat',
+    label: 'Chat',
+    icon: icons.chat,
+    iconColor: 'success',
+    key: 'c',
+    hint: 'Talk to Visor about this project',
+    view: { name: 'chat-menu' },
+  },
   github: {
     id: 'github',
     label: 'GitHub',

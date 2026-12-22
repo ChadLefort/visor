@@ -7,6 +7,7 @@ import type { RGBA } from '@opentui/core';
 import { testRender } from '@opentui/react/test-utils';
 import { AppShell } from '@visor/cli-shared/app/AppShell';
 import type { View } from '@visor/cli-shared/app/view';
+import { noChats } from '@visor/cli-shared/chat/backend/backend.fixture';
 import { managedClient } from '@visor/cli-shared/managed/client';
 import { queryClient } from '@visor/cli-shared/query-client';
 import { z } from 'zod';
@@ -48,6 +49,7 @@ const setup = await testRender(
   <AppShell
     definition={definition}
     config={loadConfig()}
+    chats={noChats}
     initialView={script.view}
     managed={offline}
     appearance={{

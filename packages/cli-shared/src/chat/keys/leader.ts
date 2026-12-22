@@ -1,0 +1,110 @@
+import type { CliColor } from '@visor/cli-shared/theme/colors';
+import { icons } from '@visor/cli-shared/theme/icons';
+
+import type { ChatStore } from '../screen/store';
+import type { ChatLayout } from '../window/layout';
+
+export type LeaderItem = {
+  key: string;
+  label: string;
+  icon: string;
+  color: CliColor;
+  run: () => void;
+};
+
+type LeaderOptions = {
+  store: ChatStore;
+  layout: ChatLayout;
+  hasAgents: boolean;
+  archive: () => void;
+  leave: () => void;
+};
+
+export const toggleDetails = (store: ChatStore, layout: ChatLayout) => {
+  const { showDetails, key } = store.getState();
+
+  if (key === undefined) return;
+
+  if (layout.details !== 'hidden') return showDetails(false);
+
+  showDetails(true, 'details');
+};
+
+export const toggleSidebar = (store: ChatStore, layout: ChatLayout) =>
+  store.getState().showSidebar(layout.sidebar === 'hidden');
+
+const chatItems = ({ store, layout, hasAgents, archive }: LeaderOptions): LeaderItem[] => {
+  const { focus, showTab, toggleFocused } = store.getState();
+
+  return [
+    {
+      key: 'd',
+      label: 'Details',
+      icon: icons.checklist,
+      color: 'info',
+      run: () => toggleDetails(store, layout),
+    },
+    {
+      key: 'g',
+      label: 'Changes',
+      icon: icons.gitBranch,
+      color: 'orange',
+      run: () => showTab('changes'),
+    },
+    {
+      key: 'l',
+      label: 'History',
+      icon: icons.history,
+      color: 'secondary',
+      run: () => showTab('history'),
+    },
+    ...(hasAgents
+      ? [
+          {
+            key: 's',
+            label: 'Subagents',
+            icon: icons.robot,
+            color: 'info' as const,
+            run: () => focus('agents'),
+          },
+        ]
+      : []),
+    {
+      key: 'c',
+      label: 'Conversation',
+      icon: icons.chat,
+      color: 'primary',
+      run: () => focus('transcript'),
+    },
+    { key: 'z', label: 'Focus', icon: icons.search, color: 'secondary', run: toggleFocused },
+    { key: 'a', label: 'Archive', icon: icons.archive, color: 'muted', run: archive },
+  ];
+};
+
+export const leaderItems = (options: LeaderOptions): LeaderItem[] => {
+  const { store, layout, leave } = options;
+  const { key, newChat, open, write } = store.getState();
+
+  return [
+    {
+      key: 'o',
+      label: 'Go to...',
+      icon: icons.search,
+      color: 'primary',
+      run: () => open('palette'),
+    },
+    { key: 'n', label: 'New chat', icon: icons.plus, color: 'success', run: newChat },
+    {
+      key: 'e',
+      label: 'Chats',
+      icon: icons.chat,
+      color: 'info',
+      run: () => toggleSidebar(store, layout),
+    },
+    ...(key === undefined ? [] : chatItems(options)),
+    { key: 'm', label: 'Model', icon: icons.robot, color: 'purple', run: () => open('model') },
+    { key: 't', label: 'Theme', icon: icons.palette, color: 'purple', run: () => open('theme') },
+    { key: 'i', label: 'Write', icon: icons.pencil, color: 'success', run: write },
+    { key: 'q', label: 'Leave', icon: icons.goodbye, color: 'muted', run: leave },
+  ];
+};

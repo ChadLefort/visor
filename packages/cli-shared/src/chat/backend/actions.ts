@@ -1,0 +1,43 @@
+import type { NewChatInput } from '@visor/shared/chats/chats';
+import { RestoredMessageSchema } from '@visor/shared/chats/conversation';
+import { TicketSchema } from '@visor/shared/chats/ticket';
+import type { AgentSettings } from '@visor/shared/models/model-options';
+import * as z from 'zod/mini';
+
+import type { ChatBackend } from './client';
+
+const AnySchema = z.unknown();
+
+export const conversationPath = (key: string) => `/api/tickets/${encodeURIComponent(key)}`;
+
+export const startChat = (backend: ChatBackend, input: NewChatInput) =>
+  backend.post('/api/chats', input, z.pick(TicketSchema, { key: true }));
+
+export const conversationActions = (backend: ChatBackend, key: string) => {
+  const post = (action: string, body: object = {}) =>
+    backend.post(`${conversationPath(key)}/${action}`, body, AnySchema);
+
+  const requestId = () => crypto.randomUUID();
+
+  return {
+    send: (content: string) =>
+      post('messages', { content, readMentions: true, requestId: requestId() }),
+    steer: (agent: string, content: string) =>
+      post(`agents/${encodeURIComponent(agent)}/messages`, { content, requestId: requestId() }),
+    shell: (command: string, shared: boolean) =>
+      post('shell', { command, shared, requestId: requestId() }),
+    stopShell: (id: string) => post('shell/stop', { requestId: id }),
+    stop: () => post('stop'),
+    approve: (stage: string) => post('approve', { stage }),
+    mode: (mode: 'auto' | 'manual') => post('mode', { mode }),
+    compact: (instructions: string) => post('compact', instructions ? { instructions } : {}),
+    todo: (subject: string) => post('todos', { subject }),
+    settings: (settings: AgentSettings) => post('settings', settings),
+    permission: (id: string, optionId?: string) => post('permission', { id, optionId }),
+    sendNow: (id: string) => post('send-now', { id }),
+    withdraw: (id: string) =>
+      backend.post(`${conversationPath(key)}/withdraw`, { id }, RestoredMessageSchema),
+  };
+};
+
+export type ConversationActions = ReturnType<typeof conversationActions>;

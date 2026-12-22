@@ -275,6 +275,7 @@ const sharedCommands = <Config extends CliConfig>(
     meta: { description: 'Open the interactive menu (the default)' },
     run: () => context.openView(),
   }),
+  chat: async () => (await import('../chat/start/cli')).chatCommand(context),
   wt: defineCommand({
     meta: { description: 'Create or remove worktrees' },
     subCommands: worktreeCommands(context),
