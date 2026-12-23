@@ -253,19 +253,24 @@ struct BrowserBar: View {
 }
 
 extension View {
-  func barCapsule() -> some View {
-    buttonStyle(BarButtonStyle()).padding(BarButtonStyle.inset).controlGlass(in: .capsule)
+  func barCapsule(width: CGFloat = 40) -> some View {
+    buttonStyle(BarButtonStyle(width: width)).padding(BarButtonStyle.inset).controlGlass(in: .capsule)
   }
 }
 
 struct BarButtonStyle: ButtonStyle {
   static let inset: CGFloat = 2
+  let width: CGFloat
+  @State private var hovered = false
   @Environment(\.isEnabled) private var enabled
 
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
-      .frame(width: 40, height: ControlHeight.regular - Self.inset * 2)
+      .frame(width: width, height: ControlHeight.regular - Self.inset * 2)
+      .background(Palette.text.opacity(enabled && hovered ? 0.06 : 0), in: .capsule)
       .opacity(enabled ? (configuration.isPressed ? 0.6 : 1) : 0.35)
       .contentShape(.capsule)
+      .onHover { hovered = $0 }
+      .animation(DeskMotion.hover, value: hovered)
   }
 }
