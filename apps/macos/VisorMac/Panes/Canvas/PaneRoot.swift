@@ -84,7 +84,7 @@ private struct PaneFrameView: View {
     } action: {
       measured.value = $0
 
-      if !store.isResizingDivider, width != $0 { width = $0 }
+      if !PaneDividerOverlay.shared.resizing, width != $0 { width = $0 }
     }
     .onChange(of: PaneDividerOverlay.shared.resizeRevision) {
       if let latest = measured.value, width != latest { width = latest }

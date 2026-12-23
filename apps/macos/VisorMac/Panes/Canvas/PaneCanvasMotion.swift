@@ -15,6 +15,7 @@ final class PaneContainerView: NSView {
   private let focused: () -> Bool
   private var motionBaseFrame: CGRect?
   private var motionTargetFrame: CGRect?
+  private var pace = PanePace()
   private let clipMask = CAShapeLayer()
 
   init(model: PaneModel, page: PanePageView, focused: @escaping () -> Bool) {
@@ -44,10 +45,14 @@ final class PaneContainerView: NSView {
 
   var visualFrame: CGRect { motionTargetFrame ?? frame }
 
-  // oxlint-disable-next-line visor/comments -- SwiftUI takes several frames to lay a chat or a diff out at a new width
-  /// A web page falls into its layout for each width while a divider is dragged. The other kinds take too long for
-  /// that, so they keep their picture until the pointer rests or lets go.
-  var laysOutLive: Bool { !BrowserTabHost.pages(in: self).isEmpty }
+  func isLaidOut(at target: CGRect) -> Bool { motionBaseFrame == target && motionTargetFrame == target }
+
+  // oxlint-disable-next-line visor/comments -- a terminal's program gets a resize signal for each new size
+  /// Whether the pane may take its new size during a drag. A live terminal waits for the pointer to rest, since its
+  /// program redraws for every size.
+  func mayLayOut(at time: Double, resting: Bool) -> Bool {
+    model?.showsLiveTerminal == true ? resting : pace.isReady(at: time)
+  }
 
   override func layout() {
     super.layout()
@@ -99,6 +104,8 @@ final class PaneContainerView: NSView {
   func syncMotionBase(to current: CGRect) {
     guard motionBaseFrame != nil else { return }
 
+    let started = CACurrentMediaTime()
+
     CATransaction.begin()
     CATransaction.setDisableActions(true)
     layer?.transform = CATransform3DIdentity
@@ -108,6 +115,9 @@ final class PaneContainerView: NSView {
     motionTargetFrame = current
 
     if frame != current { frame = current }
+
+    layoutSubtreeIfNeeded()
+    pace.laidOut(from: started, to: CACurrentMediaTime())
   }
 
   func endMotion(finalFrame: CGRect? = nil) {
@@ -255,8 +265,9 @@ struct PaneLiveDividerDrag {
   let divider: PaneDivider
   let decorations: [PaneID: PaneMotionDecoration]
   let pages: [BrowserPageHosts]
-  var lastFrames: [PaneID: CGRect]
-  var appliedShare: Double?
+  var frames: [PaneID: CGRect]
+  var share: Double?
+  var movedAt = 0.0
   var pendingShare: Double?
   var pendingMark: PaneDividerMark?
 }
@@ -277,7 +288,7 @@ struct PaneFrameRun {
 }
 
 extension PaneCanvasView {
-  private static let dividerReflowDelay = Duration.milliseconds(220)
+  private static let dividerRest = 0.22
 
   // MARK: Live divider drag
 
@@ -285,9 +296,7 @@ extension PaneCanvasView {
     guard let workspace else { return }
 
     finish()
-    reflowTask?.cancel()
-    reflowTask = nil
-    store.isResizingDivider = true
+    PaneDividerOverlay.shared.beginResize()
 
     var decorations: [PaneID: PaneMotionDecoration] = [:]
     var currentFrames: [PaneID: CGRect] = [:]
@@ -314,7 +323,7 @@ extension PaneCanvasView {
     for page in pages { page.paced = true }
 
     liveDrag = PaneLiveDividerDrag(
-      workspace: workspace, divider: divider, decorations: decorations, pages: pages, lastFrames: currentFrames)
+      workspace: workspace, divider: divider, decorations: decorations, pages: pages, frames: currentFrames)
 
     if dragLink == nil {
       let nextLink = displayLink(target: self, selector: #selector(dragTick))
@@ -329,12 +338,9 @@ extension PaneCanvasView {
 
     liveDrag?.pendingShare = share
     liveDrag?.pendingMark = mark
-    scheduleDividerReflow()
   }
 
   func endDividerDrag() {
-    reflowTask?.cancel()
-    reflowTask = nil
     dragLink?.invalidate()
     dragLink = nil
 
@@ -342,7 +348,7 @@ extension PaneCanvasView {
 
     liveDrag = nil
 
-    let finalShare = live.pendingShare ?? live.appliedShare
+    let finalShare = live.pendingShare ?? live.share
     var solved: PaneFrames?
 
     if let finalShare {
@@ -357,11 +363,12 @@ extension PaneCanvasView {
 
     for decoration in live.decorations.values { decoration.remove() }
 
-    CATransaction.commit()
-
     for pane in live.workspace.panes {
-      hosts[pane]?.endMotion(finalFrame: solved?.panes[pane] ?? live.lastFrames[pane])
+      hosts[pane]?.endMotion(finalFrame: solved?.panes[pane] ?? live.frames[pane])
+      hosts[pane]?.layoutSubtreeIfNeeded()
     }
+
+    CATransaction.commit()
 
     for page in live.pages { page.paced = false }
 
@@ -370,8 +377,6 @@ extension PaneCanvasView {
         bar.divider = barDivider
       }
     }
-
-    store.isResizingDivider = false
 
     if let finalShare, store.shown.id == live.workspace.id, store.shown.root == live.workspace.root {
       workspace?.resize(live.divider, to: finalShare)
@@ -384,11 +389,19 @@ extension PaneCanvasView {
   @objc private func dragTick() {
     guard var live = liveDrag else { return }
 
-    if let share = live.pendingShare, share != live.appliedShare {
-      live.lastFrames = applyDividerShare(share, from: live)
-      live.appliedShare = share
+    let now = CACurrentMediaTime()
+
+    if let share = live.pendingShare, share != live.share {
+      var next = live.workspace
+
+      next.resize(live.divider, to: share)
+      live.frames = next.frames(in: bounds).panes
+      live.share = share
+      live.movedAt = now
       liveDrag = live
     }
+
+    follow(live, at: now)
 
     if let mark = live.pendingMark {
       PaneDividerOverlay.shared.set(mark)
@@ -396,48 +409,25 @@ extension PaneCanvasView {
     }
   }
 
-  private func scheduleDividerReflow() {
-    reflowTask?.cancel()
-    reflowTask = Task { [weak self] in
-      try? await Task.sleep(for: Self.dividerReflowDelay)
-
-      guard !Task.isCancelled, let self, let live = self.liveDrag else { return }
-
-      CATransaction.begin()
-      CATransaction.setDisableActions(true)
-
-      for (pane, frame) in live.lastFrames {
-        guard let host = self.hosts[pane] else { continue }
-
-        host.syncMotionBase(to: frame)
-        live.decorations[pane]?.update(target: frame, baseSize: frame.size)
-      }
-
-      CATransaction.commit()
-    }
-  }
-
-  private func applyDividerShare(_ share: Double, from live: PaneLiveDividerDrag) -> [PaneID: CGRect] {
-    var next = live.workspace
-
-    next.resize(live.divider, to: share)
-
-    let solved = next.frames(in: bounds)
+  private func follow(_ live: PaneLiveDividerDrag, at now: Double) {
+    let resting = now - live.movedAt >= Self.dividerRest
 
     CATransaction.begin()
     CATransaction.setDisableActions(true)
 
-    for (pane, frame) in solved.panes {
-      guard let host = hosts[pane] else { continue }
+    for (pane, frame) in live.frames {
+      guard let host = hosts[pane], !host.isLaidOut(at: frame) else { continue }
 
-      if host.laysOutLive { host.syncMotionBase(to: frame) } else { host.setMotionFrame(frame) }
+      if host.mayLayOut(at: now, resting: resting) {
+        host.syncMotionBase(to: frame)
+      } else {
+        host.setMotionFrame(frame)
+      }
 
       live.decorations[pane]?.update(target: frame, baseSize: host.motionBaseSize)
     }
 
     CATransaction.commit()
-
-    return solved.panes
   }
 
   private static func paneSurface() -> (color: CGColor, translucent: Bool) {
