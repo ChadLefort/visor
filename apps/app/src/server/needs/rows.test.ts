@@ -182,6 +182,23 @@ describe('Needs you on the server', () => {
     expect(chat).toMatchObject({ kind: 'completed', conversation: 'chat-d' });
   });
 
+  test('names a run by its ticket, never by the id Visor gave it', () => {
+    const key = 'task-0b9e3c1a-5d4f-4a2b-8c6d-0123456789ab';
+    const waiting = { key, source: 'local' as const, summary: 'Sort the chambers' };
+
+    const found = rows(
+      input({
+        dashboard: jiraDashboard({ tickets: [ticket({ ...waiting, status: 'waiting' })] }),
+        linked: [],
+        pulls: undefined,
+        issues: [],
+      }),
+    ).find((row) => row.conversation === key);
+
+    expect(found?.title).toBe('Sort the chambers');
+    expect(found?.ref).toBeUndefined();
+  });
+
   test('marks a todo due on an earlier day as overdue', () => {
     const due = rows(
       input({

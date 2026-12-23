@@ -63,16 +63,16 @@ const PROVIDERS = [
   provider('anthropic', 'Anthropic', {
     oauth: 'Anthropic (Claude Pro/Max)',
     apiKey: true,
-    models: ['claude-sonnet-5-5', 'claude-opus-5-5'],
+    models: ['claude-sonnet-5-6', 'claude-opus-5-6'],
   }),
   provider('openai', 'OpenAI', {
     oauth: 'Sign in with ChatGPT',
     apiKey: true,
-    models: ['gpt-6.1-sol'],
+    models: ['gpt-6.2-sol'],
   }),
   provider('openai-codex', 'OpenAI Codex (legacy)', {
     oauth: 'ChatGPT',
-    models: ['gpt-6.1-sol'],
+    models: ['gpt-6.2-sol'],
   }),
   provider('github-copilot', 'GitHub Copilot', {
     oauth: 'GitHub Copilot',
@@ -170,10 +170,10 @@ test('a key from the environment runs the models without counting as signed in',
 
   expect(status.providers.find((item) => item.id === 'openai')).toMatchObject({
     configured: false,
-    defaultModel: 'gpt-6.1-sol',
+    defaultModel: 'gpt-6.2-sol',
   });
   expect(status.providers.find((item) => item.id === 'anthropic')?.configured).toBe(false);
-  expect(status.models.map((model) => model.id)).toEqual(['gpt-6.1-sol']);
+  expect(status.models.map((model) => model.id)).toEqual(['gpt-6.2-sol']);
 });
 
 test('Claude Code counts as signed in once its own sign-in runs its models', async () => {
@@ -222,11 +222,11 @@ test('a sign-in shows its page, waits for the pasted code, then picks the defaul
   expect(done.login?.status).toBe('done');
   expect(done.providers.find((item) => item.id === 'anthropic')).toMatchObject({
     configured: true,
-    defaultModel: 'claude-opus-5-5',
+    defaultModel: 'claude-opus-5-6',
   });
   expect(done.models.map((model) => `${model.provider}/${model.id}`)).toEqual([
-    'anthropic/claude-sonnet-5-5',
-    'anthropic/claude-opus-5-5',
+    'anthropic/claude-sonnet-5-6',
+    'anthropic/claude-opus-5-6',
   ]);
 });
 
@@ -339,16 +339,16 @@ test("Pi's own default model is offered only while its provider is signed in and
     return (await login.status()).piDefault;
   };
 
-  expect(await piDefault('gpt-6.1-sol')).toBeUndefined();
+  expect(await piDefault('gpt-6.2-sol')).toBeUndefined();
 
   await runtime.login('openai', 'api_key', {
     notify: () => {},
     prompt: async () => 'key',
   });
 
-  expect(await piDefault('gpt-6.1-sol')).toEqual({
+  expect(await piDefault('gpt-6.2-sol')).toEqual({
     provider: 'openai',
-    model: 'gpt-6.1-sol',
+    model: 'gpt-6.2-sol',
     thinkingLevel: 'low',
   });
   expect(await piDefault('gpt-5')).toBeUndefined();

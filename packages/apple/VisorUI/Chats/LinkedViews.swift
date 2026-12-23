@@ -9,7 +9,7 @@ struct LinkedItemRow: View {
       StatusIcon(
         status: item.status, question: item.question != nil, unseen: item.unseenCompletion == true, chat: item.isChat)
 
-      if !item.isChat { Text(item.key).font(.mono(14)).foregroundStyle(Palette.dim) }
+      if let key = item.shownKey { Text(key).font(.mono(14)).foregroundStyle(Palette.dim) }
 
       Text(item.summary).foregroundStyle(Palette.text).lineLimit(1)
 

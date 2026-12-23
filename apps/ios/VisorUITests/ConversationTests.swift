@@ -109,7 +109,7 @@ final class ConversationTests: DemoTestCase {
     XCTAssertTrue(compose.waitForExistence(timeout: 20))
     compose.tap()
     XCTAssertTrue(
-      modelChip("Claude Opus 5.5").waitForExistence(timeout: 10), "The chat didn't start on the demo's model")
+      modelChip("Claude Opus 5.6").waitForExistence(timeout: 10), "The chat didn't start on the demo's model")
     app.typeText("@astra")
 
     let option = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '@GPT-6.3 Astra'")).firstMatch

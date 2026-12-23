@@ -28,7 +28,7 @@ const transcript = (cwd: string) =>
       timestamp: '2026-12-05T17:00:05.000Z',
       message: {
         role: 'assistant',
-        model: 'claude-sonnet-5-5',
+        model: 'claude-sonnet-5-6',
         content: [{ type: 'text', text: DEMO_REX_CHAT_REPLY }],
       },
     },

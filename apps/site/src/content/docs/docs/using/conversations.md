@@ -132,7 +132,7 @@ Single-line fields such as **What needs doing?**, filters, search and Settings u
 
 Type `@` in the composer, including a chat's first message, to insert chips for linked instances, models, subagents, workflows, councils, or files. Use arrows to browse, Enter or Tab to pick, Shift+Enter for newlines, and Esc to dismiss. Moving the caret onto a chip reveals its raw syntax for editing.
 
-Sent messages keep raw syntax such as `@studio` for an instance, `@studio:2` for a remote chat, `@anthropic/claude-opus-5-5:high` for a model and thinking level, `@agent:7` for an existing subagent, `@workflow:research-only`, `@council:co-review`, and `@src/app.ts`. Visor appends an internal note describing what each mention triggered. Plain-text requests also work via [`hand_off`](/docs/using/agent-tools/#chats-on-other-instances).
+Sent messages keep raw syntax such as `@studio` for an instance, `@studio:2` for a remote chat, `@anthropic/claude-opus-5-6:high` for a model and thinking level, `@agent:7` for an existing subagent, `@workflow:research-only`, `@council:co-review`, and `@src/app.ts`. Visor appends an internal note describing what each mention triggered. Plain-text requests also work via [`hand_off`](/docs/using/agent-tools/#chats-on-other-instances).
 
 On the iPhone, `@` in a conversation's composer or a new chat's first message offers linked instances and their chats, models, subagent definitions and files. The phone inserts the raw syntax, and it takes effect the same way. A leading model switches the conversation's model, instance and remote chat mentions hand off, and a leading `@agent:7` steers that subagent, quote included. A steer takes text alone, so one with images attached is refused. Typed mentions the menu doesn't offer, like `@workflow:` and `@council:`, work too. Text you didn't type in the composer, like Siri requests and notification replies, never switches the model, hands off or steers a subagent.
 
@@ -151,7 +151,7 @@ A card under your message opens the remote chat. Answers and wait states report 
 Example:
 
 ```text
-@studio use @anthropic/claude-opus-5-5:high to run the migration audit.
+@studio use @anthropic/claude-opus-5-6:high to run the migration audit.
 ```
 
 #### Carry on a chat on another instance
@@ -165,7 +165,7 @@ The message appends to that remote chat with its full context, unarchiving it if
 The `@` menu lists **New subagent**, named definitions from global directories and project `.visor/agents` or `.pi/agents`, with project overriding global, and existing subagents. Projectless chats see global definitions only. See [subagents](/docs/using/subagents/#where-definitions-come-from).
 
 - **Starting a new subagent.** Start a message with `@Reviewer <task>` or `@subagent <task>` to instruct the agent to call `hand_off` with `action: subagent` (background by default). Selecting a subagent in the `@` menu offers an optional model override right after it.
-- **Pairing with a model.** A model mention placed directly before or after a subagent with only spaces between overrides the definition's model for that subagent without changing the conversation's model. Words between them break the pairing, except a leading subagent with one model elsewhere in the message like `@Reviewer use @anthropic/claude-opus-5-5:high to review`.
+- **Pairing with a model.** A model mention placed directly before or after a subagent with only spaces between overrides the definition's model for that subagent without changing the conversation's model. Words between them break the pairing, except a leading subagent with one model elsewhere in the message like `@Reviewer use @anthropic/claude-opus-5-6:high to review`.
 - **Messaging an existing subagent.** Starting a message with `@agent:7` steers that subagent if it's running, or resumes it in the background if it finished or stopped. It reports back to the conversation when done. Council members can't be resumed. Mentioning an existing subagent elsewhere references it and passes its id for `hand_off`'s `resume`.
 
 #### Workflows
