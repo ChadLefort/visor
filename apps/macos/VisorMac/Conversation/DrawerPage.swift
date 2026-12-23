@@ -72,7 +72,6 @@ extension DrawerPage where Actions == EmptyView {
 }
 
 enum DrawerLook {
-  static let width: CGFloat = 640
   static let inset: CGFloat = 10
   static let side: CGFloat = 16
   static let control: CGFloat = 36
@@ -151,12 +150,18 @@ extension View {
 }
 
 private struct DrawerPlacement: ViewModifier {
+  @Environment(DrawerWidths.self) private var drawers
   @Environment(\.accessibilityReduceMotion) private var still
 
   func body(content: Content) -> some View {
     content
-      .frame(width: DrawerLook.width)
-      .frame(maxHeight: .infinity)
+      .frame(maxWidth: drawers.page.opening, maxHeight: .infinity)
+      .overlay(alignment: .leading) {
+        GeometryReader { proxy in
+          DrawerHandle(drawer: drawers.page, shown: proxy.size.width, edge: .leading)
+            .offset(x: -DrawerHandle.width / 2)
+        }
+      }
       .padding(DrawerLook.inset)
       .transition(DeskMotion.sheet(from: .trailing, still: still))
   }
