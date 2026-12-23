@@ -1,5 +1,6 @@
 import { getLogger } from '@logtape/logtape';
 import type { LinkMember } from '@visor/shared/link/link';
+import { RequestError } from '@visor/shared/responses';
 
 import { json, securityHeaders } from '~/lib/http/response.server';
 import { repositoryIdentity } from '~/server/git/repository-identity';
@@ -173,7 +174,8 @@ const lookRun = async (
 
     return { ...reply, look: await lookWithUnsaid(parts.store, id, reply.look) };
   } catch (error) {
-    const look = await lookWhileAway(parts.store, id);
+    const isStopped = error instanceof RequestError && error.code === 'vm-stopped';
+    const look = await lookWhileAway(parts.store, id, isStopped ? error.message : undefined);
 
     if (!look) throw error;
 

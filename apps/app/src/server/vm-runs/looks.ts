@@ -53,12 +53,21 @@ export const lookWithUnsaid = async (store: PassedStore, id: string, look: Linke
   });
 };
 
-export const lookWhileAway = async (store: PassedStore, id: string) => {
+export const lookWhileAway = async (
+  store: PassedStore,
+  id: string,
+  stopped?: string,
+): Promise<LinkedRunLook | undefined> => {
   const known = await store.read(id);
 
-  if (!known?.unsaid) return undefined;
+  if (!known) return undefined;
 
   const last = known.last ?? { state: 'working', mark: 'unread' };
+
+  if (!known.unsaid) {
+    return stopped && last.state === 'working' ? { ...last, note: stopped } : undefined;
+  }
+
   const { seen } = known.unsaid;
   const mark = last.state === 'working' ? `${last.mark}:away` : last.mark;
 

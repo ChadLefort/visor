@@ -142,6 +142,19 @@ test('looking at a run never wakes its VM, and stopping it does', async () => {
   expect((await itemOf(vm.app, key)).item?.runOf?.state).toBe('stopped');
 }, 60_000);
 
+test('a run at work says its VM is stopped until the VM is up again', async () => {
+  const { vm, mac, ask, look, waiting } = await world();
+
+  await ask(start());
+  await eventually(async () => (await passedOf(mac))[0]?.state === 'sent');
+  vm.stop();
+  expect((await look()).look).toMatchObject({ state: 'working', note: 'This VM is stopped.' });
+  expect(vm.state.running).toBe(false);
+  vm.start();
+  await waiting();
+  expect((await look()).look?.note).toBeUndefined();
+}, 60_000);
+
 test('a run in a deleted VM is refused in plain words, and can still be removed', async () => {
   const { vm, ask, look, waiting } = await world();
 
