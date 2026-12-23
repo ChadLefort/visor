@@ -4,27 +4,48 @@ import VisorKit
 enum ElementPicker {
   private static let margin = 24.0
 
-  private static let highlightConfig: [String: Any] = [
-    "showInfo": true,
-    "showStyles": true,
-    "contentColor": ["r": 111, "g": 168, "b": 220, "a": 0.66],
-    "paddingColor": ["r": 147, "g": 196, "b": 125, "a": 0.55],
-    "borderColor": ["r": 255, "g": 229, "b": 153, "a": 0.66],
-    "marginColor": ["r": 246, "g": 178, "b": 107, "a": 0.66],
-  ]
-
-  static func choose(in tab: BrowserTab) async throws -> Int? {
+  // oxlint-disable-next-line visor/comments -- Chromium's highlight has fills but no outline, and it names a node only once the document was asked for
+  /// Waits for a click on an element and tells of each one the pointer comes over. An empty highlight keeps
+  /// Chromium from drawing its own, since the pane draws the outline.
+  static func choose(in tab: BrowserTab, over: @escaping (Int) -> Void) async throws -> Int? {
     let cdp = try tab.ensureDevTools()
+    let listener = cdp.addListener(
+      onEvent: { method, data in
+        guard method == "Overlay.nodeHighlightRequested",
+          let params = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+          let node = params["nodeId"] as? Int
+        else { return }
+
+        over(node)
+      }, onDetached: {})
+
+    defer { cdp.removeListener(listener) }
 
     try await cdp.send("DOM.enable")
+    try await cdp.send("DOM.getDocument", params: ["depth": 0])
     try await cdp.send("Overlay.enable")
-    try await cdp.send(
-      "Overlay.setInspectMode", params: ["mode": "searchForNode", "highlightConfig": highlightConfig])
+    try await cdp.send("Overlay.setInspectMode", params: ["mode": "searchForNode", "highlightConfig": [:]])
 
     let event = try await cdp.nextEvent("Overlay.inspectNodeRequested")
     _ = try? await cdp.send("Overlay.setInspectMode", params: ["mode": "none", "highlightConfig": [:]])
 
     return event["backendNodeId"] as? Int
+  }
+
+  static func frame(of node: Int, in tab: BrowserTab) async throws -> CGRect? {
+    let reply = try await tab.ensureDevTools().send("DOM.getBoxModel", params: ["nodeId": node])
+
+    guard let edges = (reply["model"] as? [String: Any])?["border"] as? [Any] else { return nil }
+
+    let at = edges.compactMap(number)
+    let across = stride(from: 0, to: at.count, by: 2).map { at[$0] }
+    let down = stride(from: 1, to: at.count, by: 2).map { at[$0] }
+
+    guard let left = across.min(), let right = across.max(), let top = down.min(), let bottom = down.max() else {
+      return nil
+    }
+
+    return CGRect(x: left, y: top, width: right - left, height: bottom - top)
   }
 
   static func cancel(in tab: BrowserTab) {

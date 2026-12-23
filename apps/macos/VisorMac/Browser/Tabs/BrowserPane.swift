@@ -33,7 +33,7 @@ struct BrowserPaneView: View {
 
           if let status = status(tab) { statusLine(status) }
 
-          BrowserPage(tab: tab)
+          BrowserPage(tab: tab, picked: session.picker?.outline)
             .id(tab.id)
             .task(id: tab.browserReady && keyboard.preferences.vim) {
               if tab.browserReady { await tab.followKeys(keyboard.preferences.vim) }
@@ -134,6 +134,7 @@ struct BrowserPaneView: View {
 
 private struct BrowserPage: View {
   let tab: BrowserTab
+  let picked: CGRect?
 
   var body: some View {
     ZStack {
@@ -143,6 +144,7 @@ private struct BrowserPage: View {
         BrowserTabView(hosts: tab.hosts)
           // oxlint-disable-next-line visor/comments -- Chromium shows white until a page has painted, and its own setting for that color also fills pages without a background
           .overlay { if tab.drawing { Palette.bg.allowsHitTesting(false) } }
+          .overlay(alignment: .topLeading) { if let picked { outline(picked) } }
           .overlay {
             if let problem = tab.problem {
               ContentUnavailableView {
@@ -170,6 +172,17 @@ private struct BrowserPage: View {
 
       BrowserHistory.remember(address, title: tab.title, icon: tab.iconURL)
     }
+  }
+
+  private func outline(_ frame: CGRect) -> some View {
+    let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
+
+    return shape.fill(Palette.accent.opacity(0.12))
+      .overlay { shape.strokeBorder(Palette.accent, lineWidth: 1.5) }
+      .frame(width: frame.width + 4, height: frame.height + 4)
+      .offset(x: frame.minX - 2, y: frame.minY - 2)
+      .allowsHitTesting(false)
+      .accessibilityHidden(true)
   }
 }
 
