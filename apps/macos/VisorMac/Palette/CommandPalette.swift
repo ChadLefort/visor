@@ -159,8 +159,7 @@ struct CommandPalette: View {
   private func list(_ sections: [PaletteSection], current: PaletteEntry?) -> some View {
     LazyVStack(alignment: .leading, spacing: 0) {
       if sections.isEmpty {
-        Text("Nothing matches \(query)").font(.system(size: 13)).foregroundStyle(Palette.dim)
-          .padding(.horizontal, Space.md).padding(.vertical, Space.sm)
+        PaletteEmpty(query: query, search: model.search).padding(.horizontal, Space.md).padding(.vertical, Space.sm)
       }
 
       ForEach(sections, id: \.title) { section in
@@ -292,6 +291,19 @@ struct CommandPalette: View {
   }
 
   private func close() { app.paletteOpen = false }
+}
+
+struct PaletteEmpty: View {
+  let query: String
+  let search: PaletteSearch
+
+  var body: some View {
+    if search.searching(query) {
+      LoadingRing(size: .small, tint: Palette.dim)
+    } else {
+      Text("Nothing matches \(query)").font(.system(size: 13)).foregroundStyle(Palette.dim)
+    }
+  }
 }
 
 private struct PaletteSearchKey: Equatable {

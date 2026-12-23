@@ -15,12 +15,12 @@ export type OutlineItem = {
   label: string;
 };
 
-const userText = (message: string): string => {
+export const userLine = (message: string): string => {
   const picked = messagePicks(message);
 
   if (picked.picks.length) {
     return [
-      picked.text && userText(picked.text),
+      picked.text && userLine(picked.text),
       ...picked.picks.map((pick) => `🎯 ${pick.source ?? pick.selector ?? pick.page}`),
     ]
       .filter(Boolean)
@@ -49,7 +49,7 @@ export const conversationOutline = (
   conversationTurns(messages, stages).map(({ index, kind, lead, text }) => ({
     index,
     kind,
-    label: `${lead}${turnPreview(kind === 'user' ? userText(text) : text)}`,
+    label: `${lead}${turnPreview(kind === 'user' ? userLine(text) : text)}`,
   }));
 
 /**
