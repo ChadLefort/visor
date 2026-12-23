@@ -8,7 +8,9 @@ const PROMPT = `Read ${SITE_ORIGIN}/llms.txt, then help me install Visor on this
 ---
 
 <Section
+  client:visible
   id="agents"
+  field="dusk"
   name="or let your agent"
   words="paste this into your coding agent and it can set visor up with you."
 >
@@ -16,7 +18,7 @@ const PROMPT = `Read ${SITE_ORIGIN}/llms.txt, then help me install Visor on this
     <code>{PROMPT}</code>
     <CopyButton client:visible label="Copy the prompt" value={PROMPT} />
   </div>
-  <p class="agent-lists">
+  <p class="agent-lists" data-words>
     Visor's reading list for agents is at <a href="/llms.txt">/llms.txt</a>, with everything in one
     file at <a href="/llms-full.txt">/llms-full.txt</a>.
   </p>

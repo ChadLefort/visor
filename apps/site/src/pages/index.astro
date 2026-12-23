@@ -3,8 +3,6 @@ import introThumbnail from '@visor/brand/media/intro-thumbnail.jpg';
 import tourThumbnail from '@visor/brand/media/tour-thumbnail.jpg';
 
 import { latestDownloads } from '../download/release';
-import { Features } from '../features/Features';
-import { Themes } from '../features/Themes';
 import { Hero } from '../hero/Hero';
 import { INTRO, TOUR } from '../links';
 import { NeedsYou } from '../needs/NeedsYou';
@@ -16,6 +14,7 @@ import Agents from '../static/Agents.astro';
 import Install from '../static/Install.astro';
 import SitePage from '../static/SitePage.astro';
 import VideoBand from '../static/VideoBand.astro';
+import { Themes } from '../themes/Themes';
 import { Vms } from '../vms/Vms';
 import { Workflows } from '../workflows/Workflows';
 
@@ -39,7 +38,6 @@ const description =
     <Vms client:visible />
     <NeedsYou client:visible />
     <Phone client:visible />
-    <Features client:visible />
     <Themes client:visible />
     <VideoBand
       videos={[

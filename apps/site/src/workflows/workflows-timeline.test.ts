@@ -82,3 +82,17 @@ test('each caption finishes typing before the next workflow takes over', () => {
     expect(lengthOf(workflow) - typingTime(workflow.caption)).toBeGreaterThanOrEqual(0.5);
   }
 });
+
+test("each stage's line stays up long enough to read", () => {
+  for (const workflow of WORKFLOWS) {
+    workflow.stages.forEach(({ told, commands = [] }, index) => {
+      let shown = 0;
+
+      for (let t = 0; t < finishedAt(workflow); t += 0.02) {
+        if (progressAt(workflow, t).current === index) shown += 0.02;
+      }
+
+      expect(shown).toBeGreaterThan([told, ...commands].join(' ').split(' ').length / 5);
+    });
+  }
+});

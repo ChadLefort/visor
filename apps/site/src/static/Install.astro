@@ -33,7 +33,9 @@ const PLATFORMS = [
 ---
 
 <Section
+  client:visible
   id="install"
+  field="glow"
   name="install"
   words="first launch walks you through your profile, model sign-in, theme, tools and directories."
 >
@@ -59,7 +61,7 @@ const PLATFORMS = [
       ))
     }
   </ul>
-  <ul class="install-links">
+  <ul class="install-links" data-words>
     <li><a href={INSTALL_STEPS}>Install steps for macOS and Linux</a></li>
     <li><a href={FROM_CHECKOUT}>Run it from a checkout</a></li>
     <li><a href={GITHUB} class="install-github"><GithubIcon size={16} /> ChadLefort/visor</a></li>

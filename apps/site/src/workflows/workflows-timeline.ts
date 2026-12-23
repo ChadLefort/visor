@@ -1,4 +1,4 @@
-import { typingTime } from '../motion/typed';
+import { readingTime, typingTime } from '../motion/typed';
 
 interface Run {
   title: string;
@@ -18,7 +18,6 @@ export interface Workflow {
   id: string;
   name: string;
   caption: string;
-  pace: number;
   stages: readonly Stage[];
 }
 
@@ -52,7 +51,6 @@ export const WORKFLOWS: readonly Workflow[] = [
     id: 'quick',
     name: 'Quick fix',
     caption: 'Three stages for a small fix',
-    pace: 1,
     stages: [
       { name: 'Fix', told: 'Make the smallest change that fixes it.' },
       { ...VALIDATE, name: 'Check' },
@@ -63,7 +61,6 @@ export const WORKFLOWS: readonly Workflow[] = [
     id: 'default',
     name: 'Default',
     caption: 'Eight stages, each on your approval or on Auto',
-    pace: 0.55,
     stages: [
       RESEARCH,
       { name: 'Branch', told: 'Make a worktree and a branch for the task.' },
@@ -79,7 +76,6 @@ export const WORKFLOWS: readonly Workflow[] = [
     id: 'security',
     name: 'Security',
     caption: 'Your own stages, with a council where it counts',
-    pace: 1.1,
     stages: [
       { ...RESEARCH, told: 'Find what the change exposes and to whom.' },
       { name: 'Implement', told: 'Follow the team-style skill for the code you touch.' },
@@ -100,7 +96,6 @@ export const WORKFLOWS: readonly Workflow[] = [
     id: 'split',
     name: 'Split it',
     caption: 'Big work splits up, then comes back as one',
-    pace: 0.9,
     stages: [
       RESEARCH,
       {
@@ -127,8 +122,12 @@ export const WORKFLOWS: readonly Workflow[] = [
 ];
 
 const START = 0.3;
-const HOLD = 1.4;
+const HOLD = 2.2;
 const WAIT = 0.55;
+const RUNS = 3.6;
+
+const timeOf = ({ told, commands = [], runs }: Stage) =>
+  Math.max(readingTime([told, ...commands].join(' ')), runs ? RUNS : 0);
 
 const columnsOf = (stage: Stage) => (stage.runs ? 2 : 1);
 
@@ -148,7 +147,8 @@ export const centres = (workflow: Workflow) => {
   });
 };
 
-export const finishedAt = (workflow: Workflow) => START + workflow.pace * columns(workflow);
+export const finishedAt = ({ stages }: Workflow) =>
+  stages.reduce((total, stage) => total + timeOf(stage), START);
 
 const lengthOf = (workflow: Workflow) =>
   Math.max(finishedAt(workflow), typingTime(workflow.caption)) + HOLD;
@@ -185,7 +185,7 @@ export const progressAt = (workflow: Workflow, elapsed: number) => {
   let into = 0;
 
   const states = workflow.stages.map((stage, index): StageState => {
-    const time = workflow.pace * columnsOf(stage);
+    const time = timeOf(stage);
     const since = elapsed - start;
     const done = since / time;
 

@@ -4,7 +4,7 @@ import { conversationPage, itemPage } from '@visor/shared/navigation/web-shell';
 import type { Page } from 'playwright';
 import * as z from 'zod/mini';
 
-import { THEME_SHOTS } from '../src/features/theme-shots';
+import { THEME_SHOTS } from '../src/themes/theme-shots';
 import { visible } from './shot';
 import type { Demo, Shot } from './shot';
 
