@@ -21,7 +21,8 @@ struct ConversationContents: View {
     let showsDiff = visit.showsDiff
 
     ConversationPane(
-      chat: visit.chat, draft: visit.draft, showsChecklist: visit.showsChecklist, composing: composing
+      chat: visit.chat, draft: visit.draft, showsChecklist: visit.showsChecklist, commit: $visit.commit,
+      composing: composing
     )
     .opacity(showsDiff ? 0 : 1)
     .disabled(showsDiff)
@@ -52,7 +53,6 @@ struct ConversationContents: View {
       }
     }
     .gitPrompts(git, client: model.client, isActive: git.opening == nil)
-    .gitDestinations(git, client: model.client)
     .onChange(of: git.asked) {
       guard git.asked != nil else { return }
 

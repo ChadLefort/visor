@@ -59,6 +59,8 @@ private struct ConversationPage: View {
       isPresented: visit.agent != nil || drawerOpen && drawerFits && !keyboard.focusing, covering: !drawerFits
     ) { drawer.id(visit.id) }
     .pageTools { toolbar }
+    .shownOnTop(visit.commit == nil)
+    .gitDestinations(git, client: model.client)
     .opensAgents($visit.agent)
     .hostsDrawers()
     .pageBack(enabled: visit.reviewing != nil && git.opening == nil) { visit.reviewing = nil }

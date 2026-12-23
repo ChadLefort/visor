@@ -16,6 +16,7 @@ final class ConversationVisit {
   var forking = false
   var linking = false
   var agent: StageAgent?
+  var commit: GitCommitRef?
   var showsChecklist = false
 
   init(key: String, instance: LinkMember?, in session: QueryStore) {
