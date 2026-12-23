@@ -1,15 +1,18 @@
 import { randomUUID } from 'node:crypto';
 
 import type { Conversation, Tx } from '@earendil-works/pi-durable';
+import { vmAt } from '@visor/shared/link/vm-address';
 import { RequestError } from '@visor/shared/responses';
+import { THIS_INSTANCE } from '@visor/shared/workflow/orchestration';
 
 import { hasUncommittedChanges } from '~/server/git/status';
+import { requireVmModel } from '~/server/vm-visors/require-model';
 import { ItemDoc, requireItem } from '~/server/workflow/documents';
 import type { StoredItem } from '~/server/workflow/documents';
 
 import { noteRuns, runCopy, runKey, SplitDoc } from './documents';
 import type { StoredRun } from './documents';
-import { cantCloneWords } from './instance-refusal';
+import { cantCloneWords, vmHoldsAnother } from './instance-refusal';
 import { lineIds } from './lines';
 import { LinkedRepositoryReplySchema, PENDING_MARK } from './linked-runs';
 import { fetchAndLand } from './remote-landing';
@@ -23,7 +26,7 @@ import type { RunWatchInput, SplitDependencies } from './split';
 
 export type MoveDependencies = SplitDependencies & {
   moveWaitMs?: number;
-  self: () => { url: string; name: string } | undefined;
+  self: () => { url: string; name: string };
   landing: LandingDependencies;
 };
 
@@ -35,13 +38,11 @@ const storedRun = async (tx: Tx, conversation: Conversation, key: string) =>
 const targetOf = (dependencies: MoveDependencies, instance: string) => {
   const self = dependencies.self();
 
-  if (self && (instance === self.url || instance === self.name)) return { ...self, here: true };
+  if ([self.url, self.name, THIS_INSTANCE].includes(instance)) return { ...self, here: true };
 
-  const other = dependencies.peers.other(instance);
+  const { url, name } = dependencies.peers.named(instance);
 
-  if (!other) throw refuse(`${instance} isn't a linked instance.`);
-
-  return { ...other, here: false };
+  return { url, name, here: false };
 };
 
 const checkTarget = async (
@@ -52,7 +53,7 @@ const checkTarget = async (
 ) => {
   const reply = await dependencies.peers.repository(url, repository).catch((error: unknown) => {
     if (error instanceof RequestError && error.code === 'invalid-request') {
-      throw refuse(`${name} needs updating before it can take a run.`);
+      throw refuse(vmAt(url) ? error.message : `${name} needs updating before it can take a run.`);
     }
 
     throw refuse(`${name} didn't answer, so the run stays where it is.`);
@@ -63,7 +64,11 @@ const checkTarget = async (
   if (!answer.success) throw refuse(`${name} needs updating before it can take a run.`);
 
   if (!answer.data.has && !answer.data.canClone) {
-    throw refuse(`${cantCloneWords(name, repository)}, so the run stays where it is.`);
+    throw refuse(
+      vmAt(url)
+        ? vmHoldsAnother(name, repository)
+        : `${cantCloneWords(name, repository)}, so the run stays where it is.`,
+    );
   }
 };
 
@@ -119,12 +124,14 @@ export const moveRun = async (
   refuseMoving(run);
 
   const target = targetOf(dependencies, instance);
-  const current = run.instance?.url ?? dependencies.self()?.url;
+  const current = run.instance?.url ?? dependencies.self().url;
 
   if (target.url === current) throw refuse(`"${run.title}" already runs on ${target.name}.`);
 
   const project = run.project ?? item.sourceRepo;
   const repository = project && (await dependencies.peers.identity(project));
+
+  if (vmAt(target.url)) requireVmModel(run.model);
 
   if (!target.here) await checkTarget(dependencies, target.url, target.name, repository ?? '');
 
@@ -139,7 +146,9 @@ export const moveRun = async (
     dependencies.context,
   );
 
-  await sendToRun(dependencies, key, conversation, run, WRAP_UP(target.name, token)).catch(
+  const to = run.instance && vmAt(run.instance.url) ? 'another place' : target.name;
+
+  await sendToRun(dependencies, key, conversation, run, WRAP_UP(to, token)).catch(
     async (error: unknown) => {
       await conversation.commit(
         async (tx) => forgetMove(await tx.doc(SplitDoc, conversation.id), run.key, line),
@@ -414,7 +423,7 @@ const startNext = async (
     dependencies.peers,
     item,
     next,
-    await modelOf(dependencies, conversation, run),
+    await modelOf(dependencies, conversation, next),
     move.branch ? { branch: move.branch, from: run.key } : undefined,
   );
 
@@ -459,6 +468,12 @@ const moveOn = async (
 
   if (move.next) return startNext(dependencies, key, { ...run, move }, move.next);
 
+  if (!look.heard?.includes(move.token)) {
+    const reason = look.note ?? 'it ended before it could wrap up.';
+
+    return keep(dependencies, key, run, `It wasn't moved: ${reason}`);
+  }
+
   const { item } = await orchestratorOf(dependencies, key);
 
   if (await dirty(dependencies, run, look)) {
@@ -481,7 +496,7 @@ const moveOn = async (
   const fresh = movedRun(item, run, look, carried.branch);
 
   const next =
-    move.url === dependencies.self()?.url
+    move.url === dependencies.self().url
       ? fresh
       : { ...fresh, instance: { url: move.url, name: move.name } };
 

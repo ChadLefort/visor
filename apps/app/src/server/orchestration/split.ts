@@ -3,9 +3,11 @@ import { randomUUID } from 'node:crypto';
 import { AgentDoc } from '@earendil-works/pi-durable';
 import type { Conversation, ConversationId, Tx } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
+import { vmAt } from '@visor/shared/link/vm-address';
 import type { AgentSettings, ModelChoice } from '@visor/shared/models/model-options';
 import { RequestError } from '@visor/shared/responses';
 import type { SettingsValues } from '@visor/shared/settings/settings';
+import { runsInVm } from '@visor/shared/vms/vm-models';
 import type { EditSplit, SplitLine } from '@visor/shared/workflow/orchestration';
 import { chatRunWorkflows } from '@visor/shared/workflow/orchestration';
 import {
@@ -194,7 +196,7 @@ const plannedRun = async (
       ...(line.workflow && !line.chat ? { workflow: line.workflow } : {}),
       instance: {
         url: line.instance,
-        name: dependencies.peers.other(line.instance)?.name ?? new URL(line.instance).host,
+        name: dependencies.peers.other(line.instance)?.name ?? line.instance,
       },
     };
   }
@@ -342,6 +344,9 @@ export const recordLine = async (dependencies: SplitDependencies, key: string, l
   }, dependencies.context);
 };
 
+const runsThere = ({ instance }: StoredRun, model: { provider: string }) =>
+  !instance || !vmAt(instance.url) || runsInVm(model);
+
 export const modelOf = async (
   dependencies: SplitDependencies,
   conversation: Conversation,
@@ -353,13 +358,13 @@ export const modelOf = async (
     .harness()
     .snapshot(AgentDoc, conversation.id, dependencies.context);
 
-  return agent?.model
-    ? {
-        provider: agent.model.provider,
-        modelId: agent.model.modelId,
-        ...(agent.thinkingLevel ? { thinkingLevel: agent.thinkingLevel } : {}),
-      }
-    : undefined;
+  if (!agent?.model || !runsThere(run, agent.model)) return undefined;
+
+  return {
+    provider: agent.model.provider,
+    modelId: agent.model.modelId,
+    ...(agent.thinkingLevel ? { thinkingLevel: agent.thinkingLevel } : {}),
+  };
 };
 
 const admitStaged = async (

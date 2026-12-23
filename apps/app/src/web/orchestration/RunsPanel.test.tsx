@@ -300,6 +300,23 @@ it("shows a run on another instance with that instance's badge, and its full nam
   expect(row?.querySelector('.instance-mark')).toBeNull();
 });
 
+it("opens a run in this machine's own VM here, by the VM's own chat", async () => {
+  const inShop: Run = {
+    ...runs[2],
+    key: 'chat-in-shop',
+    instance: { url: '/in-vm/fixture/shop', name: 'shop VM', key: 'chat-x' },
+  };
+
+  const { user, router } = await renderWebComponent(
+    <RunsPanel orchestrator={orchestrator} runs={[inShop]} onAddRun={() => {}} />,
+  );
+
+  await user.click(
+    screen.getByRole('link', { name: 'Remove the old cache, shop VM · Handed back' }),
+  );
+  await waitFor(() => expect(router.state.location.href).toContain('chat-x'));
+});
+
 it('neither names an instance nor offers to move a run in a VM, which is linked to nothing', async () => {
   const linked = testQueryClient();
 

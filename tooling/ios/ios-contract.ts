@@ -556,6 +556,7 @@ import {
   RUN_WAITING_WORDS,
   SPLIT_LINE_LIMIT,
   SPLIT_THINKING_LEVEL,
+  THIS_INSTANCE,
   UNASKED_INSTANCE,
 } from '@visor/shared/workflow/orchestration';
 import { LANE_DROP, LANE_GUTTER, SLOT } from '@visor/shared/workflow/stage-canvas-units';
@@ -1019,6 +1020,7 @@ const runWords = () => ({
   labels: RUN_STATE_LABELS,
   waiting: RUN_WAITING_WORDS,
   unasked: UNASKED_INSTANCE,
+  here: THIS_INSTANCE,
   addRun: ADD_RUN,
 });
 

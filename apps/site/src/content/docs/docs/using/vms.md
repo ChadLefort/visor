@@ -93,6 +93,8 @@ To start every new chat in a project in its VM, open **Edit project** from the p
 
 Type `@` in a chat on your computer and pick a VM, such as `@shop-vm` for the `shop` project's. Visor starts a chat there with your message, and its answer comes back to the chat you wrote in. You can also ask for it in words. [Linked instances](/docs/settings/instances/#link-instances) list each other's VMs too, as `shop VM on Studio`, and reach them through the computer that has them. The VM that crons without a project share isn't listed. See [mention instances](/docs/using/conversations/#instances) for follow-ups and models.
 
+Parts of a split and single commands can go to a VM too. See [runs in VMs](/docs/using/orchestration/#runs-in-vms).
+
 A message starts a stopped VM, but waiting for an answer doesn't. If the VM stops first, the chat you wrote in says so.
 
 ### What the VM's copy has

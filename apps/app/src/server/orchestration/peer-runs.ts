@@ -73,8 +73,10 @@ const refused = (reason: string): LinkedRunReply => ({ refused: reason });
  * A run's key here, from who asked, the conversation there that split and the run's key there, so
  * the same start always finds the same run and no caller can name another's.
  */
-const peerRunKey = (caller: Peer, request: Pick<LinkedRunRequest, 'origin' | 'run' | 'chat'>) =>
-  runKey(`${caller.url} ${request.origin}`, request.run, Boolean(request.chat));
+export const peerRunKey = (
+  caller: Peer,
+  request: Pick<LinkedRunRequest, 'origin' | 'run' | 'chat'>,
+) => runKey(`${caller.url} ${request.origin}`, request.run, Boolean(request.chat));
 
 // The workflow a run follows here: the caller's hint when this instance has a workflow by that
 // id, or else the one the project picks. Its plan comes with Visor's split lane in place, since a
@@ -355,6 +357,34 @@ const actPending = async (
   return undefined;
 };
 
+const hear = async (
+  dependencies: PeerRunDependencies,
+  { key, item }: { key: string; item: StoredItem },
+  request: Extract<LinkedRunRequest, { action: 'message' }>,
+) => {
+  const requestId = `peer-message:${request.id ?? crypto.randomUUID()}`;
+
+  const known = await dependencies
+    .harness()
+    .commit((tx) => tx.submissionByRequest(item.conversationId, requestId), dependencies.context);
+
+  if (known) return;
+
+  const instructions = await reopen(dependencies, key);
+
+  await dependencies
+    .engine()
+    .message(
+      key,
+      instructions ? `${request.message}\n\n${instructions}` : request.message,
+      'steer',
+      requestId,
+      undefined,
+      undefined,
+      request.word && receivedWord(request.word),
+    );
+};
+
 const act = async (
   dependencies: PeerRunDependencies,
   starts: PeerStarts,
@@ -382,19 +412,7 @@ const act = async (
     return { key: own.key };
   }
 
-  const instructions = await reopen(dependencies, own.key);
-
-  await dependencies
-    .engine()
-    .message(
-      own.key,
-      instructions ? `${request.message}\n\n${instructions}` : request.message,
-      'followUp',
-      `peer-message:${crypto.randomUUID()}`,
-      undefined,
-      undefined,
-      request.word && receivedWord(request.word),
-    );
+  await hear(dependencies, own, request);
 
   return { key: own.key };
 };
@@ -426,7 +444,7 @@ const bundleFor = async (
   );
 };
 
-const withPage = (reply: LinkedRunReply, request: LinkedRunRequest): LinkedRunReply =>
+export const withPage = (reply: LinkedRunReply, request: LinkedRunRequest): LinkedRunReply =>
   'key' in reply
     ? {
         ...reply,
@@ -487,3 +505,5 @@ export const createPeerRuns = (dependencies: CloneDependencies, execMinuteMs?: n
     commands: exec.working,
   };
 };
+
+export type PeerRuns = ReturnType<typeof createPeerRuns>;

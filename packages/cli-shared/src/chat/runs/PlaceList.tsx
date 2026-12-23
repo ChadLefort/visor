@@ -15,6 +15,8 @@ type PlaceListProps = {
   onLeave?: () => void;
 };
 
+const HERE = 'This computer';
+
 export const PlaceList = ({
   title,
   about,
@@ -29,7 +31,9 @@ export const PlaceList = ({
   const { toast } = useToast();
 
   const places = [
-    ...(self ? [{ url: self.url, name: self.name, status: 'This computer', pickable: true }] : []),
+    ...(self
+      ? [{ url: self.url, name: self.name, status: self.name === HERE ? '' : HERE, pickable: true }]
+      : []),
     ...others,
   ];
 

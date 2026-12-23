@@ -1,12 +1,18 @@
-import { MAX_ORIGIN_SUMMARY } from '@visor/shared/link/link';
+import {
+  LINK_REPOSITORY_PATH,
+  LINK_RUN_EXEC_PATH,
+  LINK_RUN_PATH,
+  MAX_ORIGIN_SUMMARY,
+} from '@visor/shared/link/link';
 import type { PassedWord } from '@visor/shared/link/link';
+import { vmAt } from '@visor/shared/link/vm-address';
 import type { ModelChoice } from '@visor/shared/models/model-options';
 import { itemPage } from '@visor/shared/navigation/web-shell';
 import { RequestError } from '@visor/shared/responses';
 
+import type { InstanceRoute } from '~/server/chats/instance-route';
 import { inheritedBy } from '~/server/chats/start-chat-tool';
 import { repositoryIdentity } from '~/server/git/repository-identity';
-import type { LinkService } from '~/server/link/service';
 import type { StoredItem } from '~/server/workflow/documents';
 
 import type { StoredRun } from './documents';
@@ -17,6 +23,7 @@ import type { RunWatchInput } from './split';
 
 export type Peers = {
   other: (name: string) => { url: string; name: string } | undefined;
+  named: (name: string) => { url: string; name: string };
   ask: (url: string, request: LinkedRunRequest) => Promise<unknown>;
   identity: (path: string) => Promise<string | undefined>;
   repository: (url: string, repository: string) => Promise<unknown>;
@@ -35,6 +42,12 @@ type PeerAnswer =
 type RemoteRun = StoredRun & { instance: NonNullable<StoredRun['instance']> };
 
 export const isRemote = (run: StoredRun): run is RemoteRun => Boolean(run.instance);
+
+export const turnedAway = (
+  { url, name }: { url: string; name: string },
+  error: RequestError,
+  work: string,
+) => (vmAt(url) ? error.message : `${name} turned it away. It may need updating to ${work}.`);
 
 const asked = async (
   peers: Peers,
@@ -63,7 +76,7 @@ const asked = async (
     if (error instanceof RequestError && error.code === 'invalid-request') {
       return {
         kind: 'refused',
-        reason: `${name} turned the run away. It may need updating to run parts of a split.`,
+        reason: turnedAway(run.instance, error, 'run parts of a split'),
       };
     }
 
@@ -123,7 +136,7 @@ export const askRemote = (
     | { action: 'look' }
     | { action: 'stop' }
     | { action: 'release'; remove?: true }
-    | { action: 'message'; message: string; word?: PassedWord },
+    | { action: 'message'; id: string; message: string; word?: PassedWord },
 ) => asked(peers, run, { ...reference(origin, run), ...action });
 
 /**
@@ -156,15 +169,16 @@ export const lookRemote = async (
   return answer.look;
 };
 
-export const peersOf = (link: () => LinkService): Peers => ({
+export const peersOf = ({ other, named, ask }: InstanceRoute): Peers => ({
   other: (name) => {
-    const found = link().other(name);
+    const found = other(name);
 
     return found && { url: found.url, name: found.name };
   },
-  ask: (url, request) => link().askRun(url, request),
-  repository: (url, repository) => link().askRepository(url, { repository }),
-  exec: (url, request) => link().askRunExec(url, request),
+  named,
+  ask: (url, request) => ask(url, LINK_RUN_PATH, request),
+  repository: (url, repository) => ask(url, LINK_REPOSITORY_PATH, { repository }),
+  exec: (url, request) => ask(url, LINK_RUN_EXEC_PATH, request),
   identity: repositoryIdentity,
 });
 

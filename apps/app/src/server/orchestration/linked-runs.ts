@@ -52,6 +52,7 @@ export const LinkedRunRequestSchema = z.discriminatedUnion('action', [
   z.extend(RunRefSchema, { action: z.literal('release'), remove: z.optional(z.literal(true)) }),
   z.extend(RunRefSchema, {
     action: z.literal('message'),
+    id: z.optional(z.string().check(z.regex(/^[\w:-]{1,200}$/))),
     message: z.string().check(z.minLength(1), z.maxLength(SPLIT_BRIEF_LIMIT)),
     word: z.optional(PassedWordSchema),
   }),
@@ -76,6 +77,9 @@ const LinkedRunLookSchema = z.object({
   branch: z.optional(z.string().check(z.maxLength(250))),
   head: z.optional(z.string().check(z.regex(OBJECT_ID))),
   heard: z.optional(z.array(z.string().check(z.regex(/^[a-z0-9-]{1,40}$/))).check(z.maxLength(5))),
+  unheard: z.optional(
+    z.array(z.string().check(z.regex(/^[a-z0-9-]{1,40}$/))).check(z.maxLength(5)),
+  ),
   /** Its worktree has changes not committed, which a move would leave behind. */
   dirty: z.optional(z.literal(true)),
   note: z.optional(z.string().check(z.maxLength(2000))),
@@ -108,6 +112,7 @@ export const LinkedRunBundleRequestSchema = z.extend(RunRefSchema, {
   repository: z.string().check(z.maxLength(300)),
   full: z.optional(z.literal(true)),
   exec: z.optional(z.literal(true)),
+  branch: z.optional(z.string().check(z.maxLength(250))),
 });
 
 export type LinkedRunBundleRequest = z.infer<typeof LinkedRunBundleRequestSchema>;

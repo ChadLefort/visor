@@ -15,7 +15,7 @@ import { createPromiseCache } from '~/server/cache/promises';
 import type { Application } from '~/server/runtime/application.ts';
 import { conversationCommits } from '~/server/runtime/commits';
 import { liveText } from '~/server/runtime/snapshot/snapshot';
-import { GUEST_MEMORY_EVENT } from '~/server/vm-visors/guest-route';
+import { GUEST_ASKS_EVENT, GUEST_MEMORY_EVENT } from '~/server/vm-visors/guest-route';
 
 import { followReplyPace } from './reply-pace';
 
@@ -230,6 +230,8 @@ export const createEvents = (context: EventsContext) => {
           notify(GUEST_MEMORY_EVENT, { waiting }),
         );
 
+        const asks = app.chats.forHost?.asks.watch(() => notify(GUEST_ASKS_EVENT, {}));
+
         return () => {
           pairings();
           harnesses();
@@ -238,6 +240,7 @@ export const createEvents = (context: EventsContext) => {
           vms();
           settings();
           memory?.();
+          asks?.();
         };
       },
       onClose: () => {

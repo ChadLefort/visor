@@ -52,3 +52,18 @@ test('a run that finds nothing to change reports what it found, not the stages i
     ),
   ).toMatchObject({ state: 'handed-back', answer: 'The API already does this.' });
 });
+
+test('a run’s answer to a move is only what it said after it read that it moves', () => {
+  const asked: Message = { id: 'move', role: 'user', text: 'Stop where you are.\n\nMove: token-1' };
+  const reported: Message = { id: 'stage', role: 'tool', text: '', toolName: 'stage' };
+  const results = [{ stage: 'implement', outcome: 'completed', summary: 'Built it.' }];
+  const done = { status: 'completed', results: results as TicketState['results'] } as const;
+  const before = [reported, said('Next I change the API.'), asked];
+
+  expect(look(done, { messages: before }).answer).toBeUndefined();
+  expect(look(done, { messages: [...before, said('The API is half done.')] })).toMatchObject({
+    answer: 'The API is half done.',
+    heard: ['token-1'],
+  });
+  expect(look(done, { messages: [...before, reported] }).answer).toBe('Built it.');
+});

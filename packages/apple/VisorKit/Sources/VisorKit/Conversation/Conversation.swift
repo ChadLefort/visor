@@ -462,6 +462,7 @@ struct RunWords: Decodable, Sendable {
   let labels: [String: String]
   let waiting: [String: String]
   let unasked: InstanceVerdict
+  let here: String
   let addRun: String
 }
 

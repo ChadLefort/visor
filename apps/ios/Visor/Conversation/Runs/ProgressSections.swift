@@ -120,11 +120,13 @@ private struct RunRow: View {
       }
 
       Menu {
-        if run.instance == nil {
-          Button("Open", systemImage: "arrow.up.right.square") { app.path.append(.conversation(run.key)) }
+        if run.instance == nil || run.instance?.machine.isEmpty == true {
+          Button("Open", systemImage: "arrow.up.right.square") {
+            app.path.append(.conversation(run.instance?.key ?? run.key))
+          }
         }
 
-        if run.active, app.group.link?.others(inVm: model.ticket?.worksInVm == true).isEmpty == false {
+        if run.active, !model.runPlaces(in: app).isEmpty {
           Button("Move to another instance", systemImage: "arrow.left.arrow.right") { moving = true }
         }
 

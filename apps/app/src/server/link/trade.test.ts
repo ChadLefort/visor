@@ -12,7 +12,7 @@ import { createAuthority } from '~/server/sharing/authority';
 
 import { linkedState, LOCAL, REMOTE, signedPost } from './link-state.fixture';
 import { createNonces } from './signing';
-import { call, callToFile, pinnedTls, verifiedCaller } from './trade';
+import { call, callForBundle, pinnedTls, verifiedCaller } from './trade';
 import type { LinkOptions, LinkState } from './trade';
 
 const answering = (status: number): LinkState => ({
@@ -27,10 +27,13 @@ const answering = (status: number): LinkState => ({
 });
 
 const refusal = (status: number) =>
-  callToFile(answering(status), 'https://mac.example.test', '/api/x', {}, '/nonexistent/file', {
-    limit: 1024,
-    timeoutMs: 1000,
-  }).catch((error: unknown) => error);
+  callForBundle(
+    answering(status),
+    'https://mac.example.test',
+    '/api/x',
+    {},
+    '/nonexistent/file',
+  ).catch((error: unknown) => error);
 
 test("a file refused for itself is final; a sign-in turned away while relinking isn't", async () => {
   for (const status of [404, 409, 413]) {
@@ -92,10 +95,7 @@ test('signed calls carry their own signature and never follow a redirect; joinin
   const f = linkedState(() => new Response(null, { status: 204 }));
 
   await call(f.state, REMOTE, '/api/x', {});
-  await callToFile(f.state, REMOTE, '/api/x', {}, '/nonexistent/file', {
-    limit: 1024,
-    timeoutMs: 1000,
-  });
+  await callForBundle(f.state, REMOTE, '/api/x', {}, '/nonexistent/file');
   await call(f.state, REMOTE, '/api/x', {}, { signed: false });
 
   const sent = f.requests.map(({ init }) => ({

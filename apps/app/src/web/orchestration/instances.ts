@@ -1,9 +1,9 @@
 import { queryOptions, useQuery } from '@tanstack/react-query';
-import { otherInstances } from '@visor/shared/composer/mentions';
+import { mentionInstances, otherInstances } from '@visor/shared/composer/mentions';
 import type { MentionInstance } from '@visor/shared/composer/mentions';
 import type { LinkView } from '@visor/shared/link/link';
 import { INSTANCE_ANSWERS } from '@visor/shared/workflow/held-start';
-import { UNASKED_INSTANCE } from '@visor/shared/workflow/orchestration';
+import { THIS_INSTANCE, UNASKED_INSTANCE } from '@visor/shared/workflow/orchestration';
 import type { InstanceVerdict } from '@visor/shared/workflow/orchestration';
 import { call } from '@visor/ui/api';
 
@@ -34,7 +34,7 @@ export type InstanceChoice = MentionInstance &
 
 export const useInstanceChoices = (project: string | undefined, inVm = false) => {
   const link = useQuery({ ...linkOptions, staleTime: 60_000 }).data;
-  const members = link ? otherInstances(link, inVm) : [];
+  const members = link ? mentionInstances(link, inVm) : [];
 
   const answers = useQuery({
     ...repositoryInstancesOptions(project),
@@ -52,7 +52,7 @@ export const useInstanceChoices = (project: string | undefined, inVm = false) =>
     };
   });
 
-  return { self: link?.linked ? link.self : undefined, choices };
+  return { self: link?.linked ? link.self : THIS_INSTANCE, choices };
 };
 
 const linkedSelf = (view: LinkView) =>

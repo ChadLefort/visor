@@ -7,6 +7,7 @@ struct SplitSheet: View {
   private let close = DetailDismiss()
   @State private var draft: Draft?
   @State private var workflows: RunWorkflows?
+  @State private var places = SplitPlaces()
   @State private var submission = Submission()
   @State private var editing: PartEdit?
   @State private var removing: SplitLine?
@@ -20,6 +21,17 @@ struct SplitSheet: View {
   private var proposed: [SplitLine] { split?.proposal?.lines ?? [] }
   private var lines: [SplitLine] { draft.flatMap { $0.basis == proposed ? $0.lines : nil } ?? proposed }
   private var chat: Bool { split?.chat ?? false }
+
+  private var projects: Set<String> {
+    model.runPlaces(in: app).isEmpty ? [] : Set(lines.compactMap { $0.project ?? model.ticket?.repository })
+  }
+
+  private var held: String? {
+    lines.lazy.compactMap { line in
+      places.readiness(of: line, on: line.project ?? model.ticket?.repository, among: model.runPlaces(in: app))
+    }
+    .first(where: \.holds)?.text
+  }
 
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
@@ -46,6 +58,12 @@ struct SplitSheet: View {
       }
     }
     .task { if app.catalog.models.isEmpty { await app.catalog.load() } }
+    .task(id: projects) {
+      while !Task.isCancelled {
+        await places.ask(about: projects, in: model)
+        try? await Task.sleep(for: .seconds(15))
+      }
+    }
     .onChange(of: proposed.isEmpty) { _, empty in if empty { close() } }
     .detailSheet(item: $editing) { PartEditor(edit: $0, save: save) }
   }
@@ -69,7 +87,7 @@ struct SplitSheet: View {
       remove: { removing = line }
     ) {
       SplitLineChoices(
-        line: line, home: model.ticket?.repository, workflows: workflows, stop: stop(line),
+        line: line, home: model.ticket?.repository, workflows: workflows, stop: stop(line), places: places,
         change: { next in change(lines.map { $0.id == next.id ? next : $0 }) })
     }
     .confirmationDialog("Remove this part?", isPresented: $removing.presents(line), titleVisibility: .visible) {
@@ -92,10 +110,11 @@ struct SplitSheet: View {
         .glassButton(prominent: true)
         .foregroundStyle(Palette.onAccent)
         .controlSize(.large)
+        .disabled(held != nil)
       }
       .disabled(submission.sending || lines.isEmpty)
 
-      Text("Or reply to change the split.").font(.caption).foregroundStyle(Palette.dim)
+      Text(held ?? "Or reply to change the split.").font(.caption).foregroundStyle(Palette.dim)
     }
   }
 

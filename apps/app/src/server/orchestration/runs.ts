@@ -159,7 +159,7 @@ const sendHere = async (
     .message(
       run.key,
       instructions ? `${message}\n\n${instructions}` : message,
-      'followUp',
+      'steer',
       requestId,
       undefined,
       undefined,
@@ -172,11 +172,12 @@ const sendThere = async (
   key: string,
   run: StoredRun,
   message: string,
-  word?: OwnersMessage,
+  { requestId, word }: { requestId?: string | undefined; word?: OwnersMessage | undefined },
 ) => {
   const answer = isRemote(run)
     ? await askRemote(dependencies.peers, key, run, {
         action: 'message',
+        id: requestId ?? randomUUID(),
         message,
         ...(word ? { word: passedWord(word) } : {}),
       })
@@ -201,7 +202,7 @@ export const messageRun = async (
   key: string,
   name: string,
   message: string,
-  word?: OwnersMessage,
+  sent: { requestId: string; word?: OwnersMessage | undefined },
 ) => {
   const { conversation, run } = await requireRun(dependencies, key, name);
 
@@ -217,7 +218,7 @@ export const messageRun = async (
     );
   }
 
-  await sendToRun(dependencies, key, conversation, run, message, { word });
+  await sendToRun(dependencies, key, conversation, run, message, sent);
 
   return run;
 };
@@ -232,17 +233,16 @@ export const sendToRun = async (
   conversation: Conversation,
   run: StoredRun,
   message: string,
-  {
-    requestId = `message-run:${randomUUID()}`,
-    word,
-  }: { requestId?: string; word?: OwnersMessage } = {},
+  { requestId, word }: { requestId?: string; word?: OwnersMessage | undefined } = {},
 ) => {
-  if (isRemote(run)) await sendThere(dependencies, key, run, message, word);
+  if (isRemote(run)) await sendThere(dependencies, key, run, message, { requestId, word });
 
   await restWatcher(dependencies, run);
   await markWorking(dependencies, conversation, run);
 
-  if (!isRemote(run)) await sendHere(dependencies, run, message, requestId, word);
+  if (!isRemote(run)) {
+    await sendHere(dependencies, run, message, requestId ?? `message-run:${randomUUID()}`, word);
+  }
 
   await watchAgain(dependencies, conversation, run);
 };
@@ -348,6 +348,8 @@ export const stopRun = async (dependencies: SplitDependencies, key: string, name
 
   // A move under way is called off with it, the run getting ready elsewhere included.
   await dropMove(dependencies, conversation, key, run.key, (stored) => {
+    if (stored.state === 'working') delete stored.note;
+
     stored.state = 'stopped';
     delete stored.waiting;
     delete stored.waitingSince;

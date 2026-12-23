@@ -1,3 +1,4 @@
+import { machineOf } from '@visor/shared/link/vm-address';
 import { conversationPage } from '@visor/shared/navigation/web-shell';
 import type { Run } from '@visor/shared/workflow/orchestration';
 
@@ -12,22 +13,29 @@ export const useOpenRun = () => {
   const [, select] = useSelectedTicket();
   const elsewhere = useOpenOnInstance();
   const linked = useIsLinked();
-  const canOpen = ({ instance }: Opened) => !instance || linked(instance.url);
+
+  const canOpen = ({ instance }: Opened) => {
+    const machine = instance && machineOf(instance.url);
+
+    return !machine || linked(machine);
+  };
 
   const open = ({ key, instance }: Opened) => {
-    if (!instance) {
-      select(key);
+    const machine = instance && machineOf(instance.url);
+
+    if (!instance || !machine) {
+      select(instance?.key ?? key);
 
       return;
     }
 
-    if (!linked(instance.url)) return;
+    if (!linked(machine)) return;
 
     // Runs started before instances named their page fall back to the staged route.
     const path = instance.path ?? (instance.key && conversationPage('work', instance.key));
 
     if (path) {
-      void elsewhere.open(instance.name, () => switchInstance(instance.url, path, instance.name));
+      void elsewhere.open(instance.name, () => switchInstance(machine, path, instance.name));
     }
   };
 

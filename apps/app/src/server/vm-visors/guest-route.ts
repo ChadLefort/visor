@@ -18,6 +18,14 @@ import type { GivenDefinitions } from '~/server/instructions/given-definitions';
 import { GivenMemoriesSchema } from '~/server/memory/given';
 import type { GivenMemoryStore } from '~/server/memory/given';
 import { GivenModelsSchema } from '~/server/models/given-models';
+import {
+  LinkedRunBundleRequestSchema,
+  LinkedRunExecRequestSchema,
+  LinkedRunRequestSchema,
+} from '~/server/orchestration/linked-runs';
+import type { PeerRuns } from '~/server/orchestration/peer-runs';
+import { AskAnswerSchema } from '~/server/vm-runs/asks';
+import type { Asks } from '~/server/vm-runs/asks';
 import { receivedWord } from '~/server/workflow/owners-word';
 
 export const GUEST_CHATS_PATH = '/api/vm/chats';
@@ -34,7 +42,17 @@ export const GUEST_SUBAGENTS_PATH = '/api/vm/subagents';
 
 export const GUEST_COUNCILS_PATH = '/api/vm/councils';
 
+export const GUEST_SPLIT_RUNS_PATH = '/api/vm/split-runs';
+
+export const GUEST_COMMANDS_PATH = '/api/vm/commands';
+
+export const GUEST_RUN_BUNDLES_PATH = '/api/vm/run-bundles';
+
+export const GUEST_ASKS_PATH = '/api/vm/asks';
+
 export const GUEST_MEMORY_EVENT = 'vm-memory';
+
+export const GUEST_ASKS_EVENT = 'vm-asks';
 
 const GIVEN_BYTES = 16 * 1024 * 1024;
 
@@ -74,7 +92,12 @@ const GuestRunSchema = z.object({
   asides: z.array(z.string()),
 });
 
+const passedIn = <Request extends z.core.$ZodType<object>>(request: Request) =>
+  z.object({ caller: z.object({ url: z.string(), name: z.string() }), request });
+
 export type ForHost = {
+  peerRuns: Pick<PeerRuns, 'runFor' | 'execFor' | 'bundleFor'>;
+  asks: Asks;
   startChat: ChatStarter;
   carryOn: LinkedFromService['send'];
   runs: CronRunChats;
@@ -84,7 +107,38 @@ export type ForHost = {
   memory: Pick<GivenMemoryStore, 'keep' | 'watch'>;
 };
 
+const workRoutes = ({ peerRuns, asks }: Pick<ForHost, 'peerRuns' | 'asks'>) =>
+  new Hono<ApiEnv>()
+    .post('/vm/split-runs', jsonBody(passedIn(LinkedRunRequestSchema)), async (c) => {
+      const { caller, request } = c.req.valid('json');
+
+      return c.json(await peerRuns.runFor(caller, request));
+    })
+    .post('/vm/commands', jsonBody(passedIn(LinkedRunExecRequestSchema)), async (c) => {
+      const { caller, request } = c.req.valid('json');
+
+      return c.json(await peerRuns.execFor(caller, request));
+    })
+    .post('/vm/run-bundles', jsonBody(passedIn(LinkedRunBundleRequestSchema)), async (c) => {
+      const { caller, request } = c.req.valid('json');
+
+      return peerRuns.bundleFor(caller, request);
+    })
+    .get('/vm/asks', (c) => c.json({ asks: asks.open() }))
+    .post('/vm/asks/:id', jsonBody(AskAnswerSchema), (c) => {
+      asks.answer(c.req.param('id'), c.req.valid('json'));
+
+      return c.json({ ok: true });
+    })
+    .post('/vm/asks/:id/file', async (c) => {
+      await asks.keepFile(c.req.param('id'), c.req.raw.body);
+
+      return c.json({ ok: true });
+    });
+
 export const createGuestRoutes = ({
+  peerRuns,
+  asks,
   startChat,
   carryOn,
   runs,
@@ -94,6 +148,7 @@ export const createGuestRoutes = ({
   memory,
 }: ForHost) =>
   new Hono<ApiEnv>()
+    .route('/', workRoutes({ peerRuns, asks }))
     .put('/vm/models', jsonBody(GivenModelsSchema), async (c) => {
       await keepModels(c.req.valid('json'));
 

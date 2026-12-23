@@ -1,5 +1,7 @@
 import { expect, test } from 'bun:test';
 
+import { vmAddress } from '@visor/shared/link/vm-address';
+
 import { withVerdicts } from './instance-verdicts';
 
 const answer = { url: 'https://studio.local', name: 'Studio', online: true, canClone: false };
@@ -21,6 +23,22 @@ test('one that can clone takes a run, but not a todo, which never clones', () =>
     run: { status: 'Will clone it', pickable: true },
     todo: { status: "Doesn't have the repository", pickable: false },
   });
+});
+
+test('a VM never clones, nor takes a todo', () => {
+  const vm = { url: vmAddress({ folder: '/work/shop', machine: '' }), name: 'shop VM' };
+
+  expect(verdicts({ ...vm, repository: 'has' })).toMatchObject({
+    run: { pickable: true },
+    todo: { pickable: false },
+  });
+
+  const { start } = withVerdicts(
+    { ...answer, ...vm, repository: 'missing' },
+    'github.com/acme/chambers',
+  );
+
+  expect(start).toMatchObject({ state: 'blocked', text: expect.not.stringContaining('clone') });
 });
 
 test("one that doesn't answer takes nothing, whatever it said before", () => {

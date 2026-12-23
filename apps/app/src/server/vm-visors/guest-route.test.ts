@@ -4,6 +4,7 @@ import { generalTicket } from '@visor/shared/home/dashboard.fixture';
 import { Hono } from 'hono';
 
 import type { ApiEnv } from '~/lib/http/middleware.server';
+import { createAsks } from '~/server/vm-runs/asks';
 
 import {
   createGuestRoutes,
@@ -30,6 +31,12 @@ const fixture = () => {
     .route(
       '/api',
       createGuestRoutes({
+        peerRuns: {
+          runFor: () => Promise.reject(new Error('No run starts here.')),
+          execFor: () => Promise.reject(new Error('No command runs here.')),
+          bundleFor: () => Promise.reject(new Error('No run is here.')),
+        },
+        asks: createAsks(),
         startChat,
         carryOn,
         runs: { start, send },

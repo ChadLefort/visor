@@ -111,6 +111,9 @@ const LINES: readonly JsonObject[] = [
 ];
 
 export const RUN_ON_MAC = 'Run on Mac: ';
+export const LONG_WORK = 'Work through every file.';
+export const LONG_WORK_DONE = 'Worked through every file.';
+export const TELL_TWICE = 'Tell API part twice: ';
 
 const isRun = (transcript: Transcript) =>
   transcript.messages.some(
@@ -130,6 +133,16 @@ const askedToMove = (transcript: Transcript) => {
   return last?.role === 'user' && said(last).includes('\nMove: ');
 };
 
+const longWork = ({ messages }: Transcript) => {
+  const asked = messages.findLastIndex(({ role }) => role === 'user');
+
+  if (!said(messages[asked]).includes(LONG_WORK)) return undefined;
+
+  return messages.slice(asked).filter(({ role }) => role === 'toolResult').length < 5
+    ? call('tool_search', { query: 'runs' })
+    : fauxAssistantMessage(LONG_WORK_DONE);
+};
+
 const agentFor = (lines?: readonly JsonObject[]) => async (transcript: Transcript) => {
   if (!isRun(transcript)) return towerAgent(transcript, lines);
 
@@ -139,7 +152,7 @@ const agentFor = (lines?: readonly JsonObject[]) => async (transcript: Transcrip
     return call('ask', { question: 'Where should it go?', options: [{ label: 'Mac' }] });
   }
 
-  return macAgent(transcript);
+  return longWork(transcript) ?? macAgent(transcript);
 };
 
 const towerAgent = (transcript: Transcript, lines: readonly JsonObject[] = LINES) => {
@@ -153,7 +166,8 @@ const towerAgent = (transcript: Transcript, lines: readonly JsonObject[] = LINES
 
   const asked = said(transcript.messages.findLast(({ role }) => role === 'user'));
   const command = asked.startsWith(RUN_ON_MAC) ? asked.slice(RUN_ON_MAC.length) : undefined;
-  const exec = { action: 'exec', instance: 'Mac', ...(command ? { command } : {}) };
+  const instance = lines[0]?.instance ?? 'Mac';
+  const exec = { action: 'exec', instance, ...(command ? { command } : {}) };
 
   if (last?.toolName === 'tool_search') {
     return call('run', command ? exec : { action: 'start', parts: [...lines] });
@@ -169,6 +183,16 @@ const towerAgent = (transcript: Transcript, lines: readonly JsonObject[] = LINES
 
   if (last?.role === 'toolResult' && (last.toolName !== 'stage' || text.includes('Not recorded'))) {
     return fauxAssistantMessage('Waiting.');
+  }
+
+  const twice = text.startsWith(TELL_TWICE) ? text.slice(TELL_TWICE.length) : undefined;
+
+  if (twice) {
+    const tell = { action: 'message', run: 'API part', message: twice };
+
+    return fauxAssistantMessage([fauxToolCall('run', tell), fauxToolCall('run', tell)], {
+      stopReason: 'toolUse',
+    });
   }
 
   const told = transcript.messages.findLast((message) =>
@@ -217,6 +241,7 @@ type Extra = {
   now?: () => number;
   storage?: MemoryStorage;
   timings?: OrchestrationTimings;
+  linked?: false;
   vmVisors?: ApplicationOptions['vmVisors'];
 };
 
@@ -254,11 +279,11 @@ const routePeers = () =>
     ),
   );
 
-const openInstance = async (
+export const openInstance = async (
   self: string,
   change: Partial<SettingsValues>,
-  agent: (transcript: Transcript) => unknown,
-  { timings, ...extra }: Extra = {},
+  agent: (transcript: Transcript) => unknown = agentFor(),
+  { timings, linked, ...extra }: Extra = {},
 ) => {
   const local = await createLocalFixture();
 
@@ -286,9 +311,7 @@ const openInstance = async (
     modelOptions: options,
     owner: local.owner,
     settings,
-    secrets: createMemorySecretRows({
-      link: LINKS.row(self),
-    }),
+    secrets: createMemorySecretRows(linked === false ? {} : { link: LINKS.row(self) }),
     jiraReader: async () => [],
     orchestrationTimings: { pollMs: 50, ...timings },
     transferDirectory: local.root,

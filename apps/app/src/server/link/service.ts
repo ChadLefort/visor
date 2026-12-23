@@ -1,12 +1,13 @@
 import { getLogger } from '@logtape/logtape';
 import { instanceHandle } from '@visor/shared/composer/mentions';
 import type {
-  LINK_CHAT_PATH,
   LINK_CHATS_PATH,
   LINK_REPORT_PATH,
   LinkSync,
   LinkView,
-  VmChatRequest,
+  VmBundleRequest,
+  VmPath,
+  VmRequest,
 } from '@visor/shared/link/link';
 import {
   isSafeNext,
@@ -17,12 +18,11 @@ import {
   LINK_MEMBERSHIP_PATH,
   LINK_REPOSITORY_PATH,
   LINK_RUN_BUNDLE_PATH,
-  LINK_RUN_EXEC_PATH,
-  LINK_RUN_PATH,
   LINK_SYNC_PATH,
   LINK_TODO_PATH,
   LINK_VERSION,
-  LINK_VM_CHAT_PATH,
+  LINK_VM_BUNDLE_PATH,
+  LINK_VM_PATH,
   LinkClaimSchema,
   linkedSignInPage,
 } from '@visor/shared/link/link';
@@ -41,11 +41,7 @@ import * as z from 'zod';
 import { hashKey } from '~/server/auth/key-hash';
 import type { PaneOperation, PaneRequest } from '~/server/browser/relay/pane-relay';
 import { createPromiseCache } from '~/server/cache/promises';
-import type {
-  LinkedRunBundleRequest,
-  LinkedRunExecRequest,
-  LinkedRunRequest,
-} from '~/server/orchestration/linked-runs';
+import type { LinkedRunBundleRequest } from '~/server/orchestration/linked-runs';
 import { createSerial } from '~/server/runtime/serialize';
 import type { LinkedTodoRequest } from '~/server/todos/linked-todos';
 
@@ -80,7 +76,7 @@ import { createNonces, newSigningKeys } from './signing';
 import {
   adopt,
   call,
-  callToFile,
+  callForBundle,
   claimed,
   describe,
   describeMember,
@@ -512,12 +508,12 @@ const signIn = async (state: LinkState, url: string | undefined, next?: string) 
 
 const RECORD_ROUND_MS = 30_000;
 
-const RUN_BUNDLE_BYTES = 512 * 1024 * 1024;
-const RUN_BUNDLE_MS = 10 * 60_000;
+export type PeerPath = VmPath | typeof LINK_CHATS_PATH | typeof LINK_REPORT_PATH;
 
-type PeerChatPath = typeof LINK_CHAT_PATH | typeof LINK_CHATS_PATH | typeof LINK_REPORT_PATH;
+const VM_CALL_MS = 2 * 60_000;
 
-const VM_CHAT_MS = 2 * 60_000;
+const briefly = (path: PeerPath) =>
+  path === LINK_REPOSITORY_PATH ? { timeoutMs: BRIEF_CALL_MS } : undefined;
 
 const DESK_MS = 10_000;
 
@@ -624,14 +620,16 @@ const forwardNotice = async (state: LinkState, notice: RelayedNotice) => {
 };
 
 const peerCalls = (state: LinkState) => ({
-  ask: (url: string, path: PeerChatPath, body: unknown) =>
-    call(state, member(state, url).url, path, body),
-  askVmChat: (url: string, body: VmChatRequest) =>
-    call(state, member(state, url).url, LINK_VM_CHAT_PATH, body, { timeoutMs: VM_CHAT_MS }),
-  askRun: (url: string, body: LinkedRunRequest) =>
-    call(state, member(state, url).url, LINK_RUN_PATH, body),
-  askRunExec: (url: string, body: LinkedRunExecRequest) =>
-    call(state, member(state, url).url, LINK_RUN_EXEC_PATH, body),
+  ask: (url: string, path: PeerPath, body: unknown) =>
+    call(state, member(state, url).url, path, body, briefly(path)),
+  askVm: (url: string, body: VmRequest) =>
+    call(
+      state,
+      member(state, url).url,
+      LINK_VM_PATH,
+      body,
+      briefly(body.path) ?? { timeoutMs: VM_CALL_MS },
+    ),
   askTodo: (url: string, body: LinkedTodoRequest, timeoutMs?: number) =>
     call(state, member(state, url).url, LINK_TODO_PATH, body, timeoutMs ? { timeoutMs } : {}),
   tradeDismissals: (url: string, body: object) =>
@@ -639,13 +637,10 @@ const peerCalls = (state: LinkState) => ({
       limit: RECORDS_BODY_BYTES,
       timeoutMs: BRIEF_CALL_MS,
     }),
-  askRepository: (url: string, body: { repository: string }) =>
-    call(state, member(state, url).url, LINK_REPOSITORY_PATH, body, { timeoutMs: BRIEF_CALL_MS }),
   fetchRunBundle: (url: string, body: LinkedRunBundleRequest, dest: string) =>
-    callToFile(state, member(state, url).url, LINK_RUN_BUNDLE_PATH, body, dest, {
-      limit: RUN_BUNDLE_BYTES,
-      timeoutMs: RUN_BUNDLE_MS,
-    }),
+    callForBundle(state, member(state, url).url, LINK_RUN_BUNDLE_PATH, body, dest),
+  fetchVmBundle: (url: string, body: VmBundleRequest, dest: string) =>
+    callForBundle(state, member(state, url).url, LINK_VM_BUNDLE_PATH, body, dest),
 });
 
 const membership = (state: LinkState) => ({

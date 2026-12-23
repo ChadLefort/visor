@@ -90,7 +90,9 @@ extension AppModel {
   func page(ofRun key: String, on instance: RunPeer?) -> Route? {
     guard let instance else { return .conversation(key) }
 
-    guard let place = group.link?.members.first(where: { $0.url == instance.url }) else { return nil }
+    guard !instance.machine.isEmpty else { return instance.key.map(Route.conversation) }
+
+    guard let place = group.link?.members.first(where: { $0.url == instance.machine }) else { return nil }
 
     return instance.key.map { .linked($0, place) }
   }

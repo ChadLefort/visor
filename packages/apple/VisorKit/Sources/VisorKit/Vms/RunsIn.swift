@@ -1,3 +1,5 @@
+import Foundation
+
 public struct RunsIn: Decodable, Sendable, Hashable {
   public struct Choice: Decodable, Sendable, Hashable, Identifiable {
     public let vm: String?
@@ -57,6 +59,14 @@ public struct RunsIn: Decodable, Sendable, Hashable {
     let prefix = Contract.shared.vms.filesIn
 
     return path.hasPrefix(prefix) ? "/" + path.dropFirst(prefix.count) : path
+  }
+
+  static func machine(_ address: String) -> String {
+    guard let path = URLComponents(string: address)?.percentEncodedPath,
+      path.hasPrefix(Contract.shared.vms.filesIn)
+    else { return address }
+
+    return String(address.dropLast(path.count))
   }
 
   public static func label(_ vm: String?) -> String {

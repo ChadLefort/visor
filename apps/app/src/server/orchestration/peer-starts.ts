@@ -8,6 +8,7 @@ import { repositoryAddress } from './clone';
 import type { CloneRepository, createCloner } from './clone';
 import { PeerStartsDoc } from './documents';
 import type { PendingStart } from './documents';
+import { vmHoldsAnother } from './instance-refusal';
 import { PENDING_MARK } from './linked-runs';
 import type { LinkedRunReply, LinkedRunRequest } from './linked-runs';
 import { carryBranch, plainReason } from './peer-carry';
@@ -21,6 +22,7 @@ const calledOff = (pending: PendingStart | undefined, attempt: string | undefine
   !pending || pending.cancelled || pending.attempt !== attempt;
 
 export type CloneDependencies = PeerRunDependencies & {
+  inVm: boolean;
   clone: CloneRepository;
   directoryRules: () => DirectoryRules;
   addProject: (path: string) => Promise<unknown>;
@@ -116,6 +118,8 @@ const prepareThenStart = async (preparing: Preparing, { key, caller, request }: 
 };
 
 export const cloneRefusal = async (dependencies: CloneDependencies, repository: string) => {
+  if (dependencies.inVm) return vmHoldsAnother('This VM', repository);
+
   if (!(await dependencies.readSettings()).cloneFolder) {
     return `There's no checkout of ${repository} here, and no clone directory is set in Settings to clone it into. Add it as a project here, or set a clone directory, then start the run again.`;
   }

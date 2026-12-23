@@ -19,17 +19,14 @@ import {
   LINK_RUN_PATH,
   LINK_SYNC_PATH,
   LINK_TODO_PATH,
-  LINK_VM_CHAT_PATH,
+  LINK_VM_BUNDLE_PATH,
+  LINK_VM_PATH,
 } from '@visor/shared/link/link';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 
 import { readBody } from '~/lib/http/response.server';
-import {
-  parseLinkedChatRequest,
-  parseLinkedReport,
-  parseVmChatRequest,
-} from '~/server/chats/linked-chats';
+import { parseLinkedChatRequest, parseLinkedReport } from '~/server/chats/linked-chats';
 import { parseLinkedChatsAsk } from '~/server/chats/linked-from';
 import { parseBackendAction } from '~/server/link/backends';
 import { parseFrameChatAsk } from '~/server/link/frame-chats';
@@ -49,14 +46,24 @@ import {
 import type { Application } from '~/server/runtime/application.ts';
 import { parseCertificateRequest } from '~/server/sharing/group';
 import { parseLinkedTodo } from '~/server/todos/peer-start';
+import { parseVmBundleRequest, parseVmRequest } from '~/server/vm-runs/door';
 
 const known = <T extends object>(c: Context<LinkedEnv>, value: T | undefined) =>
   value ? c.json(value) : c.json(UNKNOWN_INSTANCE, 401);
 
+const vmRoutes = ({ link, vmDoor }: Pick<Application, 'link' | 'vmDoor'>) =>
+  new Hono<LinkedEnv>()
+    .post(LINK_VM_PATH, signedJson(link, parseVmRequest), async (c) =>
+      c.json(await vmDoor.vmFor(c.var.caller, c.req.valid('json'))),
+    )
+    .post(LINK_VM_BUNDLE_PATH, signedJson(link, parseVmBundleRequest), async (c) =>
+      vmDoor.vmBundleFor(c.var.caller, c.req.valid('json')),
+    );
+
 export const createLinkedServerRoutes = (
   app: Pick<
     Application,
-    'link' | 'linkedChats' | 'peerRuns' | 'todos' | 'pairing' | 'sharing' | 'notices'
+    'link' | 'linkedChats' | 'peerRuns' | 'vmDoor' | 'todos' | 'pairing' | 'sharing' | 'notices'
   >,
 ) =>
   new Hono<LinkedEnv>()
@@ -104,9 +111,7 @@ export const createLinkedServerRoutes = (
     .post(LINK_CHAT_PATH, signedJson(app.link, parseLinkedChatRequest), async (c) =>
       c.json(await app.linkedChats.chatFor(c.var.caller, c.req.valid('json'))),
     )
-    .post(LINK_VM_CHAT_PATH, signedJson(app.link, parseVmChatRequest), async (c) =>
-      c.json(await app.linkedChats.vmChatFor(c.var.caller, c.req.valid('json'))),
-    )
+    .route('/', vmRoutes(app))
     .post(LINK_CHATS_PATH, signedJson(app.link, parseLinkedChatsAsk), async (c) =>
       c.json(await app.linkedChats.chatsFor(c.var.caller, c.req.valid('json'))),
     )

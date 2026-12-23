@@ -20,7 +20,10 @@ public enum SidebarTarget: Sendable, Hashable {
     switch self {
     case .conversation(let ticket): .chat(ticket.key)
     case .linked(let item, let instance): .linked(item.key, instance: instance.url)
-    case .run(let run): run.instance.flatMap { place in place.key.map { .linked($0, instance: place.url) } }
+    case .run(let run):
+      run.instance.flatMap { place in
+        place.key.map { place.machine.isEmpty ? .chat($0) : .linked($0, instance: place.machine) }
+      }
     case .need(let need, _): need.pageHere
     case .pull(let pull): .pull(repository: pull.repository, number: pull.number)
     case .issue(let issue, _): .jira(issue.key)

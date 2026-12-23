@@ -1,0 +1,14 @@
+[
+  {
+    "address": "https://tower.example.test:3141",
+    "machine": "https://tower.example.test:3141"
+  },
+  {
+    "address": "https://tower.example.test:3141/in-vm/work/my%20shop",
+    "machine": "https://tower.example.test:3141"
+  },
+  {
+    "address": "/in-vm/work/shop",
+    "machine": ""
+  }
+]

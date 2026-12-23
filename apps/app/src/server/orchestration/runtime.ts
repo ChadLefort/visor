@@ -1,11 +1,12 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { RunState } from '@visor/shared/chats/ticket';
 import { RequestError } from '@visor/shared/responses';
-import { runWorkflows } from '@visor/shared/workflow/orchestration';
+import { runWorkflows, THIS_INSTANCE } from '@visor/shared/workflow/orchestration';
 import type { CombineRuns, EditSplit, SplitLine } from '@visor/shared/workflow/orchestration';
 import { workflowLookup } from '@visor/shared/workflow/workflow-config';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
+import type { InstanceRoute } from '~/server/chats/instance-route';
 import { createProjectActions, projectDirectories } from '~/server/chats/projects';
 import { idleChatWait } from '~/server/chats/read-turn';
 import type { StartChat } from '~/server/chats/start-chat-tool';
@@ -34,6 +35,7 @@ import { createPeerRuns } from './peer-runs';
 import { landRemote } from './remote-landing';
 import type { LandingDependencies } from './remote-landing';
 import { lookRemote, peersOf } from './remote-runs';
+import type { FetchBundle } from './run-bundle';
 import { createRunInstances } from './run-instances';
 import { createRunReportTask } from './run-report';
 import type { MoveOutcome, RunLook, RunRead } from './run-report';
@@ -44,7 +46,12 @@ import { createRunTools } from './tools';
 
 const context = BACKGROUND_CONTEXT;
 
-export type OrchestrationTimings = { pollMs?: number; moveWaitMs?: number; execMinuteMs?: number };
+export type OrchestrationTimings = {
+  pollMs?: number;
+  moveWaitMs?: number;
+  execMinuteMs?: number;
+  vmRetryMs?: number;
+};
 
 type OrchestrationOptions = {
   late: FeatureContext & {
@@ -52,6 +59,9 @@ type OrchestrationOptions = {
     link: () => LinkService;
     removeChat: (key: string) => Promise<unknown>;
   };
+  route: InstanceRoute;
+  fetchBundle: FetchBundle;
+  inVm: boolean;
   owner?: OwnerPrincipal;
   modelState: ApplicationModelState;
   readSettings: ReadSettings;
@@ -101,20 +111,20 @@ const runStateNoter =
     }, context);
   };
 
-const landingOf = ({ late, temp }: OrchestrationOptions): LandingDependencies => ({
+const landingOf = ({ late, route, temp }: OrchestrationOptions): LandingDependencies => ({
   temp,
   harness: late.harness,
   conversationFor: (key) => late.engine().conversationFor(key),
   context,
   identity: repositoryIdentity,
-  fetchBundle: (url, request, dest) => late.link().fetchRunBundle(url, request, dest),
+  fetchBundle: route.fetchBundle,
 });
 
 const selfOf = (link: () => LinkService) => () => {
   const view = link().view();
   const self = view.linked ? view.members.find((member) => member.url === view.self) : undefined;
 
-  return self && { url: self.url, name: self.name };
+  return self ? { url: self.url, name: self.name } : { url: THIS_INSTANCE, name: 'this computer' };
 };
 
 const createWatcher = (
@@ -122,7 +132,7 @@ const createWatcher = (
   finish: (input: RunWatchInput, run: StoredRun, look: RunLook) => Promise<MoveOutcome>,
 ) => {
   const { late, readSettings, timings } = options;
-  const peers = peersOf(late.link);
+  const peers = peersOf(options.route);
 
   return createRunReportTask({
     readRun: runReader(late),
@@ -151,7 +161,7 @@ const createWatcher = (
 };
 
 const createReceiver = (options: OrchestrationOptions, dependencies: SplitDependencies) => {
-  const { late, owner, directoryRules, clone, temp } = options;
+  const { late, owner, directoryRules, clone, temp, fetchBundle, inVm } = options;
   const projects = createProjectActions({ ...late, removeChats: async () => {}, directoryRules });
 
   return createPeerRuns(
@@ -161,7 +171,8 @@ const createReceiver = (options: OrchestrationOptions, dependencies: SplitDepend
         checkoutOf(await projectDirectories(late.harness(), late.root(), context), repository),
       readRun: runReader(late),
       noteRunState: runStateNoter(late),
-      fetchBundle: (url, request, dest) => late.link().fetchRunBundle(url, request, dest),
+      fetchBundle,
+      inVm,
       removeConversation: (key) => late.removeChat(key),
       clone,
       directoryRules,
@@ -196,7 +207,7 @@ const splitActions = (dependencies: SplitDependencies, moving: MoveDependencies)
 });
 
 export const createOrchestration = (options: OrchestrationOptions) => {
-  const { late, modelState, readSettings, startChat } = options;
+  const { late, modelState, readSettings, startChat, route } = options;
 
   // The watcher only finishes a move once a run is under way, long after `moving` is set below.
   const runReportTask = createWatcher(options, (input, run, look) =>
@@ -204,11 +215,13 @@ export const createOrchestration = (options: OrchestrationOptions) => {
   );
 
   const directories = () => projectDirectories(late.harness(), late.root(), context);
-  const instances = createRunInstances(late.link, directories);
+  const peers = peersOf(route);
+
+  const instances = createRunInstances(() => late.link().view(), peers.repository, directories);
 
   const dependencies: SplitDependencies = {
     ...late,
-    peers: peersOf(late.link),
+    peers,
     readSettings,
     projectDirectories: directories,
     forgetAnswers: instances.forget,
@@ -228,11 +241,11 @@ export const createOrchestration = (options: OrchestrationOptions) => {
   const peerRuns = createReceiver(options, dependencies);
 
   const execWatchTask = createExecWatchTask({
-    peers: dependencies.peers,
+    peers,
     pollMs: options.timings?.pollMs,
   });
 
-  const exec = { peers: dependencies.peers, temp: options.temp, task: execWatchTask };
+  const exec = { peers, temp: options.temp, task: execWatchTask };
 
   return {
     tasks: [runReportTask, peerRuns.cloneTask, peerRuns.execTask, execWatchTask],

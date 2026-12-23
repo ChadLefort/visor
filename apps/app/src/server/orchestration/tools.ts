@@ -11,6 +11,7 @@ import {
   SPLIT_TITLE_LIMIT,
 } from '@visor/shared/workflow/orchestration';
 
+import { stableKey } from '~/server/chats/chat-key';
 import { refuseExtraFields, requireField } from '~/server/tools/action-fields';
 import { textOutput } from '~/server/tools/text-output';
 import { ItemDoc } from '~/server/workflow/documents';
@@ -56,7 +57,7 @@ const LINKED_PARAMETERS = obj({
   action: StringEnum(['start', 'message', 'stop', 'continue', 'move', 'exec'] as const),
   parts: partsOf(LINKED_PART),
   instance: opt(
-    str({ minLength: 1, maxLength: 300, description: 'A linked instance by name or address.' }),
+    str({ minLength: 1, maxLength: 300, description: 'A linked instance or VM by name.' }),
   ),
   note: opt(str({ minLength: 1, maxLength: 2000 })),
   command: opt(str({ minLength: 1, maxLength: EXEC_COMMAND_LIMIT })),
@@ -108,7 +109,10 @@ const ACTIONS: Record<Exclude<Action, 'start'>, Act> = {
       (await trackedItem(api, context)).key,
       requireField(args.run, 'message', 'run'),
       requireField(args.message, 'message', 'message'),
-      (await wordsFor(api, context)).owner,
+      {
+        requestId: stableKey('said', [String(api.conversationId), String(api.taskId), api.callId]),
+        word: (await wordsFor(api, context)).owner,
+      },
     );
 
     return `Sent to "${sent.title}". It reports here when it settles or needs the owner.`;
@@ -141,7 +145,7 @@ const ACTIONS: Record<Exclude<Action, 'start'>, Act> = {
     return `"${carried.title}" carries on through ${stage}, and reports here as it goes.`;
   },
   move: async ({ runs }, args, api, context) => {
-    const instance = requireField(args.instance ?? runs.self()?.url, 'move', 'instance');
+    const instance = args.instance ?? runs.self().url;
 
     const item = await ownerSaidSo(
       api,
@@ -175,9 +179,9 @@ const DESCRIPTION = [
 ].join(' ');
 
 const LINKED = [
-  "The owner has other linked instances, which can take work too. In `start`, a part's `instance` names the one to run it on, in its own checkout.",
-  '`move` moves `run` to the linked `instance`, or back here without one, when the owner asks. It commits and says where it got to, and a new run there carries the part on from its branch, with `note` added to its brief.',
-  `\`exec\` runs a shell \`command\` on the linked \`instance\` against this conversation's work as it stands, uncommitted changes included, in a worktree of that instance's own checkout, such as a long test suite on a faster machine. It stops after \`minutes\` (${DEFAULT_MINUTES} unless you say, at most ${EXEC_MINUTES_LIMIT}). It makes no run and needs no word from the owner. The call returns at once, and the exit code and the end of the output come back here as a report when it finishes, so go on with other work or end your turn.`,
+  "The owner has linked instances or VMs, which can take work too. In `start`, a part's `instance` names the one to run it on, in its own checkout.",
+  '`move` moves `run` to `instance`, or back here without one, when the owner asks. It commits and says where it got to, and a new run there carries the part on from its branch, with `note` added to its brief.',
+  `\`exec\` runs a shell \`command\` on \`instance\` against this conversation's work as it stands, uncommitted changes included, in a worktree of that instance's own checkout, such as a long test suite on a faster machine. It needs a conversation with a repository; without one, start a chat there with \`hand_off\`. It stops after \`minutes\` (${DEFAULT_MINUTES} unless you say, at most ${EXEC_MINUTES_LIMIT}). It makes no run and needs no word from the owner. The call returns at once, and the exit code and the end of the output come back here as a report when it finishes, so go on with other work or end your turn.`,
 ].join(' ');
 
 const act =

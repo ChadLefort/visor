@@ -34,6 +34,8 @@ public struct RunInstances: Decodable, Sendable, Hashable {
 }
 
 public struct RunTarget: Sendable, Hashable, Identifiable {
+  public static var here: String { Contract.shared.runs.here }
+
   public let member: LinkMember
   public let status: String
   public let pickable: Bool

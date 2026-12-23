@@ -1,5 +1,5 @@
 import { CHAT_ORIGINS } from '@visor/shared/chats/ticket';
-import type { ChatOrigin, LinkedFrom } from '@visor/shared/chats/ticket';
+import type { ChatOrigin, LinkedFrom, Ticket } from '@visor/shared/chats/ticket';
 import type { ProviderUsageSnapshot } from '@visor/shared/models/provider-usage';
 import { inVm } from '@visor/shared/vms/in-vm';
 import { createParser } from 'eventsource-parser';
@@ -36,7 +36,11 @@ const CatalogShapeSchema = z.looseObject({
   workspace: z.looseObject({ path: z.string() }),
 });
 
-export type StartedBy = { origin?: ChatOrigin | undefined; linkedFrom?: LinkedFrom | undefined };
+export type StartedBy = {
+  origin?: ChatOrigin | undefined;
+  linkedFrom?: LinkedFrom | undefined;
+  runOf?: Ticket['runOf'];
+};
 
 export type VmSide = {
   vm: string;
@@ -70,7 +74,7 @@ export const placedHere = <T extends Placed>(ticket: T, side: VmSide): T => {
   const mine = ({ key, instance }: Linked) => !instance && !elsewhere(key);
   const repository = inside(ticket.repository);
   const workspace = inside(ticket.workspace ?? ticket.repository);
-  const { origin, linkedFrom } = startedBy(ticket);
+  const { origin, linkedFrom, runOf } = startedBy(ticket);
   const placed = { ...ticket, vm, workspaceRuntime: 'vm' as const };
 
   delete placed.origin;
@@ -97,6 +101,7 @@ export const placedHere = <T extends Placed>(ticket: T, side: VmSide): T => {
     ...placed,
     ...(origin ? { origin } : {}),
     ...(linkedFrom ? { linkedFrom } : {}),
+    ...(runOf && !mine(runOf) ? { runOf } : {}),
     ...(repository ? { repository } : {}),
     ...(project ? { repository: project, workspaceMode: 'worktree' as const } : {}),
     ...(workspace ? { workspace: inVm(workspace) } : {}),
