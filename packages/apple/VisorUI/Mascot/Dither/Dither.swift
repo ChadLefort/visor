@@ -19,12 +19,6 @@ nonisolated enum Dither {
 
   static func threshold(_ x: Int, _ y: Int) -> Int { (y & 7) << 3 | (x & 7) }
 
-  static func noise(_ x: Double, _ y: Double) -> Double {
-    let wave = sin(x * 127.1 + y * 311.7) * 43758.5453
-
-    return wave - wave.rounded(.down)
-  }
-
   static func image(_ dots: [UInt32], width: Int, height: Int) -> CGImage? {
     let data = dots.withUnsafeBytes { Data($0) }
 

@@ -1,12 +1,6 @@
 import CoreGraphics
 import Foundation
-
-nonisolated struct EyeLook: Equatable, Sendable {
-  var x = 0.0
-  var y = 0.0
-  var lid = 0.0
-  var time = 0.0
-}
+import VisorKit
 
 nonisolated struct DitherEye: Sendable {
   static let dot: CGFloat = 2
@@ -76,7 +70,7 @@ nonisolated struct DitherEye: Sendable {
     let groove = abs(r - 0.86) < 0.012 || abs(r - 0.58) < 0.01 ? -0.4 : 0
     let turn = (atan2(v, u) / .pi * 6 + 12.5).truncatingRemainder(dividingBy: 1)
     let bolt = abs(turn - 0.5) < 0.035 && r > 0.88 && r < 0.96 ? -0.45 : 0
-    let grain = (Dither.noise((u * 160).rounded(), (v * 160).rounded()) - 0.5) * 0.08
+    let grain = (DitherNoise.at((u * 160).rounded(), (v * 160).rounded()) - 0.5) * 0.08
     let shell = min(1, max(0.1, 0.31 + light * 0.63 + groove + bolt + grain))
     let lift = pow(max(0, (r - 0.8) / 0.2), 1.4) * 0.5
     let edge = lift > shell * 0.8
@@ -100,16 +94,16 @@ nonisolated struct DitherEye: Sendable {
 
     if hypot(x + 0.095, y + 0.1) < 0.04 { return text }
 
-    return Self.irisLight(x, y, time: look.time) > spot.threshold ? accent : shade
+    return Self.irisLight(x, y) > spot.threshold ? accent : shade
   }
 
-  private static func irisLight(_ x: Double, _ y: Double, time: Double) -> Double {
+  private static func irisLight(_ x: Double, _ y: Double) -> Double {
     let q = hypot(x, y)
 
     if q < 0.1 { return 0.05 }
 
     if q < 0.265 {
-      let spoke = sin(atan2(y, x) * 22 + sin(q * 40) * 1.4 + time * 0.5) * 0.13
+      let spoke = sin(atan2(y, x) * 22 + sin(q * 40) * 1.4) * 0.13
 
       return 1.05 - abs(q - 0.15) * 4.2 + spoke
     }

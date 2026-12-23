@@ -1,4 +1,5 @@
 import Foundation
+import VisorKit
 
 nonisolated enum DitherSpread {
   private static let size = 48
@@ -9,7 +10,7 @@ nonisolated enum DitherSpread {
   private static func cell(_ x: Int, _ y: Int) -> Int { (y + size) % size * size + (x + size) % size }
 
   private static let order: [Double] = {
-    var crowded = (0..<size * size).map { Dither.noise(Double($0), 1) / 1000 }
+    var crowded = (0..<size * size).map { DitherNoise.at(Double($0), 1) / 1000 }
     var order = crowded
 
     for step in order.indices {

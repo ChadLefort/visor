@@ -78,14 +78,14 @@ nonisolated private struct GlowLight: Sendable {
     let rim = exp((radius - far) / (radius * 0.4))
     let behind = exp(-pow((x - eye.x) / 92, 4) - pow((y - words) / wordsReach, 4))
     let open = (1 - behind) * (1 - exp(-pow(y / header, 4)))
-    let star = open > 0.95 && Dither.noise(x * 3, y * 7) > 0.9985
+    let star = open > 0.95 && DitherNoise.at(x * 3, y * 7) > 0.9985
 
     guard star || (pow(near, 1.5) * 0.053 + rim * 0.1) * open > DitherSpread.threshold(column, row) else { return 0 }
 
     let strength = star ? 0.2 + near * 0.7 : 0.08 + pow(near, 1.9) * 0.44 + rim * 0.2
 
     return DitherInks.dot(
-      star && Dither.noise(y, x) < 0.5 ? inks.dim : inks.accent, strength: strength * open)
+      star && DitherNoise.at(y, x) < 0.5 ? inks.dim : inks.accent, strength: strength * open)
   }
 }
 

@@ -68,12 +68,15 @@ private struct DitherEyeHost: NSViewRepresentable {
 // oxlint-disable-next-line visor/comments -- AppKit lays the whole window out for each frame SwiftUI animates
 /// Hands Core Animation one pixel a dot and lets it enlarge them, so a frame costs neither layout nor SwiftUI.
 private final class DitherEyeView: NSView {
-  var typed: CGPoint?
+  var typed: CGPoint? { didSet { if typed != oldValue { wake() } } }
   var playing = false { didSet { if playing != oldValue { run() } } }
   private var shown: (cells: Int, inks: DitherInks)?
   private var drawing: DitherEye?
   private var gaze = EyeGaze()
   private var link: CADisplayLink?
+  private var alarm: Timer?
+  private var drawn: EyeLook?
+  private var moves: (page: NSView, area: NSTrackingArea)?
 
   init() {
     super.init(frame: .zero)
@@ -93,6 +96,7 @@ private final class DitherEyeView: NSView {
 
     shown = (cells, inks)
     drawing = DitherEye(cells: cells, inks: inks)
+    drawn = nil
     draw()
   }
 
@@ -101,28 +105,61 @@ private final class DitherEyeView: NSView {
     run()
   }
 
+  override func mouseMoved(with event: NSEvent) { wake() }
+
   private func run() {
     link?.invalidate()
     link = nil
+    alarm?.invalidate()
+    moves.map { $0.page.removeTrackingArea($0.area) }
+    moves = nil
 
-    guard playing, window != nil else { return }
+    guard playing, let page = window?.contentView else {
+      gaze.openLid()
+      draw()
 
+      return
+    }
+
+    let area = NSTrackingArea(rect: .zero, options: [.mouseMoved, .activeAlways, .inVisibleRect], owner: self)
     let next = displayLink(target: self, selector: #selector(tick(_:)))
 
+    page.addTrackingArea(area)
+    moves = (page, area)
     next.preferredFrameRateRange = CAFrameRateRange(minimum: 24, maximum: 30, preferred: 30)
     next.add(to: .main, forMode: .common)
     link = next
+  }
+
+  private func wake() {
+    alarm?.invalidate()
+    link?.isPaused = false
   }
 
   @objc private func tick(_ link: CADisplayLink) {
     guard let window else { return }
 
     let pointer = convert(window.mouseLocationOutsideOfEventStream, from: nil)
+    let now = link.timestamp
 
-    gaze.step(
-      at: link.timestamp, pointer: CGPoint(x: pointer.x - bounds.midX, y: pointer.y - bounds.midY), typed: typed)
+    gaze.step(at: now, pointer: CGPoint(x: pointer.x - bounds.midX, y: pointer.y - bounds.midY), typed: typed)
     draw()
+
+    guard let next = gaze.nextMove(after: now) else { return }
+
+    let alarm = Timer(timeInterval: next - now, repeats: false) { [weak self] _ in
+      MainActor.assumeIsolated { self?.wake() }
+    }
+
+    link.isPaused = true
+    RunLoop.main.add(alarm, forMode: .common)
+    self.alarm = alarm
   }
 
-  private func draw() { layer?.contents = drawing?.image(gaze.look) }
+  private func draw() {
+    guard drawn != gaze.look else { return }
+
+    drawn = gaze.look
+    layer?.contents = drawing?.image(gaze.look)
+  }
 }
