@@ -29,6 +29,10 @@
       defaults.set(token, forKey: "VisorFreshened")
     }
 
+    // oxlint-disable-next-line visor/comments -- a launch argument the picture scripts pass
+    /// `-VisorSteady YES` keeps the greeting and the message box on their first line, for pictures that must match.
+    static var steady: Bool { defaults.bool(forKey: "VisorSteady") }
+
     static var quickAsk: Bool { defaults.bool(forKey: "VisorQuickAskDemo") }
 
     /// Shows stand-in runs in the Live Activity instead of the demo's: `-VisorActivityDemo working`,

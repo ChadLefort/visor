@@ -4,7 +4,11 @@ import VisorKit
 extension EnvironmentValues {
   // oxlint-disable-next-line visor/comments -- snapshot tests set this
   /// Fixed by screens that must hold still, like snapshot tests.
-  @Entry var greetingDate: Date? = nil
+  #if DEBUG
+    @Entry var greetingDate: Date? = DemoMode.steady ? .now : nil
+  #else
+    @Entry var greetingDate: Date? = nil
+  #endif
 }
 
 struct HomeGreeting<Mark: View, Summary: View>: View {

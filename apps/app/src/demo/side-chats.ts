@@ -9,6 +9,7 @@ type SideChat = {
   first: RegExp;
   calls?: Call[];
   answer: string;
+  followUpCalls?: Call[];
   followUp?: string;
 };
 
@@ -116,8 +117,24 @@ const SIDE_CHATS: SideChat[] = [
       '- **B, swipe**: one card at a time; the other chambers are easy to miss.',
       '- **C, compact list**: the shortest page, but each chamber’s note hides behind a tap.',
     ].join('\n'),
+    followUpCalls: [
+      {
+        say: 'Putting that card first, at full width.',
+        name: 'edit',
+        args: {
+          path: 'styles/site.css',
+          edits: [
+            {
+              oldText: '.chamber-testing {\n  border-color: var(--brand);\n}',
+              newText:
+                '.chamber-testing {\n  order: -1;\n  grid-column: 1 / -1;\n  border-color: var(--brand);\n}',
+            },
+          ],
+        },
+      },
+    ],
     followUp:
-      'Going with A. Stacking the cards with chambers in test first, then checking it on the iPhone beside us.',
+      'Done. The chamber in test comes first now, at full width, and the rest follow under it.',
   },
   {
     first: /run the migration audit on staging/,
@@ -131,7 +148,8 @@ export const sideChatReply = (first: string, results: number, owners: number) =>
 
   if (!chat) return undefined;
 
-  const next = chat.calls?.[results];
+  const followUpCalls = owners > 1 ? (chat.followUpCalls ?? []) : [];
+  const next = [...(chat.calls ?? []), ...followUpCalls][results];
 
   if (next) {
     return fauxAssistantMessage([fauxText(next.say), fauxToolCall(next.name, next.args)], {

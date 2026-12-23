@@ -77,6 +77,7 @@ try {
     codeFiles,
     realChat,
     sealed,
+    playedTerminal,
   } = options;
 
   // `--port 0` takes a free port from the system, held until the server binds it, so nothing else
@@ -267,7 +268,11 @@ try {
     await stop();
   };
 
-  const site = startDemoSite();
+  // oxlint-disable-next-line visor/comments
+  // The repository sits in the demo HOME, as the owner's would, outside its hidden directories, where
+  // Visor's data and Pi's fork storage live, so it can be a project.
+  const repository = join(home, 'development', 'test-chambers');
+  const site = startDemoSite(join(repository, 'styles/site.css'));
   const sites = startDemoSites();
 
   stopSite = () => Promise.all([site.stop(true), sites.stop()]);
@@ -278,10 +283,6 @@ try {
 
   // A sealed demo's Chrome would open any page, a file on this Mac included, for whoever reaches it.
   const chrome = desktop || !options.chrome || sealed ? undefined : await startChrome();
-  // oxlint-disable-next-line visor/comments
-  // The repository sits in the demo HOME, as the owner's would, outside its hidden directories, where
-  // Visor's data and Pi's fork storage live, so it can be a project.
-  const repository = join(home, 'development', 'test-chambers');
 
   await mkdir(repository, { recursive: true });
   await createDemoRepository(repository, {
@@ -408,7 +409,7 @@ try {
         ? { secrets: demoLinkedSecrets(profile.store), linkFetch: answerAsGlados(origin) }
         : {}),
       setup: createDemoSetup(site.url.origin, fresh),
-      ...(sealed ? sealedOverrides({ root, home, database }) : {}),
+      ...(sealed ? sealedOverrides({ root, home, database, playedTerminal }) : {}),
     },
   });
 
