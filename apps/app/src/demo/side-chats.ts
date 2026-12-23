@@ -1,5 +1,6 @@
 import { fauxAssistantMessage, fauxText, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
 
+import { CHAMBER_SPLIT } from './chamber-runs';
 import { DEMO_REPO } from './github';
 
 type Call = { say: string; name: string; args: Parameters<typeof fauxToolCall>[1] };
@@ -33,7 +34,7 @@ main{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
 .chamber span{font-size:15px;font-weight:700}.chamber i{display:block;height:6px;width:70%;border-radius:3px;background:#dfe3eb}
 .row{display:flex;gap:8px;overflow:hidden}.row .chamber{min-width:78%}.dots{text-align:center;color:#9aa3b2;letter-spacing:4px}
 .list .chamber{grid-template-columns:1fr auto;align-items:center}.list .chamber i{display:none}
-</style></head><body><small>Chamber board · phones</small><h1>Chamber cards: three takes</h1><p>The same four chambers at 390px wide.</p><main>${take(
+</style><title>Chamber cards: three takes</title></head><body><small>Chamber board · phones</small><h1>Chamber cards: three takes</h1><p>The same four chambers at 390px wide.</p><main>${take(
   'A',
   'Stacked',
   'One column, chambers in test first. Nothing to discover.',
@@ -55,6 +56,7 @@ main{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
 )}</main></body></html>`;
 
 const SIDE_CHATS: SideChat[] = [
+  CHAMBER_SPLIT,
   {
     first: /^how do other status boards stack on phones/i,
     answer: [
