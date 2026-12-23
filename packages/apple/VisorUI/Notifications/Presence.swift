@@ -46,6 +46,8 @@ final class Presence {
     if shown == screen {
       shown = nil
       told = nil
+    } else if let told, told.client === client {
+      return
     }
 
     Notifications.tell(client) { [page] in try await $0.present(nil, page: page) }

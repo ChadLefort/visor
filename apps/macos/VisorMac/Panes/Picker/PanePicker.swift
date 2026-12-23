@@ -398,7 +398,6 @@ private struct PanePickerChoices: View {
   private func openRexWindow(machine: String?, session: String, window: String) {
     store.focus(model.id, keys: false)
     model.show(RexWindowPaneModel(machine: machine, session: session, window: window))
-    Task { store.focus(model.id) }
   }
 
   private func open(_ entry: PanePickerEntry, staying: Bool = false) {
@@ -408,6 +407,9 @@ private struct PanePickerChoices: View {
 
     store.focus(model.id, keys: false)
     entry.open()
+
+    if model.arriving, !staying { return }
+
     model.replacing = false
 
     // oxlint-disable-next-line visor/comments -- the picker's field leaves the window with the keys
@@ -416,7 +418,9 @@ private struct PanePickerChoices: View {
   }
 
   private func cancel() {
-    if model.replacing {
+    if model.arriving {
+      store.arrive(model.id)
+    } else if model.replacing {
       store.keepContent(model.id)
     } else if model.origin != nil {
       store.cancelSplit(model.id)

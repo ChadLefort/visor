@@ -205,6 +205,8 @@ struct PaneEdge: View {
 }
 
 private struct PaneBody: View {
+  private static let patience = Duration.milliseconds(400)
+
   let model: PaneModel
   let focused: Bool
   let floating: Bool
@@ -212,27 +214,37 @@ private struct PaneBody: View {
   @Environment(Keyboard.self) private var keyboard
 
   var body: some View {
-    let replacing = model.replacing
+    let picking = model.picking
 
     FilledSpace {
-      content(active: focused && !replacing)
-        .opacity(replacing ? 0 : 1)
-        .allowsHitTesting(!replacing)
-        .accessibilityHidden(replacing)
+      content(active: focused && !picking)
+        .opacity(picking ? 0 : 1)
+        .allowsHitTesting(!picking)
+        .accessibilityHidden(picking)
 
-      if replacing {
-        PanePicker(model: model, focused: true)
+      if picking {
+        PanePicker(model: model, focused: focused || model.replacing || model.arriving)
+          .allowsHitTesting(!model.arriving)
           .onChange(of: focused) { _, now in
             if !now { store.keepContent(model.id) }
           }
       }
+    }
+    .onChange(of: model.rexWindow?.settled == true) { _, settled in
+      if settled { store.arrive(model.id) }
+    }
+    .task(id: model.arriving) {
+      guard model.arriving else { return }
+
+      try? await Task.sleep(for: Self.patience)
+      store.arrive(model.id)
     }
   }
 
   @ViewBuilder
   private func content(active: Bool) -> some View {
     switch model.showing {
-    case .empty: PanePicker(model: model, focused: focused)
+    case .empty: EmptyView()
     case .newChat: PaneNewChat(model: model, focused: active)
     case .terminal(let terminal):
       TerminalPane(

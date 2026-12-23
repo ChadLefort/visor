@@ -39,6 +39,7 @@ final class PaneModel: Identifiable {
   var origin: Origin?
   var choosing = false
   var replacing = false
+  private(set) var arriving = false
   var gone: String?
   var composing: NewChatRequest?
   var companion: PaneID?
@@ -90,6 +91,10 @@ final class PaneModel: Identifiable {
       navigation.paths[place] = paths.compactMap(PaneRoutes.route)
       self.init(id: id, navigation: navigation, showing: .page)
     }
+  }
+
+  var picking: Bool {
+    if case .empty = showing { true } else { replacing || arriving }
   }
 
   var isPage: Bool {
@@ -164,7 +169,12 @@ final class PaneModel: Identifiable {
 
   func show(_ terminal: TerminalPaneModel) { turn(to: .terminal(terminal)) }
 
-  func show(_ rex: RexWindowPaneModel) { turn(to: .rex(rex)) }
+  func show(_ rex: RexWindowPaneModel) {
+    end()
+    showing = .rex(rex)
+    arriving = true
+    watch()
+  }
 
   func show(_ browser: BrowserPaneModel) { turn(to: .browser(browser)) }
 
@@ -249,14 +259,19 @@ final class PaneModel: Identifiable {
 
   private func turn(to next: Showing) {
     end()
+    settle()
+    showing = next
+    watch()
+  }
+
+  func settle() {
+    arriving = false
     origin = nil
     choosing = false
     replacing = false
     gone = nil
     composing = nil
     companion = nil
-    showing = next
-    watch()
   }
 
   func move(_ direction: HistoryDirection, among tabs: [Place]) -> History.Move? {

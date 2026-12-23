@@ -10,6 +10,7 @@ import SwiftUI
 final class BrowserPageHosts {
   let page: NSView
   let keys: BrowserPageKeys?
+  var draws: (() async -> Void)?
   private var hosts: [Held] = []
   private var waiting: ((NSWindow?) -> Void)?
 
@@ -84,6 +85,14 @@ final class BrowserTabHost: NSView {
   private var watch: NSKeyValueObservation?
 
   var keys: BrowserPageKeys? { hosts.keys }
+
+  static func pages(in view: NSView) -> [BrowserPageHosts] {
+    if view.isHidden { return [] }
+
+    if let host = view as? BrowserTabHost { return host.showing ? [host.hosts] : [] }
+
+    return view.subviews.flatMap(pages)
+  }
 
   fileprivate init(hosts: BrowserPageHosts, place: BrowserTabPlace) {
     self.hosts = hosts

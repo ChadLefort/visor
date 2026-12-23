@@ -22,6 +22,7 @@ final class BrowserTools {
   init(for page: CEFDevToolsClient, in context: BrowserContext?, opensPage: @escaping (URL) -> Void) {
     self.page = page
     self.opensPage = opensPage
+    hosts.draws = { [weak self] in await self?.front?.drawn() }
 
     let box = Unmanaged.passRetained(self)
 

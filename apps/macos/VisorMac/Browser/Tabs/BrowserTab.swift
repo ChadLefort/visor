@@ -52,6 +52,7 @@ final class BrowserTab: Identifiable {
     onInspect = inspects
     onClose = closes
     ownsAddress = url == nil && serverTabID == nil
+    hosts.draws = { [weak self] in await self?.drawn() }
 
     startCEF(initialURL: url, conversation: conversation, isGeneral: isGeneral)
   }
@@ -186,6 +187,10 @@ final class BrowserTab: Identifiable {
 
     devTools = created
     return created
+  }
+
+  private func drawn() async {
+    if address != nil, problem == nil { await (try? ensureDevTools())?.drawn() }
   }
 
   func removeDevToolsListener(_ token: UUID) {

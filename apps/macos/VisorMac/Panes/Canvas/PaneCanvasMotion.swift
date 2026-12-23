@@ -133,6 +133,10 @@ final class PaneContainerView: NSView {
     if edge.frame != bounds { edge.frame = bounds }
   }
 
+  override func hitTest(_ point: NSPoint) -> NSView? {
+    (superview as? PaneCanvasView)?.leaves(self) == true ? nil : super.hitTest(point)
+  }
+
   override func performKeyEquivalent(with event: NSEvent) -> Bool {
     focused() && super.performKeyEquivalent(with: event)
   }
@@ -273,8 +277,6 @@ struct PaneFrameRun {
   }
 
   let moves: [Move]
-  let switched: Bool
-  let duration: Double
   var started: CFTimeInterval?
 }
 
@@ -449,9 +451,7 @@ extension PaneCanvasView {
 
   // MARK: Layout glide
 
-  func animate(
-    _ workspace: PaneWorkspace, from old: [PaneID: CGRect], departing: [PaneContainerView], switched: Bool
-  ) {
+  func animate(_ workspace: PaneWorkspace, from old: [PaneID: CGRect], departing: [PaneContainerView]) {
     // oxlint-disable-next-line visor/comments -- Core Animation shows a transaction as soon as it commits
     // The panes go to their final sizes and are laid out unseen, so the window keeps its picture until they glide.
     CATransaction.begin()
@@ -460,7 +460,7 @@ extension PaneCanvasView {
 
     let targets = frames(workspace)
 
-    let moves = switched ? rise(targets) : glide(workspace, from: old, to: targets, departing: departing)
+    let moves = glide(workspace, from: old, to: targets, departing: departing)
 
     for bar in bars { bar.isHidden = true }
 
@@ -468,25 +468,9 @@ extension PaneCanvasView {
 
     CATransaction.commit()
 
-    run = PaneFrameRun(
-      moves: moves, switched: switched, duration: switched ? DeskMotion.base : DeskMotion.panelDuration)
+    run = PaneFrameRun(moves: moves)
     link = displayLink(target: self, selector: #selector(tick))
     link?.add(to: .main, forMode: .common)
-  }
-
-  private func rise(_ targets: [PaneID: CGRect]) -> [PaneFrameRun.Move] {
-    targets.compactMap { pane, target in
-      guard let host = hosts[pane] else { return nil }
-
-      host.isHidden = false
-
-      if host.frame != target { host.frame = target }
-
-      host.layer?.opacity = 0
-      host.layer?.transform = CATransform3DMakeTranslation(0, 4, 0)
-
-      return PaneFrameRun.Move(host: host, from: target, to: target)
-    }
   }
 
   private func glide(
@@ -619,20 +603,13 @@ extension PaneCanvasView {
       self.run = run
     }
 
-    let part = min((displayLink.targetTimestamp - start) / run.duration, 1)
+    let part = min((displayLink.targetTimestamp - start) / DeskMotion.panelDuration, 1)
     let eased = DeskMotion.panelCurve.value(at: part)
 
     CATransaction.begin()
     CATransaction.setDisableActions(true)
 
-    for move in run.moves {
-      if run.switched {
-        move.host.layer?.transform = CATransform3DMakeTranslation(0, CGFloat(4 * (1 - eased)), 0)
-        move.host.layer?.opacity = Float(eased)
-      } else {
-        show(move, at: eased)
-      }
-    }
+    for move in run.moves { show(move, at: eased) }
 
     if part >= 1, let workspace {
       finish()
@@ -665,5 +642,6 @@ extension PaneCanvasView {
     }
 
     run = nil
+    endTurn()
   }
 }

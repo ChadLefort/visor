@@ -92,6 +92,16 @@ final class CEFDevToolsClient {
     return (try JSONSerialization.jsonObject(with: replyData) as? [String: Any]) ?? [:]
   }
 
+  // oxlint-disable-next-line visor/comments -- the callback of a second animation frame runs once Chromium has handed on the first
+  func drawn() async {
+    _ = try? await send(
+      "Runtime.evaluate",
+      params: [
+        "expression": "new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))",
+        "awaitPromise": true,
+      ])
+  }
+
   func sendRaw(
     method: String, params: [String: JSONValue]?, cdpSessionId: String?
   ) async throws -> Data {

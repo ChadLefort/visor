@@ -284,6 +284,14 @@ final class PaneStore {
     if !floats(pane) { focus(pane) }
   }
 
+  func arrive(_ pane: PaneID) {
+    guard let model = models[pane], model.arriving else { return }
+
+    model.settle()
+
+    if shown.focused == pane { focus(pane) }
+  }
+
   func closeOthers(_ pane: PaneID, endingProgram: Bool = false) {
     let others = shown.panes.filter { $0 != pane }
 
