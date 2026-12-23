@@ -7,6 +7,7 @@ struct HomeGridLayout: Layout {
   static let wide: CGFloat = DesktopLayout.shared.home.wide
 
   let boxes: [HomeBox]
+  var row = Self.row
 
   @MainActor static func width(in pane: CGFloat) -> CGFloat {
     min(DesktopLayout.shared.home.widest, pane - Space.lg * 2)
@@ -44,12 +45,12 @@ struct HomeGridLayout: Layout {
   private func frames(_ width: CGFloat) -> [CGRect] {
     guard width >= Self.wide else { return stacked(width) }
 
-    let pitch = Self.pitch(width)
+    let pitch = CGSize(width: Self.pitch(width).width, height: row + Self.gap)
 
     return boxes.map { box in
       CGRect(
         x: CGFloat(box.x) * pitch.width, y: CGFloat(box.y) * pitch.height,
-        width: CGFloat(box.w) * pitch.width - Self.gap, height: Self.height(box.h))
+        width: CGFloat(box.w) * pitch.width - Self.gap, height: CGFloat(box.h) * pitch.height - Self.gap)
     }
   }
 

@@ -80,8 +80,11 @@ struct HomeCardFrame<Trailing: View, Content: View>: View {
     .padding(.horizontal, HomeRoom.side)
     .padding(.vertical, rows > 1 ? HomeRoom.padding : Space.xs)
     .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .topLeading)
-    .boardCard()
+    .clipShape(Self.shape)
+    .background { Color.clear.controlGlass(in: Self.shape, interactive: false) }
   }
+
+  private static var shape: RoundedRectangle { RoundedRectangle(cornerRadius: CardLook.radius, style: .continuous) }
 }
 
 private struct HomeCardTitleStyle: LabelStyle {

@@ -5,6 +5,7 @@ nonisolated struct PlanetScene: Hashable, Sendable {
   static let dot: CGFloat = 3
 
   let size: CGSize
+  let top: CGFloat
   let eye: CGPoint
   let words: CGRect
   let inks: DitherInks
@@ -55,7 +56,7 @@ nonisolated private struct PlanetGround: Sendable {
     words = SIMD2(scene.eye.x, scene.words.midY) / dot
     wordsReach = max(1, scene.words.height / dot / 2 * 1.25)
     radius = width * 1.05
-    top = height * 0.735
+    top = scene.top / dot
     haze = max(12, top - scene.words.maxY / dot - 6)
     span = max(width * 0.6, height)
     inks = scene.inks
