@@ -1,6 +1,6 @@
 # Visor
 
-Visor is a local development agent built on Pi Durable and Bun. The repo covers the web/desktop app (`apps/app`), CLI/TUI (`apps/cli`), native iPhone app (`apps/ios`), the native Mac app in progress (`apps/macos`), what both are built from (`packages/apple`), wall frame web and Android apps (`apps/frame`), Chrome extension (`apps/browser-extension`), Home Assistant integration (`apps/home-assistant`), APNs push relay (`apps/push-relay`), and docs site (`apps/site`).
+Visor is an app for working with coding agents side by side, built on Pi Durable and Bun. The repo covers the web/desktop app (`apps/app`), CLI/TUI (`apps/cli`), native iPhone app (`apps/ios`), the native Mac app in progress (`apps/macos`), what both are built from (`packages/apple`), wall frame web and Android apps (`apps/frame`), Chrome extension (`apps/browser-extension`), Home Assistant integration (`apps/home-assistant`), APNs push relay (`apps/push-relay`), and docs site (`apps/site`).
 
 ## Read when relevant
 

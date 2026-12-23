@@ -37,7 +37,7 @@ A PR page shows conversation, file diffs, and check logs. You can comment, add i
 
 - **Review threads.** Click **Resolve** or **Unresolve** in the conversation or diff. Outdated threads appear in the conversation only. In the iPhone app, you can also reply to a thread on the diff.
 - **Viewed files.** The **Viewed** box on a file in the diff marks it viewed on GitHub, and folds it. GitHub clears the mark when the file changes again.
-- **Merge.** Offers repository-allowed methods, confirms first, and checks the displayed head commit so newer pushes fail safely. Agents never merge.
+- **Merge.** Offers repository-allowed methods, confirms first, and checks the displayed head commit so newer pushes fail safely.
 - **Status.** Mark a draft ready, convert to draft, close while keeping the branch, or reopen if the branch still exists. Merged PRs cannot change.
 - **Logs and images.** Job logs load per job via GitHub's REST API using an in-memory `gh` token that is never stored, keeping duplicate step names separate. Private images resolve server-side without passing credentials to downloads; unavailable images link to GitHub.
 

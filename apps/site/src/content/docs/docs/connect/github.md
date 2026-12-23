@@ -40,7 +40,7 @@ Any local Git repository can be a project. See [projects and worktrees](/docs/us
 
 ## What agents do with it
 
-At Publish, an agent commits, pushes its branch and opens a PR with `gh pr create`. At Babysit, it checks CI and reviews and fixes failures. Agents never merge PRs or push the default branch. Merging happens from Visor's PR page, where you confirm the exact commit. See [GitHub, Jira and usage](/docs/using/github-and-jira/).
+At Publish, an agent commits, pushes its branch and opens a PR with `gh pr create`. At Babysit, it checks CI and reviews and fixes failures. Merging happens from Visor's PR page, where you confirm the exact commit. See [GitHub, Jira and usage](/docs/using/github-and-jira/).
 
 ## When it fails
 

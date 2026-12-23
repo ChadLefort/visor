@@ -83,7 +83,7 @@ In the iPhone app, Settings, **Connectors** shows the same Jira connection (site
 | In review | PR open. Needs you prompts you to move the ticket once approved. |
 | Testing   | In QA.                                                           |
 | QA passed | QA approved. Needs you prompts you to merge.                     |
-| Merged    | Waiting to deploy. Agents never merge or deploy.                 |
+| Merged    | Waiting to deploy.                                               |
 | Done      | Finished (optional).                                             |
 | Stopped   | Won't be done (optional).                                        |
 | Ignored   | Hidden from Visor's board, sidebar and Needs you.                |

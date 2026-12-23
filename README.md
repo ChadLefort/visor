@@ -1,24 +1,31 @@
 <p align="center">
-  <img alt="Visor: your local development agent, walking each item through Research, Branch, Reproduce, Implement, Validate, Review, Publish and Babysit" src="apps/site/src/assets/images/banner@2x.png" width="100%">
-</p>
-
-<p align="center">
-  Visor is your local development agent. It walks tasks from research to green pull requests, through
-  <strong>Research → Branch → Reproduce → Implement → Validate → Review → Publish → Babysit</strong>,
-  with one <a href="https://pi.dev">Pi</a> agent conversation per task.
-</p>
-
-<p align="center">
-  <a href="https://www.youtube.com/watch?v=frw02vHWHIE">
-    <img alt="Watch the Visor tour on YouTube: &quot;One conversation per item&quot; over TEST-436 in Development" src="packages/brand/media/tour-thumbnail.jpg" width="640">
+  <a href="https://visor.chadlefort.com">
+    <img alt="Visor: work with your agents side by side" src="apps/site/src/assets/images/banner@2x.png" width="100%">
   </a>
-  <br>
-  <a href="https://www.youtube.com/watch?v=frw02vHWHIE">Watch the tour on YouTube</a> · <a href="https://www.youtube.com/watch?v=Y-Fb-2DcvUE">Why I built it</a> · <a href="https://visor.chadlefort.com">visor.chadlefort.com</a> · <a href="https://visor.chadlefort.com/docs/">Docs</a>
 </p>
 
-Manual mode pauses after each stage for your approval, and Auto continues until blocked. Workflow agents never merge a pull request or push the default branch. You can merge from the app yourself.
+<p align="center">
+  Visor takes tasks from research to green pull requests, on the model accounts you already have.
+  <br>
+  Mac, Linux, iPhone and the terminal, all on the same chats.
+</p>
 
-Visor also has plain chats, projects, todos, crons, a code editor and GitHub pages.
+<p align="center">
+  <a href="https://visor.chadlefort.com">Site</a> · <a href="https://visor.chadlefort.com/docs/">Docs</a> · <a href="https://www.youtube.com/watch?v=frw02vHWHIE">Watch the tour</a> · <a href="https://www.youtube.com/watch?v=Y-Fb-2DcvUE">Why I built it</a>
+</p>
+
+<p align="center">
+  <img alt="A chat beside the page it's changing, with a terminal under it" src="apps/site/src/media/app/pick-one-dark.webp" width="100%">
+</p>
+
+- **Panes.** Open anything beside anything. Chats, files, terminals and the browser split the window, or take a tab of their own.
+- **Workflows.** Three stages for a small fix, eight for a ticket, or your own. Each stage waits for your OK, or runs on Auto.
+- **Orchestrate.** Big work splits up across the models and machines you pick, then comes back as one.
+- **VMs.** Give a chat its own VM, with its own checkout and dev servers.
+- **Needs you.** One list of what's waiting on you. Answer it there and it clears.
+- **iPhone.** The same chats in your pocket. TestFlight soon.
+
+There's also a code editor, a git graph, dev tools, emulators, crons, memory, GitHub and Jira pages and a chat for the terminal.
 
 Read [how Visor works](https://visor.chadlefort.com/docs/getting-started/how-visor-works/) for the workflow and its limits.
 
@@ -86,9 +93,8 @@ Third-party licenses ship with each download and are summarized in [THIRD-PARTY-
 ## About this project
 
 <p align="center">
-  <a href="https://www.youtube.com/watch?v=Y-Fb-2DcvUE">
-    <img alt="Watch &quot;Why I built Visor&quot; on YouTube" src="packages/brand/media/intro-thumbnail.jpg" width="480">
-  </a>
+  <a href="https://www.youtube.com/watch?v=frw02vHWHIE"><img alt="Watch the Visor tour on YouTube" src="packages/brand/media/tour-thumbnail.jpg" width="49%"></a>
+  <a href="https://www.youtube.com/watch?v=Y-Fb-2DcvUE"><img alt="Watch &quot;Why I built Visor&quot; on YouTube" src="packages/brand/media/intro-thumbnail.jpg" width="49%"></a>
 </p>
 
 Visor is my personal development tool. I use it every day for my own work. The services and integrations it connects to are the ones I use myself.

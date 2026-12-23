@@ -3,7 +3,7 @@ title: Introduction
 description: What Visor is, what it runs on, and the shortest path from download to your first chat.
 ---
 
-Visor is a local development dashboard. It walks a Jira ticket or a todo through Research, Branch, Reproduce, Implement, Validate, Review, Publish and Babysit, with one agent conversation per task. It also has plain chats, projects, a code editor, GitHub and Jira pages, todos, a calendar and scheduled agent work.
+Visor is an app for working with coding agents side by side. Chats, files, terminals and the browser open beside each other in panes. A [workflow](/docs/getting-started/how-visor-works/) can take a ticket or a todo from research to a green pull request, and big work can [split up](/docs/using/orchestration/) across models and machines. It also has a code editor, GitHub and Jira pages, todos, a calendar and scheduled agent work.
 
 Visor's backend keeps your conversations in a private profile directory, uses your own `gh` and `jira` logins, and signs in to the model providers you already pay for. The desktop app is a window onto that backend. Phones and other computers can reach it over your local network once you set a password.
 
@@ -22,10 +22,6 @@ Visor's backend keeps your conversations in a private profile directory, uses yo
 3. [Start your first chat](/docs/getting-started/first-chat/).
 
 Connect other integrations as needed: [GitHub](/docs/connect/github/), [Jira](/docs/connect/jira/), [Google](/docs/connect/google/), [Home Assistant](/docs/connect/home-assistant/), [Discord](/docs/connect/discord/) or the [Chrome extension](/docs/connect/browser-extension/).
-
-## What Visor won't do
-
-Workflow agents never merge pull requests, push to the default branch or deploy. In Jira they only transition tickets (by default after opening a PR), unless you allow a specific change they ask for. You merge PRs yourself after confirming. See [how Visor works](/docs/getting-started/how-visor-works/) for the full flow and limits.
 
 ## Built on
 
