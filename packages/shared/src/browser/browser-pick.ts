@@ -48,7 +48,9 @@ export const MAX_PICK_HTML = 1500;
 // Runs in the page's own world, where frameworks leave their development details on elements.
 // It stays plain JavaScript: Chrome receives it as text.
 export const PICK_MEASURE = `function (maxHtml) {
-  const el = this && this.nodeType === 1 ? this : null;
+  // Chrome gives a ::before or ::after as an object of its own, which only knows the element it belongs to.
+  const node = window.CSSPseudoElement && this instanceof CSSPseudoElement ? this.element : this;
+  const el = node && node.nodeType === 1 ? node : null;
   // An element in a same-origin frame measures from the top page, which is what the screenshot shows.
   let top = window;
   let offsetX = 0;
