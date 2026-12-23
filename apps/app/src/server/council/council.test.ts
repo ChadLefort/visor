@@ -430,7 +430,9 @@ test('a council runs its workers, then its reviewer on their answers, and report
   // The two run side by side, so either can ask first.
   const workers = seen.filter((text) => text.includes('Review request: uncommitted'));
 
-  expect(workers[0]).toStartWith('[Shared context captured before delegation]\n[User]\nHello');
+  expect(workers[0]).toMatch(
+    /^\[Shared context captured before delegation\]\n.+\n\n\[User\]\nHello[\s\S]+\n\n\[Your task\]\nYou are a worker of that council\. [\s\S]+Review request: uncommitted/u,
+  );
   expect(workers.some((text) => text.includes('Focus on correctness, security'))).toBe(true);
 
   const reviewer = seen.find((text) => text.includes('[Worker outputs')) ?? '';
@@ -1135,6 +1137,30 @@ test("a council that fails with nothing to pick leaves the owner's word for the 
   await settleChat(app, key);
 
   expect((await itemOf(app, key))?.ownerReplied).toBe('try again if it fails');
+});
+
+test("dropping every change leaves the owner's word, so one answer can also start the next council", async () => {
+  const { app, key } = await openCouncilApp(200);
+
+  await withWorktree(app, key);
+
+  const { council } = await startCoReview(
+    app,
+    key,
+    ['Write the file.', 'Write the file.'],
+    'changes',
+  );
+
+  await runOf(app, key, 'decide');
+  await settleChat(app, key);
+  await changeItem(app, key, (item) => {
+    item.ownerReplied = 'drop these and run it again';
+  });
+  await app.council.apply(key, council.runs[0]?.id ?? '', { choice: 'none' });
+  await runOf(app, key, 'done');
+  await settleChat(app, key);
+
+  expect((await itemOf(app, key))?.ownerReplied).toBe('drop these and run it again');
 });
 
 test('each time a council comes to wait on the owner, they hear of it', async () => {

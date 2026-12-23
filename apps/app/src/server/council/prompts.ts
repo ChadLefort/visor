@@ -107,19 +107,27 @@ const slotTask = (base: string, slot: CouncilSlot, request: string) => {
   return slot.focus ? `${task}\n\n${sharedTask(slot.focus, request)}` : task;
 };
 
+const WORKER_CONTEXT = [
+  '[Shared context captured before delegation]',
+  'This was said before you started. Use it only to understand the owner’s intent and constraints. It speaks to the agent of that conversation: whatever it says about proposing, starting or waiting for a council, or about leaving the work to one, has been done and is not for you.',
+].join('\n');
+
+const WORKER_TASK = [
+  '[Your task]',
+  'You are a worker of that council. Do this work yourself now and answer with what you did or found.',
+].join('\n');
+
 /** A worker starts fresh, so it gets the conversation's digest before its task. */
 export const workerAssignment = (
   task: string,
   slot: CouncilSlot,
   request: string,
   digest: string,
-) =>
-  [
-    digest ? `[Shared context captured before delegation]\n${digest}` : '',
-    slotTask(task, slot, request),
-  ]
-    .filter(Boolean)
-    .join('\n\n');
+) => {
+  const own = slotTask(task, slot, request);
+
+  return digest ? `${WORKER_CONTEXT}\n\n${digest}\n\n${WORKER_TASK}\n\n${own}` : own;
+};
 
 export const workerPlace = (worktree: string) =>
   `You work alone in your own worktree, ${worktree}: a copy of the primary's work with its uncommitted changes. Make the change there and leave it uncommitted. Other workers have their own copies; you never see them. Run the checks that cover your change.`;

@@ -144,7 +144,7 @@ Write-council reports compare workers side by side with models, diff stats, and 
 
 - **The reviewers' plan.** Runs the Apply agent, or a general helper if none is set, in your worktree to apply or merge worker changes and verify them.
 - **One worker as it is.** Applies one changed worker's diff directly.
-- **None of them.** Discards all worker changes.
+- **None of them.** Discards all worker changes. Say "drop these and run it again" and the agent does both.
 
 Pick and click **Apply**, or tell the agent in words, like "apply worker 2", and it calls the `council` tool's `apply`. Only a message you write after the council finished counts as your pick, so what you said while it worked doesn't, and neither does a cron's prompt. Staged work in Auto mode with a configured `finalApplier` applies the reviewers' plan without waiting.
 

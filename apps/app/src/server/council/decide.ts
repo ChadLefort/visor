@@ -232,7 +232,8 @@ export const applyCouncil = async <S extends { phase: string }, R, H extends obj
     picked.coordinator = coordinatorRef(
       await startBackgroundTask(tx, coordinator, { run: picked.id, decide: true }),
     );
-    await spendOwnersWord(tx, conversation.id);
+
+    if (pick.choice !== 'none') await spendOwnersWord(tx, conversation.id);
   }, dependencies.context);
 
   return readCouncil(dependencies, conversation.id);

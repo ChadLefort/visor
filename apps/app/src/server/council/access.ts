@@ -9,10 +9,10 @@ import { CouncilDoc } from './documents';
 import type { StoredMember } from './documents';
 
 const REVIEW_ONLY =
-  'You are a member of a review council, which only reads: run nothing that changes files or Git state, and put what should change in your answer.';
+  'You are a member of a review council, which only reads: run nothing that changes files or Git state, nor tests, builds or scripts, and put what should change in your answer.';
 
 const REVIEWER =
-  "You review a council's workers, which only reads: run nothing that changes files or Git state, and put what should change in your answer.";
+  "You review a council's workers, which only reads: run nothing that changes files or Git state, nor tests, builds or scripts, and put what should change in your answer.";
 
 /**
  * What a member may change: nothing, and why; its own worktree, for a worker of a council that

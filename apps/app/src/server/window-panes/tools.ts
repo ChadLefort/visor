@@ -201,7 +201,13 @@ export const createPanesExtension = (panes: () => WindowPanes) =>
         execute: async (args, api, context) => {
           const parsed = PanesParametersSchema.safeParse(args);
 
-          if (!parsed.success) throw new Error('Invalid panes arguments.');
+          if (!parsed.success) {
+            const fields = [...new Set(parsed.error.issues.map(({ path }) => path.join('.')))];
+
+            throw new Error(
+              `panes can’t take that ${fields.filter(Boolean).join(', ') || 'call'}. Its description says what each field takes.`,
+            );
+          }
 
           const signal = context.abortSignal ?? new AbortController().signal;
 
