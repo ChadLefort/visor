@@ -1,15 +1,14 @@
 import { expect, test } from 'bun:test';
 
+import { newTabPage, newTabReturn } from './new-tab';
 import {
   favoritesOf,
   FavoritesSchema,
   MAX_FAVORITES,
-  newTabPage,
-  newTabReturn,
   newTabSectionsOf,
   NewTabSectionsSchema,
   toggledFavorite,
-} from './new-tab';
+} from './new-tab-choices';
 import cases from './new-tab.fixtures.json';
 import { searchEngineOf } from './search-engine';
 

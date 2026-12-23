@@ -1,4 +1,4 @@
-import { CI_READ_CACHE_MS } from '../ci/view';
+import { CI_READ_CACHE_MS } from '../ci/ci-timing';
 import { HOME_WEATHER_TTL_MS } from '../integrations/home-assistant';
 
 type Timing = { fresh?: number; every?: number };

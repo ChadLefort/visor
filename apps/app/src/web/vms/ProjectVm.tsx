@@ -1,6 +1,8 @@
 import type { Project } from '@visor/shared/projects/projects';
 import type { FC } from 'react';
 
+import { useInstalledTools } from '~/web/data/installed-tools';
+
 import { BringBack } from './BringBack';
 import { DeleteVm } from './DeleteVm';
 import { useKnownVms } from './hooks';
@@ -14,11 +16,14 @@ type ProjectVmProps = {
 };
 
 export const ProjectVm: FC<ProjectVmProps> = ({ project, value, onChange, disabled }) => {
+  const installed = useInstalledTools()?.vm === true;
   const vms = useKnownVms() ?? [];
 
   const vm =
     vms.find(({ folder }) => folder === project.vm) ??
     vms.find(({ folder }) => folder === project.path);
+
+  if (!installed && !value) return null;
 
   return (
     <div className="project-vm">

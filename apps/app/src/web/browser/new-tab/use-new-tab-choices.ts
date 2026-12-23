@@ -3,8 +3,12 @@ import {
   MAX_FAVORITES,
   newTabSectionsOf,
   toggledFavorite,
-} from '@visor/shared/browser/new-tab';
-import type { Favorite, NewTabSection, NewTabSectionId } from '@visor/shared/browser/new-tab';
+} from '@visor/shared/browser/new-tab-choices';
+import type {
+  Favorite,
+  NewTabSection,
+  NewTabSectionId,
+} from '@visor/shared/browser/new-tab-choices';
 import { toast } from '@visor/ui/toasts/toast';
 
 import { useSavedBrowser } from '~/web/browser/settings/saved-browser';

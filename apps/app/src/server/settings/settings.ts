@@ -1,6 +1,6 @@
 import { join, resolve } from 'node:path';
 
-import { favoritesOf, newTabSectionsOf } from '@visor/shared/browser/new-tab';
+import { favoritesOf, newTabSectionsOf } from '@visor/shared/browser/new-tab-choices';
 import { SearchEngineIdSchema } from '@visor/shared/browser/search-engine';
 import { storedHomeCards } from '@visor/shared/home/home-cards';
 import { isRailEntry, isViewId } from '@visor/shared/navigation/views';

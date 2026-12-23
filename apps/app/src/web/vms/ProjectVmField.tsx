@@ -27,8 +27,6 @@ type ProjectVmFieldProps = {
 export const ProjectVmField: FC<ProjectVmFieldProps> = ({ path, value, onChange, disabled }) => {
   const choices = withVmInUse(vmChoices(useKnownVms(), path), value);
 
-  if (!choices.length) return null;
-
   return (
     <Select
       className="field"

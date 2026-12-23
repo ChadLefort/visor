@@ -70,10 +70,6 @@
   min-width: 0;
 }
 
-.project-vm:empty {
-  display: none;
-}
-
 .project-vm > .field {
   width: 100%;
 }

@@ -147,13 +147,13 @@ import {
   BROWSER_RELAY_REPLY_BYTES,
   BROWSER_RELAY_ROUTES,
 } from '@visor/shared/browser/native-browser-relay';
+import { RECENTS_SHOWN } from '@visor/shared/browser/new-tab';
 import {
   MAX_FAVORITE_ADDRESS,
   MAX_FAVORITE_TITLE,
   MAX_FAVORITES,
   NEW_TAB_SECTIONS,
-  RECENTS_SHOWN,
-} from '@visor/shared/browser/new-tab';
+} from '@visor/shared/browser/new-tab-choices';
 import { DEFAULT_SEARCH_ENGINE, SEARCH_ENGINES } from '@visor/shared/browser/search-engine';
 import {
   bundleLayout,
@@ -194,7 +194,7 @@ import { TICKET_KINDS, TicketStatusSchema } from '@visor/shared/chats/ticket';
 import { MessageSchema } from '@visor/shared/chats/transcript';
 import { START_RUNTIME_WORDS } from '@visor/shared/chats/workspace-runtimes';
 import { CHECK_STATE } from '@visor/shared/ci/checks';
-import { RUN_POLL_MS } from '@visor/shared/ci/view';
+import { RUN_POLL_MS } from '@visor/shared/ci/ci-timing';
 import {
   CLI_CAPABILITIES_VERSION,
   CLI_NAMES,
