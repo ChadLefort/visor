@@ -1,4 +1,5 @@
-import { clamp, gridAt } from '../dither/dither';
+import { clamp, gridAt } from '@visor/brand/dither/grid';
+
 import { DOT } from '../dither/keep-painted';
 
 const EDGE = 0.22;
@@ -7,8 +8,8 @@ export const UNCOVERED = 0.7;
 
 export const uncoverer = (canvas: HTMLCanvasElement, image: HTMLImageElement) => {
   const { width, height } = image.getBoundingClientRect();
-  const columns = Math.ceil(width / DOT);
-  const rows = Math.ceil(height / DOT);
+  const columns = Math.max(1, Math.ceil(width / DOT));
+  const rows = Math.max(1, Math.ceil(height / DOT));
   const scale = Math.min(2, Math.ceil(devicePixelRatio));
   const mask = document.createElement('canvas');
   const maskContext = mask.getContext('2d');

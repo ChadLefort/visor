@@ -2,47 +2,49 @@ import './phone.css';
 
 import { useRef } from 'react';
 
-import answer from '../media/phone-answer.webp';
-import diff from '../media/phone-diff.webp';
-import needs from '../media/phone-needs.webp';
-import question from '../media/phone-question.webp';
+import { TypedLine } from '../motion/TypedLine';
 import { useActive } from '../motion/useActive';
 import { useClock } from '../motion/useClock';
 import { useInView } from '../motion/useInView';
 import { Picture } from '../pictures/Picture';
 import { Section } from '../section/Section';
-import { answeredAt, PHONE_LOOP, PHONE_REST } from './phone-timeline';
+import { useSiteTheme } from '../theme/useSiteTheme';
+import { PHONE_LOOP, PHONE_REST, phoneAt } from './phone-timeline';
 
-const NEEDS = [{ id: 'needs', alt: 'Everything that needs you, on an iPhone', file: needs }];
-const DIFF = [{ id: 'diff', alt: "A pull request's changes with a comment", file: diff }];
-
-const TALK = [
-  { id: 'question', alt: 'An agent asks a question with choices', file: question },
-  { id: 'answer', alt: 'The draft that followed your answer', file: answer },
-];
+const TALK = {
+  question: 'An agent asks a question with choices',
+  answer: 'The draft that followed your answer',
+};
 
 export const Phone = () => {
   const ref = useRef<HTMLElement>(null);
-  const seen = useInView(ref, 0.3);
-  const answered = answeredAt(useClock(useActive(ref), PHONE_LOOP, PHONE_REST));
+  const t = useClock(useActive(ref), PHONE_LOOP, PHONE_REST);
+  const { handset, line, elapsed, talk } = phoneAt(t);
+  const shared = { seen: useInView(ref, 0.3), theme: useSiteTheme() };
+
+  const phones = [
+    { id: 'needs', screen: 'needs', alt: 'Everything that needs you, on an iPhone' },
+    { id: 'talk', screen: talk, alt: TALK[talk] },
+    { id: 'diff', screen: 'diff', alt: "A pull request's changes with a comment" },
+  ] as const;
 
   return (
     <Section
       ref={ref}
       id="iphone"
+      field="glow"
       name="iphone"
-      words="keep them by your side. answer an agent, read what it changed or start something new. hands full? talk to it. testflight soon."
+      words="the same chats, in your pocket. hands full? talk to it. testflight soon."
     >
+      <p className="part-hint" data-words>
+        <TypedLine text={line} elapsed={elapsed} />
+      </p>
       <div className="phone-stage">
-        <div className="handset handset-left">
-          <Picture shots={NEEDS} shown="needs" seen={seen} />
-        </div>
-        <div className="handset">
-          <Picture shots={TALK} shown={answered ? 'answer' : 'question'} seen={seen} />
-        </div>
-        <div className="handset handset-right">
-          <Picture shots={DIFF} shown="diff" seen={seen} />
-        </div>
+        {phones.map(({ id, screen, alt }) => (
+          <div key={id} className="handset" data-now={id === handset}>
+            <Picture {...shared} screen={screen} alt={alt} />
+          </div>
+        ))}
       </div>
     </Section>
   );

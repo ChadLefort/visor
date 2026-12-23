@@ -14,7 +14,7 @@ export type Demo = {
 
 export type Shot = {
   name: string;
-  demo: 'seeded' | 'fresh' | 'site' | 'frame';
+  demo: 'seeded' | 'fresh' | 'frame';
   screen?: 'frame';
   usesFrame?: boolean;
   now?: string;

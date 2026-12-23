@@ -5,7 +5,12 @@ import { BANNER, bannerHtml, SHARE_CARD, shareCardHtml } from '../src/templates/
 import { coverHtml } from '../src/templates/cover';
 import { DMG_BACKGROUND, dmgBackgroundHtml } from '../src/templates/dmg-background';
 import { TEMPLATE_FONTS } from '../src/templates/fonts';
-import { THUMBNAIL, THUMBNAIL_FILES, tourThumbnailHtml } from '../src/templates/tour-thumbnail';
+import {
+  INTRO_FILES,
+  introThumbnailHtml,
+  THUMBNAIL,
+  tourThumbnailHtml,
+} from '../src/templates/thumbnails';
 import type { Shot } from './rasterize';
 
 export type Asset =
@@ -42,11 +47,22 @@ export const ASSETS: Asset[] = [
     path: 'packages/brand/media/tour-thumbnail.jpg',
     shot: () => ({
       html: tourThumbnailHtml(),
-      files: { ...TEMPLATE_FONTS, ...THUMBNAIL_FILES },
+      files: TEMPLATE_FONTS,
       ...THUMBNAIL,
       scale: 1,
       type: 'jpeg',
-      quality: 85,
+      quality: 92,
+    }),
+  },
+  {
+    path: 'packages/brand/media/intro-thumbnail.jpg',
+    shot: () => ({
+      html: introThumbnailHtml(),
+      files: { ...TEMPLATE_FONTS, ...INTRO_FILES },
+      ...THUMBNAIL,
+      scale: 1,
+      type: 'jpeg',
+      quality: 92,
     }),
   },
   // The DMG window's background at 1x and 2x, which desktop/release.ts puts in one TIFF.

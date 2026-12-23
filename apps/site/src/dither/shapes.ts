@@ -1,7 +1,8 @@
-import { clamp, speckle } from './dither';
+import { eyeAt } from '@visor/brand/dither/eye';
+import type { Gaze } from '@visor/brand/dither/eye';
+import { clamp, speckle } from '@visor/brand/dither/grid';
+
 import type { Dot } from './dither';
-import { eyeAt } from './eye';
-import type { Gaze } from './eye';
 
 export const ease = (value: number) => {
   const share = clamp(value);

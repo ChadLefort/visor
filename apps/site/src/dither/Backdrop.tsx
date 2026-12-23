@@ -1,14 +1,14 @@
 import './dither.css';
 
+import { gridAt } from '@visor/brand/dither/grid';
+import { spreadAt } from '@visor/brand/dither/spread';
 import { useEffect, useRef } from 'react';
 
 import { readColors } from './colors';
-import { gridAt } from './dither';
 import { shadeAt } from './fields';
 import type { FieldName } from './fields';
 import { keepPainted } from './keep-painted';
 import { blend, ease } from './shapes';
-import { spreadAt } from './spread';
 
 const EDGE = 64;
 const TINT = 0.05;

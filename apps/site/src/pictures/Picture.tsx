@@ -3,13 +3,9 @@ import './picture.css';
 import { useEffect, useRef, useState } from 'react';
 
 import { useReducedMotion } from '../motion/useClock';
+import { appShot } from './app-shots';
+import type { Screen } from './app-shots';
 import { shareAt, uncoverer } from './uncover';
-
-export interface Shot {
-  id: string;
-  alt: string;
-  file: { src: string; width: number; height: number };
-}
 
 const play = (canvas: HTMLCanvasElement, image: HTMLImageElement, done: () => void) => {
   let frame = 0;
@@ -38,43 +34,45 @@ const play = (canvas: HTMLCanvasElement, image: HTMLImageElement, done: () => vo
 };
 
 export const Picture = ({
-  shots,
-  shown,
+  screen,
+  theme,
+  alt,
   seen,
 }: {
-  shots: readonly Shot[];
-  shown: string | undefined;
+  screen: Screen;
+  theme: string;
+  alt: string;
   seen: boolean;
 }) => {
-  const ref = useRef<HTMLDivElement>(null);
+  const ref = useRef<HTMLImageElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const still = useReducedMotion();
   const [settled, setSettled] = useState<string>();
-  const sharp = still ? shown : settled;
+  const { src, width, height } = appShot(screen, theme);
+  const sharp = still ? src : settled;
 
   useEffect(() => {
-    const image = ref.current?.querySelector<HTMLImageElement>(`[data-shot="${shown}"]`);
+    if (!seen || still || !ref.current || !canvas.current) return;
 
-    if (!seen || still || !shown || !image || !canvas.current) return;
-
-    return play(canvas.current, image, () => setSettled(shown));
-  }, [seen, shown, still]);
+    return play(canvas.current, ref.current, () => setSettled(src));
+  }, [seen, src, still]);
 
   return (
-    <div ref={ref} className="picture">
-      {shots.map(({ id, alt, file }) => (
-        <img
-          key={id}
-          data-shot={id}
-          className={id === sharp ? 'sharp' : ''}
-          src={file.src}
-          alt={id === shown ? alt : ''}
-          loading="lazy"
-          width={file.width}
-          height={file.height}
-        />
-      ))}
-      {sharp !== shown && <canvas ref={canvas} className="picture-uncovered" aria-hidden="true" />}
+    <div className="picture">
+      {sharp && sharp !== src && (
+        <img key={sharp} src={sharp} alt="" width={width} height={height} />
+      )}
+      <img
+        key={src}
+        ref={ref}
+        className={sharp === src ? '' : 'coming'}
+        src={src}
+        alt={alt}
+        loading="lazy"
+        width={width}
+        height={height}
+      />
+      {sharp !== src && <canvas ref={canvas} className="picture-uncovered" aria-hidden="true" />}
     </div>
   );
 };

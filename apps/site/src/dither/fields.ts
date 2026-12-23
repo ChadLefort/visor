@@ -14,11 +14,6 @@ const LAMPS = {
     { left: 1, top: 0.35, wide: 0.42, tall: 0.75 },
   ],
   dawn: [{ left: 0.9, top: 0.95, wide: 0.85, tall: 0.75 }],
-  stretch: [
-    { left: 0.5, top: 0.2, wide: 0.8, tall: 0.32 },
-    { left: 0.05, top: 0.55, wide: 0.7, tall: 0.32 },
-    { left: 0.95, top: 0.86, wide: 0.7, tall: 0.32 },
-  ],
 } satisfies Record<string, Lamp[]>;
 
 export type FieldName = keyof typeof LAMPS;

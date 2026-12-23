@@ -1,4 +1,5 @@
-import { clamp, speckle } from '../dither/dither';
+import { clamp, speckle } from '@visor/brand/dither/grid';
+
 import type { Scene } from '../dither/DotCanvas';
 import type { Ink } from '../dither/inks';
 import { blend, ease, eyeIn } from '../dither/shapes';

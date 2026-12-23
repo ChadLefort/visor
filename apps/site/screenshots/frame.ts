@@ -296,10 +296,4 @@ export const FRAME_SHOTS: Shot[] = [
   settingsShot('frame-screens', '/settings/frame/screens?screen=home', (page) =>
     visible(page, 'Test Chamber 19 Cam'),
   ),
-  // The site's bento: the Today tab, a few minutes on from the docs' picture of it, so the two
-  // differ and the site's build keeps both.
-  {
-    ...tabShot('site-frame', 'Today', 'Needs you', 'media/frame.webp'),
-    now: '2036-03-03T09:41:00Z',
-  },
 ];

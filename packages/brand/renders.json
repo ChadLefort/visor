@@ -19,8 +19,12 @@
     "source": "d97e9eaf08549882ee05bf953166c093d62ac9b1804c23eaf9c1f6d0b90522b2",
     "output": "51a83652763a353f25f0b6cef9ad336400c923e40e407984df4661a9838bc818"
   },
+  "packages/brand/media/intro-thumbnail.jpg": {
+    "source": "0d00954a8c49ab05dd3dcf462257ee1ac78bee4cefa7b82a1b97730f564c8a9b",
+    "output": "c591990a0b13e353ce3c3220ce84b3edbf7a7822ec70406fa1263b359faa648c"
+  },
   "packages/brand/media/tour-thumbnail.jpg": {
-    "source": "d0595fa043fddd07a8bb288972ea120072c4d0d9670d3752ced2934cd0c3aa79",
-    "output": "f5a346e279def5e90eb147fe4ac53b30ac996a56ce6b122cbf1fd6e1b34a1772"
+    "source": "ab98f9a4f6b8f910f4843b8b7ded449e6f537a2fd2e45710ee54620248ea54d7",
+    "output": "9cbd2cc0717a0884d8f418ae260d02a34a37aea1e805ab1d4d97f1bbb734a0f9"
   }
 }

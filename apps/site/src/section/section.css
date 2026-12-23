@@ -30,13 +30,6 @@
   --hot: var(--text);
 }
 
-.stretch {
-  position: relative;
-  padding-block: 40px;
-
-  --hot: var(--accent);
-}
-
 .part-head {
   position: relative;
   display: grid;

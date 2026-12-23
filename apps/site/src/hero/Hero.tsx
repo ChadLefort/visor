@@ -25,7 +25,10 @@ export const Hero = ({ downloads }: { downloads: Downloads }) => {
       <div className="opening-copy">
         <h1 className="wordmark">{WORDMARK.text}</h1>
         <p className="opening-line">
-          work with your agents <span className="marker">side by side</span>
+          work with your agents{' '}
+          <span className="splits">
+            <span>side</span> <span>by</span> <span>side</span>
+          </span>
         </p>
         <p>
           it takes tasks from research to <span className="marker">green pull requests</span>,

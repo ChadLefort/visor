@@ -1,5 +1,7 @@
-import { clamp, speckle } from './dither';
-import type { Dot } from './dither';
+import { clamp, speckle } from './grid';
+import type { Dot } from './grid';
+
+type EyeDot = Dot<'accent' | 'shell' | 'hollow' | 'shade'>;
 
 export interface Gaze {
   x: number;
@@ -28,7 +30,7 @@ const lidAt = (t: number) => {
 
 const lit = (u: number, v: number, r: number) => 0.8 * Math.sqrt(1 - r * r) - 0.24 * u - 0.36 * v;
 
-const shell = (u: number, v: number, r: number): Dot => {
+const shell = (u: number, v: number, r: number): EyeDot => {
   const groove = Math.abs(r - 0.86) < 0.012 || Math.abs(r - 0.58) < 0.01 ? 0.4 : 0;
   const turn = ((Math.atan2(v, u) / Math.PI) * 6 + 12.5) % 1;
   const bolt = Math.abs(turn - 0.5) < 0.035 && r > 0.88 && r < 0.96 ? 0.45 : 0;
@@ -41,7 +43,7 @@ const shell = (u: number, v: number, r: number): Dot => {
     : { light: front, ink: 'shell', behind: 'hollow' };
 };
 
-const lens = (u: number, v: number, gaze: Gaze, t: number, radius: number): Dot => {
+const lens = (u: number, v: number, gaze: Gaze, t: number, radius: number): EyeDot => {
   const x = u - gaze.x * 0.13;
   const y = v - gaze.y * 0.13;
   const q = Math.hypot(x, y);
@@ -79,7 +81,7 @@ export const eyeAt = (
   gaze: Gaze,
   t: number,
   radius = Infinity,
-): Dot | undefined => {
+): EyeDot | undefined => {
   const r = Math.hypot(u, v);
 
   if (r > 1) return undefined;

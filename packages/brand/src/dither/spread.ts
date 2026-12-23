@@ -1,4 +1,4 @@
-import { speckle } from './dither';
+import { speckle } from './grid';
 
 const SIZE = 48;
 const REACH = 7;

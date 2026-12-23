@@ -1,4 +1,5 @@
-import { clamp } from '../dither/dither';
+import { clamp } from '@visor/brand/dither/grid';
+
 import type { Dot } from '../dither/dither';
 import type { Scene } from '../dither/DotCanvas';
 import { blend, ease, eyeIn } from '../dither/shapes';

@@ -13,14 +13,18 @@ import {
   MessageCircle,
   MessageSquareCode,
   Mic,
+  MonitorSmartphone,
   MousePointerClick,
   Network,
+  Palette,
   PanelsTopLeft,
   Puzzle,
   Scale,
   Server,
   ShieldCheck,
   Smartphone,
+  Sparkles,
+  SquareKanban,
   SquareTerminal,
   Tablet,
 } from 'lucide-react';
@@ -40,30 +44,40 @@ export const FEATURE_GROUPS = [
         Icon: Keyboard,
       },
       {
+        name: 'copilot',
+        line: 'Suggestions as you type, with the account you already have.',
+        Icon: Sparkles,
+      },
+      {
         name: 'git graph',
         line: 'Stage changes, read the history and move branches around.',
         Icon: GitBranch,
-      },
-      {
-        name: 'line comments',
-        line: 'Comment on a line and the agent picks it up.',
-        Icon: MessageSquareCode,
-      },
-      {
-        name: 'pull requests',
-        line: 'Read them, review them and merge them in the same window.',
-        Icon: GitPullRequest,
       },
       {
         name: 'worktrees',
         line: "Give a task its own, and agents stay out of each other's way.",
         Icon: Blocks,
       },
+      {
+        name: 'github',
+        line: 'Review, fix checks and merge pull requests in the same window.',
+        Icon: GitPullRequest,
+      },
+      {
+        name: 'jira',
+        line: 'Start a ticket from your board, and its chat stays linked to it.',
+        Icon: SquareKanban,
+      },
     ],
   },
   {
     title: 'agents',
     features: [
+      {
+        name: 'agent reviews',
+        line: 'Comment on its changes mid-chat. It answers on the line, fixes it, or comments back.',
+        Icon: MessageSquareCode,
+      },
       {
         name: 'subagents',
         line: 'Smaller jobs go to helpers with their own context.',
@@ -80,11 +94,7 @@ export const FEATURE_GROUPS = [
         Icon: Brain,
       },
       { name: 'crons', line: 'Work that starts on a schedule and reports back.', Icon: Clock },
-      {
-        name: 'sandbox',
-        line: 'Agents run commands inside limits you choose.',
-        Icon: ShieldCheck,
-      },
+      { name: 'sandbox', line: 'Agents run commands inside limits you choose.', Icon: ShieldCheck },
       {
         name: 'other machines',
         line: 'Link your computers and hand work from one to the next.',
@@ -121,6 +131,11 @@ export const FEATURE_GROUPS = [
         line: 'Send a screenshot or an element from your own Chrome.',
         Icon: Camera,
       },
+      {
+        name: 'on your phone',
+        line: 'Open what runs on your computer in the iPhone app.',
+        Icon: MonitorSmartphone,
+      },
     ],
   },
   {
@@ -137,6 +152,11 @@ export const FEATURE_GROUPS = [
         name: 'notifications',
         line: 'Your iPhone buzzes when an agent needs an answer.',
         Icon: BellRing,
+      },
+      {
+        name: 'themes',
+        line: 'Change one, and your Mac, iPhone and terminal follow. Try it at the top.',
+        Icon: Palette,
       },
       { name: 'discord', line: 'Ask it something from your own server.', Icon: MessageCircle },
       {

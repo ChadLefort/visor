@@ -1,11 +1,11 @@
 import './dither.css';
 
+import { eyeAt, glanceAt } from '@visor/brand/dither/eye';
+import type { Gaze } from '@visor/brand/dither/eye';
 import { useEffect, useRef } from 'react';
 
 import { useReducedMotion } from '../motion/useClock';
 import { dither } from './dither';
-import { eyeAt, glanceAt } from './eye';
-import type { Gaze } from './eye';
 import { inksOf } from './inks';
 
 const FRAME = 1000 / 30;

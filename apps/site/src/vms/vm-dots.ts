@@ -1,5 +1,6 @@
+import { speckle } from '@visor/brand/dither/grid';
+
 import type { Dot } from '../dither/dither';
-import { speckle } from '../dither/dither';
 import type { Scene } from '../dither/DotCanvas';
 import { computerIn, ease, eyeIn, SCREEN } from '../dither/shapes';
 import type { vmAt } from './vms-timeline';

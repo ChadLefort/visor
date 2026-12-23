@@ -13,7 +13,7 @@
 }
 
 @media (scripting: enabled) {
-  .picture > img:not(.sharp) {
+  .picture > .coming {
     opacity: 0;
   }
 }
