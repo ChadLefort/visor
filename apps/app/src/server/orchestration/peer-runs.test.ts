@@ -2,6 +2,7 @@ import { afterEach, expect, test } from 'bun:test';
 import { utimes } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import type { TaskId } from '@earendil-works/pi-durable';
 import { needsOwner } from '@visor/shared/chats/ticket';
 import { LINK_REPOSITORY_PATH, LINK_RUN_PATH } from '@visor/shared/link/link';
 import {
@@ -121,6 +122,55 @@ test('a part runs on another instance with its workflow, reports back, and its b
   expect(git(home, 'rev-parse', 'PROJ-1-api-mac')).toBe(git(there, 'rev-parse', 'PROJ-1-api'));
   expect((await itemOf(mac, key)).item?.runOf?.state).toBe('handed-back');
 }, 60_000);
+
+test('a run that hands back before its answer is known to have arrived still moves the work on', async () => {
+  const { tower: home, mac: there } = await checkouts();
+  const mac = await openMac(there);
+  const tower = await openTower(home);
+  const [run] = (await tower.split.startSplit('PROJ-1'))?.runs ?? [];
+  const key = run?.instance?.key ?? '';
+  const serve = peers.get(MAC);
+  let answered = false;
+
+  if (!serve) throw new Error('Mac is not open.');
+
+  const { id } = await itemOf(tower, 'PROJ-1');
+
+  const storedRun = async () =>
+    id ? (await tower.harness.snapshot(SplitDoc, id, context))?.runs[0] : undefined;
+
+  await eventually(async () => {
+    const stored = await storedRun();
+
+    return stored && stored.state === 'waiting' && stored.reported;
+  });
+  await settle(tower, 'PROJ-1');
+
+  const watcher = Number((await storedRun())?.watcher) as TaskId;
+
+  peers.set(MAC, async (request) => {
+    const { action } = z.looseObject({ action: z.string() }).parse(await request.clone().json());
+
+    if (action === 'look' && answered) await settle(tower, 'PROJ-1');
+
+    const response = await serve(request);
+
+    if (action !== 'message') return response;
+
+    await eventually(async () => (await itemOf(mac, key)).item?.status === 'completed');
+    await eventually(
+      async () => (await tower.harness.getTask(watcher, context))?.state.status === 'terminal',
+    );
+    answered = true;
+
+    return response;
+  });
+
+  await tower.conversations.message('PROJ-1', 'Tell API part: Use v2.', 'followUp', 'owner-1', []);
+  await eventually(
+    async () => (await tower.conversations.snapshot('PROJ-1')).ticket.stage === 'combine',
+  );
+}, 30_000);
 
 test("a split named by its title, as a chat's is, names the run's branch, its landing and the combined branch so", async () => {
   const { tower: home, mac: there } = await checkouts();

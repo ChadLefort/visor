@@ -749,7 +749,7 @@ test('a message naming a move by its line neither finishes nor holds up a real o
 
   const serve = peers.get(MAC);
   const wrapUp = gate();
-  let holding = false;
+  let delivered: Promise<unknown> | undefined;
   let looks = 0;
 
   if (!serve) throw new Error('Mac is not open.');
@@ -758,23 +758,43 @@ test('a message naming a move by its line neither finishes nor holds up a real o
     const action = await actionOf(request);
 
     if (action === 'message') {
-      holding = true;
-      await wrapUp.held;
+      delivered = wrapUp.held.then(() => serve(request));
+
+      return Response.json({ key });
     }
 
-    if (action === 'look' && holding) looks += 1;
+    if (action === 'look' && delivered) looks += 1;
 
     return serve(request);
   });
 
-  const moving = tower.split.moveRun('PROJ-1', 'API part', TOWER);
-
+  await tower.split.moveRun('PROJ-1', 'API part', TOWER);
   await eventually(() => looks >= 2);
   expect(await runsOf(tower)).toEqual([expect.objectContaining({ key: run.key })]);
 
   wrapUp.open();
-  await moving;
+  await delivered;
   await eventually(async () => (await runsOf(tower))[0]?.state === 'moved');
+}, 60_000);
+
+test('a run whose instance missed a message is still heard when it hands back', async () => {
+  const { tower: home, mac: there } = await checkouts();
+  const mac = await openMac(there);
+  const tower = await openTower(home);
+  const run = await waitingRun(tower);
+  const serve = peers.get(MAC);
+
+  if (!serve) throw new Error('Mac is not open.');
+
+  peers.set(MAC, async (request) => {
+    if ((await actionOf(request)) === 'message') throw new TypeError('That instance is offline.');
+
+    return serve(request);
+  });
+
+  await expect(tower.split.moveRun('PROJ-1', 'API part', TOWER)).rejects.toThrow("didn't answer");
+  await mac.conversations.message(run.instance?.key ?? '', 'Use v2.', 'followUp', 'owner-5', []);
+  await eventually(async () => (await runsOf(tower))[0]?.state === 'handed-back');
 }, 60_000);
 
 test('a carry that asks for the branch before Tower hears the start answered still gets it', async () => {
