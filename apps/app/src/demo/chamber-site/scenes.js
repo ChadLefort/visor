@@ -42,7 +42,7 @@ ${[
   )
   .join('')}`),
   bridge: room(
-    `<path class="blue" opacity=".22" d="M44 92 276 70v20L44 122z"/><path class="blue breathe" opacity=".75" d="M44 92 276 70v4L44 98z"/><path class="blue-line" stroke-width="2" d="M44 98 276 74M102 92v18M160 86v17M218 80v16"/><path class="solid" d="M38 84h9v44h-9zM273 62h9v36h-9z"/>`,
+    `<path class="blue" opacity=".22" d="M74 104 276 74v20L74 134z"/><path class="blue breathe" opacity=".75" d="M74 104 276 74v4L74 110z"/><path class="blue-line" stroke-width="2" d="M74 110 276 78M124 102v18M174 94v17M224 86v16"/><path class="solid" d="M68 96h9v44h-9zM273 66h9v36h-9z"/>`,
   ),
   cubes: room(`${cube(168, 120)}${cube(222, 126)}${cube(196, 90)}`),
   empty: room(

@@ -1,7 +1,8 @@
 import { afterEach, expect, test } from 'bun:test';
 import { existsSync } from 'node:fs';
-import { symlink, writeFile } from 'node:fs/promises';
+import { mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
 import net from 'node:net';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import tls from 'node:tls';
 
@@ -10,8 +11,9 @@ import { configure } from '@earendil-works/pi-durable';
 import { EDITOR_API_PATHS, EDITOR_API_ROOT } from '@visor/shared/code/paths';
 import type { SettingsValues } from '@visor/shared/settings/settings';
 import { eventually } from '@visor/testing/eventually.fixture';
-import { sealConnections } from '@visor/testing/isolation/isolation';
+import { realHome, sealConnections } from '@visor/testing/isolation/isolation';
 
+import { rexSocket } from '~/server/rex/socket';
 import { createMemorySettings } from '~/server/settings/settings.fixture';
 
 import { openDemoApi, refuseSpawns } from './api.fixture';
@@ -260,10 +262,63 @@ test('a sealed process reaches its own servers on 127.0.0.1 and nothing else, by
   expect(() => tls.connect({ host: '127.0.0.1', port })).toThrow('reaches only its own servers');
 });
 
+test('a sealed process reaches the one socket it made, not its neighbor or the real Rex', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'sealed-socket-'));
+  const own = join(directory, 'own.sock');
+  const neighbor = join(directory, 'neighbor.sock');
+  const real = rexSocket({}, realHome(), 'darwin') ?? '';
+
+  const servers = [own, neighbor].map((unix) =>
+    Bun.serve({ unix, fetch: () => new Response('here') }),
+  );
+
+  cleanups.push(
+    () => rm(directory, { recursive: true, force: true }),
+    ...servers.map((server) => () => server.stop(true)),
+    sealConnections(() => [own]),
+  );
+
+  expect(await (await fetch('http://localhost/', { unix: own })).text()).toBe('here');
+
+  for (const unix of [neighbor, directory, `${own}.other`, real]) {
+    await expect(fetch('http://localhost/', { unix })).rejects.toThrow(
+      'reaches only its own servers',
+    );
+    expect(() => new WebSocket(`ws+unix://${encodeURI(unix)}:/api/control`)).toThrow(
+      'reaches only its own servers',
+    );
+  }
+});
+
 test("sharing's certificates never reach the keychain", async () => {
   const asked = spawns();
   const { request } = await sealedDemo();
 
   expect((await request('/api/sharing/trust', {})).status).toBeGreaterThanOrEqual(400);
   expect(asked).toEqual([]);
+});
+
+test('a played terminal opens in the worktree of the ticket once there is one', () => {
+  const home = '/home/chell';
+  const size = { cols: 80, rows: 24 };
+  const worktrees: { folder: string; branch: string }[] = [];
+
+  const { terminals } = sealedOverrides({
+    root: home,
+    home,
+    database: join(home, 'visor.db'),
+    playedWorktree: () => worktrees[0],
+  });
+
+  if (!terminals) throw new Error('A sealed demo has no terminals.');
+
+  expect(terminals.open('before', home, size)).toBe('~/test-chambers');
+
+  const folder = join(home, 'worktrees/TEST-436-phones');
+
+  worktrees.push({ folder, branch: 'TEST-436-phones' });
+
+  expect(terminals.open('after', home, size)).toBe('~/worktrees/TEST-436-phones');
+  expect(terminals.folder('after')).toBe(folder);
+  expect(terminals.replay('after')).toContain('TEST-436-phones');
 });

@@ -15,6 +15,7 @@ import { createGithubPanel } from '~/server/github/panel';
 import { createJiraWatcher, JiraDoc } from '~/server/jira/jira';
 import { createJiraPanel } from '~/server/jira/panel';
 
+import { openedPulls } from './github';
 import { createDemoGh, createDemoJira } from './integrations';
 import { DEMO_JIRA_BOARD } from './jira-boards';
 import { demoScenarios } from './script';
@@ -119,4 +120,52 @@ it('has the Jira issue for every scripted ticket and the pull request each one o
       Number(number),
     );
   }
+});
+
+it('finds a pull request by its number or the words of its title, once it is open', async () => {
+  const github = createGithubPanel(createDemoGh());
+
+  const found = async (words: string) =>
+    (await github.searchPulls(words)).map(({ number }) => number);
+
+  expect(await found('124')).toEqual([124]);
+  expect(await found('One-page')).toEqual([104]);
+  expect(await found('135')).toEqual([]);
+
+  openedPulls.add(135);
+
+  try {
+    expect(await found('135')).toEqual([135]);
+  } finally {
+    openedPulls.delete(135);
+  }
+});
+
+it('merges a pull request that is approved with its checks green', async () => {
+  const github = createGithubPanel(createDemoGh());
+  const { merge } = await github.readPull('aperture/test-chambers', 124);
+
+  expect(merge).toMatchObject({
+    methods: ['MERGE', 'SQUASH'],
+    preferred: 'SQUASH',
+    status: 'clean',
+  });
+  expect(
+    await github.merge('aperture/test-chambers', 124, {
+      method: 'SQUASH',
+      head: merge?.head ?? '',
+    }),
+  ).toEqual({ status: 'merged' });
+  expect((await github.readPull('aperture/test-chambers', 124)).pull.state).toBe('merged');
+});
+
+it('remembers which files of a pull request were viewed', async () => {
+  const github = createGithubPanel(createDemoGh());
+  const viewed = async () => (await github.readViewedFiles('aperture/test-chambers', 124)).paths;
+
+  await github.setViewedFile('aperture/test-chambers', 124, 'src/board.ts', true);
+  expect(await viewed()).toEqual(['src/board.ts']);
+
+  await github.setViewedFile('aperture/test-chambers', 124, 'src/board.ts', false);
+  expect(await viewed()).toEqual([]);
 });

@@ -16,6 +16,7 @@ const seedTodos = async (
   app: Application,
   repository: string,
   { date, timeZone, at }: PlanningClock,
+  boardRuns: string[],
 ) => {
   const release = await app.todos.createTodo({
     title: 'Review the release notes',
@@ -64,7 +65,7 @@ const seedTodos = async (
     notes: 'Compare the narrow layout with the latest mockup.',
     dueAt: at(-1, 16),
     timeZone,
-    conversationKeys: ['TEST-436'],
+    conversationKeys: boardRuns,
   });
 
   const done = await app.todos.createTodo({ title: 'Confirm the test fixtures', notes: '' });
@@ -90,7 +91,12 @@ const seedReminders = async (app: Application, { timeZone, at: soon }: DemoClock
   });
 };
 
-export const seedPlanning = async (app: Application, repository: string, startedAt: number) => {
+export const seedPlanning = async (
+  app: Application,
+  repository: string,
+  startedAt: number,
+  boardRuns = ['TEST-436'],
+) => {
   const clock = demoClock(startedAt);
   const { timeZone, date } = clock;
 
@@ -102,7 +108,7 @@ export const seedPlanning = async (app: Application, repository: string, started
     return value.toISOString();
   };
 
-  const release = await seedTodos(app, repository, { date, timeZone, at });
+  const release = await seedTodos(app, repository, { date, timeZone, at }, boardRuns);
 
   const event = await app.calendar.createCalendarEvent({
     title: 'Chamber review',

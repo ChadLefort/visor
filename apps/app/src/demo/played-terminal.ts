@@ -4,41 +4,64 @@ const RESET = '\u001b[0m';
 
 export const PLAYED_FOLDER = '~/test-chambers';
 
-const PROMPT = `\u001b[34m${PLAYED_FOLDER}${RESET} ${DIM}on${RESET} \u001b[35mmain${RESET}\r\n${GREEN}❯${RESET} `;
+const promptOf = (folder: string, branch: string) =>
+  `\u001b[34m${folder}${RESET} ${DIM}on${RESET} \u001b[35m${branch}${RESET}\r\n${GREEN}❯${RESET} `;
 
 const TESTS = [
   ['src/chambers.test.ts', ['shows a chamber in test as In test', 'counts the chambers in test']],
-  ['src/board.test.ts', ['gives the chamber in test the full width', 'keeps chamber 09 closed']],
+  ['src/board.test.ts', ['puts chambers in test first', 'shows where the cake is missing']],
   ['src/login.test.ts', ['falls back to / when next is missing', 'keeps an explicit next path']],
 ] as const;
 
-const TEST_RUN = [
+const testRun = (rounds: number, took: string) => [
   `\u001b[1mbun test${RESET} ${DIM}v1.5.0 (9749a871a)${RESET}\r\n`,
   ...TESTS.flatMap(([file, names]) => [
     `\r\n${file}:\r\n`,
-    ...names.map((name) => `${GREEN}✓${RESET} ${name}\r\n`),
+    ...Array.from({ length: rounds }, () => names)
+      .flat()
+      .map((name) => `${GREEN}✓${RESET} ${name}\r\n`),
   ]),
-  `\r\n${GREEN} 6 pass${RESET}\r\n${DIM} 0 fail${RESET}\r\nRan 6 tests across 3 files. ${DIM}[31.00ms]${RESET}\r\n`,
+  `\r\n${GREEN} ${rounds * 6} pass${RESET}\r\n${DIM} 0 fail${RESET}\r\nRan ${rounds * 6} tests across 3 files. ${DIM}[${took}]${RESET}\r\n`,
 ];
+
+const TEST_RUNS: Record<string, string[]> = {
+  'bun test': testRun(1, '31.00ms'),
+  // Keeps printing for about 40 seconds.
+  'bun test --rerun-each 75': testRun(75, '40.62s'),
+};
 
 const STEP_MS = 90;
 
-export const createPlayedTerminal = (show: (text: string) => void) => {
+type PlayedCommands = {
+  /** The worktree's branch, for a terminal that stands in one. */
+  branch?: string;
+  /** What each command prints, a step at a time. */
+  commands?: Record<string, string[]>;
+  stepMs?: number;
+  ran?: (command: string) => void;
+};
+
+export const createPlayedTerminal = (
+  show: (text: string) => void,
+  { branch, commands = TEST_RUNS, stepMs = STEP_MS, ran }: PlayedCommands = {},
+) => {
+  // A worktree's folder is named for its branch, so the prompt names the repository there.
+  const prompt = branch ? promptOf('test-chambers', branch) : promptOf(PLAYED_FOLDER, 'main');
   let line = '';
 
   const run = async (command: string) => {
-    if (command === 'bun test') {
-      for (const part of TEST_RUN) {
-        show(part);
-        await Bun.sleep(STEP_MS);
-      }
+    for (const [index, part] of (commands[command] ?? []).entries()) {
+      if (index > 0) await Bun.sleep(stepMs);
+
+      show(part);
     }
 
-    show(PROMPT);
+    ran?.(command);
+    show(prompt);
   };
 
   return {
-    start: () => show(PROMPT),
+    start: () => show(prompt),
     type: (data: string) => {
       for (const key of data) {
         if (key === '\r') {
