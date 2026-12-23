@@ -43,12 +43,25 @@
 
   extension BenchScript {
     /// Whether the pane with the keys shows its page, or the window its one page.
-    func showsFocusedPage() -> Bool {
-      BenchWindow.showsPage(in: pageArea(of: PaneStore.shared.shown.focused), of: window)
-    }
+    func showsFocusedPage() -> Bool { showsPage(of: PaneStore.shared.shown.focused) }
 
-    func showsEveryPane() -> Bool {
-      PaneStore.shared.shown.panes.allSatisfy { BenchWindow.showsPage(in: pageArea(of: $0), of: window) }
+    func showsEveryPane() -> Bool { PaneStore.shared.shown.panes.allSatisfy(showsPage) }
+
+    /// Whether `pane` draws the page its tab names: a chat's transcript for a chat, and none for any other page, as
+    /// the chat just left can stay on screen.
+    private func showsPage(of pane: PaneID) -> Bool {
+      let store = PaneStore.shared
+      let navigation = (store.models[pane] ?? store.docked).navigation
+      let area = pageArea(of: pane)
+      let chat = BenchWindow.transcripts(in: window, short: true).contains { list in
+        let frame = list.convert(list.bounds, to: nil)
+
+        return area.contains(CGPoint(x: frame.midX, y: frame.midY))
+      }
+
+      if case .conversation? = navigation.paths[navigation.shown(among: app.tabs)]?.last { return chat }
+
+      return !chat && BenchWindow.showsPage(in: area, of: window)
     }
 
     /// Where a pane's page is under its header, or with only one pane the window's page, in window coordinates.
