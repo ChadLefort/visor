@@ -31,8 +31,13 @@ final class PaletteSearch {
   let issues = Resource<[JiraIssue]>()
   let pulls = Resource<[PullResult]>()
   private(set) var revision = 0
+  private var answered: String?
+
+  func searching(_ query: String) -> Bool { answered != LinkSearch.term(query) }
 
   func run(_ query: String, app: AppModel) async {
+    answered = nil
+
     async let archive: Void = search(archived, query, on: true, app) {
       try await ChatsService.archived(matching: $1).run(on: $0)
     }
@@ -44,6 +49,8 @@ final class PaletteSearch {
     }
 
     _ = await (archive, jira, github)
+
+    if !Task.isCancelled { answered = LinkSearch.term(query) }
   }
 
   private func search<Found>(
