@@ -77,6 +77,10 @@ const AGENT_CALLS: Record<string, ReturnType<typeof fauxToolCall>[]> = {
     fauxToolCall('council', { action: 'start', council: 'quick', request: 'Take your time.' }),
   ],
   'How is the council going?': [fauxToolCall('council', { action: 'status' })],
+  'Start that one': [
+    fauxToolCall('tool_search', { query: 'start council' }),
+    fauxToolCall('council', { action: 'start', council: 'quick' }),
+  ],
   'Get me a few opinions': [
     fauxToolCall('tool_search', { query: 'start council' }),
     fauxToolCall('council', { action: 'start', request: 'Look at it.' }),
@@ -1002,6 +1006,22 @@ test("a review council's members can't change the checkout, whatever the stage a
 
   expect(reviewer).toContain('=== Worker 1 (fixture) ===\nTried: ');
   expect(reviewer).toContain('You are a member of a review council, which only reads');
+});
+
+test('a card the owner says yes to in words starts with the request it shows', async () => {
+  const { app, root } = await openCouncilApp(50);
+
+  await writeFile(join(root, 'councils', 'quick.md'), QUICK);
+
+  const { key } = await app.chats.createChat(
+    { content: '@council:quick Take your time.', mode: 'folder' },
+    FIXTURE_OWNER,
+  );
+
+  await settleChat(app, key);
+  await app.conversations.message(key, 'Start that one', 'followUp', 'yes-1');
+
+  expect((await runOf(app, key, 'workers')).request).toBe('Take your time.');
 });
 
 test("a new chat's first message naming a council opens with its card", async () => {

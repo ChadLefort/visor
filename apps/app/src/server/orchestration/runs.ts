@@ -19,12 +19,22 @@ import { askRemote, isRemote } from './remote-runs';
 import { orchestratorOf, watchInput } from './split';
 import type { SplitDependencies } from './split';
 
-const notARun = (name: string, runs: readonly StoredRun[]) =>
+type RunsHere = { runs?: readonly StoredRun[]; proposal?: { lines: readonly unknown[] } };
+
+const runsHere = ({ runs = [], proposal }: RunsHere = {}) => {
+  if (runs.length) {
+    return `Its runs: ${runs.map((run) => `"${run.title}" (${run.key})`).join(', ')}.`;
+  }
+
+  return proposal
+    ? 'Its split still waits for the owner to press Start.'
+    : "It hasn't started any runs.";
+};
+
+const notARun = (name: string, split?: RunsHere) =>
   new RequestError(
     'invalid-request',
-    runs.length
-      ? `This conversation has no run called ${name}. Its runs: ${runs.map((run) => `"${run.title}" (${run.key})`).join(', ')}.`
-      : "This conversation hasn't started any runs.",
+    `This conversation has no run called ${name}. ${runsHere(split)}`,
   );
 
 export const findRun = (runs: readonly StoredRun[], name: string) => {
@@ -41,7 +51,7 @@ export const requireRun = async (dependencies: SplitDependencies, key: string, n
   const runs = split?.runs ?? [];
   const run = findRun(runs, name);
 
-  if (!run) throw notARun(name, runs);
+  if (!run) throw notARun(name, split);
 
   return { conversation, run };
 };
@@ -57,7 +67,7 @@ export const changeRun = (
     const split = await tx.doc(SplitDoc, conversation.id);
     const run = split.runs.find((each) => each.key === key);
 
-    if (!run) throw notARun(key, split.runs);
+    if (!run) throw notARun(key, split);
 
     await change(run, tx, item);
     noteRuns(item, split.runs);

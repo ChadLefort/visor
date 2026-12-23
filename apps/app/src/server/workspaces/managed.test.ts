@@ -530,6 +530,54 @@ test('a service the project no longer offers is left out, and nothing starts wit
   );
 });
 
+test('a running service the project stops offering is still there to stop', async () => {
+  const parent = await mkdtemp(join(tmpdir(), 'visor-worktree-dropped-'));
+  const directory = await repository('dropped', parent);
+  const { cli } = fakeCli();
+  let offered = await cli.services(directory);
+  const stopped: string[] = [];
+  const { app, config, ticket } = await openApp(parent, cli);
+
+  const workspaces = createWorkspaces({
+    config,
+    settings: async () => config,
+    harness: () => app.harness,
+    root: () => app.root,
+    cliFor: () => ({
+      ...cli,
+      services: async () => offered,
+      start: async ({ services }) => ({
+        services: services.map((service) => ({
+          service,
+          port: 4400,
+          local: 'http://127.0.0.1:4400',
+          origin: 'http://127.0.0.1:4400',
+        })),
+      }),
+      stop: async (workspace) => {
+        stopped.push(workspace);
+
+        return { stopped: 1 };
+      },
+    }),
+  });
+
+  const id = await ticket('PROJ-1', {
+    sourceRepo: parent,
+    workspace: directory,
+    services: ['web'],
+  });
+
+  await workspaces.startServices(id, BACKGROUND_CONTEXT);
+  offered = [];
+  await workspaces.startServices(id, BACKGROUND_CONTEXT);
+  expect((await app.conversations.snapshot('PROJ-1')).ticket.services).toHaveLength(1);
+
+  await workspaces.stop(id, BACKGROUND_CONTEXT);
+  expect(stopped).toEqual([directory]);
+  expect((await app.conversations.snapshot('PROJ-1')).ticket.services).toBeUndefined();
+});
+
 test('closing while dev servers start waits for them, then stops them', async () => {
   const parent = await mkdtemp(join(tmpdir(), 'visor-worktree-closing-'));
   const directory = await repository('starting', parent);

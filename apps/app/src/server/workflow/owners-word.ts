@@ -62,7 +62,10 @@ export const readWords = async (tx: Tx, item: StoredItem): Promise<Words> => {
   }
 
   const words = (item.words ?? []).filter(({ id }) => read.has(id));
-  const owner = words.findLast(({ from }) => from === 'owner');
+
+  const owner = words
+    .filter(({ from }) => from === 'owner')
+    .toSorted((one, other) => other.at - one.at)[0];
 
   return {
     asked: words.length > 0,

@@ -339,6 +339,9 @@ test('a ticket splits, waits for Start, starts one run per line once, and its ru
     'Web part',
   ]);
   expect(needsOwner(snapshot.ticket)).toBe(true);
+  await expect(app.split.stopRun('PROJ-1', 'API part')).rejects.toThrow(
+    'Its split still waits for the owner to press Start.',
+  );
 
   await app.conversations.setMode('PROJ-1', 'auto');
   snapshot = await settle(app, 'PROJ-1');

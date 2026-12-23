@@ -66,6 +66,17 @@ test('a message passed on counts once, and one that arrives after a newer one st
   expect(await pass('second', 2, 'call-4')).toEqual({ asked: false, from: undefined });
 });
 
+test("the owner's newest message is the one that counts, whatever order they arrived in", async () => {
+  const { hear, arrive, use } = await fixture();
+
+  await hear('call-1', { id: 'newer', at: 200 });
+  await hear('call-2', { id: 'older', at: 100 });
+  await arrive('call-1');
+  await arrive('call-2');
+
+  expect(await use()).toEqual({ asked: true, from: 'newer' });
+});
+
 test('a message passed on that never went in counts when it is passed on again', async () => {
   const { hear, arrive, use } = await fixture();
 
