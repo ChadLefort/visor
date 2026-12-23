@@ -12,11 +12,21 @@ interface Page {
   css: string;
   body: string;
   palette?: Palette;
-  dark?: Parameters<typeof sentinelUrl>[0]['dark'];
 }
 
-const tinted = ({ accent, bg }: Palette, share: number) =>
+export const tinted = ({ accent, bg }: Palette, share: number) =>
   `color-mix(in srgb, ${accent} ${share}%, ${bg})`;
+
+export const wordsCss = (
+  palette: Palette,
+) => `.words { position: absolute; color: ${palette.text}; }
+p { margin: 0; }
+h1 {
+  margin: 0 0 0 -0.05em;
+  line-height: 1.1;
+  font-weight: ${WORDMARK.weight};
+  letter-spacing: 0.08em;
+}`;
 
 const pageCss = (palette: Palette) => `.sentinel {
   position: absolute;
@@ -25,14 +35,7 @@ const pageCss = (palette: Palette) => `.sentinel {
   height: 100%;
   image-rendering: pixelated;
 }
-.words { position: absolute; color: ${palette.text}; }
-p { margin: 0; }
-h1 {
-  margin: 0 0 0 -0.05em;
-  line-height: 1.1;
-  font-weight: ${WORDMARK.weight};
-  letter-spacing: 0.08em;
-}
+${wordsCss(palette)}
 .tag { display: flex; gap: 0.5em; align-items: center; margin-top: 0.58em; }
 .splits { display: flex; gap: 0.16em; font-weight: 700; }
 .splits span {
@@ -52,13 +55,12 @@ export const NAME = `<h1>${WORDMARK.text}</h1>`;
 export const NAME_AND_TAGLINE = `${NAME}
 <p class="tag">work with your agents <span class="splits"><span>side</span><span>by</span><span>side</span></span></p>`;
 
-export const sentinelPage = ({ size, dot = 4, eye, css, body, palette = ONE_DARK, dark }: Page) => {
+export const sentinelPage = ({ size, dot = 4, eye, css, body, palette = ONE_DARK }: Page) => {
   const picture = sentinelUrl({
     columns: Math.ceil(size.width / dot),
     rows: Math.ceil(size.height / dot),
     eye,
     palette,
-    dark,
   });
 
   return pageHtml(

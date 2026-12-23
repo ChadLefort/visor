@@ -30,6 +30,7 @@
     "setup": "bun run --cwd apps/app setup",
     "brand:build": "bun packages/brand/tooling/build.ts",
     "brand:check": "bun packages/brand/tooling/check.ts",
+    "brand:portrait": "bun packages/brand/tooling/portrait.ts",
     "notices": "bun tooling/notices/notices.ts",
     "notices:check": "bun tooling/notices/notices.ts --check",
     "design:system": "bun run --cwd packages/design-system design:system",
