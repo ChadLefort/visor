@@ -60,6 +60,7 @@ final class DrawerWidths {
 
   let navigation = Drawer("navigationWidth", SidebarLimits.shared.navigation)
   let details = Drawer("detailsWidth", SidebarLimits.shared.details)
+  let page = Drawer("pageDrawerWidth", SidebarLimits.Side(min: 480, max: 1000, default: 640))
   let slide = SidebarSlide(open: true)
   let slideState = DrawerSlideState()
   @ObservationIgnored private(set) var slideHeldUntil: CFTimeInterval = 0

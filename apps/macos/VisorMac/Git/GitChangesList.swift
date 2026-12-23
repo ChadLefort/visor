@@ -12,6 +12,7 @@ struct GitChangesList: View {
   @State private var chosen: ChangeRow?
   // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var naming = false
+  // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var deleting = false
   @AppStorage("git.changes.list") private var listed = false
 

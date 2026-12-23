@@ -4,6 +4,12 @@ public struct SidebarLimits: Decodable, Sendable {
     public let max: Double
     public let `default`: Double
 
+    public init(min: Double, max: Double, default: Double) {
+      self.min = min
+      self.max = max
+      self.default = `default`
+    }
+
     public func clamp(_ width: Double) -> Double { Swift.min(Swift.max(width, min), max) }
   }
 

@@ -50,10 +50,13 @@ struct OwnerRow<Content: View>: View {
   }
 
   private var bubble: some View {
-    VStack(alignment: .leading, spacing: 10) { content }
+    let shape = RoundedRectangle(cornerRadius: 18)
+
+    return VStack(alignment: .leading, spacing: 10) { content }
       .padding(.horizontal, 14)
       .padding(.vertical, 10)
-      .background(Palette.panelLight, in: .rect(cornerRadius: 18))
+      .background(Palette.ownerMessage, in: shape)
+      .overlay { shape.strokeBorder(Palette.ownerMessageBorder) }
       .accessibilityElement(children: .contain)
       .accessibilityIdentifier("owner-message")
   }

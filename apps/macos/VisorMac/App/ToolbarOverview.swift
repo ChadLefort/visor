@@ -2,6 +2,8 @@ import SwiftUI
 import VisorKit
 
 struct ToolbarOverview: View {
+  static func room(on place: Place) -> CGFloat { place == .code ? 1200 : DesktopLayout.shared.asideBreakpoint }
+
   @Environment(AppModel.self) private var app
   @Environment(\.toolbarNarrow) private var narrow
   @State private var needsOpen = false

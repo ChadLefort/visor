@@ -286,6 +286,7 @@ private struct MarkdownTextViewRepresentable: NSViewRepresentable {
   let focusRequest: Int
   let blurRequest: Int
   let mode: MarkdownEditorMode
+  // swiftlint:disable:next unused_declaration - SwiftUI redraws the text for a new theme because this value changes
   let theme: VisorTheme
   let baseSize: CGFloat
   let lineSpacing: CGFloat

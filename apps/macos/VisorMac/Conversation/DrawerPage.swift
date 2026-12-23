@@ -72,7 +72,6 @@ extension DrawerPage where Actions == EmptyView {
 }
 
 enum DrawerLook {
-  static let width: CGFloat = 640
   static let inset: CGFloat = 10
   static let side: CGFloat = 16
   static let control: CGFloat = 36
@@ -80,6 +79,7 @@ enum DrawerLook {
 
 struct DrawerHeader<Lead: View, Title: View, Actions: View>: View {
   private let close = DetailDismiss()
+  @Environment(\.drawerFill) private var fill
   @ViewBuilder let lead: Lead
   @ViewBuilder let title: Title
   @ViewBuilder let actions: Actions
@@ -92,17 +92,41 @@ struct DrawerHeader<Lead: View, Title: View, Actions: View>: View {
 
       actions
 
+      if let fill { DrawerFillButton(fill: fill) }
+
       Button("Close", systemImage: "xmark") { close() }
         .labelStyle(.iconOnly)
         .buttonStyle(DrawerToolStyle())
-        .keyboardShortcut(.cancelAction)
-        .hint("Close", keys: KeyChord.plain("Escape").macLabel)
+        .hint("Close", keys: fill?.on == true ? nil : KeyChord.plain("Escape").macLabel)
+        .background { Button("Close", action: stepBack).keyboardShortcut(.cancelAction).hidden() }
     }
     .padding(.horizontal, DrawerLook.side)
     .padding(.vertical, Space.md)
     .frame(minHeight: DrawerLook.control + Space.md * 2)
     .glassBand(Palette.named("sidebar"))
     .overlay(alignment: .bottom) { Rectangle().fill(Palette.border).frame(height: 1) }
+  }
+
+  private func stepBack() {
+    if let fill, fill.on { fill.toggle() } else { close() }
+  }
+}
+
+private struct DrawerFillButton: View {
+  let fill: DrawerFill
+  @Environment(Keyboard.self) private var keyboard
+  @Environment(PaneStore.self) private var paneStore
+  @Environment(\.paneModel) private var pane
+
+  var body: some View {
+    let look = MaximizeLook(on: fill.on)
+    let focused = pane == nil || pane === paneStore.active
+
+    Button(look.label, systemImage: look.symbol) { fill.toggle() }
+      .labelStyle(.iconOnly)
+      .buttonStyle(DrawerToolStyle())
+      .shortcut(focused ? "panes.maximize" : nil, in: keyboard.preferences.keys)
+      .hint(look.label, action: "panes.maximize")
   }
 }
 
@@ -147,16 +171,28 @@ struct DrawerToolStyle: ButtonStyle {
 extension View {
   func drawerSurface() -> some View { floatingPanel(radius: 22, fill: Palette.bg, over: .page) }
 
-  func drawerPlacement() -> some View { modifier(DrawerPlacement()) }
+  func drawerPlacement(_ fill: DrawerFill, in room: CGFloat) -> some View {
+    modifier(DrawerPlacement(fill: fill, room: room))
+  }
 }
 
 private struct DrawerPlacement: ViewModifier {
+  let fill: DrawerFill
+  let room: CGFloat
+  @Environment(DrawerWidths.self) private var drawers
   @Environment(\.accessibilityReduceMotion) private var still
 
   func body(content: Content) -> some View {
     content
-      .frame(width: DrawerLook.width)
-      .frame(maxHeight: .infinity)
+      .frame(maxWidth: fill.on ? max(0, room - DrawerLook.inset * 2) : drawers.page.opening, maxHeight: .infinity)
+      .overlay(alignment: .leading) {
+        if !fill.on {
+          GeometryReader { proxy in
+            DrawerHandle(drawer: drawers.page, shown: proxy.size.width, edge: .leading)
+              .offset(x: -DrawerHandle.width / 2)
+          }
+        }
+      }
       .padding(DrawerLook.inset)
       .transition(DeskMotion.sheet(from: .trailing, still: still))
   }

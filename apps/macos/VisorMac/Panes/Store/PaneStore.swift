@@ -54,6 +54,7 @@ final class PaneStore {
       let name: String
       let panes: [PaneID]
       let focused: PaneID
+      let recent: [PaneID]
       let maximized: PaneID?
 
       init(_ workspace: PaneWorkspace) {
@@ -61,6 +62,7 @@ final class PaneStore {
         name = workspace.name
         panes = workspace.panes
         focused = workspace.focused
+        recent = workspace.focusOrder + workspace.panes.filter { !workspace.focusOrder.contains($0) }
         maximized = workspace.maximized
       }
     }
@@ -102,13 +104,18 @@ final class PaneStore {
   var docked: PaneModel { models[outline.shown.focused] ?? active }
 
   var sidebar: SidebarState {
+    guard let page = sidebarPage else { return SidebarState(place: .home, path: []) }
+
+    let place = page.navigation.shown(among: app.tabs)
+
+    return SidebarState(place: place, path: page.navigation.paths[place] ?? [])
+  }
+
+  private var sidebarPage: PaneModel? {
     let model = docked.tools.flatMap { floats($0.browser) ? nil : models[$0.browser] } ?? docked
+    let recent = outline.shown.recent.lazy.compactMap { self.models[$0] }
 
-    guard model.isPage else { return SidebarState(place: .home, path: []) }
-
-    let place = model.navigation.shown(among: app.tabs)
-
-    return SidebarState(place: place, path: model.navigation.paths[place] ?? [])
+    return ([model, companion(of: model)].compactMap(\.self) + recent).first(where: \.isPage)
   }
 
   func ownsSidebar(_ pane: PaneModel?) -> Bool {
@@ -157,7 +164,7 @@ final class PaneStore {
 
   func jump(_ pane: PaneID) {
     focus(pane)
-    PaneFocus.focusPaneTable(pane, in: canvas?.window)
+    PaneFocus.focusPaneBody(pane, in: canvas?.window)
     VimFocus.shared.land(on: .pane(pane), in: canvas?.window)
     BrowserFocus.arrive(in: canvas?.window)
     jumpFlash?.cancel()

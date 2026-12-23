@@ -39,6 +39,7 @@ struct TicketDetailsView: View {
   @Environment(ConversationModel.self) private var model
   @Environment(\.openURL) private var openURL
   let ticket: Ticket
+  let addRun: () -> Void
   @State private var external: TicketLinks?
   @State private var linking = false
   @State private var artifact: ArtifactSummary?
@@ -70,6 +71,19 @@ struct TicketDetailsView: View {
           .segmentedTabs(ticket.mode)
           .padding(.top, 10)
         }
+      }
+
+      if let runs = model.split?.runs, !runs.isEmpty {
+        Section {
+          RunRows(runs: runs, addRun: addRun)
+        } header: {
+          HStack {
+            Text("Runs")
+            Spacer()
+            Text(Run.count(runs))
+          }
+        }
+        .listRowBackground(Palette.panel)
       }
 
       let artifacts = model.artifacts

@@ -429,7 +429,11 @@ const windowOf = async (query: string) => {
     dashboard: async () => ({}),
     browserExtension: { pairings: { subscribe: () => () => {} } },
     terminals: { watchHarnesses: () => () => {} },
-    settings: { instances: { watch: () => () => {} }, watch: () => () => {} },
+    settings: {
+      appearance: { watch: () => () => {} },
+      instances: { watch: () => () => {} },
+      watch: () => () => {},
+    },
     link: { watchLinked: () => () => {} },
     chats: {},
     browser: createBrowserActions({
@@ -504,7 +508,11 @@ test('the dashboard stream tells a page what each open shell runs, then each cha
         return () => (stopped = true);
       },
     },
-    settings: { instances: { watch: () => () => {} }, watch: () => () => {} },
+    settings: {
+      appearance: { watch: () => () => {} },
+      instances: { watch: () => () => {} },
+      watch: () => () => {},
+    },
     link: { watchLinked: () => () => {} },
     chats: {},
   } as unknown as Application;
@@ -548,6 +556,17 @@ test('the dashboard stream tells a page what each open shell runs, then each cha
     { terminalId: 'home', status: { harness: 'pi', mark: 'pi', name: 'Pi', interrupt: 'escape' } },
   ]);
   expect(stopped).toBe(true);
+});
+
+test('the dashboard stream sends a theme chosen elsewhere without waiting for a tick', async () => {
+  const { app, events, request, reader } = await openStreams();
+  const streams = [reader(events.dashboard(request())), reader(events.dashboard(request()))];
+
+  for (const stream of streams) expect(await stream.next()).toStartWith('event: dashboard\n');
+
+  await app.settings.appearance.update((current) => ({ ...current, theme: 'github-light' }));
+
+  for (const stream of streams) expect(await stream.next()).toContain('"theme":"github-light"');
 });
 
 test('the dashboard stream tells a page once the instance list changes, as linking saves it', async () => {

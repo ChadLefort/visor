@@ -126,7 +126,7 @@ struct KeyGuide: View {
     if store.chrome {
       DispatchQueue.main.async {
         store.canvas?.giveKeys(to: store.shown.focused)
-        PaneFocus.focusPaneTable(store.shown.focused, in: store.canvas?.window)
+        PaneFocus.focusPaneBody(store.shown.focused, in: store.canvas?.window)
         focus.syncResponder(in: store.canvas?.window)
       }
     }

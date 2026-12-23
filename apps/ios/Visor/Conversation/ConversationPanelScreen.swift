@@ -14,9 +14,11 @@ struct ConversationPanelScreen: View {
   // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var sendingReview = false
   private let coding: Bool
+  private let addRun: () -> Void
 
-  init(key: String, directory: String?) {
+  init(key: String, directory: String?, addRun: @escaping () -> Void) {
     coding = directory != nil
+    self.addRun = addRun
     _diff = State(initialValue: EditorBridge(directory: directory ?? "", menu: []))
     _git = State(initialValue: GitModel(target: .conversation(key)))
   }
@@ -31,7 +33,7 @@ struct ConversationPanelScreen: View {
     Group {
       switch tab {
       case .details:
-        if let ticket = model.ticket { TicketDetailsView(ticket: ticket) } else { LoadingRing() }
+        if let ticket = model.ticket { TicketDetailsView(ticket: ticket, addRun: addRun) } else { LoadingRing() }
       case .changes: ConversationChanges(git: git, diff: diff, sending: $sendingReview)
       case .history:
         GitHistoryList(git: git, client: model.client, compare: compareWithWorkingTree, query: historyQuery) {

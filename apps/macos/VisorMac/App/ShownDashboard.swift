@@ -12,6 +12,7 @@ struct ShownDashboard: DynamicProperty {
   @Environment(\.placeBehind) private var behind
   @State private var held = Held()
 
+  // swiftlint:disable:next unused_declaration - read only as a property wrapper, which the analyzer misses
   var wrappedValue: Dashboard? {
     if !behind || held.dashboard == nil { held.dashboard = app.dashboard }
 

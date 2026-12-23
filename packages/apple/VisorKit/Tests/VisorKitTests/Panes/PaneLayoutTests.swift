@@ -30,6 +30,13 @@ struct PaneLayoutTests {
       ])
   }
 
+  @Test func aRefusedPaneSaysWhetherRoomOrTheCountStoppedIt() {
+    let limits = PaneLimits.shared
+
+    #expect(limits.refusal(to: "dock", beside: limits.panes - 1).hasPrefix("No room to dock"))
+    #expect(limits.refusal(to: "dock", beside: limits.panes) == "\(limits.panes) panes is the most.")
+  }
+
   @Test func panesAreNumberedInReadingOrder() {
     #expect(mainBoard.panes == [chat, todos, pull])
   }

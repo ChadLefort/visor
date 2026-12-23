@@ -11,13 +11,12 @@ import SwiftUI
       let view = PDFView()
 
       view.autoScales = true
-      view.backgroundColor = NSColor(Palette.bg)
       view.document = PDFDocument(url: url)
 
       return view
     }
 
-    func updateNSView(_ view: PDFView, context: Context) {}
+    func updateNSView(_ view: PDFView, context: Context) { view.backgroundColor = NSColor(Palette.bg) }
   }
 
   struct QuickLookFile: NSViewRepresentable {
@@ -46,13 +45,12 @@ import SwiftUI
       let view = PDFView()
 
       view.autoScales = true
-      view.backgroundColor = UIColor(Palette.bg)
       view.document = PDFDocument(url: url)
 
       return view
     }
 
-    func updateUIView(_ view: PDFView, context: Context) {}
+    func updateUIView(_ view: PDFView, context: Context) { view.backgroundColor = UIColor(Palette.bg) }
   }
 
   struct QuickLookFile: UIViewControllerRepresentable {

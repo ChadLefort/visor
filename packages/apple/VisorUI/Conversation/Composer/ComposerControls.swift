@@ -196,6 +196,7 @@ private struct ComposerTextField: View {
   @Environment(\.composerCaret) private var caretEye
   // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var ownCaret: TextSelection?
+  // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var fallbackSelection = NSRange(location: 0, length: 0)
   @State private var typed = ""
   @State private var fieldWidth: CGFloat = 0
