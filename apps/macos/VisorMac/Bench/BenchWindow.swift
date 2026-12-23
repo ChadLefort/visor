@@ -90,7 +90,7 @@
 
     static func transcripts(in window: NSWindow, short: Bool = false) -> [NSScrollView] {
       views(under: window.contentView).filter { (list: NSScrollView) in
-        list.accessibilityIdentifier() == "transcript"
+        list.accessibilityIdentifier() == "transcript" && !list.isHiddenOrHasHiddenAncestor
           && (short || (list.documentView?.frame.height ?? 0) > list.contentView.bounds.height)
       }
     }
@@ -212,6 +212,8 @@
     }
 
     private static func transcript(under view: NSView) -> NSScrollView? {
+      guard !view.isHidden else { return nil }
+
       if let list = view as? NSScrollView, list.accessibilityIdentifier() == "transcript" { return list }
 
       for inner in view.subviews {
