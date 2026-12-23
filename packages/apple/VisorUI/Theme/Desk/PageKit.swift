@@ -274,7 +274,7 @@
     }
   }
 
-  enum DeskColumns {
+  nonisolated enum DeskColumns {
     static let main: CGFloat = 560
   }
 
@@ -345,7 +345,7 @@
     }
   }
 
-  enum DesktopPage {
+  nonisolated enum DesktopPage {
     static let top = Space.sm + Space.xl
     static let bottom = Space.xxl
     static let gap = Space.lg
