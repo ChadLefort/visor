@@ -9,6 +9,7 @@ struct ModelPickerSheet: View {
   let selectedReference: ModelReference?
   let thinking: ThinkingLevel?
   var fast: Bool?
+  let inVm: Bool
   let pickModel: (ModelOption) -> Void
   var pickThinking: ((ThinkingLevel) -> Void)?
   var pickFast: (Bool) -> Void = { _ in }
@@ -21,7 +22,7 @@ struct ModelPickerSheet: View {
   #endif
 
   init(
-    current: ModelOption?, thinking: ThinkingLevel, fast: Bool? = nil,
+    current: ModelOption?, thinking: ThinkingLevel, fast: Bool? = nil, inVm: Bool = false,
     pickModel: @escaping (ModelOption) -> Void,
     pickThinking: @escaping (ThinkingLevel) -> Void,
     pickFast: @escaping (Bool) -> Void = { _ in }
@@ -31,6 +32,7 @@ struct ModelPickerSheet: View {
     selectedReference = current.map(ModelReference.init)
     self.thinking = thinking
     self.fast = fast
+    self.inVm = inVm
     self.pickModel = pickModel
     self.pickThinking = pickThinking
     self.pickFast = pickFast
@@ -39,7 +41,7 @@ struct ModelPickerSheet: View {
   }
 
   init(
-    title: String = "Model", selected: ModelReference?,
+    title: String = "Model", selected: ModelReference?, inVm: Bool = false,
     useDefault: (() -> Void)? = nil, unsetName: String? = nil,
     pickModel: @escaping (ModelOption) -> Void
   ) {
@@ -48,6 +50,7 @@ struct ModelPickerSheet: View {
     selectedReference = selected
     thinking = nil
     fast = nil
+    self.inVm = inVm
     self.pickModel = pickModel
     pickThinking = nil
     self.useDefault = useDefault
@@ -61,6 +64,7 @@ struct ModelPickerSheet: View {
         context: useDefault != nil ? .defaults : .conversation,
         current: app.catalog.option(for: selectedReference),
         selectedReference: selectedReference,
+        inVm: inVm,
         pick: {
           pickModel($0)
           dismiss()
@@ -82,8 +86,8 @@ struct ModelPickerSheet: View {
   #if !os(macOS)
     private var pickerList: ModelPickerList {
       ModelPickerList(
-        models: app.catalog.models,
-        hidden: app.catalog.hidden,
+        models: VmModels.offered(app.catalog.models, inVm: inVm),
+        hidden: VmModels.offered(app.catalog.hidden, inVm: inVm),
         selected: selectedReference,
         favorites: app.catalog.favorites,
         query: query,
@@ -113,6 +117,10 @@ struct ModelPickerSheet: View {
           }
 
           if let useDefault { defaultModelSection(useDefault) }
+
+          if VmModels.refuses(selectedReference?.provider, inVm: inVm) {
+            Text(VmModels.refusal).cardFooter()
+          }
 
           if favoritesOnly || provider != nil {
             activeFilterBar

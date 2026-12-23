@@ -1,3 +1,4 @@
+import { VM_WORDS } from '@visor/shared/vms/vm-words';
 import { ArrowDown } from 'lucide-react';
 import type { FC } from 'react';
 import { Button } from 'react-aria-components';
@@ -14,7 +15,7 @@ export const BringBack: FC<{ folder: string }> = ({ folder }) => {
       onPress={() => bringBack.mutate(folder)}
     >
       <ArrowDown size={16} aria-hidden="true" />
-      {bringBack.isPending ? 'Bringing commits back...' : 'Bring commits back'}
+      {bringBack.isPending ? VM_WORDS.bringingBack : VM_WORDS.bringBack}
     </Button>
   );
 };

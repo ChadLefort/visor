@@ -14,5 +14,6 @@ test('a coding ticket moves to another project until it has a worktree', () => {
 test('a chat picks where it runs until it has a worktree, and a ticket never does', () => {
   expect(canChangeRuntime({ kind: 'chat' })).toBe(true);
   expect(canChangeRuntime({ kind: 'chat', workspace: '/worktrees/site' })).toBe(false);
+  expect(canChangeRuntime({ kind: 'chat', starting: { message: 'Hi' } })).toBe(false);
   expect(canChangeRuntime(ticket)).toBe(false);
 });

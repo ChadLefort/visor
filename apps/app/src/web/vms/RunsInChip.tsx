@@ -1,5 +1,6 @@
 import { runsInLabel } from '@visor/shared/vms/runs-in';
 import type { RunsIn } from '@visor/shared/vms/runs-in';
+import { VM_WORDS } from '@visor/shared/vms/vm-words';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { ChevronDown, Laptop, Server } from 'lucide-react';
 import type { FC } from 'react';
@@ -23,7 +24,7 @@ export const RunsInChip: FC<RunsInChipProps> = ({ choices, vm, onChange, isDisab
     <MenuTrigger>
       <Button
         className="filter-chip where-chip"
-        aria-label={`Runs in: ${label}`}
+        aria-label={`${VM_WORDS.runsIn}: ${label}`}
         isDisabled={isDisabled}
       >
         <Icon size={15} aria-hidden="true" />
@@ -31,13 +32,13 @@ export const RunsInChip: FC<RunsInChipProps> = ({ choices, vm, onChange, isDisab
         <ChevronDown size={14} className="where-chevron" aria-hidden="true" />
       </Button>
       <ResponsivePopover
-        title="Runs in"
+        title={VM_WORDS.runsIn}
         className="run-actions-popover where-popover"
         placement="top start"
       >
         <Menu
           className="run-actions-menu where-menu"
-          aria-label="Runs in"
+          aria-label={VM_WORDS.runsIn}
           selectionMode="single"
           disallowEmptySelection
           selectedKeys={[vm ?? HOST]}

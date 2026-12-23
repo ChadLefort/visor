@@ -15,9 +15,9 @@ public enum StartRuntime: Hashable, Sendable, CaseIterable {
 
   var id: String { chosen?.rawValue ?? Self.projectDefault }
 
-  private var words: RuntimeWords? { Contract.shared.startRuntimes[id] }
+  private var projectWords: RuntimeWords? { Contract.shared.startRuntimes[Self.projectDefault] }
 
-  public var title: String { words?.label ?? id }
-  public var detail: String { words?.description ?? "" }
+  public var title: String { chosen?.title ?? projectWords?.label ?? "" }
+  public var detail: String { chosen?.detail ?? projectWords?.description ?? "" }
   public var symbol: String { chosen?.symbol ?? "folder" }
 }

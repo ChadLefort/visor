@@ -31,6 +31,8 @@ struct ConversationRow: View {
 
       Spacer(minLength: 0)
 
+      VmMark(vm: item.vm)
+
       if let trailing {
         Text(trailing).font(.subheadline).foregroundStyle(Palette.dim)
       }

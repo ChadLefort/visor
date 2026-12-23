@@ -202,6 +202,7 @@ import {
   CLI_PROBLEMS,
   CLI_SOURCES,
 } from '@visor/shared/cli/cli-capabilities';
+import type { CliCapability } from '@visor/shared/cli/cli-capabilities';
 import { PROXY_DASHBOARD_HOST } from '@visor/shared/cli/managed-services';
 import { COMMENT_HINTS, COMMENT_ID_LINE } from '@visor/shared/code/comment-ids';
 import { EDITOR_LAUNCH_TIMEOUT_MS, EDITORS, SSH_HOST } from '@visor/shared/code/editor';
@@ -543,7 +544,11 @@ import {
 import { MCP_TOOL_NAME, TOOL_CATALOG } from '@visor/shared/tools/tool-catalog';
 import type { ToolMetadata } from '@visor/shared/tools/tool-catalog';
 import { PROMPT_KEYS, PROMPT_MODES } from '@visor/shared/vim/prompt-vim';
+import { inVm } from '@visor/shared/vms/in-vm';
+import { NOT_IN_VM, VM_PROVIDER } from '@visor/shared/vms/vm-models';
 import { VM_ACTIONS, VmNetworkSchema } from '@visor/shared/vms/vm-protocol';
+import { VM_SETUP_WORDS } from '@visor/shared/vms/vm-setup';
+import { VM_WORDS } from '@visor/shared/vms/vm-words';
 import {
   ADD_RUN,
   CRON_THINKING_LEVEL,
@@ -1610,6 +1615,15 @@ export const iosContract = () =>
       vmNetworks: VmNetworkSchema.options,
       vmActions: [...VM_ACTIONS],
       startRuntimes: START_RUNTIME_WORDS,
+      vms: {
+        words: VM_WORDS,
+        setup: VM_SETUP_WORDS,
+        provider: VM_PROVIDER,
+        otherModels: NOT_IN_VM,
+        filesIn: inVm('/'),
+        capability: 'vm-copies' satisfies CliCapability,
+        stoppedCode: 'vm-stopped' satisfies ErrorCode,
+      },
       workflowModes: SETTINGS.workflowDefaultMode.schema.options,
       shippedWorkflows: shippedWorkflows(),
       ...planningContract(),

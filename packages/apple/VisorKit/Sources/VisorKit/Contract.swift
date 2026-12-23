@@ -97,6 +97,7 @@ struct Contract: Decodable, Sendable {
   let vmNetworks: [String]
   let vmActions: [String]
   let startRuntimes: [String: RuntimeWords]
+  let vms: VmRules
   let ticketKinds: [String: TicketKindRules]
   let chatFilters: [ConversationFilters.Group]
   let workFilters: [ConversationFilters.Group]

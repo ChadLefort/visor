@@ -340,6 +340,7 @@
     "./vms/vm-models": "./src/vms/vm-models.ts",
     "./vms/vm-protocol": "./src/vms/vm-protocol.ts",
     "./vms/vm-setup": "./src/vms/vm-setup.ts",
+    "./vms/vm-words": "./src/vms/vm-words.ts",
     "./wire": "./src/wire.ts",
     "./workflow/held-start": "./src/workflow/held-start.ts",
     "./workflow/orchestration": "./src/workflow/orchestration.ts",

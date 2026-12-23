@@ -56,6 +56,8 @@ struct MacCronEditor: View {
     return CGSize(width: min(max(room.width - 160, 980), 1280), height: min(max(room.height - 100, 640), 1120))
   }
 
+  private var inVm: Bool { draft.runsInVm(among: app.dashboard?.projects) }
+
   private var hasContext: Bool { draft.context != nil }
 
   private var title: String {
@@ -81,7 +83,7 @@ struct MacCronEditor: View {
         scriptFields
         MacModelField(
           model: $draft.model, fast: $draft.fast, purpose: "For this cron", chosen: "Each run starts on this model.",
-          fallback: "Runs use your default model."
+          fallback: inVm ? VmWords.shared.cron.model : "Runs use your default model.", inVm: inVm
         )
         .disabled(saving)
       }

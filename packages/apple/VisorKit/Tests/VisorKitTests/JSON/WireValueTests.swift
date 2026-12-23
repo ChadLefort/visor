@@ -48,6 +48,8 @@ import Testing
   #expect(try read([ProviderUsage.ErrorReason].self, #"["quota"]"#) == [.unknown("quota")])
   #expect(try read([InstructionsFile.State].self, #"["locked"]"#) == [.unknown])
   #expect(try read([Connection.State].self, #"["paused"]"#) == [.unknown])
+  #expect(try read([VmState].self, #"["stopped","moving"]"#) == [.stopped, .step("moving")])
+  #expect(VmState(rawValue: "moving")?.words == nil)
   #expect(try read([PairingSide.State].self, #"["paused"]"#) == [.failed])
 }
 

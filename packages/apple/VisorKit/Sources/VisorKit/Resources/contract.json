@@ -11251,6 +11251,63 @@
       "description": "A Linux VM with its own packages"
     }
   },
+  "vms": {
+    "words": {
+      "runsIn": "Runs in",
+      "named": "{name} VM",
+      "own": {
+        "label": "Its own VM",
+        "description": "Made along with its worktree"
+      },
+      "copy": "Works on its own copy of the code",
+      "mounted": "Works on your files in {folder}",
+      "runtimeFailed": "Couldn't change where it runs",
+      "stopped": "This chat’s VM is stopped. Start it to carry on here.",
+      "start": "Start the VM",
+      "starting": "Starting the VM…",
+      "startFailed": "Couldn't start the VM",
+      "removeChat": "Remove this chat",
+      "commitsStay": "Commits stay in the VM",
+      "bringBack": "Bring commits back",
+      "bringingBack": "Bringing commits back...",
+      "bringBackFailed": "Couldn't bring the commits back",
+      "project": "Where new chats in this project run. A new VM is made with the first one, and works on its own copy of the code.",
+      "delete": {
+        "action": "Delete VM",
+        "pending": "Deleting...",
+        "title": "Delete {label}?",
+        "chats": "This deletes the VM {name}, every chat inside it and their messages, archived chats too.",
+        "listed": "Chats that go now: {chats}.",
+        "shared": "This VM’s folder, {folder}, is shared with other projects: {projects}. They lose the VM too.",
+        "copy": "The project’s files on this computer stay.",
+        "mounted": "Files in its folder stay. Crons and worktrees that use this VM can’t run commands until you pick another.",
+        "done": "Deleted {label}"
+      },
+      "cron": {
+        "label": "Run in a VM",
+        "note": "Runs in a VM",
+        "install": "Install devvm from devvm.dev to run this cron in a VM.",
+        "update": "Update your Visor CLI to run this cron in a VM. The one in use can't make VMs.",
+        "project": "Each run works in the project's VM, which Visor makes if there isn't one. It has only the logins you've given devvm.",
+        "shared": "Each run works in a VM that crons without a project share. It has only the logins you've given devvm.",
+        "model": "Runs use your default model if it’s one of Claude Code’s, and Claude Code’s own default if not."
+      }
+    },
+    "setup": {
+      "making": "Making a VM. This takes a minute or two, or up to 20 minutes the first time, while devvm builds its image.",
+      "packages": "Installing the project’s packages in the VM.",
+      "services": "Starting the project’s databases and other services in the VM.",
+      "data": "Filling the project’s database. This happens once for each VM.",
+      "getting": "Getting Visor’s copy for VMs. This happens once for each version of Visor.",
+      "installing": "Copying Visor into the VM. This happens once, and again after Visor updates.",
+      "starting": "Connecting to the VM."
+    },
+    "provider": "claude-code",
+    "otherModels": "VMs run only Claude Code’s models",
+    "filesIn": "/in-vm/",
+    "capability": "vm-copies",
+    "stoppedCode": "vm-stopped"
+  },
   "workflowModes": [
     "manual",
     "auto"

@@ -1,0 +1,170 @@
+import Foundation
+import Testing
+
+@testable import VisorKit
+
+private struct RunsInCases: Decodable {
+  struct Place: Decodable {
+    let repository: String?
+    let workspaceRuntime: String?
+    let vm: String?
+
+    func ticket() throws -> Ticket {
+      try demoTicket([
+        "repository": repository ?? NSNull(), "workspaceRuntime": workspaceRuntime ?? NSNull(), "vm": vm ?? NSNull(),
+      ])
+    }
+  }
+
+  struct Label: Decodable {
+    let ticket: Place
+    let label: String
+  }
+
+  struct Choices: Decodable {
+    struct Known: Decodable {
+      let folder: String
+      let clone: Bool
+    }
+
+    let ticket: Place
+    let vms: [Known]
+    let ids: [String]
+    let picked: String
+  }
+
+  struct Pick: Decodable {
+    let usual: String?
+    let offered: [String?]
+    let picked: RunsIn.Pick?
+    let runsIn: String?
+
+    private enum CodingKeys: String, CodingKey { case usual, offered, picked, runsIn }
+
+    init(from decoder: any Decoder) throws {
+      let container = try decoder.container(keyedBy: CodingKeys.self)
+
+      usual = try container.decodeIfPresent(String.self, forKey: .usual)
+      offered = try container.decode([String?].self, forKey: .offered)
+      picked =
+        container.contains(.picked) ? RunsIn.Pick(try container.decodeIfPresent(String.self, forKey: .picked)) : nil
+      runsIn = try container.decodeIfPresent(String.self, forKey: .runsIn)
+    }
+  }
+
+  let labels: [Label]
+  let choices: [Choices]
+  let picks: [Pick]
+}
+
+private let runsInCases = "packages/shared/src/vms/runs-in.fixtures.json"
+
+private func body(_ value: some Encodable) throws -> [String: JSONValue] {
+  try JSONDecoder().decode([String: JSONValue].self, from: JSONEncoder().encode(value))
+}
+
+private func vm(_ folder: String, clone: Bool = false) -> Vm {
+  Vm(name: "site-1", folder: folder, running: true, clone: clone, network: "internet", image: "devvm")
+}
+
+@Test func aChatSaysWhereItRunsAsTheWebDoes() throws {
+  for item in try sharedFixture(runsInCases, as: RunsInCases.self).labels {
+    #expect(try item.ticket.ticket().runsInLabel == item.label)
+  }
+}
+
+@Test func aTicketPicksFromTheSameListAsTheWeb() throws {
+  for item in try sharedFixture(runsInCases, as: RunsInCases.self).choices {
+    let ticket = try item.ticket.ticket()
+
+    #expect(ticket.runsInChoices(among: item.vms.map { vm($0.folder, clone: $0.clone) }).map(\.id) == item.ids)
+    #expect(ticket.runsInId == item.picked)
+  }
+}
+
+@Test func aPathInAVmReadsAsTheVmHasIt() {
+  #expect(RunsIn.shown("/in-vm/work/site") == "/work/site")
+  #expect(RunsIn.shown("/work/site") == "/work/site")
+  #expect(FileReference.resolve("/work/site/src/a.ts", in: "/in-vm/work/site", paths: ["src/a.ts"])?.file == "src/a.ts")
+}
+
+@Test func aPickedVmStaysPickedAcrossPlaces() throws {
+  for item in try sharedFixture(runsInCases, as: RunsInCases.self).picks {
+    let answer = RunsIn(vm: item.usual, choices: item.offered.map { RunsIn.Choice(vm: $0, label: $0 ?? "") })
+
+    #expect(answer.resolved(item.picked) == item.runsIn)
+  }
+}
+
+@Test func aNewChatSendsItsVmOnlyOncePicked() throws {
+  var chat = NewChat(content: "Look at the turret")
+
+  #expect(try body(chat)["vm"] == nil)
+
+  chat.vm = .vm("new")
+  #expect(try body(chat)["vm"] == .string("new"))
+
+  chat.vm = .computer
+  #expect(try body(chat)["vm"] == .null)
+}
+
+@Test func aVmStateThisAppDoesNotKnowIsAStepWithoutWords() throws {
+  let states = try JSONDecoder().decode([VmState].self, from: Data(#"["stopped","installing","polishing"]"#.utf8))
+
+  #expect(states == [.stopped, .step("installing"), .step("polishing")])
+  #expect(states.map { $0.words != nil } == [false, true, false])
+}
+
+@Test func aChatBeingSetUpReadsItsMessageAndError() throws {
+  let ticket = try demoTicket(["starting": ["message": "Fix the lift", "error": "No room"], "vmState": "making"])
+
+  #expect(ticket.starting == Ticket.Starting(message: "Fix the lift", error: "No room"))
+  #expect(ticket.vmState?.words != nil)
+}
+
+@Test func aStoppedVmIsNotAskedAgain() {
+  let stopped = VisorError(status: 503, message: "This chat’s VM is stopped.", code: "vm-stopped")
+
+  #expect(stopped.vmStopped && stopped.refused)
+  #expect(!VisorError(status: 503, message: "Busy").refused)
+}
+
+@Test func onlyClaudeCodeModelsRunInAVm() {
+  #expect(VmModels.refuses("openai-codex", inVm: true))
+  #expect(!VmModels.refuses("openai-codex", inVm: false))
+  #expect(!VmModels.refuses("claude-code", inVm: true))
+  #expect(!VmModels.refuses(nil, inVm: true))
+}
+
+@Test func aSavedVmStaysInTheListWhenItIsNoLongerOffered() {
+  #expect(RunsIn(vm: nil, choices: []).choices(with: nil).isEmpty)
+  #expect(RunsIn(vm: nil, choices: []).choices(with: "/work/site").map(\.vm) == [nil, "/work/site"])
+}
+
+@Test func deletingAVmSaysWhatGoesWithIt() {
+  let site = Project(path: "/work/site", name: "site", vm: "/work")
+  let shared = VmDeletion(of: vm("/work"), for: site, in: nil)
+  let copy = VmDeletion(of: vm("/work/site", clone: true), for: site, in: nil)
+
+  #expect(shared.title == "Delete work VM?")
+  #expect(shared.lines.count == 2 && shared.lines[0].contains("site-1"))
+  #expect(shared.lines.last != copy.lines.last)
+}
+
+@Test func aCronFollowsItsProjectUntilTheSwitchIsUsed() throws {
+  let projects = [Project(path: "/work/site", name: "site", vm: "/work/site")]
+  var draft = CronDraft(nil)
+
+  #expect(!draft.runsInVm(among: projects))
+  draft.project = "/work/site"
+  #expect(draft.runsInVm(among: projects))
+  draft.inVm = false
+  #expect(!draft.runsInVm(among: projects))
+
+  let tools = { (json: String) in try JSONDecoder().decode(VmTools.self, from: Data(json.utf8)) }
+
+  #expect(draft.vmNote(runsInVm: false, tools: try tools(#"{"cli":["vm-copies"],"vm":true}"#)) == nil)
+  #expect(draft.vmNote(runsInVm: true, tools: nil) == VmWords.shared.cron.project)
+  #expect(try tools(#"{"cli":["vm-copies"],"vm":false}"#).missing == VmWords.shared.cron.install)
+  #expect(try tools(#"{"cli":[],"vm":false}"#).missing == VmWords.shared.cron.update)
+}

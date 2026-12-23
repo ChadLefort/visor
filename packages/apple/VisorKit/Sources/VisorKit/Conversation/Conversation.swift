@@ -480,6 +480,12 @@ public struct ResponseActivity: Decodable, Sendable, Hashable {
   public let id: String
   public let since: String?
   public let retryAt: String?
+
+  public init(id: String, since: String?) {
+    self.id = id
+    self.since = since
+    retryAt = nil
+  }
 }
 
 public struct ConversationSnapshot: Decodable, Sendable, Hashable {

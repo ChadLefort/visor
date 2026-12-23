@@ -6,7 +6,7 @@ struct RuntimeChoice: View {
 
   var body: some View {
     Menu {
-      Picker("Workspace runtime", selection: $runtime) {
+      Picker(VmWords.shared.runsIn, selection: $runtime) {
         ForEach(StartRuntime.allCases, id: \.self) { choice in
           Label(choice.title, systemImage: choice.symbol).tag(choice)
         }

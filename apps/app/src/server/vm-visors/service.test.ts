@@ -31,8 +31,9 @@ import {
   GUEST_SUBAGENTS_PATH,
 } from './guest-route';
 import { vmChatsInBody, vmCode } from './middleware';
-import { cronsVmPath, vmPasswordPath } from './paths';
+import { cronsVmPath, vmPasswordPath, vmStartsPath } from './paths';
 import { createVmVisors } from './service';
+import type { VmVisors } from './service';
 
 const PROJECT = '/work/shop';
 const WORKTREE = '/work/shop.worktrees/PROJ-1';
@@ -57,6 +58,7 @@ const limits = {
 const limitsHere = { ...limits, stale: true };
 
 const roots: string[] = [];
+const profiles = new WeakMap<VmVisors, string>();
 
 afterEach(async () => {
   await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
@@ -132,7 +134,7 @@ const setup = async (answer: Answer = () => undefined, worktree = WORKTREE) => {
     },
   };
 
-  const open = () =>
+  const openVisors = () =>
     createVmVisors({
       profile,
       changed: () => {},
@@ -249,6 +251,14 @@ const setup = async (answer: Answer = () => undefined, worktree = WORKTREE) => {
       publish: async (vm, { min, max }) => published.push(`${vm} ${min}-${max}`),
     });
 
+  const open = () => {
+    const opened = openVisors();
+
+    profiles.set(opened, profile);
+
+    return opened;
+  };
+
   const visors = open();
   let latest = visors;
 
@@ -324,18 +334,20 @@ const chatSent = (sent: { path: string; body: unknown }[]) =>
     sent.findLast(({ path }) => path === GUEST_CHATS_PATH)?.body,
   ).chat;
 
-type Visors = Awaited<ReturnType<typeof setup>>['visors'];
-
-const listedAs = async (visors: Visors, key: string) =>
+const listedAs = async (visors: VmVisors, key: string) =>
   (await visors.listed()).open.find((each) => each.key === key);
 
-const begin = async (visors: Visors, input: Parameters<Visors['start']>[0], key = KEY) => {
+const begin = async (visors: VmVisors, input: Parameters<VmVisors['start']>[0], key = KEY) => {
   await visors.start(input, { owner: OWNER, key });
 
-  await eventually(async () => {
-    const starting = (await listedAs(visors, key))?.starting;
+  const starts = Bun.file(vmStartsPath(profiles.get(visors) ?? ''));
 
-    return !starting || starting.error !== undefined;
+  // oxlint-disable-next-line visor/comments -- the dashboard lists a chat before the rest of its start is over
+  // Waits for the start itself, as links and saves go on after the chat is listed.
+  await eventually(async () => {
+    const start = (await starts.exists()) ? (await starts.json())[key] : undefined;
+
+    return !start || start.error !== undefined;
   });
 
   const listed = await listedAs(visors, key);
@@ -664,6 +676,7 @@ it('opens a VM’s dev servers here when they start or change, and not for any o
   await lists([served(3962, 'Restarted')]);
   await eventually(async () => (await visors.listed()).open[0]?.summary === 'Restarted');
 
+  await eventually(() => published.length > 1);
   expect(published).toEqual([`${PROJECT} 3960-3999`, `${PROJECT} 3960-3999`]);
 });
 

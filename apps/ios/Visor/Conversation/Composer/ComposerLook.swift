@@ -62,12 +62,12 @@ extension View {
   func clipActions(markUp: (() -> Void)? = nil, remove: @escaping () -> Void) -> some View { self }
 
   func modelPopover(
-    isPresented: Binding<Bool>, current: ModelOption?, thinking: ThinkingLevel, fast: Bool? = nil,
+    isPresented: Binding<Bool>, current: ModelOption?, thinking: ThinkingLevel, fast: Bool? = nil, inVm: Bool,
     pick: @escaping (ModelOption) -> Void, pickThinking: @escaping (ThinkingLevel) -> Void,
     pickFast: @escaping (Bool) -> Void = { _ in }
   ) -> some View {
     sheet(isPresented: isPresented) {
-      ModelPickerSheet(current: current, thinking: thinking, fast: fast) {
+      ModelPickerSheet(current: current, thinking: thinking, fast: fast, inVm: inVm) {
         pick($0)
       } pickThinking: {
         pickThinking($0)

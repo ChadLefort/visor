@@ -32,7 +32,7 @@ struct MacCronSchedulePanel: View {
           discordField(nil)
         }
 
-        toggleRow("Run in a VM", isOn: Binding(get: { inVm }, set: { draft.inVm = $0 }))
+        vmField
 
         toggleRow("Keep finished runs visible", isOn: $draft.keepFinishedRuns)
 
@@ -59,8 +59,22 @@ struct MacCronSchedulePanel: View {
     }
   }
 
-  private var inVm: Bool {
-    draft.inVm ?? app.dashboard?.projects?.contains { $0.path == draft.project && $0.vm != nil } ?? false
+  private var vmField: some View {
+    let tools = app.queries[VmsService.tools]
+    let inVm = draft.runsInVm(among: app.dashboard?.projects)
+
+    return VStack(alignment: .leading, spacing: Space.xxs) {
+      toggleRow(VmWords.shared.cron.label, isOn: Binding(get: { inVm }, set: { draft.inVm = $0 }))
+        .disabled(tools.value?.missing != nil && !inVm)
+
+      if let note = draft.vmNote(runsInVm: inVm, tools: tools.value) {
+        Text(note)
+          .font(.system(size: 12))
+          .foregroundStyle(Palette.muted)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+    }
+    .task { await tools.load() }
   }
 
   private var scheduleFields: some View {

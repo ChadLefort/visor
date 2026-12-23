@@ -150,13 +150,14 @@ extension AgentStatus.Context {
 
 extension View {
   func modelPopover(
-    isPresented: Binding<Bool>, current: ModelOption?, thinking: ThinkingLevel, fast: Bool? = nil,
+    isPresented: Binding<Bool>, current: ModelOption?, thinking: ThinkingLevel, fast: Bool? = nil, inVm: Bool,
     pick: @escaping (ModelOption) -> Void, pickThinking: @escaping (ThinkingLevel) -> Void,
     pickFast: @escaping (Bool) -> Void = { _ in }
   ) -> some View {
     chipPopover(isPresented: isPresented) {
       ModelPopover(
         current: current,
+        inVm: inVm,
         pick: {
           pick($0)
           isPresented.wrappedValue = false

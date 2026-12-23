@@ -21,7 +21,7 @@ struct ConversationHeader: View {
   @ViewBuilder private var row: some View {
     if let ticket = model.ticket {
       let hasLinks =
-        ticket.runsInVm || !ticket.pulls.isEmpty || !ticket.chatTickets.isEmpty || hasPlanning
+        ticket.vmFolder != nil || !ticket.pulls.isEmpty || !ticket.chatTickets.isEmpty || hasPlanning
         || (!ticket.isChat && (external?.jira.available != nil || ticket.source == "jira"))
       let hasStages = ticket.kind.hasStages
 

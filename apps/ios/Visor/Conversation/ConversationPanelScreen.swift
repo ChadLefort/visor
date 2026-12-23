@@ -55,14 +55,7 @@ struct ConversationPanelScreen: View {
     }
     .pinnedBar(.top, inset: false) {
       VStack(spacing: 0) {
-        if tab == .changes, model.instance == nil, let vm = cloneVm {
-          PhoneVmFetchRow(vm: vm, git: git, client: model.client)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 8)
-            .background(Palette.panel, in: .rect(cornerRadius: 16))
-            .padding(.horizontal, 16)
-            .padding(.bottom, 6)
-        }
+        if tab == .changes { ChatCommitsBar(model: model, git: git).padding(.horizontal, 16) }
 
         if let operation = git.status.value?.operation {
           GitOperationBanner(git: git, operation: operation, client: model.client)
@@ -123,17 +116,6 @@ struct ConversationPanelScreen: View {
     .task {
       if coding { await git.refresh(model.client.map { app.queries(for: $0) }) }
     }
-    .task(id: model.ticket?.vmFolder) {
-      if model.instance == nil, model.ticket?.vmFolder != nil {
-        await app.queries[VmsService.list].load()
-      }
-    }
-  }
-
-  private var cloneVm: Vm? {
-    guard let folder = model.ticket?.vmFolder else { return nil }
-
-    return app.queries[VmsService.list].value?.first { $0.folder == folder && $0.clone }
   }
 
   private func compareWithWorkingTree(_ row: GitGraphRow) {

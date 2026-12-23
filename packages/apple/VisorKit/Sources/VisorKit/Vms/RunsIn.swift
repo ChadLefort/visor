@@ -1,0 +1,78 @@
+public struct RunsIn: Decodable, Sendable, Hashable {
+  public struct Choice: Decodable, Sendable, Hashable, Identifiable {
+    public let vm: String?
+    public let label: String
+    public let description: String?
+
+    public init(vm: String?, label: String, description: String? = nil) {
+      self.vm = vm
+      self.label = label
+      self.description = description
+    }
+
+    public var id: String { vm ?? "host" }
+    public var symbol: String { (vm == nil ? WorkspaceRuntime.host : .vm).symbol }
+  }
+
+  public enum Pick: Encodable, Sendable, Hashable {
+    case computer
+    case vm(String)
+
+    public init(_ vm: String?) { self = vm.map(Self.vm) ?? .computer }
+
+    public var vm: String? {
+      if case .vm(let folder) = self { folder } else { nil }
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+      var container = encoder.singleValueContainer()
+
+      if let vm { try container.encode(vm) } else { try container.encodeNil() }
+    }
+  }
+
+  public let vm: String?
+  public let choices: [Choice]
+
+  public init(vm: String?, choices: [Choice]) {
+    self.vm = vm
+    self.choices = choices
+  }
+
+  public func resolved(_ picked: Pick?) -> String? {
+    guard let picked, !choices.isEmpty else { return vm }
+
+    return picked == .computer || choices.contains { $0.vm == picked.vm } ? picked.vm : choices.last?.vm
+  }
+
+  public func choices(with saved: String?) -> [Choice] {
+    guard let saved, !choices.contains(where: { $0.vm == saved }) else { return choices }
+
+    let computer = Choice(vm: nil, label: Self.label(nil))
+
+    return (choices.isEmpty ? [computer] : choices) + [Choice(vm: saved, label: Self.label(saved), description: saved)]
+  }
+
+  static func shown(_ path: String) -> String {
+    let prefix = Contract.shared.vms.filesIn
+
+    return path.hasPrefix(prefix) ? "/" + path.dropFirst(prefix.count) : path
+  }
+
+  public static func label(_ vm: String?) -> String {
+    vm.map { VmWords.shared.named.replacing("{name}", with: ProjectGroups.repositoryName($0)) }
+      ?? WorkspaceRuntime.host.title
+  }
+}
+
+extension VmsService {
+  public static func runsIn(folder: String, place: NewChatPlace, usual: String?) -> Query<RunsIn> {
+    let query =
+      [(key: "folder", value: folder), (key: "mode", value: place.mode.rawValue)]
+      + (place.worktree.map { [(key: "worktree", value: $0)] } ?? [])
+
+    return .get(
+      root.appending("runs-in", folder, place.mode.rawValue, place.worktree ?? "", usual ?? ""),
+      VisorClient.path("/api/chats/runs-in", query), fresh: Contract.shared.queryTiming.servers.fresh)
+  }
+}

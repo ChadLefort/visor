@@ -3,8 +3,8 @@ import Testing
 
 @testable import VisorKit
 
-private func sent(_ edit: ProjectEdit) throws -> [String: String] {
-  try JSONDecoder().decode([String: String].self, from: JSONEncoder().encode(edit))
+private func sent(_ edit: ProjectEdit) throws -> [String: String?] {
+  try JSONDecoder().decode([String: String?].self, from: JSONEncoder().encode(edit))
 }
 
 @Test func anEditKeepsTheWorktreeDirectoryAndWorkflowItDoesNotShow() throws {
@@ -21,7 +21,7 @@ private func sent(_ edit: ProjectEdit) throws -> [String: String] {
   #expect(
     try sent(edit) == [
       "path": "/work/visor", "name": "Visor app", "color": "teal", "icon": "code", "worktreeFolder": "/work/trees",
-      "workflow": "ship",
+      "workflow": "ship", "vm": nil,
     ])
 }
 
@@ -32,7 +32,10 @@ private func sent(_ edit: ProjectEdit) throws -> [String: String] {
 
   edit.color = "blue"
   #expect(edit.isReady)
-  #expect(try sent(edit) == ["path": "/work/site", "name": "site", "color": "blue", "icon": "auto"])
+  #expect(try sent(edit) == ["path": "/work/site", "name": "site", "color": "blue", "icon": "auto", "vm": nil])
+
+  edit.vm = "/work/site"
+  #expect(try sent(edit)["vm"] == "/work/site")
 
   edit.name = "   "
   #expect(!edit.isReady)

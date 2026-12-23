@@ -3,6 +3,7 @@ import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import type { VmSetupStep } from '@visor/shared/vms/vm-protocol';
 import { VM_SETUP_WORDS } from '@visor/shared/vms/vm-setup';
+import { VM_WORDS } from '@visor/shared/vms/vm-words';
 import { ApiError, errorText } from '@visor/ui/api';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { Server } from 'lucide-react';
@@ -29,13 +30,13 @@ const StoppedVm: FC<StoppedVmProps> = ({ chatKey, onStarted }) => {
     <div className="notice" role="status">
       <Server size={15} aria-hidden="true" />
       <p>
-        This chat’s VM is stopped. Start it to carry on here.{' '}
+        {VM_WORDS.stopped}{' '}
         <Button
           className="text-button"
           isDisabled={start.isPending}
           onPress={() => start.mutate(undefined, { onSuccess: onStarted })}
         >
-          {start.isPending ? 'Starting the VM…' : 'Start the VM'}
+          {start.isPending ? VM_WORDS.starting : VM_WORDS.start}
         </Button>
       </p>
     </div>

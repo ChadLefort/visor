@@ -1,47 +1,6 @@
 import SwiftUI
 import VisorKit
 
-struct PhoneVmChip: View {
-  @Environment(AppModel.self) private var app
-  let folder: String
-  @State private var open = false
-
-  private var vms: Cached<[Vm]> { app.queries[VmsService.list] }
-  private var vm: Vm? { vms.value?.first { $0.folder == folder } }
-
-  private var name: String {
-    vm?.name ?? folder.split(separator: "/").last.map(String.init) ?? "VM"
-  }
-
-  private var running: Bool { vm?.running ?? false }
-
-  var body: some View {
-    Button {
-      open = true
-    } label: {
-      HStack(spacing: 6) {
-        Image(systemName: "server.rack")
-          .font(.caption.weight(.medium))
-          .foregroundStyle(Palette.muted)
-        Text(name)
-          .font(.mono(12, weight: .medium))
-          .foregroundStyle(Palette.text)
-          .lineLimit(1)
-        Circle()
-          .fill(running ? Palette.green : Palette.dim)
-          .frame(width: 7, height: 7)
-      }
-      .padding(.horizontal, 10)
-      .padding(.vertical, 6)
-      .controlGlass(in: .capsule)
-    }
-    .buttonStyle(.plain)
-    .accessibilityLabel("\(name), \(running ? "running" : "stopped")")
-    .sheet(isPresented: $open) { PhoneVmSheet(folder: folder) }
-    .task(id: folder) { await vms.load() }
-  }
-}
-
 struct PhoneVmSheet: View {
   @Environment(AppModel.self) private var app
   @Environment(\.dismiss) private var dismiss

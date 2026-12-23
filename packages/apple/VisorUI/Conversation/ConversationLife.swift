@@ -6,7 +6,9 @@ struct ConversationReplies<Composer: View>: View {
   @ViewBuilder let composer: Composer
 
   var body: some View {
-    if let question = model.question {
+    if let ticket = model.ticket, let starting = model.starting {
+      StartingChatBar(model: model, ticket: ticket, starting: starting)
+    } else if let question = model.question {
       QuestionPrompt(
         items: [
           .init(
@@ -28,6 +30,8 @@ struct ConversationReplies<Composer: View>: View {
       }
       .id(request.id)
     } else {
+      ChatVmBar(model: model)
+
       composer
     }
   }
@@ -218,7 +222,7 @@ private struct ConversationFollowed: ViewModifier {
         chat.appear(anew: !appeared)
         appeared = true
       }
-      .onChange(of: app.dashboard == nil, initial: true) { model.learn(from: app) }
+      .background { ChatVmFollower(model: model) }
       .task { await model.start(app, typeSize: typeSize) }
       .onChange(of: app.wakes) { model.reconnect() }
       .task(id: model.client == nil) {

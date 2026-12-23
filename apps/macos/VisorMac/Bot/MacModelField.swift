@@ -8,6 +8,7 @@ struct MacModelField: View {
   let purpose: String
   var chosen: String?
   var fallback: String?
+  var inVm = false
   @State private var picking = false
 
   var body: some View {
@@ -18,7 +19,11 @@ struct MacModelField: View {
         VStack(alignment: .leading, spacing: Space.xs) {
           label("Model")
           picker(option)
-          if let text = model == nil ? fallback : chosen { note(text) }
+          if VmModels.refuses(model?.provider, inVm: inVm) {
+            Text(VmModels.refusal).font(.system(size: 12.5)).foregroundStyle(Palette.red)
+          } else if let text = model == nil ? fallback : chosen {
+            note(text)
+          }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -68,6 +73,7 @@ struct MacModelField: View {
         purpose: purpose,
         current: option,
         selectedReference: model?.reference,
+        inVm: inVm,
         pick: { choose($0) },
         unset: ModelUnset(name: "Use default model", chosen: model == nil) { model = nil },
         showsManageLink: false
