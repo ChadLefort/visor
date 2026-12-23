@@ -3,15 +3,15 @@ import './dither.css';
 import { useEffect, useRef } from 'react';
 
 import { readColors } from './colors';
-import type { Color } from './colors';
 import { gridAt } from './dither';
 import { shadeAt } from './fields';
 import type { FieldName } from './fields';
 import { keepPainted } from './keep-painted';
+import { blend, ease } from './shapes';
 import { spreadAt } from './spread';
 
-const EDGE = 44;
-const TINT = 0.06;
+const EDGE = 64;
+const TINT = 0.05;
 const CLEAR = 16;
 
 interface Box {
@@ -43,9 +43,6 @@ const clearOf = (boxes: Box[], x: number, y: number) =>
     return Math.min(least, away / CLEAR);
   }, 1);
 
-const mix = (from: Color, to: Color, share: number) =>
-  from.map((channel, index) => channel + ((to[index] ?? 0) - channel) * share);
-
 const paint = (canvas: HTMLCanvasElement, field: FieldName, words: Box[]) => {
   const context = canvas.getContext('2d');
 
@@ -54,25 +51,24 @@ const paint = (canvas: HTMLCanvasElement, field: FieldName, words: Box[]) => {
   const { width, height } = canvas;
   const color = readColors(canvas);
   const [page, hot] = [color('--bg-solid'), color('--hot')];
-  const tint = mix(page, hot, TINT);
   const image = context.createImageData(width, height);
 
   for (let y = 0; y < height; y++) {
-    const inside = Math.min(1, y / EDGE, (height - 1 - y) / EDGE);
+    const inside = ease(Math.min(1, y / EDGE, (height - 1 - y) / EDGE));
 
     for (let x = 0; x < width; x++) {
-      if (inside <= gridAt(x, y)) continue;
-
       const { light, strength } = shadeAt(field, x / width, y / height);
-      const clear = inside * clearOf(words, x, y);
-      const lit = light * clear > spreadAt(x, y);
-      const dot = lit ? mix(page, hot, TINT + strength * clear) : tint;
-
+      const spread = spreadAt(x, y);
+      const clear = light > spread ? inside * clearOf(words, x, y) : 0;
+      const share = TINT * inside + (light * clear > spread ? strength * clear : 0);
       const at = (y * width + x) * 4;
 
-      image.data[at] = dot[0] ?? 0;
-      image.data[at + 1] = dot[1] ?? 0;
-      image.data[at + 2] = dot[2] ?? 0;
+      for (let channel = 0; channel < 3; channel++) {
+        const from = page[channel] ?? 0;
+
+        image.data[at + channel] = Math.floor(blend(from, hot[channel] ?? 0, share) + gridAt(x, y));
+      }
+
       image.data[at + 3] = 255;
     }
   }

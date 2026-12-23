@@ -16,7 +16,7 @@ export const Section = ({
 }: {
   id: string;
   name: string;
-  words: string;
+  words?: string;
   field?: FieldName;
   className?: string;
   ref?: Ref<HTMLElement>;
@@ -26,7 +26,7 @@ export const Section = ({
     {field && <Backdrop field={field} />}
     <div className="part-head">
       <h2 id={`${id}-title`}>{name}</h2>
-      <p data-words>{words}</p>
+      {words && <p data-words>{words}</p>}
     </div>
     <div className="part-scene">{children}</div>
   </section>

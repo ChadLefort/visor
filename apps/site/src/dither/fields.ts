@@ -30,5 +30,5 @@ export const shadeAt = (field: FieldName, across: number, down: number) => {
     near = Math.max(near, 1 - Math.hypot((across - left) / wide, (down - top) / tall));
   }
 
-  return { light: 0.012 + near ** 1.5 * 0.1, strength: 0.2 + near * 0.36 };
+  return { light: 0.006 + near ** 1.5 * 0.05, strength: 0.14 + near * 0.26 };
 };

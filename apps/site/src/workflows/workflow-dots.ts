@@ -95,7 +95,7 @@ const haloIn = (x: number, y: number, riders: Rider[], asking: boolean): Dot | u
 
     if (asking && r > 1.14 && r < 1.27) return { light: 0.6, ink: 'warning' };
 
-    if (r < 1.5) return { light: clamp(1.5 - r) * 0.5, ink: asking ? 'warning' : 'hot' };
+    if (r < 1.4) return { light: clamp(1.4 - r) * 0.5, ink: asking ? 'warning' : 'hot' };
   }
 
   return undefined;

@@ -73,9 +73,9 @@ export const WORKFLOWS: readonly Workflow[] = [
     ],
   },
   {
-    id: 'security',
-    name: 'Security',
-    caption: 'Your own stages, with a council where it counts',
+    id: 'custom',
+    name: 'Custom',
+    caption: 'Your own stages, in your own words',
     stages: [
       { ...RESEARCH, told: 'Find what the change exposes and to whom.' },
       { name: 'Implement', told: 'Follow the team-style skill for the code you touch.' },
