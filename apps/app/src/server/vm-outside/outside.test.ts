@@ -20,19 +20,22 @@ import { context } from '~/server/orchestration/peer-runs.fixture';
 import type { Application } from '~/server/runtime/application';
 import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
+import { defaultSettings } from '~/server/settings/settings';
+import { createMemorySettings } from '~/server/settings/settings.fixture';
 import { AsksSchema } from '~/server/vm-runs/asks';
 
 import { createOutside } from './outside';
-import { placeOf, placesForVms } from './places';
-import { createOutsideRecords, MOST_GOING, TOO_DEEP } from './records';
+import { createAllowedPlaces, placeOf } from './places';
+import { createOutsideRecords, TOO_DEEP } from './records';
 import { TURN_ON } from './route-in-vm';
-import { MOST_SENDS } from './sends';
 
 const VM = '/work/site';
 const NEXT = '/work/api';
 const CRONS = '/profile/vms/crons';
 const MAC = 'https://visor-mac.example.test';
 const REPOSITORY = 'github.com/acme/site';
+const MOST_SENDS = 20;
+const MOST_GOING = 1000;
 
 const TICKETS = [
   { key: 'chat-mine', vm: VM },
@@ -79,6 +82,18 @@ const world = async () => {
   const asked: Asked[] = [];
   const state: { on: boolean; reply?: object } = { on: true };
 
+  const allowed = createAllowedPlaces({
+    settings: createMemorySettings({
+      ...defaultSettings(),
+      instanceName: 'Tower',
+      vmsUseInstances: true,
+    }),
+    here: () => here,
+    changed: () => {},
+  });
+
+  await allowed.load();
+
   const outside = createOutside({
     records,
     cronsVm: CRONS,
@@ -88,9 +103,7 @@ const world = async () => {
       linked: false,
       ...(state.on
         ? {
-            forVms: placesForVms({
-              self: 'Tower',
-              here,
+            forVms: allowed.forVms({
               machines: [{ url: MAC, name: 'Mac' }],
               vms: here.map(vmHere),
             }),

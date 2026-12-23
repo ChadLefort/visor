@@ -32,7 +32,7 @@ type Known = {
   vms: readonly LinkMember[];
 };
 
-export const placesForVms = ({ self, here, machines, vms }: Known): Record<string, Place[]> => {
+const placesForVms = ({ self, here, machines, vms }: Known): Record<string, Place[]> => {
   const all = [{ url: OWN_MACHINE, name: self }, ...machines, ...vms];
 
   const without = (own?: string) =>

@@ -40,7 +40,7 @@ const OutsideDoc = defineDoc<OutsideRecord>({
 const KEPT = 300;
 const EXEC_GONE_MS = EXEC_KEEP_MS + EXEC_MINUTES_LIMIT * 60_000;
 
-export const MOST_GOING = 1000;
+const MOST_GOING = 1000;
 
 const TOO_MUCH = `This VM has ${MOST_GOING} pieces of work outside it that haven’t ended, which is the most it can. Stop runs there, or delete the chats in this VM that started them.`;
 const CAME_MS = 24 * 60 * 60_000;

@@ -4,7 +4,7 @@ import { RequestError } from '@visor/shared/responses';
 
 const WINDOW_MS = 10 * 60_000;
 
-export const MOST_SENDS = 20;
+const MOST_SENDS = 20;
 
 const TOO_MANY = `This VM has started ${MOST_SENDS} pieces of work outside it in ten minutes, which is the most it can. Try again in a few minutes.`;
 
