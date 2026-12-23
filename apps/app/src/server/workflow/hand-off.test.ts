@@ -130,6 +130,7 @@ test('a replay of the same hand-off task asks for its chat by the same key, anot
       taskId,
       callId: '',
       snapshot: app.harness.snapshot.bind(app.harness),
+      commit: app.harness.commit.bind(app.harness),
     }) as unknown as ToolExecutionApi;
 
   await run({ prompt: BRIEF }, task('hand-off-1'), BACKGROUND_CONTEXT);
