@@ -20,7 +20,7 @@ struct ConversationTitlePill: View {
   private var titleWidth: CGFloat {
     let room = drawers.window - 1100 - (staged ? 80 : 0) - (todos.isEmpty ? 0 : 80)
 
-    return min(360, max(180, room))
+    return min(360, max(150, room))
   }
 
   private var tip: String {

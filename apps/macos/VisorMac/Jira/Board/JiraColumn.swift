@@ -179,16 +179,19 @@ private struct JiraBoardCard: View {
 }
 
 extension JiraCard.Look {
-  static let desk = JiraCard.Look(
-    spacing: Space.xs, key: .mono(12.5), chip: .mono(12, weight: .medium),
-    summary: .system(size: 16, weight: .medium), summaryLineSpacing: 3.3, summaryTracking: -0.2, keyHeight: 19,
-    detail: .system(size: 12), avatar: 22,
-    unassigned: 15, unassignedSymbol: "person",
-    // oxlint-disable-next-line visor/comments -- Retina displays draw half points as whole pixels
-    // Half a point per cell is whole pixels on Retina.
-    mark: MascotLayer.canvas(showing: 25), markBox: 22,
-    padding: EdgeInsets(top: 13, leading: 13, bottom: 13, trailing: 13),
-    radius: Space.sm,
-    border: Palette.borderSubtle, showsType: false, parentSummary: true, subtasksBesideKey: false, priorityMark: false,
-    outlinesMine: true, checksApproved: true, linkAccent: true)
+  static var desk: JiraCard.Look {
+    JiraCard.Look(
+      spacing: Space.xs, key: .mono(12.5), chip: .mono(12, weight: .medium),
+      summary: .system(size: 16, weight: .medium), summaryLineSpacing: 3.3, summaryTracking: -0.2, keyHeight: 19,
+      detail: .system(size: 12), avatar: 22,
+      unassigned: 15, unassignedSymbol: "person",
+      // oxlint-disable-next-line visor/comments -- Retina displays draw half points as whole pixels
+      // Half a point per cell is whole pixels on Retina.
+      mark: MascotLayer.canvas(showing: 25), markBox: 22,
+      padding: EdgeInsets(top: 13, leading: 13, bottom: 13, trailing: 13),
+      radius: Space.sm,
+      border: Palette.borderSubtle, showsType: false, parentSummary: true, subtasksBesideKey: false,
+      priorityMark: false,
+      outlinesMine: true, checksApproved: true, linkAccent: true)
+  }
 }

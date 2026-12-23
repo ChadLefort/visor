@@ -207,6 +207,11 @@ export const createEvents = (context: EventsContext) => {
       intervalMs: 750,
       // A reply's streaming text shows only in its conversation, so it doesn't wake the dashboard.
       commits: () => app.commits.settled,
+      watch: (changed) =>
+        app.settings.appearance.watch(() => {
+          dashboardReads.clear();
+          changed();
+        }),
       notices: (notify) => {
         const pairings = app.browserExtension.pairings.subscribe(() =>
           notify(VIEW_STREAMS.dashboard.notice, {}),

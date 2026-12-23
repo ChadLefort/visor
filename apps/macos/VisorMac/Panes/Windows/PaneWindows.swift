@@ -52,7 +52,11 @@ final class PaneWindows: NSObject, NSWindowDelegate {
 
   func dock(_ pane: PaneID, splitting side: PaneSide? = nil) {
     Task {
-      guard await dock(pane, to: nil, keys: true) else { return NSSound.beep() }
+      guard await dock(pane, to: nil, keys: true) else {
+        if store.floats(pane) { app.failure = PaneLimits.shared.refusal(to: "dock", beside: store.shown.panes.count) }
+
+        return
+      }
 
       Haptics.levelChange()
 

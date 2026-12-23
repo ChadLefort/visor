@@ -59,7 +59,7 @@ import VisorKit
     static let stack: CGFloat = 8
     static let card = EdgeInsets(top: 8, leading: 10, bottom: 8, trailing: 10)
     static let prompt: CGFloat = 10
-    static let questionRowFill = Palette.panelDark
+    static var questionRowFill: Color { Palette.panelDark }
     static let cardStack: CGFloat = 6
     static let fieldTop: CGFloat = 12
     static let control = CGSize(width: 42, height: 40)

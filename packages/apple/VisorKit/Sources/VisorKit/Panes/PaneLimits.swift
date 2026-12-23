@@ -15,4 +15,10 @@ public struct PaneLimits: Decodable, Sendable {
   public var least: CGSize { CGSize(width: minWidth, height: minHeight) }
 
   public var leastFloating: CGSize { CGSize(width: floatingMinWidth, height: floatingMinHeight) }
+
+  public func refusal(to action: String, beside count: Int) -> String {
+    count < panes
+      ? "No room to \(action): a pane would be under \(Int(minWidth)) by \(Int(minHeight))."
+      : "\(panes) panes is the most."
+  }
 }

@@ -5,7 +5,6 @@ struct ProgressSections: View {
   @Environment(ConversationModel.self) private var model
   let addRun: () -> Void
   @State private var agent: StageAgent?
-  @State private var combining: [Run] = []
 
   var body: some View {
     let todos = model.todos
@@ -61,16 +60,7 @@ struct ProgressSections: View {
         Label("Runs  \(runs.count)", systemImage: "arrow.triangle.branch").font(.subheadline.weight(.semibold))
           .foregroundStyle(Palette.muted)
 
-        ForEach(runs) { run in RunRow(run: run) }
-
-        HStack(spacing: 8) {
-          if let combinable = model.split?.combinableRuns, !combinable.isEmpty {
-            Button("Combine into one stack", systemImage: "square.stack.3d.up") { combining = combinable }
-          }
-          Button("Add a run", systemImage: "plus", action: addRun)
-        }
-        .font(.footnote.weight(.semibold))
-        .glassButton()
+        RunRows(runs: runs, addRun: addRun)
       }
 
       if let run = model.council?.runs.last {
@@ -78,11 +68,32 @@ struct ProgressSections: View {
       }
     }
     .sheet(item: $agent) { SubagentSheet(agent: $0) }
+  }
+}
+
+struct RunRows: View {
+  @Environment(ConversationModel.self) private var model
+  let runs: [Run]
+  let addRun: () -> Void
+  @State private var combining: [Run] = []
+
+  var body: some View {
+    ForEach(runs) { RunRow(run: $0) }
+
+    HStack(spacing: 8) {
+      if let combinable = model.split?.combinableRuns, !combinable.isEmpty {
+        Button("Combine into one stack", systemImage: "square.stack.3d.up") { combining = combinable }
+      }
+
+      Button("Add a run", systemImage: "plus", action: addRun)
+    }
+    .font(.footnote.weight(.semibold))
+    .glassButton()
     .combinesRuns($combining)
   }
 }
 
-struct RunRow: View {
+private struct RunRow: View {
   @Environment(AppModel.self) private var app
   let run: Run
   @State private var carrying = false

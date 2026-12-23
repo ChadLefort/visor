@@ -43,6 +43,10 @@ const REFRESH_MS = 5000;
 
 const STALL_MS = 30_000;
 
+const reread = (pump: StreamPump) => {
+  pump.readAt = { commits: -1, time: 0 };
+};
+
 const unchanged = (pump: StreamPump) =>
   pump.readAt.commits === pump.view.commits() && Date.now() - pump.readAt.time < REFRESH_MS;
 
@@ -155,6 +159,7 @@ const send = async (pump: StreamPump) => {
 
   if (pump.again) {
     pump.again = false;
+    reread(pump);
     await send(pump);
   }
 };
@@ -188,8 +193,14 @@ export const viewStream = ({ streams, reads }: ViewStreams, request: Request, vi
       const timer = setInterval(startSend, view.intervalMs);
 
       const unwatch = view.watch?.(() => {
-        if (pump.pending) pump.again = true;
-        else startSend();
+        if (pump.pending) {
+          pump.again = true;
+
+          return;
+        }
+
+        reread(pump);
+        startSend();
       });
 
       const unsubscribe = view.notices?.((event, data) => events.send(event, JSON.stringify(data)));
