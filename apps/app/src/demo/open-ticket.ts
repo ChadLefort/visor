@@ -251,7 +251,7 @@ export const openTicketWork = (siteOrigin: string) => ({
       {
         say: 'Opened the pull request.',
         call: () => {
-          openedPulls.add(OPEN_TICKET_PULL);
+          openedPulls.set(OPEN_TICKET_PULL, new Date().toISOString());
 
           return fauxToolCall('link', {
             kind: 'pull_request',

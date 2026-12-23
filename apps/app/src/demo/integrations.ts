@@ -41,6 +41,9 @@ const labelled = (names: string[] = []) => ({
 
 const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
 
+/** Nobody can have said anything about a pull request before it was opened. */
+const writtenAt = (number: number, hours: number) => openedPulls.get(number) ?? hoursAgo(hours);
+
 const pull = (
   number: number,
   title: string,
@@ -162,6 +165,12 @@ const OPENED_BY_AGENTS = [
   openedByAgent(137, 'Fix the login redirect loop', 'fix-login-redirect-loop'),
 ];
 
+const sinceOpened = (node: ReturnType<typeof pull>) => {
+  const opened = openedPulls.get(node.number);
+
+  return opened && opened > node.updatedAt ? { ...node, updatedAt: opened } : node;
+};
+
 const stackDetail = (node: ReturnType<typeof pull>) =>
   STACK.includes(node.number)
     ? {
@@ -219,7 +228,7 @@ const reviewThreadsDetail = (
           {
             author: { login: 'clindqvist' },
             body,
-            createdAt: hoursAgo(4),
+            createdAt: writtenAt(number, 4),
           },
           ...(threadReplies.get(`demo-thread-${number}`) ?? []),
         ],
@@ -234,7 +243,7 @@ const reviewsDetail = (node: ReturnType<typeof pull>) => ({
       author: { login: 'drattmann' },
       body: '',
       state: node.reviewDecision === 'APPROVED' ? 'APPROVED' : 'COMMENTED',
-      submittedAt: hoursAgo(3),
+      submittedAt: writtenAt(node.number, 3),
     },
   ],
 });
@@ -316,7 +325,7 @@ const detail = (node: ReturnType<typeof pull>) => ({
           node.number === CHAMBER_PULL.number
             ? 'Tried it on my phone between two chambers. No more swiping sideways.'
             : 'Looks good once CI is green. Greg can take it in QA tomorrow.',
-        createdAt: hoursAgo(5),
+        createdAt: writtenAt(node.number, 5),
       },
     ],
   },
@@ -637,7 +646,7 @@ const demoGraphql = (args: string[], authored: typeof AUTHORED) => {
           squashMergeAllowed: true,
           mergeCommitAllowed: true,
           viewerDefaultMergeMethod: 'SQUASH',
-          pullRequest: node ? detail(node) : null,
+          pullRequest: node ? detail(sinceOpened(node)) : null,
         },
       },
     });
@@ -668,7 +677,7 @@ const demoGraphql = (args: string[], authored: typeof AUTHORED) => {
     });
   }
 
-  const opened = openedPulls.has(CHAMBER_PULL.number) ? [CHAMBER_PULL] : [];
+  const opened = openedPulls.has(CHAMBER_PULL.number) ? [sinceOpened(CHAMBER_PULL)] : [];
   const words = /^q=(.+?) is:pr /.exec(searched)?.[1]?.toLowerCase();
 
   if (words) {
