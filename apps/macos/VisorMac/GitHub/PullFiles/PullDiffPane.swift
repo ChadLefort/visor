@@ -55,6 +55,9 @@ struct PullDiffPane: View {
 
         jump = nil
       }
+      .onChange(of: model.folded) { was, folded in
+        if let activeFile, folded.contains(activeFile), !was.contains(activeFile) { proxy.scrollTo(activeFile) }
+      }
     }
     .overlay(alignment: .top) {
       if model.files == nil, model.diff.loading {
@@ -102,9 +105,7 @@ struct PullDiffPane: View {
   }
 
   private func fold(_ file: PatchFile) {
-    DeskMotion.panel {
-      if model.folded.remove(file.path) == nil { model.folded.insert(file.path) }
-    }
+    if model.folded.remove(file.path) == nil { model.folded.insert(file.path) }
   }
 
   @ViewBuilder
