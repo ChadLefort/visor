@@ -142,10 +142,10 @@ extension MascotLayer {
   }
 
   private static func layer(_ tone: String) -> MascotLayer? { all.first { $0.tone == tone } }
-  private static func ink(_ tone: String) -> Color { layer(tone)?.color.flatMap(Color.init(hexString:)) ?? .gray }
+  private static func ink(_ tone: String) -> Color { layer(tone)?.color.flatMap { Color(hexString: $0) } ?? .gray }
 
-  static let body = ["hollow", "shell", "rim"].compactMap(layer).map {
-    (cells: $0.cells, ink: $0.color.flatMap(Color.init(hexString:)))
+  static let body = ["hollow", "shell", "rim"].compactMap { layer($0) }.map { layer in
+    (cells: layer.cells, ink: layer.color.flatMap { Color(hexString: $0) })
   }
   static let pupil = layer("glow")?.cells ?? []
   static let glint = layer("glint")?.cells ?? []
