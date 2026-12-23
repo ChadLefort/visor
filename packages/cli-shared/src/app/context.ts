@@ -9,9 +9,11 @@ import type { ToolsClient } from '../features/tools/client';
 import type { ManagedClient } from '../managed/client';
 import type { AppearanceClient } from '../theme/appearance';
 import type { AppDefinition } from './definition';
+import type { View } from './view';
 
 type App = {
   definition: AppDefinition;
+  initialView?: View;
   config: CliConfig;
   managed: ManagedClient;
   appearance: AppearanceClient;

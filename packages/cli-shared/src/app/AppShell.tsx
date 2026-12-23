@@ -2,8 +2,8 @@ import { useTerminalDimensions } from '@opentui/react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import type { View } from '@visor/cli-shared/app/view';
 import type { CliConfig } from '@visor/cli-shared/cli/config';
-import { ToastDisplay } from '@visor/cli-shared/components/Toast';
-import { ExitProvider } from '@visor/cli-shared/hooks/useExit';
+import { ToastDisplay, useToast } from '@visor/cli-shared/components/Toast';
+import { ExitProvider, holdableExit, useExit } from '@visor/cli-shared/hooks/useExit';
 import type { ExitFn } from '@visor/cli-shared/hooks/useExit';
 import { useSelectionClipboard } from '@visor/cli-shared/hooks/useSelectionClipboard';
 import { PagePopups } from '@visor/cli-shared/popup/page-popups';
@@ -12,6 +12,7 @@ import { OpenKeysProvider } from '@visor/cli-shared/shortcuts/open-keys';
 import type { AppearanceClient } from '@visor/cli-shared/theme/appearance';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { useThemeSync } from '@visor/cli-shared/theme/useThemeSync';
+import { useState } from 'react';
 
 import type { Ring } from '../chat/alerts/ring';
 import type { ChatBackend } from '../chat/backend/client';
@@ -54,10 +55,11 @@ const TitleRule = ({ width, joinAt }: { width: number; joinAt?: number }) => {
   );
 };
 
-type ShellProps = Pick<AppShellProps, 'definition' | 'initialView' | 'onExit'>;
+type ShellProps = Pick<AppShellProps, 'definition' | 'initialView'>;
 
-const Shell = ({ definition, initialView, onExit }: ShellProps) => {
-  const shell = useShell({ definition, initialView, exit: () => void onExit({ force: true }) });
+const Shell = ({ definition, initialView }: ShellProps) => {
+  const exit = useExit();
+  const shell = useShell({ definition, initialView, exit: () => void exit({ force: true }) });
   const { width, height } = useTerminalDimensions();
   const compact = layoutFor(width, height) === 'statusline';
   const showRail = !shell.railless && !compact;
@@ -146,15 +148,29 @@ export const AppShell = ({
   tools,
   usage,
 }: AppShellProps) => {
+  const { toast } = useToast();
+  const [exit] = useState(() => holdableExit(onExit, (text) => toast(text, 'info')));
+
   useThemeSync(appearance);
 
   return (
     <QueryClientProvider client={queryClient}>
-      <ExitProvider value={onExit}>
+      <ExitProvider value={exit}>
         <AppProvider
-          value={{ definition, config, managed, appearance, chats, ring, github, tools, usage }}
+          value={{
+            definition,
+            initialView,
+            config,
+            managed,
+            appearance,
+            chats,
+            ring,
+            github,
+            tools,
+            usage,
+          }}
         >
-          <Shell definition={definition} initialView={initialView} onExit={onExit} />
+          <Shell definition={definition} initialView={initialView} />
         </AppProvider>
       </ExitProvider>
     </QueryClientProvider>
