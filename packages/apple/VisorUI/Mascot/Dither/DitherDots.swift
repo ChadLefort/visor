@@ -50,9 +50,16 @@ nonisolated struct DotPatch: Hashable, Sendable {
     let rim = exp((edge - far) / (edge * 0.24))
     let open = Self.clear(down + top / dot) * (1 - Self.behind(across, down, words: words))
 
-    guard near > 0, (pow(near, 1.5) * 0.053 + rim * 0.036) * open > DitherSpread.threshold(x, y) else { return 0 }
+    let column = Double(x)
+    let row = Double(y)
 
-    return DitherInks.dot(inks.accent, strength: (0.08 + pow(near, 1.9) * 0.44 + rim * 0.2) * open)
+    guard near > 0, (pow(near, 1.5) * 0.0265 + rim * 0.018) * open > DitherNoise.at(column * 5 + 1, row * 3 + 1) else {
+      return 0
+    }
+
+    let uneven = 0.55 + DitherNoise.at(row * 3 + 1, column * 5 + 1) * 0.6
+
+    return DitherInks.dot(inks.accent, strength: min(1, (0.08 + pow(near, 1.9) * 0.44 + rim * 0.2) * open * uneven))
   }
 
   private func loose(_ x: Double, _ y: Double) -> UInt32 {
