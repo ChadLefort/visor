@@ -269,10 +269,10 @@ private struct ConversationGroups: View {
   ) -> some View {
     let open = folding ?? $folded.open(group.id)
 
-    // oxlint-disable-next-line visor/comments -- AppKit's section chevron and SwiftUI's outline expansion
-    // AppKit's own section chevron sits trailing, so it's off and the header folds the rows instead. The section itself is always
-    // expanded, since a sidebar List never shows rows added to one that began empty unless it's told so.
-    Section(isExpanded: .constant(true)) {
+    // oxlint-disable-next-line visor/comments -- AppKit's section chevron and which SwiftUI sections show it
+    // AppKit's own section chevron sits trailing and shows on hover, so it's off and the header folds the rows instead.
+    // `Section(isExpanded:)` shows it again whatever `collapsible` says.
+    Section {
       if open.wrappedValue || group.project != nil {
         ForEach(open.wrappedValue ? group.rows : group.rows.filter { $0.shows(selected) }) { row in
           let project = chatProject(row, in: group)
