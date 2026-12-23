@@ -1,3 +1,4 @@
+import { vmAt } from '@visor/shared/link/vm-address';
 import { UNASKED_INSTANCE } from '@visor/shared/workflow/orchestration';
 import type {
   InstanceAnswer,
@@ -12,7 +13,12 @@ const verdict = (answer: InstanceAnswer, clones: boolean): InstanceVerdict => {
 
   if (answer.repository === 'unknown') return UNASKED_INSTANCE;
 
-  if (answer.repository === 'has') return { status: 'Has the repository', pickable: true };
+  if (answer.repository === 'has') {
+    return {
+      status: vmAt(answer.url) ? 'Has the repository, Claude Code only' : 'Has the repository',
+      pickable: true,
+    };
+  }
 
   return clones && answer.canClone
     ? { status: 'Will clone it', pickable: true }
@@ -35,6 +41,8 @@ const startOf = (answer: InstanceAnswer, repository?: string): InstanceStart | u
 export const withVerdicts = (answer: InstanceAnswer, repository?: string) => ({
   ...answer,
   run: verdict(answer, true),
-  todo: verdict(answer, false),
+  todo: vmAt(answer.url)
+    ? { status: "Doesn't take todos", pickable: false }
+    : verdict(answer, false),
   start: startOf(answer, repository),
 });

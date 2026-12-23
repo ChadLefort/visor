@@ -91,10 +91,10 @@ struct MoveRunSheet: View {
   @State private var target: String?
   @State private var submission = Submission()
 
-  private var here: String? { model.instance?.url ?? app.group.link?.selfURL }
+  private var here: String { model.runHere(in: app) }
 
   private var targets: [RunTarget] {
-    (app.group.link?.members ?? []).filter { $0.url != here && $0.url != run.instance?.url }.map { member in
+    model.runPlaces(in: app).filter { $0.url != run.instance?.url }.map { member in
       RunTarget(member, answer: answers?.instances.first { $0.url == member.url })
     }
   }
@@ -102,7 +102,7 @@ struct MoveRunSheet: View {
   var body: some View {
     List {
       Section {
-        if run.instance != nil, let here {
+        if run.instance != nil {
           choice(here, pickable: true) {
             Image(systemName: "desktopcomputer").foregroundStyle(Palette.accent).frame(width: 24)
             Text("This instance").foregroundStyle(Palette.text)

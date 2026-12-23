@@ -16,6 +16,7 @@ import { createSettingsRoutes } from '~/server/settings/route';
 import { createSettingsFeature } from '~/server/settings/runtime';
 import { defaultSettings } from '~/server/settings/settings';
 import { createMemorySettings } from '~/server/settings/settings.fixture';
+import { createAsks } from '~/server/vm-runs/asks';
 
 import type { GuestRequest } from './guest';
 import { giveChanged, giveInstructions, giveModels, giveSettings } from './guest-profile';
@@ -67,6 +68,12 @@ const guestRoutes = (host: Partial<ForHost>) =>
   new Hono<ApiEnv>().route(
     '/api',
     createGuestRoutes({
+      peerRuns: {
+        runFor: () => Promise.reject(new Error('No run starts here.')),
+        execFor: () => Promise.reject(new Error('No command runs here.')),
+        bundleFor: () => Promise.reject(new Error('No run is here.')),
+      },
+      asks: createAsks(),
       startChat: () => Promise.reject(new Error('No chat starts here.')),
       carryOn: () => Promise.reject(new Error('No chat goes on here.')),
       runs: {

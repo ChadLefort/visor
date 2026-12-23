@@ -1,8 +1,9 @@
+import { mentionInstances } from '@visor/shared/composer/mentions';
+import type { LinkView } from '@visor/shared/link/link';
 import { RequestError } from '@visor/shared/responses';
 import type { InstanceAnswer, RunInstances } from '@visor/shared/workflow/orchestration';
 
 import { repositoryIdentity } from '~/server/git/repository-identity';
-import type { LinkService } from '~/server/link/service';
 
 import { withVerdicts } from './instance-verdicts';
 import { LinkedRepositoryReplySchema } from './linked-runs';
@@ -42,16 +43,14 @@ export const askInstance = async (
   }
 };
 
-export const createRunInstances = (link: () => LinkService, projects: () => Promise<string[]>) => {
+export const createRunInstances = (
+  view: () => LinkView,
+  ask: AskRepository,
+  projects: () => Promise<string[]>,
+) => {
   const answers = new Map<string, { at: number; value: Promise<InstanceAnswer> }>();
 
-  const others = () => {
-    const view = link().view();
-
-    return view.linked ? view.members.filter((member) => member.url !== view.self) : [];
-  };
-
-  const ask: AskRepository = (url, asked) => link().askRepository(url, { repository: asked });
+  const others = () => mentionInstances(view());
 
   const answerOf = (repository: string, member: Member) => {
     const key = `${repository} ${member.url}`;

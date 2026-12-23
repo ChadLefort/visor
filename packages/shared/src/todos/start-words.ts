@@ -1,5 +1,6 @@
 import { isChat, stageNameOf } from '../chats/ticket';
 import type { Ticket } from '../chats/ticket';
+import { vmAt } from '../link/vm-address';
 import type { Project } from '../projects/projects';
 import type { InstanceVerdict } from '../workflow/orchestration';
 import type { WorkflowChoice } from '../workflow/workflow-config';
@@ -44,7 +45,7 @@ export const startLabel = (
 };
 
 export const todoInstanceChoices = <T extends Choice>(choices: readonly T[]) =>
-  choices.map((choice) => ({ ...choice, ...choice.todo }));
+  choices.filter(({ url }) => !vmAt(url)).map((choice) => ({ ...choice, ...choice.todo }));
 
 export const instanceRefusal = (name: string, choice: Choice | undefined, sync: boolean) => {
   if (!choice) return `${name} isn't linked any more. Choose this instance.`;

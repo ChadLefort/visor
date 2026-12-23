@@ -9,6 +9,7 @@ import { MemoryStorage } from '@earendil-works/pi-durable/storage/memory';
 import type { SettingsValues } from '@visor/shared/settings/settings';
 import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
 
+import type { Application } from '~/server/runtime/application';
 import {
   createFixtureModels,
   FIXTURE_OWNER,
@@ -31,6 +32,8 @@ const OWNERS = [TOOL_NAMES.connected_tab, TOOL_NAMES.planning_context];
 const chatIn = async (
   vm: { copy: boolean } | undefined,
   settings: Pick<SettingsValues, 'managedPortRange'> = {},
+  start = async (app: Application, folder: string) =>
+    (await app.chats.createChat({ content: 'Hello.', mode: 'folder', folder }, FIXTURE_OWNER)).key,
 ) => {
   const root = await mkdtemp(join(tmpdir(), 'visor-vm-agent-'));
 
@@ -55,13 +58,18 @@ const chatIn = async (
   });
 
   let prompt = '';
+  let first = '';
   let tools: string[] = [];
 
   faux.setResponses([
-    fauxAssistantMessage(
-      OWNERS.map((name) => fauxToolCall(TOOL_NAMES.tool_search, { query: name, limit: 2 })),
-      { stopReason: 'toolUse' },
-    ),
+    ({ messages }) => {
+      first = getCurrentSystemPrompt(messages);
+
+      return fauxAssistantMessage(
+        OWNERS.map((name) => fauxToolCall(TOOL_NAMES.tool_search, { query: name, limit: 2 })),
+        { stopReason: 'toolUse' },
+      );
+    },
     ({ messages }) => {
       prompt = getCurrentSystemPrompt(messages);
       tools = getCurrentTools(messages).map(({ name }) => name);
@@ -70,14 +78,9 @@ const chatIn = async (
     },
   ]);
 
-  const { key } = await app.chats.createChat(
-    { content: 'Hello.', mode: 'folder', folder: root },
-    FIXTURE_OWNER,
-  );
+  await settleChat(app, await start(app, root));
 
-  await settleChat(app, key);
-
-  return { prompt, tools };
+  return { prompt, first, tools };
 };
 
 it('offers a chat in a VM none of the tools that reach the owner’s own things', async () => {
@@ -99,6 +102,33 @@ it('tells an agent in a VM whether its files are a copy, and nothing outside one
   expect((await chatIn({ copy: false })).prompt).toContain(
     "The project's files are the owner's own",
   );
+});
+
+it('tells only a run passed in from outside that its commits go back by themselves', async () => {
+  const { first, prompt } = await chatIn({ copy: true }, {}, async (app) => {
+    const reply = await app.peerRuns.runFor(
+      { url: 'https://outside.invalid', name: 'the Visor outside this VM' },
+      {
+        action: 'start',
+        origin: 'outside-1',
+        run: 'line-1',
+        chat: true,
+        summary: 'a larger piece of work',
+        path: '/',
+        title: 'API part',
+        brief: 'Change the API.',
+      },
+    );
+
+    return 'key' in reply ? reply.key : '';
+  });
+
+  for (const said of [first, prompt]) {
+    expect(said).toContain('go back by themselves');
+    expect(said).not.toContain('bring them back in Visor');
+  }
+
+  expect((await chatIn({ copy: true })).prompt).toContain('bring them back in Visor');
 });
 
 it('tells an agent in a VM which ports open on the owner’s computer', async () => {

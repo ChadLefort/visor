@@ -1,6 +1,7 @@
 import type { Context } from '@earendil-works/chord/context';
 import { defineDoc } from '@earendil-works/pi-durable';
 import type { Conversation, ConversationId, Harness, Tx } from '@earendil-works/pi-durable';
+import { machineOf } from '@visor/shared/link/vm-address';
 import {
   canCarryOn,
   canCombine,
@@ -179,7 +180,7 @@ const runRow = (run: StoredRun) => ({
 
 export const noteRuns = (item: StoredItem, runs: readonly StoredRun[]) => {
   const waiting = runs.filter((run) => run.state === 'waiting');
-  const remote = runs.filter((run) => run.instance);
+  const remote = runs.filter(({ instance }) => instance && machineOf(instance.url));
 
   if (waiting.length) {
     item.runsWaiting = waiting.map((run) => ({

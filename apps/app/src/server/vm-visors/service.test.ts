@@ -192,6 +192,7 @@ const setup = async (answer: Answer = () => undefined, worktree = WORKTREE) => {
 
         (keepsWorktree ? kept : retired).push(path);
       },
+      passed: { working: async () => [], heardAsks: () => {} },
       usedHere: async () => usedHere,
       leaveProjects: async (folder) => {
         left.push(folder);

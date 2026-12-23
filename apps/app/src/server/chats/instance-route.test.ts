@@ -32,10 +32,18 @@ const routeWith = (others: LinkMember[], vms: LinkMember[]) => {
       other: (name) =>
         others.find((each) => each.url === name || each.name.toLowerCase() === name.toLowerCase()),
       ask: unused,
-      askVmChat: unused,
+      askVm: unused,
+      fetchRunBundle: unused,
+      fetchVmBundle: unused,
     }),
     self: async () => TOWER,
-    here: () => ({ chatsFor: unused, reportFor: unused, vmChatFor: unused }),
+    here: () => ({
+      chatsFor: unused,
+      reportFor: unused,
+      vmFor: unused,
+      vmBundleFor: unused,
+      bundleFor: unused,
+    }),
   });
 };
 

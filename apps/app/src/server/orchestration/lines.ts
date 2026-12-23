@@ -1,3 +1,4 @@
+import { vmAt } from '@visor/shared/link/vm-address';
 import type { ModelChoice } from '@visor/shared/models/model-options';
 import { parseRequest, RequestError } from '@visor/shared/responses';
 import type { SettingsValues } from '@visor/shared/settings/settings';
@@ -8,6 +9,8 @@ import {
   workflowChoices,
   workflowLookup,
 } from '@visor/shared/workflow/workflow-config';
+
+import { requireVmModel } from '~/server/vm-visors/require-model';
 
 import type { Peers } from './remote-runs';
 
@@ -27,8 +30,10 @@ const remoteProblem = async (line: SplitLine, { peers, repository }: LineChecks)
   if (!line.instance) return undefined;
 
   if (!peers.other(line.instance)) {
-    return `${line.instance} isn't another linked instance. Leave it out to run the part here.`;
+    return `${line.instance} isn't another instance or VM you can use. Leave it out to run the part here.`;
   }
+
+  if (vmAt(line.instance)) requireVmModel(line.model);
 
   const project = line.project ?? repository;
 

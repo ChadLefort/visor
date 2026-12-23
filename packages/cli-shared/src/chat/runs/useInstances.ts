@@ -52,20 +52,21 @@ export const useLinked = (wanted: boolean, inVm = false) => {
   const link = useRead({ ...LINK, wanted });
 
   const others = link ? otherInstances(link, inVm) : [];
+  const mentioned = link ? mentionInstances(link, inVm) : [];
 
   return {
     self: link?.linked ? link.members.find(({ url }) => url === link.self) : undefined,
     others,
-    mentioned: link ? mentionInstances(link, inVm) : [],
+    mentioned,
     nameOf: (url: string) =>
-      others.find((other) => other.url === url)?.name ?? URL.parse(url)?.host ?? url,
+      mentioned.find((other) => other.url === url)?.name ?? URL.parse(url)?.host ?? url,
     todoSync: link?.linked === true && link.sync.todos,
   };
 };
 
 export const useInstances = (project = '') => {
   const { chats } = useApp();
-  const { others, ...linked } = useLinked(true);
+  const { mentioned: others, ...linked } = useLinked(true);
   const asked = instanceAnswers(chats, project);
   const { data: answers } = useQuery({ ...asked, enabled: asked.enabled && others.length > 0 });
 

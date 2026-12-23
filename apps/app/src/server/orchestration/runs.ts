@@ -5,6 +5,7 @@ import { hasStages } from '@visor/shared/chats/ticket';
 import { RequestError } from '@visor/shared/responses';
 import { findStage, workflowLookup } from '@visor/shared/workflow/workflow-config';
 
+import { stableKey } from '~/server/chats/chat-key';
 import { durableId } from '~/server/runtime/durable-ids';
 import { ItemDoc, requireItem } from '~/server/workflow/documents';
 import type { StoredItem } from '~/server/workflow/documents';
@@ -172,11 +173,12 @@ const sendThere = async (
   key: string,
   run: StoredRun,
   message: string,
-  word?: OwnersMessage,
+  { requestId, word }: { requestId?: string | undefined; word?: OwnersMessage | undefined },
 ) => {
   const answer = isRemote(run)
     ? await askRemote(dependencies.peers, key, run, {
         action: 'message',
+        id: requestId ?? (word ? stableKey('said', [run.key, word.id, message]) : randomUUID()),
         message,
         ...(word ? { word: passedWord(word) } : {}),
       })
@@ -232,17 +234,16 @@ export const sendToRun = async (
   conversation: Conversation,
   run: StoredRun,
   message: string,
-  {
-    requestId = `message-run:${randomUUID()}`,
-    word,
-  }: { requestId?: string; word?: OwnersMessage } = {},
+  { requestId, word }: { requestId?: string; word?: OwnersMessage } = {},
 ) => {
-  if (isRemote(run)) await sendThere(dependencies, key, run, message, word);
+  if (isRemote(run)) await sendThere(dependencies, key, run, message, { requestId, word });
 
   await restWatcher(dependencies, run);
   await markWorking(dependencies, conversation, run);
 
-  if (!isRemote(run)) await sendHere(dependencies, run, message, requestId, word);
+  if (!isRemote(run)) {
+    await sendHere(dependencies, run, message, requestId ?? `message-run:${randomUUID()}`, word);
+  }
 
   await watchAgain(dependencies, conversation, run);
 };

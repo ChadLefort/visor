@@ -43,6 +43,7 @@ import {
 import type { CalendarSourcesReader } from '~/server/calendar/sources';
 import { createChatStarter } from '~/server/chats/actions';
 import { createFlowActions } from '~/server/chats/flow';
+import { createInstanceRoute } from '~/server/chats/instance-route';
 import { createLinkedChatServices } from '~/server/chats/linked-runtime';
 import { createProfileProjects, createProjectActionsView } from '~/server/chats/project-runtime';
 import { checkProjectSettings } from '~/server/chats/project-settings';
@@ -125,7 +126,7 @@ import {
   linkIdentity,
   pairingSelf,
 } from '~/server/link/application-link';
-import { linkedItems } from '~/server/link/items';
+import { linkedItems, runsInVms } from '~/server/link/items';
 import { createPairing } from '~/server/link/pairing';
 import type { LinkService } from '~/server/link/service';
 import { createBackground } from '~/server/local-backend/background';
@@ -215,6 +216,9 @@ import { createUsageHistory } from '~/server/usage-history/service';
 import { createVault } from '~/server/vault/bitwarden';
 import { createVaultConfigStore } from '~/server/vault/config';
 import { createVaultService } from '~/server/vault/service';
+import { createAsks } from '~/server/vm-runs/asks';
+import { createVmDoor } from '~/server/vm-runs/door';
+import { createVmRuns } from '~/server/vm-runs/vm-runs';
 import type { ForHost } from '~/server/vm-visors/guest-route';
 import { createVmVisors } from '~/server/vm-visors/service';
 import type { VmVisors } from '~/server/vm-visors/service';
@@ -400,8 +404,32 @@ const createStartedChats = (
     gate,
   );
 
+  const temp = options.transferDirectory ?? tmpdir();
+  const asks = vmFolder() ? createAsks() : undefined;
+
+  const instanceRoute = createInstanceRoute({
+    link: late.link,
+    self: async () => ({ ...linkIdentity(await readSettings()), url: '' }),
+    here: () => ({
+      ...linked.linkedChats,
+      ...vmDoor,
+      bundleFor: orchestration.peerRuns.bundleFor,
+    }),
+  });
+
+  const vmRuns = createVmRuns({
+    ...late,
+    passing: () => late.vmVisors().passing,
+    fetchBundle: instanceRoute.fetchBundle,
+    temp,
+    retryMs: options.orchestrationTimings?.vmRetryMs,
+  });
+
   const orchestration = createOrchestration({
     late,
+    route: instanceRoute,
+    fetchBundle: asks?.fetchBundle ?? instanceRoute.fetchBundle,
+    inVm: asks !== undefined,
     modelState,
     readSettings,
     startChat: scheduled.startChat,
@@ -409,7 +437,7 @@ const createStartedChats = (
     ...(options.owner ? { owner: options.owner } : {}),
     directoryRules: ownerDirectoryRules(options),
     clone: options.cloneRepository ?? cloneRepository,
-    temp: options.transferDirectory ?? tmpdir(),
+    temp,
   });
 
   const linked = createLinkedChatServices(
@@ -417,13 +445,15 @@ const createStartedChats = (
       late,
       modelState,
       instancesFor: orchestration.instancesFor,
-      self: async () => ({ ...linkIdentity(await readSettings()), url: '' }),
+      route: instanceRoute,
     },
     scheduled.startChat,
     readChatTurn,
   );
 
-  return { scheduled, linked, orchestration };
+  const vmDoor = createVmDoor({ vmChatFor: linked.vmChatFor, vmRuns });
+
+  return { scheduled, linked, orchestration, vmRuns, vmDoor, instanceRoute, asks };
 };
 
 type ReviewParts = Parameters<typeof createMemoryReview>;
@@ -559,7 +589,7 @@ const createBackgroundTasks = (dependencies: BackgroundDependencies) => {
     now: options.now ?? Date.now,
   });
 
-  const { scheduled, linked, orchestration } = createStartedChats(
+  const { scheduled, linked, ...split } = createStartedChats(
     dependencies,
     agent,
     readChatTurn,
@@ -580,7 +610,7 @@ const createBackgroundTasks = (dependencies: BackgroundDependencies) => {
     ...scheduled,
     readChatTurn,
     ...linked,
-    orchestration,
+    ...split,
     ...monitors,
   };
 };
@@ -768,7 +798,7 @@ const openRuntime = async (
     scopes: createChatScopes(services.tools.extensions),
     stageCouncil: services.council.stageCouncil,
     releaseRemote: (origin, runs, remove) =>
-      releaseRemote(peersOf(late.link), origin, runs, remove),
+      releaseRemote(peersOf(services.instanceRoute), origin, runs, remove),
   });
 
   const createTicket = createTicketAdmission({
@@ -1009,7 +1039,12 @@ const nowItemsOf = (core: ApplicationCore, parts: NowParts) => async () => {
   ]);
 
   return {
-    ...linkedItems(current, self, await parts.activities(current)),
+    ...linkedItems(
+      current,
+      self,
+      await parts.activities(current),
+      await runsInVms(current, core.orchestration.actions.readSplit),
+    ),
     ...needs,
     ...fields,
     commands,
@@ -1273,15 +1308,18 @@ const vmFor = async (
 };
 
 const forHostOf = (
-  { config, cronRunChats, givenMemory, modelState, carryOnLinked }: ApplicationCore,
+  { asks, config, cronRunChats, givenMemory, orchestration, ...core }: ApplicationCore,
   startChat: ForHost['startChat'],
 ): ForHost | undefined =>
-  givenMemory && {
+  givenMemory &&
+  asks && {
     startChat,
-    carryOn: carryOnLinked,
+    peerRuns: orchestration.peerRuns,
+    asks,
+    carryOn: core.carryOnLinked,
     runs: cronRunChats,
     keepModels: async (given) => {
-      if (await keepGivenModels(given)) await modelState.reload();
+      if (await keepGivenModels(given)) await core.modelState.reload();
     },
     keepSubagents: (given) => keepGivenDefinitions(profilePaths(config.database).agents, given),
     keepCouncils: (given) => keepGivenDefinitions(profilePaths(config.database).councils, given),
@@ -1340,6 +1378,7 @@ const vmVisorsOf = ({ core, projects, usage, changed, vmsChanged }: VmVisorsOpti
     ports: async () => (await core.readSettings()).managedPortRange,
     usedHere: () => directoriesInUse(core),
     leaveProjects: (vm) => leaveVm(core.late, vm),
+    passed: core.vmRuns,
     addWorktree: async (project, input) =>
       addVmWorktree(
         project,
@@ -1369,6 +1408,10 @@ const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts
   });
 
   opened.vmVisors = vmVisors;
+
+  core.vmRuns.resume().catch((error: unknown) => {
+    logger.warning('Couldn’t read the runs passed into VMs: {error}', { error });
+  });
 
   // The link starts with the services that read the dashboard, so it's asked for once it's there.
   const dashboardReader = createDashboardReader(core, projects, commits.counts, vmVisors, () => ({
@@ -1605,6 +1648,7 @@ const createApplicationReads = (
     split: core.orchestration.actions,
     council: core.council.actions,
     peerRuns: core.orchestration.peerRuns,
+    vmDoor: core.vmDoor,
     instances: parts.instanceStatus,
     checkInstances: () =>
       checkInstances({

@@ -1,3 +1,4 @@
+import { THIS_INSTANCE } from '@visor/shared/workflow/orchestration';
 import type { ComponentProps } from 'react';
 
 import { PlaceList } from './PlaceList';
@@ -10,5 +11,7 @@ type PlacePickerProps = Omit<ComponentProps<typeof PlaceList>, 'self' | 'others'
 export const PlacePicker = ({ project, ...list }: PlacePickerProps) => {
   const { self, others } = useInstances(project);
 
-  return <PlaceList {...list} self={self} others={others} />;
+  const here = others.length ? { url: THIS_INSTANCE, name: 'This computer' } : undefined;
+
+  return <PlaceList {...list} self={self ?? here} others={others} />;
 };

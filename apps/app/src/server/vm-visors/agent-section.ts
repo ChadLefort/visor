@@ -2,8 +2,13 @@ import { defineExtension, section } from '@earendil-works/pi-durable';
 import { MANAGED_PORTS } from '@visor/shared/network';
 import type { PortRange } from '@visor/shared/network';
 
+import { readOwnedItem } from '~/server/workflow/documents';
+
 const COPY =
   "The project here is a copy. Only commits can go back to the owner's own checkout, when they bring them back in Visor, so say so when you leave finished work uncommitted.";
+
+const RUN_COPY =
+  'The project here is a copy. The commits on your branch go back by themselves when you hand your part back, so commit finished work. Nobody has to bring them back.';
 
 const SHARED = "The project's files are the owner's own, shared with the VM.";
 
@@ -19,10 +24,11 @@ export const createVmExtension = ({ copy, ports }: VmExtensionOptions) =>
   defineExtension({
     name: 'durable.vm',
     sections: [
-      section(
-        'vm',
-        async () =>
-          `You work in a VM on the owner's computer. ${copy ? COPY : SHARED} ${REST} ${opened((await ports()) ?? MANAGED_PORTS)}`,
-      ),
+      section('vm', async ({ read, conversationId }, context) => {
+        const { item } = await readOwnedItem(read, conversationId, context);
+        const project = item?.runOf?.instance ? RUN_COPY : COPY;
+
+        return `You work in a VM on the owner's computer. ${copy ? project : SHARED} ${REST} ${opened((await ports()) ?? MANAGED_PORTS)}`;
+      }),
     ],
   });

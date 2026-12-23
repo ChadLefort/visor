@@ -1,23 +1,33 @@
 import { instanceHandle, mentionInstances } from '@visor/shared/composer/mentions';
-import { LINK_CHAT_PATH, LINK_CHATS_PATH, LINK_REPORT_PATH } from '@visor/shared/link/link';
-import type { LinkMember } from '@visor/shared/link/link';
+import { LINK_CHATS_PATH, LINK_REPORT_PATH, VM_PATHS } from '@visor/shared/link/link';
+import type { LinkMember, VmPath } from '@visor/shared/link/link';
 import { listedVms, machineOf, seenFrom, vmAt, vmHere } from '@visor/shared/link/vm-address';
 import { RequestError } from '@visor/shared/responses';
 
-import type { LinkService } from '~/server/link/service';
+import type { LinkService, PeerPath } from '~/server/link/service';
+import { keepBundle } from '~/server/link/trade';
+import type { LinkedRunBundleRequest } from '~/server/orchestration/linked-runs';
+import type { Orchestration } from '~/server/orchestration/runtime';
+import type { VmDoor } from '~/server/vm-runs/door';
 
-import { parseLinkedChatRequest, parseLinkedReport } from './linked-chats';
+import { parseLinkedReport } from './linked-chats';
 import type { LinkedChats } from './linked-chats';
 import { parseLinkedChatsAsk } from './linked-from';
-import type { VmChatFor } from './vm-chats';
+
+type InstancesHere = Pick<LinkedChats, 'chatsFor' | 'reportFor'> &
+  VmDoor &
+  Pick<Orchestration['peerRuns'], 'bundleFor'>;
 
 type InstanceRouteOptions = {
-  link: () => Pick<LinkService, 'view' | 'other' | 'ask' | 'askVmChat'>;
+  link: () => Pick<
+    LinkService,
+    'view' | 'other' | 'ask' | 'askVm' | 'fetchRunBundle' | 'fetchVmBundle'
+  >;
   self: () => Promise<LinkMember>;
-  here: () => Pick<LinkedChats, 'chatsFor' | 'reportFor'> & { vmChatFor: VmChatFor };
+  here: () => InstancesHere;
 };
 
-type ChatPath = typeof LINK_CHAT_PATH | typeof LINK_CHATS_PATH | typeof LINK_REPORT_PATH;
+const isVmPath = (path: PeerPath): path is VmPath => VM_PATHS.some((each) => each === path);
 
 const VM_WORD = / VM$/;
 
@@ -39,17 +49,16 @@ const refusal = (name: string, usable: readonly LinkMember[]) => {
 };
 
 export const createInstanceRoute = ({ link, self, here }: InstanceRouteOptions) => {
-  const askHere = async (url: string, path: ChatPath, body: unknown) => {
+  const askHere = async (vm: string | undefined, path: PeerPath, body: unknown) => {
     const caller = await self();
 
     if (path === LINK_CHATS_PATH) return here().chatsFor(caller, parseLinkedChatsAsk(body));
 
     if (path === LINK_REPORT_PATH) return here().reportFor(caller, parseLinkedReport(body));
 
-    return here().vmChatFor(caller, {
-      vm: vmAt(url)?.folder ?? '',
-      request: parseLinkedChatRequest(body),
-    });
+    if (!vm) throw new RequestError('invalid-request', 'That isn’t another instance.');
+
+    return here().vmFor(caller, { vm, path, body });
   };
 
   const vmCalled = (name: string): LinkMember | undefined => {
@@ -97,15 +106,36 @@ export const createInstanceRoute = ({ link, self, here }: InstanceRouteOptions) 
 
       return found;
     },
-    ask: async (url: string, path: ChatPath, body: unknown) => {
+    ask: async (url: string, path: PeerPath, body: unknown) => {
       const machine = machineOf(url);
       const vm = vmAt(url)?.folder;
 
-      if (!machine) return askHere(url, path, body);
+      if (!machine) return askHere(vm, path, body);
 
-      return vm && path === LINK_CHAT_PATH
-        ? link().askVmChat(machine, { vm, request: parseLinkedChatRequest(body) })
+      return vm && isVmPath(path)
+        ? link().askVm(machine, { vm, path, body })
         : link().ask(machine, path, body);
+    },
+    fetchBundle: async (url: string, request: LinkedRunBundleRequest, dest: string) => {
+      const machine = machineOf(url);
+      const vm = vmAt(url)?.folder;
+
+      if (machine) {
+        return vm
+          ? link().fetchVmBundle(machine, { vm, body: request }, dest)
+          : link().fetchRunBundle(machine, request, dest);
+      }
+
+      const caller = await self();
+
+      return keepBundle(
+        vm
+          ? await here().vmBundleFor(caller, { vm, body: request })
+          : await here().bundleFor(caller, request),
+        dest,
+      );
     },
   };
 };
+
+export type InstanceRoute = ReturnType<typeof createInstanceRoute>;

@@ -1,0 +1,248 @@
+import { afterEach, expect, test } from 'bun:test';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { RequestError } from '@visor/shared/responses';
+import { eventually } from '@visor/testing/eventually.fixture';
+import { Hono } from 'hono';
+
+import type { ApiEnv } from '~/lib/http/middleware.server';
+import type { FetchBundle } from '~/server/orchestration/run-bundle';
+import type { Guest } from '~/server/vm-visors/guest';
+import { createGuestRoutes } from '~/server/vm-visors/guest-route';
+import type { ForHost } from '~/server/vm-visors/guest-route';
+
+import { createAskAnswers } from './answer-asks';
+import { createAsks } from './asks';
+import type { Passed, PassedStore } from './passed';
+import { standInFor } from './stand-in';
+
+const VM = '/work/shop';
+const REPOSITORY = 'github.com/acme/shop';
+const TOWER = { url: 'https://tower.example.test', name: 'Tower' };
+const folders: string[] = [];
+
+afterEach(async () => {
+  for (const folder of folders.splice(0)) await rm(folder, { recursive: true, force: true });
+});
+
+const passedExec = (exec: string): Passed => ({
+  kind: 'exec',
+  request: {
+    action: 'start',
+    origin: 'PROJ-1',
+    exec,
+    repository: REPOSITORY,
+    command: 'ls',
+    minutes: 5,
+  },
+  vm: VM,
+  caller: TOWER,
+  at: Date.now(),
+  state: 'sent',
+  messages: [],
+});
+
+const world = async (fetchBundle: FetchBundle, waitMs?: number) => {
+  const temp = await mkdtemp(join(tmpdir(), 'visor-vm-asks-'));
+  const passed: Record<string, Passed> = { one: passedExec('one'), two: passedExec('two') };
+  const asks = createAsks(waitMs ? { waitMs } : {});
+
+  folders.push(temp);
+
+  const store = {
+    all: async () => passed,
+    change: async (id: string, change: (current: Passed) => void) => {
+      const current = passed[id];
+
+      if (current) change(current);
+    },
+  } as PassedStore;
+
+  const routes = new Hono<ApiEnv>().route('/api', createGuestRoutes({ asks } as ForHost));
+  const guest = { request: async (path, init) => routes.request(path, init) } as Guest;
+  const hear = createAskAnswers({ store, fetchBundle, temp, retryMs: 5 });
+  const { caller, origin } = standInFor(VM, TOWER, 'PROJ-1');
+
+  const wants = (exec: string, url = caller.url) => {
+    const dest = join(temp, `${exec}.bundle`);
+    const request = { origin, run: exec, exec: true as const, repository: REPOSITORY, have: [] };
+
+    return asks.fetchBundle(url, request, dest).then(
+      async (sent) => (sent ? await Bun.file(dest).text() : 'empty'),
+      (error: unknown) => (error instanceof Error ? error.message : ''),
+    );
+  };
+
+  return { passed, asks, wants, guest, hear: (by = guest) => hear(VM, by) };
+};
+
+const sending =
+  (text: string): FetchBundle =>
+  async (_url, _request, dest) => {
+    await Bun.write(dest, text);
+
+    return true;
+  };
+
+test('a VM gets only the files of work passed into it, and one refusal doesn’t hold up the next', async () => {
+  const asked: { url: string; origin: string; run: string }[] = [];
+
+  const { wants, hear } = await world(async (url, request, dest) => {
+    asked.push({ url, origin: request.origin, run: request.run });
+
+    return sending('files')(url, request, dest);
+  });
+
+  const strange = wants('another-run');
+  const forged = wants('one', TOWER.url);
+  const mine = wants('two');
+
+  hear();
+  expect(await strange).toContain('isn’t work Visor passed into this VM');
+  expect(await forged).toContain('isn’t work Visor passed into this VM');
+  expect(await mine).toBe('files');
+  expect(asked).toEqual([{ url: TOWER.url, origin: 'PROJ-1', run: 'two' }]);
+});
+
+test('a bundle still on its way when the VM connects again goes in over the new connection', async () => {
+  const { promise, resolve } = Promise.withResolvers<void>();
+  let fetching = false;
+
+  const { wants, hear, guest } = await world(async (url, request, dest) => {
+    fetching = true;
+    await promise;
+
+    return sending('files')(url, request, dest);
+  });
+
+  let closed = false;
+
+  const old = {
+    request: async (path, init) => {
+      if (closed) throw new RequestError('unavailable', 'The VM’s connection closed.');
+
+      return guest.request(path, init);
+    },
+  } as Guest;
+
+  const bundle = wants('one');
+
+  hear(old);
+  await eventually(() => fetching);
+  closed = true;
+  hear();
+  resolve();
+  expect(await bundle).toBe('files');
+});
+
+test('an ask that failed over a closed connection is sent again over the new one', async () => {
+  const { wants, hear, guest } = await world(sending('files'));
+  let failed = false;
+
+  const old = {
+    request: async (path, init) => {
+      if (init?.method !== 'POST') return guest.request(path, init);
+
+      failed = true;
+      hear();
+      throw new RequestError('unavailable', 'The VM’s connection closed.');
+    },
+  } as Guest;
+
+  const bundle = wants('one');
+
+  hear(old);
+  expect(await bundle).toBe('files');
+  expect(failed).toBe(true);
+});
+
+test('one command’s files are fetched one at a time, and a VM only so many at once', async () => {
+  const now = new Map<string, number>();
+  const { promise, resolve } = Promise.withResolvers<void>();
+  let most = 0;
+  let mostOfOne = 0;
+
+  const { wants, hear, passed } = await world(async (url, request, dest) => {
+    now.set(request.run, (now.get(request.run) ?? 0) + 1);
+    mostOfOne = Math.max(mostOfOne, now.get(request.run) ?? 0);
+    most = Math.max(
+      most,
+      [...now.values()].reduce((sum, each) => sum + each, 0),
+    );
+
+    await promise;
+
+    const sent = await sending('files')(url, request, dest);
+
+    now.set(request.run, (now.get(request.run) ?? 0) - 1);
+
+    return sent;
+  });
+
+  const names = Array.from({ length: 12 }, (_, index) => `command-${index}`);
+
+  for (const name of names) passed[name] = passedExec(name);
+
+  const bundles = [...names, ...names].map((name) => wants(name));
+
+  hear();
+  await eventually(() => most === 8);
+  resolve();
+  expect(await Promise.all(bundles)).toEqual(bundles.map(() => 'files'));
+  expect(mostOfOne).toBe(1);
+  expect(most).toBe(8);
+});
+
+test('a caller that’s away is asked again, and one with nothing to send says so', async () => {
+  let tries = 0;
+
+  const { wants, hear } = await world(async () => {
+    tries += 1;
+
+    if (tries < 3) throw new RequestError('unavailable', 'Tower didn’t answer.');
+
+    return false;
+  });
+
+  const bundle = wants('one');
+
+  hear();
+  expect(await bundle).toBe('empty');
+  expect(tries).toBe(3);
+});
+
+test('a caller’s refusal ends the wait, with its words kept out of the VM', async () => {
+  const { wants, hear, passed } = await world(async () => {
+    throw new RequestError('invalid-request', 'Tower has no such run.');
+  });
+
+  const bundle = wants('one');
+
+  hear();
+  expect(await bundle).not.toContain('Tower');
+  expect(passed.one?.unsent).toBe('Tower has no such run.');
+});
+
+test('what’s still open is announced again to whoever connects', async () => {
+  const { asks, wants, hear } = await world(sending('files'));
+  const told: string[] = [];
+  const leave = asks.watch(() => told.push('before'));
+  const bundle = wants('one');
+
+  leave();
+  asks.watch(() => {
+    told.push('after');
+    hear();
+  });
+  expect(await bundle).toBe('files');
+  expect(told).toEqual(['before', 'after']);
+  await eventually(() => asks.open().length === 0);
+});
+
+test('an ask nobody answers ends, so the work can try again', async () => {
+  const { wants } = await world(sending('files'), 5);
+
+  expect(await wants('one')).toContain('in time');
+});

@@ -1,9 +1,10 @@
-import type { LinkedChat, LinkMember, VmChatRequest } from '@visor/shared/link/link';
+import type { LinkedChat, LinkedChatRequest, LinkMember } from '@visor/shared/link/link';
 import type { AgentSettings, ModelChoice } from '@visor/shared/models/model-options';
 import { RequestError } from '@visor/shared/responses';
 import { vmHolds } from '@visor/shared/vms/vm-holds';
 
 import { isRepository } from '~/server/repositories/repositories';
+import { VM_GONE } from '~/server/vm-visors/passing';
 import { requireVmModel } from '~/server/vm-visors/require-model';
 import type { VmVisors } from '~/server/vm-visors/service';
 import { receivedWord } from '~/server/workflow/owners-word';
@@ -11,6 +12,8 @@ import { receivedWord } from '~/server/workflow/owners-word';
 import { handOffKey } from './linked-chats';
 import type { LinkedReportInput } from './linked-chats';
 import { linkedFromOf, requestIdOf, requireStartedBy } from './linked-from';
+
+type VmChatRequest = { vm: string; request: LinkedChatRequest };
 
 type VmChatsOptions = {
   vmVisors: () => Pick<VmVisors, 'linked' | 'start'>;
@@ -78,7 +81,7 @@ export const createVmChatFor = (options: VmChatsOptions) => {
     const { linked, start } = vmVisors();
 
     if (!(await linked.vms.holds(vm))) {
-      throw new RequestError('invalid-request', 'That VM isn’t on this machine any more.');
+      throw new RequestError('invalid-request', VM_GONE);
     }
 
     const agent = await agentFor(request.model);

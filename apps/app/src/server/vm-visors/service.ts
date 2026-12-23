@@ -23,7 +23,7 @@ import { createVmFiles } from './files';
 import type { SentFiles } from './files';
 import { followVm } from './follow';
 import { openGuest } from './guest';
-import type { OpenOptions } from './guest';
+import type { Guest, OpenOptions } from './guest';
 import { createGuests, pauseFor } from './guests';
 import type { Guests } from './guests';
 import { createVmLinkedChats } from './linked-chats';
@@ -35,6 +35,7 @@ import type { MemoryProject } from './owner-memory';
 import { createOwnerProfile } from './owner-profile';
 import type { OwnerProfile, OwnerSources } from './owner-profile';
 import { createVmPackage } from './package';
+import { createPassing } from './passing';
 import { forgetGonePasswords } from './passwords';
 import { createVmChatRemoval } from './removal';
 import { createVmRequests } from './requests';
@@ -68,6 +69,10 @@ type Options = {
   ports: Parameters<typeof createVmPorts>[0]['owners'];
   usedHere: () => Promise<readonly string[]>;
   leaveProjects: (vm: string) => Promise<void>;
+  passed: {
+    working: () => Promise<readonly string[]>;
+    heardAsks: (vm: string, guest: Guest) => void;
+  };
 };
 
 export type Outside = {
@@ -149,7 +154,7 @@ type Chats = { list: VmChatList; guests: Guests; starts: VmChatStarts };
 type ConnectionOptions = Pick<OpenOptions, 'profile' | 'ports' | 'capabilities'> & {
   owner: OwnerProfile;
 } & Pick<Outside, 'open' | 'pause' | 'watch'> &
-  Pick<Options, 'changed'> &
+  Pick<Options, 'changed' | 'passed'> &
   Pick<Chats, 'list'> & {
     listed: ListedVms;
     listAgain: () => void;
@@ -162,6 +167,7 @@ const createConnections = ({
   listAgain,
   open,
   opened,
+  passed,
   watch,
   ...options
 }: ConnectionOptions) => {
@@ -169,7 +175,9 @@ const createConnections = ({
     try {
       const chats = (await list.all()).filter((chat) => !isArchived(chat));
 
-      for (const vm of new Set(chats.flatMap((chat) => chat.vm ?? []))) guests.resume(vm);
+      const used = chats.flatMap((chat) => chat.vm ?? []);
+
+      for (const vm of new Set([...used, ...(await passed.working())])) guests.resume(vm);
     } catch (error) {
       logger.warning('Couldn’t connect to the VMs with chats: {error}', { error });
     }
@@ -198,14 +206,17 @@ const createConnections = ({
       const left = options.owner.follow(vm, guest.request);
 
       try {
-        await followVm(vm, guest, list, (data) =>
-          options.owner.heardMemory(vm, guest.request, data),
-        );
+        await followVm(vm, guest, list, {
+          memory: (data) => options.owner.heardMemory(vm, guest.request, data),
+          asks: () => passed.heardAsks(vm, guest),
+        });
       } finally {
         left();
       }
     },
-    needed: async (vm) => (await list.chatsIn(vm)).some((chat) => !isArchived(chat)),
+    needed: async (vm) =>
+      (await list.chatsIn(vm)).some((chat) => !isArchived(chat)) ||
+      (await passed.working()).includes(vm),
   });
 
   return {
@@ -316,6 +327,7 @@ const createParts = ({ profile, vms, discardWorktree, ...options }: Options & Ou
     open: options.open,
     pause: options.pause,
     changed,
+    passed: options.passed,
     watch: options.watch,
     listed,
     listAgain,
@@ -341,7 +353,7 @@ const createParts = ({ profile, vms, discardWorktree, ...options }: Options & Ou
     discardWorktree: (worktree) => discardWorktree(worktree).then(() => removed(worktree.path)),
   });
 
-  return { ...connections, files, list, listed, made, news, removed, starts, undelivered };
+  return { ...connections, files, list, listed, made, news, owner, removed, starts, undelivered };
 };
 
 export const createVmVisors = (given: Options & Partial<Outside>) => {
@@ -386,6 +398,7 @@ export const createVmVisors = (given: Options & Partial<Outside>) => {
     ...requests,
     ...turns,
     linked: createVmLinkedChats({ ...parts, readAwake }),
+    passing: createPassing(parts),
     wake: async (vm: string) => {
       if ((await list.chatsIn(vm)).length) await guests.to(vm, { wakes: true });
     },

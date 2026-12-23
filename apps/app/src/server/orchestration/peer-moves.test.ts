@@ -425,6 +425,21 @@ test('a run moved while working moves only once it has handled the wrap-up', asy
   expect(messages.slice(asked + 1).some((message) => message.role === 'assistant')).toBe(true);
 }, 60_000);
 
+test('a move ends with the reason when Mac no longer has the run', async () => {
+  const { tower: home, mac: there } = await checkouts();
+  const mac = await openMac(there);
+  const tower = await openTower(home);
+  const run = await waitingRun(tower);
+  const turns = gate();
+
+  runGate.held = turns.held;
+  await tower.split.moveRun('PROJ-1', 'API part', TOWER);
+  await mac.chats.remove(run.instance?.key ?? '');
+  await eventually(async () => (await runsOf(tower))[0]?.state === 'failed');
+  expect((await runsOf(tower))[0]?.note).toContain("It wasn't moved: That");
+  expect(await runsOf(tower)).toHaveLength(1);
+}, 60_000);
+
 test('a run already moving refuses a second move', async () => {
   const { tower: home, mac: there } = await checkouts();
 

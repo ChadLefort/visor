@@ -55,6 +55,7 @@ export type RunLook = {
   landed?: string;
   dirty?: true;
   heard?: string[];
+  unheard?: string[];
   note?: string;
   provider?: string;
   mark: string;
@@ -92,15 +93,18 @@ const stateOf = (
 
 export const moveLine = (token: string) => `Move: ${token}`;
 
+export const movesIn = (text: string) => {
+  const token = /^Move: ([a-z0-9-]{1,40})$/m.exec(text)?.[1];
+
+  return token ? [token] : [];
+};
+
 // The moves a run was asked to wrap up for, newest last. A settled run has handled every message
 // it was sent, those included. A few, so a later message naming another can't hide the real one.
 const heardOf = (messages: RunRead['messages']) => {
-  const tokens = messages.flatMap((message) => {
-    const token =
-      message.role === 'user' ? /^Move: ([a-z0-9-]{1,40})$/m.exec(message.text)?.[1] : undefined;
-
-    return token ? [token] : [];
-  });
+  const tokens = messages.flatMap((message) =>
+    message.role === 'user' ? movesIn(message.text) : [],
+  );
 
   return tokens.length ? tokens.slice(-5) : undefined;
 };
@@ -178,6 +182,7 @@ const reportContent = (run: StoredRun, look: RunLook, wake: Wake) => {
     .join(' ');
 
   const body = [
+    look.note,
     look.answer,
     look.question ? `It asks: ${look.question}` : undefined,
     look.branch && look.state === 'handed-back'
@@ -370,7 +375,10 @@ const moveStep = async (
 
   if (!pending) return look;
 
-  if (!look.heard?.includes(pending.token)) return 'waiting';
+  const over = look.state === 'failed' || look.state === 'stopped';
+  const told = look.heard?.includes(pending.token) || look.unheard?.includes(pending.token);
+
+  if (!pending.next && !over && !told) return 'waiting';
 
   // Whatever goes wrong keeps the run where it is, never leaving a move nothing finishes.
   const moved = await dependencies.finishMove(input, run, look).catch((): MoveOutcome => ({

@@ -7,7 +7,6 @@ import {
   LinkedChatRequestSchema,
   LinkedChatSchema,
   LinkedReportSchema,
-  VmChatRequestSchema,
 } from '@visor/shared/link/link';
 import type {
   LinkedChat,
@@ -351,9 +350,6 @@ export const parseLinkedChatRequest = (input: unknown) =>
     input,
     'Send a prompt and the conversation to report back to.',
   );
-
-export const parseVmChatRequest = (input: unknown) =>
-  parseRequest(VmChatRequestSchema, input, 'Send the VM and the chat to start in it.');
 
 export const parseLinkedReport = (input: unknown) =>
   parseRequest(LinkedReportSchema, input, 'Send the chat and its report.');

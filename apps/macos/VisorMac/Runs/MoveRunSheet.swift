@@ -6,13 +6,13 @@ struct MoveRunSheet: View {
   @Environment(ConversationModel.self) private var model
   @Environment(\.dismiss) private var dismiss
   let run: Run
-  let here: String?
+  let here: String
   @State private var answers: RunInstances?
   @State private var target: String?
   @State private var submission = Submission()
 
   private var targets: [RunTarget] {
-    (app.group.link?.members ?? []).filter { $0.url != here && $0.url != run.instance?.url }.map { member in
+    model.runPlaces(in: app).filter { $0.url != run.instance?.url }.map { member in
       RunTarget(member, answer: answers?.instances.first { $0.url == member.url })
     }
   }
@@ -24,7 +24,7 @@ struct MoveRunSheet: View {
     ) {
       SheetField(label: "Where it carries on") {
         SheetScroll {
-          if run.instance != nil, let here {
+          if run.instance != nil {
             choice(here) {
               Image(systemName: "display").foregroundStyle(Palette.muted).frame(width: 24)
               Text("This instance")

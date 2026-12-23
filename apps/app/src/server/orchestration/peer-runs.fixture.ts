@@ -153,7 +153,8 @@ const towerAgent = (transcript: Transcript, lines: readonly JsonObject[] = LINES
 
   const asked = said(transcript.messages.findLast(({ role }) => role === 'user'));
   const command = asked.startsWith(RUN_ON_MAC) ? asked.slice(RUN_ON_MAC.length) : undefined;
-  const exec = { action: 'exec', instance: 'Mac', ...(command ? { command } : {}) };
+  const instance = lines[0]?.instance ?? 'Mac';
+  const exec = { action: 'exec', instance, ...(command ? { command } : {}) };
 
   if (last?.toolName === 'tool_search') {
     return call('run', command ? exec : { action: 'start', parts: [...lines] });
@@ -217,6 +218,7 @@ type Extra = {
   now?: () => number;
   storage?: MemoryStorage;
   timings?: OrchestrationTimings;
+  linked?: false;
   vmVisors?: ApplicationOptions['vmVisors'];
 };
 
@@ -254,11 +256,11 @@ const routePeers = () =>
     ),
   );
 
-const openInstance = async (
+export const openInstance = async (
   self: string,
   change: Partial<SettingsValues>,
-  agent: (transcript: Transcript) => unknown,
-  { timings, ...extra }: Extra = {},
+  agent: (transcript: Transcript) => unknown = agentFor(),
+  { timings, linked, ...extra }: Extra = {},
 ) => {
   const local = await createLocalFixture();
 
@@ -286,9 +288,7 @@ const openInstance = async (
     modelOptions: options,
     owner: local.owner,
     settings,
-    secrets: createMemorySecretRows({
-      link: LINKS.row(self),
-    }),
+    secrets: createMemorySecretRows(linked === false ? {} : { link: LINKS.row(self) }),
     jiraReader: async () => [],
     orchestrationTimings: { pollMs: 50, ...timings },
     transferDirectory: local.root,

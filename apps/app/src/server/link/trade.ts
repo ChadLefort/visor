@@ -500,19 +500,19 @@ export const tick = (state: LinkState) => {
   return state.round;
 };
 
-type FileCallOptions = { limit: number; timeoutMs: number };
+const RUN_BUNDLE_BYTES = 512 * 1024 * 1024;
+const RUN_BUNDLE_MS = 10 * 60_000;
 
-const saveReply = async (
+export const saveBundle = async (
   body: ReadableStream<Uint8Array> | null,
   dest: string,
-  options: FileCallOptions,
-  signal: AbortSignal,
+  signal = AbortSignal.timeout(RUN_BUNDLE_MS),
 ) => {
   const part = `${dest}.${randomUUID()}.part`;
   const sink = Bun.file(part).writer();
 
   try {
-    await pumpBounded(body, { limit: options.limit, signal }, async (chunk) => {
+    await pumpBounded(body, { limit: RUN_BUNDLE_BYTES, signal }, async (chunk) => {
       await sink.write(chunk);
       await sink.flush();
     });
@@ -535,17 +535,11 @@ const saveReply = async (
 
 const FINAL_STATUSES = new Set([404, 409, 413]);
 
-export const callToFile = async (
-  state: LinkState,
-  url: string,
-  path: string,
-  body: unknown,
+export const keepBundle = async (
+  response: Response,
   dest: string,
-  options: FileCallOptions,
+  { url, signal }: { url?: string; signal?: AbortSignal } = {},
 ) => {
-  const signal = AbortSignal.timeout(options.timeoutMs);
-  const response = await send(state, url, path, body, { signal, signedBy: state.config });
-
   if (response.status === 204) return false;
 
   if (!response.ok) {
@@ -557,15 +551,28 @@ export const callToFile = async (
     // another repository's, or it's too large. A sign-in refused while instances relink, or
     // anything else, may clear up, so the caller tries again.
     throw (
-      unknownRequest(url, response.status, error) ??
+      (url && unknownRequest(url, response.status, error)) ||
       new RequestError(
         FINAL_STATUSES.has(response.status) ? 'invalid-request' : 'unavailable',
-        error ?? `${new URL(url).host} didn't send it.`,
+        error ?? `${url ? new URL(url).host : 'This computer'} didn't send it.`,
       )
     );
   }
 
-  await saveReply(response.body, dest, options, signal);
+  await saveBundle(response.body, dest, signal);
 
   return true;
+};
+
+export const callForBundle = async (
+  state: LinkState,
+  url: string,
+  path: string,
+  body: unknown,
+  dest: string,
+) => {
+  const signal = AbortSignal.timeout(RUN_BUNDLE_MS);
+  const response = await send(state, url, path, body, { signal, signedBy: state.config });
+
+  return keepBundle(response, dest, { url, signal });
 };

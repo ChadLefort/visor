@@ -74,21 +74,6 @@ const modelOf = (token: string | undefined) => {
   return model;
 };
 
-// Another linked instance by the name or address the agent gave; never this one.
-const instanceOf = (peers: Peers, name: string | undefined) => {
-  if (name === undefined) return undefined;
-
-  const found = peers.other(name);
-
-  if (!found) {
-    throw new Error(
-      `${name} isn't another linked instance. Leave \`instance\` out to run the part here.`,
-    );
-  }
-
-  return found.url;
-};
-
 const linesOf = (peers: Peers, args: readonly PartArgs[], used: readonly string[]): SplitLine[] => {
   const ids = lineIds(
     args.map((line) => line.title),
@@ -100,7 +85,7 @@ const linesOf = (peers: Peers, args: readonly PartArgs[], used: readonly string[
       ...line,
       id: ids[index],
       ...(stopsAfter && !chat && !instance ? { stopsAfter } : {}),
-      ...(instance ? { instance: instanceOf(peers, instance) } : {}),
+      ...(instance ? { instance: peers.named(instance).url } : {}),
       ...(chat ? { chat: true } : {}),
       ...(workflow && !chat ? { workflow } : {}),
       ...(model ? { model: modelOf(model) } : {}),

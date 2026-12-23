@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { LinkedItemsSchema } from '@visor/shared/link/link';
 
-import { linkedItems } from './items';
+import { linkedItems, runsInVms } from './items';
 
 const chat: Ticket = {
   key: 'chat-1',
@@ -236,6 +236,38 @@ test('an orchestrator carries its runs, each with the instance it lives on, its 
 
   expect(LinkedItemsSchema.parse({ items: [newer] }).items[0]).toMatchObject({ key: newer.key });
   expect(LinkedItemsSchema.parse({ items: [newer] }).items[0]?.runs).toBeUndefined();
+});
+
+test('a run in a VM goes out as its split has it, though the VM’s own chat doesn’t say', async () => {
+  const run: Ticket = {
+    ...chat,
+    key: 'chat-in-vm',
+    vm: '/work/shop',
+    runOf: { key: 'chat-split', summary: 'Split it' },
+  };
+
+  const dashboard = {
+    tickets: [],
+    chats: [{ ...chat, key: 'chat-split', status: 'running' as const }, run],
+    jira: { enabled: false, baseline: false },
+    archivedCount: 0,
+    doneTodos: 0,
+    capabilities: { chrome: false },
+  };
+
+  const stored = {
+    key: 'chat-line',
+    line: 'line',
+    title: 'Shop part',
+    state: 'handed-back' as const,
+    instance: { url: '/in-vm/work/shop', name: 'shop VM', key: 'chat-in-vm' },
+  };
+
+  const inVms = await runsInVms(dashboard, async () => ({ runs: [stored] }));
+  const self = { url: 'https://mac.example.test', name: 'Mac' };
+  const [split] = linkedItems(dashboard, self, new Map(), inVms).items;
+
+  expect(split?.runs).toMatchObject([{ key: 'chat-in-vm', state: 'handed-back' }]);
 });
 
 test('sends an idle orchestrator with runs on other instances as a split, and a working one as an item', () => {

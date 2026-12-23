@@ -45,10 +45,12 @@ struct SplitPartRow<Choices: View>: View {
 
 struct SplitLineChoices: View {
   @Environment(AppModel.self) private var app
+  @Environment(ConversationModel.self) private var model
   let line: SplitLine
   let home: String?
   let workflows: RunWorkflows?
   let stop: SplitStop?
+  let places: SplitPlaces
   let change: (SplitLine) -> Void
   @State private var pickingModel = false
 
@@ -101,7 +103,41 @@ struct SplitLineChoices: View {
       }
     }
 
-    if let instance = line.instance { Text(URL(string: instance)?.host() ?? instance).splitChip() }
+    if !members.isEmpty || line.instance != nil { instanceChoice }
+  }
+
+  private var members: [LinkMember] { model.runPlaces(in: app) }
+
+  private var instanceName: String {
+    guard let instance = line.instance else { return "This instance" }
+
+    return members.first { $0.url == instance }?.name ?? URL(string: instance)?.host() ?? instance
+  }
+
+  private var instanceChoice: some View {
+    Menu {
+      Toggle("This instance", isOn: runs(on: nil))
+
+      ForEach(members) { member in
+        let answer = RunTarget(member, answer: places.answer(member.url, on: line.project ?? home))
+
+        Toggle(isOn: runs(on: member.url)) {
+          Text(member.name)
+          Text(answer.status)
+        }
+        .disabled(!answer.pickable)
+      }
+    } label: {
+      SplitChipLabel(symbol: "desktopcomputer", text: instanceName)
+    }
+    .accessibilityLabel("Instance")
+    .accessibilityValue(instanceName)
+  }
+
+  private func runs(on instance: String?) -> Binding<Bool> {
+    let place = moving(\.instance)
+
+    return Binding(get: { place.wrappedValue == instance }, set: { _ in place.wrappedValue = instance })
   }
 
   private var projects: [Project] { app.dashboard?.projects ?? [] }

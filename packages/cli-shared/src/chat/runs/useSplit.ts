@@ -58,7 +58,7 @@ const useLineWords = ({ lines, home, chat, inVm }: LineWordsOptions) => {
   const wanted = lines.length > 0;
   const workflows = useRunWorkflows(wanted);
   const projects = useProjects();
-  const { self, others, nameOf } = useLinked(wanted, inVm);
+  const { self, mentioned: others, nameOf } = useLinked(wanted, inVm);
   const readiness = useLineReadiness({ lines, home, nameOf });
   const modelName = useModelNames(lines.some(({ model }) => model));
 

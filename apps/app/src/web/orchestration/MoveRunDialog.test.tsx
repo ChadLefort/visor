@@ -38,7 +38,7 @@ const Panel: FC = () => {
   );
 };
 
-const render = async (move: (body: unknown) => Response) => {
+const render = async (move: (body: unknown) => Response, answer = answerInstances) => {
   const queryClient = testQueryClient();
 
   queryClient.setQueryData(KEY, { split: { mode: 'orchestrator', runs: [run] } });
@@ -50,7 +50,7 @@ const render = async (move: (body: unknown) => Response) => {
         return move(await request.json());
       }
 
-      return answerInstances(request);
+      return answer(request);
     },
   });
 
@@ -99,6 +99,27 @@ it('lists where a run can go, and keeps a refusal in the dialog', async () => {
   expect((await within(dialog).findByRole('alert')).textContent).toContain(
     'Studio is busy with another move.',
   );
+});
+
+it('offers this machine’s own VMs when nothing is linked', async () => {
+  const sent: unknown[] = [];
+  const shop = { url: '/in-vm/projects/chambers', name: 'chambers VM' };
+
+  const { user, dialog } = await render(
+    (body) => {
+      sent.push(body);
+
+      return Response.json({ split: { mode: 'orchestrator', runs: [run] } });
+    },
+    (request) =>
+      new URL(request.url).pathname === '/api/link'
+        ? Response.json({ linked: false, vms: [shop] })
+        : undefined,
+  );
+
+  await user.click(await within(dialog).findByRole('radio', { name: /chambers VM/ }));
+  await user.click(within(dialog).getByRole('button', { name: 'Move' }));
+  await waitFor(() => expect(sent).toEqual([{ instance: shop.url }]));
 });
 
 it('shows a moved run as moved, with nothing left to do but open it', async () => {

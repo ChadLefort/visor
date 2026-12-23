@@ -3,29 +3,66 @@ import type { Ticket } from '@visor/shared/chats/ticket';
 import { conversationsOf } from '@visor/shared/home/dashboard';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { LinkedItem, LinkedItems, LinkMember } from '@visor/shared/link/link';
-import { seenFrom } from '@visor/shared/link/vm-address';
+import { machineOf, seenFrom } from '@visor/shared/link/vm-address';
 import { itemPage } from '@visor/shared/navigation/web-shell';
 import type { LinkedActivity } from '@visor/shared/notifications/push';
+import type { Run } from '@visor/shared/workflow/orchestration';
 
 type Self = Pick<LinkMember, 'url' | 'name'>;
 
 type RunRow = NonNullable<Ticket['runs']>[number];
 
-const runRows = (dashboard: Dashboard, orchestrator: Ticket, self: Self | undefined): RunRow[] => {
+type Stored = Pick<Run, 'state' | 'waiting'>;
+
+type RunsInVms = ReadonlyMap<string, Stored>;
+
+export const runsInVms = async (
+  dashboard: Pick<Dashboard, 'tickets' | 'chats'>,
+  readSplit: (key: string) => Promise<{ runs: readonly Run[] } | undefined>,
+): Promise<RunsInVms> => {
+  const origins = new Set(
+    conversationsOf(dashboard).flatMap(({ vm, runOf }) =>
+      vm && runOf && !runOf.instance ? [runOf.key] : [],
+    ),
+  );
+
+  const splits = await Promise.all(
+    [...origins].map((key) => readSplit(key).catch(() => undefined)),
+  );
+
+  return new Map(
+    splits.flatMap((split) =>
+      (split?.runs ?? []).flatMap(({ instance, state, waiting }) =>
+        instance?.key && !machineOf(instance.url)
+          ? [[instance.key, { state, ...(waiting ? { waiting } : {}) }] as const]
+          : [],
+      ),
+    ),
+  );
+};
+
+const runRows = (
+  dashboard: Dashboard,
+  orchestrator: Ticket,
+  self: Self | undefined,
+  inVms: RunsInVms,
+): RunRow[] => {
   const here = conversationsOf(dashboard).filter(
     (run) => run.runOf?.key === orchestrator.key && !run.runOf.instance && !run.archivedAt,
   );
 
   const local = self
     ? here.map((run): RunRow => {
-        const waiting = orchestrator.runsWaiting?.find(
-          (item) => item.key === run.key && !item.instance,
-        )?.kind;
+        const stored = inVms.get(run.key);
+
+        const waiting =
+          stored?.waiting ??
+          orchestrator.runsWaiting?.find((item) => item.key === run.key && !item.instance)?.kind;
 
         return {
           key: run.key,
           title: run.summary,
-          state: run.runOf?.state ?? 'working',
+          state: stored?.state ?? run.runOf?.state ?? 'working',
           ...(waiting ? { waiting } : {}),
           ...(run.provider ? { provider: run.provider } : {}),
           instance: { ...self, key: run.key, path: itemPage(run) },
@@ -43,8 +80,9 @@ const linkedItem = (
   item: Ticket,
   self: Self | undefined,
   activities: Activities,
+  inVms: RunsInVms,
 ): LinkedItem => {
-  const runs = runRows(dashboard, item, self);
+  const runs = runRows(dashboard, item, self, inVms);
   const activity = activities.get(item.key);
 
   const {
@@ -101,13 +139,14 @@ export const linkedItems = (
   dashboard: Dashboard,
   self?: Self,
   activities: Activities = new Map(),
+  inVms: RunsInVms = new Map(),
 ): LinkedItems => {
   const listed = conversationsOf(dashboard).filter((item) => !item.archivedAt);
 
   return {
-    items: listed.filter(onNow).map((item) => linkedItem(dashboard, item, self, activities)),
+    items: listed.filter(onNow).map((item) => linkedItem(dashboard, item, self, activities, inVms)),
     splits: listed
       .filter((item) => !onNow(item) && item.runs?.length)
-      .map((item) => linkedItem(dashboard, item, self, activities)),
+      .map((item) => linkedItem(dashboard, item, self, activities, inVms)),
   };
 };

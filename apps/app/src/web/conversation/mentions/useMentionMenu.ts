@@ -160,7 +160,7 @@ const useMentionItems = (
   const offered = offeredAt(content, mention, sources);
   const { step } = offered;
   const open = Boolean(mention && (directory || offered.options.length));
-  const search = useMentionSearch(directory, mention?.query, open && !step);
+  const search = useMentionSearch(directory, mention?.query, open && Boolean(directory) && !step);
   const files = step || !mention ? [] : rankFiles(mention.query, search.files);
   const attached = open && attachments ? mentionedFiles(content, attachments.value) : [];
   const limitReached = attached.length >= MAX_FILE_MENTIONS;

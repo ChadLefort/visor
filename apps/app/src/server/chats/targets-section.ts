@@ -69,7 +69,7 @@ export const targetsSection = (targets: Targets) =>
       instances.length &&
         `Linked Visor instances, for hand_off's and run's instance: ${capped(instances.map(instanceWords))}.`,
       vms.length &&
-        `VMs, for hand_off's instance only: ${capped(vms.map((name) => `"${name}"`))}. A chat there works on that VM's project and runs only Claude Code's models.`,
+        `VMs, for hand_off's and run's instance: ${capped(vms.map((name) => `"${name}"`))}. Work there is on that VM's project and runs only Claude Code's models.`,
       listed.length && own && `This conversation runs on ${own}.`,
       listed.length &&
         `Models for hand_off's model, as provider/model and its thinking levels: ${capped(listed.map(({ model, name, thinkingLevels }) => `${model} ${name} [${thinkingLevels.join(', ')}]`))}.`,

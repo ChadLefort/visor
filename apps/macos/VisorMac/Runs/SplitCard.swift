@@ -15,7 +15,7 @@ struct SplitCard: View {
   private var home: String? { model.ticket?.repository }
   private var proposed: SplitEdit { SplitEdit(lines: split.proposal?.lines ?? []) }
   private var lines: [SplitLine] { editing.edit(over: proposed).lines }
-  private var members: [LinkMember] { app.group.link?.others(inVm: model.ticket?.worksInVm == true) ?? [] }
+  private var members: [LinkMember] { model.runPlaces(in: app) }
 
   private var projects: Set<String> { members.isEmpty ? [] : Set(lines.compactMap { $0.project ?? home }) }
 

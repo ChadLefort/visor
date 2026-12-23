@@ -9,7 +9,7 @@ struct RunList: View {
   @State private var carrying: Run?
   @State private var moving: Run?
 
-  private var here: String? { model.instance?.url ?? app.group.link?.selfURL }
+  private var here: String { model.runHere(in: app) }
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
@@ -117,7 +117,7 @@ private struct RunRow: View {
 
     if run.carryOn != nil { Button("Carry on", systemImage: "forward", action: carryOn) }
 
-    if run.active, app.group.link?.others(inVm: model.ticket?.worksInVm == true).isEmpty == false {
+    if run.active, !model.runPlaces(in: app).isEmpty {
       Button("Move to another instance", systemImage: "arrow.left.arrow.right", action: move)
     }
 

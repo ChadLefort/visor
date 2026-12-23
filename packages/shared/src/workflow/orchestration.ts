@@ -186,6 +186,8 @@ export type RunInstances = {
   })[];
 };
 
+export const THIS_INSTANCE = 'here';
+
 export const MoveRunSchema = z.strictObject({ instance: z.string().check(z.minLength(1)) });
 
 export const CarryOnRunSchema = z.strictObject({ stage: StageIdSchema });

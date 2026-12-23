@@ -144,6 +144,18 @@ Remote runs use the target instance's workflow for that project, matching a line
 
 Visor polls remote runs every 30 seconds and brings reports and questions back under the remote instance's name. Runs that need to clone first or pull a branch show a status note while preparing.
 
+### Runs in VMs
+
+The **Instance** picker also lists the [VMs](/docs/using/vms/) on this computer, and those on linked instances as `shop VM on Studio`. It lists the ones here even when nothing is linked. A run in a VM works like one on another instance, with a few differences:
+
+- A VM holds one project, so it takes only parts for that project's repository. It never clones another one.
+- It runs only Claude Code's models. A part without a model of its own uses this conversation's model if that's one of them, and the VM's default if not. A part with any other model can't be saved.
+- Starting a run or sending it a message starts a stopped VM. Checking on a run doesn't, so nothing new comes back from a stopped VM until something starts it. Stopping or removing the run starts it too.
+- If the VM can't start, Visor keeps trying for about 10 minutes, then the run fails with the reason. A message that couldn't go in is reported once, and the run stays as it was. If the VM was deleted, the run says so.
+- The VM isn't told which instance asked, or anything about your other instances.
+
+A VM on a linked instance is reached through that instance, so both need this version of Visor.
+
 ### The branch comes home
 
 When a remote run hands back with commits, the remote instance sends a Git bundle. Visor validates the bundle and imports only that branch as a new local branch, never overwriting an existing or default branch. Its name ends with the instance's, like `PROJ-123-api-studio` for `PROJ-123-api` from Studio. If a run hands back again, the next one is `PROJ-123-api-studio-2`.
@@ -160,7 +172,7 @@ Moves are refused if the run is not working or waiting, already runs on or is mo
 
 ### Run a command on another instance
 
-An agent can run a shell command on another linked instance without starting a run, such as a long test suite on a faster machine. It calls `run` with `exec`, the `instance`, the `command`, and optional `minutes`, 30 by default and at most 120. It needs no approval from you, and the turn carries on while the command runs.
+An agent can run a shell command on another linked instance, or in a VM that has the conversation's repository, without starting a run, such as a long test suite on a faster machine. It calls `run` with `exec`, the `instance`, the `command`, and optional `minutes`, 30 by default and at most 120. It needs no approval from you, and the turn carries on while the command runs.
 
 Visor commits the conversation's work as it stands to a ref of its own, without touching your branch, index or files. That includes staged, unstaged and untracked files, but not ignored ones. The other instance fetches that commit as a Git bundle and checks it out in a temporary worktree of its own checkout. If it has no checkout of the repository, it clones one into the clone directory first. Then it runs the command there. The exit code, or a note that it ran out of time, and the last 6,000 characters of output come back as a report under the instance's name. The temporary worktree and ref are removed afterward.
 

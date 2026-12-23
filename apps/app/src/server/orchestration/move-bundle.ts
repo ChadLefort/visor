@@ -1,3 +1,5 @@
+import { machineOf } from '@visor/shared/link/vm-address';
+
 import { json } from '~/lib/http/response.server';
 import { repositoryIdentity } from '~/server/git/repository-identity';
 import { ItemDoc } from '~/server/workflow/documents';
@@ -25,7 +27,7 @@ export const movingBundle = async (
   const move = run?.move;
   const repository = run?.project ?? (item ? item.sourceRepo : undefined);
 
-  if (!move?.branch || move.url !== caller.url || !repository) {
+  if (!move?.branch || machineOf(move.url) !== caller.url || !repository) {
     return json(404, { error: `That isn't a run moving to ${caller.name}.` });
   }
 

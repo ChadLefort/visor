@@ -1,5 +1,5 @@
 import { useQueries, useQuery } from '@tanstack/react-query';
-import { otherInstances } from '@visor/shared/composer/mentions';
+import { mentionInstances } from '@visor/shared/composer/mentions';
 import type { InstanceStart, SplitLine } from '@visor/shared/workflow/orchestration';
 
 import { linkOptions } from '~/web/settings/instances/link-hooks';
@@ -11,7 +11,8 @@ export type LineReadiness = InstanceStart | { state: 'checking'; text: string };
 const hostOf = (url: string) => URL.parse(url)?.host ?? url;
 
 export const useLineReadiness = (lines: readonly SplitLine[], home: string | undefined) => {
-  const members = useQuery({ ...linkOptions, staleTime: 60_000, select: otherInstances }).data;
+  const link = useQuery({ ...linkOptions, staleTime: 60_000 }).data;
+  const members = link && mentionInstances(link);
   const placed = lines.filter((line) => line.instance);
   const projectOf = (line: SplitLine) => line.project ?? home ?? '';
   const projects = [...new Set(placed.map(projectOf))];

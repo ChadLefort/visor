@@ -168,3 +168,14 @@ private func vm(_ folder: String, clone: Bool = false) -> Vm {
   #expect(try tools(#"{"cli":["vm-copies"],"vm":false}"#).missing == VmWords.shared.cron.install)
   #expect(try tools(#"{"cli":[],"vm":false}"#).missing == VmWords.shared.cron.update)
 }
+
+private struct MachineCase: Decodable {
+  let address: String
+  let machine: String
+}
+
+@Test func aRunInAVmOpensOnTheMachineThatHasIt() throws {
+  for each in try sharedFixture("packages/shared/src/link/vm-machine.fixtures.json", as: [MachineCase].self) {
+    #expect(RunsIn.machine(each.address) == each.machine)
+  }
+}

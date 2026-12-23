@@ -366,6 +366,32 @@ test('the @ menu reuses the settings and instances a proposed split already read
   expect(reads.toSorted()).toEqual(['link', 'settings']);
 });
 
+const SHOP = { url: '/in-vm/work/shop', name: 'shop VM' };
+
+test('a run in this computer’s own VM opens here, and one can move there with nothing linked', async () => {
+  const { click, press, sees, sent, wasSent } = await open(
+    running([
+      run({
+        key: 'near',
+        title: 'Move the API',
+        instance: { url: '/in-vm/work/site', name: 'site VM', key: 'chat-in-site' },
+      }),
+      run({ key: 'here', title: 'Move the web app' }),
+    ]),
+    { '/api/link': { linked: false, vms: [SHOP] } },
+  );
+
+  await sees('Move the web app');
+  await toList(chat!);
+  await press('j');
+  await press('m');
+  await sees('Move to another Visor');
+  await click('shop VM');
+  expect(await sent('runs/here/move')).toEqual({ instance: SHOP.url });
+  await click('Move the API');
+  expect(wasSent('/api/link/sign-in')).toBe(false);
+});
+
 const VM_CHAT = { ...chatTicket, repository: '/work/site', workspace: inVm('/work/site') };
 
 test('a chat in a VM offers no linked Visor for its runs or in the @ menu', async () => {

@@ -37,3 +37,15 @@ final class SplitPlaces {
     }
   }
 }
+
+extension ConversationModel {
+  func runPlaces(in app: AppModel) -> [LinkMember] {
+    let link = instance == nil ? app.group.link : link
+
+    return link?.mentioned(inVm: ticket?.worksInVm == true) ?? []
+  }
+
+  func runHere(in app: AppModel) -> String {
+    instance?.url ?? app.group.link?.selfURL ?? RunTarget.here
+  }
+}

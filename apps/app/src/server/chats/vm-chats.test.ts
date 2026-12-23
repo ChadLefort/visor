@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
 import { MemoryStorage } from '@earendil-works/pi-durable';
-import { LINK_VM_CHAT_PATH, LinkViewSchema } from '@visor/shared/link/link';
+import { LINK_CHAT_PATH, LINK_VM_PATH, LinkViewSchema } from '@visor/shared/link/link';
 import type { LinkedChatRequest } from '@visor/shared/link/link';
 import { vmAddress } from '@visor/shared/link/vm-address';
 import { eventually } from '@visor/testing/eventually.fixture';
@@ -399,18 +399,19 @@ test('only a linked machine starts chats in a VM, and only in one this machine l
   const ask = (folder: string, signed: boolean) => {
     const text = JSON.stringify({
       vm: folder,
-      request: {
+      path: LINK_CHAT_PATH,
+      body: {
         prompt: PROMPT,
         origin: { key: 'chat-origin', summary: 'Plan', path: '/chat/chat-origin' },
       },
     });
 
     return peers.get(MAC)?.(
-      new Request(`${MAC}${LINK_VM_CHAT_PATH}`, {
+      new Request(`${MAC}${LINK_VM_PATH}`, {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
-          ...(signed ? towerSigned(LINK_VM_CHAT_PATH, text) : {}),
+          ...(signed ? towerSigned(LINK_VM_PATH, text) : {}),
         },
         body: text,
       }),

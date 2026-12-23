@@ -94,6 +94,7 @@ import { createSkillsExtension } from '~/server/skills/catalog';
 import type { Speech } from '~/server/speech/speech';
 import { createVoiceNoteExtension } from '~/server/speech/tool';
 import type { Vault } from '~/server/vault/bitwarden';
+import type { VmRuns } from '~/server/vm-runs/vm-runs';
 import { createVmExtension } from '~/server/vm-visors/agent-section';
 import type { ItemRuntime } from '~/server/vms/project-runtime';
 import { createWebTools } from '~/server/web/tools';
@@ -145,6 +146,7 @@ type ExtensionDependencies = {
   startChatOn: StartChatOn;
   targets: Targets;
   linkedReportTask: LinkedReportTask;
+  vmRuns: Pick<VmRuns, 'task'>;
   orchestration: Pick<Orchestration, 'tools' | 'tasks'>;
   council: Pick<Councils, 'tools' | 'tasks' | 'worktreeCouncil'>;
   heartbeatTask: HeartbeatTask;
@@ -209,6 +211,7 @@ const createWorkflowExtension = (dependencies: ExtensionDependencies, handOff: H
       dependencies.jiraWatcher,
       ...subagentTasks,
       dependencies.linkedReportTask,
+      dependencies.vmRuns.task,
       ...dependencies.orchestration.tasks,
       ...dependencies.council.tasks,
     ],
@@ -382,7 +385,7 @@ export const createToolRegistry = async (
 
     const elsewhere = [
       ...(linked || vms ? [handOff.linked] : []),
-      ...(linked ? [dependencies.orchestration.tools.linked] : []),
+      ...(linked || vms ? [dependencies.orchestration.tools.linked] : []),
     ];
 
     const offered = scriptedScreens(withTools(extensions, elsewhere), codemode);

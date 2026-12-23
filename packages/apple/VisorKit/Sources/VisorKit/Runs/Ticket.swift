@@ -122,6 +122,8 @@ public struct RunPeer: Decodable, Sendable, Hashable {
   public let url: String
   public let name: String
   public let key: String?
+
+  public var machine: String { RunsIn.machine(url) }
 }
 
 public struct RemoteWaiting: Decodable, Sendable, Hashable {

@@ -21,7 +21,7 @@ export type LandingDependencies = {
   fetchBundle: FetchBundle;
 };
 
-const slug = (branch: string) =>
+export const slug = (branch: string) =>
   branch
     .toLowerCase()
     .replaceAll(/[^a-z0-9]+/g, '-')

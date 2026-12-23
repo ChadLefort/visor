@@ -1,11 +1,10 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { LINK_REPORT_PATH } from '@visor/shared/link/link';
-import type { LinkMember } from '@visor/shared/link/link';
 import type { ModelChoice } from '@visor/shared/models/model-options';
 
 import { setArchived } from '~/server/archive/archive';
 import { createHandOffs } from '~/server/chats/hand-offs';
-import { createInstanceRoute } from '~/server/chats/instance-route';
+import type { InstanceRoute } from '~/server/chats/instance-route';
 import {
   createLinkedChats,
   createLinkedReportTask,
@@ -40,7 +39,7 @@ type LinkedChatDependencies = FeatureContext & {
 
 const createLinkedReports = (
   late: LinkedChatDependencies,
-  route: ReturnType<typeof createInstanceRoute>,
+  route: InstanceRoute,
   readTurn: ChatTurnReader,
 ) => {
   const vmVisors = () => late.vmVisors();
@@ -98,23 +97,17 @@ export const createLinkedChatServices = (
     late,
     modelState,
     instancesFor,
-    self,
+    route,
   }: {
     late: LinkedChatDependencies;
     modelState: ApplicationModelState;
     instancesFor: InstancesFor;
-    self: () => Promise<LinkMember>;
+    route: InstanceRoute;
   },
   startChat: StartChat,
   readTurn: ChatTurnReader,
 ) => {
   const vmVisors = () => late.vmVisors();
-
-  const route = createInstanceRoute({
-    link: late.link,
-    self,
-    here: () => ({ ...linkedChats, vmChatFor }),
-  });
 
   const { linkedReportTask, track } = createLinkedReports(late, route, readTurn);
   const conversationFor = (key: string) => late.engine().conversationFor(key);
@@ -161,7 +154,8 @@ export const createLinkedChatServices = (
 
   return {
     linkedReportTask,
-    linkedChats: { ...linkedChats, vmChatFor },
+    linkedChats,
+    vmChatFor,
     carryOnLinked: linkedFrom.send,
     remoteChats,
     handOffs,

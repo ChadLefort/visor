@@ -11,6 +11,7 @@ import type {
   TaskRuntime,
   ToolExecutionApi,
 } from '@earendil-works/pi-durable';
+import { machineOf } from '@visor/shared/link/vm-address';
 import { RequestError } from '@visor/shared/responses';
 
 import { json } from '~/lib/http/response.server';
@@ -28,6 +29,7 @@ import type {
   LinkedRunExecReply,
   LinkedRunExecRequest,
 } from './linked-runs';
+import { turnedAway } from './remote-runs';
 import type { Peers } from './remote-runs';
 import { bundleReply, execRef } from './run-bundle';
 
@@ -147,11 +149,8 @@ export const startExec = async (
 
   if (refused) throw new Error(refused);
 
-  const found = dependencies.peers.other(args.instance);
-
-  if (!found) throw new Error(`${args.instance} isn't another linked instance.`);
-
-  const instance = { url: found.url, name: found.name };
+  const { url, name } = dependencies.peers.named(args.instance);
+  const instance = { url, name };
   const worktree = item.workspace ?? item.sourceRepo;
 
   if (!worktree) throw new Error('This conversation has no repository to run a command against.');
@@ -202,7 +201,7 @@ const asked = async (
       : { refused: `${name} answered in a way this instance can't read.` };
   } catch (error) {
     if (error instanceof RequestError && error.code === 'invalid-request') {
-      return { refused: `${name} turned it away. It may need updating to run commands.` };
+      return { refused: turnedAway(exec.instance, error, 'run commands') };
     }
 
     return { away: `${name} didn't answer.` };
@@ -374,7 +373,7 @@ export const execBundle = async (
 
   const exec = execs && execs.find((each) => each.id === request.run);
 
-  if (!exec || exec.instance.url !== caller.url) {
+  if (!exec || machineOf(exec.instance.url) !== caller.url) {
     return json(404, { error: `That isn't work sent to ${caller.name}.` });
   }
 

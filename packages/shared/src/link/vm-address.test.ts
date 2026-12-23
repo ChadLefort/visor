@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 
 import { instanceHandle } from '../composer/mentions';
 import { chatPageAt, listedVms, machineOf, seenFrom, vmAddress, vmAt, vmHere } from './vm-address';
+import machines from './vm-machine.fixtures.json' with { type: 'json' };
 
 const TOWER = { url: 'https://tower.example.test:3141', name: 'Tower' };
 
@@ -12,6 +13,10 @@ test.each(['', TOWER.url])('a VM on "%s" is found again by its address', (machin
   expect(vmAt(address)).toEqual({ folder, machine });
   expect(machineOf(address)).toBe(machine);
   expect(chatPageAt(address, 'chat-1')).toBe(`${machine}/chat/chat-1`);
+});
+
+test.each(machines)('$address is on "$machine"', ({ address, machine }) => {
+  expect(machineOf(address)).toBe(machine);
 });
 
 test('a machine is no VM', () => {

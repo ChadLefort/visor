@@ -35,16 +35,28 @@ const run = (
   api: ToolExecutionApi,
 ) => toolsOf(dependencies).linked.execute(args as never, api, BACKGROUND_CONTEXT);
 
+const namedBy =
+  (other: (name: string) => { url: string; name: string } | undefined) => (name: string) => {
+    const found = other(name);
+
+    if (!found) throw new Error(`No linked instance or VM is called ${name}.`);
+
+    return found;
+  };
+
 const propose = (item: Record<string, unknown>, part: Record<string, unknown> = {}) => {
+  const other = (name: string) =>
+    ['Mac', 'https://mac.example.test'].includes(name)
+      ? { url: 'https://mac.example.test', name: 'Mac' }
+      : undefined;
+
   const dependencies = {
     readSettings: async () => ({ workflow: DEFAULT_WORKFLOW, orchestrator: true }),
     projectDirectories: async () => [],
     checkModel: async () => undefined,
     peers: {
-      other: (name: string) =>
-        ['Mac', 'https://mac.example.test'].includes(name)
-          ? { url: 'https://mac.example.test', name: 'Mac' }
-          : undefined,
+      other,
+      named: namedBy(other),
       identity: async () => undefined,
     },
     engine: () => {
@@ -76,7 +88,7 @@ test("a run, a sandboxed conversation or a read-only review can't propose a spli
 
 test('a part for another instance names a linked one, in a repository it can find', async () => {
   await expect(propose({}, { instance: 'Studio' })).rejects.toThrow(
-    "Studio isn't another linked instance.",
+    'No linked instance or VM is called Studio.',
   );
   await expect(propose({ sourceRepo: '/fixture/site' }, { instance: 'Mac' })).rejects.toThrow(
     '/fixture/site has no origin remote',
@@ -84,9 +96,12 @@ test('a part for another instance names a linked one, in a repository it can fin
 });
 
 test('a command runs only on another linked instance, and not from a sandbox', async () => {
+  const other = (name: string) =>
+    name === 'Mac' ? { url: 'https://mac.example.test', name } : undefined;
+
   const peers = {
-    other: (name: string) =>
-      name === 'Mac' ? { url: 'https://mac.example.test', name } : undefined,
+    other,
+    named: namedBy(other),
     identity: async () => undefined,
   };
 
@@ -97,7 +112,7 @@ test('a command runs only on another linked instance, and not from a sandbox', a
       apiFor({ key: 'chat-1', kind: 'chat', sourceRepo: '/fixture/site', ...item }),
     );
 
-  await expect(exec({}, 'Studio')).rejects.toThrow("Studio isn't another linked instance.");
+  await expect(exec({}, 'Studio')).rejects.toThrow('No linked instance or VM is called Studio.');
   await expect(exec({ sandboxed: true }, 'Mac')).rejects.toThrow(
     "A sandboxed conversation can't run commands on another instance.",
   );
