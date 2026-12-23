@@ -51,7 +51,7 @@ import { JumpToLatest } from './JumpToLatest';
 import { LiveReplyMessage } from './messages/LiveReplyMessage';
 import { MessageItem } from './messages/MessageItem';
 import { ThinkingTrace } from './messages/ThinkingTrace';
-import { useLiveReplies } from './messages/useLiveReplies';
+import { typingReply, useLiveReplies } from './messages/useLiveReplies';
 import { conversationOutline, OUTLINE_ANCHOR } from './outline';
 import { pendingText } from './pending-text';
 import { PermissionPrompt } from './PermissionPrompt';
@@ -439,7 +439,7 @@ const Timeline = ({ snapshot, activity, outline, anchorPrefix, earlier }: Timeli
             {...{ [OUTLINE_ANCHOR]: anchors.has(item.index) ? '' : undefined }}
             data-new={isNew(item.message, item.index) ? '' : undefined}
           >
-            <LiveReplyMessage text={item.message.text} live={replies.stored.get(item.message.id)}>
+            <LiveReplyMessage text={item.message.text} live={typingReply(replies, item.message.id)}>
               <MessageItem
                 ticketKey={snapshot.ticket.key}
                 stages={snapshot.ticket.stages}

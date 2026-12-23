@@ -142,6 +142,21 @@ struct TypingTests {
     #expect(LiveReplies(opening: [user, reply], partial: "").following([user, reply], partial: "").stored.isEmpty)
   }
 
+  @Test func onlyTheNewestReplyTypes() {
+    let user = Message(id: "u1", role: .user, text: "Hi")
+    let first = Message(id: "a1", role: .assistant, text: "Creating the worktree.")
+    let second = Message(id: "a2", role: .assistant, text: "Opening the board.")
+    let landed = LiveReplies(opening: [user], partial: "").following([user, first], partial: "")
+
+    #expect(landed.newest == landed.stored["a1"]?.key)
+
+    let streaming = landed.following([user, first], partial: "Open")
+
+    #expect(streaming.newest == streaming.partial?.key)
+    #expect(streaming.newest != landed.newest)
+    #expect(streaming.following([user, first, second], partial: "").newest == streaming.newest)
+  }
+
   @Test func theWorkingRowCountsUpAndShimmers() {
     #expect([0, 12, 59, 60, 65, 3600].map(ThinkingLabel.elapsed) == ["0s", "12s", "59s", "1m 0s", "1m 5s", "60m 0s"])
 

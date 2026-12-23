@@ -356,6 +356,44 @@ test('presses Return again when Claude Code in a Rex pane keeps the message in i
   expect(rex.written).toEqual(['\u001b[200~Ship it\u001b[201~', '\r', '\r']);
 });
 
+test('says why a message was not typed while Claude Code asks something', async () => {
+  await using rex = await rexFixture({
+    output: () =>
+      [
+        '─'.repeat(40),
+        ' Trust this folder?',
+        '',
+        ' ❯ No, exit',
+        '   Yes, I trust this folder',
+        '',
+        ' enter to confirm · esc to cancel',
+      ].join('\n'),
+  });
+
+  rex.runs(rex.block, { cwd: '/work/visor', name: 'claude', argv0: 'claude' });
+
+  const sent = await routes(rex.socket).request(
+    `/api/rex/blocks/${rex.session}/${rex.block}/keys`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        steps: [
+          { kind: 'paste', text: 'Ship it' },
+          { kind: 'key', key: 'enter' },
+        ],
+        message: { text: 'Ship it', images: 0 },
+      }),
+    },
+  );
+
+  expect(sent.status).toBe(409);
+  expect(await sent.json()).toEqual({
+    error: 'The agent is asking something in its terminal. Answer that first.',
+  });
+  expect(rex.written).toEqual([]);
+});
+
 test('a new session can start an installed agent in one of the owner’s projects', async () => {
   await using rex = await rexFixture();
 

@@ -203,7 +203,7 @@ try {
     import('./demo/skills'),
     import('./demo/mcp'),
     import('./demo/agents'),
-    import('./demo/site'),
+    import('./demo/chamber-site/site'),
     import('./demo/sites'),
     import('./demo/workspace'),
     import('./demo/setup'),

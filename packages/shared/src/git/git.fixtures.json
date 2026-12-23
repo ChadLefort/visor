@@ -1,7 +1,7 @@
 {
   "status": {
     "branch": "TEST-431-add-greeting-banner",
-    "head": "81458c876d2f68388097650e47fcf4f15fa402c5",
+    "head": "dd10f5a4753dbd97ebb2d12d6bc07607f4d60746",
     "defaultBranch": "main",
     "upstream": {
       "name": "origin/TEST-431-add-greeting-banner",
@@ -13,7 +13,7 @@
       "ahead": 2,
       "behind": 0
     },
-    "forkPoint": "64fc19908182b6ae696affffef42e67b3cab62a9",
+    "forkPoint": "e6bdb60d57bb665439071b76ff52e9c2d1d4b152",
     "remotes": [
       "origin"
     ],
@@ -42,7 +42,7 @@
   },
   "stoppedStatus": {
     "branch": null,
-    "head": "be8a9a5bb0a46a59006ba045fa67a57d283face3",
+    "head": "c747a076b7403b3edfd2af2a442cc3819aeba759",
     "defaultBranch": "main",
     "upstream": null,
     "main": {
@@ -50,7 +50,7 @@
       "ahead": 2,
       "behind": 0
     },
-    "forkPoint": "64fc19908182b6ae696affffef42e67b3cab62a9",
+    "forkPoint": "e6bdb60d57bb665439071b76ff52e9c2d1d4b152",
     "remotes": [
       "origin"
     ],
@@ -94,10 +94,10 @@
   "graph": {
     "rows": [
       {
-        "id": "976e30fb885b7b1b98948ad1c612814d1188cda4",
-        "short": "976e30f",
+        "id": "c4f3f46fa4f1e59692555fa48e2c24e8ee2947d6",
+        "short": "c4f3f46",
         "parents": [
-          "64fc19908182b6ae696affffef42e67b3cab62a9"
+          "e6bdb60d57bb665439071b76ff52e9c2d1d4b152"
         ],
         "author": {
           "name": "Doug Rattmann",
@@ -128,10 +128,10 @@
         "dim": false
       },
       {
-        "id": "ef177b3d60ff5f194f743d7f13d859ff480cb5e4",
-        "short": "ef177b3",
+        "id": "f76e361fd5b8c03f0622de239e30cbddf3820fa9",
+        "short": "f76e361",
         "parents": [
-          "64fc19908182b6ae696affffef42e67b3cab62a9"
+          "e6bdb60d57bb665439071b76ff52e9c2d1d4b152"
         ],
         "author": {
           "name": "Chell Johnson",
@@ -174,10 +174,10 @@
         "dim": false
       },
       {
-        "id": "6663ff8148f12cfdfab16c2ba885888c01389b53",
-        "short": "6663ff8",
+        "id": "50a66ae3d634558a3e2b96b35e6dbe061a5d2c47",
+        "short": "50a66ae",
         "parents": [
-          "53e65e91dd07b9fed68f3d5febb19a777a7bb772"
+          "dd77935157982a3a66939b0b3e081b1866d33017"
         ],
         "author": {
           "name": "Chell Johnson",
@@ -220,10 +220,10 @@
         "dim": false
       },
       {
-        "id": "81458c876d2f68388097650e47fcf4f15fa402c5",
-        "short": "81458c8",
+        "id": "dd10f5a4753dbd97ebb2d12d6bc07607f4d60746",
+        "short": "dd10f5a",
         "parents": [
-          "53e65e91dd07b9fed68f3d5febb19a777a7bb772"
+          "dd77935157982a3a66939b0b3e081b1866d33017"
         ],
         "author": {
           "name": "Chell Johnson",
@@ -277,10 +277,10 @@
         "dim": false
       },
       {
-        "id": "53e65e91dd07b9fed68f3d5febb19a777a7bb772",
-        "short": "53e65e9",
+        "id": "dd77935157982a3a66939b0b3e081b1866d33017",
+        "short": "dd77935",
         "parents": [
-          "64fc19908182b6ae696affffef42e67b3cab62a9"
+          "e6bdb60d57bb665439071b76ff52e9c2d1d4b152"
         ],
         "author": {
           "name": "Chell Johnson",
@@ -324,11 +324,11 @@
         "dim": false
       },
       {
-        "id": "64fc19908182b6ae696affffef42e67b3cab62a9",
-        "short": "64fc199",
+        "id": "e6bdb60d57bb665439071b76ff52e9c2d1d4b152",
+        "short": "e6bdb60",
         "parents": [
-          "80e30aacc40285baa612c716b18cb2ace69d2a97",
-          "88f4470ce3d301e566d99314446bb6e3de413bb0"
+          "d70ef4acdf1b4c0a5da9f0fb212bd233034259d1",
+          "ba8500da5cd29127371c2d9ab4dd72f151867f98"
         ],
         "author": {
           "name": "Chell Johnson",
@@ -375,10 +375,10 @@
         "dim": false
       },
       {
-        "id": "88f4470ce3d301e566d99314446bb6e3de413bb0",
-        "short": "88f4470",
+        "id": "ba8500da5cd29127371c2d9ab4dd72f151867f98",
+        "short": "ba8500d",
         "parents": [
-          "13b18dadde4919bbf43b942b18cb09f315a28262"
+          "c4c04c35e8a858dca75b55fa9dcc0ac28ce99260"
         ],
         "author": {
           "name": "Chell Johnson",
@@ -431,10 +431,10 @@
         "dim": false
       },
       {
-        "id": "13b18dadde4919bbf43b942b18cb09f315a28262",
-        "short": "13b18da",
+        "id": "c4c04c35e8a858dca75b55fa9dcc0ac28ce99260",
+        "short": "c4c04c3",
         "parents": [
-          "1693bfd182fd016bef2040a6c7005ede72960d71"
+          "1e5b89a7bdd8e9cc5975a3c3379db42e0d7d87a7"
         ],
         "author": {
           "name": "Doug Rattmann",
@@ -478,10 +478,10 @@
         "dim": false
       },
       {
-        "id": "80e30aacc40285baa612c716b18cb2ace69d2a97",
-        "short": "80e30aa",
+        "id": "d70ef4acdf1b4c0a5da9f0fb212bd233034259d1",
+        "short": "d70ef4a",
         "parents": [
-          "1693bfd182fd016bef2040a6c7005ede72960d71"
+          "1e5b89a7bdd8e9cc5975a3c3379db42e0d7d87a7"
         ],
         "author": {
           "name": "Doug Rattmann",
@@ -525,10 +525,10 @@
         "dim": false
       },
       {
-        "id": "1693bfd182fd016bef2040a6c7005ede72960d71",
-        "short": "1693bfd",
+        "id": "1e5b89a7bdd8e9cc5975a3c3379db42e0d7d87a7",
+        "short": "1e5b89a",
         "parents": [
-          "fcb3eceb4c095ab779dea93fb7cfd9a680429e50"
+          "f8fdc0aab1bf36aa7e1151f06bc4086265055889"
         ],
         "author": {
           "name": "Chell Johnson",
@@ -560,10 +560,10 @@
         "dim": false
       },
       {
-        "id": "ba55aae4306b0e8bb978b1f5f31ce9182104f9f4",
-        "short": "ba55aae",
+        "id": "6c2538c97ab3a830f80eac84b649c5c2810930f6",
+        "short": "6c2538c",
         "parents": [
-          "d76e2952626e480115e29d1444a9d2f6d578556e"
+          "27b3359d2779572439485b4f70b310ac1cb11b8d"
         ],
         "author": {
           "name": "Doug Rattmann",
@@ -610,10 +610,10 @@
         "dim": false
       },
       {
-        "id": "d76e2952626e480115e29d1444a9d2f6d578556e",
-        "short": "d76e295",
+        "id": "27b3359d2779572439485b4f70b310ac1cb11b8d",
+        "short": "27b3359",
         "parents": [
-          "fcb3eceb4c095ab779dea93fb7cfd9a680429e50"
+          "f8fdc0aab1bf36aa7e1151f06bc4086265055889"
         ],
         "author": {
           "name": "Doug Rattmann",
@@ -657,10 +657,10 @@
         "dim": false
       },
       {
-        "id": "fcb3eceb4c095ab779dea93fb7cfd9a680429e50",
-        "short": "fcb3ece",
+        "id": "f8fdc0aab1bf36aa7e1151f06bc4086265055889",
+        "short": "f8fdc0a",
         "parents": [
-          "ac2cb61e0db1a3eebc39c952775de9f695ccd873"
+          "755d1c620d2828af2e39e0bca8ce89c5cee07460"
         ],
         "author": {
           "name": "Cave Johnson",
@@ -697,10 +697,10 @@
         "dim": false
       },
       {
-        "id": "ac2cb61e0db1a3eebc39c952775de9f695ccd873",
-        "short": "ac2cb61",
+        "id": "755d1c620d2828af2e39e0bca8ce89c5cee07460",
+        "short": "755d1c6",
         "parents": [
-          "d1e08cb1aa8b497065e0debf10986dcf9017f882"
+          "a0d86be507b8665f8deb14af4a695260613f1b95"
         ],
         "author": {
           "name": "Chell Johnson",
@@ -732,10 +732,10 @@
         "dim": false
       },
       {
-        "id": "d1e08cb1aa8b497065e0debf10986dcf9017f882",
-        "short": "d1e08cb",
+        "id": "a0d86be507b8665f8deb14af4a695260613f1b95",
+        "short": "a0d86be",
         "parents": [
-          "0f543914cc78f369cb4a7f6c8da27a902b082a08"
+          "fc435dfda13c1f3e43450df4b7ca0d1b7a440301"
         ],
         "author": {
           "name": "Doug Rattmann",
@@ -767,8 +767,8 @@
         "dim": false
       },
       {
-        "id": "0f543914cc78f369cb4a7f6c8da27a902b082a08",
-        "short": "0f54391",
+        "id": "fc435dfda13c1f3e43450df4b7ca0d1b7a440301",
+        "short": "fc435df",
         "parents": [],
         "author": {
           "name": "Chell Johnson",
@@ -804,10 +804,10 @@
     "search": {
       "rows": [
         {
-          "id": "976e30fb885b7b1b98948ad1c612814d1188cda4",
-          "short": "976e30f",
+          "id": "c4f3f46fa4f1e59692555fa48e2c24e8ee2947d6",
+          "short": "c4f3f46",
           "parents": [
-            "64fc19908182b6ae696affffef42e67b3cab62a9"
+            "e6bdb60d57bb665439071b76ff52e9c2d1d4b152"
           ],
           "author": {
             "name": "Doug Rattmann",
@@ -838,10 +838,10 @@
           "dim": false
         },
         {
-          "id": "ef177b3d60ff5f194f743d7f13d859ff480cb5e4",
-          "short": "ef177b3",
+          "id": "f76e361fd5b8c03f0622de239e30cbddf3820fa9",
+          "short": "f76e361",
           "parents": [
-            "64fc19908182b6ae696affffef42e67b3cab62a9"
+            "e6bdb60d57bb665439071b76ff52e9c2d1d4b152"
           ],
           "author": {
             "name": "Chell Johnson",
@@ -884,10 +884,10 @@
           "dim": false
         },
         {
-          "id": "6663ff8148f12cfdfab16c2ba885888c01389b53",
-          "short": "6663ff8",
+          "id": "50a66ae3d634558a3e2b96b35e6dbe061a5d2c47",
+          "short": "50a66ae",
           "parents": [
-            "53e65e91dd07b9fed68f3d5febb19a777a7bb772"
+            "dd77935157982a3a66939b0b3e081b1866d33017"
           ],
           "author": {
             "name": "Chell Johnson",
@@ -930,10 +930,10 @@
           "dim": false
         },
         {
-          "id": "81458c876d2f68388097650e47fcf4f15fa402c5",
-          "short": "81458c8",
+          "id": "dd10f5a4753dbd97ebb2d12d6bc07607f4d60746",
+          "short": "dd10f5a",
           "parents": [
-            "53e65e91dd07b9fed68f3d5febb19a777a7bb772"
+            "dd77935157982a3a66939b0b3e081b1866d33017"
           ],
           "author": {
             "name": "Chell Johnson",
@@ -987,10 +987,10 @@
           "dim": false
         },
         {
-          "id": "53e65e91dd07b9fed68f3d5febb19a777a7bb772",
-          "short": "53e65e9",
+          "id": "dd77935157982a3a66939b0b3e081b1866d33017",
+          "short": "dd77935",
           "parents": [
-            "64fc19908182b6ae696affffef42e67b3cab62a9"
+            "e6bdb60d57bb665439071b76ff52e9c2d1d4b152"
           ],
           "author": {
             "name": "Chell Johnson",
@@ -1034,11 +1034,11 @@
           "dim": false
         },
         {
-          "id": "64fc19908182b6ae696affffef42e67b3cab62a9",
-          "short": "64fc199",
+          "id": "e6bdb60d57bb665439071b76ff52e9c2d1d4b152",
+          "short": "e6bdb60",
           "parents": [
-            "80e30aacc40285baa612c716b18cb2ace69d2a97",
-            "88f4470ce3d301e566d99314446bb6e3de413bb0"
+            "d70ef4acdf1b4c0a5da9f0fb212bd233034259d1",
+            "ba8500da5cd29127371c2d9ab4dd72f151867f98"
           ],
           "author": {
             "name": "Chell Johnson",
@@ -1085,10 +1085,10 @@
           "dim": false
         },
         {
-          "id": "88f4470ce3d301e566d99314446bb6e3de413bb0",
-          "short": "88f4470",
+          "id": "ba8500da5cd29127371c2d9ab4dd72f151867f98",
+          "short": "ba8500d",
           "parents": [
-            "13b18dadde4919bbf43b942b18cb09f315a28262"
+            "c4c04c35e8a858dca75b55fa9dcc0ac28ce99260"
           ],
           "author": {
             "name": "Chell Johnson",
@@ -1141,10 +1141,10 @@
           "dim": false
         },
         {
-          "id": "13b18dadde4919bbf43b942b18cb09f315a28262",
-          "short": "13b18da",
+          "id": "c4c04c35e8a858dca75b55fa9dcc0ac28ce99260",
+          "short": "c4c04c3",
           "parents": [
-            "1693bfd182fd016bef2040a6c7005ede72960d71"
+            "1e5b89a7bdd8e9cc5975a3c3379db42e0d7d87a7"
           ],
           "author": {
             "name": "Doug Rattmann",
@@ -1188,10 +1188,10 @@
           "dim": false
         },
         {
-          "id": "80e30aacc40285baa612c716b18cb2ace69d2a97",
-          "short": "80e30aa",
+          "id": "d70ef4acdf1b4c0a5da9f0fb212bd233034259d1",
+          "short": "d70ef4a",
           "parents": [
-            "1693bfd182fd016bef2040a6c7005ede72960d71"
+            "1e5b89a7bdd8e9cc5975a3c3379db42e0d7d87a7"
           ],
           "author": {
             "name": "Doug Rattmann",
@@ -1235,10 +1235,10 @@
           "dim": false
         },
         {
-          "id": "1693bfd182fd016bef2040a6c7005ede72960d71",
-          "short": "1693bfd",
+          "id": "1e5b89a7bdd8e9cc5975a3c3379db42e0d7d87a7",
+          "short": "1e5b89a",
           "parents": [
-            "fcb3eceb4c095ab779dea93fb7cfd9a680429e50"
+            "f8fdc0aab1bf36aa7e1151f06bc4086265055889"
           ],
           "author": {
             "name": "Chell Johnson",
@@ -1270,10 +1270,10 @@
           "dim": false
         },
         {
-          "id": "ba55aae4306b0e8bb978b1f5f31ce9182104f9f4",
-          "short": "ba55aae",
+          "id": "6c2538c97ab3a830f80eac84b649c5c2810930f6",
+          "short": "6c2538c",
           "parents": [
-            "d76e2952626e480115e29d1444a9d2f6d578556e"
+            "27b3359d2779572439485b4f70b310ac1cb11b8d"
           ],
           "author": {
             "name": "Doug Rattmann",
@@ -1320,10 +1320,10 @@
           "dim": false
         },
         {
-          "id": "d76e2952626e480115e29d1444a9d2f6d578556e",
-          "short": "d76e295",
+          "id": "27b3359d2779572439485b4f70b310ac1cb11b8d",
+          "short": "27b3359",
           "parents": [
-            "fcb3eceb4c095ab779dea93fb7cfd9a680429e50"
+            "f8fdc0aab1bf36aa7e1151f06bc4086265055889"
           ],
           "author": {
             "name": "Doug Rattmann",
@@ -1367,10 +1367,10 @@
           "dim": false
         },
         {
-          "id": "fcb3eceb4c095ab779dea93fb7cfd9a680429e50",
-          "short": "fcb3ece",
+          "id": "f8fdc0aab1bf36aa7e1151f06bc4086265055889",
+          "short": "f8fdc0a",
           "parents": [
-            "ac2cb61e0db1a3eebc39c952775de9f695ccd873"
+            "755d1c620d2828af2e39e0bca8ce89c5cee07460"
           ],
           "author": {
             "name": "Cave Johnson",
@@ -1407,10 +1407,10 @@
           "dim": false
         },
         {
-          "id": "ac2cb61e0db1a3eebc39c952775de9f695ccd873",
-          "short": "ac2cb61",
+          "id": "755d1c620d2828af2e39e0bca8ce89c5cee07460",
+          "short": "755d1c6",
           "parents": [
-            "d1e08cb1aa8b497065e0debf10986dcf9017f882"
+            "a0d86be507b8665f8deb14af4a695260613f1b95"
           ],
           "author": {
             "name": "Chell Johnson",
@@ -1442,10 +1442,10 @@
           "dim": false
         },
         {
-          "id": "d1e08cb1aa8b497065e0debf10986dcf9017f882",
-          "short": "d1e08cb",
+          "id": "a0d86be507b8665f8deb14af4a695260613f1b95",
+          "short": "a0d86be",
           "parents": [
-            "0f543914cc78f369cb4a7f6c8da27a902b082a08"
+            "fc435dfda13c1f3e43450df4b7ca0d1b7a440301"
           ],
           "author": {
             "name": "Doug Rattmann",
@@ -1477,8 +1477,8 @@
           "dim": false
         },
         {
-          "id": "0f543914cc78f369cb4a7f6c8da27a902b082a08",
-          "short": "0f54391",
+          "id": "fc435dfda13c1f3e43450df4b7ca0d1b7a440301",
+          "short": "fc435df",
           "parents": [],
           "author": {
             "name": "Chell Johnson",
@@ -1508,7 +1508,7 @@
         "total": 1,
         "matches": [
           {
-            "id": "81458c876d2f68388097650e47fcf4f15fa402c5",
+            "id": "dd10f5a4753dbd97ebb2d12d6bc07607f4d60746",
             "row": 3
           }
         ]
@@ -1521,10 +1521,10 @@
     "focus": {
       "rows": [
         {
-          "id": "976e30fb885b7b1b98948ad1c612814d1188cda4",
-          "short": "976e30f",
+          "id": "c4f3f46fa4f1e59692555fa48e2c24e8ee2947d6",
+          "short": "c4f3f46",
           "parents": [
-            "64fc19908182b6ae696affffef42e67b3cab62a9"
+            "e6bdb60d57bb665439071b76ff52e9c2d1d4b152"
           ],
           "author": {
             "name": "Doug Rattmann",
@@ -1555,10 +1555,10 @@
           "dim": true
         },
         {
-          "id": "ef177b3d60ff5f194f743d7f13d859ff480cb5e4",
-          "short": "ef177b3",
+          "id": "f76e361fd5b8c03f0622de239e30cbddf3820fa9",
+          "short": "f76e361",
           "parents": [
-            "64fc19908182b6ae696affffef42e67b3cab62a9"
+            "e6bdb60d57bb665439071b76ff52e9c2d1d4b152"
           ],
           "author": {
             "name": "Chell Johnson",
@@ -1601,10 +1601,10 @@
           "dim": false
         },
         {
-          "id": "6663ff8148f12cfdfab16c2ba885888c01389b53",
-          "short": "6663ff8",
+          "id": "50a66ae3d634558a3e2b96b35e6dbe061a5d2c47",
+          "short": "50a66ae",
           "parents": [
-            "53e65e91dd07b9fed68f3d5febb19a777a7bb772"
+            "dd77935157982a3a66939b0b3e081b1866d33017"
           ],
           "author": {
             "name": "Chell Johnson",
@@ -1647,10 +1647,10 @@
           "dim": true
         },
         {
-          "id": "81458c876d2f68388097650e47fcf4f15fa402c5",
-          "short": "81458c8",
+          "id": "dd10f5a4753dbd97ebb2d12d6bc07607f4d60746",
+          "short": "dd10f5a",
           "parents": [
-            "53e65e91dd07b9fed68f3d5febb19a777a7bb772"
+            "dd77935157982a3a66939b0b3e081b1866d33017"
           ],
           "author": {
             "name": "Chell Johnson",
@@ -1704,10 +1704,10 @@
           "dim": true
         },
         {
-          "id": "53e65e91dd07b9fed68f3d5febb19a777a7bb772",
-          "short": "53e65e9",
+          "id": "dd77935157982a3a66939b0b3e081b1866d33017",
+          "short": "dd77935",
           "parents": [
-            "64fc19908182b6ae696affffef42e67b3cab62a9"
+            "e6bdb60d57bb665439071b76ff52e9c2d1d4b152"
           ],
           "author": {
             "name": "Chell Johnson",
@@ -1751,11 +1751,11 @@
           "dim": true
         },
         {
-          "id": "64fc19908182b6ae696affffef42e67b3cab62a9",
-          "short": "64fc199",
+          "id": "e6bdb60d57bb665439071b76ff52e9c2d1d4b152",
+          "short": "e6bdb60",
           "parents": [
-            "80e30aacc40285baa612c716b18cb2ace69d2a97",
-            "88f4470ce3d301e566d99314446bb6e3de413bb0"
+            "d70ef4acdf1b4c0a5da9f0fb212bd233034259d1",
+            "ba8500da5cd29127371c2d9ab4dd72f151867f98"
           ],
           "author": {
             "name": "Chell Johnson",
@@ -1802,10 +1802,10 @@
           "dim": false
         },
         {
-          "id": "88f4470ce3d301e566d99314446bb6e3de413bb0",
-          "short": "88f4470",
+          "id": "ba8500da5cd29127371c2d9ab4dd72f151867f98",
+          "short": "ba8500d",
           "parents": [
-            "13b18dadde4919bbf43b942b18cb09f315a28262"
+            "c4c04c35e8a858dca75b55fa9dcc0ac28ce99260"
           ],
           "author": {
             "name": "Chell Johnson",
@@ -1858,10 +1858,10 @@
           "dim": false
         },
         {
-          "id": "13b18dadde4919bbf43b942b18cb09f315a28262",
-          "short": "13b18da",
+          "id": "c4c04c35e8a858dca75b55fa9dcc0ac28ce99260",
+          "short": "c4c04c3",
           "parents": [
-            "1693bfd182fd016bef2040a6c7005ede72960d71"
+            "1e5b89a7bdd8e9cc5975a3c3379db42e0d7d87a7"
           ],
           "author": {
             "name": "Doug Rattmann",
@@ -1905,10 +1905,10 @@
           "dim": false
         },
         {
-          "id": "80e30aacc40285baa612c716b18cb2ace69d2a97",
-          "short": "80e30aa",
+          "id": "d70ef4acdf1b4c0a5da9f0fb212bd233034259d1",
+          "short": "d70ef4a",
           "parents": [
-            "1693bfd182fd016bef2040a6c7005ede72960d71"
+            "1e5b89a7bdd8e9cc5975a3c3379db42e0d7d87a7"
           ],
           "author": {
             "name": "Doug Rattmann",
@@ -1952,10 +1952,10 @@
           "dim": false
         },
         {
-          "id": "1693bfd182fd016bef2040a6c7005ede72960d71",
-          "short": "1693bfd",
+          "id": "1e5b89a7bdd8e9cc5975a3c3379db42e0d7d87a7",
+          "short": "1e5b89a",
           "parents": [
-            "fcb3eceb4c095ab779dea93fb7cfd9a680429e50"
+            "f8fdc0aab1bf36aa7e1151f06bc4086265055889"
           ],
           "author": {
             "name": "Chell Johnson",
@@ -1987,10 +1987,10 @@
           "dim": false
         },
         {
-          "id": "ba55aae4306b0e8bb978b1f5f31ce9182104f9f4",
-          "short": "ba55aae",
+          "id": "6c2538c97ab3a830f80eac84b649c5c2810930f6",
+          "short": "6c2538c",
           "parents": [
-            "d76e2952626e480115e29d1444a9d2f6d578556e"
+            "27b3359d2779572439485b4f70b310ac1cb11b8d"
           ],
           "author": {
             "name": "Doug Rattmann",
@@ -2037,10 +2037,10 @@
           "dim": true
         },
         {
-          "id": "d76e2952626e480115e29d1444a9d2f6d578556e",
-          "short": "d76e295",
+          "id": "27b3359d2779572439485b4f70b310ac1cb11b8d",
+          "short": "27b3359",
           "parents": [
-            "fcb3eceb4c095ab779dea93fb7cfd9a680429e50"
+            "f8fdc0aab1bf36aa7e1151f06bc4086265055889"
           ],
           "author": {
             "name": "Doug Rattmann",
@@ -2084,10 +2084,10 @@
           "dim": true
         },
         {
-          "id": "fcb3eceb4c095ab779dea93fb7cfd9a680429e50",
-          "short": "fcb3ece",
+          "id": "f8fdc0aab1bf36aa7e1151f06bc4086265055889",
+          "short": "f8fdc0a",
           "parents": [
-            "ac2cb61e0db1a3eebc39c952775de9f695ccd873"
+            "755d1c620d2828af2e39e0bca8ce89c5cee07460"
           ],
           "author": {
             "name": "Cave Johnson",
@@ -2124,10 +2124,10 @@
           "dim": false
         },
         {
-          "id": "ac2cb61e0db1a3eebc39c952775de9f695ccd873",
-          "short": "ac2cb61",
+          "id": "755d1c620d2828af2e39e0bca8ce89c5cee07460",
+          "short": "755d1c6",
           "parents": [
-            "d1e08cb1aa8b497065e0debf10986dcf9017f882"
+            "a0d86be507b8665f8deb14af4a695260613f1b95"
           ],
           "author": {
             "name": "Chell Johnson",
@@ -2159,10 +2159,10 @@
           "dim": false
         },
         {
-          "id": "d1e08cb1aa8b497065e0debf10986dcf9017f882",
-          "short": "d1e08cb",
+          "id": "a0d86be507b8665f8deb14af4a695260613f1b95",
+          "short": "a0d86be",
           "parents": [
-            "0f543914cc78f369cb4a7f6c8da27a902b082a08"
+            "fc435dfda13c1f3e43450df4b7ca0d1b7a440301"
           ],
           "author": {
             "name": "Doug Rattmann",
@@ -2194,8 +2194,8 @@
           "dim": false
         },
         {
-          "id": "0f543914cc78f369cb4a7f6c8da27a902b082a08",
-          "short": "0f54391",
+          "id": "fc435dfda13c1f3e43450df4b7ca0d1b7a440301",
+          "short": "fc435df",
           "parents": [],
           "author": {
             "name": "Chell Johnson",
@@ -2230,10 +2230,10 @@
     "author": {
       "rows": [
         {
-          "id": "ef177b3d60ff5f194f743d7f13d859ff480cb5e4",
-          "short": "ef177b3",
+          "id": "f76e361fd5b8c03f0622de239e30cbddf3820fa9",
+          "short": "f76e361",
           "parents": [
-            "64fc19908182b6ae696affffef42e67b3cab62a9"
+            "e6bdb60d57bb665439071b76ff52e9c2d1d4b152"
           ],
           "author": {
             "name": "Chell Johnson",
@@ -2257,10 +2257,10 @@
           "dim": false
         },
         {
-          "id": "6663ff8148f12cfdfab16c2ba885888c01389b53",
-          "short": "6663ff8",
+          "id": "50a66ae3d634558a3e2b96b35e6dbe061a5d2c47",
+          "short": "50a66ae",
           "parents": [
-            "53e65e91dd07b9fed68f3d5febb19a777a7bb772"
+            "dd77935157982a3a66939b0b3e081b1866d33017"
           ],
           "author": {
             "name": "Chell Johnson",
@@ -2284,10 +2284,10 @@
           "dim": false
         },
         {
-          "id": "81458c876d2f68388097650e47fcf4f15fa402c5",
-          "short": "81458c8",
+          "id": "dd10f5a4753dbd97ebb2d12d6bc07607f4d60746",
+          "short": "dd10f5a",
           "parents": [
-            "53e65e91dd07b9fed68f3d5febb19a777a7bb772"
+            "dd77935157982a3a66939b0b3e081b1866d33017"
           ],
           "author": {
             "name": "Chell Johnson",
@@ -2316,10 +2316,10 @@
           "dim": false
         },
         {
-          "id": "53e65e91dd07b9fed68f3d5febb19a777a7bb772",
-          "short": "53e65e9",
+          "id": "dd77935157982a3a66939b0b3e081b1866d33017",
+          "short": "dd77935",
           "parents": [
-            "64fc19908182b6ae696affffef42e67b3cab62a9"
+            "e6bdb60d57bb665439071b76ff52e9c2d1d4b152"
           ],
           "author": {
             "name": "Chell Johnson",
@@ -2338,11 +2338,11 @@
           "dim": false
         },
         {
-          "id": "64fc19908182b6ae696affffef42e67b3cab62a9",
-          "short": "64fc199",
+          "id": "e6bdb60d57bb665439071b76ff52e9c2d1d4b152",
+          "short": "e6bdb60",
           "parents": [
-            "80e30aacc40285baa612c716b18cb2ace69d2a97",
-            "88f4470ce3d301e566d99314446bb6e3de413bb0"
+            "d70ef4acdf1b4c0a5da9f0fb212bd233034259d1",
+            "ba8500da5cd29127371c2d9ab4dd72f151867f98"
           ],
           "author": {
             "name": "Chell Johnson",
@@ -2370,10 +2370,10 @@
           "dim": false
         },
         {
-          "id": "88f4470ce3d301e566d99314446bb6e3de413bb0",
-          "short": "88f4470",
+          "id": "ba8500da5cd29127371c2d9ab4dd72f151867f98",
+          "short": "ba8500d",
           "parents": [
-            "13b18dadde4919bbf43b942b18cb09f315a28262"
+            "c4c04c35e8a858dca75b55fa9dcc0ac28ce99260"
           ],
           "author": {
             "name": "Chell Johnson",
@@ -2401,10 +2401,10 @@
           "dim": false
         },
         {
-          "id": "1693bfd182fd016bef2040a6c7005ede72960d71",
-          "short": "1693bfd",
+          "id": "1e5b89a7bdd8e9cc5975a3c3379db42e0d7d87a7",
+          "short": "1e5b89a",
           "parents": [
-            "fcb3eceb4c095ab779dea93fb7cfd9a680429e50"
+            "f8fdc0aab1bf36aa7e1151f06bc4086265055889"
           ],
           "author": {
             "name": "Chell Johnson",
@@ -2423,10 +2423,10 @@
           "dim": false
         },
         {
-          "id": "ac2cb61e0db1a3eebc39c952775de9f695ccd873",
-          "short": "ac2cb61",
+          "id": "755d1c620d2828af2e39e0bca8ce89c5cee07460",
+          "short": "755d1c6",
           "parents": [
-            "d1e08cb1aa8b497065e0debf10986dcf9017f882"
+            "a0d86be507b8665f8deb14af4a695260613f1b95"
           ],
           "author": {
             "name": "Chell Johnson",
@@ -2445,8 +2445,8 @@
           "dim": false
         },
         {
-          "id": "0f543914cc78f369cb4a7f6c8da27a902b082a08",
-          "short": "0f54391",
+          "id": "fc435dfda13c1f3e43450df4b7ca0d1b7a440301",
+          "short": "fc435df",
           "parents": [],
           "author": {
             "name": "Chell Johnson",
@@ -2496,11 +2496,11 @@
     "cursor": null
   },
   "commit": {
-    "id": "64fc19908182b6ae696affffef42e67b3cab62a9",
-    "short": "64fc199",
+    "id": "e6bdb60d57bb665439071b76ff52e9c2d1d4b152",
+    "short": "e6bdb60",
     "parents": [
-      "80e30aacc40285baa612c716b18cb2ace69d2a97",
-      "88f4470ce3d301e566d99314446bb6e3de413bb0"
+      "d70ef4acdf1b4c0a5da9f0fb212bd233034259d1",
+      "ba8500da5cd29127371c2d9ab4dd72f151867f98"
     ],
     "author": {
       "name": "Chell Johnson",
@@ -2555,13 +2555,13 @@
       {
         "kind": "branch",
         "name": "TEST-433-fix-sign-in-copy",
-        "target": "976e30fb885b7b1b98948ad1c612814d1188cda4",
+        "target": "c4f3f46fa4f1e59692555fa48e2c24e8ee2947d6",
         "date": "2026-11-23T10:20:00.000Z"
       },
       {
         "kind": "branch",
         "name": "TEST-431-add-greeting-banner",
-        "target": "81458c876d2f68388097650e47fcf4f15fa402c5",
+        "target": "dd10f5a4753dbd97ebb2d12d6bc07607f4d60746",
         "date": "2026-11-22T15:02:00.000Z",
         "current": true,
         "upstream": {
@@ -2573,7 +2573,7 @@
       {
         "kind": "branch",
         "name": "main",
-        "target": "64fc19908182b6ae696affffef42e67b3cab62a9",
+        "target": "e6bdb60d57bb665439071b76ff52e9c2d1d4b152",
         "date": "2026-11-22T09:30:00.000Z",
         "upstream": {
           "name": "origin/main",
@@ -2585,7 +2585,7 @@
       {
         "kind": "branch",
         "name": "TEST-440-turret-voice-lines",
-        "target": "ba55aae4306b0e8bb978b1f5f31ce9182104f9f4",
+        "target": "6c2538c97ab3a830f80eac84b649c5c2810930f6",
         "date": "2026-11-19T16:45:00.000Z",
         "upstream": {
           "name": "origin/TEST-440-turret-voice-lines",
@@ -2596,7 +2596,7 @@
       {
         "kind": "branch",
         "name": "TEST-412-show-saved-carts",
-        "target": "88f4470ce3d301e566d99314446bb6e3de413bb0",
+        "target": "ba8500da5cd29127371c2d9ab4dd72f151867f98",
         "date": "2026-11-18T11:05:00.000Z",
         "upstream": {
           "name": "origin/TEST-412-show-saved-carts",
@@ -2624,7 +2624,7 @@
     "deleteBranch": {
       "summary": "Delete branch TEST-433-sign-in-copy",
       "lost": [
-        "ef177b3 TEST-433: Say hi, on no other branch"
+        "f76e361 TEST-433: Say hi, on no other branch"
       ],
       "details": [],
       "undoable": true,
@@ -2692,33 +2692,33 @@
   "explain": {
     "request": {
       "intent": "explain",
-      "commit": "64fc19908182b6ae696affffef42e67b3cab62a9"
+      "commit": "e6bdb60d57bb665439071b76ff52e9c2d1d4b152"
     },
     "answer": {
       "key": "TEST-431"
     },
-    "prompt": "Explain commit 64fc199 Merge pull request #124 from TEST-412-show-saved-carts"
+    "prompt": "Explain commit e6bdb60 Merge pull request #124 from TEST-412-show-saved-carts"
   },
   "resolve": {
     "request": {
       "hashes": [
-        "81458c8",
-        "64fc19908182b6ae696affffef42e67b3cab62a9",
+        "dd10f5a",
+        "e6bdb60d57bb665439071b76ff52e9c2d1d4b152",
         "abcdef0123"
       ]
     },
     "answer": {
       "commits": {
-        "81458c8": {
+        "dd10f5a": {
           "state": "found",
-          "id": "81458c876d2f68388097650e47fcf4f15fa402c5",
-          "short": "81458c8",
+          "id": "dd10f5a4753dbd97ebb2d12d6bc07607f4d60746",
+          "short": "dd10f5a",
           "subject": "TEST-431: Greet test subjects by name"
         },
-        "64fc19908182b6ae696affffef42e67b3cab62a9": {
+        "e6bdb60d57bb665439071b76ff52e9c2d1d4b152": {
           "state": "found",
-          "id": "64fc19908182b6ae696affffef42e67b3cab62a9",
-          "short": "64fc199",
+          "id": "e6bdb60d57bb665439071b76ff52e9c2d1d4b152",
+          "short": "e6bdb60",
           "subject": "Merge pull request #124 from TEST-412-show-saved-carts"
         },
         "abcdef0123": {
@@ -2728,13 +2728,13 @@
     }
   },
   "compare": {
-    "scope": "commit:81458c8",
+    "scope": "commit:dd10f5a",
     "answer": {
       "available": true,
-      "scope": "commit:81458c8",
+      "scope": "commit:dd10f5a",
       "patch": "diff --git a/index.html b/index.html\nindex 9d94512..7645a11 100644\n--- a/index.html\n+++ b/index.html\n@@ -5,7 +5,7 @@\n   </head>\n   <body>\n     <main>\n-      <h1>Welcome</h1>\n+      <h1>Welcome, test subject</h1>\n       <a href=\"/login\">Log on</a>\n     </main>\n   </body>\ndiff --git a/src/banner.ts b/src/banner.ts\nnew file mode 100644\nindex 0000000..371353d\n--- /dev/null\n+++ b/src/banner.ts\n@@ -0,0 +1 @@\n+export const banner = () => 'Hello';\n",
       "branch": "TEST-431-add-greeting-banner",
-      "base": "81458c876d2f68388097650e47fcf4f15fa402c5",
+      "base": "dd10f5a4753dbd97ebb2d12d6bc07607f4d60746",
       "untracked": [
         "notes.md"
       ],

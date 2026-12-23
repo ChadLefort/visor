@@ -141,24 +141,21 @@ export const USAGE_TAKES = `<!doctype html>
 </html>`;
 
 export const BILLING = `<style>
-main{display:block;place-items:normal;padding:36px 20px 56px}
-.billing{max-width:960px;margin:0 auto}
-.billing h1{font-size:30px;margin:0 0 4px}
-.billing .sub{margin:0 0 24px;color:#57606a}
-.usage{display:grid;grid-template-columns:2fr 1fr;gap:20px}
-.card{padding:20px 22px;background:#fff;border:1px solid #e1e4e8;border-radius:12px;box-shadow:0 8px 24px #0f172a14}
-.card h2{margin:0 0 4px;font-size:17px}
-.card p{margin:0 0 12px;font-size:14px;color:#57606a}
+h1{margin:0}
+.usage{display:grid;grid-template-columns:2fr 1fr;gap:16px}
+.card{padding:20px 22px;background:var(--panel);border:1px solid var(--line);border-radius:16px}
+.card h2{margin:0 0 2px;font:700 20px/1.2 var(--sign)}
+.card p{margin:0 0 12px;font-size:14px;color:var(--muted)}
 .card svg{width:100%;height:auto;display:block}
-.grid{stroke:#eaeef2}.tick{fill:#6e7781;font-size:10px}
-.area{fill:#0f9f86;fill-opacity:.14}.line{fill:none;stroke:#0f9f86;stroke-width:2.5;stroke-linejoin:round}
-.goal{stroke:#bf8700;stroke-dasharray:5 4;stroke-width:1.5}.goal-label{fill:#9a6700;font-size:10px}
-.hit{fill:transparent}.end{fill:#0f9f86;stroke:#fff;stroke-width:2}
-.stats{display:grid;gap:20px;align-content:start}
-.stat span{display:block;font-size:13px;color:#57606a}.stat b{display:block;font-size:34px;line-height:1.15}
-.stat em{font-style:normal;font-size:13px}.up{color:#1a7f37}.warn{color:#9a6700}
+.grid{stroke:var(--line)}.tick{fill:var(--muted);font-size:10px}
+.area{fill:var(--blue);fill-opacity:.16}.line{fill:none;stroke:var(--blue);stroke-width:2.5;stroke-linejoin:round}
+.goal{stroke:var(--orange);stroke-dasharray:5 4;stroke-width:1.5}.goal-label{fill:var(--orange);font-size:10px}
+.hit{fill:transparent}.end{fill:var(--blue);stroke:var(--panel);stroke-width:2}
+.stats{display:grid;gap:16px;align-content:start}
+.stat span{display:block;font-size:13px;color:var(--muted)}.stat b{display:block;font:700 38px/1.15 var(--sign)}
+.stat em{font-style:normal;font-size:13px;font-weight:600}.up{color:var(--green)}.warn{color:var(--orange)}
 @media (max-width:720px){.usage{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}}
 </style>
-<div class="billing"><h1>Billing</h1><p class="sub">Team plan · 60k tests a month</p>
+<h1>Billing</h1><p class="lede">Team plan · 60k tests a month</p>
 <div class="usage"><section class="card" id="usage-chart"><h2>Usage</h2><p>Tests run over the last twelve months</p>${area()}</section>
-<div class="stats"><section class="card stat"><span>This month</span><b>48.2k</b><em class="up">+12% vs Oct</em></section><section class="card stat"><span>Of your plan</span><b>80%</b><em class="warn">order more cubes</em></section><section class="card stat"><span>Cubes lost this quarter</span><b>0</b><em class="up">a new record</em></section></div></div></div>`;
+<div class="stats"><section class="card stat"><span>This month</span><b>48.2k</b><em class="up">+12% vs Oct</em></section><section class="card stat"><span>Of your plan</span><b>80%</b><em class="warn">order more cubes</em></section><section class="card stat"><span>Cubes lost this quarter</span><b>0</b><em class="up">a new record</em></section></div></div>`;

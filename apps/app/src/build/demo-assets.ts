@@ -6,6 +6,7 @@ import { chromium } from '@playwright/test';
 import type { Browser } from '@playwright/test';
 import { $ } from 'bun';
 
+import { withLook } from '../demo/chamber-site/look';
 import { CHAMBER_GRID_FIX } from '../demo/script';
 import { CHAMBERS_MOCKUP, createDemoRepository } from '../demo/workspace';
 
@@ -14,43 +15,18 @@ import { CHAMBERS_MOCKUP, createDemoRepository } from '../demo/workspace';
 
 const ASSETS = join(import.meta.dir, '../demo/assets');
 
-// A wireframe of the board at 360px, as design would hand it over: one column, the chamber in test
-// first and chamber 09 in red.
-const MOCKUP = `<!doctype html><html><head><style>
-body{margin:0;width:360px;height:640px;background:#f4f6fb;font:0/0 a}
-.bar{display:block;border-radius:2px}
-header{display:flex;justify-content:space-between;align-items:center;height:56px;padding:0 24px;background:#fff;border-bottom:1px solid #d9dee8}
-main{display:grid;gap:16px;padding:28px 24px}
-.card{display:grid;gap:12px;padding:18px 20px;background:#fff;border:1px solid #d9dee8}
-.testing{border:2px solid #2f6fde}.missing{border:2px solid #d1242f}
-.ink{background:#1c2230}.muted{background:#a0a8b8}.brand{background:#2f6fde}.alert{background:#d1242f}
-</style></head><body>
-<header><i class="bar ink" style="width:56px;height:16px"></i><i class="bar muted" style="width:80px;height:8px"></i></header>
-<main>
-<div style="display:grid;gap:12px"><i class="bar ink" style="width:180px;height:22px"></i><i class="bar muted" style="width:220px;height:8px"></i></div>
-${[
-  ['testing', 'brand'],
-  ['', 'muted'],
-  ['', 'muted'],
-  ['missing', 'alert'],
-]
-  .map(
-    ([card, state]) =>
-      `<div class="card ${card}"><i class="bar ink" style="width:96px;height:12px"></i><i class="bar ${state}" style="width:72px;height:10px"></i><i class="bar muted" style="width:160px;height:6px"></i></div>`,
-  )
-  .join('')}
-</main></body></html>`;
+const STACKED = '.chamber-grid{grid-template-columns:1fr}.chamber{min-height:132px}';
 
 const phone = (page: string) => `<!doctype html><html><head><style>
-body{margin:0;width:393px;height:852px;display:grid;grid-template-rows:54px 1fr 102px;background:#fff;font:600 17px system-ui,-apple-system,sans-serif}
+body{margin:0;width:393px;height:852px;display:grid;grid-template-rows:54px 1fr 102px;background:#12171d;color:#fff;font:600 17px system-ui,-apple-system,sans-serif}
 .status{display:flex;align-items:center;justify-content:space-between;padding:0 30px 0 44px}
 .island{width:124px;height:36px;border-radius:18px;background:#000}
 .icons{display:flex;gap:6px;align-items:center}
-.signal{display:flex;gap:2px;align-items:flex-end}.signal i{width:3px;background:#000;border-radius:1px}
-.battery{width:24px;height:11px;border:1.5px solid #000;border-radius:4px;padding:1px}.battery i{display:block;height:100%;background:#000;border-radius:2px}
+.signal{display:flex;gap:2px;align-items:flex-end}.signal i{width:3px;background:#fff;border-radius:1px}
+.battery{width:24px;height:11px;border:1.5px solid #fff;border-radius:4px;padding:1px}.battery i{display:block;height:100%;background:#fff;border-radius:2px}
 iframe{width:100%;height:100%;border:0}
-.address{border-top:1px solid #d9dee8;background:#f2f2f7;padding:10px 18px}
-.address div{padding:12px;border-radius:14px;background:#fff;text-align:center;font-weight:500;box-shadow:0 1px 4px #0000001a}
+.address{border-top:1px solid #252d37;background:#12171d;padding:10px 18px}
+.address div{padding:12px;border-radius:14px;background:#232c36;text-align:center;font-weight:500}
 </style></head><body>
 <div class="status"><span>9:41</span><span class="island"></span><span class="icons"><span class="signal"><i style="height:4px"></i><i style="height:6px"></i><i style="height:8px"></i><i style="height:10px"></i></span><span class="battery"><i></i></span></span></div>
 <iframe srcdoc="${Bun.escapeHTML(page)}"></iframe>
@@ -64,6 +40,8 @@ const render = async (
   options: { path: string; type: 'png' | 'jpeg' },
 ) => {
   const page = await browser.newPage({
+    colorScheme: 'dark',
+    reducedMotion: 'reduce',
     viewport: { width: size.width, height: size.height },
     deviceScaleFactor: size.scale,
   });
@@ -84,22 +62,23 @@ const fixedBoard = async () => {
 
     if (!css.includes(CHAMBER_GRID_FIX.oldText)) throw new Error('The grid fix no longer applies.');
 
-    return html.replace(
+    return withLook(html).replace(
       '<link rel="stylesheet" href="/styles/site.css" />',
-      `<style>${css.replace(CHAMBER_GRID_FIX.oldText, CHAMBER_GRID_FIX.newText)}</style>`,
+      () => `<style>${css.replace(CHAMBER_GRID_FIX.oldText, CHAMBER_GRID_FIX.newText)}</style>`,
     );
   } finally {
     await rm(repository, { recursive: true, force: true });
   }
 };
 
+const board = await fixedBoard();
 const browser = await chromium.launch();
 
 try {
   await render(
     browser,
-    MOCKUP,
-    { width: 360, height: 640, scale: 1 },
+    board.replace('</head>', `<style>${STACKED}</style></head>`),
+    { width: 360, height: 640, scale: 2 },
     { path: CHAMBERS_MOCKUP, type: 'png' },
   );
 
@@ -107,7 +86,7 @@ try {
 
   await render(
     browser,
-    phone(await fixedBoard()),
+    phone(board),
     { width: 393, height: 852, scale: 3 },
     { path: screen, type: 'jpeg' },
   );

@@ -32,6 +32,7 @@ struct TerminalChatView: View {
     .environment(\.mediaClient, .resolved(workspace.client))
     .animation(.snappy, value: model.snapshot?.status == .blocked)
     .animation(.snappy, value: model.snapshot?.question?.id)
+    .animation(.snappy, value: host.session.problem)
     .terminalDrafts(key: draftKey, draft: draft)
     .terminalAttachmentPickers(draft: draft, draftKey: draftKey)
     .task(id: draftKey) { model.start(client: workspace.client, source: source) }
@@ -59,6 +60,11 @@ struct TerminalChatView: View {
     let working = model.snapshot?.status == .working
 
     return VStack(spacing: 10) {
+      if let problem = host.session.problem {
+        TerminalChatProblem(text: problem) { host.session.problem = nil }
+          .transition(.move(edge: .bottom).combined(with: .opacity))
+      }
+
       if let question = model.snapshot?.question {
         TerminalChatQuestionPrompt(question: question, sending: model.answeringQuestion == question.id) {
           model.answer(question, $0, in: host.session)
@@ -126,5 +132,34 @@ struct TerminalChatView: View {
     }
 
     draft.send(key: draftKey, dictation: dictation, to: host.session, through: workspace.client, app: app)
+  }
+}
+
+struct TerminalChatProblem: View {
+  let text: String
+  let dismiss: () -> Void
+
+  var body: some View {
+    HStack(spacing: 10) {
+      Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Palette.yellow)
+      Text(text)
+        .foregroundStyle(Palette.text)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
+
+      Button("Dismiss", systemImage: "xmark", action: dismiss)
+        .labelStyle(.iconOnly)
+        .foregroundStyle(Palette.muted)
+        .frame(width: 44, height: 44)
+        .contentShape(.rect)
+        .hint("Dismiss")
+        .padding(.vertical, -10)
+        .padding(.trailing, -12)
+    }
+    .font(.footnote.weight(.medium))
+    .padding(.horizontal, 14)
+    .padding(.vertical, 12)
+    .controlGlass(in: .rect(cornerRadius: 18), interactive: false)
+    .padding(.horizontal, 12)
   }
 }

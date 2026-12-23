@@ -1,3 +1,4 @@
+import { getLogger } from '@logtape/logtape';
 import type { AgentPaneActivity } from '@visor/shared/notifications/push';
 import {
   REX_EVENTS,
@@ -37,6 +38,7 @@ import type { StreamHooks } from '~/lib/http/response.server';
 import type { KnownDirectory } from '~/server/code/directories';
 import { paneComposer } from '~/server/terminal-chat/agent-skills';
 import type { TerminalChatService } from '~/server/terminal-chat/service';
+import { TypingError } from '~/server/terminal-chat/typing';
 import type { AgentLaunch, AgentLauncher } from '~/server/terminals/agents';
 
 import type { RexBridge, RexPaneInfo } from './bridge';
@@ -44,6 +46,8 @@ import { rexFailure } from './control';
 import { typeIntoRexPane } from './pane-typing';
 import { respondToRexPane } from './respond';
 import type { RexPart } from './stream';
+
+const logger = getLogger(['visor', 'rex']);
 
 // Rex terminal snapshots carry full scrollback (up to 64 MiB), much larger than Visor's own shells.
 const MAX_BACKLOG_BYTES = 32 * 1024 * 1024;
@@ -109,7 +113,9 @@ const statusEvents = (rex: RexBridge, request: Request, hooks: StreamHooks) =>
   );
 
 const rexFailed = (c: Context<ApiEnv>, error: unknown) =>
-  c.json({ error: rexFailure(error).message }, 502);
+  error instanceof TypingError
+    ? c.json({ error: error.message }, 409)
+    : c.json({ error: rexFailure(error).message }, 502);
 
 type Uses = { rex: RexBridge; agents: AgentLauncher };
 
@@ -232,6 +238,10 @@ const handleRexInput = async (c: Context<ApiEnv>, typing: () => Promise<unknown>
   try {
     await typing();
   } catch (error) {
+    logger.warn('Typing into a Rex terminal failed: {reason}', {
+      reason: error instanceof TypingError ? error.message : rexFailure(error).message,
+    });
+
     return rexFailed(c, error);
   }
 
