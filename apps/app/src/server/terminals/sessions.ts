@@ -170,7 +170,7 @@ type TerminalContext = {
   harnessListeners: Set<HarnessListener>;
 };
 
-const folderLabel = (folder: string, home: string) => {
+export const folderLabel = (folder: string, home: string) => {
   if (folder === home) return '~';
 
   return folder.startsWith(`${home}/`) ? `~${folder.slice(home.length)}` : folder;
