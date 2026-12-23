@@ -186,10 +186,13 @@ final class PaneCanvasView: NSView {
     layoutBars(next)
 
     let moved = before?.id == next.id && (before?.root != next.root || before?.maximized != next.maximized)
+    let arrives = before.map { !Set(next.panes).isSubset(of: $0.panes) } ?? true
 
     if turns {
       turn(to: next, leaving: leaving, carries: leaving.count < onScreen.count)
-    } else if animated, moved, window != nil, !bounds.isEmpty {
+    } else if animated, moved, !arrives, window != nil, !bounds.isEmpty {
+      // oxlint-disable-next-line visor/comments -- the first pass of a new hosting view or Chromium page can hold the main thread for several frames
+      // A new pane stands in its place at its full size from its first frame, so only panes that were there glide.
       animate(next, from: old, departing: departing)
     } else {
       for host in departing { remove(host) }

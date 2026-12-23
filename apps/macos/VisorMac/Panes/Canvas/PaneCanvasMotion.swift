@@ -162,13 +162,11 @@ final class PaneMotionDecoration {
   let border = CALayer()
   private let rightStrip = CALayer()
   private let bottomStrip = CALayer()
-  private let surfaceColor: CGColor
   private let translucent: Bool
 
   init(
     surfaceColor: CGColor, translucent: Bool, borderColor: CGColor, backdropParent: CALayer?, borderParent: CALayer?
   ) {
-    self.surfaceColor = surfaceColor
     self.translucent = translucent
     backdrop.cornerRadius = PaneLook.radius
     backdrop.cornerCurve = .continuous
@@ -193,19 +191,9 @@ final class PaneMotionDecoration {
     borderParent?.addSublayer(border)
   }
 
-  func update(target: CGRect, baseSize: CGSize, content: CGFloat = 1) {
+  func update(target: CGRect, baseSize: CGSize) {
     border.frame = target
     border.opacity = target.width >= 2 && target.height >= 2 ? 1 : 0
-
-    if content < 1 {
-      stand(behind: content, at: target)
-
-      return
-    }
-
-    if translucent { backdrop.backgroundColor = nil }
-
-    backdrop.opacity = 1
 
     let extraWidth = target.width - baseSize.width
     let extraHeight = target.height - baseSize.height
@@ -235,19 +223,6 @@ final class PaneMotionDecoration {
     }
   }
 
-  // oxlint-disable-next-line visor/comments -- Core Animation adds up the colors of see-through layers
-  /// The pane's surface behind a page that is still fading in. Two see-through layers show darker than one, so this
-  /// one gives way as the page's own surface comes.
-  private func stand(behind content: CGFloat, at target: CGRect) {
-    let alpha = surfaceColor.alpha
-
-    backdrop.isHidden = false
-    backdrop.frame = target
-    backdrop.backgroundColor = surfaceColor.copy(alpha: 1 - (1 - alpha) / (1 - alpha * content))
-    rightStrip.isHidden = true
-    bottomStrip.isHidden = true
-  }
-
   func remove() {
     backdrop.removeFromSuperlayer()
     border.removeFromSuperlayer()
@@ -271,7 +246,6 @@ struct PaneFrameRun {
     let host: PaneContainerView
     let from: CGRect
     let to: CGRect
-    var fadesIn = false
     var end = End.stays
     var decoration: PaneMotionDecoration?
   }
@@ -483,13 +457,12 @@ extension PaneCanvasView {
       guard let host = hosts[pane] else { continue }
 
       let start = old[pane] ?? Self.pushed(target, among: targets, by: old) ?? target
-      let fadesIn = old[pane] == nil && !host.isHidden
 
       host.isHidden = false
       host.beginMotion(baseFrame: target, zPosition: 1)
       moves.append(
         PaneFrameRun.Move(
-          host: host, from: start, to: target, fadesIn: fadesIn, decoration: decoration(pane == workspace.focused)))
+          host: host, from: start, to: target, decoration: decoration(pane == workspace.focused)))
     }
 
     for pane in workspace.panes where targets[pane] == nil {
@@ -541,13 +514,9 @@ extension PaneCanvasView {
 
   private func show(_ move: PaneFrameRun.Move, at part: Double) {
     let current = PaneFrames.lerp(move.from, to: move.to, by: part)
-    let content = move.fadesIn ? part : 1
 
     move.host.setMotionFrame(current)
-
-    if move.fadesIn { move.host.layer?.opacity = Float(content) }
-
-    move.decoration?.update(target: current, baseSize: move.host.motionBaseSize, content: content)
+    move.decoration?.update(target: current, baseSize: move.host.motionBaseSize)
   }
 
   func remove(_ host: PaneContainerView) {
