@@ -6,7 +6,6 @@ struct MascotMark: View {
   var look: CGPoint = .zero
   var lit = true
   var halo: Double = 1
-  var lid = 0
 
   nonisolated static let lookingRight = CGPoint(x: 3, y: 0)
 
@@ -41,13 +40,6 @@ struct MascotMark: View {
       }
 
       fill(MascotLayer.glint, MascotLayer.shell)
-
-      if lid > 0 {
-        let edge = MascotLayer.lensTop + lid - 1
-
-        fill(MascotLayer.lens.filter { $0.y < edge }, MascotLayer.shell)
-        fill(MascotLayer.lens.filter { $0.y == edge }, MascotLayer.hollow)
-      }
     }
     .aspectRatio(1, contentMode: .fit)
     .modifier(MascotGlow(glow: glow, halo: halo))
@@ -151,9 +143,6 @@ extension MascotLayer {
   static let glint = layer("glint")?.cells ?? []
   static let lens = layer("void")?.cells ?? []
   static let lensSet = Set(lens)
-  static let lensTop = lens.map(\.y).min() ?? 0
-  static let lensRows = (lens.map(\.y).max() ?? 0) - lensTop + 1
-  static let hollow = ink("hollow")
   static let shell = ink("shell")
   static let void = ink("void")
 }
