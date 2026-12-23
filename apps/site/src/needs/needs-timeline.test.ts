@@ -7,7 +7,10 @@ import {
   NEEDS_LOOP,
   NEEDS_REST,
   needsRows,
+  placeAt,
+  pointerAt,
   SORT_AT,
+  wipeAt,
 } from './needs-timeline';
 
 const STEP = 0.05;
@@ -41,7 +44,32 @@ test('acting on an item labels it, then it clears before the loop starts again',
   }
 });
 
+test('the pointer is on each item as it is acted on', () => {
+  for (const { title, done } of NEEDS_ITEMS) {
+    if (done) expect(titles(done.at)[pointerAt(done.at) ?? -1]).toBe(title);
+  }
+});
+
 test('the reduced-motion moment shows the second line typed out, with the list still showing', () => {
   expect(NEEDS_REST - SORT_AT).toBeGreaterThan(typingTime(ACT_LINE));
   expect(needsRows(NEEDS_REST).length).toBeGreaterThan(0);
+});
+
+test('a row is wiped away before it leaves, and the rest settle into its place', () => {
+  for (const item of NEEDS_ITEMS) {
+    if (!item.done) continue;
+
+    const last = Math.max(
+      ...Array.from({ length: NEEDS_LOOP / STEP }, (_, step) => step * STEP).filter((t) =>
+        titles(t).includes(item.title),
+      ),
+    );
+
+    expect(wipeAt(item, item.done.at).gone).toBe(0);
+    expect(wipeAt(item, last).gone).toBeGreaterThan(0.85);
+  }
+
+  needsRows(NEEDS_LOOP).forEach(({ item }, index) => {
+    expect(placeAt(item, NEEDS_LOOP)).toBeCloseTo(index);
+  });
 });

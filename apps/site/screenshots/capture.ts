@@ -17,8 +17,6 @@ import { FRAME_SHOTS, FRAME_VIEW, startFrameShots } from './frame';
 import type { FrameShots } from './frame';
 import { readLine, visible } from './shot';
 import type { Demo, Shot } from './shot';
-import { SITE_SHOTS } from './site';
-import { takeTerminal } from './terminal';
 
 const OUT = join(import.meta.dirname, '../src');
 const APPS = join(import.meta.dirname, '../..');
@@ -237,7 +235,6 @@ const startDemo = async (kind: Exclude<Shot['demo'], 'frame'>): Promise<Demo> =>
       '--port=0',
       '--no-chrome',
       ...(kind === 'fresh' ? ['--fresh'] : []),
-      ...(kind === 'site' ? ['--linked'] : []),
     ],
     {
       cwd: join(APPS, 'app'),
@@ -405,9 +402,7 @@ const takePopup = async (browser: Browser) => {
 
 const only = new Set(process.argv.slice(2));
 
-const wanted = [...SHOTS, ...FRAME_SHOTS, ...SITE_SHOTS].filter(
-  ({ name }) => only.size === 0 || only.has(name),
-);
+const wanted = [...SHOTS, ...FRAME_SHOTS].filter(({ name }) => only.size === 0 || only.has(name));
 
 await mkdir(join(OUT, 'assets/screenshots'), { recursive: true });
 
@@ -421,7 +416,7 @@ try {
     frame = await startFrameShots(DEMO_NOW);
   }
 
-  for (const kind of ['fresh', 'seeded', 'site', 'frame'] as const) {
+  for (const kind of ['fresh', 'seeded', 'frame'] as const) {
     const shots = wanted.filter(({ demo }) => demo === kind);
 
     if (shots.length === 0) {
@@ -446,10 +441,6 @@ try {
 
   if (only.size === 0 || only.has('extension-popup')) {
     await takePopup(browser);
-  }
-
-  if (only.size === 0 || only.has('terminal')) {
-    await save('media/terminal.webp', await takeTerminal(browser));
   }
 } finally {
   await frame?.stop();

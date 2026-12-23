@@ -35,6 +35,23 @@ export const pngChunk = (type: string, data: Uint8Array) => {
   return frame;
 };
 
+export const rgbaPng = (width: number, height: number, rows: Uint8Array) => {
+  const header = Buffer.alloc(13);
+
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
+  header.set([8, 6, 0, 0, 0], 8);
+
+  return new Uint8Array(
+    Buffer.concat([
+      PNG_SIGNATURE,
+      pngChunk('IHDR', header),
+      pngChunk('IDAT', deflateSync(rows)),
+      pngChunk('IEND', new Uint8Array()),
+    ]),
+  );
+};
+
 const tileCoverage = (x: number, y: number, size: number, { inset, radius }: Tile) => {
   let inside = 0;
 
@@ -118,20 +135,7 @@ export const mascotPng = ({
     }
   }
 
-  const header = Buffer.alloc(13);
-
-  header.writeUInt32BE(width, 0);
-  header.writeUInt32BE(height, 4);
-  header.set([8, 6, 0, 0, 0], 8);
-
-  return new Uint8Array(
-    Buffer.concat([
-      PNG_SIGNATURE,
-      pngChunk('IHDR', header),
-      pngChunk('IDAT', deflateSync(rows)),
-      pngChunk('IEND', new Uint8Array()),
-    ]),
-  );
+  return rgbaPng(width, height, rows);
 };
 
 export const appIconPng = (size: number) =>

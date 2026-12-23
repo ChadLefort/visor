@@ -1,0 +1,26 @@
+.picture {
+  position: relative;
+  display: grid;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+
+.picture > img {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: auto;
+}
+
+@media (scripting: enabled) {
+  .picture > .coming {
+    opacity: 0;
+  }
+}
+
+.picture-uncovered {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}

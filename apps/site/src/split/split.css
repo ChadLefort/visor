@@ -1,0 +1,68 @@
+.split-dots {
+  height: 414px;
+}
+
+.seats {
+  position: absolute;
+  inset: 0 0 0 calc(60% + 90px);
+  display: grid;
+  grid-template-rows: repeat(3, 1fr);
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.seats li {
+  display: grid;
+  gap: 2px;
+  font: 400 var(--text-sm) / 1.5 var(--mono);
+  color: var(--dim);
+}
+
+.seats b {
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.seats .seat-busy {
+  color: var(--hot);
+}
+
+.steps {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin: 0;
+  padding: 0;
+  font: 400 var(--text-sm) / 1.9 var(--mono);
+  color: var(--dim);
+  list-style: none;
+}
+
+.steps [aria-current] {
+  color: var(--hot);
+}
+
+@container (max-width: 600px) {
+  .split-dots {
+    height: 486px;
+  }
+
+  .seats {
+    left: 38%;
+    align-items: end;
+  }
+
+  .seats li {
+    gap: 0;
+    padding-bottom: 4px;
+    font-size: var(--text-xs);
+  }
+
+  .seats li span:last-child {
+    display: none;
+  }
+}

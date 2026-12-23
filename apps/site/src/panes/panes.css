@@ -1,0 +1,28 @@
+@media (max-width: 760px) {
+  .panes-window {
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+  }
+
+  .panes-window .picture {
+    width: 215%;
+    border: 0;
+    border-radius: 0;
+    transition: transform 0.7s var(--ease-out, ease-out);
+  }
+
+  .panes-window[data-screen='chat'] .picture {
+    transform: translateX(-5%);
+  }
+
+  .panes-window:not([data-screen='chat']) .picture {
+    transform: translateX(-46%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panes-window .picture {
+    transition: none;
+  }
+}

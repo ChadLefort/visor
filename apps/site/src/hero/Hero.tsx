@@ -1,27 +1,48 @@
-import { TAGLINE, WORDMARK } from '@visor/brand/wordmark';
-import { GITHUB } from '@visor/shared/site';
-import { GithubIcon } from '@visor/ui/marks/BrandIcons';
+import '../dither/dither.css';
+import './hero.css';
+
+import { WORDMARK } from '@visor/brand/wordmark';
+import { docsUrl, GITHUB } from '@visor/shared/site';
+import { useRef } from 'react';
 import { Link } from 'react-aria-components';
 
+import { DitherEye } from '../dither/DitherEye';
+import { Glow } from '../dither/Glow';
 import { DownloadButton } from '../download/DownloadButton';
 import type { Downloads } from '../download/release';
 import { TOUR } from '../links';
-import { MascotHero } from './MascotHero';
+import { Install } from './Install';
 
-export const Hero = ({ downloads }: { downloads: Downloads }) => (
-  <MascotHero wordmark={WORDMARK.text} tagline={TAGLINE}>
-    <p className="hero-lede">
-      Tasks from research to green pull requests, with one agent conversation per task.
-    </p>
-    <div className="actions">
-      <DownloadButton downloads={downloads} />
-      <Link className="button" href={GITHUB}>
-        <GithubIcon size={16} />
-        View on GitHub
-      </Link>
-      <Link className="button button-quiet" href={TOUR}>
-        Watch the tour
-      </Link>
-    </div>
-  </MascotHero>
-);
+export const Hero = ({ downloads }: { downloads: Downloads }) => {
+  const eye = useRef<HTMLDivElement>(null);
+
+  return (
+    <header className="opening">
+      <Glow from={eye} />
+      <div ref={eye} className="opening-eye">
+        <DitherEye cells={176} scanned />
+      </div>
+      <div className="opening-copy">
+        <h1 className="wordmark">{WORDMARK.text}</h1>
+        <p className="opening-line">
+          work with your agents{' '}
+          <span className="splits">
+            <span>side</span> <span>by</span> <span>side</span>
+          </span>
+        </p>
+        <p>
+          it takes tasks from research to <span className="marker">green pull requests</span>,
+          <br />
+          on the model accounts you already have.
+        </p>
+        <Install downloads={downloads} />
+        <div className="opening-links">
+          <DownloadButton downloads={downloads} />
+          <Link href={TOUR}>watch the tour ↗</Link>
+          <Link href={docsUrl('')}>docs ↗</Link>
+          <Link href={GITHUB}>github ↗</Link>
+        </div>
+      </div>
+    </header>
+  );
+};

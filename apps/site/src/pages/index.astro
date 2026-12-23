@@ -1,27 +1,33 @@
 ---
 import introThumbnail from '@visor/brand/media/intro-thumbnail.jpg';
 import tourThumbnail from '@visor/brand/media/tour-thumbnail.jpg';
+import { getImage } from 'astro:assets';
 
 import { latestDownloads } from '../download/release';
-import { Factory } from '../factory/Factory';
 import { Features } from '../features/Features';
-import { Themes } from '../features/Themes';
 import { Hero } from '../hero/Hero';
 import { INTRO, TOUR } from '../links';
-import { Machines } from '../machines/Machines';
 import { NeedsYou } from '../needs/NeedsYou';
+import { Panes } from '../panes/Panes';
+import { Phone } from '../phone/Phone';
 import { softwareLd, TITLE, websiteLd } from '../seo/seo';
 import { Split } from '../split/Split';
-import Agents from '../static/Agents.astro';
-import Install from '../static/Install.astro';
 import SitePage from '../static/SitePage.astro';
-import VideoBand from '../static/VideoBand.astro';
-import { Thesis } from '../thesis/Thesis';
+import { Vms } from '../vms/Vms';
+import { Watch } from '../watch/Watch';
+import { Workflows } from '../workflows/Workflows';
 
 const downloads = await latestDownloads();
 
+const small = async (picture: ImageMetadata) => {
+  const width = 1216;
+  const { src } = await getImage({ src: picture, width, format: 'webp' });
+
+  return { src, width, height: Math.round((width / picture.width) * picture.height) };
+};
+
 const description =
-  'Visor walks tasks from research to green pull requests, with one agent conversation per task.';
+  'Work with your agents side by side. Visor takes tasks from research to green pull requests.';
 ---
 
 <SitePage
@@ -32,22 +38,27 @@ const description =
   <main>
     <!-- The hero watches the pointer from the start; the other scenes wake as they scroll in. -->
     <Hero client:load downloads={downloads} />
-    <Thesis client:visible />
-    <Factory client:visible />
-    <NeedsYou client:visible />
-    <Machines client:visible />
+    <Panes client:visible />
+    <Workflows client:visible />
     <Split client:visible />
+    <Vms client:visible />
+    <NeedsYou client:visible />
+    <Phone client:visible />
     <Features client:visible />
-    <Themes client:visible />
-    <VideoBand
-      id="tour"
-      title="Watch the tour, and why I built Visor"
+    <Watch
+      client:visible
       videos={[
-        { href: TOUR, label: 'Watch the Visor tour on YouTube', thumbnail: tourThumbnail },
-        { href: INTRO, label: 'Watch Why I built Visor on YouTube', thumbnail: introThumbnail },
+        {
+          href: TOUR,
+          label: 'Watch the Visor tour on YouTube',
+          thumbnail: await small(tourThumbnail),
+        },
+        {
+          href: INTRO,
+          label: 'Watch Why I built Visor on YouTube',
+          thumbnail: await small(introThumbnail),
+        },
       ]}
     />
-    <Install downloads={downloads} />
-    <Agents />
   </main>
 </SitePage>

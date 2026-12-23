@@ -1,0 +1,88 @@
+.part {
+  position: relative;
+  overflow-x: clip;
+  padding: 92px max(var(--space-8), calc((100vw - 1240px) / 2));
+
+  --hot: var(--accent);
+}
+
+.part:has(> .glow) {
+  padding-block: 132px;
+}
+
+#workflows {
+  --hot: var(--blue);
+}
+
+#orchestrate {
+  --hot: var(--purple);
+}
+
+#vms {
+  --hot: var(--red);
+}
+
+#needs {
+  --hot: var(--yellow);
+}
+
+#features {
+  --hot: var(--text);
+}
+
+.part-head {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: var(--space-4) 56px;
+  align-items: end;
+  margin-bottom: 56px;
+}
+
+.part-head h2 {
+  margin: 0 0 0 -0.04em;
+  font: 100 clamp(2.65rem, 8vw, 6.75rem) / 1 var(--mono);
+  letter-spacing: -0.03em;
+  color: var(--hot);
+}
+
+.part-head p {
+  margin: 0;
+  font: 400 1rem / 1.65 var(--mono);
+  color: var(--text);
+}
+
+.part-scene {
+  position: relative;
+  min-width: 0;
+}
+
+.part-hint {
+  min-height: 1.65em;
+  margin: 0 0 var(--space-5);
+  font: 400 1rem / 1.65 var(--mono);
+  color: var(--text);
+}
+
+.part-hint::before {
+  content: '▸ ';
+  color: var(--hot);
+}
+
+@media (max-width: 960px) {
+  .part,
+  .part:has(> .glow) {
+    padding-block: 84px;
+  }
+
+  .part-head {
+    grid-template-columns: minmax(0, 1fr);
+    margin-bottom: 40px;
+  }
+}
+
+@media (max-width: 760px) {
+  .part {
+    padding-inline: var(--space-4);
+  }
+}

@@ -12,15 +12,15 @@ bun run --cwd apps/site screenshots   # retake the docs' screenshots from the de
 
 Root `build` excludes the site because Astro's native compiler requires an AVX-capable CPU.
 
-Static HTML powers the tour, install, and footer with zero client JavaScript, and the nav with only the theme picker's island. Animated scenes are React islands hydrated with `client:visible` (hero uses `client:load`), compiled with `oxc-transform-react` instead of Babel.
+Static HTML powers the tour and footer with zero client JavaScript, and the nav with only the theme picker's island. Animated scenes are React islands hydrated with `client:visible` (hero uses `client:load`), compiled with `oxc-transform-react` instead of Babel.
 
 The site imports One Dark tokens, fonts, buttons, and `MascotMark` from `@visor/ui`, the tagline and video thumbnails from `@visor/brand`, and `@visor/shared` beneath them. `tooling/lint/package-boundaries.ts` blocks imports from the app, editor, or CLIs.
 
-Each scene runs a pure timeline (`factory-timeline.ts`, `needs-timeline.ts`, `machines-timeline.ts`, `split-timeline.ts`, `mascot-look.ts`) ticked only while centered in the viewport and frozen on a final frame under reduced motion. All but the machines timeline are unit-tested without a browser. `src/media` holds the landing page's captures. Download buttons resolve the latest release assets when `GITHUB_TOKEN` is set (linking the releases page offline) and auto-select the DMG, `.deb`, `.rpm` or Arch package in the browser, linking to the [docs](#the-docs) for install steps.
+Each scene runs a pure timeline (`workflows-timeline.ts`, `split-timeline.ts`, `vms-timeline.ts`, `needs-timeline.ts`, `mascot-look.ts`) ticked only while centered in the viewport and frozen on a final frame under reduced motion. Each is unit-tested without a browser, and the matching `*-dots.ts` turns its state into dithered dots. Download buttons resolve the latest release assets when `GITHUB_TOKEN` is set (linking the releases page offline) and auto-select the DMG, `.deb`, `.rpm` or Arch package in the browser. The hero's install tabs open on the visitor's system.
 
 ## For agents
 
-`src/agents/llms.ts` builds `/llms.txt` (summary and docs index) and `/llms-full.txt` (root README sections with absolute links) directly from the root README and links both as `<link rel="alternate">` tags. The "Give this to your agent" section provides a copyable prompt pointing to `/llms.txt`.
+`src/agents/llms.ts` builds `/llms.txt` (summary and docs index) and `/llms-full.txt` (root README sections with absolute links) directly from the root README and links both as `<link rel="alternate">` tags. The hero's "agent" install tab has a copyable prompt pointing to `/llms.txt`.
 
 ## Search and link previews
 
@@ -28,13 +28,13 @@ Each scene runs a pure timeline (`factory-timeline.ts`, `needs-timeline.ts`, `ma
 
 ## Themes
 
-The nav theme picker (`src/theme/`) offers all `BUILT_IN_THEMES` plus Auto, rendering via the app's `themeCss` and theme stylesheet. Selection persists in `src/theme/site-theme.ts` and `THEME_CACHE`, applied before first paint by `siteThemeScript`. Site bands and the dot grid follow the active theme while app screenshots stay in One Dark.
+The nav theme picker (`src/theme/`) offers all `BUILT_IN_THEMES` plus Auto, rendering via the app's `themeCss` and theme stylesheet. Selection persists in `src/theme/site-theme.ts` and `THEME_CACHE`, applied before first paint by `siteThemeScript`. The whole landing page follows the active theme, its app pictures too: `src/media/app/` holds every screen in every theme, and `src/pictures/` shows the one that matches.
 
 ## The docs
 
 Starlight runs via `astro.config.ts` with pages under `src/content/docs/docs/` (published at `/docs/...`) and Pagefind search built into `dist/pagefind` for docs only.
 
-- **Screenshots.** `screenshots/capture.ts` generates the docs' `src/assets/screenshots/` and the landing page's `src/media/` against `bun run dev:demo` in Playwright, with `screenshots/terminal.ts` rendering CLI fixture data. Check new captures for private data before committing.
+- **Screenshots.** `screenshots/capture.ts` generates the docs' `src/assets/screenshots/` against `bun run dev:demo` in Playwright. The landing page's pictures come from the Mac and iPhone apps. Check new captures for private data before committing.
 - **Shared theme.** `src/theme/SiteThemePicker.astro` replaces Starlight's theme switch, sharing `src/theme/site-theme.ts` with the marketing site. `src/docs/ThemeProvider.astro` syncs `data-theme` before paint, and `src/docs/docs.css` maps Starlight styles to Visor tokens, Roboto, and JetBrains Mono.
 - **Code highlighting.** `src/docs/code-themes.ts` binds each Visor theme to its Shiki theme from `src/docs/shiki-themes.ts` (Expressive Code adjusts low-contrast tokens for AA). Dev and build pass `--force` so Astro's content cache does not keep stale code stylesheet links.
 - **Chrome.** `src/docs/SiteTitle.astro` renders `MascotMark` and the `@visor/brand` wordmark; `SocialIcons.astro` links to the site and GitHub.

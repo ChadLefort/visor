@@ -2,14 +2,14 @@ import { docsUrl, GITHUB, SITE_ORIGIN } from '@visor/shared/site';
 
 import { LATEST_RELEASE, TOUR } from '../links';
 
-export const TITLE = 'Visor: your local development agent';
+export const TITLE = 'Visor: work with your agents side by side';
 
 export const SHARE_IMAGE = {
   url: `${SITE_ORIGIN}/share-card.png`,
   type: 'image/png',
   width: 1200,
   height: 630,
-  alt: 'Visor, your local development agent, beside the stages an item moves through',
+  alt: 'Visor beside the stages an item moves through',
 } as const;
 
 export const ROBOTS = 'index, follow, max-image-preview:large';

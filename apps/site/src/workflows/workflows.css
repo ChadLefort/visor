@@ -1,0 +1,116 @@
+.panel-head .part-hint {
+  flex: 1;
+  margin: 0;
+}
+
+.panel-head .theme-chips {
+  flex: none;
+  margin: 0;
+}
+
+.panel-head .theme-chip[data-selected] {
+  background: var(--hot);
+  border-color: var(--hot);
+}
+
+.track {
+  height: 284px;
+}
+
+.rail {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stage {
+  position: absolute;
+  top: 214px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font: 400 var(--text-sm) / 1.6 var(--mono);
+  color: var(--dim);
+  white-space: nowrap;
+  translate: -50% 0;
+}
+
+.stage:has(.runs) {
+  top: 0;
+  width: 0;
+}
+
+.stage-name {
+  transition: color var(--motion) var(--ease-out);
+}
+
+.stage-done .stage-name {
+  color: var(--text);
+}
+
+.stage-running .stage-name {
+  color: var(--hot);
+}
+
+.stage-asking .stage-name,
+.stage-asking .stage-tag {
+  color: var(--warning);
+}
+
+.stage-tag {
+  font-size: var(--text-xs);
+}
+
+.runs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.runs li {
+  position: absolute;
+  left: 0;
+  color: var(--text);
+  translate: -50% 28px;
+}
+
+.runs span {
+  color: var(--dim);
+}
+
+.bubble {
+  position: absolute;
+  top: 0;
+  margin: 0;
+  padding: 2px 12px;
+  font: 700 var(--text-sm) / 1.7 var(--mono);
+  color: var(--on-accent);
+  white-space: nowrap;
+  background: var(--warning);
+  translate: -50% 0;
+  animation: rise var(--motion-slow) var(--ease-out);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (max-width: 760px) {
+  .track {
+    margin-inline: -16px;
+  }
+
+  .stage-name,
+  .stage-tag,
+  .runs span {
+    display: none;
+  }
+
+  .stage-running .stage-name,
+  .stage-asking .stage-name {
+    display: block;
+  }
+}

@@ -1,82 +1,87 @@
-import { GithubIcon, JiraIcon } from '@visor/ui/marks/BrandIcons';
-import { MascotMark } from '@visor/ui/marks/MascotMark';
-import { Calendar } from 'lucide-react';
-import { useRef } from 'react';
-import type { ReactNode } from 'react';
+import './needs.css';
 
+import { MousePointer2 } from 'lucide-react';
+import { useRef } from 'react';
+
+import { DotCanvas } from '../dither/DotCanvas';
 import { TypedLine } from '../motion/TypedLine';
 import { useActive } from '../motion/useActive';
 import { useClock } from '../motion/useClock';
+import { Section } from '../section/Section';
+import { needDots, ROW } from './need-dots';
 import {
   ACT_LINE,
-  NEEDS_ITEMS,
   NEEDS_LOOP,
   NEEDS_REST,
   needsRows,
+  placeAt,
+  pointerAt,
   SORT_AT,
+  wipeAt,
 } from './needs-timeline';
 
-const ROW_HEIGHT = 64;
-const SOURCES = ['Calendar', 'GitHub', 'Jira', 'Agent'] as const;
-
-const SOURCE_ICON: Record<(typeof SOURCES)[number], ReactNode> = {
-  Calendar: <Calendar size={16} aria-hidden="true" />,
-  GitHub: <GithubIcon size={16} />,
-  Jira: <JiraIcon size={16} />,
-  Agent: <MascotMark size={16} />,
-};
-
-const sentBy = (t: number) => new Set(needsRows(t).map(({ item }) => item.source));
+const ROW_HEIGHT = ROW * 3;
 
 export const NeedsYou = () => {
   const ref = useRef<HTMLElement>(null);
   const t = useClock(useActive(ref), NEEDS_LOOP, NEEDS_REST);
   const rows = needsRows(t);
-  const lit = sentBy(t);
-  const line = t < SORT_AT ? "Ordered by what can't wait" : ACT_LINE;
+  const pointer = pointerAt(t);
+  const waiting = rows.filter((row) => !row.acted).length;
+
+  const scene = needDots(
+    rows.map(({ item }) => item),
+    t,
+  );
 
   return (
-    <section ref={ref} id="needs" className="band band-sidebar needs" aria-labelledby="needs-title">
-      <div className="needs-copy">
-        <h2 id="needs-title" className="display">
-          What needs you, first
-        </h2>
-        <p className="factory-caption">
-          <TypedLine text={line} elapsed={t < SORT_AT ? t : t - SORT_AT} />
-        </p>
-        <ul className="sources" aria-label="Where it comes from">
-          {SOURCES.map((source) => (
-            <li
-              key={source}
-              className={`source need-${source.toLowerCase()}${lit.has(source) ? ' source-lit' : ''}`}
-            >
-              {SOURCE_ICON[source]}
-              {source}
-              <span>{NEEDS_ITEMS.filter((item) => item.source === source).length}</span>
-            </li>
-          ))}
-        </ul>
+    <Section
+      ref={ref}
+      id="needs"
+      field="dawn"
+      name="needs you"
+      words="one list of everything that waits on you, from your agents, github and your servers. what can't wait comes first."
+    >
+      <div className="panel">
+        <div className="panel-head">
+          <p className="part-ask">
+            <TypedLine
+              text={t < SORT_AT ? "Ordered by what can't wait" : ACT_LINE}
+              elapsed={t < SORT_AT ? t : t - SORT_AT}
+            />
+          </p>
+          <p className="needs-count">
+            <span className="marker">{waiting}</span> left
+          </p>
+        </div>
+        <DotCanvas className="need-dots" scene={scene}>
+          <ul>
+            {rows.map(({ item, acted }, index) => {
+              const { shown, gone } = wipeAt(item, t);
+
+              return (
+                <li
+                  key={item.title}
+                  className={`need need-${item.kind}${acted ? ' need-acted' : ''}${index === pointer ? ' need-at' : ''}`}
+                  style={{
+                    transform: `translateY(${placeAt(item, t) * ROW_HEIGHT}px)`,
+                    clipPath: `inset(0 ${(1 - shown) * 100}% 0 ${gone * 100}%)`,
+                  }}
+                >
+                  <b>{item.title}</b>
+                  <span className="need-meta">{item.meta}</span>
+                  <span className="need-action">{acted ? item.done?.label : item.action}</span>
+                </li>
+              );
+            })}
+          </ul>
+          <MousePointer2
+            className={`needs-pointer${pointer === undefined ? '' : ' shown'}`}
+            style={{ transform: `translateY(${(pointer ?? 6) * ROW_HEIGHT}px)` }}
+            aria-hidden="true"
+          />
+        </DotCanvas>
       </div>
-      <div className="needs-panel" style={{ height: ROW_HEIGHT * NEEDS_ITEMS.length + 56 }}>
-        <p className="needs-head">
-          Needs you <span className="count">{rows.filter((row) => !row.acted).length}</span>
-        </p>
-        <ul>
-          {rows.map(({ item, acted }, index) => (
-            <li
-              key={item.title}
-              className={`need need-${item.source.toLowerCase()}${acted ? ' need-acted' : ''}`}
-              style={{ transform: `translateY(${index * ROW_HEIGHT}px)` }}
-            >
-              <span className="need-text">
-                <b>{item.title}</b>
-                <span>{item.meta}</span>
-              </span>
-              <span className="need-action">{acted ? item.done?.label : item.action}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </section>
+    </Section>
   );
 };

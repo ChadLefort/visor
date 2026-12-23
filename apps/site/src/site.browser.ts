@@ -72,15 +72,15 @@ const centre = async (page: Page, id: string) => {
   await page.clock.runFor(1200);
 };
 
-const factoryFrame = (page: Page) =>
-  page.locator('#factory .pipeline').evaluate((e) => e.outerHTML);
+const workflowFrame = (page: Page) =>
+  page.locator('#workflows .pipeline').evaluate((e) => e.outerHTML);
 
 const needsFrame = (page: Page) => page.locator('#needs').evaluate((e) => e.outerHTML);
 
 test('loads without script errors and hydrates the hero at once', async ({ page, openSite }) => {
   const errors = await openSite();
 
-  await hydrated(page, '.hero');
+  await hydrated(page, '.opening');
   await expect(page.locator('.wordmark')).toHaveText('VISOR');
   expect(errors).toEqual([]);
 });
@@ -93,7 +93,7 @@ test('keeps the docs one tap away on a phone', async ({ page, openSite }) => {
     const docs = page.locator('.nav').getByRole('link', { name: 'Docs' });
 
     await expect(docs).toBeVisible();
-    await expect(page.locator('.nav').getByRole('link', { name: 'Features' })).toBeHidden();
+    await expect(page.locator('.nav').getByRole('link', { name: 'Workflows' })).toBeHidden();
     expect((await docs.boundingBox())?.height).toBeGreaterThanOrEqual(44);
     expect(
       await page.evaluate(
@@ -106,12 +106,12 @@ test('keeps the docs one tap away on a phone', async ({ page, openSite }) => {
 test('animates only the scene in the middle of the screen', async ({ page, openSite }) => {
   await page.clock.install();
   await openSite();
-  await centre(page, 'factory');
+  await centre(page, 'workflows');
 
-  const [factory, needs] = [await factoryFrame(page), await needsFrame(page)];
+  const [workflow, needs] = [await workflowFrame(page), await needsFrame(page)];
 
   await page.clock.runFor(1500);
-  expect(await factoryFrame(page)).not.toBe(factory);
+  expect(await workflowFrame(page)).not.toBe(workflow);
   expect(await needsFrame(page)).toBe(needs);
 });
 
@@ -123,22 +123,28 @@ test.describe('with reduced motion', () => {
 
     const errors = await openSite();
 
-    await hydrated(page, '.hero');
+    await hydrated(page, '.opening');
 
-    const pupil = page.locator('.hero .mascot-pupil');
-    const resting = await pupil.getAttribute('style');
+    const eye = () =>
+      page
+        .locator('.opening .dither-eye')
+        .evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
+
+    const resting = await eye();
 
     await page.mouse.move(5, 5);
     await page.clock.runFor(400);
-    expect(await pupil.getAttribute('style')).toBe(resting);
+    expect(await eye()).toBe(resting);
 
-    await centre(page, 'factory');
+    await centre(page, 'workflows');
 
-    const frame = await factoryFrame(page);
+    const frame = await workflowFrame(page);
 
-    await expect(page.locator('.factory-result')).toContainClass('shown');
+    await expect(page.locator('#workflows .caption')).toContainText(
+      'A pull request with green checks.',
+    );
     await page.clock.runFor(1500);
-    expect(await factoryFrame(page)).toBe(frame);
+    expect(await workflowFrame(page)).toBe(frame);
     // The static page renders without reduced motion; hydration has to match it before switching.
     expect(errors).toEqual([]);
   });
