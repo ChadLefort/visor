@@ -12,7 +12,7 @@ import { homeDirectory } from '~/server/runtime/home';
 
 const IMAGES: FauxModelDefinition['input'] = ['text', 'image'];
 
-export const DEMO_MODEL = 'claude-opus-5-5';
+export const DEMO_MODEL = 'claude-opus-5-6';
 
 const PROVIDERS: { provider: string; models: FauxModelDefinition[] }[] = [
   {
@@ -20,14 +20,14 @@ const PROVIDERS: { provider: string; models: FauxModelDefinition[] }[] = [
     models: [
       {
         id: DEMO_MODEL,
-        name: 'Claude Opus 5.5',
+        name: 'Claude Opus 5.6',
         reasoning: true,
         input: IMAGES,
         contextWindow: 1_000_000,
       },
       {
-        id: 'claude-sonnet-5-5',
-        name: 'Claude Sonnet 5.5',
+        id: 'claude-sonnet-5-6',
+        name: 'Claude Sonnet 5.6',
         reasoning: true,
         input: IMAGES,
         contextWindow: 1_000_000,

@@ -264,7 +264,7 @@ export const resolveRequestedModel = async (
 
   if (!parsed) {
     throw new Error(
-      'Name the model as provider/model or provider/model:level, like anthropic/claude-opus-5-5:high.',
+      'Name the model as provider/model or provider/model:level, like anthropic/claude-opus-5-6:high.',
     );
   }
 

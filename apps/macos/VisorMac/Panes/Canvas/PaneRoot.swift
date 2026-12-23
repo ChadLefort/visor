@@ -256,27 +256,18 @@ private struct PanePage: View {
   var body: some View {
     let navigation = model.navigation
     let place = navigation.shown(among: app.tabs)
-    let stack = navigation.paths[place] ?? []
 
     NavigationStack(path: path(of: place, in: navigation)) {
       Group {
         if let root = place.path.first { RouteScreen(route: root) } else { HomeView() }
       }
-      .opacity(stack.isEmpty ? 1 : 0)
-      .allowsHitTesting(stack.isEmpty)
-      .accessibilityHidden(!stack.isEmpty)
-      .environment(\.vimCovered, !stack.isEmpty)
+      .modifier(ShownOnTop(route: nil, place: place, navigation: navigation))
       // oxlint-disable-next-line visor/comments -- SwiftUI asks the root page about the Back button while a push starts
       // While a page is being pushed SwiftUI asks this one, and AppKit crashes over a second Back button in one toolbar.
       .navigationBarBackButtonHidden()
       .navigationDestination(for: Route.self) { route in
-        let top = stack.last == route
-
         screen(route)
-          .opacity(top ? 1 : 0)
-          .allowsHitTesting(top)
-          .accessibilityHidden(!top)
-          .environment(\.vimCovered, !top)
+          .modifier(ShownOnTop(route: route, place: place, navigation: navigation))
           .environment(\.paneDepth, (navigation.paths[place]?.firstIndex(of: route) ?? 0) + 1)
           .navigationBarBackButtonHidden()
       }
@@ -316,5 +307,20 @@ private struct PanePage: View {
 
       if live, navigation.shown(among: app.tabs) == place { navigation.paths[place] = $0 }
     }
+  }
+}
+
+// oxlint-disable-next-line visor/comments -- SwiftUI can build a pushed page with the destination closure from before the push
+/// Shows a page only while it is the top of its place's stack. SwiftUI can build a pushed page with the closure from
+/// before the push, so the page reads the path itself rather than taking what that closure captured.
+private struct ShownOnTop: ViewModifier {
+  let route: Route?
+  let place: Place
+  let navigation: Navigation
+
+  func body(content: Content) -> some View {
+    let top = navigation.paths[place]?.last == route
+
+    content.shownOnTop(top)
   }
 }

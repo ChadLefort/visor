@@ -10,8 +10,8 @@ export const useInView = (ref: RefObject<Element | null>, threshold = 0.35) => {
     if (!element || seen) return;
 
     const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry?.isIntersecting) setSeen(true);
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) setSeen(true);
       },
       { threshold },
     );

@@ -88,10 +88,10 @@ export const DitherEye = ({
       target.y = y / far;
     };
 
-    const observer = new IntersectionObserver(([entry]) => {
+    const observer = new IntersectionObserver((entries) => {
       cancelAnimationFrame(frame);
 
-      if (entry?.isIntersecting && !still) frame = requestAnimationFrame(tick);
+      if (entries.at(-1)?.isIntersecting && !still) frame = requestAnimationFrame(tick);
     });
 
     draw(0);

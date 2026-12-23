@@ -2,7 +2,7 @@ import { MascotMark } from '@visor/ui/marks/MascotMark';
 import { ArrowUp, FileCode, MousePointerClick, SquareTerminal } from 'lucide-react';
 import type { ReactNode } from 'react';
 
-export const Say = ({ by, children }: { by: 'You' | 'Visor'; children: ReactNode }) => (
+const Say = ({ by, children }: { by: 'You' | 'Visor'; children: ReactNode }) => (
   <div className="say">
     {by === 'Visor' ? <MascotMark size={20} /> : <i className="say-you">CJ</i>}
     <div>

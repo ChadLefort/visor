@@ -15,6 +15,7 @@ const grow = (grid: number[][]): number[][] => {
 const BAYER = grow(grow(grow([[0]]))).map((row) => row.map((value) => (value + 0.5) / 64));
 
 export type Ink = 'shell' | 'accent' | 'shade';
+
 export type Inks = Record<Ink, Color>;
 
 export interface Dot {

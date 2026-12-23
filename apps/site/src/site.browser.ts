@@ -129,6 +129,7 @@ test.describe('with reduced motion', () => {
       page
         .locator('.opening .dither-eye')
         .evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
+
     const resting = await eye();
 
     await page.mouse.move(5, 5);

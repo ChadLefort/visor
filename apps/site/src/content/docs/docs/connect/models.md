@@ -125,7 +125,7 @@ Visor stores favorites and picker visibility in its database, seeded initially f
 
 ## Pick a model for one chat
 
-Use the model chip in a conversation's status line (with **Search models...**, **Favorites** and provider filters) and the **Thinking level** chip to set the model for the next request without interrupting a running one. You can also start a message with a model mention such as `@anthropic/claude-opus-5-5:high`. See [mentions](/docs/using/conversations/#mention-instances-models-subagents-and-files).
+Use the model chip in a conversation's status line (with **Search models...**, **Favorites** and provider filters) and the **Thinking level** chip to set the model for the next request without interrupting a running one. You can also start a message with a model mention such as `@anthropic/claude-opus-5-6:high`. See [mentions](/docs/using/conversations/#mention-instances-models-subagents-and-files).
 
 ## Unavailable models
 
@@ -144,7 +144,7 @@ Chats never switch models automatically. The model chip reads **Unavailable** an
 
 ### In crons, the heartbeat and voice
 
-Automated runs fall back to your default model, note the fallback in chat (for example, running on Claude Opus 5.5), and add a Needs you row to **Pick another model**. If the default model is also unavailable, the run stops with the error.
+Automated runs fall back to your default model, note the fallback in chat (for example, running on Claude Opus 5.6), and add a Needs you row to **Pick another model**. If the default model is also unavailable, the run stops with the error.
 
 ## Image generation
 

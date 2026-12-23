@@ -22,7 +22,7 @@ const WORK = [
 const WORKED_AT = READY_AT + 3.3;
 
 export const ASK_AT = WORKED_AT + 0.6;
-export const BACK_AT = ASK_AT + 1.1;
+const BACK_AT = ASK_AT + 1.1;
 export const VMS_REST = BACK_AT + 0.6;
 export const VMS_LOOP = Math.ceil(BACK_AT + 3);
 

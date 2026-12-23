@@ -8,11 +8,10 @@ struct ConversationPane: View {
   @Environment(\.openAgent) private var openAgent
   @State private var scroll = TranscriptScroll()
   // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
-  @State private var openedCommit: GitCommitRef?
-  // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var sideChat: String?
   @State private var vimHost = ComposerVimHost()
   @State private var blurComposer = 0
+  @Binding var commit: GitCommitRef?
   var composing: FocusState<Bool>.Binding
 
   private var model: ConversationModel { chat.model }
@@ -51,7 +50,7 @@ struct ConversationPane: View {
       .environment(\.artifactCardWidth, 420)
       .environment(\.composerVimHost, vimHost)
       .opensArtifactsInBrowserPane(model.key, offered: model.instance == nil)
-      .opensCommits(chat.commitLinks, model: model, opened: $openedCommit)
+      .opensCommits(chat.commitLinks, model: model, opened: $commit)
       .presentsArtifacts()
       .keepsTranscriptRows(in: chat.rows)
       .environment(model)

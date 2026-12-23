@@ -18,7 +18,7 @@ import type { Peers } from './remote-runs';
 import { checkStops } from './split';
 
 const MODEL_FORMAT =
-  'Name a model as provider/model or provider/model:level, like anthropic/claude-opus-5-5:high.';
+  'Name a model as provider/model or provider/model:level, like anthropic/claude-opus-5-6:high.';
 
 // Who may split: not a run or anything Visor started, which would split without the owner, and not
 // a sandboxed conversation, which can't prepare the worktrees runs need. A chat starts runs

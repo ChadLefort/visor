@@ -8,16 +8,16 @@
     "output": "7d16ebfe59bc1f1480820273ce8ac0393e3833e915a081c97020bea68e5fe7a2"
   },
   "apps/site/public/share-card.png": {
-    "source": "023bb8e0a7477d74a66e8b5006890ae520253c0cb8330d81ad848891f0d91c01",
-    "output": "84d797af943f839a9a0d334d4bbc1ccf4a472b50dbb485b2bfcd0e570207991f"
+    "source": "e431984001b75a0cd8e7d4f4b36c44f09631e7c9f5b395fe3fc863d6b6f94b8e",
+    "output": "0f5b796e63f70a0ab159b4da8e1eb5f502a4129d62df82d6f31dbc1b8deff906"
   },
   "apps/site/src/assets/images/banner@2x.png": {
-    "source": "cd74099f7ea4f9e45d3dd185ab9849a2d70f57af80d3d403581e80f7c03fda1a",
-    "output": "590d49dad539ca4a90c205e14f0c7b0e87e1e9a292b513973b6a0e3f2362e113"
+    "source": "61e372d4764d508dc9f71142b98b34a7e3110898919cb5bb47ea218e96ac14b2",
+    "output": "c9900ab1d8ec1e2028094c9de11318c1fdd91b5b7f9736a039cc26a899ed47fd"
   },
   "packages/brand/media/app-store-header.png": {
-    "source": "ff3f9989adb4c3de5e22a96a944f7b24ee0d741fc1b9b30f348a36e29bd05164",
-    "output": "e2c1e9744935ac3a34ac1838c5212f656245fbfefee5d963f104cb0b23764e19"
+    "source": "d97e9eaf08549882ee05bf953166c093d62ac9b1804c23eaf9c1f6d0b90522b2",
+    "output": "51a83652763a353f25f0b6cef9ad336400c923e40e407984df4661a9838bc818"
   },
   "packages/brand/media/tour-thumbnail.jpg": {
     "source": "d0595fa043fddd07a8bb288972ea120072c4d0d9670d3752ced2934cd0c3aa79",

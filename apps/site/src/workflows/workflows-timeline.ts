@@ -23,23 +23,28 @@ export interface Workflow {
 }
 
 const CHECKS = ['bun run check', 'bun test'] as const;
+
 const RESEARCH: Stage = {
   name: 'Research',
   told: 'Read the task and the code, then ask about anything unclear.',
   rules: ['Read-only'],
 };
+
 const VALIDATE: Stage = {
   name: 'Validate',
   told: 'Run the checks and fix what fails.',
   rules: ['2 checks'],
   commands: CHECKS,
 };
+
 const REVIEW: Stage = { name: 'Review', told: 'Read the diff the way a reviewer would.' };
+
 const PUBLISH: Stage = {
   name: 'Publish',
   told: 'Push the branch and open the pull request.',
   rules: ['Needs PR'],
 };
+
 const BABYSIT: Stage = { name: 'Babysit', told: 'Fix failing checks until they pass.' };
 
 export const WORKFLOWS: readonly Workflow[] = [
@@ -140,7 +145,8 @@ export const centres = (workflow: Workflow) => {
 };
 
 export const finishedAt = (workflow: Workflow) => START + workflow.pace * columns(workflow);
-export const lengthOf = (workflow: Workflow) =>
+
+const lengthOf = (workflow: Workflow) =>
   Math.max(finishedAt(workflow), typingTime(workflow.caption)) + HOLD;
 
 export const WORKFLOWS_LOOP = WORKFLOWS.reduce((total, workflow) => total + lengthOf(workflow), 0);

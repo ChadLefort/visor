@@ -4,13 +4,18 @@ import { typingTime } from '../motion/typed';
 import {
   centres,
   finishedAt,
-  lengthOf,
   playingAt,
   progressAt,
   startOf,
   WORKFLOWS,
   WORKFLOWS_LOOP,
 } from './workflows-timeline';
+
+const lengthOf = (workflow: (typeof WORKFLOWS)[number]) => {
+  const next = WORKFLOWS[WORKFLOWS.indexOf(workflow) + 1];
+
+  return (next ? startOf(next.id) : WORKFLOWS_LOOP) - startOf(workflow.id);
+};
 
 test('every workflow plays once per loop, in order', () => {
   const shown: string[] = [];

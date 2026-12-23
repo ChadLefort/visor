@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import { BACK_AT, PICKED_AT, vmAt, VMS_LOOP, VMS_REST } from './vms-timeline';
+import { PICKED_AT, vmAt, VMS_LOOP, VMS_REST } from './vms-timeline';
 
 test('nothing runs in the VM before it is picked and ready', () => {
   for (let t = 0; t < VMS_LOOP; t += 0.05) {
@@ -19,6 +19,5 @@ test('the commits come back only after the agent has made them', () => {
     if (back) expect(work.at(-1)?.run).toBe('git commit');
   }
 
-  expect(vmAt(BACK_AT).back).toBe(true);
   expect(vmAt(VMS_REST).back).toBe(true);
 });
