@@ -65,13 +65,14 @@ export const chosenAgentSettings = async (
     : undefined;
 
   const levels = model ? modelOption(model).thinkingLevels : [];
+  const missing = state.models.getModel(provider, modelId) ? 'signed in' : 'available';
 
   if (!model || (thinkingLevel && !levels.includes(thinkingLevel))) {
     throw new RequestError(
       'invalid-request',
       model
         ? `${model.name} can't think at ${thinkingLevel} on this instance.`
-        : `${modelReference(provider, modelId)} isn't signed in on this instance.`,
+        : `${modelReference(provider, modelId)} isn't ${missing} on this instance.`,
     );
   }
 

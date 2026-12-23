@@ -14,6 +14,7 @@ import { capture } from '~/lib/processes/capture';
 import { cliExecutable } from '~/server/cli/executable';
 import { readReply } from '~/server/cli/reply';
 import { BACKEND_ONLY_ENVIRONMENT } from '~/server/processes/environment';
+import { lastWords } from '~/server/vms/last-words';
 import { VM_BUILD_TIMEOUT_MS } from '~/server/vms/vm-cli';
 
 export type ManagedCli = {
@@ -49,9 +50,6 @@ export class ManagedError extends RequestError {
 // Installs and three-minute startups fit; a hung CLI doesn't hold a stage forever.
 const TIMEOUT_MS = 15 * 60_000;
 const STOP_TIMEOUT_MS = 2 * 60_000;
-
-// What Node's spawn said when stopped; Bun's says it only when stopped before the command starts.
-const ABORTED = 'The operation was aborted';
 
 type Run = {
   executable: string;
@@ -94,16 +92,22 @@ const run = async (
   });
 
   if (stop.aborted) {
-    throw new ManagedError(`${name} failed: ${ABORTED}`, timer.aborted ? 'timeout' : 'unavailable');
+    throw timer.aborted
+      ? new ManagedError(`${name} didn't finish in ${timeout / 60_000} minutes.`, 'timeout')
+      : new ManagedError(`${name} was stopped.`, 'unavailable');
   }
 
   const reply = readReply(stdout);
 
   if (!reply) {
-    throw new ManagedError(
-      `${name} gave no answer.${stderr ? ` ${stderr.trim().slice(-500)}` : ''}`,
-      'unavailable',
+    const said = lastWords(
+      stderr
+        .split('\n')
+        .filter((line) => !stepIn(line))
+        .join('\n'),
     );
+
+    throw new ManagedError(`${name} gave no answer. ${said}`.trim(), 'unavailable');
   }
 
   if (reply.ok) return reply.result;

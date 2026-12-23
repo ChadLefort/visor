@@ -929,7 +929,7 @@ test('a part Mac turns away says why, rather than that Mac needs updating', asyn
 
   expect(run).toMatchObject({
     state: 'failed',
-    note: "faux/not-there isn't signed in on this instance.",
+    note: "faux/not-there isn't available on this instance.",
   });
 }, 60_000);
 

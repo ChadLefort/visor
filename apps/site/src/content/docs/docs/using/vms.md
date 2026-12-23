@@ -65,7 +65,7 @@ devvm keeps the login on your computer. The VM holds a placeholder, and devvm sw
 2. Under **Runs in**, pick **New VM**, or a VM the project already has.
 3. Send your message.
 
-The chat is in the sidebar right away, under its project and with a VM mark beside its name. While Visor makes the VM, the chat says what it's doing. You can leave the page or close Visor, because the chat starts by itself once the VM is ready. If something goes wrong, the chat keeps your message and says why, with **Try again** and **Remove this chat**.
+The chat is in the sidebar right away, under its project and with a VM mark beside its name. While Visor makes the VM, the chat says what it's doing. You can leave the page or close Visor, because the chat starts by itself once the VM is ready. If something goes wrong, the chat keeps your message and says which step failed, why and what to check, with **Try again** and **Remove this chat**.
 
 With **Where** set to **In the directory**, the VM belongs to the project, and later chats in the project can share it. With **New worktree**, **New VM** makes one for that worktree alone. That way a project can have as many VMs as it has worktrees.
 

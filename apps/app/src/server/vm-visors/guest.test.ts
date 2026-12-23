@@ -3,7 +3,10 @@ import { chmod, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { RequestError } from '@visor/shared/responses';
 import { eventually } from '@visor/testing/eventually.fixture';
+
+import { makeRepo, removeRepos } from '~/server/git/repo.fixture';
 
 import { openGuest } from './guest';
 import type { OpenOptions } from './guest';
@@ -47,6 +50,7 @@ afterEach(async () => {
   else process.env.VISOR_CLI_PATH = VISOR_CLI_PATH;
 
   await rm(root, { recursive: true, force: true });
+  await removeRepos();
 });
 
 const listing = async (vms: object[]) => {
@@ -138,6 +142,49 @@ it('makes no VM with a visor that can’t give one its own copy', async () => {
   expect(await Bun.file(join(root, 'asked')).text()).toBe('vm list\n');
 });
 
+it('names the step a VM’s setup failed at, with the end of what it printed and nothing secret', async () => {
+  const { path: project } = await makeRepo();
+
+  process.env.VISOR_CLI_PATH = await command(
+    'visor',
+    `#!/bin/sh
+cat > /dev/null
+case "$1 $2" in
+  'vm list') echo '{"ok":true,"result":[]}' ;;
+  'managed prepare')
+    echo '{"step":"packages"}' >&2
+    printf '%s' '{"ok":false,"error":"Installing its packages in the VM failed:\\nResolving\\nDB_URL=postgres://owner:hunter22@db\\nnpm_config__authToken=abcdef123456\\nerror: no space left on device"}' ;;
+esac
+`,
+  );
+
+  const refused = await openGuest(project, {
+    ...options(),
+    capabilities: async () => canCopy,
+  }).catch((error: unknown) => error);
+
+  if (!(refused instanceof RequestError)) throw new Error('Expected a refusal.');
+
+  expect(refused.message).toStartWith('Installing the project’s packages in the VM failed: ');
+  expect(refused.message).toContain('error: no space left on device.');
+  expect(refused.message).toEndWith('then try again.');
+  expect(refused.message).not.toMatch(/hunter22|abcdef123456|Resolving/);
+});
+
+it('says why Visor didn’t start in a VM that is up', async () => {
+  await listing([shopVm]);
+  await command(
+    'ssh',
+    `#!/bin/sh
+case "$*" in *guest-serve.ts*) echo 'error: Cannot find module' >&2; exit 1 ;; esac
+`,
+  );
+
+  await expect(openGuest(FOLDER, options())).rejects.toThrow(
+    'Starting Visor in the VM failed: error: Cannot find module. Run devvm stop in the VM’s folder, then try again.',
+  );
+});
+
 it('makes the VM that crons without a project share in a folder that is no repository', async () => {
   const cli = await command(
     'visor',
@@ -154,7 +201,9 @@ esac
   const making = { ...options(), capabilities: async () => canCopy };
   const folder = cronsVmPath(making.profile);
 
-  await expect(openGuest(folder, making)).rejects.toThrow('out of space');
+  await expect(openGuest(folder, making)).rejects.toThrow(
+    'Making the VM failed: devvm is out of space. Check that devvm can make a VM on this computer, then try again.',
+  );
   expect(await Bun.file(join(root, 'created')).json()).toEqual({
     folder,
     network: 'allowlist',
