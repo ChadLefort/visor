@@ -13,6 +13,7 @@ export type WorktreeOptions = {
 
 export const createStartWorktrees = ({ made, addWorktree, discardWorktree }: WorktreeOptions) => {
   let adding: Promise<unknown> = Promise.resolve();
+  let clearing = Promise.resolve();
 
   const discard = async (worktree: MadeWorktree) => {
     try {
@@ -23,6 +24,12 @@ export const createStartWorktrees = ({ made, addWorktree, discardWorktree }: Wor
         path: worktree.path,
         error,
       });
+    }
+  };
+
+  const clear = async (wanted: (path: string) => Promise<boolean>) => {
+    for (const worktree of await made.all()) {
+      if (!worktree.used && !(await wanted(worktree.path))) await discard(worktree);
     }
   };
 
@@ -43,11 +50,14 @@ export const createStartWorktrees = ({ made, addWorktree, discardWorktree }: Wor
 
       return added;
     },
-    clearUnused: async (wanted: (path: string) => Promise<boolean>) => {
-      for (const worktree of await made.all()) {
-        if (!worktree.used && !(await wanted(worktree.path))) await discard(worktree);
-      }
+    clearUnused: (wanted: (path: string) => Promise<boolean>) => {
+      const cleared = clearing.then(() => clear(wanted));
+
+      clearing = cleared.catch(() => undefined);
+
+      return cleared;
     },
+    cleared: () => clearing,
   };
 };
 

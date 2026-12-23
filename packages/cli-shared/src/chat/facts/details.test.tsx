@@ -365,7 +365,7 @@ test('a chat in a VM names it, and shows its directory as the VM has it', async 
 test('a chat picks where it runs, and which VM, until it has a worktree', async () => {
   const ticket = { ...chatTicket, repository: '/work/portals' };
 
-  const { click, sent, sentAll, show, gone } = await openDetails(
+  const { click, sees, sent, sentAll, show, gone } = await openDetails(
     { ticket },
     {
       '/api/tools': { vm: true },
@@ -384,6 +384,7 @@ test('a chat picks where it runs, and which VM, until it has a worktree', async 
   );
 
   await click('Runs in ');
+  await sees('work VM');
   await click('Its own VM');
   expect(await sent('workspace-runtime')).toEqual({ workspaceRuntime: 'vm' });
   show(conversationFixture({ ticket: { ...ticket, workspaceRuntime: 'vm' } }));

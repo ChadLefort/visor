@@ -179,6 +179,21 @@ export const createVmChatStarts = (options: Options) => {
 
   const { running, go, finished } = createRuns({ saved, guests, worktrees, postTo, tidy });
 
+  let resumed: Promise<void> = Promise.resolve();
+
+  const carryOn = async () => {
+    await loaded;
+
+    for (const { key, origin } of starts.values()) list.expect(key, origin);
+
+    for (const { key, error } of starts.values()) {
+      if (await list.get(key)) await forget(key);
+      else if (!error) go(key);
+    }
+
+    await tidy();
+  };
+
   const ticketOf = (start: Start) =>
     startingTicket(start, start.vm ? guests.stateOf(start.vm) : 'making');
 
@@ -226,20 +241,11 @@ export const createVmChatStarts = (options: Options) => {
       if (!running.has(key)) await tidy();
     },
     close: async () => {
+      await resumed.catch(() => undefined);
       await Promise.all(running.values());
+      await worktrees.cleared();
     },
-    resume: async () => {
-      await loaded;
-
-      for (const { key, origin } of starts.values()) list.expect(key, origin);
-
-      for (const { key, error } of starts.values()) {
-        if (await list.get(key)) await forget(key);
-        else if (!error) go(key);
-      }
-
-      await tidy();
-    },
+    resume: () => (resumed = carryOn()),
   };
 };
 

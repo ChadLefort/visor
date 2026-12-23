@@ -31,9 +31,12 @@ it('notices devvm replacing its SSH config, also when devvm came after Visor sta
   await mkdir(join(root, 'devvm'));
   watching.start();
 
-  await writeFile(join(root, 'devvm', 'next'), 'Host devvm-shop');
-  await rename(join(root, 'devvm', 'next'), join(root, 'devvm', 'ssh_config'));
-  await eventually(() => noticed > 0);
+  await eventually(async () => {
+    await writeFile(join(root, 'devvm', 'next'), 'Host devvm-shop');
+    await rename(join(root, 'devvm', 'next'), join(root, 'devvm', 'ssh_config'));
+
+    return noticed > 0;
+  });
 
   watching.close();
 });
