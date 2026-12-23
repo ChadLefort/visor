@@ -24,16 +24,16 @@ export const Failed: Story = { name: 'Error', args: { state: 'error' } };
 
 export const Home: Story = {
   render: () => (
-    <div style={{ padding: 'var(--space-8)' }}>
-      <MascotHero size={128} />
+    <div style={{ display: 'grid', width: 228, height: 228, margin: 128 }}>
+      <MascotHero />
     </div>
   ),
 };
 
 export const Perked: Story = {
   render: () => (
-    <div style={{ padding: 'var(--space-8)' }}>
-      <MascotHero size={128} perked />
+    <div style={{ display: 'grid', width: 228, height: 228, margin: 128 }}>
+      <MascotHero perked />
     </div>
   ),
 };

@@ -13,10 +13,11 @@ struct HomeSizes {
   private static let weather: CGFloat = 33
   private static let rows: ClosedRange<CGFloat> = 27...HomeGridLayout.row
   private static let lowRow: CGFloat = 38
-  private static let eyes: ClosedRange<CGFloat> = 96...228
+  private static let rule = DesktopLayout.shared.home.eye
+  private static let eyes: ClosedRange<CGFloat> = rule.least...rule.most
   private static let usualEye: CGFloat = 200
   private static let titles: ClosedRange<CGFloat> = 14...50
-  private static let raised: CGFloat = 56 / 228
+  private static let raised = 56 / rule.most
 
   let eye: CGFloat
   let lift: CGFloat
@@ -42,8 +43,8 @@ struct HomeSizes {
 
     let used = grid(row)
     let left = (resting - used - Self.titles.lowerBound + Self.eyes.lowerBound * growth) / (1 + growth)
-    let least = min(150, pane.width * 0.4, pane.height * 0.25)
-    let fit = min(Self.eyes.upperBound, pane.width * 0.4, max(Self.eyes.lowerBound, least, left))
+    let least = min(Self.rule.small, pane.width * Self.rule.across, pane.height * Self.rule.down)
+    let fit = min(Self.eyes.upperBound, pane.width * Self.rule.across, max(Self.eyes.lowerBound, least, left))
 
     eye = (fit / 4).rounded(.down) * 4
     title = (Self.titles.lowerBound + max(0, eye - Self.eyes.lowerBound) * growth).rounded()

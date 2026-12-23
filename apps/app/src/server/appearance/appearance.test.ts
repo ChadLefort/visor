@@ -77,6 +77,15 @@ test('the chosen theme and custom ones reach every device through the dashboard'
   expect((await app.dashboard()).appearance).toEqual({ theme: 'custom-mine', custom: [mine] });
 });
 
+test('a plain background reaches every device, and one Visor doesn’t have is refused', async () => {
+  const app = await openApp();
+  const plain = { theme: 'one-dark', custom: [], background: 'plain' as const };
+
+  await app.settings.appearance.update(() => parseAppearanceInput(plain));
+  expect((await app.dashboard()).appearance).toEqual(plain);
+  expect(() => parseAppearanceInput({ ...plain, background: 'stars' })).toThrow();
+});
+
 test('sidebar layout choices that don’t fit are refused', () => {
   const appearance = {
     theme: 'nord',

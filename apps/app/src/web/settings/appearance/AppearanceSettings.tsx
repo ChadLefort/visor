@@ -1,4 +1,6 @@
 import {
+  BACKGROUND_LABELS,
+  backgroundOf,
   BUILT_IN_THEMES,
   DEFAULT_APPEARANCE,
   DEFAULT_THEME_ID,
@@ -21,6 +23,7 @@ import {
   RadioGroup,
   SwitchButton,
   SwitchField,
+  Text,
 } from 'react-aria-components';
 import { useStore } from 'zustand';
 
@@ -188,6 +191,38 @@ const CardSize: FC = () => {
         </div>
       </RadioGroup>
     </>
+  );
+};
+
+const BackgroundChoice: FC = () => {
+  const appearance = useAppearance();
+  const save = useSaveAppearance();
+
+  return (
+    <RadioGroup
+      className="field"
+      value={backgroundOf(appearance)}
+      data-setting-id="appearance.background"
+      isDisabled={!appearance || save.isPending}
+      orientation="horizontal"
+      onChange={(chosen) =>
+        mutateWithRetry(
+          save.mutate,
+          (saved: Appearance): Appearance => ({
+            ...saved,
+            background: chosen === 'plain' ? 'plain' : 'dots',
+          }),
+          "Couldn't change the background",
+        )
+      }
+    >
+      <Label>Background</Label>
+      <div className="segmented">
+        <Segment value="dots">{BACKGROUND_LABELS.dots}</Segment>
+        <Segment value="plain">{BACKGROUND_LABELS.plain}</Segment>
+      </div>
+      <Text slot="description">Faint dots behind every page. All devices.</Text>
+    </RadioGroup>
   );
 };
 
@@ -360,6 +395,7 @@ export const AppearanceSettings: FC<AppearanceSettingsProps> = (props) => {
       >
         <p>Every device on this instance goes back to One Dark if it was using it.</p>
       </ConfirmDialog>
+      <BackgroundChoice />
       <CardSize />
       <PetsSwitch />
       <SidesSwitch />

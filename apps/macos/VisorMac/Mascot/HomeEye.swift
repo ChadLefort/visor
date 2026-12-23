@@ -8,13 +8,14 @@ struct HomeEye: View {
   let size: CGFloat
   let lift: CGFloat
   let words: ClosedRange<CGFloat>
+  @Environment(AppModel.self) private var app
   @Environment(\.appearsActive) private var active
   @Environment(\.windowVisibility) private var window
 
   var body: some View {
     LivingEye(eye: eye, perked: perked, playing: active && !covered && window.visible, size: size)
       .background {
-        HomeGlow(eye: size, words: words).mounted(at: .overlays)
+        if app.dots { HomeGlow(eye: size, words: words).mounted(at: .overlays) }
       }
       .frame(height: size - lift, alignment: .bottom)
   }

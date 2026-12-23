@@ -1100,14 +1100,21 @@ input[data-vim]:not([data-vim='insert']) {
 }
 
 .mascot-hero {
+  container-type: size;
+  display: grid;
+  place-items: center;
+  contain: layout;
+}
+
+.mascot-stand {
   position: relative;
   isolation: isolate;
-  display: inline-grid;
-  place-items: center;
+  width: round(down, min(100cqw, 100cqh) + 0.5px, 4px);
+  aspect-ratio: 1;
 }
 
 .dither-eye,
-.mascot-glow canvas {
+.mascot-glow {
   display: block;
   image-rendering: pixelated;
 }
@@ -1115,18 +1122,16 @@ input[data-vim]:not([data-vim='insert']) {
 .mascot-glow {
   position: absolute;
   z-index: -1;
-  bottom: calc(-1 * var(--glow-below));
   left: 50%;
-  display: grid;
-  justify-content: center;
-  width: min(100cqw, var(--glow-across));
-  overflow: clip;
   pointer-events: none;
   translate: -50%;
 }
 
-.mascot-hop {
-  display: grid;
+.mascot-hop,
+.dither-eye {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 /*
