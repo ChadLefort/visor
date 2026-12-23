@@ -31,16 +31,6 @@
       if case .conversation = row.target { !row.nested && row.runs == nil } else { false }
     }
 
-    func sidebarRow(at point: CGPoint) -> String {
-      for table in BenchWindow.tables(in: window, within: column) {
-        let row = table.row(at: table.convert(point, from: nil))
-
-        if row >= 0 { return tableRows.indices.contains(row) ? tableRows[row]?.title ?? "a heading" : "row \(row)" }
-      }
-
-      return "no sidebar row"
-    }
-
     func railPoints() throws -> [(place: Place, point: CGPoint)] {
       let groups = PlaceStore.shared.rail(app.dashboard?.sidebar, reachable: app.reachable)
       let starts = Set(groups.dropFirst().compactMap(\.first))

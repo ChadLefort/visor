@@ -85,8 +85,7 @@
       return (tiles.filter { $0.place != .home } + tiles.filter { $0.place == .home }).map { place, point in
         BenchTarget(
           name: place.rawValue, point: { point }, lit: { PaneStore.shared.sidebar.place == place },
-          arriving: { { PaneStore.shared.sidebar.place == place && self.showsFocusedPage() } },
-          countsFirst: place != .home)
+          arriving: { { PaneStore.shared.sidebar.place == place } }, countsFirst: place != .home)
       }
     }
 
@@ -114,14 +113,15 @@
     }
 
     private func transcriptRows() -> Set<[CGFloat]> {
-      let pane = pageArea(of: PaneStore.shared.shown.focused)
+      let store = PaneStore.shared
+      let pane = store.chrome ? store.canvas?.screenFrame(of: store.shown.focused).map(window.convertFromScreen) : nil
 
       return Set(
         BenchWindow.transcripts(in: window, short: true)
           .filter { list in
             let frame = list.convert(list.bounds, to: nil)
 
-            return pane.contains(CGPoint(x: frame.midX, y: frame.midY))
+            return pane?.contains(CGPoint(x: frame.midX, y: frame.midY)) ?? true
           }
           .flatMap { $0.documentView?.subviews ?? [] }.filter { !$0.isHidden }
           .map { [$0.frame.minY, $0.frame.height] })

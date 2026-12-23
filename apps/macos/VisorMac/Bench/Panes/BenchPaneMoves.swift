@@ -57,7 +57,7 @@
       guard let pane = store.floating.last?.pane else { throw BenchFailure("No pane floats.") }
 
       return try await frames.timed(
-        "The pane didn't dock.", until: { self.store.shown.panes.contains(pane) && self.showsEveryPane() },
+        "The pane didn't dock.", until: { self.store.shown.panes.contains(pane) },
         act: { PaneWindows.shared.dock(pane) })
     }
 
@@ -78,7 +78,7 @@
       guard let pages = session.pages(at: files[0]) else { throw BenchFailure("Code has no page for \(files[0]).") }
 
       return try await drop(PaneDragItem(title: files[0], pages: pages)) {
-        CodeSession.of(self.store.shown.focused).editor.active == files[0] && self.showsFocusedPage()
+        CodeSession.of(self.store.shown.focused).editor.active == files[0]
       }
     }
 

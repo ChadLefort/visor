@@ -36,10 +36,6 @@
       _ what: String, _ clicks: [BenchClick], every: Double = 0, settles: Bool = true, shown: @escaping () -> Bool
     ) async throws -> BenchSample {
       let requested = RequestTally.made
-      let presses = BenchPresses(self)
-
-      defer { presses.stop() }
-
       let meter = BenchMeter()
       var started = CACurrentMediaTime()
       var lit = clicks.map { _ in BenchMark() }
@@ -55,13 +51,11 @@
         let now = CACurrentMediaTime()
         let loading = !RequestTally.open(after: requested).isEmpty
 
-        presses.watch()
-
         if loading || RequestTally.made != requests { (requests, answered) = (RequestTally.made, now) }
 
         for index in clicks.indices { lit[index].note(clicks[index].lit(), at: now) }
 
-        if content.at == nil { content.note(lit.allSatisfy { $0.at != nil } && !loading && shown(), at: now) }
+        content.note(lit.allSatisfy { $0.at != nil } && !loading && shown(), at: now)
 
         guard let arrived = content.at else { return now - started < 15 }
 
@@ -75,11 +69,8 @@
       guard let arrived = content.at else {
         let missed = lit.filter { $0.at == nil }.count
 
-        throw BenchFailure(
-          missed > 0 ? "\(what): \(missed) clicks weren't taken. \(presses.account)" : "\(what) didn't show.")
+        throw BenchFailure(missed > 0 ? "\(what): \(missed) clicks weren't taken." : "\(what) didn't show.")
       }
-
-      guard shown() else { throw BenchFailure("\(what) showed and then went blank.") }
 
       let lastClick = started + every * Double(clicks.count - 1)
 

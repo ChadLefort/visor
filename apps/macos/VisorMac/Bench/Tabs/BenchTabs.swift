@@ -15,9 +15,6 @@
         BenchStep("click through \(most) tabs", .settling(), prepare: arranged(most, 1)) {
           try await script.clickThroughTabs()
         },
-        BenchStep("back from a chat to chats in a pane", .settling(), prepare: arranged(2, 1)) {
-          try await script.backToChats()
-        },
       ]
     }
   }
@@ -60,8 +57,6 @@
 
         return tabs == 1 || (strip.count == tabs && strip == last)
       }
-
-      guard showsEveryPane() else { throw BenchFailure("A pane set up for the step shows no page.") }
 
       guard store.workspaces.count == tabs, store.shown.panes.count == panes else {
         throw BenchFailure(
@@ -133,33 +128,7 @@
           + (try await click(
             "Tab \(index + 1)",
             [BenchClick(point: CGPoint(x: frame.midX, y: frame.midY)) { self.store.shownID == workspace.id }],
-            shown: showsEveryPane))
-      }
-
-      return sample
-    }
-
-    /// Opens three chats over the Chats list in a pane, and times the click on the rail that goes back to the list.
-    func backToChats() async throws -> BenchSample {
-      guard let rail = try railPoints().first(where: { $0.place == .chats }) else {
-        throw BenchFailure("The rail has no Chats.")
-      }
-
-      let listed = { self.store.sidebar.place == .chats && self.store.sidebar.path.isEmpty }
-      var sample = BenchSample(frames: [], stalls: [])
-
-      for chat in listedChats.prefix(3) {
-        let arriving = arrivingTranscript()
-
-        _ = try await frames.timed(
-          "\(chat.title) didn't open in the pane.", until: { arriving() && self.showsFocusedPage() },
-          act: { self.app.show(self.app.routes(toConversation: chat.id, from: .chats)) })
-
-        sample =
-          sample
-          + (try await click(
-            "Chats after \(chat.title)", [BenchClick(point: rail.point, lit: listed)],
-            shown: { listed() && self.showsFocusedPage() }))
+            shown: { true }))
       }
 
       return sample

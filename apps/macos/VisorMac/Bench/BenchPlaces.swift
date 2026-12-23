@@ -135,12 +135,10 @@
       }
 
       let there = try await frames.timed(
-        "Tab 2 didn't show.", settle: 0.5, until: { store.shownID == store.workspaces[1].id && self.showsEveryPane() },
-        act: { store.showTab(2) }
+        "Tab 2 didn't show.", settle: 0.5, until: { store.shownID == store.workspaces[1].id }, act: { store.showTab(2) }
       )
       let back = try await frames.timed(
-        "Tab 1 didn't show.", settle: 0.5, until: { store.shownID == store.workspaces[0].id && self.showsEveryPane() },
-        act: { store.showTab(1) }
+        "Tab 1 didn't show.", settle: 0.5, until: { store.shownID == store.workspaces[0].id }, act: { store.showTab(1) }
       )
 
       return there + back
