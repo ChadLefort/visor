@@ -40,7 +40,7 @@ export const NeedsYou = () => {
         <h2 id="needs-title" className="display">
           What needs you, first
         </h2>
-        <p className="factory-caption">
+        <p className="typed-caption">
           <TypedLine text={line} elapsed={t < SORT_AT ? t : t - SORT_AT} />
         </p>
         <ul className="sources" aria-label="Where it comes from">

@@ -72,8 +72,8 @@ const centre = async (page: Page, id: string) => {
   await page.clock.runFor(1200);
 };
 
-const factoryFrame = (page: Page) =>
-  page.locator('#factory .pipeline').evaluate((e) => e.outerHTML);
+const workflowFrame = (page: Page) =>
+  page.locator('#workflows .pipeline').evaluate((e) => e.outerHTML);
 
 const needsFrame = (page: Page) => page.locator('#needs').evaluate((e) => e.outerHTML);
 
@@ -106,12 +106,12 @@ test('keeps the docs one tap away on a phone', async ({ page, openSite }) => {
 test('animates only the scene in the middle of the screen', async ({ page, openSite }) => {
   await page.clock.install();
   await openSite();
-  await centre(page, 'factory');
+  await centre(page, 'workflows');
 
-  const [factory, needs] = [await factoryFrame(page), await needsFrame(page)];
+  const [workflow, needs] = [await workflowFrame(page), await needsFrame(page)];
 
   await page.clock.runFor(1500);
-  expect(await factoryFrame(page)).not.toBe(factory);
+  expect(await workflowFrame(page)).not.toBe(workflow);
   expect(await needsFrame(page)).toBe(needs);
 });
 
@@ -132,13 +132,13 @@ test.describe('with reduced motion', () => {
     await page.clock.runFor(400);
     expect(await pupil.getAttribute('style')).toBe(resting);
 
-    await centre(page, 'factory');
+    await centre(page, 'workflows');
 
-    const frame = await factoryFrame(page);
+    const frame = await workflowFrame(page);
 
-    await expect(page.locator('.factory-result')).toContainClass('shown');
+    await expect(page.locator('.stage-form')).toContainText('Checks passed');
     await page.clock.runFor(1500);
-    expect(await factoryFrame(page)).toBe(frame);
+    expect(await workflowFrame(page)).toBe(frame);
     // The static page renders without reduced motion; hydration has to match it before switching.
     expect(errors).toEqual([]);
   });

@@ -3,7 +3,6 @@ import introThumbnail from '@visor/brand/media/intro-thumbnail.jpg';
 import tourThumbnail from '@visor/brand/media/tour-thumbnail.jpg';
 
 import { latestDownloads } from '../download/release';
-import { Factory } from '../factory/Factory';
 import { Features } from '../features/Features';
 import { Themes } from '../features/Themes';
 import { Hero } from '../hero/Hero';
@@ -18,6 +17,7 @@ import Agents from '../static/Agents.astro';
 import Install from '../static/Install.astro';
 import SitePage from '../static/SitePage.astro';
 import VideoBand from '../static/VideoBand.astro';
+import { Workflows } from '../workflows/Workflows';
 
 
 const downloads = await latestDownloads();
@@ -35,7 +35,7 @@ const description =
     <!-- The hero watches the pointer from the start; the other scenes wake as they scroll in. -->
     <Hero client:load downloads={downloads} />
     <Panes client:visible />
-    <Factory client:visible />
+    <Workflows client:visible />
     <NeedsYou client:visible />
     <Phone client:visible />
     <Machines client:visible />

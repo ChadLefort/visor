@@ -1,20 +1,8 @@
 .feature-stage {
   position: relative;
-  height: 320px;
+  height: 340px;
   overflow: hidden;
   border-bottom: 1px solid var(--border-subtle);
-}
-
-.feature:nth-child(3n + 2) .feature-stage {
-  background-position: 78% 74%;
-}
-
-.feature:nth-child(3n) .feature-stage {
-  background-position: 30% 20%;
-}
-
-.span-2 .feature-stage {
-  background-size: 260%;
 }
 
 .shot,
@@ -48,88 +36,6 @@
 
 .art svg {
   flex: none;
-}
-
-.art-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-weight: 600;
-}
-
-.art-head svg {
-  width: 16px;
-  color: var(--purple);
-}
-
-.art-council,
-.art-chat {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 16px;
-}
-
-.finding {
-  display: flex;
-  gap: 10px;
-}
-
-.finding > i {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 16px;
-  height: 16px;
-  margin-top: 2px;
-  border: 1px solid var(--dim);
-  border-radius: 4px;
-}
-
-.finding > .finding-on {
-  color: var(--on-accent);
-  background: var(--accent);
-  border-color: var(--accent);
-}
-
-.finding svg {
-  width: 12px;
-}
-
-.finding p b {
-  padding: 1px 6px;
-  font-size: 11px;
-  font-weight: 600;
-  color: #15181c;
-  background: var(--cyan, #9cdcfd);
-  border-radius: 4px;
-}
-
-.finding p .finding-critical {
-  background: var(--red);
-}
-
-.finding p .finding-important {
-  background: var(--yellow);
-}
-
-.finding code {
-  font-family: var(--mono);
-  font-size: 12px;
-}
-
-.finding p span {
-  display: block;
-  color: var(--muted);
-}
-
-.feature .art .art-button {
-  align-self: flex-start;
-  padding: 6px 14px;
-  font-weight: 600;
-  color: var(--on-accent);
-  background: var(--accent);
-  border-radius: 10px;
 }
 
 .art-terminal {
@@ -207,31 +113,4 @@
 .art-status span {
   margin-left: 12px;
   color: var(--muted);
-}
-
-.art-switch {
-  display: flex;
-  align-self: flex-start;
-  padding: 3px;
-  background: var(--panel-solid);
-  border: 1px solid var(--border);
-  border-radius: 99px;
-}
-
-.art .did {
-  padding: 6px 10px;
-}
-
-.art-switch > * {
-  padding: 3px 14px;
-  border-radius: 99px;
-}
-
-.art-switch b {
-  font-weight: 600;
-  background: color-mix(in srgb, var(--panel-solid), var(--text) 12%);
-}
-
-.art .say > svg {
-  width: 22px;
 }

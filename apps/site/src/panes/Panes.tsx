@@ -18,9 +18,9 @@ export const Panes = () => {
     <section ref={ref} id="panes" className="panes" aria-labelledby="panes-title">
       <div className="panes-copy">
         <h2 id="panes-title" className="display">
-          Work with your agents side by side
+          Open anything beside anything
         </h2>
-        <p className="factory-caption">
+        <p className="typed-caption">
           <TypedLine text={line} elapsed={elapsed} />
         </p>
         <p className="visually-hidden">
