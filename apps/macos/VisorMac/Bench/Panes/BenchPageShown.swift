@@ -16,14 +16,27 @@
         && layers.allSatisfy { $0.map { !$0.isHidden && $0.opacity > 0.01 } ?? true }
     }
 
-    /// Whether `area` of the window shows a page: a list, a web page or a terminal over at least a tenth of it.
+    // oxlint-disable-next-line visor/comments -- WebKit and Metal draw a page outside the app's own layers
+    /// Whether `area` of the window shows a page: a web page or a terminal in it, or more than a few things drawn.
     static func showsPage(in area: CGRect, of window: NSWindow) -> Bool {
-      views(under: window.contentView).contains { (view: NSView) in
-        guard view is NSScrollView || view is WKWebView || view is TerminalCanvas else { return false }
+      guard let content = window.contentView, let root = content.layer else { return false }
 
-        let shown = view.convert(view.visibleRect, to: nil).intersection(area)
+      let hosted = views(under: content).contains { (view: NSView) in
+        (view is WKWebView || view is TerminalCanvas) && sees(view)
+          && area.contains(view.convert(view.visibleRect, to: nil).insetBy(dx: 2, dy: 2))
+      }
 
-        return !shown.isNull && shown.width * shown.height > area.width * area.height / 10 && sees(view)
+      return hosted || drawn(in: content.convertToLayer(content.convert(area, from: nil)), under: root, of: root) >= 5
+    }
+
+    /// How many layers with a picture of their own lie in `area`, counted only as far as five.
+    private static func drawn(in area: CGRect, under layer: CALayer, of root: CALayer) -> Int {
+      guard !layer.isHidden, layer.opacity > 0.01 else { return 0 }
+
+      let own = layer.contents != nil && area.contains(layer.convert(layer.bounds, to: root)) ? 1 : 0
+
+      return (layer.sublayers ?? []).reduce(own) { count, inner in
+        count >= 5 ? count : count + drawn(in: area, under: inner, of: root)
       }
     }
   }
@@ -38,11 +51,15 @@
       PaneStore.shared.shown.panes.allSatisfy { BenchWindow.showsPage(in: pageArea(of: $0), of: window) }
     }
 
-    /// Where a pane, or with only one the window's page, is in window coordinates.
+    /// Where a pane's page is under its header, or with only one pane the window's page, in window coordinates.
     func pageArea(of pane: PaneID) -> CGRect {
       let store = PaneStore.shared
 
-      if store.chrome { return store.canvas?.screenFrame(of: pane).map(window.convertFromScreen) ?? .zero }
+      if store.chrome {
+        guard let frame = store.canvas?.screenFrame(of: pane).map(window.convertFromScreen) else { return .zero }
+
+        return frame.divided(atDistance: PaneHeader.height, from: .maxYEdge).remainder
+      }
 
       return CGRect(
         x: store.area.minX, y: (window.contentView?.bounds.height ?? 0) - store.area.maxY, width: store.area.width,

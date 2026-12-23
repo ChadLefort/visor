@@ -55,7 +55,7 @@
 
         for index in clicks.indices { lit[index].note(clicks[index].lit(), at: now) }
 
-        content.note(lit.allSatisfy { $0.at != nil } && !loading && shown(), at: now)
+        if content.at == nil { content.note(lit.allSatisfy { $0.at != nil } && !loading && shown(), at: now) }
 
         guard let arrived = content.at else { return now - started < 15 }
 
