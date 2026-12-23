@@ -14,7 +14,7 @@ import {
 import { errorCode } from '@visor/shared/fs-errors';
 
 import { capture } from '~/lib/processes/capture';
-import { profileHeld } from '~/server/database/owned-store';
+import { profileHeld } from '~/server/database/profile-lock';
 import { profileDirectories } from '~/server/database/profile-paths';
 import { privateStat } from '~/server/files/private-files';
 import { installDirectories } from '~/server/processes/search-path';

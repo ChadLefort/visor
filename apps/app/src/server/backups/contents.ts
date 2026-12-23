@@ -30,7 +30,7 @@ const PI_ENTRIES = new Set([
 const PROFILE_SKIPS = (entry: string) =>
   entry === 'backend.log' ||
   entry.startsWith('backend.log.') ||
-  entry.endsWith('.lock') ||
+  /\.lock(?:-journal)?$/.test(entry) ||
   entry === 'runtime';
 
 export const piLeftOut = ({ home, agent }: BackupSources) =>
