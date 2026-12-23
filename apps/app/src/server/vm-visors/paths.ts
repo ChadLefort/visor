@@ -12,6 +12,8 @@ export const vmChatsPath = (profile: string) => join(visorsRoot(profile), 'chats
 
 export const vmStartsPath = (profile: string) => join(visorsRoot(profile), 'starting.json');
 
+export const vmUndeliveredPath = (profile: string) => join(visorsRoot(profile), 'undelivered.json');
+
 export const vmFilesPath = (profile: string) => join(visorsRoot(profile), 'files.json');
 
 export const vmWorktreesPath = (profile: string) => join(visorsRoot(profile), 'worktrees.json');

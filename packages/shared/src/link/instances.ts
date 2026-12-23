@@ -75,6 +75,8 @@ export const INSTANCES_EVENT = 'instances';
 
 export const LINKED_NOW_EVENT = 'linked-now';
 
+export const LINK_EVENT = 'link';
+
 export const InstanceStatusSchema = z.record(z.string(), z.boolean());
 
 export const InstanceOnlineSchema = z.object({ online: z.boolean() });

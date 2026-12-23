@@ -5,6 +5,7 @@ import { MessageMentionsSchema } from '../composer/mentions';
 import { parsePullUrl, PULL_REQUEST_URL } from '../github/github';
 import { ImageAttachmentsSchema } from '../images/attachments';
 import { JIRA_KEY } from '../jira/jira-panel';
+import { chatPageAt } from '../link/vm-address';
 import { AgentSettingsSchema } from '../models/model-options';
 import { isTaskKey } from '../tasks/local-tasks';
 import { PlanningSourceSchema } from '../todos/planning';
@@ -188,18 +189,18 @@ type StartedChat = {
 
 export const startedChatText = ({ key, summary, instance, continued }: StartedChat) =>
   instance
-    ? `${continued ? 'Continued' : 'Started'} the chat "${summary}" (${key}) on ${instance.name}: ${instance.url}/chat/${key}. Its answer comes back here as a report when it finishes.`
+    ? `${continued ? 'Continued' : 'Started'} the chat "${summary}" (${key}) on ${instance.name}: ${chatPageAt(instance.url, key)}. Its answer comes back here as a report when it finishes.`
     : `Started the chat "${summary}" (${key}). It works on its own; the owner sees it under Chats.`;
 
 const STARTED =
-  /^(Started|Continued) the chat "(.*)" \(([\w-]+)\)(?: on (.+): (https?:\/\/[^/\s]+)\/chat\/[\w-]+)?\. /;
+  /^(Started|Continued) the chat "(.*)" \(([\w-]+)\)(?: on (.+): ((?:https?:\/\/[^/\s]+)?)\/chat\/[\w-]+)?\. /;
 
 export const startedChat = (text: string): StartedChat | undefined => {
   const [, verb, summary, key, name, url] = STARTED.exec(text) ?? [];
 
   if (summary === undefined || !key) return undefined;
 
-  if (!name || !url) return verb === 'Started' ? { key, summary } : undefined;
+  if (!name || url === undefined) return verb === 'Started' ? { key, summary } : undefined;
 
   return {
     key,

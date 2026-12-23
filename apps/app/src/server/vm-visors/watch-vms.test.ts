@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, it } from 'bun:test';
+import { afterEach, beforeEach, expect, it } from 'bun:test';
 import { mkdir, mkdtemp, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -28,14 +28,18 @@ it('notices devvm replacing its SSH config, also when devvm came after Visor sta
   const watching = createVmWatch(() => noticed++);
 
   watching.start();
+  watching.start();
+  expect(noticed).toBe(0);
   await mkdir(join(root, 'devvm'));
   watching.start();
+  watching.start();
+  expect(noticed).toBe(1);
 
   await eventually(async () => {
     await writeFile(join(root, 'devvm', 'next'), 'Host devvm-shop');
     await rename(join(root, 'devvm', 'next'), join(root, 'devvm', 'ssh_config'));
 
-    return noticed > 0;
+    return noticed > 1;
   });
 
   watching.close();

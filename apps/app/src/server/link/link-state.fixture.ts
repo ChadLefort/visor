@@ -14,6 +14,8 @@ export const quietLinkParts = {
   host: async () => undefined,
   nowItems: async () => ({ items: [] }),
   heardNow: () => {},
+  vms: () => [],
+  loadVms: async () => {},
   frameChat: async () => undefined,
   records: {},
   about: async () => ({}),
@@ -115,6 +117,7 @@ export const linkedState = (
     now: Date.now,
     nonces: createNonces(Date.now),
     rejected: new Map(),
+    vms: new Map(),
     serial: createSerial(),
     options: {
       ...quietLinkParts,

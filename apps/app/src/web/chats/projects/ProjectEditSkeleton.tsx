@@ -1,8 +1,11 @@
 import { MEMORY_WORDS } from '@visor/shared/agents/memory';
 import { repositoryName } from '@visor/shared/projects/project-groups';
 import { PROJECT_COLORS, PROJECT_ICONS } from '@visor/shared/projects/projects';
+import { VM_WORDS } from '@visor/shared/vms/vm-words';
 import { Bone, lineWidth, skeleton, wave } from '@visor/ui/feedback/Skeleton';
 import type { FC, ReactNode } from 'react';
+
+import { useInstalledTools } from '~/web/data/installed-tools';
 
 import { projectStyle } from './project-style';
 import '~/web/settings/assets/budget-slider.css';
@@ -21,6 +24,13 @@ const Field: FC<{ label: string; index: number; children?: ReactNode }> = ({
     {children}
   </div>
 );
+
+const VmFieldSkeleton: FC<{ index: number }> = ({ index }) =>
+  useInstalledTools()?.vm === true && (
+    <Field label={VM_WORDS.runsIn} index={index}>
+      <span className="field-description">{VM_WORDS.project}</span>
+    </Field>
+  );
 
 const BudgetFieldSkeleton: FC<{ index: number }> = ({ index }) => (
   <div className="budget-slider" style={wave(index)}>
@@ -60,13 +70,14 @@ export const ProjectEditSkeleton: FC<{ path?: string }> = ({ path }) => (
           Where this project's worktrees go. Leave it empty to keep them beside the project.
         </span>
       </Field>
-      <Field label="Workflow" index={2}>
+      <VmFieldSkeleton index={2} />
+      <Field label="Workflow" index={3}>
         <span className="field-description">
           For local tasks and chats in this project. Jira tickets follow their key's workflow.
         </span>
       </Field>
-      <BudgetFieldSkeleton index={3} />
-      <div className="field" style={wave(4)}>
+      <BudgetFieldSkeleton index={4} />
+      <div className="field" style={wave(5)}>
         <span className="react-aria-Label">Bar color</span>
         <div className="segmented project-color-choices">
           {PROJECT_COLORS.map((color) => (
@@ -81,7 +92,7 @@ export const ProjectEditSkeleton: FC<{ path?: string }> = ({ path }) => (
           ))}
         </div>
       </div>
-      <div className="field" style={wave(5)}>
+      <div className="field" style={wave(6)}>
         <span className="react-aria-Label">Icon</span>
         <div className="segmented project-icon-choices">
           {PROJECT_ICONS.map((icon, index) => (
@@ -92,7 +103,7 @@ export const ProjectEditSkeleton: FC<{ path?: string }> = ({ path }) => (
           ))}
         </div>
       </div>
-      <section className="project-preview" style={wave(6)}>
+      <section className="project-preview" style={wave(7)}>
         <h2>Sidebar preview</h2>
         <div className="card project-preview-surface">
           <div className="project-row">

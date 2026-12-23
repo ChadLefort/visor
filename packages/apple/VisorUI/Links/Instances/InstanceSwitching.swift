@@ -149,6 +149,22 @@ extension AppModel {
     openConversation(key, on: instance)
   }
 
+  func openLink(_ url: URL, from instance: LinkMember?) -> OpenURLAction.Result {
+    guard let instance, url.scheme == nil, let link = DeepLink.fromPath(url.path(percentEncoded: true)) else {
+      return openLink(url)
+    }
+
+    if case .chat(let key) = link {
+      openConversation(key, on: instance)
+    } else if let routes = link.routes {
+      openThere(routes, on: instance)
+    } else {
+      open(link)
+    }
+
+    return .handled
+  }
+
   func runsClient(at address: String?) async throws -> VisorClient {
     guard let address else { return try ownClient() }
 
@@ -179,7 +195,8 @@ extension AppModel {
   }
 
   func openLinked(_ item: LinkedItem, on instance: LinkMember) {
-    if let waiting = item.remoteWaiting, let there = group.link?.others.first(where: { $0.url == waiting.instance.url })
+    if let waiting = item.remoteWaiting, let address = URL(string: waiting.instance.url),
+      let there = group.link?.member(at: address), there.url != group.link?.selfURL
     {
       path.append(.linked(waiting.chat.key, there))
     } else {

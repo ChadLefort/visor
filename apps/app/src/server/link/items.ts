@@ -3,6 +3,7 @@ import type { Ticket } from '@visor/shared/chats/ticket';
 import { conversationsOf } from '@visor/shared/home/dashboard';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { LinkedItem, LinkedItems, LinkMember } from '@visor/shared/link/link';
+import { seenFrom } from '@visor/shared/link/vm-address';
 import { itemPage } from '@visor/shared/navigation/web-shell';
 import type { LinkedActivity } from '@visor/shared/notifications/push';
 
@@ -71,7 +72,13 @@ const linkedItem = (
     ...(unseenCompletion ? { unseenCompletion } : {}),
     ...(unseenCompletion && completion ? { completion: completion.id } : {}),
     ...(question ? { question } : {}),
-    ...(remoteWaiting ? { remoteWaiting } : {}),
+    ...(remoteWaiting
+      ? {
+          remoteWaiting: self
+            ? { ...remoteWaiting, instance: seenFrom(remoteWaiting.instance, self) }
+            : remoteWaiting,
+        }
+      : {}),
     ...(snoozedUntil ? { snoozedUntil } : {}),
     ...(origin ? { origin } : {}),
     ...(repliedThere ? { repliedThere } : {}),

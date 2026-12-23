@@ -1,7 +1,7 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { Harness } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
-import type { Favorite } from '@visor/shared/browser/new-tab';
+import type { Favorite } from '@visor/shared/browser/new-tab-choices';
 import type { SearchEngine } from '@visor/shared/browser/search-engine';
 import type { BrowserFrameInput, BrowserTabInput } from '@visor/shared/chats/conversation';
 import { RequestError } from '@visor/shared/responses';

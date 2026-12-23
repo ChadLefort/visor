@@ -7,7 +7,7 @@ import {
   MemoryEntryLengthSchema,
 } from '../agents/memory';
 import { ProjectInstructionsLimitSchema } from '../agents/project-instructions';
-import { FavoritesSchema, NewTabSectionsSchema } from '../browser/new-tab';
+import { FavoritesSchema, NewTabSectionsSchema } from '../browser/new-tab-choices';
 import { SearchEngineIdSchema } from '../browser/search-engine';
 import { ReminderSchema } from '../calendar/calendar';
 import { CalendarStylesSchema } from '../calendar/calendar-sources';

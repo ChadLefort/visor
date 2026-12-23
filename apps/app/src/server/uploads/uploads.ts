@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { readdirSync } from 'node:fs';
-import { mkdir, readdir, rename, rm, stat } from 'node:fs/promises';
+import { cp, mkdir, readdir, rename, rm, stat } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 
 import { messageFiles, UPLOAD_ID } from '@visor/shared/composer/uploads';
@@ -62,6 +62,17 @@ export const createUploads = (directory: string) => {
       UPLOAD_ID.test(id) &&
       UPLOAD_ID.test(to) &&
       (await rename(join(directory, id), join(directory, to)).then(
+        () => true,
+        () => false,
+      )),
+    copy: async (id: string, to: string) =>
+      UPLOAD_ID.test(id) &&
+      UPLOAD_ID.test(to) &&
+      (await cp(join(directory, id), join(directory, to), {
+        recursive: true,
+        force: false,
+        errorOnExist: true,
+      }).then(
         () => true,
         () => false,
       )),

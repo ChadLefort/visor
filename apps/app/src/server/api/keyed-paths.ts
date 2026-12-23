@@ -30,6 +30,7 @@ import {
   LINK_RUN_PATH,
   LINK_SYNC_PATH,
   LINK_TODO_PATH,
+  LINK_VM_CHAT_PATH,
 } from '@visor/shared/link/link';
 import {
   PUSH_CLEARED_PATH,
@@ -61,6 +62,7 @@ export const KEYED_PATHS = new Map([
   [LINK_NOW_PATH, 'POST'],
   [LINK_CHANGED_PATH, 'POST'],
   [LINK_CHAT_PATH, 'POST'],
+  [LINK_VM_CHAT_PATH, 'POST'],
   [LINK_CHATS_PATH, 'POST'],
   [LINK_FRAME_CHAT_PATH, 'POST'],
   [LINK_REPORT_PATH, 'POST'],

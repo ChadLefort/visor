@@ -44,6 +44,7 @@ extension Ticket {
 
 extension LinkView {
   public func others(inVm: Bool) -> [LinkMember] { inVm ? [] : others }
+  public func mentioned(inVm: Bool) -> [LinkMember] { inVm ? [] : others + vms }
 }
 
 extension Vm {

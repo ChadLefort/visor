@@ -69,14 +69,24 @@ export const LinkSyncSchema = z.object({ todos: z.boolean(), calendar: z.boolean
 
 export type LinkSync = z.infer<typeof LinkSyncSchema>;
 
+export const LinkedVmSchema = z.object({
+  folder: z.string().check(z.startsWith('/'), z.maxLength(4096)),
+  name: z.string().check(z.maxLength(300)),
+});
+
+export type LinkedVm = z.infer<typeof LinkedVmSchema>;
+
+const vms = z.optional(z.array(z.object({ url: z.string(), name: z.string() })));
+
 export const LinkViewSchema = z.discriminatedUnion('linked', [
-  z.object({ linked: z.literal(false) }),
+  z.object({ linked: z.literal(false), vms }),
   z.object({
     linked: z.literal(true),
     self: z.string(),
     master: z.string(),
     members: z.array(LinkMemberSchema),
     sync: LinkSyncSchema,
+    vms,
   }),
 ]);
 
@@ -94,6 +104,7 @@ export const LINK_NOW_PATH = '/api/link/peer/now';
 export const LINK_CHANGED_PATH = '/api/link/peer/changed';
 export const LINK_BACKEND_PATH = '/api/link/peer/backend';
 export const LINK_CHAT_PATH = '/api/link/peer/chat';
+export const LINK_VM_CHAT_PATH = '/api/link/peer/vm-chat';
 export const LINK_REPORT_PATH = '/api/link/peer/report';
 export const LINK_RECORDS_PATH = '/api/link/peer/records';
 export const LINK_CHATS_PATH = '/api/link/peer/chats';
@@ -183,6 +194,7 @@ export const LinkedItemsSchema = z.object({
   items: z.array(LinkedItemSchema),
   splits: z.catch(z.optional(z.array(LinkedItemSchema)), undefined),
   commands: z.catch(z.optional(z.number().check(z.int(), z.minimum(0))), undefined),
+  vms: z.catch(z.optional(z.array(LinkedVmSchema)), undefined),
 });
 
 export type LinkedItems = z.infer<typeof LinkedItemsSchema>;
@@ -275,7 +287,22 @@ export const LinkedChatRequestSchema = z.object({
 
 export type LinkedChatRequest = z.infer<typeof LinkedChatRequestSchema>;
 
-export const LinkedChatSchema = z.object({ key: KeySchema, summary: z.string() });
+export const VmChatRequestSchema = z.object({
+  vm: LinkedVmSchema.shape.folder,
+  request: LinkedChatRequestSchema,
+});
+
+export type VmChatRequest = z.infer<typeof VmChatRequestSchema>;
+
+const LinkedMessageIdSchema = z.string().check(z.minLength(1), z.maxLength(300));
+
+export const LINKED_ASKS_KEPT = 20;
+
+export const LinkedChatSchema = z.object({
+  key: KeySchema,
+  summary: z.string(),
+  message: z.optional(LinkedMessageIdSchema),
+});
 
 export type LinkedChat = z.infer<typeof LinkedChatSchema>;
 
@@ -286,6 +313,9 @@ export const LinkedReportSchema = z.object({
   report: z.string().check(z.maxLength(MAX_MESSAGE_LENGTH)),
   waiting: z.optional(LinkedWaitingSchema),
   removed: z.optional(z.literal(true)),
+  owed: z.optional(z.literal(true)),
+  heard: z.optional(z.array(LinkedMessageIdSchema).check(z.maxLength(LINKED_ASKS_KEPT))),
+  vm: z.optional(LinkedVmSchema.shape.folder),
 });
 
 export type LinkedReport = z.infer<typeof LinkedReportSchema>;

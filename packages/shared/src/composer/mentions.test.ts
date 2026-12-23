@@ -1,9 +1,12 @@
 import { expect, test } from 'bun:test';
 
+import { LinkViewSchema } from '../link/link';
 import type { RemoteChat } from '../link/link';
 import { parseModelReference } from '../models/model-options';
 import type { ModelOption } from '../models/model-options';
 import handles from './mention-handles.fixtures.json';
+import offered from './mention-instances.fixtures.json';
+import { mentionDetail } from './mention-rows';
 import {
   conversationToken,
   councilToken,
@@ -495,21 +498,13 @@ test("a linked instance's chats take its link's look and the name of the model t
   ]);
 });
 
-test('a chat reaches every linked instance but its own, and none from a VM', () => {
-  const members = [
-    { url: 'https://here.example.test', name: 'MacBook' },
-    { url: 'https://tower.example.test', name: 'Tower' },
-  ];
+test.each(offered)('the mentions offered for $name', ({ view, inVm, offered }) => {
+  const instances = mentionInstances(LinkViewSchema.parse(view), inVm);
 
-  const view = {
-    linked: true as const,
-    self: 'https://here.example.test',
-    master: 'https://here.example.test',
-    members,
-    sync: { todos: false, calendar: false },
-  };
-
-  expect(mentionInstances(view)).toEqual([members[1]]);
-  expect(mentionInstances(view, true)).toEqual([]);
-  expect(mentionInstances({ ...view, linked: false })).toEqual([]);
+  expect(
+    instances.map((instance) => ({
+      name: instance.name,
+      place: mentionDetail({ kind: 'instance', instance, insert: '' }),
+    })),
+  ).toEqual(offered);
 });

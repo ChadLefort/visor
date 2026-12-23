@@ -146,6 +146,8 @@ A leading model mention switches the conversation's model before Visor reads the
 
 Mentioning an instance in your [linked group](/docs/settings/instances/#link-instances) starts a chat there on send, using the mentioned model or that instance's default, matched to its project by origin remote. Leading instance mentions are stripped from the prompt, and other mentions pass as plain text so the remote chat does not re-trigger them. Messages with only leading instance mentions are not sent.
 
+Your [VMs](/docs/using/vms/#start-a-chat-in-a-vm-from-another-chat) are in the same list, linked or not, and so are those of linked instances. A chat in a VM works on that VM's project and runs only Claude Code's models.
+
 A card under your message opens the remote chat. Answers and wait states report back under the instance badge. Once all remote chats from the message report back, the local agent speaks only if it has something to add. If an instance is unreachable or rejects the model, the card offers **Try again**, plus a default-model retry if the model failed.
 
 Example:

@@ -262,7 +262,11 @@ struct Composer: View {
       : []
   }
 
-  private var instances: [LinkMember] { app.group.link?.others(inVm: model.ticket?.worksInVm == true) ?? [] }
+  private var instances: [LinkMember] {
+    let link = model.instance == nil ? app.group.link : model.link
+
+    return link?.mentioned(inVm: model.ticket?.worksInVm == true) ?? []
+  }
 
   @ViewBuilder
   private var content: some View {

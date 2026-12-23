@@ -6,7 +6,7 @@ import { getLogger } from '@logtape/logtape';
 import type { FrameChat } from '@visor/frame-shared/wire/frame';
 import { BoundedBodyError, pumpBounded, readBoundedJson } from '@visor/shared/bounded-body';
 import { LINK_SYNC_PATH, LINK_VERSION } from '@visor/shared/link/link';
-import type { LinkedItems, LinkMember } from '@visor/shared/link/link';
+import type { LinkedItems, LinkedVm, LinkMember } from '@visor/shared/link/link';
 import { RequestError } from '@visor/shared/responses';
 import { isLocalHostname } from '@visor/shared/sharing/network-names';
 import * as z from 'zod';
@@ -56,6 +56,8 @@ export type LinkOptions = {
   issueClaim?: () => string;
   nowItems: () => Promise<LinkedItems & SharedNeeds>;
   heardNow: (url: string, answer: unknown) => void;
+  vms: () => readonly LinkedVm[];
+  loadVms: () => Promise<unknown>;
   frameChat: (key: string) => Promise<FrameChat | undefined>;
   records: Partial<Record<RecordKind, RecordStore>>;
   backendRestart?: BackendRestart;
@@ -70,6 +72,7 @@ export type LinkState = {
   config?: LinkConfig;
   nonces: ReturnType<typeof createNonces>;
   rejected: Map<Field, number>;
+  vms: Map<string, readonly LinkedVm[]>;
   serial: ReturnType<typeof createSerial>;
   round?: Promise<void>;
   saved?: string;

@@ -193,7 +193,7 @@ const AgentReportDataSchema = z.object({
 // A report from a chat on a linked instance names that chat by its address there, which starts
 // with the instance's own; a subagent's names it by its id.
 const instanceOf = (agent: unknown) => {
-  if (typeof agent !== 'string' || !/^https?:\/\//.test(agent)) return {};
+  if (typeof agent !== 'string' || !/^(https?:\/\/|\/in-vm\/)/.test(agent)) return {};
 
   const at = agent.lastIndexOf('/chat/');
 
@@ -294,12 +294,14 @@ const modelMessages = (
   };
 };
 
+export const messageIdOf = (entry: EntryRecord['id'], index = 0) => `${entry}:${index}`;
+
 const entryMessages = (entry: EntryRecord, options: TranscriptOptions): Message[] => {
   const messages: Message[] = [];
   let imageOffset = 0;
 
   for (const [index, message] of (entry.model ?? []).entries()) {
-    const built = modelMessages(message, `${entry.id}:${index}`, entry, imageOffset, options);
+    const built = modelMessages(message, messageIdOf(entry.id, index), entry, imageOffset, options);
 
     imageOffset += built.imageCount;
     messages.push(...built.messages);

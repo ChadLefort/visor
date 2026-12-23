@@ -3,8 +3,8 @@ import type { Query } from '@tanstack/react-query';
 import { apiPath } from '@visor/shared/api/api-paths';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { ticketPath } from '@visor/shared/chats/ticket-path';
+import { CI_READ_CACHE_MS } from '@visor/shared/ci/ci-timing';
 import {
-  CI_READ_CACHE_MS,
   ciJobsViewSchema,
   ciLogViewSchema,
   ciViewSchema,

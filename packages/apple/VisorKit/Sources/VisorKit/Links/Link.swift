@@ -8,6 +8,14 @@ public struct LinkMember: Decodable, Sendable, Hashable, Identifiable {
 
   public var id: String { url }
 
+  public var place: String {
+    guard let address = URL(string: url) else { return url }
+
+    let path = address.path(percentEncoded: false)
+
+    return path.hasPrefix(Contract.shared.vms.filesIn) ? RunsIn.shown(path) : address.host() ?? url
+  }
+
   public init(url: String, name: String, color: String? = nil, icon: String? = nil) {
     self.url = url
     self.name = name
@@ -37,10 +45,11 @@ public struct LinkView: Decodable, Sendable, Hashable {
   public let selfURL: String?
   public let leaderURL: String?
   public let members: [LinkMember]
+  public let vms: [LinkMember]
   public let sync: Sync?
 
   enum CodingKeys: String, CodingKey {
-    case linked, members, sync
+    case linked, members, vms, sync
     case selfURL = "self"
     case leaderURL = "master"
   }
@@ -52,6 +61,7 @@ public struct LinkView: Decodable, Sendable, Hashable {
     selfURL = try container.decodeIfPresent(String.self, forKey: .selfURL)
     leaderURL = try container.decodeIfPresent(String.self, forKey: .leaderURL)
     members = try container.decodeIfPresent([LinkMember].self, forKey: .members) ?? []
+    vms = try container.decodeIfPresent([LinkMember].self, forKey: .vms) ?? []
     sync = try container.decodeIfPresent(Sync.self, forKey: .sync)
   }
 

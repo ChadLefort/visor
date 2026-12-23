@@ -44,6 +44,7 @@ import type { SiteHost } from '~/server/sites/mirror';
 import type { Speech } from '~/server/speech/speech';
 import type { Terminals } from '~/server/terminals/sessions';
 import type { KeptUsageRows } from '~/server/usage-history/kept-rows';
+import type { Outside as VmOutside } from '~/server/vm-visors/service';
 import type { Vms } from '~/server/vms/route';
 import type { RunCommand } from '~/server/workflow/owner-command';
 import type { ManagedCli } from '~/server/workspaces/managed-cli';
@@ -115,6 +116,7 @@ export type ApplicationOptions = {
   councilInstall?: (worktree: string, signal?: AbortSignal) => Promise<boolean>;
   devices?: Devices;
   vms?: Vms;
+  vmVisors?: Partial<VmOutside>;
   devServers?: (signal: AbortSignal) => Promise<DevServer[]>;
   trash?: (paths: readonly string[]) => Promise<void>;
   siteHost?: () => SiteHost | undefined;

@@ -2,7 +2,7 @@
 import { expect, it } from 'bun:test';
 
 import { act, screen, waitFor, within } from '@testing-library/react';
-import { NEW_TAB_SECTIONS } from '@visor/shared/browser/new-tab';
+import { NEW_TAB_SECTIONS } from '@visor/shared/browser/new-tab-choices';
 import { generalTicket } from '@visor/shared/home/dashboard.fixture';
 import { testQueryClient } from '@visor/testing/render.fixture';
 

@@ -23,6 +23,7 @@ import {
   seedProjects,
 } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
+import type { ApplicationOptions } from '~/server/runtime/options';
 import { createSettingsRepository } from '~/server/settings/repository';
 import { BoardDoc, ItemDoc } from '~/server/workflow/documents';
 
@@ -216,6 +217,7 @@ type Extra = {
   now?: () => number;
   storage?: MemoryStorage;
   timings?: OrchestrationTimings;
+  vmVisors?: ApplicationOptions['vmVisors'];
 };
 
 export const peers = new Map<string, (request: Request) => Promise<Response> | Response>();

@@ -1,6 +1,6 @@
 import { keepPreviousData, queryOptions } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
-import { RUN_POLL_MS } from '@visor/shared/ci/view';
+import { RUN_POLL_MS } from '@visor/shared/ci/ci-timing';
 import { splitRepository } from '@visor/shared/github/github';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';

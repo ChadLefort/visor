@@ -1,5 +1,5 @@
-import { NEW_TAB_SECTIONS } from '@visor/shared/browser/new-tab';
-import type { NewTabSectionId } from '@visor/shared/browser/new-tab';
+import { NEW_TAB_SECTIONS } from '@visor/shared/browser/new-tab-choices';
+import type { NewTabSectionId } from '@visor/shared/browser/new-tab-choices';
 
 export const sectionSettingId = <Id extends NewTabSectionId>(id: Id) => `newTab.${id}` as const;
 

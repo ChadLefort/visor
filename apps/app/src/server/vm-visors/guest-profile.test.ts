@@ -68,6 +68,7 @@ const guestRoutes = (host: Partial<ForHost>) =>
     '/api',
     createGuestRoutes({
       startChat: () => Promise.reject(new Error('No chat starts here.')),
+      carryOn: () => Promise.reject(new Error('No chat goes on here.')),
       runs: {
         start: () => Promise.reject(new Error('No cron runs here.')),
         send: () => Promise.reject(new Error('No cron runs here.')),

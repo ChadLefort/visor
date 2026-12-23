@@ -27,6 +27,7 @@ import {
   GUEST_COUNCILS_PATH,
   GUEST_MEMORY_EVENT,
   GUEST_MEMORY_PATH,
+  GUEST_MESSAGES_PATH,
   GUEST_MODELS_PATH,
   GUEST_RUNS_PATH,
   GUEST_SUBAGENTS_PATH,
@@ -144,6 +145,7 @@ const setup = async (answer: Answer = () => undefined, worktree = WORKTREE) => {
     createVmVisors({
       profile,
       changed: () => {},
+      vmsChanged: () => {},
       projects: async () => [{ path: PROJECT }],
       planningText: async ({ id }) => `About ${id}`,
       ownKeys: async () => own,
@@ -640,6 +642,214 @@ it('carries on after a restart with a chat whose VM was still being made', async
     return listed && !listed.starting;
   });
   expect(await listedAs(restarted, KEY)).toMatchObject({ vm: WORKTREE, repository: PROJECT });
+});
+
+it('keeps when the owner said it with a start that’s sent after a restart', async () => {
+  const { visors, vm, sent, restart } = await setup();
+  const at = Date.now() - 60_000;
+
+  vm.ready = new Promise(() => {});
+  await visors.start(
+    { ...start('claude-opus-5-5'), said: { id: 'owner-1', at } },
+    {
+      key: KEY,
+      origin: 'agent',
+      limits: { guarded: true },
+      linkedFrom: {
+        instance: { url: '', name: 'This Mac' },
+        chat: { key: OTHER, summary: 'Plan', path: `/chat/${OTHER}` },
+      },
+    },
+  );
+  await visors.close();
+  vm.ready = Promise.resolve();
+
+  const restarted = await restart();
+
+  await eventually(async () => {
+    const listed = await listedAs(restarted, KEY);
+
+    return listed && !listed.starting;
+  });
+
+  const posted = z.parse(
+    z.object({ word: z.object({ id: z.string(), age: z.number() }), limits: z.unknown() }),
+    sent.findLast(({ path }) => path === GUEST_CHATS_PATH)?.body,
+  );
+
+  expect(posted).toMatchObject({ word: { id: 'owner-1' }, limits: { guarded: true } });
+  expect(posted.word.age).toBeGreaterThanOrEqual(60_000);
+  expect(await listedAs(restarted, KEY)).toMatchObject({ linkedFrom: { chat: { key: OTHER } } });
+});
+
+const FROM_CHAT = {
+  key: KEY,
+  origin: 'agent' as const,
+  linkedFrom: {
+    instance: { url: '', name: 'This Mac' },
+    chat: { key: 'chat-origin', summary: 'Plan', path: '/chat/chat-origin' },
+  },
+};
+
+const followUp = (id: string) => ({
+  key: KEY,
+  content: `Then ${id}`,
+  requestId: `linked-continue:${id}`,
+  word: { id: 'owner-1', age: 1000 },
+});
+
+type Sent = { path: string; body: unknown }[];
+
+const followed = (sent: Sent) =>
+  sent
+    .filter(({ path }) => path === GUEST_MESSAGES_PATH || path === GUEST_CHATS_PATH)
+    .map(({ path, body }) =>
+      path === GUEST_CHATS_PATH
+        ? 'start'
+        : z.parse(z.object({ content: z.string(), word: z.object({ id: z.string() }) }), body)
+            .content,
+    );
+
+it('keeps what’s sent to a chat while its VM starts, and sends each once, in order', async () => {
+  const making = Promise.withResolvers<void>();
+  const { visors, vm, sent } = await setup();
+
+  vm.ready = making.promise;
+  await visors.start(start('default'), FROM_CHAT);
+  await visors.linked.send(followUp('one'));
+  await visors.linked.send(followUp('two'));
+  await visors.linked.send(followUp('one'));
+  expect((await visors.linked.readTurn(KEY)).status).toBe('running');
+  expect(followed(sent)).toEqual([]);
+
+  making.resolve();
+  await eventually(() => followed(sent).length === 3);
+  await eventually(async () => !(await listedAs(visors, KEY))?.starting);
+  expect(followed(sent)).toEqual(['start', 'Then one', 'Then two']);
+
+  await visors.linked.send(followUp('three'));
+  expect(followed(sent)).toEqual(['start', 'Then one', 'Then two', 'Then three']);
+});
+
+it('sends what was kept with a start after a restart, also once the chat itself started', async () => {
+  const { visors, vm, sent, restart, profile } = await setup();
+
+  vm.ready = new Promise(() => {});
+  await visors.start(start('default'), FROM_CHAT);
+  await visors.linked.send(followUp('one'));
+  await visors.close();
+
+  const saved = await Bun.file(vmStartsPath(profile)).text();
+
+  vm.ready = Promise.resolve();
+
+  const restarted = await restart();
+
+  await eventually(async () => {
+    const listed = await listedAs(restarted, KEY);
+
+    return listed && !listed.starting;
+  });
+  await eventually(() => followed(sent).length === 2);
+  expect(followed(sent)).toEqual(['start', 'Then one']);
+
+  await Bun.write(vmStartsPath(profile), saved);
+  await restart();
+  await eventually(() => followed(sent).length === 3);
+  expect(followed(sent)).toEqual(['start', 'Then one', 'Then one']);
+});
+
+it('keeps follow-ups with a start that failed, and refuses more until it starts again', async () => {
+  const making = Promise.withResolvers<void>();
+  const { visors, vm, sent } = await setup();
+
+  vm.ready = making.promise;
+  vm.broken = 'devvm is out of space.';
+  await visors.start(start('default'), FROM_CHAT);
+  await visors.linked.send(followUp('one'));
+  making.resolve();
+  await eventually(async () => (await listedAs(visors, KEY))?.starting?.error);
+  await expect(visors.linked.send(followUp('two'))).rejects.toThrow('devvm is out of space.');
+
+  vm.broken = '';
+  await visors.start(start('default'), FROM_CHAT);
+  await eventually(() => followed(sent).length === 2);
+  expect(followed(sent)).toEqual(['start', 'Then one']);
+});
+
+const followedWhile = async (status: () => number, ids: string[]) => {
+  const fixture = await setup((path, body) => {
+    if (path === GUEST_MESSAGES_PATH && status() !== 200) {
+      return Response.json({ error: 'No room.' }, { status: status() });
+    }
+
+    return (
+      holdingWork({})(path) ??
+      (path === CHAT_PATH
+        ? Response.json({ ticket: { ...chat, status: 'waiting' }, messages: [] })
+        : Response.json({ ...chat, key: body?.key ?? KEY, status: 'waiting' }))
+    );
+  });
+
+  const { visors, vm } = fixture;
+  const making = Promise.withResolvers<void>();
+
+  vm.ready = making.promise;
+  await visors.start(start('default'), FROM_CHAT);
+
+  for (const id of ids) await visors.linked.send(followUp(id));
+
+  making.resolve();
+
+  const noted = (known?: string) =>
+    eventually(async () => {
+      const { note, mark } = await visors.linked.readTurn(KEY, known);
+
+      return note && mark ? { note, mark } : undefined;
+    });
+
+  return { ...fixture, noted };
+};
+
+it('drops a follow-up that its VM refuses, says so once, and sends the next one', async () => {
+  let status = 400;
+  const { visors, sent, noted, stop, vm } = await followedWhile(() => status, ['one']);
+  const { note, mark } = await noted();
+
+  expect(note).toBe("A follow-up wasn't delivered. No room.");
+  expect(await visors.linked.readTurn(KEY, mark)).toMatchObject({ mark });
+
+  status = 200;
+  await visors.linked.send(followUp('two'));
+  expect(followed(sent)).toEqual(['start', 'Then one', 'Then two']);
+
+  stop();
+  await visors.deleteVm(PROJECT);
+  expect(vm.gone).toBe(true);
+});
+
+it('keeps a follow-up its VM can’t take yet, says so for each, and sends them once it’s back', async () => {
+  let status = 503;
+  const { visors, sent, noted, hangUp, pauses } = await followedWhile(() => status, ['one']);
+  const first = await noted();
+
+  expect(first.note).toContain('is kept and goes in once the VM answers');
+  expect(first.note).toContain('No room.');
+  expect((await visors.linked.readTurn(KEY, first.mark)).note).toBeUndefined();
+
+  await visors.linked.send(followUp('two'));
+
+  const second = await noted(first.mark);
+
+  expect(second.mark).not.toBe(first.mark);
+  expect(second.note).toBe(first.note);
+
+  status = 200;
+  await hangUp();
+  (await eventually(() => pauses.shift())).end();
+  await eventually(() => followed(sent).at(-1) === 'Then two');
+  expect(followed(sent).slice(-2)).toEqual(['Then one', 'Then two']);
+  expect(await visors.linked.readTurn(KEY, second.mark)).toMatchObject({ mark: second.mark });
 });
 
 it('never starts a chat that was removed while its VM was being made', async () => {
@@ -1185,6 +1395,73 @@ it('copies the files sent with a message into the VM, and no other file', async 
   expect(uploads.file(COPY.id)).toBeUndefined();
 });
 
+it('copies the files of a linked chat’s messages too, and leaves the asking chat’s own', async () => {
+  const COPY = {
+    id: 'c'.repeat(32),
+    name: 'notes.txt',
+    size: 5,
+    path: `/home/me/uploads/${'c'.repeat(32)}/notes.txt`,
+  };
+
+  const { visors, uploads, sent } = await setup((path) =>
+    path.startsWith('/api/uploads') ? Response.json(COPY) : undefined,
+  );
+
+  await begin(visors, start('default'));
+
+  const file = await uploads.save({ name: 'notes.txt', body: 'hello' });
+
+  await visors.linked.send({
+    key: KEY,
+    content: withFiles('Read it', [file]),
+    requestId: 'linked-continue:1',
+  });
+  expect(sent.find(({ path }) => path === GUEST_MESSAGES_PATH)?.body).toMatchObject({
+    content: withFiles('Read it', [COPY]),
+  });
+  expect(uploads.file(file.id)).toEndWith('/notes.txt');
+  expect(uploads.file(COPY.id)).toEndWith('/notes.txt');
+});
+
+it('reads a linked chat’s turn again only once it ended anew, also after an older mark', async () => {
+  const answered = (id: string) => ({
+    ...chat,
+    status: 'waiting' as const,
+    completion: { id, at: chat.createdAt },
+  });
+
+  let now = answered('43');
+
+  const { visors, lists } = await setup((path) =>
+    path === CHAT_PATH
+      ? Response.json({
+          ticket: now,
+          messages: [{ id: now.completion.id, role: 'assistant', text: 'Done.' }],
+        })
+      : undefined,
+  );
+
+  await begin(visors, start('default'));
+
+  const says = async (id: string) => {
+    now = answered(id);
+    await lists([now]);
+    await eventually(async () =>
+      (await visors.listed()).open.some(({ completion }) => completion?.id === id),
+    );
+  };
+
+  await says('43');
+
+  const first = await visors.linked.readTurn(KEY, `waiting:${chat.updatedAt}`);
+
+  expect(first.messages).toHaveLength(1);
+  expect((await visors.linked.readTurn(KEY, first.mark)).messages).toEqual([]);
+
+  await says('111');
+  expect((await visors.linked.readTurn(KEY, first.mark)).messages).toHaveLength(1);
+});
+
 it('links a VM’s chat to its todo here, and starts it even when that fails', async () => {
   const planningSource = { kind: 'todo' as const, id: 'todo-00000000-0000-4000-8000-000000000001' };
   const { visors, linked, sent, vm } = await setup();
@@ -1565,6 +1842,24 @@ it('deletes a project’s VM with its chats, its password and the project’s ch
   expect(await visors.keys()).toEqual([]);
   expect(left).toEqual([PROJECT]);
   expect(await Bun.file(vmPasswordPath(profile, 'devvm-shop')).exists()).toBe(false);
+});
+
+it('lets go of a VM that Visor deletes, and lists one that it makes', async () => {
+  const { visors, vm, stop } = await setup(holdingWork({}));
+  const names = () => visors.linked.vms.last().map(({ name }) => name);
+
+  await visors.linked.vms.load();
+  expect(names()).toContain('shop VM');
+  await begin(visors, start('default'));
+  stop();
+  await visors.deleteVm(PROJECT);
+  await eventually(() => names().length === 0);
+  expect(await visors.linked.vms.isGone(PROJECT)).toBe(true);
+
+  stop();
+  vm.gone = false;
+  await begin(visors, start('default'), OTHER);
+  await eventually(() => names().includes('shop VM'));
 });
 
 it('keeps a VM that holds uncommitted work, also in a worktree beside its copy', async () => {

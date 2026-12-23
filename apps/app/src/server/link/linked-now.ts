@@ -1,5 +1,7 @@
 import { getLogger } from '@logtape/logtape';
 import { LINK_CHANGED_PATH, LINK_NOW_PATH, LinkedItemsSchema } from '@visor/shared/link/link';
+import type { LinkedVm } from '@visor/shared/link/link';
+import { seenFrom, vmHere } from '@visor/shared/link/vm-address';
 
 import { createAwayWatch } from '~/server/cache/away';
 import { createPromiseCache } from '~/server/cache/promises';
@@ -35,6 +37,7 @@ const readShared = (answer: unknown) => {
       items: now.items,
       ...(now.splits ? { splits: now.splits } : {}),
       ...(now.commands === undefined ? {} : { commands: now.commands }),
+      ...(now.vms ? { vms: now.vms } : {}),
       ...(shared?.needs ? { needs: shared.needs } : {}),
       ...(shared?.hiding ? { hiding: shared.hiding } : {}),
       ...(shared?.complete === undefined ? {} : { complete: shared.complete }),
@@ -49,19 +52,42 @@ export const peersOf = ({ config }: LinkState) => (config ? others(config.group,
 export const otherInstance = (state: LinkState, url: string) =>
   peersOf(state).find((item) => item.url === url);
 
+export const vmsOf = (state: LinkState) => [
+  ...state.options.vms().map(vmHere),
+  ...peersOf(state).flatMap((member) =>
+    (state.vms.get(member.url) ?? []).map((vm) => seenFrom(vmHere(vm), member)),
+  ),
+];
+
 const position = (state: LinkState, url: string) =>
   (state.config?.group.members.findIndex((member) => member.url === url) ?? -1) + 1;
 
-const askNow = async (state: LinkState, instance: Instance): Promise<LinkedEntry> => {
+type HeardVms = (url: string, vms: readonly LinkedVm[]) => void;
+
+const askNow = async (
+  state: LinkState,
+  instance: Instance,
+  heardVms: HeardVms,
+): Promise<LinkedEntry> => {
   const options = { timeoutMs: BRIEF_CALL_MS, name: instance.name };
   const answer = await call(state, instance.url, LINK_NOW_PATH, {}, options);
   const shared = readShared(answer);
 
   state.options.heardNow(instance.url, answer);
 
-  return shared
-    ? { instance, ...shared }
-    : { instance, items: [], error: `${instance.name} sent an answer this instance can't read.` };
+  if (!shared) {
+    return {
+      instance,
+      items: [],
+      error: `${instance.name} sent an answer this instance can't read.`,
+    };
+  }
+
+  const { vms = [], ...entry } = shared;
+
+  heardVms(instance.url, vms);
+
+  return { instance, ...entry };
 };
 
 const createWatchers = () => {
@@ -86,7 +112,22 @@ const createWatchers = () => {
   };
 };
 
-const createReading = (state: LinkState) => {
+const createVms = (state: LinkState) => {
+  const watchers = createWatchers();
+
+  return {
+    heardVms: (url: string, vms: readonly LinkedVm[]) => {
+      if (Bun.deepEquals(state.vms.get(url) ?? [], vms)) return;
+
+      state.vms.set(url, vms);
+      watchers.changed();
+    },
+    vmsChanged: watchers.changed,
+    watchVms: watchers.watch,
+  };
+};
+
+const createReading = (state: LinkState, heardVms: HeardVms) => {
   const watchers = createWatchers();
   const heard = new Map<string, string>();
 
@@ -97,7 +138,7 @@ const createReading = (state: LinkState) => {
   });
 
   const ask = async (instance: Instance) => {
-    const entry = await askNow(state, instance);
+    const entry = await askNow(state, instance, heardVms);
     const signature = JSON.stringify(entry);
     const before = heard.get(instance.url);
 
@@ -247,12 +288,18 @@ const createTelling = (state: LinkState) => {
 };
 
 export const createLinkedNow = (state: LinkState) => {
-  const { heardFrom, close: stopReading, ...reading } = createReading(state);
+  const { heardVms, vmsChanged, watchVms } = createVms(state);
+  const { heardFrom, close: stopReading, ...reading } = createReading(state, heardVms);
   const { nowFor, close: stopTelling, ...telling } = createTelling(state);
 
   return {
+    watchVms,
     ...reading,
     ...telling,
+    vmsChanged: () => {
+      vmsChanged();
+      telling.sharedChanged();
+    },
     nowFor: (url: string) => {
       heardFrom(url);
 

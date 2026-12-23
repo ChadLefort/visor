@@ -15,23 +15,28 @@ import type { OwnerProfile } from './owner-profile';
 import { requireVmModel } from './require-model';
 import { createSavedStarts, startingTicket } from './saved-starts';
 import type { SavedStarts, Start } from './saved-starts';
-import { createPoster, requireHeld } from './start-post';
+import { createFollowUps } from './start-follow-ups';
+import type { FollowUps, GuestMessage } from './start-follow-ups';
+import { createMessenger, createPoster, requireHeld } from './start-post';
 import type { LinkPlanning, Poster } from './start-post';
 import { createStartWorktrees } from './start-worktrees';
 import type { StartWorktrees, WorktreeOptions } from './start-worktrees';
+import type { UndeliveredMessages } from './undelivered';
 
 const logger = getLogger(['visor', 'vm-visors']);
 
 type RunOptions = {
   saved: SavedStarts;
   guests: Guests;
+  list: VmChatList;
   worktrees: StartWorktrees;
   postTo: Poster['post'];
+  deliver: FollowUps['deliver'];
   tidy: () => Promise<void>;
 };
 
-const createRuns = ({ saved, guests, worktrees, postTo, tidy }: RunOptions) => {
-  const { starts, loaded, put, forget } = saved;
+const createRuns = ({ saved, guests, list, worktrees, postTo, deliver, tidy }: RunOptions) => {
+  const { starts, loaded, put } = saved;
   const running = new Map<string, Promise<void>>();
 
   const vmFor = async ({ key, chat, vm }: Start) => {
@@ -56,16 +61,20 @@ const createRuns = ({ saved, guests, worktrees, postTo, tidy }: RunOptions) => {
 
     if (!start) return;
 
-    const vm = await vmFor(start);
+    const made = (await list.get(key))?.vm;
+    const vm = made ?? (await vmFor(start));
 
     if (!starts.has(key)) return;
 
-    await guests.to(vm, { wakes: true, makes: !start.chat.sideOf });
+    if (!made) {
+      await guests.to(vm, { wakes: true, makes: !start.chat.sideOf });
 
-    if (!starts.has(key)) return;
+      if (!starts.has(key)) return;
 
-    await postTo(vm, start);
-    await forget(key);
+      await postTo(vm, start);
+    }
+
+    await deliver(key, vm);
   };
 
   const failed = async (key: string, error: unknown) => {
@@ -74,10 +83,12 @@ const createRuns = ({ saved, guests, worktrees, postTo, tidy }: RunOptions) => {
     if (!start || guests.signal.aborted) return;
 
     logger.warning('Couldn’t start {key} in its VM: {error}', { key, error });
-    await put({
-      ...start,
-      error: error instanceof RequestError ? error.message : 'The chat couldn’t start in its VM.',
-    });
+
+    const unanswered = (await list.get(key))
+      ? 'The chat’s VM didn’t answer.'
+      : 'The chat couldn’t start in its VM.';
+
+    await put({ ...start, error: error instanceof RequestError ? error.message : unanswered });
   };
 
   const run = async (key: string) => {
@@ -124,11 +135,62 @@ const createRuns = ({ saved, guests, worktrees, postTo, tidy }: RunOptions) => {
   };
 };
 
+type FollowOptions = Pick<RunOptions, 'saved' | 'list'> &
+  Pick<FollowUps, 'keep'> &
+  Pick<ReturnType<typeof createRuns>, 'running' | 'go'>;
+
+const followWith =
+  ({ saved, list, keep, running, go }: FollowOptions) =>
+  async (message: GuestMessage) => {
+    await saved.loaded;
+
+    const { key } = message;
+    const made = await list.get(key);
+    const error = saved.starts.get(key)?.error;
+
+    if (error && !made) throw new RequestError('unavailable', error);
+
+    if (!(await keep(message))) return false;
+
+    if (error) {
+      await running.get(key);
+      go(key);
+    }
+
+    return true;
+  };
+
+type CarryOnOptions = Pick<RunOptions, 'saved' | 'list' | 'tidy'> & Pick<FollowOptions, 'go'>;
+
+const carryOnWith =
+  ({ saved: { starts, loaded }, list, go, tidy }: CarryOnOptions) =>
+  async () => {
+    await loaded;
+
+    for (const { key, origin, linkedFrom } of starts.values()) {
+      list.expect(key, { origin, linkedFrom });
+    }
+
+    for (const { key, error } of starts.values()) {
+      if (!error || (await list.get(key))) go(key);
+    }
+
+    await tidy();
+  };
+
+const sendKeptWith =
+  ({ saved: { starts }, list, go }: Omit<CarryOnOptions, 'tidy'>) =>
+  async (vm: string) => {
+    for (const { key, error } of starts.values()) {
+      if (error && (await list.get(key))?.vm === vm) go(key);
+    }
+  };
+
 export type VmChatInput = StartingChat & { vm: string };
 
 type StartContext = { owner?: OwnerPrincipal; origin?: ChatOrigin; key?: string } & Pick<
   Start,
-  'run'
+  'run' | 'limits' | 'linkedFrom'
 >;
 
 type Options = WorktreeOptions & {
@@ -136,6 +198,7 @@ type Options = WorktreeOptions & {
   guests: Guests;
   list: VmChatList;
   files: VmFiles;
+  undelivered: UndeliveredMessages;
   ownerProfile: OwnerProfile;
   linkPlanning: LinkPlanning;
   planningText: (source: PlanningSource, owner: OwnerPrincipal) => Promise<string>;
@@ -156,7 +219,7 @@ const startOf = async (
     key,
     chat,
     asides: [...asides, ...planning],
-    ...(said ? { fromOwner: true as const } : {}),
+    ...(typeof said === 'object' ? { said } : said ? { fromOwner: true as const } : {}),
     vm: vm === NEW_VM ? undefined : vm,
     startedAt: new Date().toISOString(),
   };
@@ -177,22 +240,25 @@ export const createVmChatStarts = (options: Options) => {
   const tidy = () =>
     worktrees.clearUnused(async (vm) => startingIn(vm) || (await list.chatsIn(vm)).length > 0);
 
-  const { running, go, finished } = createRuns({ saved, guests, worktrees, postTo, tidy });
+  const followUps = createFollowUps({
+    saved,
+    undelivered: options.undelivered,
+    reach: (vm) => guests.to(vm, { wakes: true }),
+    send: createMessenger(options),
+  });
+
+  const { running, go, finished } = createRuns({
+    ...options,
+    saved,
+    worktrees,
+    postTo,
+    deliver: followUps.deliver,
+    tidy,
+  });
 
   let resumed: Promise<void> = Promise.resolve();
 
-  const carryOn = async () => {
-    await loaded;
-
-    for (const { key, origin } of starts.values()) list.expect(key, origin);
-
-    for (const { key, error } of starts.values()) {
-      if (await list.get(key)) await forget(key);
-      else if (!error) go(key);
-    }
-
-    await tidy();
-  };
+  const carryOn = carryOnWith({ saved, list, go, tidy });
 
   const ticketOf = (start: Start) =>
     startingTicket(start, start.vm ? guests.stateOf(start.vm) : 'making');
@@ -203,12 +269,22 @@ export const createVmChatStarts = (options: Options) => {
       requireHeld(input.vm, input, list);
       requireVmModel(input.agent);
 
-      const start = await startOf(input, context, options.planningText);
+      const start: Start = await startOf(input, context, options.planningText);
 
-      if (!start.run && start.vm && guests.ready(start.vm)) return postTo(start.vm, start);
+      if (!start.run && !start.linkedFrom && start.vm && guests.ready(start.vm)) {
+        return postTo(start.vm, start);
+      }
 
       await loaded;
-      await put(start);
+
+      const made = start.linkedFrom && (await list.get(start.key));
+      const pending = start.linkedFrom && starts.get(start.key);
+
+      if (made) return made;
+
+      if (pending && !pending.error) return ticketOf(pending);
+
+      await put({ ...start, ...(pending ? { followUps: pending.followUps } : {}) });
       go(start.key);
 
       return ticketOf(start);
@@ -231,6 +307,8 @@ export const createVmChatStarts = (options: Options) => {
       await put({ ...start, error: undefined });
       go(key);
     },
+    follow: followWith({ saved, list, keep: followUps.keep, running, go }),
+    sendKept: sendKeptWith({ saved, list, go }),
     finished,
     settled: async (key: string) => {
       await posting.get(key)?.done.catch(() => undefined);

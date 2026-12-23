@@ -146,7 +146,7 @@ private struct CommitsOpened: ViewModifier {
         }
       #endif
 
-      guard let commit = links.commit(url) else { return app.openLink(url) }
+      guard let commit = links.commit(url) else { return app.openLink(url, from: model.instance) }
 
       opened = commit
 

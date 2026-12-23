@@ -29,6 +29,8 @@ type RemoteChatRecord = {
   waiting?: LinkedWaiting;
   pending?: number;
   reported?: true;
+  unheard?: string[];
+  heard?: string[];
 };
 
 const ROUND_MS = 60 * 60_000;
@@ -91,9 +93,7 @@ const showLatestWait = (item: StoredItem, chats: readonly RemoteChatRecord[]) =>
 // The instances whose reports are in once no chat is still pending, and the round they made closed;
 // undefined while one is. A chat silent for longer than a round no longer holds the others back.
 const closeRound = (chats: RemoteChatRecord[], now: number) => {
-  for (const chat of chats) if (chat.pending && now - chat.pending >= ROUND_MS) delete chat.pending;
-
-  if (chats.some((chat) => chat.pending)) return undefined;
+  if (chats.some((chat) => chat.pending && now - chat.pending < ROUND_MS)) return undefined;
 
   const reported = chats.filter((chat) => chat.reported);
 
@@ -102,13 +102,34 @@ const closeRound = (chats: RemoteChatRecord[], now: number) => {
   return [...new Set(reported.map((chat) => chat.name))];
 };
 
+const isCovered = (kept: RemoteChatRecord, heard: string[] | undefined) => {
+  const unheard = kept.unheard ?? [];
+  const last = unheard.findLastIndex((message) => heard?.includes(message));
+  const left = heard ? unheard.slice(last + 1) : [];
+
+  if (heard) kept.heard = [...heard];
+
+  if (left.length) kept.unheard = left;
+  else delete kept.unheard;
+
+  return !left.length;
+};
+
+const awaitAnswer = (kept: RemoteChatRecord, message: string | undefined) => {
+  if (message && (kept.heard?.includes(message) || kept.unheard?.includes(message))) return;
+
+  if (message) kept.unheard = [...(kept.unheard ?? []), message];
+
+  kept.pending = Date.now();
+};
+
 // What a chat's report changes among the conversation's chats: what it waits on, and the round it
 // may close. One started before chats were kept is kept from its first report; the document's own
 // copy is what changes, not the object pushed into it.
 const noteReport = (
   chats: RemoteChatRecord[],
   caller: LinkMember,
-  { chat, waiting, removed }: LinkedReport,
+  { chat, waiting, removed, owed, heard }: LinkedReport,
   now: number,
 ) => {
   const found = chats.find(sameChat(caller.url, chat.key));
@@ -118,17 +139,18 @@ const noteReport = (
   }
 
   const kept = found ?? (removed ? undefined : chats.at(-1));
+  const tells = !removed || owed === true || kept?.pending !== undefined;
 
   if (kept && waiting) kept.waiting = waiting;
   else if (kept) delete kept.waiting;
 
-  if (kept) delete kept.pending;
+  if (kept && isCovered(kept, removed ? undefined : heard)) delete kept.pending;
 
-  if (removed || !kept) return undefined;
+  if (kept && tells) kept.reported = true;
 
-  kept.reported = true;
+  const round = closeRound(chats, now);
 
-  return closeRound(chats, now);
+  return { round, tells: tells || Boolean(round?.length) };
 };
 
 type States = Map<string, LinkedChatState[] | undefined>;
@@ -205,7 +227,12 @@ export const createRemoteChats = (options: RemoteChatsOptions) => {
   return {
     record: async (
       key: string,
-      chat: Pick<RemoteChatRecord, 'url' | 'name' | 'key' | 'summary'>,
+      {
+        message,
+        ...chat
+      }: Pick<RemoteChatRecord, 'url' | 'name' | 'key' | 'summary'> & {
+        message?: string | undefined;
+      },
       continued = false,
     ) => {
       await changeChats(key, (chats) => {
@@ -214,7 +241,7 @@ export const createRemoteChats = (options: RemoteChatsOptions) => {
         if (kept) {
           kept.summary = chat.summary;
 
-          if (continued) kept.pending = Date.now();
+          if (continued) awaitAnswer(kept, message);
         } else chats.push({ ...chat, pending: Date.now() });
       });
     },
@@ -249,8 +276,11 @@ export const createRemoteChats = (options: RemoteChatsOptions) => {
           return [{ ...listed(chat), summary, state }];
         })
         .reverse()
-        .sort((first, second) =>
-          (second.state?.updatedAt ?? '').localeCompare(first.state?.updatedAt ?? ''),
+        .sort(
+          (first, second) =>
+            Number(second.state?.status === 'running') -
+              Number(first.state?.status === 'running') ||
+            (second.state?.updatedAt ?? '').localeCompare(first.state?.updatedAt ?? ''),
         );
     },
   };

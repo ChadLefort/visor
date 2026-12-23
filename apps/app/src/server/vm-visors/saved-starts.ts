@@ -1,15 +1,26 @@
+import { LinkedFromSchema } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { pathInVm } from '@visor/shared/vms/in-vm';
 import * as z from 'zod/mini';
 
 import { chatTitle } from '~/server/chats/actions';
 
-import { GuestChatSchema } from './guest-route';
+import { GuestChatSchema, GuestMessageSchema } from './guest-route';
 import { vmStartsPath } from './paths';
 import { createSavedMap } from './saved';
 
+const said = z.optional(z.object({ id: z.string(), at: z.number() }));
+
+const FollowUpSchema = z.object({
+  ...z.omit(GuestMessageSchema, { key: true, word: true }).shape,
+  said,
+});
+
 const StartSchema = z.object({
-  ...GuestChatSchema.shape,
+  ...z.omit(GuestChatSchema, { word: true }).shape,
+  said,
+  followUps: z.optional(z.array(FollowUpSchema)),
+  linkedFrom: z.optional(LinkedFromSchema),
   owner: z.optional(z.object({ id: z.string(), username: z.string(), name: z.string() })),
   vm: z.optional(z.string()),
   startedAt: z.string(),
@@ -19,7 +30,7 @@ const StartSchema = z.object({
 export type Start = z.infer<typeof StartSchema>;
 
 export const startingTicket = (
-  { key, chat, vm, origin, run, startedAt, error }: Start,
+  { key, chat, vm, origin, linkedFrom, run, startedAt, error }: Start,
   vmState: Ticket['vmState'],
 ): Ticket => ({
   key,
@@ -37,6 +48,7 @@ export const startingTicket = (
   updatedAt: startedAt,
   workspaceRuntime: 'vm',
   ...(origin ? { origin } : {}),
+  ...(linkedFrom ? { linkedFrom } : {}),
   ...(chat.folder ? { repository: pathInVm(chat.folder) } : {}),
   ...(vm ? { vm } : {}),
   ...(error ? { blocker: error } : {}),

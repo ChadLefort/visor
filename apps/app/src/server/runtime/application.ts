@@ -413,7 +413,12 @@ const createStartedChats = (
   });
 
   const linked = createLinkedChatServices(
-    { late, modelState, instancesFor: orchestration.instancesFor },
+    {
+      late,
+      modelState,
+      instancesFor: orchestration.instancesFor,
+      self: async () => ({ ...linkIdentity(await readSettings()), url: '' }),
+    },
     scheduled.startChat,
     readChatTurn,
   );
@@ -987,6 +992,10 @@ type NowParts = {
 };
 
 const nowItemsOf = (core: ApplicationCore, parts: NowParts) => async () => {
+  const { vms } = core.late.vmVisors().linked;
+
+  void vms.load();
+
   const view = parts.view();
   const self = view.linked ? view.members.find((member) => member.url === view.self) : undefined;
 
@@ -1004,6 +1013,7 @@ const nowItemsOf = (core: ApplicationCore, parts: NowParts) => async () => {
     ...needs,
     ...fields,
     commands,
+    ...(vms.last().length ? { vms: [...vms.last()] } : {}),
   };
 };
 
@@ -1086,6 +1096,8 @@ const createInstanceServices = (
       activities: (current) => push.linkedActivities(current),
     }),
     heardNow: (url, answer) => void dismissals.heard(url, answer),
+    vms: () => core.late.vmVisors().linked.vms.last(),
+    loadVms: () => core.late.vmVisors().linked.vms.load(),
     frameChat: (key) =>
       readFrameChat(
         {
@@ -1101,8 +1113,15 @@ const createInstanceServices = (
       owner: core.options.owner,
       onMoved: followMovedEvents(core.crons),
     }),
-    onLinked: core.tools.applyLink,
+    onLinked: (next) => {
+      core.tools.applyLink(next);
+      offerVms();
+    },
   });
+
+  const offerVms = () => core.tools.applyVms(link.view().vms !== undefined);
+
+  link.watchVms(offerVms);
 
   const push = createInstancePush(core, link, dashboard, commits, agentPanes);
 
@@ -1254,11 +1273,12 @@ const vmFor = async (
 };
 
 const forHostOf = (
-  { config, cronRunChats, givenMemory, modelState }: ApplicationCore,
+  { config, cronRunChats, givenMemory, modelState, carryOnLinked }: ApplicationCore,
   startChat: ForHost['startChat'],
 ): ForHost | undefined =>
   givenMemory && {
     startChat,
+    carryOn: carryOnLinked,
     runs: cronRunChats,
     keepModels: async (given) => {
       if (await keepGivenModels(given)) await modelState.reload();
@@ -1279,10 +1299,14 @@ type VmVisorsOptions = {
   projects: ReturnType<typeof projectsOf>;
   usage: ReturnType<typeof createUsageReader>;
   changed: () => void;
+  vmsChanged: () => void;
 };
 
-const vmVisorsOf = ({ core, projects, usage, changed }: VmVisorsOptions) =>
+const vmVisorsOf = ({ core, projects, usage, changed, vmsChanged }: VmVisorsOptions) =>
   createVmVisors({
+    ...(core.options.vms ? { vms: core.options.vms.list } : {}),
+    ...core.options.vmVisors,
+    ...(vmFolder() ? { vms: async () => [] } : {}),
     profile: profilePaths(core.options.config.database).root,
     usage: usage.read,
     ownKeys: () => readBoardKeys(core.harness, core.root),
@@ -1323,6 +1347,7 @@ const vmVisorsOf = ({ core, projects, usage, changed }: VmVisorsOptions) =>
         input,
       ),
     changed,
+    vmsChanged,
   });
 
 const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts>) => {
@@ -1340,6 +1365,7 @@ const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts
     projects,
     usage,
     changed: commits.settle,
+    vmsChanged: () => opened.link?.vmsChanged(),
   });
 
   opened.vmVisors = vmVisors;

@@ -1,6 +1,7 @@
 import { useNavigate } from '@tanstack/react-router';
 import type { startedChat } from '@visor/shared/chats/chats';
 import { startedOn } from '@visor/shared/chats/hand-offs';
+import { machineOf } from '@visor/shared/link/vm-address';
 import { conversationPage, ITEM_PATHS } from '@visor/shared/navigation/web-shell';
 import { InstanceBadge } from '@visor/ui/marks/InstanceBadge';
 import { ArrowRight, MessagesSquare } from 'lucide-react';
@@ -19,17 +20,19 @@ type StartedChatCardProps = { chat: NonNullable<ReturnType<typeof startedChat>> 
 export const StartedChatCard: FC<StartedChatCardProps> = ({ chat }) => {
   const navigate = useNavigate();
   const { instance } = chat;
-  const member = useMentionSources().instances.find((item) => item.url === instance?.url);
+  const { instances } = useMentionSources();
+  const member = instances.find((item) => item.url === instance?.url);
+  const machine = instance && machineOf(instance.url);
   const elsewhere = useOpenOnInstance();
 
   // The address comes out of the tool's answer, which a chat's own title is part of. Only one that
   // is a linked instance's is somewhere to go; anything else stays a card that opens nothing.
-  const unlinked = Boolean(instance) && !member;
+  const unlinked = Boolean(machine) && !instances.some((item) => item.url === machine);
 
   const open = () => {
-    if (instance) {
+    if (instance && machine) {
       void elsewhere.open(instance.name, () =>
-        switchInstance(instance.url, conversationPage('chat', chat.key), instance.name),
+        switchInstance(machine, conversationPage('chat', chat.key), instance.name),
       );
     } else void navigate({ to: ITEM_PATHS.chat, params: { key: chat.key } });
   };

@@ -118,6 +118,12 @@ extension AppModel {
     // Text in the app, like an agent's reply, never pairs: iOS would hand the link back as if opened from outside.
     if PairingLink(url) != nil { return .discarded }
 
+    if url.scheme == nil, let link = DeepLink.fromPath(url.path(percentEncoded: true)) {
+      open(link)
+
+      return .handled
+    }
+
     guard ["http", "https"].contains(url.scheme?.lowercased() ?? ""), client != nil else { return .systemAction }
 
     let navigation = navigation

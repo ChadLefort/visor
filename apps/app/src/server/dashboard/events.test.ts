@@ -434,7 +434,7 @@ const windowOf = async (query: string) => {
       instances: { watch: () => () => {} },
       watch: () => () => {},
     },
-    link: { watchLinked: () => () => {} },
+    link: { watchLinked: () => () => {}, watchVms: () => () => {} },
     chats: {},
     browser: createBrowserActions({
       harness: {} as Harness,
@@ -513,7 +513,7 @@ test('the dashboard stream tells a page what each open shell runs, then each cha
       instances: { watch: () => () => {} },
       watch: () => () => {},
     },
-    link: { watchLinked: () => () => {} },
+    link: { watchLinked: () => () => {}, watchVms: () => () => {} },
     chats: {},
   } as unknown as Application;
 

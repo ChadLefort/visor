@@ -4,12 +4,13 @@ import type { Context } from '@earendil-works/chord/context';
 import { AgentDoc } from '@earendil-works/pi-durable';
 import type { Conversation } from '@earendil-works/pi-durable';
 import type { LinkedFrom, Ticket, TicketState } from '@visor/shared/chats/ticket';
-import { LinkedChatsRequestSchema } from '@visor/shared/link/link';
+import { LINKED_ASKS_KEPT, LinkedChatsRequestSchema } from '@visor/shared/link/link';
 import type {
   LinkedChat,
   LinkedChatRequest,
   LinkedChatState,
   LinkMember,
+  PassedWord,
 } from '@visor/shared/link/link';
 import { modelReference } from '@visor/shared/models/model-options';
 import type { AgentSettings, ModelChoice } from '@visor/shared/models/model-options';
@@ -17,6 +18,7 @@ import { parseRequest, RequestError } from '@visor/shared/responses';
 
 import { configureModel } from '~/server/models/agent-model';
 import { requireItem } from '~/server/workflow/documents';
+import type { StoredItem } from '~/server/workflow/documents';
 import { hearWord, receivedWord } from '~/server/workflow/owners-word';
 
 export const linkedFromOf = (caller: LinkMember, { origin }: LinkedChatRequest): LinkedFrom => ({
@@ -32,26 +34,107 @@ export type LinkedChatsAsk = ReturnType<typeof parseLinkedChatsAsk>;
 const startedBy = (ticket: Pick<Ticket, 'linkedFrom'>, caller: LinkMember, origin: string) =>
   ticket.linkedFrom?.instance.url === caller.url && ticket.linkedFrom.chat.key === origin;
 
+export const requireStartedBy = (
+  ticket: Pick<Ticket, 'linkedFrom'>,
+  caller: LinkMember,
+  origin: string,
+) => {
+  if (!startedBy(ticket, caller, origin)) {
+    throw new RequestError('invalid-request', "That chat wasn't started from this conversation.");
+  }
+};
+
+type LinkedMessage = {
+  key: string;
+  content: string;
+  requestId: string;
+  word?: PassedWord | undefined;
+  model?: ModelChoice | undefined;
+};
+
+type LinkedTicket = Pick<
+  TicketState,
+  'key' | 'summary' | 'status' | 'archivedAt' | 'updatedAt' | 'ended'
+>;
+
 type LinkedFromOptions = {
   conversationFor: (key: string) => Promise<Conversation>;
   tickets: (keys: string[]) => Promise<TicketState[]>;
+  vmTickets: (keys: string[]) => Promise<Ticket[]>;
   settingsFor: (model: ModelChoice) => Promise<AgentSettings>;
   unarchive: (key: string) => Promise<unknown>;
   context: Context;
 };
 
 // One message for each time the asking instance sends it, however often a lost answer retries it.
-const requestIdOf = (caller: LinkMember, { origin, idempotencyKey }: LinkedChatRequest) =>
+export const requestIdOf = (caller: LinkMember, { origin, idempotencyKey }: LinkedChatRequest) =>
   idempotencyKey
     ? `linked-continue:${createHash('sha256')
         .update(JSON.stringify([caller.url, origin.key, idempotencyKey]))
         .digest('hex')}`
     : `linked-continue:${crypto.randomUUID()}`;
 
+const stateOf = (
+  { key, summary, status, archivedAt, updatedAt, ended }: LinkedTicket,
+  model?: string,
+): LinkedChatState => ({
+  key,
+  summary,
+  status,
+  ...(model ? { model } : {}),
+  ...(archivedAt ? { archived: true as const } : {}),
+  updatedAt: ended?.at ?? updatedAt,
+});
+
 export const createLinkedFrom = (options: LinkedFromOptions) => {
   const { conversationFor, context } = options;
 
+  const send = async (
+    { key, content, requestId, word, model: choice }: LinkedMessage,
+    check?: (item: StoredItem) => void,
+  ): Promise<LinkedChat> => {
+    const conversation = await conversationFor(key);
+    const settings = choice ? await options.settingsFor(choice) : undefined;
+
+    const chat = await conversation.commit(async (tx) => {
+      const item = await requireItem(tx, conversation.id);
+
+      check?.(item);
+
+      if (!(await tx.submissionByRequest(conversation.id, requestId))) {
+        await hearWord(tx, item, requestId, word && receivedWord(word));
+      }
+
+      if (!item.linkedAsks?.includes(requestId)) {
+        item.linkedAsks = [...(item.linkedAsks ?? []), requestId].slice(-LINKED_ASKS_KEPT);
+      }
+
+      const { model, thinkingLevel } = await tx.doc(AgentDoc, conversation.id);
+
+      const changed =
+        settings &&
+        (model?.provider !== settings.provider ||
+          model.modelId !== settings.modelId ||
+          thinkingLevel !== settings.thinkingLevel);
+
+      if (changed) {
+        await configureModel(tx, conversation.id, {
+          model: { provider: settings.provider, modelId: settings.modelId },
+          thinkingLevel: settings.thinkingLevel,
+        });
+      }
+
+      return { key: item.key, summary: item.summary, message: requestId };
+    }, context);
+
+    await options.unarchive(chat.key);
+    await conversation.submit({ type: 'input', content, requestId, whenBusy: 'followUp' }, context);
+
+    return chat;
+  };
+
   return {
+    send,
     mark: async (chat: string, from: LinkedFrom) => {
       const conversation = await conversationFor(chat);
 
@@ -59,70 +142,28 @@ export const createLinkedFrom = (options: LinkedFromOptions) => {
         (await requireItem(tx, conversation.id)).linkedFrom = from;
       }, context);
     },
-    carryOn: async (
-      caller: LinkMember,
-      request: LinkedChatRequest & { continue: string },
-    ): Promise<LinkedChat> => {
-      const conversation = await conversationFor(request.continue);
-      const settings = request.model ? await options.settingsFor(request.model) : undefined;
-      const requestId = requestIdOf(caller, request);
-
-      const chat = await conversation.commit(async (tx) => {
-        const item = await requireItem(tx, conversation.id);
-
-        if (!startedBy(item, caller, request.origin.key)) {
-          throw new RequestError(
-            'invalid-request',
-            "That chat wasn't started from this conversation.",
-          );
-        }
-
-        if (!(await tx.submissionByRequest(conversation.id, requestId))) {
-          await hearWord(tx, item, requestId, request.word && receivedWord(request.word));
-        }
-
-        const { model, thinkingLevel } = await tx.doc(AgentDoc, conversation.id);
-
-        const changed =
-          settings &&
-          (model?.provider !== settings.provider ||
-            model.modelId !== settings.modelId ||
-            thinkingLevel !== settings.thinkingLevel);
-
-        if (changed) {
-          await configureModel(tx, conversation.id, {
-            model: { provider: settings.provider, modelId: settings.modelId },
-            thinkingLevel: settings.thinkingLevel,
-          });
-        }
-
-        return { key: item.key, summary: item.summary };
-      }, context);
-
-      await options.unarchive(chat.key);
-      await conversation.submit(
+    carryOn: (caller: LinkMember, request: LinkedChatRequest & { continue: string }) =>
+      send(
         {
-          type: 'input',
+          key: request.continue,
           content: request.prompt,
-          requestId,
-          whenBusy: 'followUp',
+          requestId: requestIdOf(caller, request),
+          word: request.word,
+          model: request.model,
         },
-        context,
-      );
-
-      return chat;
-    },
+        (item) => requireStartedBy(item, caller, request.origin.key),
+      ),
     states: async (
       caller: LinkMember,
       { origin, keys }: LinkedChatsAsk,
     ): Promise<LinkedChatState[]> => {
-      const tickets = (await options.tickets(keys)).filter((ticket) =>
-        startedBy(ticket, caller, origin),
-      );
+      const mine = (ticket: Pick<Ticket, 'linkedFrom'>) => startedBy(ticket, caller, origin);
+      const inVms = (await options.vmTickets(keys)).filter(mine).map((ticket) => stateOf(ticket));
+      const tickets = (await options.tickets(keys)).filter(mine);
 
-      return Promise.all(
-        tickets.map(async ({ key, summary, status, archivedAt, updatedAt }) => {
-          const chat = await conversationFor(key);
+      const here = await Promise.all(
+        tickets.map(async (ticket) => {
+          const chat = await conversationFor(ticket.key);
 
           const model = await chat.commit(async (tx) => {
             const agent = (await tx.doc(AgentDoc, chat.id)).model;
@@ -130,16 +171,11 @@ export const createLinkedFrom = (options: LinkedFromOptions) => {
             return agent && modelReference(agent.provider, agent.modelId);
           }, context);
 
-          return {
-            key,
-            summary,
-            status,
-            ...(model ? { model } : {}),
-            ...(archivedAt ? { archived: true as const } : {}),
-            updatedAt,
-          };
+          return stateOf(ticket, model);
         }),
       );
+
+      return [...here, ...inVms];
     },
   };
 };

@@ -4,6 +4,7 @@ import type { Ticket } from '@visor/shared/chats/ticket';
 import type { Message } from '@visor/shared/chats/transcript';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { LinkMember } from '@visor/shared/link/link';
+import { chatPageAt } from '@visor/shared/link/vm-address';
 import { maskSecrets } from '@visor/shared/secret-text';
 
 import { clip } from '~/server/chats/text';
@@ -30,7 +31,7 @@ const said = (message: Message) =>
 const withoutOpenLink = (text: string, instance: string) => {
   const link = OPEN_LINK.exec(text);
 
-  return link?.[1]?.startsWith(`${instance}/chat/`) ? text.slice(0, link.index) : text;
+  return link?.[1]?.startsWith(chatPageAt(instance, '')) ? text.slice(0, link.index) : text;
 };
 
 const shown = (text: string) => clip(maskSecrets(text).trim(), FRAME_LIMITS.chatText);

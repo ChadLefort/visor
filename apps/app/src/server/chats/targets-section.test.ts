@@ -27,12 +27,14 @@ const render = (
   instances: TargetInstance[] = [{ name: 'MacBook', online: true }],
   asked: (string | undefined)[] = [],
   sourceRepo?: string,
+  vms: string[] = [],
 ) =>
   targetsSection(async (project) => {
     asked.push(project);
 
     return {
       instances,
+      vms,
       models: [...models, { model: 'openai/gpt-6-luna', name: 'GPT-6 Luna', thinkingLevels: [] }],
     };
   }).render(
@@ -57,6 +59,13 @@ test('without a model of its own, the list keeps its order', async () => {
 
   expect(text).not.toContain('This conversation runs on');
   expect(text).not.toContain('gpt-6-luna');
+});
+
+test('the agent sees the VMs it can start a chat in, also with nothing linked', async () => {
+  const text = await render(undefined, [], [], undefined, ['shop VM', 'site VM on Tower']);
+
+  expect(text).toStartWith('VMs, for hand_off\'s instance only: "shop VM"; "site VM on Tower".');
+  expect(text).not.toContain('Linked Visor instances');
 });
 
 test("the agent sees each linked instance's reach, this repository and how busy it is", async () => {

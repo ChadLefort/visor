@@ -1,5 +1,5 @@
-import { isFavorite } from '@visor/shared/browser/new-tab';
 import type { NewTabPage } from '@visor/shared/browser/new-tab';
+import { isFavorite } from '@visor/shared/browser/new-tab-choices';
 import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
 import { copyText } from '@visor/ui/controls/useCopy';
 import { Link, Star } from 'lucide-react';

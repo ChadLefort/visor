@@ -77,8 +77,11 @@ export const instanceHandle = (name: string) =>
 
 // oxlint-disable-next-line visor/comments -- what a VM's own Visor is linked to
 /** The instances a chat can reach. One in a VM reaches none: the VM's own Visor is linked to nothing. */
-export const mentionInstances = (view: LinkView, inVm = false): readonly MentionInstance[] =>
+export const otherInstances = (view: LinkView, inVm = false): readonly MentionInstance[] =>
   view.linked && !inVm ? view.members.filter((member) => member.url !== view.self) : [];
+
+export const mentionInstances = (view: LinkView, inVm = false): readonly MentionInstance[] =>
+  inVm ? [] : [...otherInstances(view), ...(view.vms ?? [])];
 
 export const mentionConversations = (
   chats: readonly RemoteChat[],

@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { isFavorite } from '@visor/shared/browser/new-tab';
+import { isFavorite } from '@visor/shared/browser/new-tab-choices';
 import { IconButton, ToggleIconButton } from '@visor/ui/controls/controls';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import {

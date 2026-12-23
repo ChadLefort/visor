@@ -1,5 +1,5 @@
 import { CHAT_ORIGINS } from '@visor/shared/chats/ticket';
-import type { ChatOrigin } from '@visor/shared/chats/ticket';
+import type { ChatOrigin, LinkedFrom } from '@visor/shared/chats/ticket';
 import type { ProviderUsageSnapshot } from '@visor/shared/models/provider-usage';
 import { inVm } from '@visor/shared/vms/in-vm';
 import { createParser } from 'eventsource-parser';
@@ -36,11 +36,13 @@ const CatalogShapeSchema = z.looseObject({
   workspace: z.looseObject({ path: z.string() }),
 });
 
+export type StartedBy = { origin?: ChatOrigin | undefined; linkedFrom?: LinkedFrom | undefined };
+
 export type VmSide = {
   vm: string;
   project?: string | undefined;
   directory: (path: string) => string | undefined;
-  originOf: (chat: { key: string; origin?: ChatOrigin | undefined }) => ChatOrigin | undefined;
+  startedBy: (chat: { key: string; origin?: ChatOrigin | undefined }) => StartedBy;
   elsewhere: (key: string) => boolean;
 };
 
@@ -63,12 +65,12 @@ type Placed = {
 
 // oxlint-disable-next-line visor/comments -- a VM's answers aren't trusted, so they can't name another VM, project, conversation or instance, or say who started a chat
 export const placedHere = <T extends Placed>(ticket: T, side: VmSide): T => {
-  const { vm, project, directory, originOf, elsewhere } = side;
+  const { vm, project, directory, startedBy, elsewhere } = side;
   const inside = (path: string | undefined) => (path ? directory(path) : undefined);
   const mine = ({ key, instance }: Linked) => !instance && !elsewhere(key);
   const repository = inside(ticket.repository);
   const workspace = inside(ticket.workspace ?? ticket.repository);
-  const origin = originOf(ticket);
+  const { origin, linkedFrom } = startedBy(ticket);
   const placed = { ...ticket, vm, workspaceRuntime: 'vm' as const };
 
   delete placed.origin;
@@ -94,6 +96,7 @@ export const placedHere = <T extends Placed>(ticket: T, side: VmSide): T => {
   return {
     ...placed,
     ...(origin ? { origin } : {}),
+    ...(linkedFrom ? { linkedFrom } : {}),
     ...(repository ? { repository } : {}),
     ...(project ? { repository: project, workspaceMode: 'worktree' as const } : {}),
     ...(workspace ? { workspace: inVm(workspace) } : {}),

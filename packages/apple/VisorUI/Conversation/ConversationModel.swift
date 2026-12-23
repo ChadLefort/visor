@@ -10,6 +10,7 @@ final class ConversationModel {
   let key: String
   let instance: LinkMember?
   private(set) var client: VisorClient?
+  private(set) var link: LinkView?
   private(set) var unreachable: String?
   private(set) var snapshot: ConversationSnapshot?
   private(set) var partial = ""
@@ -142,8 +143,11 @@ final class ConversationModel {
 
     if let instance {
       do {
-        client = try await app.linkedClient(instance)
+        let linked = try await app.linkedClient(instance)
+
+        client = linked
         unreachable = nil
+        Task { link = (try? await linked.link()) ?? link }
       } catch {
         unreachable = LinkedGroup.problem(error, instance: instance)
 

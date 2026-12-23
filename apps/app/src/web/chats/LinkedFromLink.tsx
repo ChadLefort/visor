@@ -1,3 +1,4 @@
+import { useRouter } from '@tanstack/react-router';
 import type { LinkedFrom } from '@visor/shared/chats/ticket';
 import { CornerUpLeft } from 'lucide-react';
 import type { FC } from 'react';
@@ -10,6 +11,13 @@ import { useOpenOnInstance } from '~/web/instances/useOpenOnInstance';
 
 export const LinkedFromLink: FC<{ from: LinkedFrom }> = ({ from: { instance, chat } }) => {
   const { opening, unanswered, open } = useOpenOnInstance();
+  const { history } = useRouter();
+
+  const openOrigin = () => {
+    if (instance.url) {
+      void open(instance.name, () => switchInstance(instance.url, chat.path, instance.name));
+    } else history.push(chat.path);
+  };
 
   return (
     <>
@@ -17,9 +25,7 @@ export const LinkedFromLink: FC<{ from: LinkedFrom }> = ({ from: { instance, cha
         className="ticket-key linked-from"
         aria-label={`Open ${chat.summary} on ${instance.name}, where this chat was started`}
         isDisabled={opening}
-        onPress={() =>
-          void open(instance.name, () => switchInstance(instance.url, chat.path, instance.name))
-        }
+        onPress={openOrigin}
       >
         <CornerUpLeft size={14} aria-hidden="true" />
         from

@@ -1,6 +1,7 @@
 import { needsOwner } from '@visor/shared/chats/ticket';
 import type { RemoteWaiting } from '@visor/shared/chats/ticket';
 import type { Dashboard } from '@visor/shared/home/dashboard';
+import { machineOf } from '@visor/shared/link/vm-address';
 import { isRemote } from '@visor/shared/needs-you/listed-needs';
 import type { AttentionItem } from '@visor/shared/needs-you/listed-needs';
 import { waitingWords } from '@visor/shared/needs-you/needs-you-words';
@@ -51,8 +52,9 @@ export const useOpenAttention = () => {
 
     if (isRemote(item)) {
       void instance.open(remoteInstanceName(item, linked), () => openRemote(item, linked));
-    } else if (waiting) void instance.open(waiting.instance.name, () => openRemoteWaiting(waiting));
-    else select(item.key);
+    } else if (waiting && machineOf(waiting.instance.url)) {
+      void instance.open(waiting.instance.name, () => openRemoteWaiting(waiting));
+    } else select(waiting?.chat.key ?? item.key);
   };
 
   return { ...instance, open };

@@ -52,7 +52,7 @@
       PaneStore.shared.toggleTools(of: session)
       try await rest(1)
 
-      let divider = try await paneMotion("divider-row").report
+      let divider = try await dragDivider().report
 
       for cycle in 0..<Self.cycles {
         let tab = session.add(reach, url: page)

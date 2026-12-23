@@ -173,7 +173,7 @@
 
     private static func panes(_ script: BenchScript) -> [BenchStep] {
       [
-        BenchStep("pane divider drag", .init(hitch: 200)) { try await script.paneMotion("divider-row") },
+        BenchStep("pane divider drag", .init(hitch: 200)) { try await script.dragDivider() },
         BenchStep("maximize restore", .settling(hitch: 200)) { try await script.paneMotion("maximize-restore") },
         BenchStep("pane drag to dock", .init(hitch: 200)) { try await script.paneMotion("header-drag") },
         BenchStep("pane focus", .settling(hitch: 200, time: 200)) { try await script.focusPanes() },
@@ -247,7 +247,7 @@
             return await script.scroll(list, for: 3, speed: -BenchScript.fast)
           }),
         BenchStep("busy typing", .init(time: 150, answers: true), live { try await script.typeInBusyComposer() }),
-        BenchStep("busy divider drag", .init(hitch: 950), live { try await script.paneMotion("divider-row") }),
+        BenchStep("busy divider drag", .init(hitch: 950), live { try await script.dragDivider() }),
         BenchStep("busy maximize restore", .settling(), live { try await script.paneMotion("maximize-restore") }),
         BenchStep("busy tab switch", .settling(hitch: 900, time: 400), live { try await script.switchBusyTabs() }),
         BenchStep("busy drag to dock", .init(), live { try await script.paneMotion("header-drag") }),

@@ -8,29 +8,35 @@ import { readTranscript } from '~/server/runtime/snapshot/snapshot';
 import type { Engine } from '~/server/workflow/engine';
 import { backgroundAgentTasks } from '~/server/workflow/subagents/documents';
 
+import type { ChatTurn } from './turn';
+
 const context = BACKGROUND_CONTEXT;
 
 type ChatAccess = { engine: () => Pick<Engine, 'conversationFor'>; harness: () => Harness };
 
 // What a Discord reply waits on: whether the chat is still working, and its latest messages. The
 // owner's shell commands are neither the agent's turns nor the owner answering it.
-export const createChatTurnReader = (late: ChatAccess) => async (chat: string) => {
-  const conversation = await late.engine().conversationFor(chat);
+export const createChatTurnReader =
+  (late: ChatAccess) =>
+  async (chat: string): Promise<ChatTurn> => {
+    const conversation = await late.engine().conversationFor(chat);
 
-  return late.harness().commit(async (tx) => {
-    const { status, failure } = await readTicketState(tx, conversation.id);
-    const waits = await readOwnerWait(tx, conversation.id);
+    return late.harness().commit(async (tx) => {
+      const { status, failure, heard = [], asks = [] } = await readTicketState(tx, conversation.id);
+      const waits = await readOwnerWait(tx, conversation.id);
 
-    return {
-      status,
-      messages: (await readTranscript(tx, conversation.id)).messages.filter(
-        (message) => !message.shell,
-      ),
-      ...(failure ? { failed: true as const } : {}),
-      ...(waits ? { waits } : {}),
-    };
-  }, context);
-};
+      return {
+        status,
+        heard,
+        asks,
+        messages: (await readTranscript(tx, conversation.id)).messages.filter(
+          (message) => !message.shell,
+        ),
+        ...(failure ? { failed: true as const } : {}),
+        ...(waits ? { waits } : {}),
+      };
+    }, context);
+  };
 
 export type ChatTurnReader = ReturnType<typeof createChatTurnReader>;
 

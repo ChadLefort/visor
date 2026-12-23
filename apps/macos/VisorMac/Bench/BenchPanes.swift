@@ -25,6 +25,34 @@
       return sample
     }
 
+    func dragDivider() async throws -> BenchSample {
+      try await splitOnce()
+      try await grabDividers()
+
+      guard let canvas = PaneStore.shared.canvas, let divider = canvas.dividers.first(where: { $0.axis == .row }) else {
+        throw BenchFailure("No divider stands between two panes.")
+      }
+
+      let start = canvas.convert(CGPoint(x: divider.frame.midX, y: divider.frame.midY), to: nil)
+      let reach = min((divider.end - divider.start) * 0.24, 280)
+      let route = [0, 1, 0, -1, 0, 1, 0, -1, 0].map { CGPoint(x: start.x + $0 * reach, y: start.y) }
+
+      return await drag(along: route, for: 1.8)
+    }
+
+    func grabDividers() async throws {
+      try await frames.until("A divider between the panes can't be grabbed.", within: 5) { [window] in
+        guard let canvas = PaneStore.shared.canvas, let root = window.contentView?.superview else { return false }
+
+        return !canvas.bars.isEmpty
+          && canvas.bars.allSatisfy { bar in
+            let frame = canvas.convert(bar.divider.frame, to: nil)
+
+            return root.hitTest(CGPoint(x: frame.midX, y: frame.midY)) === bar
+          }
+      }
+    }
+
     func focusPanes() async throws -> BenchSample {
       try await splitOnce()
 

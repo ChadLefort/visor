@@ -1,6 +1,9 @@
 import { NewChatSchema } from '@visor/shared/chats/chats';
+import { MAX_MESSAGE_LENGTH } from '@visor/shared/chats/messages';
 import { CHAT_ORIGINS } from '@visor/shared/chats/ticket';
 import { MAX_IMAGE_BODY_BYTES } from '@visor/shared/images/attachments';
+import { PassedWordSchema } from '@visor/shared/link/link';
+import { ModelChoiceSchema } from '@visor/shared/models/model-options';
 import { isTaskKey } from '@visor/shared/tasks/local-tasks';
 import { Hono } from 'hono';
 import * as z from 'zod/mini';
@@ -8,14 +11,18 @@ import * as z from 'zod/mini';
 import { jsonBody } from '~/lib/http/middleware.server';
 import type { ApiEnv } from '~/lib/http/middleware.server';
 import type { ChatStarter } from '~/server/chats/actions';
+import type { LinkedFromService } from '~/server/chats/linked-from';
 import type { CronRunChats } from '~/server/crons/run-chats';
 import { GivenDefinitionsSchema } from '~/server/instructions/given-definitions';
 import type { GivenDefinitions } from '~/server/instructions/given-definitions';
 import { GivenMemoriesSchema } from '~/server/memory/given';
 import type { GivenMemoryStore } from '~/server/memory/given';
 import { GivenModelsSchema } from '~/server/models/given-models';
+import { receivedWord } from '~/server/workflow/owners-word';
 
 export const GUEST_CHATS_PATH = '/api/vm/chats';
+
+export const GUEST_MESSAGES_PATH = '/api/vm/messages';
 
 export const GUEST_MODELS_PATH = '/api/vm/models';
 
@@ -44,8 +51,20 @@ export const GuestChatSchema = z.object({
   chat: NewChatSchema,
   asides: z.optional(z.array(z.string())),
   fromOwner: z.optional(z.literal(true)),
+  word: z.optional(PassedWordSchema),
   origin: z.optional(z.enum(CHAT_ORIGINS)),
+  limits: z.optional(
+    z.object({ guarded: z.optional(z.literal(true)), sandboxed: z.optional(z.literal(true)) }),
+  ),
   run: z.optional(z.object({ ...RUN_TEXT, title: z.string() })),
+});
+
+export const GuestMessageSchema = z.object({
+  key: KeySchema,
+  content: z.string().check(z.minLength(1), z.maxLength(MAX_MESSAGE_LENGTH)),
+  requestId: z.string().check(z.minLength(1), z.maxLength(300)),
+  word: z.optional(PassedWordSchema),
+  model: z.optional(ModelChoiceSchema),
 });
 
 const GuestRunSchema = z.object({
@@ -57,6 +76,7 @@ const GuestRunSchema = z.object({
 
 export type ForHost = {
   startChat: ChatStarter;
+  carryOn: LinkedFromService['send'];
   runs: CronRunChats;
   keepModels: (given: z.infer<typeof GivenModelsSchema>) => Promise<void>;
   keepSubagents: (given: GivenDefinitions) => Promise<void>;
@@ -66,6 +86,7 @@ export type ForHost = {
 
 export const createGuestRoutes = ({
   startChat,
+  carryOn,
   runs,
   keepModels,
   keepSubagents,
@@ -94,7 +115,7 @@ export const createGuestRoutes = ({
       return c.json({ ok: true });
     })
     .post('/vm/chats', jsonBody(GuestChatSchema, { limit: MAX_IMAGE_BODY_BYTES }), async (c) => {
-      const { key, chat, asides = [], fromOwner, origin, run } = c.req.valid('json');
+      const { key, chat, asides = [], fromOwner, word, origin, limits, run } = c.req.valid('json');
       const { owner } = c.var.session;
 
       if (run) {
@@ -103,9 +124,15 @@ export const createGuestRoutes = ({
         return c.json(await runs.start({ chat: key, asides, project, agent, ...run }, owner), 201);
       }
 
-      const input = { ...chat, asides, ...(fromOwner ? { said: 'owner' as const } : {}) };
+      const said = word ? receivedWord(word) : fromOwner && ('owner' as const);
+      const input = { ...chat, asides, ...(said ? { said } : {}) };
 
-      return c.json(await startChat(input, owner, origin, {}, key), 201);
+      return c.json(await startChat(input, owner, origin, limits, key), 201);
+    })
+    .post('/vm/messages', jsonBody(GuestMessageSchema), async (c) => {
+      await carryOn(c.req.valid('json'));
+
+      return c.json({ sent: true });
     })
     .post('/vm/runs', jsonBody(GuestRunSchema, { limit: MAX_IMAGE_BODY_BYTES }), async (c) => {
       await runs.send(c.req.valid('json'));

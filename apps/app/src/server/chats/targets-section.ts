@@ -12,6 +12,7 @@ export type TargetInstance = Pick<RunInstance, 'name' | 'online'> &
 
 export type Targets = (project: string | undefined) => Promise<{
   instances: TargetInstance[];
+  vms: string[];
   models: { model: string; name: string; thinkingLevels: ThinkingLevel[] }[];
 }>;
 
@@ -56,7 +57,7 @@ const instanceWords = (instance: TargetInstance) => {
 export const targetsSection = (targets: Targets) =>
   section('targets', async ({ agent, read, conversationId }, context) => {
     const { item } = await readOwnedItem(read, conversationId, context);
-    const { instances, models } = await targets(item?.sourceRepo);
+    const { instances, vms, models } = await targets(item?.sourceRepo);
     const own = agent.model && modelReference(agent.model.provider, agent.model.modelId);
 
     // The conversation's own model first, so the cap never hides it.
@@ -67,6 +68,8 @@ export const targetsSection = (targets: Targets) =>
     const lines = [
       instances.length &&
         `Linked Visor instances, for hand_off's and run's instance: ${capped(instances.map(instanceWords))}.`,
+      vms.length &&
+        `VMs, for hand_off's instance only: ${capped(vms.map((name) => `"${name}"`))}. A chat there works on that VM's project and runs only Claude Code's models.`,
       listed.length && own && `This conversation runs on ${own}.`,
       listed.length &&
         `Models for hand_off's model, as provider/model and its thinking levels: ${capped(listed.map(({ model, name, thinkingLevels }) => `${model} ${name} [${thinkingLevels.join(', ')}]`))}.`,

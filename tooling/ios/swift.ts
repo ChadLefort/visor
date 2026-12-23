@@ -2,7 +2,7 @@
 // Skips on machines without Xcode so `bun run check` still passes there.
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, relative } from 'node:path';
+import { basename, join, relative } from 'node:path';
 
 import { skippedLine } from '@visor/shared/build/skipped';
 
@@ -128,43 +128,38 @@ const showBuildFailure = (log: string, what: string) => {
 };
 
 // Fresh scratch build produces verbose compiler arguments required by SwiftLint's analyzer.
-const testPackage = async (path: string) => {
-  const scratch = mkdtempSync(join(tmpdir(), 'visor-swift-'));
+const testPackage = async (path: string, scratch: string): Promise<AnalyzedModule | undefined> => {
   const build = ['--package-path', path, '--scratch-path', `${scratch}/build`];
+  const built = xcrun(['swift', 'build', '--build-tests', '-v', ...build]);
+  const output = `${built.stdout.toString()}\n${built.stderr.toString()}`;
 
-  try {
-    const built = xcrun(['swift', 'build', '--build-tests', '-v', ...build]);
-    const log = `${built.stdout.toString()}\n${built.stderr.toString()}`;
+  if (built.exitCode !== 0) {
+    showBuildFailure(output, path);
 
-    if (built.exitCode !== 0) {
-      showBuildFailure(log, path);
-
-      return built.exitCode ?? 1;
-    }
-
-    const warnings = appWarnings(log);
-
-    if (warnings.length) {
-      console.log(warnings.join('\n'));
-      console.log(`${path} built with warnings, which count as errors.`);
-
-      return 1;
-    }
-
-    await Bun.write(`${scratch}/build.log`, log);
-
-    // The manifest builds nothing into the package, so the analyzer can't read it.
-    const files = (await swiftFiles([path]))
-      .filter((file) => !file.endsWith('/Package.swift'))
-      .map((file) => join(ROOT, file));
-
-    return (
-      run(['xcrun', 'swift', 'test', '--skip-build', ...build]) ||
-      (await analyzeSwift([{ files, log: `${scratch}/build.log` }]))
-    );
-  } finally {
-    rmSync(scratch, { recursive: true, force: true });
+    return undefined;
   }
+
+  const warnings = appWarnings(output);
+
+  if (warnings.length) {
+    console.log(warnings.join('\n'));
+    console.log(`${path} built with warnings, which count as errors.`);
+
+    return undefined;
+  }
+
+  const log = `${scratch}/build.log`;
+
+  await Bun.write(log, output);
+
+  if (run(['xcrun', 'swift', 'test', '--skip-build', ...build]) !== 0) return undefined;
+
+  // The manifest builds nothing into the package, so the analyzer can't read it.
+  const files = (await swiftFiles([path]))
+    .filter((file) => !file.endsWith('/Package.swift'))
+    .map((file) => join(ROOT, file));
+
+  return { files, log };
 };
 
 const PACKAGES = [VISORKIT, GHOSTTY, WHISPER];
@@ -185,18 +180,9 @@ const SCHEMES = ['Visor', 'VisorSnapshots', 'VisorTests'];
 
 // oxlint-disable-next-line visor/comments -- why the app's steps spawn asynchronously
 // A signal's handler waits for a synchronous spawn to end, minutes for a build, so the app's steps run
-// asynchronously and the handler can stop the one running.
-let appStep: ReturnType<typeof Bun.spawn> | undefined;
-
-const buildApp = async (args: string[]) => {
-  const built = Bun.spawn(args, {
-    cwd: ROOT,
-    env,
-    stdout: 'pipe',
-    stderr: 'pipe',
-  });
-
-  appStep = built;
+// asynchronously and the handler can stop the ones running.
+const buildApp = async (args: string[], signal: AbortSignal) => {
+  const built = Bun.spawn(args, { cwd: ROOT, env, signal, stdout: 'pipe', stderr: 'pipe' });
 
   const [stdout, stderr, exitCode] = await Promise.all([
     new Response(built.stdout).text(),
@@ -207,42 +193,22 @@ const buildApp = async (args: string[]) => {
   return { exitCode, log: `${stdout}\n${stderr}` };
 };
 
-const testBuiltApp = (device: string, derived: string) => {
-  appStep = Bun.spawn(
+const testBuiltApp = (device: string, derived: string, signal: AbortSignal) =>
+  Bun.spawn(
     [
       ...xcodebuild('test-without-building', 'VisorTests', `id=${device}`, derived),
       '-parallel-testing-enabled',
       'NO',
     ],
-    { cwd: ROOT, env, stdout: 'inherit', stderr: 'inherit' },
-  );
-
-  return appStep.exited;
-};
+    { cwd: ROOT, env, signal, stdout: 'inherit', stderr: 'inherit' },
+  ).exited;
 
 // Checks warnings explicitly since swiftc lets some concurrency warnings through warnings-as-errors.
-const testApp = async () => {
-  const runtime = requirePinnedRuntime("The app's tests run");
-  const scratch = mkdtempSync(join(tmpdir(), 'visor-ios-'));
-
-  const stop = () => {
-    appStep?.kill();
-    rmSync(scratch, { recursive: true, force: true });
-  };
-
-  try {
-    return await withSimulators(
-      [`Visor tests ${process.pid}`],
-      runtime.identifier,
-      ([device]) => testOnSimulator(device, scratch),
-      stop,
-    );
-  } finally {
-    stop();
-  }
-};
-
-const testOnSimulator = async (device: string, scratch: string) => {
+const testApp = async (
+  device: string,
+  scratch: string,
+  signal: AbortSignal,
+): Promise<AnalyzedModule[] | undefined> => {
   const derived = `${scratch}/derived`;
   let log = '';
 
@@ -258,14 +224,14 @@ const testOnSimulator = async (device: string, scratch: string) => {
   ];
 
   for (const { scheme, args } of builds) {
-    const built = await buildApp(args);
+    const built = await buildApp(args, signal);
 
     log += built.log;
 
     if (built.exitCode !== 0) {
       showBuildFailure(built.log, `The ${scheme} scheme`);
 
-      return built.exitCode;
+      return undefined;
     }
   }
 
@@ -275,7 +241,7 @@ const testOnSimulator = async (device: string, scratch: string) => {
     console.log(warnings.join('\n'));
     console.log('The app built with warnings, which count as errors.');
 
-    return 1;
+    return undefined;
   }
 
   const modules = await appModules(log, scratch);
@@ -289,16 +255,12 @@ const testOnSimulator = async (device: string, scratch: string) => {
     console.log(unbuilt.map((file) => relative(ROOT, file)).join('\n'));
     console.log("These files aren't in any target the build logged, so nothing checks them.");
 
-    return 1;
+    return undefined;
   }
-
-  const analyzed = await analyzeSwift(modules);
-
-  if (analyzed !== 0) return analyzed;
 
   bootFully(device);
 
-  return testBuiltApp(device, derived);
+  return (await testBuiltApp(device, derived, signal)) === 0 ? modules : undefined;
 };
 
 const appModules = async (log: string, scratch: string) => {
@@ -330,12 +292,50 @@ const appModules = async (log: string, scratch: string) => {
   return modules;
 };
 
+const testPackages = async (scratch: string) => {
+  const modules: AnalyzedModule[] = [];
+
+  for (const path of PACKAGES) {
+    if (path === GHOSTTY) await linkGhostty();
+
+    const module = await testPackage(path, `${scratch}/${basename(path)}`);
+
+    if (!module) return undefined;
+
+    modules.push(module);
+  }
+
+  return modules;
+};
+
 const test = async () => {
-  const kit = await testPackage(VISORKIT);
+  const runtime = requirePinnedRuntime("The app's tests run");
+  const scratch = mkdtempSync(join(tmpdir(), 'visor-swift-'));
+  const stopping = new AbortController();
 
-  await linkGhostty();
+  const stop = () => {
+    stopping.abort();
+    rmSync(scratch, { recursive: true, force: true });
+  };
 
-  return kit || (await testPackage(GHOSTTY)) || (await testPackage(WHISPER)) || (await testApp());
+  try {
+    const packages = await testPackages(scratch);
+
+    if (!packages) return 1;
+
+    return await withSimulators(
+      [`Visor tests ${process.pid}`],
+      runtime.identifier,
+      async ([device]) => {
+        const app = await testApp(device, scratch, stopping.signal);
+
+        return app ? analyzeSwift([...packages, ...app], stopping.signal) : 1;
+      },
+      stop,
+    );
+  } finally {
+    stop();
+  }
 };
 
 const [command, mode] = process.argv.slice(2);

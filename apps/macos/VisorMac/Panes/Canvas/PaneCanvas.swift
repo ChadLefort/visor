@@ -89,10 +89,6 @@ final class PaneCanvasView: NSView {
 
   var dividers: [PaneDivider] { bars.map(\.divider) }
 
-  #if DEBUG
-    var dividerViews: [PaneDividerView] { bars }
-  #endif
-
   var holdsKeys: Bool {
     guard let responder = window?.firstResponder as? NSView else { return false }
 

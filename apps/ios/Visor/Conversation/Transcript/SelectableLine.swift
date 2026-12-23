@@ -6,6 +6,7 @@ import UIKit
 struct SelectableLine: UIViewRepresentable {
   let spec: SelectableSpec
   let comment: ReplyComment?
+  // swiftlint:disable:next unused_declaration - the shared MarkdownText gives it to each app's line, and the Mac's reads it
   let hugs: Bool
   @Environment(\.openURL) private var openURL
   @Environment(\.replyListen) private var listen
