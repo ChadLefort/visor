@@ -300,6 +300,9 @@ final class ConversationModel {
 
     if let next = update.replies {
       replies = next
+
+      for (key, typing) in typings where key != next.newest { typing.finish() }
+
       let nextStored = Set(next.stored.keys)
 
       if liveStoredReplyIDs != nextStored { liveStoredReplyIDs = nextStored }
@@ -387,6 +390,8 @@ final class ConversationModel {
     if let typing = typings[reply.key] { return typing }
 
     let typing = ReplyTyping(fresh: reply.fresh)
+
+    if reply.key != replies?.newest { typing.finish() }
 
     typings[reply.key] = typing
 

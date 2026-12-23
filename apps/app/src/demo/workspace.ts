@@ -6,6 +6,8 @@ import type { RepositoryProvider } from '~/server/repositories/repositories';
 import type { Application } from '~/server/runtime/application';
 import type { ManagedCli } from '~/server/workspaces/managed-cli';
 
+import { LOOK_FILES, LOOK_HEAD } from './chamber-site/look';
+
 export const CHAMBERS_MOCKUP = join(import.meta.dir, 'assets/chambers-mobile.png');
 
 export const shareChamberMockup = async (conversations: Application['conversations']) =>
@@ -54,6 +56,7 @@ const FILES: Record<string, string> = {
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Chamber status · Test Chambers</title>
+    ${LOOK_HEAD}
     <link rel="stylesheet" href="/styles/site.css" />
   </head>
   <body>
@@ -67,7 +70,7 @@ const FILES: Record<string, string> = {
     </header>
     <main>
       <h1>Chamber status</h1>
-      <p class="lede">19 chambers · 6 in test · 1 cake missing</p>
+      <p class="lede">6 chambers · 1 in test</p>
       <section class="chamber-grid" aria-label="Chambers">
         <article class="chamber chamber-ready">
           <h2>Chamber 01</h2>
@@ -87,7 +90,17 @@ const FILES: Record<string, string> = {
         <article class="chamber chamber-missing">
           <h2>Chamber 09</h2>
           <p class="state">Cake missing</p>
-          <p>Decommissioned, pending the cake inquiry</p>
+          <p>Closed until it’s found</p>
+        </article>
+        <article class="chamber chamber-ready">
+          <h2>Chamber 11</h2>
+          <p class="state">Ready</p>
+          <p>Light bridge repaired</p>
+        </article>
+        <article class="chamber chamber-ready">
+          <h2>Chamber 12</h2>
+          <p class="state">Ready</p>
+          <p>Cubes restocked</p>
         </article>
       </section>
     </main>
@@ -95,55 +108,21 @@ const FILES: Record<string, string> = {
   </body>
 </html>
 `,
+  ...LOOK_FILES,
   'styles/site.css': `:root {
-  --gap: 24px;
-  --card: #ffffff;
-  --ink: #1c2230;
-  --brand: #2f6fde;
-  --alert: #d1242f;
-}
-
-body {
-  margin: 0;
-  color: var(--ink);
-  font: 16px/1.5 system-ui, sans-serif;
-}
-
-.site-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 16px 24px;
-  border-bottom: 1px solid #d9dee8;
-}
-
-.site-header a {
-  color: var(--brand);
-  text-decoration: none;
-}
-
-.site-header .logo {
-  color: var(--ink);
-  font-weight: 700;
-}
-
-.site-header nav {
-  display: flex;
-  gap: 16px;
+  --gap: 16px;
+  --brand: var(--blue);
+  --alert: var(--red);
 }
 
 main {
   max-width: 1480px;
   margin: 0 auto;
-  padding: 48px 24px;
+  padding: 40px 24px;
 }
 
 h1 {
   margin: 0;
-}
-
-.lede {
-  color: #5b6475;
 }
 
 .chamber-grid {
@@ -153,22 +132,7 @@ h1 {
 
 .chamber {
   width: 340px;
-  padding: 24px;
-  border: 1px solid #d9dee8;
-  border-radius: 12px;
-  background: var(--card);
-}
-
-.chamber h2 {
-  margin: 0 0 4px;
-}
-
-.chamber p {
-  margin: 0;
-}
-
-.state {
-  font-weight: 600;
+  padding: 16px;
 }
 
 .chamber-testing {
@@ -177,12 +141,17 @@ h1 {
 
 .chamber-missing {
   border-color: var(--alert);
-  color: var(--alert);
+}
+
+.site-footer {
+  padding: 24px;
+  color: var(--muted);
+  font-size: 13px;
 }
 
 @media (max-width: 960px) {
   main {
-    padding: 32px 16px;
+    padding: 20px 16px;
   }
 }
 `,

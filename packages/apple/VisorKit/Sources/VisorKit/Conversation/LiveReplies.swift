@@ -16,12 +16,19 @@ public struct LiveReplies: Equatable, Sendable {
   private var known: Set<String>
   public private(set) var stored: [String: LiveReply] = [:]
   public private(set) var partial: LiveReply?
+  public private(set) var newest: String?
   private var count = 1
 
   public init(opening messages: [Message], partial: String) {
     first = messages.first?.id
     known = Set(messages.filter(Self.isReply).map(\.id))
-    if !partial.isEmpty { self.partial = LiveReply(key: "reply-0", fresh: false) }
+
+    if !partial.isEmpty {
+      let reply = LiveReply(key: "reply-0", fresh: false)
+
+      self.partial = reply
+      newest = reply.key
+    }
   }
 
   private static func isReply(_ message: Message) -> Bool {
@@ -42,12 +49,16 @@ public struct LiveReplies: Equatable, Sendable {
 
       next.stored[latest.id] = reply
       next.partial = nil
+      next.newest = reply.key
     }
 
     if text.isEmpty {
       next.partial = nil
     } else if next.partial == nil {
-      next.partial = next.fresh()
+      let reply = next.fresh()
+
+      next.partial = reply
+      next.newest = reply.key
     }
 
     return next

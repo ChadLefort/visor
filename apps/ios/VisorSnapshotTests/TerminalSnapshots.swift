@@ -96,6 +96,15 @@ extension Snapshots {
       named: "chat-approval", screen: false)
   }
 
+  @Test func chatProblem() throws {
+    try assertLook(
+      TerminalChatProblem(
+        text: "What you typed didn't arrive: The agent is asking something in its terminal. Answer that first."
+      ) {}
+      .padding(.vertical, 16),
+      named: "chat-problem", screen: false)
+  }
+
   @Test func terminalComposer() throws {
     let (app, host) = try terminal()
     defer { host.stop() }

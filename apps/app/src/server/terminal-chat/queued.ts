@@ -120,8 +120,10 @@ const bridge = (pane: QueuedPane, prompt: TerminalChatQueued) => {
   pane.prompts = [...pane.prompts, prompt];
   changed(pane);
 
+  const taken = () => !pane.prompts.includes(prompt);
+
   const withdraw = () => {
-    if (!pane.prompts.includes(prompt)) return;
+    if (taken()) return;
 
     pane.prompts = pane.prompts.filter((other) => other !== prompt);
     changed(pane);
@@ -131,7 +133,7 @@ const bridge = (pane: QueuedPane, prompt: TerminalChatQueued) => {
     if (pane.logged) setTimeout(withdraw, LOGGED_WITHIN_MS).unref();
   };
 
-  return { typed, withdraw };
+  return { typed, withdraw, taken };
 };
 
 const meetSession = (
@@ -212,7 +214,7 @@ export const createQueuedPrompts = () => {
     const pane = panes.get(paneKey);
 
     if (pane?.sessionId === undefined || (pane.logged && COMMAND.test(message.text))) {
-      return { typed: () => {}, withdraw: () => {} };
+      return { typed: () => {}, withdraw: () => {}, taken: () => false };
     }
 
     sent += 1;

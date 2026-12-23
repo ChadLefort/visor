@@ -318,6 +318,19 @@ test("shows what the agent's log says waits, and a message as on its way until t
   expect(shown(logged(['Check the build', 'From the terminal', 'Also deploy']))).toEqual([]);
 });
 
+test("knows a message is taken once the agent's log has it", () => {
+  const { queued, shown } = watchedLog();
+
+  shown(logged(['Check the build']));
+
+  const sending = queued.queue(pane, { text: 'Also deploy', images: 0 });
+
+  expect(sending.taken()).toBe(false);
+
+  shown(logged(['Check the build', 'Also deploy'], ['Also deploy']));
+  expect(sending.taken()).toBe(true);
+});
+
 test('offers send now only for what the log says waits, not a message on its way or handed back', () => {
   const { queued, shown } = watchedLog();
 

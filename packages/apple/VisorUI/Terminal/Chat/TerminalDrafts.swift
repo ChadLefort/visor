@@ -69,6 +69,8 @@ final class TerminalDraftState {
     let message = text
     let pending = attachments
 
+    text = ""
+    DraftStore.shared.set("", for: key)
     sending = true
     uploading = Set(pending.map(\.id))
 
@@ -82,15 +84,20 @@ final class TerminalDraftState {
         text: message, attachments: pending, to: session, through: client, app: app,
         onUploaded: { uploading.remove($0) })
 
-      guard sent else { return }
+      guard sent else { return putBack(message, for: key) }
 
-      TerminalAttachmentStore.shared.clear(sent: message, attachments: Set(pending.map(\.id)), for: key)
+      TerminalAttachmentStore.shared.remove(Set(pending.map(\.id)), for: key)
 
-      if loadedKey == key {
-        text = DraftStore.shared.draft(for: key)
-        attachments = TerminalAttachmentStore.shared.attachments(for: key)
-      }
+      if loadedKey == key { attachments = TerminalAttachmentStore.shared.attachments(for: key) }
     }
+  }
+
+  private func putBack(_ message: String, for key: String) {
+    let draft = [message, DraftStore.shared.draft(for: key)].filter { !$0.isEmpty }.joined(separator: "\n\n")
+
+    DraftStore.shared.set(draft, for: key)
+
+    if loadedKey == key { text = draft }
   }
 }
 
@@ -129,8 +136,7 @@ final class TerminalAttachmentStore {
     set(attachments(for: key) + additions, for: key)
   }
 
-  func clear(sent message: String, attachments sent: Set<UUID>, for key: String) {
-    DraftStore.shared.set(DraftText.remaining(after: message, in: DraftStore.shared.draft(for: key)), for: key)
+  func remove(_ sent: Set<UUID>, for key: String) {
     set(attachments(for: key).filter { !sent.contains($0.id) }, for: key)
   }
 }

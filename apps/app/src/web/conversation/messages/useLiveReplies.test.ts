@@ -4,7 +4,7 @@ import { expect, it } from 'bun:test';
 import { renderHook } from '@testing-library/react';
 import type { Message } from '@visor/shared/chats/transcript';
 
-import { useLiveReplies } from './useLiveReplies';
+import { typingReply, useLiveReplies } from './useLiveReplies';
 
 const ask: Message = { id: 'ask', role: 'user', text: 'Is the cake real?' };
 const answer: Message = { id: 'answer', role: 'assistant', text: 'The cake is a lie.' };
@@ -67,6 +67,22 @@ it('gives the next stream a key of its own once one has landed in the same updat
 
   expect(result.current.stored.get('answer')?.key).toBe('reply-1');
   expect(result.current.partial).toEqual({ key: 'reply-2', fresh: true });
+});
+
+it('types only the newest reply, so an older one is done once the next starts', () => {
+  const { result, rerender } = open([ask]);
+
+  rerender({ activity: [ask, answer], partial: '' });
+  expect(typingReply(result.current, 'answer')?.key).toBe('reply-1');
+
+  rerender({ activity: [ask, answer], partial: 'Next' });
+  expect(typingReply(result.current, 'answer')).toBeUndefined();
+
+  const next: Message = { id: 'next', role: 'assistant', text: 'Next up.' };
+
+  rerender({ activity: [ask, answer, next], partial: '' });
+  expect(typingReply(result.current, 'answer')).toBeUndefined();
+  expect(typingReply(result.current, 'next')?.key).toBe('reply-2');
 });
 
 it('never reveals older replies loaded above the ones the page opened with', () => {
