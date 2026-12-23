@@ -64,25 +64,20 @@ enum ElementPicker {
 
     let rect = box(measured["rect"])
     let clip = clip(rect, in: viewport)
-    let screenshot = try await cdp.send(
-      "Page.captureScreenshot",
-      params: [
-        "format": "png",
-        "clip": [
-          "x": clip.minX,
-          "y": clip.minY,
-          "width": clip.width,
-          "height": clip.height,
-          "scale": 1,
-        ],
-      ])
-    guard let image = screenshot["data"] as? String else { throw PickFailure.noScreenshot }
+    let scale = try await cdp.send(
+      "Runtime.evaluate", params: ["expression": "devicePixelRatio", "returnByValue": true])
+    let screenshot = try await cdp.send("Page.captureScreenshot", params: ["format": "png"])
+    guard
+      let pixels = number((scale["result"] as? [String: Any])?["value"]),
+      let view = (screenshot["data"] as? String).flatMap({ Data(base64Encoded: $0) }),
+      let image = cut(clip.offsetBy(dx: -viewport.minX, dy: -viewport.minY), from: view, pixels: pixels)
+    else { throw PickFailure.noScreenshot }
 
     var pick: [String: Any] = [
       "kind": rect == nil ? "view" : "element",
       "url": measured["url"] as? String ?? tab.address?.absoluteString ?? "",
       "title": measured["title"] as? String ?? "",
-      "image": image,
+      "image": image.base64EncodedString(),
       "size": ["width": clip.width, "height": clip.height],
     ]
 
@@ -95,6 +90,17 @@ enum ElementPicker {
     if let element = measured["element"] { pick["element"] = element }
 
     return try JSONDecoder().decode(BrowserPick.self, from: JSONSerialization.data(withJSONObject: pick))
+  }
+
+  // oxlint-disable-next-line visor/comments -- Chromium shrinks the page on screen to a screenshot's clip while it takes it
+  private static func cut(_ piece: CGRect, from view: Data, pixels: Double) -> Data? {
+    let piece = CGRect(
+      x: (piece.minX * pixels).rounded(), y: (piece.minY * pixels).rounded(),
+      width: (piece.width * pixels).rounded(), height: (piece.height * pixels).rounded())
+
+    guard let picture = NSBitmapImageRep(data: view)?.cgImage?.cropping(to: piece) else { return nil }
+
+    return NSBitmapImageRep(cgImage: picture).representation(using: .png, properties: [:])
   }
 
   private static func clip(_ rect: CGRect?, in viewport: CGRect) -> CGRect {
