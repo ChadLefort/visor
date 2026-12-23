@@ -140,17 +140,22 @@ extension PaneStore {
   func step(_ direction: HistoryDirection, from model: PaneModel) -> (pane: PaneModel, move: History.Move)? {
     if let move = model.move(direction, among: app.tabs) { return (model, move) }
 
-    guard let conversation = model.linkedConversation,
-      let beside = model.companion ?? conversationPane(for: conversation)?.pane, shown.panes.contains(beside),
-      let pane = models[beside], let move = pane.move(direction, among: app.tabs)
-    else { return nil }
+    guard let pane = companion(of: model), let move = pane.move(direction, among: app.tabs) else { return nil }
 
     let taking = History.Move(pictures: move.pictures) {
-      model.companion = beside
+      model.companion = pane.id
       move.take()
     }
 
     return (pane, taking)
+  }
+
+  func companion(of model: PaneModel) -> PaneModel? {
+    guard let conversation = model.linkedConversation,
+      let beside = model.companion ?? conversationPane(for: conversation)?.pane, shown.panes.contains(beside)
+    else { return nil }
+
+    return models[beside]
   }
 
   func focusConversation(_ conversation: String, from source: PaneID? = nil) {
