@@ -13,6 +13,7 @@ import {
   hook,
   MemoryStorage,
 } from '@earendil-works/pi-durable';
+import { eventually } from '@visor/testing/eventually.fixture';
 
 import type { Application } from '~/server/runtime/application';
 import { openFixtureApplication, settleChat } from '~/server/runtime/application.fixture';
@@ -168,9 +169,7 @@ const openLongChat = async (app: Application) => {
   };
 };
 
-test('turning the switch on and off reaches a chat that already exists', async () => {
-  const models = createLargeModels();
-
+const openWith = async (models: ReturnType<typeof createLargeModels>) => {
   const app = await openFixtureApplication({
     config: loadConfig({ JIRA_WORKSPACE: tmpdir() }),
     storage: new MemoryStorage(),
@@ -182,6 +181,31 @@ test('turning the switch on and off reaches a chat that already exists', async (
   });
 
   cleanups.push(() => app.close());
+
+  return app;
+};
+
+test('asking to compact a short chat says there is nothing to compact, and a long one is summarized', async () => {
+  const app = await openWith(createLargeModels());
+  const chat = await openLongChat(app);
+
+  await expect(app.conversations.compact(ticket.key)).rejects.toMatchObject({
+    code: 'invalid-request',
+    message: "There's nothing to compact yet.",
+  });
+  expect(await chat.summarized()).toBe(false);
+
+  await chat.say(textOf(50_000));
+  await chat.say('Still here?');
+  await app.conversations.compact(ticket.key);
+  await eventually(chat.summarized);
+
+  await expect(app.conversations.compact(ticket.key)).rejects.toThrow('nothing to compact');
+});
+
+test('turning the switch on and off reaches a chat that already exists', async () => {
+  const models = createLargeModels();
+  const app = await openWith(models);
 
   const saveSwitch = async (summarizeEarly: boolean | undefined) => {
     const { revision, settings } = await app.settings.snapshot();
@@ -198,5 +222,5 @@ test('turning the switch on and off reaches a chat that already exists', async (
 
   await saveSwitch(undefined);
   await chat.say('And now?');
-  expect(await chat.summarized()).toBe(true);
+  await eventually(chat.summarized);
 });

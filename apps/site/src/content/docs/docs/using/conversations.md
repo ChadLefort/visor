@@ -197,7 +197,7 @@ Long conversations load the latest messages first and fetch older pages as you s
 
 Run `/thinking` to show or hide the model's thinking in every chat, the same switch as [Show thinking](/docs/settings/settings/#appearance), and `/thinking on` or `/thinking off` to set it. `/thinking high`, or any level the chat's model offers, sets this chat's thinking level for the next request; a level it doesn't offer lists the ones it does. Pick **off** from the **Thinking level** chip, since `/thinking off` hides thinking.
 
-Run `/compact`, with an optional focus like `/compact the open review threads`, to summarize history and free context once the conversation is idle. Visor also summarizes long chats by itself, and [Summarize long chats early](/docs/connect/models/#choose-a-default-model) sets whether it does so early to lower cost. Agents can load `tidy_up` via `tool_search` to clear completed checklist items and finished subagents while keeping open items and active subagents.
+Run `/compact`, with an optional focus like `/compact the open review threads`, to summarize history and free context once the conversation is idle. If the chat is still too short to summarize, Visor says there's nothing to compact yet. Visor also summarizes long chats by itself, and [Summarize long chats early](/docs/connect/models/#choose-a-default-model) sets whether it does so early to lower cost. Agents can load `tidy_up` via `tool_search` to clear completed checklist items and finished subagents while keeping open items and active subagents.
 
 ## Use the terminal
 

@@ -6,6 +6,7 @@ import { workflowLookup } from '@visor/shared/workflow/workflow-config';
 import type { ChatScopes } from '~/server/chats/scope';
 import { profilePaths } from '~/server/database/profile-paths';
 import type { ApplicationModelState } from '~/server/models/application-models';
+import type { ManualCompactions } from '~/server/models/compaction/manual';
 import type { ModelAvailabilityStore } from '~/server/models/model-availability';
 import { requireAgentSettings } from '~/server/models/ticket-agent-settings';
 import { requireRunnable } from '~/server/models/unattended-model';
@@ -64,6 +65,7 @@ export const createWorkflow = ({
   managedCli,
   runCommand,
   sendNow,
+  compactions,
   scopes,
   releaseRemote,
   stageCouncil,
@@ -82,6 +84,7 @@ export const createWorkflow = ({
   managedCli?: (sourceRepo: string) => ManagedCli;
   runCommand: RunCommand;
   sendNow: Pick<SendNow, 'send'>;
+  compactions: Pick<ManualCompactions, 'compact'>;
   scopes: ChatScopes;
   stageCouncil: StageCouncil;
 }) => {
@@ -97,6 +100,7 @@ export const createWorkflow = ({
   const engine = createEngine({
     ...late,
     sendNow,
+    compactions,
     runCommand,
     agentDefaults: (requested) =>
       resolveAgentDefaults(modelState, modelAvailability, readSettings, requested),
