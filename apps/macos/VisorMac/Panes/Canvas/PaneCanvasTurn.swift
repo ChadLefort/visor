@@ -13,7 +13,9 @@ extension PaneCanvasView {
 
   var tabOnScreen: String? { opening ? nil : workspace?.id }
 
-  func turnsAtOnce(to next: PaneWorkspace) -> Bool { !seen || bounds.isEmpty || next.panes.contains(where: shows) }
+  func turnsAtOnce(to next: PaneWorkspace) -> Bool {
+    !seen || bounds.isEmpty || (!opening && next.panes.contains(where: shows))
+  }
 
   func leaves(_ host: PaneContainerView) -> Bool { turn?.leaving.contains(host) == true }
 
