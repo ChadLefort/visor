@@ -13,7 +13,9 @@ import { inspectResources } from './resources';
 import { recordedRuntime, verifyRuntimeBytes } from './runtime-integrity';
 import { readStageManifest } from './stage-manifest';
 
-export const verifyDesktopBundle = async (app: string) => {
+// oxlint-disable-next-line visor/comments -- an installed app can be any earlier build
+/** Whether an app is Visor's own and safe to move. An earlier build may keep its backend elsewhere. */
+export const verifyOwnBundle = async (app: string) => {
   const stat = await lstat(app);
 
   if (!stat.isDirectory() || stat.isSymbolicLink()) {
@@ -22,17 +24,22 @@ export const verifyDesktopBundle = async (app: string) => {
 
   const files = await inspectResources(app);
   const platform = desktopPlatform();
-  const layout = bundleLayout(platform);
-  const { binaries, resources } = layout;
+  const { binaries, bun, resources } = bundleLayout(platform);
 
   if (platform === 'macos-arm64') await verifyBundleIdentifier(app);
 
-  for (const path of [`${binaries}/launcher`, layout.bun, `${resources}/main.js`]) {
+  for (const path of [`${binaries}/launcher`, bun, `${resources}/main.js`]) {
     if (!files.some((file) => file.path === path)) {
       throw new Error(`Incomplete Visor bundle: ${path}`);
     }
   }
 
+  return files;
+};
+
+export const verifyDesktopBundle = async (app: string) => {
+  const files = await verifyOwnBundle(app);
+  const layout = bundleLayout(desktopPlatform());
   const hasBackend = files.some((file) => file.path === layout.backend);
   const hasServer = files.some((file) => file.path === `${layout.app}/${DESKTOP_RUNTIME.ssr}`);
 
@@ -41,7 +48,7 @@ export const verifyDesktopBundle = async (app: string) => {
   }
 
   for (const executable of ['launcher', 'bun']) {
-    if (((await lstat(join(app, binaries, executable))).mode & 0o111) === 0) {
+    if (((await lstat(join(app, layout.binaries, executable))).mode & 0o111) === 0) {
       throw new Error(`Non-executable Visor runtime: ${executable}`);
     }
   }
