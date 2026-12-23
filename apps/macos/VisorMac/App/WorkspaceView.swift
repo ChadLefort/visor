@@ -193,7 +193,7 @@ private struct Workspace: View {
     }
     .talkDrawer()
     .savesSelection()
-    .background { WindowDots().mounted(at: .overlays) }
+    .background { if app.dots { WindowDots().mounted(at: .overlays) } }
   }
 
   private var shownConversation: String? {

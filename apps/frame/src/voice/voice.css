@@ -1,10 +1,3 @@
-/*
- * The only loops on the frame, and they run only while a voice phase is on: `.is-idle`, the reply
- * left up after the satellite goes quiet, has none. They follow the motion Visor shares with the
- * Voice PE's ring: listening breathes unevenly over 2.6 s, thinking scans in whole pixels over
- * 1.4 s, speaking pulses unevenly over 1.1 s. The halo eases its opacity alone; the pupil steps.
- */
-
 .voice {
   z-index: 20;
   color: var(--text);
@@ -67,33 +60,14 @@
   color: var(--muted);
 }
 
-.voice-mark {
+.voice-eye {
   position: relative;
   flex: none;
 }
 
-/* The one glow: a fixed shadow whose opacity moves, never its blur. */
-.voice-halo {
+.voice-eye canvas {
   position: absolute;
-  top: 11%;
-  left: 12.5%;
-  width: 75%;
-  height: 75%;
-  border-radius: 50%;
-  box-shadow:
-    0 0 64px 14px var(--accent-glow),
-    0 0 16px 3px var(--accent-glow-near);
-  opacity: 0.5;
-}
-
-.is-docked .voice-halo {
-  box-shadow:
-    0 0 26px 6px var(--accent-glow),
-    0 0 7px 1px var(--accent-glow-near);
-}
-
-.voice-mark .mascot {
-  position: relative;
+  image-rendering: pixelated;
 }
 
 .voice-bars {
@@ -178,16 +152,6 @@
   opacity: 0.45;
 }
 
-.is-listening .voice-halo {
-  animation:
-    voice-halo-rise 0.18s ease-out,
-    voice-halo-listen 2.6s ease-in-out 0.18s infinite;
-}
-
-.is-listening .mascot-pupil {
-  animation: voice-look 4s steps(1, end) infinite;
-}
-
 .is-listening .voice-bar {
   background: var(--muted);
   animation-name: voice-bar;
@@ -200,20 +164,8 @@
   animation: voice-blink 1s steps(1, end) infinite;
 }
 
-.is-thinking .voice-halo {
-  animation: voice-halo-think 1.6s ease-in-out infinite alternate;
-}
-
-.is-thinking .mascot-pupil {
-  animation: voice-scan 1.4s steps(1, end) infinite;
-}
-
 .is-thinking .voice-spin {
   animation: voice-spin 1s linear infinite;
-}
-
-.is-speaking .voice-halo {
-  animation: voice-halo-speak 1.1s ease-in-out infinite;
 }
 
 .is-speaking .voice-bar {
@@ -241,167 +193,6 @@
   to {
     opacity: 1;
     transform: translateY(0);
-  }
-}
-
-@keyframes voice-halo-rise {
-  from {
-    opacity: 0;
-  }
-
-  to {
-    opacity: 0.5;
-  }
-}
-
-@keyframes voice-halo-listen {
-  0% {
-    opacity: 0.5;
-  }
-
-  18% {
-    opacity: 0.85;
-  }
-
-  30% {
-    opacity: 0.6;
-  }
-
-  46% {
-    opacity: 1;
-  }
-
-  62% {
-    opacity: 0.55;
-  }
-
-  80% {
-    opacity: 0.9;
-  }
-
-  100% {
-    opacity: 0.5;
-  }
-}
-
-@keyframes voice-halo-think {
-  from {
-    opacity: 0.3;
-  }
-
-  to {
-    opacity: 0.6;
-  }
-}
-
-@keyframes voice-halo-speak {
-  0% {
-    opacity: 0.55;
-  }
-
-  12% {
-    opacity: 1;
-  }
-
-  24% {
-    opacity: 0.7;
-  }
-
-  38% {
-    opacity: 0.95;
-  }
-
-  55% {
-    opacity: 0.6;
-  }
-
-  70% {
-    opacity: 1;
-  }
-
-  85% {
-    opacity: 0.65;
-  }
-
-  100% {
-    opacity: 0.55;
-  }
-}
-
-/* Whole mark pixels: the SVG's user units are the mark's pixels. */
-@keyframes voice-look {
-  0% {
-    transform: translate(0, 1px);
-  }
-
-  35% {
-    transform: translate(-1px, 1px);
-  }
-
-  55% {
-    transform: translate(0, 1px);
-  }
-
-  80% {
-    transform: translate(1px, 1px);
-  }
-
-  100% {
-    transform: translate(0, 1px);
-  }
-}
-
-@keyframes voice-scan {
-  0% {
-    transform: translateX(0);
-  }
-
-  8% {
-    transform: translateX(-1px);
-  }
-
-  16% {
-    transform: translateX(-2px);
-  }
-
-  24% {
-    transform: translateX(-3px);
-  }
-
-  32% {
-    transform: translateX(-2px);
-  }
-
-  40% {
-    transform: translateX(-1px);
-  }
-
-  48% {
-    transform: translateX(0);
-  }
-
-  56% {
-    transform: translateX(1px);
-  }
-
-  64% {
-    transform: translateX(2px);
-  }
-
-  72% {
-    transform: translateX(3px);
-  }
-
-  80% {
-    transform: translateX(2px);
-  }
-
-  88% {
-    transform: translateX(1px);
-  }
-
-  100% {
-    transform: translateX(0);
   }
 }
 

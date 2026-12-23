@@ -427,6 +427,10 @@ const copyTheme = ({
 const known = ({ theme, custom }: { theme: string; custom: { id: string }[] }) =>
   custom.some((item) => item.id === theme) || BUILT_IN_THEMES.some((item) => item.id === theme);
 
+export const BACKGROUND_LABELS = { dots: 'Dots', plain: 'Plain' } as const;
+
+export type Background = keyof typeof BACKGROUND_LABELS;
+
 export const AppearanceSchema = z.pipe(
   z
     .object({
@@ -438,20 +442,25 @@ export const AppearanceSchema = z.pipe(
       sidebarDensity: z.optional(z.enum(['comfortable', 'compact'])),
       sidebarWidths: z.optional(SidebarWidthsSchema),
       messageSides: z.optional(z.boolean()),
+      background: z.optional(z.enum(['dots', 'plain'] satisfies Background[])),
     })
     .check(z.refine(known)),
-  z.transform(({ theme, custom, sidebarDensity, sidebarWidths, messageSides }) => ({
+  z.transform(({ theme, custom, sidebarDensity, sidebarWidths, messageSides, background }) => ({
     theme,
     custom: custom.map(copyTheme),
     ...(sidebarDensity ? { sidebarDensity } : {}),
     ...(sidebarWidths ? { sidebarWidths } : {}),
     ...(messageSides ? { messageSides } : {}),
+    ...(background ? { background } : {}),
   })),
 );
 
 export type Appearance = z.infer<typeof AppearanceSchema>;
 
 export const DEFAULT_APPEARANCE: Appearance = { theme: DEFAULT_THEME_ID, custom: [] };
+
+export const backgroundOf = (appearance?: { background?: unknown }): Background =>
+  appearance?.background === 'plain' ? 'plain' : 'dots';
 
 export const parseAppearance = (value: unknown): Appearance | undefined => {
   const parsed = AppearanceSchema.safeParse(value);

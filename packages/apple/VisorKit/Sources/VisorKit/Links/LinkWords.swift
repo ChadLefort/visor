@@ -44,12 +44,19 @@ public struct Linking: Decodable, Sendable {
     public let link: String
   }
 
+  public struct ForVms: Decodable, Sendable {
+    public let label: String
+    public let description: String
+  }
+
   let words: Words
   let sync: SyncSwitches
   let nearby: Nearby
+  let vms: ForVms
   let pairing: Pairing.Rules
 
   public static var words: Words { Contract.shared.linking.words }
   public static var sync: SyncSwitches { Contract.shared.linking.sync }
   public static var nearby: Nearby { Contract.shared.linking.nearby }
+  public static var vms: ForVms { Contract.shared.linking.vms }
 }

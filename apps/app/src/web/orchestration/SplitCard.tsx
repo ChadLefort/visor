@@ -189,7 +189,7 @@ export const SplitCard: FC<SplitCardProps> = ({ orchestrator, split }) => {
   const { edit: lines } = draft;
   const more = split.runs.length > 0;
   const used = split.runs.map((run) => run.line);
-  const readiness = useLineReadiness(lines, orchestrator.repository);
+  const readiness = useLineReadiness(lines, orchestrator);
   const held = heldStart(lines, readiness);
   const chat = split.mode === 'chat';
 

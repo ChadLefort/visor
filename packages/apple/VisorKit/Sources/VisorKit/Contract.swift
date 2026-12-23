@@ -76,10 +76,12 @@ struct Contract: Decodable, Sendable {
   let greetings: GreetingRules
   let placeholders: PlaceholderRules
   let homeCards: [String: HomeCard.Kind.Label]
+  let backgrounds: [String: String]
   let home: HomeGrid.Rules
   let typing: TypingPace
   let look: MascotLook
   let mascotGlow: MascotGlowRules
+  let talkEye: TalkEyeRules
   let intro: MascotIntro
   let loadingRing: LoadingRingRules
   let windowOpacity: WindowOpacity

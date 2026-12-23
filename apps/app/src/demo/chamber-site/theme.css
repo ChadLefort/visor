@@ -198,6 +198,10 @@ h1 {
   .scene {
     bottom: 74px;
   }
+
+  .chamber h2 {
+    font-size: 30px;
+  }
 }
 
 @container (min-width: 380px) {

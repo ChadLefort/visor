@@ -33,6 +33,8 @@ struct SettingsView: View {
 
       LinkedVisors(rows: pages.linkedRows(query))
 
+      if SettingsSearch.matches(query, Linking.vms.label) { VmInstancesSection(store: store) }
+
       section(groups[0])
 
       if let problem = store.problem, store.snapshot == nil {
@@ -54,6 +56,7 @@ struct SettingsView: View {
     .task(id: app.group.link?.linked == true) {
       if app.group.link?.linked == true { await app.group.backends.watch() }
     }
+    .task { await app.queries[VmsService.tools].load() }
     .task {
       await pages.load()
       #if DEBUG
@@ -191,7 +194,7 @@ struct SettingsView: View {
   }
 
   private var nothingFound: Bool {
-    !SettingsSearch.matches(query, "Account") && pages.linkedRows(query).isEmpty
+    !SettingsSearch.matches(query, "Account", Linking.vms.label) && pages.linkedRows(query).isEmpty
       && groups.allSatisfy { $0.found(query).isEmpty }
   }
 
@@ -325,6 +328,7 @@ struct AppearanceView: View {
       }
       .listRowBackground(Palette.panel)
 
+      BackgroundSection(store: store)
       ConversationLookSection(store: store)
     }
     .listScreen()

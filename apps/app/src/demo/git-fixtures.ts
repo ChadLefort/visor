@@ -42,9 +42,26 @@ const gitAt = (path: string, ...args: string[]) => {
   return result.stdout.toString().trim();
 };
 
+const steadyCommits = (answers: string) => {
+  const names = new Map<string, string>();
+
+  for (const [id] of answers.matchAll(/(?<![0-9a-f])[0-9a-f]{40}(?![0-9a-f])/g)) {
+    if (names.has(id)) continue;
+
+    const name = Bun.SHA1.hash(`commit ${names.size / 2 + 1}`, 'hex');
+
+    names.set(id, name).set(id.slice(0, 7), name.slice(0, 7));
+  }
+
+  return answers.replaceAll(
+    /(?<![0-9a-f])[0-9a-f]{7}(?:[0-9a-f]{33})?(?![0-9a-f])/g,
+    (id) => names.get(id) ?? id,
+  );
+};
+
 const steady = (root: string, value: unknown): unknown =>
   JSON.parse(
-    JSON.stringify(value)
+    steadyCommits(JSON.stringify(value))
       .replaceAll(root, '/demo')
       .replaceAll(/"confirm":"[^"]+"/g, '"confirm":"confirm-token"')
       .replaceAll(/"undo":"[^"]+"/g, '"undo":"undo-id"')
@@ -280,6 +297,6 @@ export const captureGitFixtures = async () => {
 };
 
 if (import.meta.main) {
-  Object.assign(process.env, SIGNED);
+  Object.assign(process.env, SIGNED, { GIT_CONFIG_GLOBAL: '/dev/null' });
   await Bun.write(GIT_FIXTURES, `${JSON.stringify(await captureGitFixtures(), null, 2)}\n`);
 }

@@ -62,7 +62,7 @@ private struct TalkDrawer: View {
   static let width: CGFloat = 640
   static let inset: CGFloat = 10
   private static let radius: CGFloat = 24
-  private static let eye: CGFloat = 125
+  private static let eye: CGFloat = 124
 
   var body: some View {
     VStack(spacing: 0) {

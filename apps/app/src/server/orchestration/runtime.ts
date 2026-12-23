@@ -35,7 +35,6 @@ import { createPeerRuns } from './peer-runs';
 import { landRemote } from './remote-landing';
 import type { LandingDependencies } from './remote-landing';
 import { lookRemote, peersOf } from './remote-runs';
-import type { FetchBundle } from './run-bundle';
 import { createRunInstances } from './run-instances';
 import { createRunReportTask } from './run-report';
 import type { MoveOutcome, RunLook, RunRead } from './run-report';
@@ -60,7 +59,6 @@ type OrchestrationOptions = {
     removeChat: (key: string) => Promise<unknown>;
   };
   route: InstanceRoute;
-  fetchBundle: FetchBundle;
   inVm: boolean;
   owner?: OwnerPrincipal;
   modelState: ApplicationModelState;
@@ -161,7 +159,7 @@ const createWatcher = (
 };
 
 const createReceiver = (options: OrchestrationOptions, dependencies: SplitDependencies) => {
-  const { late, owner, directoryRules, clone, temp, fetchBundle, inVm } = options;
+  const { late, owner, directoryRules, clone, temp, route, inVm } = options;
   const projects = createProjectActions({ ...late, removeChats: async () => {}, directoryRules });
 
   return createPeerRuns(
@@ -171,7 +169,7 @@ const createReceiver = (options: OrchestrationOptions, dependencies: SplitDepend
         checkoutOf(await projectDirectories(late.harness(), late.root(), context), repository),
       readRun: runReader(late),
       noteRunState: runStateNoter(late),
-      fetchBundle,
+      fetchBundle: route.fetchBundle,
       inVm,
       removeConversation: (key) => late.removeChat(key),
       clone,

@@ -1,6 +1,6 @@
 import * as z from 'zod/mini';
 
-import { runtimeLabel } from '../chats/ticket';
+import { runtimeLabel, worksInVm } from '../chats/ticket';
 import type { Ticket, WorkspaceRuntime } from '../chats/ticket';
 import { START_RUNTIME_WORDS } from '../chats/workspace-runtimes';
 import type { RuntimeWords } from '../chats/workspace-runtimes';
@@ -114,3 +114,6 @@ export const pickedRunsIn = ({ vm, choices }: RunsIn, picked: string | null | un
     ? picked
     : (choices.at(-1)?.vm ?? null);
 };
+
+export const vmOf = (ticket: Pick<Ticket, 'workspace' | 'vm'>) =>
+  worksInVm(ticket) ? (ticket.vm ?? NEW_VM) : undefined;

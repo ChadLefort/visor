@@ -439,6 +439,15 @@ const admitChat = async (
   }, dependencies.context);
 };
 
+export const ownersWordIn = (
+  { context }: Pick<SplitDependencies, 'context'>,
+  conversation: Conversation,
+) =>
+  conversation.commit(
+    async (tx) => (await readWords(tx, await requireItem(tx, conversation.id))).owner,
+    context,
+  );
+
 type Admitted = {
   failed: Record<string, string>;
   away: Record<string, string>;
@@ -455,7 +464,8 @@ const admitOne = async (
   const model = await modelOf(dependencies, conversation, run);
 
   if (isRemote(run)) {
-    const answer = await startRemote(dependencies.peers, item, run, model);
+    const word = await ownersWordIn(dependencies, conversation);
+    const answer = await startRemote(dependencies.peers, item, run, { model, word });
 
     if (answer.kind === 'answered') admitted.remote[run.key] = answer;
     else admitted[answer.kind === 'refused' ? 'failed' : 'away'][run.key] = answer.reason;

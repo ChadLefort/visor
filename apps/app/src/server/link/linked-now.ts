@@ -57,6 +57,7 @@ export const vmsOf = (state: LinkState) => [
   ...peersOf(state).flatMap((member) =>
     (state.vms.get(member.url) ?? []).map((vm) => seenFrom(vmHere(vm), member)),
   ),
+  ...(state.options.given?.() ?? []),
 ];
 
 const position = (state: LinkState, url: string) =>

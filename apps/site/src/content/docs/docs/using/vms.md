@@ -83,7 +83,7 @@ The agent knows it's in a VM. It follows your [own instructions](/docs/settings/
 
 Your skills go to the VM each time Visor connects to it, without `.env` files, files Git ignores, or links that lead out of your skills directory. If the VM has a skill of the same name, it keeps its own. Skills over 32 MB in total don't all go, and Visor's log names the ones that stay behind.
 
-It reads and saves the same [memory](/docs/using/memory/#in-a-vm) as the project's chats on your computer. It can't use the tools that reach the rest of your Visor. Those are todos, the calendar, crons, scripts, chat search, your home, Google and your connected Chrome tab. It can't reach your [other instances](/docs/settings/instances/#link-instances) either, so `@` doesn't list them there.
+It reads and saves the same [memory](/docs/using/memory/#in-a-vm) as the project's chats on your computer. It can't use the tools that reach the rest of your Visor. Those are todos, the calendar, crons, scripts, chat search, your home, Google and your connected Chrome tab. It can't reach this computer, your [linked instances](/docs/settings/instances/#link-instances) or other VMs either, so `@` doesn't list them there, unless you [let VMs use your instances](#let-a-vms-chats-work-elsewhere).
 
 ### Run a project in a VM
 
@@ -96,6 +96,12 @@ Type `@` in a chat on your computer and pick a VM, such as `@shop-vm` for the `s
 Parts of a split and single commands can go to a VM too. See [runs in VMs](/docs/using/orchestration/#runs-in-vms).
 
 A message starts a stopped VM, but waiting for an answer doesn't. If the VM stops first, the chat you wrote in says so.
+
+### Let a VM's chats work elsewhere
+
+Turn on **Let VMs use your instances** in [Settings, Instances](/docs/settings/instances/#let-vms-use-your-instances) on the computer that has the VMs. In a VM's chat, `@` then lists this computer, your linked instances and your other VMs. You and the agent can start chats, runs and commands there, and the answers and branches come back to the VM's chat.
+
+This lets the agent work outside the VM, on this computer too, so it's off until you turn it on.
 
 ### What the VM's copy has
 
@@ -220,6 +226,7 @@ devvm remembers the choice when the VM restarts. With the locks off, an agent in
 
 ## What a VM doesn't protect
 
+- With [Let VMs use your instances](/docs/settings/instances/#let-vms-use-your-instances) on, an agent in a VM can run commands on this computer and your linked instances, where it has your files and logins.
 - A chat in a VM can change the memory it was given, and later chats on your computer read what it saved. If a cron reads untrusted text, look at its entries in **Settings, Memory** now and then, or switch those memories off.
 - A VM that shares a folder can read and write all of it. One for `~/development` can change every repository there, Git hooks included. A chat's VM with its own copy can't.
 - A VM reaches whatever its network tier allows, so an agent in it can send what it reads to those hosts.

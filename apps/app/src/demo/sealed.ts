@@ -35,27 +35,44 @@ const ELSEWHERE = 'This demo reaches no server but its own fixtures.';
 
 type Listener = Parameters<Terminals['subscribe']>[1];
 
+/** The ticket's worktree a played terminal opens in, once there is one. */
+type PlayedWorktree = () => { folder: string; branch: string } | undefined;
+
 type SealedSession = {
   cwd: string;
+  label: string;
   listeners: Set<Listener>;
   screen: string;
   played?: ReturnType<typeof createPlayedTerminal>;
 };
 
-const createSealedTerminals = (home: string, played: boolean): Terminals => {
+const createSealedTerminals = (home: string, playedWorktree?: PlayedWorktree): Terminals => {
   const sessions = new Map<string, SealedSession>();
 
-  const start = (cwd: string) => {
-    const session: SealedSession = { cwd, listeners: new Set(), screen: SEALED_SCREEN };
+  const start = (asked: string) => {
+    const worktree = playedWorktree?.();
+    const cwd = worktree?.folder ?? asked;
 
-    if (!played) return session;
+    const session: SealedSession = {
+      cwd,
+      label: folderLabel(cwd, home),
+      listeners: new Set(),
+      screen: SEALED_SCREEN,
+    };
+
+    if (!playedWorktree) return session;
+
+    if (!worktree) session.label = PLAYED_FOLDER;
 
     session.screen = '';
-    session.played = createPlayedTerminal((text) => {
-      session.screen += text;
+    session.played = createPlayedTerminal(
+      (text) => {
+        session.screen += text;
 
-      for (const listener of session.listeners) listener.data(text);
-    });
+        for (const listener of session.listeners) listener.data(text);
+      },
+      { branch: worktree?.branch },
+    );
     session.played.start();
 
     return session;
@@ -77,7 +94,7 @@ const createSealedTerminals = (home: string, played: boolean): Terminals => {
 
       sessions.set(id, session);
 
-      return session.played ? PLAYED_FOLDER : session.cwd;
+      return session.played ? session.label : session.cwd;
     },
     subscribe: (id, listener) => {
       const session = sessions.get(id);
@@ -92,7 +109,7 @@ const createSealedTerminals = (home: string, played: boolean): Terminals => {
       listener.foreground?.({
         program: 'zsh',
         folder: session.cwd,
-        label: session.played ? PLAYED_FOLDER : folderLabel(session.cwd, home),
+        label: session.label,
         busy: false,
       });
       session.listeners.add(listener);
@@ -198,14 +215,14 @@ export const sealedOverrides = ({
   root,
   home,
   database,
-  playedTerminal = false,
+  playedWorktree,
 }: {
   root: string;
   home: string;
   database: string;
-  playedTerminal?: boolean;
+  playedWorktree?: PlayedWorktree;
 }): Partial<ApplicationOptions> => ({
-  terminals: createSealedTerminals(home, playedTerminal),
+  terminals: createSealedTerminals(home, playedWorktree),
   chatShell: (cwd) => new SealedShell({ cwd }),
   confineTo: home,
   codeFinders: {

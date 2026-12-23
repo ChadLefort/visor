@@ -39,7 +39,7 @@ const gitWith = async (cwd: string, env: Record<string, string>, ...args: string
   return output.trim();
 };
 
-const git = (cwd: string, ...args: string[]) => gitWith(cwd, {}, ...args);
+export const git = (cwd: string, ...args: string[]) => gitWith(cwd, {}, ...args);
 
 const FILES: Record<string, string> = {
   'README.md':
@@ -420,7 +420,11 @@ export const createTurretRepository = async (path: string) => {
 
 export const createDemoRepository = async (
   path: string,
-  { codeFiles = false, chamberNotes = 0 } = {},
+  {
+    codeFiles = false,
+    chamberNotes = 0,
+    files = {},
+  }: { codeFiles?: boolean; chamberNotes?: number; files?: Record<string, string> } = {},
 ) => {
   const notes = Object.fromEntries(
     Array.from({ length: chamberNotes }, (_, index) => [
@@ -433,6 +437,7 @@ export const createDemoRepository = async (
     ...FILES,
     ...(codeFiles ? CODE_FILES : {}),
     ...notes,
+    ...files,
   })) {
     await mkdir(join(path, file, '..'), { recursive: true });
     await writeFile(join(path, file), content);
@@ -490,7 +495,9 @@ export const demoRepositoryProvider: RepositoryProvider = async () => ({
   generic: true,
 });
 
-export const demoManagedCli = (): ManagedCli => ({
+type Prepared = (branch: string, workspace: string) => void;
+
+export const demoManagedCli = (prepared?: Prepared): ManagedCli => ({
   services: async () => [{ id: 'chamber-api', kind: 'api', dependencies: [], setupFiles: [] }],
   prepare: async ({ sourceRepo, root, name, branch }) => {
     const workspace = join(root, name);
@@ -508,6 +515,8 @@ export const demoManagedCli = (): ManagedCli => ({
         ...(made ? [workspace, branch] : ['-b', branch, workspace, 'main']),
       );
     }
+
+    prepared?.(branch, workspace);
 
     return { workspace, branch, baseCommit: await git(sourceRepo, 'rev-parse', 'main') };
   },

@@ -10,6 +10,8 @@ import type { ProviderUsageAccount } from '@visor/shared/models/provider-usage';
 import type { ApplicationModelsOptions } from '~/server/models/model-runtime';
 import { homeDirectory } from '~/server/runtime/home';
 
+import { steady } from './steady-pace';
+
 const IMAGES: FauxModelDefinition['input'] = ['text', 'image'];
 
 export const DEMO_MODEL = 'claude-opus-5-6';
@@ -144,11 +146,14 @@ const demoUsage = (): NonNullable<ApplicationModelsOptions['providerUsage']>['tr
   };
 };
 
-export const createDemoModels = (respond: FauxResponseFactory, tokensPerSecond = 400) => {
+export const createDemoModels = (respond: FauxResponseFactory, tokensPerSecond?: number) => {
   const models = createModels();
 
   for (const definition of PROVIDERS) {
-    const faux = fauxProvider({ ...definition, tokensPerSecond });
+    const faux = fauxProvider({
+      ...definition,
+      tokensPerSecond: tokensPerSecond ? undefined : 400,
+    });
 
     // Each reply queues the next when it runs, but a call takes its reply before then, so a few
     // wait ready for chats that ask at once.
@@ -159,13 +164,31 @@ export const createDemoModels = (respond: FauxResponseFactory, tokensPerSecond =
     };
 
     faux.setResponses(Array.from({ length: 8 }, () => endless));
-    models.setProvider(faux.provider);
+    models.setProvider(
+      tokensPerSecond
+        ? {
+            ...faux.provider,
+            stream: (model, context, asked) =>
+              steady(faux.provider.stream(model, context, asked), tokensPerSecond, asked?.signal),
+            streamSimple: (model, context, asked) =>
+              steady(
+                faux.provider.streamSimple(model, context, asked),
+                tokensPerSecond,
+                asked?.signal,
+              ),
+          }
+        : faux.provider,
+    );
   }
 
   const options: ApplicationModelsOptions = {
     createRuntime: async () =>
       Object.assign(models, { registerNativeProvider: models.setProvider.bind(models) }),
-    readGlobalSettings: () => ({ defaultProvider: 'anthropic', defaultModel: DEMO_MODEL }),
+    readGlobalSettings: () => ({
+      defaultProvider: 'anthropic',
+      defaultModel: DEMO_MODEL,
+      defaultThinkingLevel: 'medium',
+    }),
     providerUsage: { transport: demoUsage(), ttlMs: 30_000 },
     // No Copilot seat to find, so choosing whose pool Copilot's usage comes from never runs gh.
     usageAccounts: {

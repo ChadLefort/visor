@@ -6,7 +6,7 @@ type MentionedIn = {
   ticketKey: string;
   handOffs: HandOff[];
   agents: StageAgentProgress[];
-  inVm: boolean;
+  vm: string | undefined;
 };
 
 export const ConversationMentions = createContext<MentionedIn | undefined>(undefined);

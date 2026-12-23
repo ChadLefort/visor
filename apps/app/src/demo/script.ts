@@ -13,6 +13,7 @@ import { chamberRunReply } from './chamber-runs';
 import { demoCommentReply } from './comments';
 import { DEMO_REPO } from './github';
 import { livePassReply } from './heavy-chat/live-pass';
+import { openTicketWork } from './open-ticket';
 import { sideChatReply } from './side-chats';
 
 type Message = TranscriptContext['messages'][number];
@@ -30,6 +31,8 @@ type Report = {
 
 type Subagent = { delayMs: number; steps: Step[]; answer: string };
 
+type FollowUp = { steps: Step[]; answer: string };
+
 type Scenario = {
   key: string;
   summary: string;
@@ -38,6 +41,7 @@ type Scenario = {
   steps?: Partial<Record<Stage, Step[]>>;
   reports?: Partial<Record<Stage, Report>>;
   subagents?: Record<string, Subagent>;
+  followUp?: FollowUp;
 };
 
 const textOf = (message: Message) =>
@@ -441,11 +445,13 @@ const footerYearScenario = (): Scenario => ({
   },
 });
 
-export const demoScenarios = (siteOrigin: string): Scenario[] => [
+export const demoScenarios = (siteOrigin: string, openTicket = false): Scenario[] => [
   loginRedirectScenario(),
   greetingBannerScenario(),
   signInCopyScenario(siteOrigin),
-  chamberBoardScenario(),
+  openTicket
+    ? { ...chamberBoardScenario(), ...openTicketWork(siteOrigin) }
+    : chamberBoardScenario(),
   footerYearScenario(),
 ];
 
@@ -742,6 +748,21 @@ const followUpReply = (stage: string, last: Message, since: Message[]) => {
   });
 };
 
+// Asked while a stage is still at work, it is done in between and the stage goes on.
+const askedDuring = ({ steps, answer }: FollowUp, since: Message[]) => {
+  const asked = since.findLastIndex((message) => message.role === 'user');
+
+  if (asked < 0) return;
+
+  const done = since.slice(asked).filter((message) => message.role === 'toolResult').length;
+
+  const afterwards = since
+    .slice(0, asked)
+    .some((message) => message.role === 'toolResult' && message.toolName === 'stage');
+
+  return { next: steps[done], done: Math.min(done, steps.length), answer, afterwards };
+};
+
 const stageReply = async (scenarios: Scenario[], messages: Message[], start: number) => {
   const last = messages.at(-1);
   const stage = (start >= 0 && stageIn(messages[start])) || 'research';
@@ -754,7 +775,13 @@ const stageReply = async (scenarios: Scenario[], messages: Message[], start: num
 
   if (run) return run;
 
-  if (last?.role === 'user' && start < messages.length - 1) {
+  const followUp = scenario?.followUp && askedDuring(scenario.followUp, since);
+
+  if (followUp?.next) return reply(followUp.next.say, followUp.next.call(results));
+
+  if (followUp?.afterwards) return reply(followUp.answer);
+
+  if (!followUp && last?.role === 'user' && start < messages.length - 1) {
     return followUpReply(stage, last, since);
   }
 
@@ -772,7 +799,7 @@ const stageReply = async (scenarios: Scenario[], messages: Message[], start: num
     ? (scenario?.steps?.[stage] ?? DEFAULT_STEPS[stage]?.(key) ?? [])
     : LOCAL_TASK_STEPS;
 
-  const next = steps[results.length];
+  const next = steps[results.length - (followUp?.done ?? 0)];
 
   if (next) return reply(next.say, next.call(results));
 

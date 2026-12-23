@@ -46,6 +46,10 @@ import Testing
   #expect(Set(StreamEvent.allCases.map(\.rawValue)).isSubset(of: Contract.shared.events))
 }
 
+@Test func theBackgroundsAreTheServers() {
+  #expect(Set(PageBackground.allCases.map(\.rawValue)) == Set(Contract.shared.backgrounds.keys))
+}
+
 @Test func theNeedKindsAreTheServers() {
   #expect(NeedKind.allCases.map(\.rawValue) == Contract.shared.needKinds)
   #expect(NeedMark.allCases.map(\.rawValue) == Contract.shared.needMarks)

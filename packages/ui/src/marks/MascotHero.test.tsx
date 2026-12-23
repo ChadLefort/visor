@@ -1,5 +1,5 @@
 /** @vitest-environment happy-dom */
-import { expect, it } from 'bun:test';
+import { beforeEach, expect, it, spyOn } from 'bun:test';
 
 import { renderComponent } from '@visor/testing/render.fixture';
 
@@ -8,6 +8,10 @@ import { MascotHero } from './MascotHero';
 
 const { onScreen, pass, reduceMotion } = awakeScene();
 
+beforeEach(() => {
+  spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(128);
+});
+
 const hopping = (container: HTMLElement) =>
   container
     .querySelector('.mascot-hop')
@@ -15,25 +19,33 @@ const hopping = (container: HTMLElement) =>
     .some(({ playState }) => playState === 'running');
 
 it('hops when something starts to need the owner', () => {
-  const { container, rerender } = renderComponent(<MascotHero size={128} />);
+  const { container, rerender } = renderComponent(<MascotHero />);
 
   onScreen();
   expect(hopping(container)).toBe(false);
 
-  rerender(<MascotHero size={128} perked />);
+  rerender(<MascotHero perked />);
   pass(200);
   expect(hopping(container)).toBe(true);
 });
 
-it('stays put while it is off screen, and under reduced motion', () => {
-  const { container, rerender } = renderComponent(<MascotHero size={128} />);
+it('has no canvas for the dots around it once they are off', () => {
+  const { container, rerender } = renderComponent(<MascotHero />);
 
-  rerender(<MascotHero size={128} perked />);
+  expect(container.querySelectorAll('canvas')).toHaveLength(2);
+  rerender(<MascotHero glows={false} />);
+  expect(container.querySelectorAll('canvas')).toHaveLength(1);
+});
+
+it('stays put while it is off screen, and under reduced motion', () => {
+  const { container, rerender } = renderComponent(<MascotHero />);
+
+  rerender(<MascotHero perked />);
   expect(hopping(container)).toBe(false);
 
-  rerender(<MascotHero size={128} />);
+  rerender(<MascotHero />);
   reduceMotion();
   onScreen();
-  rerender(<MascotHero size={128} perked />);
+  rerender(<MascotHero perked />);
   expect(hopping(container)).toBe(false);
 });

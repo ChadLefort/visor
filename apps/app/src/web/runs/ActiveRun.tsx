@@ -1,9 +1,10 @@
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
-import { hasRepository, isChat, worksInVm } from '@visor/shared/chats/ticket';
+import { hasRepository, isChat } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { conversationsOf } from '@visor/shared/home/dashboard';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { SHELL_COMMANDS } from '@visor/shared/navigation/web-shell';
+import { vmOf } from '@visor/shared/vms/runs-in';
 import { useCommands } from '@visor/ui/commands/registry';
 import type { Command } from '@visor/ui/commands/registry';
 import { ToggleIconButton } from '@visor/ui/controls/controls';
@@ -477,7 +478,7 @@ const RunProviders = ({ ticketKey, browser, panel, snapshot, children }: RunProv
               ticketKey,
               handOffs: snapshot?.handOffs ?? [],
               agents: snapshot?.agents ?? [],
-              inVm: Boolean(snapshot && worksInVm(snapshot.ticket)),
+              vm: snapshot && vmOf(snapshot.ticket),
             }}
           >
             {children}

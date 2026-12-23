@@ -13,7 +13,7 @@ import com.visor.frame.Device.waitFor
 import com.visor.frame.theme.Tokens
 import com.visor.frame.ui.CardGrid
 import com.visor.frame.ui.PhotosView
-import com.visor.frame.ui.MascotView
+import com.visor.frame.ui.TalkEyeView
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -126,9 +126,9 @@ class FrameTest {
     waitFor("The mascot listening, docked") { described("Visor is listening, Kitchen Voice") != null }
     voice("thinking", "2026-11-12T10:00:02Z")
     waitFor("The mascot thinking") { described("Visor is thinking, Kitchen Voice") != null && text("Thinking") != null }
-    val seen = HashSet<Int>()
+    val seen = HashSet<Double>()
     if (!reducedMotion()) waitFor("the pupil to move") {
-      Device.views(Device.rootView()).filterIsInstance<MascotView>().filter { it.isShown }.forEach { seen += it.pupilX }
+      Device.views(Device.rootView()).filterIsInstance<TalkEyeView>().filter { it.isShown }.forEach { seen += it.lookX }
       seen.size > 2
     }
     voice("speaking", "2026-11-12T10:00:04Z", "Two things tomorrow.")

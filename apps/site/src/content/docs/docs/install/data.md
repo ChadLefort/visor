@@ -49,7 +49,7 @@ cd ~/dotfiles && stow visor
 
 - **Live reload.** Manual edits or `git pull` sync to open pages, wall frames and Home Assistant within seconds without restarting (except settings that require a restart).
 - **Comments preserved.** UI, CLI and menu changes rewrite only modified keys in place through the symlink, keeping your comments and formatting.
-- **Linked appearance.** In a [linked group](/docs/settings/instances/#link-instances), the `appearance` section (theme, custom themes, sidebar layout, message sides) syncs automatically with newest-wins resolution. Other sections travel via your dotfiles.
+- **Linked appearance.** In a [linked group](/docs/settings/instances/#link-instances), the `appearance` section (theme, custom themes, background, sidebar layout, message sides) syncs automatically with newest-wins resolution. Other sections travel via your dotfiles.
 - **Safe on errors.** Visor keeps the last valid settings if `config.json` or `local.json` has a syntax error or a misplaced machine-only key (like `port` in `config.json`), or vanishes briefly during stowing. It logs the file, line and column, and won't overwrite the broken file. A deleted `local.json` is written back from the last valid settings.
 
 ## Outside the profile

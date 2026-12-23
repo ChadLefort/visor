@@ -42,7 +42,7 @@ extension ConversationModel {
   func runPlaces(in app: AppModel) -> [LinkMember] {
     let link = instance == nil ? app.group.link : link
 
-    return link?.mentioned(inVm: ticket?.worksInVm == true) ?? []
+    return link?.mentioned(inVm: ticket?.workingVm) ?? []
   }
 
   func runHere(in app: AppModel) -> String {

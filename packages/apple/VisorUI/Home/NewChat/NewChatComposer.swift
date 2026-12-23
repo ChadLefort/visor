@@ -294,7 +294,7 @@ struct NewChatComposer: View {
   private var runsIn: RunsIn? { directory == nil ? nil : runsInAnswer?.value ?? runsInBefore }
 
   private var vm: String? { runsIn?.resolved(runsInPick) }
-  private var instances: [LinkMember] { app.group.link?.mentioned(inVm: vm != nil) ?? [] }
+  private var instances: [LinkMember] { app.group.link?.mentioned(inVm: vm) ?? [] }
 
   private var runsInPicker: some View {
     RunsInPicker(choices: runsIn?.choices ?? [], selected: vm) { runsInPick = $0 }
@@ -397,7 +397,7 @@ struct NewChatComposer: View {
     }
 
     if let instance = request.instance {
-      let mentioned = app.group.link?.mentioned(inVm: false) ?? []
+      let mentioned = app.group.link?.mentioned(inVm: nil) ?? []
       let lead = mentioned.map { MentionHandle.token($0.name) + " " }.first { buffer.text.hasPrefix($0) }
 
       buffer.text = MentionHandle.token(instance.name) + " " + buffer.text.dropFirst(lead?.count ?? 0)

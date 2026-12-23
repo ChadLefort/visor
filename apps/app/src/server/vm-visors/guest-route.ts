@@ -2,7 +2,7 @@ import { NewChatSchema } from '@visor/shared/chats/chats';
 import { MAX_MESSAGE_LENGTH } from '@visor/shared/chats/messages';
 import { CHAT_ORIGINS } from '@visor/shared/chats/ticket';
 import { MAX_IMAGE_BODY_BYTES } from '@visor/shared/images/attachments';
-import { PassedWordSchema } from '@visor/shared/link/link';
+import { LinkedReportSchema, PassedWordSchema } from '@visor/shared/link/link';
 import { ModelChoiceSchema } from '@visor/shared/models/model-options';
 import { isTaskKey } from '@visor/shared/tasks/local-tasks';
 import { Hono } from 'hono';
@@ -11,6 +11,7 @@ import * as z from 'zod/mini';
 import { jsonBody } from '~/lib/http/middleware.server';
 import type { ApiEnv } from '~/lib/http/middleware.server';
 import type { ChatStarter } from '~/server/chats/actions';
+import type { LinkedChats } from '~/server/chats/linked-chats';
 import type { LinkedFromService } from '~/server/chats/linked-from';
 import type { CronRunChats } from '~/server/crons/run-chats';
 import { GivenDefinitionsSchema } from '~/server/instructions/given-definitions';
@@ -24,6 +25,8 @@ import {
   LinkedRunRequestSchema,
 } from '~/server/orchestration/linked-runs';
 import type { PeerRuns } from '~/server/orchestration/peer-runs';
+import type { GivenPlaces } from '~/server/vm-outside/given-places';
+import { GivenPlacesSchema } from '~/server/vm-outside/places';
 import { AskAnswerSchema } from '~/server/vm-runs/asks';
 import type { Asks } from '~/server/vm-runs/asks';
 import { receivedWord } from '~/server/workflow/owners-word';
@@ -49,6 +52,10 @@ export const GUEST_COMMANDS_PATH = '/api/vm/commands';
 export const GUEST_RUN_BUNDLES_PATH = '/api/vm/run-bundles';
 
 export const GUEST_ASKS_PATH = '/api/vm/asks';
+
+export const GUEST_PLACES_PATH = '/api/vm/places';
+
+export const GUEST_REPORTS_PATH = '/api/vm/reports';
 
 export const GUEST_MEMORY_EVENT = 'vm-memory';
 
@@ -98,6 +105,8 @@ const passedIn = <Request extends z.core.$ZodType<object>>(request: Request) =>
 export type ForHost = {
   peerRuns: Pick<PeerRuns, 'runFor' | 'execFor' | 'bundleFor'>;
   asks: Asks;
+  places: Pick<GivenPlaces, 'keep'>;
+  reportFor: LinkedChats['reportFor'];
   startChat: ChatStarter;
   carryOn: LinkedFromService['send'];
   runs: CronRunChats;
@@ -107,8 +116,20 @@ export type ForHost = {
   memory: Pick<GivenMemoryStore, 'keep' | 'watch'>;
 };
 
-const workRoutes = ({ peerRuns, asks }: Pick<ForHost, 'peerRuns' | 'asks'>) =>
+type WorkOptions = Pick<ForHost, 'peerRuns' | 'asks' | 'places' | 'reportFor'>;
+
+const workRoutes = ({ peerRuns, asks, places, reportFor }: WorkOptions) =>
   new Hono<ApiEnv>()
+    .put('/vm/places', jsonBody(GivenPlacesSchema), async (c) => {
+      await places.keep(c.req.valid('json'));
+
+      return c.json({ ok: true });
+    })
+    .post('/vm/reports', jsonBody(passedIn(LinkedReportSchema)), async (c) => {
+      const { caller, request } = c.req.valid('json');
+
+      return c.json(await reportFor(caller, request));
+    })
     .post('/vm/split-runs', jsonBody(passedIn(LinkedRunRequestSchema)), async (c) => {
       const { caller, request } = c.req.valid('json');
 
@@ -139,6 +160,8 @@ const workRoutes = ({ peerRuns, asks }: Pick<ForHost, 'peerRuns' | 'asks'>) =>
 export const createGuestRoutes = ({
   peerRuns,
   asks,
+  places,
+  reportFor,
   startChat,
   carryOn,
   runs,
@@ -148,7 +171,7 @@ export const createGuestRoutes = ({
   memory,
 }: ForHost) =>
   new Hono<ApiEnv>()
-    .route('/', workRoutes({ peerRuns, asks }))
+    .route('/', workRoutes({ peerRuns, asks, places, reportFor }))
     .put('/vm/models', jsonBody(GivenModelsSchema), async (c) => {
       await keepModels(c.req.valid('json'));
 

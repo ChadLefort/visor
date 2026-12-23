@@ -1015,7 +1015,7 @@ body:has(.settings-page),
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    column-gap: var(--space-6);
+    gap: 2px var(--space-6);
     max-width: none;
   }
 
@@ -1023,6 +1023,21 @@ body:has(.settings-page),
     > :is(.field:has(> .select-trigger, > .segmented), .settings-model-default)
     > :is(label, .settings-model-label, [slot='description'], .settings-model-id) {
     grid-column: 1;
+  }
+
+  :is(.settings-section, .settings-editor-fields, .settings-model-controls)
+    > :is(.field:has(> .select-trigger, > .segmented), .settings-model-default):has(
+      > [slot='description'],
+      > .settings-model-id
+    )
+    > :is(label, .settings-model-label) {
+    align-self: end;
+  }
+
+  :is(.settings-section, .settings-editor-fields, .settings-model-controls)
+    > :is(.field:has(> .select-trigger, > .segmented), .settings-model-default)
+    > :is([slot='description'], .settings-model-id) {
+    align-self: start;
   }
 
   :is(.settings-section, .settings-editor-fields, .settings-model-controls)

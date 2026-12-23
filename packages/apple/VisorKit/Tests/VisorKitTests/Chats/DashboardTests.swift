@@ -39,6 +39,17 @@ import Testing
   #expect(try JSONDecoder().decode(Dashboard.self, from: Data(sides.utf8)).messageSides == true)
 }
 
+@Test func pagesHaveDotsBehindThemUntilTheOwnerWantsThemPlain() throws {
+  let captured = String(decoding: try fixture("dashboard.json"), as: UTF8.self)
+  let appearance = #""appearance":{"theme":"one-dark","custom":[]}"#
+  let plain = captured.replacingOccurrences(
+    of: appearance, with: #""appearance":{"theme":"one-dark","custom":[],"background":"plain"}"#)
+
+  #expect(captured.contains(appearance))
+  #expect(try JSONDecoder().decode(Dashboard.self, from: Data(captured.utf8)).background == .dots)
+  #expect(try JSONDecoder().decode(Dashboard.self, from: Data(plain.utf8)).background == .plain)
+}
+
 @Test func carriesTheOwnersKeysAndVimMode() throws {
   let captured = String(decoding: try fixture("dashboard.json"), as: UTF8.self)
   let none = #""keybindings":{}"#

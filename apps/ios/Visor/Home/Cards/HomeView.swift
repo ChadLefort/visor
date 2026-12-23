@@ -8,7 +8,7 @@ struct HomeView: View {
   var body: some View {
     ScrollView {
       VStack(spacing: 24) {
-        greeting.padding(.top, 8)
+        greeting.padding(.top, HomeEye.gap)
 
         if let problem = app.live.problem {
           Label(problem, systemImage: "exclamationmark.triangle")
@@ -34,7 +34,7 @@ struct HomeView: View {
       _ = await (shown, cards)
     }
     .followsHomeSources()
-    .background(Palette.bg.ignoresSafeArea())
+    .background { HomeBackground() }
     .safeAreaInset(edge: .bottom) {
       if app.dashboard?.running.isEmpty == false {
         RunningAccessory()
@@ -107,7 +107,7 @@ struct HomeView: View {
 
   private var greeting: some View {
     HomeGreeting {
-      MascotMark(look: app.homeEye.look).frame(width: 112)
+      HomeEye(covered: app.mascot != nil || app.paletteOpen || showsLimits)
     } summary: {
       if !app.live.needs.rows.isEmpty {
         Label(Greeting.needs(app.live.needs.rows.count), systemImage: NeedKind.approval.symbol)

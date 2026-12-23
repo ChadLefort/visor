@@ -129,6 +129,24 @@ A removed instance is refused by every other instance from that moment. If it wa
 
 Keep the clocks of linked machines set automatically. An instance more than a minute off is refused by the others. Switching to a linked instance from the sidebar, Command Palette, Go menu or a notification signs you in automatically and returns to the page you were last viewing there. Restart the Mac app after changing window appearance. An instance added while the Mac app is open shows in its switcher and opens in the window at once without restarting.
 
+## Let VMs use your instances
+
+An agent in a [VM](/docs/using/vms/) can normally reach only what's in that VM. Turn on **Let VMs use your instances** to let it start work on this computer, on the instances linked to it and in your other VMs. It's off at first, and the switch shows only where Visor can use VMs. It covers the VMs on this computer alone and isn't synced, so each instance decides for its own VMs. Only you can change it, since agents have no tool for it.
+
+:::caution[This lets work leave the VM]
+An agent in a VM can then start chats, runs and commands on this computer and your linked instances, outside the VM. A command it starts there runs with your files and logins, without asking you first. If a web page or an issue misleads the agent, that reaches outside the VM too. Visor reads which repositories a VM has from the VM's own folder, so that check guards against mistakes, not against a VM that has been taken over. Leave this off if your VMs are there to keep untrusted work away from your computer.
+:::
+
+While it's on:
+
+- A VM learns the names of the places it can use, but not their addresses, folders or keys.
+- Visor on this computer checks every request against its own records. A VM can only ask for its own chats, about repositories it works on, and can only follow or stop work it started.
+- A chat or run that the VM starts keeps to its own worktree, unless you asked for that chat yourself in the VM's chat.
+- One VM can have eight requests open at a time, and start or send 20 pieces of work in ten minutes. Work that has gone from VM to VM three times stops there until you ask for more.
+- The VM that crons without a project share can't use any of it.
+
+When you turn it off, no VM can start anything outside or send more messages there. Work already under way goes on and still reports back, and you can still stop it.
+
 ## Sync todos and the calendar
 
 Settings, Instances provides two group-wide switches, **Sync todos** and **Sync the calendar** (both off by default). Toggling either applies to every instance in the group.

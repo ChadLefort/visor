@@ -66,6 +66,14 @@
   text-align: center;
 }
 
+.new-chat-mark {
+  --eye-floor: max(var(--eye-least), min(var(--eye-small), var(--eye-across), var(--eye-down)));
+
+  flex: 1 0 var(--eye-floor);
+  width: min(var(--eye-most), max(var(--eye-floor), var(--eye-across)));
+  max-height: var(--eye-most);
+}
+
 .new-chat-splash h1 {
   margin: var(--space-2) 0 0;
   font-size: min(

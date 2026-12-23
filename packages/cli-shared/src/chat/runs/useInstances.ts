@@ -48,11 +48,11 @@ export const useFindLinked = () => {
   };
 };
 
-export const useLinked = (wanted: boolean, inVm = false) => {
+export const useLinked = (wanted: boolean, vm?: string) => {
   const link = useRead({ ...LINK, wanted });
 
-  const others = link ? otherInstances(link, inVm) : [];
-  const mentioned = link ? mentionInstances(link, inVm) : [];
+  const others = link ? otherInstances(link) : [];
+  const mentioned = link ? mentionInstances(link, vm) : [];
 
   return {
     self: link?.linked ? link.members.find(({ url }) => url === link.self) : undefined,

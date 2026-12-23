@@ -156,11 +156,7 @@ export const derivedTokens = (colors: Readonly<Record<string, string | undefined
     derived.scrim = rgba(scaled(bg, luminance(bg) > 0.5 ? 0.1 : 0.4), 0.72);
   }
 
-  if (accent) {
-    derived['accent-glow'] = rgba(accent, 0.28);
-    derived['accent-glow-near'] = rgba(accent, 0.2);
-    derived['night-accent'] = readableOnBlack(accent);
-  }
+  if (accent) derived['night-accent'] = readableOnBlack(accent);
 
   if (dim) derived['night-text'] = readableOnBlack(dim);
 

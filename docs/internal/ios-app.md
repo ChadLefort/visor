@@ -20,7 +20,7 @@ Debug launch arguments for simulator states and screenshots:
 - Only `-VisorServer` (`Server.parseDemo`) also takes `http://` to this network (`10/8`, `172.16/12`, `192.168/16`, link-local `169.254/16` or `.local`), so a phone reaches the bench's demo on the Mac. `-VisorHeader "Name: value"` sends that header with each demo request, as the bench's gate asks. Release builds have neither.
 - `-VisorOffline YES` simulates offline mode; `-VisorHold 600` delays non-session requests to show skeletons; `-VisorHoldLaunch YES` holds the session too.
 - `-VisorActivityDemo working|chat|many|crowd|needs` shows sample Live Activities; `-VisorStandByDemo YES` renders StandBy full screen.
-- `-VisorMascotDemo speaking|listening|thinking` holds the mascot in that phase with a sample question and reply, since the simulator has no microphone.
+- `-VisorMascotDemo speaking|listening|thinking` holds the mascot in that phase with a sample question and reply, since the simulator has no microphone. `tour` goes through all three with a voice that rises and falls.
 - `-VisorNotifyDemo TEST-428` sends that chat's reply notice once the app is in the background, so tapping it opens the chat as a real notification does.
 - `-VisorFresh <token>` forgets everything the app saved the first time it launches with that token. `DemoTestCase` passes one per test.
 

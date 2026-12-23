@@ -26,7 +26,7 @@ export const glanceAt = (t: number): Gaze => {
   return { x: Math.cos(turn) * far, y: Math.sin(turn) * far * 0.7 };
 };
 
-const lidAt = (t: number) => {
+export const lidAt = (t: number) => {
   const into = t % BLINK_EVERY;
 
   return into < BLINK ? Math.sin((into / BLINK) * Math.PI) : 0;
@@ -47,36 +47,32 @@ const shell = (u: number, v: number, r: number): EyeDot => {
     : { light: front, ink: 'shell', behind: 'hollow' };
 };
 
-const lens = (u: number, v: number, gaze: Gaze, t: number, radius: number): EyeDot => {
+export const GLINT = 2;
+
+export const lidLight = (u: number, v: number) => clamp(0.34 - v * 0.6 - u * 0.4);
+
+export const lidded = (v: number, lid: number) => Math.abs(v) > 0.46 * (1 - lid);
+
+export const lensLight = (u: number, v: number, gaze: Gaze, t: number, radius: number) => {
   const x = u - gaze.x * 0.13;
   const y = v - gaze.y * 0.13;
   const q = Math.hypot(x, y);
 
   const small = radius < SMALLEST_WITH_SPOKES;
 
-  if (Math.hypot(x + 0.095, y + 0.1) < Math.max(0.04, 0.6 / radius)) {
-    return { light: 1, ink: 'shell' };
-  }
+  if (Math.hypot(x + 0.095, y + 0.1) < Math.max(0.04, 0.6 / radius)) return GLINT;
 
-  if (q < PUPIL) return { light: small ? 0 : 0.05, ink: 'accent', behind: 'shade' };
+  if (q < PUPIL) return small ? 0 : 0.05;
 
   if (q < IRIS) {
-    if (small) return { light: 1, ink: 'accent' };
+    if (small) return 1;
 
     const spokes = Math.sin(Math.atan2(y, x) * 22 + Math.sin(q * 40) * 1.4 + t * 0.5) * 0.13;
 
-    return {
-      light: clamp(1.05 - Math.abs(q - 0.15) * 4.2 + spokes),
-      ink: 'accent',
-      behind: 'shade',
-    };
+    return clamp(1.05 - Math.abs(q - 0.15) * 4.2 + spokes);
   }
 
-  return {
-    light: q < 0.3 ? 0.02 : clamp(0.42 - (q - 0.3) * 2.4),
-    ink: 'accent',
-    behind: 'shade',
-  };
+  return q < 0.3 ? 0.02 : clamp(0.42 - (q - 0.3) * 2.4);
 };
 
 export const eyeAt = (
@@ -96,9 +92,9 @@ export const eyeAt = (
     return { light: clamp(0.35 - lit(u, v, r) * 0.9), ink: 'shell', behind: 'shade' };
   }
 
-  if (Math.abs(v) > 0.46 * (1 - lidAt(t))) {
-    return { light: clamp(0.34 - v * 0.6 - u * 0.4), ink: 'shell', behind: 'shade' };
-  }
+  if (lidded(v, lidAt(t))) return { light: lidLight(u, v), ink: 'shell', behind: 'shade' };
 
-  return lens(u, v, gaze, t, radius);
+  const light = lensLight(u, v, gaze, t, radius);
+
+  return light === GLINT ? { light, ink: 'shell' } : { light, ink: 'accent', behind: 'shade' };
 };

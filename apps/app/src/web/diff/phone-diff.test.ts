@@ -89,7 +89,7 @@ test('lists each changed file with how it changed and how many lines came and we
 test('offers the commit it compares against beside the named comparisons, and says when it cannot', () => {
   const { told, diff } = hosted();
 
-  diff.show('commit:81458c8', []);
+  diff.show('commit:0f98b1f', []);
   diff.show('commit:0123456789abc', [], "0123456789abc isn't a commit in this checkout.");
   diff.show('working', []);
 
@@ -97,12 +97,12 @@ test('offers the commit it compares against beside the named comparisons, and sa
 
   expect(picked).toMatchObject({
     type: 'changes',
-    scope: 'commit:81458c8',
+    scope: 'commit:0f98b1f',
     scopes: [
       { id: 'working', label: 'Working tree' },
       { id: 'branch', label: 'Against main' },
       { id: 'base', label: 'Against its base branch' },
-      { id: 'commit:81458c8', label: 'Against 81458c8' },
+      { id: 'commit:0f98b1f', label: 'Against 0f98b1f' },
     ],
   });
 

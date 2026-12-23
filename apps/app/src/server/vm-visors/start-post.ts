@@ -9,6 +9,7 @@ import { NEW_VM } from '@visor/shared/vms/vm-protocol';
 import * as z from 'zod/mini';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
+import type { OutsideWork } from '~/server/vm-outside/outside';
 import { passedWord } from '~/server/workflow/owners-word';
 
 import { answerOf } from './answers';
@@ -20,6 +21,7 @@ import type { Guests } from './guests';
 import type { MadeWorktrees } from './made-worktrees';
 import type { OwnerProfile } from './owner-profile';
 import type { Start } from './saved-starts';
+import type { VmSide } from './shown-here';
 import type { GuestMessage } from './start-follow-ups';
 
 const logger = getLogger(['visor', 'vm-visors']);
@@ -50,7 +52,7 @@ export const createMessenger =
 const begin = async (
   guest: Guest,
   asked: z.infer<typeof GuestChatSchema>,
-  { files, shared }: { files: VmFiles; shared: boolean },
+  { files, shared, side }: { files: VmFiles; shared: boolean; side: VmSide },
 ) => {
   const { key, chat, run } = asked;
 
@@ -60,11 +62,13 @@ const begin = async (
     shared,
   });
 
-  const there = z.encode(GuestChatSchema, {
+  const encoded = z.encode(GuestChatSchema, {
     ...asked,
     chat: { ...chat, ...(run ? {} : { content }) },
     ...(run ? { run: { ...run, description: content } } : {}),
   });
+
+  const there = { ...encoded, chat: side.outside.there(encoded.chat) };
 
   const ticket = z.parse(TicketSchema, await post(guest, GUEST_CHATS_PATH, there));
 
@@ -105,6 +109,7 @@ type PosterOptions = {
   files: VmFiles;
   linkPlanning: LinkPlanning;
   ownerProfile: Pick<OwnerProfile, 'beforeChat'>;
+  outside: Pick<OutsideWork, 'heard'>;
 };
 
 export const createPoster = ({
@@ -114,6 +119,7 @@ export const createPoster = ({
   files,
   linkPlanning,
   ownerProfile,
+  outside,
 }: PosterOptions) => {
   const posting = new Map<string, Posting>();
 
@@ -129,6 +135,8 @@ export const createPoster = ({
     await made.use(vm);
     list.expect(key, { origin, linkedFrom });
 
+    if (fromOwner) outside.heard(key, key);
+
     await ownerProfile.beforeChat(vm, guest.request);
 
     const ticket = await begin(
@@ -143,7 +151,7 @@ export const createPoster = ({
         run,
         chat: { ...asked, ...place },
       },
-      { files, shared: linkedFrom !== undefined },
+      { files, shared: linkedFrom !== undefined, side: list.side(vm) },
     );
 
     await list.keep(vm, [ticket], project);

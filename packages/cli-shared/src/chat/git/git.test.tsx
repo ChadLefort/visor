@@ -23,7 +23,7 @@ const DISCARD = {
 const PUSH = {
   summary: `Push ${fixtures.status.branch} to origin: 1 commit goes up`,
   lost: [],
-  details: ['81458c8 Greet test subjects by name'],
+  details: ['0f98b1f Greet test subjects by name'],
   undoable: false,
   alternatives: [],
 };
@@ -94,11 +94,11 @@ test('a push shows what goes up, starts on Cancel, and sends it once confirmed',
   const { press, enter, click, sees, gone, postedAll } = await open({ [PREVIEW]: PUSH });
 
   await press('P', { shift: true });
-  await sees('81458c8 Greet test subjects by name');
+  await sees('0f98b1f Greet test subjects by name');
   await enter();
-  await gone('81458c8 Greet');
+  await gone('0f98b1f Greet');
   await press('P', { shift: true });
-  await sees('81458c8 Greet test subjects by name');
+  await sees('0f98b1f Greet test subjects by name');
   await click('Push    ');
   expect(await postedAll(ACTION, 1)).toEqual([
     {
@@ -163,12 +163,12 @@ test('a checkout that moved on offers a retry, which previews it again', async (
   });
 
   await press('P', { shift: true });
-  await sees('81458c8 Greet test subjects by name');
+  await sees('0f98b1f Greet test subjects by name');
   await click('Push    ');
   await posted(ACTION);
   await sees('The checkout changed since the preview.');
   await click('Retry');
-  await sees('81458c8 Greet test subjects by name');
+  await sees('0f98b1f Greet test subjects by name');
   expect(await postedAll(PREVIEW, 2)).toHaveLength(2);
 });
 
@@ -288,12 +288,12 @@ test('a rebase with its conflicts resolved continues', async () => {
 
 test('compares against main or a commit, where nothing can be staged', async () => {
   const { press, click, searchFor, enter, sees, gone, frame } = await open({
-    [`${GRAPH}&query=81458c8`]: {
+    [`${GRAPH}&query=0f98b1f`]: {
       ...fixtures.graph,
       search: { total: 1, matches: [{ id: fixtures.status.head, row: 3 }] },
     },
     '/api/tickets/chat-1/diff?scope=branch': fixtures.compare.answer,
-    '/api/tickets/chat-1/diff?scope=commit%3A81458c876d2f68388097650e47fcf4f15fa402c5': {
+    '/api/tickets/chat-1/diff?scope=commit%3A0f98b1f7eda33a4e9cfaab09506aa8094044085f': {
       available: false,
       scope: 'commit',
       reason: 'That commit is gone.',
@@ -309,11 +309,11 @@ test('compares against main or a commit, where nothing can be staged', async () 
   await press('v');
   await click('Against a commit...');
   await sees('Compare against a commit');
-  await searchFor('81458c8');
-  await gone('6663ff8');
-  await sees('Johnson  81458c8');
+  await searchFor('0f98b1f');
+  await gone('6eaf654');
+  await sees('Johnson  0f98b1f');
   await enter();
-  await sees('Against 81458c8');
+  await sees('Against 0f98b1f');
   await sees('That commit is gone.');
 });
 

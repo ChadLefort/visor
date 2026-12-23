@@ -38,12 +38,17 @@ const root = await realpath(await mkdtemp(join(tmpdir(), 'visor-demo-')));
 let stopChrome: (() => Promise<void>) | undefined;
 let stopSite: (() => Promise<unknown>) | undefined;
 let stopRuntime: (() => Promise<void>) | undefined;
-let stopRex: (() => Promise<void>) | undefined;
+const stopRex: (() => Promise<void>)[] = [];
 let cleaning: Promise<void> | undefined;
 
 const cleanup = () =>
   (cleaning ??= (async () => {
-    await Promise.allSettled([stopChrome?.(), stopSite?.(), stopRuntime?.(), stopRex?.()]);
+    await Promise.allSettled([
+      stopChrome?.(),
+      stopSite?.(),
+      stopRuntime?.(),
+      ...stopRex.map((stop) => stop()),
+    ]);
     await rm(root, { recursive: true, force: true });
   })());
 
@@ -79,6 +84,8 @@ try {
     sealed,
     playedTerminal,
     sitePort,
+    tokensPerSecond,
+    openTicket,
   } = options;
 
   // `--port 0` takes a free port from the system, held until the server binds it, so nothing else
@@ -106,12 +113,12 @@ try {
     ? await (await import('./demo/rex')).startDemoRex(home)
     : undefined;
 
-  stopRex = fixtureRex && (() => fixtureRex[Symbol.asyncDispose]());
+  if (fixtureRex) stopRex.push(() => fixtureRex[Symbol.asyncDispose]());
 
-  // A sealed demo reaches no Rex, whose terminals are shells on this Mac.
-  const rex = sealed
-    ? undefined
-    : ((fixtureRex && `unix://${fixtureRex.socket}`) ?? process.env.DEMO_REX_SERVER);
+  // A sealed demo reaches no real Rex, whose terminals are shells on this Mac.
+  const rex =
+    (fixtureRex && `unix://${fixtureRex.socket}`) ??
+    (sealed ? undefined : process.env.DEMO_REX_SERVER);
 
   forgetOwnerEnvironment();
   Object.assign(process.env, Object.fromEntries(own), rex ? { REX_SERVER: rex } : {});
@@ -127,10 +134,10 @@ try {
   });
 
   // The demo's own fixture servers, the only ones a sealed demo reaches, added as each starts.
-  const fixturePorts = new Set<number>();
+  const fixtureServers = new Set<number | string>(fixtureRex ? [fixtureRex.socket] : []);
 
   // Before anything else loads, so nothing holds the unsealed fetch.
-  if (sealed) sealConnections(() => fixturePorts);
+  if (sealed) sealConnections(() => fixtureServers);
 
   // Imported after HOME changes so nothing resolves the owner's real profile.
   const runtime = await import('./server/runtime/runtime.server');
@@ -156,6 +163,15 @@ try {
     { createDemoGoogle },
     { createDemoBeszel },
     { createDemoResponder, demoScenarios },
+    {
+      OPEN_TICKET,
+      OPEN_TICKET_BOARD,
+      OPEN_TICKET_CARDS,
+      OPEN_TICKET_PULL,
+      createBoardPreview,
+      OPEN_TICKET_FILES,
+      demoScreen,
+    },
     { createDemoBundledSkills, createDemoSkills },
     { createDemoMcp },
     { installDemoAgent },
@@ -170,7 +186,7 @@ try {
     },
     { createDemoSetup },
     { createDemoDevices },
-    { answerAsGlados, demoLinkedSecrets },
+    { answerAsGlados, demoLinkedSecrets, PEER },
     { demoMdnsTools },
     { seedLongChat },
     { LONG_LIST_ROWS, seedLongLists },
@@ -200,6 +216,7 @@ try {
     import('./demo/google'),
     import('./demo/beszel'),
     import('./demo/script'),
+    import('./demo/open-ticket'),
     import('./demo/skills'),
     import('./demo/mcp'),
     import('./demo/agents'),
@@ -273,14 +290,6 @@ try {
   // The repository sits in the demo HOME, as the owner's would, outside its hidden directories, where
   // Visor's data and Pi's fork storage live, so it can be a project.
   const repository = join(home, 'development', 'test-chambers');
-  const site = startDemoSite(join(repository, 'styles/site.css'), sitePort);
-  const sites = startDemoSites();
-
-  stopSite = () => Promise.all([site.stop(true), sites.stop()]);
-
-  for (const port of [site.port, ...sites.servers.map((server) => server.port)]) {
-    if (port) fixturePorts.add(port);
-  }
 
   // A sealed demo's Chrome would open any page, a file on this Mac included, for whoever reaches it.
   const chrome = desktop || !options.chrome || sealed ? undefined : await startChrome();
@@ -289,7 +298,22 @@ try {
   await createDemoRepository(repository, {
     codeFiles,
     chamberNotes: longLists ? LONG_LIST_ROWS : 0,
+    files: openTicket ? OPEN_TICKET_FILES : {},
   });
+
+  const board = openTicket ? createBoardPreview(repository) : undefined;
+  const site = startDemoSite(join(repository, 'styles/site.css'), sitePort, board);
+  const sites = startDemoSites();
+
+  stopSite = () => {
+    board?.stop();
+
+    return Promise.all([site.stop(true), sites.stop()]);
+  };
+
+  for (const port of [site.port, ...sites.servers.map((server) => server.port)]) {
+    if (port) fixtureServers.add(port);
+  }
 
   const turrets = join(home, 'development', 'turret-calibration');
 
@@ -337,7 +361,7 @@ try {
       // bench, whose idle measurement each poll would disturb.
       jiraEnabled: jira && !fresh,
       jiraIntervalMs: 15_000,
-      jiraBoard: DEMO_JIRA_BOARD,
+      jiraBoard: openTicket ? OPEN_TICKET_BOARD : DEMO_JIRA_BOARD,
       workflowDefaultMode: 'auto',
       workflow: demoWorkflow,
       ...(fresh
@@ -365,26 +389,41 @@ try {
 
   if (sealed) profile.settings = sealedSettings(profile.settings);
 
-  const scenarios = demoScenarios(site.url.origin);
+  if (options.devServers) {
+    const { startDemoDevServers } = await import('./demo/dev-servers');
+
+    const machine = await startDemoDevServers(home, profile.settings.appearance, () =>
+      board?.deliverCake(),
+    );
+
+    fixtureServers.add(machine.socket);
+    stopRex.push(() => machine[Symbol.asyncDispose]());
+    console.log(`Visor demo's other Rex: ${machine.url}`);
+  }
+
+  const scenarios = demoScenarios(site.url.origin, openTicket);
   const demoHome = createDemoHome(startedAt);
   const demoGoogle = createDemoGoogle(startedAt);
   const demoBeszel = createDemoBeszel();
   const longListRows = longLists ? LONG_LIST_ROWS : 0;
-  const demoJira = createDemoJira(longListRows);
-  const models = createDemoModels(createDemoResponder(scenarios, repository));
+  const demoJira = createDemoJira(longListRows, openTicket ? OPEN_TICKET_CARDS : []);
+  const models = createDemoModels(createDemoResponder(scenarios, repository), tokensPerSecond);
 
   const { app } = await runtime.getRuntime({
     profile,
     overrides: {
       modelOptions: models,
       desk: async () => AWAY,
-      managedCli: demoManagedCli,
+      managedCli: () => demoManagedCli(board?.prepared),
+      extensions: openTicket ? [demoScreen] : undefined,
       cliCapabilities: demoCliCapabilities,
       cliInUse: demoCliInUse,
       repositoryProvider: demoRepositoryProvider,
       ciRun: demoCiRunner,
       integrationCommands: {
-        gh: createDemoGh(longListRows),
+        gh: createDemoGh(longListRows, (pull) =>
+          pull === OPEN_TICKET_PULL ? board?.patch() : undefined,
+        ),
         jiraRest: demoJira.rest,
         github: createDemoGithub({ ...DEMO_CI_JOBS, ...DEMO_GITHUB_JOBS }),
         deploy: demoDeploy,
@@ -407,10 +446,20 @@ try {
       },
       mdnsTools: demoMdnsTools,
       ...(linked
-        ? { secrets: demoLinkedSecrets(profile.store), linkFetch: answerAsGlados(origin) }
+        ? {
+            secrets: demoLinkedSecrets(profile.store, options.devServers ? 'mac-mini' : PEER.name),
+            linkFetch: answerAsGlados(origin),
+          }
         : {}),
       setup: createDemoSetup(site.url.origin, fresh),
-      ...(sealed ? sealedOverrides({ root, home, database, playedTerminal }) : {}),
+      ...(sealed
+        ? sealedOverrides({
+            root,
+            home,
+            database,
+            playedWorktree: playedTerminal ? () => board?.worktree() : undefined,
+          })
+        : {}),
     },
   });
 
@@ -583,7 +632,9 @@ try {
     for (const mode of ['manual', 'auto'] as const) {
       await setDefaultMode(mode);
 
-      for (const { key, summary, description } of scenarios.filter((item) => item.mode === mode)) {
+      for (const { key, summary, description } of scenarios.filter(
+        (item) => item.mode === mode && !(openTicket && item.key === OPEN_TICKET),
+      )) {
         await app.jira.createTicket({ key, summary, description });
         await demoIdle(app);
       }
@@ -623,11 +674,12 @@ try {
     });
 
     await seedCrons();
-    await seedPlanning(app, repository, startedAt);
+    await seedPlanning(app, repository, startedAt, openTicket ? [] : undefined);
     await demoHome.seed(app);
     await demoGoogle.seed(app);
     await demoBeszel.seed(app);
-    mockupShared = shareMockupLater();
+
+    if (!openTicket) mockupShared = shareMockupLater();
   };
 
   if (!fresh) await seedDemo();

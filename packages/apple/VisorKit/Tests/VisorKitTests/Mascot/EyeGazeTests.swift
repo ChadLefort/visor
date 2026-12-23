@@ -7,7 +7,7 @@ import Testing
 private let frame = 1.0 / 30
 
 private func watch(
-  _ gaze: inout EyeGaze, from start: TimeInterval, for seconds: TimeInterval, pointer: CGPoint = .zero,
+  _ gaze: inout EyeGaze, from start: TimeInterval, for seconds: TimeInterval, pointer: CGPoint? = .zero,
   typed: CGPoint? = nil
 ) -> [EyeLook] {
   (0..<Int(seconds / frame)).map {
@@ -82,4 +82,19 @@ private func watch(
 
   gaze.openLid()
   #expect(gaze.look.lid == 0)
+}
+
+@Test func theEyeLooksAtAFingerFromItsFirstTouchAndAheadOnceItLifts() {
+  var gaze = EyeGaze()
+
+  gaze.step(at: 100, pointer: nil, typed: nil)
+
+  let touched = watch(&gaze, from: 100.1, for: 2, pointer: CGPoint(x: 0, y: 400))
+
+  #expect(touched.last?.y == 1)
+
+  let lifted = watch(&gaze, from: 102.1, for: 2, pointer: nil)
+
+  #expect(lifted.last?.x == 0)
+  #expect(lifted.last?.y == 0)
 }

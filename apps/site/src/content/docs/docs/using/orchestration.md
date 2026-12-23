@@ -156,6 +156,8 @@ The **Instance** picker also lists the [VMs](/docs/using/vms/) on this computer,
 
 A VM on a linked instance is reached through that instance, so both need this version of Visor.
 
+A chat in a VM can start runs and commands on this computer, linked instances and other VMs only if you [let VMs use your instances](/docs/settings/instances/#let-vms-use-your-instances). They work only on repositories the VM has. A run can't be moved from the web or the apps there.
+
 ### The branch comes home
 
 When a remote run hands back with commits, the remote instance sends a Git bundle. Visor validates the bundle and imports only that branch as a new local branch, never overwriting an existing or default branch. Its name ends with the instance's, like `PROJ-123-api-studio` for `PROJ-123-api` from Studio. If a run hands back again, the next one is `PROJ-123-api-studio-2`.

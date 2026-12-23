@@ -140,7 +140,7 @@ class VoiceScreen(private val ui: Ui, private val onClose: () -> Unit, private v
     if (changed) layout.render(voice, night && !full)
     if (!was && !full) dock()
     frame()
-    if (Motion.moving(voice.phase, reduced())) {
+    if (moving(voice.phase)) {
       if (!loop.isStarted) loop.start()
     } else loop.cancel()
   }
@@ -161,15 +161,16 @@ class VoiceScreen(private val ui: Ui, private val onClose: () -> Unit, private v
   private fun frame() {
     val current = voice ?: return
     val t = System.currentTimeMillis() - start
-    val motionless = reduced()
-    (if (isFull) full else docked).frame(current.phase, t, motionless)
-    if (!Motion.moving(current.phase, motionless)) loop.cancel()
+    (if (isFull) full else docked).frame(current.phase, t, reduced())
+    if (!moving(current.phase)) loop.cancel()
   }
+
+  private fun moving(phase: Phase) = !reduced() && (phase != Phase.IDLE || !(if (isFull) full else docked).still)
 
   private class Layout(private val ui: Ui, private val full: Boolean, private val panel: () -> Panel) {
     val view: FrameLayout = ui.layer()
     val close: View
-    private val mark = MascotView(ui.context, ui.px(if (full) 320 else 128), halo = true)
+    private val mark = TalkEyeView(ui.context, ui.px(if (full) 320 else 128), full)
     private val bars = BarsView(ui.context, ui)
     private val words = ui.column(16f)
     private val said = ui.text(if (full) 34f else 28f, "text", lines = 0)
@@ -183,6 +184,8 @@ class VoiceScreen(private val ui: Ui, private val onClose: () -> Unit, private v
     private var shownWords = FloatArray(0)
     private var night = false
 
+    val still get() = mark.still
+
     init {
       view.clipChildren = false
       said.setLineSpacing(0f, 1.25f)
@@ -193,7 +196,7 @@ class VoiceScreen(private val ui: Ui, private val onClose: () -> Unit, private v
       words.addView(heard)
       words.addView(said)
       words.addView(status)
-      ui.bind(mark) { mark.theme(it) }
+      ui.bind(mark) { mark.theme(it, night) }
       if (full) buildFull() else buildDocked()
       close = (if (full) ui.iconButton("close", "Close") else ui.row().apply {
         gravity = Gravity.CENTER
@@ -242,6 +245,7 @@ class VoiceScreen(private val ui: Ui, private val onClose: () -> Unit, private v
       this.night = night
       phase = voice.phase
       val t = ui.tokens
+      mark.theme(t, night)
       if (!full) view.background = ui.shape(if (night) t["night-panel"] else Tokens.withAlpha(t["bg-solid"], panel().alpha), OVER_PHOTO_RADIUS)
       val text = t[if (night) "night-text" else "text"]
       val quiet = t[if (night) "night-text" else "muted"]
@@ -277,8 +281,7 @@ class VoiceScreen(private val ui: Ui, private val onClose: () -> Unit, private v
     }
 
     fun frame(phase: Phase, t: Long, reduced: Boolean) {
-      val (x, y) = Motion.pupil(phase, t, reduced)
-      mark.pose(x, y, Motion.halo(phase, t, reduced))
+      mark.frame(phase, reduced)
       if (full) bars.set(phase, t, reduced)
       if (phase == Phase.LISTENING) {
         val on = Motion.caret(t, reduced)

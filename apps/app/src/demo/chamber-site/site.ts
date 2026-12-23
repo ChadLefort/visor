@@ -2,6 +2,8 @@ import { watch } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 
+import { BOARD_HOST } from '../open-ticket';
+import type { BoardPreview } from '../open-ticket';
 import { BILLING } from '../usage-takes';
 import { LOOK_HEAD, serveLook } from './look';
 
@@ -65,16 +67,32 @@ const followStyle = (stylesheet: string, signal: AbortSignal) =>
     { headers: { 'Content-Type': 'text/event-stream' } },
   );
 
-export const startDemoSite = (stylesheet: string, port = 0) =>
+export const startDemoSite = (stylesheet: string, port = 0, board?: BoardPreview) =>
   Bun.serve({
     hostname: '127.0.0.1',
     port,
     fetch: (request, server) => {
-      const { pathname } = new URL(request.url);
+      const { hostname, pathname } = new URL(request.url);
 
       const look = serveLook(pathname);
 
       if (look) return look;
+
+      if (board && hostname === BOARD_HOST) {
+        if (pathname === '/chambers/live') {
+          server.timeout(request, 0);
+
+          return board.changes(request.signal);
+        }
+
+        if (pathname === '/chambers/09/cake' && request.method === 'DELETE') {
+          board.missCake();
+
+          return new Response(null, { status: 204 });
+        }
+
+        return board.page();
+      }
 
       if (pathname === '/login') return page('Log on · Test Chambers', LOGIN, pathname);
 

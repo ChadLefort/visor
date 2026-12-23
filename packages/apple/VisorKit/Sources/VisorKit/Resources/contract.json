@@ -9665,6 +9665,10 @@
       "hint": "Across your servers"
     }
   },
+  "backgrounds": {
+    "dots": "Dots",
+    "plain": "Plain"
+  },
   "home": {
     "columns": 12,
     "rows": 288,
@@ -9887,6 +9891,50 @@
       "reach": 0.023,
       "dark": 12,
       "light": 8
+    }
+  },
+  "talkEye": {
+    "phases": {
+      "calm": {
+        "glance": 1,
+        "scan": 0,
+        "glow": 0.4,
+        "voice": 0
+      },
+      "listening": {
+        "glance": 0.35,
+        "scan": 0,
+        "glow": 0.4,
+        "voice": 0.6
+      },
+      "thinking": {
+        "glance": 0,
+        "scan": 0.9,
+        "glow": 0.5,
+        "voice": 0
+      },
+      "speaking": {
+        "glance": 0.35,
+        "scan": 0,
+        "glow": 0.45,
+        "voice": 0.55
+      },
+      "still": {
+        "glance": 0,
+        "scan": 0,
+        "glow": 0.3,
+        "voice": 0
+      }
+    },
+    "ease": 0.14,
+    "settled": 0.02,
+    "scanEvery": 2.8,
+    "rise": 0.4,
+    "fall": 0.12,
+    "dots": {
+      "crowd": 2.4,
+      "base": 0.6,
+      "fade": 0.15
     }
   },
   "intro": {
@@ -10250,6 +10298,12 @@
       "noneHelp": "Turn on Share on this network on the other Visor, or link one elsewhere with an invite code.",
       "allLinked": "Every Visor on this network is linked.",
       "link": "Link"
+    },
+    "vms": {
+      "setting": "vmsUseInstances",
+      "label": "Let VMs use your instances",
+      "description": "An agent in a VM can then start work on this computer and your linked instances, outside the VM.",
+      "failed": "Couldn't change what VMs can use"
     },
     "pairing": {
       "title": "Link a Visor",
@@ -10776,6 +10830,8 @@
     "provider": "claude-code",
     "otherModels": "VMs run only Claude Code’s models",
     "filesIn": "/in-vm/",
+    "ownMachine": "https://this-computer.invalid",
+    "fresh": "new",
     "capability": "vm-copies",
     "stoppedCode": "vm-stopped"
   },
@@ -11028,6 +11084,7 @@
       "skillsRoot",
       "cloneFolder",
       "linkedBrowserPane",
+      "vmsUseInstances",
       "agentsRoot",
       "provider",
       "model",
@@ -11491,7 +11548,14 @@
       "row": 46,
       "gap": 16,
       "wide": 752,
-      "widest": 1200
+      "widest": 1200,
+      "eye": {
+        "least": 96,
+        "most": 228,
+        "small": 150,
+        "across": 0.4,
+        "down": 0.25
+      }
     },
     "page": 1080,
     "pageWide": 1320,
@@ -16180,6 +16244,8 @@
           "dark",
           "light",
           "density",
+          "dots",
+          "plain",
           "pets",
           "bubbles",
           "chat layout",
@@ -16190,6 +16256,10 @@
           {
             "id": "appearance.theme",
             "label": "Theme"
+          },
+          {
+            "id": "appearance.background",
+            "label": "Background"
           },
           {
             "id": "appearance.pets",
@@ -16895,6 +16965,10 @@
           {
             "id": "instances.nearby",
             "label": "Nearby Visors"
+          },
+          {
+            "id": "vmsUseInstances",
+            "label": "Let VMs use your instances"
           }
         ]
       },

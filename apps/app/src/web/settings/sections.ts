@@ -2,6 +2,7 @@ import type { useEditorPreferences } from '@visor/editor/open-in/preferences';
 import type { Session } from '@visor/shared/auth/auth';
 import { NEW_TAB_SECTIONS } from '@visor/shared/browser/new-tab-choices';
 import { SEARCH_ENGINES } from '@visor/shared/browser/search-engine';
+import { VM_INSTANCES } from '@visor/shared/link/link-words';
 import { VIEWS } from '@visor/shared/navigation/views';
 import type { SettingId, SettingsSnapshot, SettingsValues } from '@visor/shared/settings/settings';
 
@@ -74,6 +75,7 @@ const SECTION_LIST = [
     title: 'Appearance',
     settings: [
       { id: 'appearance.theme', label: 'Theme' },
+      { id: 'appearance.background', label: 'Background' },
       { id: 'appearance.pets', label: 'Working pets' },
       { id: 'appearance.sides', label: 'Messages on opposite sides' },
       { id: 'showThinking', label: 'Show thinking' },
@@ -84,6 +86,8 @@ const SECTION_LIST = [
       'dark',
       'light',
       'density',
+      'dots',
+      'plain',
       'pets',
       'bubbles',
       'chat layout',
@@ -376,6 +380,7 @@ const SECTION_LIST = [
       { id: 'instances.networkName', label: 'Network name' },
       { id: 'instances.ownAddress', label: 'Use my own address instead' },
       { id: 'instances.nearby', label: 'Nearby Visors' },
+      { id: VM_INSTANCES.setting, label: VM_INSTANCES.label },
     ],
     terms: ['switcher', 'link', 'badge', 'sync'],
     summary: (settings) =>

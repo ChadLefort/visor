@@ -498,8 +498,8 @@ test("a linked instance's chats take its link's look and the name of the model t
   ]);
 });
 
-test.each(offered)('the mentions offered for $name', ({ view, inVm, offered }) => {
-  const instances = mentionInstances(LinkViewSchema.parse(view), inVm);
+test.each(offered)('the mentions offered for $name', ({ view, vm, offered }) => {
+  const instances = mentionInstances(LinkViewSchema.parse(view), vm);
 
   expect(
     instances.map((instance) => ({

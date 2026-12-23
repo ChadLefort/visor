@@ -1,6 +1,6 @@
 import type { AgentChoice, ConversationSnapshot } from '@visor/shared/chats/conversation';
-import { worksInVm } from '@visor/shared/chats/ticket';
 import { modelReference } from '@visor/shared/models/model-options';
+import { vmOf } from '@visor/shared/vms/runs-in';
 import { heldStart } from '@visor/shared/workflow/held-start';
 import { onInstance, SplitLinesSchema } from '@visor/shared/workflow/orchestration';
 import type { SplitLine } from '@visor/shared/workflow/orchestration';
@@ -51,14 +51,14 @@ type LineWordsOptions = {
   lines: readonly SplitLine[];
   home: string | undefined;
   chat: boolean;
-  inVm: boolean;
+  vm: string | undefined;
 };
 
-const useLineWords = ({ lines, home, chat, inVm }: LineWordsOptions) => {
+const useLineWords = ({ lines, home, chat, vm }: LineWordsOptions) => {
   const wanted = lines.length > 0;
   const workflows = useRunWorkflows(wanted);
   const projects = useProjects();
-  const { self, mentioned: others, nameOf } = useLinked(wanted, inVm);
+  const { self, mentioned: others, nameOf } = useLinked(wanted, vm);
   const readiness = useLineReadiness({ lines, home, nameOf });
   const modelName = useModelNames(lines.some(({ model }) => model));
 
@@ -89,7 +89,7 @@ export const useSplit = (snapshot: ConversationSnapshot, actions: ConversationAc
   const select = useChat((state) => state.select);
   const parts = useParts(snapshot, actions);
   const { lines, change, started, home, chat } = parts;
-  const words = useLineWords({ lines, home, chat, inVm: worksInVm(snapshot.ticket) });
+  const words = useLineWords({ lines, home, chat, vm: vmOf(snapshot.ticket) });
 
   const editor = (id?: string): Editor => {
     const at = lines.findIndex((line) => line.id === id);

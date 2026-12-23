@@ -27,21 +27,21 @@ const PEER_KEYS = newSigningKeys();
 const REPORT_DELAY = 4000;
 const RESTART_DELAY = 3000;
 
-const LINK: LinkConfig = {
+const linkTo = (peerName: string): LinkConfig => ({
   self: SELF,
   signing: SELF_KEYS,
   group: sealGroup(SELF_KEYS, {
     master: SELF,
     members: [
       { url: SELF, name: 'Chell’s MacBook', key: SELF_KEYS.publicKey },
-      { url: PEER.url, name: PEER.name, key: PEER_KEYS.publicKey },
+      { url: PEER.url, name: peerName, key: PEER_KEYS.publicKey },
     ],
     version: 1,
     handoffs: [],
   }),
   shared: {},
   invites: [],
-};
+});
 
 const REPORT = [
   'Migration audit on staging: **12 migrations, all applied, nothing pending.**',
@@ -50,9 +50,12 @@ const REPORT = [
   '- One drops an index that the test subject report still uses. Worth a follow-up.',
 ].join('\n');
 
-export const demoLinkedSecrets = (store: Parameters<typeof createSecretRows>[0]): SecretRows => {
+export const demoLinkedSecrets = (
+  store: Parameters<typeof createSecretRows>[0],
+  peerName: string,
+): SecretRows => {
   const rows = createSecretRows(store);
-  let link: unknown = savedConfig(LINK);
+  let link: unknown = savedConfig(linkTo(peerName));
 
   return (name) =>
     name === 'link'

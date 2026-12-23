@@ -1,5 +1,6 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { LINK_REPORT_PATH } from '@visor/shared/link/link';
+import { vmAt } from '@visor/shared/link/vm-address';
 import type { ModelChoice } from '@visor/shared/models/model-options';
 
 import { setArchived } from '~/server/archive/archive';
@@ -161,10 +162,15 @@ export const createLinkedChatServices = (
     handOffs,
     targets: createTargets({
       link: late.link,
-      vms: () => {
+      listed: () => {
         void vmVisors().linked.vms.load();
 
-        return (late.link().view().vms ?? []).map(({ name }) => name);
+        const all = late.link().view().vms ?? [];
+
+        const namesOf = (inVms: boolean) =>
+          all.filter(({ url }) => Boolean(vmAt(url)) === inVms).map(({ name }) => name);
+
+        return { places: namesOf(false), vms: namesOf(true) };
       },
       modelState,
       instancesFor,

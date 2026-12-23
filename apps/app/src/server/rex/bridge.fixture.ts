@@ -31,7 +31,15 @@ const terminal = (block_id: string, label = 'shell') => ({
 
 const leaf = (block_id: string, rect: number[]) => ({ rect, block_id });
 
-const VIEW = {
+type View = {
+  revision: number;
+  session_id: string;
+  label: string;
+  active_window_id: string;
+  windows: { window_id: string; label: string; focused_block_id: string; layers: object[] }[];
+};
+
+const VIEW: View = {
   revision: 1,
   session_id: SESSION,
   label: 'fixture',
@@ -127,12 +135,79 @@ const KEYMAP = {
   ],
 };
 
-const TICKET = Buffer.alloc(DATA.ticketBytes, 7).toString('base64url');
+const ticket = (byte: number) => Buffer.alloc(DATA.ticketBytes, byte).toString('base64url');
+const TICKET = ticket(7);
 const NONCE = 99n;
 
-type SocketData = { path: string; attached: Set<string>; everywhere: boolean };
+type SocketData = {
+  path: string;
+  attached: Set<string>;
+  everywhere: boolean;
+  block?: string;
+  stop?: () => void;
+};
 
-const LABELS: Record<string, string> = { [SESSION]: 'fixture', [NEW_SESSION]: 'tidal-steppe' };
+/** A terminal that keeps printing. It hands over what it has printed, then the rest as it comes. */
+export type Play = (show: (text: string) => void) => () => void;
+
+type Typed = (block: string, data: string) => void;
+
+type Sized = (block: string, size: Size) => void;
+
+/** A tall terminal on the left and two on the right, in the only window of a session. */
+export const threeTerminals = (
+  session: string,
+  window: string,
+  names: readonly [string, string, string],
+) => ({
+  blocks: [BLOCK, BESIDE, NOTES] as const,
+  view: {
+    revision: 1,
+    session_id: SESSION,
+    label: session,
+    active_window_id: 'window:1',
+    windows: [
+      {
+        window_id: 'window:1',
+        label: window,
+        focused_block_id: BLOCK,
+        layers: [
+          {
+            kind: 'tiled',
+            layout: {
+              rect: [0, 0, 1, 1],
+              split: {
+                split_id: 'split:1',
+                direction: 'horizontal',
+                ratio: 0.65,
+                before: leaf(BLOCK, [0, 0, 0.65, 1]),
+                after: {
+                  rect: [0.65, 0, 0.35, 1],
+                  split: {
+                    split_id: 'split:2',
+                    direction: 'vertical',
+                    ratio: 0.6,
+                    before: leaf(BESIDE, [0.65, 0, 0.35, 0.6]),
+                    after: leaf(NOTES, [0.65, 0.6, 0.35, 0.4]),
+                  },
+                },
+              },
+            },
+            blocks: [
+              terminal(BLOCK, names[0]),
+              terminal(BESIDE, names[1]),
+              terminal(NOTES, names[2]),
+            ],
+          },
+        ],
+      },
+    ],
+  } satisfies View,
+});
+
+// Each playing terminal has a ticket of its own, which tells its stream apart.
+const ticketFor = (plays: Record<string, Play>, block = '') =>
+  block in plays ? ticket(8 + Object.keys(plays).indexOf(block)) : TICKET;
 
 type Order = { sessions: string[]; windows: string[]; revision: number };
 
@@ -213,31 +288,48 @@ type ForegroundOverride = {
   pid?: number;
 };
 
+type Size = { columns: number; rows: number };
+
+type SizeOf = (block?: string) => Size;
+
 type FixtureState = {
   neverEnds: boolean;
   sparse: boolean;
   output: string;
-  size: { columns: number; rows: number };
+  sizeOf: SizeOf;
   statuses: Statuses;
   processes: Record<string, ForegroundOverride>;
   titles: Record<string, string>;
   order: Order;
+  view: View;
+  plays: Record<string, Play>;
 };
 
 const respond = (
   written: string[],
   method: string,
   payload: Payload,
-  { neverEnds, sparse, output, size, statuses, processes, titles, order }: FixtureState,
+  {
+    neverEnds,
+    sparse,
+    output,
+    sizeOf,
+    statuses,
+    processes,
+    titles,
+    order,
+    view,
+    plays,
+  }: FixtureState,
 ) => {
   switch (method) {
     case 'session.view':
       return payload.session_id === NEW_SESSION
         ? NEW_VIEW
         : {
-            ...VIEW,
+            ...view,
             revision: order.revision,
-            windows: order.windows.flatMap((id) => VIEW.windows.filter((w) => w.window_id === id)),
+            windows: order.windows.flatMap((id) => view.windows.filter((w) => w.window_id === id)),
           };
     case 'session.move':
       placed(
@@ -284,7 +376,7 @@ const respond = (
     }
     case TERMINAL.size:
       return {
-        ...size,
+        ...sizeOf(payload.block_id),
         cell_width_px: 8,
         cell_height_px: 16,
         owner: null,
@@ -310,8 +402,7 @@ const respond = (
     case TERMINAL.resize: {
       const { columns, rows } = (payload.args ?? {}) as { columns: number; rows: number };
 
-      size.columns = columns;
-      size.rows = rows;
+      Object.assign(sizeOf(payload.block_id), { columns, rows });
 
       return {};
     }
@@ -320,7 +411,12 @@ const respond = (
     case 'session.attach_all':
       return sparse
         ? { sessions: null }
-        : { sessions: order.sessions.map((id) => ({ session_id: id, label: LABELS[id] })) };
+        : {
+            sessions: order.sessions.map((id) => ({
+              session_id: id,
+              label: (id === NEW_SESSION ? NEW_VIEW : view).label,
+            })),
+          };
     case TERMINAL.title: {
       const title = titles[payload.block_id ?? ''];
 
@@ -335,7 +431,7 @@ const respond = (
         ? { client_actions: [{ action: 'session.select', args: { session_id: OTHER_SESSION } }] }
         : { client_actions: [] };
     case 'data.connect':
-      return { ticket: TICKET, expires_in_ms: 60_000 };
+      return { ticket: ticketFor(plays, payload.block_id), expires_in_ms: 60_000 };
     case TERMINAL.write:
       written.push(payload.args?.data ?? '');
 
@@ -351,14 +447,19 @@ type Recorded = {
   calls: Call[];
   sparse: boolean;
   output: Output;
-  size: { columns: number; rows: number };
+  sizeOf: SizeOf;
   failing?: string;
   silent?: string;
   statuses: Statuses;
   processes: Record<string, ForegroundOverride>;
   titles: Record<string, string>;
   watchers: Set<Socket>;
+  streams: Set<Socket>;
   order: Order;
+  view: View;
+  plays: Record<string, Play>;
+  typed?: Typed;
+  sized?: Sized;
 };
 
 const control = (socket: Socket, raw: string, recorded: Recorded) => {
@@ -368,14 +469,17 @@ const control = (socket: Socket, raw: string, recorded: Recorded) => {
     calls,
     sparse,
     output,
-    size,
+    sizeOf,
     failing,
     silent,
     statuses,
     processes,
     titles,
     watchers,
+    streams,
     order,
+    view,
+    plays,
   } = recorded;
 
   const message = JSON.parse(raw);
@@ -387,6 +491,10 @@ const control = (socket: Socket, raw: string, recorded: Recorded) => {
   }
 
   calls.push({ method: message.method, payload: message.payload });
+
+  if (message.method === TERMINAL.write) {
+    recorded.typed?.(message.payload.block_id, message.payload.args.data);
+  }
 
   const { session_id } = message.payload ?? {};
 
@@ -434,11 +542,13 @@ const control = (socket: Socket, raw: string, recorded: Recorded) => {
       neverEnds,
       sparse,
       output: typeof output === 'function' ? output(written) : output,
-      size,
+      sizeOf,
       statuses,
       processes,
       titles,
       order,
+      view,
+      plays,
     });
   } catch (error) {
     if (!(error instanceof Refusal)) throw error;
@@ -453,6 +563,16 @@ const control = (socket: Socket, raw: string, recorded: Recorded) => {
   }
 
   const answer = JSON.stringify({ type: 'response', id: message.id, seq: 0, payload });
+
+  if (message.method === TERMINAL.resize) {
+    for (const stream of streams) {
+      if (stream.data.block === message.payload.block_id) {
+        stream.send(resized(sizeOf(message.payload.block_id)));
+      }
+    }
+
+    recorded.sized?.(message.payload.block_id, sizeOf(message.payload.block_id));
+  }
 
   if (message.method === 'session.move') {
     serverEvent(watchers, 'session_moved', {
@@ -471,6 +591,30 @@ const control = (socket: Socket, raw: string, recorded: Recorded) => {
   if (message.method === TERMINAL.programStatus && statuses.lag.ms) {
     setTimeout(() => socket.send(answer), statuses.lag.ms);
   } else socket.send(answer);
+};
+
+const resized = ({ columns, rows }: Size) =>
+  new TextEncoder().encode(
+    `\u001b_rex1;${NONCE};{"type":"resize","cols":${columns},"rows":${rows}}\u001b\\`,
+  );
+
+const CLEAR = '\u001b[H\u001b[2J\u001b[3J';
+
+const played = (socket: Socket, raw: Uint8Array, { plays, sizeOf, streams }: Recorded) => {
+  const given = Buffer.from(raw.subarray(1)).toString('base64url');
+  const [block, play] = Object.entries(plays).find(([id]) => ticketFor(plays, id) === given) ?? [];
+
+  if (raw[0] !== DATA.hello || !block || !play) return false;
+
+  socket.data.block = block;
+  streams.add(socket);
+  socket.send(welcome());
+  socket.send(
+    Buffer.concat([FIXTURE_SNAPSHOT, resized(sizeOf(block)), new TextEncoder().encode(CLEAR)]),
+  );
+  socket.data.stop = play((text) => socket.send(new TextEncoder().encode(text)));
+
+  return true;
 };
 
 const data = (socket: Socket, raw: Uint8Array) => {
@@ -522,7 +666,19 @@ export const rexFixture = async ({
   processes = {},
   titles = { [BESIDE]: 'Tailing the build log' },
   twoSessions = false,
+  view = VIEW,
+  plays = {},
+  typed,
+  sized,
+  within = tmpdir(),
+  statuses: reported = Object.fromEntries(STATUSES),
 }: {
+  within?: string;
+  statuses?: Record<string, StatusRecords>;
+  view?: View;
+  plays?: Record<string, Play>;
+  typed?: Typed;
+  sized?: Sized;
   twoSessions?: boolean;
   neverEnds?: boolean;
   sparse?: boolean;
@@ -532,19 +688,54 @@ export const rexFixture = async ({
   processes?: Record<string, ForegroundOverride>;
   titles?: Record<string, string>;
 } = {}) => {
-  const directory = await mkdtemp(join(tmpdir(), 'rex-fixture-'));
+  const directory = await mkdtemp(join(within, 'rex-fixture-'));
   const socket = join(directory, 'server.sock');
   const written: string[] = [];
   const calls: Call[] = [];
-  const statuses: Statuses = { records: new Map(STATUSES), lag: { ms: 0 } };
+
+  const statuses: Statuses = {
+    records: new Map(Object.entries(reported)),
+    lag: { ms: 0 },
+  };
+
   const watchers = new Set<Socket>();
+  const streams = new Set<Socket>();
   const controls = { opened: 0, open: new Set<object>() };
-  const size = { columns: 80, rows: 24 };
+  const sizes = new Map<string, Size>();
+
+  const sizeOf = (block = '') => {
+    const known = sizes.get(block) ?? { columns: 80, rows: 24 };
+
+    sizes.set(block, known);
+
+    return known;
+  };
 
   const order: Order = {
     sessions: twoSessions ? [SESSION, NEW_SESSION] : [SESSION],
-    windows: VIEW.windows.map((window) => window.window_id),
-    revision: VIEW.revision,
+    windows: view.windows.map((window) => window.window_id),
+    revision: view.revision,
+  };
+
+  const recorded: Recorded = {
+    neverEnds,
+    written,
+    calls,
+    sparse,
+    output,
+    sizeOf,
+    failing,
+    silent,
+    statuses,
+    processes,
+    titles,
+    watchers,
+    streams,
+    order,
+    view,
+    plays,
+    typed,
+    sized,
   };
 
   const server = Bun.serve<SocketData>({
@@ -563,24 +754,11 @@ export const rexFixture = async ({
     websocket: {
       message: (ws, raw) => {
         if (ws.data.path === DATA.path) {
-          data(ws, typeof raw === 'string' ? new TextEncoder().encode(raw) : new Uint8Array(raw));
-        } else {
-          control(ws, String(raw), {
-            neverEnds,
-            written,
-            calls,
-            sparse,
-            output,
-            size,
-            failing,
-            silent,
-            statuses,
-            processes,
-            titles,
-            watchers,
-            order,
-          });
-        }
+          const bytes =
+            typeof raw === 'string' ? new TextEncoder().encode(raw) : new Uint8Array(raw);
+
+          if (!played(ws, bytes, recorded)) data(ws, bytes);
+        } else control(ws, String(raw), recorded);
       },
       open: (ws) => {
         if (ws.data.path === DATA.path) return;
@@ -589,6 +767,8 @@ export const rexFixture = async ({
         controls.open.add(ws);
       },
       close: (ws) => {
+        ws.data.stop?.();
+        streams.delete(ws);
         watchers.delete(ws);
         controls.open.delete(ws);
       },

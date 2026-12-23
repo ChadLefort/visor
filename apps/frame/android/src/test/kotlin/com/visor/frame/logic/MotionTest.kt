@@ -12,30 +12,6 @@ class MotionTest {
   private val delta = 0.001f
 
   @Test
-  fun theHaloRisesThenBreathesWhileListening() {
-    assertEquals(0f, Motion.halo(Phase.LISTENING, 0, false), delta)
-    assertEquals(0.5f, Motion.halo(Phase.LISTENING, Motion.WAKE_MS, false), delta)
-    assertEquals(1f, Motion.halo(Phase.LISTENING, Motion.WAKE_MS + (0.46 * Motion.LISTEN_MS).toLong(), false), 0.01f)
-    assertEquals(0.85f, Motion.halo(Phase.LISTENING, Motion.WAKE_MS + (0.18 * Motion.LISTEN_MS).toLong(), false), 0.01f)
-    val samples = (0 until 26).map { Motion.halo(Phase.LISTENING, Motion.WAKE_MS + it * 100L, false) }
-    assertTrue(samples.all { it in 0.5f..1f })
-  }
-
-  @Test
-  fun thinkingScansAPixelAtATimeAndSpeakingPulses() {
-    val xs = (0 until 14).map { Motion.pupil(Phase.THINKING, it * 100L, false).first }
-    assertEquals(listOf(0, 0, -1, -2, -3, -2, -1, 0, 1, 2, 2, 3, 2, 1), xs)
-    assertTrue(xs.zipWithNext().all { (a, b) -> kotlin.math.abs(a - b) <= 1 })
-    assertEquals(0.3f, Motion.halo(Phase.THINKING, 0, false), delta)
-    assertEquals(0.6f, Motion.halo(Phase.THINKING, Motion.THINK_HALO_MS, false), delta)
-    assertEquals(1f, Motion.halo(Phase.SPEAKING, (0.12 * Motion.SPEAK_MS).toLong(), false), 0.01f)
-    assertEquals(0.55f, Motion.halo(Phase.SPEAKING, Motion.SPEAK_MS, false), 0.01f)
-    assertEquals(0 to 1, Motion.pupil(Phase.LISTENING, 0, false))
-    assertEquals(-1 to 1, Motion.pupil(Phase.LISTENING, 1500, false))
-    assertEquals(0 to 0, Motion.pupil(Phase.SPEAKING, 500, false))
-  }
-
-  @Test
   fun barsStepInSevenths() {
     for (t in 0L until 2000L step 37) {
       val height = Motion.bar(3, Phase.SPEAKING, t, false)
@@ -47,16 +23,10 @@ class MotionTest {
   }
 
   @Test
-  fun nothingMovesWhileIdleOrWithReducedMotion() {
+  fun theBarsRestAndWordsShowWithReducedMotion() {
     for (phase in Phase.entries) {
-      assertEquals(Motion.HALO_REST, Motion.halo(phase, 1234, true), delta)
-      assertEquals(0 to 0, Motion.pupil(phase, 1234, true))
       assertEquals(0.125f, Motion.bar(0, phase, 1234, true), delta)
-      assertFalse(Motion.moving(phase, true))
     }
-    assertFalse(Motion.moving(Phase.IDLE, false))
-    assertTrue(Motion.moving(Phase.SPEAKING, false))
-    assertEquals(Motion.HALO_REST, Motion.halo(Phase.IDLE, 999, false), delta)
     assertEquals(1f, Motion.word(5, 0, true), delta)
   }
 

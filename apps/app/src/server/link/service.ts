@@ -1,7 +1,8 @@
 import { getLogger } from '@logtape/logtape';
 import { instanceHandle } from '@visor/shared/composer/mentions';
 import type {
-  LINK_CHATS_PATH,
+  FromVmBundleRequest,
+  FromVmRequest,
   LINK_REPORT_PATH,
   LinkSync,
   LinkView,
@@ -13,8 +14,11 @@ import {
   isSafeNext,
   LINK_ACCEPT_PATH,
   LINK_CERTIFICATE_PATH,
+  LINK_CHATS_PATH,
   LINK_CLAIM_PATH,
   LINK_DISMISSALS_PATH,
+  LINK_FROM_VM_BUNDLE_PATH,
+  LINK_FROM_VM_PATH,
   LINK_MEMBERSHIP_PATH,
   LINK_REPOSITORY_PATH,
   LINK_RUN_BUNDLE_PATH,
@@ -70,7 +74,7 @@ import {
 import type { Group, LinkCaller, Member } from './group-document';
 import { createLinkedNow, otherInstance, peersOf, vmsOf } from './linked-now';
 import { paneRequest } from './pane';
-import { BRIEF_CALL_MS } from './peer-call';
+import { BRIEF_CALL_MS, PEER_CALL_MS } from './peer-call';
 import { createRecordSync, linkSync, RECORDS_BODY_BYTES } from './records';
 import { createNonces, newSigningKeys } from './signing';
 import {
@@ -111,7 +115,8 @@ const linked = (state: LinkState) => {
 const view = (state: LinkState): LinkView => {
   const { config } = state;
   const vms = vmsOf(state);
-  const seen = vms.length ? { vms } : {};
+  const forVms = state.options.forVms?.({ machines: peersOf(state), vms });
+  const seen = { ...(vms.length ? { vms } : {}), ...(forVms ? { forVms } : {}) };
 
   return config
     ? {
@@ -515,6 +520,12 @@ const VM_CALL_MS = 2 * 60_000;
 const briefly = (path: PeerPath) =>
   path === LINK_REPOSITORY_PATH ? { timeoutMs: BRIEF_CALL_MS } : undefined;
 
+const waitForVm = ({ path, vm }: FromVmRequest) => {
+  if (path === LINK_CHATS_PATH || path === LINK_REPOSITORY_PATH) return BRIEF_CALL_MS;
+
+  return vm ? VM_CALL_MS : PEER_CALL_MS;
+};
+
 const DESK_MS = 10_000;
 
 const askDesks = async (state: LinkState) => {
@@ -630,6 +641,16 @@ const peerCalls = (state: LinkState) => ({
       body,
       briefly(body.path) ?? { timeoutMs: VM_CALL_MS },
     ),
+  askFromVm: (url: string, body: FromVmRequest) => {
+    const { url: address, name } = member(state, url);
+
+    return call(state, address, LINK_FROM_VM_PATH, body, { timeoutMs: waitForVm(body), name });
+  },
+  fetchFromVmBundle: (url: string, body: FromVmBundleRequest, dest: string) => {
+    const { url: address, name } = member(state, url);
+
+    return callForBundle(state, address, LINK_FROM_VM_BUNDLE_PATH, body, dest, name);
+  },
   askTodo: (url: string, body: LinkedTodoRequest, timeoutMs?: number) =>
     call(state, member(state, url).url, LINK_TODO_PATH, body, timeoutMs ? { timeoutMs } : {}),
   tradeDismissals: (url: string, body: object) =>

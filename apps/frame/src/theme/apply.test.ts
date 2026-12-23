@@ -63,7 +63,6 @@ it('keeps only plain names with hex or rgba() values from the wire', () => {
 
   expect(style).toContain('--accent: #ff0000');
   expect(style).toContain('--danger-soft: rgba(255, 142, 135, 0.08)');
-  expect(style).toContain('--accent-glow: rgba(255, 0, 0, 0.28)');
   expect(style).not.toMatch(/example|shadow|Bad|#abc|--text/);
 });
 
@@ -75,8 +74,6 @@ it('leaves the defaults when a theme lacks the colors the frame works from', () 
     'over-photo',
     'over-photo-strong',
     'scrim',
-    'accent-glow',
-    'accent-glow-near',
     'night-accent',
     'night-text',
     'wx-sun',

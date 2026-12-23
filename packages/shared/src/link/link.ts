@@ -76,17 +76,22 @@ export const LinkedVmSchema = z.object({
 
 export type LinkedVm = z.infer<typeof LinkedVmSchema>;
 
-const vms = z.optional(z.array(z.object({ url: z.string(), name: z.string() })));
+const places = z.array(z.object({ url: z.string(), name: z.string() }));
+
+const vmPlaces = {
+  vms: z.optional(places),
+  forVms: z.optional(z.record(z.string(), places)),
+};
 
 export const LinkViewSchema = z.discriminatedUnion('linked', [
-  z.object({ linked: z.literal(false), vms }),
+  z.object({ linked: z.literal(false), ...vmPlaces }),
   z.object({
     linked: z.literal(true),
     self: z.string(),
     master: z.string(),
     members: z.array(LinkMemberSchema),
     sync: LinkSyncSchema,
-    vms,
+    ...vmPlaces,
   }),
 ]);
 
@@ -106,6 +111,8 @@ export const LINK_BACKEND_PATH = '/api/link/peer/backend';
 export const LINK_CHAT_PATH = '/api/link/peer/chat';
 export const LINK_VM_PATH = '/api/link/peer/vm';
 export const LINK_VM_BUNDLE_PATH = '/api/link/peer/vm-bundle';
+export const LINK_FROM_VM_PATH = '/api/link/peer/from-vm';
+export const LINK_FROM_VM_BUNDLE_PATH = '/api/link/peer/from-vm-bundle';
 export const LINK_REPORT_PATH = '/api/link/peer/report';
 export const LINK_RECORDS_PATH = '/api/link/peer/records';
 export const LINK_CHATS_PATH = '/api/link/peer/chats';
@@ -293,6 +300,7 @@ export const VM_PATHS = [
   LINK_RUN_PATH,
   LINK_RUN_EXEC_PATH,
   LINK_REPOSITORY_PATH,
+  LINK_REPORT_PATH,
 ] as const;
 
 export type VmPath = (typeof VM_PATHS)[number];
@@ -307,6 +315,33 @@ export type VmBundleRequest = z.infer<typeof VmBundleRequestSchema>;
 export const VmRequestSchema = z.extend(VmBundleRequestSchema, { path: z.enum(VM_PATHS) });
 
 export type VmRequest = z.infer<typeof VmRequestSchema>;
+
+export const FROM_VM_PATHS = [
+  LINK_CHAT_PATH,
+  LINK_CHATS_PATH,
+  LINK_RUN_PATH,
+  LINK_RUN_EXEC_PATH,
+  LINK_REPOSITORY_PATH,
+] as const;
+
+export type FromVmPath = (typeof FROM_VM_PATHS)[number];
+
+export const MAX_VM_HOPS = 3;
+
+export const FromVmBundleRequestSchema = z.object({
+  from: LinkedVmSchema,
+  vm: z.optional(LinkedVmSchema.shape.folder),
+  body: z.unknown(),
+});
+
+export type FromVmBundleRequest = z.infer<typeof FromVmBundleRequestSchema>;
+
+export const FromVmRequestSchema = z.extend(FromVmBundleRequestSchema, {
+  hops: z.number().check(z.int(), z.minimum(1)),
+  path: z.enum(FROM_VM_PATHS),
+});
+
+export type FromVmRequest = z.infer<typeof FromVmRequestSchema>;
 
 const LinkedMessageIdSchema = z.string().check(z.minLength(1), z.maxLength(300));
 

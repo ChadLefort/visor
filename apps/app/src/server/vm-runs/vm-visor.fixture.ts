@@ -1,32 +1,51 @@
+import { spyOn } from 'bun:test';
 import { mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
+import { MemoryStorage } from '@earendil-works/pi-durable';
 import { RequestError } from '@visor/shared/responses';
 
 import { asOwner, git, MAC_FLOW, openInstance } from '~/server/orchestration/peer-runs.fixture';
 import type { ApplicationOptions } from '~/server/runtime/options';
 import type { Guest } from '~/server/vm-visors/guest';
 
-const VM = 'https://vm.example.test';
-
 const textOf = (body: unknown) =>
   typeof body === 'string' || body instanceof FormData ? body : undefined;
 
-export const openVmVisor = async (folder: string) => {
-  const root = join(dirname(folder), 'inside-the-vm');
+type Agent = Parameters<typeof openInstance>[2];
+
+export const openVmVisor = async (
+  folder: string,
+  { name = 'vm', agent }: { name?: string; agent?: Agent } = {},
+) => {
+  const address = `https://${name}.example.test`;
+  const root = join(dirname(folder), `inside-the-${name}`);
   const inside = join(root, 'project');
 
   await mkdir(root);
   git(dirname(folder), 'clone', '-q', folder, inside);
   git(inside, 'remote', 'set-url', 'origin', git(folder, 'remote', 'get-url', 'origin'));
 
-  process.env.VISOR_VM_FOLDER = inside;
+  const storage = new MemoryStorage();
 
-  const opened = await openInstance(VM, { orchestrator: false, workflows: [MAC_FLOW] }, undefined, {
-    linked: false,
-  }).finally(() => {
-    delete process.env.VISOR_VM_FOLDER;
-  });
+  spyOn(storage, 'close').mockResolvedValue(undefined);
+
+  const open = async () => {
+    process.env.VISOR_VM_FOLDER = inside;
+
+    const { app } = await openInstance(
+      address,
+      { orchestrator: false, workflows: [MAC_FLOW] },
+      agent,
+      { linked: false, storage },
+    ).finally(() => {
+      delete process.env.VISOR_VM_FOLDER;
+    });
+
+    return app;
+  };
+
+  let app = await open();
 
   const state = { running: true, gone: false, broken: '', opened: 0, opening: 0 };
   const gate: { held?: Promise<void>; answered?: (text: string) => Promise<void> | void } = {};
@@ -44,7 +63,7 @@ export const openVmVisor = async (folder: string) => {
 
     sent.push({ path, text: typeof text === 'string' ? text : '' });
 
-    const response = await asOwner(VM, path.replace(/^\/api/, ''), {
+    const response = await asOwner(address, path.replace(/^\/api/, ''), {
       ...init,
       ...(body ? { body, duplex: 'half' } : {}),
     });
@@ -81,7 +100,7 @@ export const openVmVisor = async (folder: string) => {
         ? []
         : [
             {
-              name: 'devvm-fixture',
+              name: `devvm-${name}`,
               folder,
               running: state.running,
               clone: true,
@@ -112,7 +131,7 @@ export const openVmVisor = async (folder: string) => {
       state.opened += 1;
       leave = () => resolve(0);
 
-      return { request, exited, close: leave };
+      return { request: (path, init) => request(path, init), exited, close: leave };
     },
   };
 
@@ -130,7 +149,10 @@ export const openVmVisor = async (folder: string) => {
   };
 
   return {
-    app: opened.app,
+    get app() {
+      return app;
+    },
+    address,
     folder,
     inside,
     outside,
@@ -138,6 +160,12 @@ export const openVmVisor = async (folder: string) => {
     gate,
     start,
     stop,
+    restart: async () => {
+      stop();
+      await app.close();
+      app = await open();
+      start();
+    },
     remove: () => {
       state.gone = true;
       stop();
