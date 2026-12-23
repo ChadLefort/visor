@@ -82,7 +82,8 @@ struct HomeGlow: View {
           scene: GlowScene(
             size: room.size,
             eye: CGPoint(x: insets.leading + greeting.midX, y: top - sizes.lift + sizes.eye / 2),
-            radius: sizes.eye / 2, words: words...max(words, insets.top + greeting.maxY), inks: inks)
+            radius: sizes.eye / 2, words: words...max(words, insets.top + greeting.maxY), header: insets.top, inks: inks
+          )
         )
         .mounted(at: .cards)
       }

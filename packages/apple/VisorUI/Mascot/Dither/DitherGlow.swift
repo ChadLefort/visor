@@ -8,6 +8,7 @@ nonisolated struct GlowScene: Hashable, Sendable {
   let eye: CGPoint
   let radius: CGFloat
   let words: ClosedRange<CGFloat>
+  let header: CGFloat
   let inks: DitherInks
 
   var columns: Int { Int((size.width / Self.dot).rounded(.up)) }
@@ -40,6 +41,7 @@ nonisolated private struct GlowLight: Sendable {
   private let radius: Double
   private let words: Double
   private let wordsReach: Double
+  private let header: Double
   private let span: Double
   private let inks: DitherInks
 
@@ -51,6 +53,7 @@ nonisolated private struct GlowLight: Sendable {
     radius = scene.radius / dot
     words = (scene.words.lowerBound + scene.words.upperBound) / 2 / dot
     wordsReach = max(1, (scene.words.upperBound - scene.words.lowerBound) / dot / 2 * 1.25)
+    header = max(1, scene.header / dot)
     span = max(Double(scene.columns) * 0.6, Double(scene.rows))
     inks = scene.inks
   }
@@ -74,14 +77,15 @@ nonisolated private struct GlowLight: Sendable {
     let near = max(0, 1 - far / span)
     let rim = exp((radius - far) / (radius * 0.4))
     let behind = exp(-pow((x - eye.x) / 92, 4) - pow((y - words) / wordsReach, 4))
-    let star = behind < 0.05 && Dither.noise(x * 3, y * 7) > 0.9985
+    let open = (1 - behind) * (1 - exp(-pow(y / header, 4)))
+    let star = open > 0.95 && Dither.noise(x * 3, y * 7) > 0.9985
 
-    guard star || pow(near, 1.5) * 0.053 + rim * 0.1 > DitherSpread.threshold(column, row) else { return 0 }
+    guard star || (pow(near, 1.5) * 0.053 + rim * 0.1) * open > DitherSpread.threshold(column, row) else { return 0 }
 
     let strength = star ? 0.2 + near * 0.7 : 0.08 + pow(near, 1.9) * 0.44 + rim * 0.2
 
     return DitherInks.dot(
-      star && Dither.noise(y, x) < 0.5 ? inks.dim : inks.accent, strength: strength * (1 - behind * 0.72))
+      star && Dither.noise(y, x) < 0.5 ? inks.dim : inks.accent, strength: strength * open)
   }
 }
 
