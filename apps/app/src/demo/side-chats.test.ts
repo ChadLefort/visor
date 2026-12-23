@@ -22,6 +22,13 @@ it('makes its tool calls first, then answers, then follows up', () => {
   expect(text(sideChatReply(first, 2, 2))).toContain('takes the full width');
 });
 
+it("answers a comment on the board's phone layout", () => {
+  const first = 'How should the chamber board look on phones?';
+
+  expect(text(sideChatReply(first, 0, 1))).toContain('one column below 720px');
+  expect(text(sideChatReply(first, 0, 2))).toContain('stays red at every width');
+});
+
 it('offers a reply for each take on the usage chart', () => {
   const first = 'Give me three takes on the test chamber usage chart for the billing page.';
 

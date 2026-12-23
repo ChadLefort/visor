@@ -729,12 +729,6 @@ const followUpReply = (stage: string, last: Message, since: Message[]) => {
   const quoted = quote(last);
 
   if (lastReport(since) === 'completed') {
-    if (quoted.includes('Keep chamber 09’s card red')) {
-      return reply(
-        'Will do: chamber 09’s card stays red at every width, and on a phone it stacks last, under the chambers in test.',
-      );
-    }
-
     return reply(
       hasImage(last)
         ? 'Got the mockup. It matches `designs/chambers-mobile.png`, which I already planned around: one column below 720px with chambers in test first. Approve the stage when you are ready.'

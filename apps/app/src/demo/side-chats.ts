@@ -138,6 +138,18 @@ const SIDE_CHATS: SideChat[] = [
     followUp: 'Done. Chamber 04 takes the full width now.',
   },
   {
+    first: /^How should the chamber board look on phones/,
+    answer: [
+      'I’d stack the cards in one column below 720px, with chambers in test first. The status colors stay as they are.',
+      '',
+      '- **Below 720px**: one column, each card at full width.',
+      '- **From 720px**: the grid as it is today.',
+      '- **At 320px**: chamber 09’s note wraps, and everything still fits.',
+    ].join('\n'),
+    followUp:
+      'Will do: chamber 09’s card stays red at every width, and on a phone it stacks last, under the chambers in test.',
+  },
+  {
     first: /^Give me three takes on the test chamber usage chart/,
     calls: [
       {
