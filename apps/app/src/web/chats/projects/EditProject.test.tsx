@@ -1,8 +1,9 @@
 /** @vitest-environment happy-dom */
 import { expect, it } from 'bun:test';
 
-import { screen, waitFor } from '@testing-library/react';
-import { dashboard } from '@visor/shared/home/dashboard.fixture';
+import { screen, waitFor, within } from '@testing-library/react';
+import type { Ticket } from '@visor/shared/chats/ticket';
+import { dashboard, generalTicket } from '@visor/shared/home/dashboard.fixture';
 import { EditProjectSchema } from '@visor/shared/projects/projects';
 import type { EditProjectDto, Project } from '@visor/shared/projects/projects';
 import { DEFAULT_WORKFLOW, RESEARCH_ONLY_WORKFLOW } from '@visor/shared/workflow/workflow-config';
@@ -34,21 +35,39 @@ const vmFor = (folder: string) => ({
   desktop: false,
 });
 
-const open = async (project: Project, vms = [vmFor('/home/owner'), vmFor('/elsewhere')]) => {
+type Opened = {
+  others?: Project[];
+  chats?: Ticket[];
+  answer?: (path: string) => Response | undefined;
+};
+
+const open = async (
+  project: Project,
+  vms = [vmFor('/home/owner'), vmFor('/elsewhere')],
+  { others = [], chats = [], answer }: Opened = {},
+) => {
   const saves: EditProjectDto[] = [];
+  const asked: { path: string; body: unknown }[] = [];
+  const shown = { ...dashboard, chats, projects: [project, ...others] };
 
   const handleRequest = async (request: Request) => {
     const { pathname } = new URL(request.url);
 
     if (pathname === '/api/settings') return Response.json(settings);
 
-    if (pathname === '/api/dashboard') return Response.json({ ...dashboard, projects: [project] });
+    if (pathname === '/api/dashboard') return Response.json(shown);
 
     if (pathname === '/api/tools') {
       return Response.json({ gh: true, cli: ['vm-copies'], vm: true });
     }
 
     if (pathname === '/api/vms') return Response.json(vms);
+
+    if (pathname.startsWith('/api/vms/')) {
+      asked.push({ path: pathname, body: await request.json() });
+
+      return answer?.(pathname);
+    }
 
     if (pathname !== '/api/projects/edit') return undefined;
 
@@ -57,9 +76,12 @@ const open = async (project: Project, vms = [vmFor('/home/owner'), vmFor('/elsew
     return Response.json({ ok: true });
   };
 
-  const page = await renderWebComponent(<EditProject project={project} />, { handleRequest });
+  const page = await renderWebComponent(<EditProject project={project} />, {
+    handleRequest,
+    dashboard: shown,
+  });
 
-  return { ...page, saves };
+  return { ...page, saves, asked };
 };
 
 const site: Project = { path: '/home/owner/site', name: 'Site' };
@@ -163,4 +185,86 @@ it("lists the project's VM once it is gone, until another is picked", async () =
   expect(screen.getByRole('option', { name: 'site VM' }).getAttribute('aria-selected')).toBe(
     'true',
   );
+});
+
+const deleteVm = async (page: Awaited<ReturnType<typeof open>>) => {
+  await page.user.click(await screen.findByRole('button', { name: 'Delete VM' }));
+
+  const dialog = await screen.findByRole('alertdialog');
+
+  return {
+    dialog,
+    confirm: () => page.user.click(within(dialog).getByRole('button', { name: 'Delete VM' })),
+  };
+};
+
+it('deletes the project’s VM once its chats were named, and runs new chats here again', async () => {
+  const inVm = {
+    ...generalTicket,
+    key: 'chat-1',
+    summary: 'Fix the cart',
+    vm: site.path,
+    workspace: `/in-vm${site.path}`,
+  };
+
+  const page = await open({ ...site, vm: site.path }, [{ ...vmFor(site.path), clone: true }], {
+    chats: [inVm],
+    answer: () => Response.json({ removed: true }),
+  });
+
+  const { dialog, confirm } = await deleteVm(page);
+
+  expect(dialog.textContent).toContain('devvm-fixture');
+  expect(dialog.textContent).toContain('messages');
+  expect(dialog.textContent).toContain('Fix the cart');
+  expect(page.asked).toEqual([]);
+
+  await confirm();
+  await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+  expect(page.asked).toEqual([{ path: '/api/vms/remove', body: { folder: site.path } }]);
+
+  await save(page);
+  await waitFor(() => expect(page.saves).toHaveLength(1));
+  expect(page.saves[0]?.vm).toBeNull();
+});
+
+it('names the other projects that share a VM before it deletes it', async () => {
+  const page = await open({ ...site, vm: '/home/owner' }, undefined, {
+    others: [
+      { path: '/home/owner/docs', name: 'Docs' },
+      { path: '/elsewhere/blog', name: 'Blog' },
+    ],
+  });
+
+  const { dialog } = await deleteVm(page);
+
+  expect(dialog.textContent).toContain('Docs');
+  expect(dialog.textContent).not.toContain('Blog');
+});
+
+it('keeps the VM and says why when it holds work, with the button that brings it back', async () => {
+  const refusal = 'This VM has commits that aren’t on this computer yet. Bring them back first.';
+
+  const page = await open({ ...site, vm: site.path }, [{ ...vmFor(site.path), clone: true }], {
+    answer: (path) =>
+      path === '/api/vms/remove'
+        ? Response.json({ error: refusal }, { status: 400 })
+        : Response.json({ message: 'Brought back devvm/main (1 commit)' }),
+  });
+
+  const { dialog, confirm } = await deleteVm(page);
+
+  await confirm();
+  await within(dialog).findByText(refusal);
+  await page.user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+  await page.user.click(await screen.findByRole('button', { name: 'Bring commits back' }));
+  await waitFor(() =>
+    expect(page.asked.at(-1)).toEqual({
+      path: '/api/vms/bring-back',
+      body: { folder: site.path },
+    }),
+  );
+  await save(page);
+  await waitFor(() => expect(page.saves).toHaveLength(1));
+  expect(page.saves[0]?.vm).toBe(site.path);
 });

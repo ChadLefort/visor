@@ -2,15 +2,24 @@ import { expect, mock, test } from 'bun:test';
 
 import type { Message } from '@visor/shared/chats/transcript';
 import type { CronInput } from '@visor/shared/crons/crons';
+import type { AgentSettings } from '@visor/shared/models/model-options';
 
 import type { ChatTurn } from '~/server/chats/turn';
 import type { UnattendedAgent } from '~/server/models/unattended-model';
 import type { Scripts } from '~/server/scripts/scripts';
+import type { VmCronRuns } from '~/server/vm-visors/cron-runs';
 import type { Engine } from '~/server/workflow/engine';
 
 import { createCronChatStarter } from './chat';
 import type { ResolveCronContext } from './chat';
 import type { StoredCron } from './documents';
+import { createCronRunChats } from './run-chats';
+
+const DEFAULT_AGENT = {
+  provider: 'claude-code',
+  modelId: 'claude-opus-5-5',
+  thinkingLevel: 'high' as const,
+};
 
 const owner = { id: 'owner', username: 'owner', name: 'Owner' };
 
@@ -33,21 +42,10 @@ const cron: StoredCron = {
   owner,
 };
 
-const sharedVm = {
-  name: 'devvm-mail',
-  folder: '/work/mail',
-  running: true,
-  clone: false,
-  network: 'allowlist',
-  image: 'base',
-  desktop: false,
-};
-
-const copyVm = { ...sharedVm, name: 'devvm-shop', folder: '/work/shop', clone: true };
-
 const fixture = (
   resolveContext: ResolveCronContext = async () => ({ status: 'ready', text: '' }),
   turn: ChatTurn = { status: 'waiting', messages: [] },
+  defaultAgent: AgentSettings = DEFAULT_AGENT,
 ) => {
   const admit = mock(
     async (_input: Parameters<Engine['admit']>[0], _owner: typeof owner) => undefined,
@@ -72,35 +70,110 @@ const fixture = (
 
   const archiveWhenFinished = mock(async (_chat: string, _follow?: boolean) => undefined);
 
+  const held = new Set<string>();
+
+  const vms = {
+    start: mock<VmCronRuns['start']>(async () => undefined),
+    started: mock<VmCronRuns['started']>(async () => undefined),
+    send: mock<VmCronRuns['send']>(async () => undefined),
+  };
+
   const start = createCronChatStarter({
-    engine: () => ({ admit, message }) as unknown as Engine,
+    here: createCronRunChats({
+      engine: () => ({ admit, message }) as unknown as Engine,
+      archiveWhenFinished,
+      noteContinuedRun: async () => undefined,
+    }),
+    inVms: () => ({
+      ...vms,
+      holds: async (chat) => held.has(chat),
+      untilQuit: async () => {},
+      drop: async () => {},
+    }),
+    defaultAgent: async () => defaultAgent,
     projects: async () => ['/fixture'],
     scripts: { run } as unknown as Scripts,
     agent,
     readTurn: async () => turn,
     deliver,
-    archiveWhenFinished,
-    noteContinuedRun: async () => undefined,
-    vms: async () => [sharedVm, copyVm],
     resolveContext,
   });
 
-  return { start, admit, message, run, agent, deliver, archiveWhenFinished };
+  return { start, admit, message, run, agent, deliver, archiveWhenFinished, vms, held };
 };
 
-test('a sandboxed cron runs only while its VM shares the folder its files are in', async () => {
-  const { start, admit, run } = fixture();
+test('a cron in a VM runs its script here and its chat there, on its own model or the default', async () => {
+  const { start, admit, run, agent, vms } = fixture();
+  const inVm = { ...cron, context: undefined, script: 'mail.ts', inVm: true };
 
-  const startIn = (vm: string) =>
-    start({ ...cron, context: undefined, script: 'mail.ts', sandboxed: true, vm }, 'chat-mail', {
-      at: cron.createdAt,
-    });
+  const model = {
+    provider: 'claude-code',
+    modelId: 'claude-opus-5-6',
+    thinkingLevel: 'low' as const,
+  };
 
-  await expect(startIn(copyVm.folder)).rejects.toThrow('has its own copy of the code');
-  await expect(startIn('/work/gone')).rejects.toThrow('was deleted');
+  expect(await start(inVm, 'chat-mail', { at: cron.createdAt })).toEqual({ status: 'started' });
+  await start({ ...inVm, model, project: '/fixture' }, 'chat-model', { at: cron.createdAt });
+
+  const [first, second] = vms.start.mock.calls.map(([asked]) => asked);
+
+  expect(first).toMatchObject({
+    chat: 'chat-mail',
+    prompt: cron.prompt,
+    archives: true,
+    agent: DEFAULT_AGENT,
+  });
+  expect(first?.description).toContain('script output');
+  expect(second).toMatchObject({ project: '/fixture', agent: model });
+  expect(run).toHaveBeenCalledTimes(2);
+  expect(agent).not.toHaveBeenCalled();
+  expect(admit).not.toHaveBeenCalled();
+});
+
+test('a cron in a VM leaves the model to the VM when the default can’t run there', async () => {
+  const { start, vms } = fixture(undefined, undefined, {
+    provider: 'openai-codex',
+    modelId: 'gpt-6-luna',
+    thinkingLevel: 'high',
+  });
+
+  await start({ ...cron, context: undefined, inVm: true }, 'chat-mail', { at: cron.createdAt });
+
+  expect(vms.start.mock.lastCall?.[0]).not.toHaveProperty('agent');
+});
+
+test('a run whose chat already started in its VM is joined, not prepared again', async () => {
+  const { start, run, vms, held, deliver } = fixture();
+  const inVm = { ...cron, context: undefined, script: 'mail.ts', inVm: true, discord: true };
+
+  held.add('chat-mail');
+  expect(await start(inVm, 'chat-mail', { at: cron.createdAt })).toEqual({ status: 'started' });
+  expect(vms.started.mock.calls.map(([chat]) => chat)).toEqual(['chat-mail']);
+  expect(deliver).toHaveBeenCalledTimes(1);
+
+  vms.started.mockRejectedValueOnce(new Error('devvm is out of space.'));
+  await expect(start(inVm, 'chat-mail', { at: cron.createdAt })).rejects.toThrow('out of space');
+
   expect(run).not.toHaveBeenCalled();
-  expect(await startIn(sharedVm.folder)).toEqual({ status: 'started' });
-  expect(admit.mock.calls[0]?.[0]).toMatchObject({ sandboxed: true, vm: sharedVm.folder });
+  expect(vms.start).not.toHaveBeenCalled();
+});
+
+test('a run that continues a chat in a VM sends it there', async () => {
+  const { start, message, vms, held } = fixture();
+
+  held.add('chat-one');
+  await start({ ...cron, context: undefined, inVm: true }, 'chat-one', {
+    at: cron.createdAt,
+    follow: true,
+  });
+
+  expect(vms.send.mock.calls[0]?.[0]).toMatchObject({
+    chat: 'chat-one',
+    id: `cron:${cron.id}:${cron.createdAt}`,
+    description: cron.prompt,
+    archives: true,
+  });
+  expect(message).not.toHaveBeenCalled();
 });
 
 test('every run resolves current owner-authorized context and treats linked bodies as data', async () => {

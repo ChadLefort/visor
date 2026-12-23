@@ -1,10 +1,11 @@
 import type { ScrollBoxRenderable } from '@opentui/core';
+import { keyName } from '@visor/cli-shared/navigation/key-name';
+import { pressMove, STEPS } from '@visor/cli-shared/navigation/moves';
+import type { PaneMove } from '@visor/cli-shared/navigation/moves';
 import { useEffect, useEffectEvent, useRef } from 'react';
 
-import { keyName } from '../keys/key-name';
 import { usePaneMoves } from '../keys/keys';
-import { leaderMove, pressMove, STEPS, writeMove } from '../keys/moves';
-import type { PaneMove } from '../keys/moves';
+import { leaderMove, writeMove } from '../keys/moves';
 import { useOpenNeed } from '../needs/useOpenNeed';
 import { useChat, useChatStore } from '../screen/store';
 import type { ChatState } from '../screen/store';

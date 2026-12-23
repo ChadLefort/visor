@@ -42,6 +42,19 @@ test('a file is kept under its own id with a plain name, and goes with its conve
   expect(uploads.file(saved.id)).toBeUndefined();
 });
 
+test('a file can take the id its copy in a VM has, but never one that is taken', async () => {
+  const uploads = await open();
+  const saved = await uploads.save({ name: 'notes.txt', body: 'hello' });
+  const other = await uploads.save({ name: 'other.txt', body: 'hi' });
+  const copy = 'b'.repeat(32);
+
+  expect(await uploads.rename(saved.id, other.id)).toBe(false);
+  expect(await uploads.rename(saved.id, '../../elsewhere')).toBe(false);
+  expect(await uploads.rename(saved.id, copy)).toBe(true);
+  expect(uploads.file(saved.id)).toBeUndefined();
+  expect(uploads.file(copy)).toEndWith(`${copy}/notes.txt`);
+});
+
 test("a terminal's uploads sit apart, add up, and clear without touching a conversation's", async () => {
   const uploads = await open();
   const chat = await uploads.save({ name: 'notes.txt', body: 'hello' });

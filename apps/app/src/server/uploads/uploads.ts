@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { readdirSync } from 'node:fs';
-import { mkdir, readdir, rm, stat } from 'node:fs/promises';
+import { mkdir, readdir, rename, rm, stat } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 
 import { messageFiles, UPLOAD_ID } from '@visor/shared/composer/uploads';
@@ -56,6 +56,15 @@ export const createUploads = (directory: string) => {
     remove: async (id: string) => {
       if (UPLOAD_ID.test(id)) await rm(join(directory, id), { recursive: true, force: true });
     },
+    // oxlint-disable-next-line visor/comments -- renaming a directory onto one with files in it fails on every platform
+    // Renaming onto another upload fails, so no file is lost to a name that's taken.
+    rename: async (id: string, to: string) =>
+      UPLOAD_ID.test(id) &&
+      UPLOAD_ID.test(to) &&
+      (await rename(join(directory, id), join(directory, to)).then(
+        () => true,
+        () => false,
+      )),
     terminalUsage: async (): Promise<TerminalUploads> => {
       const files = await readdir(terminals, { recursive: true, withFileTypes: true }).catch(
         () => [],

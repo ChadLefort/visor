@@ -1,6 +1,7 @@
 import type { TextareaRenderable } from '@opentui/core';
 import { useQuery } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
+import { readCodeSpans } from '@visor/cli-shared/code/code-colors';
 import { useHex, useSyntaxTheme } from '@visor/cli-shared/theme/colors';
 import { useMarkdownSyntaxStyle } from '@visor/cli-shared/theme/markdown';
 import type { FileMention } from '@visor/shared/code/file-mentions';
@@ -8,7 +9,6 @@ import { useEffect } from 'react';
 import type { RefObject } from 'react';
 
 import { codeColorsKey } from '../backend/query-keys';
-import { readCodeSpans } from '../code/code-colors';
 import type { SuggestionSources } from '../suggestions/suggestions';
 import { draftCode, draftMarks, paintDraft } from './draft-colors';
 

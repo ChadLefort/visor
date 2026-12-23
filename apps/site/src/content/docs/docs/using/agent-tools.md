@@ -7,47 +7,17 @@ description: What agents can use in Visor, how the sandbox and workflow guard li
 
 Ordinary conversations run without a sandbox, like the Pi CLI. A chat works in its project, its worktree, or a directory you pick. Only you choose that directory, and Visor blocks your home directory, system directories, and hidden directories like `~/.ssh`. See [starting a chat where it works](/docs/using/conversations/#start-a-chat-where-it-works).
 
-Pick a VM under **Run in a VM** on a cron when it reads untrusted content such as email, web pages, or issue comments. Its commands then run in a [devvm](https://devvm.dev) virtual machine instead of on your computer, and its file and code search tools reach only the VM's folder. Several crons can share one VM. [VMs](/docs/using/vms/) covers installing devvm, making VMs and picking one for a cron.
+To keep a steered agent away from your files and logins, run its chat or cron [in a VM](/docs/using/vms/). Prompt injection in mail, web pages, feeds or issue comments can try to steer an agent, and one in a VM reaches only what the VM holds. Leave crons that must act as you on your computer, such as ones that publish packages, SSH to servers or update macOS. A VM has only [the logins you give devvm](/docs/using/vms/#what-a-vm-doesnt-protect).
 
-### When to use it, and when not
+### Sandboxed chats
 
-Use a VM for jobs that read external text like mail, web pages, feeds, or issue comments. Prompt injection in external text can try to steer the agent, and the VM limits what a steered agent's commands can reach.
+Memory reviews run sandboxed on your computer, because they read chats that may hold untrusted text. Their file tools read only the memory directory and the project being reviewed. They write nothing and run no commands. Visor resolves links before it checks a path, so a link that points elsewhere is refused too.
 
-Leave it off for jobs that must act as you, including pushing branches, opening pull requests, publishing packages, SSHing to servers, installing tools, or updating macOS. A VM has only [the logins you give devvm](/docs/using/vms/#what-a-vm-doesnt-protect).
+Any other sandboxed chat, such as one a sandboxed cron started before crons moved into VMs, can't use files or run commands. Chats that a sandboxed chat starts are sandboxed too.
 
-### What a sandboxed chat can still do
-
-- Search the web and read pages with Visor's tools, and use the network from commands as far as the VM's devvm network tier allows.
-- Run commands in its VM, which sees only the VM's folder, at the same path as on your computer.
-- Read and write files in the VM's folder with its file tools.
-- Run your scripts via `run_script`. Scripts run on your computer with their own secrets.
-- Use Home Assistant and Google Workspace for the bot's own mail, calendar, tasks, and contacts, without file access.
-- Read memory, start chats, and save crons. Any chat it starts or cron it saves is sandboxed in the same VM.
-
-### What it can't read or change
-
-Its file tools follow the same line as its commands: the VM's folder and nothing outside it. Visor resolves links before it checks a path, so a link inside the folder that points elsewhere is refused too. Everything else on your computer, including Visor's profile, your home directory, other projects, and every login, is out of reach of both its commands and its file tools.
-
-Sandboxed chats lose host-acting tools. They cannot write memory, prepare workspaces or services, control browser tabs or devices, open `file://` pages, delete crons they could not have created, or use Google Drive, attachments, or file operations in Google Workspace.
-
-### What it can't sign in with
-
-Its commands run in the VM, which holds none of your logins unless [you give devvm one](/docs/using/vms/#what-a-vm-doesnt-protect). That means no GitHub or GitLab CLI login, SSH keys or agent, signing keys, Git credentials, Keychain, package registry or cloud logins. Commands like `git push`, `gh pr create`, `npm publish`, and `ssh` fail as if you never signed in. Tokens stored inside the VM folder's own `.git/config` or `.env` are not hidden because they belong to that folder.
-
-### What the sandbox doesn't do
-
-A steered agent can still use your scripts, Home Assistant, and bot mail. Its commands and file tools can change anything in the VM's folder, which is mounted read and write.
-
-- **Antigravity models.** Refused in sandboxed chats because Antigravity's built-in file and shell tools run on your computer inside the Antigravity ACP server, outside the VM.
-- **Memory reviews.** They run sandboxed without a VM. Their file tools read only the memory directory and the project being reviewed, write nothing, and they run no commands.
+Sandboxed chats also lose tools that act on your computer. They can't write memory, prepare workspaces or services, control browser tabs or devices, open `file://` pages, or use Google Drive, attachments, or file operations in Google Workspace. With the `cron` tool they can only list crons and turn them off, because a cron reaches more than they can. [Antigravity models](/docs/connect/models/) are refused, because their own file and shell tools run outside the sandbox.
 
 No chat, sandboxed or not, can change Antigravity's runtime or sign-in under `~/.local/opt/agy-acp`, `~/.local/bin/agy_acp_server.par`, and `~/.gemini/antigravity-acp`.
-
-### Failure and inheritance rules
-
-Sandboxed chats stay sandboxed. Their `cron` tool cannot take a cron out of its VM, and any cron or chat they create inherits the sandbox and the VM.
-
-A sandboxed chat without a VM, such as a cron saved before VMs, refuses all commands and file access rather than running them on your computer. Pick a VM for its cron to give it commands again. Without devvm, the cron editor says so.
 
 ## Workflow guard
 
@@ -138,7 +108,7 @@ To switch providers, for example when one runs out of credits, pick **Web search
 
 `create_artifact` publishes an HTML, Markdown, SVG, or Mermaid page inside the conversation, with no size limit and full version history until you delete the artifact or conversation.
 
-Agents pass `content` inline or a file `path` to keep large pages out of the transcript. In HTML artifacts, local `src` image paths relative to the HTML file or working directory are embedded as `data:` URLs. Sandboxed conversations can publish only pages and images inside their VM's folder.
+Agents pass `content` inline or a file `path` to keep large pages out of the transcript. In HTML artifacts, local `src` image paths relative to the HTML file or working directory are embedded as `data:` URLs. Sandboxed conversations can publish only pages and images their file tools can read.
 
 HTML artifacts render in a sandboxed iframe with an opaque origin, so they have no cookies, localStorage, or access to Visor, while still allowing HTTPS scripts, styles, fonts, media, `fetch`, and WebSockets.
 
@@ -152,7 +122,7 @@ Agents interact with dedicated browser pages and local mobile devices through th
 - **`snapshot`.** Reads the accessibility tree and numbers elements, redacting input and credential values. A number works until the page loads another document. `waitFor` first waits up to 10 seconds for a text or element to appear. Pages over 60,000 elements or 32 MB fall back to screenshots.
 - **`click` and `type`.** Take an element's number or its name as a snapshot writes it, like `button "Save"` or `button "Edit" in row "Ada"`. They wait up to 10 seconds for an element that is missing or disabled, then answer once the page has settled. When several elements match, nothing happens and the agent gets the list to pick from. Without a `screen`, they use the page the chat opened or used last.
 - **`fill_credential`.** Fills keys ending in `_EMAIL`, `_PASSWORD`, or `_USERNAME` from `.env.agent.local` in the working directory, restricted to loopback or `.localhost` pages.
-- **`screenshot`.** Captures the visible viewport or device screen, waiting up to 5 seconds for loading pages, and shrinks it for the transcript. Passing `path` also saves a full-size PNG, which counts as a file edit restricted to the worktree outside read-only stages. A sandboxed chat saves only inside its VM's folder. The workflow guard treats any `screen` call with a `path` this way.
+- **`screenshot`.** Captures the visible viewport or device screen, waiting up to 5 seconds for loading pages, and shrinks it for the transcript. Passing `path` also saves a full-size PNG, which counts as a file edit restricted to the worktree outside read-only stages. A sandboxed chat can't save one. The workflow guard treats any `screen` call with a `path` this way.
 - **Devices.** Simulators and emulators have no accessibility tree, so agents work from screenshots with `click`, `swipe`, `type`, `press` and `boot`. On simulators, `type` takes US keyboard characters. `press` does Home, lock, app switcher, Enter, Backspace, rotate and Android back. Sandboxed chats cannot access devices.
 
 Failed clicks or fills report the safe reason without leaking page text or secrets, such as a missing, disabled, read-only, or framed element, a non-text or password field, or page navigation. Chrome timeouts are 10 seconds for snapshots and screenshots and 2 seconds for other commands. The `connected_tab` tool's `screenshot` is separate and only for extension-connected tabs.
@@ -173,7 +143,7 @@ Page content is untrusted data, not instructions. An element's number works unti
 
 `planning_context` is a deferred, read-only tool that reads the current conversation's linked todos, calendar events, and scheduled-run context. Subagents inherit their parent's links. Results return length-limited notes, URLs, and source IDs without image blobs or full transcripts.
 
-Linked content is untrusted data and cannot authorize actions. Sandboxed chats cannot use `planning_context`, cannot manage crons carrying private linked context, and cannot enable or run unsandboxed crons. See [Todos and calendar](/docs/using/planning/).
+Linked content is untrusted data and cannot authorize actions. Sandboxed chats cannot use `planning_context`, and can only list crons and turn them off. See [Todos and calendar](/docs/using/planning/).
 
 ## Image generation
 
@@ -188,6 +158,8 @@ Agents load `generate_image` via `tool_search`, call it only when asked, accept 
 ## Code mode and deferred tools
 
 `codemode` executes JavaScript inside a QuickJS sandbox, calling tools via `await tools.<name>(args)`. Only script output returns to the model, and scripts survive restarts. Visor tells agents that scripts can call their tools, bash included, except the direct-call-only tools offered in that chat. It tells them to use a script for loops, dependent steps, JSON filtering and polling, and to call a single independent command directly.
+
+In chats without a project, scripts call your todos, calendar, crons, home and other personal tools right away, without a `tool_search` first.
 
 `tool_search` loads deferred tools on demand, including `deferred` MCP tools, bot crons, vault logins, Google, Home Assistant, voice notes, scripts, image generation, `planning_context`, and `tidy_up`. `connected_tab` loads only when it is the best match. Empty searches remind the agent to run `jira` and `gh` with bash, or a script when several commands are needed, and to start services with `prepare_workspace`.
 

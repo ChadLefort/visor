@@ -21,7 +21,7 @@ import type { ReadWorkflows } from '~/server/workflow/transitions';
 import { stableKey } from './chat-key';
 import { RemoteChatsDoc } from './remote-chats';
 
-export type ChatLimits = { guarded?: true; sandboxed?: true; vm?: string; unattended?: true };
+export type ChatLimits = { guarded?: true; sandboxed?: true; unattended?: true };
 
 /**
  * Starts a chat as the app's owner would, marked as started by Visor, on a chosen model if any.
@@ -74,7 +74,7 @@ const ticketOf = (item: StoredItem) =>
 // included. Whether an automatic run is behind it stays here: each instance pauses and caps its own.
 export const limitsOf = (item: StoredItem): ChatLimits => ({
   ...(hasStages(item) || item.guarded ? { guarded: true as const } : {}),
-  ...(item.sandboxed ? { sandboxed: true as const, ...(item.vm ? { vm: item.vm } : {}) } : {}),
+  ...(item.sandboxed ? { sandboxed: true as const } : {}),
 });
 
 export const inheritedBy = (item: StoredItem): ChatLimits => ({

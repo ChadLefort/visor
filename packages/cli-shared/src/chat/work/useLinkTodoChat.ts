@@ -1,4 +1,5 @@
 import { useApp } from '@visor/cli-shared/app/context';
+import { useRun } from '@visor/cli-shared/hooks/useRun';
 import { API_PATHS } from '@visor/shared/api/api-paths';
 import { withQuery } from '@visor/shared/api/route-path';
 import { withChat } from '@visor/shared/todos/planning-links';
@@ -7,7 +8,6 @@ import * as z from 'zod/mini';
 
 import { LINKED_THROUGH } from '../backend/actions';
 import { useTodos } from '../backend/live';
-import { useRun } from '../backend/useRun';
 import { useTodoWrites } from './useTodoWrites';
 
 const FoundSchema = z.object({ items: z.array(TodoSchema) });

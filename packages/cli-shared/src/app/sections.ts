@@ -31,6 +31,7 @@ export const sharedSections = {
     iconColor: 'secondary',
     key: 'g',
     hint: 'PRs, reviews, Actions',
+    view: { name: 'github' },
   },
   worktrees: {
     id: 'worktrees',
@@ -38,7 +39,8 @@ export const sharedSections = {
     icon: icons.worktree,
     iconColor: 'purple',
     key: 'w',
-    hint: 'Create, remove, dev containers, proxy',
+    hint: 'What runs where, and new ones',
+    view: { name: 'worktrees' },
   },
   usage: {
     id: 'usage',
@@ -56,8 +58,11 @@ export const sharedSections = {
     iconColor: 'info',
     key: 't',
     hint: 'Ports, upgrades, fresh installs, theme',
+    view: { name: 'tools' },
   },
 } satisfies Record<string, Section>;
+
+export const headingOf = ({ label, icon, iconColor }: Section) => ({ label, icon, iconColor });
 
 export const rootView = (section: Section): View =>
   section.view ?? { name: 'section-menu', section: section.id };
@@ -72,12 +77,11 @@ export const sectionFor = (sections: Section[], views: ViewTable, view: View): S
   );
 };
 
-export const viewNames = (views: ViewTable) =>
+const viewNames = (views: ViewTable) =>
   Object.keys(views).filter((key): key is ViewName => Object.hasOwn(views, key));
 
-// Menus and leader keys only offer views without required parameters, so a name opens one.
-// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- ViewSpec's Offer type only lets plain views have an entry or leader, which TypeScript can't carry back to the name.
-export const plainView = (name: ViewName) => ({ name }) as View;
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- ViewSpec only lets views without required parameters have an entry, which TypeScript can't carry back to the name.
+const plainView = (name: ViewName) => ({ name }) as View;
 
 export const sectionEntries = (views: ViewTable, section: string) =>
   viewNames(views).flatMap((name) => {

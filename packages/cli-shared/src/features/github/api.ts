@@ -4,6 +4,7 @@ import { runCapture } from '@visor/cli-shared/process/shell';
 import type { Result } from '@visor/cli-shared/result';
 import {
   ACTION_RUN_FIELDS,
+  GITHUB_MERGE_METHODS,
   GITHUB_MERGEABLE,
   GITHUB_PULL_STATES,
   GITHUB_REVIEW_DECISIONS,
@@ -17,6 +18,7 @@ import type {
   GithubCheck,
   GithubCheckState,
   GithubJob,
+  GithubMergeMethod,
   GithubPull,
   GithubPullDetail,
   GithubRun,
@@ -41,10 +43,7 @@ export type GithubPullPage = GithubPullChecks & Pick<GithubPullDetail, 'body' | 
 
 export type GithubRepo = {
   nameWithOwner: string;
-  owner: string;
-  name: string;
   description: string;
-  isPrivate: boolean;
 };
 
 const runGh = async (args: string[]): Promise<Result<string>> => {
@@ -73,6 +72,7 @@ const PullFields = {
   isDraft: LooseFlagSchema,
   state: LooseTextSchema,
   headRefName: LooseTextSchema,
+  headRefOid: LooseTextSchema,
   baseRefName: LooseTextSchema,
   additions: LooseCountSchema,
   deletions: LooseCountSchema,
@@ -107,9 +107,7 @@ const BranchNodesSchema = lenient({
 
 const RepoSchema = lenient({
   nameWithOwner: LooseTextSchema,
-  name: LooseTextSchema,
   description: LooseTextSchema,
-  isPrivate: LooseFlagSchema,
 });
 
 const readGh = async <T>(
@@ -158,6 +156,7 @@ const parsePR = (repository: string, raw: Pull): GithubPullChecks => {
       draft: raw.isDraft,
       state: GITHUB_PULL_STATES[raw.state] ?? 'open',
       branch: raw.headRefName,
+      head: raw.headRefOid,
       base: raw.baseRefName,
       additions: raw.additions,
       deletions: raw.deletions,
@@ -173,7 +172,7 @@ const parsePR = (repository: string, raw: Pull): GithubPullChecks => {
 };
 
 const PR_LIST_FIELDS =
-  'number,title,state,headRefName,baseRefName,url,author,isDraft,mergeable,reviewDecision,additions,deletions,changedFiles,statusCheckRollup,updatedAt';
+  'number,title,state,headRefName,headRefOid,baseRefName,url,author,isDraft,mergeable,reviewDecision,additions,deletions,changedFiles,statusCheckRollup,updatedAt';
 
 const readPRList = (repo: string, filter: string[], what: string) =>
   readGh(
@@ -274,28 +273,18 @@ export const fetchPRDetail = (prNumber: number, repo: string): Promise<Result<Gi
     },
   );
 
-const parseRepo = (value: unknown): GithubRepo => {
-  const raw = RepoSchema.parse(value);
-  const { owner, name } = splitRepository(raw.nameWithOwner);
-
-  return {
-    nameWithOwner: raw.nameWithOwner,
-    owner,
-    name: name || raw.name,
-    description: raw.description,
-    isPrivate: raw.isPrivate,
-  };
-};
-
 export const fetchActionRepos = (): Promise<Result<GithubRepo[]>> =>
   readGh(
-    ['repo', 'list', '--json', 'name,nameWithOwner,description,isPrivate', '--limit', '100'],
+    ['repo', 'list', '--json', 'nameWithOwner,description', '--limit', '100'],
     'repository list',
     (value) =>
       parseOrThrow(GhListSchema, value, wrongShape)
-        .map(parseRepo)
+        .map((repo): GithubRepo => RepoSchema.parse(repo))
         .sort((a, b) => a.nameWithOwner.localeCompare(b.nameWithOwner)),
   );
+
+export const fetchPRDiff = (prNumber: number, repo: string): Promise<Result<string>> =>
+  runGh(['pr', 'diff', String(prNumber), '--repo', repo, '--color', 'never']);
 
 export const fetchAllRuns = (repo: string): Promise<Result<GithubRun[]>> =>
   readGh(
@@ -355,8 +344,32 @@ export const openPRDiff = async (prNumber: number, baseRefName: string): Promise
   return { ok: true, data: undefined };
 };
 
-export const openPRInBrowser = (prNumber: number, repo: string) =>
-  runGhAction(['pr', 'view', String(prNumber), '--repo', repo, '--web']);
-
 export const approvePR = (prNumber: number, repo: string) =>
   runGhAction(['pr', 'review', String(prNumber), '--repo', repo, '--approve']);
+
+export const fetchMergeMethod = async (repo: string): Promise<Result<GithubMergeMethod>> => {
+  const field = 'viewerDefaultMergeMethod';
+  const result = await runGh(['repo', 'view', repo, '--json', field, '--jq', `.${field}`]);
+
+  if (!result.ok) return result;
+
+  const method = GITHUB_MERGE_METHODS.find((name) => name === result.data.trim());
+
+  return method
+    ? { ok: true, data: method }
+    : { ok: false, error: `GitHub didn't say how ${repo} merges pull requests.` };
+};
+
+export type PullMerge = { method: GithubMergeMethod; head: string };
+
+export const mergePR = (prNumber: number, repo: string, { method, head }: PullMerge) =>
+  runGhAction([
+    'api',
+    '--method',
+    'PUT',
+    `repos/${repo}/pulls/${prNumber}/merge`,
+    '-f',
+    `merge_method=${method.toLowerCase()}`,
+    '-f',
+    `sha=${head}`,
+  ]);

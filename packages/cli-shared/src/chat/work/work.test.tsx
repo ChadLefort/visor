@@ -89,23 +89,23 @@ test('shows a ticket before starting it, in the runtime picked', async () => {
   await click('PROJ-1 Portal gun misfires');
   await sees('It fires sideways.');
   await press('r');
-  await click('Dev container');
-  await sees('Dev container  r');
+  await click('VM');
+  await sees('VM  r');
   await press('s');
 
-  expect(await posted('/api/jira/PROJ-1/start')).toEqual({ workspaceRuntime: 'container' });
+  expect(await posted('/api/jira/PROJ-1/start')).toEqual({ workspaceRuntime: 'vm' });
 
   await gone('It fires sideways.');
 });
 
 test('a ticket with work going opens it, and tab shows the ticket', async () => {
-  const { type, press, enter, sees, frame, gone } = await openWork(JIRA, {
+  const { searchFor, type, press, enter, sees, frame, gone } = await openWork(JIRA, {
     tickets: [{ ...chatTicket, key: 'PROJ-1', kind: 'coding', summary: 'Portal gun misfires' }],
   });
 
   await sees('PROJ-2');
   expect(await frame()).not.toContain('Cake is a lie');
-  await type('cake');
+  await searchFor('cake');
   await sees('PROJ-3 Cake is a lie');
 
   for (const _ of 'cake') await press('BACKSPACE');
@@ -117,7 +117,7 @@ test('a ticket with work going opens it, and tab shows the ticket', async () => 
   expect(await frame()).not.toContain('Start in Work');
   await press('ESCAPE');
   await sees('Your tickets and todos');
-  await type('portal');
+  await searchFor('portal');
   await gone('PROJ-2');
   await enter();
   await sees('Opening the chat...');
@@ -313,7 +313,6 @@ test('a todo being written on a new chat leaves the chat list its own keys', asy
     { chats: [chatTicket, { ...waiting, status: 'approval' }] },
   );
 
-  await press('ESCAPE');
   await press('ESCAPE');
   await gone('Your tickets and todos');
   await press('k', { ctrl: true });

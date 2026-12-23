@@ -1,8 +1,9 @@
 import type { ProviderFamily } from '@visor/cli-shared/features/ai-usage/types';
 import { providerColors } from '@visor/cli-shared/theme/colors';
+import type { Paint } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 
-const STYLES: Partial<Record<ProviderFamily, { icon: string; color: string }>> = {
+const STYLES: Partial<Record<ProviderFamily, { icon: string; color: Paint }>> = {
   'openai-codex': { icon: icons.openai, color: providerColors.codex },
   openai: { icon: icons.openai, color: providerColors.openai },
   'github-copilot': { icon: icons.copilot, color: providerColors['github-copilot'] },

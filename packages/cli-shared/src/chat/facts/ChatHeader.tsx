@@ -2,6 +2,7 @@ import { TextAttributes } from '@opentui/core';
 import { Line } from '@visor/cli-shared/components/Line';
 import { press } from '@visor/cli-shared/components/press';
 import { Spin } from '@visor/cli-shared/components/Spin';
+import { useOpenLink } from '@visor/cli-shared/navigation/useOpenLink';
 import { providerColors, useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 import { stageProgress } from '@visor/shared/chats/stage-progress';
@@ -10,7 +11,6 @@ import type { Ticket } from '@visor/shared/chats/ticket';
 import { linksOf, ticketPulls } from '@visor/shared/home/dashboard';
 import { onInstance } from '@visor/shared/workflow/orchestration';
 
-import { useOpenLink } from '../backend/useOpenLink';
 import { runRow } from '../runs/run-row';
 import { useOpenRun } from '../runs/useOpenRun';
 import { parentChat } from '../screen/parent-chat';

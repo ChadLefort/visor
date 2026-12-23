@@ -37,6 +37,13 @@ export const createMadeWorktrees = (profile: string) => {
   return {
     all: () => current,
     save: (worktree: MadeWorktree) => change((made) => [...without(made, worktree.path), worktree]),
+    use: async (path: string) => {
+      if (!(await current).some((each) => each.path === path && !each.used)) return;
+
+      await change((made) =>
+        made.map((each) => (each.path === path ? { ...each, used: true } : each)),
+      );
+    },
     forget: (path: string) => change((made) => without(made, path)),
   };
 };

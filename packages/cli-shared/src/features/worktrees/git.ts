@@ -163,32 +163,6 @@ export const removeWorktree = async (
   return toResult(await runCapture('git', args), 'Failed to remove worktree');
 };
 
-const createBranch = async (repo: string, name: string, startPoint?: string): Promise<Result> => {
-  const args = ['-C', repo, 'branch'];
-
-  if (startPoint) {
-    args.push('--no-track', name, startPoint);
-  } else {
-    args.push(name);
-  }
-
-  return toResult(await runCapture('git', args), 'Failed to create branch');
-};
-
-export const ensureBranch = async (
-  repo: string,
-  name: string,
-  baseRef: string,
-): Promise<Result> => {
-  const nameError = await validateWorktreeName(name);
-
-  if (nameError) return { ok: false, error: nameError };
-
-  if (await branchExists(repo, name)) return { ok: true, data: undefined };
-
-  return createBranch(repo, name, baseRef);
-};
-
 // Only a merged branch: Git refuses the rest, and what they hold is kept.
 export const deleteBranch = async (repo: string, branch: string): Promise<Result> =>
   toResult(
@@ -196,10 +170,14 @@ export const deleteBranch = async (repo: string, branch: string): Promise<Result
     'Failed to delete branch',
   );
 
-export const hasUncommittedChanges = async (path: string): Promise<boolean> => {
+export const uncommittedFiles = async (path: string): Promise<number> => {
   const result = await runCapture('git', ['-C', path, 'status', '--porcelain']);
 
-  return result.exitCode === 0 && result.stdout.trim().length > 0;
+  if (result.exitCode !== 0) {
+    throw new Error(result.stderr.trim() || "Git couldn't list its changes.");
+  }
+
+  return splitLines(result.stdout).length;
 };
 
 const roots = new Map<string, string>();
@@ -293,16 +271,13 @@ type WorktreeCreateOptions = {
   name: string;
   selectedRef: string;
   scope: 'local' | 'origin';
-  onPhase?: (phase: 'validating' | 'creating' | 'copying' | 'installing') => void;
   postInstall?: (target: string) => Promise<Result>;
 };
 
 export const executeWorktreeCreate = async (
   options: WorktreeCreateOptions,
 ): Promise<{ success: boolean; error?: string; targetPath?: string; host?: string }> => {
-  const { repo, worktreesRoot, name, selectedRef, scope, onPhase } = options;
-
-  onPhase?.('validating');
+  const { repo, worktreesRoot, name, selectedRef, scope } = options;
 
   const nameError = await validateWorktreeName(name);
 
@@ -317,8 +292,6 @@ export const executeWorktreeCreate = async (
   const refValid = await verifyRef(repo, baseRef);
 
   if (!refValid) return { success: false, error: `Could not resolve ref: ${baseRef}` };
-
-  onPhase?.('creating');
 
   const exists = await branchExists(repo, name);
 
@@ -335,10 +308,8 @@ export const executeWorktreeCreate = async (
 
 const setupCreatedWorktree = async (
   target: string,
-  { repo, onPhase, postInstall }: WorktreeCreateOptions,
+  { repo, postInstall }: WorktreeCreateOptions,
 ) => {
-  onPhase?.('copying');
-
   const copyResult = await copySetupFiles(repo, target);
 
   if (!copyResult.ok) {
@@ -352,8 +323,6 @@ const setupCreatedWorktree = async (
   }
 
   if (hasPackageJson(target)) {
-    onPhase?.('installing');
-
     const install = getInstallCommand(target);
     const installResult = await runCapture(install.command, install.args, { cwd: target });
 

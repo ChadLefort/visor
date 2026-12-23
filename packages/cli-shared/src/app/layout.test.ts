@@ -23,14 +23,19 @@ it('opens a view in the section that holds it, and anything else on Home', () =>
       prNumber: 1,
     }).id,
   ).toBe('github');
-  expect(sectionFor(sections, sharedViews, { name: 'worktree-remove' }).id).toBe('worktrees');
-  expect(sectionFor(sections, sharedViews, { name: 'kill-processes' }).id).toBe('tools');
-  expect(sectionFor(sections, sharedViews, { name: 'section-menu', section: 'worktrees' }).id).toBe(
+  expect(sectionFor(sections, sharedViews, { name: 'worktrees', at: '/w/box' }).id).toBe(
     'worktrees',
   );
-  expect(sectionFor(sections, {}, { name: 'kill-processes' }).id).toBe('home');
-  expect(rootView(sharedSections.worktrees)).toEqual({
+  expect(sectionFor(sections, sharedViews, { name: 'tools' }).id).toBe('tools');
+  expect(sectionFor(sections, sharedViews, { name: 'section-menu', section: 'tools' }).id).toBe(
+    'tools',
+  );
+  expect(
+    sectionFor(sections, {}, { name: 'github-pr-detail', repo: 'example/app', prNumber: 1 }).id,
+  ).toBe('home');
+  expect(rootView({ ...homeSection, id: 'start', view: undefined })).toEqual({
     name: 'section-menu',
-    section: 'worktrees',
+    section: 'start',
   });
+  expect(rootView(sharedSections.worktrees)).toEqual({ name: 'worktrees' });
 });

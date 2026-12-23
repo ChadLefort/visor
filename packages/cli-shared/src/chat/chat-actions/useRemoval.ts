@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
 import { useToast } from '@visor/cli-shared/components/Toast';
+import { useRun } from '@visor/cli-shared/hooks/useRun';
 import { icons } from '@visor/cli-shared/theme/icons';
 import { apiPath } from '@visor/shared/api/api-paths';
 import { removeTakesRuns } from '@visor/shared/chats/archive';
@@ -19,7 +20,6 @@ import { useState } from 'react';
 import { conversationActions, deleteLocalTask } from '../backend/actions';
 import { useDashboardPart } from '../backend/live';
 import { answerQuery } from '../backend/useRead';
-import { useRun } from '../backend/useRun';
 import { useChatStore } from '../screen/store';
 
 const useRunsToRemove = (ticket: Ticket) => {

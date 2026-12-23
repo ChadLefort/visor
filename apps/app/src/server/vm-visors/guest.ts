@@ -1,45 +1,34 @@
 import { createServer } from 'node:net';
-import { basename, dirname, join } from 'node:path';
+import { basename, dirname } from 'node:path';
 
+import { getLogger } from '@logtape/logtape';
 import { offers } from '@visor/shared/cli/cli-capabilities';
 import type { PortRange } from '@visor/shared/network';
 import { defaultWorktreeDirectory } from '@visor/shared/projects/projects';
 import { RequestError } from '@visor/shared/responses';
-import { SettingsSnapshotSchema } from '@visor/shared/settings/settings';
 import { singleQuote } from '@visor/shared/terminal/shell-quote';
 import { devvmSshConfig } from '@visor/shared/vms/ssh-config.node';
-import type { Vm, VmDoing } from '@visor/shared/vms/vm-protocol';
-import * as z from 'zod/mini';
+import type { Vm } from '@visor/shared/vms/vm-protocol';
 
 import type { CliCapabilitiesReader } from '~/server/cli/capabilities';
-import { namedCli } from '~/server/cli/executable';
 import { captureGit } from '~/server/processes/git';
-import { actOnVm, listVms } from '~/server/vms/vm-cli';
+import { actOnVm, createVm, giveVmLogins, listVms, openVmPorts } from '~/server/vms/vm-cli';
 import { managedCli } from '~/server/workspaces/managed-cli';
 
+import type { OwnerProfile } from './owner-profile';
 import type { VmPackages } from './package';
 import { forgetGonePasswords, hasPassword, passwordOf } from './passwords';
+import { cronsVmPath } from './paths';
+import { installOwnCli, installSkills, installVisor, stopVisor } from './put';
+import type { OnStep, RunIn } from './put';
 import type { VmPorts } from './vm-ports';
+
+const logger = getLogger(['visor', 'vm-visors']);
 
 const PORT = 3141;
 const HOST = `127.0.0.1:${PORT}`;
 const READY_TRIES = 100;
 const SETTLE_TRIES = 40;
-
-const LAUNCHER = `#!/bin/sh
-root="$HOME/.visor-vm"
-exec "$root/visor/bun" --no-install "$root/cli/visor.js" "$@"`;
-
-const unpack = (name: 'visor' | 'cli', after = '') => `set -e
-root="$HOME/.visor-vm"
-mkdir -p "$root"
-rm -rf "$root/next" && mkdir "$root/next"
-tar -xzf - -C "$root/next"
-${after}
-if [ -f "$root/pid" ]; then kill "$(cat "$root/pid")" 2>/dev/null || true; fi
-rm -rf "$root/${name}" && mv "$root/next" "$root/${name}"`;
-
-const LAUNCH = `printf '%s\\n' ${singleQuote(LAUNCHER)} > "$root/next/visor" && chmod 755 "$root/next/visor"`;
 
 // oxlint-disable-next-line visor/comments -- devvm gives root the folders above a clone
 // So the folder beside the project that its worktrees go in is made for the agent here.
@@ -52,17 +41,18 @@ const worktreesOf = (folder: string) => {
 const startIn = ({ folder, clone }: Pick<Vm, 'folder' | 'clone'>) => `set -e
 ${clone ? worktreesOf(folder) : ''}
 root="$HOME/.visor-vm"
-answers() { curl -s -o /dev/null http://${HOST}/; }
-if answers; then exit 0; fi
+answers() { curl -s -m "$1" -o /dev/null http://${HOST}/; }
+if answers 30; then exit 0; fi
+${stopVisor('KILL')}
 cd "$root/visor/apps/app"
 if [ ! -e "$HOME/.config/visor/state.sqlite" ]; then
   (umask 077 && mkdir -p "$HOME/.config/visor/credentials")
   "$root/visor/bun" src/server/vm-visors/guest-owner.ts
 fi
 if [ -x "$root/cli/visor" ]; then export VISOR_CLI_PATH="$root/cli/visor"; fi
-VISOR_VM_FOLDER=${singleQuote(folder)} setsid nohup "$root/visor/bun" src/server/vm-visors/guest-serve.ts > "$root/visor.log" 2>&1 < /dev/null &
+VISOR_VM_FOLDER=${singleQuote(folder)} VISOR_VM_COPY=${clone ? 1 : 0} setsid nohup "$root/visor/bun" src/server/vm-visors/guest-serve.ts > "$root/visor.log" 2>&1 < /dev/null &
 echo $! > "$root/pid"
-for _ in $(seq 1 100); do if answers; then exit 0; fi; sleep 0.1; done
+for _ in $(seq 1 100); do if answers 1; then exit 0; fi; sleep 0.1; done
 tail -5 "$root/visor.log" >&2
 exit 1`;
 
@@ -75,14 +65,16 @@ const ssh = (vm: Vm, options: string[], command?: string) => [
   'LogLevel=ERROR',
   '-o',
   'ControlPath=none',
+  '-o',
+  'ConnectTimeout=20',
+  '-o',
+  'ServerAliveInterval=15',
   ...options,
   vm.name,
   ...(command === undefined
     ? []
     : ['--', `exec bash -lc 'exec bash -c "$0"' ${singleQuote(command)}`]),
 ];
-
-type RunIn = (vm: Vm, command: string, stdin?: Blob | 'ignore') => Promise<string>;
 
 const runUntil =
   (signal: AbortSignal): RunIn =>
@@ -115,47 +107,6 @@ const runUntil =
     return stdout.trim();
   };
 
-type OnStep = (step: VmDoing) => void;
-
-type Part = { name: 'visor' | 'cli'; version: string; contents: Blob; after?: string };
-
-const put = async (
-  run: RunIn,
-  vm: Vm,
-  { name, version, contents, after }: Part,
-  onStep: OnStep,
-) => {
-  const marker = `"$HOME/.visor-vm/${name === 'visor' ? 'version' : 'cli-version'}"`;
-  const installed = await run(vm, `cat ${marker} 2>/dev/null || true`);
-
-  if (installed === version) return;
-
-  onStep('installing');
-
-  await run(vm, unpack(name, after), contents);
-  await run(vm, `printf %s ${singleQuote(version)} > ${marker}`);
-};
-
-const installOwnCli = async (run: RunIn, vm: Vm, onStep: OnStep) => {
-  const named = namedCli();
-  const bundle = `${named}-bundle`;
-  const script = Bun.file(join(bundle, 'visor.js'));
-
-  if (!named || !(await script.exists())) return;
-
-  const packed = Bun.spawn(['tar', '--no-xattrs', '-czf', '-', '-C', bundle, '.'], {
-    env: { ...process.env, COPYFILE_DISABLE: '1' },
-    stdin: 'ignore',
-    stdout: 'pipe',
-    stderr: 'ignore',
-  });
-
-  const contents = await new Response(packed.stdout).blob();
-  const version = `${script.lastModified}-${script.size}`;
-
-  await put(run, vm, { name: 'cli', version, contents, after: LAUNCH }, onStep);
-};
-
 const gitIn = async (folder: string, args: string[]) => {
   const { ok, stdout } = await captureGit(['rev-parse', ...args], { cwd: folder });
 
@@ -181,6 +132,12 @@ const requireVmCopies = async (capabilities: CliCapabilitiesReader) => {
 const make = async (folder: string, { profile, capabilities, onStep, signal }: OpenOptions) => {
   await requireVmCopies(capabilities);
   onStep('making');
+
+  if (folder === cronsVmPath(profile)) {
+    await forgetGonePasswords(profile, () => listVms(signal));
+
+    return createVm({ folder, network: 'allowlist', clone: false }, signal);
+  }
 
   const [common, branch] = await Promise.all([
     gitIn(folder, ['--path-format=absolute', '--git-common-dir']),
@@ -249,31 +206,10 @@ export type GuestRequest = Pick<RequestInit, 'method' | 'body' | 'signal'> & {
   headers?: Record<string, string>;
 };
 
-const givePorts = async (
-  run: RunIn,
-  vm: Vm,
-  request: (path: string, init?: GuestRequest) => Promise<Response>,
-  managedPortRange: PortRange,
-) => {
+const reservePorts = (run: RunIn, vm: Vm, { min, max }: PortRange) =>
   // oxlint-disable-next-line visor/comments -- Linux gives connections ports from 32768 to 60999
   // One could otherwise hold a port that a dev server is about to listen on.
-  const reserved = `${managedPortRange.min}-${managedPortRange.max}`;
-
-  await run(vm, `sudo -n sysctl -qw net.ipv4.ip_local_reserved_ports=${reserved}`);
-
-  const { settings, revision } = z.parse(
-    SettingsSnapshotSchema,
-    await (await request('/api/settings')).json(),
-  );
-
-  if (Bun.deepEquals(settings.managedPortRange, managedPortRange)) return;
-
-  await request('/api/settings', {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ revision, settings: { ...settings, managedPortRange } }),
-  });
-};
+  run(vm, `sudo -n sysctl -qw net.ipv4.ip_local_reserved_ports=${min}-${max}`);
 
 const answers = (run: RunIn, vm: Vm) =>
   run(vm, 'true').then(
@@ -297,7 +233,7 @@ const staysUp = async (run: RunIn, { folder }: Vm, signal: AbortSignal) => {
   return false;
 };
 
-const untilStopped = async <T>(work: Promise<T>, signal: AbortSignal) => {
+export const untilStopped = async <T>(work: Promise<T>, signal: AbortSignal) => {
   const { promise: stopped, reject } = Promise.withResolvers<never>();
   const stop = () => reject(signal.reason);
 
@@ -319,6 +255,7 @@ export type OpenOptions = {
   starts: boolean;
   ports: VmPorts;
   capabilities: CliCapabilitiesReader;
+  owner: Pick<OwnerProfile, 'atConnect' | 'skills'>;
   signal: AbortSignal;
 };
 
@@ -349,7 +286,7 @@ const signIn = async (vm: Vm, base: string, password: string) => {
 };
 
 export const openGuest = async (folder: string, options: OpenOptions) => {
-  const { profile, visor, onStep, makes, starts, ports, signal } = options;
+  const { profile, visor, onStep, makes, starts, ports, owner, signal } = options;
   const run = runUntil(signal);
   const made = (await listVms(signal)).find((item) => item.folder === folder);
 
@@ -363,9 +300,7 @@ export const openGuest = async (folder: string, options: OpenOptions) => {
   }
 
   if (whole && !starts && !(made.running && (await staysUp(run, made, signal)))) {
-    onStep('stopped');
-
-    throw new RequestError('unavailable', 'This chat’s VM is stopped.');
+    throw new RequestError('vm-stopped', 'This chat’s VM is stopped.');
   }
 
   if (!whole) await visor.found();
@@ -385,10 +320,25 @@ export const openGuest = async (folder: string, options: OpenOptions) => {
 
   if (!(await visor.held())) onStep('getting');
 
-  const { path, version } = await untilStopped(copy, signal);
-
-  await put(run, vm, { name: 'visor', version, contents: Bun.file(path) }, onStep);
+  await installVisor(run, vm, await untilStopped(copy, signal), onStep);
   await installOwnCli(run, vm, onStep);
+
+  const withheld = (what: string) => (error: unknown) => {
+    signal.throwIfAborted();
+    logger.warning('Couldn’t give the VM at {folder} your {what}: {error}', {
+      folder,
+      what,
+      error,
+    });
+  };
+
+  await Promise.all([
+    owner
+      .skills()
+      .then((skills) => installSkills(run, vm, skills, onStep))
+      .catch(withheld('skills')),
+    whole && giveVmLogins(folder, signal).catch(withheld('registry logins')),
+  ]);
   onStep('starting');
   await run(vm, startIn(vm), new Blob([password]));
 
@@ -397,7 +347,10 @@ export const openGuest = async (folder: string, options: OpenOptions) => {
   try {
     const request = await signIn(vm, tunnel.base, password);
 
-    await givePorts(run, vm, request, await ports(vm.name));
+    const range = await ports(vm.name);
+
+    await Promise.all([reservePorts(run, vm, range), openVmPorts(folder, range, signal)]);
+    await owner.atConnect(folder, request, range);
 
     return { request, exited: tunnel.exited, close: tunnel.close };
   } catch (error) {

@@ -24,14 +24,12 @@ import { canonicalPath, FileAccessDenied, fileEnvironment } from '~/server/files
 import type { Confinement } from '~/server/files/confinement';
 import { imageProcessor } from '~/server/images/processor';
 import type { DirectoryInstructionsNote } from '~/server/instructions/project-instructions';
-import { vmExecution } from '~/server/vms/execution';
 import { readOwnedItem } from '~/server/workflow/documents';
 import { keepsToWorktree } from '~/server/workflow/guard';
 
 import { asAnswer } from './nothing-found';
 
-const NO_VM =
-  "This chat runs sandboxed, and its commands run only in a VM, which it hasn't been given. Ask the owner to pick a VM for its cron.";
+const NO_COMMANDS = "This chat runs sandboxed, so it can't run commands.";
 
 type ReadableOptions = {
   api: ToolExecutionApi;
@@ -273,13 +271,7 @@ export const prepareShellExecution =
   async (execution: BashExecution, api: ShellPreparationApi, context: Context) => {
     const { item } = await readOwnedItem(api, api.conversationId, context);
 
-    if (!item?.sandboxed) {
-      await prepareWorkspace?.(execution, api, context);
+    if (item?.sandboxed) throw new Error(NO_COMMANDS);
 
-      return;
-    }
-
-    if (!item.vm) throw new Error(NO_VM);
-
-    await vmExecution(execution, item.vm);
+    await prepareWorkspace?.(execution, api, context);
   };

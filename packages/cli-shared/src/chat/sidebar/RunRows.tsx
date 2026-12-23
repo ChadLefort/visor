@@ -5,8 +5,8 @@ import type { Ticket } from '@visor/shared/chats/ticket';
 import { runTitle } from '@visor/shared/workflow/runs';
 import type { ReactNode } from 'react';
 
+import { ChatMark, PickedMark } from '../needs/ChatMark';
 import { RunMark } from '../runs/RunMark';
-import { ChatMark, PickedMark } from './ChatMark';
 import { RowMenu } from './ListRow';
 import { rowId } from './useChatList';
 

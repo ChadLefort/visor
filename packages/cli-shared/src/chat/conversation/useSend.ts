@@ -1,6 +1,8 @@
 import { useRenderer } from '@opentui/react';
 import { useToast } from '@visor/cli-shared/components/Toast';
+import { useRun } from '@visor/cli-shared/hooks/useRun';
 import { copyText } from '@visor/cli-shared/hooks/useSelectionClipboard';
+import { useOpenLink } from '@visor/cli-shared/navigation/useOpenLink';
 import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import { apiPath } from '@visor/shared/api/api-paths';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
@@ -10,8 +12,6 @@ import { parseCommand } from '@visor/shared/composer/slash-commands';
 
 import type { ConversationActions } from '../backend/actions';
 import { useModelCatalog } from '../backend/useModelCatalog';
-import { useOpenLink } from '../backend/useOpenLink';
-import { useRun } from '../backend/useRun';
 import { chatCommands } from '../composer/chat-commands';
 import { useBoxCommands } from '../composer/useBoxCommands';
 import { shellCommand } from '../drafts/shell-mode';

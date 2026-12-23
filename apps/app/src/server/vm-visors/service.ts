@@ -5,32 +5,45 @@ import type { Ticket } from '@visor/shared/chats/ticket';
 import type { CodeDirectory } from '@visor/shared/code/code';
 import type { PortRange } from '@visor/shared/network';
 import { repositoryName } from '@visor/shared/projects/project-groups';
+import type { Project } from '@visor/shared/projects/projects';
+import type { PlanningSource } from '@visor/shared/todos/planning';
 import { pathInVm } from '@visor/shared/vms/in-vm';
 import { runsInLabel } from '@visor/shared/vms/runs-in';
 
+import type { OwnerPrincipal } from '~/server/auth/principal';
 import { checkoutDirectory } from '~/server/cli/executable';
-import { listVms } from '~/server/vms/vm-cli';
+import { actOnVm, listVms } from '~/server/vms/vm-cli';
 import { publishVm } from '~/server/workspaces/managed-cli';
 
 import { createVmChatList } from './chat-list';
 import type { VmChatList } from './chat-list';
+import { createVmCronRuns } from './cron-runs';
+import { createVmDeletion } from './deletion';
+import { createVmFiles } from './files';
 import type { SentFiles } from './files';
-import { followChats } from './follow';
+import { followVm } from './follow';
 import { openGuest } from './guest';
 import type { OpenOptions } from './guest';
 import { createGuests, pauseFor } from './guests';
 import type { Guests } from './guests';
 import { createMadeWorktrees } from './made-worktrees';
 import type { MadeWorktree } from './made-worktrees';
+import type { MemoryProject } from './owner-memory';
+import { createOwnerProfile } from './owner-profile';
+import type { OwnerProfile, OwnerSources } from './owner-profile';
 import { createVmPackage } from './package';
 import { forgetGonePasswords } from './passwords';
 import { createVmChatRemoval } from './removal';
 import { createVmRequests } from './requests';
+import { createRunsIn } from './runs-in';
 import type { ReadUsage } from './shown-here';
 import { createVmChatStarts } from './start';
-import type { LinkPlanning } from './start';
+import type { VmChatStarts } from './start';
+import type { LinkPlanning } from './start-post';
+import { createNews, createVmTurns } from './turns';
 import { createVmPorts } from './vm-ports';
 import type { VmPorts } from './vm-ports';
+import { createVmWatch } from './watch-vms';
 import { discardVmWorktree, retireVmWorktree } from './worktree';
 
 const logger = getLogger(['visor', 'vm-visors']);
@@ -39,26 +52,46 @@ type Options = {
   profile: string;
   ownKeys: () => Promise<ReadonlySet<string>>;
   capabilities: OpenOptions['capabilities'];
+  owner: OwnerSources;
   uploads: SentFiles;
   linkPlanning: LinkPlanning;
+  planningText: (source: PlanningSource, owner: OwnerPrincipal) => Promise<string>;
+  projects: () => Promise<readonly (MemoryProject & Pick<Project, 'vm'>)[]>;
   changed: () => void;
   usage: ReadUsage;
   addWorktree: (project: string, input: NewChatInput) => Promise<MadeWorktree>;
-  discardWorktree?: typeof discardVmWorktree;
-  retireWorktree?: typeof retireVmWorktree;
   ports: Parameters<typeof createVmPorts>[0]['owners'];
-  open?: typeof openGuest;
-  vms?: typeof listVms;
-  publish?: (vm: string, portRange: PortRange) => Promise<unknown>;
   usedHere: () => Promise<readonly string[]>;
-  pause?: typeof pauseFor;
+  leaveProjects: (vm: string) => Promise<void>;
+};
+
+type Outside = {
+  open: typeof openGuest;
+  vms: typeof listVms;
+  publish: (vm: string, portRange: PortRange) => Promise<unknown>;
+  discardWorktree: typeof discardVmWorktree;
+  retireWorktree: typeof retireVmWorktree;
+  removeVm: (folder: string) => Promise<unknown>;
+  pause: typeof pauseFor;
+  watch: typeof createVmWatch;
+};
+
+const OUTSIDE: Outside = {
+  open: openGuest,
+  vms: listVms,
+  publish: publishVm,
+  discardWorktree: discardVmWorktree,
+  retireWorktree: retireVmWorktree,
+  removeVm: (folder) => actOnVm('remove', folder),
+  pause: pauseFor,
+  watch: createVmWatch,
 };
 
 const publishInTurn = ({
   vms,
   portsOf,
   publish,
-}: Required<Pick<Options, 'vms' | 'publish'>> & { portsOf: VmPorts }) => {
+}: Pick<Outside, 'vms' | 'publish'> & { portsOf: VmPorts }) => {
   let publishing: Promise<unknown> = Promise.resolve();
 
   const open = async (vm: string) => {
@@ -94,77 +127,175 @@ const directoriesOf = (chats: readonly Ticket[]) => {
   return [...directories.values()];
 };
 
-const tidyPasswords = (profile: string, vms: typeof listVms) =>
-  forgetGonePasswords(profile, vms).catch((error: unknown) => {
-    logger.warning('Couldn’t forget the passwords of VMs that are gone: {error}', { error });
-  });
+type Tidying = { vms: typeof listVms; forgetGone: () => Promise<void> };
 
-type LeftOff = { list: VmChatList; guests: Guests; starts: ReturnType<typeof createVmChatStarts> };
+const tidy = (profile: string, { vms, forgetGone }: Tidying) =>
+  Promise.all([forgetGonePasswords(profile, vms), forgetGone()]).then(
+    () => {},
+    (error: unknown) => {
+      logger.warning('Couldn’t forget the passwords and ports of VMs that are gone: {error}', {
+        error,
+      });
+    },
+  );
 
-const pickUp = ({ list, guests, starts }: LeftOff) => {
-  starts.clearUnused().catch((error: unknown) => {
-    logger.warning('Couldn’t take away a VM that was still being made: {error}', { error });
-  });
+type Chats = { list: VmChatList; guests: Guests; starts: VmChatStarts };
 
-  const resume = async () => {
-    const open = (await list.all()).filter((chat) => !isArchived(chat));
+type ConnectionOptions = Pick<OpenOptions, 'profile' | 'ports' | 'capabilities'> & {
+  owner: OwnerProfile;
+} & Pick<Outside, 'open' | 'pause' | 'watch'> &
+  Pick<Options, 'changed'> &
+  Pick<Chats, 'list'>;
 
-    for (const vm of new Set(open.flatMap((chat) => chat.vm ?? []))) guests.resume(vm);
+const createConnections = ({ list, open, watch, ...options }: ConnectionOptions) => {
+  const connect = async () => {
+    try {
+      const chats = (await list.all()).filter((chat) => !isArchived(chat));
+
+      for (const vm of new Set(chats.flatMap((chat) => chat.vm ?? []))) guests.resume(vm);
+    } catch (error) {
+      logger.warning('Couldn’t connect to the VMs with chats: {error}', { error });
+    }
   };
 
-  resume().catch((error: unknown) => {
-    logger.warning('Couldn’t connect to the VMs with chats: {error}', { error });
-  });
-};
-
-export const createVmVisors = ({
-  profile,
-  ownKeys,
-  capabilities,
-  uploads,
-  linkPlanning,
-  changed,
-  usage,
-  addWorktree,
-  discardWorktree = discardVmWorktree,
-  retireWorktree = retireVmWorktree,
-  ports,
-  open = openGuest,
-  vms = listVms,
-  publish = publishVm,
-  usedHere,
-  pause = pauseFor,
-}: Options) => {
-  const portsOf = createVmPorts({ profile, owners: ports, vms });
-
-  const served = publishInTurn({ vms, portsOf, publish });
-  const list = createVmChatList({ profile, ownKeys, changed, served });
-  const made = createMadeWorktrees(profile);
-
-  const removed = () => tidyPasswords(profile, vms);
+  const watching = watch(() => void connect());
 
   const guests = createGuests({
-    profile,
-    visor: createVmPackage({ profile, checkout: checkoutDirectory() }),
-    ports: portsOf,
-    capabilities,
-    open,
-    follow: (vm, guest) => followChats(vm, guest, list),
+    ...options,
+    visor: createVmPackage({ profile: options.profile, checkout: checkoutDirectory() }),
+    open: (vm, asked) => {
+      watching.start();
+
+      return open(vm, asked);
+    },
+    follow: async (vm, guest) => {
+      const left = options.owner.follow(vm, guest.request);
+
+      try {
+        await followVm(vm, guest, list, (data) =>
+          options.owner.heardMemory(vm, guest.request, data),
+        );
+      } finally {
+        left();
+      }
+    },
     needed: async (vm) => (await list.chatsIn(vm)).some((chat) => !isArchived(chat)),
-    pause,
+  });
+
+  return {
+    guests,
+    connect,
+    disconnect: () => {
+      watching.close();
+      options.owner.close();
+
+      return guests.close();
+    },
+  };
+};
+
+const createKnownChats = ({ list, guests, starts }: Chats) => {
+  const all = async () => {
+    const chats = await list.all();
+    const made = new Set(chats.map(({ key }) => key));
+    const starting = (await starts.all()).filter(({ key }) => !made.has(key));
+
+    const known = chats.map((chat) => {
+      const vmState = chat.vm && guests.stateOf(chat.vm);
+
+      return vmState ? { ...chat, vmState } : chat;
+    });
+
+    return [...starting, ...known];
+  };
+
+  return {
+    vmOf: async (key: string) => (await list.get(key))?.vm,
+    vmHolding: list.vmHolding,
+    holds: async (key: string) => ((await list.get(key)) ?? (await starts.get(key))) !== undefined,
+    keys: async () => (await all()).map(({ key }) => key),
+    listed: async () => {
+      const chats = await all();
+
+      return {
+        open: chats.filter((chat) => !isArchived(chat)),
+        archived: chats.filter(isArchived),
+      };
+    },
+    directories: async () => directoriesOf((await list.all()).filter((chat) => !isArchived(chat))),
+  };
+};
+
+const createParts = ({ profile, vms, changed, discardWorktree, ...options }: Options & Outside) => {
+  const { portsOf, forgetGone } = createVmPorts({ profile, owners: options.ports, vms });
+
+  const files = createVmFiles(profile, options.uploads);
+  const made = createMadeWorktrees(profile);
+  const removed = () => tidy(profile, { vms, forgetGone });
+
+  const news = createNews();
+
+  const list = createVmChatList({
+    profile,
+    ownKeys: options.ownKeys,
+    changed: () => {
+      changed();
+      news.tell();
+    },
+    served: publishInTurn({ vms, portsOf, publish: options.publish }),
+    forgotten: files.forget,
+  });
+
+  const owner = createOwnerProfile({
+    ...options.owner,
+    profile,
+    list,
+    projects: options.projects,
+  });
+
+  const connections = createConnections({
+    profile,
+    ports: portsOf,
+    capabilities: options.capabilities,
+    owner,
+    list,
+    open: options.open,
+    pause: options.pause,
+    changed,
+    watch: options.watch,
   });
 
   const starts = createVmChatStarts({
-    guests,
+    profile,
+    guests: connections.guests,
     list,
     made,
-    addWorktree,
-    linkPlanning,
-    uploads,
+    files,
+    ownerProfile: owner,
+    addWorktree: options.addWorktree,
+    linkPlanning: options.linkPlanning,
+    planningText: options.planningText,
+    changed,
     discardWorktree: (worktree) => discardWorktree(worktree).then(removed),
   });
 
-  pickUp({ list, guests, starts });
+  return { ...connections, files, list, made, news, removed, starts };
+};
+
+export const createVmVisors = (given: Options & Partial<Outside>) => {
+  const options = { ...OUTSIDE, ...given };
+
+  const { profile, projects, usage, vms, usedHere, retireWorktree, removeVm, leaveProjects } =
+    options;
+
+  const parts = createParts(options);
+  const { guests, connect, disconnect, files, list, made, removed, starts } = parts;
+
+  starts.resume().catch((error: unknown) => {
+    logger.warning('Couldn’t carry on starting the chats of VMs: {error}', { error });
+  });
+
+  void connect();
 
   const remove = createVmChatRemoval({
     profile,
@@ -172,35 +303,41 @@ export const createVmVisors = ({
     guests,
     made,
     usage,
-    uploads,
+    files,
     vms,
-    startingIn: starts.startingIn,
+    starts,
     usedHere,
     retireWorktree: (worktree, how) => retireWorktree(worktree, how).then(removed),
   });
 
+  const runsIn = createRunsIn({ projects, vms, vmHolding: list.vmHolding });
+  const known = createKnownChats({ list, guests, starts });
+  const requests = createVmRequests({ list, guests, usage, files, starts, remove });
+
   return {
-    doing: () => Object.fromEntries(guests.doing),
     start: starts.start,
-    holds: async (key: string) => (await list.get(key)) !== undefined,
-    vmOf: async (key: string) => (await list.get(key))?.vm,
-    vmHolding: list.vmHolding,
-    ...createVmRequests({ list, guests, usage, uploads, remove }),
+    runsIn,
+    crons: createVmCronRuns({ ...parts, profile, runsIn, holds: known.holds }),
+    ...known,
+    ...requests,
+    ...createVmTurns({ ...parts, forward: requests.forward }),
     wake: async (vm: string) => {
       if ((await list.chatsIn(vm)).length) await guests.to(vm, { wakes: true });
     },
-    removed,
-    keys: async () => (await list.all()).map(({ key }) => key),
-    listed: async () => {
-      const all = await list.all();
-
-      return {
-        open: all.filter((chat) => !isArchived(chat)),
-        archived: all.filter(isArchived),
-      };
+    deleteVm: createVmDeletion({
+      profile,
+      list,
+      guests,
+      vms,
+      removeVm,
+      startingIn: starts.startingIn,
+      leaveProjects,
+      removed,
+    }),
+    close: async () => {
+      await disconnect();
+      await starts.close();
     },
-    directories: async () => directoriesOf((await list.all()).filter((chat) => !isArchived(chat))),
-    close: guests.close,
   };
 };
 

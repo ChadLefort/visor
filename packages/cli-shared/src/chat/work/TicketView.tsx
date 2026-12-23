@@ -2,6 +2,10 @@ import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-quer
 import { useApp } from '@visor/cli-shared/app/context';
 import { useToast } from '@visor/cli-shared/components/Toast';
 import { errorMessage } from '@visor/cli-shared/error-message';
+import { useBrowse } from '@visor/cli-shared/navigation/useBrowse';
+import { useOpenLink } from '@visor/cli-shared/navigation/useOpenLink';
+import { Picker } from '@visor/cli-shared/popup/Picker';
+import type { PickerItem } from '@visor/cli-shared/popup/Picker';
 import { START_RUNTIME_WORDS } from '@visor/shared/chats/workspace-runtimes';
 import type { StartRuntime } from '@visor/shared/chats/workspace-runtimes';
 import { conversationsOf } from '@visor/shared/home/dashboard';
@@ -12,12 +16,8 @@ import { useState } from 'react';
 
 import { startTicket } from '../backend/actions';
 import { useDashboardPart } from '../backend/live';
-import { useBrowse } from '../backend/useBrowse';
-import { useOpenLink } from '../backend/useOpenLink';
 import { useJiraBoard } from '../links/useJiraBoard';
 import { useIssue } from '../links/useWorkState';
-import { Picker } from '../pickers/Picker';
-import type { PickerItem } from '../pickers/Picker';
 import { RuntimePicker } from '../pickers/RuntimePicker';
 import { useChat } from '../screen/store';
 import { useOpenStarted } from './useOpenStarted';
@@ -87,7 +87,7 @@ const useTicket = ({ ticket, runtime, onRuntime }: TicketRowsOptions) => {
     {
       id: 'runtime',
       key: 'r',
-      label: 'Workspace runtime',
+      label: 'Runs in',
       detail: START_RUNTIME_WORDS[runtime].label,
       run: onRuntime,
     },
@@ -135,10 +135,10 @@ export const TicketView = ({ id: ticket, onLeave }: TicketViewProps) => {
     return (
       <RuntimePicker
         about={ticket}
-        runtimes={objectKeys(START_RUNTIME_WORDS)}
-        runtime={runtime}
-        onPick={(picked) => {
-          setRuntime(picked);
+        choices={objectKeys(START_RUNTIME_WORDS).map((id) => ({ id, ...START_RUNTIME_WORDS[id] }))}
+        picked={runtime}
+        onPick={({ id }) => {
+          setRuntime(id);
           done();
         }}
         onLeave={done}

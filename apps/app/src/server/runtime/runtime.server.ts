@@ -1,7 +1,7 @@
 import { dirname, resolve } from 'node:path';
 
 import { getLogger } from '@logtape/logtape';
-import { isCompiled } from '@visor/shared/build/bun-executable.node';
+import { compiledBackendArguments, isCompiled } from '@visor/shared/build/bun-executable.node';
 import { isSafeNext } from '@visor/shared/link/link';
 import { RequestError } from '@visor/shared/responses';
 
@@ -237,9 +237,10 @@ const backendRestart = createBackendRestart({
     }
 
     // oxlint-disable-next-line visor/comments -- Bun quirk seen by running a compiled build
-    // A compiled build's argv[1] is its embedded entry, which it adds again on its own.
+    // A compiled build's argv[1] is its embedded entry, which it adds again on its own, and a
+    // program file isn't among its arguments.
     const args = isCompiled()
-      ? process.argv.slice(2)
+      ? [...compiledBackendArguments(), ...process.argv.slice(2)]
       : [...process.execArgv, ...process.argv.slice(1)];
 
     process.execve(process.execPath, [process.execPath, ...args], env);

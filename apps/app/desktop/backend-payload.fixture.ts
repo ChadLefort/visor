@@ -33,8 +33,8 @@ export const ELECTROBUN_ONLY: Files = {
 
 export const BACKEND_FILES: Files = {
   'Contents/MacOS/launcher': 'launcher',
-  'Contents/MacOS/visor-backend': 'backend',
   'Contents/MacOS/Visor': 'login item',
+  'Contents/Resources/app/server/visor-backend.aot': 'backend',
   'Contents/Resources/app/server/backend-cli.js': 'cli',
   'Contents/Resources/app/client/index.html': 'client',
   'Contents/Resources/app/frame/index.html': 'frame',

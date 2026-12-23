@@ -17,21 +17,25 @@ afterEach(async () => {
 
 it("never posts a file out of the chat's reach, even through a link named like an image", async () => {
   const home = await mkdtemp(join(tmpdir(), 'discord-files-'));
-  const vm = join(home, 'vm');
+  const checkout = join(home, 'checkout');
 
   directories.push(home);
-  await mkdir(vm, { recursive: true });
+  await mkdir(checkout, { recursive: true });
 
   const secret = join(home, 'state.sqlite');
-  const shared = join(vm, 'chart.png');
-  const link = join(vm, 'innocent.png');
+  const shared = join(checkout, 'chart.png');
+  const link = join(checkout, 'innocent.png');
 
   await writeFile(secret, 'secret database');
   await writeFile(shared, 'a chart');
   await symlink(secret, link);
 
-  const reach = createConfinement(join(home, 'memory'))({ sandboxed: true, vm });
-  const files = await attachable([secret, link, shared, join(vm, 'missing.png')], reach);
+  const reach = createConfinement(join(home, 'memory'))({
+    sandboxed: true,
+    readOnly: [checkout],
+  });
+
+  const files = await attachable([secret, link, shared, join(checkout, 'missing.png')], reach);
 
   expect(files).toEqual([{ attachment: Buffer.from('a chart'), name: 'chart.png' }]);
 });

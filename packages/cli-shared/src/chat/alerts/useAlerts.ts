@@ -1,4 +1,5 @@
 import { useApp } from '@visor/cli-shared/app/context';
+import { useBrowse } from '@visor/cli-shared/navigation/useBrowse';
 import { NOTIFICATION_ITEM_PATTERN } from '@visor/shared/navigation/web-shell';
 import {
   NOTICE_EVENTS,
@@ -12,7 +13,6 @@ import type { PushPresence, ShownNotice } from '@visor/shared/notifications/push
 import { useEffect, useEffectEvent, useState } from 'react';
 import * as z from 'zod/mini';
 
-import { useBrowse } from '../backend/useBrowse';
 import { useChat, useChatStore } from '../screen/store';
 import type { InFront } from '../screen/useInFront';
 

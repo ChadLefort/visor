@@ -1,10 +1,10 @@
+import type { Move } from '@visor/cli-shared/navigation/moves';
 import type { changeOffers } from '@visor/shared/git/change-offers';
 import { SIDE_NAMES } from '@visor/shared/git/change-offers';
 
 import type { ChangedFile } from '../git/changed-files';
 import { offerMoves } from '../git/git-moves';
 import type { Git } from '../git/useGit';
-import type { Move } from '../keys/moves';
 
 type ChangeOffers = ReturnType<typeof changeOffers>;
 

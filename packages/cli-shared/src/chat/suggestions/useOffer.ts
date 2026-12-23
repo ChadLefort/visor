@@ -1,9 +1,9 @@
+import { useRun } from '@visor/cli-shared/hooks/useRun';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { suggestedReplies } from '@visor/shared/composer/suggested-replies';
 import { useState } from 'react';
 
 import type { ConversationActions } from '../backend/actions';
-import { useRun } from '../backend/useRun';
 
 export type Offer = NonNullable<ReturnType<typeof useOffer>>;
 

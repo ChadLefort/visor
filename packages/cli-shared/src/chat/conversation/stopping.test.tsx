@@ -157,13 +157,13 @@ test('a click stops only the command, and a command that ended has nothing to st
 });
 
 test('while something is written elsewhere, ctrl+c closes that, says so, and the reply goes on', async () => {
-  const { press, type, sees, gone, frame, sent, wasSent } = await open({
+  const { press, searchFor, sees, gone, frame, sent, wasSent } = await open({
     ticket: { ...chatTicket, status: 'running' },
   });
 
   await sees('ctrl+c Stop');
   await press('p', { ctrl: true });
-  await type('rename');
+  await searchFor('rename');
   await sees('Rename');
   await press('RETURN');
   await sees('What the chat is called');

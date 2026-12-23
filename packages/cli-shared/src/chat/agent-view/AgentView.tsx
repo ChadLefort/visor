@@ -1,4 +1,5 @@
 import { TextAttributes } from '@opentui/core';
+import { Prose } from '@visor/cli-shared/code/Prose';
 import { Line } from '@visor/cli-shared/components/Line';
 import { press } from '@visor/cli-shared/components/press';
 import { useHex } from '@visor/cli-shared/theme/colors';
@@ -10,7 +11,6 @@ import { conversationMessages } from '@visor/shared/transcript/conversation-mess
 import { agentName, toneColor } from '../agents/agent-look';
 import { AgentMark } from '../agents/AgentMark';
 import { useAgentModel } from '../agents/useAgentModel';
-import { Prose } from '../code/Prose';
 import { useChat } from '../screen/store';
 import { Transcript } from '../transcript/Transcript';
 import { useAgentTranscript } from './useAgentTranscript';

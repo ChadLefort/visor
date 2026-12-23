@@ -2,7 +2,7 @@ import type { Message } from '@earendil-works/pi-ai';
 import { getCurrentTools } from '@earendil-works/pi-ai/utils/transcript';
 import { defineExtension, GenerationTask, hook, section } from '@earendil-works/pi-durable';
 import type { Extension, PromptInput } from '@earendil-works/pi-durable';
-import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
+import { TOOL_NAMES, toolInfo } from '@visor/shared/tools/tool-catalog';
 
 const formatNames = (names: readonly string[]) =>
   names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
@@ -21,6 +21,19 @@ const directOnlyClause = (input: PromptInput) => {
   return `, except ${formatNames(directOnly)}, which ${verb}`;
 };
 
+const ownerToolsLines = ({ agent }: PromptInput) => {
+  const names = agent.callable
+    .filter(({ name, deferred }) => deferred === true && toolInfo(name)?.scope === 'personal')
+    .map(({ name }) => name);
+
+  if (!names.length) return [];
+
+  return [
+    `Scripts can call ${formatNames(names)} without a tool_search first. One script shows their arguments and does the first lookup:`,
+    String.raw`return [await api('todos'), await tools.todos({ action: 'list' })].join('\n');`,
+  ];
+};
+
 const guidanceFor = (input: PromptInput) =>
   [
     'Every reply you send reads this whole conversation again, so what a task costs is mostly how many replies it takes. Work in codemode scripts: before a call, think what you would run next, and when you can already name it, put both in one script.',
@@ -33,6 +46,7 @@ const guidanceFor = (input: PromptInput) =>
     '  return `## ${path}\\n${output}`;',
     '}));',
     String.raw`return found.join('\n');`,
+    ...ownerToolsLines(input),
   ].join('\n');
 
 const offersCodemode = (input: PromptInput) =>

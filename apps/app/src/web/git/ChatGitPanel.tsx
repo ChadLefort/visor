@@ -11,6 +11,7 @@ import type { FC } from 'react';
 import { useWorkspaceDiff } from '~/web/diff/useWorkspaceDiff';
 
 import { ScopeChanges } from './ChangesTab';
+import { ChatVmBar } from './ChatVmBar';
 import { statusQuery } from './git-api';
 import type { GitSide } from './git-api';
 import type { GitView } from './git-views';
@@ -103,6 +104,7 @@ const useChatGit = ({ ticketKey, scope, onScope, onOpen, showing }: ChatGitPanel
     },
     onOpenCommit: (row: GitGraphRow) => onOpen({ kind: 'commit', id: row.id }),
     selectedCommit: showing?.kind === 'commit' ? showing.id : undefined,
+    vmBar: <ChatVmBar ticketKey={ticketKey} />,
     changesBar: <ScopePicker ticketKey={ticketKey} scope={scope} onScope={onScope} />,
     changes:
       scope === 'working' ? undefined : (

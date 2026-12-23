@@ -1,8 +1,7 @@
+import { Picker } from '@visor/cli-shared/popup/Picker';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 import type { ReactNode } from 'react';
-
-import { Picker } from '../pickers/Picker';
 
 type RemovePickerProps = {
   title: string;

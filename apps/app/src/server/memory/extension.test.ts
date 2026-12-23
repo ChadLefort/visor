@@ -9,21 +9,20 @@ import { ItemDoc, ParentDoc } from '~/server/workflow/documents';
 import { entryHash, MemoryDoc } from './documents';
 import type { MemoryState } from './documents';
 import { createMemoryExtension } from './extension';
-import type { MemoryStore } from './files';
+import type { AgentMemoryStore } from './extension';
 
 const ROOT = 99 as never;
 
-const store = (read: MemoryStore['read'], saved: [string, string][] = []): MemoryStore => ({
-  folder: '/fixture/memory',
+const store = (
+  read: AgentMemoryStore['read'],
+  saved: [string, string][] = [],
+): AgentMemoryStore => ({
   name: (file) => `${file}.md`,
   limit: async () => 2200,
-  entryLimit: async () => 1000,
   checkEntry: async () => {},
-  path: (file) => `/fixture/memory/${file}.md`,
-  readAll: async () => ({ soul: '', user: '', memory: '' }),
   read,
-  update: async (file, change) => {
-    const next = change('');
+  change: async (file, decide) => {
+    const next = decide([]).text ?? '';
 
     saved.push([file, next]);
 

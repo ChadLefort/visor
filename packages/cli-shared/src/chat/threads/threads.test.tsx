@@ -321,7 +321,7 @@ test("another chat's comment is answered in that chat", async () => {
 });
 
 test('a half-written comment is still there when you come back to its lines', async () => {
-  const { click, gone, press, sees, show, showDashboard, type } = await openFile();
+  const { click, gone, press, sees, show, showDashboard, searchFor, type } = await openFile();
   const other = { ...chatTicket, key: 'chat-2', summary: 'Tidy the login' };
 
   show(conversationFixture({ ticket: other }));
@@ -338,12 +338,12 @@ test('a half-written comment is still there when you come back to its lines', as
   await sees('Half a thought');
 
   await press('p', { ctrl: true });
-  await type('Tidy the');
+  await searchFor('Tidy the');
   await sees('Tidy the login');
   await click('Tidy the login');
   await gone('Half a thought');
   await press('p', { ctrl: true });
-  await type('Fix the login');
+  await searchFor('Fix the login');
   await click('Fix the login redirect');
   await press('g', { ctrl: true });
   await click('login.ts');

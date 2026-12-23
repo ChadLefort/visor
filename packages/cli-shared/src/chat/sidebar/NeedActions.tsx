@@ -1,3 +1,4 @@
+import { Picker } from '@visor/cli-shared/popup/Picker';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 import type { NeedsYouItem } from '@visor/shared/needs-you/needs-you';
@@ -8,7 +9,6 @@ import {
 
 import { useDismissals } from '../needs/useDismissals';
 import { useOpenNeed } from '../needs/useOpenNeed';
-import { Picker } from '../pickers/Picker';
 import { useChat } from '../screen/store';
 import type { ChatGroup } from './chat-groups';
 

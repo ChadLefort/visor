@@ -16,6 +16,7 @@ export const ERROR_STATUS = {
   stale: 409,
   'managed-conflict': 409,
   unavailable: 503,
+  'vm-stopped': 503,
   'internal-error': 500,
 } as const;
 

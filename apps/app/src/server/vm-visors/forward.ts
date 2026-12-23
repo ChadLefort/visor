@@ -5,8 +5,7 @@ import * as z from 'zod/mini';
 
 import { parseBody, securityHeaders } from '~/lib/http/response.server';
 
-import { filesThere } from './files';
-import type { SentFiles } from './files';
+import type { VmFiles } from './files';
 import type { Guest, GuestRequest } from './guest';
 import { asShownHere, eventsShownHere } from './shown-here';
 import type { Here } from './shown-here';
@@ -31,7 +30,10 @@ const SENT = ['accept', 'content-type', 'last-event-id'];
 
 const LSP = `${EDITOR_API_ROOT}/lsp/`;
 
-export const TICKETS = '/api/tickets/';
+const TICKETS = '/api/tickets/';
+
+export const ticketIn = (pathname: string) =>
+  pathname.startsWith(TICKETS) ? pathname.slice(TICKETS.length).split('/')[0] : undefined;
 
 const directoriesThere = (body: unknown) =>
   JSON.stringify(body, (name, value: unknown) =>
@@ -47,7 +49,7 @@ type Body = { body?: string | Uint8Array<ArrayBuffer>; sent: () => Promise<void>
 const bodyThere = async (
   guest: Guest,
   request: Request,
-  { pathname, uploads }: { pathname: string; uploads: SentFiles },
+  { pathname, files }: { pathname: string; files: VmFiles },
 ): Promise<Body> => {
   if (!request.body) return { sent: NOTHING_SENT };
 
@@ -58,10 +60,11 @@ const bodyThere = async (
   }
 
   const said = parseBody(bytes);
-  const message = pathname.startsWith(TICKETS) ? MessageSchema.safeParse(said).data : undefined;
+  const key = ticketIn(pathname);
+  const message = key === undefined ? undefined : MessageSchema.safeParse(said).data;
 
-  if (message) {
-    const { content, sent } = await filesThere(guest, message.content, uploads);
+  if (key !== undefined && message) {
+    const { content, sent } = await files.there(guest, key, message.content);
 
     return { body: directoriesThere({ ...message, content }), sent };
   }
@@ -97,7 +100,7 @@ const askedThere = (request: Request, body: Body['body']): [path: string, init: 
 export const passToVm = async (
   guest: Guest,
   request: Request,
-  { uploads, ...here }: Here & { uploads: SentFiles },
+  { files, ...here }: Here & { files: VmFiles },
 ) => {
   const { pathname } = new URL(request.url);
 
@@ -106,7 +109,7 @@ export const passToVm = async (
     throw new RequestError('invalid-request', 'That file is in a VM. Open it in Visor instead.');
   }
 
-  const { body: said, sent } = await bodyThere(guest, request, { pathname, uploads });
+  const { body: said, sent } = await bodyThere(guest, request, { pathname, files });
   const response = await guest.request(...askedThere(request, said));
 
   if (response.ok) await sent();

@@ -1,10 +1,10 @@
+import { Picker } from '@visor/cli-shared/popup/Picker';
 import { commitScope, scopeLabels, scopeOptions } from '@visor/shared/git/diff-scopes';
 import type { DiffScope } from '@visor/shared/git/diff-scopes';
 import { useState } from 'react';
 
 import type { Git } from '../git/useGit';
 import { CommitPicker } from '../history/CommitPicker';
-import { Picker } from '../pickers/Picker';
 import { useChat } from '../screen/store';
 
 type CompareProps = { chat: string; git: Git };

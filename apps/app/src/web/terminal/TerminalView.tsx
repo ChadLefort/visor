@@ -124,7 +124,9 @@ const streamOutput = (
 
     const chunk: unknown = JSON.parse(event.data);
 
-    if (typeof chunk === 'string') terminal.write(chunk);
+    // oxlint-disable-next-line visor/comments -- ghostty-web throws on an empty string
+    // A new shell's first event is its empty scrollback.
+    if (typeof chunk === 'string' && chunk) terminal.write(chunk);
   });
   source.addEventListener(SSE_EVENTS.exit, () => {
     source.close();

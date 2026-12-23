@@ -240,17 +240,17 @@ test('a sandboxed chat never sends a file outside its VM folder as a reference, 
 
   const tool = extension.tools?.find((candidate) => candidate.name === 'generate_image');
 
-  const apiFor = (item: { sandboxed?: true; vm?: string }) =>
+  const apiFor = (item: { sandboxed?: true; readOnly?: string[] }) =>
     ({
       conversationId: 'c1',
       env: new NodeExecutionEnv({ cwd: vm }),
       snapshot: async () => ({ item }),
     }) as never;
 
-  const call = (item: { sandboxed?: true; vm?: string }) =>
+  const call = (item: { sandboxed?: true; readOnly?: string[] }) =>
     tool?.execute({ prompt: 'A mock', images: ['innocent.png'] }, apiFor(item), BACKGROUND_CONTEXT);
 
-  await expect(call({ sandboxed: true, vm })).rejects.toThrow('VM folder');
+  await expect(call({ sandboxed: true, readOnly: [vm] })).rejects.toThrow('project checkouts');
   expect(sent).toHaveLength(0);
 
   await call({});

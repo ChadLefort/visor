@@ -2,7 +2,7 @@ import { isFavorite } from '@visor/shared/browser/new-tab';
 import type { NewTabPage } from '@visor/shared/browser/new-tab';
 import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
 import { copyText } from '@visor/ui/controls/useCopy';
-import { Link, Star, StarOff } from 'lucide-react';
+import { Link, Star } from 'lucide-react';
 import type { MouseEvent } from 'react';
 
 import { useFavorites } from './use-new-tab-choices';
@@ -20,7 +20,7 @@ export const usePageMenu = (page: NewTabPage) => {
           {
             id: 'favorite',
             label: pinned ? 'Remove from Favorites' : 'Add to Favorites',
-            icon: pinned ? StarOff : Star,
+            icon: Star,
             onAction: () => toggle(page),
           },
           {

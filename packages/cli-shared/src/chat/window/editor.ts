@@ -1,4 +1,4 @@
-import type { Hint } from '../keys/Hints';
+import type { Hint } from '@visor/cli-shared/components/Hints';
 
 export type Editor = {
   label: string;

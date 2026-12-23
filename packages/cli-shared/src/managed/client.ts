@@ -8,18 +8,17 @@ import { execa } from 'execa';
 import type * as z from 'zod/mini';
 
 import type { ProviderSelect } from './cli';
-import { contextEnv } from './containers/context';
-import { runContainer } from './containers/run';
-import type { ContainerRun } from './containers/run';
-import { ManagedError, WORKSPACE_LABEL } from './provider';
+import { contextEnv } from './docker/context';
+import { runDocker } from './docker/run';
+import type { DockerRun } from './docker/run';
+import { ManagedError } from './provider';
 import type { ManagedProvider } from './provider';
 
 export type ManagedRunner = (command: ManagedCommand, input: object) => Promise<unknown>;
 
 export type ManagedDocker = {
   ready: () => Promise<boolean>;
-  workspaces: () => Promise<string[]>;
-  run: ContainerRun;
+  run: DockerRun;
 };
 
 class ManagedFailure extends Error {
@@ -68,25 +67,17 @@ const inProcess =
   async (command, input) =>
     (await import('./cli')).managedReply(select, command, input);
 
-const docker = async (args: string[]) =>
-  execa('docker', args, { reject: false, timeout: DOCKER_TIMEOUT_MS, env: await contextEnv() });
-
 const localDocker: ManagedDocker = {
-  ready: async () => (await docker(['info', '--format', '{{.ServerVersion}}'])).exitCode === 0,
-  workspaces: async () => {
-    const { stdout, exitCode } = await docker([
-      'ps',
-      '--filter',
-      `label=${WORKSPACE_LABEL}`,
-      '--format',
-      `{{.Label "${WORKSPACE_LABEL}"}}`,
-    ]);
+  ready: async () => {
+    const { exitCode } = await execa('docker', ['info', '--format', '{{.ServerVersion}}'], {
+      reject: false,
+      timeout: DOCKER_TIMEOUT_MS,
+      env: await contextEnv(),
+    });
 
-    return exitCode === 0
-      ? [...new Set(stdout.split('\n').map((line) => line.trim()))].filter(Boolean)
-      : [];
+    return exitCode === 0;
   },
-  run: runContainer,
+  run: runDocker,
 };
 
 const call = async <C extends ManagedCommand, S extends z.ZodMiniType>(
@@ -122,15 +113,6 @@ export const managedClient = ({
   docker?: ManagedDocker;
 }) => ({
   docker,
-  ownContainer: async (repo: string) => {
-    try {
-      return typeof (await select(repo)).container === 'function';
-    } catch (error) {
-      if (error instanceof ManagedError) return false;
-
-      throw error;
-    }
-  },
   services: (sourceRepo: string) => call(run, 'services', { sourceRepo }, ManagedResults.services),
   hosts: async (repo: string) => (await select(repo)).hosts,
   prepare: (input: Request<'prepare'>) => call(run, 'prepare', input, ManagedResults.prepare),

@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { create } from 'zustand';
 
 type InputLockState = {
@@ -30,3 +31,13 @@ export const useInputLockStore = create<InputLockState>()((set) => ({
     };
   },
 }));
+
+export const useInputLock = (active: boolean) => {
+  const acquire = useInputLockStore((state) => state.acquire);
+
+  useEffect(() => {
+    if (!active) return;
+
+    return acquire();
+  }, [active, acquire]);
+};

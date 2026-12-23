@@ -22,7 +22,7 @@ Start with the [introduction](https://visor.chadlefort.com/docs/getting-started/
 ### Tickets and tasks
 
 - A Jira ticket or a local task started from Todos stays in one conversation from research to a green pull request. Manual pauses after each stage for your approval, and Auto continues until it's blocked.
-- Each item works in its own worktree, on your computer, in a [dev container](https://visor.chadlefort.com/docs/using/dev-containers/) or in a [VM](https://visor.chadlefort.com/docs/using/vms/#run-a-tickets-worktree-in-a-vm), with its dependencies installed and its dev servers started.
+- Each item works in its own worktree, on your computer or in a [VM](https://visor.chadlefort.com/docs/using/vms/#run-a-tickets-worktree-in-a-vm), with its dependencies installed and its dev servers started.
 - Workflow agents never merge a pull request, push the default branch or deploy, and they only move a Jira ticket at the handoff. You can merge from the app yourself.
 - Needs you gathers every approval, question and blocker, and finished work archives itself.
 

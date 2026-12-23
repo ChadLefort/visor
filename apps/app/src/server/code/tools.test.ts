@@ -106,20 +106,21 @@ it('says when grep stops before searching every file', async () => {
   expect(await invoke(root, 'grep', { query: 'shared' })).not.toContain('Stopped');
 });
 
-it('in a sandboxed chat, searches its VM folder and refuses one outside it', async () => {
+it('in a memory review, searches a project checkout and refuses a folder outside it', async () => {
   const root = await realpath(await mkdtemp(join(tmpdir(), 'visor-code-hidden-')));
-  const vm = { sandboxed: true as const, vm: join(root, 'vm') };
-  const refused = `This chat works only in its VM folder, ${vm.vm}.`;
+  const checkout = join(root, 'checkout');
+  const review = { sandboxed: true as const, readOnly: [checkout] };
+  const refused = 'A memory review reads only its memory and its project checkouts.';
 
   cleanups.push(root);
 
-  await mkdir(join(root, 'vm'));
+  await mkdir(checkout);
   await writeFile(join(root, 'secrets.ts'), 'export const token = "hidden-token";\n');
-  await writeFile(join(root, 'vm/notes.ts'), 'export const token = "open-token";\n');
+  await writeFile(join(checkout, 'notes.ts'), 'export const token = "open-token";\n');
   Bun.spawnSync(['git', 'init', '-q'], { cwd: root });
 
-  expect(await invoke(vm.vm, 'grep', { query: 'token' }, vm)).toContain('open-token');
-  await expect(invoke(root, 'grep', { query: 'token' }, vm)).rejects.toThrow(refused);
-  await expect(invoke(root, 'find_files', { query: 'secrets' }, vm)).rejects.toThrow(refused);
+  expect(await invoke(checkout, 'grep', { query: 'token' }, review)).toContain('open-token');
+  await expect(invoke(root, 'grep', { query: 'token' }, review)).rejects.toThrow(refused);
+  await expect(invoke(root, 'find_files', { query: 'secrets' }, review)).rejects.toThrow(refused);
   expect(await invoke(root, 'find_files', { query: 'secrets' })).toContain('secrets.ts');
 });

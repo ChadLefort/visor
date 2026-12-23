@@ -62,7 +62,7 @@ const ran = (workspace: string) =>
   );
 
 it.each([
-  ['container', false],
+  ['vm', false],
   ['host', true],
 ] as const)('a %s worktree runs the repo checkout hooks: %s', async (mode, hooked) => {
   const { root, source } = await repository();
@@ -88,7 +88,7 @@ it('reuses the requested branch without overwriting its setup files', async () =
     name: 'change',
     branch: 'change',
     setupFiles: ['.env'],
-    mode: 'container' as const,
+    mode: 'vm' as const,
   };
 
   await writeFile(join(source, '.env'), 'source');
@@ -135,7 +135,7 @@ it('never writes a setup file through a link the branch tracks in its place', as
     name: 'change',
     branch: 'change',
     setupFiles: ['.env'],
-    mode: 'container' as const,
+    mode: 'vm' as const,
   });
 
   expect(prepared.copied).toEqual([]);
@@ -151,7 +151,7 @@ it('rejects an existing worktree on another branch before copying setup files', 
     name: 'change',
     branch: 'change',
     setupFiles: [],
-    mode: 'container' as const,
+    mode: 'vm' as const,
   };
 
   const { workspace } = await prepare(provider, input);

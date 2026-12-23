@@ -15,6 +15,7 @@ import type { FeatureContext } from '~/server/runtime/feature-context';
 import type { ReadSettings } from '~/server/settings/repository';
 import { expandSkillCommand } from '~/server/skills/catalog';
 import type { Speech } from '~/server/speech/speech';
+import type { VmVisors } from '~/server/vm-visors/service';
 import type { Engine } from '~/server/workflow/engine';
 
 const context = BACKGROUND_CONTEXT;
@@ -22,6 +23,7 @@ const context = BACKGROUND_CONTEXT;
 export const openDiscord = (
   dependencies: FeatureContext & {
     engine: () => Engine;
+    vmVisors: () => Pick<VmVisors, 'holds' | 'message'>;
     readSettings: ReadSettings;
     profileAgents: string;
     owner?: OwnerPrincipal;
@@ -34,7 +36,7 @@ export const openDiscord = (
     agent: UnattendedAgent;
   },
 ) => {
-  const { engine, readSettings, speech } = dependencies;
+  const { engine, readSettings, speech, vmVisors } = dependencies;
 
   const startChat = createChatStarter({
     engine,
@@ -63,14 +65,19 @@ export const openDiscord = (
 
       return startChat(parseNewChat(input), undefined, 'discord');
     },
-    message: async (chat, content, requestId, images) =>
-      engine().message(
+    message: async (chat, content, requestId, images) => {
+      if (await vmVisors().holds(chat)) {
+        return vmVisors().message(chat, content, requestId, images);
+      }
+
+      return engine().message(
         chat,
         await expandSkillCommand(content, (await readSettings()).skillsRoot),
         'followUp',
         requestId,
         images,
-      ),
+      );
+    },
     readTurn: dependencies.readTurn,
     hear: (audio) => speech.hear(audio),
     context,

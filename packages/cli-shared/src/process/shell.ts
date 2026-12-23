@@ -15,9 +15,18 @@ type ExecOptions = {
   env?: Record<string, string>;
 };
 
+const childEnv = (extra?: Record<string, string>) => {
+  const env = normalizeSubprocessColorEnv({ ...process.env, ...extra });
+
+  // oxlint-disable-next-line visor/comments -- visor-wrapper.sh names a new file each run, and Nx rebuilds its graph when any variable changes.
+  delete env.VISOR_CD_FILE;
+
+  return env;
+};
+
 const buildExecOptions = (options?: ExecOptions) => ({
   cwd: options?.cwd,
-  env: normalizeSubprocessColorEnv(options?.env ? { ...process.env, ...options.env } : process.env),
+  env: childEnv(options?.env),
   extendEnv: false,
   reject: false,
 });

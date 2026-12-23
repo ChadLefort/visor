@@ -357,12 +357,12 @@ test('the retained tail is capped by bytes and lines and only shared commands en
   ).toHaveLength(2);
 });
 
-test('owner shell uses the same managed container routing as bash', async () => {
+test('owner shell uses the same managed VM routing as bash', async () => {
   const f = await fixture();
 
   await Bun.write(
     f.executable,
-    `#!/bin/sh\ncat > '${f.root}/exec-input'\nprintf container-output\nexit 3\n`,
+    `#!/bin/sh\ncat > '${f.root}/exec-input'\nprintf vm-output\nexit 3\n`,
   );
   await chmod(f.executable, 0o755);
 
@@ -375,20 +375,20 @@ test('owner shell uses the same managed container routing as bash', async () => 
   process.env.VISOR_CLI_PATH = f.executable;
   await f.app.harness.commit(async (tx) => {
     Object.assign(await tx.doc(WorkspaceDoc, f.id), {
-      mode: 'container',
+      mode: 'vm',
       workspace: f.root,
       sourceRepo: f.root,
     });
   }, context);
 
-  const sent = input('printf container-command');
+  const sent = input('printf vm-command');
 
   await f.app.conversations.runShell('PROJ-1', sent);
 
   const done = await waitShell(f.app, sent.requestId, (command) => command.status === 'done');
   const managed = await Bun.file(join(f.root, 'exec-input')).json();
 
-  expect(done.output).toBe('container-output');
+  expect(done.output).toBe('vm-output');
   expect(done.exitCode).toBe(3);
   expect(managed.workspace).toBe(f.root);
   expect(managed.cwd).toBe('.');

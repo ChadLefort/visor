@@ -2,7 +2,7 @@ import { join } from 'node:path';
 
 import { CodemodeSandbox } from '@earendil-works/pi-codemode';
 import { createRegistry, defineExtension } from '@earendil-works/pi-durable';
-import type { ConversationId, Extension, ToolRegistration } from '@earendil-works/pi-durable';
+import type { Extension, ToolRegistration } from '@earendil-works/pi-durable';
 import { createCodemodeExtension } from '@earendil-works/pi-durable/codemode';
 import { projectInstructionsLimit } from '@visor/shared/agents/project-instructions';
 import type { SettingsValues } from '@visor/shared/settings/settings';
@@ -32,10 +32,8 @@ import {
 import { publishClaudeArtifact } from '~/server/claude-artifacts/cli';
 import { createClaudeArtifactExtension } from '~/server/claude-artifacts/tool';
 import { createCodeFinders } from '~/server/code/search/finders';
-import type { CodeFinderOptions } from '~/server/code/search/finders';
 import { createCodeTools } from '~/server/code/tools';
 import type { ShellTask } from '~/server/conversation-shell/task';
-import type { ChatSearch } from '~/server/conversations/search';
 import type { Councils } from '~/server/council/runtime';
 import type { CronActions } from '~/server/crons/actions';
 import type { CronTask } from '~/server/crons/task';
@@ -69,7 +67,7 @@ import { mcpCallTask } from '~/server/mcp/gate';
 import { createMcpServers, readMcpConfig } from '~/server/mcp/servers';
 import type { McpServers } from '~/server/mcp/servers';
 import { createMemoryExtension } from '~/server/memory/extension';
-import type { MemoryStore } from '~/server/memory/files';
+import type { MemoryExtensionOptions } from '~/server/memory/extension';
 import type { MemoryReviewTask } from '~/server/memory/review/task';
 import type { FastMode } from '~/server/models/fast-mode';
 import { createAvailabilityWatch } from '~/server/models/model-availability';
@@ -82,6 +80,7 @@ import { createPlanningExtension } from '~/server/planning/tools';
 import { codemodeGuidanceExtension, codemodeListing } from '~/server/runtime/codemode-guidance';
 import type { Config } from '~/server/runtime/config';
 import { homeDirectory, piAgentDir } from '~/server/runtime/home';
+import type { ApplicationOptions } from '~/server/runtime/options';
 import { scriptedScreens } from '~/server/runtime/scripted-screens';
 import { toolOrderExtension } from '~/server/runtime/tool-order';
 import { createToolSearchExtension } from '~/server/runtime/tool-search';
@@ -95,6 +94,7 @@ import { createSkillsExtension } from '~/server/skills/catalog';
 import type { Speech } from '~/server/speech/speech';
 import { createVoiceNoteExtension } from '~/server/speech/tool';
 import type { Vault } from '~/server/vault/bitwarden';
+import { createVmExtension } from '~/server/vm-visors/agent-section';
 import type { ItemRuntime } from '~/server/vms/project-runtime';
 import { createWebTools } from '~/server/web/tools';
 import { createPanesExtension } from '~/server/window-panes/tools';
@@ -150,7 +150,7 @@ type ExtensionDependencies = {
   heartbeatTask: HeartbeatTask;
   chatPruner: ChatPruner;
   discordReplyTask: DiscordReplyTask;
-  memory: { files: MemoryStore; search: ChatSearch; root: () => ConversationId };
+  agentMemory: MemoryExtensionOptions;
   memoryReviewTask: MemoryReviewTask;
   instructions: Instructions;
   home: { client: HomeAssistantClient };
@@ -164,6 +164,7 @@ type ExtensionDependencies = {
   mcp: McpServers;
   codemodeSandbox: CodemodeSandbox;
   codeFinders: ReturnType<typeof createCodeFinders>;
+  vm: { copy: boolean } | undefined;
 };
 
 const readWorkflows = (readSettings: ReadSettings) => async () =>
@@ -218,12 +219,10 @@ const createWorkflowExtension = (dependencies: ExtensionDependencies, handOff: H
     hooks: [askHook, repeatedBlocksHook],
   });
 
-const createServiceExtensions = (dependencies: ExtensionDependencies): Extension[] => [
-  createDiscordExtension({
-    replyTask: dependencies.discordReplyTask,
-    connected: dependencies.discordConnected,
-  }),
-  createMemoryExtension(dependencies.memory),
+const createOwnerExtensions = (dependencies: ExtensionDependencies): Extension[] => [
+  createCronToolsExtension(dependencies.crons),
+  createPlanningExtension(dependencies.planning),
+  createOwnerPlanningExtension(dependencies.ownerPlanning),
   createHomeAssistantExtension(dependencies.home),
   createGoogleExtension({
     gws: dependencies.gws,
@@ -231,6 +230,15 @@ const createServiceExtensions = (dependencies: ExtensionDependencies): Extension
   }),
   createScriptsExtension(dependencies.scripts),
   createVoiceNoteExtension(dependencies.speech),
+  createConnectedTabExtension(dependencies.connectedTabs),
+  createPanesExtension(dependencies.windowPanes),
+];
+
+const createServiceExtensions = (dependencies: ExtensionDependencies): Extension[] => [
+  createDiscordExtension({
+    replyTask: dependencies.discordReplyTask,
+    connected: dependencies.discordConnected,
+  }),
   createImageExtension({
     directory: generatedImagesDirectory(dependencies.config),
     confinement: dependencies.confinement,
@@ -244,7 +252,9 @@ const createServiceExtensions = (dependencies: ExtensionDependencies): Extension
 ];
 
 const createExtensions = (dependencies: ExtensionDependencies, handOff: HandOffTools) => {
-  const { config, readSettings, desktopBrowsers, panes, codeFinders, confinement } = dependencies;
+  const { config, readSettings, desktopBrowsers, panes, codeFinders, confinement, vm } =
+    dependencies;
+
   const places = { home: homeDirectory(), profile: profilePaths(config.database).root };
 
   const extensions: Extension[] = [
@@ -275,9 +285,10 @@ const createExtensions = (dependencies: ExtensionDependencies, handOff: HandOffT
     createRunStatsExtension(dependencies.runStats, (tool) => toolName(tool)),
     createWorkflowExtension(dependencies, handOff),
     defineExtension({ name: 'durable.crons', tasks: [dependencies.cronTask] }),
-    createCronToolsExtension(dependencies.crons),
-    createPlanningExtension(dependencies.planning),
-    createOwnerPlanningExtension(dependencies.ownerPlanning),
+    createMemoryExtension(dependencies.agentMemory),
+    ...(vm
+      ? [createVmExtension({ ...vm, ports: async () => (await readSettings()).managedPortRange })]
+      : createOwnerExtensions(dependencies)),
     defineExtension({ name: 'durable.heartbeat', tasks: [dependencies.heartbeatTask] }),
     defineExtension({ name: 'durable.memory-review', tasks: [dependencies.memoryReviewTask] }),
     defineExtension({ name: 'durable.chat-prune', tasks: [dependencies.chatPruner] }),
@@ -296,8 +307,6 @@ const createExtensions = (dependencies: ExtensionDependencies, handOff: HandOffT
         dependencies.deviceScreens,
       ),
     }),
-    createConnectedTabExtension(dependencies.connectedTabs),
-    createPanesExtension(dependencies.windowPanes),
     createSkillsExtension(readSettings),
     createToolSearchExtension({
       generate_image: hasImageLogin,
@@ -334,12 +343,14 @@ type ToolServices = Pick<
   'desktopBrowsers' | 'panes' | 'mcp' | 'codemodeSandbox' | 'codeFinders'
 >;
 
+type RegistryOptions = Pick<ApplicationOptions, 'desktopBrowsers' | 'codeFinders' | 'extensions'>;
+
 export const createToolRegistry = async (
   dependencies: Omit<ExtensionDependencies, keyof ToolServices>,
-  desktopBrowsers: DesktopBrowsers = createDesktopBrowsers(),
-  codeFinderOptions?: CodeFinderOptions,
+  options: RegistryOptions = {},
 ) => {
   const { readSettings } = dependencies;
+  const { desktopBrowsers = createDesktopBrowsers(), extensions: added = [] } = options;
   const registry = createRegistry();
 
   const mcp = createMcpServers({
@@ -348,7 +359,7 @@ export const createToolRegistry = async (
   });
 
   const codemodeSandbox = new CodemodeSandbox({ memoryLimitBytes: 256 * 1024 * 1024 });
-  const codeFinders = createCodeFinders(codeFinderOptions);
+  const codeFinders = createCodeFinders(options.codeFinders);
   const panes = createChatPanes(desktopBrowsers, dependencies.relayedPanes);
   const services: ToolServices = { desktopBrowsers, panes, mcp, codemodeSandbox, codeFinders };
 
@@ -372,7 +383,7 @@ export const createToolRegistry = async (
       codemode,
     );
 
-    installExtensions(registry, [...offered, ...mcp.extensions(codemode)], disabledTools);
+    installExtensions(registry, [...offered, ...mcp.extensions(codemode), ...added], disabledTools);
   };
 
   install();

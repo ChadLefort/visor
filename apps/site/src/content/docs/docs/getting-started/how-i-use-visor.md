@@ -21,7 +21,6 @@ These exist because they're useful to have, but I seldom reach for them, so they
 
 - **[Splitting work](/docs/using/orchestration/).** Fanning one task out to many runs isn't how I work.
 - **[Sandboxed agents](/docs/using/agent-tools/#sandbox).** A good option to have. My own work rarely needs it.
-- **[Dev containers](/docs/using/dev-containers/).** You can start a ticket in one. I run on the host.
 - **[Google](/docs/connect/google/).** I don't use Google Workspace.
 - **[Voice](/docs/using/voice/) on the desktop.** Raycast dictation covers it for me.
 - **[The code editor](/docs/using/code-editing/), for writing code.** I rarely edit code by hand anymore. I do open files from links in a conversation to see what changed.

@@ -25,7 +25,6 @@ export const screensFixture: AppDefinition = {
       ),
     },
   },
-  worktree: { label: 'Worktree' },
 };
 
 export const withJira: AppDefinition = {

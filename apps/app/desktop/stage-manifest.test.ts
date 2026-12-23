@@ -14,7 +14,6 @@ test('runtime packages must be declared dependencies, and leave out the Copilot 
     const packages = await runtimePackages(join(source, '../..'));
 
     expect(packages.filter((name) => name.includes('copilot'))).toEqual([]);
-    expect(packages).toContain('@devcontainers/cli');
     expect(packages).toContain('zod');
 
     await writeFile(join(directory, 'package.json'), JSON.stringify({ dependencies: {} }));

@@ -70,8 +70,19 @@
   min-width: 0;
 }
 
+.project-vm:empty {
+  display: none;
+}
+
 .project-vm > .field {
   width: 100%;
+}
+
+.project-vm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-inline-start: calc(-1 * var(--space-4));
 }
 
 .project-edit-folder {

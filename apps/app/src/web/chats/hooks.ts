@@ -56,7 +56,9 @@ export const useCreateChat = (onCreated: (key: string) => void) => {
     mutationFn: ({ input }: Creating) => call(conversations.chats.$post({ json: input })),
     onSuccess: async (chat, { input }) => {
       // A new item opens at once, so the sidebar reads it now rather than at the next tick.
-      void refreshDashboard(client);
+      const listed = refreshDashboard(client);
+
+      if (chat.starting) await listed;
 
       if (chat.vm) void client.invalidateQueries({ queryKey: VMS_KEY });
 

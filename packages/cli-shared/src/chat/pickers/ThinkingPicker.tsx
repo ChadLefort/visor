@@ -1,6 +1,5 @@
+import { Picker } from '@visor/cli-shared/popup/Picker';
 import type { ModelOption, ThinkingLevel } from '@visor/shared/models/model-options';
-
-import { Picker } from './Picker';
 
 type ThinkingPickerProps = {
   model: Pick<ModelOption, 'name' | 'thinkingLevels'>;

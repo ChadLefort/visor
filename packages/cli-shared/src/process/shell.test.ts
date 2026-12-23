@@ -31,13 +31,16 @@ it('reports a command that could not start as exit 1', async () => {
   expect((await runCapture('visor-missing-binary', [])).exitCode).toBe(1);
 });
 
-it("keeps the owner's NO_COLOR out of a child's environment", async () => {
+it("keeps the owner's NO_COLOR and the shell wrapper's file out of a child's environment", async () => {
   const originalEnv = { ...process.env };
 
   process.env.NO_COLOR = '1';
+  process.env.VISOR_CD_FILE = '/tmp/visor-cd.fixture';
 
   try {
-    expect((await runCapture('sh', ['-c', 'echo "${NO_COLOR-unset}"'])).stdout).toBe('unset');
+    const said = await runCapture('sh', ['-c', 'echo "${NO_COLOR-unset} ${VISOR_CD_FILE-unset}"']);
+
+    expect(said.stdout).toBe('unset unset');
   } finally {
     restoreEnv(originalEnv);
   }

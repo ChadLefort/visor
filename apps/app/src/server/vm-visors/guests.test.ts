@@ -12,9 +12,11 @@ it('stops making a VM when Visor quits', async () => {
     },
     ports: () => Promise.reject(new Error('unused')),
     capabilities: async () => ({ status: 'missing' }),
+    owner: { atConnect: async () => {}, skills: async () => ({ version: '1', files: [] }) },
     follow: async () => {},
     needed: async () => false,
     pause: async () => {},
+    changed: () => {},
     open: (_folder, { signal, onStep }) => {
       const { promise, reject } = Promise.withResolvers<never>();
 
@@ -28,5 +30,5 @@ it('stops making a VM when Visor quits', async () => {
   const making = guests.to('/work/shop', { wakes: true, makes: true });
 
   await Promise.all([expect(making).rejects.toThrow(), guests.close()]);
-  expect(guests.doing.size).toBe(0);
+  expect(guests.stateOf('/work/shop')).toBeUndefined();
 });

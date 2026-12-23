@@ -1,0 +1,69 @@
+import { expect, it, mock } from 'bun:test';
+
+import { generalTicket } from '@visor/shared/home/dashboard.fixture';
+import { Hono } from 'hono';
+
+import type { ApiEnv } from '~/lib/http/middleware.server';
+
+import { createGuestRoutes, GUEST_CHATS_PATH, GUEST_RUNS_PATH } from './guest-route';
+import type { ForHost } from './guest-route';
+
+const KEY = 'chat-00000000-0000-4000-8000-000000000001';
+const OWNER = { id: 'owner', username: 'owner', name: 'Owner' };
+
+const fixture = () => {
+  const startChat = mock<ForHost['startChat']>(async () => generalTicket);
+  const start = mock<ForHost['runs']['start']>(async () => generalTicket);
+  const send = mock<ForHost['runs']['send']>(async () => undefined);
+
+  const api = new Hono<ApiEnv>()
+    .use(async (c, next) => {
+      c.set('session', { owner: OWNER } as never);
+      await next();
+    })
+    .route(
+      '/api',
+      createGuestRoutes({
+        startChat,
+        runs: { start, send },
+        keepModels: async () => undefined,
+        keepSubagents: async () => undefined,
+        memory: { keep: async () => undefined, watch: () => () => undefined },
+      }),
+    );
+
+  const post = (path: string, body: unknown) =>
+    api.request(path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+
+  return { startChat, start, send, post };
+};
+
+const chat = { content: 'Summarize the mail.', mode: 'folder', folder: '/work/shop' };
+const run = { title: 'Mail', description: 'Two new mails.', archives: true };
+
+it('starts a cron’s run as one, and any other chat as the chat it is', async () => {
+  const { startChat, start, post } = fixture();
+
+  expect((await post(GUEST_CHATS_PATH, { key: KEY, chat, origin: 'cron', run })).status).toBe(201);
+  expect(start).toHaveBeenCalledWith(
+    expect.objectContaining({ chat: KEY, project: '/work/shop', ...run }),
+    OWNER,
+  );
+  expect(startChat).not.toHaveBeenCalled();
+
+  expect((await post(GUEST_CHATS_PATH, { key: KEY, chat })).status).toBe(201);
+  expect(startChat).toHaveBeenCalledTimes(1);
+  expect(start).toHaveBeenCalledTimes(1);
+});
+
+it('passes a cron’s next run on to its chat', async () => {
+  const { send, post } = fixture();
+  const next = { chat: KEY, id: 'cron:1', description: 'Again.', asides: [], archives: false };
+
+  expect((await post(GUEST_RUNS_PATH, next)).status).toBe(200);
+  expect(send).toHaveBeenCalledWith(next);
+});

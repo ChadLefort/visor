@@ -1,11 +1,11 @@
 import { basename } from 'node:path';
 
 import { useApp } from '@visor/cli-shared/app/context';
+import { useRun } from '@visor/cli-shared/hooks/useRun';
 import { imageType } from '@visor/shared/images/local-images';
 
 import { removeUpload, uploadFile } from '../backend/actions';
 import type { ChatBackend } from '../backend/client';
-import { useRun } from '../backend/useRun';
 import { attachmentRoom, filesOf, NO_ATTACHMENTS } from '../drafts/attachments';
 import type { Attachment, DraftAttachment } from '../drafts/attachments';
 import { holdsAttachment, joinDrafts, pastedIn } from '../drafts/drafts';
