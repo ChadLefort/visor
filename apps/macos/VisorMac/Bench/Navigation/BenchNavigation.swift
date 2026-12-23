@@ -129,7 +129,11 @@
             return pane?.contains(CGPoint(x: frame.midX, y: frame.midY)) ?? true
           }
           .flatMap { $0.documentView?.subviews ?? [] }.filter { !$0.isHidden }
-          .map { [$0.frame.minY, $0.frame.height] })
+          .map { row in
+            let frame = row.convert(row.bounds, to: nil)
+
+            return [frame.minY, frame.height]
+          })
     }
   }
 #endif
