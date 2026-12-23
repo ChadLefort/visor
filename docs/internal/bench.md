@@ -235,11 +235,11 @@ The web's cold loads (`loads`) count `load: <page> api requests` too, and load `
 
 `navigation` clicks through every place on the rail but Browser, whose first visit starts Chromium, then through the first five chats in Work's sidebar, four times each, in 3 launches. The first time round is `first click <what>`, its first visit since the app started; the rest are `click <what>`. Home's first click is left out, since the app starts there. Then `click five places quickly` and `click five chats quickly` click five of each 120 ms apart, on time even while the app is still busy with an earlier one. `busy-navigation` does the same in the busy layout ([Steps](#steps)) while its chat streams and its terminal prints, as `busy click …`, but leaves out the five quick chats, which fail in most launches there. Each reports, from the click:
 
-- `to highlight`: the app marks what was clicked as chosen, for each click. Its target is the next frame.
+- `to highlight`: the frame that marks what was clicked as chosen has left for the screen, for each click. Its target is the next frame.
 - `to content`: the place or the chat's transcript shows and every request the click made is answered.
 - `to settled`: the end of the last main-thread stretch over 4 ms, or the last request, before 0.4 seconds of neither. A page's fade, which the render server draws, isn't counted. The busy layout never settles, so it has none.
 
-Highlight and content are timed to the frame after the one that first saw them, once the change is laid out, so the least either reads is about two refreshes. First clicks and `to settled` are informational.
+A click lights its row or tile first and shows its page once that frame has left for the screen (`SidebarGoing`), and the page can hold the main thread for many refreshes, through which the display link never calls. So the highlight is timed from `SidebarGoing` itself, which the bench watches: to when it ends the click's trip, or when a quicker click takes the trip over. A click that makes no trip is timed like content. Content is timed to the frame after the one that first saw it, once the change is laid out, so the least it reads is about two refreshes. First clicks and `to settled` are informational.
 
 The five chats are the first in Work's sidebar. A finished chat nobody has opened is listed under Needs you instead, so the bench marks the demo's finished chats as seen first and looks up where each chat is as it clicks it.
 
