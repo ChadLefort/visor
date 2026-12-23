@@ -7,7 +7,6 @@ struct HomeView: View {
   @State private var customizing = false
   @State private var reorder = Reorder()
   @State private var composer = HomeSizes.restingComposer
-  @State private var scene = HomeScene()
   // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var inspected: ContainerItem?
   @Environment(\.undoManager) private var undo
@@ -42,7 +41,6 @@ struct HomeView: View {
             .padding(.top, HomeSizes.top)
             .padding(.bottom, HomeSizes.bottom)
             .frame(maxWidth: .infinity, minHeight: pane.size.height - composer - HomeSizes.foot)
-            .coordinateSpace(.named(HomeGlow.page))
         }
         .scrollBounceBehavior(.basedOnSize)
         .scrollEdgeFades()
@@ -63,9 +61,6 @@ struct HomeView: View {
           .padding(.horizontal, ReadingColumn.side)
           .padding(.bottom, HomeSizes.foot)
           .mounted(at: .cards)
-      }
-      .background {
-        HomeGlow(scene: scene, sizes: sizes, insets: pane.safeAreaInsets)
       }
     }
     .environment(\.inspectedContainer, $inspected)
@@ -88,7 +83,6 @@ struct HomeView: View {
       } summary: {
         summary
       }
-      .homeGreeting(in: scene)
 
       if let problem = app.live.problem {
         Label(problem, systemImage: "exclamationmark.triangle")

@@ -12,6 +12,7 @@ struct HomeEye: View {
   @Environment(\.appearsActive) private var active
   @Environment(\.windowVisibility) private var window
   @State private var hopped = false
+  private static let halo: CGFloat = 1.3
 
   var body: some View {
     Color.clear
@@ -23,6 +24,11 @@ struct HomeEye: View {
           playing: !still && active && !covered && window.visible
         )
         .allowsHitTesting(false)
+      }
+      .background {
+        let reach = size * Self.halo
+
+        DitherDots(shape: .halo(radius: size / 2), size: CGSize(width: reach, height: reach))
       }
       .offset(y: hopped ? -DitherEye.dot * 2 : 0)
       .frame(height: size - lift, alignment: .bottom)
