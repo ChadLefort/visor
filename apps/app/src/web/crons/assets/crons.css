@@ -295,13 +295,6 @@
   font-size: var(--text-sm);
 }
 
-.cron-new-vm {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
 .cron-upcoming span {
   color: var(--text);
   font-weight: 500;

@@ -8,6 +8,8 @@ import { testRender } from '@opentui/react/test-utils';
 import { AppShell } from '@visor/cli-shared/app/AppShell';
 import type { View } from '@visor/cli-shared/app/view';
 import { noChats } from '@visor/cli-shared/chat/backend/backend.fixture';
+import { usageFixture } from '@visor/cli-shared/features/ai-usage/client.fixture';
+import { portFixture, toolsFixture } from '@visor/cli-shared/features/tools/client.fixture';
 import { managedClient } from '@visor/cli-shared/managed/client';
 import { queryClient } from '@visor/cli-shared/query-client';
 import { z } from 'zod';
@@ -15,7 +17,7 @@ import { z } from 'zod';
 import { loadConfig } from '~/config';
 import { definition } from '~/definition';
 
-import { seedHome } from './shell.fixture';
+import { GITHUB, seedHome, USAGE } from './shell.fixture';
 
 // Wrapping every update in act() is not possible across the native renderer boundary.
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: false });
@@ -38,7 +40,6 @@ const offline = managedClient({
   run: async () => ({ ok: false, error: 'This fixture runs no managed commands.' }),
   docker: {
     ready: async () => false,
-    workspaces: async () => [],
     run: async () => {
       throw new Error('This fixture runs no Docker.');
     },
@@ -47,6 +48,9 @@ const offline = managedClient({
 
 const setup = await testRender(
   <AppShell
+    github={GITHUB}
+    tools={toolsFixture({ ports: [portFixture(5173)] }).tools}
+    usage={usageFixture(() => USAGE)}
     definition={definition}
     config={loadConfig()}
     chats={noChats}

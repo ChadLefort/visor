@@ -211,24 +211,18 @@ struct RunDetails: View {
           selection: Binding(
             get: { WorkspaceRuntime(rawValue: ticket.workspaceRuntime ?? "") ?? .host },
             set: { model.setRuntime($0) }),
-          choices: WorkspaceRuntime.allCases.map { ($0, WorkspaceRuntime.label($0.rawValue)) })
+          choices: WorkspaceRuntime.allCases.map { ($0, StartRuntime.on($0).title) })
       } else {
-        Text(WorkspaceRuntime.label(ticket.workspaceRuntime ?? WorkspaceRuntime.host.rawValue))
+        Text(StartRuntime.on(ticket.runsInVm ? .vm : .host).title)
           .foregroundStyle(Palette.text)
       }
     }
 
-    if ticket.runsInVm {
+    if let folder = ticket.vmFolder {
       Fact("VM") {
-        if ticket.isChat, ticket.workspace == nil, model.instance == nil {
-          VmPicker(selected: ticket.vm) { folder in
-            model.setRuntime(.vm, vm: folder)
-          }
-        } else if let folder = ticket.vmFolder {
-          Text(folder.split(separator: "/").last.map(String.init) ?? folder)
-            .font(.mono(12))
-            .foregroundStyle(Palette.text)
-        }
+        Text(folder.split(separator: "/").last.map(String.init) ?? folder)
+          .font(.mono(12))
+          .foregroundStyle(Palette.text)
       }
     }
   }

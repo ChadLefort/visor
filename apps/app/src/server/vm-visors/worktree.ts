@@ -5,6 +5,7 @@ import { chatTickets } from '@visor/shared/chats/chats';
 import type { NewChatInput } from '@visor/shared/chats/chats';
 import { RequestError } from '@visor/shared/responses';
 import { newChatKey } from '@visor/shared/tasks/local-tasks';
+import type { Vm } from '@visor/shared/vms/vm-protocol';
 
 import { branchStem } from '~/server/orchestration/stem';
 import { captureGit } from '~/server/processes/git';
@@ -18,7 +19,7 @@ const ADD_TIMEOUT_MS = 120_000;
 
 const NO_HOOKS = ['-c', 'core.hooksPath=/dev/null'];
 
-const git = (project: string, args: string[]) =>
+export const git = (project: string, args: string[]) =>
   captureGit(['-C', project, ...args], { timeout: ADD_TIMEOUT_MS });
 
 const taken = async (project: string, path: string, branch: string) =>
@@ -78,11 +79,7 @@ const removeFrom = async ({ path, project, branch }: MadeWorktree, deletes: '-d'
 
 export const discardVmWorktree = (made: MadeWorktree) => removeFrom(made, '-D');
 
-const remoteOf = async (project: string, path: string) => {
-  const vm = (await listVms()).find(({ folder }) => folder === path);
-
-  if (!vm) return undefined;
-
+export const remoteOf = async (project: string, vm: Pick<Vm, 'name'>) => {
   const { stdout } = await git(project, ['config', '--get-regexp', String.raw`^remote\..*\.url$`]);
 
   return stdout
@@ -91,6 +88,9 @@ const remoteOf = async (project: string, path: string) => {
     .find(([, url]) => url?.startsWith(`${vm.name}:`))?.[0]
     ?.slice('remote.'.length, -'.url'.length);
 };
+
+export const fastForward = (path: string, ref: string) =>
+  git(path, [...NO_HOOKS, 'merge', '--ff-only', ref]);
 
 // oxlint-disable-next-line visor/comments -- devvm rm refuses to lose uncommitted changes, and keeps unmerged branches as saved/
 /**
@@ -103,11 +103,12 @@ export const retireVmWorktree = async (
   { keepsWorktree }: { keepsWorktree: boolean },
 ) => {
   const { path, project, branch } = made;
-  const remote = await remoteOf(project, path);
+  const vm = (await listVms()).find(({ folder }) => folder === path);
+  const remote = vm && (await remoteOf(project, vm));
 
   if (remote) {
     await actOnVm('fetch', path);
-    await git(path, [...NO_HOOKS, 'merge', '--ff-only', `refs/remotes/${remote}/${branch}`]);
+    await fastForward(path, `refs/remotes/${remote}/${branch}`);
   }
 
   if (keepsWorktree) await actOnVm('remove', path);

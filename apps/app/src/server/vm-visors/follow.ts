@@ -8,13 +8,16 @@ import * as z from 'zod/mini';
 import { answerOf } from './answers';
 import type { VmChatList } from './chat-list';
 import type { Guest } from './guest';
+import { GUEST_MEMORY_EVENT } from './guest-route';
 
 const GuestDashboardSchema = z.object({
   tickets: z.array(TicketSchema),
   chats: z.optional(z.array(TicketSchema)),
 });
 
-const listsOf = async function* (guest: Guest) {
+const FOLLOWED = new Set<string>([SSE_EVENTS.dashboard, GUEST_MEMORY_EVENT]);
+
+const eventsOf = async function* (guest: Guest) {
   const response = await guest.request('/api/events', {
     headers: { Accept: 'text/event-stream' },
   });
@@ -31,10 +34,10 @@ const listsOf = async function* (guest: Guest) {
 
     for (const line of lines) {
       if (line.startsWith('event: ')) event = line.slice(7);
-      else if (line.startsWith('data: ') && event === SSE_EVENTS.dashboard) {
-        const read = GuestDashboardSchema.safeParse(JSON.parse(line.slice(6)));
+      else if (line.startsWith('data: ') && FOLLOWED.has(event)) {
+        const data: unknown = JSON.parse(line.slice(6));
 
-        if (read.success) yield conversationsOf(read.data);
+        yield { event, data };
       }
     }
   }
@@ -60,11 +63,26 @@ export const forgetRemoved = async (guest: Guest, list: VmChatList, chats: reado
   return chats.filter(({ key }) => there.has(key));
 };
 
-export const followChats = async (vm: string, guest: Guest, list: VmChatList) => {
+export const followVm = async (
+  vm: string,
+  guest: Guest,
+  list: VmChatList,
+  heardMemory: (data: unknown) => Promise<void>,
+) => {
   // oxlint-disable-next-line visor/comments -- a chat that was started moments ago isn't on the VM's list yet
   let listed = new Set((await list.chatsIn(vm)).map(({ key }) => key));
 
-  for await (const tickets of listsOf(guest)) {
+  for await (const { event, data } of eventsOf(guest)) {
+    if (event === GUEST_MEMORY_EVENT) {
+      await heardMemory(data);
+      continue;
+    }
+
+    const read = GuestDashboardSchema.safeParse(data);
+
+    if (!read.success) continue;
+
+    const tickets = conversationsOf(read.data);
     const now = new Set(tickets.map(({ key }) => key));
     const before = listed;
     const left = (await list.chatsIn(vm)).filter(({ key }) => before.has(key) && !now.has(key));

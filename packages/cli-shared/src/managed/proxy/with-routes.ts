@@ -7,10 +7,9 @@ import type { ManagedEndpoint as Endpoint } from '@visor/shared/cli/managed-serv
 import { isMissing } from '@visor/shared/fs-errors';
 import { execa } from 'execa';
 
-import { runContainer } from '../containers/run';
-import type { ContainerRun } from '../containers/run';
+import { runDocker } from '../docker/run';
+import type { DockerRun } from '../docker/run';
 import type { ManagedProvider } from '../provider';
-import { savedMode } from '../workspaces/saved-mode';
 import { status } from '../workspaces/services';
 import {
   awaitRoutes,
@@ -34,7 +33,7 @@ type RouteOptions = {
   workspace: string;
   provider: Pick<ManagedProvider, 'hosts'>;
   ports: Record<string, number>;
-  run?: ContainerRun;
+  run?: DockerRun;
   probe?: ProxyProbe;
   owner?: () => Promise<ProcessOwner>;
 };
@@ -102,7 +101,7 @@ export const withRoutes = async <T>(
     workspace,
     provider,
     ports,
-    run = runContainer,
+    run = runDocker,
     probe = traefikProbe,
     owner = () => readProcessOwner(process.pid),
   }: RouteOptions,
@@ -111,8 +110,6 @@ export const withRoutes = async <T>(
   const root = await worktreeRoot(workspace);
 
   if (!root || !Object.keys(ports).length) return action({ state: 'unrouted' });
-
-  if ((await savedMode(root)) === 'container') return action({ state: 'elsewhere' });
 
   const unmanaged = await unmanagedPorts(root, ports);
 

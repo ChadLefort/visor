@@ -45,7 +45,7 @@ const fixture = async () => {
 
 type Doc = { nested: string[] };
 
-const conversation = (item: { sandboxed?: true; vm?: string } = {}) => {
+const conversation = (item: { sandboxed?: true; readOnly?: string[] } = {}) => {
   const doc: Doc = { nested: [] };
   let commits = 0;
 
@@ -213,7 +213,7 @@ test("a directory's file joins once a file under it is used, and is written down
   expect(await sections(f, chat, join(f.profile, 'chats'))).toEqual([undefined, undefined]);
 });
 
-test("leaves out the owner's global file, an empty one, and for a sandboxed chat a link out of its VM folder", async () => {
+test("leaves out the owner's global file, an empty one, and for a memory review a link out of its checkouts", async () => {
   const f = await fixture();
   const secret = join(f.home, '.pi', 'agent', 'auth.json');
 
@@ -221,14 +221,14 @@ test("leaves out the owner's global file, an empty one, and for a sandboxed chat
   await write(join(f.profile, 'AGENTS.md'), 'Global rules.');
   await symlink(secret, join(f.repo, 'AGENTS.md'));
 
-  const inVm = conversation({ sandboxed: true, vm: f.repo });
+  const review = conversation({ sandboxed: true, readOnly: [f.repo] });
 
   expect((await sections(f, conversation(), f.repo))[0]).toContain('SECRET-TOKEN');
-  expect((await sections(f, inVm, f.repo))[0]).toBeUndefined();
+  expect((await sections(f, review, f.repo))[0]).toBeUndefined();
 
   await rm(join(f.repo, 'AGENTS.md'));
-  await write(join(f.repo, 'AGENTS.md'), 'VM rules.');
-  expect((await sections(f, inVm, f.repo))[0]).toEndWith('VM rules.');
+  await write(join(f.repo, 'AGENTS.md'), 'Repo rules.');
+  expect((await sections(f, review, f.repo))[0]).toEndWith('Repo rules.');
 
   await rm(join(f.repo, 'AGENTS.md'));
   await symlink(join(f.profile, 'AGENTS.md'), join(f.repo, 'AGENTS.md'));

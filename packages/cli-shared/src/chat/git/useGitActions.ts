@@ -9,13 +9,13 @@ import {
 import type { MutationState } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
 import { errorMessage } from '@visor/cli-shared/error-message';
+import { useRun } from '@visor/cli-shared/hooks/useRun';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { actionVerb, ASKED, runsDirectly } from '@visor/shared/git/action-words';
 import type { GitAction, GitActionRequest, GitActionResult, GitAsk } from '@visor/shared/git/git';
 
 import { gitActions } from '../backend/actions';
 import { GIT_READS, gitActionKey, gitReadKey } from '../backend/query-keys';
-import { useRun } from '../backend/useRun';
 import { movesFiles } from './changed-files';
 import { useAsking } from './useAsking';
 import { useChatToast } from './useChatToast';

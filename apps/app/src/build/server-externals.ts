@@ -2,7 +2,6 @@ import type { Plugin } from 'vite';
 
 // These packages load workers, native libraries or other files beside their JavaScript.
 export const RESOURCE_PACKAGES = [
-  '@devcontainers/cli',
   '@earendil-works/chord',
   '@earendil-works/pi-ai',
   // Runs Claude Code with an MCP config it loads from beside its source.

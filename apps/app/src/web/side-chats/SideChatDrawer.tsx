@@ -17,6 +17,7 @@ import { useDashboardPart } from '~/web/data/dashboard';
 import { useLiveSnapshot } from '~/web/data/snapshots';
 import { useConversationSeen } from '~/web/notifications/useConversationSeen';
 import { UnreadNotice } from '~/web/runs/UnreadNotice';
+import { StartingChat } from '~/web/vms/StartingChat';
 
 import { closeSideChat } from './side-chat';
 import '~/web/runs/assets/agent-sheet.css';
@@ -86,8 +87,9 @@ export const SideChatDrawer: FC<SideChatDrawerProps> = ({ chatKey }) => {
           onClick={(event) => followInside(event, navigate)}
           aria-label={`Side chat: ${data?.ticket.summary ?? chatKey}`}
         >
-          {!data && <UnreadNotice ticket={listed} snapshot={snapshot} />}
-          {!data && !snapshot.error && (
+          {!data && <UnreadNotice chatKey={chatKey} ticket={listed} snapshot={snapshot} />}
+          {listed?.starting && <StartingChat ticket={listed} starting={listed.starting} />}
+          {!data && !listed?.starting && !snapshot.error && (
             <ConversationSkeleton label="Opening the side chat" chat details={false} />
           )}
           {data && (

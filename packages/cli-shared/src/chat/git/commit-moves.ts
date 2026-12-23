@@ -1,6 +1,6 @@
+import type { Move } from '@visor/cli-shared/navigation/moves';
 import { commitScope } from '@visor/shared/git/diff-scopes';
 
-import type { Move } from '../keys/moves';
 import type { ChatState } from '../screen/store';
 import type { Git } from './useGit';
 

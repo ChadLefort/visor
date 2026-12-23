@@ -1,13 +1,14 @@
 import type { KeyEvent } from '@opentui/core';
 import { useKeyboard } from '@opentui/react';
+import { keyName } from '@visor/cli-shared/navigation/key-name';
+import { pressMove } from '@visor/cli-shared/navigation/moves';
+import type { Command } from '@visor/cli-shared/navigation/moves';
 
 import type { ChatLayout } from '../screen/layout';
 import { useChatStore } from '../screen/store';
-import { keyName } from './key-name';
 import { useKeyOwners } from './keys';
 import { toggleDetails, toggleSidebar } from './leader';
-import { leaderMove, pressMove, writeMove } from './moves';
-import type { Command } from './moves';
+import { leaderMove, writeMove } from './moves';
 
 type ChatKeysOptions = {
   layout: ChatLayout;
@@ -83,7 +84,7 @@ const useFallbackKeys = () => {
         choose,
         { key: '?', run: choose.run },
         writeMove(state),
-        { key: '/', run: () => open('palette') },
+        { key: '/', run: () => open('search') },
         { key: 'esc', run: leavePane },
         { key: 'q', run: leavePane },
       ],

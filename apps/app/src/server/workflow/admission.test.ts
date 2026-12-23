@@ -260,7 +260,7 @@ test('admission separates transient model and image inputs from persisted runtim
     fauxAssistantMessage('Selected runtime.'),
   ]);
 
-  for (const workspaceRuntime of [undefined, 'container'] as const) {
+  for (const workspaceRuntime of [undefined, 'vm'] as const) {
     const key = `chat-${randomUUID()}`;
 
     const ticket = await f.engine.admit(

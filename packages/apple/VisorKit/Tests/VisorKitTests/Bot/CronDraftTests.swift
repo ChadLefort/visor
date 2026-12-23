@@ -18,11 +18,11 @@ private func cron(_ fields: String) throws -> Cron {
   let plain = try cron(schedule)
   let busy = try cron(
     schedule
-      + #","project":"/code/turret-calibration","script":"check.ts","discord":true,"sandboxed":true,"vm":"/vm/lab""#)
+      + #","project":"/code/turret-calibration","script":"check.ts","discord":true,"inVm":true"#)
 
   #expect(plain.notes.isEmpty)
-  #expect(busy.notes.map(\.text) == ["turret-calibration", "check.ts", "Posts to Discord", "Runs in VM lab"])
-  #expect(try cron(schedule + #","sandboxed":true"#).notes.map(\.text) == ["Needs a VM to run commands"])
+  #expect(busy.notes.map(\.text) == ["turret-calibration", "check.ts", "Posts to Discord", "Runs in a VM"])
+  #expect(try cron(schedule + #","inVm":false"#).notes.isEmpty)
   #expect(try cron(schedule + #","discord":true,"discordDm":true"#).notes.map(\.text) == ["DMs you on Discord"])
 }
 
@@ -37,7 +37,7 @@ private func cron(_ fields: String) throws -> Cron {
 @Test func anEditSendsBackTheCronWithoutWhatOnlyTheServerSets() throws {
   let briefing = try cron(
     #","schedule":{"kind":"weekly","days":[1,2,3,4,5],"times":["07:00"]},"model":{"provider":"anthropic","modelId":"m"},"#
-      + #""context":{"todoIds":["todo-1"]},"sandboxed":true,"lastOutcome":"posted""#)
+      + #""context":{"todoIds":["todo-1"]},"inVm":true,"lastOutcome":"posted""#)
   var draft = CronDraft(briefing)
 
   draft.name = " Morning briefing "
@@ -48,11 +48,11 @@ private func cron(_ fields: String) throws -> Cron {
 
   #expect(
     Set(body.keys) == [
-      "name", "prompt", "schedule", "timeZone", "enabled", "revision", "model", "context", "sandboxed",
+      "name", "prompt", "schedule", "timeZone", "enabled", "revision", "model", "context", "inVm",
     ])
   #expect(body["name"] == .string("Morning briefing"))
   #expect(body["revision"] == .number(2))
-  #expect(body["sandboxed"] == .bool(true))
+  #expect(body["inVm"] == .bool(true))
   #expect(body["schedule"] == CronSchedule.weekly(days: [1, 5], times: ["07:00", "09:00"]).json)
 }
 
@@ -176,16 +176,16 @@ private func namesAndJudgesRunsAsTheWebDoes(_ test: RunCase) {
   #expect(body["script"] == nil && body["scriptTimeoutMinutes"] == nil)
 }
 
-@Test func aNewCronSendsItsModelSandboxAndFastModeOnlyWhenChosen() throws {
+@Test func aNewCronSendsItsModelVMAndFastModeOnlyWhenChosen() throws {
   var draft = CronDraft(nil)
 
-  #expect(draft.body(for: nil)["model"] == nil && draft.body(for: nil)["sandboxed"] == nil)
+  #expect(draft.body(for: nil)["model"] == nil && draft.body(for: nil)["inVm"] == nil)
 
   let model = try JSONDecoder().decode(
     ModelOption.self, from: Data(#"{"provider":"anthropic","id":"m","name":"M","thinkingLevels":["low","high"]}"#.utf8))
 
   draft.model = ChosenModel(model, thinking: .off)
-  draft.sandboxed = true
+  draft.inVm = false
   draft.fast = true
 
   let body = draft.body(for: nil)
@@ -193,7 +193,7 @@ private func namesAndJudgesRunsAsTheWebDoes(_ test: RunCase) {
   #expect(
     body["model"]
       == .object(["provider": .string("anthropic"), "modelId": .string("m"), "thinkingLevel": .string("low")]))
-  #expect(body["sandboxed"] == .bool(true) && body["fast"] == .bool(true))
+  #expect(body["inVm"] == .bool(false) && body["fast"] == .bool(true))
 }
 
 @Test func aCronKeepsItsThinkingOnANewModelAndOtherwiseFallsBackToOff() throws {
@@ -211,35 +211,26 @@ private func namesAndJudgesRunsAsTheWebDoes(_ test: RunCase) {
   #expect(draft.thinking == .off)
 }
 
-@Test func readsAndWritesReuseChatAndVm() throws {
+@Test func readsAndWritesReuseChatAndWhetherItRunsInAVm() throws {
   let reused = try cron(
-    #","schedule":{"kind":"weekly","days":[1],"times":["07:00"]},"reuseChat":"unresolved","sandboxed":true,"vm":"/vms/work""#
-  )
+    #","schedule":{"kind":"weekly","days":[1],"times":["07:00"]},"reuseChat":"unresolved","inVm":true"#)
   var draft = CronDraft(reused)
 
   #expect(draft.reuseChat == .unresolved)
-  #expect(draft.sandboxed && draft.vm == "/vms/work")
+  #expect(draft.inVm == true)
   #expect(draft.body(for: reused)["reuseChat"] == .string("unresolved"))
-  #expect(draft.body(for: reused)["vm"] == .string("/vms/work"))
-  #expect(draft.body(for: reused)["sandboxed"] == .bool(true))
+  #expect(draft.body(for: reused)["inVm"] == .bool(true))
 
   draft.reuseChat = .today
   #expect(draft.body(for: reused)["reuseChat"] == .string("today"))
 
   draft.reuseChat = .new
-  draft.setVm(nil)
+  draft.inVm = false
 
-  let cleared = draft.body(for: reused)
+  let changed = draft.body(for: reused)
 
-  #expect(cleared["reuseChat"] == nil)
-  #expect(cleared["sandboxed"] == nil)
-  #expect(cleared["vm"] == nil)
-
-  draft.setVm("/vms/other")
-  let chosen = draft.body(for: reused)
-
-  #expect(chosen["sandboxed"] == .bool(true))
-  #expect(chosen["vm"] == .string("/vms/other"))
+  #expect(changed["reuseChat"] == nil)
+  #expect(changed["inVm"] == .bool(false))
 }
 
 @Test func validatesScriptTimeoutMinutesWhenScriptIsChosen() throws {

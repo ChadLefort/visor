@@ -38,11 +38,11 @@ const setup = async () => {
 
   const tools = codingTools();
 
-  const failure = async (name: string, args: Record<string, unknown>, sandboxed = true) => {
+  const failure = async (name: string, args: Record<string, unknown>, sandboxed = false) => {
     const api = {
       env: new NodeExecutionEnv({ cwd: root }),
       conversationId: 'chat',
-      snapshot: async () => ({ item: sandboxed ? { sandboxed: true, vm: root } : {} }),
+      snapshot: async () => ({ item: sandboxed ? { sandboxed: true, readOnly: [root] } : {} }),
     } as unknown as ToolExecutionApi;
 
     try {
@@ -70,11 +70,11 @@ test('a missing file names the directory relative paths start from and points to
         `${path} doesn't exist. Relative paths start from ${root}, and find_files looks for a file there by name.`,
       );
     }
-
-    expect(await failure('edit', { path: 'new.ts', edits }, sandboxed)).toBe(
-      `new.ts doesn't exist. Relative paths start from ${root}, and find_files looks for a file there by name. To make a new file, use write.`,
-    );
   }
+
+  expect(await failure('edit', { path: 'new.ts', edits })).toBe(
+    `new.ts doesn't exist. Relative paths start from ${root}, and find_files looks for a file there by name. To make a new file, use write.`,
+  );
 });
 
 test('a chat is told the directory its commands start in', async () => {
@@ -105,11 +105,11 @@ test('a directory says it is one and how to list it', async () => {
     expect(await failure('read', { path: '.' }, sandboxed)).toBe(
       '. is a directory, not a file. find_files with `./` as the query lists what it holds.',
     );
-    expect(await failure('write', { path: 'src', content: 'x' }, sandboxed)).toBe(`src ${listed}`);
-    expect(await failure('edit', { path: 'src', edits }, sandboxed)).toBe(`src ${listed}`);
   }
 
-  expect(await failure('read', { path: tmpdir() }, false)).toBe(
+  expect(await failure('write', { path: 'src', content: 'x' })).toBe(`src ${listed}`);
+  expect(await failure('edit', { path: 'src', edits })).toBe(`src ${listed}`);
+  expect(await failure('read', { path: tmpdir() })).toBe(
     `${tmpdir()} is a directory, not a file. ls in bash lists what it holds.`,
   );
 });
@@ -137,31 +137,29 @@ test.skipIf(process.getuid?.() === 0)(
   },
 );
 
-test('a path outside the VM folder reads the same whether it exists, and as missing outside the sandbox', async () => {
+test('a path out of a memory review’s reach reads the same whether it exists, and as missing outside the sandbox', async () => {
   const { root, outside, failure } = await setup();
-  const refused = `This chat works only in its VM folder, ${root}.`;
+  const refused = 'A memory review reads only its memory and its project checkouts.';
 
   for (const name of ['token.txt', 'missing.txt', '.', 'nested/x.ts']) {
     const path = join(outside, name);
 
-    expect(await failure('read', { path })).toBe(refused);
-    expect(await failure('write', { path, content: 'x' })).toBe(refused);
-    expect(await failure('edit', { path, edits })).toBe(refused);
+    expect(await failure('read', { path }, true)).toBe(refused);
   }
 
   const missing = join(outside, 'missing.txt');
 
-  expect(await failure('read', { path: missing }, false)).toBe(
+  expect(await failure('read', { path: missing })).toBe(
     `${missing} doesn't exist. Relative paths start from ${root}, and find_files looks for a file there by name.`,
   );
 });
 
-test("no chat writes another program's own files, like Antigravity's runtime, sandboxed or not", async () => {
+test("no chat writes another program's own files, like Antigravity's runtime", async () => {
   const home = requireTestHome();
   const runtime = join(home, '.local', 'opt', 'agy-acp');
   const tools = codingTools();
 
-  const write = (sandboxed: boolean) =>
+  const write = () =>
     tools
       .find((tool) => tool.name === 'write')
       ?.execute(
@@ -169,7 +167,7 @@ test("no chat writes another program's own files, like Antigravity's runtime, sa
         {
           env: new NodeExecutionEnv({ cwd: home }),
           conversationId: 'chat',
-          snapshot: async () => ({ item: sandboxed ? { sandboxed: true, vm: home } : {} }),
+          snapshot: async () => ({ item: {} }),
         } as unknown as ToolExecutionApi,
         BACKGROUND_CONTEXT,
       )
@@ -181,9 +179,7 @@ test("no chat writes another program's own files, like Antigravity's runtime, sa
   const refused =
     "That's Antigravity's own runtime or sign-in, which Google's terms keep other software from changing.";
 
-  expect(await write(false)).toBe(refused);
-  expect(await write(true)).toBe(refused);
-
+  expect(await write()).toBe(refused);
   expect(await Bun.file(join(runtime, 'agy_acp_server.par')).exists()).toBe(false);
 });
 

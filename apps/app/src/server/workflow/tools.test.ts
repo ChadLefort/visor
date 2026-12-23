@@ -464,9 +464,9 @@ test.each([
 });
 
 test.each([
-  { runtime: 'container', fails: true, running: false },
-  { runtime: 'container', fails: false, running: false },
-  { runtime: 'container', fails: false, running: true },
+  { runtime: 'vm', fails: true, running: false },
+  { runtime: 'vm', fails: false, running: false },
+  { runtime: 'vm', fails: false, running: true },
   { runtime: 'host', fails: false, running: false },
   { runtime: 'host', fails: false, running: true },
 ])('prepare runtime and recovery (%j)', async ({ runtime, fails, running }) => {
@@ -516,12 +516,7 @@ test.each([
             },
           ]
         : [],
-      ...(input.mode === 'container'
-        ? {
-            container: { project: 'site-change' },
-            notes: ['Test users sign in with `password`.'],
-          }
-        : {}),
+      ...(input.mode === 'vm' ? { notes: ['Test users sign in with `password`.'] } : {}),
     }),
     status: async () => ({ running: false, services: [], phone: [] }),
     phone: async (_workspace, service) => ({
@@ -550,7 +545,7 @@ test.each([
   faux.setResponses(
     [
       prepare(runtime),
-      prepare(runtime === 'host' ? 'container' : 'host'),
+      prepare(runtime === 'host' ? 'vm' : 'host'),
       fauxAssistantMessage('Done.'),
     ].map((response) => (transcript: TranscriptContext) => {
       const last = transcript.messages.findLast((message) => message.role !== 'system');
@@ -591,7 +586,7 @@ test.each([
 
   await conversation?.waitForIdle(BACKGROUND_CONTEXT);
 
-  const other = runtime === 'host' ? 'container' : 'host';
+  const other = runtime === 'host' ? 'vm' : 'host';
 
   // A prepare that failed made no worktree, so the next try may choose the other runtime.
   if (fails) {
@@ -621,30 +616,26 @@ test.each([
   );
   expect(results[0]).not.toContain('Do not start them by hand');
 
-  if (runtime === 'container') {
-    expect(results[0]).toContain('does not support containers');
-    expect(results[0]).toContain(
-      'in a shell call of its own, in code mode too, and Visor runs it on the host',
-    );
+  if (runtime === 'vm') expect(results[0]).toContain('Shell commands run in a Linux VM');
+
+  if (runtime === 'vm' && running) {
     expect(results[0]).toContain('Test users sign in with `password`.');
-    expect(results[0]).not.toContain('Use this executable without asking again');
-    expect(results[0]).not.toContain('After changing API source');
-  } else {
-    expect(results[0]).toContain(
-      'After changing API source, migrations or env files, run `managed restart` for that service',
-    );
-    expect(results[0]).toContain('`managed status`, `managed stop` or `managed restart`');
-    expect(results[0]).toContain(
-      `JSON stdin: ${JSON.stringify({ workspace: (await app.conversations.snapshot(chat.key)).ticket.workspace })}`,
-    );
-    expect(results[0]).toContain('Omit `services` to restart all recorded services');
-    expect(results[0]).toContain('only the recorded IDs to restart');
-    expect(results[0]).toContain(
-      'Restart preserves the managed environment, recorded ports and URLs',
-    );
-    expect(results[0]).toContain('Use this executable without asking again');
-    expect(results[0]).toContain(
-      'never starts/restarts unselected dependencies or recreates/restarts the global `visor-managed-proxy`',
-    );
   }
+
+  expect(results[0]).toContain(
+    'After changing API source, migrations or env files, run `managed restart` for that service',
+  );
+  expect(results[0]).toContain('`managed status`, `managed stop` or `managed restart`');
+  expect(results[0]).toContain(
+    `JSON stdin: ${JSON.stringify({ workspace: (await app.conversations.snapshot(chat.key)).ticket.workspace })}`,
+  );
+  expect(results[0]).toContain('Omit `services` to restart all recorded services');
+  expect(results[0]).toContain('only the recorded IDs to restart');
+  expect(results[0]).toContain(
+    'Restart preserves the managed environment, recorded ports and URLs',
+  );
+  expect(results[0]).toContain('Use this executable without asking again');
+  expect(results[0]).toContain(
+    'never starts/restarts unselected dependencies or recreates/restarts the global `visor-managed-proxy`',
+  );
 });

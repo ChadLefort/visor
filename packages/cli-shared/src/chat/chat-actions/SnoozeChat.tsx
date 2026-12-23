@@ -1,5 +1,7 @@
 import { useApp } from '@visor/cli-shared/app/context';
 import { useToast } from '@visor/cli-shared/components/Toast';
+import { useRun } from '@visor/cli-shared/hooks/useRun';
+import { Picker } from '@visor/cli-shared/popup/Picker';
 import { icons } from '@visor/cli-shared/theme/icons';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { SNOOZE_PRESETS, snoozeTime } from '@visor/shared/notifications/snooze';
@@ -12,8 +14,6 @@ import {
 import { useState } from 'react';
 
 import { snoozeChat } from '../backend/actions';
-import { useRun } from '../backend/useRun';
-import { Picker } from '../pickers/Picker';
 import { shownDateTime, typedDateTime } from '../planning/typed-time';
 import { useChat } from '../screen/store';
 
@@ -34,7 +34,7 @@ const SnoozeAt = ({ about, onSnooze, onLeave }: SnoozeProps) => {
     <Picker
       title="Choose date and time"
       about={about}
-      typing={{ icon: icons.clock, first, placeholder: 'YYYY-MM-DD HH:MM', onText: setText }}
+      field={{ icon: icons.clock, first, placeholder: 'YYYY-MM-DD HH:MM', onText: setText }}
       empty={SNOOZE_TIME_PROBLEM}
       onLeave={onLeave}
       items={

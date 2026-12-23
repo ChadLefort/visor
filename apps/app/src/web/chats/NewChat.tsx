@@ -22,7 +22,6 @@ import { useMentionSources } from '~/web/conversation/mentions/useMentionSources
 import { useHomeUsageCorner } from '~/web/home/home-layout';
 import { HomeCorners } from '~/web/home/HomeCorners';
 import { useWorkspaceSearch } from '~/web/router/workspace-state';
-import { unavailableModel, useModelMarks } from '~/web/runs/model/availability';
 import { ModelPickerOpener, useModelPickerOpener } from '~/web/runs/model/model-picker-opener';
 import { capabilitiesOptions } from '~/web/settings/data';
 import { useThinkingShown } from '~/web/settings/show-thinking';
@@ -56,9 +55,9 @@ const useStartChat = (project: Project | undefined, onCreated: (key: string) => 
   const { link } = useWorkspaceSearch();
   const links = useNewChatLinks(project, link);
   const mentionSources = useMentionSources(project?.path);
-  const { settings, catalog } = useNewChatAgent(agent);
+  const inVm = Boolean(links.runsIn.vm);
+  const { settings, unavailable } = useNewChatAgent(agent, inVm);
   const thinking = settings?.thinkingLevel;
-  const unavailable = unavailableModel(settings, useModelMarks(), catalog.data?.runnable);
   const opener = useModelPickerOpener();
 
   const start = (message: FirstMessage) => {
@@ -94,6 +93,7 @@ const useStartChat = (project: Project | undefined, onCreated: (key: string) => 
     links,
     agent,
     setAgent,
+    inVm,
     create,
     start,
     mentionSources,
@@ -105,13 +105,14 @@ const useStartChat = (project: Project | undefined, onCreated: (key: string) => 
 type CommandOptions = {
   project?: Project;
   agent?: AgentSettings;
+  inVm: boolean;
   setAgent: (agent: AgentSettings) => void;
   setMode: (mode: 'folder' | 'worktree') => void;
   run: (content: string) => void;
 };
 
-const useNewChatCommands = ({ project, agent, setAgent, setMode, run }: CommandOptions) => {
-  const { settings, model } = useNewChatAgent(agent);
+const useNewChatCommands = ({ project, agent, inVm, setAgent, setMode, run }: CommandOptions) => {
+  const { settings, model } = useNewChatAgent(agent, inVm);
   const toggleVim = useVimToggle();
   const skills = useQuery(capabilitiesOptions).data?.skills;
   const thinkingShown = useThinkingShown();
@@ -237,6 +238,7 @@ export const NewChat: FC<NewChatProps> = (props) => {
   const commands = useNewChatCommands({
     project,
     agent: chat.agent,
+    inVm: chat.inVm,
     setAgent: chat.setAgent,
     setMode: (mode) => chat.links.choosePlace({ kind: mode }),
     run: draft.send,
@@ -250,7 +252,6 @@ export const NewChat: FC<NewChatProps> = (props) => {
           content={started.content}
           images={started.images}
           since={chat.create.submittedAt}
-          vmSetup={chat.links.runsIn.setupKey}
         />
       ) : (
         <NewChatSplash project={project} hello={draft.hello} still={!greets} />
@@ -289,7 +290,7 @@ export const NewChat: FC<NewChatProps> = (props) => {
           commands={commands}
           onVoice={draft.sendVoice}
         >
-          <NewChatStatusline value={chat.agent} onChange={chat.setAgent} />
+          <NewChatStatusline value={chat.agent} inVm={chat.inVm} onChange={chat.setAgent} />
         </ComposerForm>
       </ModelPickerOpener>
     </section>

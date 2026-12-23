@@ -1,4 +1,4 @@
-import { Picker } from '../pickers/Picker';
+import { Picker } from '@visor/cli-shared/popup/Picker';
 
 type Stage = { id: string; name: string };
 

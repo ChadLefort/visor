@@ -2,63 +2,63 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { canChangeRuntime } from '@visor/shared/chats/before-worktree';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { IMAGE_REFS_HEADERS } from '@visor/shared/images/attachments';
-import { ticketRunsInLabel } from '@visor/shared/vms/runs-in';
+import { ticketRunsInChoices, ticketRunsInId, ticketRunsInLabel } from '@visor/shared/vms/runs-in';
+import type { TicketRunsIn } from '@visor/shared/vms/runs-in';
 import { call } from '@visor/ui/api';
 import { toast } from '@visor/ui/toasts/toast';
 
 import { conversation, keyed } from '~/web/data/conversations';
 import { snapshotKey } from '~/web/data/query-keys';
 import { refreshDashboard } from '~/web/data/update-dashboard';
-import { VmPicker } from '~/web/vms/VmPicker';
+import { useKnownVms } from '~/web/vms/hooks';
 
 import { RUNTIMES } from './workspace-runtimes';
 import { WorkspaceRuntimeChoice } from './WorkspaceRuntimeChoice';
 
-type RuntimeChange = { workspaceRuntime: NonNullable<Ticket['workspaceRuntime']>; vm?: string };
-
-export const TicketRuntime: React.FC<{ ticket: Ticket }> = ({ ticket }) => {
+const RuntimeChoice: React.FC<{ ticket: Ticket }> = ({ ticket }) => {
   const client = useQueryClient();
+  const choices = ticketRunsInChoices(ticket, useKnownVms());
 
   const change = useMutation({
-    mutationFn: ({ workspaceRuntime, vm }: RuntimeChange) =>
+    mutationFn: ({ runtime, vm }: TicketRunsIn) =>
       call(
         conversation['workspace-runtime'].$post(
           {
             ...keyed(ticket.key),
-            json: { workspaceRuntime, ...(vm ? { vm } : {}) },
+            json: { workspaceRuntime: runtime, ...(vm ? { vm } : {}) },
           },
           { init: { headers: IMAGE_REFS_HEADERS } },
         ),
       ),
     onSuccess: (snapshot) => client.setQueryData(snapshotKey(ticket.key), snapshot),
     // The choice shows the runtime the chat still has, ready for another pick.
-    onError: (error) => toast.error("Couldn't change the runtime", { error }),
+    onError: (error) => toast.error("Couldn't change where it runs", { error }),
     onSettled: () => refreshDashboard(client, { streamed: true }),
   });
 
   return (
-    <div className="context-property">
-      <span>Runs in</span>
-      {canChangeRuntime(ticket) ? (
-        <>
-          <WorkspaceRuntimeChoice
-            options={RUNTIMES}
-            value={ticket.workspaceRuntime ?? 'host'}
-            onChange={(workspaceRuntime) => change.mutate({ workspaceRuntime })}
-            isDisabled={change.isPending}
-          />
-          {ticket.workspaceRuntime === 'vm' && (
-            <VmPicker
-              folder={ticket.repository}
-              value={ticket.vm}
-              onChange={(vm) => change.mutate({ workspaceRuntime: 'vm', ...(vm ? { vm } : {}) })}
-              isDisabled={change.isPending}
-            />
-          )}
-        </>
-      ) : (
-        <span>{ticketRunsInLabel(ticket)}</span>
+    <WorkspaceRuntimeChoice
+      options={Object.fromEntries(
+        choices.map((choice) => [choice.id, { ...choice, icon: RUNTIMES[choice.runtime].icon }]),
       )}
-    </div>
+      value={ticketRunsInId(ticket)}
+      onChange={(id) => {
+        const picked = choices.find((choice) => choice.id === id);
+
+        if (picked) change.mutate(picked);
+      }}
+      isDisabled={change.isPending}
+    />
   );
 };
+
+export const TicketRuntime: React.FC<{ ticket: Ticket }> = ({ ticket }) => (
+  <div className="context-property">
+    <span>Runs in</span>
+    {canChangeRuntime(ticket) ? (
+      <RuntimeChoice ticket={ticket} />
+    ) : (
+      <span>{ticketRunsInLabel(ticket)}</span>
+    )}
+  </div>
+);

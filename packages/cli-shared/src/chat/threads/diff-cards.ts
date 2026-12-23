@@ -1,9 +1,8 @@
+import type { Move } from '@visor/cli-shared/navigation/moves';
 import type { CodeComment } from '@visor/shared/code/comments';
 import { commentChipLabel, snippetLocation } from '@visor/shared/code/review';
 import { resolvedStatus, sentStatus } from '@visor/shared/comment-threads/threads';
 import type { AgentCard, SentCard, ThreadReply } from '@visor/shared/comment-threads/threads';
-
-import type { Move } from '../keys/moves';
 
 export type ShownReply = Pick<ThreadReply, 'id' | 'by' | 'text'> & { status?: string };
 

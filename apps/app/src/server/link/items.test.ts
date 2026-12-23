@@ -44,13 +44,12 @@ test('a chat asking the owner goes to linked instances with its question', () =>
   ]);
 });
 
-test("only a chat outside every project and sandbox says another instance's frame may show it", () => {
+test("only a chat outside every project says another instance's frame may show it", () => {
   const { items } = linkedItems({
     tickets: [{ ...chat, key: 'TEST-2', kind: 'coding', status: 'running' }],
     chats: [
       { ...chat, key: 'chat-general', status: 'running' },
       { ...chat, key: 'chat-repo', status: 'running', repository: '/code/visor' },
-      { ...chat, key: 'chat-sandbox', status: 'running', container: { project: 'visor' } },
     ],
     jira: { enabled: false, baseline: false },
     archivedCount: 0,
@@ -62,7 +61,6 @@ test("only a chat outside every project and sandbox says another instance's fram
     ['TEST-2', undefined],
     ['chat-general', true],
     ['chat-repo', undefined],
-    ['chat-sandbox', undefined],
   ]);
 });
 

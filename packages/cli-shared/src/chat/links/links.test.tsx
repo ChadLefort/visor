@@ -67,7 +67,7 @@ test('the keyboard picks a link, the latest first and each once', async () => {
   await chat.press('k', { ctrl: true });
   await chat.press('b');
   await chat.sees('Enter opens one');
-  await chat.type('two');
+  await chat.searchFor('two');
   await chat.enter();
   await chat.opened('https://b.example.test/two_(b)');
 });

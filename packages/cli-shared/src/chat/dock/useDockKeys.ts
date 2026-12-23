@@ -1,8 +1,8 @@
+import { keyName } from '@visor/cli-shared/navigation/key-name';
+import { pressMove } from '@visor/cli-shared/navigation/moves';
 import { useLayoutEffect } from 'react';
 
-import { keyName } from '../keys/key-name';
 import { usePaneMoves } from '../keys/keys';
-import { pressMove } from '../keys/moves';
 import { useChat, useChatStore } from '../screen/store';
 import { dockMoves, dockPlace } from './dock-list';
 import type { DockContents } from './dock-list';

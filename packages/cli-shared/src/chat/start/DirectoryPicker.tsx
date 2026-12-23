@@ -1,5 +1,6 @@
 import { useApp } from '@visor/cli-shared/app/context';
-import { icons } from '@visor/cli-shared/theme/icons';
+import { useRun } from '@visor/cli-shared/hooks/useRun';
+import { Picker } from '@visor/cli-shared/popup/Picker';
 import { API_PATHS } from '@visor/shared/api/api-paths';
 import { withQuery } from '@visor/shared/api/route-path';
 import {
@@ -11,9 +12,7 @@ import type { DirectorySuggestion } from '@visor/shared/projects/directories';
 import { useState } from 'react';
 import * as z from 'zod/mini';
 
-import { useRun } from '../backend/useRun';
 import { useAnsweredTerm, useSearch } from '../backend/useSearch';
-import { Picker } from '../pickers/Picker';
 
 const { first, wait, hint } = DIRECTORY_SEARCH;
 
@@ -52,7 +51,7 @@ export const DirectoryPicker = ({ onPick, onLeave }: DirectoryPickerProps) => {
     <Picker
       title="Choose a directory"
       wide
-      typing={{ icon: icons.search, first, placeholder: 'Search', onText: setTyped }}
+      search={{ first, onText: setTyped }}
       empty={hint}
       onLeave={onLeave}
       items={[

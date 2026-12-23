@@ -50,11 +50,11 @@ test('[[ and ]] go from turn to turn, and one bracket alone does nothing', async
 });
 
 test('the list of turns finds one by its words and goes there', async () => {
-  const { press, sees, type, enter, gone } = await openTranscript();
+  const { press, sees, searchFor, enter, gone } = await openTranscript();
 
   await press('t');
   await sees('Enter goes to one');
-  await type('first');
+  await searchFor('first');
   await gone('Third question');
   await enter();
   await gone('Enter goes to one');

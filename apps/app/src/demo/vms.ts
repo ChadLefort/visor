@@ -48,33 +48,24 @@ export const createDemoVms = (home: string): Vms => {
 
   return {
     list: async () => items.map((vm) => ({ ...vm })),
-    doing: () => ({}),
-    create: async ({ name, network }) => {
-      const folder = join(home, 'vms', name);
-      const existing = items.find((entry) => entry.folder === folder);
-
-      if (existing) return { ...existing };
-
-      const created: Vm = {
-        name,
-        folder,
-        running: true,
-        clone: false,
-        network,
-        image: 'devvm-ubuntu:24.04',
-        desktop: false,
-      };
-
-      items.push(created);
-
-      return { ...created };
-    },
     desktop: async (folder) => {
       const vm = find(folder);
 
       if (!vm.desktop) throw new RequestError('invalid-request', `${vm.name} has no desktop.`);
 
       return { host: '127.0.0.1' as const, port: 5901, password: 'demopass' };
+    },
+    bringBack: async (folder) => {
+      const vm = find(folder);
+
+      if (!vm.clone) {
+        throw new RequestError('invalid-request', `${vm.name} works on this computer’s files.`);
+      }
+
+      return {
+        message: 'Brought back devvm/main (2 commits)',
+        detail: `To merge one, run git merge devvm/main in ${folder}.`,
+      };
     },
     act: async (action: VmAction, folder: string) => {
       const vm = find(folder);

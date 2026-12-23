@@ -58,12 +58,12 @@ test('a side chat still knows where it came from when you come back to the termi
   );
   chat.show(ASIDE);
 
-  const { enter, gone, press, sees, type } = chat;
+  const { enter, gone, press, sees, searchFor } = chat;
 
   await sees('The redirect drops the path.');
   await press('p', { ctrl: true });
   await sees('Switch chats');
-  await type('What is');
+  await searchFor('What is');
   await gone('Archived chats');
   await enter();
   await sees('Side chat of Fix the login redirect');

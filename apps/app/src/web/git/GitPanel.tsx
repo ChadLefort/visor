@@ -40,6 +40,7 @@ type GitPanelProps = {
   selectedCommit?: string;
   changes?: ReactNode;
   changesBar?: ReactNode;
+  vmBar?: ReactNode;
   onAsked?: (key: string) => void;
 };
 
@@ -146,7 +147,15 @@ const HistoryBody: FC<PanelBodyProps> = ({
 
 const useGitStatus = (target: GitTarget) => useQuery(statusQuery(target));
 
-export const GitTab: FC<GitTabProps> = ({ tab, onTab, changesBar, draft, onDraft, ...props }) => {
+export const GitTab: FC<GitTabProps> = ({
+  tab,
+  onTab,
+  changesBar,
+  vmBar,
+  draft,
+  onDraft,
+  ...props
+}) => {
   const status = useGitStatus(props.target);
   const [localDraft, setLocalDraft] = useState('');
   const setDraft = onDraft ?? setLocalDraft;
@@ -180,6 +189,7 @@ export const GitTab: FC<GitTabProps> = ({ tab, onTab, changesBar, draft, onDraft
           <GitMenu status={status.data} run={actions.run} />
         </header>
       )}
+      {vmBar}
       {status.data &&
         tab === 'changes' &&
         (changesBar || status.data.staged.length + status.data.unstaged.length > 0) && (

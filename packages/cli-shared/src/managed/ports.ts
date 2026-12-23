@@ -41,10 +41,3 @@ export const waitUntilListening = async (port: number, timeoutMs: number) => {
 };
 
 export const READY_TIMEOUT_MS = 180_000;
-
-/**
- * The same probe as a `node -e` script for inside a container, where Docker's host listener answers
- * before an app has started. It exits 0 once every port accepts, or 1 after `waitMs` (0 checks once).
- */
-export const listeningScript = (ports: number[], waitMs = 0) =>
-  `const net=require('net');const end=Date.now()+${waitMs};const check=()=>Promise.all(${JSON.stringify(ports)}.map(port=>new Promise((ok,no)=>{const s=net.connect(port,'127.0.0.1',()=>{s.destroy();ok()});s.setTimeout(1000,()=>{s.destroy();no()});s.on('error',no)}))).then(()=>process.exit(0),()=>Date.now()<end?setTimeout(check,500):process.exit(1));check()`;

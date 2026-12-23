@@ -1,4 +1,5 @@
-import { Picker } from '../pickers/Picker';
+import { Picker } from '@visor/cli-shared/popup/Picker';
+
 import { useChat } from '../screen/store';
 import type { Earlier } from './EarlierMessages';
 import type { Turn } from './useTurns';

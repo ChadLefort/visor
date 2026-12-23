@@ -1,7 +1,9 @@
+import { createHash } from 'node:crypto';
 import { mkdir, readFile, realpath, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 
+import type { PortRange } from '@visor/shared/network';
 import { contains } from '@visor/shared/profile/paths.node';
 import { singleQuote } from '@visor/shared/terminal/shell-quote';
 import { devvmSshConfig } from '@visor/shared/vms/ssh-config.node';
@@ -13,7 +15,7 @@ import * as z from 'zod/mini';
 import { forwardSignals, SUPERVISE } from '../supervise/supervise';
 import type { SuperviseOptions } from '../supervise/supervise';
 
-class VmError extends Error {
+export class VmError extends Error {
   override name = 'VmError';
 }
 
@@ -41,7 +43,9 @@ const runDevvm: DevvmRun = async (command, args, options = {}) => {
     cwd: options.cwd,
     // oxlint-disable-next-line visor/comments -- devvm opens a shell that reads stdin after it makes a VM
     // devvm opens a shell after it makes a VM, which reads commands from stdin, so it gets none.
-    stdin: options.tty ? 'inherit' : options.heartbeat ? 'pipe' : 'ignore',
+    ...(options.input === undefined || options.heartbeat
+      ? { stdin: options.tty ? 'inherit' : options.heartbeat ? 'pipe' : 'ignore' }
+      : { input: options.input }),
     stdout: options.stream ? 'inherit' : 'pipe',
     stderr: options.stream ? 'inherit' : 'pipe',
     all: true,
@@ -70,8 +74,8 @@ const messageIn = (output: string) =>
     .filter((line) => !line.startsWith('https://'))
     .join(' ') || output.trim().slice(-500);
 
-const devvm = async (args: string[], run: DevvmRun, cwd?: string) => {
-  const { stdout, output, exitCode } = await run('devvm', args, { cwd });
+const devvm = async (args: string[], run: DevvmRun, cwd?: string, input?: string) => {
+  const { stdout, output, exitCode } = await run('devvm', args, { cwd, input });
 
   if (exitCode !== 0) throw new VmError(`devvm failed: ${messageIn(output)}`);
 
@@ -282,8 +286,92 @@ export const rebuildVm = async (folder: string, run: DevvmRun = runDevvm) => {
   return requireVm(folder, run);
 };
 
+const SecretsSchema = z.object({
+  secrets: z.array(z.object({ name: z.string(), used_by: z.array(z.unknown()) })),
+});
+
+// oxlint-disable-next-line visor/comments -- devvm's limit
+// A secret's name can have 40 characters.
+export const shortId = (text: string) =>
+  createHash('sha256').update(text).digest('hex').slice(0, 10);
+
+const LOGIN = 'visor-login-';
+
+const forgetUnusedLogins = async (run: DevvmRun) => {
+  const { secrets } = SecretsSchema.parse(JSON.parse(await devvm(['secret', '--json'], run)));
+
+  for (const { name, used_by } of secrets) {
+    if (name.startsWith(LOGIN) && !used_by.length) {
+      await devvm(['secret', 'rm', name, '--force', '--no-input'], run);
+    }
+  }
+};
+
+export type VmLogin = { host: string; variable: string; value: string };
+
+const FILLED = 'already gives VMs its placeholder in';
+
+const giveLogin = async (vm: Vm, { host, variable, value }: VmLogin, run: DevvmRun) => {
+  const name = `${LOGIN}${shortId(variable)}`;
+  const sentTo = ['--host', host, '--env', variable, '--method', 'GET,HEAD'];
+  const set = ['secret', 'set', name, ...sentTo, '--stdin', '--no-input'];
+
+  const saved = await devvm(set, run, undefined, `${value}\n`).then(
+    () => true,
+    (error: unknown) => {
+      if (String(error).includes(FILLED)) return false;
+
+      throw error;
+    },
+  );
+
+  if (saved) await devvm(['secret', 'use', name, '--no-input'], run, vm.folder);
+};
+
+const HELD = /^(\w+)=(devvm-proxy-managed-\S+)$/gm;
+
+// oxlint-disable-next-line visor/comments -- how devvm's secrets behave
+/**
+ * Lets a VM use logins for as long as it exists, and returns the placeholder each variable holds.
+ * devvm's proxy on this computer puts the login into requests that only read from its host, so the
+ * VM never holds it. devvm takes one secret for a variable, so every VM shares a login, giving it
+ * again changes it for all of them, and a variable the owner's own secret fills stays theirs.
+ */
+export const giveVmLogins = async (
+  folder: string,
+  logins: readonly VmLogin[],
+  run: DevvmRun = runDevvm,
+) => {
+  const vm = await requireVm(folder, run);
+
+  for (const login of logins) await giveLogin(vm, login, run);
+
+  const print = `printf '%s\\n' ${logins.map(({ variable }) => `"${variable}=$${variable}"`).join(' ')}`;
+
+  // oxlint-disable-next-line visor/comments -- devvm gives placeholders to login shells only
+  const { stdout } = await vmExec(folder, folder, ['bash', '-lc', print], { capture: true }, run);
+
+  return new Map(
+    [...stdout.matchAll(HELD)].map(([, variable = '', held = '']) => [variable, held] as const),
+  );
+};
+
+const UNFETCHED = 'Run devvm clone fetch first';
+
 export const removeVm = async (folder: string, run: DevvmRun = runDevvm) => {
-  if (await vmOf(folder, run)) await inFolder(folder, ['rm', '--force', '--no-export'], run);
+  const vm = await vmOf(folder, run);
+
+  if (!vm) return { removed: true as const };
+
+  await inFolder(folder, ['rm', '--force', '--no-export'], run).catch((error: unknown) => {
+    if (!String(error).includes(UNFETCHED)) throw error;
+
+    throw new VmError(
+      'This VM has commits that aren’t on this computer yet. Bring them back first.',
+    );
+  });
+
+  await forgetUnusedLogins(run);
 
   return { removed: true as const };
 };
@@ -321,21 +409,13 @@ type ExecOptions = {
   capture?: boolean;
   tty?: boolean;
   input?: string;
-  cleanup?: string;
 };
 
 export const vmExec = async (
   folder: string,
   cwd: string,
   argv: string[],
-  {
-    shared = false,
-    detached = false,
-    capture = false,
-    tty = false,
-    input,
-    cleanup = '',
-  }: ExecOptions = {},
+  { shared = false, detached = false, capture = false, tty = false, input }: ExecOptions = {},
   run: DevvmRun = runDevvm,
 ) => {
   const vm = await (shared ? requireSharedVm : requireVm)(folder, run);
@@ -351,7 +431,7 @@ export const vmExec = async (
   // With a terminal, the VM ends the command itself when the connection does.
   if (tty) return run('ssh', ssh('-t', words(['exec', ...command], 1)), { stream: true, tty });
 
-  const supervised = ['exec', 'bash', '-c', SUPERVISE, 'vm-exec', cleanup, ...command];
+  const supervised = ['exec', 'bash', '-c', SUPERVISE, 'vm-exec', ...command];
 
   return run('ssh', ssh('-T', words(supervised, 3)), {
     stream: !capture,
@@ -378,6 +458,16 @@ export const pipeToVm = async (
 
 export const forwardPorts = async (folder: string, ports: number[], run: DevvmRun = runDevvm) => {
   if (ports.length) await inFolder(folder, ['ports', 'add', ports.join(',')], run);
+};
+
+export const openPortRange = async (
+  folder: string,
+  { min, max }: PortRange,
+  run: DevvmRun = runDevvm,
+) => {
+  await inFolder(folder, ['ports', 'add', `${min}-${max}`], run);
+
+  return { opened: true as const };
 };
 
 // oxlint-disable-next-line visor/comments -- DEVVM_MESSAGES=names makes devvm print message names and values

@@ -15,7 +15,8 @@ import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { LinkView } from '@visor/shared/link/link';
 import { DEFAULT_APNS_RELAY_URL } from '@visor/shared/notifications/push';
 import type { LinkedActivity } from '@visor/shared/notifications/push';
-import { isInVm, pathInVm } from '@visor/shared/vms/in-vm';
+import { RequestError } from '@visor/shared/responses';
+import { VM_PROVIDER } from '@visor/shared/vms/vm-models';
 import { workflowLookup } from '@visor/shared/workflow/workflow-config';
 
 import { localImage } from '~/lib/http/response.server';
@@ -46,7 +47,7 @@ import { createLinkedChatServices } from '~/server/chats/linked-runtime';
 import { createProfileProjects, createProjectActionsView } from '~/server/chats/project-runtime';
 import { checkProjectSettings } from '~/server/chats/project-settings';
 import {
-  projectVmOf,
+  leaveVm,
   readNamedProjects,
   readProjectDirectories,
   worktreeDirectoryOf,
@@ -54,6 +55,7 @@ import {
 import { createChatPruner } from '~/server/chats/prune';
 import { createPullTicketLinker } from '~/server/chats/pull-ticket';
 import { createChatTurnReader, idleChatWait } from '~/server/chats/read-turn';
+import type { ChatTurnReader } from '~/server/chats/read-turn';
 import { createChatRemoval, createRemovableRuns } from '~/server/chats/remove';
 import type { ChatRemoval } from '~/server/chats/remove';
 import { createChatScopes } from '~/server/chats/scope';
@@ -104,6 +106,7 @@ import { openImmich } from '~/server/immich/service';
 import { checkInstances } from '~/server/instances/check';
 import { createInstanceStatus } from '~/server/instances/status';
 import { createCouncilFiles } from '~/server/instructions/council-files';
+import { keepGivenSubagents, subagentsToGive } from '~/server/instructions/given-subagents';
 import { createInstructions } from '~/server/instructions/instructions';
 import { createSubagentFiles } from '~/server/instructions/subagent-files';
 import { createIntegrations, createPanels } from '~/server/integrations/runtime';
@@ -135,6 +138,8 @@ import { createMcpTokens } from '~/server/mcp/tokens';
 import { visorTools } from '~/server/mcp/tools';
 import { createMemoryActions } from '~/server/memory/actions';
 import { createMemoryFiles } from '~/server/memory/files';
+import { createGivenMemory } from '~/server/memory/given';
+import { createMemoryGiving } from '~/server/memory/giving';
 import { createMemoryReview } from '~/server/memory/review/runtime';
 import { createMemoryReviewService } from '~/server/memory/review/service';
 import { createApplicationModelState, harnessModels } from '~/server/models/application-models';
@@ -142,6 +147,7 @@ import type { ApplicationModelState } from '~/server/models/application-models';
 import { createCommitMessageCompleter } from '~/server/models/commit-completion';
 import { compactionSettings, createEarlySummaries } from '~/server/models/compaction/compaction';
 import { createFastMode } from '~/server/models/fast-mode';
+import { keepGivenModels } from '~/server/models/given-models';
 import { createModelAvailability } from '~/server/models/model-availability';
 import { createModelReads, createUsageReader } from '~/server/models/runtime';
 import { createPromptCache } from '~/server/models/settings/prompt-cache';
@@ -158,6 +164,7 @@ import { peersOf, releaseRemote } from '~/server/orchestration/remote-runs';
 import { createOrchestration } from '~/server/orchestration/runtime';
 import { createPiFork } from '~/server/pi-handoff/runtime';
 import { createPinContext } from '~/server/pins/context';
+import { linkedSourceNote } from '~/server/planning/content';
 import { createLinkedRecords } from '~/server/planning/linked-records';
 import { ownerPlanning } from '~/server/planning/owner-tools';
 import { createPushService } from '~/server/push/service';
@@ -176,7 +183,7 @@ import type { ApplicationLifecycle } from '~/server/runtime/lifecycle';
 import type { ApplicationOptions } from '~/server/runtime/options';
 import { reviveCutOffTasks } from '~/server/runtime/revive';
 import { startupBuild, timeStartupAsync } from '~/server/runtime/startup-timing';
-import { vmFolder } from '~/server/runtime/vm-folder';
+import { vmFolder, vmHere } from '~/server/runtime/vm-folder';
 import { createNativeToolsGate } from '~/server/sandbox/native-tools';
 import { prepareShellExecution } from '~/server/sandbox/tools';
 import { createProfileScripts } from '~/server/scripts/runtime';
@@ -208,6 +215,7 @@ import { createUsageHistory } from '~/server/usage-history/service';
 import { createVault } from '~/server/vault/bitwarden';
 import { createVaultConfigStore } from '~/server/vault/config';
 import { createVaultService } from '~/server/vault/service';
+import type { ForHost } from '~/server/vm-visors/guest-route';
 import { createVmVisors } from '~/server/vm-visors/service';
 import type { VmVisors } from '~/server/vm-visors/service';
 import { addVmWorktree } from '~/server/vm-visors/worktree';
@@ -241,6 +249,7 @@ type LateParts = {
   windowPanes: WindowPanes;
   deviceScreens: DeviceScreens;
   needs: NeedsService;
+  vmVisors: VmVisors;
 };
 
 const NOT_OPEN: Record<keyof LateParts, string> = {
@@ -252,6 +261,7 @@ const NOT_OPEN: Record<keyof LateParts, string> = {
   windowPanes: 'Mac windows are',
   deviceScreens: 'Devices are',
   needs: 'Needs you is',
+  vmVisors: 'The chats in VMs are',
 };
 
 type LateServices = FeatureContext & {
@@ -265,6 +275,7 @@ type LateServices = FeatureContext & {
   windowPanes: () => WindowPanes;
   deviceScreens: () => DeviceScreens;
   needs: () => NeedsService;
+  vmVisors: () => VmVisors;
 };
 
 const createLateServices = () => {
@@ -292,6 +303,7 @@ const createLateServices = () => {
     windowPanes: () => get('windowPanes'),
     deviceScreens: () => get('deviceScreens'),
     needs: () => get('needs'),
+    vmVisors: () => get('vmVisors'),
   };
 
   return { opened, late };
@@ -370,7 +382,7 @@ type BackgroundDependencies = {
 const createStartedChats = (
   { options, late, readSettings, modelState, local }: BackgroundDependencies,
   agent: ReturnType<typeof createUnattendedAgent>,
-  readChatTurn: ReturnType<typeof createChatTurnReader>,
+  readChatTurn: ChatTurnReader,
   gate: ReturnType<typeof createAutomaticRunGate>,
 ) => {
   const scheduled = createScheduledChats(
@@ -423,26 +435,34 @@ const createMemory = (
 ) => {
   const projects = readNamedProjects(late);
 
-  const memory = {
-    files: createMemoryFiles(profilePaths(options.config.database).memory, async () =>
-      memoryLimits(await readSettings(), await projects()),
-    ),
-    search: createChatSearch(late.harness, late.root),
+  const memoryFiles = createMemoryFiles(profilePaths(options.config.database).memory, async () =>
+    memoryLimits(await readSettings(), await projects()),
+  );
+
+  const givenMemory = vmFolder()
+    ? createGivenMemory({ ...late, settings: readSettings })
+    : undefined;
+
+  const agentMemory = {
+    ...(givenMemory?.agent ?? {
+      files: memoryFiles,
+      search: createChatSearch(late.harness, late.root),
+    }),
     root: () => late.root().id,
   };
 
   const memoryReviewTask = createMemoryReview(
-    { late, files: memory.files, projects, agent },
+    { late, files: memoryFiles, projects, agent },
     readTurn,
     gate,
   );
 
-  return { memory, memoryReviewTask };
+  return { memoryFiles, agentMemory, givenMemory, memoryReviewTask };
 };
 
 type BackgroundMonitorInputs = {
   agent: ReturnType<typeof createUnattendedAgent>;
-  readChatTurn: ReturnType<typeof createChatTurnReader>;
+  readChatTurn: ChatTurnReader;
   gate: ReturnType<typeof createAutomaticRunGate>;
   retained: ReturnType<typeof createStartedChats>['scheduled']['planning']['retainedConversations'];
 };
@@ -458,11 +478,12 @@ const createBackgroundMonitors = (
     speech: local.speech,
     readTurn: readChatTurn,
     waitForIdle: idleChatWait(late),
+    inVms: late.vmVisors,
     store: late,
     confinement: dependencies.confinement,
   });
 
-  const { memory, memoryReviewTask } = createMemory(dependencies, agent, readChatTurn, gate);
+  const memory = createMemory(dependencies, agent, readChatTurn, gate);
   const instructions = createInstructions(profilePaths(options.config.database).root);
 
   const heartbeatTask = createHeartbeat(
@@ -490,8 +511,7 @@ const createBackgroundMonitors = (
 
   return {
     discordReplyTask,
-    memory,
-    memoryReviewTask,
+    ...memory,
     instructions,
     heartbeatTask,
     chatPruner,
@@ -521,7 +541,10 @@ const createBackgroundTasks = (dependencies: BackgroundDependencies) => {
     dependencies.integrations.jiraReader,
   );
 
-  const readChatTurn = createChatTurnReader(late);
+  const readChatTurnHere = createChatTurnReader(late);
+
+  const readChatTurn: ChatTurnReader = async (chat) =>
+    (await late.vmVisors().holds(chat)) ? late.vmVisors().readTurn(chat) : readChatTurnHere(chat);
 
   const gate = createAutomaticRunGate({
     harness: late.harness,
@@ -642,6 +665,7 @@ const prepareServices = async (
   const tools = await timeStartupAsync('tools', () =>
     createToolRegistry(
       {
+        vm: vmHere(),
         ...local,
         ...background,
         ...sandbox,
@@ -664,8 +688,7 @@ const prepareServices = async (
         discordConnected: () => late.discord().status()?.connected === true,
         relayedPanes: createRelayedPanes({ link: late.link }),
       },
-      options.desktopBrowsers,
-      options.codeFinders,
+      options,
     ),
   );
 
@@ -1220,20 +1243,29 @@ const projectsOf = (core: ApplicationCore) =>
   );
 
 const vmFor = async (
-  core: ApplicationCore,
-  { vmHolding, vmOf }: Pick<VmVisors, 'vmHolding' | 'vmOf'>,
-  { vm, folder, worktree, sideOf }: NewChatInput,
+  { runsIn, vmOf }: Pick<VmVisors, 'runsIn' | 'vmOf'>,
+  { vm, sideOf, ...place }: NewChatInput,
 ) => {
   const parents = sideOf && (await vmOf(sideOf));
 
   if (parents) return parents;
 
-  if (vm !== undefined || !folder || worktree) return vm;
-
-  return isInVm(folder)
-    ? vmHolding(pathInVm(folder))
-    : projectVmOf(core.harness, core.root, context, folder);
+  return vm === undefined ? runsIn.usual(place) : vm;
 };
+
+const forHostOf = (
+  { config, cronRunChats, givenMemory, modelState }: ApplicationCore,
+  startChat: ForHost['startChat'],
+): ForHost | undefined =>
+  givenMemory && {
+    startChat,
+    runs: cronRunChats,
+    keepModels: async (given) => {
+      if (await keepGivenModels(given)) await modelState.reload();
+    },
+    keepSubagents: (given) => keepGivenSubagents(profilePaths(config.database).agents, given),
+    memory: givenMemory,
+  };
 
 const directoriesInUse = async ({ harness, root }: ApplicationCore) =>
   (await readBoardItems(harness, root)).flatMap(({ workspace, repository }) => [
@@ -1241,24 +1273,47 @@ const directoriesInUse = async ({ harness, root }: ApplicationCore) =>
     ...(repository ? [repository] : []),
   ]);
 
-const vmVisorsOf = (
-  core: ApplicationCore,
-  usage: ReturnType<typeof createUsageReader>['read'],
-  changed: () => void,
-) =>
+type VmVisorsOptions = {
+  core: ApplicationCore;
+  projects: ReturnType<typeof projectsOf>;
+  usage: ReturnType<typeof createUsageReader>;
+  changed: () => void;
+};
+
+const vmVisorsOf = ({ core, projects, usage, changed }: VmVisorsOptions) =>
   createVmVisors({
     profile: profilePaths(core.options.config.database).root,
-    usage,
+    usage: usage.read,
     ownKeys: () => readBoardKeys(core.harness, core.root),
     capabilities: core.integrations.cliCapabilities,
+    owner: {
+      claudeModels: async () => {
+        await core.modelState.whenLoaded();
+
+        return core.modelState.models.getModels(VM_PROVIDER);
+      },
+      settings: core.settings,
+      subagents: () => subagentsToGive(subagentFilesOf(core, projects)),
+      memory: createMemoryGiving({ ...core.late, files: core.memoryFiles }),
+    },
     uploads: core.uploads,
     linkPlanning: async (source, key, owner) => {
       const link = core.planningActions.linkAdmittedChat(source, owner);
 
       await core.root.commit((tx) => link(tx, key), context);
     },
+    planningText: async ({ kind, id }, owner) => {
+      const linked = kind === 'todo' ? { todoIds: [id] } : { eventIds: [id] };
+      const resolved = await core.planning.resolveCron(linked, owner, {});
+
+      if (resolved.status === 'skip') throw new RequestError('invalid-request', resolved.reason);
+
+      return linkedSourceNote(resolved.text);
+    },
+    projects: projects.readProjects,
     ports: async () => (await core.readSettings()).managedPortRange,
     usedHere: () => directoriesInUse(core),
+    leaveProjects: (vm) => leaveVm(core.late, vm),
     addWorktree: async (project, input) =>
       addVmWorktree(
         project,
@@ -1278,7 +1333,14 @@ const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts
   const commits = countCommits(harness, () => opened.link?.sharedChanged());
   const views = createConversationViews(core, usage, commits.counts);
 
-  const vmVisors = vmVisorsOf(core, usage.read, commits.settle);
+  const vmVisors = vmVisorsOf({
+    core,
+    projects,
+    usage,
+    changed: commits.settle,
+  });
+
+  opened.vmVisors = vmVisors;
 
   // The link starts with the services that read the dashboard, so it's asked for once it's there.
   const dashboardReader = createDashboardReader(core, projects, commits.counts, vmVisors, () => ({
@@ -1397,11 +1459,14 @@ const closeApplication = async (
   await harness.close(context);
 };
 
-const subagentFilesOf = (core: ApplicationCore, parts: ApplicationParts) =>
+const subagentFilesOf = (
+  core: ApplicationCore,
+  { readProjects }: Pick<ReturnType<typeof projectsOf>, 'readProjects'>,
+) =>
   createSubagentFiles({
     settings: core.readSettings,
     profileAgents: profilePaths(core.config.database).agents,
-    projects: async () => (await parts.projects.readProjects()).map(({ path }) => path),
+    projects: async () => (await readProjects()).map(({ path }) => path),
   });
 
 const councilFilesOf = (core: ApplicationCore, parts: ApplicationParts) =>
@@ -1425,7 +1490,7 @@ const archivedOf = (core: ApplicationCore, parts: ApplicationParts) => (query: A
 const memoryOf = (core: ApplicationCore, parts: ApplicationParts) =>
   createMemoryActions({
     ...core.late,
-    files: core.memory.files,
+    files: core.memoryFiles,
     projects: parts.projects.readProjects,
     review: core.memoryReview,
   });
@@ -1521,14 +1586,12 @@ const createApplicationReads = (
     speech: createSpeechActions(core.speech),
     memory: memoryOf(core, parts),
     instructions: core.instructions,
-    subagentFiles: subagentFilesOf(core, parts),
+    subagentFiles: subagentFilesOf(core, parts.projects),
     councilFiles: councilFilesOf(core, parts),
     panels: createPanels(core.integrations, parts.projects.readProjects, settings),
     deploy: core.integrations.deploy,
     installedTools: core.integrations.installedTools,
-    vms:
-      core.options.vms ??
-      createVms(profilePaths(core.options.config.database).root, parts.vmVisors),
+    vms: core.options.vms ?? createVms(parts.vmVisors),
     code,
     lspSessions: parts.lspSessions,
     copilot: parts.copilot,
@@ -1715,16 +1778,16 @@ const createApplicationActions = (
     chats: {
       remove: core.removeChat,
       removableRuns: createRemovableRuns(core.late),
-      createChat: async (...args: Parameters<typeof startChat>) => {
-        const [input, owner] = args;
-        const vm = await vmFor(core, parts.vmVisors, input);
+      createChat: async (...[input, owner, origin, ...rest]: Parameters<typeof startChat>) => {
+        const vm = await vmFor(parts.vmVisors, input);
 
-        if (!vm) return startChat(...args);
+        if (!vm) return startChat({ ...input, vm }, owner, origin, ...rest);
 
         const agent = input.agent ?? (await core.modelState.initialAgentSettings());
 
-        return parts.vmVisors.start({ ...input, agent, vm }, owner);
+        return parts.vmVisors.start({ ...input, agent, vm }, { owner, origin });
       },
+      forHost: forHostOf(core, startChat),
     },
     vmVisors: parts.vmVisors,
     crons: core.crons,

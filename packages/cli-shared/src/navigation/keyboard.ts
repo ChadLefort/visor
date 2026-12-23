@@ -1,3 +1,3 @@
-const backKeys = new Set(['h', 'q', 'escape']);
+const backKeys = new Set(['h', 'left', 'q', 'escape']);
 
 export const isBackKey = (key: string) => backKeys.has(key);

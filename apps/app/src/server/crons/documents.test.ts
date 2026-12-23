@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 
 import type { CronInput } from '@visor/shared/crons/crons';
 
-import { parseCronEdit, parseCronInput } from './documents';
+import { CronsDoc, parseCronEdit, parseCronInput } from './documents';
 
 const input: CronInput = {
   name: 'Review linked notes',
@@ -45,4 +45,33 @@ test('keeping finished runs is stored only when it is on', () => {
   expect(parseCronInput({ ...input, keepFinishedRuns: false })).not.toHaveProperty(
     'keepFinishedRuns',
   );
+});
+
+test('a cron that ran sandboxed moves to a VM, in a chat of its own, and others stay here', () => {
+  const last = { day: '2026-12-01', chat: 'chat-old' };
+  const claude = { provider: 'claude-code', modelId: 'claude-opus-5-6', thinkingLevel: 'high' };
+  const other = { ...claude, provider: 'openai-codex', modelId: 'gpt-6' };
+
+  const migrated = CronsDoc.definition.migrate?.(
+    {
+      crons: {
+        picked: { ...input, last, sandboxed: true, vm: '/work/mail' },
+        unpicked: { ...input, sandboxed: true },
+        onClaude: { ...input, sandboxed: true, model: claude },
+        onAnother: { ...input, sandboxed: true, model: other },
+        ordinary: { ...input, last, model: other },
+      },
+    },
+    1,
+  );
+
+  const crons: unknown = migrated?.crons;
+
+  expect(crons).toEqual({
+    picked: { ...input, inVm: true },
+    unpicked: { ...input, inVm: true },
+    onClaude: { ...input, inVm: true, model: claude },
+    onAnother: { ...input, inVm: true },
+    ordinary: { ...input, last, model: other },
+  });
 });

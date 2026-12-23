@@ -2,9 +2,8 @@ import { describe, expect, it } from 'bun:test';
 
 import type { ProviderResult, UsageLimit } from '@visor/cli-shared/features/ai-usage/types';
 import { currentColors } from '@visor/cli-shared/theme/colors';
-import { getAiUsageKeyAction } from '@visor/cli-shared/views/ai-usage/ai-usage-keyboard';
+import { usageColumns } from '@visor/cli-shared/views/ai-usage/provider-rows';
 import { getProviderStatusMessage } from '@visor/cli-shared/views/ai-usage/provider-status';
-import { usageColumns } from '@visor/cli-shared/views/ai-usage/ProviderUsage';
 import {
   getVisibleUsageLimits,
   hasHiddenUsageLimits,
@@ -180,10 +179,4 @@ describe('provider status', () => {
   it('says nothing once there are limits to show', () => {
     expect(getProviderStatusMessage(currentColors(), createResult('openai-codex'))).toBeNull();
   });
-});
-
-it('refresh waits while usage is loading, but the other keys still work', () => {
-  expect(getAiUsageKeyAction('r', true)).toBeNull();
-  expect(getAiUsageKeyAction('r', false)).toBe('refresh');
-  expect(getAiUsageKeyAction('m', true)).toBe('toggle-more');
 });

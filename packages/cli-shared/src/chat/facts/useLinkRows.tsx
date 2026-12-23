@@ -1,7 +1,9 @@
 import { checkColor, checkIcon } from '@visor/cli-shared/features/github/status';
 import { useCopy } from '@visor/cli-shared/hooks/useCopy';
+import { useOpenLink } from '@visor/cli-shared/navigation/useOpenLink';
 import { providerColors, useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
+import { useStageColor } from '@visor/cli-shared/theme/stage-color';
 import { PUSH_HOLD } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { CHECK_STATE } from '@visor/shared/ci/checks';
@@ -12,9 +14,8 @@ import type { WorkStage } from '@visor/shared/github/work-stage';
 import { linksOf, ticketPulls } from '@visor/shared/home/dashboard';
 import { statusStage } from '@visor/shared/jira/jira-boards';
 
-import { useOpenLink } from '../backend/useOpenLink';
 import { useJiraBoard } from '../links/useJiraBoard';
-import { useIssues, usePulls, useStageColor } from '../links/useWorkState';
+import { useIssues, usePulls } from '../links/useWorkState';
 import { useChat } from '../screen/store';
 import type { PanelRow } from '../window/PanelList';
 import { Aside, Entry } from './fact-rows';

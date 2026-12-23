@@ -22,6 +22,7 @@ import type { Unavailable } from './availability';
 import { useCatalogModel } from './catalog-model';
 import { ModelPicker } from './ModelPicker';
 import { ModelUnavailable } from './ModelUnavailable';
+import { offeredModels, refusedInVm } from './vm-models';
 import '../assets/model-field.css';
 
 type ModelThinkingProps = {
@@ -105,6 +106,7 @@ type ModelFieldPickerProps = ModelPurpose & {
   hidden?: ModelOption[];
   preferences?: ModelPickerPreferences;
   unavailable?: Unavailable;
+  meanwhile?: string;
   marks?: ReturnType<typeof useModelMarks>;
   onChange: (model: AgentSettings | null) => void;
   disabled: boolean;
@@ -117,6 +119,7 @@ const ModelFieldPicker: FC<ModelFieldPickerProps> = ({
   hidden,
   preferences,
   unavailable,
+  meanwhile,
   marks,
   onChange,
   disabled,
@@ -152,7 +155,7 @@ const ModelFieldPicker: FC<ModelFieldPickerProps> = ({
       <ModelUnavailable
         model={{ ...value, name: selected.name }}
         unavailable={unavailable}
-        meanwhile="Until then, it runs on your default model."
+        meanwhile={meanwhile}
       />
     ) : (
       (value ? chosen : fallback) && <p className="model-field-note">{value ? chosen : fallback}</p>
@@ -163,6 +166,7 @@ const ModelFieldPicker: FC<ModelFieldPickerProps> = ({
 type ModelFieldProps = ModelPurpose & {
   value: AgentSettings | null;
   fast?: boolean;
+  inVm?: boolean;
   onChange: (model: AgentSettings | null) => void;
   onFastChange?: (fast: boolean) => void;
   disabled: boolean;
@@ -171,6 +175,7 @@ type ModelFieldProps = ModelPurpose & {
 export const ModelField: FC<ModelFieldProps> = ({
   value,
   fast,
+  inVm = false,
   onChange,
   onFastChange,
   disabled,
@@ -178,7 +183,7 @@ export const ModelField: FC<ModelFieldProps> = ({
 }) => {
   const { catalog, registered, selected } = useCatalogModel(value ?? undefined);
   const marks = useModelMarks();
-  const unavailable = unavailableModel(value ?? undefined, marks, catalog.data?.runnable);
+  const refused = refusedInVm(value, inVm);
   const levels = registered?.thinkingLevels ?? [];
 
   return (
@@ -186,10 +191,10 @@ export const ModelField: FC<ModelFieldProps> = ({
       <ModelFieldPicker
         value={value}
         selected={selected}
-        models={catalog.data?.models ?? []}
-        hidden={catalog.data?.hidden}
+        {...offeredModels(catalog.data, inVm)}
         preferences={catalog.data?.preferences}
-        unavailable={unavailable}
+        unavailable={refused ?? unavailableModel(value ?? undefined, marks, catalog.data?.runnable)}
+        meanwhile={refused ? undefined : 'Until then, it runs on your default model.'}
         marks={marks}
         onChange={onChange}
         disabled={disabled || catalog.isPending || Boolean(catalog.error)}

@@ -1,50 +1,26 @@
 import { TextAttributes } from '@opentui/core';
 import { useAppConfig } from '@visor/cli-shared/app/context';
 import { usePane } from '@visor/cli-shared/app/pane';
-import { KeyHint } from '@visor/cli-shared/components/KeyHint';
-import { PaneLoader } from '@visor/cli-shared/components/PaneLoader';
-import { Spinner } from '@visor/cli-shared/components/Spinner';
+import { useToast } from '@visor/cli-shared/components/Toast';
 import { getUsageColor } from '@visor/cli-shared/features/ai-usage/formatting';
 import type { ProviderResult, UsageLimit } from '@visor/cli-shared/features/ai-usage/types';
-import { useVimScroll } from '@visor/cli-shared/hooks/useVimScroll';
+import { groupRows } from '@visor/cli-shared/page/groups';
+import { Page } from '@visor/cli-shared/page/Page';
+import { RowList } from '@visor/cli-shared/page/RowList';
+import type { PageRow } from '@visor/cli-shared/page/rows';
+import { Says } from '@visor/cli-shared/page/Says';
+import { TextColumn } from '@visor/cli-shared/page/TextColumn';
 import { useHex } from '@visor/cli-shared/theme/colors';
-import {
-  hasHiddenUsageLimits,
-  resetLabel,
-  usagePeak,
-} from '@visor/cli-shared/views/ai-usage/usage-limits';
-import { useAiUsageKeyboard } from '@visor/cli-shared/views/ai-usage/useAiUsageKeyboard';
 import { limitToWatch } from '@visor/shared/models/provider-usage';
 import { windowLabel } from '@visor/shared/models/usage-labels';
-import { Fragment, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 
+import { providerGroup, readingGroup, usageColumns } from './provider-rows';
 import { providerStyle } from './provider-style';
-import { ProviderReading, ProviderUsage, usageColumns } from './ProviderUsage';
-import { useAiUsageQuery } from './useAiUsageQuery';
+import { hasHiddenUsageLimits, resetLabel, usagePeak } from './usage-limits';
+import { noUsageText, useAiUsageQuery } from './useAiUsageQuery';
 
-type AiUsageProps = {
-  onBack: () => void;
-};
-
-type UsageQuery = ReturnType<typeof useAiUsageQuery>;
-
-const AiUsageLoading = ({ progress }: Pick<UsageQuery, 'progress'>) => {
-  const fetchingProviders = [...progress.entries()]
-    .filter(([, status]) => status === 'fetching')
-    .map(([id]) => id);
-
-  if (fetchingProviders.length === 0) return null;
-
-  return (
-    <PaneLoader label="Reading usage">
-      <box flexDirection="column">
-        {fetchingProviders.map((id) => (
-          <Spinner key={id} label={`Fetching ${id}...`} />
-        ))}
-      </box>
-    </PaneLoader>
-  );
-};
+const EDGES = 3;
 
 const useNow = () => {
   const [now, setNow] = useState(Date.now);
@@ -95,107 +71,80 @@ const LimitToWatch = ({ result, limit, width }: LimitToWatchProps) => {
   );
 };
 
-const ProviderDivider = ({ width }: { width: number }) => {
-  const hex = useHex();
-
-  return (
-    <text flexShrink={0} fg={hex.border} wrapMode="none">
-      {'─'.repeat(Math.max(0, width))}
-    </text>
-  );
-};
-
-type AiUsageResultsProps = Pick<UsageQuery, 'providers' | 'results' | 'progress'> & {
-  showMore: boolean;
-};
-
-const UsageList = ({ providers, results, progress, showMore }: AiUsageResultsProps) => {
-  const hex = useHex();
-
+const useUsageRows = (usage: ReturnType<typeof useAiUsageQuery>, showMore: boolean): PageRow[] => {
+  const { providers, results, progress } = usage;
   const now = useNow();
+  const width = usePane().width - EDGES;
 
   const shown = results
     .filter((result) => result.status !== 'not-configured')
     .toSorted((a, b) => usagePeak(b) - usagePeak(a));
 
   const reading = providers.filter((provider) => !results.some(({ id }) => id === provider.id));
-  const width = usePane().width - 1;
   const columns = usageColumns(shown, width, showMore);
   const watched = limitToWatch(shown, successLimits);
 
-  return (
-    <box flexDirection="column" gap={1}>
-      {watched && <LimitToWatch result={watched.account} limit={watched.limit} width={width} />}
-      <box flexDirection="column" gap={1}>
-        {shown.map((result, index) => (
-          <Fragment key={result.id}>
-            {index > 0 && <ProviderDivider width={width} />}
-            <ProviderUsage
-              result={result}
-              columns={columns}
-              showMore={showMore}
-              refreshing={progress.get(result.id) === 'fetching'}
-              now={now}
-            />
-          </Fragment>
-        ))}
-        {reading.map((provider, index) => (
-          <Fragment key={provider.id}>
-            {shown.length + index > 0 && <ProviderDivider width={width} />}
-            <ProviderReading name={provider.name} columns={columns} />
-          </Fragment>
-        ))}
-      </box>
-      {shown.length + reading.length === 0 && providers.length > 0 && (
-        <text fg={hex.muted}>No provider is signed in.</text>
-      )}
-      {providers.length === 0 && (
-        <text fg={hex.muted}>Every provider is switched off in config.json.</text>
-      )}
-    </box>
-  );
+  if (!shown.length && !reading.length) {
+    return [{ id: 'empty', start: <Says text={noUsageText(usage)} /> }];
+  }
+
+  return [
+    ...(watched
+      ? [
+          {
+            id: 'watch',
+            start: <LimitToWatch result={watched.account} limit={watched.limit} width={width} />,
+          },
+        ]
+      : []),
+    ...groupRows([
+      ...shown.map((result) =>
+        providerGroup(result, {
+          columns,
+          showMore,
+          refreshing: progress.get(result.id) === 'fetching',
+          now,
+        }),
+      ),
+      ...reading.map(readingGroup),
+    ]),
+  ];
 };
 
-const AiUsageResults = (props: AiUsageResultsProps) => {
-  const { scrollboxRef } = useVimScroll();
-
-  return (
-    <box flexDirection="column" gap={1} width="100%" height="100%">
-      <scrollbox ref={scrollboxRef} flexGrow={1} scrollY={true}>
-        <UsageList {...props} />
-      </scrollbox>
-      <KeyHint
-        hints={[
-          { key: 'j/k', label: 'Scroll' },
-          { key: 'r', label: 'Refresh' },
-          ...(hasHiddenUsageLimits(props.results)
-            ? [{ key: 'm', label: props.showMore ? 'Show less' : 'Show more' }]
-            : []),
-          { key: 'h', label: 'Back' },
-        ]}
-      />
-    </box>
-  );
-};
-
-export const AiUsage = ({ onBack }: AiUsageProps) => {
-  const config = useAppConfig();
-
-  const { loading, progress, providers, results, refresh } = useAiUsageQuery(config.ai_usage);
-
+const UsageList = () => {
+  const usage = useAiUsageQuery(useAppConfig().ai_usage);
   const [showMore, setShowMore] = useState(false);
+  const { toast } = useToast();
 
-  useAiUsageKeyboard(loading, onBack, refresh, () => setShowMore((current) => !current));
+  const refresh = () => {
+    if (usage.loading) return;
 
-  // The loader only covers a first read; a refresh keeps what's there and marks who's reading.
-  return results.length === 0 && providers.length > 0 ? (
-    <AiUsageLoading progress={progress} />
-  ) : (
-    <AiUsageResults
-      providers={providers}
-      results={results}
-      progress={progress}
-      showMore={showMore}
+    toast('Refreshing...', 'info');
+    void usage.refresh();
+  };
+
+  const more = {
+    key: 'm',
+    label: showMore ? 'Show less' : 'Show more',
+    run: () => setShowMore(!showMore),
+  };
+
+  return (
+    <RowList
+      name="usage"
+      rows={useUsageRows(usage, showMore)}
+      acts={[
+        { key: 'r', label: 'Refresh', run: refresh },
+        ...(hasHiddenUsageLimits(usage.results) ? [more] : []),
+      ]}
     />
   );
 };
+
+export const AiUsage = ({ onBack }: { onBack: () => void }) => (
+  <Page onBack={onBack}>
+    <TextColumn>
+      <UsageList />
+    </TextColumn>
+  </Page>
+);

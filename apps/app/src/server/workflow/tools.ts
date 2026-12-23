@@ -228,11 +228,6 @@ const workspaceReport = (
 
   return [
     `Worktree ready at ${prepared.workspace} on branch ${prepared.branch}.`,
-    ...(prepared.mode === 'container'
-      ? [
-          'Shell commands run in the dev container. Use relative paths and run git, gh, jira and the managed commands below in separate shell calls on the host, in code mode too.',
-        ]
-      : []),
     ...(prepared.mode === 'vm'
       ? [
           'Shell commands run in a Linux VM that sees the worktree at the same path. Run git, gh, jira and the managed commands below in separate shell calls, which Visor runs on the host, in code mode too.',
@@ -241,15 +236,9 @@ const workspaceReport = (
     ...running,
     `Host CLI path (checkout-built or bundled, not PATH; shown as JSON, not shell syntax): ${JSON.stringify(executable)}`,
     "Manage only this workspace's managed services. Never kill arbitrary ports or touch another workspace's services unless the owner asks you to. Only `prepare_workspace` starts services, so Visor can list them for the owner and open their URLs. Call it again only for that, with every service you need: it can restart the ones that run and change their ports.",
-    ...(prepared.mode === 'container'
-      ? [
-          `Run this executable with \`managed status\` or \`managed stop\` in a shell call of its own, in code mode too, and Visor runs it on the host. JSON stdin: ${JSON.stringify({ workspace: prepared.workspace })}. \`managed restart\` does not support containers; stop, then call \`prepare_workspace\` again.`,
-        ]
-      : [
-          `Use this executable without asking again, with arguments \`managed status\`, \`managed stop\` or \`managed restart\`. JSON stdin: ${JSON.stringify({ workspace: prepared.workspace })}.`,
-          'Restart preserves the managed environment, recorded ports and URLs. Omit `services` to restart all recorded services, or include only the recorded IDs to restart. Restart never starts/restarts unselected dependencies or recreates/restarts the global `visor-managed-proxy`.',
-          MANAGED_RESTART_GUIDANCE,
-        ]),
+    `Use this executable without asking again, with arguments \`managed status\`, \`managed stop\` or \`managed restart\`. JSON stdin: ${JSON.stringify({ workspace: prepared.workspace })}.`,
+    'Restart preserves the managed environment, recorded ports and URLs. Omit `services` to restart all recorded services, or include only the recorded IDs to restart. Restart never starts/restarts unselected dependencies or recreates/restarts the global `visor-managed-proxy`.',
+    MANAGED_RESTART_GUIDANCE,
     ...prepared.notes,
     'Your working directory is now the worktree.',
   ].join('\n');

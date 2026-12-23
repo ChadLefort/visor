@@ -66,6 +66,7 @@ const started = async (body: object, inVm = false) => {
 
           return ticket({ key: 'chat-side', kind: 'chat', summary: input.content });
         },
+        runsIn: async () => ({ vm: null, choices: [] }),
         inVm: async () => inVm,
         snapshot: async (key) => {
           asked.push(key);

@@ -1,6 +1,5 @@
 import { useToast } from '@visor/cli-shared/components/Toast';
-
-import { Picker } from '../pickers/Picker';
+import { Picker } from '@visor/cli-shared/popup/Picker';
 
 type Place = { url: string; name: string; status: string; pickable: boolean };
 

@@ -17,13 +17,6 @@ public enum VmsService {
   public static let list = Query<[Vm]>.get(
     root.appending("list"), "/api/vms", fresh: Contract.shared.queryTiming.servers.fresh)
 
-  public static func create(name: String, network: VmNetwork = .allowlist) -> Mutation<Vm> {
-    Mutation {
-      try await $0.post("/api/vms", ["name": name, "network": network.rawValue], as: Vm.self)
-    }
-    .invalidating(root)
-  }
-
   public static func start(_ folder: String) -> Mutation<Vm> {
     Mutation {
       try await $0.post("/api/vms/\(VmAction.start.rawValue)", ["folder": folder], as: Vm.self)

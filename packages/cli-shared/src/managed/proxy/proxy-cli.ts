@@ -1,3 +1,4 @@
+import { ADDRESSES } from '@visor/cli-shared/app/view';
 import type { CliConfig } from '@visor/cli-shared/cli/config';
 import { fail, succeed } from '@visor/cli-shared/cli/output';
 import type { CommandContext } from '@visor/cli-shared/cli/program';
@@ -43,9 +44,9 @@ const printStatus = async (json: boolean) => {
 export const proxyCommand = <Config extends CliConfig>(context: CommandContext<Config>) =>
   defineCommand({
     meta: {
-      description: 'Open the .localhost proxy view, or start, stop or check the shared proxy',
+      description: 'Open the .localhost addresses, or start, stop or check the shared proxy',
     },
-    run: () => context.openView({ name: 'proxy' }),
+    run: () => context.openView({ name: 'worktrees', at: ADDRESSES }),
     subCommands: {
       status: defineCommand({
         meta: { description: 'Show whether the proxy runs, its dashboard and the hosts it routes' },

@@ -1,11 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
+import { Picker } from '@visor/cli-shared/popup/Picker';
 import { ARCHIVED_MAX } from '@visor/shared/chats/archive';
 
 import { answerQuery } from '../backend/useRead';
-import { Picker } from '../pickers/Picker';
+import { ChatMark } from '../needs/ChatMark';
 import { useChat } from '../screen/store';
-import { ChatMark } from '../sidebar/ChatMark';
 import { archivedAnswer } from './archived';
 
 export const ArchivedChats = () => {

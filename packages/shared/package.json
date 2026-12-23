@@ -337,6 +337,7 @@
     "./vms/runs-in": "./src/vms/runs-in.ts",
     "./vms/ssh-config.node": "./src/vms/ssh-config.node.ts",
     "./vms/vm-holds": "./src/vms/vm-holds.ts",
+    "./vms/vm-models": "./src/vms/vm-models.ts",
     "./vms/vm-protocol": "./src/vms/vm-protocol.ts",
     "./vms/vm-setup": "./src/vms/vm-setup.ts",
     "./wire": "./src/wire.ts",

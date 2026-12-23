@@ -38,7 +38,7 @@ export const NEW_CHAT_ERROR =
 
 export const parseNewChat = (input: unknown) => parseRequest(NewChatSchema, input, NEW_CHAT_ERROR);
 
-const chatTitle = (content: string) => firstLine(content, 80, 'Chat');
+export const chatTitle = (content: string) => firstLine(content, 80, 'Chat');
 
 type ChatActionOptions = {
   engine: () => Engine;
@@ -134,7 +134,7 @@ const placeOf = async (
   };
 };
 
-type StartingChat = NewChatInput & { asides?: string[]; fromOwner?: true };
+export type StartingChat = NewChatInput & { asides?: string[]; fromOwner?: true };
 
 const runsIn = (vm: NewChatInput['vm'], place: Place) => {
   if (vm === undefined) return {};

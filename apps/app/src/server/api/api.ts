@@ -110,7 +110,9 @@ import { createTodoRoutes } from '~/server/todos/route';
 import { createUploadRoutes } from '~/server/uploads/route';
 import { createUsageHistoryRoutes } from '~/server/usage-history/route';
 import { createVaultRoutes } from '~/server/vault/route';
+import { createGuestRoutes } from '~/server/vm-visors/guest-route';
 import { vmChats, vmChatsInBody, vmCode } from '~/server/vm-visors/middleware';
+import { createVmChatRoutes } from '~/server/vm-visors/route';
 import { createVmRoutes } from '~/server/vms/route';
 import { createPaneHostRoutes } from '~/server/window-panes/route';
 import { mermaidScriptResponse } from '~/server/workflow/artifacts';
@@ -211,6 +213,7 @@ const conversationRoutes = (app: Application, events: Events) =>
       '/',
       createChatRoutes({
         createChat: app.chats.createChat,
+        runsIn: app.vmVisors.runsIn.read,
         inVm: app.vmVisors.holds,
         snapshot: app.conversations.snapshot,
         instances: () => mentionInstances(app.link.view()),
@@ -220,6 +223,7 @@ const conversationRoutes = (app: Application, events: Events) =>
       }),
     )
     .route('/', createTicketAdmissionRoutes(app.jira))
+    .route('/', createVmChatRoutes(app.vmVisors))
     .use(`${TICKET}/*`, knownKey, vmChats(app.vmVisors))
     .route('/', createPiForkRoutes(app.piFork))
     .route('/', createTicketCiRoutes(app.ticketCi))
@@ -467,6 +471,9 @@ const createApi = (context: ApiContext) => {
     }),
   );
   api.route('/api', settingsRoutes(app, auth, context.authRoutes));
+
+  if (app.chats.forHost) api.route('/api', createGuestRoutes(app.chats.forHost));
+
   api.route('/api', workRoutes(app, hooks));
   api.route(EDITOR_API_ROOT, codeRoutes(app, hooks));
   api.use(`${GIT_API_ROOT}/*`, vmCode(app.vmVisors));

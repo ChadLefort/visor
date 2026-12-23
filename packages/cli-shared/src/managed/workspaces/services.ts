@@ -16,7 +16,7 @@ import {
   readProcessOwner,
 } from '@visor/cli-shared/process/process-owner';
 import type { ProcessOwner as Owner } from '@visor/cli-shared/process/process-owner';
-import { forwardPorts, vmExec } from '@visor/cli-shared/vms/devvm';
+import { vmExec } from '@visor/cli-shared/vms/devvm';
 import type { ManagedRequest } from '@visor/shared/cli/managed-protocol';
 import { ManagedEndpointSchema } from '@visor/shared/cli/managed-services';
 import type {
@@ -26,8 +26,8 @@ import type {
 import { MANAGED_PORTS } from '@visor/shared/network';
 import { z } from 'zod';
 
-import { runContainer } from '../containers/run';
-import type { ContainerRun } from '../containers/run';
+import { runDocker } from '../docker/run';
+import type { DockerRun } from '../docker/run';
 import { exists, hasPackages } from '../files';
 import { planServices } from '../plan';
 import { localOrigin, ManagedError } from '../provider';
@@ -68,7 +68,7 @@ type ServiceSystem = {
   isPortFree: (port: number) => Promise<boolean>;
   isListening: (port: number) => Promise<boolean>;
   interfaces: typeof networkInterfaces;
-  run: ContainerRun;
+  run: DockerRun;
   proxy: ProxyProbe;
   now: () => number;
   sleep: (ms: number) => Promise<unknown>;
@@ -102,7 +102,7 @@ const localSystem: ServiceSystem = {
   isPortFree,
   isListening,
   interfaces: networkInterfaces,
-  run: runContainer,
+  run: runDocker,
   proxy: traefikProbe,
   now: Date.now,
   sleep,
@@ -201,7 +201,6 @@ export const publish = async (
     origin: serviceOrigin(provider, routing, service, port),
   }));
 
-  await forwardPorts(workspace, ports);
   await ensureProxy(system.run);
   await awaitRoutes(await writeRoutes(routing, services), system.run, system.proxy);
 
@@ -298,6 +297,9 @@ const allocate = async (
 };
 
 const logTail = async (path: string) => (await readFile(path, 'utf8').catch(() => '')).slice(-2000);
+
+export const serviceLog = async (workspace: string, service: string) =>
+  logTail((await workspaceFiles(workspace)).serviceLog(service));
 
 const statusOf = async (system: ServiceSystem, files: WorkspaceFiles) => {
   const state = await readState(files);

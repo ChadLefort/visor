@@ -1,12 +1,12 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
+import { useRun } from '@visor/cli-shared/hooks/useRun';
 import { API_PATHS, apiPath } from '@visor/shared/api/api-paths';
 import { LinkedPlanningSchema } from '@visor/shared/todos/planning';
 
 import { linkEvent } from '../backend/actions';
 import { answersOf } from '../backend/query-keys';
 import { useRead } from '../backend/useRead';
-import { useRun } from '../backend/useRun';
 
 export const usePlanning = (chat: string) =>
   useRead({

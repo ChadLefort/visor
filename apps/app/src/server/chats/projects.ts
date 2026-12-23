@@ -68,7 +68,7 @@ export const projectDirectories = async (harness: Harness, root: Conversation, c
 const worktreeFolderOf = (entry: ProjectEntry | undefined) =>
   entry && !entry.worktreeRefused ? entry.worktreeFolder : undefined;
 
-const checkoutsOf = (path: string, folder: string | undefined) => [
+export const checkoutsOf = (path: string, folder: string | undefined) => [
   ...new Set([path, defaultWorktreeDirectory(path), ...(folder ? [folder] : [])]),
 ];
 
@@ -114,21 +114,29 @@ export const projectVmOf = async (
   repository: string,
 ) => (await storedEntry(harness, root, context, repository))?.vm;
 
-export const projectHolding = (
-  projects: Readonly<Record<string, ProjectEntry>>,
-  places: readonly (string | undefined)[],
+type Places = readonly (string | undefined)[];
+
+export const holderOf = (
+  projects: readonly { path: string; folders: readonly string[] }[],
+  places: Places,
 ) => {
-  const usable = Object.entries(projects).filter(([, entry]) => !entry.refused);
   const named = places.filter((place): place is string => Boolean(place));
-  const exact = named.find((place) => usable.some(([path]) => path === place));
+  const exact = named.find((place) => projects.some(({ path }) => path === place));
 
   if (exact) return exact;
 
-  const holds = ([path, entry]: [string, ProjectEntry], place: string) =>
-    checkoutsOf(path, worktreeFolderOf(entry)).some((checkout) => contains(checkout, place));
-
-  return usable.find((project) => named.some((place) => holds(project, place)))?.[0];
+  return projects.find(({ folders }) =>
+    folders.some((folder) => named.some((place) => contains(folder, place))),
+  )?.path;
 };
+
+export const projectHolding = (projects: Readonly<Record<string, ProjectEntry>>, places: Places) =>
+  holderOf(
+    Object.entries(projects).flatMap(([path, entry]) =>
+      entry.refused ? [] : [{ path, folders: checkoutsOf(path, worktreeFolderOf(entry)) }],
+    ),
+    places,
+  );
 
 // oxlint-disable-next-line visor/comments -- worktrees made before a refusal still exist on disk
 // Every folder a checkout might be in, refused ones too, since worktrees made before the refusal
@@ -356,6 +364,13 @@ const editProject = async (options: ProjectOptions, input: EditProjectDto) => {
     delete project.worktreeRefused;
   }, options.context);
 };
+
+export const leaveVm = (feature: FeatureContext, vm: string) =>
+  feature.root().commit(async (tx) => {
+    const { projects } = await tx.doc(ProjectsDoc, feature.root().id);
+
+    for (const project of Object.values(projects)) if (project.vm === vm) delete project.vm;
+  }, feature.context);
 
 export const checkoutFor = async (feature: FeatureContext, repository: string) =>
   checkoutOf(

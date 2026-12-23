@@ -12,17 +12,21 @@ struct CronRunOptions: View {
     model
 
     Section {
-      Toggle("Run in a VM", isOn: $draft.sandboxed)
+      Toggle("Run in a VM", isOn: Binding(get: { inVm }, set: { draft.inVm = $0 }))
     } footer: {
-      if draft.sandboxed, let vm = draft.vm {
+      if inVm {
         Text(
-          "Its commands run in \((vm as NSString).lastPathComponent) and use only the logins you've given "
-            + "devvm. Without one, pushing, pull requests, SSH and publishing fail.")
-      } else if draft.sandboxed {
-        Text("Pick its VM in Visor on the web. Until then its commands don't run.")
+          draft.project == nil
+            ? "Each run works in a VM that crons without a project share. It has only the logins you've given devvm."
+            : "Each run works in the project's VM, which Visor makes if there isn't one. It has only the logins "
+              + "you've given devvm.")
       }
     }
     .listRowBackground(Palette.panel)
+  }
+
+  private var inVm: Bool {
+    draft.inVm ?? app.dashboard?.projects?.contains { $0.path == draft.project && $0.vm != nil } ?? false
   }
 
   @ViewBuilder

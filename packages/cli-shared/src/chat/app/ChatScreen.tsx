@@ -1,4 +1,6 @@
+import type { Command } from '@visor/cli-shared/navigation/moves';
 import { useHex } from '@visor/cli-shared/theme/colors';
+import { ThemeList } from '@visor/cli-shared/theme/ThemeList';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 
@@ -11,12 +13,10 @@ import { ChatActions } from '../chat-actions/ChatActions';
 import { useArchive } from '../chat-actions/useArchive';
 import { ConversationScreen } from '../conversation/ConversationScreen';
 import { leaderItems } from '../keys/leader';
-import type { Command } from '../keys/moves';
 import { useChatKeys } from '../keys/useChatKeys';
 import { ArchivedChats } from '../palette/ArchivedChats';
 import { LeaderMenu } from '../palette/LeaderMenu';
 import { NeedsPicker, Palette } from '../palette/Palette';
-import { ThemeList } from '../palette/ThemeList';
 import type { ChatLayout } from '../screen/layout';
 import { useChat, useChatStore } from '../screen/store';
 import { useInFront } from '../screen/useInFront';
@@ -75,7 +75,9 @@ const Overlays = ({ groups, commands }: OverlaysProps) => {
 
   return (
     <>
-      {overlay === 'palette' && <Palette groups={groups} commands={commands} />}
+      {(overlay === 'palette' || overlay === 'search') && (
+        <Palette groups={groups} commands={commands} searching={overlay === 'search'} />
+      )}
       {overlay === 'needs-you' && <NeedsPicker groups={groups} />}
       {overlay === 'need-actions' && <NeedActions groups={groups} />}
       {overlay === 'archived' && <ArchivedChats />}

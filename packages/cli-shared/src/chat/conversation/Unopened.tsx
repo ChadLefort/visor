@@ -1,18 +1,17 @@
 import { useMutation } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
+import { Hints } from '@visor/cli-shared/components/Hints';
+import type { Move } from '@visor/cli-shared/navigation/moves';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { apiPath } from '@visor/shared/api/api-paths';
-import { worksInVm } from '@visor/shared/chats/ticket';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { conversationsOf } from '@visor/shared/home/dashboard';
-import { VmResults } from '@visor/shared/vms/vm-protocol';
+import { OkSchema } from '@visor/shared/responses';
 import { VM_SETUP_WORDS } from '@visor/shared/vms/vm-setup';
 
 import type { Connection } from '../backend/live';
 import { useDashboardPart } from '../backend/live';
-import { useVmDoing } from '../facts/vms';
-import { Hints } from '../keys/Hints';
 import { usePaneMoves } from '../keys/keys';
-import type { Move } from '../keys/moves';
 import type { ChatLayout } from '../screen/layout';
 
 type UnopenedProps = {
@@ -22,42 +21,52 @@ type UnopenedProps = {
   reconnect: () => void;
 };
 
-const useStoppedVm = ({ chat, connection, reconnect }: Omit<UnopenedProps, 'layout'>) => {
+const progressOf = ({ starting, vmState }: Pick<Ticket, 'starting' | 'vmState'>) => {
+  if (starting?.error) return undefined;
+
+  if (vmState && vmState !== 'stopped') return VM_SETUP_WORDS[vmState];
+
+  return starting && 'Starting the chat...';
+};
+
+const useChatVm = ({ chat, connection, reconnect }: Omit<UnopenedProps, 'layout'>) => {
   const { chats } = useApp();
 
-  const vm = useDashboardPart((dashboard) => {
-    const ticket = conversationsOf(dashboard).find(({ key }) => key === chat);
-
-    return ticket && worksInVm(ticket) ? ticket.vm : undefined;
-  });
-
-  const doing = useVmDoing(connection.error ? vm : undefined);
+  const ticket = useDashboardPart((dashboard) =>
+    conversationsOf(dashboard).find(({ key }) => key === chat),
+  );
 
   const start = useMutation({
-    mutationFn: (folder: string) =>
-      chats.post(apiPath('vmAction', { action: 'start' }), { folder }, VmResults.start),
-    onSettled: reconnect,
+    mutationFn: () => chats.post(apiPath('startAgain', { key: chat }), {}, OkSchema),
+    onSuccess: reconnect,
   });
 
-  const moves: Move[] =
-    vm && doing === 'stopped' && !start.isPending
-      ? [{ key: 'enter', label: 'Start the VM', run: () => start.mutate(vm) }]
-      : [];
+  const failure = ticket?.starting?.error;
+  const stopped = ticket?.vmState === 'stopped' || connection.vmStopped === true;
+  const move = (label: string): Move => ({ key: 'enter', label, run: () => start.mutate() });
+  const offered = failure ? 'Try again' : stopped && 'Start the VM';
 
-  const step = doing && doing !== 'stopped' ? VM_SETUP_WORDS[doing] : undefined;
-
-  return { moves, status: start.isPending ? 'Starting the VM...' : step, failed: start.error };
+  return {
+    message: ticket?.starting?.message,
+    moves: offered && !start.isPending ? [move(offered)] : [],
+    status: start.isPending ? 'Starting the VM...' : ticket && progressOf(ticket),
+    error: start.error?.message ?? failure ?? connection.error,
+  };
 };
 
 export const Unopened = ({ layout, ...unopened }: UnopenedProps) => {
   const hex = useHex();
-  const { moves, status, failed } = useStoppedVm(unopened);
-  const error = failed?.message ?? unopened.connection.error;
+  const { message, moves, status, error } = useChatVm(unopened);
 
   usePaneMoves('conversation', () => moves);
 
   return (
-    <box flexGrow={1} flexDirection="column" alignItems="center" justifyContent="center">
+    <box flexGrow={1} flexDirection="column" alignItems="center" justifyContent="center" gap={1}>
+      {message && (
+        <text fg={hex.text} wrapMode="word">
+          {message}
+        </text>
+      )}
       <text fg={error && !status ? hex.error : hex.muted} wrapMode="word">
         {status ?? error ?? 'Opening the chat...'}
       </text>

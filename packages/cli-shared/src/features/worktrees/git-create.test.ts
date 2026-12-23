@@ -48,28 +48,21 @@ afterEach(async () => {
   await rm(root, { recursive: true, force: true });
 });
 
-const create = async () => {
-  const phases: string[] = [];
-
-  const result = await executeWorktreeCreate({
+const create = () =>
+  executeWorktreeCreate({
     repo: join(root, 'source'),
     worktreesRoot: root,
     name: 'feature',
     selectedRef: 'main',
     scope: 'local',
-    onPhase: (phase) => phases.push(phase),
     postInstall,
   });
 
-  return { result, phases };
-};
-
 it('copies setup files, installs, and runs the post-install step in the created worktree', async () => {
-  const { result, phases } = await create();
+  const result = await create();
   const target = join(root, 'feature');
 
   expect(result).toEqual({ success: true, targetPath: target, host: 'feature' });
-  expect(phases).toEqual(['validating', 'creating', 'copying', 'installing']);
   expect(copy).toHaveBeenCalledWith(join(root, 'source'), target);
   expect(capture).toHaveBeenLastCalledWith('fixture-install', ['install'], { cwd: target });
   expect(postInstall).toHaveBeenCalledWith(target);
@@ -78,10 +71,9 @@ it('copies setup files, installs, and runs the post-install step in the created 
 it('does not install or run post-install for a worktree without a package manifest', async () => {
   withPackage = false;
 
-  const { result, phases } = await create();
+  const result = await create();
 
   expect(result.success).toBe(true);
-  expect(phases).toEqual(['validating', 'creating', 'copying']);
   expect(capture.mock.calls.every(([command]) => command === 'git')).toBe(true);
   expect(postInstall).not.toHaveBeenCalled();
 });
@@ -97,7 +89,7 @@ it.each(['copy', 'install', 'post-install'])(
       postInstall.mockResolvedValue({ ok: false, error: 'post-install failed' });
     }
 
-    const { result } = await create();
+    const result = await create();
     const target = join(root, 'feature');
     const message = phase === 'install' ? 'fixture-install install failed' : `${phase} failed`;
 

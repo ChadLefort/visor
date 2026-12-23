@@ -11,7 +11,13 @@ public enum StartRuntime: Hashable, Sendable, CaseIterable {
     }
   }
 
-  public var title: String { chosen?.title ?? "Project default" }
-  public var detail: String { chosen?.detail ?? "Where the project's own chats run" }
+  static let projectDefault = "project"
+
+  var id: String { chosen?.rawValue ?? Self.projectDefault }
+
+  private var words: RuntimeWords? { Contract.shared.startRuntimes[id] }
+
+  public var title: String { words?.label ?? id }
+  public var detail: String { words?.description ?? "" }
   public var symbol: String { chosen?.symbol ?? "folder" }
 }

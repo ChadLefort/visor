@@ -1,8 +1,8 @@
+import { withoutHints } from '@visor/cli-shared/navigation/moves';
+import type { PaneMove } from '@visor/cli-shared/navigation/moves';
 import { fileCount, pathsOffers } from '@visor/shared/git/change-offers';
 import { DEFAULT_SCOPE } from '@visor/shared/git/diff-scopes';
 
-import { withoutHints } from '../keys/moves';
-import type { PaneMove } from '../keys/moves';
 import type { ChatState } from '../screen/store';
 import { chosenFile, fileBeside, stageLabel } from './changed-files';
 import type { ChangedFile } from './changed-files';

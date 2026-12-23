@@ -1,40 +1,32 @@
-import type { fetchJobLog } from '@visor/cli-shared/features/github/api';
 import { parseGithubLogLine } from '@visor/cli-shared/features/github/log-parser';
 import type { GithubLogLine } from '@visor/cli-shared/features/github/log-parser';
-import { useMemo } from 'react';
 
 export type VisibleGithubLogLine = GithubLogLine & {
   lineNumber: number;
 };
 
-export const useGithubLogLines = (
-  data: Awaited<ReturnType<typeof fetchJobLog>> | null,
-  filter: string,
-) => {
-  const allLines = useMemo(() => {
-    if (!data?.ok) return [];
+export const githubLogLines = (log: string) =>
+  log.split('\n').flatMap((raw, index): VisibleGithubLogLine[] => {
+    const line = parseGithubLogLine(raw);
 
-    return data.data
-      .split('\n')
-      .map((raw, index) => {
-        const line = parseGithubLogLine(raw);
+    return line ? [{ ...line, lineNumber: index + 1 }] : [];
+  });
 
-        if (!line) return null;
+export const filteredLines = (lines: readonly VisibleGithubLogLine[], filter: string) => {
+  const wanted = filter.toLowerCase();
 
-        return { ...line, lineNumber: index + 1 };
-      })
-      .filter((line): line is VisibleGithubLogLine => line !== null);
-  }, [data]);
+  return lines.filter(({ text }) => text.toLowerCase().includes(wanted));
+};
 
-  const lines = useMemo(() => {
-    if (!filter) return allLines;
+const EXCERPT = 12;
 
-    const lower = filter.toLowerCase();
+const isError = ({ text }: VisibleGithubLogLine) => text.startsWith('ERROR: ');
 
-    return allLines.filter((line) => line.text.toLowerCase().includes(lower));
-  }, [allLines, filter]);
+export const logExcerpt = (lines: readonly VisibleGithubLogLine[]) => {
+  const failed = lines.findLastIndex(isError);
+  const end = failed < 0 ? lines.length : failed + 1;
 
-  return { allLines, lines };
+  return lines.slice(Math.max(0, end - EXCERPT), end);
 };
 
 export const buildGithubLogContentKeys = (lines: VisibleGithubLogLine[]) => {
