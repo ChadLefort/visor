@@ -13,7 +13,6 @@ struct HomeEye: View {
   @Environment(\.appearsActive) private var active
   @Environment(\.windowVisibility) private var window
   @State private var hopped = false
-  @State private var top: CGFloat?
 
   var body: some View {
     Color.clear
@@ -28,18 +27,7 @@ struct HomeEye: View {
         .offset(y: hopped ? -DitherEye.dot * 2 : 0)
       }
       .background {
-        if let top {
-          let reach = size * DotPatch.reach
-
-          DitherDots(
-            shape: .glow(radius: size / 2, top: top + size / 2, words: words), size: CGSize(width: reach, height: reach)
-          )
-        }
-      }
-      .onGeometryChange(for: CGFloat.self) {
-        $0.frame(in: .named(HomeSizes.page)).minY.rounded()
-      } action: {
-        top = $0
+        HomeGlow(eye: size, words: words).mounted(at: .overlays)
       }
       .frame(height: size - lift, alignment: .bottom)
       .onChange(of: perked) { _, perked in
@@ -63,6 +51,23 @@ struct HomeEye: View {
     withAnimation(.spring(response: 0.4, dampingFraction: 0.7)) { hopped = false }
     try? await Task.sleep(for: .milliseconds(800))
     eye.look(0, 0)
+  }
+}
+
+private struct HomeGlow: View {
+  let eye: CGFloat
+  let words: ClosedRange<CGFloat>
+
+  var body: some View {
+    let reach = eye * DotPatch.reach
+
+    GeometryReader { room in
+      DitherDots(
+        shape: .glow(radius: eye / 2, top: room.frame(in: .named(HomeSizes.page)).midY.rounded(), words: words),
+        size: CGSize(width: reach, height: reach)
+      )
+      .position(x: room.size.width / 2, y: room.size.height / 2)
+    }
   }
 }
 
