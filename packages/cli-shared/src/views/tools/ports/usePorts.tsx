@@ -9,15 +9,10 @@ import { resultData } from '@visor/cli-shared/result';
 
 const PORTS_KEY = ['ports'];
 
-const stopping = ({ port, pid, process, checkout }: Port, ports: readonly Port[]) => {
+const alsoUsedBy = ({ port, pid }: Port, ports: readonly Port[]) => {
   const others = ports.filter((other) => other.pid === pid && other.port !== port);
-  const where = checkout ? ` in ${checkout}` : '';
 
-  const also = others.length
-    ? ` It also uses ${others.map((other) => other.port).join(', ')}.`
-    : '';
-
-  return `This stops ${process}${where}, process ${pid}.${also}`;
+  return others.length ? ` It also uses ${others.map((other) => other.port).join(', ')}.` : '';
 };
 
 export const usePorts = () => {
@@ -34,6 +29,8 @@ export const usePorts = () => {
 
   const refresh = () => queries.invalidateQueries({ queryKey: PORTS_KEY });
 
+  const alsoUses = (port: Port) => alsoUsedBy(port, ports ?? []);
+
   const free = async (port: Port) => {
     const freed = await tools.freePort(matchers, port);
 
@@ -47,16 +44,19 @@ export const usePorts = () => {
       toast(`Port ${port.port} is free`);
     });
 
-  const askToStop = (port: Port, title: string) =>
+  const askToStop = (port: Port, title: string) => {
+    const where = port.checkout ? ` in ${port.checkout}` : '';
+
     showPopup(
       <Ask
         title={title}
-        body={stopping(port, ports ?? [])}
+        body={`This stops ${port.process}${where}, process ${port.pid}.${alsoUses(port)}`}
         yes="Stop it"
         danger
         onYes={() => stop(port)}
       />,
     );
+  };
 
-  return { ports, error, refresh, free, stop, askToStop };
+  return { ports, error, refresh, alsoUses, free, stop, askToStop };
 };

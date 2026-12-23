@@ -9,7 +9,7 @@ import { icons } from '@visor/cli-shared/theme/icons';
 import { scrollbar } from '@visor/cli-shared/theme/scrollbar';
 import { useHover } from '@visor/cli-shared/theme/useHover';
 import type { ReactNode } from 'react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { usePopupHost, usePopupKeys } from './host';
 import { matching } from './matching';
@@ -184,8 +184,14 @@ const usePicker = (props: PickerProps) => {
 
     setChosen(next.id);
     onReach?.(next);
-    box.current?.scrollChildIntoView(rowId(next));
   };
+
+  const lit = shown[at];
+  const litId = lit && rowId(lit);
+
+  useEffect(() => {
+    if (litId) box.current?.scrollChildIntoView(litId);
+  }, [litId]);
 
   const leave = onLeave ?? close;
 
