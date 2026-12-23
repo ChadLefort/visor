@@ -3,6 +3,7 @@ import SwiftUI
 #if os(macOS)
   final class EyePointer: NSResponder {
     private weak var eye: NSView?
+    private weak var page: NSView?
     private let moved: () -> Void
     private var area: NSTrackingArea?
 
@@ -13,7 +14,8 @@ import SwiftUI
 
       let area = NSTrackingArea(rect: .zero, options: [.mouseMoved, .activeAlways, .inVisibleRect], owner: self)
 
-      eye.window?.contentView?.addTrackingArea(area)
+      page = eye.window?.contentView
+      page?.addTrackingArea(area)
       self.area = area
     }
 
@@ -24,7 +26,7 @@ import SwiftUI
 
     override func mouseMoved(with event: NSEvent) { moved() }
 
-    func stop() { area.map { eye?.window?.contentView?.removeTrackingArea($0) } }
+    func stop() { area.map { page?.removeTrackingArea($0) } }
   }
 #else
   final class EyePointer: UIGestureRecognizer {
