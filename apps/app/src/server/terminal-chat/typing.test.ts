@@ -9,9 +9,17 @@ const SPACE: TerminalChatKeyStep = { kind: 'key', key: 'space' };
 const paste = (text: string): TerminalChatKeyStep => ({ kind: 'paste', text });
 const instantly = async () => {};
 
-const inputBox = ({ drawnAfter = 0, pasteLag = 0, dropsReturns = 0, emptyShows = '' } = {}) => {
+const inputBox = ({
+  holds = '',
+  drawnAfter = 0,
+  pasteLag = 0,
+  returnLag = 0,
+  dropsReturns = 0,
+  emptyShows = '',
+} = {}) => {
   const typed: { data: string; box: string }[] = [];
-  let box = '';
+  let box = holds;
+  let emptied: { reads: number } | undefined;
   let reads = 0;
   let dropped = 0;
   let pending: { text: string; reads: number } | undefined;
@@ -24,6 +32,11 @@ const inputBox = ({ drawnAfter = 0, pasteLag = 0, dropsReturns = 0, emptyShows =
     if (pending && (pending.reads -= 1) < 0) {
       box += pending.text;
       pending = undefined;
+    }
+
+    if (emptied && (emptied.reads -= 1) < 0) {
+      box = '';
+      emptied = undefined;
     }
 
     return box || emptyShows;
@@ -39,7 +52,7 @@ const inputBox = ({ drawnAfter = 0, pasteLag = 0, dropsReturns = 0, emptyShows =
     } else if (!pending && dropped < dropsReturns) {
       dropped += 1;
     } else if (!pending) {
-      box = '';
+      emptied ??= { reads: returnLag };
     }
   };
 
@@ -78,6 +91,34 @@ test('counts Return as taken when the emptied box shows a hint instead', async (
   await typeSteps({ ...agent, pause: instantly }, [paste('hi'), ENTER]);
 
   expect(agent.typed.map(({ data }) => data)).toEqual(['\u001b[200~hi\u001b[201~', '\r']);
+});
+
+test('waits for an agent that takes seconds to redraw, whose message would arrive all the same', async () => {
+  const slowPaste = inputBox({ pasteLag: 100 });
+  const slowReturn = inputBox({ returnLag: 120 });
+
+  await typeSteps({ ...slowPaste, pause: instantly }, [paste('hi'), ENTER]);
+  await typeSteps({ ...slowReturn, pause: instantly }, [paste('hi'), ENTER]);
+
+  expect(await slowPaste.draft()).toBe('');
+  expect(await slowReturn.draft()).toBe('');
+});
+
+test("counts Return as taken once the agent's log has the message, before its screen shows it", async () => {
+  const agent = inputBox({ returnLag: 9999 });
+  const taken = () => agent.typed.some(({ data }) => data === '\r');
+
+  await typeSteps({ ...agent, taken, pause: instantly }, [paste('hi'), ENTER]);
+
+  expect(agent.typed.map(({ data }) => data)).toEqual(['\u001b[200~hi\u001b[201~', '\r']);
+});
+
+test('only presses Return for a message an earlier try left in the input box', async () => {
+  const agent = inputBox({ holds: 'check the build and deploy' });
+
+  await typeSteps({ ...agent, pause: instantly }, [paste('check the build\nand deploy'), ENTER]);
+
+  expect(agent.typed.map(({ data }) => data)).toEqual(['\r']);
 });
 
 test("fails when the agent never takes the message, so it isn't shown as queued", async () => {

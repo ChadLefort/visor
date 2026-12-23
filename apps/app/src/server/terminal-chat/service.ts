@@ -1020,7 +1020,7 @@ const typeIntoPane =
       try {
         const input = message ? await inputOf(target) : {};
 
-        await typeSteps({ write: target.write, ...input, pause }, steps);
+        await typeSteps({ write: target.write, ...input, taken: sending?.taken, pause }, steps);
         sending?.typed();
 
         if (!message) await confirmCommand(target, steps, pause);
