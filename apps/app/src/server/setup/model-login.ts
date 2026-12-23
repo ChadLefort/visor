@@ -33,10 +33,10 @@ const logger = getLogger(['visor', 'setup', 'model-login']);
 
 // The model new tasks start on, for providers whose first listed model isn't the one to use.
 const DEFAULT_MODELS: Record<string, string> = {
-  anthropic: 'claude-opus-5-5',
-  openai: 'gpt-6.1-sol',
-  'openai-codex': 'gpt-6.1-sol',
-  'github-copilot': 'gpt-6.1-sol',
+  anthropic: 'claude-opus-5-6',
+  openai: 'gpt-6.2-sol',
+  'openai-codex': 'gpt-6.2-sol',
+  'github-copilot': 'gpt-6.2-sol',
 };
 
 // Pi calls a provider whose key or sign-in lives elsewhere ambient-only, and gives it no login. Visor
