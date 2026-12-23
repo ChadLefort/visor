@@ -25,9 +25,8 @@ struct MarkdownInPlaceEditor<Preview: View>: View {
 
         Button("Cancel", action: close).buttonStyle(BoardButtonStyle())
 
-        Button(saving ? "Saving…" : saveTitle, action: send)
+        SaveButton(saving ? "Saving…" : saveTitle, action: send)
           .buttonStyle(BoardButtonStyle(prominent: true))
-          .keyboardShortcut(.return, modifiers: .command)
           .disabled(text == saved || !allowsEmpty && blank)
       }
     }

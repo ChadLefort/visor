@@ -104,6 +104,17 @@
       return sample
     }
 
+    func maximizeWhileTyping() async throws -> BenchSample {
+      let field = try composer()
+      let sample = try await paneMotion("maximize-restore")
+
+      guard window.firstResponder === field else {
+        throw BenchFailure("Maximizing took the keys from the message box.")
+      }
+
+      return sample
+    }
+
     /// Fills the second tab with Jira beside GitHub once, then switches to it and back.
     func switchBusyTabs() async throws -> BenchSample {
       if store.workspaces.count >= 2, store.workspaces[1].panes.count < 2 {

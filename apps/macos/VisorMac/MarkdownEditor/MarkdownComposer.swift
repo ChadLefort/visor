@@ -21,9 +21,8 @@ struct MarkdownComposer<Preview: View>: View {
       HStack {
         Spacer()
 
-        Button(sendTitle, action: send)
+        SaveButton(sendTitle, action: send)
           .buttonStyle(BoardButtonStyle(prominent: true))
-          .keyboardShortcut(.return, modifiers: .command)
           .disabled(busy || !sendsEmpty && text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
       }
     }

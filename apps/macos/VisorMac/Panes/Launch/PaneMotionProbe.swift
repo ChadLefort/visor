@@ -82,9 +82,9 @@
     private func driveMaximizeRestore() async {
       let store = PaneStore.shared
 
-      store.toggleMaximized(keys: false)
+      store.toggleMaximized()
       try? await Task.sleep(for: .milliseconds(420))
-      store.toggleMaximized(keys: false)
+      store.toggleMaximized()
       try? await Task.sleep(for: .milliseconds(420))
     }
 
