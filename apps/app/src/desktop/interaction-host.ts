@@ -394,12 +394,13 @@ const handleInteraction = (
       applyLook(adapter, deliverLook, payload);
 
       return;
-    case 'launch-colors':
-      if (z.validate(LaunchColorsSchema, payload)) {
-        adapter.setLaunchColors({ background: payload.background, accent: payload.accent });
-      }
+    case 'launch-colors': {
+      const { data: colors } = LaunchColorsSchema.safeParse(payload);
+
+      if (colors) adapter.setLaunchColors(colors);
 
       return;
+    }
     case 'restart':
       adapter.restartBackend(payload === 'now');
 

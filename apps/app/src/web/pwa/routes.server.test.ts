@@ -108,18 +108,24 @@ const iconAndSplashTests = () => {
     expect(pwaResponse(request('/pwa/splash-100x100.png'), origin)).toBeUndefined();
   });
 
-  it('draws the launch image as the bare panel, for the intro to build the mascot on', async () => {
+  it('draws the launch image as the eye alone in the middle, where the intro has it', async () => {
     // oxlint-disable-next-line visor/comments -- the iPhone 17's screen
     // The iPhone 17: 402 by 874 points at three pixels to a point.
     const at = pixels(await png('/pwa/splash-1206x2622.png'));
 
     for (const [x, y] of [
       [0, 0],
-      [603, 1311],
+      [603 - 181, 1311],
+      [603, 1311 + 181],
       [1205, 2621],
     ] as const) {
       expect(at(x, y)).toBe(LAUNCH_BACKGROUND);
     }
+
+    const middle = Array.from({ length: 360 }, (_, x) => at(603 - 180 + x, 1311));
+
+    expect(middle).toContain(ONE_DARK.accent);
+    expect(middle).toContain(ONE_DARK.text);
   });
 
   it('gives notifications the app icon', async () => {

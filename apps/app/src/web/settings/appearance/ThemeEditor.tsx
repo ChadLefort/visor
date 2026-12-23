@@ -126,7 +126,7 @@ export const ThemeEditor: FC<ThemeEditorProps> = ({
   onCancel,
 }) => {
   useEffect(() => {
-    drawTheme(draft, true);
+    drawTheme(draft);
   }, [draft]);
 
   const setColor = (key: PaletteKey) => (value: string) =>

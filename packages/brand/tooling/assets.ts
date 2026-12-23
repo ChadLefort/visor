@@ -1,5 +1,7 @@
 import { BUILT_IN_THEMES, readablePalette } from '@visor/shared/appearance/themes';
 
+import { dotPaths } from '../src/dither/dot-paths';
+import { looseAt } from '../src/dither/glow';
 import { mascotIconPng } from '../src/image.node';
 import { mascotIconSvg, mascotSvg } from '../src/svg';
 import { APP_STORE_HEADER, appStoreHeaderHtml } from '../src/templates/app-store-header';
@@ -20,7 +22,16 @@ export type Asset =
 
 const HOME_ASSISTANT = 'apps/home-assistant/custom_components/visor/brand';
 
+const LOOSE = { columns: 854, rows: 480 };
+
+const looseDots = () => {
+  const paths = dotPaths({ ...LOOSE, at: looseAt });
+
+  return `${JSON.stringify({ ...LOOSE, paths }, undefined, 2)}\n`;
+};
+
 export const ASSETS: Asset[] = [
+  { path: 'packages/brand/src/dither/loose-dots.json', contents: looseDots },
   {
     path: 'packages/brand/media/app-store-header.png',
     shot: () => ({
