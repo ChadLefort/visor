@@ -1,4 +1,4 @@
-import { dirname, join, resolve } from 'node:path';
+import { resolve } from 'node:path';
 
 import { DESKTOP_RUNTIME } from '@visor/shared/build/desktop-runtime';
 
@@ -104,10 +104,10 @@ const startApplication = async (
 
   if (!setup.backend) await checkRuntime();
 
-  const backendBinary = join(dirname(process.execPath), DESKTOP_RUNTIME.helpers.backend);
+  const program = resolve(resourcesPath, DESKTOP_RUNTIME.daemonProgram);
 
-  const daemonPath = (await Bun.file(backendBinary).exists())
-    ? backendBinary
+  const daemonPath = (await Bun.file(program).exists())
+    ? program
     : resolve(resourcesPath, DESKTOP_RUNTIME.daemon);
 
   const application = await startDesktopClient(

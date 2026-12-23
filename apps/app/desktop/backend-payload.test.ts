@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { chmod, copyFile, lstat, mkdir, readdir, symlink, writeFile } from 'node:fs/promises';
+import { chmod, copyFile, lstat, mkdir, readdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 
 import { DESKTOP_RUNTIME } from '@visor/shared/build/desktop-runtime';
@@ -39,18 +39,26 @@ test('the payload has what the backend, its launcher and login item need, where 
 
   await extractBackendPayload(await stagedMacApp(root), contents);
 
-  const backend = join(contents, 'MacOS', DESKTOP_RUNTIME.helpers.backend);
+  const bun = join(contents, 'MacOS/bun');
   const resources = join(contents, 'Resources/app');
 
   for (const program of BACKEND_PAYLOAD.programs) {
     expect((await lstat(join(contents, 'MacOS', program))).mode & 0o111).not.toBe(0);
   }
 
-  expect(daemonLaunch(['bun', backend, '--root', '/profile'], backend, 'darwin')).toEqual({
-    executable: backend,
+  const launch = daemonLaunch(
+    ['bun', '/$bunfs/root/backend.js', '--root', '/profile'],
+    bun,
+    'darwin',
+  );
+
+  expect(launch).toEqual({
+    executable: bun,
+    daemon: join(resources, DESKTOP_RUNTIME.daemonProgram),
     root: '/profile',
     resources: expect.any(String),
   });
+  expect(await Bun.file(launch!.daemon).exists()).toBe(true);
   expect(appBundle(resources)).toEqual({
     tools: join(resources, DESKTOP_RUNTIME.tools),
     skills: join(resources, DESKTOP_RUNTIME.skills),
@@ -85,6 +93,19 @@ test('the payload carries nothing of Electrobun', async () => {
   for (const path of Object.keys(ELECTROBUN_ONLY)) {
     expect(files).not.toContain(relative('Contents', path));
   }
+});
+
+test('a payload without the backend is refused', async () => {
+  const root = await temporary();
+  const payload = join(root, 'payload');
+
+  await mkdir(payload);
+  await extractBackendPayload(await stagedMacApp(root), payload);
+  await rm(join(payload, 'Resources/app', DESKTOP_RUNTIME.daemonProgram));
+
+  await expect(installBackendPayload(payload, await builtNativeApp(root))).rejects.toThrow(
+    'missing the backend',
+  );
 });
 
 test('the payload refuses a Bun its build did not record, and a directory in use', async () => {
@@ -163,7 +184,6 @@ macTest(
     const staged = await stagedMacApp(root, {
       'Contents/MacOS/bun': await Bun.file(process.execPath).bytes(),
       'Contents/MacOS/launcher': await Bun.file(native.executable).bytes(),
-      'Contents/MacOS/visor-backend': await Bun.file(native.executable).bytes(),
       'Contents/MacOS/Visor': await Bun.file(native.executable).bytes(),
     });
 

@@ -348,11 +348,10 @@ for (const directory of [serverOutput, serverScan]) {
   }
 }
 
-await mkdir(join(project, STAGED.runtime), { recursive: true });
 await compileBackendAot({
   daemonSource: join(project, 'src/server/local-backend/daemon.ts'),
   serverEntry: join(ssrOutput, 'server.js'),
-  outfile: join(project, STAGED.runtime, DESKTOP_RUNTIME.helpers.backend),
+  outfile: join(output, DESKTOP_RUNTIME.daemonProgram),
   workers: BACKEND_AOT_WORKERS.map((worker) => join(project, worker)),
 });
 
@@ -360,6 +359,7 @@ await rm(ssrOutput, { recursive: true, force: true });
 await rm(serverScan, { recursive: true, force: true });
 
 await Bun.write(join(project, STAGED.packageJson), '{"private":true,"type":"module"}\n');
+await mkdir(join(project, STAGED.runtime), { recursive: true });
 await writeFile(join(project, STAGED.runtime, 'bun'), runtimeBytes, { mode: 0o755 });
 await recordRuntime(join(project, STAGED.runtime), runtime);
 await (mac ? createDesktopIcon(project) : createLinuxIcon(project));
@@ -409,7 +409,7 @@ if (!files.some((file) => /client\/assets\/worker-[^/]+\.js$/.test(file.path))) 
 }
 
 if (!files.some((file) => file.path === layout.backend)) {
-  throw new Error('Production backend binary missing.');
+  throw new Error('Production backend missing.');
 }
 
 if (!files.some((file) => file.path.endsWith('pi-images/node-worker.js'))) {

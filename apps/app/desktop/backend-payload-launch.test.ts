@@ -1,6 +1,6 @@
 import { expect } from 'bun:test';
 import { mkdir, mkdtemp, realpath, rename, rm } from 'node:fs/promises';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 import { DESKTOP_RUNTIME } from '@visor/shared/build/desktop-runtime';
 import { eventually } from '@visor/testing/eventually.fixture';
@@ -51,10 +51,18 @@ export default {
 `;
 
 // oxlint-disable-next-line visor/comments -- compiling the backend ahead of time takes minutes
-// Stands in for the compiled backend: the same daemon, run by Bun.
-const BACKEND_SCRIPT = `#!/bin/sh
-here="$(dirname "$0")"
-exec "$here/bun" --no-env-file "$here/../Resources/app/server/shared-backend.js" "$@"
+// Stands in for the compiled backend: a program that becomes the same daemon, run by Bun.
+const BACKEND_PROGRAM = `import { join } from 'node:path';
+
+const args = process.argv.slice(2);
+const resources = args[args.indexOf('--resources') + 1];
+const bun = join(resources, '../../MacOS/bun');
+
+process.execve!(
+  bun,
+  [bun, '--no-env-file', join(resources, 'server/shared-backend.js'), ...args],
+  process.env,
+);
 `;
 
 const stageBackend = async (app: string) => {
@@ -74,6 +82,22 @@ const stageBackend = async (app: string) => {
   await rename(join(server, 'daemon.js'), join(server, 'shared-backend.js'));
   await Bun.write(join(server, 'server.js'), SERVER_ENTRY);
   await compileLauncher(join(import.meta.dir, 'launcher.c'), join(app, 'Contents/MacOS/launcher'));
+
+  const program = join(dirname(app), 'backend.ts');
+
+  await Bun.write(program, BACKEND_PROGRAM);
+
+  const compiled = await Bun.build({
+    entrypoints: [program],
+    target: 'bun',
+    compile: {
+      outfile: join(app, 'Contents/Resources/app', DESKTOP_RUNTIME.daemonProgram),
+      aot: true,
+      runtime: false,
+    },
+  });
+
+  if (!compiled.success) throw new Error('The fixture backend did not compile.');
 };
 
 const nativeApp = async (root: string) => {
@@ -84,7 +108,6 @@ const nativeApp = async (root: string) => {
 
   const app = await stagedMacApp(staged, {
     'Contents/MacOS/bun': await Bun.file(process.execPath).bytes(),
-    'Contents/MacOS/visor-backend': BACKEND_SCRIPT,
   });
 
   await stageBackend(app);
@@ -119,7 +142,7 @@ const keptBackend = (contents: string, profile: string, env: Record<string, stri
     {
       root: profile,
       resourcesPath: resources,
-      daemonPath: join(contents, 'MacOS', DESKTOP_RUNTIME.helpers.backend),
+      daemonPath: join(resources, DESKTOP_RUNTIME.daemonProgram),
     },
     {
       spawn: async (options) =>
@@ -193,7 +216,9 @@ macTest(
       // Started here, so it runs in the temporary HOME.
       backend = Bun.spawn(
         [
-          join(contents, 'MacOS', DESKTOP_RUNTIME.helpers.backend),
+          join(contents, 'MacOS/bun'),
+          '--aot-program-file',
+          join(resources, DESKTOP_RUNTIME.daemonProgram),
           DESKTOP_RUNTIME.ownerEnvironmentReady,
           '--root',
           profile,
