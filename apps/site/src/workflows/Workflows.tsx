@@ -98,7 +98,6 @@ export const Workflows = () => {
     <Section
       ref={ref}
       id="workflows"
-      field="dusk"
       name="workflows"
       words="work the way you want. three stages for a small fix, eight for a real one, or your own, with what the agent is told and what checks it."
     >

@@ -1,13 +1,9 @@
 .part {
   position: relative;
   overflow-x: clip;
-  padding: 92px max(var(--space-8), calc((100vw - 1240px) / 2));
+  padding: 132px max(var(--space-8), calc((100vw - 1240px) / 2));
 
   --hot: var(--accent);
-}
-
-.part:has(> .glow) {
-  padding-block: 132px;
 }
 
 #workflows {
@@ -70,8 +66,7 @@
 }
 
 @media (max-width: 960px) {
-  .part,
-  .part:has(> .glow) {
+  .part {
     padding-block: 84px;
   }
 
