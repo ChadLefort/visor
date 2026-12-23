@@ -56,6 +56,7 @@ final class PaneCanvasView: NSView {
   var link: CADisplayLink?
   var dragLink: CADisplayLink?
   var liveDrag: PaneLiveDividerDrag?
+  var reflowTask: Task<Void, Never>?
   private var monitor: Any?
   private var wantsKeys: PaneID?
   private var laid = CGSize.zero
@@ -84,6 +85,7 @@ final class PaneCanvasView: NSView {
 
   isolated deinit {
     PaneDividerOverlay.shared.onMarkChange = nil
+    reflowTask?.cancel()
     dragLink?.invalidate()
     link?.invalidate()
 

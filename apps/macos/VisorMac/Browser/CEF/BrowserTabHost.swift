@@ -39,6 +39,21 @@ final class BrowserPageHosts {
     settle()
   }
 
+  fileprivate func settle() {
+    defer { for held in hosts { held.host?.place.follow() } }
+
+    guard let host = hosts.last(where: { $0.host?.showing == true })?.host, page.superview !== host else { return }
+
+    page.removeFromSuperview()
+    page.frame = host.bounds
+    host.addSubview(page)
+
+    if let act = waiting {
+      waiting = nil
+      act(page.window)
+    }
+  }
+
   // oxlint-disable-next-line visor/comments -- Chromium lays a page out in another process, and sizes sent faster than it draws pile up
   /// Gives the page the size of its host. While a divider is dragged the next size waits until the page has drawn
   /// the last one.
@@ -55,21 +70,6 @@ final class BrowserPageHosts {
       await draws()
       self?.drawing = false
       self?.fit()
-    }
-  }
-
-  fileprivate func settle() {
-    defer { for held in hosts { held.host?.place.follow() } }
-
-    guard let host = hosts.last(where: { $0.host?.showing == true })?.host, page.superview !== host else { return }
-
-    page.removeFromSuperview()
-    page.frame = host.bounds
-    host.addSubview(page)
-
-    if let act = waiting {
-      waiting = nil
-      act(page.window)
     }
   }
 

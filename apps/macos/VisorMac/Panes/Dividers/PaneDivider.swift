@@ -1,14 +1,17 @@
 import AppKit
+import Observation
 import QuartzCore
 import SwiftUI
 import VisorKit
 
+@Observable
 final class PaneDividerOverlay {
   static let shared = PaneDividerOverlay()
 
-  private(set) var mark: PaneDividerMark?
-  var onMarkChange: ((PaneDividerMark?) -> Void)?
-  private var flashTask: Task<Void, Never>?
+  @ObservationIgnored private(set) var mark: PaneDividerMark?
+  @ObservationIgnored var onMarkChange: ((PaneDividerMark?) -> Void)?
+  private(set) var resizeRevision = 0
+  @ObservationIgnored private var flashTask: Task<Void, Never>?
 
   func set(_ next: PaneDividerMark?) {
     guard mark != next else { return }
@@ -31,6 +34,8 @@ final class PaneDividerOverlay {
     flashTask?.cancel()
     flashTask = nil
   }
+
+  func didEndResize() { resizeRevision += 1 }
 }
 
 final class PaneDividerView: NSView {
