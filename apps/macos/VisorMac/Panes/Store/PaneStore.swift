@@ -284,6 +284,10 @@ final class PaneStore {
     if !floats(pane) { focus(pane) }
   }
 
+  func take(_ model: PaneModel, _ choice: () -> Void) {
+    model.take(choice, calling: PaneModel.Held(face: app.face(of: model), tab: automaticName(of: model)))
+  }
+
   func arrive(_ pane: PaneID) {
     guard let model = models[pane], model.arriving else { return }
 

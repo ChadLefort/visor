@@ -32,6 +32,11 @@ final class PaneModel: Identifiable {
     var before: PaneWorkspace?
   }
 
+  struct Held {
+    let face: PaneFace
+    let tab: String
+  }
+
   let id: PaneID
   let navigation: Navigation
   let history: History
@@ -40,6 +45,7 @@ final class PaneModel: Identifiable {
   var choosing = false
   var replacing = false
   private(set) var arriving = false
+  private(set) var held: Held?
   private var landed: History.Spot?
   var gone: String?
   var composing: NewChatRequest?
@@ -270,10 +276,12 @@ final class PaneModel: Identifiable {
   // oxlint-disable-next-line visor/comments -- Observation tells of a navigation change only in a later pass, after SwiftUI has drawn
   /// Runs a choice from the picker and turns to the page it went to in the same pass, so what the pane held before is
   /// never drawn again.
-  func take(_ choice: () -> Void) {
+  func take(_ choice: () -> Void, calling name: Held) {
     let before = Shown(navigation)
 
     choice()
+
+    defer { held = arriving ? name : nil }
 
     guard Shown(navigation) != before else { return }
 
@@ -293,6 +301,7 @@ final class PaneModel: Identifiable {
 
   func settle() {
     arriving = false
+    held = nil
     origin = nil
     choosing = false
     replacing = false

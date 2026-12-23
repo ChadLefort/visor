@@ -136,7 +136,9 @@ extension PaneStore {
     (tab.maximized ?? tab.panes.first).flatMap { models[$0] }.map(automaticName) ?? "New tab"
   }
 
-  private func automaticName(of model: PaneModel) -> String {
+  func automaticName(of model: PaneModel) -> String {
+    if let held = model.held { return held.tab }
+
     let face = app.face(of: model)
 
     switch model.showing {

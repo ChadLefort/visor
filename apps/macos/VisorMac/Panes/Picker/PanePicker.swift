@@ -394,7 +394,7 @@ private struct PanePickerChoices: View {
 
   private func openRexWindow(machine: String?, session: String, window: String) {
     store.focus(model.id, keys: false)
-    model.show(RexWindowPaneModel(machine: machine, session: session, window: window))
+    store.take(model) { model.show(RexWindowPaneModel(machine: machine, session: session, window: window)) }
   }
 
   private func open(_ entry: PanePickerEntry, staying: Bool = false) {
@@ -403,7 +403,7 @@ private struct PanePickerChoices: View {
     let origin = model.origin?.pane
 
     store.focus(model.id, keys: false)
-    model.take(entry.open)
+    store.take(model, entry.open)
 
     if model.arriving, !staying { return }
 
