@@ -29,7 +29,7 @@ export const openVmVisor = async (folder: string) => {
   });
 
   const state = { running: true, gone: false, broken: '', opened: 0, opening: 0 };
-  const gate: { held?: Promise<void> } = {};
+  const gate: { held?: Promise<void>; answered?: (text: string) => Promise<void> | void } = {};
   const sent: { path: string; text: string }[] = [];
   const watchers = new Set<() => void>();
   let leave = () => {};
@@ -48,6 +48,8 @@ export const openVmVisor = async (folder: string) => {
       ...init,
       ...(body ? { body, duplex: 'half' } : {}),
     });
+
+    await gate.answered?.(typeof text === 'string' ? text : '');
 
     const type = response.headers.get('content-type') ?? '';
 
@@ -120,6 +122,12 @@ export const openVmVisor = async (folder: string) => {
     for (const changed of watchers) changed();
   };
 
+  const start = () => {
+    state.running = true;
+
+    for (const changed of watchers) changed();
+  };
+
   return {
     app: opened.app,
     folder,
@@ -127,6 +135,7 @@ export const openVmVisor = async (folder: string) => {
     outside,
     state,
     gate,
+    start,
     stop,
     remove: () => {
       state.gone = true;

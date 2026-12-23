@@ -8,6 +8,7 @@ import { eventually } from '@visor/testing/eventually.fixture';
 import { Hono } from 'hono';
 
 import type { ApiEnv } from '~/lib/http/middleware.server';
+import type { LinkedRunBundleRequest } from '~/server/orchestration/linked-runs';
 import type { FetchBundle } from '~/server/orchestration/run-bundle';
 import type { Guest } from '~/server/vm-visors/guest';
 import { createGuestRoutes } from '~/server/vm-visors/guest-route';
@@ -15,7 +16,8 @@ import type { ForHost } from '~/server/vm-visors/guest-route';
 
 import { createAskAnswers } from './answer-asks';
 import { createAsks } from './asks';
-import type { Passed, PassedStore } from './passed';
+import { carriedAs } from './carried';
+import type { Passed, PassedRun, PassedStore } from './passed';
 import { standInFor } from './stand-in';
 
 const VM = '/work/shop';
@@ -41,6 +43,26 @@ const passedExec = (exec: string): Passed => ({
   caller: TOWER,
   at: Date.now(),
   state: 'sent',
+  messages: [],
+});
+
+const passedMove = (run: string, state: Passed['state'] = 'sent'): PassedRun => ({
+  kind: 'run',
+  request: {
+    action: 'start',
+    origin: 'PROJ-1',
+    run,
+    summary: 'Split it',
+    path: '/',
+    title: 'API part',
+    brief: 'Change the API.',
+    repository: REPOSITORY,
+    carry: { branch: `PROJ-1-${run}`, from: 'line-1' },
+  },
+  vm: VM,
+  caller: TOWER,
+  at: Date.now(),
+  state,
   messages: [],
 });
 
@@ -245,4 +267,38 @@ test('an ask nobody answers ends, so the work can try again', async () => {
   const { wants } = await world(sending('files'), 5);
 
   expect(await wants('one')).toContain('in time');
+});
+
+test('a run moved into the VM again gets its own branch, not an earlier move’s', async () => {
+  const asked: LinkedRunBundleRequest[] = [];
+
+  const { asks, hear, passed } = await world(async (url, request, dest) => {
+    asked.push(request);
+
+    return sending(`# v2 git bundle\n${'a'.repeat(40)} refs/heads/PROJ-1-again\n\nPACK`)(
+      url,
+      request,
+      dest,
+    );
+  });
+
+  const again = passedMove('again');
+  const branch = carriedAs(again.request);
+  const { caller, origin } = standInFor(VM, TOWER, 'PROJ-1');
+  const dest = join(folders.at(-1) ?? '', 'again.bundle');
+
+  passed.stopped = passedMove('stopped', 'stopped');
+  passed.earlier = passedMove('earlier');
+  passed.again = again;
+
+  const sent = asks.fetchBundle(
+    caller.url,
+    { origin, run: 'line-1', repository: REPOSITORY, branch },
+    dest,
+  );
+
+  hear();
+  expect(await sent).toBe(true);
+  expect(await Bun.file(dest).text()).toContain(`refs/heads/${branch}\n`);
+  expect(asked).toEqual([{ origin: 'PROJ-1', run: 'line-1', repository: REPOSITORY }]);
 });

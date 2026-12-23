@@ -150,7 +150,7 @@ The **Instance** picker also lists the [VMs](/docs/using/vms/) on this computer,
 
 - A VM holds one project, so it takes only parts for that project's repository. It never clones another one.
 - It runs only Claude Code's models. A part without a model of its own uses this conversation's model if that's one of them, and the VM's default if not. A part with any other model can't be saved.
-- Starting a run or sending it a message starts a stopped VM. Checking on a run doesn't, so nothing new comes back from a stopped VM until something starts it. Stopping or removing the run starts it too.
+- Starting a run or sending it a message starts a stopped VM. Checking on a run doesn't, so nothing new comes back from a stopped VM until something starts it. Stopping or removing the run starts it too. If the VM can't be reached then, Visor stops or removes the run once the VM is up again.
 - If the VM can't start, Visor keeps trying for about 10 minutes, then the run fails with the reason. A message that couldn't go in is reported once, and the run stays as it was. If the VM was deleted, the run says so.
 - The VM isn't told which instance asked, or anything about your other instances.
 

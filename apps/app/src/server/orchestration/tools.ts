@@ -11,6 +11,7 @@ import {
   SPLIT_TITLE_LIMIT,
 } from '@visor/shared/workflow/orchestration';
 
+import { stableKey } from '~/server/chats/chat-key';
 import { refuseExtraFields, requireField } from '~/server/tools/action-fields';
 import { textOutput } from '~/server/tools/text-output';
 import { ItemDoc } from '~/server/workflow/documents';
@@ -108,7 +109,10 @@ const ACTIONS: Record<Exclude<Action, 'start'>, Act> = {
       (await trackedItem(api, context)).key,
       requireField(args.run, 'message', 'run'),
       requireField(args.message, 'message', 'message'),
-      (await wordsFor(api, context)).owner,
+      {
+        requestId: stableKey('said', [String(api.conversationId), String(api.taskId), api.callId]),
+        word: (await wordsFor(api, context)).owner,
+      },
     );
 
     return `Sent to "${sent.title}". It reports here when it settles or needs the owner.`;

@@ -4,14 +4,15 @@ import { RequestError } from '@visor/shared/responses';
 import { LinkedRunExecReplySchema, LinkedRunReplySchema } from '~/server/orchestration/linked-runs';
 import { movesIn } from '~/server/orchestration/run-report';
 import { abortTask } from '~/server/runtime/harness';
+import type { Guest } from '~/server/vm-visors/guest';
 import { GUEST_COMMANDS_PATH, GUEST_SPLIT_RUNS_PATH } from '~/server/vm-visors/guest-route';
 import { VM_GONE } from '~/server/vm-visors/passing';
 import type { Passing } from '~/server/vm-visors/passing';
 import { post } from '~/server/vm-visors/start-post';
 import { passedWord } from '~/server/workflow/owners-word';
 
-import { waitsToGo } from './passed';
-import type { KeptMessage, Passed, PassedExec, PassedRun, PassedStore } from './passed';
+import { attemptOf, hasWork, waitsToGo } from './passed';
+import type { KeptMessage, Owed, Passed, PassedRun, PassedStore } from './passed';
 import { hiddenStart, standInFor, startedBy } from './stand-in';
 
 const RETRY_MS = 30_000;
@@ -39,10 +40,46 @@ const takenBy = (answer: unknown, kind: Passed['kind']) => {
   if ('refused' in reply.data) throw refused(reply.data.refused);
 };
 
-const refOf = ({ kind, request }: Pick<PassedRun, 'kind' | 'request'> | PassedExec) =>
+const runRef = ({ run, chat }: PassedRun['request']) => ({
+  run,
+  ...(chat ? { chat: true as const } : {}),
+});
+
+export const owedRequest = ({ kind, request }: Passed, owed: Owed) =>
   kind === 'run'
-    ? { run: request.run, ...(request.chat ? { chat: true } : {}) }
-    : { exec: request.exec };
+    ? { origin: request.origin, ...runRef(request), ...owed }
+    : { origin: request.origin, exec: request.exec, action: 'stop' as const };
+
+const unlessRefused = <T>(asked: Promise<T>) =>
+  asked.catch((error: unknown) => {
+    if (!refusalOf(error)) throw error;
+
+    return undefined;
+  });
+
+const tellOwed = async (guest: Guest, passed: Passed, owed: Owed) => {
+  const { vm, kind, request } = passed;
+  const { origin, caller } = standInFor(vm, passed.caller, request.origin);
+
+  takenBy(
+    await post(guest, kind === 'run' ? GUEST_SPLIT_RUNS_PATH : GUEST_COMMANDS_PATH, {
+      caller,
+      request: { ...owedRequest(passed, owed), origin },
+    }),
+    kind,
+  );
+};
+
+export const sendOwed = async (store: PassedStore, id: string, reach: () => Promise<Guest>) => {
+  const guest = await unlessRefused(reach());
+  const passed = await store.read(id);
+
+  if (!passed?.owed) return;
+
+  if (guest) await unlessRefused(tellOwed(guest, passed, passed.owed));
+
+  await store.settleOwed(id, passed.owed);
+};
 
 const sendStart = async ({ store, passing }: PassOptions, id: string, passed: Passed) => {
   const { vm, kind, request, at } = passed;
@@ -58,6 +95,7 @@ const sendStart = async ({ store, passing }: PassOptions, id: string, passed: Pa
     if (!current || current.at !== at || !waitsToGo(current)) return false;
 
     current.state = 'sending';
+    current.reached = true;
 
     return true;
   });
@@ -66,25 +104,20 @@ const sendStart = async ({ store, passing }: PassOptions, id: string, passed: Pa
 
   if (kind === 'run') passing().expect(id, startedBy(passed.caller, request));
 
-  const send = (sent: object) =>
-    post(guest, kind === 'run' ? GUEST_SPLIT_RUNS_PATH : GUEST_COMMANDS_PATH, {
+  takenBy(
+    await post(guest, kind === 'run' ? GUEST_SPLIT_RUNS_PATH : GUEST_COMMANDS_PATH, {
       caller,
-      request: sent,
-    });
+      request: kind === 'run' ? hiddenStart(request, origin) : { ...request, origin },
+    }),
+    kind,
+  );
 
-  takenBy(await send(kind === 'run' ? hiddenStart(request, origin) : { ...request, origin }), kind);
-
-  const goesOn = await store.commit((all) => {
-    const current = all[id];
-
-    if (current?.at !== at || current.state !== 'sending') return false;
+  await store.change(id, (current) => {
+    if (current.at !== at || current.state !== 'sending') return;
 
     current.state = 'sent';
-
-    return true;
+    delete current.stuck;
   });
-
-  if (!goesOn) await send({ action: 'stop', origin, ...refOf(passed) });
 };
 
 const isQueued = (current: Passed | undefined, at: number, id: string) =>
@@ -105,38 +138,36 @@ const sendMessage = async (
   if (!isQueued(await store.read(id), at, message)) return;
 
   const { origin, caller } = standInFor(vm, asker, request.origin);
-  const ref = { origin, ...refOf({ kind: 'run', request }) };
-
-  const send = (sent: object) =>
-    post(guest, GUEST_SPLIT_RUNS_PATH, { caller, request: { ...ref, ...sent } });
 
   takenBy(
-    await send({
-      action: 'message',
-      id: message,
-      message: text,
-      ...(word ? { word: passedWord(word) } : {}),
+    await post(guest, GUEST_SPLIT_RUNS_PATH, {
+      caller,
+      request: {
+        origin,
+        ...runRef(request),
+        action: 'message',
+        id: message,
+        message: text,
+        ...(word ? { word: passedWord(word) } : {}),
+      },
     }),
     'run',
   );
 
-  const goesOn = await store.commit((all) => {
-    const current = all[id];
-
-    if (current?.at !== at) return true;
-
-    const queued = isQueued(current, at, message);
+  await store.change(id, (current) => {
+    if (current.at !== at) return;
 
     withoutMessage(current, message);
-
-    return queued;
+    delete current.stuck;
   });
-
-  if (!goesOn) await send({ action: 'stop' });
 };
 
 const sendNext = async (options: PassOptions, id: string, passed: Passed) => {
   const [message] = passed.messages;
+
+  if (passed.owed) {
+    return sendOwed(options.store, id, () => options.passing().reach(passed.vm, waitsToGo(passed)));
+  }
 
   if (passed.state !== 'sent') return sendStart(options, id, passed);
 
@@ -159,15 +190,38 @@ const loseMessage = (current: Passed, { id, message }: KeptMessage, reason: stri
   if (moves.length) current.unheard = [...(current.unheard ?? []), ...moves].slice(-5);
 };
 
-const giveUp = ({ store }: PassOptions, id: string, { at, messages }: Passed, reason: string) =>
+const noteStuck = async ({ store }: PassOptions, id: string, { at, stuck }: Passed) => {
+  if (stuck) return;
+
+  await store.change(id, (current) => {
+    if (current.at === at) current.stuck = true;
+  });
+};
+
+const giveUp = (
+  { store }: PassOptions,
+  id: string,
+  { at, messages }: Passed,
+  { reason, refused: wasRefused }: { reason: string; refused: boolean },
+) =>
   store.change(id, (current) => {
     const [message] = messages;
 
     if (current.at !== at) return;
 
+    delete current.stuck;
+
     if (current.state === 'sent') {
       if (message && isQueued(current, at, message.id)) loseMessage(current, message, reason);
     } else if (waitsToGo(current)) {
+      if (current.state === 'sending' && !wasRefused) {
+        const attempt = attemptOf(current);
+
+        current.owed = { action: 'stop', ...(attempt ? { attempt } : {}) };
+      }
+
+      if (wasRefused) delete current.reached;
+
       current.state = 'failed';
       current.note = reason;
       delete current.open;
@@ -185,7 +239,12 @@ export const createPassTask = (options: PassOptions) =>
         const passed = await store.read(id);
         const tries = checkpoint.tries + 1;
 
-        if (passed && waitsToGo(passed)) {
+        let restsOwed = false;
+
+        const again = () =>
+          runtime.sleepUntil(runtime.now() + retryMs, { ...checkpoint, tries }, context);
+
+        if (passed && hasWork(passed)) {
           const failure = await sendNext(options, id, passed).then(
             () => undefined,
             (error: unknown) => ({ error }),
@@ -194,21 +253,28 @@ export const createPassTask = (options: PassOptions) =>
           const refusal = failure && refusalOf(failure.error);
 
           if (failure && !refusal && tries < TRIES) {
-            return runtime.sleepUntil(runtime.now() + retryMs, { ...checkpoint, tries }, context);
+            await noteStuck(options, id, passed);
+
+            return again();
           }
 
           if (failure) {
             const { error } = failure;
             const reason = error instanceof RequestError ? error.message : 'Its VM didn’t answer.';
 
-            await giveUp(options, id, passed, refusal ?? reason);
+            await giveUp(options, id, passed, {
+              reason: refusal ?? reason,
+              refused: Boolean(refusal),
+            });
+
+            restsOwed = !refusal;
           }
         }
 
         return runtime.commit(async (tx) => {
           const current = (await store.inTx(tx))[id];
 
-          if (current && waitsToGo(current)) {
+          if (current && (restsOwed ? waitsToGo(current) : hasWork(current))) {
             return {
               status: 'running',
               checkpoint: { phase: 'pass', tries: 0, passed: checkpoint.passed + 1 },

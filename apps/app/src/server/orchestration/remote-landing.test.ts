@@ -5,6 +5,7 @@ import { join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { Conversation, Harness } from '@earendil-works/pi-durable';
+import { BRANCH_NAME } from '@visor/shared/github/github';
 import { RequestError } from '@visor/shared/responses';
 
 import { ItemDoc } from '~/server/workflow/documents';
@@ -147,4 +148,43 @@ test("a run that is moving isn't landed on each look: the move brings its branch
   expect(await pass()).toEqual(look(head));
   expect(fetched).toBe(0);
   expect(git(home, 'branch', '--list', 'PROJ-1-*')).toBe('');
+});
+
+test('long names still make a branch name Visor takes, a new one each time', async () => {
+  const { run, home, head, temp } = await repositories();
+  const branch = `${'part-'.repeat(20)}api`;
+
+  git(run, 'branch', branch);
+
+  const fetchBundle = async (_url: string, request: LinkedRunBundleRequest, dest: string) => {
+    const full = Boolean(request.full);
+
+    await Bun.write(
+      dest,
+      await (await bundleReply(run, `refs/heads/${branch}`, full, temp)).arrayBuffer(),
+    );
+
+    return true;
+  };
+
+  const land = async (name: string) => {
+    const long = { ...RUN, stem: 'split-'.repeat(10), instance: { url: 'https://mac', name } };
+
+    const landed = await landRemote(landing(home, temp, fetchBundle, long), INPUT, {
+      ...look(head),
+      branch,
+    });
+
+    expect(landed).toMatchObject({ state: 'handed-back', landed: head });
+    expect(landed.branch).toMatch(BRANCH_NAME);
+
+    return landed.branch;
+  };
+
+  const studio = 'a studio with a long name '.repeat(3);
+  const names = [await land(`${studio}one`), await land(`${studio}two`)];
+
+  git(home, 'branch', '-f', names[0] ?? '', 'main');
+  names.push(await land(`${studio}one`));
+  expect(new Set(names).size).toBe(3);
 });

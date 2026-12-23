@@ -111,6 +111,7 @@ const LINES: readonly JsonObject[] = [
 ];
 
 export const RUN_ON_MAC = 'Run on Mac: ';
+export const TELL_TWICE = 'Tell API part twice: ';
 
 const isRun = (transcript: Transcript) =>
   transcript.messages.some(
@@ -170,6 +171,16 @@ const towerAgent = (transcript: Transcript, lines: readonly JsonObject[] = LINES
 
   if (last?.role === 'toolResult' && (last.toolName !== 'stage' || text.includes('Not recorded'))) {
     return fauxAssistantMessage('Waiting.');
+  }
+
+  const twice = text.startsWith(TELL_TWICE) ? text.slice(TELL_TWICE.length) : undefined;
+
+  if (twice) {
+    const tell = { action: 'message', run: 'API part', message: twice };
+
+    return fauxAssistantMessage([fauxToolCall('run', tell), fauxToolCall('run', tell)], {
+      stopReason: 'toolUse',
+    });
   }
 
   const told = transcript.messages.findLast((message) =>

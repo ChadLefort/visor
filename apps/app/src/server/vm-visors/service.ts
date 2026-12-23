@@ -6,6 +6,7 @@ import type { CodeDirectory } from '@visor/shared/code/code';
 import type { PortRange } from '@visor/shared/network';
 import { repositoryName } from '@visor/shared/projects/project-groups';
 import type { Project } from '@visor/shared/projects/projects';
+import { RequestError } from '@visor/shared/responses';
 import type { PlanningSource } from '@visor/shared/todos/planning';
 import { pathInVm } from '@visor/shared/vms/in-vm';
 import { runsInLabel } from '@visor/shared/vms/runs-in';
@@ -72,6 +73,8 @@ type Options = {
   passed: {
     working: () => Promise<readonly string[]>;
     heardAsks: (vm: string, guest: Guest) => void;
+    opened: (vm: string, guest: Guest) => Promise<void>;
+    gone: (vm: string) => Promise<void>;
   };
 };
 
@@ -194,9 +197,19 @@ const createConnections = ({
     open: async (vm, asked) => {
       watching.start();
 
-      const guest = await open(vm, asked);
+      const guest = await open(vm, asked).catch(async (error: unknown) => {
+        if (error instanceof RequestError && error.code === 'not-found') {
+          await passed.gone(vm);
+        }
+
+        throw error;
+      });
 
       if (listed.isNew(vm)) listAgain();
+
+      await passed.opened(vm, guest).catch((error: unknown) => {
+        logger.warning('Couldn’t read what the VM at {vm} is owed: {error}', { vm, error });
+      });
 
       opened(vm);
 

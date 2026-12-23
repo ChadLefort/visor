@@ -5,7 +5,6 @@ import { hasStages } from '@visor/shared/chats/ticket';
 import { RequestError } from '@visor/shared/responses';
 import { findStage, workflowLookup } from '@visor/shared/workflow/workflow-config';
 
-import { stableKey } from '~/server/chats/chat-key';
 import { durableId } from '~/server/runtime/durable-ids';
 import { ItemDoc, requireItem } from '~/server/workflow/documents';
 import type { StoredItem } from '~/server/workflow/documents';
@@ -178,7 +177,7 @@ const sendThere = async (
   const answer = isRemote(run)
     ? await askRemote(dependencies.peers, key, run, {
         action: 'message',
-        id: requestId ?? (word ? stableKey('said', [run.key, word.id, message]) : randomUUID()),
+        id: requestId ?? randomUUID(),
         message,
         ...(word ? { word: passedWord(word) } : {}),
       })
@@ -203,7 +202,7 @@ export const messageRun = async (
   key: string,
   name: string,
   message: string,
-  word?: OwnersMessage,
+  sent: { requestId: string; word?: OwnersMessage | undefined },
 ) => {
   const { conversation, run } = await requireRun(dependencies, key, name);
 
@@ -219,7 +218,7 @@ export const messageRun = async (
     );
   }
 
-  await sendToRun(dependencies, key, conversation, run, message, { word });
+  await sendToRun(dependencies, key, conversation, run, message, sent);
 
   return run;
 };
@@ -234,7 +233,7 @@ export const sendToRun = async (
   conversation: Conversation,
   run: StoredRun,
   message: string,
-  { requestId, word }: { requestId?: string; word?: OwnersMessage } = {},
+  { requestId, word }: { requestId?: string; word?: OwnersMessage | undefined } = {},
 ) => {
   if (isRemote(run)) await sendThere(dependencies, key, run, message, { requestId, word });
 

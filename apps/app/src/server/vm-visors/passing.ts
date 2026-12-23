@@ -20,6 +20,7 @@ type Options = {
 export const createPassing = ({ guests, list, listed, made, owner }: Options) => ({
   holds: listed.holds,
   expect: list.expect,
+  isReady: guests.ready,
   reach: async (vm: string, wakes: boolean) => {
     if (!wakes && guests.stateOf(vm) === 'stopped' && !(await listed.isMissing(vm))) {
       throw new RequestError('vm-stopped', 'Its VM is stopped.');

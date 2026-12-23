@@ -2,6 +2,7 @@ import type { Context } from '@earendil-works/chord/context';
 import type { Conversation, Harness } from '@earendil-works/pi-durable';
 import { RequestError } from '@visor/shared/responses';
 
+import { stableKey } from '~/server/chats/chat-key';
 import { captureGit } from '~/server/processes/git';
 import type { StoredItem } from '~/server/workflow/documents';
 
@@ -27,12 +28,22 @@ export const slug = (branch: string) =>
     .replaceAll(/[^a-z0-9]+/g, '-')
     .replaceAll(/^-+|-+$/g, '');
 
+const NAME_LIMIT = 100;
+
+const fitted = (name: string) => {
+  if (name.length <= NAME_LIMIT) return name;
+
+  const unique = stableKey('landed', [name]).slice(-8);
+
+  return `${name.slice(0, NAME_LIMIT - unique.length - 1).replace(/[-.]+$/, '')}-${unique}`;
+};
+
 const landedName = (stem: string, branch: string, from = '') => {
   const name = slug(branch);
   const own = `${slug(stem)}-`;
   const part = (name.startsWith(own) ? name.slice(own.length) : name).slice(0, 60) || 'run';
 
-  return [stem, part, slug(from) || 'linked'].join('-');
+  return fitted([stem, part, slug(from) || 'linked'].join('-'));
 };
 
 const freeName = async (repository: string, base: string) => {

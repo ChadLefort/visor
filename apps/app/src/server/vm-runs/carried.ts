@@ -9,7 +9,9 @@ export const carriedAs = ({ origin, stem, run, title, carry }: StartRun) => {
   const part = slug(title).slice(0, 40).replace(/-$/, '') || 'run';
   const unique = stableKey('carried', [origin, run, carry?.branch ?? '']).slice(-6);
 
-  return [stem ?? (slug(origin) || 'run'), part, unique].join('-');
+  const start = stem ?? (slug(origin).slice(0, 64).replace(/-$/, '') || 'run');
+
+  return [start, part, unique].join('-');
 };
 
 export const renameBundled = async (file: string, from: string, to: string, dest: string) => {

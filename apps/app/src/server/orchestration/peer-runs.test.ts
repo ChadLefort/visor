@@ -29,6 +29,7 @@ import {
   openTower,
   peers,
   settle,
+  TELL_TWICE,
   TOWER,
   towerSigned,
 } from './peer-runs.fixture';
@@ -169,6 +170,34 @@ test("a split named by its title, as a chat's is, names the run's branch, its la
       message.text.includes(`\`${stem}-combined\``),
     ),
   ).toBe(true);
+}, 60_000);
+
+test('the same answer given to two questions reaches a run on another instance both times', async () => {
+  const { tower: home, mac: there } = await checkouts();
+  const mac = await openMac(there);
+  const tower = await openTower(home);
+  const [run] = (await tower.split.startSplit('PROJ-1'))?.runs ?? [];
+  const key = run?.instance?.key ?? '';
+
+  await eventually(
+    async () => (await tower.conversations.snapshot('PROJ-1')).ticket.runsWaiting?.length,
+  );
+  await settle(tower, 'PROJ-1');
+
+  await tower.conversations.message(
+    'PROJ-1',
+    `${TELL_TWICE}Yes, go ahead.`,
+    'followUp',
+    'owner-1',
+    [],
+  );
+
+  await eventually(
+    async () =>
+      (await mac.conversations.snapshot(key)).messages.filter(({ text }) =>
+        text.includes('Yes, go ahead.'),
+      ).length === 2,
+  );
 }, 60_000);
 
 test('Start still starts a part on an instance too old to say whether it has the repository', async () => {

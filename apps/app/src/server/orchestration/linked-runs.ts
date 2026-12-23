@@ -112,6 +112,7 @@ export const LinkedRunBundleRequestSchema = z.extend(RunRefSchema, {
   repository: z.string().check(z.maxLength(300)),
   full: z.optional(z.literal(true)),
   exec: z.optional(z.literal(true)),
+  branch: z.optional(z.string().check(z.maxLength(250))),
 });
 
 export type LinkedRunBundleRequest = z.infer<typeof LinkedRunBundleRequestSchema>;

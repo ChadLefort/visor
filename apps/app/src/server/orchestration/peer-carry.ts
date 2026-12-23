@@ -39,6 +39,7 @@ export const carryBranch = async (
         origin: request.origin,
         run: carry.from,
         repository: request.repository ?? '',
+        branch: carry.branch,
         ...(request.chat ? { chat: true as const } : {}),
       },
       { repository: project, ref: `refs/heads/${carry.branch}`, local: carry.branch, temp },

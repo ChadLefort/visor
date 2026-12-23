@@ -1,18 +1,24 @@
-import { afterEach, expect, test } from 'bun:test';
+import { afterEach, expect, spyOn, test } from 'bun:test';
 
+import { MemoryStorage } from '@earendil-works/pi-durable';
 import { LINK_REPOSITORY_PATH, LINK_RUN_EXEC_PATH, LINK_RUN_PATH } from '@visor/shared/link/link';
+import { RequestError } from '@visor/shared/responses';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import {
   closePeers,
+  context,
   holdCheckouts,
   itemOf,
   openMac,
   TOWER,
 } from '~/server/orchestration/peer-runs.fixture';
+import type { Application } from '~/server/runtime/application';
 import { cronsVmPath } from '~/server/vm-visors/paths';
 
+import { createPassedStore } from './passed';
 import { openVmVisor } from './vm-visor.fixture';
+import type { VmVisor } from './vm-visor.fixture';
 
 const REPOSITORY = 'github.com/acme/site';
 const GONE = 'That VM isn’t on this machine any more.';
@@ -34,10 +40,14 @@ const start = (change: object = {}) => ({
   ...change,
 });
 
-const world = async () => {
+const world = async (extra: { storage?: MemoryStorage; vmRetryMs?: number } = {}) => {
   const { mac: folder } = await checkouts();
   const vm = await openVmVisor(folder);
-  const mac = await openMac(folder, {}, { vmVisors: vm.outside, timings: { vmRetryMs: 20 } });
+  const { vmRetryMs = 20, ...kept } = extra;
+
+  const open = () => openMac(folder, {}, { vmVisors: vm.outside, timings: { vmRetryMs }, ...kept });
+
+  const mac = await open();
 
   const ask = async (body: object, caller = CALLER, at = folder) =>
     mac.vmDoor.vmFor(caller, { vm: at, path: LINK_RUN_PATH, body }) as Promise<{
@@ -63,7 +73,7 @@ const world = async () => {
   const texts = async (key: string) =>
     (await vm.app.conversations.snapshot(key)).messages.map(({ text }) => text);
 
-  return { vm, mac, folder, ask, exec, look, waiting, texts };
+  return { vm, mac, open, folder, ask, exec, look, waiting, texts };
 };
 
 test('a run asked for while its VM won’t open is kept, starts once it does, and only once', async () => {
@@ -311,4 +321,140 @@ test('the owning machine names who started a run, whatever the VM says', async (
     origin: 'agent',
     runOf: { key: 'PROJ-1', summary: 'Split it', instance: { url: TOWER, path: '/work/PROJ-1' } },
   });
+}, 60_000);
+
+const loseStart = (vm: VmVisor) => {
+  let lost = false;
+
+  vm.gate.answered = (text) => {
+    if (lost || !text.includes('"start"')) return;
+
+    lost = true;
+    vm.state.broken = 'devvm needs more disk space.';
+    vm.stop();
+
+    throw new RequestError('unavailable', 'The VM’s connection closed.');
+  };
+
+  return {
+    isLost: () => lost,
+    recover: () => {
+      vm.state.broken = '';
+      vm.start();
+    },
+  };
+};
+
+const lostStart = async (extra?: Parameters<typeof world>[0]) => {
+  const opened = await world(extra);
+  const { isLost, recover } = loseStart(opened.vm);
+  const { key = '' } = await opened.ask(start({ attempt: 'first' }));
+
+  await eventually(isLost);
+
+  return { ...opened, key, recover };
+};
+
+const passedOf = async (app: Application) =>
+  Object.values(
+    await createPassedStore({ harness: () => app.harness, root: () => app.root, context }).all(),
+  );
+
+test('a stop its VM never heard rests without waking it, and goes in once it’s up', async () => {
+  const { vm, mac, ask, key, recover } = await lostStart();
+  const stop = { ...RUN, action: 'stop', attempt: 'first' };
+
+  await expect(ask(stop)).rejects.toThrow('disk space');
+  await expect(ask(stop)).rejects.toThrow('disk space');
+  vm.state.broken = '';
+  await eventually(async () => (await passedOf(mac)).every(({ task }) => !task));
+  expect((await passedOf(mac))[0]?.owed).toEqual({ action: 'stop', attempt: 'first' });
+  expect(vm.state.running).toBe(false);
+  expect((await itemOf(vm.app, key)).item?.runOf?.state).not.toBe('stopped');
+  recover();
+  await eventually(async () => (await itemOf(vm.app, key)).item?.runOf?.state === 'stopped');
+  await eventually(async () => !(await passedOf(mac))[0]?.owed);
+}, 60_000);
+
+test('a run counts as removed only once its VM removed it', async () => {
+  const { vm, ask, key, recover } = await lostStart();
+  const release = { ...RUN, action: 'release', attempt: 'first', remove: true };
+
+  await expect(ask({ ...RUN, action: 'stop', attempt: 'first' })).rejects.toThrow('disk space');
+  await expect(ask(release)).rejects.toThrow('disk space');
+  expect((await itemOf(vm.app, key)).item).toBeDefined();
+  recover();
+  await eventually(async () => !(await itemOf(vm.app, key)).item);
+  expect(await ask(release)).toMatchObject({ removed: true });
+}, 60_000);
+
+test('a run waits for its VM only while the VM can’t be reached', async () => {
+  const { vm, ask, look, waiting } = await world();
+  const { promise, resolve } = Promise.withResolvers<void>();
+  const message = { ...RUN, action: 'message', id: 'owner-1', message: 'Use v2.' };
+  let taken = false;
+
+  await ask(start());
+  await waiting();
+  vm.gate.answered = async (text) => {
+    if (!text.includes('Use v2.')) return;
+
+    taken = true;
+    await promise;
+  };
+  await ask(message);
+  await eventually(() => taken);
+  expect((await look()).look).toEqual({ state: 'working', mark: 'pending:vm' });
+  resolve();
+  await eventually(async () => !(await look()).look?.mark.startsWith('pending:'));
+
+  const opening = Promise.withResolvers<void>();
+
+  vm.gate.held = opening.promise;
+  vm.stop();
+  await ask({ ...message, id: 'owner-2', message: 'And tests.' });
+  expect((await look()).look).toMatchObject({ note: 'Waiting for its VM.' });
+  opening.resolve();
+  await eventually(async () => (await look().catch(() => undefined))?.look?.note === undefined);
+}, 60_000);
+
+test('an owed stop outlasts a restart of this Visor and goes in when the VM connects', async () => {
+  const storage = new MemoryStorage();
+
+  spyOn(storage, 'close').mockResolvedValue(undefined);
+
+  const { vm, mac, open, ask, key, recover } = await lostStart({ storage, vmRetryMs: 600_000 });
+
+  await expect(ask({ ...RUN, action: 'stop', attempt: 'first' })).rejects.toThrow('disk space');
+  await mac.close();
+
+  const again = await open();
+
+  expect((await passedOf(again))[0]?.owed).toEqual({ action: 'stop', attempt: 'first' });
+  recover();
+  await eventually(async () => (await itemOf(vm.app, key)).item?.runOf?.state === 'stopped');
+  await eventually(async () => !(await passedOf(again))[0]?.owed);
+}, 60_000);
+
+test('an owed command stop goes in when the VM connects', async () => {
+  const { vm, mac, exec } = await world({ vmRetryMs: 600_000 });
+  const { isLost, recover } = loseStart(vm);
+
+  await exec({ action: 'start', repository: REPOSITORY, command: 'ls', minutes: 5 });
+  await eventually(isLost);
+  await expect(exec({ action: 'stop' })).rejects.toThrow('disk space');
+  expect((await passedOf(mac))[0]?.owed).toEqual({ action: 'stop' });
+  recover();
+  await eventually(async () => !(await passedOf(mac))[0]?.owed);
+  expect(vm.sent.filter(({ text }) => text.includes('"stop"'))).toHaveLength(1);
+}, 60_000);
+
+test('an owed stop is dropped once its VM is deleted', async () => {
+  const { vm, mac, ask } = await lostStart({ vmRetryMs: 600_000 });
+
+  await expect(ask({ ...RUN, action: 'stop', attempt: 'first' })).rejects.toThrow('disk space');
+  expect((await passedOf(mac))[0]?.owed).toBeDefined();
+  vm.remove();
+  await eventually(async () => !(await passedOf(mac))[0]?.owed);
+  expect(vm.words()).not.toContain('"stop"');
 }, 60_000);

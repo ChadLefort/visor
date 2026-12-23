@@ -14,6 +14,7 @@ import { post } from '~/server/vm-visors/start-post';
 import { AsksSchema } from './asks';
 import type { Ask } from './asks';
 import { carriedAs, renameBundled } from './carried';
+import { isDropped } from './passed';
 import type { Passed, PassedStore } from './passed';
 import { standInFor } from './stand-in';
 
@@ -37,13 +38,15 @@ const NOT_PASSED = 'That isn’t work Visor passed into this VM.';
 const isFor = (passed: Passed, vm: string, { body: { caller, request } }: Ask) => {
   const work = passed.request;
 
-  if (passed.vm !== vm || work.repository !== request.repository) return false;
+  if (isDropped(passed) || passed.vm !== vm || work.repository !== request.repository) return false;
 
   if (standInFor(vm, passed.caller, work.origin).caller.url !== caller) return false;
 
   return passed.kind === 'exec'
     ? request.exec === true && passed.request.exec === request.run
-    : !request.exec && passed.request.carry?.from === request.run;
+    : !request.exec &&
+        passed.request.carry?.from === request.run &&
+        carriedAs(passed.request) === request.branch;
 };
 
 const isAway = (error: unknown) =>
@@ -68,7 +71,8 @@ const sendBundle = async (
   const carry = passed.kind === 'run' ? passed.request.carry : undefined;
 
   try {
-    const request = { ...ask.body.request, origin: passed.request.origin };
+    const { branch: _neutral, ...asked } = ask.body.request;
+    const request = { ...asked, origin: passed.request.origin };
 
     const fetched = await fetchBundle(passed.caller.url, request, file).then(
       (sent) => ({ sent }),
