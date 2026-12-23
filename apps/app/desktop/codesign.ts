@@ -5,6 +5,14 @@ export type SigningIdentity = { hash: string; keychain: string };
 
 export type CodesignRun = (args: string[]) => Promise<{ code: number; stderr: string }>;
 
+export const identityArguments = (identity?: string | SigningIdentity) => {
+  if (!identity) return ['--sign', '-'];
+
+  if (typeof identity === 'string') return ['--sign', identity];
+
+  return ['--sign', identity.hash, '--keychain', identity.keychain];
+};
+
 const runCodesign: CodesignRun = (args) =>
   capture(['/usr/bin/codesign', ...args], { env: { PATH: SYSTEM_PATH } });
 
@@ -24,12 +32,7 @@ export const signCode = (
   }: { identity?: SigningIdentity; flags?: string[]; run?: CodesignRun },
 ) =>
   codesign(
-    [
-      '--force',
-      ...(identity ? ['--sign', identity.hash, '--keychain', identity.keychain] : ['--sign', '-']),
-      ...flags,
-      path,
-    ],
+    ['--force', ...identityArguments(identity), ...flags, path],
     `Signing ${what} failed`,
     run,
   );

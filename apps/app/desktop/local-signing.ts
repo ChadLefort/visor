@@ -26,12 +26,12 @@ const OPENSSL = '/usr/bin/openssl';
 const CODESIGN = '/usr/bin/codesign';
 const VALID_DAYS = 3650;
 
-export type CommandRun = (
+type CommandRun = (
   command: string[],
   input?: string,
 ) => Promise<{ code: number; stdout: string; stderr: string }>;
 
-export const runCommand =
+const runCommand =
   (home: string): CommandRun =>
   (command, input) =>
     capture(command, { env: { PATH: SYSTEM_PATH, HOME: home }, input });
@@ -279,8 +279,8 @@ const describeLocalIdentity = async (home: string, run: CommandRun) => {
 
 export const installSigningIdentity = async (
   home: string,
-  run: CommandRun,
   log: (message: string) => void,
+  run = runCommand(home),
 ) => {
   const identity = await unlockLocalIdentity(home, run);
 

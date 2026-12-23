@@ -1,9 +1,10 @@
 import { cp, lstat, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 
 import { attachBackendPayload } from '@visor/app/desktop/attach-payload';
 import { readInfoPlist, writeInfoPlist } from '@visor/app/desktop/info-plist';
+import { installSigningIdentity } from '@visor/app/desktop/local-signing';
 import {
   notarizeAndStaple,
   packageMacRelease,
@@ -36,8 +37,10 @@ const USAGE = `Usage:
 
 Build options:
   --identity <name>        Codesign identity (default: VISOR_SIGN_IDENTITY)
+  --local-signing          Sign with this Mac's own identity (bun run desktop:signing)
   --ad-hoc                 Allow ad-hoc signing when no identity is provided
   --bundle-id <id>         Release bundle identifier (default: ${NATIVE_BUNDLE_ID})
+  --keychain-service <id>  Keychain service for the app's sign-ins (default: ${NATIVE_KEYCHAIN_SERVICE})
   --output <dir>           Output directory for DMG and .sha256 (default: apps/app/${RELEASE})
   --derived-data <dir>     Xcode DerivedData path (default: temp dir)
   --payload <dir>          Reuse an existing backend payload directory
@@ -71,13 +74,17 @@ const buildNativeApp = async (command: BuildCommand, version: string) => {
     `PRODUCT_BUNDLE_IDENTIFIER=${command.bundleId}`,
     `INFOPLIST_KEY_CFBundleDisplayName=${NATIVE_APP_NAME}`,
     `MARKETING_VERSION=${version}`,
-    `VISOR_KEYCHAIN_SERVICE=${NATIVE_KEYCHAIN_SERVICE}`,
+    `VISOR_KEYCHAIN_SERVICE=${command.keychainService}`,
   ]);
 
   return join(command.derivedData, 'Build/Products/Release/VisorMac.app');
 };
 
-const stageBundleMetadata = async (app: string, bundleId: string, version: string) => {
+const stageBundleMetadata = async (
+  app: string,
+  { bundleId, keychainService }: BuildCommand,
+  version: string,
+) => {
   const plistPath = join(app, 'Contents/Info.plist');
   const info = await readInfoPlist(plistPath);
 
@@ -89,7 +96,7 @@ const stageBundleMetadata = async (app: string, bundleId: string, version: strin
     CFBundleDisplayName: NATIVE_APP_NAME,
     CFBundleIdentifier: bundleId,
     CFBundleShortVersionString: version,
-    VisorKeychainService: NATIVE_KEYCHAIN_SERVICE,
+    VisorKeychainService: keychainService,
   });
 };
 
@@ -114,6 +121,10 @@ const runBuildCommand = async (command: BuildCommand) => {
     throw new Error('The native Mac release builds on macOS arm64.');
   }
 
+  const identity = command.localSigning
+    ? await installSigningIdentity(homedir(), console.log)
+    : command.identity;
+
   const version = await appVersion();
   const builtApp = await buildNativeApp(command, version);
 
@@ -124,7 +135,7 @@ const runBuildCommand = async (command: BuildCommand) => {
 
   try {
     await cp(builtApp, app, { recursive: true, verbatimSymlinks: true });
-    await stageBundleMetadata(app, command.bundleId, version);
+    await stageBundleMetadata(app, command, version);
 
     console.log(`Adding the backend from ${command.payload ?? 'a fresh build'}...`);
     await attachBackendPayload(app, command.payload);
@@ -137,7 +148,7 @@ const runBuildCommand = async (command: BuildCommand) => {
       version,
       output: command.output,
       contents,
-      identity: command.identity,
+      identity,
       entitlements: BACKEND_ENTITLEMENTS,
       host: { entitlements: HOST_ENTITLEMENTS },
       notarize: command.notarize,
@@ -148,7 +159,7 @@ const runBuildCommand = async (command: BuildCommand) => {
 
     const assessments = await verifyMacRelease(
       { app, dmg },
-      { signed: Boolean(command.identity), notarized: command.notarize },
+      { signed: Boolean(identity), notarized: command.notarize },
     );
 
     const digest = sha256(await readFile(dmg));
@@ -161,7 +172,7 @@ const runBuildCommand = async (command: BuildCommand) => {
           sha256: digest,
           version,
           bundleId: command.bundleId,
-          signed: Boolean(command.identity),
+          signed: Boolean(identity),
           notarized: command.notarize,
           size: (await lstat(dmg)).size,
           assessments,

@@ -7,7 +7,7 @@ import { desktopPlatform } from '@visor/shared/build/desktop-runtime';
 import { which } from '../src/server/processes/search-path';
 import { stageDesktop } from './build-artifact';
 import { installDesktop } from './install';
-import { installSigningIdentity, runCommand } from './local-signing';
+import { installSigningIdentity } from './local-signing';
 
 if (desktopPlatform() !== 'macos-arm64') {
   throw new Error('Desktop installation currently supports macOS arm64 only.');
@@ -41,9 +41,7 @@ try {
         artifact: async () => {
           // Checked before the build, so a broken identity fails in seconds. VISOR_SIGN_IDENTITY
           // is the release's alone; a checkout install never reads it.
-          const home = homedir();
-
-          const identity = await installSigningIdentity(home, runCommand(home), (message) =>
+          const identity = await installSigningIdentity(homedir(), (message) =>
             console.error(message),
           );
 

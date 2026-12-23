@@ -2,7 +2,7 @@ import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { RELEASE } from '@visor/app/desktop/stage-layout';
-import { NATIVE_BUNDLE_ID } from '@visor/shared/build/desktop-runtime';
+import { NATIVE_BUNDLE_ID, NATIVE_KEYCHAIN_SERVICE } from '@visor/shared/build/desktop-runtime';
 
 import { ROOT } from '../repo';
 import { keptDerivedData } from './xcode';
@@ -13,7 +13,9 @@ export type BuildCommand = {
   kind: 'build';
   identity?: string;
   adHoc: boolean;
+  localSigning: boolean;
   bundleId: string;
+  keychainService: string;
   output: string;
   derivedData: string;
   payload?: string;
@@ -43,7 +45,9 @@ const BUILD_OPTIONS = {
   ...NOTARY_PROFILE,
   identity: { type: 'string' },
   'ad-hoc': { type: 'boolean', default: false },
+  'local-signing': { type: 'boolean', default: false },
   'bundle-id': { type: 'string', default: NATIVE_BUNDLE_ID },
+  'keychain-service': { type: 'string', default: NATIVE_KEYCHAIN_SERVICE },
   output: { type: 'string', default: DEFAULT_OUTPUT },
   'derived-data': { type: 'string' },
   payload: { type: 'string' },
@@ -73,7 +77,8 @@ const parseNotarizeArgs = (args: string[], env: NodeJS.ProcessEnv): NotarizeComm
 const parseBuildArgs = (args: string[], env: NodeJS.ProcessEnv): BuildCommand => {
   const { values } = parseArgs({ args, options: BUILD_OPTIONS });
   const { notarize, payload } = values;
-  const identity = values.identity ?? env.VISOR_SIGN_IDENTITY;
+  const localSigning = values['local-signing'];
+  const identity = values.identity ?? (localSigning ? undefined : env.VISOR_SIGN_IDENTITY);
   const adHoc = values['ad-hoc'];
   const dryRun = values['dry-run'];
 
@@ -81,9 +86,13 @@ const parseBuildArgs = (args: string[], env: NodeJS.ProcessEnv): BuildCommand =>
     throw new Error('--notarize cannot be combined with --no-notarize or --dry-run.');
   }
 
-  if (!identity && !adHoc) {
+  if (values.identity && localSigning) {
+    throw new Error('--identity cannot be combined with --local-signing.');
+  }
+
+  if (!identity && !adHoc && !localSigning) {
     throw new Error(
-      'Signing identity is required: pass --identity "<Developer ID Application: ...>", set VISOR_SIGN_IDENTITY, or pass --ad-hoc.',
+      'Signing identity is required: pass --identity "<Developer ID Application: ...>", set VISOR_SIGN_IDENTITY, or pass --local-signing or --ad-hoc.',
     );
   }
 
@@ -95,7 +104,9 @@ const parseBuildArgs = (args: string[], env: NodeJS.ProcessEnv): BuildCommand =>
     kind: 'build',
     identity,
     adHoc,
+    localSigning,
     bundleId: values['bundle-id'],
+    keychainService: values['keychain-service'],
     output: resolve(values.output),
     derivedData: resolve(values['derived-data'] ?? keptDerivedData('visor-mac-release')),
     payload: payload && resolve(payload),

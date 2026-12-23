@@ -43,9 +43,19 @@ const fixture = async () => {
   return { root, app, bun, build, metadata };
 };
 
-test.each([undefined, 'Developer ID Application: Fixture (TEST)'])(
-  'records final Bun bytes after nested signing and before sealing the app (%s)',
-  async (identity) => {
+test.each([
+  [undefined, ['--sign', '-']],
+  [
+    'Developer ID Application: Fixture (TEST)',
+    ['--sign', 'Developer ID Application: Fixture (TEST)'],
+  ],
+  [
+    { hash: 'FIXTURE', keychain: '/local.keychain' },
+    ['--sign', 'FIXTURE', '--keychain', '/local.keychain'],
+  ],
+])(
+  'records final Bun bytes after nested signing and before sealing the app (%p)',
+  async (identity, signer) => {
     const { app, bun, build, metadata } = await fixture();
     const helper = join(app, 'Contents/Helpers/Helper.app');
     const executable = join(helper, 'Contents/MacOS/helper');
@@ -77,18 +87,10 @@ test.each([undefined, 'Developer ID Application: Fixture (TEST)'])(
                 '--preserve-metadata=identifier',
                 '--entitlements',
                 entitlements,
-                '--sign',
-                identity,
+                ...signer,
                 path,
               ]
-            : [
-                '/usr/bin/codesign',
-                '--force',
-                '--preserve-metadata=identifier',
-                '--sign',
-                '-',
-                path,
-              ],
+            : ['/usr/bin/codesign', '--force', '--preserve-metadata=identifier', ...signer, path],
         );
 
         if (path === app) {
