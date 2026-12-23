@@ -16,7 +16,7 @@ const BAYER = grow(grow(grow([[0]]))).map((row) => row.map((value) => (value + 0
 
 export const gridAt = (x: number, y: number) => BAYER[y & 7]?.[x & 7] ?? 0;
 
-export type Ink = 'shell' | 'accent' | 'shade';
+export type Ink = 'shell' | 'accent' | 'shade' | 'hollow';
 
 export type Inks = Record<Ink, Color>;
 

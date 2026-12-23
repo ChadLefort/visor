@@ -9,11 +9,18 @@ test('nothing is drawn outside the eye', () => {
   expect(eyeAt(0, 0.99, AHEAD, 0)).toBeDefined();
 });
 
-test('the shell is lit from the upper left', () => {
-  const lit = eyeAt(-0.5, -0.5, AHEAD, 0)?.light ?? 0;
-  const dark = eyeAt(0.5, 0.5, AHEAD, 0)?.light ?? 1;
+test('light falls from above, and the planet lights the underside', () => {
+  const top = eyeAt(-0.1, -0.75, AHEAD, 0);
+  const side = eyeAt(0.75, 0.1, AHEAD, 0);
 
-  expect(lit).toBeGreaterThan(dark + 0.4);
+  expect(top?.ink).toBe('shell');
+  expect(top?.light).toBeGreaterThan((side?.light ?? 1) + 0.3);
+  expect(eyeAt(0.02, 0.97, AHEAD, 0)?.ink).toBe('accent');
+});
+
+test('the lid closes over the pupil and opens again', () => {
+  expect(eyeAt(0.2, 0.2, AHEAD, 0.13)?.ink).toBe('shell');
+  expect(eyeAt(0.2, 0.2, AHEAD, 1)?.ink).toBe('accent');
 });
 
 test('the pupil moves toward what it looks at', () => {

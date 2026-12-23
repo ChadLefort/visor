@@ -7,10 +7,11 @@ import { readColors } from './colors';
 import type { Color } from './colors';
 import { dither } from './dither';
 import type { Inks } from './dither';
-import { eyeAt } from './eye';
+import { eyeAt, glanceAt } from './eye';
 import type { Gaze } from './eye';
 
 const FRAME = 1000 / 30;
+const STILL_FOR = 3000;
 
 const brightness = ([red, green, blue]: Color) => red + green + blue;
 
@@ -19,10 +20,12 @@ const inksOf = (element: Element): Inks => {
   const text = color('--text');
   const page = color('--bg-solid');
   const [shell, dark] = brightness(text) > brightness(page) ? [text, page] : [page, text];
+  const hollow = shell === text ? page : color('--dim');
 
   return {
     shell,
     accent: color('--accent'),
+    hollow,
     shade: [dark[0] * 0.55, dark[1] * 0.55, dark[2] * 0.55],
   };
 };
@@ -50,6 +53,7 @@ export const DitherEye = ({
     const look: Gaze = { ...target };
     const radius = cells * 0.49;
     let last = 0;
+    let moved = 0;
     let frame = 0;
 
     const draw = (t: number) => {
@@ -73,6 +77,9 @@ export const DitherEye = ({
       if (now - last < FRAME) return;
 
       last = now;
+
+      if (!gaze && now - moved > STILL_FOR) Object.assign(target, glanceAt(now / 1000));
+
       look.x += (target.x - look.x) * 0.12;
       look.y += (target.y - look.y) * 0.12;
       draw(now / 1000);
@@ -84,6 +91,7 @@ export const DitherEye = ({
       const y = event.clientY - (box.top + box.height / 2);
       const far = Math.max(box.width * 0.4, Math.hypot(x, y));
 
+      moved = performance.now();
       target.x = x / far;
       target.y = y / far;
     };
