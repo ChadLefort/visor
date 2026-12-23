@@ -18,6 +18,7 @@ import {
 import { LOADING_RING, PULL_REFRESH } from '@visor/brand/loading-ring';
 import { MASCOT_GLOW } from '@visor/brand/mascot';
 import { MASCOT_INKS, MASCOT_LAYERS } from '@visor/brand/mascot-mark';
+import { TALK_EYE } from '@visor/brand/talk-eye';
 import { FRAME_WHITES } from '@visor/frame-shared/devices/lights';
 import { FRAME_ICON_NAMES } from '@visor/frame-shared/icons/icon-names';
 import { FRAME_ICONS } from '@visor/frame-shared/icons/icons';
@@ -1212,6 +1213,7 @@ const mascotMotion = () => ({
   typing: { letterMs: LETTER_MS, idleMs: IDLE_MS, reach: READ_REACH },
   look: { reach: MASCOT_REACH },
   mascotGlow: MASCOT_GLOW,
+  talkEye: TALK_EYE,
   intro: { ms: INTRO_MS, fadeMs: INTRO_FADE_MS, steps: introSteps() },
   loadingRing: LOADING_RING,
   pullRefresh: PULL_REFRESH,

@@ -4,7 +4,6 @@ import VisorKit
 struct MascotView: View {
   @Environment(AppModel.self) private var app
   @State private var model = MascotModel()
-  @State private var eye = MascotEye()
   // oxlint-disable-next-line visor/comments -- SwiftUI skips onEnded for a cancelled touch and resets GestureState
   @GestureState private var holding = false
   @Environment(\.openURL) private var openURL
@@ -37,14 +36,7 @@ struct MascotView: View {
 
       Spacer(minLength: 40)
 
-      MascotMark(look: eye.look).frame(width: 190)
-        .task(id: model.phase) {
-          switch model.phase {
-          case .listening, .speaking: await eye.wander(scanning: false)
-          case .thinking: await eye.wander(scanning: true)
-          case .starting, .ready, .failed, .microphoneOff, .resting: eye.look(0, 0)
-          }
-        }
+      TalkEye(phase: model.phase, levels: model.levels, size: 190)
 
       Bars(levels: model.levels, color: barColor, dashed: model.phase == .thinking)
         .frame(height: 40)
@@ -86,7 +78,7 @@ struct MascotView: View {
       .lineLimit(6)
       .padding(.horizontal, 28)
       .padding(.top, 32)
-      .frame(maxWidth: .infinity)
+      .frame(maxWidth: .infinity, minHeight: 152, alignment: .top)
 
       Spacer()
 

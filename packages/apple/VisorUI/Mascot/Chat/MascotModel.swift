@@ -62,6 +62,21 @@ final class MascotModel {
           ["listening", "hearing", "bars"].contains(demo) ? .listening : demo == "thinking" ? .thinking : .speaking
         levels = demo == "thinking" ? VoiceLevels.thinking : DemoMode.demoVoiceLevels
 
+        if demo == "tour" {
+          talking = Task {
+            for tick in 0... {
+              phase = [.listening, .thinking, .speaking][tick / 50 % 3]
+              levels =
+                phase == .thinking
+                ? VoiceLevels.thinking
+                : VoiceLevels.pushing(
+                  Float(0.45 + 0.45 * sin(Double(tick) * 0.7) * sin(Double(tick) * 0.17)), onto: levels)
+
+              do { try await Task.sleep(for: .milliseconds(80)) } catch { return }
+            }
+          }
+        }
+
         if demo == "done" || asks {
           talking = Task {
             try? await Task.sleep(for: .seconds(1))

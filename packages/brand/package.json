@@ -5,6 +5,8 @@
   "type": "module",
   "exports": {
     "./dither/eye": "./src/dither/eye.ts",
+    "./dither/eye-pixels": "./src/dither/eye-pixels.ts",
+    "./dither/eye-pixels.fixtures.json": "./src/dither/eye-pixels.fixtures.json",
     "./dither/glow": "./src/dither/glow.ts",
     "./dither/grid": "./src/dither/grid.ts",
     "./dither/inks": "./src/dither/inks.ts",
@@ -17,6 +19,9 @@
     "./mascot-mark": "./src/mascot-mark.ts",
     "./palette": "./src/palette.ts",
     "./svg": "./src/svg.ts",
+    "./talk-eye": "./src/talk-eye/talk-eye.ts",
+    "./talk-eye/dots": "./src/talk-eye/talk-dots.ts",
+    "./talk-eye/talk-eye.fixtures.json": "./src/talk-eye/talk-eye.fixtures.json",
     "./templates/dmg-background": "./src/templates/dmg-background.ts",
     "./wordmark": "./src/wordmark.ts"
   },

@@ -80,6 +80,10 @@ const TerminalPanel = lazy(() =>
   import('~/web/terminal/TerminalPanel').then((module) => ({ default: module.TerminalPanel })),
 );
 
+const WindowDots = lazy(() =>
+  import('~/web/window-dots/WindowDots').then((module) => ({ default: module.WindowDots })),
+);
+
 type WorkspaceTerminalProps = { workspace: WorkspaceState };
 
 const WorkspaceTerminal = ({ workspace }: WorkspaceTerminalProps) => {
@@ -150,6 +154,11 @@ export const Workspace = ({ canLogout }: { canLogout: boolean }) => {
           })}
           data-app-shell
         >
+          {!mac && view !== 'code' && (
+            <Suspense fallback={null}>
+              <WindowDots />
+            </Suspense>
+          )}
           <HostedCodeFinder />
           <SideChat />
           {isMobile && <SheetSwipe />}

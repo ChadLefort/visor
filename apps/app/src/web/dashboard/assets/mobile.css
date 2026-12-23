@@ -370,6 +370,7 @@
 
   .app-shell {
     background: var(--bg) content-box;
+    isolation: isolate;
   }
 
   .app-shell .topbar {

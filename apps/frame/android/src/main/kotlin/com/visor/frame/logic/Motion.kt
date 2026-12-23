@@ -5,53 +5,7 @@ import kotlin.math.abs
 import kotlin.math.floor
 
 object Motion {
-  const val WAKE_MS = 180L
-  const val LISTEN_MS = 2600L
-  const val THINK_HALO_MS = 1600L
-  const val SCAN_MS = 1400L
-  const val SPEAK_MS = 1100L
-  const val LOOK_MS = 4000L
-  const val HALO_REST = 0.5f
-
-  private val LISTEN = floatArrayOf(0f, .5f, .18f, .85f, .30f, .6f, .46f, 1f, .62f, .55f, .80f, .9f, 1f, .5f)
-  private val SPEAK = floatArrayOf(0f, .55f, .12f, 1f, .24f, .7f, .38f, .95f, .55f, .6f, .70f, 1f, .85f, .65f, 1f, .55f)
-
-  private val SCAN_AT = floatArrayOf(0f, .08f, .16f, .24f, .32f, .40f, .48f, .56f, .64f, .72f, .80f, .88f)
-  private val SCAN_X = intArrayOf(0, -1, -2, -3, -2, -1, 0, 1, 2, 3, 2, 1)
-
-  private val LOOK_AT = floatArrayOf(0f, .35f, .55f, .80f)
-  private val LOOK_X = intArrayOf(0, -1, 0, 1)
-
-  private val EASE_IN_OUT = Bezier(0.42, 0.0, 0.58, 1.0)
   private val EASE_OUT = Bezier(0.0, 0.0, 0.58, 1.0)
-
-  fun moving(phase: Phase, reduced: Boolean) = !reduced && phase != Phase.IDLE
-
-  fun halo(phase: Phase, t: Long, reduced: Boolean): Float {
-    if (reduced) return HALO_REST
-    return when (phase) {
-      Phase.IDLE -> HALO_REST
-      Phase.LISTENING ->
-        if (t < WAKE_MS) HALO_REST * EASE_OUT.at(t / WAKE_MS.toDouble()).toFloat()
-        else keyframes(LISTEN, ((t - WAKE_MS) % LISTEN_MS) / LISTEN_MS.toFloat())
-      Phase.THINKING -> {
-        val cycle = t / THINK_HALO_MS
-        val progress = (t % THINK_HALO_MS) / THINK_HALO_MS.toDouble()
-        val directed = if (cycle % 2 == 0L) progress else 1 - progress
-        (0.3 + 0.3 * EASE_IN_OUT.at(directed)).toFloat()
-      }
-      Phase.SPEAKING -> keyframes(SPEAK, (t % SPEAK_MS) / SPEAK_MS.toFloat())
-    }
-  }
-
-  fun pupil(phase: Phase, t: Long, reduced: Boolean): Pair<Int, Int> {
-    if (reduced) return 0 to 0
-    return when (phase) {
-      Phase.LISTENING -> stepped(LOOK_AT, LOOK_X, (t % LOOK_MS) / LOOK_MS.toFloat()) to 1
-      Phase.THINKING -> stepped(SCAN_AT, SCAN_X, (t % SCAN_MS) / SCAN_MS.toFloat()) to 0
-      else -> 0 to 0
-    }
-  }
 
   const val BARS = 15
 
@@ -77,23 +31,6 @@ object Motion {
     if (t <= start) return 0.45f
     val progress = ((t - start) / 180.0).coerceAtMost(1.0)
     return (0.45 + 0.55 * EASE_OUT.at(progress)).toFloat()
-  }
-
-  private fun keyframes(frames: FloatArray, progress: Float): Float {
-    var i = 0
-    while (i + 2 < frames.size && frames[i + 2] <= progress) i += 2
-    if (i + 2 >= frames.size) return frames[frames.size - 1]
-    val from = frames[i]
-    val to = frames[i + 2]
-    val local = if (to > from) (progress - from) / (to - from) else 1f
-    val eased = EASE_IN_OUT.at(local.toDouble()).toFloat()
-    return frames[i + 1] + (frames[i + 3] - frames[i + 1]) * eased
-  }
-
-  private fun stepped(at: FloatArray, values: IntArray, progress: Float): Int {
-    var value = values[0]
-    for (i in at.indices) if (at[i] <= progress) value = values[i]
-    return value
   }
 
   private class Bezier(private val x1: Double, private val y1: Double, private val x2: Double, private val y2: Double) {

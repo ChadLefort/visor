@@ -1,6 +1,5 @@
 package com.visor.frame.ui
 
-import com.visor.frame.generated.MascotPixels
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -46,19 +45,6 @@ class SvgPathTest {
     for ((name, paths) in com.visor.frame.generated.FrameGlyphs.SHAPES + com.visor.frame.generated.FrameIcons.SHAPES) for (d in paths) {
       val r = record(d)
       assertTrue("$name: $d", r.points.isNotEmpty())
-    }
-  }
-
-  @Test
-  fun mascotsPupilMovesOnlyInsideTheLens() {
-    val rest = MascotArt.grid(0, 0)
-    val (lens, shell) = rest.indices.partition { MascotPixels.LENS[it] != '.' }
-    val glow = MascotPixels.PUPIL.first { it != '.' } - 'a'
-    for ((dx, dy) in listOf(-3 to 0, 1 to 1, 9 to 9)) {
-      val grid = MascotArt.grid(dx, dy)
-      assertEquals(shell.map { rest[it] }, shell.map { grid[it] })
-      assertTrue(lens.any { grid[it] == glow })
-      assertTrue(lens.any { grid[it] != rest[it] })
     }
   }
 

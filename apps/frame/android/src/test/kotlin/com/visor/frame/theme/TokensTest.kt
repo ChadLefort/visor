@@ -32,7 +32,6 @@ class TokensTest {
     assertFalse(light.dark)
     assertEquals(hex("#0964cf"), light["accent"])
     assertEquals(hex("#eceef2"), light["text"])
-    assertEquals(Tokens.withAlpha(hex("#0964cf"), 0.28), light["accent-glow"])
     assertEquals(Tokens.withAlpha(hex("#eaeef2"), 0.9), light["over-photo-strong"])
   }
 

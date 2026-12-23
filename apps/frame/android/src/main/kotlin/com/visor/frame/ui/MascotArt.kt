@@ -16,24 +16,14 @@ object MascotArt {
 
   private val inks = MascotPixels.INKS.map { it?.let(Tokens::parse) }
 
-  fun grid(dx: Int, dy: Int): IntArray {
+  fun grid(): IntArray {
     val out = body.copyOf()
-    for (i in out.indices) if (lens[i] != CLEAR) out[i] = lens[i]
-    for (y in 0 until SIZE) for (x in 0 until SIZE) {
-      val tone = pupil[y * SIZE + x]
-      if (tone == CLEAR) continue
-      val tx = x + dx
-      val ty = y + dy
-      if (tx !in 0 until SIZE || ty !in 0 until SIZE) continue
-      val at = ty * SIZE + tx
-      if (lens[at] != CLEAR || (dx == 0 && dy == 0)) out[at] = tone
-    }
-    for (i in out.indices) if (glint[i] != CLEAR) out[i] = glint[i]
+    for (layer in listOf(lens, pupil, glint)) for (i in out.indices) if (layer[i] != CLEAR) out[i] = layer[i]
     return out
   }
 
-  fun colors(dx: Int, dy: Int, accent: Int): IntArray {
+  fun colors(accent: Int): IntArray {
     val solid = accent or (0xff shl 24)
-    return grid(dx, dy).let { tones -> IntArray(tones.size) { if (tones[it] == CLEAR) 0 else inks[tones[it]] ?: solid } }
+    return grid().let { tones -> IntArray(tones.size) { if (tones[it] == CLEAR) 0 else inks[tones[it]] ?: solid } }
   }
 }

@@ -80,6 +80,7 @@ struct Contract: Decodable, Sendable {
   let typing: TypingPace
   let look: MascotLook
   let mascotGlow: MascotGlowRules
+  let talkEye: TalkEyeRules
   let intro: MascotIntro
   let loadingRing: LoadingRingRules
   let windowOpacity: WindowOpacity

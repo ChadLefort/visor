@@ -2,7 +2,6 @@ package com.visor.frame.ui
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
 import com.visor.frame.generated.FrameCalendarIcons
 import com.visor.frame.generated.FrameGlyphs
@@ -127,91 +126,35 @@ class IconView(context: Context, name: String, size: Float, private val stroke: 
   }
 }
 
-class MascotView(context: Context, private val size: Int, private val halo: Boolean = false) : View(context) {
-  val glow: Int = if (halo) (size * 0.45f).toInt() else 0
-
+class MascotView(context: Context, private val size: Int) : View(context) {
   private val pixels = Paint().apply { isFilterBitmap = false }
-  private val haloPaint = Paint(Paint.FILTER_BITMAP_FLAG)
-  private val marks = HashMap<Long, Bitmap>()
-  private var haloImage: Bitmap? = null
+  private var mark: Bitmap? = null
   private var accent = Tokens.DEFAULT["accent"]
-  private var glowColor = Tokens.DEFAULT["accent-glow"]
-  private var glowNear = Tokens.DEFAULT["accent-glow-near"]
-  private val target = Rect()
-
-  var pupilX = 0
-    private set
-  var pupilY = 0
-    private set
-  var haloAlpha = 0.5f
-    private set
-
-  fun pose(x: Int, y: Int, alpha: Float) {
-    if (x == pupilX && y == pupilY && alpha == haloAlpha) return
-    pupilX = x
-    pupilY = y
-    haloAlpha = alpha
-    invalidate()
-  }
+  private val target = Rect(0, 0, size, size)
 
   fun theme(tokens: Tokens) {
-    if (tokens["accent"] == accent && tokens["accent-glow"] == glowColor) return
+    if (tokens["accent"] == accent) return
     accent = tokens["accent"]
-    glowColor = tokens["accent-glow"]
-    glowNear = tokens["accent-glow-near"]
-    marks.values.forEach(Bitmap::recycle)
-    marks.clear()
-    haloImage?.recycle()
-    haloImage = null
+    clear()
     invalidate()
   }
 
-  fun measuredSize() = size + glow * 2
-
-  override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) = setMeasuredDimension(measuredSize(), measuredSize())
+  override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) = setMeasuredDimension(size, size)
 
   override fun onDetachedFromWindow() {
     super.onDetachedFromWindow()
-    marks.values.forEach(Bitmap::recycle)
-    marks.clear()
-    haloImage?.recycle()
-    haloImage = null
+    clear()
   }
 
   override fun onDraw(canvas: Canvas) {
-    if (halo) drawHalo(canvas)
-    val key = (pupilX.toLong() shl 32) or (pupilY.toLong() and 0xffffffffL)
-    val mark = marks.getOrPut(key) {
-      Bitmap.createBitmap(MascotArt.colors(pupilX, pupilY, accent), MascotArt.SIZE, MascotArt.SIZE, Bitmap.Config.ARGB_8888)
-    }
-    target.set(glow, glow, glow + size, glow + size)
-    canvas.drawBitmap(mark, null, target, pixels)
+    val image = mark
+      ?: Bitmap.createBitmap(MascotArt.colors(accent), MascotArt.SIZE, MascotArt.SIZE, Bitmap.Config.ARGB_8888).also { mark = it }
+    canvas.drawBitmap(image, null, target, pixels)
   }
 
-  private fun drawHalo(canvas: Canvas) {
-    val image = haloImage ?: renderHalo().also { haloImage = it }
-    haloPaint.alpha = (haloAlpha * 255).toInt().coerceIn(0, 255)
-    val cx = width * 0.5f
-    val cy = glow + size * 0.485f
-    canvas.drawBitmap(image, cx - image.width / 2f, cy - image.height / 2f, haloPaint)
-  }
-
-  private fun renderHalo(): Bitmap {
-    val radius = size * 0.375f
-    val wide = size / 320f * 64f
-    val near = size / 320f * 16f
-    val side = size + glow * 2
-    val image = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
-    val canvas = Canvas(image)
-    val center = side / 2f
-    val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-    paint.color = glowColor
-    paint.maskFilter = BlurMaskFilter(wide * 0.85f, BlurMaskFilter.Blur.OUTER)
-    canvas.drawCircle(center, center, radius + size / 320f * 14f, paint)
-    paint.color = glowNear
-    paint.maskFilter = BlurMaskFilter(near * 0.85f, BlurMaskFilter.Blur.OUTER)
-    canvas.drawCircle(center, center, radius + size / 320f * 3f, paint)
-    return image
+  private fun clear() {
+    mark?.recycle()
+    mark = null
   }
 }
 

@@ -9,7 +9,7 @@ nonisolated struct DotPatch: Hashable, Sendable {
 
   static let dot: CGFloat = 3
   static let reach: CGFloat = 3.3
-  private static let header = 17.0
+  private static let header = Double(LooseDot.header)
 
   let shape: Shape
   let size: CGSize
@@ -33,7 +33,8 @@ nonisolated struct DotPatch: Hashable, Sendable {
   private func dot(_ x: Int, _ y: Int) -> UInt32 {
     switch shape {
     case .glow(let radius, let top, let words): glow(x, y, radius: radius, top: top, words: words)
-    case .loose: loose(Double(x), Double(y))
+    case .loose:
+      LooseDot(x, y).map { DitherInks.dot($0.ink == .dim ? inks.dim : inks.accent, strength: $0.strength) } ?? 0
     }
   }
 
@@ -46,26 +47,12 @@ nonisolated struct DotPatch: Hashable, Sendable {
 
     guard far > edge else { return 0 }
 
-    let near = max(0, 1 - far / (Self.reach * edge))
-    let rim = exp((edge - far) / (edge * 0.24))
     let open = Self.clear(down + top / dot) * (1 - Self.behind(across, down, words: words))
+    let glow = EyeGlowRule(column: Double(x), row: Double(y), away: far, radius: edge, reach: Double(Self.reach))
 
-    let column = Double(x)
-    let row = Double(y)
+    guard far < Double(Self.reach) * edge, open > glow.needs else { return 0 }
 
-    guard near > 0, (pow(near, 1.5) * 0.0265 + rim * 0.018) * open > DitherNoise.at(column * 5 + 1, row * 3 + 1) else {
-      return 0
-    }
-
-    let uneven = 0.55 + DitherNoise.at(row * 3 + 1, column * 5 + 1) * 0.6
-
-    return DitherInks.dot(inks.accent, strength: min(1, (0.08 + pow(near, 1.9) * 0.44 + rim * 0.2) * open * uneven))
-  }
-
-  private func loose(_ x: Double, _ y: Double) -> UInt32 {
-    guard y > Self.header, DitherNoise.at(x * 3, y * 7) > 0.9985 else { return 0 }
-
-    return DitherInks.dot(DitherNoise.at(y, x) < 0.5 ? inks.dim : inks.accent, strength: 0.2)
+    return DitherInks.dot(inks.accent, strength: min(1, glow.strength * open))
   }
 
   private static func clear(_ down: Double) -> Double { 1 - exp(-pow(max(0, down + header) / header, 4)) }
@@ -103,5 +90,17 @@ struct DitherDots: View {
 
         drawn = image
       }
+  }
+}
+
+struct EyeGlow: View {
+  let eye: CGFloat
+  let top: CGFloat
+  let words: ClosedRange<CGFloat>
+
+  var body: some View {
+    let reach = eye * DotPatch.reach
+
+    DitherDots(shape: .glow(radius: eye / 2, top: top, words: words), size: CGSize(width: reach, height: reach))
   }
 }

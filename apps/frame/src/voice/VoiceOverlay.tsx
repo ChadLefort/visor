@@ -6,7 +6,7 @@ import { usePanelLook } from '../idle/panel';
 import { useNightClock } from '../idle/useNightClock';
 import { FRAME_VOICE_LABELS } from '../ui/copy';
 import { Icon } from '../ui/Icon';
-import { Mascot } from '../ui/Mascot';
+import { VoiceEye } from './VoiceEye';
 
 import './voice.css';
 
@@ -105,10 +105,7 @@ export const VoiceOverlay = ({
           <Icon name="close" />
         </button>
       )}
-      <div className="voice-mark">
-        <span className="voice-halo" />
-        <Mascot size={full ? 320 : 128} />
-      </div>
+      <VoiceEye phase={voice.phase} full={full} night={dark} />
       {full && (
         <div className="voice-bars" aria-hidden="true">
           {BARS.map((style, index) => (
