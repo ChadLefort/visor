@@ -427,6 +427,10 @@ extension PaneCanvasView {
   func animate(
     _ workspace: PaneWorkspace, from old: [PaneID: CGRect], departing: [PaneContainerView], switched: Bool
   ) {
+    // oxlint-disable-next-line visor/comments -- Core Animation shows a transaction as soon as it commits
+    // The panes go to their final sizes and are laid out unseen, so the window keeps its picture until they glide.
+    CATransaction.begin()
+    CATransaction.setDisableActions(true)
     finish()
 
     let targets = frames(workspace)
@@ -438,9 +442,6 @@ extension PaneCanvasView {
     var fadingDecorations: [PaneMotionDecoration] = []
 
     if !switched { PaneDividerOverlay.shared.setSuppressesEdge(true) }
-
-    CATransaction.begin()
-    CATransaction.setDisableActions(true)
 
     for (pane, target) in targets {
       guard let host = hosts[pane] else { continue }
@@ -461,14 +462,13 @@ extension PaneCanvasView {
         moves.append(
           PaneFrameRun.Move(host: host, from: start, to: target, arriving: true, decoration: nil))
       } else {
-        let baseFrame = arriving ? target : start
         let decoration = PaneMotionDecoration(
           surfaceColor: surface.color, translucent: surface.translucent,
           borderColor: pane == workspace.focused ? focusedBorder : border,
           backdropParent: backdropView.layer, borderParent: borderView.layer)
         let opacity: Float = arriving ? 0 : 1
 
-        host.beginMotion(baseFrame: baseFrame, zPosition: 1)
+        host.beginMotion(baseFrame: target, zPosition: 1)
         host.setMotionFrame(start)
         host.layer?.opacity = opacity
         decoration.update(target: start, baseSize: host.motionBaseSize, opacity: opacity)
@@ -504,9 +504,11 @@ extension PaneCanvasView {
       fadingDecorations.append(decoration)
     }
 
-    CATransaction.commit()
-
     for bar in bars { bar.isHidden = true }
+
+    for move in moves { move.host.layoutSubtreeIfNeeded() }
+
+    CATransaction.commit()
 
     let duration = switched ? DeskMotion.base : DeskMotion.panelDuration
 
