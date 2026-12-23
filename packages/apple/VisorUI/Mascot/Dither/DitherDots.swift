@@ -105,3 +105,15 @@ struct DitherDots: View {
       }
   }
 }
+
+struct EyeGlow: View {
+  let eye: CGFloat
+  let top: CGFloat
+  let words: ClosedRange<CGFloat>
+
+  var body: some View {
+    let reach = eye * DotPatch.reach
+
+    DitherDots(shape: .glow(radius: eye / 2, top: top, words: words), size: CGSize(width: reach, height: reach))
+  }
+}
