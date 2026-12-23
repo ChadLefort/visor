@@ -3,7 +3,7 @@ import { typingTime } from '../motion/typed';
 export type NeedsItem = {
   title: string;
   meta: string;
-  source: 'Calendar' | 'GitHub' | 'Jira' | 'Agent';
+  source: 'Agent' | 'GitHub' | 'Server';
   action: string;
   rank: number;
   done?: { at: number; label: string };
@@ -19,11 +19,11 @@ const CLEAR_AFTER = 0.9;
 
 export const NEEDS_ITEMS: NeedsItem[] = [
   {
-    title: 'Team standup',
-    meta: 'in 5 min · Calendar',
-    source: 'Calendar',
-    action: 'Join',
-    rank: 1,
+    title: 'mac-mini is low on disk',
+    meta: '4% left',
+    source: 'Server',
+    action: 'Open',
+    rank: 4,
   },
   {
     title: 'Merge test-chambers#135',
@@ -41,16 +41,16 @@ export const NEEDS_ITEMS: NeedsItem[] = [
     rank: 2,
   },
   {
-    title: 'Move TEST-431 to QA',
-    meta: 'Jira · reviewed and merged',
-    source: 'Jira',
-    action: 'Move',
-    rank: 4,
-    done: { at: 5.9, label: 'Moved' },
+    title: 'Publish the login fix',
+    meta: 'review completed',
+    source: 'Agent',
+    action: 'Start',
+    rank: 1,
+    done: { at: 5.9, label: 'Started' },
   },
   {
     title: 'Should the banner be dismissible?',
-    meta: 'TEST-431 is waiting on your answer',
+    meta: 'an agent is waiting on your answer',
     source: 'Agent',
     action: 'Reply',
     rank: 0,

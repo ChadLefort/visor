@@ -11,7 +11,7 @@ import { MascotHero } from './MascotHero';
 export const Hero = ({ downloads }: { downloads: Downloads }) => (
   <MascotHero wordmark={WORDMARK.text} tagline={TAGLINE}>
     <p className="hero-lede">
-      Tasks from research to green pull requests, with one agent conversation per task.
+      Takes tasks from research to green pull requests, with the model accounts you already have.
     </p>
     <div className="actions">
       <DownloadButton downloads={downloads} />

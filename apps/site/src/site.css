@@ -640,15 +640,11 @@ a.button-quiet:hover {
   background: var(--need-color);
 }
 
-.need-calendar {
-  --need-color: var(--purple);
-}
-
 .need-github {
   --need-color: var(--accent);
 }
 
-.need-jira {
+.need-server {
   --need-color: var(--blue);
 }
 

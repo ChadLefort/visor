@@ -10,18 +10,20 @@ import { Hero } from '../hero/Hero';
 import { INTRO, TOUR } from '../links';
 import { Machines } from '../machines/Machines';
 import { NeedsYou } from '../needs/NeedsYou';
+import { Panes } from '../panes/Panes';
+import { Phone } from '../phone/Phone';
 import { softwareLd, TITLE, websiteLd } from '../seo/seo';
 import { Split } from '../split/Split';
 import Agents from '../static/Agents.astro';
 import Install from '../static/Install.astro';
 import SitePage from '../static/SitePage.astro';
 import VideoBand from '../static/VideoBand.astro';
-import { Thesis } from '../thesis/Thesis';
+
 
 const downloads = await latestDownloads();
 
 const description =
-  'Visor walks tasks from research to green pull requests, with one agent conversation per task.';
+  'Work with your agents side by side. Visor takes tasks from research to green pull requests.';
 ---
 
 <SitePage
@@ -32,9 +34,10 @@ const description =
   <main>
     <!-- The hero watches the pointer from the start; the other scenes wake as they scroll in. -->
     <Hero client:load downloads={downloads} />
-    <Thesis client:visible />
+    <Panes client:visible />
     <Factory client:visible />
     <NeedsYou client:visible />
+    <Phone client:visible />
     <Machines client:visible />
     <Split client:visible />
     <Features client:visible />

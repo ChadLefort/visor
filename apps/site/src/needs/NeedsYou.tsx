@@ -1,6 +1,6 @@
-import { GithubIcon, JiraIcon } from '@visor/ui/marks/BrandIcons';
+import { GithubIcon } from '@visor/ui/marks/BrandIcons';
 import { MascotMark } from '@visor/ui/marks/MascotMark';
-import { Calendar } from 'lucide-react';
+import { Server } from 'lucide-react';
 import { useRef } from 'react';
 import type { ReactNode } from 'react';
 
@@ -17,13 +17,12 @@ import {
 } from './needs-timeline';
 
 const ROW_HEIGHT = 64;
-const SOURCES = ['Calendar', 'GitHub', 'Jira', 'Agent'] as const;
+const SOURCES = ['Agent', 'GitHub', 'Server'] as const;
 
 const SOURCE_ICON: Record<(typeof SOURCES)[number], ReactNode> = {
-  Calendar: <Calendar size={16} aria-hidden="true" />,
   GitHub: <GithubIcon size={16} />,
-  Jira: <JiraIcon size={16} />,
   Agent: <MascotMark size={16} />,
+  Server: <Server size={16} aria-hidden="true" />,
 };
 
 const sentBy = (t: number) => new Set(needsRows(t).map(({ item }) => item.source));

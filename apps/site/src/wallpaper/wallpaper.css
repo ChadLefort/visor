@@ -1,0 +1,16 @@
+:root {
+  --wallpaper: url('./lens.webp');
+}
+
+.wallpaper {
+  background: var(--sidebar-solid) var(--wallpaper) center / cover;
+}
+
+.glass {
+  background: color-mix(in srgb, var(--bg-solid) 52%, transparent);
+  border: 1px solid rgb(255 255 255 / 28%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 22%),
+    0 30px 70px rgb(8 10 14 / 45%);
+  backdrop-filter: blur(26px) saturate(1.7);
+}
