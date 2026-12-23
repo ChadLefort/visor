@@ -89,27 +89,23 @@ struct HomePlanet: View {
     let theme = ThemeStore.shared.theme
 
     GeometryReader { room in
-      ZStack {
-        theme.light ? Palette.bg : Palette.bg.mix(with: .black, by: 0.255, in: .device)
+      if let greeting = scene.greeting {
+        let left = insets.leading + greeting.midX
+        let top = insets.top + greeting.minY
+        let words = top + sizes.eye - sizes.lift + sizes.title
+        let cards = insets.top + scene.cards + Self.shoreline
+        let composerTop = room.size.height - HomeSizes.foot - composer
 
-        if let greeting = scene.greeting {
-          let left = insets.leading + greeting.midX
-          let top = insets.top + greeting.minY
-          let words = top + sizes.eye - sizes.lift + sizes.title
-          let cards = insets.top + scene.cards + Self.shoreline
-          let composerTop = room.size.height - HomeSizes.foot - composer
-
-          DitherPlanet(
-            scene: PlanetScene(
-              size: room.size, top: cards < composerTop ? cards : room.size.height * Self.share,
-              eye: CGPoint(x: left, y: top - sizes.lift + sizes.eye / 2),
-              words: CGRect(
-                x: insets.leading + greeting.minX, y: words, width: greeting.width,
-                height: max(0, insets.top + greeting.maxY - words)),
-              inks: DitherInks(theme))
-          )
-          .mounted(at: .cards)
-        }
+        DitherPlanet(
+          scene: PlanetScene(
+            size: room.size, top: cards < composerTop ? cards : room.size.height * Self.share,
+            eye: CGPoint(x: left, y: top - sizes.lift + sizes.eye / 2),
+            words: CGRect(
+              x: insets.leading + greeting.minX, y: words, width: greeting.width,
+              height: max(0, insets.top + greeting.maxY - words)),
+            inks: DitherInks(theme))
+        )
+        .mounted(at: .cards)
       }
     }
     .ignoresSafeArea()

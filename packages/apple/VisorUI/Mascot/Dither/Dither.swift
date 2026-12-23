@@ -60,7 +60,7 @@ nonisolated struct DitherInks: Hashable, Sendable {
     shade = (lit ? page : text) * 0.55
     hollow = lit ? nil : color("dim")
     accent = color("accent")
-    ground = page + (color("dim") - page) * 0.66
+    ground = color("dim")
   }
 
   static func dot(_ ink: SIMD3<Double>, strength: Double = 1) -> UInt32 {

@@ -80,7 +80,7 @@ struct HomeCardFrame<Trailing: View, Content: View>: View {
     .padding(.horizontal, HomeRoom.side)
     .padding(.vertical, rows > 1 ? HomeRoom.padding : Space.xs)
     .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .topLeading)
-    .clipShape(Self.shape)
+    .boardCard()
     .background { Color.clear.controlGlass(in: Self.shape, interactive: false) }
   }
 

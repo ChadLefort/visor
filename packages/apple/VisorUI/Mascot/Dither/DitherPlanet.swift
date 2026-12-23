@@ -35,6 +35,8 @@ nonisolated struct PlanetScene: Hashable, Sendable {
 }
 
 nonisolated private struct PlanetGround: Sendable {
+  private static let strength = 1.2
+
   private let columns: Int
   private let height: Double
   private let eye: SIMD2<Double>
@@ -88,7 +90,7 @@ nonisolated private struct PlanetGround: Sendable {
     let strength = edge ? 0.16 + pow(near, 1.5) * 1.35 : (up > 0 ? 0.17 : 0.1) + pow(near, 1.8) * 0.95
 
     return DitherInks.dot(
-      up > 0 && !edge ? inks.ground : inks.accent, strength: min(1, strength) * (1 - behind * 0.72))
+      up > 0 && !edge ? inks.ground : inks.accent, strength: min(1, strength * Self.strength) * (1 - behind * 0.72))
   }
 
   private func land(_ up: Double, _ x: Double, _ y: Double) -> Double {
