@@ -2,7 +2,6 @@ import type { Ticket } from '@visor/shared/chats/ticket';
 import { RequestError } from '@visor/shared/responses';
 
 import type { ChatTurn } from '~/server/chats/turn';
-import { lastAssistantText } from '~/server/chats/turn-end';
 
 import type { VmChatList } from './chat-list';
 import type { VmFiles } from './files';
@@ -15,12 +14,15 @@ import type { GuestMessage } from './start-follow-ups';
 import { createMessenger } from './start-post';
 import { createMovingWait } from './turns';
 import type { createNews, createVmTurns } from './turns';
+import type { UndeliveredMessages } from './undelivered';
+import { unsentSince } from './unsent';
 
 type Options = {
   list: VmChatList;
   guests: Guests;
   starts: Pick<VmChatStarts, 'get' | 'all' | 'follow'>;
   files: VmFiles;
+  undelivered: Pick<UndeliveredMessages, 'of'>;
   listed: ListedVms;
   news: ReturnType<typeof createNews>;
   readAwake: ReturnType<typeof createVmTurns>['readAwake'];
@@ -44,52 +46,30 @@ const startingTurn = (start: Start | undefined): ChatTurn => {
   };
 };
 
-const markOf = (
-  { status, completion, ended, question, failure }: Ticket,
-  unsent: string | undefined,
-) =>
+const markOf = ({ status, completion, ended, question, failure }: Ticket) =>
   Bun.hash(
-    JSON.stringify([
-      status,
-      completion?.id,
-      ended?.id,
-      question,
-      failure?.at,
-      failure?.message,
-      unsent,
-    ]),
+    JSON.stringify([status, completion?.id, ended?.id, question, failure?.at, failure?.message]),
   ).toString(36);
-
-const withUnsent = (turn: ChatTurn, error: string | undefined): ChatTurn =>
-  error
-    ? {
-        ...turn,
-        failed: true,
-        note: [lastAssistantText(turn.messages), `A follow-up didn't reach it. ${error}`]
-          .filter(Boolean)
-          .join('\n\n'),
-      }
-    : turn;
 
 const PAUSED = ':paused';
 
-const pausedMark = (chat: Ticket, mark: string, known = '') => {
+const pausedMark = (chat: Ticket, mark: string, known: string) => {
   if (chat.status !== 'running') return `${mark}:stopped`;
 
   return known.endsWith(PAUSED) ? known : `${known}${PAUSED}`;
 };
 
-const stoppedTurn = (chat: Ticket, mark: string, known?: string): ChatTurn => ({
+const stoppedTurn = (chat: Ticket, mark: string, known: string) => ({
   status: chat.status,
   messages: [],
-  owes: true,
+  owes: true as const,
   mark: pausedMark(chat, mark, known),
   note:
     chat.status === 'running'
       ? 'Its VM is stopped, so it goes on once the VM starts again.'
       : 'Its VM is stopped, so its answer comes once the VM starts again.',
   ...(chat.question ? { waits: chat.question } : {}),
-  ...(chat.failure ? { failed: true } : {}),
+  ...(chat.failure ? { failed: true as const } : {}),
 });
 
 export const createVmLinkedChats = ({
@@ -97,6 +77,7 @@ export const createVmLinkedChats = ({
   guests,
   starts,
   files,
+  undelivered,
   listed,
   news,
   readAwake,
@@ -115,7 +96,7 @@ export const createVmLinkedChats = ({
       chat?.vm !== undefined &&
       chat.status === 'running' &&
       !isStopped(chat.vm) &&
-      !(await listed.isGone(chat.vm))
+      !(await listed.isMissing(chat.vm))
     );
   };
 
@@ -130,11 +111,11 @@ export const createVmLinkedChats = ({
 
       const asked = [...made, ...starting].filter(({ key }) => keys.includes(key));
 
-      const gone = await Promise.all(
-        asked.map(async ({ vm }) => vm !== undefined && listed.isGone(vm)),
+      const missing = await Promise.all(
+        asked.map(async ({ vm }) => vm !== undefined && listed.isMissing(vm)),
       );
 
-      return asked.filter((_, index) => !gone[index]);
+      return asked.filter((_, index) => !missing[index]);
     },
     projectOf: async (vm: string) => {
       await list.chatsIn(vm);
@@ -150,13 +131,19 @@ export const createVmLinkedChats = ({
       if (!chat?.vm || (start && !start.error)) return startingTurn(start);
 
       const { vm, status } = chat;
-      const mark = markOf(chat, start?.error);
+      const mark = markOf(chat);
+      const unsent = unsentSince(known, start, await undelivered.of(key));
+      const stopped = () => unsent.tell(stoppedTurn(chat, mark, unsent.known));
 
       if (await listed.isGone(vm)) throw gone();
 
-      if (known === mark) return { status, messages: [], mark };
+      if (await listed.isMissing(vm)) {
+        throw new RequestError('unavailable', 'devvm doesn’t list this chat’s VM right now.');
+      }
 
-      if (isStopped(vm)) return stoppedTurn(chat, mark, known);
+      if (unsent.isKnown(mark)) return { status, messages: [], ...(known ? { mark: known } : {}) };
+
+      if (isStopped(vm)) return stopped();
 
       if (status === 'running') return { status, messages: [] };
 
@@ -164,13 +151,13 @@ export const createVmLinkedChats = ({
         await guests.to(vm);
       } catch (error) {
         if (error instanceof RequestError && error.code === 'vm-stopped') {
-          return stoppedTurn(chat, mark, known);
+          return stopped();
         }
 
         throw error;
       }
 
-      return withUnsent({ ...(await readAwake(key)), mark }, start?.error);
+      return unsent.tell({ ...(await readAwake(key)), mark });
     },
     send: async (message: GuestMessage) => {
       requireVmModel(message.model);

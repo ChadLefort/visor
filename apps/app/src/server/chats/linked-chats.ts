@@ -1,7 +1,6 @@
 import type { Context } from '@earendil-works/chord/context';
 import { defineDoc, defineTask } from '@earendil-works/pi-durable';
-import type { RunningTask, TaskRuntime } from '@earendil-works/pi-durable';
-import { MAX_MESSAGE_LENGTH } from '@visor/shared/chats/messages';
+import type { TaskRuntime } from '@earendil-works/pi-durable';
 import type { LinkedWaiting, Ticket } from '@visor/shared/chats/ticket';
 import {
   LINK_CHAT_PATH,
@@ -24,7 +23,7 @@ import { stableKey } from '~/server/chats/chat-key';
 import type { IdleChatWait } from '~/server/chats/read-turn';
 import { turnFinished } from '~/server/chats/turn';
 import type { ChatTurn } from '~/server/chats/turn';
-import { lastAssistantText, pendingQuestion } from '~/server/chats/turn-end';
+import { pendingQuestion } from '~/server/chats/turn-end';
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 import { abortTask } from '~/server/runtime/harness';
 import { receivedWord } from '~/server/workflow/owners-word';
@@ -33,8 +32,8 @@ import { AGENT_REPORT_ENTRY } from '~/server/workflow/subagents/documents';
 import { linkedFromOf } from './linked-from';
 import type { LinkedChatsAsk, LinkedFromService } from './linked-from';
 import type { RemoteChats } from './remote-chats';
+import { reportOf } from './report-text';
 import type { StartChat, StartChatOn } from './start-chat-tool';
-import { clip } from './text';
 
 /** The watcher of each chat run here for another instance, by its task id. */
 export const LinkedReportsDoc = defineDoc<{ tracked: Record<string, string> }>({
@@ -55,24 +54,13 @@ export type LinkedReportInput = {
   vm?: string;
 };
 
-type ReportWait = { phase: 'wait'; reported?: string; mark?: string; owed?: true };
-
-const NEEDS: Partial<Record<ChatTurn['status'], string>> = {
-  blocked: "It's blocked and needs the owner there.",
-  approval: "It's waiting for the owner's approval there.",
-  stopped: 'It was stopped there.',
-};
-
-const reportOf = ({ status, messages, waits, note }: ChatTurn) => {
-  const answer = note ?? lastAssistantText(messages);
-
-  const asked = pendingQuestion(messages)?.question ?? (NEEDS[status] ? undefined : waits);
-  const waiting = asked ? `It's waiting for the owner there: ${asked}` : NEEDS[status];
-
-  return clip(
-    [answer, waiting].filter(Boolean).join('\n\n') || 'It finished without an answer.',
-    MAX_MESSAGE_LENGTH,
-  );
+type ReportWait = {
+  phase: 'wait';
+  reported?: string;
+  last?: string;
+  mark?: string;
+  owed?: true;
+  missing?: true;
 };
 
 const stateOf = (turn: ChatTurn) =>
@@ -104,6 +92,7 @@ type ReportDependencies = {
   readTurn: (chat: string, known?: string) => Promise<ChatTurn>;
   waitForIdle: IdleChatWait;
   isVmGone: (vm: string) => Promise<boolean>;
+  isVmMissing: (vm: string, readsAgain: boolean) => Promise<boolean>;
   send: (url: string, report: LinkedReport) => Promise<unknown>;
 };
 
@@ -111,13 +100,13 @@ type ReportRuntime = TaskRuntime<LinkedReportInput, ReportWait, string, object>;
 
 const reportOutcomes = (
   send: ReportDependencies['send'],
-  { input, state }: RunningTask<LinkedReportInput, ReportWait, string>,
+  { input, checkpoint }: { input: LinkedReportInput; checkpoint: ReportWait },
   runtime: ReportRuntime,
   context: Context,
 ) => {
   const now = runtime.now();
 
-  const retry = () => runtime.sleepUntil(now + RETRY_MS, state.checkpoint, context);
+  const retry = (then = checkpoint) => runtime.sleepUntil(now + RETRY_MS, then, context);
 
   const finish = (result: string) =>
     runtime.commit(
@@ -156,6 +145,7 @@ export const createLinkedReportTask = ({
   readTurn,
   waitForIdle,
   isVmGone,
+  isVmMissing,
   send,
 }: ReportDependencies) =>
   defineTask<LinkedReportInput, ReportWait, string>({
@@ -166,20 +156,29 @@ export const createLinkedReportTask = ({
       wait: async (task, runtime, context) => {
         const { chat, summary, to, vm } = task.input;
         const from = { origin: to.key, chat: { key: chat, summary }, ...(vm ? { vm } : {}) };
-        const { checkpoint } = task.state;
-        const { now, retry, finish, sendOr } = reportOutcomes(send, task, runtime, context);
+        const { missing = false, ...checkpoint } = task.state.checkpoint;
+
+        const { now, retry, finish, sendOr } = reportOutcomes(
+          send,
+          { input: task.input, checkpoint },
+          runtime,
+          context,
+        );
 
         const turn = await readTurn(chat, checkpoint.mark).catch((error: unknown) =>
           error instanceof RequestError && error.code === 'not-found' ? null : undefined,
         );
 
-        if (turn === null) {
-          const vmGone = vm !== undefined && (await isVmGone(vm));
+        const sendGone = (vmGone: boolean) =>
+          sendOr({ ...from, ...goneReport(checkpoint, vmGone) }, () => finish('removed'));
 
-          return sendOr({ ...from, ...goneReport(checkpoint, vmGone) }, () => finish('removed'));
+        if (turn === null) return sendGone(vm !== undefined && (await isVmGone(vm)));
+
+        if (!turn) {
+          if (!vm || !(await isVmMissing(vm, missing))) return retry();
+
+          return missing ? sendGone(true) : retry({ ...checkpoint, missing: true });
         }
-
-        if (!turn) return retry();
 
         const { mark } = turn;
 
@@ -201,9 +200,12 @@ export const createLinkedReportTask = ({
 
         const state = `${settled}${turn.waits ? WAITS : ''}`;
 
+        const last = turn.messages.at(-1)?.id ?? checkpoint.last;
+
         const next: ReportWait = {
           phase: 'wait',
           reported: state,
+          ...(last ? { last } : {}),
           ...(mark ? { mark } : {}),
           ...(turn.owes ? { owed: true } : {}),
         };
@@ -221,9 +223,9 @@ export const createLinkedReportTask = ({
             report:
               checkpoint.reported === `${settled}${WAITS}`
                 ? 'It no longer waits for the owner there.'
-                : reportOf(turn),
+                : reportOf(turn, checkpoint.last),
             ...(waiting ? { waiting } : {}),
-            ...(turn.heard && !turn.note ? { heard: turn.heard } : {}),
+            ...(turn.heard && !turn.note && !turn.failed ? { heard: turn.heard } : {}),
           },
           () => runtime.sleepUntil(now + POLL_MS, next, context),
         );

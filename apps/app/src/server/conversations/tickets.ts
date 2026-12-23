@@ -17,7 +17,11 @@ import { readableProviderError } from '~/server/models/provider-error';
 import { providerTraits } from '~/server/models/provider-traits';
 import { SplitDoc } from '~/server/orchestration/documents';
 import type { ConversationReuse } from '~/server/runtime/commits';
-import { snapshotMessages, TRANSCRIPT_PAGE } from '~/server/runtime/snapshot/snapshot-messages';
+import {
+  messageIdOf,
+  snapshotMessages,
+  TRANSCRIPT_PAGE,
+} from '~/server/runtime/snapshot/snapshot-messages';
 import { ItemDoc } from '~/server/workflow/documents';
 import type { StoredItem } from '~/server/workflow/documents';
 import { itemWorkflow } from '~/server/workflow/item-workflow';
@@ -86,14 +90,15 @@ export const readIdle = async (tx: Tx, id: ConversationId) => {
     tx.doc(AgentsDoc, id),
   ]);
 
-  if (live.run || inbox.items.some((item) => item.mode !== 'write')) {
-    return { primary: false, all: false };
-  }
+  if (live.run) return { primary: false, all: false, quiet: false };
 
   const agentsWork =
     Object.keys(agents).length > 0 && (await backgroundAgentsWorking(tx, id)).length > 0;
 
-  return { primary: true, all: !agentsWork && !(await councilTasks(tx, id)).length };
+  const quiet = !agentsWork && !(await councilTasks(tx, id)).length;
+  const primary = inbox.items.every((item) => item.mode === 'write');
+
+  return { primary, all: primary && quiet, quiet };
 };
 
 const TAIL_SCAN = 16;
@@ -179,7 +184,13 @@ const withCompletion = async (
   // shows even when not idle: a failed run keeps messages queued behind it, and they wait for the
   // owner's next one.
   if (outcome.status === 'failed') {
-    return { ...ticket, failure: { message: readableProviderError(outcome.error.message), at } };
+    const left = ticket.status === 'running' && idle.quiet && !split.runsWork;
+
+    return {
+      ...ticket,
+      ...(left ? { status: 'waiting' as const } : {}),
+      failure: { message: readableProviderError(outcome.error.message), at },
+    };
   }
 
   if (!idle.primary || outcome.status !== 'completed') return ticket;
@@ -206,10 +217,17 @@ const withCompletion = async (
 const heardOf = async (tx: Tx, id: ConversationId, { linkedAsks }: StoredItem) => {
   if (!linkedAsks) return {};
 
-  const sent = await Promise.all(linkedAsks.map((ask) => tx.submissionByRequest(id, ask)));
+  const sent = await Promise.all(
+    linkedAsks.map(async (ask) => ({ ask, submission: await tx.submissionByRequest(id, ask) })),
+  );
+
+  const read = sent.flatMap(({ ask, submission }) =>
+    submission && submission.status !== 'queued' ? [{ ask, entry: submission.entry }] : [],
+  );
 
   return {
-    heard: linkedAsks.filter((_, index) => sent[index] && sent[index].status !== 'queued'),
+    heard: read.map(({ ask }) => ask),
+    asks: read.flatMap(({ entry }) => (entry ? [messageIdOf(entry)] : [])),
   };
 };
 

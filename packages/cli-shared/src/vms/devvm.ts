@@ -7,7 +7,7 @@ import type { PortRange } from '@visor/shared/network';
 import { contains } from '@visor/shared/profile/paths.node';
 import { singleQuote } from '@visor/shared/terminal/shell-quote';
 import { devvmSshConfig } from '@visor/shared/vms/ssh-config.node';
-import { VmSchema } from '@visor/shared/vms/vm-protocol';
+import { DEVVM_MISSING, VmSchema } from '@visor/shared/vms/vm-protocol';
 import type { Vm, VmDesktop, VmRequest } from '@visor/shared/vms/vm-protocol';
 import { execa } from 'execa';
 import * as z from 'zod/mini';
@@ -26,7 +26,7 @@ export type DevvmRun = (
 ) => Promise<{ stdout: string; output: string; exitCode: number }>;
 
 const MISSING = {
-  devvm: "devvm isn't installed. Install it from https://devvm.dev to run commands in a VM.",
+  devvm: DEVVM_MISSING,
   ssh: "ssh isn't installed.",
 };
 

@@ -320,6 +320,38 @@ test('an answer to an earlier message leaves the chat awaited until the later on
   await eventually(async () => (await replies()) > before);
 });
 
+test('one report from a VM carries the answer to each message it covers', async () => {
+  const { vm, url, mention, texts } = await world(TOWER);
+  const key = (await mention('request-audit'))?.chat?.key ?? '';
+  const more = { instances: [], chats: [{ url, key }] };
+
+  await startedIn(vm);
+  await vm.says(key, says('First answer.'), { status: 'running' });
+
+  for (const nth of ['Second', 'Third']) {
+    await mention(`request-${nth}`, more);
+    await vm.says(key, says(`${nth} answer.`), nth === 'Second' ? { status: 'running' } : {});
+  }
+
+  await eventually(async () => (await texts()).includes('Third answer.'));
+  expect(await texts()).toContain('First answer.\n\n---\n\nSecond answer.\n\n---\n\nThird answer.');
+});
+
+test('a follow-up with a model that isn’t listed is refused before it’s sent', async () => {
+  const { vm, url, mention } = await world(TOWER);
+  const key = (await mention('request-audit'))?.chat?.key ?? '';
+
+  await startedIn(vm);
+  expect(
+    await mention('request-model', {
+      instances: [],
+      chats: [{ url, key }],
+      model: { provider: 'claude-code', modelId: 'claude-unlisted', thinkingLevel: 'high' },
+    }),
+  ).toMatchObject({ status: 'failed', error: expect.stringContaining("isn't signed in") });
+  expect(vm.posted(GUEST_MESSAGES_PATH)).toEqual([]);
+});
+
 const GONE: [string, string][] = [
   ['VM', 'This chat is gone, because its VM was deleted.'],
   ['chat', 'This chat is gone, because it was removed.'],

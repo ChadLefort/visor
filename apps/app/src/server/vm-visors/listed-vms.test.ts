@@ -54,13 +54,13 @@ test('the list is kept, however often it is looked at, until something says it c
   setSystemTime(Date.now() + 24 * 60 * 60_000);
   await listed.load();
   expect(await listed.holds('/work/shop')).toBe(true);
-  expect(await listed.isGone('/work/shop')).toBe(false);
-  expect(await listed.isGone('/work/gone')).toBe(true);
+  expect(await listed.isMissing('/work/shop')).toBe(false);
+  expect(await listed.isMissing('/work/gone')).toBe(true);
   expect(vms).toHaveBeenCalledTimes(1);
 
   folders.splice(0, 1);
   await listed.readAgain();
-  expect(await listed.isGone('/work/shop')).toBe(true);
+  expect(await listed.isMissing('/work/shop')).toBe(true);
   expect(vms).toHaveBeenCalledTimes(2);
 });
 
@@ -83,17 +83,46 @@ test('once a list is read, looking at it never waits for the next read', async (
   expect(listed.last()).toEqual([]);
 });
 
-test('a read that fails says nothing about which VMs are gone', async () => {
+const fails = async () => {
+  throw new Error('devvm failed.');
+};
+
+test('a first read that fails is tried again once for each time the list is needed', async () => {
   const { vms, listed } = fixture();
 
-  vms.mockImplementationOnce(async () => {
-    throw new Error('devvm failed.');
-  });
-  await listed.load();
-  await listed.load();
+  vms.mockImplementationOnce(fails);
+  await Promise.all([listed.load(), listed.load()]);
   expect(vms).toHaveBeenCalledTimes(1);
+  expect(listed.last()).toEqual([]);
+
+  vms.mockImplementationOnce(fails);
+  expect(await listed.isMissing('/work/shop')).toBe(false);
+  expect(vms).toHaveBeenCalledTimes(2);
+
+  await listed.load();
+  await listed.load();
+  expect(vms).toHaveBeenCalledTimes(3);
+  expect(listed.last()).toHaveLength(2);
+});
+
+test('a VM is gone when Visor removed it, and one missing from a read is looked for again', async () => {
+  const { folders, vms, listed } = fixture();
+
+  await listed.load();
+  folders.splice(0, 1);
+  await listed.readAgain();
   expect(await listed.isGone('/work/shop')).toBe(false);
-  expect(await listed.holds('/work/shop')).toBe(true);
+  expect(await listed.isStillMissing('/work/shop')).toBe(true);
+
+  vms.mockImplementationOnce(fails);
+  expect(await listed.isStillMissing('/work/shop')).toBe(false);
+
+  listed.remove('/work/shop');
+  expect(await listed.isGone('/work/shop')).toBe(true);
+
+  folders.push('/work/shop');
+  expect(await listed.isStillMissing('/work/shop')).toBe(false);
+  expect(await listed.isGone('/work/shop')).toBe(false);
 });
 
 test('an older read that ends last leaves the newer list', async () => {

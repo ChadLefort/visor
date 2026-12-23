@@ -40,6 +40,12 @@ const placeIn = async (
 export const createVmChatFor = (options: VmChatsOptions) => {
   const { vmVisors, settingsFor, track } = options;
 
+  const agentFor = async (model: ModelChoice | undefined) => {
+    requireVmModel(model);
+
+    return model && settingsFor(model);
+  };
+
   const carryOn = async (
     caller: LinkMember,
     { vm, request }: VmChatRequest,
@@ -53,6 +59,7 @@ export const createVmChatFor = (options: VmChatsOptions) => {
     }
 
     requireStartedBy(chat, caller, request.origin.key);
+    await agentFor(request.model);
 
     const message = requestIdOf(caller, request);
 
@@ -74,9 +81,7 @@ export const createVmChatFor = (options: VmChatsOptions) => {
       throw new RequestError('invalid-request', 'That VM isn’t on this machine any more.');
     }
 
-    requireVmModel(request.model);
-
-    const agent = request.model && (await settingsFor(request.model));
+    const agent = await agentFor(request.model);
 
     return start(
       {

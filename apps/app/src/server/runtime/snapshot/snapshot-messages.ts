@@ -294,12 +294,14 @@ const modelMessages = (
   };
 };
 
+export const messageIdOf = (entry: EntryRecord['id'], index = 0) => `${entry}:${index}`;
+
 const entryMessages = (entry: EntryRecord, options: TranscriptOptions): Message[] => {
   const messages: Message[] = [];
   let imageOffset = 0;
 
   for (const [index, message] of (entry.model ?? []).entries()) {
-    const built = modelMessages(message, `${entry.id}:${index}`, entry, imageOffset, options);
+    const built = modelMessages(message, messageIdOf(entry.id, index), entry, imageOffset, options);
 
     imageOffset += built.imageCount;
     messages.push(...built.messages);

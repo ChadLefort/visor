@@ -1,6 +1,6 @@
 import type { PortRange } from '@visor/shared/network';
 import { RequestError } from '@visor/shared/responses';
-import { VmResults } from '@visor/shared/vms/vm-protocol';
+import { DEVVM_MISSING, VmResults } from '@visor/shared/vms/vm-protocol';
 import type { VmAction, VmCommand, VmRequest, VmResult } from '@visor/shared/vms/vm-protocol';
 import * as z from 'zod/mini';
 
@@ -8,6 +8,7 @@ import { capture } from '~/lib/processes/capture';
 import { cliExecutable } from '~/server/cli/executable';
 import { readReply } from '~/server/cli/reply';
 import { BACKEND_ONLY_ENVIRONMENT } from '~/server/processes/environment';
+import { which } from '~/server/processes/search-path';
 
 // oxlint-disable-next-line visor/comments -- devvm builds its base image on first use
 // Making a VM can build devvm's base image first, which takes many minutes the first time.
@@ -43,7 +44,11 @@ const call = async <C extends VmCommand>(
   return z.parse(results[command], parseReply(stdout));
 };
 
-export const listVms = (signal?: AbortSignal) => call('list', {}, TIMEOUT_MS, signal);
+export const listVms = async (signal?: AbortSignal) => {
+  if (!which('devvm')) throw new RequestError('invalid-request', DEVVM_MISSING);
+
+  return call('list', {}, TIMEOUT_MS, signal);
+};
 
 export const createVm = (input: VmRequest<'create'>, signal?: AbortSignal) =>
   call('create', input, VM_BUILD_TIMEOUT_MS, signal);

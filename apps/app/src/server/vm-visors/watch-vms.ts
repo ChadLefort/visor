@@ -12,11 +12,17 @@ const logger = getLogger(['visor', 'vm-visors']);
 export const createVmWatch = (changed: () => void) => {
   const path = devvmSshConfig();
   let watcher: FSWatcher | undefined;
+  let missed = false;
 
   const failed = (error: unknown) => {
     watcher?.close();
     watcher = undefined;
-    logger.warning('Visor won’t notice VMs that are started outside it: {error}', { error });
+
+    if (!missed) {
+      logger.warning('Visor won’t notice VMs that are started outside it: {error}', { error });
+    }
+
+    missed = true;
   };
 
   return {
@@ -29,7 +35,14 @@ export const createVmWatch = (changed: () => void) => {
         }).on('error', failed);
       } catch (error) {
         failed(error);
+
+        return;
       }
+
+      if (!missed) return;
+
+      missed = false;
+      changed();
     },
     close: () => watcher?.close(),
   };

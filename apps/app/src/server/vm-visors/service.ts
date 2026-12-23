@@ -44,6 +44,7 @@ import { createVmChatStarts } from './start';
 import type { VmChatStarts } from './start';
 import type { LinkPlanning } from './start-post';
 import { createNews, createVmTurns } from './turns';
+import { createUndelivered } from './undelivered';
 import { createVmPorts } from './vm-ports';
 import type { VmPorts } from './vm-ports';
 import { createVmWatch } from './watch-vms';
@@ -149,13 +150,18 @@ type ConnectionOptions = Pick<OpenOptions, 'profile' | 'ports' | 'capabilities'>
   owner: OwnerProfile;
 } & Pick<Outside, 'open' | 'pause' | 'watch'> &
   Pick<Options, 'changed'> &
-  Pick<Chats, 'list'> & { listed: ListedVms; listAgain: () => void };
+  Pick<Chats, 'list'> & {
+    listed: ListedVms;
+    listAgain: () => void;
+    opened: (vm: string) => void;
+  };
 
 const createConnections = ({
   list,
   listed,
   listAgain,
   open,
+  opened,
   watch,
   ...options
 }: ConnectionOptions) => {
@@ -183,6 +189,8 @@ const createConnections = ({
       const guest = await open(vm, asked);
 
       if (listed.isNew(vm)) listAgain();
+
+      opened(vm);
 
       return guest;
     },
@@ -250,6 +258,7 @@ const createParts = ({ profile, vms, discardWorktree, ...options }: Options & Ou
 
   const files = createVmFiles(profile, options.uploads);
   const made = createMadeWorktrees(profile);
+  const undelivered = createUndelivered(profile);
 
   const news = createNews();
 
@@ -269,7 +278,8 @@ const createParts = ({ profile, vms, discardWorktree, ...options }: Options & Ou
     });
   };
 
-  const removed = () => {
+  const removed = (vm: string) => {
+    listed.remove(vm);
     listAgain();
 
     return tidy(profile, { vms, forgetGone });
@@ -285,7 +295,9 @@ const createParts = ({ profile, vms, discardWorktree, ...options }: Options & Ou
     ownKeys: options.ownKeys,
     changed,
     served: publishInTurn({ vms, portsOf, publish: options.publish }),
-    forgotten: files.forget,
+    forgotten: async (keys) => {
+      await Promise.all([files.forget(keys), undelivered.forget(keys)]);
+    },
   });
 
   const owner = createOwnerProfile({
@@ -307,6 +319,11 @@ const createParts = ({ profile, vms, discardWorktree, ...options }: Options & Ou
     watch: options.watch,
     listed,
     listAgain,
+    opened: (vm) => {
+      starts.sendKept(vm).catch((error: unknown) => {
+        logger.warning('Couldn’t send what was kept for the VM at {vm}: {error}', { vm, error });
+      });
+    },
   });
 
   const starts = createVmChatStarts({
@@ -315,15 +332,16 @@ const createParts = ({ profile, vms, discardWorktree, ...options }: Options & Ou
     list,
     made,
     files,
+    undelivered,
     ownerProfile: owner,
     addWorktree: options.addWorktree,
     linkPlanning: options.linkPlanning,
     planningText: options.planningText,
     changed,
-    discardWorktree: (worktree) => discardWorktree(worktree).then(removed),
+    discardWorktree: (worktree) => discardWorktree(worktree).then(() => removed(worktree.path)),
   });
 
-  return { ...connections, files, list, listed, made, news, removed, starts };
+  return { ...connections, files, list, listed, made, news, removed, starts, undelivered };
 };
 
 export const createVmVisors = (given: Options & Partial<Outside>) => {
@@ -351,7 +369,8 @@ export const createVmVisors = (given: Options & Partial<Outside>) => {
     vms,
     starts,
     usedHere,
-    retireWorktree: (worktree, how) => retireWorktree(worktree, how).then(removed),
+    retireWorktree: (worktree, how) =>
+      retireWorktree(worktree, how).then(() => removed(worktree.path)),
   });
 
   const runsIn = createRunsIn({ projects, vms, vmHolding: list.vmHolding });

@@ -4,6 +4,9 @@ import { ManagedPortRangeSchema } from '../network';
 
 const absolute = z.string().check(z.startsWith('/'));
 
+export const DEVVM_MISSING =
+  "devvm isn't installed. Install it from https://devvm.dev to run commands in a VM.";
+
 export const VmNetworkSchema = z.enum(['internet', 'allowlist', 'none']);
 
 export type VmNetwork = z.infer<typeof VmNetworkSchema>;

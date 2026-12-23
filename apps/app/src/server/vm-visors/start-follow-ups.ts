@@ -1,18 +1,28 @@
+import { RequestError } from '@visor/shared/responses';
 import type * as z from 'zod/mini';
 
 import { passedWord, receivedWord } from '~/server/workflow/owners-word';
 
 import type { GuestMessageSchema } from './guest-route';
 import type { SavedStarts } from './saved-starts';
+import type { UndeliveredMessages } from './undelivered';
 
 export type GuestMessage = z.infer<typeof GuestMessageSchema>;
 
 type Options = {
   saved: SavedStarts;
+  undelivered: Pick<UndeliveredMessages, 'add'>;
+  reach: (vm: string) => Promise<unknown>;
   send: (vm: string, message: GuestMessage) => Promise<void>;
 };
 
-export const createFollowUps = ({ saved, send }: Options) => {
+const refusedWith = (error: unknown) => {
+  if (error instanceof RequestError && error.status < 500) return error.message;
+
+  throw error;
+};
+
+export const createFollowUps = ({ saved, undelivered, reach, send }: Options) => {
   const { starts, put, forget } = saved;
 
   return {
@@ -37,7 +47,15 @@ export const createFollowUps = ({ saved, send }: Options) => {
 
         const { said, ...message } = next;
 
-        await send(vm, { ...message, key, ...(said ? { word: passedWord(said) } : {}) });
+        await reach(vm);
+
+        const reason = await send(vm, {
+          ...message,
+          key,
+          ...(said ? { word: passedWord(said) } : {}),
+        }).then(() => undefined, refusedWith);
+
+        if (reason) await undelivered.add(key, { requestId: message.requestId, reason });
 
         const start = starts.get(key);
 

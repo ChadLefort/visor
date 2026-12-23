@@ -24,6 +24,7 @@ import {
   LINK_CHATS_PATH,
   LINK_INSTANCE_HEADER,
   LINK_REPORT_PATH,
+  LinkedReportSchema,
 } from '@visor/shared/link/link';
 import { PUSH_DESKTOP_PATH } from '@visor/shared/notifications/push';
 import { RequestError } from '@visor/shared/responses';
@@ -119,7 +120,19 @@ type ModelRequest = { said: string } & ReturnType<typeof offeredIn>;
 
 const WAKE = /^The chat you handed \S+, ".*" \(\S+\), reports below\. (.+)$/m;
 
-const scriptModel = (results: string[], woken: string[], requests: ModelRequest[]) => {
+type Hold = { until?: Promise<void> };
+
+const QUESTION = /^Question (\w+)\?$/;
+
+const answerHeld = async (question: string, hold: Hold) => {
+  await hold.until;
+
+  return question === 'fails'
+    ? fauxAssistantMessage('', { stopReason: 'error', errorMessage: 'Invalid request.' })
+    : fauxAssistantMessage(`Answer ${question}.`);
+};
+
+const scriptModel = (results: string[], woken: string[], requests: ModelRequest[], hold: Hold) => {
   const { options, faux } = createFixtureModels();
 
   faux.setResponses(
@@ -134,6 +147,9 @@ const scriptModel = (results: string[], woken: string[], requests: ModelRequest[
       const rerunTo = /^Hand it to (\S+) once$/.exec(said(last))?.[1];
       const checkOn = /^Check on (\S+)$/.exec(said(last))?.[1];
       const wake = WAKE.exec(said(last))?.[1];
+      const question = QUESTION.exec(said(last))?.[1];
+
+      if (question) return answerHeld(question, hold);
 
       if (last?.role === 'toolResult') {
         results.push(said(last));
@@ -209,6 +225,7 @@ const fixture = async (answer: (url: string, body: unknown) => unknown, remote?:
   const results: string[] = [];
   const woken: string[] = [];
   const requests: ModelRequest[] = [];
+  const hold: Hold = {};
 
   const peers = async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = input instanceof Request ? input.url : String(input);
@@ -257,7 +274,7 @@ const fixture = async (answer: (url: string, body: unknown) => unknown, remote?:
   const app = await openFixtureApplication({
     config,
     storage: new MemoryStorage(),
-    modelOptions: scriptModel(results, woken, requests),
+    modelOptions: scriptModel(results, woken, requests, hold),
     owner: local.owner,
     settings,
     secrets: createMemorySecretRows({ link: saved }),
@@ -305,6 +322,7 @@ const fixture = async (answer: (url: string, body: unknown) => unknown, remote?:
     owner: local.owner,
     request,
     owned,
+    hold,
     sent,
     results,
     woken,
@@ -667,6 +685,71 @@ test('a report names the messages from the asking chat that its answer covers', 
   await settleChat(app, chat.key);
   await eventually(() => reports().length === 2);
   expect(reports()[1]?.body).toMatchObject({ heard: [more.message] });
+});
+
+const carriedOn = async () => {
+  const { app, request, sent, hold } = await fixture((url) =>
+    url === `${MAC}${LINK_REPORT_PATH}` ? { reported: true } : undefined,
+  );
+
+  const ask = async (body: object) =>
+    z.parse(
+      z.object({ key: z.string() }),
+      await (await request(LINK_CHAT_PATH, { prompt: BRIEF, origin: ORIGIN, ...body })).json(),
+    ).key;
+
+  const reports = () =>
+    sent.flatMap(({ url, body }) =>
+      url === `${MAC}${LINK_REPORT_PATH}` ? [LinkedReportSchema.parse(body)] : [],
+    );
+
+  const key = await ask({});
+
+  await eventually(() => reports().length === 1);
+
+  const askAll = async (questions: string[]) => {
+    const held = Promise.withResolvers<void>();
+
+    hold.until = held.promise;
+
+    for (const question of questions) {
+      await ask({ continue: key, prompt: `Question ${question}?` });
+    }
+
+    held.resolve();
+  };
+
+  return { app, key, reports, askAll };
+};
+
+test('a report carries the answer to each queued message once, in order', async () => {
+  const { reports, askAll } = await carriedOn();
+
+  await askAll(['one', 'two', 'three']);
+  await eventually(() => reports().length === 2);
+  expect(reports()[1]?.report).toBe('Answer one.\n\n---\n\nAnswer two.\n\n---\n\nAnswer three.');
+
+  await askAll(['four']);
+  await eventually(() => reports().length === 3);
+  expect(reports()[2]?.report).toBe('Answer four.');
+});
+
+test('a run that fails with a message queued behind it is reported once', async () => {
+  const { app, key, reports, askAll } = await carriedOn();
+
+  await askAll(['fails', 'behind']);
+  await eventually(() => reports().length === 2, { message: 'Timed out waiting for the failure.' });
+  expect(reports()[1]).toMatchObject({ waiting: 'failure' });
+  expect(reports()[1]?.heard).toBeUndefined();
+
+  const { ticket: failed, pending } = await app.conversations.snapshot(key);
+
+  expect(failed).toMatchObject({ status: 'waiting', failure: { message: expect.any(String) } });
+  expect(pending.map(({ text }) => text)).toEqual(['Question behind?']);
+
+  await askAll(['after']);
+  await eventually(() => reports().length === 3);
+  expect(reports()).toHaveLength(3);
 });
 
 test('the agent speaks once a report is in when the owner asked it to act on the answer', async () => {
@@ -1125,7 +1208,11 @@ const HOUR = 60 * 60_000;
 
 const watchReports = async () => {
   const context = BACKGROUND_CONTEXT;
-  const chat: { read: () => ChatTurn; refuse?: Error } = { read: () => answered('first') };
+
+  const chat: { read: () => ChatTurn; refuse?: Error; missing?: boolean } = {
+    read: () => answered('first'),
+  };
+
   const reports: string[] = [];
   const waits: (LinkedWaiting | undefined)[] = [];
   let clock = 0;
@@ -1139,6 +1226,7 @@ const watchReports = async () => {
     },
     waitForIdle: async () => true,
     isVmGone: async () => false,
+    isVmMissing: async () => chat.missing ?? false,
     send: async (_url, report) => {
       if (chat.refuse) throw chat.refuse;
 
@@ -1167,7 +1255,12 @@ const watchReports = async () => {
     (tx) =>
       tx.createTask(
         task,
-        { chat: 'chat-here', summary: BRIEF, to: { url: MAC, key: 'chat-origin' } },
+        {
+          chat: 'chat-here',
+          summary: BRIEF,
+          to: { url: MAC, key: 'chat-origin' },
+          vm: '/work/shop',
+        },
         { ownership: { kind: 'conversation' }, background: true },
       ),
     context,
@@ -1242,6 +1335,33 @@ test('a chat removed while it works on more says that its answer is still owed',
   };
   await step(HOUR);
   expect(reports).toEqual(['first', '(owed) This chat is gone, because it was removed.']);
+});
+
+test('a VM missing from one look isn’t gone, and one still missing in the next is', async () => {
+  const { chat, reports, step } = await watchReports();
+
+  const unlist = () => {
+    chat.missing = true;
+    chat.read = () => {
+      throw new RequestError('unavailable', 'devvm doesn’t list it.');
+    };
+  };
+
+  for (const answer of ['second', 'third']) {
+    unlist();
+    await step(HOUR);
+    chat.missing = false;
+    chat.read = () => answered(answer);
+    await step(HOUR);
+  }
+
+  expect(reports).toEqual(['first', 'second', 'third']);
+
+  unlist();
+  await step(HOUR);
+  expect(reports).toHaveLength(3);
+  await step(HOUR);
+  expect(reports.at(-1)).toBe('(removed) This chat is gone, because its VM was deleted.');
 });
 
 test('a linked report still goes back after a quiet week', async () => {

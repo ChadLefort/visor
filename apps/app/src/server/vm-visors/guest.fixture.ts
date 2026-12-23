@@ -65,6 +65,7 @@ export const createFakeVm = (folder: string) => {
     };
 
     chats.set(key, started);
+    messages.set(key, [{ id: 'brief', role: 'user', text: chat.content }]);
 
     return Response.json(started);
   };
@@ -87,12 +88,16 @@ export const createFakeVm = (folder: string) => {
     }
 
     if (path === GUEST_MESSAGES_PATH) {
-      const { key, requestId } = z.parse(
-        z.object({ key: z.string(), requestId: z.string() }),
+      const { key, requestId, content } = z.parse(
+        z.object({ key: z.string(), requestId: z.string(), content: z.string() }),
         body,
       );
 
       asks.set(key, [...(asks.get(key) ?? []), requestId]);
+      messages.set(key, [
+        ...(messages.get(key) ?? []),
+        { id: requestId, role: 'user', text: content },
+      ]);
 
       await change(key, { status: 'running' });
 
@@ -181,6 +186,7 @@ export const createFakeVm = (folder: string) => {
         status,
         ended,
         heard: asks.get(key) ?? [],
+        asks: asks.get(key) ?? [],
         ...(status === 'waiting' ? { completion: ended } : {}),
         ...to,
       });

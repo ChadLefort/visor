@@ -54,6 +54,11 @@ const createLinkedReports = (
         ? vmVisors().linked.waitForIdle(chat, ms, context)
         : idleHere(chat, ms, context),
     isVmGone: (vm) => vmVisors().linked.vms.isGone(vm),
+    isVmMissing: (vm, readsAgain) => {
+      const { isMissing, isStillMissing } = vmVisors().linked.vms;
+
+      return readsAgain ? isStillMissing(vm) : isMissing(vm);
+    },
     send: (url, report) => route.ask(url, LINK_REPORT_PATH, report),
   });
 

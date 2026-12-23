@@ -777,35 +777,79 @@ it('keeps follow-ups with a start that failed, and refuses more until it starts 
   expect(followed(sent)).toEqual(['start', 'Then one']);
 });
 
-it('says that a kept follow-up didn’t reach its chat, and sends it with the next one', async () => {
-  let refuses = true;
-
-  const { visors, vm, sent } = await setup((path) => {
-    if (path === GUEST_MESSAGES_PATH && refuses) {
-      return Response.json({ error: 'The disk is full.' }, { status: 400 });
+const followedWhile = async (status: () => number, ids: string[]) => {
+  const fixture = await setup((path, body) => {
+    if (path === GUEST_MESSAGES_PATH && status() !== 200) {
+      return Response.json({ error: 'No room.' }, { status: status() });
     }
 
-    return path === CHAT_PATH
-      ? Response.json({ ticket: { ...chat, status: 'waiting' }, messages: [] })
-      : undefined;
+    return (
+      holdingWork({})(path) ??
+      (path === CHAT_PATH
+        ? Response.json({ ticket: { ...chat, status: 'waiting' }, messages: [] })
+        : Response.json({ ...chat, key: body?.key ?? KEY, status: 'waiting' }))
+    );
   });
 
+  const { visors, vm } = fixture;
   const making = Promise.withResolvers<void>();
 
   vm.ready = making.promise;
   await visors.start(start('default'), FROM_CHAT);
-  await visors.linked.send(followUp('one'));
+
+  for (const id of ids) await visors.linked.send(followUp(id));
+
   making.resolve();
-  await eventually(async () => {
-    const turn = await visors.linked.readTurn(KEY);
 
-    return turn.note?.includes("A follow-up didn't reach it. The disk is full.");
-  });
+  const noted = (known?: string) =>
+    eventually(async () => {
+      const { note, mark } = await visors.linked.readTurn(KEY, known);
 
-  refuses = false;
+      return note && mark ? { note, mark } : undefined;
+    });
+
+  return { ...fixture, noted };
+};
+
+it('drops a follow-up that its VM refuses, says so once, and sends the next one', async () => {
+  let status = 400;
+  const { visors, sent, noted, stop, vm } = await followedWhile(() => status, ['one']);
+  const { note, mark } = await noted();
+
+  expect(note).toBe("A follow-up wasn't delivered. No room.");
+  expect(await visors.linked.readTurn(KEY, mark)).toMatchObject({ mark });
+
+  status = 200;
   await visors.linked.send(followUp('two'));
-  await eventually(() => followed(sent).length === 4);
-  expect(followed(sent)).toEqual(['start', 'Then one', 'Then one', 'Then two']);
+  expect(followed(sent)).toEqual(['start', 'Then one', 'Then two']);
+
+  stop();
+  await visors.deleteVm(PROJECT);
+  expect(vm.gone).toBe(true);
+});
+
+it('keeps a follow-up its VM can’t take yet, says so for each, and sends them once it’s back', async () => {
+  let status = 503;
+  const { visors, sent, noted, hangUp, pauses } = await followedWhile(() => status, ['one']);
+  const first = await noted();
+
+  expect(first.note).toContain('is kept and goes in once the VM answers');
+  expect(first.note).toContain('No room.');
+  expect((await visors.linked.readTurn(KEY, first.mark)).note).toBeUndefined();
+
+  await visors.linked.send(followUp('two'));
+
+  const second = await noted(first.mark);
+
+  expect(second.mark).not.toBe(first.mark);
+  expect(second.note).toBe(first.note);
+
+  status = 200;
+  await hangUp();
+  (await eventually(() => pauses.shift())).end();
+  await eventually(() => followed(sent).at(-1) === 'Then two');
+  expect(followed(sent).slice(-2)).toEqual(['Then one', 'Then two']);
+  expect(await visors.linked.readTurn(KEY, second.mark)).toMatchObject({ mark: second.mark });
 });
 
 it('never starts a chat that was removed while its VM was being made', async () => {

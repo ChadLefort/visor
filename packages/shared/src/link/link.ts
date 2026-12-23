@@ -296,7 +296,7 @@ export type VmChatRequest = z.infer<typeof VmChatRequestSchema>;
 
 const LinkedMessageIdSchema = z.string().check(z.minLength(1), z.maxLength(300));
 
-export const LINKED_ASKS_KEPT = 5;
+export const LINKED_ASKS_KEPT = 20;
 
 export const LinkedChatSchema = z.object({
   key: KeySchema,

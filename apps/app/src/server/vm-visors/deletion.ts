@@ -19,7 +19,7 @@ type Options = {
   removeVm: (folder: string) => Promise<unknown>;
   startingIn: (vm: string) => boolean;
   leaveProjects: (vm: string) => Promise<void>;
-  removed: () => Promise<void>;
+  removed: (vm: string) => Promise<void>;
 };
 
 const refused = (message: string) => new RequestError('invalid-request', message);
@@ -115,7 +115,7 @@ export const createVmDeletion = ({
     refuseStarting(folder);
     await removeVm(folder);
 
-    const tidied = removed();
+    const tidied = removed(folder);
 
     guests.forget(folder);
     await list.forget((await list.chatsIn(folder)).map(({ key }) => key));

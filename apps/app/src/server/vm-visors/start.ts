@@ -21,6 +21,7 @@ import { createMessenger, createPoster, requireHeld } from './start-post';
 import type { LinkPlanning, Poster } from './start-post';
 import { createStartWorktrees } from './start-worktrees';
 import type { StartWorktrees, WorktreeOptions } from './start-worktrees';
+import type { UndeliveredMessages } from './undelivered';
 
 const logger = getLogger(['visor', 'vm-visors']);
 
@@ -82,10 +83,12 @@ const createRuns = ({ saved, guests, list, worktrees, postTo, deliver, tidy }: R
     if (!start || guests.signal.aborted) return;
 
     logger.warning('Couldn’t start {key} in its VM: {error}', { key, error });
-    await put({
-      ...start,
-      error: error instanceof RequestError ? error.message : 'The chat couldn’t start in its VM.',
-    });
+
+    const unanswered = (await list.get(key))
+      ? 'The chat’s VM didn’t answer.'
+      : 'The chat couldn’t start in its VM.';
+
+    await put({ ...start, error: error instanceof RequestError ? error.message : unanswered });
   };
 
   const run = async (key: string) => {
@@ -175,6 +178,14 @@ const carryOnWith =
     await tidy();
   };
 
+const sendKeptWith =
+  ({ saved: { starts }, list, go }: Omit<CarryOnOptions, 'tidy'>) =>
+  async (vm: string) => {
+    for (const { key, error } of starts.values()) {
+      if (error && (await list.get(key))?.vm === vm) go(key);
+    }
+  };
+
 export type VmChatInput = StartingChat & { vm: string };
 
 type StartContext = { owner?: OwnerPrincipal; origin?: ChatOrigin; key?: string } & Pick<
@@ -187,6 +198,7 @@ type Options = WorktreeOptions & {
   guests: Guests;
   list: VmChatList;
   files: VmFiles;
+  undelivered: UndeliveredMessages;
   ownerProfile: OwnerProfile;
   linkPlanning: LinkPlanning;
   planningText: (source: PlanningSource, owner: OwnerPrincipal) => Promise<string>;
@@ -228,7 +240,12 @@ export const createVmChatStarts = (options: Options) => {
   const tidy = () =>
     worktrees.clearUnused(async (vm) => startingIn(vm) || (await list.chatsIn(vm)).length > 0);
 
-  const followUps = createFollowUps({ saved, send: createMessenger(options) });
+  const followUps = createFollowUps({
+    saved,
+    undelivered: options.undelivered,
+    reach: (vm) => guests.to(vm, { wakes: true }),
+    send: createMessenger(options),
+  });
 
   const { running, go, finished } = createRuns({
     ...options,
@@ -291,6 +308,7 @@ export const createVmChatStarts = (options: Options) => {
       go(key);
     },
     follow: followWith({ saved, list, keep: followUps.keep, running, go }),
+    sendKept: sendKeptWith({ saved, list, go }),
     finished,
     settled: async (key: string) => {
       await posting.get(key)?.done.catch(() => undefined);

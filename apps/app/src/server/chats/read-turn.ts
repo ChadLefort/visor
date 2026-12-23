@@ -22,12 +22,13 @@ export const createChatTurnReader =
     const conversation = await late.engine().conversationFor(chat);
 
     return late.harness().commit(async (tx) => {
-      const { status, failure, heard = [] } = await readTicketState(tx, conversation.id);
+      const { status, failure, heard = [], asks = [] } = await readTicketState(tx, conversation.id);
       const waits = await readOwnerWait(tx, conversation.id);
 
       return {
         status,
         heard,
+        asks,
         messages: (await readTranscript(tx, conversation.id)).messages.filter(
           (message) => !message.shell,
         ),
