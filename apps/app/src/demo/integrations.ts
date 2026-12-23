@@ -148,8 +148,8 @@ const openedByAgent = (number: number, title: string, branch: string) => ({
 
 const CHAMBER_PULL = {
   ...pull(135, 'Make the chamber board readable on phones', { review: 'APPROVED' }),
-  additions: 41,
-  deletions: 22,
+  additions: 39,
+  deletions: 23,
   headRefName: 'TEST-436-chamber-board-on-phones',
 };
 

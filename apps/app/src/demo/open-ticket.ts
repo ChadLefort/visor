@@ -114,7 +114,10 @@ export const renderBoard = (chambers: BoardChamber[]) => {
     cards += '</article>';
   }
 
-  return \`<section class="chamber-grid" style="min-width: \${width}px" aria-label="Chambers">\${cards}</section>\`;
+  return \`
+    <section class="chamber-grid" style="min-width: \${width}px">
+      \${cards}
+    </section>\`;
 };
 `,
 };
@@ -182,11 +185,14 @@ const CARD_WIDTH = 340;
     cards += '</article>';
   }
 
-  return \`<section class="chamber-grid" style="min-width: \${width}px" aria-label="Chambers">\${cards}</section>\`;`,
+  return \`
+    <section class="chamber-grid" style="min-width: \${width}px">
+      \${cards}
+    </section>\`;`,
     newText: `  const cards = chambers.toSorted(boardOrder).map(card);
 
   return \`
-    <section class="chamber-grid" aria-label="Chambers">
+    <section class="chamber-grid">
       \${cards.join('')}
     </section>\`;`,
   },
