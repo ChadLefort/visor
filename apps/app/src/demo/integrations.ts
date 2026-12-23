@@ -148,8 +148,8 @@ const openedByAgent = (number: number, title: string, branch: string) => ({
 
 const CHAMBER_PULL = {
   ...pull(135, 'Make the chamber board readable on phones', { review: 'APPROVED' }),
-  additions: 69,
-  deletions: 24,
+  additions: 40,
+  deletions: 22,
   headRefName: 'TEST-436-chamber-board-on-phones',
 };
 
@@ -195,7 +195,7 @@ const OTHER_REMARKS: Record<number, typeof CART_REMARK> = {
   135: {
     path: 'src/board.ts',
     line: 31,
-    body: 'Sorting here and not in the stylesheet is right: a screen reader hears the chamber in test first too.',
+    body: 'Good that the order still comes from here and not from the stylesheet: a screen reader hears the chamber in test first too.',
   },
 };
 
@@ -285,7 +285,7 @@ const descriptions = new Map<number, string>([
       'The chamber board fits a phone now, without scrolling sideways.',
       '',
       '- The cards lose their fixed 340px, and the grid picks as many columns as fit',
-      '- Chambers in test come first and take a whole row',
+      '- A chamber in test takes a whole row',
       '- A chamber without its cake still turns red',
     ].join('\n'),
   ],

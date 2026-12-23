@@ -27,19 +27,11 @@ const EditSchema = z.object({
   edits: z.array(z.object({ oldText: z.string(), newText: z.string() })),
 });
 
-const WriteSchema = z.object({ path: z.string(), content: z.string() });
-
 const doneIn = async (repository: string) => {
   const { steps, followUp } = openTicketWork('http://127.0.0.1:9');
 
   for (const { call } of [...steps.implement, ...followUp.steps]) {
     const { name, arguments: args } = call();
-
-    if (name === 'write') {
-      const { path, content } = WriteSchema.parse(args);
-
-      await Bun.write(join(repository, path), content);
-    }
 
     if (name === 'edit') {
       const { path, edits } = EditSchema.parse(args);
@@ -76,7 +68,6 @@ it('draws the board from the code the ticket changes', async () => {
   const before = await page();
 
   expect(before).toContain('style="min-width:');
-  expect(before.indexOf('Chamber 01')).toBeLessThan(before.indexOf('Chamber 04'));
 
   await doneIn(repository);
 
@@ -84,7 +75,6 @@ it('draws the board from the code the ticket changes', async () => {
 
   expect(after).not.toContain('style="min-width:');
   expect(after).toContain('style="grid-column: 1 / -1"');
-  expect(after.indexOf('Chamber 04')).toBeLessThan(after.indexOf('Chamber 01'));
 });
 
 it('shows chamber 09 red while its cake is missing', async () => {
@@ -104,10 +94,13 @@ it('shows chamber 09 red while its cake is missing', async () => {
   expect(after).toContain('Cake delivered');
 });
 
-it('leaves a change whose own tests pass', async () => {
+it.each([
+  ['before the ticket', false],
+  ['after it', true],
+])('has a board whose tests pass %s', async (_when, changed) => {
   const { repository } = await openRepository();
 
-  await doneIn(repository);
+  if (changed) await doneIn(repository);
 
   const tests = Bun.spawn([process.execPath, 'test'], {
     cwd: repository,
@@ -128,12 +121,7 @@ it('opens a pull request that shows the component first and counts its lines rig
   const patch = await preview.patch();
   const changed = [...patch.matchAll(/^\+\+\+ b\/(.*)$/gm)].map(([, path]) => path);
 
-  expect(changed).toEqual([
-    'src/board.ts',
-    'styles/site.css',
-    'src/chambers.ts',
-    'src/board.test.ts',
-  ]);
+  expect(changed).toEqual(['src/board.ts', 'styles/site.css']);
 
   const lines = patch.split('\n');
 
