@@ -56,6 +56,16 @@ struct PaneTabs: View {
               PaneDrag.shared.tabFrames[workspace.id] = $0
             }
           }
+          .dropDestination(for: String.self) { _, _ in PaneDrag.shared.release(onTab: workspace.id) }
+          .dropConfiguration { _ in
+            DropConfiguration(operation: PaneDrag.shared.lifted == nil ? .forbidden : .copy)
+          }
+          .onDropSessionUpdated { session in
+            switch session.phase {
+            case .entering, .active: PaneDrag.shared.hover(tab: workspace.id)
+            default: PaneDrag.shared.leave(tab: workspace.id)
+            }
+          }
           .reorderItem(workspace.id, disabled: store.renamingTab != nil, shape: AnyShape(Capsule()))
         }
       }
@@ -93,7 +103,7 @@ struct PaneTabs: View {
 
       try? await Task.sleep(for: Self.switchHover)
 
-      if !Task.isCancelled, PaneDrag.shared.item != nil, store.dropTab == target { store.show(target) }
+      if !Task.isCancelled, PaneDrag.shared.carries, store.dropTab == target { store.show(target) }
     }
     .onDisappear {
       PaneDrag.shared.tabFrames = [:]

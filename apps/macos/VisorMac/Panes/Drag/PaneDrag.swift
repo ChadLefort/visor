@@ -9,6 +9,8 @@ struct PaneDragItem: Equatable {
   let pages: [Route]
   var place: Place?
   var pane: PaneID?
+  /// The pane this came out of, when its page takes the drop itself, such as a board with columns.
+  private(set) var home: PaneID?
   private(set) var landed: ((PaneID) -> Void)?
   private var mark: Image?
 
@@ -18,9 +20,10 @@ struct PaneDragItem: Equatable {
     self.place = place
   }
 
-  init(title: String, pages: [Route], landed: ((PaneID) -> Void)? = nil) {
+  init(title: String, pages: [Route], home: PaneID? = nil, landed: ((PaneID) -> Void)? = nil) {
     self.title = title
     self.pages = pages
+    self.home = home
     self.landed = landed
   }
 
@@ -97,6 +100,8 @@ final class PaneDrag {
 
   var isCancelled: Bool { cancelled }
 
+  var carries: Bool { item != nil || lifted != nil }
+
   func track(_ item: PaneDragItem, at pointer: CGPoint, from start: CGPoint? = nil) {
     guard !cancelled else { return }
 
@@ -154,6 +159,33 @@ final class PaneDrag {
 
   func leave() {
     if pointer == nil { clear() }
+  }
+
+  func hover(tab: String) {
+    if lifted != nil, store.dropTab != tab { store.dropTab = tab }
+  }
+
+  func leave(tab: String) {
+    if lifted != nil, store.dropTab == tab { store.dropTab = nil }
+  }
+
+  func release(onTab tab: String) {
+    guard let held = lifted else { return }
+
+    store.show(tab)
+
+    let pane = store.shown.focused
+    let waits = if case .empty? = store.models[pane]?.showing { true } else { false }
+
+    if let landed = store.land(held.pages, on: waits ? .onto(pane) : .beside(pane, .right)) {
+      held.landed?(landed)
+      Haptics.levelChange()
+    } else {
+      NSSound.beep()
+    }
+
+    lifted = nil
+    clear()
   }
 
   func retreat() { clear() }
