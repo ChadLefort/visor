@@ -1,18 +1,18 @@
 import { onAccent, ONE_DARK } from '@visor/shared/appearance/themes';
 import type { Palette } from '@visor/shared/appearance/themes';
 
-import { sentinelPng } from '../dither/sentinel.node';
+import { sentinelUrl } from '../dither/sentinel.node';
 import { WORDMARK } from '../wordmark';
 import { canvasCss, pageHtml } from './page';
 
 interface Page {
   size: { width: number; height: number };
   dot?: number;
-  eye: Parameters<typeof sentinelPng>[0]['eye'];
+  eye: Parameters<typeof sentinelUrl>[0]['eye'];
   css: string;
   body: string;
   palette?: Palette;
-  dark?: Parameters<typeof sentinelPng>[0]['dark'];
+  dark?: Parameters<typeof sentinelUrl>[0]['dark'];
 }
 
 const tinted = ({ accent, bg }: Palette, share: number) =>
@@ -53,7 +53,7 @@ export const NAME_AND_TAGLINE = `${NAME}
 <p class="tag">work with your agents <span class="splits"><span>side</span><span>by</span><span>side</span></span></p>`;
 
 export const sentinelPage = ({ size, dot = 4, eye, css, body, palette = ONE_DARK, dark }: Page) => {
-  const png = sentinelPng({
+  const picture = sentinelUrl({
     columns: Math.ceil(size.width / dot),
     rows: Math.ceil(size.height / dot),
     eye,
@@ -65,7 +65,7 @@ export const sentinelPage = ({ size, dot = 4, eye, css, body, palette = ONE_DARK
     `${canvasCss(size, palette.bg)}
 ${pageCss(palette)}
 ${css}`,
-    `<img class="sentinel" alt="" src="data:image/png;base64,${Buffer.from(png).toString('base64')}">
+    `<img class="sentinel" alt="" src="${picture}">
 ${body}`,
   );
 };

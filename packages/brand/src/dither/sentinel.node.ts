@@ -19,7 +19,7 @@ interface Scene {
 
 const FADE = 20;
 
-export const sentinelPng = ({ columns, rows, eye, palette, dark }: Scene) => {
+export const sentinelUrl = ({ columns, rows, eye, palette, dark }: Scene) => {
   const inks = sentinelInks({
     page: channels(palette.bg),
     text: channels(palette.text),
@@ -46,5 +46,5 @@ export const sentinelPng = ({ columns, rows, eye, palette, dark }: Scene) => {
     }
   }
 
-  return rgbaPng(columns, rows, pixels);
+  return `data:image/png;base64,${Buffer.from(rgbaPng(columns, rows, pixels)).toString('base64')}`;
 };
