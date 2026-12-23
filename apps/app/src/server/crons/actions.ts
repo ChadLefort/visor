@@ -35,7 +35,7 @@ type CronActionOptions = FeatureContext & {
 };
 
 /** `unattended` is a chat nobody started by hand: a cron's, the heartbeat's or one they started. */
-type CronCaller = { sandboxed: boolean; unattended?: boolean };
+type CronCaller = { sandboxed: boolean; unattended?: boolean; ownerReplied?: boolean };
 
 const refuseSandboxed = (caller?: CronCaller) => {
   if (!caller?.sandboxed) return;
@@ -147,6 +147,7 @@ const createCron = async (
       createdAt: now,
       updatedAt: now,
       runs: [],
+      ...(caller && !caller.ownerReplied ? { unaskedPrompt: true as const } : {}),
     };
 
     await schedule(options, tx, cron);
@@ -176,6 +177,11 @@ const editCron = async (
     if (next.inVm) requireVmModel(next.model);
 
     if (cron.project !== next.project || Boolean(cron.inVm) !== next.inVm) delete cron.last;
+
+    const rewritten = cron.prompt !== next.prompt || cron.script !== next.script;
+
+    if (!caller || (rewritten && caller.ownerReplied)) delete cron.unaskedPrompt;
+    else if (rewritten) cron.unaskedPrompt = true;
 
     for (const key of Object.keys(CronInputSchema.shape)) {
       if (!(key in next)) Reflect.deleteProperty(cron, key);

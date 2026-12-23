@@ -22,9 +22,10 @@ import { requireProject } from '~/server/repositories/repositories';
 import { durableId } from '~/server/runtime/durable-ids';
 import { startBackgroundTask } from '~/server/runtime/harness';
 import { offerTools } from '~/server/runtime/offer-tools';
-import { ItemDoc, WORKFLOW_ENTRY } from '~/server/workflow/documents';
+import { ItemDoc, markChanged, requireItem, WORKFLOW_ENTRY } from '~/server/workflow/documents';
 import type { StoredItem } from '~/server/workflow/documents';
 import { itemWorkflow } from '~/server/workflow/item-workflow';
+import { readWords } from '~/server/workflow/owners-word';
 import { workflowContext } from '~/server/workflow/transitions';
 
 import { publicDefinition } from './catalog';
@@ -144,6 +145,14 @@ export const proposeCouncil = async (
     if (await workingCouncil(tx, id)) return 'busy';
 
     doc.proposal = structuredClone(proposal);
+
+    if (stage) {
+      const { item } = await tx.doc(ItemDoc, id);
+
+      if (item) delete item.councilAwaitsWorktree;
+    }
+
+    await markChanged(tx, id);
 
     return 'proposed';
   }, dependencies.context);
@@ -288,6 +297,9 @@ const refuseStart = (
   }
 };
 
+export const START_REFUSED =
+  "Only the owner starts a council, and they haven't written since this work or its last council started. Propose it instead: they start it from its card, or by telling you to.";
+
 /**
  * Starts the council the owner looked at: records its run, drops the card and starts its
  * coordinator, all in one commit. A second press finds the run already started and starts nothing.
@@ -297,6 +309,7 @@ export const startCouncil = async <S extends { phase: string }, R, H extends obj
   coordinator: Task<CoordinatorInput, S, R, H>,
   key: string,
   sent: EditCouncil,
+  inWords = false,
 ) => {
   const conversation = await conversationOf(dependencies, key);
   const sources = await conversationSources(dependencies, conversation.id);
@@ -321,6 +334,10 @@ export const startCouncil = async <S extends { phase: string }, R, H extends obj
       );
     }
 
+    const words = await readWords(tx, await requireItem(tx, conversation.id));
+
+    if (inWords && !words.asked) throw new RequestError('invalid-request', START_REFUSED);
+
     const run = {
       ...runOf(doc.proposal, Date.now()),
       ...changesOf(dependencies, doc.proposal, sources.item?.workspace),
@@ -331,9 +348,8 @@ export const startCouncil = async <S extends { phase: string }, R, H extends obj
     delete doc.proposal;
     await offerTools(tx, conversation.id, [TOOL_NAMES.council]);
 
-    const { item } = await tx.doc(ItemDoc, conversation.id);
-
-    if (item) delete item.ownerReplied;
+    words.spend();
+    await markChanged(tx, conversation.id);
   }, dependencies.context);
 
   return readCouncil(dependencies, conversation.id);

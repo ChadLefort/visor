@@ -39,7 +39,7 @@ It also leaves out the tools that reach the owner's own things, such as crons an
 | ------------------------------------------------------------ | ---------------------------------------------------------- |
 | AGENTS.md, the port range                                    | At each connect                                            |
 | The owner's skills                                           | At each connect                                            |
-| Claude Code's models, the owner's own subagents              | At each connect and before each new chat                   |
+| Claude Code's models, the owner's own subagents and councils | At each connect and before each new chat                   |
 | The settings in `agentSettings` (`server/settings/scope.ts`) | At each connect and when they change here                  |
 | Memory                                                       | At each connect, before each new chat, and when it changes |
 

@@ -84,6 +84,7 @@ struct TerminalChatEmpty: View {
 }
 
 struct TerminalChatBlockedBar: View {
+  let approval: TerminalChatApproval?
   let tool: LiveTool?
   let answer: (RexRespondAction) async -> Bool
   let onOpenTerminal: () -> Void
@@ -117,7 +118,19 @@ struct TerminalChatBlockedBar: View {
         .hint("Open terminal")
       }
 
-      if let shown {
+      if let detail = approval?.detail {
+        ScrollView {
+          Text(detail)
+            .font(.mono(13))
+            .foregroundStyle(Palette.text)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(10)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .frame(maxHeight: 160)
+        .fixedSize(horizontal: false, vertical: true)
+        .background(Palette.panelDark, in: .rect(cornerRadius: 12))
+      } else if let shown {
         preview(shown)
       }
 
@@ -144,10 +157,12 @@ struct TerminalChatBlockedBar: View {
   }
 
   private var presentation: ToolPresentation? {
-    tool.map(ToolPresentation.init(live:))
+    approval == nil ? tool.map(ToolPresentation.init(live:)) : nil
   }
 
   private func title(_ shown: ToolPresentation?) -> String {
+    if let approval { return approval.title }
+
     if let shown { return "\(shown.label) needs approval" }
 
     return "Waiting for approval"

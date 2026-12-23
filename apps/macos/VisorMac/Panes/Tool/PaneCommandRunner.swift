@@ -100,7 +100,7 @@ struct PaneCommandRunner {
   // MARK: Panes
 
   private func known(_ pane: PaneID?) throws -> PaneID {
-    guard let pane else { return store.shown.focused }
+    guard let pane else { return store.keyed ?? store.shown.focused }
 
     guard store.models[pane] != nil else { throw PaneRefusal("There is no pane \(pane.raw).") }
 
@@ -108,7 +108,7 @@ struct PaneCommandRunner {
   }
 
   private func docked(_ pane: PaneID?) throws -> PaneID {
-    let pane = try known(pane)
+    let pane = try known(pane ?? store.shown.focused)
 
     guard !store.floats(pane) else { throw PaneRefusal("Pane \(pane.raw) is in a window of its own. Dock it first.") }
 
@@ -192,7 +192,7 @@ struct PaneCommandRunner {
     }
 
     if direction == .replace {
-      guard store.models[target]?.choosing != true else { throw PaneRefusal("The owner is choosing in that pane.") }
+      try requireReplaceable(target)
 
       let filling = try await filling(command, beside: target)
 
@@ -206,10 +206,28 @@ struct PaneCommandRunner {
     return answer(changed: try make(direction, beside: target, for: command, filling))
   }
 
+  private func requireReplaceable(_ target: PaneID) throws {
+    guard let model = store.models[target] else { throw PaneRefusal("There is no pane \(target.raw).") }
+
+    guard !model.choosing else { throw PaneRefusal("The owner is choosing in that pane.") }
+
+    guard !model.hasUnopenedShell else {
+      throw PaneRefusal(
+        "The Mac has not opened that terminal yet, so it cannot tell what runs in it. Focus it first, or open this beside it."
+      )
+    }
+
+    if let program = model.runningProgram {
+      throw PaneRefusal("That terminal is running \(program). Open this beside it, or ask the owner to close it.")
+    }
+  }
+
   private func replace(_ target: PaneID, with filling: Filling, focus: Bool) throws -> PanesAnswer {
-    guard store.models[target]?.choosing != true else {
+    do {
+      try requireReplaceable(target)
+    } catch {
       discard(filling)
-      throw PaneRefusal("The owner is choosing in that pane.")
+      throw error
     }
 
     fill(target, with: filling)
@@ -266,7 +284,9 @@ struct PaneCommandRunner {
   }
 
   private func close(_ pane: PaneID) throws -> PanesAnswer {
-    guard store.floats(pane) || store.shown.panes.count > 1 else { throw PaneRefusal("The window's last pane stays.") }
+    guard store.floats(pane) || store.shown.panes.count > 1 || store.workspaces.count > 1 else {
+      throw PaneRefusal("The window's last pane stays.")
+    }
 
     if let program = store.models[pane]?.runningProgram {
       throw PaneRefusal("That terminal is running \(program). The owner closes those.")

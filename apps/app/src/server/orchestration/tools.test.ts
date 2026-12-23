@@ -7,29 +7,33 @@ import { DEFAULT_WORKFLOW } from '@visor/shared/workflow/workflow-config';
 
 import { ItemDoc } from '~/server/workflow/documents';
 
+import { SplitDoc } from './documents';
 import { createExecWatchTask } from './exec';
 import type { MoveDependencies } from './move';
-import { createRunTool } from './tools';
+import { createRunTools } from './tools';
 
 const apiFor = (item: Record<string, unknown>) =>
   ({
     conversationId: 'chat',
     snapshot: async (doc: unknown) => (doc === ItemDoc ? { item } : undefined),
+    commit: async (change: (tx: unknown) => unknown) => change({ doc: async () => ({ item }) }),
   }) as unknown as ToolExecutionApi;
 
-const run = (
-  dependencies: MoveDependencies,
-  args: Record<string, unknown>,
-  api: ToolExecutionApi,
-) =>
-  createRunTool({
+const toolsOf = (dependencies: MoveDependencies) =>
+  createRunTools({
     runs: dependencies,
     exec: {
       peers: dependencies.peers,
       temp: tmpdir(),
       task: createExecWatchTask({ peers: dependencies.peers }),
     },
-  }).execute(args as never, api, BACKGROUND_CONTEXT);
+  });
+
+const run = (
+  dependencies: MoveDependencies,
+  args: Record<string, unknown>,
+  api: ToolExecutionApi,
+) => toolsOf(dependencies).linked.execute(args as never, api, BACKGROUND_CONTEXT);
 
 const propose = (item: Record<string, unknown>, part: Record<string, unknown> = {}) => {
   const dependencies = {
@@ -112,6 +116,26 @@ test('a run moves only once the owner has written since the split started', asyn
   );
 });
 
+test('a move that names no instance brings the run back here', async () => {
+  const self = { url: 'https://tower.example.test', name: 'Tower' };
+  const runs = [{ key: 'chat-2', line: 'api', title: 'API part', state: 'working' }];
+
+  await expect(
+    run(
+      {
+        self: () => self,
+        engine: () => ({ conversationFor: async () => ({ id: 'here' }) }),
+        harness: () => ({
+          snapshot: async (doc: unknown) =>
+            doc === SplitDoc ? { runs, used: [] } : { item: { key: 'chat-1', kind: 'chat' } },
+        }),
+      } as unknown as MoveDependencies,
+      { action: 'move', run: 'API part' },
+      apiFor({ key: 'chat-1', kind: 'chat', words: [{ id: 'sent-1', at: 1, from: 'owner' }] }),
+    ),
+  ).rejects.toThrow('"API part" already runs on Tower.');
+});
+
 test('a run carries on only once the owner has written since its runs started', async () => {
   await expect(
     run(
@@ -131,4 +155,11 @@ test("an action refuses what it doesn't take and asks for what it needs", async 
   await expect(
     run({} as MoveDependencies, { action: 'message', run: 'API part' }, api),
   ).rejects.toThrow('message needs `message`.');
+});
+
+test('only a linked Visor offers another instance', () => {
+  const { local, linked } = toolsOf({} as MoveDependencies);
+
+  expect(JSON.stringify([linked.description, linked.parameters])).toMatch(/instance/u);
+  expect(JSON.stringify([local.description, local.parameters])).not.toMatch(/instance|exec|move/u);
 });

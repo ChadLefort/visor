@@ -42,8 +42,20 @@ private struct PaneZoneRoom: View {
         .allowsHitTesting(false)
         .accessibilityHidden(true)
 
-      if let lifted = drag.lifted { PaneDropSurface(item: lifted) }
+      if let lifted = drag.lifted {
+        ForEach(places(for: lifted), id: \.origin) { place in
+          PaneDropSurface(item: lifted, origin: place.origin)
+            .frame(width: place.width, height: place.height)
+            .offset(x: place.minX, y: place.minY)
+        }
+      }
     }
+  }
+
+  private func places(for item: PaneDragItem) -> [CGRect] {
+    guard let home = item.home, store.shown.panes.contains(home) else { return [store.bounds] }
+
+    return PaneDropIndex(workspace: store.shown, bounds: store.bounds).panes.filter { $0.key != home }.map(\.value)
   }
 
   private static func symbol(_ target: PaneDropTarget) -> String {
@@ -83,10 +95,16 @@ private struct PaneZoneRoom: View {
 /// SwiftUI puts an overlay behind the pages it covers, so an editor under the drop would take the row as text.
 private struct PaneDropSurface: NSViewRepresentable {
   let item: PaneDragItem
+  let origin: CGPoint
 
-  func makeNSView(context: Context) -> PaneDropAnchor { PaneDropAnchor(surface: PaneDropSurfaceView(item: item)) }
+  func makeNSView(context: Context) -> PaneDropAnchor {
+    PaneDropAnchor(surface: PaneDropSurfaceView(item: item, origin: origin))
+  }
 
-  func updateNSView(_ anchor: PaneDropAnchor, context: Context) { anchor.surface.item = item }
+  func updateNSView(_ anchor: PaneDropAnchor, context: Context) {
+    anchor.surface.item = item
+    anchor.surface.origin = origin
+  }
 
   static func dismantleNSView(_ anchor: PaneDropAnchor, coordinator: ()) { anchor.surface.removeFromSuperview() }
 }
@@ -115,9 +133,11 @@ private final class PaneDropAnchor: NSView {
 
 private final class PaneDropSurfaceView: NSView {
   var item: PaneDragItem
+  var origin: CGPoint
 
-  init(item: PaneDragItem) {
+  init(item: PaneDragItem, origin: CGPoint) {
     self.item = item
+    self.origin = origin
     super.init(frame: .zero)
     registerForDraggedTypes([.string])
   }
@@ -142,7 +162,9 @@ private final class PaneDropSurfaceView: NSView {
   }
 
   private func hover(_ sender: any NSDraggingInfo) -> NSDragOperation {
-    PaneDrag.shared.hover(item, at: convert(sender.draggingLocation, from: nil))
+    let point = convert(sender.draggingLocation, from: nil)
+
+    PaneDrag.shared.hover(item, at: CGPoint(x: origin.x + point.x, y: origin.y + point.y))
 
     return PaneDrag.shared.drop == nil ? [] : .copy
   }

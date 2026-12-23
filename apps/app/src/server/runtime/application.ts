@@ -106,7 +106,7 @@ import { openImmich } from '~/server/immich/service';
 import { checkInstances } from '~/server/instances/check';
 import { createInstanceStatus } from '~/server/instances/status';
 import { createCouncilFiles } from '~/server/instructions/council-files';
-import { keepGivenSubagents, subagentsToGive } from '~/server/instructions/given-subagents';
+import { definitionsToGive, keepGivenDefinitions } from '~/server/instructions/given-definitions';
 import { createInstructions } from '~/server/instructions/instructions';
 import { createSubagentFiles } from '~/server/instructions/subagent-files';
 import { createIntegrations, createPanels } from '~/server/integrations/runtime';
@@ -1263,7 +1263,8 @@ const forHostOf = (
     keepModels: async (given) => {
       if (await keepGivenModels(given)) await modelState.reload();
     },
-    keepSubagents: (given) => keepGivenSubagents(profilePaths(config.database).agents, given),
+    keepSubagents: (given) => keepGivenDefinitions(profilePaths(config.database).agents, given),
+    keepCouncils: (given) => keepGivenDefinitions(profilePaths(config.database).councils, given),
     memory: givenMemory,
   };
 
@@ -1293,7 +1294,8 @@ const vmVisorsOf = ({ core, projects, usage, changed }: VmVisorsOptions) =>
         return core.modelState.models.getModels(VM_PROVIDER);
       },
       settings: core.settings,
-      subagents: () => subagentsToGive(subagentFilesOf(core, projects)),
+      subagents: () => definitionsToGive(subagentFilesOf(core, projects)),
+      councils: () => definitionsToGive(councilFilesOf(core, projects)),
       memory: createMemoryGiving({ ...core.late, files: core.memoryFiles }),
     },
     uploads: core.uploads,
@@ -1469,10 +1471,13 @@ const subagentFilesOf = (
     projects: async () => (await readProjects()).map(({ path }) => path),
   });
 
-const councilFilesOf = (core: ApplicationCore, parts: ApplicationParts) =>
+const councilFilesOf = (
+  core: ApplicationCore,
+  { readProjects }: Pick<ReturnType<typeof projectsOf>, 'readProjects'>,
+) =>
   createCouncilFiles({
     folders: core.council.folders,
-    projects: async () => (await parts.projects.readProjects()).map(({ path }) => path),
+    projects: async () => (await readProjects()).map(({ path }) => path),
   });
 
 const archivedOf = (core: ApplicationCore, parts: ApplicationParts) => (query: ArchivedQuery) =>
@@ -1587,7 +1592,7 @@ const createApplicationReads = (
     memory: memoryOf(core, parts),
     instructions: core.instructions,
     subagentFiles: subagentFilesOf(core, parts.projects),
-    councilFiles: councilFilesOf(core, parts),
+    councilFiles: councilFilesOf(core, parts.projects),
     panels: createPanels(core.integrations, parts.projects.readProjects, settings),
     deploy: core.integrations.deploy,
     installedTools: core.integrations.installedTools,
@@ -1778,6 +1783,7 @@ const createApplicationActions = (
     chats: {
       remove: core.removeChat,
       removableRuns: createRemovableRuns(core.late),
+      vmFor: (input: NewChatInput) => vmFor(parts.vmVisors, input),
       createChat: async (...[input, owner, origin, ...rest]: Parameters<typeof startChat>) => {
         const vm = await vmFor(parts.vmVisors, input);
 

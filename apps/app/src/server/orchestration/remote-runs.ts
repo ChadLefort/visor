@@ -1,4 +1,5 @@
 import { MAX_ORIGIN_SUMMARY } from '@visor/shared/link/link';
+import type { PassedWord } from '@visor/shared/link/link';
 import type { ModelChoice } from '@visor/shared/models/model-options';
 import { itemPage } from '@visor/shared/navigation/web-shell';
 import { RequestError } from '@visor/shared/responses';
@@ -68,7 +69,7 @@ const asked = async (
 
     return {
       kind: 'away',
-      reason: `${name} didn't answer. Start the split again to try once more.`,
+      reason: `${name} didn't answer.${request.action === 'start' ? ' Start the split again to try once more.' : ' Try again once it does.'}`,
     };
   }
 };
@@ -122,7 +123,7 @@ export const askRemote = (
     | { action: 'look' }
     | { action: 'stop' }
     | { action: 'release'; remove?: true }
-    | { action: 'message'; message: string },
+    | { action: 'message'; message: string; word?: PassedWord },
 ) => asked(peers, run, { ...reference(origin, run), ...action });
 
 /**

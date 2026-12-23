@@ -392,5 +392,117 @@
       "title": "Apply",
       "label": "Fixer"
     }
+  ],
+  "roles": [
+    {
+      "run": {
+        "id": "run-1",
+        "council": "co-review",
+        "request": "Review the branch",
+        "reviews": [],
+        "startedAt": 0,
+        "mode": "review",
+        "phase": "done",
+        "members": [
+          {
+            "role": "worker",
+            "number": 1,
+            "slot": "w1",
+            "state": "done"
+          },
+          {
+            "role": "reviewer",
+            "number": 1,
+            "slot": "r1",
+            "state": "done"
+          }
+        ]
+      },
+      "roles": ["worker", "reviewer"]
+    },
+    {
+      "run": {
+        "id": "run-1",
+        "council": "co-review",
+        "request": "Review the branch",
+        "reviews": [],
+        "startedAt": 0,
+        "mode": "changes",
+        "phase": "decide",
+        "members": [
+          {
+            "role": "worker",
+            "number": 1,
+            "slot": "w1",
+            "state": "done"
+          },
+          {
+            "role": "reviewer",
+            "number": 1,
+            "slot": "r1",
+            "state": "done"
+          }
+        ]
+      },
+      "roles": ["worker", "reviewer", "apply"]
+    },
+    {
+      "run": {
+        "id": "run-1",
+        "council": "co-review",
+        "request": "Review the branch",
+        "reviews": [],
+        "startedAt": 0,
+        "mode": "changes",
+        "phase": "done",
+        "members": [
+          {
+            "role": "worker",
+            "number": 1,
+            "slot": "w1",
+            "state": "done"
+          },
+          {
+            "role": "reviewer",
+            "number": 1,
+            "slot": "r1",
+            "state": "done"
+          }
+        ]
+      },
+      "roles": ["worker", "reviewer"]
+    },
+    {
+      "run": {
+        "id": "run-1",
+        "council": "co-review",
+        "request": "Review the branch",
+        "reviews": [],
+        "startedAt": 0,
+        "mode": "changes",
+        "phase": "done",
+        "members": [
+          {
+            "role": "worker",
+            "number": 1,
+            "slot": "w1",
+            "state": "done"
+          },
+          {
+            "role": "reviewer",
+            "number": 1,
+            "slot": "r1",
+            "state": "done"
+          },
+          {
+            "role": "apply",
+            "number": 1,
+            "slot": "a1",
+            "state": "done"
+          }
+        ]
+      },
+      "roles": ["worker", "reviewer", "apply"]
+    }
   ]
 }

@@ -1,76 +1,144 @@
 import { describe, expect, test } from 'bun:test';
 
+import type { TerminalChatKeyStep } from '@visor/shared/terminal/terminal-chat';
+
 import {
   claudeEffortConfirmShown,
+  claudeScreenApproval,
   claudeScreenDraft,
   claudeScreenQuestion,
   claudeScreenReplies,
 } from './claude-screen';
 
-// Shapes copied from Claude Code's menu as a narrow Rex pane draws it.
+// oxlint-disable-next-line visor/comments -- captures of Claude Code
+// Every menu here is what Claude Code 2.1.357 drew in an 80-column Rex pane.
+const RULE = '─'.repeat(80);
+const DASHES = '╌'.repeat(80);
+const tab = (name: string) => `\u001b[0m\u001b[1m\u001b[7m ${name} \u001b[0m`;
+
 const firstTab = [
-  '⏺ Bash(for i in $(seq 1 150); do rex capture)',
-  '  ⎿  Running… (5s · timeout 5m 20s)',
-  '──────────────────────────────────────────────────',
-  '←  ☐ Agents  ☐ Threshold  ✔ Submit  →',
+  '⏺ I have two questions.',
   '',
-  '│ Chat mode can show questions from these agents.',
-  '│ Which should I wire up and test in this pass?',
+  RULE,
+  `  \u001b[1mAsk\u001b[0m ${tab('Color')}  Toppings   Submit\r`,
   '',
-  '\u001b[36m❯\u001b[0m 1. [ ] Claude Code',
-  '         Already read from its transcript; adds',
-  '         reading the screen',
-  '  2. [ ] Pi',
-  '         Your ask_user_question extension already works',
-  '  3. [ ] Type something',
-  '     Next',
-  '──────────────────────────────────────────────────',
-  '  4. Chat about this',
+  '  Which color?',
+  '  \u001b[36m❯\u001b[1C\u001b[0m1. Red',
+  '       Choose red',
+  '    2. Green',
+  '       Choose green',
+  '    3. Type something else',
   '',
-  'Enter to select · Tab/Arrow keys to navigate · Esc',
-  'to cancel',
-  '',
+  '  ↑/↓ to navigate · ←/→ to switch · enter to select · esc to cancel',
 ].join('\n');
 
 const lastTab = [
-  '──────────────────────────────────────────────────',
-  '←  ☒ Agents  ☐ Threshold  ✔ Submit  →',
+  RULE,
+  `  \u001b[1mAsk\u001b[0m  Color ✔  ${tab('Toppings')}  Submit\r`,
   '',
-  '│ Lower the speech threshold to 0.02?',
+  '  Which toppings?',
+  '  ❯ 1. [✔] Cheese',
+  '           Add cheese',
+  '    2. [ ] Olives',
+  '           Add olives',
+  '    3. [ ] Type something else',
+  '       Next',
   '',
-  '❯ 1. Lower to 0.02 (Recommended)',
-  '     Catches softer speech',
-  '  2. Keep 0.03',
-  '  3. Type something.',
-  '──────────────────────────────────────────────────',
-  '  4. Chat about this',
-  ' ↑ 1 more line',
-  'Enter to select · Tab/Arrow keys to navigate · Esc to cancel',
+  '  ↑/↓ to navigate · ←/→ to switch · space to toggle · esc to cancel',
+].join('\n');
+
+const lone = [
+  RULE,
+  '  Ask · Accent color',
+  '',
+  '  │ Which of these colors would you like the settings page of the application',
+  '  │ to use as its main accent color from now on?',
+  '  ❯ 1. Red (Recommended)',
+  '       The brand color, used across the marketing site and in every one of the',
+  '       apps today',
+  '    2. Green',
+  '    3. Type something else',
+  '  ',
+  '  ↑/↓ to navigate · enter to select · esc to cancel',
+].join('\n');
+
+const review = [
+  RULE,
+  `  \u001b[1mAsk\u001b[0m  Color ✔   Toppings ✔ ${tab('Submit')}\r`,
+  '',
+  '  Color:     Green',
+  '  Toppings:  Cheese, Basil',
+  '',
+  '  ❯ 1. Submit answers',
+  '    2. Cancel',
+  '',
+  '  ↑/↓ to navigate · ←/→ to switch · enter to select · esc to cancel',
+].join('\n');
+
+const permission = (heading: string, command: string) =>
+  [
+    '⏺ Bash(curl)',
+    '',
+    RULE,
+    heading,
+    ' Run shell command',
+    DASHES,
+    ` ${command}`,
+    DASHES,
+    ' Do you want to proceed?',
+    ' ❯ 1. Yes',
+    "   2. Yes, and don't ask again for curl -s http://127.0.0.1:9/a and touch a1 *",
+    '      commands in',
+    '      /work/visor',
+    '   3. Yes, and switch to auto mode · auto mode handles these prompts for you',
+    '   4. No',
+    '',
+    ' tab to amend · ctrl+x r to report unwanted prompt · esc to cancel',
+  ].join('\n');
+
+const trust = [
+  RULE,
+  ' Trust this folder?',
+  '',
+  ' /work/visor',
+  '',
+  ' Files here can run code without asking. Learn more',
+  '',
+  ' ❯ No, exit',
+  '   Yes, I trust this folder',
+  '',
+  ' enter to confirm · esc to cancel',
+].join('\n');
+
+const drafting = [
+  permission(' Bash command', 'touch a1').split('\n').slice(0, -2).join('\n'),
+  '',
+  '  Send or clear your message to answer · opt+s to stash',
+  RULE,
+  '❯ a draft typed here',
+  RULE,
+  '  ⏸ manual mode on',
 ].join('\n');
 
 describe('claudeScreenQuestion', () => {
-  test('reads a multi-select tab, its header and the descriptions wrapped under each option', () => {
+  test('reads a tab with its header and options, and submits nothing while others are open', () => {
     const question = claudeScreenQuestion(firstTab);
 
     expect(question).toMatchObject({
       submitMode: 'tui-menu',
       questions: [
         {
-          question:
-            'Chat mode can show questions from these agents. Which should I wire up and test in this pass?',
-          header: 'Agents',
-          multiSelect: true,
+          question: 'Which color?',
+          header: 'Color',
           options: [
-            {
-              label: 'Claude Code',
-              description: 'Already read from its transcript; adds reading the screen',
-            },
-            { label: 'Pi', description: 'Your ask_user_question extension already works' },
+            { label: 'Red', description: 'Choose red' },
+            { label: 'Green', description: 'Choose green' },
           ],
         },
       ],
     });
     expect(question?.confirm).toBeUndefined();
+    expect(question?.questions[0]?.multiSelect).toBeUndefined();
   });
 
   test('confirms after the last open tab, which Submit follows', () => {
@@ -78,72 +146,104 @@ describe('claudeScreenQuestion', () => {
       confirm: true,
       questions: [
         {
-          question: 'Lower the speech threshold to 0.02?',
-          header: 'Threshold',
-          options: [{ label: 'Lower to 0.02 (Recommended)' }, { label: 'Keep 0.03' }],
+          question: 'Which toppings?',
+          header: 'Toppings',
+          multiSelect: true,
+          options: [{ label: 'Cheese' }, { label: 'Olives' }],
         },
       ],
     });
+  });
+
+  test('reads a lone question whose text and descriptions wrap', () => {
+    const question = claudeScreenQuestion(lone);
+
+    expect(question).toMatchObject({
+      questions: [
+        {
+          question:
+            'Which of these colors would you like the settings page of the application to use as its main accent color from now on?',
+          header: 'Accent color',
+          options: [
+            {
+              label: 'Red (Recommended)',
+              description:
+                'The brand color, used across the marketing site and in every one of the apps today',
+            },
+            { label: 'Green' },
+          ],
+        },
+      ],
+    });
+    expect(question?.confirm).toBeUndefined();
   });
 
   test('keeps a question its id while the cursor moves through its options', () => {
-    const moved = lastTab.replace('❯ 1. Lower', '  1. Lower').replace('  2. Keep', '❯ 2. Keep');
+    const moved = lone.replace('❯ 1. Red', '  1. Red').replace('  2. Green', '❯ 2. Green');
 
-    expect(claudeScreenQuestion(moved)?.id).toBe(claudeScreenQuestion(lastTab)?.id);
-  });
-
-  test('ignores a menu the conversation has moved past, and one scrolled past its first option', () => {
-    expect(claudeScreenQuestion(`${lastTab}\n\n⏺ Lowered it to 0.02.`)).toBeUndefined();
-    expect(
-      claudeScreenQuestion(
-        ['↑ 2. [✔] Pi', '  3. [ ] Type something', '❯    Next', '  4. Chat about this'].join('\n'),
-      ),
-    ).toBeUndefined();
-  });
-
-  test('reads a lone question through the cursor moves Rex draws its gaps with', () => {
-    const vt = [
-      '\u001b[0m─────────────────\r',
-      ' ☐ Commit \r',
-      '   \r',
-      '│ How should I commit this work?\r',
-      '\r',
-      '\u001b[38;2;153;153;153m❯\u001b[1C1.\u001b[1C\u001b[0mCommit\u001b[1Cboth\r',
-      "\u001b[2C\u001b[0m\u001b[38;2;153;153;153m2.\u001b[1C\u001b[0mDon't\u001b[1Ccommit\r",
-      '\u001b[2C3.\u001b[1CType\u001b[1Csomething.\r',
-      '\u001b[2C4.\u001b[1CChat\u001b[1Cabout\u001b[1Cthis\r',
-      'Enter to select · ↑/↓ to navigate · Esc to cancel\r',
-    ].join('\n');
-
-    expect(claudeScreenQuestion(vt)).toMatchObject({
-      questions: [
-        {
-          question: 'How should I commit this work?',
-          header: 'Commit',
-          options: [{ label: 'Commit both' }, { label: "Don't commit" }],
-        },
-      ],
-    });
-    expect(claudeScreenQuestion(vt)?.confirm).toBeUndefined();
+    expect(claudeScreenQuestion(moved)?.id).toBe(claudeScreenQuestion(lone)?.id);
   });
 
   test('reads a menu Rex draws above a tall pane’s blank rows', () => {
-    expect(claudeScreenQuestion(`${lastTab}${'\n'.repeat(300)}`)?.questions[0]?.question).toBe(
-      'Lower the speech threshold to 0.02?',
+    expect(claudeScreenQuestion(`${lone}${'\n'.repeat(300)}`)?.questions[0]?.header).toBe(
+      'Accent color',
     );
   });
 
-  test('ignores the review that follows the last answer', () => {
-    const review = [
-      '←  ☒ Agents  ☒ Threshold  ✔ Submit  →',
-      '',
-      'Review your answers',
-      '',
-      '❯ 1. Submit answers',
-      '  2. Cancel',
-    ].join('\n');
-
+  test('ignores a menu the conversation has moved past, the review of the answers and an approval', () => {
+    expect(claudeScreenQuestion(`${lone}\n\n⏺ Made it red.`)).toBeUndefined();
     expect(claudeScreenQuestion(review)).toBeUndefined();
+    expect(claudeScreenQuestion(permission(' Bash command', 'touch a1'))).toBeUndefined();
+  });
+});
+
+describe('claudeScreenApproval', () => {
+  const ENTER: TerminalChatKeyStep = { kind: 'key', key: 'enter' };
+
+  test('reads the command that waits, whichever agent runs it', () => {
+    expect(claudeScreenApproval(permission(' Bash command', 'touch a1'))).toEqual({
+      name: 'Bash command',
+      detail: 'touch a1',
+      allow: [ENTER],
+    });
+    expect(
+      claudeScreenApproval(
+        permission(
+          ' Bash command · from the general-purpose agent               ctrl+x r to report',
+          'touch a1',
+        ),
+      )?.name,
+    ).toBe('Bash command from the general-purpose agent');
+  });
+
+  test('moves to a yes the cursor is not on, past the end of the menu too', () => {
+    const down: TerminalChatKeyStep = { kind: 'key', key: 'down' };
+
+    expect(claudeScreenApproval(trust)).toEqual({
+      name: 'Trust this folder?',
+      detail: '/work/visor\n\nFiles here can run code without asking. Learn more',
+      allow: [down, ENTER],
+    });
+
+    const onNo = permission(' Bash command', 'touch a1')
+      .replace('❯ 1. Yes', '  1. Yes')
+      .replace('  4. No', '❯ 4. No');
+
+    expect(claudeScreenApproval(onNo)?.allow).toEqual([down, ENTER]);
+  });
+
+  test('reads the review of several answers as one approval', () => {
+    expect(claudeScreenApproval(review)).toEqual({
+      name: 'Submit your answers?',
+      detail: 'Color:     Green\nToppings:  Cheese, Basil',
+      allow: [ENTER],
+    });
+  });
+
+  test('finds none in a question, or while a draft in the input box holds the keys', () => {
+    expect(claudeScreenApproval(lone)).toBeUndefined();
+    expect(claudeScreenApproval(drafting)).toBeUndefined();
+    expect(claudeScreenDraft(drafting)).toBe('a draft typed here');
   });
 });
 
@@ -340,6 +440,10 @@ describe('claudeScreenDraft', () => {
     ).toBe('fix the login redirect please');
   });
 
+  test('reads a shell command, whose mark is its own', () => {
+    expect(claudeScreenDraft(screen(rule, '! git status', rule))).toBe('git status');
+  });
+
   test('reads a draft scrolled inside the box', () => {
     expect(
       claudeScreenDraft(
@@ -353,7 +457,7 @@ describe('claudeScreenDraft', () => {
       undefined,
     );
     expect(claudeScreenDraft(firstTab)).toBe(undefined);
-    expect(claudeScreenDraft(lastTab)).toBe(undefined);
+    expect(claudeScreenDraft(trust)).toBe(undefined);
   });
 });
 

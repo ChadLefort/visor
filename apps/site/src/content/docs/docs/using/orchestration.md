@@ -71,7 +71,7 @@ Use a run's menu for **Open**, **Move to another instance**, **Stop** while work
 
 Every run state change posts its latest answer to the orchestrator as a report with an **Open this run** link. Wait reports and the final settling run wake the orchestrator for a turn; intermediate reports join context silently.
 
-Answer a run's question or approval directly in the orchestrator so the agent forwards it by calling `run` with `message`, or open the run directly. Messaging a handed-back run returns it to its first write-capable stage. Stopped runs reject orchestrator messages; reply in the run's own conversation to resume it.
+Answer a run's question or approval directly in the orchestrator so the agent forwards it by calling `run` with `message`, or open the run directly. Your message counts as your word in that run once, so a run can start a [council](/docs/using/councils/) you asked for or apply the changes you picked. Messaging a handed-back run returns it to its first write-capable stage. Stopped runs reject orchestrator messages; reply in the run's own conversation to resume it.
 
 ### Needs you and the sidebar
 
@@ -146,7 +146,7 @@ Visor polls remote runs every 30 seconds and brings reports and questions back u
 
 ### The branch comes home
 
-When a remote run hands back with commits, the remote instance sends a Git bundle. Visor validates the bundle and imports only that branch as a new local branch like `PROJ-123-proj-123-api`, never overwriting an existing or default branch.
+When a remote run hands back with commits, the remote instance sends a Git bundle. Visor validates the bundle and imports only that branch as a new local branch, never overwriting an existing or default branch. Its name ends with the instance's, like `PROJ-123-api-studio` for `PROJ-123-api` from Studio. If a run hands back again, the next one is `PROJ-123-api-studio-2`.
 
 The run stays marked working until the branch arrives. Visor retries unreachable instances; bundles over 512 MiB, from mismatched repositories, or failing Git validation fail the run.
 

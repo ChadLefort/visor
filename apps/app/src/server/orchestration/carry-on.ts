@@ -111,7 +111,9 @@ export const carryOnRun = async (
   await changeRun(dependencies, conversation, run.key, (stored) => {
     stored.stopsAfter = stage;
   });
-  await sendToRun(dependencies, key, conversation, run, message, `carry-on:${run.key}:${stage}`);
+  await sendToRun(dependencies, key, conversation, run, message, {
+    requestId: `carry-on:${run.key}:${stage}`,
+  });
   await changeRun(dependencies, conversation, run.key, (stored) => {
     delete stored.carrying;
   });

@@ -55,8 +55,8 @@ const useStartChat = (project: Project | undefined, onCreated: (key: string) => 
   const create = useCreateChat(onCreated);
   const { link } = useWorkspaceSearch();
   const links = useNewChatLinks(project, link);
-  const mentionSources = useMentionSources(project?.path);
   const inVm = Boolean(links.runsIn.vm);
+  const mentionSources = useMentionSources({ project: project?.path, inVm });
   const { settings, unavailable } = useNewChatAgent(agent, inVm);
   const thinking = settings?.thinkingLevel;
   const opener = useModelPickerOpener();

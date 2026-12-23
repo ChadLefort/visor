@@ -128,7 +128,7 @@ export const createScheduledChats = (
     mentionInstances: () => mentionInstances(late.link().view()),
   });
 
-  const startChat: StartChat = async ({ asides, ...input }, limits, model, key) => {
+  const startChat: StartChat = async ({ asides, said, ...input }, limits, model, key) => {
     return startAgentChat(
       {
         ...parseNewChat(
@@ -137,6 +137,7 @@ export const createScheduledChats = (
             : input,
         ),
         ...(asides ? { asides } : {}),
+        ...(said ? { said } : {}),
       },
       undefined,
       'agent',

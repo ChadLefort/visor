@@ -28,6 +28,7 @@ import { createWorkspaceTools } from './tools';
 const cleanup: (() => Promise<void>)[] = [];
 
 const onHost = async (): Promise<ItemRuntime> => ({ workspaceRuntime: 'host' });
+const noCouncil = async () => undefined;
 
 afterEach(async () => {
   for (const close of cleanup.splice(0).reverse()) await close();
@@ -105,6 +106,7 @@ test('a sandboxed chat cannot prepare a workspace, which runs on the host', asyn
     async () => [],
     async () => () => DEFAULT_WORKFLOW,
     onHost,
+    noCouncil,
   );
 
   await expect(
@@ -143,6 +145,7 @@ const prepareIn = (services: string[]) => {
     async () => [],
     async () => () => DEFAULT_WORKFLOW,
     onHost,
+    noCouncil,
   );
 
   return {
@@ -201,6 +204,7 @@ test("prepare_workspace waits for a stage that can change files in the item's ow
       async () => [],
       async () => workflowOf,
       onHost,
+      noCouncil,
     );
 
     return tool.execute({ branch: 'fix', services: [] }, api, BACKGROUND_CONTEXT);
@@ -237,6 +241,7 @@ test('prepare_workspace names runnable services when refused in a read-only stag
     async () => [],
     async () => () => DEFAULT_WORKFLOW,
     onHost,
+    noCouncil,
   );
 
   await expect(
@@ -469,7 +474,9 @@ test.each([
   { runtime: 'vm', fails: false, running: true },
   { runtime: 'host', fails: false, running: false },
   { runtime: 'host', fails: false, running: true },
-])('prepare runtime and recovery (%j)', async ({ runtime, fails, running }) => {
+  { runtime: 'host', fails: false, running: false, unmanaged: true },
+  { runtime: 'vm', fails: false, running: false, unmanaged: true },
+])('prepare runtime and recovery (%j)', async ({ runtime, fails, running, unmanaged }) => {
   const root = await mkdtemp(join(tmpdir(), 'pi-runtime-'));
   const modes: string[] = [];
   const results: string[] = [];
@@ -494,7 +501,8 @@ test.each([
   process.env.VISOR_CLI_PATH = executable;
 
   const cli: ManagedCli = {
-    services: async () => [{ id: 'astro-site', kind: 'client', dependencies: [], setupFiles: [] }],
+    services: async () =>
+      unmanaged ? [] : [{ id: 'astro-site', kind: 'client', dependencies: [], setupFiles: [] }],
     prepare: async ({ root: parent, name, branch, mode }) => {
       const workspace = join(parent, name);
 
@@ -602,6 +610,18 @@ test.each([
   expect(modes).toEqual([runtime]);
   expect((await app.conversations.snapshot(chat.key)).ticket.workspaceRuntime).toBe(runtime);
   expect(results[1]).toContain('its runtime is fixed once it exists');
+
+  if (unmanaged) {
+    expect(results[0]).toContain("start the project's own dev script in the background");
+    expect(results[0]).not.toContain('managed restart');
+    expect(results[0]).not.toContain('Only `prepare_workspace` starts services');
+    expect(results[0]?.includes('It runs inside the VM, so check it from there')).toBe(
+      runtime === 'vm',
+    );
+
+    return;
+  }
+
   expect(results[0]).toContain(
     running ? 'http://change.astro-site.site.localhost' : 'No dev servers',
   );

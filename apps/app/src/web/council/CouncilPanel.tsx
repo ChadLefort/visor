@@ -1,6 +1,7 @@
 import { memberTitle } from '@visor/shared/agents/council';
 import type { CouncilMember, CouncilRun } from '@visor/shared/agents/council';
 import {
+  councilRoles,
   councilWorking,
   memberMeta,
   phaseWords,
@@ -8,7 +9,6 @@ import {
   roleLine,
   STATE_WORDS,
 } from '@visor/shared/agents/council-progress';
-import type { CouncilRole } from '@visor/shared/agents/council-progress';
 import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import type { TicketStage } from '@visor/shared/chats/ticket';
 import { IconButton } from '@visor/ui/controls/controls';
@@ -159,9 +159,6 @@ export const CouncilPanel: FC<CouncilPanelProps> = ({ ticketKey, stages = [], ru
   const [open, setOpen] = useState<StageAgentProgress>();
   const working = councilWorking(run);
 
-  const roles: CouncilRole[] =
-    run.mode === 'changes' ? ['worker', 'reviewer', 'apply'] : ['worker', 'reviewer'];
-
   const ended = phaseWords(run);
 
   return (
@@ -178,7 +175,7 @@ export const CouncilPanel: FC<CouncilPanelProps> = ({ ticketKey, stages = [], ru
       action={working && <CouncilMenu ticketKey={ticketKey} run={run} />}
     >
       {run.error && <p className="council-error">{run.error}</p>}
-      {roles.map((role) => (
+      {councilRoles(run).map((role) => (
         <section key={role} className="council-phase" aria-label={ROLE_HEADINGS[role]}>
           <h4 className="council-phase-heading">
             {ROLE_HEADINGS[role]} <span>· {roleLine(run, role)}</span>

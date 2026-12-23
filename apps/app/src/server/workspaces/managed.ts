@@ -157,16 +157,33 @@ const startServices = async (state: ManagedState, owner: ConversationId, context
   }
 
   const cli = cliFor(options, doc.sourceRepo);
+  const catalog = await cli.services(doc.workspace, context.abortSignal);
+  const offered = (service: string) => catalog.some(({ id }) => id === service);
+  const wanted = doc.services.filter(offered);
+
+  if (wanted.length < doc.services.length) {
+    await commit(options, async (tx) => {
+      const { item } = await tx.doc(ItemDoc, owner);
+      const running = new Set(item?.services?.map(({ service }) => service));
+      const stored = await tx.doc(WorkspaceDoc, owner);
+
+      stored.services = stored.services?.filter(
+        (service) => offered(service) || running.has(service),
+      );
+    });
+  }
+
+  if (!wanted.length) return { services: [], notes: [] };
+
   const { managedPortRange: portRange } = await options.settings();
 
   state.started.add(owner);
 
   const result = await cli.start(
-    { workspace: doc.workspace, services: doc.services, mode: doc.mode ?? 'host', portRange },
+    { workspace: doc.workspace, services: wanted, mode: doc.mode ?? 'host', portRange },
     context.abortSignal,
   );
 
-  const catalog = await cli.services(doc.sourceRepo, context.abortSignal);
   const services = endpoints(result.services, catalog);
 
   await setServices(options, owner, services);

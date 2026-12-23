@@ -20,7 +20,12 @@ import { noteRuns, RUN_REPORT_ENTRY, runCopy, SplitDoc } from './documents';
 import type { StoredRun } from './documents';
 import type { RunWatchInput } from './split';
 
-export type RunRead = { ticket: TicketState; messages: Message[]; busy: boolean };
+export type RunRead = {
+  ticket: TicketState;
+  messages: Message[];
+  busy: boolean;
+  waits?: string;
+};
 
 type RunReportDependencies = {
   readRun: (key: string) => Promise<RunRead | null>;
@@ -100,11 +105,27 @@ const heardOf = (messages: RunRead['messages']) => {
   return tokens.length ? tokens.slice(-5) : undefined;
 };
 
+const STAGE_REPORTED: ReadonlySet<TicketState['status']> = new Set(['completed', 'blocked']);
+
+const answerOf = ({ ticket, messages }: RunRead) => {
+  const reported = messages.findLastIndex((message) => message.toolName === 'stage');
+
+  return (
+    lastAssistantText(messages.slice(reported + 1)) ??
+    (STAGE_REPORTED.has(ticket.status)
+      ? ticket.results.findLast(({ outcome }) => outcome !== 'skipped')?.summary
+      : undefined) ??
+    lastAssistantText(messages)
+  );
+};
+
 export const lookOf = (read: RunRead, workflowOf: WorkflowOf): RunLook => {
-  const { ticket, messages } = read;
+  const { ticket, messages, busy } = read;
+  const waits = ticket.status === 'running' || busy ? undefined : read.waits;
   // Suggested replies end a chat's turn without asking, so only a question holds it.
-  const question = pendingQuestion(messages)?.question;
+  const question = pendingQuestion(messages)?.question ?? waits;
   const { state, waiting } = stateOf(read, question);
+  const answer = answerOf(read);
   const workflow = workflowOf(ticket.workflow);
 
   return {
@@ -116,7 +137,7 @@ export const lookOf = (read: RunRead, workflowOf: WorkflowOf): RunLook => {
     ...(ticket.branch ? { branch: ticket.branch } : {}),
     ...(ticket.provider ? { provider: ticket.provider } : {}),
     ...(question ? { question } : {}),
-    ...(lastAssistantText(messages) ? { answer: lastAssistantText(messages) } : {}),
+    ...(answer ? { answer } : {}),
     ...(heardOf(messages) ? { heard: heardOf(messages) } : {}),
     mark: `${state}:${waiting ?? ''}:${ticket.status}:${ticket.stage}:${messages.at(-1)?.id ?? ''}`,
   };

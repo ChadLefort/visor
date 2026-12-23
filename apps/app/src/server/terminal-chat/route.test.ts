@@ -31,7 +31,7 @@ const agents = createAgentLauncher({
 const readSnapshots = async (
   response: Response,
   count: number,
-  afterFirst?: () => Promise<void>,
+  afterFirst?: () => unknown,
   timeoutMs = 5000,
 ): Promise<TerminalChatSnapshot[]> => {
   const reader = response.body?.getReader();
@@ -252,6 +252,16 @@ describe('Rex & Terminals terminal chat routes', () => {
             script: '/usr/local/bin/claude',
           },
         },
+        output: [
+          '─'.repeat(40),
+          ' Bash command',
+          ' git push',
+          '',
+          ' ❯ 1. Yes',
+          '   2. No',
+          '',
+          ' enter to confirm · esc to cancel',
+        ].join('\n'),
       });
 
       const app = mountRoutes(
@@ -482,7 +492,17 @@ describe('terminal chat send now', () => {
     await mkdir(projectDir, { recursive: true });
     await writeFile(
       join(projectDir, 'sess-1.jsonl'),
-      `${JSON.stringify({ uuid: 'u1', type: 'user', cwd, message: { role: 'user', content: 'Check build' } })}\n`,
+      [
+        { uuid: 'u1', type: 'user', cwd, message: { role: 'user', content: 'Check build' } },
+        {
+          type: 'queue-operation',
+          operation: 'enqueue',
+          content: 'Also deploy',
+          timestamp: '2026-12-22T08:52:21.161Z',
+        },
+      ]
+        .map((entry) => `${JSON.stringify(entry)}\n`)
+        .join(''),
     );
 
     try {
@@ -516,23 +536,11 @@ describe('terminal chat send now', () => {
         ),
       );
 
-      const post = (path: string, body?: object) =>
-        app.request(`/api/terminals/home/${path}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          ...(body ? { body: JSON.stringify(body) } : {}),
-        });
-
       const stream = await app.request('/api/terminals/home/chat/events');
 
-      const snapshots = await readSnapshots(stream, 2, async () => {
-        await post('keys', {
-          steps: [{ kind: 'key', key: 'enter' }],
-          message: { text: 'Also deploy', images: 0 },
-        });
-        written.length = 0;
-        await post('chat/send-now');
-      });
+      const snapshots = await readSnapshots(stream, 2, () =>
+        app.request('/api/terminals/home/chat/send-now', { method: 'POST' }),
+      );
 
       expect(snapshots.at(-1)?.queued.map(({ text }) => text)).toEqual(['Also deploy']);
       expect(written).toEqual(['\u0018', '\u0013']);

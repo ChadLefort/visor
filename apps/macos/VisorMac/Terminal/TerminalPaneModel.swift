@@ -83,6 +83,8 @@ final class TerminalPaneModel {
     return front.program
   }
 
+  var hasUnopenedShell: Bool { shellID != nil && session == nil && failure == nil }
+
   var mirrorsRex: Bool {
     if case .shown(.rex) = shell { true } else { false }
   }

@@ -117,6 +117,7 @@ const prune = async (
   app: Application,
   options: {
     asking?: string[];
+    carded?: string[];
     bot?: number;
     project?: number;
     beforeRead?: (key: string) => Promise<void>;
@@ -140,6 +141,7 @@ const prune = async (
       return {
         status: ticket.status,
         messages: options.asking?.includes(key) ? [...messages, QUESTION] : messages,
+        ...(options.carded?.includes(key) ? { waits: 'Proposed the co-review council.' } : {}),
       };
     },
     remove: async (key) => {
@@ -187,6 +189,7 @@ test('a chat waiting on an answer, or with uncommitted work, stays; 0 keeps ever
   const inWorktree = await chat(app, 60, { sourceRepo: '/projects/site', workspace: worktree });
 
   expect(await prune(app, { asking: [asking] })).toEqual([]);
+  expect(await prune(app, { carded: [asking] })).toEqual([]);
   expect(await prune(app, { bot: 0, project: 0 })).toEqual([]);
   await rm(join(worktree, 'notes.md'));
   expect((await prune(app)).sort((a, b) => a.localeCompare(b))).toEqual(

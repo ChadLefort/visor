@@ -90,6 +90,37 @@ test("fails when the agent never takes the message, so it isn't shown as queued"
   expect(agent.typed.filter(({ data }) => data === '\r')).toHaveLength(3);
 });
 
+test('types nothing while the agent asks something, where a paste or Return would answer it', async () => {
+  const written: string[] = [];
+
+  await expect(
+    typeSteps(
+      {
+        write: (data) => written.push(data),
+        draft: async () => undefined,
+        asking: async () => true,
+        pause: instantly,
+      },
+      [paste('hi'), ENTER],
+    ),
+  ).rejects.toThrow('The agent is asking something in its terminal.');
+
+  expect(written).toEqual([]);
+});
+
+test("presses no Return for a paste the input box doesn't show", async () => {
+  const written: string[] = [];
+
+  await expect(
+    typeSteps(
+      { write: (data) => written.push(data), draft: async () => 'A draft', pause: instantly },
+      [paste('hi'), ENTER],
+    ),
+  ).rejects.toThrow("The agent's input box didn't take the message.");
+
+  expect(written).toEqual(['\u001b[200~hi\u001b[201~']);
+});
+
 test("types on a timer where the input box can't be read, or for keys that aren't a message", async () => {
   const pauses: number[] = [];
   const writes: string[] = [];

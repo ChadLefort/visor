@@ -53,7 +53,11 @@ public struct CouncilRun: Decodable, Sendable, Hashable, Identifiable {
 
   public var working: Bool { [.workers, .reviewers, .decide, .apply].contains(phase) }
 
-  public var roles: [CouncilMember.Role] { makesChanges ? [.worker, .reviewer, .apply] : [.worker, .reviewer] }
+  public var roles: [CouncilMember.Role] {
+    let applies = makesChanges && (working || !members(.apply).isEmpty)
+
+    return applies ? [.worker, .reviewer, .apply] : [.worker, .reviewer]
+  }
 
   public func members(_ role: CouncilMember.Role) -> [CouncilMember] { members.filter { $0.role == role } }
 

@@ -55,6 +55,10 @@ export type ManagedProvider = {
   ) => Promise<Launch>;
 };
 
+export type GenericProvider = Omit<ManagedProvider, 'generic' | 'services'> & {
+  services: (repository: string) => ManagedService[];
+};
+
 export const PROXY_NAME = 'visor-managed-proxy';
 
 export const PROXY_IMAGE = 'traefik:v3.7.15';

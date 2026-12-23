@@ -41,6 +41,7 @@ import type { AgentLaunch, AgentLauncher } from '~/server/terminals/agents';
 
 import type { RexBridge, RexPaneInfo } from './bridge';
 import { rexFailure } from './control';
+import { typeIntoRexPane } from './pane-typing';
 import { respondToRexPane } from './respond';
 import type { RexPart } from './stream';
 
@@ -247,22 +248,7 @@ const handleRexKeys = (
   const block = c.req.param('block') ?? '';
 
   return handleRexInput(c, () =>
-    rex.withPane(session, block, (pane) =>
-      terminalChat.typeMessage(
-        {
-          paneKey: rexPaneKey(session, block),
-          write: pane.write,
-          program: pane.program,
-          readScreen: () =>
-            pane
-              .screen()
-              .then((screen) => screen.vt)
-              .catch(() => undefined),
-        },
-        steps,
-        message,
-      ),
-    ),
+    typeIntoRexPane(rex, terminalChat, { session, block }, steps, message),
   );
 };
 

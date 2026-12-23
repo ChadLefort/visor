@@ -61,7 +61,7 @@ const openWorktrees = async (options: Options = {}) => {
   });
 
   cleanups.push(page.leave);
-  await page.sees('Running  2');
+  await page.sees('Merged');
 
   return { ...fixture, page, exits };
 };
@@ -117,6 +117,14 @@ test('a worktree stops, then starts again with what it ran', async () => {
 
   expect(requests('stop')).toEqual([{ workspace: hosted, services: undefined }]);
   expect(requests('start')).toEqual([{ workspace: hosted, services: ['api'] }]);
+});
+
+test('a project without services of its own offers no start', async () => {
+  const { page } = await openWorktrees({ offered: [] });
+
+  await page.click('side');
+  await page.sees('Shell here');
+  await page.gone('Start services');
 });
 
 test('one service starts beside what runs, and stops alone', async () => {

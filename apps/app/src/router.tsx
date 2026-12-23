@@ -73,7 +73,8 @@ export const getRouter = () => {
           fromLocation?.pathname.startsWith('/settings') &&
           toLocation.pathname.startsWith('/settings');
 
-        return pathChanged &&
+        return fromLocation &&
+          pathChanged &&
           !withinSettings &&
           !document.querySelector('.launch-intro') &&
           !document.documentElement.hasAttribute('data-desktop-frame')

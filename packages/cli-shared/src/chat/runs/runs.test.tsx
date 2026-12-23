@@ -1,6 +1,7 @@
 import { afterEach, expect, test } from 'bun:test';
 
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
+import { inVm } from '@visor/shared/vms/in-vm';
 import type { Run, SplitLine } from '@visor/shared/workflow/orchestration';
 import { DEFAULT_WORKFLOW } from '@visor/shared/workflow/workflow-config';
 
@@ -363,4 +364,32 @@ test('the @ menu reuses the settings and instances a proposed split already read
   await type('@tow');
   await sees('Tower');
   expect(reads.toSorted()).toEqual(['link', 'settings']);
+});
+
+const VM_CHAT = { ...chatTicket, repository: '/work/site', workspace: inVm('/work/site') };
+
+test('a chat in a VM offers no linked Visor for its runs or in the @ menu', async () => {
+  const { click, sees, gone, type, press } = await open(
+    { ...proposing(), ticket: VM_CHAT },
+    { '/api/link': LINKED },
+  );
+
+  await click('Move the API');
+  await sees('Stops after');
+  await gone('Runs on');
+  await press('ESCAPE');
+  await press('i');
+  await type('@');
+  await sees('New subagent');
+  await gone('Tower');
+});
+
+test("a chat in a VM can't move its runs", async () => {
+  const live = running([run({ key: 'run-1', title: 'Move the API' })]);
+  const { sees, gone } = await open({ ...live, ticket: VM_CHAT }, { '/api/link': LINKED });
+
+  await sees('Move the API');
+  await toList(chat!);
+  await sees('Stop');
+  await gone('m Move');
 });

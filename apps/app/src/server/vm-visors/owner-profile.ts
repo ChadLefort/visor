@@ -1,7 +1,7 @@
 import { getLogger } from '@logtape/logtape';
 import type { PortRange } from '@visor/shared/network';
 
-import type { GivenSubagents } from '~/server/instructions/given-subagents';
+import type { GivenDefinitions } from '~/server/instructions/given-definitions';
 import type { MemoryGiving } from '~/server/memory/giving';
 import type { SettingsRepository } from '~/server/settings/repository';
 import { skillsToGive } from '~/server/skills/given-skills';
@@ -10,7 +10,7 @@ import type { VmChatList } from './chat-list';
 import type { Guest } from './guest';
 import { giveChanged, giveInstructions, giveModels, giveSettings } from './guest-profile';
 import type { ClaudeModels } from './guest-profile';
-import { GUEST_SUBAGENTS_PATH } from './guest-route';
+import { GUEST_COUNCILS_PATH, GUEST_SUBAGENTS_PATH } from './guest-route';
 import { createOwnerMemory } from './owner-memory';
 import type { MemoryProject } from './owner-memory';
 
@@ -21,7 +21,8 @@ type Request = Guest['request'];
 export type OwnerSources = {
   claudeModels: ClaudeModels;
   settings: Pick<SettingsRepository, 'read' | 'watch'>;
-  subagents: () => Promise<GivenSubagents>;
+  subagents: () => Promise<GivenDefinitions>;
+  councils: () => Promise<GivenDefinitions>;
   memory: MemoryGiving;
 };
 
@@ -44,7 +45,7 @@ const createTurns = () => {
 };
 
 export const createOwnerProfile = (options: Options) => {
-  const { profile, claudeModels, settings, subagents } = options;
+  const { profile, claudeModels, settings, subagents, councils } = options;
   const memory = createOwnerMemory(options);
   const inTurn = createTurns();
   const connected = new Map<string, Request>();
@@ -54,8 +55,10 @@ export const createOwnerProfile = (options: Options) => {
   const giveOwnersSettings = (vm: string, request: Request, ports?: PortRange) =>
     inTurn(vm, async () => giveSettings(request, (await settings.read()).settings, ports));
 
-  const giveSubagents = async (request: Request) =>
-    giveChanged(request, GUEST_SUBAGENTS_PATH, await subagents());
+  const giveDefinitions = async (request: Request) => {
+    await giveChanged(request, GUEST_SUBAGENTS_PATH, await subagents());
+    await giveChanged(request, GUEST_COUNCILS_PATH, await councils());
+  };
 
   const passOn = (vm: string, request: Request, give: typeof giveMemory) => {
     give(vm, request).catch((error: unknown) => {
@@ -78,12 +81,12 @@ export const createOwnerProfile = (options: Options) => {
       await giveOwnersSettings(vm, request, ports);
       await giveInstructions(request, profile);
       await giveModels(request, claudeModels);
-      await giveSubagents(request);
+      await giveDefinitions(request);
       await giveMemory(vm, request);
     },
     beforeChat: async (vm: string, request: Request) => {
       await giveModels(request, claudeModels);
-      await giveSubagents(request);
+      await giveDefinitions(request);
       await giveMemory(vm, request);
     },
     follow: (vm: string, request: Request) => {

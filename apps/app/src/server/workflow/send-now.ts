@@ -14,6 +14,7 @@ import { RequestError } from '@visor/shared/responses';
 import { abortTask, startBackgroundTask } from '~/server/runtime/harness';
 
 import { isOwnerMessage, releaseHoldTo, requireItem, textBlocks, userText } from './documents';
+import { moveWords } from './owners-word';
 
 type InterruptInput = {
   content: UserInput;
@@ -132,6 +133,8 @@ const sendNow = async (
       withdrawn: messages.map((message) => message.id),
       requestId,
     });
+
+    await moveWords(tx, stored, messages, requestId);
 
     const taskId = await startBackgroundTask(tx, interrupt, {
       content,

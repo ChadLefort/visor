@@ -82,6 +82,20 @@ extension Snapshots {
       named: "linked-rex-hosts")
   }
 
+  @Test func chatApproval() throws {
+    let chat = try JSONDecoder().decode(TerminalChatSnapshot.self, from: blockedChat)
+
+    try assertLook(
+      VStack(alignment: .trailing, spacing: 16) {
+        TerminalAgentSwitcher(snapshot: chat) { _ in }
+          .padding(.trailing, 12)
+        TerminalChatBlockedBar(
+          approval: chat.approval, tool: chat.tools.last, answer: { _ in true }, onOpenTerminal: {})
+      }
+      .padding(.vertical, 16),
+      named: "chat-approval", screen: false)
+  }
+
   @Test func terminalComposer() throws {
     let (app, host) = try terminal()
     defer { host.stop() }
@@ -94,6 +108,15 @@ extension Snapshots {
 private let nowhere = RexTarget(
   member: LinkMember(url: "https://cake.example.com", name: "Cake", color: "#e95420", icon: "ubuntu")
 ) {}
+
+private let blockedChat = Data(
+  #"""
+  {"harness":"claude","mark":"claude-code","name":"Claude Code","interrupt":"escape","status":"blocked","messages":[],
+   "tools":[],"hasEarlier":false,"candidates":[],"state":"ready","revision":1,
+   "approval":{"title":"Bash command needs approval","detail":"rm -rf dist && bun run build\nRebuild from scratch"},
+   "workflows":[{"id":"wf_1","name":"review-changes","state":"running","progress":"Running · 0 of 1 finished",
+    "agents":[{"id":"a1","name":"Check tests","state":"running"}]}]}
+  """#.utf8)
 
 // oxlint-disable-next-line visor/comments
 // Leaves out a working pane, whose spinner animates and differs between runs.

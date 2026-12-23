@@ -9,6 +9,8 @@ import { durableId } from '~/server/runtime/durable-ids';
 import { ItemDoc, requireItem } from '~/server/workflow/documents';
 import type { StoredItem } from '~/server/workflow/documents';
 import { itemWorkflow } from '~/server/workflow/item-workflow';
+import { passedWord } from '~/server/workflow/owners-word';
+import type { OwnersMessage } from '~/server/workflow/owners-word';
 import { moveItemToStage, stageInstructions } from '~/server/workflow/transitions';
 
 import { noteRuns, runCopy, SplitDoc } from './documents';
@@ -17,12 +19,22 @@ import { askRemote, isRemote } from './remote-runs';
 import { orchestratorOf, watchInput } from './split';
 import type { SplitDependencies } from './split';
 
-const notARun = (name: string, runs: readonly StoredRun[]) =>
+type RunsHere = { runs?: readonly StoredRun[]; proposal?: { lines: readonly unknown[] } };
+
+const runsHere = ({ runs = [], proposal }: RunsHere = {}) => {
+  if (runs.length) {
+    return `Its runs: ${runs.map((run) => `"${run.title}" (${run.key})`).join(', ')}.`;
+  }
+
+  return proposal
+    ? 'Its split still waits for the owner to press Start.'
+    : "It hasn't started any runs.";
+};
+
+const notARun = (name: string, split?: RunsHere) =>
   new RequestError(
     'invalid-request',
-    runs.length
-      ? `This conversation has no run called ${name}. Its runs: ${runs.map((run) => `"${run.title}" (${run.key})`).join(', ')}.`
-      : "This conversation hasn't started any runs.",
+    `This conversation has no run called ${name}. ${runsHere(split)}`,
   );
 
 export const findRun = (runs: readonly StoredRun[], name: string) => {
@@ -39,7 +51,7 @@ export const requireRun = async (dependencies: SplitDependencies, key: string, n
   const runs = split?.runs ?? [];
   const run = findRun(runs, name);
 
-  if (!run) throw notARun(name, runs);
+  if (!run) throw notARun(name, split);
 
   return { conversation, run };
 };
@@ -55,7 +67,7 @@ export const changeRun = (
     const split = await tx.doc(SplitDoc, conversation.id);
     const run = split.runs.find((each) => each.key === key);
 
-    if (!run) throw notARun(key, split.runs);
+    if (!run) throw notARun(key, split);
 
     await change(run, tx, item);
     noteRuns(item, split.runs);
@@ -138,6 +150,7 @@ const sendHere = async (
   run: StoredRun,
   message: string,
   requestId: string,
+  word?: OwnersMessage,
 ) => {
   const instructions = await reopen(dependencies, run.key);
 
@@ -148,6 +161,9 @@ const sendHere = async (
       instructions ? `${message}\n\n${instructions}` : message,
       'followUp',
       requestId,
+      undefined,
+      undefined,
+      word,
     );
 };
 
@@ -156,9 +172,14 @@ const sendThere = async (
   key: string,
   run: StoredRun,
   message: string,
+  word?: OwnersMessage,
 ) => {
   const answer = isRemote(run)
-    ? await askRemote(dependencies.peers, key, run, { action: 'message', message })
+    ? await askRemote(dependencies.peers, key, run, {
+        action: 'message',
+        message,
+        ...(word ? { word: passedWord(word) } : {}),
+      })
     : undefined;
 
   if (answer && answer.kind !== 'answered') {
@@ -180,6 +201,7 @@ export const messageRun = async (
   key: string,
   name: string,
   message: string,
+  word?: OwnersMessage,
 ) => {
   const { conversation, run } = await requireRun(dependencies, key, name);
 
@@ -195,7 +217,7 @@ export const messageRun = async (
     );
   }
 
-  await sendToRun(dependencies, key, conversation, run, message);
+  await sendToRun(dependencies, key, conversation, run, message, { word });
 
   return run;
 };
@@ -210,14 +232,17 @@ export const sendToRun = async (
   conversation: Conversation,
   run: StoredRun,
   message: string,
-  requestId = `message-run:${randomUUID()}`,
+  {
+    requestId = `message-run:${randomUUID()}`,
+    word,
+  }: { requestId?: string; word?: OwnersMessage } = {},
 ) => {
-  if (isRemote(run)) await sendThere(dependencies, key, run, message);
+  if (isRemote(run)) await sendThere(dependencies, key, run, message, word);
 
   await restWatcher(dependencies, run);
   await markWorking(dependencies, conversation, run);
 
-  if (!isRemote(run)) await sendHere(dependencies, run, message, requestId);
+  if (!isRemote(run)) await sendHere(dependencies, run, message, requestId, word);
 
   await watchAgain(dependencies, conversation, run);
 };

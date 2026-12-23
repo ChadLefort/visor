@@ -192,7 +192,7 @@ test.each([
 ])('refuses %j as arguments the tool does not have', async (args) => {
   const { call, execute } = fixture();
 
-  await expect(call(args)).rejects.toThrow('Invalid panes arguments.');
+  await expect(call(args)).rejects.toThrow(/^panes can’t take that /u);
   expect(execute).not.toHaveBeenCalled();
 });
 

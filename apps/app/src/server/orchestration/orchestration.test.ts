@@ -22,7 +22,8 @@ import {
   seedProjects,
 } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
-import { BoardDoc, ItemDoc } from '~/server/workflow/documents';
+import { BoardDoc, ItemDoc, requireItem } from '~/server/workflow/documents';
+import { readWords } from '~/server/workflow/owners-word';
 
 import { runKey, SplitDoc } from './documents';
 import { createSplitRoutes } from './route';
@@ -338,6 +339,9 @@ test('a ticket splits, waits for Start, starts one run per line once, and its ru
     'Web part',
   ]);
   expect(needsOwner(snapshot.ticket)).toBe(true);
+  await expect(app.split.stopRun('PROJ-1', 'API part')).rejects.toThrow(
+    'Its split still waits for the owner to press Start.',
+  );
 
   await app.conversations.setMode('PROJ-1', 'auto');
   snapshot = await settle(app, 'PROJ-1');
@@ -579,6 +583,38 @@ test('a project chat and a chat with no project start runs and stay chats, with 
   expect((await app.harness.snapshot(SplitDoc, id, context))?.stem).toBe(stem);
 });
 
+test("starting runs, or a chat's stages, uses the owner's words so far", async () => {
+  const { app, root } = await openSplitApp({ orchestrator: false });
+
+  await seedProjects(app, [root]);
+
+  const starts = [
+    (key: string) => app.split.startSplit(key),
+    (key: string) => app.conversations.workflowMention(key, '@workflow:research-only'),
+  ];
+
+  for (const start of starts) {
+    const { key } = await app.chats.createChat(
+      { content: 'Split this.', folder: root, mode: 'folder', said: 'owner' },
+      FIXTURE_OWNER,
+    );
+
+    await settle(app, key);
+
+    const id = await app.conversations.conversationId(key);
+
+    const asked = () =>
+      app.harness.commit(
+        async (tx) => (await readWords(tx, await requireItem(tx, id))).asked,
+        context,
+      );
+
+    expect(await asked()).toBe(true);
+    await start(key);
+    expect(await asked()).toBe(false);
+  }
+});
+
 test('a Start that stopped halfway starts the rest on retry, and tells the agent once', async () => {
   const { app } = await openSplitApp({ orchestrator: true });
 
@@ -708,6 +744,9 @@ test('the orchestrator hears what its runs handed back, sends a part back from R
     true,
   );
   expect(texts.some((text) => text.includes('You came back to this stage'))).toBe(true);
+  expect(
+    messages.filter((message) => message.run?.title === 'API part').map((message) => message.text),
+  ).toEqual(['Finished validate.', 'Finished validate.']);
   expect(ticket.results.map((result) => `${result.stage}:${result.outcome}`)).toEqual([
     'research:completed',
     'split:completed',

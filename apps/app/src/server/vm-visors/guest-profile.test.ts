@@ -6,7 +6,8 @@ import { join } from 'node:path';
 import { Hono } from 'hono';
 
 import type { ApiEnv } from '~/lib/http/middleware.server';
-import { keepGivenSubagents, subagentsToGive } from '~/server/instructions/given-subagents';
+import { createCouncilFiles } from '~/server/instructions/council-files';
+import { definitionsToGive, keepGivenDefinitions } from '~/server/instructions/given-definitions';
 import { createInstructions } from '~/server/instructions/instructions';
 import { createInstructionsRoutes } from '~/server/instructions/route';
 import { createSubagentFiles } from '~/server/instructions/subagent-files';
@@ -18,7 +19,7 @@ import { createMemorySettings } from '~/server/settings/settings.fixture';
 
 import type { GuestRequest } from './guest';
 import { giveChanged, giveInstructions, giveModels, giveSettings } from './guest-profile';
-import { createGuestRoutes, GUEST_SUBAGENTS_PATH } from './guest-route';
+import { createGuestRoutes, GUEST_COUNCILS_PATH, GUEST_SUBAGENTS_PATH } from './guest-route';
 import type { ForHost } from './guest-route';
 
 let owners: string;
@@ -73,6 +74,7 @@ const guestRoutes = (host: Partial<ForHost>) =>
       },
       keepModels: async () => undefined,
       keepSubagents: async () => undefined,
+      keepCouncils: async () => undefined,
       memory: { keep: async () => undefined, watch: () => () => undefined },
       ...host,
     }),
@@ -108,13 +110,14 @@ it('gives the VM the owner’s own subagents as they load here, and takes away o
     keepSubagents: (given) => {
       puts++;
 
-      return keepGivenSubagents(agents, given);
+      return keepGivenDefinitions(agents, given);
     },
   });
 
   const request = async (path: string, init?: GuestRequest) => routes.request(path, init);
 
-  const give = async () => giveChanged(request, GUEST_SUBAGENTS_PATH, await subagentsToGive(files));
+  const give = async () =>
+    giveChanged(request, GUEST_SUBAGENTS_PATH, await definitionsToGive(files));
 
   await Bun.write(join(pi, 'Scout.md'), subagent('Pi scout'));
   await Bun.write(join(pi, 'Coder.md'), subagent('Coder'));
@@ -130,6 +133,31 @@ it('gives the VM the owner’s own subagents as they load here, and takes away o
   await rm(join(pi, 'Coder.md'));
   await give();
   expect(await readdir(agents)).toEqual(['Scout.md']);
+});
+
+const council = (description: string) =>
+  `---\ndescription: ${description}\nbestOfN:\n  workers:\n    - agent: Reviewer\n---\n$@`;
+
+it('gives the VM the owner’s councils, and none of their other prompts', async () => {
+  const pi = join(owners, 'prompts');
+  const visor = join(owners, 'councils');
+  const councils = join(inVm, 'councils');
+
+  const files = createCouncilFiles({
+    folders: { piPrompts: pi, profileCouncils: visor },
+    projects: async () => [],
+  });
+
+  const routes = guestRoutes({ keepCouncils: (given) => keepGivenDefinitions(councils, given) });
+  const request = async (path: string, init?: GuestRequest) => routes.request(path, init);
+
+  await Bun.write(join(pi, 'co', 'co-review.md'), council('Pi review'));
+  await Bun.write(join(pi, 'tidy.md'), 'Tidy this file.');
+  await Bun.write(join(visor, 'quick.md'), council('Quick look'));
+  await giveChanged(request, GUEST_COUNCILS_PATH, await definitionsToGive(files));
+
+  expect((await readdir(councils)).toSorted()).toEqual(['co-review.md', 'quick.md']);
+  expect(await Bun.file(join(councils, 'co-review.md')).text()).toBe(council('Pi review'));
 });
 
 it('gives the VM the settings that shape an agent, clears cleared ones, and leaves the rest', async () => {

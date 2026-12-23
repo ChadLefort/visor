@@ -3,6 +3,7 @@ import { expect, it, mock } from 'bun:test';
 
 import { screen, waitFor, within } from '@testing-library/react';
 import type { Message } from '@visor/shared/chats/transcript';
+import { inVm } from '@visor/shared/vms/in-vm';
 import { chatRunWorkflows } from '@visor/shared/workflow/orchestration';
 import type { Run } from '@visor/shared/workflow/orchestration';
 import { testQueryClient } from '@visor/testing/render.fixture';
@@ -297,6 +298,28 @@ it("shows a run on another instance with that instance's badge, and its full nam
     'run-panel-text',
   );
   expect(row?.querySelector('.instance-mark')).toBeNull();
+});
+
+it('neither names an instance nor offers to move a run in a VM, which is linked to nothing', async () => {
+  const linked = testQueryClient();
+
+  linked.setQueryData(['link'], linkedView);
+
+  const { user } = await renderWebComponent(
+    <RunsPanel
+      orchestrator={{ ...orchestrator, workspace: inVm('/projects/chambers') }}
+      runs={[runs[1]]}
+      onAddRun={() => {}}
+    />,
+    { queryClient: linked },
+  );
+
+  expect(screen.getByRole('link', { name: /^Port the chamber fixtures/u }).textContent).not.toMatch(
+    /MacBook/u,
+  );
+  await user.click(screen.getByRole('button', { name: 'More for Port the chamber fixtures' }));
+  expect(await screen.findByRole('menuitem', { name: 'Stop' })).toBeTruthy();
+  expect(screen.queryByRole('menuitem', { name: 'Move to another instance' })).toBeNull();
 });
 
 it("names this instance on its own runs once it's linked to another, and nothing while it's alone", async () => {

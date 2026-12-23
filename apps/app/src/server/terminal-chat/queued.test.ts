@@ -1,7 +1,8 @@
-import { expect, test } from 'bun:test';
+import { expect, jest, test } from 'bun:test';
 
 import type { Message } from '@visor/shared/chats/transcript';
 
+import type { TranscriptQueue } from './adapters/types';
 import { createQueuedPrompts } from './queued';
 
 const user = (id: string, text: string): Message => ({ id, role: 'user', text });
@@ -27,8 +28,19 @@ test('clears a message the agent takes after a long turn has scrolled every earl
   queued.queue(pane, { text: 'Also deploy', images: 0 });
 
   expect(shown([reply('r-start'), ...turn.slice(0, 20)])).toEqual(['Also deploy']);
-  expect(shown(turn.slice(20))).toEqual(['Also deploy']);
+  expect(shown(turn.slice(19))).toEqual(['Also deploy']);
   expect(shown([...turn.slice(21), user('u2', 'Also deploy')])).toEqual([]);
+});
+
+test('drops what waited once the chat reopens on a transcript that has moved past it', () => {
+  const { queued, stop, shown } = watched();
+
+  shown([user('u1', 'Check the build'), reply('r1')]);
+  queued.queue(pane, { text: 'Also deploy', images: 0 });
+  stop();
+  queued.follow(pane, () => {});
+
+  expect(shown([reply('r50'), reply('r51')])).toEqual([]);
 });
 
 test('clears the message that landed when the agent takes them out of order', () => {
@@ -263,30 +275,87 @@ test("keeps a message queued when what lands is another agent's report", () => {
   ).toEqual(['Also deploy']);
 });
 
-test('says which messages the agent handed back, until it takes them or queues again', async () => {
-  const { queued } = watched();
-  const asked = [user('u1', 'Check the build')];
+const logged = (
+  received: string[],
+  waiting: string[] = [],
+  handedBack = false,
+): TranscriptQueue => {
+  const sent = received.map((text, index) => ({ id: `m${index}`, text, images: 0 }));
 
-  const back = (at?: string) =>
+  return {
+    received: sent,
+    waiting: sent
+      .filter(({ text }) => waiting.includes(text))
+      .map((prompt) => ({ at: 0, prompt: { ...prompt, ...(handedBack ? { handedBack } : {}) } })),
+  };
+};
+
+const watchedLog = () => {
+  const { queued, stop } = watched();
+
+  const shown = (log: TranscriptQueue, session = 's1') =>
     queued
-      .observe(pane, 's1', asked, at)
-      .map(({ text, handedBack }) => [text, handedBack ?? false]);
+      .observe(pane, session, [], log)
+      .map(({ text, sending, handedBack }) =>
+        [text, sending && 'sending', handedBack && 'handed back'].filter(Boolean).join(', '),
+      );
 
-  back('earlier');
+  return { queued, stop, shown };
+};
+
+test("shows what the agent's log says waits, and a message as on its way until the log has it", () => {
+  const { queued, shown } = watchedLog();
+
+  expect(shown(logged(['Check the build', 'From the terminal'], ['From the terminal']))).toEqual([
+    'From the terminal',
+  ]);
+
   queued.queue(pane, { text: 'Also deploy', images: 0 });
-  expect(back('earlier')).toEqual([['Also deploy', false]]);
-  expect(back('now')).toEqual([['Also deploy', true]]);
+  expect(shown(logged(['Check the build', 'From the terminal']))).toEqual(['Also deploy, sending']);
+  expect(
+    shown(logged(['Check the build', 'From the terminal', 'Also deploy'], ['Also deploy'])),
+  ).toEqual(['Also deploy']);
+  expect(shown(logged(['Check the build', 'From the terminal', 'Also deploy']))).toEqual([]);
+});
+
+test('offers send now only for what the log says waits, not a message on its way or handed back', () => {
+  const { queued, shown } = watchedLog();
+
+  shown(logged(['Check the build']));
+  queued.queue(pane, { text: 'Also deploy', images: 0 });
   expect(queued.canSendNow(pane)).toBe(false);
 
-  queued.queue(pane, { text: 'And tell me when', images: 0 });
-  expect(back('now')).toEqual([
-    ['Also deploy', true],
-    ['And tell me when', false],
-  ]);
-  expect(back()).toEqual([
-    ['Also deploy', false],
-    ['And tell me when', false],
-  ]);
+  shown(logged(['Check the build', 'Also deploy'], ['Also deploy']));
+  expect(queued.canSendNow(pane)).toBe(true);
+
+  shown(logged(['Check the build', 'Also deploy'], ['Also deploy'], true));
+  expect(queued.canSendNow(pane)).toBe(false);
+});
+
+test("doesn't show an agent's own command as on its way, since its log leaves commands out", () => {
+  const { queued, shown } = watchedLog();
+
+  shown(logged([]));
+  queued.queue(pane, { text: '/context', images: 0 });
+
+  expect(shown(logged([]))).toEqual([]);
+});
+
+test('forgets a message typed to an agent whose log never has it', () => {
+  jest.useFakeTimers();
+
+  try {
+    const { queued, shown } = watchedLog();
+
+    shown(logged([]));
+    queued.queue(pane, { text: 'Also deploy', images: 0 }).typed();
+    expect(shown(logged([]))).toEqual(['Also deploy, sending']);
+
+    jest.runAllTimers();
+    expect(shown(logged([]))).toEqual([]);
+  } finally {
+    jest.useRealTimers();
+  }
 });
 
 test("doesn't queue for a pane no chat view has read yet", () => {

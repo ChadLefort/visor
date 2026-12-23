@@ -235,9 +235,9 @@ test('a run on Mac moves here, its branch coming home first', async () => {
   const next = (await tower.split.readSplit('PROJ-1'))?.runs[1];
 
   expect(next?.instance).toBeUndefined();
-  expect(git(home, 'rev-parse', 'PROJ-1-proj-1-api')).toBe(head);
+  expect(git(home, 'rev-parse', 'PROJ-1-api-mac')).toBe(head);
   expect((await settle(tower, next?.key ?? '')).messages[0]?.text).toContain(
-    'Carry on from the branch `PROJ-1-proj-1-api`',
+    'Carry on from the branch `PROJ-1-api-mac`',
   );
 }, 60_000);
 
@@ -1018,8 +1018,8 @@ test('a run on Mac kept from moving still brings its branch home', async () => {
     return runs[0]?.state === 'handed-back' ? runs : undefined;
   });
 
-  expect(kept?.branch).toBe('PROJ-1-proj-1-api');
-  expect(git(home, 'rev-parse', 'PROJ-1-proj-1-api')).toBe(head);
+  expect(kept?.branch).toBe('PROJ-1-api-mac');
+  expect(git(home, 'rev-parse', 'PROJ-1-api-mac')).toBe(head);
 }, 60_000);
 
 test('moving a local run never runs a clean filter configured in its workspace', async () => {

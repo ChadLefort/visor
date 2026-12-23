@@ -233,6 +233,29 @@ test('writes the ticked findings into the message box, or all of them when none 
   await gone('- **Minor**');
 });
 
+test('a council that makes changes shows its review without a fix, since nothing has landed', async () => {
+  const { gone, sees } = await open({
+    ...council({
+      mode: 'changes',
+      phase: 'decide',
+      members: [member({ role: 'worker' })],
+      reviews: [{ number: 1, text: REPORT }],
+    }),
+    messages: [
+      {
+        id: 'report',
+        role: 'user',
+        source: 'agent',
+        text: REPORT,
+        council: { run: 'run', name: 'review' },
+      },
+    ],
+  });
+
+  await sees('Refreshing still redirects.');
+  await gone('Fix all 2 findings');
+});
+
 test('ctrl+y does what the hints say for the row with the cursor, with two lists waiting', async () => {
   const { click, press, sees, sent, wasSent } = await open({
     ...council({

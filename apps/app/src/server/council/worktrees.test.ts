@@ -105,6 +105,7 @@ test("a worker's changes are measured from its base and land uncommitted on the 
 
   expect(await measureWorker(path, base, patch)).toEqual({ added: 2, removed: 0, files: 2 });
   expect(await applyPatch(repo, patch)).toBeUndefined();
+  expect(await applyPatch(repo, patch)).toBeUndefined();
   expect(await readFile(join(repo, 'a.txt'), 'utf8')).toBe('one\ntwo\nthree\n');
   expect(await readFile(join(repo, 'b.txt'), 'utf8')).toBe('b\n');
   expect(git(repo, 'diff', '--cached', '--name-only')).toBe('');

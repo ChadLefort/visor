@@ -173,7 +173,13 @@ export const applyPatch = async (primary: string, patch: string) => {
     timeout: GIT_TIMEOUT,
   });
 
-  return result.ok ? undefined : firstLine(result.stderr);
+  if (result.ok) return undefined;
+
+  const landed = await captureGit(['-C', primary, 'apply', '--check', '--reverse', patch], {
+    timeout: GIT_TIMEOUT,
+  });
+
+  return landed.ok ? undefined : firstLine(result.stderr);
 };
 
 type RunFiles = {

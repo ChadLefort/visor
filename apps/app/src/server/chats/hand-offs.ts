@@ -8,13 +8,15 @@ import { RequestError } from '@visor/shared/responses';
 
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 import { requireItem } from '~/server/workflow/documents';
+import { passedWord } from '~/server/workflow/owners-word';
+import type { OwnersMessage } from '~/server/workflow/owners-word';
 
 import { RemoteChatsDoc } from './remote-chats';
 import { limitsOf, originOf, repositoryOf } from './start-chat-tool';
 import type { StartChatOn } from './start-chat-tool';
 
 /** The prompt stays for a retry; the page sees the rest. */
-type StoredHandOff = HandOff & { prompt: string };
+type StoredHandOff = HandOff & { prompt: string; word?: OwnersMessage };
 
 export const HandOffsDoc = defineDoc<{ items: Record<string, StoredHandOff> }>({
   kind: 'durable.hand-offs',
@@ -24,9 +26,10 @@ export const HandOffsDoc = defineDoc<{ items: Record<string, StoredHandOff> }>({
 });
 
 // A plain copy, so nothing outside the transaction holds the document's own objects.
-const plain = ({ instance, model, chat, ...rest }: StoredHandOff): StoredHandOff => ({
+const plain = ({ instance, model, chat, word, ...rest }: StoredHandOff): StoredHandOff => ({
   ...rest,
   instance: { ...instance },
+  ...(word ? { word: { ...word } } : {}),
   ...(model ? { model: { ...model } } : {}),
   ...(chat ? { chat: { ...chat } } : {}),
 });
@@ -35,7 +38,7 @@ const copy = (items: Record<string, StoredHandOff>) =>
   Object.fromEntries(Object.entries(items).map(([id, handOff]) => [id, plain(handOff)]));
 
 export const visibleHandOffs = (items: Record<string, StoredHandOff>): HandOff[] =>
-  Object.values(copy(items)).map(({ prompt: _prompt, ...handOff }) => handOff);
+  Object.values(copy(items)).map(({ prompt: _prompt, word: _word, ...handOff }) => handOff);
 
 type Origin = Pick<LinkedChatRequest, 'origin' | 'guarded' | 'sandboxed' | 'repository'>;
 
@@ -54,6 +57,7 @@ type Attempt = {
   url: string;
   prompt: string;
   origin: Origin;
+  word?: OwnersMessage;
   model?: ModelChoice;
   chat?: LinkedChat;
 };
@@ -61,22 +65,34 @@ type Attempt = {
 // Asks the instance to start the chat, or carry one on, keeping how it went either way.
 const attemptWith =
   ({ startOn, instance }: Pick<HandOffsOptions, 'startOn' | 'instance'>) =>
-  async ({ id, url, prompt, origin, model, chat: carried }: Attempt): Promise<StoredHandOff> => {
+  async ({
+    id,
+    url,
+    prompt,
+    origin,
+    word,
+    model,
+    chat: carried,
+  }: Attempt): Promise<StoredHandOff> => {
     const tried = {
       id,
       prompt,
+      ...(word ? { word } : {}),
       ...(model ? { model } : {}),
       ...(carried ? { continued: true as const, chat: { ...carried } } : {}),
     };
 
     try {
-      const chat = await startOn(url, {
+      const request = {
         idempotencyKey: id,
         prompt,
+        ...(word ? { word: passedWord(word) } : {}),
         ...origin,
         ...(model ? { model } : {}),
         ...(carried ? { continue: carried.key } : {}),
-      });
+      };
+
+      const chat = await startOn(url, request);
 
       return {
         ...tried,
@@ -146,8 +162,10 @@ const attemptAllWith =
     { instances, chats = [], prompt, model }: HandOffInput,
     kept: Record<string, StoredHandOff>,
     summaryOf: (url: string, key: string) => string | undefined,
-  ) =>
-    Promise.all(
+  ) => {
+    const word = { id: requestId, at: Date.now() };
+
+    return Promise.all(
       [
         ...[...new Set(instances)].map((url) => ({ url })),
         ...chats.map(({ url, key }) => ({
@@ -160,9 +178,17 @@ const attemptAllWith =
 
         return done?.status === 'started'
           ? Promise.resolve(done)
-          : attempt({ id, prompt, origin, ...(model ? { model } : {}), ...target });
+          : attempt({
+              id,
+              prompt,
+              origin,
+              word,
+              ...(model ? { model } : {}),
+              ...target,
+            });
       }),
     );
+  };
 
 const shown = (handOffs: StoredHandOff[]) =>
   visibleHandOffs(Object.fromEntries(handOffs.map((handOff) => [handOff.id, handOff])));
@@ -202,6 +228,7 @@ export const createHandOffs = (options: HandOffsOptions) => {
         url,
         prompt: found.prompt,
         origin,
+        ...(found.word ? { word: found.word } : {}),
         ...(model ? { model } : {}),
         ...(found.continued && found.chat ? { chat: found.chat } : {}),
       });

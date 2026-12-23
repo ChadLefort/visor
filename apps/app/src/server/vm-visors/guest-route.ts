@@ -9,8 +9,8 @@ import { jsonBody } from '~/lib/http/middleware.server';
 import type { ApiEnv } from '~/lib/http/middleware.server';
 import type { ChatStarter } from '~/server/chats/actions';
 import type { CronRunChats } from '~/server/crons/run-chats';
-import { GivenSubagentsSchema } from '~/server/instructions/given-subagents';
-import type { GivenSubagents } from '~/server/instructions/given-subagents';
+import { GivenDefinitionsSchema } from '~/server/instructions/given-definitions';
+import type { GivenDefinitions } from '~/server/instructions/given-definitions';
 import { GivenMemoriesSchema } from '~/server/memory/given';
 import type { GivenMemoryStore } from '~/server/memory/given';
 import { GivenModelsSchema } from '~/server/models/given-models';
@@ -25,13 +25,19 @@ export const GUEST_MEMORY_PATH = '/api/vm/memory';
 
 export const GUEST_SUBAGENTS_PATH = '/api/vm/subagents';
 
+export const GUEST_COUNCILS_PATH = '/api/vm/councils';
+
 export const GUEST_MEMORY_EVENT = 'vm-memory';
 
 const GIVEN_BYTES = 16 * 1024 * 1024;
 
 const KeySchema = z.string().check(z.refine(isTaskKey));
 
-const RUN_TEXT = { description: z.string(), archives: z.boolean() };
+const RUN_TEXT = {
+  description: z.string(),
+  archives: z.boolean(),
+  ownersPrompt: z.optional(z.literal(true)),
+};
 
 export const GuestChatSchema = z.object({
   key: KeySchema,
@@ -53,7 +59,8 @@ export type ForHost = {
   startChat: ChatStarter;
   runs: CronRunChats;
   keepModels: (given: z.infer<typeof GivenModelsSchema>) => Promise<void>;
-  keepSubagents: (given: GivenSubagents) => Promise<void>;
+  keepSubagents: (given: GivenDefinitions) => Promise<void>;
+  keepCouncils: (given: GivenDefinitions) => Promise<void>;
   memory: Pick<GivenMemoryStore, 'keep' | 'watch'>;
 };
 
@@ -62,6 +69,7 @@ export const createGuestRoutes = ({
   runs,
   keepModels,
   keepSubagents,
+  keepCouncils,
   memory,
 }: ForHost) =>
   new Hono<ApiEnv>()
@@ -70,8 +78,13 @@ export const createGuestRoutes = ({
 
       return c.json({ ok: true });
     })
-    .put('/vm/subagents', jsonBody(GivenSubagentsSchema, { limit: GIVEN_BYTES }), async (c) => {
+    .put('/vm/subagents', jsonBody(GivenDefinitionsSchema, { limit: GIVEN_BYTES }), async (c) => {
       await keepSubagents(c.req.valid('json'));
+
+      return c.json({ ok: true });
+    })
+    .put('/vm/councils', jsonBody(GivenDefinitionsSchema, { limit: GIVEN_BYTES }), async (c) => {
+      await keepCouncils(c.req.valid('json'));
 
       return c.json({ ok: true });
     })
@@ -90,7 +103,7 @@ export const createGuestRoutes = ({
         return c.json(await runs.start({ chat: key, asides, project, agent, ...run }, owner), 201);
       }
 
-      const input = { ...chat, asides, ...(fromOwner ? { fromOwner } : {}) };
+      const input = { ...chat, asides, ...(fromOwner ? { said: 'owner' as const } : {}) };
 
       return c.json(await startChat(input, owner, origin, {}, key), 201);
     })

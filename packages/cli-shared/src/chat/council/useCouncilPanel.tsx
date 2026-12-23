@@ -7,6 +7,7 @@ import { icons } from '@visor/cli-shared/theme/icons';
 import { agentTone } from '@visor/shared/agents/agent-tones';
 import type { CouncilMember, CouncilRun } from '@visor/shared/agents/council';
 import {
+  councilRoles,
   councilWorking,
   memberMeta,
   phaseWords,
@@ -38,11 +39,6 @@ const MemberMark = ({ state }: Pick<CouncilMember, 'state'>) => {
   const { icon, color } = STATE_LOOKS[state];
 
   return state === 'running' ? <Spin color={hex.info} /> : <span fg={hex[color]}>{icon}</span>;
-};
-
-const ROLES: Record<CouncilRun['mode'], readonly CouncilRole[]> = {
-  review: ['worker', 'reviewer'],
-  changes: ['worker', 'reviewer', 'apply'],
 };
 
 const NOBODY: readonly CouncilMember[] = [];
@@ -126,6 +122,6 @@ export const useCouncilPanel = ({
     problem: run.error,
     long: true,
     open: run.phase !== 'decide',
-    rows: ROLES[run.mode].flatMap(phase),
+    rows: councilRoles(run).flatMap(phase),
   };
 };

@@ -41,6 +41,16 @@ const WORKING: ReadonlySet<CouncilPhase> = new Set(['workers', 'reviewers', 'dec
 
 export const councilWorking = (run: Pick<CouncilRun, 'phase'>) => WORKING.has(run.phase);
 
+export const councilRoles = (
+  run: Pick<CouncilRun, 'mode' | 'phase' | 'members'>,
+): readonly CouncilRole[] => {
+  const applies =
+    run.mode === 'changes' &&
+    (councilWorking(run) || run.members.some(({ role }) => role === 'apply'));
+
+  return applies ? ['worker', 'reviewer', 'apply'] : ['worker', 'reviewer'];
+};
+
 const PHASE_WORDS: Partial<Record<CouncilPhase, string>> = {
   done: 'done',
   failed: 'failed',

@@ -13,6 +13,8 @@ If the workflow or the owner names an add-on skill for this one, read it too and
 
 After `prepare_workspace`, you may check, stop and restart this workspace's managed services without asking. To start services, call `prepare_workspace` again with the same branch and every service you need. Visor then lists them for the owner and opens their URLs, which it can't do for services you start with `visor`. Don't call it for anything else, since it can restart services and change their ports.
 
+If the report says Visor manages no dev servers for the repository, none of this applies. Start the project's own dev script in the background on a free port, and stop it when you're done.
+
 In a prepared workspace, run the CLI path from the `prepare_workspace` report wherever this skill says `visor`. Quote it for the shell, and don't use a `visor` found on PATH. Each `managed` command reads one JSON object on stdin and prints one JSON line, `{"ok":true,"result":...}` or `{"ok":false,"error":"..."}`.
 
 ```bash

@@ -30,7 +30,7 @@ The first fallback, or any new failure reason, triggers a push notification and 
 
 **Settings, Workflow** offers **Pause automatic runs** and **Daily spend cap for automatic runs**. While paused or over cap, scheduled crons and heartbeat checks record as **Skipped**. **Run now**, **Check now**, and the `cron` tool's `run` from user-started chats still execute, while a `run` called from a cron or heartbeat respects the limit. Daily spend counts cron and heartbeat chats, plus their subagents and spawned chats, since local midnight. Runs in a VM don't count toward it.
 
-Projectless chats can list, save, run, and delete crons with the `cron` tool. Todos and events can also attach live context to crons. See [linked planning and schedules](/docs/using/planning/#schedule-agent-work-explicitly). For jobs reading untrusted input, [run the cron in a VM](/docs/using/vms/#run-a-cron-in-a-vm).
+Projectless chats can list, save, run, and delete crons with the `cron` tool. A cron's prompt can ask for a [council](/docs/using/councils/#start-a-council). While its chat waits on a card or a council's pick, scheduled ticks that would continue it skip. Todos and events can also attach live context to crons. See [linked planning and schedules](/docs/using/planning/#schedule-agent-work-explicitly). For jobs reading untrusted input, [run the cron in a VM](/docs/using/vms/#run-a-cron-in-a-vm).
 
 ### Find runs
 

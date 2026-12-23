@@ -24,6 +24,7 @@ import { createUploads } from '~/server/uploads/uploads';
 import type { Guest, GuestRequest } from './guest';
 import {
   GUEST_CHATS_PATH,
+  GUEST_COUNCILS_PATH,
   GUEST_MEMORY_EVENT,
   GUEST_MEMORY_PATH,
   GUEST_MODELS_PATH,
@@ -65,7 +66,12 @@ afterEach(async () => {
   await removeRepos();
 });
 
-const GIVEN_PATHS = new Set([GUEST_MODELS_PATH, GUEST_MEMORY_PATH, GUEST_SUBAGENTS_PATH]);
+const GIVEN_PATHS = new Set([
+  GUEST_COUNCILS_PATH,
+  GUEST_MEMORY_PATH,
+  GUEST_MODELS_PATH,
+  GUEST_SUBAGENTS_PATH,
+]);
 
 const CLAUDE_MODELS = [claudeModel('claude-opus-5-6')];
 
@@ -145,6 +151,7 @@ const setup = async (answer: Answer = () => undefined, worktree = WORKTREE) => {
         claudeModels: async () => CLAUDE_MODELS,
         settings,
         subagents: async () => ({ files: [] }),
+        councils: async () => ({ files: [] }),
         memory: {
           read: async (places) =>
             places.map((place) => ({
@@ -1730,7 +1737,17 @@ it('learns that a cron’s chat finished from what its VM pushes, without asking
   const { visors, sent, lists } = await setup((path) => {
     if (path === GUEST_CHATS_PATH) return Response.json(working);
 
-    return path === CHAT_PATH ? Response.json({ ticket: chat, messages: [reply] }) : undefined;
+    return path === CHAT_PATH
+      ? Response.json({
+          ticket: chat,
+          messages: [reply],
+          split: {
+            mode: 'chat',
+            proposal: { lines: [{ id: 'api', title: 'API', brief: 'Build it.' }] },
+            runs: [],
+          },
+        })
+      : undefined;
   });
 
   await visors.crons.start(cronRun, OWNER);
@@ -1743,7 +1760,10 @@ it('learns that a cron’s chat finished from what its VM pushes, without asking
   await lists([chat]);
   expect(await idle).toBe(true);
   expect(sent.length).toBe(asked);
-  expect(await visors.finishedTurn(KEY)).toMatchObject({ messages: [reply] });
+  expect(await visors.finishedTurn(KEY)).toMatchObject({
+    messages: [reply],
+    waits: 'Proposed a split into 1 part, waiting for you to start it.',
+  });
 
   await lists([{ ...chat, archivedAt: '2026-12-01T00:00:00.000Z' }]);
   await eventually(async () => (await visors.stateOf(KEY)) === 'archived');

@@ -250,6 +250,13 @@ export const BackendActionSchema = z.object({
 
 export const KeySchema = z.string().check(z.regex(/^[\w-]{1,200}$/));
 
+export const PassedWordSchema = z.object({
+  id: z.string().check(z.minLength(1), z.maxLength(300)),
+  age: z.number().check(z.minimum(0)),
+});
+
+export type PassedWord = z.infer<typeof PassedWordSchema>;
+
 export const LinkedChatRequestSchema = z.object({
   idempotencyKey: z.optional(z.string().check(z.minLength(1), z.maxLength(300))),
   prompt: z.string().check(z.minLength(1), z.maxLength(MAX_MESSAGE_LENGTH)),
@@ -257,6 +264,7 @@ export const LinkedChatRequestSchema = z.object({
   repository: z.optional(z.string().check(z.maxLength(300))),
   guarded: z.optional(z.literal(true)),
   sandboxed: z.optional(z.literal(true)),
+  word: z.optional(PassedWordSchema),
   origin: z.object({
     key: KeySchema,
     summary: z.string().check(z.maxLength(MAX_ORIGIN_SUMMARY)),

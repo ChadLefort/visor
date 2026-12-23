@@ -2,8 +2,13 @@ import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import type { HandOff } from '@visor/shared/chats/hand-offs';
 import { createContext, use } from 'react';
 
-export const ConversationMentions = createContext<
-  { ticketKey: string; handOffs: HandOff[]; agents: StageAgentProgress[] } | undefined
->(undefined);
+type MentionedIn = {
+  ticketKey: string;
+  handOffs: HandOff[];
+  agents: StageAgentProgress[];
+  inVm: boolean;
+};
+
+export const ConversationMentions = createContext<MentionedIn | undefined>(undefined);
 
 export const useConversationMentions = () => use(ConversationMentions);

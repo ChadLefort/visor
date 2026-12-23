@@ -10,6 +10,11 @@ private struct CouncilProgressCases: Decodable {
     let line: String
   }
 
+  struct Roles: Decodable {
+    let run: CouncilRun
+    let roles: [CouncilMember.Role]
+  }
+
   struct Meta: Decodable {
     let member: CouncilMember
     let now: Double
@@ -29,6 +34,7 @@ private struct CouncilProgressCases: Decodable {
   }
 
   let roleLines: [RoleLine]
+  let roles: [Roles]
   let metas: [Meta]
   let landed: [Landed]
   let titles: [Title]
@@ -41,6 +47,10 @@ struct CouncilProgressTests {
 
   @Test func saysHowARoleIsDoingAsTheWebDoes() {
     for item in cases.roleLines { #expect(item.run.roleLine(item.role) == item.line) }
+  }
+
+  @Test func leavesApplyOutOnceNoAgentWillApplyAsTheWebDoes() {
+    for item in cases.roles { #expect(item.run.roles == item.roles) }
   }
 
   @Test func showsAMembersWorkAsTheWebDoes() {

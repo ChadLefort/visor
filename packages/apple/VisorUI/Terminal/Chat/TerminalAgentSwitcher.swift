@@ -2,11 +2,11 @@ import SwiftUI
 import VisorKit
 
 struct TerminalAgentSwitcher: View {
-  let agents: [TerminalChatAgent]
-  let shownId: String?
+  let snapshot: TerminalChatSnapshot
   let onSelect: (String?) -> Void
 
   private static let session = "Main session"
+  private static let icon = "point.3.connected.trianglepath.dotted"
   #if os(macOS)
     @State private var open = false
     @State private var highlighted: String?
@@ -24,13 +24,18 @@ struct TerminalAgentSwitcher: View {
       .anchoredPopover(isPresented: $open, arrowEdge: .bottom) { list }
     #else
       Menu {
-        row(id: nil, title: Self.session, detail: Self.summary(agents))
+        row(id: nil, title: Self.session, detail: summary)
+        menus("Running workflows", runs(active: true))
 
-        Section("Subagents") {
-          ForEach(agents) { agent in
-            row(id: agent.id, title: agent.name, detail: Self.detail(agent))
+        if !agents.isEmpty {
+          Section("Subagents") {
+            ForEach(agents) { agent in
+              row(id: agent.id, title: agent.name, detail: Self.detail(agent))
+            }
           }
         }
+
+        menus("Past workflows", runs(active: false))
       } label: {
         chip
       }
@@ -38,14 +43,30 @@ struct TerminalAgentSwitcher: View {
     #endif
   }
 
-  private var shownName: String { agents.first { $0.id == shownId }?.name ?? Self.session }
+  private var agents: [TerminalChatAgent] { snapshot.subagents }
+
+  private var shownId: String? { snapshot.agentId }
+
+  private var shownName: String {
+    (agents + snapshot.runs.flatMap(\.agents)).first { $0.id == shownId }?.name ?? Self.session
+  }
+
+  private var running: Int {
+    agents.filter { $0.state == .running }.count + runs(active: true).count
+  }
+
+  private var summary: String { running == 0 ? "Nothing running" : "\(running) running" }
+
+  private func runs(active: Bool) -> [TerminalChatWorkflow] {
+    snapshot.runs.filter { ($0.state == .running) == active }
+  }
 
   private var chip: some View {
     HStack(spacing: 5) {
-      Image(systemName: "point.3.connected.trianglepath.dotted")
-        .foregroundStyle(agents.contains { $0.state == .running } ? Palette.accent : Palette.text)
+      Image(systemName: Self.icon)
+        .foregroundStyle(running > 0 ? Palette.accent : Palette.text)
       Text(shownId == nil ? "Main" : shownName).lineLimit(1)
-      Text("+\(agents.count)").foregroundStyle(Palette.dim)
+      Text("+\(agents.count + snapshot.runs.count)").foregroundStyle(Palette.dim)
       Image(systemName: "chevron.down").font(.caption2.weight(.bold))
     }
     .font(.caption.weight(.semibold))
@@ -58,17 +79,40 @@ struct TerminalAgentSwitcher: View {
   #if os(macOS)
     private var list: some View {
       PopoverPanel(width: 380) {
-        PopoverHeading("Agents", note: Self.summary(agents))
+        PopoverHeading("Agents", note: summary)
         row(id: nil, title: Self.session, detail: nil, running: false)
+        sections(runs(active: true))
 
-        ForEach(agents) { agent in
-          row(id: agent.id, title: agent.name, detail: Self.detail(agent), running: agent.state == .running)
+        if !agents.isEmpty {
+          PopoverHeading("Subagents")
+          rows(agents)
         }
+
+        sections(runs(active: false))
       }
-      .popoverKeys([""] + agents.map(\.id), highlighted: $highlighted, close: { open = false }) {
+      .popoverKeys(order, highlighted: $highlighted, close: { open = false }) {
         pick($0.isEmpty ? nil : $0)
       }
       .onAppear { highlighted = shownId ?? "" }
+    }
+
+    private var order: [String] {
+      let workflowAgents = { (active: Bool) in runs(active: active).flatMap(\.agents).map(\.id) }
+
+      return [""] + workflowAgents(true) + agents.map(\.id) + workflowAgents(false)
+    }
+
+    private func sections(_ runs: [TerminalChatWorkflow]) -> some View {
+      ForEach(runs) { run in
+        PopoverHeading(run.name, note: run.progress)
+        rows(run.agents)
+      }
+    }
+
+    private func rows(_ agents: [TerminalChatAgent]) -> some View {
+      ForEach(agents) { agent in
+        row(id: agent.id, title: agent.name, detail: Self.detail(agent), running: agent.state == .running)
+      }
     }
 
     private func row(id: String?, title: String, detail: String?, running: Bool) -> some View {
@@ -78,7 +122,7 @@ struct TerminalAgentSwitcher: View {
         if running {
           LoadingRing(size: .small)
         } else {
-          Image(systemName: id == nil ? "bubble.left.and.text.bubble.right" : "point.3.connected.trianglepath.dotted")
+          Image(systemName: id == nil ? "bubble.left.and.text.bubble.right" : Self.icon)
             .foregroundStyle(Palette.muted)
         }
       }
@@ -89,6 +133,24 @@ struct TerminalAgentSwitcher: View {
       onSelect(id)
     }
   #else
+    @ViewBuilder
+    private func menus(_ title: String, _ runs: [TerminalChatWorkflow]) -> some View {
+      if !runs.isEmpty {
+        Section(title) {
+          ForEach(runs) { run in
+            Menu {
+              ForEach(run.agents) { agent in
+                row(id: agent.id, title: agent.name, detail: Self.detail(agent))
+              }
+            } label: {
+              Text(run.name)
+              Text(run.progress)
+            }
+          }
+        }
+      }
+    }
+
     // A menu shows a second text as the row's subtitle.
     private func row(id: String?, title: String, detail: String) -> some View {
       Button {
@@ -103,12 +165,6 @@ struct TerminalAgentSwitcher: View {
   #endif
 
   private static func detail(_ agent: TerminalChatAgent) -> String {
-    [agent.state == .running ? "Running" : "Done", agent.description].compactMap { $0 }.joined(separator: " · ")
-  }
-
-  private static func summary(_ agents: [TerminalChatAgent]) -> String {
-    let running = agents.filter { $0.state == .running }.count
-
-    return running == 0 ? "No subagent running" : running == 1 ? "1 subagent running" : "\(running) subagents running"
+    [agent.state.label, agent.description].compactMap { $0 }.joined(separator: " · ")
   }
 }

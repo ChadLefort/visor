@@ -23,6 +23,7 @@ import { captureGit } from '~/server/processes/git';
 import { BoardDoc, ItemDoc, requireItem, ticketId } from '~/server/workflow/documents';
 import type { StoredItem } from '~/server/workflow/documents';
 import type { Engine } from '~/server/workflow/engine';
+import { receivedWord } from '~/server/workflow/owners-word';
 
 import { createCloner } from './clone';
 import { runKey } from './documents';
@@ -390,6 +391,9 @@ const act = async (
       instructions ? `${request.message}\n\n${instructions}` : request.message,
       'followUp',
       `peer-message:${crypto.randomUUID()}`,
+      undefined,
+      undefined,
+      request.word && receivedWord(request.word),
     );
 
   return { key: own.key };

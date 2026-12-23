@@ -60,11 +60,13 @@ private func snapshot(_ fields: [String: Any] = [:]) throws -> TerminalChatSnaps
     ["id": "queued-1", "text": "Deploy too", "images": 0],
     ["id": "queued-2", "text": "And tell me", "images": 0],
     ["id": "queued-3", "text": "Never mind", "images": 0, "handedBack": true],
+    ["id": "sent-1", "text": "Then rest", "images": 0, "sending": true],
   ]
   let chat = try snapshot(["queued": queued, "canSendNow": true])
 
   #expect(chat.sendsNow == "queued-2")
-  #expect(chat.waiting.map(\.state) == ["Queued", "Queued", "Not sent yet. Goes with your next message."])
+  #expect(
+    chat.waiting.map(\.state) == ["Queued", "Queued", "Not sent yet. Goes with your next message.", "Sending"])
   #expect(try snapshot(["queued": queued]).sendsNow == nil)
 }
 
@@ -175,14 +177,37 @@ private func snapshot(_ fields: [String: Any] = [:]) throws -> TerminalChatSnaps
     "agents": [
       ["id": "agent-1", "name": "Explore", "description": "Find the routes", "state": "running"],
       ["id": "agent-2", "name": "Reviewer", "state": "stopped"],
+      ["id": "agent-3", "name": "Planner", "state": "sleeping"],
     ],
   ])
 
   #expect(chat.agentId == "agent-1")
-  #expect(chat.subagents.map(\.name) == ["Explore", "Reviewer"])
-  #expect(chat.subagents.map(\.state) == [.running, .done])
+  #expect(chat.subagents.map(\.name) == ["Explore", "Reviewer", "Planner"])
+  #expect(chat.subagents.map(\.state) == [.running, .stopped, .done])
   #expect(chat.subagents[1].description == nil)
   #expect(chat.withModel("opus").subagents == chat.subagents)
+}
+
+@Test func showsTheAgentsChipForWorkflowsAloneAndWhatAnApprovalAsks() throws {
+  let chat = try snapshot([
+    "workflows": [
+      [
+        "id": "wf_1", "name": "review-changes", "state": "running", "progress": "Running · 1 of 2 finished",
+        "agents": [
+          ["id": "a1", "name": "Find bugs", "description": "Review", "state": "done"],
+          ["id": "a2", "name": "Check tests", "state": "running"],
+        ],
+      ]
+    ],
+    "approval": ["title": "Bash command needs approval", "detail": "touch a1"],
+  ])
+
+  #expect(chat.hasAgents)
+  #expect(chat.runs[0].agents.map(\.name) == ["Find bugs", "Check tests"])
+  #expect(chat.approval?.detail == "touch a1")
+  #expect(chat.withModel("opus").runs == chat.runs)
+  #expect(chat.withModel("opus").approval == chat.approval)
+  #expect(try !snapshot().hasAgents)
 }
 
 @Test func decodesChatEventsFromSSEStream() {

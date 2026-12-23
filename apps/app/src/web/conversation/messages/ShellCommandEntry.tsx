@@ -24,7 +24,9 @@ export const ShellCommandEntry: React.FC<ShellCommandEntryProps> = ({ command, t
               ? 'Stopped'
               : command.status === 'failed'
                 ? 'Failed'
-                : `Exit ${command.exitCode}`}
+                : command.exitCode === null
+                  ? 'Done'
+                  : `Exit ${command.exitCode}`}
         </span>
         <span>{(command.durationMs / 1000).toFixed(1)}s</span>
         {command.status === 'running' && ticketKey && (

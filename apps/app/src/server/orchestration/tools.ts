@@ -14,6 +14,7 @@ import {
 import { refuseExtraFields, requireField } from '~/server/tools/action-fields';
 import { textOutput } from '~/server/tools/text-output';
 import { ItemDoc } from '~/server/workflow/documents';
+import { wordsFor } from '~/server/workflow/owners-word';
 import { refuseSubagent } from '~/server/workflow/primary-only';
 
 import { carryOnRun } from './carry-on';
@@ -27,23 +28,33 @@ import { messageRun, stopRun } from './runs';
 
 const DEFAULT_MINUTES = 30;
 
-const PART = obj({
+const PART = {
   title: str({ minLength: 1, maxLength: SPLIT_TITLE_LIMIT }),
   brief: str({ minLength: 1, maxLength: SPLIT_BRIEF_LIMIT }),
   project: opt(str({ minLength: 1, maxLength: 4096 })),
   chat: opt(bool()),
   workflow: opt(str({ minLength: 1, maxLength: 40 })),
   model: opt(str({ minLength: 3, maxLength: 300 })),
-  instance: opt(str({ minLength: 1, maxLength: 300 })),
   stopsAfter: opt(str({ minLength: 1, maxLength: 40 })),
-});
+};
 
-const PARAMETERS = obj({
-  action: StringEnum(['start', 'message', 'stop', 'continue', 'move', 'exec'] as const),
-  parts: opt(arr(PART, { minItems: 1, maxItems: SPLIT_LINE_LIMIT })),
+const LINKED_PART = { ...PART, instance: opt(str({ minLength: 1, maxLength: 300 })) };
+
+const partsOf = <Part extends typeof PART>(part: Part) =>
+  opt(arr(obj(part), { minItems: 1, maxItems: SPLIT_LINE_LIMIT }));
+
+const PARAMETERS = {
+  action: StringEnum(['start', 'message', 'stop', 'continue'] as const),
+  parts: partsOf(PART),
   run: opt(str({ minLength: 1, maxLength: 200, description: "The run's key or title." })),
   message: opt(str({ minLength: 1, maxLength: SPLIT_BRIEF_LIMIT })),
   stage: opt(str({ minLength: 1, maxLength: 40 })),
+};
+
+const LINKED_PARAMETERS = obj({
+  ...PARAMETERS,
+  action: StringEnum(['start', 'message', 'stop', 'continue', 'move', 'exec'] as const),
+  parts: partsOf(LINKED_PART),
   instance: opt(
     str({ minLength: 1, maxLength: 300, description: 'A linked instance by name or address.' }),
   ),
@@ -52,7 +63,7 @@ const PARAMETERS = obj({
   minutes: opt(int({ minimum: 1, maximum: EXEC_MINUTES_LIMIT })),
 });
 
-type Args = Static<typeof PARAMETERS>;
+type Args = Static<typeof LINKED_PARAMETERS>;
 
 type Action = Args['action'];
 
@@ -76,7 +87,7 @@ const trackedItem = async (api: ToolExecutionApi, context: Context) => {
 const ownerSaidSo = async (api: ToolExecutionApi, context: Context, refusal: string) => {
   const item = await trackedItem(api, context);
 
-  if (!item.ownerReplied) throw new Error(refusal);
+  if (!(await wordsFor(api, context)).owner) throw new Error(refusal);
 
   return item;
 };
@@ -97,6 +108,7 @@ const ACTIONS: Record<Exclude<Action, 'start'>, Act> = {
       (await trackedItem(api, context)).key,
       requireField(args.run, 'message', 'run'),
       requireField(args.message, 'message', 'message'),
+      (await wordsFor(api, context)).owner,
     );
 
     return `Sent to "${sent.title}". It reports here when it settles or needs the owner.`;
@@ -129,7 +141,7 @@ const ACTIONS: Record<Exclude<Action, 'start'>, Act> = {
     return `"${carried.title}" carries on through ${stage}, and reports here as it goes.`;
   },
   move: async ({ runs }, args, api, context) => {
-    const instance = requireField(args.instance, 'move', 'instance');
+    const instance = requireField(args.instance ?? runs.self()?.url, 'move', 'instance');
 
     const item = await ownerSaidSo(
       api,
@@ -139,7 +151,7 @@ const ACTIONS: Record<Exclude<Action, 'start'>, Act> = {
 
     await moveRun(runs, item.key, requireField(args.run, 'move', 'run'), instance, args.note);
 
-    return `Asked it to commit and say where it got to. Once it has, a new run on ${instance} carries the part on, and reports here.`;
+    return `Asked it to commit and say where it got to. Once it has, a new run ${args.instance ? `on ${args.instance}` : 'here'} carries the part on, and reports here.`;
   },
   exec: ({ exec }, args, api, context) =>
     startExec(
@@ -155,41 +167,59 @@ const ACTIONS: Record<Exclude<Action, 'start'>, Act> = {
 };
 
 const DESCRIPTION = [
-  'Start and steer runs: conversations of their own, each with its own worktree and branch, that work on parts of this work at the same time and report back here. Or run a command on another linked instance. Pick what to do with `action`.',
-  "`start` proposes `parts` when the owner asks for runs or the work's instructions say to split. Give each a short title and a brief that stands on its own: the goal, this part, and where it fits beside the others. `project` is another of the owner's project directories, `chat` makes a part a plain chat instead of staged work, `workflow` is a workflow id, `model` is provider/model or provider/model:level, `instance` names another linked instance to run the part on, in its own checkout, and in a chat `stopsAfter` is the stage id of its workflow the run hands back after. Nothing starts until the owner presses Start, and they may change the parts first, so stop after calling it.",
+  'Start and steer runs: conversations of their own, each with its own worktree and branch, that work on parts of this work at the same time and report back here. Pick what to do with `action`.',
+  "`start` proposes `parts` when the owner asks for runs or the work's instructions say to split. Give each a short title and a brief that stands on its own: the goal, this part, and where it fits beside the others. `project` is another of the owner's project directories, `chat` makes a part a plain chat instead of staged work, `workflow` is a workflow id, `model` is provider/model or provider/model:level, and in a chat `stopsAfter` is the stage id of its workflow the run hands back after. Nothing starts until the owner presses Start, and they may change the parts first, so stop after calling it. One piece of work, like a single todo, isn't a split: do it here, or start a `chat` for it with `hand_off`.",
   "`message` sends `message` to `run`: the owner's answer to its question, a steer, or more work. A run that handed back goes back to work. The run sees none of this conversation, so say everything it needs.",
   '`stop` stops `run` when the owner says so. It keeps what it did.',
   "`continue` takes `run`, one of this chat's runs that handed back, on through the later `stage` of its workflow, when the owner asks. Going past the stage that opens a pull request lets it open its own.",
-  '`move` moves `run` to the linked `instance`, or back here, when the owner asks. It commits and says where it got to, and a new run there carries the part on from its branch, with `note` added to its brief.',
+].join(' ');
+
+const LINKED = [
+  "The owner has other linked instances, which can take work too. In `start`, a part's `instance` names the one to run it on, in its own checkout.",
+  '`move` moves `run` to the linked `instance`, or back here without one, when the owner asks. It commits and says where it got to, and a new run there carries the part on from its branch, with `note` added to its brief.',
   `\`exec\` runs a shell \`command\` on the linked \`instance\` against this conversation's work as it stands, uncommitted changes included, in a worktree of that instance's own checkout, such as a long test suite on a faster machine. It stops after \`minutes\` (${DEFAULT_MINUTES} unless you say, at most ${EXEC_MINUTES_LIMIT}). It makes no run and needs no word from the owner. The call returns at once, and the exit code and the end of the output come back here as a report when it finishes, so go on with other work or end your turn.`,
 ].join(' ');
 
-export const createRunTool = (dependencies: RunToolDependencies) =>
-  defineTool({
+const act =
+  (dependencies: RunToolDependencies) =>
+  async (args: Args, api: ToolExecutionApi, context: Context) => {
+    await refuseSubagent(api, api.conversationId, 'run', context);
+
+    refuseExtraFields(args.action, args, FIELDS);
+
+    if (args.action !== 'start') {
+      return textOutput(await ACTIONS[args.action](dependencies, args, api, context));
+    }
+
+    const parts = requireField(args.parts, 'start', 'parts');
+
+    return {
+      ...textOutput(await proposeSplit(dependencies.runs, api, parts, context)),
+      control: { terminate: true as const },
+    };
+  };
+
+export const createRunTools = (dependencies: RunToolDependencies) => {
+  const shared = {
     ...toolRegistration('run'),
-    description: DESCRIPTION,
-    parameters: PARAMETERS,
-    callers: ['model'],
-    replay: 'unsafe',
-    execute: async (args, api, context) => {
-      await refuseSubagent(api, api.conversationId, 'run', context);
+    callers: ['model' as const],
+    replay: 'unsafe' as const,
+  };
 
-      refuseExtraFields(args.action, args, FIELDS);
+  const execute = act(dependencies);
 
-      if (args.action !== 'start') {
-        return textOutput(await ACTIONS[args.action](dependencies, args, api, context));
-      }
-
-      const parts = requireField(args.parts, 'start', 'parts');
-
-      return {
-        output: [
-          {
-            type: 'text' as const,
-            text: await proposeSplit(dependencies.runs, api, parts, context),
-          },
-        ],
-        control: { terminate: true as const },
-      };
-    },
-  });
+  return {
+    local: defineTool({
+      ...shared,
+      description: DESCRIPTION,
+      parameters: obj(PARAMETERS),
+      execute,
+    }),
+    linked: defineTool({
+      ...shared,
+      description: `${DESCRIPTION} ${LINKED}`,
+      parameters: LINKED_PARAMETERS,
+      execute,
+    }),
+  };
+};

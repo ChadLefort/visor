@@ -16,6 +16,8 @@ import { repositoryIdentity } from '~/server/git/repository-identity';
 import { readOwnedItem } from '~/server/workflow/documents';
 import type { StoredItem } from '~/server/workflow/documents';
 import { itemWorkflow } from '~/server/workflow/item-workflow';
+import { passedWord, wordsFor } from '~/server/workflow/owners-word';
+import type { SaidBy } from '~/server/workflow/owners-word';
 import type { ReadWorkflows } from '~/server/workflow/transitions';
 
 import { stableKey } from './chat-key';
@@ -28,7 +30,7 @@ export type ChatLimits = { guarded?: true; sandboxed?: true; unattended?: true }
  * `asides` are for the model after the first message, which the page shows without them.
  */
 export type StartChat = (
-  input: Record<string, unknown> & { asides?: string[] },
+  input: Record<string, unknown> & { asides?: string[]; said?: SaidBy },
   limits: ChatLimits,
   model?: ModelChoice,
   key?: string,
@@ -137,10 +139,9 @@ const carryOn = async (
 
   if (!found) throw new Error(unknownChat(chats));
 
-  return startedOutput({
-    ...(await startOn(found.url, { ...remote, continue: found.key })),
-    continued: true,
-  });
+  const request = { ...remote, continue: found.key };
+
+  return startedOutput({ ...(await startOn(found.url, request)), continued: true });
 };
 
 const PRIMARY_ONLY_CHAT =
@@ -171,18 +172,25 @@ export const startChatFor =
     // them, so a rerun after a crash finds the chat it started rather than a second.
     const key = stableKey('chat', [String(api.conversationId), String(api.taskId)]);
 
+    const { owner: word } = await wordsFor(api, context);
+
     const remote = {
       idempotencyKey: key,
       prompt: args.prompt,
+      ...(word ? { word: passedWord(word) } : {}),
       ...(model ? { model } : {}),
       ...limitsOf(item),
       ...(await repositoryOf(item.sourceRepo)),
       origin: originOf(item),
     };
 
-    if (args.chat && startOn) return carryOn(startOn, remote, args.chat, api, context);
+    if (args.chat && startOn) {
+      return carryOn(startOn, remote, args.chat, api, context);
+    }
 
-    if (args.instance && startOn) return startedOutput(await startOn(args.instance, remote));
+    if (args.instance && startOn) {
+      return startedOutput(await startOn(args.instance, remote));
+    }
 
     const mode = hasStages(item) ? 'worktree' : (args.workspace ?? 'folder');
 
@@ -196,6 +204,7 @@ export const startChatFor =
       {
         content: args.prompt,
         mode,
+        ...(word ? { said: word } : {}),
         ...(item.sourceRepo ? { folder: item.sourceRepo } : {}),
         ...(ticket ? { links: { linkedTicket: ticket } } : {}),
       },

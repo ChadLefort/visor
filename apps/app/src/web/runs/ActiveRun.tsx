@@ -1,5 +1,5 @@
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
-import { hasRepository, isChat } from '@visor/shared/chats/ticket';
+import { hasRepository, isChat, worksInVm } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { conversationsOf } from '@visor/shared/home/dashboard';
 import type { Dashboard } from '@visor/shared/home/dashboard';
@@ -477,6 +477,7 @@ const RunProviders = ({ ticketKey, browser, panel, snapshot, children }: RunProv
               ticketKey,
               handOffs: snapshot?.handOffs ?? [],
               agents: snapshot?.agents ?? [],
+              inVm: Boolean(snapshot && worksInVm(snapshot.ticket)),
             }}
           >
             {children}

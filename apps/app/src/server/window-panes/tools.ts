@@ -54,11 +54,11 @@ const FIELDS: Record<PanesAction, ReadonlySet<string>> = {
 };
 
 const DESCRIPTION = [
-  "Arrange the panes of the owner's open Visor window on their Mac and answer with the resulting layout. It cannot read what a pane shows, type into one or run anything in a terminal. Pick what to do with `action`; `pane` is a pane id from list and defaults to the focused pane.",
+  "Arrange the panes of the owner's open Visor window on their Mac and answer with the resulting layout. It cannot read what a pane shows, type into one or run anything in a terminal. Pick what to do with `action`; `pane` is a pane id from list and defaults to the focused pane, or for open, split, maximize and float to the one focused in the main window.",
   '`list` answers the workspaces and each pane of the shown one, or of `workspace`: id, number, kind, title, frame (0 to 1 of the pane area, or of its screen for a floating pane), focused, maximized, floating.',
-  '`open` puts `content` in a pane: `direction` right or down makes a new pane beside the target, replace swaps the target’s content. `workspace` "new" opens it in a new workspace.',
+  '`open` puts `content` in a pane: `direction` right or down makes a new pane beside the target, replace swaps the target’s content. `workspace` is a workspace id from list, or "new" to open it in a new one. A workspace has one Code pane, so a `file` or the code place opens in the one it already has.',
   '`split` makes a new pane right or down of the target; without `content` the owner picks what goes in it.',
-  '`focus` gives a pane the keys and shows its workspace. `close` closes a pane. `maximize` fills the workspace with a pane, or restores the layout. `float` moves a pane to its own window and `dock` brings it back.',
+  '`focus` gives a pane the keys and shows its workspace. `close` closes a pane, and its workspace with the last one in it. `maximize` fills the workspace with a pane, or restores the layout. `float` moves a pane to its own window and `dock` brings it back.',
   'Content: `chat` (a new chat), `place` with `place`, `conversation` with its key in `conversation`, `terminal` with an optional `directory`, `page` with an http or https `url`, `file` with `directory` and a relative `file`, `link` with an in-app `path` (/chat/KEY, /github/owner/repo/pull/7, /github/owner/repo/runs/9, /jira/KEY-1, /servers/id).',
   'New panes leave the owner’s keys where they are unless `focus` is true.',
 ].join(' ');
@@ -201,7 +201,13 @@ export const createPanesExtension = (panes: () => WindowPanes) =>
         execute: async (args, api, context) => {
           const parsed = PanesParametersSchema.safeParse(args);
 
-          if (!parsed.success) throw new Error('Invalid panes arguments.');
+          if (!parsed.success) {
+            const fields = [...new Set(parsed.error.issues.map(({ path }) => path.join('.')))];
+
+            throw new Error(
+              `panes can’t take that ${fields.filter(Boolean).join(', ') || 'call'}. Its description says what each field takes.`,
+            );
+          }
 
           const signal = context.abortSignal ?? new AbortController().signal;
 

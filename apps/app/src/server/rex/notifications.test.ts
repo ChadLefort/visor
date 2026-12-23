@@ -5,7 +5,9 @@ import { rexPaneKey } from '@visor/shared/rex/rex';
 import type { RexSessions, RexStatus } from '@visor/shared/rex/rex';
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import type { TerminalChatPeek } from '~/server/terminal-chat/service';
+import { readPrompt } from '~/server/terminal-chat/prompt';
+import type { BlockedPrompt } from '~/server/terminal-chat/prompt';
+import type { TerminalChatPeek, TerminalChatService } from '~/server/terminal-chat/service';
 
 import { createAgentPanes } from './agent-panes';
 import type { RexPaneInfo, RexStatusListener } from './bridge';
@@ -26,10 +28,24 @@ const baseInfo = (patch: Partial<RexPaneInfo> = {}): RexPaneInfo => ({
   ...patch,
 });
 
+const peeking = (
+  peek: TerminalChatPeek | undefined,
+  onScreen: Pick<BlockedPrompt, 'approval'> = {},
+): Pick<TerminalChatService, 'peekPane' | 'peekPrompt'> => ({
+  peekPane: async () => peek,
+  peekPrompt: async ({ paneKey, readScreen }) =>
+    peek && {
+      ...peek,
+      ...(await readPrompt(paneKey, peek, { screenApproval: () => onScreen.approval }, readScreen)),
+      ...(onScreen.approval ? {} : { allow: [] }),
+    },
+});
+
 const noticeFor = async (
   status: 'blocked' | 'done',
   info: Partial<RexPaneInfo>,
   peek?: TerminalChatPeek,
+  onScreen?: Pick<BlockedPrompt, 'approval'>,
 ) => {
   let listener: RexStatusListener | undefined;
   let current: RexStatus = 'working';
@@ -48,7 +64,7 @@ const noticeFor = async (
       paneInfo: async () => baseInfo({ ...info, status: current }),
       screen: async () => ({ columns: 80, rows: 24, vt: '' }),
     },
-    terminalChat: { peekPane: async () => peek },
+    terminalChat: peeking(peek, onScreen),
     announce: async (notice) => {
       announced.push(notice);
     },
@@ -153,6 +169,29 @@ test('formats tool approvals with command or path preview and generic blocked pa
   });
 });
 
+test("says what the agent's screen asks to approve, with Allow only where a choice says yes", async () => {
+  const peek: TerminalChatPeek = { harness: 'claude', name: 'Claude', tools: [] };
+  const approval = { name: 'Bash command', detail: 'touch one.txt' };
+
+  const [allowed, unanswerable] = await Promise.all([
+    noticeFor('blocked', {}, peek, {
+      approval: { ...approval, allow: [{ kind: 'key', key: 'enter' }] },
+    }),
+    noticeFor('blocked', {}, peek, { approval }),
+  ]);
+
+  expect(allowed).toEqual({
+    title: 'Claude needs approval · visor',
+    body: 'Bash command\ntouch one.txt',
+    path: PATH,
+    tag: `rex:${BLOCK}`,
+    category: 'VISOR_REX_APPROVAL',
+    promptId: PROMPT_ID,
+  });
+  expect(unanswerable.body).toBe('Bash command\ntouch one.txt');
+  expect(unanswerable.category).toBeUndefined();
+});
+
 test("names what a pane Visor can't read waits for, in its program's own words", async () => {
   const notice = async (info: Partial<RexPaneInfo>) => {
     const { title, body } = await noticeFor('blocked', {
@@ -245,20 +284,18 @@ test('notifies once per transition into blocked, skips seeded/viewed/transient b
         baseInfo({ status: paneStatuses.get(block) ?? 'blocked' }),
       screen: async () => ({ columns: 80, rows: 24, vt: '' }),
     },
-    terminalChat: {
-      peekPane: async () => ({
-        harness: 'antigravity',
-        name: 'Antigravity',
-        tools: [
-          {
-            id: 't1',
-            name: 'bash',
-            arguments: JSON.stringify({ command: 'git push' }),
-            output: '',
-          },
-        ],
-      }),
-    },
+    terminalChat: peeking({
+      harness: 'antigravity',
+      name: 'Antigravity',
+      tools: [
+        {
+          id: 't1',
+          name: 'bash',
+          arguments: JSON.stringify({ command: 'git push' }),
+          output: '',
+        },
+      ],
+    }),
     announce: async (notice) => {
       announced.push(notice);
     },
@@ -350,7 +387,7 @@ test('waits for Rex to open its socket instead of retrying on a timer', async ()
       paneInfo: async () => baseInfo(),
       screen: async () => ({ columns: 80, rows: 24, vt: '' }),
     },
-    terminalChat: { peekPane: async () => undefined },
+    terminalChat: peeking(undefined),
     announce: async () => {},
     isViewing: () => false,
     agents: createAgentPanes(),
@@ -399,7 +436,7 @@ test('announces a finished turn once, unless the pane is open or it never worked
       paneInfo: async (_session, block) => baseInfo({ status: statuses.get(block) ?? 'idle' }),
       screen: async () => ({ columns: 80, rows: 24, vt: '' }),
     },
-    terminalChat: { peekPane: async () => ({ harness: 'claude', name: 'Claude', tools: [] }) },
+    terminalChat: peeking({ harness: 'claude', name: 'Claude', tools: [] }),
     announce: async (notice) => {
       announced.push(notice);
     },
@@ -520,7 +557,7 @@ test('keeps an agent working or waiting in a pane on the Live Activity, leaving 
         baseInfo({ program: programs.get(block) ?? 'zsh', status: statuses.get(block) ?? 'idle' }),
       screen: async () => ({ columns: 80, rows: 24, vt: '' }),
     },
-    terminalChat: { peekPane: async () => undefined },
+    terminalChat: peeking(undefined),
     announce: async () => {},
     isViewing: () => false,
     agents,

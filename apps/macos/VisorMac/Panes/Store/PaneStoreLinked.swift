@@ -223,13 +223,23 @@ private struct AgentToolPaneOpener: ViewModifier {
 
   func body(content: Content) -> some View {
     content
-      .onChange(of: model.tools) { _, tools in
+      .onChange(of: readable) { _, tools in
         guard model.instance == nil else { return }
 
         for tool in tools where seenTools.insert(tool.id).inserted {
           handle(tool)
         }
       }
+  }
+
+  private var readable: [LiveTool] {
+    model.tools.filter { $0.name != "screen" || !arguments(of: $0).isEmpty }
+  }
+
+  private func arguments(of tool: LiveTool) -> String {
+    guard tool.arguments.isEmpty else { return tool.arguments }
+
+    return model.messages.last { $0.toolCallId == tool.id }?.toolArguments ?? ""
   }
 
   private func handle(_ tool: LiveTool) {
@@ -239,7 +249,7 @@ private struct AgentToolPaneOpener: ViewModifier {
       return
     }
 
-    guard tool.name == "screen", let fields = JSONValue.parse(tool.arguments) else { return }
+    guard tool.name == "screen", let fields = JSONValue.parse(arguments(of: tool)) else { return }
 
     let action = fields["action"]?.string
     let screen = fields["screen"]?.string

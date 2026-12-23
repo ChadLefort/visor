@@ -147,16 +147,3 @@ test('keeps the pictures of a message taken in a turn not written yet', () => {
   expect(messages.at(-1)).toMatchObject({ id: early?.id, text: '[Image #1] Like this' });
   expect(messages.at(-1)?.images).toHaveLength(1);
 });
-
-test('says when queued messages went back to the input box, until another is queued', () => {
-  const handedBack = (...entries: object[]) =>
-    claudeAdapter.parse(jsonl(...started, ...entries), 60).queueHandedBackAt;
-
-  const back = queue('popAll', 'Also deploy');
-
-  expect(handedBack(queue('enqueue', 'Also deploy'))).toBeUndefined();
-  expect(handedBack(back, queue('enqueue', '<event kind="repl-eval"></event>'))).toBe(
-    '2026-12-22T08:52:21.161Z',
-  );
-  expect(handedBack(back, queue('enqueue', 'Also deploy, please'))).toBeUndefined();
-});

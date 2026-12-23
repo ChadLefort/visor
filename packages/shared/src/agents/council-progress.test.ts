@@ -5,6 +5,7 @@ import * as z from 'zod/mini';
 import { CouncilSchema, memberLabel, memberTitle } from './council';
 import {
   changedWorkers,
+  councilRoles,
   councilWorking,
   landedWords,
   memberMeta,
@@ -43,6 +44,10 @@ const parsedRole = (role: string) =>
 
 test.each(fixtures.roleLines)('says how a role is doing: %p', ({ run, role, line }) => {
   expect(roleLine(parsedRun(run), parsedRole(role))).toBe(line);
+});
+
+test.each(fixtures.roles)('leaves Apply out once no agent will apply: %p', ({ run, roles }) => {
+  expect(councilRoles(parsedRun(run))).toEqual(roles.map(parsedRole));
 });
 
 test.each(fixtures.metas)('shows what a member did, or its error', ({ member, now, meta }) => {

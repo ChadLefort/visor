@@ -29,7 +29,8 @@ struct RunList: View {
   }
 
   private func place(of run: Run) -> LinkMember? {
-    app.group.link?.members.first { $0.url == run.instance?.url ?? here }
+    model.ticket?.worksInVm == true
+      ? nil : app.group.link?.members.first { $0.url == run.instance?.url ?? here }
   }
 }
 
@@ -116,7 +117,7 @@ private struct RunRow: View {
 
     if run.carryOn != nil { Button("Carry on", systemImage: "forward", action: carryOn) }
 
-    if run.active, app.group.link?.linked == true {
+    if run.active, app.group.link?.others(inVm: model.ticket?.worksInVm == true).isEmpty == false {
       Button("Move to another instance", systemImage: "arrow.left.arrow.right", action: move)
     }
 

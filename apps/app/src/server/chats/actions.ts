@@ -22,6 +22,7 @@ import { listWorktrees } from '~/server/repositories/worktrees';
 import { expandSkillCommand } from '~/server/skills/catalog';
 import { requireVmHolds } from '~/server/vms/holds';
 import type { Engine } from '~/server/workflow/engine';
+import type { SaidBy } from '~/server/workflow/owners-word';
 import {
   loadAgentCatalog,
   mentionAgentDefinitions,
@@ -134,7 +135,7 @@ const placeOf = async (
   };
 };
 
-export type StartingChat = NewChatInput & { asides?: string[]; fromOwner?: true };
+export type StartingChat = NewChatInput & { asides?: string[]; said?: SaidBy };
 
 const runsIn = (vm: NewChatInput['vm'], place: Place) => {
   if (vm === undefined) return {};
@@ -260,7 +261,7 @@ const chatOpening = async (
     origin || options.literal ? undefined : await namedWorkflow(options, content, place);
 
   const council =
-    origin || options.literal
+    origin || options.literal || input.handOff
       ? undefined
       : await options.councilMention?.(
           content,
@@ -341,7 +342,7 @@ export const createChatStarter =
         ...linked,
         ...(origin ? { origin } : {}),
         ...(options.literal ? { literal: options.literal } : {}),
-        ...(input.fromOwner ? { fromOwner: input.fromOwner } : {}),
+        ...(input.said ? { said: input.said } : {}),
         ...limits,
       },
       owner,

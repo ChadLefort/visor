@@ -72,7 +72,7 @@ final class MentionSearch {
   }
 
   func knownTokens(
-    app: AppModel, runningAgents: [StageAgent], fileMentions: [FileMention]
+    app: AppModel, instances: [LinkMember], runningAgents: [StageAgent], fileMentions: [FileMention]
   ) -> Set<String> {
     let rules = MentionRules.shared
     var tokens: Set<String> = [rules.newAgent]
@@ -83,7 +83,7 @@ final class MentionSearch {
 
     for definition in agents ?? [] { tokens.insert(MentionHandle.of(definition.name)) }
 
-    for member in app.group.link?.others ?? [] { tokens.insert(MentionHandle.of(member.name)) }
+    for member in instances { tokens.insert(MentionHandle.of(member.name)) }
 
     for chat in remote ?? [] {
       tokens.insert("\(MentionHandle.of(chat.instance.name)):\(chat.number)")
@@ -104,7 +104,7 @@ final class MentionSearch {
   }
 
   func search(
-    _ query: String, app: AppModel, client: VisorClient?, directory: String?, ticket: String?,
+    _ query: String, app: AppModel, client: VisorClient?, instances: [LinkMember], directory: String?, ticket: String?,
     runningAgents: [StageAgent] = [], fileLimitReached: Bool = false
   ) async {
     try? await Task.sleep(for: SearchRules.mentionPause)
@@ -127,11 +127,11 @@ final class MentionSearch {
       return
     }
 
-    await loadCachedSources(client: client, ticket: ticket, app: app)
+    await loadCachedSources(client: client, ticket: ticket, linked: !instances.isEmpty)
 
     guard !Task.isCancelled else { return }
 
-    if let prefixed = prefixedOptions(name: namePart, level: levelPart, rules: rules, app: app) {
+    if let prefixed = prefixedOptions(name: namePart, level: levelPart, rules: rules, instances: instances) {
       options = prefixed
 
       return
@@ -139,7 +139,7 @@ final class MentionSearch {
 
     var found: [Option] = []
 
-    found += instances(matches, app: app)
+    found += instanceOptions(instances, matches: matches)
     found += runningAgentOptions(runningAgents, matches: matches, prefix: rules.agentPrefix)
     found += definitionOptions(matches: matches, newAgent: rules.newAgent)
     found += workflowOptions(matches: matches, prefix: rules.workflowPrefix)
@@ -179,7 +179,7 @@ final class MentionSearch {
     }
   }
 
-  private func loadCachedSources(client: VisorClient?, ticket: String?, app: AppModel) async {
+  private func loadCachedSources(client: VisorClient?, ticket: String?, linked: Bool) async {
     guard let client else { return }
 
     if agents == nil { agents = try? await client.agentDefinitions() }
@@ -188,7 +188,7 @@ final class MentionSearch {
 
     if councils == nil { councils = try? await client.allCouncils() }
 
-    if remote == nil, let ticket, !(app.group.link?.others ?? []).isEmpty {
+    if remote == nil, let ticket, linked {
       remote = try? await client.remoteChats(ticket)
     }
   }
@@ -224,7 +224,7 @@ final class MentionSearch {
   }
 
   private func prefixedOptions(
-    name: String, level: String?, rules: MentionRules, app: AppModel
+    name: String, level: String?, rules: MentionRules, instances: [LinkMember]
   ) -> [Option]? {
     guard let level else { return nil }
 
@@ -249,12 +249,10 @@ final class MentionSearch {
 
     guard !chats.isEmpty else { return nil }
 
-    let others = app.group.link?.others ?? []
-
     return chats.filter { String($0.number).hasPrefix(level) }.map { chat in
       let token = "\(MentionHandle.of(chat.instance.name)):\(chat.number)"
       let member =
-        others.first { $0.url == chat.instance.url } ?? LinkMember(url: chat.instance.url, name: chat.instance.name)
+        instances.first { $0.url == chat.instance.url } ?? LinkMember(url: chat.instance.url, name: chat.instance.name)
 
       return Option(kind: .instance, token: token, label: "@" + token, detail: chat.summary, mark: .instance(member))
     }
@@ -367,12 +365,10 @@ final class MentionSearch {
     }
   }
 
-  private func instances(_ matches: (String) -> Bool, app: AppModel) -> [Option] {
-    let others = app.group.link?.others ?? []
+  private func instanceOptions(_ instances: [LinkMember], matches: (String) -> Bool) -> [Option] {
+    guard !instances.isEmpty else { return [] }
 
-    guard !others.isEmpty else { return [] }
-
-    let linked = others.filter { matches($0.name) }.prefix(3).map {
+    let linked = instances.filter { matches($0.name) }.prefix(3).map {
       Option(
         kind: .instance, token: MentionHandle.of($0.name), label: MentionHandle.token($0.name),
         detail: URL(string: $0.url)?.host() ?? $0.url, mark: .instance($0))
@@ -381,7 +377,7 @@ final class MentionSearch {
     let chats = (remote ?? []).filter { matches($0.summary) || matches($0.instance.name) }.prefix(3).map {
       let token = "\(MentionHandle.of($0.instance.name)):\($0.number)"
       let url = $0.instance.url
-      let member = others.first { $0.url == url } ?? LinkMember(url: url, name: $0.instance.name)
+      let member = instances.first { $0.url == url } ?? LinkMember(url: url, name: $0.instance.name)
 
       return Option(kind: .instance, token: token, label: "@" + token, detail: $0.summary, mark: .instance(member))
     }

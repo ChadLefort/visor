@@ -172,6 +172,7 @@ test('a run that continues a chat in a VM sends it there', async () => {
     id: `cron:${cron.id}:${cron.createdAt}`,
     description: cron.prompt,
     archives: true,
+    ownersPrompt: true,
   });
   expect(message).not.toHaveBeenCalled();
 });
@@ -443,6 +444,14 @@ test("a chat asking the owner something skips scheduled runs, and Run now there 
   expect(await start(plain, 'chat-one', { ...run, manual: true })).toEqual({ status: 'started' });
   expect(message).toHaveBeenCalledTimes(1);
   expect(archiveWhenFinished).not.toHaveBeenCalled();
+
+  const carded = fixture(undefined, {
+    status: 'waiting',
+    messages: [],
+    waits: 'Proposed the co-review council.',
+  });
+
+  expect(await carded.start(plain, 'chat-one', run)).toMatchObject({ status: 'skipped' });
 });
 
 test("a run whose model can't run starts on the default and says so first, keeping the cron's model", async () => {
@@ -496,6 +505,7 @@ test("a run's note on who sent it is for the model; the chat shows the prompt", 
   expect(await start(plain, 'chat-new', { at: cron.createdAt })).toEqual({ status: 'started' });
   expect(admit.mock.calls[0]?.[0]).toMatchObject({
     description: 'Summarize the latest notes.',
+    said: 'cron',
     sendNote: {
       asides: [
         'This chat was started by the "Review linked notes" cron. Nobody is watching it live, so finish with the result as your final reply.',
@@ -516,5 +526,16 @@ test("a run's note on who sent it is for the model; the chat shows the prompt", 
         'The "Review linked notes" cron sent this message. Nobody is watching it live, so finish with the result as your final reply.',
       ],
     },
+    'cron',
   ]);
+
+  const agents = fixture(undefined, { status: 'waiting', messages: [] });
+
+  await agents.start({ ...plain, unaskedPrompt: true }, 'chat-new', { at: cron.createdAt });
+  await agents.start({ ...plain, unaskedPrompt: true }, 'chat-one', {
+    at: cron.createdAt,
+    follow: true,
+  });
+  expect(agents.admit.mock.calls[0]?.[0]).not.toHaveProperty('said');
+  expect(agents.message.mock.calls[0]?.at(-1)).toBeUndefined();
 });

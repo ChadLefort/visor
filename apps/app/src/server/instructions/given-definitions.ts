@@ -8,24 +8,25 @@ import * as z from 'zod/mini';
 import { DEFINITION_COUNT_LIMIT } from '~/server/workflow/definition-catalog';
 
 import { entriesOf } from './definition-files';
-import type { SubagentFileActions } from './subagent-files';
 
-export const GivenSubagentsSchema = z.object({
+export const GivenDefinitionsSchema = z.object({
   files: z.array(SubagentCheckSchema).check(z.maxLength(DEFINITION_COUNT_LIMIT)),
 });
 
-export type GivenSubagents = z.infer<typeof GivenSubagentsSchema>;
+export type GivenDefinitions = z.infer<typeof GivenDefinitionsSchema>;
 
-export const subagentsToGive = async ({
-  list,
-}: Pick<SubagentFileActions, 'list'>): Promise<GivenSubagents> => ({
+type OwnerFile = { name: string; text: string; error?: string; replaced?: true };
+
+type OwnerFiles = { list: () => Promise<{ files: readonly OwnerFile[] }> };
+
+export const definitionsToGive = async ({ list }: OwnerFiles): Promise<GivenDefinitions> => ({
   files: (await list()).files
     .filter(({ error, replaced }) => !error && !replaced)
     .slice(0, DEFINITION_COUNT_LIMIT)
     .map(({ name, text }) => ({ name, text })),
 });
 
-export const keepGivenSubagents = async (directory: string, { files }: GivenSubagents) => {
+export const keepGivenDefinitions = async (directory: string, { files }: GivenDefinitions) => {
   await mkdir(directory, { recursive: true });
 
   const given = new Map(files.map(({ name, text }) => [`${name}.md`, text]));

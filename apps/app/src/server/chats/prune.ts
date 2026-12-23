@@ -83,7 +83,7 @@ const chatChecks = (
       () => /* A chat whose state is unknown must not be pruned. */ undefined,
     );
 
-    return Boolean(turn && isSettledChat(turn) && !pendingQuestion(turn.messages));
+    return Boolean(turn && isSettledChat(turn) && !pendingQuestion(turn.messages) && !turn.waits);
   },
 });
 

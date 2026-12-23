@@ -77,10 +77,15 @@ const InputSchema = z.object({
   services: z.array(z.string()).optional(),
 });
 
-type WorktreesFixture = { docker?: boolean; proxy?: string; failStart?: string };
+type WorktreesFixture = {
+  docker?: boolean;
+  proxy?: string;
+  failStart?: string;
+  offered?: readonly string[];
+};
 
 export const worktreesFixture = async (given: WorktreesFixture = {}) => {
-  const { docker = true, proxy = 'running', failStart } = given;
+  const { docker = true, proxy = 'running', failStart, offered = ['api', 'app'] } = given;
   const directory = await realpath(await mkdtemp(join(tmpdir(), 'visor-worktrees-')));
 
   process.env['XDG_CONFIG_HOME'] = join(directory, 'config');
@@ -101,9 +106,7 @@ export const worktreesFixture = async (given: WorktreesFixture = {}) => {
 
     switch (command) {
       case 'services':
-        return ok(
-          ['api', 'app'].map((id) => ({ id, kind: 'api', dependencies: [], setupFiles: [] })),
-        );
+        return ok(offered.map((id) => ({ id, kind: 'api', dependencies: [], setupFiles: [] })));
       case 'status':
         return ok({ running: running.has(workspace), services: running.get(workspace) ?? [] });
       case 'prepare':

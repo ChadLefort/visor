@@ -25,6 +25,7 @@ import type { ChatTurn } from '~/server/chats/turn';
 import { lastAssistantText, pendingQuestion } from '~/server/chats/turn-end';
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 import { abortTask } from '~/server/runtime/harness';
+import { receivedWord } from '~/server/workflow/owners-word';
 import { AGENT_REPORT_ENTRY } from '~/server/workflow/subagents/documents';
 
 import { linkedFromOf } from './linked-from';
@@ -59,14 +60,11 @@ const NEEDS: Partial<Record<ChatTurn['status'], string>> = {
   stopped: 'It was stopped there.',
 };
 
-const reportOf = ({ status, messages }: ChatTurn) => {
+const reportOf = ({ status, messages, waits }: ChatTurn) => {
   const answer = lastAssistantText(messages);
 
-  const question = pendingQuestion(messages);
-
-  const waiting = question
-    ? `It's waiting for the owner there: ${question.question}`
-    : NEEDS[status];
+  const asked = pendingQuestion(messages)?.question ?? (NEEDS[status] ? undefined : waits);
+  const waiting = asked ? `It's waiting for the owner there: ${asked}` : NEEDS[status];
 
   return clip(
     [answer, waiting].filter(Boolean).join('\n\n') || 'It finished without an answer.',
@@ -79,6 +77,8 @@ const stateOf = (turn: ChatTurn) =>
     ? `${turn.status}:${turn.messages.at(-1)?.id ?? ''}${turn.failed ? ':failed' : ''}`
     : undefined;
 
+const WAITS = ':waits';
+
 const WAITING: Partial<Record<ChatTurn['status'], LinkedWaiting>> = {
   approval: 'approval',
   blocked: 'blocked',
@@ -87,6 +87,8 @@ const WAITING: Partial<Record<ChatTurn['status'], LinkedWaiting>> = {
 
 const waitingOf = (turn: ChatTurn): LinkedWaiting | undefined => {
   if (pendingQuestion(turn.messages)) return 'question';
+
+  if (turn.waits && !WAITING[turn.status]) return 'question';
 
   return WAITING[turn.status] ?? (turn.failed ? 'failure' : undefined);
 };
@@ -165,13 +167,15 @@ export const createLinkedReportTask = ({ readTurn, waitForIdle, send }: ReportDe
 
         if (!turn) return retry();
 
-        const state = stateOf(turn);
+        const settled = stateOf(turn);
 
-        if (!state) {
+        if (!settled) {
           const idle = await waitForIdle(chat, IDLE_POLL_MS, context);
 
           return runtime.sleepUntil(runtime.now() + (idle ? POLL_MS : 0), checkpoint, context);
         }
+
+        const state = `${settled}${turn.waits ? WAITS : ''}`;
 
         if (state === checkpoint.reported) {
           return runtime.sleepUntil(now + IDLE_POLL_MS, checkpoint, context);
@@ -184,7 +188,10 @@ export const createLinkedReportTask = ({ readTurn, waitForIdle, send }: ReportDe
             origin: to.key,
             chat: { key: chat, summary },
             state,
-            report: reportOf(turn),
+            report:
+              checkpoint.reported === `${settled}${WAITS}`
+                ? 'It no longer waits for the owner there.'
+                : reportOf(turn),
             ...(waiting ? { waiting } : {}),
           },
           () => runtime.sleepUntil(now + POLL_MS, { phase: 'wait', reported: state }, context),
@@ -289,11 +296,7 @@ const startOnWith =
 
     await remote.record(
       request.origin.key,
-      {
-        url: instance.url,
-        name: instance.name,
-        ...chat.data,
-      },
+      { url: instance.url, name: instance.name, ...chat.data },
       Boolean(request.continue),
     );
 
@@ -340,6 +343,7 @@ const chatForWith =
         asides: [briefFrom(caller, request)],
         mode: 'folder',
         ...(directory ? { folder: directory } : {}),
+        ...(request.word ? { said: receivedWord(request.word) } : {}),
       },
       {
         ...(request.guarded ? { guarded: true } : {}),

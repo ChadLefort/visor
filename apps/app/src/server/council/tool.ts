@@ -6,6 +6,7 @@ import { obj, opt, str } from '@earendil-works/pi-schema';
 import type { Static } from '@earendil-works/pi-schema';
 import { COUNCIL_TEXT_LIMIT, memberLabel, memberTitle } from '@visor/shared/agents/council';
 import type {
+  ApplyCouncil,
   Council,
   CouncilMember,
   CouncilOutcome,
@@ -19,13 +20,14 @@ import { TOOL_CATALOG, toolRegistration } from '@visor/shared/tools/tool-catalog
 import { refuseExtraFields, requireField } from '~/server/tools/action-fields';
 import { textOutput } from '~/server/tools/text-output';
 import { ItemDoc } from '~/server/workflow/documents';
+import { wordsFor } from '~/server/workflow/owners-word';
 import { refuseSubagent } from '~/server/workflow/primary-only';
 
 import { isWorking } from './coordinator';
 import { CouncilDoc } from './documents';
-import { proposeCouncil, stopCouncil, stopCouncilMember } from './proposal';
+import { proposeCouncil, START_REFUSED, stopCouncil, stopCouncilMember } from './proposal';
 import { conversationSources } from './sources';
-import type { CouncilDependencies } from './sources';
+import type { ConversationSources, CouncilDependencies } from './sources';
 import { readCouncil } from './view';
 
 const REFUSALS: Record<Exclude<CouncilOutcome, 'proposed'>, (name: string) => string> = {
@@ -38,6 +40,24 @@ const REFUSALS: Record<Exclude<CouncilOutcome, 'proposed'>, (name: string) => st
 const council = str({ minLength: 1, maxLength: 80, description: "The council's name." });
 const request = str({ minLength: 1, maxLength: COUNCIL_TEXT_LIMIT });
 
+const NO_COUNCILS = 'The owner has no councils this conversation can run.';
+
+const councilNames = ({ councils }: ConversationSources) => {
+  const lines = councils
+    .filter((each) => each.lineup)
+    .map(({ name, description, lineup }) =>
+      [
+        `- ${name}`,
+        lineup?.mode === 'changes' && ' (makes changes, in a worktree you prepare first)',
+        description && `: ${description}`,
+      ]
+        .filter(Boolean)
+        .join(''),
+    );
+
+  return lines.length ? `The owner's councils:\n${lines.join('\n')}` : undefined;
+};
+
 const propose = async (
   dependencies: CouncilDependencies,
   id: ConversationId,
@@ -45,19 +65,13 @@ const propose = async (
   text: string,
 ) => {
   const sources = await conversationSources(dependencies, id);
-  const runnable = sources.councils.filter((each) => each.lineup);
+  const names = councilNames(sources);
 
-  if (!runnable.length) {
-    throw new Error('The owner has no councils this conversation can run. Say so.');
-  }
+  if (!names) throw new Error(`${NO_COUNCILS} Say so.`);
 
   const outcome = await proposeCouncil(dependencies, id, name, text, sources);
 
-  if (outcome !== 'proposed') {
-    throw new Error(
-      `${REFUSALS[outcome](name)} Its councils: ${runnable.map((each) => each.name).join(', ')}.`,
-    );
-  }
+  if (outcome !== 'proposed') throw new Error(`${REFUSALS[outcome](name)} ${names}`);
 };
 
 const trackedItem = async (api: ToolExecutionApi, context: Context) => {
@@ -83,11 +97,15 @@ const ERROR_LIMIT = 500;
 const memberLine = (member: CouncilMember) =>
   `- ${memberTitle(member)} (${memberLabel(member)}): ${member.state}${member.error ? `, ${member.error.slice(0, ERROR_LIMIT)}` : ''}`;
 
-const runText = (run: CouncilRun) =>
-  [
-    `The ${run.council} council ${PHASES[run.phase]}${run.error ? `: ${run.error}` : '.'}`,
-    ...run.members.map(memberLine),
+const runText = ({ council, phase, error, decision, members }: CouncilRun) => {
+  const shown = decision?.state === 'running' && phase === 'decide' ? 'apply' : phase;
+
+  return [
+    `The ${council} council ${PHASES[shown]}${error ? `: ${error}` : '.'}`,
+    ...(decision?.error ? [`The last pick didn't land: ${decision.error}`] : []),
+    ...members.map(memberLine),
   ].join('\n');
+};
 
 const statusText = ({ proposal, runs }: Council) => {
   const latest = runs.at(-1);
@@ -105,12 +123,21 @@ const statusText = ({ proposal, runs }: Council) => {
 
 type Start = (key: string, input: EditCouncil) => Promise<Council>;
 
+type Apply = (key: string, run: string, pick: ApplyCouncil) => Promise<Council>;
+
 const PARAMETERS = obj({
   action: StringEnum(objectKeys(TOOL_CATALOG.council.actions)),
   council: opt(council),
   request: opt(request),
   member: opt(
     str({ minLength: 1, maxLength: 40, description: 'The member to stop, like "Worker 2".' }),
+  ),
+  pick: opt(
+    str({
+      minLength: 1,
+      maxLength: 40,
+      description: 'What to apply: `plan`, one worker like "Worker 2", or `none`.',
+    }),
   ),
 });
 
@@ -119,16 +146,18 @@ type Args = Static<typeof PARAMETERS>;
 const FIELDS: Record<Args['action'], ReadonlySet<string>> = {
   propose: new Set(['council', 'request']),
   start: new Set(['council', 'request']),
-  status: new Set(),
-  stop: new Set(['member']),
+  status: new Set(['council']),
+  stop: new Set(['council', 'member']),
+  apply: new Set(['council', 'pick']),
 };
 
-type Named = { council: string; request: string };
+const councilNamed = async (dependencies: CouncilDependencies, id: ConversationId, args: Args) => {
+  if (args.council) return args.council;
 
-const named = (args: Args): Named => ({
-  council: requireField(args.council, args.action, 'council'),
-  request: requireField(args.request, args.action, 'request'),
-});
+  const names = councilNames(await conversationSources(dependencies, id)) ?? NO_COUNCILS;
+
+  throw new Error(`${args.action} needs \`council\`. ${names}`);
+};
 
 const ended = (text: string) => ({ ...textOutput(text), control: { terminate: true as const } });
 
@@ -139,12 +168,15 @@ const ended = (text: string) => ({ ...textOutput(text), control: { terminate: tr
 const proposeAction = async (
   dependencies: CouncilDependencies,
   api: ToolExecutionApi,
-  args: Named,
+  args: Args,
 ) => {
-  await propose(dependencies, api.conversationId, args.council, args.request);
+  const id = api.conversationId;
+  const name = await councilNamed(dependencies, id, args);
+
+  await propose(dependencies, id, name, requireField(args.request, args.action, 'request'));
 
   return ended(
-    `Proposed the ${args.council} council. Nothing starts until the owner presses Start, and they may change its lineup first. Stop here.`,
+    `Proposed the ${name} council. Nothing starts until the owner presses Start, and they may change its lineup first. Stop here.`,
   );
 };
 
@@ -152,20 +184,17 @@ const startAction = async (
   dependencies: CouncilDependencies,
   start: Start,
   api: ToolExecutionApi,
-  args: Named,
+  args: Args,
   context: Context,
 ) => {
   const id = api.conversationId;
+  const name = await councilNamed(dependencies, id, args);
   const item = await trackedItem(api, context);
 
-  if (!item.ownerReplied) {
-    throw new Error(
-      "Only the owner starts a council, and they haven't written since this work or its last council started. Propose it instead, so they start it from its card.",
-    );
-  }
+  if (!(await wordsFor(api, context)).asked) throw new Error(START_REFUSED);
 
   const found = (await conversationSources(dependencies, id)).councils.find(
-    (each) => each.name.toLowerCase() === args.council.toLowerCase(),
+    (each) => each.name.toLowerCase() === name.toLowerCase(),
   );
 
   if (found?.scope === 'project') {
@@ -175,7 +204,7 @@ const startAction = async (
   }
 
   const card = (await api.snapshot(CouncilDoc, id, context))?.proposal;
-  const shown = card?.council.toLowerCase() === args.council.toLowerCase();
+  const shown = card?.council.toLowerCase() === name.toLowerCase();
 
   if (card?.stage && !shown) {
     throw new Error(
@@ -183,7 +212,9 @@ const startAction = async (
     );
   }
 
-  if (!shown) await propose(dependencies, id, args.council, args.request);
+  if (!shown) {
+    await propose(dependencies, id, name, requireField(args.request, args.action, 'request'));
+  }
 
   const proposal = (await api.snapshot(CouncilDoc, id, context))?.proposal;
 
@@ -219,15 +250,63 @@ const stopAction = async (
   return textOutput(`Stopped the ${run.council} council.`);
 };
 
+const WORKER_PICK = /^(?:worker\s*)?(\d+)$/iu;
+
+const pickOf = (text: string): ApplyCouncil => {
+  const choice = text.trim().toLowerCase();
+
+  if (choice === 'plan' || choice === 'none') return { choice };
+
+  const worker = WORKER_PICK.exec(choice)?.[1];
+
+  if (!worker) {
+    throw new Error(`Pick \`plan\`, one worker like "Worker 2", or \`none\`, not ${text}.`);
+  }
+
+  return { choice: 'worker', worker: Number(worker) };
+};
+
+const APPLYING: Record<ApplyCouncil['choice'], string> = {
+  plan: "Applying the reviewers' plan.",
+  worker: "Applying that worker's changes.",
+  none: 'Dropping every change.',
+};
+
+const applyAction = async (
+  dependencies: CouncilDependencies,
+  apply: Apply,
+  api: ToolExecutionApi,
+  picked: string,
+  context: Context,
+) => {
+  const { key } = await trackedItem(api, context);
+  const { runs } = await readCouncil(dependencies, api.conversationId);
+  const run = runs.findLast(({ phase }) => phase === 'decide');
+
+  if (!run) throw new Error('No council of this conversation waits for a pick.');
+
+  const pick = pickOf(picked);
+
+  await apply(key, run.id, pick);
+
+  return ended(
+    `${APPLYING[pick.choice]} A message says what landed, or why it didn't, so stop here.`,
+  );
+};
+
 const DESCRIPTION = [
   "Run the owner's councils: several workers take the same request on their own, then reviewers weigh what they returned. Pick what to do with `action`.",
   "`propose` puts the `council` named, with `request` in the owner's words, on a card above the composer, when the owner mentions a council by name but wants to look at it first. A message naming one as @council:<name> already shows its card. The owner starts it from the card, and may change the lineup first, so stop after calling it.",
-  '`start` starts the `council` on `request` now, when the owner asks you in words to run or retry it; a card already up for that council starts as it is. A conversation runs one council at a time. Its report arrives as a message, so stop after calling it.',
-  "`status` says how this conversation's latest council is going: its phase, and each worker's and reviewer's model, state and error. Use it when the owner asks about a council or one of its members.",
+  '`start` starts the `council` on `request` now, when the owner asks you in words to run or retry it; a card already up for that council starts as it is, with no `request`. A conversation runs one council at a time. Its report arrives as a message, so stop after calling it.',
+  "`status` names the owner's councils, and says how this conversation's latest one is going: its phase, and each worker's and reviewer's model, state and error. Use it when the owner asks about a council or one of its members, or wants several models' opinions without naming a council.",
   '`stop` stops the working council when the owner says so, the same as the Stop council control on its card. Name one `member`, like "Worker 2", to stop only that one: the rest go on, and the reviewers hear it stopped.',
+  "`apply` lands the owner's `pick` from a finished council that makes changes, the same as Apply under its report. Use it when they pick in words, and never copy a worker's changes over yourself. If they want a pick changed, apply it first and edit once a message says it landed, so stop after calling it.",
 ].join(' ');
 
-export const createCouncilTool = (dependencies: CouncilDependencies, start: Start) =>
+export const createCouncilTool = (
+  dependencies: CouncilDependencies,
+  { start, apply }: { start: Start; apply: Apply },
+) =>
   defineTool({
     ...toolRegistration('council'),
     description: DESCRIPTION,
@@ -239,14 +318,27 @@ export const createCouncilTool = (dependencies: CouncilDependencies, start: Star
 
       refuseExtraFields(args.action, args, FIELDS);
 
-      if (args.action === 'propose') return proposeAction(dependencies, api, named(args));
+      const id = api.conversationId;
+
+      if (args.action === 'propose') {
+        return proposeAction(dependencies, api, args);
+      }
 
       if (args.action === 'start') {
-        return startAction(dependencies, start, api, named(args), context);
+        return startAction(dependencies, start, api, args, context);
       }
 
       if (args.action === 'stop') return stopAction(dependencies, api, args.member, context);
 
-      return textOutput(statusText(await readCouncil(dependencies, api.conversationId)));
+      if (args.action === 'apply') {
+        const picked = requireField(args.pick, args.action, 'pick');
+
+        return applyAction(dependencies, apply, api, picked, context);
+      }
+
+      const status = statusText(await readCouncil(dependencies, id));
+      const names = councilNames(await conversationSources(dependencies, id)) ?? NO_COUNCILS;
+
+      return textOutput(`${status}\n\n${names}`);
     },
   });

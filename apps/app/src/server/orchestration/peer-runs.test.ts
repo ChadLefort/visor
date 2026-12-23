@@ -109,14 +109,15 @@ test('a part runs on another instance with its workflow, reports back, and its b
       message.text.includes('Use v2.'),
     ),
   );
+  expect((await itemOf(mac, key)).item?.passed).toEqual(['owner-1']);
   await eventually(
     async () => (await tower.conversations.snapshot('PROJ-1')).ticket.stage === 'combine',
   );
 
   const split = await tower.split.readSplit('PROJ-1');
 
-  expect(split?.runs[0]).toMatchObject({ state: 'handed-back', branch: 'PROJ-1-proj-1-api' });
-  expect(git(home, 'rev-parse', 'PROJ-1-proj-1-api')).toBe(git(there, 'rev-parse', 'PROJ-1-api'));
+  expect(split?.runs[0]).toMatchObject({ state: 'handed-back', branch: 'PROJ-1-api-mac' });
+  expect(git(home, 'rev-parse', 'PROJ-1-api-mac')).toBe(git(there, 'rev-parse', 'PROJ-1-api'));
   expect((await itemOf(mac, key)).item?.runOf?.state).toBe('handed-back');
 }, 60_000);
 
@@ -162,7 +163,7 @@ test("a split named by its title, as a chat's is, names the run's branch, its la
     async () => (await tower.conversations.snapshot('PROJ-1')).ticket.stage === 'combine',
   );
 
-  expect((await tower.split.readSplit('PROJ-1'))?.runs[0]?.branch).toBe(`${stem}-${stem}-api`);
+  expect((await tower.split.readSplit('PROJ-1'))?.runs[0]?.branch).toBe(`${stem}-api-mac`);
   expect(
     (await tower.conversations.snapshot('PROJ-1')).messages.some((message) =>
       message.text.includes(`\`${stem}-combined\``),

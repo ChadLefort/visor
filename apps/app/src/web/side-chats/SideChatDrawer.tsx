@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
+import { worksInVm } from '@visor/shared/chats/ticket';
 import { conversationsOf } from '@visor/shared/home/dashboard';
 import { isAppPage } from '@visor/shared/navigation/app-page';
 import { IconButton, Modal } from '@visor/ui/controls/controls';
@@ -100,6 +101,7 @@ export const SideChatDrawer: FC<SideChatDrawerProps> = ({ chatKey }) => {
                     ticketKey: chatKey,
                     handOffs: data.handOffs ?? [],
                     agents: data.agents ?? [],
+                    inVm: worksInVm(data.ticket),
                   }}
                 >
                   <Conversation

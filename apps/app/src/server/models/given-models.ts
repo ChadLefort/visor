@@ -1,3 +1,4 @@
+import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { writeFileAtomic } from '@visor/shared/files/write-atomic.node';
@@ -21,6 +22,7 @@ export const keepGivenModels = async ({ models }: GivenModels, agentDir = piAgen
 
   if (held.success && Bun.deepEquals(held.data.models, models)) return false;
 
+  await mkdir(agentDir, { recursive: true });
   await writeFileAtomic(path, JSON.stringify({ ...saved, [VM_PROVIDER]: { models } }));
 
   return true;

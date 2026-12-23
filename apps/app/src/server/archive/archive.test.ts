@@ -232,6 +232,32 @@ test('a cron run archives once it finishes cleanly, but not with a question or a
   expect((await fixture.find(failed))?.archivedAt).toBeUndefined();
 });
 
+test('a cron run stays out of the archive while its card waits for the owner to start it', async () => {
+  const models = createFixtureModels();
+
+  models.faux.setResponses([
+    fauxAssistantMessage([fauxToolCall('tool_search', { query: 'start runs' })], {
+      stopReason: 'toolUse',
+    }),
+    fauxAssistantMessage(
+      [
+        fauxToolCall('run', {
+          action: 'start',
+          parts: [{ title: 'Notes', brief: 'Sum up the notes.', chat: true }],
+        }),
+      ],
+      { stopReason: 'toolUse' },
+    ),
+  ]);
+
+  const fixture = await open(models);
+  const key = await fixture.chat('Split it.');
+
+  await markRun(fixture, key);
+  expect((await fixture.settle(key)).splitProposed).toBe(true);
+  expect((await fixture.find(key))?.archivedAt).toBeUndefined();
+});
+
 test('a continued cron chat archives again only when its latest run finishes cleanly', async () => {
   const models = createFixtureModels();
 

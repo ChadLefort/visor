@@ -61,7 +61,7 @@ struct TerminalChatTranscript: View {
         Color.clear.frame(height: 1).id(latest)
       }
       .chatColumn()
-      .padding(.top, model.snapshot?.subagents.isEmpty == false ? 52 : 12)
+      .padding(.top, model.snapshot?.hasAgents == true ? 52 : 12)
       .padding(.bottom, Self.bottom)
       .background { EarlierPageKeeper(pages: model.earlierPages) }
       // A page lands still, even when its snapshot also changes something the chat animates.
@@ -94,8 +94,8 @@ struct TerminalChatTranscript: View {
       if next.nearStart { model.loadEarlier() }
     }
     .overlay(alignment: .topTrailing) {
-      if let snapshot = model.snapshot, !snapshot.subagents.isEmpty {
-        TerminalAgentSwitcher(agents: snapshot.subagents, shownId: snapshot.agentId, onSelect: model.selectAgent)
+      if let snapshot = model.snapshot, snapshot.hasAgents {
+        TerminalAgentSwitcher(snapshot: snapshot, onSelect: model.selectAgent)
           .padding(.trailing, 12)
           .padding(.top, 8)
           .opacity(userScrolling ? 0 : 1)

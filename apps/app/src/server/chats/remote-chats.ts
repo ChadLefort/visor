@@ -193,8 +193,9 @@ export const createRemoteChats = (options: RemoteChatsOptions) => {
       const { chats } = await tx.doc(RemoteChatsDoc, conversation.id);
 
       const changed = change(chats);
+      const item = await requireItem(tx, conversation.id);
 
-      showLatestWait(await requireItem(tx, conversation.id), chats);
+      showLatestWait(item, chats);
       await offerTools(tx, conversation.id, [TOOL_NAMES.nothing_to_add]);
 
       return changed;

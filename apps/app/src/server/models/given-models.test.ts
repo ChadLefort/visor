@@ -37,3 +37,10 @@ it('lists the Claude models it was given beside what Pi saved, and says when the
   expect(await keepGivenModels({ models: models.slice(0, 1) }, agentDir)).toBe(true);
   expect(await idsOf('claude-code')).toEqual(['claude-opus-5-6']);
 });
+
+it('keeps the models in a VM where Pi has never run', async () => {
+  const fresh = join(agentDir, '.pi', 'agent');
+
+  expect(await keepGivenModels({ models: [claudeModel('claude-opus-5-6')] }, fresh)).toBe(true);
+  expect(await Bun.file(join(fresh, 'models-store.json')).exists()).toBe(true);
+});

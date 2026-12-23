@@ -78,6 +78,8 @@ import { itemWorkflow } from './item-workflow';
 import { relinkTickets } from './linked-tickets';
 import { answerAside, askableCommand, openCommand } from './owner-command';
 import type { RunCommand } from './owner-command';
+import { firstWords, hearWord, readWords } from './owners-word';
+import type { SaidBy } from './owners-word';
 import { addPull, pullRequestsOf, removePull } from './pulls';
 import type { SendNow } from './send-now';
 import { createServiceStarts } from './service-starts';
@@ -128,7 +130,7 @@ type Admission = {
   guarded?: true;
   /** Its first message is text the owner didn't write, so nothing in it is read, comment ids too. */
   literal?: true;
-  fromOwner?: true;
+  said?: SaidBy;
   sandboxed?: true;
   vm?: string;
   unattended?: true;
@@ -380,7 +382,7 @@ const admissionFields = ({
   agent: _agent,
   sendNote: _sendNote,
   literal: _literal,
-  fromOwner: _fromOwner,
+  said: _said,
   planningSources: references,
   ...fields
 }: Admission) => {
@@ -424,7 +426,7 @@ const newItem = (
     results: [],
     createdAt: now,
     updatedAt: now,
-    ...(input.fromOwner ? { ownerReplied: true as const } : {}),
+    ...firstWords(input.key, input.said),
   };
 
   if (isChat(input) && !input.literal) noteSentComments(item, input.description);
@@ -631,12 +633,12 @@ const warmServices = async (options: EngineOptions, starts: ServiceStarts, key: 
 const updateItem = (
   { context }: EngineOptions,
   conversation: Conversation,
-  change: (item: StoredItem) => void,
+  change: (item: StoredItem, tx: Tx) => Promise<void> | void,
 ) =>
   conversation.commit(async (tx) => {
     const item = await requireItem(tx, conversation.id);
 
-    change(item);
+    await change(item, tx);
     item.updatedAt = new Date().toISOString();
 
     return {
@@ -656,11 +658,11 @@ const messageConversation = async (
   requestId: string,
   images?: ImageAttachment[],
   note?: SendNote,
-  fromOwner = false,
+  said?: SaidBy,
 ) => {
   let running = false;
 
-  const ticket = await updateItem(options, conversation, (item) => {
+  const ticket = await updateItem(options, conversation, async (item, tx) => {
     if (['blocked', 'stopped'].includes(item.status)) {
       item.status = 'running';
       delete item.blocker;
@@ -671,7 +673,9 @@ const messageConversation = async (
     noteSentComments(item, content);
 
     // Marked before it goes in, so the agent never reads the owner's words before they count.
-    if (fromOwner) item.ownerReplied = true;
+    if (!(await tx.submissionByRequest(conversation.id, requestId))) {
+      await hearWord(tx, item, requestId, said);
+    }
   });
 
   // The owner's message goes in at once rather than after the worktree's dev services, which can
@@ -701,7 +705,7 @@ const message = async (
   requestId: string,
   images?: ImageAttachment[],
   note?: SendNote,
-  fromOwner = false,
+  said?: SaidBy,
 ) =>
   messageConversation(
     options,
@@ -712,7 +716,7 @@ const message = async (
     requestId,
     images,
     note,
-    fromOwner,
+    said,
   );
 
 const answerPermission = async (
@@ -1107,6 +1111,7 @@ const stageChat = async (
   stage: Stage,
 ) => {
   const workspace = await tx.doc(WorkspaceDoc, conversationId);
+  const words = await readWords(tx, item);
 
   item.workspaceRuntime = workspace.workspace
     ? (workspace.mode ?? 'host')
@@ -1120,7 +1125,7 @@ const stageChat = async (
   delete item.stagePlan;
   delete item.stageOutline;
   delete item.lane;
-  delete item.ownerReplied;
+  words.spend();
 
   if (task.workflow) item.workflow = task.workflow;
   else delete item.workflow;
@@ -1295,7 +1300,7 @@ const reply = async (
     requestId,
     images,
     aside ? { ...note, asides: [...(note?.asides ?? []), aside] } : note,
-    true,
+    'owner',
   );
 
   await releasePushes(options, conversation, requestId);
@@ -1325,7 +1330,8 @@ export const createEngine = (options: EngineOptions) => {
       requestId: string,
       images?: ImageAttachment[],
       note?: SendNote,
-    ) => message(options, starts, key, content, whenBusy, requestId, images, note),
+      said?: SaidBy,
+    ) => message(options, starts, key, content, whenBusy, requestId, images, note, said),
     reply: (
       key: string,
       content: string,
