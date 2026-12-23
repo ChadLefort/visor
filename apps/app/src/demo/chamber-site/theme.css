@@ -569,8 +569,3 @@ h1 {
     transform: scale(0.86, 1.14);
   }
 }
-
-::view-transition-group(*) {
-  animation-duration: 0.45s;
-  animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
-}

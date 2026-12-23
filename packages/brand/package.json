@@ -12,7 +12,6 @@
     "./dither/grid": "./src/dither/grid.ts",
     "./dither/inks": "./src/dither/inks.ts",
     "./dither/loose-dots.json": "./src/dither/loose-dots.json",
-    "./dither/spread": "./src/dither/spread.ts",
     "./dither/still-eye": "./src/dither/still-eye.ts",
     "./dither/still-eye.json": "./src/dither/still-eye.json",
     "./dither/still-eye.node": "./src/dither/still-eye.node.ts",

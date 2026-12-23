@@ -46,7 +46,6 @@ export const Features = () => {
       id="features"
       name="features"
       words="and a lot more. pick one, or just watch."
-      field="halo"
     >
       <div className="panel features">
         <div className="feature-show">

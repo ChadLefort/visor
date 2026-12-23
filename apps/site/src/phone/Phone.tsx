@@ -52,7 +52,6 @@ export const Phone = () => {
     <Section
       ref={ref}
       id="iphone"
-      field="glow"
       name="iphone"
       words="the same chats, in your pocket. hands full? talk to it. testflight soon."
     >
