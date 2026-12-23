@@ -350,6 +350,7 @@ const forget = ({ id, keychain }: Identity) => {
   // oxlint-disable-next-line visor/comments -- defaults delete leaves an empty plist behind
   // defaults leaves the domain's file behind, empty.
   rmSync(join(homedir(), 'Library/Preferences', `${id}.plist`), { force: true });
+
   // oxlint-disable-next-line visor/comments -- macOS asks before another build reads an item, never before one is made or deleted
   // The browser's key goes too: macOS would ask before letting the next build read it.
   for (const service of [keychain, `${keychain} Safe Storage`]) {
