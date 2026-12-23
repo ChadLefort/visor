@@ -1,5 +1,6 @@
 import { IDLE_MS, READ_REACH, readingColumn } from '@visor/brand/intro';
-import { eyeOf, readAlong } from '@visor/ui/marks/mascot-eye';
+import type { EyeLook } from '@visor/ui/dither/eye-look';
+import { readAlong } from '@visor/ui/marks/mascot-eye';
 
 const CARET_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End']);
 
@@ -14,47 +15,46 @@ const caretColumn = (content: Element) => {
   return readingColumn((caret.left - box.left) / box.width);
 };
 
-export const watchTyping = (readsGreeting: boolean) => (section: HTMLElement | null) => {
-  if (!section) return;
+export const watchTyping =
+  (eye: EyeLook, readsGreeting: boolean) => (section: HTMLElement | null) => {
+    if (!section) return;
 
-  const eye = eyeOf(() => section.querySelector('.new-chat-mark .mascot-pupil'));
-
-  const stopReading = readAlong(
-    eye,
-    readsGreeting ? (section.querySelector('#new-chat-title')?.textContent?.length ?? 0) : 0,
-  );
-
-  let idle: ReturnType<typeof setTimeout> | undefined;
-  let frame = 0;
-
-  const typed = (event: Event) => {
-    const content =
-      event.target instanceof Element && event.target.closest('.composer-wrap .cm-content');
-
-    if (!content) return;
-
-    stopReading();
-
-    if (event instanceof KeyboardEvent && !CARET_KEYS.has(event.key)) return;
-
-    // CodeMirror applies the edit before the next frame, so the caret is measured then.
-    cancelAnimationFrame(frame);
-    frame = requestAnimationFrame(() =>
-      eye.look(caretColumn(content) ?? eye.looking(), READ_REACH),
+    const stopReading = readAlong(
+      eye,
+      readsGreeting ? (section.querySelector('#new-chat-title')?.textContent?.length ?? 0) : 0,
     );
-    clearTimeout(idle);
-    idle = setTimeout(() => eye.look(0, 0), IDLE_MS);
-  };
 
-  section.addEventListener('input', typed);
-  section.addEventListener('keyup', typed);
+    let idle: ReturnType<typeof setTimeout> | undefined;
+    let frame = 0;
 
-  return () => {
-    section.removeEventListener('input', typed);
-    section.removeEventListener('keyup', typed);
-    stopReading();
-    cancelAnimationFrame(frame);
-    eye.stop();
-    clearTimeout(idle);
+    const typed = (event: Event) => {
+      const content =
+        event.target instanceof Element && event.target.closest('.composer-wrap .cm-content');
+
+      if (!content) return;
+
+      stopReading();
+
+      if (event instanceof KeyboardEvent && !CARET_KEYS.has(event.key)) return;
+
+      // CodeMirror applies the edit before the next frame, so the caret is measured then.
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() =>
+        eye.look(caretColumn(content) ?? eye.looking(), READ_REACH),
+      );
+      clearTimeout(idle);
+      idle = setTimeout(() => eye.look(0, 0), IDLE_MS);
+    };
+
+    section.addEventListener('input', typed);
+    section.addEventListener('keyup', typed);
+
+    return () => {
+      section.removeEventListener('input', typed);
+      section.removeEventListener('keyup', typed);
+      stopReading();
+      cancelAnimationFrame(frame);
+      clearTimeout(idle);
+      eye.look(0, 0);
+    };
   };
-};

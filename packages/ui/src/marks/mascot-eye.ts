@@ -3,9 +3,9 @@ import { EYE_STEP_MS } from '@visor/brand/mascot-life';
 
 type Walk = { at: number[]; target: number[]; step?: ReturnType<typeof setTimeout> };
 
-// oxlint-disable-next-line visor/comments -- Home's typing watcher and the mark's own life both move one pupil
-// One walk per pupil, so the mark's own life and whatever else moves its eye (typing, reading) take
-// turns from where the pupil really is.
+// oxlint-disable-next-line visor/comments -- the sign-in page's greeting and the mark's own life both move one pupil
+// One walk per pupil, so the mark's own life and the greeting it reads take turns from where the
+// pupil really is.
 const walks = new WeakMap<Element, Walk>();
 
 const walkOf = (pupil: Element) => {
@@ -24,9 +24,7 @@ export const stillness = () => matchMedia('(prefers-reduced-motion: reduce)').ma
 
 export type Eye = {
   look: (x: number, y: number) => void;
-  looking: () => number;
   centred: () => boolean;
-  stop: () => void;
 };
 
 const draw = (pupil: Element, { at }: Walk) =>
@@ -58,29 +56,14 @@ export const eyeOf = (pupil: () => Element | null | undefined): Eye => ({
       draw(element, state);
     } else if (!state.step) walk(element, state);
   },
-  looking: () => {
-    const element = pupil();
-
-    return element ? (walkOf(element).target[0] ?? 0) : 0;
-  },
   centred: () => {
     const element = pupil();
 
     return !element || walkOf(element).target.every((value) => value === 0);
   },
-  stop: () => {
-    const element = pupil();
-
-    if (!element) return;
-
-    const state = walkOf(element);
-
-    clearTimeout(state.step);
-    state.step = undefined;
-  },
 });
 
-export const readAlong = (eye: Eye, letters: number) => {
+export const readAlong = (eye: Pick<Eye, 'look'>, letters: number) => {
   if (stillness() || !letters) return () => {};
 
   const timers = [

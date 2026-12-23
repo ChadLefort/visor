@@ -1,12 +1,6 @@
+import { onThemePainted } from '@visor/ui/themes/cache';
+
 export const DOT = 3;
-
-export const onTheme = (draw: () => void) => {
-  const observer = new MutationObserver(draw);
-
-  observer.observe(document.documentElement, { attributeFilter: ['data-site-theme'] });
-
-  return () => observer.disconnect();
-};
 
 export const keepPainted = (canvas: HTMLCanvasElement, paint: (dot: number) => void) => {
   const box = canvas.parentElement;
@@ -25,7 +19,7 @@ export const keepPainted = (canvas: HTMLCanvasElement, paint: (dot: number) => v
   };
 
   const resized = new ResizeObserver(draw);
-  const stopTheme = onTheme(draw);
+  const stopTheme = onThemePainted(draw);
 
   resized.observe(box);
 

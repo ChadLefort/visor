@@ -7,4 +7,4 @@ The Sentinel identifies the agent and the app: a white sphere drawn in dithered 
 
 In the app, draw the mark with `MascotMark` (`packages/ui/src/marks/MascotMark.tsx`), whose eye takes `var(--accent)`. Never stretch it. The app icon, the web app's icons and the iPhone's launch images are drawn from the same dots by `packages/brand/src/image.node.ts`.
 
-Where the mascot is a character rather than a badge (Home's greeting, loading, sign-in, empty chats and voice), draw it with `LiveMascot`, or `MascotHero` on Home, as the Mac app does: it blinks, glances and takes a state (`idle`, `listening`, `thinking`, `speaking`, `error`). Their timings live in `packages/brand/src/mascot-life/mascot-life.ts`. Avatars, the sidebar and icons stay still.
+Where the mascot is a character rather than a badge (loading, sign-in, empty chats and voice), draw it with `LiveMascot`: it blinks, glances and takes a state (`idle`, `listening`, `thinking`, `speaking`, `error`). Home's greeting draws a larger one with `MascotHero`, in the same dots as the Mac app's Home. Their timings live in `packages/brand/src/mascot-life/mascot-life.ts`. Avatars, the sidebar and icons stay still.

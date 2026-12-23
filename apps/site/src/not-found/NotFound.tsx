@@ -15,7 +15,7 @@ export const NotFound = () => {
     <header className="opening">
       <Glow from={eye} />
       <div ref={eye} className="opening-eye">
-        <DitherEye cells={176} scanned />
+        <DitherEye cells={176} />
       </div>
       <div className="opening-copy">
         <h1 className="wordmark">404</h1>

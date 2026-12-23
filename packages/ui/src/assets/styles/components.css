@@ -1106,27 +1106,27 @@ input[data-vim]:not([data-vim='insert']) {
   place-items: center;
 }
 
-.mascot-halo {
+.dither-eye,
+.mascot-glow canvas {
+  display: block;
+  image-rendering: pixelated;
+}
+
+.mascot-glow {
   position: absolute;
   z-index: -1;
-  top: calc(50% + var(--halo-below));
+  bottom: calc(-1 * var(--glow-below));
   left: 50%;
-  width: var(--halo-across);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: var(--halo-fill);
+  display: grid;
+  justify-content: center;
+  width: min(100cqw, var(--glow-across));
+  overflow: clip;
   pointer-events: none;
-  translate: -50% -50%;
+  translate: -50%;
 }
 
 .mascot-hop {
   display: grid;
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  .mascot-halo {
-    display: none;
-  }
 }
 
 /*

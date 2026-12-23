@@ -22,7 +22,7 @@ export const Hero = ({ downloads }: { downloads: Downloads }) => {
     <header className="opening">
       <Glow from={eye} />
       <div ref={eye} className="opening-eye">
-        <DitherEye cells={176} scanned />
+        <DitherEye cells={176} />
       </div>
       <div className="opening-copy">
         <h1 className="wordmark">{WORDMARK.text}</h1>

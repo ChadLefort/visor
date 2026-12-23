@@ -1,7 +1,7 @@
 import { BUILT_IN_THEMES } from '@visor/shared/appearance/themes';
 import type { Theme } from '@visor/shared/appearance/themes';
 import { persistedStore, storedStateScript } from '@visor/ui/state/persisted';
-import { themeCache, themeScript, themeSheet } from '@visor/ui/themes/cache';
+import { paintTheme, themeCache, themeScript } from '@visor/ui/themes/cache';
 import { themeCss } from '@visor/ui/themes/css';
 import * as z from 'zod/mini';
 
@@ -37,9 +37,9 @@ const chosenTheme = (id: string, systemDark: boolean) =>
 export const drawSiteTheme = (theme: Theme) => {
   const css = themeCss(theme);
 
-  themeSheet().replaceSync(css);
-  themeCache.setState({ css, syntax: theme.syntax, scheme: theme.scheme });
   document.documentElement.dataset.siteTheme = theme.id;
+  paintTheme(css);
+  themeCache.setState({ css, syntax: theme.syntax, scheme: theme.scheme });
 };
 
 export const followSiteTheme = (draw: (theme: Theme) => void) => {

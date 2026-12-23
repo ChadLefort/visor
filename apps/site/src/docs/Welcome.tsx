@@ -21,7 +21,7 @@ export const Welcome = ({
     <div className="welcome">
       <Glow from={eye} />
       <div ref={eye} className="welcome-eye">
-        <DitherEye cells={132} scanned />
+        <DitherEye cells={132} />
       </div>
       <div className="welcome-copy">
         <h1 id="_top">{title}</h1>

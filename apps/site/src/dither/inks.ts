@@ -1,19 +1,11 @@
-import { sentinelInks } from '@visor/brand/dither/inks';
-
-import { readColors } from './colors';
+import { readColors, readSentinelInks } from '@visor/ui/dither/colors';
 
 const read = (element: Element) => {
   const color = readColors(element);
-  const text = color('--text');
 
   return {
-    ...sentinelInks({
-      page: color('--bg-solid'),
-      text,
-      dim: color('--dim'),
-      accent: color('--accent'),
-    }),
-    text,
+    ...readSentinelInks(element),
+    text: color('--text'),
     hot: color('--hot'),
     line: color('--border'),
     warning: color('--warning'),

@@ -2,7 +2,7 @@ import { afterEach, expect, it } from 'bun:test';
 
 import { memoryStorage } from '@visor/testing/memory-storage.fixture';
 
-import { themeCache, themeScript } from './cache';
+import { onThemePainted, paintTheme, themeCache, themeScript } from './cache';
 
 memoryStorage();
 
@@ -52,4 +52,16 @@ it('keeps the sheet it already drew when the router runs the script again', () =
 
   expect(document.adoptedStyleSheets).toHaveLength(1);
   expect(window.__visorThemeSheet).toBe(document.adoptedStyleSheets[0] as CSSStyleSheet);
+});
+
+it('tells what is drawn in the theme to draw again, once the new colors are in', () => {
+  const { replaced } = page();
+  const seen: (string | undefined)[] = [];
+  const stop = onThemePainted(() => seen.push(replaced.at(-1)));
+
+  paintTheme(':root{--accent:#111111}');
+  stop();
+  paintTheme(':root{--accent:#222222}');
+
+  expect(seen).toEqual([':root{--accent:#111111}']);
 });

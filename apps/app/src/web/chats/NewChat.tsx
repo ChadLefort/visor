@@ -8,6 +8,7 @@ import { greeting } from '@visor/shared/home/greeting';
 import type { AgentSettings } from '@visor/shared/models/model-options';
 import type { Project } from '@visor/shared/projects/projects';
 import { skillCommand } from '@visor/shared/skills/skill-block';
+import { eyeLook } from '@visor/ui/dither/eye-look';
 import { useVimToggle } from '@visor/ui/vim/preference';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { FC, SyntheticEvent } from 'react';
@@ -228,6 +229,7 @@ export const NewChat: FC<NewChatProps> = (props) => {
   const where = { project, place: chat.links.place, onChange: chat.links.choosePlace, directory };
   const greets = useGreetingPlays();
   const usageCorner = useHomeUsageCorner();
+  const [look] = useState(eyeLook);
 
   // It stays after the chat is made, until the chat it opens takes its place.
   const started =
@@ -245,7 +247,7 @@ export const NewChat: FC<NewChatProps> = (props) => {
   });
 
   return (
-    <section ref={watchTyping(greets)} className="new-chat" aria-labelledby="new-chat-title">
+    <section ref={watchTyping(look, greets)} className="new-chat" aria-labelledby="new-chat-title">
       {!project && !started && <HomeCorners usageCorner={usageCorner} />}
       {started ? (
         <NewChatStarting
@@ -254,7 +256,7 @@ export const NewChat: FC<NewChatProps> = (props) => {
           since={chat.create.submittedAt}
         />
       ) : (
-        <NewChatSplash project={project} hello={draft.hello} still={!greets} />
+        <NewChatSplash project={project} hello={draft.hello} still={!greets} look={look} />
       )}
       <ModelPickerOpener value={chat.opener}>
         <ComposerForm

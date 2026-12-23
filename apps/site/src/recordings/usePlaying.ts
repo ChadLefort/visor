@@ -1,7 +1,6 @@
+import { FRAME } from '@visor/ui/dither/dither-eye';
 import { useEffect } from 'react';
 import type { RefObject } from 'react';
-
-import { FRAME } from '../motion/useClock';
 
 const once = (video: HTMLVideoElement, event: string) =>
   new Promise((resolve) => {

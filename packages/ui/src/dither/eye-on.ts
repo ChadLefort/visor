@@ -1,16 +1,17 @@
 import { eyeAt, LENS } from '@visor/brand/dither/eye';
 import type { Gaze } from '@visor/brand/dither/eye';
 
-import { inkDot } from './dither';
-import type { Dot } from './dither';
-import { inksOf } from './inks';
-import type { Inks } from './inks';
+import { readSentinelInks } from './colors';
+import { inkDot } from './ink-dot';
 
-const STILL: Gaze = { x: 0, y: 0 };
-const SCAN: Dot = { light: 0.75, ink: 'accent', behind: 'hollow' };
+const AHEAD: Gaze = { x: 0, y: 0 };
+const SCAN = { light: 0.75, ink: 'accent', behind: 'hollow' } as const;
 
 export const eyeOn = (canvas: HTMLCanvasElement, cells: number) => {
   const context = canvas.getContext('2d');
+
+  if (!context) return () => {};
+
   const radius = cells * 0.49;
   const place = (cell: number) => (cell + 0.5 - cells / 2) / radius;
 
@@ -22,25 +23,15 @@ export const eyeOn = (canvas: HTMLCanvasElement, cells: number) => {
   });
 
   const lens = all.filter(({ r }) => r <= LENS);
-  let shell: { inks: Inks; image: ImageData } | undefined;
+  const inks = readSentinelInks(canvas);
+  const shell = new ImageData(cells, cells);
 
-  const shellIn = (inks: Inks) => {
-    if (shell?.inks !== inks) {
-      const image = new ImageData(cells, cells);
-
-      for (const { x, y, u, v, r } of all) {
-        if (r > LENS) inkDot(image, inks, eyeAt(u, v, STILL, 0), x, y);
-      }
-
-      shell = { inks, image };
-    }
-
-    return shell.image;
-  };
+  for (const { x, y, u, v, r } of all) {
+    if (r > LENS) inkDot(shell, inks, eyeAt(u, v, AHEAD, 0), x, y);
+  }
 
   return (look: Gaze, t: number, scan?: number) => {
-    const inks = inksOf(canvas);
-    const image = new ImageData(new Uint8ClampedArray(shellIn(inks).data), cells);
+    const image = new ImageData(new Uint8ClampedArray(shell.data), cells);
 
     for (const { x, y, u, v } of lens) inkDot(image, inks, eyeAt(u, v, look, t), x, y);
 
@@ -52,6 +43,6 @@ export const eyeOn = (canvas: HTMLCanvasElement, cells: number) => {
       }
     }
 
-    context?.putImageData(image, 0, 0);
+    context.putImageData(image, 0, 0);
   };
 };

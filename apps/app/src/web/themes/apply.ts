@@ -3,7 +3,7 @@ import { parseAppearance, resolveTheme } from '@visor/shared/appearance/themes';
 import type { Appearance, Theme } from '@visor/shared/appearance/themes';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { call } from '@visor/ui/api';
-import { themeCache, themeSheet } from '@visor/ui/themes/cache';
+import { paintTheme, themeCache } from '@visor/ui/themes/cache';
 import { themeCss } from '@visor/ui/themes/css';
 import { setSyntaxTheme } from '@visor/ui/themes/syntax';
 import { hc } from 'hono/client';
@@ -22,7 +22,7 @@ const api = hc<AppearanceApp>('/api');
 export const drawTheme = (theme: Theme, preview = false) => {
   const css = themeCss(theme);
 
-  themeSheet().replaceSync(css);
+  paintTheme(css);
   followThemeColor(theme.palette.sidebar);
   setSyntaxTheme({ theme: theme.syntax, themeType: theme.scheme });
 
