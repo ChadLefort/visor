@@ -230,8 +230,8 @@ private struct PaneBody: View {
           }
       }
     }
-    .onChange(of: model.rexWindow?.settled == true) { _, settled in
-      if settled { store.arrive(model.id) }
+    .onChange(of: model.arriving && model.settled) { _, arrived in
+      if arrived { store.arrive(model.id) }
     }
     .task(id: model.arriving) {
       guard model.arriving else { return }
@@ -274,13 +274,13 @@ private struct PanePage: View {
       Group {
         if let root = place.path.first { RouteScreen(route: root) } else { HomeView() }
       }
-      .modifier(ShownOnTop(route: nil, place: place, navigation: navigation))
+      .modifier(ShownOnTop(route: nil, place: place, model: model))
       // oxlint-disable-next-line visor/comments -- SwiftUI asks the root page about the Back button while a push starts
       // While a page is being pushed SwiftUI asks this one, and AppKit crashes over a second Back button in one toolbar.
       .navigationBarBackButtonHidden()
       .navigationDestination(for: Route.self) { route in
         screen(route)
-          .modifier(ShownOnTop(route: route, place: place, navigation: navigation))
+          .modifier(ShownOnTop(route: route, place: place, model: model))
           .environment(\.paneDepth, (navigation.paths[place]?.firstIndex(of: route) ?? 0) + 1)
           .navigationBarBackButtonHidden()
       }
@@ -329,11 +329,15 @@ private struct PanePage: View {
 private struct ShownOnTop: ViewModifier {
   let route: Route?
   let place: Place
-  let navigation: Navigation
+  let model: PaneModel
 
   func body(content: Content) -> some View {
-    let top = navigation.paths[place]?.last == route
+    let path = model.navigation.paths[place] ?? []
+    let top = path.last == route
 
     content.shownOnTop(top)
+      .onChange(of: top ? path : nil, initial: true) { _, path in
+        if let path { model.land(on: place, path) }
+      }
   }
 }

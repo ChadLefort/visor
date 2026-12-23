@@ -401,12 +401,12 @@ private struct PanePickerChoices: View {
   }
 
   private func open(_ entry: PanePickerEntry, staying: Bool = false) {
-    guard entry.offered else { return }
+    guard entry.offered, !model.arriving else { return }
 
     let origin = model.origin?.pane
 
     store.focus(model.id, keys: false)
-    entry.open()
+    model.take(entry.open)
 
     if model.arriving, !staying { return }
 

@@ -40,6 +40,7 @@ final class PaneModel: Identifiable {
   var choosing = false
   var replacing = false
   private(set) var arriving = false
+  private var landed: History.Spot?
   var gone: String?
   var composing: NewChatRequest?
   var companion: PaneID?
@@ -169,12 +170,7 @@ final class PaneModel: Identifiable {
 
   func show(_ terminal: TerminalPaneModel) { turn(to: .terminal(terminal)) }
 
-  func show(_ rex: RexWindowPaneModel) {
-    end()
-    showing = .rex(rex)
-    arriving = true
-    watch()
-  }
+  func show(_ rex: RexWindowPaneModel) { turn(to: .rex(rex)) }
 
   func show(_ browser: BrowserPaneModel) { turn(to: .browser(browser)) }
 
@@ -257,10 +253,41 @@ final class PaneModel: Identifiable {
 
   func published(at depth: Int) -> PaneTitle? { titles[depth]?.title }
 
+  // oxlint-disable-next-line visor/comments -- SwiftUI draws a page a pass or more after it was asked for
+  /// Whether the content has something of its own to show, so the picker over it can go.
+  var settled: Bool {
+    switch showing {
+    case .page: landed == spot
+    case .terminal(let terminal): terminal.activity != .starting
+    case .rex(let rex): rex.settled
+    case .browser(let browser): browser.session.shown?.drawing != true
+    case .empty, .newChat, .tools, .device, .vmDesktop: true
+    }
+  }
+
+  func land(on place: Place, _ path: [Route]) { landed = History.Spot(place: place, path: path) }
+
+  // oxlint-disable-next-line visor/comments -- Observation tells of a navigation change only in a later pass, after SwiftUI has drawn
+  /// Runs a choice from the picker and turns to the page it went to in the same pass, so what the pane held before is
+  /// never drawn again.
+  func take(_ choice: () -> Void) {
+    let before = Shown(navigation)
+
+    choice()
+
+    guard Shown(navigation) != before else { return }
+
+    if isPage { arriving = !settled } else { turnToPage() }
+  }
+
   private func turn(to next: Showing) {
+    let picked = picking
+
     end()
-    settle()
     showing = next
+
+    if picked, !settled { arriving = true } else { settle() }
+
     watch()
   }
 
