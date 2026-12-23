@@ -2,7 +2,7 @@
 import { expect, test } from 'bun:test';
 
 import { EditorView } from '@codemirror/view';
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { TerminalChatSnapshot } from '@visor/shared/terminal/terminal-chat';
 
 import { renderWebComponent } from '~/web/testing/render.fixture';
@@ -329,4 +329,31 @@ test("shows a subagent's transcript only to read, and the session's again", asyn
   fireEvent.click(await screen.findByRole('option', { name: /Main session/ }));
 
   await waitFor(() => expect(latestStream()?.url).toBe('/api/terminals/home/chat/events'));
+
+  act(() => {
+    latestStream()?.pushSnapshot(
+      claudeSnapshot({
+        workflows: [
+          {
+            id: 'wf_1',
+            name: 'review-changes',
+            state: 'running',
+            progress: 'Running · 0 of 1 finished',
+            agents: [{ id: 'checker', name: 'Check tests', state: 'running' }],
+          },
+        ],
+        revision: 1,
+      }),
+    );
+  });
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Agent: Main session' }));
+
+  const run = await screen.findByRole('group', { name: /review-changes.*0 of 1 finished/ });
+
+  fireEvent.click(within(run).getByRole('option', { name: /Check tests/ }));
+
+  await waitFor(() =>
+    expect(latestStream()?.url).toBe('/api/terminals/home/chat/events?agentId=checker'),
+  );
 });

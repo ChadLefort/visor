@@ -796,9 +796,10 @@ export const TerminalChatView: FC<TerminalChatViewProps> = ({
         snapshot={snapshot}
         error={session.error}
         agents={
-          snapshot?.agents.length ? (
+          snapshot && (snapshot.agents.length > 0 || snapshot.workflows?.length) ? (
             <TerminalAgentSwitcher
               agents={snapshot.agents}
+              workflows={snapshot.workflows ?? []}
               shownId={snapshot.agentId}
               onSelect={session.selectAgent}
             />

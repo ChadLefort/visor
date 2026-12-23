@@ -7,10 +7,10 @@ import type {
   TerminalChatQuestionItem,
 } from '@visor/shared/terminal/terminal-chat';
 
-import { readPromptId } from '~/server/terminal-chat/prompt';
-import type { TerminalChatService } from '~/server/terminal-chat/service';
+import type { TerminalChatPrompt, TerminalChatService } from '~/server/terminal-chat/service';
 
 import type { RexBridge, RexPaneInfo } from './bridge';
+import { typeIntoRexPane } from './pane-typing';
 
 const STALE: RexRespondResult = { ok: false, stale: true };
 
@@ -24,35 +24,32 @@ export const singleChoiceQuestion = (
     : undefined;
 };
 
-export const readRexPrompt = async (
+export const readRexPrompt = (
   rex: Pick<RexBridge, 'screen'>,
-  terminalChat: Pick<TerminalChatService, 'peekPane'>,
+  terminalChat: Pick<TerminalChatService, 'peekPrompt'>,
   session: string,
   block: string,
   info: RexPaneInfo,
-) => {
-  const paneKey = rexPaneKey(session, block);
-
-  const peek = await terminalChat
-    .peekPane({ paneKey, program: info.program, cwd: info.cwd, pid: info.pid })
+) =>
+  terminalChat
+    .peekPrompt({
+      paneKey: rexPaneKey(session, block),
+      program: info.program,
+      cwd: info.cwd,
+      pid: info.pid,
+      readScreen: () => rex.screen(session, block).then(({ vt }) => vt),
+    })
     .catch(() => undefined);
-
-  const { promptId, parsed } = await readPromptId(paneKey, peek, () =>
-    rex.screen(session, block).then(({ vt }) => vt),
-  );
-
-  return { peek, promptId, parsed };
-};
 
 const stepsFor = (
   response: RexRespond,
-  question: TerminalChatQuestion | undefined,
+  { question, allow }: TerminalChatPrompt,
 ): TerminalChatKeyStep[] | undefined => {
   const single = singleChoiceQuestion(question);
 
   switch (response.kind) {
     case 'allow':
-      return [{ kind: 'key', key: 'enter' }];
+      return allow;
     case 'deny':
       return [{ kind: 'key', key: 'escape' }];
     case 'option':
@@ -70,24 +67,29 @@ const stepsFor = (
 };
 
 export const respondToRexPane = async (
-  rex: Pick<RexBridge, 'paneInfo' | 'typeKeys' | 'screen'>,
-  terminalChat: Pick<TerminalChatService, 'peekPane'>,
-  { session, block }: { session: string; block: string },
+  rex: Pick<RexBridge, 'paneInfo' | 'withPane' | 'screen'>,
+  terminalChat: Pick<TerminalChatService, 'peekPrompt' | 'typeMessage'>,
+  pane: { session: string; block: string },
   response: RexRespond,
 ): Promise<RexRespondResult> => {
-  const info = await rex.paneInfo(session, block);
+  const info = await rex.paneInfo(pane.session, pane.block);
 
   if (info.status !== 'blocked') return STALE;
 
-  const prompt = await readRexPrompt(rex, terminalChat, session, block, info);
+  const prompt = await readRexPrompt(rex, terminalChat, pane.session, pane.block, info);
 
-  if (!prompt.promptId || prompt.promptId !== response.promptId) return STALE;
+  if (!prompt?.promptId || prompt.promptId !== response.promptId) return STALE;
 
-  const steps = stepsFor(response, prompt.peek?.question);
+  const steps = stepsFor(response, prompt);
 
   if (!steps) return STALE;
 
-  await rex.typeKeys(session, block, steps);
+  const message =
+    response.kind === 'reply' && !singleChoiceQuestion(prompt.question)
+      ? { text: response.text, images: 0 }
+      : undefined;
+
+  await typeIntoRexPane(rex, terminalChat, pane, steps, message);
 
   return { ok: true };
 };

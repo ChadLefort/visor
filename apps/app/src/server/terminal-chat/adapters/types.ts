@@ -4,7 +4,10 @@ import type { ThinkingLevel } from '@visor/shared/models/model-options';
 import type {
   TerminalChatAgentState,
   TerminalChatHarness,
+  TerminalChatKeyStep,
   TerminalChatQuestion,
+  TerminalChatQueued,
+  TerminalChatSent,
 } from '@visor/shared/terminal/terminal-chat';
 
 import type { PendingLocalImage } from '../images';
@@ -24,9 +27,28 @@ export type TranscriptSubagent = TranscriptCandidate & {
   state: TerminalChatAgentState;
 };
 
+export type TranscriptWorkflow = {
+  id: string;
+  name: string;
+  state: TerminalChatAgentState;
+  agents: TranscriptSubagent[];
+};
+
 export type SubagentListing = {
   agents: TranscriptSubagent[];
+  workflows?: TranscriptWorkflow[];
   watchPaths: string[];
+};
+
+export type TranscriptQueue = {
+  received: (TerminalChatSent & { id: string })[];
+  waiting: { at: number; prompt: TerminalChatQueued }[];
+};
+
+export type ScreenApproval = {
+  name: string;
+  detail?: string;
+  allow?: TerminalChatKeyStep[];
 };
 
 export type ParsedTranscript = {
@@ -41,7 +63,7 @@ export type ParsedTranscript = {
   contextWindow?: number;
   question?: TerminalChatQuestion;
   pendingImages?: PendingLocalImage[];
-  queueHandedBackAt?: string;
+  queue?: TranscriptQueue;
   hasEarlier: boolean;
 };
 
@@ -50,6 +72,7 @@ export type TranscriptEnrichContext = {
   raw: string;
   home: string;
   limit: number;
+  pid?: number;
 };
 
 type TranscriptAdapterBase = {
@@ -62,6 +85,7 @@ type TranscriptAdapterBase = {
     context: TranscriptEnrichContext,
   ) => Promise<ParsedTranscript>;
   screenQuestion?: (screen: string) => TerminalChatQuestion | undefined;
+  screenApproval?: (screen: string) => ScreenApproval | undefined;
   screenReplies?: (screen: string) => string[];
   screenDraft?: (screen: string) => string | undefined;
   // oxlint-disable-next-line visor/comments
@@ -70,7 +94,11 @@ type TranscriptAdapterBase = {
    * where the terminal's dialog doesn't show.
    */
   commandConfirmation?: { command: RegExp; shown: (screen: string) => boolean };
-  subagents?: (session: TranscriptCandidate, home: string) => Promise<SubagentListing>;
+  subagents?: (
+    session: TranscriptCandidate,
+    home: string,
+    pid?: number,
+  ) => Promise<SubagentListing>;
   sendNow?: { keys: readonly string[]; onePerPress: boolean };
   /** The session a running CLI process is in, for a harness that records it per process. */
   processSession?: (pid: number, home: string) => Promise<string | null | undefined>;

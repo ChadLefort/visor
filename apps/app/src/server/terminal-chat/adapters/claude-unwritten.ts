@@ -2,6 +2,7 @@ import { LooseTextSchema } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
 import { looseRecord } from '../normalize';
+import { HARNESS_MESSAGE } from './claude-queue';
 
 export const ClaudeRecordFields = {
   operation: LooseTextSchema,
@@ -23,8 +24,6 @@ type Entry = z.output<z.ZodMiniObject<typeof ClaudeRecordFields>> & {
 };
 
 export const MID_TURN_START = 'The user sent a new message while you were working:\n';
-
-const HARNESS_MESSAGE = /^<(?:event|task-notification|agent-message|cross-session-message)\b/;
 
 const BlocksSchema = z.catch(
   z.array(
@@ -68,18 +67,6 @@ const midTurnMessages = (blocks: readonly Block[]) =>
       { text: text.slice(MID_TURN_START.length), images: end < 0 ? rest : rest.slice(0, end) },
     ];
   });
-
-// oxlint-disable-next-line visor/comments -- what a popAll record means
-/** When Claude Code last put what was queued back in its input box, if nothing has been queued since. */
-export const queueHandedBackAt = (entries: readonly Entry[]) => {
-  const last = entries.findLast(
-    ({ operation, content }) =>
-      operation === 'popAll' ||
-      (operation === 'enqueue' && content !== '' && !HARNESS_MESSAGE.test(content)),
-  );
-
-  return last?.operation === 'popAll' ? String(last.timestamp) : undefined;
-};
 
 const isFromClaude = ({ message }: Entry) => message.role === 'assistant';
 

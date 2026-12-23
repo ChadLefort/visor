@@ -27,12 +27,38 @@ test('running subagents come first, each group newest first', async () => {
     }),
   } as unknown as TranscriptAdapter;
 
-  const { agents } = await shownTranscript(adapter, session, '/home', undefined);
+  const { agents } = await shownTranscript(adapter, session, '/home', undefined, undefined);
 
   expect(agents.map(({ id }) => id)).toEqual([
     'new-running',
     'old-running',
     'new-done',
     'old-done',
+  ]);
+});
+
+test("shows the transcript of a workflow's agent picked among them", async () => {
+  const adapter = {
+    subagents: async () => ({
+      agents: [agent('own', 'done', 1)],
+      workflows: [
+        { id: 'wf_1', name: 'review', state: 'running', agents: [agent('checker', 'running', 2)] },
+      ],
+      watchPaths: [],
+    }),
+  } as unknown as TranscriptAdapter;
+
+  const shown = await shownTranscript(adapter, session, '/home', 'checker', undefined);
+
+  expect(shown.transcript.filePath).toBe('/sessions/checker.jsonl');
+  expect(shown.agents.map(({ id }) => id)).toEqual(['own']);
+  expect(shown.workflows).toEqual([
+    {
+      id: 'wf_1',
+      name: 'review',
+      state: 'running',
+      progress: 'Running · 0 of 1 finished',
+      agents: [{ id: 'checker', name: 'checker', state: 'running' }],
+    },
   ]);
 });

@@ -11,7 +11,11 @@ import type { ToolMetadata } from '@visor/shared/tools/tool-catalog';
 import { JsonObjectSchema } from '@visor/shared/wire';
 
 import { clip } from '~/server/chats/text';
-import type { TerminalChatPeek, TerminalChatService } from '~/server/terminal-chat/service';
+import type {
+  TerminalChatPeek,
+  TerminalChatPrompt,
+  TerminalChatService,
+} from '~/server/terminal-chat/service';
 
 import { agentPaneActivity } from './agent-panes';
 import type { AgentPanes } from './agent-panes';
@@ -102,6 +106,8 @@ const questionBody = (question: TerminalChatQuestion) => {
 
 type PaneNotice = { session: string; block: string; info: RexPaneInfo; peek?: TerminalChatPeek };
 
+type BlockedNotice = PaneNotice & { peek?: TerminalChatPrompt };
+
 const WAITING: Record<NonNullable<RexPaneInfo['kind']>, string> = {
   permission: 'needs approval',
   question: 'has a question',
@@ -118,11 +124,17 @@ const paneNames = ({ session, block, info, peek }: PaneNotice) => ({
   tag: `rex:${block}`,
 });
 
-const buildRexBlockedNotice = ({
-  promptId,
-  ...pane
-}: PaneNotice & { promptId?: string }): PushNotice => {
+const approvalBody = ({ approval, tools }: TerminalChatPrompt) => {
+  if (approval) return [approval.name, approval.detail].filter(Boolean).join('\n');
+
+  const openTool = tools.at(-1);
+
+  return openTool && toolPreview(openTool);
+};
+
+const buildRexBlockedNotice = (pane: BlockedNotice): PushNotice => {
   const { info, peek } = pane;
+  const promptId = peek?.parsed ? peek.promptId : undefined;
   const { folder: directory, label, path, tag } = paneNames(pane);
 
   if (peek?.question) {
@@ -138,17 +150,17 @@ const buildRexBlockedNotice = ({
     };
   }
 
-  const openTool = peek?.tools.at(-1);
+  const approval = peek && approvalBody(peek);
 
-  if (openTool) {
+  if (approval) {
     const title = directory ? `${label} needs approval · ${directory}` : `${label} needs approval`;
 
     return {
       title: clip(title, 120),
-      body: clip(toolPreview(openTool), 300),
+      body: clip(approval, 300),
       path,
       tag,
-      ...(promptId ? { category: 'VISOR_REX_APPROVAL', promptId } : {}),
+      ...(promptId && peek.allow ? { category: 'VISOR_REX_APPROVAL', promptId } : {}),
     };
   }
 
@@ -171,7 +183,7 @@ const buildRexDoneNotice = (pane: PaneNotice): PushNotice => {
 
 type RexNotifierOptions = {
   rex: Pick<RexBridge, 'hasSocket' | 'watchSocket' | 'sessions' | 'watch' | 'paneInfo' | 'screen'>;
-  terminalChat: Pick<TerminalChatService, 'peekPane'>;
+  terminalChat: Pick<TerminalChatService, 'peekPane' | 'peekPrompt'>;
   announce: (notice: PushNotice) => Promise<void>;
   isViewing: (target: string) => boolean;
   agents: AgentPanes;
@@ -210,15 +222,9 @@ const NOTICES: Record<
   ) => Promise<PushNotice>
 > = {
   blocked: async ({ rex, terminalChat }, pane) => {
-    const { peek, promptId, parsed } = await readRexPrompt(
-      rex,
-      terminalChat,
-      pane.session,
-      pane.block,
-      pane.info,
-    );
+    const peek = await readRexPrompt(rex, terminalChat, pane.session, pane.block, pane.info);
 
-    return buildRexBlockedNotice({ ...pane, peek, promptId: parsed ? promptId : undefined });
+    return buildRexBlockedNotice({ ...pane, peek });
   },
   done: async ({ terminalChat }, pane) => {
     const { info } = pane;

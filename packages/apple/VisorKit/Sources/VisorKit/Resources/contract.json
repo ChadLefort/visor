@@ -5591,7 +5591,9 @@
     },
     "chatAgentStates": [
       "running",
-      "done"
+      "done",
+      "failed",
+      "stopped"
     ],
     "chatInterrupts": [
       "escape",

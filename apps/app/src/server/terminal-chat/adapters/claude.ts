@@ -1,5 +1,5 @@
 import { readdir, readFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 
 import { LooseFlagSchema, LooseTextSchema } from '@visor/shared/wire';
 import * as z from 'zod/mini';
@@ -8,12 +8,9 @@ import { attachClaudeArtifacts, linkedInReplies } from '~/server/claude-artifact
 
 import {
   cleanUserText,
-  COMMAND_ARGS_TAG,
-  COMMAND_NAME_TAG,
   encodePathSegment,
   extractImageBlocks,
   extractTextBlocks,
-  LOCAL_STDOUT_TAG,
   looseRecord,
   normalizeCwd,
   parseJsonLines,
@@ -24,7 +21,21 @@ import {
 } from '../normalize';
 import { assertSafeTranscriptFile, readBoundedTail } from '../safe-fs';
 import {
+  recordClaudeBash,
+  recordClaudeLocalCommand,
+  recordClaudeModel,
+  recordClaudeSettings,
+} from './claude-commands';
+import {
+  claudeProcess,
+  claudeRoot,
+  claudeSessionDirectory,
+  claudeSettingsPath,
+} from './claude-files';
+import { claudeQueue, INTERRUPTED } from './claude-queue';
+import {
   claudeEffortConfirmShown,
+  claudeScreenApproval,
   claudeScreenDraft,
   claudeScreenQuestion,
   claudeScreenReplies,
@@ -33,9 +44,9 @@ import {
   ClaudeRecordFields,
   messageBlocks,
   MID_TURN_START,
-  queueHandedBackAt,
   withUnwrittenTurn,
 } from './claude-unwritten';
+import { listClaudeWorkflows } from './claude-workflows';
 import {
   applyLiveSettings,
   createParseState,
@@ -46,7 +57,6 @@ import {
   metaByModification,
   parseAssistantBlocks,
   readLiveSettings,
-  recordModel,
   recordThinkingLevel,
   TokenCountSchema,
 } from './shared';
@@ -59,10 +69,6 @@ import type {
   TranscriptEnrichContext,
   TranscriptSubagent,
 } from './types';
-
-const claudeDir = (home: string) => join(home, '.claude');
-const claudeRoot = (home: string) => join(claudeDir(home), 'projects');
-const claudeSettingsPath = (home: string) => join(claudeDir(home), 'settings.json');
 
 const OriginSchema = looseRecord({
   kind: LooseTextSchema,
@@ -83,6 +89,7 @@ const ClaudeEntrySchema = z.object({
   isMeta: LooseFlagSchema,
   isCompactSummary: LooseFlagSchema,
   isApiErrorMessage: LooseFlagSchema,
+  effort: LooseTextSchema,
   thinkingDisplay: LooseTextSchema,
   content: LooseTextSchema,
   error: z.optional(z.unknown()),
@@ -127,60 +134,14 @@ const AgentMetaSchema = looseRecord({
   finished: LooseFlagSchema,
 });
 
-const ProcessSessionSchema = looseRecord({
-  pid: z.optional(z.unknown()),
-  sessionId: LooseTextSchema,
-});
-
-const SET_MODEL_PATTERN = /Set model to\s+([^\n]+)/i;
 const TASK_SUMMARY_TAG = /<summary>([\s\S]*?)<\/summary>/;
 
-const recordClaudeModel = (model: string, timestamp: unknown, state: TranscriptParseState) => {
-  const trimmed = model.trim();
-
-  if (!trimmed || trimmed === '<synthetic>') return;
-
-  recordModel(state, trimmed, timestamp);
-};
-
-// oxlint-disable-next-line visor/comments
-// `/effort` answers in the transcript like `Set effort level to xhigh (saved as your default…)`,
-// `Effort 'max' exceeds the cap for … set to 'xhigh' instead…` or, turned down at its confirmation,
-// `Kept effort level as high`.
-const SET_EFFORT_PATTERN =
-  /^(?:Set effort level to (\w+)|Kept effort level as (\w+)|Effort '\w+' exceeds the cap .*? set to '(\w+)' instead)/;
-
-const parseClaudeEffort = (rawText: string) => {
-  const stdout = LOCAL_STDOUT_TAG.exec(rawText)?.[1];
-
-  const set = stdout ? SET_EFFORT_PATTERN.exec(Bun.stripANSI(stdout).trim()) : null;
-
-  return set ? (set[1] ?? set[2] ?? set[3]) : undefined;
-};
-
-const parseClaudeModelSwitch = (rawText: string): string | undefined => {
-  const stdoutMatch = LOCAL_STDOUT_TAG.exec(rawText);
-
-  if (stdoutMatch?.[1]) {
-    const plain = Bun.stripANSI(stdoutMatch[1]).trim();
-    const setMatch = SET_MODEL_PATTERN.exec(plain);
-
-    if (setMatch?.[1]) {
-      const target = setMatch[1].trim().replace(/\.$/, '');
-      const paren = /\(([^()]+)\)\s*$/.exec(target);
-
-      return (paren?.[1] ?? target).trim() || undefined;
-    }
-  }
-
-  if (COMMAND_NAME_TAG.exec(rawText)?.[1]?.trim().toLowerCase() === '/model') {
-    const arg = COMMAND_ARGS_TAG.exec(rawText)?.[1]?.trim();
-
-    if (arg) return arg;
-  }
-
-  return undefined;
-};
+const decodeXml = (text: string) =>
+  text
+    .replaceAll('&lt;', '<')
+    .replaceAll('&gt;', '>')
+    .replaceAll('&quot;', '"')
+    .replaceAll('&amp;', '&');
 
 const extractClaudeErrorText = (entry: ClaudeEntry, messageContent: unknown): string => {
   const fromBlocks = extractTextBlocks(messageContent);
@@ -308,18 +269,16 @@ const handleClaudeUser = (entry: ClaudeEntry, id: string, state: TranscriptParse
         ? extractTextBlocks(content)
         : '';
 
-  const switchedModel = parseClaudeModelSwitch(rawText);
-
-  if (switchedModel) recordClaudeModel(switchedModel, entry.timestamp, state);
-
-  recordThinkingLevel(state, parseClaudeEffort(rawText), entry.timestamp);
+  recordClaudeSettings(rawText, entry.timestamp, state);
 
   // Claude Code tells the model a background task ended in a user entry of its own, as XML whose
   // summary reads like `Agent "Fix the build" finished`.
   if (entry.origin.kind === 'task-notification') {
     const summary = TASK_SUMMARY_TAG.exec(rawText)?.[1]?.trim();
 
-    if (summary) state.messages.push({ id: `${id}:task`, role: 'system', text: summary });
+    if (summary) {
+      state.messages.push({ id: `${id}:task`, role: 'system', text: decodeXml(summary) });
+    }
 
     return;
   }
@@ -331,6 +290,14 @@ const handleClaudeUser = (entry: ClaudeEntry, id: string, state: TranscriptParse
   }
 
   if (hiddenFromOwner(entry)) return;
+
+  if (rawText.startsWith(INTERRUPTED)) {
+    state.messages.push({ id: `${id}:interrupted`, role: 'system', text: 'Interrupted' });
+
+    return;
+  }
+
+  if (recordClaudeBash(rawText, id, entry.timestamp, state)) return;
 
   if (typeof content === 'string') {
     const value = cleanUserText(content);
@@ -419,6 +386,8 @@ const handleClaudeAssistant = (entry: ClaudeEntry, id: string, state: Transcript
 
   parseAssistantBlocks(content, id, state, 'tool_use', 'input');
   recordClaudeModel(msg.model, entry.timestamp, state);
+
+  if (entry.effort) recordThinkingLevel(state, entry.effort, entry.timestamp);
 };
 
 const handleClaudeSystem = (entry: ClaudeEntry, id: string, state: TranscriptParseState) => {
@@ -428,6 +397,18 @@ const handleClaudeSystem = (entry: ClaudeEntry, id: string, state: TranscriptPar
     if (postTokens > 0) state.contextTokens = postTokens;
 
     state.messages.push({ id: `${id}:compacted`, role: 'system', text: 'Conversation compacted' });
+
+    return;
+  }
+
+  if (entry.subtype === 'local_command') {
+    recordClaudeLocalCommand(entry.content, id, entry.timestamp, state);
+
+    return;
+  }
+
+  if (entry.subtype === 'informational' && entry.content) {
+    state.messages.push({ id: `${id}:note`, role: 'system', text: entry.content });
 
     return;
   }
@@ -462,7 +443,8 @@ const parseClaudeTranscript = (
     else if (entry.type === 'system') handleClaudeSystem(entry, id, state);
   });
 
-  const handedBackAt = queueHandedBackAt(entries);
+  const queue = claudeQueue(entries);
+  const landed = state.messages.filter(({ role, source }) => role === 'user' && source !== 'agent');
 
   // oxlint-disable-next-line visor/comments
   // Tool output also names artifacts the agent only read, like the Design type the artifacts guide
@@ -473,7 +455,13 @@ const parseClaudeTranscript = (
 
   return {
     ...finishParsedTranscript(state, limit),
-    ...(handedBackAt ? { queueHandedBackAt: handedBackAt } : {}),
+    queue: {
+      waiting: queue.waiting,
+      received: [
+        ...queue.received,
+        ...landed.map(({ id, text, images }) => ({ id, text, images: images?.length ?? 0 })),
+      ],
+    },
     ...(resolved.artifacts.length > 0 ? { artifacts: resolved.artifacts } : {}),
   };
 };
@@ -493,20 +481,37 @@ const claudeEffortSettings = (model: string | undefined) => (raw: string) => {
   const key = model?.replace(/\[1m\]$/i, '').replace(/-\d{8}$/, '');
   const byModel = ModelSettingsSchema.safeParse(JSON.parse(raw)).data?.modelSettings;
 
-  const saved =
-    key && byModel && Object.hasOwn(byModel, key) ? byModel[key]?.effortLevel : undefined;
+  if (!byModel) return fields;
 
-  return saved === undefined ? fields : { ...fields, thinkingLevel: saved };
+  const saved = key && Object.hasOwn(byModel, key) ? byModel[key]?.effortLevel : undefined;
+
+  return { ...fields, thinkingLevel: saved };
 };
+
+// oxlint-disable-next-line visor/comments -- what Claude Code leaves out of its log
+// A Claude Code that quits or is killed takes its queue with it, which its log never says.
+const withoutLostQueue = (parsed: ParsedTranscript, startedAt: number): ParsedTranscript =>
+  parsed.queue
+    ? {
+        ...parsed,
+        queue: {
+          ...parsed.queue,
+          waiting: parsed.queue.waiting.filter(({ at }) => at >= startedAt),
+        },
+      }
+    : parsed;
 
 const enrichClaude = async (
   parsed: ParsedTranscript,
-  context: TranscriptEnrichContext,
-): Promise<ParsedTranscript> =>
-  applyLiveSettings(
-    parsed,
-    await readLiveSettings(claudeSettingsPath(context.home), claudeEffortSettings(parsed.model)),
-  );
+  { home, pid }: TranscriptEnrichContext,
+): Promise<ParsedTranscript> => {
+  const [settings, running] = await Promise.all([
+    readLiveSettings(claudeSettingsPath(home), claudeEffortSettings(parsed.model)),
+    pid ? claudeProcess(pid, home) : undefined,
+  ]);
+
+  return applyLiveSettings(withoutLostQueue(parsed, running?.startedAt ?? 0), settings);
+};
 
 const readAgentMeta = metaByModification(async (metaPath: string) => {
   const meta = AgentMetaSchema.parse(JSON.parse(await readFile(metaPath, 'utf8')));
@@ -517,8 +522,6 @@ const readAgentMeta = metaByModification(async (metaPath: string) => {
     finished: meta.finished,
   };
 });
-
-const INTERRUPTED = '[Request interrupted by user';
 
 // Claude Code marks a subagent finished when it ends on its own, but not one the owner stops, whose
 // transcript ends on the interruption instead.
@@ -534,15 +537,13 @@ const endedByInterruption = metaByModification(async (filePath: string) => {
   );
 });
 
-// Claude Code keeps each subagent as `agent-<id>.jsonl`, with what it was asked in `agent-<id>.meta.json`,
-// in a directory named for the session beside the session's own transcript.
-const subagentDirectory = (session: TranscriptCandidate) =>
-  join(dirname(session.filePath), session.id, 'subagents');
-
+// oxlint-disable-next-line visor/comments -- where Claude Code keeps subagents
+// Claude Code keeps each subagent as `agent-<id>.jsonl`, with what it was asked in `agent-<id>.meta.json`.
 const readSubagent = async (
   root: string,
   directory: string,
   metaName: string,
+  processStartedAt: number,
 ): Promise<TranscriptSubagent | undefined> => {
   const id = sanitizeSessionId(metaName.slice('agent-'.length, -'.meta.json'.length));
 
@@ -556,48 +557,44 @@ const readSubagent = async (
   const meta = await readAgentMeta(metaFile.path, metaFile.mtimeMs);
 
   const done = meta.finished || (await endedByInterruption(transcript.path, transcript.mtimeMs));
+  const cutOff = transcript.mtimeMs < processStartedAt;
 
   return {
     id,
     filePath: transcript.path,
     name: meta.type || 'Subagent',
     ...(meta.description ? { description: meta.description } : {}),
-    state: done ? 'done' : 'running',
+    state: done ? 'done' : cutOff ? 'stopped' : 'running',
     ...(transcript.birthtimeMs > 0 ? { createdAt: transcript.birthtimeMs } : {}),
     updatedAt: transcript.mtimeMs,
   };
 };
 
-// Claude Code names the session each running process is in at `sessions/<pid>.json` from launch,
-// before that session writes its transcript.
-const claudeProcessSession = async (pid: number, home: string) => {
-  try {
-    const entry = ProcessSessionSchema.parse(
-      JSON.parse(await readFile(join(claudeDir(home), 'sessions', `${pid}.json`), 'utf8')),
-    );
-
-    return entry.pid === pid ? sanitizeSessionId(entry.sessionId) : undefined;
-  } catch {
-    return undefined;
-  }
-};
-
 const listClaudeSubagents = async (
   session: TranscriptCandidate,
   home: string,
+  pid?: number,
 ): Promise<SubagentListing> => {
-  const directory = subagentDirectory(session);
-  const names = await readdir(directory).catch((): string[] => []);
+  const directory = join(claudeSessionDirectory(session), 'subagents');
+  const startedAt = (pid ? await claudeProcess(pid, home) : undefined)?.startedAt ?? 0;
+
+  const [names, { workflows, watchPaths }] = await Promise.all([
+    readdir(directory).catch((): string[] => []),
+    listClaudeWorkflows(session, startedAt),
+  ]);
 
   const agents = await Promise.all(
     names
       .filter((name) => name.startsWith('agent-') && name.endsWith('.meta.json'))
-      .map((name) => readSubagent(claudeRoot(home), directory, name).catch(() => undefined)),
+      .map((name) =>
+        readSubagent(claudeRoot(home), directory, name, startedAt).catch(() => undefined),
+      ),
   );
 
   return {
     agents: agents.filter((agent): agent is TranscriptSubagent => agent !== undefined),
-    watchPaths: [directory],
+    workflows,
+    watchPaths: [directory, ...watchPaths],
   };
 };
 
@@ -609,6 +606,7 @@ export const claudeAdapter: FileTranscriptAdapter = {
   extraWatchPaths: (_sessionId, home) => [claudeSettingsPath(home)],
   enrich: enrichClaude,
   screenQuestion: claudeScreenQuestion,
+  screenApproval: claudeScreenApproval,
   screenReplies: claudeScreenReplies,
   screenDraft: claudeScreenDraft,
   commandConfirmation: { command: /^\/effort\s+\S+$/, shown: claudeEffortConfirmShown },
@@ -616,5 +614,5 @@ export const claudeAdapter: FileTranscriptAdapter = {
   // Ctrl+X Ctrl+S is chat:sendNow in any terminal; its Ctrl+Enter binding needs extended keys.
   sendNow: { keys: ['\u0018', '\u0013'], onePerPress: true },
   subagents: listClaudeSubagents,
-  processSession: claudeProcessSession,
+  processSession: async (pid, home) => (await claudeProcess(pid, home))?.sessionId,
 };

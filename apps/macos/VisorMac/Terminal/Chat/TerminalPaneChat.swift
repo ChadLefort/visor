@@ -90,7 +90,8 @@ struct TerminalPaneChat: View {
         // A subagent's transcript is only read; the session's draft waits for it.
         if let snapshot = model.snapshot, snapshot.status == .blocked {
           TerminalChatBlockedBar(
-            tool: snapshot.tools.last, answer: actions.answerBlocked, onOpenTerminal: { terminal.showTerminal() }
+            approval: snapshot.approval, tool: snapshot.tools.last, answer: actions.answerBlocked,
+            onOpenTerminal: { terminal.showTerminal() }
           )
           .id(snapshot.promptId)
           .transition(.opacity)

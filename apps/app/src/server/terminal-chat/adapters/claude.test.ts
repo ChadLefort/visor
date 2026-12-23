@@ -362,7 +362,7 @@ describe('claudeAdapter.parse', () => {
       expect(
         (await claudeAdapter.enrich?.({ ...opus, model: 'claude-sonnet-5-5' }, context))
           ?.thinkingLevel,
-      ).toBe('xhigh');
+      ).toBeUndefined();
       expect(
         (
           await claudeAdapter.enrich?.(
@@ -770,7 +770,17 @@ describe('Claude Code subagents', () => {
         { id: 'a2', name: 'general-purpose', description: 'Fix the bug', state: 'running' },
         { id: 'a3', name: 'Reviewer', description: 'Review the fix', state: 'done' },
       ]);
-      expect(listing?.watchPaths).toEqual([join(await realpath(project), 'sess-1', 'subagents')]);
+      expect(listing?.watchPaths).toContain(join(await realpath(project), 'sess-1', 'subagents'));
+
+      await mkdir(join(home, '.claude', 'sessions'));
+      await writeFile(
+        join(home, '.claude', 'sessions', '4242.json'),
+        JSON.stringify({ pid: 4242, sessionId: 'sess-1', startedAt: Date.now() + 60_000 }),
+      );
+
+      const resumed = session && (await claudeAdapter.subagents?.(session, home, 4242));
+
+      expect(resumed?.agents.find(({ id }) => id === 'a2')?.state).toBe('stopped');
     } finally {
       await rm(home, { recursive: true, force: true });
     }
@@ -971,4 +981,77 @@ test('detects claude.ai artifact links the reply shares from non-error tool resu
   expect(parsed.messages.find((message) => message.id === 'u3:res:2')?.artifacts).toBeUndefined();
   expect(parsed.messages.find((message) => message.id === 'u3:res:3')?.artifacts).toBeUndefined();
   expect(parsed.messages.find((message) => message.id === 'u3:res:4')?.artifacts).toBeUndefined();
+});
+
+test('shows what the owner ran, and what Claude Code answered itself, as they read on its screen', () => {
+  const user = (uuid: string, content: string) => ({
+    uuid,
+    type: 'user',
+    timestamp: '2026-12-22T08:00:00.000Z',
+    message: { role: 'user', content },
+  });
+
+  const system = (uuid: string, subtype: string, content: string) => ({
+    uuid,
+    type: 'system',
+    subtype,
+    content,
+    level: 'info',
+  });
+
+  const { messages } = claudeAdapter.parse(
+    jsonl(
+      user('u1', '<bash-input>git status</bash-input>'),
+      user('u2', '<bash-stdout>\u001b[32mclean\u001b[0m</bash-stdout><bash-stderr></bash-stderr>'),
+      system(
+        'u3',
+        'local_command',
+        '<command-name>/context</command-name><command-message>context</command-message><command-args></command-args>',
+      ),
+      system(
+        'u4',
+        'local_command',
+        '<local-command-stdout>Tokens\n12k of 200k</local-command-stdout>',
+      ),
+      system('u5', 'informational', 'Unknown command: /nope'),
+      user('u6', '[Request interrupted by user for tool use]'),
+      {
+        ...user(
+          'u7',
+          '<task-notification><summary>Agent &quot;Review&quot; ran a &amp;&amp; b</summary></task-notification>',
+        ),
+        origin: { kind: 'task-notification' },
+      },
+    ),
+    60,
+  );
+
+  expect(messages.map(({ role, text, shell }) => [role, text, shell?.output])).toEqual([
+    ['user', 'git status', 'clean'],
+    ['user', '/context', 'Tokens\n12k of 200k'],
+    ['system', 'Unknown command: /nope', undefined],
+    ['system', 'Interrupted', undefined],
+    ['system', 'Agent "Review" ran a && b', undefined],
+  ]);
+});
+
+test('reads the effort each reply ran at, and one set since', () => {
+  const replied = {
+    uuid: 'a1',
+    type: 'assistant',
+    effort: 'medium',
+    timestamp: '2026-12-22T08:00:00.000Z',
+    message: { role: 'assistant', content: [{ type: 'text', text: 'Done.' }] },
+  };
+
+  const set = {
+    uuid: 's1',
+    type: 'system',
+    subtype: 'local_command',
+    timestamp: '2026-12-22T08:01:00.000Z',
+    content: '<local-command-stdout>Set effort level to high</local-command-stdout>',
+  };
+
+  expect(claudeAdapter.parse(jsonl(replied), 60).thinkingLevel).toBe('medium');
+  expect(claudeAdapter.parse(jsonl(replied, set), 60).thinkingLevel).toBe('high');
 });

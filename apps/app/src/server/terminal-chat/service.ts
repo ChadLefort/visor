@@ -14,6 +14,7 @@ import {
 } from '@visor/shared/terminal/terminal-chat';
 import type {
   TerminalChatAgent,
+  TerminalChatApproval,
   TerminalChatHarness,
   TerminalChatKeyStep,
   TerminalChatModel,
@@ -22,6 +23,7 @@ import type {
   TerminalChatSession,
   TerminalChatSnapshot,
   TerminalChatState,
+  TerminalChatWorkflow,
 } from '@visor/shared/terminal/terminal-chat';
 
 import { homeDirectory } from '~/server/runtime/home';
@@ -37,6 +39,7 @@ import { piAdapter } from './adapters/pi';
 import type {
   FileTranscriptAdapter,
   ParsedTranscript,
+  ScreenApproval,
   TranscriptAdapter,
   TranscriptCandidate,
   TranscriptReader,
@@ -48,7 +51,8 @@ import { createSessionMatcher } from './match';
 import type { OpenFilesReader, ScreenTextReader } from './match';
 import { createTerminalModelCatalog } from './models';
 import type { TerminalModelCatalog, TerminalModelCatalogOptions } from './models';
-import { readPromptId } from './prompt';
+import { readPrompt } from './prompt';
+import type { BlockedPrompt } from './prompt';
 import { createQueuedPrompts } from './queued';
 import type { QueuedPrompts } from './queued';
 import { assertSafeTranscriptFile, DEFAULT_MAX_BYTES, readBoundedTail, readRange } from './safe-fs';
@@ -184,6 +188,8 @@ type SnapshotFields = {
   sessionId: string | null;
   agentId: string | null;
   agents: TerminalChatAgent[];
+  workflows?: TerminalChatWorkflow[];
+  approval?: TerminalChatApproval;
   parsed: ParsedTranscript;
   queued: TerminalChatQueued[];
   canSend?: boolean;
@@ -233,12 +239,14 @@ const buildSnapshot = (fields: SnapshotFields, revision: number): TerminalChatSn
     sessionId: fields.sessionId,
     agentId: fields.agentId,
     agents: fields.agents,
+    ...(fields.workflows?.length ? { workflows: fields.workflows } : {}),
     ...(fields.parsed.model ? { model: fields.parsed.model } : {}),
     ...(fields.availableModels.length > 0 ? { availableModels: fields.availableModels } : {}),
     ...(fields.context ? { context: fields.context } : {}),
     ...(fields.providerUsage ? { providerUsage: fields.providerUsage } : {}),
     ...(fields.parsed.thinkingLevel ? { thinkingLevel: fields.parsed.thinkingLevel } : {}),
     ...(fields.parsed.question ? { question: fields.parsed.question } : {}),
+    ...(fields.approval ? { approval: fields.approval } : {}),
     messages: fields.parsed.messages,
     ...(fields.parsed.artifacts?.length ? { artifacts: fields.parsed.artifacts } : {}),
     queued: fields.queued,
@@ -314,27 +322,30 @@ const createEmitter = (
 };
 
 const blockedPrompt = async (
-  state: PaneRefreshState,
+  { getStatus, context: { target, adapter } }: PaneRefreshState,
   parsed: Pick<ParsedTranscript, 'question' | 'tools'>,
+) =>
+  getStatus() === 'blocked'
+    ? readPrompt(target.paneKey, parsed, adapter, () => target.readScreen?.())
+    : undefined;
+
+const shownApproval = ({ name, detail }: ScreenApproval): TerminalChatApproval => ({
+  title: name.endsWith('?') ? name : `${name} needs approval`,
+  ...(detail ? { detail } : {}),
+});
+
+const promptFields = (
+  state: PaneRefreshState,
+  { queue: _queue, ...parsed }: ParsedTranscript,
+  prompt: BlockedPrompt | undefined,
 ) => {
-  if (state.getStatus() !== 'blocked') return {};
+  if (state.context.adapter.screenApproval) state.followScreen();
 
-  const { target, adapter } = state.context;
-  let screen: Promise<string | undefined> | undefined;
-
-  const readScreen = () =>
-    (screen ??= Promise.resolve()
-      .then(() => target.readScreen?.())
-      .catch(() => undefined));
-
-  const { promptId } = await readPromptId(target.paneKey, parsed, readScreen);
-
-  const question =
-    adapter.screenQuestion && !parsed.question
-      ? adapter.screenQuestion((await readScreen()) ?? '')
-      : undefined;
-
-  return { promptId, question };
+  return {
+    promptId: prompt?.promptId,
+    parsed: prompt?.question ? { ...parsed, question: prompt.question } : parsed,
+    ...(prompt?.approval ? { approval: shownApproval(prompt.approval) } : {}),
+  };
 };
 
 const letters = (text: string) => text.toLowerCase().replaceAll(/[^\p{L}\p{N}]/gu, '');
@@ -369,16 +380,6 @@ const withScreenReplies = <T extends ParsedTranscript>(
   return { ...parsed, messages: [...parsed.messages, ...unwritten.map(screenMessage)] };
 };
 
-const withScreenQuestion = <T extends ParsedTranscript>(
-  state: PaneRefreshState,
-  parsed: T,
-  question: ParsedTranscript['question'],
-): T => {
-  state.followScreen(Boolean(question));
-
-  return question ? { ...parsed, question } : parsed;
-};
-
 type PaneRefreshState = {
   context: FollowerContext;
   limit: number;
@@ -388,8 +389,9 @@ type PaneRefreshState = {
   getStatus: () => RexStatus | undefined;
   rebindWatcher: (dir: string, filePath?: string, extraPaths?: readonly string[]) => void;
   scheduleRefresh: () => void;
-  /** Keeps reading a blocked pane's screen once it shows a question: nothing else says when it moves on. */
-  followScreen: (asked: boolean) => void;
+  // oxlint-disable-next-line visor/comments -- what Rex reports
+  /** Rex says a pane is blocked, but not when it moves on to its next prompt. */
+  followScreen: () => void;
   screenReplies: () => readonly string[];
 };
 
@@ -435,10 +437,16 @@ const emitWaitingSnapshot = async (
 ) => {
   const { context, limit, tail, emitter, isClosed, getStatus, rebindWatcher } = state;
   const extraPaths = context.adapter.extraWatchPaths?.(null, currentHome) ?? [];
-  const base = emptyTranscript();
+  const base = context.adapter.parse?.('', limit) ?? emptyTranscript();
 
   const enriched = context.adapter.enrich
-    ? await context.adapter.enrich(base, { sessionId: null, raw: '', home: currentHome, limit })
+    ? await context.adapter.enrich(base, {
+        sessionId: null,
+        raw: '',
+        home: currentHome,
+        limit,
+        pid: context.target.pid,
+      })
     : base;
 
   if (isClosed()) return;
@@ -459,12 +467,11 @@ const emitWaitingSnapshot = async (
   emitter.emit({
     harness: context.harness,
     status: getStatus(),
-    promptId: prompt.promptId,
+    ...promptFields(state, model ? { ...enriched, model } : enriched, prompt),
     sessionId: null,
     agentId: null,
     agents: [],
-    parsed: withScreenQuestion(state, model ? { ...enriched, model } : enriched, prompt.question),
-    queued: context.queued.observe(context.target.paneKey, null, []),
+    queued: context.queued.observe(context.target.paneKey, null, [], enriched.queue),
     canSend: context.queued.canSendNow(context.target.paneKey),
     availableModels,
     providerUsage,
@@ -510,6 +517,7 @@ const readTranscript = async (
         raw,
         home: currentHome,
         limit,
+        pid: context.target.pid,
       })
     : base;
 };
@@ -546,6 +554,7 @@ const loadSelected = async (
     selected,
     currentHome,
     context.target.agentId,
+    context.target.pid,
   );
 
   const { transcript, agent } = shown;
@@ -587,7 +596,9 @@ const noteQueued = (
   session: string,
   { agent, enriched, messages, elsewhere }: LoadedTranscript,
 ) => {
-  if (!agent) queued.observe(paneKey, session, messages, enriched.queueHandedBackAt);
+  const waiting = agent ? [] : queued.observe(paneKey, session, messages, enriched.queue);
+
+  if (enriched.queue) return waiting;
 
   return queued.observeAgents(paneKey, session, agent ? [...messages, ...elsewhere] : elsewhere);
 };
@@ -624,17 +635,15 @@ const emitSelectedSnapshot = async (
   emitter.emit({
     harness: context.harness,
     status: agent ? agentStatus(agent.state) : getStatus(),
-    promptId: prompt?.promptId,
+    ...promptFields(
+      state,
+      agent ? { ...parsed, question: undefined } : withScreenReplies(parsed, state.screenReplies()),
+      prompt,
+    ),
     sessionId: selected.id,
     agentId: agent?.id ?? null,
     agents: shown.agents,
-    parsed: agent
-      ? { ...parsed, question: undefined }
-      : withScreenQuestion(
-          state,
-          withScreenReplies(parsed, state.screenReplies()),
-          prompt?.question,
-        ),
+    workflows: shown.workflows,
     queued: noteQueued(context, selected.id, loaded),
     canSend: context.queued.canSendNow(context.target.paneKey),
     availableModels,
@@ -762,7 +771,6 @@ const startPaneFollower = (context: FollowerContext) => {
   let watchedTarget = '';
   let activeWatcher: ReturnType<typeof watchTranscript> | undefined;
   let reread: ReturnType<typeof setTimeout> | undefined;
-  let screenAsked = false;
 
   const rebindWatcher = (dir: string, filePath?: string, extraPaths: readonly string[] = []) => {
     const key = [dir, filePath ?? '', ...extraPaths].join('\0');
@@ -793,10 +801,8 @@ const startPaneFollower = (context: FollowerContext) => {
         rebindWatcher,
         scheduleRefresh: () => void refresh(),
         screenReplies: screenReplies.current,
-        followScreen: (asked) => {
-          screenAsked = (screenAsked || asked) && status === 'blocked';
-
-          if (!screenAsked) return;
+        followScreen: () => {
+          if (status !== 'blocked') return;
 
           clearTimeout(reread);
           reread = setTimeout(() => {
@@ -860,6 +866,8 @@ export type TerminalChatPeek = {
   tools: ParsedTranscript['tools'];
 };
 
+export type TerminalChatPrompt = TerminalChatPeek & BlockedPrompt;
+
 const readPeekTranscript = async (
   adapter: TranscriptAdapter,
   root: string,
@@ -917,6 +925,7 @@ const peekTranscript = async (
         raw: read.raw,
         home: currentHome,
         limit: PEEK_LIMIT,
+        pid: target.pid,
       })
     : read.parsed;
 
@@ -978,34 +987,45 @@ const sendQueuedNow = async (queued: QueuedPrompts, target: SendNowTarget, pause
   await queued.sendNow(target.paneKey, press, sendNow.onePerPress);
 };
 
-const draftOf = async ({ program, readScreen }: TypingTarget) => {
+const inputOf = async ({ program, readScreen }: TypingTarget) => {
   const harness = program ? chatHarnessForProgram(await program()) : null;
-  const screenDraft = harness ? ADAPTERS[harness].screenDraft : undefined;
+  const adapter = harness ? ADAPTERS[harness] : undefined;
+  const screenDraft = adapter?.screenDraft;
 
-  return screenDraft && readScreen
-    ? async () => {
-        const screen = await readScreen();
+  if (!screenDraft || !readScreen) return {};
 
-        return screen === undefined ? undefined : screenDraft(screen);
-      }
-    : undefined;
+  const read = async <T>(from: (screen: string) => T) => {
+    const screen = await readScreen();
+
+    return screen === undefined ? undefined : from(screen);
+  };
+
+  return {
+    draft: () => read(screenDraft),
+    asking: async () =>
+      Boolean(
+        await read(
+          (screen) => adapter.screenQuestion?.(screen) ?? adapter.screenApproval?.(screen),
+        ),
+      ),
+  };
 };
 
 const typeIntoPane =
   (queued: QueuedPrompts, pause: Pause) =>
   (target: TypingTarget, steps: readonly TerminalChatKeyStep[], message?: TerminalChatSent) =>
     serialize(`terminal-chat-typing:${target.paneKey}`, async () => {
-      const withdraw = message && queued.queue(target.paneKey, message);
+      const sending = message && queued.queue(target.paneKey, message);
 
       try {
-        await typeSteps(
-          { write: target.write, draft: message ? await draftOf(target) : undefined, pause },
-          steps,
-        );
+        const input = message ? await inputOf(target) : {};
+
+        await typeSteps({ write: target.write, ...input, pause }, steps);
+        sending?.typed();
 
         if (!message) await confirmCommand(target, steps, pause);
       } catch (error) {
-        withdraw?.();
+        sending?.withdraw();
 
         throw error;
       }
@@ -1063,11 +1083,23 @@ export const createTerminalChatService = ({
 
   const peekPane = (target: PeekPaneTarget) => peekTranscript(matcher, home(), target);
 
+  const peekPrompt = async (
+    target: PeekPaneTarget & { readScreen: ScreenTextReader },
+  ): Promise<TerminalChatPrompt | undefined> => {
+    const peek = await peekPane(target);
+
+    if (!peek) return undefined;
+
+    const adapter = ADAPTERS[peek.harness];
+
+    return { ...peek, ...(await readPrompt(target.paneKey, peek, adapter, target.readScreen)) };
+  };
+
   const typeMessage = typeIntoPane(queued, pause);
 
   const sendNow = (target: SendNowTarget) => sendQueuedNow(queued, target, pause);
 
-  return { followPane, peekPane, typeMessage, sendNow };
+  return { followPane, peekPane, peekPrompt, typeMessage, sendNow };
 };
 
 export type TerminalChatService = ReturnType<typeof createTerminalChatService>;

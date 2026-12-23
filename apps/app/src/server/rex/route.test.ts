@@ -233,15 +233,19 @@ test('responds to a blocked pane and refuses stale or invalid responses', async 
   await using rex = await rexFixture();
   const app = routes(rex.socket);
 
+  rex.runs(rex.beside, { cwd: '/work/visor', name: 'codex', argv0: 'codex' });
+
   const bridge = createRexBridge(rex.socket);
 
-  const { promptId } = await readRexPrompt(
+  const prompt = await readRexPrompt(
     bridge,
     createTerminalChatService(),
     rex.session,
     rex.beside,
     await bridge.paneInfo(rex.session, rex.beside),
   );
+
+  const promptId = prompt?.promptId;
 
   const respond = (block: string, body: object) =>
     app.request(`/api/rex/blocks/${rex.session}/${block}/respond`, {

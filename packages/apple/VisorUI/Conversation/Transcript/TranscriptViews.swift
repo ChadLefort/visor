@@ -580,6 +580,8 @@ struct ShellMessage: View {
       HStack(spacing: 8) {
         if shell.running {
           LoadingRing(size: .mini)
+        } else if shell.status == "done", shell.exitCode == nil {
+          Image(systemName: "apple.terminal").foregroundStyle(Palette.dim)
         } else {
           Image(systemName: shell.exitCode == 0 ? "checkmark" : "xmark")
             .foregroundStyle(shell.exitCode == 0 ? Palette.green : Palette.red)

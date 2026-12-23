@@ -44,6 +44,7 @@ export const TerminalChatQueuedSchema = z.extend(TerminalChatSentSchema, {
   // oxlint-disable-next-line visor/comments -- what Claude Code does with its queue on Esc
   /** The agent put it back in its input box, so it goes with the next message sent. */
   handedBack: z.optional(z.literal(true)),
+  sending: z.optional(z.literal(true)),
 });
 
 export type TerminalChatQueued = z.infer<typeof TerminalChatQueuedSchema>;
@@ -413,7 +414,7 @@ export const TerminalChatStateSchema = z.enum(['ready', 'waiting', 'unsupported'
 
 export type TerminalChatState = z.infer<typeof TerminalChatStateSchema>;
 
-export const TerminalChatAgentStateSchema = z.enum(['running', 'done']);
+export const TerminalChatAgentStateSchema = z.enum(['running', 'done', 'failed', 'stopped']);
 
 export type TerminalChatAgentState = z.infer<typeof TerminalChatAgentStateSchema>;
 
@@ -425,6 +426,23 @@ export const TerminalChatAgentSchema = z.strictObject({
 });
 
 export type TerminalChatAgent = z.infer<typeof TerminalChatAgentSchema>;
+
+export const TerminalChatWorkflowSchema = z.strictObject({
+  id: z.string(),
+  name: z.string(),
+  state: TerminalChatAgentStateSchema,
+  progress: z.string(),
+  agents: z.array(TerminalChatAgentSchema),
+});
+
+export type TerminalChatWorkflow = z.infer<typeof TerminalChatWorkflowSchema>;
+
+export const TerminalChatApprovalSchema = z.strictObject({
+  title: z.string(),
+  detail: z.optional(z.string()),
+});
+
+export type TerminalChatApproval = z.infer<typeof TerminalChatApprovalSchema>;
 
 export const TerminalChatSnapshotSchema = z.strictObject({
   harness: z.nullable(ChatHarnessSchema),
@@ -441,12 +459,14 @@ export const TerminalChatSnapshotSchema = z.strictObject({
   sessionId: z.nullable(z.string()),
   agentId: z.nullable(z.string()),
   agents: z.array(TerminalChatAgentSchema),
+  workflows: z.optional(z.array(TerminalChatWorkflowSchema)),
   model: z.optional(z.string()),
   availableModels: z.optional(z.array(TerminalChatModelSchema)),
   context: z.optional(ContextSnapshotSchema),
   providerUsage: z.optional(z.catch(z.optional(ProviderUsageSnapshotSchema), undefined)),
   thinkingLevel: z.optional(ThinkingLevelSchema),
   question: z.optional(TerminalChatQuestionSchema),
+  approval: z.optional(TerminalChatApprovalSchema),
   messages: z.array(MessageSchema),
   artifacts: z.optional(z.array(ClaudeArtifactSchema)),
   queued: z.array(TerminalChatQueuedSchema),

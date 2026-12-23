@@ -2,9 +2,15 @@ import type { RexStatus } from '@visor/shared/rex/rex';
 import type {
   TerminalChatAgent,
   TerminalChatAgentState,
+  TerminalChatWorkflow,
 } from '@visor/shared/terminal/terminal-chat';
 
-import type { TranscriptAdapter, TranscriptCandidate, TranscriptSubagent } from './adapters/types';
+import type {
+  TranscriptAdapter,
+  TranscriptCandidate,
+  TranscriptSubagent,
+  TranscriptWorkflow,
+} from './adapters/types';
 
 const startedAt = (agent: TranscriptSubagent) => agent.createdAt ?? agent.updatedAt;
 
@@ -21,19 +27,49 @@ const toChatAgent = ({ id, name, description, state }: TranscriptSubagent): Term
   state,
 });
 
+const STATE_NAMES: Record<TerminalChatAgentState, string> = {
+  running: 'Running',
+  done: 'Done',
+  failed: 'Failed',
+  stopped: 'Stopped',
+};
+
+const progressOf = ({ state, agents }: TranscriptWorkflow) => {
+  const ended = agents.filter((agent) => agent.state !== 'running').length;
+
+  const count =
+    state === 'running'
+      ? `${ended} of ${agents.length} finished`
+      : `${agents.length} ${agents.length === 1 ? 'agent' : 'agents'}`;
+
+  return `${STATE_NAMES[state]} · ${count}`;
+};
+
+const toChatWorkflow = (run: TranscriptWorkflow): TerminalChatWorkflow => ({
+  id: run.id,
+  name: run.name,
+  state: run.state,
+  progress: progressOf(run),
+  agents: run.agents.map(toChatAgent),
+});
+
 export const shownTranscript = async (
   adapter: TranscriptAdapter,
   session: TranscriptCandidate,
   home: string,
   agentId: string | undefined,
+  pid: number | undefined,
 ) => {
-  const listing = (await adapter.subagents?.(session, home)) ?? { agents: [], watchPaths: [] };
-  const agent = agentId ? listing.agents.find(({ id }) => id === agentId) : undefined;
+  const listing = (await adapter.subagents?.(session, home, pid)) ?? { agents: [], watchPaths: [] };
+  const workflows = listing.workflows ?? [];
+  const everyAgent = [...listing.agents, ...workflows.flatMap(({ agents }) => agents)];
+  const agent = agentId ? everyAgent.find(({ id }) => id === agentId) : undefined;
 
   return {
     transcript: agent ?? session,
     agent,
     agents: listing.agents.toSorted(runningFirst).map(toChatAgent),
+    workflows: workflows.map(toChatWorkflow),
     subagents: listing.agents,
     watchPaths: listing.watchPaths,
   };

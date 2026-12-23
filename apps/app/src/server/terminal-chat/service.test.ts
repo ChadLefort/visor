@@ -15,14 +15,30 @@ import { createTerminalChatService } from './service';
 
 const ENTER: TerminalChatKeyStep = { kind: 'key', key: 'enter' };
 
+const RULE = '─'.repeat(40);
+
 const menu = (question: string, options: readonly string[]) =>
   [
-    `│ ${question}`,
+    RULE,
+    '  Ask · Choice',
     '',
-    ...options.map((label, index) => `${index ? ' ' : '❯'} ${index + 1}. ${label}`),
-    `  ${options.length + 1}. Type something.`,
-    `  ${options.length + 2}. Chat about this`,
-    'Enter to select · Tab/Arrow keys to navigate · Esc to cancel',
+    `  ${question}`,
+    ...options.map((label, index) => `  ${index ? ' ' : '❯'} ${index + 1}. ${label}`),
+    `    ${options.length + 1}. Type something else`,
+    '',
+    '  ↑/↓ to navigate · enter to select · esc to cancel',
+  ].join('\n');
+
+const approval = (command: string) =>
+  [
+    RULE,
+    ' Bash command',
+    ` ${command}`,
+    '',
+    ' ❯ 1. Yes',
+    '   2. No',
+    '',
+    ' enter to confirm · esc to cancel',
   ].join('\n');
 
 test('a screen read still running when the pane stops working leaves no screen reply behind', async () => {
@@ -114,13 +130,52 @@ test("shows a Claude Code question only its screen holds, and follows it as it's
     await eventually(() => asked() === 'Lower the threshold?');
 
     // Mid-answer, a short pane scrolls the menu's top away and nothing on it reads as a question.
-    screen = '↑ 2. Keep\n  3. Type something.\n❯ 4. Chat about this';
+    screen = '    2. Keep\n  ❯ 3. Type something else\n\n  ↑/↓ to navigate · esc to cancel';
 
     await eventually(() => asked() === undefined);
 
     screen = menu('Which agents?', ['Claude Code', 'Pi']);
 
     await eventually(() => asked() === 'Which agents?');
+  } finally {
+    stop();
+    rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test("shows each command Claude Code's screen asks to approve as its own prompt", async () => {
+  const home = mkdtempSync(join(tmpdir(), 'visor-chat-'));
+  let screen = approval('touch a1');
+
+  const service = createTerminalChatService({
+    home: () => home,
+    openFiles: async () => [],
+    debounceMs: 5,
+    pollMs: 20,
+  });
+
+  const snapshots: TerminalChatSnapshot[] = [];
+  const shown = () => snapshots.at(-1);
+
+  const stop = service.followPane(
+    {
+      paneKey: 'rex:session:block',
+      program: 'claude',
+      status: () => 'blocked',
+      readScreen: () => screen,
+    },
+    (snapshot) => snapshots.push(snapshot),
+  );
+
+  try {
+    await eventually(() => shown()?.approval?.detail === 'touch a1');
+    expect(shown()?.approval?.title).toBe('Bash command needs approval');
+
+    const first = shown()?.promptId;
+
+    screen = approval('touch b1');
+    await eventually(() => shown()?.approval?.detail === 'touch b1');
+    expect(shown()?.promptId).not.toBe(first);
   } finally {
     stop();
     rmSync(home, { recursive: true, force: true });
@@ -186,6 +241,15 @@ const follow = (home: string, program: string, status: RexStatus = 'working') =>
   return { service, snapshots, stop, queued, send };
 };
 
+const claudeLog = (operation: string, content: string, fields: object = {}) =>
+  line({
+    type: 'queue-operation',
+    operation,
+    content,
+    timestamp: '2026-12-22T08:52:21.161Z',
+    ...fields,
+  });
+
 const claudeDirectory = (home: string) => join(home, '.claude', 'projects', encodePathSegment(cwd));
 
 const harnesses = [
@@ -198,7 +262,9 @@ const harnesses = [
       cwd,
       message: { role: 'user', content: 'Check the build' },
     }),
+    queues: (text: string) => claudeLog('enqueue', text),
     takes: (text: string) =>
+      claudeLog('remove', text, { reason: 'absorbed_mid_turn', commandUuid: 'm1' }) +
       line({
         uuid: 'a1',
         type: 'attachment',
@@ -217,6 +283,7 @@ const harnesses = [
         parentId: null,
         message: { role: 'user', content: [{ type: 'text', text: 'Check the build' }] },
       }),
+    queues: () => '',
     takes: (text: string) =>
       line({
         type: 'message',
@@ -229,7 +296,7 @@ const harnesses = [
 
 test.each(harnesses)(
   'shows a message sent from the $program chat as queued until the agent takes it',
-  async ({ program, folder: directory, started, takes }) => {
+  async ({ program, folder: directory, started, queues, takes }) => {
     const home = mkdtempSync(join(tmpdir(), 'visor-chat-'));
     const transcript = join(directory(home), 'fcb5e606-2fe1-4736-85c9-ba8293f00fa1.jsonl');
 
@@ -243,6 +310,10 @@ test.each(harnesses)(
       await send('Also deploy afterwards');
       await send('And tell me when');
       await eventually(() => queued()?.join('|') === 'Also deploy afterwards|And tell me when');
+
+      appendFileSync(transcript, queues('Also deploy afterwards') + queues('And tell me when'));
+      await eventually(() => snapshots.at(-1)?.queued.every(({ sending }) => !sending));
+      expect(queued()).toEqual(['Also deploy afterwards', 'And tell me when']);
 
       appendFileSync(transcript, takes('And tell me when'));
 
@@ -287,6 +358,7 @@ const sendNowHarnesses = [
     file: 'rollout-2026-11-26-a.jsonl',
     started:
       line({ type: 'session_meta', payload: { id: 'cx-1', cwd } }) + codexSaid('Check the build'),
+    queues: () => '',
     takes: codexSaid,
     keys: ['\u001b'],
   },
@@ -304,6 +376,7 @@ const sendNowHarnesses = [
       ),
     file: 'transcript.jsonl',
     started: antigravitySaid('Check the build'),
+    queues: () => '',
     takes: antigravitySaid,
     keys: ['\u001bm'],
   },
@@ -311,7 +384,7 @@ const sendNowHarnesses = [
 
 test.each(sendNowHarnesses)(
   "sends what is queued now with $program's own keys, and only while something waits",
-  async ({ program, folder, file, started, takes, keys }) => {
+  async ({ program, folder, file, started, queues, takes, keys }) => {
     const home = mkdtempSync(join(tmpdir(), 'visor-chat-'));
     const transcript = join(folder(home), file);
     const written: string[] = [];
@@ -334,8 +407,12 @@ test.each(sendNowHarnesses)(
       expect(written).toEqual([]);
 
       await send('Also deploy afterwards');
-      await eventually(() => queued()?.join('|') === 'Also deploy afterwards');
-      expect(snapshots.at(-1)?.canSendNow).toBe(keys.length > 0 ? true : undefined);
+      appendFileSync(transcript, queues('Also deploy afterwards'));
+      await eventually(
+        () =>
+          queued()?.join('|') === 'Also deploy afterwards' &&
+          snapshots.at(-1)?.canSendNow === (keys.length > 0 ? true : undefined),
+      );
 
       await sendNow();
       await sendNow();
@@ -361,14 +438,12 @@ test("offers no send now while the agent isn't working, where Esc would answer i
   mkdirSync(claudeDirectory(home), { recursive: true });
   writeFileSync(
     join(claudeDirectory(home), 'fcb5e606-2fe1-4736-85c9-ba8293f00fa1.jsonl'),
-    harnesses[0]?.started ?? '',
+    `${harnesses[0]?.started}${claudeLog('enqueue', 'Also deploy afterwards')}`,
   );
 
-  const { snapshots, stop, queued, send } = follow(home, 'claude', 'blocked');
+  const { snapshots, stop, queued } = follow(home, 'claude', 'blocked');
 
   try {
-    await eventually(() => snapshots.at(-1)?.state === 'ready');
-    await send('Also deploy afterwards');
     await eventually(() => queued()?.join('|') === 'Also deploy afterwards');
     expect(snapshots.at(-1)?.status).toBe('blocked');
     expect(snapshots.at(-1)?.canSendNow).toBeUndefined();
@@ -380,7 +455,7 @@ test("offers no send now while the agent isn't working, where Esc would answer i
 
 test("clears a queued message when Claude Code's input box never takes it", async () => {
   const home = mkdtempSync(join(tmpdir(), 'visor-chat-'));
-  const rule = '─'.repeat(40);
+  let box = '';
 
   mkdirSync(claudeDirectory(home), { recursive: true });
 
@@ -400,9 +475,11 @@ test("clears a queued message when Claude Code's input box never takes it", asyn
       service.typeMessage(
         {
           paneKey: 'rex:session:block',
-          write: () => {},
+          write: (data) => {
+            if (data !== '\r') box = 'Ship it';
+          },
           program: async () => 'claude',
-          readScreen: () => [rule, '❯ Ship it', rule, ''].join('\n'),
+          readScreen: () => [RULE, `❯ ${box}`, RULE, ''].join('\n'),
         },
         [{ kind: 'paste', text: 'Ship it' }, ENTER],
         { text: 'Ship it', images: 0 },
@@ -445,49 +522,50 @@ test("keeps the first message to a new session queued until that session's trans
   }
 });
 
-test('clears a message a working subagent took, which the main transcript never shows', async () => {
+test('shows nothing queued when the chat reopens after Claude Code took it and moved on', async () => {
   const home = mkdtempSync(join(tmpdir(), 'visor-chat-'));
-  const session = 'fcb5e606-2fe1-4736-85c9-ba8293f00fa1';
-  const agents = join(claudeDirectory(home), session, 'subagents');
-  const agent = join(agents, 'agent-a1.jsonl');
+  const transcript = join(claudeDirectory(home), 'fcb5e606-2fe1-4736-85c9-ba8293f00fa1.jsonl');
+  const replies = Array.from({ length: 300 }, (_, index) => ({ uuid: `r${index}`, index }));
 
-  const sidechain = (uuid: string, content: string, extra: object = {}) =>
-    line({
-      uuid,
-      type: 'user',
-      isSidechain: true,
-      agentId: 'a1',
-      message: { role: 'user', content },
-      ...extra,
-    });
+  mkdirSync(claudeDirectory(home), { recursive: true });
+  writeFileSync(transcript, harnesses[0]?.started ?? '');
 
-  mkdirSync(agents, { recursive: true });
-  writeFileSync(join(claudeDirectory(home), `${session}.jsonl`), harnesses[0]?.started ?? '');
-  writeFileSync(
-    join(agents, 'agent-a1.meta.json'),
-    JSON.stringify({ agentType: 'Explore', description: 'Measure the pages' }),
-  );
-  writeFileSync(agent, sidechain('t1', 'Measure the pages'));
-
-  const { snapshots, stop, queued, send } = follow(home, 'claude');
+  const { service, snapshots, stop, queued, send } = follow(home, 'claude');
+  const reopened: TerminalChatSnapshot[] = [];
+  let stopReopened: (() => void) | undefined;
 
   try {
     await eventually(() => snapshots.at(-1)?.state === 'ready');
-    await send('Is Lighthouse enough?');
-    await eventually(() => queued()?.join('|') === 'Is Lighthouse enough?');
+    await send('Also deploy afterwards');
+    appendFileSync(transcript, claudeLog('enqueue', 'Also deploy afterwards'));
+    await eventually(() => snapshots.at(-1)?.canSendNow);
+    expect(queued()).toEqual(['Also deploy afterwards']);
+    stop();
 
     appendFileSync(
-      agent,
-      sidechain(
-        'm1',
-        'The user sent a new message while you were working:\nIs Lighthouse enough?\n\nThis is how Claude Code surfaces messages the user sends mid-turn — within the running turn, often alongside the next tool result, rather than as a separate conversation turn. Address the message above as you continue this turn.',
-        { isMeta: true, origin: { kind: 'human' } },
-      ),
+      transcript,
+      [
+        harnesses[0]?.takes('Also deploy afterwards'),
+        ...replies.map(({ uuid, index }) =>
+          line({
+            uuid,
+            type: 'assistant',
+            message: { role: 'assistant', content: [{ type: 'text', text: `Step ${index}` }] },
+          }),
+        ),
+      ].join(''),
     );
 
-    await eventually(() => queued()?.length === 0);
+    stopReopened = service.followPane(
+      { paneKey: 'rex:session:block', program: 'claude', cwd, status: () => 'working' },
+      (snapshot) => reopened.push(snapshot),
+    );
+
+    await eventually(() => reopened.at(-1)?.messages.at(-1)?.text === 'Step 299');
+    expect(reopened.at(-1)?.queued).toEqual([]);
   } finally {
     stop();
+    stopReopened?.();
     rmSync(home, { recursive: true, force: true });
   }
 });

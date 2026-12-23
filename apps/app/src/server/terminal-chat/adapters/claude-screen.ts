@@ -1,35 +1,52 @@
 import { createHash } from 'node:crypto';
 
 import type {
+  TerminalChatKeyStep,
   TerminalChatQuestion,
   TerminalChatQuestionOption,
 } from '@visor/shared/terminal/terminal-chat';
 
 import { ESC, screenText } from '../screen-text';
+import type { ScreenApproval } from './types';
 
-// Claude Code's AskUserQuestion menu as Rex draws it; only one at the very bottom counts, not the scrollback.
-const SCREEN_LINES = 120;
-const OPTION = /^\s*(?:[❯›>]\s*)?(\d+)\.\s+(?:\[([ ✔✓xX])\]\s+)?(.+?)\s*$/;
-const TYPE_SOMETHING = /^type something\.?$/i;
+const screenLines = (screen: string) =>
+  screenText(screen)
+    .split('\n')
+    .map((line) => line.trimEnd());
 
-const TRAILER =
-  /^\s*(?:(?:❯\s*)?Next|─+|(?:❯\s*)?\d+\.\s+Chat about this|↑.*more lines?|↓.*more lines?|Enter to .*|.*Esc.*|to cancel)?\s*$/;
+// oxlint-disable-next-line visor/comments -- how Claude Code draws its menus
+// Claude Code draws what it asks under a rule across the pane, at the very bottom, in place of its
+// input box. The box has such rules of its own, so nothing under the last one reads as a menu then.
+const DIALOG_TOP = /^(?:─|▔){10,}$/;
+const DIALOG_LINES = 120;
+const DIALOG_HINT = /\besc to [\w ]+…?$/;
+const HINT_LINES = 6;
 
-const TAB_BAR = /^←\s+(.+?)\s+→\s*$/;
-const LONE_TAB = /^☐\s+(.+?)\s*$/;
+const dialogOf = (screen: string) => {
+  const lines = screenLines(screen);
+  const end = lines.findLastIndex((line) => line.trim()) + 1;
+  const top = lines.slice(0, end).findLastIndex((line) => DIALOG_TOP.test(line)) + 1;
+
+  if (top === 0 || end - top > DIALOG_LINES) return undefined;
+
+  return { lines: lines.slice(top, end), drawn: screen.split('\n').slice(top, end) };
+};
+
+const hinted = (after: readonly string[]) => {
+  const shown = after.filter((line) => line.trim());
+
+  return shown.length <= HINT_LINES && DIALOG_HINT.test(shown.join(' '));
+};
+
+const OPTION = /^\s*(?:❯\s*)?(\d+)\.\s+(?:\[([ ✔])\]\s+)?(.+?)$/;
+const TYPE_SOMETHING = /^type something else$/i;
 
 type Option = TerminalChatQuestionOption & { checkbox: boolean };
 
-const menuOptions = (lines: readonly string[], end: number) => {
-  let start = end - 1;
-
-  while (start >= 0 && OPTION.exec(lines[start] ?? '')?.[1] !== '1') start -= 1;
-
-  if (start < 0) return undefined;
-
+const menuOptions = (lines: readonly string[]) => {
   const options: Option[] = [];
 
-  for (const line of lines.slice(start, end)) {
+  for (const line of lines) {
     const option = OPTION.exec(line);
 
     if (option) {
@@ -45,84 +62,60 @@ const menuOptions = (lines: readonly string[], end: number) => {
     }
   }
 
-  return { start, options };
+  return options;
 };
 
-const questionText = (lines: readonly string[], before: number) => {
-  let index = before - 1;
+const LONE_QUESTION = /^\s*Ask · (.+)$/;
+const TAB_BAR = /^\s*Ask\s{2,}(.+)$/;
+const SHOWN_TAB = new RegExp(`${ESC}\\[7m([^${ESC}]+)`);
 
-  while (index >= 0 && !(lines[index] ?? '').trim()) index -= 1;
+// oxlint-disable-next-line visor/comments -- how Claude Code draws several questions
+// Several questions share a bar of tabs, ✔ once answered and the one shown in reverse, and end on a review.
+const tabOf = (line: string, drawn: string) => {
+  const lone = LONE_QUESTION.exec(line);
 
-  const text: string[] = [];
+  if (lone) return { header: lone[1], last: false };
 
-  for (; index >= 0; index -= 1) {
-    const trimmed = (lines[index] ?? '').trimStart();
+  const bar = TAB_BAR.exec(line);
 
-    if (!trimmed.startsWith('│')) break;
+  if (!bar?.[1]) return undefined;
 
-    text.unshift(trimmed.replace(/^│\s?/, '').trim());
-  }
+  const names = bar[1].trim().split(/\s{2,}/);
+  const shown = SHOWN_TAB.exec(drawn)?.[1]?.trim();
+  const index = shown === undefined ? -1 : names.indexOf(shown);
+  const answered = names.slice(0, Math.max(index, 0)).every((name) => name.endsWith('✔'));
 
-  return { text: text.join(' ').trim(), above: index };
+  return {
+    header: shown?.replace(/\s*✔$/, ''),
+    last: index >= 0 && index === names.length - 2 && answered,
+  };
 };
-
-// The tab bar names each question, ☐ until answered, then ✔ Submit, which asks to confirm them all.
-const tabs = (lines: readonly string[], above: number) => {
-  for (let index = above; index >= Math.max(0, above - 3); index -= 1) {
-    const trimmed = (lines[index] ?? '').trim();
-    const lone = LONE_TAB.exec(trimmed);
-
-    if (lone) return { header: lone[1], last: false };
-
-    const bar = TAB_BAR.exec(trimmed);
-
-    if (!bar?.[1]) continue;
-
-    const names = bar[1].split(/\s{2,}/);
-    const open = names.filter((name) => name.startsWith('☐')).map((name) => name.slice(1).trim());
-
-    return {
-      header: open[0],
-      last: open.length === 1 && names.some((name) => name.endsWith('Submit')),
-    };
-  }
-
-  return undefined;
-};
-
-const screenLines = (screen: string) =>
-  screenText(screen)
-    .split('\n')
-    .map((line) => line.trimEnd());
 
 export const claudeScreenQuestion = (screen: string): TerminalChatQuestion | undefined => {
-  const all = screenLines(screen);
-  const lines = all.slice(0, all.findLastIndex((line) => line.trim()) + 1).slice(-SCREEN_LINES);
+  const dialog = dialogOf(screen);
 
-  const typed = lines.findLastIndex((line) => TYPE_SOMETHING.test(OPTION.exec(line)?.[3] ?? ''));
-  const typedLine = lines[typed];
+  if (!dialog) return undefined;
 
-  if (
-    typed < 0 ||
-    typedLine === undefined ||
-    !lines.slice(typed + 1).every((line) => TRAILER.test(line))
-  ) {
-    return undefined;
-  }
+  const { lines, drawn } = dialog;
+  const own = lines.findLastIndex((line) => TYPE_SOMETHING.test(OPTION.exec(line)?.[3] ?? ''));
+  const first = lines.findIndex((line) => OPTION.exec(line)?.[1] === '1');
 
-  const menu = menuOptions(lines, typed);
+  if (own < 0 || first < 0 || !hinted(lines.slice(own + 1))) return undefined;
 
-  if (!menu || Number(OPTION.exec(typedLine)?.[1]) !== menu.options.length + 1) {
-    return undefined;
-  }
+  const menu = menuOptions(lines.slice(first, own));
+  const tab = tabOf(lines[0] ?? '', drawn[0] ?? '');
 
-  const { text, above } = questionText(lines, menu.start);
+  if (!menu?.length || !tab) return undefined;
+
+  const text = lines
+    .slice(1, first)
+    .map((line) => line.replace(/^\s*│/, '').trim())
+    .filter(Boolean)
+    .join(' ');
 
   if (!text) return undefined;
 
-  const tab = tabs(lines, above);
-
-  const options = menu.options.map(({ label, description }) => ({
+  const options = menu.map(({ label, description }) => ({
     label,
     ...(description ? { description } : {}),
   }));
@@ -133,15 +126,105 @@ export const claudeScreenQuestion = (screen: string): TerminalChatQuestion | und
       .digest('hex')
       .slice(0, 16)}`,
     submitMode: 'tui-menu',
-    ...(tab?.last ? { confirm: true } : {}),
+    ...(tab.last ? { confirm: true } : {}),
     questions: [
       {
         question: text,
-        ...(tab?.header ? { header: tab.header } : {}),
-        ...(menu.options.some(({ checkbox }) => checkbox) ? { multiSelect: true } : {}),
+        ...(tab.header ? { header: tab.header } : {}),
+        ...(menu.some(({ checkbox }) => checkbox) ? { multiSelect: true } : {}),
         options,
       },
     ],
+  };
+};
+
+const CURSOR = /^\s*❯\s+/;
+const FIRST_CHOICE = /^\s*(?:❯\s+)?1\.\s/;
+const NUMBER = /^\d+\.\s+/;
+const YES = /^(?:Yes|Submit answers)\b/;
+const DIVIDER = /^\s*(?:╌|─){10,}$/;
+const SCROLL_ARROW = /^\s*[↑↓]$/;
+
+// oxlint-disable-next-line visor/comments -- how Claude Code draws its approvals
+// Approvals number their choices and wrap long ones, while the folder trust prompt has one a line.
+const choicesOf = (lines: readonly string[]) => {
+  const cursor = lines.findLastIndex((line) => CURSOR.test(line));
+
+  if (cursor < 0) return undefined;
+
+  const numbered = NUMBER.test((lines[cursor] ?? '').replace(CURSOR, ''));
+  const above = lines.slice(0, cursor + 1);
+
+  const start = numbered
+    ? above.findLastIndex((line) => FIRST_CHOICE.test(line))
+    : above.findLastIndex((line) => !line.trim()) + 1;
+
+  const length = lines.slice(start).findIndex((line) => !line.trim());
+
+  if (start < 0 || length < 0 || !hinted(lines.slice(start + length))) return undefined;
+
+  const choices = lines
+    .slice(start, start + length)
+    .map((line) => ({ label: line.replace(CURSOR, '').trim(), focused: CURSOR.test(line) }))
+    .filter(({ label }) => !numbered || NUMBER.test(label));
+
+  return {
+    start,
+    labels: choices.map(({ label }) => label.replace(NUMBER, '')),
+    focused: choices.findIndex(({ focused }) => focused),
+  };
+};
+
+const allowSteps = (labels: readonly string[], focused: number) => {
+  const yes = labels.findIndex((label) => YES.test(label));
+
+  if (yes < 0) return undefined;
+
+  // oxlint-disable-next-line visor/comments -- how Claude Code moves in a menu
+  // The menu goes round, so Down reaches a choice above the cursor too.
+  const moves = (yes - focused + labels.length) % labels.length;
+
+  return [
+    ...Array.from({ length: moves }, (): TerminalChatKeyStep => ({ kind: 'key', key: 'down' })),
+    { kind: 'key', key: 'enter' } satisfies TerminalChatKeyStep,
+  ];
+};
+
+const block = (lines: readonly string[]) => {
+  const indent = Math.min(...lines.filter(Boolean).map((line) => line.search(/\S/)));
+
+  return lines
+    .map((line) => line.slice(indent))
+    .join('\n')
+    .replaceAll(/\n{3,}/g, '\n\n')
+    .trim();
+};
+
+export const claudeScreenApproval = (screen: string): ScreenApproval | undefined => {
+  const lines = dialogOf(screen)?.lines;
+  const choices = lines && choicesOf(lines);
+
+  if (!choices || claudeScreenQuestion(screen)) return undefined;
+
+  const [heading = '', ...body] = lines.slice(0, choices.start);
+  // oxlint-disable-next-line visor/comments -- how Claude Code draws a heading
+  // Its own hint sits at the end of the heading's line.
+  const name = heading.trim().split(/\s{3,}/)[0] ?? '';
+  const review = TAB_BAR.test(heading);
+  const dividers = body.flatMap((line, index) => (DIVIDER.test(line) ? [index] : []));
+  const [from, to] = [dividers[0], dividers.at(-1)];
+  const framed = from !== undefined && to !== undefined && to > from;
+
+  const detail = block(
+    (framed ? body.slice(from + 1, to) : body).filter((line) => !SCROLL_ARROW.test(line)),
+  );
+
+  const allow = allowSteps(choices.labels, choices.focused);
+
+  return {
+    name: review ? 'Submit your answers?' : name.replace(' · ', ' '),
+    ...(detail ? { detail } : {}),
+    ...(allow ? { allow } : {}),
   };
 };
 
@@ -150,21 +233,26 @@ export const claudeScreenQuestion = (screen: string): TerminalChatQuestion | und
 // cached history. Its "Yes, switch to <level>" has focus.
 const EFFORT_CONFIRM_TITLE = 'Change effort level?';
 const EFFORT_CONFIRM_YES = /Yes, switch to \S+/;
-const DIALOG_LINES = 30;
+const EFFORT_CONFIRM_LINES = 30;
 
 export const claudeEffortConfirmShown = (screen: string) => {
   const all = screenLines(screen);
-  const lines = all.slice(0, all.findLastIndex((line) => line.trim()) + 1).slice(-DIALOG_LINES);
+
+  const lines = all
+    .slice(0, all.findLastIndex((line) => line.trim()) + 1)
+    .slice(-EFFORT_CONFIRM_LINES);
+
   const title = lines.findLastIndex((line) => line.includes(EFFORT_CONFIRM_TITLE));
 
   return title >= 0 && lines.slice(title + 1).some((line) => EFFORT_CONFIRM_YES.test(line));
 };
 
-// oxlint-disable-next-line visor/comments
-// Claude Code draws its input between two rules, the first line after `❯`. A draft taller than the
-// box scrolls inside it, and the top rule then says how many lines are above.
+// oxlint-disable-next-line visor/comments -- how Claude Code draws its input box
+// Claude Code draws its input between two rules, the first line after `❯`, or `!` for a shell
+// command. A draft taller than the box scrolls inside it, and the top rule then says how many lines
+// are above.
 const RULE = /^\s?─{2,}/;
-const PROMPT = /^\s?❯\s?/;
+const PROMPT = /^\s?[❯!]\s?/;
 
 export const claudeScreenDraft = (screen: string): string | undefined => {
   if (claudeScreenQuestion(screen)) return undefined;

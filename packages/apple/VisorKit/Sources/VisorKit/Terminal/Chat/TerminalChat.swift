@@ -50,9 +50,11 @@ public struct TerminalChatModelGroup: Identifiable, Hashable, Sendable {
 }
 
 public enum TerminalChatAgentState: String, OpenEnum, Hashable, Sendable, CaseIterable {
-  case running, done
+  case running, done, failed, stopped
 
   public init(unknown: String) { self = .done }
+
+  public var label: String { rawValue.capitalized }
 }
 
 public struct TerminalChatAgent: Identifiable, Hashable, Decodable, Sendable {
@@ -60,6 +62,19 @@ public struct TerminalChatAgent: Identifiable, Hashable, Decodable, Sendable {
   public let name: String
   public let description: String?
   public let state: TerminalChatAgentState
+}
+
+public struct TerminalChatWorkflow: Identifiable, Hashable, Decodable, Sendable {
+  public let id: String
+  public let name: String
+  public let state: TerminalChatAgentState
+  public let progress: String
+  public let agents: [TerminalChatAgent]
+}
+
+public struct TerminalChatApproval: Hashable, Decodable, Sendable {
+  public let title: String
+  public let detail: String?
 }
 
 public struct TerminalChatQuestionOption: Hashable, Decodable, Sendable {
@@ -108,9 +123,12 @@ public struct TerminalChatQueued: Identifiable, Hashable, Decodable, Sendable {
   public let text: String
   public let images: Int
   public let handedBack: Bool?
+  public let sending: Bool?
 
   public var state: String {
-    handedBack == true ? "Not sent yet. Goes with your next message." : "Queued"
+    if handedBack == true { return "Not sent yet. Goes with your next message." }
+
+    return sending == true ? "Sending" : "Queued"
   }
 
   public var shownText: String {
@@ -262,6 +280,7 @@ public struct TerminalChatSnapshot: Equatable, Decodable, Sendable {
   public let sessionId: String?
   public let agentId: String?
   public let agents: [TerminalChatAgent]?
+  public let workflows: [TerminalChatWorkflow]?
   public let model: String?
   public let availableModels: [TerminalChatModel]?
   public let context: AgentStatus.Context?
@@ -269,6 +288,7 @@ public struct TerminalChatSnapshot: Equatable, Decodable, Sendable {
   /// The thinking level the transcript last set, kept as sent so a level the app doesn't know isn't guessed.
   public let thinkingLevel: String?
   public let question: TerminalChatQuestion?
+  public let approval: TerminalChatApproval?
   public let messages: [Message]
   public let artifacts: [ClaudeArtifact]?
   public let queued: [TerminalChatQueued]?
@@ -283,12 +303,16 @@ public struct TerminalChatSnapshot: Equatable, Decodable, Sendable {
 
   public var subagents: [TerminalChatAgent] { agents ?? [] }
 
+  public var runs: [TerminalChatWorkflow] { workflows ?? [] }
+
+  public var hasAgents: Bool { !subagents.isEmpty || !runs.isEmpty }
+
   public var waiting: [TerminalChatQueued] { queued ?? [] }
 
   // oxlint-disable-next-line visor/comments -- the server's send-now sends the whole queue
   /// The message Send now shows by. It sends everything queued, so only the last one offers it.
   public var sendsNow: TerminalChatQueued.ID? {
-    canSendNow == true ? waiting.last { $0.handedBack != true }?.id : nil
+    canSendNow == true ? waiting.last { $0.handedBack != true && $0.sending != true }?.id : nil
   }
 
   public var showsThinking: Bool { status == .working && tools.isEmpty }
@@ -361,10 +385,10 @@ public struct TerminalChatSnapshot: Equatable, Decodable, Sendable {
   public func withModel(_ nextModel: String?) -> TerminalChatSnapshot {
     TerminalChatSnapshot(
       harness: harness, mark: mark, name: name, interrupt: interrupt, status: status, promptId: promptId,
-      error: error, sessionId: sessionId, agentId: agentId, agents: agents,
+      error: error, sessionId: sessionId, agentId: agentId, agents: agents, workflows: workflows,
       model: nextModel, availableModels: availableModels, context: context, providerUsage: providerUsage,
-      thinkingLevel: thinkingLevel, question: question, messages: messages, artifacts: artifacts, queued: queued,
-      canSendNow: canSendNow, tools: tools,
+      thinkingLevel: thinkingLevel, question: question, approval: approval, messages: messages,
+      artifacts: artifacts, queued: queued, canSendNow: canSendNow, tools: tools,
       hasEarlier: hasEarlier,
       candidates: candidates, state: state, revision: revision)
   }
