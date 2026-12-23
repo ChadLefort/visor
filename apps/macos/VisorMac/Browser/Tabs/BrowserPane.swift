@@ -141,6 +141,8 @@ private struct BrowserPage: View {
         BrowserStartPage(tab: tab)
       } else {
         BrowserTabView(hosts: tab.hosts)
+          // oxlint-disable-next-line visor/comments -- Chromium shows white until a page has painted, and its own setting for that color also fills pages without a background
+          .overlay { if tab.drawing { Palette.bg.allowsHitTesting(false) } }
           .overlay {
             if let problem = tab.problem {
               ContentUnavailableView {

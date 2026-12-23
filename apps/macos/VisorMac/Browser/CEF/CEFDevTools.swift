@@ -93,8 +93,8 @@ final class CEFDevToolsClient {
   }
 
   // oxlint-disable-next-line visor/comments -- the callback of a second animation frame runs once Chromium has handed on the first
-  func drawn() async {
-    _ = try? await send(
+  func drawn() async throws {
+    try await send(
       "Runtime.evaluate",
       params: [
         "expression": "new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))",

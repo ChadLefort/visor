@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 
 final class ExtensionPopup: NSPanel, NSWindowDelegate {
   // oxlint-disable-next-line visor/comments -- the sizes Chrome allows a popup
@@ -10,6 +11,7 @@ final class ExtensionPopup: NSPanel, NSWindowDelegate {
   private let address: String
   private let page: ExtensionPage
   private let button: NSRect
+  private let cover = NSView()
 
   // oxlint-disable-next-line visor/comments -- a click outside a window takes its keys before the button under that click hears it
   /// The same click that closed a popup doesn't open it again.
@@ -49,6 +51,11 @@ final class ExtensionPopup: NSPanel, NSWindowDelegate {
     hasShadow = true
     animationBehavior = .none
     contentView = page.view
+    cover.frame = page.view.bounds
+    cover.autoresizingMask = [.width, .height]
+    cover.wantsLayer = true
+    cover.layer?.backgroundColor = NSColor(Palette.bg).cgColor
+    page.view.addSubview(cover)
     delegate = self
     fit(NSSize(width: 200, height: 100))
   }
@@ -57,6 +64,12 @@ final class ExtensionPopup: NSPanel, NSWindowDelegate {
     page.onClose { [weak self] in self?.close() }
     page.fit(between: Self.smallest, and: Self.largest) { [weak self] in self?.fit($0) }
     makeFirstResponder(page.view.subviews.first)
+
+    // oxlint-disable-next-line visor/comments -- Chromium shows white until a page has painted, and draws it only while its window shows
+    Task {
+      await page.drawn()
+      cover.removeFromSuperview()
+    }
   }
 
   private func fit(_ size: NSSize) {
