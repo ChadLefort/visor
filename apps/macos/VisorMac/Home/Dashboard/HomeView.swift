@@ -7,6 +7,7 @@ struct HomeView: View {
   @State private var customizing = false
   @State private var reorder = Reorder()
   @State private var composer: CGFloat = 0
+  @State private var scene = HomeScene()
   // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var inspected: ContainerItem?
   @Environment(\.undoManager) private var undo
@@ -29,13 +30,17 @@ struct HomeView: View {
     let shown = HomeGrid.arranged(cards, as: reorder.arranged(cards, id: \.id).map(\.id))
 
     return GeometryReader { pane in
+      let width = HomeGridLayout.width(in: pane.size.width)
+      let eye = eyeSize(over: shown, in: pane.size, width: width)
+
       VStack(spacing: 0) {
         ScrollView {
-          page(cards, shown: shown, width: HomeGridLayout.width(in: pane.size.width))
-            .frame(width: HomeGridLayout.width(in: pane.size.width))
+          page(cards, shown: shown, width: width, eye: eye)
+            .frame(width: width)
             .padding(.top, Self.top)
             .padding(.bottom, Self.bottom)
             .frame(maxWidth: .infinity, minHeight: pane.size.height - composer - Self.foot)
+            .coordinateSpace(.named(HomePlanet.page))
         }
         .scrollBounceBehavior(.basedOnSize)
         .scrollEdgeFades()
@@ -57,6 +62,9 @@ struct HomeView: View {
           .padding(.bottom, Self.foot)
           .mounted(at: .cards)
       }
+      .background {
+        HomePlanet(scene: scene, eye: eye, title: Self.title, insets: pane.safeAreaInsets).mounted(at: .cards)
+      }
     }
     .environment(\.inspectedContainer, $inspected)
     .containerInspector($inspected)
@@ -70,20 +78,32 @@ struct HomeView: View {
   // oxlint-disable-next-line visor/comments -- SF's line box leaves room under the text
   /// Less the room SF's line box leaves under the summary.
   private static let gap: CGFloat = 40
-  private static let mark: CGFloat = 128
+  private static let title: CGFloat = 50
+  private static let words: CGFloat = 168
+  private static let restingComposer: CGFloat = 138
+
+  private func eyeSize(over cards: [HomeCard], in pane: CGSize, width: CGFloat) -> HomeEyeSize {
+    let grid = HomeGridLayout(boxes: cards.compactMap(\.box)).height(width)
+    let room = pane.height - Self.foot - Self.top - Self.bottom - Self.words - Self.gap - grid
+
+    return HomeEyeSize(room: room - Self.restingComposer, now: room - composer, width: pane.width)
+  }
 
   // oxlint-disable-next-line visor/comments -- JetBrains Mono line box is taller than the web's
   /// JetBrains Mono's line box runs taller than the desktop's, so its gaps are the desktop's less the difference.
-  private func page(_ cards: [HomeCard], shown: [HomeCard], width: CGFloat) -> some View {
+  private func page(_ cards: [HomeCard], shown: [HomeCard], width: CGFloat, eye: HomeEyeSize) -> some View {
     VStack(spacing: Self.gap) {
       HomeGreeting(
         gaps: HomeGreetingGaps(
-          title: 12, lines: 14, font: .system(size: 15.5), size: 36, weight: .ultraLight)
+          title: Self.title, lines: 14, font: .system(size: 15.5), size: 38, tracking: 0.02, weight: .ultraLight)
       ) {
-        MascotHero(eye: app.homeEye, perked: !app.live.needs.rows.isEmpty, covered: !app.path.isEmpty, size: Self.mark)
+        HomeEye(
+          eye: app.homeEye, perked: !app.live.needs.rows.isEmpty, covered: !app.path.isEmpty, size: eye.size,
+          lift: eye.lift)
       } summary: {
         summary
       }
+      .homeGreeting(in: scene)
 
       if let problem = app.live.problem {
         Label(problem, systemImage: "exclamationmark.triangle")

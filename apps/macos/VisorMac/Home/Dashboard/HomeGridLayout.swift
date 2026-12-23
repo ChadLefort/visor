@@ -29,8 +29,10 @@ struct HomeGridLayout: Layout {
   func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
     let width = proposal.replacingUnspecifiedDimensions().width
 
-    return CGSize(width: width, height: frames(width).map(\.maxY).max() ?? 0)
+    return CGSize(width: width, height: height(width))
   }
+
+  func height(_ width: CGFloat) -> CGFloat { frames(width).map(\.maxY).max() ?? 0 }
 
   func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
     for (subview, frame) in zip(subviews, frames(bounds.width)) {
