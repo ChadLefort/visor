@@ -6,16 +6,20 @@ protocol AppSurfaces {
   static func update(needs: Needs, dashboard: Dashboard?, client: VisorClient?)
   static func arrived(_ needs: Needs)
   static func index(_ dashboard: Dashboard)
-  // swiftlint:disable unused_declaration - called on each app's own Surfaces, which the analyzer doesn't connect
+  // swiftlint:disable:next unused_declaration - called on each app's own Surfaces, which the analyzer misses
   static func approved()
+  // swiftlint:disable:next unused_declaration - called on each app's own Surfaces, which the analyzer misses
   static func wear(icon: String?)
+  // swiftlint:disable:next unused_declaration - called on each app's own Surfaces, which the analyzer misses
   static func leave()
+  // swiftlint:disable:next unused_declaration - called on each app's own Surfaces, which the analyzer misses
   static func signedOut()
+  // swiftlint:disable:next unused_declaration - called on each app's own Surfaces, which the analyzer misses
   static func unregister(from client: VisorClient?) async
   #if DEBUG
+    // swiftlint:disable:next unused_declaration - called on each app's own Surfaces, which the analyzer misses
     static func showDemo()
   #endif
-  // swiftlint:enable unused_declaration
 }
 
 extension AppSurfaces {
