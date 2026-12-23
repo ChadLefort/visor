@@ -73,6 +73,7 @@ const attemptWith =
       const chat = await startOn(url, {
         idempotencyKey: id,
         prompt,
+        fromOwner: true,
         ...origin,
         ...(model ? { model } : {}),
         ...(carried ? { continue: carried.key } : {}),

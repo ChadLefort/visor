@@ -28,7 +28,7 @@ export type ChatLimits = { guarded?: true; sandboxed?: true; unattended?: true }
  * `asides` are for the model after the first message, which the page shows without them.
  */
 export type StartChat = (
-  input: Record<string, unknown> & { asides?: string[] },
+  input: Record<string, unknown> & { asides?: string[]; fromOwner?: true },
   limits: ChatLimits,
   model?: ModelChoice,
   key?: string,
@@ -171,9 +171,12 @@ export const startChatFor =
     // them, so a rerun after a crash finds the chat it started rather than a second.
     const key = stableKey('chat', [String(api.conversationId), String(api.taskId)]);
 
+    const asked = item.ownerReplied ? { fromOwner: true as const } : {};
+
     const remote = {
       idempotencyKey: key,
       prompt: args.prompt,
+      ...asked,
       ...(model ? { model } : {}),
       ...limitsOf(item),
       ...(await repositoryOf(item.sourceRepo)),
@@ -196,6 +199,7 @@ export const startChatFor =
       {
         content: args.prompt,
         mode,
+        ...asked,
         ...(item.sourceRepo ? { folder: item.sourceRepo } : {}),
         ...(ticket ? { links: { linkedTicket: ticket } } : {}),
       },

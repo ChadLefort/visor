@@ -42,6 +42,10 @@ extension Ticket {
   public var shownWorkspace: String? { workspace.map(RunsIn.shown) }
 }
 
+extension LinkView {
+  public func others(inVm: Bool) -> [LinkMember] { inVm ? [] : others }
+}
+
 extension Vm {
   func holds(_ path: String) -> Bool { path == folder || path.hasPrefix(folder + "/") }
 }

@@ -146,7 +146,7 @@ type ExtensionDependencies = {
   targets: Targets;
   linkedReportTask: LinkedReportTask;
   orchestration: Pick<Orchestration, 'tools' | 'tasks'>;
-  council: Pick<Councils, 'tools' | 'tasks'>;
+  council: Pick<Councils, 'tools' | 'tasks' | 'worktreeCouncil'>;
   heartbeatTask: HeartbeatTask;
   chatPruner: ChatPruner;
   discordReplyTask: DiscordReplyTask;
@@ -199,9 +199,10 @@ const createWorkflowExtension = (dependencies: ExtensionDependencies, handOff: H
         dependencies.projectDirectories,
         readWorkflows(dependencies.readSettings),
         dependencies.projectRuntime,
+        dependencies.council.worktreeCouncil,
       ),
       createCommentTool(dependencies.codeFinders, dependencies.confinement),
-      ...dependencies.orchestration.tools,
+      dependencies.orchestration.tools.local,
       ...dependencies.council.tools,
     ],
     tasks: [
@@ -328,15 +329,15 @@ const createExtensions = (dependencies: ExtensionDependencies, handOff: HandOffT
   return extensions;
 };
 
-const withTool = (extensions: readonly Extension[], tool: ToolRegistration) =>
-  extensions.map((extension) =>
-    extension.tools?.some((item) => item.name === tool.name)
-      ? {
-          ...extension,
-          tools: extension.tools.map((item) => (item.name === tool.name ? tool : item)),
-        }
+const withTools = (extensions: readonly Extension[], tools: readonly ToolRegistration[]) => {
+  const byName = new Map(tools.map((tool) => [tool.name, tool]));
+
+  return extensions.map((extension) =>
+    extension.tools?.some(({ name }) => byName.has(name))
+      ? { ...extension, tools: extension.tools.map((item) => byName.get(item.name) ?? item) }
       : extension,
   );
+};
 
 type ToolServices = Pick<
   ExtensionDependencies,
@@ -372,6 +373,7 @@ export const createToolRegistry = async (
 
   const extensions = createExtensions({ ...dependencies, ...services }, handOff);
 
+  const linkedTools = [handOff.linked, dependencies.orchestration.tools.linked];
   let disabledTools = (await readSettings()).disabledTools;
   let linked = false;
 
@@ -379,7 +381,7 @@ export const createToolRegistry = async (
     const codemode = !disabledTools?.includes(TOOL_NAMES.codemode);
 
     const offered = scriptedScreens(
-      linked ? withTool(extensions, handOff.linked) : extensions,
+      linked ? withTools(extensions, linkedTools) : extensions,
       codemode,
     );
 

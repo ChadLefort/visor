@@ -1,3 +1,4 @@
+import { worksInVm } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { runRowStatus, runStatus, runTitle } from '@visor/shared/workflow/runs';
 import { reflow } from '@visor/ui/controls/disclosure-motion';
@@ -87,7 +88,7 @@ const RunRow: FC<RunRowProps> = ({ run, orchestrator, open, onSelect }) => {
       <StatusIcon status={status} label={label} pet={{ key: run.key, provider: run.provider }} />
       <RunProvider provider={run.provider} pet={Boolean(pet)} />
       <span className="ticket-summary">{run.summary}</span>
-      <RunPlaceMark />
+      {!worksInVm(run) && <RunPlaceMark />}
     </GridListItem>
   );
 };

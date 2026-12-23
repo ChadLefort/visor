@@ -42,6 +42,7 @@ const fixture = async () => {
       key: 'chat-1',
       kind: 'chat',
       summary: 'Origin',
+      ownerReplied: true,
     } as StoredItem;
   }, BACKGROUND_CONTEXT);
 
@@ -55,6 +56,8 @@ const fixture = async () => {
 
   return {
     remote,
+    ownersWord: async () =>
+      (await harness.snapshot(ItemDoc, conversation.id, BACKGROUND_CONTEXT))?.item?.ownerReplied,
     advance: (ms: number) => {
       setSystemTime(Date.now() + ms);
     },
@@ -66,6 +69,18 @@ const reportFor = (chat: { key: string; summary: string }, state = 'idle:1') => 
   chat,
   state,
   report: 'Done.',
+});
+
+test('what the owner wrote before a chat elsewhere asked for them does not answer it', async () => {
+  const { remote, ownersWord } = await fixture();
+  const macChat = { key: 'chat-mac', summary: 'Audit' };
+
+  await remote.record('chat-1', { ...MAC, ...macChat });
+  await remote.note(MAC, reportFor(macChat));
+  expect(await ownersWord()).toBe(true);
+
+  await remote.note(MAC, { ...reportFor(macChat, 'waiting:2'), waiting: 'question' });
+  expect(await ownersWord()).toBeUndefined();
 });
 
 test('a start replay after the remote chat reported does not hold back other reports', async () => {

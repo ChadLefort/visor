@@ -4,7 +4,13 @@ import type { OwnerPrincipal } from '~/server/auth/principal';
 import type { StoredItem } from '~/server/workflow/documents';
 import type { Engine } from '~/server/workflow/engine';
 
-type CronRunText = { chat: string; description: string; asides: string[]; archives: boolean };
+type CronRunText = {
+  chat: string;
+  description: string;
+  asides: string[];
+  archives: boolean;
+  ownersPrompt?: true;
+};
 
 export type NewCronRun = CronRunText & {
   title: string;
@@ -27,7 +33,7 @@ export const createCronRunChats = ({
   noteContinuedRun,
 }: CronRunChatOptions) => ({
   start: async (
-    { chat, title, description, asides, archives, project, ...given }: NewCronRun,
+    { chat, title, description, asides, archives, project, ownersPrompt, ...given }: NewCronRun,
     owner: OwnerPrincipal,
   ) => {
     const started = await engine().admit(
@@ -41,6 +47,7 @@ export const createCronRunChats = ({
         sourceRepo: project,
         workspaceMode: 'folder',
         origin: 'cron',
+        ...(ownersPrompt ? { cronAsked: true } : {}),
         ...given,
       },
       owner,
@@ -50,11 +57,14 @@ export const createCronRunChats = ({
 
     return started;
   },
-  send: async ({ chat, id, description, asides, archives }: NextCronRun) => {
+  send: async ({ chat, id, description, asides, archives, ownersPrompt }: NextCronRun) => {
     if (archives) await archiveWhenFinished(chat, true);
 
     await noteContinuedRun(chat);
-    await engine().message(chat, description, 'followUp', id, [], { asides });
+
+    const asked = ownersPrompt ? 'cronAsked' : undefined;
+
+    await engine().message(chat, description, 'followUp', id, [], { asides }, asked);
   },
 });
 

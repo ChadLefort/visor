@@ -52,6 +52,23 @@ export const coordinatorAlive = async (tx: Tx, run: Pick<StoredCouncilRun, 'coor
 const runWorking = async (tx: Tx, run: Pick<StoredCouncilRun, 'phase' | 'coordinator'>) =>
   isWorking(run) && (await coordinatorAlive(tx, run));
 
+const awaitsCoordinator = (run: StoredCouncilRun) =>
+  isWorking(run) || (run.phase === 'decide' && run.decision?.state === 'running');
+
+export const councilTasks = async (tx: Tx, id: ConversationId) => {
+  const tasks: TaskId[] = [];
+
+  for (const run of (await tx.doc(CouncilDoc, id)).runs) {
+    const task = coordinatorTask(run);
+
+    if (task !== undefined && awaitsCoordinator(run) && (await coordinatorAlive(tx, run))) {
+      tasks.push(task);
+    }
+  }
+
+  return tasks;
+};
+
 export const workingCouncil = async (tx: Tx, id: ConversationId) => {
   for (const run of (await tx.doc(CouncilDoc, id)).runs) {
     if (run.phase === 'decide' || (await runWorking(tx, run))) {
@@ -108,9 +125,6 @@ export const councilWait = async (tx: Tx, id: ConversationId) => {
     ? "A council's report is waiting for you. End your turn to read it first."
     : undefined;
 };
-
-const awaitsCoordinator = (run: StoredCouncilRun) =>
-  isWorking(run) || (run.phase === 'decide' && run.decision?.state === 'running');
 
 export const orphanedRuns = async (tx: Tx, runs: readonly StoredCouncilRun[]) => {
   const orphaned = new Set<string>();

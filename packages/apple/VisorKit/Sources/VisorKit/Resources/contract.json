@@ -83,13 +83,15 @@
       "icon": "agent",
       "standaloneActions": [
         "propose",
-        "start"
+        "start",
+        "apply"
       ],
       "actionLabels": {
         "propose": "Propose a council",
         "start": "Start a council",
         "status": "Council status",
-        "stop": "Stop a council"
+        "stop": "Stop a council",
+        "apply": "Apply a council"
       }
     },
     "choose_workflow": {

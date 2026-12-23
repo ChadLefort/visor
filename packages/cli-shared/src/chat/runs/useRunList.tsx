@@ -2,6 +2,7 @@ import { useToast } from '@visor/cli-shared/components/Toast';
 import { useRun } from '@visor/cli-shared/hooks/useRun';
 import type { Move, PaneMove } from '@visor/cli-shared/navigation/moves';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
+import { worksInVm } from '@visor/shared/chats/ticket';
 import { modelReference } from '@visor/shared/models/model-options';
 import { onInstance } from '@visor/shared/workflow/orchestration';
 import type { Run } from '@visor/shared/workflow/orchestration';
@@ -50,7 +51,11 @@ const useRunWords = (runs: readonly Run[], home: string | undefined, width: numb
   };
 };
 
-const useRunMoves = (combinable: readonly string[], actions: ConversationActions) => {
+const useRunMoves = (
+  { ticket, split }: ConversationSnapshot,
+  actions: ConversationActions,
+): ((run: Run) => PaneMove[]) => {
+  const combinable = split?.combinable ?? [];
   const store = useChatStore();
   const attempt = useRun();
   const { toast } = useToast();
@@ -67,18 +72,22 @@ const useRunMoves = (combinable: readonly string[], actions: ConversationActions
     write();
   };
 
-  return (run: Run): PaneMove[] => [
+  return (run) => [
     { key: 'enter', label: 'Open', run: () => openRun(run) },
     offer(
       { key: 'c', label: 'Carry on', run: () => open('carry-on', run.key) },
       run.carryOn !== undefined,
       "This run hasn't handed back yet.",
     ),
-    offer(
-      { key: 'm', label: 'Move', run: () => open('move-run', run.key) },
-      canStopRun(run),
-      'This run has already ended.',
-    ),
+    ...(worksInVm(ticket)
+      ? []
+      : [
+          offer(
+            { key: 'm', label: 'Move', run: () => open('move-run', run.key) },
+            canStopRun(run),
+            'This run has already ended.',
+          ),
+        ]),
     ...(canStopRun(run)
       ? [{ key: 'x', label: 'Stop', run: () => attempt(() => actions.stopRun(run.key)) }]
       : []),
@@ -92,13 +101,14 @@ const useRunMoves = (combinable: readonly string[], actions: ConversationActions
 };
 
 export const useRunList = (
-  { ticket, split }: ConversationSnapshot,
+  snapshot: ConversationSnapshot,
   actions: ConversationActions,
   width: number,
 ): DockList | undefined => {
+  const { ticket, split } = snapshot;
   const runs = split?.runs ?? [];
   const words = useRunWords(runs, ticket.repository, width);
-  const movesOf = useRunMoves(split?.combinable ?? [], actions);
+  const movesOf = useRunMoves(snapshot, actions);
   const waiting = runs.filter(({ state }) => state === 'waiting').length;
 
   if (!runs.length) return undefined;

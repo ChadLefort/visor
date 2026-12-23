@@ -65,6 +65,8 @@ export type StoredItem = Omit<Ticket, 'conversationId' | 'pullRequests' | 'stage
   commentIds?: string[];
   linkedPulls?: PullRequest[];
   ownerReplied?: true;
+  cronAsked?: true;
+  councilAwaitsWorktree?: string;
   permission?: { command: string };
 };
 
@@ -178,6 +180,15 @@ export const requireItem = async (tx: Tx, id: ConversationId) => {
   if (!item) throw new RequestError('not-found', 'Ticket not found.');
 
   return item;
+};
+
+export const spendOwnersWord = async (tx: Tx, id: ConversationId) => {
+  const { item } = await tx.doc(ItemDoc, id);
+
+  if (!item) return;
+
+  delete item.ownerReplied;
+  delete item.cronAsked;
 };
 
 /**

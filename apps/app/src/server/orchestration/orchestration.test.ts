@@ -708,6 +708,9 @@ test('the orchestrator hears what its runs handed back, sends a part back from R
     true,
   );
   expect(texts.some((text) => text.includes('You came back to this stage'))).toBe(true);
+  expect(
+    messages.filter((message) => message.run?.title === 'API part').map((message) => message.text),
+  ).toEqual(['Finished validate.', 'Finished validate.']);
   expect(ticket.results.map((result) => `${result.stage}:${result.outcome}`)).toEqual([
     'research:completed',
     'split:completed',

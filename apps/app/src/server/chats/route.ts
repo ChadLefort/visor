@@ -26,7 +26,8 @@ type ChatRoutesApp = {
   runsIn: (place: NewChatPlace) => Promise<RunsIn>;
   inVm: (key: string) => Promise<boolean>;
   snapshot: (key: string) => Promise<Pick<ConversationSnapshot, 'ticket' | 'messages'>>;
-  instances: () => readonly MentionInstance[];
+  vmFor: (input: NewChatInput) => Promise<string | null | undefined>;
+  instances: (inVm: boolean) => readonly MentionInstance[];
   models: () => Promise<Pick<ModelCatalog, 'models' | 'hidden'>>;
   projects: () => Promise<readonly string[]>;
   definitions: (project?: string) => Promise<readonly MentionAgentDefinition[]>;
@@ -46,19 +47,21 @@ const typedFields = async (
     folder,
     fileMentions,
   }: Pick<NewChatInput, 'content' | 'agent' | 'folder' | 'fileMentions'>,
+  startsInVm: () => Promise<boolean>,
 ) => {
   if (!content.includes('@')) return {};
 
-  const [{ models, hidden }, definitions] = await Promise.all([
+  const [{ models, hidden }, definitions, inVm] = await Promise.all([
     app.models(),
     projectDefinitions(app, folder),
+    startsInVm(),
   ]);
 
   return sentWith(
     messageIntent(
       content,
       {
-        instances: app.instances(),
+        instances: app.instances(inVm),
         models,
         hidden,
         definitions,
@@ -85,7 +88,10 @@ export const createChatRoutes = (app: ChatRoutesApp) =>
         const context =
           sideOf && !besideVmChat ? sideChatContext(await app.snapshot(sideOf)) : input.context;
 
-        const { agent, ...typed } = readMentions ? await typedFields(app, input) : {};
+        const startsInVm = async () =>
+          sideOf === undefined ? Boolean(await app.vmFor(input)) : besideVmChat;
+
+        const { agent, ...typed } = readMentions ? await typedFields(app, input, startsInVm) : {};
 
         return c.json(
           await app.createChat(

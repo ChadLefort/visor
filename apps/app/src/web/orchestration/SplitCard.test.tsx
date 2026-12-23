@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { act, screen, waitFor } from '@testing-library/react';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { generalTicket } from '@visor/shared/home/dashboard.fixture';
+import { inVm } from '@visor/shared/vms/in-vm';
 import type { Split, SplitLine } from '@visor/shared/workflow/orchestration';
 import { testQueryClient } from '@visor/testing/render.fixture';
 import type { FC } from 'react';
@@ -83,24 +84,29 @@ const backend = ({ refuse, stale, initial = proposal }: Options = {}) => {
 
 type Fake = ReturnType<typeof backend>;
 
-const Card: FC<{ fake: Fake }> = ({ fake }) => {
+type CardProps = { fake: Fake; ticket?: Ticket };
+
+const Card: FC<CardProps> = ({ fake, ticket = orchestrator }) => {
   const shown = useQuery({
     queryKey: KEY,
     queryFn: () => ({ split: fake.store.split }),
     staleTime: Infinity,
   }).data;
 
-  return shown?.split ? <SplitCard orchestrator={orchestrator} split={shown.split} /> : null;
+  return shown?.split ? <SplitCard orchestrator={ticket} split={shown.split} /> : null;
 };
 
 type Handler = (request: Request) => Response | Promise<Response> | undefined;
 
-const render = async (fake: Fake, instances?: Handler) => {
-  const queryClient = testQueryClient();
-
+const render = async (
+  fake: Fake,
+  instances?: Handler,
+  ticket?: Ticket,
+  queryClient = testQueryClient(),
+) => {
   queryClient.setQueryData(KEY, { split: fake.store.split });
 
-  const view = await renderWebComponent(<Card fake={fake} />, {
+  const view = await renderWebComponent(<Card fake={fake} ticket={ticket} />, {
     queryClient,
     handleRequest: (request) => instances?.(request) ?? fake.handleRequest(request),
   });
@@ -324,6 +330,22 @@ const onTower = split(line('modules', 'Split the loader into modules'), {
 });
 
 const start = () => screen.getByRole('button', { name: 'Start 2 conversations' });
+
+it('offers a linked instance to a part, but not in a VM', async () => {
+  const instances = tower({ online: true, repository: 'has', canClone: false }).handle;
+  const here = await render(backend(), instances);
+
+  expect(await screen.findAllByRole('button', { name: /Instance$/u })).toHaveLength(2);
+  here.unmount();
+
+  const workspace = inVm('/projects/chambers');
+  const linked = testQueryClient();
+
+  linked.setQueryData(['link'], linkedView);
+  await render(backend(), instances, { ...orchestrator, workspace }, linked);
+  expect(firstTitle()).toBeTruthy();
+  expect(screen.queryByRole('button', { name: /Instance$/u })).toBeNull();
+});
 
 it('holds Start while Tower has no checkout and no clone directory, and frees it once Tower has one', async () => {
   const fake = backend({ initial: onTower });

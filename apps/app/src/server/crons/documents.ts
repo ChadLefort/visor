@@ -32,6 +32,7 @@ export type StoredCron = Omit<Cron, 'summary'> & {
   owner: OwnerPrincipal;
   task?: TaskId;
   last?: { day: string; chat: string };
+  unaskedPrompt?: true;
 };
 
 type OldCron = StoredCron & { sandboxed?: boolean; vm?: string };

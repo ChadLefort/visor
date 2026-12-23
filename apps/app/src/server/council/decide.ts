@@ -5,6 +5,7 @@ import type { ApplyCouncil } from '@visor/shared/agents/council';
 import { RequestError } from '@visor/shared/responses';
 
 import { startBackgroundTask } from '~/server/runtime/harness';
+import { spendOwnersWord } from '~/server/workflow/documents';
 import { AGENT_REPORT_ENTRY } from '~/server/workflow/subagents/documents';
 
 import { coordinatorAlive, coordinatorRef, TERMINAL } from './coordinator';
@@ -33,18 +34,54 @@ const commitRun = (
     return end ? TERMINAL : undefined;
   }, context);
 
-// The pick didn't land: the run waits in `decide` again, saying why, for the owner to pick again.
-const failDecision = (runtime: Runtime, runId: string, error: string, context: Context) =>
-  commitRun(
-    runtime,
-    runId,
-    (run) => {
-      run.phase = 'decide';
+const tellPrimary = async (
+  runtime: Runtime,
+  { council }: StoredCouncilRun,
+  { content, requestId }: { content: string; requestId: string },
+  context: Context,
+) => {
+  const parent = await runtime.conversation(runtime.conversationId, context);
 
-      if (run.decision) Object.assign(run.decision, { state: 'failed', error });
+  await parent?.submit(
+    {
+      type: 'input',
+      content,
+      whenBusy: 'followUp',
+      requestId,
+      entry: { kind: AGENT_REPORT_ENTRY, data: { name: `Council: ${council}` } },
     },
     context,
   );
+};
+
+// The pick didn't land: the run waits in `decide` again, saying why, for the owner to pick again.
+const failDecision = async (
+  runtime: Runtime,
+  run: StoredCouncilRun,
+  error: string,
+  context: Context,
+) => {
+  await tellPrimary(
+    runtime,
+    run,
+    {
+      content: `The owner's pick from the ${run.council} council didn't land. Tell them why and end your turn: they pick again, on the council's card or in words.\n\n${error}`,
+      requestId: `council-not-landed:${run.id}:${run.coordinator}`,
+    },
+    context,
+  );
+
+  return commitRun(
+    runtime,
+    run.id,
+    (stored) => {
+      stored.phase = 'decide';
+
+      if (stored.decision) Object.assign(stored.decision, { state: 'failed', error });
+    },
+    context,
+  );
+};
 
 const landedText = (run: StoredCouncilRun, answer?: string) => {
   const { decision, council } = run;
@@ -68,22 +105,16 @@ export const finish = async (runtime: Runtime, runId: string, context: Context) 
   if (run.decision?.choice === 'plan' && apply?.state !== 'done') {
     return failDecision(
       runtime,
-      runId,
+      run,
       `The Apply agent didn't finish: ${apply?.error ?? 'it stopped.'}`,
       context,
     );
   }
 
-  const parent = await runtime.conversation(runtime.conversationId, context);
-
-  await parent?.submit(
-    {
-      type: 'input',
-      content: landedText(run, apply?.output),
-      whenBusy: 'followUp',
-      requestId: `council-landed:${run.id}`,
-      entry: { kind: AGENT_REPORT_ENTRY, data: { name: `Council: ${run.council}` } },
-    },
+  await tellPrimary(
+    runtime,
+    run,
+    { content: landedText(run, apply?.output), requestId: `council-landed:${run.id}` },
     context,
   );
 
@@ -145,7 +176,7 @@ export const land = async (
     if (error) {
       return failDecision(
         runtime,
-        runId,
+        run,
         `Worker ${decision.worker}'s changes don't apply cleanly here: ${error.replace(/\.$/, '')}.`,
         context,
       );
@@ -199,6 +230,7 @@ export const applyCouncil = async <S extends { phase: string }, R, H extends obj
     picked.coordinator = coordinatorRef(
       await startBackgroundTask(tx, coordinator, { run: picked.id, decide: true }),
     );
+    await spendOwnersWord(tx, conversation.id);
   }, dependencies.context);
 
   return readCouncil(dependencies, conversation.id);

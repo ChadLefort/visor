@@ -1,10 +1,20 @@
 // The words a council's members get, ported from Pi's `bestOfN` compare prompts
 // (prompt-template-model), with its compact review context for the digest.
 import { memberLabel, memberTitle } from '@visor/shared/agents/council';
-import type { CouncilSlot } from '@visor/shared/agents/council';
+import type { CouncilMode, CouncilSlot } from '@visor/shared/agents/council';
 import type { Message } from '@visor/shared/chats/transcript';
 
 import type { StoredMember } from './documents';
+
+const DEFAULT_REVIEW_TASK = [
+  'Check what the workers answered and write the one report the owner reads. Stay read-only; do not edit files, stage, commit, push, or run state-changing commands.',
+  'Treat worker claims as untrusted. Resolve disagreements against code, callers, and tests, not majority vote.',
+  'Required output:',
+  '1. Answer the request first.',
+  '2. When it asks for problems, list each one you verified as `- [ ] **Critical** `file:line` What goes wrong, when, and the smallest fix. (Source: Worker 1)`, with `**Important**` for the less severe and `Source: Multiple` when workers agree.',
+  '3. Name what no one could check, and any worker that did not answer.',
+  '4. Do not rank the workers or repeat their answers.',
+].join('\n');
 
 const DEFAULT_COMPARE_REVIEWER_TASK = [
   'Review the worker variants and produce findings only. Stay read-only; do not edit files, stage, commit, push, or run state-changing commands.',
@@ -164,9 +174,15 @@ const failureSummary = (members: readonly StoredMember[], heading = '[Worker fai
     : undefined;
 };
 
+type ReviewerInput = { mode: CouncilMode; task: string; request: string; digest?: string };
+
 // Pi's `buildReviewerPreamble`.
-const reviewerPreamble = (task: string, workers: readonly WorkerOutput[], digest?: string) => {
+const reviewerPreamble = (
+  { mode, task, digest }: ReviewerInput,
+  workers: readonly WorkerOutput[],
+) => {
   const failures = failureSummary(workers);
+  const changes = mode === 'changes';
 
   return [
     ...(digest
@@ -177,10 +193,10 @@ const reviewerPreamble = (task: string, workers: readonly WorkerOutput[], digest
           '',
         ]
       : []),
-    '[Original implementation task]',
+    changes ? '[Original implementation task]' : '[Original task]',
     task,
     '',
-    '[Worker outputs and worktree summaries]',
+    changes ? '[Worker outputs and worktree summaries]' : '[Worker outputs]',
     workerOutputs(workers),
     ...(failures ? ['', failures] : []),
     '',
@@ -191,15 +207,18 @@ const reviewerPreamble = (task: string, workers: readonly WorkerOutput[], digest
 };
 
 export const reviewerAssignment = (
-  input: { task: string; request: string; digest?: string },
+  input: ReviewerInput,
   members: readonly WorkerOutput[],
   slot: CouncilSlot,
 ) =>
   `${reviewerPreamble(
-    input.task,
+    input,
     members.filter((member) => member.role === 'worker'),
-    input.digest,
-  )}\n\n${slotTask(DEFAULT_COMPARE_REVIEWER_TASK, slot, input.request)}`;
+  )}\n\n${slotTask(
+    input.mode === 'changes' ? DEFAULT_COMPARE_REVIEWER_TASK : DEFAULT_REVIEW_TASK,
+    slot,
+    input.request,
+  )}`;
 
 const reviewerFindings = (reviewers: readonly StoredMember[]) =>
   reviewers

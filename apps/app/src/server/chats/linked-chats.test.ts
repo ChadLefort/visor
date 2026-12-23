@@ -1,5 +1,5 @@
 import { afterEach, expect, mock, spyOn, test } from 'bun:test';
-import { mkdtemp, realpath, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -37,6 +37,7 @@ import { createApiHandler } from '~/server/api/api';
 import { setArchived } from '~/server/archive/archive';
 import { createLocalFixture } from '~/server/auth/local.fixture';
 import { SHELL_ENTRY } from '~/server/conversation-shell/documents';
+import { profilePaths } from '~/server/database/profile-paths';
 import { createMemorySecretRows } from '~/server/database/secret-rows';
 import { readFrameChat } from '~/server/frame/chat';
 import { dashboard, NOW, ticket } from '~/server/frame/today.fixture';
@@ -66,6 +67,16 @@ const TOWER = 'https://visor-tower.example.test';
 const MAC = 'https://pi-mac.example.test';
 const STUDIO = 'https://visor-studio.example.test';
 const BRIEF = 'Run the migration audit.';
+
+const COUNCIL = `---
+bestOfN:
+  workers:
+    - model: fixture/fixture
+  reviewers:
+    - model: fixture/fixture
+---
+Review request: $@`;
+
 const THEN = 'then add a todo for each table';
 
 type Transcript = {
@@ -300,6 +311,7 @@ const fixture = async (answer: (url: string, body: unknown) => unknown, remote?:
     requests,
     studio,
     workspace,
+    councils: profilePaths(local.database).councils,
   };
 };
 
@@ -630,6 +642,44 @@ test('hand_off hands a chat to a linked instance by name, with the mentioned mod
   await settleChat(app, chat.key);
 
   expect(results[1]).toContain("nowhere isn't a linked instance.");
+
+  await app.conversations.message(chat.key, 'Hand it to mac', 'followUp', 'request-mac');
+  await settleChat(app, chat.key);
+
+  expect(sent.findLast((item) => item.url === `${MAC}${LINK_CHAT_PATH}`)?.body).toMatchObject({
+    prompt: BRIEF,
+    fromOwner: true,
+  });
+});
+
+test('a council mentioned with an instance runs there, and puts up no card here', async () => {
+  const { app, owner, owned, councils } = await fixture((url) =>
+    url === `${MAC}${LINK_CHAT_PATH}` ? { key: 'chat-remote', summary: BRIEF } : undefined,
+  );
+
+  await mkdir(councils, { recursive: true });
+  await writeFile(join(councils, 'quick.md'), COUNCIL);
+
+  const there = {
+    content: '@mac @council:quick look at the cart',
+    handOff: { instances: [MAC], prompt: '@council:quick look at the cart' },
+  };
+
+  const { key } = await app.chats.createChat({ ...there, mode: 'folder' }, owner);
+
+  const send = async (message: object, requestId: string) => {
+    expect((await owned(`/api/tickets/${key}/messages`, { ...message, requestId })).status).toBe(
+      202,
+    );
+
+    return (await app.conversations.snapshot(key)).council;
+  };
+
+  expect((await app.conversations.snapshot(key)).council).toBeUndefined();
+  expect(await send(there, 'request-there')).toBeUndefined();
+  expect(await send({ content: '@council:quick look at the cart' }, 'request-here')).toMatchObject({
+    proposal: { council: 'quick', request: 'look at the cart' },
+  });
 });
 
 test('two hand-offs to a linked instance with the same provider call id ask with their own keys', async () => {
@@ -843,6 +893,7 @@ test('a message that mentions an instance starts the chat there as it is sent, o
   expect(asked()[0]?.body).toEqual({
     idempotencyKey: 'request-audit-0',
     prompt: 'run the migration audit.',
+    fromOwner: true,
     origin: { key: chat.key, summary: 'Plan the release', path: `/chat/${chat.key}` },
   });
 
@@ -881,6 +932,7 @@ test("a new chat's first message hands its words to the instance, not its mentio
   );
 
   expect(sent.find((item) => item.url === `${MAC}${LINK_CHAT_PATH}`)?.body).toEqual({
+    fromOwner: true,
     idempotencyKey: `${chat.key}-0`,
     prompt: 'use Claude Opus 5.5 (medium thinking) to tell me a joke',
     model: { provider: 'anthropic', modelId: 'claude-opus-5-5', thinkingLevel: 'medium' },
@@ -1166,6 +1218,21 @@ test('a linked report says what the chat waits on the owner for there, and nothi
   expect(waits).toEqual([undefined, 'question', 'approval', 'failure', undefined]);
 });
 
+test('a linked report names what a council or split waits for from the owner there', async () => {
+  const { chat, reports, waits, step } = await watchReports();
+
+  chat.read = () => ({ ...answered('It is on a card.'), waits: 'Proposed the co-review council.' });
+  await step(HOUR);
+  chat.read = () => answered('It is on a card.');
+  await step(HOUR);
+
+  expect(reports.slice(1)).toEqual([
+    "It is on a card.\n\nIt's waiting for the owner there: Proposed the co-review council.",
+    'It no longer waits for the owner there.',
+  ]);
+  expect(waits.slice(1)).toEqual(['question', undefined]);
+});
+
 const ORIGIN = { key: 'chat-origin', summary: 'Plan the release', path: '/chat/chat-origin' };
 
 test('a chat a linked conversation started here carries on when it asks: revived, on the model it names', async () => {
@@ -1382,6 +1449,7 @@ test('a chat carries on a chat it started on another instance, which lists them 
   });
 
   expect(sent.filter((item) => item.url === `${MAC}${LINK_CHAT_PATH}`).at(-1)?.body).toEqual({
+    fromOwner: true,
     idempotencyKey: 'request-more-0',
     prompt: 'And the views?',
     model,

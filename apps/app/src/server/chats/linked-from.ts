@@ -64,6 +64,7 @@ export const createLinkedFrom = (options: LinkedFromOptions) => {
     ): Promise<LinkedChat> => {
       const conversation = await conversationFor(request.continue);
       const settings = request.model ? await options.settingsFor(request.model) : undefined;
+      const requestId = requestIdOf(caller, request);
 
       const chat = await conversation.commit(async (tx) => {
         const item = await requireItem(tx, conversation.id);
@@ -73,6 +74,10 @@ export const createLinkedFrom = (options: LinkedFromOptions) => {
             'invalid-request',
             "That chat wasn't started from this conversation.",
           );
+        }
+
+        if (request.fromOwner && !(await tx.submissionByRequest(conversation.id, requestId))) {
+          item.ownerReplied = true;
         }
 
         const { model, thinkingLevel } = await tx.doc(AgentDoc, conversation.id);
@@ -98,7 +103,7 @@ export const createLinkedFrom = (options: LinkedFromOptions) => {
         {
           type: 'input',
           content: request.prompt,
-          requestId: requestIdOf(caller, request),
+          requestId,
           whenBusy: 'followUp',
         },
         context,

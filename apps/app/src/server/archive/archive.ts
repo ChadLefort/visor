@@ -8,7 +8,7 @@ import { ticketNoticeId } from '@visor/shared/notifications/notices';
 import { parseRequest, RequestError } from '@visor/shared/responses';
 
 import { pendingQuestion } from '~/server/chats/turn-end';
-import { readTicketState } from '~/server/conversations/tickets';
+import { readOwnerWait, readTicketState } from '~/server/conversations/tickets';
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 import { pinsDoc } from '~/server/pins/pins';
 import type { FeatureContext } from '~/server/runtime/feature-context';
@@ -60,7 +60,9 @@ const forgetRemoved = (doc: Doc, board: Record<string, ConversationId>) => {
   }
 };
 
-const questionPending = async (tx: Tx, id: ConversationId) => {
+const asksOwner = async (tx: Tx, id: ConversationId) => {
+  if (await readOwnerWait(tx, id)) return true;
+
   const { messages } = await readTranscript(tx, id);
 
   return Boolean(pendingQuestion(messages.filter((message) => !message.shell)));
@@ -84,7 +86,7 @@ const finishRun = async (
 
   if (pinned || !answered || ticket.failure || decision) return;
 
-  if (await questionPending(tx, id)) return;
+  if (await asksOwner(tx, id)) return;
 
   doc.archived[ticket.key] = mark(ticket);
 };
@@ -218,7 +220,7 @@ export const autoArchive = async (
 
       if (ticket.status === 'running' || ticket.failure || waitsOnOwner(ticket)) continue;
 
-      if (await questionPending(tx, id)) continue;
+      if (await asksOwner(tx, id)) continue;
 
       doc.reasons[key] = reason;
 

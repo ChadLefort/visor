@@ -49,6 +49,8 @@ const messages: Message[] = [
   { id: 'long', role: 'assistant', text: long },
 ];
 
+const VM_PROJECT = '/project-vm';
+
 const started = async (body: object, inVm = false) => {
   const chats: NewChatInput[] = [];
   const asked: string[] = [];
@@ -73,7 +75,9 @@ const started = async (body: object, inVm = false) => {
 
           return { ticket: parent, messages };
         },
-        instances: () => [{ name: 'Tower', url: 'https://tower.local' }],
+        vmFor: async ({ folder }) => (folder === VM_PROJECT ? VM_PROJECT : undefined),
+        instances: (reachesNone) =>
+          reachesNone ? [] : [{ name: 'Tower', url: 'https://tower.local' }],
         models: async () => ({
           models: [
             {
@@ -148,6 +152,18 @@ it('hands off to an instance the text mentions when the client asks', async () =
     instances: ['https://tower.local'],
     prompt: 'check the deploy',
   });
+});
+
+it('hands nothing off from a chat that starts in a VM, which reaches no instance', async () => {
+  const body = { content: '@tower check the deploy', readMentions: true };
+  const project = await started({ ...body, folder: VM_PROJECT });
+  const beside = await started({ ...body, sideOf: PARENT }, true);
+  const besideHere = await started({ ...body, sideOf: PARENT });
+
+  expect(project.chats[0]).toMatchObject({ content: '@tower check the deploy' });
+  expect(project.chats[0]).not.toHaveProperty('handOff');
+  expect(beside.chats[0]).not.toHaveProperty('handOff');
+  expect(besideHere.chats[0]).toHaveProperty('handOff');
 });
 
 it('starts on the model a typed message leads with, naming the others it mentions', async () => {

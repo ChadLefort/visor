@@ -22,7 +22,7 @@ import { requireProject } from '~/server/repositories/repositories';
 import { durableId } from '~/server/runtime/durable-ids';
 import { startBackgroundTask } from '~/server/runtime/harness';
 import { offerTools } from '~/server/runtime/offer-tools';
-import { ItemDoc, WORKFLOW_ENTRY } from '~/server/workflow/documents';
+import { spendOwnersWord, WORKFLOW_ENTRY } from '~/server/workflow/documents';
 import type { StoredItem } from '~/server/workflow/documents';
 import { itemWorkflow } from '~/server/workflow/item-workflow';
 import { workflowContext } from '~/server/workflow/transitions';
@@ -331,9 +331,7 @@ export const startCouncil = async <S extends { phase: string }, R, H extends obj
     delete doc.proposal;
     await offerTools(tx, conversation.id, [TOOL_NAMES.council]);
 
-    const { item } = await tx.doc(ItemDoc, conversation.id);
-
-    if (item) delete item.ownerReplied;
+    await spendOwnersWord(tx, conversation.id);
   }, dependencies.context);
 
   return readCouncil(dependencies, conversation.id);

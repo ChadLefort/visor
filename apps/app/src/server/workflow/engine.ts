@@ -129,6 +129,7 @@ type Admission = {
   /** Its first message is text the owner didn't write, so nothing in it is read, comment ids too. */
   literal?: true;
   fromOwner?: true;
+  cronAsked?: true;
   sandboxed?: true;
   vm?: string;
   unattended?: true;
@@ -381,6 +382,7 @@ const admissionFields = ({
   sendNote: _sendNote,
   literal: _literal,
   fromOwner: _fromOwner,
+  cronAsked: _cronAsked,
   planningSources: references,
   ...fields
 }: Admission) => {
@@ -425,6 +427,7 @@ const newItem = (
     createdAt: now,
     updatedAt: now,
     ...(input.fromOwner ? { ownerReplied: true as const } : {}),
+    ...(input.cronAsked ? { cronAsked: true as const } : {}),
   };
 
   if (isChat(input) && !input.literal) noteSentComments(item, input.description);
@@ -631,12 +634,12 @@ const warmServices = async (options: EngineOptions, starts: ServiceStarts, key: 
 const updateItem = (
   { context }: EngineOptions,
   conversation: Conversation,
-  change: (item: StoredItem) => void,
+  change: (item: StoredItem, tx: Tx) => Promise<void> | void,
 ) =>
   conversation.commit(async (tx) => {
     const item = await requireItem(tx, conversation.id);
 
-    change(item);
+    await change(item, tx);
     item.updatedAt = new Date().toISOString();
 
     return {
@@ -647,6 +650,8 @@ const updateItem = (
     };
   }, context);
 
+type AskedBy = 'ownerReplied' | 'cronAsked';
+
 const messageConversation = async (
   options: EngineOptions,
   starts: ServiceStarts,
@@ -656,11 +661,11 @@ const messageConversation = async (
   requestId: string,
   images?: ImageAttachment[],
   note?: SendNote,
-  fromOwner = false,
+  asked?: AskedBy,
 ) => {
   let running = false;
 
-  const ticket = await updateItem(options, conversation, (item) => {
+  const ticket = await updateItem(options, conversation, async (item, tx) => {
     if (['blocked', 'stopped'].includes(item.status)) {
       item.status = 'running';
       delete item.blocker;
@@ -671,7 +676,7 @@ const messageConversation = async (
     noteSentComments(item, content);
 
     // Marked before it goes in, so the agent never reads the owner's words before they count.
-    if (fromOwner) item.ownerReplied = true;
+    if (asked && !(await tx.submissionByRequest(conversation.id, requestId))) item[asked] = true;
   });
 
   // The owner's message goes in at once rather than after the worktree's dev services, which can
@@ -701,7 +706,7 @@ const message = async (
   requestId: string,
   images?: ImageAttachment[],
   note?: SendNote,
-  fromOwner = false,
+  asked?: AskedBy,
 ) =>
   messageConversation(
     options,
@@ -712,7 +717,7 @@ const message = async (
     requestId,
     images,
     note,
-    fromOwner,
+    asked,
   );
 
 const answerPermission = async (
@@ -1295,7 +1300,7 @@ const reply = async (
     requestId,
     images,
     aside ? { ...note, asides: [...(note?.asides ?? []), aside] } : note,
-    true,
+    'ownerReplied',
   );
 
   await releasePushes(options, conversation, requestId);
@@ -1325,7 +1330,8 @@ export const createEngine = (options: EngineOptions) => {
       requestId: string,
       images?: ImageAttachment[],
       note?: SendNote,
-    ) => message(options, starts, key, content, whenBusy, requestId, images, note),
+      asked?: AskedBy,
+    ) => message(options, starts, key, content, whenBusy, requestId, images, note, asked),
     reply: (
       key: string,
       content: string,

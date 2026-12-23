@@ -181,6 +181,9 @@ type Prepared = Extract<Awaited<ReturnType<typeof prepareCronChat>>, { status: '
 
 type Target = { cron: StoredCron; chat: string; run: Parameters<StartCronChat>[2] };
 
+const ownersPrompt = (cron: StoredCron) =>
+  cron.unaskedPrompt ? {} : { ownersPrompt: true as const };
+
 // The chat the cron continues takes the run as its next turn, on the model it already has. One
 // that was asking the owner something stays out, so the question isn't archived away.
 const continueChat = async (
@@ -195,6 +198,7 @@ const continueChat = async (
     description,
     asides,
     archives: !cron.keepFinishedRuns && !asking,
+    ...ownersPrompt(cron),
   };
 
   const vms = options.inVms();
@@ -216,6 +220,7 @@ const startChat = async (
     description,
     asides,
     archives: !cron.keepFinishedRuns,
+    ...ownersPrompt(cron),
     ...(cron.project ? { project: cron.project } : {}),
     ...(agent ? { agent } : {}),
   };
@@ -283,7 +288,7 @@ export const createCronChatStarter =
     // A scheduled run waits its turn the way overlapping scripts do; Run now queues behind it.
     const turn = run.follow ? await options.readTurn(chat) : undefined;
 
-    const asking = Boolean(turn && pendingQuestion(turn.messages));
+    const asking = Boolean(turn && (pendingQuestion(turn.messages) ?? turn.waits));
 
     if (turn?.status === 'running' && !run.manual) return { status: 'skipped', reason: OVERLAP };
 

@@ -98,12 +98,13 @@ export const TOOL_CATALOG = {
     icon: 'agent',
     required: true,
     deferred: true,
-    standaloneActions: ['propose', 'start'],
+    standaloneActions: ['propose', 'start', 'apply'],
     actions: {
       propose: { label: 'Propose a council' },
       start: { label: 'Start a council' },
       status: { label: 'Council status' },
       stop: { label: 'Stop a council' },
+      apply: { label: 'Apply a council' },
     },
   },
   choose_workflow: {

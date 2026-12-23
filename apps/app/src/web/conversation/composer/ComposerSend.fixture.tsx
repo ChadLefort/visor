@@ -136,7 +136,7 @@ const FixtureComposer = () => {
       >
         Send a reply
       </button>
-      <ConversationMentions value={{ ticketKey: ticket.key, handOffs: [], agents }}>
+      <ConversationMentions value={{ ticketKey: ticket.key, handOffs: [], agents, inVm: false }}>
         <Composer ticket={ticket} agent={agent} draft={draft} onScroll={() => {}}>
           <RunStatusline ticket={ticket} agent={agent} />
         </Composer>

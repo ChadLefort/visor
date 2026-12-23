@@ -187,6 +187,42 @@ test('ordinary owner actions and unsandboxed tools retain access to linked sched
   expect(startChat).toHaveBeenCalledTimes(1);
 });
 
+test("a cron keeps whether its prompt is the owner's, through edits that leave the prompt alone", async () => {
+  const { actions, startChat, tool } = await fixture();
+
+  const from = (ownerReplied?: true) =>
+    ({
+      conversationId: 'parent',
+      snapshot: async (doc: unknown) =>
+        doc === ItemDoc ? { item: { kind: 'chat', ownerReplied } } : undefined,
+    }) as unknown as ToolExecutionApi;
+
+  const unasked = async (id: string) => {
+    await actions.runCron(id);
+
+    return startChat.mock.lastCall?.[0].unaskedPrompt;
+  };
+
+  const saves = async (args: object, api: ToolExecutionApi) => {
+    await tool('save').execute({ ...draft, ...args }, api, context);
+
+    return (await actions.listCrons()).at(-1)?.id ?? '';
+  };
+
+  expect(await unasked((await actions.createCron(draft)).id)).toBeUndefined();
+  expect(await unasked(await saves({ name: 'Asked for' }, from(true)))).toBeUndefined();
+
+  const id = await saves({ name: 'Its own idea' }, from());
+
+  expect(await unasked(id)).toBe(true);
+  await tool('save').execute({ id, name: 'Renamed' }, from(true), context);
+  expect(await unasked(id)).toBe(true);
+  await tool('save').execute({ id, prompt: 'What the owner asked.' }, from(true), context);
+  expect(await unasked(id)).toBeUndefined();
+  await tool('save').execute({ id, prompt: 'Something else.' }, from(), context);
+  expect(await unasked(id)).toBe(true);
+});
+
 test('moving a cron into a VM starts a new chat, and an app that never heard of VMs keeps it there', async () => {
   const { actions, startChat } = await fixture(undefined, async () => 'open');
   const asked = { ...draft, reuseChat: 'today' as const };

@@ -95,6 +95,7 @@ struct RunRows: View {
 
 private struct RunRow: View {
   @Environment(AppModel.self) private var app
+  @Environment(ConversationModel.self) private var model
   let run: Run
   @State private var carrying = false
   @State private var moving = false
@@ -123,7 +124,7 @@ private struct RunRow: View {
           Button("Open", systemImage: "arrow.up.right.square") { app.path.append(.conversation(run.key)) }
         }
 
-        if run.active, app.group.link?.linked == true {
+        if run.active, app.group.link?.others(inVm: model.ticket?.worksInVm == true).isEmpty == false {
           Button("Move to another instance", systemImage: "arrow.left.arrow.right") { moving = true }
         }
 

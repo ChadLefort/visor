@@ -153,7 +153,8 @@ type Act = (
 ) => Promise<string>;
 
 const save: Act = async (crons, { action: _action, id, ...fields }, api, context) => {
-  const caller = { sandboxed: await sandboxedConversation(api, context) };
+  const { item } = await readOwnedItem(api, api.conversationId, context);
+  const caller = { sandboxed: item?.sandboxed === true, ownerReplied: item?.ownerReplied === true };
 
   if (!id) {
     return cronLines(await crons.createCron(parseCronInput(merged({}, fields)), undefined, caller));

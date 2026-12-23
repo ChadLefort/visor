@@ -68,7 +68,7 @@ const asked = async (
 
     return {
       kind: 'away',
-      reason: `${name} didn't answer. Start the split again to try once more.`,
+      reason: `${name} didn't answer.${request.action === 'start' ? ' Start the split again to try once more.' : ' Try again once it does.'}`,
     };
   }
 };

@@ -260,7 +260,7 @@ const chatOpening = async (
     origin || options.literal ? undefined : await namedWorkflow(options, content, place);
 
   const council =
-    origin || options.literal
+    origin || options.literal || input.handOff
       ? undefined
       : await options.councilMention?.(
           content,

@@ -148,7 +148,7 @@ type StartComposerProps = {
 export const StartComposer = ({ place, chat, width, tall, leave }: StartComposerProps) => {
   const hex = useHex();
   const store = useChatStore();
-  const { agent, start, where, links, trouble } = chat;
+  const { agent, start, where, runsIn, links, trouble } = chat;
   const project = whereProject(where, place);
   const name = whereName(where, place);
   const { focus, open } = store.getState();
@@ -156,7 +156,7 @@ export const StartComposer = ({ place, chat, width, tall, leave }: StartComposer
   const wanted = useChat((state) => (state.drafts[NEW_CHAT_DRAFT] ?? '').includes('@'));
 
   const mentions = useMentionSources({
-    place: { project },
+    place: { project, inVm: Boolean(runsIn.vm) },
     models: API_PATHS.availableModels,
     wanted,
   });

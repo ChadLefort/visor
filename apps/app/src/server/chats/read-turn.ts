@@ -2,7 +2,8 @@ import { BACKGROUND_CONTEXT, withAbortSignal, withCancel } from '@earendil-works
 import type { Context } from '@earendil-works/chord/context';
 import type { Harness } from '@earendil-works/pi-durable';
 
-import { readTicketState } from '~/server/conversations/tickets';
+import { readOwnerWait, readTicketState } from '~/server/conversations/tickets';
+import { councilTasks } from '~/server/council/coordinator';
 import { readTranscript } from '~/server/runtime/snapshot/snapshot';
 import type { Engine } from '~/server/workflow/engine';
 import { backgroundAgentTasks } from '~/server/workflow/subagents/documents';
@@ -18,6 +19,7 @@ export const createChatTurnReader = (late: ChatAccess) => async (chat: string) =
 
   return late.harness().commit(async (tx) => {
     const { status, failure } = await readTicketState(tx, conversation.id);
+    const waits = await readOwnerWait(tx, conversation.id);
 
     return {
       status,
@@ -25,6 +27,7 @@ export const createChatTurnReader = (late: ChatAccess) => async (chat: string) =
         (message) => !message.shell,
       ),
       ...(failure ? { failed: true as const } : {}),
+      ...(waits ? { waits } : {}),
     };
   }, context);
 };
@@ -54,7 +57,12 @@ export const idleChatWait =
         const tasks = await late.harness().commit(async (tx) => {
           const { status } = await readTicketState(tx, conversation.id);
 
-          return status === 'running' ? backgroundAgentTasks(tx, conversation.id) : [];
+          if (status !== 'running') return [];
+
+          return [
+            ...(await backgroundAgentTasks(tx, conversation.id)),
+            ...(await councilTasks(tx, conversation.id)),
+          ];
         }, waiting);
 
         if (!tasks.length) return true;

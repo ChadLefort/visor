@@ -28,6 +28,7 @@ const fixture = () => {
         runs: { start, send },
         keepModels: async () => undefined,
         keepSubagents: async () => undefined,
+        keepCouncils: async () => undefined,
         memory: { keep: async () => undefined, watch: () => () => undefined },
       }),
     );

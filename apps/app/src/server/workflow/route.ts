@@ -278,7 +278,7 @@ const sendMessage = async (app: Conversations, key: string, received: Sent) => {
   );
 
   const workflow = await app.conversations.workflowMention(key, sent.content);
-  const council = await app.council.mention(key, sent.content);
+  const council = sent.handOff ? {} : await app.council.mention(key, sent.content);
 
   await app.conversations.message(key, content, 'steer', sent.requestId, sent.images ?? [], {
     ...note,

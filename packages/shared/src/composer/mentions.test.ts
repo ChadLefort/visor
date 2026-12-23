@@ -10,6 +10,7 @@ import {
   findMentions,
   instanceHandle,
   mentionConversations,
+  mentionInstances,
   messageIntent,
   modelToken,
   sentWith,
@@ -492,4 +493,23 @@ test("a linked instance's chats take its link's look and the name of the model t
     },
     { instance: gone, key: 'chat-2', summary: 'Old', number: 2 },
   ]);
+});
+
+test('a chat reaches every linked instance but its own, and none from a VM', () => {
+  const members = [
+    { url: 'https://here.example.test', name: 'MacBook' },
+    { url: 'https://tower.example.test', name: 'Tower' },
+  ];
+
+  const view = {
+    linked: true as const,
+    self: 'https://here.example.test',
+    master: 'https://here.example.test',
+    members,
+    sync: { todos: false, calendar: false },
+  };
+
+  expect(mentionInstances(view)).toEqual([members[1]]);
+  expect(mentionInstances(view, true)).toEqual([]);
+  expect(mentionInstances({ ...view, linked: false })).toEqual([]);
 });

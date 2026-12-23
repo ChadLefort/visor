@@ -146,7 +146,7 @@ const assignmentOf = (
   }
 
   return reviewerAssignment(
-    { task, request: run.request, ...(run.lineup.digest ? { digest } : {}) },
+    { mode: run.mode, task, request: run.request, ...(run.lineup.digest ? { digest } : {}) },
     members,
     slot,
   );

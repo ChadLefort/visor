@@ -25,8 +25,15 @@ const slug = (branch: string) =>
   branch
     .toLowerCase()
     .replaceAll(/[^a-z0-9]+/g, '-')
-    .replaceAll(/^-+|-+$/g, '')
-    .slice(0, 60) || 'run';
+    .replaceAll(/^-+|-+$/g, '');
+
+const landedName = (stem: string, branch: string, from = '') => {
+  const name = slug(branch);
+  const own = `${slug(stem)}-`;
+  const part = (name.startsWith(own) ? name.slice(own.length) : name).slice(0, 60) || 'run';
+
+  return [stem, part, slug(from)].filter(Boolean).join('-');
+};
 
 const freeName = async (repository: string, base: string) => {
   for (let count = 1; count < 50; count++) {
@@ -55,7 +62,11 @@ export const fetchAndLand = async (
 ) => {
   const { input, item, run, repository, branch } = context;
   const identity = await dependencies.identity(repository);
-  const local = await freeName(repository, `${run.stem ?? item.key}-${slug(branch)}`);
+
+  const local = await freeName(
+    repository,
+    landedName(run.stem ?? item.key, branch, run.instance?.name),
+  );
 
   const landing = await fetchLanded(
     dependencies.fetchBundle,

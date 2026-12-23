@@ -4,7 +4,7 @@ import { memberTitle } from '@visor/shared/agents/council';
 import { hasStages } from '@visor/shared/chats/ticket';
 import type { CouncilReport } from '@visor/shared/chats/transcript';
 
-import { ItemDoc } from '~/server/workflow/documents';
+import { ItemDoc, spendOwnersWord } from '~/server/workflow/documents';
 import type { StoredItem } from '~/server/workflow/documents';
 
 import { measureWorkers, prepareWorktrees } from './changes';
@@ -14,6 +14,7 @@ import { finish, land } from './decide';
 import { COUNCIL_REPORT_ENTRY, CouncilDoc, findRun, readRun } from './documents';
 import type { StoredCouncilRun } from './documents';
 import { answeredBy, MemberTask, settleRole, startRole } from './members';
+import type { Role } from './members';
 import type { CouncilDependencies } from './sources';
 import { removeRunWorktrees } from './worktrees';
 
@@ -23,16 +24,30 @@ const isAuto = (item: StoredItem | undefined) =>
 const appliesAlone = (run: StoredCouncilRun, item: StoredItem | undefined) =>
   run.mode === 'changes' && Boolean(run.lineup.apply) && isAuto(item);
 
+type Answer = { number: number; text: string };
+
+const answersOf = (run: StoredCouncilRun, role: Role): Answer[] =>
+  answeredBy(run, role).map(({ number, output }) => ({ number, text: output ?? '' }));
+
+const uncheckedAnswers = (run: StoredCouncilRun) =>
+  run.mode === 'changes' ? [] : answersOf(run, 'worker');
+
 // The first paragraph is for the model; the transcript shows what follows it.
 const reportLead = (run: StoredCouncilRun, item: StoredItem | undefined, error?: string) => {
   const name = run.council;
 
-  if (error) return `The ${name} council failed: ${error} Tell the owner what happened.`;
+  if (error) {
+    const unchecked = uncheckedAnswers(run).length
+      ? " The workers' answers are below, and no reviewer checked them: check what you pass on against the code yourself."
+      : '';
+
+    return `The ${name} council failed: ${error} Tell the owner what happened.${unchecked}`;
+  }
 
   if (run.mode === 'changes') {
     return appliesAlone(run, item)
       ? `The ${name} council finished, and Visor applies the reviewers' plan now. End your turn; a message says what landed.`
-      : `The ${name} council finished. Each worker's changes are in its own worktree. Show the comparison briefly and wait for the owner to pick what to apply.`;
+      : `The ${name} council finished. Each worker's changes are in its own worktree. Show the comparison briefly, say which you'd pick, and end your turn. The report already asks the owner what to apply, so don't call \`ask\`. If they pick in words instead, call \`council\` with \`apply\`.`;
   }
 
   return isAuto(item)
@@ -42,29 +57,27 @@ const reportLead = (run: StoredCouncilRun, item: StoredItem | undefined, error?:
 
 const failures = (run: StoredCouncilRun) =>
   run.members
-    .filter((member) => member.state === 'failed')
+    .filter(({ state }) => state === 'failed' || state === 'stopped')
     .map((member) => `- ${memberTitle(member)}: ${member.error ?? 'It failed.'}`)
     .join('\n');
 
-const reportBody = (
-  reviews: readonly { number: number; text: string }[],
-  run: StoredCouncilRun,
-) => {
+const underTitles = (role: Role, answers: readonly Answer[]) =>
+  answers.map(({ number, text }) => `## ${memberTitle({ role, number })}\n\n${text}`);
+
+const reportBody = (reviews: readonly Answer[], run: StoredCouncilRun) => {
   const [first] = reviews;
 
-  if (!first) return failures(run) || 'No member answered.';
+  if (!first) {
+    return [
+      failures(run) || 'No member answered.',
+      ...underTitles('worker', uncheckedAnswers(run)),
+    ].join('\n\n');
+  }
 
-  return reviews.length === 1
-    ? first.text
-    : reviews
-        .map(
-          (review) =>
-            `## ${memberTitle({ role: 'reviewer', number: review.number })}\n\n${review.text}`,
-        )
-        .join('\n\n');
+  return reviews.length === 1 ? first.text : underTitles('reviewer', reviews).join('\n\n');
 };
 
-type Outcome = { reviews: { number: number; text: string }[]; error?: string; auto: boolean };
+type Outcome = { reviews: Answer[]; error?: string; auto: boolean };
 
 const closeReview = (stored: StoredCouncilRun, { reviews, error, auto }: Outcome) => {
   stored.reviews = reviews;
@@ -93,10 +106,7 @@ const report = async (runtime: Runtime, runId: string, context: Context) => {
   const item =
     (await runtime.snapshot(ItemDoc, runtime.conversationId, context))?.item ?? undefined;
 
-  const reviews = answeredBy(run, 'reviewer').map(({ number, output }) => ({
-    number,
-    text: output ?? '',
-  }));
+  const reviews = answersOf(run, 'reviewer');
 
   const error = !answeredBy(run, 'worker').length
     ? 'Every worker failed.'
@@ -127,7 +137,11 @@ const report = async (runtime: Runtime, runId: string, context: Context) => {
   return runtime.commit(async (tx) => {
     const stored = findRun((await tx.doc(CouncilDoc, runtime.conversationId)).runs, run.id);
 
-    return stored && isWorking(stored) ? closeReview(stored, outcome) : TERMINAL;
+    if (!stored || !isWorking(stored)) return TERMINAL;
+
+    if (stored.mode === 'changes') await spendOwnersWord(tx, runtime.conversationId);
+
+    return closeReview(stored, outcome);
   }, context);
 };
 

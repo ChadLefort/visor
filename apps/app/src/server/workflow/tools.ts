@@ -278,7 +278,13 @@ const recordWorkspace = async (
   await configure(tx, id, { cwd: prepared.workspace });
 };
 
-const prepareWorkspaceTool = (workspaces: () => Workspaces, readWorkflows: ReadWorkflows) =>
+type WorktreeCouncil = (conversation: ConversationId) => Promise<string | undefined>;
+
+const prepareWorkspaceTool = (
+  workspaces: () => Workspaces,
+  readWorkflows: ReadWorkflows,
+  worktreeCouncil: WorktreeCouncil,
+) =>
   defineTool({
     ...toolRegistration('prepare_workspace'),
     description:
@@ -336,14 +342,10 @@ const prepareWorkspaceTool = (workspaces: () => Workspaces, readWorkflows: ReadW
 
       await api.commit((tx) => recordWorkspace(tx, api.conversationId, prepared), context);
 
-      return {
-        output: [
-          {
-            type: 'text',
-            text: workspaceReport(prepared, cliExecutable(), services),
-          },
-        ],
-      };
+      const report = workspaceReport(prepared, cliExecutable(), services);
+      const council = await worktreeCouncil(api.conversationId);
+
+      return textOutput(council ? `${report}\n\n${council}` : report);
     },
   });
 
@@ -407,9 +409,10 @@ export const createWorkspaceTools = (
   projectDirectories: () => Promise<string[]>,
   readWorkflows: ReadWorkflows,
   runtimeOf: (project: string) => Promise<ItemRuntime>,
+  worktreeCouncil: WorktreeCouncil,
 ) =>
   [
-    prepareWorkspaceTool(workspaces, readWorkflows),
+    prepareWorkspaceTool(workspaces, readWorkflows, worktreeCouncil),
     chooseProjectTool(readSettings, projectDirectories, runtimeOf),
   ] as const;
 

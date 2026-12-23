@@ -91,7 +91,7 @@ struct NewChatComposer: View {
         let mentionedCount = MentionQuery.mentionedFiles(in: buffer.text, from: fileMentions).count
 
         await mentions.search(
-          query, app: app, client: app.client, directory: directory?.path, ticket: nil,
+          query, app: app, client: app.client, instances: instances, directory: directory?.path, ticket: nil,
           fileLimitReached: mentionedCount >= ServerLimits.server.fileMentions)
       }
     }
@@ -120,7 +120,8 @@ struct NewChatComposer: View {
         placeholder: placeholder,
         dictation: dictation, canSend: canSend, attach: { attaching = true }, tray: tray,
         lead: ComposerLook.newChatPlaceAbove ? AnyView(ComposerChips { placeChips }) : nil, chips: chips, send: send,
-        mentionTokens: mentions.knownTokens(app: app, runningAgents: [], fileMentions: fileMentions),
+        mentionTokens: mentions.knownTokens(
+          app: app, instances: instances, runningAgents: [], fileMentions: fileMentions),
         macFocused: $macFocused, focusRequest: focusRequest, blurRequest: blurRequest,
         removeLastClip: removeLastClip
       )
@@ -293,6 +294,7 @@ struct NewChatComposer: View {
   private var runsIn: RunsIn? { directory == nil ? nil : runsInAnswer?.value ?? runsInBefore }
 
   private var vm: String? { runsIn?.resolved(runsInPick) }
+  private var instances: [LinkMember] { app.group.link?.others(inVm: vm != nil) ?? [] }
 
   private var runsInPicker: some View {
     RunsInPicker(choices: runsIn?.choices ?? [], selected: vm) { runsInPick = $0 }

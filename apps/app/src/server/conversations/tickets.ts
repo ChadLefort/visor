@@ -1,12 +1,7 @@
 import { AgentDoc, InboxDoc, LiveDoc } from '@earendil-works/pi-durable';
 import type { ConversationId, Tx } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
-import {
-  hasFinishedResponse,
-  isChat,
-  TICKET_KINDS,
-  TicketSchema,
-} from '@visor/shared/chats/ticket';
+import { hasFinishedResponse, TICKET_KINDS, TicketSchema } from '@visor/shared/chats/ticket';
 import type { Ticket, TicketStage, TicketState } from '@visor/shared/chats/ticket';
 import type { Message } from '@visor/shared/chats/transcript';
 import { ticketDescription } from '@visor/shared/jira/ticket-description';
@@ -16,6 +11,8 @@ import type { WorkflowConfig, WorkflowOf } from '@visor/shared/workflow/workflow
 
 import { readPending } from '~/server/antigravity/messages';
 import { ownerQuestion, pendingQuestion } from '~/server/chats/turn-end';
+import { councilTasks, orphanedRuns } from '~/server/council/coordinator';
+import { CouncilDoc } from '~/server/council/documents';
 import { readableProviderError } from '~/server/models/provider-error';
 import { providerTraits } from '~/server/models/provider-traits';
 import { SplitDoc } from '~/server/orchestration/documents';
@@ -26,6 +23,8 @@ import type { StoredItem } from '~/server/workflow/documents';
 import { itemWorkflow } from '~/server/workflow/item-workflow';
 import { pullRequestsOf } from '~/server/workflow/pulls';
 import { AgentsDoc, backgroundAgentsWorking } from '~/server/workflow/subagents/documents';
+
+import { ownerWaitWords } from './owner-wait';
 
 const logger = getLogger(['visor', 'snapshot']);
 
@@ -91,10 +90,10 @@ export const readIdle = async (tx: Tx, id: ConversationId) => {
     return { primary: false, all: false };
   }
 
-  return {
-    primary: true,
-    all: !Object.keys(agents).length || !(await backgroundAgentsWorking(tx, id)).length,
-  };
+  const agentsWork =
+    Object.keys(agents).length > 0 && (await backgroundAgentsWorking(tx, id)).length > 0;
+
+  return { primary: true, all: !agentsWork && !(await councilTasks(tx, id)).length };
 };
 
 const TAIL_SCAN = 16;
@@ -118,22 +117,35 @@ export const readMessages = async (tx: Tx, id: ConversationId) => {
   return snapshotMessages(items);
 };
 
-const splitState = async (
-  tx: Tx,
-  id: ConversationId,
-  item: StoredItem,
-): Promise<{ runsWork: boolean; proposal?: string }> => {
-  if (!item.lane && !isChat(item)) return { runsWork: false };
+export const readOwnerWait = async (tx: Tx, id: ConversationId) => {
+  const { item } = await tx.doc(ItemDoc, id);
 
-  const split = await tx.doc(SplitDoc, id);
+  if (!item) return undefined;
+
+  const { proposal: split } = await tx.doc(SplitDoc, id);
+  const { proposal, runs } = await tx.doc(CouncilDoc, id);
+  const orphaned = await orphanedRuns(tx, runs);
+
+  const undecided = runs.findLast(
+    (run) => run.phase === 'decide' && (run.decision?.state !== 'running' || orphaned.has(run.id)),
+  );
+
+  return ownerWaitWords({
+    status: item.status,
+    splitParts: split?.lines.length,
+    proposedCouncil: proposal?.council,
+    undecidedCouncil: undecided?.council,
+  });
+};
+
+const splitState = async (tx: Tx, id: ConversationId, item: StoredItem) => {
+  const waits = await readOwnerWait(tx, id);
+  const { runs, proposal } = await tx.doc(SplitDoc, id);
 
   return {
-    runsWork: Boolean(item.lane) && split.runs.some((run) => run.state === 'working'),
-    ...(split.proposal
-      ? {
-          proposal: `Proposed a split into ${split.proposal.lines.length} part${split.proposal.lines.length === 1 ? '' : 's'}, waiting for you to start it.`,
-        }
-      : {}),
+    waits,
+    runsWork: Boolean(item.lane) && runs.some((run) => run.state === 'working'),
+    proposed: Boolean(proposal),
   };
 };
 
@@ -181,10 +193,9 @@ const withCompletion = async (
   }
 
   const question =
-    ownerQuestion(messages ?? (await readMessages(tx, id)), item.dismissedReplies) ??
-    split.proposal;
+    ownerQuestion(messages ?? (await readMessages(tx, id)), item.dismissedReplies) ?? split.waits;
 
-  const proposed = split.proposal ? { splitProposed: true as const } : {};
+  const proposed = split.proposed ? { splitProposed: true as const } : {};
   const asked = question ? { ...ticket, question, ...proposed } : ticket;
 
   return hasFinishedResponse(ticket) ? { ...asked, completion: { id: String(run.id), at } } : asked;

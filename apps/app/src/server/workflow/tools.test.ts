@@ -28,6 +28,7 @@ import { createWorkspaceTools } from './tools';
 const cleanup: (() => Promise<void>)[] = [];
 
 const onHost = async (): Promise<ItemRuntime> => ({ workspaceRuntime: 'host' });
+const noCouncil = async () => undefined;
 
 afterEach(async () => {
   for (const close of cleanup.splice(0).reverse()) await close();
@@ -105,6 +106,7 @@ test('a sandboxed chat cannot prepare a workspace, which runs on the host', asyn
     async () => [],
     async () => () => DEFAULT_WORKFLOW,
     onHost,
+    noCouncil,
   );
 
   await expect(
@@ -143,6 +145,7 @@ const prepareIn = (services: string[]) => {
     async () => [],
     async () => () => DEFAULT_WORKFLOW,
     onHost,
+    noCouncil,
   );
 
   return {
@@ -201,6 +204,7 @@ test("prepare_workspace waits for a stage that can change files in the item's ow
       async () => [],
       async () => workflowOf,
       onHost,
+      noCouncil,
     );
 
     return tool.execute({ branch: 'fix', services: [] }, api, BACKGROUND_CONTEXT);
@@ -237,6 +241,7 @@ test('prepare_workspace names runnable services when refused in a read-only stag
     async () => [],
     async () => () => DEFAULT_WORKFLOW,
     onHost,
+    noCouncil,
   );
 
   await expect(

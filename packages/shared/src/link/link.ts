@@ -257,6 +257,7 @@ export const LinkedChatRequestSchema = z.object({
   repository: z.optional(z.string().check(z.maxLength(300))),
   guarded: z.optional(z.literal(true)),
   sandboxed: z.optional(z.literal(true)),
+  fromOwner: z.optional(z.literal(true)),
   origin: z.object({
     key: KeySchema,
     summary: z.string().check(z.maxLength(MAX_ORIGIN_SUMMARY)),

@@ -26,7 +26,9 @@ const WorkflowsSchema = z.object({
   }),
 });
 
-type MentionPlace = { chat: string; agents: readonly StageAgentProgress[] } | { project?: string };
+type MentionPlace = { inVm: boolean } & (
+  { chat: string; agents: readonly StageAgentProgress[] } | { project?: string }
+);
 
 type MentionSourcesOptions = { place: MentionPlace; models: string; wanted: boolean };
 
@@ -38,7 +40,7 @@ export const useMentionSources = ({
   const chat = 'chat' in place ? { key: place.chat } : undefined;
 
   const project = 'project' in place ? place.project : undefined;
-  const { others: instances } = useLinked(wanted);
+  const { others: instances } = useLinked(wanted, place.inVm);
 
   const settings = useRead({ path: API_PATHS.settings, schema: WorkflowsSchema, wanted })?.settings;
 

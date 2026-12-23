@@ -9,7 +9,7 @@ import type { OwnerPrincipal } from '~/server/auth/principal';
 import { createProjectActions, projectDirectories } from '~/server/chats/projects';
 import { idleChatWait } from '~/server/chats/read-turn';
 import type { StartChat } from '~/server/chats/start-chat-tool';
-import { readIdle, readTicketState } from '~/server/conversations/tickets';
+import { readIdle, readOwnerWait, readTicketState } from '~/server/conversations/tickets';
 import type { DirectoryRules } from '~/server/directories/owner-directories';
 import { checkoutOf, repositoryIdentity } from '~/server/git/repository-identity';
 import type { LinkService } from '~/server/link/service';
@@ -40,7 +40,7 @@ import type { MoveOutcome, RunLook, RunRead } from './run-report';
 import { stopRun } from './runs';
 import { editSplit, readSplit, startSplit } from './split';
 import type { RunWatchInput, SplitDependencies } from './split';
-import { createRunTool } from './tools';
+import { createRunTools } from './tools';
 
 const context = BACKGROUND_CONTEXT;
 
@@ -84,6 +84,7 @@ const runReader =
           (message) => !message.shell,
         ),
         busy: !(await readIdle(tx, conversation.id)).primary,
+        waits: await readOwnerWait(tx, conversation.id),
       }),
       context,
     );
@@ -235,7 +236,7 @@ export const createOrchestration = (options: OrchestrationOptions) => {
 
   return {
     tasks: [runReportTask, peerRuns.cloneTask, peerRuns.execTask, execWatchTask],
-    tools: [createRunTool({ runs: moving, exec })],
+    tools: createRunTools({ runs: moving, exec }),
     peerRuns,
     actions: {
       ...splitActions(dependencies, moving),

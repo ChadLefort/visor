@@ -24,7 +24,7 @@ import {
   stopCouncil,
 } from './proposal';
 import type { CouncilDependencies } from './sources';
-import { beginStageCouncil } from './stage';
+import { beginStageCouncil, beginWorktreeCouncil } from './stage';
 import { createCouncilTasks } from './task';
 import { createCouncilTool } from './tool';
 
@@ -65,12 +65,17 @@ export const createCouncils = ({
   const start = (key: string, input: EditCouncil) =>
     startCouncil(dependencies, coordinator, key, input);
 
+  const apply = (key: string, run: string, pick: ApplyCouncil) =>
+    applyCouncil(dependencies, coordinator, key, run, pick);
+
   return {
     tasks,
     folders: dependencies.folders,
-    tools: [createCouncilTool(dependencies, start)],
+    tools: [createCouncilTool(dependencies, { start, apply })],
     stageCouncil: (conversation: ConversationId, stage: WorkflowStage | undefined) =>
       beginStageCouncil(dependencies, start, conversation, stage),
+    worktreeCouncil: (conversation: ConversationId) =>
+      beginWorktreeCouncil(dependencies, start, conversation),
     actions: {
       list: (key: string) => listCouncils(dependencies, key),
       listFor: (project?: string) => listProjectCouncils(dependencies, project),
@@ -79,8 +84,7 @@ export const createCouncils = ({
       start,
       dismiss: (key: string, id: string) => dismissCouncil(dependencies, key, id),
       stop: (key: string, run: string) => stopCouncil(dependencies, key, run),
-      apply: (key: string, run: string, pick: ApplyCouncil) =>
-        applyCouncil(dependencies, coordinator, key, run, pick),
+      apply,
       mention: (key: string, text: string) => applyCouncilMention(dependencies, key, text),
       newChat: (text: string, scope: DefinitionScope) => newChatCouncil(dependencies, text, scope),
     },

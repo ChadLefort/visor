@@ -1,7 +1,12 @@
 import type { Ticket } from '@visor/shared/chats/ticket';
 import type { Message } from '@visor/shared/chats/transcript';
 
-export type ChatTurn = { status: Ticket['status']; messages: Message[]; failed?: true };
+export type ChatTurn = {
+  status: Ticket['status'];
+  messages: Message[];
+  failed?: true;
+  waits?: string;
+};
 
 // The transcript is the latest page of entries, so an anchor can scroll out of a long turn.
 export const turnMessages = ({ messages }: ChatTurn, after?: string) => {

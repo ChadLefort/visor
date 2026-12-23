@@ -32,9 +32,9 @@ export const repositoryInstancesOptions = (project: string | undefined) =>
 export type InstanceChoice = MentionInstance &
   InstanceVerdict & { online: boolean; todo: InstanceVerdict };
 
-export const useInstanceChoices = (project: string | undefined) => {
+export const useInstanceChoices = (project: string | undefined, inVm = false) => {
   const link = useQuery({ ...linkOptions, staleTime: 60_000 }).data;
-  const members = link ? mentionInstances(link) : [];
+  const members = link ? mentionInstances(link, inVm) : [];
 
   const answers = useQuery({
     ...repositoryInstancesOptions(project),

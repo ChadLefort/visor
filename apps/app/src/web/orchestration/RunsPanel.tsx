@@ -1,3 +1,4 @@
+import { worksInVm } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import type { Run } from '@visor/shared/workflow/orchestration';
 import type { WorkflowsForRuns } from '@visor/shared/workflow/run-workflows';
@@ -36,10 +37,12 @@ import { useStopRun } from './split-api';
 import { useOpenRun } from './useOpenRun';
 import './assets/runs-panel.css';
 
+type Orchestrator = Pick<Ticket, 'key' | 'repository' | 'workspace'>;
+
 type RunActions = {
   open: (run: Run) => void;
   carryOn: (run: Run) => void;
-  move: (run: Run) => void;
+  move?: (run: Run) => void;
   stop: (run: Run) => void;
 };
 
@@ -52,12 +55,13 @@ const runMenu = (run: Run, { open, carryOn, move, stop }: RunActions): ContextMe
       icon: FastForward,
       onAction: () => carryOn(run),
     },
-    canStopRun(run) && {
-      id: 'move',
-      label: 'Move to another instance',
-      icon: ArrowRightLeft,
-      onAction: () => move(run),
-    },
+    move &&
+      canStopRun(run) && {
+        id: 'move',
+        label: 'Move to another instance',
+        icon: ArrowRightLeft,
+        onAction: () => move(run),
+      },
   ],
   [
     canStopRun(run) && {
@@ -94,13 +98,20 @@ const RunMore: FC<RunMoreProps> = ({ run, sections }) => {
   );
 };
 
-type RunItemProps = { run: Run; home?: string; actions: RunActions; workflows?: WorkflowsForRuns };
+type RunItemProps = {
+  run: Run;
+  orchestrator: Orchestrator;
+  actions: RunActions;
+  workflows?: WorkflowsForRuns;
+};
 
-const RunItem: FC<RunItemProps> = ({ run, home, actions, workflows }) => {
+const RunItem: FC<RunItemProps> = ({ run, orchestrator, actions, workflows }) => {
   const openMenu = useContextMenu();
   const projectOf = useProjectOf();
-  const project = run.project && run.project !== home ? projectOf(run.project)?.name : undefined;
-  const place = useRunPlace(run.instance);
+  const elsewhere = run.project !== orchestrator.repository;
+  const project = run.project && elsewhere ? projectOf(run.project)?.name : undefined;
+  const linkedPlace = useRunPlace(run.instance);
+  const place = worksInVm(orchestrator) ? undefined : linkedPlace;
   const { status, label } = runStatus(run);
   const detail = runDetail(run, { project, place: place?.name }, workflows?.stops(run));
   const sections = runMenu(run, actions);
@@ -150,7 +161,7 @@ const useRunActions = (key: string, dialogs: Pick<RunActions, 'carryOn' | 'move'
 };
 
 type RunsPanelProps = {
-  orchestrator: Pick<Ticket, 'key' | 'repository'>;
+  orchestrator: Orchestrator;
   runs: readonly Run[];
   combinable?: readonly string[];
   onAddRun: () => void;
@@ -190,7 +201,7 @@ export const RunsPanel: FC<RunsPanelProps> = ({
 
   const { actions, unanswered } = useRunActions(orchestrator.key, {
     carryOn: setCarrying,
-    move: setMoving,
+    move: worksInVm(orchestrator) ? undefined : setMoving,
   });
 
   const waiting = runs.filter((run) => run.state === 'waiting').length;
@@ -225,7 +236,7 @@ export const RunsPanel: FC<RunsPanelProps> = ({
           <RunItem
             key={run.key}
             run={run}
-            home={orchestrator.repository}
+            orchestrator={orchestrator}
             actions={actions}
             workflows={workflows}
           />
