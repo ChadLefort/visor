@@ -8,15 +8,9 @@
 
     private var link: CADisplayLink?
     private var stepHandler: ((CFTimeInterval) -> Void)?
-    private var heldDivider: (view: PaneDividerView, endPoint: CGPoint)?
-    private var eventNumber = 1
 
     func runCommand(_ cmd: String) async {
       switch cmd {
-      case "divider-row": await driveDivider(axis: .row, duration: 1.8)
-      case "divider-column": await driveDivider(axis: .column, duration: 1.4)
-      case "divider-pose": poseDivider(axis: .row)
-      case "divider-release": releaseDivider()
       case "header-drag": await driveHeaderDrag(drop: true)
       case "header-pose": await driveHeaderDrag(drop: false)
       case "header-cancel": PaneDrag.shared.abort()
@@ -34,74 +28,6 @@
 
   extension PaneMotionProbe {
     // MARK: Real-event motion drivers (synchronized to display link)
-
-    private func driveDivider(axis: PaneAxis, duration: Double) async {
-      guard let canvas = PaneStore.shared.canvas, let window = canvas.window,
-        let bar = canvas.dividerViews.first(where: { $0.divider.axis == axis })
-      else { return }
-
-      let divider = bar.divider
-      let span = divider.end - divider.start
-      let startPoint = CGPoint(x: divider.frame.midX, y: divider.frame.midY)
-      let amplitude = min(span * 0.24, 280)
-
-      if let down = mouseEvent(.leftMouseDown, in: canvas, window: window, at: startPoint) {
-        bar.mouseDown(with: down)
-      }
-
-      var lastPoint = startPoint
-
-      await driveFrames(duration: duration) { part in
-        let wave = sin(part * .pi * 4)
-        let point =
-          axis == .row
-          ? CGPoint(x: startPoint.x + wave * amplitude, y: startPoint.y)
-          : CGPoint(x: startPoint.x, y: startPoint.y + wave * amplitude)
-
-        lastPoint = point
-
-        if let drag = self.mouseEvent(.leftMouseDragged, in: canvas, window: window, at: point) {
-          bar.mouseDragged(with: drag)
-        }
-      }
-
-      if let up = mouseEvent(.leftMouseUp, in: canvas, window: window, at: lastPoint) {
-        bar.mouseUp(with: up)
-      }
-    }
-
-    private func poseDivider(axis: PaneAxis) {
-      guard let canvas = PaneStore.shared.canvas, let window = canvas.window,
-        let bar = canvas.dividerViews.first(where: { $0.divider.axis == axis })
-      else { return }
-
-      let divider = bar.divider
-      let start = CGPoint(x: divider.frame.midX, y: divider.frame.midY)
-      let shifted =
-        axis == .row
-        ? CGPoint(x: start.x - 140, y: start.y)
-        : CGPoint(x: start.x, y: start.y - 100)
-
-      if let down = mouseEvent(.leftMouseDown, in: canvas, window: window, at: start) {
-        bar.mouseDown(with: down)
-      }
-
-      if let drag = mouseEvent(.leftMouseDragged, in: canvas, window: window, at: shifted) {
-        bar.mouseDragged(with: drag)
-      }
-
-      heldDivider = (bar, shifted)
-    }
-
-    private func releaseDivider() {
-      guard let held = heldDivider, let canvas = PaneStore.shared.canvas, let window = canvas.window else { return }
-
-      heldDivider = nil
-
-      if let up = mouseEvent(.leftMouseUp, in: canvas, window: window, at: held.endPoint) {
-        held.view.mouseUp(with: up)
-      }
-    }
 
     private func driveHeaderDrag(drop: Bool) async {
       let store = PaneStore.shared
@@ -268,18 +194,6 @@
         }
         link?.isPaused = false
       }
-    }
-
-    private func mouseEvent(
-      _ type: NSEvent.EventType, in canvas: PaneCanvasView, window: NSWindow, at canvasPoint: CGPoint
-    ) -> NSEvent? {
-      let location = canvas.convert(canvasPoint, to: nil)
-
-      eventNumber += 1
-
-      return NSEvent.mouseEvent(
-        with: type, location: location, modifierFlags: [], timestamp: CACurrentMediaTime(),
-        windowNumber: window.windowNumber, context: nil, eventNumber: eventNumber, clickCount: 1, pressure: 1)
     }
 
     private static func polyline(_ points: [CGPoint], at part: Double) -> CGPoint {

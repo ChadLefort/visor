@@ -32,17 +32,25 @@
     func splitPane() async throws -> BenchSample {
       let count = store.shown.panes.count
 
-      return try await click(
+      let sample = try await click(
         "A split", [BenchClick(point: try button(.splitRight)) { self.store.shown.panes.count > count }],
         shown: { true })
+
+      try await grabDividers()
+
+      return sample
     }
 
     func closePane() async throws -> BenchSample {
       let closing = store.shown.focused
 
-      return try await click(
+      let sample = try await click(
         "Closing a pane", [BenchClick(point: try button(.close)) { !self.store.shown.panes.contains(closing) }],
         shown: { true })
+
+      try await grabDividers()
+
+      return sample
     }
 
     func floatPane() async throws -> BenchSample {

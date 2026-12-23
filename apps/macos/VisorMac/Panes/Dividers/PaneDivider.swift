@@ -51,12 +51,7 @@ final class PaneDividerView: NSView {
   private static let step = 0.05
 
   var divider: PaneDivider {
-    didSet {
-      let row = divider.axis == .row
-      let target = divider.frame.insetBy(dx: row ? -Self.reach : 0, dy: row ? 0 : -Self.reach)
-
-      if frame != target { frame = target }
-    }
+    didSet { frame = Self.frame(of: divider) }
   }
 
   private let store: PaneStore
@@ -71,13 +66,19 @@ final class PaneDividerView: NSView {
     self.divider = divider
     self.store = store
     self.canvas = canvas
-    super.init(frame: .zero)
+    super.init(frame: Self.frame(of: divider))
     addTrackingArea(
       NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect], owner: self))
   }
 
   @available(*, unavailable)
   required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+  private static func frame(of divider: PaneDivider) -> CGRect {
+    let row = divider.axis == .row
+
+    return divider.frame.insetBy(dx: row ? -reach : 0, dy: row ? 0 : -reach)
+  }
 
   override var isFlipped: Bool { true }
 
