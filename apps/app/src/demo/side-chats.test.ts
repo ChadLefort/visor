@@ -22,6 +22,18 @@ it('makes its tool calls first, then answers, then follows up', () => {
   expect(text(sideChatReply(first, 2, 2))).toContain('takes the full width');
 });
 
+it('offers a reply for each take on the usage chart', () => {
+  const first = 'Give me three takes on the test chamber usage chart for the billing page.';
+
+  expect(text(sideChatReply(first, 1, 1))).toContain('"name":"create_artifact"');
+
+  const answer = sideChatReply(first, 2, 1);
+
+  expect(text(answer)).toContain('"name":"ask"');
+  expect(text(answer)).toContain('Go with B');
+  expect(text(sideChatReply(first, 3, 2))).toContain('Going with B.');
+});
+
 it('answers the code editor question about chamber 09', () => {
   const reply = sideChatReply('Why does chamber 09 return undefined here?', 0, 1);
 

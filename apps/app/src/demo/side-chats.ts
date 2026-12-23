@@ -2,6 +2,7 @@ import { fauxAssistantMessage, fauxText, fauxToolCall } from '@earendil-works/pi
 
 import { CHAMBER_SPLIT } from './chamber-runs';
 import { DEMO_REPO } from './github';
+import { USAGE_TAKES } from './usage-takes';
 
 type Call = { say: string; name: string; args: Parameters<typeof fauxToolCall>[1] };
 
@@ -9,6 +10,7 @@ type SideChat = {
   first: RegExp;
   calls?: Call[];
   answer: string;
+  replies?: string[];
   followUpCalls?: Call[];
   followUp?: string;
 };
@@ -136,6 +138,31 @@ const SIDE_CHATS: SideChat[] = [
     followUp: 'Done. Chamber 04 takes the full width now.',
   },
   {
+    first: /^Give me three takes on the test chamber usage chart/,
+    calls: [
+      {
+        say: 'Reading the billing page and its data.',
+        name: 'read',
+        args: { path: 'chambers.html' },
+      },
+      {
+        say: 'Mocking up three takes.',
+        name: 'create_artifact',
+        args: { title: 'Test chamber usage: three takes', kind: 'html', content: USAGE_TAKES },
+      },
+    ],
+    answer: [
+      'Three takes on the test chamber usage chart, all on the same twelve months of tests: **Test chamber usage: three takes**.',
+      '',
+      '- **A, bars**: easy to compare months, busy on a phone.',
+      '- **B, area with the incinerator line**: shows the trend and the limit at a glance. My pick.',
+      '- **C, stat tiles**: the numbers first, the shape second.',
+    ].join('\n'),
+    replies: ['Go with A', 'Go with B', 'Go with C'],
+    followUp:
+      'Going with B. Building the area chart with the incinerator line into the billing page now.',
+  },
+  {
     first: /run the migration audit on staging/,
     answer: 'Started it on GLaDOS. Its report lands here when it’s done.',
     followUp: 'The index drop is the one to fix first. Want me to open a ticket for it?',
@@ -158,6 +185,16 @@ export const sideChatReply = (first: string, results: number, owners: number) =>
 
   if (owners > 1) {
     return fauxAssistantMessage(chat.followUp ?? 'Noted. Anything else about this one?');
+  }
+
+  if (chat.replies && results === (chat.calls ?? []).length) {
+    return fauxAssistantMessage(
+      [
+        fauxText(chat.answer),
+        fauxToolCall('ask', { waiting: false, options: chat.replies.map((label) => ({ label })) }),
+      ],
+      { stopReason: 'toolUse' },
+    );
   }
 
   return fauxAssistantMessage(chat.answer);

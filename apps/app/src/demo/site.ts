@@ -2,6 +2,8 @@ import { watch } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 
+import { BILLING } from './usage-takes';
+
 const STYLE = `
 *{box-sizing:border-box}
 html{height:100%}
@@ -87,6 +89,8 @@ export const startDemoSite = (stylesheet: string, port = 0) =>
 
         return followStyle(stylesheet, request.signal);
       }
+
+      if (pathname === '/billing') return page('Billing · Test Chambers', BILLING);
 
       if (pathname === '/chambers') return page('Chamber status · Test Chambers', CHAMBERS);
 
