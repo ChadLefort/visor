@@ -248,6 +248,24 @@ test('a message the VM never takes reaches the agent once, and the run goes on',
   expect(await reports('devvm needs more disk space.')).toHaveLength(1);
 }, 60_000);
 
+test('a run that’s stopped no longer says it waits for its VM', async () => {
+  const { vm, tower, runs } = await runInOwnVm();
+  const { promise, resolve } = Promise.withResolvers<void>();
+
+  vm.gate.held = promise;
+  vm.stop();
+  await settle(tower, 'PROJ-1');
+  await tower.conversations.message('PROJ-1', 'Tell API part: Use v2.', 'followUp', 'owner-1', []);
+  await eventually(async () => (await runs())[0]?.note === 'Waiting for its VM.');
+  resolve();
+  await tower.split.stopRun('PROJ-1', 'API part');
+
+  const [run] = await runs();
+
+  expect(run?.state).toBe('stopped');
+  expect(run?.note).toBeUndefined();
+}, 60_000);
+
 test('a move ends with the reason when the VM never takes the wrap-up', async () => {
   const { vm, tower, runs, reports } = await runInOwnVm();
 

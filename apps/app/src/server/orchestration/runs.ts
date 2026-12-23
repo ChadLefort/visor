@@ -348,6 +348,8 @@ export const stopRun = async (dependencies: SplitDependencies, key: string, name
 
   // A move under way is called off with it, the run getting ready elsewhere included.
   await dropMove(dependencies, conversation, key, run.key, (stored) => {
+    if (stored.state === 'working') delete stored.note;
+
     stored.state = 'stopped';
     delete stored.waiting;
     delete stored.waitingSince;
