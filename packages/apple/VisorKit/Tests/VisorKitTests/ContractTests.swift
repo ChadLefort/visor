@@ -302,6 +302,16 @@ private func inkCases() throws -> InkCases {
   #expect(theme.terminalColors == theme.terminal)
 }
 
+@Test func textAndIconsReadOnThePanelOfEveryBuiltInTheme() throws {
+  for theme in VisorTheme.builtIn {
+    let color = { (key: String) in try #require(theme.hex(key).flatMap(RGB.init(hex:)), "\(theme.name) \(key)") }
+    let panel = try color("panel")
+
+    #expect(try color("text").contrast(with: panel) >= 4.5, "\(theme.name)")
+    #expect(try color("accent").contrast(with: panel) >= 3, "\(theme.name)")
+  }
+}
+
 @Test func aThemeTheOwnerMadeTakesTheRestOfItsTerminalFromItsPalette() {
   let theme = VisorTheme(
     id: "mine", name: "Mine", scheme: "dark", palette: ["panel": "#101010", "purple": "#a020f0"],

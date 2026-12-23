@@ -451,7 +451,7 @@ private final class PaneDropPillView: NSView {
   func applyPalette() {
     CATransaction.begin()
     CATransaction.setDisableActions(true)
-    layer?.backgroundColor = NSColor(PaneLook.shade.opacity(0.85)).cgColor
+    layer?.backgroundColor = NSColor(Palette.panel).cgColor
     layer?.borderColor = NSColor(Palette.accent.opacity(0.53)).cgColor
     iconView.contentTintColor = NSColor(Palette.accent)
     label.textColor = NSColor(Palette.text)
