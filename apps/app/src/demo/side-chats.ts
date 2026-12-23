@@ -119,7 +119,7 @@ const SIDE_CHATS: SideChat[] = [
     ].join('\n'),
     followUpCalls: [
       {
-        say: 'Putting that card first, at full width.',
+        say: 'Giving that card the full width.',
         name: 'edit',
         args: {
           path: 'styles/site.css',
@@ -133,8 +133,7 @@ const SIDE_CHATS: SideChat[] = [
         },
       },
     ],
-    followUp:
-      'Done. The chamber in test comes first now, at full width, and the rest follow under it.',
+    followUp: 'Done. The chamber in test takes the full width now, and the rest follow under it.',
   },
   {
     first: /run the migration audit on staging/,

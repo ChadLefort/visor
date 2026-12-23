@@ -78,6 +78,7 @@ try {
     realChat,
     sealed,
     playedTerminal,
+    sitePort,
   } = options;
 
   // `--port 0` takes a free port from the system, held until the server binds it, so nothing else
@@ -272,7 +273,7 @@ try {
   // The repository sits in the demo HOME, as the owner's would, outside its hidden directories, where
   // Visor's data and Pi's fork storage live, so it can be a project.
   const repository = join(home, 'development', 'test-chambers');
-  const site = startDemoSite(join(repository, 'styles/site.css'));
+  const site = startDemoSite(join(repository, 'styles/site.css'), sitePort);
   const sites = startDemoSites();
 
   stopSite = () => Promise.all([site.stop(true), sites.stop()]);

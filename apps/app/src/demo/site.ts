@@ -68,10 +68,10 @@ const followStyle = (stylesheet: string, signal: AbortSignal) =>
     { headers: { 'Content-Type': 'text/event-stream' } },
   );
 
-export const startDemoSite = (stylesheet: string) =>
+export const startDemoSite = (stylesheet: string, port = 0) =>
   Bun.serve({
     hostname: '127.0.0.1',
-    port: 0,
+    port,
     fetch: (request, server) => {
       const { pathname } = new URL(request.url);
 

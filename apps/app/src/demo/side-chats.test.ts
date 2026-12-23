@@ -19,7 +19,7 @@ it('makes its tool calls first, then answers, then follows up', () => {
   const change = sideChatReply(first, 1, 2);
 
   expect(text(change)).toContain('"name":"edit"');
-  expect(text(sideChatReply(first, 2, 2))).toContain('at full width');
+  expect(text(sideChatReply(first, 2, 2))).toContain('takes the full width');
 });
 
 it('answers the code editor question about chamber 09', () => {
