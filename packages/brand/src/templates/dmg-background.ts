@@ -1,7 +1,7 @@
 import { ONE_DARK } from '@visor/shared/appearance/themes';
 
 import { WORDMARK } from '../wordmark';
-import { canvasCss, DOT_GRID_CSS, pageHtml } from './page';
+import { sentinelPage } from './sentinel-page';
 
 /**
  * The DMG window's background. Finder opens the window at 640 by 400; the rest is the page, so a
@@ -44,9 +44,7 @@ const ARROW = [
   [328, 223],
 ];
 
-const STYLE = `${canvasCss(DMG_BACKGROUND, ONE_DARK.bg)}
-${DOT_GRID_CSS}
-.tile {
+const STYLE = `.tile {
   position: absolute;
   top: ${DMG_WINDOW.iconY - TILE / 2}px;
   width: ${TILE}px;
@@ -82,10 +80,12 @@ ${DOT_GRID_CSS}
 
 // Dim strips under each icon label stay readable for Finder's black (light mode) and white (dark mode) text.
 export const dmgBackgroundHtml = () =>
-  pageHtml(
-    STYLE,
-    `${DMG_WINDOW.icons.map((x) => `<div class="tile" style="left: ${x - TILE / 2}px"></div>`).join('\n')}
+  sentinelPage({
+    size: DMG_BACKGROUND,
+    eye: { x: 80, y: 162, radius: 55, gaze: { x: 0, y: -0.8 } },
+    css: STYLE,
+    body: `${DMG_WINDOW.icons.map((x) => `<div class="tile" style="left: ${x - TILE / 2}px"></div>`).join('\n')}
 ${DMG_WINDOW.icons.map((x) => `<div class="label" style="left: ${x - LABEL / 2}px"></div>`).join('\n')}
 ${ARROW.map(([x, y]) => `<div class="arrow" style="left: ${x}px; top: ${y}px"></div>`).join('\n')}
 <h1 class="name">${WORDMARK.text}</h1>`,
-  );
+  });

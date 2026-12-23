@@ -1,5 +1,3 @@
-import { ONE_DARK } from '@visor/shared/appearance/themes';
-
 import { WORDMARK } from '../wordmark';
 import { FONT_FACE } from './fonts';
 
@@ -30,16 +28,6 @@ export const canvasCss = (
   overflow: hidden;
   background: ${background};
   font-family: '${WORDMARK.font}';
-}`;
-
-const GRID = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Crect x='11' y='11' width='2' height='2'/%3E%3C/svg%3E")`;
-
-export const DOT_GRID_CSS = `body::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: ${ONE_DARK.borderSubtle};
-  mask: ${GRID} repeat;
 }`;
 
 export const cursorCss = (color: string) => `.cursor {
