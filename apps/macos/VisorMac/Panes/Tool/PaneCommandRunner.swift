@@ -86,17 +86,12 @@ struct PaneCommandRunner {
   }
 
   private func dock(_ pane: PaneID, _ command: PaneCommand) async throws -> PanesAnswer {
-    let limits = PaneLimits.shared
-
     guard store.floats(pane) else { throw PaneRefusal("Pane \(pane.raw) is not in a window of its own.") }
 
     let target: PaneDropTarget? = command.direction == .down ? .beside(store.shown.focused, .down) : nil
 
     guard await windows.dock(pane, to: target, keys: command.focus == true) else {
-      throw PaneRefusal(
-        store.shown.panes.count < limits.panes
-          ? "No room to dock: a pane would be under \(Int(limits.minWidth)) by \(Int(limits.minHeight))."
-          : "\(limits.panes) panes is the most.")
+      throw PaneRefusal(PaneLimits.shared.refusal(to: "dock", beside: store.shown.panes.count))
     }
 
     return answer(changed: pane)
@@ -245,32 +240,22 @@ struct PaneCommandRunner {
   private func requireSplitRoom(
     _ direction: PaneCommand.Direction?, beside target: PaneID, in home: PaneWorkspace
   ) throws {
-    let limits = PaneLimits.shared
-
-    guard home.panes.count < limits.panes else { throw PaneRefusal("\(limits.panes) panes is the most.") }
-
     let side: PaneSide = direction == .down ? .down : .right
 
     guard home.splitting(target, side, new: PaneID(), in: store.bounds) != nil else {
-      throw PaneRefusal("No room to split: a pane would be under \(Int(limits.minWidth)) by \(Int(limits.minHeight)).")
+      throw PaneRefusal(PaneLimits.shared.refusal(to: "split", beside: home.panes.count))
     }
   }
 
   private func make(
     _ direction: PaneCommand.Direction?, beside target: PaneID, for command: PaneCommand, _ filling: Filling
   ) throws -> PaneID {
-    let limits = PaneLimits.shared
     let home = store.workspaces.first { $0.panes.contains(target) } ?? store.shown
-
-    guard home.panes.count < limits.panes else {
-      discard(filling)
-      throw PaneRefusal("\(limits.panes) panes is the most.")
-    }
 
     guard let pane = store.open(direction == .down ? .down : .right, beside: target, focusing: command.focus == true)
     else {
       discard(filling)
-      throw PaneRefusal("No room to split: a pane would be under \(Int(limits.minWidth)) by \(Int(limits.minHeight)).")
+      throw PaneRefusal(PaneLimits.shared.refusal(to: "split", beside: home.panes.count))
     }
 
     fill(pane, with: filling)
