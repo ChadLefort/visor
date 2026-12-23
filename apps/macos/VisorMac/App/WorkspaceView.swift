@@ -117,7 +117,6 @@ private struct Workspace: View {
         } action: {
           kept.resize(place, to: $0)
         }
-        .windowItems(app)
         // oxlint-disable-next-line visor/comments -- SwiftUI asks the root page about the Back button while a push starts
         // While a page is being pushed SwiftUI asks this one, and AppKit crashes over a second Back button in one toolbar.
         .navigationBarBackButtonHidden()
@@ -127,7 +126,6 @@ private struct Workspace: View {
           RouteScreen(route: route)
             .shownOnTop(top)
             .blursUnderModal()
-            .windowItems(app)
             .environment(\.toolbarNarrow, narrow)
             .environment(\.toolbarRoomy, roomy)
             .toolbarTitleDisplayMode(.inline)
@@ -147,12 +145,13 @@ private struct Workspace: View {
       } action: {
         roomy = $0
       }
-      .environment(\.toolbarNarrow, narrow)
-      .environment(\.toolbarRoomy, roomy)
       .id(app.server?.origin.absoluteString ?? "")
       .vimFocusRing(!paneChrome && vimFocus.showsPaneBodyRing(for: .content), radius: Space.md)
       .vimArea(.content, dims: !paneChrome)
-      .paneHost { PaneArea().windowItems(app) }
+      .paneHost { PaneArea() }
+      .windowItems(app)
+      .environment(\.toolbarNarrow, narrow)
+      .environment(\.toolbarRoomy, roomy)
       .blursUnderModal()
     }
     .overlay(alignment: .topLeading) {

@@ -1,0 +1,95 @@
+import SwiftUI
+import VisorKit
+
+struct ConversationContents: View {
+  @Bindable var visit: ConversationVisit
+  let title: String
+  let subtitle: String
+  let links: Cached<TicketLinks>?
+  let layout: DiffLayout
+  let pane: PaneID?
+  var composing: FocusState<Bool>.Binding
+  let showChanges: () -> Void
+  @Environment(\.paneWidth) private var paneWidth
+  @Environment(\.accessibilityReduceMotion) private var still
+  @Environment(Keyboard.self) private var keyboard
+
+  private var model: ConversationModel { visit.model }
+  private var git: GitModel { visit.git }
+
+  var body: some View {
+    let showsDiff = visit.showsDiff
+
+    ConversationPane(
+      chat: visit.chat, draft: visit.draft, showsChecklist: visit.showsChecklist, commit: $visit.commit,
+      composing: composing
+    )
+    .opacity(showsDiff ? 0 : 1)
+    .disabled(showsDiff)
+    .accessibilityHidden(showsDiff)
+    .overlay {
+      if visit.showsReview {
+        ReviewDiffPane(review: visit.review, layout: layout).screenBackground()
+      } else if let reviewing = visit.reviewing, let diff = visit.diff {
+        ConversationDiffScreen(git: git, diff: diff)
+          .id(reviewing.id)
+          .screenBackground()
+      }
+    }
+    .safeAreaBar(edge: .top, spacing: 0) {
+      VStack(spacing: 0) {
+        if keyboard.focusing, !showsDiff { ChatFocusTitle(title: title, subtitle: subtitle) }
+
+        if !showsDiff { ConversationHeader(external: links?.value).vimControls(.runHeader) }
+      }
+    }
+    .overlay(alignment: .topLeading) { checklistOverlay }
+    .animation(DeskMotion.panel(still: still), value: visit.showsChecklist)
+    .task(id: model.ticket != nil) { if model.ticket != nil { await links?.watch() } }
+    .takesAsks(model) { asked in
+      switch asked {
+      case .prompt(let next): visit.prompt = next
+      case .git: showChanges()
+      }
+    }
+    .gitPrompts(git, client: model.client, isActive: git.opening == nil)
+    .onChange(of: git.asked) {
+      guard git.asked != nil else { return }
+
+      git.asked = nil
+      git.opening = nil
+      visit.reviewing = nil
+    }
+    .onChange(of: visit.reviewing) {
+      visit.diff = visit.reviewing.map {
+        ConversationDiffScreen.diff(directory: model.ticket?.checkout ?? "", scope: $0.scope)
+      }
+    }
+    .onChange(of: model.ticket?.awaitsReview) { visit.readingTranscript = false }
+    .onChange(of: showsDiff) { if showsDiff { visit.showsChecklist = false } }
+    .opensLinkedPanesForTools(model: model, pane: pane)
+    .onDisappear { RecentChats.shared.keep(visit.chat) }
+  }
+
+  @ViewBuilder private var checklistOverlay: some View {
+    if visit.showsChecklist, !visit.showsDiff, model.loaded {
+      ZStack(alignment: .topLeading) {
+        Color.clear
+          .ignoresSafeArea(edges: [.bottom, .horizontal])
+          .contentShape(.rect)
+          .onTapGesture { visit.closeChecklist() }
+          .accessibilityHidden(true)
+
+        ProgressPanel(close: visit.closeChecklist) {
+          visit.addRun()
+          visit.closeChecklist()
+          composing.wrappedValue = true
+        }
+        .frame(maxWidth: min(600, max((paneWidth ?? 1200) - 44, 300)))
+        .padding(.top, Space.xs)
+        .padding(.leading, 22)
+        .transition(DeskMotion.palette(still: still))
+      }
+    }
+  }
+}
