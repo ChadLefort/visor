@@ -149,6 +149,22 @@ extension AppModel {
     openConversation(key, on: instance)
   }
 
+  func openLink(_ url: URL, from instance: LinkMember?) -> OpenURLAction.Result {
+    guard let instance, url.scheme == nil, let link = DeepLink.fromPath(url.path(percentEncoded: true)) else {
+      return openLink(url)
+    }
+
+    if case .chat(let key) = link {
+      openConversation(key, on: instance)
+    } else if let routes = link.routes {
+      openThere(routes, on: instance)
+    } else {
+      open(link)
+    }
+
+    return .handled
+  }
+
   func runsClient(at address: String?) async throws -> VisorClient {
     guard let address else { return try ownClient() }
 

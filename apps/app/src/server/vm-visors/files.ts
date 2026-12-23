@@ -10,17 +10,17 @@ import type { Guest } from './guest';
 import { vmFilesPath } from './paths';
 import { createSavedMap } from './saved';
 
-export type SentFiles = Pick<Uploads, 'file' | 'remove' | 'rename'>;
+export type SentFiles = Pick<Uploads, 'file' | 'remove' | 'rename' | 'copy'>;
 
 export const createVmFiles = (profile: string, uploads: SentFiles) => {
   const { entries, loaded, save } = createSavedMap(vmFilesPath(profile), z.array(z.string()));
 
-  const keep = async (key: string, copies: ReadonlyMap<string, string>) => {
+  const keep = async (key: string, copies: ReadonlyMap<string, string>, shared: boolean) => {
     const kept: string[] = [];
 
     for (const [id, copy] of copies) {
-      if (await uploads.rename(id, copy)) kept.push(copy);
-      else await uploads.remove(id);
+      if (await (shared ? uploads.copy(id, copy) : uploads.rename(id, copy))) kept.push(copy);
+      else if (!shared) await uploads.remove(id);
     }
 
     if (!kept.length) return;
@@ -31,7 +31,7 @@ export const createVmFiles = (profile: string, uploads: SentFiles) => {
   };
 
   return {
-    there: async (guest: Guest, key: string, content: string) => {
+    there: async (guest: Guest, key: string, content: string, { shared = false } = {}) => {
       const copies = new Map<string, string>();
       let there = content;
 
@@ -52,7 +52,7 @@ export const createVmFiles = (profile: string, uploads: SentFiles) => {
         copies.set(id, copy.id);
       }
 
-      return { content: there, sent: () => keep(key, copies) };
+      return { content: there, sent: () => keep(key, copies, shared) };
     },
     forget: async (keys: readonly string[]) => {
       await loaded;

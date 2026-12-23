@@ -357,6 +357,7 @@ test("a linked instance's agent hands work here, and the chat's answer goes back
   const reports = () => sent.filter((item) => item.url === `${MAC}${LINK_REPORT_PATH}`);
 
   expect(reports()[0]?.body).toEqual({
+    heard: [],
     origin: 'chat-origin',
     chat,
     state: expect.stringMatching(/^waiting:/),
@@ -585,6 +586,89 @@ test('a message to two instances shows each report once, and wakes the agent onc
   ]);
 });
 
+test('a report on an earlier message is shown, and only the one on the last message wakes the agent', async () => {
+  const { app, owner, owned, request, woken } = await fixture((url, body) => {
+    if (url !== `${MAC}${LINK_CHAT_PATH}`) return undefined;
+
+    const { continue: carried, prompt } = body as { continue?: string; prompt: string };
+
+    return { key: 'chat-remote', summary: BRIEF, ...(carried ? { message: prompt } : {}) };
+  });
+
+  const chat = await app.chats.createChat({ content: 'Plan the release', mode: 'folder' }, owner);
+
+  const send = (requestId: string, handOff: object) =>
+    owned(`/api/tickets/${chat.key}/messages`, { content: '@mac go on', requestId, handOff });
+
+  const report = async (text: string, heard?: string[]) => {
+    await request(LINK_REPORT_PATH, {
+      origin: chat.key,
+      chat: { key: 'chat-remote', summary: BRIEF },
+      state: `waiting:${text}`,
+      report: text,
+      ...(heard ? { heard } : {}),
+    });
+    await settleChat(app, chat.key);
+  };
+
+  const more = (prompt: string) => ({
+    instances: [],
+    chats: [{ url: MAC, key: 'chat-remote' }],
+    prompt,
+  });
+
+  await settleChat(app, chat.key);
+  await send('request-1', { instances: [MAC], prompt: BRIEF });
+  await send('request-2', more('second'));
+  await send('request-3', more('third'));
+  await settleChat(app, chat.key);
+
+  await report('Audit done: first.', []);
+  await report('Audit done: second.', ['second']);
+  expect(woken).toEqual([]);
+  expect(
+    (await app.conversations.snapshot(chat.key)).messages.filter(
+      ({ source }) => source === 'agent',
+    ),
+  ).toHaveLength(2);
+
+  await report('Audit done: third.', ['second', 'third']);
+  expect(woken).toHaveLength(1);
+
+  await send('request-4', more('fourth'));
+  await settleChat(app, chat.key);
+  await report('Audit done: from an older Visor.');
+  expect(woken).toHaveLength(2);
+});
+
+test('a report names the messages from the asking chat that its answer covers', async () => {
+  const { app, request, sent } = await fixture((url) =>
+    url === `${MAC}${LINK_REPORT_PATH}` ? { reported: true } : undefined,
+  );
+
+  const ask = async (body: object) =>
+    z.parse(
+      z.object({ key: z.string(), message: z.optional(z.string()) }),
+      await (await request(LINK_CHAT_PATH, { prompt: BRIEF, origin: ORIGIN, ...body })).json(),
+    );
+
+  const reports = () => sent.filter(({ url }) => url === `${MAC}${LINK_REPORT_PATH}`);
+  const chat = await ask({ idempotencyKey: 'send-1' });
+
+  await eventually(() => reports().length === 1);
+  expect(reports()[0]?.body).toMatchObject({ heard: [] });
+
+  const more = await ask({
+    idempotencyKey: 'send-2',
+    continue: chat.key,
+    prompt: 'And the views?',
+  });
+
+  await settleChat(app, chat.key);
+  await eventually(() => reports().length === 2);
+  expect(reports()[1]?.body).toMatchObject({ heard: [more.message] });
+});
+
 test('the agent speaks once a report is in when the owner asked it to act on the answer', async () => {
   const { app, owner, owned, request, woken } = await fixture((url) =>
     url === `${MAC}${LINK_CHAT_PATH}` ? { key: 'chat-remote', summary: BRIEF } : undefined,
@@ -641,7 +725,9 @@ test('hand_off hands a chat to a linked instance by name, with the mentioned mod
   await app.conversations.message(chat.key, 'Hand it to nowhere', 'followUp', 'request-nowhere');
   await settleChat(app, chat.key);
 
-  expect(results[1]).toContain("nowhere isn't a linked instance.");
+  expect(results[1]).toContain(
+    'No linked instance or VM is called nowhere. You can use: Mac, Studio.',
+  );
 
   await app.conversations.message(chat.key, 'Hand it to mac', 'followUp', 'request-mac');
   await settleChat(app, chat.key);
@@ -1052,10 +1138,13 @@ const watchReports = async () => {
       return chat.read();
     },
     waitForIdle: async () => true,
+    isVmGone: async () => false,
     send: async (_url, report) => {
       if (chat.refuse) throw chat.refuse;
 
-      reports.push(report.removed ? '(removed)' : report.report);
+      reports.push(
+        report.removed ? `(${report.owed ? 'owed' : 'removed'}) ${report.report}` : report.report,
+      );
       waits.push(report.waiting);
     },
   });
@@ -1134,9 +1223,25 @@ test("a linked report keeps waiting through a chat it can't read yet, and ends o
   await step(HOUR);
   chat.refuse = undefined;
   await step(HOUR);
-  expect(reports).toEqual(['first', 'second', '(removed)']);
+  expect(reports).toEqual([
+    'first',
+    'second',
+    '(removed) This chat is gone, because it was removed.',
+  ]);
   expect(waits.at(-1)).toBeUndefined();
   expect(await outcome()).toEqual({ status: 'completed', result: 'removed' });
+});
+
+test('a chat removed while it works on more says that its answer is still owed', async () => {
+  const { chat, reports, step } = await watchReports();
+
+  chat.read = () => ({ status: 'running', messages: [] });
+  await step(HOUR);
+  chat.read = () => {
+    throw new RequestError('not-found', 'Ticket not found.');
+  };
+  await step(HOUR);
+  expect(reports).toEqual(['first', '(owed) This chat is gone, because it was removed.']);
 });
 
 test('a linked report still goes back after a quiet week', async () => {
@@ -1275,8 +1380,10 @@ test('a chat a linked conversation started here carries on when it asks: revived
 
   const again = { idempotencyKey: 'send-2-0', model: { ...model, thinkingLevel: 'low' } };
 
-  expect(await (await carry(again)).json()).toEqual(chat);
-  expect(await (await carry(again)).json()).toEqual(chat);
+  const carried = await (await carry(again)).json();
+
+  expect(carried).toEqual({ ...chat, message: expect.stringMatching(/^linked-continue:/) });
+  expect(await (await carry(again)).json()).toEqual(carried);
   await settleChat(app, chat.key);
 
   const snapshot = await app.conversations.snapshot(chat.key);
@@ -1370,7 +1477,7 @@ test('the chats a linked conversation started here say how they are, to that con
         status: 'waiting',
         model: 'fixture/fixture',
         archived: true,
-        updatedAt: expect.any(String),
+        updatedAt: (await app.conversations.snapshot(mine)).ticket.ended?.at,
       },
     ],
   });
@@ -1515,19 +1622,25 @@ test("a report that a chat on another instance waits on the owner makes the aski
 
   const messages = (await app.conversations.snapshot(chat.key)).messages.length;
 
-  expect(
-    (
-      await request(LINK_REPORT_PATH, {
-        origin: chat.key,
-        chat: { key: 'chat-remote', summary: BRIEF },
-        state: 'removed',
-        report: '',
-        removed: true,
-      })
-    ).status,
-  ).toBe(200);
+  const removed = {
+    origin: chat.key,
+    chat: { key: 'chat-remote', summary: BRIEF },
+    state: 'removed',
+    report: 'This chat is gone, because it was removed.',
+    removed: true,
+  };
+
+  expect((await request(LINK_REPORT_PATH, removed)).status).toBe(200);
   expect((await asking())?.remoteWaiting).toBeUndefined();
   expect((await app.conversations.snapshot(chat.key)).messages).toHaveLength(messages);
+
+  expect((await request(LINK_REPORT_PATH, { ...removed, owed: true })).status).toBe(200);
+  await asking();
+  expect(
+    (await app.conversations.snapshot(chat.key)).messages.filter(
+      ({ text }) => text === removed.report,
+    ),
+  ).toHaveLength(1);
 
   await report('failed:4', 'failure');
   expect((await asking())?.remoteWaiting?.kind).toBe('failure');

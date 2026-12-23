@@ -1,5 +1,4 @@
 import { instanceHandle } from '../composer/mentions';
-import { repositoryName } from '../projects/project-groups';
 import { inVm, isInVm, pathInVm } from '../vms/in-vm';
 import { runsInLabel } from '../vms/runs-in';
 import type { LinkedVm } from './link';
@@ -28,17 +27,55 @@ export const machineOf = (address: string) => vmAt(address)?.machine ?? address;
 
 export const chatPageAt = (address: string, key: string) => `${machineOf(address)}/chat/${key}`;
 
-export const listedVms = (folders: readonly string[]): LinkedVm[] =>
-  folders.map((folder) => {
-    const name = runsInLabel(folder);
-    const same = (other: string) => instanceHandle(runsInLabel(other)) === instanceHandle(name);
-    const parent = folder.slice(0, folder.lastIndexOf('/'));
+const partsOf = (folder: string) => folder.split('/').filter(Boolean);
 
-    return {
-      folder,
-      name: folders.filter(same).length > 1 ? `${repositoryName(parent)}/${name}` : name,
-    };
+const clashing = (vms: readonly LinkedVm[]) => {
+  const seen = new Map<string, LinkedVm>();
+  const same = new Set<LinkedVm>();
+
+  for (const vm of vms) {
+    const handle = instanceHandle(vm.name);
+    const first = seen.get(handle);
+
+    if (first) same.add(first).add(vm);
+    else seen.set(handle, vm);
+  }
+
+  return same;
+};
+
+const namedAt = (folder: string, depth: number): LinkedVm => {
+  const parents = partsOf(folder).slice(-depth, -1);
+
+  return { folder, name: [...parents, runsInLabel(folder)].join('/') };
+};
+
+const numbered = (vms: readonly LinkedVm[]) => {
+  const taken = new Set<string>();
+
+  return vms.map((vm) => {
+    let { name } = vm;
+
+    for (let count = 2; taken.has(instanceHandle(name)); count += 1) name = `${vm.name} ${count}`;
+
+    taken.add(instanceHandle(name));
+
+    return { ...vm, name };
   });
+};
+
+export const listedVms = (folders: readonly string[]): LinkedVm[] => {
+  const deepest = Math.max(1, ...folders.map((folder) => partsOf(folder).length));
+  let vms = folders.map((folder) => namedAt(folder, 1));
+
+  for (let depth = 2; depth <= deepest; depth += 1) {
+    const same = clashing(vms);
+
+    vms = vms.map((vm) => (same.has(vm) ? namedAt(vm.folder, depth) : vm));
+  }
+
+  return numbered(vms);
+};
 
 export const vmHere = ({ folder, name }: LinkedVm): Named => ({
   url: vmAddress({ folder, machine: '' }),

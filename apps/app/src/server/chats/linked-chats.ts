@@ -55,7 +55,7 @@ export type LinkedReportInput = {
   vm?: string;
 };
 
-type ReportWait = { phase: 'wait'; reported?: string; mark?: string };
+type ReportWait = { phase: 'wait'; reported?: string; mark?: string; owed?: true };
 
 const NEEDS: Partial<Record<ChatTurn['status'], string>> = {
   blocked: "It's blocked and needs the owner there.",
@@ -103,6 +103,7 @@ const waitingOf = (turn: ChatTurn): LinkedWaiting | undefined => {
 type ReportDependencies = {
   readTurn: (chat: string, known?: string) => Promise<ChatTurn>;
   waitForIdle: IdleChatWait;
+  isVmGone: (vm: string) => Promise<boolean>;
   send: (url: string, report: LinkedReport) => Promise<unknown>;
 };
 
@@ -142,7 +143,21 @@ const reportOutcomes = (
   return { now, retry, finish, sendOr };
 };
 
-export const createLinkedReportTask = ({ readTurn, waitForIdle, send }: ReportDependencies) =>
+const goneReport = (checkpoint: ReportWait, vmGone: boolean) => ({
+  state: 'removed',
+  report: vmGone
+    ? 'This chat is gone, because its VM was deleted.'
+    : 'This chat is gone, because it was removed.',
+  removed: true as const,
+  ...(checkpoint.owed || !checkpoint.reported ? { owed: true as const } : {}),
+});
+
+export const createLinkedReportTask = ({
+  readTurn,
+  waitForIdle,
+  isVmGone,
+  send,
+}: ReportDependencies) =>
   defineTask<LinkedReportInput, ReportWait, string>({
     name: 'durable.linked-report',
     version: 1,
@@ -158,12 +173,10 @@ export const createLinkedReportTask = ({ readTurn, waitForIdle, send }: ReportDe
           error instanceof RequestError && error.code === 'not-found' ? null : undefined,
         );
 
-        // Removed here: the conversation that asked hears it's gone, so nothing there waits on it,
-        // then there's nothing left to report. Any other failure looks again later.
         if (turn === null) {
-          return sendOr({ ...from, state: 'removed', report: '', removed: true }, () =>
-            finish('removed'),
-          );
+          const vmGone = vm !== undefined && (await isVmGone(vm));
+
+          return sendOr({ ...from, ...goneReport(checkpoint, vmGone) }, () => finish('removed'));
         }
 
         if (!turn) return retry();
@@ -179,15 +192,24 @@ export const createLinkedReportTask = ({ readTurn, waitForIdle, send }: ReportDe
         if (!settled) {
           const idle = await waitForIdle(chat, IDLE_POLL_MS, context);
 
-          return runtime.sleepUntil(runtime.now() + (idle ? POLL_MS : 0), checkpoint, context);
+          return runtime.sleepUntil(
+            runtime.now() + (idle ? POLL_MS : 0),
+            { ...checkpoint, owed: true },
+            context,
+          );
         }
 
         const state = `${settled}${turn.waits ? WAITS : ''}`;
 
-        const seen = mark ? { mark } : {};
+        const next: ReportWait = {
+          phase: 'wait',
+          reported: state,
+          ...(mark ? { mark } : {}),
+          ...(turn.owes ? { owed: true } : {}),
+        };
 
         if (state === checkpoint.reported) {
-          return runtime.sleepUntil(now + IDLE_POLL_MS, { ...checkpoint, ...seen }, context);
+          return runtime.sleepUntil(now + IDLE_POLL_MS, next, context);
         }
 
         const waiting = waitingOf(turn);
@@ -201,9 +223,9 @@ export const createLinkedReportTask = ({ readTurn, waitForIdle, send }: ReportDe
                 ? 'It no longer waits for the owner there.'
                 : reportOf(turn),
             ...(waiting ? { waiting } : {}),
+            ...(turn.heard && !turn.note ? { heard: turn.heard } : {}),
           },
-          () =>
-            runtime.sleepUntil(now + POLL_MS, { phase: 'wait', reported: state, ...seen }, context),
+          () => runtime.sleepUntil(now + POLL_MS, next, context),
         );
       },
     },
@@ -213,7 +235,8 @@ export const createLinkedReportTask = ({ readTurn, waitForIdle, send }: ReportDe
 export type LinkedReportTask = ReturnType<typeof createLinkedReportTask>;
 
 type LinkAccess = {
-  other: (name: string) => LinkMember | undefined;
+  other: (url: string) => LinkMember | undefined;
+  named: (name: string) => LinkMember;
   ask: (url: string, path: typeof LINK_CHAT_PATH, body: unknown) => Promise<unknown>;
 };
 
@@ -243,7 +266,7 @@ export const handOffKey = (caller: LinkMember, request: LinkedChatRequest) =>
     ? stableKey('chat', [caller.url, request.origin.key, request.idempotencyKey])
     : undefined;
 
-export const briefFrom = (caller: LinkMember, { origin }: LinkedChatRequest) =>
+const briefFrom = (caller: LinkMember, { origin }: LinkedChatRequest) =>
   `${caller.name} handed you this from "${origin.summary}"${caller.url && ` (${caller.url}${origin.path})`}. Your last answer is shown there to the owner as it is, under this instance's name, so answer the request itself. Don't add a summary of it or a note to that conversation.`;
 
 const names = (list: readonly string[]) =>
@@ -261,20 +284,34 @@ const wakeNote = (round: readonly string[]) =>
     `Otherwise call ${TOOL_NAMES.nothing_to_add} and write nothing.`,
   ].join(' ');
 
+const goneMessage = (
+  caller: LinkMember,
+  { chat, report }: LinkedReport,
+  round: readonly string[] | undefined,
+) => {
+  const summary = chat.summary.replaceAll(/\s+/g, ' ');
+  const lead = `The chat you handed ${caller.name}, "${summary}", is gone, so no answer comes from it.`;
+
+  return `${round ? `${lead} ${wakeNote(round)}` : lead}\n\n${report || 'This chat is gone.'}`;
+};
+
 // The first paragraph is for the model; the transcript shows the rest under the instance's name.
 // The last report of those the conversation waits on wakes its agent, with what to do about it.
 const reportMessage = (
   caller: LinkMember,
-  { chat, state, report }: LinkedReport,
+  linkedReport: LinkedReport,
   round: readonly string[] | undefined,
 ): LinkedReportMessage => {
+  const { chat, state, report, removed } = linkedReport;
   const agent = `${caller.url}/chat/${chat.key}`;
   const url = chatPageAt(caller.url, chat.key);
   const summary = chat.summary.replaceAll(/\s+/g, ' ');
   const lead = `The chat you handed ${caller.name}, "${summary}" (${url}), reports below.`;
 
   return {
-    content: `${round ? `${lead} ${wakeNote(round)}` : lead}\n\n${report}\n\n[Open it on ${caller.name}](${url})`,
+    content: removed
+      ? goneMessage(caller, linkedReport, round)
+      : `${round ? `${lead} ${wakeNote(round)}` : lead}\n\n${report}\n\n[Open it on ${caller.name}](${url})`,
     requestId: `linked-report:${agent}:${state}`,
     entry: { kind: AGENT_REPORT_ENTRY, data: { agent, name: caller.name } },
     wake: Boolean(round),
@@ -284,14 +321,7 @@ const reportMessage = (
 const startOnWith =
   (link: () => LinkAccess, remote: LinkedChatsOptions['remote']): StartChatOn =>
   async (name, request) => {
-    const instance = link().other(name);
-
-    if (!instance) {
-      throw new RequestError(
-        'invalid-request',
-        `${name} isn't a linked instance. Link it in Settings, Instances first.`,
-      );
-    }
+    const instance = link().named(name);
 
     const chat = LinkedChatSchema.safeParse(
       await link().ask(instance.url, LINK_CHAT_PATH, request),
@@ -395,10 +425,9 @@ export const createLinkedChats = ({
   const reportFor = async (machine: LinkMember, report: LinkedReport) => {
     const vm = report.vm && link().other(vmAddress({ folder: report.vm, machine: machine.url }));
     const caller = vm || machine;
-    const round = await remote.note(caller, report);
+    const { round, tells } = await remote.note(caller, report);
 
-    // A chat that's gone there only clears what waited on it; the conversation has nothing to read.
-    if (!report.removed) await deliver(report.origin, reportMessage(caller, report, round));
+    if (tells) await deliver(report.origin, reportMessage(caller, report, round));
 
     return { reported: true };
   };

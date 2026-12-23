@@ -8,7 +8,7 @@ import { requireVmModel } from '~/server/vm-visors/require-model';
 import type { VmVisors } from '~/server/vm-visors/service';
 import { receivedWord } from '~/server/workflow/owners-word';
 
-import { briefFrom, handOffKey } from './linked-chats';
+import { handOffKey } from './linked-chats';
 import type { LinkedReportInput } from './linked-chats';
 import { linkedFromOf, requestIdOf, requireStartedBy } from './linked-from';
 
@@ -18,6 +18,9 @@ type VmChatsOptions = {
   settingsFor: (model: ModelChoice) => Promise<AgentSettings>;
   track: (input: LinkedReportInput) => Promise<void>;
 };
+
+const BRIEF =
+  "A chat outside this VM asked for this. Your last answer is shown there to the owner as it is, so answer the request itself. Don't add a summary of it or a note to that chat. Your later answers here go back there too.";
 
 const placeIn = async (
   { vmVisors, projectFor }: Pick<VmChatsOptions, 'vmVisors' | 'projectFor'>,
@@ -51,15 +54,17 @@ export const createVmChatFor = (options: VmChatsOptions) => {
 
     requireStartedBy(chat, caller, request.origin.key);
 
+    const message = requestIdOf(caller, request);
+
     await linked.send({
       key,
       content: request.prompt,
-      requestId: requestIdOf(caller, request),
+      requestId: message,
       word: request.word,
       model: request.model,
     });
 
-    return { key, summary: chat.summary };
+    return { key, summary: chat.summary, message };
   };
 
   const start = async (caller: LinkMember, { vm, request }: VmChatRequest): Promise<LinkedChat> => {
@@ -77,7 +82,7 @@ export const createVmChatFor = (options: VmChatsOptions) => {
       {
         vm,
         content: request.prompt,
-        asides: [briefFrom(caller, request)],
+        asides: [BRIEF],
         ...(await placeIn(options, vm, request.repository)),
         ...(agent ? { agent } : {}),
         ...(request.word ? { said: receivedWord(request.word) } : {}),
@@ -97,13 +102,13 @@ export const createVmChatFor = (options: VmChatsOptions) => {
   return async (caller: LinkMember, asked: VmChatRequest): Promise<LinkedChat> => {
     const { vm, request } = asked;
 
-    const { key, summary } = request.continue
+    const { key, summary, message } = request.continue
       ? await carryOn(caller, asked, request.continue)
       : await start(caller, asked);
 
     await track({ chat: key, summary, vm, to: { url: caller.url, key: request.origin.key } });
 
-    return { key, summary };
+    return { key, summary, ...(message ? { message } : {}) };
   };
 };
 

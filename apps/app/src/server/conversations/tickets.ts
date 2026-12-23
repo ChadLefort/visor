@@ -155,23 +155,25 @@ const withCompletion = async (
   item: StoredItem,
   messages?: Message[],
 ) => {
-  const ticket = publicTicket(item, id);
+  const shown = publicTicket(item, id);
 
-  if (!ticket) return undefined;
+  if (!shown) return undefined;
 
   const idle = await readIdle(tx, id);
   const split = await splitState(tx, id, item);
 
-  if (ticket.status === 'running' && idle.all && !split.runsWork) ticket.status = 'waiting';
+  if (shown.status === 'running' && idle.all && !split.runsWork) shown.status = 'waiting';
 
   const {
     items: [run],
   } = await tx.scanTasks({ conversationId: id, kind: 'pi.generation', order: 'descending' }, 1);
 
-  if (run?.state.status !== 'terminal' || run.endedAt === undefined) return ticket;
+  if (run?.state.status !== 'terminal' || run.endedAt === undefined) return shown;
 
   const { outcome } = run.state;
   const at = new Date(run.endedAt).toISOString();
+  const ended = { id: String(run.id), at };
+  const ticket = { ...shown, ended };
 
   // A failed response leaves no message to show, so the provider's error goes on the ticket. It
   // shows even when not idle: a failed run keeps messages queued behind it, and they wait for the
@@ -198,13 +200,25 @@ const withCompletion = async (
   const proposed = split.proposed ? { splitProposed: true as const } : {};
   const asked = question ? { ...ticket, question, ...proposed } : ticket;
 
-  return hasFinishedResponse(ticket) ? { ...asked, completion: { id: String(run.id), at } } : asked;
+  return hasFinishedResponse(ticket) ? { ...asked, completion: ended } : asked;
+};
+
+const heardOf = async (tx: Tx, id: ConversationId, { linkedAsks }: StoredItem) => {
+  if (!linkedAsks) return {};
+
+  const sent = await Promise.all(linkedAsks.map((ask) => tx.submissionByRequest(id, ask)));
+
+  return {
+    heard: linkedAsks.filter((_, index) => sent[index] && sent[index].status !== 'queued'),
+  };
 };
 
 const itemTicket = async (tx: Tx, id: ConversationId, item: StoredItem, messages?: Message[]) => {
-  const ticket = await withCompletion(tx, id, item, messages);
+  const read = await withCompletion(tx, id, item, messages);
 
-  if (!ticket) return undefined;
+  if (!read) return undefined;
+
+  const ticket = { ...read, ...(await heardOf(tx, id, item)) };
 
   const provider = (await tx.doc(AgentDoc, id)).model?.provider;
 

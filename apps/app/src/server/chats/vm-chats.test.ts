@@ -139,8 +139,14 @@ test.each(OUTCOMES)('a chat starts in a VM from %s, reports and carries on', asy
     origin: 'agent',
     chat: { content: PROMPT, folder: vm.folder },
     word: { id: 'request-audit', age: expect.any(Number) },
-    asides: [expect.stringContaining('handed you this from "Plan the release"')],
+    asides: [expect.stringContaining('A chat outside this VM asked for this.')],
   });
+
+  const given = JSON.stringify(await startedIn(vm));
+
+  for (const outside of ['Mac', 'Tower', MAC, TOWER, chat.key, 'Plan the release']) {
+    expect(given).not.toContain(outside);
+  }
 
   const listed = async () => (await mac.dashboard()).chats?.find((each) => each.key === key);
 
@@ -273,21 +279,87 @@ test('watching a chat never wakes its stopped VM, and says that it’s stopped o
   expect(vm.posted(GUEST_MESSAGES_PATH)).toHaveLength(1);
 });
 
-test.each(['VM', 'chat'])('a removed %s clears what waited on it, once', async (removed) => {
-  const { vm, app, chat, mention, texts, waiting } = await world(TOWER);
+test('each follow-up’s answer comes back, and so does the question one ends with', async () => {
+  const { vm, url, mention, texts, waiting } = await world(TOWER);
   const key = (await mention('request-audit'))?.chat?.key ?? '';
+  const more = { instances: [], chats: [{ url, key }] };
 
   await startedIn(vm);
-  await vm.says(key, says('Stopped halfway.'), { status: 'blocked' });
-  await eventually(async () => (await waiting())?.kind === 'blocked');
+  await vm.says(key, says('First answer.'));
+  await eventually(async () => (await texts()).includes('First answer.'));
 
-  const before = await texts();
+  await mention('request-second', more);
+  await vm.says(key, says('Second answer.'));
+  await eventually(async () => (await texts()).includes('Second answer.'));
+  expect(await waiting()).toBeUndefined();
 
-  await (removed === 'VM' ? vm.remove() : vm.forget(key));
-  await eventually(async () => !(await waiting()));
-  expect(await texts()).toBe(before);
-  expect(await app.remoteChats.list(chat.key)).toEqual([]);
+  await mention('request-third', more);
+  await vm.says(key, says('Main or logs?'), { question: 'Main or logs?' });
+  await eventually(async () => (await texts()).includes('Main or logs?'));
 });
+
+test('an answer to an earlier message leaves the chat awaited until the later one is answered', async () => {
+  const { vm, app, chat, url, mention, texts } = await world(TOWER);
+  const key = (await mention('request-audit'))?.chat?.key ?? '';
+
+  const replies = async () =>
+    (await settle(app, chat.key)).messages.filter(({ role }) => role === 'assistant').length;
+
+  await startedIn(vm);
+  await vm.says(key, says('Reading.'), { status: 'running' });
+  await mention('request-second', { instances: [], chats: [{ url, key }] });
+
+  const before = await replies();
+
+  await vm.says(key, says('First answer.'), { heard: [] });
+  await eventually(async () => (await texts()).includes('First answer.'));
+  expect(await replies()).toBe(before);
+
+  await vm.says(key, says('Second answer.'));
+  await eventually(async () => (await texts()).includes('Second answer.'));
+  await eventually(async () => (await replies()) > before);
+});
+
+const GONE: [string, string][] = [
+  ['VM', 'This chat is gone, because its VM was deleted.'],
+  ['chat', 'This chat is gone, because it was removed.'],
+];
+
+test.each(GONE)(
+  'a %s removed while it still owes an answer says so once',
+  async (removed, said) => {
+    const { vm, mac, mention, texts } = await world(TOWER);
+    const key = (await mention('request-audit'))?.chat?.key ?? '';
+
+    await startedIn(vm);
+    await vm.says(key, says('Still at it.'), { status: 'running', summary: 'Audit' });
+    await eventually(async () =>
+      (await mac.dashboard()).chats?.some(({ summary }) => summary === 'Audit'),
+    );
+    await (removed === 'VM' ? vm.remove() : vm.forget(key));
+    await eventually(async () => (await texts()).includes(said));
+    expect((await texts()).split(said)).toHaveLength(2);
+  },
+);
+
+test.each(['VM', 'chat'])(
+  'a removed %s that answered only clears what waited on it',
+  async (removed) => {
+    const { vm, app, chat, mention, texts, waiting } = await world(TOWER);
+    const key = (await mention('request-audit'))?.chat?.key ?? '';
+
+    await startedIn(vm);
+    await vm.says(key, says('Stopped halfway.'), { status: 'blocked' });
+    await eventually(async () => (await waiting())?.kind === 'blocked');
+
+    const before = await texts();
+
+    await (removed === 'VM' ? vm.remove() : vm.forget(key));
+    await eventually(async () => !(await waiting()));
+    expect(await texts()).toBe(before);
+    expect(await app.remoteChats.list(chat.key)).toEqual([]);
+  },
+);
 
 test('only a linked machine starts chats in a VM, and only in one this machine lists', async () => {
   const { vm } = await world(TOWER);

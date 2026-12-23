@@ -64,7 +64,7 @@ test('without a model of its own, the list keeps its order', async () => {
 test('the agent sees the VMs it can start a chat in, also with nothing linked', async () => {
   const text = await render(undefined, [], [], undefined, ['shop VM', 'site VM on Tower']);
 
-  expect(text).toStartWith("VMs, for hand_off's instance only: shop VM; site VM on Tower.");
+  expect(text).toStartWith('VMs, for hand_off\'s instance only: "shop VM"; "site VM on Tower".');
   expect(text).not.toContain('Linked Visor instances');
 });
 

@@ -15,11 +15,12 @@ import { answerOf } from './answers';
 import type { VmChatList } from './chat-list';
 import type { VmFiles } from './files';
 import type { Guest } from './guest';
-import { GUEST_CHATS_PATH, GuestChatSchema } from './guest-route';
+import { GUEST_CHATS_PATH, GUEST_MESSAGES_PATH, GuestChatSchema } from './guest-route';
 import type { Guests } from './guests';
 import type { MadeWorktrees } from './made-worktrees';
 import type { OwnerProfile } from './owner-profile';
 import type { Start } from './saved-starts';
+import type { GuestMessage } from './start-follow-ups';
 
 const logger = getLogger(['visor', 'vm-visors']);
 
@@ -33,12 +34,31 @@ export const post = async (guest: Guest, path: string, body: unknown) => {
   return answerOf(response);
 };
 
-const begin = async (guest: Guest, asked: z.infer<typeof GuestChatSchema>, files: VmFiles) => {
+export const createMessenger =
+  ({ guests, files }: { guests: Guests; files: VmFiles }) =>
+  async (vm: string, message: GuestMessage) => {
+    const guest = await guests.to(vm, { wakes: true });
+
+    const { content, sent } = await files.there(guest, message.key, message.content, {
+      shared: true,
+    });
+
+    await post(guest, GUEST_MESSAGES_PATH, { ...message, content });
+    await sent();
+  };
+
+const begin = async (
+  guest: Guest,
+  asked: z.infer<typeof GuestChatSchema>,
+  { files, shared }: { files: VmFiles; shared: boolean },
+) => {
   const { key, chat, run } = asked;
 
   if (chat.folder) await post(guest, '/api/projects', { paths: [chat.folder] });
 
-  const { content, sent } = await files.there(guest, key, run?.description ?? chat.content);
+  const { content, sent } = await files.there(guest, key, run?.description ?? chat.content, {
+    shared,
+  });
 
   const there = z.encode(GuestChatSchema, {
     ...asked,
@@ -123,7 +143,7 @@ export const createPoster = ({
         run,
         chat: { ...asked, ...place },
       },
-      files,
+      { files, shared: linkedFrom !== undefined },
     );
 
     await list.keep(vm, [ticket], project);

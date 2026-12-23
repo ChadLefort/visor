@@ -31,12 +31,13 @@ const createEvents = () => {
 export const createFakeVm = (folder: string) => {
   const chats = new Map<string, Ticket>();
   const messages = new Map<string, Message[]>();
+  const asks = new Map<string, string[]>();
   const sent: { path: string; body: unknown }[] = [];
   const watchers = new Set<() => void>();
   const state = { running: true, gone: false, refuses: '', opened: 0 };
   let events = createEvents();
   let leave = () => {};
-  let changes = 0;
+  let turns = 0;
 
   const list = () => events.tell(SSE_EVENTS.dashboard, { tickets: [], chats: [...chats.values()] });
 
@@ -45,8 +46,9 @@ export const createFakeVm = (folder: string) => {
 
     if (!chat) throw new Error(`${key} isn't in the VM.`);
 
-    changes += 1;
-    chats.set(key, { ...chat, ...to, updatedAt: new Date(changes * 1000).toISOString() });
+    const { completion: _completion, ended: _ended, question: _question, ...kept } = chat;
+
+    chats.set(key, { ...kept, ...to });
     await list();
   };
 
@@ -85,7 +87,12 @@ export const createFakeVm = (folder: string) => {
     }
 
     if (path === GUEST_MESSAGES_PATH) {
-      const { key } = z.parse(z.object({ key: z.string() }), body);
+      const { key, requestId } = z.parse(
+        z.object({ key: z.string(), requestId: z.string() }),
+        body,
+      );
+
+      asks.set(key, [...(asks.get(key) ?? []), requestId]);
 
       await change(key, { status: 'running' });
 
@@ -164,8 +171,19 @@ export const createFakeVm = (folder: string) => {
     says: async (key: string, message: Omit<Message, 'id'>, to: Partial<Ticket> = {}) => {
       const said = messages.get(key) ?? [];
 
+      turns += 1;
+
+      const ended = { id: String(turns), at: new Date(turns * 1000).toISOString() };
+      const { status = 'waiting' } = to;
+
       messages.set(key, [...said, { ...message, id: `said-${said.length + 1}` }]);
-      await change(key, { status: 'waiting', ...to });
+      await change(key, {
+        status,
+        ended,
+        heard: asks.get(key) ?? [],
+        ...(status === 'waiting' ? { completion: ended } : {}),
+        ...to,
+      });
     },
     forget: async (key: string) => {
       chats.delete(key);

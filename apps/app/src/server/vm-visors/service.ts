@@ -28,6 +28,7 @@ import { createGuests, pauseFor } from './guests';
 import type { Guests } from './guests';
 import { createVmLinkedChats } from './linked-chats';
 import { createListedVms } from './listed-vms';
+import type { ListedVms } from './listed-vms';
 import { createMadeWorktrees } from './made-worktrees';
 import type { MadeWorktree } from './made-worktrees';
 import type { MemoryProject } from './owner-memory';
@@ -148,9 +149,16 @@ type ConnectionOptions = Pick<OpenOptions, 'profile' | 'ports' | 'capabilities'>
   owner: OwnerProfile;
 } & Pick<Outside, 'open' | 'pause' | 'watch'> &
   Pick<Options, 'changed'> &
-  Pick<Chats, 'list'> & { vmsMoved: () => void };
+  Pick<Chats, 'list'> & { listed: ListedVms; listAgain: () => void };
 
-const createConnections = ({ list, open, watch, vmsMoved, ...options }: ConnectionOptions) => {
+const createConnections = ({
+  list,
+  listed,
+  listAgain,
+  open,
+  watch,
+  ...options
+}: ConnectionOptions) => {
   const connect = async () => {
     try {
       const chats = (await list.all()).filter((chat) => !isArchived(chat));
@@ -163,16 +171,20 @@ const createConnections = ({ list, open, watch, vmsMoved, ...options }: Connecti
 
   const watching = watch(() => {
     void connect();
-    vmsMoved();
+    listAgain();
   });
 
   const guests = createGuests({
     ...options,
     visor: createVmPackage({ profile: options.profile, checkout: checkoutDirectory() }),
-    open: (vm, asked) => {
+    open: async (vm, asked) => {
       watching.start();
 
-      return open(vm, asked);
+      const guest = await open(vm, asked);
+
+      if (listed.isNew(vm)) listAgain();
+
+      return guest;
     },
     follow: async (vm, guest) => {
       const left = options.owner.follow(vm, guest.request);
@@ -238,7 +250,6 @@ const createParts = ({ profile, vms, discardWorktree, ...options }: Options & Ou
 
   const files = createVmFiles(profile, options.uploads);
   const made = createMadeWorktrees(profile);
-  const removed = () => tidy(profile, { vms, forgetGone });
 
   const news = createNews();
 
@@ -246,13 +257,22 @@ const createParts = ({ profile, vms, discardWorktree, ...options }: Options & Ou
     profile,
     vms,
     watch: () => connections.watchVms(),
-    changed: options.vmsChanged,
+    changed: () => {
+      options.vmsChanged();
+      news.tell();
+    },
   });
 
   const listAgain = () => {
-    listed.load(true).catch((error: unknown) => {
+    listed.readAgain().catch((error: unknown) => {
       logger.warning('Couldn’t list the VMs: {error}', { error });
     });
+  };
+
+  const removed = () => {
+    listAgain();
+
+    return tidy(profile, { vms, forgetGone });
   };
 
   const changed = () => {
@@ -285,7 +305,8 @@ const createParts = ({ profile, vms, discardWorktree, ...options }: Options & Ou
     pause: options.pause,
     changed,
     watch: options.watch,
-    vmsMoved: listAgain,
+    listed,
+    listAgain,
   });
 
   const starts = createVmChatStarts({
@@ -302,7 +323,7 @@ const createParts = ({ profile, vms, discardWorktree, ...options }: Options & Ou
     discardWorktree: (worktree) => discardWorktree(worktree).then(removed),
   });
 
-  return { ...connections, files, list, listed, listAgain, made, news, removed, starts };
+  return { ...connections, files, list, listed, made, news, removed, starts };
 };
 
 export const createVmVisors = (given: Options & Partial<Outside>) => {
@@ -312,7 +333,7 @@ export const createVmVisors = (given: Options & Partial<Outside>) => {
     options;
 
   const parts = createParts(options);
-  const { guests, connect, disconnect, files, list, listAgain, made, removed, starts } = parts;
+  const { guests, connect, disconnect, files, list, made, removed, starts } = parts;
 
   starts.resume().catch((error: unknown) => {
     logger.warning('Couldn’t carry on starting the chats of VMs: {error}', { error });
@@ -357,7 +378,7 @@ export const createVmVisors = (given: Options & Partial<Outside>) => {
       removeVm,
       startingIn: starts.startingIn,
       leaveProjects,
-      removed: () => removed().finally(listAgain),
+      removed,
     }),
     close: async () => {
       await disconnect();

@@ -74,13 +74,13 @@ test('a start replay after the remote chat reported does not hold back other rep
   const studioChat = { key: 'chat-studio', summary: 'Check' };
 
   await remote.record('chat-1', { ...STUDIO, ...studioChat });
-  expect(await remote.note(MAC, reportFor(macChat))).toBeUndefined();
+  expect((await remote.note(MAC, reportFor(macChat))).round).toBeUndefined();
 
   advance(500);
   await remote.record('chat-1', { ...MAC, ...macChat });
 
   advance(500);
-  expect(await remote.note(STUDIO, reportFor(studioChat))).toEqual(['Studio', 'Mac']);
+  expect((await remote.note(STUDIO, reportFor(studioChat))).round).toEqual(['Studio', 'Mac']);
 });
 
 test('a real continue marks an already-reported remote chat pending until it reports again', async () => {
@@ -89,14 +89,36 @@ test('a real continue marks an already-reported remote chat pending until it rep
   const studioChat = { key: 'chat-studio', summary: 'Check' };
 
   await remote.record('chat-1', { ...MAC, ...macChat });
-  expect(await remote.note(MAC, reportFor(macChat))).toEqual(['Mac']);
+  expect((await remote.note(MAC, reportFor(macChat))).round).toEqual(['Mac']);
 
   advance(500);
   await remote.record('chat-1', { ...MAC, ...macChat }, true);
   await remote.record('chat-1', { ...STUDIO, ...studioChat });
 
-  expect(await remote.note(STUDIO, reportFor(studioChat))).toBeUndefined();
-  expect(await remote.note(MAC, reportFor(macChat, 'idle:2'))).toEqual(['Mac', 'Studio']);
+  expect((await remote.note(STUDIO, reportFor(studioChat))).round).toBeUndefined();
+  expect((await remote.note(MAC, reportFor(macChat, 'idle:2'))).round).toEqual(['Mac', 'Studio']);
+});
+
+test('a message holds others back until it is covered, for no longer than a round, however it is retried', async () => {
+  const { remote, advance } = await fixture();
+  const macChat = { key: 'chat-mac', summary: 'Audit' };
+  const more = { ...MAC, ...macChat, message: 'second' };
+  const covering = (heard: string[], state: string) => ({ ...reportFor(macChat, state), heard });
+
+  await remote.record('chat-1', { ...MAC, ...macChat });
+  await remote.record('chat-1', more, true);
+  expect((await remote.note(MAC, covering([], 'idle:1'))).round).toBeUndefined();
+  expect((await remote.note(MAC, covering(['second'], 'idle:2'))).round).toEqual(['Mac']);
+
+  await remote.record('chat-1', more, true);
+  await remote.record('chat-1', { ...STUDIO, key: 'chat-studio', summary: 'Check' });
+  expect(
+    (await remote.note(STUDIO, reportFor({ key: 'chat-studio', summary: 'Check' }))).round,
+  ).toEqual(['Studio']);
+
+  await remote.record('chat-1', { ...more, message: 'third' }, true);
+  advance(2 * 60 * 60_000);
+  expect((await remote.note(MAC, covering(['second'], 'idle:3'))).round).toEqual(['Mac']);
 });
 
 test('startOn passes continue through to remote.record so only carries-on re-mark pending', async () => {
@@ -106,7 +128,8 @@ test('startOn passes continue through to remote.record so only carries-on re-mar
 
   const linked = createLinkedChats({
     link: () => ({
-      other: (name) => (name === 'Mac' ? MAC : undefined),
+      other: () => MAC,
+      named: () => MAC,
       ask: async () => macChat,
     }),
     start: async () => {
@@ -122,12 +145,44 @@ test('startOn passes continue through to remote.record so only carries-on re-mar
   const origin = { key: 'chat-1', summary: 'Origin', path: '/chat/chat-1' };
 
   await remote.record('chat-1', { ...STUDIO, ...studioChat });
-  expect(await remote.note(MAC, reportFor(macChat))).toBeUndefined();
+  expect((await remote.note(MAC, reportFor(macChat))).round).toBeUndefined();
 
   await linked.startOn('Mac', { prompt: 'Audit', origin });
-  expect(await remote.note(STUDIO, reportFor(studioChat))).toEqual(['Studio', 'Mac']);
+  expect((await remote.note(STUDIO, reportFor(studioChat))).round).toEqual(['Studio', 'Mac']);
 
   await linked.startOn('Mac', { prompt: 'Follow up', origin, continue: macChat.key });
   await remote.record('chat-1', { ...STUDIO, ...studioChat });
-  expect(await remote.note(STUDIO, reportFor(studioChat, 'idle:2'))).toBeUndefined();
+  expect((await remote.note(STUDIO, reportFor(studioChat, 'idle:2'))).round).toBeUndefined();
+});
+
+test('a removed chat that still owed an answer closes the round others waited in', async () => {
+  const { remote } = await fixture();
+  const macChat = { key: 'chat-mac', summary: 'Audit' };
+  const studioChat = { key: 'chat-studio', summary: 'Check' };
+  const removed = { ...reportFor(macChat, 'removed'), removed: true as const };
+
+  await remote.record('chat-1', { ...MAC, ...macChat });
+  await remote.record('chat-1', { ...STUDIO, ...studioChat });
+  expect((await remote.note(STUDIO, reportFor(studioChat))).round).toBeUndefined();
+  expect(await remote.note(MAC, removed)).toEqual({ round: ['Mac', 'Studio'], tells: true });
+  expect(await remote.note(MAC, removed)).toEqual({ round: [], tells: false });
+  expect(await remote.note(MAC, { ...removed, owed: true })).toMatchObject({ tells: true });
+});
+
+test('a removed chat that owed nothing is silent, unless a report was held for a silent chat', async () => {
+  const { remote, advance } = await fixture();
+  const macChat = { key: 'chat-mac', summary: 'Audit' };
+  const macOther = { key: 'chat-mac-2', summary: 'Views' };
+  const studioChat = { key: 'chat-studio', summary: 'Check' };
+  const removed = { ...reportFor(macChat, 'removed'), removed: true as const };
+
+  await remote.record('chat-1', { ...MAC, ...macChat });
+  await remote.note(MAC, reportFor(macChat));
+  await remote.record('chat-1', { ...MAC, ...macOther });
+  await remote.record('chat-1', { ...STUDIO, ...studioChat });
+  await remote.note(STUDIO, reportFor(studioChat));
+  expect(await remote.note(MAC, removed)).toEqual({ round: undefined, tells: false });
+
+  advance(2 * 60 * 60_000);
+  expect(await remote.note(MAC, removed)).toEqual({ round: ['Studio'], tells: true });
 });

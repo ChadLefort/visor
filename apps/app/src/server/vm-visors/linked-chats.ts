@@ -1,25 +1,26 @@
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { RequestError } from '@visor/shared/responses';
-import type * as z from 'zod/mini';
 
 import type { ChatTurn } from '~/server/chats/turn';
+import { lastAssistantText } from '~/server/chats/turn-end';
 
 import type { VmChatList } from './chat-list';
-import { GUEST_MESSAGES_PATH } from './guest-route';
-import type { GuestMessageSchema } from './guest-route';
+import type { VmFiles } from './files';
 import type { Guests } from './guests';
 import type { ListedVms } from './listed-vms';
 import { requireVmModel } from './require-model';
 import type { Start } from './saved-starts';
 import type { VmChatStarts } from './start';
-import { post } from './start-post';
+import type { GuestMessage } from './start-follow-ups';
+import { createMessenger } from './start-post';
 import { createMovingWait } from './turns';
 import type { createNews, createVmTurns } from './turns';
 
 type Options = {
   list: VmChatList;
   guests: Guests;
-  starts: Pick<VmChatStarts, 'get' | 'all'>;
+  starts: Pick<VmChatStarts, 'get' | 'all' | 'follow'>;
+  files: VmFiles;
   listed: ListedVms;
   news: ReturnType<typeof createNews>;
   readAwake: ReturnType<typeof createVmTurns>['readAwake'];
@@ -43,43 +44,97 @@ const startingTurn = (start: Start | undefined): ChatTurn => {
   };
 };
 
-const stoppedTurn = ({ status, question, failure }: Ticket, mark: string): ChatTurn => ({
-  status,
+const markOf = (
+  { status, completion, ended, question, failure }: Ticket,
+  unsent: string | undefined,
+) =>
+  Bun.hash(
+    JSON.stringify([
+      status,
+      completion?.id,
+      ended?.id,
+      question,
+      failure?.at,
+      failure?.message,
+      unsent,
+    ]),
+  ).toString(36);
+
+const withUnsent = (turn: ChatTurn, error: string | undefined): ChatTurn =>
+  error
+    ? {
+        ...turn,
+        failed: true,
+        note: [lastAssistantText(turn.messages), `A follow-up didn't reach it. ${error}`]
+          .filter(Boolean)
+          .join('\n\n'),
+      }
+    : turn;
+
+const PAUSED = ':paused';
+
+const pausedMark = (chat: Ticket, mark: string, known = '') => {
+  if (chat.status !== 'running') return `${mark}:stopped`;
+
+  return known.endsWith(PAUSED) ? known : `${known}${PAUSED}`;
+};
+
+const stoppedTurn = (chat: Ticket, mark: string, known?: string): ChatTurn => ({
+  status: chat.status,
   messages: [],
-  mark: `${mark}:stopped`,
+  owes: true,
+  mark: pausedMark(chat, mark, known),
   note:
-    status === 'running'
+    chat.status === 'running'
       ? 'Its VM is stopped, so it goes on once the VM starts again.'
       : 'Its VM is stopped, so its answer comes once the VM starts again.',
-  ...(question ? { waits: question } : {}),
-  ...(failure ? { failed: true } : {}),
+  ...(chat.question ? { waits: chat.question } : {}),
+  ...(chat.failure ? { failed: true } : {}),
 });
 
-export const createVmLinkedChats = ({ list, guests, starts, listed, news, readAwake }: Options) => {
+export const createVmLinkedChats = ({
+  list,
+  guests,
+  starts,
+  files,
+  listed,
+  news,
+  readAwake,
+}: Options) => {
+  const deliver = createMessenger({ guests, files });
   const isStopped = (vm: string) => guests.stateOf(vm) === 'stopped';
 
   const moving = async (key: string) => {
-    const chat = await list.get(key);
-
-    if (chat?.vm) return chat.status === 'running' && !isStopped(chat.vm);
-
     const start = await starts.get(key);
 
-    return start !== undefined && !start.error;
+    if (start && !start.error) return true;
+
+    const chat = await list.get(key);
+
+    return (
+      chat?.vm !== undefined &&
+      chat.status === 'running' &&
+      !isStopped(chat.vm) &&
+      !(await listed.isGone(chat.vm))
+    );
   };
 
   return {
     vms: listed,
     tickets: async (keys: readonly string[]) => {
-      const asked = [...(await list.all()), ...(await starts.all())].filter(({ key }) =>
-        keys.includes(key),
+      const made = await list.all();
+
+      const starting = (await starts.all()).filter(
+        ({ key }) => !made.some((chat) => chat.key === key),
       );
 
-      const there = await Promise.all(
-        asked.map(async ({ vm }) => vm === undefined || listed.holds(vm)),
+      const asked = [...made, ...starting].filter(({ key }) => keys.includes(key));
+
+      const gone = await Promise.all(
+        asked.map(async ({ vm }) => vm !== undefined && listed.isGone(vm)),
       );
 
-      return asked.filter((_, index) => there[index]);
+      return asked.filter((_, index) => !gone[index]);
     },
     projectOf: async (vm: string) => {
       await list.chatsIn(vm);
@@ -90,47 +145,43 @@ export const createVmLinkedChats = ({ list, guests, starts, listed, news, readAw
     readTurn: async (key: string, known?: string): Promise<ChatTurn> => {
       const chat = await list.get(key);
 
-      if (!chat?.vm) return startingTurn(await starts.get(key));
+      const start = await starts.get(key);
 
-      const { vm, status, updatedAt } = chat;
-      const mark = `${status}:${updatedAt}`;
+      if (!chat?.vm || (start && !start.error)) return startingTurn(start);
 
-      if (!(await listed.holds(vm))) throw gone();
+      const { vm, status } = chat;
+      const mark = markOf(chat, start?.error);
 
-      if (isStopped(vm)) {
-        return known === mark ? { status, messages: [], mark } : stoppedTurn(chat, mark);
-      }
-
-      if (status === 'running') return { status, messages: [] };
+      if (await listed.isGone(vm)) throw gone();
 
       if (known === mark) return { status, messages: [], mark };
+
+      if (isStopped(vm)) return stoppedTurn(chat, mark, known);
+
+      if (status === 'running') return { status, messages: [] };
 
       try {
         await guests.to(vm);
       } catch (error) {
         if (error instanceof RequestError && error.code === 'vm-stopped') {
-          return stoppedTurn(chat, mark);
+          return stoppedTurn(chat, mark, known);
         }
 
         throw error;
       }
 
-      return { ...(await readAwake(key)), mark };
+      return withUnsent({ ...(await readAwake(key)), mark }, start?.error);
     },
-    send: async (message: z.infer<typeof GuestMessageSchema>) => {
+    send: async (message: GuestMessage) => {
       requireVmModel(message.model);
+
+      if (await starts.follow(message)) return;
 
       const vm = (await list.get(message.key))?.vm;
 
-      if (!vm) {
-        const start = await starts.get(message.key);
+      if (!vm) throw gone();
 
-        throw start
-          ? new RequestError('unavailable', start.error ?? 'This chat starts once its VM is ready.')
-          : gone();
-      }
-
-      await post(await guests.to(vm, { wakes: true }), GUEST_MESSAGES_PATH, message);
+      await deliver(vm, message);
     },
   };
 };

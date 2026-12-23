@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 
+import { instanceHandle } from '../composer/mentions';
 import { chatPageAt, listedVms, machineOf, seenFrom, vmAddress, vmAt, vmHere } from './vm-address';
 
 const TOWER = { url: 'https://tower.example.test:3141', name: 'Tower' };
@@ -25,6 +26,23 @@ test('VMs of folders with the same name say which one they are', () => {
     'play/site VM',
     'api VM',
   ]);
+});
+
+test.each([
+  {
+    folders: ['/a/work/site', '/b/work/site', '/c/play/site'],
+    names: ['a/work/site VM', 'b/work/site VM', 'play/site VM'],
+  },
+  {
+    folders: ['/a/work/site', '/b/play/site', '/c/work-site'],
+    names: ['a/work/site VM', 'play/site VM', 'c/work-site VM'],
+  },
+  { folders: ['/work/my site', '/work/my-site'], names: ['work/my site VM', 'work/my-site VM 2'] },
+])('every VM of $folders has a handle of its own', ({ folders, names }) => {
+  const listed = listedVms(folders).map(({ name }) => name);
+
+  expect(listed).toEqual([...names]);
+  expect(new Set(listed.map(instanceHandle)).size).toBe(folders.length);
 });
 
 test('another machine sees where a VM is, and a linked address stays as it is', () => {

@@ -4,7 +4,7 @@ import type { Context } from '@earendil-works/chord/context';
 import { AgentDoc } from '@earendil-works/pi-durable';
 import type { Conversation } from '@earendil-works/pi-durable';
 import type { LinkedFrom, Ticket, TicketState } from '@visor/shared/chats/ticket';
-import { LinkedChatsRequestSchema } from '@visor/shared/link/link';
+import { LINKED_ASKS_KEPT, LinkedChatsRequestSchema } from '@visor/shared/link/link';
 import type {
   LinkedChat,
   LinkedChatRequest,
@@ -52,7 +52,10 @@ type LinkedMessage = {
   model?: ModelChoice | undefined;
 };
 
-type LinkedTicket = Pick<TicketState, 'key' | 'summary' | 'status' | 'archivedAt' | 'updatedAt'>;
+type LinkedTicket = Pick<
+  TicketState,
+  'key' | 'summary' | 'status' | 'archivedAt' | 'updatedAt' | 'ended'
+>;
 
 type LinkedFromOptions = {
   conversationFor: (key: string) => Promise<Conversation>;
@@ -72,7 +75,7 @@ export const requestIdOf = (caller: LinkMember, { origin, idempotencyKey }: Link
     : `linked-continue:${crypto.randomUUID()}`;
 
 const stateOf = (
-  { key, summary, status, archivedAt, updatedAt }: LinkedTicket,
+  { key, summary, status, archivedAt, updatedAt, ended }: LinkedTicket,
   model?: string,
 ): LinkedChatState => ({
   key,
@@ -80,7 +83,7 @@ const stateOf = (
   status,
   ...(model ? { model } : {}),
   ...(archivedAt ? { archived: true as const } : {}),
-  updatedAt,
+  updatedAt: ended?.at ?? updatedAt,
 });
 
 export const createLinkedFrom = (options: LinkedFromOptions) => {
@@ -102,6 +105,10 @@ export const createLinkedFrom = (options: LinkedFromOptions) => {
         await hearWord(tx, item, requestId, word && receivedWord(word));
       }
 
+      if (!item.linkedAsks?.includes(requestId)) {
+        item.linkedAsks = [...(item.linkedAsks ?? []), requestId].slice(-LINKED_ASKS_KEPT);
+      }
+
       const { model, thinkingLevel } = await tx.doc(AgentDoc, conversation.id);
 
       const changed =
@@ -117,7 +124,7 @@ export const createLinkedFrom = (options: LinkedFromOptions) => {
         });
       }
 
-      return { key: item.key, summary: item.summary };
+      return { key: item.key, summary: item.summary, message: requestId };
     }, context);
 
     await options.unarchive(chat.key);

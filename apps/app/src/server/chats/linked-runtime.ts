@@ -53,6 +53,7 @@ const createLinkedReports = (
       (await vmVisors().holds(chat))
         ? vmVisors().linked.waitForIdle(chat, ms, context)
         : idleHere(chat, ms, context),
+    isVmGone: (vm) => vmVisors().linked.vms.isGone(vm),
     send: (url, report) => route.ask(url, LINK_REPORT_PATH, report),
   });
 
@@ -162,7 +163,7 @@ export const createLinkedChatServices = (
     targets: createTargets({
       link: late.link,
       vms: () => {
-        void vmVisors().linked.vms.refresh();
+        void vmVisors().linked.vms.load();
 
         return (late.link().view().vms ?? []).map(({ name }) => name);
       },

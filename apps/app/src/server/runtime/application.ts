@@ -994,7 +994,7 @@ type NowParts = {
 const nowItemsOf = (core: ApplicationCore, parts: NowParts) => async () => {
   const { vms } = core.late.vmVisors().linked;
 
-  void vms.refresh();
+  void vms.load();
 
   const view = parts.view();
   const self = view.linked ? view.members.find((member) => member.url === view.self) : undefined;
@@ -1097,7 +1097,7 @@ const createInstanceServices = (
     }),
     heardNow: (url, answer) => void dismissals.heard(url, answer),
     vms: () => core.late.vmVisors().linked.vms.last(),
-    loadVms: () => core.late.vmVisors().linked.vms.refresh(),
+    loadVms: () => core.late.vmVisors().linked.vms.load(),
     frameChat: (key) =>
       readFrameChat(
         {

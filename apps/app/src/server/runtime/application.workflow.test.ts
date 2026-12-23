@@ -22,7 +22,12 @@ import { storeLocalTask } from '~/server/local-tasks/local-tasks.fixture';
 import { BoardDoc, requireItem } from '~/server/workflow/documents';
 
 import type { Application } from './application';
-import { createFixtureModels, openFixtureApplication, seedProjects } from './application.fixture';
+import {
+  createFixtureModels,
+  openFixtureApplication,
+  seedProjects,
+  settleChat,
+} from './application.fixture';
 import { loadConfig } from './config.fixture';
 
 const context = BACKGROUND_CONTEXT;
@@ -1000,6 +1005,34 @@ describe('messages sent while the agent works', () => {
 
     await app.conversations.message(chat.key, 'Push it.', 'steer', 'owner-reply');
     expect((await app.conversations.snapshot(chat.key)).ticket.pushHold).toBeUndefined();
+  });
+
+  test('a chat’s ticket names a new end each time, stopped, answered or failed', async () => {
+    const { app, chat } = await busyChat('visor-ends-');
+
+    const endOf = async () => {
+      await settleChat(app, chat.key);
+
+      return (await app.conversations.snapshot(chat.key)).ticket;
+    };
+
+    await app.conversations.stop(chat.key);
+
+    const stopped = await endOf();
+
+    await app.conversations.message(chat.key, 'Go on.', 'followUp', 'request-answered');
+
+    const answered = await endOf();
+
+    await app.conversations.message(chat.key, 'And again.', 'followUp', 'request-failed');
+
+    const failed = await endOf();
+
+    expect(stopped.completion).toBeUndefined();
+    expect(answered.completion).toEqual(answered.ended);
+    expect(failed.failure).toBeDefined();
+    expect(new Set([stopped, answered, failed].map(({ ended }) => ended?.id)).size).toBe(3);
+    expect(stopped.ended).toBeDefined();
   });
 
   test("Stop keeps every queued input that isn't the owner's as a write", async () => {

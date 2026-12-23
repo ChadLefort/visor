@@ -68,6 +68,7 @@ export type StoredItem = Omit<Ticket, 'conversationId' | 'pullRequests' | 'stage
   linkedPulls?: PullRequest[];
   words?: StoredWord[];
   passed?: string[];
+  linkedAsks?: string[];
   councilAwaitsWorktree?: string;
   permission?: { command: string };
 };

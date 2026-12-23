@@ -114,10 +114,13 @@ export const createVmDeletion = ({
 
     refuseStarting(folder);
     await removeVm(folder);
+
+    const tidied = removed();
+
     guests.forget(folder);
     await list.forget((await list.chatsIn(folder)).map(({ key }) => key));
     await leaveProjects(folder);
-    await removed();
+    await tidied;
 
     return { removed: true as const };
   };

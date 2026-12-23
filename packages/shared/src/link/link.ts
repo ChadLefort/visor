@@ -294,7 +294,15 @@ export const VmChatRequestSchema = z.object({
 
 export type VmChatRequest = z.infer<typeof VmChatRequestSchema>;
 
-export const LinkedChatSchema = z.object({ key: KeySchema, summary: z.string() });
+const LinkedMessageIdSchema = z.string().check(z.minLength(1), z.maxLength(300));
+
+export const LINKED_ASKS_KEPT = 5;
+
+export const LinkedChatSchema = z.object({
+  key: KeySchema,
+  summary: z.string(),
+  message: z.optional(LinkedMessageIdSchema),
+});
 
 export type LinkedChat = z.infer<typeof LinkedChatSchema>;
 
@@ -305,6 +313,8 @@ export const LinkedReportSchema = z.object({
   report: z.string().check(z.maxLength(MAX_MESSAGE_LENGTH)),
   waiting: z.optional(LinkedWaitingSchema),
   removed: z.optional(z.literal(true)),
+  owed: z.optional(z.literal(true)),
+  heard: z.optional(z.array(LinkedMessageIdSchema).check(z.maxLength(LINKED_ASKS_KEPT))),
   vm: z.optional(LinkedVmSchema.shape.folder),
 });
 

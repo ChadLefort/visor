@@ -8,6 +8,8 @@ export type ChatTurn = {
   waits?: string;
   mark?: string;
   note?: string;
+  owes?: true;
+  heard?: string[];
 };
 
 // The transcript is the latest page of entries, so an anchor can scroll out of a long turn.

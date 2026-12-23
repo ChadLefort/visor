@@ -5,13 +5,21 @@ import * as z from 'zod/mini';
 
 import { chatTitle } from '~/server/chats/actions';
 
-import { GuestChatSchema } from './guest-route';
+import { GuestChatSchema, GuestMessageSchema } from './guest-route';
 import { vmStartsPath } from './paths';
 import { createSavedMap } from './saved';
 
+const said = z.optional(z.object({ id: z.string(), at: z.number() }));
+
+const FollowUpSchema = z.object({
+  ...z.omit(GuestMessageSchema, { key: true, word: true }).shape,
+  said,
+});
+
 const StartSchema = z.object({
   ...z.omit(GuestChatSchema, { word: true }).shape,
-  said: z.optional(z.object({ id: z.string(), at: z.number() })),
+  said,
+  followUps: z.optional(z.array(FollowUpSchema)),
   linkedFrom: z.optional(LinkedFromSchema),
   owner: z.optional(z.object({ id: z.string(), username: z.string(), name: z.string() })),
   vm: z.optional(z.string()),

@@ -234,6 +234,8 @@ export const TicketSchema = z.object({
   results: z.array(StageResultSchema),
   /** The latest finished response, derived from Pi Durable, not the workflow status. */
   completion: z.optional(z.object({ id: z.string(), at: z.string() })),
+  ended: z.optional(z.object({ id: z.string(), at: z.string() })),
+  heard: z.optional(z.array(z.string())),
   /** Why the latest response failed, such as a provider error; gone once a response succeeds. */
   failure: z.optional(z.object({ message: z.string(), at: z.string() })),
   /** Presentation only: the owner has not viewed this finished response yet. */
