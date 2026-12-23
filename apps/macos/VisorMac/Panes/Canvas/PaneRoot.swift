@@ -321,10 +321,6 @@ private struct ShownOnTop: ViewModifier {
   func body(content: Content) -> some View {
     let top = navigation.paths[place]?.last == route
 
-    content
-      .opacity(top ? 1 : 0)
-      .allowsHitTesting(top)
-      .accessibilityHidden(!top)
-      .environment(\.vimCovered, !top)
+    content.shownOnTop(top)
   }
 }

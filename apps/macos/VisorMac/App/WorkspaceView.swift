@@ -103,10 +103,7 @@ private struct Workspace: View {
               if let first = root.path.first { RouteScreen(route: first) } else { HomeView() }
             }
             .modifier(DeskMotion.PageArrival())
-            .opacity(top ? 1 : 0)
-            .allowsHitTesting(top)
-            .accessibilityHidden(!top)
-            .environment(\.vimCovered, !top)
+            .shownOnTop(top)
             .environment(\.placeBehind, root != place)
             .modifier(PageSeen(shown: top))
             .frame(width: size?.width, height: size?.height, alignment: .topLeading)
@@ -128,10 +125,7 @@ private struct Workspace: View {
           let top = stack.last == route && !paneChrome
 
           RouteScreen(route: route)
-            .opacity(top ? 1 : 0)
-            .allowsHitTesting(top)
-            .accessibilityHidden(!top)
-            .environment(\.vimCovered, !top)
+            .shownOnTop(top)
             .blursUnderModal()
             .windowItems(app)
             .environment(\.toolbarNarrow, narrow)

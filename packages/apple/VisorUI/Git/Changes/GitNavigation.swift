@@ -17,6 +17,10 @@ private struct GitDestinations: ViewModifier {
   #endif
 
   func body(content: Content) -> some View {
+    #if os(macOS)
+      let content = content.shownOnTop(git.opening == nil)
+    #endif
+
     content.navigationDestination(item: Binding(get: { git.opening }, set: { git.opening = $0 })) { opening in
       if let client {
         Group {

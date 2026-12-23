@@ -30,6 +30,8 @@ struct SideChatSheet: View {
 private struct SideChat: View {
   @State private var chat: OpenChat
   @State private var draft: ConversationDraft
+  // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
+  @State private var commit: GitCommitRef?
   @FocusState private var composing: Bool
 
   init(key: String, instance: LinkMember?, session: QueryStore) {
@@ -38,6 +40,6 @@ private struct SideChat: View {
   }
 
   var body: some View {
-    ConversationPane(chat: chat, draft: draft, composing: $composing)
+    ConversationPane(chat: chat, draft: draft, commit: $commit, composing: $composing)
   }
 }

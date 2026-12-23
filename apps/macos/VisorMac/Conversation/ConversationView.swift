@@ -35,6 +35,7 @@ private struct ConversationPage: View {
   // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var agent: StageAgent?
   @State private var showsChecklist = false
+  @State private var commit: GitCommitRef?
   @FocusState private var composing: Bool
   @Environment(\.paneWidth) private var paneWidth
   @Environment(\.paneModel) private var paneModel
@@ -79,7 +80,7 @@ private struct ConversationPage: View {
     #if DEBUG
       let _ = HitchMeter.body("ConversationView")
     #endif
-    ConversationPane(chat: chat, draft: draft, showsChecklist: showsChecklist, composing: $composing)
+    ConversationPane(chat: chat, draft: draft, showsChecklist: showsChecklist, commit: $commit, composing: $composing)
       .opacity(reviewing != nil || showsReview ? 0 : 1)
       .disabled(reviewing != nil || showsReview)
       .accessibilityHidden(reviewing != nil || showsReview)
@@ -118,6 +119,7 @@ private struct ConversationPage: View {
         case .git: open(.changes)
         }
       }
+      .shownOnTop(commit == nil)
       .gitPrompts(git, client: model.client, isActive: git.opening == nil)
       .gitDestinations(git, client: model.client)
       .onChange(of: git.asked) {
