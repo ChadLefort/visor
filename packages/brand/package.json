@@ -10,7 +10,6 @@
     "./dither/glow": "./src/dither/glow.ts",
     "./dither/grid": "./src/dither/grid.ts",
     "./dither/inks": "./src/dither/inks.ts",
-    "./dither/spread": "./src/dither/spread.ts",
     "./image.node": "./src/image.node.ts",
     "./intro": "./src/intro.ts",
     "./loading-ring": "./src/loading-ring/loading-ring.ts",

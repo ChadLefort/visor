@@ -38,7 +38,6 @@ export const NeedsYou = () => {
     <Section
       ref={ref}
       id="needs"
-      field="dawn"
       name="needs you"
       words="one list of everything that waits on you, from your agents, github and your servers. what can't wait comes first."
     >

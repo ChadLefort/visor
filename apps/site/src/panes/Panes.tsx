@@ -28,7 +28,6 @@ export const Panes = () => {
     <Section
       ref={ref}
       id="panes"
-      field="glow"
       name="panes"
       words="open anything beside anything. chats, files, terminals and the browser split the window, or take a tab of their own."
     >

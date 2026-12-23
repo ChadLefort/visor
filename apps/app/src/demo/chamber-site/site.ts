@@ -40,7 +40,7 @@ h1{margin:0}
 let opened = false;
 new EventSource('/chambers/style').onmessage = ({ data }) => {
   const draw = () => { document.getElementById('live').textContent = JSON.parse(data); };
-  if (opened && document.startViewTransition) document.startViewTransition(draw);
+  if (opened) glide(draw);
   else draw();
   opened = true;
 };

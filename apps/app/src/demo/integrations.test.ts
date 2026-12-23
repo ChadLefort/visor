@@ -132,10 +132,28 @@ it('finds a pull request by its number or the words of its title, once it is ope
   expect(await found('One-page')).toEqual([104]);
   expect(await found('135')).toEqual([]);
 
-  openedPulls.add(135);
+  openedPulls.set(135, new Date().toISOString());
 
   try {
     expect(await found('135')).toEqual([135]);
+  } finally {
+    openedPulls.delete(135);
+  }
+});
+
+it('dates everything on a pull request from when the agent opened it', async () => {
+  const github = createGithubPanel(createDemoGh());
+  const opened = new Date().toISOString();
+
+  openedPulls.set(135, opened);
+
+  try {
+    const { pull, comments, threads } = await github.readPull('aperture/test-chambers', 135);
+
+    const said = [...comments, ...threads.flatMap((thread) => thread.comments)];
+
+    expect(pull.updatedAt).toBe(opened);
+    expect(said.map(({ createdAt }) => createdAt)).toEqual([opened, opened, opened]);
   } finally {
     openedPulls.delete(135);
   }

@@ -28,7 +28,6 @@ export const Vms = () => {
     <Section
       ref={ref}
       id="vms"
-      field="lamps"
       name="vms"
       words="give an agent a linux machine of its own. it works on a copy of your project, and you bring the commits back. crons can run in one too. built on devvm."
     >
