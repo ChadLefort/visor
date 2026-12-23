@@ -99,6 +99,7 @@
   "packages/shared/src/transcript/conversation-messages.fixtures.json",
   "packages/shared/src/transcript/tool-batches.fixtures.json",
   "packages/shared/src/vim/prompt-vim.fixtures.json",
+  "packages/shared/src/vms/runs-in.fixtures.json",
   "packages/shared/src/workflow/run-detail.fixtures.json",
   "packages/shared/src/workflow/run-fold.fixtures.json",
   "packages/shared/src/workflow/split-line-ids.fixtures.json"
