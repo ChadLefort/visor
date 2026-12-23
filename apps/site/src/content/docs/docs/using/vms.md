@@ -128,7 +128,7 @@ Each VM runs its own Visor, which yours talks to over SSH. The app downloads it 
 
 Each run is a chat in the VM, like one you start there yourself:
 
-- **A cron with a project** runs in the VM that the project's chats use, on the VM's copy of the code. Visor makes the VM with the first run if there isn't one.
+- **A cron with a project** runs in the VM that the project's chats use, or in one whose folder already holds the project. If there's neither, Visor makes a VM with its own copy of the code for the first run.
 - **Crons without a project** share one VM. Its folder is `vms/crons` in Visor's profile directory, and no other files on your computer are in the VM. Their chats get the persona and the [memory](/docs/using/memory/#in-a-vm) that chats without a project have.
 
 The schedule and the cron's script stay on your computer. The script runs there with its own logins, and only its output goes to the chat, so use one to collect what the VM can't reach.
@@ -137,7 +137,7 @@ A run starts a stopped VM, and the VM keeps running afterwards, since devvm does
 
 VMs run only Claude Code's models, so a cron in a VM can't be saved with another one. A cron without a model of its own uses your default model if it's one of Claude Code's, and Claude Code's own default if not.
 
-Crons that had a VM or the sandbox before this version now have **Run in a VM** on.
+Crons that had a VM or the sandbox before this version now have **Run in a VM** on. If one had a model that VMs can't run, it now uses your default.
 
 ## Run a ticket's worktree in a VM
 
