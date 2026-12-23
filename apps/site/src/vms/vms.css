@@ -1,0 +1,226 @@
+.vms-stage {
+  display: grid;
+  grid-template-columns: 5fr 7fr;
+  gap: 20px;
+  padding: clamp(16px, 4vw, 56px);
+}
+
+.glass {
+  color: var(--text);
+  background: color-mix(in srgb, var(--panel-dark-solid) 62%, transparent);
+  border: 1px solid rgb(255 255 255 / 18%);
+  border-radius: 20px;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 16%),
+    0 24px 60px rgb(8 10 14 / 45%);
+  backdrop-filter: blur(26px) saturate(1.7);
+}
+
+.vms-stage .glass {
+  position: relative;
+  min-width: 0;
+  padding: 18px 20px 20px;
+  font-size: 15px;
+}
+
+:where(.vms-stage) p,
+:where(.vms-stage) ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vms-stage svg {
+  flex: none;
+  width: 17px;
+  height: 17px;
+}
+
+.vm-name {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  font-weight: 600;
+}
+
+.vm-name span {
+  margin-left: auto;
+  overflow: hidden;
+  font: 400 12.5px var(--mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+}
+
+.vm-start .vm-task {
+  min-height: 4.4em;
+  padding: 14px 0;
+  font-size: 17px;
+}
+
+.vm-label {
+  padding-bottom: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.vm-start li {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  transition: background var(--motion) var(--ease-out);
+}
+
+.vm-start li svg + svg,
+.vm-start li svg:last-child:not(:first-child) {
+  margin-left: auto;
+  color: var(--accent);
+}
+
+.vm-start .on {
+  background: rgb(255 255 255 / 11%);
+}
+
+.vm-start .vm-picked {
+  border-color: var(--accent);
+}
+
+.vm-machine {
+  min-height: 326px;
+  transition: border-color var(--motion-slow) var(--ease-out);
+}
+
+.vm-machine.live {
+  border-color: var(--accent);
+}
+
+.vm-machine .vm-name svg {
+  color: var(--accent);
+}
+
+.vm-setup {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding-top: 16px;
+  color: var(--muted);
+}
+
+.vm-machine ul {
+  padding-top: 14px;
+  font: 400 14.5px / 2.15 var(--mono);
+}
+
+.vm-machine li {
+  display: flex;
+  gap: 10px;
+  white-space: nowrap;
+  animation: rise var(--motion-slow) var(--ease-out);
+}
+
+.vm-machine li b {
+  font-weight: 400;
+  color: var(--accent);
+}
+
+.vm-machine li span {
+  margin-left: auto;
+  color: var(--green);
+}
+
+.vm-machine li .failed {
+  color: var(--red);
+}
+
+.vm-eye {
+  position: absolute;
+  right: 18px;
+  bottom: 16px;
+  width: 66px;
+  opacity: 0;
+  transition: opacity var(--motion-slow) var(--ease-out);
+}
+
+.live .vm-eye {
+  opacity: 1;
+}
+
+.vm-yours {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 14px 28px;
+  align-items: center;
+}
+
+.vm-yours .vm-name {
+  grid-column: 1 / -1;
+}
+
+.vm-branch {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  min-height: 38px;
+  font: 400 14.5px var(--mono);
+  white-space: nowrap;
+}
+
+.vm-branch span {
+  color: var(--muted);
+}
+
+.vm-new,
+.vm-button {
+  opacity: 0;
+  transition: opacity var(--motion-slow) var(--ease-out);
+}
+
+.vm-new {
+  color: var(--accent);
+}
+
+.vm-new.shown,
+.vm-button.shown {
+  opacity: 1;
+}
+
+.vm-button {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  height: 38px;
+  padding: 0 16px;
+  font-weight: 600;
+  color: var(--on-accent);
+  background: var(--accent);
+  border-radius: 99px;
+}
+
+.vm-button.done {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+@media (max-width: 760px) {
+  .vms-stage,
+  .vm-yours {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .vm-name span {
+    display: none;
+  }
+
+  .vm-machine ul {
+    font-size: 13px;
+  }
+
+  .vm-button {
+    justify-self: start;
+  }
+}

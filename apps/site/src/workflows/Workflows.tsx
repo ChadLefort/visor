@@ -1,24 +1,28 @@
 import './workflows.css';
 
 import { cssVars } from '@visor/shared/appearance/css-vars';
-import { MascotMark } from '@visor/ui/marks/MascotMark';
 import { Check } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { ToggleButton, ToggleButtonGroup } from 'react-aria-components';
 
+import { DitherEye } from '../dither/DitherEye';
 import { TypedLine } from '../motion/TypedLine';
 import { useActive } from '../motion/useActive';
 import { useClock, useReducedMotion } from '../motion/useClock';
+import { Section } from '../section/Section';
 import {
   centres,
   columns,
   finishedAt,
   playingAt,
   progressAt,
+  startOf,
   WORKFLOWS,
   WORKFLOWS_LOOP,
 } from './workflows-timeline';
 import type { Stage, StageState, Workflow } from './workflows-timeline';
+
+const DOWN = { x: 0, y: 0.9 };
 
 const Runs = ({ stage, share }: { stage: Stage; share: number }) => (
   <ul className="runs">
@@ -83,8 +87,8 @@ const StageForm = ({ stage, finished }: { stage: Stage | undefined; finished: bo
       <dd>{finished ? 'Checks passed' : stage?.name}</dd>
     </div>
     <div>
-      <dt>{finished ? 'What is left' : 'What the agent is told'}</dt>
-      <dd>{finished ? 'The merge. Agents never do that, you do.' : stage?.told}</dd>
+      <dt>{finished ? 'What you get' : 'What the agent is told'}</dt>
+      <dd>{finished ? 'A pull request with green checks.' : stage?.told}</dd>
     </div>
     {!finished && stage?.commands && (
       <div>
@@ -121,7 +125,7 @@ const Rail = ({ workflow, elapsed }: { workflow: Workflow; elapsed: number }) =>
       >
         <div className="rider">
           {states[current] === 'asking' && <p className="bubble">{stage?.waits?.ask}</p>}
-          <MascotMark className="mascot" size={64} look={{ x: 0, y: 3 }} />
+          <DitherEye cells={30} gaze={DOWN} />
         </div>
         {parallel > 0 && (
           <Lanes
@@ -150,29 +154,22 @@ const Rail = ({ workflow, elapsed }: { workflow: Workflow; elapsed: number }) =>
 export const Workflows = () => {
   const ref = useRef<HTMLElement>(null);
   const still = useReducedMotion();
-  const t = useClock(useActive(ref), WORKFLOWS_LOOP, WORKFLOWS_LOOP);
-  const [picked, setPicked] = useState<{ id: string; from: number }>();
-  const playing = playingAt(t);
-  const workflow = WORKFLOWS.find(({ id }) => id === picked?.id) ?? playing.workflow;
-  const sincePick = picked && (t - picked.from + WORKFLOWS_LOOP) % WORKFLOWS_LOOP;
-  const elapsed = still ? WORKFLOWS_LOOP : (sincePick ?? playing.elapsed);
+  const t = useClock(useActive(ref), WORKFLOWS_LOOP, 0);
+  const [ahead, setAhead] = useState(0);
+  const { workflow, elapsed: playing } = playingAt((t + ahead) % WORKFLOWS_LOOP);
+  const elapsed = still ? WORKFLOWS_LOOP : playing;
 
   return (
-    <section
+    <Section
       ref={ref}
       id="workflows"
-      className="band band-dark workflows"
-      aria-labelledby="workflows-title"
+      name="workflows"
+      words="work the way you want. three stages for a small fix, eight for a real one, or your own, with what the agent is told and what checks it."
     >
       <div className="workflows-head">
-        <div>
-          <h2 id="workflows-title" className="display">
-            Work the way you want
-          </h2>
-          <p className="typed-caption">
-            <TypedLine text={workflow.caption} elapsed={elapsed} />
-          </p>
-        </div>
+        <p className="part-hint">
+          <TypedLine text={workflow.caption} elapsed={elapsed} />
+        </p>
         <ToggleButtonGroup
           className="theme-chips"
           aria-label="Workflow"
@@ -182,7 +179,7 @@ export const Workflows = () => {
           onSelectionChange={(keys) => {
             const id = [...keys][0]?.toString();
 
-            if (id) setPicked({ id, from: t });
+            if (id) setAhead(startOf(id) - t + WORKFLOWS_LOOP);
           }}
         >
           {WORKFLOWS.map(({ id, name }) => (
@@ -193,6 +190,6 @@ export const Workflows = () => {
         </ToggleButtonGroup>
       </div>
       <Rail workflow={workflow} elapsed={elapsed} />
-    </section>
+    </Section>
   );
 };

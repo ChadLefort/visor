@@ -6,6 +6,7 @@ import { Download } from 'lucide-react';
 
 import type { Downloads } from '../download/release';
 import { FROM_CHECKOUT, INSTALL_STEPS } from '../links';
+import { Section } from '../section/Section';
 
 const { downloads } = Astro.props as { downloads: Downloads };
 
@@ -31,18 +32,11 @@ const PLATFORMS = [
 ];
 ---
 
-<section id="install" class="band install" aria-labelledby="install-title">
-  <div class="install-copy">
-    <h2 id="install-title" class="display">Get Visor</h2>
-    <p class="lede">
-      First launch walks you through your profile, model sign-in, theme, tools and directories.
-    </p>
-    <ul class="install-links">
-      <li><a href={INSTALL_STEPS}>Install steps for macOS and Linux</a></li>
-      <li><a href={FROM_CHECKOUT}>Run it from a checkout</a></li>
-      <li><a href={GITHUB} class="install-github"><GithubIcon size={16} /> ChadLefort/visor</a></li>
-    </ul>
-  </div>
+<Section
+  id="install"
+  name="install"
+  words="first launch walks you through your profile, model sign-in, theme, tools and directories."
+>
   <ul class="platforms">
     {
       PLATFORMS.map((platform) => (
@@ -65,4 +59,9 @@ const PLATFORMS = [
       ))
     }
   </ul>
-</section>
+  <ul class="install-links">
+    <li><a href={INSTALL_STEPS}>Install steps for macOS and Linux</a></li>
+    <li><a href={FROM_CHECKOUT}>Run it from a checkout</a></li>
+    <li><a href={GITHUB} class="install-github"><GithubIcon size={16} /> ChadLefort/visor</a></li>
+  </ul>
+</Section>

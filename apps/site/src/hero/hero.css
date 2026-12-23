@@ -1,0 +1,128 @@
+.opening {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  min-height: calc(100svh - 57px);
+  padding: 96px max(var(--space-8), calc((100vw - 1400px) / 2)) 64px;
+  overflow: hidden;
+}
+
+.opening-eye {
+  position: absolute;
+  top: -4px;
+  right: max(-14vw, -200px);
+  width: min(58vw, 830px);
+}
+
+.opening-eye .dither-eye {
+  width: 100%;
+  height: auto;
+}
+
+.opening-copy {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  align-items: flex-start;
+  max-width: 780px;
+  font: 400 1rem / 1.65 var(--mono);
+}
+
+.opening-copy p {
+  margin: 0;
+}
+
+.opening .wordmark {
+  margin: 0 0 0 -0.05em;
+  font-size: clamp(4.75rem, 13vw, 11.875rem);
+  letter-spacing: 0.08em;
+  text-indent: 0;
+}
+
+.opening-line {
+  font-size: clamp(1.4rem, 2.6vw, 2.1rem);
+  line-height: 1.5;
+}
+
+.opening-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-6);
+  align-items: center;
+}
+
+.opening-links > a:not(.button) {
+  text-decoration: none;
+}
+
+.opening-links > a:not(.button):hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.install-tabs {
+  width: min(100%, 640px);
+}
+
+.install-tabs [role='tablist'] {
+  display: flex;
+  gap: var(--space-6);
+  margin-bottom: var(--space-5);
+}
+
+.install-tab {
+  padding: var(--space-1) 0;
+  color: var(--dim);
+  cursor: pointer;
+  border-bottom: 1px solid var(--border);
+}
+
+.install-tab[data-hovered] {
+  color: var(--text);
+}
+
+.install-tab[data-selected] {
+  color: var(--text);
+  border-bottom: 3px solid var(--accent);
+}
+
+.install-tab[data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: 4px;
+}
+
+.install-line {
+  display: flex;
+  gap: var(--space-5);
+  align-items: center;
+  justify-content: space-between;
+  min-height: 68px;
+  padding: var(--space-3) var(--space-5);
+  background: var(--sidebar-solid);
+}
+
+.install-line code {
+  font: inherit;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 960px) {
+  .opening {
+    display: block;
+    min-height: 0;
+    padding: 350px var(--space-8) 48px;
+  }
+
+  .opening-eye {
+    top: 44px;
+    right: calc(50% - 136px);
+    width: 272px;
+  }
+}
+
+@media (max-width: 760px) {
+  .opening {
+    padding-inline: var(--space-4);
+  }
+}

@@ -1,22 +1,10 @@
-.phone {
-  padding-top: 128px;
-}
-
-.phone .lede {
-  margin-inline: auto;
-}
-
-.phone .feature-badge {
-  margin: var(--space-5) auto 0;
-}
-
 .phone-stage {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: clamp(20px, 4vw, 64px);
-  padding: 88px var(--space-6);
-  background-position: 60% 85%;
+  gap: clamp(18px, 2.6vw, 44px);
+  padding: 64px var(--space-5);
+  overflow: hidden;
 }
 
 .handset {
@@ -225,10 +213,6 @@
 }
 
 @media (max-width: 760px) {
-  .phone {
-    padding-top: 80px;
-  }
-
   .handset-right {
     display: none;
   }

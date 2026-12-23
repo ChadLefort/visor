@@ -15,9 +15,9 @@ export interface Line {
 }
 
 export const LINES: readonly Line[] = [
-  { title: 'API', model: 'GPT-6.1 Sol', instance: 'mac-mini', wire: 'left', work: 2.2 },
-  { title: 'Front-end', model: 'Claude Opus 5.5', instance: 'devbox', wire: 'right', work: 2.6 },
-  { title: 'Docs', model: 'Claude Opus 5.5', instance: 'This instance', work: 2.4 },
+  { title: 'API', model: 'GPT-6.2 Sol', instance: 'mac-mini', wire: 'left', work: 2.2 },
+  { title: 'Front-end', model: 'Claude Opus 5.6', instance: 'devbox', wire: 'right', work: 2.6 },
+  { title: 'Docs', model: 'Claude Opus 5.6', instance: 'This instance', work: 2.4 },
 ];
 
 const startOf = (line: Line) => START_AT + (line.wire ? TRAVEL : 0);
@@ -39,9 +39,9 @@ export interface Member {
 }
 
 export const COUNCIL: readonly Member[] = [
-  { name: 'Worker 1', model: 'GPT-6.0 Astra', role: 'worker', work: 1.8 },
+  { name: 'Worker 1', model: 'GPT-6.3 Astra', role: 'worker', work: 1.8 },
   { name: 'Worker 2', model: 'Claude Fable 5.2', role: 'worker', work: 2.3 },
-  { name: 'Reviewer 1', model: 'Claude Opus 5.5', role: 'reviewer', work: 1.6 },
+  { name: 'Reviewer 1', model: 'Claude Opus 5.6', role: 'reviewer', work: 1.6 },
 ];
 
 export const WORKERS = COUNCIL.filter((member) => member.role === 'worker');

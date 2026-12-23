@@ -7,6 +7,7 @@ import artifact from '../media/artifact.webp';
 import guided from '../media/guided.webp';
 import iphone from '../media/iphone.webp';
 import { useInView } from '../motion/useInView';
+import { Section } from '../section/Section';
 import { TerminalArt } from './FeatureArt';
 
 const FEATURES = [
@@ -61,15 +62,13 @@ export const Features = () => {
   const seen = useInView(ref, 0.05);
 
   return (
-    <section
+    <Section
       ref={ref}
       id="features"
-      className={`band features${seen ? ' in' : ''}`}
-      aria-labelledby="features-title"
+      name="also"
+      words="a few things you might not expect."
+      className={`features${seen ? ' in' : ''}`}
     >
-      <h2 id="features-title" className="display">
-        What else it does
-      </h2>
       <ul className="bento">
         {FEATURES.map((feature, index) => (
           <li
@@ -85,6 +84,6 @@ export const Features = () => {
           </li>
         ))}
       </ul>
-    </section>
+    </Section>
   );
 };

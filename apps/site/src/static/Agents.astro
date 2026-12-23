@@ -1,22 +1,23 @@
 ---
+import { SITE_ORIGIN } from '@visor/shared/site';
 import { CopyButton } from '@visor/ui/controls/controls';
 
-import { SITE_ORIGIN } from '@visor/shared/site';
+import { Section } from '../section/Section';
 
 const PROMPT = `Read ${SITE_ORIGIN}/llms.txt, then help me install Visor on this machine and walk me through first launch.`;
 ---
 
-<section id="agents" class="band band-dark agents" aria-labelledby="agents-title">
-  <div class="agents-copy">
-    <h2 id="agents-title" class="display">Give this to your agent</h2>
-    <p class="lede">
-      Visor keeps a reading list for agents at <a href="/llms.txt">/llms.txt</a>, with everything in
-      one file at <a href="/llms-full.txt">/llms-full.txt</a>. Paste this into your coding agent and
-      it can set Visor up with you.
-    </p>
-  </div>
+<Section
+  id="agents"
+  name="or let your agent"
+  words="paste this into your coding agent and it can set visor up with you."
+>
   <div class="agent-prompt">
     <code>{PROMPT}</code>
     <CopyButton client:visible label="Copy the prompt" value={PROMPT} />
   </div>
-</section>
+  <p class="agent-lists">
+    Visor's reading list for agents is at <a href="/llms.txt">/llms.txt</a>, with everything in one
+    file at <a href="/llms-full.txt">/llms-full.txt</a>.
+  </p>
+</Section>

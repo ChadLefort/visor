@@ -42,7 +42,7 @@ export const llmsIndex = (readme: string) =>
     'This is the canonical reading list for agents. For the install steps, how it works and the docs in one file, fetch llms-full.txt.',
     '',
     '## Site',
-    `- [Home](${SITE_ORIGIN}/): Visor itself, workflows, Needs you, linked machines, features, themes, the tour and the download. One request can split into runs on several machines and models, Combine stacks their work, and a council of models can review it.`,
+    `- [Home](${SITE_ORIGIN}/): Visor itself, workflows, VMs, Needs you, the iPhone app, features, themes, the tour and the download. One request can split into runs on several machines and models, Combine stacks their work, and a council of models can review it.`,
     `- [Docs](${docsUrl('')}): Install, connect models, GitHub and Jira, use Visor, and troubleshoot it.`,
     `- [llms-full.txt](${SITE_ORIGIN}/llms-full.txt): Install, run from a checkout, how it works and the docs, in one file.`,
     '',

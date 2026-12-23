@@ -4,6 +4,7 @@ import { Machine } from '../motion/Machine';
 import { TypedLine } from '../motion/TypedLine';
 import { useActive } from '../motion/useActive';
 import { useClock } from '../motion/useClock';
+import { Section } from '../section/Section';
 import { CouncilCard } from './CouncilCard';
 import {
   CARD_AT,
@@ -68,14 +69,12 @@ export const Split = () => {
   const remotes = LINES.filter((line) => line.wire);
 
   return (
-    <section ref={ref} id="split" className="band band-dark split" aria-labelledby="split-title">
-      <h2 id="split-title" className="display">
-        Split work across machines
-      </h2>
-      <p className="lede">
-        Ask for a split, and each line runs on the machine and model you pick. Combine brings their
-        work back into one stack, and a council of models reviews it.
-      </p>
+    <Section
+      ref={ref}
+      id="orchestrate"
+      name="orchestrate"
+      words="ask for a split. each part runs on the machine and model you pick, then combine stacks their branches and a council of models can read the result."
+    >
       <div className="fleet">
         <svg className="wires" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           {remotes.map((line) => {
@@ -125,6 +124,6 @@ export const Split = () => {
           <Remote key={line.title} line={line} t={t} />
         ))}
       </div>
-    </section>
+    </Section>
   );
 };

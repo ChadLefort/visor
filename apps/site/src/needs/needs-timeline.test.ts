@@ -7,6 +7,7 @@ import {
   NEEDS_LOOP,
   NEEDS_REST,
   needsRows,
+  pointerAt,
   SORT_AT,
 } from './needs-timeline';
 
@@ -38,6 +39,12 @@ test('acting on an item labels it, then it clears before the loop starts again',
 
     expect(needsRows(item.done.at).find((row) => row.item === item)).toMatchObject({ acted: true });
     expect(titles(NEEDS_LOOP)).not.toContain(item.title);
+  }
+});
+
+test('the pointer is on each item as it is acted on', () => {
+  for (const { title, done } of NEEDS_ITEMS) {
+    if (done) expect(titles(done.at)[pointerAt(done.at) ?? -1]).toBe(title);
   }
 });
 

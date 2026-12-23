@@ -11,6 +11,7 @@ import { useActive } from '../motion/useActive';
 import { useClock } from '../motion/useClock';
 import { useInView } from '../motion/useInView';
 import { Did, Reply } from '../panes/PaneContents';
+import { Section } from '../section/Section';
 import { ANSWER, PHONE_LOOP, PHONE_REST, phoneAt } from './phone-timeline';
 
 const Handset = ({ at, title, children }: { at: string; title: string; children: ReactNode }) => (
@@ -138,27 +139,18 @@ export const Phone = () => {
   const t = useClock(useActive(ref), PHONE_LOOP, PHONE_REST);
 
   return (
-    <section
+    <Section
       ref={ref}
       id="iphone"
+      name="iphone"
+      words="keep them by your side. answer an agent, read what it changed or start something new. hands full? talk to it. testflight soon."
       className={`phone${seen ? ' in' : ''}`}
-      aria-labelledby="phone-title"
     >
-      <div className="panes-copy">
-        <h2 id="phone-title" className="display">
-          And keep them by your side
-        </h2>
-        <p className="lede">
-          Answer an agent, read what it changed or start something new from your iPhone. Hands full?
-          Talk to it.
-        </p>
-        <span className="feature-badge">TestFlight soon</span>
-      </div>
       <div className="wallpaper phone-stage" aria-hidden="true">
         <NeedsPhone />
         <ChatPhone t={t} />
         <ChangesPhone />
       </div>
-    </section>
+    </Section>
   );
 };

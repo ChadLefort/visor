@@ -5,8 +5,8 @@
   gap: var(--space-8);
 }
 
-.workflows-head h2 {
-  text-wrap: balance;
+.workflows-head .part-hint {
+  margin: 0;
 }
 
 .workflows-head .theme-chips {
@@ -16,8 +16,8 @@
 
 .pipeline {
   position: relative;
-  min-height: 236px;
-  margin-top: 176px;
+  min-height: 206px;
+  margin-top: 172px;
 
   --rider-gap: 32px;
 }
@@ -36,7 +36,7 @@
 .pipeline::after {
   width: var(--filled);
   background: var(--accent);
-  transition: width 500ms var(--ease-out);
+  transition: width 380ms var(--ease-out);
 }
 
 .rider {
@@ -44,7 +44,11 @@
   bottom: calc(100% + var(--rider-gap));
   left: var(--at);
   translate: -50% 0;
-  transition: left 600ms var(--ease-settle);
+  transition: left 420ms var(--ease-settle);
+}
+
+.rider .dither-eye {
+  width: 90px;
 }
 
 .lanes {
@@ -93,7 +97,7 @@
   height: 54px;
   font: 400 var(--text-lg) var(--mono);
   color: var(--dim);
-  background: var(--band-dark);
+  background: var(--bg-solid);
   border: 2px solid var(--border);
   border-radius: 50%;
   transition:
@@ -135,7 +139,7 @@
 }
 
 .stage-asking .stage-dot {
-  background: color-mix(in srgb, var(--warning) 12%, var(--band-dark));
+  background: color-mix(in srgb, var(--warning) 12%, var(--bg-solid));
 }
 
 .runs {
@@ -231,7 +235,7 @@
 
   .pipeline {
     min-height: 200px;
-    margin-top: 110px;
+    margin-top: 146px;
     --rider-gap: 20px;
   }
 

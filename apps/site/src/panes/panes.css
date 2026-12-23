@@ -1,17 +1,6 @@
-.panes {
-  padding-top: 128px;
-}
-
-.panes-copy {
-  padding: 0 max(var(--space-6), calc((100vw - 1240px) / 2)) 64px;
-  text-align: center;
-  text-wrap: balance;
-}
-
 .panes-stage {
   container-type: inline-size;
-  padding: clamp(28px, 6vw, 88px) max(var(--space-4), calc((100vw - 1240px) / 2))
-    clamp(36px, 7vw, 104px);
+  padding: clamp(16px, 4vw, 48px);
 }
 
 .mac {
@@ -21,7 +10,7 @@
   height: 42em;
   padding: 0.7em;
   overflow: hidden;
-  font-size: clamp(10px, 1.02cqw, 13.5px);
+  font-size: clamp(10px, 1.18cqw, 14px);
   line-height: 1.5;
   text-align: left;
   color: var(--text);
@@ -545,14 +534,6 @@
 }
 
 @media (max-width: 760px) {
-  .panes {
-    padding-top: 80px;
-  }
-
-  .panes-copy {
-    padding: 0 var(--space-4) 40px;
-  }
-
   .mac {
     height: 54em;
     font-size: 11px;

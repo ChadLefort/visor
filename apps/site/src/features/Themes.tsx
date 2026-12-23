@@ -9,6 +9,7 @@ import oneDark from '../media/theme-one-dark.webp';
 import tokyoNight from '../media/theme-tokyo-night.webp';
 import { useActive } from '../motion/useActive';
 import { useClock } from '../motion/useClock';
+import { Section } from '../section/Section';
 import { THEME_SHOTS } from './theme-shots';
 
 const SHOTS: Record<(typeof THEME_SHOTS)[number], typeof oneDark> = {
@@ -34,30 +35,26 @@ export const Themes = () => {
   const current = picked ?? THEMES[Math.floor(t / HOLD) % THEMES.length]?.id;
 
   return (
-    <section ref={ref} id="themes" className="band band-dark themes" aria-labelledby="themes-title">
-      <div className="themes-copy">
-        <h2 id="themes-title" className="display">
-          Pick a theme
-        </h2>
-        <p className="lede">
-          A theme colors every panel, the terminal and the editor. Visor comes with{' '}
-          {BUILT_IN_THEMES.length}, and you can make your own.
-        </p>
-        <ToggleButtonGroup
-          className="theme-chips"
-          aria-label="Theme"
-          selectionMode="single"
-          disallowEmptySelection
-          selectedKeys={current ? [current] : []}
-          onSelectionChange={(keys) => setPicked([...keys][0]?.toString())}
-        >
-          {THEMES.map((theme) => (
-            <ToggleButton key={theme.id} id={theme.id} className="theme-chip">
-              {theme.name}
-            </ToggleButton>
-          ))}
-        </ToggleButtonGroup>
-      </div>
+    <Section
+      ref={ref}
+      id="themes"
+      name="themes"
+      words={`one theme colors every panel, the terminal and the editor. pick from ${BUILT_IN_THEMES.length}, or make your own.`}
+    >
+      <ToggleButtonGroup
+        className="theme-chips"
+        aria-label="Theme"
+        selectionMode="single"
+        disallowEmptySelection
+        selectedKeys={current ? [current] : []}
+        onSelectionChange={(keys) => setPicked([...keys][0]?.toString())}
+      >
+        {THEMES.map((theme) => (
+          <ToggleButton key={theme.id} id={theme.id} className="theme-chip">
+            {theme.name}
+          </ToggleButton>
+        ))}
+      </ToggleButtonGroup>
       <div className="theme-stage">
         {THEMES.map((theme) => (
           <img
@@ -71,6 +68,6 @@ export const Themes = () => {
           />
         ))}
       </div>
-    </section>
+    </Section>
   );
 };

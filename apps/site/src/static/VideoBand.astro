@@ -2,26 +2,27 @@
 import { Image } from 'astro:assets';
 import { Play } from 'lucide-react';
 
+import { Section } from '../section/Section';
+
 interface Props {
-  id: string;
-  title: string;
   videos: { href: string; label: string; thumbnail: ImageMetadata }[];
 }
 
-const { id, title, videos } = Astro.props;
+const { videos } = Astro.props;
 ---
 
-<section id={id} class="band band-black tour" aria-labelledby={`${id}-title`}>
-  <h2 id={`${id}-title`} class="visually-hidden">{title}</h2>
-  {
-    videos.map(({ href, label, thumbnail }) => (
-      <a class="tour-link" href={href} aria-label={label}>
-        <Image src={thumbnail} alt="" loading="lazy" />
-        <span class="tour-play" aria-hidden="true">
-          <Play size={14} fill="currentColor" />
-          Watch on YouTube
-        </span>
-      </a>
-    ))
-  }
-</section>
+<Section id="tour" name="watch" words="the tour, and why I built visor.">
+  <div class="tour">
+    {
+      videos.map(({ href, label, thumbnail }) => (
+        <a class="tour-link" href={href} aria-label={label}>
+          <Image src={thumbnail} alt="" loading="lazy" />
+          <span class="tour-play" aria-hidden="true">
+            <Play size={14} fill="currentColor" />
+            Watch on YouTube
+          </span>
+        </a>
+      ))
+    }
+  </div>
+</Section>

@@ -80,7 +80,7 @@ const needsFrame = (page: Page) => page.locator('#needs').evaluate((e) => e.oute
 test('loads without script errors and hydrates the hero at once', async ({ page, openSite }) => {
   const errors = await openSite();
 
-  await hydrated(page, '.hero');
+  await hydrated(page, '.opening');
   await expect(page.locator('.wordmark')).toHaveText('VISOR');
   expect(errors).toEqual([]);
 });
@@ -93,7 +93,7 @@ test('keeps the docs one tap away on a phone', async ({ page, openSite }) => {
     const docs = page.locator('.nav').getByRole('link', { name: 'Docs' });
 
     await expect(docs).toBeVisible();
-    await expect(page.locator('.nav').getByRole('link', { name: 'Features' })).toBeHidden();
+    await expect(page.locator('.nav').getByRole('link', { name: 'Workflows' })).toBeHidden();
     expect((await docs.boundingBox())?.height).toBeGreaterThanOrEqual(44);
     expect(
       await page.evaluate(
@@ -123,14 +123,17 @@ test.describe('with reduced motion', () => {
 
     const errors = await openSite();
 
-    await hydrated(page, '.hero');
+    await hydrated(page, '.opening');
 
-    const pupil = page.locator('.hero .mascot-pupil');
-    const resting = await pupil.getAttribute('style');
+    const eye = () =>
+      page
+        .locator('.opening .dither-eye')
+        .evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
+    const resting = await eye();
 
     await page.mouse.move(5, 5);
     await page.clock.runFor(400);
-    expect(await pupil.getAttribute('style')).toBe(resting);
+    expect(await eye()).toBe(resting);
 
     await centre(page, 'workflows');
 

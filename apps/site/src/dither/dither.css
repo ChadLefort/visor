@@ -1,0 +1,35 @@
+.dither-eye {
+  display: block;
+  image-rendering: pixelated;
+}
+
+.glow {
+  position: absolute;
+  top: 0;
+  left: 0;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+.marker {
+  display: inline-block;
+  padding: 0 0.4em;
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--on-accent);
+  background: var(--accent);
+  clip-path: polygon(
+    0 3px,
+    3px 3px,
+    3px 0,
+    calc(100% - 6px) 0,
+    calc(100% - 6px) 3px,
+    100% 3px,
+    100% calc(100% - 6px),
+    calc(100% - 3px) calc(100% - 6px),
+    calc(100% - 3px) 100%,
+    6px 100%,
+    6px calc(100% - 3px),
+    0 calc(100% - 3px)
+  );
+}

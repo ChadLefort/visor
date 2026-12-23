@@ -7,6 +7,7 @@ import {
   lengthOf,
   playingAt,
   progressAt,
+  startOf,
   WORKFLOWS,
   WORKFLOWS_LOOP,
 } from './workflows-timeline';
@@ -21,6 +22,15 @@ test('every workflow plays once per loop, in order', () => {
   }
 
   expect(shown).toEqual(WORKFLOWS.map(({ id }) => id));
+});
+
+test('a picked workflow plays from its beginning', () => {
+  for (const { id } of WORKFLOWS) {
+    const { workflow, elapsed } = playingAt(startOf(id));
+
+    expect(workflow.id).toBe(id);
+    expect(elapsed).toBeCloseTo(0);
+  }
 });
 
 test('a run starts with every stage waiting and ends with every stage done', () => {

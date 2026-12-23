@@ -4,6 +4,7 @@
 
 .wallpaper {
   background: #14171b var(--wallpaper) center / 2880px 1800px;
+  border: 1px solid var(--border-subtle);
   image-rendering: pixelated;
 }
 
