@@ -49,7 +49,6 @@ export const Reader = ({ snapshot }: { snapshot: ConversationSnapshot }) => {
       <scrollbox
         ref={box}
         height={Math.max(1, Math.min(lines, window.height - CHROME))}
-        marginTop={1}
         focusable={false}
         verticalScrollbarOptions={scrollbar(hex)}
       >

@@ -55,7 +55,7 @@ export const ContextPanel = ({ snapshot }: { snapshot: ConversationSnapshot }) =
 
   return (
     <Popup title="Context" about={agent.model.name} width={USAGE_WIDTH}>
-      <box flexDirection="column" gap={1} paddingTop={1} flexShrink={0}>
+      <box flexDirection="column" gap={1} flexShrink={0}>
         {percent === null || context.tokens === null ? (
           <text fg={hex.muted}>{context.reason ?? 'Not known yet.'}</text>
         ) : (

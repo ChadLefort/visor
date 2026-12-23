@@ -85,7 +85,13 @@ export const Popup = ({ title, about, width, onLeave, children }: PopupProps) =>
         >
           <box flexGrow={1} />
           <Panel width={Math.min(width, window.width - 4)}>
-            <box flexDirection="row" justifyContent="space-between" gap={2} flexShrink={0}>
+            <box
+              flexDirection="row"
+              justifyContent="space-between"
+              gap={2}
+              flexShrink={0}
+              marginBottom={1}
+            >
               <Line fg={hex.muted}>
                 <span fg={hex.text} attributes={TextAttributes.BOLD}>
                   {title}

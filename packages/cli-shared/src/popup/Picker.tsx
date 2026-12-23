@@ -53,9 +53,11 @@ type PickerProps = {
 
 const WIDTH = 60;
 const WIDE = 80;
-const CHROME = 10;
+const CHROME = 11;
 const EDGES = 4;
 const NOTE_LINES = 5;
+const INDENT = 2;
+const HEADING_GAP = 1;
 
 const MOVES: Record<string, number> = {
   down: 1,
@@ -77,24 +79,43 @@ const listMoves = (page: number): Record<string, number> => ({
 
 const rowId = ({ id }: PickerItem) => `picker-${id}`;
 
+const headingAt = (items: readonly PickerItem[], index: number) => {
+  const group = items[index]?.group;
+
+  return group === items[index - 1]?.group ? undefined : group;
+};
+
+const linesOf = (items: readonly PickerItem[]) =>
+  items.reduce(
+    (lines, _, index) =>
+      lines + 1 + (headingAt(items, index) ? 1 + (index === 0 ? 0 : HEADING_GAP) : 0),
+    0,
+  );
+
 type PickerRowProps = {
   item: PickerItem;
   lit: boolean;
+  first: boolean;
   heading?: string;
   onPress: () => void;
   onKey?: PickerProps['onKey'];
 };
 
-const PickerRow = ({ item, lit, heading, onPress, onKey }: PickerRowProps) => {
+const PickerRow = ({ item, lit, first, heading, onPress, onKey }: PickerRowProps) => {
   const hex = useHex();
   const { fill, ...hover } = useHover();
-  const { mark, label, key, detail, current } = item;
+  const { mark, label, key, detail, current, group } = item;
   const color = current ? hex.primary : hex.text;
 
   return (
     <box id={rowId(item)} flexDirection="column" flexShrink={0}>
       {heading && (
-        <text fg={hex.muted} wrapMode="none">
+        <text
+          fg={hex.secondary}
+          attributes={TextAttributes.BOLD}
+          wrapMode="none"
+          marginTop={first ? 0 : HEADING_GAP}
+        >
           {heading}
         </text>
       )}
@@ -102,6 +123,7 @@ const PickerRow = ({ item, lit, heading, onPress, onKey }: PickerRowProps) => {
         flexDirection="row"
         justifyContent="space-between"
         gap={2}
+        paddingLeft={group ? INDENT : 0}
         backgroundColor={lit ? hex.focusBg : fill}
         onMouseUp={press(onPress)}
         {...hover}
@@ -277,10 +299,7 @@ export const Picker = (props: PickerProps) => {
   const hex = useHex();
   const { box, note: noteBox, shown, at, choose, write, writing, startWriting } = usePicker(props);
 
-  const room = usePickerRoom(
-    props,
-    Math.max(1, shown.length) + new Set(shown.map(({ group }) => group).filter(Boolean)).size,
-  );
+  const room = usePickerRoom(props, Math.max(1, linesOf(shown)));
 
   return (
     <Popup
@@ -313,7 +332,8 @@ export const Picker = (props: PickerProps) => {
             key={item.id}
             item={item}
             lit={index === at}
-            heading={item.group === shown[index - 1]?.group ? undefined : item.group}
+            first={index === 0}
+            heading={headingAt(shown, index)}
             onPress={() => choose(item)}
             onKey={onKey}
           />

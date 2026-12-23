@@ -30,22 +30,24 @@ export type Folds = {
   fold: (id: string, open: boolean) => void;
 };
 
-const foldMoves = ({ id, run }: PageRow, open: boolean, fold: Folds['fold']): PaneMove[] => {
-  if (!run) return [];
+const foldMoves = ({ id, run, rows }: PageRow, open: boolean, folds: Folds): PaneMove[] => {
+  const more = () => folds.fold(id, true);
+  const less = () => folds.fold(id, false);
 
-  const more = () => fold(id, true);
-  const less = () => fold(id, false);
+  if (!open) {
+    return [
+      { key: 'l', label: rows && 'More', run: more },
+      { key: 'right', run: more },
+    ];
+  }
 
-  return open
-    ? [
-        { key: 'h', label: 'Close', run: less },
-        { key: 'left', run: less },
-        { key: 'esc', run: less },
-      ]
-    : [
-        { key: 'l', label: 'More', run: more },
-        { key: 'right', run: more },
-      ];
+  if (!folds.folded(id)) return [];
+
+  return [
+    { key: 'h', label: run && 'Close', run: less },
+    { key: 'left', run: less },
+    { key: 'esc', run: less },
+  ];
 };
 
 export const shownRows = (
@@ -58,7 +60,7 @@ export const shownRows = (
     const at = row.under ? depth + 1 : depth;
     const canFold = row.inside !== undefined || row.rows !== undefined;
     const open = canFold && (folds.folded(row.id) ?? row.opened ?? false);
-    const own = [...(canFold ? foldMoves(row, open, folds.fold) : []), ...(row.moves ?? [])];
+    const own = [...(canFold ? foldMoves(row, open, folds) : []), ...(row.moves ?? [])];
     const moves = [...own, ...above.filter(({ key }) => !own.some((move) => move.key === key))];
 
     return [

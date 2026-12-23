@@ -94,7 +94,6 @@ export const ReleaseNotes = (props: ReleaseNotesProps) => {
     >
       <scrollbox
         ref={box}
-        marginTop={1}
         height={Math.max(1, window.height - CHROME)}
         focusable={false}
         verticalScrollbarOptions={scrollbar(hex)}
