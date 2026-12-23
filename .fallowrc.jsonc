@@ -231,6 +231,7 @@
     { "file": "packages/cli-shared/src/popup/Ask.tsx", "exports": ["Ask"] },
     { "file": "packages/cli-shared/src/popup/Picker.tsx", "exports": ["Picker", "PickerItem"] },
     { "file": "packages/cli-shared/src/popup/PickerNote.tsx", "exports": ["NoteLine"] },
+    { "file": "packages/cli-shared/src/popup/host.ts", "exports": ["usePopupHost"] },
     { "file": "packages/cli-shared/src/popup/page-popups.tsx", "exports": ["showPopup"] },
     {
       "file": "packages/cli-shared/src/query-client.ts",

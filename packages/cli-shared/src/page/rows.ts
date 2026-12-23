@@ -30,25 +30,31 @@ export type Folds = {
   fold: (id: string, open: boolean) => void;
 };
 
-const foldMoves = ({ id, run, rows }: PageRow, open: boolean, folds: Folds): PaneMove[] => {
-  const more = () => folds.fold(id, true);
-  const less = () => folds.fold(id, false);
-
-  if (!open) {
-    return [
-      { key: 'l', label: rows && 'More', run: more },
-      { key: 'right', run: more },
-    ];
-  }
-
-  if (!folds.folded(id)) return [];
+const turnMoves = ({ id, run, rows }: PageRow, open: boolean, folds: Folds): PaneMove[] => {
+  const turn = () => folds.fold(id, !open);
 
   return [
-    { key: 'h', label: run && 'Close', run: less },
-    { key: 'left', run: less },
-    { key: 'esc', run: less },
+    { key: 'l', label: (run || rows) && (open ? 'Less' : 'More'), run: turn },
+    { key: 'right', run: turn },
   ];
 };
+
+const closeMoves = (id: string, folds: Folds, label?: string): PaneMove[] => {
+  if (!folds.folded(id)) return [];
+
+  const close = () => folds.fold(id, false);
+
+  return [
+    { key: 'h', label, run: close },
+    { key: 'left', run: close },
+    { key: 'esc', run: close },
+  ];
+};
+
+const withAbove = (own: readonly PaneMove[], above: readonly PaneMove[]) => [
+  ...own,
+  ...above.filter(({ key }) => !own.some((move) => move.key === key)),
+];
 
 export const shownRows = (
   rows: readonly PageRow[],
@@ -60,12 +66,13 @@ export const shownRows = (
     const at = row.under ? depth + 1 : depth;
     const canFold = row.inside !== undefined || row.rows !== undefined;
     const open = canFold && (folds.folded(row.id) ?? row.opened ?? false);
-    const own = [...(canFold ? foldMoves(row, open, folds) : []), ...(row.moves ?? [])];
-    const moves = [...own, ...above.filter(({ key }) => !own.some((move) => move.key === key))];
+    const acts = row.moves ?? [];
+    const own = canFold ? [...turnMoves(row, open, folds), ...closeMoves(row.id, folds)] : [];
+    const inside = withAbove([...closeMoves(row.id, folds, 'Close'), ...acts], above);
 
     return [
-      { row, depth: at, moves, folds: canFold, open },
-      ...(open && row.rows ? shownRows(row.rows, folds, moves, at + 1) : []),
+      { row, depth: at, moves: withAbove([...own, ...acts], above), folds: canFold, open },
+      ...(open && row.rows ? shownRows(row.rows, folds, inside, at + 1) : []),
     ];
   });
 

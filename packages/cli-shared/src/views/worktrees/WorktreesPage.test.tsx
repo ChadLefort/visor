@@ -83,6 +83,25 @@ test('each worktree says what runs in it, and opens to its services and pull req
   await page.sees('What 412 does.');
 });
 
+test('l opens a worktree and closes it again, but only from its own row', async () => {
+  const { page } = await openWorktrees();
+
+  await page.click('side');
+  await page.sees('Pull request');
+  await page.press('l');
+  await page.gone('Pull request');
+  await page.press('l');
+  await page.sees('Pull request');
+
+  for (const _ of ['api', 'app', 'pull request']) await page.press('j');
+
+  await page.press('l');
+  await page.sees('h Close');
+  await page.sees('Pull request');
+  await page.press('h');
+  await page.gone('Pull request');
+});
+
 test('a worktree stops, then starts again with what it ran', async () => {
   const { page, root, requests } = await openWorktrees();
   const hosted = join(root, 'hosted');
