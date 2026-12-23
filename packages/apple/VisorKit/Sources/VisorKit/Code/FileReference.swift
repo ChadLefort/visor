@@ -70,7 +70,8 @@ public struct FileReference: Sendable, Hashable {
   }
 
   private static func projectFile(_ directory: String, _ path: String) -> String? {
-    let root = (directory.hasSuffix("/") ? String(directory.dropLast()) : directory) + "/"
+    let shown = RunsIn.shown(directory)
+    let root = (shown.hasSuffix("/") ? String(shown.dropLast()) : shown) + "/"
     let relative = String(
       path.hasPrefix(root) ? path.dropFirst(root.count) : path.hasPrefix("./") ? path.dropFirst(2) : path[...])
 

@@ -82,6 +82,12 @@ private func vm(_ folder: String, clone: Bool = false) -> Vm {
   }
 }
 
+@Test func aPathInAVmReadsAsTheVmHasIt() {
+  #expect(RunsIn.shown("/in-vm/work/site") == "/work/site")
+  #expect(RunsIn.shown("/work/site") == "/work/site")
+  #expect(FileReference.resolve("/work/site/src/a.ts", in: "/in-vm/work/site", paths: ["src/a.ts"])?.file == "src/a.ts")
+}
+
 @Test func aPickedVmStaysPickedAcrossPlaces() throws {
   for item in try sharedFixture(runsInCases, as: RunsInCases.self).picks {
     let answer = RunsIn(vm: item.usual, choices: item.offered.map { RunsIn.Choice(vm: $0, label: $0 ?? "") })
