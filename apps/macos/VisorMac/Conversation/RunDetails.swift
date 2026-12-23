@@ -30,8 +30,9 @@ struct RunDetails: View {
     .task(id: ticket.key) {
       async let planned: Void? = read(ChatsService.planning(ticket.key))?.watch()
       async let missed: Void? = read(ChatsService.cacheMisses(ticket.key))?.watch()
+      async let vms: Void? = ticket.canChangeRuntime ? app.queries[VmsService.list].watch() : nil
 
-      _ = await (planned, missed)
+      _ = await (planned, missed, vms)
     }
     .alert(
       "Couldn't open the editor", isPresented: Binding(get: { editorFailure != nil }, set: { _ in editorFailure = nil })
@@ -204,25 +205,18 @@ struct RunDetails: View {
 
     if let branch = ticket.branch { branchFact(branch) }
 
-    Fact("Runtime") {
-      if ticket.isChat, ticket.workspace == nil, model.instance == nil {
-        BoardPicker(
-          title: "Runtime",
-          selection: Binding(
-            get: { WorkspaceRuntime(rawValue: ticket.workspaceRuntime ?? "") ?? .host },
-            set: { model.setRuntime($0) }),
-          choices: WorkspaceRuntime.allCases.map { ($0, StartRuntime.on($0).title) })
-      } else {
-        Text(StartRuntime.on(ticket.runsInVm ? .vm : .host).title)
-          .foregroundStyle(Palette.text)
-      }
-    }
+    Fact(VmWords.shared.runsIn) {
+      if ticket.canChangeRuntime, model.instance == nil {
+        let choices = ticket.runsInChoices(among: app.queries[VmsService.list].value ?? [])
 
-    if let folder = ticket.vmFolder {
-      Fact("VM") {
-        Text(folder.split(separator: "/").last.map(String.init) ?? folder)
-          .font(.mono(12))
-          .foregroundStyle(Palette.text)
+        BoardPicker(
+          title: VmWords.shared.runsIn,
+          selection: Binding(
+            get: { ticket.runsInId },
+            set: { id in if let choice = choices.first(where: { $0.id == id }) { model.run(in: choice) } }),
+          choices: choices.map { ($0.id, $0.label) })
+      } else {
+        Text(ticket.runsInLabel).foregroundStyle(Palette.text)
       }
     }
   }

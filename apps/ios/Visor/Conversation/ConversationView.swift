@@ -112,7 +112,7 @@ private struct ConversationPage: View {
           composing = true
         }
       }
-      .overlay { if !model.loaded { TranscriptGhost().transcriptRoom() } }
+      .overlay { if model.opening { TranscriptGhost().transcriptRoom() } }
       .overlay(alignment: .topTrailing) {
         if !model.helpers.isEmpty {
           ConversationAgentPill(agents: model.helpers) { openedAgent = $0 }
@@ -122,18 +122,8 @@ private struct ConversationPage: View {
             .animation(.easeOut(duration: 0.18), value: scroll.userScrolling || showsProgress)
         }
       }
-      .pinnedBar(.top, inset: true) {
-        if model.instance == nil, let vmFolder = model.ticket?.vmFolder {
-          HStack {
-            PhoneVmChip(folder: vmFolder)
-            Spacer()
-          }
-          .padding(.horizontal, 12)
-          .padding(.vertical, 4)
-        }
-      }
-      .pinnedBar(.top, inset: false) { ConnectionBanner(trouble: model.status.trouble) { model.reconnect() } }
-      .animation(.snappy, value: model.status.trouble == nil)
+      .pinnedBar(.top, inset: false) { ConnectionBanner(trouble: model.trouble) { model.reconnect() } }
+      .animation(.snappy, value: model.trouble == nil)
       .screenBackground()
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {

@@ -46,9 +46,7 @@ struct RunDrawer: View {
           }
         }
       case .changes:
-        if model.instance == nil, let vmFolder = model.ticket?.vmFolder {
-          VmFetchBanner(folder: vmFolder, git: git, client: model.client)
-        }
+        ChatCommitsBar(model: model, git: git).padding(.vertical, Space.xs)
 
         GitChangesTab(git: git, client: model.client)
       case .history:

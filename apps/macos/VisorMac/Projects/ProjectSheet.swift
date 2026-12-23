@@ -5,12 +5,14 @@ struct ProjectSheet: View {
   @Environment(AppModel.self) private var app
   @Environment(\.dismiss) private var dismiss
   @State private var edit: ProjectEdit
+  @State private var vm: ProjectVmModel
   @State private var saving = false
   private var settings: Cached<SettingsSnapshot> { app.queries[SettingsService.snapshot] }
   @State private var dragged: Int?
 
   init(project: Project) {
     _edit = State(initialValue: ProjectEdit(project))
+    _vm = State(initialValue: ProjectVmModel(project))
   }
 
   private static let content = PopoverWidth.rich - 2 * (Space.xs + Space.sm)
@@ -28,6 +30,8 @@ struct ProjectSheet: View {
       field("Worktree directory", about: "Where this project's worktrees go. Empty keeps them beside the project.") {
         TextField("Beside the project", text: $edit.worktreeFolder).onSubmit(submit)
       }
+
+      runsIn
 
       PopoverHeading("Color")
       HStack(spacing: 0) {
@@ -64,6 +68,34 @@ struct ProjectSheet: View {
     .disabled(saving)
     .failureAlert()
     .task { await settings.watch() }
+    .task { await vm.watch(app) }
+  }
+
+  @ViewBuilder private var runsIn: some View {
+    let choices = vm.choices(app, saved: edit.vm)
+
+    VStack(alignment: .leading, spacing: 0) {
+      if !choices.isEmpty {
+        PopoverHeading(VmWords.shared.runsIn)
+
+        BoardPicker(title: VmWords.shared.runsIn, selection: $edit.vm, choices: choices.map { ($0.vm, $0.label) })
+          .padding(.horizontal, Space.sm)
+
+        note(VmWords.shared.project)
+      }
+
+      HStack(alignment: .top, spacing: Space.xs) { ProjectVmButtons(model: vm, chosen: $edit.vm) }
+        .buttonStyle(BoardButtonStyle(small: true))
+        .padding(.horizontal, Space.sm)
+        .padding(.vertical, Space.xs)
+    }
+  }
+
+  private func note(_ text: String) -> some View {
+    Text(text).font(.system(size: 12)).foregroundStyle(Palette.dim).lineLimit(nil)
+      .fixedSize(horizontal: false, vertical: true)
+      .padding(.horizontal, Space.sm)
+      .padding(.top, 6)
   }
 
   private func memoryBudget(_ budget: MemoryBudget) -> some View {
@@ -122,12 +154,7 @@ struct ProjectSheet: View {
         .boardField()
         .padding(.horizontal, Space.sm)
 
-      if let about {
-        Text(about).font(.system(size: 12)).foregroundStyle(Palette.dim).lineLimit(nil)
-          .fixedSize(horizontal: false, vertical: true)
-          .padding(.horizontal, Space.sm)
-          .padding(.top, 6)
-      }
+      if let about { note(about) }
     }
     .padding(.bottom, Space.sm)
   }

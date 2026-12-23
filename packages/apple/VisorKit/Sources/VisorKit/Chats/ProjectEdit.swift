@@ -34,6 +34,7 @@ public struct ProjectEdit: Encodable, Sendable, Equatable {
   public var icon: String
   public var worktreeFolder: String
   public var memoryBudget: Int?
+  public var vm: String?
 
   public init(_ project: Project) {
     self.project = project
@@ -42,6 +43,7 @@ public struct ProjectEdit: Encodable, Sendable, Equatable {
     icon = project.icon ?? "auto"
     worktreeFolder = project.worktreeFolder ?? ""
     memoryBudget = project.memoryBudget
+    vm = project.vm
   }
 
   public var isReady: Bool {
@@ -54,7 +56,7 @@ public struct ProjectEdit: Encodable, Sendable, Equatable {
     Project(
       path: project.path, name: name, color: color, icon: icon, iconVersion: project.iconVersion,
       workflow: project.workflow, worktreeFolder: project.worktreeFolder, memoryBudget: memoryBudget,
-      vm: project.vm)
+      vm: vm)
   }
 
   private var trimmedFolder: String? {
@@ -64,7 +66,7 @@ public struct ProjectEdit: Encodable, Sendable, Equatable {
   }
 
   enum CodingKeys: String, CodingKey {
-    case path, name, color, icon, worktreeFolder, workflow, memoryBudget
+    case path, name, color, icon, worktreeFolder, workflow, memoryBudget, vm
   }
 
   public func encode(to encoder: any Encoder) throws {
@@ -77,6 +79,7 @@ public struct ProjectEdit: Encodable, Sendable, Equatable {
     try container.encodeIfPresent(trimmedFolder, forKey: .worktreeFolder)
     try container.encodeIfPresent(project.workflow, forKey: .workflow)
     try container.encodeIfPresent(memoryBudget, forKey: .memoryBudget)
+    try container.encode(vm, forKey: .vm)
   }
 }
 

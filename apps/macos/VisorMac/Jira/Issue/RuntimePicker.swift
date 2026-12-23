@@ -12,7 +12,7 @@ struct RuntimePicker: View {
       .help("Where the work runs")
       .anchoredPopover(isPresented: $open, arrowEdge: .bottom) {
         PopoverPanel(width: PopoverWidth.rich) {
-          PopoverHeading("Run on")
+          PopoverHeading(VmWords.shared.runsIn)
 
           ForEach(StartRuntime.allCases, id: \.self) { choice in
             PopoverRow(

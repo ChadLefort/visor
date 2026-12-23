@@ -35,6 +35,13 @@ import Testing
   #expect(!BranchName.accepts(String(repeating: "a", count: 121)))
 }
 
+@Test func everyStepOfAVmHasWords() {
+  let steps = Contract.shared.vms.setup
+
+  #expect(!steps.isEmpty)
+  #expect(steps.keys.allSatisfy { VmState(rawValue: $0)?.words == steps[$0] })
+}
+
 @Test func everyStreamEventTheAppReadsIsOneTheServerSends() {
   #expect(Set(StreamEvent.allCases.map(\.rawValue)).isSubset(of: Contract.shared.events))
 }

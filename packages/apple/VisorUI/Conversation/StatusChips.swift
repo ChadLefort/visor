@@ -23,7 +23,8 @@ struct StatusChips: View {
       .accessibilityLabel("Model \(agent.model.name), thinking \(agent.thinkingLevel.rawValue)")
       .modelPopover(
         isPresented: shows(.model), current: agent.model, thinking: agent.thinkingLevel, fast: agent.fast,
-        pick: { model.choose(model: $0) }, pickThinking: { model.choose(thinking: $0) },
+        inVm: model.ticket?.worksInVm == true, pick: { model.choose(model: $0) },
+        pickThinking: { model.choose(thinking: $0) },
         pickFast: { model.choose(fast: $0) })
 
       ThinkingChip(levels: agent.model.thinkingLevels, level: agent.thinkingLevel) { model.choose(thinking: $0) }

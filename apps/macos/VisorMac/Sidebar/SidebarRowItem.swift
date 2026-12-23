@@ -234,6 +234,8 @@ struct SidebarRowLabel: View {
       .frame(width: 17, height: 17)
     }
 
+    VmMark(vm: row.ticket?.vm)
+
     if let provider = row.provider { ProviderMark(provider: provider, size: 12) }
   }
 

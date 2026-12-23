@@ -17,7 +17,9 @@ public struct VisorError: LocalizedError, Sendable, Equatable {
   public var errorDescription: String? { message }
   public var signedOut: Bool { status == 401 }
 
-  public var refused: Bool { (400..<500).contains(status) && ![408, 429].contains(status) }
+  public var vmStopped: Bool { code == Contract.shared.vms.stoppedCode }
+
+  public var refused: Bool { vmStopped || (400..<500).contains(status) && ![408, 429].contains(status) }
 
   public static let serverOutdated = VisorError(
     status: 0, message: "This Visor is older than the app. Update your Visor, then open the app again.")
