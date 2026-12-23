@@ -18,6 +18,8 @@ import {
   git,
   holdCheckouts,
   itemOf,
+  LONG_WORK,
+  LONG_WORK_DONE,
   MAC,
   openMac,
   openTower,
@@ -422,8 +424,70 @@ test('a run moved while working moves only once it has handled the wrap-up', asy
   );
 
   expect(asked).toBeGreaterThan(-1);
-  expect(messages.slice(asked + 1).some((message) => message.role === 'assistant')).toBe(true);
+  expect(messages.slice(asked + 1).at(-1)?.text).toContain('The ticket is complete.');
 }, 60_000);
+
+const startLongWork = async (app: Application, key: string) => {
+  const turns = gate();
+
+  runGate.held = turns.held;
+  await app.conversations.message(key, LONG_WORK, 'followUp', 'owner-long', []);
+  await eventually(async () => (await app.conversations.snapshot(key)).ticket.status === 'running');
+
+  return () => {
+    delete runGate.held;
+    turns.open();
+  };
+};
+
+const textsIn = async (app: Application, key: string) =>
+  (await settle(app, key)).messages.map(({ text }) => text);
+
+test.each(['here', 'on Mac'])(
+  'a run %s reads a message in the middle of its tool calls',
+  async (where) => {
+    const { tower: home, mac: there } = await checkouts();
+    const mac = await openMac(there);
+    const tower = await openTower(home, where === 'here' ? HERE : undefined);
+    const run = await waitingRun(tower);
+    const [app, key] = where === 'here' ? [tower, run.key] : [mac, run.instance?.key ?? ''];
+    const goOn = await startLongWork(app, key);
+
+    await settle(tower, 'PROJ-1');
+    await tower.conversations.message(
+      'PROJ-1',
+      'Tell API part: Use v3.',
+      'followUp',
+      'owner-3',
+      [],
+    );
+    await settle(tower, 'PROJ-1');
+    goOn();
+    await eventually(async () =>
+      (await textsIn(app, key)).some((text) => text.includes('Use v3.')),
+    );
+    expect(await textsIn(app, key)).not.toContain(LONG_WORK_DONE);
+  },
+  60_000,
+);
+
+test.each(['here', 'on Mac'])(
+  'a run %s in the middle of its tool calls moves without finishing them',
+  async (where) => {
+    const { tower: home, mac: there } = await checkouts();
+    const mac = await openMac(there);
+    const tower = await openTower(home, where === 'here' ? HERE : undefined);
+    const run = await waitingRun(tower);
+    const [app, key] = where === 'here' ? [tower, run.key] : [mac, run.instance?.key ?? ''];
+    const goOn = await startLongWork(app, key);
+
+    await tower.split.moveRun('PROJ-1', 'API part', where === 'here' ? MAC : TOWER);
+    goOn();
+    await eventually(async () => (await runsOf(tower))[0]?.state === 'moved');
+    expect(await textsIn(app, key)).not.toContain(LONG_WORK_DONE);
+  },
+  60_000,
+);
 
 test('a move ends with the reason when Mac no longer has the run', async () => {
   const { tower: home, mac: there } = await checkouts();

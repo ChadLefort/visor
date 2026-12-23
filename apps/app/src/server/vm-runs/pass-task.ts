@@ -4,31 +4,29 @@ import { RequestError } from '@visor/shared/responses';
 import { LinkedRunExecReplySchema, LinkedRunReplySchema } from '~/server/orchestration/linked-runs';
 import { movesIn } from '~/server/orchestration/run-report';
 import { abortTask } from '~/server/runtime/harness';
-import type { Guest } from '~/server/vm-visors/guest';
 import { GUEST_COMMANDS_PATH, GUEST_SPLIT_RUNS_PATH } from '~/server/vm-visors/guest-route';
 import { VM_GONE } from '~/server/vm-visors/passing';
 import type { Passing } from '~/server/vm-visors/passing';
 import { post } from '~/server/vm-visors/start-post';
 import { passedWord } from '~/server/workflow/owners-word';
 
+import type { OwedSender } from './owed';
 import { attemptOf, hasWork, waitsToGo } from './passed';
-import type { KeptMessage, Owed, Passed, PassedRun, PassedStore } from './passed';
+import type { KeptMessage, Passed, PassedRun, PassedStore } from './passed';
+import { isGone, refusalOf } from './refusals';
 import { hiddenStart, standInFor, startedBy } from './stand-in';
 
 const RETRY_MS = 30_000;
 const TRIES = 20;
 
-type PassOptions = { store: PassedStore; passing: () => Passing; retryMs?: number };
+type PassOptions = {
+  store: PassedStore;
+  owed: OwedSender;
+  passing: () => Passing;
+  retryMs?: number;
+};
 
 const refused = (reason: string) => new RequestError('invalid-request', reason);
-
-export const refusalOf = (error: unknown) => {
-  if (!(error instanceof RequestError)) return undefined;
-
-  if (error.code === 'not-found') return VM_GONE;
-
-  return error.code === 'invalid-request' ? error.message : undefined;
-};
 
 const takenBy = (answer: unknown, kind: Passed['kind']) => {
   const reply = (kind === 'run' ? LinkedRunReplySchema : LinkedRunExecReplySchema).safeParse(
@@ -45,46 +43,15 @@ const runRef = ({ run, chat }: PassedRun['request']) => ({
   ...(chat ? { chat: true as const } : {}),
 });
 
-export const owedRequest = ({ kind, request }: Passed, owed: Owed) =>
-  kind === 'run'
-    ? { origin: request.origin, ...runRef(request), ...owed }
-    : { origin: request.origin, exec: request.exec, action: 'stop' as const };
-
-const unlessRefused = <T>(asked: Promise<T>) =>
-  asked.catch((error: unknown) => {
-    if (!refusalOf(error)) throw error;
-
-    return undefined;
+const neverReached = (store: PassedStore, id: string, at: number) =>
+  store.change(id, (current) => {
+    if (current.at === at) delete current.reached;
   });
-
-const tellOwed = async (guest: Guest, passed: Passed, owed: Owed) => {
-  const { vm, kind, request } = passed;
-  const { origin, caller } = standInFor(vm, passed.caller, request.origin);
-
-  takenBy(
-    await post(guest, kind === 'run' ? GUEST_SPLIT_RUNS_PATH : GUEST_COMMANDS_PATH, {
-      caller,
-      request: { ...owedRequest(passed, owed), origin },
-    }),
-    kind,
-  );
-};
-
-export const sendOwed = async (store: PassedStore, id: string, reach: () => Promise<Guest>) => {
-  const guest = await unlessRefused(reach());
-  const passed = await store.read(id);
-
-  if (!passed?.owed) return;
-
-  if (guest) await unlessRefused(tellOwed(guest, passed, passed.owed));
-
-  await store.settleOwed(id, passed.owed);
-};
 
 const sendStart = async ({ store, passing }: PassOptions, id: string, passed: Passed) => {
   const { vm, kind, request, at } = passed;
 
-  if (!(await passing().holds(vm))) throw refused(VM_GONE);
+  if (!(await passing().holds(vm))) throw new RequestError('not-found', VM_GONE);
 
   const guest = await passing().prepare(vm, { project: Boolean(request.repository) });
   const { origin, caller } = standInFor(vm, passed.caller, request.origin);
@@ -104,13 +71,19 @@ const sendStart = async ({ store, passing }: PassOptions, id: string, passed: Pa
 
   if (kind === 'run') passing().expect(id, startedBy(passed.caller, request));
 
-  takenBy(
-    await post(guest, kind === 'run' ? GUEST_SPLIT_RUNS_PATH : GUEST_COMMANDS_PATH, {
-      caller,
-      request: kind === 'run' ? hiddenStart(request, origin) : { ...request, origin },
-    }),
-    kind,
-  );
+  try {
+    takenBy(
+      await post(guest, kind === 'run' ? GUEST_SPLIT_RUNS_PATH : GUEST_COMMANDS_PATH, {
+        caller,
+        request: kind === 'run' ? hiddenStart(request, origin) : { ...request, origin },
+      }),
+      kind,
+    );
+  } catch (error) {
+    if (refusalOf(error)) await neverReached(store, id, at);
+
+    throw error;
+  }
 
   await store.change(id, (current) => {
     if (current.at !== at || current.state !== 'sending') return;
@@ -166,7 +139,7 @@ const sendNext = async (options: PassOptions, id: string, passed: Passed) => {
   const [message] = passed.messages;
 
   if (passed.owed) {
-    return sendOwed(options.store, id, () => options.passing().reach(passed.vm, waitsToGo(passed)));
+    return options.owed.send(id, () => options.passing().reach(passed.vm, waitsToGo(passed)));
   }
 
   if (passed.state !== 'sent') return sendStart(options, id, passed);
@@ -198,12 +171,7 @@ const noteStuck = async ({ store }: PassOptions, id: string, { at, stuck }: Pass
   });
 };
 
-const giveUp = (
-  { store }: PassOptions,
-  id: string,
-  { at, messages }: Passed,
-  { reason, refused: wasRefused }: { reason: string; refused: boolean },
-) =>
+const giveUp = ({ store }: PassOptions, id: string, { at, messages }: Passed, reason: string) =>
   store.change(id, (current) => {
     const [message] = messages;
 
@@ -214,13 +182,11 @@ const giveUp = (
     if (current.state === 'sent') {
       if (message && isQueued(current, at, message.id)) loseMessage(current, message, reason);
     } else if (waitsToGo(current)) {
-      if (current.state === 'sending' && !wasRefused) {
+      if (current.reached) {
         const attempt = attemptOf(current);
 
         current.owed = { action: 'stop', ...(attempt ? { attempt } : {}) };
       }
-
-      if (wasRefused) delete current.reached;
 
       current.state = 'failed';
       current.note = reason;
@@ -262,10 +228,9 @@ export const createPassTask = (options: PassOptions) =>
             const { error } = failure;
             const reason = error instanceof RequestError ? error.message : 'Its VM didn’t answer.';
 
-            await giveUp(options, id, passed, {
-              reason: refusal ?? reason,
-              refused: Boolean(refusal),
-            });
+            if (isGone(error)) await neverReached(store, id, passed.at);
+
+            await giveUp(options, id, passed, refusal ?? reason);
 
             restsOwed = !refusal;
           }

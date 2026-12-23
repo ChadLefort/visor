@@ -148,7 +148,11 @@ test('a run at work says its VM is stopped until the VM is up again', async () =
   await ask(start());
   await eventually(async () => (await passedOf(mac))[0]?.state === 'sent');
   vm.stop();
-  expect((await look()).look).toMatchObject({ state: 'working', note: 'This VM is stopped.' });
+  expect((await look()).look).toMatchObject({
+    state: 'working',
+    note: 'This VM is stopped.',
+    mark: 'pending:vm',
+  });
   expect(vm.state.running).toBe(false);
   vm.start();
   await waiting();
@@ -470,4 +474,51 @@ test('an owed stop is dropped once its VM is deleted', async () => {
   vm.remove();
   await eventually(async () => !(await passedOf(mac))[0]?.owed);
   expect(vm.words()).not.toContain('"stop"');
+}, 60_000);
+
+test('a start whose answer was lost is stopped in the VM after devvm fails every retry', async () => {
+  const { vm, mac, ask, look, key, recover } = await lostStart();
+  const release = { ...RUN, action: 'release', attempt: 'first', remove: true };
+
+  await eventually(async () => (await look()).refused);
+  expect((await look()).refused).toBe('devvm needs more disk space.');
+  expect((await passedOf(mac))[0]?.owed).toEqual({ action: 'stop', attempt: 'first' });
+  recover();
+  await eventually(async () => (await itemOf(vm.app, key)).item?.runOf?.state === 'stopped');
+  await eventually(async () => !(await passedOf(mac))[0]?.owed);
+  expect(await ask(release)).toMatchObject({ removed: true });
+  expect((await itemOf(vm.app, key)).item).toBeUndefined();
+}, 60_000);
+
+test('a start whose answer was lost is stopped when the VM refuses only what comes before the retry', async () => {
+  const { vm, ask, look } = await world();
+  let lost = false;
+
+  vm.gate.answered = (text) => {
+    if (lost && text.includes('"paths"')) {
+      throw new RequestError('invalid-request', 'That folder can’t be a project.');
+    }
+
+    if (lost || !text.includes('"start"')) return;
+
+    lost = true;
+
+    throw new RequestError('unavailable', 'The VM’s connection closed.');
+  };
+
+  const { key = '' } = await ask(start({ attempt: 'first' }));
+
+  await eventually(async () => (await look()).refused);
+  await eventually(async () => (await itemOf(vm.app, key)).item?.runOf?.state === 'stopped');
+}, 60_000);
+
+test('removing a run in a stopped VM asks once, and says what the VM answered', async () => {
+  const { vm, ask, waiting } = await world();
+  const { key = '' } = await ask(start());
+
+  await waiting();
+  vm.stop();
+  expect(await ask({ ...RUN, action: 'release', remove: true })).toMatchObject({ removed: true });
+  expect((await itemOf(vm.app, key)).item).toBeUndefined();
+  expect(vm.sent.filter(({ text }) => text.includes('"release"'))).toHaveLength(1);
 }, 60_000);

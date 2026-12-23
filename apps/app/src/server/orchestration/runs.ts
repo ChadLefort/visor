@@ -159,7 +159,7 @@ const sendHere = async (
     .message(
       run.key,
       instructions ? `${message}\n\n${instructions}` : message,
-      'followUp',
+      'steer',
       requestId,
       undefined,
       undefined,

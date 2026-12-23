@@ -377,7 +377,7 @@ const hear = async (
     .message(
       key,
       instructions ? `${request.message}\n\n${instructions}` : request.message,
-      'followUp',
+      'steer',
       requestId,
       undefined,
       undefined,

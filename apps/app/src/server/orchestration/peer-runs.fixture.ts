@@ -111,6 +111,8 @@ const LINES: readonly JsonObject[] = [
 ];
 
 export const RUN_ON_MAC = 'Run on Mac: ';
+export const LONG_WORK = 'Work through every file.';
+export const LONG_WORK_DONE = 'Worked through every file.';
 export const TELL_TWICE = 'Tell API part twice: ';
 
 const isRun = (transcript: Transcript) =>
@@ -131,6 +133,16 @@ const askedToMove = (transcript: Transcript) => {
   return last?.role === 'user' && said(last).includes('\nMove: ');
 };
 
+const longWork = ({ messages }: Transcript) => {
+  const asked = messages.findLastIndex(({ role }) => role === 'user');
+
+  if (!said(messages[asked]).includes(LONG_WORK)) return undefined;
+
+  return messages.slice(asked).filter(({ role }) => role === 'toolResult').length < 5
+    ? call('tool_search', { query: 'runs' })
+    : fauxAssistantMessage(LONG_WORK_DONE);
+};
+
 const agentFor = (lines?: readonly JsonObject[]) => async (transcript: Transcript) => {
   if (!isRun(transcript)) return towerAgent(transcript, lines);
 
@@ -140,7 +152,7 @@ const agentFor = (lines?: readonly JsonObject[]) => async (transcript: Transcrip
     return call('ask', { question: 'Where should it go?', options: [{ label: 'Mac' }] });
   }
 
-  return macAgent(transcript);
+  return longWork(transcript) ?? macAgent(transcript);
 };
 
 const towerAgent = (transcript: Transcript, lines: readonly JsonObject[] = LINES) => {

@@ -35,9 +35,12 @@ import { receivedWord } from '~/server/workflow/owners-word';
 
 import { createAskAnswers, UNSENT } from './answer-asks';
 import { lookWhileAway, lookWithUnsaid } from './looks';
-import { createPassTask, owedRequest, refusalOf, sendOwed } from './pass-task';
+import { createOwedSender } from './owed';
+import type { OwedSender } from './owed';
+import { createPassTask } from './pass-task';
 import { attemptOf, createPassedStore, waitsToGo } from './passed';
 import type { Ended, Owed, Passed, PassedRun, StartExec, StartRun } from './passed';
+import { refusalOf } from './refusals';
 import { standInFor, startedBy } from './stand-in';
 
 const logger = getLogger(['visor', 'vm-runs']);
@@ -53,6 +56,7 @@ type AfterStart = Exclude<LinkedRunRequest, { action: 'start' }>;
 
 type Parts = {
   store: ReturnType<typeof createPassedStore>;
+  owed: OwedSender;
   passing: () => Passing;
   keep: (id: string, work: Work, vm: string, caller: LinkMember) => Promise<boolean>;
   ensurePassing: (id: string, change: (current: Passed) => void) => Promise<void>;
@@ -98,8 +102,7 @@ const orRefused = <T>(asked: Promise<T>) =>
 const relay = async (
   { passing }: Parts,
   passed: Passed,
-  request:
-    Pick<AfterStart, 'action' | 'origin'> | Exclude<LinkedRunExecRequest, { action: 'start' }>,
+  request: AfterStart | Exclude<LinkedRunExecRequest, { action: 'start' }>,
   wakes: boolean,
 ) => {
   const { vm, kind } = passed;
@@ -124,10 +127,9 @@ const relayRun = async (
   parts: Parts,
   id: string,
   passed: Passed,
-  request: Pick<AfterStart, 'action' | 'origin'>,
-  wakes: boolean,
+  asked: Promise<unknown>,
 ): Promise<LinkedRunReply> => {
-  const reply = LinkedRunReplySchema.parse(await orRefused(relay(parts, passed, request, wakes)));
+  const reply = LinkedRunReplySchema.parse(await orRefused(asked));
 
   if ('refused' in reply) {
     await settledIn(parts, id, passed);
@@ -168,7 +170,7 @@ const lookRun = async (
   const asked = { action: 'look' as const, origin, run, ...(chat ? { chat } : {}) };
 
   try {
-    const reply = await relayRun(parts, id, passed, asked, false);
+    const reply = await relayRun(parts, id, passed, relay(parts, passed, asked, false));
 
     if ('refused' in reply || !reply.look || reply.look.mark.startsWith(PENDING_MARK)) return reply;
 
@@ -217,10 +219,17 @@ const startRun = async (
 
 const wasSent = ({ state }: Passed) => state === 'sending' || state === 'sent';
 
-const askOwed = async <T>(parts: Parts, id: string, owed: Owed, ask: () => Promise<T>) => {
+const askOwed = async <T>(
+  parts: Parts,
+  id: string,
+  passed: Passed,
+  owed: Owed,
+  read: (asked: Promise<unknown>) => Promise<T>,
+) => {
   const keepAsking = () => parts.ensurePassing(id, () => {});
+  const asked = parts.owed.ask(id, passed, owed, () => parts.passing().reach(passed.vm, true));
 
-  const reply = await ask().catch(async (error: unknown) => {
+  const reply = await read(asked).catch(async (error: unknown) => {
     await keepAsking();
 
     throw error;
@@ -247,8 +256,8 @@ const endRun = async (
 
   if (!owed) return over;
 
-  const reply = await askOwed(parts, id, owed, () =>
-    relayRun(parts, id, passed, owedRequest(passed, owed), true),
+  const reply = await askOwed(parts, id, passed, owed, (asked) =>
+    relayRun(parts, id, passed, asked),
   );
 
   return 'refused' in reply && (was !== 'sent' || reply.refused === VM_GONE) ? over : reply;
@@ -317,12 +326,9 @@ const relayExec = async (
   parts: Parts,
   id: string,
   passed: Passed,
-  request: Exclude<LinkedRunExecRequest, { action: 'start' }>,
-  wakes: boolean,
+  asked: Promise<unknown>,
 ): Promise<LinkedRunExecReply> => {
-  const reply = LinkedRunExecReplySchema.parse(
-    await orRefused(relay(parts, passed, request, wakes)),
-  );
+  const reply = LinkedRunExecReplySchema.parse(await orRefused(asked));
 
   if (!('state' in reply) || reply.state !== 'working') await settledIn(parts, id, passed);
 
@@ -368,8 +374,8 @@ const actOnExec = async (
       : { refused: NO_COMMAND };
   }
 
-  const ask = () => relayExec(parts, id, passed, request, request.action === 'stop');
-  const reply = owed && (await askOwed(parts, id, owed, ask));
+  const read = (asked: Promise<unknown>) => relayExec(parts, id, passed, asked);
+  const reply = owed && (await askOwed(parts, id, passed, owed, read));
 
   if (reply && was === 'sent') return reply;
 
@@ -379,7 +385,9 @@ const actOnExec = async (
 
   if (passed.state === 'failed') return { refused: passed.note ?? NO_COMMAND };
 
-  return waitsToGo(passed) && request.action === 'look' ? { state: 'working' } : ask();
+  return waitsToGo(passed) && request.action === 'look'
+    ? { state: 'working' }
+    : read(relay(parts, passed, request, request.action === 'stop'));
 };
 
 const owedBefore = (earlier: Passed | undefined): Owed | undefined => {
@@ -395,10 +403,18 @@ const owedBefore = (earlier: Passed | undefined): Owed | undefined => {
 const createParts = (options: VmRunsOptions) => {
   const { passing, retryMs } = options;
   const store = createPassedStore(options);
-  const task = createPassTask({ store, passing, ...(retryMs ? { retryMs } : {}) });
+  const owedSender = createOwedSender(store);
+
+  const task = createPassTask({
+    store,
+    owed: owedSender,
+    passing,
+    ...(retryMs ? { retryMs } : {}),
+  });
 
   const parts: Parts = {
     store,
+    owed: owedSender,
     passing,
     keep: (id, work, vm, { url, name }) =>
       store.commit(async (passed, tx) => {
@@ -474,31 +490,6 @@ const bundleFrom = async (
   });
 };
 
-const owedIn = async (store: Parts['store'], vm: string) =>
-  Object.entries(await store.all()).flatMap(([id, each]) =>
-    each.vm === vm && each.owed ? [id] : [],
-  );
-
-const handOwed = (store: Parts['store'], id: string, vm: string, guest: Guest) => {
-  const { promise: handed, resolve } = Promise.withResolvers<void>();
-
-  const request: Guest['request'] = (path, init) => {
-    const answer = guest.request(path, init);
-
-    resolve();
-
-    return answer;
-  };
-
-  sendOwed(store, id, async () => ({ ...guest, request }))
-    .catch((error: unknown) => {
-      logger.warning('Couldn’t stop work in the VM at {vm} yet: {error}', { vm, error });
-    })
-    .finally(resolve);
-
-  return handed;
-};
-
 export const createVmRuns = (options: VmRunsOptions) => {
   const { task, parts } = createParts(options);
   const { store, passing } = parts;
@@ -536,14 +527,18 @@ export const createVmRuns = (options: VmRunsOptions) => {
         owed || (open && state === 'sent') ? [vm] : [],
       ),
     opened: async (vm: string, guest: Guest) => {
-      await Promise.all((await owedIn(store, vm)).map((id) => handOwed(store, id, vm, guest)));
+      for (const [id, passed] of Object.entries(await store.all())) {
+        if (passed.vm !== vm || !passed.owed) continue;
+
+        parts.owed.hand(id, guest, passed, passed.owed).catch((error: unknown) => {
+          logger.warning('Couldn’t stop work in the VM at {vm} yet: {error}', { vm, error });
+        });
+      }
     },
     gone: async (vm: string) => {
       try {
-        for (const id of await owedIn(store, vm)) {
-          const owed = (await store.read(id))?.owed;
-
-          if (owed) await store.settleOwed(id, owed);
+        for (const [id, { vm: its, owed }] of Object.entries(await store.all())) {
+          if (its === vm && owed) await store.settleOwed(id, owed);
         }
       } catch (error) {
         logger.warning('Couldn’t drop what the VM at {vm} was owed: {error}', { vm, error });

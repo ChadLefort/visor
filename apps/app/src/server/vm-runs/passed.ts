@@ -92,7 +92,7 @@ const isOver = (passed: Passed, now: number) => {
     : isDropped(passed) && age > DROPPED_MS;
 };
 
-const isSameOwed = (one: Owed | undefined, other: Owed) =>
+export const isSameOwed = (one: Owed | undefined, other: Owed) =>
   one?.action === other.action && one.attempt === other.attempt && one.remove === other.remove;
 
 export const waitsToGo = ({ state, messages }: Passed) =>

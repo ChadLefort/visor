@@ -1,4 +1,5 @@
 import { stableKey } from '~/server/chats/chat-key';
+import { PENDING_MARK } from '~/server/orchestration/linked-runs';
 import type { LinkedRunLook } from '~/server/orchestration/linked-runs';
 
 import type { Passed, PassedStore } from './passed';
@@ -62,7 +63,7 @@ export const lookWhileAway = async (
 
   if (!known) return undefined;
 
-  const last = known.last ?? { state: 'working', mark: 'unread' };
+  const last = known.last ?? { state: 'working', mark: `${PENDING_MARK}vm` };
 
   if (!known.unsaid) {
     return stopped && last.state === 'working' ? { ...last, note: stopped } : undefined;

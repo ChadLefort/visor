@@ -112,14 +112,17 @@ const heardOf = (messages: RunRead['messages']) => {
 const STAGE_REPORTED: ReadonlySet<TicketState['status']> = new Set(['completed', 'blocked']);
 
 const answerOf = ({ ticket, messages }: RunRead) => {
-  const reported = messages.findLastIndex((message) => message.toolName === 'stage');
+  const asked = messages.findLastIndex(({ role, text }) => role === 'user' && movesIn(text).length);
+  const since = messages.slice(asked + 1);
+  const reported = since.findLastIndex((message) => message.toolName === 'stage');
+  const hasReported = STAGE_REPORTED.has(ticket.status) && (asked < 0 || reported >= 0);
 
   return (
-    lastAssistantText(messages.slice(reported + 1)) ??
-    (STAGE_REPORTED.has(ticket.status)
+    lastAssistantText(since.slice(reported + 1)) ??
+    (hasReported
       ? ticket.results.findLast(({ outcome }) => outcome !== 'skipped')?.summary
       : undefined) ??
-    lastAssistantText(messages)
+    lastAssistantText(since)
   );
 };
 

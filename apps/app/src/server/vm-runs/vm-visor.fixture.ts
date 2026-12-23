@@ -101,7 +101,7 @@ export const openVmVisor = async (folder: string) => {
 
       if (state.gone) throw new RequestError('not-found', 'That VM is gone.');
 
-      if (state.broken) throw new RequestError('unavailable', state.broken);
+      if (state.broken) throw new RequestError('invalid-request', state.broken);
 
       if (!state.running && !starts) throw new RequestError('vm-stopped', 'This VM is stopped.');
 
