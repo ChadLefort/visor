@@ -328,7 +328,21 @@ const syncRecords = async (state: LinkState, refused: Refused, current: LinkConf
 export const createRecordSync = (state: LinkState, settle: () => Promise<void>) => {
   let running: Promise<void> | undefined;
   const refused: Refused = { todos: new Map(), events: new Map() };
-  let away = false;
+  let away: string | undefined;
+
+  const missed = (reason: string) => {
+    if (away === reason) return;
+
+    away = reason;
+    logger.warning('The linked-instance sync is waiting: {reason}', { reason });
+  };
+
+  const answered = () => {
+    if (away === undefined) return;
+
+    away = undefined;
+    logger.info('The linked-instance sync is working again.');
+  };
 
   // Run after the settings trade so the group's sync switches are current.
   const round = async () => {
@@ -344,10 +358,9 @@ export const createRecordSync = (state: LinkState, settle: () => Promise<void>) 
       );
 
       await running;
-      away = false;
-    } catch {
-      away = true;
-      logger.warning('The linked-instance sync could not complete.');
+      answered();
+    } catch (error) {
+      missed(error instanceof Error ? error.message : String(error));
     }
   };
 
@@ -391,7 +404,7 @@ export const createRecordSync = (state: LinkState, settle: () => Promise<void>) 
       return {
         todos: following && sync.todos,
         events: following && sync.calendar,
-        away: following && away,
+        away: following && away !== undefined,
       };
     },
   };
