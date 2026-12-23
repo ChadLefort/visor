@@ -44,7 +44,7 @@ enum PaneFocus {
     return responder.isDescendant(of: inspector.viewController.view)
   }
 
-  static func focusPaneTable(_ pane: PaneID, in given: NSWindow? = nil) {
+  static func focusPaneBody(_ pane: PaneID, in given: NSWindow? = nil) {
     guard let window = Self.window(given), let root = window.contentView,
       let frame = VimFocus.shared.anchorFrame(for: .pane(pane), in: window)
     else { return }
@@ -53,7 +53,11 @@ enum PaneFocus {
       return
     }
 
-    if let table = tableView(in: root, inside: frame) { window.makeFirstResponder(table) }
+    if let table = tableView(in: root, inside: frame) {
+      window.makeFirstResponder(table)
+    } else if window.firstResponder is PanePageView, let reader = readingView(in: root, inside: frame) {
+      window.makeFirstResponder(reader)
+    }
   }
 
   static func focusVisibleTable(in given: NSWindow? = nil) -> Bool {
@@ -223,6 +227,16 @@ enum PaneFocus {
     }
 
     return responder as? NSView
+  }
+
+  private static func readingView(in view: NSView, inside rect: CGRect) -> NSView? {
+    if view is any VimReadingTarget, !view.isHiddenOrHasHiddenAncestor,
+      contains(view.enclosingScrollView ?? view, in: rect)
+    {
+      return view
+    }
+
+    return view.subviews.lazy.compactMap { readingView(in: $0, inside: rect) }.first
   }
 
   private static func contains(_ view: NSView, in rect: CGRect) -> Bool {
