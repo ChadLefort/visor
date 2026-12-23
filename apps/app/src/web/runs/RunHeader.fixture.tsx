@@ -4,6 +4,7 @@ import { generalTicket } from '@visor/shared/home/dashboard.fixture';
 import { createRoot } from 'react-dom/client';
 
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
+import { WithRouter } from '~/web/router/test-router.fixture';
 import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
@@ -71,7 +72,9 @@ if (root) {
   createRoot(root).render(
     <PreferencesProvider>
       <QueryClientProvider client={client}>
-        <Fixture />
+        <WithRouter>
+          <Fixture />
+        </WithRouter>
       </QueryClientProvider>
     </PreferencesProvider>,
   );
