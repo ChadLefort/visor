@@ -117,7 +117,7 @@ const demoUsage = (): NonNullable<ApplicationModelsOptions['providerUsage']>['tr
           {
             label: 'Extra usage',
             kind: 'extra',
-            percentage: 49.4,
+            percentage: 24,
             percentageMeaning: 'used',
             resetLabel: null,
             resetAt: null,

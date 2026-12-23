@@ -153,7 +153,7 @@ const SIDE_CHATS: SideChat[] = [
     first: /^Give me three takes on the test chamber usage chart/,
     calls: [
       {
-        say: 'Reading the billing page and its data.',
+        say: 'Reading how the site looks today.',
         name: 'read',
         args: { path: 'chambers.html' },
       },
