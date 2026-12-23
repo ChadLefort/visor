@@ -1,7 +1,7 @@
 import { gridAt } from '@visor/brand/dither/grid';
 import { spreadAt } from '@visor/brand/dither/spread';
+import { readColors } from '@visor/ui/dither/colors';
 
-import { readColors } from './colors';
 import { shadeAt } from './fields';
 import type { FieldName } from './fields';
 import { keepPainted } from './keep-painted';

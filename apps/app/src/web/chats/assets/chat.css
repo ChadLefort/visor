@@ -46,6 +46,7 @@
 
 /* Its own scroller holds anything positioned inside it, like visually hidden labels, so they can't stretch the page. */
 .new-chat-splash {
+  container-type: inline-size;
   position: relative;
   display: flex;
   flex: 1;

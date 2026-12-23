@@ -545,38 +545,55 @@ test.describe('the real empty chat', () => {
   });
 });
 
-// Every place the greeting's pupil has looked, from the page's first moment, so a look that lasts a
-// moment is still seen however late a busy machine asks. Each change keeps the look before it.
-const watchPupil = () => {
-  const before: (string | null)[] = [];
+const DOWN = 2.4;
 
-  Object.assign(globalThis, { pupilLooks: before });
-  new MutationObserver((records) => {
-    for (const { target, oldValue } of records) {
-      if (target instanceof Element && target.matches('.new-chat-mark .mascot-pupil')) {
-        before.push(oldValue);
-      }
+const watchEye = () => {
+  const seen: { x: number; y: number }[] = [];
+
+  const note = () => {
+    requestAnimationFrame(note);
+
+    const canvas = document.querySelector<HTMLCanvasElement>('.new-chat-mark .dither-eye');
+
+    if (!canvas?.width) return;
+
+    const edge = Math.round(canvas.width * 0.28);
+    const across = canvas.width - 2 * edge;
+    const dots = canvas.getContext('2d')?.getImageData(edge, edge, across, across).data ?? [];
+    const lit: { x: number; y: number }[] = [];
+
+    for (let at = 0; at < dots.length; at += 4) {
+      const colorful = (dots[at + 1] ?? 0) > (dots[at] ?? 0) + 60;
+
+      if (colorful) lit.push({ x: (at / 4) % across, y: Math.floor(at / 4 / across) });
     }
-  }).observe(document, { subtree: true, attributeFilter: ['transform'], attributeOldValue: true });
+
+    if (!lit.length) return;
+
+    const middle = (axis: 'x' | 'y') =>
+      lit.reduce((sum, dot) => sum + dot[axis], 0) / lit.length - (across - 1) / 2;
+
+    seen.push({ x: middle('x'), y: middle('y') });
+  };
+
+  Object.assign(globalThis, { eyeLooks: seen });
+  requestAnimationFrame(note);
 };
 
 const looks = (page: Page, from = 0) =>
   page.evaluate(
-    (start) => [
-      ...(Reflect.get(globalThis, 'pupilLooks') as (string | null)[]).slice(start),
-      document.querySelector('.new-chat-mark .mascot-pupil')?.getAttribute('transform') ?? null,
-    ],
+    (start) => (Reflect.get(globalThis, 'eyeLooks') as { x: number; y: number }[]).slice(start),
     from,
   );
 
-const looked = async (page: Page) => (await looks(page)).length - 1;
+const looked = async (page: Page) => (await looks(page)).length;
 
 test("has the greeting's mascot read its greeting, then look down at the caret while the owner types", async ({
   page,
   openFixture,
 }) => {
   await fakeNewChatBackend(page);
-  await page.addInitScript(watchPupil);
+  await page.addInitScript(watchEye);
   await navigate(page, openFixture, '', 1280, 900);
   await expect(page.locator('.new-chat-mark')).toBeAttached();
   await expect(page.locator('.new-chat-avatar')).toHaveCount(0);
@@ -586,9 +603,9 @@ test("has the greeting's mascot read its greeting, then look down at the caret w
   await expect
     .poll(async () => {
       const seen = await looks(page);
-      const end = seen.indexOf('translate(3 3)');
+      const end = seen.findIndex(({ x, y }) => x > 2 && y > DOWN);
 
-      return end >= 0 && seen.indexOf('translate(0 0)', end) > end;
+      return end >= 0 && seen.slice(end).some(({ x, y }) => Math.hypot(x, y) < 0.5);
     })
     .toBe(true);
   await expect
@@ -609,20 +626,41 @@ test("has the greeting's mascot read its greeting, then look down at the caret w
 
   await page.locator('.cm-content').focus();
   await page.keyboard.insertText('Look');
-  await expect.poll(() => looks(page, typing)).toContain('translate(-3 3)');
+  await expect
+    .poll(async () => (await looks(page, typing)).some(({ x, y }) => x < -1.5 && y > DOWN))
+    .toBe(true);
 
   const further = await looked(page);
 
   await page.keyboard.insertText(' at this, further along'.repeat(3));
   await expect
-    .poll(async () =>
-      (await looks(page, further)).some((look) => /^translate\((-1|0|1|2|3) 3\)$/.test(look ?? '')),
-    )
+    .poll(async () => (await looks(page, further)).some(({ x, y }) => x > -1 && y > DOWN))
     .toBe(true);
-  await expect(page.locator('.new-chat-mark .mascot-pupil')).toHaveAttribute(
-    'transform',
-    'translate(0 0)',
-  );
+
+  const idle = await looked(page);
+
+  await expect.poll(async () => (await looks(page, idle)).some(({ y }) => y < 0.5)).toBe(true);
+});
+
+test("the greeting's mascot holds still, looking ahead, under reduced motion", async ({
+  page,
+  openFixture,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await fakeNewChatBackend(page);
+  await page.addInitScript(watchEye);
+  await navigate(page, openFixture, '', 1280, 900);
+  await expect(page.locator('.mascot-hero')).toHaveAttribute('data-awake', 'false');
+
+  await page.mouse.move(20, 880);
+  await page.locator('.cm-content').focus();
+  await page.keyboard.insertText('Look');
+  await expect.poll(() => looked(page)).toBeGreaterThan(30);
+
+  const seen = await looks(page);
+
+  expect(Math.max(...seen.map(({ x, y }) => Math.hypot(x, y)))).toBeLessThan(0.5);
+  expect(new Set(seen.map(({ x, y }) => `${x} ${y}`)).size).toBe(1);
 });
 
 test("Home has Customize Home in its corner under the top bar, and a project's new chat has none", async ({

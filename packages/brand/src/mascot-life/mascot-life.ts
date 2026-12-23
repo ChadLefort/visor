@@ -52,20 +52,6 @@ export const BLINK = { rowsPerStep: 3, closeStepMs: 12, shutMs: 50, openStepMs: 
 
 export const VOICE_SWELL = 0.04;
 
-export const FLOAT = { periodMs: 5000, rise: 0.05 };
-
-export const BREATH = { periodMs: 3600, swell: 0.08, opacity: [0.55, 0.9] } as const;
-
-export const HALO = {
-  across: 300 / 196,
-  below: 4 / 196,
-  stops: [
-    [16, 0],
-    [4, 45],
-    [0, 70],
-  ],
-} as const;
-
 export const PERK = {
   look: [0, -2],
   hop: 1 / 32,

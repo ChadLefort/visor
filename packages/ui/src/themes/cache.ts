@@ -33,7 +33,7 @@ export const themeScript = `try {
   }
 } catch {}`;
 
-export const themeSheet = () => {
+const themeSheet = () => {
   if (window.__visorThemeSheet) return window.__visorThemeSheet;
 
   const created = new CSSStyleSheet();
@@ -42,4 +42,20 @@ export const themeSheet = () => {
   window.__visorThemeSheet = created;
 
   return created;
+};
+
+const painted = new Set<() => void>();
+
+export const paintTheme = (css: string) => {
+  themeSheet().replaceSync(css);
+
+  for (const repaint of painted) repaint();
+};
+
+export const onThemePainted = (repaint: () => void) => {
+  painted.add(repaint);
+
+  return () => {
+    painted.delete(repaint);
+  };
 };

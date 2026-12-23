@@ -1,47 +1,41 @@
-import { BREATH, FLOAT, HALO, PERK } from '@visor/brand/mascot-life';
+import { haloAt } from '@visor/brand/dither/glow';
+import { PERK } from '@visor/brand/mascot-life';
 import { cssVars } from '@visor/shared/appearance/css-vars';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FC, RefObject } from 'react';
 
+import { ditherEye } from '../dither/dither-eye';
+import { eyeLook } from '../dither/eye-look';
+import type { EyeLook } from '../dither/eye-look';
+import { paintGlow } from '../dither/paint-glow';
+import { onThemePainted } from '../themes/cache';
 import { whileAwake } from './awake';
-import { LiveMascot } from './LiveMascot';
-import { eyeOf } from './mascot-eye';
-import { cancelAll, dilate } from './mascot-life';
 
-const turn = (looks: number) =>
-  Array.from({ length: looks }, (_, look) => (2 * Math.PI * look) / looks);
+const EYE_DOT = 2;
 
-const floatFrames = (size: number) =>
-  turn(600)
-    .map((angle, look) => ({
-      rise: Math.round((0.5 - 0.5 * Math.cos(angle)) * FLOAT.rise * size),
-      offset: look / 600,
-    }))
-    .filter(({ rise }, look, all) => look === 0 || rise !== all[look - 1]?.rise)
-    .map(({ rise, offset }) => ({
-      transform: `translateY(${-rise}px)`,
-      offset,
-      easing: 'step-end',
-    }));
+const GLOW = { dot: 3, reach: 3.3, below: 16, fade: 5 };
 
-const breathFrames = () =>
-  [...turn(36), 2 * Math.PI].map((angle) => {
-    const swell = 0.5 + 0.5 * Math.sin(angle);
-    const [faint, bright] = BREATH.opacity;
+const glowSize = (size: number) => ({
+  columns: Math.ceil((size * GLOW.reach) / GLOW.dot),
+  rows: Math.ceil((size * (GLOW.reach + 1)) / 2 / GLOW.dot + GLOW.below / GLOW.dot),
+});
 
-    return { scale: String(1 + swell * BREATH.swell), opacity: faint + swell * (bright - faint) };
-  });
+const drawGlow = (canvas: HTMLCanvasElement, size: number) => {
+  const radius = size / 2 / GLOW.dot;
 
-const halo = (size: number) =>
-  cssVars({
-    '--halo-across': `${size * HALO.across}px`,
-    '--halo-below': `${size * HALO.below}px`,
-    '--halo-fill': `radial-gradient(circle farthest-corner, ${HALO.stops
-      .map(([alpha, at]) => `color-mix(in srgb, var(--accent) ${alpha}%, transparent) ${at}%`)
-      .join(', ')})`,
-  });
+  const eye = {
+    x: canvas.width / 2 - 0.5,
+    y: canvas.height - GLOW.below / GLOW.dot - radius - 0.5,
+    radius,
+    span: radius * GLOW.reach,
+  };
 
-const usePerk = (hero: RefObject<HTMLSpanElement | null>, perked: boolean, size: number) => {
+  paintGlow(canvas, (x, y) => haloAt(x, y, eye, Math.min(1, (canvas.height - y) / GLOW.fade)));
+};
+
+type Perk = { hero: RefObject<HTMLSpanElement | null>; look: EyeLook; perked: boolean };
+
+const usePerk = ({ hero, look, perked }: Perk, size: number) => {
   const was = useRef(perked);
 
   useEffect(() => {
@@ -52,8 +46,6 @@ const usePerk = (hero: RefObject<HTMLSpanElement | null>, perked: boolean, size:
 
     if (!rising || element?.getAttribute('data-awake') !== 'true') return;
 
-    const mark = element.querySelector('svg');
-    const eye = eyeOf(() => element.querySelector('.mascot-pupil'));
     const lift = `0 ${-Math.round(size * PERK.hop)}px`;
     const total = PERK.upMs + PERK.settleMs;
 
@@ -71,79 +63,86 @@ const usePerk = (hero: RefObject<HTMLSpanElement | null>, perked: boolean, size:
       ],
       total,
     );
-    eye.look(...PERK.look);
+    look.look(...PERK.look);
 
-    if (mark) dilate(mark, true);
-
-    const calm = () => {
-      if (mark) dilate(mark, false);
-
-      eye.look(0, 0);
-    };
-
+    const calm = () => look.look(0, 0);
     const settle = setTimeout(calm, total);
 
     return () => {
       clearTimeout(settle);
       calm();
     };
-  }, [hero, perked, size]);
+  }, [hero, look, perked, size]);
 };
 
 type MascotHeroProps = {
   size: number;
+  look?: EyeLook;
   perked?: boolean;
   className?: string;
 };
 
-export const MascotHero: FC<MascotHeroProps> = ({ size, perked = false, className }) => {
+export const MascotHero: FC<MascotHeroProps> = ({ size, look, perked = false, className }) => {
   const hero = useRef<HTMLSpanElement>(null);
+  const eye = useRef<HTMLCanvasElement>(null);
+  const glow = useRef<HTMLCanvasElement>(null);
+  const [ownLook] = useState(eyeLook);
+  const looking = look ?? ownLook;
+  const cells = Math.round(size / EYE_DOT);
+  const { columns, rows } = glowSize(size);
 
-  usePerk(hero, perked, size);
+  usePerk({ hero, look: looking, perked }, size);
 
   useEffect(() => {
-    const element = hero.current;
+    if (!hero.current || !eye.current) return;
 
-    const float = element?.querySelector('.mascot-hop')?.animate(floatFrames(size), {
-      duration: FLOAT.periodMs,
-      iterations: Infinity,
-    });
-
-    const breath = element?.querySelector('.mascot-halo')?.animate(breathFrames(), {
-      duration: BREATH.periodMs,
-      iterations: Infinity,
-    });
-
-    float?.pause();
-    breath?.pause();
-
-    if (!element) return;
-
-    const stop = whileAwake(element, () => {
-      float?.play();
-      breath?.play();
-
-      return () => {
-        float?.pause();
-        breath?.pause();
-      };
-    });
+    const drawn = ditherEye(eye.current, { cells, told: looking.gaze });
+    const sleep = whileAwake(hero.current, drawn.wake);
 
     return () => {
-      stop();
-      cancelAll([float, breath]);
+      sleep();
+      drawn.stop();
     };
+  }, [cells, looking]);
+
+  useEffect(() => {
+    const canvas = glow.current;
+
+    if (!canvas) return;
+
+    const draw = () => drawGlow(canvas, size);
+
+    draw();
+
+    return onThemePainted(draw);
   }, [size]);
 
   return (
     <span
       ref={hero}
       className={className ? `mascot-hero ${className}` : 'mascot-hero'}
-      style={halo(size)}
+      style={cssVars({
+        '--glow-across': `${columns * GLOW.dot}px`,
+        '--glow-below': `${GLOW.below}px`,
+      })}
+      aria-hidden="true"
     >
-      <span className="mascot-halo" />
+      <span className="mascot-glow">
+        <canvas
+          ref={glow}
+          width={columns}
+          height={rows}
+          style={{ width: columns * GLOW.dot, height: rows * GLOW.dot }}
+        />
+      </span>
       <span className="mascot-hop">
-        <LiveMascot size={size} />
+        <canvas
+          ref={eye}
+          className="dither-eye"
+          width={cells}
+          height={cells}
+          style={{ width: size, height: size }}
+        />
       </span>
     </span>
   );
