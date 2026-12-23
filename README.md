@@ -14,10 +14,6 @@
   <a href="https://visor.chadlefort.com">Site</a> · <a href="https://visor.chadlefort.com/docs/">Docs</a> · <a href="https://www.youtube.com/watch?v=frw02vHWHIE">Watch the tour</a> · <a href="https://www.youtube.com/watch?v=Y-Fb-2DcvUE">Why I built it</a>
 </p>
 
-<p align="center">
-  <img alt="A chat beside the page it's changing, with a terminal under it" src="apps/site/src/media/app/pick-one-dark.webp" width="100%">
-</p>
-
 - **Panes.** Open anything beside anything. Chats, files, terminals and the browser split the window, or take a tab of their own.
 - **Workflows.** Three stages for a small fix, eight for a ticket, or your own. Each stage waits for your OK, or runs on Auto.
 - **Orchestrate.** Big work splits up across the models and machines you pick, then comes back as one.
