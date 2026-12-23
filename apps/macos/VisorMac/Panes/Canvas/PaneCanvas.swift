@@ -107,6 +107,8 @@ final class PaneCanvasView: NSView {
   }
 
   func show(_ next: PaneWorkspace, models: [PaneID: PaneModel], animated: Bool) {
+    defer { store.followBar() }
+
     let before = workspace
     let hostsMatch = next.panes.allSatisfy { pane in
       hosts[pane]?.model === models[pane] && hosts[pane]?.superview === self && !store.floats(pane)
@@ -273,6 +275,7 @@ final class PaneCanvasView: NSView {
     guard window != nil else {
       endDividerDrag()
       finish()
+      store.followBar()
 
       return store.leaveAll()
     }
@@ -287,7 +290,7 @@ final class PaneCanvasView: NSView {
   }
 
   // oxlint-disable-next-line visor/comments -- a display link stands still while its window can't be seen
-  private var seen: Bool { window?.occlusionState.contains(.visible) == true }
+  var seen: Bool { window?.occlusionState.contains(.visible) == true }
 
   private func host(_ model: PaneModel) -> PaneContainerView {
     let pane = model.id

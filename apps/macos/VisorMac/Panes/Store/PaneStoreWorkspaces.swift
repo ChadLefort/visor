@@ -9,9 +9,11 @@ extension PaneStore {
     let workspace = PaneWorkspace(pane: model.id)
 
     models[model.id] = model
-    workspaces.append(workspace)
+    openTab {
+      workspaces.append(workspace)
 
-    if showing { show(workspace.id) }
+      if showing { show(workspace.id) }
+    }
 
     return model.id
   }
@@ -38,8 +40,10 @@ extension PaneStore {
       return drop(Array(copies.values))
     }
 
-    workspaces.insert(made, at: at + 1)
-    show(made.id)
+    openTab {
+      workspaces.insert(made, at: at + 1)
+      show(made.id)
+    }
   }
 
   func show(_ workspace: String) {
@@ -133,7 +137,7 @@ extension PaneStore {
   private func tabName(_ tab: PaneOutline.Tab) -> String { tab.name.isEmpty ? automaticName(of: tab) : tab.name }
 
   private func automaticName(of tab: PaneOutline.Tab) -> String {
-    (tab.maximized ?? tab.panes.first).flatMap { models[$0] }.map(automaticName) ?? "New tab"
+    (tab.maximized ?? tab.panes.first).flatMap { models[$0] ?? leaving[$0]?.model }.map(automaticName) ?? "New tab"
   }
 
   func automaticName(of model: PaneModel) -> String {

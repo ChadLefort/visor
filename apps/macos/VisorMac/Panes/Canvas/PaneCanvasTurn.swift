@@ -11,6 +11,10 @@ struct PaneCanvasTurn {
 extension PaneCanvasView {
   var opening: Bool { turn?.rule.shown == false }
 
+  var tabOnScreen: String? { opening ? nil : workspace?.id }
+
+  func turnsAtOnce(to next: PaneWorkspace) -> Bool { !seen || bounds.isEmpty || next.panes.contains(where: shows) }
+
   func leaves(_ host: PaneContainerView) -> Bool { turn?.leaving.contains(host) == true }
 
   func takeShown(of workspace: PaneWorkspace) -> [PaneContainerView] {
@@ -63,13 +67,11 @@ extension PaneCanvasView {
   @objc private func turnTick(_ displayLink: CADisplayLink) {
     switch turn?.rule.step(at: displayLink.timestamp) {
     case .shows:
-      CATransaction.begin()
-      CATransaction.setDisableActions(true)
-
+      // oxlint-disable-next-line visor/comments -- an explicit CATransaction goes out before SwiftUI has drawn, and the tab bar has to change in the same frame
       if let workspace { place(workspace) }
 
       fadeLeaving()
-      CATransaction.commit()
+      store.followBar()
     case .ends: finish()
     case .waits, nil: break
     }

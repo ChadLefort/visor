@@ -14,8 +14,9 @@ final class PaneStore {
   static let shared = PaneStore(app: .shared)
 
   let app: AppModel
-  var workspaces: [PaneWorkspace] { didSet { reshape() } }
-  var shownID: String { didSet { reshape() } }
+  var workspaces: [PaneWorkspace] { didSet { changed() } }
+  var shownID: String { didSet { changed() } }
+  private(set) var bar: PaneBar
   // oxlint-disable-next-line visor/comments -- Observation invalidates every reader of a property on any write to it
   /// The parts of the shown tab that the window's frame, sidebar and menus follow, kept apart from its shares so a
   /// divider drag redraws only the panes.
@@ -31,6 +32,7 @@ final class PaneStore {
   var renamingTab: String?
   var vimJumped: PaneID?
   @ObservationIgnored var isResizingDivider = false
+  @ObservationIgnored private var opensTab = false
   @ObservationIgnored var bounds = CGRect.zero { didSet { reshape() } }
   var area = CGRect.zero
   @ObservationIgnored weak var canvas: PaneCanvasView?
@@ -44,6 +46,7 @@ final class PaneStore {
     self.app = app
     workspaces = [workspace]
     shownID = workspace.id
+    bar = PaneBar(workspaces: [workspace], shownID: workspace.id)
     outline = PaneOutline([workspace], showing: workspace.id, in: .zero)
     models = [first.id: first]
     active = first
@@ -85,6 +88,41 @@ final class PaneStore {
         found[side] = frames.neighbor(of: workspace.focused, side, recent: workspace.focusOrder)
       }
     }
+  }
+
+  struct PaneBar: Equatable {
+    let workspaces: [PaneWorkspace]
+    let shownID: String
+
+    var shown: PaneWorkspace { workspaces.first { $0.id == shownID } ?? workspaces[0] }
+
+    func number(of tab: String) -> Int { (workspaces.firstIndex { $0.id == tab } ?? 0) + 1 }
+  }
+
+  private func changed() {
+    reshape()
+    followBar()
+  }
+
+  func openTab(_ open: () -> Void) {
+    opensTab = true
+    open()
+    opensTab = false
+    followBar()
+  }
+
+  func followBar() {
+    guard !opensTab else { return }
+
+    if let canvas, canvas.window != nil {
+      guard workspaces.contains(where: { $0.id == shownID }) else { return }
+
+      guard canvas.tabOnScreen == shownID || canvas.turnsAtOnce(to: shown) else { return }
+    }
+
+    let next = PaneBar(workspaces: workspaces, shownID: shownID)
+
+    if next != bar { bar = next }
   }
 
   private func reshape() {
@@ -131,16 +169,16 @@ final class PaneStore {
   }
 
   var count: String {
-    let panes = shown.panes.count
+    let panes = bar.shown.panes.count
 
     return panes == 1 ? "1 pane" : "\(panes) panes"
   }
 
   var countLine: String {
-    let panes = shown.panes
+    let panes = bar.shown.panes
     let base: String
 
-    if let maximized = shown.maximized, let at = panes.firstIndex(of: maximized) {
+    if let maximized = bar.shown.maximized, let at = panes.firstIndex(of: maximized) {
       base = "\(at + 1) of \(panes.count), maximized"
     } else {
       base = count
