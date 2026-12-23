@@ -200,26 +200,17 @@ public enum LoopbackAuthHTTP {
   }
 
   private static func mascotSVG(eyeColor: String) -> String {
-    let dimEye =
-      RGB(hex: eyeColor)?.mixed(toward: RGB(red: 0, green: 0, blue: 0), by: 0.5).hex ?? eyeColor
     var rects: [String] = []
 
     for layer in MascotLayer.all {
-      let fill: String? =
-        switch layer.tone {
-        case "glow": eyeColor
-        case "glowdim": dimEye
-        default: layer.color.flatMap(RGB.init(hex:))?.hex
-        }
-
-      guard let fill else { continue }
+      let fill = layer.color ?? eyeColor
 
       for run in layer.runs where run.count == 3 {
         rects.append("<rect x=\"\(run[0])\" y=\"\(run[1])\" width=\"\(run[2])\" height=\"1\" fill=\"\(fill)\"/>")
       }
     }
 
-    return "<svg viewBox=\"0 0 64 64\" width=\"64\" height=\"64\" shape-rendering=\"crispEdges\" aria-hidden=\"true\">"
+    return "<svg viewBox=\"0 0 64 64\" width=\"64\" height=\"64\" aria-hidden=\"true\">"
       + rects.joined() + "</svg>"
   }
 

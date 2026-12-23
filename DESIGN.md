@@ -16,7 +16,7 @@ The default palette comes from Chad's One Dark Neovim theme. Users can switch to
 
 Themes define the base palette below plus cyan, green, orange and purple. Hover, tint, Git and diff colors derive from those tokens. Feature CSS must use tokens or `color-mix()` of tokens, never hardcoded colors.
 
-The mascot (`packages/ui/src/marks/MascotMark.tsx`) identifies the app and the agent. It is a pixel steel sphere with a glowing accent eye and a soft halo, the only glow Visor draws. Its halo scales with the mark size, fades on light themes and disappears with reduced transparency.
+The mascot (`packages/ui/src/marks/MascotMark.tsx`) identifies the app and the agent. It is a white sphere drawn in dithered dots, with a glowing accent eye and a soft halo, the only glow Visor draws. Its halo scales with the mark size, fades on light themes and disappears with reduced transparency.
 
 Brand assets live in [`packages/brand`](packages/brand/README.md), and `bun run brand:build` generates icons, banners and logos from those templates. Only the mascot's pupil animates, moving one mark pixel at a time. The owner is identified by profile photo or initials (`apps/app/src/web/profile/Avatar.tsx`). Only `apps/app/src/web/runs/statusline/RunStatusline.tsx` uses terminal styling.
 

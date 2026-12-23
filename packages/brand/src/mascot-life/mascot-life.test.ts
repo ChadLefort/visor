@@ -2,7 +2,8 @@ import { expect, it } from 'bun:test';
 
 import { MASCOT_REACH } from '../intro';
 import { MASCOT_PARTS, runs } from '../mascot';
-import { blinkFrames, LENS_ROWS, LENS_TOP, scanSteps, WIDE_PUPIL } from './mascot-life';
+import { WIDE_IRIS } from '../mascot-mark';
+import { blinkFrames, LENS_ROWS, LENS_TOP, scanSteps } from './mascot-life';
 
 it('closes the lid over the whole lens and opens it again', () => {
   const lids = blinkFrames().map(({ lid }) => lid);
@@ -27,14 +28,11 @@ it('scans from one side to the other a pixel at a time, as far as the eye reache
   xs.forEach((x, step) => expect(Math.abs(x - (xs.at(step - 1) ?? 0))).toBe(1));
 });
 
-it('widens the pupil around its bright middle without covering the glint', () => {
+it('widens the iris outward, leaving its middle and the glint alone', () => {
   const glint = new Set(MASCOT_PARTS.glint.flatMap(({ d }) => runs(d)).map(String));
-  const wide = runs(WIDE_PUPIL);
+  const wide = runs(WIDE_IRIS);
 
-  const bright = MASCOT_PARTS.pupil
-    .filter(({ tone }) => tone === 'glow')
-    .flatMap(({ d }) => runs(d));
-
-  expect(wide.length).toBeGreaterThan(bright.length);
+  expect(wide.length).toBeGreaterThan(0);
   expect(wide.some((cell) => glint.has(String(cell)))).toBe(false);
+  expect(wide.some(([x, y]) => Math.hypot(x - 32, y - 32) < 6)).toBe(false);
 });

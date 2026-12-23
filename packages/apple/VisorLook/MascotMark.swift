@@ -30,24 +30,23 @@ struct MascotMark: View {
         context.fill(path, with: .color(color))
       }
 
-      for layer in MascotLayer.body { fill(layer.cells, layer.steel) }
+      for layer in MascotLayer.body { fill(layer.cells, layer.ink ?? glow) }
 
       fill(MascotLayer.lens, MascotLayer.void)
 
-      for layer in MascotLayer.pupil where lit {
-        let moved = layer.cells.map { MascotLayer.Cell(x: $0.x + dx, y: $0.y + dy) }
-          .filter { MascotLayer.lensSet.contains($0) }
+      if lit {
+        let moved = MascotLayer.pupil.map { MascotLayer.Cell(x: $0.x + dx, y: $0.y + dy) }
 
-        fill(moved, layer.glows ? glow : glow.glowDim)
+        fill(moved.filter { MascotLayer.lensSet.contains($0) }, glow)
       }
 
-      for layer in MascotLayer.glint { fill(layer.cells, layer.steel) }
+      fill(MascotLayer.glint, MascotLayer.shell)
 
       if lid > 0 {
         let edge = MascotLayer.lensTop + lid - 1
 
-        fill(MascotLayer.lens.filter { $0.y < edge }, MascotLayer.rim)
-        fill(MascotLayer.lens.filter { $0.y == edge }, MascotLayer.rim.mix(with: .black, by: 0.4))
+        fill(MascotLayer.lens.filter { $0.y < edge }, MascotLayer.shell)
+        fill(MascotLayer.lens.filter { $0.y == edge }, MascotLayer.hollow)
       }
     }
     .aspectRatio(1, contentMode: .fit)
@@ -132,10 +131,6 @@ private struct MascotGlow: ViewModifier {
   }
 }
 
-extension Color {
-  var glowDim: Color { mix(with: .black, by: 0.5) }
-}
-
 extension MascotLayer {
   struct Cell: Hashable {
     let x: Int
@@ -146,23 +141,21 @@ extension MascotLayer {
     runs.filter { $0.count == 3 }.flatMap { run in (0..<run[2]).map { Cell(x: run[0] + $0, y: run[1]) } }
   }
 
-  private var steel: Color { Color(hexString: color ?? "") ?? .gray }
+  private static func layer(_ tone: String) -> MascotLayer? { all.first { $0.tone == tone } }
+  private static func ink(_ tone: String) -> Color { layer(tone)?.color.flatMap(Color.init(hexString:)) ?? .gray }
 
-  private static let lensTones: Set<String> = ["void", "glowdim", "glow"]
-
-  static let body = all.filter { !lensTones.contains($0.tone) && $0.tone != "spec" }.map {
-    (cells: $0.cells, steel: $0.steel)
+  static let body = ["hollow", "shell", "rim"].compactMap(layer).map {
+    (cells: $0.cells, ink: $0.color.flatMap(Color.init(hexString:)))
   }
-  static let pupil = all.filter { $0.tone == "glow" || $0.tone == "glowdim" }.map {
-    (cells: $0.cells, glows: $0.tone == "glow")
-  }
-  static let glint = all.filter { $0.tone == "spec" }.map { (cells: $0.cells, steel: $0.steel) }
-  static let lens = all.filter { lensTones.contains($0.tone) }.flatMap(\.cells)
+  static let pupil = layer("glow")?.cells ?? []
+  static let glint = layer("glint")?.cells ?? []
+  static let lens = layer("void")?.cells ?? []
   static let lensSet = Set(lens)
   static let lensTop = lens.map(\.y).min() ?? 0
   static let lensRows = (lens.map(\.y).max() ?? 0) - lensTop + 1
-  static let void = all.first { $0.tone == "void" }?.steel ?? .black
-  static let rim = all.first { $0.tone == "g3" }?.steel ?? .gray
+  static let hollow = ink("hollow")
+  static let shell = ink("shell")
+  static let void = ink("void")
 }
 
 #Preview {

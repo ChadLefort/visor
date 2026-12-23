@@ -6,8 +6,6 @@ import com.visor.frame.theme.Tokens
 object MascotArt {
   const val SIZE = MascotPixels.SIZE
   private const val CLEAR = -1
-  private val GLOW = MascotPixels.TONES.indexOf("glow")
-  private val GLOW_DIM = MascotPixels.TONES.indexOf("glowdim")
 
   private fun tones(layer: String) = IntArray(SIZE * SIZE) { if (layer[it] == '.') CLEAR else layer[it] - 'a' }
 
@@ -16,9 +14,7 @@ object MascotArt {
   private val pupil = tones(MascotPixels.PUPIL)
   private val glint = tones(MascotPixels.GLINT)
 
-  private val steel = IntArray(MascotPixels.TONES.size) { index ->
-    MascotPixels.STEEL[MascotPixels.TONES[index]]?.let(Tokens::parse) ?: 0
-  }
+  private val inks = MascotPixels.INKS.map { it?.let(Tokens::parse) }
 
   fun grid(dx: Int, dy: Int): IntArray {
     val out = body.copyOf()
@@ -37,16 +33,7 @@ object MascotArt {
   }
 
   fun colors(dx: Int, dy: Int, accent: Int): IntArray {
-    val dim = Tokens.scaled(accent, 0.5)
-    return grid(dx, dy).let { tones ->
-      IntArray(tones.size) { i ->
-        when (val tone = tones[i]) {
-          CLEAR -> 0
-          GLOW -> accent or (0xff shl 24)
-          GLOW_DIM -> dim
-          else -> steel[tone]
-        }
-      }
-    }
+    val solid = accent or (0xff shl 24)
+    return grid(dx, dy).let { tones -> IntArray(tones.size) { if (tones[it] == CLEAR) 0 else inks[tones[it]] ?: solid } }
   }
 }

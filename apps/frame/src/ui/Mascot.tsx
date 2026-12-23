@@ -1,10 +1,10 @@
 import { MASCOT_PARTS, MASCOT_VIEW_BOX, toneColor } from '@visor/brand/mascot';
-import type { MascotTone } from '@visor/brand/mascot';
+import type { MascotLayer, MascotTone } from '@visor/brand/mascot-mark';
 import { useId } from 'react';
 
-const fill = (tone: MascotTone) => toneColor(tone, 'var(--accent)', 'var(--accent-dim)');
+const fill = (tone: MascotTone) => toneColor(tone, 'var(--accent)');
 
-const paths = (layers: readonly { tone: MascotTone; d: string }[]) =>
+const paths = (layers: readonly MascotLayer[]) =>
   layers.map(({ tone, d }) => <path key={tone} d={d} style={{ fill: fill(tone) }} />);
 
 const BODY = paths(MASCOT_PARTS.body);
@@ -22,7 +22,6 @@ export const Mascot = ({ size, className }: { size: number; className?: string }
       viewBox={MASCOT_VIEW_BOX}
       width={size}
       height={size}
-      shapeRendering="crispEdges"
       aria-hidden="true"
       focusable="false"
     >

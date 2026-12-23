@@ -1,6 +1,5 @@
 import { LOADING_RING } from '@visor/brand/loading-ring';
-import { toneColor } from '@visor/brand/mascot';
-import { MASCOT_STEEL } from '@visor/brand/mascot-mark';
+import { MASCOT_INKS } from '@visor/brand/mascot-mark';
 import { cssVars } from '@visor/shared/appearance/css-vars';
 import type { ReactNode } from 'react';
 
@@ -16,7 +15,9 @@ type LoadingRingProps = {
 };
 
 const pupilFill = (progress: number | undefined) =>
-  toneColor(progress === undefined || progress >= 1 ? 'glow' : 'glowdim', 'currentColor');
+  progress === undefined || progress >= 1
+    ? 'currentColor'
+    : 'color-mix(in srgb, currentColor 50%, black)';
 
 type RingLayerProps = { size: number; className?: string; children: ReactNode };
 
@@ -75,8 +76,8 @@ export const LoadingRing = ({ size = 16, label, className, progress }: LoadingRi
             cx={middle}
             cy={middle}
             r={lens / 2 - rim / 2}
-            fill={MASCOT_STEEL.void}
-            stroke={MASCOT_STEEL.g3}
+            fill={MASCOT_INKS.void}
+            stroke={ring.rim}
             strokeWidth={rim}
           />
         )}

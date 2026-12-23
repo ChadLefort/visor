@@ -1,72 +1,65 @@
 import { expect, it } from 'bun:test';
 import { inflateSync } from 'node:zlib';
 
-import { channels } from '@visor/shared/appearance/themes';
+import { channels, ONE_DARK } from '@visor/shared/appearance/themes';
 
-import { appIconPng, mascotIconPng, mascotPng } from './image.node';
-import { LAUNCH_BACKGROUND } from './palette';
+import { appIconPng, iconPng, mascotIconPng } from './image.node';
 
-const PANEL = channels(LAUNCH_BACKGROUND);
+const [GROUND_RED = 0] = channels(ONE_DARK.bg);
+const [SHELL_RED = 0] = channels(ONE_DARK.text);
 
-// The sphere's gaps to the tile's edges: the tile is every pixel at least half opaque, the sphere
-// those of them clearly off the panel colour. mascotPng writes no row filters.
-const margins = (png: Uint8Array) => {
+const read = (png: Uint8Array) => {
   const bytes = Buffer.from(png);
   const width = bytes.readUInt32BE(16);
   const rows = inflateSync(bytes.subarray(bytes.indexOf('IDAT') + 4, bytes.indexOf('IEND') - 8));
-  const tile = { left: width, top: width, right: -1, bottom: -1 };
-  const mark = { ...tile };
 
-  const grow = (box: typeof tile, x: number, y: number) => {
-    box.left = Math.min(box.left, x);
-    box.top = Math.min(box.top, y);
-    box.right = Math.max(box.right, x);
-    box.bottom = Math.max(box.bottom, y);
+  const at = (x: number, y: number) => {
+    const start = y * (width * 4 + 1) + 1 + x * 4;
+
+    return [...rows.subarray(start, start + 4)];
   };
+
+  return { width, at };
+};
+
+const middleOfSphere = (png: Uint8Array) => {
+  const { width, at } = read(png);
+  const [across, down]: [number[], number[]] = [[], []];
 
   for (let y = 0; y < width; y++) {
     for (let x = 0; x < width; x++) {
-      const at = y * (width * 4 + 1) + 1 + x * 4;
+      const [red = 0, , , shown = 0] = at(x, y);
 
-      if ((rows[at + 3] ?? 0) < 128) continue;
-
-      grow(tile, x, y);
-
-      if (PANEL.some((value, channel) => Math.abs((rows[at + channel] ?? 0) - value) > 10)) {
-        grow(mark, x, y);
+      if (shown > 128 && red > (GROUND_RED + SHELL_RED) / 3) {
+        across.push(x);
+        down.push(y);
       }
     }
   }
 
-  return {
-    left: mark.left - tile.left,
-    right: tile.right - mark.right,
-    top: mark.top - tile.top,
-    bottom: tile.bottom - mark.bottom,
-  };
+  return [across, down].map(
+    (places) => (Math.min(...places) + Math.max(...places) + 1) / 2 / width,
+  );
 };
 
-it("centres the sphere in every icon's tile to within a pixel", () => {
-  const icons = [
-    mascotPng({ width: 180, height: 180, mark: 192 }),
-    mascotPng({ width: 192, height: 192, mark: 128 }),
-    mascotPng({ width: 512, height: 512, mark: 448 }),
-    ...[32, 64, 128, 256, 512, 1024].map(appIconPng),
-    ...[32, 48, 72, 96, 144, 192, 256, 512].map(mascotIconPng),
-  ];
-
-  for (const icon of icons) {
-    const { left, right, top, bottom } = margins(icon);
-
-    expect(Math.abs(left - right)).toBeLessThanOrEqual(1);
-    expect(Math.abs(top - bottom)).toBeLessThanOrEqual(1);
+it("puts the sphere in the middle of every icon's tile", () => {
+  for (const icon of [
+    iconPng(180),
+    ...[64, 128, 256].map(appIconPng),
+    ...[48, 96, 192].map(mascotIconPng),
+  ]) {
+    for (const middle of middleOfSphere(icon)) expect(Math.abs(middle - 0.5)).toBeLessThan(0.03);
   }
+});
 
-  // The iPhone's home screen icon, exactly.
-  expect(margins(mascotPng({ width: 180, height: 180, mark: 192 }))).toEqual({
-    left: 15,
-    right: 15,
-    top: 15,
-    bottom: 15,
-  });
+it('rounds the Dock icon inside its margin and fills a square icon to its corners', () => {
+  expect(read(appIconPng(128)).at(14, 14)[3]).toBe(0);
+  expect(read(iconPng(128)).at(0, 0)).toEqual([...channels(ONE_DARK.bg), 255]);
+});
+
+it("draws a theme's icon in its own colors", () => {
+  const { at } = read(iconPng(72, { colors: { accent: '#8839ef', background: '#eff1f5' } }));
+
+  expect(at(0, 0)).toEqual([...channels('#eff1f5'), 255]);
+  expect(at(36, 41)).toEqual([...channels('#8839ef'), 255]);
 });

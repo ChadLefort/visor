@@ -3,7 +3,7 @@ import { inflateSync } from 'node:zlib';
 
 import { appIconPng } from '@visor/brand/image.node';
 import { LAUNCH_BACKGROUND } from '@visor/brand/palette';
-import { ONE_DARK } from '@visor/shared/appearance/themes';
+import { channels, ONE_DARK } from '@visor/shared/appearance/themes';
 
 import { manifest } from './documents';
 import { offlineHtml } from './offline-page';
@@ -38,28 +38,6 @@ const pixels = (png: Buffer) => {
     `#${rows.subarray(y * (width * 4 + 1) + 1 + x * 4, y * (width * 4 + 1) + 4 + x * 4).toString('hex')}`;
 };
 
-const markShare = (png: Buffer) => {
-  const width = png.readUInt32BE(16);
-  const rows = inflateSync(png.subarray(png.indexOf('IDAT') + 4, png.indexOf('IEND') - 8));
-  const row = Math.floor(png.readUInt32BE(20) / 2) * (width * 4 + 1) + 1;
-
-  const columns = Array.from({ length: width }, (_, x) =>
-    rows.subarray(row + x * 4, row + x * 4 + 4),
-  );
-
-  const extent = (drawn: number[]) => (drawn.at(-1) ?? 0) - (drawn[0] ?? 0) + 1;
-
-  const tile = columns.flatMap((pixel, x) => ((pixel[3] ?? 0) > 0 ? [x] : []));
-
-  const mark = columns.flatMap((pixel, x) =>
-    (pixel[3] ?? 0) > 0 && `#${pixel.subarray(0, 3).toString('hex')}` !== LAUNCH_BACKGROUND
-      ? [x]
-      : [],
-  );
-
-  return extent(mark) / extent(tile);
-};
-
 const png = async (path: string) => Buffer.from(await response(path).arrayBuffer());
 
 const manifestTests = () => {
@@ -79,25 +57,24 @@ const manifestTests = () => {
     }
   });
 
-  it("keeps the mascot inside the maskable icons' central 80% circle, on the panel colour", async () => {
+  it("keeps the sphere inside the maskable icons' central 80% circle, with only loose dots outside", async () => {
+    const [shell] = channels(ONE_DARK.text);
+
     for (const size of [192, 512]) {
       const at = pixels(await png(`/pwa/icon-${size}.png`));
       const outside = [];
 
       for (let y = 0; y < size; y++) {
         for (let x = 0; x < size; x++) {
-          if (
-            Math.hypot(x + 0.5 - size / 2, y + 0.5 - size / 2) > size * 0.4 &&
-            at(x, y) !== LAUNCH_BACKGROUND
-          ) {
-            outside.push([x, y]);
-          }
+          const away = Math.hypot(x + 0.5 - size / 2, y + 0.5 - size / 2);
+          const [red = 0] = channels(at(x, y));
+
+          if (away > size * 0.4 && red > (shell ?? 0) / 2) outside.push([x, y]);
         }
       }
 
       expect(outside).toEqual([]);
-
-      expect(at(size / 2, size / 2 - 2)).toBe(ONE_DARK.accent);
+      expect(at(0, 0)).toBe(ONE_DARK.bg);
     }
   });
 };
@@ -145,30 +122,11 @@ const iconAndSplashTests = () => {
     }
   });
 
-  it("fills four fifths of the iPhone's home screen icon with the mascot's sphere, on a tile that shows", async () => {
-    const at = pixels(await png('/pwa/icon-180.png'));
-
-    expect(at(0, 0)).toBe(ONE_DARK.border);
-
-    const drawn = Array.from({ length: 180 }, (_, x) => x).filter(
-      (x) => at(x, 90) !== ONE_DARK.border,
-    );
-
-    expect(((drawn.at(-1) ?? 0) - (drawn[0] ?? 0) + 1) / 180).toBeCloseTo(0.83, 2);
-  });
-
-  it('gives notifications the app icon, its sphere filling the tile as in the Dock', async () => {
+  it('gives notifications the app icon', async () => {
     const result = response('/pwa/notification-icon.png');
-    const icon = Buffer.from(await result.arrayBuffer());
 
     expect(result.headers.get('content-type')).toBe('image/png');
-    expect(icon).toEqual(Buffer.from(appIconPng(512)));
-
-    const share = markShare(icon);
-
-    expect(share).toBeCloseTo(markShare(Buffer.from(appIconPng(1024))), 1);
-    expect(markShare(await png('/pwa/icon-192.png'))).toBeLessThan(0.6);
-    expect(share).toBeGreaterThan(0.75);
+    expect(Buffer.from(await result.arrayBuffer())).toEqual(Buffer.from(appIconPng(512)));
   });
 
   it('serves the favicon as the mascot on its tile', async () => {

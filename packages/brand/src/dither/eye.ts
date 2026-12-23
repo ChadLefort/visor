@@ -8,6 +8,10 @@ export interface Gaze {
   y: number;
 }
 
+export const LENS = 0.455;
+export const IRIS = 0.265;
+
+const PUPIL = 0.1;
 const SMALLEST_WITH_SPOKES = 30;
 
 const BLINK_EVERY = 4.7;
@@ -54,9 +58,9 @@ const lens = (u: number, v: number, gaze: Gaze, t: number, radius: number): EyeD
     return { light: 1, ink: 'shell' };
   }
 
-  if (q < 0.1) return { light: small ? 0 : 0.05, ink: 'accent', behind: 'shade' };
+  if (q < PUPIL) return { light: small ? 0 : 0.05, ink: 'accent', behind: 'shade' };
 
-  if (q < 0.265) {
+  if (q < IRIS) {
     if (small) return { light: 1, ink: 'accent' };
 
     const spokes = Math.sin(Math.atan2(y, x) * 22 + Math.sin(q * 40) * 1.4 + t * 0.5) * 0.13;
@@ -88,7 +92,7 @@ export const eyeAt = (
 
   if (r > 0.5) return shell(u, v, r);
 
-  if (r > 0.455) {
+  if (r > LENS) {
     return { light: clamp(0.35 - lit(u, v, r) * 0.9), ink: 'shell', behind: 'shade' };
   }
 

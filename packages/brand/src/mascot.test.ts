@@ -1,10 +1,10 @@
 import { expect, it } from 'bun:test';
 
 import { MASCOT_REACH, READ_REACH } from './intro';
-import { MASCOT_PARTS, mascotGrid, toneColor } from './mascot';
-import type { MascotTone } from './mascot';
+import { MASCOT_PARTS, mascotGrid } from './mascot';
+import type { MascotTone } from './mascot-mark';
 
-const LENS = new Set<MascotTone | undefined>(['void', 'glowdim', 'glow', 'spec']);
+const LENS = new Set<MascotTone | undefined>(['void', 'glow', 'glint']);
 
 it('keeps the pupil inside the lens and leaves the body where it is when it looks around', () => {
   const centred = mascotGrid();
@@ -27,26 +27,24 @@ it('keeps the pupil inside the lens and leaves the body where it is when it look
   }
 });
 
+const accentCells = (x = 0, y = 0) =>
+  mascotGrid(x, y).flatMap((row, rowIndex) =>
+    row.flatMap((tone, column) => (tone === 'glow' ? [`${column - x},${rowIndex - y}`] : [])),
+  );
+
 it('moves the pupil a whole pixel at a time under a glint that stays put', () => {
-  expect(mascotGrid()[31]?.[32]).toBe('glow');
-  expect(mascotGrid(-3, 0)[31]?.[29]).toBe('glow');
-  expect(mascotGrid(-3, 0)[31]?.[34]).not.toBe('glow');
+  const ahead = new Set(accentCells());
+
+  expect(mascotGrid()[32]?.[36]).toBe('glow');
+  expect(accentCells(-3, 0).filter((cell) => !ahead.has(cell)).length).toBeLessThanOrEqual(4);
   expect(MASCOT_PARTS.glint).toHaveLength(1);
   expect(
     mascotGrid(3, 3)
       .flat()
-      .filter((tone) => tone === 'spec'),
+      .filter((tone) => tone === 'glint'),
   ).toEqual(
     mascotGrid()
       .flat()
-      .filter((tone) => tone === 'spec'),
-  );
-});
-
-it('mixes glowdim halfway from the accent to black, as the app does in CSS', () => {
-  expect(toneColor('glow', '#4ec9b0')).toBe('#4ec9b0');
-  expect(toneColor('glowdim', '#4ec9b0')).toBe('#276458');
-  expect(toneColor('glowdim', 'var(--accent)')).toBe(
-    'color-mix(in srgb, var(--accent) 50%, black)',
+      .filter((tone) => tone === 'glint'),
   );
 });

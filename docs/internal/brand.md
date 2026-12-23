@@ -6,13 +6,14 @@ Brand assets under `packages/brand/` cover the mascot, its colors and wordmark, 
 
 | Path                                          | Contents                                                                                |
 | --------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `src/mascot-mark.ts`                          | 64x64 pixel grid, per-tone run paths, and steel colors                                  |
+| `src/mascot-mark.ts`                          | The Sentinel drawn 56 dots across, as one path per tone, and its fixed colors           |
 | `src/mascot.ts`                               | Sizes, accent glow, movable parts (body, lens, pupil, glint), and grid sampling         |
 | `src/intro.ts`                                | Launch intro and loader scan shared by the app and CLI                                  |
-| `src/palette.ts`                              | Brand colors (launch background, banner ink); theme tokens stay in `ui`                 |
-| `src/wordmark.ts`                             | Wordmark, terminal spelling, and tagline                                                |
+| `src/palette.ts`                              | The launch background; theme tokens stay in `ui`                                        |
+| `src/wordmark.ts`                             | Wordmark and its terminal spelling                                                      |
 | `src/svg.ts`                                  | SVG paths, bare mark, and favicon tile                                                  |
 | `src/dither/`                                 | The dithered Sentinel, its glow, and the dot patterns every dithered picture uses       |
+| `src/icon/`                                   | The dots of every app icon: the mark on a dark tile with a few loose dots around it     |
 | `src/image.node.ts`                           | PNG renderers for app, web, extension, Home Assistant icons, launch images, and iconset |
 | `src/templates/`                              | Banner, site share card, video thumbnails, design system cover, and DMG background      |
 | `media/tour-thumbnail.jpg`                    | Tour thumbnail used by README and site                                                  |
@@ -21,11 +22,11 @@ Brand assets under `packages/brand/` cover the mascot, its colors and wordmark, 
 | `packages/brand/tooling/build.ts`, `check.ts` | Entrypoints for `bun run brand:build` and `bun run brand:check`                         |
 | `renders.json`                                | Input and output hashes for each rendered raster                                        |
 
-`MascotMark` lives in `@visor/ui` because it uses theme tokens, and loader CSS animates its pupil. Its accent glow is `MASCOT_GLOW` in `src/mascot.ts`, which the app, the desktop launch page and, through the iOS contract, the iPhone app draw. The CLI draws the mascot in half blocks in `packages/cli-shared/src/theme/logo.ts`. Both read pixels from this package.
+`MascotMark` lives in `@visor/ui` because it uses theme tokens, and loader CSS animates its pupil. Its accent glow is `MASCOT_GLOW` in `src/mascot.ts`, which the app, the desktop launch page and, through the iOS contract, the iPhone app draw. The CLI draws the mascot in half blocks in `packages/cli-shared/src/theme/logo.ts`. Both read their dots from this package.
 
 ## Changing the mark
 
-`src/mascot-mark.ts` holds the pixel source. Edit the mark there and regenerate one path per tone in painting order, then run `bun run brand:build` and commit the outputs. The app, site, extension, and CLI read the pixels at runtime or build time.
+`eyeAt` in `src/dither/eye.ts` is the only drawing of the Sentinel. The big animated eye asks it for every dot, and `src/mascot-mark.ts` asks it for 56 across to make the small mark, so no path is stored. After changing it, run `bun run brand:build`, `bun run ios:contract` and `bun run ios:icons`, and commit the outputs. The app, site, extension and CLI draw the mark at runtime or build time.
 
 ## Adding an asset
 

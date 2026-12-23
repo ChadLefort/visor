@@ -1,4 +1,3 @@
-import { TOUCH_ICON_MARK } from '@visor/brand/image.node';
 import { LAUNCH_BACKGROUND } from '@visor/brand/palette';
 import {
   INSTANCE_QUERY,
@@ -13,8 +12,9 @@ import { PUSH_ROUTES } from '@visor/shared/notifications/push';
 import { offlineCsp, offlineHtml } from './offline-page';
 import { themeColorMeta } from './theme-color';
 
-/** Icon size to mark width. iOS only rounds the 180 home screen icon, so its sphere fills more; the maskable ones stay in the central circle. */
-export const ICON_MARKS = { 180: TOUCH_ICON_MARK, 192: 128, 512: 448 } as const;
+const MANIFEST_ICONS = [192, 512];
+
+export const ICON_SIZES = [180, ...MANIFEST_ICONS];
 
 export const manifest = {
   id: '/',
@@ -25,7 +25,7 @@ export const manifest = {
   display: 'standalone',
   background_color: LAUNCH_BACKGROUND,
   theme_color: themeColorMeta.content,
-  icons: [192, 512].map((size) => ({
+  icons: MANIFEST_ICONS.map((size) => ({
     src: pwaIconPath(size),
     sizes: `${size}x${size}`,
     type: 'image/png',

@@ -68,11 +68,11 @@ struct LoadingRing: View {
 
     return Circle()
       .fill(MascotLayer.void)
-      .strokeBorder(MascotLayer.rim, lineWidth: max(ring.minRim, diameter * ring.rimShare))
+      .strokeBorder(Color(hexString: ring.rim) ?? .gray, lineWidth: max(ring.minRim, diameter * ring.rimShare))
       .frame(width: lens, height: lens)
       .overlay {
         Circle()
-          .fill(lit ? tint : tint.glowDim)
+          .fill(lit ? tint : tint.mix(with: .black, by: 0.5))
           .frame(width: pupil, height: pupil)
           .offset(x: still || !moving ? 0 : (lens - pupil) * ring.pupilReach)
           .keyframeAnimator(initialValue: 0.0, repeating: turning && !still) { pupil, turn in

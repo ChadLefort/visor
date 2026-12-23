@@ -353,6 +353,7 @@ public struct MascotIntro: Decodable, Sendable {
 }
 
 public struct LoadingRingRules: Decodable, Sendable {
+  public let rim: String
   public let arc: Double
   public let lineShare: Double
   public let minLine: Double

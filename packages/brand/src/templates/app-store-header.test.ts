@@ -7,11 +7,11 @@ test('renders at Apple Universal Creative Asset dimensions (5244 x 2950 at 2x)',
 });
 
 test('centers the safe area on Apple coordinates (1402 x 962 at 1921, 660 in 2x output)', () => {
-  const safe = /\.safe \{([^}]*)\}/.exec(appStoreHeaderHtml())?.[1] ?? '';
+  const words = /\.words \{\s+(left[^}]*)\}/.exec(appStoreHeaderHtml())?.[1] ?? '';
 
-  const at2x = ['left', 'top', 'width', 'height'].map(
-    (property) => Number(new RegExp(`\\b${property}: ([\\d.]+)px;`).exec(safe)?.[1]) * 2,
+  const at2x = ['left', 'width', 'bottom'].map(
+    (property) => Number(new RegExp(`\\b${property}: ([\\d.]+)px;`).exec(words)?.[1]) * 2,
   );
 
-  expect(at2x).toEqual([1921, 660, 1402, 962]);
+  expect(at2x).toEqual([1921, 1402, 2950 - 660 - 962]);
 });

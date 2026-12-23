@@ -105,7 +105,6 @@ class Tokens private constructor(private val colors: Map<String, Int>, val dark:
         out["scrim"] = withAlpha(scaled(bg, if (luminance(bg) > 0.5) 0.1 else 0.4), 0.72)
       }
       opaque(colors, "accent")?.let { accent ->
-        out["accent-dim"] = scaled(accent, 0.5)
         out["accent-glow"] = withAlpha(accent, 0.28)
         out["accent-glow-near"] = withAlpha(accent, 0.2)
         out["night-accent"] = readableOnBlack(accent)

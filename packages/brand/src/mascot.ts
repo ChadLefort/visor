@@ -1,6 +1,7 @@
 import { channels } from '@visor/shared/appearance/themes';
 
-import { MASCOT_LAYERS, MASCOT_STEEL } from './mascot-mark';
+import { MASCOT_INKS, MASCOT_LAYERS, MASCOT_SIZE } from './mascot-mark';
+import type { MascotLayer, MascotTone } from './mascot-mark';
 
 /**
  * The startup mark's size in CSS pixels. The launch intro and the loader both draw it at this size,
@@ -9,37 +10,10 @@ import { MASCOT_LAYERS, MASCOT_STEEL } from './mascot-mark';
  */
 export const STARTUP_MARK_SIZE = 128;
 
-export const MASCOT_SIZE = 64;
-
 export const MASCOT_VIEW_BOX = `0 0 ${MASCOT_SIZE} ${MASCOT_SIZE}`;
 
-export type MascotTone = keyof typeof MASCOT_STEEL | 'glow' | 'glowdim';
-
-// The accent halfway to black, rounded down as the browser's colour-mix rounds it.
-const halfToBlack = (color: string) =>
-  color.startsWith('#')
-    ? `#${channels(color)
-        .map((value) =>
-          Math.floor(value / 2)
-            .toString(16)
-            .padStart(2, '0'),
-        )
-        .join('')}`
-    : `color-mix(in srgb, ${color} 50%, black)`;
-
-// oxlint-disable-next-line visor/comments -- the frame's Chrome 106 has no color-mix
-// The frame names its own glowdim, since its browser can't mix one.
-export const toneColor = (tone: MascotTone, glow: string, glowdim?: string) => {
-  if (tone === 'glow') {
-    return glow;
-  }
-
-  if (tone === 'glowdim') {
-    return glowdim ?? halfToBlack(glow);
-  }
-
-  return MASCOT_STEEL[tone];
-};
+export const toneColor = (tone: MascotTone, glow: string) =>
+  tone === 'glow' || tone === 'rim' ? glow : MASCOT_INKS[tone];
 
 export const MASCOT_GLOW = {
   wide: { reach: 0.086, dark: 18, light: 10 },
@@ -57,18 +31,16 @@ export const mascotGlow = (size: string, accent: string) =>
     )
     .join(' ');
 
-type Layer = { tone: MascotTone; d: string };
-
-const LENS: ReadonlySet<MascotTone> = new Set(['void', 'glowdim', 'glow']);
-const PUPIL: ReadonlySet<MascotTone> = new Set(['glowdim', 'glow']);
+const layersOf = (...tones: MascotTone[]) =>
+  MASCOT_LAYERS.filter(({ tone }) => tones.includes(tone));
 
 export const MASCOT_PARTS = {
-  body: MASCOT_LAYERS.filter(({ tone }) => !LENS.has(tone) && tone !== 'spec'),
-  lens: MASCOT_LAYERS.filter(({ tone }) => LENS.has(tone))
+  body: layersOf('hollow', 'shell', 'rim'),
+  lens: layersOf('void')
     .map(({ d }) => d)
     .join(''),
-  pupil: MASCOT_LAYERS.filter(({ tone }) => PUPIL.has(tone)),
-  glint: MASCOT_LAYERS.filter(({ tone }) => tone === 'spec'),
+  pupil: layersOf('glow'),
+  glint: layersOf('glint'),
 };
 
 const RUN = /M(\d+) (\d+)h(\d+)/g;
@@ -85,7 +57,7 @@ export const mascotGrid = (pupilX = 0, pupilY = 0) => {
 
   const lens = new Set(runs(MASCOT_PARTS.lens).map(([x, y]) => `${x},${y}`));
 
-  const paint = (layers: readonly Layer[], dx = 0, dy = 0) => {
+  const paint = (layers: readonly MascotLayer[], dx = 0, dy = 0) => {
     for (const { tone, d } of layers) {
       for (const [x, y] of runs(d)) {
         const row = grid[y + dy];
@@ -105,40 +77,26 @@ export const mascotGrid = (pupilX = 0, pupilY = 0) => {
   return grid;
 };
 
-export const mascotBounds = () => {
-  const drawn = mascotGrid().flatMap((row, y) =>
-    row.flatMap((tone, x) => (tone ? [[x, y] as const] : [])),
-  );
-
-  const xs = drawn.map(([x]) => x);
-  const ys = drawn.map(([, y]) => y);
-
-  return {
-    left: Math.min(...xs),
-    top: Math.min(...ys),
-    right: Math.max(...xs) + 1,
-    bottom: Math.max(...ys) + 1,
-  };
-};
-
-/**
- * The middle of the sphere's own outline in grid pixels, `[x, y]`. The sphere sits a pixel above the
- * grid's middle, so icons centre this rather than the grid.
- */
-export const mascotCentre = () => {
-  const { left, top, right, bottom } = mascotBounds();
-
-  return [(left + right) / 2, (top + bottom) / 2] as const;
-};
-
 export const MASCOT_TILE = { mark: 56, radius: 12 };
 
-export const markStart = (side: number, centre: number, mark: number) =>
-  side / 2 - (centre * mark) / MASCOT_SIZE;
+type Rgb = readonly number[];
 
-export const mascotSample = (
-  grid: (MascotTone | undefined)[][],
-  accent: string,
+export const inkColors = (grid: (MascotTone | undefined)[][], accent: string) => {
+  const colors = new Map<MascotTone, Rgb>();
+
+  const colorOf = (tone: MascotTone) => {
+    const color = colors.get(tone) ?? channels(toneColor(tone, accent));
+
+    colors.set(tone, color);
+
+    return color;
+  };
+
+  return grid.map((row) => row.map((tone) => tone && colorOf(tone)));
+};
+
+export const averageColor = (
+  dots: (Rgb | undefined)[][],
   [left, top, right, bottom]: readonly [number, number, number, number],
 ) => {
   const sum = [0, 0, 0];
@@ -146,27 +104,21 @@ export const mascotSample = (
 
   for (let y = Math.floor(top); y < Math.ceil(bottom); y++) {
     for (let x = Math.floor(left); x < Math.ceil(right); x++) {
-      const tone = grid[y]?.[x];
+      const dot = dots[y]?.[x];
 
-      if (!tone) {
-        continue;
-      }
+      if (!dot) continue;
 
       const share =
         (Math.min(right, x + 1) - Math.max(left, x)) * (Math.min(bottom, y + 1) - Math.max(top, y));
 
-      for (const [index, value] of channels(toneColor(tone, accent)).entries()) {
-        sum[index] = (sum[index] ?? 0) + value * share;
-      }
+      for (const [index, value] of dot.entries()) sum[index] = (sum[index] ?? 0) + value * share;
 
       covered += share;
     }
   }
 
-  const area = (right - left) * (bottom - top);
-
   return {
-    alpha: covered / area,
+    alpha: covered / ((right - left) * (bottom - top)),
     color: covered ? sum.map((value) => Math.round(value / covered)) : [0, 0, 0],
   };
 };

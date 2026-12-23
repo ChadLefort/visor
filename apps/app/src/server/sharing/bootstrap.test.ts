@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { X509Certificate } from 'node:crypto';
 
-import { touchIconPng } from '@visor/brand/image.node';
+import { iconPng } from '@visor/brand/image.node';
 
 import { createAuthority } from './authority';
 import { BOOTSTRAP_PORT, createBootstrap } from './bootstrap';
@@ -101,7 +101,7 @@ test('the setup page, profile and certificate need a live code, from one device'
   expect(plist).toContain('com.apple.webClip.managed');
   expect(plist).toContain(Buffer.from(material.authority.der).toString('base64'));
   expect(plist).toContain('<string>https://visor-lab.local:3141</string>');
-  expect(plist).toContain(`<data>${Buffer.from(touchIconPng()).toString('base64')}</data>`);
+  expect(plist).toContain(`<data>${Buffer.from(iconPng(180)).toString('base64')}</data>`);
 
   const der = new Uint8Array(await (await f.get(`/phone/ca.der?code=${code}`)).arrayBuffer());
 

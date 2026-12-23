@@ -2,25 +2,13 @@ import { deflateSync } from 'node:zlib';
 
 import { channels, ONE_DARK } from '@visor/shared/appearance/themes';
 
-import {
-  markStart,
-  MASCOT_SIZE,
-  MASCOT_TILE,
-  mascotCentre,
-  mascotGrid,
-  mascotSample,
-} from './mascot';
+import { ICON_DOTS, iconDots } from './icon/icon-dots';
+import type { IconColors } from './icon/icon-dots';
+import { averageColor, inkColors, MASCOT_TILE, mascotGrid } from './mascot';
+import { MASCOT_SIZE } from './mascot-mark';
 import { LAUNCH_BACKGROUND } from './palette';
 
 type Tile = { inset: number; radius: number };
-
-type PngOptions = {
-  width: number;
-  height: number;
-  mark?: number;
-  tile?: Tile;
-  background?: string;
-};
 
 export const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
@@ -69,95 +57,84 @@ const tileCoverage = (x: number, y: number, size: number, { inset, radius }: Til
   return inside / 16;
 };
 
-/**
- * The mascot as an RGBA PNG: the mark `mark` pixels wide with its sphere in the image's middle. At a
- * multiple of 64 on an even size that lands on whole pixels, so each mark pixel stays square and
- * sharp, the way the loader draws it.
- */
 export const mascotPng = ({
   width,
   height,
   mark = 0,
-  tile,
-  background: panelColor = LAUNCH_BACKGROUND,
-}: PngOptions) => {
-  const grid = mascotGrid();
-  const background = channels(panelColor);
-  const [centreX, centreY] = mascotCentre();
-  const left = markStart(width, centreX, mark);
-  const top = markStart(height, centreY, mark);
+  background = LAUNCH_BACKGROUND,
+}: {
+  width: number;
+  height: number;
+  mark?: number;
+  background?: string;
+}) => {
+  const ground = channels(background);
+  const dots = inkColors(mascotGrid(), ONE_DARK.accent);
+  const left = (width - mark) / 2;
+  const top = (height - mark) / 2;
   const scale = MASCOT_SIZE / mark;
   const stride = width * 4 + 1;
   const rows = Buffer.alloc(stride * height);
+  const panel = Buffer.alloc(stride);
 
-  const pixel = (x: number, y: number, behind: number) => {
-    const inMark = x + 1 > left && x < left + mark && y + 1 > top && y < top + mark;
+  for (let x = 0; x < width; x++) panel.set([...ground, 255], 1 + x * 4);
 
-    const { alpha, color } = inMark
-      ? mascotSample(grid, ONE_DARK.accent, [
-          (x - left) * scale,
-          (y - top) * scale,
-          (x + 1 - left) * scale,
-          (y + 1 - top) * scale,
-        ])
-      : { alpha: 0, color: [0, 0, 0] };
+  for (let y = 0; y < height; y++) panel.copy(rows, y * stride);
 
-    const opacity = alpha + behind * (1 - alpha);
-    const at = y * stride + 1 + x * 4;
+  for (let y = Math.max(0, Math.floor(top)); y < Math.min(height, top + mark); y++) {
+    for (let x = Math.max(0, Math.floor(left)); x < Math.min(width, left + mark); x++) {
+      const { alpha, color } = averageColor(dots, [
+        (x - left) * scale,
+        (y - top) * scale,
+        (x + 1 - left) * scale,
+        (y + 1 - top) * scale,
+      ]);
 
-    for (let channel = 0; channel < 3; channel++) {
-      rows[at + channel] = opacity
-        ? Math.round(
-            ((color[channel] ?? 0) * alpha + (background[channel] ?? 0) * behind * (1 - alpha)) /
-              opacity,
-          )
-        : 0;
-    }
-
-    rows[at + 3] = Math.round(opacity * 255);
-  };
-
-  if (tile) {
-    for (let y = 0; y < height; y++) {
-      for (let x = 0; x < width; x++) pixel(x, y, tileCoverage(x, y, width, tile));
-    }
-  } else {
-    const panel = Buffer.alloc(stride);
-
-    for (let x = 0; x < width; x++) panel.set([...background, 255], 1 + x * 4);
-
-    for (let y = 0; y < height; y++) panel.copy(rows, y * stride);
-
-    for (let y = Math.max(0, Math.floor(top)); y < Math.min(height, top + mark); y++) {
-      for (let x = Math.max(0, Math.floor(left)); x < Math.min(width, left + mark); x++) {
-        pixel(x, y, 1);
-      }
+      rows.set(
+        color.map((channel, at) => Math.round(channel * alpha + (ground[at] ?? 0) * (1 - alpha))),
+        y * stride + 1 + x * 4,
+      );
     }
   }
 
   return rgbaPng(width, height, rows);
 };
 
+const ONE_DARK_ICON: IconColors = { accent: ONE_DARK.accent, background: ONE_DARK.bg };
+
+export const iconPng = (
+  size: number,
+  {
+    tile = { inset: 0, radius: 0 },
+    colors = ONE_DARK_ICON,
+  }: { tile?: Tile; colors?: IconColors } = {},
+) => {
+  const dots = iconDots(colors);
+  const scale = ICON_DOTS / (size - 2 * tile.inset);
+  const stride = size * 4 + 1;
+  const rows = Buffer.alloc(stride * size);
+  const at = (pixel: number) => Math.min(ICON_DOTS, Math.max(0, (pixel - tile.inset) * scale));
+
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const shown = tileCoverage(x, y, size, tile);
+
+      if (!shown) continue;
+
+      const { color } = averageColor(dots, [at(x), at(y), at(x + 1), at(y + 1)]);
+
+      rows.set([...color, Math.round(shown * 255)], y * stride + 1 + x * 4);
+    }
+  }
+
+  return rgbaPng(size, size, rows);
+};
+
 export const appIconPng = (size: number) =>
-  mascotPng({
-    width: size,
-    height: size,
-    mark: Math.round((size * 896) / 1024),
-    tile: { inset: (size * 100) / 1024, radius: (size * 185) / 1024 },
-  });
-
-export const TOUCH_ICON_MARK = 192;
-
-export const touchIconPng = () =>
-  mascotPng({ width: 180, height: 180, mark: TOUCH_ICON_MARK, background: ONE_DARK.border });
+  iconPng(size, { tile: { inset: (size * 100) / 1024, radius: (size * 185) / 1024 } });
 
 export const mascotIconPng = (size: number) =>
-  mascotPng({
-    width: size,
-    height: size,
-    mark: Math.round((size * MASCOT_TILE.mark) / MASCOT_SIZE),
-    tile: { inset: 0, radius: (size * MASCOT_TILE.radius) / MASCOT_SIZE },
-  });
+  iconPng(size, { tile: { inset: 0, radius: (size * MASCOT_TILE.radius) / MASCOT_SIZE } });
 
 export const macIconset = () =>
   [16, 32, 128, 256, 512].flatMap((size) =>

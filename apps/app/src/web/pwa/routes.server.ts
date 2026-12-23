@@ -1,11 +1,11 @@
-import { appIconPng, mascotPng, touchIconPng } from '@visor/brand/image.node';
+import { appIconPng, iconPng, mascotPng } from '@visor/brand/image.node';
 import { mascotIconSvg } from '@visor/brand/svg';
 import { APP_ICON, NOTIFICATION_ICON, pwaIconPath } from '@visor/shared/navigation/web-shell';
 
 import { securityHeaders } from '~/lib/http/response.server';
 import { requestOrigin } from '~/server/auth/request-policy';
 
-import { ICON_MARKS, manifest, serviceWorker } from './documents';
+import { ICON_SIZES, manifest, serviceWorker } from './documents';
 import { offlineCsp, offlineHtml } from './offline-page';
 import { splashImages, splashPath } from './splash';
 
@@ -16,16 +16,9 @@ const assets = new Map<string, Asset>([
   ['/sw.js', { body: serviceWorker, type: 'text/javascript; charset=utf-8' }],
   ['/offline.html', { body: offlineHtml, type: 'text/html; charset=utf-8' }],
   ['/pwa/favicon.svg', { body: mascotIconSvg(), type: 'image/svg+xml' }],
-  // Full-bleed panel squares: iOS rounds the corners, and the mark stays in the maskable safe zone.
-  ...Object.entries(ICON_MARKS).map(([size, mark]): [string, Asset] => [
-    pwaIconPath(Number(size)),
-    {
-      body:
-        size === '180'
-          ? touchIconPng()
-          : mascotPng({ width: Number(size), height: Number(size), mark }),
-      type: 'image/png',
-    },
+  ...ICON_SIZES.map((size): [string, Asset] => [
+    pwaIconPath(size),
+    { body: iconPng(size), type: 'image/png' },
   ]),
 ]);
 
@@ -50,8 +43,6 @@ const splashAsset = (path: string): Asset | undefined => {
   return asset;
 };
 
-// Notifications show the app icon's own art, drawn on the first ask, where the maskable icons keep
-// the sphere small for launchers that crop them.
 const notificationIcon = (path: string): Asset | undefined => {
   if (path !== NOTIFICATION_ICON) return;
 

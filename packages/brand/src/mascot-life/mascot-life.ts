@@ -1,6 +1,6 @@
 import { MASCOT_REACH } from '../intro';
 import { MASCOT_PARTS, runs } from '../mascot';
-import { MASCOT_STEEL } from '../mascot-mark';
+import { MASCOT_INKS } from '../mascot-mark';
 
 export type Span = readonly [low: number, high: number];
 
@@ -48,7 +48,7 @@ export const scanSteps = () => {
   return [...leftward.slice(middle), ...hold(walk(-MASCOT_REACH, 1)), ...leftward.slice(0, middle)];
 };
 
-export const BLINK = { rowsPerStep: 2, closeStepMs: 12, shutMs: 50, openStepMs: 14 };
+export const BLINK = { rowsPerStep: 3, closeStepMs: 12, shutMs: 50, openStepMs: 14 };
 
 export const VOICE_SWELL = 0.04;
 
@@ -83,16 +83,7 @@ export const LENS_ROWS = Math.max(...lensRows) - LENS_TOP + 1;
 
 export const lidAt = (lid: number) => `translateY(${lid - LENS_ROWS}px)`;
 
-export const LID = {
-  rim: MASCOT_STEEL.g3,
-  edge: `#${[1, 3, 5]
-    .map((at) =>
-      Math.round(Number.parseInt(MASCOT_STEEL.g3.slice(at, at + 2), 16) * 0.6)
-        .toString(16)
-        .padStart(2, '0'),
-    )
-    .join('')}`,
-};
+export const LID = { rim: MASCOT_INKS.shell, edge: MASCOT_INKS.hollow };
 
 export const blinkFrames = () => {
   const { rowsPerStep, closeStepMs, shutMs, openStepMs } = BLINK;
@@ -112,29 +103,5 @@ export const blinkFrames = () => {
 
   return [...closing, { lid: LENS_ROWS, ms: shutMs }, ...opening, { lid: 0, ms: 0 }];
 };
-
-const key = (x: number, y: number) => `${x},${y}`;
-
-export const WIDE_PUPIL = (() => {
-  const glint = new Set(MASCOT_PARTS.glint.flatMap(({ d }) => runs(d)).map(([x, y]) => key(x, y)));
-
-  const bright = MASCOT_PARTS.pupil
-    .filter(({ tone }) => tone === 'glow')
-    .flatMap(({ d }) => runs(d));
-
-  const cells = new Map(
-    bright
-      .flatMap(([x, y]) => [
-        [x - 1, y],
-        [x + 1, y],
-        [x, y - 1],
-        [x, y + 1],
-      ])
-      .filter(([x = 0, y = 0]) => !glint.has(key(x, y)))
-      .map(([x = 0, y = 0]) => [key(x, y), [x, y]] as const),
-  );
-
-  return [...cells.values()].map(([x, y]) => `M${x} ${y}h1v1h-1z`).join('');
-})();
 
 export const between = ([low, high]: Span) => low + Math.floor(Math.random() * (high - low + 1));

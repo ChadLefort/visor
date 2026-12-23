@@ -68,8 +68,6 @@ const ROOT_FILES: Record<string, readonly string[]> = {
     'browser-setup.fixture.ts',
     'content.config.ts',
     'links.ts',
-    'mascot-look.test.ts',
-    'mascot-look.ts',
     'site.browser.ts',
     'site.css',
   ],

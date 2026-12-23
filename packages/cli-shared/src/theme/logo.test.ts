@@ -2,7 +2,7 @@ import { expect, it } from 'bun:test';
 
 import type { TerminalCapabilities } from '@opentui/core';
 import { MASCOT_REACH, SCAN_MS } from '@visor/brand/intro';
-import { MASCOT_SIZE } from '@visor/brand/mascot';
+import { MASCOT_SIZE } from '@visor/brand/mascot-mark';
 import { currentColors } from '@visor/cli-shared/theme/colors';
 import {
   cellAspectRatio,
@@ -112,22 +112,6 @@ it('renders crisp 4x mascot RGBA with transparent corners, soft halo and shiftin
     ];
   };
 
-  const accentCols = (bitmap: ReturnType<ReturnType<typeof mascotImage>['raw']>) => {
-    const cols = new Set<number>();
-
-    for (let y = 0; y < bitmap.height; y++) {
-      for (let x = 0; x < bitmap.width; x++) {
-        const px = pixelAt(bitmap, x, y);
-
-        if (px[3] === 255 && px[0] === accent[0] && px[1] === accent[1] && px[2] === accent[2]) {
-          cols.add(x);
-        }
-      }
-    }
-
-    return cols;
-  };
-
   const centre = mascotImage(primary, 0, true).raw('rgba8');
   const left = mascotImage(primary, -2, true).raw('rgba8');
 
@@ -135,14 +119,15 @@ it('renders crisp 4x mascot RGBA with transparent corners, soft halo and shiftin
   expect(centre.height).toBe(MASCOT_SIZE * 4);
   expect(centre.data[3]).toBe(0);
 
-  const darkHalo = pixelAt(centre, 32 * 4, 4 * 4);
-  const centreLeftEdge = Math.min(...accentCols(centre));
-  const shiftedLeftEdge = Math.min(...accentCols(left));
+  const darkHalo = pixelAt(centre, 32 * 4, 2 * 4);
 
-  expect(shiftedLeftEdge).toBe(centreLeftEdge - 8);
+  const middleRow = (bitmap: typeof centre) =>
+    Array.from({ length: 24 * 4 }, (_, x) => pixelAt(bitmap, x + 20 * 4, 32 * 4).join());
+
+  expect(middleRow(left).slice(12, 60)).toEqual(middleRow(centre).slice(20, 68));
 
   const light = mascotImage(primary, 0, false).raw('rgba8');
-  const lightHalo = pixelAt(light, 32 * 4, 4 * 4);
+  const lightHalo = pixelAt(light, 32 * 4, 2 * 4);
 
   expect(darkHalo.slice(0, 3)).toEqual(accent);
   expect(darkHalo[3]).toBeGreaterThan(lightHalo[3] ?? 0);

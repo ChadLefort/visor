@@ -1,4 +1,5 @@
 export const LOADING_RING = {
+  rim: '#6e757c',
   arc: 0.25,
   lineShare: 1 / 9,
   minLine: 1.5,

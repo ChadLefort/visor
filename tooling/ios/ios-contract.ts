@@ -17,7 +17,7 @@ import {
 } from '@visor/brand/intro';
 import { LOADING_RING, PULL_REFRESH } from '@visor/brand/loading-ring';
 import { MASCOT_GLOW } from '@visor/brand/mascot';
-import { MASCOT_LAYERS, MASCOT_STEEL } from '@visor/brand/mascot-mark';
+import { MASCOT_INKS, MASCOT_LAYERS } from '@visor/brand/mascot-mark';
 import { FRAME_WHITES } from '@visor/frame-shared/devices/lights';
 import { FRAME_ICON_NAMES } from '@visor/frame-shared/icons/icon-names';
 import { FRAME_ICONS } from '@visor/frame-shared/icons/icons';
@@ -587,7 +587,7 @@ export const IOS_GLYPH_LICENSE = 'packages/apple/VisorUI/Fonts/NerdFonts-LICENSE
 const mascot = () =>
   MASCOT_LAYERS.map(({ tone, d }) => ({
     tone,
-    color: tone === 'glow' || tone === 'glowdim' ? undefined : MASCOT_STEEL[tone],
+    color: tone === 'glow' || tone === 'rim' ? undefined : MASCOT_INKS[tone],
     runs: [...d.matchAll(/M(\d+) (\d+)h(\d+)v1h-\d+z/g)].map((run) => run.slice(1).map(Number)),
   }));
 

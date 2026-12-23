@@ -17,7 +17,7 @@ const paths = (
 ) => layers.map(({ tone, d }) => `<path fill="${toneColor(tone, accent)}" d="${d}"/>`).join('');
 
 const mark = (accent: string) =>
-  `<svg class="mark" viewBox="${MASCOT_VIEW_BOX}" width="${STARTUP_MARK_SIZE}" height="${STARTUP_MARK_SIZE}" shape-rendering="crispEdges" aria-hidden="true"><defs><clipPath id="lens"><path d="${MASCOT_PARTS.lens}"/></clipPath></defs>${paths(MASCOT_PARTS.body, accent)}<path fill="${toneColor('void', accent)}" d="${MASCOT_PARTS.lens}"/><g clip-path="url(#lens)"><g class="pupil">${paths(MASCOT_PARTS.pupil, accent)}</g></g>${paths(MASCOT_PARTS.glint, accent)}</svg>`;
+  `<svg class="mark" viewBox="${MASCOT_VIEW_BOX}" width="${STARTUP_MARK_SIZE}" height="${STARTUP_MARK_SIZE}" aria-hidden="true"><defs><clipPath id="lens"><path d="${MASCOT_PARTS.lens}"/></clipPath></defs>${paths(MASCOT_PARTS.body, accent)}<path fill="${toneColor('void', accent)}" d="${MASCOT_PARTS.lens}"/><g clip-path="url(#lens)"><g class="pupil">${paths(MASCOT_PARTS.pupil, accent)}</g></g>${paths(MASCOT_PARTS.glint, accent)}</svg>`;
 
 const scanKeyframes = `@keyframes launch-scan{${SCAN.map(
   (across, step) => `${((step / SCAN.length) * 100).toFixed(3)}%{translate:${across}px}`,

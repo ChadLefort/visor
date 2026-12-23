@@ -2,8 +2,7 @@
 import { expect, it } from 'bun:test';
 
 import { LOADING_RING } from '@visor/brand/loading-ring';
-import { toneColor } from '@visor/brand/mascot';
-import { MASCOT_STEEL } from '@visor/brand/mascot-mark';
+import { MASCOT_INKS } from '@visor/brand/mascot-mark';
 import { renderComponent } from '@visor/testing/render.fixture';
 
 import { LoadingRing } from './LoadingRing';
@@ -35,7 +34,11 @@ it('lights the pupil only once the pull is full', () => {
     (pupil) => pupil.style.fill,
   );
 
-  expect(pupils).toEqual([toneColor('glowdim', 'currentColor'), 'currentColor', 'currentColor']);
+  expect(pupils).toEqual([
+    'color-mix(in srgb, currentColor 50%, black)',
+    'currentColor',
+    'currentColor',
+  ]);
 });
 
 it("holds the mascot's lens only from the size with room for it", () => {
@@ -47,7 +50,7 @@ it("holds the mascot's lens only from the size with room for it", () => {
   );
 
   const lenses = [...container.querySelectorAll('.loading-ring')].map(
-    (ring) => ring.querySelectorAll(`circle[fill="${MASCOT_STEEL.void}"]`).length,
+    (ring) => ring.querySelectorAll(`circle[fill="${MASCOT_INKS.void}"]`).length,
   );
 
   expect(lenses).toEqual([0, 1]);

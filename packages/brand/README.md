@@ -1,6 +1,6 @@
 # @visor/brand
 
-The mascot pixel art, brand colors, the wordmark, and the icons, banners, and logos generated from them.
+The dithered mascot, the wordmark, and the icons, banners, and logos generated from them.
 
 ## Run, build and test
 

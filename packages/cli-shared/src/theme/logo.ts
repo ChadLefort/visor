@@ -1,17 +1,9 @@
 import { NativeImage, resolveImageRenderProtocol } from '@opentui/core';
 import type { TerminalCapabilities } from '@opentui/core';
 import { MASCOT_REACH, SCAN, SCAN_MS } from '@visor/brand/intro';
-import {
-  MASCOT_GLOW,
-  MASCOT_SIZE,
-  mascotBounds,
-  mascotCentre,
-  mascotGrid,
-  mascotSample,
-  toneColor,
-} from '@visor/brand/mascot';
-import type { MascotTone } from '@visor/brand/mascot';
-import { MASCOT_STEEL } from '@visor/brand/mascot-mark';
+import { averageColor, inkColors, MASCOT_GLOW, mascotGrid } from '@visor/brand/mascot';
+import { MASCOT_INKS, MASCOT_SIZE, MASCOT_SPHERE } from '@visor/brand/mascot-mark';
+import type { MascotTone } from '@visor/brand/mascot-mark';
 import { channels } from '@visor/shared/appearance/themes';
 
 export type Pixel = readonly number[] | null;
@@ -28,40 +20,47 @@ const accentPixel = (accent: string) => {
   return pixel;
 };
 
-const GLINT = channels(MASCOT_STEEL.spec);
+const GLINT = channels(MASCOT_INKS.glint);
 
-const bounds = mascotBounds();
-const [CENTRE_X, CENTRE_Y] = mascotCentre();
+const SPHERE_START = (MASCOT_SIZE - MASCOT_SPHERE) / 2;
+const SPHERE_RADIUS = MASCOT_SPHERE / 2;
 
-const SPHERE = {
-  left: bounds.left,
-  top: bounds.top,
-  size: Math.max(bounds.right - bounds.left, bounds.bottom - bounds.top),
+type Box = readonly [left: number, top: number, right: number, bottom: number];
+
+const shareOf = (
+  grid: (MascotTone | undefined)[][],
+  [left, top, right, bottom]: Box,
+  tone: MascotTone,
+) => {
+  const inside = grid
+    .slice(Math.round(top), Math.round(bottom))
+    .flatMap((row) => row.slice(Math.round(left), Math.round(right)));
+
+  return inside.filter((each) => each === tone).length / inside.length;
 };
 
-const SPHERE_RADIUS = SPHERE.size / 2;
-
-const hasTone = (
-  grid: (MascotTone | undefined)[][],
-  [left, top, right, bottom]: number[],
-  tone: MascotTone,
-) => grid.slice(top, bottom).some((row) => row.slice(left, right).includes(tone));
-
 const shrink = (size: number, eyeX: number, eyeY: number, accent: string): Pixel[][] => {
-  const step = SPHERE.size / size;
+  const step = MASCOT_SPHERE / size;
   const grid = mascotGrid(Math.round(eyeX * step), Math.round(eyeY * step));
 
-  return Array.from({ length: size }, (_, y) =>
-    Array.from({ length: size }, (_, x) => {
-      const [left, top] = [SPHERE.left + x * step, SPHERE.top + y * step];
-      const box = [left, top, left + step, top + step] as const;
-      const rounded = box.map(Math.round);
+  const boxes = Array.from({ length: size }, (_, y) =>
+    Array.from({ length: size }, (__, x): Box => {
+      const [left, top] = [SPHERE_START + x * step, SPHERE_START + y * step];
 
-      if (hasTone(grid, rounded, 'glow')) return accentPixel(accent);
+      return [left, top, left + step, top + step];
+    }),
+  );
 
-      if (size >= 16 && hasTone(grid, rounded, 'spec')) return GLINT;
+  const colors = inkColors(grid, accent);
+  const lit = Math.max(...boxes.flat().map((box) => shareOf(grid, box, 'glow'))) / 2;
 
-      const { alpha, color } = mascotSample(grid, accent, box);
+  return boxes.map((row) =>
+    row.map((box) => {
+      if (shareOf(grid, box, 'glow') >= lit) return accentPixel(accent);
+
+      if (size >= 16 && shareOf(grid, box, 'glint') > 0) return GLINT;
+
+      const { alpha, color } = averageColor(colors, box);
 
       return alpha >= 0.5 ? color : null;
     }),
@@ -150,7 +149,7 @@ export const isDarkColor = (hex: string) =>
   channels(hex).reduce((total, value) => total + value, 0) < 384;
 
 const haloAlpha = (gx: number, gy: number, dark: boolean) => {
-  const beyond = Math.hypot(gx - CENTRE_X, gy - CENTRE_Y) - SPHERE_RADIUS;
+  const beyond = Math.hypot(gx - MASCOT_SIZE / 2, gy - MASCOT_SIZE / 2) - SPHERE_RADIUS;
 
   if (beyond < 0) return 0;
 
@@ -165,32 +164,21 @@ const haloAlpha = (gx: number, gy: number, dark: boolean) => {
 };
 
 const mascotRgba = (accent: string, eyeX = 0, dark = true) => {
-  const grid = mascotGrid(eyeX, 0);
+  const dots = inkColors(mascotGrid(eyeX, 0), accent);
   const [ar = 0, ag = 0, ab = 0] = accentPixel(accent);
-  const toneRgba = new Map<MascotTone, readonly number[]>();
   const data = new Uint8Array(IMAGE_SIDE * IMAGE_SIDE * 4);
 
   for (let py = 0; py < IMAGE_SIDE; py++) {
     const gy = Math.floor(py / IMAGE_SCALE);
-    const gridRow = grid[gy];
+    const dotRow = dots[gy];
 
     for (let px = 0; px < IMAGE_SIDE; px++) {
       const gx = Math.floor(px / IMAGE_SCALE);
-      const tone = gridRow?.[gx];
+      const dot = dotRow?.[gx];
       const offset = (py * IMAGE_SIDE + px) * 4;
 
-      if (tone) {
-        let rgb = toneRgba.get(tone);
-
-        if (!rgb) {
-          rgb = channels(toneColor(tone, accent));
-          toneRgba.set(tone, rgb);
-        }
-
-        data[offset] = rgb[0] ?? 0;
-        data[offset + 1] = rgb[1] ?? 0;
-        data[offset + 2] = rgb[2] ?? 0;
-        data[offset + 3] = 255;
+      if (dot) {
+        data.set([...dot, 255], offset);
       } else {
         const alpha = haloAlpha((px + 0.5) / IMAGE_SCALE, (py + 0.5) / IMAGE_SCALE, dark);
 

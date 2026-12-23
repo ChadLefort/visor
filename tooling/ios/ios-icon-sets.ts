@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { createFileTreeIconResolver, getBuiltInSpriteSheet } from '@pierre/trees';
-import { macIconset } from '@visor/brand/image.node';
+import { iconPng, macIconset } from '@visor/brand/image.node';
 import { mascotPaths } from '@visor/brand/svg';
 import { BUILT_IN_THEMES, contrast, readableColor } from '@visor/shared/appearance/themes';
 import { SEARCH_ENGINES } from '@visor/shared/browser/search-engine';
@@ -54,12 +54,8 @@ const TEMPLATE = { 'template-rendering-intent': 'template' };
 
 const iconName = (id: string) => (id === 'one-dark' ? 'AppIcon' : `AppIcon-${id}`);
 
-// iOS rounds the corners, so the tile is square.
-const iconSvg = (panel: string, accent: string) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="1024" height="1024"><defs><filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="0" stdDeviation="2.4" flood-color="${accent}" flood-opacity="0.32"/><feDropShadow dx="0" dy="0" stdDeviation="0.7" flood-color="${accent}" flood-opacity="0.22"/></filter></defs><rect width="64" height="64" fill="${panel}"/><svg x="5" y="5" width="54" height="54" viewBox="0 0 64 64" shape-rendering="crispEdges" filter="url(#glow)">${mascotPaths(accent)}</svg></svg>`;
-
 const markSvg = (accent: string, size: number) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="${size}" height="${size}" shape-rendering="crispEdges">${mascotPaths(accent)}</svg>`;
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="${size}" height="${size}">${mascotPaths(accent)}</svg>`;
 
 const rgb = (hex: string) => {
   const [red, green, blue] = [1, 3, 5].map(
@@ -205,7 +201,9 @@ const appIcons = () =>
           info: INFO,
         },
         files: {
-          'icon.png': await render(iconSvg(theme.palette.panel, theme.palette.accent), 1024),
+          'icon.png': iconPng(1024, {
+            colors: { accent: theme.palette.accent, background: theme.palette.bg },
+          }),
           ...Object.fromEntries(mac.map(({ name, png }) => [name, png])),
         },
       };

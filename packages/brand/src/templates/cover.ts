@@ -94,7 +94,7 @@ export const coverHtml = () => `<!-- @dsCard height=288 -->
 ${STYLE}  </head>
   <body>
     <div class="cover">
-      <svg class="mascot" viewBox="${MASCOT_VIEW_BOX}" width="128" height="128" shape-rendering="crispEdges" aria-hidden="true">${mascotPaths('var(--accent)')}</svg>
+      <svg class="mascot" viewBox="${MASCOT_VIEW_BOX}" width="128" height="128" aria-hidden="true">${mascotPaths('var(--accent)')}</svg>
       <div class="words">
         <h1 class="name">${WORDMARK.text}</h1>
         <p class="tag">design system<span class="cursor" aria-hidden="true"></span></p>

@@ -1,19 +1,14 @@
-import {
-  MASCOT_PARTS,
-  MASCOT_SIZE,
-  MASCOT_VIEW_BOX,
-  mascotGlow,
-  toneColor,
-} from '@visor/brand/mascot';
-import type { MascotTone } from '@visor/brand/mascot';
-import { LENS_ROWS, LENS_TOP, LID, lidAt, WIDE_PUPIL } from '@visor/brand/mascot-life';
+import { MASCOT_PARTS, MASCOT_VIEW_BOX, mascotGlow, toneColor } from '@visor/brand/mascot';
+import { LENS_ROWS, LENS_TOP, LID, lidAt } from '@visor/brand/mascot-life';
+import { MASCOT_SIZE, WIDE_IRIS } from '@visor/brand/mascot-mark';
+import type { MascotLayer, MascotTone } from '@visor/brand/mascot-mark';
 import { cssVars } from '@visor/shared/appearance/css-vars';
 import { useId } from 'react';
 import type { CSSProperties, Ref } from 'react';
 
 const fill = (tone: MascotTone) => toneColor(tone, 'var(--accent)');
 
-const paths = (layers: readonly { tone: MascotTone; d: string }[]) =>
+const paths = (layers: readonly MascotLayer[]) =>
   layers.map(({ tone, d }) => <path key={tone} d={d} style={{ fill: fill(tone) }} />);
 
 // oxlint-disable-next-line visor/comments -- pupil clip lets CSS move it; glow lives in components.css
@@ -34,7 +29,6 @@ export const MascotMark = ({
   label?: string;
   look?: { x: number; y: number };
   ref?: Ref<SVGSVGElement>;
-  /** Width and height in CSS pixels; a multiple of 64 keeps its pixels whole at 1x (32 at 2x). */
   size?: number;
   style?: CSSProperties;
 }) => {
@@ -51,7 +45,6 @@ export const MascotMark = ({
       viewBox={MASCOT_VIEW_BOX}
       width={size}
       height={size}
-      shapeRendering="crispEdges"
       focusable="false"
       {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })}
     >
@@ -70,7 +63,7 @@ export const MascotMark = ({
           {paths(MASCOT_PARTS.pupil)}
           <path
             className="mascot-wide"
-            d={WIDE_PUPIL}
+            d={WIDE_IRIS}
             visibility="hidden"
             style={{ fill: fill('glow') }}
           />

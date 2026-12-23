@@ -8,23 +8,23 @@
     "output": "7d16ebfe59bc1f1480820273ce8ac0393e3833e915a081c97020bea68e5fe7a2"
   },
   "apps/site/public/share-card.png": {
-    "source": "e431984001b75a0cd8e7d4f4b36c44f09631e7c9f5b395fe3fc863d6b6f94b8e",
-    "output": "0f5b796e63f70a0ab159b4da8e1eb5f502a4129d62df82d6f31dbc1b8deff906"
+    "source": "45a2cbd965460f399487cbb80aaeac1f21cd27bd815bb029db1a99e88fbf1ec8",
+    "output": "2e1a280ed375bbe88cdbd3717a503b6aab2844e084ddba5d88f6ae79d2bc7568"
   },
   "apps/site/src/assets/images/banner@2x.png": {
-    "source": "61e372d4764d508dc9f71142b98b34a7e3110898919cb5bb47ea218e96ac14b2",
-    "output": "c9900ab1d8ec1e2028094c9de11318c1fdd91b5b7f9736a039cc26a899ed47fd"
+    "source": "a0a8e6d538ca2805d9edb54827cff9f6264f2103a037baed7f29ff8625eb80a4",
+    "output": "f79a958ee8ab8fda67687cf47d761a0150f7c4b3370c910d82771c667228cf95"
   },
   "packages/brand/media/app-store-header.png": {
-    "source": "d97e9eaf08549882ee05bf953166c093d62ac9b1804c23eaf9c1f6d0b90522b2",
-    "output": "51a83652763a353f25f0b6cef9ad336400c923e40e407984df4661a9838bc818"
+    "source": "b2c05e7dcdebad43f514141e45d660f942a1f652b38d34407293a9d9ec3f3a5b",
+    "output": "a920c45904f3e21654765cddc742007c964c76047e8b9155bd427e05a58a75ab"
   },
   "packages/brand/media/intro-thumbnail.jpg": {
-    "source": "0d00954a8c49ab05dd3dcf462257ee1ac78bee4cefa7b82a1b97730f564c8a9b",
-    "output": "c591990a0b13e353ce3c3220ce84b3edbf7a7822ec70406fa1263b359faa648c"
+    "source": "67acca0896aaab935f80b8f206e1fb462d16a45df7920fb38664283a7566c69e",
+    "output": "bb02ecf42d099e88997b2bc4052a43d633965b3d9651cbad0ca851ca5ed014e2"
   },
   "packages/brand/media/tour-thumbnail.jpg": {
-    "source": "ab98f9a4f6b8f910f4843b8b7ded449e6f537a2fd2e45710ee54620248ea54d7",
-    "output": "9cbd2cc0717a0884d8f418ae260d02a34a37aea1e805ab1d4d97f1bbb734a0f9"
+    "source": "14a23e47e9397e482699d06aecd40c297cc7f5b27af9bf2d845d3037faca4bd4",
+    "output": "88e3e11576ece688a67746449a810f575bdc1ebd8a9e974d10e050e1506689f3"
   }
 }

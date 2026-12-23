@@ -1,98 +1,25 @@
-import { DEFAULT_WORKFLOW } from '@visor/shared/workflow/workflow-config';
-import type { WorkflowStage } from '@visor/shared/workflow/workflow-config';
-
-import { MASCOT_VIEW_BOX } from '../mascot';
-import { BRAND_COLORS } from '../palette';
-import { mascotPaths } from '../svg';
-import { TAGLINE, WORDMARK } from '../wordmark';
-import { canvasCss, cursorCss, pageHtml } from './page';
+import { NAME_AND_TAGLINE, sentinelPage } from './sentinel-page';
 
 export const BANNER = { width: 1600, height: 480 };
 
 export const SHARE_CARD = { width: 1200, height: 630 };
 
-type Layout = {
-  width: number;
-  height: number;
-  mascot: { top: number; left: number };
-  words: { top: number; left: number };
-};
+export const bannerHtml = () =>
+  sentinelPage({
+    size: BANNER,
+    eye: { x: 331, y: 56, radius: 84, gaze: { x: -0.6, y: 0.2 } },
+    css: `.words { left: 88px; top: 104px; }
+h1 { font-size: 176px; }
+.tag { font-size: 36px; }`,
+    body: `<div class="words">${NAME_AND_TAGLINE}</div>`,
+  });
 
-const BANNER_LAYOUT: Layout = {
-  ...BANNER,
-  mascot: { top: 100, left: 110 },
-  words: { top: 83.5, left: 462 },
-};
-
-const SHARE_CARD_LAYOUT: Layout = {
-  ...SHARE_CARD,
-  mascot: { top: 175, left: 104 },
-  words: { top: 158.5, left: 456 },
-};
-
-export const STAGE_CHECK_SVG = `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24" fill="${BRAND_COLORS.accent}"/><path d="M19.5 24.5l3 3.75L29 19" fill="none" stroke="${BRAND_COLORS.ink}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-
-export const STAGE_SKIP_SVG = `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="none" stroke="${BRAND_COLORS.border}" stroke-width="2" stroke-dasharray="5.4 4.5"/><rect x="18.5" y="22.75" width="11" height="2.5" fill="${BRAND_COLORS.skipped}"/></svg>`;
-
-const stage = ({ name, skippable }: WorkflowStage) =>
-  `<li${skippable ? ' class="skipped"' : ''}>${skippable ? STAGE_SKIP_SVG : STAGE_CHECK_SVG}${name}</li>`;
-
-const picture = ({ mascot, words, ...size }: Layout) =>
-  pageHtml(
-    `${canvasCss(size, BRAND_COLORS.ink)}
-.mascot {
-  position: absolute;
-  top: ${mascot.top}px;
-  left: ${mascot.left}px;
-  width: 280px;
-  height: 280px;
-  filter: drop-shadow(0 0 24px color-mix(in srgb, ${BRAND_COLORS.accent} 18%, transparent))
-    drop-shadow(0 0 6px color-mix(in srgb, ${BRAND_COLORS.accent} 12%, transparent));
-}
-.words { position: absolute; top: ${words.top}px; left: ${words.left}px; }
-.name {
-  margin: 0;
-  font-size: 120px;
-  line-height: 1;
-  font-weight: ${WORDMARK.weight};
-  letter-spacing: ${WORDMARK.tracking};
-  color: ${BRAND_COLORS.text};
-}
-.tag {
-  margin: 27.5px 0 0;
-  font-size: 36px;
-  line-height: 1.2;
-  font-weight: ${WORDMARK.weight};
-  color: ${BRAND_COLORS.muted};
-}
-${cursorCss(BRAND_COLORS.accent)}
-.stages {
-  display: flex;
-  gap: 18px;
-  margin: 41px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.stages li {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 17px;
-  font-size: 14px;
-  line-height: 1;
-  font-weight: 500;
-  color: ${BRAND_COLORS.muted};
-}
-.stages svg { width: 48px; height: 48px; }
-.stages .skipped { color: ${BRAND_COLORS.skipped}; }`,
-    `<svg class="mascot" viewBox="${MASCOT_VIEW_BOX}" shape-rendering="crispEdges">${mascotPaths()}</svg>
-<div class="words">
-<h1 class="name">${WORDMARK.text}</h1>
-<p class="tag">${TAGLINE}<span class="cursor"></span></p>
-<ul class="stages">${DEFAULT_WORKFLOW.stages.map(stage).join('')}</ul>
-</div>`,
-  );
-
-export const bannerHtml = () => picture(BANNER_LAYOUT);
-
-export const shareCardHtml = () => picture(SHARE_CARD_LAYOUT);
+export const shareCardHtml = () =>
+  sentinelPage({
+    size: SHARE_CARD,
+    eye: { x: 259, y: 48, radius: 74, gaze: { x: -0.5, y: 0.45 } },
+    css: `.words { left: 64px; bottom: 68px; }
+h1 { font-size: 180px; }
+.tag { font-size: 34px; }`,
+    body: `<div class="words">${NAME_AND_TAGLINE}</div>`,
+  });

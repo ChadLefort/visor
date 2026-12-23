@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 
-import { touchIconPng } from '@visor/brand/image.node';
+import { iconPng } from '@visor/brand/image.node';
 import { plainFingerprint } from '@visor/shared/sharing/certificates';
 
 // The same profile installed again replaces itself rather than adding a second.
@@ -33,7 +33,7 @@ export const mobileconfig = async ({ der, fingerprint, label, url }: ProfileInpu
 
   const webClip = {
     FullScreen: true,
-    Icon: touchIconPng(),
+    Icon: iconPng(180),
     IsRemovable: true,
     Label: 'Visor',
     URL: url,

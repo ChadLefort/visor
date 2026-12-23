@@ -1,80 +1,73 @@
-// The mascot mark's pixels in a 64 by 64 grid: one path of horizontal runs per tone, painted in
-// order. They were generated once from the owner's pixel reference, so change the mark there and
-// regenerate. Steel tones are fixed colours that read on dark and light themes; glow and glowdim,
-// the pupil, are the accent.
+import { eyeAt, IRIS, LENS } from './dither/eye';
+import { litInk } from './dither/grid';
 
-export const MASCOT_STEEL = {
-  g0: '#34373b',
-  g1: '#484c51',
-  g2: '#5b6066',
-  g3: '#6e757c',
-  g4: '#828992',
-  g5: '#959ea8',
-  g6: '#a9b0b9',
-  g7: '#bcc2c9',
-  t3: '#848c95',
-  hi: '#d2d6da',
-  outline: '#161718',
-  void: '#06070a',
-  spec: '#f4f6f8',
+export const MASCOT_SIZE = 64;
+
+export const MASCOT_SPHERE = 56;
+
+export const MASCOT_INKS = {
+  hollow: '#1b1f24',
+  shell: '#eceef2',
+  void: '#0f1114',
+  glint: '#eceef2',
 } as const;
 
-export const MASCOT_LAYERS = [
-  {
-    tone: 'g0',
-    d: 'M54 28h1v1h-1zM55 29h1v1h-1zM52 30h1v1h-1zM54 30h2v1h-2zM55 31h1v1h-1zM50 32h1v1h-1zM52 32h4v1h-4zM51 33h1v1h-1zM53 33h1v1h-1zM55 33h1v1h-1zM50 34h1v1h-1zM52 34h4v1h-4zM51 35h1v1h-1zM53 35h3v1h-3zM48 36h1v1h-1zM50 36h5v1h-5zM49 37h1v1h-1zM51 37h4v1h-4zM46 38h1v1h-1zM48 38h1v1h-1zM50 38h5v1h-5zM47 39h1v1h-1zM49 39h6v1h-6zM44 40h1v1h-1zM46 40h1v1h-1zM48 40h6v1h-6zM45 41h1v1h-1zM47 41h7v1h-7zM42 42h1v1h-1zM44 42h1v1h-1zM46 42h7v1h-7zM43 43h1v1h-1zM45 43h1v1h-1zM47 43h6v1h-6zM40 44h1v1h-1zM42 44h1v1h-1zM44 44h8v1h-8zM41 45h1v1h-1zM43 45h8v1h-8zM38 46h1v1h-1zM40 46h1v1h-1zM42 46h9v1h-9zM39 47h1v1h-1zM41 47h1v1h-1zM43 47h7v1h-7zM36 48h1v1h-1zM38 48h1v1h-1zM40 48h9v1h-9zM37 49h1v1h-1zM39 49h1v1h-1zM41 49h7v1h-7zM36 50h1v1h-1zM38 50h8v1h-8zM37 51h1v1h-1zM39 51h1v1h-1zM41 51h4v1h-4zM32 52h1v1h-1zM34 52h1v1h-1zM36 52h7v1h-7zM35 53h1v1h-1zM37 53h1v1h-1zM39 53h2v1h-2zM32 54h1v1h-1zM34 54h3v1h-3z',
-  },
-  {
-    tone: 'g1',
-    d: 'M52 20h1v1h-1zM53 21h1v1h-1zM50 22h1v1h-1zM52 22h1v1h-1zM54 22h1v1h-1zM51 23h1v1h-1zM53 23h1v1h-1zM48 24h1v1h-1zM50 24h1v1h-1zM52 24h3v1h-3zM49 25h1v1h-1zM51 25h1v1h-1zM53 25h2v1h-2zM48 26h1v1h-1zM50 26h6v1h-6zM49 27h1v1h-1zM51 27h1v1h-1zM53 27h3v1h-3zM44 28h1v1h-1zM46 28h1v1h-1zM48 28h6v1h-6zM55 28h1v1h-1zM47 29h1v1h-1zM49 29h1v1h-1zM51 29h4v1h-4zM44 30h1v1h-1zM46 30h6v1h-6zM53 30h1v1h-1zM45 31h1v1h-1zM47 31h1v1h-1zM49 31h6v1h-6zM44 32h6v1h-6zM51 32h1v1h-1zM45 33h1v1h-1zM47 33h4v1h-4zM52 33h1v1h-1zM54 33h1v1h-1zM44 34h6v1h-6zM51 34h1v1h-1zM45 35h6v1h-6zM52 35h1v1h-1zM43 36h5v1h-5zM49 36h1v1h-1zM43 37h6v1h-6zM50 37h1v1h-1zM42 38h4v1h-4zM47 38h1v1h-1zM49 38h1v1h-1zM41 39h6v1h-6zM48 39h1v1h-1zM40 40h4v1h-4zM45 40h1v1h-1zM47 40h1v1h-1zM39 41h6v1h-6zM46 41h1v1h-1zM38 42h4v1h-4zM43 42h1v1h-1zM45 42h1v1h-1zM35 43h1v1h-1zM37 43h6v1h-6zM44 43h1v1h-1zM46 43h1v1h-1zM32 44h1v1h-1zM34 44h1v1h-1zM36 44h4v1h-4zM41 44h1v1h-1zM43 44h1v1h-1zM33 45h1v1h-1zM35 45h6v1h-6zM42 45h1v1h-1zM30 46h1v1h-1zM32 46h1v1h-1zM34 46h4v1h-4zM39 46h1v1h-1zM41 46h1v1h-1zM31 47h1v1h-1zM33 47h1v1h-1zM35 47h4v1h-4zM40 47h1v1h-1zM42 47h1v1h-1zM28 48h1v1h-1zM30 48h1v1h-1zM32 48h4v1h-4zM37 48h1v1h-1zM39 48h1v1h-1zM29 49h1v1h-1zM31 49h1v1h-1zM33 49h4v1h-4zM38 49h1v1h-1zM40 49h1v1h-1zM26 50h1v1h-1zM28 50h1v1h-1zM30 50h6v1h-6zM37 50h1v1h-1zM29 51h1v1h-1zM31 51h1v1h-1zM33 51h4v1h-4zM38 51h1v1h-1zM40 51h1v1h-1zM24 52h1v1h-1zM26 52h1v1h-1zM28 52h4v1h-4zM33 52h1v1h-1zM35 52h1v1h-1zM27 53h1v1h-1zM29 53h1v1h-1zM31 53h4v1h-4zM36 53h1v1h-1zM38 53h1v1h-1zM27 54h5v1h-5zM33 54h1v1h-1z',
-  },
-  {
-    tone: 'g2',
-    d: 'M48 16h1v1h-1zM50 16h1v1h-1zM49 17h1v1h-1zM51 17h1v1h-1zM46 18h1v1h-1zM48 18h1v1h-1zM50 18h3v1h-3zM47 19h1v1h-1zM49 19h4v1h-4zM44 20h1v1h-1zM46 20h1v1h-1zM48 20h4v1h-4zM53 20h1v1h-1zM45 21h1v1h-1zM47 21h6v1h-6zM42 22h1v1h-1zM44 22h1v1h-1zM46 22h4v1h-4zM51 22h1v1h-1zM53 22h1v1h-1zM43 23h1v1h-1zM45 23h1v1h-1zM47 23h4v1h-4zM52 23h1v1h-1zM54 23h1v1h-1zM44 24h4v1h-4zM49 24h1v1h-1zM51 24h1v1h-1zM43 25h1v1h-1zM45 25h4v1h-4zM50 25h1v1h-1zM52 25h1v1h-1zM44 26h4v1h-4zM49 26h1v1h-1zM45 27h4v1h-4zM50 27h1v1h-1zM52 27h1v1h-1zM45 28h1v1h-1zM47 28h1v1h-1zM44 29h3v1h-3zM48 29h1v1h-1zM50 29h1v1h-1zM45 30h1v1h-1zM44 31h1v1h-1zM46 31h1v1h-1zM48 31h1v1h-1zM44 33h1v1h-1zM46 33h1v1h-1zM44 35h1v1h-1zM26 42h1v1h-1zM37 42h1v1h-1zM27 43h1v1h-1zM29 43h6v1h-6zM36 43h1v1h-1zM24 44h1v1h-1zM26 44h1v1h-1zM28 44h4v1h-4zM33 44h1v1h-1zM35 44h1v1h-1zM25 45h1v1h-1zM27 45h6v1h-6zM34 45h1v1h-1zM22 46h1v1h-1zM24 46h1v1h-1zM26 46h4v1h-4zM31 46h1v1h-1zM33 46h1v1h-1zM23 47h1v1h-1zM25 47h1v1h-1zM27 47h4v1h-4zM32 47h1v1h-1zM34 47h1v1h-1zM20 48h1v1h-1zM22 48h1v1h-1zM24 48h4v1h-4zM29 48h1v1h-1zM31 48h1v1h-1zM21 49h1v1h-1zM23 49h1v1h-1zM25 49h4v1h-4zM30 49h1v1h-1zM32 49h1v1h-1zM18 50h1v1h-1zM20 50h1v1h-1zM22 50h4v1h-4zM27 50h1v1h-1zM29 50h1v1h-1zM21 51h1v1h-1zM23 51h1v1h-1zM25 51h4v1h-4zM30 51h1v1h-1zM32 51h1v1h-1zM21 52h3v1h-3zM25 52h1v1h-1zM27 52h1v1h-1zM23 53h4v1h-4zM28 53h1v1h-1zM30 53h1v1h-1z',
-  },
-  {
-    tone: 'g3',
-    d: 'M42 12h1v1h-1zM44 12h4v1h-4zM45 13h1v1h-1zM47 13h2v1h-2zM42 14h1v1h-1zM44 14h6v1h-6zM43 15h1v1h-1zM45 15h6v1h-6zM40 16h1v1h-1zM42 16h6v1h-6zM49 16h1v1h-1zM41 17h1v1h-1zM43 17h6v1h-6zM50 17h1v1h-1zM38 18h1v1h-1zM40 18h1v1h-1zM42 18h4v1h-4zM47 18h1v1h-1zM49 18h1v1h-1zM39 19h1v1h-1zM41 19h6v1h-6zM48 19h1v1h-1zM40 20h4v1h-4zM45 20h1v1h-1zM47 20h1v1h-1zM40 21h5v1h-5zM46 21h1v1h-1zM41 22h1v1h-1zM43 22h1v1h-1zM45 22h1v1h-1zM42 23h1v1h-1zM44 23h1v1h-1zM46 23h1v1h-1zM43 24h1v1h-1zM44 25h1v1h-1zM44 27h1v1h-1zM20 40h1v1h-1zM22 40h2v1h-2zM21 41h1v1h-1zM23 41h2v1h-2zM18 42h1v1h-1zM20 42h1v1h-1zM22 42h4v1h-4zM19 43h1v1h-1zM21 43h6v1h-6zM28 43h1v1h-1zM16 44h1v1h-1zM18 44h1v1h-1zM20 44h4v1h-4zM25 44h1v1h-1zM27 44h1v1h-1zM17 45h1v1h-1zM19 45h6v1h-6zM26 45h1v1h-1zM14 46h1v1h-1zM16 46h1v1h-1zM18 46h4v1h-4zM23 46h1v1h-1zM25 46h1v1h-1zM15 47h1v1h-1zM17 47h1v1h-1zM19 47h4v1h-4zM24 47h1v1h-1zM26 47h1v1h-1zM16 48h4v1h-4zM21 48h1v1h-1zM23 48h1v1h-1zM17 49h4v1h-4zM22 49h1v1h-1zM24 49h1v1h-1zM19 50h1v1h-1zM21 50h1v1h-1zM19 51h2v1h-2zM22 51h1v1h-1zM24 51h1v1h-1z',
-  },
-  {
-    tone: 'g4',
-    d: 'M38 8h1v1h-1zM40 8h1v1h-1zM39 9h1v1h-1zM41 9h1v1h-1zM36 10h1v1h-1zM38 10h7v1h-7zM39 11h1v1h-1zM41 11h5v1h-5zM36 12h6v1h-6zM43 12h1v1h-1zM37 13h1v1h-1zM39 13h6v1h-6zM46 13h1v1h-1zM34 14h1v1h-1zM36 14h6v1h-6zM43 14h1v1h-1zM35 15h1v1h-1zM37 15h6v1h-6zM44 15h1v1h-1zM32 16h1v1h-1zM34 16h6v1h-6zM41 16h1v1h-1zM33 17h1v1h-1zM35 17h6v1h-6zM42 17h1v1h-1zM32 18h1v1h-1zM34 18h4v1h-4zM39 18h1v1h-1zM41 18h1v1h-1zM37 19h2v1h-2zM40 19h1v1h-1zM39 20h1v1h-1zM18 32h1v1h-1zM19 33h1v1h-1zM16 34h1v1h-1zM18 34h2v1h-2zM19 35h1v1h-1zM14 36h1v1h-1zM16 36h5v1h-5zM15 37h1v1h-1zM17 37h1v1h-1zM19 37h2v1h-2zM14 38h1v1h-1zM16 38h6v1h-6zM15 39h1v1h-1zM17 39h6v1h-6zM12 40h1v1h-1zM14 40h6v1h-6zM21 40h1v1h-1zM13 41h1v1h-1zM15 41h6v1h-6zM22 41h1v1h-1zM12 42h1v1h-1zM14 42h4v1h-4zM19 42h1v1h-1zM21 42h1v1h-1zM11 43h1v1h-1zM13 43h6v1h-6zM20 43h1v1h-1zM12 44h4v1h-4zM17 44h1v1h-1zM19 44h1v1h-1zM13 45h4v1h-4zM18 45h1v1h-1zM13 46h1v1h-1zM15 46h1v1h-1zM17 46h1v1h-1zM14 47h1v1h-1zM16 47h1v1h-1zM18 47h1v1h-1zM15 48h1v1h-1zM16 49h1v1h-1z',
-  },
-  {
-    tone: 'g5',
-    d: 'M33 7h1v1h-1zM35 7h1v1h-1zM30 8h1v1h-1zM32 8h6v1h-6zM39 8h1v1h-1zM31 9h1v1h-1zM33 9h1v1h-1zM35 9h4v1h-4zM40 9h1v1h-1zM42 9h1v1h-1zM30 10h1v1h-1zM32 10h4v1h-4zM37 10h1v1h-1zM31 11h1v1h-1zM33 11h6v1h-6zM40 11h1v1h-1zM30 12h1v1h-1zM32 12h4v1h-4zM31 13h6v1h-6zM38 13h1v1h-1zM30 14h4v1h-4zM35 14h1v1h-1zM31 15h4v1h-4zM36 15h1v1h-1zM30 16h2v1h-2zM33 16h1v1h-1zM31 17h2v1h-2zM34 17h1v1h-1zM30 18h2v1h-2zM33 18h1v1h-1zM14 26h1v1h-1zM16 26h1v1h-1zM18 26h1v1h-1zM17 27h1v1h-1zM19 27h1v1h-1zM12 28h1v1h-1zM14 28h1v1h-1zM16 28h4v1h-4zM13 29h1v1h-1zM15 29h1v1h-1zM17 29h3v1h-3zM12 30h1v1h-1zM14 30h6v1h-6zM13 31h1v1h-1zM15 31h1v1h-1zM17 31h3v1h-3zM8 32h1v1h-1zM10 32h1v1h-1zM12 32h6v1h-6zM19 32h1v1h-1zM11 33h1v1h-1zM13 33h1v1h-1zM15 33h4v1h-4zM8 34h1v1h-1zM10 34h6v1h-6zM17 34h1v1h-1zM9 35h1v1h-1zM11 35h1v1h-1zM13 35h6v1h-6zM9 36h5v1h-5zM15 36h1v1h-1zM9 37h1v1h-1zM11 37h4v1h-4zM16 37h1v1h-1zM18 37h1v1h-1zM9 38h5v1h-5zM15 38h1v1h-1zM9 39h6v1h-6zM16 39h1v1h-1zM10 40h2v1h-2zM13 40h1v1h-1zM10 41h3v1h-3zM14 41h1v1h-1zM11 42h1v1h-1zM13 42h1v1h-1zM12 43h1v1h-1z',
-  },
-  {
-    tone: 'g6',
-    d: 'M27 7h1v1h-1zM29 7h4v1h-4zM34 7h1v1h-1zM36 7h1v1h-1zM24 8h1v1h-1zM26 8h4v1h-4zM31 8h1v1h-1zM25 9h1v1h-1zM27 9h4v1h-4zM32 9h1v1h-1zM34 9h1v1h-1zM26 10h4v1h-4zM31 10h1v1h-1zM27 11h1v1h-1zM29 11h2v1h-2zM32 11h1v1h-1zM28 12h2v1h-2zM31 12h1v1h-1zM29 13h2v1h-2zM28 14h2v1h-2zM29 15h2v1h-2zM28 16h2v1h-2zM29 17h2v1h-2zM28 18h2v1h-2zM12 20h1v1h-1zM14 20h1v1h-1zM13 21h1v1h-1zM10 22h1v1h-1zM12 22h1v1h-1zM14 22h1v1h-1zM16 22h1v1h-1zM11 23h1v1h-1zM13 23h1v1h-1zM15 23h1v1h-1zM17 23h1v1h-1zM19 23h1v1h-1zM10 24h1v1h-1zM12 24h9v1h-9zM9 25h1v1h-1zM11 25h10v1h-10zM8 26h1v1h-1zM10 26h4v1h-4zM15 26h1v1h-1zM17 26h1v1h-1zM19 26h1v1h-1zM9 27h1v1h-1zM11 27h6v1h-6zM18 27h1v1h-1zM8 28h4v1h-4zM13 28h1v1h-1zM15 28h1v1h-1zM9 29h4v1h-4zM14 29h1v1h-1zM16 29h1v1h-1zM8 30h4v1h-4zM13 30h1v1h-1zM9 31h4v1h-4zM14 31h1v1h-1zM16 31h1v1h-1zM9 32h1v1h-1zM11 32h1v1h-1zM8 33h3v1h-3zM12 33h1v1h-1zM14 33h1v1h-1zM9 34h1v1h-1zM8 35h1v1h-1zM10 35h1v1h-1zM12 35h1v1h-1zM10 37h1v1h-1z',
-  },
-  {
-    tone: 'g7',
-    d: 'M28 7h1v1h-1zM23 8h1v1h-1zM25 8h1v1h-1zM21 9h4v1h-4zM26 9h1v1h-1zM19 10h7v1h-7zM18 11h9v1h-9zM28 11h1v1h-1zM16 12h12v1h-12zM15 13h14v1h-14zM14 14h14v1h-14zM13 15h16v1h-16zM13 16h15v1h-15zM12 17h17v1h-17zM11 18h17v1h-17zM11 19h16v1h-16zM10 20h2v1h-2zM13 20h1v1h-1zM15 20h10v1h-10zM10 21h3v1h-3zM14 21h10v1h-10zM9 22h1v1h-1zM11 22h1v1h-1zM13 22h1v1h-1zM15 22h1v1h-1zM17 22h6v1h-6zM9 23h2v1h-2zM12 23h1v1h-1zM14 23h1v1h-1zM16 23h1v1h-1zM18 23h1v1h-1zM20 23h2v1h-2zM9 24h1v1h-1zM11 24h1v1h-1zM10 25h1v1h-1zM9 26h1v1h-1zM8 27h1v1h-1zM10 27h1v1h-1zM8 29h1v1h-1zM8 31h1v1h-1z',
-  },
-  {
-    tone: 't3',
-    d: 'M20 31h2v1h-2zM42 31h2v1h-2zM20 32h2v1h-2zM42 32h2v1h-2zM21 33h1v1h-1zM42 33h1v1h-1zM21 34h2v1h-2zM41 34h2v1h-2zM21 35h2v1h-2zM41 35h2v1h-2zM22 36h2v1h-2zM40 36h2v1h-2zM22 37h2v1h-2zM40 37h2v1h-2zM23 38h2v1h-2zM39 38h2v1h-2zM24 39h3v1h-3zM37 39h3v1h-3zM25 40h4v1h-4zM35 40h4v1h-4zM27 41h10v1h-10zM30 42h4v1h-4z',
-  },
-  {
-    tone: 'hi',
-    d: 'M30 19h4v1h-4zM27 20h10v1h-10zM25 21h4v1h-4zM35 21h4v1h-4zM24 22h3v1h-3zM37 22h3v1h-3zM23 23h2v1h-2zM39 23h2v1h-2zM22 24h2v1h-2zM40 24h2v1h-2zM22 25h2v1h-2zM40 25h2v1h-2zM21 26h2v1h-2zM41 26h2v1h-2zM21 27h2v1h-2zM41 27h2v1h-2zM21 28h1v1h-1zM42 28h1v1h-1zM20 29h2v1h-2zM42 29h2v1h-2zM20 30h2v1h-2zM42 30h2v1h-2z',
-  },
-  {
-    tone: 'outline',
-    d: 'M27 6h10v1h-10zM23 7h4v1h-4zM37 7h4v1h-4zM21 8h2v1h-2zM41 8h2v1h-2zM19 9h2v1h-2zM43 9h2v1h-2zM18 10h1v1h-1zM45 10h1v1h-1zM16 11h2v1h-2zM46 11h2v1h-2zM15 12h1v1h-1zM48 12h1v1h-1zM14 13h1v1h-1zM49 13h1v1h-1zM13 14h1v1h-1zM50 14h1v1h-1zM12 15h1v1h-1zM51 15h1v1h-1zM12 16h1v1h-1zM51 16h1v1h-1zM11 17h1v1h-1zM52 17h1v1h-1zM10 18h1v1h-1zM53 18h1v1h-1zM10 19h1v1h-1zM27 19h3v1h-3zM34 19h3v1h-3zM53 19h1v1h-1zM9 20h1v1h-1zM25 20h2v1h-2zM37 20h2v1h-2zM54 20h1v1h-1zM9 21h1v1h-1zM24 21h1v1h-1zM29 21h6v1h-6zM39 21h1v1h-1zM54 21h1v1h-1zM8 22h1v1h-1zM23 22h1v1h-1zM27 22h2v1h-2zM35 22h2v1h-2zM40 22h1v1h-1zM55 22h1v1h-1zM8 23h1v1h-1zM22 23h1v1h-1zM25 23h2v1h-2zM37 23h2v1h-2zM41 23h1v1h-1zM55 23h1v1h-1zM8 24h1v1h-1zM21 24h1v1h-1zM24 24h2v1h-2zM38 24h2v1h-2zM42 24h1v1h-1zM55 24h1v1h-1zM8 25h1v1h-1zM21 25h1v1h-1zM24 25h1v1h-1zM39 25h1v1h-1zM42 25h1v1h-1zM55 25h1v1h-1zM7 26h1v1h-1zM20 26h1v1h-1zM23 26h1v1h-1zM40 26h1v1h-1zM43 26h1v1h-1zM56 26h1v1h-1zM7 27h1v1h-1zM20 27h1v1h-1zM23 27h1v1h-1zM40 27h1v1h-1zM43 27h1v1h-1zM56 27h1v1h-1zM7 28h1v1h-1zM20 28h1v1h-1zM22 28h1v1h-1zM41 28h1v1h-1zM43 28h1v1h-1zM56 28h1v1h-1zM7 29h1v1h-1zM22 29h1v1h-1zM41 29h1v1h-1zM56 29h1v1h-1zM7 30h1v1h-1zM22 30h1v1h-1zM41 30h1v1h-1zM56 30h1v1h-1zM7 31h1v1h-1zM22 31h1v1h-1zM41 31h1v1h-1zM56 31h1v1h-1zM7 32h1v1h-1zM22 32h1v1h-1zM41 32h1v1h-1zM56 32h1v1h-1zM7 33h1v1h-1zM20 33h1v1h-1zM22 33h1v1h-1zM41 33h1v1h-1zM43 33h1v1h-1zM56 33h1v1h-1zM7 34h1v1h-1zM20 34h1v1h-1zM23 34h1v1h-1zM40 34h1v1h-1zM43 34h1v1h-1zM56 34h1v1h-1zM7 35h1v1h-1zM20 35h1v1h-1zM23 35h1v1h-1zM40 35h1v1h-1zM43 35h1v1h-1zM56 35h1v1h-1zM8 36h1v1h-1zM21 36h1v1h-1zM24 36h1v1h-1zM39 36h1v1h-1zM42 36h1v1h-1zM55 36h1v1h-1zM8 37h1v1h-1zM21 37h1v1h-1zM24 37h2v1h-2zM38 37h2v1h-2zM42 37h1v1h-1zM55 37h1v1h-1zM8 38h1v1h-1zM22 38h1v1h-1zM25 38h2v1h-2zM37 38h2v1h-2zM41 38h1v1h-1zM55 38h1v1h-1zM8 39h1v1h-1zM23 39h1v1h-1zM27 39h2v1h-2zM35 39h2v1h-2zM40 39h1v1h-1zM55 39h1v1h-1zM9 40h1v1h-1zM24 40h1v1h-1zM29 40h6v1h-6zM39 40h1v1h-1zM54 40h1v1h-1zM9 41h1v1h-1zM25 41h2v1h-2zM37 41h2v1h-2zM54 41h1v1h-1zM10 42h1v1h-1zM27 42h3v1h-3zM34 42h3v1h-3zM53 42h1v1h-1zM10 43h1v1h-1zM53 43h1v1h-1zM11 44h1v1h-1zM52 44h1v1h-1zM12 45h1v1h-1zM51 45h1v1h-1zM12 46h1v1h-1zM51 46h1v1h-1zM13 47h1v1h-1zM50 47h1v1h-1zM14 48h1v1h-1zM49 48h1v1h-1zM15 49h1v1h-1zM48 49h1v1h-1zM16 50h2v1h-2zM46 50h2v1h-2zM18 51h1v1h-1zM45 51h1v1h-1zM19 52h2v1h-2zM43 52h2v1h-2zM21 53h2v1h-2zM41 53h2v1h-2zM23 54h4v1h-4zM37 54h4v1h-4zM27 55h10v1h-10z',
-  },
-  {
-    tone: 'void',
-    d: 'M29 22h6v1h-6zM27 23h10v1h-10zM26 24h12v1h-12zM25 25h5v1h-5zM34 25h5v1h-5zM24 26h3v1h-3zM36 26h4v1h-4zM24 27h3v1h-3zM37 27h3v1h-3zM23 28h4v1h-4zM37 28h4v1h-4zM23 29h3v1h-3zM38 29h3v1h-3zM23 30h3v1h-3zM38 30h3v1h-3zM23 31h3v1h-3zM38 31h3v1h-3zM23 32h3v1h-3zM38 32h3v1h-3zM23 33h4v1h-4zM37 33h4v1h-4zM24 34h3v1h-3zM37 34h3v1h-3zM24 35h4v1h-4zM36 35h4v1h-4zM25 36h5v1h-5zM34 36h5v1h-5zM26 37h12v1h-12zM27 38h10v1h-10zM29 39h6v1h-6z',
-  },
-  {
-    tone: 'glowdim',
-    d: 'M30 25h4v1h-4zM30 26h6v1h-6zM30 27h7v1h-7zM29 28h1v1h-1zM34 28h3v1h-3zM26 29h3v1h-3zM35 29h3v1h-3zM26 30h3v1h-3zM35 30h3v1h-3zM26 31h3v1h-3zM35 31h3v1h-3zM26 32h3v1h-3zM35 32h3v1h-3zM27 33h3v1h-3zM34 33h3v1h-3zM27 34h10v1h-10zM28 35h8v1h-8zM30 36h4v1h-4z',
-  },
-  {
-    tone: 'glow',
-    d: 'M30 28h4v1h-4zM29 29h6v1h-6zM29 30h6v1h-6zM29 31h6v1h-6zM29 32h6v1h-6zM30 33h4v1h-4z',
-  },
-  { tone: 'spec', d: 'M27 26h3v1h-3zM27 27h3v1h-3zM27 28h2v1h-2z' },
-] as const;
+export type MascotTone = keyof typeof MASCOT_INKS | 'rim' | 'glow';
+
+export interface MascotLayer {
+  tone: MascotTone;
+  d: string;
+}
+
+interface Cell {
+  x: number;
+  y: number;
+  from: number;
+  ink: ReturnType<typeof litInk>;
+}
+
+const RADIUS = MASCOT_SPHERE / 2;
+const START = (MASCOT_SIZE - MASCOT_SPHERE) / 2;
+const AHEAD = { x: 0, y: 0 };
+const EYE_OPEN_AT = 1;
+
+const cells: Cell[] = Array.from({ length: MASCOT_SPHERE ** 2 }, (_, at) => {
+  const column = at % MASCOT_SPHERE;
+  const row = Math.floor(at / MASCOT_SPHERE);
+  const u = (column + 0.5) / RADIUS - 1;
+  const v = (row + 0.5) / RADIUS - 1;
+
+  return {
+    x: column + START,
+    y: row + START,
+    from: Math.hypot(u, v),
+    ink: litInk(eyeAt(u, v, AHEAD, EYE_OPEN_AT, RADIUS), column, row),
+  };
+});
+
+const pathOf = (has: (cell: Cell) => boolean) => {
+  const runs: { x: number; y: number; width: number }[] = [];
+
+  for (const cell of cells.filter(has)) {
+    const last = runs.at(-1);
+
+    if (last && last.y === cell.y && last.x + last.width === cell.x) last.width++;
+    else runs.push({ x: cell.x, y: cell.y, width: 1 });
+  }
+
+  return runs.map(({ x, y, width }) => `M${x} ${y}h${width}v1h-${width}z`).join('');
+};
+
+const inLens = ({ from }: Cell) => from < LENS;
+const isGlint = (cell: Cell) => inLens(cell) && cell.ink === 'shell';
+
+export const MASCOT_LAYERS: readonly MascotLayer[] = [
+  { tone: 'hollow', d: pathOf(({ from }) => from <= 1) },
+  { tone: 'shell', d: pathOf((cell) => !inLens(cell) && cell.ink === 'shell') },
+  { tone: 'rim', d: pathOf((cell) => !inLens(cell) && cell.ink === 'accent') },
+  { tone: 'void', d: pathOf(inLens) },
+  { tone: 'glow', d: pathOf((cell) => isGlint(cell) || (inLens(cell) && cell.ink === 'accent')) },
+  { tone: 'glint', d: pathOf(isGlint) },
+];
+
+export const WIDE_IRIS = pathOf(({ from }) => from >= IRIS && from < IRIS + 2 / RADIUS);

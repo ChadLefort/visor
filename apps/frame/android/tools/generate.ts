@@ -1,8 +1,9 @@
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { MASCOT_PARTS, MASCOT_SIZE } from '@visor/brand/mascot';
-import { MASCOT_STEEL } from '@visor/brand/mascot-mark';
+import { MASCOT_PARTS, toneColor } from '@visor/brand/mascot';
+import { MASCOT_LAYERS, MASCOT_SIZE } from '@visor/brand/mascot-mark';
+import type { MascotLayer } from '@visor/brand/mascot-mark';
 import { cardPixels, DIAL_PLAN_CASES } from '@visor/frame-shared/devices/dial';
 import { DIAL_TEXT_CASES } from '@visor/frame-shared/devices/dial-text';
 import {
@@ -187,16 +188,15 @@ const out = process.argv[2];
 
 if (!out) throw new Error('Usage: bun tools/generate.ts <output directory>');
 
-const TONES = [...Object.keys(MASCOT_STEEL), 'glow', 'glowdim'];
+const TONES = MASCOT_LAYERS.map(({ tone }) => tone);
+const ACCENT = 'accent';
 const RUN = /M(\d+) (\d+)h(\d+)/g;
 
-const grid = (layers: readonly { tone: string; d: string }[]) => {
+const grid = (layers: readonly MascotLayer[]) => {
   const rows = Array.from({ length: MASCOT_SIZE }, () => Array<string>(MASCOT_SIZE).fill('.'));
 
   for (const { tone, d } of layers) {
     const index = TONES.indexOf(tone);
-
-    if (index < 0) throw new Error(`The mascot has an unknown tone ${tone}.`);
 
     for (const [, x, y, width] of d.matchAll(RUN)) {
       for (let step = 0; step < Number(width); step++) {
@@ -221,10 +221,9 @@ package com.visor.frame.generated
 object MascotPixels {
   const val SIZE = ${MASCOT_SIZE}
 
-  val TONES = listOf(${TONES.map(kotlinString).join(', ')})
-
-  val STEEL = mapOf(${Object.entries(MASCOT_STEEL)
-    .map(([tone, hex]) => `${kotlinString(tone)} to ${kotlinString(hex)}`)
+  /** Each tone's color, null where the theme's accent goes. */
+  val INKS = listOf(${TONES.map((tone) => toneColor(tone, ACCENT))
+    .map((color) => (color === ACCENT ? 'null' : kotlinString(color)))
     .join(', ')})
 
   const val BODY = ${kotlinString(grid(MASCOT_PARTS.body))}
