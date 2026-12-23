@@ -390,6 +390,9 @@ const act = async (
       instructions ? `${request.message}\n\n${instructions}` : request.message,
       'followUp',
       `peer-message:${crypto.randomUUID()}`,
+      undefined,
+      undefined,
+      request.fromOwner ? 'ownerReplied' : undefined,
     );
 
   return { key: own.key };

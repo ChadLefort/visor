@@ -5,7 +5,7 @@ import type { ApplyCouncil } from '@visor/shared/agents/council';
 import { RequestError } from '@visor/shared/responses';
 
 import { startBackgroundTask } from '~/server/runtime/harness';
-import { spendOwnersWord } from '~/server/workflow/documents';
+import { markChanged, spendOwnersWord } from '~/server/workflow/documents';
 import { AGENT_REPORT_ENTRY } from '~/server/workflow/subagents/documents';
 
 import { coordinatorAlive, coordinatorRef, TERMINAL } from './coordinator';
@@ -30,6 +30,8 @@ const commitRun = (
     const run = findRun((await tx.doc(CouncilDoc, runtime.conversationId)).runs, runId);
 
     if (run) change(run);
+
+    await markChanged(tx, runtime.conversationId);
 
     return end ? TERMINAL : undefined;
   }, context);

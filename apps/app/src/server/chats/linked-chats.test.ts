@@ -1555,6 +1555,57 @@ test('hand_off carries on a chat this conversation started on another instance, 
   expect(results[2]).toContain(`Its chats on other instances: Mac "${BRIEF}" (chat-remote).`);
 });
 
+test("each thing the owner writes is their word once in a chat elsewhere, however late it's passed on", async () => {
+  const { app, owner, sent } = await fixture((url, body) =>
+    url === `${MAC}${LINK_CHAT_PATH}`
+      ? { key: (body as { continue?: string }).continue ?? 'chat-remote', summary: BRIEF }
+      : undefined,
+  );
+
+  const chat = await app.chats.createChat({ content: 'Hand it to mac', mode: 'folder' }, owner);
+
+  await settleChat(app, chat.key);
+
+  const conversation = await app.harness.conversation(
+    await app.conversations.conversationId(chat.key),
+    BACKGROUND_CONTEXT,
+  );
+
+  const passedOn = async () => {
+    await conversation?.submit(
+      {
+        type: 'input',
+        content: 'Check on chat-remote',
+        whenBusy: 'followUp',
+        requestId: crypto.randomUUID(),
+      },
+      BACKGROUND_CONTEXT,
+    );
+    await settleChat(app, chat.key);
+
+    return sent.filter((item) => item.url === `${MAC}${LINK_CHAT_PATH}`).at(-1)?.body;
+  };
+
+  expect(await passedOn()).not.toHaveProperty('fromOwner');
+
+  await app.conversations.message(chat.key, 'Take the second one', 'followUp', 'request-pick');
+  await settleChat(app, chat.key);
+  await app.linkedChats.reportFor(
+    { url: MAC, name: 'Mac' },
+    {
+      origin: chat.key,
+      chat: { key: 'chat-remote', summary: BRIEF },
+      state: 'waiting:1',
+      waiting: 'question',
+      report: 'Which one?',
+    },
+  );
+  await settleChat(app, chat.key);
+
+  expect(await passedOn()).toMatchObject({ continue: 'chat-remote', fromOwner: true });
+  expect(await passedOn()).not.toHaveProperty('fromOwner');
+});
+
 test('a linked instance hands a notice to the desktop app here through the signed API', async () => {
   const { app, request } = await fixture(() => undefined);
   const shown: string[] = [];

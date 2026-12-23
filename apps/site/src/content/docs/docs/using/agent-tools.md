@@ -42,20 +42,21 @@ Refused calls appear like normal failed tool calls. Three consecutive refusals o
 Agents load these tools on demand via `tool_search`.
 
 - **`choose_workflow`.** Switches staged work to another of your [workflows](/docs/settings/settings/#workflows) by ID or name and returns its first stage instructions. Shown only when you have multiple workflows, and unavailable to subagents and general chats. Refuses plain chats, work whose first stage already reported, unknown workflow names, or work where you have not sent a message since it started, so ticket text alone cannot trigger a switch. You can also switch directly with [`@workflow:`](/docs/using/conversations/#workflows).
-- **`council`.** Proposes, starts, follows, and stops your [councils](/docs/using/councils/). It is one tool whose `action` picks what it does:
+- **`council`.** Proposes, starts, follows, and stops your [councils](/docs/using/councils/), and applies what you pick. It is one tool whose `action` picks what it does:
   - `propose` displays a council in a card above the composer with `council` and `request`, then ends the turn until you press Start. Used when you name a council in plain words but want to look at it first. Refuses if no runnable councils exist, the name is invalid, `request` is empty, or another council is already active in the conversation.
   - `start` starts a council at once when you ask in words to run or retry it, with the same checks as the card's **Start**. A card already up for that council starts as you left it. Refuses until you have written since the work or its last council started, for councils from the project's own files, while another council's stage card holds the stage, and for everything `propose` refuses.
-  - `status` reports the latest council's phase and each member's model, state, and error.
+  - `status` lists your councils, and reports the latest one's phase and each member's model, state, and error.
   - `stop` stops the working council like **Stop council** on its panel, or only one `member` such as `Worker 2`, whose reviewers hear it stopped.
+  - `apply` lands your `pick` from a finished council that makes changes, `plan`, a worker such as `Worker 2`, or `none`, the same as [**Apply**](/docs/using/councils/#compare-and-apply) under its report. Refuses until you have written since the council finished or its last pick.
 - **`run`.** Starts and steers [runs](/docs/using/orchestration/), and runs commands on other linked instances. `action` picks what it does:
   - `start` proposes up to 12 `parts`, each with a title, brief, and optional `project`, `workflow`, `chat` for a plain chat, `model`, `instance`, and in chats `stopsAfter`. It ends the turn until you press Start. Chats can propose runs anytime regardless of the Orchestrator switch; staged work requires Orchestrator on and splits by finishing the first stage with `stage` and `split: true`, then proposes in Split and Run. Refuses runs, Visor-started chats, sandboxed chats, memory reviews, staged work when Orchestrator is off or outside split stages, and invalid `stopsAfter` stages.
   - `message` sends a reply, steer, or extra work to `run`, a run this conversation started, found by key or title. Runs see nothing else from the orchestrator, so the message must be self-contained. Resumes handed-back runs and refuses unstarted or stopped runs; only you can resume a stopped run in its own conversation.
   - `continue` advances a handed-back chat run through a later `stage` in the same conversation and worktree. See [carry on](/docs/using/orchestration/#carry-on). Refuses remote runs, plain-chat runs, runs that have not handed back, non-later stages, or calls before you have sent a message since the runs started.
   - `stop` stops an active run on request. The run keeps its work and counts as settled for the Run stage. Warns if a remote instance is unreachable.
-  - `move` [moves a run](/docs/using/orchestration/#move-a-run) to another linked `instance` or back here, with an optional `note` added to the new brief. Refuses until you have sent a message since the split started.
+  - `move` [moves a run](/docs/using/orchestration/#move-a-run) to another linked `instance`, or back here without one, with an optional `note` added to the new brief. Refuses until you have sent a message since the split started.
   - `exec` [runs a shell command on another instance](/docs/using/orchestration/#run-a-command-on-another-instance) against the conversation's current work, uncommitted changes included, without starting a run. It needs no approval from you, and the exit code and the end of the output come back as a report.
 
-All chats have `run`, even without a project or with Orchestrator off.
+All chats have `run`, even without a project or with Orchestrator off. `move`, `exec` and a part's `instance` are there only while this instance is linked to others, so chats [in a VM](/docs/using/vms/) don't have them.
 
 ## Chats on other instances
 

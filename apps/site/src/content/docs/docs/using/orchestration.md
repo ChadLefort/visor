@@ -146,7 +146,7 @@ Visor polls remote runs every 30 seconds and brings reports and questions back u
 
 ### The branch comes home
 
-When a remote run hands back with commits, the remote instance sends a Git bundle. Visor validates the bundle and imports only that branch as a new local branch like `PROJ-123-proj-123-api`, never overwriting an existing or default branch.
+When a remote run hands back with commits, the remote instance sends a Git bundle. Visor validates the bundle and imports only that branch as a new local branch, never overwriting an existing or default branch. Its name ends with the instance's, like `PROJ-123-api-studio` for `PROJ-123-api` from Studio. If a run hands back again, the next one is `PROJ-123-api-studio-2`.
 
 The run stays marked working until the branch arrives. Visor retries unreachable instances; bundles over 512 MiB, from mismatched repositories, or failing Git validation fail the run.
 

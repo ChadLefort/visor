@@ -8,6 +8,7 @@ import type { TranscriptContext } from '@earendil-works/pi-ai';
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
 import { AgentDoc, LiveDoc, MemoryStorage } from '@earendil-works/pi-durable';
 import type { Council, CouncilLineup } from '@visor/shared/agents/council';
+import { ticketNoticeId } from '@visor/shared/notifications/notices';
 import { DEFAULT_WORKFLOW } from '@visor/shared/workflow/workflow-config';
 import { eventually } from '@visor/testing/eventually.fixture';
 
@@ -748,7 +749,7 @@ test("a message sent again brings no new word of the owner's", async () => {
     };
   });
   await linked();
-  expect((await itemOf(app, key))?.ownerReplied).toBe(true);
+  expect((await itemOf(app, key))?.ownerReplied).toBeTruthy();
   await changeItem(app, key, (item) => {
     delete item.ownerReplied;
   });
@@ -761,7 +762,7 @@ test("a cron's prompt is enough to start a council", async () => {
 
   await writeFile(join(root, 'councils', 'quick.md'), QUICK);
   await changeItem(app, key, (item) => {
-    item.cronAsked = true;
+    item.cronAsked = 'cron:1';
   });
   await submitAs(app, key, 'Run the quick council');
   await runOf(app, key, 'workers');
@@ -1097,12 +1098,12 @@ test("the agent lands a worker the owner picks in words, and nothing without the
   );
 
   await changeItem(app, key, (item) => {
-    item.ownerReplied = true;
+    item.ownerReplied = 'before the council finished';
   });
   await runOf(app, key, 'decide');
   await settleChat(app, key);
   await changeItem(app, key, (item) => {
-    item.cronAsked = true;
+    item.cronAsked = 'cron:1';
   });
   await submitAs(app, key, 'Go with worker 1');
   await settleChat(app, key);
@@ -1119,6 +1120,69 @@ test("the agent lands a worker the owner picks in words, and nothing without the
   });
   expect(await readFile(join(repo, 'worker.txt'), 'utf8')).toBe('written\n');
   expect(await exists(worktree(council.runs[0]?.id ?? '', 1))).toBe(false);
+  expect((await itemOf(app, key))?.ownerReplied).toBeUndefined();
+});
+
+test("a council that fails with nothing to pick leaves the owner's word for the next one", async () => {
+  const { app, key } = await openCouncilApp(200);
+
+  await withWorktree(app, key);
+  await startCoReview(app, key, ['Fail on purpose.', 'Fail on purpose.'], 'changes');
+  await changeItem(app, key, (item) => {
+    item.ownerReplied = 'try again if it fails';
+  });
+  await runOf(app, key, 'failed');
+  await settleChat(app, key);
+
+  expect((await itemOf(app, key))?.ownerReplied).toBe('try again if it fails');
+});
+
+test('each time a council comes to wait on the owner, they hear of it', async () => {
+  const { app } = await openCouncilApp(undefined, true);
+
+  await app.jira.createTicket({ key: 'PROJ-1', summary: 'Change it', description: '' });
+  await settleChat(app, 'PROJ-1');
+
+  const { repo } = await withWorktree(app, 'PROJ-1');
+
+  await changeItem(app, 'PROJ-1', (item) => {
+    item.stage = 'implement';
+  });
+
+  const noticed = async () => {
+    await settleChat(app, 'PROJ-1');
+
+    return ticketNoticeId((await app.conversations.snapshot('PROJ-1')).ticket);
+  };
+
+  const before = await noticed();
+
+  const { council } = await startCoReview(
+    app,
+    'PROJ-1',
+    ['Write the file.', 'Write the file.'],
+    'changes',
+  );
+
+  await runOf(app, 'PROJ-1', 'decide');
+
+  const picking = await noticed();
+
+  expect(picking).toBeDefined();
+  expect(picking).not.toBe(before);
+
+  await writeFile(join(repo, 'worker.txt'), 'mine\n');
+  await routesOf(app, 'PROJ-1')(`council/runs/${council.runs[0]?.id}/apply`, {
+    choice: 'worker',
+    worker: 1,
+  });
+  await eventually(async () =>
+    (await app.conversations.snapshot('PROJ-1')).council?.runs[0]?.decision?.state === 'failed'
+      ? true
+      : undefined,
+  );
+
+  expect(await noticed()).not.toBe(picking);
 });
 
 test("a pick that doesn't apply waits for another, and the reviewers' plan runs Apply", async () => {
@@ -1455,6 +1519,25 @@ test("a stage's council still starts when Visor restarted between its worktree a
   await submitAs(app, 'PROJ-1', WORKTREE_FIRST);
 
   expect((await runOf(app, 'PROJ-1', 'decide')).council).toBe('stage-change');
+  expect((await itemOf(app, 'PROJ-1'))?.councilAwaitsWorktree).toBeUndefined();
+});
+
+test('a stage begun again with its worktree there no longer waits for one to start its council', async () => {
+  const { app } = await openStageCouncil();
+
+  await startTicket(app, 'PROJ-1');
+  await nameCouncil(app, 'implement', 'stage-change');
+  await withWorktree(app, 'PROJ-1');
+  await moveTo(app, 'PROJ-1', 'implement');
+  await changeItem(app, 'PROJ-1', (item) => {
+    item.councilAwaitsWorktree = 'implement';
+  });
+  await app.conversations.approve('PROJ-1');
+  await settleChat(app, 'PROJ-1');
+
+  expect((await app.conversations.snapshot('PROJ-1')).council?.proposal?.council).toBe(
+    'stage-change',
+  );
   expect((await itemOf(app, 'PROJ-1'))?.councilAwaitsWorktree).toBeUndefined();
 });
 

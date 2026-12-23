@@ -29,6 +29,12 @@ test("a run whose own council or split waits on the owner isn't handed back", ()
     waiting: 'question',
     question: waits,
   });
+  expect(look({}, { waits, busy: true })).toEqual({
+    state: 'working',
+    answer: 'On it.',
+    mark: expect.any(String),
+  });
+  expect(look({ status: 'running' }, { waits })).toMatchObject({ state: 'working' });
 });
 
 test('a run that finds nothing to change reports what it found, not the stages it skipped', () => {

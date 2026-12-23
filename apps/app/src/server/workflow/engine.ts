@@ -66,6 +66,7 @@ import {
   ItemDoc,
   releaseHoldTo,
   requireItem,
+  spendOwnersWord,
   textBlocks,
   ticketId,
   TodosDoc,
@@ -426,8 +427,8 @@ const newItem = (
     results: [],
     createdAt: now,
     updatedAt: now,
-    ...(input.fromOwner ? { ownerReplied: true as const } : {}),
-    ...(input.cronAsked ? { cronAsked: true as const } : {}),
+    ...(input.fromOwner ? { ownerReplied: input.key } : {}),
+    ...(input.cronAsked ? { cronAsked: input.key } : {}),
   };
 
   if (isChat(input) && !input.literal) noteSentComments(item, input.description);
@@ -676,7 +677,11 @@ const messageConversation = async (
     noteSentComments(item, content);
 
     // Marked before it goes in, so the agent never reads the owner's words before they count.
-    if (asked && !(await tx.submissionByRequest(conversation.id, requestId))) item[asked] = true;
+    if (!(await tx.submissionByRequest(conversation.id, requestId))) {
+      delete item.cronAsked;
+
+      if (asked) item[asked] = requestId;
+    }
   });
 
   // The owner's message goes in at once rather than after the worktree's dev services, which can
@@ -1125,7 +1130,7 @@ const stageChat = async (
   delete item.stagePlan;
   delete item.stageOutline;
   delete item.lane;
-  delete item.ownerReplied;
+  await spendOwnersWord(tx, conversationId);
 
   if (task.workflow) item.workflow = task.workflow;
   else delete item.workflow;

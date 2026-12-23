@@ -28,7 +28,7 @@ Councils are Markdown files read from four directories:
 | `.visor/councils` in a project                                             | Conversations in that project |
 | `.pi/prompts` in a project                                                 | Conversations in that project |
 
-Only files with a `bestOfN` front matter key load as councils. On name collisions, project overrides global, and Visor overrides Pi, so `.visor/councils` wins over `.pi/prompts` and profile `councils` wins over Pi `prompts`. Worktrees fall back to their source project if they have no councils; projectless chats see global councils only.
+Only files with a `bestOfN` front matter key load as councils. On name collisions, project overrides global, and Visor overrides Pi, so `.visor/councils` wins over `.pi/prompts` and profile `councils` wins over Pi `prompts`. Worktrees fall back to their source project if they have no councils; projectless chats see global councils only. Chats [in a VM](/docs/using/vms/) get your global councils and the project's own, with Claude Code's models only.
 
 Visor scans subdirectories up to four levels deep, so `co/co-review.md` loads as `co-review`, follows symlinks, and reloads on every list without a restart. Edit councils in **Settings, Instructions and subagents** or any text editor. See [councils in Settings](/docs/settings/settings/#councils).
 
@@ -68,7 +68,7 @@ The Markdown body is the shared worker task. Every `$@` is replaced with your re
 | `finalApplier`    | One slot          | With `worktree: true`, the Apply agent carrying out the reviewers' plan; defaults to a general helper |
 | `reviewerContext` | `compact`         | Gives reviewers an up-to-8,000-character digest of the conversation; workers always get it            |
 
-A reviewer slot without an `agent` uses your `Reviewer` subagent if defined, otherwise a general helper.
+A reviewer slot without an `agent` uses your `Reviewer` subagent if defined, otherwise a general helper. Without a `task`, a reviewer in a read-only council checks the workers' answers against the code and writes the report you read. In a council that makes changes, it compares the workers' versions.
 
 ### Slots
 
@@ -106,7 +106,9 @@ Mention `@council:<name>` anywhere in your message, or pick under **Councils** i
 
 If multiple councils are mentioned, the first counts. Either way, Visor shows a confirmation card above the composer and ends the turn; nothing starts until you click **Start**. Empty requests prompt you for what to work on, and active councils block starting another until finished.
 
-You can also ask in plain words. Ask to run or retry a council, like "run the co-review council", and the conversation's agent starts it with the `council` tool's `start`, with the same checks as **Start**. Name a council to look at first, and it shows the card with `propose`. Subagents have neither. The agent starts a council only after you write, once per message: a council that starts needs your word again before the agent starts another. Councils from a project's own `.visor/councils` or `.pi/prompts` always go through the card.
+You can also ask in plain words. Ask to run or retry a council, like "run the co-review council", and the conversation's agent starts it with the `council` tool's `start`, with the same checks as **Start**. Ask for a few independent opinions without naming a council, and the agent looks through yours for one that fits. Name a council to look at first, and it shows the card with `propose`. Subagents have neither. Councils from a project's own `.visor/councils` or `.pi/prompts` always go through the card.
+
+The agent starts a council only after you write, once per message: a council that starts needs your word again before the agent starts another. In a [cron's chat](/docs/using/bot/), the prompt you wrote for the cron counts, so a cron can run a council while you're away. A prompt that an agent wrote without you asking doesn't.
 
 ### The card
 
@@ -118,7 +120,7 @@ Before pressing **Start**, you can edit **Request** and add, remove or configure
 
 The **Council** panel tracks **Workers**, **Reviewers**, and **Apply** separately from the Agents panel. Each row shows state (Working, Done, Failed, Waiting, or Stopped), model, diff stats for write councils, turns, tool calls, output tokens, and duration. Select any started member to view its transcript.
 
-Stop a running or waiting council from the panel menu's **Stop council** or the conversation's Stop button, which cleans up worker worktrees immediately. You can also ask the conversation's agent how the council is going or to stop it, or only one member like Worker 2; it uses the `council` tool's `status` and `stop`. A stopped member counts as failed for the reviewers. Individual failed workers are excluded and reported to reviewers; if every worker or every reviewer fails, the council fails.
+Stop a running or waiting council from the panel menu's **Stop council** or the conversation's Stop button, which cleans up worker worktrees immediately. You can also ask the conversation's agent how the council is going or to stop it, or only one member like Worker 2; it uses the `council` tool's `status` and `stop`. A stopped member counts as failed for the reviewers. Individual failed workers are excluded and reported to reviewers; if every worker or every reviewer fails, the council fails. When only the reviewers of a read-only council fail, the agent still gets the workers' answers, marked as unchecked.
 
 ## Review results
 
@@ -144,7 +146,9 @@ Write-council reports compare workers side by side with models, diff stats, and 
 - **One worker as it is.** Applies one changed worker's diff directly.
 - **None of them.** Discards all worker changes.
 
-Visor waits for your click on **Apply**, except staged work in Auto mode with a configured `finalApplier` auto-applies the reviewers' plan. Applied changes land uncommitted on your branch. If a patch fails to apply cleanly or the Apply agent stops or fails, the error appears so you can pick again.
+Pick and click **Apply**, or tell the agent in words, like "apply worker 2", and it calls the `council` tool's `apply`. Only a message you write after the council finished counts as your pick, so what you said while it worked doesn't, and neither does a cron's prompt. Staged work in Auto mode with a configured `finalApplier` applies the reviewers' plan without waiting.
+
+Applied changes land uncommitted on your branch. If a patch fails to apply cleanly or the Apply agent stops or fails, the error appears under the report, the agent says why in the conversation, and you can pick again.
 
 ### Cleanup
 
@@ -152,7 +156,9 @@ Worker worktrees and saved diffs are deleted once changes land, when the council
 
 ## A council on a workflow stage
 
-Attach a council to a stage under **Settings, Workflow stages**. See [stages](/docs/settings/settings/#stages). When work enters that stage, Visor stages the council card automatically. Manual mode waits for Start; Auto mode starts immediately unless a slot is invalid. If the configured council cannot run because it is missing, invalid, or a write council in a read-only or unprepared stage, or if you dismiss the card, the agent performs the stage directly.
+Attach a council to a stage under **Settings, Workflow stages**. See [stages](/docs/settings/settings/#stages). When work enters that stage, Visor stages the council card automatically. Manual mode waits for Start; Auto mode starts immediately unless a slot is invalid. If the council makes changes and the work has no worktree yet, the agent prepares one first and the card follows.
+
+The agent does the stage itself if you dismiss the card, or if the council is missing or invalid. It also does so when a council that makes changes is on a read-only stage, or on work that can't have a worktree.
 
 ## How a council holds the stage
 

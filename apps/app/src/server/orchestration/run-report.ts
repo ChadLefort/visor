@@ -120,9 +120,10 @@ const answerOf = ({ ticket, messages }: RunRead) => {
 };
 
 export const lookOf = (read: RunRead, workflowOf: WorkflowOf): RunLook => {
-  const { ticket, messages } = read;
+  const { ticket, messages, busy } = read;
+  const waits = ticket.status === 'running' || busy ? undefined : read.waits;
   // Suggested replies end a chat's turn without asking, so only a question holds it.
-  const question = pendingQuestion(messages)?.question ?? read.waits;
+  const question = pendingQuestion(messages)?.question ?? waits;
   const { state, waiting } = stateOf(read, question);
   const answer = answerOf(read);
   const workflow = workflowOf(ticket.workflow);

@@ -102,11 +102,14 @@ type Act = (
 
 const ACTIONS: Record<Exclude<Action, 'start'>, Act> = {
   message: async ({ runs }, args, api, context) => {
+    const { key, ownerReplied } = await trackedItem(api, context);
+
     const sent = await messageRun(
       runs,
-      (await trackedItem(api, context)).key,
+      key,
       requireField(args.run, 'message', 'run'),
       requireField(args.message, 'message', 'message'),
+      ownerReplied,
     );
 
     return `Sent to "${sent.title}". It reports here when it settles or needs the owner.`;
@@ -166,7 +169,7 @@ const ACTIONS: Record<Exclude<Action, 'start'>, Act> = {
 
 const DESCRIPTION = [
   'Start and steer runs: conversations of their own, each with its own worktree and branch, that work on parts of this work at the same time and report back here. Pick what to do with `action`.',
-  "`start` proposes `parts` when the owner asks for runs or the work's instructions say to split. Give each a short title and a brief that stands on its own: the goal, this part, and where it fits beside the others. `project` is another of the owner's project directories, `chat` makes a part a plain chat instead of staged work, `workflow` is a workflow id, `model` is provider/model or provider/model:level, and in a chat `stopsAfter` is the stage id of its workflow the run hands back after. Nothing starts until the owner presses Start, and they may change the parts first, so stop after calling it.",
+  "`start` proposes `parts` when the owner asks for runs or the work's instructions say to split. Give each a short title and a brief that stands on its own: the goal, this part, and where it fits beside the others. `project` is another of the owner's project directories, `chat` makes a part a plain chat instead of staged work, `workflow` is a workflow id, `model` is provider/model or provider/model:level, and in a chat `stopsAfter` is the stage id of its workflow the run hands back after. Nothing starts until the owner presses Start, and they may change the parts first, so stop after calling it. One piece of work, like a single todo, isn't a split: do it here, or start a `chat` for it with `hand_off`.",
   "`message` sends `message` to `run`: the owner's answer to its question, a steer, or more work. A run that handed back goes back to work. The run sees none of this conversation, so say everything it needs.",
   '`stop` stops `run` when the owner says so. It keeps what it did.',
   "`continue` takes `run`, one of this chat's runs that handed back, on through the later `stage` of its workflow, when the owner asks. Going past the stage that opens a pull request lets it open its own.",

@@ -109,6 +109,7 @@ test('a part runs on another instance with its workflow, reports back, and its b
       message.text.includes('Use v2.'),
     ),
   );
+  expect((await itemOf(mac, key)).item?.ownerReplied).toBeDefined();
   await eventually(
     async () => (await tower.conversations.snapshot('PROJ-1')).ticket.stage === 'combine',
   );

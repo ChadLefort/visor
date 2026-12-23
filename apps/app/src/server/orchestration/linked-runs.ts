@@ -48,6 +48,7 @@ export const LinkedRunRequestSchema = z.discriminatedUnion('action', [
   z.extend(RunRefSchema, {
     action: z.literal('message'),
     message: z.string().check(z.minLength(1), z.maxLength(SPLIT_BRIEF_LIMIT)),
+    fromOwner: z.optional(z.literal(true)),
   }),
   z.extend(RunRefSchema, { action: z.literal('stop') }),
 ]);

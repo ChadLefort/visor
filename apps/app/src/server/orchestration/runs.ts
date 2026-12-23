@@ -113,9 +113,16 @@ const restWatcher = async (dependencies: SplitDependencies, run: StoredRun) => {
   }
 };
 
-const markWorking = (dependencies: SplitDependencies, conversation: Conversation, run: StoredRun) =>
+const markWorking = (
+  dependencies: SplitDependencies,
+  conversation: Conversation,
+  run: StoredRun,
+  word?: string,
+) =>
   changeRun(dependencies, conversation, run.key, (stored) => {
     if (stored.state === 'moved') return;
+
+    if (word) stored.word = word;
 
     stored.state = 'working';
     delete stored.waiting;
@@ -138,6 +145,7 @@ const sendHere = async (
   run: StoredRun,
   message: string,
   requestId: string,
+  spoken: boolean,
 ) => {
   const instructions = await reopen(dependencies, run.key);
 
@@ -148,6 +156,9 @@ const sendHere = async (
       instructions ? `${message}\n\n${instructions}` : message,
       'followUp',
       requestId,
+      undefined,
+      undefined,
+      spoken ? 'ownerReplied' : undefined,
     );
 };
 
@@ -156,9 +167,14 @@ const sendThere = async (
   key: string,
   run: StoredRun,
   message: string,
+  spoken: boolean,
 ) => {
   const answer = isRemote(run)
-    ? await askRemote(dependencies.peers, key, run, { action: 'message', message })
+    ? await askRemote(dependencies.peers, key, run, {
+        action: 'message',
+        message,
+        ...(spoken ? { fromOwner: true } : {}),
+      })
     : undefined;
 
   if (answer && answer.kind !== 'answered') {
@@ -180,6 +196,7 @@ export const messageRun = async (
   key: string,
   name: string,
   message: string,
+  word?: string,
 ) => {
   const { conversation, run } = await requireRun(dependencies, key, name);
 
@@ -195,7 +212,7 @@ export const messageRun = async (
     );
   }
 
-  await sendToRun(dependencies, key, conversation, run, message);
+  await sendToRun(dependencies, key, conversation, run, message, { word });
 
   return run;
 };
@@ -210,14 +227,16 @@ export const sendToRun = async (
   conversation: Conversation,
   run: StoredRun,
   message: string,
-  requestId = `message-run:${randomUUID()}`,
+  { requestId = `message-run:${randomUUID()}`, word }: { requestId?: string; word?: string } = {},
 ) => {
-  if (isRemote(run)) await sendThere(dependencies, key, run, message);
+  const spoken = word !== undefined && word !== run.word;
+
+  if (isRemote(run)) await sendThere(dependencies, key, run, message, spoken);
 
   await restWatcher(dependencies, run);
-  await markWorking(dependencies, conversation, run);
+  await markWorking(dependencies, conversation, run, word);
 
-  if (!isRemote(run)) await sendHere(dependencies, run, message, requestId);
+  if (!isRemote(run)) await sendHere(dependencies, run, message, requestId, spoken);
 
   await watchAgain(dependencies, conversation, run);
 };

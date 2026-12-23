@@ -154,7 +154,7 @@ type Act = (
 
 const save: Act = async (crons, { action: _action, id, ...fields }, api, context) => {
   const { item } = await readOwnedItem(api, api.conversationId, context);
-  const caller = { sandboxed: item?.sandboxed === true, ownerReplied: item?.ownerReplied === true };
+  const caller = { sandboxed: item?.sandboxed === true, ownerReplied: Boolean(item?.ownerReplied) };
 
   if (!id) {
     return cronLines(await crons.createCron(parseCronInput(merged({}, fields)), undefined, caller));

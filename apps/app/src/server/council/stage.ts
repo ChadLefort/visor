@@ -114,6 +114,8 @@ export const beginStageCouncil = async (
 
   if (!item) return undefined;
 
+  if (item.councilAwaitsWorktree) await noteAwaited(dependencies, conversation);
+
   const entry = namedCouncil(sources.councils, name);
   const problem = councilProblem(stage, item, entry);
 
@@ -155,14 +157,5 @@ export const beginWorktreeCouncil = async (
 
   const workflow = itemWorkflow(workflowLookup(await dependencies.readSettings()), item);
 
-  const line = await beginStageCouncil(
-    dependencies,
-    start,
-    conversation,
-    findStage(workflow, item.stage),
-  );
-
-  await noteAwaited(dependencies, conversation);
-
-  return line;
+  return beginStageCouncil(dependencies, start, conversation, findStage(workflow, item.stage));
 };

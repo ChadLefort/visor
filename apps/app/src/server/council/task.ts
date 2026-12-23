@@ -4,7 +4,7 @@ import { memberTitle } from '@visor/shared/agents/council';
 import { hasStages } from '@visor/shared/chats/ticket';
 import type { CouncilReport } from '@visor/shared/chats/transcript';
 
-import { ItemDoc, spendOwnersWord } from '~/server/workflow/documents';
+import { ItemDoc, markChanged, spendOwnersWord } from '~/server/workflow/documents';
 import type { StoredItem } from '~/server/workflow/documents';
 
 import { measureWorkers, prepareWorktrees } from './changes';
@@ -139,7 +139,9 @@ const report = async (runtime: Runtime, runId: string, context: Context) => {
 
     if (!stored || !isWorking(stored)) return TERMINAL;
 
-    if (stored.mode === 'changes') await spendOwnersWord(tx, runtime.conversationId);
+    await markChanged(tx, runtime.conversationId);
+
+    if (stored.mode === 'changes' && !error) await spendOwnersWord(tx, runtime.conversationId);
 
     return closeReview(stored, outcome);
   }, context);

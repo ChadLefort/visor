@@ -13,7 +13,7 @@ import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
 
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 import { offerTools } from '~/server/runtime/offer-tools';
-import { requireItem, spendOwnersWord } from '~/server/workflow/documents';
+import { requireItem } from '~/server/workflow/documents';
 import type { StoredItem } from '~/server/workflow/documents';
 
 /**
@@ -29,6 +29,7 @@ type RemoteChatRecord = {
   waiting?: LinkedWaiting;
   pending?: number;
   reported?: true;
+  word?: string;
 };
 
 const ROUND_MS = 60 * 60_000;
@@ -186,11 +187,7 @@ export const createRemoteChats = (options: RemoteChatsOptions) => {
   // Changes the conversation's chats, and shows the latest wait left. A conversation with chats
   // elsewhere hears their reports, so it has `nothing_to_add` from its first hand-off on, and before
   // a report goes in, even when it handed the chat off before Visor held the tool back.
-  const changeChats = async <T>(
-    key: string,
-    change: (chats: RemoteChatRecord[]) => T,
-    waiting = false,
-  ) => {
+  const changeChats = async <T>(key: string, change: (chats: RemoteChatRecord[]) => T) => {
     const conversation = await conversationFor(key);
 
     return conversation.commit(async (tx) => {
@@ -198,8 +195,6 @@ export const createRemoteChats = (options: RemoteChatsOptions) => {
 
       const changed = change(chats);
       const item = await requireItem(tx, conversation.id);
-
-      if (waiting) await spendOwnersWord(tx, conversation.id);
 
       showLatestWait(item, chats);
       await offerTools(tx, conversation.id, [TOOL_NAMES.nothing_to_add]);
@@ -211,7 +206,7 @@ export const createRemoteChats = (options: RemoteChatsOptions) => {
   return {
     record: async (
       key: string,
-      chat: Pick<RemoteChatRecord, 'url' | 'name' | 'key' | 'summary'>,
+      chat: Pick<RemoteChatRecord, 'url' | 'name' | 'key' | 'summary' | 'word'>,
       continued = false,
     ) => {
       await changeChats(key, (chats) => {
@@ -220,16 +215,14 @@ export const createRemoteChats = (options: RemoteChatsOptions) => {
         if (kept) {
           kept.summary = chat.summary;
 
+          if (chat.word) kept.word = chat.word;
+
           if (continued) kept.pending = Date.now();
         } else chats.push({ ...chat, pending: Date.now() });
       });
     },
     note: (caller: LinkMember, report: LinkedReport) =>
-      changeChats(
-        report.origin,
-        (chats) => noteReport(chats, caller, report, Date.now()),
-        report.waiting !== undefined,
-      ),
+      changeChats(report.origin, (chats) => noteReport(chats, caller, report, Date.now())),
     find: async (key: string, chat: string) => (await read(key)).find((item) => item.key === chat),
     recorded: async (key: string): Promise<RemoteChat[]> =>
       (await read(key)).map(listedWith(options)),

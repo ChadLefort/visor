@@ -64,8 +64,8 @@ export type StoredItem = Omit<Ticket, 'conversationId' | 'pullRequests' | 'stage
   stageOutline?: Stage[];
   commentIds?: string[];
   linkedPulls?: PullRequest[];
-  ownerReplied?: true;
-  cronAsked?: true;
+  ownerReplied?: string;
+  cronAsked?: string;
   councilAwaitsWorktree?: string;
   permission?: { command: string };
 };
@@ -189,6 +189,12 @@ export const spendOwnersWord = async (tx: Tx, id: ConversationId) => {
 
   delete item.ownerReplied;
   delete item.cronAsked;
+};
+
+export const markChanged = async (tx: Tx, id: ConversationId) => {
+  const { item } = await tx.doc(ItemDoc, id);
+
+  if (item) item.updatedAt = new Date().toISOString();
 };
 
 /**

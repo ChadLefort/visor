@@ -37,6 +37,7 @@ export type StartChat = (
 export type StartChatOn = (
   instance: string,
   request: LinkedChatRequest,
+  word?: string,
 ) => Promise<LinkedChat & { instance: LinkMember }>;
 
 // A ticket's split-off chat works in its own worktree under the ticket's hard rules, and only once
@@ -125,10 +126,12 @@ export type StartChatDependencies = {
   readWorkflows: ReadWorkflows;
 };
 
+const spokenWith = (word?: string) => (word ? { fromOwner: true as const } : {});
+
 const carryOn = async (
   startOn: StartChatOn,
   remote: Omit<LinkedChatRequest, 'continue'>,
-  key: string,
+  { key, word }: { key: string; word?: string },
   api: ToolExecutionApi,
   context: Context,
 ) => {
@@ -137,10 +140,10 @@ const carryOn = async (
 
   if (!found) throw new Error(unknownChat(chats));
 
-  return startedOutput({
-    ...(await startOn(found.url, { ...remote, continue: found.key })),
-    continued: true,
-  });
+  const fresh = word !== found.word ? word : undefined;
+  const request = { ...remote, continue: found.key, ...spokenWith(fresh) };
+
+  return startedOutput({ ...(await startOn(found.url, request, fresh)), continued: true });
 };
 
 const PRIMARY_ONLY_CHAT =
@@ -171,21 +174,24 @@ export const startChatFor =
     // them, so a rerun after a crash finds the chat it started rather than a second.
     const key = stableKey('chat', [String(api.conversationId), String(api.taskId)]);
 
-    const asked = item.ownerReplied ? { fromOwner: true as const } : {};
+    const word = item.ownerReplied;
 
     const remote = {
       idempotencyKey: key,
       prompt: args.prompt,
-      ...asked,
       ...(model ? { model } : {}),
       ...limitsOf(item),
       ...(await repositoryOf(item.sourceRepo)),
       origin: originOf(item),
     };
 
-    if (args.chat && startOn) return carryOn(startOn, remote, args.chat, api, context);
+    if (args.chat && startOn) {
+      return carryOn(startOn, remote, { key: args.chat, word }, api, context);
+    }
 
-    if (args.instance && startOn) return startedOutput(await startOn(args.instance, remote));
+    if (args.instance && startOn) {
+      return startedOutput(await startOn(args.instance, { ...remote, ...spokenWith(word) }, word));
+    }
 
     const mode = hasStages(item) ? 'worktree' : (args.workspace ?? 'folder');
 
@@ -199,7 +205,7 @@ export const startChatFor =
       {
         content: args.prompt,
         mode,
-        ...asked,
+        ...spokenWith(word),
         ...(item.sourceRepo ? { folder: item.sourceRepo } : {}),
         ...(ticket ? { links: { linkedTicket: ticket } } : {}),
       },

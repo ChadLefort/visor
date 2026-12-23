@@ -77,7 +77,7 @@ export const createLinkedFrom = (options: LinkedFromOptions) => {
         }
 
         if (request.fromOwner && !(await tx.submissionByRequest(conversation.id, requestId))) {
-          item.ownerReplied = true;
+          item.ownerReplied = requestId;
         }
 
         const { model, thinkingLevel } = await tx.doc(AgentDoc, conversation.id);

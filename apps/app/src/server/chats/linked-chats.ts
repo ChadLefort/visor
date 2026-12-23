@@ -272,7 +272,7 @@ const reportMessage = (
 
 const startOnWith =
   (link: () => LinkAccess, remote: LinkedChatsOptions['remote']): StartChatOn =>
-  async (name, request) => {
+  async (name, request, word) => {
     const instance = link().other(name);
 
     if (!instance) {
@@ -299,6 +299,7 @@ const startOnWith =
         url: instance.url,
         name: instance.name,
         ...chat.data,
+        ...(word ? { word } : {}),
       },
       Boolean(request.continue),
     );

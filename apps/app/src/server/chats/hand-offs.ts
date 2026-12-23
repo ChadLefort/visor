@@ -54,6 +54,7 @@ type Attempt = {
   url: string;
   prompt: string;
   origin: Origin;
+  word?: string;
   model?: ModelChoice;
   chat?: LinkedChat;
 };
@@ -61,7 +62,15 @@ type Attempt = {
 // Asks the instance to start the chat, or carry one on, keeping how it went either way.
 const attemptWith =
   ({ startOn, instance }: Pick<HandOffsOptions, 'startOn' | 'instance'>) =>
-  async ({ id, url, prompt, origin, model, chat: carried }: Attempt): Promise<StoredHandOff> => {
+  async ({
+    id,
+    url,
+    prompt,
+    origin,
+    word,
+    model,
+    chat: carried,
+  }: Attempt): Promise<StoredHandOff> => {
     const tried = {
       id,
       prompt,
@@ -70,14 +79,16 @@ const attemptWith =
     };
 
     try {
-      const chat = await startOn(url, {
+      const request = {
         idempotencyKey: id,
         prompt,
-        fromOwner: true,
+        fromOwner: true as const,
         ...origin,
         ...(model ? { model } : {}),
         ...(carried ? { continue: carried.key } : {}),
-      });
+      };
+
+      const chat = await startOn(url, request, word);
 
       return {
         ...tried,
@@ -161,7 +172,14 @@ const attemptAllWith =
 
         return done?.status === 'started'
           ? Promise.resolve(done)
-          : attempt({ id, prompt, origin, ...(model ? { model } : {}), ...target });
+          : attempt({
+              id,
+              prompt,
+              origin,
+              word: requestId,
+              ...(model ? { model } : {}),
+              ...target,
+            });
       }),
     );
 

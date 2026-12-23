@@ -32,7 +32,7 @@ const landedName = (stem: string, branch: string, from = '') => {
   const own = `${slug(stem)}-`;
   const part = (name.startsWith(own) ? name.slice(own.length) : name).slice(0, 60) || 'run';
 
-  return [stem, part, slug(from)].filter(Boolean).join('-');
+  return [stem, part, slug(from) || 'linked'].join('-');
 };
 
 const freeName = async (repository: string, base: string) => {

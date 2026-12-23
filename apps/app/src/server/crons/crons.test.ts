@@ -320,6 +320,40 @@ describe('chats a cron continues', () => {
     expect(chats.length + archivedCount).toBe(2);
   });
 
+  test("a prompt an agent wrote since isn't the owner's word in the chat it continues", async () => {
+    const { app, clock } = await openCronApp();
+    const cron = await app.crons.createCron(dueSoon(clock, { enabled: false, reuseChat: 'today' }));
+
+    const run = async () => {
+      const chat = (await app.crons.runCron(cron.id)).runs[0]?.chat;
+
+      await archivedRun(app, chat);
+
+      const id = (await app.harness.snapshot(BoardDoc, app.root.id, BACKGROUND_CONTEXT))?.tickets[
+        chat ?? ''
+      ];
+
+      if (!id) throw new Error('No chat.');
+
+      return {
+        chat,
+        asked: (await app.harness.snapshot(ItemDoc, id, BACKGROUND_CONTEXT))?.item?.cronAsked,
+      };
+    };
+
+    const first = await run();
+
+    expect(first.asked).toBeDefined();
+
+    await app.harness.commit(async (tx) => {
+      const stored = (await tx.doc(CronsDoc, app.root.id)).crons[cron.id];
+
+      if (stored) stored.unaskedPrompt = true;
+    }, BACKGROUND_CONTEXT);
+
+    expect(await run()).toEqual({ chat: first.chat, asked: undefined });
+  });
+
   test("once today's chat is deleted, the next run starts a new one", async () => {
     const { app, clock } = await openCronApp();
     const cron = await app.crons.createCron(dueSoon(clock, { enabled: false, reuseChat: 'today' }));
