@@ -133,7 +133,7 @@ const SIDE_CHATS: SideChat[] = [
         },
       },
     ],
-    followUp: 'Done. The chamber in test takes the full width now, and the rest follow under it.',
+    followUp: 'Done. Chamber 04 takes the full width now.',
   },
   {
     first: /run the migration audit on staging/,

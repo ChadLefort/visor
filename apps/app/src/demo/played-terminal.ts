@@ -2,7 +2,9 @@ const DIM = '\u001b[2m';
 const GREEN = '\u001b[32m';
 const RESET = '\u001b[0m';
 
-const PROMPT = `\u001b[34m~/test-chambers${RESET} ${DIM}on${RESET} \u001b[35mmain${RESET}\r\n${GREEN}❯${RESET} `;
+export const PLAYED_FOLDER = '~/test-chambers';
+
+const PROMPT = `\u001b[34m${PLAYED_FOLDER}${RESET} ${DIM}on${RESET} \u001b[35mmain${RESET}\r\n${GREEN}❯${RESET} `;
 
 const TESTS = [
   ['src/chambers.test.ts', ['shows a chamber in test as In test', 'counts the chambers in test']],
@@ -19,7 +21,7 @@ const TEST_RUN = [
   `\r\n${GREEN} 6 pass${RESET}\r\n${DIM} 0 fail${RESET}\r\nRan 6 tests across 3 files. ${DIM}[31.00ms]${RESET}\r\n`,
 ];
 
-const STEP_MS = 140;
+const STEP_MS = 90;
 
 export const createPlayedTerminal = (show: (text: string) => void) => {
   let line = '';

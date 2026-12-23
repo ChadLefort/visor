@@ -23,7 +23,7 @@ import { createSpeech } from '~/server/speech/speech';
 import { folderLabel } from '~/server/terminals/sessions';
 import type { Terminals } from '~/server/terminals/sessions';
 
-import { createPlayedTerminal } from './played-terminal';
+import { createPlayedTerminal, PLAYED_FOLDER } from './played-terminal';
 import { TERMINAL_SESSION } from './terminal-session';
 import { createDemoVms } from './vms';
 
@@ -92,7 +92,7 @@ const createSealedTerminals = (home: string, played: boolean): Terminals => {
       listener.foreground?.({
         program: 'zsh',
         folder: session.cwd,
-        label: folderLabel(session.cwd, home),
+        label: session.played ? PLAYED_FOLDER : folderLabel(session.cwd, home),
         busy: false,
       });
       session.listeners.add(listener);
