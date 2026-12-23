@@ -11,10 +11,12 @@ import { Glow } from '../dither/Glow';
 import { DownloadButton } from '../download/DownloadButton';
 import type { Downloads } from '../download/release';
 import { TOUR } from '../links';
+import { useStill } from '../motion/useStill';
 import { Install } from './Install';
 
 export const Hero = ({ downloads }: { downloads: Downloads }) => {
   const eye = useRef<HTMLDivElement>(null);
+  const still = useStill();
 
   return (
     <header className="opening">
@@ -26,7 +28,7 @@ export const Hero = ({ downloads }: { downloads: Downloads }) => {
         <h1 className="wordmark">{WORDMARK.text}</h1>
         <p className="opening-line">
           work with your agents{' '}
-          <span className="splits">
+          <span className="splits" data-still={still}>
             <span>side</span> <span>by</span> <span>side</span>
           </span>
         </p>

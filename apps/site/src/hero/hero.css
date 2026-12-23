@@ -84,15 +84,13 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .splits > span {
-    animation: none;
-  }
+.splits[data-still='true'] > span {
+  animation: none;
+}
 
-  .splits > span:first-child {
-    color: var(--on-accent);
-    background: var(--accent);
-  }
+.splits[data-still='true'] > span:first-child {
+  color: var(--on-accent);
+  background: var(--accent);
 }
 
 .opening-links {

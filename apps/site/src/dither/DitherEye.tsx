@@ -4,7 +4,8 @@ import { glanceAt } from '@visor/brand/dither/eye';
 import type { Gaze } from '@visor/brand/dither/eye';
 import { useEffect, useRef } from 'react';
 
-import { FRAME, useReducedMotion } from '../motion/useClock';
+import { FRAME } from '../motion/useClock';
+import { useStill } from '../motion/useStill';
 import { eyeOn } from './eye-on';
 import { onTheme } from './keep-painted';
 
@@ -22,7 +23,7 @@ export const DitherEye = ({
   scanned?: boolean;
 }) => {
   const ref = useRef<HTMLCanvasElement>(null);
-  const still = useReducedMotion();
+  const still = useStill();
 
   useEffect(() => {
     const canvas = ref.current;

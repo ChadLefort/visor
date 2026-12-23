@@ -150,6 +150,49 @@ test.describe('with reduced motion', () => {
   });
 });
 
+test('pauses every scene with one button, and stays paused on the next visit', async ({
+  page,
+  openSite,
+}) => {
+  await page.clock.install();
+  await openSite();
+  await page.locator('.nav').getByRole('button', { name: 'Pause animations' }).click();
+  await centre(page, 'workflows');
+
+  const frame = await workflowFrame(page);
+
+  await page.clock.runFor(1500);
+  expect(await workflowFrame(page)).toBe(frame);
+
+  await page.reload();
+  await page.locator('.nav').getByRole('button', { name: 'Play animations' }).click();
+  await centre(page, 'workflows');
+
+  const playing = await workflowFrame(page);
+
+  await page.clock.runFor(1500);
+  expect(await workflowFrame(page)).not.toBe(playing);
+});
+
+test("goes on from the same second in a picked theme's recording", async ({ page, openSite }) => {
+  await openSite();
+  await page.locator('.panes-window').scrollIntoViewIfNeeded();
+
+  const recordings = page.locator('#panes video');
+  const second = () => recordings.last().evaluate((video: HTMLVideoElement) => video.currentTime);
+  const address = () => recordings.last().getAttribute('src');
+
+  await expect.poll(second).toBeGreaterThan(1);
+
+  const [before, playing] = [await address(), await second()];
+
+  await page.locator('.theme-picker .select-trigger').click();
+  await page.locator('[data-key="dracula"]').click();
+  await expect.poll(address).not.toBe(before);
+  await expect.poll(second).toBeGreaterThanOrEqual(playing);
+  await expect(recordings).toHaveCount(1);
+});
+
 test('repaints the page in a picked theme and keeps it on the next visit', async ({
   page,
   openSite,

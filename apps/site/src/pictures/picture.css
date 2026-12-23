@@ -6,7 +6,7 @@
   border-radius: 14px;
 }
 
-.picture > img {
+.picture > :is(img, video) {
   grid-area: 1 / 1;
   width: 100%;
   height: auto;

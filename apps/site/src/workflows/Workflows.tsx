@@ -7,7 +7,8 @@ import { DotCanvas } from '../dither/DotCanvas';
 import { Caption } from '../motion/Caption';
 import { TypedLine } from '../motion/TypedLine';
 import { useActive } from '../motion/useActive';
-import { useClock, useReducedMotion } from '../motion/useClock';
+import { useClock } from '../motion/useClock';
+import { useStill } from '../motion/useStill';
 import { Section } from '../section/Section';
 import { LANES, workflowDots } from './workflow-dots';
 import {
@@ -87,7 +88,7 @@ const Rail = ({ workflow, elapsed }: { workflow: Workflow; elapsed: number }) =>
 
 export const Workflows = () => {
   const ref = useRef<HTMLElement>(null);
-  const still = useReducedMotion();
+  const still = useStill();
   const t = useClock(useActive(ref), WORKFLOWS_LOOP, 0);
   const [ahead, setAhead] = useState(0);
   const { workflow, elapsed: playing } = playingAt((t + ahead) % WORKFLOWS_LOOP);

@@ -1,33 +1,14 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useState } from 'react';
+
+import { useStill } from './useStill';
 
 // oxlint-disable-next-line visor/comments -- browsers hand out frames a little early or late
 // A little under 1/30 s, so a frame that comes a hair early on a 60 Hz screen still counts.
 export const FRAME = 30;
 
-const REDUCE = '(prefers-reduced-motion: reduce)';
-
-const subscribe = (onChange: () => void) => {
-  const query = matchMedia(REDUCE);
-
-  query.addEventListener('change', onChange);
-
-  return () => query.removeEventListener('change', onChange);
-};
-
-/**
- * Whether the visitor asks for reduced motion, kept current as the setting changes. The static page
- * renders as if not, and hydration matches it before the first client render takes the real value.
- */
-export const useReducedMotion = () =>
-  useSyncExternalStore(
-    subscribe,
-    () => matchMedia(REDUCE).matches,
-    () => false,
-  );
-
 export const useClock = (running: boolean, loop: number, rest: number) => {
   const [time, setTime] = useState(0);
-  const still = useReducedMotion();
+  const still = useStill();
 
   useEffect(() => {
     if (!running || still) return;

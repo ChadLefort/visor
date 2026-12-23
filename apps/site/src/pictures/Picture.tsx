@@ -3,42 +3,8 @@ import './picture.css';
 import type { ImageMetadata } from 'astro';
 import { useEffect, useRef, useState } from 'react';
 
-import { useReducedMotion } from '../motion/useClock';
-import { shareAt, uncoverer } from './uncover';
-
-const play = (canvas: HTMLCanvasElement, image: HTMLImageElement, done: () => void) => {
-  let stopped = false;
-  let frame = 0;
-
-  const start = async () => {
-    await image.decode();
-
-    if (stopped) return;
-
-    const uncover = uncoverer(canvas, image);
-    const began = performance.now();
-
-    frame = requestAnimationFrame(function tick(now) {
-      const share = shareAt((now - began) / 1000);
-
-      uncover(share);
-
-      if (share < 1) frame = requestAnimationFrame(tick);
-      else done();
-    });
-  };
-
-  frame = requestAnimationFrame(() => {
-    start().catch(() => {
-      if (!stopped) done();
-    });
-  });
-
-  return () => {
-    stopped = true;
-    cancelAnimationFrame(frame);
-  };
-};
+import { useStill } from '../motion/useStill';
+import { sweepIn } from './sweep-in';
 
 export const Picture = ({
   file: { src, width, height },
@@ -53,16 +19,23 @@ export const Picture = ({
 }) => {
   const ref = useRef<HTMLImageElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const still = useReducedMotion();
+  const still = useStill();
   const [settled, setSettled] = useState<{ src: string; lit: boolean }>();
   const drawn = still ? { src, lit } : settled;
   const leaving = drawn && drawn.src !== src ? drawn : undefined;
   const done = drawn?.src === src && drawn.lit === lit;
 
   useEffect(() => {
-    if (!seen || still || !ref.current || !canvas.current) return;
+    const image = ref.current;
 
-    return play(canvas.current, ref.current, () => setSettled({ src, lit }));
+    if (!seen || still || !image || !canvas.current) return;
+
+    return sweepIn(
+      canvas.current,
+      image,
+      () => image.decode(),
+      () => setSettled({ src, lit }),
+    );
   }, [seen, src, lit, still]);
 
   return (

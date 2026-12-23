@@ -12,11 +12,11 @@
     transition: transform 0.7s var(--ease-out, ease-out);
   }
 
-  .panes-window[data-screen='chat'] .picture {
+  .panes-window[data-close='left'] .picture {
     transform: translateX(-5%);
   }
 
-  .panes-window:not([data-screen='chat']) .picture {
+  .panes-window[data-close='right'] .picture {
     transform: translateX(-46%);
   }
 }

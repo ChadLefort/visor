@@ -6,8 +6,11 @@ const EDGE = 0.22;
 
 const UNCOVERED = 0.7;
 
-export const uncoverer = (canvas: HTMLCanvasElement, image: HTMLImageElement) => {
-  const { width, height } = image.getBoundingClientRect();
+export const uncoverer = (
+  canvas: HTMLCanvasElement,
+  picture: HTMLImageElement | HTMLVideoElement,
+) => {
+  const { width, height } = picture.getBoundingClientRect();
   const columns = Math.max(1, Math.ceil(width / DOT));
   const rows = Math.max(1, Math.ceil(height / DOT));
   const scale = Math.min(2, Math.ceil(devicePixelRatio));
@@ -42,7 +45,7 @@ export const uncoverer = (canvas: HTMLCanvasElement, image: HTMLImageElement) =>
     context.globalCompositeOperation = 'source-in';
     context.imageSmoothingEnabled = true;
     context.imageSmoothingQuality = 'high';
-    context.drawImage(image, 0, 0, width * scale, height * scale);
+    context.drawImage(picture, 0, 0, width * scale, height * scale);
   };
 };
 

@@ -4,6 +4,7 @@ import { useRef } from 'react';
 
 import { DitherEye } from '../dither/DitherEye';
 import { Glow } from '../dither/Glow';
+import { PauseMotion } from '../motion/PauseMotion';
 
 export const Welcome = ({
   title,
@@ -32,6 +33,7 @@ export const Welcome = ({
               {index ? ' ↗' : ''}
             </a>
           ))}
+          <PauseMotion />
         </div>
       </div>
     </div>

@@ -102,8 +102,10 @@ a.button-quiet:hover {
 
 .nav-github {
   display: flex;
+  align-items: center;
   justify-content: center;
   min-width: 24px;
+  min-height: 24px;
 }
 
 .os-glyph {
@@ -209,18 +211,18 @@ a.button-quiet:hover {
   color: var(--accent-hover);
 }
 
+@media (max-width: 960px) {
+  .nav a:not(.nav-brand, .nav-github, .nav-docs) {
+    display: none;
+  }
+}
+
 /* oxlint-disable-next-line visor/comments -- the site's Vite build has no @custom-media support */
 /* @visor/ui's PHONE_QUERY written out, since the site's build doesn't expand @custom-media. */
 @media (max-width: 760px) {
   .nav {
     gap: var(--space-4);
     padding: var(--space-3) var(--space-4);
-  }
-
-  /* The section links only jump down this page, so a phone drops them. Docs is another page, and
-     the only way there from the top, so it stays. */
-  .nav a:not(.nav-brand, .nav-github, .nav-docs) {
-    display: none;
   }
 
   .nav .nav-docs,

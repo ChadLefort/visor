@@ -4,20 +4,25 @@ import { useRef } from 'react';
 
 import { TypedLine } from '../motion/TypedLine';
 import { useActive } from '../motion/useActive';
-import { useClock } from '../motion/useClock';
 import { useInView } from '../motion/useInView';
 import { appShot } from '../pictures/app-shots';
-import { Picture } from '../pictures/Picture';
+import { Recording } from '../recordings/Recording';
+import { recording } from '../recordings/recordings';
+import { usePlayhead } from '../recordings/usePlayhead';
 import { Section } from '../section/Section';
 import { useSiteTheme } from '../theme/useSiteTheme';
-import { PANES_LOOP, PANES_REST, stepAt } from './panes-timeline';
+import { PANES_REST, stepAt } from './panes-timeline';
+
+const ALT =
+  'A chat in Visor gets a browser and a terminal beside it, and a part of the page is picked';
 
 export const Panes = () => {
   const ref = useRef<HTMLElement>(null);
+  const { second, setSecond, resting, setFailed } = usePlayhead(PANES_REST);
   const seen = useInView(ref, 0.2);
+  const active = useActive(ref);
   const theme = useSiteTheme();
-  const t = useClock(useActive(ref), PANES_LOOP, PANES_REST);
-  const { screen, line, alt, at } = stepAt(t);
+  const { line, at, close } = stepAt(second);
 
   return (
     <Section
@@ -28,10 +33,19 @@ export const Panes = () => {
       words="open anything beside anything. chats, files, terminals and the browser split the window, or take a tab of their own."
     >
       <p className="part-hint" data-words>
-        <TypedLine text={line} elapsed={t - at} />
+        <TypedLine text={line} elapsed={second - at} />
       </p>
-      <div className="panes-window" data-screen={screen}>
-        <Picture file={appShot(screen, theme)} alt={alt} seen={seen} />
+      <div className="panes-window" data-close={close}>
+        <Recording
+          src={recording('panes', theme)}
+          file={appShot('pick', theme)}
+          alt={ALT}
+          seen={seen}
+          playing={active}
+          resting={resting}
+          onTime={setSecond}
+          onFail={setFailed}
+        />
       </div>
     </Section>
   );

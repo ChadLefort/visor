@@ -28,7 +28,7 @@ Each scene runs a pure timeline (`workflows-timeline.ts`, `split-timeline.ts`, `
 
 ## Themes
 
-The nav theme picker (`src/theme/`) offers all `BUILT_IN_THEMES` plus Auto, rendering via the app's `themeCss` and theme stylesheet. Selection persists in `src/theme/site-theme.ts` and `THEME_CACHE`, applied before first paint by `siteThemeScript`. The whole landing page follows the active theme, its app pictures too: `src/media/app/` holds every screen in every theme, and `src/pictures/` shows the one that matches.
+The nav theme picker (`src/theme/`) offers all `BUILT_IN_THEMES` plus Auto, rendering via the app's `themeCss` and theme stylesheet. Selection persists in `src/theme/site-theme.ts` and `THEME_CACHE`, applied before first paint by `siteThemeScript`. The whole landing page follows the active theme, its app pictures too: `src/media/app/` holds every screen in every theme, and `src/pictures/` shows the one that matches. `src/media/recordings/` holds the panes and iPhone clips the same way. Every theme's clip has the same length and beats, so `src/recordings/` can switch theme and go on from the same second. The nav's pause button and the system's reduced motion both hold the page still.
 
 ## The docs
 

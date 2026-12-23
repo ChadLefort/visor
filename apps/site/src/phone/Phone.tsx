@@ -1,34 +1,52 @@
 import './phone.css';
 
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 
+import { typingTime } from '../motion/typed';
 import { TypedLine } from '../motion/TypedLine';
 import { useActive } from '../motion/useActive';
-import { useClock } from '../motion/useClock';
 import { useInView } from '../motion/useInView';
 import { appShot } from '../pictures/app-shots';
-import { Picture } from '../pictures/Picture';
+import { Recording } from '../recordings/Recording';
+import { recording } from '../recordings/recordings';
+import { usePlayhead } from '../recordings/usePlayhead';
 import { Section } from '../section/Section';
 import { useSiteTheme } from '../theme/useSiteTheme';
-import { PHONE_LOOP, PHONE_REST, phoneAt } from './phone-timeline';
 
-const TALK = {
-  question: 'An agent asks a question with choices',
-  answer: 'The draft that followed your answer',
-};
+const HANDSETS = [
+  {
+    clip: 'phone-needs',
+    still: 'needs',
+    line: 'It buzzes when an agent needs you',
+    alt: 'Everything that needs you, on an iPhone, and one of them answered',
+  },
+  {
+    clip: 'phone-talk',
+    still: 'answer',
+    line: 'Answer from wherever you are',
+    alt: 'An agent asks a question with choices, and goes on once one is picked',
+  },
+  {
+    clip: 'phone-diff',
+    still: 'diff',
+    line: 'Read what it changed before you merge',
+    alt: "A pull request's changes with a comment",
+  },
+] as const;
 
 export const Phone = () => {
   const ref = useRef<HTMLElement>(null);
-  const t = useClock(useActive(ref), PHONE_LOOP, PHONE_REST);
-  const { handset, line, elapsed, talk } = phoneAt(t);
+  const [turn, setTurn] = useState(0);
   const seen = useInView(ref, 0.3);
+  const active = useActive(ref);
   const theme = useSiteTheme();
+  const { line } = HANDSETS[turn] ?? HANDSETS[0];
+  const { second, setSecond, resting, setFailed } = usePlayhead(typingTime(line));
 
-  const phones = [
-    { id: 'needs', screen: 'needs', alt: 'Everything that needs you, on an iPhone' },
-    { id: 'talk', screen: talk, alt: TALK[talk] },
-    { id: 'diff', screen: 'diff', alt: "A pull request's changes with a comment" },
-  ] as const;
+  const next = () => {
+    setTurn((turn + 1) % HANDSETS.length);
+    setSecond(0);
+  };
 
   return (
     <Section
@@ -39,14 +57,29 @@ export const Phone = () => {
       words="the same chats, in your pocket. hands full? talk to it. testflight soon."
     >
       <p className="part-hint" data-words>
-        <TypedLine text={line} elapsed={elapsed} />
+        <TypedLine text={line} elapsed={second} />
       </p>
       <div className="phone-stage">
-        {phones.map(({ id, screen, alt }) => (
-          <div key={id} className="handset" data-now={id === handset}>
-            <Picture file={appShot(screen, theme)} alt={alt} seen={seen} lit={id === handset} />
-          </div>
-        ))}
+        {HANDSETS.map(({ clip, still, alt }, index) => {
+          const now = index === turn;
+
+          return (
+            <div key={clip} className="handset" data-now={now}>
+              <Recording
+                src={recording(clip, theme)}
+                file={appShot(still, theme)}
+                alt={alt}
+                seen={seen}
+                playing={active && now}
+                lit={now}
+                resting={resting}
+                {...(now ? { onTime: setSecond } : {})}
+                onEnd={next}
+                onFail={setFailed}
+              />
+            </div>
+          );
+        })}
       </div>
     </Section>
   );
