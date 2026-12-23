@@ -1,5 +1,6 @@
 import type { UseQueryResult } from '@tanstack/react-query';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import type { VmSetupStep } from '@visor/shared/vms/vm-protocol';
 import { VM_SETUP_WORDS } from '@visor/shared/vms/vm-setup';
 import { ApiError, errorText } from '@visor/ui/api';
@@ -9,23 +10,20 @@ import { useEffect } from 'react';
 import type { FC } from 'react';
 import { Button } from 'react-aria-components';
 
-import { useStartVm, useVmDoing } from './hooks';
+import { useStartAgain } from './hooks';
+import { isVmStopped } from './vm-stopped';
 
-const SetupStep: FC<{ step: VmSetupStep }> = ({ step }) => (
+export const VmStep: FC<{ step: VmSetupStep }> = ({ step }) => (
   <p className="notice" role="status">
     <Server size={15} aria-hidden="true" />
     {VM_SETUP_WORDS[step]}
   </p>
 );
 
-export const VmSetup: FC<{ setupKey: string }> = ({ setupKey }) => {
-  const { data: doing } = useVmDoing(setupKey);
+type StoppedVmProps = { chatKey: string; onStarted: () => void };
 
-  return doing && doing !== 'stopped' ? <SetupStep step={doing} /> : null;
-};
-
-const StoppedVm: FC<{ vm: string }> = ({ vm }) => {
-  const start = useStartVm();
+const StoppedVm: FC<StoppedVmProps> = ({ chatKey, onStarted }) => {
+  const start = useStartAgain(chatKey);
 
   return (
     <div className="notice" role="status">
@@ -35,7 +33,7 @@ const StoppedVm: FC<{ vm: string }> = ({ vm }) => {
         <Button
           className="text-button"
           isDisabled={start.isPending}
-          onPress={() => start.mutate(vm)}
+          onPress={() => start.mutate(undefined, { onSuccess: onStarted })}
         >
           {start.isPending ? 'Starting the VM…' : 'Start the VM'}
         </Button>
@@ -44,24 +42,28 @@ const StoppedVm: FC<{ vm: string }> = ({ vm }) => {
   );
 };
 
-type ChatVmNoticeProps = { vm: string; snapshot: UseQueryResult<ConversationSnapshot> };
+type ChatVmNoticeProps = {
+  chatKey: string;
+  vmState: Ticket['vmState'];
+  snapshot: UseQueryResult<ConversationSnapshot>;
+};
 
-export const ChatVmNotice: FC<ChatVmNoticeProps> = ({ vm, snapshot }) => {
-  const { data: doing, isPending } = useVmDoing(vm);
+export const ChatVmNotice: FC<ChatVmNoticeProps> = ({ chatKey, vmState, snapshot }) => {
   const { data, error, isFetching, refetch } = snapshot;
-  const busy = doing !== undefined;
 
   useEffect(() => {
-    if (!busy) return;
+    if (!vmState) return;
 
     return () => void refetch({ cancelRefetch: false });
-  }, [busy, refetch]);
+  }, [vmState, refetch]);
 
-  if (doing === 'stopped') return <StoppedVm vm={vm} />;
+  if (vmState && vmState !== 'stopped') return <VmStep step={vmState} />;
 
-  if (doing) return <SetupStep step={doing} />;
+  if (vmState === 'stopped' || isVmStopped(error)) {
+    return <StoppedVm chatKey={chatKey} onStarted={() => void refetch()} />;
+  }
 
-  if (isPending || isFetching || !error || (data && !(error instanceof ApiError))) return null;
+  if (isFetching || !error || (data && !(error instanceof ApiError))) return null;
 
   return <ErrorNotice retry={() => void refetch()}>{errorText(error)}</ErrorNotice>;
 };

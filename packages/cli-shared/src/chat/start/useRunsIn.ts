@@ -1,20 +1,33 @@
-import { newChatRunsIn } from '@visor/shared/vms/runs-in';
+import { API_PATHS } from '@visor/shared/api/api-paths';
+import { withQuery } from '@visor/shared/api/route-path';
+import { placeRequest } from '@visor/shared/chats/chat-place';
+import { pickedRunsIn, RunsInSchema } from '@visor/shared/vms/runs-in';
 
-import { useProjects } from '../backend/live';
+import { useRead } from '../backend/useRead';
 import type { Where } from '../drafts/setup';
-import { useVms } from '../facts/vms';
 import { useChat } from '../screen/store';
 
+const HERE = { vm: null, choices: [] };
+
 export const useRunsIn = (where: Where) => {
-  const projects = useProjects();
   const picked = useChat(({ setup }) => setup.vm);
   const changeSetup = useChat((state) => state.changeSetup);
-  const { missing, vms } = useVms();
-  const runsIn = newChatRunsIn({ ...where, projects, vms, picked });
+  const place = placeRequest(where.project, where.place);
+
+  const known = useRead({
+    path: withQuery(API_PATHS.chatsRunIn, place),
+    schema: RunsInSchema,
+    wanted: place.folder !== undefined,
+  });
+
+  const { choices } = known ?? HERE;
+  const vm = pickedRunsIn(known ?? HERE, picked);
 
   return {
-    ...runsIn,
-    gone: missing && runsIn.vm ? runsIn.vm : undefined,
+    vm,
+    choices,
+    label: choices.find((choice) => choice.vm === vm)?.label,
+    request: picked === undefined || known ? picked && vm : picked,
     pick: (next: string | null) => changeSetup((setup) => ({ ...setup, where, vm: next })),
   };
 };

@@ -62,7 +62,7 @@ struct CronNoteLabel: View {
       case .script: Image(systemName: "doc.text")
       case .discord:
         Image("Brand-Discord").renderingMode(.template).resizable().scaledToFit().frame(width: 14, height: 14)
-      case .sandbox: Image(systemName: "shield")
+      case .vm: Image(systemName: "shield")
       }
 
       Text(note.text)

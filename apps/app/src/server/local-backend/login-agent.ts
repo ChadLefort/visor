@@ -2,7 +2,8 @@ import { mkdir, rm, stat } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 
 import type { BackgroundStatus } from '@visor/shared/background/background';
-import { BUNDLE_ID, DESKTOP_RUNTIME } from '@visor/shared/build/desktop-runtime';
+import { compiledBackend, isCompiled } from '@visor/shared/build/bun-executable.node';
+import { BUNDLE_ID, daemonArguments, DESKTOP_RUNTIME } from '@visor/shared/build/desktop-runtime';
 import { writeFileAtomic } from '@visor/shared/files/write-atomic.node';
 
 import { capture } from '~/lib/processes/capture';
@@ -31,12 +32,17 @@ export const restartLoginAgent = async () => {
   if (!ok) throw new Error(`launchd couldn't restart Visor's login agent: ${stderr.trim()}`);
 };
 
-export type DaemonLaunch = { executable: string; script?: string; root: string; resources: string };
+export type DaemonLaunch = { executable: string; daemon: string; root: string; resources: string };
 
-const desktopBackendSuffix = (platform: string) =>
-  platform === 'darwin'
-    ? `/Contents/MacOS/${DESKTOP_RUNTIME.helpers.backend}`
-    : `/bin/${DESKTOP_RUNTIME.helpers.backend}`;
+const appDaemon = (entry: string, executable: string) => {
+  if (isCompiled(entry)) {
+    const daemon = compiledBackend(executable);
+
+    return daemon === executable ? undefined : daemon;
+  }
+
+  return entry.endsWith(`/${DESKTOP_RUNTIME.daemon}`) ? resolve(entry) : undefined;
+};
 
 /**
  * This process's own launch when it's the desktop app's backend daemon, so a login agent can start
@@ -50,12 +56,9 @@ export const daemonLaunch = (
 ): DaemonLaunch | undefined => {
   if (!DESKTOP_PLATFORMS.has(platform)) return undefined;
 
-  const compiled = executable.endsWith(desktopBackendSuffix(platform));
-  const script = argv[1];
+  const daemon = argv[1] && appDaemon(argv[1], executable);
 
-  if (!compiled && !script?.endsWith(`/${DESKTOP_RUNTIME.daemon}`)) {
-    return undefined;
-  }
+  if (!daemon) return undefined;
 
   const options = parseDaemonArguments(argv.slice(2));
 
@@ -64,7 +67,7 @@ export const daemonLaunch = (
 
   return {
     executable,
-    ...(compiled ? {} : { script: resolve(script ?? '') }),
+    daemon,
     root: options.root ?? sharedProfilePaths().root,
     resources: options.resourcesPath ?? defaultBackendResources(),
   };
@@ -81,12 +84,12 @@ const loginAgentPlist = async (
   runner = launch.executable,
 ) => {
   const { build } = await import('plist');
-  const { script, root, resources } = launch;
+  const { daemon, root, resources } = launch;
   const log = profileDirectories(root).backendLog;
 
   const program = [
     runner,
-    ...(script ? ['--no-env-file', script] : []),
+    ...(daemonArguments(daemon) ?? []),
     '--root',
     root,
     '--resources',
@@ -126,12 +129,12 @@ const unitQuoted = (text: string) =>
 const unitWord = (text: string) => unitQuoted(text).replaceAll('$', () => '$$');
 
 const loginServiceUnit = (launch: DaemonLaunch, environment: Record<string, string>) => {
-  const { executable, script, root, resources } = launch;
+  const { executable, daemon, root, resources } = launch;
   const log = unitValue(profileDirectories(root).backendLog);
 
   const command = [
     executable,
-    ...(script ? ['--no-env-file', script] : []),
+    ...(daemonArguments(daemon) ?? []),
     '--root',
     root,
     '--resources',

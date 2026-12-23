@@ -256,7 +256,7 @@ test('a read-only stage lets comments through and still turns down an edit', asy
   expect(await Bun.file(join(root, 'src/app.ts')).text()).toContain('const a = 1;');
 });
 
-test('a sandboxed conversation can’t name a file outside its VM folder', async () => {
+test('a sandboxed conversation can’t comment on a file', async () => {
   const { root, config } = await openRepository();
 
   const { options, said } = script([
@@ -272,19 +272,17 @@ test('a sandboxed conversation can’t name a file outside its VM folder', async
   cleanup.push(() => app.close());
   await seedProjects(app, [root]);
 
-  const vm = join(root, 'vm');
-
   const chat = await app.chats.createChat(
     { content: 'Hello.', mode: 'folder', folder: root },
     OWNER,
     undefined,
-    { sandboxed: true, vm },
+    { sandboxed: true },
   );
 
   const ticket = await settle(app, chat.key);
 
   expect(said[0]).toMatchObject({ error: true });
-  expect(said[0]?.text).toContain(`This chat works only in its VM folder, ${vm}.`);
+  expect(said[0]?.text).toContain("runs sandboxed, so it can't use files");
   expect(ticket.agentComments).toBeUndefined();
 });
 

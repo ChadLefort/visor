@@ -41,10 +41,10 @@ export const GithubLogLines = ({ lines, showLineNumbers = false }: GithubLogLine
       width="100%"
     >
       <text width="100%">
-        {keyedLines.map(({ line, key }) => (
+        {keyedLines.map(({ line, key }, index) => (
           <span key={key} fg={hex[line.color]}>
+            {index > 0 && <br />}
             {renderSegments(line)}
-            <br />
           </span>
         ))}
       </text>

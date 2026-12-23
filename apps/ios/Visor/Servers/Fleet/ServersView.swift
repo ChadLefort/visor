@@ -23,7 +23,6 @@ struct ServersView: View {
   @State private var narrowing = ContainerNarrowing()
   // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var vmQuery = ""
-  @State private var creatingVm = false
 
   private var vms: Cached<[Vm]> { app.queries[VmsService.list] }
 
@@ -61,12 +60,6 @@ struct ServersView: View {
         }
       }
 
-      if mode == .vms {
-        ToolbarItem(placement: .topBarTrailing) {
-          Button("New VM", systemImage: "plus") { creatingVm = true }
-        }
-      }
-
       if let url = feed.beszel(app).flatMap(URL.init(string:)) {
         ToolbarItem(placement: .topBarTrailing) {
           Button("Open Beszel", systemImage: "safari") { openURL(url) }
@@ -83,7 +76,6 @@ struct ServersView: View {
         ResourceStatus(resource: vms, failure: "Can't read the VMs", ghosted: true)
       }
     }
-    .sheet(isPresented: $creatingVm) { PhoneCreateVmSheet() }
     .task(id: feed.range) { await feed.followSystems(app) }
     .task(id: mode) {
       switch mode {

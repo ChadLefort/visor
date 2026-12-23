@@ -11,21 +11,14 @@ import { newChatKey } from '@visor/shared/tasks/local-tasks';
 import { ownerOf } from '~/server/auth/owner';
 import type { OwnerPrincipal } from '~/server/auth/principal';
 import type { AutomaticRunGate } from '~/server/automation/gate';
-import { projectDirectories } from '~/server/chats/projects';
+import { projectDirectories, projectVmOf } from '~/server/chats/projects';
 import { requireProject } from '~/server/repositories/repositories';
 import type { FeatureContext } from '~/server/runtime/feature-context';
 import { startBackgroundTask } from '~/server/runtime/harness';
 import { reviveCutOff } from '~/server/runtime/revive';
+import { requireVmModel } from '~/server/vm-visors/require-model';
 
-import {
-  CronsDoc,
-  hasCronContext,
-  publicCron,
-  publicCrons,
-  recordRun,
-  requireCron,
-  runChat,
-} from './documents';
+import { CronsDoc, publicCron, publicCrons, recordRun, requireCron, runChat } from './documents';
 import type { StoredCron } from './documents';
 import { startRun } from './task';
 import type { CronTask, CronTaskDependencies, StartCronChat } from './task';
@@ -44,25 +37,13 @@ type CronActionOptions = FeatureContext & {
 /** `unattended` is a chat nobody started by hand: a cron's, the heartbeat's or one they started. */
 type CronCaller = { sandboxed: boolean; unattended?: boolean };
 
-const requireSandboxCron = (
-  cron: Pick<CronInput, 'sandboxed' | 'context'>,
-  caller?: CronCaller,
-) => {
+const refuseSandboxed = (caller?: CronCaller) => {
   if (!caller?.sandboxed) return;
 
-  if (hasCronContext(cron.context)) {
-    throw new RequestError(
-      'invalid-request',
-      'Sandboxed conversations cannot manage or run crons with linked private context.',
-    );
-  }
-
-  if (!cron.sandboxed) {
-    throw new RequestError(
-      'invalid-request',
-      'Sandboxed conversations cannot enable or run an unsandboxed cron.',
-    );
-  }
+  throw new RequestError(
+    'invalid-request',
+    'A sandboxed conversation can only list crons and turn them off, because a cron reaches more than it can.',
+  );
 };
 
 const checkProject = async (options: CronActionOptions, input: CronInput) => {
@@ -73,6 +54,11 @@ const checkProject = async (options: CronActionOptions, input: CronInput) => {
     );
   }
 };
+
+const startsInVm = async (options: CronActionOptions, { inVm, project }: CronInput) =>
+  inVm ??
+  (project !== undefined &&
+    (await projectVmOf(options.harness(), options.root(), options.context, project)) !== undefined);
 
 // Each change gets a fresh task for its revision; the one it replaces is aborted after commit.
 const schedule = async (options: CronActionOptions, tx: Tx, cron: StoredCron) => {
@@ -142,14 +128,19 @@ const createCron = async (
   const principal = ownerOf(options, 'Sign in to manage crons.', owner);
   const root = options.root();
 
-  requireSandboxCron(input, caller);
+  refuseSandboxed(caller);
   await checkProject(options, input);
+
+  const inVm = await startsInVm(options, input);
+
+  if (inVm) requireVmModel(input.model);
 
   return root.commit(async (tx) => {
     const now = new Date(options.now()).toISOString();
 
     const cron: StoredCron = {
       ...input,
+      inVm,
       id: `cron-${randomUUID()}`,
       revision: 0,
       owner: { ...principal },
@@ -171,7 +162,7 @@ const editCron = async (
   { revision, ...input }: CronEdit,
   caller?: CronCaller,
 ) => {
-  requireSandboxCron(input, caller);
+  refuseSandboxed(caller);
 
   // A project that's gone stays until it's changed, so the rest of the cron can still be edited.
   const current = (await options.harness().snapshot(CronsDoc, options.root().id, options.context))
@@ -180,29 +171,28 @@ const editCron = async (
   if (input.project !== current?.project) await checkProject(options, input);
 
   return change(options, id, revision, (cron) => {
-    requireSandboxCron({ ...cron, sandboxed: input.sandboxed }, caller);
+    const next = { ...input, inVm: input.inVm ?? cron.inVm ?? false };
 
-    // A continued chat keeps the project and sandbox it started with, so the next run starts anew.
-    if (cron.project !== input.project || Boolean(cron.sandboxed) !== Boolean(input.sandboxed)) {
-      delete cron.last;
-    }
+    if (next.inVm) requireVmModel(next.model);
+
+    if (cron.project !== next.project || Boolean(cron.inVm) !== next.inVm) delete cron.last;
 
     for (const key of Object.keys(CronInputSchema.shape)) {
-      if (!(key in input)) Reflect.deleteProperty(cron, key);
+      if (!(key in next)) Reflect.deleteProperty(cron, key);
     }
 
-    Object.assign(cron, input);
+    Object.assign(cron, next);
   });
 };
 
 const runCron = async (options: CronActionOptions, id: string, caller?: CronCaller) => {
+  refuseSandboxed(caller);
+
   const root = options.root();
 
   const cron = requireCron(
     (await options.harness().snapshot(CronsDoc, root.id, options.context))?.crons[id],
   );
-
-  requireSandboxCron(cron, caller);
 
   const { name } = publicCron(cron);
 
@@ -226,19 +216,13 @@ const runCron = async (options: CronActionOptions, id: string, caller?: CronCall
 };
 
 const deleteCron = async (options: CronActionOptions, id: string, caller?: CronCaller) => {
+  refuseSandboxed(caller);
+
   const root = options.root();
 
   const replaced = await root.commit(async (tx) => {
     const crons = (await tx.doc(CronsDoc, root.id)).crons;
     const cron = requireCron(crons[id]);
-
-    // What a sandboxed conversation couldn't have made or run, it can't take away either.
-    if (caller?.sandboxed && (!cron.sandboxed || hasCronContext(cron.context))) {
-      throw new RequestError(
-        'invalid-request',
-        'Sandboxed conversations can delete only sandboxed crons without linked private context.',
-      );
-    }
 
     delete crons[id];
 
@@ -307,7 +291,7 @@ export const createCronActions = (options: CronActionOptions) => ({
     editCron(options, id, edit, caller),
   setCronEnabled: (id: string, { enabled }: CronEnabled, caller?: CronCaller) =>
     change(options, id, undefined, (cron) => {
-      if (enabled) requireSandboxCron(cron, caller);
+      if (enabled) refuseSandboxed(caller);
 
       cron.enabled = enabled;
     }),

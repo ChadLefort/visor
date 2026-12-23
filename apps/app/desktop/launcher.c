@@ -61,9 +61,11 @@ static char *executable_path(void) {
 #endif
 }
 
-// Copies of desktop/identity.ts, which C can't import; identity.test.ts checks they match.
+// Copies of desktop/identity.ts and desktop-runtime.ts, which C can't import; identity.test.ts
+// checks they match.
 #define BUNDLE_ID "dev.visor.desktop"
 #define SYSTEM_PATH "/usr/bin:/bin:/usr/sbin:/sbin"
+#define BACKEND_PROGRAM "Resources/app/server/visor-backend.aot"
 
 // Where the package manager puts the owner's command-line tools.
 #ifdef __APPLE__
@@ -213,44 +215,37 @@ static int started_by_login_agent(void) {
     return getppid() == 1 || (service != NULL && strcmp(service, LOGIN_AGENT) == 0);
 }
 
-static int ends_with(const char *text, const char *suffix) {
-    size_t text_length = strlen(text);
-    size_t suffix_length = strlen(suffix);
-
-    return text_length >= suffix_length &&
-           strcmp(text + text_length - suffix_length, suffix) == 0;
-}
-
 // Ends as the backend did, with its exit code. For the login agent a backend ended by a signal ends
 // this by the same one, since launchd brings the agent back only after a crash signal. The app reads
 // no status, and a crash raised here would only add a crash report under Visor's own name.
 static int keep_backend(const char *bin, int argc, char **argv, const sigset_t *signals,
                         sigset_t child_mask, const int *forwarded, size_t forwarded_count) {
     char *program = NULL;
-    char **arguments = calloc((size_t)argc, sizeof(char *));
-    int bun_script = argc > 2 && strcmp(argv[2], "--no-env-file") == 0;
+    char *backend = NULL;
+    char **arguments = calloc((size_t)argc + 2, sizeof(char *));
+    int count = 0;
     int start = 2;
 
-    if (arguments == NULL) {
+    if (arguments == NULL || asprintf(&program, "%s/bun", bin) < 0 ||
+        asprintf(&backend, "%s/../" BACKEND_PROGRAM, bin) < 0) {
         fail("launcher: backend allocation");
     }
 
-    // A login agent written before the AOT backend still passes `--no-env-file .../shared-backend.js`;
-    // forward its remaining flags to the bundled backend executable once the script is gone.
-    if (bun_script && argc > 3 && ends_with(argv[3], "/server/shared-backend.js") &&
-        access(argv[3], F_OK) != 0) {
-        bun_script = 0;
-        start = 4;
-    }
+    arguments[count++] = program;
 
-    if (asprintf(&program, "%s/%s", bin, bun_script ? "bun" : "visor-backend") < 0) {
-        fail("launcher: backend allocation");
-    }
+    int named = argc > 3 && (strcmp(argv[2], "--no-env-file") == 0 ||
+                             strcmp(argv[2], "--aot-program-file") == 0);
 
-    arguments[0] = program;
+    // A login agent an older Visor wrote names a script that's gone, or no backend at all: it gets
+    // the app's, with the rest of its arguments.
+    if (!named || access(argv[3], F_OK) != 0) {
+        arguments[count++] = "--aot-program-file";
+        arguments[count++] = backend;
+        start = named ? 4 : 2;
+    }
 
     for (int index = start; index < argc; index++) {
-        arguments[index - start + 1] = argv[index];
+        arguments[count++] = argv[index];
     }
 
     int agent = started_by_login_agent();

@@ -5,7 +5,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import {
-  ensureBranch,
   executeWorktreeCreate,
   listRefs,
   listWorktrees,
@@ -43,7 +42,6 @@ it.each([
   ['foo/bar', "Worktree name cannot contain '/'"],
   ['bad..name', 'Invalid git branch name: bad..name'],
 ])('refuses the name %j with %j and creates nothing', async (name, error) => {
-  expect(await ensureBranch(repo, name, 'main')).toEqual({ ok: false, error });
   expect(await create(name)).toEqual({ success: false, error });
   expect(await branches()).toEqual(['main']);
 });
@@ -54,7 +52,7 @@ it('creates worktrees on a new branch from a base or on a branch that exists, an
     targetPath: join(trees, 'fresh'),
     host: 'fresh',
   });
-  expect(await ensureBranch(repo, 'feature-1.0', 'main')).toEqual({ ok: true, data: undefined });
+  await git(repo, 'branch', 'feature-1.0');
   expect(await create('feature-1.0')).toEqual({
     success: true,
     targetPath: join(trees, 'feature-1.0'),
@@ -80,16 +78,7 @@ it("passes on git's reason when a worktree can't be created", async () => {
   expect(again.error).toContain("'taken' is already");
 });
 
-it('creates the branch, or carries on with one that already exists', async () => {
-  expect(await ensureBranch(repo, 'feature', 'main')).toEqual({ ok: true, data: undefined });
-  expect(await branches()).toEqual(['feature', 'main']);
-  expect(await ensureBranch(repo, 'feature', 'main')).toEqual({ ok: true, data: undefined });
-});
-
 it('reports a base git cannot find, and creates nothing', async () => {
-  const missing = await ensureBranch(repo, 'orphan', 'missing-base');
-
-  expect(!missing.ok && missing.error).toContain('missing-base');
   expect(
     await executeWorktreeCreate({
       repo,

@@ -1,5 +1,6 @@
 import { useApp } from '@visor/cli-shared/app/context';
 import { useToast } from '@visor/cli-shared/components/Toast';
+import { useRun } from '@visor/cli-shared/hooks/useRun';
 import type { NeedsYouItem } from '@visor/shared/needs-you/needs-you';
 import {
   activeDismissals,
@@ -12,7 +13,6 @@ import { localTimeZone } from '@visor/shared/time/time-zone';
 
 import { writeDismissals } from '../backend/actions';
 import { useDashboardPart } from '../backend/live';
-import { useRun } from '../backend/useRun';
 import { leaderKeysTo } from '../keys/leader';
 
 export const useDismissals = () => {

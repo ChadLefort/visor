@@ -1,18 +1,19 @@
 import type { ScrollBoxRenderable } from '@opentui/core';
 import { press, rightPress } from '@visor/cli-shared/components/press';
+import { keyName } from '@visor/cli-shared/navigation/key-name';
+import { STEPS } from '@visor/cli-shared/navigation/moves';
+import type { PaneMove } from '@visor/cli-shared/navigation/moves';
+import { moveToStop } from '@visor/cli-shared/navigation/next-stop';
+import { scrollKeys } from '@visor/cli-shared/navigation/scroll-keys';
 import { useHex } from '@visor/cli-shared/theme/colors';
+import { scrollbar } from '@visor/cli-shared/theme/scrollbar';
 import type { ReactNode, RefObject } from 'react';
 import { useRef } from 'react';
 
-import { keyName } from '../keys/key-name';
 import { usePaneMoves } from '../keys/keys';
-import { STEPS, writeMove } from '../keys/moves';
-import type { PaneMove } from '../keys/moves';
+import { writeMove } from '../keys/moves';
 import { DETAIL_TABS, useChat, useChatStore } from '../screen/store';
 import type { ChatState } from '../screen/store';
-import { moveToStop } from './next-stop';
-import { scrollKeys } from './scroll-keys';
-import { scrollbar } from './scrollbar';
 import { nearEnd, useScrollRead } from './useScrollRead';
 import type { MoreToRead } from './useScrollRead';
 

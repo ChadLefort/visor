@@ -1,0 +1,14 @@
+.starting-chat {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-self: stretch;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.starting-chat > .timeline-content {
+  width: min(100%, 960px);
+  margin: auto auto 0;
+}

@@ -15,14 +15,13 @@ afterEach(async () => {
 
 const setup = async () => {
   const root = await realpath(await mkdtemp(join(tmpdir(), 'confinement-')));
-  const vm = join(root, 'vm');
   const memory = join(root, 'memory');
   const project = join(root, 'project');
 
   directories.push(root);
-  await Promise.all([vm, memory, project].map((path) => mkdir(path)));
+  await Promise.all([memory, project].map((path) => mkdir(path)));
 
-  return { root, vm, memory, project, confinement: createConfinement(memory) };
+  return { root, memory, project, confinement: createConfinement(memory) };
 };
 
 test('a chat outside the sandbox reaches every path, and a read-only one writes none', async () => {
@@ -37,25 +36,22 @@ test('a chat outside the sandbox reaches every path, and a read-only one writes 
   );
 });
 
-test('a chat with a VM reaches only inside its folder, judged where links lead', async () => {
-  const { root, vm, confinement } = await setup();
-  const reach = confinement({ sandboxed: true, vm });
-  const refused = `This chat works only in its VM folder, ${vm}.`;
+test('a memory review’s reach is judged where links lead', async () => {
+  const { root, project, confinement } = await setup();
+  const reach = confinement({ sandboxed: true, readOnly: [project] });
+  const refused = 'A memory review reads only its memory and its project checkouts.';
 
-  await symlink(root, join(vm, 'out'));
-  await symlink(join(root, 'planted.json'), join(vm, 'dangling'));
-  await symlink(vm, join(root, 'vm-link'));
+  await symlink(root, join(project, 'out'));
+  await symlink(join(root, 'planted.json'), join(project, 'dangling'));
+  await symlink(project, join(root, 'link'));
 
-  expect(reach(join(vm, 'src', 'new', 'file.ts'), true)).toBeUndefined();
-  expect(reach(vm)).toBeUndefined();
-  expect(reach(join(root, 'vm-link', 'notes.md'))).toBeUndefined();
-  expect(reach(join(root, 'secret.env'))).toBe(refused);
-  expect(reach(`${vm}-sibling/file.ts`)).toBe(refused);
-  expect(reach(join(vm, 'out', 'secret.env'))).toBe(refused);
-  expect(reach(join(vm, 'out', 'new', 'deeper.ts'), true)).toBe(refused);
-  expect(reach(join(vm, 'dangling'), true)).toBe(refused);
+  expect(reach(project)).toBeUndefined();
+  expect(reach(join(root, 'link', 'notes.md'))).toBeUndefined();
+  expect(reach(`${project}-sibling/file.ts`)).toBe(refused);
+  expect(reach(join(project, 'out', 'secret.env'))).toBe(refused);
+  expect(reach(join(project, 'dangling'))).toBe(refused);
   expect(
-    confinement({ sandboxed: true, vm: join(root, 'vm-link') })(join(vm, 'a.ts')),
+    confinement({ sandboxed: true, readOnly: [join(root, 'link')] })(join(project, 'a.ts')),
   ).toBeUndefined();
 });
 
@@ -74,13 +70,11 @@ test('a memory review reads its memory and project checkouts, and writes nothing
   expect(confinement({ sandboxed: true, readOnly: [] })(join(project, 'a.ts'))).toBe(outside);
 });
 
-test('a sandboxed chat with neither a VM nor a review reaches no file', async () => {
-  const { vm, memory, confinement } = await setup();
+test('a sandboxed chat with no review to do reaches no file', async () => {
+  const { project, memory, confinement } = await setup();
   const reach = confinement({ sandboxed: true });
 
-  for (const path of [join(vm, 'a.ts'), join(memory, 'MEMORY.md')]) {
-    expect(reach(path)).toBe(
-      "This chat runs sandboxed without a VM, so it can't use files. Ask the owner to pick a VM for its cron.",
-    );
+  for (const path of [join(project, 'a.ts'), join(memory, 'MEMORY.md')]) {
+    expect(reach(path)).toBe("This chat runs sandboxed, so it can't use files.");
   }
 });

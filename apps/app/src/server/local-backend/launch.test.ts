@@ -549,7 +549,7 @@ test('a keeper is started with the daemon’s command and environment, and runs 
   expect(args.slice(4)).toEqual(['--root', options.root, '--resources', options.resourcesPath]);
 });
 
-test('a compiled backend binary runs directly without --no-env-file, with or without a keeper', async () => {
+test("a checkout's compiled backend runs directly, and a keeper is told which program to run", async () => {
   const options = await fixture();
   const binary = join(options.root, 'visor-backend');
   const ready = join(options.root, 'ready.txt');
@@ -581,11 +581,12 @@ test('a compiled backend binary runs directly without --no-env-file, with or wit
 
   const keeperReady = join(options.root, 'keeper-ready.txt');
   const keeper = join(options.root, 'launcher');
+  const program = join(options.root, 'visor-backend.aot');
 
   await writeFile(keeper, `#!/bin/sh\nprintf '%s\\n' "$@" > '${keeperReady}'\n`, { mode: 0o700 });
 
   await ensureBackend(
-    { ...options, daemonPath: binary },
+    { ...options, daemonPath: program },
     {
       connect: async () => ((await Bun.file(keeperReady).exists()) ? client : undefined),
       spawn: spawnDaemon({
@@ -598,9 +599,9 @@ test('a compiled backend binary runs directly without --no-env-file, with or wit
 
   const keeperArgs = (await readFile(keeperReady, 'utf8')).trimEnd().split('\n');
 
-  expect(keeperArgs[0]).toBe('--backend');
-  expect(keeperArgs[1]).toMatch(/^--owner-environment-ready=at\d{13}$/);
-  expect(keeperArgs.slice(2)).toEqual([
+  expect(keeperArgs.slice(0, 3)).toEqual(['--backend', '--aot-program-file', program]);
+  expect(keeperArgs[3]).toMatch(/^--owner-environment-ready=at\d{13}$/);
+  expect(keeperArgs.slice(4)).toEqual([
     '--root',
     options.root,
     '--resources',
@@ -667,7 +668,7 @@ test('bundledKeeper uses launcher only when it is the Mac bundle executable', as
 
     await mkdir(macOs, { recursive: true });
     await writeFile(join(macOs, 'launcher'), '#!/bin/sh\n', { mode: 0o700 });
-    await writeFile(join(macOs, 'visor-backend'), '#!/bin/sh\n', { mode: 0o700 });
+    await writeFile(join(macOs, 'bun'), '#!/bin/sh\n', { mode: 0o700 });
 
     if (executable) {
       await writeFile(
@@ -680,7 +681,7 @@ test('bundledKeeper uses launcher only when it is the Mac bundle executable', as
     }
 
     return {
-      backend: join(macOs, 'visor-backend'),
+      bun: join(macOs, 'bun'),
       launcher: join(macOs, 'launcher'),
     };
   };
@@ -689,12 +690,12 @@ test('bundledKeeper uses launcher only when it is the Mac bundle executable', as
   const native = await bundle('Visor Native.app', 'VisorMac');
   const unbundled = await bundle('Loose.app');
 
-  expect(await bundledKeeper(electrobun.backend, 'linux')).toEqual({});
-  expect(await bundledKeeper(native.backend, 'darwin')).toEqual({});
-  expect(await bundledKeeper(unbundled.backend, 'darwin')).toEqual({});
+  expect(await bundledKeeper(electrobun.bun, 'linux')).toEqual({});
+  expect(await bundledKeeper(native.bun, 'darwin')).toEqual({});
+  expect(await bundledKeeper(unbundled.bun, 'darwin')).toEqual({});
 
   if (process.platform === 'darwin') {
-    expect(await bundledKeeper(electrobun.backend, 'darwin')).toEqual({
+    expect(await bundledKeeper(electrobun.bun, 'darwin')).toEqual({
       keeper: electrobun.launcher,
     });
   }

@@ -59,20 +59,13 @@ const appIsRunning = async (app: string) => {
     return false;
   }
 
-  const layout = bundleLayout(desktopPlatform());
-  const candidates = [join(app, layout.bun), join(app, layout.backend)];
+  const bun = join(app, bundleLayout(desktopPlatform()).bun);
 
-  const existing = (
-    await Promise.all(
-      candidates.map(async (path) => ((await optionalStat(path)) ? path : undefined)),
-    )
-  ).filter((path): path is string => path !== undefined);
-
-  if (existing.length === 0) {
+  if (!(await optionalStat(bun))) {
     return false;
   }
 
-  const { code, stdout } = await capture(['/usr/sbin/lsof', '-t', ...existing], {
+  const { code, stdout } = await capture(['/usr/sbin/lsof', '-t', bun], {
     env: { PATH: SYSTEM_PATH },
     stderr: 'ignore',
   });

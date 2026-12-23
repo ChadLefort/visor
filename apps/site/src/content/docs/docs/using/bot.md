@@ -12,7 +12,7 @@ By default, each cron tick starts a new chat in its configured project if one is
 - **Continue today's chat.** Reuses one dated chat per day and starts fresh the next day.
 - **Continue until resolved.** Reuses the cron's latest unarchived chat across days until it archives.
 
-Pick a VM under **Run in a VM** for a cron that reads mail, web pages or anything else someone else wrote. Its commands then run in that VM, away from your files and logins. See [VMs](/docs/using/vms/).
+Turn on **Run in a VM** for a cron that reads mail, web pages or anything else someone else wrote. The whole chat then runs in a VM, away from your files and logins. See [run a cron in a VM](/docs/using/vms/#run-a-cron-in-a-vm).
 
 Scheduled ticks skip if the continued chat is still busy; **Run now** queues behind it without shifting the schedule. Crons support one-off dates, selected days and times, monthly days, or minute and hour intervals, using the creation time zone with daylight saving support.
 
@@ -22,15 +22,15 @@ Pi Durable manages schedules across restarts. Missed ticks start late if within 
 
 ### Unavailable models
 
-When a cron's saved model is [unavailable](/docs/connect/models/#unavailable-models), Visor falls back to your default model, notes the fallback in the first message, and automatically resumes the saved model once it recovers. The heartbeat and Home Assistant voice behave the same way; continued chats keep their existing model.
+When a cron's saved model is [unavailable](/docs/connect/models/#unavailable-models), Visor falls back to your default model, notes the fallback in the first message, and automatically resumes the saved model once it recovers. The heartbeat and Home Assistant voice behave the same way; continued chats keep their existing model. A cron in a VM can fall back only to [Claude Code's default model](/docs/using/vms/#run-a-cron-in-a-vm).
 
 The first fallback, or any new failure reason, triggers a push notification and a **Needs you** row until you pick another model, delete the cron, or the model recovers. If the default model is also unavailable, the run skips and records the failure.
 
 ### Pause and spend cap
 
-**Settings, Workflow** offers **Pause automatic runs** and **Daily spend cap for automatic runs**. While paused or over cap, scheduled crons and heartbeat checks record as **Skipped**. **Run now**, **Check now**, and the `cron` tool's `run` from user-started chats still execute, while a `run` called from a cron or heartbeat respects the limit. Daily spend counts cron and heartbeat chats, plus their subagents and spawned chats, since local midnight.
+**Settings, Workflow** offers **Pause automatic runs** and **Daily spend cap for automatic runs**. While paused or over cap, scheduled crons and heartbeat checks record as **Skipped**. **Run now**, **Check now**, and the `cron` tool's `run` from user-started chats still execute, while a `run` called from a cron or heartbeat respects the limit. Daily spend counts cron and heartbeat chats, plus their subagents and spawned chats, since local midnight. Runs in a VM don't count toward it.
 
-Projectless chats can list, save, run, and delete crons with the `cron` tool. Todos and events can also attach live context to crons. See [linked planning and schedules](/docs/using/planning/#schedule-agent-work-explicitly). For jobs reading untrusted input, review [sandbox boundaries](/docs/using/agent-tools/#sandbox).
+Projectless chats can list, save, run, and delete crons with the `cron` tool. Todos and events can also attach live context to crons. See [linked planning and schedules](/docs/using/planning/#schedule-agent-work-explicitly). For jobs reading untrusted input, [run the cron in a VM](/docs/using/vms/#run-a-cron-in-a-vm).
 
 ### Find runs
 

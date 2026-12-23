@@ -18,7 +18,6 @@ import { shellCommandWords } from '~/server/workflow/shell-execution';
 const HOST_TOOLS = new Set(['git', 'gh', 'jira']);
 const NEUTRAL = new Set(['cd', 'echo', 'printf']);
 
-// git, gh and jira, and Visor's own CLI's managed commands, which reach the container from outside it.
 const hostCommand = ([name = '', subcommand]: string[], managed: ReadonlySet<string>) =>
   HOST_TOOLS.has(basename(name)) ||
   (subcommand === 'managed' && (managed.has(name) || managed.has(basename(name))));

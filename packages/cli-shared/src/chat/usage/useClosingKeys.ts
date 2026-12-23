@@ -1,4 +1,5 @@
-import { keyName } from '../keys/key-name';
+import { keyName } from '@visor/cli-shared/navigation/key-name';
+
 import { usePaneKeys } from '../keys/keys';
 import { useChat } from '../screen/store';
 

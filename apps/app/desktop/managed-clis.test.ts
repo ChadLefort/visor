@@ -1,13 +1,11 @@
 import { expect, test } from 'bun:test';
 import { mkdir, mkdtemp, realpath, rm, stat, symlink, writeFile } from 'node:fs/promises';
-import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
 import { bundleLayout, desktopPlatform } from '@visor/shared/build/desktop-runtime';
 
 import { bundleManagedClis } from './managed-clis';
-import { copyProductionDependencies } from './production-dependencies';
 
 const echoBundle = async (_: string, outdir: string) => {
   await mkdir(outdir);
@@ -33,17 +31,6 @@ test('staging bundles visor from this source tree straight into the app', async 
     );
 
     expect((await stat(join(output, 'bin', 'visor'))).mode & 0o777).toBe(0o755);
-
-    await copyProductionDependencies(join(import.meta.dir, '../../..'), output, [
-      '@devcontainers/cli',
-    ]);
-    expect(
-      await realpath(
-        createRequire(join(output, 'visor-cli/visor.js')).resolve(
-          '@devcontainers/cli/devcontainer.js',
-        ),
-      ),
-    ).toBe(await realpath(join(output, 'node_modules/@devcontainers/cli/devcontainer.js')));
   } finally {
     await rm(source, { recursive: true, force: true });
   }

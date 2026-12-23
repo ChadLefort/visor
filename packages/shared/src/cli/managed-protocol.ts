@@ -72,8 +72,6 @@ export type ManagedCommand = keyof typeof ManagedRequests;
 
 export type ManagedRequest<C extends ManagedCommand> = z.infer<(typeof ManagedRequests)[C]>;
 
-const container = z.optional(z.object({ project: z.string() }));
-
 export const ManagedResults = {
   /**
    * The provider visor picked for a repository: its id, and whether it's the generic one that serves
@@ -95,7 +93,6 @@ export const ManagedResults = {
   }),
   start: z.object({
     services: z.array(ManagedEndpointSchema),
-    container,
     notes: z.optional(z.array(z.string())),
   }),
   publish: z.object({ services: z.array(ManagedEndpointSchema) }),
@@ -103,7 +100,6 @@ export const ManagedResults = {
   status: z.object({
     running: z.boolean(),
     services: z.array(ManagedEndpointSchema),
-    container,
     phone: z._default(z.array(ManagedPhoneSchema), []),
   }),
   stop: z.object({ stopped: z.int().check(z.minimum(0)) }),

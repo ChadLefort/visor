@@ -1,4 +1,4 @@
-import type { Storage } from '@earendil-works/pi-durable';
+import type { Extension, Storage } from '@earendil-works/pi-durable';
 import type { ExecutionEnv } from '@earendil-works/pi-durable/env';
 import type { TurnParts } from '@visor/antigravity/turn-tool';
 import type { DictationModelId } from '@visor/shared/speech/dictation';
@@ -78,6 +78,7 @@ export type ApplicationOptions = {
   home?: string;
   confineTo?: string;
   codeFinders?: CodeFinderOptions;
+  extensions?: readonly Extension[];
   ciRun?: TicketCiDependencies['run'];
   integrationCommands?: {
     gh?: GhCommand;

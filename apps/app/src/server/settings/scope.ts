@@ -82,6 +82,44 @@ export const isLocalSetting = (key: string) => {
   return found !== undefined && SCOPES[found] === 'local';
 };
 
+export const agentSettings = ({
+  workflowDefaultMode,
+  workflow,
+  workflows,
+  orchestrator,
+  disabledTools,
+  disabledSkills,
+  disabledMcpServers,
+  promptCache,
+  summarizeEarly,
+  webSearchProvider,
+  webFetchProvider,
+  projectInstructionsLimit,
+  memoryBudget,
+  userMemoryBudget,
+  projectMemoryBudget,
+  soulBudget,
+  memoryEntryLength,
+}: SettingsValues) => ({
+  workflowDefaultMode,
+  workflow,
+  workflows,
+  orchestrator,
+  disabledTools,
+  disabledSkills,
+  disabledMcpServers,
+  promptCache,
+  summarizeEarly,
+  webSearchProvider,
+  webFetchProvider,
+  projectInstructionsLimit,
+  memoryBudget,
+  userMemoryBudget,
+  projectMemoryBudget,
+  soulBudget,
+  memoryEntryLength,
+});
+
 export const splitSettings = (values: Record<string, unknown>) => {
   const entries = Object.entries(values).filter(([, value]) => value !== undefined);
 

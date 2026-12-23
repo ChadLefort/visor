@@ -94,10 +94,10 @@ const CronMeta: FC<{ cron: Cron }> = ({ cron }) => {
           {cron.discordDm ? 'DMs you on Discord' : 'Posts to Discord'}
         </span>
       )}
-      {cron.sandboxed && (
+      {cron.inVm && (
         <span className="cron-card-project">
           <Shield size={15} aria-hidden="true" />
-          {cron.vm ? `Runs in VM ${repositoryName(cron.vm)}` : 'Needs a VM to run commands'}
+          Runs in a VM
         </span>
       )}
     </p>

@@ -1,3 +1,4 @@
+import type { PortRange } from '@visor/shared/network';
 import { RequestError } from '@visor/shared/responses';
 import { VmResults } from '@visor/shared/vms/vm-protocol';
 import type { VmAction, VmCommand, VmRequest, VmResult } from '@visor/shared/vms/vm-protocol';
@@ -44,10 +45,17 @@ const call = async <C extends VmCommand>(
 
 export const listVms = (signal?: AbortSignal) => call('list', {}, TIMEOUT_MS, signal);
 
-export const createVm = (input: VmRequest<'create'>) => call('create', input, VM_BUILD_TIMEOUT_MS);
+export const createVm = (input: VmRequest<'create'>, signal?: AbortSignal) =>
+  call('create', input, VM_BUILD_TIMEOUT_MS, signal);
 
-export const actOnVm = (action: VmAction, folder: string, signal?: AbortSignal) =>
+export const actOnVm = <A extends VmAction>(action: A, folder: string, signal?: AbortSignal) =>
   call(action, { folder }, action === 'rebuild' ? VM_BUILD_TIMEOUT_MS : TIMEOUT_MS, signal);
+
+export const openVmPorts = (folder: string, portRange: PortRange, signal?: AbortSignal) =>
+  call('ports', { folder, portRange }, TIMEOUT_MS, signal);
+
+export const giveVmLogins = (folder: string, signal?: AbortSignal) =>
+  call('logins', { folder }, TIMEOUT_MS, signal);
 
 // oxlint-disable-next-line visor/comments -- devvm desktop starts a stopped VM and its desktop first
 // Opening a desktop can start the VM and its desktop first.

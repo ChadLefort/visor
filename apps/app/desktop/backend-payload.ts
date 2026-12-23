@@ -18,12 +18,7 @@ const layout = bundleLayout('macos-arm64');
 export const BACKEND_PAYLOAD = {
   binaries: 'MacOS',
   resources: 'Resources',
-  programs: [
-    'launcher',
-    DESKTOP_RUNTIME.helpers.bun,
-    DESKTOP_RUNTIME.helpers.backend,
-    DESKTOP_RUNTIME.helpers.background,
-  ],
+  programs: ['launcher', DESKTOP_RUNTIME.helpers.bun, DESKTOP_RUNTIME.helpers.background],
   build: 'build.json',
   app: 'app',
 } as const;
@@ -142,6 +137,12 @@ const assertBackendPayload = async (payload: string) => {
 
   if (!appStats?.isDirectory() || appStats.isSymbolicLink()) {
     throw new Error('The backend payload is missing Resources/app.');
+  }
+
+  if (
+    !(await Bun.file(join(resources, BACKEND_PAYLOAD.app, DESKTOP_RUNTIME.daemonProgram)).exists())
+  ) {
+    throw new Error('The backend payload is missing the backend.');
   }
 
   const bun = join(payload, BACKEND_PAYLOAD.binaries, DESKTOP_RUNTIME.helpers.bun);

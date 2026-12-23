@@ -43,7 +43,7 @@ import { SidePaneToggle } from '~/web/runs/side-panes/SidePane';
 import type { SidePaneVisibility } from '~/web/runs/side-panes/state';
 import { RunToolbar } from '~/web/runs/toolbar/RunToolbar';
 import { UnreadNotice } from '~/web/runs/UnreadNotice';
-import { Conversation } from '~/web/views/run-views';
+import { Conversation, StartingChat } from '~/web/views/run-views';
 
 const BrowserPane = lazy(() =>
   import('~/web/browser/BrowserPane').then((module) => ({ default: module.BrowserPane })),
@@ -387,13 +387,19 @@ const RunBody = ({ ticket, run, ...props }: RunBodyProps) => {
       ? { onOpen: () => onTicketsOpenChange(true), unseen: unseenChats(dashboard, ticketKey) }
       : undefined;
 
+  const title = zen || isMobile ? <RunTitle ticket={ticket} switcher={switcher} /> : undefined;
+
   const opening = (
-    <ConversationSkeleton
-      label={`Opening ${ticketKey}`}
-      chat={isChat(ticket)}
-      title={zen || isMobile ? <RunTitle ticket={ticket} switcher={switcher} /> : undefined}
-    />
+    <ConversationSkeleton label={`Opening ${ticketKey}`} chat={isChat(ticket)} title={title} />
   );
+
+  if (ticket.starting) {
+    return (
+      <Suspense fallback={opening}>
+        <StartingChat ticket={ticket} starting={ticket.starting} title={title} />
+      </Suspense>
+    );
+  }
 
   if (!snapshot.data) return snapshot.isPending ? opening : null;
 
@@ -404,7 +410,7 @@ const RunBody = ({ ticket, run, ...props }: RunBodyProps) => {
           key={ticketKey}
           snapshot={snapshot.data}
           onNewChat={() => startNewChat(ticket.repository)}
-          title={zen || isMobile ? <RunTitle ticket={ticket} switcher={switcher} /> : undefined}
+          title={title}
           navigation={
             zen ? (
               <TicketSheet
@@ -502,7 +508,7 @@ export const ActiveRun = (props: ActiveRunProps) => {
     );
   }
 
-  if (!ticket) return <UnreadNotice ticket={undefined} snapshot={snapshot} />;
+  if (!ticket) return <UnreadNotice chatKey={ticketKey} ticket={undefined} snapshot={snapshot} />;
 
   return (
     <RunProviders
@@ -513,7 +519,7 @@ export const ActiveRun = (props: ActiveRunProps) => {
     >
       <section ref={seenRoot} className="active-run" aria-label={`Run ${ticketKey}`}>
         {!zen && <RunHeader ticket={ticket} />}
-        <UnreadNotice ticket={ticket} snapshot={snapshot} />
+        <UnreadNotice chatKey={ticketKey} ticket={ticket} snapshot={snapshot} />
         <div
           className="run-workspace"
           ref={observe}

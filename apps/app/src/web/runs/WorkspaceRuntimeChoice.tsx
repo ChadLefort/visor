@@ -26,13 +26,13 @@ export const WorkspaceRuntimeChoice = <K extends string>({
   return (
     <MenuTrigger>
       {compact ? (
-        <IconButton label={`Workspace runtime: ${label}`} isDisabled={isDisabled}>
+        <IconButton label={`Runs in: ${label}`} isDisabled={isDisabled}>
           <Icon size={16} aria-hidden="true" />
         </IconButton>
       ) : (
         <Button
           className="button button-quiet"
-          aria-label={`Workspace runtime: ${label}`}
+          aria-label={`Runs in: ${label}`}
           isDisabled={isDisabled}
         >
           <Icon size={15} aria-hidden="true" />
@@ -40,14 +40,10 @@ export const WorkspaceRuntimeChoice = <K extends string>({
           <ChevronDown size={14} aria-hidden="true" />
         </Button>
       )}
-      <ResponsivePopover
-        title="Workspace runtime"
-        className="run-actions-popover"
-        placement="bottom end"
-      >
+      <ResponsivePopover title="Runs in" className="run-actions-popover" placement="bottom end">
         <Menu
           className="run-actions-menu"
-          aria-label="Workspace runtime"
+          aria-label="Runs in"
           selectionMode="single"
           disallowEmptySelection
           selectedKeys={[value]}

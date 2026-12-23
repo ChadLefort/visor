@@ -1,5 +1,7 @@
 import * as z from 'zod/mini';
 
+import { ManagedPortRangeSchema } from '../network';
+
 const absolute = z.string().check(z.startsWith('/'));
 
 export const VmNetworkSchema = z.enum(['internet', 'allowlist', 'none']);
@@ -31,6 +33,8 @@ export const VmRequests = {
   rebuild: VmFolderSchema,
   remove: VmFolderSchema,
   fetch: VmFolderSchema,
+  ports: z.extend(VmFolderSchema, { portRange: ManagedPortRangeSchema }),
+  logins: VmFolderSchema,
   desktop: VmFolderSchema,
   exec: z.extend(VmFolderSchema, {
     cwd: absolute,
@@ -49,11 +53,6 @@ export const VmDesktopSchema = z.object({
 
 export type VmDesktop = z.infer<typeof VmDesktopSchema>;
 
-export const VmCreateSchema = z.object({
-  name: z.string().check(z.regex(/^[a-z0-9][a-z0-9-]{0,39}$/)),
-  network,
-});
-
 export const NEW_VM = 'new';
 
 export const VmSetupStepSchema = z.enum([
@@ -68,16 +67,18 @@ export const VmSetupStepSchema = z.enum([
 
 export type VmSetupStep = z.infer<typeof VmSetupStepSchema>;
 
-const VmDoingSchema = z.enum([...VmSetupStepSchema.options, 'stopped']);
+export const VmStateSchema = z.enum([...VmSetupStepSchema.options, 'stopped']);
 
-export type VmDoing = z.infer<typeof VmDoingSchema>;
-
-export const VmsDoingSchema = z.record(z.string(), VmDoingSchema);
+export type VmState = z.infer<typeof VmStateSchema>;
 
 export const VmSetupLineSchema = z.object({ step: VmSetupStepSchema });
 
-export const vmSetupKey = (vm: string, project: string | undefined) =>
-  vm === NEW_VM ? `${NEW_VM}:${project}` : vm;
+export const VmBroughtBackSchema = z.object({
+  message: z.string(),
+  detail: z.optional(z.string()),
+});
+
+export type VmBroughtBack = z.infer<typeof VmBroughtBackSchema>;
 
 export const VM_ACTIONS = ['start', 'stop', 'restart', 'rebuild', 'remove', 'fetch'] as const;
 
@@ -99,10 +100,17 @@ export const VmResults = {
   remove: z.object({ removed: z.literal(true) }),
   fetch: z.object({
     repos: z.array(
-      z.object({ path: z.string(), remote: z.string(), branches: z.array(z.string()) }),
+      z.object({
+        path: z.string(),
+        remote: z.string(),
+        branches: z.array(z.string()),
+        saved: z.optional(z.array(z.string())),
+      }),
     ),
     branches: z.array(z.object({ name: z.string(), repos: z.array(z.string()) })),
   }),
+  ports: z.object({ opened: z.literal(true) }),
+  logins: z.object({ given: z.literal(true) }),
   desktop: VmDesktopSchema,
   exec: z.int().check(z.minimum(0), z.maximum(255)),
 };

@@ -67,7 +67,7 @@ These use the same durable scheduler as **Bot, Crons**. See [cron behavior](/doc
 - Editing a source never rewrites the prompt or triggers a run; completing a todo or deleting an event does not disable its schedule or stop active chats.
 - Admitted conversations retain their source IDs even if the schedule is later edited or deleted.
 - Pausing, editing, or deleting a schedule cancels future ticks without stopping already-running chats.
-- Sandboxed agents cannot access private linked context, manage schedules carrying it, or enable unsandboxed schedules.
+- Sandboxed agents cannot access private linked context, and can only list schedules and turn them off.
 
 ## Home Assistant calendars
 

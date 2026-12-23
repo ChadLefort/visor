@@ -11,13 +11,15 @@ import { singleQuote } from '@visor/shared/terminal/shell-quote';
 import { createConfinement } from '~/server/files/confinement';
 import { createSandboxedCodingTools } from '~/server/sandbox/tools';
 
+import { vmExecution } from './execution';
+
 const cleanup: (() => Promise<void>)[] = [];
 
 afterEach(async () => {
   for (const close of cleanup.splice(0).reverse()) await close();
 });
 
-const setup = async ({ vm = true, outside = false } = {}) => {
+const setup = async ({ outside = false } = {}) => {
   const root = await realpath(await mkdtemp(join(tmpdir(), 'vm-exec-')));
   const folder = join(root, 'vm');
   const binary = join(root, 'visor');
@@ -44,7 +46,7 @@ const setup = async ({ vm = true, outside = false } = {}) => {
   const api = {
     conversationId: 'chat',
     env: new NodeExecutionEnv({ cwd: outside ? root : join(folder, 'src') }),
-    snapshot: async () => ({ item: { sandboxed: true, ...(vm ? { vm: folder } : {}) } }),
+    snapshot: async () => ({ item: { kind: 'chat' } }),
     output: (text: string) => printed.push(text),
     retainedOutput: () => ({ text: printed.join(''), truncated: false }),
     diagnostic: () => {},
@@ -52,6 +54,7 @@ const setup = async ({ vm = true, outside = false } = {}) => {
 
   const bash = createSandboxedCodingTools({
     confinement: createConfinement('/memory'),
+    prepareWorkspace: (execution) => vmExecution(execution, folder),
   }).tools!.find((tool) => tool.name === 'bash')!;
 
   return {
@@ -68,7 +71,7 @@ const request = async (record: string) => ({
   input: await Bun.file(record).json(),
 });
 
-test("a sandboxed chat's command goes to its VM through visor vm exec, with its exit status", async () => {
+test("a command goes to its chat's VM through visor vm exec, with its exit status", async () => {
   const { folder, record, printed, run } = await setup();
   const command = 'printf "%s" "quoted \' value $(echo unchanged)"';
 
@@ -88,11 +91,4 @@ test('a command from outside the VM folder runs at its top', async () => {
   await run('pwd');
 
   expect((await request(record)).input.cwd).toBe(folder);
-});
-
-test('a sandboxed chat without a VM runs no commands', async () => {
-  const { record, run } = await setup({ vm: false });
-
-  await expect(run('echo hi')).rejects.toThrow("hasn't been given");
-  expect(await Bun.file(record).exists()).toBe(false);
 });

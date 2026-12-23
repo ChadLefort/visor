@@ -1,6 +1,6 @@
 import { dirname, join } from 'node:path';
 
-import { DESKTOP_RUNTIME } from './desktop-runtime';
+import { daemonArguments, DESKTOP_RUNTIME } from './desktop-runtime';
 
 export const isCompiled = (main = Bun.main) => main.startsWith('/$bunfs/');
 
@@ -9,3 +9,16 @@ export const isCompiled = (main = Bun.main) => main.startsWith('/$bunfs/');
 // build leaves to the Bun that built it.
 export const bunExecutable = (main = Bun.main, executable = process.execPath) =>
   isCompiled(main) ? join(dirname(executable), DESKTOP_RUNTIME.helpers.bun) : executable;
+
+// oxlint-disable-next-line visor/comments -- Bun runs a program file without telling it which one
+/**
+ * The file of the compiled backend `executable` runs: itself in a checkout, and in the app the
+ * program in its resources, which is found from the app's Bun.
+ */
+export const compiledBackend = (executable = process.execPath) =>
+  executable.endsWith(`/${DESKTOP_RUNTIME.daemonBinary}`)
+    ? executable
+    : join(dirname(executable), '../Resources/app', DESKTOP_RUNTIME.daemonProgram);
+
+export const compiledBackendArguments = (executable = process.execPath) =>
+  daemonArguments(compiledBackend(executable)) ?? [];

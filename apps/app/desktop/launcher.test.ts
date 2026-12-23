@@ -382,14 +382,17 @@ test.skipIf(!mac)('a keeper passes SIGTERM to its backend and ends as it does', 
 });
 
 test.skipIf(!mac)(
-  'the launcher keeps a compiled visor-backend directly and forwards pre-upgrade shared-backend.js args',
+  "the launcher gives Bun the app's backend when its arguments name none, or an older one that's gone",
   async () => {
     const { root, bin, resources } = await nativeFixture();
 
     await copyFile(background, join(bin, 'Visor'));
-    await writeFile(join(bin, 'visor-backend'), `#!/bin/sh\nprintf '%s\\n' "$@"\n`, {
-      mode: 0o755,
-    });
+    await writeFile(join(bin, 'bun'), `#!/bin/sh\nprintf '%s\\n' "$@"\n`, { mode: 0o755 });
+
+    const backend = [
+      '--aot-program-file',
+      `${bin}/../Resources/app/${DESKTOP_RUNTIME.daemonProgram}`,
+    ];
 
     const direct = Bun.spawn(
       [join(bin, 'launcher'), '--backend', '--root', root, '--resources', resources],
@@ -398,6 +401,7 @@ test.skipIf(!mac)(
 
     expect(await direct.exited).toBe(0);
     expect((await new Response(direct.stdout).text()).trim().split('\n')).toEqual([
+      ...backend,
       '--root',
       root,
       '--resources',
@@ -418,6 +422,7 @@ test.skipIf(!mac)(
 
     expect(await legacy.exited).toBe(0);
     expect((await new Response(legacy.stdout).text()).trim().split('\n')).toEqual([
+      ...backend,
       DESKTOP_RUNTIME.ownerEnvironmentReady,
       '--root',
       root,

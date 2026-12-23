@@ -61,6 +61,7 @@ export const useGit = (ticket: Ticket, shown: boolean) => {
   const commits = scope === DEFAULT_SCOPE && changed > 0 && !status?.operation;
 
   return {
+    ticket,
     ...actions,
     ...picking,
     checkout,

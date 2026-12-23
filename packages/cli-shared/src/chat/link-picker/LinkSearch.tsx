@@ -1,3 +1,4 @@
+import { Picker } from '@visor/cli-shared/popup/Picker';
 import { providerColors, useHex } from '@visor/cli-shared/theme/colors';
 import type { CliColors } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
@@ -10,7 +11,6 @@ import type { LinkOffer } from '@visor/shared/link-picker/offer';
 import { dueLabel } from '@visor/shared/todos/todo-dates';
 import { useState } from 'react';
 
-import { Picker } from '../pickers/Picker';
 import { eventTime } from '../planning/event-time';
 import { choiceName } from './choice-name';
 import { useLinkSearch } from './useLinkSearch';
@@ -139,7 +139,7 @@ export const LinkSearch = ({
       title={linkTitle(offer)}
       about={about}
       wide
-      typing={{ icon: icons.search, placeholder: linkPrompt(offer), onText: setQuery }}
+      search={{ placeholder: linkPrompt(offer), onText: setQuery }}
       empty={empty}
       onLeave={onLeave}
       items={rows.map(({ id, label, group, detail, choice, isLinked, isOld }) => ({

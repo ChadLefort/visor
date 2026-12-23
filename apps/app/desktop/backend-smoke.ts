@@ -4,6 +4,7 @@ import { join } from 'node:path';
 
 import {
   bundleLayout,
+  daemonArguments,
   DESKTOP_RUNTIME,
   desktopPlatform,
 } from '@visor/shared/build/desktop-runtime';
@@ -112,13 +113,14 @@ export const smokeTestBackend = async (app: string, deadlineMs = DEADLINE_MS) =>
 
     const backend = join(app, layout.backend);
 
-    const command = (await Bun.file(backend).exists())
-      ? [backend]
-      : [join(app, layout.bun), '--no-env-file', join(resources, DESKTOP_RUNTIME.daemon)];
+    const daemon = (await Bun.file(backend).exists())
+      ? backend
+      : join(resources, DESKTOP_RUNTIME.daemon);
 
     run = capture(
       [
-        ...command,
+        join(app, layout.bun),
+        ...(daemonArguments(daemon) ?? []),
         DESKTOP_RUNTIME.ownerEnvironmentReady,
         '--root',
         join(scratch, 'profile'),

@@ -14,7 +14,10 @@ import {
 import type { MemoryBudget, MemoryFiles, MemoryLimits } from '@visor/shared/agents/memory';
 import { writeFileAtomic } from '@visor/shared/files/write-atomic.node';
 import { errorCode, isMissing } from '@visor/shared/fs-errors';
-import { parseRequest } from '@visor/shared/responses';
+import { parseRequest, RequestError } from '@visor/shared/responses';
+
+import { withChange } from './entry-change';
+import type { EntryChange } from './entry-change';
 
 export const parseMemoryChange = (input: unknown) =>
   parseRequest(MemoryChangeSchema, input, 'Provide SOUL.md, MEMORY.md or USER.md.');
@@ -27,7 +30,7 @@ const NAMES: Record<MemoryFile, string> = {
   user: 'USER.md',
 };
 
-type Place = { path: string; budget: MemoryBudget; name: string };
+type Place = { file: string; budget: MemoryBudget; name: string };
 
 const isFile = (id: string): id is MemoryFile => Object.hasOwn(NAMES, id);
 
@@ -40,22 +43,16 @@ const projectDirectory = (project: string) => {
   return `${name}-${createHash('sha256').update(project).digest('hex').slice(0, 8)}`;
 };
 
-const placeOf = (directory: string, id: string): Place => {
-  if (isFile(id)) {
-    return { path: join(directory, NAMES[id]), budget: id, name: NAMES[id] };
-  }
+const placeOf = (id: string): Place => {
+  if (isFile(id)) return { file: NAMES[id], budget: id, name: NAMES[id] };
 
   if (id === ALL_PROJECTS_MEMORY) {
-    return {
-      path: join(directory, 'PROJECTS.md'),
-      budget: 'project',
-      name: 'PROJECTS.md',
-    };
+    return { file: 'PROJECTS.md', budget: 'project', name: 'PROJECTS.md' };
   }
 
   if (isProjectMemory(id)) {
     return {
-      path: join(directory, 'projects', projectDirectory(id), 'MEMORY.md'),
+      file: join('projects', projectDirectory(id), 'MEMORY.md'),
       budget: 'project',
       name: `${basename(id)}'s memory`,
     };
@@ -76,7 +73,7 @@ const writeMemoryFile = async (path: string, text: string) => {
 const readMemoryText = async (directory: string, file: string) => {
   try {
     const handle = await open(
-      placeOf(directory, file).path,
+      join(directory, placeOf(file).file),
       constants.O_RDONLY | constants.O_NOFOLLOW,
     );
 
@@ -95,10 +92,10 @@ const readMemoryText = async (directory: string, file: string) => {
 const limitOf = (limits: MemoryLimits, id: string, budget: MemoryBudget) =>
   (isProjectMemory(id) ? limits.projects[id] : undefined) ?? limits[budget];
 
-export const createMemoryFiles = (directory: string, readLimits: () => Promise<MemoryLimits>) => {
-  const place = (id: string) => placeOf(directory, id);
+export const createMemoryRules = (readLimits: () => Promise<MemoryLimits>) => {
+  const name = (id: string) => placeOf(id).name;
 
-  const limit = async (id: string) => limitOf(await readLimits(), id, place(id).budget);
+  const limit = async (id: string) => limitOf(await readLimits(), id, placeOf(id).budget);
 
   const entryLimit = async () => (await readLimits()).entry;
 
@@ -106,9 +103,29 @@ export const createMemoryFiles = (directory: string, readLimits: () => Promise<M
     const most = await entryLimit();
 
     if (text.trim().length > most) {
-      throw new Error(`An entry holds up to ${most} characters; this is ${text.trim().length}.`);
+      throw new RequestError(
+        'invalid-request',
+        `An entry holds up to ${most} characters; this is ${text.trim().length}.`,
+      );
     }
   };
+
+  const checkFits = (id: string, sizes: Parameters<typeof fitsBudget>[0]) => {
+    if (fitsBudget(sizes)) return;
+
+    throw new RequestError(
+      'invalid-request',
+      `${name(id)} is limited to ${sizes.limit} characters; this is ${sizes.next}. Merge or remove entries first.`,
+    );
+  };
+
+  return { name, limit, entryLimit, checkEntry, checkFits };
+};
+
+export const createMemoryFiles = (directory: string, readLimits: () => Promise<MemoryLimits>) => {
+  const { checkFits, ...rules } = createMemoryRules(readLimits);
+  const listeners = new Set<() => void>();
+  const path = (file: string) => join(directory, placeOf(file).file);
 
   const readText = (file: string) => readMemoryText(directory, file);
 
@@ -121,15 +138,16 @@ export const createMemoryFiles = (directory: string, readLimits: () => Promise<M
     const next = (queues.get(file) ?? Promise.resolve()).then(async () => {
       const current = await readText(file);
       const text = change(current);
-      const most = await limit(file);
 
-      if (!fitsBudget({ next: text.length, current: current.length, limit: most })) {
-        throw new Error(
-          `${place(file).name} is limited to ${most} characters; this is ${text.length}. Merge or remove entries first.`,
-        );
-      }
+      checkFits(file, {
+        next: text.length,
+        current: current.length,
+        limit: await rules.limit(file),
+      });
 
-      await writeMemoryFile(place(file).path, text);
+      await writeMemoryFile(path(file), text);
+
+      if (text !== current) for (const listener of listeners) listener();
 
       return text;
     });
@@ -145,19 +163,29 @@ export const createMemoryFiles = (directory: string, readLimits: () => Promise<M
   };
 
   return {
+    ...rules,
     folder: directory,
     read,
     update,
+    change: (file: string, decide: (entries: string[]) => EntryChange) =>
+      update(file, (text) => {
+        const entries = entriesOf(text);
+
+        return joinEntries(withChange(entries, decide(entries)));
+      }),
+    watch: (changed: () => void) => {
+      listeners.add(changed);
+
+      return () => {
+        listeners.delete(changed);
+      };
+    },
     readAll: async (): Promise<MemoryFiles> => ({
       soul: await read('soul'),
       memory: await read('memory'),
       user: await read('user'),
     }),
-    name: (file: string) => place(file).name,
-    limit,
-    entryLimit,
-    checkEntry,
-    path: (file: string) => place(file).path,
+    path,
   };
 };
 

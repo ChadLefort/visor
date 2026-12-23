@@ -1,3 +1,4 @@
+import { Picker } from '@visor/cli-shared/popup/Picker';
 import { copiesLimit } from '@visor/shared/agents/council-lineup';
 import type { SlotChange } from '@visor/shared/agents/council-lineup';
 import { modelReference } from '@visor/shared/models/model-options';
@@ -5,7 +6,6 @@ import { useState } from 'react';
 
 import { useModelNames } from '../agents/useAgentModel';
 import { ModelChoicePicker } from '../pickers/ModelChoicePicker';
-import { Picker } from '../pickers/Picker';
 import { useChat } from '../screen/store';
 import { changeSeat } from './seats';
 import type { Seat } from './seats';

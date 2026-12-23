@@ -32,7 +32,7 @@ struct MacCronSchedulePanel: View {
           discordField(nil)
         }
 
-        MacCronVmField(draft: $draft, disabled: disabled)
+        toggleRow("Run in a VM", isOn: Binding(get: { inVm }, set: { draft.inVm = $0 }))
 
         toggleRow("Keep finished runs visible", isOn: $draft.keepFinishedRuns)
 
@@ -57,6 +57,10 @@ struct MacCronSchedulePanel: View {
         try await $0.upcomingRuns(draft.schedule, timeZone: draft.timeZone)
       }
     }
+  }
+
+  private var inVm: Bool {
+    draft.inVm ?? app.dashboard?.projects?.contains { $0.path == draft.project && $0.vm != nil } ?? false
   }
 
   private var scheduleFields: some View {

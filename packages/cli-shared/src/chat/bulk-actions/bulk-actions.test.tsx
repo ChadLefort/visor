@@ -246,7 +246,7 @@ const removeAndLeave = async (last: () => Promise<Response>) => {
     'POST /api/tickets/chat-4/remove': last,
   });
 
-  const { press, enter, sees, gone, posted, type } = driver;
+  const { press, enter, sees, gone, posted, searchFor } = driver;
 
   await press('G');
   await press('t');
@@ -264,7 +264,7 @@ const removeAndLeave = async (last: () => Promise<Response>) => {
   await gone('Remove 2 chats?');
   await press('p', { ctrl: true });
   await sees('Switch chats, find work or run a command');
-  await type('speed');
+  await searchFor('speed');
   await gone('Commands');
 
   return driver;

@@ -1,40 +1,42 @@
 import { TextAttributes } from '@opentui/core';
-import { KeyHint } from '@visor/cli-shared/components/KeyHint';
-import { SelectMenu } from '@visor/cli-shared/components/SelectMenu';
+import { Hints } from '@visor/cli-shared/components/Hints';
+import { press } from '@visor/cli-shared/components/press';
 import { paint, useHex } from '@visor/cli-shared/theme/colors';
-import { icons } from '@visor/cli-shared/theme/icons';
+import { useHover } from '@visor/cli-shared/theme/useHover';
 import { Fragment } from 'react';
 
-import type { NavigationRestore } from '../navigation/navigation-restore';
 import type { Section } from './definition';
 import { RAIL_ICON_WIDTH, RAIL_WIDTH } from './layout';
-import type { sectionEntries } from './sections';
-import type { View } from './view';
 
 type RailProps = {
   groups: Section[][];
   selected: string;
   focused: boolean;
   iconsOnly: boolean;
+  onOpen: (section: Section) => void;
 };
 
-const RailRow = ({
-  section,
-  selected,
-  focused,
-  iconsOnly,
-}: {
+type RailRowProps = {
   section: Section;
   selected: boolean;
   focused: boolean;
   iconsOnly: boolean;
-}) => {
-  const hex = useHex();
+  onOpen: () => void;
+};
 
+const RailRow = ({ section, selected, focused, iconsOnly, onOpen }: RailRowProps) => {
+  const hex = useHex();
+  const { fill, ...hover } = useHover();
   const lit = selected && focused;
 
   return (
-    <box flexDirection="row" gap={1} backgroundColor={lit ? hex.focusBg : undefined}>
+    <box
+      flexDirection="row"
+      gap={1}
+      backgroundColor={lit ? hex.focusBg : fill}
+      onMouseUp={press(onOpen)}
+      {...hover}
+    >
       <text flexShrink={0} fg={hex.border}>
         {selected && !focused ? '▎' : ' '}
       </text>
@@ -66,7 +68,7 @@ const RailRule = () => {
   return <box flexShrink={0} height={1} marginLeft={2} border={['top']} borderColor={hex.border} />;
 };
 
-export const Rail = ({ groups, selected, focused, iconsOnly }: RailProps) => {
+export const Rail = ({ groups, selected, focused, iconsOnly, onOpen }: RailProps) => {
   const hex = useHex();
 
   return (
@@ -90,6 +92,7 @@ export const Rail = ({ groups, selected, focused, iconsOnly }: RailProps) => {
                 selected={section.id === selected}
                 focused={focused}
                 iconsOnly={iconsOnly}
+                onOpen={() => onOpen(section)}
               />
             ))}
           </box>
@@ -99,88 +102,73 @@ export const Rail = ({ groups, selected, focused, iconsOnly }: RailProps) => {
   );
 };
 
-type SectionMenuProps = {
-  sections: Section[];
-  selected: string;
-};
+type SectionRowProps = { section: Section; selected: boolean; onOpen: () => void };
 
-export const SectionMenu = ({ sections, selected }: SectionMenuProps) => {
+const SectionRow = ({ section, selected, onOpen }: SectionRowProps) => {
   const hex = useHex();
+  const { fill, ...hover } = useHover();
 
   return (
-    <box flexDirection="column" flexGrow={1} paddingTop={1}>
-      {sections.map((section) => {
-        const active = section.id === selected;
-
-        return (
-          <box key={section.id} flexDirection="row" gap={2}>
-            <text flexShrink={0} fg={hex.primary} attributes={TextAttributes.BOLD}>
-              {active ? icons.arrow : ' '}
-            </text>
-            <text flexShrink={0} fg={paint(hex, section.iconColor)}>
-              {section.icon}
-            </text>
-            <text
-              flexShrink={0}
-              width={10}
-              wrapMode="none"
-              fg={active ? hex.primary : hex.secondary}
-              attributes={TextAttributes.BOLD}
-            >
-              {section.label}
-            </text>
-            <text flexGrow={1} fg={hex.muted} wrapMode="none" truncate>
-              {section.hint}
-            </text>
-            <text flexShrink={0} fg={hex.warn}>
-              {section.key}
-            </text>
-          </box>
-        );
-      })}
-      <box flexGrow={1} />
-      <KeyHint
-        hints={[
-          { key: 'j/k', label: 'Move' },
-          { key: 'enter', label: 'Open' },
-          { key: 'space', label: 'Keys' },
-          { key: 'q', label: 'Quit' },
-        ]}
-      />
+    <box
+      flexDirection="row"
+      gap={2}
+      paddingX={1}
+      backgroundColor={selected ? hex.focusBg : fill}
+      onMouseUp={press(onOpen)}
+      {...hover}
+    >
+      <text flexShrink={0} fg={paint(hex, section.iconColor)}>
+        {section.icon}
+      </text>
+      <text
+        flexShrink={0}
+        width={10}
+        wrapMode="none"
+        fg={selected ? hex.primary : hex.secondary}
+        attributes={TextAttributes.BOLD}
+      >
+        {section.label}
+      </text>
+      <text flexGrow={1} fg={hex.muted} wrapMode="none" truncate>
+        {section.hint}
+      </text>
+      <text flexShrink={0} fg={hex.warn}>
+        {section.key}
+      </text>
     </box>
   );
 };
 
-type SectionEntriesProps = {
-  entries: ReturnType<typeof sectionEntries>;
-  onNavigate: (view: View, restore?: NavigationRestore) => void;
-  onBack: () => void;
-  initialRestore?: NavigationRestore;
+type SectionMenuProps = Pick<RailProps, 'selected' | 'onOpen'> & {
+  sections: Section[];
+  width: number;
+  openKeys: () => void;
+  exit: () => void;
 };
 
-export const SectionEntries = ({
-  entries,
-  onNavigate,
-  onBack,
-  initialRestore,
-}: SectionEntriesProps) => {
-  const hex = useHex();
+export const SectionMenu = (props: SectionMenuProps) => {
+  const { sections, selected, width, onOpen, openKeys, exit } = props;
 
   return (
-    <SelectMenu
-      items={entries.map(({ label, icon, iconColor }, index) => ({
-        label,
-        icon,
-        iconColor: paint(hex, iconColor),
-        value: String(index),
-      }))}
-      initialRestore={initialRestore}
-      onBack={onBack}
-      onSelect={(value, restore) => {
-        const entry = entries[Number(value)];
-
-        if (entry) onNavigate(entry.view, restore);
-      }}
-    />
+    <box flexDirection="column" flexGrow={1} paddingTop={1}>
+      {sections.map((section) => (
+        <SectionRow
+          key={section.id}
+          section={section}
+          selected={section.id === selected}
+          onOpen={() => onOpen(section)}
+        />
+      ))}
+      <box flexGrow={1} />
+      <Hints
+        hints={[
+          { key: 'j/k', label: 'Move' },
+          { key: 'enter', label: 'Open' },
+          { key: 'space', label: 'Keys', run: openKeys },
+          { key: 'q', label: 'Quit', run: exit },
+        ]}
+        width={width}
+      />
+    </box>
   );
 };

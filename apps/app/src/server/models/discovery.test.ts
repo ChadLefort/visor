@@ -14,6 +14,7 @@ import { join } from 'node:path';
 
 import { childHome, removeChildHomes, runBun } from '~/lib/processes/bun-child.fixture';
 
+import { claudeModel } from './claude-model.fixture';
 import { createDiscoveryCredentials, createDiscoveryModelsStore } from './discovery-storage';
 import { readPiJson } from './settings/global-settings-file';
 import { WRITE_CHECK } from './write-probe.fixture';
@@ -105,19 +106,6 @@ it('uses the real SDK catalog with zero helper, network, or Pi-file effects, inc
   expect(existsSync(join(agentDir, 'settings.json.lock'))).toBe(false);
 });
 
-const standIn = (id: string) => ({
-  id,
-  name: `${id} (Claude Code)`,
-  provider: 'claude-code',
-  api: 'claude-code-stream-json',
-  baseUrl: 'process://claude-code',
-  input: ['text'],
-  cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-  reasoning: true,
-  contextWindow: 200_000,
-  maxTokens: 64_000,
-});
-
 it('knows a plan sign-in from an API key', async () => {
   const home = await childHome('visor-discovery-plan-');
   const agentDir = join(home, '.pi/agent');
@@ -149,7 +137,9 @@ it('gives a Claude Code model saved with made-up numbers the size and price Pi k
     writeFileSync(
       join(agentDir, 'models-store.json'),
       JSON.stringify({
-        'claude-code': { models: [standIn('claude-opus-5-6'), standIn('claude-unheard-of')] },
+        'claude-code': {
+          models: [claudeModel('claude-opus-5-6'), claudeModel('claude-unheard-of')],
+        },
       }),
       { mode: 0o600 },
     );
@@ -178,7 +168,7 @@ it("keeps a Claude Code model's real size after its first request loads Pi's own
   mkdirSync(agentDir, { recursive: true });
   writeFileSync(
     join(agentDir, 'models-store.json'),
-    JSON.stringify({ 'claude-code': { models: [standIn('claude-opus-5-6')] } }),
+    JSON.stringify({ 'claude-code': { models: [claudeModel('claude-opus-5-6')] } }),
     { mode: 0o600 },
   );
 

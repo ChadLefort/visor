@@ -1,5 +1,6 @@
-import { useOpenLink } from '../backend/useOpenLink';
-import { Picker } from '../pickers/Picker';
+import { useOpenLink } from '@visor/cli-shared/navigation/useOpenLink';
+import { Picker } from '@visor/cli-shared/popup/Picker';
+
 import type { MessageLink } from './message-links';
 
 export const LinkPicker = ({ links }: { links: readonly MessageLink[] }) => {

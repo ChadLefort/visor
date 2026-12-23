@@ -1,3 +1,6 @@
+import { matching } from '@visor/cli-shared/popup/matching';
+import { Picker } from '@visor/cli-shared/popup/Picker';
+import type { PickerItem } from '@visor/cli-shared/popup/Picker';
 import { providerColors, useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 import type { Ticket } from '@visor/shared/chats/ticket';
@@ -11,9 +14,6 @@ import type { Todo, TodoWork } from '@visor/shared/todos/todo-list';
 import { useState } from 'react';
 
 import { useDashboardPart, useTodos } from '../backend/live';
-import { matching } from '../pickers/matching';
-import { Picker } from '../pickers/Picker';
-import type { PickerItem } from '../pickers/Picker';
 import { useLinked } from '../runs/useInstances';
 import { useChat } from '../screen/store';
 import { TicketView } from './TicketView';
@@ -134,7 +134,7 @@ const WorkList = ({ last, onView }: WorkListProps) => {
       note={note}
       initial={last}
       empty="Nothing matches."
-      typing={{ icon: icons.search, placeholder: 'Search', onText: setQuery }}
+      search={{ onText: setQuery }}
       onKey={(key, item) => {
         if (key !== PEEK || item?.key !== PEEK) return false;
 

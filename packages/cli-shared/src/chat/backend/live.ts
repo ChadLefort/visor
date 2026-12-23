@@ -6,12 +6,13 @@ import { API_PATHS, apiPath } from '@visor/shared/api/api-paths';
 import { withQuery } from '@visor/shared/api/route-path';
 import { ConversationSnapshotSchema } from '@visor/shared/chats/conversation';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
-import { DashboardSchema } from '@visor/shared/home/dashboard';
+import { conversationsOf, DashboardSchema } from '@visor/shared/home/dashboard';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { IMAGE_REFS_HEADERS } from '@visor/shared/images/attachments';
 import { NEEDS_EVENT, NeedsSchema } from '@visor/shared/needs-you/needs-you-rows';
 import type { Needs } from '@visor/shared/needs-you/needs-you-rows';
 import type { Project } from '@visor/shared/projects/projects';
+import { RequestError } from '@visor/shared/responses';
 import { heldSnapshot } from '@visor/shared/streams/held-snapshot';
 import { dashboardEventsPath, SSE_EVENTS, VIEW_STREAMS } from '@visor/shared/streams/transport';
 import { localTimeZone } from '@visor/shared/time/time-zone';
@@ -25,6 +26,7 @@ import { conversationKey, DASHBOARD_KEY, earlierKey, NEEDS_KEY } from './query-k
 export type Connection = {
   status: 'connecting' | 'connected' | 'reconnecting';
   error?: string;
+  vmStopped?: boolean;
 };
 
 type LiveOptions<T> = {
@@ -37,6 +39,7 @@ const CONNECTED: Connection = { status: 'connected' };
 const dropped = (error?: unknown): Connection => ({
   status: 'reconnecting',
   error: error === undefined ? undefined : errorMessage(error),
+  vmStopped: error instanceof RequestError && error.code === 'vm-stopped',
 });
 
 const followConversation = (
@@ -97,8 +100,21 @@ export const refreshConversation = async (chats: ChatBackend, client: QueryClien
   await client.invalidateQueries({ queryKey: earlierKey(key) });
 };
 
+export const useDashboardPart = <T>(select: (dashboard: Dashboard) => T) =>
+  useQuery<Dashboard, Error, T>({
+    queryKey: DASHBOARD_KEY,
+    queryFn: skipToken,
+    structuralSharing: false,
+    select,
+  }).data;
+
 export const useLiveConversation = (key: string) => {
   const { chats } = useApp();
+
+  const vmState = useDashboardPart(
+    (dashboard) => conversationsOf(dashboard).find((ticket) => ticket.key === key)?.vmState,
+  );
+
   const client = useQueryClient();
   const [connection, setConnection] = useState<Connection>({ status: 'connecting' });
   const [attempt, setAttempt] = useState(0);
@@ -115,7 +131,7 @@ export const useLiveConversation = (key: string) => {
         publish: (value) => client.setQueryData(conversationKey(key), value),
         connection: setConnection,
       }),
-    [chats, client, key, attempt],
+    [chats, client, key, attempt, vmState],
   );
 
   return {
@@ -128,14 +144,6 @@ export const useLiveConversation = (key: string) => {
 export const useConversationPart = <T>(key = '', select: (snapshot: ConversationSnapshot) => T) =>
   useQuery<ConversationSnapshot, Error, T>({
     queryKey: conversationKey(key),
-    queryFn: skipToken,
-    structuralSharing: false,
-    select,
-  }).data;
-
-export const useDashboardPart = <T>(select: (dashboard: Dashboard) => T) =>
-  useQuery<Dashboard, Error, T>({
-    queryKey: DASHBOARD_KEY,
     queryFn: skipToken,
     structuralSharing: false,
     select,

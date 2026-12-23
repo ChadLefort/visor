@@ -20,11 +20,13 @@ import { AWAY } from '~/server/push/desk';
 import type { ApplicationOptions } from '~/server/runtime/options';
 import type { SettingsRepository } from '~/server/settings/repository';
 import { createSpeech } from '~/server/speech/speech';
+import { folderLabel } from '~/server/terminals/sessions';
 import type { Terminals } from '~/server/terminals/sessions';
 
+import { TERMINAL_SESSION } from './terminal-session';
 import { createDemoVms } from './vms';
 
-const SEALED_SCREEN = 'This demo starts no shell, so nothing typed here runs.\r\n';
+const SEALED_SCREEN = `This demo starts no shell, so nothing typed here runs.\r\n\r\n${TERMINAL_SESSION}`;
 
 const SEALED_COMMAND = 'This demo runs no commands on this Mac.';
 
@@ -32,7 +34,7 @@ const ELSEWHERE = 'This demo reaches no server but its own fixtures.';
 
 type Listener = Parameters<Terminals['subscribe']>[1];
 
-const createSealedTerminals = (): Terminals => {
+const createSealedTerminals = (home: string): Terminals => {
   const sessions = new Map<string, { cwd: string; listeners: Set<Listener> }>();
 
   const close = (id: string) => {
@@ -63,6 +65,12 @@ const createSealedTerminals = (): Terminals => {
       }
 
       listener.data(SEALED_SCREEN);
+      listener.foreground?.({
+        program: 'zsh',
+        folder: session.cwd,
+        label: folderLabel(session.cwd, home),
+        busy: false,
+      });
       session.listeners.add(listener);
 
       return () => session.listeners.delete(listener);
@@ -171,7 +179,7 @@ export const sealedOverrides = ({
   home: string;
   database: string;
 }): Partial<ApplicationOptions> => ({
-  terminals: createSealedTerminals(),
+  terminals: createSealedTerminals(home),
   chatShell: (cwd) => new SealedShell({ cwd }),
   confineTo: home,
   codeFinders: {

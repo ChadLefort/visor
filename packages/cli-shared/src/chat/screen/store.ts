@@ -43,6 +43,7 @@ const WINDOW_OVERLAYS = [
   'bulk-remove',
   'need-actions',
   'palette',
+  'search',
   'needs-you',
   'archived',
   'theme',
@@ -65,7 +66,6 @@ export type Overlay =
   | 'turns'
   | 'chat-project'
   | 'chat-runtime'
-  | 'chat-vm'
   | 'checks'
   | 'part'
   | 'seat'

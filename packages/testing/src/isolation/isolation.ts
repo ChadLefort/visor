@@ -67,7 +67,13 @@ const ON_PATH = ['gh', 'jira', 'glab', 'op', 'docker', 'visor', 'rex', 'claude',
 // The backend daemon looks up the OS account and enters its login shell, real home and all, unless
 // it's told it already has its environment, and the backend CLI's `start` launches it that way. Both
 // happen inside the child, out of this guard's sight, so they're refused as they start.
-const DAEMONS = ['/server/shared-backend.js', '/visor-backend', '/local-backend/daemon.ts'];
+const DAEMONS = [
+  '/server/shared-backend.js',
+  '/visor-backend',
+  '/visor-backend.aot',
+  '/local-backend/daemon.ts',
+];
+
 const BACKEND_CLIS = ['/server/backend-cli.js', '/local-backend/cli.ts'];
 const OWNER_ENVIRONMENT_READY = '--owner-environment-ready';
 

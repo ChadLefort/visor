@@ -1,16 +1,17 @@
 import type { KeyEvent, ScrollBoxRenderable } from '@opentui/core';
+import { keyName } from '@visor/cli-shared/navigation/key-name';
+import { pressMove, STEPS, withoutHints } from '@visor/cli-shared/navigation/moves';
+import type { PaneMove } from '@visor/cli-shared/navigation/moves';
+import { nextStop } from '@visor/cli-shared/navigation/next-stop';
+import { scrollKeys } from '@visor/cli-shared/navigation/scroll-keys';
 import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import type { RefObject } from 'react';
 
-import { keyName } from '../keys/key-name';
 import { usePaneMoves } from '../keys/keys';
-import { leaderMove, pressMove, STEPS, withoutHints, writeMove } from '../keys/moves';
-import type { PaneMove } from '../keys/moves';
+import { leaderMove, writeMove } from '../keys/moves';
 import { messageLinks } from '../links/message-links';
 import { useChat, useChatStore } from '../screen/store';
 import type { ChatPane, ChatState } from '../screen/store';
-import { nextStop } from '../window/next-stop';
-import { scrollKeys } from '../window/scroll-keys';
 import type { Earlier } from './EarlierMessages';
 import { currentStop } from './transcript-rows';
 import type { TranscriptRow } from './transcript-rows';

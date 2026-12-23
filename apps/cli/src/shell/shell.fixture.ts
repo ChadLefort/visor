@@ -1,31 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { STATIC_USAGE_PROVIDERS } from '@visor/cli-shared/features/ai-usage/results';
 import type { ProviderResult, UsageLimit } from '@visor/cli-shared/features/ai-usage/types';
-import type { GithubPull } from '@visor/shared/github/github';
-import { withStanding } from '@visor/shared/github/github-stage';
-
-const pull = (
-  repository: string,
-  fields: Pick<GithubPull, 'number' | 'title' | 'branch'> & Partial<GithubPull>,
-): GithubPull =>
-  withStanding({
-    repository,
-    url: `https://github.com/${repository}/pull/${fields.number}`,
-    author: 'owner',
-    draft: false,
-    state: 'open',
-    base: 'main',
-    additions: 120,
-    deletions: 14,
-    review: 'approved',
-    mergeable: 'mergeable',
-    checks: 'passed',
-    labels: [],
-    updatedAt: '2026-11-05T15:00:00Z',
-    stage: 'approved',
-    statusLabel: 'Approved',
-    ...fields,
-  });
+import { githubFixture, pullFixture } from '@visor/cli-shared/features/github/client.fixture';
 
 const limit = (label: string, percentage: number, kind: UsageLimit['kind'] = 'window') => ({
   label,
@@ -35,7 +11,7 @@ const limit = (label: string, percentage: number, kind: UsageLimit['kind'] = 'wi
   resetAt: null,
 });
 
-const usage: ProviderResult[] = [
+export const USAGE: ProviderResult[] = [
   {
     id: 'openai-codex',
     family: 'openai-codex',
@@ -60,42 +36,20 @@ const usage: ProviderResult[] = [
   { ...STATIC_USAGE_PROVIDERS.anthropic, status: 'not-configured', limits: [] },
 ];
 
+export const { github: GITHUB } = githubFixture({
+  mine: [pullFixture(88, 'Read one usage account per provider', { review: 'approved' })],
+  reviews: [pullFixture(91, 'Rail and pane', { author: 'glados', review: 'required' })],
+});
+
 export const seedHome = (client: QueryClient) => {
-  for (const key of [['home'], ['ai-usage']]) {
-    client.setQueryDefaults(key, { enabled: false, staleTime: Infinity });
-  }
+  const running = ['worktrees', 'running'];
 
-  // No running Visor, so the TUI lists the accounts it reads itself.
-  client.setQueryData(['ai-usage', 'visor'], null);
-  client.setQueryData(['ai-usage', 'signed-in'], ['openai-codex', 'github-copilot']);
-
-  for (const result of usage) client.setQueryData(['ai-usage', result.id], result);
-
-  const repo = 'owner/visor';
-
-  client.setQueryData(['home', 'pulls', 'checkout'], {
-    login: '',
-    authored: [
-      pull(repo, { number: 88, title: 'Read one usage account per provider', branch: 'usage' }),
-    ],
-    reviewing: [
-      pull(repo, {
-        number: 91,
-        title: 'Rail and pane',
-        branch: 'rail-and-pane',
-        author: 'sam',
-        review: 'required',
-      }),
-    ],
-  });
-  client.setQueryData(
-    ['home', 'worktrees'],
-    [
-      {
-        workspace: '/Users/owner/development/visor.worktrees/rail-and-pane',
-        running: true,
-        services: [{ service: 'astro', port: 4321, origin: 'http://127.0.0.1:4321' }],
-      },
-    ],
-  );
+  client.setQueryDefaults(running, { enabled: false, staleTime: Infinity });
+  client.setQueryData(running, [
+    {
+      workspace: '/Users/owner/development/visor.worktrees/rail-and-pane',
+      running: true,
+      services: [{ service: 'astro', port: 4321, origin: 'http://127.0.0.1:4321' }],
+    },
+  ]);
 };

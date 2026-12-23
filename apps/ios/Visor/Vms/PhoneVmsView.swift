@@ -18,7 +18,7 @@ struct PhoneVmsSection: View {
         Section {
           ContentUnavailableView(
             "No VMs", systemImage: "server.rack",
-            description: Text("Create a VM to run isolated workspaces or development shells.")
+            description: Text("Visor makes one when a chat, ticket or cron runs in a VM.")
           )
           .listRowBackground(Color.clear)
         }
@@ -193,65 +193,6 @@ struct PhoneVmsSection: View {
       case .rebuild: _ = await app.attempt("Couldn't rebuild \(vm.name)", VmsService.rebuild(vm.folder))
       case .remove: _ = await app.attempt("Couldn't remove \(vm.name)", VmsService.remove(vm.folder))
       case .fetch: _ = await app.attempt("Couldn't fetch from \(vm.name)", VmsService.fetch(vm.folder))
-      }
-    }
-  }
-}
-
-struct PhoneCreateVmSheet: View {
-  @Environment(AppModel.self) private var app
-  @Environment(\.dismiss) private var dismiss
-  @State private var name = ""
-  @State private var network = VmNetwork.allowlist
-  @State private var creating = false
-
-  var body: some View {
-    NavigationStack {
-      SettingsList {
-        Section {
-          TextField("vm-name", text: $name)
-            .font(.mono(15))
-            .textInputAutocapitalization(.never)
-            .autocorrectionDisabled()
-            .disabled(creating)
-            .onSubmit { create() }
-
-          Picker("Network", selection: $network) {
-            ForEach(VmNetwork.allCases, id: \.self) { choice in
-              Text(choice.label).tag(choice)
-            }
-          }
-          .disabled(creating)
-        }
-        .listRowBackground(Palette.panel)
-      }
-      .navigationTitle("New VM")
-      .inlineBarTitle()
-      .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
-          Button("Cancel") { dismiss() }.disabled(creating)
-        }
-        ToolbarItem(placement: .confirmationAction) {
-          Button(creating ? "Creating..." : "Create") { create() }
-            .disabled(creating || name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-        }
-      }
-    }
-    .drawer()
-  }
-
-  private func create() {
-    let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-
-    guard !trimmed.isEmpty, !creating else { return }
-
-    creating = true
-
-    Task {
-      defer { creating = false }
-
-      if await app.attempt("Couldn't create the VM", VmsService.create(name: trimmed, network: network)) != nil {
-        dismiss()
       }
     }
   }

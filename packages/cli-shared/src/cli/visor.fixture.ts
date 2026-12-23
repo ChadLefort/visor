@@ -13,7 +13,7 @@ await runVisor({
   id: 'outside',
   name: 'Acme',
   version: '9.1.0',
-  definition: async () => ({ sections: [], views: {}, worktree: { label: 'Worktree' } }),
+  definition: async () => ({ sections: [], views: {} }),
   loadConfig: () => ({
     environments: ['local'],
     process_matchers: [],

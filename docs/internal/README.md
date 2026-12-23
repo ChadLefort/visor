@@ -10,6 +10,7 @@ Published user docs live in [`apps/site/src/content/docs/docs/`](../../apps/site
 | [Monorepo](monorepo.md)                     | Workspace boundaries and server conventions                     |
 | [Testing](testing.md)                       | Test suites, browser tests, migrations and performance          |
 | [Performance bench](bench.md)               | Bench commands, history and metrics                             |
+| [Tool evals](evals.md)                      | Checking which tools a real model calls, and what it costs      |
 | [Managed protocol](managed-protocol.md)     | `visor managed` contract for preparing worktrees                |
 | [CLI internals](cli.md)                     | `visor` CLI capabilities, custom visors and machine interfaces  |
 | [VMs](vms.md)                               | How chats run in devvm VMs, and what a VM is trusted with       |
@@ -27,6 +28,5 @@ Published user docs live in [`apps/site/src/content/docs/docs/`](../../apps/site
 | [Backups and trials](profile.md)            | Backing up profiles before builds and testing fresh runs        |
 | [iOS app](ios-app.md)                       | Native iPhone app architecture, backend, voice and Siri         |
 | [Improvements](improvements.md)             | Planned improvements                                            |
-| [Agent VMs](experiments/boxery.md)          | Boxery VM research for isolated agent work                      |
 
 See [`DESIGN.md`](../../DESIGN.md) for UI rules and [`CHANGELOG.md`](../../CHANGELOG.md) for release notes.

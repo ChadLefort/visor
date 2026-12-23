@@ -48,37 +48,17 @@ struct TicketKindRules: Decodable, Sendable {
   let stages: String
 }
 
+struct RuntimeWords: Decodable, Sendable {
+  let label: String
+  let description: String
+}
+
 public enum WorkspaceRuntime: String, Sendable, CaseIterable {
-  case host, container, vm
-
-  public static func label(_ raw: String) -> String {
-    switch Self(rawValue: raw) {
-    case .container: "Container"
-    case .vm: "VM"
-    default: "Host"
-    }
-  }
-
-  public var title: String {
-    switch self {
-    case .host: "Host"
-    case .container: "Dev container"
-    case .vm: "VM"
-    }
-  }
-
-  public var detail: String {
-    switch self {
-    case .host: "Runs on this Visor's computer"
-    case .container: "Runs in the project's dev container"
-    case .vm: "A Linux VM with its own packages"
-    }
-  }
+  case host, vm
 
   public var symbol: String {
     switch self {
     case .host: "laptopcomputer"
-    case .container: "shippingbox"
     case .vm: "server.rack"
     }
   }

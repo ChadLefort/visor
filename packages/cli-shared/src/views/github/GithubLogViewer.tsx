@@ -1,16 +1,19 @@
 import { useQuery } from '@tanstack/react-query';
+import { usePane } from '@visor/cli-shared/app/pane';
 import { ErrorMessage } from '@visor/cli-shared/components/ErrorMessage';
 import { FilterInput } from '@visor/cli-shared/components/FilterInput';
-import { KeyHint } from '@visor/cli-shared/components/KeyHint';
+import { Hints } from '@visor/cli-shared/components/Hints';
 import { PaneLoader } from '@visor/cli-shared/components/PaneLoader';
-import { fetchJobLog } from '@visor/cli-shared/features/github/api';
+import { useGithubQueries } from '@visor/cli-shared/features/github/queries';
 import { useVimScroll } from '@visor/cli-shared/hooks/useVimScroll';
+import { hintsOf, SCROLLS } from '@visor/cli-shared/navigation/moves';
+import type { PaneMove } from '@visor/cli-shared/navigation/moves';
+import { useOpenKeys } from '@visor/cli-shared/shortcuts/open-keys';
 import { GithubLogContent } from '@visor/cli-shared/views/github/GithubLogContent';
-import { getGithubLogError } from '@visor/cli-shared/views/github/log-viewer/error';
-import { useGithubLogLines } from '@visor/cli-shared/views/github/log-viewer/logic';
 import { useState } from 'react';
 
 import { useGithubLogViewerKeyboard } from './log-viewer/keyboard';
+import { filteredLines, githubLogLines } from './log-viewer/logic';
 
 type GithubLogViewerProps = {
   repo: string;
@@ -19,18 +22,12 @@ type GithubLogViewerProps = {
   onBack: () => void;
 };
 
-const githubLogViewerHints = [
-  { key: 'j/k', label: 'Scroll' },
+const SCROLL_HINTS: PaneMove[] = [
+  SCROLLS,
   { key: 'J/K', label: 'Fast' },
   { key: 'd/u', label: 'Half-page' },
   { key: 'g/G', label: 'Top/Bottom' },
-  { key: '/', label: 'Filter' },
-  { key: 'n', label: 'Line #' },
-  { key: 'h', label: 'Back' },
 ];
-
-const hasGithubLogError = (data: Awaited<ReturnType<typeof fetchJobLog>> | null) =>
-  Boolean(data && !data.ok);
 
 const getFilterStatus = (filter: string, visibleLineCount: number, totalLineCount: number) =>
   filter ? `${visibleLineCount}/${totalLineCount} lines` : '';
@@ -42,18 +39,11 @@ const useGithubLogBackHandler =
     setFilter('');
   };
 
-const JOB_LOG_KEY = ['github-job-log'] as const;
-
 export const GithubLogViewer = ({ repo, jobId, jobName, onBack }: GithubLogViewerProps) => {
-  const {
-    data = null,
-    isFetching: loading,
-    error,
-  } = useQuery({
-    queryKey: [...JOB_LOG_KEY, repo, jobId],
-    queryFn: () => fetchJobLog(jobId, repo),
-  });
+  const { data = '', isPending, error } = useQuery(useGithubQueries().log(repo, jobId));
 
+  const openKeys = useOpenKeys();
+  const { width } = usePane();
   const [filter, setFilter] = useState('');
   const [searching, setSearching] = useState(false);
   const [showLineNumbers, setShowLineNumbers] = useState(false);
@@ -64,20 +54,23 @@ export const GithubLogViewer = ({ repo, jobId, jobName, onBack }: GithubLogViewe
     onBack: handleBack,
   });
 
-  const { allLines, lines } = useGithubLogLines(data, filter);
+  const allLines = githubLogLines(data);
+  const lines = filteredLines(allLines, filter);
   const filterStatus = getFilterStatus(filter, lines.length, allLines.length);
 
-  useGithubLogViewerKeyboard({ searching, setSearching, setShowLineNumbers });
+  const moves: PaneMove[] = [
+    { key: '/', label: 'Filter', run: () => setSearching(true) },
+    { key: 'n', label: 'Line numbers', run: () => setShowLineNumbers((shown) => !shown) },
+    ...SCROLL_HINTS,
+  ];
 
-  if (loading) return <PaneLoader label={`Loading logs for ${jobName}...`} />;
+  useGithubLogViewerKeyboard({ searching, setSearching, moves });
 
-  if (error || hasGithubLogError(data)) {
+  if (isPending) return <PaneLoader label={`Loading logs for ${jobName}...`} />;
+
+  if (error) {
     return (
-      <ErrorMessage
-        message={getGithubLogError({ error, data })}
-        hint="Log may not be available yet"
-        onBack={onBack}
-      />
+      <ErrorMessage message={error.message} hint="Log may not be available yet" onBack={onBack} />
     );
   }
 
@@ -98,7 +91,11 @@ export const GithubLogViewer = ({ repo, jobId, jobName, onBack }: GithubLogViewe
         scrollboxRef={scrollboxRef}
         viewportHeight={viewportHeight}
       />
-      <KeyHint hints={githubLogViewerHints} />
+      <Hints
+        hints={hintsOf(moves)}
+        always={{ key: 'space', label: 'Keys', run: openKeys }}
+        width={width}
+      />
     </box>
   );
 };

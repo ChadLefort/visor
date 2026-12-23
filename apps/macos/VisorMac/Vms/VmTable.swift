@@ -6,10 +6,6 @@ struct VmsSection: View {
   @Environment(PaneStore.self) private var paneStore
   @Environment(\.paneModel) private var paneModel
   @State private var query = ""
-  @State private var creating = false
-  @State private var newName = ""
-  @State private var newNetwork = VmNetwork.allowlist
-  @State private var making = false
   @State private var busy: [String: String] = [:]
   @State private var removing: Vm?
 
@@ -83,48 +79,6 @@ struct VmsSection: View {
       }
       .buttonStyle(BoardButtonStyle())
       .help("Reload VMs")
-
-      Button("New VM", systemImage: "plus") { creating.toggle() }
-        .buttonStyle(BoardButtonStyle(prominent: true))
-        .anchoredPopover(isPresented: $creating, arrowEdge: .bottom) {
-          createPopover
-        }
-    }
-  }
-
-  private var createPopover: some View {
-    PopoverPanel(width: PopoverWidth.short) {
-      PopoverHeading("New VM")
-
-      VStack(alignment: .leading, spacing: Space.sm) {
-        TextField("vm-name", text: $newName)
-          .boardField(mono: true)
-          .disabled(making)
-          .onSubmit { createVm() }
-
-        HStack {
-          Text("Network").font(.system(size: 12.5)).foregroundStyle(Palette.muted)
-          Spacer()
-          BoardPicker(
-            title: "Network",
-            selection: $newNetwork,
-            choices: VmNetwork.allCases.map { ($0, $0.label) }
-          )
-          .disabled(making)
-        }
-
-        HStack {
-          Spacer()
-          Button("Cancel") { creating = false }
-            .buttonStyle(BoardButtonStyle())
-            .disabled(making)
-          Button(making ? "Creating…" : "Create") { createVm() }
-            .buttonStyle(BoardButtonStyle(prominent: true))
-            .disabled(making || newName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-        }
-      }
-      .padding(.horizontal, Space.sm)
-      .padding(.vertical, Space.xs)
     }
   }
 
@@ -138,23 +92,6 @@ struct VmsSection: View {
         || $0.folder.lowercased().contains(needle)
         || $0.image.lowercased().contains(needle)
         || $0.networkLabel.lowercased().contains(needle)
-    }
-  }
-
-  private func createVm() {
-    let trimmed = newName.trimmingCharacters(in: .whitespacesAndNewlines)
-
-    guard !trimmed.isEmpty, !making else { return }
-
-    making = true
-
-    Task {
-      defer { making = false }
-
-      if await app.attempt("Couldn't create the VM", VmsService.create(name: trimmed, network: newNetwork)) != nil {
-        newName = ""
-        creating = false
-      }
     }
   }
 

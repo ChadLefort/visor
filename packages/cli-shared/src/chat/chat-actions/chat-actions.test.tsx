@@ -94,10 +94,12 @@ test('offers a staged run its own way on, and marks it done', async () => {
 });
 
 test('moves a chat to a project from the search', async () => {
-  const { press, type, enter, sees, sent } = await open({ dashboard: { projects: [PROJECT] } });
+  const { press, searchFor, enter, sees, sent } = await open({
+    dashboard: { projects: [PROJECT] },
+  });
 
   await press('p', { ctrl: true });
-  await type('move to');
+  await searchFor('move to');
   await sees('Move to project');
   await enter();
   await sees('/work/shop');
@@ -237,17 +239,17 @@ test('removes a chat with its runs only once that is chosen', async () => {
 test('enter in a pop-up of a chat whose removal just ended does not start a new one', async () => {
   const { promise, resolve } = Promise.withResolvers<Response>();
   const driver = await open({ answers: { '/api/tickets/chat-1/remove': () => promise } });
-  const { click, enter, gone, press, sees, type } = driver;
+  const { click, enter, gone, press, sees, searchFor, type } = driver;
 
   await press('p', { ctrl: true });
   await sees('Switch chats');
-  await type('New chat');
+  await searchFor('New chat');
   await enter();
   await sees('enter Start');
   await type('Half an idea');
   await press('p', { ctrl: true });
   await sees('Switch chats');
-  await type('Fix the login');
+  await searchFor('Fix the login');
   await click('Fix the login redirect');
   await sees('Reply to Visor...');
   await toActions(driver);

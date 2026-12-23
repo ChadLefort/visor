@@ -50,16 +50,10 @@ public struct CronDraft: Sendable, Hashable {
   public var scriptMinutes = Self.defaultScriptMinutes
   public var model: ChosenModel?
   public var fast = false
-  public var sandboxed = false
-  public var vm: String?
+  public var inVm: Bool?
   public private(set) var context: [String: JSONValue]?
   public let timeZone: String
   public let editsSchedule: Bool
-
-  public mutating func setVm(_ folder: String?) {
-    vm = folder
-    sandboxed = folder != nil
-  }
 
   // oxlint-disable-next-line visor/comments -- SwiftUI runs a button again for a click that lands before its row is redrawn
   /// Keeps one time, and ignores a second fast click on a row that's already gone.
@@ -88,8 +82,7 @@ public struct CronDraft: Sendable, Hashable {
     scriptMinutes = cron.stored["scriptTimeoutMinutes"]?.number.map { Int($0) } ?? Self.defaultScriptMinutes
     model = ChosenModel(cron.stored["model"])
     fast = cron.stored["fast"]?.bool == true
-    sandboxed = cron.stored["sandboxed"]?.bool == true
-    vm = cron.stored["vm"]?.string
+    inVm = cron.stored["inVm"]?.bool == true
     context = cron.stored["context"]?.object
 
     discord = Discord.allCases.first { Self.stores(cron.stored, target: $0) } ?? .off
@@ -190,8 +183,7 @@ public struct CronDraft: Sendable, Hashable {
     body["scriptTimeoutMinutes"] = script == nil ? nil : .number(Double(scriptMinutes))
     body["model"] = model?.json
     body["fast"] = fast ? .bool(true) : nil
-    body["sandboxed"] = sandboxed ? .bool(true) : nil
-    body["vm"] = sandboxed ? vm.map(JSONValue.string) : nil
+    body["inVm"] = inVm.map(JSONValue.bool)
 
     if editsSchedule { body["schedule"] = schedule.json }
 

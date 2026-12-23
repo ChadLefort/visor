@@ -3,9 +3,9 @@ import type { ScrollBoxRenderable } from '@opentui/core';
 import { Line } from '@visor/cli-shared/components/Line';
 import { press } from '@visor/cli-shared/components/press';
 import { useHex } from '@visor/cli-shared/theme/colors';
+import { scrollbar } from '@visor/cli-shared/theme/scrollbar';
 import { Fragment, useEffect, useRef } from 'react';
 
-import { scrollbar } from '../window/scrollbar';
 import { columnWidths, inColumn } from './columns';
 import type { DockCell, DockHeading, DockList, DockRow } from './dock-list';
 import { dockRows, rowButtons } from './dock-list';

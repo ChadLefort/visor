@@ -334,30 +334,6 @@ describe('chats a cron continues', () => {
     expect(second?.chat).not.toBe(first?.chat);
   });
 
-  test('turning on Sandbox starts a new chat instead of continuing the old one', async () => {
-    const { app, clock } = await openCronApp();
-    const input = dueSoon(clock, { enabled: false, reuseChat: 'today' });
-    const cron = await app.crons.createCron(input);
-    const [first] = (await app.crons.runCron(cron.id)).runs;
-
-    await answered(app, first?.chat);
-
-    const renamed = await app.crons.editCron(cron.id, {
-      ...input,
-      name: 'Evening briefing',
-      revision: cron.revision,
-    });
-
-    expect((await app.crons.runCron(cron.id)).runs[0]?.chat).toBe(first?.chat);
-    await answered(app, first?.chat);
-    await app.crons.editCron(cron.id, { ...input, sandboxed: true, revision: renamed.revision });
-
-    const [sandboxed] = (await app.crons.runCron(cron.id)).runs;
-
-    expect(sandboxed?.status).toBe('started');
-    expect(sandboxed?.chat).not.toBe(first?.chat);
-  });
-
   test('until resolved, an open chat from yesterday gets the next run and an archived one does not', async () => {
     const { app, clock } = await openCronApp();
     const store = { harness: () => app.harness, root: () => app.root, context: BACKGROUND_CONTEXT };
@@ -750,29 +726,30 @@ describe('cron input', () => {
   });
 });
 
-describe('cron sandbox', () => {
-  test('a sandboxed cron’s run puts its chat in the sandbox, and the owner’s edit can take it out', async () => {
-    const { app, clock } = await openCronApp();
-    const cron = await app.crons.createCron(dueSoon(clock, { enabled: false, sandboxed: true }));
-    const [run] = (await app.crons.runCron(cron.id)).runs;
+describe('crons in VMs', () => {
+  test('a new cron runs where its project’s chats do, unless it says otherwise', async () => {
+    const { app, clock, root } = await openCronApp();
+    const shop = join(root, 'shop');
+    const site = join(root, 'site');
 
-    const id = (await app.harness.snapshot(BoardDoc, app.root.id, BACKGROUND_CONTEXT))?.tickets[
-      run?.chat ?? ''
-    ];
+    for (const path of [shop, site]) await Bun.spawn(['git', 'init', '--quiet', path]).exited;
 
-    expect(id && (await app.harness.snapshot(ItemDoc, id, BACKGROUND_CONTEXT))?.item).toMatchObject(
-      {
-        origin: 'cron',
-        sandboxed: true,
-      },
-    );
-
-    const plain = await app.crons.editCron(cron.id, {
-      ...dueSoon(clock, { enabled: false, name: 'Renamed' }),
-      revision: cron.revision,
+    await seedProjects(app, [shop, site]);
+    await app.projects.editProject({
+      path: shop,
+      name: 'Shop',
+      color: 'default',
+      icon: 'auto',
+      vm: shop,
     });
 
-    expect(plain).not.toHaveProperty('sandboxed');
+    const made = async (input: Partial<CronInput>) =>
+      (await app.crons.createCron(dueSoon(clock, { enabled: false, ...input }))).inVm;
+
+    expect(await made({ project: shop })).toBe(true);
+    expect(await made({ project: shop, inVm: false })).toBe(false);
+    expect(await made({ project: site })).toBe(false);
+    expect(await made({})).toBe(false);
   });
 });
 
@@ -914,7 +891,7 @@ test('a general chat makes, changes, lists and deletes crons, and a project chat
   expect(results.at(-1)).toContain('Tool cron is not available');
 });
 
-test('an agent’s edit keeps a cron in the sandbox, so only the owner takes it out', async () => {
+test('an agent’s edit keeps a cron in its VM, so only the owner takes it out', async () => {
   const { app, chat } = await openToolApp([
     load,
     (id) => fauxToolCall('cron', { action: 'save', id, prompt: 'Read the database.' }),
@@ -925,7 +902,7 @@ test('an agent’s edit keeps a cron in the sandbox, so only the owner takes it 
     prompt: 'Summarize new mail.',
     schedule: { kind: 'weekly', days: [1], times: ['09:00'] },
     timeZone: 'UTC',
-    sandboxed: true,
+    inVm: true,
     enabled: true,
   });
 
@@ -933,7 +910,7 @@ test('an agent’s edit keeps a cron in the sandbox, so only the owner takes it 
 
   const changed = (await app.dashboard()).crons?.find((item) => item.id === cron.id);
 
-  expect(changed).toMatchObject({ prompt: 'Read the database.', sandboxed: true });
+  expect(changed).toMatchObject({ prompt: 'Read the database.', inVm: true });
 });
 
 test("an edit keeps the model, fast mode, project and linked context it doesn't mention, and a cron whose project is gone can still be switched off", async () => {

@@ -7,8 +7,8 @@ import { restoreEnv } from '@visor/cli-shared/env.fixture';
 import { readProcessOwner } from '@visor/cli-shared/process/process-owner';
 import { execa } from 'execa';
 
-import { PortInUseError } from '../containers/run';
-import type { ContainerRun } from '../containers/run';
+import { PortInUseError } from '../docker/run';
+import type { DockerRun } from '../docker/run';
 import { readRouting, routeFile } from './proxy';
 import { fakeTraefik, routeDirectory } from './traefik.fixture';
 import { withRoutes } from './with-routes';
@@ -22,9 +22,8 @@ const self = { pid: 4242, started: 'fixture-started' };
 let root: string;
 
 const runningProxy = () =>
-  mock<ContainerRun>(async (_command, args) => ({
+  mock<DockerRun>(async (args) => ({
     stdout: args[0] === 'ps' ? 'running' : args[1] === 'ls' ? 'visor-managed-proxy' : '',
-    exitCode: 0,
   }));
 
 const routes = () => readdir(routeDirectory()).catch(() => []);
@@ -43,7 +42,7 @@ afterEach(async () => {
 });
 
 const serve = <T>(
-  run: ContainerRun,
+  run: DockerRun,
   action: Parameters<typeof withRoutes<T>>[1],
   {
     workspace = root,
@@ -165,20 +164,11 @@ it("serves only the services the worktree's managed stack does not", async () =>
   }
 });
 
-it("leaves a dev container's names to it", async () => {
-  await writeFile(join(root, '.git', 'managed-container.json'), '{}');
-
-  const run = runningProxy();
-
-  expect(await serve(run, async (lent) => lent)).toEqual({ state: 'elsewhere' });
-  expect(run).not.toHaveBeenCalled();
-});
-
 it('still runs the action when the proxy cannot start, and says why', async () => {
-  const run = mock<ContainerRun>(async (_command, args) => {
-    if (args[0] === 'start') throw new PortInUseError();
+  const run = mock<DockerRun>(async (args) => {
+    if (args[0] === 'start') throw new PortInUseError('address already in use');
 
-    return { stdout: '', exitCode: 0 };
+    return { stdout: '' };
   });
 
   expect(await serve(run, async (lent) => lent)).toEqual({

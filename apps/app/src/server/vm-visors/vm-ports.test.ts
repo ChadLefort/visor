@@ -5,6 +5,7 @@ import { join } from 'node:path';
 
 import type { PortRange } from '@visor/shared/network';
 
+import { vmPortsPath } from './paths';
 import { createVmPorts } from './vm-ports';
 
 let profile: string;
@@ -33,16 +34,18 @@ const open = (names: string[], owners: PortRange) =>
       })),
   });
 
+const savedPorts = async () => Object.keys(await Bun.file(vmPortsPath(profile)).json());
+
 it('gives each VM ports no other has, keeps them, and reuses those of a VM that is gone', async () => {
   const names = ['one', 'two', 'three'];
   const range = { min: 3000, max: 3999 };
-  const ports = open(names, range);
+  const { portsOf: ports } = open(names, range);
 
   expect(await Promise.all([ports('one'), ports('two')])).toEqual([
     { min: 3960, max: 3999 },
     { min: 3920, max: 3959 },
   ]);
-  expect(await open(names, range)('one')).toEqual({ min: 3960, max: 3999 });
+  expect(await open(names, range).portsOf('one')).toEqual({ min: 3960, max: 3999 });
 
   names.shift();
 
@@ -51,7 +54,7 @@ it('gives each VM ports no other has, keeps them, and reuses those of a VM that 
 
 it('says so when every port is taken, and keeps what it gave', async () => {
   const names = ['one', 'two', 'three'];
-  const ports = open(names, { min: 3000, max: 3049 });
+  const { portsOf: ports } = open(names, { min: 3000, max: 3049 });
 
   await ports('one');
   expect(await ports('two')).toEqual({ min: 3000, max: 3009 });
@@ -61,4 +64,15 @@ it('says so when every port is taken, and keeps what it gave', async () => {
   names.splice(1, 1);
 
   expect(await ports('three')).toEqual({ min: 3000, max: 3009 });
+});
+
+it('forgets the ports of a VM that is gone', async () => {
+  const names = ['one', 'two'];
+  const { portsOf, forgetGone } = open(names, { min: 3000, max: 3999 });
+
+  await Promise.all([portsOf('one'), portsOf('two')]);
+  names.shift();
+  await forgetGone();
+
+  expect(await savedPorts()).toEqual(['two']);
 });

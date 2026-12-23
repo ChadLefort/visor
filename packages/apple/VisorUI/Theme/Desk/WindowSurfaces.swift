@@ -147,6 +147,10 @@
       view.material = .underWindowBackground
       view.state = .active
 
+      #if DEBUG
+        WindowPicture.cover(view)
+      #endif
+
       return view
     }
 

@@ -1,9 +1,9 @@
+import { useBrowse } from '@visor/cli-shared/navigation/useBrowse';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 import { artifactNote, artifactPath, CLAUDE_ARTIFACT_HOST } from '@visor/shared/chats/artifacts';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 
-import { useBrowse } from '../backend/useBrowse';
 import type { PanelRow } from '../window/PanelList';
 import { Entry } from './fact-rows';
 

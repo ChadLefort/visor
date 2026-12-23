@@ -1,4 +1,5 @@
 import { useToast } from '@visor/cli-shared/components/Toast';
+import { Picker } from '@visor/cli-shared/popup/Picker';
 import { WEEK_DAYS } from '@visor/shared/crons/crons';
 import {
   draftRepeat,
@@ -9,8 +10,6 @@ import {
 import { todoRepeatKind } from '@visor/shared/todos/todo-list';
 import type { Todo, TodoInput } from '@visor/shared/todos/todo-list';
 import { useState } from 'react';
-
-import { Picker } from '../pickers/Picker';
 
 type Repeat = TodoInput['repeat'];
 

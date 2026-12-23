@@ -1,3 +1,5 @@
+import { Picker } from '@visor/cli-shared/popup/Picker';
+import type { PickerItem } from '@visor/cli-shared/popup/Picker';
 import { API_PATHS } from '@visor/shared/api/api-paths';
 import { autoTodoWorkflow, DEFAULT_TODO_MODEL, projectName } from '@visor/shared/todos/start-words';
 import { dueLabel, repeatLabel } from '@visor/shared/todos/todo-dates';
@@ -10,8 +12,6 @@ import { useState } from 'react';
 import { useProjects } from '../backend/live';
 import { useModelCatalog } from '../backend/useModelCatalog';
 import { choiceName } from '../link-picker/choice-name';
-import { Picker } from '../pickers/Picker';
-import type { PickerItem } from '../pickers/Picker';
 import { useLinked } from '../runs/useInstances';
 import { useRunWorkflows } from '../runs/useRunWorkflows';
 import { useChat } from '../screen/store';

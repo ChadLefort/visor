@@ -1,11 +1,11 @@
 import type { ScrollBoxRenderable } from '@opentui/core';
+import type { Move } from '@visor/cli-shared/navigation/moves';
 import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import type { RefObject } from 'react';
 
 import { useOpenCard } from '../cards/useOpenCard';
 import { joinDrafts } from '../drafts/drafts';
 import { useOpenAttachment } from '../images/useOpenAttachment';
-import type { Move } from '../keys/moves';
 import { useOpenRun } from '../runs/useOpenRun';
 import { useChatStore } from '../screen/store';
 import { reportedBy } from './MessageRow';

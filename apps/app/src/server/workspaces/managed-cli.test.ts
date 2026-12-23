@@ -31,14 +31,13 @@ const fakeCli = async (reply: string) => {
 test('sends one JSON request and returns the result', async () => {
   const cli = managedCli(
     await fakeCli(
-      '{"ok":true,"result":{"container":{"project":"bookshop-proj-5011"},"services":[{"service":"web","port":3001,"origin":"http://proj-5011.app.example.localhost"}]}}',
+      '{"ok":true,"result":{"services":[{"service":"web","port":3001,"origin":"http://proj-5011.app.example.localhost"}]}}',
     ),
   );
 
   expect(
-    await cli.start({ workspace: '/w', services: ['web'], host: 'proj-5011', mode: 'container' }),
+    await cli.start({ workspace: '/w', services: ['web'], host: 'proj-5011', mode: 'vm' }),
   ).toEqual({
-    container: { project: 'bookshop-proj-5011' },
     services: [{ service: 'web', port: 3001, origin: 'http://proj-5011.app.example.localhost' }],
   });
   expect(await Bun.file(join(directory, 'args')).text()).toBe('managed start\n');
@@ -46,7 +45,7 @@ test('sends one JSON request and returns the result', async () => {
     workspace: '/w',
     services: ['web'],
     host: 'proj-5011',
-    mode: 'container',
+    mode: 'vm',
   });
 });
 
@@ -92,12 +91,11 @@ test('remove sends the workspace and returns its removal acknowledgement', async
   expect(await Bun.file(join(directory, 'stdin')).json()).toEqual({ workspace: '/w' });
 });
 
-test('status retains the Compose project and proxy origin from the CLI', async () => {
+test('status retains the proxy origin from the CLI', async () => {
   const result = {
     running: true,
     phone: [{ service: 'web-client', port: 3100, urls: ['http://10.0.1.2:3100'] }],
     services: [{ service: 'web', port: 3001, origin: 'http://proj-5011.app.example.localhost' }],
-    container: { project: 'bookshop-proj-5011' },
   };
 
   const cli = managedCli(await fakeCli(JSON.stringify({ ok: true, result })));
@@ -149,7 +147,7 @@ test('phone surfaces the CLI error and rejects malformed phone and status replie
   await expect(malformed.status('/w')).rejects.toThrow(ManagedError);
 });
 
-test('normalizes a host or container status without phone servers', async () => {
+test('normalizes a status without phone servers', async () => {
   const cli = managedCli(await fakeCli('{"ok":true,"result":{"running":false,"services":[]}}'));
 
   expect(await cli.status('/w')).toEqual({ running: false, services: [], phone: [] });
