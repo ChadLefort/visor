@@ -41,6 +41,10 @@
             name, clicks, every: Self.quickly, settles: stream == nil, shown: last.arriving()
           ).report
 
+          guard window.toolbar?.items.contains(where: { $0.label == "New pane" }) == true else {
+            throw BenchFailure("\(name) left the toolbar without the window's own buttons.")
+          }
+
           if round > 0 {
             measured[name, default: (nil, [])].again.append(sample)
           } else if last.countsFirst {
