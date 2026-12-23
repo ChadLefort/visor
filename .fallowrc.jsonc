@@ -120,7 +120,7 @@
     { "file": "packages/cli-shared/src/components/KeyHint.tsx", "exports": ["KeyHint"] },
     { "file": "packages/cli-shared/src/components/Line.tsx", "exports": ["Line"] },
     { "file": "packages/cli-shared/src/components/PaneLoader.tsx", "exports": ["PaneLoader"] },
-    { "file": "packages/cli-shared/src/components/Spinner.tsx", "exports": ["Spinner"] },
+    { "file": "packages/cli-shared/src/components/Spin.tsx", "exports": ["Spin"] },
     { "file": "packages/cli-shared/src/components/Toast.tsx", "exports": ["useToast"] },
     { "file": "packages/cli-shared/src/components/press.ts", "exports": ["press"] },
     { "file": "packages/cli-shared/src/env.fixture.ts", "exports": ["restoreEnv"] },
@@ -138,6 +138,7 @@
       "exports": ["readJsonRequest"],
     },
     { "file": "packages/cli-shared/src/features/ai-usage/json.ts", "exports": ["queryUsageJson"] },
+    { "file": "packages/shared/src/ci/checks.ts", "exports": ["CHECK_STATE"] },
     {
       "file": "packages/shared/src/jira/jira-issues.ts",
       "exports": ["parseJiraIssue", "parseJiraIssueDetail"],
@@ -151,19 +152,15 @@
       "file": "packages/cli-shared/src/features/env-tools/env-files.ts",
       "exports": ["EnvCheckGroup", "checkEnvFile"],
     },
-    { "file": "packages/cli-shared/src/features/github/api.ts", "exports": ["fetchJobLog"] },
     {
       "file": "packages/cli-shared/src/features/github/client.fixture.ts",
-      "exports": ["githubFixture", "noGithub", "pullFixture"],
+      "exports": ["githubFixture", "pullFixture"],
     },
     {
       "file": "packages/cli-shared/src/features/github/queries.ts",
       "exports": ["useGithubQueries"],
     },
-    {
-      "file": "packages/cli-shared/src/features/github/status.ts",
-      "exports": ["statusColor", "statusIcon"],
-    },
+    { "file": "packages/cli-shared/src/features/github/status.ts", "exports": ["checkColor"] },
     { "file": "packages/cli-shared/src/features/jira/queries.ts", "exports": ["JIRA_ISSUES_KEY"] },
     { "file": "packages/cli-shared/src/features/ports/ports.ts", "exports": ["Port"] },
     {
@@ -181,7 +178,6 @@
     { "file": "packages/cli-shared/src/hooks/useExit.ts", "exports": ["useExit", "ExitFn"] },
     { "file": "packages/cli-shared/src/hooks/useRun.ts", "exports": ["useRun"] },
     { "file": "packages/cli-shared/src/hooks/useViewKeyboard.ts", "exports": ["useViewKeyboard"] },
-    { "file": "packages/cli-shared/src/hooks/useVimScroll.ts", "exports": ["useVimScroll"] },
     { "file": "packages/cli-shared/src/input-lock/store.ts", "exports": ["useInputLock"] },
     {
       "file": "packages/cli-shared/src/managed/client.ts",
@@ -225,14 +221,16 @@
     { "file": "packages/cli-shared/src/page/groups.tsx", "exports": ["RowGroup", "groupRows"] },
     { "file": "packages/cli-shared/src/page/Message.tsx", "exports": ["Message"] },
     { "file": "packages/cli-shared/src/page/Page.tsx", "exports": ["Page"] },
-    { "file": "packages/cli-shared/src/page/Says.tsx", "exports": ["Says"] },
+    { "file": "packages/cli-shared/src/page/Says.tsx", "exports": ["Says", "SaysProps"] },
     { "file": "packages/cli-shared/src/page/rows.ts", "exports": ["PageRow"] },
     {
       "file": "packages/cli-shared/src/page/store.ts",
       "exports": ["useLitId", "usePage", "usePageStore", "usePaneKeys", "useTakeFocus"],
     },
     { "file": "packages/cli-shared/src/page/useActive.ts", "exports": ["useActive"] },
+    { "file": "packages/cli-shared/src/popup/Ask.tsx", "exports": ["Ask"] },
     { "file": "packages/cli-shared/src/popup/Picker.tsx", "exports": ["Picker", "PickerItem"] },
+    { "file": "packages/cli-shared/src/popup/PickerNote.tsx", "exports": ["NoteLine"] },
     { "file": "packages/cli-shared/src/popup/page-popups.tsx", "exports": ["showPopup"] },
     {
       "file": "packages/cli-shared/src/query-client.ts",
@@ -256,7 +254,6 @@
     { "file": "packages/cli-shared/src/theme/scrollbar.ts", "exports": ["scrollbar"] },
     { "file": "packages/cli-shared/src/theme/useHover.ts", "exports": ["useHover"] },
     { "file": "packages/cli-shared/src/theme/stage-color.ts", "exports": ["useStageColor"] },
-    { "file": "packages/cli-shared/src/timers.fixture.ts", "exports": ["advanceTime"] },
     { "file": "packages/cli-shared/src/result.ts", "exports": ["Result", "resultData"] },
     { "file": "packages/cli-shared/src/app/view.ts", "exports": ["View"] },
     { "file": "packages/cli-shared/src/json-file.ts", "exports": ["withJsonFileLock"] },
@@ -275,14 +272,6 @@
     },
     { "file": "packages/cli-shared/src/features/github/strip-html.ts", "exports": ["stripHtml"] },
     {
-      "file": "packages/cli-shared/src/views/github/GithubLogContent.tsx",
-      "exports": ["GithubLogLines"],
-    },
-    {
-      "file": "packages/cli-shared/src/views/github/log-viewer/logic.ts",
-      "exports": ["githubLogLines"],
-    },
-    {
       "file": "packages/shared/src/cli/deploy.ts",
       "exports": [
         "DEPLOY_LIMITS",
@@ -296,7 +285,10 @@
       ],
     },
     { "file": "packages/shared/src/fs-errors.ts", "exports": ["isMissing"] },
-    { "file": "packages/shared/src/github/github.ts", "exports": ["GithubPull", "pullTicket"] },
+    {
+      "file": "packages/shared/src/github/github.ts",
+      "exports": ["checkState", "GithubCheckState", "GithubJob", "GithubPull", "pullTicket"],
+    },
     {
       "file": "packages/shared/src/jira/jira-panel.ts",
       "exports": [
@@ -334,6 +326,11 @@
       "exports": ["test", "expect"],
     },
     { "file": "apps/app/e2e/visual/screen.fixture.ts", "exports": ["test", "expect"] },
+    { "file": "packages/cli-shared/src/views/github/job/StateLine.tsx", "exports": ["StateLine"] },
+    {
+      "file": "packages/cli-shared/src/views/github/job/useJobRows.tsx",
+      "exports": ["useJobRows"],
+    },
     { "file": "packages/cli-shared/src/views/tools/ports/usePorts.tsx", "exports": ["usePorts"] },
     {
       "file": "packages/cli-shared/src/views/worktrees/useLinkedWorktrees.ts",
