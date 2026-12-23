@@ -49,7 +49,8 @@ const fakeCli = () => {
   const calls: string[] = [];
 
   const cli: ManagedCli = {
-    services: async () => [],
+    services: async () =>
+      ['web', 'api'].map((id) => ({ id, kind: 'client', dependencies: [], setupFiles: [] })),
     prepare: async ({ root, name, branch }) => {
       calls.push(`prepare ${name}`);
 
@@ -490,6 +491,43 @@ test('Remove finishes once the worktree directory of an item with dev servers is
 
   expect(calls).toEqual([`stop ${kept}`]);
   expect((await app.dashboard()).tickets).toEqual([]);
+});
+
+test('a service the project no longer offers is left out, and nothing starts without one', async () => {
+  const parent = await mkdtemp(join(tmpdir(), 'visor-worktree-services-'));
+  const directory = await repository('changed', parent);
+  const { cli } = fakeCli();
+  const started: string[][] = [];
+  const { app, config, ticket } = await openApp(parent, cli);
+
+  const workspaces = createWorkspaces({
+    config,
+    settings: async () => config,
+    harness: () => app.harness,
+    root: () => app.root,
+    cliFor: () => ({
+      ...cli,
+      start: async ({ services }) => {
+        started.push(services);
+
+        return { services: [] };
+      },
+    }),
+  });
+
+  const at = { sourceRepo: parent, workspace: directory };
+  const some = await ticket('PROJ-1', { ...at, services: ['web', 'gone'] });
+  const none = await ticket('PROJ-2', { ...at, services: ['gone'] });
+
+  await workspaces.startServices(some, BACKGROUND_CONTEXT);
+  expect(await workspaces.startServices(none, BACKGROUND_CONTEXT)).toEqual({
+    services: [],
+    notes: [],
+  });
+  expect(started).toEqual([['web']]);
+  expect((await app.harness.snapshot(WorkspaceDoc, none, BACKGROUND_CONTEXT))?.services).toEqual(
+    [],
+  );
 });
 
 test('closing while dev servers start waits for them, then stops them', async () => {

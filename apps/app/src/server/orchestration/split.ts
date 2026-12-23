@@ -26,6 +26,7 @@ import { ItemDoc, requireItem, WORKFLOW_ENTRY } from '~/server/workflow/document
 import type { StoredItem } from '~/server/workflow/documents';
 import type { Engine } from '~/server/workflow/engine';
 import { itemWorkflow } from '~/server/workflow/item-workflow';
+import { readWords } from '~/server/workflow/owners-word';
 import { moveItemToStage, stageInstructions, workflowContext } from '~/server/workflow/transitions';
 
 import { chatRunPlan, chatStartedMessage, runPublishes, stopsAfterOf } from './chat-runs';
@@ -549,6 +550,7 @@ const settleStart = async (
 
   return conversation.commit(async (tx) => {
     const item = await requireItem(tx, conversation.id);
+    const words = await readWords(tx, item);
     const split = await tx.doc(SplitDoc, conversation.id);
     const batch = split.runs.filter((run) => started.includes(run.key) || admitted.away[run.key]);
 
@@ -573,7 +575,7 @@ const settleStart = async (
       leaveSplitStage(item, running.length);
 
     // What the owner said before runs started doesn't move one: moving needs their word since.
-    if (running.length) delete item.ownerReplied;
+    if (running.length) words.spend();
 
     const titled = (keys: Record<string, string>) =>
       batch.filter((run) => keys[run.key]).map((run) => `"${run.title}": ${keys[run.key]}`);

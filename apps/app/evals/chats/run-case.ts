@@ -64,7 +64,7 @@ const startChat = (
         {
           content: turns[0] ?? '',
           mode: 'folder',
-          fromOwner: true,
+          said: 'owner',
           agent: agentOf(model),
           ...(where === 'project' ? { folder: root } : {}),
           ...(planningSource ? { planningSource } : {}),

@@ -78,7 +78,11 @@ export const reportRows = (
   const sections = reviews.flatMap(({ number, text: review }, at): ReportRow[] => {
     const section = `${id}-${number}`;
     const open = folds[section] ?? at === 0;
-    const rows = reviewRows({ id: section, name, text: review, folds });
+
+    const rows: ReportRow[] =
+      run?.mode === 'changes'
+        ? [{ type: 'prose', id: `${section}-text`, text: review.trim(), open: false }]
+        : reviewRows({ id: section, name, text: review, folds });
 
     return reviews.length === 1
       ? rows

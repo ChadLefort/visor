@@ -337,13 +337,15 @@ describe('chats a cron continues', () => {
 
       return {
         chat,
-        asked: (await app.harness.snapshot(ItemDoc, id, BACKGROUND_CONTEXT))?.item?.cronAsked,
+        asked: (await app.harness.snapshot(ItemDoc, id, BACKGROUND_CONTEXT))?.item?.words?.some(
+          ({ from }) => from === 'cron',
+        ),
       };
     };
 
     const first = await run();
 
-    expect(first.asked).toBeDefined();
+    expect(first.asked).toBe(true);
 
     await app.harness.commit(async (tx) => {
       const stored = (await tx.doc(CronsDoc, app.root.id)).crons[cron.id];
@@ -351,7 +353,7 @@ describe('chats a cron continues', () => {
       if (stored) stored.unaskedPrompt = true;
     }, BACKGROUND_CONTEXT);
 
-    expect(await run()).toEqual({ chat: first.chat, asked: undefined });
+    expect(await run()).toEqual({ chat: first.chat, asked: false });
   });
 
   test("once today's chat is deleted, the next run starts a new one", async () => {

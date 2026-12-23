@@ -1,4 +1,5 @@
 import { MAX_ORIGIN_SUMMARY } from '@visor/shared/link/link';
+import type { PassedWord } from '@visor/shared/link/link';
 import type { ModelChoice } from '@visor/shared/models/model-options';
 import { itemPage } from '@visor/shared/navigation/web-shell';
 import { RequestError } from '@visor/shared/responses';
@@ -122,7 +123,7 @@ export const askRemote = (
     | { action: 'look' }
     | { action: 'stop' }
     | { action: 'release'; remove?: true }
-    | { action: 'message'; message: string; fromOwner?: true },
+    | { action: 'message'; message: string; word?: PassedWord },
 ) => asked(peers, run, { ...reference(origin, run), ...action });
 
 /**

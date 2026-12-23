@@ -22,7 +22,8 @@ import {
   seedProjects,
 } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
-import { BoardDoc, ItemDoc } from '~/server/workflow/documents';
+import { BoardDoc, ItemDoc, requireItem } from '~/server/workflow/documents';
+import { readWords } from '~/server/workflow/owners-word';
 
 import { runKey, SplitDoc } from './documents';
 import { createSplitRoutes } from './route';
@@ -577,6 +578,38 @@ test('a project chat and a chat with no project start runs and stay chats, with 
   if (!id) throw new Error('The chat is gone.');
 
   expect((await app.harness.snapshot(SplitDoc, id, context))?.stem).toBe(stem);
+});
+
+test("starting runs, or a chat's stages, uses the owner's words so far", async () => {
+  const { app, root } = await openSplitApp({ orchestrator: false });
+
+  await seedProjects(app, [root]);
+
+  const starts = [
+    (key: string) => app.split.startSplit(key),
+    (key: string) => app.conversations.workflowMention(key, '@workflow:research-only'),
+  ];
+
+  for (const start of starts) {
+    const { key } = await app.chats.createChat(
+      { content: 'Split this.', folder: root, mode: 'folder', said: 'owner' },
+      FIXTURE_OWNER,
+    );
+
+    await settle(app, key);
+
+    const id = await app.conversations.conversationId(key);
+
+    const asked = () =>
+      app.harness.commit(
+        async (tx) => (await readWords(tx, await requireItem(tx, id))).asked,
+        context,
+      );
+
+    expect(await asked()).toBe(true);
+    await start(key);
+    expect(await asked()).toBe(false);
+  }
 });
 
 test('a Start that stopped halfway starts the rest on retry, and tells the agent once', async () => {

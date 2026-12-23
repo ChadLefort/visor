@@ -9,6 +9,8 @@ import { durableId } from '~/server/runtime/durable-ids';
 import { ItemDoc, requireItem } from '~/server/workflow/documents';
 import type { StoredItem } from '~/server/workflow/documents';
 import { itemWorkflow } from '~/server/workflow/item-workflow';
+import { passedWord } from '~/server/workflow/owners-word';
+import type { OwnersMessage } from '~/server/workflow/owners-word';
 import { moveItemToStage, stageInstructions } from '~/server/workflow/transitions';
 
 import { noteRuns, runCopy, SplitDoc } from './documents';
@@ -113,16 +115,9 @@ const restWatcher = async (dependencies: SplitDependencies, run: StoredRun) => {
   }
 };
 
-const markWorking = (
-  dependencies: SplitDependencies,
-  conversation: Conversation,
-  run: StoredRun,
-  word?: string,
-) =>
+const markWorking = (dependencies: SplitDependencies, conversation: Conversation, run: StoredRun) =>
   changeRun(dependencies, conversation, run.key, (stored) => {
     if (stored.state === 'moved') return;
-
-    if (word) stored.word = word;
 
     stored.state = 'working';
     delete stored.waiting;
@@ -145,7 +140,7 @@ const sendHere = async (
   run: StoredRun,
   message: string,
   requestId: string,
-  spoken: boolean,
+  word?: OwnersMessage,
 ) => {
   const instructions = await reopen(dependencies, run.key);
 
@@ -158,7 +153,7 @@ const sendHere = async (
       requestId,
       undefined,
       undefined,
-      spoken ? 'ownerReplied' : undefined,
+      word,
     );
 };
 
@@ -167,13 +162,13 @@ const sendThere = async (
   key: string,
   run: StoredRun,
   message: string,
-  spoken: boolean,
+  word?: OwnersMessage,
 ) => {
   const answer = isRemote(run)
     ? await askRemote(dependencies.peers, key, run, {
         action: 'message',
         message,
-        ...(spoken ? { fromOwner: true } : {}),
+        ...(word ? { word: passedWord(word) } : {}),
       })
     : undefined;
 
@@ -196,7 +191,7 @@ export const messageRun = async (
   key: string,
   name: string,
   message: string,
-  word?: string,
+  word?: OwnersMessage,
 ) => {
   const { conversation, run } = await requireRun(dependencies, key, name);
 
@@ -227,16 +222,17 @@ export const sendToRun = async (
   conversation: Conversation,
   run: StoredRun,
   message: string,
-  { requestId = `message-run:${randomUUID()}`, word }: { requestId?: string; word?: string } = {},
+  {
+    requestId = `message-run:${randomUUID()}`,
+    word,
+  }: { requestId?: string; word?: OwnersMessage } = {},
 ) => {
-  const spoken = word !== undefined && word !== run.word;
-
-  if (isRemote(run)) await sendThere(dependencies, key, run, message, spoken);
+  if (isRemote(run)) await sendThere(dependencies, key, run, message, word);
 
   await restWatcher(dependencies, run);
-  await markWorking(dependencies, conversation, run, word);
+  await markWorking(dependencies, conversation, run);
 
-  if (!isRemote(run)) await sendHere(dependencies, run, message, requestId, spoken);
+  if (!isRemote(run)) await sendHere(dependencies, run, message, requestId, word);
 
   await watchAgain(dependencies, conversation, run);
 };

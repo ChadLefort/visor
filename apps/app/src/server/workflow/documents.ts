@@ -20,6 +20,8 @@ import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 import type { PlanningSources } from '~/server/planning/sources';
 import { durableId } from '~/server/runtime/durable-ids';
 
+import type { StoredWord } from './owners-word';
+
 type Board = {
   tickets: Record<string, ConversationId>;
 };
@@ -64,8 +66,8 @@ export type StoredItem = Omit<Ticket, 'conversationId' | 'pullRequests' | 'stage
   stageOutline?: Stage[];
   commentIds?: string[];
   linkedPulls?: PullRequest[];
-  ownerReplied?: string;
-  cronAsked?: string;
+  words?: StoredWord[];
+  passed?: string[];
   councilAwaitsWorktree?: string;
   permission?: { command: string };
 };
@@ -180,15 +182,6 @@ export const requireItem = async (tx: Tx, id: ConversationId) => {
   if (!item) throw new RequestError('not-found', 'Ticket not found.');
 
   return item;
-};
-
-export const spendOwnersWord = async (tx: Tx, id: ConversationId) => {
-  const { item } = await tx.doc(ItemDoc, id);
-
-  if (!item) return;
-
-  delete item.ownerReplied;
-  delete item.cronAsked;
 };
 
 export const markChanged = async (tx: Tx, id: ConversationId) => {

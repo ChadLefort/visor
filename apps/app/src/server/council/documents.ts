@@ -25,6 +25,7 @@ export type StoredCouncilRun = Omit<CouncilRun, 'members'> &
     /** `changes` only: the conversation's worktree, which the workers' copies come from. */
     primary?: string;
     patches?: string;
+    decideAt?: number;
   };
 
 export const CouncilDoc = defineDoc<{ proposal?: StoredProposal; runs: StoredCouncilRun[] }>({

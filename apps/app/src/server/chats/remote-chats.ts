@@ -29,7 +29,6 @@ type RemoteChatRecord = {
   waiting?: LinkedWaiting;
   pending?: number;
   reported?: true;
-  word?: string;
 };
 
 const ROUND_MS = 60 * 60_000;
@@ -206,7 +205,7 @@ export const createRemoteChats = (options: RemoteChatsOptions) => {
   return {
     record: async (
       key: string,
-      chat: Pick<RemoteChatRecord, 'url' | 'name' | 'key' | 'summary' | 'word'>,
+      chat: Pick<RemoteChatRecord, 'url' | 'name' | 'key' | 'summary'>,
       continued = false,
     ) => {
       await changeChats(key, (chats) => {
@@ -214,8 +213,6 @@ export const createRemoteChats = (options: RemoteChatsOptions) => {
 
         if (kept) {
           kept.summary = chat.summary;
-
-          if (chat.word) kept.word = chat.word;
 
           if (continued) kept.pending = Date.now();
         } else chats.push({ ...chat, pending: Date.now() });

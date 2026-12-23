@@ -193,7 +193,11 @@ struct CouncilReportView: View {
       let text = review?.text ?? message.text
 
       #if os(macOS)
-        CouncilReview(id: "\(message.id):\(review?.number ?? 1)", council: note.name, text: text)
+        if run?.makesChanges == true {
+          MarkdownText(text: text)
+        } else {
+          CouncilReview(id: "\(message.id):\(review?.number ?? 1)", council: note.name, text: text)
+        }
       #else
         MarkdownText(text: text)
       #endif

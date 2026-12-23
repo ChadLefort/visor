@@ -5,6 +5,10 @@ extension PaneModel {
   var runningProgram: String? {
     if case .terminal(let terminal) = showing { terminal.running } else { nil }
   }
+
+  var hasUnopenedShell: Bool {
+    if case .terminal(let terminal) = showing { terminal.hasUnopenedShell } else { false }
+  }
 }
 
 extension View {

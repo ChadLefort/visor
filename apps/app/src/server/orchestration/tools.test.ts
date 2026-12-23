@@ -16,6 +16,7 @@ const apiFor = (item: Record<string, unknown>) =>
   ({
     conversationId: 'chat',
     snapshot: async (doc: unknown) => (doc === ItemDoc ? { item } : undefined),
+    commit: async (change: (tx: unknown) => unknown) => change({ doc: async () => ({ item }) }),
   }) as unknown as ToolExecutionApi;
 
 const toolsOf = (dependencies: MoveDependencies) =>
@@ -130,7 +131,7 @@ test('a move that names no instance brings the run back here', async () => {
         }),
       } as unknown as MoveDependencies,
       { action: 'move', run: 'API part' },
-      apiFor({ key: 'chat-1', kind: 'chat', ownerReplied: true }),
+      apiFor({ key: 'chat-1', kind: 'chat', words: [{ id: 'sent-1', at: 1, from: 'owner' }] }),
     ),
   ).rejects.toThrow('"API part" already runs on Tower.');
 });

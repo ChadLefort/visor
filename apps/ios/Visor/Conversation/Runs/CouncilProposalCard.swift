@@ -11,6 +11,8 @@ struct CouncilProposalCard: View {
       Label("Council: \(proposal.council)", systemImage: "person.3").font(.subheadline.weight(.semibold))
         .foregroundStyle(Palette.muted)
 
+      Text(proposal.lineup.modeLabel).font(.footnote).foregroundStyle(Palette.muted)
+
       Text(proposal.request).foregroundStyle(Palette.text)
 
       ForEach(proposal.problems, id: \.slot) { Text($0.problem).font(.footnote).foregroundStyle(Palette.red) }

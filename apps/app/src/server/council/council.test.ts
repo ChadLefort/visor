@@ -8,6 +8,7 @@ import type { TranscriptContext } from '@earendil-works/pi-ai';
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
 import { AgentDoc, LiveDoc, MemoryStorage } from '@earendil-works/pi-durable';
 import type { Council, CouncilLineup } from '@visor/shared/agents/council';
+import type { PassedWord } from '@visor/shared/link/link';
 import { ticketNoticeId } from '@visor/shared/notifications/notices';
 import { DEFAULT_WORKFLOW } from '@visor/shared/workflow/workflow-config';
 import { eventually } from '@visor/testing/eventually.fixture';
@@ -31,7 +32,7 @@ import type { ManagedCli } from '~/server/workspaces/managed-cli';
 import { councilMemberRule } from './access';
 import { CO_REVIEW } from './co-review.fixture';
 import { councilWait } from './coordinator';
-import { COUNCIL_REPORT_ENTRY } from './documents';
+import { COUNCIL_REPORT_ENTRY, CouncilDoc } from './documents';
 import { createCouncilListRoutes, createCouncilRoutes } from './route';
 
 Object.assign(process.env, {
@@ -82,6 +83,13 @@ const AGENT_CALLS: Record<string, ReturnType<typeof fauxToolCall>[]> = {
   ],
   'Stop Worker 2': [fauxToolCall('council', { action: 'stop', member: 'Worker 2' })],
   'Stop the council': [fauxToolCall('council', { action: 'stop' })],
+  'Drop these and run the quick council': [
+    fauxToolCall('tool_search', { query: 'apply council' }),
+    fauxToolCall('council', { action: 'apply', pick: 'none' }),
+  ],
+  "The owner applied none of the co-review council's changes. Carry on.": [
+    fauxToolCall('council', { action: 'start', council: 'quick', request: 'Take your time.' }),
+  ],
   'Go with worker 1': [
     fauxToolCall('tool_search', { query: 'apply council' }),
     fauxToolCall('council', { action: 'apply', pick: 'Worker 1' }),
@@ -639,7 +647,7 @@ test("the owner's first message in a chat is their word to start a council", asy
   await writeFile(join(root, 'councils', 'quick.md'), QUICK);
 
   const { key } = await app.chats.createChat(
-    { content: 'Run the quick council', mode: 'folder', fromOwner: true },
+    { content: 'Run the quick council', mode: 'folder', said: 'owner' },
     FIXTURE_OWNER,
   );
 
@@ -685,7 +693,7 @@ test("the owner's words are theirs on the instance they mention too, and an agen
 
   await writeFile(join(root, 'councils', 'quick.md'), QUICK);
 
-  const ask = async (request: { fromOwner?: true; continue?: string }) => {
+  const ask = async (request: { word?: PassedWord; continue?: string }) => {
     const { key } = await app.linkedChats.chatFor(
       { url: 'https://visor-mac.example.test', name: 'Mac' },
       {
@@ -703,8 +711,8 @@ test("the owner's words are theirs on the instance they mention too, and an agen
   const byAgent = await ask({});
 
   expect(byAgent.runs).toBe(0);
-  expect((await ask({ continue: byAgent.key, fromOwner: true })).runs).toBe(1);
-  expect((await ask({ fromOwner: true })).runs).toBe(1);
+  expect((await ask({ continue: byAgent.key, word: { id: 'said-1', age: 0 } })).runs).toBe(1);
+  expect((await ask({ word: { id: 'said-2', age: 0 } })).runs).toBe(1);
 });
 
 const itemOf = async (app: Application, key: string) =>
@@ -720,55 +728,112 @@ const changeItem = async (app: Application, key: string, change: (item: StoredIt
   }, context);
 };
 
-test("a message sent again brings no new word of the owner's", async () => {
-  const { app, key, root } = await openCouncilApp(50);
+const councilsOf = async (app: Application, key: string) => {
+  await settleChat(app, key);
+
+  const runs = await eventually(async () => {
+    const { council } = await app.conversations.snapshot(key);
+
+    return council?.runs.every(({ phase }) => phase === 'done') === false
+      ? undefined
+      : (council?.runs ?? []);
+  });
+
+  await settleChat(app, key);
+
+  return runs.length;
+};
+
+test("a message of the owner's counts once, however often it's sent or passed on", async () => {
+  const { app, key, root } = await openCouncilApp();
 
   await writeFile(join(root, 'councils', 'quick.md'), QUICK);
 
-  const send = () => app.conversations.message(key, 'Run the quick council', 'followUp', 'sent-1');
+  const from = { url: 'https://visor-mac.example.test', name: 'Mac' };
+  const origin = { key: 'chat-origin', summary: 'Plan the release', path: '/chat/chat-origin' };
 
-  await send();
-  await runOf(app, key, 'workers');
-  await send();
-  expect((await itemOf(app, key))?.ownerReplied).toBeUndefined();
+  const send = async () => {
+    await app.conversations.message(key, 'Run the quick council', 'followUp', 'sent-1');
 
-  const linked = () =>
-    app.linkedChats.chatFor(
-      { url: 'https://visor-mac.example.test', name: 'Mac' },
-      {
-        prompt: 'Run the quick council',
-        origin: { key: 'chat-origin', summary: 'Plan the release', path: '/chat/chat-origin' },
-        continue: key,
-        fromOwner: true,
-        idempotencyKey: 'sent-2',
-      },
-    );
+    return councilsOf(app, key);
+  };
+
+  const passOn = async (word: PassedWord, idempotencyKey: string) => {
+    await app.linkedChats.chatFor(from, {
+      prompt: 'Run the quick council',
+      origin,
+      continue: key,
+      word,
+      idempotencyKey,
+    });
+
+    return councilsOf(app, key);
+  };
+
+  expect(await send()).toBe(1);
+  expect(await send()).toBe(1);
 
   await changeItem(app, key, (item) => {
-    item.linkedFrom = {
-      instance: { url: 'https://visor-mac.example.test', name: 'Mac' },
-      chat: { key: 'chat-origin', summary: 'Plan the release', path: '/chat/chat-origin' },
-    };
+    item.linkedFrom = { instance: from, chat: origin };
   });
-  await linked();
-  expect((await itemOf(app, key))?.ownerReplied).toBeTruthy();
-  await changeItem(app, key, (item) => {
-    delete item.ownerReplied;
-  });
-  await linked();
-  expect((await itemOf(app, key))?.ownerReplied).toBeUndefined();
+
+  expect(await passOn({ id: 'said-1', age: 60_000 }, 'call-1')).toBe(2);
+  expect(await passOn({ id: 'said-1', age: 90_000 }, 'call-2')).toBe(2);
+  expect(await passOn({ id: 'said-2', age: 0 }, 'call-3')).toBe(3);
+  expect(await passOn({ id: 'said-1', age: 90_000 }, 'call-4')).toBe(3);
 });
 
-test("a cron's prompt is enough to start a council", async () => {
-  const { app, key, root } = await openCouncilApp(50);
+test("a message the owner takes back before the agent reads it isn't their word", async () => {
+  const { app, root } = await openCouncilApp(50);
+
+  await writeFile(join(root, 'councils', 'quick.md'), QUICK);
+
+  const { key } = await app.chats.createChat(
+    { content: 'Talk long', mode: 'folder' },
+    FIXTURE_OWNER,
+  );
+
+  await app.conversations.message(key, 'Run the quick council', 'followUp', 'sent-1');
+
+  const waiting = await eventually(async () => (await app.conversations.snapshot(key)).pending[0]);
+
+  await app.conversations.withdraw(key, waiting.id);
+  await app.conversations.stop(key);
+  await submitAs(app, key, 'Run the quick council');
+
+  expect(await councilsOf(app, key)).toBe(0);
+});
+
+test('a queued message sent now is still the word it was', async () => {
+  const { app, root } = await openCouncilApp(50);
+
+  await writeFile(join(root, 'councils', 'quick.md'), QUICK);
+
+  const { key } = await app.chats.createChat(
+    { content: 'Talk long', mode: 'folder' },
+    FIXTURE_OWNER,
+  );
+
+  await app.conversations.message(key, 'Run the quick council', 'followUp', 'sent-1');
+
+  const waiting = await eventually(async () => (await app.conversations.snapshot(key)).pending[0]);
+
+  await app.conversations.sendNow(key, waiting.id);
+
+  expect((await runOf(app, key, 'workers')).council).toBe('quick');
+});
+
+test("a cron's prompt is enough to start one council", async () => {
+  const { app, key, root } = await openCouncilApp();
 
   await writeFile(join(root, 'councils', 'quick.md'), QUICK);
   await changeItem(app, key, (item) => {
-    item.cronAsked = 'cron:1';
+    item.words = [{ id: 'cron:1', at: Date.now(), from: 'cron' }];
   });
   await submitAs(app, key, 'Run the quick council');
-  await runOf(app, key, 'workers');
-  expect((await itemOf(app, key))?.cronAsked).toBeUndefined();
+  expect(await councilsOf(app, key)).toBe(1);
+  await submitAs(app, key, 'Run the quick council');
+  expect(await councilsOf(app, key)).toBe(1);
 });
 
 test("the agent starts a council on the owner's word, says how it goes, and stops it", async () => {
@@ -1099,14 +1164,9 @@ test("the agent lands a worker the owner picks in words, and nothing without the
     'changes',
   );
 
-  await changeItem(app, key, (item) => {
-    item.ownerReplied = 'before the council finished';
-  });
+  await app.conversations.message(key, 'Looking forward to it', 'followUp', crypto.randomUUID());
   await runOf(app, key, 'decide');
   await settleChat(app, key);
-  await changeItem(app, key, (item) => {
-    item.cronAsked = 'cron:1';
-  });
   await submitAs(app, key, 'Go with worker 1');
   await settleChat(app, key);
 
@@ -1122,45 +1182,46 @@ test("the agent lands a worker the owner picks in words, and nothing without the
   });
   expect(await readFile(join(repo, 'worker.txt'), 'utf8')).toBe('written\n');
   expect(await exists(worktree(council.runs[0]?.id ?? '', 1))).toBe(false);
-  expect((await itemOf(app, key))?.ownerReplied).toBeUndefined();
 });
 
-test("a council that fails with nothing to pick leaves the owner's word for the next one", async () => {
-  const { app, key } = await openCouncilApp(200);
+test("a council that fails leaves the owner's word for the next one", async () => {
+  const { app, key, root } = await openCouncilApp(200);
 
+  await writeFile(join(root, 'councils', 'quick.md'), QUICK);
   await withWorktree(app, key);
   await startCoReview(app, key, ['Fail on purpose.', 'Fail on purpose.'], 'changes');
-  await changeItem(app, key, (item) => {
-    item.ownerReplied = 'try again if it fails';
-  });
+  await app.conversations.message(key, 'Try again if it fails', 'followUp', crypto.randomUUID());
   await runOf(app, key, 'failed');
   await settleChat(app, key);
+  await submitAs(app, key, 'Run the quick council');
+  await settleChat(app, key);
 
-  expect((await itemOf(app, key))?.ownerReplied).toBe('try again if it fails');
+  expect((await app.conversations.snapshot(key)).council?.runs).toHaveLength(2);
 });
 
-test("dropping every change leaves the owner's word, so one answer can also start the next council", async () => {
-  const { app, key } = await openCouncilApp(200);
+test('one answer drops every change and starts the next council, once the agent hears of the drop', async () => {
+  const { app, key, root } = await openCouncilApp(200);
 
+  await writeFile(join(root, 'councils', 'quick.md'), QUICK);
   await withWorktree(app, key);
-
-  const { council } = await startCoReview(
-    app,
-    key,
-    ['Write the file.', 'Write the file.'],
-    'changes',
-  );
-
+  await startCoReview(app, key, ['Write the file.', 'Write the file.'], 'changes');
   await runOf(app, key, 'decide');
   await settleChat(app, key);
-  await changeItem(app, key, (item) => {
-    item.ownerReplied = 'drop these and run it again';
-  });
-  await app.council.apply(key, council.runs[0]?.id ?? '', { choice: 'none' });
-  await runOf(app, key, 'done');
-  await settleChat(app, key);
+  await app.conversations.message(
+    key,
+    'Drop these and run the quick council',
+    'followUp',
+    crypto.randomUUID(),
+  );
 
-  expect((await itemOf(app, key))?.ownerReplied).toBe('drop these and run it again');
+  const phases = await eventually(async () => {
+    const runs = (await app.conversations.snapshot(key)).council?.runs ?? [];
+
+    return runs.length === 2 ? runs.map(({ phase }) => phase) : undefined;
+  });
+
+  expect(phases).toContain('done');
+  expect(phases).toContain('workers');
 });
 
 test('each time a council comes to wait on the owner, they hear of it', async () => {
@@ -1231,6 +1292,13 @@ test("a pick that doesn't apply waits for another, and the reviewers' plan runs 
     400,
   );
 
+  const conversation = await app.conversations.conversationId(key);
+
+  const waitsSince = async () =>
+    (await app.harness.snapshot(CouncilDoc, conversation, context))?.runs[0]?.decideAt ?? 0;
+
+  const before = await waitsSince();
+
   await writeFile(join(repo, 'worker.txt'), 'mine\n');
   await send(`council/runs/${id}/apply`, { choice: 'worker', worker: 1 });
 
@@ -1240,6 +1308,7 @@ test("a pick that doesn't apply waits for another, and the reviewers' plan runs 
     return run?.decision?.state === 'failed' ? run : undefined;
   });
 
+  expect(await waitsSince()).toBeGreaterThan(before);
   expect(failed.phase).toBe('decide');
   expect(failed.decision?.error).toStartWith("Worker 1's changes don't apply cleanly here: ");
   expect(await readFile(join(repo, 'worker.txt'), 'utf8')).toBe('mine\n');

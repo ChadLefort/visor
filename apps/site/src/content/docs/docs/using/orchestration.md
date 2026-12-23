@@ -71,7 +71,7 @@ Use a run's menu for **Open**, **Move to another instance**, **Stop** while work
 
 Every run state change posts its latest answer to the orchestrator as a report with an **Open this run** link. Wait reports and the final settling run wake the orchestrator for a turn; intermediate reports join context silently.
 
-Answer a run's question or approval directly in the orchestrator so the agent forwards it by calling `run` with `message`, or open the run directly. Messaging a handed-back run returns it to its first write-capable stage. Stopped runs reject orchestrator messages; reply in the run's own conversation to resume it.
+Answer a run's question or approval directly in the orchestrator so the agent forwards it by calling `run` with `message`, or open the run directly. Your message counts as your word in that run once, so a run can start a [council](/docs/using/councils/) you asked for or apply the changes you picked. Messaging a handed-back run returns it to its first write-capable stage. Stopped runs reject orchestrator messages; reply in the run's own conversation to resume it.
 
 ### Needs you and the sidebar
 

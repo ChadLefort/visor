@@ -103,7 +103,7 @@ export const createGuestRoutes = ({
         return c.json(await runs.start({ chat: key, asides, project, agent, ...run }, owner), 201);
       }
 
-      const input = { ...chat, asides, ...(fromOwner ? { fromOwner } : {}) };
+      const input = { ...chat, asides, ...(fromOwner ? { said: 'owner' as const } : {}) };
 
       return c.json(await startChat(input, owner, origin, {}, key), 201);
     })

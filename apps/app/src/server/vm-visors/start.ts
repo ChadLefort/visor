@@ -143,7 +143,7 @@ type Options = WorktreeOptions & {
 };
 
 const startOf = async (
-  { asides = [], fromOwner, ...chat }: VmChatInput,
+  { asides = [], said, ...chat }: VmChatInput,
   { key = newChatKey(), ...context }: StartContext,
   planningText: Options['planningText'],
 ) => {
@@ -156,7 +156,7 @@ const startOf = async (
     key,
     chat,
     asides: [...asides, ...planning],
-    fromOwner,
+    ...(said ? { fromOwner: true as const } : {}),
     vm: vm === NEW_VM ? undefined : vm,
     startedAt: new Date().toISOString(),
   };

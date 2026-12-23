@@ -39,6 +39,7 @@ afterEach(async () => {
 
 const apiFor = (sandboxed: boolean, child = false) =>
   ({
+    commit: async (change: (tx: unknown) => unknown) => change({ doc: async () => ({}) }),
     conversationId: child ? 'child' : 'parent',
     snapshot: async (doc: unknown, id: string) => {
       if (doc === ParentDoc && id === 'child') return { owner: 'parent' };
@@ -190,12 +191,15 @@ test('ordinary owner actions and unsandboxed tools retain access to linked sched
 test("a cron keeps whether its prompt is the owner's, through edits that leave the prompt alone", async () => {
   const { actions, startChat, tool } = await fixture();
 
-  const from = (ownerReplied?: true) =>
-    ({
+  const from = (asked?: true) => {
+    const item = { kind: 'chat', words: asked && [{ id: 'sent-1', at: 1, from: 'owner' }] };
+
+    return {
       conversationId: 'parent',
-      snapshot: async (doc: unknown) =>
-        doc === ItemDoc ? { item: { kind: 'chat', ownerReplied } } : undefined,
-    }) as unknown as ToolExecutionApi;
+      snapshot: async (doc: unknown) => (doc === ItemDoc ? { item } : undefined),
+      commit: async (change: (tx: unknown) => unknown) => change({ doc: async () => ({ item }) }),
+    } as unknown as ToolExecutionApi;
+  };
 
   const unasked = async (id: string) => {
     await actions.runCron(id);

@@ -114,12 +114,16 @@ export const beginStageCouncil = async (
 
   if (!item) return undefined;
 
-  if (item.councilAwaitsWorktree) await noteAwaited(dependencies, conversation);
+  const cantRun = async (reason: string) => {
+    if (item.councilAwaitsWorktree) await noteAwaited(dependencies, conversation);
+
+    return cantRunLine(name, reason);
+  };
 
   const entry = namedCouncil(sources.councils, name);
   const problem = councilProblem(stage, item, entry);
 
-  if (problem) return cantRunLine(name, problem);
+  if (problem) return cantRun(problem);
 
   if (entry?.lineup?.mode === 'changes' && !item.workspace) {
     await noteAwaited(dependencies, conversation, stage.id);
@@ -138,7 +142,7 @@ export const beginStageCouncil = async (
     { id, stage: stage.id },
   );
 
-  if (outcome !== 'proposed') return cantRunLine(name, OUTCOMES[outcome]);
+  if (outcome !== 'proposed') return cantRun(OUTCOMES[outcome]);
 
   await startInAuto(dependencies, start, { conversation, id, item });
 

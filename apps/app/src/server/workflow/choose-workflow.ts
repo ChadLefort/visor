@@ -21,6 +21,7 @@ import { requireItem } from './documents';
 import type { StoredItem } from './documents';
 import type { Engine } from './engine';
 import { itemWorkflow } from './item-workflow';
+import { readWords } from './owners-word';
 import { refuseSubagent } from './primary-only';
 import { switchedWorkflowPrompt } from './transitions';
 
@@ -85,7 +86,7 @@ export const createChooseWorkflowTool = (readSettings: ReadSettings, engine: () 
         }
 
         // The ticket's text and other senders can ask for anything; only the owner's word moves it.
-        if (!item.ownerReplied) {
+        if (!(await readWords(tx, item)).owner) {
           throw new Error(
             'Only the owner chooses another workflow, and they have not written since this work started. Ask them which workflow to use, and call this once they answer.',
           );

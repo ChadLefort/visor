@@ -20,11 +20,12 @@ import { TOOL_CATALOG, toolRegistration } from '@visor/shared/tools/tool-catalog
 import { refuseExtraFields, requireField } from '~/server/tools/action-fields';
 import { textOutput } from '~/server/tools/text-output';
 import { ItemDoc } from '~/server/workflow/documents';
+import { wordsFor } from '~/server/workflow/owners-word';
 import { refuseSubagent } from '~/server/workflow/primary-only';
 
 import { isWorking } from './coordinator';
 import { CouncilDoc } from './documents';
-import { proposeCouncil, stopCouncil, stopCouncilMember } from './proposal';
+import { proposeCouncil, START_REFUSED, stopCouncil, stopCouncilMember } from './proposal';
 import { conversationSources } from './sources';
 import type { ConversationSources, CouncilDependencies } from './sources';
 import { readCouncil } from './view';
@@ -194,11 +195,7 @@ const startAction = async (
   const id = api.conversationId;
   const item = await trackedItem(api, context);
 
-  if (!item.ownerReplied && !item.cronAsked) {
-    throw new Error(
-      "Only the owner starts a council, and they haven't written since this work or its last council started. Propose it instead, so they start it from its card.",
-    );
-  }
+  if (!(await wordsFor(api, context)).asked) throw new Error(START_REFUSED);
 
   const found = (await conversationSources(dependencies, id)).councils.find(
     (each) => each.name.toLowerCase() === args.council.toLowerCase(),
@@ -284,17 +281,11 @@ const applyAction = async (
   picked: string,
   context: Context,
 ) => {
-  const { key, ownerReplied } = await trackedItem(api, context);
+  const { key } = await trackedItem(api, context);
   const { runs } = await readCouncil(dependencies, api.conversationId);
   const run = runs.findLast(({ phase }) => phase === 'decide');
 
   if (!run) throw new Error('No council of this conversation waits for a pick.');
-
-  if (!ownerReplied) {
-    throw new Error(
-      "Only the owner picks what lands, and they haven't written since the council finished or its last pick. End your turn and wait for their pick.",
-    );
-  }
 
   const pick = pickOf(picked);
 

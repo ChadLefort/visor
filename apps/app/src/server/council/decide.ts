@@ -1,11 +1,12 @@
 import type { Context } from '@earendil-works/chord/context';
-import type { Task } from '@earendil-works/pi-durable';
+import type { Task, Tx } from '@earendil-works/pi-durable';
 import { APPLY_SLOT } from '@visor/shared/agents/council';
 import type { ApplyCouncil } from '@visor/shared/agents/council';
 import { RequestError } from '@visor/shared/responses';
 
 import { startBackgroundTask } from '~/server/runtime/harness';
-import { markChanged, spendOwnersWord } from '~/server/workflow/documents';
+import { markChanged, requireItem } from '~/server/workflow/documents';
+import { readWords } from '~/server/workflow/owners-word';
 import { AGENT_REPORT_ENTRY } from '~/server/workflow/subagents/documents';
 
 import { coordinatorAlive, coordinatorRef, TERMINAL } from './coordinator';
@@ -19,41 +20,37 @@ import { applyPatch, removeRunWorktrees } from './worktrees';
 
 const FINISHING = { status: 'running', checkpoint: { phase: 'finish' } } as const;
 
-const commitRun = (
+type ChangeRun = (run: StoredCouncilRun) => void;
+
+const changeRun = async (tx: Tx, runtime: Runtime, runId: string, change: ChangeRun) => {
+  const run = findRun((await tx.doc(CouncilDoc, runtime.conversationId)).runs, runId);
+
+  if (run) change(run);
+
+  await markChanged(tx, runtime.conversationId);
+};
+
+const settleDecision = async (
   runtime: Runtime,
-  runId: string,
-  change: (run: StoredCouncilRun) => void,
-  context: Context,
-  end = true,
-) =>
-  runtime.commit(async (tx) => {
-    const run = findRun((await tx.doc(CouncilDoc, runtime.conversationId)).runs, runId);
-
-    if (run) change(run);
-
-    await markChanged(tx, runtime.conversationId);
-
-    return end ? TERMINAL : undefined;
-  }, context);
-
-const tellPrimary = async (
-  runtime: Runtime,
-  { council }: StoredCouncilRun,
+  run: StoredCouncilRun,
   { content, requestId }: { content: string; requestId: string },
+  change: ChangeRun,
   context: Context,
 ) => {
   const parent = await runtime.conversation(runtime.conversationId, context);
 
-  await parent?.submit(
-    {
+  return runtime.commit(async (tx) => {
+    await parent?.admit(tx, {
       type: 'input',
       content,
       whenBusy: 'followUp',
       requestId,
-      entry: { kind: AGENT_REPORT_ENTRY, data: { name: `Council: ${council}` } },
-    },
-    context,
-  );
+      entry: { kind: AGENT_REPORT_ENTRY, data: { name: `Council: ${run.council}` } },
+    });
+    await changeRun(tx, runtime, run.id, change);
+
+    return TERMINAL;
+  }, context);
 };
 
 // The pick didn't land: the run waits in `decide` again, saying why, for the owner to pick again.
@@ -62,28 +59,22 @@ const failDecision = async (
   run: StoredCouncilRun,
   error: string,
   context: Context,
-) => {
-  await tellPrimary(
+) =>
+  settleDecision(
     runtime,
     run,
     {
       content: `The owner's pick from the ${run.council} council didn't land. Tell them why and end your turn: they pick again, on the council's card or in words.\n\n${error}`,
       requestId: `council-not-landed:${run.id}:${run.coordinator}`,
     },
-    context,
-  );
-
-  return commitRun(
-    runtime,
-    run.id,
     (stored) => {
       stored.phase = 'decide';
+      stored.decideAt = runtime.now();
 
       if (stored.decision) Object.assign(stored.decision, { state: 'failed', error });
     },
     context,
   );
-};
 
 const landedText = (run: StoredCouncilRun, answer?: string) => {
   const { decision, council } = run;
@@ -113,18 +104,13 @@ export const finish = async (runtime: Runtime, runId: string, context: Context) 
     );
   }
 
-  await tellPrimary(
+  // Gone before the run says done, so nothing finds a finished run's worktrees still there.
+  await removeRunWorktrees(run);
+
+  return settleDecision(
     runtime,
     run,
     { content: landedText(run, apply?.output), requestId: `council-landed:${run.id}` },
-    context,
-  );
-
-  // Gone before the run says done, so nothing finds a finished run's worktrees still there.
-  await removeRunWorktrees(run);
-  await commitRun(
-    runtime,
-    runId,
     (stored) => {
       stored.phase = 'done';
 
@@ -140,17 +126,15 @@ const startApply = async (
   runId: string,
   context: Context,
 ) => {
-  await commitRun(
-    runtime,
-    runId,
-    (run) => {
+  await runtime.commit(async (tx) => {
+    await changeRun(tx, runtime, runId, (run) => {
       run.phase = 'apply';
       run.members = run.members.filter((member) => member.role !== 'apply');
       run.members.push({ role: 'apply', number: 1, slot: APPLY_SLOT, state: 'waiting' });
-    },
-    context,
-    false,
-  );
+    });
+
+    return undefined;
+  }, context);
 
   return startRole(dependencies, runtime, { run: runId }, 'apply', { phase: 'finish' }, context);
 };
@@ -164,7 +148,7 @@ export const land = async (
   const run = await readRun(runtime, runId, context);
   const { decision, primary } = run;
 
-  if (!decision || !primary) return commitRun(runtime, runId, () => undefined, context);
+  if (!decision || !primary) return runtime.commit(async () => TERMINAL, context);
 
   if (decision.choice === 'plan') return startApply(dependencies, runtime, runId, context);
 
@@ -218,6 +202,7 @@ export const applyCouncil = async <S extends { phase: string }, R, H extends obj
   key: string,
   runId: string,
   pick: ApplyCouncil,
+  inWords = false,
 ) => {
   const conversation = await dependencies.engine().conversationFor(key);
 
@@ -227,13 +212,22 @@ export const applyCouncil = async <S extends { phase: string }, R, H extends obj
     if (run?.decision?.state === 'running' && (await coordinatorAlive(tx, run))) return;
 
     const picked = pickedRun(run, pick);
+    const words = await readWords(tx, await requireItem(tx, conversation.id));
+
+    if (inWords && !(words.owner && words.owner.at > (picked.decideAt ?? 0))) {
+      throw refused(
+        "Only the owner picks what lands, and they haven't written since the council finished or its last pick. End your turn and wait for their pick.",
+      );
+    }
 
     picked.decision = { ...pick, state: 'running' };
     picked.coordinator = coordinatorRef(
       await startBackgroundTask(tx, coordinator, { run: picked.id, decide: true }),
     );
 
-    if (pick.choice !== 'none') await spendOwnersWord(tx, conversation.id);
+    if (pick.choice !== 'none') words.spend();
+
+    await markChanged(tx, conversation.id);
   }, dependencies.context);
 
   return readCouncil(dependencies, conversation.id);

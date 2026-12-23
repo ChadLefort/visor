@@ -648,7 +648,7 @@ test('hand_off hands a chat to a linked instance by name, with the mentioned mod
 
   expect(sent.findLast((item) => item.url === `${MAC}${LINK_CHAT_PATH}`)?.body).toMatchObject({
     prompt: BRIEF,
-    fromOwner: true,
+    word: { id: 'request-mac' },
   });
 });
 
@@ -893,7 +893,7 @@ test('a message that mentions an instance starts the chat there as it is sent, o
   expect(asked()[0]?.body).toEqual({
     idempotencyKey: 'request-audit-0',
     prompt: 'run the migration audit.',
-    fromOwner: true,
+    word: { id: 'request-audit', age: 0 },
     origin: { key: chat.key, summary: 'Plan the release', path: `/chat/${chat.key}` },
   });
 
@@ -932,7 +932,7 @@ test("a new chat's first message hands its words to the instance, not its mentio
   );
 
   expect(sent.find((item) => item.url === `${MAC}${LINK_CHAT_PATH}`)?.body).toEqual({
-    fromOwner: true,
+    word: { id: chat.key, age: 0 },
     idempotencyKey: `${chat.key}-0`,
     prompt: 'use Claude Opus 5.5 (medium thinking) to tell me a joke',
     model: { provider: 'anthropic', modelId: 'claude-opus-5-5', thinkingLevel: 'medium' },
@@ -1001,9 +1001,15 @@ test("a model the other instance can't use fails clearly, and a retry on its def
     status: 'started',
     chat: { key: 'chat-remote', summary: BRIEF },
   });
-  expect(
-    sent.filter((item) => item.url === `${MAC}${LINK_CHAT_PATH}`).at(-1)?.body,
-  ).not.toHaveProperty('model');
+
+  const tries = sent.filter((item) => item.url === `${MAC}${LINK_CHAT_PATH}`);
+
+  expect(tries.at(-1)?.body).not.toHaveProperty('model');
+  expect(tries.map(({ body }) => body)).toEqual(
+    Array.from({ length: 3 }, () =>
+      expect.objectContaining({ word: expect.objectContaining({ id: 'request-opus' }) }),
+    ),
+  );
 });
 
 test('a hand-off retry after a lost response admits one remote chat, even concurrently', async () => {
@@ -1449,7 +1455,7 @@ test('a chat carries on a chat it started on another instance, which lists them 
   });
 
   expect(sent.filter((item) => item.url === `${MAC}${LINK_CHAT_PATH}`).at(-1)?.body).toEqual({
-    fromOwner: true,
+    word: { id: 'request-more', age: 0 },
     idempotencyKey: 'request-more-0',
     prompt: 'And the views?',
     model,
@@ -1586,7 +1592,7 @@ test("each thing the owner writes is their word once in a chat elsewhere, howeve
     return sent.filter((item) => item.url === `${MAC}${LINK_CHAT_PATH}`).at(-1)?.body;
   };
 
-  expect(await passedOn()).not.toHaveProperty('fromOwner');
+  expect(await passedOn()).not.toHaveProperty('word');
 
   await app.conversations.message(chat.key, 'Take the second one', 'followUp', 'request-pick');
   await settleChat(app, chat.key);
@@ -1602,8 +1608,10 @@ test("each thing the owner writes is their word once in a chat elsewhere, howeve
   );
   await settleChat(app, chat.key);
 
-  expect(await passedOn()).toMatchObject({ continue: 'chat-remote', fromOwner: true });
-  expect(await passedOn()).not.toHaveProperty('fromOwner');
+  const word = { id: 'request-pick' };
+
+  expect(await passedOn()).toMatchObject({ continue: 'chat-remote', word });
+  expect(await passedOn()).toMatchObject({ continue: 'chat-remote', word });
 });
 
 test('a linked instance hands a notice to the desktop app here through the signed API', async () => {

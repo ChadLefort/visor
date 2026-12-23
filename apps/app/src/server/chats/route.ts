@@ -101,7 +101,7 @@ export const createChatRoutes = (app: ChatRoutesApp) =>
               ...(agent ? { agent } : {}),
               ...(context ? { context } : {}),
               ...(sideOf ? beside : {}),
-              fromOwner: true,
+              said: 'owner',
             },
             c.var.session.owner,
           ),

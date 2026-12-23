@@ -63,7 +63,7 @@ export const openDiscord = (
         false,
       );
 
-      return startChat(parseNewChat(input), undefined, 'discord');
+      return startChat({ ...parseNewChat(input), said: 'owner' }, undefined, 'discord');
     },
     message: async (chat, content, requestId, images) => {
       if (await vmVisors().holds(chat)) {
@@ -76,6 +76,8 @@ export const openDiscord = (
         'followUp',
         requestId,
         images,
+        undefined,
+        'owner',
       );
     },
     readTurn: dependencies.readTurn,

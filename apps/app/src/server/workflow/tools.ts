@@ -213,8 +213,16 @@ const managingLines = (workspace: string) => [
   MANAGED_RESTART_GUIDANCE,
 ];
 
-const OWN_SERVER_LINE =
-  "Visor manages no dev servers for this repository. If the work needs one, start the project's own dev script in the background on a free port, and stop it when you're done. Never kill a process you didn't start.";
+const ownServerLine = (mode: WorkspaceRuntime) =>
+  [
+    "Visor manages no dev servers for this repository. If the work needs one, start the project's own dev script in the background on a free port, and stop it when you're done.",
+    ...(mode === 'vm'
+      ? [
+          "It runs inside the VM, so check it from there, with curl: neither the owner nor the browser tools can open it, and don't give them its address.",
+        ]
+      : []),
+    "Never kill a process you didn't start.",
+  ].join(' ');
 
 const workspaceReport = (
   prepared: Awaited<ReturnType<Workspaces['prepare']>>,
@@ -233,7 +241,7 @@ const workspaceReport = (
     : [
         services.length
           ? `No dev servers are running. This repository can run ${serviceWords(services)}. To start any, call \`prepare_workspace\` again with this branch and their IDs.`
-          : OWN_SERVER_LINE,
+          : ownServerLine(prepared.mode),
       ];
 
   return [

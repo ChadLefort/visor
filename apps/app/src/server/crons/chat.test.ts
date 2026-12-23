@@ -505,7 +505,7 @@ test("a run's note on who sent it is for the model; the chat shows the prompt", 
   expect(await start(plain, 'chat-new', { at: cron.createdAt })).toEqual({ status: 'started' });
   expect(admit.mock.calls[0]?.[0]).toMatchObject({
     description: 'Summarize the latest notes.',
-    cronAsked: true,
+    said: 'cron',
     sendNote: {
       asides: [
         'This chat was started by the "Review linked notes" cron. Nobody is watching it live, so finish with the result as your final reply.',
@@ -526,7 +526,7 @@ test("a run's note on who sent it is for the model; the chat shows the prompt", 
         'The "Review linked notes" cron sent this message. Nobody is watching it live, so finish with the result as your final reply.',
       ],
     },
-    'cronAsked',
+    'cron',
   ]);
 
   const agents = fixture(undefined, { status: 'waiting', messages: [] });
@@ -536,6 +536,6 @@ test("a run's note on who sent it is for the model; the chat shows the prompt", 
     at: cron.createdAt,
     follow: true,
   });
-  expect(agents.admit.mock.calls[0]?.[0]).not.toHaveProperty('cronAsked');
+  expect(agents.admit.mock.calls[0]?.[0]).not.toHaveProperty('said');
   expect(agents.message.mock.calls[0]?.at(-1)).toBeUndefined();
 });

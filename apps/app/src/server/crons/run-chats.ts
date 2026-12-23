@@ -47,7 +47,7 @@ export const createCronRunChats = ({
         sourceRepo: project,
         workspaceMode: 'folder',
         origin: 'cron',
-        ...(ownersPrompt ? { cronAsked: true } : {}),
+        ...(ownersPrompt ? { said: 'cron' as const } : {}),
         ...given,
       },
       owner,
@@ -62,9 +62,9 @@ export const createCronRunChats = ({
 
     await noteContinuedRun(chat);
 
-    const asked = ownersPrompt ? 'cronAsked' : undefined;
+    const said = ownersPrompt ? 'cron' : undefined;
 
-    await engine().message(chat, description, 'followUp', id, [], { asides }, asked);
+    await engine().message(chat, description, 'followUp', id, [], { asides }, said);
   },
 });
 

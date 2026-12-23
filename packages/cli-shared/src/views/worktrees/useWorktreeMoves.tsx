@@ -38,7 +38,7 @@ const useStarts = () => {
       .filter(({ server }) => server !== 'terminal')
       .map(({ service }) => service);
 
-    if (worktree.services.length && !free.length) {
+    if (!free.length) {
       return toast(`Terminals already run every service of ${worktree.name}`, 'info');
     }
 
@@ -125,7 +125,7 @@ export const useWorktreeMoves = () => {
       offered ? [{ key, label, run }] : [];
 
     return [
-      ...move('s', 'Start services', () => start(worktree), !up),
+      ...move('s', 'Start services', () => start(worktree), !up && worktree.services.length > 0),
       ...move('s', 'Stop services', () => stop(worktree), up),
       ...move('S', 'Stop services', () => stop(worktree), error !== undefined),
       ...move('c', 'Chat here', () =>

@@ -4,7 +4,7 @@ import { memberTitle } from '@visor/shared/agents/council';
 import { hasStages } from '@visor/shared/chats/ticket';
 import type { CouncilReport } from '@visor/shared/chats/transcript';
 
-import { ItemDoc, markChanged, spendOwnersWord } from '~/server/workflow/documents';
+import { ItemDoc, markChanged } from '~/server/workflow/documents';
 import type { StoredItem } from '~/server/workflow/documents';
 
 import { measureWorkers, prepareWorktrees } from './changes';
@@ -79,7 +79,7 @@ const reportBody = (reviews: readonly Answer[], run: StoredCouncilRun) => {
 
 type Outcome = { reviews: Answer[]; error?: string; auto: boolean };
 
-const closeReview = (stored: StoredCouncilRun, { reviews, error, auto }: Outcome) => {
+const closeReview = (stored: StoredCouncilRun, { reviews, error, auto }: Outcome, now: number) => {
   stored.reviews = reviews;
 
   if (error) {
@@ -89,7 +89,14 @@ const closeReview = (stored: StoredCouncilRun, { reviews, error, auto }: Outcome
     return TERMINAL;
   }
 
-  stored.phase = stored.mode === 'changes' ? 'decide' : 'done';
+  if (stored.mode === 'review') {
+    stored.phase = 'done';
+
+    return TERMINAL;
+  }
+
+  stored.phase = 'decide';
+  stored.decideAt = now;
 
   if (!auto) return TERMINAL;
 
@@ -114,10 +121,18 @@ const report = async (runtime: Runtime, runId: string, context: Context) => {
       ? undefined
       : 'Every reviewer failed.';
 
+  const outcome = { reviews, ...(error ? { error } : {}), auto: appliesAlone(run, item) };
+
+  if (error) await removeRunWorktrees(run);
+
   const parent = await runtime.conversation(runtime.conversationId, context);
 
-  await parent?.submit(
-    {
+  return runtime.commit(async (tx) => {
+    const stored = findRun((await tx.doc(CouncilDoc, runtime.conversationId)).runs, run.id);
+
+    if (!stored || !isWorking(stored)) return TERMINAL;
+
+    await parent?.admit(tx, {
       type: 'input',
       content: `${reportLead(run, item, error)}\n\n${reportBody(reviews, run)}`,
       whenBusy: 'followUp',
@@ -126,24 +141,10 @@ const report = async (runtime: Runtime, runId: string, context: Context) => {
         kind: COUNCIL_REPORT_ENTRY,
         data: { run: run.id, name: run.council } satisfies CouncilReport,
       },
-    },
-    context,
-  );
-
-  const outcome = { reviews, ...(error ? { error } : {}), auto: appliesAlone(run, item) };
-
-  if (error) await removeRunWorktrees(run);
-
-  return runtime.commit(async (tx) => {
-    const stored = findRun((await tx.doc(CouncilDoc, runtime.conversationId)).runs, run.id);
-
-    if (!stored || !isWorking(stored)) return TERMINAL;
-
+    });
     await markChanged(tx, runtime.conversationId);
 
-    if (stored.mode === 'changes' && !error) await spendOwnersWord(tx, runtime.conversationId);
-
-    return closeReview(stored, outcome);
+    return closeReview(stored, outcome, runtime.now());
   }, context);
 };
 

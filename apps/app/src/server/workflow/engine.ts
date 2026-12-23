@@ -66,7 +66,6 @@ import {
   ItemDoc,
   releaseHoldTo,
   requireItem,
-  spendOwnersWord,
   textBlocks,
   ticketId,
   TodosDoc,
@@ -79,6 +78,8 @@ import { itemWorkflow } from './item-workflow';
 import { relinkTickets } from './linked-tickets';
 import { answerAside, askableCommand, openCommand } from './owner-command';
 import type { RunCommand } from './owner-command';
+import { firstWords, hearWord, readWords } from './owners-word';
+import type { SaidBy } from './owners-word';
 import { addPull, pullRequestsOf, removePull } from './pulls';
 import type { SendNow } from './send-now';
 import { createServiceStarts } from './service-starts';
@@ -129,8 +130,7 @@ type Admission = {
   guarded?: true;
   /** Its first message is text the owner didn't write, so nothing in it is read, comment ids too. */
   literal?: true;
-  fromOwner?: true;
-  cronAsked?: true;
+  said?: SaidBy;
   sandboxed?: true;
   vm?: string;
   unattended?: true;
@@ -382,8 +382,7 @@ const admissionFields = ({
   agent: _agent,
   sendNote: _sendNote,
   literal: _literal,
-  fromOwner: _fromOwner,
-  cronAsked: _cronAsked,
+  said: _said,
   planningSources: references,
   ...fields
 }: Admission) => {
@@ -427,8 +426,7 @@ const newItem = (
     results: [],
     createdAt: now,
     updatedAt: now,
-    ...(input.fromOwner ? { ownerReplied: input.key } : {}),
-    ...(input.cronAsked ? { cronAsked: input.key } : {}),
+    ...firstWords(input.key, input.said),
   };
 
   if (isChat(input) && !input.literal) noteSentComments(item, input.description);
@@ -651,8 +649,6 @@ const updateItem = (
     };
   }, context);
 
-type AskedBy = 'ownerReplied' | 'cronAsked';
-
 const messageConversation = async (
   options: EngineOptions,
   starts: ServiceStarts,
@@ -662,7 +658,7 @@ const messageConversation = async (
   requestId: string,
   images?: ImageAttachment[],
   note?: SendNote,
-  asked?: AskedBy,
+  said?: SaidBy,
 ) => {
   let running = false;
 
@@ -678,9 +674,7 @@ const messageConversation = async (
 
     // Marked before it goes in, so the agent never reads the owner's words before they count.
     if (!(await tx.submissionByRequest(conversation.id, requestId))) {
-      delete item.cronAsked;
-
-      if (asked) item[asked] = requestId;
+      await hearWord(tx, item, requestId, said);
     }
   });
 
@@ -711,7 +705,7 @@ const message = async (
   requestId: string,
   images?: ImageAttachment[],
   note?: SendNote,
-  asked?: AskedBy,
+  said?: SaidBy,
 ) =>
   messageConversation(
     options,
@@ -722,7 +716,7 @@ const message = async (
     requestId,
     images,
     note,
-    asked,
+    said,
   );
 
 const answerPermission = async (
@@ -1117,6 +1111,7 @@ const stageChat = async (
   stage: Stage,
 ) => {
   const workspace = await tx.doc(WorkspaceDoc, conversationId);
+  const words = await readWords(tx, item);
 
   item.workspaceRuntime = workspace.workspace
     ? (workspace.mode ?? 'host')
@@ -1130,7 +1125,7 @@ const stageChat = async (
   delete item.stagePlan;
   delete item.stageOutline;
   delete item.lane;
-  await spendOwnersWord(tx, conversationId);
+  words.spend();
 
   if (task.workflow) item.workflow = task.workflow;
   else delete item.workflow;
@@ -1305,7 +1300,7 @@ const reply = async (
     requestId,
     images,
     aside ? { ...note, asides: [...(note?.asides ?? []), aside] } : note,
-    'ownerReplied',
+    'owner',
   );
 
   await releasePushes(options, conversation, requestId);
@@ -1335,8 +1330,8 @@ export const createEngine = (options: EngineOptions) => {
       requestId: string,
       images?: ImageAttachment[],
       note?: SendNote,
-      asked?: AskedBy,
-    ) => message(options, starts, key, content, whenBusy, requestId, images, note, asked),
+      said?: SaidBy,
+    ) => message(options, starts, key, content, whenBusy, requestId, images, note, said),
     reply: (
       key: string,
       content: string,

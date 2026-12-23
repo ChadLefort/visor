@@ -108,7 +108,7 @@ If multiple councils are mentioned, the first counts. Either way, Visor shows a 
 
 You can also ask in plain words. Ask to run or retry a council, like "run the co-review council", and the conversation's agent starts it with the `council` tool's `start`, with the same checks as **Start**. Ask for a few independent opinions without naming a council, and the agent looks through yours for one that fits. Name a council to look at first, and it shows the card with `propose`. Subagents have neither. Councils from a project's own `.visor/councils` or `.pi/prompts` always go through the card.
 
-The agent starts a council only after you write, once per message: a council that starts needs your word again before the agent starts another. In a [cron's chat](/docs/using/bot/), the prompt you wrote for the cron counts, so a cron can run a council while you're away. A prompt that an agent wrote without you asking doesn't.
+The agent starts a council only after you write, once per message: a council that starts needs your word again before the agent starts another. A message the agent passes to a chat on [another instance](/docs/using/linked-instances/) or to one of its [runs](/docs/using/orchestration/) counts once there too. In a [cron's chat](/docs/using/bot/), the prompt you wrote for the cron counts, so a cron can run a council while you're away. A prompt that an agent wrote without you asking doesn't.
 
 ### The card
 

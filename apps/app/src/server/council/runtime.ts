@@ -68,10 +68,17 @@ export const createCouncils = ({
   const apply = (key: string, run: string, pick: ApplyCouncil) =>
     applyCouncil(dependencies, coordinator, key, run, pick);
 
+  const inWords = {
+    start: (key: string, input: EditCouncil) =>
+      startCouncil(dependencies, coordinator, key, input, true),
+    apply: (key: string, run: string, pick: ApplyCouncil) =>
+      applyCouncil(dependencies, coordinator, key, run, pick, true),
+  };
+
   return {
     tasks,
     folders: dependencies.folders,
-    tools: [createCouncilTool(dependencies, { start, apply })],
+    tools: [createCouncilTool(dependencies, inWords)],
     stageCouncil: (conversation: ConversationId, stage: WorkflowStage | undefined) =>
       beginStageCouncil(dependencies, start, conversation, stage),
     worktreeCouncil: (conversation: ConversationId) =>

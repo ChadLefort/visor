@@ -42,7 +42,6 @@ const fixture = async () => {
       key: 'chat-1',
       kind: 'chat',
       summary: 'Origin',
-      ownerReplied: 'sent-1',
     } as StoredItem;
   }, BACKGROUND_CONTEXT);
 

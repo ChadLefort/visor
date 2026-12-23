@@ -22,6 +22,7 @@ import { sandboxedConversation } from '~/server/sandbox/tools';
 import { refuseExtraFields, requireField } from '~/server/tools/action-fields';
 import { textOutput } from '~/server/tools/text-output';
 import { readOwnedItem } from '~/server/workflow/documents';
+import { wordsFor } from '~/server/workflow/owners-word';
 
 import type { CronActions } from './actions';
 import { parseCronEdit, parseCronInput } from './documents';
@@ -153,8 +154,9 @@ type Act = (
 ) => Promise<string>;
 
 const save: Act = async (crons, { action: _action, id, ...fields }, api, context) => {
-  const { item } = await readOwnedItem(api, api.conversationId, context);
-  const caller = { sandboxed: item?.sandboxed === true, ownerReplied: Boolean(item?.ownerReplied) };
+  const { owner, item } = await readOwnedItem(api, api.conversationId, context);
+  const words = await wordsFor(api, context, owner);
+  const caller = { sandboxed: item?.sandboxed === true, ownerReplied: Boolean(words.owner) };
 
   if (!id) {
     return cronLines(await crons.createCron(parseCronInput(merged({}, fields)), undefined, caller));

@@ -14,6 +14,7 @@ import {
 import { refuseExtraFields, requireField } from '~/server/tools/action-fields';
 import { textOutput } from '~/server/tools/text-output';
 import { ItemDoc } from '~/server/workflow/documents';
+import { wordsFor } from '~/server/workflow/owners-word';
 import { refuseSubagent } from '~/server/workflow/primary-only';
 
 import { carryOnRun } from './carry-on';
@@ -86,7 +87,7 @@ const trackedItem = async (api: ToolExecutionApi, context: Context) => {
 const ownerSaidSo = async (api: ToolExecutionApi, context: Context, refusal: string) => {
   const item = await trackedItem(api, context);
 
-  if (!item.ownerReplied) throw new Error(refusal);
+  if (!(await wordsFor(api, context)).owner) throw new Error(refusal);
 
   return item;
 };
@@ -102,14 +103,12 @@ type Act = (
 
 const ACTIONS: Record<Exclude<Action, 'start'>, Act> = {
   message: async ({ runs }, args, api, context) => {
-    const { key, ownerReplied } = await trackedItem(api, context);
-
     const sent = await messageRun(
       runs,
-      key,
+      (await trackedItem(api, context)).key,
       requireField(args.run, 'message', 'run'),
       requireField(args.message, 'message', 'message'),
-      ownerReplied,
+      (await wordsFor(api, context)).owner,
     );
 
     return `Sent to "${sent.title}". It reports here when it settles or needs the owner.`;

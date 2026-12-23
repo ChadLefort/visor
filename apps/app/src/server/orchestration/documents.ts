@@ -17,7 +17,6 @@ import type { StoredItem } from '~/server/workflow/documents';
 
 export type StoredRun = Run & {
   chat?: true;
-  word?: string;
   provider?: string;
   /** What its branch's name starts with, the split's when it started; else its orchestrator's key. */
   stem?: string;

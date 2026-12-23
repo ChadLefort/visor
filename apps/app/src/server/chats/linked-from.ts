@@ -17,6 +17,7 @@ import { parseRequest, RequestError } from '@visor/shared/responses';
 
 import { configureModel } from '~/server/models/agent-model';
 import { requireItem } from '~/server/workflow/documents';
+import { hearWord, receivedWord } from '~/server/workflow/owners-word';
 
 export const linkedFromOf = (caller: LinkMember, { origin }: LinkedChatRequest): LinkedFrom => ({
   instance: { url: caller.url, name: caller.name },
@@ -76,8 +77,8 @@ export const createLinkedFrom = (options: LinkedFromOptions) => {
           );
         }
 
-        if (request.fromOwner && !(await tx.submissionByRequest(conversation.id, requestId))) {
-          item.ownerReplied = requestId;
+        if (!(await tx.submissionByRequest(conversation.id, requestId))) {
+          await hearWord(tx, item, requestId, request.word && receivedWord(request.word));
         }
 
         const { model, thinkingLevel } = await tx.doc(AgentDoc, conversation.id);

@@ -16,6 +16,8 @@ import { repositoryIdentity } from '~/server/git/repository-identity';
 import { readOwnedItem } from '~/server/workflow/documents';
 import type { StoredItem } from '~/server/workflow/documents';
 import { itemWorkflow } from '~/server/workflow/item-workflow';
+import { passedWord, wordsFor } from '~/server/workflow/owners-word';
+import type { SaidBy } from '~/server/workflow/owners-word';
 import type { ReadWorkflows } from '~/server/workflow/transitions';
 
 import { stableKey } from './chat-key';
@@ -28,7 +30,7 @@ export type ChatLimits = { guarded?: true; sandboxed?: true; unattended?: true }
  * `asides` are for the model after the first message, which the page shows without them.
  */
 export type StartChat = (
-  input: Record<string, unknown> & { asides?: string[]; fromOwner?: true },
+  input: Record<string, unknown> & { asides?: string[]; said?: SaidBy },
   limits: ChatLimits,
   model?: ModelChoice,
   key?: string,
@@ -37,7 +39,6 @@ export type StartChat = (
 export type StartChatOn = (
   instance: string,
   request: LinkedChatRequest,
-  word?: string,
 ) => Promise<LinkedChat & { instance: LinkMember }>;
 
 // A ticket's split-off chat works in its own worktree under the ticket's hard rules, and only once
@@ -126,12 +127,10 @@ export type StartChatDependencies = {
   readWorkflows: ReadWorkflows;
 };
 
-const spokenWith = (word?: string) => (word ? { fromOwner: true as const } : {});
-
 const carryOn = async (
   startOn: StartChatOn,
   remote: Omit<LinkedChatRequest, 'continue'>,
-  { key, word }: { key: string; word?: string },
+  key: string,
   api: ToolExecutionApi,
   context: Context,
 ) => {
@@ -140,10 +139,9 @@ const carryOn = async (
 
   if (!found) throw new Error(unknownChat(chats));
 
-  const fresh = word !== found.word ? word : undefined;
-  const request = { ...remote, continue: found.key, ...spokenWith(fresh) };
+  const request = { ...remote, continue: found.key };
 
-  return startedOutput({ ...(await startOn(found.url, request, fresh)), continued: true });
+  return startedOutput({ ...(await startOn(found.url, request)), continued: true });
 };
 
 const PRIMARY_ONLY_CHAT =
@@ -174,11 +172,12 @@ export const startChatFor =
     // them, so a rerun after a crash finds the chat it started rather than a second.
     const key = stableKey('chat', [String(api.conversationId), String(api.taskId)]);
 
-    const word = item.ownerReplied;
+    const { owner: word } = await wordsFor(api, context);
 
     const remote = {
       idempotencyKey: key,
       prompt: args.prompt,
+      ...(word ? { word: passedWord(word) } : {}),
       ...(model ? { model } : {}),
       ...limitsOf(item),
       ...(await repositoryOf(item.sourceRepo)),
@@ -186,11 +185,11 @@ export const startChatFor =
     };
 
     if (args.chat && startOn) {
-      return carryOn(startOn, remote, { key: args.chat, word }, api, context);
+      return carryOn(startOn, remote, args.chat, api, context);
     }
 
     if (args.instance && startOn) {
-      return startedOutput(await startOn(args.instance, { ...remote, ...spokenWith(word) }, word));
+      return startedOutput(await startOn(args.instance, remote));
     }
 
     const mode = hasStages(item) ? 'worktree' : (args.workspace ?? 'folder');
@@ -205,7 +204,7 @@ export const startChatFor =
       {
         content: args.prompt,
         mode,
-        ...spokenWith(word),
+        ...(word ? { said: word } : {}),
         ...(item.sourceRepo ? { folder: item.sourceRepo } : {}),
         ...(ticket ? { links: { linkedTicket: ticket } } : {}),
       },

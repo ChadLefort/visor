@@ -25,6 +25,7 @@ import type { ChatTurn } from '~/server/chats/turn';
 import { lastAssistantText, pendingQuestion } from '~/server/chats/turn-end';
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 import { abortTask } from '~/server/runtime/harness';
+import { receivedWord } from '~/server/workflow/owners-word';
 import { AGENT_REPORT_ENTRY } from '~/server/workflow/subagents/documents';
 
 import { linkedFromOf } from './linked-from';
@@ -272,7 +273,7 @@ const reportMessage = (
 
 const startOnWith =
   (link: () => LinkAccess, remote: LinkedChatsOptions['remote']): StartChatOn =>
-  async (name, request, word) => {
+  async (name, request) => {
     const instance = link().other(name);
 
     if (!instance) {
@@ -295,12 +296,7 @@ const startOnWith =
 
     await remote.record(
       request.origin.key,
-      {
-        url: instance.url,
-        name: instance.name,
-        ...chat.data,
-        ...(word ? { word } : {}),
-      },
+      { url: instance.url, name: instance.name, ...chat.data },
       Boolean(request.continue),
     );
 
@@ -347,7 +343,7 @@ const chatForWith =
         asides: [briefFrom(caller, request)],
         mode: 'folder',
         ...(directory ? { folder: directory } : {}),
-        ...(request.fromOwner ? { fromOwner: true } : {}),
+        ...(request.word ? { said: receivedWord(request.word) } : {}),
       },
       {
         ...(request.guarded ? { guarded: true } : {}),

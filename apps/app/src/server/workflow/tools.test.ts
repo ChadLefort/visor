@@ -475,6 +475,7 @@ test.each([
   { runtime: 'host', fails: false, running: false },
   { runtime: 'host', fails: false, running: true },
   { runtime: 'host', fails: false, running: false, unmanaged: true },
+  { runtime: 'vm', fails: false, running: false, unmanaged: true },
 ])('prepare runtime and recovery (%j)', async ({ runtime, fails, running, unmanaged }) => {
   const root = await mkdtemp(join(tmpdir(), 'pi-runtime-'));
   const modes: string[] = [];
@@ -614,6 +615,9 @@ test.each([
     expect(results[0]).toContain("start the project's own dev script in the background");
     expect(results[0]).not.toContain('managed restart');
     expect(results[0]).not.toContain('Only `prepare_workspace` starts services');
+    expect(results[0]?.includes('It runs inside the VM, so check it from there')).toBe(
+      runtime === 'vm',
+    );
 
     return;
   }
