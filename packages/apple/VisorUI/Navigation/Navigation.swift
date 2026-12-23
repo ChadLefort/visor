@@ -3,15 +3,31 @@ import VisorKit
 
 @Observable
 final class Navigation {
-  var tab: Place = .home {
-    didSet {
-      if tab != oldValue {
-        Diagnostics.breadcrumb(.navigation, "place", data: ["from": oldValue.rawValue, "to": tab.rawValue])
-      }
+  var tab: Place {
+    get { shownTab }
+    set {
+      guard newValue != shownTab else { return }
+
+      leave()
+      Diagnostics.breadcrumb(.navigation, "place", data: ["from": shownTab.rawValue, "to": newValue.rawValue])
+      shownTab = newValue
     }
   }
-  var paths: [Place: [Route]] = [:]
+  var paths: [Place: [Route]] {
+    get { shownPaths }
+    set {
+      guard newValue != shownPaths else { return }
+
+      leave()
+      shownPaths = newValue
+    }
+  }
   private(set) var shows = 0
+  private var shownTab = Place.home
+  private var shownPaths: [Place: [Route]] = [:]
+  // oxlint-disable-next-line visor/comments -- Observation tells of a change before the value is stored, and SwiftUI drops the change if a view draws in between
+  /// Runs once, before the next change of page is announced, so it may draw the page being left.
+  @ObservationIgnored var leaving: (() -> Void)?
 
   func shown(among tabs: [Place]) -> Place { tabs.contains(tab) ? tab : .home }
 
@@ -33,5 +49,12 @@ final class Navigation {
     if let last = path.last {
       Diagnostics.breadcrumb(.navigation, "route", data: ["place": place.rawValue, "route": last.diagnosticKind])
     }
+  }
+
+  private func leave() {
+    let leaving = leaving
+
+    self.leaving = nil
+    leaving?()
   }
 }
