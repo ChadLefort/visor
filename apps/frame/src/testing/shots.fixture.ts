@@ -491,26 +491,30 @@ const HOME_TAB: FrameScreen = {
   ],
 };
 
-const shotLayout = (): FrameLayout => {
-  const [today, , weather] = DEFAULT_FRAME_LAYOUT.tabs;
+const defaultTab = (id: string) => {
+  const tab = DEFAULT_FRAME_LAYOUT.tabs.find((each) => each.id === id);
 
-  return {
-    ...DEFAULT_FRAME_LAYOUT,
-    tabs: [
-      { ...today, icon: 'calendar' },
-      HOME_TAB,
-      { ...weather, icon: 'cloud-sun' },
-      SERVERS_TAB,
-    ],
-    idle: [
-      card('clock', [0, 7, 6, 3], { kind: 'clock' }),
-      card('weather', [12, 0, 4, 3], { kind: 'weather-now' }),
-      card('events', [11, 6, 5, 4], { kind: 'events' }),
-    ],
-    photoFit: 'fill',
-    panelBlur: 12,
-  };
+  if (!tab) throw new Error(`The frame has no ${id} tab by default`);
+
+  return tab;
 };
+
+const shotLayout = (): FrameLayout => ({
+  ...DEFAULT_FRAME_LAYOUT,
+  tabs: [
+    { ...defaultTab('today'), icon: 'calendar' },
+    HOME_TAB,
+    { ...defaultTab('weather'), icon: 'cloud-sun' },
+    SERVERS_TAB,
+  ],
+  idle: [
+    card('clock', [0, 7, 6, 3], { kind: 'clock' }),
+    card('weather', [12, 0, 4, 3], { kind: 'weather-now' }),
+    card('events', [11, 6, 5, 4], { kind: 'events' }),
+  ],
+  photoFit: 'fill',
+  panelBlur: 12,
+});
 
 export const shotSections = (now: number, timeZone?: string) => ({
   layout: shotLayout(),
