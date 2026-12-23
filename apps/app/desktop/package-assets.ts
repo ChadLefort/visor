@@ -51,10 +51,6 @@ type ResourcePackage = (typeof RESOURCE_PACKAGES)[number];
 const isResourcePackage = (name: string): name is ResourcePackage =>
   RESOURCE_PACKAGES.some((resource) => resource === name);
 
-// The visor CLI starts it by path, and it's one prebuilt file that finds its scripts by computed
-// paths, so it ships as it is.
-const WHOLE = new Set<string>(['@devcontainers/cli']);
-
 // Pi's extension loader hands these to the owner's Pi packages by path, so the bundles and the
 // extensions share one copy of each, shipped whole.
 const SHARED_PACKAGES = [
@@ -556,11 +552,6 @@ const bundlePass = async ({ modules, imports, destination, shared }: Pass) => {
 
   for (const name of await consumersFirst(modules)) {
     done.add(name);
-
-    if (WHOLE.has(name)) {
-      runtime.add(name);
-      continue;
-    }
 
     const extra = UNTRACEABLE[name] ?? {};
 

@@ -1,6 +1,6 @@
+import { useOpenLink } from '@visor/cli-shared/navigation/useOpenLink';
 import type { NeedsYouTarget } from '@visor/shared/needs-you/needs-you';
 
-import { useOpenLink } from '../backend/useOpenLink';
 import { useChatStore } from '../screen/store';
 
 export const useOpenTarget = () => {

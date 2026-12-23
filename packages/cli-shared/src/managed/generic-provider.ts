@@ -5,11 +5,10 @@ import type { ManagedProvider } from './provider';
 
 // Astro 7 daemonizes `astro dev` when it detects an AI agent; ASTRO_DEV_BACKGROUND is the flag its own
 // child uses to stay in front.
-export const ASTRO_DEV_ENV = { ASTRO_TELEMETRY_DISABLED: '1', ASTRO_DEV_BACKGROUND: '1' };
+const ASTRO_DEV_ENV = { ASTRO_TELEMETRY_DISABLED: '1', ASTRO_DEV_BACKGROUND: '1' };
 
 export const genericProvider: ManagedProvider = {
   name: 'generic',
-  container: 'devcontainer',
   services: [{ id: 'astro-site', kind: 'client', dependencies: [], setupFiles: [] }],
   launches: (workspace, endpoints) =>
     endpoints.map(({ service, port, origin }) => ({

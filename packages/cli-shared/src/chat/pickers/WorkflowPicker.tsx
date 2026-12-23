@@ -1,6 +1,5 @@
+import { Picker } from '@visor/cli-shared/popup/Picker';
 import type { WorkflowChoice } from '@visor/shared/workflow/workflow-config';
-
-import { Picker } from './Picker';
 
 type Followed = { chat?: true; workflow?: string };
 

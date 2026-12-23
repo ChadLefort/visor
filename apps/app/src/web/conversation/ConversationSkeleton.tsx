@@ -1,8 +1,9 @@
 import { useParams } from '@tanstack/react-router';
 import { cssVars } from '@visor/shared/appearance/css-vars';
 import { isTicketKey } from '@visor/shared/tasks/local-tasks';
+import { runsInLabel } from '@visor/shared/vms/runs-in';
 import { DEFAULT_WORKFLOW } from '@visor/shared/workflow/workflow-config';
-import { Bone, Lines, skeleton, wave } from '@visor/ui/feedback/Skeleton';
+import { Bone, Lines, skeleton, TextBone, wave } from '@visor/ui/feedback/Skeleton';
 import { JiraIcon } from '@visor/ui/marks/BrandIcons';
 import {
   ChevronRight,
@@ -367,6 +368,15 @@ export const ConversationSkeleton = ({
   </>
 );
 
+const RunsInSkeleton = ({ chat }: { chat?: boolean }) => (
+  <span className="badge runs-in-tag" aria-hidden="true">
+    <Bone width={13} height={13} className="bone-icon" />
+    <span className="runs-in-tag-label">
+      <TextBone text={useRunShape(chat)?.runsIn ?? runsInLabel(null)} />
+    </span>
+  </span>
+);
+
 const LinksSkeleton = ({ chat }: { chat?: boolean }) => {
   const { key }: { key?: string } = useParams({ strict: false });
   const links = useRunShape(chat)?.links;
@@ -440,6 +450,7 @@ export const RunSkeleton = ({ label, chat, zen }: RunSkeletonProps) => (
           <h1>
             <Bone width="48%" />
           </h1>
+          <RunsInSkeleton chat={chat} />
           <LinksSkeleton chat={chat} />
         </div>
       </header>

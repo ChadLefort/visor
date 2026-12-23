@@ -4,13 +4,13 @@ import { press } from '@visor/cli-shared/components/press';
 import { useToast } from '@visor/cli-shared/components/Toast';
 import { errorMessage } from '@visor/cli-shared/error-message';
 import { copyText } from '@visor/cli-shared/hooks/useSelectionClipboard';
+import { keyName } from '@visor/cli-shared/navigation/key-name';
+import { Popup } from '@visor/cli-shared/popup/Popup';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 import { PI_FORK_WORDS } from '@visor/shared/chats/pi-handoff';
 
-import { keyName } from '../keys/key-name';
 import { usePaneKeys } from '../keys/keys';
-import { Popup } from '../pickers/Popup';
 import { useChat } from '../screen/store';
 import { usePiFork } from './usePiFork';
 

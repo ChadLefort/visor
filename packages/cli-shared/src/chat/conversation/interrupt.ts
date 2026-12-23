@@ -1,8 +1,8 @@
+import type { PaneMove } from '@visor/cli-shared/navigation/moves';
 import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 
 import type { ConversationActions } from '../backend/actions';
 import { boxFilled } from '../drafts/drafts';
-import type { PaneMove } from '../keys/moves';
 import { draftKeyOf } from '../screen/store';
 import type { ChatState } from '../screen/store';
 import type { Editor } from '../window/editor';

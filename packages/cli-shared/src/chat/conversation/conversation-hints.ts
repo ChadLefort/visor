@@ -1,7 +1,8 @@
+import type { Hint } from '@visor/cli-shared/components/Hints';
+import { hintsOf } from '@visor/cli-shared/navigation/moves';
 import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 
-import type { Hint } from '../keys/Hints';
-import { hintsOf, leaderMove, writeMove } from '../keys/moves';
+import { leaderMove, writeMove } from '../keys/moves';
 import { draftKeyOf } from '../screen/store';
 import type { ChatState } from '../screen/store';
 import type { Editor } from '../window/editor';

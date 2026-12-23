@@ -32,7 +32,7 @@ printf '%s\n' '{"workspace":"/absolute/worktree"}' | visor managed stop
 - A failing service logs to `managed-<service>.log` in the directory that `git rev-parse --absolute-git-dir` prints.
 - Touch only this workspace's services. Leave other workspaces, the shared `visor-managed-proxy` and the managed env files alone.
 
-In a dev container workspace, `managed restart` fails. Run `managed stop`, then call `prepare_workspace` again. Give each managed command its own shell call, with only `printf`, `echo` or `cd` beside it. Visor runs that call on the host. In a code mode script, keep each managed command in a shell call of its own too.
+In a VM workspace, give each managed command its own shell call, with only `printf`, `echo` or `cd` beside it. Visor runs that call on the host. In a code mode script, keep each managed command in a shell call of its own too.
 
 [commands.md](references/commands.md) has every managed command's fields and limits, and the other non-interactive commands.
 
@@ -46,7 +46,7 @@ visor ports 3000-3999    # only ports in that range
 visor status             # dev servers, setup files, env files and tool checks
 ```
 
-A range is always `MIN-MAX`, so `visor ports 3000` is an error. In a dev container workspace these commands run inside the container, so rely on `managed status` there.
+A range is always `MIN-MAX`, so `visor ports 3000` is an error. In a VM workspace these commands would run inside the VM, so use `managed status` there.
 
 ## Commands agents must not run
 
@@ -64,5 +64,5 @@ A command in this skill is not permission to change shared data, stop unrelated 
 Visor checks a task's commands and tools before they run. You may see these refusals:
 
 - "Agents never deploy. The owner deploys from the Deploy tab." Visor refuses `deploy` and `deploy-json` through any `visor`, even one run from source. Don't retry it another way. Tell the owner the change needs a deploy.
-- In a dev container workspace, Visor refuses a shell call that mixes a managed command with commands for the container. Split the call so the managed command runs alone.
+- In a VM workspace, Visor refuses a shell call that mixes a managed command with commands for the VM. Split the call so the managed command runs alone.
 - "A sandboxed chat can't prepare a workspace or its services." A sandboxed chat gets no worktree or managed services. Ask the owner.

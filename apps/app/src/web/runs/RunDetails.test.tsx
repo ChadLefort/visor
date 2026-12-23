@@ -15,10 +15,8 @@ import { activitySnapshot } from '~/web/conversation/activity-data.fixture';
 import { EvidencePanel } from './RunDetails';
 import { RunHeader } from './RunHeader';
 
-// A container's services answer inside it, where a phone on the network can't reach them.
 test.each([
   ['host', true],
-  ['container', false],
   ['vm', false],
 ] as const)('a %s worktree offers its app on a phone: %p', async (mode, offered) => {
   const snapshot = activitySnapshot('waiting', '2026-01-01T00:00:00Z');
@@ -29,7 +27,6 @@ test.each([
     branch: 'change',
     workspaceRuntime: mode,
     services: [{ service: 'App', kind: 'client', origin: 'http://change.app.localhost' }],
-    ...(mode === 'container' ? { container: { project: 'change' } } : {}),
   });
 
   const root = createRootRoute({

@@ -166,8 +166,7 @@ const CRON_FIELDS = {
   scriptTimeoutMinutes: z.optional(z.int().check(z.gte(1), z.lte(MAX_SCRIPT_TIMEOUT_MINUTES))),
   model: z.optional(AgentSettingsSchema),
   fast: z.optional(z.boolean()),
-  sandboxed: z.optional(z.boolean()),
-  vm: z.optional(z.string().check(z.startsWith('/'), z.maxLength(4096))),
+  inVm: z.optional(z.boolean()),
   context: z.optional(CronContextSchema),
   keepFinishedRuns: z.optional(z.boolean()),
   /**

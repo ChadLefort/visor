@@ -1,4 +1,5 @@
 import { TextAttributes } from '@opentui/core';
+import { ShellLine } from '@visor/cli-shared/code/ShellLine';
 import { Line } from '@visor/cli-shared/components/Line';
 import { press } from '@visor/cli-shared/components/press';
 import { Spin } from '@visor/cli-shared/components/Spin';
@@ -13,7 +14,6 @@ import type { ToolCall } from '@visor/shared/transcript/tool-batches';
 import { toolPresentation } from '@visor/shared/transcript/tool-presentation';
 import type { ToolPresentation } from '@visor/shared/transcript/tool-presentation';
 
-import { ShellLine } from '../code/ShellLine';
 import { ToolBody } from './ToolBody';
 
 const TOOL_LOOKS: Record<NonNullable<ToolMetadata['icon']>, [icon: string, color: CliColor]> = {

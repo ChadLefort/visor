@@ -50,6 +50,7 @@ beforeEach(async () => {
     `    entries=$(sed 's/.*/{"name":"devvm-fake","folder":"&","status":"Running","image":"base"}/' ${made} | paste -sd, -)`,
     `    printf '{"vms":[%s]}' "$entries" ;;`,
     `  --here) pwd -P >> ${made} ;;`,
+    `  secret) printf '{"secrets":[]}' ;;`,
     `  rm) grep -vxF "$(pwd -P)" ${made} > ${made}.next; mv ${made}.next ${made} ;;`,
     'esac',
   ]);

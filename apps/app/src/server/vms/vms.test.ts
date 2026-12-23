@@ -55,10 +55,9 @@ const fakeCli = async () => {
     (await readFile(starts, 'utf8').catch(() => '')).split('\n').filter(Boolean).length;
 
   return {
-    vms: createVms(root, {
-      doing: () => ({}),
+    vms: createVms({
       wake: async () => {},
-      removed: async () => {},
+      deleteVm: async () => ({ removed: true }),
     }),
     folder,
     refusing,

@@ -75,9 +75,21 @@ Set **Worktree directory** in **Edit project** to store them elsewhere. It follo
 
 Two items cannot share a branch's worktree. If another conversation already holds that branch, preparation stops and names the conflicting conversation and branch.
 
-An agent that prepares a branch already checked out in another worktree of the project, under any folder name, moves its conversation into that worktree, stopping the old worktree's dev servers. A worktree deleted outside Visor is made again the next time the agent prepares one. A conversation whose worktree runs in a container can't move until you remove it.
+An agent that prepares a branch already checked out in another worktree of the project, under any folder name, moves its conversation into that worktree, stopping the old worktree's dev servers. A worktree deleted outside Visor is made again the next time the agent prepares one. A conversation whose worktree runs in a VM can't move until you remove it.
 
-Worktrees can run on your host, in a [dev container](/docs/using/dev-containers/) or in a [VM](/docs/using/vms/).
+Worktrees run on your computer, or in a [VM](/docs/using/vms/#run-a-tickets-worktree-in-a-vm) if you pick one.
+
+## Open a worktree's dev servers
+
+A conversation's header links the dev servers that run in its worktree, and its details show their full URLs.
+
+Every worktree gets a `.localhost` name the first time you create it or start something in it. Your repository's own checkout is `main`. Other worktrees take the Jira key their branch starts with, else the branch name, with `-2` added if another worktree already has it. Services answer at `http://<name>.<service>.<repository>.localhost`, and `visor` builds with fixed names use their own. A name a terminal run already serves stays with that run.
+
+The names need Docker, because the proxy behind them is a container called `visor-managed-proxy`. While Docker isn't running, services use their ports and the start says so. Visor starts the proxy with the first service that needs it, and its dashboard is at `http://proxy.visor.localhost/dashboard/`.
+
+Run `visor proxy`, or open **Local addresses** on the terminal's [Worktrees page](/docs/settings/cli/#worktrees), to turn the proxy on or off, restart it or remove names nothing serves any more. `visor proxy status` prints its state without the terminal UI, and `visor proxy start` or `visor proxy stop` manage it directly.
+
+**Open on phone** turns on local network access for a client and lists its URLs for your phone until the services stop or you remove the conversation. It works for worktrees on your computer, not for ones in a VM.
 
 ## Remove work and clean up
 

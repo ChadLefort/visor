@@ -9,6 +9,7 @@ public struct Project: Decodable, Sendable, Hashable, Identifiable {
   public let workflow: String?
   public let worktreeFolder: String?
   public let memoryBudget: Int?
+  public let vm: String?
 
   public var id: String { path }
 
@@ -18,7 +19,7 @@ public struct Project: Decodable, Sendable, Hashable, Identifiable {
 
   init(
     path: String, name: String, color: String? = nil, icon: String? = nil, iconVersion: String? = nil,
-    workflow: String? = nil, worktreeFolder: String? = nil, memoryBudget: Int? = nil
+    workflow: String? = nil, worktreeFolder: String? = nil, memoryBudget: Int? = nil, vm: String? = nil
   ) {
     self.path = path
     self.name = name
@@ -28,6 +29,7 @@ public struct Project: Decodable, Sendable, Hashable, Identifiable {
     self.workflow = workflow
     self.worktreeFolder = worktreeFolder
     self.memoryBudget = memoryBudget
+    self.vm = vm
   }
 }
 

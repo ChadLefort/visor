@@ -1,4 +1,5 @@
 import { TextAttributes } from '@opentui/core';
+import { Prose } from '@visor/cli-shared/code/Prose';
 import { Line } from '@visor/cli-shared/components/Line';
 import { press } from '@visor/cli-shared/components/press';
 import { useHex } from '@visor/cli-shared/theme/colors';
@@ -8,7 +9,6 @@ import { CLAUDE_ARTIFACT_HOST } from '@visor/shared/chats/artifacts';
 import { couldNotStartOn, startedOn } from '@visor/shared/chats/hand-offs';
 import type { HandOff } from '@visor/shared/chats/hand-offs';
 
-import { Prose } from '../code/Prose';
 import { useLinked } from '../runs/useInstances';
 import { cardOpens } from './cards';
 import type { Card } from './cards';

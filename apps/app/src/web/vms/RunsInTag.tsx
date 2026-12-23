@@ -12,7 +12,9 @@ export const RunsInTag: FC<{ ticket: Ticket }> = ({ ticket }) => {
     <span className="badge runs-in-tag" title={`Runs in: ${label}`}>
       <runtime.icon size={13} aria-hidden="true" />
       <span className="sr-only">Runs in: </span>
-      <span className="runs-in-tag-label">{label}</span>
+      <span className="runs-in-tag-label" data-run-shape="runs-in">
+        {label}
+      </span>
     </span>
   );
 };

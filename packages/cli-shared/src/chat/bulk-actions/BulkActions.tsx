@@ -1,6 +1,7 @@
 import { useApp } from '@visor/cli-shared/app/context';
 import { useToast } from '@visor/cli-shared/components/Toast';
 import { errorMessage } from '@visor/cli-shared/error-message';
+import { Picker } from '@visor/cli-shared/popup/Picker';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { chatCount } from '@visor/shared/chats/bulk-actions';
 import type { Picked } from '@visor/shared/chats/bulk-actions';
@@ -9,7 +10,6 @@ import { snoozeTimeLabel } from '@visor/shared/notifications/snooze-options';
 import { snoozeChat } from '../backend/actions';
 import { RemovePicker } from '../chat-actions/RemovePicker';
 import { SnoozePicker } from '../chat-actions/SnoozeChat';
-import { Picker } from '../pickers/Picker';
 import { useChat } from '../screen/store';
 import { useBulkActions } from './useBulkActions';
 import { useBulkRemoval } from './useBulkRemoval';

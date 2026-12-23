@@ -80,7 +80,7 @@ const createWorktree = async <Config extends CliConfig>(
 
   await openWorkspace(
     result.targetPath,
-    profile ? definition.worktree.startCommand?.(profile) : undefined,
+    profile ? definition.worktree?.startCommand?.(profile) : undefined,
   );
 
   return succeed(`Worktree created: ${result.targetPath}, named ${result.host}`);
@@ -91,7 +91,7 @@ const removeWorktreeCommand = <Config extends CliConfig>(context: CommandContext
     meta: { description: 'Remove a worktree (opens the TUI without a name)' },
     args: { name: { type: 'positional', required: false, description: 'Worktree name' } },
     async run({ args }) {
-      if (!args.name) return context.openView({ name: 'worktree-remove' });
+      if (!args.name) return context.openView({ name: 'worktrees' });
 
       const { repo, worktreesRoot } = getWorktreePaths(context.config());
 
@@ -110,7 +110,7 @@ const removeWorktreeCommand = <Config extends CliConfig>(context: CommandContext
   });
 
 const worktreeCommands = <Config extends CliConfig>(context: CommandContext<Config>) => {
-  const { worktree } = context.definition;
+  const { worktree = {} } = context.definition;
 
   const autoStart: ArgsDef = worktree.autoStartProfile
     ? {
@@ -147,7 +147,7 @@ const worktreeCommands = <Config extends CliConfig>(context: CommandContext<Conf
         );
 
         if (positionals.length === 0) {
-          return context.openView({ name: 'worktree-create', autoStartProfile: profile });
+          return context.openView({ name: 'worktrees', create: { autoStartProfile: profile } });
         }
 
         return exitWith(await createWorktree(context, positionals, profile));
@@ -174,7 +174,7 @@ const killCommand = <Config extends CliConfig>(context: CommandContext<Config>) 
     },
     args: { port: { type: 'positional', required: false, description: 'A port, or all' } },
     async run({ args }) {
-      if (!args.port) return context.openView({ name: 'kill-processes' });
+      if (!args.port) return context.openView({ name: 'tools' });
 
       const port = Number(args.port);
 
@@ -295,13 +295,13 @@ const sharedCommands = <Config extends CliConfig>(
   skill: async () => (await import('../features/skills/cli')).skillCommand(options),
   proxy: async () => (await import('../managed/proxy/proxy-cli')).proxyCommand(context),
   usage: view(context, 'Show AI provider usage', { name: 'ai-usage' }),
-  upgrade: view(context, 'Upgrade a package', { name: 'package-upgrade' }),
+  upgrade: view(context, 'Upgrade a package', { name: 'tools', open: 'upgrade' }),
   gh: defineCommand({
     meta: { description: 'Open GitHub, or a pull request by number' },
     args: { pr: { type: 'positional', required: false, description: 'Pull request number' } },
     run: async ({ args }) => {
       if (!args.pr || !/^\d+$/.test(args.pr)) {
-        return context.openView({ name: 'section-menu', section: 'github' });
+        return context.openView({ name: 'github' });
       }
 
       const repo = await buildRepo(context.definition.githubRepo);

@@ -1,12 +1,10 @@
-import { isChatKind, needsOwner } from '@visor/shared/chats/ticket';
+import { isChatKind, isGeneralChat, needsOwner } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { conversationsOf } from '@visor/shared/home/dashboard';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { LinkedItem, LinkedItems, LinkMember } from '@visor/shared/link/link';
 import { itemPage } from '@visor/shared/navigation/web-shell';
 import type { LinkedActivity } from '@visor/shared/notifications/push';
-
-import { frameReadable } from '~/server/frame/readable';
 
 type Self = Pick<LinkMember, 'url' | 'name'>;
 
@@ -77,7 +75,7 @@ const linkedItem = (
     ...(snoozedUntil ? { snoozedUntil } : {}),
     ...(origin ? { origin } : {}),
     ...(repliedThere ? { repliedThere } : {}),
-    ...(frameReadable(item) ? { readable: true as const } : {}),
+    ...(isGeneralChat(item) ? { readable: true as const } : {}),
     ...(runs.length ? { runs } : {}),
     ...(activity ? { activity } : {}),
     updatedAt,

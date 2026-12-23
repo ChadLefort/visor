@@ -1,6 +1,6 @@
 ---
 title: VMs
-description: Run chats inside devvm Linux VMs, give worktrees and crons a VM, and set devvm up for Visor.
+description: Run chats and crons inside devvm Linux VMs, give worktrees a VM, and set devvm up for Visor.
 ---
 
 A chat can run in a Linux VM instead of on your computer. The agent, its commands and the files it edits are all inside the VM, which has its own copy of the project. You read and answer the chat in Visor like any other.
@@ -11,7 +11,9 @@ Three things can use a VM, and they use it differently:
 
 - **A chat** runs in the VM completely, the agent included. See [run a chat in a VM](#run-a-chat-in-a-vm).
 - **A ticket's or todo's worktree** has its commands, packages and dev servers in a VM. The agent stays on your computer and edits the worktree's files there. See [run a ticket's worktree in a VM](#run-a-tickets-worktree-in-a-vm).
-- **A cron** that reads untrusted text, such as mail, web pages or issue comments, runs its commands in a VM, and its file tools reach only that VM's folder. See [sandboxing](/docs/using/agent-tools/#sandbox) for exactly what it can and can't do.
+- **A cron**'s runs are chats in a VM, the agent included. That suits a cron that reads untrusted text, such as mail, web pages or issue comments. See [run a cron in a VM](#run-a-cron-in-a-vm).
+
+A chat without a project always runs on your computer. Such a chat is mostly for your todos, calendar and home, which an agent in a VM can't reach.
 
 ## Set up devvm
 
@@ -34,7 +36,7 @@ The first VM is slow, because devvm builds its base image first. That took about
 
 ### Log in for chats
 
-Chats in VMs use Claude Code's models. Other providers aren't available there yet.
+Chats in VMs use Claude Code's models, the same ones you can pick on your computer. Other providers aren't available there yet, so with **Runs in** set to a VM, the model picker lists only Claude Code's.
 
 1. Run `devvm setup` and pick Claude Code, so new VMs have it.
 2. Log in once, from a small VM in an empty folder. Every VM with Claude Code uses that login, so you can delete this one afterwards:
@@ -48,7 +50,7 @@ Chats in VMs use Claude Code's models. Other providers aren't available there ye
 
 Don't run `devvm` in a project's folder for this. That makes a VM that works on your own files, and Visor then uses it instead of giving the project a VM with its own copy.
 
-devvm keeps the login on your computer. The VM holds a placeholder, and devvm swaps in the real login as requests leave the VM. If a VM doesn't have the model you picked, the chat uses Claude Code's default model.
+devvm keeps the login on your computer. The VM holds a placeholder, and devvm swaps in the real login as requests leave the VM.
 
 ### Settings every new VM gets
 
@@ -63,7 +65,7 @@ devvm keeps the login on your computer. The VM holds a placeholder, and devvm sw
 2. Under **Runs in**, pick **New VM**, or a VM the project already has.
 3. Send your message.
 
-Visor says what it's doing while it makes the VM. The chat then sits under its project with a VM mark beside its name, and shows up in **Needs you** like the others.
+The chat is in the sidebar right away, under its project and with a VM mark beside its name. While Visor makes the VM, the chat says what it's doing. You can leave the page or close Visor, because the chat starts by itself once the VM is ready. If something goes wrong, the chat keeps your message and says why, with **Try again** and **Remove this chat**.
 
 With **Where** set to **In the directory**, the VM belongs to the project, and later chats in the project can share it. With **New worktree**, **New VM** makes one for that worktree alone. That way a project can have as many VMs as it has worktrees.
 
@@ -72,9 +74,16 @@ In a VM's chat you can:
 - Read its changes, stage and commit them, and see its history in the Git panel.
 - Open and edit its files on the **Code** page, with language servers running in the VM.
 - Use a terminal in the VM.
-- Open its dev servers at the same `.localhost` names and ports as on your computer.
+- Open the dev servers that Visor starts in it at their `.localhost` names.
+- Open a server the agent starts itself, at `localhost` and its port. Each VM has 40 ports for this, which the agent knows about.
 
 Files in a VM don't open in an editor or Finder on your computer, because they aren't there.
+
+The agent knows it's in a VM. It follows your [own instructions](/docs/settings/settings/#instructions-and-subagents) and the project's, and it can use your subagents and [skills](/docs/using/agent-tools/) as well as the project's. It also follows your workflows, the tools, skills and MCP servers you switched off, and your other settings for how agents work, and a change to those reaches a running VM at once.
+
+Your skills go to the VM each time Visor connects to it, without `.env` files, files Git ignores, or links that lead out of your skills directory. If the VM has a skill of the same name, it keeps its own. Skills over 32 MB in total don't all go, and Visor's log names the ones that stay behind.
+
+It reads and saves the same [memory](/docs/using/memory/#in-a-vm) as the project's chats on your computer. It can't use the tools that reach the rest of your Visor. Those are todos, the calendar, crons, scripts, chat search, your home, Google and your connected Chrome tab.
 
 ### Run a project in a VM
 
@@ -90,18 +99,22 @@ A VM you made by running `devvm` in the project's folder is different. It works 
 
 ### Get the work back
 
-Commits stay in the VM until you bring them back.
+Commits stay in the VM until you bring them back. Choose **Bring commits back** in the chat's Git panel. In the terminal chat, it's in the Git section under **More**. Changes that aren't committed in the VM stay there.
 
-- **A worktree with its own VM.** Remove its last chat. Visor brings the commits to that worktree's branch on your computer, then deletes the VM and the worktree. It refuses while the VM or the worktree on your computer has changes that aren't committed, and it keeps a worktree that another chat on your computer uses.
-- **A project's VM.** Run `devvm clone fetch` in the project's folder. It lists the branches it brought, such as `devvm/main`, and `git merge` with one of those names brings it into yours. If another VM took the name `devvm` first, the names start with `devvm-` and the folder instead. In the Mac app, **Fetch from VM** in the Git drawer brings the branches too, while the VM is running.
+- **A worktree with its own VM.** The commits go onto that worktree's branch on your computer. Visor refuses if files there aren't committed. If the branch has commits the VM doesn't, Visor leaves it alone and names the branch that holds the VM's commits, so you can merge them yourself.
+- **A project's VM.** Visor lists the branches that have new commits, such as `devvm/main`, and doesn't touch your own. `git merge` with one of those names brings it into yours. If another VM took the name `devvm` first, the names start with `devvm-` and the folder instead.
+
+Removing the last chat of a worktree with its own VM also brings its commits back, then deletes the VM and the worktree. It refuses while the VM or the worktree on your computer has changes that aren't committed, and it keeps a worktree that another chat on your computer uses.
 
 Pushing from inside a VM needs a login you give devvm. See [what a VM doesn't protect](#what-a-vm-doesnt-protect).
 
 ### Stopping and deleting
 
-A VM keeps running until you stop it with `devvm stop` in its folder, or from the Mac app's Servers page. Its chats then say the VM is stopped. Choose **Start the VM** there, or send a message if the chat is still open. Archiving or snoozing one of its chats starts the VM too.
+A VM keeps running until you stop it with `devvm stop` in its folder, or from the Mac app's Servers page. Its chats then say the VM is stopped. Choose **Start the VM** there, or send a message if the chat is still open. If you start the VM yourself with `devvm`, its chats come back by themselves. Archiving or snoozing one of its chats starts the VM too.
 
-A project's VM stays when you remove its chats. `devvm ls` and the Mac app's Servers page list every VM, including ones Visor didn't make. `devvm rm` in a VM's folder deletes it, after asking about work you haven't brought back. The VM's chats keep their messages inside it, so they go too. [Chat cleanup](/docs/settings/settings/#chat-cleanup) leaves VM chats alone.
+A project's VM stays when you remove its chats. To delete it, open **Edit project** from the project's menu and choose **Delete VM** under **Runs in**. The VM's chats keep their messages inside it, so they go too, and the project runs on your computer again. If other projects use the VM, Visor names them first. Visor refuses while a VM with its own copy has uncommitted changes, or commits you haven't brought back. **Bring commits back** is there too. Branches you brought back but haven't merged stay in your checkout, with `saved/` in front, such as `saved/devvm/main`.
+
+`devvm ls` and the Mac app's Servers page list every VM, including ones Visor didn't make, and `devvm rm` in a VM's folder deletes it from a terminal. [Chat cleanup](/docs/settings/settings/#chat-cleanup) leaves VM chats alone.
 
 ### Visor's copy in the VM
 
@@ -110,23 +123,30 @@ Each VM runs its own Visor, which yours talks to over SSH. The app downloads it 
 ## Run a cron in a VM
 
 1. Open the cron in **Bot**, **Crons**.
-2. Under **Run in a VM**, pick a VM, or type a name and choose **Make VM**. Visor makes these in its profile's `vms` folder, which the VM shares with your computer. A VM with its own copy of the code isn't listed, because a cron's file tools work on your computer's files.
+2. Turn on **Run in a VM**. A new cron in a project whose chats run in a VM starts with it on.
 3. Save.
 
-The Mac app also makes these VMs, with **New VM** on the Servers page, where you pick the network tier too, or in a worktree's VM picker.
+Each run is a chat in the VM, like one you start there yourself:
 
-Several crons can share a VM. The VM keeps running after a run ends, since devvm doesn't stop idle VMs. [Stop it](#stopping-and-deleting) when you don't need it.
+- **A cron with a project** runs in the VM that the project's chats use, or in one whose folder already holds the project. If there's neither, Visor makes a VM with its own copy of the code for the first run.
+- **Crons without a project** share one VM. Its folder is `vms/crons` in Visor's profile directory, and no other files on your computer are in the VM. Their chats get the persona and the [memory](/docs/using/memory/#in-a-vm) that chats without a project have.
 
-Each run's chat starts in the VM's folder, unless the cron's project is inside it, in which case the chat starts in the project. A cron that was sandboxed before VMs existed refuses commands until you pick a VM for it. Saving other changes to it leaves it sandboxed.
+The schedule and the cron's script stay on your computer. The script runs there with its own logins, and only its output goes to the chat, so use one to collect what the VM can't reach.
+
+A run starts a stopped VM, and the VM keeps running afterwards, since devvm doesn't stop idle VMs. If Visor can't make or start the VM, the run is marked **Failed** in the cron's history with the reason, and its chat stays listed with **Try again**. A run also fails when the VM has no Claude Code login. See [log in for chats](#log-in-for-chats).
+
+VMs run only Claude Code's models, so a cron in a VM can't be saved with another one. A cron without a model of its own uses your default model if it's one of Claude Code's, and Claude Code's own default if not.
+
+Crons that had a VM or the sandbox before this version now have **Run in a VM** on. If one had a model that VMs can't run, it now uses your default.
 
 ## Run a ticket's worktree in a VM
 
 A ticket starts on **Project default**. If its project runs in a VM, the ticket's worktree gets a VM of its own when Visor prepares it. If that VM's folder already holds the worktree, the ticket shares it instead. To give one ticket a VM, pick **VM** beside its **Start** button. Until the worktree exists, the ticket's commands run on your computer.
 
-For a chat that's already on your computer, pick **VM** in its details before its worktree exists. There you can also choose which VM:
+For a chat that's already on your computer, choose the VM under **Runs in** in its details, before its worktree exists:
 
 - **Its own VM.** Visor makes a VM just for this worktree and deletes it when you remove the worktree. Each one costs a VM's memory while it runs.
-- **An existing VM whose folder holds the worktree.** Removing the worktree leaves the VM for the others. See [one VM for several projects](#one-vm-for-several-projects).
+- **A VM whose folder holds the worktree.** Removing the worktree leaves the VM for the others. See [one VM for several projects](#one-vm-for-several-projects).
 
 Preparing the worktree then:
 
@@ -136,9 +156,9 @@ Preparing the worktree then:
 
 The VM shares the worktree's folder with your computer, at the same path. Dev servers run in the VM, and devvm forwards each one's port to the same port on your computer, so `.localhost` names and `localhost:PORT` work as they do for other worktrees.
 
-The agent's shell commands run in the VM. Git, `gh`, `jira` and `visor managed` run on your computer, which has your sign-ins. As with [dev containers](/docs/using/dev-containers/#how-commands-run), the agent keeps the two apart in separate shell calls.
+The agent's shell commands run in the VM. Git, `gh`, `jira` and `visor managed` run on your computer, which has your sign-ins. The agent keeps the two apart in separate shell calls, and Visor refuses a call that mixes them, such as `git status && bun test`.
 
-The runtime locks once the worktree exists. **Open on phone** isn't available for VM worktrees yet.
+You can't change where it runs once the worktree exists. If preparing it fails, you can pick again and retry. **Open on phone** isn't available for VM worktrees yet.
 
 ### One VM for several projects
 
@@ -152,7 +172,7 @@ A VM whose folder holds several repositories can serve all of them and every wor
    ```
 
 2. Add the toolchains your repositories need, such as `devvm tools add node`.
-3. In Visor, pick the `development` VM under **Runs in** in each project's **Edit project**, and under **Run in a VM** for crons.
+3. In Visor, pick the `development` VM under **Runs in** in each project's **Edit project**. Crons in those projects can run in it too.
 
 This VM works on your own files, not a copy. Chats and commands in it change your checkouts directly, and packages it installs there are built for Linux, so they stop working on a Mac. Use worktrees to keep the two apart, and keep Visor's worktree folder inside the VM's folder too. See [projects and worktrees](/docs/using/projects-and-worktrees/).
 
@@ -192,7 +212,11 @@ devvm remembers the choice when the VM restarts. With the locks off, an agent in
 
 ## What a VM doesn't protect
 
+- A chat in a VM can change the memory it was given, and later chats on your computer read what it saved. If a cron reads untrusted text, look at its entries in **Settings, Memory** now and then, or switch those memories off.
 - A VM that shares a folder can read and write all of it. One for `~/development` can change every repository there, Git hooks included. A chat's VM with its own copy can't.
 - A VM reaches whatever its network tier allows, so an agent in it can send what it reads to those hosts.
 - A VM has only the logins you give devvm, such as a coding agent's login or a [secret](https://devvm.dev/docs/cli/devvm_secret/) like a GitHub token. Without a secret, `git push`, `gh`, `npm publish` and `ssh` from inside fail as if you never signed in.
-- Installing packages is the one time Visor passes a login in. When the project's `.npmrc` or `.yarnrc.yml` names a private registry, the VM gets your login for that registry while Visor installs, and Visor deletes it afterwards. For GitHub Packages that's `gh`'s token. The project's install scripts can read it then, as they can when you install on your computer.
+- Visor gives a VM your login for a private registry when the project's `.npmrc` or `.yarnrc.yml` names one, so both Visor and the agent can install packages. For GitHub Packages that's `gh`'s token. Visor saves the login as a devvm secret, which devvm keeps on your computer (in the Keychain on a Mac). The VM only gets a placeholder, and devvm swaps in the login as requests leave for that registry.
+  - For as long as the VM exists, anything in it can read from the registry as you, install scripts included. It can't read the login or publish with it. Visor deletes the secret with the last VM that uses it.
+  - A login you change on your computer reaches your VMs the next time Visor connects to a chat's VM or prepares a worktree in one.
+  - A registry on a port other than 443 gets no login, because devvm can't send one there.

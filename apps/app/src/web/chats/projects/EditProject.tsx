@@ -37,7 +37,7 @@ import { conversations } from '~/web/data/conversations';
 import { refreshDashboard } from '~/web/data/update-dashboard';
 import { BudgetSlider } from '~/web/settings/BudgetSlider';
 import { useSettings } from '~/web/settings/useSettings';
-import { ProjectVmField } from '~/web/vms/ProjectVmField';
+import { ProjectVm } from '~/web/vms/ProjectVm';
 
 import { ProjectAppearance } from './ProjectAppearance';
 import '../assets/project.css';
@@ -271,8 +271,8 @@ export const EditProject: FC<EditProjectProps> = ({ project }) => {
         </form.Field>
         <form.Field name="vm">
           {(field) => (
-            <ProjectVmField
-              path={project.path}
+            <ProjectVm
+              project={project}
               value={field.state.value}
               onChange={field.handleChange}
               disabled={pending}

@@ -1,10 +1,12 @@
-import type { Place } from '../chats/chat-place';
+import * as z from 'zod/mini';
+
 import { runtimeLabel } from '../chats/ticket';
-import type { Ticket } from '../chats/ticket';
+import type { Ticket, WorkspaceRuntime } from '../chats/ticket';
+import { START_RUNTIME_WORDS } from '../chats/workspace-runtimes';
+import type { RuntimeWords } from '../chats/workspace-runtimes';
 import { repositoryName } from '../projects/project-groups';
-import type { Project } from '../projects/projects';
 import { vmHolds } from './vm-holds';
-import { NEW_VM, vmSetupKey } from './vm-protocol';
+import { NEW_VM } from './vm-protocol';
 import type { Vm } from './vm-protocol';
 
 type Listed = Pick<Vm, 'folder' | 'clone'>;
@@ -21,9 +23,9 @@ export const ticketRunsInLabel = ({
 }: Pick<Ticket, 'vm' | 'workspaceRuntime'>) =>
   vm ? runsInLabel(vm) : runtimeLabel(workspaceRuntime);
 
-export const OWN_VM = { label: 'Its own VM', description: 'Made along with its worktree' };
+const OWN_VM = { label: 'Its own VM', description: 'Made along with its worktree' };
 
-export const vmsHolding = <T extends Listed>(vms: readonly T[], folder: string | undefined) =>
+const vmsHolding = <T extends Listed>(vms: readonly T[], folder: string | undefined) =>
   vms.filter((vm) => folder !== undefined && !vm.clone && vmHolds(vm.folder, folder));
 
 const madeChoice = ({ folder, clone }: Listed): VmChoice => ({
@@ -71,52 +73,45 @@ export const withVmInUse = (choices: readonly VmChoice[], vm: string | null): Vm
   return [...choices, inUse];
 };
 
-const stillOffered = (picked: string, choices: readonly VmChoice[]) =>
-  (choices.find(({ folder }) => folder === picked) ?? choices.at(-1))?.folder ?? null;
+export type TicketRunsIn = RuntimeWords & { id: string; runtime: WorkspaceRuntime; vm?: string };
 
-const worktreeVm = (
-  worktree: string,
-  projectVm: string | null | undefined,
-  offers: ((folder: string) => boolean) | undefined,
-) => {
-  if (offers?.(worktree)) return worktree;
+export const ticketRunsInChoices = (
+  { repository, vm }: Pick<Ticket, 'repository' | 'vm'>,
+  vms: readonly Listed[] = [],
+): TicketRunsIn[] => [
+  { id: 'host', runtime: 'host', ...START_RUNTIME_WORDS.host },
+  { id: 'vm', runtime: 'vm', ...OWN_VM },
+  ...withVmInUse(vmsHolding(vms, repository).map(madeChoice), vm ?? null).map(
+    ({ folder, label, description }) => ({
+      id: folder,
+      runtime: 'vm' as const,
+      vm: folder,
+      label,
+      description,
+    }),
+  ),
+];
 
-  return projectVm && (offers ? offers(projectVm) : vmHolds(projectVm, worktree))
-    ? projectVm
-    : null;
-};
+export const ticketRunsInId = ({ vm, workspaceRuntime }: Pick<Ticket, 'vm' | 'workspaceRuntime'>) =>
+  vm ?? workspaceRuntime ?? 'host';
 
-const projectVm = ({ path, vm }: Pick<Project, 'path' | 'vm'>, choices: readonly VmChoice[]) =>
-  choices.find((choice) => choice.folder === vm || (vm === path && !choice.made))?.folder ?? null;
+export const RunsInSchema = z.object({
+  vm: z.nullable(z.string()),
+  choices: z.array(
+    z.object({
+      vm: z.nullable(z.string()),
+      label: z.string(),
+      description: z.optional(z.string()),
+    }),
+  ),
+});
 
-type Picking = {
-  project?: Pick<Project, 'path' | 'vm'> | undefined;
-  place: Place;
-  projects?: readonly Pick<Project, 'path' | 'vm'>[] | undefined;
-  vms: readonly Listed[] | undefined;
-  picked: string | null | undefined;
-};
+export type RunsIn = z.infer<typeof RunsInSchema>;
 
-export const newChatRunsIn = ({ project, place, projects = [], vms, picked }: Picking) => {
-  const home = place.kind === 'chosen' ? projects.find(({ path }) => path === place.path) : project;
-  const saved = home?.vm ?? null;
-  const chosenPath = place.kind === 'chosen' && !home ? place.path : undefined;
-  const apart = place.kind === 'existing' ? place.worktree.path : chosenPath;
-  const directory = apart ?? home?.path;
-  const choices = vmChoices(vms, directory, place.kind === 'worktree');
+export const pickedRunsIn = ({ vm, choices }: RunsIn, picked: string | null | undefined) => {
+  if (picked === undefined || !choices.length) return vm;
 
-  const offers = (folder: string) =>
-    choices.some((choice) => choice.made && choice.folder === folder);
-
-  const homeVm = home && vms ? projectVm(home, choices) : saved;
-  const usual = apart ? worktreeVm(apart, saved, vms && offers) : homeVm;
-  const chosen = picked && (vms || !directory) ? stillOffered(picked, choices) : picked;
-  const vm = chosen === undefined ? usual : chosen;
-
-  return {
-    choices: withVmInUse(choices, vm),
-    vm,
-    request: chosen === undefined && (apart || (vms && usual !== saved)) ? usual : chosen,
-    setupKey: vm ? vmSetupKey(vm, home?.path) : undefined,
-  };
+  return picked === null || choices.some((choice) => choice.vm === picked)
+    ? picked
+    : (choices.at(-1)?.vm ?? null);
 };

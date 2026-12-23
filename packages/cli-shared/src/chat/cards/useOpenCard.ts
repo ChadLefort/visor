@@ -1,13 +1,13 @@
 import { useApp } from '@visor/cli-shared/app/context';
 import { useToast } from '@visor/cli-shared/components/Toast';
+import { useRun } from '@visor/cli-shared/hooks/useRun';
+import { useBrowse } from '@visor/cli-shared/navigation/useBrowse';
+import { useOpenLink } from '@visor/cli-shared/navigation/useOpenLink';
 import { artifactPath } from '@visor/shared/chats/artifacts';
 import { keyPage } from '@visor/shared/navigation/web-shell';
 import { useRef } from 'react';
 
 import { conversationActions } from '../backend/actions';
-import { useBrowse } from '../backend/useBrowse';
-import { useOpenLink } from '../backend/useOpenLink';
-import { useRun } from '../backend/useRun';
 import { useFindLinked } from '../runs/useInstances';
 import { useOpenThere } from '../runs/useOpenThere';
 import { useChatStore } from '../screen/store';

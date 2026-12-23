@@ -2,6 +2,7 @@ import { API_PATHS } from '@visor/shared/api/api-paths';
 import { LOCAL_LAUNCH_PATH } from '@visor/shared/auth/backend-sign-in';
 import { NEEDS_EVENT } from '@visor/shared/needs-you/needs-you-rows';
 import { PUSH_NOTICES_PATH } from '@visor/shared/notifications/push';
+import type { ErrorCode } from '@visor/shared/responses';
 import { SSE_EVENTS, VIEW_STREAMS } from '@visor/shared/streams/transport';
 
 import { createChatBackend } from './client';
@@ -54,7 +55,7 @@ const bodyOf = async (request: Request) => {
 
 export const fixtureBackend = (chosen: Record<string, unknown> = {}) => {
   const answers: Record<string, unknown> = { '/api/code/highlight': PLAIN_CODE, ...chosen };
-  const refusals = new Map<string, string>();
+  const refusals = new Map<string, { error: string; code?: ErrorCode }>();
   const claims = new Set<string>();
   const sent: Sent[] = [];
   const opened: string[] = [];
@@ -115,7 +116,7 @@ export const fixtureBackend = (chosen: Record<string, unknown> = {}) => {
 
       const refusal = refusals.get(pathname);
 
-      if (refusal) return Response.json({ error: refusal }, { status: 409 });
+      if (refusal) return Response.json(refusal, { status: 409 });
 
       if (pathname.endsWith('/events') || pathname === PUSH_NOTICES_PATH) {
         return eventStream((stream) => connected(pathname, stream));
@@ -165,7 +166,7 @@ export const fixtureBackend = (chosen: Record<string, unknown> = {}) => {
     },
     send: (path: string, event: string, data: unknown) =>
       streams.get(path)?.stream.send(event, data),
-    refuse: (path: string, error: string) => refusals.set(path, error),
+    refuse: (path: string, error: string, code?: ErrorCode) => refusals.set(path, { error, code }),
     allow: (path: string) => refusals.delete(path),
     patch: (path: string, change: object) => {
       const open = streams.get(path);

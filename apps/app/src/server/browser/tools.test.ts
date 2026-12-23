@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, spyOn, vi } from 'bun:test';
-import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { runInNewContext } from 'node:vm';
@@ -1394,23 +1394,21 @@ const screenshotTests = () => {
     );
   });
 
-  it('saves the full-size PNG where asked, and a sandboxed chat only in its VM folder', async () => {
+  it('saves the full-size PNG where asked, and nowhere for a sandboxed chat', async () => {
     const { config } = fakeChrome();
     const home = await mkdtemp(join(tmpdir(), 'visor-browser-shots-'));
-    const vm = join(home, 'vm');
 
     cleanup.push(() => rm(home, { recursive: true, force: true }));
-    await mkdir(vm, { recursive: true });
 
     const tools = browserTools(config);
 
-    const apiFor = (item: { sandboxed?: true; vm?: string }) =>
+    const apiFor = (item: { sandboxed?: true }) =>
       ({
         env: new NodeExecutionEnv({ cwd: home }),
         snapshot: async () => ({ item }),
       }) as unknown as ToolExecutionApi;
 
-    const save = (path: string, item: { sandboxed?: true; vm?: string } = {}) =>
+    const save = (path: string, item: { sandboxed?: true } = {}) =>
       invoke(
         tools,
         'screen',
@@ -1424,11 +1422,9 @@ const screenshotTests = () => {
       { type: 'image', mimeType: 'image/png', data: PNG },
     ]);
     expect((await readFile(join(home, 'shots', 'home.png'))).toString('base64')).toBe(PNG);
-    await expect(save('shots/sandboxed.png', { sandboxed: true, vm })).rejects.toThrow(
-      `This chat works only in its VM folder, ${vm}.`,
+    await expect(save('shots/sandboxed.png', { sandboxed: true })).rejects.toThrow(
+      "This chat runs sandboxed, so it can't use files.",
     );
-    await save(join(vm, 'shot.png'), { sandboxed: true, vm });
-    expect(await Bun.file(join(vm, 'shot.png')).exists()).toBe(true);
   });
 
   it('shows a page even while a field shows a privately filled value', async () => {

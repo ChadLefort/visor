@@ -15,6 +15,7 @@ import { createPromiseCache } from '~/server/cache/promises';
 import type { Application } from '~/server/runtime/application.ts';
 import { conversationCommits } from '~/server/runtime/commits';
 import { liveText } from '~/server/runtime/snapshot/snapshot';
+import { GUEST_MEMORY_EVENT } from '~/server/vm-visors/guest-route';
 
 import { followReplyPace } from './reply-pace';
 
@@ -219,12 +220,17 @@ export const createEvents = (context: EventsContext) => {
         const linked = app.link.watchLinked(() => notify(LINKED_NOW_EVENT, {}));
         const settings = app.settings.watch(() => notify(SSE_EVENTS.settingsChanged, {}));
 
+        const memory = app.chats.forHost?.memory.watch((waiting) =>
+          notify(GUEST_MEMORY_EVENT, { waiting }),
+        );
+
         return () => {
           pairings();
           harnesses();
           instances();
           linked();
           settings();
+          memory?.();
         };
       },
       onClose: () => {

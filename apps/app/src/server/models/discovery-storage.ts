@@ -150,7 +150,11 @@ const CachedModelSchema = z.union([
   }),
 ]);
 
-const CatalogEntrySchema = z.object({
+export const MODELS_STORE = 'models-store.json';
+
+export const MODELS_STORE_BYTES = 8_388_608;
+
+export const CatalogEntrySchema = z.object({
   models: z.array(CachedModelSchema).check(z.maxLength(16_384)),
   lastModified: z.optional(z.number()),
   checkedAt: z.optional(z.number()),
@@ -184,7 +188,7 @@ const withKnownSizes = async (provider: string, models: CachedModels): Promise<C
 export const createDiscoveryModelsStore = (agentDir = piAgentDir()): ModelsStore => {
   const data = parseOrThrow(
     JsonObjectSchema.check(atMost(256)),
-    readPiJson(join(agentDir, 'models-store.json'), 8_388_608) ?? {},
+    readPiJson(join(agentDir, MODELS_STORE), MODELS_STORE_BYTES) ?? {},
     catalogUnavailable,
   );
 

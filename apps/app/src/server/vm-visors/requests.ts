@@ -1,4 +1,4 @@
-import { API_PATHS } from '@visor/shared/api/api-paths';
+import { API_PATHS, apiPath } from '@visor/shared/api/api-paths';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { CompletionViewSchema } from '@visor/shared/home/completion-views';
 import { RequestError } from '@visor/shared/responses';
@@ -6,11 +6,16 @@ import { pathInVm } from '@visor/shared/vms/in-vm';
 import * as z from 'zod/mini';
 
 import type { VmChatList } from './chat-list';
-import type { SentFiles } from './files';
-import { passToVm, TICKETS } from './forward';
+import type { VmFiles } from './files';
+import { passToVm, ticketIn } from './forward';
 import type { Guests } from './guests';
 import type { createVmChatRemoval } from './removal';
 import type { ReadUsage } from './shown-here';
+import type { VmChatStarts } from './start';
+
+const NOT_STARTED = 'This chat starts once its VM is ready.';
+
+const NOT_IN_VM = 'That chat isn’t in a VM.';
 
 const WAKING = new Set<string>([API_PATHS.archive, API_PATHS.snooze]);
 
@@ -18,11 +23,12 @@ type Options = {
   list: VmChatList;
   guests: Guests;
   usage: ReadUsage;
-  uploads: SentFiles;
+  files: VmFiles;
+  starts: Pick<VmChatStarts, 'get' | 'again'>;
   remove: ReturnType<typeof createVmChatRemoval>;
 };
 
-export const createVmRequests = ({ list, guests, usage, uploads, remove }: Options) => {
+export const createVmRequests = ({ list, guests, usage, files, starts, remove }: Options) => {
   const seenHere = async (vm: string, chat: Ticket, body: unknown) => {
     const { completion } = z.parse(CompletionViewSchema, body);
     const viewed = chat.completion?.id === completion;
@@ -34,27 +40,38 @@ export const createVmRequests = ({ list, guests, usage, uploads, remove }: Optio
   };
 
   return {
+    startAgain: async (key: string) => {
+      const vm = (await list.get(key))?.vm;
+
+      if (vm) await guests.to(vm, { wakes: true });
+      else if (await starts.get(key)) await starts.again(key);
+      else throw new RequestError('not-found', NOT_IN_VM);
+    },
     forward: async (request: Request, key: string) => {
-      const chat = await list.get(key);
-      const vm = chat?.vm;
-
-      if (!vm) throw new RequestError('not-found', 'That chat isn’t in a VM.');
-
       const { pathname } = new URL(request.url);
       const posts = request.method === 'POST';
+      const chat = await list.get(key);
+      const start = chat ? undefined : await starts.get(key);
+      const vm = chat?.vm ?? start?.vm;
 
-      if (posts && pathname.startsWith(TICKETS) && pathname.endsWith('/remove')) {
-        return remove(request, key, vm);
+      if (posts && pathname === apiPath('removeChat', { key })) return remove(request, key, vm);
+
+      if (start) {
+        if (pathname === apiPath('removeChat', { key })) return Response.json({ runs: [] });
+
+        throw new RequestError('unavailable', start.error ?? NOT_STARTED);
       }
 
-      const wakes = posts && (pathname.startsWith(TICKETS) || WAKING.has(pathname));
+      if (!chat || !vm) throw new RequestError('not-found', NOT_IN_VM);
+
+      const wakes = posts && (ticketIn(pathname) !== undefined || WAKING.has(pathname));
 
       try {
         const guest = await guests.to(vm, { wakes });
 
-        return await passToVm(guest, request, { usage, side: list.side(vm), uploads });
+        return await passToVm(guest, request, { usage, side: list.side(vm), files });
       } catch (error) {
-        if (pathname !== API_PATHS.seen || guests.doing.get(vm) !== 'stopped') throw error;
+        if (pathname !== API_PATHS.seen || guests.stateOf(vm) !== 'stopped') throw error;
 
         return seenHere(vm, chat, await request.json());
       }
@@ -64,7 +81,7 @@ export const createVmRequests = ({ list, guests, usage, uploads, remove }: Optio
 
       if (!vm) throw new RequestError('not-found', 'No chat uses that VM any more.');
 
-      return passToVm(await guests.to(vm), request, { usage, side: list.side(vm), uploads });
+      return passToVm(await guests.to(vm), request, { usage, side: list.side(vm), files });
     },
   };
 };

@@ -21,20 +21,37 @@ import { readOwnedItem, readOwner } from '~/server/workflow/documents';
 
 import { MemoryDoc, memoryOn, possiblyOutdated } from './documents';
 import type { MemoryState } from './documents';
+import type { EntryChange } from './entry-change';
 import type { MemoryStore } from './files';
 
-type MemoryExtensionOptions = {
-  files: MemoryStore;
-  search: ChatSearch;
+export type AgentMemoryStore = Pick<
+  MemoryStore,
+  'read' | 'change' | 'name' | 'limit' | 'checkEntry'
+>;
+
+type ProjectReader = (
+  read: DocumentReader,
+  root: ConversationId,
+  places: (string | undefined)[],
+  context: Context,
+) => Promise<string | undefined>;
+
+export type MemoryExtensionOptions = {
+  files: AgentMemoryStore;
+  search?: ChatSearch;
   root: () => ConversationId;
+  projectOf?: ProjectReader;
 };
+
+const projectHere: ProjectReader = async (read, root, places, context) =>
+  projectHolding((await read.snapshot(ProjectsDoc, root, context))?.projects ?? {}, places);
 
 type Place = { personal: true } | { personal: false; project?: string };
 
 const placeOf = async (
+  { root, projectOf = projectHere }: MemoryExtensionOptions,
   read: DocumentReader,
   id: ConversationId,
-  root: ConversationId,
   context: Context,
 ): Promise<Place | undefined> => {
   const { item } = await readOwnedItem(read, id, context);
@@ -43,9 +60,9 @@ const placeOf = async (
 
   if (isGeneralChat(item)) return { personal: true };
 
-  const projects = (await read.snapshot(ProjectsDoc, root, context))?.projects ?? {};
+  const project = await projectOf(read, root(), [item.sourceRepo, item.workspace], context);
 
-  return { personal: false, project: projectHolding(projects, [item.sourceRepo, item.workspace]) };
+  return { personal: false, project };
 };
 
 const FILES = ['user', 'memory', 'project', 'projects'] as const;
@@ -91,7 +108,7 @@ const matching = (entries: string[], match: string | undefined) => {
 };
 
 // Repeating a change is harmless, since a tool call can run again after a restart.
-const applyChange = (entries: string[], { action, entry, match }: Change) => {
+const entryChange = (entries: string[], { action, entry, match }: Change): EntryChange => {
   if (action !== 'remove' && !entry?.trim()) throw new Error('Give the entry to save.');
 
   const target = matching(entries, match);
@@ -99,23 +116,25 @@ const applyChange = (entries: string[], { action, entry, match }: Change) => {
 
   switch (action) {
     case 'add':
-      return entries.includes(text) ? entries : [...entries, text];
+      return { text };
     case 'replace':
       if (!target && !entries.includes(text)) {
         throw new Error('No entry has that text. Add it instead, or quote the entry to replace.');
       }
 
-      return entries.map((value) => (value === target ? text : value));
+      return { entry: target, text };
     case 'remove':
-      return entries.filter((value) => value !== target);
+      return { entry: target };
   }
 };
 
-const usage = async (files: MemoryStore, id: string, text: string) =>
+const usage = async (files: AgentMemoryStore, id: string, text: string) =>
   `${text.length} of ${await files.limit(id)} characters`;
 
-const createMemoryTool = ({ files, root }: MemoryExtensionOptions) =>
-  defineTool({
+const createMemoryTool = (options: MemoryExtensionOptions) => {
+  const { files, root } = options;
+
+  return defineTool({
     ...toolRegistration('memory'),
     description:
       "Keep short facts that carry into later conversations. In a chat without a project, `user` is what you learn about the owner: preferences, routines, people, places, and `memory` is your own notes: setups, decisions, lessons. In a project, `project` is what holds for this repository: how it builds and tests, its conventions, what the owner corrected, and `projects` is what holds in every repository. Save what will matter again, not details of one task or what the repository's own files already say. Replace an entry that changed and remove stale ones; each has a size limit, so merge related entries when it fills up.",
@@ -139,7 +158,7 @@ const createMemoryTool = ({ files, root }: MemoryExtensionOptions) =>
     }),
     replay: 'safe',
     execute: async (args, api, context) => {
-      const place = await placeOf(api, api.conversationId, root(), context);
+      const place = await placeOf(options, api, api.conversationId, context);
 
       if (!place) throw new Error('This conversation has no memory.');
 
@@ -157,13 +176,12 @@ const createMemoryTool = ({ files, root }: MemoryExtensionOptions) =>
 
       if (args.entry !== undefined) await files.checkEntry(args.entry);
 
-      const next = await files.update(id, (text) =>
-        joinEntries(applyChange(entriesOf(text), args)),
-      );
+      const next = await files.change(id, (entries) => entryChange(entries, args));
 
       return textOutput(`Saved. ${files.name(id)} is ${await usage(files, id, next)}.`);
     },
   });
+};
 
 const createSearchTool = (search: ChatSearch) =>
   defineTool({
@@ -202,7 +220,7 @@ const createSearchTool = (search: ChatSearch) =>
 
 const OUTDATED = '(A review flagged this as possibly outdated. Check before relying on it.)';
 
-type Block = { files: MemoryStore; state: MemoryState | undefined; id: string; title: string };
+type Block = { files: AgentMemoryStore; state: MemoryState | undefined; id: string; title: string };
 
 const memoryBlock = async ({ files, state, id, title }: Block) => {
   const entries = entriesOf(await files.read(id));
@@ -229,27 +247,30 @@ const memorySection = async (
   return [intro, ...blocks].join('\n\n');
 };
 
-const PERSONAL =
-  "What you know from earlier chats, kept with the `memory` tool. `search_chats`, loaded with tool_search, finds recent chats that aren't here, but chat cleanup removes old ones, so save anything worth keeping with `memory`.";
+const PERSONAL = 'What you know from earlier chats, kept with the `memory` tool.';
+
+const SEARCHED =
+  "`search_chats`, loaded with tool_search, finds recent chats that aren't here, but chat cleanup removes old ones, so save anything worth keeping with `memory`.";
 
 const PROJECT =
   "What you know from earlier work in the owner's projects, kept with the `memory` tool. Save what will matter in later conversations, not details of this task or what the repository's own files already say.";
 
 export const createMemoryExtension = (options: MemoryExtensionOptions) => {
-  const { files, root } = options;
+  const { files, root, search } = options;
+  const personal = search ? `${PERSONAL} ${SEARCHED}` : PERSONAL;
 
   return defineExtension({
     name: 'durable.memory',
     sections: [
       personalSection('persona', async () => (await files.read('soul')) || undefined),
       personalSection('memory', async (input, context) =>
-        memorySection(options, await input.read.snapshot(MemoryDoc, root(), context), PERSONAL, [
+        memorySection(options, await input.read.snapshot(MemoryDoc, root(), context), personal, [
           { id: 'user', title: 'About the owner, USER.md' },
           { id: 'memory', title: 'Your notes, MEMORY.md' },
         ]),
       ),
       section('project_memory', async (input, context) => {
-        const place = await placeOf(input.read, input.conversationId, root(), context);
+        const place = await placeOf(options, input.read, input.conversationId, context);
 
         if (!place || place.personal) return undefined;
 
@@ -264,6 +285,6 @@ export const createMemoryExtension = (options: MemoryExtensionOptions) => {
         );
       }),
     ],
-    tools: [createMemoryTool(options), createSearchTool(options.search)],
+    tools: [createMemoryTool(options), ...(search ? [createSearchTool(search)] : [])],
   });
 };

@@ -1,6 +1,7 @@
+import { Picker } from '@visor/cli-shared/popup/Picker';
+import type { PickerItem } from '@visor/cli-shared/popup/Picker';
+
 import { useProjects } from '../backend/live';
-import { Picker } from './Picker';
-import type { PickerItem } from './Picker';
 
 type ProjectPickerProps = {
   about: string;

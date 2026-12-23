@@ -651,14 +651,14 @@ const assignedRefreshAndStartTests = () => {
     const first = await request(path, {
       method: 'POST',
       headers,
-      body: JSON.stringify({ workspaceRuntime: 'container' }),
+      body: JSON.stringify({ workspaceRuntime: 'vm' }),
     });
 
     expect(first.status).toBe(201);
 
     const ticket = await first.json();
 
-    expect(ticket).toMatchObject({ ...source, workspaceRuntime: 'container' });
+    expect(ticket).toMatchObject({ ...source, workspaceRuntime: 'vm' });
     expect(
       await app.harness.snapshot(
         JiraSourceLinkDoc,
@@ -672,7 +672,7 @@ const assignedRefreshAndStartTests = () => {
     expect(repeated.status).toBe(201);
     expect(await repeated.json()).toMatchObject({
       conversationId: ticket.conversationId,
-      workspaceRuntime: 'container',
+      workspaceRuntime: 'vm',
     });
     expect((await app.dashboard()).tickets).toHaveLength(1);
   });

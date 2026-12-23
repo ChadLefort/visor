@@ -1,5 +1,7 @@
 import { TextAttributes } from '@opentui/core';
+import { Prose } from '@visor/cli-shared/code/Prose';
 import { press } from '@visor/cli-shared/components/press';
+import type { Move } from '@visor/cli-shared/navigation/moves';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
@@ -8,8 +10,6 @@ import type { TicketStage } from '@visor/shared/chats/ticket';
 import type { Message } from '@visor/shared/chats/transcript';
 import { stageContext } from '@visor/shared/transcript/conversation-messages';
 
-import { Prose } from '../code/Prose';
-import type { Move } from '../keys/moves';
 import { FoldRow } from './FoldRow';
 import type { FoldProps } from './FoldRow';
 import { UserMessage } from './UserMessage';

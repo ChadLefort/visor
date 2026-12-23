@@ -57,7 +57,7 @@ Markdown editors open saved files in Preview and empty or edited files in Write 
 
 **All projects** edits `AGENTS.md` in your profile directory (`~/.config/visor` by default). Visor loads it into the system prompt on every turn for all conversations, including chats, tasks, crons and subagents. More specific instructions take precedence in order: project `AGENTS.md`, conversation instructions, then your message.
 
-The file can be a symlink, such as to `~/.pi/agent/AGENTS.md` to share it with Pi in the terminal. Saving writes through the symlink and creates the target if it doesn't exist yet. Unreadable or unwritable files disable Save. Sandboxed conversations reach only their VM's folder, so they can't read the profile directory, whereas normal unsandboxed conversations can read it like any local program.
+The file can be a symlink, such as to `~/.pi/agent/AGENTS.md` to share it with Pi in the terminal. Saving writes through the symlink and creates the target if it doesn't exist yet. Unreadable or unwritable files disable Save. Conversations in a VM can't read the profile directory, whereas normal unsandboxed conversations can read it like any local program.
 
 ### A project's AGENTS.md
 
@@ -68,7 +68,7 @@ A project tab opens `AGENTS.md` at the project root. Visor loads it on every tur
 - Nested directory instruction files load once the agent reads, edits or writes a file in that directory, and stay loaded for the conversation. Shell commands, `grep` and `find_files` don't trigger them.
 - Git-ignored directories (such as `node_modules`) are skipped. Ignored files inside non-ignored directories still load.
 - **Limits.** 60,000 characters per file by default, changed with **Project instructions length** from 10,000 to 200,000. Project root files and nested directories each load up to twice that per conversation, across up to 30 nested directories.
-- Chats outside projects or in your home directory load no project instructions. Sandboxed chats skip files outside their VM's folder, symlinks included.
+- Chats outside projects or in your home directory load no project instructions. Memory reviews skip files outside the project they review, symlinks included.
 
 ### Subagents
 

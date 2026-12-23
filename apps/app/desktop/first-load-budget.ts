@@ -144,7 +144,7 @@ const firstLoadOverages = (chunks: BudgetChunk[]) => {
     : pages;
 };
 
-const FILE_BUDGET = 577_000;
+export const FILE_BUDGET = 577_000;
 
 type BuiltFile = { fileName: string; bytes: number };
 

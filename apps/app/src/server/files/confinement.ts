@@ -4,7 +4,7 @@ import type { StoredItem } from '~/server/workflow/documents';
 
 import { canonicalPath } from './access';
 
-type Confined = Pick<StoredItem, 'sandboxed' | 'vm' | 'readOnly'>;
+type Confined = Pick<StoredItem, 'sandboxed' | 'readOnly'>;
 
 export type FileReach = (path: string, write?: boolean) => string | undefined;
 
@@ -12,8 +12,7 @@ const REVIEW_ONLY = 'A memory review only reads. Report what you found in your r
 
 const REVIEW_READS = 'A memory review reads only its memory and its project checkouts.';
 
-const NO_FILES =
-  "This chat runs sandboxed without a VM, so it can't use files. Ask the owner to pick a VM for its cron.";
+const NO_FILES = "This chat runs sandboxed, so it can't use files.";
 
 const within = (roots: readonly string[], path: string) => {
   const real = canonicalPath(path);
@@ -30,12 +29,7 @@ export const createConfinement =
       return item?.readOnly ? (_path, write) => (write ? REVIEW_ONLY : undefined) : open;
     }
 
-    const { vm, readOnly } = item;
-
-    if (vm) {
-      return (path) =>
-        within([vm], path) ? undefined : `This chat works only in its VM folder, ${vm}.`;
-    }
+    const { readOnly } = item;
 
     if (!readOnly) return () => NO_FILES;
 

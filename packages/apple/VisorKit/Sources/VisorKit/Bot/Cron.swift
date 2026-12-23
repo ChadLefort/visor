@@ -52,21 +52,17 @@ public struct Cron: Decodable, Sendable, Hashable, Identifiable {
       ? stored["discordDm"]?.bool == true ? CronNote(kind: .discord, text: "DMs you on Discord") : .postsToDiscord
       : nil
 
-    let sandbox =
-      stored["sandboxed"]?.bool == true
-      ? CronNote(
-        kind: .sandbox,
-        text: stored["vm"]?.string.map { "Runs in VM \(ProjectGroups.repositoryName($0))" }
-          ?? "Needs a VM to run commands") : nil
+    let vm = stored["inVm"]?.bool == true ? CronNote.runsInVm : nil
 
-    return [project, script, discord, sandbox].compactMap { $0 }
+    return [project, script, discord, vm].compactMap { $0 }
   }
 }
 
 public struct CronNote: Sendable, Hashable {
-  public enum Kind: Sendable { case project, script, discord, sandbox }
+  public enum Kind: Sendable { case project, script, discord, vm }
 
   public static let postsToDiscord = CronNote(kind: .discord, text: "Posts to Discord")
+  public static let runsInVm = CronNote(kind: .vm, text: "Runs in a VM")
 
   public let kind: Kind
   public let text: String

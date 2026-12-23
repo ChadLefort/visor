@@ -1,4 +1,5 @@
 import { TextAttributes } from '@opentui/core';
+import { Prose } from '@visor/cli-shared/code/Prose';
 import { Line } from '@visor/cli-shared/components/Line';
 import { press } from '@visor/cli-shared/components/press';
 import { useHex } from '@visor/cli-shared/theme/colors';
@@ -11,7 +12,6 @@ import type { Finding, Tone } from '@visor/shared/agents/council-findings';
 import { STATE_WORDS } from '@visor/shared/agents/council-progress';
 
 import { useModelNames } from '../agents/useAgentModel';
-import { Prose } from '../code/Prose';
 import { columnWidths, inColumn } from '../dock/columns';
 import { Badge } from '../window/Badge';
 import { markWithin } from '../window/mark-within';

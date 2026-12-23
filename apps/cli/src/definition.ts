@@ -10,5 +10,4 @@ export const definition: AppDefinition = {
     [sharedSections.usage, sharedSections.tools],
   ],
   views: sharedViews,
-  worktree: { label: 'Worktree' },
 };

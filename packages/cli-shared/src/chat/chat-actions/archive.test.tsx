@@ -15,7 +15,7 @@ test('archives a chat, and brings it back from the archived ones', async () => {
     '/api/conversations/archived': { items: [chatTicket], total: 1 },
   });
 
-  const { press, type, enter, sees, posted, show, lastPosted } = chat;
+  const { press, searchFor, enter, sees, posted, show, lastPosted } = chat;
 
   await sees('Reply to Visor...');
   await press('k', { ctrl: true });
@@ -26,7 +26,7 @@ test('archives a chat, and brings it back from the archived ones', async () => {
 
   show(conversationFixture({ ticket: { ...chatTicket, archivedAt: '2026-12-01T00:00:00Z' } }));
   await press('p', { ctrl: true });
-  await type('archived');
+  await searchFor('archived');
   await sees('space A');
   await enter();
   await sees('Open one to read it');

@@ -1,8 +1,6 @@
 {
   "entry": [
     "apps/cli/src/index.ts",
-    // Only visors built outside this repository import it.
-    "packages/cli-shared/src/views/worktrees/step-actions.ts",
     "apps/browser-extension/build.ts",
     "packages/brand/tooling/build.ts",
     "packages/brand/tooling/check.ts",
@@ -27,6 +25,8 @@
     "apps/frame/android/tools/generate.ts",
     // The bench runs its endpoint backend in a Bun process of its own, by path.
     "apps/app/src/build/bench/endpoint-backend.ts",
+    // The evals start this in the sandbox, by path.
+    "apps/app/evals/command/worker.ts",
     // The demo's mcp.json runs its working MCP server in a Bun process of its own, by path.
     "apps/app/src/demo/mcp-server.ts",
     // The desktop app and `visor backend` start the daemon by path, and setup runs the local owner
@@ -43,7 +43,6 @@
     // Tests run these in a Bun process of their own, by path.
     "apps/app/desktop/backend-smoke.fixture.ts",
     "apps/app/src/build/bench/cli.fixture.ts",
-    "apps/cli/src/containers/containers-driver.fixture.tsx",
     "apps/cli/src/shell/shell-driver.fixture.tsx",
     "packages/antigravity/src/fake-agent.fixture.ts",
     "packages/cli-shared/src/cli/visor.fixture.ts",
@@ -79,18 +78,25 @@
       "exports": ["AppDefinition", "ViewTable"],
     },
     {
-      "file": "packages/cli-shared/src/app/focus.ts",
-      "exports": ["selectionColor", "usePaneFocused"],
-    },
-    {
       "file": "packages/cli-shared/src/app/layout.ts",
       "exports": ["COMPACT_HEIGHT", "COMPACT_WIDTH"],
     },
+    { "file": "packages/cli-shared/src/app/pane.ts", "exports": ["usePane"] },
     {
       "file": "packages/cli-shared/src/app/sections.ts",
       "exports": ["homeSection", "sharedSections"],
     },
+    { "file": "packages/cli-shared/src/app/shell-driver.fixture.tsx", "exports": ["openShell"] },
     { "file": "packages/cli-shared/src/app/views.tsx", "exports": ["sharedViews"] },
+    {
+      "file": "packages/cli-shared/src/chat/backend/backend.fixture.ts",
+      "exports": ["fixtureBackend", "noChats"],
+    },
+    {
+      "file": "packages/cli-shared/src/chat/backend/conversation.fixture.ts",
+      "exports": ["dashboardFixture"],
+    },
+    { "file": "packages/cli-shared/src/chat/window/clip.ts", "exports": ["clip"] },
     { "file": "packages/cli-shared/src/cli/args.ts", "exports": ["passthroughArgs"] },
     {
       "file": "packages/cli-shared/src/cli/config.ts",
@@ -104,37 +110,17 @@
       "exports": ["readState", "statePath", "writeState"],
     },
     { "file": "packages/cli-shared/src/cli/visor.ts", "exports": ["runVisor", "visorCommand"] },
-    {
-      "file": "packages/cli-shared/src/components/AsyncMarkdownCommentsView.tsx",
-      "exports": ["AsyncMarkdownCommentsView"],
-    },
-    {
-      "file": "packages/cli-shared/src/components/AsyncResultView.tsx",
-      "exports": ["AsyncResultView"],
-    },
-    { "file": "packages/cli-shared/src/components/Confirm.tsx", "exports": ["Confirm"] },
-    { "file": "packages/cli-shared/src/components/ErrorMessage.tsx", "exports": ["ErrorMessage"] },
-    {
-      "file": "packages/cli-shared/src/components/FocusableCard.tsx",
-      "exports": ["FocusableCard"],
-    },
-    { "file": "packages/cli-shared/src/components/FuzzySelect.tsx", "exports": ["FuzzySelect"] },
-    { "file": "packages/cli-shared/src/components/Header.tsx", "exports": ["Header"] },
-    { "file": "packages/cli-shared/src/components/KeyHint.tsx", "exports": ["KeyHint"] },
-    { "file": "packages/cli-shared/src/components/PaneLoader.tsx", "exports": ["PaneLoader"] },
-    { "file": "packages/cli-shared/src/components/SectionRule.tsx", "exports": ["SectionRule"] },
-    {
-      "file": "packages/cli-shared/src/components/SelectMenu.tsx",
-      "exports": ["SelectMenu", "SelectMenuItem"],
-    },
-    { "file": "packages/cli-shared/src/components/Spinner.tsx", "exports": ["Spinner"] },
-    {
-      "file": "packages/cli-shared/src/components/SuccessMessage.tsx",
-      "exports": ["SuccessMessage"],
-    },
-    { "file": "packages/cli-shared/src/components/Summary.tsx", "exports": ["Summary"] },
+    { "file": "packages/cli-shared/src/code/Prose.tsx", "exports": ["Prose"] },
+    { "file": "packages/cli-shared/src/components/Line.tsx", "exports": ["Line"] },
+    { "file": "packages/cli-shared/src/components/Spin.tsx", "exports": ["Spin"] },
     { "file": "packages/cli-shared/src/components/Toast.tsx", "exports": ["useToast"] },
+    { "file": "packages/cli-shared/src/components/press.ts", "exports": ["press"] },
     { "file": "packages/cli-shared/src/env.fixture.ts", "exports": ["restoreEnv"] },
+    { "file": "packages/cli-shared/src/error-message.ts", "exports": ["errorMessage"] },
+    {
+      "file": "packages/cli-shared/src/features/ai-usage/client.fixture.ts",
+      "exports": ["usageFixture"],
+    },
     {
       "file": "packages/cli-shared/src/features/ai-usage/config.ts",
       "exports": ["AI_USAGE_DEFAULTS"],
@@ -144,6 +130,7 @@
       "exports": ["readJsonRequest"],
     },
     { "file": "packages/cli-shared/src/features/ai-usage/json.ts", "exports": ["queryUsageJson"] },
+    { "file": "packages/shared/src/ci/checks.ts", "exports": ["CHECK_STATE"] },
     {
       "file": "apps/app/src/server/jira/jira-issues.ts",
       "exports": ["parseJiraIssue", "parseJiraIssueDetail"],
@@ -157,28 +144,31 @@
       "file": "packages/cli-shared/src/features/env-tools/env-files.ts",
       "exports": ["EnvCheckGroup", "checkEnvFile"],
     },
-    { "file": "packages/cli-shared/src/features/github/api.ts", "exports": ["fetchJobLog"] },
     {
-      "file": "packages/cli-shared/src/features/github/status.ts",
-      "exports": ["statusColor", "statusIcon"],
+      "file": "packages/cli-shared/src/features/github/client.fixture.ts",
+      "exports": ["githubFixture", "pullFixture"],
     },
+    {
+      "file": "packages/cli-shared/src/features/github/queries.ts",
+      "exports": ["useGithubQueries"],
+    },
+    { "file": "packages/cli-shared/src/features/github/status.ts", "exports": ["checkColor"] },
+    { "file": "packages/cli-shared/src/features/jira/queries.ts", "exports": ["JIRA_ISSUES_KEY"] },
+    { "file": "packages/cli-shared/src/features/ports/ports.ts", "exports": ["Port"] },
     {
       "file": "packages/cli-shared/src/features/rex/rex.ts",
       "exports": ["RexLayout", "insideRex", "openRexTab", "rexSplit", "rexTerminal"],
     },
     {
+      "file": "packages/cli-shared/src/features/tools/client.fixture.ts",
+      "exports": ["noTools", "portFixture", "toolsFixture"],
+    },
+    {
       "file": "packages/cli-shared/src/features/worktrees/git.ts",
       "exports": ["getWorktreePaths"],
     },
-    { "file": "packages/cli-shared/src/hooks/useExit.ts", "exports": ["useExit"] },
-    { "file": "packages/cli-shared/src/hooks/useInputLock.ts", "exports": ["useInputLock"] },
-    {
-      "file": "packages/cli-shared/src/hooks/useMenuNavigation.ts",
-      "exports": ["useMenuNavigation"],
-    },
-    { "file": "packages/cli-shared/src/hooks/usePatchState.ts", "exports": ["usePatchState"] },
-    { "file": "packages/cli-shared/src/hooks/useViewKeyboard.ts", "exports": ["useViewKeyboard"] },
-    { "file": "packages/cli-shared/src/hooks/useVimScroll.ts", "exports": ["useVimScroll"] },
+    { "file": "packages/cli-shared/src/hooks/useExit.ts", "exports": ["useExit", "useHoldExit"] },
+    { "file": "packages/cli-shared/src/hooks/useRun.ts", "exports": ["useRun"] },
     {
       "file": "packages/cli-shared/src/managed/client.ts",
       "exports": ["managedClient", "providerMaintenance"],
@@ -193,7 +183,15 @@
     },
     {
       "file": "packages/cli-shared/src/managed/provider.ts",
-      "exports": ["ContainerPlan", "Launch", "ManagedError", "ManagedProvider", "PROXY_HOST"],
+      "exports": [
+        "Launch",
+        "localOrigin",
+        "ManagedError",
+        "ManagedProvider",
+        "PROXY_IMAGE",
+        "VmPlan",
+        "VmPorts",
+      ],
     },
     { "file": "packages/cli-shared/src/managed/proxy/with-routes.ts", "exports": ["withRoutes"] },
     {
@@ -208,39 +206,57 @@
       "file": "packages/cli-shared/src/managed/workspaces/services.ts",
       "exports": ["describeWorkspace", "foregroundPhone", "status"],
     },
+    { "file": "packages/cli-shared/src/navigation/moves.ts", "exports": ["Move", "PaneMove"] },
+    { "file": "packages/cli-shared/src/navigation/useBrowse.ts", "exports": ["useBrowse"] },
+    { "file": "packages/cli-shared/src/navigation/useOpenLink.ts", "exports": ["useOpenView"] },
+    {
+      "file": "packages/cli-shared/src/page/ItemPane.tsx",
+      "exports": ["Fact", "ItemLink", "ItemPane"],
+    },
+    { "file": "packages/cli-shared/src/page/RowList.tsx", "exports": ["RowList"] },
+    { "file": "packages/cli-shared/src/page/TextColumn.tsx", "exports": ["TextColumn"] },
+    { "file": "packages/cli-shared/src/page/groups.tsx", "exports": ["RowGroup", "groupRows"] },
+    { "file": "packages/cli-shared/src/page/Message.tsx", "exports": ["Message"] },
+    { "file": "packages/cli-shared/src/page/Page.tsx", "exports": ["Page"] },
+    { "file": "packages/cli-shared/src/page/Says.tsx", "exports": ["Says"] },
+    { "file": "packages/cli-shared/src/page/rows.ts", "exports": ["PageRow"] },
+    {
+      "file": "packages/cli-shared/src/page/store.ts",
+      "exports": ["useLitId", "usePage", "usePageStore", "usePaneKeys", "useTakeFocus"],
+    },
+    { "file": "packages/cli-shared/src/page/useActive.ts", "exports": ["useActive"] },
+    { "file": "packages/cli-shared/src/popup/Picker.tsx", "exports": ["Picker", "PickerItem"] },
+    { "file": "packages/cli-shared/src/popup/PickerNote.tsx", "exports": ["NoteLine"] },
+    { "file": "packages/cli-shared/src/popup/page-popups.tsx", "exports": ["showPopup"] },
     {
       "file": "packages/cli-shared/src/query-client.ts",
-      "exports": ["queryClient", "resultQuery"],
+      "exports": ["queryClient", "resultQuery", "itemQuery"],
     },
     {
       "file": "packages/cli-shared/src/theme/colors.ts",
-      "exports": ["CliColor", "CliColors", "colors", "currentColors", "providerColors", "useHex"],
+      "exports": [
+        "CliColor",
+        "CliColors",
+        "Paint",
+        "colors",
+        "currentColors",
+        "paint",
+        "providerColors",
+        "useHex",
+      ],
     },
     { "file": "packages/cli-shared/src/theme/icons.ts", "exports": ["icons"] },
     { "file": "packages/cli-shared/src/theme/markdown.ts", "exports": ["useMarkdownSyntaxStyle"] },
-    { "file": "packages/cli-shared/src/timers.fixture.ts", "exports": ["advanceTime"] },
+    { "file": "packages/cli-shared/src/theme/scrollbar.ts", "exports": ["scrollbar"] },
+    { "file": "packages/cli-shared/src/theme/useHover.ts", "exports": ["useHover"] },
+    { "file": "packages/cli-shared/src/theme/stage-color.ts", "exports": ["useStageColor"] },
     { "file": "packages/cli-shared/src/result.ts", "exports": ["Result", "resultData"] },
     { "file": "packages/cli-shared/src/app/view.ts", "exports": ["View"] },
     { "file": "packages/cli-shared/src/json-file.ts", "exports": ["withJsonFileLock"] },
-    {
-      "file": "packages/cli-shared/src/which-key/keybind-sequences.ts",
-      "exports": [
-        "LEADER_KEY",
-        "SequenceBuffer",
-        "getCompletions",
-        "getGroupTitle",
-        "leaderTree",
-        "processKeybind",
-      ],
-    },
-    {
-      "file": "packages/cli-shared/src/navigation/navigation-restore.ts",
-      "exports": ["NavigationRestore", "restoreIndex", "restoreValue"],
-    },
     { "file": "packages/cli-shared/src/managed/package-json.ts", "exports": ["readPackageJson"] },
     {
       "file": "packages/cli-shared/src/managed/ports.ts",
-      "exports": ["isPortFree", "listeningScript", "waitUntilListening"],
+      "exports": ["isPortFree", "waitUntilListening"],
     },
     {
       "file": "packages/cli-shared/src/features/github/relative-time.ts",
@@ -251,24 +267,6 @@
       "exports": ["runCapture", "runForeground"],
     },
     { "file": "packages/cli-shared/src/features/github/strip-html.ts", "exports": ["stripHtml"] },
-    {
-      "file": "packages/cli-shared/src/views/github/GithubLogContent.tsx",
-      "exports": ["GithubLogLines"],
-    },
-    {
-      "file": "packages/cli-shared/src/views/github/log-viewer/logic.ts",
-      "exports": ["useGithubLogLines"],
-    },
-    { "file": "packages/cli-shared/src/views/worktrees/LoadRefs.tsx", "exports": ["LoadRefs"] },
-    { "file": "packages/cli-shared/src/views/worktrees/NameInput.tsx", "exports": ["NameInput"] },
-    {
-      "file": "packages/cli-shared/src/views/worktrees/step-actions.ts",
-      "exports": [
-        "createErrorStepHandler",
-        "createLoadedRefsStepHandler",
-        "createScopeStepHandler",
-      ],
-    },
     {
       "file": "packages/shared/src/cli/deploy.ts",
       "exports": [
@@ -283,19 +281,31 @@
       ],
     },
     { "file": "packages/shared/src/fs-errors.ts", "exports": ["isMissing"] },
-    { "file": "packages/shared/src/github/github.ts", "exports": ["GithubPull"] },
+    {
+      "file": "packages/shared/src/github/github.ts",
+      "exports": ["checkState", "GithubCheckState", "GithubJob", "GithubPull", "pullTicket"],
+    },
     {
       "file": "packages/shared/src/jira/jira-panel.ts",
       "exports": [
         "DEFAULT_JIRA_BOARD",
         "JiraIssue",
         "JiraIssueDetail",
+        "boardColumns",
+        "onLane",
         "boardStatusNames",
         "jiraBoardJql",
         "jiraProjectJql",
+        "JiraBoard",
+        "boardStage",
+        "jiraBoardFilterJql",
       ],
     },
     { "file": "packages/shared/src/cli/managed-services.ts", "exports": ["ManagedEndpoint"] },
+    {
+      "file": "packages/shared/src/models/provider-usage.ts",
+      "exports": ["PROVIDER_USAGE_PROTOCOL_VERSION"],
+    },
     { "file": "packages/shared/src/network.ts", "exports": ["LOOPBACK_HOSTS"] },
     { "file": "packages/shared/src/skills/managed-skills.ts", "exports": ["SkillBundle"] },
     {
@@ -312,6 +322,21 @@
       "exports": ["test", "expect"],
     },
     { "file": "apps/app/e2e/visual/screen.fixture.ts", "exports": ["test", "expect"] },
+    { "file": "packages/cli-shared/src/views/github/job/StateLine.tsx", "exports": ["StateLine"] },
+    {
+      "file": "packages/cli-shared/src/views/github/job/useJobRows.tsx",
+      "exports": ["useJobRows"],
+    },
+    { "file": "packages/cli-shared/src/views/tools/ports/usePorts.tsx", "exports": ["usePorts"] },
+    {
+      "file": "packages/cli-shared/src/views/worktrees/useLinkedWorktrees.ts",
+      "exports": ["useLinkedWorktrees"],
+    },
+    {
+      "file": "packages/cli-shared/src/views/worktrees/worktrees.fixture.ts",
+      "exports": ["git", "worktreesFixture"],
+    },
+    { "file": "packages/shared/src/wire.ts", "exports": ["looseList"] },
   ],
   "minimumVersion": "3.46.0",
   // Only tooling/health/dead-code.ts runs production mode, to find exports only tests use. Production
@@ -321,6 +346,7 @@
     "ignore": [
       "**/*.browser.ts",
       "apps/app/e2e/**",
+      "apps/app/evals/**",
       "packages/testing/**",
       "tooling/test-lanes/playwright-shared.ts",
     ],
@@ -450,12 +476,6 @@
       "configPatterns": ["doctor.config.mjs"],
       // Lint loads its rules in tooling/lint/lint.ts.
       "toolingDependencies": ["oxlint-plugin-react-doctor"],
-    },
-    {
-      "name": "visor-devcontainers",
-      "enablers": ["@devcontainers/cli"],
-      // managed/containers/run.ts resolves the pinned CLI with createRequire, then runs its binary.
-      "toolingDependencies": ["@devcontainers/cli"],
     },
     {
       "name": "visor-typescript-server",

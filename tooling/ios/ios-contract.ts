@@ -190,12 +190,9 @@ import {
 } from '@visor/shared/chats/conversation';
 import { MAX_MESSAGE_LENGTH } from '@visor/shared/chats/messages';
 import { THINKING_FOLD } from '@visor/shared/chats/thinking';
-import {
-  TICKET_KINDS,
-  TicketStatusSchema,
-  WorkspaceRuntimeSchema,
-} from '@visor/shared/chats/ticket';
+import { TICKET_KINDS, TicketStatusSchema } from '@visor/shared/chats/ticket';
 import { MessageSchema } from '@visor/shared/chats/transcript';
+import { START_RUNTIME_WORDS } from '@visor/shared/chats/workspace-runtimes';
 import { CHECK_STATE } from '@visor/shared/ci/checks';
 import { RUN_POLL_MS } from '@visor/shared/ci/view';
 import {
@@ -1612,7 +1609,7 @@ export const iosContract = () =>
       ...serversContract(),
       vmNetworks: VmNetworkSchema.options,
       vmActions: [...VM_ACTIONS],
-      workspaceRuntimes: WorkspaceRuntimeSchema.options,
+      startRuntimes: START_RUNTIME_WORDS,
       workflowModes: SETTINGS.workflowDefaultMode.schema.options,
       shippedWorkflows: shippedWorkflows(),
       ...planningContract(),

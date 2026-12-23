@@ -1,14 +1,15 @@
 import type { KeyEvent } from '@opentui/core';
+import { keyName } from '@visor/cli-shared/navigation/key-name';
+import type { KeyHandler } from '@visor/cli-shared/navigation/key-name';
+import { hintsOf, pressMove, startsPair } from '@visor/cli-shared/navigation/moves';
+import type { PaneMove } from '@visor/cli-shared/navigation/moves';
+import { PopupHostProvider } from '@visor/cli-shared/popup/host';
 import { createContext, use, useLayoutEffect, useState, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
 
-import { useChatStore } from '../screen/store';
+import { useChat, useChatStore } from '../screen/store';
 import type { ChatPane, ChatState, ChatStore } from '../screen/store';
-import { keyName } from './key-name';
-import { hintsOf, leaderMove, pressMove, startsPair, writeMove } from './moves';
-import type { PaneMove } from './moves';
-
-export type KeyHandler = (event: KeyEvent) => boolean;
+import { leaderMove, writeMove } from './moves';
 
 type KeyOwner = ChatPane | 'overlay' | 'conversation';
 
@@ -97,6 +98,24 @@ const NO_LIST: MovesNow = () => [];
 
 export const usePaneKeys = (owner: KeyOwner, handler: KeyHandler) =>
   usePaneMoves(owner, NO_LIST, handler);
+
+export const ChatPopups = ({ children }: { children: ReactNode }) => {
+  const keys = useKeyOwners();
+  const vim = useChat((state) => state.vim);
+  const open = useChat((state) => state.open);
+
+  return (
+    <PopupHostProvider
+      value={{
+        vim,
+        close: () => open(undefined),
+        listen: (handler) => keys.register('overlay', { moves: NO_LIST, handler }),
+      }}
+    >
+      {children}
+    </PopupHostProvider>
+  );
+};
 
 const withoutList = (owner: KeyOwner, state: ChatState) =>
   owner === state.pane && owner !== 'composer' ? [leaderMove(state), writeMove(state)] : [];

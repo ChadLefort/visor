@@ -25,7 +25,6 @@ const {
   fetchReviewRequests,
   fetchRunJobs,
   openPRDiff,
-  openPRInBrowser,
 } = await import('@visor/cli-shared/features/github/api');
 
 const REPO = 'acme/app';
@@ -119,11 +118,11 @@ describe('buildRepo', () => {
 
 describe('fetchActionRepos', () => {
   it('lists the signed-in account’s own repositories', async () => {
-    const mock = await mockGhSuccess([
-      { name: 'app', nameWithOwner: 'example/app', description: '', isPrivate: true },
-    ]);
+    const mock = await mockGhSuccess([{ nameWithOwner: 'example/app', description: 'Shop' }]);
 
-    expect(expectOkResult(await fetchActionRepos()).map(({ owner }) => owner)).toEqual(['example']);
+    expect(expectOkResult(await fetchActionRepos())).toEqual([
+      { nameWithOwner: 'example/app', description: 'Shop' },
+    ]);
     expect(mock).toHaveBeenCalledWith('gh', expect.not.arrayContaining(['acme']));
   });
 });
@@ -457,15 +456,15 @@ describe('when gh fails', () => {
     },
   );
 
-  it.each([
-    ['fetchJobLog', () => fetchJobLog(999, REPO)],
-    ['openPRInBrowser', () => openPRInBrowser(567, REPO)],
-  ] as const)('%s reports a failed gh', async (_name, run) => {
-    const mock = await mockRunCapture();
+  it.each([['fetchJobLog', () => fetchJobLog(999, REPO)]] as const)(
+    '%s reports a failed gh',
+    async (_name, run) => {
+      const mock = await mockRunCapture();
 
-    mock.mockResolvedValueOnce({ exitCode: 1, stdout: '', stderr: '' });
-    expect((await run()).ok).toBe(false);
-  });
+      mock.mockResolvedValueOnce({ exitCode: 1, stdout: '', stderr: '' });
+      expect((await run()).ok).toBe(false);
+    },
+  );
 });
 
 describe('openPRDiff', () => {

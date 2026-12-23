@@ -3,7 +3,6 @@ import { describe, expect, it } from 'bun:test';
 import { TERMINAL_WORDMARK } from '@visor/brand/wordmark';
 import { COMPACT_HEIGHT, COMPACT_WIDTH } from '@visor/cli-shared/app/layout';
 import { currentColors } from '@visor/cli-shared/theme/colors';
-import { icons } from '@visor/cli-shared/theme/icons';
 
 import { renderShell, renderShellRuns } from './shell-harness.fixture';
 
@@ -27,39 +26,19 @@ const colorOf = (runs: Runs | undefined, row: string, text: string) =>
     )
     ?.find((run) => run.text.includes(text))?.fg;
 
-const providerRow = (line: string, name: string) =>
-  new RegExp(`^\\W*${name}\\s*$`).test(line.split('│').at(-1) ?? '');
-
-const focusedRow = (frame: string) =>
-  frame.split('\n').find((line) => line.includes(`${icons.arrow} `)) ?? '';
-
 describe('visor shell', () => {
   for (const width of [COMPACT_WIDTH + 40, COMPACT_WIDTH - 20]) {
     it(
-      `stacks usage providers with neutral dividers at ${width} columns`,
+      `keeps a blank line between usage bars, and more between providers, at ${width} columns`,
       async () => {
-        const { frames, runs } = await renderShellRuns({ width, height: 36, keys: [{ key: 'a' }] });
-
-        const frame = frames.at(-1) ?? '';
-        const lines = frame.split('\n');
-
-        const codex = lines.findIndex((line) => providerRow(line, 'Codex'));
-        const copilot = lines.findIndex((line) => providerRow(line, 'GitHub Copilot'));
-
-        const between = lines.slice(codex + 1, copilot);
-        const divider = between.findIndex((line) => line.includes('────'));
+        const [, frame = ''] = await renderShell({ width, height: 36, keys: [{ key: 'a' }] });
+        const lines = frame.split('\n').map((line) => line.split('│').at(-1)?.trim() ?? '');
+        const codex = lines.findIndex((line) => /^\W*Codex$/.test(line));
+        const copilot = lines.findIndex((line) => /^\W*GitHub Copilot$/.test(line));
+        const rows = lines.slice(codex, copilot).map(Boolean);
 
         expect(codex).toBeGreaterThan(0);
-        expect(copilot).toBeGreaterThan(codex);
-        expect(between.some((line) => line.includes('Weekly'))).toBe(true);
-        expect(between.filter((line) => line.includes('────'))).toHaveLength(1);
-        expect(between[divider - 1]?.replaceAll('│', '').trim()).toBe('');
-        expect(between[divider + 1]?.replaceAll('│', '').trim()).toBe('');
-        expect(lines[codex]?.indexOf('Codex')).toBe(lines[copilot]?.indexOf('GitHub Copilot'));
-
-        const dividerRuns = runs.at(-1)?.[codex + 1 + divider];
-
-        expect(dividerRuns?.find((run) => run.text.includes('────'))?.fg).toBe(hex.border);
+        expect(rows).toEqual([true, false, true, false, true, false, false]);
         expect(frame).toContain(TERMINAL_WORDMARK);
       },
       TIMEOUT_MS,
@@ -104,7 +83,7 @@ describe('visor shell', () => {
   );
 
   it(
-    'lights the selection only where keys go, leaving the other a quiet marker',
+    'lights a section only while the rail has the keys, leaving a quiet marker after',
     async () => {
       const {
         runs: [railFocused, paneFocused],
@@ -115,12 +94,7 @@ describe('visor shell', () => {
       });
 
       expect(colorOf(railFocused, 'Needs you', 'Home')).toBe(hex.primary);
-      expect(colorOf(railFocused, 'Merge PR', 'visor#88')).not.toBe(hex.primary);
-      expect(colorOf(railFocused, 'Merge PR', icons.arrow)).toBe(hex.muted);
-
       expect(colorOf(paneFocused, 'Needs you', '▎')).toBe(hex.border);
-      expect(colorOf(paneFocused, 'Merge PR', 'visor#88')).toBe(hex.primary);
-      expect(colorOf(paneFocused, 'Merge PR', icons.arrow)).toBe(hex.primary);
     },
     TIMEOUT_MS,
   );
@@ -132,12 +106,11 @@ describe('visor shell', () => {
 
       for (const label of ['Start', 'Jira', 'Deploy']) expect(frame).not.toContain(label);
 
-      // Claude Code's usage row needs macOS or its credentials file, so it isn't checked here.
-      for (const label of ['GitHub', 'Worktrees', 'AI usage', 'Tools', 'Codex']) {
+      for (const label of ['GitHub', 'Worktrees', 'AI usage', 'Tools', 'Codex', 'Claude Code']) {
         expect(frame).toContain(label);
       }
 
-      expect(frame).toContain('visor#88');
+      expect(frame).toContain('portals#88');
     },
     TIMEOUT_MS,
   );
@@ -149,20 +122,21 @@ describe('visor shell', () => {
         width: 100,
         height: 30,
         keys: [
-          { key: 'g' },
+          { key: 't' },
           { key: 'j' },
           { key: 'h', ctrl: true },
-          { key: 'j' },
           { key: 'k' },
+          { key: 'j' },
           { key: 'RETURN' },
           { key: 'j' },
         ],
       });
 
-      expect(focusedRow(paneMove)).toContain('Review Requests');
-      expect(railMove).toContain('Create worktree');
-      expect(focusedRow(back)).toContain('My PRs');
-      expect(focusedRow(opened)).toContain('Review Requests');
+      expect(paneMove).toContain('Upgrade a package');
+      expect(paneMove).not.toContain('Free port');
+      expect(railMove).toContain('Limit to watch');
+      expect(back).toContain('Free port');
+      expect(opened).not.toContain('Free port');
     },
     TIMEOUT_MS,
   );
@@ -170,19 +144,17 @@ describe('visor shell', () => {
   it(
     'labels the rail while it has the keys, and shows only its icons once a section does',
     async () => {
-      const [rail = '', home = '', , tools = '', choosing = '', back = '', upgrade = ''] =
-        await renderShell({
-          width: 100,
-          height: 30,
-          keys: [
-            { key: 'RETURN' },
-            { key: 'h', ctrl: true },
-            { key: 't' },
-            { key: 'h', ctrl: true },
-            { key: 'RETURN' },
-            { key: 'RETURN' },
-          ],
-        });
+      const [rail = '', home = '', , tools = '', choosing = '', back = ''] = await renderShell({
+        width: 100,
+        height: 30,
+        keys: [
+          { key: 'RETURN' },
+          { key: 'h', ctrl: true },
+          { key: 't' },
+          { key: 'h', ctrl: true },
+          { key: 'RETURN' },
+        ],
+      });
 
       expect(rail).toMatch(railRow('Tools', 't'));
       expect(home).toContain('Needs you');
@@ -191,8 +163,7 @@ describe('visor shell', () => {
       expect(tools).not.toMatch(railRow('Tools', 't'));
       expect(choosing).toMatch(railRow('Tools', 't'));
       expect(back).not.toMatch(railRow('Tools', 't'));
-      expect(upgrade).not.toMatch(railRow('Tools', 't'));
-      expect(upgrade).toContain('┬');
+      expect(back).toContain('┬');
     },
     TIMEOUT_MS,
   );

@@ -22,17 +22,17 @@ afterEach(async () => {
 
 const setup = async () => {
   const home = await realpath(await mkdtemp(join(tmpdir(), 'sandbox-')));
-  const vm = join(home, 'vm');
+  const checkout = join(home, 'checkout');
   const secret = join(home, 'secret.env');
 
   directories.push(home);
-  await mkdir(join(vm, 'src'), { recursive: true });
+  await mkdir(join(checkout, 'src'), { recursive: true });
   await mkdir(join(home, 'projects'), { recursive: true });
   await writeFile(secret, 'TOKEN=secret');
-  await writeFile(join(vm, 'notes.md'), 'open note');
+  await writeFile(join(checkout, 'notes.md'), 'open note');
   await writeFile(join(home, 'projects', 'readme.md'), 'open project');
 
-  return { home, vm, secret };
+  return { home, checkout, secret };
 };
 
 const codingTools = () =>
@@ -40,7 +40,11 @@ const codingTools = () =>
 
 const toolNamed = (name: string) => codingTools().tools!.find((tool) => tool.name === name)!;
 
-const apiIn = (cwd: string, item: { sandboxed?: true; vm?: string } = {}, printed: string[] = []) =>
+const apiIn = (
+  cwd: string,
+  item: { sandboxed?: true; readOnly?: string[] } = {},
+  printed: string[] = [],
+) =>
   ({
     env: new NodeExecutionEnv({ cwd }),
     conversationId: 'chat',
@@ -57,85 +61,39 @@ const outcome = (promise: Promise<unknown> | undefined) =>
 
 const edits = [{ oldText: 'open', newText: 'changed' }];
 
-test('a sandboxed chat reads and writes in its VM folder and nowhere else, whatever the spelling', async () => {
-  const { home, vm, secret } = await setup();
-  const api = apiIn(vm, { sandboxed: true, vm });
-  const refused = `This chat works only in its VM folder, ${vm}.`;
+test('a memory review reads only its checkouts, whatever the spelling and wherever a link leads', async () => {
+  const { home, checkout, secret } = await setup();
+  const api = apiIn(checkout, { sandboxed: true, readOnly: [checkout] });
 
-  expect(
-    await outcome(
-      toolNamed('read').execute({ path: 'notes.md' } as never, api, BACKGROUND_CONTEXT),
-    ),
-  ).toBe('done');
-  expect(
-    await outcome(
-      toolNamed('write').execute(
-        { path: 'src/new.ts', content: 'x' } as never,
-        api,
-        BACKGROUND_CONTEXT,
-      ),
-    ),
-  ).toBe('done');
-  expect(await Bun.file(join(vm, 'src', 'new.ts')).text()).toBe('x');
+  const read = (path: string) =>
+    outcome(toolNamed('read').execute({ path } as never, api, BACKGROUND_CONTEXT));
+
+  await symlink(secret, join(checkout, 'innocent.md'));
+  await symlink(join(home, 'planted.json'), join(checkout, 'dangling'));
+  await symlink(join(checkout, 'dangling'), join(checkout, 'twice'));
+  await symlink(home, join(checkout, 'up'));
+
+  expect(await read('notes.md')).toBe('done');
 
   for (const path of [
     '../secret.env',
     secret,
     `@${secret}`,
     `file://${secret}`,
-    join(home, 'projects', 'readme.md'),
+    'innocent.md',
+    'dangling',
+    'twice',
+    'up/new/deeper/file.json',
   ]) {
-    for (const name of ['read', 'write', 'edit']) {
-      const args = { path, content: 'x', edits };
-
-      expect([
-        path,
-        name,
-        await outcome(toolNamed(name).execute(args as never, api, BACKGROUND_CONTEXT)),
-      ]).toEqual([path, name, refused]);
-    }
-  }
-
-  expect(await Bun.file(secret).text()).toBe('TOKEN=secret');
-});
-
-test('a link in the VM folder is judged where it leads, even to a file or folder not there yet', async () => {
-  const { home, vm, secret } = await setup();
-  const api = apiIn(vm, { sandboxed: true, vm });
-  const refused = `This chat works only in its VM folder, ${vm}.`;
-
-  await symlink(secret, join(vm, 'innocent.md'));
-  await symlink(join(home, 'planted.json'), join(vm, 'dangling'));
-  await symlink(join(vm, 'dangling'), join(vm, 'twice'));
-  await symlink(home, join(vm, 'up'));
-
-  for (const path of ['innocent.md', 'dangling', 'twice', 'up/new/deeper/file.json']) {
-    expect([
+    expect([path, await read(path)]).toEqual([
       path,
-      await outcome(toolNamed('read').execute({ path } as never, api, BACKGROUND_CONTEXT)),
-    ]).toEqual([path, refused]);
-    expect([
-      path,
-      await outcome(
-        toolNamed('write').execute({ path, content: 'x' } as never, api, BACKGROUND_CONTEXT),
-      ),
-    ]).toEqual([path, refused]);
+      'A memory review reads only its memory and its project checkouts.',
+    ]);
   }
-
-  expect(await Bun.file(join(home, 'planted.json')).exists()).toBe(false);
-  expect(
-    await outcome(
-      toolNamed('write').execute(
-        { path: 'new/deeper/notes.md', content: 'x' } as never,
-        api,
-        BACKGROUND_CONTEXT,
-      ),
-    ),
-  ).toBe('done');
 });
 
 test('a memory review reads its memory and project checkouts, and writes nothing', async () => {
-  const { home, vm } = await setup();
+  const { home, checkout } = await setup();
   const memory = join(home, 'memory');
   const project = join(home, 'projects');
 
@@ -148,11 +106,7 @@ test('a memory review reads its memory and project checkouts, and writes nothing
     outcome(
       tools
         .find((tool) => tool.name === name)
-        ?.execute(
-          args as never,
-          apiIn(project, { sandboxed: true, readOnly } as never),
-          BACKGROUND_CONTEXT,
-        ),
+        ?.execute(args as never, apiIn(project, { sandboxed: true, readOnly }), BACKGROUND_CONTEXT),
     );
 
   expect(await run('read', { path: join(memory, 'MEMORY.md') }, [])).toBe('done');
@@ -160,7 +114,7 @@ test('a memory review reads its memory and project checkouts, and writes nothing
   expect(await run('read', { path: 'readme.md' }, [])).toBe(
     'A memory review reads only its memory and its project checkouts.',
   );
-  expect(await run('read', { path: join(vm, 'notes.md') }, [project])).toBe(
+  expect(await run('read', { path: join(checkout, 'notes.md') }, [project])).toBe(
     'A memory review reads only its memory and its project checkouts.',
   );
 
@@ -176,23 +130,35 @@ test('a memory review reads its memory and project checkouts, and writes nothing
   expect(await Bun.file(join(memory, 'MEMORY.md')).text()).toBe('remembered');
 });
 
-test('a sandboxed chat with no VM and no review to do uses no files', async () => {
-  const { vm } = await setup();
-  const api = apiIn(vm, { sandboxed: true });
+test('a sandboxed chat with no review to do uses no files, and none runs commands', async () => {
+  const { checkout } = await setup();
+  const api = apiIn(checkout, { sandboxed: true });
 
   expect(
     await outcome(
       toolNamed('read').execute({ path: 'notes.md' } as never, api, BACKGROUND_CONTEXT),
     ),
-  ).toBe(
-    "This chat runs sandboxed without a VM, so it can't use files. Ask the owner to pick a VM for its cron.",
-  );
+  ).toBe("This chat runs sandboxed, so it can't use files.");
+
+  for (const item of [{}, { readOnly: [checkout] }]) {
+    expect(
+      await outcome(
+        toolNamed('bash').execute(
+          { command: 'touch ran' } as never,
+          apiIn(checkout, { sandboxed: true, ...item }),
+          BACKGROUND_CONTEXT,
+        ),
+      ),
+    ).toBe("This chat runs sandboxed, so it can't run commands.");
+  }
+
+  expect(await Bun.file(join(checkout, 'ran')).exists()).toBe(false);
 });
 
 test('a conversation that isn’t sandboxed reads and writes anywhere, and runs commands on this machine', async () => {
-  const { vm, secret } = await setup();
+  const { checkout, secret } = await setup();
   const printed: string[] = [];
-  const api = apiIn(vm, {}, printed);
+  const api = apiIn(checkout, {}, printed);
 
   const read = await toolNamed('read').execute({ path: secret } as never, api, BACKGROUND_CONTEXT);
 

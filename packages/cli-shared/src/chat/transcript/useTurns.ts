@@ -1,8 +1,8 @@
 import type { ScrollBoxRenderable } from '@opentui/core';
+import type { PaneMove } from '@visor/cli-shared/navigation/moves';
 import { conversationTurns, turnPreview } from '@visor/shared/transcript/conversation-turns';
 import type { RefObject } from 'react';
 
-import type { PaneMove } from '../keys/moves';
 import { useChatStore } from '../screen/store';
 import type { ChatState } from '../screen/store';
 import type { TranscriptSource } from './transcript-rows';

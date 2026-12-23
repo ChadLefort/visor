@@ -1,10 +1,8 @@
 import type { ResultPromise } from 'execa';
 
-// oxlint-disable-next-line visor/comments -- Docker and ssh don't forward signals to the remote command
-// The stdin heartbeat survives Docker's and ssh's missing signal forwarding, even a killed host group.
+// oxlint-disable-next-line visor/comments -- ssh doesn't forward signals to the remote command
+// The stdin heartbeat survives ssh's missing signal forwarding, even a killed host group.
 export const SUPERVISE = `
-cleanup_file=$1
-shift
 group=
 watcher=
 cleanup() {
@@ -16,7 +14,6 @@ cleanup() {
     sleep 0.5
     kill -KILL -- "-$group" 2>/dev/null || true
   fi
-  if [ -n "$cleanup_file" ]; then rm -f -- "$cleanup_file"; fi
 }
 trap cleanup EXIT
 trap 'exit 130' INT

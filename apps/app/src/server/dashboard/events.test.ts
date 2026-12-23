@@ -26,6 +26,7 @@ import {
   settleChat,
 } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
+import { GUEST_MEMORY_EVENT } from '~/server/vm-visors/guest-route';
 import { TodosDoc } from '~/server/workflow/documents';
 import type { Engine } from '~/server/workflow/engine';
 
@@ -428,7 +429,9 @@ const windowOf = async (query: string) => {
     dashboard: async () => ({}),
     browserExtension: { pairings: { subscribe: () => () => {} } },
     terminals: { watchHarnesses: () => () => {} },
-    settings: { instances: { watch: () => () => {} } },
+    settings: { instances: { watch: () => () => {} }, watch: () => () => {} },
+    link: { watchLinked: () => () => {} },
+    chats: {},
     browser: createBrowserActions({
       harness: {} as Harness,
       engine: {} as Engine,
@@ -503,6 +506,7 @@ test('the dashboard stream tells a page what each open shell runs, then each cha
     },
     settings: { instances: { watch: () => () => {} }, watch: () => () => {} },
     link: { watchLinked: () => () => {} },
+    chats: {},
   } as unknown as Application;
 
   const events = createEvents({
@@ -585,4 +589,30 @@ test('the dashboard stream tells a page once what a linked instance has on chang
   for (const listener of heard) listener();
 
   expect(await stream.next()).toBe(`event: ${LINKED_NOW_EVENT}\ndata: {}\n\n`);
+});
+
+test('the dashboard stream tells the computer a VM belongs to which memory changes wait there', async () => {
+  const { app, events, request, reader } = await openStreams();
+  const waiting = [{ key: 'first', change: { id: '/work/shop', text: 'Deploys on Friday.' } }];
+  let tell = (_waiting: unknown) => {};
+
+  Object.assign(app.chats, {
+    forHost: {
+      memory: {
+        watch: (listener: typeof tell) => {
+          tell = listener;
+
+          return () => {};
+        },
+      },
+    },
+  });
+
+  const stream = reader(events.dashboard(request()));
+
+  expect(await stream.next()).toStartWith('event: dashboard\n');
+  tell(waiting);
+  expect(await stream.next()).toBe(
+    `event: ${GUEST_MEMORY_EVENT}\ndata: ${JSON.stringify({ waiting })}\n\n`,
+  );
 });

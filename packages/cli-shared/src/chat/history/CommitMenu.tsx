@@ -1,4 +1,6 @@
 import { useCopy } from '@visor/cli-shared/hooks/useCopy';
+import { Picker } from '@visor/cli-shared/popup/Picker';
+import type { PickerItem } from '@visor/cli-shared/popup/Picker';
 import { icons } from '@visor/cli-shared/theme/icons';
 import { commitScope } from '@visor/shared/git/diff-scopes';
 import type { GitGraphRow, GitPill, GitStatus } from '@visor/shared/git/git';
@@ -8,8 +10,6 @@ import { useState } from 'react';
 
 import { compareCommit } from '../git/commit-moves';
 import type { Git } from '../git/useGit';
-import { Picker } from '../pickers/Picker';
-import type { PickerItem } from '../pickers/Picker';
 import { useChat, useChatStore } from '../screen/store';
 import { placeOffers } from './place-offers';
 import { useCommits } from './useCommits';
@@ -54,7 +54,7 @@ const NamePage = ({ git, at, onLeave }: { git: Git; at: string; onLeave: () => v
   return (
     <Picker
       title={title}
-      typing={{ icon: icons.gitBranch, placeholder: 'Branch name', onText: setText }}
+      field={{ icon: icons.gitBranch, placeholder: 'Branch name', onText: setText }}
       empty="Type a name for the branch."
       onLeave={onLeave}
       items={

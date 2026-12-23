@@ -2,25 +2,30 @@ import { useTerminalDimensions } from '@opentui/react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import type { View } from '@visor/cli-shared/app/view';
 import type { CliConfig } from '@visor/cli-shared/cli/config';
-import { ToastDisplay } from '@visor/cli-shared/components/Toast';
-import { WhichKey } from '@visor/cli-shared/components/WhichKey';
-import { ExitProvider } from '@visor/cli-shared/hooks/useExit';
+import { ToastDisplay, useToast } from '@visor/cli-shared/components/Toast';
+import { ExitProvider, holdableExit, useExit } from '@visor/cli-shared/hooks/useExit';
 import type { ExitFn } from '@visor/cli-shared/hooks/useExit';
 import { useSelectionClipboard } from '@visor/cli-shared/hooks/useSelectionClipboard';
+import { PagePopups } from '@visor/cli-shared/popup/page-popups';
 import { queryClient } from '@visor/cli-shared/query-client';
+import { OpenKeysProvider } from '@visor/cli-shared/shortcuts/open-keys';
 import type { AppearanceClient } from '@visor/cli-shared/theme/appearance';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { useThemeSync } from '@visor/cli-shared/theme/useThemeSync';
+import { useState } from 'react';
 
 import type { Ring } from '../chat/alerts/ring';
 import type { ChatBackend } from '../chat/backend/client';
+import type { UsageClient } from '../features/ai-usage/client';
+import type { GithubClient } from '../features/github/client';
+import type { ToolsClient } from '../features/tools/client';
 import type { ManagedClient } from '../managed/client';
 import { AppProvider } from './context';
 import type { AppDefinition } from './definition';
 import { layoutFor, MARGIN, RAIL_ICON_WIDTH, RAIL_WIDTH } from './layout';
 import { PaneProvider } from './pane';
 import { Rail, SectionMenu } from './Rail';
-import { renderView } from './render-view';
+import { renderView, ShownView } from './render-view';
 import { TitleBar } from './TitleBar';
 import { useShell } from './useShell';
 
@@ -33,6 +38,9 @@ export type AppShellProps = {
   appearance: AppearanceClient;
   chats: ChatBackend;
   ring: Ring;
+  github: GithubClient;
+  tools: ToolsClient;
+  usage: UsageClient;
 };
 
 const TitleRule = ({ width, joinAt }: { width: number; joinAt?: number }) => {
@@ -47,10 +55,11 @@ const TitleRule = ({ width, joinAt }: { width: number; joinAt?: number }) => {
   );
 };
 
-type ShellProps = Omit<AppShellProps, 'config' | 'managed' | 'appearance' | 'chats' | 'ring'>;
+type ShellProps = Pick<AppShellProps, 'definition' | 'initialView'>;
 
-const Shell = ({ definition, initialView, onExit }: ShellProps) => {
-  const shell = useShell({ definition, initialView, exit: () => void onExit({ force: true }) });
+const Shell = ({ definition, initialView }: ShellProps) => {
+  const exit = useExit();
+  const shell = useShell({ definition, initialView, exit: () => void exit({ force: true }) });
   const { width, height } = useTerminalDimensions();
   const compact = layoutFor(width, height) === 'statusline';
   const showRail = !shell.railless && !compact;
@@ -66,7 +75,7 @@ const Shell = ({ definition, initialView, onExit }: ShellProps) => {
   if (shell.fullScreen) {
     return (
       <box width="100%" height="100%">
-        {renderView(definition.views, shell.currentView, shell.context)}
+        {renderView(definition.views, shell.entry.view, shell.context)}
         <ToastDisplay />
       </box>
     );
@@ -84,9 +93,19 @@ const Shell = ({ definition, initialView, onExit }: ShellProps) => {
             selected={shell.section.id}
             focused={!shell.paneFocused}
             iconsOnly={iconsOnly}
+            onOpen={shell.openSection}
           />
         ) : (
-          menuOpen && <SectionMenu sections={shell.sections} selected={shell.section.id} />
+          menuOpen && (
+            <SectionMenu
+              sections={shell.sections}
+              selected={shell.section.id}
+              width={contentWidth}
+              onOpen={shell.openSection}
+              openKeys={shell.openKeys}
+              exit={shell.context.exit}
+            />
+          )
         )}
         <box
           visible={!menuOpen}
@@ -99,11 +118,18 @@ const Shell = ({ definition, initialView, onExit }: ShellProps) => {
           <PaneProvider
             value={{ width: Math.max(1, contentWidth - railWidth - paneGap), height: paneHeight }}
           >
-            {renderView(definition.views, shell.currentView, shell.context)}
+            <OpenKeysProvider value={shell.openKeys}>
+              <ShownView
+                key={shell.entry.id}
+                views={definition.views}
+                entry={shell.entry}
+                context={shell.context}
+              />
+            </OpenKeysProvider>
           </PaneProvider>
-          <WhichKey tree={shell.leaderTree} prefix={shell.whichKeyPrefix ?? null} />
         </box>
       </box>
+      <PagePopups />
       <ToastDisplay />
     </box>
   );
@@ -118,14 +144,33 @@ export const AppShell = ({
   appearance,
   chats,
   ring,
+  github,
+  tools,
+  usage,
 }: AppShellProps) => {
+  const { toast } = useToast();
+  const [exit] = useState(() => holdableExit(onExit, (text) => toast(text, 'info')));
+
   useThemeSync(appearance);
 
   return (
     <QueryClientProvider client={queryClient}>
-      <ExitProvider value={onExit}>
-        <AppProvider value={{ definition, config, managed, appearance, chats, ring }}>
-          <Shell definition={definition} initialView={initialView} onExit={onExit} />
+      <ExitProvider value={exit}>
+        <AppProvider
+          value={{
+            definition,
+            initialView,
+            config,
+            managed,
+            appearance,
+            chats,
+            ring,
+            github,
+            tools,
+            usage,
+          }}
+        >
+          <Shell definition={definition} initialView={initialView} />
         </AppProvider>
       </ExitProvider>
     </QueryClientProvider>

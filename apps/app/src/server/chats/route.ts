@@ -1,15 +1,21 @@
-import { NewChatSchema, RemoveConversationSchema } from '@visor/shared/chats/chats';
+import {
+  NewChatPlaceSchema,
+  NewChatSchema,
+  RemoveConversationSchema,
+} from '@visor/shared/chats/chats';
 import type { NewChatInput, RemovableRuns, RemoveConversation } from '@visor/shared/chats/chats';
 import type { ConversationSnapshot, ModelCatalog } from '@visor/shared/chats/conversation';
 import { messageIntent, sentWith } from '@visor/shared/composer/mentions';
 import type { MentionAgentDefinition, MentionInstance } from '@visor/shared/composer/mentions';
 import { MAX_IMAGE_BODY_BYTES } from '@visor/shared/images/attachments';
 import { RequestError } from '@visor/shared/responses';
+import type { RunsIn } from '@visor/shared/vms/runs-in';
 import { Hono } from 'hono';
 
-import { jsonBody } from '~/lib/http/middleware.server';
+import { jsonBody, queryOf } from '~/lib/http/middleware.server';
 import type { ApiEnv } from '~/lib/http/middleware.server';
 import { TICKET } from '~/server/conversations/paths';
+import type { NewChatPlace } from '~/server/vm-visors/runs-in';
 
 import { NEW_CHAT_ERROR } from './actions';
 import type { ChatStarter } from './actions';
@@ -17,6 +23,7 @@ import { sideChatContext } from './side-chat';
 
 type ChatRoutesApp = {
   createChat: ChatStarter;
+  runsIn: (place: NewChatPlace) => Promise<RunsIn>;
   inVm: (key: string) => Promise<boolean>;
   snapshot: (key: string) => Promise<Pick<ConversationSnapshot, 'ticket' | 'messages'>>;
   instances: () => readonly MentionInstance[];
@@ -63,35 +70,39 @@ const typedFields = async (
 };
 
 export const createChatRoutes = (app: ChatRoutesApp) =>
-  new Hono<ApiEnv>().post(
-    '/chats',
-    jsonBody(NewChatSchema, { message: NEW_CHAT_ERROR, limit: MAX_IMAGE_BODY_BYTES }),
-    async (c) => {
-      const { sideOf, readMentions, ...input } = c.req.valid('json');
-      const besideVmChat = sideOf !== undefined && (await app.inVm(sideOf));
-      const beside = besideVmChat ? { sideOf } : { vm: null };
+  new Hono<ApiEnv>()
+    .get('/chats/runs-in', queryOf(NewChatPlaceSchema), async (c) =>
+      c.json(await app.runsIn(c.req.valid('query'))),
+    )
+    .post(
+      '/chats',
+      jsonBody(NewChatSchema, { message: NEW_CHAT_ERROR, limit: MAX_IMAGE_BODY_BYTES }),
+      async (c) => {
+        const { sideOf, readMentions, ...input } = c.req.valid('json');
+        const besideVmChat = sideOf !== undefined && (await app.inVm(sideOf));
+        const beside = besideVmChat ? { sideOf } : { vm: null };
 
-      const context =
-        sideOf && !besideVmChat ? sideChatContext(await app.snapshot(sideOf)) : input.context;
+        const context =
+          sideOf && !besideVmChat ? sideChatContext(await app.snapshot(sideOf)) : input.context;
 
-      const { agent, ...typed } = readMentions ? await typedFields(app, input) : {};
+        const { agent, ...typed } = readMentions ? await typedFields(app, input) : {};
 
-      return c.json(
-        await app.createChat(
-          {
-            ...typed,
-            ...input,
-            ...(agent ? { agent } : {}),
-            ...(context ? { context } : {}),
-            ...(sideOf ? beside : {}),
-            fromOwner: true,
-          },
-          c.var.session.owner,
-        ),
-        201,
-      );
-    },
-  );
+        return c.json(
+          await app.createChat(
+            {
+              ...typed,
+              ...input,
+              ...(agent ? { agent } : {}),
+              ...(context ? { context } : {}),
+              ...(sideOf ? beside : {}),
+              fromOwner: true,
+            },
+            c.var.session.owner,
+          ),
+          201,
+        );
+      },
+    );
 
 /**
  * Removes a chat or task with what it left behind, and with `runs` a split's runs with it; mounted

@@ -1,5 +1,7 @@
 import { partialMatchKey, queryOptions, skipToken, useQuery } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
+import { patchFiles } from '@visor/cli-shared/code/patch-files';
+import type { PatchFile } from '@visor/cli-shared/code/patch-files';
 import { apiPath } from '@visor/shared/api/api-paths';
 import { withQuery } from '@visor/shared/api/route-path';
 import type { WorkspaceDiff } from '@visor/shared/git/diff-scopes';
@@ -13,8 +15,6 @@ import { gitPath } from '../backend/actions';
 import type { ChatBackend } from '../backend/client';
 import { commitKey, gitReadKey } from '../backend/query-keys';
 import type { ChangedFile } from '../git/changed-files';
-import { patchFiles } from './patch-files';
-import type { PatchFile } from './patch-files';
 
 const WorkspaceDiffSchema = z.discriminatedUnion('available', [
   z.object({ available: z.literal(false), scope: z.string(), reason: z.string() }),
