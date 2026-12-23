@@ -4,6 +4,7 @@ import type { Project } from '@visor/shared/projects/projects';
 import { runsInLabel } from '@visor/shared/vms/runs-in';
 import { vmHolds } from '@visor/shared/vms/vm-holds';
 import type { Vm } from '@visor/shared/vms/vm-protocol';
+import { VM_WORDS } from '@visor/shared/vms/vm-words';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import { toast } from '@visor/ui/toasts/toast';
 import { Trash2 } from 'lucide-react';
@@ -16,6 +17,8 @@ import { useDashboard } from '~/web/data/dashboard';
 import { useDeleteVm } from './hooks';
 
 type DeleteVmProps = { vm: Vm; project: Project; disabled: boolean; onDeleted: () => void };
+
+const WORDS = VM_WORDS.delete;
 
 const LIST = new Intl.ListFormat('en', { type: 'conjunction' });
 
@@ -50,14 +53,14 @@ export const DeleteVm: FC<DeleteVmProps> = ({ vm, project, disabled, onDeleted }
         }}
       >
         <Trash2 size={16} aria-hidden="true" />
-        Delete VM
+        {WORDS.action}
       </Button>
       <ConfirmDialog
         isOpen={open}
         onOpenChange={setOpen}
-        title={`Delete ${label}?`}
-        confirmLabel="Delete VM"
-        pendingLabel="Deleting..."
+        title={WORDS.title.replace('{label}', () => label)}
+        confirmLabel={WORDS.action}
+        pendingLabel={WORDS.pending}
         pending={remove.isPending}
         error={remove.error}
         onConfirm={() =>
@@ -65,27 +68,21 @@ export const DeleteVm: FC<DeleteVmProps> = ({ vm, project, disabled, onDeleted }
             onSuccess: () => {
               setOpen(false);
               onDeleted();
-              toast.success(`Deleted ${label}`);
+              toast.success(WORDS.done.replace('{label}', () => label));
             },
           })
         }
       >
-        <p>
-          This deletes the VM {vm.name}, every chat inside it and their messages, archived chats
-          too.
-        </p>
-        {chats.length > 0 && <p>Chats that go now: {LIST.format(chats)}.</p>}
+        <p>{WORDS.chats.replace('{name}', () => vm.name)}</p>
+        {chats.length > 0 && <p>{WORDS.listed.replace('{chats}', () => LIST.format(chats))}</p>}
         {others.length > 0 && (
           <p>
-            This VM’s folder, {vm.folder}, is shared with other projects: {LIST.format(others)}.
-            They lose the VM too.
+            {WORDS.shared
+              .replace('{folder}', () => vm.folder)
+              .replace('{projects}', () => LIST.format(others))}
           </p>
         )}
-        <p>
-          {vm.clone
-            ? 'The project’s files on this computer stay.'
-            : 'Files in its folder stay. Crons and worktrees that use this VM can’t run commands until you pick another.'}
-        </p>
+        <p>{vm.clone ? WORDS.copy : WORDS.mounted}</p>
       </ConfirmDialog>
     </>
   );

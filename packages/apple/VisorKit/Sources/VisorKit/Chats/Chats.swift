@@ -99,6 +99,7 @@ public struct NewChat: Encodable, Sendable {
   public var folder: String?
   public var mode: WorkspaceMode = .folder
   public var worktree: String?
+  public var vm: RunsIn.Pick?
   public var agent: AgentSettings?
   public var sideOf: String?
   public var readMentions: Bool?

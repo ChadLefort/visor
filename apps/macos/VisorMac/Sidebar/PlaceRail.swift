@@ -5,8 +5,18 @@ struct PlaceRail: View {
   static let width: CGFloat = 60 - Space.floatInset
   static let gap = Space.xxs
   static let groupGap = 2 * gap + 1
-  @Environment(AppModel.self) private var app
   @Environment(PaneStore.self) private var paneStore
+
+  var body: some View {
+    let sidebar = paneStore.sidebar
+
+    RailPlaces(here: SidebarGoing.shared.place ?? (sidebar.settings ? nil : sidebar.place))
+  }
+}
+
+private struct RailPlaces: View {
+  let here: Place?
+  @Environment(AppModel.self) private var app
   @State private var settings = SettingsStore()
   @State private var reorder = Reorder()
   @Environment(\.accessibilityReduceMotion) private var still
@@ -16,23 +26,21 @@ struct PlaceRail: View {
     let groups = PlaceStore.shared.rail(app.dashboard?.sidebar, reachable: app.reachable)
     let places = groups.flatMap(\.self)
     let starts = Set(groups.dropFirst().compactMap(\.first))
-    let sidebar = paneStore.sidebar
-    let here = SidebarGoing.shared.place ?? (sidebar.settings ? nil : sidebar.place)
 
     VStack(spacing: 0) {
       SidebarToggleTile().padding(.bottom, Space.xs)
 
       ScrollView {
-        VStack(spacing: Self.gap) {
+        VStack(spacing: PlaceRail.gap) {
           ForEach(reorder.arranged(places, id: \.rawValue)) { place in
             RailTile(place: place, here: here == place, count: count(place), lit: lit) {
               SidebarGoing.shared.go(place.path)
             }
             .paneDragMark(place)
-            .padding(.top, starts.contains(place) ? Self.groupGap : 0)
+            .padding(.top, starts.contains(place) ? PlaceRail.groupGap : 0)
             .overlay(alignment: .top) {
               if starts.contains(place) {
-                Rectangle().fill(Palette.text.opacity(0.08)).frame(width: 24, height: 1).padding(.top, Self.gap)
+                Rectangle().fill(Palette.text.opacity(0.08)).frame(width: 24, height: 1).padding(.top, PlaceRail.gap)
               }
             }
             .reorderItem(place.rawValue, disabled: place == .home || place.view.map(Rail.phoneOnly) == true)
@@ -49,15 +57,15 @@ struct PlaceRail: View {
       SettingsButton(lit: lit).padding(.vertical, Space.sm)
     }
     .animation(still ? nil : DeskMotion.enter, value: here)
-    .frame(width: Self.width)
+    .frame(width: PlaceRail.width)
     .focusable()
     .focusEffectDisabled()
-    .onKeyPress(.downArrow) { step(1, in: places, from: here) }
-    .onKeyPress(.upArrow) { step(-1, in: places, from: here) }
+    .onKeyPress(.downArrow) { step(1, in: places) }
+    .onKeyPress(.upArrow) { step(-1, in: places) }
     .focusSection()
   }
 
-  private func step(_ by: Int, in places: [Place], from here: Place?) -> KeyPress.Result {
+  private func step(_ by: Int, in places: [Place]) -> KeyPress.Result {
     guard !places.isEmpty else { return .ignored }
 
     let at = here.flatMap(places.firstIndex) ?? (by > 0 ? -1 : places.count)

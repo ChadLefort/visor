@@ -20,6 +20,8 @@ const ReportSchema = z.object({
   }),
 });
 
+type Report = z.infer<typeof ReportSchema>;
+
 const LaunchesSchema = z.array(ReportSchema).check(z.minLength(1));
 
 const IdleWindowsSchema = z
@@ -30,7 +32,33 @@ const SampleSchema = z.object({
   frames: z.array(z.number()).check(z.minLength(2)),
   stalls: z.array(z.number()),
   walls: z.array(z.number()),
+  readings: z.optional(z.object({ 'render server cpu': z.number(), 'gpu use': z.number() })),
 });
+
+const SoakSchema = z.object({
+  before: z.number(),
+  after: z.number(),
+  rounds: z.array(z.number()).check(z.minLength(1)),
+});
+
+const MemorySchema = z.object({ app: z.number(), helpers: z.number(), processes: z.number() });
+
+const BrowserSchema = z.object({
+  startMs: z.number(),
+  openMs: z.array(z.number()).check(z.minLength(1)),
+  switchMs: z.array(z.number()).check(z.minLength(1)),
+  loadMs: z.array(z.number()).check(z.minLength(1)),
+  toolsMs: z.number(),
+  divider: SampleSchema,
+  openMemory: MemorySchema,
+  toolsMemory: MemorySchema,
+  cycledMemory: MemorySchema,
+  closedMemory: MemorySchema,
+});
+
+type Browser = z.infer<typeof BrowserSchema>;
+
+const BrowserReportSchema = z.object({ ...ReportSchema.shape, browser: BrowserSchema });
 
 const VisitSchema = z.object({
   ...SampleSchema.shape,
@@ -129,6 +157,9 @@ const MeasurementsSchema = z.object({
   visits: z.array(VisitsSchema).check(z.minLength(1)),
   navigation: NavigationSchema,
   busyNavigation: NavigationSchema,
+  soak: z.object({ ...ReportSchema.shape, soak: SoakSchema }),
+  browser: BrowserReportSchema,
+  browserUnblocked: BrowserReportSchema,
   suites: SuitesSchema,
 });
 
@@ -187,6 +218,58 @@ const mac = (kind: Kind, name: string, values: number[], budget?: number) =>
 
 const shown = (metric: Metric): Metric => ({ ...metric, informational: true });
 
+const drawnReadings = (name: string, samples: Sample[]) => {
+  const drawn = samples.flatMap(({ readings }) => readings ?? []);
+
+  if (!drawn.length) return [];
+
+  return [
+    shown(
+      mac(
+        'mac render',
+        `${name} render server cpu`,
+        drawn.map((each) => each['render server cpu']),
+      ),
+    ),
+    shown(
+      mac(
+        'mac gpu',
+        `${name} gpu use`,
+        drawn.map((each) => each['gpu use']),
+      ),
+    ),
+  ];
+};
+
+const soakReadings = ({ before, after, rounds }: z.infer<typeof SoakSchema>) => [
+  mac('mac memory', `memory after ${rounds.length} rounds of use`, [after]),
+  mac('mac memory', `memory kept from ${rounds.length} rounds of use`, [after - before]),
+];
+
+const MEMORIES = [
+  ['with its tabs open', 'openMemory'],
+  ['with developer tools', 'toolsMemory'],
+  ['after opening and closing tabs', 'cycledMemory'],
+  ['with one tab left', 'closedMemory'],
+] as const;
+
+const browserReadings = (prefix: string, { browser, display }: { browser: Browser } & Report) => [
+  shown(mac('mac timing', `${prefix} first start`, [browser.startMs])),
+  shown(mac('mac step', `${prefix} open tab`, browser.openMs)),
+  shown(mac('mac step', `${prefix} switch tab`, browser.switchMs)),
+  shown(mac('mac step', `${prefix} reload page`, browser.loadMs)),
+  shown(mac('mac step', `${prefix} open developer tools`, [browser.toolsMs])),
+  shown(
+    mac('mac hitch', `${prefix} divider drag hitch ratio`, [
+      sampleStats(browser.divider, display.refreshMs).hitch,
+    ]),
+  ),
+  ...MEMORIES.flatMap(([when, key]) => [
+    mac('mac memory', `${prefix} memory ${when}`, [browser[key].app + browser[key].helpers]),
+  ]),
+  shown(measured('mac dropped', `mac: ${prefix} processes`, browser.openMemory.processes)),
+];
+
 const stepReadings = (name: string, step: Step, refreshMs: number): Metric[] => {
   const { samples, settles, answers, hitchBudget, timeBudget } = step;
   const stats = samples.map((sample) => sampleStats(sample, refreshMs));
@@ -227,6 +310,7 @@ const stepReadings = (name: string, step: Step, refreshMs: number): Metric[] => 
           }),
         ]
       : []),
+    ...drawnReadings(name, samples),
   ];
 };
 
@@ -309,6 +393,9 @@ const readings = (measurements: Measurements, suites: Suites): Metric[] => [
   ...navigationReadings('', measurements.navigation),
   ...navigationReadings('busy ', measurements.busyNavigation),
   ...suiteReadings(suites),
+  ...soakReadings(measurements.soak.soak),
+  ...browserReadings('browser', measurements.browser),
+  ...browserReadings('browser without uBlock', measurements.browserUnblocked),
   measured('mac size', 'mac: app size', measurements.appBytes),
 ];
 
@@ -416,11 +503,10 @@ export const macMetrics = (written: unknown, lists: unknown) => {
     ),
   ];
 
-  if (failed.length) {
-    throw new Error(`Visor Bench's steps failed:\n${failed.join('\n')}`);
-  }
-
-  const empty = Object.keys(suites).filter((suite) => !Object.keys(suites[suite].steps).length);
+  const empty = Object.keys(suites).filter(
+    (suite) =>
+      !Object.keys(suites[suite].steps).length && !Object.keys(suites[suite].failures).length,
+  );
 
   if (empty.length) throw new Error(`Visor Bench measured no steps in ${empty.join(', ')}.`);
 
@@ -434,5 +520,6 @@ export const macMetrics = (written: unknown, lists: unknown) => {
       name: `a ${display.width}x${display.height} window at ${(1000 / display.refreshMs).toFixed(1)} Hz`,
     },
     metrics: readings(measurements, suites),
+    failed,
   };
 };

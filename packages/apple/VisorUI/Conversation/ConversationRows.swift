@@ -98,6 +98,11 @@ struct ConversationRows: View {
   #endif
 
   private var entries: [TranscriptEntry] {
+    if let starting = model.starting {
+      return [.item(.message(Message(id: "starting", role: .user, text: starting.message)))]
+        + (starting.error == nil ? [.activity] : [])
+    }
+
     guard model.loaded else { return [] }
 
     var entries: [TranscriptEntry] = []
@@ -320,7 +325,7 @@ private struct TranscriptEntryView: View {
     case .typing:
       PartialReplyRow(model: model)
     case .activity:
-      if let activity = model.activity { ThinkingRow(activity: activity) }
+      if let activity = model.shownActivity { ThinkingRow(activity: activity) }
     #if os(iOS)
       case .proposal(let proposal):
         CouncilProposalCard(proposal: proposal)

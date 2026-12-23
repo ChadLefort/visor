@@ -48,13 +48,18 @@ struct TicketKindRules: Decodable, Sendable {
   let stages: String
 }
 
-struct RuntimeWords: Decodable, Sendable {
-  let label: String
-  let description: String
+public struct RuntimeWords: Decodable, Sendable {
+  public let label: String
+  public let description: String
 }
 
 public enum WorkspaceRuntime: String, Sendable, CaseIterable {
   case host, vm
+
+  private var words: RuntimeWords? { Contract.shared.startRuntimes[rawValue] }
+
+  public var title: String { words?.label ?? rawValue }
+  public var detail: String { words?.description ?? "" }
 
   public var symbol: String {
     switch self {
@@ -184,6 +189,8 @@ public struct Ticket: Decodable, Sendable, Hashable, Identifiable {
   public let workspace: String?
   public let workspaceRuntime: String?
   public let vm: String?
+  public let vmState: VmState?
+  public let starting: Starting?
   public let workspaceMode: String?
   public let branch: String?
   public let pullRequest: PullRequest?
@@ -199,6 +206,11 @@ public struct Ticket: Decodable, Sendable, Hashable, Identifiable {
   public let runs: [RunRow]?
   public let runsWaiting: [RunWaiting]?
   public let browser: TicketBrowser?
+
+  public struct Starting: Decodable, Sendable, Hashable {
+    public let message: String
+    public let error: String?
+  }
 
   public struct RunOf: Decodable, Sendable, Hashable {
     public let key: String
@@ -252,7 +264,7 @@ public struct Ticket: Decodable, Sendable, Hashable, Identifiable {
 
   public var runsInVm: Bool { workspaceRuntime == WorkspaceRuntime.vm.rawValue }
 
-  public var vmFolder: String? { runsInVm ? (vm ?? workspace ?? repository) : nil }
+  public var vmFolder: String? { runsInVm ? vm ?? workspace : nil }
 
   public var chatTickets: [LinkedTicket] {
     var seen = Set<String>()

@@ -31,13 +31,15 @@
     }
 
     @discardableResult
-    func record(while running: @escaping (Double) -> Bool) async -> [Double] {
+    func record(act: @escaping () -> Void = {}, while running: @escaping (Double) -> Bool) async -> [Double] {
       var durations: [Double] = []
       var first: CFTimeInterval?
       var last: CFTimeInterval?
 
       await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
         each = { [weak self] now in
+          if first == nil { act() }
+
           let start = first ?? now
 
           if let last { durations.append((now - last) * 1000) }

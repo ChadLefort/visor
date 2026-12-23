@@ -37,15 +37,17 @@
     ) async throws -> BenchSample {
       let requested = RequestTally.made
       let meter = BenchMeter()
-      let started = CACurrentMediaTime()
-      let lastClick = started + every * Double(clicks.count - 1)
+      var started = CACurrentMediaTime()
       var lit = clicks.map { _ in BenchMark() }
       var content = BenchMark()
       var (requests, answered) = (requested, started)
 
-      pointer.click(clicks.map(\.point), every: every)
-
-      let recorded = await frames.record { _ in
+      let begin = {
+        started = CACurrentMediaTime()
+        answered = started
+        self.pointer.click(clicks.map(\.point), every: every)
+      }
+      let recorded = await frames.record(act: begin) { _ in
         let now = CACurrentMediaTime()
         let loading = !RequestTally.open(after: requested).isEmpty
 
@@ -69,6 +71,8 @@
 
         throw BenchFailure(missed > 0 ? "\(what): \(missed) clicks weren't taken." : "\(what) didn't show.")
       }
+
+      let lastClick = started + every * Double(clicks.count - 1)
 
       sample.walls = [(arrived - lastClick) * 1000]
       sample.phases["content"] = sample.walls

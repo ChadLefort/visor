@@ -20,6 +20,9 @@ struct NewChatComposer: View {
   @State private var choosingDirectory = false
   @State private var place: NewChatPlace = .directory
   @State private var choosingPlace = false
+  @State private var runsInPick: RunsIn.Pick?
+  @State private var runsInBefore: RunsIn?
+  @State private var choosingRunsIn = false
   @State private var images: [ImageAttachment] = []
   @State private var files: [UploadedFile] = []
   @State private var fileMentions: [FileMention] = []
@@ -72,11 +75,14 @@ struct NewChatComposer: View {
     #else
       .sheet(isPresented: $choosingDirectory, onDismiss: { focused = true }) { directoryPicker }
       .sheet(isPresented: $choosingPlace, onDismiss: { focused = true }) { placePicker }
+      .sheet(isPresented: $choosingRunsIn, onDismiss: { focused = true }) { runsInPicker }
       .sheet(isPresented: $linking, onDismiss: { focused = true }) { linkPicker }
       .onChange(of: picking) { if !picking { focused = true } }
     #endif
     .onChange(of: app.compose, initial: true) { _, request in take(request) }
     .onChange(of: directory) {
+      runsInPick = nil
+      runsInBefore = nil
       move(to: .directory)
       ask()
     }
@@ -89,6 +95,8 @@ struct NewChatComposer: View {
           fileLimitReached: mentionedCount >= ServerLimits.server.fileMentions)
       }
     }
+    .task(id: runsInQuery?.key) { await runsInAnswer?.watch() }
+    .onChange(of: runsInAnswer?.value) { _, answer in if let answer { runsInBefore = answer } }
     .task(id: app.client?.server.origin) { await capabilities?.load() }
     .task(id: app.client?.server.origin) { await defaults?.watch() }
     .onChange(of: app.client?.server.origin) { picked = nil }
@@ -216,7 +224,7 @@ struct NewChatComposer: View {
       }
       .accessibilityLabel(current.map { "Model \($0.name), thinking \(thinking.rawValue)" } ?? "Choose a model")
       .modelPopover(
-        isPresented: $picking, current: current, thinking: thinking, fast: fast, pick: choose,
+        isPresented: $picking, current: current, thinking: thinking, fast: fast, inVm: vm != nil, pick: choose,
         pickThinking: think, pickFast: hurry
       )
 
@@ -257,7 +265,37 @@ struct NewChatComposer: View {
       #if os(macOS)
         .chipPopover(isPresented: $choosingPlace) { placePicker }
       #endif
+
+      if let runsIn, !runsIn.choices.isEmpty {
+        let label = runsIn.choices.first { $0.vm == vm }?.label ?? RunsIn.label(vm)
+
+        Button {
+          choosingRunsIn = true
+        } label: {
+          ChipLabel(label, systemImage: (vm == nil ? WorkspaceRuntime.host : .vm).symbol, open: choosingRunsIn)
+        }
+        .accessibilityLabel("\(VmWords.shared.runsIn): \(label)")
+        #if os(macOS)
+          .chipPopover(isPresented: $choosingRunsIn) { runsInPicker }
+        #endif
+      }
     }
+  }
+
+  private var runsInQuery: Query<RunsIn>? {
+    directory.map { VmsService.runsIn(folder: $0.path, place: place, usual: app.project(at: $0.path)?.vm) }
+  }
+
+  private var runsInAnswer: Cached<RunsIn>? {
+    runsInQuery.flatMap { query in app.client.map { app.queries(for: $0)[query] } }
+  }
+
+  private var runsIn: RunsIn? { directory == nil ? nil : runsInAnswer?.value ?? runsInBefore }
+
+  private var vm: String? { runsIn?.resolved(runsInPick) }
+
+  private var runsInPicker: some View {
+    RunsInPicker(choices: runsIn?.choices ?? [], selected: vm) { runsInPick = $0 }
   }
 
   @ViewBuilder private var placePicker: some View {
@@ -401,6 +439,12 @@ struct NewChatComposer: View {
       return
     }
 
+    if VmModels.refuses(agent?.provider, inVm: vm != nil) {
+      picking = true
+
+      return
+    }
+
     sending = true
 
     let navigation = app.navigation
@@ -420,6 +464,7 @@ struct NewChatComposer: View {
       if directory != nil {
         chat.mode = place.mode
         chat.worktree = place.worktree
+        chat.vm = runsInPick.map { runsInAnswer?.value == nil ? $0 : RunsIn.Pick(vm) }
       }
 
       guard let key = await app.attempt("Couldn't start the chat", { try await $0.startChat(chat).key }) else { return }
@@ -430,6 +475,7 @@ struct NewChatComposer: View {
       fileMentions = []
       links = NewChatDraft()
       place = .directory
+      runsInPick = nil
       picked = nil
       ask()
       dismiss()

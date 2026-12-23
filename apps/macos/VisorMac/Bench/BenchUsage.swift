@@ -20,11 +20,22 @@
 
     static var peakFootprint: Double { Double(counted.ri_lifetime_max_phys_footprint) }
 
-    private static var counted: rusage_info_v4 {
+    // oxlint-disable-next-line visor/comments -- Chromium's helpers are the app's children
+    /// The memory of each process the app started that still runs.
+    static var helpers: [Double] {
+      var children = [pid_t](repeating: 0, count: 256)
+      let count = proc_listchildpids(getpid(), &children, Int32(MemoryLayout<pid_t>.stride * children.count))
+
+      return children.prefix(Int(max(count, 0))).map { Double(counted($0).ri_phys_footprint) }
+    }
+
+    private static var counted: rusage_info_v4 { counted(getpid()) }
+
+    private static func counted(_ process: pid_t) -> rusage_info_v4 {
       var info = rusage_info_v4()
 
       _ = withUnsafeMutablePointer(to: &info) {
-        $0.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) { proc_pid_rusage(getpid(), RUSAGE_INFO_V4, $0) }
+        $0.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) { proc_pid_rusage(process, RUSAGE_INFO_V4, $0) }
       }
 
       return info

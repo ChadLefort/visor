@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { VM_WORDS } from '@visor/shared/vms/vm-words';
 import { call } from '@visor/ui/api';
 import { toast } from '@visor/ui/toasts/toast';
 
@@ -12,7 +13,7 @@ export const useBringBack = () => {
   return useMutation({
     mutationFn: (folder: string) => call(vms['bring-back'].$post({ json: { folder } })),
     onSuccess: ({ message, detail }) => toast.success(message, { detail }),
-    onError: (error) => toast.error("Couldn't bring the commits back", { error }),
+    onError: (error) => toast.error(VM_WORDS.bringBackFailed, { error }),
     onSettled: (_brought, _error, folder) => refreshGit(client, { folder }),
   });
 };

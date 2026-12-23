@@ -42,7 +42,6 @@ struct TicketDetailsView: View {
   @State private var external: TicketLinks?
   @State private var linking = false
   @State private var artifact: ArtifactSummary?
-  @State private var inspectingVm = false
 
   var body: some View {
     List {
@@ -118,7 +117,7 @@ struct TicketDetailsView: View {
 
         detail("Project", ticket.repository.map { URL(fileURLWithPath: $0).lastPathComponent })
         detail("Branch", ticket.branch, mono: true, color: Palette.cyan)
-        runtimeRows
+        runsIn
 
       }
 
@@ -144,11 +143,6 @@ struct TicketDetailsView: View {
     }
     .sheet(isPresented: $linking) { ChatLinkPicker().environment(model) }
     .sheet(item: $artifact) { ArtifactViewer(id: $0.id).environment(model) }
-    .sheet(isPresented: $inspectingVm) {
-      if let vmFolder = ticket.vmFolder {
-        PhoneVmSheet(folder: vmFolder)
-      }
-    }
     .task {
       if let client = model.client {
         external = try? await app.queries(for: client).fetch(ChatsService.links(of: ticket.key))
@@ -172,44 +166,22 @@ struct TicketDetailsView: View {
   private var pages: TicketPages { TicketPages(ticket: ticket, external: external, inApp: inApp) }
 
   @ViewBuilder
-  private var runtimeRows: some View {
-    let editable = ticket.isChat && ticket.workspace == nil && model.instance == nil
+  private var runsIn: some View {
+    if ticket.canChangeRuntime, inApp {
+      let choices = ticket.runsInChoices(among: app.queries[VmsService.list].value ?? [])
 
-    if editable {
       Picker(
-        "Runtime",
+        VmWords.shared.runsIn,
         selection: Binding(
-          get: { WorkspaceRuntime(rawValue: ticket.workspaceRuntime ?? "") ?? .host },
-          set: { model.setRuntime($0) }
-        )
+          get: { ticket.runsInId },
+          set: { id in if let choice = choices.first(where: { $0.id == id }) { model.run(in: choice) } })
       ) {
-        ForEach(WorkspaceRuntime.allCases, id: \.self) { choice in
-          Text(StartRuntime.on(choice).title).tag(choice)
-        }
+        ForEach(choices) { Text($0.label).tag($0.id) }
       }
       .listRowBackground(Palette.panel)
+      .task { await app.queries[VmsService.list].watch() }
     } else {
-      detail("Runtime", StartRuntime.on(ticket.runsInVm ? .vm : .host).title)
-    }
-
-    if ticket.runsInVm {
-      if let folder = ticket.vmFolder, !editable || ticket.vm != nil {
-        Button {
-          inspectingVm = true
-        } label: {
-          LabeledContent {
-            HStack(spacing: 6) {
-              Text(folder.split(separator: "/").last.map(String.init) ?? folder)
-                .font(.mono(14))
-                .foregroundStyle(Palette.accent)
-              Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Palette.dim)
-            }
-          } label: {
-            Text(editable ? "VM controls" : "VM").foregroundStyle(Palette.text)
-          }
-        }
-        .listRowBackground(Palette.panel)
-      }
+      detail(VmWords.shared.runsIn, ticket.runsInLabel)
     }
   }
 

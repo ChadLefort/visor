@@ -87,6 +87,11 @@ public struct VmFetchResult: Decodable, Sendable, Hashable {
   public let branches: [Branch]
 }
 
+public struct VmBroughtBack: Decodable, Sendable, Hashable {
+  public let message: String
+  public let detail: String?
+}
+
 public struct VmDesktop: Decodable, Sendable, Equatable, CustomStringConvertible, CustomDebugStringConvertible {
   public let host: String
   public let port: Int

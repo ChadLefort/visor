@@ -5,6 +5,7 @@ struct ProjectSheet: View {
   @Environment(AppModel.self) private var app
   @Environment(\.dismiss) private var dismiss
   @State private var edit: ProjectEdit
+  @State private var vm: ProjectVmModel
   @State private var saving = false
   @State private var draggedBudget: Int?
 
@@ -12,6 +13,7 @@ struct ProjectSheet: View {
 
   init(project: Project) {
     _edit = State(initialValue: ProjectEdit(project))
+    _vm = State(initialValue: ProjectVmModel(project))
   }
 
   var body: some View {
@@ -45,6 +47,8 @@ struct ProjectSheet: View {
         }
         .listRowBackground(edit.preview.rowBackground)
 
+        runsIn
+
         if let budget = settings.value.flatMap({ MemoryBudget.project(in: $0.settings) }) {
           memoryBudgetSection(budget)
         }
@@ -53,6 +57,7 @@ struct ProjectSheet: View {
       .scrollContentBackground(.hidden)
       .disabled(saving)
       .task { await settings.load() }
+      .task { await vm.watch(app) }
       .navigationTitle("Edit project")
       .inlineBarTitle()
       .toolbar {
@@ -71,6 +76,25 @@ struct ProjectSheet: View {
     }
     .failureAlert()
     .drawer()
+  }
+
+  @ViewBuilder private var runsIn: some View {
+    let choices = vm.choices(app, saved: edit.vm)
+
+    if !choices.isEmpty {
+      Section {
+        Picker(VmWords.shared.runsIn, selection: $edit.vm) {
+          ForEach(choices) { Text($0.label).tag($0.vm) }
+        }
+      } footer: {
+        Text(VmWords.shared.project)
+      }
+      .listRowBackground(Palette.panel)
+    }
+
+    if vm.vm(app) != nil {
+      Section { ProjectVmButtons(model: vm, chosen: $edit.vm) }.listRowBackground(Palette.panel)
+    }
   }
 
   private func swatch(_ color: String) -> some View {

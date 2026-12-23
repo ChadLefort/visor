@@ -1,4 +1,5 @@
 import { runsInLabel, vmChoices, withVmInUse } from '@visor/shared/vms/runs-in';
+import { VM_WORDS } from '@visor/shared/vms/vm-words';
 import { ChevronDown } from 'lucide-react';
 import type { FC } from 'react';
 import {
@@ -35,7 +36,7 @@ export const ProjectVmField: FC<ProjectVmFieldProps> = ({ path, value, onChange,
       onChange={(key) => onChange(key === HOST ? null : String(key))}
       isDisabled={disabled}
     >
-      <Label>Runs in</Label>
+      <Label>{VM_WORDS.runsIn}</Label>
       <Button className="select-trigger">
         <SelectValue />
         <ChevronDown size={16} aria-hidden="true" />
@@ -50,10 +51,7 @@ export const ProjectVmField: FC<ProjectVmFieldProps> = ({ path, value, onChange,
           ))}
         </ListBox>
       </Popover>
-      <Text slot="description">
-        Where new chats in this project run. A new VM is made with the first one, and works on its
-        own copy of the code.
-      </Text>
+      <Text slot="description">{VM_WORDS.project}</Text>
     </Select>
   );
 };

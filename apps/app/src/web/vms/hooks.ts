@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { placeRequest } from '@visor/shared/chats/chat-place';
+import { VM_WORDS } from '@visor/shared/vms/vm-words';
 import { call } from '@visor/ui/api';
 import { toast } from '@visor/ui/toasts/toast';
 import { hc } from 'hono/client';
@@ -44,7 +45,7 @@ export const useStartAgain = (key: string) => {
   return useMutation({
     retry: false,
     mutationFn: () => call(conversation['start-again'].$post(keyed(key))),
-    onError: (error) => toast.error("Couldn't start the VM", { error }),
+    onError: (error) => toast.error(VM_WORDS.startFailed, { error }),
     onSettled: () => client.invalidateQueries({ queryKey: VMS_KEY }),
   });
 };

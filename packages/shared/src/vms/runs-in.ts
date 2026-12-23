@@ -8,6 +8,7 @@ import { repositoryName } from '../projects/project-groups';
 import { vmHolds } from './vm-holds';
 import { NEW_VM } from './vm-protocol';
 import type { Vm } from './vm-protocol';
+import { VM_WORDS } from './vm-words';
 
 type Listed = Pick<Vm, 'folder' | 'clone'>;
 
@@ -15,15 +16,13 @@ export type VmChoice = { folder: string; label: string; description: string; mad
 
 export const runsInLabel = (vm: string | null, choices: readonly VmChoice[] = []) =>
   choices.find(({ folder }) => folder === vm)?.label ??
-  (vm ? `${repositoryName(vm)} VM` : 'This computer');
+  (vm ? VM_WORDS.named.replace('{name}', () => repositoryName(vm)) : runtimeLabel('host'));
 
 export const ticketRunsInLabel = ({
   vm,
   workspaceRuntime,
 }: Pick<Ticket, 'vm' | 'workspaceRuntime'>) =>
   vm ? runsInLabel(vm) : runtimeLabel(workspaceRuntime);
-
-const OWN_VM = { label: 'Its own VM', description: 'Made along with its worktree' };
 
 const vmsHolding = <T extends Listed>(vms: readonly T[], folder: string | undefined) =>
   vms.filter((vm) => folder !== undefined && !vm.clone && vmHolds(vm.folder, folder));
@@ -32,7 +31,7 @@ const madeChoice = ({ folder, clone }: Listed): VmChoice => ({
   folder,
   made: true,
   label: runsInLabel(folder),
-  description: clone ? 'Works on its own copy of the code' : `Works on your files in ${folder}`,
+  description: clone ? VM_WORDS.copy : VM_WORDS.mounted.replace('{folder}', () => folder),
 });
 
 const newChoice = (folder: string, newWorktree: boolean): VmChoice => ({
@@ -80,7 +79,7 @@ export const ticketRunsInChoices = (
   vms: readonly Listed[] = [],
 ): TicketRunsIn[] => [
   { id: 'host', runtime: 'host', ...START_RUNTIME_WORDS.host },
-  { id: 'vm', runtime: 'vm', ...OWN_VM },
+  { id: 'vm', runtime: 'vm', ...VM_WORDS.own },
   ...withVmInUse(vmsHolding(vms, repository).map(madeChoice), vm ?? null).map(
     ({ folder, label, description }) => ({
       id: folder,

@@ -1,5 +1,4 @@
-import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { DashboardSchema } from '@visor/shared/home/dashboard';
@@ -28,7 +27,7 @@ const SHAPED = {
   'design ticket chat': SHAPED_CHATS['design-ticket-chat'].title,
 };
 
-const chatKey = async (origin: string, title: string) => {
+export const chatKey = async (origin: string, title: string) => {
   const response = await fetch(`${origin}/api/dashboard`, { headers: pageHeaders(origin) });
 
   if (!response.ok) throw new Error(`GET /api/dashboard answered ${response.status}.`);
@@ -55,36 +54,34 @@ const busyLayout = async (origin: string) => {
 
 /** What the Mac bench measured against the demo at `origin`, as it wrote it. */
 export const runMac = async (origin: string, scenarios?: string[]): Promise<unknown> => {
-  const directory = await mkdtemp(join(tmpdir(), 'visor-mac-bench-'));
-  const out = join(directory, 'measurements.json');
+  const directory = join(root, 'perf/results/mac');
+  const out = join(directory, `${new Date().toISOString().replaceAll(/[:.]/g, '-')}.json`);
   const busy = await busyLayout(origin);
 
-  try {
-    const output = await runMacBench([
-      'test',
-      '--server',
-      origin,
-      '--chat',
-      LONG_CHAT_TITLE,
-      '--heavy-chat',
-      HEAVY_CHAT_TITLE,
-      '--shaped',
-      Object.entries(SHAPED).flat().join('|'),
-      '--busy-layout',
-      busy.layout,
-      '--busy-stream',
-      busy.stream,
-      '--out',
-      out,
-      ...(scenarios ? ['--scenarios', scenarios.join(',')] : []),
-    ]);
+  await mkdir(directory, { recursive: true });
 
-    if (!(await Bun.file(out).exists())) {
-      throw new Error(`The Mac bench wrote no measurements:\n${output.slice(-2000)}`);
-    }
+  const output = await runMacBench([
+    'test',
+    '--server',
+    origin,
+    '--chat',
+    LONG_CHAT_TITLE,
+    '--heavy-chat',
+    HEAVY_CHAT_TITLE,
+    '--shaped',
+    Object.entries(SHAPED).flat().join('|'),
+    '--busy-layout',
+    busy.layout,
+    '--busy-stream',
+    busy.stream,
+    '--out',
+    out,
+    ...(scenarios ? ['--scenarios', scenarios.join(',')] : []),
+  ]);
 
-    return await Bun.file(out).json();
-  } finally {
-    await rm(directory, { recursive: true, force: true });
+  if (!(await Bun.file(out).exists())) {
+    throw new Error(`The Mac bench wrote no measurements:\n${output.slice(-2000)}`);
   }
+
+  return await Bun.file(out).json();
 };

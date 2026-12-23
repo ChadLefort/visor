@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 
+import type { Ticket } from '../chats/ticket';
 import {
   pickedRunsIn,
   runsInLabel,
@@ -8,15 +9,16 @@ import {
   ticketRunsInLabel,
   vmChoices,
 } from './runs-in';
+import cases from './runs-in.fixtures.json';
 import { NEW_VM } from './vm-protocol';
 
 const mounted = { folder: '/work/site', clone: false };
 const copy = { folder: '/work/site', clone: true };
 
 test('says where a chat runs, by its VM when it has one', () => {
-  expect(ticketRunsInLabel({ vm: '/work/site', workspaceRuntime: 'vm' })).toBe('site VM');
-  expect(ticketRunsInLabel({ workspaceRuntime: 'vm' })).toBe('VM');
-  expect(ticketRunsInLabel({})).toBe('This computer');
+  for (const { ticket, label } of cases.labels) {
+    expect(ticketRunsInLabel(ticket as Pick<Ticket, 'vm' | 'workspaceRuntime'>)).toBe(label);
+  }
 });
 
 test('a directory without a VM can have a new one, and one with a VM can not', () => {
@@ -45,31 +47,18 @@ test('names a VM by its folder, and one still to be made as new', () => {
 });
 
 test("a ticket picks from one list, with the VMs that hold its folder but no other VM's clone", () => {
-  const vms = [{ folder: '/work', clone: false }, copy, { folder: '/work/other', clone: false }];
+  for (const { ticket, vms, ids, picked } of cases.choices) {
+    const item = ticket as Pick<Ticket, 'repository' | 'vm' | 'workspaceRuntime'>;
 
-  const ids = (ticket: Parameters<typeof ticketRunsInChoices>[0]) =>
-    ticketRunsInChoices(ticket, vms).map(({ id }) => id);
-
-  expect(ids({})).toEqual(['host', 'vm']);
-  expect(ids({ repository: '/work/site' })).toEqual(['host', 'vm', '/work']);
-  expect(ids({ repository: '/work/site', vm: '/work' })).toHaveLength(3);
-  expect(ids({ repository: '/work/site', vm: '/gone' })).toContain('/gone');
-
-  expect(ticketRunsInId({})).toBe('host');
-  expect(ticketRunsInId({ workspaceRuntime: 'vm' })).toBe('vm');
-  expect(ticketRunsInId({ workspaceRuntime: 'vm', vm: '/work' })).toBe('/work');
+    expect(ticketRunsInChoices(item, vms).map(({ id }) => id)).toEqual(ids);
+    expect(ticketRunsInId(item)).toBe(picked);
+  }
 });
 
 test('a picked VM stays picked, and one not offered in the next place gives way to the nearest', () => {
-  const here = { vm: null, label: 'This computer' };
-  const site = { vm: '/work/site', label: 'site VM' };
-  const fresh = { vm: NEW_VM, label: 'New VM' };
-  const answer = { vm: '/work/site', choices: [here, site, fresh] };
+  for (const { usual, offered, picked, runsIn } of cases.picks) {
+    const choices = offered.map((vm) => ({ vm, label: vm ?? 'This computer' }));
 
-  expect(pickedRunsIn(answer, undefined)).toBe('/work/site');
-  expect(pickedRunsIn(answer, null)).toBeNull();
-  expect(pickedRunsIn(answer, NEW_VM)).toBe(NEW_VM);
-  expect(pickedRunsIn({ vm: null, choices: [here, site] }, NEW_VM)).toBe('/work/site');
-  expect(pickedRunsIn({ vm: null, choices: [here, fresh] }, '/work/portal')).toBe(NEW_VM);
-  expect(pickedRunsIn({ vm: null, choices: [] }, '/work/site')).toBeNull();
+    expect(pickedRunsIn({ vm: usual, choices }, picked)).toBe(runsIn);
+  }
 });

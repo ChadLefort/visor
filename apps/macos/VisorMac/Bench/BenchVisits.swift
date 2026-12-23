@@ -31,17 +31,20 @@
     /// to the end of its last request, and how many it made.
     func visit(_ screen: BenchScreen) async throws -> [String: Any] {
       let made = RequestTally.made
-      let started = CACurrentMediaTime()
+      var started = CACurrentMediaTime()
       var drawn: CFTimeInterval?
       var active = started
       var seen = made
 
-      screen.show(self)
-
-      let sample = await frames.sample { _ in
+      let begin = {
+        started = CACurrentMediaTime()
+        active = started
+        screen.show(self)
+      }
+      let sample = await frames.sample(act: begin) { elapsed in
         let now = CACurrentMediaTime()
 
-        if drawn == nil { drawn = now }
+        if drawn == nil, elapsed > 0 { drawn = now }
 
         if !RequestTally.open(after: made).isEmpty || RequestTally.made != seen {
           active = now

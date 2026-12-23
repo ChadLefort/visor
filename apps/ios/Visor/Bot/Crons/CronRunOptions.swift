@@ -12,22 +12,18 @@ struct CronRunOptions: View {
     model
 
     Section {
-      Toggle("Run in a VM", isOn: Binding(get: { inVm }, set: { draft.inVm = $0 }))
+      Toggle(VmWords.shared.cron.label, isOn: Binding(get: { inVm }, set: { draft.inVm = $0 }))
+        .disabled(tools.value?.missing != nil && !inVm)
     } footer: {
-      if inVm {
-        Text(
-          draft.project == nil
-            ? "Each run works in a VM that crons without a project share. It has only the logins you've given devvm."
-            : "Each run works in the project's VM, which Visor makes if there isn't one. It has only the logins "
-              + "you've given devvm.")
-      }
+      if let note = draft.vmNote(runsInVm: inVm, tools: tools.value) { Text(note) }
     }
     .listRowBackground(Palette.panel)
+    .task { await tools.load() }
   }
 
-  private var inVm: Bool {
-    draft.inVm ?? app.dashboard?.projects?.contains { $0.path == draft.project && $0.vm != nil } ?? false
-  }
+  private var tools: Cached<VmTools> { app.queries[VmsService.tools] }
+
+  private var inVm: Bool { draft.runsInVm(among: app.dashboard?.projects) }
 
   @ViewBuilder
   private func script(_ scripts: Dashboard.Scripts) -> some View {
@@ -77,16 +73,25 @@ struct CronRunOptions: View {
 
       Toggle("Fast mode", isOn: $draft.fast).disabled(option.map { $0.fast != true } ?? false)
     } footer: {
-      Text(draft.model == nil ? "Runs use your default model." : "Each run starts on this model.")
+      Text(modelNote)
     }
     .listRowBackground(Palette.panel)
     .task { if app.catalog.models.isEmpty { await app.catalog.load() } }
     .sheet(isPresented: $pickingModel) { modelPicker }
   }
 
+  private var modelNote: String {
+    guard let model = draft.model else {
+      return inVm ? VmWords.shared.cron.model : "Runs use your default model."
+    }
+
+    return VmModels.refuses(model.provider, inVm: inVm) ? VmModels.refusal : "Each run starts on this model."
+  }
+
   private var modelPicker: some View {
     ModelPickerSheet(
       selected: draft.model?.reference,
+      inVm: inVm,
       useDefault: { draft.model = nil },
       pickModel: { option in draft.choose(option) }
     )

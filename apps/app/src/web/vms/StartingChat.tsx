@@ -1,4 +1,5 @@
 import type { Ticket } from '@visor/shared/chats/ticket';
+import { VM_WORDS } from '@visor/shared/vms/vm-words';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { useState } from 'react';
 import type { FC, ReactNode } from 'react';
@@ -22,7 +23,7 @@ const Failed: FC<FailedProps> = ({ ticket, error }) => {
     <>
       <ErrorNotice retry={() => start.mutate()}>{error}</ErrorNotice>
       <Button className="text-button" onPress={() => setRemoving(true)}>
-        Remove this chat
+        {VM_WORDS.removeChat}
       </Button>
       <RemoveTicket ticket={ticket} isOpen={removing} onOpenChange={setRemoving} />
     </>

@@ -33,15 +33,15 @@ struct ConversationPane: View {
           composing.wrappedValue = true
         }
       }
-      .overlay { if !model.loaded { TranscriptGhost().transcriptRoom() } }
+      .overlay { if model.opening { TranscriptGhost().transcriptRoom() } }
       .overlay(alignment: .topTrailing) {
         AgentPillOverlay(helpers: model.helpers, scroll: scroll, showsChecklist: showsChecklist, openAgent: openAgent)
       }
       .overlay {
         ConversationOutlineOverlay(model: model, scroll: scroll)
       }
-      .pinnedBar(.top, inset: false) { ConnectionBanner(trouble: model.status.trouble) { model.reconnect() } }
-      .animation(DeskMotion.enter, value: model.status.trouble == nil)
+      .pinnedBar(.top, inset: false) { ConnectionBanner(trouble: model.trouble) { model.reconnect() } }
+      .animation(DeskMotion.enter, value: model.trouble == nil)
       .safeAreaInset(edge: .bottom) { bottom }
       .speaksReplies(model, voice: chat.voice)
       .onChange(of: model.sendRevision) { scroll.toLatest() }
@@ -70,6 +70,7 @@ struct ConversationPane: View {
     }
     .animation(DeskMotion.enter, value: model.suggestedReplies?.id)
     .animation(DeskMotion.enter, value: bars)
+    .animation(DeskMotion.enter, value: model.vmNotice)
     .overlay(alignment: .topTrailing) {
       LatestButtonOverlay(scroll: scroll)
     }
