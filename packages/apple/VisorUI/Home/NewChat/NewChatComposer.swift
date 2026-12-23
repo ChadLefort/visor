@@ -81,6 +81,8 @@ struct NewChatComposer: View {
     #endif
     .onChange(of: app.compose, initial: true) { _, request in take(request) }
     .onChange(of: directory) {
+      runsInPick = nil
+      runsInBefore = nil
       move(to: .directory)
       ask()
     }
