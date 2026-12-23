@@ -26,6 +26,10 @@
   --hot: var(--yellow);
 }
 
+#features {
+  --hot: var(--text);
+}
+
 .stretch {
   position: relative;
   padding-block: 40px;

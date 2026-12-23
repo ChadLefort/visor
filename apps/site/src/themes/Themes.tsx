@@ -10,7 +10,6 @@ import tokyoNight from '../media/theme-tokyo-night.webp';
 import { useActive } from '../motion/useActive';
 import { useClock } from '../motion/useClock';
 import { useInView } from '../motion/useInView';
-import { edgeOf } from '../pictures/edge';
 import { Picture } from '../pictures/Picture';
 import { Section } from '../section/Section';
 import { THEME_SHOTS } from './theme-shots';
@@ -34,7 +33,6 @@ const PICTURES = THEMES.map(({ id, name }) => ({
   file: SHOTS[id],
 }));
 
-const GLOW = edgeOf({ corner: 4 });
 const HOLD = 4.2;
 
 export const Themes = () => {
@@ -65,7 +63,7 @@ export const Themes = () => {
           </ToggleButton>
         ))}
       </ToggleButtonGroup>
-      <Picture shots={PICTURES} shown={current} seen={seen} edge={GLOW} />
+      <Picture shots={PICTURES} shown={current} seen={seen} />
     </Section>
   );
 };

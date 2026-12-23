@@ -9,7 +9,6 @@ import question from '../media/phone-question.webp';
 import { useActive } from '../motion/useActive';
 import { useClock } from '../motion/useClock';
 import { useInView } from '../motion/useInView';
-import { edgeOf } from '../pictures/edge';
 import { Picture } from '../pictures/Picture';
 import { Section } from '../section/Section';
 import { answeredAt, PHONE_LOOP, PHONE_REST } from './phone-timeline';
@@ -21,8 +20,6 @@ const TALK = [
   { id: 'question', alt: 'An agent asks a question with choices', file: question },
   { id: 'answer', alt: 'The draft that followed your answer', file: answer },
 ];
-
-const METAL = edgeOf({ corner: 14, bezel: true });
 
 export const Phone = () => {
   const ref = useRef<HTMLElement>(null);
@@ -38,13 +35,13 @@ export const Phone = () => {
     >
       <div className="phone-stage">
         <div className="handset handset-left">
-          <Picture shots={NEEDS} shown="needs" seen={seen} edge={METAL} />
+          <Picture shots={NEEDS} shown="needs" seen={seen} />
         </div>
         <div className="handset">
-          <Picture shots={TALK} shown={answered ? 'answer' : 'question'} seen={seen} edge={METAL} />
+          <Picture shots={TALK} shown={answered ? 'answer' : 'question'} seen={seen} />
         </div>
         <div className="handset handset-right">
-          <Picture shots={DIFF} shown="diff" seen={seen} edge={METAL} />
+          <Picture shots={DIFF} shown="diff" seen={seen} />
         </div>
       </div>
     </Section>

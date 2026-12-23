@@ -2,11 +2,8 @@ import './picture.css';
 
 import { useEffect, useRef, useState } from 'react';
 
-import { DotCanvas } from '../dither/DotCanvas';
-import type { Scene } from '../dither/DotCanvas';
 import { useReducedMotion } from '../motion/useClock';
-import { cellsOf } from './cells';
-import { cellsIn, DEVELOPED, developer, frontsAt } from './develop';
+import { shareAt, uncoverer } from './uncover';
 
 export interface Shot {
   id: string;
@@ -20,16 +17,15 @@ const play = (canvas: HTMLCanvasElement, image: HTMLImageElement, done: () => vo
   const start = async () => {
     await image.decode();
 
-    const { columns, rows } = cellsIn(image);
-    const draw = developer(canvas, image, cellsOf(image, columns, rows));
+    const uncover = uncoverer(canvas, image);
     const began = performance.now();
 
     frame = requestAnimationFrame(function tick(now) {
-      const elapsed = Math.max(0, now - began) / 1000;
+      const share = shareAt((now - began) / 1000);
 
-      draw(frontsAt(elapsed));
+      uncover(share);
 
-      if (elapsed < DEVELOPED) frame = requestAnimationFrame(tick);
+      if (share < 1) frame = requestAnimationFrame(tick);
       else done();
     });
   };
@@ -45,12 +41,10 @@ export const Picture = ({
   shots,
   shown,
   seen,
-  edge,
 }: {
   shots: readonly Shot[];
   shown: string | undefined;
   seen: boolean;
-  edge: Scene;
 }) => {
   const ref = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -67,8 +61,7 @@ export const Picture = ({
   }, [seen, shown, still]);
 
   return (
-    <div ref={ref} className="picture" data-seen={seen || still}>
-      <DotCanvas className="picture-edge" scene={edge} />
+    <div ref={ref} className="picture">
       {shots.map(({ id, alt, file }) => (
         <img
           key={id}
@@ -76,13 +69,12 @@ export const Picture = ({
           className={id === sharp ? 'sharp' : ''}
           src={file.src}
           alt={id === shown ? alt : ''}
-          crossOrigin="anonymous"
           loading="lazy"
           width={file.width}
           height={file.height}
         />
       ))}
-      {sharp !== shown && <canvas ref={canvas} className="picture-dots" aria-hidden="true" />}
+      {sharp !== shown && <canvas ref={canvas} className="picture-uncovered" aria-hidden="true" />}
     </div>
   );
 };

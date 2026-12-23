@@ -1,0 +1,151 @@
+import {
+  BellRing,
+  Blocks,
+  Brain,
+  Bug,
+  Camera,
+  Clock,
+  FileCode,
+  GitBranch,
+  GitPullRequest,
+  Globe,
+  Keyboard,
+  MessageCircle,
+  MessageSquareCode,
+  Mic,
+  MousePointerClick,
+  Network,
+  PanelsTopLeft,
+  Puzzle,
+  Scale,
+  Server,
+  ShieldCheck,
+  Smartphone,
+  SquareTerminal,
+  Tablet,
+} from 'lucide-react';
+
+export const FEATURE_GROUPS = [
+  {
+    title: 'code',
+    features: [
+      {
+        name: 'editor',
+        line: 'Language servers, rename, lint and tests, with format on save.',
+        Icon: FileCode,
+      },
+      {
+        name: 'vim keys',
+        line: 'In the editor, in the message box and between panes.',
+        Icon: Keyboard,
+      },
+      {
+        name: 'git graph',
+        line: 'Stage changes, read the history and move branches around.',
+        Icon: GitBranch,
+      },
+      {
+        name: 'line comments',
+        line: 'Comment on a line and the agent picks it up.',
+        Icon: MessageSquareCode,
+      },
+      {
+        name: 'pull requests',
+        line: 'Read them, review them and merge them in the same window.',
+        Icon: GitPullRequest,
+      },
+      {
+        name: 'worktrees',
+        line: "Give a task its own, and agents stay out of each other's way.",
+        Icon: Blocks,
+      },
+    ],
+  },
+  {
+    title: 'agents',
+    features: [
+      {
+        name: 'subagents',
+        line: 'Smaller jobs go to helpers with their own context.',
+        Icon: Network,
+      },
+      {
+        name: 'councils',
+        line: 'A few models take the same question, and reviewers weigh the answers.',
+        Icon: Scale,
+      },
+      {
+        name: 'memory',
+        line: 'It keeps what matters about you and about each project.',
+        Icon: Brain,
+      },
+      { name: 'crons', line: 'Work that starts on a schedule and reports back.', Icon: Clock },
+      {
+        name: 'sandbox',
+        line: 'Agents run commands inside limits you choose.',
+        Icon: ShieldCheck,
+      },
+      {
+        name: 'other machines',
+        line: 'Link your computers and hand work from one to the next.',
+        Icon: Server,
+      },
+    ],
+  },
+  {
+    title: 'browser',
+    features: [
+      {
+        name: 'element picker',
+        line: 'Click a part of your page and talk about exactly that.',
+        Icon: MousePointerClick,
+      },
+      { name: 'dev tools', line: 'They open in a pane, in your theme.', Icon: Bug },
+      {
+        name: 'extensions',
+        line: 'Add the ones you use in Chrome. uBlock Origin is already in.',
+        Icon: Puzzle,
+      },
+      {
+        name: 'emulators',
+        line: 'An iPhone or an Android phone runs beside the chat.',
+        Icon: Smartphone,
+      },
+      {
+        name: 'artifacts',
+        line: 'Ask for three versions of a page and pick one.',
+        Icon: PanelsTopLeft,
+      },
+      {
+        name: 'from chrome',
+        line: 'Send a screenshot or an element from your own Chrome.',
+        Icon: Camera,
+      },
+    ],
+  },
+  {
+    title: 'anywhere',
+    features: [
+      { name: 'web', line: 'The same chats in any browser on your network.', Icon: Globe },
+      {
+        name: 'terminal',
+        line: 'visor chat has your chats, runs and councils.',
+        Icon: SquareTerminal,
+      },
+      { name: 'voice', line: 'Dictate a message, or just talk with it.', Icon: Mic },
+      {
+        name: 'notifications',
+        line: 'Your iPhone buzzes when an agent needs an answer.',
+        Icon: BellRing,
+      },
+      { name: 'discord', line: 'Ask it something from your own server.', Icon: MessageCircle },
+      {
+        name: 'wall frame',
+        line: 'An Android frame on the wall shows what is going on.',
+        Icon: Tablet,
+      },
+    ],
+  },
+] as const;
+
+export const FEATURES = FEATURE_GROUPS.flatMap((group) => [...group.features]);
