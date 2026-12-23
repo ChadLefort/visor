@@ -134,7 +134,7 @@ const linksMenu = async (page: Page) => {
 const expectResourcesAtWidth = async (page: Page, width: number) => {
   await page.setViewportSize({ width, height: 900 });
   expect(await fitsWidth(page)).toBe(true);
-  await expect(page.locator('.container-chip')).toHaveAttribute('title', 'extra-db');
+  await expect(evidence(page).locator('.container-chip')).toHaveAttribute('title', 'extra-db');
   await expect(page.locator('.context-property a[target="_blank"]')).toHaveCount(2);
   await expect(evidence(page)).toContainText('extra-db');
 
@@ -154,7 +154,7 @@ const changeRuntime = async (page: Page) => {
   await page.getByRole('button', { name: 'Runs in: This computer' }).click();
   await menuSettled(page);
   await page.locator('[role="menuitemradio"][data-key="vm"]').click();
-  await expect(page.getByRole('button', { name: 'Runs in: VM' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Runs in: Its own VM' })).toBeVisible();
   await page.getByRole('button', { name: 'Prepare fixture worktree', exact: true }).click();
   await expect(page.locator('button[aria-label^="Runs in:"]')).toHaveCount(0);
   await expect(evidence(page)).toContainText('VM');

@@ -183,7 +183,15 @@
     },
     {
       "file": "packages/cli-shared/src/managed/provider.ts",
-      "exports": ["ContainerPlan", "Launch", "ManagedError", "ManagedProvider", "PROXY_HOST"],
+      "exports": [
+        "Launch",
+        "localOrigin",
+        "ManagedError",
+        "ManagedProvider",
+        "PROXY_IMAGE",
+        "VmPlan",
+        "VmPorts",
+      ],
     },
     { "file": "packages/cli-shared/src/managed/proxy/with-routes.ts", "exports": ["withRoutes"] },
     {
@@ -248,7 +256,7 @@
     { "file": "packages/cli-shared/src/managed/package-json.ts", "exports": ["readPackageJson"] },
     {
       "file": "packages/cli-shared/src/managed/ports.ts",
-      "exports": ["isPortFree", "listeningScript", "waitUntilListening"],
+      "exports": ["isPortFree", "waitUntilListening"],
     },
     {
       "file": "packages/cli-shared/src/features/github/relative-time.ts",
