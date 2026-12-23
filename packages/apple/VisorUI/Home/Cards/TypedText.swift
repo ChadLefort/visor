@@ -39,19 +39,24 @@ struct TypedText: View {
   }
 
   private func line(letters: [Character], count: Int, fontSize: CGFloat) -> some View {
-    HStack(spacing: 0) {
-      Text(String(letters.prefix(count)))
-      Rectangle()
-        .fill(Palette.accent)
-        .frame(width: Caret.size(fontSize).width, height: Caret.size(fontSize).height)
-        .padding(.leading, Caret.gap(fontSize))
-        .opacity(caret ? 1 : 0)
-      Text(String(letters.dropFirst(count))).hidden()
-    }
-    .font(.mono(fontSize, weight: weight))
-    .tracking(fontSize * tracking)
-    .foregroundStyle(Palette.text)
-    .lineLimit(1)
+    Text(String(letters))
+      .hidden()
+      .overlay(alignment: .leading) {
+        HStack(spacing: 0) {
+          Text(String(letters.prefix(count)))
+          Rectangle()
+            .fill(Palette.accent)
+            .frame(width: Caret.size(fontSize).width, height: Caret.size(fontSize).height)
+            .padding(.leading, Caret.gap(fontSize))
+            .opacity(caret ? 1 : 0)
+        }
+        .fixedSize()
+      }
+      .padding(.trailing, -fontSize * tracking)
+      .font(.mono(fontSize, weight: weight))
+      .tracking(fontSize * tracking)
+      .foregroundStyle(Palette.text)
+      .lineLimit(1)
   }
 
   private func type(_ letters: [Character]) async {
