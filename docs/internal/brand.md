@@ -4,23 +4,24 @@ Brand assets under `packages/brand/` cover the mascot, its colors and wordmark, 
 
 ## Where things are
 
-| Path                                          | Contents                                                                                |
-| --------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `src/mascot-mark.ts`                          | The Sentinel drawn 56 dots across, as one path per tone, and its fixed colors           |
-| `src/mascot.ts`                               | Sizes, accent glow, movable parts (body, lens, pupil, glint), and grid sampling         |
-| `src/intro.ts`                                | Launch intro and loader scan shared by the app and CLI                                  |
-| `src/palette.ts`                              | The launch background; theme tokens stay in `ui`                                        |
-| `src/wordmark.ts`                             | Wordmark and its terminal spelling                                                      |
-| `src/svg.ts`                                  | SVG paths, bare mark, and favicon tile                                                  |
-| `src/dither/`                                 | The dithered Sentinel, its glow, and the dot patterns every dithered picture uses       |
-| `src/icon/`                                   | The dots of every app icon: the mark on a dark tile with a few loose dots around it     |
-| `src/image.node.ts`                           | PNG renderers for app, web, extension, Home Assistant icons, launch images, and iconset |
-| `src/templates/`                              | Banner, site share card, video thumbnails, design system cover, and DMG background      |
-| `media/tour-thumbnail.jpg`                    | Tour thumbnail used by README and site                                                  |
-| `media/intro-thumbnail.jpg`                   | "Why I built Visor" thumbnail for README and site, around the photo in `src/templates/` |
-| `packages/brand/tooling/assets.ts`            | Manifest of every committed brand file and how it is built                              |
-| `packages/brand/tooling/build.ts`, `check.ts` | Entrypoints for `bun run brand:build` and `bun run brand:check`                         |
-| `renders.json`                                | Input and output hashes for each rendered raster                                        |
+| Path                                          | Contents                                                                                   |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `src/mascot-mark.ts`                          | The Sentinel drawn 56 dots across, as one path per tone, and its fixed colors              |
+| `src/mascot.ts`                               | Sizes, accent glow, movable parts (body, lens, pupil, glint), and grid sampling            |
+| `src/intro.ts`                                | Launch intro and loader scan shared by the app and CLI                                     |
+| `src/palette.ts`                              | The launch background; theme tokens stay in `ui`                                           |
+| `src/wordmark.ts`                             | Wordmark and its terminal spelling                                                         |
+| `src/svg.ts`                                  | SVG paths, bare mark, and favicon tile                                                     |
+| `src/dither/`                                 | The dithered Sentinel, its glow, and the dot patterns every dithered picture uses          |
+| `src/icon/`                                   | The dots of every app icon: the mark on a dark tile with a few loose dots around it        |
+| `src/image.node.ts`                           | PNG renderers for app, web, extension, Home Assistant icons, launch images, and iconset    |
+| `src/templates/`                              | Banner, site share card, video thumbnails, design system cover, and DMG background         |
+| `media/tour-thumbnail.jpg`                    | Tour thumbnail for README and YouTube                                                      |
+| `media/intro-thumbnail.jpg`                   | "Why I built Visor" thumbnail for README and YouTube, around the photo in `src/templates/` |
+| `apps/site/src/media/thumbs/`                 | Both thumbnails in every built-in theme, for the site                                      |
+| `packages/brand/tooling/assets.ts`            | Manifest of every committed brand file and how it is built                                 |
+| `packages/brand/tooling/build.ts`, `check.ts` | Entrypoints for `bun run brand:build` and `bun run brand:check`                            |
+| `renders.json`                                | Input and output hashes for each rendered raster                                           |
 
 `MascotMark` lives in `@visor/ui` because it uses theme tokens, and loader CSS animates its pupil. Its accent glow is `MASCOT_GLOW` in `src/mascot.ts`, which the app, the desktop launch page and, through the iOS contract, the iPhone app draw. The CLI draws the mascot in half blocks in `packages/cli-shared/src/theme/logo.ts`. Both read their dots from this package.
 

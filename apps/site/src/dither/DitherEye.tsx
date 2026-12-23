@@ -1,14 +1,13 @@
 import './dither.css';
 
-import { eyeAt, glanceAt } from '@visor/brand/dither/eye';
+import { glanceAt } from '@visor/brand/dither/eye';
 import type { Gaze } from '@visor/brand/dither/eye';
 import { useEffect, useRef } from 'react';
 
-import { useReducedMotion } from '../motion/useClock';
-import { dither } from './dither';
-import { inksOf } from './inks';
+import { FRAME, useReducedMotion } from '../motion/useClock';
+import { eyeOn } from './eye-on';
+import { onTheme } from './keep-painted';
 
-const FRAME = 1000 / 30;
 const STILL_FOR = 3000;
 
 export const DitherEye = ({
@@ -32,25 +31,13 @@ export const DitherEye = ({
 
     const target: Gaze = { x: gaze?.x ?? 0, y: gaze?.y ?? 0 };
     const look: Gaze = { ...target };
-    const radius = cells * 0.49;
+    const paint = eyeOn(canvas, cells);
     let last = 0;
     let moved = 0;
     let frame = 0;
 
-    const draw = (t: number) => {
-      const scan = ((t * 0.16) % 1.4) * cells;
-
-      dither(canvas, inksOf(canvas), (x, y) => {
-        const u = (x + 0.5 - cells / 2) / radius;
-        const v = (y + 0.5 - cells / 2) / radius;
-
-        if (scanned && t > 0 && Math.abs(y - scan) < 1.2 && Math.hypot(u, v) < 0.99) {
-          return { light: 0.75, ink: 'accent' };
-        }
-
-        return eyeAt(u, v, look, t);
-      });
-    };
+    const draw = (t: number) =>
+      paint(look, t, scanned && t > 0 ? ((t * 0.16) % 1.4) * cells : undefined);
 
     const tick = (now: number) => {
       frame = requestAnimationFrame(tick);
@@ -83,6 +70,8 @@ export const DitherEye = ({
       if (entries.at(-1)?.isIntersecting && !still) frame = requestAnimationFrame(tick);
     });
 
+    const stopTheme = onTheme(() => draw(0));
+
     draw(0);
     observer.observe(canvas);
 
@@ -91,6 +80,7 @@ export const DitherEye = ({
     return () => {
       cancelAnimationFrame(frame);
       observer.disconnect();
+      stopTheme();
       removeEventListener('pointermove', watch);
     };
   }, [cells, gaze, scanned, still]);

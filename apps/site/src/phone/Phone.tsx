@@ -6,6 +6,7 @@ import { TypedLine } from '../motion/TypedLine';
 import { useActive } from '../motion/useActive';
 import { useClock } from '../motion/useClock';
 import { useInView } from '../motion/useInView';
+import { appShot } from '../pictures/app-shots';
 import { Picture } from '../pictures/Picture';
 import { Section } from '../section/Section';
 import { useSiteTheme } from '../theme/useSiteTheme';
@@ -20,7 +21,8 @@ export const Phone = () => {
   const ref = useRef<HTMLElement>(null);
   const t = useClock(useActive(ref), PHONE_LOOP, PHONE_REST);
   const { handset, line, elapsed, talk } = phoneAt(t);
-  const shared = { seen: useInView(ref, 0.3), theme: useSiteTheme() };
+  const seen = useInView(ref, 0.3);
+  const theme = useSiteTheme();
 
   const phones = [
     { id: 'needs', screen: 'needs', alt: 'Everything that needs you, on an iPhone' },
@@ -42,7 +44,7 @@ export const Phone = () => {
       <div className="phone-stage">
         {phones.map(({ id, screen, alt }) => (
           <div key={id} className="handset" data-now={id === handset}>
-            <Picture {...shared} screen={screen} alt={alt} />
+            <Picture file={appShot(screen, theme)} alt={alt} seen={seen} lit={id === handset} />
           </div>
         ))}
       </div>

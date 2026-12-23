@@ -107,7 +107,7 @@ export const Workflows = () => {
             <TypedLine text={workflow.caption} elapsed={elapsed} />
           </p>
           <ToggleButtonGroup
-            className="theme-chips"
+            className="ways"
             aria-label="Workflow"
             selectionMode="single"
             disallowEmptySelection
@@ -119,7 +119,7 @@ export const Workflows = () => {
             }}
           >
             {WORKFLOWS.map(({ id, name }) => (
-              <ToggleButton key={id} id={id} className="theme-chip">
+              <ToggleButton key={id} id={id} className="way">
                 {name}
               </ToggleButton>
             ))}

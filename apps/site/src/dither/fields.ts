@@ -13,6 +13,7 @@ const LAMPS = {
     { left: 0, top: 0.85, wide: 0.42, tall: 0.75 },
     { left: 1, top: 0.35, wide: 0.42, tall: 0.75 },
   ],
+  title: [{ left: 0.96, top: 0.42, wide: 0.7, tall: 0.62 }],
   dawn: [{ left: 0.9, top: 0.95, wide: 0.85, tall: 0.75 }],
 } satisfies Record<string, Lamp[]>;
 

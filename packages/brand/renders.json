@@ -15,6 +15,94 @@
     "source": "e9ada9f2d3146bfd0d9b0f4a6b74e1b6dde7fa10c46e1844ebcf793cc4e156fa",
     "output": "2d01be314b288c859a7bc8d674bc43f431d70c5a04e08121b3ff9f338f0b92ee"
   },
+  "apps/site/src/media/thumbs/intro-catppuccin-latte.webp": {
+    "source": "6a004b470218f2530e3359e2209f074af4d55e54c6672ca4b2022dfa4004d998",
+    "output": "fd5b344d308b994aca66910a10a6aa65f7e36059cb2d022790772c9463278449"
+  },
+  "apps/site/src/media/thumbs/intro-catppuccin-mocha.webp": {
+    "source": "dcc50e808886f97220bd47ec42cfa1c9915abea4e7026a2da4f5db99911664d5",
+    "output": "9231751d0b3145c64e7305d06802be5198b8bf817bc77306df2c3a53e5fc9690"
+  },
+  "apps/site/src/media/thumbs/intro-dracula.webp": {
+    "source": "6b4245f4a8c5e16111ecf7c5ba70166c01c8334649d16220e9dd140cf8e30ae7",
+    "output": "eae47b64534a97d80777f22113ebc6ed1a62fc5b20d038981a7ed4998dd2e92d"
+  },
+  "apps/site/src/media/thumbs/intro-github-dark.webp": {
+    "source": "458160c88a826a53f938855c8cfb50cd11ea985c6c732e9728d10d604d0134e9",
+    "output": "25926824d6a7afbfadf2901a06a232fbc3088c9f0a9a7ed15ee9cebfb25e8ea0"
+  },
+  "apps/site/src/media/thumbs/intro-github-light.webp": {
+    "source": "cf992277c78c6e9dbeae4ba0a3eb8fd9710cf5d75ab8a5b4aafc5fd70353a3f7",
+    "output": "de45098613387cd9fe3aab9a79fe900090e274b33c0dd32d4460b7b4707c66bb"
+  },
+  "apps/site/src/media/thumbs/intro-gruvbox-dark.webp": {
+    "source": "f66419a1bbcecce2d437f8561131af06c646fdcdf9adf7fc8b7e212ed3ec4427",
+    "output": "15b27d58c2fdc4f80bd130a78b8526ebca7d3176aa51d7218cda4eadc9045c70"
+  },
+  "apps/site/src/media/thumbs/intro-nord.webp": {
+    "source": "f09cdcd3c7cf723e35aead0ba755ef08587470dc1e277043ac16646b5d226f8f",
+    "output": "de20a42a31494de1f450d92755b30563cda4faf6e7afcdbce66867f2dd975f69"
+  },
+  "apps/site/src/media/thumbs/intro-one-dark.webp": {
+    "source": "ca6cf8a8d13075e055a6b7a78a7e590b04accf6df0a626b8804ed7b877d1e19b",
+    "output": "3e184a6aa89044eaa0d77334bd52c77a75ca49fa0d930e666fa620d2c3183364"
+  },
+  "apps/site/src/media/thumbs/intro-rose-pine.webp": {
+    "source": "f0e9997b1532bab3b04bc5806d90eb7134d48fe5d7a9c728f3509cbaa3820b20",
+    "output": "871d81bd665994fcc2f75d4b191d456ecb8b993e5a60aa8c014b46f0409738dc"
+  },
+  "apps/site/src/media/thumbs/intro-solarized-light.webp": {
+    "source": "1919c0646a85e9e905b7dbcd9b3ca0dd8f62873892ee721e854da33ade9f752c",
+    "output": "2b34e50718559751364a0e31128657b3e562e2fc08e7e2e942a8ac0ffc68b94e"
+  },
+  "apps/site/src/media/thumbs/intro-tokyo-night.webp": {
+    "source": "de322c71bf0907f20a503925862ee0f526082056cb41279e7403276278794a67",
+    "output": "007fab04dfe302f7ca9dace3629201614fdcb23a26e6c01237f299b0dbfc7801"
+  },
+  "apps/site/src/media/thumbs/tour-catppuccin-latte.webp": {
+    "source": "48f5afe7ef750ba6683b4c411c8f79b72098c27b7eabb5ca6015fb5eb806dcbc",
+    "output": "5dea9d9e47642d9b5519c20d3bae91d52da6760e85596ffec07e33df7d2cb707"
+  },
+  "apps/site/src/media/thumbs/tour-catppuccin-mocha.webp": {
+    "source": "705e886e88a915d57b452d35cd332d410f108ae305cc7735c6a63de3bfff0ddc",
+    "output": "ec7bf38f11d5242d8057920b770ff18e5b9705114a0430e5c99d7a057f6eba90"
+  },
+  "apps/site/src/media/thumbs/tour-dracula.webp": {
+    "source": "55fde0d09bc6d299dfb01199bf5fb4a034d4f058267b8a2a7f631a510e0cc5fe",
+    "output": "49a97449256fe82c301f3ca4933d3f2a44845c5654067e79b9b753bb86068323"
+  },
+  "apps/site/src/media/thumbs/tour-github-dark.webp": {
+    "source": "e7d867b0cce055a7c41c48ce3b0f6accf0c5eb5ccaccdbf702ed72bfbded3f06",
+    "output": "b7db49aee7d2d6cc1caead7a52547b9bb03dec025e19c0f4630aecde298ff8e3"
+  },
+  "apps/site/src/media/thumbs/tour-github-light.webp": {
+    "source": "f80c69a063d51108ffc8697f5a66ec314ba728e0050afa47e27dbf3d5494c303",
+    "output": "c0e3f602855e6e4d4d52a0f9441c88acba84b940c69e5520f536690079cdcd25"
+  },
+  "apps/site/src/media/thumbs/tour-gruvbox-dark.webp": {
+    "source": "5893d98986dc41a8dac0faa32653b048231a04cceaa9603fe22955e916f6de3a",
+    "output": "cbf91ef9992e45b99c7686a74062585677180472c0d7c3a4d00adcec689fcc1a"
+  },
+  "apps/site/src/media/thumbs/tour-nord.webp": {
+    "source": "324e73266375741f532051cdef95592b6e778bc49a6946c9da145c456ec7da04",
+    "output": "8ba4bf444bde6b70c1669c12314a2d36f86c9f160a98f745bb0ac5461de8a57d"
+  },
+  "apps/site/src/media/thumbs/tour-one-dark.webp": {
+    "source": "d2f451fc57e570cc6f6d3880cd58eef0a4da0a69899688631a92b2887d3d998a",
+    "output": "fa940f19cb4319bacdd14f161a62fb09f8e0e8923012b13b8e787d18d4e6f0fa"
+  },
+  "apps/site/src/media/thumbs/tour-rose-pine.webp": {
+    "source": "a25cd752a8d53901c238d551817e11ae62a4022330744c1907677cb068a91ae1",
+    "output": "0a490b8117f2257fdbd66c432d0e07cdd9ae8fe722a007691bc0f3c5dba4f448"
+  },
+  "apps/site/src/media/thumbs/tour-solarized-light.webp": {
+    "source": "fe445622f2d710dfdcfb8f63e4a2c8337cae858dcabf5ed16967cf64ec31ebdc",
+    "output": "79d49949263d8e16b4cecfcbcf602cda481f2d178a762655e6f3aabd9f428c7b"
+  },
+  "apps/site/src/media/thumbs/tour-tokyo-night.webp": {
+    "source": "8e20901f19ece178c028e9695dfae6db4be47e86cc8b60d47f9f36b82d163590",
+    "output": "d5bf3eea2ea6dfe3d03b4a8276a48080e0a051016507684284f38f1ecf457e44"
+  },
   "packages/brand/media/app-store-header.png": {
     "source": "14dd64048513d748176b956203f374d2c7d7e7a6cd40b107001ee5dd26538a3c",
     "output": "9b6afbbb7c07c577fb76bf9ff6cb444661cca963dd6e198877e7487a0427c832"

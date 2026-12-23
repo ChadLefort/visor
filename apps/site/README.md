@@ -24,7 +24,7 @@ Each scene runs a pure timeline (`workflows-timeline.ts`, `split-timeline.ts`, `
 
 ## Search and link previews
 
-`src/seo/Share.astro` injects indexing rules, the 1200x630 share card (`public/share-card.png`, rebuilt by `bun run brand:build`), agent alternates, and schema.org JSON-LD (`SoftwareApplication` and `WebSite` on the landing page; `TechArticle` added by `src/docs/Head.astro` on docs pages). `src/pages/robots.txt.ts`, built from `SITE_ORIGIN`, and `public/_headers` (`Content-Signal`) allow search engines, agents, and model crawlers, and point to Starlight's generated sitemap.
+`src/seo/Share.astro` injects indexing rules, the 1200x630 share card (`public/share-card.png`, rebuilt by `bun run brand:build`), agent alternates, and schema.org JSON-LD (`SoftwareApplication` and `WebSite` on the landing page; `TechArticle` added by `src/docs/Head.astro` on docs pages). `src/pages/robots.txt.ts`, built from `SITE_ORIGIN`, allows search engines, agents, and model crawlers and points to Starlight's generated sitemap. `public/_headers` says the same as a `Content-Signal` header.
 
 ## Themes
 

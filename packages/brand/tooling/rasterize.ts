@@ -8,7 +8,7 @@ export type Shot = {
   width: number;
   height: number;
   scale: number;
-  type: 'png' | 'jpeg';
+  type: 'png' | 'jpeg' | 'webp';
   quality?: number;
 };
 
@@ -47,7 +47,7 @@ export const rasterize = async (root: string, shots: Shot[]) => {
       images.push(
         await page.screenshot({
           type: shot.type,
-          ...(shot.type === 'jpeg' ? { quality: shot.quality ?? 85 } : {}),
+          ...(shot.type === 'png' ? {} : { quality: shot.quality ?? 85 }),
           animations: 'disabled',
         }),
       );

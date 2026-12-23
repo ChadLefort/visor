@@ -1,25 +1,34 @@
-import { Play } from 'lucide-react';
+import './watch.css';
 
+import { useRef } from 'react';
+
+import { INTRO, TOUR } from '../links';
+import { useInView } from '../motion/useInView';
+import { Picture } from '../pictures/Picture';
 import { Section } from '../section/Section';
+import { useSiteTheme } from '../theme/useSiteTheme';
+import { thumbnail } from './thumbnails';
 
-interface Video {
-  href: string;
-  label: string;
-  thumbnail: { src: string; width: number; height: number };
-}
+const VIDEOS = [
+  { video: 'tour', href: TOUR, words: 'the tour, on youtube' },
+  { video: 'intro', href: INTRO, words: 'why i built it, on youtube' },
+] as const;
 
-export const Watch = ({ videos }: { videos: Video[] }) => (
-  <Section id="tour" name="watch" field="dusk">
-    <div className="tour">
-      {videos.map(({ href, label, thumbnail }) => (
-        <a key={href} className="tour-link" href={href} aria-label={label}>
-          <img {...thumbnail} alt="" loading="lazy" />
-          <span className="tour-play" aria-hidden="true">
-            <Play size={14} fill="currentColor" />
-            Watch on YouTube
-          </span>
-        </a>
-      ))}
-    </div>
-  </Section>
-);
+export const Watch = () => {
+  const ref = useRef<HTMLElement>(null);
+  const seen = useInView(ref, 0.2);
+  const theme = useSiteTheme();
+
+  return (
+    <Section ref={ref} id="tour" name="watch" field="dusk">
+      <div className="videos">
+        {VIDEOS.map(({ video, href, words }) => (
+          <a key={video} className="video" href={href}>
+            <Picture file={thumbnail(video, theme)} alt="" seen={seen} />
+            <span>{words} ↗</span>
+          </a>
+        ))}
+      </div>
+    </Section>
+  );
+};

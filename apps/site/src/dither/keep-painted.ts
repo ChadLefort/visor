@@ -1,5 +1,13 @@
 export const DOT = 3;
 
+export const onTheme = (draw: () => void) => {
+  const observer = new MutationObserver(draw);
+
+  observer.observe(document.documentElement, { attributeFilter: ['data-site-theme'] });
+
+  return () => observer.disconnect();
+};
+
 export const keepPainted = (canvas: HTMLCanvasElement, paint: (dot: number) => void) => {
   const box = canvas.parentElement;
 
@@ -17,13 +25,12 @@ export const keepPainted = (canvas: HTMLCanvasElement, paint: (dot: number) => v
   };
 
   const resized = new ResizeObserver(draw);
-  const themed = new MutationObserver(draw);
+  const stopTheme = onTheme(draw);
 
   resized.observe(box);
-  themed.observe(document.documentElement, { attributeFilter: ['data-site-theme'] });
 
   return () => {
     resized.disconnect();
-    themed.disconnect();
+    stopTheme();
   };
 };

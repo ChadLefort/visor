@@ -1,0 +1,9 @@
+---
+import { Welcome } from './Welcome';
+
+const { title, hero } = Astro.locals.starlightRoute.entry.data;
+
+const actions = (hero?.actions ?? []).map(({ link, text }) => ({ href: link, text }));
+---
+
+<Welcome client:idle title={title} tagline={hero?.tagline} actions={actions} />

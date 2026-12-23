@@ -80,16 +80,125 @@
   color: var(--text);
 }
 
-.sl-markdown-content :is(h1, h2, h3, h4),
-h1#_top,
-.hero h1 {
-  font-family: var(--mono);
-  font-weight: 300;
-  letter-spacing: 0.01em;
+:root,
+[data-part] {
+  --hot: var(--accent);
+}
+
+[data-part='install'],
+:root:has(h1[data-part='install']) {
+  --hot: var(--blue);
+}
+
+[data-part='connect'],
+:root:has(h1[data-part='connect']) {
+  --hot: var(--purple);
+}
+
+[data-part='frame'],
+:root:has(h1[data-part='frame']) {
+  --hot: var(--orange);
+}
+
+[data-part='settings'],
+:root:has(h1[data-part='settings']) {
+  --hot: var(--yellow);
+}
+
+[data-part='troubleshooting'],
+:root:has(h1[data-part='troubleshooting']) {
+  --hot: var(--red);
+}
+
+main {
+  position: relative;
+  isolation: isolate;
+}
+
+.title-dots {
+  position: absolute;
+  inset: -170px 0 auto;
+  z-index: -1;
+  height: 560px;
+}
+
+h1#_top[data-part] {
+  margin: 1rem 0 0 -0.04em;
+  font: 100 clamp(2.5rem, 5vw, 3.25rem) / 1.08 var(--mono);
+  letter-spacing: -0.03em;
+  color: var(--hot);
+  text-transform: lowercase;
+}
+
+.content-panel + .content-panel {
+  border-top: 0;
 }
 
 .sl-markdown-content :is(h2, h3, h4) {
+  font-family: var(--mono);
+  font-weight: 300;
+  letter-spacing: -0.01em;
+}
+
+.sl-markdown-content :is(h3, h4) {
   font-weight: 400;
+}
+
+.sidebar-content .large,
+.right-sidebar-panel h2 {
+  font: 400 var(--text-md) / 1.4 var(--mono);
+  color: var(--text);
+  text-transform: lowercase;
+}
+
+.sidebar-content a[aria-current='page'],
+.sidebar-content a[aria-current='page']:hover {
+  color: var(--text);
+  background: color-mix(in srgb, var(--hot) 13%, transparent);
+}
+
+.right-sidebar-panel a[aria-current='true'] {
+  color: var(--hot);
+}
+
+.docs-part,
+.pagination-links a,
+.sl-markdown-content .sl-link-card {
+  padding: 26px 30px 28px;
+  background: var(--sidebar-solid);
+  border: 0;
+  border-radius: 18px;
+  box-shadow: none;
+}
+
+.pagination-links a,
+.sl-markdown-content .sl-link-card {
+  padding: 18px 22px;
+}
+
+.pagination-links a:hover,
+.sl-markdown-content .sl-link-card:hover {
+  background: var(--panel-solid);
+}
+
+.pagination-links .link-title,
+.sl-markdown-content .sl-link-card .title {
+  font: 400 1rem / 1.5 var(--mono);
+}
+
+.sl-markdown-content .docs-part h2 {
+  margin-bottom: var(--space-3);
+  font: 100 2.1rem / 1.1 var(--mono);
+  letter-spacing: -0.03em;
+  color: var(--hot);
+  text-transform: lowercase;
+}
+
+:root .sl-menu-button {
+  color: var(--text);
+  background: var(--panel-solid);
+  border-radius: var(--radius-md);
+  box-shadow: none;
 }
 
 .site-title {
@@ -125,11 +234,6 @@ h1#_top,
 .home-link:hover,
 .github-link:hover {
   color: var(--text);
-}
-
-/* Starlight's cards share the app's .card class; Starlight sets the rest, but not the corners. */
-.sl-markdown-content .card {
-  border-radius: 0;
 }
 
 .sl-markdown-content img {

@@ -464,8 +464,13 @@ export const resolveTheme = ({ theme: chosen, custom }: Appearance): Theme =>
   BUILT_IN_THEMES.find((item) => item.id === chosen) ??
   BUILT_IN_THEMES[0];
 
-export const channels = (hex: string) =>
-  [1, 3, 5].map((index) => Number.parseInt(hex.slice(index, index + 2), 16));
+const channel = (hex: string, at: number) => Number.parseInt(hex.slice(at, at + 2), 16);
+
+export const channels = (hex: string): [number, number, number] => [
+  channel(hex, 1),
+  channel(hex, 3),
+  channel(hex, 5),
+];
 
 export const luminance = (hex: string) => {
   const [r = 0, g = 0, b = 0] = channels(hex).map((value) => {

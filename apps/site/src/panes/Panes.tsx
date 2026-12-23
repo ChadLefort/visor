@@ -6,6 +6,7 @@ import { TypedLine } from '../motion/TypedLine';
 import { useActive } from '../motion/useActive';
 import { useClock } from '../motion/useClock';
 import { useInView } from '../motion/useInView';
+import { appShot } from '../pictures/app-shots';
 import { Picture } from '../pictures/Picture';
 import { Section } from '../section/Section';
 import { useSiteTheme } from '../theme/useSiteTheme';
@@ -30,7 +31,7 @@ export const Panes = () => {
         <TypedLine text={line} elapsed={t - at} />
       </p>
       <div className="panes-window" data-screen={screen}>
-        <Picture screen={screen} theme={theme} alt={alt} seen={seen} />
+        <Picture file={appShot(screen, theme)} alt={alt} seen={seen} />
       </div>
     </Section>
   );

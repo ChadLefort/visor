@@ -18,26 +18,30 @@ hero:
       variant: minimal
 ---
 
-import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+import Part from '../../../docs/Part.astro';
 
 <CardGrid>
-  <Card title="Install" icon="laptop">
+  <Part title="Install" part="install">
     The Mac app for Apple silicon, packages for Ubuntu, Fedora and Arch, or a checkout you build
     yourself. Then the [setup page](/docs/install/first-launch/) walks you through the rest.
-  </Card>
-  <Card title="Integrations" icon="puzzle">
+  </Part>
+  <Part title="Integrations" part="connect">
     Sign in to [Anthropic, OpenAI or GitHub Copilot](/docs/connect/models/), then add
     [GitHub](/docs/connect/github/), [Jira](/docs/connect/jira/), Google, Home Assistant, Discord
     and the Chrome extension as you need them. [Tokens and keys](/docs/connect/tokens/) says where
     each one's credential comes from.
-  </Card>
-  <Card title="Work with it" icon="rocket">
-    Chats, projects and worktrees, the staged flow for tickets, code review, todos and a calendar,
-    all from [one conversation per task](/docs/getting-started/how-visor-works/).
-  </Card>
-  <Card title="Your own logins" icon="setting">
+  </Part>
+  <Part title="Work with it" part="using">
+    [Chats](/docs/using/conversations/), [projects and
+    worktrees](/docs/using/projects-and-worktrees/), workflows,
+    [orchestration](/docs/using/orchestration/) and [code review](/docs/using/code-review/). Start
+    with [how Visor works](/docs/getting-started/how-visor-works/).
+  </Part>
+  <Part title="Your own logins" part="settings">
     Visor uses the `gh`, `jira` and model sign-ins you already have.
-  </Card>
+  </Part>
 </CardGrid>
 
 ## Start here

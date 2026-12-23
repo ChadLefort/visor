@@ -1,3 +1,5 @@
+import { BUILT_IN_THEMES, readablePalette } from '@visor/shared/appearance/themes';
+
 import { mascotIconPng } from '../src/image.node';
 import { mascotIconSvg, mascotSvg } from '../src/svg';
 import { APP_STORE_HEADER, appStoreHeaderHtml } from '../src/templates/app-store-header';
@@ -65,6 +67,19 @@ export const ASSETS: Asset[] = [
       quality: 92,
     }),
   },
+  ...BUILT_IN_THEMES.flatMap((theme) =>
+    Object.entries({ tour: tourThumbnailHtml, intro: introThumbnailHtml }).map(([video, html]) => ({
+      path: `apps/site/src/media/thumbs/${video}-${theme.id}.webp`,
+      shot: () => ({
+        html: html(readablePalette(theme)),
+        files: { ...TEMPLATE_FONTS, ...INTRO_FILES },
+        ...THUMBNAIL,
+        scale: 1,
+        type: 'webp' as const,
+        quality: 82,
+      }),
+    })),
+  ),
   // The DMG window's background at 1x and 2x, which desktop/release.ts puts in one TIFF.
   ...[1, 2].map((scale) => ({
     path: `apps/app/desktop/dmg-background${scale === 2 ? '@2x' : ''}.png`,

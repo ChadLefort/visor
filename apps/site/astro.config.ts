@@ -11,18 +11,23 @@ export default defineConfig({
   output: 'static',
   server: { port: 3180 },
   devToolbar: { enabled: false },
+  build: { inlineStylesheets: 'always' },
+  image: { layout: 'constrained' },
   redirects: { '/docs/connect/frame': '/docs/frame/overview/' },
   integrations: [
     react({ compiler: { target: '19', reportDiagnostics: true } }),
     starlight({
       title: 'Visor docs',
       description:
-        'Install Visor, connect your models and tools, and walk tickets from research to a green pull request.',
+        'Install Visor, connect your models and tools, and work with your agents side by side.',
       favicon: '/favicon.svg',
       disable404Route: true,
       customCss: ['./src/docs/docs.css'],
       components: {
         Head: './src/docs/Head.astro',
+        Hero: './src/docs/Hero.astro',
+        MarkdownContent: './src/docs/MarkdownContent.astro',
+        PageTitle: './src/docs/PageTitle.astro',
         SiteTitle: './src/docs/SiteTitle.astro',
         SocialIcons: './src/docs/SocialIcons.astro',
         ThemeProvider: './src/docs/ThemeProvider.astro',

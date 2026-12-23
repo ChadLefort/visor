@@ -1,0 +1,73 @@
+.welcome {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  min-height: 460px;
+  margin: -1.5rem calc(50% - 50vw) 0;
+  padding: 72px calc(50vw - 50%) 56px;
+  overflow: clip;
+}
+
+.welcome-eye {
+  position: absolute;
+  top: 28px;
+  right: max(32px, calc(50vw - 560px));
+  width: 396px;
+}
+
+.welcome-eye .dither-eye {
+  width: 100%;
+  height: auto;
+}
+
+.welcome-copy {
+  position: relative;
+  max-width: 600px;
+  font: 400 1rem / 1.65 var(--mono);
+}
+
+.welcome-copy h1 {
+  margin: 0 0 var(--space-5) -0.04em;
+  font: 100 clamp(3rem, 8vw, 5.6rem) / 1 var(--mono);
+  letter-spacing: -0.03em;
+  color: var(--text);
+  text-transform: lowercase;
+}
+
+.welcome-copy p {
+  margin: 0;
+}
+
+.welcome-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-6);
+  align-items: center;
+  margin-top: var(--space-6);
+}
+
+.welcome-links a:not(.button) {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.welcome-links a:not(.button):hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.welcome-links .button-primary {
+  text-decoration: none;
+}
+
+@media (max-width: 1100px) {
+  .welcome {
+    display: block;
+    padding-top: 300px;
+  }
+
+  .welcome-eye {
+    right: calc(50% - 120px);
+    width: 240px;
+  }
+}

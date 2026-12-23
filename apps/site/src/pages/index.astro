@@ -1,12 +1,7 @@
 ---
-import introThumbnail from '@visor/brand/media/intro-thumbnail.jpg';
-import tourThumbnail from '@visor/brand/media/tour-thumbnail.jpg';
-import { getImage } from 'astro:assets';
-
 import { latestDownloads } from '../download/release';
 import { Features } from '../features/Features';
 import { Hero } from '../hero/Hero';
-import { INTRO, TOUR } from '../links';
 import { NeedsYou } from '../needs/NeedsYou';
 import { Panes } from '../panes/Panes';
 import { Phone } from '../phone/Phone';
@@ -18,13 +13,6 @@ import { Watch } from '../watch/Watch';
 import { Workflows } from '../workflows/Workflows';
 
 const downloads = await latestDownloads();
-
-const small = async (picture: ImageMetadata) => {
-  const width = 1216;
-  const { src } = await getImage({ src: picture, width, format: 'webp' });
-
-  return { src, width, height: Math.round((width / picture.width) * picture.height) };
-};
 
 const description =
   'Work with your agents side by side. Visor takes tasks from research to green pull requests.';
@@ -45,20 +33,6 @@ const description =
     <NeedsYou client:visible />
     <Phone client:visible />
     <Features client:visible />
-    <Watch
-      client:visible
-      videos={[
-        {
-          href: TOUR,
-          label: 'Watch the Visor tour on YouTube',
-          thumbnail: await small(tourThumbnail),
-        },
-        {
-          href: INTRO,
-          label: 'Watch Why I built Visor on YouTube',
-          thumbnail: await small(introThumbnail),
-        },
-      ]}
-    />
+    <Watch client:visible />
   </main>
 </SitePage>

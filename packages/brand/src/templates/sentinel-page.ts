@@ -1,4 +1,5 @@
-import { ONE_DARK } from '@visor/shared/appearance/themes';
+import { onAccent, ONE_DARK } from '@visor/shared/appearance/themes';
+import type { Palette } from '@visor/shared/appearance/themes';
 
 import { sentinelPng } from '../dither/sentinel.node';
 import { WORDMARK } from '../wordmark';
@@ -10,19 +11,21 @@ interface Page {
   eye: Parameters<typeof sentinelPng>[0]['eye'];
   css: string;
   body: string;
+  palette?: Palette;
+  dark?: Parameters<typeof sentinelPng>[0]['dark'];
 }
 
-const tinted = (share: number) =>
-  `color-mix(in srgb, ${ONE_DARK.accent} ${share}%, ${ONE_DARK.bg})`;
+const tinted = ({ accent, bg }: Palette, share: number) =>
+  `color-mix(in srgb, ${accent} ${share}%, ${bg})`;
 
-const CSS = `.sentinel {
+const pageCss = (palette: Palette) => `.sentinel {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   image-rendering: pixelated;
 }
-.words { position: absolute; color: ${ONE_DARK.text}; }
+.words { position: absolute; color: ${palette.text}; }
 p { margin: 0; }
 h1 {
   margin: 0 0 0 -0.05em;
@@ -34,14 +37,14 @@ h1 {
 .splits { display: flex; gap: 0.16em; font-weight: 700; }
 .splits span {
   padding: 0.13em 0.42em;
-  background: ${tinted(17)};
-  border: 0.04em solid ${tinted(45)};
+  background: ${tinted(palette, 17)};
+  border: 0.04em solid ${tinted(palette, 45)};
   border-radius: 0.21em;
 }
 .splits span:first-child {
-  color: ${ONE_DARK.bg};
-  background: ${ONE_DARK.accent};
-  border-color: ${ONE_DARK.accent};
+  color: ${onAccent(palette)};
+  background: ${palette.accent};
+  border-color: ${palette.accent};
 }`;
 
 export const NAME = `<h1>${WORDMARK.text}</h1>`;
@@ -49,16 +52,18 @@ export const NAME = `<h1>${WORDMARK.text}</h1>`;
 export const NAME_AND_TAGLINE = `${NAME}
 <p class="tag">work with your agents <span class="splits"><span>side</span><span>by</span><span>side</span></span></p>`;
 
-export const sentinelPage = ({ size, dot = 4, eye, css, body }: Page) => {
+export const sentinelPage = ({ size, dot = 4, eye, css, body, palette = ONE_DARK, dark }: Page) => {
   const png = sentinelPng({
     columns: Math.ceil(size.width / dot),
     rows: Math.ceil(size.height / dot),
     eye,
+    palette,
+    dark,
   });
 
   return pageHtml(
-    `${canvasCss(size, ONE_DARK.bg)}
-${CSS}
+    `${canvasCss(size, palette.bg)}
+${pageCss(palette)}
 ${css}`,
     `<img class="sentinel" alt="" src="data:image/png;base64,${Buffer.from(png).toString('base64')}">
 ${body}`,

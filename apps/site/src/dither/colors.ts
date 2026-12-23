@@ -1,4 +1,4 @@
-export type Color = readonly [number, number, number];
+import type { Color } from '@visor/brand/dither/inks';
 
 const channel = (hex: string, at: number) => Number.parseInt(hex.slice(at, at + 2), 16);
 

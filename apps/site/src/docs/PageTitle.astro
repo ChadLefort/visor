@@ -1,0 +1,17 @@
+---
+import '../dither/dither.css';
+
+const { id, data } = Astro.locals.starlightRoute.entry;
+const [, part] = id.split('/');
+---
+
+<div class="title-dots"><canvas class="glow" aria-hidden="true"></canvas></div>
+<h1 id="_top" data-part={part} data-words>{data.title}</h1>
+
+<script>
+  import { keepField } from '../dither/keep-field';
+
+  const canvas = document.querySelector<HTMLCanvasElement>('.title-dots > canvas');
+
+  if (canvas) keepField(canvas, 'title');
+</script>

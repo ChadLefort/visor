@@ -1,17 +1,19 @@
 import './picture.css';
 
+import type { ImageMetadata } from 'astro';
 import { useEffect, useRef, useState } from 'react';
 
 import { useReducedMotion } from '../motion/useClock';
-import { appShot } from './app-shots';
-import type { Screen } from './app-shots';
 import { shareAt, uncoverer } from './uncover';
 
 const play = (canvas: HTMLCanvasElement, image: HTMLImageElement, done: () => void) => {
+  let stopped = false;
   let frame = 0;
 
   const start = async () => {
     await image.decode();
+
+    if (stopped) return;
 
     const uncover = uncoverer(canvas, image);
     const began = performance.now();
@@ -27,52 +29,68 @@ const play = (canvas: HTMLCanvasElement, image: HTMLImageElement, done: () => vo
   };
 
   frame = requestAnimationFrame(() => {
-    start().catch(done);
+    start().catch(() => {
+      if (!stopped) done();
+    });
   });
 
-  return () => cancelAnimationFrame(frame);
+  return () => {
+    stopped = true;
+    cancelAnimationFrame(frame);
+  };
 };
 
 export const Picture = ({
-  screen,
-  theme,
+  file: { src, width, height },
   alt,
   seen,
+  lit = true,
 }: {
-  screen: Screen;
-  theme: string;
+  file: ImageMetadata;
   alt: string;
   seen: boolean;
+  lit?: boolean;
 }) => {
   const ref = useRef<HTMLImageElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const still = useReducedMotion();
-  const [settled, setSettled] = useState<string>();
-  const { src, width, height } = appShot(screen, theme);
-  const sharp = still ? src : settled;
+  const [settled, setSettled] = useState<{ src: string; lit: boolean }>();
+  const drawn = still ? { src, lit } : settled;
+  const leaving = drawn && drawn.src !== src ? drawn : undefined;
+  const done = drawn?.src === src && drawn.lit === lit;
 
   useEffect(() => {
     if (!seen || still || !ref.current || !canvas.current) return;
 
-    return play(canvas.current, ref.current, () => setSettled(src));
-  }, [seen, src, still]);
+    return play(canvas.current, ref.current, () => setSettled({ src, lit }));
+  }, [seen, src, lit, still]);
 
   return (
     <div className="picture">
-      {sharp && sharp !== src && (
-        <img key={sharp} src={sharp} alt="" width={width} height={height} />
+      {leaving && (
+        <img
+          key={leaving.src}
+          src={leaving.src}
+          alt=""
+          width={width}
+          height={height}
+          data-dim={!leaving.lit}
+        />
       )}
       <img
         key={src}
         ref={ref}
-        className={sharp === src ? '' : 'coming'}
+        className={drawn && !leaving ? '' : 'coming'}
         src={src}
         alt={alt}
         loading="lazy"
         width={width}
         height={height}
+        data-dim={!drawn?.lit}
       />
-      {sharp !== src && <canvas ref={canvas} className="picture-uncovered" aria-hidden="true" />}
+      {!done && (
+        <canvas ref={canvas} className="picture-uncovered" aria-hidden="true" data-dim={!lit} />
+      )}
     </div>
   );
 };

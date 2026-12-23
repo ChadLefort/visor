@@ -1,0 +1,16 @@
+---
+import Default from '@astrojs/starlight/components/MarkdownContent.astro';
+
+const written = await Astro.slots.render('default');
+const heading = written.indexOf('<h2');
+const opening = heading < 0 ? written.length : heading;
+
+// A picture the page opens with loads at once, and every picture in the width of the text column.
+const html =
+  written.slice(0, opening).replace('loading="lazy"', 'loading="eager" fetchpriority="high"') +
+  written.slice(opening);
+
+const fitted = html.replaceAll(/sizes="[^"]*"/g, 'sizes="(min-width: 50rem) 48rem, 100vw"');
+---
+
+<Default><Fragment set:html={fitted} /></Default>

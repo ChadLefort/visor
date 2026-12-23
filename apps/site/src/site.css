@@ -102,46 +102,8 @@ a.button-quiet:hover {
 
 .nav-github {
   display: flex;
-}
-
-.tour-link img {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
-.tour {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-5);
-}
-
-.tour-link {
-  position: relative;
-  display: block;
-  overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-}
-
-.tour-play {
-  position: absolute;
-  right: var(--space-3);
-  bottom: var(--space-3);
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-1) var(--space-3) var(--space-1) var(--space-2);
-  font-size: var(--text-sm);
-  font-weight: 600;
-  color: var(--on-accent);
-  background: var(--accent);
-  border-radius: var(--radius-pill);
-  transition: scale var(--motion) var(--ease-settle);
-}
-
-.tour-link:hover .tour-play {
-  scale: 1.05;
+  justify-content: center;
+  min-width: 24px;
 }
 
 .os-glyph {
@@ -168,11 +130,13 @@ a.button-quiet:hover {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  line-height: 24px;
   gap: var(--space-2) var(--space-5);
 }
 
 .footer-github {
   display: inline-flex;
+  min-height: 24px;
   align-items: center;
   gap: var(--space-2);
 }
@@ -245,13 +209,6 @@ a.button-quiet:hover {
   color: var(--accent-hover);
 }
 
-@media (max-width: 960px) {
-  .tour {
-    grid-template-columns: 1fr;
-    gap: 48px;
-  }
-}
-
 /* oxlint-disable-next-line visor/comments -- the site's Vite build has no @custom-media support */
 /* @visor/ui's PHONE_QUERY written out, since the site's build doesn't expand @custom-media. */
 @media (max-width: 760px) {
@@ -285,11 +242,6 @@ a.button-quiet:hover {
 
   .nav .theme-picker-fallback {
     width: 62px;
-  }
-
-  .tour-play {
-    right: auto;
-    left: var(--space-3);
   }
 }
 

@@ -1,0 +1,35 @@
+.videos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-5);
+}
+
+.video {
+  display: grid;
+  gap: var(--space-4);
+  font: 400 1rem / 1.65 var(--mono);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.video > span::before {
+  content: '▸ ';
+  color: var(--hot);
+}
+
+.video:hover > span {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.video:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 6px;
+}
+
+@media (max-width: 960px) {
+  .videos {
+    grid-template-columns: 1fr;
+    gap: 48px;
+  }
+}

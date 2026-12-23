@@ -1,5 +1,9 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 
+// oxlint-disable-next-line visor/comments -- browsers hand out frames a little early or late
+// A little under 1/30 s, so a frame that comes a hair early on a 60 Hz screen still counts.
+export const FRAME = 30;
+
 const REDUCE = '(prefers-reduced-motion: reduce)';
 
 const subscribe = (onChange: () => void) => {
@@ -29,9 +33,14 @@ export const useClock = (running: boolean, loop: number, rest: number) => {
     if (!running || still) return;
 
     const start = performance.now();
+    let last = 0;
     let frame = requestAnimationFrame(function tick(now) {
-      setTime(((now - start) / 1000) % loop);
       frame = requestAnimationFrame(tick);
+
+      if (now - last < FRAME) return;
+
+      last = now;
+      setTime(((now - start) / 1000) % loop);
     });
 
     return () => cancelAnimationFrame(frame);
