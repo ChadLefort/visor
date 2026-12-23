@@ -232,7 +232,6 @@ private struct TodayRow: View {
 }
 
 private struct TodosCard: View {
-  @Environment(AppModel.self) private var app
   @ShownDashboard private var dashboard
   @Environment(\.homeCardRoom) private var room
 

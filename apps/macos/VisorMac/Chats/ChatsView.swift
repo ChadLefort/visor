@@ -8,6 +8,7 @@ struct ChatsView: View {
   @State private var chosen: Set<String> = []
   @State private var showAll = false
   @State private var moves = RowMoves()
+  // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var picked: Set<String> = []
   private var folds = Folds()
 

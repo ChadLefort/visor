@@ -6,7 +6,6 @@ struct BotPage: View {
     case crons, heartbeat, persona, voice, connectors
   }
 
-  @Environment(AppModel.self) private var app
   @ShownDashboard private var dashboard
   @State private var tab = Tab.crons
 
@@ -49,7 +48,6 @@ struct BotPage: View {
 }
 
 private struct BotStatus: View {
-  @Environment(AppModel.self) private var app
   @ShownDashboard private var dashboard
 
   var body: some View {
