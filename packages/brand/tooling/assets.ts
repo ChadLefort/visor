@@ -2,6 +2,7 @@ import { BUILT_IN_THEMES, readablePalette } from '@visor/shared/appearance/theme
 
 import { dotPaths } from '../src/dither/dot-paths';
 import { looseAt } from '../src/dither/glow';
+import { stillEye } from '../src/dither/still-eye.node';
 import { mascotIconPng } from '../src/image.node';
 import { mascotIconSvg, mascotSvg } from '../src/svg';
 import { APP_STORE_HEADER, appStoreHeaderHtml } from '../src/templates/app-store-header';
@@ -24,14 +25,17 @@ const HOME_ASSISTANT = 'apps/home-assistant/custom_components/visor/brand';
 
 const LOOSE = { columns: 854, rows: 480 };
 
+const json = (value: object) => `${JSON.stringify(value, undefined, 2)}\n`;
+
 const looseDots = () => {
   const paths = dotPaths({ ...LOOSE, at: looseAt });
 
-  return `${JSON.stringify({ ...LOOSE, paths }, undefined, 2)}\n`;
+  return json({ ...LOOSE, paths });
 };
 
 export const ASSETS: Asset[] = [
   { path: 'packages/brand/src/dither/loose-dots.json', contents: looseDots },
+  { path: 'packages/brand/src/dither/still-eye.json', contents: () => json(stillEye()) },
   {
     path: 'packages/brand/media/app-store-header.png',
     shot: () => ({

@@ -1,8 +1,71 @@
 import { channels, ONE_DARK } from '@visor/shared/appearance/themes';
 
 import { rgbaPng } from '../image.node';
+import { STARTUP_MARK_SIZE } from '../mascot';
+import { dotPaths } from './dot-paths';
+import { eyeAt, LENS } from './eye';
+import { eyeHalo } from './glow';
+import { litInk } from './grid';
 import { sentinelInks } from './inks';
-import { STILL_EYE_CELLS, stillEyeAt } from './still-eye';
+import { STILL_EYE_CELLS } from './still-eye';
+
+type Cell = { ink: Exclude<keyof ReturnType<typeof sentinelInks>, 'dim'>; lens: boolean };
+
+const AHEAD = { x: 0, y: 0 };
+
+const stillEyeAt = (cells: number, radius = cells * 0.49) => {
+  const place = (cell: number) => (cell + 0.5 - cells / 2) / radius;
+
+  return (x: number, y: number) => {
+    const [u, v] = [place(x), place(y)];
+    const ink = litInk(eyeAt(u, v, AHEAD, 0, radius), x, y);
+
+    return ink && { ink, lens: Math.hypot(u, v) <= LENS };
+  };
+};
+
+const rowsOf = (cells: (Cell | undefined)[], picks: (cell: Cell) => boolean) => {
+  let d = '';
+
+  for (let at = 0; at < cells.length; at++) {
+    const start = at;
+    const row = Math.floor(at / STILL_EYE_CELLS);
+    const end = (row + 1) * STILL_EYE_CELLS;
+
+    for (let cell = cells[at]; at < end && cell && picks(cell); cell = cells[at]) at++;
+
+    if (at > start) d += `M${start - row * STILL_EYE_CELLS} ${row}h${at - start}`;
+
+    if (at === end) at--;
+  }
+
+  return d;
+};
+
+export const stillEye = () => {
+  const at = stillEyeAt(STILL_EYE_CELLS);
+
+  const cells = Array.from({ length: STILL_EYE_CELLS ** 2 }, (_, cell) =>
+    at(cell % STILL_EYE_CELLS, Math.floor(cell / STILL_EYE_CELLS)),
+  );
+
+  const of = (ink: Cell['ink'], lens: boolean) =>
+    rowsOf(cells, (cell) => cell.ink === ink && cell.lens === lens);
+
+  const { columns, rows, below, at: haloAt } = eyeHalo(STARTUP_MARK_SIZE);
+
+  return {
+    ball: {
+      hollow: rowsOf(cells, () => true),
+      shade: of('shade', false),
+      shell: of('shell', false),
+      accent: of('accent', false),
+    },
+    lens: { across: STILL_EYE_CELLS * 0.49 * LENS, d: rowsOf(cells, ({ lens }) => lens) },
+    pupil: { accent: of('accent', true), shell: of('shell', true) },
+    halo: { columns, rows, below, paths: dotPaths({ columns, rows, at: haloAt }) },
+  };
+};
 
 type StillEye = {
   width: number;
