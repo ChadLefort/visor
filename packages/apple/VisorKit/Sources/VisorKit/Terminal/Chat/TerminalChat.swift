@@ -132,9 +132,11 @@ public struct TerminalChatQueued: Identifiable, Hashable, Decodable, Sendable {
   }
 
   public var content: MessagePick.Split {
-    let empty = text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    guard text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+      return MessagePick.split(text: text, images: [])
+    }
 
-    return MessagePick.split(text: empty ? images == 1 ? "1 image" : "\(images) images" : text, images: [])
+    return MessagePick.split(text: images == 1 ? "1 image" : "\(images) images", images: [])
   }
 }
 
