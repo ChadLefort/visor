@@ -199,6 +199,16 @@ private struct PageCase: Decodable {
       == "The chat is waiting for your reply.")
 }
 
+@Test func aRunWithoutATicketGoesByItsTitleNotItsId() throws {
+  let run = try demoTicket([
+    "key": "task-0b9e3c1a-5d4f-4a2b-8c6d-0123456789ab", "source": "local", "status": "running",
+  ])
+
+  #expect(run.shownKey == nil)
+  #expect(run.spokenStatus == "The run is working on Babysit (stage 8 of 8).")
+  #expect(try demoTicket().shownKey == "TEST-429")
+}
+
 @Test func aStartedChatBecomesASearchItemForShortcuts() throws {
   let started = StartedChat(key: "chat-42", summary: "Check the footer year")
   let item = SearchItems.started(started)

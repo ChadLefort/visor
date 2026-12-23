@@ -1,6 +1,6 @@
 import { calendarMark } from '@visor/shared/calendar/calendar-icons';
 import type { CalendarInfo } from '@visor/shared/calendar/calendar-sources';
-import { isChat, needsOwner, stageNameOf } from '@visor/shared/chats/ticket';
+import { needsOwner, stageNameOf } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import type { GithubPulls } from '@visor/shared/github/github';
 import type { Dashboard } from '@visor/shared/home/dashboard';
@@ -28,6 +28,7 @@ import type { NeedAction, NeedRow } from '@visor/shared/needs-you/needs-you-rows
 import { linkedWords, waitingWords } from '@visor/shared/needs-you/needs-you-words';
 import { priorityItems, remoteItems } from '@visor/shared/needs-you/priority';
 import type { RemoteItem } from '@visor/shared/needs-you/priority';
+import { isTicketKey } from '@visor/shared/tasks/local-tasks';
 import type { Todo } from '@visor/shared/todos/todo-list';
 
 import { clip } from '~/server/chats/text';
@@ -254,7 +255,7 @@ const needView = (source: NeedEntry, answers: string[], max: number): NeedView =
     return {
       kind: agentKind(ticket),
       title: clip(ticket.summary, max),
-      ...(isChat(ticket) ? {} : { ref: clip(ticket.key, max) }),
+      ...(isTicketKey(ticket.key) ? { ref: ticket.key } : {}),
       detail: clip(waitingWords(ticket), max),
       at: ticket.updatedAt,
       actions: agentActions(ticket, offeredBy(ticket, answers), max),
@@ -267,7 +268,7 @@ const needView = (source: NeedEntry, answers: string[], max: number): NeedView =
     return {
       kind: agentKind(item),
       title: clip(item.summary, max),
-      ...(item.kind === 'chat' ? {} : { ref: clip(item.key, max) }),
+      ...(isTicketKey(item.key) ? { ref: item.key } : {}),
       detail: clip(linkedWords(item), max),
       at: item.updatedAt,
       actions: [],
