@@ -25,7 +25,7 @@ struct LinkPicker: View {
   #if os(macOS)
     private func picker(_ groups: [LinkGroup], rules: LinkRules) -> some View {
       LinkPopover(
-        prompt: offer.prompt, query: $query, groups: groups, rules: rules, searching: search.searching,
+        prompt: offer.prompt, query: $query, groups: groups, rules: rules, searching: search.searching(query),
         problem: search.problem, tap: tap)
     }
   #else
@@ -48,7 +48,7 @@ struct LinkPicker: View {
         }
         .overlay {
           if groups.isEmpty {
-            if search.searching {
+            if search.searching(query) {
               LoadingRing(tint: Palette.dim)
             } else if let problem = search.problem {
               ContentUnavailableView(

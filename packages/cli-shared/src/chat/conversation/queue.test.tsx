@@ -1,5 +1,6 @@
 import { afterEach, expect, test } from 'bun:test';
 
+import { pickMessage } from '@visor/shared/browser/browser-pick';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 
 import { openChat } from '../app/chat-driver.fixture';
@@ -52,6 +53,20 @@ test('takes a waiting message back into the message box, or sends them all, by k
   await press('x');
   expect(await sent('withdraw')).toEqual({ id: '2' });
   await sees('INSERT');
+});
+
+test('a waiting message with a picked element shows no markup', async () => {
+  const pick = pickMessage({
+    kind: 'view',
+    url: 'http://localhost:3000/chambers',
+    title: 'Chambers',
+    image: 'iVBORw0KGgo=',
+    size: { width: 1, height: 1 },
+  });
+
+  const { sees } = await open(waiting({ ...TESTS, text: `Full width.\n\n${pick}` }));
+
+  await sees('Full width. From the browser:');
 });
 
 test('sends one by its button, and a click on its text only selects it', async () => {

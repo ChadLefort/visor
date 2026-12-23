@@ -159,7 +159,7 @@ const CHAMBER_PULL = {
 const OPENED_BY_AGENTS = [
   openedByAgent(128, 'Fix the login redirect loop', 'TEST-428-fix-login-redirect-loop'),
   openedByAgent(131, 'Add a greeting banner to the home page', 'TEST-431-add-greeting-banner'),
-  openedByAgent(132, 'Update the footer year', 'TEST-429-update-footer-year'),
+  openedByAgent(132, 'Show how many chambers are ready', 'TEST-429-show-ready-chambers'),
   openedByAgent(133, 'Check the sign-in page copy', 'TEST-433-fix-sign-in-copy'),
   CHAMBER_PULL,
   openedByAgent(137, 'Fix the login redirect loop', 'fix-login-redirect-loop'),
@@ -609,6 +609,24 @@ const demoThread = (query: string, args: string[]) => {
   });
 };
 
+const searchedPulls = (searched: string, listed: typeof LISTED_PULLS) => {
+  const every = /^q=is:(open|closed|merged)/.exec(searched)?.[1]?.toUpperCase();
+
+  if (every) return listed.filter((node) => node.state === every);
+
+  const ticket = /^q="([^"]+)"/.exec(searched)?.[1];
+
+  if (ticket) return listed.filter((node) => node.headRefName.startsWith(`${ticket}-`));
+
+  const words = /^q=(.+?) is:pr /.exec(searched)?.[1]?.toLowerCase();
+
+  return words
+    ? listed.filter(
+        (node) => String(node.number) === words || node.title.toLowerCase().includes(words),
+      )
+    : undefined;
+};
+
 const demoGraphql = (args: string[], authored: typeof AUTHORED) => {
   const query = args.find((arg) => arg.startsWith('query=')) ?? '';
   const number = args.find((arg) => arg.startsWith('number='));
@@ -656,41 +674,11 @@ const demoGraphql = (args: string[], authored: typeof AUTHORED) => {
     return JSON.stringify({ data: { search: { nodes: REVIEWING } } });
   }
 
-  const searched = args.find((arg) => arg.startsWith('q=')) ?? '';
-  const every = /^q=is:(open|closed|merged)/.exec(searched)?.[1]?.toUpperCase();
-
-  if (every) {
-    return JSON.stringify({
-      data: { search: { nodes: LISTED_PULLS.filter((node) => node.state === every) } },
-    });
-  }
-
-  const ticket = /^q="([^"]+)"/.exec(searched)?.[1];
-
-  if (ticket) {
-    return JSON.stringify({
-      data: {
-        search: {
-          nodes: LISTED_PULLS.filter((node) => node.headRefName.startsWith(`${ticket}-`)),
-        },
-      },
-    });
-  }
-
   const opened = openedPulls.has(CHAMBER_PULL.number) ? [sinceOpened(CHAMBER_PULL)] : [];
-  const words = /^q=(.+?) is:pr /.exec(searched)?.[1]?.toLowerCase();
+  const searched = args.find((arg) => arg.startsWith('q=')) ?? '';
+  const found = searchedPulls(searched, [...opened, ...LISTED_PULLS]);
 
-  if (words) {
-    return JSON.stringify({
-      data: {
-        search: {
-          nodes: [...opened, ...LISTED_PULLS].filter(
-            (node) => String(node.number) === words || node.title.toLowerCase().includes(words),
-          ),
-        },
-      },
-    });
-  }
+  if (found) return JSON.stringify({ data: { search: { nodes: found } } });
 
   return JSON.stringify({
     data: {
@@ -870,7 +858,7 @@ const ISSUES = [
   issue('TEST-445', 'Translate the safety briefing into Portuguese', 'Solutioning'),
   issue('TEST-450', 'Export chamber results as a spreadsheet', 'Code Review', 'cave'),
   issue('TEST-428', 'Fix the login redirect loop', 'Triage', 'chell'),
-  issue('TEST-429', 'Update the footer year', 'In Review', 'chell'),
+  issue('TEST-429', 'Show how many chambers are ready', 'In Review', 'chell'),
   issue('TEST-431', 'Add a greeting banner to the home page', 'Blocked', 'chell'),
   issue('TEST-433', 'Check the sign-in page copy', 'Blocked', 'chell'),
   ...EXPORT_SUBTASKS,

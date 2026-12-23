@@ -141,6 +141,22 @@ it('finds a pull request by its number or the words of its title, once it is ope
   }
 });
 
+it("lists a ticket's pull request on the ticket, once it is open", async () => {
+  const github = createGithubPanel(createDemoGh());
+
+  expect(await github.readTicketPulls('TEST-436')).toEqual([]);
+
+  openedPulls.set(135, new Date().toISOString());
+
+  try {
+    const pulls = await createGithubPanel(createDemoGh()).readTicketPulls('TEST-436');
+
+    expect(pulls.map(({ number }) => number)).toEqual([135]);
+  } finally {
+    openedPulls.delete(135);
+  }
+});
+
 it('dates everything on a pull request from when the agent opened it', async () => {
   const github = createGithubPanel(createDemoGh());
   const opened = new Date().toISOString();

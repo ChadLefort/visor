@@ -79,7 +79,7 @@ struct CalendarView: View {
     .pageTitle("Calendar", subtitle: title(period))
     .pageTools {
       if !inline {
-        PageGap(flexible: true)
+        PageGap()
         steps
         legend
         modes

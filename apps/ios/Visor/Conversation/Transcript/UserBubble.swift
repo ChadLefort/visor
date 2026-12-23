@@ -5,18 +5,8 @@ struct UserBubble: View {
   let message: Message
 
   var body: some View {
-    let split = MessagePick.split(text: message.text, images: message.images ?? [])
-
     OwnerRow {
-      if let note = VoiceNote(split.text) {
-        VoiceNoteView(note: note)
-      } else if !split.text.isEmpty {
-        MessageWithFiles(text: split.text)
-      }
-
-      if !split.images.isEmpty { Pictures(pictures: split.images.map(Picture.attached)) }
-
-      if !split.picks.isEmpty { PickCards(picks: split.picks) }
+      OwnerMessageContent(content: MessagePick.split(text: message.text, images: message.images ?? []))
     }
   }
 }

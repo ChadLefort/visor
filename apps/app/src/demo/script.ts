@@ -420,19 +420,17 @@ const chamberBoardScenario = (): Scenario => ({
   subagents: chamberSubagents(),
 });
 
-const footerYearScenario = (): Scenario => ({
+const readyCountScenario = (): Scenario => ({
   key: 'TEST-429',
-  summary: 'Update the footer year',
-  description: 'The chamber board footer still shows last year.',
+  summary: 'Show how many chambers are ready',
+  description: 'The chamber board only counts the chambers in test.',
   mode: 'auto',
   steps: {
     implement: [
-      prepare('TEST-429-update-footer-year'),
-      step('Updating the year.', 'edit', {
+      prepare('TEST-429-show-ready-chambers'),
+      step('Adding the count.', 'edit', {
         path: 'chambers.html',
-        edits: [
-          { oldText: '© 2025 Aperture Laboratories', newText: '© 2026 Aperture Laboratories' },
-        ],
+        edits: [{ oldText: '6 chambers · 1 in test', newText: '6 chambers · 3 ready · 1 in test' }],
       }),
     ],
     publish: publishSteps(132),
@@ -452,7 +450,7 @@ export const demoScenarios = (siteOrigin: string, openTicket = false): Scenario[
   openTicket
     ? { ...chamberBoardScenario(), ...openTicketWork(siteOrigin) }
     : chamberBoardScenario(),
-  footerYearScenario(),
+  readyCountScenario(),
 ];
 
 const DEFAULT_STEPS: Partial<Record<Stage, (key: string) => Step[]>> = {
