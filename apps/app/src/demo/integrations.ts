@@ -159,7 +159,7 @@ const CHAMBER_PULL = {
 const OPENED_BY_AGENTS = [
   openedByAgent(128, 'Fix the login redirect loop', 'TEST-428-fix-login-redirect-loop'),
   openedByAgent(131, 'Add a greeting banner to the home page', 'TEST-431-add-greeting-banner'),
-  openedByAgent(132, 'Update the footer year', 'TEST-429-update-footer-year'),
+  openedByAgent(132, 'Show how many chambers are ready', 'TEST-429-show-ready-chambers'),
   openedByAgent(133, 'Check the sign-in page copy', 'TEST-433-fix-sign-in-copy'),
   CHAMBER_PULL,
   openedByAgent(137, 'Fix the login redirect loop', 'fix-login-redirect-loop'),
@@ -870,7 +870,7 @@ const ISSUES = [
   issue('TEST-445', 'Translate the safety briefing into Portuguese', 'Solutioning'),
   issue('TEST-450', 'Export chamber results as a spreadsheet', 'Code Review', 'cave'),
   issue('TEST-428', 'Fix the login redirect loop', 'Triage', 'chell'),
-  issue('TEST-429', 'Update the footer year', 'In Review', 'chell'),
+  issue('TEST-429', 'Show how many chambers are ready', 'In Review', 'chell'),
   issue('TEST-431', 'Add a greeting banner to the home page', 'Blocked', 'chell'),
   issue('TEST-433', 'Check the sign-in page copy', 'Blocked', 'chell'),
   ...EXPORT_SUBTASKS,

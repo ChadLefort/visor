@@ -21,7 +21,7 @@ test('a finished ticket opens from Work with every stage done', async ({ page })
 
   await expect(page).toHaveURL(/\/work\/TEST-429$/);
   await expect(
-    page.getByRole('heading', { name: 'Update the footer year', level: 1 }),
+    page.getByRole('heading', { name: 'Show how many chambers are ready', level: 1 }),
   ).toBeVisible();
   await expect(
     page.getByRole('region', { name: 'Development lifecycle' }).getByRole('listitem'),
