@@ -35,7 +35,9 @@ struct PullView: View {
   }
 
   var body: some View {
-    Group {
+    // oxlint-disable-next-line visor/comments -- NavigationStack pushes a new page in when its root changes which views it is made of
+    // One view for every tab, or the navigation stack slides each of them in like a page of its own.
+    FilledSpace(anchor: .top) {
       if let detail {
         switch tab {
         case .conversation:
@@ -76,9 +78,6 @@ struct PullView: View {
         }
       }
     }
-    // oxlint-disable-next-line visor/comments -- NSSplitView gives a column at least its content's minimum height
-    // Files and Checks fill the page instead of scrolling it, and a heading taller than the window would push the window up.
-    .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .top)
     .pageTitle(repository, subtitle: "Pull request \(number.issueReference)")
     .overlay { ResourceStatus(resource: model.pull, failure: "Can't read \(number.issueReference)", ghosted: true) }
     .task {

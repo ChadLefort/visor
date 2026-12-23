@@ -214,7 +214,7 @@ private struct PaneBody: View {
   var body: some View {
     let replacing = model.replacing
 
-    ZStack {
+    FilledSpace {
       content(active: focused && !replacing)
         .opacity(replacing ? 0 : 1)
         .allowsHitTesting(!replacing)

@@ -39,7 +39,7 @@ struct DetailPage<Heading: View, Main: View, Aside: View>: View {
   }
 }
 
-private struct DetailColumns: Layout {
+private struct DetailColumns: PlainLayout {
   nonisolated private static let aside: CGFloat = 300
 
   private struct Frames {
@@ -154,7 +154,7 @@ struct DetailHeading<Facts: View, Actions: View>: View {
   }
 }
 
-private struct HeadingWithActions: Layout {
+private struct HeadingWithActions: PlainLayout {
   let stacksUnder: CGFloat
 
   func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
