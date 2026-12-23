@@ -10,7 +10,7 @@ import type { JiraReader } from '~/server/jira/jira';
 import { JiraNotFound } from '~/server/jira/panel';
 import type { JiraRest } from '~/server/jira/panel';
 
-import { DEMO_REPO } from './github';
+import { DEMO_REPO, openedPulls } from './github';
 import type { DemoJob } from './github';
 import {
   DEMO_JIRA_BOARD,
@@ -146,16 +146,19 @@ const openedByAgent = (number: number, title: string, branch: string) => ({
   headRefName: branch,
 });
 
+const CHAMBER_PULL = {
+  ...pull(135, 'Make the chamber board readable on phones', { review: 'APPROVED' }),
+  additions: 69,
+  deletions: 24,
+  headRefName: 'TEST-436-chamber-board-on-phones',
+};
+
 const OPENED_BY_AGENTS = [
   openedByAgent(128, 'Fix the login redirect loop', 'TEST-428-fix-login-redirect-loop'),
   openedByAgent(131, 'Add a greeting banner to the home page', 'TEST-431-add-greeting-banner'),
   openedByAgent(132, 'Update the footer year', 'TEST-429-update-footer-year'),
   openedByAgent(133, 'Check the sign-in page copy', 'TEST-433-fix-sign-in-copy'),
-  openedByAgent(
-    135,
-    'Make the chamber board readable on phones',
-    'TEST-436-chamber-board-on-phones',
-  ),
+  CHAMBER_PULL,
   openedByAgent(137, 'Fix the login redirect loop', 'fix-login-redirect-loop'),
 ];
 
@@ -182,12 +185,29 @@ const threadReplies = new Map<
 
 const viewedFiles = new Set<string>();
 
-const reviewThreadsDetail = (number: number) => ({
+const CART_REMARK = {
+  path: 'src/cart/saved.ts',
+  line: 4,
+  body: 'Could this read from the cart cache instead? It saves a round trip on every page.',
+};
+
+const OTHER_REMARKS: Record<number, typeof CART_REMARK> = {
+  135: {
+    path: 'src/board.ts',
+    line: 31,
+    body: 'Sorting here and not in the stylesheet is right: a screen reader hears the chamber in test first too.',
+  },
+};
+
+const reviewThreadsDetail = (
+  number: number,
+  { path, line, body } = OTHER_REMARKS[number] ?? CART_REMARK,
+) => ({
   nodes: [
     {
       id: `demo-thread-${number}`,
-      path: 'src/cart/saved.ts',
-      line: 4,
+      path,
+      line,
       diffSide: 'RIGHT',
       isResolved: resolvedThreads.has(`demo-thread-${number}`),
       isOutdated: false,
@@ -198,7 +218,7 @@ const reviewThreadsDetail = (number: number) => ({
         nodes: [
           {
             author: { login: 'clindqvist' },
-            body: 'Could this read from the cart cache instead? It saves a round trip on every page.',
+            body,
             createdAt: hoursAgo(4),
           },
           ...(threadReplies.get(`demo-thread-${number}`) ?? []),
@@ -256,10 +276,34 @@ const checksDetail = (node: ReturnType<typeof pull>) => ({
   ],
 });
 
-const descriptions = new Map<number, string>();
+const descriptions = new Map<number, string>([
+  [
+    CHAMBER_PULL.number,
+    [
+      '## Summary',
+      '',
+      'The chamber board fits a phone now, without scrolling sideways.',
+      '',
+      '- The cards lose their fixed 340px, and the grid picks as many columns as fit',
+      '- Chambers in test come first and take a whole row',
+      '- A chamber without its cake still turns red',
+    ].join('\n'),
+  ],
+]);
+
+const mergeState = (node: ReturnType<typeof pull>) => {
+  if (node.isDraft) return 'DRAFT';
+
+  return node.reviewDecision === 'APPROVED' &&
+    node.commits.nodes[0]?.commit.statusCheckRollup.state === 'SUCCESS'
+    ? 'CLEAN'
+    : 'BLOCKED';
+};
 
 const detail = (node: ReturnType<typeof pull>) => ({
   ...node,
+  headRefOid: node.number.toString(16).padStart(40, '7c4e1f09'),
+  mergeStateStatus: mergeState(node),
   stack: stackDetail(node),
   body:
     descriptions.get(node.number) ??
@@ -268,7 +312,10 @@ const detail = (node: ReturnType<typeof pull>) => ({
     nodes: [
       {
         author: { login: 'chayes' },
-        body: 'Looks good once CI is green. Greg can take it in QA tomorrow.',
+        body:
+          node.number === CHAMBER_PULL.number
+            ? 'Tried it on my phone between two chambers. No more swiping sideways.'
+            : 'Looks good once CI is green. Greg can take it in QA tomorrow.',
         createdAt: hoursAgo(5),
       },
     ],
@@ -447,8 +494,32 @@ const editDescription = (path = '', body?: string) => {
   if (edited?.[1] && description !== undefined) descriptions.set(Number(edited[1]), description);
 };
 
+const MERGING = /^repos\/[^/]+\/[^/]+\/pulls\/(\d+)\/merge-async$/;
+
+const mergePull = (path = '') => {
+  const node = findPull(Number(MERGING.exec(path)?.[1]));
+
+  if (!node) return undefined;
+
+  const now = new Date().toISOString();
+
+  Object.assign(node, {
+    state: 'MERGED',
+    mergeable: 'UNKNOWN',
+    updatedAt: now,
+    mergedAt: now,
+    mergedBy: { login: 'cjohnson' },
+    mergeCommit: { oid: '9d1e6b4f27a35c80e2f4d6a8b0c1e3f5a7b9d2c4' },
+    closedAt: now,
+  });
+
+  return JSON.stringify({ status: 'merged', details: {} });
+};
+
+const ASKS_PULL_ID = /pullRequest\(number: \$number\) \{\s*id\s*\}/;
+
 const demoViewed = (query: string, args: string[]) => {
-  if (query.includes('viewerViewedState')) {
+  if (query.includes('viewerViewedState') || ASKS_PULL_ID.test(query)) {
     const pull = Number(args.find((arg) => arg.startsWith('number='))?.slice(7));
 
     return JSON.stringify({
@@ -561,7 +632,13 @@ const demoGraphql = (args: string[], authored: typeof AUTHORED) => {
     return JSON.stringify({
       data: {
         viewer: { login: 'cjohnson' },
-        repository: { viewerPermission: 'ADMIN', pullRequest: node ? detail(node) : null },
+        repository: {
+          viewerPermission: 'ADMIN',
+          squashMergeAllowed: true,
+          mergeCommitAllowed: true,
+          viewerDefaultMergeMethod: 'SQUASH',
+          pullRequest: node ? detail(node) : null,
+        },
       },
     });
   }
@@ -591,12 +668,36 @@ const demoGraphql = (args: string[], authored: typeof AUTHORED) => {
     });
   }
 
+  const opened = openedPulls.has(CHAMBER_PULL.number) ? [CHAMBER_PULL] : [];
+  const words = /^q=(.+?) is:pr /.exec(searched)?.[1]?.toLowerCase();
+
+  if (words) {
+    return JSON.stringify({
+      data: {
+        search: {
+          nodes: [...opened, ...LISTED_PULLS].filter(
+            (node) => String(node.number) === words || node.title.toLowerCase().includes(words),
+          ),
+        },
+      },
+    });
+  }
+
   return JSON.stringify({
-    data: { viewer: { login: 'cjohnson', pullRequests: { nodes: authored } } },
+    data: {
+      viewer: {
+        login: 'cjohnson',
+        pullRequests: {
+          nodes: [...opened, ...authored].filter((node) => node.state === 'OPEN'),
+        },
+      },
+    },
   });
 };
 
-export const createDemoGh = (rows = 0): GhCommand => {
+type PatchOf = (pull: number) => Promise<string> | undefined;
+
+export const createDemoGh = (rows = 0, patchOf?: PatchOf): GhCommand => {
   const authored = [
     ...AUTHORED,
     ...Array.from({ length: rows }, (_, index) =>
@@ -619,6 +720,10 @@ export const createDemoGh = (rows = 0): GhCommand => {
       return '{}';
     }
 
+    const merged = args[2] === 'PUT' ? mergePull(args[3]) : undefined;
+
+    if (merged) return merged;
+
     if (args[0] === 'api' && args[2] === 'PATCH') {
       editDescription(args[3], options?.input);
 
@@ -627,7 +732,7 @@ export const createDemoGh = (rows = 0): GhCommand => {
 
     if (args[0] === 'api' || (args[0] === 'pr' && args[1] === 'comment')) return '{}';
 
-    if (args[0] === 'pr' && args[1] === 'diff') return PATCH;
+    if (args[0] === 'pr' && args[1] === 'diff') return patchOf?.(Number(args[2])) ?? PATCH;
 
     if (args[0] === 'run' && args[1] === 'list') {
       return JSON.stringify(args.includes(DEMO_REPO) ? RUNS : []);
@@ -658,6 +763,8 @@ const user = (id: Person) => ({
   emailAddress: `${id}@aperture.example`,
   avatarUrls: { '48x48': `${DEMO_JIRA_SITE}/avatars/${id}.png` },
 });
+
+export type DemoCard = [key: string, summary: string, status: string, assignee?: Person];
 
 const doc = (text: string): AdfNode & { version?: number } => ({
   type: 'doc',
@@ -932,9 +1039,10 @@ const demoJiraRequest =
     return { ...answer(issues)(found), editmeta: { fields: { description: {} } } };
   };
 
-export const createDemoJira = (rows = 0) => {
+export const createDemoJira = (rows = 0, more: readonly DemoCard[] = []) => {
   const issues = structuredClone([
     ...ISSUES,
+    ...more.map((card) => issue(...card)),
     ...Array.from({ length: rows }, (_, index) =>
       issue(
         `TEST-${1000 + index}`,
