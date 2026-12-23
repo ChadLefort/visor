@@ -120,7 +120,6 @@ struct PageTool<Content: View>: PageTools {
   }
 }
 
-// oxlint-disable-next-line visor/comments -- AppKit draws a toolbar item group as one glass capsule of plain buttons
 private struct PageToolToggle: ToggleStyle {
   func makeBody(configuration: Configuration) -> some View {
     Button {
@@ -132,8 +131,8 @@ private struct PageToolToggle: ToggleStyle {
   }
 }
 
-/// Controls the window's toolbar draws itself, as one glass capsule of icon buttons, which the page's bar draws
-/// the same way.
+// oxlint-disable-next-line visor/comments -- AppKit's own capsule around a toolbar item group is always Liquid Glass
+/// Icon buttons in one capsule, drawn here so that it follows the window's look.
 struct PageToolGroup<Content: View>: PageTools {
   let content: Content
 
@@ -143,35 +142,30 @@ struct PageToolGroup<Content: View>: PageTools {
 
   func bar(_ edge: PageToolEdge) -> some View {
     if edge == .trailing {
-      HStack(spacing: Space.md) { content }
+      HStack(spacing: 0) { content }
         .vimControls(.pageTools)
         .labelStyle(.iconOnly)
-        .buttonStyle(.plain)
         .toggleStyle(PageToolToggle())
         .menuStyle(.button)
         .font(.system(size: 15))
         .foregroundStyle(Palette.text)
-        .padding(.horizontal, Space.md)
-        .frame(height: ControlHeight.regular)
-        .controlGlass(in: .capsule)
+        .barCapsule(width: ControlHeight.regular - BarButtonStyle.inset * 2)
         .padding(.horizontal, ToolbarButtonStyle.itemGap)
     }
   }
 
   var items: some ToolbarContent {
-    ToolbarItemGroup(placement: .primaryAction) { content.vimControls(.pageTools).underPaneMap() }
+    ToolbarItem(placement: .primaryAction) { bar(.trailing).underPaneMap() }
+      .sharedBackgroundVisibility(.hidden)
   }
 }
 
 struct PageGap: PageTools {
-  var flexible = false
-  var placement = ToolbarItemPlacement.automatic
-
   var isEmpty: Bool { true }
 
   func bar(_ edge: PageToolEdge) -> some View { EmptyView() }
 
-  var items: some ToolbarContent { ToolbarSpacer(flexible ? .flexible : .fixed, placement: placement) }
+  var items: some ToolbarContent { ToolbarSpacer(.flexible) }
 }
 
 struct PageToolPair<First: PageTools, Second: PageTools>: PageTools {

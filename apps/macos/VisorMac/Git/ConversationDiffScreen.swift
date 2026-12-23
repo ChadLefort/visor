@@ -82,29 +82,28 @@ struct ConversationDiffItems: PageTools {
 
   private var group: some PageTools {
     PageToolGroup {
-      if diff.ready {
-        Button("Comments", systemImage: "text.bubble") { diff.listing = true }
-          .badge(diff.threads.open)
-          .hint("Comments")
+      Button("Comments", systemImage: "text.bubble") { diff.listing = true }
+        .countBadge(diff.threads.open)
+        .hint("Comments")
 
-        Menu("Compare", systemImage: "arrow.left.arrow.right") {
-          if let changes = diff.changes {
-            CompareMenuItems(changes: changes, compare: diff.compare, canPickCommit: git.status.value?.head != nil) {
-              comparing = true
-            }
+      Menu("Compare", systemImage: "arrow.left.arrow.right") {
+        if let changes = diff.changes {
+          CompareMenuItems(changes: changes, compare: diff.compare, canPickCommit: git.status.value?.head != nil) {
+            comparing = true
           }
         }
-        .menuIndicator(.hidden)
-        .hint("Compare with")
-        .anchoredPopover(isPresented: $comparing, arrowEdge: .bottom) {
-          CommitPickerSheet(target: git.target, branch: git.status.value?.branch, client: client) {
-            diff.compare(DiffChangesReport.commitScope($0.id))
-          }
-        }
-
-        Toggle("Details", systemImage: "sidebar.right", isOn: $drawerOpen)
-          .hint(drawerOpen ? "Hide details" : "Show details", action: "app.details")
       }
+      .menuIndicator(.hidden)
+      .hint("Compare with")
+      .anchoredPopover(isPresented: $comparing, arrowEdge: .bottom) {
+        CommitPickerSheet(target: git.target, branch: git.status.value?.branch, client: client) {
+          diff.compare(DiffChangesReport.commitScope($0.id))
+        }
+      }
+
+      Toggle("Details", systemImage: "sidebar.right", isOn: $drawerOpen)
+        .hint(drawerOpen ? "Hide details" : "Show details", action: "app.details")
     }
+    .hidden(!diff.ready)
   }
 }

@@ -168,8 +168,7 @@ private struct PanePickerChoices: View {
       ScrollView {
         VStack(alignment: .leading, spacing: 0) {
           if shown.sections.isEmpty {
-            Text("Nothing matches \(state.term)").font(.system(size: 13)).foregroundStyle(Palette.dim)
-              .padding(.horizontal, 18).padding(.top, 4)
+            PaletteEmpty(query: state.term, search: search).padding(.horizontal, 18).padding(.top, 4)
           }
 
           ForEach(shown.sections) { section in

@@ -11,7 +11,7 @@ struct TerminalChatWaiting: View {
   var body: some View {
     ForEach(snapshot.waiting) { queued in
       VStack(alignment: .trailing, spacing: 6) {
-        PendingText(text: queued.shownText)
+        PendingText(content: queued.content)
           .frame(maxWidth: widest, alignment: .trailing)
 
         HStack(spacing: 14) {

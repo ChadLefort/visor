@@ -609,6 +609,24 @@ const demoThread = (query: string, args: string[]) => {
   });
 };
 
+const searchedPulls = (searched: string, listed: typeof LISTED_PULLS) => {
+  const every = /^q=is:(open|closed|merged)/.exec(searched)?.[1]?.toUpperCase();
+
+  if (every) return listed.filter((node) => node.state === every);
+
+  const ticket = /^q="([^"]+)"/.exec(searched)?.[1];
+
+  if (ticket) return listed.filter((node) => node.headRefName.startsWith(`${ticket}-`));
+
+  const words = /^q=(.+?) is:pr /.exec(searched)?.[1]?.toLowerCase();
+
+  return words
+    ? listed.filter(
+        (node) => String(node.number) === words || node.title.toLowerCase().includes(words),
+      )
+    : undefined;
+};
+
 const demoGraphql = (args: string[], authored: typeof AUTHORED) => {
   const query = args.find((arg) => arg.startsWith('query=')) ?? '';
   const number = args.find((arg) => arg.startsWith('number='));
@@ -656,41 +674,11 @@ const demoGraphql = (args: string[], authored: typeof AUTHORED) => {
     return JSON.stringify({ data: { search: { nodes: REVIEWING } } });
   }
 
-  const searched = args.find((arg) => arg.startsWith('q=')) ?? '';
-  const every = /^q=is:(open|closed|merged)/.exec(searched)?.[1]?.toUpperCase();
-
-  if (every) {
-    return JSON.stringify({
-      data: { search: { nodes: LISTED_PULLS.filter((node) => node.state === every) } },
-    });
-  }
-
-  const ticket = /^q="([^"]+)"/.exec(searched)?.[1];
-
-  if (ticket) {
-    return JSON.stringify({
-      data: {
-        search: {
-          nodes: LISTED_PULLS.filter((node) => node.headRefName.startsWith(`${ticket}-`)),
-        },
-      },
-    });
-  }
-
   const opened = openedPulls.has(CHAMBER_PULL.number) ? [sinceOpened(CHAMBER_PULL)] : [];
-  const words = /^q=(.+?) is:pr /.exec(searched)?.[1]?.toLowerCase();
+  const searched = args.find((arg) => arg.startsWith('q=')) ?? '';
+  const found = searchedPulls(searched, [...opened, ...LISTED_PULLS]);
 
-  if (words) {
-    return JSON.stringify({
-      data: {
-        search: {
-          nodes: [...opened, ...LISTED_PULLS].filter(
-            (node) => String(node.number) === words || node.title.toLowerCase().includes(words),
-          ),
-        },
-      },
-    });
-  }
+  if (found) return JSON.stringify({ data: { search: { nodes: found } } });
 
   return JSON.stringify({
     data: {

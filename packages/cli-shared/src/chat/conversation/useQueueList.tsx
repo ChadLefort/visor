@@ -7,6 +7,7 @@ import type { ConversationActions } from '../backend/actions';
 import type { DockList, DockRow } from '../dock/dock-list';
 import { useRowLeft } from '../dock/useRowLeft';
 import { imageCount } from '../drafts/attachments';
+import { userLine } from '../transcript/user-text';
 import { useTakeBack } from './useTakeBack';
 
 const SAYS_WHEN = 80;
@@ -19,7 +20,7 @@ const WHEN: Record<PendingMessage['mode'], string> = {
 const queueRow = ({ id }: PendingMessage) => `queue:${id}`;
 
 const wordsOf = ({ text, images }: PendingMessage) =>
-  [text.replaceAll(/\s+/g, ' ').trim(), images ? imageCount(images) : '']
+  [userLine(text).replaceAll(/\s+/g, ' ').trim(), images ? imageCount(images) : '']
     .filter(Boolean)
     .join(' · ');
 

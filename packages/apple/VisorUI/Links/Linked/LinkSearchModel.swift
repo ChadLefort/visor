@@ -8,8 +8,9 @@ final class LinkSearchModel {
   private var pulls: [PullResult] = []
   private var events: [PlanningEvent]?
   private var searched: String?
-  private(set) var searching = false
   private(set) var problem: String?
+
+  func searching(_ query: String) -> Bool { searched != LinkSearch.term(query) }
 
   func found(_ offer: LinkOffer, projects: [Project]?) -> FoundLinks {
     FoundLinks(
@@ -28,15 +29,13 @@ final class LinkSearchModel {
         .map { LinkSearch.nearest($0) }
     }
 
-    guard offer.work, term != searched else {
-      searching = false
+    guard !Task.isCancelled, term != searched else { return }
+
+    guard offer.work else {
+      searched = term
 
       return
     }
-
-    searching = true
-
-    defer { if !Task.isCancelled { searching = false } }
 
     if !term.isEmpty {
       do { try await Task.sleep(for: LinkSearch.pause) } catch { return }

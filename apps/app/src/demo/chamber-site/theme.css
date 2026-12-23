@@ -192,6 +192,7 @@ h1 {
   position: absolute;
   z-index: -1;
   inset: 0 0 46px;
+  pointer-events: none;
 }
 
 @container (max-width: 200px) {

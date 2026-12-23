@@ -273,7 +273,7 @@ private struct ConversationPage: View {
 
     PageToolGroup {
       Button("Stop", systemImage: "stop.fill") { model.stopTurn() }
-        .tint(Palette.red)
+        .foregroundStyle(Palette.red)
         .keyboardShortcut(model.working ? KeyboardShortcut(".", modifiers: .command) : nil)
         .hint("Stop")
     }
@@ -283,13 +283,13 @@ private struct ConversationPage: View {
   }
 
   @PageToolsBuilder private var runItems: some PageTools {
-    RunTools(
-      model: model, pane: paneModel?.id, store: paneStore, keys: keys, drawerOpen: showsDrawer,
-      toggleChanges: toggleChanges)
+    PageToolGroup {
+      RunButtons(
+        model: model, pane: paneModel?.id, store: paneStore, keys: keys, drawerOpen: showsDrawer,
+        toggleChanges: toggleChanges)
+    }
 
     if model.instance == nil, let ticket = model.ticket {
-      PageGap(placement: .primaryAction)
-
       PageToolGroup {
         Menu("More", systemImage: "ellipsis") {
           MoreActions(visit: visit, ticket: ticket)
@@ -374,11 +374,7 @@ private struct LeavingPrompts: ViewModifier {
   }
 }
 
-// oxlint-disable-next-line visor/comments -- SwiftUI rebuilds every button of a toolbar item group whose buttons change
-/// The run's buttons, one capsule in the page's own bar. In the window's toolbar SwiftUI rebuilds a whole item group
-/// when its buttons change, so each button that comes and goes is a group of its own that hides instead; groups side
-/// by side still share one glass capsule there.
-private struct RunTools: PageTools {
+private struct RunButtons: View {
   let model: ConversationModel
   let pane: PaneID?
   let store: PaneStore
@@ -388,23 +384,12 @@ private struct RunTools: PageTools {
 
   private var coding: Bool { model.ticket?.checkout != nil }
 
-  func bar(_ edge: PageToolEdge) -> some View {
-    PageToolGroup {
-      if coding { changes }
+  var body: some View {
+    if coding { changes }
 
-      panes
+    panes
 
-      details
-    }
-    .bar(edge)
-  }
-
-  var items: some ToolbarContent {
-    PageToolGroup { changes }.hidden(!coding).items
-
-    if model.instance == nil { PageToolGroup { panes }.items }
-
-    PageToolGroup { details }.items
+    details
   }
 
   private var changes: some View {
