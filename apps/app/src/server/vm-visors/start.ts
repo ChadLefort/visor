@@ -128,7 +128,7 @@ export type VmChatInput = StartingChat & { vm: string };
 
 type StartContext = { owner?: OwnerPrincipal; origin?: ChatOrigin; key?: string } & Pick<
   Start,
-  'run'
+  'run' | 'limits' | 'linkedFrom'
 >;
 
 type Options = WorktreeOptions & {
@@ -156,7 +156,7 @@ const startOf = async (
     key,
     chat,
     asides: [...asides, ...planning],
-    ...(said ? { fromOwner: true as const } : {}),
+    ...(typeof said === 'object' ? { said } : said ? { fromOwner: true as const } : {}),
     vm: vm === NEW_VM ? undefined : vm,
     startedAt: new Date().toISOString(),
   };
@@ -184,7 +184,9 @@ export const createVmChatStarts = (options: Options) => {
   const carryOn = async () => {
     await loaded;
 
-    for (const { key, origin } of starts.values()) list.expect(key, origin);
+    for (const { key, origin, linkedFrom } of starts.values()) {
+      list.expect(key, { origin, linkedFrom });
+    }
 
     for (const { key, error } of starts.values()) {
       if (await list.get(key)) await forget(key);
@@ -205,9 +207,19 @@ export const createVmChatStarts = (options: Options) => {
 
       const start = await startOf(input, context, options.planningText);
 
-      if (!start.run && start.vm && guests.ready(start.vm)) return postTo(start.vm, start);
+      if (!start.run && !start.linkedFrom && start.vm && guests.ready(start.vm)) {
+        return postTo(start.vm, start);
+      }
 
       await loaded;
+
+      const made = start.linkedFrom && (await list.get(start.key));
+      const pending = start.linkedFrom && starts.get(start.key);
+
+      if (made) return made;
+
+      if (pending && !pending.error) return ticketOf(pending);
+
       await put(start);
       go(start.key);
 

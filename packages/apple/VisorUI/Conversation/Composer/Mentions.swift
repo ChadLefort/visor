@@ -371,7 +371,7 @@ final class MentionSearch {
     let linked = instances.filter { matches($0.name) }.prefix(3).map {
       Option(
         kind: .instance, token: MentionHandle.of($0.name), label: MentionHandle.token($0.name),
-        detail: URL(string: $0.url)?.host() ?? $0.url, mark: .instance($0))
+        detail: $0.place, mark: .instance($0))
     }
 
     let chats = (remote ?? []).filter { matches($0.summary) || matches($0.instance.name) }.prefix(3).map {

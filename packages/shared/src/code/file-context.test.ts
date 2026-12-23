@@ -28,5 +28,9 @@ test("hand_off's chat answer names the chat it started, and the linked instance 
     ...there,
     continued: true,
   });
+
+  const inVm = { ...here, instance: { name: 'site VM', url: '' } };
+
+  expect(startedChat(startedChatText(inVm))).toEqual(inVm);
   expect(startedChat('Started nothing.')).toBeUndefined();
 });

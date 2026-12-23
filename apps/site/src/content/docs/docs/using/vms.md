@@ -89,6 +89,12 @@ It reads and saves the same [memory](/docs/using/memory/#in-a-vm) as the project
 
 To start every new chat in a project in its VM, open **Edit project** from the project's menu and pick a VM or **New VM** under **Runs in**. Visor makes a new VM with the first chat. Chats you already have stay where they were, and **Runs in** changes it for a single chat.
 
+### Start a chat in a VM from another chat
+
+Type `@` in a chat on your computer and pick a VM, such as `@shop-vm` for the `shop` project's. Visor starts a chat there with your message, and its answer comes back to the chat you wrote in. You can also ask for it in words. [Linked instances](/docs/settings/instances/#link-instances) list each other's VMs too, as `shop VM on Studio`, and reach them through the computer that has them. The VM that crons without a project share isn't listed. See [mention instances](/docs/using/conversations/#instances) for follow-ups and models.
+
+A message starts a stopped VM, but waiting for an answer doesn't. If the VM stops first, the chat you wrote in says so.
+
 ### What the VM's copy has
 
 With **In the directory**, the copy starts with your branches and the changes you haven't committed to tracked files. With **New worktree**, it starts on a new branch from the project's default branch, without your other branches or uncommitted changes.

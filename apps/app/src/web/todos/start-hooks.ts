@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { mentionInstances } from '@visor/shared/composer/mentions';
+import { otherInstances } from '@visor/shared/composer/mentions';
 import { instanceRefusal, startLabel, todoInstanceChoices } from '@visor/shared/todos/start-words';
 import type { Todo } from '@visor/shared/todos/todo-list';
 import { todoStartRefusal } from '@visor/shared/todos/todo-start';
@@ -18,7 +18,7 @@ import { refreshTodoProgress } from './progress-cache';
 import { holdFor, isHeld, letGo, PRESS_LIMIT_MS } from './start-hold';
 
 export const useInstanceNames = () => {
-  const members = useQuery({ ...linkOptions, staleTime: 60_000, select: mentionInstances }).data;
+  const members = useQuery({ ...linkOptions, staleTime: 60_000, select: otherInstances }).data;
 
   return (url: string) =>
     members?.find((member) => member.url === url)?.name ?? URL.parse(url)?.host ?? url;

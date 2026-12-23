@@ -19,12 +19,17 @@ import {
   LINK_RUN_PATH,
   LINK_SYNC_PATH,
   LINK_TODO_PATH,
+  LINK_VM_CHAT_PATH,
 } from '@visor/shared/link/link';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 
 import { readBody } from '~/lib/http/response.server';
-import { parseLinkedChatRequest, parseLinkedReport } from '~/server/chats/linked-chats';
+import {
+  parseLinkedChatRequest,
+  parseLinkedReport,
+  parseVmChatRequest,
+} from '~/server/chats/linked-chats';
 import { parseLinkedChatsAsk } from '~/server/chats/linked-from';
 import { parseBackendAction } from '~/server/link/backends';
 import { parseFrameChatAsk } from '~/server/link/frame-chats';
@@ -98,6 +103,9 @@ export const createLinkedServerRoutes = (
     .post(LINK_CLAIM_PATH, linked(app.link), (c) => known(c, app.link.claim()))
     .post(LINK_CHAT_PATH, signedJson(app.link, parseLinkedChatRequest), async (c) =>
       c.json(await app.linkedChats.chatFor(c.var.caller, c.req.valid('json'))),
+    )
+    .post(LINK_VM_CHAT_PATH, signedJson(app.link, parseVmChatRequest), async (c) =>
+      c.json(await app.linkedChats.vmChatFor(c.var.caller, c.req.valid('json'))),
     )
     .post(LINK_CHATS_PATH, signedJson(app.link, parseLinkedChatsAsk), async (c) =>
       c.json(await app.linkedChats.chatsFor(c.var.caller, c.req.valid('json'))),

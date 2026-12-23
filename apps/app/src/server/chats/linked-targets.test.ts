@@ -51,6 +51,7 @@ const targets = (asked: string[]) =>
         return new Response(null, { status: 200 });
       },
     }),
+    vms: () => [],
     modelState: { initialize: async () => {}, availableModels: async () => [] },
     instancesFor: async (repository, online) =>
       [TOWER, STUDIO, ATTIC]

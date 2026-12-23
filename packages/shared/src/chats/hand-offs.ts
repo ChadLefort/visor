@@ -4,7 +4,7 @@ import { LinkedChatSchema } from '../link/link';
 import { ModelChoiceSchema } from '../models/model-options';
 import { MAX_MESSAGE_LENGTH } from './messages';
 
-const UrlSchema = z.string().check(z.maxLength(300));
+const UrlSchema = z.string().check(z.maxLength(16_384));
 
 export const HandOffInputSchema = z
   .object({

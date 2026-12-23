@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
 import { API_PATHS } from '@visor/shared/api/api-paths';
 import { withQuery } from '@visor/shared/api/route-path';
-import { mentionInstances } from '@visor/shared/composer/mentions';
+import { mentionInstances, otherInstances } from '@visor/shared/composer/mentions';
 import { LinkViewSchema } from '@visor/shared/link/link';
 import { INSTANCE_ANSWERS } from '@visor/shared/workflow/held-start';
 import { UNASKED_INSTANCE } from '@visor/shared/workflow/orchestration';
@@ -44,18 +44,19 @@ export const useFindLinked = () => {
   return async (url: string) => {
     const link = await queries.query({ ...answerQuery(chats, LINK), staleTime: 60_000 });
 
-    return mentionInstances(link).find((other) => other.url === url);
+    return otherInstances(link).find((other) => other.url === url);
   };
 };
 
 export const useLinked = (wanted: boolean, inVm = false) => {
   const link = useRead({ ...LINK, wanted });
 
-  const others = link ? mentionInstances(link, inVm) : [];
+  const others = link ? otherInstances(link, inVm) : [];
 
   return {
     self: link?.linked ? link.members.find(({ url }) => url === link.self) : undefined,
     others,
+    mentioned: link ? mentionInstances(link, inVm) : [],
     nameOf: (url: string) =>
       others.find((other) => other.url === url)?.name ?? URL.parse(url)?.host ?? url,
     todoSync: link?.linked === true && link.sync.todos,

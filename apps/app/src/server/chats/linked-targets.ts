@@ -15,6 +15,7 @@ export type InstancesFor = (
 
 type TargetsDependencies = {
   link: () => Pick<LinkService, 'peers' | 'linkedNow' | 'peerFetch'>;
+  vms: () => string[];
   modelState: Pick<ApplicationModelState, 'initialize' | 'availableModels'>;
   instancesFor: InstancesFor;
 };
@@ -48,7 +49,12 @@ const repositoryAnswers = async (
   );
 };
 
-export const createTargets = ({ link, modelState, instancesFor }: TargetsDependencies): Targets => {
+export const createTargets = ({
+  link,
+  vms,
+  modelState,
+  instancesFor,
+}: TargetsDependencies): Targets => {
   const others = async () => link().peers();
 
   const status = createInstanceStatus(others, (url, init) => link().peerFetch(url, init));
@@ -77,6 +83,7 @@ export const createTargets = ({ link, modelState, instancesFor }: TargetsDepende
           ...(count === undefined ? {} : { busy: count > 0 }),
         };
       }),
+      vms: vms(),
       models: models.map((model) => ({
         model: modelReference(model.provider, model.id),
         name: model.name,

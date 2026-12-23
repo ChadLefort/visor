@@ -22,6 +22,7 @@ const answering = (status: number): LinkState => ({
   now: Date.now,
   nonces: createNonces(Date.now),
   rejected: new Map(),
+  vms: new Map(),
   serial: createSerial(),
 });
 

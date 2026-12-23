@@ -4,6 +4,7 @@ import { useRun } from '@visor/cli-shared/hooks/useRun';
 import { useBrowse } from '@visor/cli-shared/navigation/useBrowse';
 import { useOpenLink } from '@visor/cli-shared/navigation/useOpenLink';
 import { artifactPath } from '@visor/shared/chats/artifacts';
+import { machineOf } from '@visor/shared/link/vm-address';
 import { keyPage } from '@visor/shared/navigation/web-shell';
 import { useRef } from 'react';
 
@@ -46,10 +47,12 @@ export const useOpenCard = () => {
   const findLinked = useFindLinked();
 
   const openChat = ({ key, instance }: Extract<Card, { kind: 'chat' }>['chat']) => {
-    if (!instance) return store.getState().openChat(key);
+    const machine = instance && machineOf(instance.url);
+
+    if (!machine) return store.getState().openChat(key);
 
     run(async () => {
-      const linked = await findLinked(instance.url);
+      const linked = await findLinked(machine);
 
       if (linked) await openThere(linked, keyPage(key));
       else toast(`${instance.name} isn't linked to this one.`, 'info');

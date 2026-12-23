@@ -34,6 +34,7 @@
   "packages/shared/src/chats/thinking.fixtures.json",
   "packages/shared/src/ci/checks-by-workflow.fixtures.json",
   "packages/shared/src/composer/mention-handles.fixtures.json",
+  "packages/shared/src/composer/mention-instances.fixtures.json",
   "packages/shared/src/composer/placeholders.fixtures.json",
   "packages/shared/src/composer/quote.fixtures.json",
   "packages/shared/src/composer/slash-commands.fixtures.json",

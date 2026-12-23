@@ -179,7 +179,8 @@ extension AppModel {
   }
 
   func openLinked(_ item: LinkedItem, on instance: LinkMember) {
-    if let waiting = item.remoteWaiting, let there = group.link?.others.first(where: { $0.url == waiting.instance.url })
+    if let waiting = item.remoteWaiting, let address = URL(string: waiting.instance.url),
+      let there = group.link?.member(at: address), there.url != group.link?.selfURL
     {
       path.append(.linked(waiting.chat.key, there))
     } else {

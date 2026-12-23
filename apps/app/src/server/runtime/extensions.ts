@@ -373,17 +373,19 @@ export const createToolRegistry = async (
 
   const extensions = createExtensions({ ...dependencies, ...services }, handOff);
 
-  const linkedTools = [handOff.linked, dependencies.orchestration.tools.linked];
   let disabledTools = (await readSettings()).disabledTools;
   let linked = false;
+  let vms = false;
 
   const install = () => {
     const codemode = !disabledTools?.includes(TOOL_NAMES.codemode);
 
-    const offered = scriptedScreens(
-      linked ? withTools(extensions, linkedTools) : extensions,
-      codemode,
-    );
+    const elsewhere = [
+      ...(linked || vms ? [handOff.linked] : []),
+      ...(linked ? [dependencies.orchestration.tools.linked] : []),
+    ];
+
+    const offered = scriptedScreens(withTools(extensions, elsewhere), codemode);
 
     installExtensions(registry, [...offered, ...mcp.extensions(codemode), ...added], disabledTools);
   };
@@ -405,6 +407,12 @@ export const createToolRegistry = async (
       if (next === linked) return;
 
       linked = next;
+      install();
+    },
+    applyVms: (next: boolean) => {
+      if (next === vms) return;
+
+      vms = next;
       install();
     },
   };

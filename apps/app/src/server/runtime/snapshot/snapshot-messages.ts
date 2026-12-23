@@ -193,7 +193,7 @@ const AgentReportDataSchema = z.object({
 // A report from a chat on a linked instance names that chat by its address there, which starts
 // with the instance's own; a subagent's names it by its id.
 const instanceOf = (agent: unknown) => {
-  if (typeof agent !== 'string' || !/^https?:\/\//.test(agent)) return {};
+  if (typeof agent !== 'string' || !/^(https?:\/\/|\/in-vm\/)/.test(agent)) return {};
 
   const at = agent.lastIndexOf('/chat/');
 

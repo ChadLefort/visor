@@ -9,6 +9,7 @@ import { NEW_VM } from '@visor/shared/vms/vm-protocol';
 import * as z from 'zod/mini';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
+import { passedWord } from '~/server/workflow/owners-word';
 
 import { answerOf } from './answers';
 import type { VmChatList } from './chat-list';
@@ -101,18 +102,27 @@ export const createPoster = ({
     const { vm: _vm, planningSource, ...asked } = chat;
     const guest = await guests.to(vm, { wakes: true, makes: !chat.sideOf });
     const { place, project } = placeIn(vm, chat, list);
-    const { asides, fromOwner, origin, run } = start;
+    const { asides, fromOwner, said, origin, linkedFrom, limits, run } = start;
 
     // oxlint-disable-next-line visor/comments -- the tunnel can drop after the VM got the request
     // From here on the chat can be there and work in it, even when its answer gets lost.
     await made.use(vm);
-    list.expect(key, origin);
+    list.expect(key, { origin, linkedFrom });
 
     await ownerProfile.beforeChat(vm, guest.request);
 
     const ticket = await begin(
       guest,
-      { key, asides, fromOwner, origin, run, chat: { ...asked, ...place } },
+      {
+        key,
+        asides,
+        fromOwner,
+        word: said && passedWord(said),
+        origin,
+        limits,
+        run,
+        chat: { ...asked, ...place },
+      },
       files,
     );
 

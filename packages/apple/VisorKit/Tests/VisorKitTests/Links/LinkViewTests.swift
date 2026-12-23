@@ -51,3 +51,25 @@ private let group = #"""
   #expect(try JSONDecoder().decode(LinkView.self, from: Data(#"{"linked":false}"#.utf8)).shown(viewing: nil) == nil)
   #expect(alone.shown(viewing: nil) == nil)
 }
+
+private struct OfferedMentions: Decodable {
+  struct Offered: Decodable, Equatable {
+    let name: String
+    let place: String
+  }
+
+  let view: LinkView
+  let inVm: Bool
+  let offered: [Offered]
+}
+
+@Test func mentionsOfferLinkedMachinesAndVmsButNothingInsideOne() throws {
+  let cases = try sharedFixture(
+    "packages/shared/src/composer/mention-instances.fixtures.json", as: [OfferedMentions].self)
+
+  for each in cases {
+    #expect(
+      each.view.mentioned(inVm: each.inVm).map { OfferedMentions.Offered(name: $0.name, place: $0.place) }
+        == each.offered)
+  }
+}

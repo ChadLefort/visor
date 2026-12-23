@@ -1,5 +1,6 @@
 import { isChat } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
+import { machineOf } from '@visor/shared/link/vm-address';
 import { handoffsOf, isRemote } from '@visor/shared/needs-you/listed-needs';
 import type { Need } from '@visor/shared/needs-you/listed-needs';
 import { NEEDS_YOU_SHOWN } from '@visor/shared/needs-you/needs-you';
@@ -218,7 +219,8 @@ const PriorityRow: FC<LocalRowProps> = ({ item, onSelect, ...row }) => {
       {...row}
       item={item}
       onSelect={(key) => {
-        if (waiting) {
+        if (waiting && !machineOf(waiting.instance.url)) onSelect(waiting.chat.key);
+        else if (waiting) {
           void open(
             waiting.instance.name,
             () => openRemoteWaiting(waiting),

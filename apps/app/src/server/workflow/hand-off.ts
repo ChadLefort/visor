@@ -21,7 +21,7 @@ const DESCRIPTION = `Hand work to another agent, which sees none of this convers
 
 Pass \`model\` when the owner wants a particular model; it wins over the agent's own. They name one as @provider/model or @provider/model:level, which is exactly what to pass, or in words, like "have the Reviewer use Opus": pick the matching one, with :level when they name one, from the models your instructions list.`;
 
-const LINKED = `The owner mentions linked Visor instances as @name. A model mentioned without an instance has already switched this conversation. When they mention an instance, Visor starts the chat there as the message is sent and says so in the message, so don't start it again. When they ask in words for work on another instance, start a \`chat\` with \`instance\` from the instances your instructions list: it starts there as a general chat with no project, and its answer comes back here as a report. To only run a command there, like this work's tests, use \`run\` with \`exec\` instead, which takes the files here as they stand.
+const LINKED = `The owner mentions linked Visor instances as @name. A model mentioned without an instance has already switched this conversation. When they mention an instance, Visor starts the chat there as the message is sent and says so in the message, so don't start it again. When they ask in words for work on another instance, start a \`chat\` with \`instance\` from the instances your instructions list: it starts there as a general chat with no project, and its answer comes back here as a report. To only run a command there, like this work's tests, use \`run\` with \`exec\` instead, which takes the files here as they stand. \`instance\` also takes a VM your instructions list, by its name: the chat works on that VM's project and answers the same way.
 
 To follow up on a chat this conversation started on another instance, like "check how it's getting on", pass its key as \`chat\` instead of \`instance\`: the prompt goes to that chat, which keeps everything it has, and a \`model\` switches its model. Its key is in the report or the result that started it. The owner carries one on by mentioning it, like @tower:2.`;
 
@@ -49,7 +49,7 @@ const LINKED_PARAMETERS = {
     str({
       minLength: 1,
       maxLength: 300,
-      description: 'A linked instance to start the chat on, by name, like tower.',
+      description: 'A linked instance or a VM to start the chat on, by name, like tower.',
     }),
   ),
   chat: opt(

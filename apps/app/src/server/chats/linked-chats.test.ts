@@ -893,7 +893,7 @@ test('a message that mentions an instance starts the chat there as it is sent, o
   expect(asked()[0]?.body).toEqual({
     idempotencyKey: 'request-audit-0',
     prompt: 'run the migration audit.',
-    word: { id: 'request-audit', age: 0 },
+    word: { id: 'request-audit', age: expect.any(Number) },
     origin: { key: chat.key, summary: 'Plan the release', path: `/chat/${chat.key}` },
   });
 
@@ -932,7 +932,7 @@ test("a new chat's first message hands its words to the instance, not its mentio
   );
 
   expect(sent.find((item) => item.url === `${MAC}${LINK_CHAT_PATH}`)?.body).toEqual({
-    word: { id: chat.key, age: 0 },
+    word: { id: chat.key, age: expect.any(Number) },
     idempotencyKey: `${chat.key}-0`,
     prompt: 'use Claude Opus 5.5 (medium thinking) to tell me a joke',
     model: { provider: 'anthropic', modelId: 'claude-opus-5-5', thinkingLevel: 'medium' },
@@ -1455,7 +1455,7 @@ test('a chat carries on a chat it started on another instance, which lists them 
   });
 
   expect(sent.filter((item) => item.url === `${MAC}${LINK_CHAT_PATH}`).at(-1)?.body).toEqual({
-    word: { id: 'request-more', age: 0 },
+    word: { id: 'request-more', age: expect.any(Number) },
     idempotencyKey: 'request-more-0',
     prompt: 'And the views?',
     model,

@@ -6,6 +6,7 @@ import type {
   LINK_REPORT_PATH,
   LinkSync,
   LinkView,
+  VmChatRequest,
 } from '@visor/shared/link/link';
 import {
   isSafeNext,
@@ -21,6 +22,7 @@ import {
   LINK_SYNC_PATH,
   LINK_TODO_PATH,
   LINK_VERSION,
+  LINK_VM_CHAT_PATH,
   LinkClaimSchema,
   linkedSignInPage,
 } from '@visor/shared/link/link';
@@ -70,7 +72,7 @@ import {
   signedByItsLeader,
 } from './group-document';
 import type { Group, LinkCaller, Member } from './group-document';
-import { createLinkedNow, otherInstance, peersOf } from './linked-now';
+import { createLinkedNow, otherInstance, peersOf, vmsOf } from './linked-now';
 import { paneRequest } from './pane';
 import { BRIEF_CALL_MS } from './peer-call';
 import { createRecordSync, linkSync, RECORDS_BODY_BYTES } from './records';
@@ -110,16 +112,22 @@ const linked = (state: LinkState) => {
   return state.config;
 };
 
-const view = ({ config }: LinkState): LinkView =>
-  config
+const view = (state: LinkState): LinkView => {
+  const { config } = state;
+  const vms = vmsOf(state);
+  const seen = vms.length ? { vms } : {};
+
+  return config
     ? {
         linked: true,
         self: config.self,
         master: config.group.master,
         members: config.group.members.map(publicMember),
         sync: linkSync(config),
+        ...seen,
       }
-    : { linked: false };
+    : { linked: false, ...seen };
+};
 
 const httpsAddress = (address: string | undefined, message: string) => {
   const self = linkOrigin(address);
@@ -509,6 +517,8 @@ const RUN_BUNDLE_MS = 10 * 60_000;
 
 type PeerChatPath = typeof LINK_CHAT_PATH | typeof LINK_CHATS_PATH | typeof LINK_REPORT_PATH;
 
+const VM_CHAT_MS = 2 * 60_000;
+
 const DESK_MS = 10_000;
 
 const askDesks = async (state: LinkState) => {
@@ -616,6 +626,8 @@ const forwardNotice = async (state: LinkState, notice: RelayedNotice) => {
 const peerCalls = (state: LinkState) => ({
   ask: (url: string, path: PeerChatPath, body: unknown) =>
     call(state, member(state, url).url, path, body),
+  askVmChat: (url: string, body: VmChatRequest) =>
+    call(state, member(state, url).url, LINK_VM_CHAT_PATH, body, { timeoutMs: VM_CHAT_MS }),
   askRun: (url: string, body: LinkedRunRequest) =>
     call(state, member(state, url).url, LINK_RUN_PATH, body),
   askRunExec: (url: string, body: LinkedRunExecRequest) =>
@@ -683,6 +695,7 @@ export const createLinkService = (options: LinkOptions) => {
     now: options.now ?? Date.now,
     nonces: createNonces(options.now ?? Date.now),
     rejected: new Map(),
+    vms: new Map(),
     serial: createSerial(),
   };
 
@@ -704,6 +717,7 @@ export const createLinkService = (options: LinkOptions) => {
       closeNow();
     },
     view: () => view(state),
+    loadVms: options.loadVms,
     trade: async () => {
       await state.round?.catch(() => undefined);
       await tick(state);

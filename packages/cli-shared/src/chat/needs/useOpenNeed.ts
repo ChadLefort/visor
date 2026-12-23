@@ -24,8 +24,8 @@ export const useOpenNeed = () => {
   const openItem = (item: AttentionItem) => {
     const place = placeOf(item);
 
-    if (place) void openThere(place.instance, place.page);
-    else store.getState().openChat(item.key);
+    if (place?.instance.url) void openThere(place.instance, place.page);
+    else store.getState().openChat(item.remoteWaiting?.chat.key ?? item.key);
   };
 
   const openNeed = ({ target, instance }: NeedsYouItem) => {

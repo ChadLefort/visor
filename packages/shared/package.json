@@ -210,6 +210,7 @@
     "./link/link": "./src/link/link.ts",
     "./link/link-words": "./src/link/link-words.ts",
     "./link/pairing": "./src/link/pairing.ts",
+    "./link/vm-address": "./src/link/vm-address.ts",
     "./models/model-availability": "./src/models/model-availability.ts",
     "./models/model-options": "./src/models/model-options.ts",
     "./models/model-picker": "./src/models/model-picker.ts",

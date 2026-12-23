@@ -1,3 +1,4 @@
+import { vmAt } from '../link/vm-address';
 import type { ModelOption } from '../models/model-options';
 import type { MentionItem } from './mention-options';
 import { conversationToken, modelToken, workflowToken } from './mentions';
@@ -63,7 +64,7 @@ export const mentionFolder = (path: string) => path.slice(0, path.lastIndexOf('/
 export const mentionDetail = (item: MentionItem): string | undefined => {
   switch (item.kind) {
     case 'instance':
-      return new URL(item.instance.url).host;
+      return vmAt(item.instance.url)?.folder ?? new URL(item.instance.url).host;
     case 'conversation':
       return conversationDetail(item.conversation);
     case 'model':

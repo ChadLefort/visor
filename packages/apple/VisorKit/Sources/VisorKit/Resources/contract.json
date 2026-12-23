@@ -6030,6 +6030,9 @@
       "browser-extension",
       "pairings"
     ],
+    "link": [
+      "link"
+    ],
     "linkedNow": [
       "instances",
       "now"
@@ -6054,6 +6057,12 @@
       "key": [
         "instances",
         "now"
+      ]
+    },
+    {
+      "event": "link",
+      "key": [
+        "link"
       ]
     },
     {

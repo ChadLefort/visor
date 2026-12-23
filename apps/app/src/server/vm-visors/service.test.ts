@@ -144,6 +144,7 @@ const setup = async (answer: Answer = () => undefined, worktree = WORKTREE) => {
     createVmVisors({
       profile,
       changed: () => {},
+      vmsChanged: () => {},
       projects: async () => [{ path: PROJECT }],
       planningText: async ({ id }) => `About ${id}`,
       ownKeys: async () => own,
@@ -640,6 +641,44 @@ it('carries on after a restart with a chat whose VM was still being made', async
     return listed && !listed.starting;
   });
   expect(await listedAs(restarted, KEY)).toMatchObject({ vm: WORKTREE, repository: PROJECT });
+});
+
+it('keeps when the owner said it with a start that’s sent after a restart', async () => {
+  const { visors, vm, sent, restart } = await setup();
+  const at = Date.now() - 60_000;
+
+  vm.ready = new Promise(() => {});
+  await visors.start(
+    { ...start('claude-opus-5-5'), said: { id: 'owner-1', at } },
+    {
+      key: KEY,
+      origin: 'agent',
+      limits: { guarded: true },
+      linkedFrom: {
+        instance: { url: '', name: 'This Mac' },
+        chat: { key: OTHER, summary: 'Plan', path: `/chat/${OTHER}` },
+      },
+    },
+  );
+  await visors.close();
+  vm.ready = Promise.resolve();
+
+  const restarted = await restart();
+
+  await eventually(async () => {
+    const listed = await listedAs(restarted, KEY);
+
+    return listed && !listed.starting;
+  });
+
+  const posted = z.parse(
+    z.object({ word: z.object({ id: z.string(), age: z.number() }), limits: z.unknown() }),
+    sent.findLast(({ path }) => path === GUEST_CHATS_PATH)?.body,
+  );
+
+  expect(posted).toMatchObject({ word: { id: 'owner-1' }, limits: { guarded: true } });
+  expect(posted.word.age).toBeGreaterThanOrEqual(60_000);
+  expect(await listedAs(restarted, KEY)).toMatchObject({ linkedFrom: { chat: { key: OTHER } } });
 });
 
 it('never starts a chat that was removed while its VM was being made', async () => {

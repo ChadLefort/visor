@@ -44,17 +44,34 @@ type Options = {
   forward: (request: Request, key: string) => Promise<Response>;
 };
 
+export const createMovingWait =
+  (news: ReturnType<typeof createNews>, moving: (key: string) => Promise<boolean>): IdleChatWait =>
+  async (key, ms, context) => {
+    const timeout = AbortSignal.timeout(ms);
+    const { abortSignal } = withAbortSignal(timeout, context);
+    const stopped = Promise.withResolvers<void>();
+
+    abortSignal?.addEventListener('abort', () => stopped.resolve(), { once: true });
+
+    for (;;) {
+      const next = news.next();
+
+      if (!(await moving(key))) return true;
+
+      await Promise.race([next, stopped.promise]);
+      context.abortSignal?.throwIfAborted();
+
+      if (timeout.aborted) return false;
+    }
+  };
+
 export const createVmTurns = ({ list, guests, starts, news, forward }: Options) => {
   const ask = async (key: string, path: string, init?: RequestInit) =>
     answerOf(await forward(new Request(`http://visor${path}`, init), key));
 
   const running = async (key: string) => (await list.get(key))?.status === 'running';
 
-  const readTurn = async (key: string): Promise<ChatTurn> => {
-    const vm = (await list.get(key))?.vm;
-
-    if (vm) await guests.to(vm, { wakes: true });
-
+  const readAwake = async (key: string): Promise<ChatTurn> => {
     const { ticket, messages, split, council } = z.parse(
       SnapshotSchema,
       await ask(key, apiPath('chat', { key })),
@@ -77,30 +94,20 @@ export const createVmTurns = ({ list, guests, starts, news, forward }: Options) 
     };
   };
 
-  const waitForIdle: IdleChatWait = async (key, ms, context) => {
-    const timeout = AbortSignal.timeout(ms);
-    const { abortSignal } = withAbortSignal(timeout, context);
-    const stopped = Promise.withResolvers<void>();
+  const readTurn = async (key: string) => {
+    const vm = (await list.get(key))?.vm;
 
-    abortSignal?.addEventListener('abort', () => stopped.resolve(), { once: true });
+    if (vm) await guests.to(vm, { wakes: true });
 
-    for (;;) {
-      const next = news.next();
-
-      if (!(await running(key))) return true;
-
-      await Promise.race([next, stopped.promise]);
-      context.abortSignal?.throwIfAborted();
-
-      if (timeout.aborted) return false;
-    }
+    return readAwake(key);
   };
 
   return {
     readTurn,
+    readAwake,
     finishedTurn: async (key: string): Promise<ChatTurn> =>
       (await running(key)) ? { status: 'running', messages: [] } : readTurn(key),
-    waitForIdle,
+    waitForIdle: createMovingWait(news, running),
     message: (key: string, content: string, requestId: string, images: ImageAttachment[]) =>
       ask(key, apiPath('sendMessage', { key }), {
         method: 'POST',

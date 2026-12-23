@@ -6,6 +6,7 @@ import { HandOffSchema } from '../chats/hand-offs';
 import type { HandOff } from '../chats/hand-offs';
 import { WorkflowNoteSchema } from '../chats/transcript';
 import type { SendOutcome, WORKFLOW_OUTCOMES } from '../chats/transcript';
+import { chatPageAt } from '../link/vm-address';
 import { AgentSettingsSchema, modelReference } from '../models/model-options';
 import type { AgentSettings, ModelOption } from '../models/model-options';
 import {
@@ -46,7 +47,7 @@ const handOffLine = ({ id, instance, status, chat, continued, model, error }: Ha
   const done = continued ? 'carried on with' : 'started';
 
   return status === 'started' && chat
-    ? `- [${id}] ${instance.name} ${done} the chat "${chat.summary}" (${instance.url}/chat/${chat.key})${on}. Its answer comes back here as a report, so don't do this work here.`
+    ? `- [${id}] ${instance.name} ${done} the chat "${chat.summary}" (${chatPageAt(instance.url, chat.key)})${on}. Its answer comes back here as a report, so don't do this work here.`
     : `- [${id}] ${instance.name} didn't ${continued ? 'carry it on' : 'start it'}${on}: ${error ?? 'it failed.'} Don't do this work here unless the owner asks; they can retry it from the conversation.`;
 };
 

@@ -12,7 +12,10 @@ import { Hono } from 'hono';
 
 import { jsonBody } from '~/lib/http/middleware.server';
 import type { ApiEnv } from '~/lib/http/middleware.server';
+import { within } from '~/server/cache/promises';
 import type { Application } from '~/server/runtime/application.ts';
+
+const VMS_MS = 2500;
 
 export const createLinkRoutes = (
   link: Application['link'],
@@ -43,7 +46,9 @@ export const createLinkRoutes = (
 
       return c.json(await instances.all(c.req.query('refresh') === 'true'));
     })
-    .get('/link', (c) => {
+    .get('/link', async (c) => {
+      await within(link.loadVms(), VMS_MS, undefined);
+
       const view = link.view();
 
       return c.json(view.linked ? { ...view, members: view.members.map(withInstanceColor) } : view);

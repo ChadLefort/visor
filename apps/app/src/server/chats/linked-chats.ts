@@ -8,6 +8,7 @@ import {
   LinkedChatRequestSchema,
   LinkedChatSchema,
   LinkedReportSchema,
+  VmChatRequestSchema,
 } from '@visor/shared/link/link';
 import type {
   LinkedChat,
@@ -15,6 +16,7 @@ import type {
   LinkedReport,
   LinkMember,
 } from '@visor/shared/link/link';
+import { chatPageAt, vmAddress } from '@visor/shared/link/vm-address';
 import { parseRequest, RequestError } from '@visor/shared/responses';
 import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
 
@@ -46,13 +48,14 @@ const POLL_MS = 3000;
 const IDLE_POLL_MS = 30_000;
 const RETRY_MS = 60_000;
 
-type LinkedReportInput = {
+export type LinkedReportInput = {
   chat: string;
   summary: string;
   to: { url: string; key: string };
+  vm?: string;
 };
 
-type ReportWait = { phase: 'wait'; reported?: string };
+type ReportWait = { phase: 'wait'; reported?: string; mark?: string };
 
 const NEEDS: Partial<Record<ChatTurn['status'], string>> = {
   blocked: "It's blocked and needs the owner there.",
@@ -60,8 +63,8 @@ const NEEDS: Partial<Record<ChatTurn['status'], string>> = {
   stopped: 'It was stopped there.',
 };
 
-const reportOf = ({ status, messages, waits }: ChatTurn) => {
-  const answer = lastAssistantText(messages);
+const reportOf = ({ status, messages, waits, note }: ChatTurn) => {
+  const answer = note ?? lastAssistantText(messages);
 
   const asked = pendingQuestion(messages)?.question ?? (NEEDS[status] ? undefined : waits);
   const waiting = asked ? `It's waiting for the owner there: ${asked}` : NEEDS[status];
@@ -73,9 +76,11 @@ const reportOf = ({ status, messages, waits }: ChatTurn) => {
 };
 
 const stateOf = (turn: ChatTurn) =>
-  turnFinished(turn)
-    ? `${turn.status}:${turn.messages.at(-1)?.id ?? ''}${turn.failed ? ':failed' : ''}`
-    : undefined;
+  turn.note
+    ? turn.mark
+    : turnFinished(turn)
+      ? `${turn.status}:${turn.messages.at(-1)?.id ?? ''}${turn.failed ? ':failed' : ''}`
+      : undefined;
 
 const WAITS = ':waits';
 
@@ -90,11 +95,13 @@ const waitingOf = (turn: ChatTurn): LinkedWaiting | undefined => {
 
   if (turn.waits && !WAITING[turn.status]) return 'question';
 
+  if (turn.note && turn.status === 'running') return 'blocked';
+
   return WAITING[turn.status] ?? (turn.failed ? 'failure' : undefined);
 };
 
 type ReportDependencies = {
-  readTurn: (chat: string) => Promise<ChatTurn>;
+  readTurn: (chat: string, known?: string) => Promise<ChatTurn>;
   waitForIdle: IdleChatWait;
   send: (url: string, report: LinkedReport) => Promise<unknown>;
 };
@@ -142,30 +149,30 @@ export const createLinkedReportTask = ({ readTurn, waitForIdle, send }: ReportDe
     initial: () => ({ phase: 'wait' }),
     phases: {
       wait: async (task, runtime, context) => {
-        const { chat, summary, to } = task.input;
+        const { chat, summary, to, vm } = task.input;
+        const from = { origin: to.key, chat: { key: chat, summary }, ...(vm ? { vm } : {}) };
         const { checkpoint } = task.state;
         const { now, retry, finish, sendOr } = reportOutcomes(send, task, runtime, context);
 
-        const turn = await readTurn(chat).catch((error: unknown) =>
+        const turn = await readTurn(chat, checkpoint.mark).catch((error: unknown) =>
           error instanceof RequestError && error.code === 'not-found' ? null : undefined,
         );
 
         // Removed here: the conversation that asked hears it's gone, so nothing there waits on it,
         // then there's nothing left to report. Any other failure looks again later.
         if (turn === null) {
-          return sendOr(
-            {
-              origin: to.key,
-              chat: { key: chat, summary },
-              state: 'removed',
-              report: '',
-              removed: true,
-            },
-            () => finish('removed'),
+          return sendOr({ ...from, state: 'removed', report: '', removed: true }, () =>
+            finish('removed'),
           );
         }
 
         if (!turn) return retry();
+
+        const { mark } = turn;
+
+        if (mark && mark === checkpoint.mark) {
+          return runtime.sleepUntil(now + IDLE_POLL_MS, checkpoint, context);
+        }
 
         const settled = stateOf(turn);
 
@@ -177,16 +184,17 @@ export const createLinkedReportTask = ({ readTurn, waitForIdle, send }: ReportDe
 
         const state = `${settled}${turn.waits ? WAITS : ''}`;
 
+        const seen = mark ? { mark } : {};
+
         if (state === checkpoint.reported) {
-          return runtime.sleepUntil(now + IDLE_POLL_MS, checkpoint, context);
+          return runtime.sleepUntil(now + IDLE_POLL_MS, { ...checkpoint, ...seen }, context);
         }
 
         const waiting = waitingOf(turn);
 
         return sendOr(
           {
-            origin: to.key,
-            chat: { key: chat, summary },
+            ...from,
             state,
             report:
               checkpoint.reported === `${settled}${WAITS}`
@@ -194,7 +202,8 @@ export const createLinkedReportTask = ({ readTurn, waitForIdle, send }: ReportDe
                 : reportOf(turn),
             ...(waiting ? { waiting } : {}),
           },
-          () => runtime.sleepUntil(now + POLL_MS, { phase: 'wait', reported: state }, context),
+          () =>
+            runtime.sleepUntil(now + POLL_MS, { phase: 'wait', reported: state, ...seen }, context),
         );
       },
     },
@@ -219,7 +228,7 @@ type LinkedReportMessage = {
   wake: boolean;
 };
 
-type LinkedChatsOptions = {
+export type LinkedChatsOptions = {
   link: () => LinkAccess;
   start: StartChat;
   projectFor: (repository: string) => Promise<string | undefined>;
@@ -229,13 +238,13 @@ type LinkedChatsOptions = {
   remote: Pick<RemoteChats, 'record' | 'note'>;
 };
 
-const handOffKey = (caller: LinkMember, request: LinkedChatRequest) =>
+export const handOffKey = (caller: LinkMember, request: LinkedChatRequest) =>
   request.idempotencyKey
     ? stableKey('chat', [caller.url, request.origin.key, request.idempotencyKey])
     : undefined;
 
-const briefFrom = (caller: LinkMember, { origin }: LinkedChatRequest) =>
-  `${caller.name} handed you this from "${origin.summary}" (${caller.url}${origin.path}). Your last answer is shown there to the owner as it is, under this instance's name, so answer the request itself. Don't add a summary of it or a note to that conversation.`;
+export const briefFrom = (caller: LinkMember, { origin }: LinkedChatRequest) =>
+  `${caller.name} handed you this from "${origin.summary}"${caller.url && ` (${caller.url}${origin.path})`}. Your last answer is shown there to the owner as it is, under this instance's name, so answer the request itself. Don't add a summary of it or a note to that conversation.`;
 
 const names = (list: readonly string[]) =>
   list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list.at(-1)}` : (list[0] ?? '');
@@ -259,14 +268,15 @@ const reportMessage = (
   { chat, state, report }: LinkedReport,
   round: readonly string[] | undefined,
 ): LinkedReportMessage => {
-  const url = `${caller.url}/chat/${chat.key}`;
+  const agent = `${caller.url}/chat/${chat.key}`;
+  const url = chatPageAt(caller.url, chat.key);
   const summary = chat.summary.replaceAll(/\s+/g, ' ');
   const lead = `The chat you handed ${caller.name}, "${summary}" (${url}), reports below.`;
 
   return {
     content: `${round ? `${lead} ${wakeNote(round)}` : lead}\n\n${report}\n\n[Open it on ${caller.name}](${url})`,
-    requestId: `linked-report:${url}:${state}`,
-    entry: { kind: AGENT_REPORT_ENTRY, data: { agent: url, name: caller.name } },
+    requestId: `linked-report:${agent}:${state}`,
+    entry: { kind: AGENT_REPORT_ENTRY, data: { agent, name: caller.name } },
     wake: Boolean(round),
   };
 };
@@ -309,6 +319,9 @@ export const parseLinkedChatRequest = (input: unknown) =>
     input,
     'Send a prompt and the conversation to report back to.',
   );
+
+export const parseVmChatRequest = (input: unknown) =>
+  parseRequest(VmChatRequestSchema, input, 'Send the VM and the chat to start in it.');
 
 export const parseLinkedReport = (input: unknown) =>
   parseRequest(LinkedReportSchema, input, 'Send the chat and its report.');
@@ -379,7 +392,9 @@ export const createLinkedChats = ({
     chats: await from.states(caller, asked),
   });
 
-  const reportFor = async (caller: LinkMember, report: LinkedReport) => {
+  const reportFor = async (machine: LinkMember, report: LinkedReport) => {
+    const vm = report.vm && link().other(vmAddress({ folder: report.vm, machine: machine.url }));
+    const caller = vm || machine;
     const round = await remote.note(caller, report);
 
     // A chat that's gone there only clears what waited on it; the conversation has nothing to read.
@@ -390,3 +405,5 @@ export const createLinkedChats = ({
 
   return { startOn, chatFor, chatsFor, reportFor };
 };
+
+export type LinkedChats = ReturnType<typeof createLinkedChats>;

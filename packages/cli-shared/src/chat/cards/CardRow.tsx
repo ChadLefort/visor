@@ -21,9 +21,9 @@ type FailedProps = {
 };
 
 const useInstanceName = (instance?: HandOff['instance']) => {
-  const { others } = useLinked(instance !== undefined);
+  const { mentioned } = useLinked(instance !== undefined);
 
-  return others.find(({ url }) => url === instance?.url)?.name ?? instance?.name ?? '';
+  return mentioned.find(({ url }) => url === instance?.url)?.name ?? instance?.name ?? '';
 };
 
 const FailedHandOff = ({ handOff, selected, onRetry }: FailedProps) => {

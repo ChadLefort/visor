@@ -5,7 +5,12 @@ import { Hono } from 'hono';
 
 import type { ApiEnv } from '~/lib/http/middleware.server';
 
-import { createGuestRoutes, GUEST_CHATS_PATH, GUEST_RUNS_PATH } from './guest-route';
+import {
+  createGuestRoutes,
+  GUEST_CHATS_PATH,
+  GUEST_MESSAGES_PATH,
+  GUEST_RUNS_PATH,
+} from './guest-route';
 import type { ForHost } from './guest-route';
 
 const KEY = 'chat-00000000-0000-4000-8000-000000000001';
@@ -15,6 +20,7 @@ const fixture = () => {
   const startChat = mock<ForHost['startChat']>(async () => generalTicket);
   const start = mock<ForHost['runs']['start']>(async () => generalTicket);
   const send = mock<ForHost['runs']['send']>(async () => undefined);
+  const carryOn = mock<ForHost['carryOn']>(async () => ({ key: KEY, summary: 'Mail' }));
 
   const api = new Hono<ApiEnv>()
     .use(async (c, next) => {
@@ -25,6 +31,7 @@ const fixture = () => {
       '/api',
       createGuestRoutes({
         startChat,
+        carryOn,
         runs: { start, send },
         keepModels: async () => undefined,
         keepSubagents: async () => undefined,
@@ -40,7 +47,7 @@ const fixture = () => {
       body: JSON.stringify(body),
     });
 
-  return { startChat, start, send, post };
+  return { startChat, carryOn, start, send, post };
 };
 
 const chat = { content: 'Summarize the mail.', mode: 'folder', folder: '/work/shop' };
@@ -67,4 +74,34 @@ it('passes a cron’s next run on to its chat', async () => {
 
   expect((await post(GUEST_RUNS_PATH, next)).status).toBe(200);
   expect(send).toHaveBeenCalledWith(next);
+});
+
+it('gives a chat its limits and the owner’s message by its age, also when it carries on', async () => {
+  const { startChat, carryOn, post } = fixture();
+  const word = { id: 'owner-1', age: 60_000 };
+  const limits = { guarded: true, sandboxed: true } as const;
+  const before = Date.now();
+
+  expect(
+    (await post(GUEST_CHATS_PATH, { key: KEY, chat, origin: 'agent', word, limits })).status,
+  ).toBe(201);
+
+  const [input, , origin, given, key] = startChat.mock.calls[0] ?? [];
+  const said = typeof input?.said === 'object' ? input.said : undefined;
+
+  expect({ origin, given, key, id: said?.id }).toEqual({
+    origin: 'agent',
+    given: limits,
+    key: KEY,
+    id: 'owner-1',
+  });
+  expect(said?.at).toBeGreaterThanOrEqual(before - word.age);
+  expect(said?.at).toBeLessThanOrEqual(Date.now() - word.age);
+
+  const message = { key: KEY, content: 'And the views?', requestId: 'linked-continue:1', word };
+
+  expect((await post(GUEST_MESSAGES_PATH, message)).status).toBe(200);
+  expect(carryOn).toHaveBeenCalledWith(message);
+  expect((await post(GUEST_MESSAGES_PATH, { ...message, key: '../other' })).ok).toBe(false);
+  expect(carryOn).toHaveBeenCalledTimes(1);
 });

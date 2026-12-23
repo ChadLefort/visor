@@ -33,6 +33,8 @@ type ApplicationLinkInput = FeatureContext &
     | 'backendRestart'
     | 'nowItems'
     | 'heardNow'
+    | 'vms'
+    | 'loadVms'
     | 'frameChat'
     | 'records'
     | 'authority'
@@ -163,6 +165,8 @@ export const createApplicationLink = (input: ApplicationLinkInput) => {
     backendRestart,
     nowItems,
     heardNow,
+    vms,
+    loadVms,
     frameChat,
     records,
     authority,
@@ -179,6 +183,8 @@ export const createApplicationLink = (input: ApplicationLinkInput) => {
     backendRestart,
     nowItems,
     heardNow,
+    vms,
+    loadVms,
     frameChat,
     records,
     authority,

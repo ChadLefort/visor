@@ -1,0 +1,135 @@
+[
+  {
+    "name": "a machine linked to nothing without VMs",
+    "view": {
+      "linked": false
+    },
+    "inVm": false,
+    "offered": []
+  },
+  {
+    "name": "a machine linked to nothing with a VM of its own",
+    "view": {
+      "linked": false,
+      "vms": [
+        {
+          "url": "/in-vm/work/site",
+          "name": "site VM"
+        }
+      ]
+    },
+    "inVm": false,
+    "offered": [
+      {
+        "name": "site VM",
+        "place": "/work/site"
+      }
+    ]
+  },
+  {
+    "name": "a linked machine from an older Visor",
+    "view": {
+      "linked": true,
+      "self": "https://here.example.test",
+      "master": "https://here.example.test",
+      "members": [
+        {
+          "url": "https://here.example.test",
+          "name": "MacBook"
+        },
+        {
+          "url": "https://tower.example.test",
+          "name": "Tower"
+        }
+      ],
+      "sync": {
+        "todos": false,
+        "calendar": false
+      }
+    },
+    "inVm": false,
+    "offered": [
+      {
+        "name": "Tower",
+        "place": "tower.example.test"
+      }
+    ]
+  },
+  {
+    "name": "linked machines, then the VMs here and there",
+    "view": {
+      "linked": true,
+      "self": "https://here.example.test",
+      "master": "https://here.example.test",
+      "members": [
+        {
+          "url": "https://here.example.test",
+          "name": "MacBook"
+        },
+        {
+          "url": "https://tower.example.test",
+          "name": "Tower"
+        }
+      ],
+      "sync": {
+        "todos": false,
+        "calendar": false
+      },
+      "vms": [
+        {
+          "url": "/in-vm/work/site",
+          "name": "site VM"
+        },
+        {
+          "url": "https://tower.example.test/in-vm/work/my%20shop",
+          "name": "my shop VM on Tower"
+        }
+      ]
+    },
+    "inVm": false,
+    "offered": [
+      {
+        "name": "Tower",
+        "place": "tower.example.test"
+      },
+      {
+        "name": "site VM",
+        "place": "/work/site"
+      },
+      {
+        "name": "my shop VM on Tower",
+        "place": "/work/my shop"
+      }
+    ]
+  },
+  {
+    "name": "a chat inside a VM",
+    "view": {
+      "linked": true,
+      "self": "https://here.example.test",
+      "master": "https://here.example.test",
+      "members": [
+        {
+          "url": "https://here.example.test",
+          "name": "MacBook"
+        },
+        {
+          "url": "https://tower.example.test",
+          "name": "Tower"
+        }
+      ],
+      "sync": {
+        "todos": false,
+        "calendar": false
+      },
+      "vms": [
+        {
+          "url": "/in-vm/work/site",
+          "name": "site VM"
+        }
+      ]
+    },
+    "inVm": true,
+    "offered": []
+  }
+]
