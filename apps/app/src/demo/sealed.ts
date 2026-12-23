@@ -22,9 +22,10 @@ import type { SettingsRepository } from '~/server/settings/repository';
 import { createSpeech } from '~/server/speech/speech';
 import type { Terminals } from '~/server/terminals/sessions';
 
+import { TERMINAL_SESSION } from './terminal-session';
 import { createDemoVms } from './vms';
 
-const SEALED_SCREEN = 'This demo starts no shell, so nothing typed here runs.\r\n';
+const SEALED_SCREEN = `This demo starts no shell, so nothing typed here runs.\r\n\r\n${TERMINAL_SESSION}`;
 
 const SEALED_COMMAND = 'This demo runs no commands on this Mac.';
 

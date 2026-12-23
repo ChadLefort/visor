@@ -1,5 +1,6 @@
 import { fauxAssistantMessage, fauxText, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
 
+import { CHAMBER_SPLIT } from './chamber-runs';
 import { DEMO_REPO } from './github';
 
 type Call = { say: string; name: string; args: Parameters<typeof fauxToolCall>[1] };
@@ -55,6 +56,7 @@ main{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
 )}</main></body></html>`;
 
 const SIDE_CHATS: SideChat[] = [
+  CHAMBER_SPLIT,
   {
     first: /^how do other status boards stack on phones/i,
     answer: [
