@@ -499,17 +499,22 @@ const guardConnections = (refuse: Refuse, rule: TargetRule) => {
   };
 };
 
-export const sealConnections = (ports: () => Iterable<number>) =>
+/** Lets this process reach only its own servers, by their ports and the paths of their sockets. */
+export const sealConnections = (servers: () => Iterable<number | string>) =>
   guardConnections(
     (messages) => {
       if (messages.length) throw new Error(messages.join('\n'));
     },
     (target, what) => {
+      const own = new Set(servers());
+
       if ('unix' in target) {
-        return `${what} reached the Unix socket ${target.unix}; this process reaches only its own servers.`;
+        return own.has(target.unix)
+          ? undefined
+          : `${what} reached the Unix socket ${target.unix}; this process reaches only its own servers.`;
       }
 
-      return target.host === '127.0.0.1' && new Set(ports()).has(target.port)
+      return target.host === '127.0.0.1' && own.has(target.port)
         ? undefined
         : `${what} reached ${target.host}:${target.port}; this process reaches only its own servers.`;
     },

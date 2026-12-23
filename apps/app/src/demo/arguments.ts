@@ -46,6 +46,12 @@ Options:
   --played-terminal
                  In a sealed demo, start terminals at an empty prompt that shows what's typed and
                  plays a recorded bun test, for recording the app.
+  --dev-servers  Serve another machine's Rex whose one window runs btop, an API and a shell. All are
+                 played, so a sealed demo has them too.
+  --open-ticket  Leave TEST-436 on the Jira board with no run. Its board is on the demo site, at
+                 chamber-board.localhost, and shows what its agent does once it's started.
+  --tokens-per-second N
+                 Write the scripted answers at this pace instead of 400, as a model would.
   -h, --help     Show this help.`;
 
 const isoTime = (value: string | undefined) => {
@@ -80,6 +86,9 @@ export const demoArguments = (args: string[]) => {
       production: { type: 'string' },
       sealed: { type: 'boolean' },
       'played-terminal': { type: 'boolean' },
+      'dev-servers': { type: 'boolean' },
+      'open-ticket': { type: 'boolean' },
+      'tokens-per-second': { type: 'string' },
       'site-port': { type: 'string' },
       help: { type: 'boolean', short: 'h' },
     },
@@ -99,6 +108,13 @@ export const demoArguments = (args: string[]) => {
 
   if (sitePort !== undefined && !PortSchema.safeParse(sitePort).success) {
     throw new Error('The site port must be a number from 1 to 65535.');
+  }
+
+  const pace = values['tokens-per-second'];
+  const tokensPerSecond = pace === undefined ? undefined : Number(pace);
+
+  if (tokensPerSecond !== undefined && !(tokensPerSecond > 0)) {
+    throw new Error('The tokens per second must be a number above 0.');
   }
 
   if (values.sealed && values['rex-fixture']) {
@@ -124,6 +140,9 @@ export const demoArguments = (args: string[]) => {
     production: values.production,
     sealed: Boolean(values.sealed),
     playedTerminal: Boolean(values['played-terminal']),
+    devServers: Boolean(values['dev-servers']),
+    openTicket: Boolean(values['open-ticket']),
+    tokensPerSecond,
     sitePort,
     port,
     now: isoTime(values.now),
