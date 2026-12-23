@@ -13,7 +13,7 @@ const { branch, forkPoint } = fixtures.status;
 const commit = (short: string) => fixtures.graph.rows.find((row) => row.short === short)?.id;
 
 const RESET = {
-  summary: 'Reset to 53e65e9',
+  summary: 'Reset to 99ecd36',
   lost: ['1 commit leaves the branch, and Undo brings it back.'],
   details: [],
   undoable: true,
@@ -29,7 +29,7 @@ const openHistory = async (answers: Record<string, unknown> = {}) => {
   const chat = await open(answers);
 
   await chat.click('History');
-  await chat.sees('53e65e9');
+  await chat.sees('99ecd36');
 
   return chat;
 };
@@ -39,11 +39,11 @@ test('a right-click on a commit resets to it, after saying what that loses', asy
     [PREVIEW]: RESET,
   });
 
-  await rightClick('53e65e9');
-  await sees('Commit 53e65e9');
+  await rightClick('99ecd36');
+  await sees('Commit 99ecd36');
   await sees(`Reset ${branch} to here`);
   await click('Hard, dropping changes');
-  expect(await posted(PREVIEW)).toEqual({ kind: 'reset', to: commit('53e65e9'), mode: 'hard' });
+  expect(await posted(PREVIEW)).toEqual({ kind: 'reset', to: commit('99ecd36'), mode: 'hard' });
   await sees('It would lose');
   await enter();
   await gone('It would lose');
@@ -53,7 +53,7 @@ test('a right-click on a commit resets to it, after saying what that loses', asy
   await sees('It would lose');
   await click('Reset   ');
   expect(await posted(ACTION)).toEqual({
-    action: { kind: 'reset', to: commit('53e65e9'), mode: 'hard' },
+    action: { kind: 'reset', to: commit('99ecd36'), mode: 'hard' },
     confirm: 'reset-token',
     override: false,
   });
@@ -67,23 +67,23 @@ test("another branch's commit can be cherry-picked, and the branch's own can't",
   expect(await frame()).not.toContain('Reorder');
   await press('q');
   await gone('Cherry-pick');
-  await rightClick('53e65e9');
-  await sees('Move up past 81458c8');
+  await rightClick('99ecd36');
+  await sees('Move up past 0f98b1f');
   expect(await frame()).not.toContain('Cherry-pick');
 });
 
 test("the branch's own commits move past and join each other", async () => {
   const { rightClick, click, sees, posted } = await openHistory({ [PREVIEW]: RESET });
 
-  await rightClick('81458c8');
-  await sees('Join into 53e65e9');
+  await rightClick('0f98b1f');
+  await sees('Join into 99ecd36');
   await click('Squash, keeping both messages');
   expect(await posted(PREVIEW)).toEqual({
     kind: 'rewrite',
     base: forkPoint,
     steps: [
-      { commit: commit('53e65e9'), step: 'pick' },
-      { commit: commit('81458c8'), step: 'squash' },
+      { commit: commit('99ecd36'), step: 'pick' },
+      { commit: commit('0f98b1f'), step: 'squash' },
     ],
   });
 });
@@ -99,22 +99,22 @@ test('names a new branch at a commit, and offers what a branch on it takes', asy
     },
   });
 
-  await rightClick('64fc199');
+  await rightClick('78b3ba1');
   await click('Create branch here...');
-  await sees('New branch at 64fc199');
+  await sees('New branch at 78b3ba1');
   await type('try-again');
   await sees('Create try-again');
   await enter();
   expect(await posted(PREVIEW)).toEqual({
     kind: 'branch-create',
     name: 'try-again',
-    at: '64fc199',
+    at: '78b3ba1',
   });
   await gone('Checking what it would do...');
   await click('Cancel');
   await gone('Cancel');
 
-  await rightClick('64fc199');
+  await rightClick('78b3ba1');
   await sees('On this commit');
   await click('main   ');
   await sees('Fast-forward main');
@@ -131,11 +131,11 @@ test('asks Visor about a commit, and compares one with the working tree', async 
   await click('Ask Visor about this commit');
   expect(await posted(GIT_ROUTES.ask.path)).toEqual({
     intent: 'explain',
-    commit: commit('976e30f'),
+    commit: commit('1bcfb39'),
   });
   await press('r');
   await click('Compare with working tree');
-  await sees('Against 976e30f');
+  await sees('Against 1bcfb39');
 });
 
 test('reads more commits at the end of the list', async () => {
@@ -180,7 +180,7 @@ test('finds a commit by searching all of history, and opens it', async () => {
   const { press, type, sees, gone, enter } = await openHistory({
     [search]: {
       ...fixtures.graph,
-      search: { total: 1, matches: [{ id: commit('88f4470'), row: 6 }] },
+      search: { total: 1, matches: [{ id: commit('64d7d56'), row: 6 }] },
     },
     [GIT_ROUTES.commit.path]: { ...fixtures.commit, body: 'Carts outlive a reset now.' },
     [GIT_ROUTES.commitFile.path]: fixtures.file,
@@ -189,9 +189,9 @@ test('finds a commit by searching all of history, and opens it', async () => {
   await press('/');
   await sees('Find a commit');
   await type('saved');
-  await gone('d1e08cb  ');
-  await sees('88f4470');
+  await gone('cc53176  ');
+  await sees('64d7d56');
   await enter();
   await sees('Carts outlive a reset now.');
-  await sees('Parent 80e30aa');
+  await sees('Parent e74ec61');
 });

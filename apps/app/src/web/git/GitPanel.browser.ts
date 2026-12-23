@@ -45,8 +45,8 @@ test('j and k move through the history, and Enter opens a commit in its tab', as
   await page.keyboard.press('Enter');
   await expect
     .poll(() => page.evaluate(() => (window as unknown as { opened: string[] }).opened.at(-1)))
-    .toMatch(/^\/git\/commit\/ef177b3/);
-  await expect(page.getByRole('region', { name: /^Commit ef177b3/ })).toBeVisible();
+    .toMatch(/^\/git\/commit\/3633d88/);
+  await expect(page.getByRole('region', { name: /^Commit 3633d88/ })).toBeVisible();
 });
 
 test("the tree's row menu stages a file, and a directory's menu its whole directory", async ({
@@ -288,25 +288,25 @@ test('Against a commit picks one by search, shows its changes to read, and names
   const picker = page.getByRole('dialog', { name: 'Compare against a commit' });
 
   await expect(picker.getByRole('searchbox', { name: 'Search commits' })).toBeFocused();
-  await page.keyboard.type('81458c876d2f68388097650e47fcf4f15fa402c5');
+  await page.keyboard.type('0f98b1f7eda33a4e9cfaab09506aa8094044085f');
   await expect(picker.getByRole('option')).toHaveCount(1);
-  await expect(picker.getByRole('option')).toContainText('81458c8');
+  await expect(picker.getByRole('option')).toContainText('0f98b1f');
   await picker.getByRole('option', { name: /Greet test subjects by name/ }).click();
 
   await expect(picker).toBeHidden();
-  await expect(panel(page).getByRole('button', { name: /Against 81458c8/ })).toBeVisible();
+  await expect(panel(page).getByRole('button', { name: /Against 0f98b1f/ })).toBeVisible();
   await expect(page.locator('[data-item-path="index.html"]')).toBeVisible();
   await expect(page.locator('[data-item-path="src/banner.ts"]')).toBeVisible();
   expect(await rowMenu(page, 'index.html')).toEqual(['Open diff', 'Copy path']);
 
   await panel(page)
-    .getByRole('button', { name: /Against 81458c8/ })
+    .getByRole('button', { name: /Against 0f98b1f/ })
     .click();
   await expect(page.getByRole('option')).toHaveText([
     'Working tree',
     'Against main',
     'Against its base branch',
-    'Against 81458c8',
+    'Against 0f98b1f',
     'Against a commit…',
   ]);
 });
@@ -327,7 +327,7 @@ test("History's Compare with working tree opens Changes against that commit", as
     'aria-selected',
     'true',
   );
-  await expect(panel(page).getByRole('button', { name: /Against 81458c8/ })).toBeVisible();
+  await expect(panel(page).getByRole('button', { name: /Against 0f98b1f/ })).toBeVisible();
   await expect(page.locator('[data-item-path="src/banner.ts"]')).toBeVisible();
 });
 

@@ -75,10 +75,10 @@ private func changes(for scope: String) throws -> DiffChangesReport {
   let scope = try #require(compare?["scope"]?.string)
   let report = try changes(for: scope)
 
-  #expect(DiffChangesReport.commitScope("81458c8") == scope)
+  #expect(DiffChangesReport.commitScope("0f98b1f") == scope)
   #expect(compare?["answer"]?["scope"]?.string == report.scope)
   #expect(report.scopes.last?.id == scope)
-  #expect(report.scopes.last?.label == "Against 81458c8")
+  #expect(report.scopes.last?.label == "Against 0f98b1f")
   #expect(report.unavailable == nil)
 }
 

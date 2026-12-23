@@ -253,7 +253,7 @@ test('a commit dropped on a branch offers cherry-picking it, and a branch on a r
   expect(posted(backend, '/api/git/preview')).toEqual([
     {
       kind: 'cherry-pick',
-      commits: [expect.stringMatching(/^53e65e9/)],
+      commits: [expect.stringMatching(/^99ecd36/)],
       onto: 'TEST-433-sign-in-copy',
     },
     { kind: 'push', branch: 'TEST-431-add-greeting-banner', remote: 'origin', force: false },
@@ -315,7 +315,7 @@ test("a commit's menu offers what can be done with it, and its reset asks before
     'Check out this commit',
     'Create branch here…',
     'Merge into TEST-431-add-greeting-banner',
-    'Rebase TEST-431-add-greeting-banner onto 88f4470',
+    'Rebase TEST-431-add-greeting-banner onto 64d7d56',
     'Cherry-pick onto TEST-431-add-greeting-banner',
     'Revert this commit',
     'Reset TEST-431-add-greeting-banner to here',
@@ -324,10 +324,10 @@ test("a commit's menu offers what can be done with it, and its reset asks before
   await page.getByRole('menuitem', { name: 'Reset TEST-431-add-greeting-banner to here' }).hover();
   await page.getByRole('menuitem', { name: 'Hard, dropping changes' }).click();
   await expect(
-    page.getByRole('dialog', { name: 'Reset TEST-431-add-greeting-banner to 88f4470' }),
+    page.getByRole('dialog', { name: 'Reset TEST-431-add-greeting-banner to 64d7d56' }),
   ).toBeVisible();
   expect(posted(backend, '/api/git/preview')).toEqual([
-    { kind: 'reset', to: expect.stringMatching(/^88f4470/), mode: 'hard' },
+    { kind: 'reset', to: expect.stringMatching(/^64d7d56/), mode: 'hard' },
   ]);
   expect(posted(backend, '/api/git/action')).toEqual([]);
 });
@@ -344,7 +344,7 @@ test("Ask Visor about a commit from its menu asks with the commit's whole id", a
   await page.getByRole('menuitem', { name: 'Ask Visor about this commit' }).click();
   await expect
     .poll(() => posted(backend, '/api/git/ask'))
-    .toEqual([{ intent: 'explain', commit: expect.stringMatching(/^88f4470[a-f0-9]{33}$/) }]);
+    .toEqual([{ intent: 'explain', commit: expect.stringMatching(/^64d7d56[a-f0-9]{33}$/) }]);
 });
 
 test("a search by SHA counts the server's match, and Enter opens it", async ({
@@ -356,12 +356,12 @@ test("a search by SHA counts the server's match, and Enter opens it", async ({
 
   await search.fill('nothing');
   await expect(graph.getByRole('status')).toHaveText('No matches');
-  await search.fill('81458c8');
+  await search.fill('0f98b1f');
   await expect(graph.getByRole('status')).toHaveText('1 of 1');
   await search.press('Enter');
   await expect
     .poll(() => page.evaluate(() => (window as unknown as { opened: string[] }).opened.at(-1)))
-    .toMatch(/^\/git\/commit\/81458c8/);
+    .toMatch(/^\/git\/commit\/0f98b1f/);
 });
 
 test('an author picked shows as a chip that asks the server for their commits, and goes when removed', async ({

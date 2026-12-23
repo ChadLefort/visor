@@ -154,7 +154,7 @@ const preview = (action: GitAction): GitPreview =>
   SHARED.previews[action.kind] ?? {
     summary: `${action.kind[0]?.toUpperCase()}${action.kind.slice(1).replace('-', ' ')}`,
     lost: action.kind === 'discard' ? ['Unstaged edits to the selected files'] : [],
-    details: action.kind === 'push' ? ['81458c8 TEST-431: Greet test subjects by name'] : [],
+    details: action.kind === 'push' ? ['0f98b1f TEST-431: Greet test subjects by name'] : [],
     undoable: action.kind !== 'discard',
     confirm: 'confirm-token',
     alternatives: [],

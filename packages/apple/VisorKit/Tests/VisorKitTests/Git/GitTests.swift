@@ -150,7 +150,7 @@ private func raw() throws -> JSONValue { try sharedFixture(fixturePath) }
 
 @Test func findsTheIdsAMessageMayNameCommitsBy() {
   #expect(
-    CommitMentions.candidates("Fixed in 81458c8 and `81458c8`, maybe 2026112, not deadbee.") == ["81458c8", "2026112"])
+    CommitMentions.candidates("Fixed in 0f98b1f and `0f98b1f`, maybe 2026112, not deadbee.") == ["0f98b1f", "2026112"])
 }
 
 @Test func keepsUnknownGitPillKindsAndRefusalReasonsForwardCompatible() throws {
