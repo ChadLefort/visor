@@ -66,7 +66,6 @@ private struct Workspace: View {
   @Environment(Keyboard.self) private var keyboard
   @Environment(PaneStore.self) private var paneStore
   @Environment(VimFocus.self) private var vimFocus
-  @Environment(\.desktopLayout) private var desktopLayout
   @State private var settings = SettingsModel()
   @State private var kept = KeptPages()
   @State private var narrow = false
@@ -137,8 +136,8 @@ private struct Workspace: View {
       // oxlint-disable-next-line visor/comments -- NSSplitView gives a column at least its content's minimum width
       // A page wider than the room it has would otherwise push the sidebar off the window's leading edge.
       .frame(minWidth: 0, maxWidth: .infinity)
-      .onGeometryChange(for: Bool.self) { [asideBreakpoint = desktopLayout.asideBreakpoint] in
-        $0.size.width < asideBreakpoint
+      .onGeometryChange(for: Bool.self) { [room = ToolbarOverview.room(on: place)] in
+        $0.size.width < room
       } action: {
         narrow = $0
       }
@@ -338,6 +337,7 @@ private struct WindowItems: ViewModifier {
 
               ToolbarItem(placement: .primaryAction) { TrailingWindowTools() }
                 .sharedBackgroundVisibility(.hidden)
+                .visibilityPriority(.high)
 
               // oxlint-disable-next-line visor/comments -- AppKit toolbar inset at the window's edge
               // AppKit ends the toolbar 4 pt from the window's edge, so this sets the last button as far from the
@@ -346,6 +346,7 @@ private struct WindowItems: ViewModifier {
                 TalkButton().padding(.trailing, Space.xs / 2).underPaneMap().vimLandingDim(.toolbar)
               }
               .sharedBackgroundVisibility(.hidden)
+              .visibilityPriority(.high)
             }
         }
         .mounted(at: .toolbar)
