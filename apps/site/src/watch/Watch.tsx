@@ -23,10 +23,10 @@ export const Watch = () => {
     <Section ref={ref} id="tour" name="watch" field="dusk">
       <div className="videos">
         {VIDEOS.map(({ video, href, words }) => (
-          <a key={video} className="video" href={href}>
+          <div key={video} className="video">
             <Picture file={thumbnail(video, theme)} alt="" seen={seen} />
-            <span>{words} ↗</span>
-          </a>
+            <a href={href}>{words} ↗</a>
+          </div>
         ))}
       </div>
     </Section>

@@ -5,26 +5,50 @@
 }
 
 .video {
+  position: relative;
   display: grid;
   gap: var(--space-4);
+}
+
+.video > a {
   font: 400 1rem / 1.65 var(--mono);
   color: var(--text);
   text-decoration: none;
+  text-underline-offset: 4px;
 }
 
-.video > span::before {
+.video > a::before {
   content: '▸ ';
   color: var(--hot);
 }
 
-.video:hover > span {
-  text-decoration: underline;
-  text-underline-offset: 4px;
+.video > a:focus-visible {
+  outline: none;
 }
 
-.video:focus-visible {
+.video:has(> a:focus-visible) {
   outline: var(--focus-ring);
   outline-offset: 6px;
+}
+
+@media (hover: hover) {
+  .video > a::after {
+    position: absolute;
+    inset: 0;
+    content: '';
+  }
+
+  .video:hover > a {
+    text-decoration: underline;
+  }
+}
+
+@media (hover: none) {
+  .video > a {
+    justify-self: start;
+    padding-block: 10px;
+    text-decoration: underline;
+  }
 }
 
 @media (max-width: 960px) {

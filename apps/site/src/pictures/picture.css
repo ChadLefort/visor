@@ -12,6 +12,10 @@
   height: auto;
 }
 
+.picture > video {
+  pointer-events: none;
+}
+
 .picture [data-dim='true'] {
   filter: brightness(0.5);
 }
