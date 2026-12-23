@@ -130,6 +130,8 @@ private struct Workspace: View {
             .environment(\.toolbarRoomy, roomy)
             .toolbarTitleDisplayMode(.inline)
             .navigationBarBackButtonHidden()
+            .windowItems(app)
+            .modifier(WindowBackButton(app: app))
         }
       }
       // oxlint-disable-next-line visor/comments -- NSSplitView gives a column at least its content's minimum width
@@ -149,6 +151,8 @@ private struct Workspace: View {
       .vimFocusRing(!paneChrome && vimFocus.showsPaneBodyRing(for: .content), radius: Space.md)
       .vimArea(.content, dims: !paneChrome)
       .paneHost { PaneArea() }
+      // oxlint-disable-next-line visor/comments -- a pushed SwiftUI page hides the toolbar items around its NavigationStack
+      // Around the stack these stay put as places change, but a pushed page hides them, so each declares its own.
       .windowItems(app)
       .environment(\.toolbarNarrow, narrow)
       .environment(\.toolbarRoomy, roomy)
@@ -283,7 +287,7 @@ private struct WindowItems: ViewModifier {
     // Pages title themselves with a toolbar item rather than the system title, which was the toolbar's flexible
     // room; declared outside the page, this room comes before the page's own items and keeps them trailing.
     content
-      .modifier(WindowLeadingToolbar(app: app))
+      .toolbar { ToolbarSpacer(.flexible) }
       .overlay {
         Group {
           Color.clear
@@ -349,7 +353,9 @@ private struct WindowItems: ViewModifier {
   }
 }
 
-private struct WindowLeadingToolbar: ViewModifier {
+// oxlint-disable-next-line visor/comments -- AppKit crashes over a second Back button in one toolbar
+/// Only pushed pages have this, never the stack around them, so a toolbar never gets a second Back button.
+private struct WindowBackButton: ViewModifier {
   let app: AppModel
   @Environment(PaneStore.self) private var paneStore
 
@@ -368,8 +374,6 @@ private struct WindowLeadingToolbar: ViewModifier {
         }
         .sharedBackgroundVisibility(.hidden)
       }
-
-      ToolbarSpacer(.flexible)
     }
   }
 }
