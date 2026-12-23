@@ -50,7 +50,6 @@ private struct PaneFrameView: View {
   @Environment(Keyboard.self) private var keyboard
   @State private var hovering = false
   @State private var width: Double?
-  @State private var measured = WidthBox()
 
   var body: some View {
     let radius = floating ? 0 : PaneLook.radius
@@ -82,12 +81,7 @@ private struct PaneFrameView: View {
     .onGeometryChange(for: Double.self) {
       $0.size.width
     } action: {
-      measured.value = $0
-
-      if !store.isResizingDivider, width != $0 { width = $0 }
-    }
-    .onChange(of: PaneDividerOverlay.shared.resizeRevision) {
-      if let latest = measured.value, width != latest { width = latest }
+      width = $0
     }
     .recordsHistory(model, while: model.isPage)
     .environment(\.paneWidth, paneWidth)
@@ -166,10 +160,6 @@ private struct PaneCover: ViewModifier {
         if floating { Color.clear.allowsHitTesting(false).pictureLightbox() }
       }
   }
-}
-
-private final class WidthBox {
-  var value: Double?
 }
 
 struct PaneEdge: View {

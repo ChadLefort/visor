@@ -91,20 +91,6 @@ final class PaneContainerView: NSView {
     }
   }
 
-  func syncMotionBase(to current: CGRect) {
-    guard motionBaseFrame != nil else { return }
-
-    CATransaction.begin()
-    CATransaction.setDisableActions(true)
-    layer?.transform = CATransform3DIdentity
-    layer?.mask = nil
-    CATransaction.commit()
-    motionBaseFrame = current
-    motionTargetFrame = current
-
-    if frame != current { frame = current }
-  }
-
   func endMotion(finalFrame: CGRect? = nil) {
     let wasInMotion = motionBaseFrame != nil
 
@@ -248,8 +234,8 @@ final class PaneMotionDecoration {
 struct PaneLiveDividerDrag {
   let workspace: PaneWorkspace
   let divider: PaneDivider
-  let decorations: [PaneID: PaneMotionDecoration]
-  var lastFrames: [PaneID: CGRect]
+  let pages: [BrowserPageHosts]
+  var frames: PaneFrames?
   var appliedShare: Double?
   var pendingShare: Double?
   var pendingMark: PaneDividerMark?
@@ -271,40 +257,18 @@ struct PaneFrameRun {
 }
 
 extension PaneCanvasView {
-  private static let dividerReflowDelay = Duration.milliseconds(220)
-
   // MARK: Live divider drag
 
   func beginDividerDrag(_ divider: PaneDivider) {
     guard let workspace else { return }
 
     finish()
-    reflowTask?.cancel()
-    reflowTask = nil
-    store.isResizingDivider = true
 
-    var decorations: [PaneID: PaneMotionDecoration] = [:]
-    var currentFrames: [PaneID: CGRect] = [:]
+    let pages = workspace.panes.compactMap { hosts[$0] }.flatMap(BrowserTabHost.pages)
 
-    CATransaction.begin()
-    CATransaction.setDisableActions(true)
+    for page in pages { page.paced = true }
 
-    for pane in workspace.panes {
-      guard let host = hosts[pane], host.superview === self, !host.isHidden else { continue }
-
-      let frame = host.frame
-      let decoration = decoration(pane == workspace.focused)
-
-      host.beginMotion(baseFrame: frame)
-      decoration.update(target: frame, baseSize: frame.size)
-      decorations[pane] = decoration
-      currentFrames[pane] = frame
-    }
-
-    CATransaction.commit()
-
-    liveDrag = PaneLiveDividerDrag(
-      workspace: workspace, divider: divider, decorations: decorations, lastFrames: currentFrames)
+    liveDrag = PaneLiveDividerDrag(workspace: workspace, divider: divider, pages: pages)
 
     if dragLink == nil {
       let nextLink = displayLink(target: self, selector: #selector(dragTick))
@@ -319,112 +283,56 @@ extension PaneCanvasView {
 
     liveDrag?.pendingShare = share
     liveDrag?.pendingMark = mark
-    scheduleDividerReflow()
   }
 
   func endDividerDrag() {
-    reflowTask?.cancel()
-    reflowTask = nil
     dragLink?.invalidate()
     dragLink = nil
+
+    guard liveDrag != nil else { return }
+
+    followDivider()
 
     guard let live = liveDrag else { return }
 
     liveDrag = nil
 
-    let finalShare = live.pendingShare ?? live.appliedShare
-    var solved: PaneFrames?
+    for page in live.pages { page.paced = false }
 
-    if let finalShare {
-      var next = live.workspace
-
-      next.resize(live.divider, to: finalShare)
-      solved = next.frames(in: bounds)
+    if let frames = live.frames {
+      for (bar, divider) in zip(bars, frames.dividers) where bar.divider != divider { bar.divider = divider }
     }
 
-    CATransaction.begin()
-    CATransaction.setDisableActions(true)
-
-    for decoration in live.decorations.values { decoration.remove() }
-
-    CATransaction.commit()
-
-    for pane in live.workspace.panes {
-      hosts[pane]?.endMotion(finalFrame: solved?.panes[pane] ?? live.lastFrames[pane])
+    if let share = live.appliedShare, store.shown.id == live.workspace.id, store.shown.root == live.workspace.root {
+      workspace?.resize(live.divider, to: share)
+      store.resize(live.divider, to: share)
     }
-
-    if let solved {
-      for (bar, barDivider) in zip(bars, solved.dividers) where bar.divider != barDivider {
-        bar.divider = barDivider
-      }
-    }
-
-    store.isResizingDivider = false
-
-    if let finalShare, store.shown.id == live.workspace.id, store.shown.root == live.workspace.root {
-      workspace?.resize(live.divider, to: finalShare)
-      store.resize(live.divider, to: finalShare)
-    }
-
-    PaneDividerOverlay.shared.didEndResize()
   }
 
   @objc private func dragTick() {
-    guard var live = liveDrag else { return }
+    followDivider()
 
-    if let share = live.pendingShare, share != live.appliedShare {
-      live.lastFrames = applyDividerShare(share, from: live)
-      live.appliedShare = share
-      liveDrag = live
-    }
-
-    if let mark = live.pendingMark {
+    if let mark = liveDrag?.pendingMark {
       PaneDividerOverlay.shared.set(mark)
       liveDrag?.pendingMark = nil
     }
   }
 
-  private func scheduleDividerReflow() {
-    reflowTask?.cancel()
-    reflowTask = Task { [weak self] in
-      try? await Task.sleep(for: Self.dividerReflowDelay)
+  private func followDivider() {
+    guard let live = liveDrag, let share = live.pendingShare, share != live.appliedShare else { return }
 
-      guard !Task.isCancelled, let self, let live = self.liveDrag else { return }
-
-      CATransaction.begin()
-      CATransaction.setDisableActions(true)
-
-      for (pane, frame) in live.lastFrames {
-        guard let host = self.hosts[pane] else { continue }
-
-        host.syncMotionBase(to: frame)
-        live.decorations[pane]?.update(target: frame, baseSize: frame.size)
-      }
-
-      CATransaction.commit()
-    }
-  }
-
-  private func applyDividerShare(_ share: Double, from live: PaneLiveDividerDrag) -> [PaneID: CGRect] {
     var next = live.workspace
 
     next.resize(live.divider, to: share)
 
     let solved = next.frames(in: bounds)
 
-    CATransaction.begin()
-    CATransaction.setDisableActions(true)
-
     for (pane, frame) in solved.panes {
-      guard let host = hosts[pane] else { continue }
-
-      host.setMotionFrame(frame)
-      live.decorations[pane]?.update(target: frame, baseSize: host.motionBaseSize)
+      if let host = hosts[pane], host.frame != frame { host.frame = frame }
     }
 
-    CATransaction.commit()
-
-    return solved.panes
+    liveDrag?.frames = solved
+    liveDrag?.appliedShare = share
   }
 
   private static func paneSurface() -> (color: CGColor, translucent: Bool) {
