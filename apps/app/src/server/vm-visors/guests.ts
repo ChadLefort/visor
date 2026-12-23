@@ -27,7 +27,7 @@ type Asked = {
   makes?: boolean;
 };
 
-type Opening = { guest: Promise<Guest>; wakes: boolean; makes: boolean };
+type Opening = { guest: Promise<Guest>; wakes: boolean; makes: boolean; ready?: true };
 
 type RetryOptions = Pick<Options, 'needed' | 'pause'> & {
   resume: (vm: string) => void;
@@ -89,9 +89,10 @@ const closeAll = async (openings: Iterable<Opening>) => {
 const covers = (opening: Opening, { wakes, makes }: Asked) =>
   (!wakes || opening.wakes) && (!makes || opening.makes);
 
+const isStarting = (opening?: Opening) => Boolean(opening?.wakes && !opening.ready);
+
 export const createGuests = ({ open, follow, needed, pause, changed, ...options }: Options) => {
   const guests = new Map<string, Opening>();
-  const ready = new Set<string>();
   const states = createStates(changed);
   const closing = new AbortController();
 
@@ -110,7 +111,7 @@ export const createGuests = ({ open, follow, needed, pause, changed, ...options 
       signal: closing.signal,
     }).then(
       (opened) => {
-        ready.add(vm);
+        opening.ready = true;
         states.set(vm, undefined);
 
         return opened;
@@ -122,13 +123,10 @@ export const createGuests = ({ open, follow, needed, pause, changed, ...options 
       },
     );
 
-    const opening = { guest, wakes, makes };
+    const opening: Opening = { guest, wakes, makes };
 
     const forget = () => {
-      if (guests.get(vm) !== opening) return;
-
-      guests.delete(vm);
-      ready.delete(vm);
+      if (guests.get(vm) === opening) guests.delete(vm);
     };
 
     const failed = (error: unknown) => {
@@ -180,7 +178,8 @@ export const createGuests = ({ open, follow, needed, pause, changed, ...options 
   return {
     stateOf: states.of,
     forget: (vm: string) => states.set(vm, undefined),
-    ready: (vm: string) => ready.has(vm),
+    ready: (vm: string) => Boolean(guests.get(vm)?.ready),
+    starting: (vm: string) => isStarting(guests.get(vm)),
     signal: closing.signal,
     to,
     resume,

@@ -106,6 +106,11 @@ const relay = async (
   wakes: boolean,
 ) => {
   const { vm, kind } = passed;
+
+  if (request.action === 'look' && passing().isStarting(vm)) {
+    throw new RequestError('vm-stopped', 'Its VM is starting.');
+  }
+
   const guest = await passing().reach(vm, wakes);
   const { origin, caller } = standInFor(vm, passed.caller, request.origin);
 

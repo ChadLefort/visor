@@ -159,6 +159,21 @@ test('a run at work says its VM is stopped until the VM is up again', async () =
   expect((await look()).look?.note).toBeUndefined();
 }, 60_000);
 
+test('a look at a run never waits for a VM that’s starting', async () => {
+  const { vm, mac, ask, look, waiting } = await world();
+  const { promise, resolve } = Promise.withResolvers<void>();
+
+  await ask(start());
+  await eventually(async () => (await passedOf(mac))[0]?.state === 'sent');
+  vm.gate.held = promise;
+  vm.stop();
+  await ask(start({ run: 'line-2' }));
+  await eventually(async () => (await look()).look?.note === 'Its VM is starting.');
+  resolve();
+  await waiting();
+  await eventually(async () => (await passedOf(mac)).every(({ state }) => state === 'sent'));
+}, 60_000);
+
 test('a run in a deleted VM is refused in plain words, and can still be removed', async () => {
   const { vm, ask, look, waiting } = await world();
 

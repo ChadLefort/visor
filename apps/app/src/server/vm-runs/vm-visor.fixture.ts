@@ -97,7 +97,8 @@ export const openVmVisor = async (folder: string) => {
     }),
     open: async (_folder, { starts }) => {
       state.opening += 1;
-      await gate.held;
+
+      if (state.running || starts || state.gone) await gate.held;
 
       if (state.gone) throw new RequestError('not-found', 'That VM is gone.');
 
