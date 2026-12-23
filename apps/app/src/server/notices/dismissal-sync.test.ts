@@ -310,3 +310,14 @@ test.each([1, 2, 3, 4, 5, 6, 7, 8])(
     }
   },
 );
+
+test('a linked instance heard from while this one closes fails nothing', async () => {
+  const closed = () => Promise.reject(new Error('Session is closed'));
+
+  const sync = createDismissalSync(
+    { read: closed, update: closed },
+    { self: () => 'https://macbook.local', members: () => [], send: closed },
+  );
+
+  expect(await sync.heard('https://tower.local', { dismissals: 'other' })).toBeUndefined();
+});

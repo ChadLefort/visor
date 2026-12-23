@@ -1,3 +1,4 @@
+import type { View } from '@visor/cli-shared/app/view';
 import type { CodeComment } from '@visor/shared/code/comments';
 import type { SentTo } from '@visor/shared/comment-threads/sent-comments';
 import type { GIT_SIDES } from '@visor/shared/git/git';
@@ -46,6 +47,7 @@ const WINDOW_OVERLAYS = [
   'archived',
   'theme',
   'work',
+  'page',
 ] as const;
 
 export type Overlay =
@@ -56,6 +58,7 @@ export type Overlay =
   | 'thinking'
   | 'where'
   | 'link'
+  | 'context'
   | 'usage'
   | 'read'
   | 'links'
@@ -99,7 +102,9 @@ export type OpenDiff = {
   card?: string;
 };
 
-type ChatStart = { key?: string } & Partial<Pick<ChatState, 'alerts' | 'foldedGroups'>>;
+type ChatStart = { key?: string } & Partial<Pick<ChatState, 'alerts' | 'foldedGroups' | 'sidebar'>>;
+
+type OpenPage = { view: View; under: { overlay?: Overlay; target?: string } };
 
 type ChatValues = {
   key?: string;
@@ -111,6 +116,7 @@ type ChatValues = {
   tab: DetailTab;
   overlay?: Overlay;
   target?: string;
+  page?: OpenPage;
   editing?: Editing;
   leader: boolean;
   sidebar?: boolean;
@@ -141,6 +147,8 @@ type ChatMoves = {
   showSidebar: (shown: boolean) => void;
   toggleFocused: () => void;
   open: (overlay?: Overlay, target?: string) => void;
+  openPage: (view: View) => void;
+  closePage: () => void;
   setLeader: (leader: boolean) => void;
   fold: (rows: Record<string, boolean>) => void;
   select: (pane: ChatPane, id: string | undefined) => void;
@@ -337,10 +345,26 @@ export const createChatStore = ({ key, ...choices }: ChatStart) =>
           agent: undefined,
           pane: diff ? 'transcript' : 'details',
         }),
-      focus: (pane) => set(pane === 'composer' ? writing : { pane }),
+      focus: (pane) =>
+        set((state) => {
+          const nowhere = pane === 'transcript' && state.key === undefined;
+
+          return pane === 'composer' || nowhere ? writing(state) : { pane };
+        }),
       write: () => set((state) => ({ ...writing(state), mode: 'insert' })),
       ...createPanels(set),
       open: (overlay, target) => set({ overlay, target }),
+      openPage: (view) =>
+        set(({ overlay, target }) => ({
+          overlay: 'page',
+          page: { view, under: { overlay, target } },
+        })),
+      closePage: () =>
+        set(({ page }) => ({
+          overlay: page?.under.overlay,
+          target: page?.under.target,
+          page: undefined,
+        })),
       setLeader: (leader) => set({ leader }),
       fold: (rows) => set(({ folds }) => ({ folds: { ...folds, ...rows } })),
       select: (pane, id) => set(({ selected }) => ({ selected: { ...selected, [pane]: id } })),

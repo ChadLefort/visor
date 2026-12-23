@@ -7,19 +7,24 @@ final class LinkedGroup {
   private(set) var linkRead = Resource<LinkView>()
   private(set) var nowRead = Resource<[LinkedNow]>()
   private(set) var members: [LinkMember] = []
-  private var misses: [String: Int] = [:]
+  private var quieted: Set<String> = []
   private var seenAt: [String: Date] = [:]
+  private static let quietAfter: Duration = .seconds(30)
+  @ObservationIgnored private var unreached = false
   @ObservationIgnored private var client: VisorClient?
   @ObservationIgnored private var sessions: [String: VisorClient] = [:]
   @ObservationIgnored private var pendingSessions: [String: Task<VisorClient, any Error>] = [:]
   @ObservationIgnored private var sessionEpoch = 0
   @ObservationIgnored private var links: [URL: LinkView] = [:]
   @ObservationIgnored private var nowByOrigin: [URL: [LinkedNow]] = [:]
-  @ObservationIgnored private var poll: Task<Void, Never>?
+  @ObservationIgnored private var asking: Task<Void, Never>?
+  @ObservationIgnored private var wanted: LinkNotice?
+  @ObservationIgnored private var loaded: () async -> Void = {}
+  @ObservationIgnored private var quieting: [String: Task<Void, Never>] = [:]
   let backends = BackendRestarts()
 
   func follow(_ client: VisorClient, loaded: @escaping () async -> Void) {
-    poll?.cancel()
+    stopAsking()
 
     // Sessions made before the home's authority came trust the group's certificates without it.
     if client.server.authority != self.client?.server.authority {
@@ -40,19 +45,42 @@ final class LinkedGroup {
     backends.follow(client)
     nowRead = Resource()
     if let knownNow = nowByOrigin[client.server.origin] { nowRead.set(knownNow) }
-    misses = [:]
-    poll = Task { [weak self] in
-      while !Task.isCancelled {
-        await self?.load()
-        await loaded()
+    hearAll()
+    self.loaded = loaded
+    heard(.group)
+  }
 
-        do { try await Task.sleep(for: .seconds(15)) } catch { return }
+  func heard(_ notice: LinkNotice) {
+    if wanted != .group { wanted = notice }
+
+    guard asking == nil else { return }
+
+    asking = Task { [weak self] in
+      while let self, let next = wanted, !Task.isCancelled {
+        wanted = nil
+
+        switch next {
+        case .group:
+          await load()
+
+          if !Task.isCancelled { await loaded() }
+        case .now: await loadNow()
+        }
       }
+
+      if !Task.isCancelled { self?.asking = nil }
     }
   }
 
+  private func stopAsking() {
+    asking?.cancel()
+    asking = nil
+    wanted = nil
+  }
+
   func forget() {
-    poll?.cancel()
+    stopAsking()
+    loaded = {}
     sessionEpoch += 1
     for task in pendingSessions.values { task.cancel() }
     pendingSessions = [:]
@@ -61,7 +89,7 @@ final class LinkedGroup {
     linkRead = Resource()
     nowRead = Resource()
     members = []
-    misses = [:]
+    hearAll()
     seenAt = [:]
     sessions = [:]
     links = [:]
@@ -89,12 +117,19 @@ final class LinkedGroup {
 
     guard link?.linked == true else {
       nowRead = Resource()
-      misses = [:]
+      hearAll()
 
       return
     }
 
+    await loadNow()
+  }
+
+  private func loadNow() async {
+    guard let client, link?.linked == true else { return }
+
     let now = nowRead
+    let last = now.value ?? []
     var answered: [LinkedNow]?
 
     await now.load(client) { client in
@@ -103,26 +138,50 @@ final class LinkedGroup {
 
       return read
     }
-    if now === nowRead, self.client === client, let answered {
+
+    guard now === nowRead, self.client === client else { return }
+
+    if let answered {
       nowByOrigin[client.server.origin] = answered
-      count(answered)
+      hear(answered, after: last)
+    } else if now.problem != nil, !unreached {
+      unreached = true
+      see(last)
     }
   }
-
-  static let quietAfterMisses = 3
 
   func quiet(_ now: LinkedNow) -> Bool {
-    now.error != nil && misses[now.instance.url, default: 0] >= Self.quietAfterMisses
+    now.error != nil && quieted.contains(now.instance.url)
   }
 
-  private func count(_ answered: [LinkedNow]) {
-    let at = Date.now
+  private func hear(_ answered: [LinkedNow], after last: [LinkedNow]) {
+    let away = Set(answered.filter { $0.error != nil }.map(\.instance.url))
 
-    for entry in answered where entry.error == nil { seenAt[entry.instance.url] = at }
+    see(answered)
+    if !unreached { see(last.filter { away.contains($0.instance.url) }) }
+    unreached = false
 
-    misses = answered.filter { $0.error != nil }.reduce(into: [:]) { counted, now in
-      counted[now.instance.url] = misses[now.instance.url, default: 0] + 1
+    for url in quieting.keys where !away.contains(url) { quieting.removeValue(forKey: url)?.cancel() }
+    quieted.formIntersection(away)
+
+    for url in away where quieting[url] == nil {
+      quieting[url] = Task { [weak self] in
+        do { try await Task.sleep(for: Self.quietAfter) } catch { return }
+
+        self?.quieted.insert(url)
+      }
     }
+  }
+
+  private func see(_ entries: [LinkedNow]) {
+    for entry in entries where entry.error == nil { seenAt[entry.instance.url] = .now }
+  }
+
+  private func hearAll() {
+    for task in quieting.values { task.cancel() }
+    quieting = [:]
+    quieted = []
+    unreached = false
   }
 
   func now(on instance: LinkMember) -> LinkedNow? { now.first { $0.instance.url == instance.url } }

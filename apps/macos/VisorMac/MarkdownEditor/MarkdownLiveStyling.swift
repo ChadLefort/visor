@@ -10,6 +10,17 @@ enum MarkdownEditorMode: Equatable {
 
 @MainActor
 final class MarkdownLiveStyler {
+  private struct Asked: Equatable {
+    let text: String
+    let selection: NSRange
+    let mode: MarkdownEditorMode
+    let theme: VisorTheme
+    let baseSize: CGFloat
+    let lineSpacing: CGFloat
+    let commandToken: Bool
+    let mentionTokens: Set<String>
+  }
+
   private struct StateKey: Equatable {
     let text: String
     let mode: MarkdownEditorMode
@@ -21,6 +32,7 @@ final class MarkdownLiveStyler {
     let activeMask: [NSRange]
   }
 
+  private var lastAsked: Asked?
   private var lastKey: StateKey?
   private var lastGlyphRanges: [NSRange] = []
   private var parsedText = ""
@@ -44,6 +56,14 @@ final class MarkdownLiveStyler {
     let text = storage.string
     let selection = textView.selectedRange()
     let theme = ThemeStore.shared.theme
+    let asked = Asked(
+      text: text, selection: selection, mode: mode, theme: theme, baseSize: baseSize, lineSpacing: lineSpacing,
+      commandToken: commandToken, mentionTokens: mentionTokens)
+
+    guard asked != lastAsked else { return }
+
+    lastAsked = asked
+
     let isCommand = commandToken && mode == .markdown && SlashMatching.isQuery(text)
 
     if mode == .markdown, !isCommand, text != parsedText {
@@ -75,7 +95,6 @@ final class MarkdownLiveStyler {
     let baseParagraph = paragraphStyle(lineSpacing: lineSpacing)
 
     storage.beginEditing()
-    clearCustomAttributes(in: storage, full: full)
     storage.setAttributes(
       [.font: baseFont, .foregroundColor: NSColor(Palette.text), .paragraphStyle: baseParagraph], range: full)
 
@@ -100,15 +119,6 @@ final class MarkdownLiveStyler {
     } else {
       lastGlyphRanges = glyphMask
     }
-  }
-
-  private func clearCustomAttributes(in storage: NSTextStorage, full: NSRange) {
-    let keys: [NSAttributedString.Key] = [
-      .backgroundColor, .strikethroughStyle, .underlineStyle, .markdownQuote, .markdownCodeBlock,
-      .markdownCodeChipBorder, .markdownMention, .markdownHidden, .markdownSymbol, .markdownTaskCheckbox,
-    ]
-
-    for key in keys { storage.removeAttribute(key, range: full) }
   }
 
   private func computeGlyphMask(

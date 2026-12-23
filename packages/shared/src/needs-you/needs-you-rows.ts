@@ -68,6 +68,7 @@ const NeedRowSchema = z.object({
   page: z.optional(z.string()),
   instance: z.optional(LinkMemberSchema),
   linkedKey: z.optional(z.string()),
+  completion: z.optional(z.string()),
   overdue: z.optional(z.literal(true)),
   mark: z.optional(z.enum(NEED_MARKS)),
   calendar: z.optional(CalendarMarkSchema),

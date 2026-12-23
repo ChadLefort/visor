@@ -2,15 +2,15 @@ import SwiftUI
 import VisorKit
 
 struct RunProgress: View {
-  let snapshot: ConversationSnapshot
+  @Environment(ConversationModel.self) private var model
   let addRun: () -> Void
   @Environment(\.openAgent) private var openAgent
   @State private var combining: [Run] = []
 
   var body: some View {
-    let todos = snapshot.todos ?? []
-    let agents = snapshot.helpers
-    let runs = snapshot.split?.runs ?? []
+    let todos = model.todos
+    let agents = model.helpers
+    let runs = model.split?.runs ?? []
 
     if !agents.isEmpty {
       DetailsSection("Subagents", symbol: "person.2") {
@@ -43,17 +43,17 @@ struct RunProgress: View {
         Text(Run.count(runs)).foregroundStyle(Palette.dim)
       } content: {
         RunList(runs: runs)
-        RunListActions(split: snapshot.split, combine: { combining = $0 }, addRun: addRun)
+        RunListActions(split: model.split, combine: { combining = $0 }, addRun: addRun)
       }
       .combinesRuns($combining)
     }
 
-    if let run = snapshot.council?.runs.last {
+    if let run = model.council?.runs.last {
       DetailsSection(run.heading) {
         CouncilMenu(run: run)
       } content: {
         VStack(alignment: .leading, spacing: Space.sm) {
-          CouncilRoles(run: run, agents: snapshot.agents ?? []) { openAgent($0) }
+          CouncilRoles(run: run, agents: model.agents) { openAgent($0) }
         }
       }
     }

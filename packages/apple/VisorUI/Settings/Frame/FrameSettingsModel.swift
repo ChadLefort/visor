@@ -57,8 +57,6 @@ final class FrameSettingsModel {
     return pending.reduce(savedView) { current, change in current.applying(change.update) }
   }
 
-  var isSaving: Bool { !pending.isEmpty || draining }
-
   func openScreens(_ screen: String? = nil) {
     let layout = view?.layout
     let fallback = layout?.tabs.first?.id ?? FrameEditor.idleScreen

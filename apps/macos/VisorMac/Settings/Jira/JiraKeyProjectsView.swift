@@ -67,7 +67,10 @@ struct JiraKeyProjectsView: View {
             }
           }
         } label: {
-          PopUpLabel { Label("Project", systemImage: "plus") }
+          Label("Project", systemImage: "plus")
+            .font(.system(size: 13, weight: .medium))
+            .foregroundStyle(Palette.muted)
+            .boardChip()
         }
         .boardPopUp()
         .disabled(disabled || available.isEmpty)
@@ -194,7 +197,7 @@ private struct LinkedProjectChip: View {
     }
     .padding(.leading, 10)
     .padding(.trailing, 4)
-    .frame(height: 30)
+    .frame(height: ControlHeight.small)
     .background(Palette.panelDark, in: .capsule)
     .overlay(Capsule().strokeBorder(Palette.border, lineWidth: 1))
     .opacity(disabled ? 0.6 : 1)

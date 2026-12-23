@@ -51,7 +51,7 @@ private struct ChangingServer: ViewModifier {
         #else
           NavigationStack {
             SignInView()
-              .barItems {
+              .toolbar {
                 ToolbarItem(placement: .barClose) {
                   Button("Cancel", systemImage: "xmark") { app.stopChangingServer() }
                 }

@@ -92,7 +92,7 @@ final class KeyMonitor {
       return .take
     }
 
-    if let window = event.window, Self.isPopover(window) {
+    if let window = event.window, window.isPopover {
       VimFocus.shared.keyboardActed(in: window, lift: true)
       return .pass
     }
@@ -133,7 +133,7 @@ final class KeyMonitor {
   private func leavesFocus(_ event: NSEvent) -> Bool {
     guard Keyboard.shared.focusing, event.keyCode == 53, pressed.isEmpty,
       event.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty, let window = event.window,
-      !Self.isPopover(window), window.attachedSheet == nil, commands?.app.paletteOpen != true,
+      !window.isPopover, window.attachedSheet == nil, commands?.app.paletteOpen != true,
       !CodeFinderState.shared.isOpen, !Keyboard.shared.guideOpen
     else { return false }
 
@@ -524,10 +524,6 @@ final class KeyMonitor {
 
     return view is NSText || view is any NSTextInputClient || (view as? NSTextField)?.isEditable == true
   }
-
-  private static func isPopover(_ window: NSWindow) -> Bool {
-    window is ExtensionPopup || NSStringFromClass(type(of: window)).contains("Popover")
-  }
 }
 
 extension KeyMonitor {
@@ -578,7 +574,7 @@ extension KeyMonitor {
       commands.app.localBackend.failure == nil,
       let window = event.window ?? (NSApp.isActive ? nil : PaneWindows.main), window.isVisible,
       TextVim.ownsWindow(window),
-      !Self.isPopover(window), window.attachedSheet == nil,
+      !window.isPopover, window.attachedSheet == nil,
       window.childWindows?.contains(where: \.isVisible) != true,
       let chord = KeyChord(event), chord.held, pressed.isEmpty,
       commands.keyboard.preferences.keys.sequences("app.sidebar").contains([chord])
@@ -596,31 +592,6 @@ extension KeyMonitor {
     commands.keyboard.toggleSidebar()
 
     return .take
-  }
-}
-
-extension KeyChord {
-  private static let named: [Int: String] = [
-    Int(NSUpArrowFunctionKey): "ArrowUp", Int(NSDownArrowFunctionKey): "ArrowDown",
-    Int(NSLeftArrowFunctionKey): "ArrowLeft", Int(NSRightArrowFunctionKey): "ArrowRight", 0x0D: "Enter",
-    0x1B: "Escape", 0x09: "Tab", 0x7F: "Backspace", Int(NSDeleteFunctionKey): "Delete",
-    Int(NSHomeFunctionKey): "Home", Int(NSEndFunctionKey): "End", Int(NSPageUpFunctionKey): "PageUp",
-    Int(NSPageDownFunctionKey): "PageDown",
-  ].merging((1...12).map { (Int(NSF1FunctionKey) + $0 - 1, "F\($0)") }) { name, _ in name }
-
-  // oxlint-disable-next-line visor/comments -- matches the DOM KeyboardEvent.key format
-  /// A press as the shared keys write it: a held letter lowercase with Shift spelled out, a plain one carrying
-  /// Shift in its case, as `event.key` does on the web.
-  init?(_ event: NSEvent) {
-    guard let typed = event.charactersIgnoringModifiers, let scalar = typed.unicodeScalars.first else { return nil }
-
-    let flags = event.modifierFlags
-    let held = flags.contains(.command) || flags.contains(.control) || flags.contains(.option)
-    let key = Self.named[Int(scalar.value)] ?? (held ? typed.lowercased() : typed)
-
-    self.init(
-      mod: flags.contains(.command), ctrl: flags.contains(.control), alt: flags.contains(.option),
-      shift: flags.contains(.shift) && (held || key.count > 1), key: key)
   }
 }
 

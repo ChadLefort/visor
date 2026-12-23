@@ -62,7 +62,7 @@ private struct RunReport: View {
   let run: Ticket.RunRow
   @State private var carrying: Run?
 
-  private var current: Run? { model.snapshot?.split?.runs.first { $0.key == run.key } }
+  private var current: Run? { model.split?.runs.first { $0.key == run.key } }
 
   var body: some View {
     let page = app.page(ofRun: run.key, on: run.instance)

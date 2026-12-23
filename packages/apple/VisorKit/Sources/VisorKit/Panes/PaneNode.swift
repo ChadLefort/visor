@@ -26,6 +26,15 @@ public enum PaneSide: String, Codable, Sendable, CaseIterable {
   public var axis: PaneAxis { self == .left || self == .right ? .row : .column }
 
   var leading: Bool { self == .left || self == .up }
+
+  public var opposite: PaneSide {
+    switch self {
+    case .left: .right
+    case .right: .left
+    case .up: .down
+    case .down: .up
+    }
+  }
 }
 
 public indirect enum PaneNode: Codable, Equatable, Sendable {

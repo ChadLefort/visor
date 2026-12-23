@@ -260,7 +260,7 @@ export const hasUncommittedChanges = async (checkout: string): Promise<boolean |
 
   try {
     const env = await readFilterOverrides(git);
-    const status = await git.read(['status', '--porcelain'], { env });
+    const status = await git.read(['status', '--porcelain', '--untracked-files=normal'], { env });
 
     return status.trim().length > 0;
   } catch {

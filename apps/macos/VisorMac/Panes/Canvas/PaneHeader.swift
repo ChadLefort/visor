@@ -15,6 +15,7 @@ struct PaneHeader: View {
   @Environment(PaneStore.self) private var store
   @State private var fit = HeaderFit()
   @FocusState private var keyed: Bool
+  @GestureState private var dragging = false
 
   var body: some View {
     #if DEBUG
@@ -72,18 +73,17 @@ struct PaneHeader: View {
     .onTapGesture(count: 2) { store.toggleMaximized(model.id) }
     .gesture(
       DragGesture(minimumDistance: 6)
+        .updating($dragging) { _, state, _ in state = true }
         .onChanged { _ in PaneDrag.shared.carry(PaneDragItem(pane: model.id, title: face.title, icon: face.icon)) }
-        .onEnded { _ in
-          if PaneDrag.shared.item?.pane == model.id, let tab = store.dropTab, tab != store.shownID {
-            store.move(model.id, toWorkspace: tab)
-            store.dropTab = nil
-          }
-
-          PaneDrag.shared.release()
-        }
+        .onEnded { _ in PaneDrag.shared.release() }
     )
+    .onChange(of: dragging) {
+      let drag = PaneDrag.shared
+
+      if !dragging, drag.item?.pane == model.id || drag.isCancelled { drag.abort() }
+    }
     .overlay(alignment: .trailing) {
-      buttons(store, shown: shown).opacity(shown ? 1 : 0).focused($keyed).padding(.trailing, 8)
+      PaneHeaderButtons(pane: model.id, shown: shown).opacity(shown ? 1 : 0).focused($keyed).padding(.trailing, 8)
     }
     .contextMenu { PaneMenu(pane: model.id) }
     .overlay(alignment: .bottom) { Palette.text.opacity(0.06).frame(height: 1) }
@@ -136,25 +136,31 @@ struct PaneHeader: View {
         .accessibilityHidden(true)
     }
   }
+}
 
-  private func buttons(_ store: PaneStore, shown: Bool) -> some View {
-    let maximized = store.shown.maximized == model.id
-    let canRight = shown && store.canSplit(.right, from: model.id)
-    let canDown = shown && store.canSplit(.down, from: model.id)
+private struct PaneHeaderButtons: View {
+  let pane: PaneID
+  let shown: Bool
+  @Environment(PaneStore.self) private var store
 
-    return HStack(spacing: 2) {
+  var body: some View {
+    let maximized = store.outline.shown.maximized == pane
+    let canRight = shown && store.canSplit(.right, from: pane)
+    let canDown = shown && store.canSplit(.down, from: pane)
+
+    HStack(spacing: 2) {
       PaneHeaderButton(symbol: "arrow.left.arrow.right", label: "Change content", key: "panes.change-content") {
-        store.changeContent(model.id)
+        store.changeContent(pane)
       }
-      .disabled(!store.canChangeContent(model.id))
+      .disabled(!store.canChangeContent(pane))
 
       PaneHeaderButton(symbol: "rectangle.split.2x1", label: "Split right", key: "panes.split-right") {
-        store.split(.right, from: model.id)
+        store.split(.right, from: pane)
       }
       .disabled(!canRight)
 
       PaneHeaderButton(symbol: "rectangle.split.1x2", label: "Split down", key: "panes.split-down") {
-        store.split(.down, from: model.id)
+        store.split(.down, from: pane)
       }
       .disabled(!canDown)
 
@@ -162,17 +168,17 @@ struct PaneHeader: View {
         symbol: maximized ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right",
         label: maximized ? "Restore" : "Maximize", key: "panes.maximize"
       ) {
-        store.toggleMaximized(model.id)
+        store.toggleMaximized(pane)
       }
-      .disabled(store.shown.panes.count == 1)
+      .disabled(store.outline.shown.panes.count == 1)
 
       PaneHeaderButton(symbol: "macwindow.on.rectangle", label: "Move to its own window", key: "panes.float") {
-        PaneWindows.shared.float(model.id)
+        PaneWindows.shared.float(pane)
       }
       .disabled(!PaneWindows.shared.room)
 
-      PaneHeaderButton(symbol: "xmark", label: "Close", key: "panes.close") { store.close(model.id) }
-        .asksBeforeEndingProgram(at: model.id)
+      PaneHeaderButton(symbol: "xmark", label: "Close", key: "panes.close") { store.close(pane) }
+        .asksBeforeEndingProgram(at: pane)
     }
   }
 }

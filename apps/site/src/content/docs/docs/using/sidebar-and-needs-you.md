@@ -64,7 +64,7 @@ Opening Work with nothing selected opens the newest ticket. With no tickets at a
 
 The iPhone app has the same two tabs:
 
-- **Chats** shows Needs you, Pinned, Chats and Snoozed, then a section for each linked Visor, then Archived. Snoozed here holds only chats with no project, and Work's Snoozed holds the rest. Another Visor's section shows only when it has chats or can't be reached. After three checks in a row without an answer, as when a laptop sleeps or the phone is away from its network, a section with no chats hides until that Visor answers again. It carries that Visor's badge, and its **+** opens a new chat with `@name` already typed, so sending it starts the chat on that Visor.
+- **Chats** shows Needs you, Pinned, Chats and Snoozed, then a section for each linked Visor, then Archived. Snoozed here holds only chats with no project, and Work's Snoozed holds the rest. Another Visor's section shows only when it has chats or can't be reached. After 30 seconds without an answer, as when a laptop sleeps or the phone is away from its network, a section with no chats hides until that Visor answers again. It carries that Visor's badge, and its **+** opens a new chat with `@name` already typed, so sending it starts the chat on that Visor.
 - **Work** shows Needs you, Pinned, Unsorted, each project, Assigned and Snoozed. As in Chats, a row waiting on you shows only under Needs you, and finished rows stay in their sections. Empty projects show until you search or filter. Both tabs have search and the filter menu described in [Search conversations](#search-conversations), where **Status** narrows the rows to Needs you, Working or Done.
 
 Tap any section's header to fold it; the phone remembers. [Projects on the iPhone](/docs/using/projects-and-worktrees/#project-appearance) covers the project headers.
@@ -90,6 +90,8 @@ Each ticket gets one row, preserving any existing agent row and folding PR alert
 ### Rows from linked instances
 
 Each [linked instance](/docs/settings/instances/) shares its reminders, handoffs, PRs, reviews, model fallbacks, and server alerts, badged with its instance name. Duplicate Jira issues or PRs appear once using the local instance's entry, and instances never re-share rows received from a third instance. Unreachable instances' rows disappear until they reconnect.
+
+An instance tells the others the moment what it shares changes, so opening or clearing something on one takes it out of the others' lists right away. One running an older Visor doesn't say so, and its rows are read again every 30 seconds.
 
 Dismissals, **Undo**, and **Restore** sync across linked instances, sharing hides for duplicate Jira and PR items when both use the same default Jira board. Check off remote todos on their owning instance.
 
@@ -195,7 +197,7 @@ Click **Search conversations** below Needs you to filter local tickets and chats
 Chats and Work each keep their own search and filters. Chats searches chats outside any project, and Work searches its projects and Unsorted. Other views that show this bar search everything with Work's filters. The filter button next to it groups its choices:
 
 - In Chats: **Status** (Needs you, Working), **Started by** (You, Crons, Discord, Voice, Heartbeat, Memory reviews, From Visor) and **Linked** (a ticket or pull request).
-- In Work: **Project** (every project on the board, plus Unsorted), **Type** (Tickets, Chats), **Source** (Jira, Local tasks), **Stage** (each stage a ticket is in), **Pull request** (has a pull request or linked ticket) and **Status** (Needs you, Working, Done).
+- In Work: **Project** (every project on the board, plus Unsorted), **Type** (Tickets, Chats) and **Source** (Jira, Local tasks). Also **Stage** (each stage a ticket is in), **Pull request** (has a pull request or linked ticket) and **Status** (Needs you, Working, Done).
 
 Choices under one heading widen the list, and headings narrow each other, so picking Alpha, Unsorted and Working shows the running rows from either place. Each count covers the rows the search leaves, so picking a choice doesn't change the other counts. A choice that matches no rows, or every row, stays hidden unless you picked it, and a heading with nothing left goes away. Projects are the exception: every project on the board stays listed, even one holding every row, and a project with no matching rows shows greyed out unless you already picked it. With fewer than two choices left and none picked, the filter button goes away too. The iPhone tabs use the same menus, with each group under its name. While filters are picked, the filter button fills in; **Clear filters** at the bottom of the menu drops them all.
 On Jira, the same bar searches and filters board tickets. Clicking a ticket opens its Jira page; only the play button starts work. The filter button groups options into Statuses, Sources, and Linked using OR within a section and AND across sections, hiding filters that would match everything or nothing. See [addresses and saved filters](/docs/using/github-and-jira/#addresses-and-saved-filters).

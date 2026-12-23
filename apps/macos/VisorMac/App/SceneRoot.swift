@@ -37,6 +37,7 @@ extension View {
       .environment(\.desktopLayout, DesktopLayout.shared)
       .environment(Keyboard.shared)
       .environment(VimFocus.shared)
+      .environment(\.vimKeys, VimFocus.shared)
       .environment(MarkdownFocus.shared)
       .environment(PaneStore.shared)
       .environment(TalkPanel.shared)

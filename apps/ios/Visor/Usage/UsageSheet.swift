@@ -25,7 +25,7 @@ struct UsageSheet: View {
               UsageAccountRows(usage: usage)
             } header: {
               UsageProviderHeader(
-                provider: usage.providerId, label: account.label ?? usage.providerId?.capitalized ?? "Account",
+                provider: usage.providerId, label: account.label ?? usage.providerId.map(ProviderName.of) ?? "Account",
                 account: account.accountName)
             }
             .listRowBackground(Palette.panel)
@@ -49,7 +49,7 @@ struct UsageSheet: View {
       }
       .navigationTitle("Account limits")
       .inlineBarTitle()
-      .barItems {
+      .toolbar {
         ToolbarItem(placement: .barClose) { Button("Close", systemImage: "xmark") { dismiss() } }
 
         if let refresh = accounts.refresh {

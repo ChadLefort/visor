@@ -20,28 +20,26 @@ struct SideChatSheet: View {
         .help("Open the side chat as its own conversation")
       }
     } content: {
-      SideChatStart(question: question, parent: parent, margin: Space.xl, key: $key) { key in
-        SideChat(key: key, instance: parentModel.instance)
+      SideChatStart(question: question, parent: parent, key: $key) { key in
+        SideChat(key: key, instance: parentModel.instance, session: app.queries)
       }
     }
   }
 }
 
 private struct SideChat: View {
-  @State private var model: ConversationModel
+  @State private var chat: OpenChat
   @State private var draft: ConversationDraft
+  // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
+  @State private var commit: GitCommitRef?
   @FocusState private var composing: Bool
 
-  init(key: String, instance: LinkMember?) {
-    let model = ConversationModel(key: key, instance: instance)
-    let draft = ConversationDraft(key: key, instance: instance)
-
-    model.quote = draft.quote
-    _model = State(initialValue: model)
-    _draft = State(initialValue: draft)
+  init(key: String, instance: LinkMember?, session: QueryStore) {
+    _chat = State(initialValue: OpenChat(key: key, instance: instance, session: session))
+    _draft = State(initialValue: ConversationDraft(key: key, instance: instance))
   }
 
   var body: some View {
-    ConversationPane(model: model, draft: draft, composing: $composing)
+    ConversationPane(chat: chat, draft: draft, commit: $commit, composing: $composing)
   }
 }

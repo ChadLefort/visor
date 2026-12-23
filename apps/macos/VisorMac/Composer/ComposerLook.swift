@@ -2,49 +2,6 @@ import AppKit
 import SwiftUI
 import VisorKit
 
-enum ComposerText {
-  static let size: CGFloat = 16
-  static let font = Font.system(size: size)
-  static var platformFont: PlatformFont { .systemFont(ofSize: size) }
-  static let lines = 1...8
-}
-
-enum ComposerLook {
-  static let outer = EdgeInsets()
-  static let stack = Space.sm
-  static let radius: CGFloat = 26
-  static let card = EdgeInsets(top: 18, leading: Space.lg - 6, bottom: 14, trailing: Space.lg - 6)
-  static let prompt = Space.sm
-  static let questionRowFill = Color.clear
-  static let cardStack: CGFloat = 14
-  static let fieldTop = Space.xxs
-  static let control = CGSize(width: 34, height: 34)
-  static let barAction: CGFloat = 40
-  static let glyph: CGFloat = 16
-  static let menuName = Font.mono(14)
-  static let mentionName = Font.system(size: 14, weight: .medium)
-  static let mentionMark: CGFloat? = 22
-  static let menuDetail = Font.system(size: 14)
-  static let menuInset: CGFloat = 0
-  static let commandToken = true
-  static let menusInStack = false
-  static let newChatPlaceAbove = true
-  static let chipChevron = true
-
-  static func chipName(_ model: ModelOption) -> String { model.name }
-  static let send = CGSize(width: 30, height: 30)
-  static let slimCard = EdgeInsets(top: Space.xs, leading: card.leading, bottom: Space.xs, trailing: Space.xs)
-  static let slimField: EdgeInsets = {
-    let spare = (control.height - NSLayoutManager().defaultLineHeight(for: ComposerText.platformFont)) / 2
-
-    return EdgeInsets(top: spare, leading: 0, bottom: spare, trailing: 0)
-  }()
-  static let restsSlim = true
-  static var opening: Animation { DeskMotion.panel() }
-  static let clipsInTray = true
-  static var clipChange: Animation { DeskMotion.enter }
-}
-
 extension View {
   // oxlint-disable-next-line visor/comments -- macOS's default button and field styles draw a bezel and box
   /// A Mac's default styles would box and bezel the composer's own fields and choices.
@@ -63,7 +20,7 @@ extension View {
   }
 
   func composerBarAction() -> some View {
-    buttonStyle(BoardButtonStyle(prominent: true, height: ComposerLook.barAction))
+    buttonStyle(BoardButtonStyle(prominent: true))
   }
 
   func composerCard() -> some View {
@@ -157,8 +114,6 @@ extension View {
   func composerPlace(_ place: String) -> some View { environment(\.composerPlace, place) }
 
   func holdsComposer(_ shown: Bool) -> some View { modifier(HoldsComposer(shown: shown)) }
-
-  func composerField(stored: Bool) -> some View { modifier(ComposerFieldRoom(stored: stored)) }
 
   func composerHandle(shown: Bool) -> some View { overlay(alignment: .top) { if shown { ComposerGrabber() } } }
 
@@ -271,15 +226,6 @@ private struct HoldsComposer: ViewModifier {
       if shown { hold.take() } else { hold.release(!PopoverClick.closedPopover) }
     }
     .onDisappear { if shown { hold.release(false) } }
-  }
-}
-
-private struct ComposerFieldRoom: ViewModifier {
-  let stored: Bool
-  @Environment(\.composerPlace) private var place
-
-  func body(content: Content) -> some View {
-    StoredRoom(place: place) { height in content.frame(minHeight: stored ? height : 0, alignment: .topLeading) }
   }
 }
 

@@ -44,6 +44,7 @@ struct MarkdownEditor<Preview: View>: View {
   let focused: FocusState<Bool>.Binding?
   let preview: (String) -> Preview
   @State private var previewing: Bool
+  // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var selectionRange = NSRange(location: 0, length: 0)
   @State private var pendingFormat: MarkdownFormatAction?
   @State private var editorFocused = false

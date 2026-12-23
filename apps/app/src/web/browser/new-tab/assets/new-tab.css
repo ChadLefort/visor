@@ -414,13 +414,18 @@
 
 @container new-tab (width >= 800px) {
   .new-tab-layout {
-    flex-direction: row-reverse;
+    flex-direction: row;
     align-items: flex-start;
-    gap: var(--space-6);
     padding: 40px var(--space-6) 56px;
+  }
+
+  .new-tab-customize + .new-tab-content {
+    flex: 0 1 860px;
+    margin-inline: max(0px, min(50% - 430px, 100% - 860px - var(--space-6) - 340px)) 0;
   }
 
   .new-tab-customize {
     flex: 0 0 clamp(300px, 36cqi, 340px);
+    order: 1;
   }
 }

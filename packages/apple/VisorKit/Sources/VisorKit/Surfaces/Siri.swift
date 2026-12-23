@@ -29,7 +29,7 @@ public enum SearchItems {
 
     return SearchItem(
       kind: .conversation, id: ticket.key, title: ticket.summary,
-      subtitle: [key ?? "Chat", ticket.statusLine].joined(separator: " · "),
+      subtitle: [key ?? (ticket.isChat ? "Chat" : ticket.kind.label), ticket.statusLine].joined(separator: " · "),
       text: [ticket.description, ticket.branch, ticket.repository].compactMap { $0 }.joined(separator: "\n"),
       synonyms: key.map { [$0, $0.replacingOccurrences(of: "-", with: " ")] } ?? [],
       link: .chat(ticket.key), due: nil)
@@ -194,7 +194,7 @@ extension NeedRow {
 
 extension Ticket {
   public var spokenStatus: String {
-    let name = shownKey ?? "The chat"
+    let name = shownKey ?? (isChat ? "The chat" : "The run")
     let step = stageIndex.map { " (stage \($0 + 1) of \(stages.count))" } ?? ""
 
     switch status {

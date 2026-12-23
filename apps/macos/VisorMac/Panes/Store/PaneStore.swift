@@ -29,7 +29,6 @@ final class PaneStore {
   var dropTab: String?
   var renamingTab: String?
   var vimJumped: PaneID?
-  @ObservationIgnored var animates = true
   @ObservationIgnored var isResizingDivider = false
   @ObservationIgnored var bounds = CGRect.zero { didSet { reshape() } }
   var area = CGRect.zero

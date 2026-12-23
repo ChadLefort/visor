@@ -19,17 +19,17 @@ public enum CronSchedule: Sendable, Hashable {
 
       self = .once(at: at)
     case "weekly":
-      guard let days = json["days"]?.array?.compactMap(\.number), let times else { return nil }
+      guard let days = json["days"]?.array?.compactMap(\.integer), let times else { return nil }
 
-      self = .weekly(days: days.map { Int($0) }, times: times)
+      self = .weekly(days: days, times: times)
     case "monthly":
-      guard let day = json["day"]?.number, let times else { return nil }
+      guard let day = json["day"]?.integer, let times else { return nil }
 
-      self = .monthly(day: Int(day), times: times)
+      self = .monthly(day: day, times: times)
     case "interval":
-      guard let every = json["every"]?.number, let unit = json["unit"]?.string.flatMap(Unit.init) else { return nil }
+      guard let every = json["every"]?.integer, let unit = json["unit"]?.string.flatMap(Unit.init) else { return nil }
 
-      self = .interval(every: Int(every), unit: unit)
+      self = .interval(every: every, unit: unit)
     default:
       return nil
     }

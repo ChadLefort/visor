@@ -33,9 +33,12 @@ struct LanguageSettingsSection: View {
               Button(name) { languages[name] = LanguageSetting() }
             }
           } label: {
-            PopUpLabel { Text("Add a language") }
+            Label("Add a language", systemImage: "plus")
           }
-          .boardPopUp()
+          .menuStyle(.button)
+          .buttonStyle(BoardButtonStyle())
+          .menuIndicator(.hidden)
+          .fixedSize()
 
           Spacer()
         }

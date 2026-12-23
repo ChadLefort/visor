@@ -89,6 +89,9 @@ export const LINK_SYNC_PATH = '/api/link/peer/sync';
 export const LINK_MEMBERSHIP_PATH = '/api/link/peer/membership';
 export const LINK_CLAIM_PATH = '/api/link/peer/claim';
 export const LINK_NOW_PATH = '/api/link/peer/now';
+// oxlint-disable-next-line visor/comments -- what older instances answer
+/** Says only that what the caller answers at `LINK_NOW_PATH` has changed; older instances don't know it. */
+export const LINK_CHANGED_PATH = '/api/link/peer/changed';
 export const LINK_BACKEND_PATH = '/api/link/peer/backend';
 export const LINK_CHAT_PATH = '/api/link/peer/chat';
 export const LINK_REPORT_PATH = '/api/link/peer/report';
@@ -142,6 +145,9 @@ export const LinkedItemSchema = z.object({
   kind: z.optional(z.literal('chat')),
   provider: z.optional(z.string()),
   unseenCompletion: z.optional(z.literal(true)),
+  // oxlint-disable-next-line visor/comments -- older instances' wire data
+  /** The unread answer's id, so it can be marked read from there. Older instances leave it out. */
+  completion: z.optional(z.string()),
   question: z.optional(z.string()),
   remoteWaiting: z.optional(RemoteWaitingSchema),
   snoozedUntil: z.optional(z.string().check(z.refine(isDateString))),

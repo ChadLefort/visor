@@ -17,6 +17,7 @@ const RemoveAlone: FC<RemoveTicketProps> = (props) => {
       {...props}
       pending={action.isPending}
       error={action.error}
+      reset={action.reset}
       remove={(removed) => action.mutate({ action: 'remove' }, { onSuccess: removed })}
     />
   );

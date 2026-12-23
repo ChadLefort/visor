@@ -8,7 +8,8 @@ import type { Ticket } from '@visor/shared/chats/ticket';
 import { repositoryName } from '@visor/shared/projects/project-groups';
 import { SiteSchema } from '@visor/shared/sites/sites';
 import { displayTime } from '@visor/shared/time/display-time';
-import { OWN_VM } from '@visor/shared/vms/runs-in';
+import { pathInVm } from '@visor/shared/vms/in-vm';
+import { OWN_VM, ticketRunsInLabel } from '@visor/shared/vms/runs-in';
 import * as z from 'zod/mini';
 
 import { conversationActions } from '../backend/actions';
@@ -26,11 +27,12 @@ type Change = (overlay: Overlay) => { end: string; run: () => void };
 
 const runtimeRows = (ticket: Ticket, change: Change): PanelRow[] => {
   const { workspaceRuntime, vm } = ticket;
-  const changes = canChangeRuntime(ticket);
+
+  if (!canChangeRuntime(ticket)) return [fact('Runs in', ticketRunsInLabel(ticket))];
 
   return [
-    fact('Runtime', runtimeLabel(workspaceRuntime), changes ? change('chat-runtime') : undefined),
-    ...(changes && workspaceRuntime === 'vm'
+    fact('Runs in', runtimeLabel(workspaceRuntime), change('chat-runtime')),
+    ...(workspaceRuntime === 'vm'
       ? [fact('VM', vm ? repositoryName(vm) : OWN_VM.label, change('chat-vm'))]
       : []),
   ];
@@ -68,9 +70,9 @@ export const useWorkspaceRows = (ticket: Ticket): PanelRow[] => {
         ]
       : []),
     fact('Started', displayTime(ticket.createdAt)),
-    ...(workspace ? [copied('Workspace', workspace)] : []),
+    ...(workspace ? [copied('Workspace', pathInVm(workspace))] : []),
     ...(branch ? [fact('Branch', branch)] : []),
-    ...(ticket.plainFolder ? [] : runtimeRows(ticket, change)),
+    ...(ticket.plainFolder && !ticket.vm ? [] : runtimeRows(ticket, change)),
     ...resourceContainers(ticket).map(({ title, target }) => copied(title, target)),
     ...resourceLinks(ticket, sites ?? []).map(({ title, target }): PanelRow => ({
       id: `link-${target}`,

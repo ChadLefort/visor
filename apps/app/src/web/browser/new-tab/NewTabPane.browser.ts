@@ -115,6 +115,7 @@ const boxOf = async (page: Page, name: string) => {
 };
 
 for (const { place, width } of [
+  { place: 'beside the page', width: 1700 },
   { place: 'beside the page', width: 1180 },
   { place: 'above the page', width: 420 },
 ]) {
@@ -123,6 +124,9 @@ for (const { place, width } of [
     openFixture,
   }) => {
     await open(page, openFixture, { width });
+
+    const before = await boxOf(page, 'Favorites');
+
     await page.getByRole('button', { name: 'Customize' }).click();
 
     const [panel, favorites] = await Promise.all([
@@ -132,6 +136,8 @@ for (const { place, width } of [
 
     if (width > 800) expect(panel.x).toBeGreaterThan(favorites.x + favorites.width);
     else expect(panel.y + panel.height).toBeLessThan(favorites.y);
+
+    if (width === 1700) expect(favorites).toEqual(before);
 
     expect(
       await page.locator('.new-tab-scroll').evaluate((page) => page.scrollWidth - page.clientWidth),

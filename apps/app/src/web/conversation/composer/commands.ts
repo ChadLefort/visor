@@ -1,4 +1,5 @@
 import type { AgentStatus } from '@visor/shared/chats/conversation';
+import { canForkToPi } from '@visor/shared/chats/pi-handoff';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import {
   conversationCommands,
@@ -100,7 +101,7 @@ export const composerCommands = (
       jira: actions.openJira,
       resume: actions.resume,
     },
-  ),
+  ).filter(({ name }) => name !== 'fork' || canForkToPi(ticket)),
   { ...KEYS_COMMAND, run: () => runCommand(SHOW_KEYS) },
   progress(),
   ...(actions.toggleVim ? [vimCommand(actions.toggleVim)] : []),

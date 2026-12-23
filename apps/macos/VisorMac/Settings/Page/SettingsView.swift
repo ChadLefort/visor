@@ -13,6 +13,7 @@ struct SettingsView: View {
   private static let sides = Space.xxxl
 
   @Environment(AppModel.self) private var app
+  @Environment(\.windowVisibility) private var window
   @Environment(SettingsModel.self) private var settings
   // oxlint-disable-next-line visor/comments -- SwiftUI builds a page's whole view graph again each time it's shown anew
   /// The pages shown last, newest last, which stay built behind the shown one so going back to one is instant.
@@ -30,7 +31,7 @@ struct SettingsView: View {
       .tint(Palette.accent)
       .pageTitle("Settings")
       .task(id: app.group.link?.linked == true) {
-        if app.group.link?.linked == true { await app.group.backends.watch() }
+        if app.group.link?.linked == true { await app.group.backends.watch(seen: window.seen) }
       }
       .task { await settings.pages(app).load() }
       .onChange(of: shown?.id, initial: true) { _, id in
@@ -62,6 +63,7 @@ struct SettingsView: View {
               .disabled(!top)
               .accessibilityHidden(!top)
               .environment(\.vimCovered, !top)
+              .modifier(PageSeen(shown: top))
           }
         }
       }

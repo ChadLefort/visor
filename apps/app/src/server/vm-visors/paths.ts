@@ -1,0 +1,18 @@
+import { join } from 'node:path';
+
+const visorsRoot = (profile: string) => join(profile, 'vm-visors');
+
+export const vmPackageName = (version: string, cpu: string) => `Visor-VM-${version}-${cpu}.tar.gz`;
+
+export const vmPackagePath = (profile: string) => join(visorsRoot(profile), 'visor.tar.gz');
+
+export const vmPackageRecordPath = (profile: string) => join(visorsRoot(profile), 'visor.json');
+
+export const vmChatsPath = (profile: string) => join(visorsRoot(profile), 'chats.json');
+
+export const vmWorktreesPath = (profile: string) => join(visorsRoot(profile), 'worktrees.json');
+
+export const vmPortsPath = (profile: string) => join(visorsRoot(profile), 'ports.json');
+
+export const vmPasswordPath = (profile: string, vm: string) =>
+  join(visorsRoot(profile), `${vm}.password`);

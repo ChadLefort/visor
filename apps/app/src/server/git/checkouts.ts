@@ -80,7 +80,10 @@ export const gitDependencies = (
     }
 
     return (
-      await sources.chats.createChat({ content: prompt, folder: path, mode: 'folder' }, owner)
+      await sources.chats.createChat(
+        { content: prompt, folder: path, mode: 'folder', vm: null },
+        owner,
+      )
     ).key;
   },
   complete: sources.complete,

@@ -82,8 +82,8 @@ struct AdvancedView: View {
       return
     }
 
-    first = range["min"]?.number.map { String(Int($0)) } ?? ""
-    last = range["max"]?.number.map { String(Int($0)) } ?? ""
+    first = range["min"]?.integer.map { String($0) } ?? ""
+    last = range["max"]?.integer.map { String($0) } ?? ""
   }
 
   private func saveRange() {

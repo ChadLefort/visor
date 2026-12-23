@@ -239,7 +239,9 @@ final class AppModel {
     live.follow(
       client.map { _ in queries }, surfaces: viewing == nil,
       arrived: { [weak self] in self?.dashboardArrived($0) },
-      noticed: { [weak self] in self?.noticed($0) }, signedOut: { [weak self] in await self?.sessionEnded() })
+      noticed: { [weak self] in self?.noticed($0) },
+      reached: { [weak self] in self?.group.heard(.group) },
+      signedOut: { [weak self] in await self?.sessionEnded() })
     homeSources.attach(queries)
     catalog.attach(client)
     terminals.attach(client)
@@ -271,6 +273,7 @@ final class AppModel {
 
   private func noticed(_ event: ServerSentEvent) {
     queries.noticed(event.event)
+    if let notice = LinkNotice(event.event) { group.heard(notice) }
     #if os(macOS)
       terminals.harnesses.take(event)
     #endif
@@ -599,6 +602,7 @@ extension AppModel {
     terminals.forget()
     pullComment = nil
     DraftStore.shared.forget()
+    RecentChats.shared.forget()
     reviewDrafts.forget()
     Task {
       await EditorWebView.forgetStorage()

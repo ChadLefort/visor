@@ -8,6 +8,7 @@ import {
   CodeRestoreSchema,
   CodeSaveSchema,
 } from '@visor/shared/code/code';
+import type { CodeDirectory } from '@visor/shared/code/code';
 import { EDITOR_API_PATHS } from '@visor/shared/code/paths';
 import { RequestError } from '@visor/shared/responses';
 import { Hono } from 'hono';
@@ -82,7 +83,7 @@ const BlameQuerySchema = z.object({
 });
 
 // Two megabytes of text, with room for what JSON escapes.
-const MAX_SAVE_BYTES = 6 * 1024 * 1024;
+export const MAX_SAVE_BYTES = 6 * 1024 * 1024;
 
 const MAX_PATHS_BYTES = 64 * 1024;
 
@@ -137,9 +138,13 @@ const editorTarget = async (
   return resolveEditorTarget(directory, path, line);
 };
 
-const reads = (code: Code) =>
+type Elsewhere = () => Promise<CodeDirectory[]>;
+
+const reads = (code: Code, elsewhere: Elsewhere) =>
   new Hono<ApiEnv>()
-    .get(EDITOR_API_PATHS.folders, async (c) => c.json(await code.folders()))
+    .get(EDITOR_API_PATHS.folders, async (c) =>
+      c.json((await Promise.all([code.folders(), elsewhere()])).flat()),
+    )
     .get(EDITOR_API_PATHS.image, fileQuery, (c) => {
       const { folder: directory, path } = c.req.valid('query');
 
@@ -286,8 +291,8 @@ const entryChanges = (code: Code) =>
       },
     );
 
-export const createCodeRoutes = (code: Code) =>
+export const createCodeRoutes = (code: Code, elsewhere: Elsewhere) =>
   new Hono<ApiEnv>()
     .route('/', contentChanges(code))
     .route('/', entryChanges(code))
-    .route('/', reads(code));
+    .route('/', reads(code, elsewhere));

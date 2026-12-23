@@ -40,6 +40,14 @@ public actor ConversationTranscript {
 
   public func reset() { feed.reset() }
 
+  public func revisit() {
+    earlier = []
+    slid = []
+    keepsSlid = false
+    replies = nil
+    rolesRead = false
+  }
+
   public func keepSlidMessages(_ keep: Bool) { keepsSlid = keep }
 
   public func receive(_ event: ServerSentEvent) -> Outcome? {

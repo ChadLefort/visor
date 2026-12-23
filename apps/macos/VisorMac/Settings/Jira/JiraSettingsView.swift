@@ -280,11 +280,11 @@ private struct JiraSaveBar: View {
         Spacer(minLength: Space.sm)
 
         Button("Discard", action: discard)
-          .buttonStyle(BoardButtonStyle(height: 32))
+          .buttonStyle(BoardButtonStyle())
           .disabled(saving || !dirty)
 
         Button(saving ? "Saving..." : "Save changes", action: save)
-          .buttonStyle(BoardButtonStyle(prominent: true, height: 32))
+          .buttonStyle(BoardButtonStyle(prominent: true))
           .disabled(saving || !dirty || !canSave)
       }
 

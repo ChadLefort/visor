@@ -1,7 +1,19 @@
 import SwiftUI
 import VisorKit
 
-struct HeartbeatStatusSection: View {
+struct HeartbeatSections: View {
+  let store: HeartbeatStore
+
+  var body: some View {
+    HeartbeatStatusSection(store: store)
+    HeartbeatWhenSection(store: store)
+    HeartbeatWatchSection(store: store)
+    HeartbeatInstructionsSection(store: store)
+    HeartbeatChecksSection(beats: store.saved?.beats ?? [])
+  }
+}
+
+private struct HeartbeatStatusSection: View {
   @Environment(AppModel.self) private var app
   let store: HeartbeatStore
 
@@ -56,7 +68,7 @@ struct HeartbeatStatusSection: View {
   }
 }
 
-struct HeartbeatWhenSection: View {
+private struct HeartbeatWhenSection: View {
   let store: HeartbeatStore
 
   var body: some View {
@@ -123,33 +135,13 @@ struct HeartbeatWhenSection: View {
         .pickerStyle(.inline)
         .labelsHidden()
       } label: {
-        HStack(spacing: Space.xs) {
-          Text(Self.length(chosen))
-          Image(systemName: "chevron.down").font(.system(size: 10, weight: .semibold)).foregroundStyle(Palette.dim)
-        }
+        PopUpLabel { Text(Self.length(chosen)) }
       }
-      .menuStyle(.button)
-      .menuIndicator(.hidden)
-      .buttonStyle(PopupButtonStyle())
-      .fixedSize()
-      .menuChoices()
+      .boardPopUp()
     }
   }
 
   private static func length(_ minutes: Int) -> String { minutes < 60 ? "\(minutes) min" : "\(minutes / 60) hr" }
-}
-
-private struct PopupButtonStyle: ButtonStyle {
-  func makeBody(configuration: Configuration) -> some View {
-    configuration.label
-      .font(.system(size: 13.5))
-      .foregroundStyle(Palette.text)
-      .padding(.horizontal, 12)
-      .frame(height: 32)
-      .background(Palette.text.opacity(configuration.isPressed ? 0.1 : 0.06), in: .rect(cornerRadius: 10))
-      .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(Palette.text.opacity(0.1)) }
-      .contentShape(.rect(cornerRadius: 10))
-  }
 }
 
 struct HeartbeatWindowRow: View {
@@ -187,7 +179,7 @@ struct HeartbeatWindowRow: View {
   }
 }
 
-struct HeartbeatWatchSection: View {
+private struct HeartbeatWatchSection: View {
   let store: HeartbeatStore
 
   var body: some View {
@@ -218,7 +210,7 @@ struct HeartbeatWatchSection: View {
   }
 }
 
-struct HeartbeatInstructionsSection: View {
+private struct HeartbeatInstructionsSection: View {
   let store: HeartbeatStore
 
   var body: some View {
@@ -237,7 +229,7 @@ struct HeartbeatInstructionsSection: View {
   }
 }
 
-struct HeartbeatChecksSection: View {
+private struct HeartbeatChecksSection: View {
   let beats: [Heartbeat.Beat]
 
   var body: some View {

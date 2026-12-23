@@ -3,45 +3,58 @@ import VisorKit
 
 @Observable
 final class Navigation {
-  var tab: Place = .home {
-    didSet {
-      if tab != oldValue {
-        Diagnostics.breadcrumb(.navigation, "place", data: ["from": oldValue.rawValue, "to": tab.rawValue])
-      }
+  var tab: Place {
+    get { shownTab }
+    set {
+      guard newValue != shownTab else { return }
+
+      leave()
+      Diagnostics.breadcrumb(.navigation, "place", data: ["from": shownTab.rawValue, "to": newValue.rawValue])
+      shownTab = newValue
     }
   }
-  var paths: [Place: [Route]] = [:]
+  var paths: [Place: [Route]] {
+    get { shownPaths }
+    set {
+      guard newValue != shownPaths else { return }
+
+      leave()
+      shownPaths = newValue
+    }
+  }
   private(set) var shows = 0
+  private var shownTab = Place.home
+  private var shownPaths: [Place: [Route]] = [:]
+  // oxlint-disable-next-line visor/comments -- Observation tells of a change before the value is stored, and SwiftUI drops the change if a view draws in between
+  /// Runs once, before the next change of page is announced, so it may draw the page being left.
+  @ObservationIgnored var leaving: (() -> Void)?
 
   func shown(among tabs: [Place]) -> Place { tabs.contains(tab) ? tab : .home }
 
+  func target(of routes: [Route], among tabs: [Place]) -> (place: Place, path: [Route]) {
+    guard let root = routes.first else { return (.home, []) }
+
+    if let place = Place(root: root), tabs.contains(place) { return (place, Array(routes.dropFirst())) }
+
+    return (shown(among: tabs), routes)
+  }
+
   func show(_ routes: [Route], among tabs: [Place]) {
+    let (place, path) = target(of: routes, among: tabs)
+
     shows += 1
+    tab = place
+    paths[place] = path
 
-    guard let root = routes.first else {
-      tab = .home
-      paths[.home] = []
-
-      return
+    if let last = path.last {
+      Diagnostics.breadcrumb(.navigation, "route", data: ["place": place.rawValue, "route": last.diagnosticKind])
     }
+  }
 
-    if let place = Place(root: root), tabs.contains(place) {
-      let rest = Array(routes.dropFirst())
+  private func leave() {
+    let leaving = leaving
 
-      tab = place
-      paths[place] = rest
-
-      if let last = rest.last {
-        Diagnostics.breadcrumb(.navigation, "route", data: ["place": place.rawValue, "route": last.diagnosticKind])
-      }
-    } else {
-      let place = shown(among: tabs)
-
-      paths[place] = routes
-
-      if let last = routes.last {
-        Diagnostics.breadcrumb(.navigation, "route", data: ["place": place.rawValue, "route": last.diagnosticKind])
-      }
-    }
+    self.leaving = nil
+    leaving?()
   }
 }

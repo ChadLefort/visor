@@ -31,11 +31,13 @@ struct SelectableLine: NSViewRepresentable {
 
     coordinator.show(spec, in: nsView)
 
-    guard let width = proposal.width, width.isFinite else { return coordinator.fit(.greatestFiniteMagnitude) }
+    guard let width = proposal.width, width.isFinite else {
+      return coordinator.fit(.greatestFiniteMagnitude, in: nsView)
+    }
 
     guard width > 0 else { return CGSize(width: 0, height: 18) }
 
-    let size = coordinator.fit(width)
+    let size = coordinator.fit(width, in: nsView)
 
     return CGSize(width: hugs ? min(size.width, width) : width, height: size.height)
   }
@@ -115,7 +117,9 @@ struct SelectableLine: NSViewRepresentable {
       fits = [:]
     }
 
-    func fit(_ width: CGFloat) -> CGSize {
+    // oxlint-disable-next-line visor/comments -- an NSTextContainer that changes size drops the lines it laid out
+    /// A view with no size yet keeps the measured width, so being given that width doesn't lay it out again.
+    func fit(_ width: CGFloat, in view: NSTextView) -> CGSize {
       let key = Int(exactly: (width * 10).rounded()) ?? -1
 
       if let known = fits[key] { return known }
@@ -138,7 +142,8 @@ struct SelectableLine: NSViewRepresentable {
       let used = layout.usedRect(for: container)
       let size = CGSize(width: used.width.rounded(.up), height: used.height.rounded(.up))
 
-      container.size = laid
+      if view.frame.width > 0 { container.size = laid }
+
       fits[key] = size
 
       if let shown {

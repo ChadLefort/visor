@@ -20,7 +20,7 @@ struct PictureViewer: View {
       .ignoresSafeArea(edges: .bottom)
       .navigationTitle(pictures.count > 1 ? "\(selection + 1) of \(pictures.count)" : "")
       .navigationBarTitleDisplayMode(.inline)
-      .barItems {
+      .toolbar {
         ToolbarItem(placement: .topBarLeading) {
           Button("Close", systemImage: "xmark") { dismiss() }
         }

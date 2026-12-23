@@ -79,7 +79,9 @@ export const createIntegrations = (
       return {
         gh: ghInstalled(),
         cli: offeredBy(answered),
-        vm: options.vms !== undefined || (offers(answered, 'vms') && which('devvm') !== undefined),
+        vm:
+          options.vms !== undefined ||
+          (offers(answered, 'vm-copies') && which('devvm') !== undefined),
         visor: { inUse, capabilities: answered },
       };
     },

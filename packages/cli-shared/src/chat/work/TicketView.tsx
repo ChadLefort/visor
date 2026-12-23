@@ -13,7 +13,7 @@ import { useState } from 'react';
 import { startTicket } from '../backend/actions';
 import { useDashboardPart } from '../backend/live';
 import { useBrowse } from '../backend/useBrowse';
-import { ticketPage } from '../links/pages';
+import { useOpenLink } from '../backend/useOpenLink';
 import { useJiraBoard } from '../links/useJiraBoard';
 import { useIssue } from '../links/useWorkState';
 import { Picker } from '../pickers/Picker';
@@ -76,6 +76,8 @@ const useTicket = ({ ticket, runtime, onRuntime }: TicketRowsOptions) => {
   const { isStarting, start } = useStartTicket(ticket);
 
   const browse = useBrowse();
+  const openLink = useOpenLink();
+  const { jira } = useApp().definition;
   const { data: issue, error } = useIssue(ticket);
 
   const { going, startable } = useStartable(ticket, issue);
@@ -105,9 +107,9 @@ const useTicket = ({ ticket, runtime, onRuntime }: TicketRowsOptions) => {
     {
       id: 'page',
       key: 'v',
-      label: 'Open in the app',
+      label: jira ? 'Open the ticket' : 'Open in the app',
       detail: 'comments, status, assignee',
-      run: () => browse(ticketPage(ticket)),
+      run: () => openLink({ kind: 'jira', key: ticket }),
     },
     ...(url ? [{ id: 'jira', key: 'b', label: 'Open in Jira', run: () => browse(url) }] : []),
   ];

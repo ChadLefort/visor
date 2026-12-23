@@ -5,7 +5,7 @@ import { isSnoozed } from '../notifications/notices';
 import type { LocalTask } from '../tasks/local-tasks';
 import { isArchived, removeTakesRuns } from './archive';
 import type { RemovableRuns } from './chats';
-import { removeNote, taskForRemoval } from './removal';
+import { removeNote, taskForRemoval, whatStaysOf } from './removal';
 import { canMarkDone, isChat } from './ticket';
 import type { Ticket } from './ticket';
 
@@ -110,7 +110,7 @@ export const bulkRemoval = (items: readonly Picked[], choices: readonly RunsChoi
     notes: [
       only
         ? removeNote(only.ticket)
-        : `Visor stops each one and they leave the list. Their artifacts are deleted. Their files, worktrees and branches stay on disk${jira ? ', and Jira is not changed' : ''}.`,
+        : `Visor stops each one and they leave the list. Their artifacts are deleted. ${whatStaysOf(items.map(({ ticket }) => ticket))}${jira ? ', and Jira is not changed' : ''}.`,
       ...(taking ? [words.runs] : []),
       ...(choices.some(({ runs }) => !runs)
         ? ['Runs still working stay as conversations of their own.']

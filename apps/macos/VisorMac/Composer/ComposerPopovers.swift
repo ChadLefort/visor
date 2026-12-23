@@ -6,6 +6,7 @@ struct ContextPopover: View {
   let agent: AgentStatus
   @State private var burden = Resource<ContextBurden>()
   @State private var focus = ""
+  // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var opened: String?
   @Environment(\.dismiss) private var dismiss
 

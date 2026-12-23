@@ -96,6 +96,10 @@ const ensureWorktree = async (workspace: string, input: ManagedRequest<'prepare'
   }
 
   if (created) {
+    if (!/^[\w.-]+$/.test(input.name)) {
+      throw new ManagedError('Worktree names use letters, numbers, dots, dashes and underscores.');
+    }
+
     await mkdir(input.root, { recursive: true });
 
     const args = (await refExists(input.sourceRepo, `refs/heads/${input.branch}`))
@@ -117,15 +121,11 @@ const ensureWorktree = async (workspace: string, input: ManagedRequest<'prepare'
 export const prepare = async (provider: ManagedProvider, input: ManagedRequest<'prepare'>) => {
   validateHost(input.host);
 
-  if (!/^[\w.-]+$/.test(input.name)) {
-    throw new ManagedError('Worktree names use letters, numbers, dots, dashes and underscores.');
-  }
-
   const setupFiles = [
     ...new Set(
       [
         ...input.setupFiles,
-        ...(input.mode === 'container'
+        ...(input.mode === 'container' || (input.mode === 'vm' && provider.vm)
           ? []
           : provider.services.flatMap((service) => service.setupFiles)),
       ].map(relative),
@@ -144,16 +144,14 @@ export const prepare = async (provider: ManagedProvider, input: ManagedRequest<'
       ? await installPackages(workspace, (command, args) => installOnHost(workspace, command, args))
       : undefined;
 
-  const baseCommit = await git(workspace, [
-    'merge-base',
-    'HEAD',
-    await defaultBranch(input.sourceRepo),
-  ]);
+  const baseCommit = input.clone
+    ? undefined
+    : await git(workspace, ['merge-base', 'HEAD', await defaultBranch(input.sourceRepo)]);
 
   return {
     workspace,
     branch: input.branch,
-    baseCommit,
+    ...(baseCommit ? { baseCommit } : {}),
     created,
     copied,
     ...(installed ? { installed } : {}),

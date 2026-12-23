@@ -87,6 +87,21 @@ private func ticket(_ key: String, _ change: [String: Any?] = [:]) throws -> Tic
   }
 }
 
+@Test func anOrchestratorsOpenRunsComeOldestFirst() throws {
+  let run = ["key": "loader"]
+  let docs = try ticket("docs", ["runOf": run, "createdAt": "2026-11-12T10:00:00.000Z"])
+  let tests = try ticket("tests", ["runOf": run, "createdAt": "2026-11-12T09:00:00.000Z"])
+  let done = try ticket("done", ["runOf": run, "archivedAt": "2026-11-12T11:00:00.000Z"])
+  let other = try ticket("other", ["runOf": ["key": "gone"]])
+  var dashboard = Dashboard(tickets: [try ticket("loader")], chats: [docs, done, other, tests])
+
+  #expect(dashboard.runs(of: "loader").map(\.key) == ["tests", "docs"])
+
+  dashboard.chats = [docs, other]
+
+  #expect(dashboard.runs(of: "loader").map(\.key) == ["docs"])
+}
+
 @Test func aSearchThatFindsARunListsItsOrchestratorOnce() throws {
   let loader = try ticket("loader")
   let tests = try ticket("tests", ["runOf": ["key": "loader"]])

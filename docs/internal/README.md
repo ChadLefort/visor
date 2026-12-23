@@ -12,6 +12,7 @@ Published user docs live in [`apps/site/src/content/docs/docs/`](../../apps/site
 | [Performance bench](bench.md)               | Bench commands, history and metrics                             |
 | [Managed protocol](managed-protocol.md)     | `visor managed` contract for preparing worktrees                |
 | [CLI internals](cli.md)                     | `visor` CLI capabilities, custom visors and machine interfaces  |
+| [VMs](vms.md)                               | How chats run in devvm VMs, and what a VM is trusted with       |
 | [Antigravity](antigravity.md)               | Antigravity agent turns, tool limits and Google's terms         |
 | [Visor's MCP server](mcp.md)                | MCP endpoint, protocol versions, access rules and tools         |
 | [Editor](editor.md)                         | `@visor/editor` layout, host integration and rules              |

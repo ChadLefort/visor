@@ -11,11 +11,14 @@ const LAUNCHED = 'Tue Nov 14 22:15:00 2023';
 const startedAtMs = Date.parse(LAUNCHED);
 const launchedWith = (args: string) => async () => `${LAUNCHED} ${args}`;
 
+const nothing = () => ({ messages: [], tools: [], hasEarlier: false });
+
 const makeAdapter = (candidates: () => TranscriptCandidate[]): TranscriptAdapter => ({
   harness: 'claude',
   rootDir: (home) => `${home}/.claude/projects`,
   discover: async () => candidates(),
-  parse: () => ({ messages: [], tools: [], hasEarlier: false }),
+  parse: nothing,
+  open: () => ({ add: () => {}, parse: nothing }),
 });
 
 describe('createSessionMatcher', () => {

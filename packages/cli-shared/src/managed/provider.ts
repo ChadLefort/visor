@@ -3,6 +3,8 @@ import type {
   ManagedService,
 } from '@visor/shared/cli/managed-services';
 
+import type { VmLayer } from '../vms/devvm';
+
 export type Launch = {
   service: string;
   command: string;
@@ -24,6 +26,25 @@ export type ContainerPlan = {
   launches: (endpoints: Endpoint[]) => Promise<Launch[]> | Launch[];
 };
 
+export type VmPorts = Record<string, number>;
+
+export type VmPlan = {
+  layers: string[];
+  layer?: VmLayer;
+  memory: number;
+  hosts: string[];
+  env?: Record<string, string>;
+  setupFiles?: string[];
+  check?: () => Promise<string[]>;
+  notes?: (ports: VmPorts) => string[];
+  ports: string[];
+  support: (ports: VmPorts) => string[];
+  restore?: { dump: string[]; env: Record<string, string>; load: string[]; source: string };
+  initialize: string[];
+  refresh?: string[];
+  launches: (endpoints: Endpoint[], ports: VmPorts) => Promise<Launch[]> | Launch[];
+};
+
 export type ManagedProvider = {
   name: string;
   generic?: boolean;
@@ -36,6 +57,7 @@ export type ManagedProvider = {
     services: Record<string, string>;
   };
   container?: ((workspace: string, host?: string) => ContainerPlan) | 'devcontainer';
+  vm?: (workspace: string) => VmPlan;
   services: ManagedService[];
   launches: (workspace: string, endpoints: Endpoint[]) => Promise<Launch[]> | Launch[];
   phone?: (
@@ -51,6 +73,8 @@ export type ManagedProvider = {
 export const WORKSPACE_LABEL = 'pi.workspace';
 
 export const PROXY_NAME = 'visor-managed-proxy';
+
+export const PROXY_IMAGE = 'traefik:v3.7.15';
 
 export const localOrigin = (port: number) => `http://127.0.0.1:${port}`;
 

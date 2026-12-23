@@ -66,6 +66,7 @@ type ChatActionOptions = {
    * Only the owner's own starter has it, so nothing an agent or a link controls sets a directory.
    */
   ownerDirectory?: (path: string) => Promise<string>;
+  vmFolder?: string;
   literal?: true;
 };
 
@@ -93,8 +94,10 @@ type Place = { sourceRepo?: string; workspace?: string; branch?: string; plainFo
 
 const refuseDirectory = () => new RequestError('invalid-request', PROJECT_ERROR);
 
-const existingWorktree = async (directory: string, path: string) => {
-  const worktree = (await listWorktrees(directory)).find((item) => item.path === path);
+const existingWorktree = async (directory: string, path: string, vmFolder?: string) => {
+  const worktree = (await listWorktrees(directory, { vmFolder })).find(
+    (item) => item.path === path,
+  );
 
   if (!worktree) {
     throw new RequestError('invalid-request', "Choose one of the project's worktrees.");
@@ -114,7 +117,7 @@ const placeOf = async (
   if (worktree !== undefined) {
     if (!repository) throw refuseDirectory();
 
-    return existingWorktree(directory, worktree);
+    return existingWorktree(directory, worktree, options.vmFolder);
   }
 
   if (repository || (mode === 'folder' && (await options.worktrees?.())?.includes(directory))) {

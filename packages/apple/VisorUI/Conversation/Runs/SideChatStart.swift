@@ -5,7 +5,6 @@ struct SideChatStart<Chat: View>: View {
   @Environment(ConversationModel.self) private var parentModel
   let question: String
   let parent: Ticket?
-  let margin: CGFloat
   @Binding var key: String?
   @ViewBuilder let chat: (String) -> Chat
   @State private var failed: String?
@@ -13,15 +12,13 @@ struct SideChatStart<Chat: View>: View {
   var body: some View {
     Group {
       if let key {
-        chat(key)
+        chat(key).followsGhost()
       } else if let failed {
         ContentUnavailableView(
           "Couldn't start the side chat", systemImage: "exclamationmark.triangle", description: Text(failed))
       } else {
         TranscriptGhost(label: "Loading the side chat")
-          .padding(.horizontal, margin)
-          .padding(.vertical, 12)
-          .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+          .transcriptRoom()
       }
     }
     .task {

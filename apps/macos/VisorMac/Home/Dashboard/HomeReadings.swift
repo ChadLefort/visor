@@ -216,7 +216,7 @@ struct ContainersCard: View {
       } else if app.homeSources.servers != nil {
         HomeEmpty(symbol: "shippingbox", title: "No containers yet")
       } else {
-        HomeRowsGhost(label: "Loading containers")
+        HomeRowsGhost(label: "Loading containers", mark: 7)
       }
     }
   }

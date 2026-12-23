@@ -11,17 +11,31 @@ import { ManagedError } from './provider';
 import type { ManagedProvider } from './provider';
 import { savedMode } from './workspaces/saved-mode';
 
-const planProblems = async (provider: ManagedProvider, sourceRepo: string) =>
-  typeof provider.container === 'function'
-    ? ((await provider.container(sourceRepo).check?.()) ?? [])
-    : [];
+type Plans = Partial<Record<'container' | 'vm', { check?: () => Promise<string[]> }>>;
 
-const assertPlanFits = async (provider: ManagedProvider, sourceRepo: string) => {
-  const problems = await planProblems(provider, sourceRepo);
+const plansOf = (provider: ManagedProvider, workspace: string): Plans => ({
+  ...(typeof provider.container === 'function' ? { container: provider.container(workspace) } : {}),
+  ...(provider.vm ? { vm: provider.vm(workspace) } : {}),
+});
+
+const planProblems = async (provider: ManagedProvider, sourceRepo: string) => {
+  const found = await Promise.all(
+    Object.values(plansOf(provider, sourceRepo)).map(async (plan) => (await plan.check?.()) ?? []),
+  );
+
+  return [...new Set(found.flat())];
+};
+
+const assertPlanFits = async (
+  provider: ManagedProvider,
+  sourceRepo: string,
+  mode: 'container' | 'vm',
+) => {
+  const problems = (await plansOf(provider, sourceRepo)[mode]?.check?.()) ?? [];
 
   if (problems.length) {
     throw new ManagedError(
-      `${provider.name}'s container plan no longer fits this repo:\n- ${problems.join('\n- ')}\nUpdate visor's ${provider.name} plan to match.`,
+      `${provider.name}'s ${mode === 'vm' ? 'VM' : 'container'} plan no longer fits this repo:\n- ${problems.join('\n- ')}\nUpdate visor's ${provider.name} plan to match.`,
     );
   }
 };
@@ -34,7 +48,7 @@ const prepareContainer = async (provider: ManagedProvider, input: ManagedRequest
   }
 
   // A repo change that breaks the plan stops here, by name, rather than as a container failure.
-  await assertPlanFits(provider, input.sourceRepo);
+  await assertPlanFits(provider, input.sourceRepo, 'container');
 
   // The worktree is mounted into the container, so the owner's files (env files, agent notes) belong
   // there too, beside what the container plan needs. Its own env comes in as real variables, which
@@ -54,7 +68,7 @@ const prepareContainer = async (provider: ManagedProvider, input: ManagedRequest
     setupFiles: [...new Set([...input.setupFiles, ...planFiles])],
   });
 
-  await assertPlanFits(provider, result.workspace);
+  await assertPlanFits(provider, result.workspace, 'container');
   await containerCommand(provider, result.workspace, 'prepare');
 
   return result;
@@ -66,10 +80,31 @@ const prepareInVm = async (provider: ManagedProvider, input: ManagedRequest<'pre
     import('./workspaces/worktree'),
   ]);
 
-  const result = await prepare(provider, input);
-  const installed = await prepareVm(result.workspace, input.vm);
+  await assertPlanFits(provider, input.sourceRepo, 'vm');
 
-  return { ...result, ...(installed ? { installed: `${installed} in the VM` } : {}) };
+  const result = await prepare(provider, {
+    ...input,
+    setupFiles: [
+      ...new Set([
+        ...input.setupFiles,
+        ...(provider.vm?.(join(input.root, input.name)).setupFiles ?? []),
+      ]),
+    ],
+  });
+
+  await assertPlanFits(provider, result.workspace, 'vm');
+
+  const { installed, shared } = await prepareVm(provider, result.workspace, {
+    vm: input.vm,
+    clone: input.clone,
+    onStep: (step) => process.stderr.write(`${JSON.stringify({ step })}\n`),
+  });
+
+  return {
+    ...result,
+    ...(installed ? { installed: `${installed} in the VM` } : {}),
+    ...(shared ? { vm: shared } : {}),
+  };
 };
 
 const prepareWorkspace = async (provider: ManagedProvider, input: unknown) => {
@@ -171,10 +206,13 @@ const stopWorkspace = async (
   if (command === 'status') return status(path);
 
   const result = await stop(path, services);
+  const { removeOwnVm, stopPlannedVm } = await import('./vms/vm-workspace');
 
-  if (command !== 'remove') return result;
+  if (command !== 'remove') {
+    if (!services) await stopPlannedVm(provider, path);
 
-  const { removeOwnVm } = await import('./vms/vm-workspace');
+    return result;
+  }
 
   await removeOwnVm(path);
 
@@ -198,13 +236,11 @@ const phoneWorkspace = async (provider: ManagedProvider, input: unknown) => {
 
 const execWorkspace = async (provider: ManagedProvider, input: unknown) => {
   const { workspace, argv, cwd } = COMMANDS.exec.parse(input);
-  const { vmFolderOf } = await import('./vms/vm-workspace');
-  const vm = await vmFolderOf(workspace);
 
-  if (vm) {
-    const { vmExec } = await import('../vms/devvm');
+  if ((await savedMode(workspace)) === 'vm') {
+    const { worktreeExec } = await import('./vms/vm-workspace');
 
-    return (await vmExec(vm, join(workspace, cwd || '.'), argv)).exitCode;
+    return (await worktreeExec(provider, workspace, join(workspace, cwd || '.'), argv)).exitCode;
   }
 
   const { containerExec } = await import('./containers/container');
@@ -235,6 +271,11 @@ const runManagedCommand = async (provider: ManagedProvider, command: Command, in
       return prepareWorkspace(provider, input);
     case 'start':
       return startWorkspace(provider, input);
+    case 'publish': {
+      const { publish } = await import('./workspaces/services');
+
+      return publish(provider, COMMANDS.publish.parse(input));
+    }
     case 'restart':
       return restartWorkspace(provider, input);
     case 'phone':

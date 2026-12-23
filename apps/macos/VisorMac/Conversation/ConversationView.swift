@@ -3,7 +3,19 @@ import VisorKit
 
 struct ConversationView: View {
   @Environment(AppModel.self) private var app
-  @State private var model: ConversationModel
+  let key: String
+  var instance: LinkMember?
+
+  var body: some View {
+    let chat = RecentChats.shared.chat(key, on: instance, in: app.queries)
+
+    ConversationPage(chat: chat, draft: ConversationDraft(key: key, instance: instance))
+  }
+}
+
+private struct ConversationPage: View {
+  @Environment(AppModel.self) private var app
+  @State private var chat: OpenChat
   @State private var draft: ConversationDraft
   @State private var git: GitModel
   @AppStorage(ConversationTab.storageKey) private var panelTab = ConversationTab.details.rawValue
@@ -23,6 +35,7 @@ struct ConversationView: View {
   // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var agent: StageAgent?
   @State private var showsChecklist = false
+  @State private var commit: GitCommitRef?
   @FocusState private var composing: Bool
   @Environment(\.paneWidth) private var paneWidth
   @Environment(\.paneModel) private var paneModel
@@ -32,16 +45,14 @@ struct ConversationView: View {
   @Environment(PaneStore.self) private var paneStore
   @Environment(\.desktopLayout) private var desktopLayout
 
-  init(key: String, instance: LinkMember? = nil) {
-    let model = ConversationModel(key: key, instance: instance)
-    let draft = ConversationDraft(key: key, instance: instance)
-
-    model.quote = draft.quote
-    _model = State(initialValue: model)
+  init(chat: OpenChat, draft: ConversationDraft) {
+    _chat = State(initialValue: chat)
     _draft = State(initialValue: draft)
-    _git = State(initialValue: GitModel(target: .conversation(key)))
-    _review = State(initialValue: ReviewDiff(key: key))
+    _git = State(initialValue: GitModel(target: .conversation(chat.model.key)))
+    _review = State(initialValue: ReviewDiff(key: chat.model.key))
   }
+
+  private var model: ConversationModel { chat.model }
 
   private var links: Cached<TicketLinks>? {
     model.client.map { app.queries(for: $0)[ChatsService.links(of: model.key)] }
@@ -69,7 +80,7 @@ struct ConversationView: View {
     #if DEBUG
       let _ = HitchMeter.body("ConversationView")
     #endif
-    ConversationPane(model: model, draft: draft, showsChecklist: showsChecklist, composing: $composing)
+    ConversationPane(chat: chat, draft: draft, showsChecklist: showsChecklist, commit: $commit, composing: $composing)
       .opacity(reviewing != nil || showsReview ? 0 : 1)
       .disabled(reviewing != nil || showsReview)
       .accessibilityHidden(reviewing != nil || showsReview)
@@ -108,6 +119,7 @@ struct ConversationView: View {
         case .git: open(.changes)
         }
       }
+      .shownOnTop(commit == nil)
       .gitPrompts(git, client: model.client, isActive: git.opening == nil)
       .gitDestinations(git, client: model.client)
       .onChange(of: git.asked) {
@@ -146,6 +158,7 @@ struct ConversationView: View {
         GitPageDrawer(isPresented: $drawerOpen) { AnyView(runDrawer.environment(model)) }
       )
       .environment(model)
+      .onDisappear { RecentChats.shared.keep(chat) }
   }
 
   @ViewBuilder private var drawer: some View {
@@ -165,7 +178,7 @@ struct ConversationView: View {
   }
 
   @ViewBuilder private var checklistOverlay: some View {
-    if showsChecklist, !showsDiff, let snapshot = model.snapshot {
+    if showsChecklist, !showsDiff, model.loaded {
       ZStack(alignment: .topLeading) {
         Color.clear
           .ignoresSafeArea(edges: [.bottom, .horizontal])
@@ -173,7 +186,7 @@ struct ConversationView: View {
           .onTapGesture { closeChecklist() }
           .accessibilityHidden(true)
 
-        ProgressPanel(snapshot: snapshot, close: closeChecklist) {
+        ProgressPanel(close: closeChecklist) {
           draft.text = Split.addingRun(to: draft.text)
           closeChecklist()
           composing = true
@@ -210,7 +223,7 @@ struct ConversationView: View {
 
   private var summary: String {
     let whole =
-      model.ticket?.summary ?? (model.instance == nil ? app.conversation(model.key)?.summary : nil) ?? "Conversation"
+      model.summary(in: app) ?? "Conversation"
 
     return String(whole.prefix { !$0.isNewline })
   }
@@ -276,7 +289,7 @@ struct ConversationView: View {
         ConversationTitlePill(
           title: summary, subtitle: pillSubtitle, project: pillProject, working: model.working,
           staged: model.ticket?.kind.hasStages == true,
-          todos: model.snapshot?.todos ?? [],
+          todos: model.todos,
           open: showsChecklist, shortcut: keys.labels("mac.checklist").first, toggle: toggleChecklist
         )
         .windowLightsClearance()
@@ -322,7 +335,7 @@ struct ConversationView: View {
           }
           .disabled(git.status.value?.head == nil)
         } label: {
-          PopUpLabel { Text(DiffScope.labels(for: review.scope).short) }
+          PopUpLabel(inBar: true) { Text(DiffScope.labels(for: review.scope).short) }
         }
         .boardPopUp()
         .hint("Compare with")

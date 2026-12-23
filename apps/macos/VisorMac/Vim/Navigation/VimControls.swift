@@ -23,10 +23,6 @@ final class VimControls {
     let pressed: () -> Void
   }
 
-  static let pressable: Set<NSAccessibility.Role> = [
-    .button, .popUpButton, .menuButton, .checkBox, .radioButton, .disclosureTriangle,
-  ]
-
   private var anchors: [WeakAnchor] = []
   private weak var window: NSWindow?
   private weak var before: NSResponder?
@@ -243,7 +239,7 @@ final class VimControls {
 
       guard element.isAccessibilityHidden?() != true else { continue }
 
-      if let role = element.accessibilityRole?(), Self.pressable.contains(role),
+      if let role = element.accessibilityRole?(), VimControlRing.pressable.contains(role),
         let frame = Self.isField(element) ? address : element.accessibilityFrame?(), !frame.isEmpty
       {
         if inside(frame), element.isAccessibilityEnabled?() != false {
@@ -307,23 +303,5 @@ final class VimControlAnchorView: NSView {
     } else {
       VimControls.shared.unregister(self)
     }
-  }
-}
-
-final class VimControlRing: NSView {
-  var capsule = false
-
-  override func hitTest(_ point: NSPoint) -> NSView? { nil }
-
-  override func draw(_ dirtyRect: NSRect) {
-    let width = CGFloat(VimFocusRing.shared.width)
-    let box = bounds.insetBy(dx: width / 2, dy: width / 2)
-    let round = min(box.width, box.height) / 2
-    let radius = capsule ? round : min(CGFloat(VimFocusRing.shared.defaultRadius), round)
-    let path = NSBezierPath(roundedRect: box, xRadius: radius, yRadius: radius)
-
-    path.lineWidth = width
-    NSColor(Palette.blue).setStroke()
-    path.stroke()
   }
 }

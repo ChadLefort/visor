@@ -25,6 +25,7 @@ import { whereHere } from './where';
 type Opening = {
   message: ReturnType<Outgoing['take']>;
   shown: string;
+  setupKey: string | undefined;
   request: Omit<Parameters<typeof startChat>[1], 'content'>;
   giveBack: () => void;
 };
@@ -38,7 +39,7 @@ const useStartPlace = (launch: ChatPlace) => {
   const picked = kept && (projects.find(({ path }) => path === kept.path) ?? kept);
   const where = { project: picked, place };
   const project = picked ?? home;
-  const { known, ...runsIn } = useRunsIn(where);
+  const runsIn = useRunsIn(where);
   const goTo = (next: Where) => changeSetup((current) => movedTo(current, next));
 
   return {
@@ -47,7 +48,7 @@ const useStartPlace = (launch: ChatPlace) => {
     goTo,
     runsIn,
     links: useDraftLinks(picked?.path),
-    trouble: usePlaceTrouble(setup, known),
+    trouble: usePlaceTrouble(setup, runsIn.gone),
     toWorktree: project && (() => goTo({ project, place: { kind: 'worktree' } })),
     toFolder: () =>
       goTo(
@@ -90,7 +91,7 @@ export const useNewChat = (launch: ChatPlace) => {
   const { toast } = useToast();
   const store = useChatStore();
   const startPlace = useStartPlace(launch);
-  const { where, links, trouble } = startPlace;
+  const { where, runsIn, links, trouble } = startPlace;
   const { agent, settings, chosen, choose } = useStartAgent(true);
   const start = useStart();
 
@@ -109,7 +110,7 @@ export const useNewChat = (launch: ChatPlace) => {
     agent,
     settings,
     choose,
-    starting: start.isPending ? start.variables.shown : undefined,
+    starting: start.isPending ? start.variables : undefined,
     start: (text: string) => {
       const { setup, attachments, changeSetup, open } = store.getState();
 
@@ -128,9 +129,10 @@ export const useNewChat = (launch: ChatPlace) => {
       start.mutate({
         message,
         shown: text || attachmentNames(attachments[NEW_CHAT_DRAFT] ?? []),
+        setupKey: runsIn.setupKey,
         request: {
           ...placeRequest(where.project, where.place),
-          vm: setup.vm,
+          vm: runsIn.request,
           ...links.request(),
           ...(chosen ? { agent: chosen } : {}),
         },

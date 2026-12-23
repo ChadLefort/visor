@@ -5714,6 +5714,10 @@
       "writes": "some"
     }
   ],
+  "eventPrompt": {
+    "ask": "Help me with this event from my {calendar} calendar:",
+    "notes": 2000
+  },
   "needActions": {
     "ids": {
       "approve": "approve",
@@ -5979,6 +5983,19 @@
       "needs-cli": "install or update the provider’s CLI to see it"
     }
   },
+  "providerNames": {
+    "anthropic": "Anthropic",
+    "claude-code": "Claude Code",
+    "openai-codex": "Codex",
+    "openai": "OpenAI",
+    "github-copilot": "GitHub Copilot",
+    "openrouter": "OpenRouter",
+    "fireworks": "Fireworks",
+    "vercel-ai-gateway": "Vercel AI Gateway",
+    "opencode-go": "OpenCode Go",
+    "xai": "xAI",
+    "antigravity": "Antigravity"
+  },
   "usageHistory": {
     "ranges": [
       "7d",
@@ -6008,6 +6025,10 @@
     "extensionPairings": [
       "browser-extension",
       "pairings"
+    ],
+    "linkedNow": [
+      "instances",
+      "now"
     ]
   },
   "dashboardNotices": [
@@ -6022,6 +6043,13 @@
       "event": "instances",
       "key": [
         "settings"
+      ]
+    },
+    {
+      "event": "linked-now",
+      "key": [
+        "instances",
+        "now"
       ]
     },
     {
@@ -6856,6 +6884,10 @@
     "turn": {
       "pauseSeconds": 1.3,
       "maxSeconds": 25
+    },
+    "reveal": {
+      "ms": 350,
+      "stagger": 0.4
     }
   },
   "speechWords": {
@@ -12281,7 +12313,7 @@
       "environment-check": "Environment check",
       "phone": "Phone",
       "skills": "Skills",
-      "vms": "VMs"
+      "vm-copies": "VMs"
     },
     "sources": {
       "bundled": "Bundled with Visor",

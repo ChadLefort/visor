@@ -32,7 +32,7 @@ Sandboxed chats lose host-acting tools. They cannot write memory, prepare worksp
 
 ### What it can't sign in with
 
-Its commands run in the VM, which holds none of your logins unless [you give devvm one](/docs/using/vms/#what-a-vm-doesnt-protect): no GitHub or GitLab CLI login, SSH keys or agent, signing keys, Git credentials, Keychain, package registry or cloud logins. Commands like `git push`, `gh pr create`, `npm publish`, and `ssh` fail as if you never signed in. Tokens stored inside the VM folder's own `.git/config` or `.env` are not hidden because they belong to that folder.
+Its commands run in the VM, which holds none of your logins unless [you give devvm one](/docs/using/vms/#what-a-vm-doesnt-protect). That means no GitHub or GitLab CLI login, SSH keys or agent, signing keys, Git credentials, Keychain, package registry or cloud logins. Commands like `git push`, `gh pr create`, `npm publish`, and `ssh` fail as if you never signed in. Tokens stored inside the VM folder's own `.git/config` or `.env` are not hidden because they belong to that folder.
 
 ### What the sandbox doesn't do
 
@@ -55,7 +55,10 @@ Staged work never merges, deploys, or pushes the default branch, and Research an
 
 - **Write stages and chats.** `psql` runs any query, `docker` runs any subcommand, and `curl` accepts any method, flag, output, or variable, except GitHub API requests that deploy or merge.
 - **Read-only stages.** Commands may redirect output to the temp directory, run read-only `psql -c` queries, run `docker ps`, and run `curl` without sending payloads or writing files. Quoted variables in such URLs, like `curl -s "http://localhost:$PORT/health"`, are allowed.
-- **Read-only shell allowlist.** Every command in the pipeline must be known read-only. That covers Git read commands and plumbing (`git merge-base`, `git ls-tree`, `git rev-list`, `git cat-file`, `git show-ref`, single-arg `git symbolic-ref`, `git config --get`, `git tag --list`, `git stash list`, `git stash show`, `git worktree list`), standard text and file utilities (`test`, `[`, `nl`, `readlink`, `realpath`, `printf` without `-v`, `du`, `date` without setting the clock, `column`, `tac`, `comm`, `shasum`), and `env` or `xargs` wrapping them.
+- **Read-only shell allowlist.** Every command in the pipeline must be known read-only:
+  - Git read commands and plumbing (`git merge-base`, `git ls-tree`, `git rev-list`, `git cat-file`, `git show-ref`, single-arg `git symbolic-ref`, `git config --get`, `git tag --list`, `git stash list`, `git stash show`, `git worktree list`).
+  - Standard text and file utilities (`test`, `[`, `nl`, `readlink`, `realpath`, `printf` without `-v`, `du`, `date` without setting the clock, `column`, `tac`, `comm`, `shasum`).
+  - `env` or `xargs` wrapping any of them.
 - **Variables and expansions in read-only stages.** `$(...)`, backticks, and plain-word variables like `base=main; git diff "$base"...HEAD` are allowed when inner commands are read-only. All-caps environment variables like `PATH`, `HOME`, or `GIT_DIR` are refused unless they only set colors, time zone, locale, database connection, or `cat` as pager. Arithmetic, subscripts, `test -v`, and dynamic arguments to tools whose flags can write, like `git log "$x"`, are refused.
 - **Refusals.** A refusal names the first non-read-only program, subcommand, and flag, such as `bun install`, never other arguments that might contain secrets. Code runners like `awk`, `node`, and `python3` stay blocked in read-only stages.
 - **Ticket-spawned chats.** A chat started by a ticket's agent keeps the ticket's guard rules, except it may transition the linked Jira ticket when you ask, like Publish does. Comments and other Jira writes stay blocked.
@@ -97,10 +100,10 @@ All chats have `run`, even without a project or with Orchestrator off.
 Subagent discovery and delegation:
 
 - **Agents to hand off to.** Each conversation that has `hand_off` sees the enabled global definitions plus the project's `.visor/agents` and `.pi/agents` in its instructions, so it needs no call to find them. Project definitions override global ones, worktrees fall back to their source project, and plain chats see global definitions only. Each listing shows the first 300 characters of a description. Changing **Agents directory** in Settings, Instructions and subagents applies from the next reply. See [subagents](/docs/using/subagents/).
-- **`hand_off`.** `action: subagent` starts a background subagent inside the conversation that reports back (pass `background: false` to wait for its answer, or `resume` with an existing subagent id to continue or steer it); `action: chat` starts a chat of its own that shows under Chats. Leading `@<AgentName>` or `@subagent` mentions instruct the agent to call `hand_off` with `action: subagent`. An optional `model` overrides the definition's `model` and `thinking` front matter, which otherwise override the caller's model. An optional `todo` names the checklist item the subagent takes on, and the checklist then shows that subagent on the item.
+- **`hand_off`.** `action: subagent` starts a background subagent inside the conversation that reports back. Pass `background: false` to wait for its answer, or `resume` with an existing subagent id to continue or steer it. `action: chat` starts a chat of its own that shows under Chats. Leading `@<AgentName>` or `@subagent` mentions instruct the agent to call `hand_off` with `action: subagent`. An optional `model` overrides the definition's `model` and `thinking` front matter, which otherwise override the caller's model. An optional `todo` names the checklist item the subagent takes on, and the checklist then shows that subagent on the item.
 - **Subagent limits.** Subagents report to the parent conversation, not to you. They never receive `stage`, `prepare_workspace`, `ask`, `tidy_up`, `choose_project`, `choose_workflow`, `council`, or `run`, and `hand_off` refuses them a chat. They share the parent's worktree and dev servers, and keep their own `checklist` separate from the conversation's. If a subagent exits without writing an answer due to three refusals, a stop, or an error, the parent receives the reason and last output, and Agents marks it blocked.
 
-Each conversation's instructions include a short, capped list of linked instances, each with whether it's reachable, whether it has or can clone the conversation's repository, and whether it's busy with runs or commands, plus available models with the current model listed first. Agents use that list to resolve names like "the studio Mac" or "Opus" without extra tool calls.
+Each conversation's instructions include a short, capped list of linked instances. For each one it says whether it's reachable, whether it has or can clone the conversation's repository, and whether it's busy with runs or commands. The instructions also list the available models, the current one first. Agents use that list to resolve names like "the studio Mac" or "Opus" without extra tool calls.
 
 ## Enable tools and skills
 
@@ -125,11 +128,11 @@ Agents search with `web_search` and read pages with `web_fetch`.
 
 - `web_search` uses Brave when `BRAVE_SEARCH_API_KEY` is set, otherwise Firecrawl with `FIRECRAWL_API_KEY`.
 - `web_fetch` uses Firecrawl's Markdown scrape when `FIRECRAWL_API_KEY` is set, falling back to direct fetch.
-- `web_fetch` reads only public pages. It refuses this computer, your local network and other private ranges, Tailscale's `100.64.0.0/10` included, whether named by address or by a name that resolves to one, and follows a redirect only to another public page. For a local dev server, agents use [Visor's browser](#visors-browser-and-devices) or a shell command such as `curl` instead.
+- `web_fetch` reads only public pages. It refuses this computer, your local network and other private ranges, Tailscale's `100.64.0.0/10` included. That goes for an address and for a name that resolves to one. It follows a redirect only to another public page. For a local dev server, agents use [Visor's browser](#visors-browser-and-devices) or a shell command such as `curl` instead.
 
 Both keys are read from your shell profile like `JIRA_API_TOKEN`, never stored by Visor, and cleared in demo mode.
 
-To switch providers, for example when one runs out of credits, pick **Web search** or **Reading web pages** in **Settings, Tools, skills and MCP** on the web and desktop, or in **Settings, Web search** in the iPhone app. **Automatic**, the default, follows the order above: search tries Brave, then Firecrawl, and page reads try Firecrawl, then read the page directly. A pinned provider is used alone: if its key is missing, the tool fails instead of falling back. Both show whether Visor found each key.
+To switch providers, for example when one runs out of credits, pick **Web search** or **Reading web pages**. They're in **Settings, Tools, skills and MCP** on the web and desktop, and in **Settings, Web search** in the iPhone app. **Automatic**, the default, follows the order above: search tries Brave, then Firecrawl, and page reads try Firecrawl, then read the page directly. A pinned provider is used alone: if its key is missing, the tool fails instead of falling back. Both show whether Visor found each key.
 
 ## Artifacts
 
@@ -150,7 +153,7 @@ Agents interact with dedicated browser pages and local mobile devices through th
 - **`click` and `type`.** Take an element's number or its name as a snapshot writes it, like `button "Save"` or `button "Edit" in row "Ada"`. They wait up to 10 seconds for an element that is missing or disabled, then answer once the page has settled. When several elements match, nothing happens and the agent gets the list to pick from. Without a `screen`, they use the page the chat opened or used last.
 - **`fill_credential`.** Fills keys ending in `_EMAIL`, `_PASSWORD`, or `_USERNAME` from `.env.agent.local` in the working directory, restricted to loopback or `.localhost` pages.
 - **`screenshot`.** Captures the visible viewport or device screen, waiting up to 5 seconds for loading pages, and shrinks it for the transcript. Passing `path` also saves a full-size PNG, which counts as a file edit restricted to the worktree outside read-only stages. A sandboxed chat saves only inside its VM's folder. The workflow guard treats any `screen` call with a `path` this way.
-- **Devices.** Simulators and emulators have no accessibility tree, so agents work from screenshots with `click`, `swipe`, `type` using US keyboard characters on simulators, `press` for Home, lock, app switcher, Enter, Backspace, rotate, or Android back, and `boot`. Sandboxed chats cannot access devices.
+- **Devices.** Simulators and emulators have no accessibility tree, so agents work from screenshots with `click`, `swipe`, `type`, `press` and `boot`. On simulators, `type` takes US keyboard characters. `press` does Home, lock, app switcher, Enter, Backspace, rotate and Android back. Sandboxed chats cannot access devices.
 
 Failed clicks or fills report the safe reason without leaking page text or secrets, such as a missing, disabled, read-only, or framed element, a non-text or password field, or page navigation. Chrome timeouts are 10 seconds for snapshots and screenshots and 2 seconds for other commands. The `connected_tab` tool's `screenshot` is separate and only for extension-connected tabs.
 
@@ -184,7 +187,7 @@ Agents load `generate_image` via `tool_search`, call it only when asked, accept 
 
 ## Code mode and deferred tools
 
-`codemode` executes JavaScript inside a QuickJS sandbox, calling tools via `await tools.<name>(args)`. Only script output returns to the model, and scripts survive restarts. Visor tells agents that scripts can call their tools, bash included, except the direct-call-only tools offered in that chat, and to use one for loops, dependent steps, JSON filtering and polling, while one independent command stays a direct call.
+`codemode` executes JavaScript inside a QuickJS sandbox, calling tools via `await tools.<name>(args)`. Only script output returns to the model, and scripts survive restarts. Visor tells agents that scripts can call their tools, bash included, except the direct-call-only tools offered in that chat. It tells them to use a script for loops, dependent steps, JSON filtering and polling, and to call a single independent command directly.
 
 `tool_search` loads deferred tools on demand, including `deferred` MCP tools, bot crons, vault logins, Google, Home Assistant, voice notes, scripts, image generation, `planning_context`, and `tidy_up`. `connected_tab` loads only when it is the best match. Empty searches remind the agent to run `jira` and `gh` with bash, or a script when several commands are needed, and to start services with `prepare_workspace`.
 
@@ -203,12 +206,12 @@ Visor reads `~/.pi/agent/mcp.json`, not project `.pi/mcp.json`, and connects ena
 
 Visor serves its tools over MCP at `http://127.0.0.1:<port>/api/mcp`, for both the current and the 2025 MCP specs. Every request needs a token in an `Authorization: Bearer` header, on this machine as anywhere else. Being signed in to Visor is not enough, and a request with no token gets a 401.
 
-### Let a harness in
+### Let another agent in
 
-Each harness you let in is an **MCP client** with a name, a token of its own, and a tier.
+Claude Code, Codex, Pi and other agents can use Visor's tools. Each one you let in is an **MCP client** with a name, a token of its own, and a tier.
 
 - **In Settings.** Open **Settings, Tools, skills and MCP, MCP**, name the client under **MCP clients**, pick its tier, type your current password and choose **Create token**. A token works without signing in, so being signed in alone can't make one, and with no password set only the terminal can. Copy the token then: Visor keeps only its SHA-256 hash and never shows it again. **Remove** stops a client's token at once.
-- **From a terminal.** `visor mcp connect claude`, `visor mcp connect codex` or `visor mcp connect pi` makes the client and writes that harness's entry for you. See [the CLI's MCP commands](/docs/settings/cli/#mcp-clients).
+- **From a terminal.** `visor mcp connect claude`, `visor mcp connect codex` or `visor mcp connect pi` makes the client and writes that agent's entry for you. See [the CLI's MCP commands](/docs/settings/cli/#mcp-clients).
 
 The tier decides which tools a client is given:
 
@@ -218,11 +221,11 @@ The tier decides which tools a client is given:
 | `act`        | The default. Adds tools that change things: the browser, devices and connected tabs, memory, todos, calendar, Home Assistant, Google Workspace and voice notes. |
 | `automation` | Everything. Adds `hand_off` chats, the `cron` tool, `run_script` and the `vault` tool.                                                                          |
 
-A tool whose `action` picks what it does comes with only the actions its tier reaches, so a `read` client gets `screen` with `list`, `snapshot` and `screenshot` alone, and a call naming another action is refused. A `read` client's screenshots come back in the reply only: saving one to a file with `path` needs `act`. A tool the catalog gives no tier never leaves Visor. That covers file, shell and code tools, which each harness brings itself, the stage, checklist, artifact, run and subagent tools, and `generate_image`. A tool you turned off in Settings is off over MCP too.
+Some tools take an `action` that picks what they do. A client gets only the actions its tier reaches, so a `read` client's `screen` has `list`, `snapshot` and `screenshot` alone. Visor refuses a call naming any other action. A `read` client's screenshots come back in the reply only: saving one to a file with `path` needs `act`. A tool the catalog gives no tier never leaves Visor. That covers file, shell and code tools, which each agent brings itself, the stage, checklist, artifact, run and subagent tools, and `generate_image`. A tool you turned off in Settings is off over MCP too.
 
 ### What a call can do
 
-Each client has one chat of its own, named for it and made on its first call. Its calls run there as that chat's own tool calls, so the same rules hold as for a model: arguments are checked and repaired the same way, sequential tools such as the browser's take turns, output is cut to the same limits, and a refused or failed call says why in its result. Every call and its result show in the client's chat. A chat that is removed is made again on the next call.
+Each client has one chat of its own, named for it and made on its first call. Its calls run there as that chat's own tool calls, so the same rules hold as for a model. Visor checks and repairs the arguments the same way, sequential tools such as the browser's take turns, and output is cut to the same limits. A refused or failed call says why in its result. Every call and its result show in the client's chat. A chat that is removed is made again on the next call.
 
 The token alone decides the chat. Nothing in the request, such as a client name or a path, can pick another one, so a client cannot use the tabs you connected to a different chat.
 
@@ -230,9 +233,9 @@ An Antigravity turn gets a token that works only in its own chat and only while 
 
 A call that runs longer than 10 minutes is stopped and reported as failed.
 
-### Configure a harness by hand
+### Configure an agent by hand
 
-Create a token first, then give the harness the endpoint and the header. Replace `<port>` and `<token>`.
+Create a token first, then give the agent the endpoint and the header. Replace `<port>` and `<token>`.
 
 Claude Code:
 
@@ -264,7 +267,7 @@ Pi, in `~/.pi/agent/mcp.json`:
 }
 ```
 
-Visor reads that same file for [its own MCP servers](#mcp-servers) and leaves out any entry that points back at itself, so the Pi CLI gets Visor's tools and Visor's chats do not get them twice.
+Visor reads that same file for [its own MCP servers](#mcp-servers) and leaves out any entry that points back at itself. The Pi CLI gets Visor's tools, and Visor's chats don't get them twice.
 
 From another machine, use Visor's shared address in place of `http://127.0.0.1:<port>`. The token is the only credential, so send it over HTTPS only.
 

@@ -4,7 +4,6 @@ import type { ChatPane, ChatState } from './store';
 
 export type Drawn = {
   dock?: boolean;
-  recent?: boolean;
   member?: string;
   asking?: boolean;
 };
@@ -20,7 +19,7 @@ const isDrawn = (state: ChatState, pane: ChatPane) => {
     case 'composer':
       return !readsMember(state);
     case 'transcript':
-      return !fresh || drawn.recent !== false;
+      return !fresh;
     case 'dock':
       return !fresh && !agent && drawn.dock !== false;
     default:

@@ -14,12 +14,13 @@ import { parsePullUrl } from '@visor/shared/github/github';
 import type { LinkChoice } from '@visor/shared/link-picker/link-choice';
 import type { Project } from '@visor/shared/projects/projects';
 import type { PlanningSource } from '@visor/shared/todos/planning';
-import { usualRunsIn } from '@visor/shared/vms/runs-in';
+import { newChatRunsIn } from '@visor/shared/vms/runs-in';
 import { useState } from 'react';
 
 import { useDashboardPart } from '~/web/data/dashboard';
 import { pullOptions, pullsOptions } from '~/web/github/queries';
 import { issueOptions } from '~/web/jira/queries';
+import { useKnownVms } from '~/web/vms/hooks';
 
 import { rememberDirectory } from './directories';
 
@@ -94,12 +95,19 @@ const useDraftLinks = (link: string | undefined) => {
   return { links, setLinks };
 };
 
+export type NewChatSetup = {
+  place: Place;
+  picked: string | null | undefined;
+  links: DraftLinks;
+  awaiting: string | undefined;
+};
+
 const useRunsIn = (project: Project | undefined, place: Place) => {
   const [picked, pick] = useState<string | null>();
   const projects = useDashboardPart((dashboard) => dashboard.projects).data;
-  const { folder, vm: usual } = usualRunsIn({ project, place, projects });
+  const vms = useKnownVms();
 
-  return { folder, vm: picked === undefined ? usual : picked, picked, pick };
+  return { ...newChatRunsIn({ project, place, projects, vms, picked }), picked, pick };
 };
 
 export const useNewChatLinks = (project: Project | undefined, link: string | undefined) => {
@@ -119,7 +127,6 @@ export const useNewChatLinks = (project: Project | undefined, link: string | und
 
   const choosePlace = (next: Place) => {
     setPlace(next);
-    runsIn.pick(undefined);
     setAwaiting(next.kind === 'existing' ? next.worktree.branch : undefined);
     setLinks((current) =>
       withWorktreeTicket(current, next.kind === 'existing' ? next.worktree.ticket : undefined),
@@ -142,9 +149,16 @@ export const useNewChatLinks = (project: Project | undefined, link: string | und
 
       if (removal.kind === 'pull' && removal.value === found?.url) setAwaiting(undefined);
     },
+    setup: { place, picked: runsIn.picked, links, awaiting } satisfies NewChatSetup,
+    putBack: (setup: NewChatSetup) => {
+      setPlace(setup.place);
+      runsIn.pick(setup.picked);
+      setLinks(setup.links);
+      setAwaiting(setup.awaiting);
+    },
     request: () => ({
       ...placeRequest(project, place),
-      vm: runsIn.picked,
+      vm: runsIn.request,
       links: requestLinks(
         details.tickets.map(({ key, summary, issue }) => ({
           key,

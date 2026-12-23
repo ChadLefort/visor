@@ -140,7 +140,7 @@ struct WorkflowView: View {
       NumberStepper(
         title,
         value: Binding(
-          get: { store.value(key)?.number.map(Int.init) ?? 0 },
+          get: { store.value(key)?.integer ?? 0 },
           set: { store.stage(key, .number(Double($0))) }
         ), unit: "days")
     } label: {

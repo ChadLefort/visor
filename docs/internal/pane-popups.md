@@ -11,12 +11,12 @@ Electrobun's CEF cancels popups and fires a new-window event instead, leaving `w
 
 ## Frames of the opener
 
-After OAuth redirect, Firebase's auth handler scans `window.opener.frames` for the iframe whose URL carries `apiKey` and `appName`, then posts `sendAuthEvent` with a `MessagePort` (expecting `ack` in 50 ms and `done` in 3 s, retrying for 20 s). Without that frame it falls back to storage-partitioned `localStorage` and fails with `auth/popup-closed-by-user`.
+After OAuth redirect, Firebase's auth handler scans `window.opener.frames` for the iframe whose URL carries `apiKey` and `appName`. It then posts `sendAuthEvent` with a `MessagePort`, expects `ack` in 50 ms and `done` in 3 s, and retries for 20 s. Without that frame it falls back to storage-partitioned `localStorage` and fails with `auth/popup-closed-by-user`.
 
 - **Snapshot.** On `window.open`, the opener lists its frames' URLs. The pane keeps up to 50 matching the popup's initial origin, stripping fragments (gapi changes Firebase's fragment on every load).
 - **Preload.** Because Firebase checks `frames` once without retrying, snapshots bake into the popup view's preload. Electrobun locks preloads at creation and views aren't removed, so free popup views reuse only for identical snapshots, capped at 4 frame-enabled popup views per conversation.
 - **Proxies.** Frame proxies expose `location.href` and `origin` only to same-origin pages (otherwise throwing `SecurityError`). Their `postMessage` accepts one `MessagePort` only (`DataCloneError` otherwise), answers `ack` immediately, and relays.
-- **Delivery.** Electrobun preloads and `executeJavascript` reach only main frames, so the backend uses CEF DevTools to attach to the frame target or in-process child frame ([`frame-delivery.ts`](../../apps/app/src/server/browser/frame-delivery.ts)), create an isolated world, and self-post `window.postMessage(data, location.origin, [port])` ([`frames.ts`](../../apps/app/src/server/browser/frames.ts)). Only one delivery runs in flight per popup; concurrent ones drop.
+- **Delivery.** Electrobun preloads and `executeJavascript` reach only main frames, so the backend uses CEF DevTools. It attaches to the frame target or in-process child frame ([`frame-delivery.ts`](../../apps/app/src/server/browser/frame-delivery.ts)), creates an isolated world, and self-posts `window.postMessage(data, location.origin, [port])` ([`frames.ts`](../../apps/app/src/server/browser/frames.ts)). Only one delivery runs in flight per popup, and concurrent ones drop.
 - **Timeouts.** The pane budgets 2.8 s (freeing the popup before Firebase's 3 s retry) and gives the backend 2.5 s. The backend waits up to 1.5 s for the frame reply and skips posting if under 0.5 s remain to prevent duplicate delivery on retry.
 
 ## The security rule

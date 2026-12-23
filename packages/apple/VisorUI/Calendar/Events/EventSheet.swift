@@ -70,7 +70,7 @@ import VisorKit
         .scrollEdgeFades()
         .navigationTitle("Event")
         .inlineBarTitle()
-        .barItems {
+        .toolbar {
           ToolbarItem(placement: .barClose) { Button("Close", systemImage: "xmark") { close() } }
 
           if case .visor = event.source {
@@ -144,7 +144,7 @@ private struct EventDeletion: ViewModifier {
         form
           .navigationTitle(draft.heading)
           .inlineBarTitle()
-          .barItems {
+          .toolbar {
             ToolbarItem(placement: .barClose) {
               Button("Close", systemImage: "xmark") { close() }.disabled(draft.saving)
             }

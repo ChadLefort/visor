@@ -3,7 +3,8 @@ import SwiftUI
 enum Motion {
   static let unfoldDuration = 0.35
   static let unfold = Animation.spring(duration: unfoldDuration, bounce: 0)
-  static let crossfade = Animation.easeInOut(duration: 0.2)
+  static let crossfadeDuration = 0.2
+  static let crossfade = Animation.easeInOut(duration: crossfadeDuration)
   static let stagger = 0.05
 
   static let handOff = AnyTransition.asymmetric(

@@ -17,7 +17,7 @@ struct PlaceHeader<Detail: View, Actions: View>: View {
       Spacer(minLength: Space.md)
       HStack(spacing: 0) { actions }.padding(.trailing, -PageIconButtonStyle.gap)
     }
-    .frame(minHeight: ToolbarButtonStyle.height)
+    .frame(minHeight: ControlHeight.regular)
   }
 }
 

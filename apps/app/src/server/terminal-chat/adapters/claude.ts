@@ -41,6 +41,7 @@ import {
   createParseState,
   discoverProjectJsonls,
   finishParsedTranscript,
+  jsonLinesTranscript,
   jsonSettings,
   metaByModification,
   parseAssistantBlocks,
@@ -440,11 +441,15 @@ const handleClaudeSystem = (entry: ClaudeEntry, id: string, state: TranscriptPar
   state.messages.push({ id: `${id}:error`, role: 'system', text: message, error: true });
 };
 
-const parseClaudeTranscript = (raw: string, limit: number, agentId?: string): ParsedTranscript => {
+const parseClaudeTranscript = (
+  all: readonly ClaudeEntry[],
+  limit: number,
+  agentId: string | undefined,
+): ParsedTranscript => {
   const state = createParseState();
 
   // A session's own transcript can hold its subagents' entries too, as sidechains.
-  const entries = parseJsonLines(raw, ClaudeEntrySchema).filter((entry) =>
+  const entries = all.filter((entry) =>
     agentId === undefined ? !entry.isSidechain : entry.agentId === agentId,
   );
 
@@ -600,7 +605,7 @@ export const claudeAdapter: FileTranscriptAdapter = {
   harness: 'claude',
   rootDir: claudeRoot,
   discover: discoverClaude,
-  parse: parseClaudeTranscript,
+  ...jsonLinesTranscript(ClaudeEntrySchema, parseClaudeTranscript),
   extraWatchPaths: (_sessionId, home) => [claudeSettingsPath(home)],
   enrich: enrichClaude,
   screenQuestion: claudeScreenQuestion,

@@ -1,34 +1,6 @@
 import SwiftUI
 import VisorKit
 
-enum GitMode: CaseIterable, Hashable {
-  case files, changes, history
-}
-
-struct GitModePicker: View {
-  @Binding var mode: GitMode
-  let git: GitModel
-
-  var body: some View {
-    Picker("Show", selection: $mode) {
-      ForEach(GitMode.allCases, id: \.self) { mode in
-        Text(title(mode)).tag(mode)
-      }
-    }
-    .segmentedTabs(mode)
-    .accessibilityIdentifier("git-mode")
-  }
-
-  private func title(_ mode: GitMode) -> String {
-    switch mode {
-    case .files: "Files"
-    case .history: "History"
-    case .changes:
-      git.status.value.map { "Changes \($0.staged.count + $0.unstaged.count)" } ?? "Changes"
-    }
-  }
-}
-
 extension View {
   func gitDestinations(_ git: GitModel, client: VisorClient?) -> some View {
     modifier(GitDestinations(git: git, client: client))
@@ -45,6 +17,10 @@ private struct GitDestinations: ViewModifier {
   #endif
 
   func body(content: Content) -> some View {
+    #if os(macOS)
+      let content = content.shownOnTop(git.opening == nil)
+    #endif
+
     content.navigationDestination(item: Binding(get: { git.opening }, set: { git.opening = $0 })) { opening in
       if let client {
         Group {
@@ -55,7 +31,6 @@ private struct GitDestinations: ViewModifier {
           }
         }
         .gitPrompts(git, client: client)
-        .pushedPage()
         #if os(macOS)
           .environment(\.gitPageDrawer, drawer)
           .hostsDrawers()

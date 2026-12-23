@@ -159,18 +159,13 @@ private struct TagPicker: View {
       query = ""
       open = true
     } label: {
-      HStack(spacing: Space.xs) {
+      PopUpLabel {
         Image(systemName: "tag").font(.system(size: 12)).foregroundStyle(Palette.muted)
-        Text(tag.isEmpty ? "Choose a tag" : tag).font(.mono(14)).foregroundStyle(Palette.text)
+        Text(tag.isEmpty ? "Choose a tag" : tag).font(FieldLook.font(mono: true))
         Spacer(minLength: Space.xs)
-        Image(systemName: "chevron.down").font(.system(size: 11, weight: .semibold)).foregroundStyle(Palette.muted)
       }
-      .padding(.horizontal, Space.sm)
-      .frame(minWidth: 160, minHeight: 34)
-      .background(.black.opacity(0.22), in: .rect(cornerRadius: 8))
-      .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(Palette.text.opacity(open ? 0.2 : 0.12)) }
+      .frame(minWidth: 160)
       .fixedSize()
-      .contentShape(.rect(cornerRadius: 8))
     }
     .buttonStyle(.plain)
     .accessibilityLabel("Tag \(tag)")

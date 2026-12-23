@@ -68,11 +68,7 @@ private struct Workspace: View {
   @Environment(VimFocus.self) private var vimFocus
   @Environment(\.desktopLayout) private var desktopLayout
   @State private var settings = SettingsModel()
-  // oxlint-disable-next-line visor/comments -- SwiftUI builds a page's whole view graph again each time it's shown anew
-  /// The places shown last, newest last, whose pages stay built behind the shown one, so going back to one is instant.
-  @State private var kept: [Place] = []
-  @State private var frozen: [Place: CGSize] = [:]
-  @State private var room = PlaceRoom()
+  @State private var kept = KeptPages()
   @State private var narrow = false
   @State private var roomy = false
   @Environment(\.accessibilityReduceMotion) private var still
@@ -99,22 +95,18 @@ private struct Workspace: View {
     } detail: {
       NavigationStack(path: path(of: place, in: docked)) {
         ZStack(alignment: .topLeading) {
-          ForEach(kept.contains(place) ? kept : kept + [place], id: \.self) { root in
+          ForEach(kept.places(showing: place), id: \.self) { root in
             let top = root == place && stack.isEmpty && !paneChrome
+            let size = root == place ? nil : kept.size(behind: root)
 
             Group {
               if let first = root.path.first { RouteScreen(route: first) } else { HomeView() }
             }
             .modifier(DeskMotion.PageArrival())
-            .opacity(top ? 1 : 0)
-            .allowsHitTesting(top)
-            .accessibilityHidden(!top)
-            .environment(\.vimCovered, !top)
+            .shownOnTop(top)
             .environment(\.placeBehind, root != place)
-            .frame(
-              width: root == place ? nil : frozen[root]?.width, height: root == place ? nil : frozen[root]?.height,
-              alignment: .topLeading
-            )
+            .modifier(PageSeen(shown: top))
+            .frame(width: size?.width, height: size?.height, alignment: .topLeading)
             // oxlint-disable-next-line visor/comments -- a ZStack is as big as its biggest child
             // A page behind takes only the room offered, so the size it froze at never widens the shown page.
             .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .topLeading)
@@ -123,7 +115,7 @@ private struct Workspace: View {
         .onGeometryChange(for: CGSize.self) {
           $0.size
         } action: {
-          room.size = $0
+          kept.resize(place, to: $0)
         }
         .windowItems(app)
         // oxlint-disable-next-line visor/comments -- SwiftUI asks the root page about the Back button while a push starts
@@ -133,10 +125,7 @@ private struct Workspace: View {
           let top = stack.last == route && !paneChrome
 
           RouteScreen(route: route)
-            .opacity(top ? 1 : 0)
-            .allowsHitTesting(top)
-            .accessibilityHidden(!top)
-            .environment(\.vimCovered, !top)
+            .shownOnTop(top)
             .blursUnderModal()
             .windowItems(app)
             .environment(\.toolbarNarrow, narrow)
@@ -185,16 +174,12 @@ private struct Workspace: View {
     .modifier(WindowKeys(shownConversation: shownConversation))
     .modifier(PageKeys())
     .onChange(of: place, initial: true) { left, place in
-      if left != place {
-        frozen[left] = room.size
-        drawers.slide.settleIfMoving(openWidth: drawers.navigationShown)
-      }
+      if left != place { drawers.slide.settleIfMoving(openWidth: drawers.navigationShown) }
 
-      kept = Array((kept.filter { $0 != place } + [place]).suffix(3))
-      frozen = frozen.filter { kept.contains($0.key) }
+      kept.show(place)
     }
     .onChange(of: app.server?.origin) {
-      kept = []
+      kept.forget()
       HistorySnapshotCache.shared.clear()
       for model in paneStore.models.values { model.history.forget() }
     }
@@ -276,13 +261,6 @@ private struct SidebarLayerOverlay: View {
       }
     }
   }
-}
-
-// oxlint-disable-next-line visor/comments -- SwiftUI lays a hidden view out again whenever the room it's offered changes
-/// The room the shown page has, kept out of observation so a live resize or a sliding sidebar doesn't redraw the
-/// workspace; a page sent behind keeps the room it had, so it isn't laid out again on every frame of either.
-private final class PlaceRoom {
-  var size = CGSize.zero
 }
 
 extension View {

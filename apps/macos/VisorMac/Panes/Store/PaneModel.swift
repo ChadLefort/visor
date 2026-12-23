@@ -210,7 +210,9 @@ final class PaneModel: Identifiable {
     case .terminal(let terminal): terminal.detach()
     case .rex(let rex): rex.detach()
     case .tools(let tools): tools.end()
-    default: break
+    case .browser(let browser): browser.detach()
+    case .vmDesktop(let desktop): desktop.disconnect()
+    case .empty, .newChat, .page, .device: break
     }
   }
 

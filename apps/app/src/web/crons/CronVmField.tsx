@@ -74,11 +74,12 @@ const NewVm: FC<{ onMade: (folder: string) => void; isDisabled: boolean }> = ({
 export const CronVmField: FC<CronVmFieldProps> = ({ value, onChange, isDisabled }) => {
   const tools = useInstalledTools();
   const { data: vms = [] } = useVms(tools?.vm === true);
+  const shared = vms.filter((vm) => !vm.clone);
 
   if (tools?.vm === false) {
     return (
       <p className="cron-hint" role="status">
-        {tools.cli.includes('vms')
+        {tools.cli.includes('vm-copies')
           ? "Install devvm from devvm.dev to run this cron's commands in a VM."
           : "Update your Visor CLI to run this cron's commands in a VM. The one in use can't make VMs."}
       </p>
@@ -99,7 +100,7 @@ export const CronVmField: FC<CronVmFieldProps> = ({ value, onChange, isDisabled 
           No VM, runs as you
         </RadioButton>
       </RadioField>
-      {vms.map((vm) => (
+      {shared.map((vm) => (
         <RadioField key={vm.folder} value={vm.folder}>
           <RadioButton className="radio-row">
             <span className="radio-indicator" aria-hidden="true" />

@@ -32,7 +32,7 @@ struct StageBanner: View {
     HStack(spacing: Space.xs) {
       Label(label, systemImage: symbol)
         .foregroundStyle(tint)
-        .frame(maxWidth: .infinity, minHeight: ComposerLook.barAction, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: ControlHeight.regular, alignment: .leading)
         .accessibilityAddTraits(.updatesFrequently)
 
       if ticket.status == .approval {

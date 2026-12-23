@@ -18,6 +18,7 @@ type RemoveConfirmProps = RemoveTicketProps & {
   error: unknown;
   confirmDisabled?: boolean;
   remove: (removed: () => void) => void;
+  reset: () => void;
   children?: ReactNode;
 };
 
@@ -30,6 +31,7 @@ export const RemoveConfirm: FC<RemoveConfirmProps> = ({
   error,
   confirmDisabled,
   remove,
+  reset,
   children,
 }) => {
   const client = useQueryClient();
@@ -37,7 +39,11 @@ export const RemoveConfirm: FC<RemoveConfirmProps> = ({
   return (
     <ConfirmDialog
       isOpen={isOpen}
-      onOpenChange={onOpenChange}
+      onOpenChange={(open) => {
+        if (!open) reset();
+
+        onOpenChange(open);
+      }}
       title={`Remove ${removeTitle(ticket)}?`}
       confirmLabel="Remove"
       pendingLabel="Removing..."

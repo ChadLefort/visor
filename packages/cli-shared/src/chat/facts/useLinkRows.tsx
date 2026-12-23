@@ -12,8 +12,7 @@ import type { WorkStage } from '@visor/shared/github/work-stage';
 import { linksOf, ticketPulls } from '@visor/shared/home/dashboard';
 import { statusStage } from '@visor/shared/jira/jira-boards';
 
-import { useBrowse } from '../backend/useBrowse';
-import { pullPage, ticketPage } from '../links/pages';
+import { useOpenLink } from '../backend/useOpenLink';
 import { useJiraBoard } from '../links/useJiraBoard';
 import { useIssues, usePulls, useStageColor } from '../links/useWorkState';
 import { useChat } from '../screen/store';
@@ -56,7 +55,7 @@ const useRowCopies = () => {
 };
 
 const useJiraRows = (ticket: Ticket) => {
-  const browse = useBrowse();
+  const openLink = useOpenLink();
   const copies = useRowCopies();
   const tickets = linksOf(ticket).tickets.map(({ id }) => id);
   const issues = useIssues(tickets);
@@ -81,7 +80,7 @@ const useJiraRows = (ticket: Ticket) => {
           }
         />
       ),
-      run: () => browse(ticketPage(key)),
+      run: () => openLink({ kind: 'jira', key }),
       ...copies(key, issue?.url),
     };
   });
@@ -89,7 +88,7 @@ const useJiraRows = (ticket: Ticket) => {
 
 const usePullRows = (ticket: Ticket) => {
   const hex = useHex();
-  const browse = useBrowse();
+  const openLink = useOpenLink();
   const copies = useRowCopies();
   const open = useChat((state) => state.open);
   const pulls = ticketPulls(ticket);
@@ -108,7 +107,7 @@ const usePullRows = (ticket: Ticket) => {
             under={shown && <Status stage={pullStage(shown)} label={pullStatusLabel(shown)} />}
           />
         ),
-        run: () => browse(pullPage(pull.url)),
+        run: () => openLink(pull.url),
         ...copies(`#${pull.number}`, pull.url),
       },
       ...(shown

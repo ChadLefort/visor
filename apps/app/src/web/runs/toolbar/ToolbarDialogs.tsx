@@ -47,7 +47,7 @@ export const ToolbarDialogs: FC<ToolbarDialogsProps> = ({
 
   return (
     <>
-      {toolbar.coding && (
+      {toolbar.canFork && (
         <PiForkButton
           ticketKey={ticket.key}
           label={toolbar.forkLabel}

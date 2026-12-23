@@ -2,14 +2,21 @@ import SwiftUI
 import VisorKit
 
 struct CouncilReview: View {
-  @Environment(ConversationModel.self) private var model
-  @Environment(TranscriptRowState.self) private var rows
   let id: String
   let council: String
   let text: String
 
+  var body: some View { CouncilFindings(id: id, council: council, blocks: CouncilReportBlock.read(text)) }
+}
+
+private struct CouncilFindings: View {
+  @Environment(ConversationModel.self) private var model
+  @Environment(TranscriptRowState.self) private var rows
+  let id: String
+  let council: String
+  let blocks: [CouncilReportBlock]
+
   var body: some View {
-    let blocks = CouncilReportBlock.read(text)
     let findings = blocks.flatMap { block -> [CouncilFinding] in
       if case .findings(let findings) = block { findings } else { [] }
     }

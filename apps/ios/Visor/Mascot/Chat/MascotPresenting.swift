@@ -2,6 +2,7 @@ import Foundation
 
 extension AppModel {
   func openMascot() {
+    QuickAsk.shared.stop()
     if mascot == nil { mascot = MascotRequest(listening: .waiting) }
   }
 

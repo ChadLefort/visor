@@ -1,7 +1,5 @@
 import AppKit
-import CoreMedia
 import SwiftUI
-import VideoToolbox
 import VisorKit
 
 struct DeviceScreen: View {
@@ -72,7 +70,6 @@ final class DeviceStream {
   private(set) var painted = false
   private(set) var seed: CGImage?
   @ObservationIgnored let layer = CALayer()
-  @ObservationIgnored private var decoder: VTDecompressionSession?
   @ObservationIgnored private var reading: Task<Outcome, Never>?
 
   init() {
@@ -116,7 +113,7 @@ final class DeviceStream {
   }
 
   private func read(_ client: VisorClient, _ device: Device, resized: (CGSize) -> Void) async -> Outcome {
-    var video = DeviceVideo(platform: device.platform)
+    let decoder = DeviceDecoder(platform: device.platform)
     var played = false
     var watchdog: Task<Void, any Error>?
 
@@ -137,13 +134,12 @@ final class DeviceStream {
           continue
         }
 
-        for output in video.read(record) {
+        for output in await decoder.read(record) {
           switch output {
           case .size(let size): resized(size)
           case .seed(let image): if !painted { seed = image }
-          case .frame(let sample):
-            guard show(sample) else { continue }
-
+          case .frame(let surface):
+            layer.contents = surface
             played = true
 
             if status != .streaming {
@@ -161,51 +157,6 @@ final class DeviceStream {
 
     return played ? .dropped : .empty
   }
-
-  private func show(_ sample: CMSampleBuffer) -> Bool {
-    guard let format = CMSampleBufferGetFormatDescription(sample) else { return false }
-
-    if let decoder, !VTDecompressionSessionCanAcceptFormatDescription(decoder, formatDescription: format) {
-      VTDecompressionSessionInvalidate(decoder)
-      self.decoder = nil
-    }
-
-    if decoder == nil {
-      let surfaces = [kCVPixelBufferIOSurfacePropertiesKey: [String: Any]()] as CFDictionary
-
-      VTDecompressionSessionCreate(
-        allocator: nil, formatDescription: format, decoderSpecification: nil, imageBufferAttributes: surfaces,
-        outputCallback: nil, decompressionSessionOut: &decoder)
-    }
-
-    guard let decoder else { return false }
-
-    let decoded = DecodedFrame()
-    let status = VTDecompressionSessionDecodeFrame(decoder, sampleBuffer: sample, flags: [], infoFlagsOut: nil) {
-      status, _, image, _, _ in
-      if status == noErr { decoded.surface = image.flatMap { CVPixelBufferGetIOSurface($0)?.takeUnretainedValue() } }
-    }
-
-    VTDecompressionSessionWaitForAsynchronousFrames(decoder)
-
-    guard status == noErr, let surface = decoded.surface else {
-      VTDecompressionSessionInvalidate(decoder)
-      self.decoder = nil
-
-      return false
-    }
-
-    layer.contents = surface
-
-    return true
-  }
-}
-
-// oxlint-disable-next-line visor/comments -- VideoToolbox decodes synchronously without the asynchronous flag
-/// Where the decoder's callback leaves its frame; it runs before the decode call returns, as the frame is decoded
-/// without the asynchronous flag.
-nonisolated private final class DecodedFrame: @unchecked Sendable {
-  var surface: IOSurface?
 }
 
 @MainActor

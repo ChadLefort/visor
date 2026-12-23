@@ -3,6 +3,7 @@ import VisorKit
 
 struct UsageProviderPage: View {
   @Environment(AppModel.self) private var app
+  @Environment(\.windowVisibility) private var window
   let provider: String
   @Binding var range: UsageRange
   let back: () -> Void
@@ -50,10 +51,10 @@ struct UsageProviderPage: View {
 
   private func load() async { await history.refresh() }
 
-  private func follow() async { await history.watch() }
+  private func follow() async { await history.watch(seen: window.seen) }
 
   private func label(_ usage: ProviderUsage?) -> String {
-    history.value?.label ?? usage?.account?.label ?? provider.capitalized
+    history.value?.label ?? usage?.account?.label ?? ProviderName.of(provider)
   }
 
   private func crumbs(_ label: String) -> some View {

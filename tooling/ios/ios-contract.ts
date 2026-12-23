@@ -176,6 +176,7 @@ import {
   PICKED_CALENDAR_COLORS,
   ROSE_RED_SHARE,
 } from '@visor/shared/calendar/calendar-sources';
+import { EVENT_PROMPT } from '@visor/shared/calendar/event-prompt';
 import { PLANNED_KINDS } from '@visor/shared/calendar/planned';
 import { ARCHIVED_KEYS_MAX } from '@visor/shared/chats/archive';
 import { ARTIFACT_KIND_LABELS, SAVED_ARTIFACT } from '@visor/shared/chats/artifacts';
@@ -380,6 +381,7 @@ import { THINKING_LEVELS } from '@visor/shared/models/model-options';
 import { MAX_MODEL_ID_LENGTH, MAX_PROVIDER_LENGTH } from '@visor/shared/models/model-preferences';
 import {
   PROVIDER_USAGE_ERROR_REASONS,
+  PROVIDER_USAGE_LABELS,
   ProviderUsageAccountSchema,
   USAGE_LEVELS,
   USAGE_LOADING_POLL_MS,
@@ -1510,6 +1512,7 @@ const needsContract = () => ({
   needTones: NEEDS_YOU_TONES,
   calendarIcons: CALENDAR_ICONS,
   calendarSources: calendarSources(),
+  eventPrompt: EVENT_PROMPT,
   needActions: { ids: NEED_ACTIONS, snoozeSeconds: NEED_SNOOZE_SECONDS },
   permission: { allow: PERMISSION_ALLOW, decline: PERMISSION_DECLINE },
 });
@@ -1519,6 +1522,7 @@ const usageContract = () => ({
   usagePoll: { loadingMs: USAGE_LOADING_POLL_MS },
   usageWindows: USAGE_WINDOWS,
   usageWords: USAGE_WORDS,
+  providerNames: PROVIDER_USAGE_LABELS,
   usageHistory: { ranges: USAGE_RANGES, range: DEFAULT_USAGE_RANGE, days: USAGE_RANGE_DAYS },
 });
 

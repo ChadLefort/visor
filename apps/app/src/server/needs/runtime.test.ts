@@ -11,7 +11,7 @@ test("hands off the default board's tickets whichever board this device follows"
 
   const app = {
     dashboard: async () => jiraDashboard(),
-    link: { linkedNow: async () => [], view: () => ({ linked: false }) },
+    link: { linkedNow: async () => [], sharedChanged: () => {}, view: () => ({ linked: false }) },
     panels: {
       github: { readPulls: async () => pulls([]) },
       // A board this device follows has nothing to hand off; only the default board does.

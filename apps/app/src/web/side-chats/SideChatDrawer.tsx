@@ -1,9 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
+import { conversationsOf } from '@visor/shared/home/dashboard';
 import { isAppPage } from '@visor/shared/navigation/app-page';
-import { errorText } from '@visor/ui/api';
 import { IconButton, Modal } from '@visor/ui/controls/controls';
-import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { Maximize2, X } from 'lucide-react';
 import type { FC, MouseEvent } from 'react';
 import { Dialog, ModalOverlay } from 'react-aria-components';
@@ -14,8 +13,10 @@ import { openConversation } from '~/web/code/open-conversation';
 import { Conversation } from '~/web/conversation/Conversation';
 import { ConversationSkeleton } from '~/web/conversation/ConversationSkeleton';
 import { ConversationMentions } from '~/web/conversation/mentions/conversation-mentions';
+import { useDashboardPart } from '~/web/data/dashboard';
 import { useLiveSnapshot } from '~/web/data/snapshots';
 import { useConversationSeen } from '~/web/notifications/useConversationSeen';
+import { UnreadNotice } from '~/web/runs/UnreadNotice';
 
 import { closeSideChat } from './side-chat';
 import '~/web/runs/assets/agent-sheet.css';
@@ -65,6 +66,10 @@ export const SideChatDrawer: FC<SideChatDrawerProps> = ({ chatKey }) => {
   const seen = useConversationSeen(snapshot.data);
   const data = snapshot.data;
 
+  const listed = useDashboardPart((dashboard) =>
+    conversationsOf(dashboard).find(({ key }) => key === chatKey),
+  ).data;
+
   return (
     <ModalOverlay
       className="agent-sheet-overlay"
@@ -81,15 +86,7 @@ export const SideChatDrawer: FC<SideChatDrawerProps> = ({ chatKey }) => {
           onClick={(event) => followInside(event, navigate)}
           aria-label={`Side chat: ${data?.ticket.summary ?? chatKey}`}
         >
-          {snapshot.error && !data && (
-            <ErrorNotice
-              retry={() => {
-                void snapshot.refetch();
-              }}
-            >
-              {errorText(snapshot.error)}
-            </ErrorNotice>
-          )}
+          {!data && <UnreadNotice ticket={listed} snapshot={snapshot} />}
           {!data && !snapshot.error && (
             <ConversationSkeleton label="Opening the side chat" chat details={false} />
           )}

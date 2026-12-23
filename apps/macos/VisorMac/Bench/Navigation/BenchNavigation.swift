@@ -84,7 +84,8 @@
 
       return (tiles.filter { $0.place != .home } + tiles.filter { $0.place == .home }).map { place, point in
         BenchTarget(
-          name: place.rawValue, point: { point }, lit: { PaneStore.shared.sidebar.place == place },
+          name: place.rawValue, point: { point },
+          lit: { (SidebarGoing.shared.place ?? PaneStore.shared.sidebar.place) == place },
           arriving: { { PaneStore.shared.sidebar.place == place } }, countsFirst: place != .home)
       }
     }
@@ -95,7 +96,7 @@
       return try await clickedChats().map { chat in
         BenchTarget(
           name: "chat \(chat.title)", point: { try await self.chatPoint(chat.id) },
-          lit: { PaneStore.shared.sidebar.path.last == .conversation(chat.id) },
+          lit: { (SidebarGoing.shared.page ?? PaneStore.shared.sidebar.path.last) == .conversation(chat.id) },
           arriving: { self.arrivingTranscript() })
       }
     }

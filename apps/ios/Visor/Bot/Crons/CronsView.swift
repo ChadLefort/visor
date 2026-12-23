@@ -31,15 +31,6 @@ struct CronsView: View {
             }
             .contextMenu {
               CronRunButton(cron: cron)
-
-              PointerItems {
-                Button("Edit", systemImage: "pencil") { editing = cron }
-                Button(enabled.wrappedValue ? "Turn off" : "Turn on", systemImage: "power") {
-                  enabled.wrappedValue.toggle()
-                }
-                Divider()
-                Button("Delete", systemImage: "trash", role: .destructive) { deleting = cron }
-              }
             }
             .cronDeletion(cron, isPresented: $deleting.presents(cron))
         }
@@ -47,7 +38,7 @@ struct CronsView: View {
     }
     .pageTitle("Crons")
     .toggleStyle(.switch)
-    .barItems {
+    .toolbar {
       ToolbarItem(placement: .barTrailing) {
         Button("New cron", systemImage: "plus") { creating = true }.tint(Palette.text)
       }
@@ -59,7 +50,7 @@ struct CronsView: View {
           primary: .init(label: "New cron", symbol: "plus") { creating = true })
       }
     }
-    .navigationDestination(item: $opened) { CronDetail(id: $0, switches: switches).pushedPage() }
+    .navigationDestination(item: $opened) { CronDetail(id: $0, switches: switches) }
     .sheet(isPresented: $creating) { CronEditor(cron: nil).failureAlert() }
     .sheet(item: $editing) { CronEditor(cron: $0).failureAlert() }
     .onChange(of: app.dashboard?.crons) { switches.settle(crons) }

@@ -7,6 +7,7 @@ struct BotPage: View {
   }
 
   @Environment(AppModel.self) private var app
+  @ShownDashboard private var dashboard
   @State private var tab = Tab.crons
 
   var body: some View {
@@ -22,7 +23,7 @@ struct BotPage: View {
       Group {
         switch tab {
         case .crons: CronsView()
-        case .heartbeat: HeartbeatSettingsView()
+        case .heartbeat: HeartbeatSettingsView { HeartbeatSections(store: $0) }
         case .persona: PersonaView()
         case .voice: VoiceView()
         case .connectors: ConnectorsView()
@@ -38,7 +39,7 @@ struct BotPage: View {
     case .crons:
       BotTabs.Choice(
         value: tab, title: "Crons", symbol: "calendar.badge.clock",
-        count: app.dashboard?.crons.flatMap { $0.isEmpty ? nil : $0.count })
+        count: dashboard?.crons.flatMap { $0.isEmpty ? nil : $0.count })
     case .heartbeat: BotTabs.Choice(value: tab, title: "Heartbeat", symbol: "waveform.path.ecg")
     case .persona: BotTabs.Choice(value: tab, title: "Persona", symbol: "sparkles")
     case .voice: BotTabs.Choice(value: tab, title: "Voice", symbol: "waveform")
@@ -49,12 +50,13 @@ struct BotPage: View {
 
 private struct BotStatus: View {
   @Environment(AppModel.self) private var app
+  @ShownDashboard private var dashboard
 
   var body: some View {
-    let crons = app.dashboard?.crons ?? []
+    let crons = dashboard?.crons ?? []
 
     HStack(spacing: Space.xs) {
-      if let dashboard = app.dashboard {
+      if let dashboard {
         let discord = dashboard.discord
 
         pill(
@@ -68,7 +70,7 @@ private struct BotStatus: View {
         }
       }
 
-      if app.dashboard != nil {
+      if dashboard != nil {
         pill(
           crons.isEmpty ? "No crons yet" : "\(crons.filter(\.isEnabled).count) of \(crons.count) crons on", mark: nil,
           tint: Palette.muted)
@@ -157,7 +159,7 @@ struct BotTabs: View {
           .font(.system(size: 13.5, weight: chosen ? .medium : .regular))
           .foregroundStyle(chosen ? Palette.text : Palette.muted)
           .padding(.horizontal, Space.md)
-          .frame(height: 32)
+          .frame(height: ControlHeight.regular - Space.xxs * 2)
           .background {
             if chosen { Capsule().fill(Palette.text.opacity(0.12)).matchedGeometryEffect(id: "thumb", in: thumb) }
           }
@@ -168,7 +170,7 @@ struct BotTabs: View {
         .accessibilityAddTraits(chosen ? .isSelected : [])
       }
     }
-    .padding(3)
+    .padding(Space.xxs)
     .controlGlass(in: .capsule)
     .fixedSize()
   }

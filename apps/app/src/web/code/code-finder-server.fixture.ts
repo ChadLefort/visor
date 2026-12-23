@@ -67,7 +67,7 @@ export const finderProject = async (files: Record<string, string> = {}) => {
 
   const routes = mountRoutes(
     '/api/code',
-    createCodeRoutes(code as unknown as Parameters<typeof createCodeRoutes>[0]),
+    createCodeRoutes(code as unknown as Parameters<typeof createCodeRoutes>[0], async () => []),
   );
 
   return {

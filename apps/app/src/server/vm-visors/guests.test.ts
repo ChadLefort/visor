@@ -1,0 +1,32 @@
+import { expect, it } from 'bun:test';
+
+import { createGuests } from './guests';
+
+it('stops making a VM when Visor quits', async () => {
+  const guests = createGuests({
+    profile: '/profile',
+    visor: {
+      get: () => Promise.reject(new Error('unused')),
+      held: async () => undefined,
+      found: async () => {},
+    },
+    ports: () => Promise.reject(new Error('unused')),
+    capabilities: async () => ({ status: 'missing' }),
+    follow: async () => {},
+    needed: async () => false,
+    pause: async () => {},
+    open: (_folder, { signal, onStep }) => {
+      const { promise, reject } = Promise.withResolvers<never>();
+
+      onStep('making');
+      signal.addEventListener('abort', () => reject(signal.reason));
+
+      return promise;
+    },
+  });
+
+  const making = guests.to('/work/shop', { wakes: true, makes: true });
+
+  await Promise.all([expect(making).rejects.toThrow(), guests.close()]);
+  expect(guests.doing.size).toBe(0);
+});

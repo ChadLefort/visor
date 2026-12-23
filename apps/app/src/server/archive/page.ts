@@ -23,9 +23,10 @@ export type ArchivedSources = FeatureContext & {
   workflows: ReadWorkflows;
   projects: () => Promise<readonly Pick<Project, 'path' | 'name'>[]>;
   reuse?: () => ConversationReuse<Ticket>;
+  elsewhere: () => Promise<readonly Ticket[]>;
 };
 
-type Row = { key: string; id: ConversationId; at: string };
+type Row = { key: string; at: string } & ({ id: ConversationId } | { ticket: Ticket });
 
 const pageOrder = (page: Row[]) => {
   const order = new Map(page.map((row, index) => [row.key, index]));
@@ -34,18 +35,20 @@ const pageOrder = (page: Row[]) => {
     (order.get(a.key) ?? 0) - (order.get(b.key) ?? 0);
 };
 
-const worksOn = (item: StoredItem, linked: string) =>
+type Searched = StoredItem | Ticket;
+
+const worksOn = (item: Searched, linked: string) =>
   (item.source === 'jira' && item.key === linked) ||
   chatTickets(item).some(({ key }) => key === linked) ||
   pullRequestsOf(item).some((pull) => pull.url === linked);
 
 const matches = (
-  item: StoredItem,
+  item: Searched,
   { q, linked }: ArchivedQuery,
   projectName: (path: string) => string | undefined,
 ) => {
   const text = q?.trim();
-  const repository = item.sourceRepo ?? item.repository;
+  const repository = 'sourceRepo' in item ? item.sourceRepo : item.repository;
 
   return (
     !(linked && !worksOn(item, linked)) &&
@@ -64,7 +67,7 @@ const matching = async (
   const kept: Row[] = [];
 
   for (const row of rows) {
-    const { item } = await tx.doc(ItemDoc, row.id);
+    const item = 'id' in row ? (await tx.doc(ItemDoc, row.id)).item : row.ticket;
 
     if (item && matches(item, query, projectName)) kept.push(row);
   }
@@ -78,11 +81,12 @@ export const readArchivedPage = async (
 ): Promise<ArchivedPage> => {
   const conversation = sources.root();
 
-  const [workflowOf, projects, views, replies] = await Promise.all([
+  const [workflowOf, projects, views, replies, elsewhere] = await Promise.all([
     sources.workflows(),
     sources.projects(),
     readCompletionViews(sources),
     readSurfaceReplies(sources.harness(), conversation, sources.context),
+    sources.elsewhere(),
   ]);
 
   const names = new Map(projects.map((project) => [project.path, project.name]));
@@ -91,26 +95,31 @@ export const readArchivedPage = async (
     const board = await tx.doc(BoardDoc, conversation.id);
     const named = query.keys && new Set(query.keys);
 
-    const candidates = Object.entries(await readArchiveMarks(tx, conversation.id)).flatMap(
+    const here = Object.entries(await readArchiveMarks(tx, conversation.id)).flatMap(
       ([key, mark]): Row[] => {
         const id = ticketId(board, key);
 
-        return id && (!named || named.has(key)) ? [{ key, id, at: mark.at }] : [];
+        return id ? [{ key, id, at: mark.at }] : [];
       },
     );
+
+    const candidates = here
+      .concat(elsewhere.map((ticket) => ({ key: ticket.key, at: ticket.archivedAt ?? '', ticket })))
+      .filter(({ key }) => !named || named.has(key));
 
     const rows = await matching(tx, candidates, query, (path) => names.get(path));
     const { page, next } = keysetPage(rows, (row) => row, query);
 
     const tickets = await readTickets(
       tx,
-      Object.fromEntries(page.map((row) => [row.key, row.id])),
+      Object.fromEntries(page.flatMap((row) => ('id' in row ? [[row.key, row.id]] : []))),
       workflowOf,
       sources.reuse?.(),
     );
 
     const items = (await ownerView(tx, conversation.id, tickets))
       .filter((ticket) => ticket.archivedAt)
+      .concat(page.flatMap((row) => ('ticket' in row ? [row.ticket] : [])))
       .map((ticket) => withSurfaceReply(withCompletionView(ticket, views), replies))
       .sort(pageOrder(page));
 

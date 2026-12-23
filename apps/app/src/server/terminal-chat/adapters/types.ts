@@ -76,14 +76,26 @@ type TranscriptAdapterBase = {
   processSession?: (pid: number, home: string) => Promise<string | null | undefined>;
 };
 
-export type FileTranscriptAdapter = TranscriptAdapterBase & {
-  parse: (raw: string, limit: number, agentId?: string) => ParsedTranscript;
-  readSession?: never;
+/** One transcript as it is written, which keeps what it has read. */
+export type TranscriptReader = {
+  add: (text: string) => void;
+  parse: (limit: number, agentId?: string) => ParsedTranscript;
 };
+
+export type TranscriptParser = {
+  parse: (raw: string, limit: number, agentId?: string) => ParsedTranscript;
+  open: () => TranscriptReader;
+};
+
+export type FileTranscriptAdapter = TranscriptAdapterBase &
+  TranscriptParser & {
+    readSession?: never;
+  };
 
 export type SessionTranscriptAdapter = TranscriptAdapterBase & {
   readSession: (sessionId: string, home: string, limit: number) => Promise<ParsedTranscript>;
   parse?: never;
+  open?: never;
 };
 
 export type TranscriptAdapter = FileTranscriptAdapter | SessionTranscriptAdapter;

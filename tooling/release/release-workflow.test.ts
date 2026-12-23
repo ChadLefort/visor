@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import { basename, join } from 'node:path';
 
+import { vmPackageName } from '@visor/app/src/server/vm-visors/paths';
 import { downloadsFor } from '@visor/site/src/download/release.fixture';
 import { LATEST_RELEASE } from '@visor/site/src/links';
 import * as z from 'zod/mini';
@@ -42,6 +43,7 @@ const PAGES = [
   'apps/site/src/content/docs/docs/install/macos.md',
   'apps/site/src/content/docs/docs/install/linux.md',
   'apps/site/src/content/docs/docs/frame/overview.md',
+  'apps/site/src/content/docs/docs/using/vms.md',
 ];
 
 test('the release uploads exactly the files the docs name', async () => {
@@ -57,6 +59,10 @@ test('the Homebrew cask installs the DMG the release uploads', () => {
   const url = /^ {2}url "(.+)"$/m.exec(cask)?.[1] ?? '';
 
   expect(files).toContain(basename(url).replaceAll('#{version}', '<version>'));
+});
+
+test('the app downloads the copies for VMs that the release uploads', () => {
+  for (const cpu of ['arm64', 'x64']) expect(files).toContain(vmPackageName('<version>', cpu));
 });
 
 test("the site's download buttons find each desktop package in the release", async () => {

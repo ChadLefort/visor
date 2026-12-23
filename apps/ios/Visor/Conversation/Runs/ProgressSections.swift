@@ -2,15 +2,15 @@ import SwiftUI
 import VisorKit
 
 struct ProgressSections: View {
-  let snapshot: ConversationSnapshot
+  @Environment(ConversationModel.self) private var model
   let addRun: () -> Void
   @State private var agent: StageAgent?
   @State private var combining: [Run] = []
 
   var body: some View {
-    let todos = snapshot.todos ?? []
-    let agents = snapshot.helpers
-    let runs = snapshot.split?.runs ?? []
+    let todos = model.todos
+    let agents = model.helpers
+    let runs = model.split?.runs ?? []
 
     VStack(alignment: .leading, spacing: 14) {
       if todos.isEmpty {
@@ -64,7 +64,7 @@ struct ProgressSections: View {
         ForEach(runs) { run in RunRow(run: run) }
 
         HStack(spacing: 8) {
-          if let combinable = snapshot.split?.combinableRuns, !combinable.isEmpty {
+          if let combinable = model.split?.combinableRuns, !combinable.isEmpty {
             Button("Combine into one stack", systemImage: "square.stack.3d.up") { combining = combinable }
           }
           Button("Add a run", systemImage: "plus", action: addRun)
@@ -73,8 +73,8 @@ struct ProgressSections: View {
         .glassButton()
       }
 
-      if let run = snapshot.council?.runs.last {
-        CouncilSection(run: run, agents: snapshot.agents ?? []) { agent = $0 }
+      if let run = model.council?.runs.last {
+        CouncilSection(run: run, agents: model.agents) { agent = $0 }
       }
     }
     .sheet(item: $agent) { SubagentSheet(agent: $0) }

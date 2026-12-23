@@ -213,7 +213,7 @@ struct GitAuthorsSheet: View {
         .task(id: query) { await restart() }
         .navigationTitle("Authors")
         .inlineBarTitle()
-        .barItems {
+        .toolbar {
           ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
         }
       }

@@ -1511,7 +1511,6 @@ test('switching the repository before the worktree exists moves the agent there 
   expect(await settle(app, 'PROJ-11')).toMatchObject({
     repository: second,
     workspaceRuntime: 'vm',
-    vm: second,
   });
 
   const id = (await app.harness.snapshot(BoardDoc, app.root.id, context))?.tickets['PROJ-11'];

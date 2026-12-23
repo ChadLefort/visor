@@ -6,6 +6,7 @@ struct ServerPane: View {
   static let least = chartLeast * 2 + Space.lg + ServersLook.side
 
   @Environment(AppModel.self) private var app
+  @Environment(\.windowVisibility) private var window
   let id: String
   let name: String
   @Binding var range: String
@@ -46,7 +47,7 @@ struct ServerPane: View {
             if width == 0 || width >= 560 {
               DeskSegments(label: "Range", selection: $range, choices: rangeChoices)
             } else {
-              BoardPicker(title: "Range", selection: $range, choices: rangeChoices)
+              BoardPicker(title: "Range", inBar: true, selection: $range, choices: rangeChoices)
             }
 
             if !covers {
@@ -89,7 +90,7 @@ struct ServerPane: View {
     }
     .scrollEdgeFades()
     .ringRefreshable { await load() }
-    .task(id: range) { await reading.watch() }
+    .task(id: range) { await reading.watch(seen: window.seen) }
   }
 
   private func load() async { await reading.refresh() }

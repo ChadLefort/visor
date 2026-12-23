@@ -5,6 +5,7 @@ import VisorKit
 /// Re-runs ask first, since they spend the repository's Actions minutes.
 struct RunView: View {
   @Environment(AppModel.self) private var app
+  @Environment(\.windowVisibility) private var window
   @Environment(\.openURL) private var openURL
   @Environment(\.dismiss) private var dismiss
   let repository: String
@@ -39,7 +40,7 @@ struct RunView: View {
     .pageTitle(detail?.run.heading ?? "Run \(id)", subtitle: "\(repository) · run \(String(id))")
     .overlay { ResourceStatus(resource: run, failure: "Can't read this run", ghosted: true) }
     .task(id: detail?.run.state) {
-      await run.poll(every: RunPoll.running, while: detail?.run.state == .running)
+      await run.poll(every: RunPoll.running, while: detail?.run.state == .running, seen: window.seen)
     }
     .confirmationDialog(
       rerun?.question ?? "Re-run?", isPresented: Binding(get: { rerun != nil }, set: { if !$0 { rerun = nil } }),

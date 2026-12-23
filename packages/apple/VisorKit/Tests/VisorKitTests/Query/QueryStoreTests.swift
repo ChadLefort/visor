@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 import Synchronization
 import Testing
 
@@ -134,6 +135,32 @@ private func counted(_ key: QueryKey, _ reads: Reads, fresh: Duration = .seconds
 }
 
 @MainActor
+@Test func aPageNobodySeesKeepsItsAnswerAndReadsAgainOnceItIsSeen() async throws {
+  let reads = Reads()
+  let query = Query<Int>(QueryKey("servers", "1h"), every: .milliseconds(1)) { _ in await reads.read(0) }
+  let queries = store(Clock())
+  let cell = queries[query]
+  let (seen, show) = AsyncStream.makeStream(of: Void.self)
+  var due = false
+  let watching = Task {
+    await cell.watch {
+      due = true
+      for await _ in seen { return }
+    }
+  }
+
+  try await until { due }
+
+  #expect(cell.value == 1)
+
+  show.yield()
+
+  try await until { cell.value != 1 }
+
+  watching.cancel()
+}
+
+@MainActor
 @Test func aSavedAnswerIsShownByTheNextLaunchBeforeTheNetworkAnswers() async throws {
   let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
   let reads = Reads()
@@ -212,9 +239,19 @@ private func counted(_ key: QueryKey, _ reads: Reads, fresh: Duration = .seconds
 
   clock.pass(20)
   #expect(queries[query].stale)
+
+  let drawnAgain = Mutex(false)
+
+  withObservationTracking {
+    _ = queries[query].value
+  } onChange: {
+    drawnAgain.withLock { $0 = true }
+  }
+
   #expect(try await queries.fetch(query) == 5)
   #expect(!queries[query].stale && queries[query].value == 5)
   #expect(await reads.count == 2)
+  #expect(!drawnAgain.withLock { $0 })
 }
 
 @MainActor

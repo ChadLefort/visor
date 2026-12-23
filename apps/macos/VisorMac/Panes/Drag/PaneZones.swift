@@ -56,7 +56,7 @@ private struct PaneZoneRoom: View {
   private func sentence(_ drop: PaneDrop, _ item: PaneDragItem) -> String {
     switch drop.target {
     case .onto(let pane) where item.pane != nil:
-      if let source = item.pane, store.floats(source), case .empty? = store.models[pane]?.showing {
+      if let source = item.pane, !store.shown.panes.contains(source), case .empty? = store.models[pane]?.showing {
         return "Drop to show \(item.title) here"
       }
 
@@ -168,8 +168,6 @@ private struct PaneZonesOverlay: NSViewRepresentable {
 }
 
 private final class PaneZonesOverlayView: NSView {
-  private static let easeOut = CAMediaTimingFunction(controlPoints: 0.22, 1, 0.36, 1)
-
   private let dimmedLayer = CALayer()
   private let litFillLayer = CALayer()
   private let litStrokeLayer = CAShapeLayer()
@@ -271,7 +269,7 @@ private final class PaneZonesOverlayView: NSView {
     CATransaction.begin()
     CATransaction.setDisableActions(!animateMove && !(animated && wasActive != active))
     CATransaction.setAnimationDuration(wasActive != active && !animateMove ? DeskMotion.fast : DeskMotion.base)
-    CATransaction.setAnimationTimingFunction(Self.easeOut)
+    CATransaction.setAnimationTimingFunction(DeskMotion.easeOutTiming)
 
     if active, let dimmed = drop?.dimmed {
       dimmedLayer.frame = dimmed
@@ -298,7 +296,7 @@ private final class PaneZonesOverlayView: NSView {
         morph.fromValue = previous
         morph.toValue = nextPath
         morph.duration = DeskMotion.base
-        morph.timingFunction = Self.easeOut
+        morph.timingFunction = DeskMotion.easeOutTiming
         litStrokeLayer.add(morph, forKey: "path")
       }
 
@@ -351,7 +349,7 @@ private final class PaneZonesOverlayView: NSView {
       slide.fromValue = NSValue(caTransform3D: current)
       slide.toValue = NSValue(caTransform3D: nextTransform)
       slide.duration = DeskMotion.base
-      slide.timingFunction = Self.easeOut
+      slide.timingFunction = DeskMotion.easeOutTiming
       layer.add(slide, forKey: "transform")
       CATransaction.begin()
       CATransaction.setDisableActions(true)
@@ -369,7 +367,7 @@ private final class PaneZonesOverlayView: NSView {
     CATransaction.begin()
     CATransaction.setDisableActions(!animated)
     CATransaction.setAnimationDuration(active ? DeskMotion.base : DeskMotion.fast)
-    CATransaction.setAnimationTimingFunction(Self.easeOut)
+    CATransaction.setAnimationTimingFunction(DeskMotion.easeOutTiming)
 
     for side in PaneSide.allCases {
       guard let edge = edgeLayers[side] else { continue }

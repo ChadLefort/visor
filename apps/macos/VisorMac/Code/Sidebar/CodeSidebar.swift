@@ -54,16 +54,10 @@ struct CodeSidebar: View {
     }
     .onChange(of: session.editor.active) { if let active = session.editor.active { session.reveal(active) } }
     .task(id: session.directory?.path) {
-      var first = true
+      async let files: Void = session.followFiles(app.client, in: window)
+      async let status: Void = session.followStatus(app.client, in: window)
 
-      while !Task.isCancelled {
-        await session.refresh(app.client, force: !first)
-        first = false
-
-        do { try await Task.sleep(for: .seconds(15)) } catch { return }
-
-        await window.seen()
-      }
+      _ = await (files, status)
     }
   }
 

@@ -15,7 +15,6 @@ struct TerminalPaneChat: View {
   @State private var menus = TerminalPaneMenus()
   @State private var mentions = MentionSearch()
   @State private var hold = ComposerHold()
-  // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var openChip: TerminalChatChip?
   @State private var typing = false
   @State private var focusRequest = 0
@@ -35,9 +34,7 @@ struct TerminalPaneChat: View {
   private var agentName: String { model.snapshot?.agentName ?? terminal.harness?.name ?? "Agent" }
 
   var body: some View {
-    hold.release = { refocus in if refocus { focusRequest += 1 } }
-
-    return TerminalChatTranscript(
+    TerminalChatTranscript(
       model: model, assistantName: agentName, onAsk: ask, onSendNow: { await session.sendNow() },
       onOpenTerminal: { terminal.showTerminal() }, onPickSession: { openChip = .session },
       onTap: {
@@ -55,7 +52,7 @@ struct TerminalPaneChat: View {
       [widening = ReadingColumn.widening(focusing: keyboard.focusing), side = ReadingColumn.side] in
       let column = ReadingColumn.width(in: max($0.size.width - side * 2, 0), widening: widening)
 
-      return widening > 0 ? nil : CGFloat(OwnerMessageWidth.shared.width(in: column))
+      return ReadingColumn.ownerWidth(in: column, widening: widening)
     } action: {
       messageWidth = $0
     }
@@ -75,6 +72,7 @@ struct TerminalPaneChat: View {
     }
     .onChange(of: typing) { if typing { onFocus?() } }
     .onChange(of: app.wakes) { model.reconnect() }
+    .onAppear { hold.release = { refocus in if refocus { focusRequest += 1 } } }
     .onDisappear { dictation.cancel() }
     .accessibilityElement(children: .contain)
     .accessibilityLabel("\(agentName) chat")

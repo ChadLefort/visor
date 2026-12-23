@@ -1,21 +1,21 @@
-import { useBrowse } from '../backend/useBrowse';
+import { useOpenLink } from '../backend/useOpenLink';
 import { Picker } from '../pickers/Picker';
 import type { MessageLink } from './message-links';
 
 export const LinkPicker = ({ links }: { links: readonly MessageLink[] }) => {
-  const browse = useBrowse();
+  const openLink = useOpenLink();
 
   return (
     <Picker
       title="Links"
-      about="Enter opens one in the browser"
+      about="Enter opens one"
       wide
       items={links.map(({ url, label }) => ({
         id: url,
         label,
         detail: label === url ? undefined : new URL(url).host,
         also: url,
-        run: () => browse(url),
+        run: () => openLink(url),
       }))}
       empty="No links in this conversation yet."
     />

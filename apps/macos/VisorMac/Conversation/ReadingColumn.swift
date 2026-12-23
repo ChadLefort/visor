@@ -13,6 +13,10 @@ enum ReadingColumn {
 
     return compact + (room - compact) * widening
   }
+
+  nonisolated static func ownerWidth(in row: CGFloat, widening: Double) -> CGFloat? {
+    widening > 0 ? nil : CGFloat(OwnerMessageWidth.shared.width(in: row))
+  }
 }
 
 extension View {

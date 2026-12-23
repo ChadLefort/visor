@@ -7,9 +7,9 @@ struct ProposalStack: View {
   let model: ConversationModel
   @State private var opened: Kind?
 
-  private var split: Split? { model.instance == nil ? model.snapshot?.split : nil }
+  private var split: Split? { model.instance == nil ? model.split : nil }
   private var parts: Int { split?.proposal?.lines.count ?? 0 }
-  private var council: CouncilProposal? { model.snapshot?.council?.proposal }
+  private var council: CouncilProposal? { model.council?.proposal }
 
   private var shown: Kind? {
     switch opened {

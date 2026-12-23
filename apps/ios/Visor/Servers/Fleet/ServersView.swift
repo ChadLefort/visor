@@ -21,6 +21,7 @@ struct ServersView: View {
   @State private var mode: ServersMode = .systems
   @State private var feed = ServersFeed()
   @State private var narrowing = ContainerNarrowing()
+  // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var vmQuery = ""
   @State private var creatingVm = false
 
@@ -47,7 +48,7 @@ struct ServersView: View {
       }
       .segmentedTabs(mode)
     }
-    .barItems {
+    .toolbar {
       if mode == .systems {
         ToolbarItem(placement: .topBarTrailing) {
           Menu {
@@ -104,10 +105,14 @@ struct ServersView: View {
     if let overview = feed.overview(app) {
       overviewContent(overview)
     } else if feed.systems(app).loading {
-      ForEach(Array(GhostSamples.systems.enumerated()), id: \.offset) { index, system in
-        ServerCardRow(system: system, range: feed.range)
-          .ghostRow(index, label: "Loading servers")
-          .listRowBackground(Palette.panel)
+      Section {
+        ForEach(Array(GhostSamples.systems.enumerated()), id: \.offset) { index, system in
+          ServerCardRow(system: system, range: feed.range)
+            .ghostRow(index, label: "Loading servers")
+            .listRowBackground(Palette.panel)
+        }
+      } header: {
+        GhostTitle(section: 0, wave: 0)
       }
     }
   }
@@ -118,7 +123,17 @@ struct ServersView: View {
       fleetContent(fleet)
     } else if feed.fleet(app).loading {
       Section {
-        ProgressView("Loading containers…").frame(maxWidth: .infinity).padding(.vertical, 24)
+        ContainerFilterBar(narrowing: $narrowing, items: []).disabled(true)
+      } header: {
+        GhostTitle(section: 0, wave: 0)
+      }
+      .listRowBackground(Palette.panel)
+
+      Section {
+        ForEach(Array(GhostSamples.containers.enumerated()), id: \.offset) { index, item in
+          ServerContainerRow(item: item, busiest: item.cpu, showHost: true)
+            .ghostRow(index, label: "Loading the containers")
+        }
       }
       .listRowBackground(Palette.panel)
     }

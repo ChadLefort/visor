@@ -25,7 +25,7 @@ struct CodeView: View {
     }
     .listScreen()
     .pageTitle("Code")
-    .barItems {
+    .toolbar {
       if directories.value?.isEmpty == false {
         ToolbarItemGroup(placement: .topBarTrailing) {
           Button("Find file", systemImage: "doc.text.magnifyingglass") { finderKind = .files }
@@ -49,7 +49,7 @@ struct CodeView: View {
     }
     .navigationDestination(item: $openedTarget) { target in
       EditorScreen(directory: target.directory, path: target.path, line: target.line)
-        .pushedPage()
+        .toolbarTitleDisplayMode(.inline)
     }
     .overlay {
       if directories.value?.isEmpty == true {
@@ -121,7 +121,7 @@ struct DirectoryView: View {
         }
       }
     }
-    .barItems {
+    .toolbar {
       if mode == .files {
         ToolbarItemGroup(placement: .topBarTrailing) {
           Button("Find file", systemImage: "doc.text.magnifyingglass") { finderKind = .files }
@@ -138,12 +138,12 @@ struct DirectoryView: View {
     }
     .navigationDestination(item: $openedTarget) { target in
       EditorScreen(directory: target.directory, path: target.path, line: target.line)
-        .pushedPage()
+        .toolbarTitleDisplayMode(.inline)
     }
     .gitPrompts(git, client: app.client, isActive: git.opening == nil)
     .gitDestinations(git, client: app.client)
     .navigationDestination(item: Binding(get: { git.asked }, set: { git.asked = $0 })) {
-      ConversationView(key: $0).pushedPage().toolbarVisibility(.hidden, for: .tabBar)
+      ConversationView(key: $0).toolbarVisibility(.hidden, for: .tabBar)
     }
     .task { await git.refresh(app.client.map { app.queries(for: $0) }) }
   }
@@ -171,7 +171,7 @@ private struct DirectoryFiles: View {
     .listScreen()
     .onChange(of: query, initial: true) { browsing.query = query }
     .onChange(of: browsing.open) { OpenDirectories.keep(browsing.open, for: directory.path) }
-    .barItems {
+    .toolbar {
       ToolbarItem(placement: .topBarTrailing) {
         Button("Collapse all", systemImage: "rectangle.compress.vertical") { browsing.open = [] }
           .disabled(browsing.open.isEmpty || browsing.searching)
@@ -187,6 +187,15 @@ private struct DirectoryFiles: View {
     .task {
       browsing.open = OpenDirectories.read(directory.path)
       await load()
+
+      guard let changes = app.client?.codeChanges(in: directory.path) else { return }
+
+      for await _ in changes {
+        app.queries.invalidate(CodeService.tree(directory.path).key)
+        await load()
+
+        do { try await Task.sleep(for: .seconds(1)) } catch { return }
+      }
     }
     .ringRefreshable { await load() }
   }

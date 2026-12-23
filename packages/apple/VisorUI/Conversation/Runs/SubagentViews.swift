@@ -144,7 +144,7 @@ final class SubagentFeed {
   init(agent: StageAgent) { self.agent = agent }
 
   func snapshotAgent(_ model: ConversationModel) -> StageAgent? {
-    model.snapshot?.agents?.first { $0.id == agent.id }
+    model.agents.first { $0.id == agent.id }
   }
 
   func current(_ model: ConversationModel) -> StageAgent { transcript?.agent ?? snapshotAgent(model) ?? agent }
@@ -199,50 +199,6 @@ final class SubagentFeed {
   }
 }
 
-struct SubagentSheet: View {
-  @Environment(AppModel.self) private var app
-  @Environment(ConversationModel.self) private var model
-  @Environment(\.windowVisibility) private var window
-  @Environment(\.dismiss) private var dismiss
-  @State private var feed: SubagentFeed
-
-  init(agent: StageAgent) { _feed = State(initialValue: SubagentFeed(agent: agent)) }
-
-  var body: some View {
-    let current = feed.current(model)
-
-    NavigationStack {
-      SubagentTranscript(feed: feed)
-        .inlineBarTitle()
-        .barItems {
-          ToolbarItem(placement: .barClose) {
-            Button("Close", systemImage: "xmark") { dismiss() }
-          }
-          ToolbarItem(placement: .principal) {
-            VStack(spacing: 1) {
-              HStack(spacing: 5) {
-                SubagentIcon(icon: current.icon, role: current.role, color: current.color, size: 14)
-                Text(current.name)
-                  .font(.headline)
-                  .foregroundStyle(Palette.named(current.tone))
-                  .lineLimit(1)
-              }
-              Text(feed.subtitle(model))
-                .font(.caption2)
-                .foregroundStyle(Palette.muted)
-                .lineLimit(1)
-            }
-          }
-        }
-    }
-    .environment(\.mediaClient, .resolved(model.client))
-    .task(id: feed.pollKey(model)) { await feed.poll(model, in: window, model.client.map { app.queries(for: $0) }) }
-    .presentsArtifacts()
-    .keepsTranscriptRows()
-    .drawer([.large])
-  }
-}
-
 struct SubagentTranscript: View {
   @Environment(ConversationModel.self) private var model
   @Bindable var feed: SubagentFeed
@@ -266,7 +222,7 @@ struct SubagentTranscript: View {
       if feed.loading && feed.transcript == nil {
         VStack(alignment: .leading, spacing: SubagentLook.gap) {
           assignmentCard
-          TranscriptGhost()
+          TranscriptGhost(gap: SubagentLook.gap, capsOwner: false)
         }
         .padding(.horizontal, SubagentLook.side)
         .padding(.vertical, SubagentLook.top)

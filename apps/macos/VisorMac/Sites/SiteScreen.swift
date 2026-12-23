@@ -4,13 +4,11 @@ import VisorKit
 struct SiteScreen: View {
   @Environment(AppModel.self) private var app
   let site: Site?
-  @State private var model: BrowserPaneModel
+  @State private var model: BrowserPaneModel?
 
   init(site: Site?, layout: SiteLayout?) {
     _ = layout
     self.site = site
-    _model = State(
-      initialValue: BrowserPaneModel(urls: site?.address.map { [$0.absoluteString] } ?? []))
   }
 
   var body: some View {
@@ -18,9 +16,13 @@ struct SiteScreen: View {
       if let site, site.address == nil {
         ContentUnavailableView("\(site.title) stopped", systemImage: "globe", description: Text(site.localUrl))
           .pageTitle(site.shownTitle)
-      } else {
+      } else if let model {
         BrowserPaneView(model: model)
           .pageTitle(model.title, subtitle: model.subtitle)
+      } else {
+        Color.clear.onAppear {
+          model = BrowserPaneModel(urls: site?.address.map { [$0.absoluteString] } ?? [])
+        }
       }
     } else {
       ContentUnavailableView("Not connected", systemImage: "network.slash")

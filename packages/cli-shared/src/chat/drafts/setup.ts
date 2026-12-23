@@ -43,7 +43,6 @@ export const movedTo = (setup: Setup, where: Where): Setup => {
   return {
     ...setup,
     where,
-    vm: undefined,
     unsure: undefined,
     branch: worktree?.branch,
     links: withWorktreeTicket(linksOf(setup), worktree?.ticket),

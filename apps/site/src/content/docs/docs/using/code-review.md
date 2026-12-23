@@ -31,7 +31,7 @@ Agents can leave up to 30 comments per chat on indexed files. These carry the Vi
 
 ### Ask for an explanation or fix
 
-Press Space `a e` for **Explain this** or Space `a f` for **Fix this**, or pick them from the context menu or palette, to send the selection or cursor word to the directory's chat or open a new side chat. Both work in read-only mode.
+Press Space `a e` for **Explain this** or Space `a f` for **Fix this**, or pick them from the context menu or palette. They send the selection or cursor word to the directory's chat, or open a new side chat. Both work in read-only mode.
 
 `:ask why is this slow?` sends the current or selected lines plus queued items, displaying the destination as you type. `:ask` alone opens the box.
 

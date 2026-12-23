@@ -71,10 +71,6 @@ final class MentionSearch {
     MentionQuery.find(in: text, selectionStart: text.utf16.count)?.query
   }
 
-  static func replacing(query: String, in text: String, with token: String) -> String {
-    String(text.dropLast(query.count + 1)) + "@" + token + " "
-  }
-
   func knownTokens(
     app: AppModel, runningAgents: [StageAgent], fileMentions: [FileMention]
   ) -> Set<String> {

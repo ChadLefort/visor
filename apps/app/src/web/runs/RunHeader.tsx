@@ -9,6 +9,7 @@ import { TicketLinks } from '~/web/ci/TicketLinks';
 import { OrchestratorBadge, RunOfLink } from '~/web/orchestration/Marks';
 import { runHeaderProps } from '~/web/runs/header-pane';
 import { usePaneJump } from '~/web/vim/usePaneJump';
+import { RunsInTag } from '~/web/vms/RunsInTag';
 
 import { Lifecycle } from './Lifecycle';
 import './assets/header.css';
@@ -34,6 +35,7 @@ export const RunHeader = ({ ticket }: { ticket: Ticket }) => {
           <h1 title={ticket.summary} data-run-title={ticket.key}>
             {ticket.summary}
           </h1>
+          <RunsInTag ticket={ticket} />
           {ticket.lane === 'split' && <OrchestratorBadge />}
           {key && (
             <span className="mono ticket-key">

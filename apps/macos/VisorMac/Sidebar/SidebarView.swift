@@ -44,6 +44,7 @@ struct SidebarView: View {
     }
     .frame(width: openWidth, alignment: .topLeading)
     .frame(maxHeight: .infinity, alignment: .topLeading)
+    .background { SidebarArrival() }
     .ignoresSafeArea(.container, edges: .top)
     .blursUnderModal()
     // oxlint-disable-next-line visor/comments -- SidebarLayerHost sits above the split view content
@@ -129,7 +130,7 @@ private struct SearchedConversations: View {
   var body: some View {
     let scope = SidebarGroup.Scope(place)
     let found =
-      scope.conversations && (search.active || typing)
+      scope.conversations && search.active
       ? SidebarFound(
         search, scope: scope, dashboard: app.dashboard, waiting: Set(app.live.needs.rows.compactMap(\.conversation)))
       : nil
@@ -141,7 +142,7 @@ private struct SearchedConversations: View {
         .onAppear { typing = true }
         .onChange(of: typing) { _, now in if !now && !search.active { search.open = false } }
     }
-    ConversationGroups(found: search.active ? found : nil, place: place, search: search, reads: reads)
+    ConversationGroups(found: found, place: place, search: search, reads: reads)
       .onChange(of: keyboard.searching, initial: true) { _, asked in if asked { search.open = true } }
   }
 }
@@ -436,7 +437,7 @@ private struct ConversationGroups: View {
   }
 
   private var selected: String? {
-    switch paneStore.sidebar.path.last {
+    switch SidebarGoing.shared.page ?? paneStore.sidebar.path.last {
     case .conversation(let key)?: key
     case .pull(let repository, let number)?: SidebarRow.pullId(repository, number)
     case .jiraIssue(let key)?: SidebarRow.issueId(key)

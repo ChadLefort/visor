@@ -37,6 +37,7 @@ export const DICTATION = {
   bars: 13,
   levelFloor: 0.08,
   turn: { pauseSeconds: 1.3, maxSeconds: 25 },
+  reveal: { ms: 350, stagger: 0.4 },
 } as const satisfies {
   revision: string;
   defaultModel: DictationModelId;
@@ -45,6 +46,7 @@ export const DICTATION = {
   bars: number;
   levelFloor: number;
   turn: { pauseSeconds: number; maxSeconds: number };
+  reveal: { ms: number; stagger: number };
 };
 
 export type DictationModel = (typeof DICTATION.models)[number];

@@ -26,7 +26,7 @@ import * as z from 'zod/mini';
 import { ComposeSchema } from '../containers/project';
 import { ContainerFailure, PortInUseError, runContainer } from '../containers/run';
 import type { ContainerRun } from '../containers/run';
-import { localOrigin, ManagedError, PROXY_HOST, PROXY_NAME } from '../provider';
+import { localOrigin, ManagedError, PROXY_HOST, PROXY_IMAGE, PROXY_NAME } from '../provider';
 import type { ManagedProvider } from '../provider';
 import { workspaceFiles } from '../workspace-files';
 import { traefikRawData } from './traefik-raw-data';
@@ -253,6 +253,10 @@ const publishedPort = async (run: ContainerRun) =>
     ? '80:80'
     : '127.0.0.1:80:80';
 
+// oxlint-disable-next-line visor/comments -- Docker Desktop names the host itself, and Docker Engine on Linux doesn't
+const HOST_NAME =
+  process.platform === 'linux' ? ['--add-host', 'host.docker.internal:host-gateway'] : [];
+
 const createProxy = async (directory: string, run: ContainerRun) =>
   run('docker', [
     'create',
@@ -269,6 +273,7 @@ const createProxy = async (directory: string, run: ContainerRun) =>
     await publishedPort(run),
     '--network',
     PROXY_NAME,
+    ...HOST_NAME,
     '--volume',
     '/var/run/docker.sock:/var/run/docker.sock:ro',
     '--volume',
@@ -281,7 +286,7 @@ const createProxy = async (directory: string, run: ContainerRun) =>
     'traefik.http.routers.dashboard.entrypoints=web',
     '--label',
     'traefik.http.routers.dashboard.service=api@internal',
-    'traefik:v3.7.15',
+    PROXY_IMAGE,
     '--api.dashboard=true',
     '--entrypoints.web.address=:80',
     '--providers.docker=true',

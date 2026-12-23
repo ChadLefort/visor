@@ -9,7 +9,7 @@ struct UsageCard: Identifiable {
 
   var id: String { provider }
 
-  var label: String { spend?.label ?? usage?.account?.label ?? provider.capitalized }
+  var label: String { spend?.label ?? usage?.account?.label ?? ProviderName.of(provider) }
 
   static func all(limits: [ProviderUsage], history: UsageHistory?, reading: Set<String> = []) -> [UsageCard] {
     let spending = (history?.providers ?? []).filter { !reading.contains($0.provider) }
@@ -157,14 +157,6 @@ extension UsageSeries {
   }
 }
 
-#if DEBUG
-  extension UsageCard {
-    // oxlint-disable-next-line visor/comments -- launch argument read by the screenshot capture scripts
-    /// For screenshots: `-usageProvider anthropic` opens that provider's page.
-    static var providerAtLaunch: String? { UserDefaults.standard.string(forKey: "usageProvider") }
-  }
-#endif
-
 struct HomeUsageLimit {
   let provider: String
   let label: String
@@ -179,7 +171,8 @@ struct HomeUsageLimit {
       else { return nil }
 
       return HomeUsageLimit(
-        provider: provider, label: account.label ?? provider.capitalized, limit: limit, percent: primary.percentage)
+        provider: provider, label: account.label ?? ProviderName.of(provider), limit: limit, percent: primary.percentage
+      )
     }
     .sorted { $0.percent > $1.percent }
   }

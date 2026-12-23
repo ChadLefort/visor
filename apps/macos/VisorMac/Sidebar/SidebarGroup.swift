@@ -57,7 +57,7 @@ struct SidebarRow: Identifiable {
     id = "linked:\(instance.url) \(item.key)"
     title = item.summary
     detail = "On \(instance.name)"
-    key = item.isChat ? nil : item.key
+    key = item.shownKey
     target = .linked(item, instance)
   }
 
@@ -183,7 +183,7 @@ struct SidebarRow: Identifiable {
     case .dismissed(let dismissal): app.restoreNeed(dismissal.key)
     case .need(let need, _) where need.instance != nil: app.openNeed(need)
     case .linked(let item, let instance): app.openLinked(item, on: instance)
-    default: if let pages = pages(app, from: place) { app.show(pages) }
+    default: if let pages = pages(app, from: place) { SidebarGoing.shared.go(pages) }
     }
   }
 

@@ -38,20 +38,17 @@ struct PanePlaceGrid: View {
 
   let entries: [PanePickerEntry]
   let selected: String?
-  @Binding var hovered: String?
   let open: (PanePickerEntry) -> Void
 
   var body: some View {
     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: Self.columns), spacing: 8) {
       ForEach(entries) { entry in
-        Button {
+        PanePickerButton {
           open(entry)
-        } label: {
-          PanePlaceTile(entry: entry, selected: entry.id == selected, hovered: entry.id == hovered)
+        } label: { hovered in
+          PanePlaceTile(entry: entry, selected: entry.id == selected, hovered: hovered)
         }
-        .buttonStyle(.plain)
         .disabled(!entry.offered)
-        .onHover { hovered = $0 ? entry.id : hovered == entry.id ? nil : hovered }
         .id(entry.id)
       }
     }

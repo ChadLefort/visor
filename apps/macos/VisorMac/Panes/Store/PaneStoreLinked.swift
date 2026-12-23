@@ -218,7 +218,7 @@ private struct AgentToolPaneOpener: ViewModifier {
 
   func body(content: Content) -> some View {
     content
-      .onChange(of: model.snapshot?.tools ?? []) { _, tools in
+      .onChange(of: model.tools) { _, tools in
         guard model.instance == nil else { return }
 
         for tool in tools where seenTools.insert(tool.id).inserted {

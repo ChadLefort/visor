@@ -1,8 +1,19 @@
 import { afterEach, expect, it } from 'bun:test';
-import { access, chmod, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import {
+  access,
+  chmod,
+  mkdir,
+  mkdtemp,
+  readFile,
+  rename,
+  rm,
+  symlink,
+  writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { ManagedRequests } from '@visor/shared/cli/managed-protocol';
 import { execa } from 'execa';
 
 import type { ManagedProvider } from '../provider';
@@ -150,4 +161,31 @@ it('rejects an existing worktree on another branch before copying setup files', 
     prepare(provider, { ...input, branch: 'different', setupFiles: ['.env'] }),
   ).rejects.toThrow(`${workspace} already exists on a different branch.`);
   await expect(access(join(workspace, '.env'))).rejects.toMatchObject({ code: 'ENOENT' });
+});
+
+it("a clone's project can have any folder name, branch and default branch", async () => {
+  const { root, source } = await repository();
+  const project = join(root, 'my project');
+
+  await execa('git', ['-C', source, 'branch', '-m', 'main', 'fix/a+b@2']);
+  await rename(source, project);
+
+  const prepared = await prepare(
+    provider,
+    ManagedRequests.prepare.parse({
+      sourceRepo: project,
+      root,
+      name: 'my project',
+      branch: 'fix/a+b@2',
+      mode: 'vm',
+      clone: true,
+    }),
+  );
+
+  expect(prepared).toEqual({
+    workspace: project,
+    branch: 'fix/a+b@2',
+    created: false,
+    copied: [],
+  });
 });

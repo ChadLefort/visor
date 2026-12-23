@@ -23,10 +23,6 @@ extension View {
       sheet(item: item, onDismiss: onDismiss, content: content)
     #endif
   }
-
-  #if !os(macOS)
-    func detailChrome(_ title: String) -> some View { modifier(DetailChrome(title: title)) }
-  #endif
 }
 
 struct DetailDismiss: DynamicProperty {
@@ -37,22 +33,3 @@ struct DetailDismiss: DynamicProperty {
     if let closeDrawer { closeDrawer() } else { dismiss() }
   }
 }
-
-#if !os(macOS)
-  private struct DetailChrome: ViewModifier {
-    let title: String
-    @Environment(\.dismiss) private var dismiss
-
-    func body(content: Content) -> some View {
-      NavigationStack {
-        content
-          .navigationTitle(title)
-          .inlineBarTitle()
-          .barItems {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-          }
-      }
-      .drawer()
-    }
-  }
-#endif

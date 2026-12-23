@@ -21,9 +21,9 @@ export const createRepositoryRoutes = (
     )
     .get('/repositories/worktrees', queryOf(WorktreesQuerySchema), async (c) =>
       c.json(
-        await listWorktrees(requireProject(await projects(), c.req.valid('query').path), (branch) =>
-          findTicket(branch),
-        ),
+        await listWorktrees(requireProject(await projects(), c.req.valid('query').path), {
+          ticketOf: findTicket,
+        }),
       ),
     );
 

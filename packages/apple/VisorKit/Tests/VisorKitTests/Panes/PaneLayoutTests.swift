@@ -301,6 +301,25 @@ struct PaneLayoutTests {
     #expect(mainBoard.moving(pull, beside: todos, .right, in: board) == nil)
   }
 
+  @Test func aPaneFromAnotherTabIsNotMovedWithinThisOne() {
+    let foreign = PaneID("foreign")
+    let wide = CGRect(x: 0, y: 0, width: 2400, height: 1600)
+
+    #expect(mainBoard.moving(foreign, beside: chat, .left, in: wide) == nil)
+    #expect(mainBoard.moving(foreign, along: .down, in: wide) == nil)
+  }
+
+  @Test func aNewPaneFitsWhereItIsAskedOrBesideTheLargestPane() throws {
+    let new = PaneID("new")
+    let asked = try #require(
+      mainBoard.fitting(new, first: [(todos, .right), (pull, .down)], in: board.insetBy(dx: 0, dy: -300)))
+    let largest = try #require(mainBoard.fitting(new, first: [(todos, .right)], in: board))
+
+    #expect(asked.panes == [chat, todos, pull, new])
+    #expect(largest.panes == [chat, new, todos, pull])
+    #expect(mainBoard.fitting(new, first: [], in: CGRect(x: 0, y: 0, width: 400, height: 300)) == nil)
+  }
+
   @Test func aPaneMovesToAnEdgeOfTheWholeLayout() throws {
     let moved = try #require(mainBoard.moving(todos, along: .down, in: board))
 

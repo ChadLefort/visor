@@ -1,5 +1,7 @@
 import { TextAttributes } from '@opentui/core';
+import { ProgressBar } from '@visor/cli-shared/components/ProgressBar';
 import { Spinner } from '@visor/cli-shared/components/Spinner';
+import { getUsageColor } from '@visor/cli-shared/features/ai-usage/formatting';
 import type { ProviderResult, UsageLimit } from '@visor/cli-shared/features/ai-usage/types';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
@@ -11,7 +13,6 @@ import {
 } from '@visor/shared/models/provider-usage';
 import { windowLabel } from '@visor/shared/models/usage-labels';
 
-import { ProgressBar } from './ProgressBar';
 import { providerStyle } from './provider-style';
 import { getVisibleUsageLimits, resetLabel, usageNotes } from './usage-limits';
 
@@ -67,7 +68,11 @@ const LimitRow = ({ limit, columns }: LimitRowProps) => {
           Not reported
         </text>
       ) : (
-        <ProgressBar percentage={limit.percentage} width={columns.bar} />
+        <ProgressBar
+          percentage={limit.percentage}
+          width={columns.bar}
+          color={getUsageColor(hex, limit.percentage)}
+        />
       )}
       {columns.reset > 0 && (
         <text flexShrink={1} wrapMode="none" truncate fg={hex.muted}>

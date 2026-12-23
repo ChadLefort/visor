@@ -4,7 +4,7 @@ import VisorKit
 struct MacProgressPanel: View {
   private static let maxListHeight: CGFloat = 440
 
-  let snapshot: ConversationSnapshot
+  @Environment(ConversationModel.self) private var model
   let close: () -> Void
   let addRun: () -> Void
   @Environment(Keyboard.self) private var keyboard
@@ -14,9 +14,9 @@ struct MacProgressPanel: View {
   @AppStorage("checklist.folded") private var folded = Folded()
   @FocusState private var focused: Bool
 
-  private var todos: [ConversationTodo] { snapshot.todos ?? [] }
-  private var agents: [StageAgent] { snapshot.helpers }
-  private var runs: [Run] { snapshot.split?.runs ?? [] }
+  private var todos: [ConversationTodo] { model.todos }
+  private var agents: [StageAgent] { model.helpers }
+  private var runs: [Run] { model.split?.runs ?? [] }
   private var doneCount: Int { todos.filter(\.done).count }
   private var runningCount: Int { agents.filter(\.running).count }
 
@@ -94,9 +94,9 @@ struct MacProgressPanel: View {
 
         if !runs.isEmpty { runsSection }
 
-        if let council = snapshot.council?.runs.last {
+        if let council = model.council?.runs.last {
           VStack(alignment: .leading, spacing: Space.sm) {
-            CouncilSection(run: council, agents: snapshot.agents ?? []) {
+            CouncilSection(run: council, agents: model.agents) {
               openAgent($0)
               close()
             }
@@ -215,7 +215,7 @@ struct MacProgressPanel: View {
 
       if !folded.ids.contains("runs") { RunList(runs: runs) }
 
-      if !folded.ids.contains("runs"), let combinable = snapshot.split?.combinableRuns, !combinable.isEmpty {
+      if !folded.ids.contains("runs"), let combinable = model.split?.combinableRuns, !combinable.isEmpty {
         Button("Combine into one stack", systemImage: "square.stack.3d.up") { combining = combinable }
           .buttonStyle(BoardButtonStyle())
       }

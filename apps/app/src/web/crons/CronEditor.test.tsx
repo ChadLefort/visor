@@ -193,6 +193,16 @@ it('a schedule made from a todo or event reads as a schedule when it is edited t
   expect(screen.getByRole('button', { name: 'Save schedule' })).toBeTruthy();
 });
 
+const WORK_VM = {
+  name: 'devvm-work',
+  folder: '/fixture/work',
+  running: true,
+  clone: false,
+  network: 'allowlist',
+  image: 'docker',
+  desktop: false,
+};
+
 const openSandboxedCron = async (cli: CliCapability[], vm: boolean) => {
   const saved: unknown[] = [];
   const queryClient = new QueryClient({ defaultOptions: { queries: { enabled: false } } });
@@ -222,17 +232,7 @@ const openSandboxedCron = async (cli: CliCapability[], vm: boolean) => {
         }
 
         if (pathname === '/api/vms') {
-          return Response.json([
-            {
-              name: 'devvm-work',
-              folder: '/fixture/work',
-              running: true,
-              clone: false,
-              network: 'allowlist',
-              image: 'docker',
-              desktop: false,
-            },
-          ]);
+          return Response.json([WORK_VM, { ...WORK_VM, folder: '/fixture/shop', clone: true }]);
         }
 
         return pathname.startsWith('/api/')
@@ -257,11 +257,12 @@ const openSandboxedCron = async (cli: CliCapability[], vm: boolean) => {
 };
 
 it('editing a sandboxed cron keeps it sandboxed until someone picks a VM or runs it as themselves', async () => {
-  const { user, save } = await openSandboxedCron(['vms'], true);
+  const { user, save } = await openSandboxedCron(['vm-copies'], true);
   const vm = await screen.findByRole<HTMLInputElement>('radio', { name: 'work' });
   const none = screen.getByRole<HTMLInputElement>('radio', { name: 'No VM, runs as you' });
 
   expect([vm.checked, none.checked]).toEqual([false, false]);
+  expect(screen.queryByRole('radio', { name: 'shop' })).toBeNull();
   expect(await save()).toMatchObject({ sandboxed: true });
 
   await user.click(vm);
@@ -272,7 +273,7 @@ it('editing a sandboxed cron keeps it sandboxed until someone picks a VM or runs
 });
 
 it.each([
-  [['vms'], 'Install devvm'],
+  [['vm-copies'], 'Install devvm'],
   [[], 'Update your Visor CLI'],
 ] as [CliCapability[], string][])(
   'without VMs, a CLI offering %j says what to do: %s',

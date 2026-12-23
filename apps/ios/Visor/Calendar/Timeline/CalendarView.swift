@@ -65,7 +65,7 @@ struct CalendarView: View {
     }
     .screenBackground()
     .pageTitle("Calendar")
-    .barItems {
+    .toolbar {
       ToolbarItem(placement: .topBarTrailing) {
         CalendarFilterMenu(
           calendars: feed.reading.value?.calendars.calendars ?? [], schedules: feed.schedules(app.dashboard),
@@ -77,7 +77,7 @@ struct CalendarView: View {
     }
     .task(id: feed.window) { await feed.follow(app.queries) }
     .task(id: feed.window) { await feed.followPlanned(app.queries) }
-    .onChange(of: app.dashboard) { app.queries.invalidate(CalendarService.root.appending("planned")) }
+    .onChange(of: PlannedFrom(app.dashboard)) { app.queries.invalidate(CalendarService.root.appending("planned")) }
     .onChange(of: hiddenKeys) { feed.hide(hiddenKeys) }
     .onChange(of: page) {
       selected = focus(in: shown)

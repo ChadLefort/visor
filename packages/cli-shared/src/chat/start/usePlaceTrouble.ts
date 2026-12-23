@@ -6,7 +6,7 @@ import { useWorktrees } from './useWorktrees';
 
 const CHOOSE = 'Choose where this chat runs.';
 
-export const usePlaceTrouble = ({ where, vm, unsure }: Setup, vms?: readonly string[]) => {
+export const usePlaceTrouble = ({ where, unsure }: Setup, vm?: string) => {
   const projects = useDashboardPart((dashboard) => dashboard.projects);
   const worktree = where?.place.kind === 'existing' ? where.place.worktree : undefined;
   const worktrees = useWorktrees(worktree && where?.project?.path);
@@ -18,7 +18,7 @@ export const usePlaceTrouble = ({ where, vm, unsure }: Setup, vms?: readonly str
 
     if (worktree && worktrees?.every(({ path }) => path !== worktree.path)) return worktree.branch;
 
-    return vm && vms?.every((folder) => folder !== vm) ? `The ${runsInLabel(vm)}` : undefined;
+    return vm && `The ${runsInLabel(vm)}`;
   };
 
   if (unsure) return `These messages were for chats in different places. ${CHOOSE}`;

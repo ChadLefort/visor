@@ -19,6 +19,7 @@ struct McpServersView: View {
   }
 
   @Environment(AppModel.self) private var app
+  @Environment(\.windowVisibility) private var window
   @Environment(\.pageColumnSpec) private var column
   let store: SettingsStore
   @AppStorage("settings.capabilities.part") private var part = Part.tools
@@ -56,7 +57,7 @@ struct McpServersView: View {
     .task(id: connecting) {
       guard connecting else { return }
 
-      await capabilities.poll(every: McpServer.connectingPoll, while: connecting)
+      await capabilities.poll(every: McpServer.connectingPoll, while: connecting, seen: window.seen)
     }
   }
 
@@ -65,7 +66,7 @@ struct McpServersView: View {
   }
 
   private func search(width: CGFloat?) -> some View {
-    DeskSearchField(prompt: "Find \(part.title.lowercased())", text: $query, width: width, height: 36)
+    DeskSearchField(prompt: "Find \(part.title.lowercased())", text: $query, width: width)
   }
 
   private var connecting: Bool { capabilities.value?.mcpServers.contains { $0.status == .connecting } == true }

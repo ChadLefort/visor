@@ -34,10 +34,9 @@ struct JiraIssueView: View {
         GhostCardSections(label: "Loading \(key)", rows: [1, 4, 3])
       }
     }
-    .animation(.easeOut(duration: 0.25), value: detail == nil)
     .pageTitle(key, more: detail?.issue.summary)
     .navigationBarTitleDisplayMode(.inline)
-    .barItems { toolbar }
+    .toolbar { toolbar }
     .overlay { ResourceStatus(resource: page.issue(app), failure: "Can't read \(key)", ghosted: true) }
     .ringRefreshable { await page.refresh(app) }
     .task(id: key) { await page.watch(app) }

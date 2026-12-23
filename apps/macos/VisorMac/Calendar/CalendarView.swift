@@ -27,6 +27,8 @@ enum CalendarMode: String, CaseIterable {
 
 struct CalendarView: View {
   @Environment(AppModel.self) private var app
+  @ShownDashboard private var dashboard
+  @Environment(\.windowVisibility) private var window
   @AppStorage("calendarMode") private var mode = CalendarMode.month
   @AppStorage("calendarDayPanel") private var dayPanel = true
   @AppStorage(CalendarSettings.hidden) private var hiddenKeys = ""
@@ -66,9 +68,9 @@ struct CalendarView: View {
     .padding(.horizontal, Space.sm)
     .padding(.top, Space.xs)
     .padding(.bottom, Space.sm)
-    .task(id: feed.window) { await feed.follow(app.queries) }
+    .task(id: feed.window) { await feed.follow(app.queries, in: window) }
     .task(id: feed.window) { await feed.followPlanned(app.queries) }
-    .onChange(of: app.dashboard) { app.queries.invalidate(CalendarService.root.appending("planned")) }
+    .onChange(of: PlannedFrom(dashboard)) { app.queries.invalidate(CalendarService.root.appending("planned")) }
     .onChange(of: hiddenKeys) { feed.hide(hiddenKeys) }
     .onChange(of: period) { follow(period) }
     .calendarOpening($opened, feed: feed)
@@ -103,7 +105,7 @@ struct CalendarView: View {
 
       controlRow {
         BoardPicker(
-          title: "Calendar view", selection: $mode, choices: CalendarMode.allCases.map { ($0, $0.title) }
+          title: "Calendar view", inBar: true, selection: $mode, choices: CalendarMode.allCases.map { ($0, $0.title) }
         )
         .vimControls(.pageTools)
       }
@@ -175,7 +177,7 @@ struct CalendarView: View {
 
     PageTool {
       CalendarFilterMenu(
-        calendars: feed.reading.value?.calendars.calendars ?? [], schedules: feed.schedules(app.dashboard),
+        calendars: feed.reading.value?.calendars.calendars ?? [], schedules: feed.schedules(dashboard),
         hiddenKeys: $hiddenKeys
       )
       .button
@@ -239,16 +241,6 @@ struct CalendarView: View {
   }
 }
 
-extension Calendar {
-  static var desk: Calendar {
-    var calendar = Calendar.current
-
-    calendar.firstWeekday = 2
-
-    return calendar
-  }
-}
-
 private struct CalendarSteps: View {
   @Environment(\.toolbarItemSpaced) private var spaced
   let mode: CalendarMode
@@ -283,7 +275,7 @@ private struct CalendarStepStyle: ButtonStyle {
       .foregroundStyle(Palette.text)
       .padding(.horizontal, Space.xs)
       .frame(minWidth: 34)
-      .frame(height: ToolbarButtonStyle.height)
+      .frame(height: ControlHeight.regular)
       .background {
         Capsule().fill(Palette.text.opacity(configuration.isPressed ? 0.1 : hovering ? 0.06 : 0))
           .padding(Space.xxs)

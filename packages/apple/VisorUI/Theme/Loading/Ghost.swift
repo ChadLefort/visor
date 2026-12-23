@@ -4,13 +4,32 @@ extension View {
   /// Draws this view as a loading placeholder, as the web's skeletons do: the screen's own rows and
   /// cards with sample content redacted into bones, breathing in a wave down the screen. `wave` is its
   /// place in that wave. It shows after a beat, so a quick load never flashes, holds still with Reduce
-  /// Motion, and takes no taps. VoiceOver reads only `label`, so give it to one ghost on a screen.
+  /// Motion, and takes no taps. VoiceOver reads only `label`, so give it to one ghost on a screen:
+  /// what's around that one crossfades to what loaded as it goes.
   func ghost(_ wave: Int = 0, label: String? = nil) -> some View {
     modifier(Ghost(wave: wave, label: label))
   }
 
   func ghostRow(_ index: Int, label: String) -> some View {
     ghost(index, label: index == 0 ? label : nil)
+  }
+}
+
+extension View {
+  /// For a view that opens with a ghost where another ghost already was, so its own starts out shown.
+  func followsGhost() -> some View { environment(\.followsGhost, true) }
+}
+
+extension EnvironmentValues {
+  @Entry fileprivate var followsGhost = false
+}
+
+struct AvatarBone: View {
+  let size: CGFloat
+
+  var body: some View {
+    RoundedRectangle(cornerRadius: size * 0.24, style: .continuous).fill(Palette.border)
+      .frame(width: size, height: size)
   }
 }
 
@@ -45,26 +64,7 @@ struct GhostSections: View {
   }
 }
 
-struct GhostCardSections: View {
-  let label: String
-  let rows: [Int]
-
-  var body: some View {
-    ForEach(rows.indices, id: \.self) { section in
-      let offset = rows.prefix(section).reduce(0, +)
-
-      GhostTitle(section: section, wave: offset).cardTitle()
-
-      SwipeCard(inset: 16) {
-        ForEach(offset..<offset + rows[section], id: \.self) { index in
-          GhostLines(index: index).ghostRow(index, label: label).cardRowSurface()
-        }
-      }
-    }
-  }
-}
-
-private struct GhostTitle: View {
+struct GhostTitle: View {
   let section: Int
   let wave: Int
 
@@ -73,7 +73,7 @@ private struct GhostTitle: View {
   }
 }
 
-private struct GhostLines: View {
+struct GhostLines: View {
   let index: Int
 
   var body: some View {
@@ -101,10 +101,14 @@ private struct Bones: TextRenderer {
 }
 
 private struct Ghost: ViewModifier {
+  static let wait = 0.15
+
   let wave: Int
   let label: String?
+  @Environment(\.self) private var environment
   @Environment(\.accessibilityReduceMotion) private var still
   @Environment(\.windowVisibility) private var window
+  @Environment(\.followsGhost) private var follows
   @State private var shown = false
   @State private var bright = false
 
@@ -112,21 +116,148 @@ private struct Ghost: ViewModifier {
     content
       .textRenderer(Bones(color: Palette.border))
       .saturation(0)
+      .colorMultiply(Palette.border.hue(in: environment))
       .opacity(still || bright ? 1 : 0.45)
-      .opacity(shown ? 1 : 0)
+      .opacity(shown || follows ? 1 : 0)
       .allowsHitTesting(false)
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(label ?? "")
       .accessibilityHidden(label == nil)
-      .onAppear {
-        withAnimation(.easeOut(duration: 0.26).delay(0.15)) { shown = true }
+      .background { if label != nil, !still { GhostLeaving() } }
+      // oxlint-disable-next-line visor/comments -- a List draws a new row's first state changes without their animation
+      // A list drops animations started as its row appears, so both start a turn later.
+      .task {
+        withAnimation(.easeOut(duration: still ? 0 : 0.26).delay(Self.wait)) { shown = true }
       }
-      .onChange(of: !still && window.visible, initial: true) { _, breathing in
-        if breathing {
+      .task(id: !still && window.visible) {
+        if !still, window.visible {
           withAnimation(.easeInOut(duration: 0.8).repeatForever().delay(Double(wave) * 0.11)) { bright = true }
         } else {
           bright = false
         }
       }
+  }
+}
+
+#if os(macOS)
+  private typealias NativeView = NSView
+  private typealias NativeScroll = NSScrollView
+  private typealias NativeRepresentable = NSViewRepresentable
+#else
+  private typealias NativeView = UIView
+  private typealias NativeScroll = UIScrollView
+  private typealias NativeRepresentable = UIViewRepresentable
+#endif
+
+// oxlint-disable-next-line visor/comments -- SwiftUI animates List rows in and out by sliding them
+/// Crossfades from a ghost to what loaded in its place. SwiftUI's own animation would slide a list's rows, so Core
+/// Animation fades what the ghost sat in from what it last drew to what it draws now, however the two are laid out.
+private struct GhostLeaving: View {
+  @State private var marker = GhostMarker()
+
+  var body: some View {
+    // oxlint-disable-next-line visor/comments -- lists keep a removed row's views in the window to use again
+    // A list hides a removed row instead of taking it out of the window, so the marker hears of it from here.
+    Placed(marker: marker).onDisappear { marker.leave() }
+  }
+
+  private struct Placed: NativeRepresentable {
+    let marker: GhostMarker
+
+    #if os(macOS)
+      func makeNSView(context: Context) -> GhostMarker { marker }
+      func updateNSView(_ marker: GhostMarker, context: Context) {}
+    #else
+      func makeUIView(context: Context) -> GhostMarker { marker }
+      func updateUIView(_ marker: GhostMarker, context: Context) {}
+    #endif
+  }
+}
+
+private final class GhostMarker: NativeView {
+  private var came = 0.0
+  private var seen = false
+  private var around = NSPointerArray.weakObjects()
+
+  #if os(macOS)
+    private var onScreen: Bool { !visibleRect.isEmpty }
+
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+    override func viewWillMove(toWindow next: NSWindow?) {
+      super.viewWillMove(toWindow: next)
+
+      if next == nil { seen = onScreen }
+    }
+
+    override func viewDidMoveToWindow() {
+      super.viewDidMoveToWindow()
+      moved()
+    }
+  #else
+    private var onScreen: Bool { window.map { $0.bounds.intersects(convert(bounds, to: $0)) } ?? false }
+
+    override func point(inside point: CGPoint, with event: UIEvent?) -> Bool { false }
+
+    override func willMove(toWindow next: UIWindow?) {
+      super.willMove(toWindow: next)
+
+      if next == nil { seen = onScreen }
+    }
+
+    override func didMoveToWindow() {
+      super.didMoveToWindow()
+      moved()
+    }
+  #endif
+
+  private func moved() {
+    guard window != nil else { return leave() }
+
+    came = CACurrentMediaTime()
+    around = .weakObjects()
+
+    for view in sequence(first: self as NativeView, next: \.superview) {
+      around.addPointer(Unmanaged.passUnretained(view).toOpaque())
+    }
+  }
+
+  func leave() {
+    if window != nil { seen = onScreen }
+
+    let left = around.allObjects.compactMap { $0 as? NativeView }.first { $0.window != nil }
+
+    guard seen, let left else { return }
+
+    let page: NativeView = sequence(first: left, next: \.superview).first { $0 is NativeScroll } ?? left
+    let layer: CALayer? = page.layer
+
+    layer?.crossfade(since: came)
+  }
+}
+
+extension Color {
+  fileprivate func hue(in environment: EnvironmentValues) -> Color {
+    let own = resolve(in: environment)
+    let most = max(own.red, own.green, own.blue)
+
+    guard most > 0 else { return .white }
+
+    return Color(
+      .sRGB, red: Double(own.red / most), green: Double(own.green / most), blue: Double(own.blue / most))
+  }
+}
+
+extension CALayer {
+  /// Nothing to fade from when the ghost left before its wait was over, and a fade already running takes in the change.
+  fileprivate func crossfade(since came: Double) {
+    guard CACurrentMediaTime() - came > Ghost.wait, animation(forKey: kCATransition) == nil else { return }
+
+    let fade = CATransition()
+
+    fade.type = .fade
+    fade.duration = Motion.crossfadeDuration
+    fade.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+    add(fade, forKey: kCATransition)
   }
 }

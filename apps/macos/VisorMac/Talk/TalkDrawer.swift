@@ -56,7 +56,6 @@ private struct TalkDrawer: View {
   @State private var turns: [Turn] = []
   @State private var typing = false
   @State private var draft = ""
-  @State private var choosingMicrophone = false
   @State private var conversationHeight: CGFloat = 0
   @FocusState private var fieldFocused: Bool
 
@@ -134,7 +133,7 @@ private struct TalkDrawer: View {
       Button {
         model.summoned()
       } label: {
-        TalkEye(phase: model.phase, levels: model.levels, size: Self.eye)
+        LiveEye(model: model, size: Self.eye)
       }
       .buttonStyle(.plain)
       .disabled(handsFree)
@@ -246,7 +245,7 @@ private struct TalkDrawer: View {
 
       HStack(spacing: 12) {
         TalkRowMark()
-        Bars(levels: model.talkLevels, color: Palette.dim, dashed: true, width: 4, spacing: 3, height: 14).fixedSize()
+        LiveBars(model: model, color: Palette.dim, width: 4, spacing: 3, height: 14).fixedSize()
       }
       .accessibilityLabel("Thinking")
     default:
@@ -303,16 +302,14 @@ private struct TalkDrawer: View {
         if typing {
           field
         } else {
-          Bars(
-            levels: model.talkLevels, color: model.phase.barColor, dashed: model.phase == .thinking, width: 8.4,
-            spacing: 6.3, height: 42)
+          LiveBars(model: model, color: model.phase.barColor, width: 8.4, spacing: 6.3, height: 42)
         }
       }
       .frame(height: 46)
       .transition(.opacity)
 
       HStack(spacing: 10) {
-        microphone
+        MicrophoneButton(phase: model.phase) { start() }
 
         Spacer()
 
@@ -336,23 +333,6 @@ private struct TalkDrawer: View {
     .padding(.bottom, Space.lg)
     .overlay(alignment: .top) { hairline }
     .animation(.smooth(duration: 0.25), value: typing)
-  }
-
-  private var microphone: some View {
-    Button {
-      choosingMicrophone.toggle()
-    } label: {
-      HStack(spacing: Space.xs) {
-        Image(systemName: "mic").font(.system(size: 14)).foregroundStyle(Palette.muted)
-        Text(Microphones.current).lineLimit(1)
-        Image(systemName: "chevron.down").font(.system(size: 10, weight: .medium)).foregroundStyle(Palette.dim)
-      }
-    }
-    .buttonStyle(TalkPillStyle(kind: .bordered))
-    .help("Choose the microphone")
-    .anchoredPopover(isPresented: $choosingMicrophone, arrowEdge: .top) {
-      MicrophonePicker { start() }
-    }
   }
 
   private var field: some View {
@@ -397,12 +377,61 @@ private struct TalkDrawer: View {
   }
 }
 
+private struct LiveEye: View {
+  let model: MascotModel
+  let size: CGFloat
+
+  var body: some View { TalkEye(phase: model.phase, levels: model.levels, size: size) }
+}
+
+private struct LiveBars: View {
+  let model: MascotModel
+  let color: Color
+  let width: CGFloat
+  let spacing: CGFloat
+  let height: CGFloat
+
+  var body: some View {
+    Bars(
+      levels: model.talkLevels, color: color, dashed: model.phase == .thinking, width: width, spacing: spacing,
+      height: height)
+  }
+}
+
+private struct MicrophoneButton: View {
+  let phase: MascotModel.Phase
+  let chose: () -> Void
+  @State private var name = ""
+  @State private var choosing = false
+
+  var body: some View {
+    Button {
+      choosing.toggle()
+    } label: {
+      HStack(spacing: Space.xs) {
+        Image(systemName: "mic").font(.system(size: 14)).foregroundStyle(Palette.muted)
+        Text(name).lineLimit(1)
+        Image(systemName: "chevron.down").font(.system(size: 10, weight: .medium)).foregroundStyle(Palette.dim)
+      }
+    }
+    .buttonStyle(TalkPillStyle(kind: .bordered))
+    .help("Choose the microphone")
+    .anchoredPopover(isPresented: $choosing, arrowEdge: .top) {
+      MicrophonePicker {
+        name = Microphones.current
+        chose()
+      }
+    }
+    .onChange(of: phase, initial: true) { name = Microphones.current }
+  }
+}
+
 private struct MicrophonePicker: View {
   let chose: () -> Void
   @Environment(\.dismiss) private var dismiss
   @State private var chosen = Microphones.chosen
   @State private var keyed: Int?
-  private let choices: [(uid: String?, name: String)] =
+  @State private var choices: [(uid: String?, name: String)] =
     [(nil, "System default")] + Microphones.all.map { ($0.id, $0.name) }
 
   var body: some View {

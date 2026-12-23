@@ -2,6 +2,7 @@ import {
   LINK_ACCEPT_PATH,
   LINK_BACKEND_PATH,
   LINK_CERTIFICATE_PATH,
+  LINK_CHANGED_PATH,
   LINK_CHAT_PATH,
   LINK_CHATS_PATH,
   LINK_CLAIM_PATH,
@@ -83,7 +84,14 @@ export const createLinkedServerRoutes = (
       signedJson(app.link, parseRecordsRequest, RECORDS_BODY_BYTES),
       async (c) => known(c, await app.link.records(c.req.valid('json'))),
     )
-    .post(LINK_NOW_PATH, linked(app.link), async (c) => c.json(await app.link.nowFor()))
+    .post(LINK_NOW_PATH, linked(app.link), async (c) =>
+      c.json(await app.link.nowFor(c.var.caller.url)),
+    )
+    .post(LINK_CHANGED_PATH, linked(app.link), (c) => {
+      app.link.heardChange(c.var.caller.url);
+
+      return c.json({ ok: true });
+    })
     .post(LINK_BACKEND_PATH, signedJson(app.link, parseBackendAction), async (c) =>
       c.json(await app.link.backendFor(c.req.valid('json'))),
     )

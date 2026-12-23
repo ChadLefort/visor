@@ -11,7 +11,7 @@ If the workflow or the owner names an add-on skill for this one, read it too and
 
 ## Manage this workspace's dev servers
 
-After `prepare_workspace`, you may check, start, stop and restart this workspace's managed services without asking. Call `prepare_workspace` only once. A second call can stop services and change their ports.
+After `prepare_workspace`, you may check, stop and restart this workspace's managed services without asking. To start services, call `prepare_workspace` again with the same branch and every service you need. Visor then lists them for the owner and opens their URLs, which it can't do for services you start with `visor`. Don't call it for anything else, since it can restart services and change their ports.
 
 In a prepared workspace, run the CLI path from the `prepare_workspace` report wherever this skill says `visor`. Quote it for the shell, and don't use a `visor` found on PATH. Each `managed` command reads one JSON object on stdin and prints one JSON line, `{"ok":true,"result":...}` or `{"ok":false,"error":"..."}`.
 
@@ -22,18 +22,17 @@ printf '%s\n' '{"workspace":"/absolute/worktree"}' | visor managed status
 # Restart one service and keep its port and URLs. Omit "services" to restart them all.
 printf '%s\n' '{"workspace":"/absolute/worktree","services":["astro-site"]}' | visor managed restart
 
-# Stop every service, then start the set you need. Start may assign new ports.
+# Stop every service
 printf '%s\n' '{"workspace":"/absolute/worktree"}' | visor managed stop
-printf '%s\n' '{"workspace":"/absolute/worktree","services":["astro-site"]}' | visor managed start
 ```
 
 - Use the full service IDs that `visor managed services` lists.
 - Restart a service after you change its API source, migrations or env files. Dev servers may not reload them.
-- Prefer restart. Stop drops the recorded ports, so start can change the URLs.
+- Prefer restart. Stop drops the recorded ports, so the next start can change the URLs.
 - A failing service logs to `managed-<service>.log` in the directory that `git rev-parse --absolute-git-dir` prints.
 - Touch only this workspace's services. Leave other workspaces, the shared `visor-managed-proxy` and the managed env files alone.
 
-In a dev container workspace, `managed restart` fails. Run `managed stop`, then `managed start`. Give each its own shell call, with only `printf`, `echo` or `cd` beside it. Visor runs that call on the host. In a code mode script, keep each managed command in a shell call of its own too.
+In a dev container workspace, `managed restart` fails. Run `managed stop`, then call `prepare_workspace` again. Give each managed command its own shell call, with only `printf`, `echo` or `cd` beside it. Visor runs that call on the host. In a code mode script, keep each managed command in a shell call of its own too.
 
 [commands.md](references/commands.md) has every managed command's fields and limits, and the other non-interactive commands.
 

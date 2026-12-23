@@ -17,7 +17,9 @@ export const projectRuntime = async (
 ): Promise<ItemRuntime> => {
   const vm = await projectVmOf(harness, root, context, project);
 
-  return vm && vmHolds(vm, folder) ? { workspaceRuntime: 'vm', vm } : { workspaceRuntime: 'host' };
+  if (!vm || !vmHolds(vm, folder)) return { workspaceRuntime: 'host' };
+
+  return vm === folder ? { workspaceRuntime: 'vm' } : { workspaceRuntime: 'vm', vm };
 };
 
 export const setRuntime = (item: StoredItem, { workspaceRuntime, vm }: ItemRuntime) => {

@@ -46,6 +46,8 @@ final class VmDesktopPaneModel {
     }
   }
 
+  var disconnected: Bool { sessionTask == nil }
+
   var isConnected: Bool {
     if case .connected = phase { true } else { false }
   }
@@ -77,17 +79,15 @@ final class VmDesktopPaneModel {
 
       do {
         desktop = try await VmsService.desktop(folder).run(on: apiClient)
-      } catch is CancellationError {
-        return
-      } catch let error as VisorError {
-        if error.status == 400 {
+      } catch {
+        guard !Task.isCancelled else { return }
+
+        if let error = error as? VisorError, error.status == 400 {
           phase = .noDesktop(error.message.isEmpty ? "\(name) has no desktop layer." : error.message)
         } else {
           phase = .failed(error.localizedDescription)
         }
-        return
-      } catch {
-        phase = .failed(error.localizedDescription)
+
         return
       }
 

@@ -2,7 +2,8 @@ import { gitJumpCommands } from '@visor/editor/git/jump';
 import { useEditorLaunch } from '@visor/editor/open-in/useEditorLaunch';
 import { OPEN_GIT } from '@visor/editor/tab-commands';
 import { isArchived } from '@visor/shared/chats/archive';
-import { hasRepository, isChat } from '@visor/shared/chats/ticket';
+import { canForkToPi } from '@visor/shared/chats/pi-handoff';
+import { hasRepository, isChat, worksInVm } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { conversationsOf } from '@visor/shared/home/dashboard';
 import type { Dashboard } from '@visor/shared/home/dashboard';
@@ -51,6 +52,7 @@ export const useToolbarState = (ticket: Ticket, dashboard?: Dashboard) => {
   const chat = isChat(ticket);
   // A chat in a repository has a checkout to diff even before it has a worktree.
   const coding = hasRepository(ticket);
+  const canFork = canForkToPi(ticket);
   const openCode = useOpenCode();
   const editor = useEditorLaunch();
   const task = dashboard?.localTasks?.find((candidate) => candidate.id === ticket.key);
@@ -76,15 +78,11 @@ export const useToolbarState = (ticket: Ticket, dashboard?: Dashboard) => {
     setRenameOpen(titleRef.current !== null);
   };
 
-  const commands: Command[] = coding
-    ? [
-        ...gitCommands(panel),
-        { id: 'fork', label: 'Fork to Pi', icon: GitFork, run: () => setForkOpen(true) },
-      ]
-    : [];
-
   useCommands([
-    ...commands,
+    ...(coding ? gitCommands(panel) : []),
+    ...(canFork
+      ? [{ id: 'fork', label: 'Fork to Pi', icon: GitFork, run: () => setForkOpen(true) }]
+      : []),
     ...(chat ? [{ id: 'rename-chat', label: 'Rename chat', icon: Pencil, run: openRename }] : []),
     {
       id: 'archive',
@@ -108,8 +106,10 @@ export const useToolbarState = (ticket: Ticket, dashboard?: Dashboard) => {
     titleRef,
     chat,
     coding,
+    canFork,
     openCode,
     editor,
+    offersEditor: editor.native && !worksInVm(ticket),
     forkLabel: chat ? 'this chat' : ticket.key,
     folder: coding ? (ticket.workspace ?? ticket.repository) : undefined,
     localTask: ticket.source === 'local' ? task : undefined,

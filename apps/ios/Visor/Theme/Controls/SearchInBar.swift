@@ -14,7 +14,7 @@ struct SearchInBar<Field: View>: ViewModifier {
 
     content
       .toolbarVisibility(shown ? .hidden : .automatic, for: .navigationBar)
-      .barItems {
+      .toolbar {
         if enabled, !shown {
           ToolbarItem(placement: .topBarTrailing) {
             Button("Search", systemImage: "magnifyingglass") {
@@ -50,5 +50,23 @@ struct SearchInBar<Field: View>: ViewModifier {
       .foregroundStyle(Palette.text)
       .frame(width: 44, height: 44)
       .controlGlass(in: .circle)
+  }
+}
+
+extension View {
+  func searchInBar(
+    _ prompt: String, text: Binding<String>, identifier: String = "search", enabled: Bool = true
+  )
+    -> some View
+  {
+    searchInBar(text: text, enabled: enabled) { SearchField(prompt, text: text, identifier: identifier) }
+  }
+
+  func searchInBar<Field: View>(
+    text: Binding<String>, enabled: Bool = true, @ViewBuilder field: @escaping () -> Field
+  )
+    -> some View
+  {
+    modifier(SearchInBar(text: text, enabled: enabled, field: field))
   }
 }

@@ -1,6 +1,7 @@
 import type { FileTreeDropResult, FileTreeRenameEvent } from '@pierre/trees';
 import { FileTree, useFileTree } from '@pierre/trees/react';
 import type { CodeTreeFile } from '@visor/shared/code/code';
+import { isInVm } from '@visor/shared/vms/in-vm';
 import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
 import type { ContextMenuSections } from '@visor/ui/context-menu/ContextMenu';
 import { IconButton } from '@visor/ui/controls/controls';
@@ -350,7 +351,7 @@ const useTreeView = (directory: string, model: TreeModel, paths: readonly string
   const view: TreeView = {
     collapseAll: () => collapseDirectories(model, paths),
     isFile: (path) => !model.getItem(path)?.isDirectory(),
-    ...(launch.native ? { openInEditor: { label: launch.label, open } } : {}),
+    ...(launch.native && !isInVm(directory) ? { openInEditor: { label: launch.label, open } } : {}),
   };
 
   return { view, launch, selection: { folder: directory, path: opened } };

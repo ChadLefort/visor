@@ -3,6 +3,7 @@ import VisorKit
 
 struct VoiceView: View {
   @Environment(AppModel.self) private var app
+  @Environment(\.windowVisibility) private var window
   @State private var status = Resource<SpeechStatus>()
 
   private var words: SpeechWords { .shared }
@@ -43,6 +44,7 @@ struct VoiceView: View {
       while status.value?.dictation.downloading == true {
         do { try await Task.sleep(for: SpeechStatus.downloadPoll) } catch { return }
 
+        await window.seen()
         await load()
       }
     }

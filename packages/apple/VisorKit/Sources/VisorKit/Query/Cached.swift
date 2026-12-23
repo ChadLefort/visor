@@ -62,7 +62,9 @@ public final class Cached<Value: Sendable>: StoredQuery {
     return store.now().timeIntervalSince(updated) >= query.fresh.seconds
   }
 
-  public func watch() async {
+  /// Holds the answer and reads it again on its interval. A read that comes due waits for `seen`, so a page nobody can
+  /// see keeps its answer without asking the server for another.
+  public func watch(seen: @MainActor () async -> Void = {}) async {
     watchers += 1
     lastUsed = store?.now() ?? lastUsed
 
@@ -81,7 +83,11 @@ public final class Cached<Value: Sendable>: StoredQuery {
         return
       }
 
-      if query.every != nil, store?.paused == false { await revalidate(force: true) }
+      guard query.every != nil else { continue }
+
+      await seen()
+
+      if !Task.isCancelled, store?.paused == false { await revalidate(force: true) }
     }
   }
 
@@ -114,7 +120,9 @@ public final class Cached<Value: Sendable>: StoredQuery {
 
   public func refresh() async { await revalidate(force: true) }
 
-  public func poll(every interval: Duration, while keepGoing: @autoclosure () -> Bool) async {
+  public func poll(
+    every interval: Duration, while keepGoing: @autoclosure () -> Bool, seen: @MainActor () async -> Void = {}
+  ) async {
     watchers += 1
 
     defer {
@@ -127,7 +135,8 @@ public final class Cached<Value: Sendable>: StoredQuery {
     while keepGoing() {
       do { try await Task.sleep(for: interval) } catch { return }
 
-      await refresh()
+      await seen()
+      if !Task.isCancelled { await refresh() }
     }
   }
 
@@ -212,6 +221,11 @@ public final class Cached<Value: Sendable>: StoredQuery {
 
   private func accept(_ value: Value) {
     answered = value
+    confirm()
+  }
+
+  /// The answer it holds is still the server's, so nothing that reads `value` has to draw again.
+  private func confirm() {
     updated = store?.now()
     problem = nil
     invalid = false
@@ -273,9 +287,14 @@ public final class Cached<Value: Sendable>: StoredQuery {
 
       guard generation == started, !Task.isCancelled, store.client === client else { return }
 
-      guard let fresh = answer.value ?? answered else { return }
+      if let fresh = answer.value {
+        accept(fresh)
+      } else if answered != nil {
+        confirm()
+      } else {
+        return
+      }
 
-      accept(fresh)
       version = answer.version
 
       if answer.saved, answer.value != nil, let data = answer.version?.data { store.save(data, for: query.key) }

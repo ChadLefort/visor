@@ -11,7 +11,6 @@ enum FrameColors {
   static let camera = Color(red: 107 / 255, green: 97 / 255, blue: 85 / 255)
   static let cameraText = Color.white
   static let cameraBadge = Color(red: 27 / 255, green: 31 / 255, blue: 36 / 255, opacity: 0.7)
-  static let warmWhite = Color(red: 1, green: 216 / 255, blue: 168 / 255)
   static let photo = Color(red: 125 / 255, green: 147 / 255, blue: 181 / 255)
   static let photoSubject = Color(red: 138 / 255, green: 116 / 255, blue: 97 / 255)
   static let photoFace = Color(red: 217 / 255, green: 179 / 255, blue: 140 / 255)

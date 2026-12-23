@@ -7,6 +7,10 @@ enum PaneLook {
 
   static func ring(active: Bool, strong: Bool) -> Color { Palette.accent.opacity(strong ? 1 : active ? 0.6 : 0.3) }
 
+  static func edge(focused: Bool, active: Bool, strong: Bool) -> Color {
+    focused ? ring(active: active, strong: strong) : Palette.text.opacity(strong ? 0.2 : 0.07)
+  }
+
   static func fill(floating: Bool) -> Color { floating ? .clear : Palette.bg }
 
   static func sidebarWidth(in paneWidth: Double?) -> CGFloat {
@@ -18,20 +22,38 @@ enum PaneLook {
   }
 }
 
+// oxlint-disable-next-line visor/comments -- SwiftUI skips a child view whose stored values are the ones it had
+/// Every change to a tab, a drag or the vim cursor runs this for each pane, and it hands the page only what those
+/// say about its own pane, so a pane nothing happened to stops here.
 struct PaneRoot: View {
   let model: PaneModel
-  @Environment(AppModel.self) private var app
+  @Environment(PaneStore.self) private var store
+  @Environment(VimFocus.self) private var vimFocus
+
+  var body: some View {
+    let floating = store.floats(model.id)
+
+    PaneFrameView(
+      model: model, floating: floating, focused: store.leads(model.id), jumped: store.vimJumped == model.id,
+      dragging: !floating && PaneDrag.shared.item?.pane == model.id,
+      ringed: !floating && vimFocus.showsPaneBodyRing(for: .pane(model.id)))
+  }
+}
+
+private struct PaneFrameView: View {
+  let model: PaneModel
+  let floating: Bool
+  let focused: Bool
+  let jumped: Bool
+  let dragging: Bool
+  let ringed: Bool
   @Environment(PaneStore.self) private var store
   @Environment(Keyboard.self) private var keyboard
-  @Environment(VimFocus.self) private var vimFocus
   @State private var hovering = false
   @State private var width: Double?
   @State private var measured = WidthBox()
 
   var body: some View {
-    let floating = store.floats(model.id)
-    let focused = store.leads(model.id)
-    let dragging = !floating && PaneDrag.shared.item?.pane == model.id
     let radius = floating ? 0 : PaneLook.radius
     let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
     let paneWidth =
@@ -51,15 +73,16 @@ struct PaneRoot: View {
     .windowSurface(PaneLook.fill(floating: floating), in: shape)
     .clipShape(shape)
     .overlay {
-      if !floating { PaneEdge(focused: focused, jumped: store.vimJumped == model.id) }
+      if !floating { PaneEdge(focused: focused, jumped: jumped) }
     }
-    .vimFocusRing(!floating && vimFocus.showsPaneBodyRing(for: .pane(model.id)), in: shape)
+    .vimFocusRing(ringed, in: shape)
     .paneWindow(model, floating: floating)
     .overlay { PanePulseEdge(pane: model.id, radius: radius) }
-    .vimArea(.pane(model.id), dims: !floating)
+    .vimArea(.pane(model.id), dims: false)
     .opacity(dragging ? 0.4 : 1)
     .animation(DeskMotion.hover, value: dragging)
     .onHover { hovering = $0 }
+    .onChange(of: floating) { hovering = false }
     .onGeometryChange(for: Double.self) {
       $0.size.width
     } action: {
@@ -74,15 +97,28 @@ struct PaneRoot: View {
     .environment(\.paneWidth, paneWidth)
     .environment(\.paneModel, model)
     .environment(\.paneFocused, focused)
-    .accessibilityElement(children: .contain)
-    .accessibilityLabel(label(store))
-    .accessibilityAddTraits(focused ? .isSelected : [])
-    .modifier(FloatingPictureHost(floating: floating))
+    .modifier(PaneSpoken(model: model, focused: focused))
+    .modifier(PaneCover(pane: model.id, floating: floating))
+  }
+}
+
+private struct PaneSpoken: ViewModifier {
+  let model: PaneModel
+  let focused: Bool
+  @Environment(AppModel.self) private var app
+  @Environment(PaneStore.self) private var store
+
+  func body(content: Content) -> some View {
+    content
+      .accessibilityElement(children: .contain)
+      .accessibilityLabel(label)
+      .accessibilityAddTraits(focused ? .isSelected : [])
   }
 
-  private func label(_ store: PaneStore) -> String {
+  private var label: String {
     let face = app.face(of: model)
-    let place = store.number(of: model.id).map { "Pane \($0) of \(store.shown.panes.count)" }
+    let panes = store.outline.shown.panes
+    let place = panes.firstIndex(of: model.id).map { "Pane \($0 + 1) of \(panes.count)" }
 
     return [place ?? "Pane in its own window", face.title, face.subtitle].compactMap(\.self).filter { !$0.isEmpty }
       .joined(separator: ", ")
@@ -111,6 +147,31 @@ private struct InspectorSurface: ViewModifier {
   }
 }
 
+// oxlint-disable-next-line visor/comments -- SwiftUI builds a view again when an if around it takes the other branch
+/// What comes over a pane's page: the dimming of the panes the vim cursor isn't in, and in a window of its own the
+/// blur and picture viewer the main window has. The page stays out of every `if`, so it isn't built again when it
+/// floats or docks.
+private struct PaneCover: ViewModifier {
+  let pane: PaneID
+  let floating: Bool
+  @Environment(AppModel.self) private var app
+  @Environment(Keyboard.self) private var keyboard
+  @Environment(VimFocus.self) private var vimFocus
+
+  func body(content: Content) -> some View {
+    let blurred = floating && WindowModal.active(in: app, keyboard: keyboard)?.blursContent == true
+    let area = VimArea.pane(pane)
+
+    content
+      .vimLandingDim(floating ? vimFocus.landed ?? area : area)
+      .blur(radius: blurred ? 6 : 0)
+      .animation(DeskMotion.fade, value: blurred)
+      .overlay {
+        if floating { Color.clear.allowsHitTesting(false).pictureLightbox() }
+      }
+  }
+}
+
 private final class WidthBox {
   var value: Double?
 }
@@ -127,7 +188,9 @@ private struct PaneEdge: View {
     let hidden = PaneDividerOverlay.shared.suppressesEdge
 
     ZStack {
-      PaneLook.shape.strokeBorder(edge(strong), lineWidth: (focused && strong) || jumped ? 1.5 : 1)
+      PaneLook.shape.strokeBorder(
+        jumped ? Palette.accent : PaneLook.edge(focused: focused, active: active, strong: strong),
+        lineWidth: (focused && strong) || jumped ? 1.5 : 1)
 
       if focused, active, !strong {
         PaneLook.shape.inset(by: 1).strokeBorder(Palette.accent.opacity(0.4), lineWidth: 0.5)
@@ -137,14 +200,6 @@ private struct PaneEdge: View {
     .animation(still ? nil : DeskMotion.hover, value: focused)
     .animation(still ? nil : DeskMotion.hover, value: jumped)
     .allowsHitTesting(false)
-  }
-
-  private func edge(_ strong: Bool) -> Color {
-    if jumped { return Palette.accent }
-
-    guard focused else { return Palette.text.opacity(strong ? 0.2 : 0.07) }
-
-    return PaneLook.ring(active: active, strong: strong)
   }
 }
 
@@ -201,27 +256,18 @@ private struct PanePage: View {
   var body: some View {
     let navigation = model.navigation
     let place = navigation.shown(among: app.tabs)
-    let stack = navigation.paths[place] ?? []
 
     NavigationStack(path: path(of: place, in: navigation)) {
       Group {
         if let root = place.path.first { RouteScreen(route: root) } else { HomeView() }
       }
-      .opacity(stack.isEmpty ? 1 : 0)
-      .allowsHitTesting(stack.isEmpty)
-      .accessibilityHidden(!stack.isEmpty)
-      .environment(\.vimCovered, !stack.isEmpty)
+      .modifier(ShownOnTop(route: nil, place: place, navigation: navigation))
       // oxlint-disable-next-line visor/comments -- SwiftUI asks the root page about the Back button while a push starts
       // While a page is being pushed SwiftUI asks this one, and AppKit crashes over a second Back button in one toolbar.
       .navigationBarBackButtonHidden()
       .navigationDestination(for: Route.self) { route in
-        let top = stack.last == route
-
         screen(route)
-          .opacity(top ? 1 : 0)
-          .allowsHitTesting(top)
-          .accessibilityHidden(!top)
-          .environment(\.vimCovered, !top)
+          .modifier(ShownOnTop(route: route, place: place, navigation: navigation))
           .environment(\.paneDepth, (navigation.paths[place]?.firstIndex(of: route) ?? 0) + 1)
           .navigationBarBackButtonHidden()
       }
@@ -261,5 +307,20 @@ private struct PanePage: View {
 
       if live, navigation.shown(among: app.tabs) == place { navigation.paths[place] = $0 }
     }
+  }
+}
+
+// oxlint-disable-next-line visor/comments -- SwiftUI can build a pushed page with the destination closure from before the push
+/// Shows a page only while it is the top of its place's stack. SwiftUI can build a pushed page with the closure from
+/// before the push, so the page reads the path itself rather than taking what that closure captured.
+private struct ShownOnTop: ViewModifier {
+  let route: Route?
+  let place: Place
+  let navigation: Navigation
+
+  func body(content: Content) -> some View {
+    let top = navigation.paths[place]?.last == route
+
+    content.shownOnTop(top)
   }
 }

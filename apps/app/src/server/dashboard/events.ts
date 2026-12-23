@@ -4,7 +4,7 @@ import type { ConversationId, LiveState } from '@earendil-works/pi-durable';
 import type { AgentStatus } from '@visor/shared/chats/conversation';
 import type { Message } from '@visor/shared/chats/transcript';
 import { wantsImageRefs } from '@visor/shared/images/attachments';
-import { INSTANCES_EVENT } from '@visor/shared/link/instances';
+import { INSTANCES_EVENT, LINKED_NOW_EVENT } from '@visor/shared/link/instances';
 import { SSE_EVENTS, VIEW_STREAMS } from '@visor/shared/streams/transport';
 import type { DashboardWindow } from '@visor/shared/streams/transport';
 import type { TerminalHarnessEvent } from '@visor/shared/terminal/terminal-harness';
@@ -216,12 +216,14 @@ export const createEvents = (context: EventsContext) => {
         );
 
         const instances = app.settings.instances.watch(() => notify(INSTANCES_EVENT, {}));
+        const linked = app.link.watchLinked(() => notify(LINKED_NOW_EVENT, {}));
         const settings = app.settings.watch(() => notify(SSE_EVENTS.settingsChanged, {}));
 
         return () => {
           pairings();
           harnesses();
           instances();
+          linked();
           settings();
         };
       },

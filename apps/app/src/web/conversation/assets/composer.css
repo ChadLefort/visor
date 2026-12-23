@@ -834,7 +834,7 @@
 
 .dictated-word {
   display: inline-block;
-  animation: dictated-word 210ms var(--ease-out) var(--word-delay, 0ms) both;
+  animation: dictated-word var(--word-time) var(--ease-out) var(--word-delay, 0ms) both;
 }
 
 @keyframes dictated-word {

@@ -122,17 +122,6 @@ export const chatGroups = (
     }));
 };
 
-export const recentGroups = (groups: readonly ChatGroup[], most: number) =>
-  groups.flatMap((group) => {
-    if (group.id === 'needs-you') return { ...group, rows: group.rows.slice(0, most) };
-
-    if (group.id !== 'here') return [];
-
-    const latest = group.rows.flatMap((row) => chatOf(row) ?? []).toSorted(latestFirst);
-
-    return { ...group, rows: latest.slice(0, most).map(itemNeed) };
-  });
-
 export const groupChats = (groups: readonly ChatGroup[]) =>
   groups.flatMap(({ rows, runs }) =>
     rows.flatMap((row) => [chatOf(row) ?? [], runs.get(row.id) ?? []].flat()),

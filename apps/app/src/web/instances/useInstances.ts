@@ -5,6 +5,7 @@ import type { Instance } from '@visor/shared/link/instances';
 import { isSafeNext, signInNext } from '@visor/shared/link/link';
 import { settingsPage } from '@visor/shared/navigation/web-shell';
 import { isLoopbackHost } from '@visor/shared/network';
+import { QUERY_ROOTS } from '@visor/shared/streams/stream-notices';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 import { useEffect } from 'react';
@@ -12,6 +13,8 @@ import * as z from 'zod/mini';
 import { createStore, useStore } from 'zustand';
 
 import type { LinkApp } from '~/server/link/route';
+import { fallbackPolling } from '~/web/data/event-stream';
+import { DASHBOARD_KEY } from '~/web/data/query-keys';
 import { useSettings } from '~/web/settings/useSettings';
 import { desktopBridge, useDesktopInstances } from '~/web/shared/desktop-bridge';
 
@@ -30,7 +33,6 @@ import { rememberedInstancePage, rememberOfflineInstances } from './recovery';
 
 const api = hc<LinkApp>('/api');
 
-const LINKED_NOW_KEY = ['instances', 'now'] as const;
 const INSTANCE_STATUS_KEY = ['instances', 'status'] as const;
 
 type SwitchingState = {
@@ -71,9 +73,9 @@ const instanceStatus = async <T>(
 
 export const useLinkedNow = () =>
   useQuery({
-    queryKey: LINKED_NOW_KEY,
+    queryKey: QUERY_ROOTS.linkedNow,
     queryFn: ({ signal }) => call(api.link.now.$get(undefined, { init: { signal } })),
-    refetchInterval: 15_000,
+    refetchInterval: () => fallbackPolling.refetchInterval({ queryKey: DASHBOARD_KEY }),
     staleTime: 10_000,
     retry: false,
   });

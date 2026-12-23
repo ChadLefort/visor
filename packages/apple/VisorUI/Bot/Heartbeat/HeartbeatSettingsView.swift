@@ -1,18 +1,16 @@
 import SwiftUI
 import VisorKit
 
-struct HeartbeatSettingsView: View {
+struct HeartbeatSettingsView<Sections: View>: View {
+  @ViewBuilder let sections: (HeartbeatStore) -> Sections
   @Environment(AppModel.self) private var app
+  @Environment(\.windowVisibility) private var window
   @State private var store = HeartbeatStore()
 
   var body: some View {
     SettingsList {
       if store.saved != nil {
-        HeartbeatStatusSection(store: store)
-        HeartbeatWhenSection(store: store)
-        HeartbeatWatchSection(store: store)
-        HeartbeatInstructionsSection(store: store)
-        HeartbeatChecksSection(beats: store.saved?.beats ?? [])
+        sections(store)
       } else if store.read.loading {
         GhostSections(label: "Loading the heartbeat", rows: [2, 3, 2])
       }
@@ -29,7 +27,7 @@ struct HeartbeatSettingsView: View {
       }
     }
     .ringRefreshable { await store.load(app.client) }
-    .task { await store.poll(app.client) }
+    .task { await store.poll(app.client, seen: window.seen) }
   }
 
   private var valid: Bool {
@@ -76,13 +74,13 @@ extension HeartbeatStore {
     setWindows(next)
   }
 
-  var days: Set<Int> { value(.days)?.array.map { Set($0.compactMap(\.number).map(Int.init)) } ?? Set(0...6) }
+  var days: Set<Int> { value(.days)?.array.map { Set($0.compactMap(\.integer)) } ?? Set(0...6) }
 
   func setDays(_ days: Set<Int>) { stage(.days, .array(days.sorted().map { .number(Double($0)) })) }
 
   var sources: [String] { value(.sources)?.array?.compactMap(\.string) ?? [] }
 
-  func minutes(_ key: HeartbeatSetting, fallback: Int) -> Int { value(key)?.number.map(Int.init) ?? fallback }
+  func minutes(_ key: HeartbeatSetting, fallback: Int) -> Int { value(key)?.integer ?? fallback }
 }
 
 enum HeartbeatOutcome {

@@ -17,6 +17,6 @@ With **Fill the frame when the doorbell rings** enabled on a camera card, a ring
 
 ## A camera's screen
 
-Tap a camera card's arrow to view live video, the last ring and motion times, and today's Home Assistant event history. From here you can toggle **Fill the frame when the doorbell rings** (synced with Edit screens for every card of that camera) or enable **Quiet rings for an hour** to mute full-screen rings across all frames while Visor is running.
+Tap a camera card's arrow to view live video, the last ring and motion times, and today's Home Assistant event history. **Fill the frame when the doorbell rings** is the same switch as in Edit screens, and covers every card of that camera. **Quiet rings for an hour** mutes full-screen rings on all frames while Visor is running.
 
 Visor detects doorbell and motion events from Home Assistant event entities on the camera device, such as `event.<name>_chime` and `event.<name>_motion`.

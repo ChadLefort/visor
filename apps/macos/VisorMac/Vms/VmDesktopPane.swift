@@ -17,9 +17,7 @@ struct VmDesktopPane: View {
     }
     .background(Palette.panel)
     .task(id: app.server?.origin) {
-      if case .idle = model.phase {
-        model.connect(using: app)
-      }
+      if model.disconnected { model.connect(using: app) }
     }
   }
 

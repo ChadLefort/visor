@@ -466,19 +466,7 @@ final class HistorySwipe {
 
     watchedPanes.insert(pane)
 
-    let navigation = model.navigation
-
-    // oxlint-disable-next-line visor/comments -- Observation invokes onChange synchronously in willSet before SwiftUI renders the new page
-    withObservationTracking {
-      _ = navigation.tab
-      _ = navigation.paths
-    } onChange: { [weak self] in
-      if Thread.isMainThread {
-        MainActor.assumeIsolated { self?.willLeaveSpot(in: pane) }
-      } else {
-        Task { @MainActor in self?.willLeaveSpot(in: pane) }
-      }
-    }
+    model.navigation.leaving = { [weak self] in self?.willLeaveSpot(in: pane) }
   }
 
   private func willLeaveSpot(in pane: PaneID) {

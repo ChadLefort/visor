@@ -153,13 +153,13 @@ struct VmChip: View {
 
               HStack(spacing: Space.xs) {
                 Button("Cancel") { confirmingRemove = false }
-                  .buttonStyle(BoardButtonStyle(height: 26))
+                  .buttonStyle(BoardButtonStyle(small: true))
 
                 Button("Remove", role: .destructive) {
                   confirmingRemove = false
                   run("Removing…", VmsService.remove(vm.folder))
                 }
-                .buttonStyle(BoardButtonStyle(prominent: true, height: 26))
+                .buttonStyle(BoardButtonStyle(prominent: true, small: true))
                 .tint(Palette.red)
               }
             }

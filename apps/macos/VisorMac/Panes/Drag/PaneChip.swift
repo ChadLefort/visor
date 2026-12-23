@@ -76,8 +76,6 @@ private struct PaneChipTracker: NSViewRepresentable {
 }
 
 private final class PaneChipTrackView: NSView {
-  private static let settleCurve = CAMediaTimingFunction(controlPoints: 0.22, 1, 0.36, 1)
-
   private var shown: PaneDragItem?
   private var settlingID: UUID?
   private var origin = CGPoint.zero
@@ -107,7 +105,10 @@ private final class PaneChipTrackView: NSView {
   override func viewWillMove(toWindow next: NSWindow?) {
     super.viewWillMove(toWindow: next)
 
-    if next == nil { PaneDrag.shared.onPointerMove = nil }
+    guard next == nil else { return }
+
+    PaneDrag.shared.onPointerMove = nil
+    PaneDrag.shared.settled(settlingID)
   }
 
   override func layout() {
@@ -212,10 +213,12 @@ private final class PaneChipTrackView: NSView {
   }
 
   private func animateSettle(_ settling: PaneDrag.Settling) {
+    let settled = { DispatchQueue.main.async { PaneDrag.shared.settled(settling.id) } }
+
     guard !bounds.isEmpty, let layer = chipContainer.layer else {
       chipContainer.isHidden = true
 
-      return
+      return settled()
     }
 
     let still = DeskMotion.still
@@ -253,7 +256,11 @@ private final class PaneChipTrackView: NSView {
 
     group.animations = [move, fade]
     group.duration = duration
-    group.timingFunction = Self.settleCurve
+    group.timingFunction = DeskMotion.easeOutTiming
+
+    CATransaction.begin()
+    CATransaction.setCompletionBlock(settled)
     layer.add(group, forKey: "settle")
+    CATransaction.commit()
   }
 }

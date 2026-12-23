@@ -27,6 +27,7 @@ private struct ServersBoard: View {
 
   @Environment(AppModel.self) private var app
   @Environment(\.openURL) private var openURL
+  @Environment(\.windowVisibility) private var window
   @State private var feed = ServersFeed()
   @AppStorage("serversMode") private var mode = Mode.systems
   @State private var chosen: String?
@@ -59,9 +60,9 @@ private struct ServersBoard: View {
     .onAppear { if chosen != nil { mode = .systems } }
     .containerInspector($inspected)
     .pageTitle("Servers")
-    .task(id: feed.range) { await feed.followSystems(app) }
+    .task(id: feed.range) { await feed.followSystems(app, in: window) }
     .onChange(of: feed.range) { detailRange = feed.range }
-    .task(id: mode) { if mode == .containers { await feed.followFleet(app) } }
+    .task(id: mode) { if mode == .containers { await feed.followFleet(app, in: window) } }
   }
 
   private var header: some View {
@@ -107,7 +108,7 @@ private struct ServersBoard: View {
 
     return HStack(spacing: Space.sm) {
       if listsViews {
-        BoardPicker(title: "View", selection: $mode, choices: views)
+        BoardPicker(title: "View", inBar: true, selection: $mode, choices: views)
       } else {
         DeskSegments(label: "View", selection: $mode, choices: views)
       }
@@ -117,7 +118,7 @@ private struct ServersBoard: View {
 
         Group {
           if compact {
-            BoardPicker(title: "Chart range", selection: $feed.range, choices: choices)
+            BoardPicker(title: "Chart range", inBar: true, selection: $feed.range, choices: choices)
           } else {
             DeskSegments(label: "Chart range", selection: $feed.range, choices: choices)
           }
@@ -239,7 +240,9 @@ private struct ServersBoard: View {
         )
       }
     } else if feed.fleet(app).loading {
-      ContainersGhost()
+      ContainersGhost(label: "Loading the containers") {
+        ContainerControls(narrowing: .constant(ContainerNarrowing()), items: []).disabled(true)
+      }
     } else {
       ResourceStatus(resource: feed.fleet(app), failure: "Can't read the containers", ghosted: true)
     }

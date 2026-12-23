@@ -19,7 +19,7 @@ final class BrowserTools {
 
   // oxlint-disable-next-line visor/comments -- Chromium keeps extensions out of a private context
   /// The tools share a private page's context, as an extension in them could read the page they inspect.
-  init(for page: CEFDevToolsClient, in context: UnsafeMutableRawPointer?, opensPage: @escaping (URL) -> Void) {
+  init(for page: CEFDevToolsClient, in context: BrowserContext?, opensPage: @escaping (URL) -> Void) {
     self.page = page
     self.opensPage = opensPage
 
@@ -27,7 +27,8 @@ final class BrowserTools {
 
     self.box = box
     handle = CEFRuntime.shared.createBrowser(
-      in: hosts.page, url: "about:blank", context: context, callbacks: Self.callbacks, userData: box.toOpaque())
+      in: hosts.page, url: "about:blank", context: context?.pointer, callbacks: Self.callbacks, userData: box.toOpaque()
+    )
   }
 
   func inspect(_ element: CGPoint) {

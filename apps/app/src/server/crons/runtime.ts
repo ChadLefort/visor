@@ -23,6 +23,7 @@ import { createPlanningContext } from '~/server/planning/context';
 import type { FeatureContext } from '~/server/runtime/feature-context';
 import type { Scripts } from '~/server/scripts/scripts';
 import type { ReadSettings } from '~/server/settings/repository';
+import { listVms } from '~/server/vms/vm-cli';
 import type { Engine } from '~/server/workflow/engine';
 
 const context = BACKGROUND_CONTEXT;
@@ -69,6 +70,7 @@ export const createScheduledChats = (
     deliver: (chat, home) => late.discord().deliver(chat, home),
     archiveWhenFinished: (chat, follow) =>
       archiveWhenFinished({ harness: late.harness, root: late.root, context }, chat, follow),
+    vms: listVms,
     noteContinuedRun: (chat) =>
       noteContinuedRun(
         { harness: late.harness, root: late.root, context, now: dependencies.now ?? Date.now },

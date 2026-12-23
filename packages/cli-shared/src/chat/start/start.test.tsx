@@ -192,6 +192,7 @@ test('links tickets and pull requests to the chat, and takes them off again', as
   await click('PROJ-2  Turret greets the wrong subject');
   await gone('PROJ-2 +1');
   await press('ESCAPE');
+  await press('ESCAPE');
   await gone('Turret greets');
 
   const sent = await send(opened);
@@ -207,6 +208,7 @@ test('starts from a calendar event', async () => {
   await click('Link');
   await click(event.title);
   await sees('Linked');
+  await press('ESCAPE');
   await press('ESCAPE');
   await gone('Linked');
   await sees(event.title);
@@ -242,6 +244,59 @@ test("runs in the project's VM, unless this computer is picked", async () => {
   await gone('site VM');
 
   expect(await send(opened)).toMatchObject({ folder: site.path, vm: null });
+});
+
+test('keeps this computer picked when the chat moves to a new worktree', async () => {
+  const opened = await newChat([{ ...site, vm: site.path }], {
+    '/api/tools': { vm: true },
+    '/api/vms': [{ ...siteVm, clone: true }],
+  });
+
+  const { click, sees, gone } = opened;
+
+  await click(' ▾');
+  await click('site');
+  await sees('PROJ-1-portal');
+  await click('In the directory');
+  await click('site, In the directory, site VM ▾');
+  await click('This computer');
+  await gone('site VM');
+  await click('site, In the directory ▾');
+  await click('/work/site');
+  await sees('PROJ-1-portal');
+  await click('New worktree');
+  await sees('site, New worktree ▾');
+
+  expect(await send(opened)).toMatchObject({ mode: 'worktree', vm: null });
+});
+
+test("asks where to run when the project's VM needs a devvm that isn't there", async () => {
+  const opened = await newChat([{ ...site, vm: site.path }], { '/api/tools': { vm: false } });
+  const { click, enter, sees, type, wasPosted } = opened;
+
+  await click(' ▾');
+  await click('site');
+  await sees('PROJ-1-portal');
+  await click('In the directory');
+  await sees('The site VM is gone. Choose where this chat runs.');
+  await type('Look into it');
+  await enter();
+  await click('This computer');
+  await sees('In the directory ▾');
+  expect(wasPosted('/api/chats')).toBe(false);
+  await enter();
+
+  expect(await opened.posted('/api/chats')).toMatchObject({ folder: site.path, vm: null });
+});
+
+test('started in a worktree with a VM of its own, a chat runs in that VM', async () => {
+  const opened = await newChat([site], {
+    '/api/tools': { vm: true },
+    '/api/vms': [{ ...siteVm, folder: launch.folder, clone: true }],
+  });
+
+  await opened.sees(`${launch.folder.split('/').at(-1)} VM ▾`);
+  expect(await send(opened)).toMatchObject({ folder: launch.folder, vm: launch.folder });
 });
 
 const inPortal = async (answers: Record<string, unknown> = {}) => {
@@ -358,6 +413,7 @@ test('keeps where it runs and its event too, until the chat is started', async (
   await click('Link');
   await click(event.title);
   await sees('Linked');
+  await press('ESCAPE');
   await press('ESCAPE');
   await gone('Linked');
   await toFirstChat(opened);

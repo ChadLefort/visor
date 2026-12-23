@@ -57,7 +57,7 @@ struct NetworkSection: View {
 
   private func show() {
     host = store.value(.host)?.string ?? ""
-    port = store.value(.port)?.number.map { String(Int($0)) } ?? ""
+    port = store.value(.port)?.integer.map { String($0) } ?? ""
     origin = store.value(.origin)?.string ?? ""
   }
 

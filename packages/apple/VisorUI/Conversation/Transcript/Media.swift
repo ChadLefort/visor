@@ -205,7 +205,7 @@ final class MediaStore {
       path: "uploads/\(Self.serverSlug(client.server))/\(file.id)", directoryHint: .isDirectory)
     let url = directory.appending(path: file.name)
 
-    if FileManager.default.fileExists(atPath: url.path()) { return url }
+    if FileManager.default.fileExists(atPath: url.path(percentEncoded: false)) { return url }
 
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     try await client.download(file.source).write(to: url)
@@ -427,35 +427,6 @@ struct Pictures: View {
 #endif
 
 #if canImport(UIKit)
-  struct ZoomablePicture: View {
-    @Environment(AppModel.self) private var app
-    @Environment(\.mediaClient) private var mediaClient
-    let picture: Picture
-    let loaded: (PlatformImage) -> Void
-    @State private var image = Resource<PlatformImage>()
-
-    private var client: VisorClient? { mediaClient.client(or: app.client) }
-
-    var body: some View {
-      Group {
-        if let image = image.value {
-          ZoomingImage(image: image)
-        } else if let preview = MediaStore.shared.preview(picture, client) {
-          Image(platform: preview).resizable().aspectRatio(contentMode: .fit)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else if image.problem != nil {
-          Label("Picture unavailable", systemImage: "photo.badge.exclamationmark").foregroundStyle(Palette.muted)
-        } else {
-          MascotLoading()
-        }
-      }
-      .task(id: "\(client?.server.origin.absoluteString ?? ""):\(picture.id)") {
-        await image.load(picture, client, box: nil)
-
-        if let loaded = image.value { self.loaded(loaded) }
-      }
-    }
-  }
 #endif
 
 struct AttachedFiles: View {

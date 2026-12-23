@@ -318,6 +318,9 @@ it('offers model, fast and the open commands only where they have something to a
   expect(names(ticket)).toEqual(
     expect.arrayContaining(['fast', 'code', 'diff', 'fork', 'pr', 'jira']),
   );
+  expect(names(commandsFor({ kind: 'coding', workspace: '/in-vm/work/site' }))).not.toContain(
+    'fork',
+  );
   expect(ticket.find(({ name }) => name === 'fast')?.description).toBe('Turn fast mode on');
 
   for (const [name, argument] of [

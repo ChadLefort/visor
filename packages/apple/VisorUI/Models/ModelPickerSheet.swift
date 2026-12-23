@@ -151,7 +151,7 @@ struct ModelPickerSheet: View {
             }
           } else {
             ForEach(list.sections) { section in
-              Text(section.id == "favorites" ? section.title : section.title.capitalized).listTitle()
+              Text(section.title).listTitle()
 
               RowGroup(inset: ModelRow.inset) {
                 ForEach(section.models) { option in row(option, in: list) }
@@ -172,7 +172,7 @@ struct ModelPickerSheet: View {
         )
         .textInputAutocapitalization(.never)
         .autocorrectionDisabled()
-        .barItems {
+        .toolbar {
           ToolbarItem(placement: .barClose) { Button("Close", systemImage: "xmark") { dismiss() } }
           if !list.models.isEmpty {
             ToolbarItem(placement: .topBarTrailing) { filterMenu(providers: list.providers) }
@@ -192,7 +192,7 @@ struct ModelPickerSheet: View {
           Picker("Provider", selection: $provider) {
             Text("All providers").tag(Optional<String>.none)
             ForEach(providers, id: \.self) { name in
-              Text(name.capitalized).tag(Optional(name))
+              Text(ProviderName.of(name)).tag(Optional(name))
             }
           }
         }
@@ -225,7 +225,7 @@ struct ModelPickerSheet: View {
         }
 
         if let provider {
-          Text(provider.capitalized)
+          Text(ProviderName.of(provider))
             .font(.caption.weight(.medium))
             .foregroundStyle(Palette.accent)
             .padding(.horizontal, 10)
@@ -316,28 +316,6 @@ struct ModelPickerSheet: View {
       .iconSwipeActions(edge: .leading) { starButton.swipe(.pin) }
     }
   #endif
-}
-
-struct ModelSheet<Content: View>: View {
-  @Environment(\.dismiss) private var dismiss
-  let title: String
-  let content: Content
-
-  init(title: String = "Model", @ViewBuilder content: () -> Content) {
-    self.title = title
-    self.content = content()
-  }
-
-  var body: some View {
-    NavigationStack {
-      ListPage { content }
-        .navigationTitle(title)
-        .toggleStyle(.switch)
-        .inlineBarTitle()
-        .barItems { ToolbarItem(placement: .barClose) { Button("Close", systemImage: "xmark") { dismiss() } } }
-    }
-    .drawer()
-  }
 }
 
 struct ThinkingLevelsSection: View {

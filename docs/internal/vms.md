@@ -1,0 +1,56 @@
+# VMs
+
+How chats run inside [devvm](https://devvm.dev) VMs. The [user docs](../../apps/site/src/content/docs/docs/using/vms.md) say what it does for people; this page is how it's built.
+
+## Two ways to use a VM
+
+| What                     | Where the agent runs | Files in the VM                       | Code                                             |
+| ------------------------ | -------------------- | ------------------------------------- | ------------------------------------------------ |
+| A chat                   | The VM's own Visor   | A clone, or the folder if it's shared | `apps/app/src/server/vm-visors`                  |
+| A ticket, a todo, a cron | This computer        | The folder, shared with this computer | `packages/cli-shared/src/managed/vms`, `vm exec` |
+
+One devvm VM belongs to one folder. A chat's VM belongs to its project's folder, or to a worktree that Visor makes for it. `packages/shared/src/vms/runs-in.ts` decides what a new chat can pick, for the web app and the terminal chat.
+
+## A chat in a VM
+
+1. `guest.ts` checks that there's a copy of Visor for the VM, makes the VM with `visor managed prepare` (`clone: true`), copies Visor's Linux package into `~/.visor-vm`, starts it and opens an SSH tunnel to its port 3141. The VM's Visor has a password that only this computer keeps, in `vm-visors/<vm>.password`. That file exists once the VM has its whole clone, so a VM without one is set up again.
+2. `middleware.ts` and `requests.ts` pass on requests that name a VM's chat or directory. `forward.ts` sends them through the tunnel.
+3. `follow.ts` reads the VM's own chat list and keeps a copy in `vm-visors/chats.json`, so chats stay listed while their VM is stopped. At startup, and when a tunnel drops, it reconnects to running VMs that have open chats.
+4. `removal.ts` removes a chat. With the last chat of a worktree made for a VM, it brings the commits back to the worktree's branch, then deletes the VM and the worktree. It refuses while files in the VM or in the worktree here aren't committed, and keeps a worktree that a chat here still uses.
+
+Acting on a chat (a message, an answer, archive, snooze) or pressing **Start** starts a stopped VM. Looking at a chat doesn't.
+
+The VM's Visor never cleans up old chats, because it doesn't know what the owner pinned, linked or set here.
+
+## A cron or worktree in a VM
+
+These edit files here and run only commands in the VM, so they need a VM that shares its folder. `visor vm exec` refuses a VM with its own copy. A sandboxed cron checks its VM before each run, because someone can replace a VM after they saved the cron.
+
+## Paths
+
+A clone has the same path in the VM as the folder it came from. To tell them apart, this computer shows a VM's path with `/in-vm` in front (`packages/shared/src/vms/in-vm.ts`). Only the server takes it off again, when it passes a request on.
+
+## What a VM may say
+
+An agent in a VM can change the Visor there, so nothing it answers is trusted:
+
+- `chat-list.ts` drops a chat whose key is on this computer's board or belongs to another VM.
+- `shown-here.ts` sets where a chat runs from what this computer knows, and drops directories outside the VM and links to chats elsewhere.
+- `forward.ts` lets only JSON, event streams and pictures through, never HTML, cookies or redirects.
+- `files.ts` sends only files that were uploaded here, never another path a message names.
+- `visor managed publish` opens a VM's dev servers here. It takes service names and ports from the VM, refuses ports outside the range this computer gave it, and works out the `.localhost` names itself.
+
+## The Linux package
+
+`apps/app/desktop/vm-package/pack.ts` builds it in a directory of its own, so it never changes a `dist` that a running Visor serves.
+
+```sh
+bun run --cwd apps/app vm:package             # for this computer's VMs, into the default profile
+bun run --cwd apps/app vm:package --release   # for arm64 and x64, into desktop-release
+```
+
+An installed app downloads its version from the GitHub release. The `.sha256` beside it starts with the commit it was built from, and an app built from another commit refuses it. A checkout packs its own copy when it first needs one, and `bun run desktop:install` packs one when devvm is installed.
+
+## Tests
+
+Tests never run devvm, `ssh` or a real model. They use stand-ins for `ssh`, the `visor` CLI and the VM's Visor, so check a change to `guest.ts` by hand with a real VM too.

@@ -30,10 +30,11 @@ const NARROW = 60;
 
 const detailsWidth = (width: number) => Math.min(44, Math.max(34, Math.floor(width * 0.28)));
 
-export const chatLayout = (
-  { width, height }: Size,
-  { sidebar, details, focused, pane, fresh }: Panels,
-) => {
+export const sidebarFits = ({ width }: Size) => width >= SIDEBAR_FITS_AT;
+
+export const chatLayout = (size: Size, { sidebar, details, focused, pane, fresh }: Panels) => {
+  const { width, height } = size;
+
   const place = (panel: ChatPane, shown: boolean, fits: boolean): PanelPlace => {
     if (focused || !shown) return 'hidden';
 
@@ -45,7 +46,7 @@ export const chatLayout = (
   const sidebarPlace = place(
     'sidebar',
     sidebar ?? (width >= SIDEBAR_OPENS_AT && !fresh),
-    width >= SIDEBAR_FITS_AT,
+    sidebarFits(size),
   );
 
   const chatWidth = width - 2 - (sidebarPlace === 'beside' ? SIDEBAR_WIDTH + 1 : 0);

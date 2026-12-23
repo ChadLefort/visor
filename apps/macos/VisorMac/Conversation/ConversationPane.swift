@@ -2,32 +2,19 @@ import SwiftUI
 import VisorKit
 
 struct ConversationPane: View {
-  let model: ConversationModel
+  let chat: OpenChat
   let draft: ConversationDraft
-  let showsChecklist: Bool
+  var showsChecklist = false
   @Environment(\.openAgent) private var openAgent
   @State private var scroll = TranscriptScroll()
-  @State private var commitLinks: CommitLinks
-  @State private var voice: ReplyVoice
-  // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
-  @State private var openedCommit: GitCommitRef?
   // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var sideChat: String?
   @State private var vimHost = ComposerVimHost()
   @State private var blurComposer = 0
+  @Binding var commit: GitCommitRef?
   var composing: FocusState<Bool>.Binding
 
-  init(
-    model: ConversationModel, draft: ConversationDraft, showsChecklist: Bool = false,
-    composing: FocusState<Bool>.Binding
-  ) {
-    self.model = model
-    self.draft = draft
-    self.showsChecklist = showsChecklist
-    self.composing = composing
-    _commitLinks = State(initialValue: CommitLinks(key: model.key))
-    _voice = State(initialValue: ReplyVoice(chat: model.key))
-  }
+  private var model: ConversationModel { chat.model }
 
   var body: some View {
     vimHost.scroll = { (scroll.owner as? any TranscriptShowing)?.scroll(by: $0) }
@@ -46,20 +33,9 @@ struct ConversationPane: View {
           composing.wrappedValue = true
         }
       }
-      .overlay {
-        ZStack {
-          if model.snapshot == nil {
-            TranscriptGhost()
-              .readingColumn()
-              .padding(.top, Space.lg)
-              .frame(maxHeight: .infinity, alignment: .top)
-              .transition(.opacity)
-          }
-        }
-        .animation(DeskMotion.enter, value: model.snapshot == nil)
-      }
+      .overlay { if !model.loaded { TranscriptGhost().transcriptRoom() } }
       .overlay(alignment: .topTrailing) {
-        AgentPillOverlay(helpers: helpers, scroll: scroll, showsChecklist: showsChecklist, openAgent: openAgent)
+        AgentPillOverlay(helpers: model.helpers, scroll: scroll, showsChecklist: showsChecklist, openAgent: openAgent)
       }
       .overlay {
         ConversationOutlineOverlay(model: model, scroll: scroll)
@@ -67,22 +43,20 @@ struct ConversationPane: View {
       .pinnedBar(.top, inset: false) { ConnectionBanner(trouble: model.status.trouble) { model.reconnect() } }
       .animation(DeskMotion.enter, value: model.status.trouble == nil)
       .safeAreaInset(edge: .bottom) { bottom }
-      .speaksReplies(model, voice: voice)
+      .speaksReplies(model, voice: chat.voice)
       .onChange(of: model.sendRevision) { scroll.toLatest() }
       .onChange(of: showsChecklist) { _, open in if open { blurComposer += 1 } }
       .environment(\.mediaClient, .resolved(model.client))
       .environment(\.artifactCardWidth, 420)
       .environment(\.composerVimHost, vimHost)
       .opensArtifactsInBrowserPane(model.key, offered: model.instance == nil)
-      .opensCommits(commitLinks, model: model, opened: $openedCommit)
+      .opensCommits(chat.commitLinks, model: model, opened: $commit)
       .presentsArtifacts()
-      .keepsTranscriptRows()
+      .keepsTranscriptRows(in: chat.rows)
       .environment(model)
       .overlay { UnreachableInstance(model: model) }
-      .followsConversation(model, voice: voice, sideChat: $sideChat)
+      .followsConversation(chat, sideChat: $sideChat)
   }
-
-  private var helpers: [StageAgent] { model.snapshot?.helpers ?? [] }
 
   private var bottom: some View {
     VStack(spacing: Space.sm) {
@@ -91,7 +65,8 @@ struct ConversationPane: View {
       ProposalStack(model: model)
 
       DraftedReply(
-        model: model, draft: draft, voice: voice, composing: composing, blurComposer: blurComposer, sideChat: $sideChat)
+        model: model, draft: draft, voice: chat.voice, composing: composing, blurComposer: blurComposer,
+        sideChat: $sideChat)
     }
     .animation(DeskMotion.enter, value: model.suggestedReplies?.id)
     .animation(DeskMotion.enter, value: bars)
@@ -104,8 +79,8 @@ struct ConversationPane: View {
   private var bars: [Bool] {
     [
       model.ticket?.failure != nil,
-      model.ticket?.kind.hasStages == true, model.snapshot?.split?.proposal?.lines.isEmpty == false,
-      model.snapshot?.council?.proposal != nil,
+      model.ticket?.kind.hasStages == true, model.split?.proposal?.lines.isEmpty == false,
+      model.council?.proposal != nil,
     ]
   }
 }

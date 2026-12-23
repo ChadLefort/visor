@@ -29,24 +29,70 @@ extension PaneStore {
 
     guard let next = moved(pane, to: target) else { return false }
 
-    set(next)
+    for workspace in next { set(workspace) }
+
     focus(pane)
+
+    if case .onto(let other) = target, !workspaces.contains(where: { $0.panes.contains(other) }) { forget([other]) }
 
     return true
   }
 
-  private func moved(_ pane: PaneID, to target: PaneDropTarget) -> PaneWorkspace? {
+  private func moved(_ pane: PaneID, to target: PaneDropTarget) -> [PaneWorkspace]? {
+    guard shown.panes.contains(pane) else { return brought(pane, to: target) }
+
+    let next =
+      switch target {
+      case .beside(let beside, let side): shown.moving(pane, beside: beside, side, in: bounds)
+      case .along(let side): shown.moving(pane, along: side, in: bounds)
+      case .onto(let other): shown.swapping(pane, with: other)
+      }
+
+    return next.map { [$0] }
+  }
+
+  /// A pane dragged here from another tab. Its own tab keeps at least one pane.
+  private func brought(_ pane: PaneID, to target: PaneDropTarget) -> [PaneWorkspace]? {
+    guard var home = workspaces.first(where: { $0.panes.contains(pane) }) else { return nil }
+
+    if case .onto(let other) = target {
+      guard shown.panes.contains(other) else { return nil }
+
+      var next = shown
+
+      next.replace(other, with: pane)
+
+      if case .empty? = models[other]?.showing {
+        guard home.close(pane) else { return nil }
+      } else {
+        home.replace(pane, with: other)
+      }
+
+      return [home, next]
+    }
+
+    guard let next = adding(pane, at: target), home.close(pane) else { return nil }
+
+    return [home, next]
+  }
+
+  func adding(_ pane: PaneID, at target: PaneDropTarget) -> PaneWorkspace? {
     switch target {
-    case .beside(let beside, let side): shown.moving(pane, beside: beside, side, in: bounds)
-    case .along(let side): shown.moving(pane, along: side, in: bounds)
-    case .onto(let other): shown.swapping(pane, with: other)
+    case .beside(let beside, let side): shown.splitting(beside, side, new: pane, in: bounds)
+    case .along(let side): shown.splittingRoot(side, new: pane, in: bounds)
+    case .onto: nil
     }
   }
 
-  func move(_ pane: PaneID, toWorkspace workspace: String) {
-    guard workspace != shownID, shown.panes.count > 1,
+  @discardableResult
+  func move(_ pane: PaneID, toWorkspace workspace: String) -> Bool {
+    guard var home = workspaces.first(where: { $0.panes.contains(pane) }), home.id != workspace, home.panes.count > 1,
       let at = workspaces.firstIndex(where: { $0.id == workspace })
-    else { return NSSound.beep() }
+    else {
+      NSSound.beep()
+
+      return false
+    }
 
     var target = workspaces[at]
     var dropped: PaneID?
@@ -59,16 +105,21 @@ extension PaneStore {
     {
       target = split
     } else {
-      return NSSound.beep()
+      NSSound.beep()
+
+      return false
     }
 
-    update { _ = $0.close(pane) }
+    _ = home.close(pane)
+    set(home)
     workspaces[at] = target
 
     if let dropped { forget([dropped]) }
 
     focus(shown.focused)
     Haptics.levelChange()
+
+    return true
   }
 
   func canGrow(_ side: PaneSide) -> Bool { edge(of: shown.focused, side) != nil }
@@ -118,16 +169,7 @@ extension PaneStore {
     }
     let near = Self.touching(along, frame, side)
 
-    return near ?? Self.touching(along, frame, Self.opposite(side))
-  }
-
-  private static func opposite(_ side: PaneSide) -> PaneSide {
-    switch side {
-    case .left: .right
-    case .right: .left
-    case .up: .down
-    case .down: .up
-    }
+    return near ?? Self.touching(along, frame, side.opposite)
   }
 
   private static func touching(_ dividers: [PaneDivider], _ frame: CGRect, _ side: PaneSide) -> PaneDivider? {

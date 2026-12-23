@@ -4,12 +4,10 @@ import type { Ticket } from '@visor/shared/chats/ticket';
 import { conversationsOf } from '@visor/shared/home/dashboard';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { SHELL_COMMANDS } from '@visor/shared/navigation/web-shell';
-import { errorText } from '@visor/ui/api';
 import { useCommands } from '@visor/ui/commands/registry';
 import type { Command } from '@visor/ui/commands/registry';
 import { ToggleIconButton } from '@visor/ui/controls/controls';
 import { slideSideColumn } from '@visor/ui/controls/disclosure-motion';
-import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 import { Globe, PanelRight, Smartphone } from 'lucide-react';
 import { lazy, Suspense, use, useState } from 'react';
@@ -44,6 +42,7 @@ import { SidePaneContext, useRunSpace, useSidePanes } from '~/web/runs/side-pane
 import { SidePaneToggle } from '~/web/runs/side-panes/SidePane';
 import type { SidePaneVisibility } from '~/web/runs/side-panes/state';
 import { RunToolbar } from '~/web/runs/toolbar/RunToolbar';
+import { UnreadNotice } from '~/web/runs/UnreadNotice';
 import { Conversation } from '~/web/views/run-views';
 
 const BrowserPane = lazy(() =>
@@ -503,17 +502,7 @@ export const ActiveRun = (props: ActiveRunProps) => {
     );
   }
 
-  if (!ticket) {
-    return (
-      <ErrorNotice
-        retry={() => {
-          void snapshot.refetch();
-        }}
-      >
-        {errorText(snapshot.error)}
-      </ErrorNotice>
-    );
-  }
+  if (!ticket) return <UnreadNotice ticket={undefined} snapshot={snapshot} />;
 
   return (
     <RunProviders
@@ -524,15 +513,7 @@ export const ActiveRun = (props: ActiveRunProps) => {
     >
       <section ref={seenRoot} className="active-run" aria-label={`Run ${ticketKey}`}>
         {!zen && <RunHeader ticket={ticket} />}
-        {snapshot.error && !snapshot.data && (
-          <ErrorNotice
-            retry={() => {
-              void snapshot.refetch();
-            }}
-          >
-            {errorText(snapshot.error)}
-          </ErrorNotice>
-        )}
+        <UnreadNotice ticket={ticket} snapshot={snapshot} />
         <div
           className="run-workspace"
           ref={observe}

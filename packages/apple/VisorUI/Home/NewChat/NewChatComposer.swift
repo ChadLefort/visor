@@ -37,13 +37,7 @@ struct NewChatComposer: View {
   #endif
 
   var body: some View {
-    #if os(macOS)
-      hold.release = { refocus in
-        if refocus { focusRequest += 1 }
-      }
-    #endif
-
-    return Group {
+    Group {
       if docked {
         card
           .composerControls()
@@ -74,6 +68,7 @@ struct NewChatComposer: View {
     }
     #if os(macOS)
       .environment(\.composerHold, hold)
+      .onAppear { hold.release = { refocus in if refocus { focusRequest += 1 } } }
     #else
       .sheet(isPresented: $choosingDirectory, onDismiss: { focused = true }) { directoryPicker }
       .sheet(isPresented: $choosingPlace, onDismiss: { focused = true }) { placePicker }

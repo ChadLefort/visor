@@ -7,6 +7,7 @@ Visor is MIT licensed; see [LICENSE](LICENSE). Its downloads also carry other pe
 | Download | Notices | In the download | Components |
 | --- | --- | --- | --- |
 | the Visor desktop app for macOS and Linux | [apps/app/desktop/licenses/THIRD-PARTY-NOTICES.md](apps/app/desktop/licenses/THIRD-PARTY-NOTICES.md) | the app’s `licenses` directory | 651 |
+| the copy of Visor that runs in VMs | [apps/app/desktop/vm-package/licenses/THIRD-PARTY-NOTICES.md](apps/app/desktop/vm-package/licenses/THIRD-PARTY-NOTICES.md) | the copy’s `licenses` directory | 746 |
 | the `visor` CLI | [apps/cli/src/licenses/THIRD-PARTY-NOTICES.md](apps/cli/src/licenses/THIRD-PARTY-NOTICES.md) | the binary, which prints it with `visor licenses` | 106 |
 | the Visor browser extension | [apps/browser-extension/THIRD-PARTY-NOTICES.md](apps/browser-extension/THIRD-PARTY-NOTICES.md) | the extension’s directory | 25 |
 | the Visor Frame Android app | [apps/frame/android/src/main/assets/THIRD-PARTY-NOTICES.md](apps/frame/android/src/main/assets/THIRD-PARTY-NOTICES.md) | the APK’s assets | 9 |
@@ -16,31 +17,34 @@ Visor is MIT licensed; see [LICENSE](LICENSE). Its downloads also carry other pe
 
 | Licence | Components |
 | --- | --- |
-| MIT | 497 |
-| Apache-2.0 | 83 |
-| ISC | 34 |
-| BSD-3-Clause | 21 |
-| BlueOak-1.0.0 | 5 |
+| MIT | 607 |
+| Apache-2.0 | 89 |
+| ISC | 49 |
+| BSD-3-Clause | 27 |
+| BlueOak-1.0.0 | 8 |
 | MPL-2.0 | 5 |
+| MIT AND LGPL-2.1-or-later | 3 |
+| Unlicense | 3 |
 | 0BSD | 2 |
 | BSD-2-Clause | 2 |
-| MIT AND LGPL-2.1-or-later | 2 |
 | OFL-1.1 | 2 |
-| Unlicense | 2 |
+| CC-BY-4.0 | 1 |
 | CC0-1.0 | 1 |
 | LGPL-3.0-or-later | 1 |
 | MIT AND Apache-2.0 AND CC-BY-4.0 AND OFL-1.1 | 1 |
 | MIT AND LGPL-2.0-only AND LGPL-2.1-only | 1 |
+| Python-2.0 | 1 |
 | UNKNOWN | 1 |
 
 ## Needs attention
 
-### Copyleft and weak copyleft (12)
+### Copyleft and weak copyleft (13)
 
 - **@img/sharp-libvips-darwin-arm64 1.3.5**: LGPL-3.0-or-later: the LGPL part must stay replaceable by the user, and its source (or a written offer of it) must come with the download.
 - **@node-datachannel/darwin-arm64 0.33.6**: MPL-2.0: file-level copyleft. Visor ships the files unchanged; where they're bundled or minified, the download must say where their source is, which this file does by naming the npm release, and a changed file would have to stay MPL.
 - **@node-datachannel/linux-x64-gnu 0.33.6**: MPL-2.0: file-level copyleft. Visor ships the files unchanged; where they're bundled or minified, the download must say where their source is, which this file does by naming the npm release, and a changed file would have to stay MPL.
 - **@opentui/core-darwin-arm64 0.9.19**: MIT AND LGPL-2.1-or-later: the LGPL part must stay replaceable by the user, and its source (or a written offer of it) must come with the download.
+- **@opentui/core-linux-arm64 0.9.19**: MIT AND LGPL-2.1-or-later: the LGPL part must stay replaceable by the user, and its source (or a written offer of it) must come with the download.
 - **@opentui/core-linux-x64 0.9.19**: MIT AND LGPL-2.1-or-later: the LGPL part must stay replaceable by the user, and its source (or a written offer of it) must come with the download.
 - **Bun 1.5.0**: Bun statically links JavaScriptCore (LGPL-2) and tinycc (LGPL-2.1). Bun publishes its WebKit fork and how to relink at https://github.com/oven-sh/webkit, which a binary download must point at.
 - **JetBrains Mono font**: OFL-1.1: the font stays under the OFL and may not be sold alone.
@@ -54,21 +58,26 @@ Visor is MIT licensed; see [LICENSE](LICENSE). Its downloads also carry other pe
 
 - **Working pets art**: The characters are other companies’ mascots and trademarks, shown as fan art with no licence from their owners and no affiliation with them. The Codex pet is OpenAI’s own artwork and isn’t covered by this repository’s MIT licence. Any of them will be removed at its owner’s request.
 
-### Unusual licences or terms (1)
+### Unusual licences or terms (3)
 
 - **Brand marks art**: The Immich flower comes from immich-app/immich (design/immich-logo.svg), whose repository is AGPL-3.0; its logo's terms aren't stated. Trademarks need no licence text but aren't granted by CC0.
+- **argparse 2.0.1**: Python-2.0 isn't one of the common permissive licences.
+- **caniuse-lite 1.0.30001826**: CC-BY-4.0 isn't one of the common permissive licences.
 
-### Licence text missing (27)
+### Licence text missing (30)
 
 - **@aws-sdk/credential-provider-http 3.972.86**: the package ships no licence text.
 - **@aws-sdk/credential-provider-login 3.972.92**: the package ships no licence text.
 - **@aws-sdk/nested-clients 3.998.3**: the package ships no licence text.
 - **@ff-labs/fff-bin-darwin-arm64 0.12.1**: the package ships no licence text.
+- **@ff-labs/fff-bin-linux-arm64-gnu 0.12.1**: the package ships no licence text.
 - **@ff-labs/fff-bin-linux-x64-gnu 0.12.1**: the package ships no licence text.
 - **@ff-labs/fff-bun 0.12.1**: the package ships no licence text.
 - **@img/sharp-libvips-darwin-arm64 1.3.5**: the package ships no licence text.
 - **@node-datachannel/darwin-arm64 0.33.6**: the package ships no licence text.
 - **@node-datachannel/linux-x64-gnu 0.33.6**: the package ships no licence text.
+- **@oxc-parser/binding-linux-arm64-gnu 0.148.0**: the package ships no licence text.
+- **@oxc-parser/binding-linux-x64-gnu 0.148.0**: the package ships no licence text.
 - **@sapphire/async-queue 1.5.5**: the package ships no licence text.
 - **@sapphire/snowflake 3.5.5**: the package ships no licence text.
 - **@tanstack/markdown 1.2.3**: the package ships no licence text.
@@ -96,3 +105,11 @@ The app downloads these on its owner’s machine the first time they’re used. 
 | --- | --- | --- | --- |
 | GLaDOS voice (Piper) | https://github.com/dnhkng/GlaDOS/releases/download/0.1/glados.onnx | MIT | dnhkng/GlaDOS is MIT, but the voice is trained on Valve's Portal recordings of GLaDOS, which no licence covers. |
 | HAL 9000 voice (Piper) | https://huggingface.co/campwill/HAL-9000-Piper-TTS/resolve/5ad905a1f42cb33364df9d3856491bca8738b9fa/hal.onnx | Apache-2.0 | The model card says Apache-2.0, but the voice is trained on audio from 2001: A Space Odyssey, which no licence covers. |
+
+## Installed separately
+
+Visor works with these when you have them. You install them yourself, and no download ships them.
+
+| What | Source | Licence | Copyright | Used for |
+| --- | --- | --- | --- | --- |
+| devvm | https://github.com/devvmhq/devvm | MIT | Copyright (c) 2026 w3cj | Makes and runs the Linux VMs that Visor works in. |

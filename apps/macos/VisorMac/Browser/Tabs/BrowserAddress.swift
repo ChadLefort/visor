@@ -14,16 +14,12 @@ struct BrowserAddress: View {
   @State private var openedByArrow = false
   @State private var selectAllToken = 0
   @State private var keepFocusToken = 0
-  @State private var highlightedID: String?
   @State private var barWidth: CGFloat = PopoverWidth.rich
-  @State private var remoteSuggestions: [String] = []
-  @State private var suggestTask: Task<Void, Never>?
+  @State private var suggester = BrowserSuggester()
 
   var body: some View {
-    let ranked = rankedLocal
-    let searchRows = displayedSearchSuggestions
-    let items = orderedItems(ranked: ranked, searchRows: searchRows)
-    let showPopover = editing && (hasTyped || openedByArrow) && !items.isEmpty
+    let suggestions = suggestions
+    let showPopover = editing && (hasTyped || openedByArrow) && !suggestions.items.isEmpty
 
     ZStack {
       if editing {
@@ -33,7 +29,7 @@ struct BrowserAddress: View {
       }
     }
     .padding(.horizontal, Space.sm)
-    .frame(maxWidth: .infinity, minHeight: 34, maxHeight: 34)
+    .frame(maxWidth: .infinity, minHeight: ControlHeight.regular, maxHeight: ControlHeight.regular)
     .background { loadingFill }
     .overlay(alignment: .bottom) { loadingLine }
     .clipShape(.capsule)
@@ -58,18 +54,10 @@ struct BrowserAddress: View {
       attachmentAnchor: .rect(.bounds),
       arrowEdge: .bottom
     ) {
-      BrowserSuggestionsPopover(
-        query: activeQuery,
-        topHit: ranked.topHit,
-        localMatches: ranked.others,
-        searchEngineName: engine.name,
-        searchSuggestions: searchRows,
-        highlightedID: highlightedID,
-        width: barWidth,
-        faviconForURL: favicon(for:),
-        onSelect: { select($0) },
-        onHover: { highlightedID = $0 }
-      )
+      PopoverPanel(width: barWidth, maxHeight: 420) {
+        BrowserSuggestionsList(suggestions: suggestions, suggester: suggester, session: session, choose: select)
+          .padding(Space.xs)
+      }
     }
     .onChange(of: showPopover) { _, open in
       if open { keepFocusToken += 1 }
@@ -81,19 +69,16 @@ struct BrowserAddress: View {
       if !now {
         hasTyped = false
         openedByArrow = false
-        highlightedID = nil
-        suggestTask?.cancel()
+        suggester.clear()
         typed = tab.address?.absoluteString ?? ""
       }
     }
     .onChange(of: engine) {
-      remoteSuggestions = []
-      if editing { scheduleSuggestions(for: activeQuery) }
+      suggester.clear()
+      if editing { suggester.ask(for: activeQuery, from: app.client) }
     }
-    .onChange(of: activeQuery) { _, query in
-      scheduleSuggestions(for: query)
-    }
-    .onDisappear { suggestTask?.cancel() }
+    .onChange(of: activeQuery) { _, query in suggester.ask(for: query, from: app.client) }
+    .onDisappear { suggester.clear() }
     .background {
       Button("Go to address") { beginEditing() }.shortcut("app.address", in: keyboard.preferences.keys).hidden()
     }
@@ -146,7 +131,7 @@ struct BrowserAddress: View {
         keepFocusToken: keepFocusToken,
         onEdit: {
           hasTyped = true
-          highlightedID = nil
+          suggester.highlighted = nil
         },
         onMoveUp: { stepHighlight(-1) },
         onMoveDown: { stepHighlight(1) },
@@ -159,7 +144,7 @@ struct BrowserAddress: View {
         Button("Clear address", systemImage: "xmark.circle.fill") {
           typed = ""
           hasTyped = true
-          highlightedID = nil
+          suggester.highlighted = nil
           keepFocusToken += 1
         }
         .labelStyle(.iconOnly)
@@ -232,88 +217,22 @@ struct BrowserAddress: View {
     return typed.trimmingCharacters(in: .whitespaces)
   }
 
-  private var rankedLocal: BrowserSuggestionRanker.RankedLocal {
-    var candidates: [BrowserSuggestionRanker.LocalCandidate] = []
-
-    for openTab in session.tabs {
-      guard let url = openTab.address?.absoluteString else { continue }
-
-      candidates.append(.init(source: .openTab(openTab.id), title: openTab.label, url: url))
-    }
-
-    for visit in BrowserHistory.visits() {
-      candidates.append(.init(source: .history, title: visit.title, url: visit.url))
-    }
-
-    for site in app.sites.running {
-      candidates.append(.init(source: .runningSite, title: site.shownTitle, url: site.localUrl))
-    }
-
-    return BrowserSuggestionRanker.rank(
-      query: activeQuery,
-      candidates: candidates,
-      currentURL: tab.address?.absoluteString,
-      limit: activeQuery.isEmpty ? 6 : 4
-    )
-  }
-
-  private var displayedSearchSuggestions: [String] {
-    let query = activeQuery
-
-    guard !query.isEmpty else { return [] }
-
-    var rows: [String] = [query]
-    let lower = query.lowercased()
-
-    for suggestion in remoteSuggestions {
-      if suggestion.lowercased() == lower { continue }
-
-      rows.append(suggestion)
-
-      if rows.count >= 6 { break }
-    }
-
-    return rows
-  }
-
-  private func orderedItems(
-    ranked: BrowserSuggestionRanker.RankedLocal, searchRows: [String]
-  ) -> [BrowserSuggestionItem] {
-    var items: [BrowserSuggestionItem] = []
-
-    if let topHit = ranked.topHit {
-      items.append(.local(topHit, isTopHit: true))
-    }
-
-    for other in ranked.others {
-      items.append(.local(other, isTopHit: false))
-    }
-
-    for suggestion in searchRows {
-      items.append(.search(suggestion))
-    }
-
-    return items
-  }
-
-  private func favicon(for url: String) -> NSImage? {
-    session.tabs.first { $0.address?.absoluteString == url }?.favicon
+  private var suggestions: BrowserSuggestions {
+    BrowserSuggestions(
+      activeQuery, in: session, sites: app.sites.running, found: suggester.found,
+      leavingOut: tab.address?.absoluteString)
   }
 
   private func beginEditing() {
     typed = tab.address?.absoluteString ?? ""
     hasTyped = false
     openedByArrow = false
-    highlightedID = nil
+    suggester.highlighted = nil
     editing = true
     selectAllToken += 1
   }
 
   private func cancelEditing() {
-    suggestTask?.cancel()
-    hasTyped = false
-    openedByArrow = false
-    highlightedID = nil
     editing = false
     typed = tab.address?.absoluteString ?? ""
 
@@ -323,86 +242,42 @@ struct BrowserAddress: View {
   }
 
   private func stepHighlight(_ delta: Int) -> Bool {
-    let items = orderedItems(ranked: rankedLocal, searchRows: displayedSearchSuggestions)
+    let items = suggestions.items
 
     guard !items.isEmpty else { return false }
 
-    if !hasTyped && !openedByArrow {
-      openedByArrow = true
-      highlightedID = delta > 0 ? items.first?.id : items.last?.id
+    if !hasTyped { openedByArrow = true }
 
-      return true
-    }
-
-    let ids = items.map(\.id)
-
-    if let current = highlightedID, let index = ids.firstIndex(of: current) {
-      let next = index + delta
-
-      if ids.indices.contains(next) {
-        highlightedID = ids[next]
-      } else {
-        highlightedID = nil
-      }
-    } else {
-      highlightedID = delta > 0 ? ids.first : ids.last
-    }
+    suggester.step(delta, in: items)
 
     return true
   }
 
   private func completeTopHit() -> Bool {
-    let ranked = rankedLocal
+    guard let completed = suggester.complete(suggestions) else { return false }
 
-    if let topHit = ranked.topHit {
-      let host = URL(string: topHit.url).map(BrowserAddressFormatting.compactHost(for:)) ?? topHit.url
-      typed = host.lowercased().hasPrefix(activeQuery.lowercased()) ? host : topHit.url
-      hasTyped = true
-      highlightedID = BrowserSuggestionItem.local(topHit, isTopHit: true).id
+    typed = completed
+    hasTyped = true
 
-      return true
-    }
-
-    if let firstRemote = remoteSuggestions.first {
-      typed = firstRemote
-      hasTyped = true
-      highlightedID = BrowserSuggestionItem.search(firstRemote).id
-
-      return true
-    }
-
-    return false
+    return true
   }
 
   private func submit() {
-    let items = orderedItems(ranked: rankedLocal, searchRows: displayedSearchSuggestions)
-
-    if let highlightedID, let chosen = items.first(where: { $0.id == highlightedID }) {
-      select(chosen)
-
-      return
-    }
-
-    if let url = BrowserAddressFormatting.resolveInput(typed, engine: engine) {
-      tab.open(url)
-      finishEditing()
+    if let choice = suggester.choice(typed: typed, from: suggestions.items, in: session, engine: engine) {
+      go(to: choice)
     } else {
       tab.notice = "That isn't a web address."
     }
   }
 
   private func select(_ item: BrowserSuggestionItem) {
-    switch item {
-    case .local(let candidate, _):
-      if case .openTab(let tabID) = candidate.source, session.tabs.contains(where: { $0.id == tabID }) {
-        session.select(tabID)
-      } else if let url = URL(string: candidate.url) {
-        tab.open(url)
-      }
-    case .search(let query):
-      if let url = engine.url(for: query) {
-        tab.open(url)
-      }
+    if let choice = BrowserSuggester.choice(item, in: session, engine: engine) { go(to: choice) }
+  }
+
+  private func go(to choice: BrowserSuggester.Choice) {
+    switch choice {
+    case .tab(let id): session.select(id)
+    case .page(let url): tab.open(url)
     }
 
     finishEditing()
@@ -417,30 +292,4 @@ struct BrowserAddress: View {
   }
 
   private var engine: SearchEngine { app.dashboard?.searchEngine ?? .saved(nil) }
-
-  private func scheduleSuggestions(for query: String) {
-    suggestTask?.cancel()
-
-    guard !query.isEmpty, let client = app.client else {
-      remoteSuggestions = []
-
-      return
-    }
-
-    suggestTask = Task {
-      try? await Task.sleep(for: .milliseconds(120))
-
-      guard !Task.isCancelled else { return }
-
-      do {
-        let response = try await client.browserSuggestions(for: query)
-
-        guard !Task.isCancelled else { return }
-
-        remoteSuggestions = response.suggestions
-      } catch {
-        if !Task.isCancelled { remoteSuggestions = [] }
-      }
-    }
-  }
 }

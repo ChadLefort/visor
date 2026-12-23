@@ -33,6 +33,12 @@ struct LinkedRex: Identifiable {
 
   var origin: URL? { client?.server.origin }
 
+  var followable: (list: RexList, client: VisorClient)? {
+    guard problem == nil, let list, let client else { return nil }
+
+    return (list, client)
+  }
+
   var reach: RexReach {
     if let problem { return .offline(problem) }
 

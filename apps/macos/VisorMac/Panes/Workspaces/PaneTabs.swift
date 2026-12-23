@@ -10,7 +10,7 @@ struct PaneToolbarLeading: View {
       Text("Tab \(store.tabNumber(store.shownID) ?? 1)").font(.system(size: 14, weight: .bold))
         .foregroundStyle(Palette.text)
 
-      Text(PaneDrag.shared.item.map { "Dragging \($0.title)" } ?? store.countLine)
+      Text(store.countLine)
         .font(.system(size: 11.5))
         .foregroundStyle(Palette.dim)
     }

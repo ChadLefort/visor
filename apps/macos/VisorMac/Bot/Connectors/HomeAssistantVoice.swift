@@ -128,7 +128,7 @@ private struct VoicePeRing: View {
           NumberStepper(
             "Brightness",
             value: Binding(
-              get: { ring["brightness"]?.number.map(Int.init) ?? 0 }, set: { ring["brightness"] = .number(Double($0)) }),
+              get: { ring["brightness"]?.integer ?? 0 }, set: { ring["brightness"] = .number(Double($0)) }),
             in: 1...100, unit: "%")
         } label: {
           Text("Brightness")

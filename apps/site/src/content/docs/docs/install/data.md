@@ -28,7 +28,14 @@ Normal conversations run unsandboxed with your user permissions. Crons that run 
 
 `~/.config/visor/config.json` holds portable settings (themes, sidebar layout, new tab sections and favorites, workflows, models, chat cleanup, Jira and notifications) and no secrets (those stay in `state.sqlite`). Visor writes only non-default values.
 
-Machine-specific settings live in `local.json`: listen address, port, browser address, managed port range, setup completion, Chrome endpoint, clone directory, skills and agents directories, Jira project directory paths, instance name/badge, linked instances, lending this Mac's browser pane to them, and error reports. Mac window appearance and backup settings also stay local in their own files.
+Machine-specific settings live in `local.json`:
+
+- Listen address, port, browser address and managed port range.
+- Clone directory, skills and agents directories, and Jira project directory paths.
+- Instance name and badge, linked instances, and lending this Mac's browser pane to them.
+- Chrome endpoint, setup completion and error reports.
+
+Mac window appearance and backup settings also stay local in their own files.
 
 `config.json` uses JSON with comments (JSONC), so you can edit it directly or manage it with dotfiles tools like Stow:
 
@@ -43,7 +50,7 @@ cd ~/dotfiles && stow visor
 - **Live reload.** Manual edits or `git pull` sync to open pages, wall frames and Home Assistant within seconds without restarting (except settings that require a restart).
 - **Comments preserved.** UI, CLI and menu changes rewrite only modified keys in place through the symlink, keeping your comments and formatting.
 - **Linked appearance.** In a [linked group](/docs/settings/instances/#link-instances), the `appearance` section (theme, custom themes, sidebar layout, message sides) syncs automatically with newest-wins resolution. Other sections travel via your dotfiles.
-- **Safe on errors.** If `config.json` or `local.json` has a syntax error, a misplaced machine-only key (like `port` in `config.json`), or vanishes briefly during stowing, Visor keeps the last valid settings, logs the file/line/column and won't overwrite the broken file. A deleted `local.json` is written back from the last valid settings.
+- **Safe on errors.** Visor keeps the last valid settings if `config.json` or `local.json` has a syntax error or a misplaced machine-only key (like `port` in `config.json`), or vanishes briefly during stowing. It logs the file, line and column, and won't overwrite the broken file. A deleted `local.json` is written back from the last valid settings.
 
 ## Outside the profile
 
@@ -84,7 +91,7 @@ Backups require the Mac app or a backend started with `bun run backend:start`, a
 
 ### Upgrading and downgrading
 
-Some releases migrate `state.sqlite` forward one way. Before opening a profile whose Pi Durable schema or database migrations will advance, Visor always saves a backup in `~/.visor-backups`, even when **Back up before each update** is off, and marks it **Before data upgrade** so **Keep** never deletes it. If that backup cannot be saved, the upgrade still proceeds and Settings, Backups keeps a warning that there is no backup from before the upgrade.
+Some releases migrate `state.sqlite` forward one way. Before opening a profile whose Pi Durable schema or database migrations will advance, Visor always saves a backup in `~/.visor-backups`, even when **Back up before each update** is off. It marks that backup **Before data upgrade**, so **Keep** never deletes it. If that backup cannot be saved, the upgrade still proceeds and Settings, Backups keeps a warning that there is no backup from before the upgrade.
 
 An older build refuses to open data upgraded by a newer Visor instead of corrupting it, and names the newest pre-upgrade backup. To downgrade, stop Visor, install the older build, restore that backup with `visor durable restore <name>` or `bun run profile restore <name>`, and start Visor again.
 

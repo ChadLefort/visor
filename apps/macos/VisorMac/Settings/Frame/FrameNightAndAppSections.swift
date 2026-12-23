@@ -9,7 +9,6 @@ struct FrameNightCard: View {
   @State private var moving: FrameNight?
 
   private static let dayMinutes = 24 * 60
-  private static let stepMinutes = 15
   private static let hours = [0, 3, 6, 9, 12, 15, 18, 21, 24]
 
   var body: some View {

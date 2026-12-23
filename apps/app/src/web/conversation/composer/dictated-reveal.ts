@@ -3,14 +3,11 @@ import { StateEffect, StateField } from '@codemirror/state';
 // oxlint-disable-next-line react-doctor/prefer-dynamic-import -- The composer is on screen at once, so CodeMirror loads eagerly.
 import { Decoration, EditorView } from '@codemirror/view';
 import type { DecorationSet } from '@codemirror/view';
-import { dictatedInto } from '@visor/shared/speech/dictation';
+import { dictatedInto, DICTATION } from '@visor/shared/speech/dictation';
 
 const reveal = StateEffect.define<{ from: number; to: number }>();
 
-// oxlint-disable-next-line visor/comments -- matches DictationReveal.swift's unfold and stagger on iPhone
-// The iPhone's reveal: over its unfold, each word starts a share of the way through.
-const REVEAL_MS = 350;
-const STAGGER = 0.4;
+const { ms, stagger } = DICTATION.reveal;
 
 const wordsIn = (text: string, from: number) =>
   Array.from(text.matchAll(/\S+/g), (match) => ({
@@ -27,7 +24,7 @@ const revealing = (text: string, from: number) => {
       Decoration.mark({
         class: 'dictated-word',
         attributes: {
-          style: `--word-delay: ${Math.round((REVEAL_MS * STAGGER * index) / last)}ms`,
+          style: `--word-delay: ${Math.round((ms * stagger * index) / last)}ms; --word-time: ${ms * (1 - stagger)}ms`,
         },
       }).range(word.from, word.to),
     ),

@@ -35,6 +35,19 @@
   cursor: pointer;
 }
 
+.run-heading-row .runs-in-tag {
+  max-width: 40%;
+}
+
+.runs-in-tag > svg {
+  flex-shrink: 0;
+}
+
+.runs-in-tag-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .run-heading-row .linked-from {
   max-width: 40%;
 }

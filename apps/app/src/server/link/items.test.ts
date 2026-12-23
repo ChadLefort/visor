@@ -266,3 +266,26 @@ test('sends an idle orchestrator with runs on other instances as a split, and a 
   expect(splits?.map((item) => item.key)).toEqual(['chat-idle']);
   expect(splits?.[0]?.runs).toEqual([elsewhere]);
 });
+
+test('an unread answer goes with its id, and a read one with neither', () => {
+  const answered = { ...chat, completion: { id: 'answer-1', at: chat.updatedAt } };
+
+  const { items } = linkedItems({
+    tickets: [],
+    chats: [
+      { ...answered, unseenCompletion: true },
+      { ...answered, key: 'chat-2', question: 'Force push now?' },
+    ],
+    jira: { enabled: false, baseline: false },
+    archivedCount: 0,
+    doneTodos: 0,
+    capabilities: { chrome: false },
+  });
+
+  expect(
+    items.map(({ key, unseenCompletion, completion }) => [key, unseenCompletion, completion]),
+  ).toEqual([
+    ['chat-1', true, 'answer-1'],
+    ['chat-2', undefined, undefined],
+  ]);
+});

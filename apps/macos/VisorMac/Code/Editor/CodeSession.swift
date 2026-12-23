@@ -43,6 +43,8 @@ final class CodeSession {
   private static let chosenKey = AccountDefaults.key("macCodeFolder")
   private static let answerWithin: Duration = .seconds(10)
   private static let recoveryLimit = 2
+  private static let changesRest: Duration = .seconds(1)
+  private static let statusEvery: Duration = .seconds(15)
 
   var shownWebView: WKWebView? { webHost?.web }
 
@@ -343,6 +345,40 @@ final class CodeSession {
     if !force, trees.isFresh(path), files.value != nil { return }
 
     await trees.once(path) { await self.performRefresh(directory: directory, client: client) }
+  }
+
+  func followFiles(_ client: VisorClient?, in window: WindowVisibility) async {
+    guard let directory, let client else { return }
+
+    let path = directory.path
+
+    await refresh(client, force: false)
+
+    for await _ in client.codeChanges(in: path) {
+      await window.seen()
+
+      guard !Task.isCancelled else { return }
+
+      await trees.freshly(path) { await self.performRefresh(directory: directory, client: client) }
+
+      do { try await Task.sleep(for: Self.changesRest) } catch { return }
+    }
+  }
+
+  // oxlint-disable-next-line visor/comments -- the server tells only of files it lists, and .git isn't one
+  /// A commit or a new branch changes no file, so nothing tells of it and Git's status is asked for.
+  func followStatus(_ client: VisorClient?, in window: WindowVisibility) async {
+    guard let directory, let client else { return }
+
+    while true {
+      do { try await Task.sleep(for: Self.statusEvery) } catch { return }
+
+      await window.seen()
+
+      guard let read = await trees.status(directory.path, client: client), !Task.isCancelled else { continue }
+
+      if directory == self.directory, read != status { await refresh(client) }
+    }
   }
 
   private func performRefresh(directory: CodeDirectory, client: VisorClient) async {

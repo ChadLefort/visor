@@ -5,7 +5,8 @@ struct MascotView: View {
   @Environment(AppModel.self) private var app
   @State private var model = MascotModel()
   @State private var eye = MascotEye()
-  @State private var holding = false
+  // oxlint-disable-next-line visor/comments -- SwiftUI skips onEnded for a cancelled touch and resets GestureState
+  @GestureState private var holding = false
   @Environment(\.openURL) private var openURL
   @AppStorage(VoiceSettings.handsFree) private var handsFree = VoiceSettings.defaultHandsFree
   @Environment(\.scenePhase) private var scenePhase
@@ -17,7 +18,6 @@ struct MascotView: View {
           .labelStyle(.iconOnly)
           .frame(width: 44, height: 44)
           .controlGlass(in: .circle)
-          .closesOnEscape()
 
         Spacer()
 
@@ -159,18 +159,11 @@ struct MascotView: View {
       .animation(.snappy, value: held)
       .contentShape(.circle)
       .gesture(
-        DragGesture(minimumDistance: 0)
-          .onChanged { _ in
-            guard !holding else { return }
-
-            holding = true
-            model.press()
-          }
-          .onEnded { _ in
-            holding = false
-            model.release()
-          }
+        DragGesture(minimumDistance: 0).updating($holding) { _, holding, _ in holding = true }
       )
+      .onChange(of: holding) { _, holding in
+        if holding { model.press() } else { model.release() }
+      }
       .sensoryFeedback(.impact(weight: .medium), trigger: holding)
       .accessibilityElement()
       .accessibilityLabel("Hold to talk")

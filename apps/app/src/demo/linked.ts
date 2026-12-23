@@ -150,7 +150,7 @@ export const answerAsGlados = (origin: string): typeof fetch => {
         chats: keys.flatMap((key) => {
           const chat = chats.get(key);
 
-          return chat ? [{ ...chat, status: 'waiting', model: 'anthropic/claude-opus-5-5' }] : [];
+          return chat ? [{ ...chat, status: 'waiting', model: 'anthropic/claude-opus-5-6' }] : [];
         }),
       });
     }

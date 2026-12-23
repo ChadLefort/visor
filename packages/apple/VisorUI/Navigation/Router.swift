@@ -153,9 +153,7 @@ extension AppModel {
     case .search: paletteOpen = true
     case .chat(let key): showConversation(key)
     case .newChat: if compose == nil { compose = NewChatRequest() }
-    case .mascot:
-      QuickAsk.shared.stop()
-      openMascot()
+    case .mascot: openMascot()
     case .editor(let directory, let file):
       path.append(.editor(CodeDirectory(path: directory, name: (directory as NSString).lastPathComponent), file))
     case .reply(let key):

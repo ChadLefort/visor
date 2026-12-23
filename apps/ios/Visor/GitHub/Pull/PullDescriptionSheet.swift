@@ -35,7 +35,7 @@ struct PullDescriptionSheet: View {
       .navigationTitle("Description")
       .navigationSubtitle(number.issueReference)
       .inlineBarTitle()
-      .barItems {
+      .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() } }
         ToolbarItem(placement: .confirmationAction) {
           Button("Save") { Task { await save() } }

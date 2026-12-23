@@ -72,14 +72,14 @@ final class DeployDesk {
   func options(_ queries: QueryStore) -> Cached<DeployOptions> { queries[DeployService.options] }
   func runs(_ queries: QueryStore) -> Cached<[DeployRun]> { queries[DeployService.runs] }
 
-  func watch(_ queries: QueryStore) async {
+  func watch(_ queries: QueryStore, in window: WindowVisibility) async {
     await options(queries).load()
 
     if releases.isEmpty, let options = options(queries).value {
       releases = [Release(id: 1, tag: options.tags.first ?? "")]
     }
 
-    await runs(queries).watch()
+    await runs(queries).watch(seen: window.seen)
   }
 
   func addRelease(_ options: DeployOptions) {

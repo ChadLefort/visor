@@ -110,7 +110,7 @@ You can also ask in plain words. Ask to run or retry a council, like "run the co
 
 ### The card
 
-Before pressing **Start**, you can edit **Request**, add, remove, or configure **Workers** and **Reviewers** with agent, model, copy count, and **Focus**, set **Apply** for write councils, and toggle **Give reviewers a short digest of this conversation**. Edits save for this run without changing the council file.
+Before pressing **Start**, you can edit **Request** and add, remove or configure **Workers** and **Reviewers**. Each one has an agent, model, copy count and **Focus**. You can also set **Apply** for write councils, and toggle **Give reviewers a short digest of this conversation**. Edits save for this run without changing the council file.
 
 **Start** disables when the request is empty or any slot names a missing subagent or unavailable model. Start also refuses if the proposal changed since you viewed it, another council is still running, or a write council lacks a prepared worktree or a write-capable stage. Click **Dismiss** to cancel.
 

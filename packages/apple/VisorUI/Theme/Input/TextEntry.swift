@@ -34,14 +34,4 @@ extension View {
       autocorrectionDisabled()
     #endif
   }
-
-  // oxlint-disable-next-line visor/comments -- macOS text fields don't capitalize
-  /// A Mac capitalizes nothing on its own.
-  func capitalizesWords() -> some View {
-    #if canImport(UIKit)
-      textInputAutocapitalization(.words)
-    #else
-      self
-    #endif
-  }
 }

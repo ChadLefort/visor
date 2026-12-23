@@ -19,14 +19,22 @@ Only Playwright launches a browser; [`browser-tests.test.ts`](../../tooling/test
 | `bun run e2e`, `e2e:visual`     | End-to-end and visual regression tests                                                            |
 | `bun run test:timings`          | Refreshes `tooling/test-lanes/test-timings.json` (orders slow files first and balances CI shards) |
 
-- Always run from the repo root, `tooling/` or a workspace package dir so `bunfig.toml` preloads the test guard, [`test-preload.ts`](../../packages/testing/src/isolation/test-preload.fixture.ts) (giving each file a temp home; the root and `apps/app` load it through `apps/app/src/test-setup.ts`, which adds the app's logging). Elsewhere, tests hit your real home. A new workspace needs a `bunfig.toml` of its own, which `test-preload.test.ts` checks.
+- Always run from the repo root, `tooling/` or a workspace package dir so `bunfig.toml` preloads the test guard, [`test-preload.ts`](../../packages/testing/src/isolation/test-preload.fixture.ts). It gives each file a temp home. The root and `apps/app` load it through `apps/app/src/test-setup.ts`, which adds the app's logging. Elsewhere, tests hit your real home. A new workspace needs a `bunfig.toml` of its own, which `test-preload.test.ts` checks.
 - Plain multi-file `bun test` requires `--isolate`. React Aria checks DOM presence once at import, so a non-DOM file breaks later component tests, and only the first file receives the 30 s default timeout. Never set custom timeouts.
 - Run the full suite only before releases or when requested.
 - Local runs use 4 workers (6 flaked on shared fixtures/timers on a 12-core Mac; CI uses 1). If a test flakes under parallelism, fix its timing or shared state rather than lowering workers.
 
 ### Affected tests
 
-[`tooling/test-lanes/test-lanes.ts`](../../tooling/test-lanes/test-lanes.ts) runs the lanes [`lanes.ts`](../../tooling/test-lanes/lanes.ts) builds: the main lane, component tests with `--react-compiler`, `HEAVY_TESTS` (2 workers), Kotlin when `apps/frame/android/` or what its Kotlin is generated from (anything `apps/frame/android/tools/generate.ts` imports) changed, and Swift (`bun run test:swift`) when `apps/ios/`, `apps/macos/`, `packages/apple/`, Swift tooling (`tooling/ios/swift.ts`, `ios/swiftlint.ts`, `ios/xcode.ts`, `ios/ios-contract.ts`), or `packages/shared/shared-fixtures.json` fixtures change (full `bun run test` and `test:ci` run it too). `lanes.test.ts` checks the `shared-fixtures.json` list against what Swift and the Kotlin generator read. A Kotlin or Swift lane that this machine can't run (no JDK, Android SDK or Xcode) passes, and the run lists it as not run at the end. `test:affected` traces imports via `bun test --changed`, plus:
+[`tooling/test-lanes/test-lanes.ts`](../../tooling/test-lanes/test-lanes.ts) runs the lanes [`lanes.ts`](../../tooling/test-lanes/lanes.ts) builds:
+
+- The main lane.
+- Component tests with `--react-compiler`.
+- `HEAVY_TESTS` (2 workers).
+- Kotlin, when `apps/frame/android/` changed, or anything `apps/frame/android/tools/generate.ts` imports, since its Kotlin is generated from that.
+- Swift (`bun run test:swift`), when `apps/ios/`, `apps/macos/`, `packages/apple/`, Swift tooling (`tooling/ios/swift.ts`, `ios/swiftlint.ts`, `ios/xcode.ts`, `ios/ios-contract.ts`) or `packages/shared/shared-fixtures.json` fixtures change. Full `bun run test` and `test:ci` run it too.
+
+`lanes.test.ts` checks the `shared-fixtures.json` list against what Swift and the Kotlin generator read. A Kotlin or Swift lane that this machine can't run (no JDK, Android SDK or Xcode) passes, and the run lists it as not run at the end. `test:affected` traces imports via `bun test --changed`, plus:
 
 - The `tooling/` tests `REPOSITORY_TESTS` lists always run; the rest, like `notices`, run when their imports change. Edits to `bun.lock`, any `bunfig.toml` or `tsconfig`, the test preload or anything it imports, `test-lanes.ts`, `lanes.ts`, or [`import-graph.ts`](../../tooling/test-lanes/import-graph.ts) trigger all tests.
 - Tests spawning another script must reference it as a literal path (`new URL('./daemon.ts', import.meta.url)` or `join(import.meta.dir, 'cli.ts')`) so affected tracking finds them.
@@ -47,8 +55,13 @@ Tests must never touch owner config, credentials, CLIs, or network (Git config, 
 
 - **Environment by allowlist.** `forgetOwnerEnvironment` keeps only `KEPT` (locale, `TZ`, `TMPDIR`, the account, runner and terminal variables, and test switches like `KEEP_SCREENS`) and drops the owner's own directories from `PATH`. Everything else (`REX_*`, `SSH_AUTH_SOCK`, tokens, API keys, `VISOR_*`, ...) is gone before any test runs. A test that needs a variable sets it; a new runner switch goes in `KEPT`.
 - **Home and config.** Temp `HOME`/XDG dirs, `homedir()` and `userInfo().homedir` answer the test home, Git config is cleared, and refusing stubs come first on `PATH`.
-- **Refused, failing the test even when caught:** real CLI spawns (including `rex`, `dns-sd`/`avahi-*`, `osascript`, `open`, `launchctl`, `defaults`), `dscacheutil`/`getent`, daemon launches missing `--owner-environment-ready`, real/missing `HOME`, non-loopback network calls, loopback ports 3141/3142, Unix sockets the test didn't make (one whose directory predates the test process), `Bun.secrets`, and files in the real home outside the checkout through `node:fs`, `Bun.file` or `Bun.write` (lookups of files that aren't there pass).
-- **Not covered:** `node:fs` in Playwright and the demo (only Bun's preload can mock it), `bun:sqlite`, `Bun.Glob` and FFI. Product code avoids `Bun.$` because it bypasses this guard; unwrapped child entries need an explicit `env`, and account-lookup code (like `spawnDaemon`) takes an injected `account`.
+- **Refused.** These fail the test even when caught:
+  - Real CLI spawns (including `rex`, `dns-sd`/`avahi-*`, `osascript`, `open`, `launchctl`, `defaults`), `dscacheutil`/`getent`, and daemon launches missing `--owner-environment-ready`.
+  - Real or missing `HOME`, and files in the real home outside the checkout through `node:fs`, `Bun.file` or `Bun.write`. Lookups of files that aren't there pass.
+  - Non-loopback network calls, and loopback ports 3141/3142.
+  - Unix sockets the test didn't make (one whose directory predates the test process).
+  - `Bun.secrets`.
+- **Not covered.** `node:fs` in Playwright and the demo (only Bun's preload can mock it), `bun:sqlite`, `Bun.Glob` and FFI. Product code avoids `Bun.$` because it bypasses this guard; unwrapped child entries need an explicit `env`, and account-lookup code (like `spawnDaemon`) takes an injected `account`.
 
 ## Gates
 
@@ -56,7 +69,7 @@ Tests must never touch owner config, credentials, CLIs, or network (Git config, 
 
 - `pre-commit` runs statement spacing, Bun formatting on staged files, and `bun run check`; `pre-merge-commit` checks merges (cherry-picks, rebases, and fast-forwards skip hooks).
 - `bun run check` ([`tooling/check/check.ts`](../../tooling/check/check.ts), ~20 s) validates types, formatting, generated files, lint, Fallow, React Compiler, size budgets, and the `bun run` commands, links and repo paths docs name, against the working tree. Its generated-file, budget and docs stages run test files of their own.
-- After an agent CLI updates, run `bun run agent-commands`: it compares the terminal agents' `/` menus in [`terminal-agent-commands.ts`](../../packages/shared/src/terminal/terminal-agent-commands.ts) with the agents installed on this Mac (Codex's from its published source for that version), fails on a listed command the agent dropped, and lists the ones it added.
+- After an agent CLI updates, run `bun run agent-commands`. It compares the terminal agents' `/` menus in [`terminal-agent-commands.ts`](../../packages/shared/src/terminal/terminal-agent-commands.ts) with the agents installed on this Mac (Codex's from its published source for that version). It fails on a listed command the agent dropped, and lists the ones it added.
 - Run `bun run frame:test:kotlin`, E2E/visual tests, `bun run storybook:test`, `bun run build`, bench, and `bun run health:coverage` manually (`health:coverage` writes `coverage/`, reused until deleted).
 - Fallow fails on `fallow:affected` branch issues, `health` complexity or score <92, and `dead-code` unused code, exports only tests, fixtures, stories or benches use, or >55% entry points. Handle false positives with narrow `.fallowrc.jsonc` rules or reasoned `fallow-ignore-next-line`.
 - `bun run lint` fails on warnings (including React Doctor, `swift-format`, and SwiftLint), on files outside feature directories ([`tooling/lint/feature-directories.ts`](../../tooling/lint/feature-directories.ts)), on terminal chat folders that import each other in a ring, and on hand-written `/api/` paths and bare request limits in the Android frame's Kotlin ([`android-api-paths.ts`](../../tooling/lint/android-api-paths.ts), [`request-limits.ts`](../../tooling/lint/request-limits.ts)). [`visor-plugin.ts`](../../tooling/lint/visor-plugin.ts) adds `visor/no-inline-query-keys` and `visor/test-sleeps`, which flags fixed waits in tests. Disable rules per directory in `bunfig.toml` with a reason, not inline, except a one-off exception to a `visor/` rule, such as a real wait in a test, which takes `// oxlint-disable-next-line <rule> -- <why>`. `max-lines-per-function` is 80 lines; split by responsibility, not line count.
@@ -132,7 +145,12 @@ Never edit shipped migrations or run `drizzle-kit push`. Inspect profiles only o
 
 ### iPhone snapshots
 
-- `apps/ios/VisorSnapshotTests` renders key views with pinned `swift-snapshot-testing` against PNGs in `__Snapshots__` (Home greeting/cards, Needs you rows, transcript with tool call, chat/new-chat composers, the new chat's Where sheet, terminal composer/key bar, Rex pane peek and move overlay, linked Visors' Rex sections, linked instances' backend status, Lock Screen/island Live Activities, usage sheet, model providers and their sign-in sheet with a code to paste or a device code, chats select mode, Work's Assigned tickets).
+- `apps/ios/VisorSnapshotTests` renders key views with pinned `swift-snapshot-testing` against PNGs in `__Snapshots__`:
+  - Home greeting and cards, Needs you rows, chats select mode, and Work's Assigned tickets.
+  - Transcript with tool call, chat and new-chat composers, and the new chat's Where sheet.
+  - Terminal composer and key bar, Rex pane peek and move overlay, and linked Visors' Rex sections.
+  - Linked instances' backend status, and Lock Screen and island Live Activities.
+  - Usage sheet, and model providers and their sign-in sheet with a code to paste or a device code.
 - Uses `FixtureVisor` over `VisorKit`'s captured fixtures, debug stand-in Live Activities, and a fixed 10:00 AM test clock.
 - Run `bun run ios:snapshots` (`--update` to record). [`ios-snapshots.ts`](../../tooling/ios/ios-snapshots.ts) boots a fresh iPhone 17 on iOS 27.2 (24B8117) in dark mode (One Dark, Reduce Motion on) and deletes it afterward; running outside this script fails. Tolerance allows CIE delta E of 5 per pixel and 1 in 10,000 pixels (~300 px) beyond that for glass antialiasing.
 - Snapshot PNGs sit beside source and are excluded from the app bundle via `EXCLUDED_SOURCE_FILE_NAMES` (Xcode ignores directory exceptions and emits libpng warnings).

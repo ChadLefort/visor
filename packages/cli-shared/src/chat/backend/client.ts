@@ -75,6 +75,9 @@ export const createChatBackend = (signIn: SignIn, openUrl = openInBrowser) => {
         ...input,
         signal,
         redirect: 'error',
+        // oxlint-disable-next-line visor/comments -- Bun gives up on an answer after five minutes
+        // A chat that makes its VM can take longer to start.
+        timeout: false,
         headers: { ...input.headers, Origin: origin, Cookie: cookie },
       });
 

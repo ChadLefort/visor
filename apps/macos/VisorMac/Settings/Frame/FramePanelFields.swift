@@ -144,7 +144,7 @@ private struct StepBox: View {
       .textFieldStyle(.plain)
       .multilineTextAlignment(.center)
       .font(.mono(12.5))
-      .compactField(border: invalid ? Palette.red : focused ? Palette.accent : nil)
+      .fieldBox(open: focused, invalid: invalid)
       .focused($focused)
       .onSubmit { commit() }
       .onChange(of: focused) { _, isFocused in

@@ -29,22 +29,25 @@ const call = async <C extends VmCommand>(
   command: C,
   input: VmRequest<C>,
   timeout = TIMEOUT_MS,
+  signal?: AbortSignal,
 ): Promise<VmResult<C>> => {
   const { stdout } = await capture([cliExecutable(), 'vm', command], {
     env: { ...process.env, ...BACKEND_ONLY_ENVIRONMENT },
     input: JSON.stringify(input),
-    signal: AbortSignal.timeout(timeout),
+    signal: AbortSignal.any([AbortSignal.timeout(timeout), ...(signal ? [signal] : [])]),
   });
+
+  signal?.throwIfAborted();
 
   return z.parse(results[command], parseReply(stdout));
 };
 
-export const listVms = () => call('list', {});
+export const listVms = (signal?: AbortSignal) => call('list', {}, TIMEOUT_MS, signal);
 
 export const createVm = (input: VmRequest<'create'>) => call('create', input, VM_BUILD_TIMEOUT_MS);
 
-export const actOnVm = (action: VmAction, folder: string) =>
-  call(action, { folder }, action === 'rebuild' ? VM_BUILD_TIMEOUT_MS : TIMEOUT_MS);
+export const actOnVm = (action: VmAction, folder: string, signal?: AbortSignal) =>
+  call(action, { folder }, action === 'rebuild' ? VM_BUILD_TIMEOUT_MS : TIMEOUT_MS, signal);
 
 // oxlint-disable-next-line visor/comments -- devvm desktop starts a stopped VM and its desktop first
 // Opening a desktop can start the VM and its desktop first.

@@ -1,15 +1,15 @@
 import type { Project } from '@visor/shared/projects/projects';
 
-import { readBoardKeys } from '~/server/dashboard/board';
 import type { FeatureContext } from '~/server/runtime/feature-context';
 
 export const createPinContext = (
   store: FeatureContext,
   readProjects: () => Promise<Project[]>,
+  keys: () => Promise<ReadonlySet<string>>,
 ) => ({
   ...store,
   pinnable: async () => ({
-    keys: await readBoardKeys(store.harness(), store.root()),
+    keys: await keys(),
     projects: (await readProjects()).map((project) => project.path),
   }),
 });

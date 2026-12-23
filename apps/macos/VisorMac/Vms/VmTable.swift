@@ -39,7 +39,7 @@ struct VmsSection: View {
         .padding(.bottom, Space.pageBottom)
         .frame(maxWidth: .infinity)
       } else if vms.loading {
-        ContainersGhost()
+        ContainersGhost(label: "Loading the VMs") { controls }
       } else {
         ResourceStatus(resource: vms, failure: "Can't read the VMs", ghosted: true)
       }
@@ -81,11 +81,11 @@ struct VmsSection: View {
       Button("Refresh", systemImage: "arrow.clockwise") {
         Task { await vms.refresh() }
       }
-      .buttonStyle(BoardButtonStyle(height: 30))
+      .buttonStyle(BoardButtonStyle())
       .help("Reload VMs")
 
       Button("New VM", systemImage: "plus") { creating.toggle() }
-        .buttonStyle(BoardButtonStyle(prominent: true, height: 30))
+        .buttonStyle(BoardButtonStyle(prominent: true))
         .anchoredPopover(isPresented: $creating, arrowEdge: .bottom) {
           createPopover
         }
@@ -98,11 +98,7 @@ struct VmsSection: View {
 
       VStack(alignment: .leading, spacing: Space.sm) {
         TextField("vm-name", text: $newName)
-          .textFieldStyle(.plain)
-          .font(.mono(13))
-          .padding(.horizontal, Space.sm)
-          .frame(height: 32)
-          .background(Palette.text.opacity(0.05), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+          .boardField(mono: true)
           .disabled(making)
           .onSubmit { createVm() }
 
@@ -120,10 +116,10 @@ struct VmsSection: View {
         HStack {
           Spacer()
           Button("Cancel") { creating = false }
-            .buttonStyle(BoardButtonStyle(height: 28))
+            .buttonStyle(BoardButtonStyle())
             .disabled(making)
           Button(making ? "Creating…" : "Create") { createVm() }
-            .buttonStyle(BoardButtonStyle(prominent: true, height: 28))
+            .buttonStyle(BoardButtonStyle(prominent: true))
             .disabled(making || newName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         }
       }

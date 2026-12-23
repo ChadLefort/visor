@@ -6,9 +6,11 @@
 #   visor-desktop-<version>-1.x86_64.rpm          Fedora, x86-64             linux
 #   visor-desktop-<version>-1-x86_64.pkg.tar.zst  Arch, x86-64               linux
 #   Visor-Frame-<version>.apk                     the wall frame's app       frame, on Linux
+#   Visor-VM-<version>-arm64.tar.gz               what the app puts in VMs   vm, on Linux
+#   Visor-VM-<version>-x64.tar.gz                 the same, for x86-64       vm
 #
-# Each has a .sha256 beside it, and SHA256SUMS lists them all. The desktop app and the APK carry
-# their third-party notices inside them; each build job checks they're there.
+# Each has a .sha256 beside it, and SHA256SUMS lists them all. The desktop app, the APK and the VM
+# copies carry their third-party notices inside them; each build job checks they're there.
 #
 # It runs when a tag v<version> is pushed, so a release is exactly the tagged commit, built by that
 # commit's own workflow. Only someone with write access can push a tag, a fork's code never starts a
@@ -330,8 +332,47 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  # The app downloads the one for its machine by itself, the first time a chat runs in a VM. bun
+  # install and vite build both from any machine.
+  vm:
+    needs: preflight
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.5.0
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile --ignore-scripts
+
+      - name: Pack Visor for VMs
+        run: bun run --cwd apps/app vm:package --release
+
+      # grep reads the whole listing, since -q would stop early and fail the step on the pipe.
+      - name: Check the notices are in the copies
+        run: |
+          for copy in apps/app/desktop-release/Visor-VM-*.tar.gz; do
+            tar -tzf "$copy" | grep '^licenses/THIRD-PARTY-NOTICES.md$' > /dev/null
+          done
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: visor-vm
+          path: |
+            apps/app/desktop-release/Visor-VM-*.tar.gz
+            apps/app/desktop-release/Visor-VM-*.sha256
+          if-no-files-found: error
+          retention-days: 7
+
   publish:
-    needs: [preflight, mac, linux, frame]
+    needs: [preflight, mac, linux, frame, vm]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -359,6 +400,8 @@ jobs:
             visor-desktop-<version>-1.x86_64.rpm
             visor-desktop-<version>-1-x86_64.pkg.tar.zst
             Visor-Frame-<version>.apk
+            Visor-VM-<version>-arm64.tar.gz
+            Visor-VM-<version>-x64.tar.gz
         run: |
           files=()
 

@@ -23,7 +23,27 @@ private func occurrence(_ source: String, description: String) throws -> Occurre
   #expect(prompt.suffix(2) == ["Main St", "Bring <the> card"])
 }
 
-@Test func aGoogleDescriptionLosesItsTagsAndLongOnesAreCut() throws {
+@Test func aGoogleDescriptionLosesItsTags() throws {
   #expect(try occurrence("google", description: "<p>Bring your card</p>").prompt.hasSuffix("\nBring your card"))
-  #expect(try occurrence("home", description: String(repeating: "a", count: 5000)).prompt.count < 2200)
+}
+
+private struct EventPromptCase: Decodable, Sendable, CustomTestStringConvertible {
+  let name: String
+  let calendar: String
+  let title: String
+  let when: String?
+  let location: String?
+  let notes: String?
+  let prompt: String
+
+  var testDescription: String { name }
+}
+
+@Test(
+  arguments: try sharedFixture("packages/shared/src/calendar/event-prompt.fixtures.json", as: [EventPromptCase].self))
+private func asksAboutAnEventAsTheWebDoes(_ test: EventPromptCase) {
+  #expect(
+    Contract.shared.eventPrompt.text(
+      calendar: test.calendar, title: test.title, when: test.when, location: test.location, notes: test.notes)
+      == test.prompt)
 }

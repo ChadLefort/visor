@@ -15,7 +15,9 @@ struct TimelineRow: View {
     let ask: (String) -> Void = { model.send($0) }
     let comment = ReplyComment(conversation: model.key) { model.quote = Quote.kept($0) }
     let listen: (Message) -> ReplyListen? = {
-      model.voiceRoleIDs.contains($0.id) ? voice?.listening(to: $0.id, on: model.client) : nil
+      guard let voice, voice.speaking, model.voiceRoleIDs.contains($0.id) else { return nil }
+
+      return voice.listening(to: $0.id, on: model.client)
     }
     let artifacts = item.claudeArtifacts(latest: model.latestClaudeArtifacts)
 
@@ -487,7 +489,7 @@ struct ToolSheet: View {
           }
           .navigationTitle(call.running ? "Running" : shown.label)
           .inlineBarTitle()
-          .barItems {
+          .toolbar {
             ToolbarItem(placement: .barClose) {
               Button("Close", systemImage: "xmark") { dismiss() }
             }

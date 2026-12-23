@@ -36,7 +36,7 @@ export const DesktopCodeActions: FC<DesktopCodeActionsProps> = ({ toolbar }) => 
           <FolderCode size={18} />
         </IconButton>
       )}
-      {directory && toolbar.editor.native && (
+      {directory && toolbar.offersEditor && (
         <IconButton
           label={toolbar.editor.label}
           isDisabled={toolbar.editor.pending}
@@ -69,7 +69,7 @@ export const CodeMenuItems: FC<CodeMenuItemsProps> = ({ toolbar, visible }) => {
           <Text slot="label">Browse code</Text>
         </MenuItem>
       )}
-      {directory && !visible && toolbar.editor.native && (
+      {directory && !visible && toolbar.offersEditor && (
         <MenuItem
           id="editor"
           textValue={toolbar.editor.label}
@@ -80,7 +80,7 @@ export const CodeMenuItems: FC<CodeMenuItemsProps> = ({ toolbar, visible }) => {
           <Text slot="label">{toolbar.editor.label}</Text>
         </MenuItem>
       )}
-      {coding && (
+      {toolbar.canFork && (
         <MenuItem id="fork" textValue="Fork to Pi" onAction={() => toolbar.setForkOpen(true)}>
           <GitFork size={16} aria-hidden="true" />
           <Text slot="label">Fork to Pi</Text>

@@ -5,7 +5,6 @@ extension EnvironmentValues {
   @Entry var paneModel: PaneModel?
   @Entry var paneFocused = true
   @Entry var paneDepth = 0
-  @Entry var paneWidth: Double?
   @Entry var placeBehind = false
 }
 
@@ -153,7 +152,7 @@ struct PageToolGroup<Content: View>: PageTools {
         .font(.system(size: 15))
         .foregroundStyle(Palette.text)
         .padding(.horizontal, Space.md)
-        .frame(height: ToolbarButtonStyle.height)
+        .frame(height: ControlHeight.regular)
         .controlGlass(in: .capsule)
         .padding(.horizontal, ToolbarButtonStyle.itemGap)
     }
@@ -333,7 +332,7 @@ private struct PageBar<Leading: View, Trailing: View>: View {
 
   // oxlint-disable-next-line visor/comments -- the kit's toolbar controls are 40 pt tall and have no smaller size
   /// The kit's controls are the toolbar's own 40 pt ones, which this bar is sized around.
-  private static var height: CGFloat { ToolbarButtonStyle.height + Space.xs }
+  private static var height: CGFloat { ControlHeight.regular + Space.xs }
 
   private func row(trailing edge: CGFloat) -> some View {
     HStack(spacing: Space.xs) {

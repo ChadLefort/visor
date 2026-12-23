@@ -44,21 +44,22 @@ const FIT: FitViewOptions = {
 const FIT_FULL_SIZE: FitViewOptions = { ...FIT, minZoom: 1 };
 
 const ARIA_LABELS: Partial<AriaLabelConfig> = {
-  // React Flow reads the "keyboard disabled" text when its keyboard support is on, and the other
-  // when it's off.
-  'node.a11yDescription.keyboardDisabled':
-    'Press Enter to pick this stage. Once it is picked, the arrow keys move it.',
   'node.a11yDescription.default': 'Press Enter to pick this stage.',
   'node.a11yDescription.ariaLiveMessage': ({ direction }) => `Moved the stage ${direction}.`,
   'edge.a11yDescription.default': 'Press Delete to stop the picked stage going back here.',
   'handle.ariaLabel': 'Connection point',
 };
 
+const MOVABLE_ARIA_LABELS: Partial<AriaLabelConfig> = {
+  ...ARIA_LABELS,
+  'node.a11yDescription.default':
+    'Press Enter to pick this stage. Once it is picked, the arrow keys move it.',
+};
+
 // How the canvas takes the pointer and keys. Plain wheel and trackpad scrolling scroll the page;
 // pinch, or Ctrl and the wheel, zoom. Keys that would fight Vim's or delete a stage are off: Remove
 // stays in the form.
 const VIEWPORT = {
-  ariaLabelConfig: ARIA_LABELS,
   preventScrolling: false,
   zoomOnScroll: false,
   panOnScroll: false,
@@ -73,10 +74,6 @@ const VIEWPORT = {
   maxZoom: 1.5,
   proOptions: { hideAttribution: true },
 } satisfies Partial<ReactFlowProps<CanvasNode, CanvasEdge>>;
-
-const TOUCH = { panOnDrag: false, nodesDraggable: false } satisfies Partial<
-  ReactFlowProps<CanvasNode, CanvasEdge>
->;
 
 type PipelineProps = {
   stages: readonly StageDraft[];
@@ -227,6 +224,7 @@ const Flow: FC<FlowProps> = (props) => {
   };
 
   const keys = useCanvasKeys({ stages, picked, edges, editable, setStages });
+  const movable = editable && !coarse;
 
   return (
     <ReactFlow<CanvasNode, CanvasEdge>
@@ -245,9 +243,10 @@ const Flow: FC<FlowProps> = (props) => {
       isValidConnection={(connection) => connectedStages(stages, connection) !== undefined}
       {...keys}
       nodesConnectable={editable}
-      nodesDraggable={editable}
+      nodesDraggable={movable}
+      panOnDrag={!coarse}
+      ariaLabelConfig={movable ? MOVABLE_ARIA_LABELS : ARIA_LABELS}
       {...VIEWPORT}
-      {...(coarse ? TOUCH : {})}
     />
   );
 };

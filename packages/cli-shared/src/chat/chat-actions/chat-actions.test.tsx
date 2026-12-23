@@ -258,7 +258,7 @@ test('enter in a pop-up of a chat whose removal just ended does not start a new 
   await gone('Remove this chat?');
   await press(' ');
   await press('u');
-  await sees('Context');
+  await sees('This account reports no limits.');
   resolve(Response.json({ ok: true, stayed: [] }));
   await sees('Removed.');
   await sees('Half an idea');
@@ -303,16 +303,13 @@ test('the Actions hint takes the row that is lit, after the one chosen left the 
   });
 
   const chats = [chatTicket, waiting('chat-2', 'Speed up the build'), waiting('chat-3', 'Sort it')];
-  const { click, gone, press, sees, showDashboard } = await open({ dashboard: { chats } });
+  const { click, gone, press, resize, sees, showDashboard } = await open({ dashboard: { chats } });
 
-  await press('k', { ctrl: true });
-  await press(' ');
-  await sees('New chat');
-  await press('n');
+  await resize(120);
+  await press('e', { ctrl: true });
   await sees('Sort it');
-  await press('k', { ctrl: true });
+  await press('k');
   await sees('r Actions');
-  await press('j');
   showDashboard(dashboardFixture({ chats: chats.slice(0, 2) }));
   await gone('Sort it');
   await click('r Actions');

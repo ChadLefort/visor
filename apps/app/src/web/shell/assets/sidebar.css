@@ -304,6 +304,10 @@
   gap: 6px;
 }
 
+.ticket-item-vm {
+  color: var(--muted);
+}
+
 .ticket-item-marks:empty {
   display: none;
 }

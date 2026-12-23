@@ -116,6 +116,8 @@ extension AppModel {
     }
 
     if row.conversation == nil, let instance = row.instance, let key = row.linkedKey {
+      seen.open(row, in: queries) { [self] in try await linkedClient(instance) }
+
       return openConversation(key, on: instance)
     }
 

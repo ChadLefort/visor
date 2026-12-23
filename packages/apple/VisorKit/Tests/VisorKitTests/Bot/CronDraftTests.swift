@@ -26,6 +26,14 @@ private func cron(_ fields: String) throws -> Cron {
   #expect(try cron(schedule + #","discord":true,"discordDm":true"#).notes.map(\.text) == ["DMs you on Discord"])
 }
 
+@Test func aScheduleWithANumberNoCalendarHoldsIsNone() {
+  #expect(
+    CronSchedule(.object(["kind": .string("monthly"), "day": .number(1e300), "times": .array([.string("07:00")])]))
+      == nil)
+  #expect(
+    CronSchedule(.object(["kind": .string("interval"), "every": .number(1e300), "unit": .string("hours")])) == nil)
+}
+
 @Test func anEditSendsBackTheCronWithoutWhatOnlyTheServerSets() throws {
   let briefing = try cron(
     #","schedule":{"kind":"weekly","days":[1,2,3,4,5],"times":["07:00"]},"model":{"provider":"anthropic","modelId":"m"},"#

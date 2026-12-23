@@ -72,6 +72,12 @@ final class CodeTreeCache {
       return
     }
 
+    await freshly(path, refresh)
+  }
+
+  func freshly(_ path: String, _ refresh: @escaping () async -> Void) async {
+    while let running = refreshing[path] { await running.value }
+
     let task = Task { await refresh() }
 
     refreshing[path] = task

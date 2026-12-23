@@ -98,17 +98,6 @@ struct GitBranchActions: View {
   private func ask(_ action: GitAction) { Task { await git.ask(action, client) } }
 }
 
-struct GitMenu: View {
-  @Bindable var git: GitModel
-  let client: VisorClient?
-
-  var body: some View {
-    Menu("Git options", systemImage: "ellipsis") {
-      GitMenuItems(git: git, client: client, naming: $git.namingBranch, deleting: $git.deletingBranch)
-    }
-  }
-}
-
 struct GitMenuItems: View {
   @Environment(AppModel.self) private var app
   let git: GitModel

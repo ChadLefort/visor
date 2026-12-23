@@ -80,6 +80,7 @@ public struct LinkedItem: Decodable, Sendable, Hashable, Identifiable {
 
   public var id: String { key }
   public var isChat: Bool { kind == "chat" }
+  public var shownKey: String? { JiraKey.matches(key) ? key : nil }
 }
 
 public struct RemoteChat: Decodable, Sendable, Hashable {

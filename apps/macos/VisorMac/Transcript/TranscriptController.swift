@@ -13,10 +13,7 @@ final class TranscriptController: NSViewController, TranscriptShowing {
 
   private let scroll: TranscriptScroll
   private let pool: any TranscriptCellManaging
-  private static let pad = (top: Space.lg, bottom: Space.xl)
-  private let rows = TranscriptRowFrames(
-    top: pad.top, side: ReadingColumn.side, bottom: pad.bottom, keepsWidths: true, spacing: Space.xl,
-    widest: { ReadingColumn.width(in: $0, widening: WindowLook.shared.readingWidth) })
+  private let rows: TranscriptRowFrames
   private var widening = WindowLook.shared.readingWidth
   private let list = NSScrollView()
   private let edge = TranscriptEdgeFade()
@@ -31,6 +28,7 @@ final class TranscriptController: NSViewController, TranscriptShowing {
   private var placed = false
   private var needsArrange = true
   private var across: CGFloat = 0
+  private var arrangedIn = CGSize.zero
   private var insets: (top: CGFloat, bottom: CGFloat) = (0, 0)
   private var held: [(id: String, y: CGFloat)]?
   private var owed: CGFloat = 0
@@ -46,9 +44,13 @@ final class TranscriptController: NSViewController, TranscriptShowing {
   private let near: CGFloat = 8
 
   init(
-    scroll: TranscriptScroll, pool: any TranscriptCellManaging, slideUntil: @escaping () -> CFTimeInterval = { 0 }
+    scroll: TranscriptScroll, heights: TranscriptRowHeights, pool: any TranscriptCellManaging,
+    slideUntil: @escaping () -> CFTimeInterval = { 0 }
   ) {
     self.scroll = scroll
+    self.rows = TranscriptRowFrames(
+      kept: heights,
+      widest: { ReadingColumn.width(in: $0, widening: WindowLook.shared.readingWidth) })
     self.pool = pool
     self.glide = TranscriptGlide(slideUntil: slideUntil)
     super.init(nibName: nil, bundle: nil)
@@ -78,7 +80,7 @@ final class TranscriptController: NSViewController, TranscriptShowing {
     list.wantsLayer = true
     list.layer?.mask = edge.layer
     document.laidOut = { [weak self] in
-      guard let self, self.needsArrange || self.list.contentView.bounds.width != self.across else { return }
+      guard let self, self.needsArrange || self.outgrown else { return }
 
       self.arrange()
     }
@@ -113,7 +115,7 @@ final class TranscriptController: NSViewController, TranscriptShowing {
     super.viewDidLayout()
     fadeEdge()
 
-    if needsArrange || list.contentView.bounds.width != across { arrange() }
+    if needsArrange || outgrown { arrange() }
   }
 
   func show(_ next: [String], changed: Set<String>, kinds: [String: String], outlineMarks: Set<String>) {
@@ -201,6 +203,12 @@ final class TranscriptController: NSViewController, TranscriptShowing {
     }
   }
 
+  private var outgrown: Bool {
+    let size = list.contentView.bounds.size
+
+    return size.width != across || size != arrangedIn
+  }
+
   private func fadeEdge() {
     edge.update(
       list, top: ScrollFadeReach.fade(list.contentView.bounds.minY), bottom: ScrollFadeReach.fade(distanceToBottom),
@@ -260,6 +268,7 @@ final class TranscriptController: NSViewController, TranscriptShowing {
     guard !arranging, viewport.width > 0, view.window != nil else { return }
 
     arranging = true
+    arrangedIn = viewport.size
     needsArrange = false
     defer { arranging = false }
 
@@ -378,7 +387,7 @@ final class TranscriptController: NSViewController, TranscriptShowing {
 
       let knownHeight = !isStale && rows.hasHeight(id, across: across)
 
-      if !knownHeight && !mustMeasure.contains(index) && (CACurrentMediaTime() - budgetStart) > 0.0025 {
+      if !mustMeasure.contains(index) && (CACurrentMediaTime() - budgetStart) > 0.0025 {
         deferred = true
 
         continue
@@ -487,7 +496,7 @@ final class TranscriptController: NSViewController, TranscriptShowing {
   }
 
   private func ownerWidth(in row: CGFloat) -> CGFloat? {
-    widening > 0 ? nil : CGFloat(OwnerMessageWidth.shared.width(in: row))
+    ReadingColumn.ownerWidth(in: row, widening: widening)
   }
 
   private func rounded(_ height: CGFloat) -> CGFloat {
@@ -621,7 +630,9 @@ extension TranscriptController {
   @objc private func moved() {
     guard !arranging else { return }
 
-    if !jumping { following = distanceToBottom <= (scroll.userScrolling ? near : 1) }
+    if !jumping, list.contentView.bounds.size == arrangedIn {
+      following = distanceToBottom <= (scroll.userScrolling ? near : 1)
+    }
 
     arrange()
   }

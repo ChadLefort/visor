@@ -153,12 +153,13 @@ private struct NeedCardRow: View {
 
 private struct TodayCard: View {
   @Environment(AppModel.self) private var app
+  @ShownDashboard private var dashboard
   @Environment(\.homeCardRoom) private var room
 
   private static let mostCrons = 2
 
   var body: some View {
-    let archived = app.dashboard?.archivedCronsToday() ?? []
+    let archived = dashboard?.archivedCronsToday() ?? []
 
     HomeCardFrame(kind: .today) {
       HomeCardLink(label: "Calendar", route: .calendar)
@@ -182,7 +183,7 @@ private struct TodayCard: View {
     let left = today.filter { $0.allDay || $0.end > now }
     let fits = HomeRoom.fits(HomeRoom.row, in: room)
     let found = ChatsService.archived(keys: archived).flatMap { app.queries[$0].value ?? [] }
-    let crons = (app.dashboard?.finishedCrons(archived: found, now: now) ?? [])
+    let crons = (dashboard?.finishedCrons(archived: found, now: now) ?? [])
       .prefix(max(0, min(Self.mostCrons, left.isEmpty ? fits : fits - 1)))
 
     return VStack(spacing: HomeRoom.gap) {
@@ -232,12 +233,13 @@ private struct TodayRow: View {
 
 private struct TodosCard: View {
   @Environment(AppModel.self) private var app
+  @ShownDashboard private var dashboard
   @Environment(\.homeCardRoom) private var room
 
   private static let capture: CGFloat = 48
 
   var body: some View {
-    let groups = TodoGroups(app.dashboard?.todos ?? [])
+    let groups = TodoGroups(dashboard?.todos ?? [])
     let open = groups.today + groups.upcoming.flatMap(\.todos) + groups.someday
     let captures = room >= Self.capture
     let fits = HomeRoom.fits(HomeRoom.todo, in: captures ? room - Self.capture - HomeRoom.space : room)
@@ -246,8 +248,12 @@ private struct TodosCard: View {
       if !open.isEmpty { HomeCardLink(label: "All \(open.count)", route: .todos) }
     } content: {
       VStack(alignment: .leading, spacing: HomeRoom.space) {
-        if app.dashboard == nil {
-          HomeRowsGhost(label: "Loading todos")
+        if dashboard == nil {
+          VStack(spacing: HomeRoom.gap) {
+            ForEach(Array(GhostSamples.todos.prefix(fits).enumerated()), id: \.offset) { index, todo in
+              HomeTodoRow(todo: todo, soon: false).ghostRow(index, label: "Loading todos")
+            }
+          }
         } else if open.isEmpty {
           HomeEmpty(symbol: "checklist", title: "Nothing to do", detail: "Add one below when something comes up.")
         } else {
@@ -290,18 +296,19 @@ private struct HomeTodoRow: View {
 
 private struct WorkingCard: View {
   @Environment(AppModel.self) private var app
+  @ShownDashboard private var dashboard
   @Environment(\.homeCardRoom) private var room
 
   var body: some View {
-    let running = app.dashboard?.running ?? []
+    let running = dashboard?.running ?? []
     let fits = HomeRoom.fits(HomeRoom.row, in: room)
-    let next = (app.dashboard?.nextCrons ?? []).prefix(max(0, fits - running.count))
+    let next = (dashboard?.nextCrons ?? []).prefix(max(0, fits - running.count))
 
     HomeCardFrame(kind: .working) {
       if running.count > fits { Text("\(running.count) running").foregroundStyle(Palette.muted) }
     } content: {
-      if app.dashboard == nil {
-        HomeRowsGhost(label: "Loading what's working")
+      if dashboard == nil {
+        HomeRowsGhost(label: "Loading what's working", mark: 16)
       } else if running.isEmpty && next.isEmpty {
         HomeEmpty(
           symbol: "waveform.path.ecg", title: "Nothing running",
@@ -360,11 +367,18 @@ private struct ClockCard: View {
 struct HomeRowsGhost: View {
   @Environment(\.homeCardRoom) private var room
   let label: String
+  var mark: CGFloat?
 
   var body: some View {
-    VStack(alignment: .leading, spacing: HomeRoom.gap) {
-      ForEach(0..<min(3, HomeRoom.fits(HomeRoom.row, in: room)), id: \.self) { index in
-        Text(GhostSamples.line(index)).lineLimit(1).frame(height: HomeRoom.row).ghostRow(index, label: label)
+    VStack(spacing: HomeRoom.gap) {
+      ForEach(0..<min(5, HomeRoom.fits(HomeRoom.row, in: room)), id: \.self) { index in
+        HomeRow(title: GhostSamples.line(index)) {
+        } leading: {
+          if let mark { Circle().fill(Palette.border).frame(width: mark, height: mark) }
+        } trailing: {
+          Text("Working")
+        }
+        .ghostRow(index, label: label)
       }
     }
   }

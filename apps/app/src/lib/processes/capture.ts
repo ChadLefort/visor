@@ -11,6 +11,7 @@ export type CaptureOptions = {
   signal?: AbortSignal;
   maxBuffer?: number;
   stderr?: 'pipe' | 'ignore' | 'inherit';
+  onError?: (line: string) => void;
 };
 
 // A stopped command gets this long after SIGTERM before SIGKILL, and once a command exits,
@@ -20,10 +21,24 @@ const DRAIN_LIMIT = 1000;
 
 type Child = Bun.Subprocess<'ignore' | Blob, 'pipe', 'pipe' | 'ignore' | 'inherit'>;
 
+const splitLines = (each: (line: string) => void) => {
+  const decoder = new TextDecoder();
+  let rest = '';
+
+  return (chunk: Uint8Array) => {
+    const lines = (rest + decoder.decode(chunk, { stream: true })).split('\n');
+
+    rest = lines.pop() ?? '';
+
+    for (const line of lines) each(line);
+  };
+};
+
 const collect = (
   stream: Child['stdout'] | Child['stderr'],
   limit: number,
   overLimit: () => void,
+  seen?: (chunk: Uint8Array) => void,
 ) => {
   if (!(stream instanceof ReadableStream)) return { bytes: Promise.resolve(new Uint8Array()) };
 
@@ -33,6 +48,8 @@ const collect = (
 
   const read = async () => {
     for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
+      seen?.(chunk.value);
+
       if (size > limit) continue;
 
       chunks.push(chunk.value);
@@ -104,6 +121,7 @@ export const captureBytes = async (
     timeout,
     signal,
     maxBuffer = Infinity,
+    onError,
   }: CaptureOptions = {},
 ) => {
   const child: Child = Bun.spawn([...command], {
@@ -125,7 +143,7 @@ export const captureBytes = async (
 
   // Both pipes drain together, so a full stderr can't stall the command while stdout is read.
   const out = collect(child.stdout, maxBuffer, over);
-  const err = collect(child.stderr, maxBuffer, over);
+  const err = collect(child.stderr, maxBuffer, over, onError && splitLines(onError));
 
   try {
     const code = await child.exited;

@@ -16,7 +16,7 @@ struct PlanCard: View {
         Button(desk.running ? "Starting workflows…" : "Deploy", systemImage: "paperplane") {
           confirming = desk.current(options)
         }
-        .buttonStyle(BoardButtonStyle(prominent: true, height: 40))
+        .buttonStyle(BoardButtonStyle(prominent: true))
         .disabled(!desk.ready(options) || desk.running)
         .help(desk.ready(options) ? "Start these workflows" : "Choose where it goes, a tag and its apps first")
         .anchoredPopover(item: $confirming, arrowEdge: .bottom) { planned in
@@ -200,6 +200,7 @@ private struct ResultMark: View {
 
 private struct RunMark: View {
   @Environment(AppModel.self) private var app
+  @Environment(\.windowVisibility) private var window
   let repository: String
   let runId: Int
   @State private var run = Resource<GithubRunDetail>()
@@ -207,7 +208,9 @@ private struct RunMark: View {
   var body: some View {
     CheckGlyph(state: run.value?.run.state ?? .none, size: 12)
       .task(id: run.value?.run.state) {
-        await run.poll(app.client, every: RunPoll.running, while: run.value?.run.state == .running) { _ in
+        await run.poll(
+          app.client, every: RunPoll.running, while: run.value?.run.state == .running, seen: window.seen
+        ) { _ in
           try await app.queries.fetch(GitHubService.run(repository, runId))
         }
       }

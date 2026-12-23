@@ -19,7 +19,7 @@ struct ProjectSheet: View {
       Form {
         Section {
           TextField("Project name", text: $edit.name)
-            .capitalizesWords()
+            .textInputAutocapitalization(.words)
             .submitLabel(.done)
         } header: {
           Text("Name")
@@ -55,7 +55,7 @@ struct ProjectSheet: View {
       .task { await settings.load() }
       .navigationTitle("Edit project")
       .inlineBarTitle()
-      .barItems {
+      .toolbar {
         ToolbarItem(placement: .cancellationAction) {
           Button("Cancel", systemImage: "xmark") { dismiss() }
         }

@@ -17,7 +17,7 @@ final class BrowserTab: Identifiable {
   private(set) var favicon: NSImage?
   private(set) var tools: BrowserTools?
   private(set) var browserReady = false
-  private var context: UnsafeMutableRawPointer?
+  private(set) var context: BrowserContext?
 
   @ObservationIgnored let start = BrowserStart()
   @ObservationIgnored let keys: BrowserPageKeys
@@ -27,7 +27,9 @@ final class BrowserTab: Identifiable {
   @ObservationIgnored private var selfBox: Unmanaged<BrowserTab>?
   @ObservationIgnored private let onPopup: (URL) -> Void
   @ObservationIgnored private let onInspect: (CGPoint) -> Void
-  @ObservationIgnored private let onClose: () -> Void
+  @ObservationIgnored private let onClose: (UUID) -> Void
+  @ObservationIgnored private var created = false
+  @ObservationIgnored private var closed = false
   private(set) var iconURL: String?
   @ObservationIgnored private var iconTask: Task<Void, Never>?
   @ObservationIgnored private let ownsAddress: Bool
@@ -38,7 +40,7 @@ final class BrowserTab: Identifiable {
 
   init(
     url: URL?, conversation: String?, isGeneral: Bool, serverTabID: String? = nil,
-    opensPopup: @escaping (URL) -> Void, inspects: @escaping (CGPoint) -> Void, closes: @escaping () -> Void
+    opensPopup: @escaping (URL) -> Void, inspects: @escaping (CGPoint) -> Void, closes: @escaping (UUID) -> Void
   ) {
     let keys = BrowserPageKeys()
 
@@ -156,12 +158,21 @@ final class BrowserTab: Identifiable {
     BrowserTabRegistry.shared.unregister(relayTargetID)
     devTools?.invalidate()
     devTools = nil
+    hosts.page.removeFromSuperview()
+    closed = true
+
+    if created || cefHandle == nil { end() }
+  }
+
+  // oxlint-disable-next-line visor/comments -- Chromium keeps an unretained pointer to the view it is making a browser in
+  /// A tab closed before Chromium made its browser ends once it has, as it still draws into the tab's view until then.
+  private func end() {
     if let cefHandle {
       CEFRuntime.shared.closeBrowser(cefHandle)
       CEFRuntime.shared.destroyTab(cefHandle)
       self.cefHandle = nil
     }
-    hosts.page.removeFromSuperview()
+
     selfBox?.release()
     selfBox = nil
   }
@@ -182,6 +193,10 @@ final class BrowserTab: Identifiable {
   }
 
   private func handleCreated() {
+    created = true
+
+    if closed { return end() }
+
     browserReady = true
     BrowserTabRegistry.shared.register(self)
 
@@ -217,7 +232,7 @@ final class BrowserTab: Identifiable {
     let callbacks = Self.makeCallbacks()
 
     cefHandle = CEFRuntime.shared.createBrowser(
-      in: hosts.page, url: initial, context: context, callbacks: callbacks, userData: box.toOpaque())
+      in: hosts.page, url: initial, context: context?.pointer, callbacks: callbacks, userData: box.toOpaque())
 
     if cefHandle == nil {
       selfBox?.release()
@@ -372,7 +387,7 @@ final class BrowserTab: Identifiable {
         BrowserTabRegistry.shared.unregister(tab.relayTargetID)
         tab.devTools?.invalidate()
         tab.devTools = nil
-        tab.onClose()
+        tab.onClose(tab.id)
       },
       onInspect: { user, x, y in
         BrowserTab.tab(from: user)?.onInspect(CGPoint(x: Int(x), y: Int(y)))

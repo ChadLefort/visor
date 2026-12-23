@@ -21,7 +21,9 @@ final class HeartbeatStore {
 
   func load(_ client: VisorClient?) async { await read.load(client) { try await $0.heartbeat() } }
 
-  func poll(_ client: VisorClient?) async { await read.poll(client, every: .seconds(15)) { try await $0.heartbeat() } }
+  func poll(_ client: VisorClient?, seen: @MainActor () async -> Void) async {
+    await read.poll(client, every: .seconds(15), seen: seen) { try await $0.heartbeat() }
+  }
 
   func value(_ key: HeartbeatSetting) -> JSONValue? { pending[key] ?? savedValue(key) }
 

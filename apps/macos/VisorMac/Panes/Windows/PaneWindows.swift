@@ -12,6 +12,7 @@ final class PaneWindows: NSObject, NSWindowDelegate {
   private let store: PaneStore
   private let app: AppModel
   private var windows: [PaneID: PaneWindow] = [:]
+  private var docking: [PaneID: PaneHandedPage] = [:]
   private var dragging: PaneID?
   private var draggingItem: PaneDragItem?
   private var dragCancelled = false
@@ -39,6 +40,8 @@ final class PaneWindows: NSObject, NSWindowDelegate {
   func float(_ pane: PaneID, keys: Bool = true) {
     let origin = origin(of: pane)
 
+    store.canvas?.rememberKeys()
+
     guard store.float(pane, to: Self.frame(over: origin)), let floated = store.floating.last else {
       return NSSound.beep()
     }
@@ -63,21 +66,24 @@ final class PaneWindows: NSObject, NSWindowDelegate {
   func dock(_ pane: PaneID, to target: PaneDropTarget?, keys: Bool) async -> Bool {
     guard let window = windows[pane] else { return false }
 
-    if window.styleMask.contains(.fullScreen) {
-      await withCheckedContinuation { left in
-        window.afterFullScreen = { left.resume() }
-        window.toggleFullScreen(nil)
-      }
-    }
+    await window.leaveFullScreen()
 
     guard windows[pane] === window, store.dock(pane, target, focusing: keys) else { return false }
 
-    retire(window)
+    if store.chrome, let page = window.contentView as? PanePageView {
+      docking[pane] = PaneHandedPage(page: page, responder: window.firstResponder as? NSView)
+      page.removeFromSuperview()
+    }
+
+    reconcile()
 
     if keys { Self.main?.makeKeyAndOrderFront(nil) }
 
     return true
   }
+
+  /// The page of a pane that was just docked, for the canvas that shows it next.
+  func handBack(_ pane: PaneID) -> PaneHandedPage? { docking.removeValue(forKey: pane) }
 
   // oxlint-disable-next-line visor/comments -- NSWindow.makeKey gives the keys without reordering or activating
   /// Gives a floating pane's window, or the main one, the keys where it stands, which neither raises it nor
@@ -122,14 +128,17 @@ final class PaneWindows: NSObject, NSWindowDelegate {
     }
 
     for floated in floating { open(floated) }
+
+    docking = docking.filter { store.models[$0.key] != nil }
   }
 
   private func open(_ floated: FloatingPane, from origin: CGRect? = nil, keys: Bool = false) {
     guard windows[floated.pane] == nil, let model = store.models[floated.pane], let environment else { return }
 
-    let page = NSHostingView(rootView: PaneRoot(model: model).modifier(environment))
+    let handed = store.canvas?.handOver(floated.pane)
+    let page = handed?.page ?? PanePageView(model, in: environment)
 
-    page.sceneBridgingOptions = [.toolbars]
+    page.settle(floating: true)
 
     // oxlint-disable-next-line visor/comments -- screenshot runs keep the app's windows below every other app's
     // A screenshot run keeps the main window below every other app's, and a floating pane's goes where it is.
@@ -151,12 +160,23 @@ final class PaneWindows: NSObject, NSWindowDelegate {
 
     if keys { window.makeKeyAndOrderFront(nil) } else { window.orderFront(nil) }
 
+    if keys, let handed { _ = page.takeKeys(for: model, last: handed.responder) }
+
     if animate { window.travel(to: frame.origin) }
   }
 
   private func retire(_ window: PaneWindow) {
     windows[window.pane] = nil
-    window.close()
+
+    guard window.styleMask.contains(.fullScreen) else { return window.close() }
+
+    window.contentView = NSView()
+    window.backgroundColor = NSColor(Palette.bg)
+
+    Task {
+      await window.leaveFullScreen()
+      window.close()
+    }
   }
 
   // oxlint-disable-next-line visor/comments -- macOS lists windows by title in the Window menu and Mission Control
@@ -237,7 +257,7 @@ final class PaneWindows: NSObject, NSWindowDelegate {
   func windowShouldClose(_ sender: NSWindow) -> Bool {
     guard let window = sender as? PaneWindow else { return true }
 
-    store.close(window.pane)
+    if windows[window.pane] === window { store.close(window.pane) }
 
     return false
   }
@@ -405,16 +425,17 @@ final class PaneWindows: NSObject, NSWindowDelegate {
 
   func windowDidResize(_ notification: Notification) { placed(notification.object as? PaneWindow) }
 
-  func windowDidExitFullScreen(_ notification: Notification) { leftFullScreen(notification.object as? PaneWindow) }
-
-  func windowDidFailToExitFullScreen(_ window: NSWindow) { leftFullScreen(window as? PaneWindow) }
-
-  private func leftFullScreen(_ window: PaneWindow?) {
-    guard let window, let after = window.afterFullScreen else { return }
-
-    window.afterFullScreen = nil
-    after()
+  func windowDidEnterFullScreen(_ notification: Notification) {
+    (notification.object as? PaneWindow)?.enteredFullScreen()
   }
+
+  func windowDidExitFullScreen(_ notification: Notification) {
+    (notification.object as? PaneWindow)?.leftFullScreen()
+  }
+
+  func windowDidFailToEnterFullScreen(_ window: NSWindow) { (window as? PaneWindow)?.leftFullScreen() }
+
+  func windowDidFailToExitFullScreen(_ window: NSWindow) { (window as? PaneWindow)?.leftFullScreen() }
 
   // oxlint-disable-next-line visor/comments -- AppKit reports a window's frame over and over while it is dragged
   /// AppKit reports the frame all through a drag, so it's kept once the window has been still for a moment.

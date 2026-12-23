@@ -4,13 +4,18 @@ import type { QueryClient } from '@tanstack/react-query';
 import { apiPath } from '@visor/shared/api/api-paths';
 import { ConversationSnapshotSchema } from '@visor/shared/chats/conversation';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
+import { worksInVm } from '@visor/shared/chats/ticket';
+import { conversationsOf } from '@visor/shared/home/dashboard';
 import { IMAGE_REFS_HEADERS } from '@visor/shared/images/attachments';
 import { VIEW_STREAMS } from '@visor/shared/streams/transport';
 import { ApiError, call } from '@visor/ui/api';
 
 import { conversation, keyed } from '~/web/data/conversations';
+import { useDashboardPart } from '~/web/data/dashboard';
 import { fallbackPolling, useEventStream } from '~/web/data/event-stream';
 import { controlledTabsKey, snapshotKey } from '~/web/data/query-keys';
+
+const isGone = (error: unknown) => error instanceof ApiError && error.code === 'not-found';
 
 export const snapshotOptions = (key: string) =>
   queryOptions({
@@ -19,6 +24,8 @@ export const snapshotOptions = (key: string) =>
       call(conversation.$get(keyed(key), { init: { signal, headers: IMAGE_REFS_HEADERS } })),
     enabled: Boolean(key),
     ...fallbackPolling,
+    refetchInterval: (query) =>
+      isGone(query.state.error) ? false : fallbackPolling.refetchInterval(query),
   });
 
 export const useSnapshot = (key: string) => useQuery(snapshotOptions(key));
@@ -26,14 +33,25 @@ export const useSnapshot = (key: string) => useQuery(snapshotOptions(key));
 export const useLiveSnapshot = (key: string, paused = false) => {
   const snapshot = useSnapshot(key);
 
-  // Its connection only feeds the page's one connection notice.
+  const mayBeInVm = useDashboardPart((dashboard) => {
+    const ticket = conversationsOf(dashboard).find((item) => item.key === key);
+
+    return !ticket || worksInVm(ticket);
+  }).data;
+
+  const inVm = snapshot.data ? worksInVm(snapshot.data.ticket) : mayBeInVm === true;
+
+  // oxlint-disable-next-line visor/comments -- A VM can be stopped or deleted while Visor itself runs
+  // So its chat is streamed only once it can be read, and never counts as Visor's connection.
   useEventStream(
-    paused ? null : apiPath('chatEvents', { key }),
+    paused || (inVm && !snapshot.isSuccess) ? null : apiPath('chatEvents', { key }),
     VIEW_STREAMS.snapshot.event,
     snapshotKey(key),
     ConversationSnapshotSchema,
     'messages',
     [{ event: VIEW_STREAMS.snapshot.notice, key: controlledTabsKey(key) }],
+    undefined,
+    !inVm,
   );
 
   return snapshot;
