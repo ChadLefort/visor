@@ -28,7 +28,7 @@ struct ConversationHeader: View {
       if hasLinks || hasStages {
         VStack(alignment: .leading, spacing: 0) {
           HStack(spacing: Space.xs) {
-            connectedTab
+            connectedTab.layoutPriority(1)
 
             if hasLinks {
               HeaderLinks(ticket: ticket, external: external, planning: planned?.value)
@@ -73,6 +73,7 @@ private struct HeaderLinks: View {
       chips(.full)
       chips(.short)
       chips(.dots)
+      ScrollView(.horizontal) { chips(.dots) }.scrollIndicators(.hidden).scrollEdgeFades(.horizontal)
     }
     .frame(maxWidth: .infinity, alignment: .trailing)
     .buttonStyle(.plain)
