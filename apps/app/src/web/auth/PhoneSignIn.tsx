@@ -3,7 +3,7 @@ import type { MobileSignInMethod } from '@visor/shared/auth/auth';
 import { errorText } from '@visor/ui/api';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { MascotMark } from '@visor/ui/marks/MascotMark';
-import { Fingerprint, Laptop, LogIn, Smartphone } from 'lucide-react';
+import { Fingerprint, KeyRound, Laptop, Smartphone } from 'lucide-react';
 import type { FC } from 'react';
 import { Button } from 'react-aria-components';
 
@@ -81,7 +81,7 @@ export const PhoneSignIn: FC<PhoneSignInProps> = ({
             onPress={() => signIn.mutate(codeChallenge)}
           >
             {method === 'oidc' ? (
-              <LogIn size={18} aria-hidden="true" />
+              <KeyRound size={18} aria-hidden="true" />
             ) : (
               <Fingerprint size={18} aria-hidden="true" />
             )}
