@@ -138,7 +138,7 @@ struct PullFilesView: View {
           }
         }
       }
-      .frame(minWidth: model.diff.value?.width ?? 0, alignment: .leading)
+      .frame(minWidth: model.diff.value?.width ?? 0, alignment: .topLeading)
       .padding(.bottom, 24)
     }
     .onScrollGeometryChange(for: CGFloat.self) {
