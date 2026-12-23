@@ -71,8 +71,45 @@ const dress = () => {
     heading.innerHTML = `<small>Chamber </small>${number}`;
     scene.className = 'scene';
     scene.innerHTML = scenes[sceneOf(chamber, number)];
-    chamber.style.viewTransitionName = `chamber-${number}`;
     chamber.prepend(scene);
+  }
+};
+
+const cardsIn = () =>
+  new Map(
+    [...document.querySelectorAll('.chamber')].map((card) => [
+      card.querySelector('h2').textContent.replaceAll(/\D/g, ''),
+      card,
+    ]),
+  );
+
+globalThis.glide = (draw) => {
+  const before = new Map(
+    [...cardsIn()].map(([number, card]) => [number, card.getBoundingClientRect()]),
+  );
+
+  for (const card of cardsIn().values()) for (const move of card.getAnimations()) move.cancel();
+
+  draw();
+
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  for (const [number, card] of cardsIn()) {
+    const from = before.get(number);
+    const to = card.getBoundingClientRect();
+
+    if (!from || (from.x === to.x && from.y === to.y && from.width === to.width)) continue;
+
+    card.animate(
+      [
+        {
+          width: `${from.width}px`,
+          transform: `translate(${from.x - to.x}px, ${from.y - to.y}px)`,
+        },
+        { width: `${to.width}px`, transform: 'none' },
+      ],
+      { duration: 450, easing: 'cubic-bezier(0.2, 0, 0, 1)' },
+    );
   }
 };
 

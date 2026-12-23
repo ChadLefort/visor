@@ -2,8 +2,8 @@ import type { GithubFetch } from '~/server/github/rest';
 
 export const DEMO_REPO = 'aperture/test-chambers';
 
-/** Pull requests the demo's agents have opened, which GitHub lists from then on. */
-export const openedPulls = new Set<number>();
+/** When the demo's agents opened their pull requests, which GitHub lists from then on. */
+export const openedPulls = new Map<number, string>();
 
 type DemoStep = { name: string; conclusion: string; lines: string[] };
 
