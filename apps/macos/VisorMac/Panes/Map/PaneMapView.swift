@@ -85,7 +85,7 @@ private struct PaneMapView: View {
       let panes = workspace.frames(in: store.bounds).panes
 
       ZStack {
-        PaneMapScrim(map: map).coversPages()
+        PaneMapScrim(map: map)
 
         VStack(spacing: 22) {
           ZStack(alignment: .topLeading) {

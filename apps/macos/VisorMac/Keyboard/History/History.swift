@@ -1,5 +1,4 @@
 import Observation
-import QuartzCore
 import SwiftUI
 import VisorKit
 
@@ -52,7 +51,6 @@ final class History {
 
   private let navigation: Navigation
   private var stack = HistoryStack<Spot>()
-  @ObservationIgnored private(set) var turned: CFTimeInterval = 0
 
   var back: [Spot] { stack.back }
   var forward: [Spot] { stack.forward }
@@ -60,10 +58,7 @@ final class History {
 
   init(_ navigation: Navigation) { self.navigation = navigation }
 
-  func saw(_ spot: Spot) {
-    turned = CACurrentMediaTime()
-    stack.saw(spot)
-  }
+  func saw(_ spot: Spot) { stack.saw(spot) }
 
   func move(_ direction: HistoryDirection, page: PageHistory?, among tabs: [Place]) -> Move? {
     let stepDirection: HistoryStepDirection = direction == .back ? .back : .forward

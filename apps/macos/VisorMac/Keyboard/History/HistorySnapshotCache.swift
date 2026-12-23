@@ -13,7 +13,7 @@ struct HistorySnapshotKey: Hashable {
   let kind: Kind
 }
 
-nonisolated struct HistorySnapshot {
+struct HistorySnapshot {
   let image: CGImage
   let windowRect: CGRect
   let scale: CGFloat
@@ -30,7 +30,6 @@ final class HistorySnapshotCache {
   private var entries: [HistorySnapshotKey: HistorySnapshot] = [:]
   private var order: [HistorySnapshotKey] = []
   private var totalBytes = 0
-  private(set) var clearings = 0
   private var pressureSource: DispatchSourceMemoryPressure?
 
   init(maxEntries: Int = 8, maxBytes: Int = 240 * 1024 * 1024, observeMemoryPressure: Bool = true) {
@@ -93,7 +92,6 @@ final class HistorySnapshotCache {
   }
 
   func clear() {
-    clearings += 1
     entries.removeAll()
     order.removeAll()
     totalBytes = 0

@@ -95,7 +95,6 @@ private struct MarkdownWritingSurface: View {
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .background(Palette.bg.ignoresSafeArea())
-    .coversPages()
     .mentionMenu()
     .environment(\.markdownMentions, shown.mentions)
     .contentShape(.rect)

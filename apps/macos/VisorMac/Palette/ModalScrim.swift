@@ -51,7 +51,6 @@ struct ModalScrim: View {
       .onTapGesture(perform: close)
       .accessibilityLabel(label)
       .accessibilityAddTraits(.isButton)
-      .coversPages()
   }
 }
 

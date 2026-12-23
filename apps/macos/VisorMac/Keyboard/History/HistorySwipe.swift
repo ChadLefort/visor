@@ -118,7 +118,7 @@ final class HistorySwipe {
 
     guard step.destinationKey != nil, let stage, stage.stageWidth >= 8 else { return runCommit(step) }
 
-    guard webPage(in: step.pane, on: stage) != nil else {
+    guard let web = webPage(in: step.pane, on: stage) else {
       return play(step, direction, on: stage, from: stage.captureSnapshot())
     }
 
@@ -126,7 +126,7 @@ final class HistorySwipe {
 
     waiting = next
     Task {
-      let picture = await picture(of: stage)
+      let picture = await stage.captureSnapshot(with: web)
 
       guard waiting?.id == next.id else { return }
 
@@ -163,12 +163,6 @@ final class HistorySwipe {
     return step.destinationKey.flatMap {
       HistorySnapshotCache.shared.snapshot(for: $0, isDark: stage.isDarkAppearance)
     }
-  }
-
-  // oxlint-disable-next-line visor/comments -- Chromium draws in another process, so AppKit's cacheDisplay sees an empty layer
-  /// The picture of a pane with a web page in it.
-  private func picture(of stage: HistorySwipeStageView) async -> HistorySnapshot? {
-    await stage.shot()?.take()?.picture ?? stage.captureSnapshot()
   }
 
   private func webPage(in pane: PaneID, on stage: HistorySwipeStageView) -> NSView? {
@@ -276,7 +270,7 @@ final class HistorySwipe {
     travel.add(event, pendingX)
 
     if let web = webPage(in: target.model.id, on: target.stage), target.hit?.isDescendant(of: web) == true {
-      makeOffer(target, direction: direction, travel: travel)
+      makeOffer(target, web: web, direction: direction, travel: travel)
 
       return handBack()
     }
@@ -300,7 +294,7 @@ final class HistorySwipe {
 
   // oxlint-disable-next-line visor/comments -- Chromium answers a few events into the gesture
   /// The picture of the page is taken while Chromium still asks the page, so the stage has it when the swipe comes.
-  private func makeOffer(_ target: HistorySwipeTarget, direction: HistoryDirection, travel: Travel) {
+  private func makeOffer(_ target: HistorySwipeTarget, web: NSView, direction: HistoryDirection, travel: Travel) {
     let page = target.model.values.pageHistory
 
     guard (direction == .back ? page?.canGoBack : page?.canGoForward) != true else { return }
@@ -314,8 +308,11 @@ final class HistorySwipe {
 
     guard stage.stageWidth >= 8 else { return }
 
+    let own = stage === target.stage ? web : webPage(in: stage.pane, on: stage)
+
     offer = Offer(
-      step: step, stage: stage, direction: direction, picture: Task { await picture(of: stage) }, travel: travel)
+      step: step, stage: stage, direction: direction, picture: Task { await stage.captureSnapshot(with: own) },
+      travel: travel)
   }
 
   private func pageLeft(_ direction: HistoryDirection) {
@@ -478,33 +475,20 @@ final class HistorySwipe {
         stage.cancelImmediately()
       } else if model.isPage {
         let spot = model.history.current ?? model.navigation.spot(among: PaneStore.shared.app.tabs)
+        let key = HistorySnapshotKey(pane: pane, kind: .spot(spot))
 
-        photograph(stage, leaving: model.history, for: HistorySnapshotKey(pane: pane, kind: .spot(spot)))
+        // oxlint-disable-next-line visor/comments -- the window server takes a picture only asynchronously
+        // A web page's picture would come after the page has left, so its older one goes too.
+        if webPage(in: pane, on: stage) != nil {
+          HistorySnapshotCache.shared.remove(key)
+        } else if let snap = stage.captureSnapshot() {
+          HistorySnapshotCache.shared.store(snap, for: key)
+        }
       }
     }
 
     Task { @MainActor [weak self] in
       self?.watchNavigation(for: pane)
-    }
-  }
-
-  // oxlint-disable-next-line visor/comments -- ScreenCaptureKit answers in its own time, by when the next page may be on screen
-  /// A picture taken after the window turned to the next page is of that page, so it's dropped.
-  private func photograph(_ stage: HistorySwipeStageView, leaving history: History, for key: HistorySnapshotKey) {
-    let cache = HistorySnapshotCache.shared
-    let left = CACurrentMediaTime()
-    let clearings = cache.clearings
-
-    cache.remove(key)
-
-    guard let shot = stage.shot() else { return }
-
-    Task {
-      guard let (picture, at) = await shot.take(), cache.clearings == clearings,
-        history.turned < left || at <= history.turned
-      else { return }
-
-      cache.store(picture, for: key)
     }
   }
 
