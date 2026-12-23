@@ -39,8 +39,3 @@ export const useClock = (running: boolean, loop: number, rest: number) => {
 
   return still ? rest : time;
 };
-
-// oxlint-disable-next-line visor/comments -- a visit to the site lasts under ten minutes
-/** The ten-minute loop never comes round in a visit, so the line types once. */
-export const useTypingClock = (running: boolean, delay: number) =>
-  useClock(running, 600, 600) - delay;

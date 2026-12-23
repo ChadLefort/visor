@@ -33,11 +33,10 @@
   margin: 0;
 }
 
-.opening .wordmark {
+.wordmark {
   margin: 0 0 0 -0.05em;
-  font-size: clamp(4.75rem, 13vw, 11.875rem);
+  font: 100 clamp(4.75rem, 13vw, 11.875rem) / 1 var(--mono);
   letter-spacing: 0.08em;
-  text-indent: 0;
 }
 
 .opening-line {

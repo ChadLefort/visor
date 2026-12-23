@@ -238,7 +238,7 @@ test('answers a missing page with the mascot watching the pointer', async ({ pag
   const response = await page.goto(`${site}docs/nope/x/`);
 
   expect(response?.status()).toBe(404);
-  await hydrated(page, '.hero');
+  await hydrated(page, '.opening');
   await expect(page.locator('.wordmark')).toHaveText('404');
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
   await expect(page.locator('.nav').getByRole('link', { name: 'Tour' })).toHaveAttribute(
@@ -246,18 +246,26 @@ test('answers a missing page with the mascot watching the pointer', async ({ pag
     '/#tour',
   );
 
-  // The eye starts watching a moment after the page loads, so the pointer keeps moving until it has.
-  const lookingAt = async (x: number, y: number) => {
+  const irisAt = async (x: number, y: number) => {
     await page.mouse.move(x + 1, y);
     await page.mouse.move(x, y);
 
-    return page
-      .locator('.hero .mascot-pupil')
-      .evaluate((node: SVGGElement) => node.style.transform);
+    return page.locator('.dither-eye').evaluate((canvas: HTMLCanvasElement) => {
+      const middle = Math.round(canvas.width * 0.3);
+      const across = canvas.width - 2 * middle;
+      const dots = canvas.getContext('2d')?.getImageData(middle, middle, across, across).data ?? [];
+      const lit: number[] = [];
+
+      for (let at = 0; at < dots.length; at += 4) {
+        if ((dots[at + 1] ?? 0) > (dots[at] ?? 0) + 60) lit.push((at / 4) % across);
+      }
+
+      return lit.reduce((sum, column) => sum + column, 0) / lit.length - across / 2;
+    });
   };
 
-  await expect.poll(() => lookingAt(40, 40)).toBe('translate(-3px, -1px)');
-  await expect.poll(() => lookingAt(1400, 860)).toBe('translate(2px, 2px)');
+  await expect.poll(() => irisAt(20, 400)).toBeLessThan(-2);
+  await expect.poll(() => irisAt(1420, 860)).toBeGreaterThan(-1);
 });
 
 test.describe('the docs', () => {
