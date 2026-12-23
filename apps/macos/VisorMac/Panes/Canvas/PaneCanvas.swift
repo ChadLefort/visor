@@ -95,10 +95,14 @@ final class PaneCanvasView: NSView {
 
   var dividers: [PaneDivider] { bars.map(\.divider) }
 
-  var holdsKeys: Bool {
-    guard let responder = window?.firstResponder as? NSView else { return false }
+  var holdsKeys: Bool { keyed(in: self) != nil }
 
-    return responder.isDescendant(of: self)
+  func holdsKeys(_ pane: PaneID) -> Bool { hosts[pane].flatMap(keyed) != nil }
+
+  private func keyed(in view: NSView) -> NSView? {
+    guard let responder = window?.firstResponder as? NSView, responder.isDescendant(of: view) else { return nil }
+
+    return responder
   }
 
   func show(_ next: PaneWorkspace, models: [PaneID: PaneModel], animated: Bool) {
@@ -198,9 +202,7 @@ final class PaneCanvasView: NSView {
   }
 
   func rememberKeys() {
-    guard let pane = workspace?.focused, let host = hosts[pane], let responder = window?.firstResponder as? NSView,
-      responder.isDescendant(of: host)
-    else { return }
+    guard let pane = workspace?.focused, let host = hosts[pane], let responder = keyed(in: host) else { return }
 
     host.lastResponder = responder
   }

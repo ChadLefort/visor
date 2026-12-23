@@ -318,7 +318,7 @@ final class PaneStore {
     guard shown.panes.count > 1 else { return }
 
     update { $0.toggleMaximized(pane ?? $0.focused) }
-    focus(shown.focused, keys: keys)
+    focus(shown.focused, keys: keys && canvas?.holdsKeys(shown.focused) != true)
     Haptics.levelChange()
     say(shown.maximized == nil ? "Restored." : "Maximized.")
   }

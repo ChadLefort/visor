@@ -248,7 +248,7 @@
           }),
         BenchStep("busy typing", .init(time: 150, answers: true), live { try await script.typeInBusyComposer() }),
         BenchStep("busy divider drag", .init(hitch: 950), live { try await script.dragDivider() }),
-        BenchStep("busy maximize restore", .settling(), live { try await script.paneMotion("maximize-restore") }),
+        BenchStep("busy maximize restore", .settling(), live { try await script.maximizeWhileTyping() }),
         BenchStep("busy tab switch", .settling(hitch: 900, time: 400), live { try await script.switchBusyTabs() }),
         BenchStep("busy drag to dock", .init(), live { try await script.paneMotion("header-drag") }),
       ]
