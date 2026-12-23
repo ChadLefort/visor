@@ -23,7 +23,7 @@
         .padding(.horizontal, spaced ? 0 : Self.itemGap)
     }
 
-    static let itemGap = Space.sm / 2
+    nonisolated static let itemGap = Space.sm / 2
 
     @ViewBuilder
     private func label(_ configuration: Configuration) -> some View {

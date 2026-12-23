@@ -11,7 +11,6 @@ final class PaneDividerOverlay {
   @ObservationIgnored private(set) var mark: PaneDividerMark?
   @ObservationIgnored var onMarkChange: ((PaneDividerMark?) -> Void)?
   private(set) var resizeRevision = 0
-  private(set) var suppressesEdge = false
   @ObservationIgnored private var flashTask: Task<Void, Never>?
 
   func set(_ next: PaneDividerMark?) {
@@ -19,12 +18,6 @@ final class PaneDividerOverlay {
 
     mark = next
     onMarkChange?(next)
-  }
-
-  func setSuppressesEdge(_ next: Bool) {
-    guard suppressesEdge != next else { return }
-
-    suppressesEdge = next
   }
 
   func flash(_ next: PaneDividerMark, for duration: Duration) {

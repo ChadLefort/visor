@@ -21,6 +21,11 @@ struct PaneClosed {
   let before: PaneWorkspace
 }
 
+struct PaneLeaving {
+  let model: PaneModel
+  let led: Bool
+}
+
 extension PaneStore {
   private static let remembered = 10
 
@@ -53,13 +58,7 @@ extension PaneStore {
 
     if case .empty = model.showing { return }
 
-    guard model.runningProgram == nil, model.tools == nil else {
-      model.end()
-
-      return
-    }
-
-    model.detach()
+    guard model.runningProgram == nil, model.tools == nil else { return }
 
     let frames = workspace.frames(in: bounds)
     let sides: [(PaneSide, PaneSide)] = [(.left, .right), (.up, .down), (.right, .left), (.down, .up)]
@@ -75,6 +74,33 @@ extension PaneStore {
     closed = Array(closed.prefix(Self.remembered))
   }
 
+  // oxlint-disable-next-line visor/comments -- a terminal the server detached has no screen left to draw
+  /// Takes panes out of the tabs. One the window still shows keeps its session and its look until its picture has
+  /// gone; then it is detached if Reopen Closed Pane can bring it back, and ended if not.
+  func drop(_ panes: [PaneID]) {
+    for pane in panes {
+      guard let model = models.removeValue(forKey: pane) else { continue }
+
+      if let canvas, canvas.shows(pane) {
+        leaving[pane] = PaneLeaving(model: model, led: canvas.workspace?.focused == pane)
+      } else {
+        letGo(model)
+      }
+    }
+  }
+
+  func left(_ pane: PaneID) {
+    if let gone = leaving.removeValue(forKey: pane) { letGo(gone.model) }
+  }
+
+  func leaveAll() {
+    for pane in Array(leaving.keys) { left(pane) }
+  }
+
+  private func letGo(_ model: PaneModel) {
+    if closed.contains(where: { $0.model === model }) { model.detach() } else { model.end() }
+  }
+
   var canReopen: Bool { !closed.isEmpty }
 
   func reopen() {
@@ -83,6 +109,7 @@ extension PaneStore {
     guard let next = room(for: last) else { return NSSound.beep() }
 
     closed.removeFirst()
+    leaving[last.model.id] = nil
     models[last.model.id] = last.model
     set(next)
     focus(last.model.id)

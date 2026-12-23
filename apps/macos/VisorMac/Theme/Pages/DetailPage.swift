@@ -5,38 +5,21 @@ struct DetailPage<Heading: View, Main: View, Aside: View>: View {
   @ViewBuilder let heading: Heading
   @ViewBuilder let main: Main
   @ViewBuilder let aside: Aside
-  @State private var pane: CGFloat = 0
-
-  static var asideWidth: CGFloat { 300 }
-
-  private var sideBySide: Bool { pane - 2 * Space.lg >= Self.asideWidth + Space.xl + DeskColumns.main }
 
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: DesktopPage.gap) {
         heading
 
-        if sideBySide {
-          HStack(alignment: .top, spacing: Space.xl) {
-            VStack(alignment: .leading, spacing: Space.md) { main }.frame(maxWidth: .infinity)
-            asideColumn.frame(width: Self.asideWidth)
-          }
-        } else {
+        DetailColumns {
+          VStack(alignment: .leading, spacing: Space.md) { main }.frame(maxWidth: .infinity)
+          Color.clear.boardCard()
           asideColumn
-            .padding(.horizontal, PageCard.side)
-            .padding(.top, Space.sm)
-            .boardCard()
-          VStack(alignment: .leading, spacing: Space.md) { main }
         }
       }
       .detailColumn()
     }
     .scrollEdgeFades()
-    .onGeometryChange(for: CGFloat.self) {
-      $0.size.width
-    } action: {
-      pane = $0
-    }
   }
 
   private var asideColumn: some View {
@@ -53,6 +36,61 @@ struct DetailPage<Heading: View, Main: View, Aside: View>: View {
     }
     .focusSection()
     .environment(\.asideSections, true)
+  }
+}
+
+private struct DetailColumns: PlainLayout {
+  nonisolated private static let aside: CGFloat = 300
+
+  private struct Frames {
+    let main: CGRect
+    let card: CGRect
+    let aside: CGRect
+  }
+
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    let width = proposal.width ?? DeskColumns.main
+    let frames = frames(subviews, width: width)
+
+    return CGSize(width: width, height: max(frames.main.maxY, frames.card.maxY, frames.aside.maxY))
+  }
+
+  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    let frames = frames(subviews, width: bounds.width)
+
+    subviews[0].place(frames.main, in: bounds)
+    subviews[1].place(frames.card, in: bounds, height: frames.card.height)
+    subviews[2].place(frames.aside, in: bounds)
+  }
+
+  private func frames(_ subviews: Subviews, width: CGFloat) -> Frames {
+    let (main, aside) = (subviews[0], subviews[2])
+    let beside = width - Self.aside - Space.xl
+
+    if beside >= DeskColumns.main {
+      return Frames(
+        main: CGRect(x: 0, y: 0, width: beside, height: main.height(at: beside)), card: .zero,
+        aside: CGRect(x: width - Self.aside, y: 0, width: Self.aside, height: aside.height(at: Self.aside)))
+    }
+
+    let inner = max(width - 2 * PageCard.side, 0)
+    let asideFrame = CGRect(x: PageCard.side, y: Space.sm, width: inner, height: aside.height(at: inner))
+
+    return Frames(
+      main: CGRect(x: 0, y: asideFrame.maxY + DesktopPage.gap, width: width, height: main.height(at: width)),
+      card: CGRect(x: 0, y: 0, width: width, height: asideFrame.maxY), aside: asideFrame)
+  }
+}
+
+extension LayoutSubview {
+  nonisolated fileprivate func place(_ frame: CGRect, in bounds: CGRect, height: CGFloat? = nil) {
+    place(
+      at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY),
+      proposal: ProposedViewSize(width: frame.width, height: height))
+  }
+
+  nonisolated fileprivate func height(at width: CGFloat) -> CGFloat {
+    sizeThatFits(ProposedViewSize(width: width, height: nil)).height
   }
 }
 
@@ -79,23 +117,14 @@ private struct DetailColumn: ViewModifier {
 struct DetailHeading<Facts: View, Actions: View>: View {
   var reference: String?
   let title: String
-  var stackActions = false
+  var stacksUnder: CGFloat = 0
   @ViewBuilder let facts: Facts
   @ViewBuilder let actions: Actions
 
   var body: some View {
-    Group {
-      if stackActions {
-        VStack(alignment: .leading, spacing: Space.sm) {
-          heading
-          actionRow.padding(.leading, -ToolbarButtonStyle.itemGap)
-        }
-      } else {
-        HStack(alignment: .top, spacing: Space.md) {
-          heading.frame(maxWidth: .infinity, alignment: .leading)
-          actionRow.padding(.trailing, -ToolbarButtonStyle.itemGap)
-        }
-      }
+    HeadingWithActions(stacksUnder: stacksUnder) {
+      heading
+      actionRow
     }
     .font(.system(size: 28, weight: .medium))
     .textSelection(.enabled)
@@ -122,6 +151,42 @@ struct DetailHeading<Facts: View, Actions: View>: View {
       .font(.system(size: 13.5))
       .textSelection(.disabled)
       .fixedSize()
+  }
+}
+
+private struct HeadingWithActions: PlainLayout {
+  let stacksUnder: CGFloat
+
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    let width = proposal.width ?? DeskColumns.main
+    let (heading, actions) = frames(subviews, width: width)
+
+    return CGSize(width: width, height: max(heading.maxY, actions.maxY))
+  }
+
+  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    let (heading, actions) = frames(subviews, width: bounds.width)
+
+    subviews[0].place(heading, in: bounds)
+    subviews[1].place(actions, in: bounds)
+  }
+
+  private func frames(_ subviews: Subviews, width: CGFloat) -> (heading: CGRect, actions: CGRect) {
+    let actions = subviews[1].sizeThatFits(.unspecified)
+
+    if width < stacksUnder {
+      let heading = CGRect(x: 0, y: 0, width: width, height: subviews[0].height(at: width))
+      let corner = CGPoint(x: -ToolbarButtonStyle.itemGap, y: heading.maxY + Space.sm)
+
+      return (heading, CGRect(origin: corner, size: actions))
+    }
+
+    let room = max(width - max(actions.width - ToolbarButtonStyle.itemGap, 0) - Space.md, 0)
+    let corner = CGPoint(x: room + Space.md, y: 0)
+
+    return (
+      CGRect(x: 0, y: 0, width: room, height: subviews[0].height(at: room)), CGRect(origin: corner, size: actions)
+    )
   }
 }
 

@@ -20,7 +20,6 @@ struct PullView: View {
   @State private var mergeNote: String?
   @State private var asking = false
   @State private var guiding = false
-  @State private var pane: CGFloat = 0
   @State private var expanded = false
   @AppStorage("pullDiffLayout") private var layout = DiffLayout.unified
 
@@ -36,7 +35,9 @@ struct PullView: View {
   }
 
   var body: some View {
-    Group {
+    // oxlint-disable-next-line visor/comments -- NavigationStack pushes a new page in when its root changes which views it is made of
+    // One view for every tab, or the navigation stack slides each of them in like a page of its own.
+    FilledSpace(anchor: .top) {
       if let detail {
         switch tab {
         case .conversation:
@@ -77,14 +78,6 @@ struct PullView: View {
         }
       }
     }
-    // oxlint-disable-next-line visor/comments -- NSSplitView gives a column at least its content's minimum height
-    // Files and Checks fill the page instead of scrolling it, and a heading taller than the window would push the window up.
-    .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .top)
-    .onGeometryChange(for: CGFloat.self) {
-      $0.size.width
-    } action: {
-      pane = $0
-    }
     .pageTitle(repository, subtitle: "Pull request \(number.issueReference)")
     .overlay { ResourceStatus(resource: model.pull, failure: "Can't read \(number.issueReference)", ghosted: true) }
     .task {
@@ -100,7 +93,7 @@ struct PullView: View {
       crumbs
 
       DetailHeading(
-        reference: number.issueReference, title: detail.pull.title, stackActions: narrow
+        reference: number.issueReference, title: detail.pull.title, stacksUnder: 740
       ) {
         facts(detail)
       } actions: {
@@ -185,8 +178,6 @@ struct PullView: View {
     BoardCard(symbol: "text.alignleft", title: "Description") { BoardCardGhostRows(count: 2, wave: 1) }
     BoardCard(symbol: "bubble.left.and.bubble.right", title: "Conversation") { BoardCardGhostRows(count: 2, wave: 3) }
   }
-
-  private var narrow: Bool { pane > 0 && pane < 780 }
 
   @ViewBuilder
   private func actions(_ detail: GithubPullDetail) -> some View {

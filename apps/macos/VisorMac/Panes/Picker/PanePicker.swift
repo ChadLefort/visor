@@ -6,28 +6,25 @@ struct PanePicker: View {
   let model: PaneModel
   let focused: Bool
   @Environment(AppModel.self) private var app
-  @State private var room = PanePickerRoom()
   @State private var state = PanePickerState()
   @State private var search = PaletteSearch()
   @State private var rexMachines = MacRexMachines()
 
   var body: some View {
-    Group {
-      if focused {
-        PanePickerChoices(
-          model: model, sections: sections, room: room, state: state, search: search, rexMachines: rexMachines)
-      } else {
-        PaneWaiting(reason: model.gone)
+    GeometryReader { space in
+      Group {
+        if focused {
+          PanePickerChoices(
+            model: model, sections: sections, room: PanePickerRoom(space.size), state: state, search: search,
+            rexMachines: rexMachines)
+        } else {
+          PaneWaiting(reason: model.gone)
+        }
       }
+      .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
-    .frame(maxWidth: .infinity, maxHeight: .infinity)
     .onChange(of: focused) { _, now in
       if !now { state.opened = false }
-    }
-    .onGeometryChange(for: PanePickerRoom.self) {
-      PanePickerRoom($0.size)
-    } action: {
-      room = $0
     }
   }
 
@@ -52,12 +49,10 @@ private final class PanePickerState {
   var term: String { String(query.drop { $0 == " " || $0 == "#" }) }
 }
 
-nonisolated private struct PanePickerRoom: Equatable, Sendable {
-  var small = true
-  var tiled = false
-  var hinted = false
-
-  init() {}
+private struct PanePickerRoom {
+  let small: Bool
+  let tiled: Bool
+  let hinted: Bool
 
   init(_ size: CGSize) {
     small = size.width < 360 || size.height < 300

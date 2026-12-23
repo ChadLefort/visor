@@ -34,7 +34,7 @@ struct PaneRoot: View {
     let floating = store.floats(model.id)
 
     PaneFrameView(
-      model: model, floating: floating, focused: store.leads(model.id), jumped: store.vimJumped == model.id,
+      model: model, floating: floating, focused: store.leads(model.id),
       dragging: !floating && PaneDrag.shared.item?.pane == model.id,
       ringed: !floating && vimFocus.showsPaneBodyRing(for: .pane(model.id)))
   }
@@ -44,7 +44,6 @@ private struct PaneFrameView: View {
   let model: PaneModel
   let floating: Bool
   let focused: Bool
-  let jumped: Bool
   let dragging: Bool
   let ringed: Bool
   @Environment(PaneStore.self) private var store
@@ -72,9 +71,6 @@ private struct PaneFrameView: View {
     .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .topLeading)
     .windowSurface(PaneLook.fill(floating: floating), in: shape)
     .clipShape(shape)
-    .overlay {
-      if !floating { PaneEdge(focused: focused, jumped: jumped) }
-    }
     .vimFocusRing(ringed, in: shape)
     .paneWindow(model, floating: floating)
     .overlay { PanePulseEdge(pane: model.id, radius: radius) }
@@ -176,16 +172,18 @@ private final class WidthBox {
   var value: Double?
 }
 
-private struct PaneEdge: View {
-  let focused: Bool
-  let jumped: Bool
+struct PaneEdge: View {
+  let pane: PaneID
   @Environment(\.appearsActive) private var active
   @Environment(\.colorSchemeContrast) private var contrast
   @Environment(\.accessibilityReduceMotion) private var still
 
   var body: some View {
+    let store = PaneStore.shared
+    let focused = store.leads(pane)
+    let jumped = store.vimJumped == pane
+    let dragging = PaneDrag.shared.item?.pane == pane
     let strong = contrast == .increased || jumped
-    let hidden = PaneDividerOverlay.shared.suppressesEdge
 
     ZStack {
       PaneLook.shape.strokeBorder(
@@ -196,10 +194,13 @@ private struct PaneEdge: View {
         PaneLook.shape.inset(by: 1).strokeBorder(Palette.accent.opacity(0.4), lineWidth: 0.5)
       }
     }
-    .opacity(hidden ? 0 : 1)
+    .opacity(dragging ? 0.4 : 1)
     .animation(still ? nil : DeskMotion.hover, value: focused)
     .animation(still ? nil : DeskMotion.hover, value: jumped)
-    .allowsHitTesting(false)
+    .animation(DeskMotion.hover, value: dragging)
+    .vimLandingDim(.pane(pane))
+    .environment(\.vimKeys, VimFocus.shared)
+    .accessibilityHidden(true)
   }
 }
 
@@ -213,7 +214,7 @@ private struct PaneBody: View {
   var body: some View {
     let replacing = model.replacing
 
-    ZStack {
+    FilledSpace {
       content(active: focused && !replacing)
         .opacity(replacing ? 0 : 1)
         .allowsHitTesting(!replacing)

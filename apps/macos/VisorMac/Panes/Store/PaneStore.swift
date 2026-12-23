@@ -26,6 +26,7 @@ final class PaneStore {
   var keyed: PaneID?
   var closing: PaneClosing?
   var closed: [PaneClosed] = []
+  var leaving: [PaneID: PaneLeaving] = [:]
   var dropTab: String?
   var renamingTab: String?
   var vimJumped: PaneID?
@@ -362,17 +363,6 @@ final class PaneStore {
     model.origin = PaneModel.Origin(pane: origin, side: side)
     set(next)
     focus(model.id)
-  }
-
-  func drop(_ panes: [PaneID]) {
-    for pane in panes { models[pane] = nil }
-  }
-
-  func forget(_ panes: [PaneID]) {
-    for pane in panes {
-      models[pane]?.end()
-      models[pane] = nil
-    }
   }
 
   func activate(_ model: PaneModel) {

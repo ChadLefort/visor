@@ -9,7 +9,7 @@ enum CardLook {
   static var hairline: Color { Palette.borderSubtle }
 }
 
-enum PageCard {
+nonisolated enum PageCard {
   static let side = Space.md
   static let header: CGFloat = 47
 }

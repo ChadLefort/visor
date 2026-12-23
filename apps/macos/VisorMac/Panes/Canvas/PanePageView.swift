@@ -1,8 +1,21 @@
 import AppKit
 import SwiftUI
+import VisorKit
 
 /// One pane's page. It moves with its pane between the canvas and a window of its own, so neither builds it again.
 typealias PanePageView = NSHostingView<ModifiedContent<PaneRoot, PaneEnvironment>>
+
+// oxlint-disable-next-line visor/comments -- SwiftUI draws a change a pass after AppKit has moved the view
+/// A pane's edge, apart from its page so the canvas can hide it in the very frame a move starts.
+final class PaneEdgeView: NSHostingView<PaneEdge> {
+  convenience init(_ pane: PaneID) {
+    self.init(rootView: PaneEdge(pane: pane))
+    sizingOptions = []
+    safeAreaRegions = []
+  }
+
+  override func hitTest(_ point: NSPoint) -> NSView? { nil }
+}
 
 struct PaneHandedPage {
   let page: PanePageView

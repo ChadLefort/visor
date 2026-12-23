@@ -33,7 +33,7 @@ extension PaneStore {
 
     focus(pane)
 
-    if case .onto(let other) = target, !workspaces.contains(where: { $0.panes.contains(other) }) { forget([other]) }
+    if case .onto(let other) = target, !workspaces.contains(where: { $0.panes.contains(other) }) { drop([other]) }
 
     return true
   }
@@ -114,7 +114,7 @@ extension PaneStore {
     set(home)
     workspaces[at] = target
 
-    if let dropped { forget([dropped]) }
+    if let dropped { drop([dropped]) }
 
     focus(shown.focused)
     Haptics.levelChange()
