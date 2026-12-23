@@ -12,7 +12,7 @@ import { contextEnv } from './docker/context';
 import { runDocker } from './docker/run';
 import type { DockerRun } from './docker/run';
 import { ManagedError } from './provider';
-import type { ManagedProvider } from './provider';
+import type { GenericProvider, ManagedProvider } from './provider';
 
 export type ManagedRunner = (command: ManagedCommand, input: object) => Promise<unknown>;
 
@@ -35,7 +35,7 @@ type ProviderRegistration = {
 
 export type CliProviders = {
   claimed?: ProviderRegistration[];
-  generic: () => Promise<ManagedProvider>;
+  generic: () => Promise<GenericProvider>;
 };
 
 export const selectProvider =
@@ -45,7 +45,9 @@ export const selectProvider =
       if (await registration.claims(repository)) return registration.load();
     }
 
-    return { ...(await generic()), generic: true };
+    const provider = await generic();
+
+    return { ...provider, generic: true, services: provider.services(repository) };
   };
 
 export const providerMaintenance = (providers: CliProviders) => {

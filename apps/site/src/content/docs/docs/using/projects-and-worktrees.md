@@ -63,7 +63,7 @@ The composer's **Where** chip picks where a project chat runs:
 
 The iPhone's new chat offers the same choices from its **Where** chip, though picking an existing worktree there links only its ticket.
 
-Jira tickets and local tasks always use a worktree. Visor prepares it at the first mutating stage, Reproduce or Implement by default, installs dependencies, and starts dev servers on separate ports so several items can run at once.
+Jira tickets and local tasks always use a worktree. Visor prepares it at the first mutating stage, Reproduce or Implement by default, installs dependencies, and starts [the dev servers it manages](#open-a-worktrees-dev-servers) on separate ports so several items can run at once.
 
 Projectless local tasks run read-only outside projects and end after their first stage, Research by default.
 
@@ -81,7 +81,9 @@ Worktrees run on your computer, or in a [VM](/docs/using/vms/#run-a-tickets-work
 
 ## Open a worktree's dev servers
 
-A conversation's header links the dev servers that run in its worktree, and its details show their full URLs.
+A conversation's header links the dev servers that Visor runs in its worktree, and its details show their full URLs.
+
+Visor runs the dev server of an Astro project, one with `astro` in its root `package.json`. A `visor` CLI built for your own repositories can add their servers. In any other project the agent starts the project's own dev script when its work needs one, and Visor doesn't list, name or stop that server.
 
 Every worktree gets a `.localhost` name the first time you create it or start something in it. Your repository's own checkout is `main`. Other worktrees take the Jira key their branch starts with, else the branch name, with `-2` added if another worktree already has it. Services answer at `http://<name>.<service>.<repository>.localhost`, and `visor` builds with fixed names use their own. A name a terminal run already serves stays with that run.
 

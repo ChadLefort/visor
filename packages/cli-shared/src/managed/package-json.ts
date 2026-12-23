@@ -3,8 +3,12 @@ import { join } from 'node:path';
 
 import { z } from 'zod';
 
+const VersionsSchema = z.record(z.string(), z.string()).optional();
+
 const PackageJsonSchema = z.looseObject({
   name: z.string().optional(),
+  dependencies: VersionsSchema,
+  devDependencies: VersionsSchema,
   packageManager: z.string().optional(),
   engines: z.looseObject({ node: z.string().optional() }).optional(),
   scripts: z.record(z.string(), z.string()).optional(),

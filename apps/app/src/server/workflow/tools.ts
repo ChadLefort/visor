@@ -206,6 +206,16 @@ const unknownServices = (asked: readonly string[], services: Services) => {
     : 'This repository runs no services. Pass `services: []`.';
 };
 
+const managingLines = (workspace: string) => [
+  "Manage only this workspace's managed services. Never kill arbitrary ports or touch another workspace's services unless the owner asks you to. Only `prepare_workspace` starts services, so Visor can list them for the owner and open their URLs. Call it again only for that, with every service you need: it can restart the ones that run and change their ports.",
+  `Use this executable without asking again, with arguments \`managed status\`, \`managed stop\` or \`managed restart\`. JSON stdin: ${JSON.stringify({ workspace })}.`,
+  'Restart preserves the managed environment, recorded ports and URLs. Omit `services` to restart all recorded services, or include only the recorded IDs to restart. Restart never starts/restarts unselected dependencies or recreates/restarts the global `visor-managed-proxy`.',
+  MANAGED_RESTART_GUIDANCE,
+];
+
+const OWN_SERVER_LINE =
+  "Visor manages no dev servers for this repository. If the work needs one, start the project's own dev script in the background on a free port, and stop it when you're done. Never kill a process you didn't start.";
+
 const workspaceReport = (
   prepared: Awaited<ReturnType<Workspaces['prepare']>>,
   executable: string,
@@ -223,22 +233,19 @@ const workspaceReport = (
     : [
         services.length
           ? `No dev servers are running. This repository can run ${serviceWords(services)}. To start any, call \`prepare_workspace\` again with this branch and their IDs.`
-          : 'No dev servers are running, and this repository has none.',
+          : OWN_SERVER_LINE,
       ];
 
   return [
     `Worktree ready at ${prepared.workspace} on branch ${prepared.branch}.`,
     ...(prepared.mode === 'vm'
       ? [
-          'Shell commands run in a Linux VM that sees the worktree at the same path. Run git, gh, jira and the managed commands below in separate shell calls, which Visor runs on the host, in code mode too.',
+          'Shell commands run in a Linux VM that sees the worktree at the same path. Run git, gh, jira and managed commands in separate shell calls, which Visor runs on the host, in code mode too.',
         ]
       : []),
     ...running,
     `Host CLI path (checkout-built or bundled, not PATH; shown as JSON, not shell syntax): ${JSON.stringify(executable)}`,
-    "Manage only this workspace's managed services. Never kill arbitrary ports or touch another workspace's services unless the owner asks you to. Only `prepare_workspace` starts services, so Visor can list them for the owner and open their URLs. Call it again only for that, with every service you need: it can restart the ones that run and change their ports.",
-    `Use this executable without asking again, with arguments \`managed status\`, \`managed stop\` or \`managed restart\`. JSON stdin: ${JSON.stringify({ workspace: prepared.workspace })}.`,
-    'Restart preserves the managed environment, recorded ports and URLs. Omit `services` to restart all recorded services, or include only the recorded IDs to restart. Restart never starts/restarts unselected dependencies or recreates/restarts the global `visor-managed-proxy`.',
-    MANAGED_RESTART_GUIDANCE,
+    ...(services.length ? managingLines(prepared.workspace) : []),
     ...prepared.notes,
     'Your working directory is now the worktree.',
   ].join('\n');

@@ -102,7 +102,7 @@ describe('in-process managed commands', () => {
 
   it("answers with the CLI's provider for the request's repository", async () => {
     const client = managedClient({
-      select: selectProvider({ generic: async () => provider }),
+      select: selectProvider({ generic: async () => ({ ...provider, services: () => [] }) }),
       docker,
     });
 
@@ -115,7 +115,7 @@ describe('in-process managed commands', () => {
 
     const select = selectProvider({
       claimed: [{ claims, load: async () => claimed }],
-      generic: async () => provider,
+      generic: async () => ({ ...provider, services: () => [] }),
     });
 
     expect(await select('/w/monorepo')).toBe(claimed);

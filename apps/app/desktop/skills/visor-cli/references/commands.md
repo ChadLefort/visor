@@ -36,7 +36,7 @@ Each entry in a result's `services` is `{service, port, origin}`. Open `origin`,
 
 ### Read-only checks
 
-- `services` lists the service IDs a repository can run, the ones `prepare_workspace` names. The generic provider has one, `astro-site`. A `visor` build with its own provider can list more.
+- `services` lists the service IDs a repository can run, the ones `prepare_workspace` names. The generic provider has one, `astro-site`, for a repository whose root `package.json` depends on `astro`, and none for any other. A `visor` build with its own provider can list more.
 - `provider` names the provider that manages a repository.
 - `doctor` checks that the repository still fits its VM plan. It is not a health check.
 

@@ -474,7 +474,8 @@ test.each([
   { runtime: 'vm', fails: false, running: true },
   { runtime: 'host', fails: false, running: false },
   { runtime: 'host', fails: false, running: true },
-])('prepare runtime and recovery (%j)', async ({ runtime, fails, running }) => {
+  { runtime: 'host', fails: false, running: false, unmanaged: true },
+])('prepare runtime and recovery (%j)', async ({ runtime, fails, running, unmanaged }) => {
   const root = await mkdtemp(join(tmpdir(), 'pi-runtime-'));
   const modes: string[] = [];
   const results: string[] = [];
@@ -499,7 +500,8 @@ test.each([
   process.env.VISOR_CLI_PATH = executable;
 
   const cli: ManagedCli = {
-    services: async () => [{ id: 'astro-site', kind: 'client', dependencies: [], setupFiles: [] }],
+    services: async () =>
+      unmanaged ? [] : [{ id: 'astro-site', kind: 'client', dependencies: [], setupFiles: [] }],
     prepare: async ({ root: parent, name, branch, mode }) => {
       const workspace = join(parent, name);
 
@@ -607,6 +609,15 @@ test.each([
   expect(modes).toEqual([runtime]);
   expect((await app.conversations.snapshot(chat.key)).ticket.workspaceRuntime).toBe(runtime);
   expect(results[1]).toContain('its runtime is fixed once it exists');
+
+  if (unmanaged) {
+    expect(results[0]).toContain("start the project's own dev script in the background");
+    expect(results[0]).not.toContain('managed restart');
+    expect(results[0]).not.toContain('Only `prepare_workspace` starts services');
+
+    return;
+  }
+
   expect(results[0]).toContain(
     running ? 'http://change.astro-site.site.localhost' : 'No dev servers',
   );
