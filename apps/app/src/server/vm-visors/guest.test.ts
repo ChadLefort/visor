@@ -7,6 +7,7 @@ import { eventually } from '@visor/testing/eventually.fixture';
 
 import { openGuest } from './guest';
 import type { OpenOptions } from './guest';
+import { cronsVmPath } from './paths';
 
 const FOLDER = '/work/shop';
 const { PATH, VISOR_CLI_PATH } = process.env;
@@ -67,8 +68,26 @@ const options = (): OpenOptions => ({
   starts: true,
   ports: async () => ({ min: 3960, max: 3999 }),
   capabilities: async () => ({ status: 'missing' }),
+  owner: { atConnect: async () => {}, skills: async () => ({ version: '1', files: [] }) },
   signal: new AbortController().signal,
 });
+
+const shopVm = {
+  name: 'devvm-shop',
+  folder: FOLDER,
+  running: true,
+  clone: false,
+  network: 'internet',
+  image: 'base',
+  desktop: false,
+};
+
+const canCopy = {
+  status: 'ready' as const,
+  cli: { id: 'default', version: '1.0.0' },
+  capabilities: ['vm-copies' as const],
+  others: [],
+};
 
 const alive = (pid: number) => {
   try {
@@ -79,17 +98,7 @@ const alive = (pid: number) => {
 };
 
 it('closes the tunnel to a VM that it can’t sign in to', async () => {
-  await listing([
-    {
-      name: 'devvm-shop',
-      folder: FOLDER,
-      running: true,
-      clone: false,
-      network: 'internet',
-      image: 'base',
-      desktop: false,
-    },
-  ]);
+  await listing([shopVm]);
 
   await expect(openGuest(FOLDER, options())).rejects.toThrow("this computer didn't set up");
 
@@ -97,6 +106,14 @@ it('closes the tunnel to a VM that it can’t sign in to', async () => {
 
   expect(pid).toBeGreaterThan(0);
   await eventually(() => !alive(pid));
+});
+
+it('gives a VM your registry logins again when it connects, and goes on when it can’t', async () => {
+  await listing([shopVm]);
+
+  await expect(openGuest(FOLDER, options())).rejects.toThrow("this computer didn't set up");
+
+  expect(await Bun.file(join(root, 'asked')).text()).toContain('vm logins\n');
 });
 
 it('makes no VM when there is no copy of Visor to put in it', async () => {
@@ -119,4 +136,30 @@ it('makes no VM with a visor that can’t give one its own copy', async () => {
 
   await expect(openGuest(FOLDER, options())).rejects.toThrow('Update your Visor CLI');
   expect(await Bun.file(join(root, 'asked')).text()).toBe('vm list\n');
+});
+
+it('makes the VM that crons without a project share in a folder that is no repository', async () => {
+  const cli = await command(
+    'visor',
+    `#!/bin/sh
+case "$2" in
+  list) cat > /dev/null; echo '{"ok":true,"result":[]}' ;;
+  create) cat > '${root}/created'; echo '{"ok":false,"error":"devvm is out of space."}' ;;
+esac
+`,
+  );
+
+  process.env.VISOR_CLI_PATH = cli;
+
+  const making = { ...options(), capabilities: async () => canCopy };
+  const folder = cronsVmPath(making.profile);
+
+  await expect(openGuest(folder, making)).rejects.toThrow('out of space');
+  expect(await Bun.file(join(root, 'created')).json()).toEqual({
+    folder,
+    network: 'allowlist',
+    clone: false,
+  });
+
+  await expect(openGuest(root, making)).rejects.toThrow("isn't one");
 });

@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 
 import { getLogger } from '@logtape/logtape';
+import { compiledBackendArguments } from '@visor/shared/build/bun-executable.node';
 import { DESKTOP_RUNTIME, PROFILE_DATABASE } from '@visor/shared/build/desktop-runtime';
 
 import { readyFlagWithTiming } from '~/server/runtime/ready-flag';
@@ -231,7 +232,7 @@ const runBackendDaemon = async (
 
   if (!environmentReady) {
     return enterOwnerEnvironment((shellMs) => [
-      ...(runtime.compiled ? [] : [...process.execArgv, import.meta.path]),
+      ...(runtime.compiled ? compiledBackendArguments() : [...process.execArgv, import.meta.path]),
       readyFlagWithTiming(ENVIRONMENT_READY, shellMs),
       ...forwarded,
     ]);

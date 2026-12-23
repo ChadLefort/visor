@@ -13,7 +13,7 @@
         }
       }
       let streaming = {
-        try await showing(script, Place.chats.path)()
+        try await showing(script, Place.work.path)()
         try await script.streamChats()
       }
 
@@ -21,7 +21,7 @@
         BenchStep("scroll \(place.rawValue) sidebar", prepare: unfolded(place)) { try await script.scrollSidebar() }
       } + [
         BenchStep("scroll file tree", prepare: script.openTree) { try await script.scrollSidebar() },
-        BenchStep("fold and unfold group", .settling(), prepare: showing(script, Place.chats.path)) {
+        BenchStep("fold and unfold group", .settling(), prepare: showing(script, Place.work.path)) {
           try await script.foldGroup()
         },
         BenchStep("scroll sidebar while chats stream", prepare: streaming) {
@@ -60,21 +60,26 @@
     }
 
     func foldGroup() async throws -> BenchSample {
-      let (table, heading) = try await chatsHeading()
+      try await seeFinishedChats()
+
+      let (table, heading) = try await projectHeading()
       let open = table.numberOfRows
       let folded = try await click(
-        "Folding Chats", [BenchClick(point: heading) { table.numberOfRows < open }], shown: { true })
+        "Folding a project", [BenchClick(point: heading) { table.numberOfRows < open }], shown: { true })
 
       try await rest(0.4)
 
       let unfolded = try await click(
-        "Unfolding Chats", [BenchClick(point: heading) { table.numberOfRows == open }], shown: { true })
+        "Unfolding a project", [BenchClick(point: heading) { table.numberOfRows == open }], shown: { true })
 
       return folded + unfolded
     }
 
     func streamChats() async throws {
-      if streamed.isEmpty { streamed = listedChats.prefix(Self.chatsClicked).suffix(Self.streaming).map(\.id) }
+      if streamed.isEmpty {
+        try await seeFinishedChats()
+        streamed = listedChats.prefix(Self.chatsClicked).suffix(Self.streaming).map(\.id)
+      }
 
       guard streamed.count == Self.streaming else { throw BenchFailure("The sidebar lists too few chats to stream.") }
 

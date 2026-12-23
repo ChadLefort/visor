@@ -9,6 +9,7 @@ import * as z from 'zod/mini';
 
 import { COMMIT_MESSAGE_SYSTEM_PROMPT } from '~/server/git/commit-message';
 
+import { chamberRunReply } from './chamber-runs';
 import { demoCommentReply } from './comments';
 import { DEMO_REPO } from './github';
 import { livePassReply } from './heavy-chat/live-pass';
@@ -741,13 +742,17 @@ const followUpReply = (stage: string, last: Message, since: Message[]) => {
   });
 };
 
-const stageReply = (scenarios: Scenario[], messages: Message[], start: number) => {
+const stageReply = async (scenarios: Scenario[], messages: Message[], start: number) => {
   const last = messages.at(-1);
   const stage = (start >= 0 && stageIn(messages[start])) || 'research';
   const key = /\bTEST-\d+\b/.exec(messages.map(textOf).join('\n'))?.[0] ?? '';
   const scenario = scenarios.find((item) => item.key === key);
   const since = messages.slice(start + 1);
   const results = since.filter((message): message is ToolResult => message.role === 'toolResult');
+
+  const run = await chamberRunReply(messages[0] ? textOf(messages[0]) : '', stage, results.length);
+
+  if (run) return run;
 
   if (last?.role === 'user' && start < messages.length - 1) {
     return followUpReply(stage, last, since);

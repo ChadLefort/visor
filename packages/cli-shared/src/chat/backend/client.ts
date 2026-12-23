@@ -1,7 +1,7 @@
 import { openInBrowser } from '@visor/cli-shared/process/shell';
 import { IMAGE_REFS_HEADERS } from '@visor/shared/images/attachments';
 import { isAppPage } from '@visor/shared/navigation/app-page';
-import { ErrorSchema } from '@visor/shared/responses';
+import { ErrorSchema, RequestError } from '@visor/shared/responses';
 import { webUrl } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
@@ -19,11 +19,13 @@ type Input = {
 type RequestOptions = Input & { signal?: AbortSignal };
 
 const failure = async (response: Response) => {
-  const answer = ErrorSchema.safeParse(await response.json().catch(() => null));
+  const answer = ErrorSchema.safeParse(await response.json().catch(() => null)).data;
+  const message = answer?.error ?? `Visor answered ${response.status}. Try again.`;
+  const options = { cause: response.status };
 
-  return new Error(answer.data?.error ?? `Visor answered ${response.status}. Try again.`, {
-    cause: response.status,
-  });
+  return answer?.code
+    ? new RequestError(answer.code, message, options)
+    : new Error(message, options);
 };
 
 const openTarget = async (
@@ -76,7 +78,7 @@ export const createChatBackend = (signIn: SignIn, openUrl = openInBrowser) => {
         signal,
         redirect: 'error',
         // oxlint-disable-next-line visor/comments -- Bun gives up on an answer after five minutes
-        // A chat that makes its VM can take longer to start.
+        // A message that starts its chat's VM again can take longer.
         timeout: false,
         headers: { ...input.headers, Origin: origin, Cookie: cookie },
       });

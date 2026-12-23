@@ -18,6 +18,7 @@ const FindCommit = ({ chat, git }: GitPickersProps) => {
   return (
     <CommitPicker
       title="Find a commit"
+      searching
       chat={chat}
       git={git}
       onLeave={() => open()}

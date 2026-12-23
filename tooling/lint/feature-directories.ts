@@ -37,7 +37,6 @@ const ROOT_FILES: Record<string, readonly string[]> = {
   'apps/cli/src': [
     'config.loader.test.ts',
     'config.ts',
-    'definition.keys.test.ts',
     'definition.ts',
     'index.durable.test.ts',
     'index.ts',

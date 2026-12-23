@@ -5,6 +5,7 @@ import { QueryClient } from '@tanstack/react-query';
 import { act, screen, waitFor } from '@testing-library/react';
 import type { CliCapability } from '@visor/shared/cli/cli-capabilities';
 import { dashboard } from '@visor/shared/home/dashboard.fixture';
+import type { ComponentProps } from 'react';
 
 import { installedToolsOptions } from '~/web/data/installed-tools';
 import { renderWebComponent } from '~/web/testing/render.fixture';
@@ -193,58 +194,51 @@ it('a schedule made from a todo or event reads as a schedule when it is edited t
   expect(screen.getByRole('button', { name: 'Save schedule' })).toBeTruthy();
 });
 
-const WORK_VM = {
-  name: 'devvm-work',
-  folder: '/fixture/work',
-  running: true,
-  clone: false,
-  network: 'allowlist',
-  image: 'docker',
-  desktop: false,
-};
+const PROJECT = '/fixture/shop';
 
-const openSandboxedCron = async (cli: CliCapability[], vm: boolean) => {
+const openVmField = async (
+  props: Omit<ComponentProps<typeof CronEditor>, 'onClose'>,
+  tools: { cli: CliCapability[]; vm: boolean } = { cli: ['vm-copies'], vm: true },
+) => {
   const saved: unknown[] = [];
   const queryClient = new QueryClient({ defaultOptions: { queries: { enabled: false } } });
 
   queryClient.setQueryData(installedToolsOptions.queryKey, {
     gh: false,
-    cli,
-    vm,
+    ...tools,
     visor: {
       inUse: { source: 'checkout' },
       capabilities: { status: 'missing' },
     },
   });
 
-  const { user } = await renderWebComponent(
-    <CronEditor cron={{ ...cronFixture, runs: [], sandboxed: true }} onClose={() => undefined} />,
-    {
-      queryClient,
-      dashboard,
-      handleRequest: async (request) => {
-        const { pathname } = new URL(request.url);
-
-        if (pathname === `/api/crons/${cronFixture.id}/edit`) {
-          saved.push(await request.json());
-
-          return Response.json({});
-        }
-
-        if (pathname === '/api/vms') {
-          return Response.json([WORK_VM, { ...WORK_VM, folder: '/fixture/shop', clone: true }]);
-        }
-
-        return pathname.startsWith('/api/')
-          ? Response.json({ error: 'No live services in this fixture' }, { status: 404 })
-          : undefined;
-      },
+  const { user } = await renderWebComponent(<CronEditor {...props} onClose={() => undefined} />, {
+    queryClient,
+    dashboard: {
+      ...dashboard,
+      projects: [{ path: PROJECT, name: 'Shop', color: 'default', icon: 'auto', vm: PROJECT }],
     },
-  );
+    handleRequest: async (request) => {
+      const { pathname } = new URL(request.url);
+
+      if (pathname === '/api/crons' || pathname === `/api/crons/${cronFixture.id}/edit`) {
+        saved.push(await request.json());
+
+        return Response.json({});
+      }
+
+      return pathname.startsWith('/api/')
+        ? Response.json({ error: 'No live services in this fixture' }, { status: 404 })
+        : undefined;
+    },
+  });
 
   const save = async () => {
     const count = saved.length;
-    const button = await screen.findByRole<HTMLButtonElement>('button', { name: 'Save cron' });
+
+    const button = await screen.findByRole<HTMLButtonElement>('button', {
+      name: /Save cron|Create cron|Add cron/,
+    });
 
     await waitFor(() => expect(button.disabled).toBe(false));
     await user.click(button);
@@ -253,23 +247,43 @@ const openSandboxedCron = async (cli: CliCapability[], vm: boolean) => {
     return saved.at(-1);
   };
 
-  return { user, save };
+  const field = () => screen.findByRole<HTMLInputElement>('switch', { name: 'Run in a VM' });
+
+  return { user, save, field };
 };
 
-it('editing a sandboxed cron keeps it sandboxed until someone picks a VM or runs it as themselves', async () => {
-  const { user, save } = await openSandboxedCron(['vm-copies'], true);
-  const vm = await screen.findByRole<HTMLInputElement>('radio', { name: 'work' });
-  const none = screen.getByRole<HTMLInputElement>('radio', { name: 'No VM, runs as you' });
+const template = {
+  name: 'Nightly bench',
+  prompt: 'Report the results.',
+  enabled: false,
+  schedule: { kind: 'interval' as const, every: 24, unit: 'hours' as const },
+};
 
-  expect([vm.checked, none.checked]).toEqual([false, false]);
-  expect(screen.queryByRole('radio', { name: 'shop' })).toBeNull();
-  expect(await save()).toMatchObject({ sandboxed: true });
+it('a new cron starts in a VM when its project’s chats run in one, until someone says no', async () => {
+  const { user, save, field } = await openVmField({ template: { ...template, project: PROJECT } });
 
-  await user.click(vm);
-  expect(await save()).toMatchObject({ sandboxed: true, vm: '/fixture/work' });
+  expect((await field()).checked).toBe(true);
+  await user.click(await field());
+  expect(await save()).toMatchObject({ project: PROJECT, inVm: false });
+});
 
-  await user.click(none);
-  expect(await save()).not.toHaveProperty('sandboxed');
+it('editing a cron keeps where it runs, whatever its project does', async () => {
+  const cron = { ...cronFixture, runs: [], project: PROJECT };
+  const { user, save, field } = await openVmField({ cron });
+
+  expect((await field()).checked).toBe(false);
+  expect(await save()).toMatchObject({ inVm: false });
+  await user.click(await field());
+  expect(await save()).toMatchObject({ inVm: true });
+});
+
+it('says so when a cron’s model can’t run in the VM it was moved to', async () => {
+  const model = { provider: 'openai-codex', modelId: 'gpt-6-luna', thinkingLevel: 'high' as const };
+  const { user, field } = await openVmField({ cron: { ...cronFixture, runs: [], model } });
+
+  expect(screen.queryByText(/VMs run only Claude Code’s models/)).toBeNull();
+  await user.click(await field());
+  expect(await screen.findByText(/VMs run only Claude Code’s models/)).toBeTruthy();
 });
 
 it.each([
@@ -278,7 +292,9 @@ it.each([
 ] as [CliCapability[], string][])(
   'without VMs, a CLI offering %j says what to do: %s',
   async (cli, advice) => {
-    await openSandboxedCron(cli, false);
+    const { field } = await openVmField({ template }, { cli, vm: false });
+
     expect(await screen.findByText(new RegExp(advice))).toBeTruthy();
+    expect((await field()).disabled).toBe(true);
   },
 );

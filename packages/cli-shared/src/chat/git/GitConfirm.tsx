@@ -1,7 +1,7 @@
+import { Picker } from '@visor/cli-shared/popup/Picker';
+import type { PickerItem } from '@visor/cli-shared/popup/Picker';
 import { actionVerb, AGENT_ASK } from '@visor/shared/git/action-words';
 
-import { Picker } from '../pickers/Picker';
-import type { PickerItem } from '../pickers/Picker';
 import { confirmLines, confirmTitle } from './confirm-body';
 import type { Asking } from './useAsking';
 import type { Git } from './useGit';

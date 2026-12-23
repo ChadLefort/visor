@@ -37,7 +37,7 @@
   extension BenchScript {
     private var store: PaneStore { .shared }
 
-    private var terminal: TerminalSession? {
+    var terminal: TerminalSession? {
       store.shown.panes.lazy.compactMap { pane -> TerminalSession? in
         guard let model = self.store.models[pane], case .terminal(let terminal) = model.showing else { return nil }
 

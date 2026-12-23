@@ -1,3 +1,5 @@
+import { jiraTarget } from '@visor/cli-shared/navigation/useOpenLink';
+import type { useOpenLink } from '@visor/cli-shared/navigation/useOpenLink';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { canForkToPi } from '@visor/shared/chats/pi-handoff';
 import type { TicketExternalLinks } from '@visor/shared/ci/view';
@@ -13,8 +15,6 @@ import { skillCommand } from '@visor/shared/skills/skill-block';
 
 import { agentsWorking } from '../agents/agent-look';
 import type { ConversationActions } from '../backend/actions';
-import { jiraTarget } from '../backend/useOpenLink';
-import type { useOpenLink } from '../backend/useOpenLink';
 import { AGENT_LIST, CHECKLIST, dockOpens } from '../dock/dock-list';
 import { todosLeft } from '../dock/todo-marks';
 import { enterChat, startedNotice } from '../screen/enter-chat';

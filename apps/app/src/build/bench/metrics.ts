@@ -93,6 +93,8 @@ const KINDS = {
   'mac visit': { unit: 'ms', relative: 0.5, absolute: 150 },
   // A visit's requests, where a poll or a picture landing inside it adds a few.
   'mac requests': { unit: 'count', relative: 0.25, absolute: 3 },
+  'mac render': { unit: 'ms/s', relative: 0.3, absolute: 30 },
+  'mac gpu': { unit: 'count', relative: 0.3, absolute: 8 },
   // The longest frame of a step, which one stray stall moves the most.
   'mac worst': { unit: 'ms', relative: 0.3, absolute: 16 },
   // Main-thread stretches past a 60 Hz frame in a step.

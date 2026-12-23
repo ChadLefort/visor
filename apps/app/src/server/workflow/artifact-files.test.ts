@@ -37,7 +37,7 @@ const fixture = async () => {
 
   const vm = join(home, 'work');
 
-  const options = (item: { sandboxed?: true; vm?: string } = {}) => ({
+  const options = (item: { sandboxed?: true; readOnly?: string[] } = {}) => ({
     api: {
       env: new NodeExecutionEnv({ cwd: join(home, 'work') }),
       snapshot: async () => ({ item }),
@@ -114,7 +114,7 @@ test('takes content or a path, never both or an empty file', async () => {
   );
 });
 
-test("a sandboxed chat can't publish a file outside its VM folder, as the page or a picture in it", async () => {
+test("a sandboxed chat can't publish a file out of its reach, as the page or a picture in it", async () => {
   const { profile, pages, vm, options } = await fixture();
 
   await symlink(join(profile, 'state.sqlite'), join(pages, 'innocent.png'));
@@ -123,39 +123,39 @@ test("a sandboxed chat can't publish a file outside its VM folder, as the page o
   const page = { kind: 'html' as const, path: join(pages, 'page.html') };
   const secret = { kind: 'markdown' as const, path: join(profile, 'state.sqlite') };
 
-  await expect(artifactSource(page, options({ sandboxed: true, vm }))).rejects.toThrow('VM folder');
-  await expect(artifactSource(secret, options({ sandboxed: true, vm }))).rejects.toThrow(
-    'VM folder',
-  );
+  const review = { sandboxed: true as const, readOnly: [vm] };
+
+  await expect(artifactSource(page, options(review))).rejects.toThrow('project checkouts');
+  await expect(artifactSource(secret, options(review))).rejects.toThrow('project checkouts');
 
   expect((await artifactSource(page, options())).content).toContain(encoded('secret database'));
 });
 
-test.each([{}, { sandboxed: true as const, vm: tmpdir() }])(
-  'an unreadable image is missing while the HTML and readable images load (%j)',
-  async (item) => {
-    const { pages, options } = await fixture();
-    const picture = join(pages, 'shots/home.png');
+test.each<{ sandboxed?: true; readOnly?: string[] }>([
+  {},
+  { sandboxed: true, readOnly: [tmpdir()] },
+])('an unreadable image is missing while the HTML and readable images load (%j)', async (item) => {
+  const { pages, options } = await fixture();
+  const picture = join(pages, 'shots/home.png');
 
-    await chmod(picture, 0o000);
+  await chmod(picture, 0o000);
 
-    try {
-      const page = '<h1>Report</h1><img src="shots/home.png"><img src="logo.svg">';
+  try {
+    const page = '<h1>Report</h1><img src="shots/home.png"><img src="logo.svg">';
 
-      const result = await artifactSource(
-        { kind: 'html', content: page },
-        {
-          ...options(item),
-          api: { ...options(item).api, env: new NodeExecutionEnv({ cwd: pages }) },
-        },
-      );
+    const result = await artifactSource(
+      { kind: 'html', content: page },
+      {
+        ...options(item),
+        api: { ...options(item).api, env: new NodeExecutionEnv({ cwd: pages }) },
+      },
+    );
 
-      expect(result.missing).toEqual(['shots/home.png']);
-      expect(result.content).toBe(
-        `<h1>Report</h1><img src="shots/home.png"><img src="data:image/svg+xml;base64,${encoded('<svg/>')}">`,
-      );
-    } finally {
-      await chmod(picture, 0o600);
-    }
-  },
-);
+    expect(result.missing).toEqual(['shots/home.png']);
+    expect(result.content).toBe(
+      `<h1>Report</h1><img src="shots/home.png"><img src="data:image/svg+xml;base64,${encoded('<svg/>')}">`,
+    );
+  } finally {
+    await chmod(picture, 0o600);
+  }
+});

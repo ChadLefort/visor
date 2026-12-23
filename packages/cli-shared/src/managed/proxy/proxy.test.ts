@@ -6,17 +6,14 @@ import { basename, join } from 'node:path';
 import { restoreEnv } from '@visor/cli-shared/env.fixture';
 import { execa } from 'execa';
 
-import { ContainerFailure, PortInUseError } from '../containers/run';
-import type { ContainerRun } from '../containers/run';
+import { PortInUseError } from '../docker/run';
+import type { DockerRun } from '../docker/run';
 import { ManagedError } from '../provider';
 import {
   awaitRoutes as waitForDesiredRoutes,
   ensureProxy,
-  joinProxy,
-  leaveProxy,
   proxyStatus,
   removeRoutes,
-  routeCompose,
   saveRouting,
   serviceOrigin,
   stopProxy,
@@ -31,7 +28,7 @@ let traefik = fakeTraefik();
 
 const awaitRoutes = async (
   endpoints: { service: string; port: number; origin: string }[],
-  run: ContainerRun,
+  run: DockerRun,
 ) =>
   waitForDesiredRoutes(
     await writeRoutes(
@@ -172,7 +169,7 @@ it('creates one shared proxy when two worktrees race, resumes it and never stops
   let network = false;
   let state = '';
 
-  const run = mock<ContainerRun>(async (_command, args) => {
+  const run = mock<DockerRun>(async (args) => {
     let stdout = '';
 
     if (args[0] === 'network' && args[1] === 'ls') stdout = network ? 'visor-managed-proxy' : '';
@@ -185,13 +182,13 @@ it('creates one shared proxy when two worktrees race, resumes it and never stops
 
     if (args[0] === 'start') state = 'running';
 
-    return { stdout, exitCode: 0 };
+    return { stdout };
   });
 
   await Promise.all([ensureProxy(run), ensureProxy(run)]);
-  expect(run.mock.calls.filter(([, args]) => args[0] === 'create')).toHaveLength(1);
+  expect(run.mock.calls.filter(([args]) => args[0] === 'create')).toHaveLength(1);
 
-  const create = run.mock.calls.find(([, args]) => args[0] === 'create')?.[1] ?? [];
+  const create = run.mock.calls.find(([args]) => args[0] === 'create')?.[0] ?? [];
 
   expect(create).toEqual(
     expect.arrayContaining([
@@ -207,7 +204,7 @@ it('creates one shared proxy when two worktrees race, resumes it and never stops
   expect(create.join(' ')).not.toContain('--providers.docker.network');
   expect(create).toContain('--api.dashboard=true');
 
-  expect(run).toHaveBeenCalledWith('docker', ['network', 'create', 'visor-managed-proxy']);
+  expect(run).toHaveBeenCalledWith(['network', 'create', 'visor-managed-proxy']);
   expect(create.slice(0, 3)).toEqual(['create', '--name', 'visor-managed-proxy']);
   expect(create[create.indexOf('--network') + 1]).toBe('visor-managed-proxy');
 
@@ -225,17 +222,17 @@ it('creates one shared proxy when two worktrees race, resumes it and never stops
   expect(create.join(' ')).not.toMatch(/tls|api.insecure/);
   state = 'exited';
   await ensureProxy(run);
-  expect(run.mock.calls.filter(([, args]) => args[0] === 'start')).toHaveLength(2);
-  expect(run.mock.calls.some(([, args]) => args[0] === 'stop')).toBe(false);
+  expect(run.mock.calls.filter(([args]) => args[0] === 'start')).toHaveLength(2);
+  expect(run.mock.calls.some(([args]) => args[0] === 'stop')).toBe(false);
 });
 
 it('stops only a running proxy and reports its state, dashboard and routed hosts', async () => {
   let state = '';
 
-  const run = mock<ContainerRun>(async (_command, args) => {
+  const run = mock<DockerRun>(async (args) => {
     if (args[0] === 'stop') state = 'exited';
 
-    return { stdout: args[0] === 'ps' ? state : '', exitCode: 0 };
+    return { stdout: args[0] === 'ps' ? state : '' };
   });
 
   expect(await proxyStatus(run)).toEqual({
@@ -259,7 +256,7 @@ it('stops only a running proxy and reports its state, dashboard and routed hosts
   state = 'running';
 
   expect(await stopProxy(run)).toBe(true);
-  expect(run).toHaveBeenCalledWith('docker', ['stop', 'visor-managed-proxy']);
+  expect(run).toHaveBeenCalledWith(['stop', 'visor-managed-proxy']);
   expect(await proxyStatus(run)).toMatchObject({
     state: 'exited',
     hosts: ['proj-5011.api.example.localhost'],
@@ -267,25 +264,24 @@ it('stops only a running proxy and reports its state, dashboard and routed hosts
 });
 
 it('publishes port 80 on every interface on Kiri, which cannot bind it to loopback alone', async () => {
-  const run = mock<ContainerRun>(async (_command, args) => ({
+  const run = mock<DockerRun>(async (args) => ({
     stdout: args[0] === 'info' ? 'Kiri\n' : '',
-    exitCode: 0,
   }));
 
   await ensureProxy(run);
 
-  const create = run.mock.calls.find(([, args]) => args[0] === 'create')?.[1] ?? [];
+  const create = run.mock.calls.find(([args]) => args[0] === 'create')?.[0] ?? [];
 
   expect(create[create.indexOf('--publish') + 1]).toBe('80:80');
 });
 
 it('explains port 80 collisions without leaking Docker output', async () => {
-  const run = mock<ContainerRun>(async (_command, args) => {
+  const run = mock<DockerRun>(async (args) => {
     if (args[0] === 'start') {
-      throw new PortInUseError();
+      throw new PortInUseError('address already in use');
     }
 
-    return { stdout: '', exitCode: 0 };
+    return { stdout: '' };
   });
 
   await expect(ensureProxy(run)).rejects.toThrow(/Port 80.*Traefik.*lsof/);
@@ -346,7 +342,7 @@ it("writes a route file per service, replacing the worktree's single file, and o
   await mkdir(routeDirectory(), { recursive: true });
   await writeFile(join(routeDirectory(), `${routing.key}.yaml`), '{"single file":true}');
   await writeRoutes(routing, endpoints);
-  await writeRoutes(other, endpoints, { target: 'owned-container', port: 8080 });
+  await writeRoutes(other, endpoints);
 
   const path = join(routeDirectory(), `${routing.key}.web-api.yaml`);
   const text = await readFile(path, 'utf8');
@@ -368,45 +364,16 @@ it("writes a route file per service, replacing the worktree's single file, and o
   ]);
   await removeRoutes(root);
   expect(await readdir(routeDirectory())).toEqual(['other.web-api.yaml']);
-  expect(await readFile(join(routeDirectory(), 'other.web-api.yaml'), 'utf8')).toContain(
-    'http://owned-container:8080',
-  );
-});
-
-it('labels each generated service with its internal port and gives container callers proxy DNS', async () => {
-  const routing = { host: 'proj-5011', repo: 'ignored', key: 'one', workspace: root };
-  const compose = { services: { workspace: {} } };
-
-  const ports = {
-    'web-client': 3000,
-    'store-client': 3001,
-    'admin-client': 3002,
-    'web-api': 8080,
-    'store-api': 8081,
-  };
-
-  const routed = routeCompose(compose, bookshop, routing, ports);
-  const text = JSON.stringify(routed);
-
-  for (const name of ['app', 'store', 'admin', 'api', 'store-api']) {
-    expect(text).toContain(`proj-5011.${name}.example.localhost`);
-    expect(text).toContain(`proj-5011.${name}.example.localhost:127.0.0.1`);
-  }
-
-  expect(text).not.toContain('managed-proxy');
-  expect(JSON.parse(text).services.workspace).toMatchObject({
-    labels: { 'traefik.http.services.one-web-api.loadbalancer.server.port': '8080' },
-  });
 });
 
 it('restarts the proxy when its watcher misses new routes, and fails if they still are not served', async () => {
-  const run = mock<ContainerRun>(async () => ({ stdout: '', exitCode: 0 }));
+  const run = mock<DockerRun>(async () => ({ stdout: '' }));
   const endpoints = [{ service: 'web', port: 3001, origin: 'http://proj-1.web.site.localhost' }];
 
   traefik.unrouted = 25;
 
   await awaitRoutes(endpoints, run);
-  expect(run).toHaveBeenCalledWith('docker', ['restart', 'visor-managed-proxy']);
+  expect(run).toHaveBeenCalledWith(['restart', 'visor-managed-proxy']);
 
   traefik.unrouted = 1000;
 
@@ -419,7 +386,7 @@ it('restarts the proxy when its watcher misses new routes, and fails if they sti
 it('restarts the proxy when its status API is unavailable', async () => {
   traefik.status = 503;
 
-  const run = mock<ContainerRun>(async () => ({ stdout: '', exitCode: 0 }));
+  const run = mock<DockerRun>(async () => ({ stdout: '' }));
 
   const failed = awaitRoutes(
     [{ service: 'web', port: 3000, origin: 'http://test.localhost' }],
@@ -427,16 +394,16 @@ it('restarts the proxy when its status API is unavailable', async () => {
   ).catch((error: unknown) => error);
 
   expect(await failed).toBeInstanceOf(ManagedError);
-  expect(run).toHaveBeenCalledWith('docker', ['restart', 'visor-managed-proxy']);
+  expect(run).toHaveBeenCalledWith(['restart', 'visor-managed-proxy']);
 });
 
 it('serializes shared recovery and rechecks the routes before restarting', async () => {
   traefik.unrouted = 1000;
 
-  const run = mock<ContainerRun>(async () => {
+  const run = mock<DockerRun>(async () => {
     traefik.unrouted = 0;
 
-    return { stdout: '', exitCode: 0 };
+    return { stdout: '' };
   });
 
   const endpoints = [{ service: 'web', port: 3000, origin: 'http://test.localhost' }];
@@ -457,7 +424,7 @@ it('does not accept a disabled route as ready', async () => {
     services: {},
   });
 
-  const run = mock<ContainerRun>(async () => ({ stdout: '', exitCode: 0 }));
+  const run = mock<DockerRun>(async () => ({ stdout: '' }));
 
   const failed = awaitRoutes(
     [{ service: 'web', port: 3000, origin: 'http://test.localhost' }],
@@ -468,47 +435,11 @@ it('does not accept a disabled route as ready', async () => {
   expect(run).toHaveBeenCalledTimes(1);
 });
 
-it('joins only when needed and propagates network connection failures', async () => {
-  const run = mock<ContainerRun>(async (_command, args) => ({
-    stdout: args[0] === 'ps' ? 'proxy' : '{}',
-    exitCode: 0,
-  }));
-
-  await joinProxy('pi-test', run);
-  expect(run).toHaveBeenLastCalledWith('docker', [
-    'network',
-    'connect',
-    '--alias',
-    'managed-proxy',
-    'pi-test_default',
-    'visor-managed-proxy',
-  ]);
-  run.mockClear();
-  run
-    .mockResolvedValueOnce({ stdout: 'proxy', exitCode: 0 })
-    .mockResolvedValueOnce({ stdout: '{"pi-test_default":{}}', exitCode: 0 });
-  await joinProxy('pi-test', run);
-  expect(run).toHaveBeenCalledTimes(2);
-  run
-    .mockResolvedValueOnce({ stdout: 'proxy', exitCode: 0 })
-    .mockResolvedValueOnce({ stdout: '{}', exitCode: 0 })
-    .mockRejectedValueOnce(new ManagedError('connect failed'));
-  await expect(joinProxy('pi-test', run)).rejects.toThrow('connect failed');
-  run.mockClear();
-  run.mockResolvedValueOnce({ stdout: '', exitCode: 0 });
-  await joinProxy('pi-test', run, true);
-  expect(run).toHaveBeenCalledTimes(1);
-  run
-    .mockResolvedValueOnce({ stdout: '', exitCode: 0 })
-    .mockRejectedValueOnce(new ManagedError('missing proxy'));
-  await expect(joinProxy('pi-test', run)).rejects.toThrow('missing proxy');
-});
-
 it.each([502, 504])('does not accept a proxy gateway error %s as ready', async (status) => {
   traefik.status = status;
   traefik.unrouted = 1000;
 
-  const run = mock<ContainerRun>(async () => ({ stdout: '', exitCode: 0 }));
+  const run = mock<DockerRun>(async () => ({ stdout: '' }));
 
   const failure = await awaitRoutes(
     [{ service: 'web', port: 3000, origin: 'http://test.localhost' }],
@@ -519,33 +450,15 @@ it.each([502, 504])('does not accept a proxy gateway error %s as ready', async (
   expect((failure as Error).message).toContain("isn't serving");
 });
 
-it('leaves the proxy with one disconnect, taking not connected as already left', async () => {
-  const run = mock<ContainerRun>(async () => ({ stdout: '', exitCode: 0 }));
-  const failed = (output: string) => new ContainerFailure('Container command failed.', output);
-
-  run.mockRejectedValueOnce(
-    failed(
-      'Error response from daemon: container 1a2b is not connected to network pi-test_default',
-    ),
-  );
-  await expect(leaveProxy('pi-test', run)).resolves.toBeUndefined();
-  expect(run.mock.calls).toEqual([
-    ['docker', ['network', 'disconnect', 'pi-test_default', 'visor-managed-proxy']],
-  ]);
-
-  run.mockRejectedValueOnce(failed('Error response from daemon: permission denied'));
-  await expect(leaveProxy('pi-test', run)).rejects.toThrow('Container command failed.');
-});
-
 it('reconciles an enabled route still pointing at a previous backend', async () => {
   traefik.stale = true;
 
-  const run = mock<ContainerRun>(async () => {
+  const run = mock<DockerRun>(async () => {
     traefik.stale = false;
 
-    return { stdout: '', exitCode: 0 };
+    return { stdout: '' };
   });
 
   await awaitRoutes([{ service: 'web', port: 3000, origin: 'http://test.localhost' }], run);
-  expect(run).toHaveBeenCalledWith('docker', ['restart', 'visor-managed-proxy']);
+  expect(run).toHaveBeenCalledWith(['restart', 'visor-managed-proxy']);
 });

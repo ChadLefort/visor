@@ -47,6 +47,7 @@ const cronLines = (cron: Cron) => {
         ]
       : []),
     ...(cron.project ? [`  project: ${cron.project}`] : []),
+    ...(cron.inVm ? ['  runs in a VM'] : []),
     ...(cron.discord ? [`  posts to Discord${cron.discordDm ? ' DMs' : ''}`] : []),
     ...(cron.reuseChat ? [`  runs continue: ${REUSE_LINES[cron.reuseChat]}`] : []),
     ...(last
@@ -101,8 +102,6 @@ const SaveSchema = z.strictObject({
 
 type Fields = Omit<z.infer<typeof SaveSchema>, 'id'>;
 
-type Confinement = { sandboxed: boolean; vm?: string };
-
 const CronSchema = z.strictObject({
   action: z.enum(objectKeys(TOOL_CATALOG.cron.actions)),
   ...SaveSchema.shape,
@@ -119,14 +118,9 @@ const FIELDS: Record<CronArgs['action'], ReadonlySet<string>> = {
 
 const schema = <T extends z.ZodMiniType>(type: T) => z.toJSONSchema(type) as Schema<z.infer<T>>;
 
-/**
- * The whole cron the actions take, from an edited cron's current fields and the changes given. An
- * agent never takes a cron out of the sandbox: only the owner does.
- */
 const merged = (
   current: Partial<Cron>,
   { discord, script, scriptTimeoutMinutes, project, reuseChat, ...rest }: Fields,
-  { sandboxed, vm }: Confinement,
 ) => ({
   name: current.name,
   prompt: current.prompt,
@@ -136,8 +130,7 @@ const merged = (
   fast: current.fast,
   context: current.context,
   keepFinishedRuns: current.keepFinishedRuns,
-  ...(current.sandboxed || sandboxed ? { sandboxed: true } : {}),
-  ...((current.vm ?? vm) ? { vm: current.vm ?? vm } : {}),
+  inVm: current.inVm,
   enabled: current.enabled ?? true,
   script: script === undefined ? current.script : (script ?? undefined),
   scriptTimeoutMinutes:
@@ -160,34 +153,25 @@ type Act = (
 ) => Promise<string>;
 
 const save: Act = async (crons, { action: _action, id, ...fields }, api, context) => {
-  // A sandboxed chat's crons work in the sandbox too, so it can't schedule its way out.
-  const { item } = await readOwnedItem(api, api.conversationId, context);
-  const sandboxed = item?.sandboxed === true;
-  const confinement = { sandboxed, ...(sandboxed && item?.vm ? { vm: item.vm } : {}) };
+  const caller = { sandboxed: await sandboxedConversation(api, context) };
 
   if (!id) {
-    return cronLines(
-      await crons.createCron(parseCronInput(merged({}, fields, confinement)), undefined, {
-        sandboxed,
-      }),
-    );
+    return cronLines(await crons.createCron(parseCronInput(merged({}, fields)), undefined, caller));
   }
 
   const current = (await crons.listCrons()).find((cron) => cron.id === id);
 
   if (!current) throw new Error(`There's no cron ${id}. List them with the list action.`);
 
-  // Switching alone goes the way the cron's own toggle does, so a sandboxed chat can turn off
-  // any cron without pulling it into the sandbox.
   if (fields.enabled !== undefined && Object.keys(fields).length === 1) {
-    return cronLines(await crons.setCronEnabled(id, { enabled: fields.enabled }, { sandboxed }));
+    return cronLines(await crons.setCronEnabled(id, { enabled: fields.enabled }, caller));
   }
 
   return cronLines(
     await crons.editCron(
       id,
-      parseCronEdit({ ...merged(current, fields, confinement), revision: current.revision }),
-      { sandboxed },
+      parseCronEdit({ ...merged(current, fields), revision: current.revision }),
+      caller,
     ),
   );
 };

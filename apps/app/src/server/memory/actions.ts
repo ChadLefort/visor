@@ -2,7 +2,6 @@ import { getLogger } from '@logtape/logtape';
 import {
   defaultMemoryReview,
   entriesOf,
-  joinEntries,
   MemoryReviewRunSchema,
   MemoryReviewSettingsSchema,
 } from '@visor/shared/agents/memory';
@@ -25,10 +24,12 @@ import * as z from 'zod/mini';
 import type { MemoryStore } from '~/server/memory/files';
 import type { FeatureContext } from '~/server/runtime/feature-context';
 
-import { entryHash, entryView, forgetVerdicts, MemoryDoc } from './documents';
+import { entryHash, entryView, MemoryDoc } from './documents';
 import type { MemoryState } from './documents';
+import { holdsEntry } from './entry-change';
 import { memoriesOf } from './memories';
 import { reviewStatus } from './review/status';
+import { saveEntry } from './save-entry';
 
 type MemoryActionOptions = FeatureContext & {
   files: MemoryStore;
@@ -42,7 +43,9 @@ type MemoryActionOptions = FeatureContext & {
 const logger = getLogger(['visor', 'memory', 'actions']);
 
 const invalid = (error: unknown, fallback: string) =>
-  new RequestError('invalid-request', error instanceof Error ? error.message : fallback);
+  error instanceof RequestError
+    ? error
+    : new RequestError('invalid-request', error instanceof Error ? error.message : fallback);
 
 const defaultReview = () => defaultMemoryReview(localTimeZone());
 
@@ -140,29 +143,6 @@ const fileActions = (files: MemoryStore) => ({
   },
 });
 
-// The entries with one added, rewritten or removed. The entry is named by its text, so a change
-// made since the page was read, by Visor or in another window, is never written over.
-const changedEntries = (
-  entries: string[],
-  { entry, text }: Pick<MemoryEntryChange, 'entry' | 'text'>,
-) => {
-  const next = text === undefined ? undefined : joinEntries([text]);
-
-  if (entry === undefined) {
-    return next && !entries.includes(next) ? [...entries, next] : entries;
-  }
-
-  const at = entries.indexOf(joinEntries([entry]));
-
-  if (at === -1) {
-    throw new RequestError('stale', 'That entry changed since this page read it.');
-  }
-
-  return next && !entries.some((other, index) => other === next && index !== at)
-    ? entries.with(at, next)
-    : entries.toSpliced(at, 1);
-};
-
 const setSwitch = (state: MemoryState, { id, enabled }: MemorySwitch) => {
   if (id === undefined) {
     if (enabled) {
@@ -223,23 +203,13 @@ export const createMemoryActions = (options: MemoryActionOptions) => {
     changeEntry: async ({ id, ...entryChange }: MemoryEntryChange) => {
       await known(id);
 
-      if (entryChange.text !== undefined) {
-        await files.checkEntry(entryChange.text).catch((error: unknown) => {
-          throw invalid(error, 'That entry is too long.');
-        });
-      }
-
-      const saved = await files
-        .update(id, (text) => joinEntries(changedEntries(entriesOf(text), entryChange)))
-        .catch((error: unknown) => {
-          if (error instanceof RequestError) {
-            throw error;
-          }
-
-          throw invalid(error, 'Memory could not be saved.');
-        });
-
-      await change((state) => forgetVerdicts(state, id, entriesOf(saved)));
+      await saveEntry(options, { id, ...entryChange }, (entries) => {
+        if (entryChange.entry !== undefined && !holdsEntry(entries, entryChange.entry)) {
+          throw new RequestError('stale', 'That entry changed since this page read it.');
+        }
+      }).catch((error: unknown) => {
+        throw invalid(error, 'Memory could not be saved.');
+      });
 
       return overview();
     },

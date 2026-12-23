@@ -57,4 +57,4 @@ To recover access after a forgotten password, a lost authenticator, a broken sin
 - **Models.** Stored by Pi in `~/.pi/agent/auth.json` ([model providers](/docs/connect/models/)).
 - **Connectors.** Saved in `state.sqlite` and never sent back to the browser. Covers Discord, Home Assistant, Vaultwarden (API key and master password), Google, [Immich](/docs/connect/immich/) and [Beszel](/docs/connect/beszel/). The Home Assistant voice key is stored only as a hash. Changing a connector's server URL clears the saved secret so Visor never sends credentials to a different host.
 
-Ordinary conversations run unsandboxed like Pi in a terminal. Sandboxed crons can't read Visor's profile or model credentials ([sandbox boundaries](/docs/using/agent-tools/#sandbox)).
+Ordinary conversations run unsandboxed like Pi in a terminal. Crons that run in a [VM](/docs/using/vms/) can't read Visor's profile or model credentials.

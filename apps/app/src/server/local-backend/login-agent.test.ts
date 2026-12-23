@@ -24,13 +24,13 @@ const noSystemd = async () => {
 
 const launch = {
   executable: '/Applications/Visor.app/Contents/MacOS/bun',
-  script: '/Applications/Visor.app/Contents/Resources/app/server/shared-backend.js',
+  daemon: '/Applications/Visor.app/Contents/Resources/app/server/shared-backend.js',
   root: '/Users/owner/.config/visor',
   resources: '/Applications/Visor.app/Contents/Resources/app',
 };
 
 test('only the desktop app’s backend daemon can start at login', () => {
-  const argv = ['bun', launch.script, '--root', launch.root, '--resources', launch.resources];
+  const argv = ['bun', launch.daemon, '--root', launch.root, '--resources', launch.resources];
 
   expect(daemonLaunch(argv, launch.executable, 'darwin')).toEqual(launch);
   expect(daemonLaunch(argv, launch.executable, 'linux')).toEqual(launch);
@@ -52,13 +52,14 @@ test('only the desktop app’s backend daemon can start at login', () => {
   expect(daemonLaunch([...argv, '--port', '4100'], launch.executable, 'darwin')).toBeUndefined();
 });
 
-test('a compiled desktop backend binary can start at login without a script path', async () => {
+test("the app's compiled backend starts at login as the program its Bun runs", async () => {
   const home = await mkdtemp(join(tmpdir(), 'pi-login-home-'));
 
   homes.push(home);
 
-  const macBinary = join(home, 'Visor.app/Contents/MacOS/visor-backend');
-  const linuxBinary = '/opt/visor-desktop/bin/visor-backend';
+  const macBun = join(home, 'Visor.app/Contents/MacOS/bun');
+  const macProgram = join(home, 'Visor.app/Contents/Resources/app/server/visor-backend.aot');
+  const linuxProgram = '/opt/visor-desktop/Resources/app/server/visor-backend.aot';
 
   const compiledMac = daemonLaunch(
     [
@@ -69,12 +70,13 @@ test('a compiled desktop backend binary can start at login without a script path
       '--resources',
       launch.resources,
     ],
-    macBinary,
+    macBun,
     'darwin',
   );
 
   expect(compiledMac).toEqual({
-    executable: macBinary,
+    executable: macBun,
+    daemon: macProgram,
     root: launch.root,
     resources: launch.resources,
   });
@@ -88,12 +90,13 @@ test('a compiled desktop backend binary can start at login without a script path
       '--resources',
       linuxLaunch.resources,
     ],
-    linuxBinary,
+    linuxLaunch.executable,
     'linux',
   );
 
   expect(compiledLinux).toEqual({
-    executable: linuxBinary,
+    executable: linuxLaunch.executable,
+    daemon: linuxProgram,
     root: linuxLaunch.root,
     resources: linuxLaunch.resources,
   });
@@ -128,7 +131,15 @@ test('a compiled desktop backend binary can start at login without a script path
   );
 
   expect(parse(plist)).toMatchObject({
-    ProgramArguments: [macBinary, '--root', launch.root, '--resources', launch.resources],
+    ProgramArguments: [
+      macBun,
+      '--aot-program-file',
+      macProgram,
+      '--root',
+      launch.root,
+      '--resources',
+      launch.resources,
+    ],
   });
 
   const linuxAgent = createLoginAgent({
@@ -146,7 +157,7 @@ test('a compiled desktop backend binary can start at login without a script path
   );
 
   expect(unit).toContain(
-    `ExecStart="${linuxBinary}" "--root" "${linuxLaunch.root}" "--resources" "${linuxLaunch.resources}"`,
+    `ExecStart="${linuxLaunch.executable}" "--aot-program-file" "${linuxProgram}" "--root" "${linuxLaunch.root}" "--resources" "${linuxLaunch.resources}"`,
   );
 });
 
@@ -179,7 +190,7 @@ test('the agent starts the backend as the app does, and only a crash brings it b
     ProgramArguments: [
       executable,
       '--no-env-file',
-      launch.script,
+      launch.daemon,
       '--root',
       '/Users/owner/Visor & <co>',
       '--resources',
@@ -281,7 +292,7 @@ test('the agent runs the app’s Visor program when it has one, so macOS names t
 
 const linuxLaunch = {
   executable: '/opt/visor-desktop/bin/bun',
-  script: '/opt/visor-desktop/Resources/app/server/shared-backend.js',
+  daemon: '/opt/visor-desktop/Resources/app/server/shared-backend.js',
   root: '/home/owner/.config/visor',
   resources: '/opt/visor-desktop/Resources/app',
 };

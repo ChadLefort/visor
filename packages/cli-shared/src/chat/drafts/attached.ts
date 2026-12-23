@@ -1,3 +1,4 @@
+import { fileLanguage } from '@visor/cli-shared/code/code-colors';
 import { CodeCommentSchema, withComment } from '@visor/shared/code/comments';
 import type { CodeComment } from '@visor/shared/code/comments';
 import { assertFitsMessage, feedbackWriter } from '@visor/shared/code/feedback';
@@ -6,7 +7,6 @@ import { withFiles } from '@visor/shared/composer/uploads';
 import type { UploadedFile } from '@visor/shared/composer/uploads';
 import * as z from 'zod/mini';
 
-import { fileLanguage } from '../code/code-colors';
 import { mergedByChat } from './drafts';
 import type { ByChat } from './drafts';
 

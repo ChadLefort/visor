@@ -1,11 +1,11 @@
 import { getUsageColor } from '@visor/cli-shared/features/ai-usage/formatting';
+import { Popup } from '@visor/cli-shared/popup/Popup';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { usageAccountLabel } from '@visor/shared/models/provider-usage';
 import type { ProviderUsageShownAccount } from '@visor/shared/models/provider-usage';
 import { usageStaleLabel, windowLabel } from '@visor/shared/models/usage-labels';
 
-import { Popup } from '../pickers/Popup';
 import { USAGE_WIDTH, UsageMeter } from './UsageMeter';
 import { useClosingKeys } from './useClosingKeys';
 
@@ -41,7 +41,7 @@ export const UsagePanel = ({ snapshot }: { snapshot: ConversationSnapshot }) => 
       about={usage?.providerId ? usageAccountLabel(usage.providerId) : undefined}
       width={USAGE_WIDTH}
     >
-      <box flexDirection="column" gap={1} paddingTop={1} flexShrink={0}>
+      <box flexDirection="column" gap={1} flexShrink={0}>
         {!limits.length && <text fg={hex.muted}>{missing}</text>}
         {limits.map((limit, index) => (
           // oxlint-disable-next-line react-doctor/no-array-index-as-key -- Limits keep their order, and their labels can repeat.

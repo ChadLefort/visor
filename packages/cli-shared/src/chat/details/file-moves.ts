@@ -1,4 +1,4 @@
-import type { PaneMove } from '../keys/moves';
+import type { PaneMove } from '@visor/cli-shared/navigation/moves';
 
 export const closeMoves = (close: () => void): PaneMove[] => [
   { key: 'q', label: 'Back', run: close },

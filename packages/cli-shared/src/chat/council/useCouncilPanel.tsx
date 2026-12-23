@@ -1,5 +1,6 @@
 import { Spin } from '@visor/cli-shared/components/Spin';
 import { useNow } from '@visor/cli-shared/hooks/useNow';
+import { useRun } from '@visor/cli-shared/hooks/useRun';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import type { CliColor } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
@@ -19,7 +20,6 @@ import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import { toneRole } from '../agents/agent-look';
 import { useModelNames } from '../agents/useAgentModel';
 import type { ConversationActions } from '../backend/actions';
-import { useRun } from '../backend/useRun';
 import type { DockHeading, DockList, DockRow } from '../dock/dock-list';
 import { useChat } from '../screen/store';
 import { memberName } from './seats';

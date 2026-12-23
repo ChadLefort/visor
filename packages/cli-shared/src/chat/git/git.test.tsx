@@ -287,7 +287,7 @@ test('a rebase with its conflicts resolved continues', async () => {
 });
 
 test('compares against main or a commit, where nothing can be staged', async () => {
-  const { press, click, type, enter, sees, gone, frame } = await open({
+  const { press, click, searchFor, enter, sees, gone, frame } = await open({
     [`${GRAPH}&query=81458c8`]: {
       ...fixtures.graph,
       search: { total: 1, matches: [{ id: fixtures.status.head, row: 3 }] },
@@ -309,7 +309,7 @@ test('compares against main or a commit, where nothing can be staged', async () 
   await press('v');
   await click('Against a commit...');
   await sees('Compare against a commit');
-  await type('81458c8');
+  await searchFor('81458c8');
   await gone('6663ff8');
   await sees('Johnson  81458c8');
   await enter();
@@ -356,7 +356,7 @@ test('ticked files are staged and discarded together', async () => {
 });
 
 test('picks the model that writes commit messages, and saves it', async () => {
-  const { press, type, sees, gone, enter, posted } = await open({
+  const { press, searchFor, sees, gone, enter, posted } = await open({
     '/api/settings': { revision: 4, settings: { theme: 'one-dark' } },
     '/api/models/available': {
       models: [conversationFixture().agent.model],
@@ -370,7 +370,7 @@ test('picks the model that writes commit messages, and saves it', async () => {
   await press('t', { ctrl: true });
   await sees('For commit messages');
   await sees('Default model');
-  await type('opus');
+  await searchFor('opus');
   await gone('Default model');
   await sees(' 1M ');
   await enter();
@@ -495,7 +495,7 @@ test('every action refused while Visor works is named, and all of them run anywa
 test('a commit that finishes while you are in a pop-up leaves you there', async () => {
   let finish = () => {};
 
-  const { press, enter, type, sees, frame, postedAll } = await open({
+  const { press, enter, searchFor, type, sees, frame, postedAll } = await open({
     [ACTION]: () =>
       new Promise((resolve) => {
         finish = () => resolve(fixtures.results.done);
@@ -509,7 +509,7 @@ test('a commit that finishes while you are in a pop-up leaves you there', async 
   await postedAll(ACTION, 1);
   await press('p', { ctrl: true });
   await sees('Switch chats, find work or run a command');
-  await type('qx');
+  await searchFor('qx');
   await sees('Nothing matches.');
   finish();
   await sees('Press u to undo it.');
@@ -530,18 +530,18 @@ test('History offers the actions of the commit with the cursor before one is cho
 
 type GitChat = Awaited<ReturnType<typeof open>>;
 
-const leaveChat = async ({ press, enter, type, sees }: GitChat) => {
+const leaveChat = async ({ press, enter, searchFor, sees }: GitChat) => {
   await press('p', { ctrl: true });
   await sees('Switch chats');
-  await type('New chat');
+  await searchFor('New chat');
   await enter();
   await sees('enter Start');
 };
 
-const comeBack = async ({ press, click, type, sees }: GitChat) => {
+const comeBack = async ({ press, click, searchFor, sees }: GitChat) => {
   await press('p', { ctrl: true });
   await sees('Switch chats');
-  await type('Fix the login');
+  await searchFor('Fix the login');
   await click('Fix the login redirect');
   await sees('Reply to Visor');
   await press('g', { ctrl: true });
@@ -615,4 +615,31 @@ test('a commit that finishes while you are away names its chat, and can be undon
   await gone('u Undo');
 
   expect(await postedAll(GIT_ROUTES.undo.path, 1)).toEqual([{ id: 'undo-id', override: false }]);
+});
+
+test('a chat in a VM brings its commits back, and says which branch they are on', async () => {
+  const vm = {
+    name: 'devvm-app',
+    folder: '/work/app',
+    clone: true,
+    running: true,
+    network: 'allowlist',
+    image: 'base',
+    desktop: false,
+  };
+
+  const { press, click, sees, posted } = await open(
+    {
+      '/api/tools': { vm: true },
+      '/api/vms': [vm],
+      '/api/vms/bring-back': { message: 'Brought back devvm/main (1 commit)' },
+    },
+    {},
+    { vm: '/work/app', workspaceRuntime: 'vm' },
+  );
+
+  await press('m');
+  await click('Bring commits back');
+  expect(await posted('/api/vms/bring-back')).toEqual({ folder: '/work/app' });
+  await sees('Brought back devvm/main');
 });

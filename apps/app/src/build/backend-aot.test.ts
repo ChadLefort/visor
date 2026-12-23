@@ -4,27 +4,42 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
+import { daemonArguments } from '@visor/shared/build/desktop-runtime';
+
 import { BACKEND_AOT_WORKERS, compileBackendAot } from './backend-aot';
 
 const APP = resolve(import.meta.dir, '../..');
 const REPOSITORY = resolve(APP, '../..');
 
-test('compiled backend resolves external packages from resourcesPath after its build directory is gone', async () => {
-  const work = await mkdtemp(join(tmpdir(), 'visor-backend-aot-test-'));
-  const source = join(work, 'source');
-  const out = join(work, 'out');
-  const outfile = join(out, 'compiled-backend');
+const FORMS = [
+  ['an executable', 'compiled-backend'],
+  ['a program Bun runs', 'compiled-backend.aot'],
+] as const;
 
-  try {
-    await mkdir(source, { recursive: true });
-    await mkdir(out, { recursive: true });
+const commandFor = (outfile: string) => {
+  const bunArgs = daemonArguments(outfile);
 
-    const daemonSource = join(source, 'daemon.ts');
-    const serverEntry = join(source, 'server.js');
+  return bunArgs ? [process.execPath, ...bunArgs] : [outfile];
+};
 
-    await writeFile(
-      serverEntry,
-      `import * as sqlite from '@earendil-works/pi-durable/storage/sqlite';
+test.each(FORMS)(
+  'compiled backend, as %s, resolves external packages from resourcesPath after its build directory is gone',
+  async (_form, name) => {
+    const work = await mkdtemp(join(tmpdir(), 'visor-backend-aot-test-'));
+    const source = join(work, 'source');
+    const out = join(work, 'out');
+    const outfile = join(out, name);
+
+    try {
+      await mkdir(source, { recursive: true });
+      await mkdir(out, { recursive: true });
+
+      const daemonSource = join(source, 'daemon.ts');
+      const serverEntry = join(source, 'server.js');
+
+      await writeFile(
+        serverEntry,
+        `import * as sqlite from '@earendil-works/pi-durable/storage/sqlite';
 export const schemaVersion = sqlite.CURRENT_SQLITE_SCHEMA_VERSION;
 export const lazyExternals = async () => {
   const [{ estimateTokens }, { createClaudeCodeProvider }] = await Promise.all([
@@ -38,11 +53,11 @@ export const lazyExternals = async () => {
   };
 };
 `,
-    );
+      );
 
-    await writeFile(
-      daemonSource,
-      `export const runDaemonMain = async (args: string[], runtime: { loadEmbeddedServer?: () => Promise<unknown> }) => {
+      await writeFile(
+        daemonSource,
+        `export const runDaemonMain = async (args: string[], runtime: { loadEmbeddedServer?: () => Promise<unknown> }) => {
   process.chdir(args[0]!);
   const loaded = (await runtime.loadEmbeddedServer?.()) as {
     schemaVersion: number;
@@ -51,35 +66,36 @@ export const lazyExternals = async () => {
   console.log(JSON.stringify({ schemaVersion: loaded.schemaVersion, ...(await loaded.lazyExternals()) }));
 };
 `,
-    );
+      );
 
-    await compileBackendAot({ daemonSource, serverEntry, outfile });
-    await rm(source, { recursive: true, force: true });
+      await compileBackendAot({ daemonSource, serverEntry, outfile });
+      await rm(source, { recursive: true, force: true });
 
-    const child = Bun.spawn([outfile, REPOSITORY], {
-      cwd: tmpdir(),
-      stdout: 'pipe',
-      stderr: 'pipe',
-    });
+      const child = Bun.spawn([...commandFor(outfile), REPOSITORY], {
+        cwd: tmpdir(),
+        stdout: 'pipe',
+        stderr: 'pipe',
+      });
 
-    const [stdout, stderr, code] = await Promise.all([
-      new Response(child.stdout).text(),
-      new Response(child.stderr).text(),
-      child.exited,
-    ]);
+      const [stdout, stderr, code] = await Promise.all([
+        new Response(child.stdout).text(),
+        new Response(child.stderr).text(),
+        child.exited,
+      ]);
 
-    expect(stderr).toBe('');
-    expect(code).toBe(0);
-    expect(JSON.parse(stdout)).toEqual({
-      schemaVersion: expect.any(Number),
-      hasEstimate: true,
-      providerId: 'claude-code',
-    });
-    expect(JSON.parse(stdout).schemaVersion).toBeGreaterThan(0);
-  } finally {
-    await rm(work, { recursive: true, force: true });
-  }
-});
+      expect(stderr).toBe('');
+      expect(code).toBe(0);
+      expect(JSON.parse(stdout)).toEqual({
+        schemaVersion: expect.any(Number),
+        hasEstimate: true,
+        providerId: 'claude-code',
+      });
+      expect(JSON.parse(stdout).schemaVersion).toBeGreaterThan(0);
+    } finally {
+      await rm(work, { recursive: true, force: true });
+    }
+  },
+);
 
 test('compiled backend highlights code, as the server does for code views', async () => {
   const work = await mkdtemp(join(tmpdir(), 'visor-backend-aot-highlights-'));
@@ -171,31 +187,33 @@ test('compiled backend keeps the Mermaid script it serves to diagram artifacts',
   }
 });
 
-test('compiled backend runs the profile backup worker after its build directory is gone', async () => {
-  const work = await mkdtemp(join(tmpdir(), 'visor-backend-aot-worker-'));
-  const source = join(work, 'source');
-  const out = join(work, 'out');
-  const outfile = join(out, 'compiled-backend');
-  const sourceDb = join(work, 'source.sqlite');
-  const backupDb = join(work, 'backup.sqlite');
+test.each(FORMS)(
+  'compiled backend, as %s, runs the profile backup worker after its build directory is gone',
+  async (_form, name) => {
+    const work = await mkdtemp(join(tmpdir(), 'visor-backend-aot-worker-'));
+    const source = join(work, 'source');
+    const out = join(work, 'out');
+    const outfile = join(out, name);
+    const sourceDb = join(work, 'source.sqlite');
+    const backupDb = join(work, 'backup.sqlite');
 
-  try {
-    await mkdir(source, { recursive: true });
-    await mkdir(out, { recursive: true });
+    try {
+      await mkdir(source, { recursive: true });
+      await mkdir(out, { recursive: true });
 
-    const database = new Database(sourceDb);
+      const database = new Database(sourceDb);
 
-    database.run('CREATE TABLE items (id INTEGER PRIMARY KEY); INSERT INTO items VALUES (1);');
-    database.close();
+      database.run('CREATE TABLE items (id INTEGER PRIMARY KEY); INSERT INTO items VALUES (1);');
+      database.close();
 
-    const daemonSource = join(source, 'daemon.ts');
-    const serverEntry = join(source, 'server.js');
-    const profileBackup = join(APP, 'src/server/auth/profiles/profile-backup.ts');
+      const daemonSource = join(source, 'daemon.ts');
+      const serverEntry = join(source, 'server.js');
+      const profileBackup = join(APP, 'src/server/auth/profiles/profile-backup.ts');
 
-    await writeFile(serverEntry, 'export const ok = true;\n');
-    await writeFile(
-      daemonSource,
-      `import { backupPinnedProfile } from ${JSON.stringify(profileBackup)};
+      await writeFile(serverEntry, 'export const ok = true;\n');
+      await writeFile(
+        daemonSource,
+        `import { backupPinnedProfile } from ${JSON.stringify(profileBackup)};
 export const runDaemonMain = async (args: string[]) => {
   const result = await backupPinnedProfile({
     profile: { path: args[0]!, assertCurrent: async () => {}, signal: new AbortController().signal } as never,
@@ -205,32 +223,33 @@ export const runDaemonMain = async (args: string[]) => {
   console.log(JSON.stringify(result));
 };
 `,
-    );
+      );
 
-    await compileBackendAot({
-      daemonSource,
-      serverEntry,
-      outfile,
-      workers: BACKEND_AOT_WORKERS.map((worker) => join(APP, worker)),
-    });
-    await rm(source, { recursive: true, force: true });
+      await compileBackendAot({
+        daemonSource,
+        serverEntry,
+        outfile,
+        workers: BACKEND_AOT_WORKERS.map((worker) => join(APP, worker)),
+      });
+      await rm(source, { recursive: true, force: true });
 
-    const child = Bun.spawn([outfile, sourceDb, backupDb], {
-      cwd: tmpdir(),
-      stdout: 'pipe',
-      stderr: 'pipe',
-    });
+      const child = Bun.spawn([...commandFor(outfile), sourceDb, backupDb], {
+        cwd: tmpdir(),
+        stdout: 'pipe',
+        stderr: 'pipe',
+      });
 
-    const [stdout, stderr, code] = await Promise.all([
-      new Response(child.stdout).text(),
-      new Response(child.stderr).text(),
-      child.exited,
-    ]);
+      const [stdout, stderr, code] = await Promise.all([
+        new Response(child.stdout).text(),
+        new Response(child.stderr).text(),
+        child.exited,
+      ]);
 
-    expect(stderr).toBe('');
-    expect(code).toBe(0);
-    expect(JSON.parse(stdout).bytes).toBeGreaterThan(0);
-  } finally {
-    await rm(work, { recursive: true, force: true });
-  }
-});
+      expect(stderr).toBe('');
+      expect(code).toBe(0);
+      expect(JSON.parse(stdout).bytes).toBeGreaterThan(0);
+    } finally {
+      await rm(work, { recursive: true, force: true });
+    }
+  },
+);

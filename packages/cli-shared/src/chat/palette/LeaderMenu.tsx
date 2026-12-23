@@ -1,9 +1,9 @@
 import { TextAttributes } from '@opentui/core';
 import { useTerminalDimensions } from '@opentui/react';
 import { press } from '@visor/cli-shared/components/press';
+import type { Command } from '@visor/cli-shared/navigation/moves';
 import { useHex } from '@visor/cli-shared/theme/colors';
 
-import type { Command } from '../keys/moves';
 import { useChat } from '../screen/store';
 
 const WIDTH = 30;

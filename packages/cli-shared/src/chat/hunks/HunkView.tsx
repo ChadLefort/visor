@@ -1,7 +1,15 @@
 import type { ScrollBoxRenderable } from '@opentui/core';
+import { Patch } from '@visor/cli-shared/code/Patch';
+import { Hints } from '@visor/cli-shared/components/Hints';
 import { Line } from '@visor/cli-shared/components/Line';
 import { press } from '@visor/cli-shared/components/press';
+import { keyName } from '@visor/cli-shared/navigation/key-name';
+import { STEPS, withoutHints } from '@visor/cli-shared/navigation/moves';
+import type { Move } from '@visor/cli-shared/navigation/moves';
+import { moveToStop } from '@visor/cli-shared/navigation/next-stop';
+import { scrollKeys } from '@visor/cli-shared/navigation/scroll-keys';
 import { useHex } from '@visor/cli-shared/theme/colors';
+import { scrollbar } from '@visor/cli-shared/theme/scrollbar';
 import { changeOffers, SIDE_NAMES } from '@visor/shared/git/change-offers';
 import { DEFAULT_SCOPE } from '@visor/shared/git/diff-scopes';
 import { hunkAsPatch } from '@visor/shared/git/git';
@@ -14,16 +22,9 @@ import { closeMoves, fileMoves } from '../details/file-moves';
 import { BINARY_NOTE, useSideDiff } from '../details/workspace-diff';
 import type { ChangedFile } from '../git/changed-files';
 import type { Git } from '../git/useGit';
-import { Hints } from '../keys/Hints';
-import { keyName } from '../keys/key-name';
 import { usePaneMoves } from '../keys/keys';
-import { leaderMove, STEPS, withoutHints } from '../keys/moves';
-import type { Move } from '../keys/moves';
+import { leaderMove } from '../keys/moves';
 import { useChatStore } from '../screen/store';
-import { Patch } from '../tool-calls/ToolBody';
-import { moveToStop } from '../window/next-stop';
-import { scrollKeys } from '../window/scroll-keys';
-import { scrollbar } from '../window/scrollbar';
 import { hunkMoves, wholeMoves } from './hunk-moves';
 
 type HunkViewProps = {

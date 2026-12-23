@@ -6,7 +6,7 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { Conversation, ConversationId, Harness, Tx } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
 import { isChat, runsOffHost } from '@visor/shared/chats/ticket';
-import type { Ticket, TicketService, WorkspaceRuntime } from '@visor/shared/chats/ticket';
+import type { TicketService, WorkspaceRuntime } from '@visor/shared/chats/ticket';
 import type { ManagedEndpoint, ManagedService } from '@visor/shared/cli/managed-services';
 import { ticketHost } from '@visor/shared/cli/managed-workspace';
 import type { SettingsValues } from '@visor/shared/settings/settings';
@@ -27,7 +27,6 @@ const logger = getLogger(['visor', 'workspaces', 'managed']);
 
 export const RUNTIME_NAMES: Record<WorkspaceRuntime, string> = {
   host: 'the host',
-  container: 'a dev container',
   vm: 'a VM',
 };
 
@@ -39,13 +38,9 @@ type WorkspaceRequest = {
   services: string[];
 };
 
-// On the host a proxy name is also served at localhost, which storage buckets and the like may only
-// allow; a container's published port isn't one the app's API accepts, so it gets no fallback.
-const endpoints = (
-  services: ManagedEndpoint[],
-  mode: WorkspaceRuntime,
-  catalog: ManagedService[],
-): TicketService[] =>
+// oxlint-disable-next-line visor/comments -- storage buckets and the like may allow only localhost
+// A proxy name is also served at localhost.
+const endpoints = (services: ManagedEndpoint[], catalog: ManagedService[]): TicketService[] =>
   services.map(({ service, origin, port }) => {
     const kind = catalog.find(({ id }) => id === service)?.kind;
 
@@ -53,7 +48,7 @@ const endpoints = (
       service,
       origin,
       ...(kind ? { kind } : {}),
-      ...(mode !== 'container' && new URL(origin).hostname.endsWith('.localhost')
+      ...(new URL(origin).hostname.endsWith('.localhost')
         ? { local: `http://localhost:${port}` }
         : {}),
     };
@@ -122,12 +117,7 @@ const cliFor = (options: WorkspaceOptions, sourceRepo: string) =>
 const commit = (options: WorkspaceOptions, change: (tx: Tx) => Promise<void>) =>
   options.harness().commit(change, BACKGROUND_CONTEXT);
 
-const setServices = (
-  options: WorkspaceOptions,
-  owner: ConversationId,
-  services: TicketService[],
-  container?: Ticket['container'],
-) =>
+const setServices = (options: WorkspaceOptions, owner: ConversationId, services: TicketService[]) =>
   commit(options, async (tx) => {
     const { item } = await tx.doc(ItemDoc, owner);
 
@@ -138,9 +128,6 @@ const setServices = (
       delete item.services;
       delete item.phone;
     }
-
-    if (container) item.container = container;
-    else delete item.container;
 
     item.updatedAt = new Date().toISOString();
   });
@@ -165,27 +152,24 @@ const startServices = async (state: ManagedState, owner: ConversationId, context
   const { options } = state;
   const doc = await options.harness().snapshot(WorkspaceDoc, owner, context);
 
-  if (!doc?.sourceRepo || !doc.workspace || (!doc.services?.length && doc.mode !== 'container')) {
+  if (!doc?.sourceRepo || !doc.workspace || !doc.services?.length) {
     return { services: [], notes: [] };
   }
 
   const cli = cliFor(options, doc.sourceRepo);
-  const mode = doc.mode ?? 'host';
-
-  const ports =
-    mode !== 'container' ? { portRange: (await options.settings()).managedPortRange } : {};
+  const { managedPortRange: portRange } = await options.settings();
 
   state.started.add(owner);
 
   const result = await cli.start(
-    { workspace: doc.workspace, services: doc.services ?? [], mode, ...ports },
+    { workspace: doc.workspace, services: doc.services, mode: doc.mode ?? 'host', portRange },
     context.abortSignal,
   );
 
   const catalog = await cli.services(doc.sourceRepo, context.abortSignal);
-  const services = endpoints(result.services, mode, catalog);
+  const services = endpoints(result.services, catalog);
 
-  await setServices(options, owner, services, result.container);
+  await setServices(options, owner, services);
 
   return { services, notes: result.notes ?? [] };
 };
@@ -198,10 +182,6 @@ const phone = async (
 ) => {
   const { options } = state;
   const doc = await options.harness().snapshot(WorkspaceDoc, owner, context);
-
-  if (doc?.mode === 'container') {
-    throw new ManagedError("Phone mode isn't available for dev container worktrees yet.");
-  }
 
   if (!doc?.sourceRepo || !doc.workspace || !doc.branch) {
     throw new ManagedError('Prepare a host worktree before opening a client on your phone.');
@@ -527,10 +507,6 @@ const STOP_FAILURES: Record<WorkspaceRuntime, { what: string; next: string }> = 
   host: {
     what: 'stop the dev servers in',
     next: 'They may still be running: run visor ports to list them and visor kill with a port to stop one.',
-  },
-  container: {
-    what: 'stop the containers for',
-    next: 'They may still be running; Docker Desktop lists them.',
   },
   vm: {
     what: 'clean up the VM for',

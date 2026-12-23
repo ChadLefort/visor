@@ -32,7 +32,7 @@ const open = async (ticket: Ticket, answers: Record<string, unknown> = {}) => {
 
   await chat.sees('Reply to Visor...');
   await chat.press('p', { ctrl: true });
-  await chat.type('link a todo');
+  await chat.searchFor('link a todo');
   await chat.sees('Link a todo, event, ticket or pull request');
   await chat.enter();
   await chat.sees(todo.title);
@@ -41,9 +41,9 @@ const open = async (ticket: Ticket, answers: Record<string, unknown> = {}) => {
 };
 
 test('links a ticket and a pull request pasted whole, and stays open for more', async () => {
-  const { press, type, enter, sees, sentAll, showDashboard } = await open(chatTicket);
+  const { press, searchFor, type, enter, sees, sentAll, showDashboard } = await open(chatTicket);
 
-  await type('SHOP-7');
+  await searchFor('SHOP-7');
   await sees('Tickets');
   await enter();
   expect(await sentAll('links', 1)).toEqual([{ linkedTickets: [{ key: 'SHOP-7' }] }]);
@@ -86,7 +86,7 @@ test('takes a link off, but not one a finished part opened', async () => {
 });
 
 test('links a todo and an event, which keep the link themselves', async () => {
-  const { type, press, enter, sees, posted } = await open(chatTicket, {
+  const { searchFor, press, enter, sees, posted } = await open(chatTicket, {
     ...EVENTS,
     [`/api/todos/${todo.id}/edit`]: { ...todo, conversationKeys: [chatTicket.key] },
   });
@@ -98,7 +98,7 @@ test('links a todo and an event, which keep the link themselves', async () => {
     conversationKeys: [chatTicket.key],
   });
 
-  await type('cake');
+  await searchFor('cake');
   await sees('2026-01-02');
   await press('ARROW_DOWN');
   await enter();
@@ -145,12 +145,12 @@ test('keeps the tickets of the last search until the next answer, and links none
     priority: 'High',
   };
 
-  const { type, click, sees, gone, enter, sentAll, wasSent } = await open(chatTicket, {
+  const { searchFor, type, click, sees, gone, enter, sentAll, wasSent } = await open(chatTicket, {
     '/api/jira/issues/search': () => promise,
     '/api/jira/issues/search?q=login': [issue],
   });
 
-  await type('login');
+  await searchFor('login');
   await sees('SHOP-8');
   await type(' zebra');
   await sees('login zebra');

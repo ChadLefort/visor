@@ -57,15 +57,20 @@
   extension BenchScript {
     var pointer: BenchPointer { BenchPointer(window: window) }
 
-    func drag(along points: [CGPoint], for seconds: Double, settle: Double = 0.6) async -> BenchSample {
+    func drag(
+      along route: @escaping @autoclosure () -> [CGPoint], for seconds: Double, settle: Double = 0.6
+    ) async -> BenchSample {
+      let points = route()
       var held = true
 
-      pointer.post(.leftMouseDown, at: points[0])
+      let press = { [pointer] in pointer.post(.leftMouseDown, at: points[0]) }
 
-      return await frames.sample { [pointer] elapsed in
+      return await frames.sample(act: press) { [pointer] elapsed in
         let part = min(elapsed / seconds, 1)
 
         if held {
+          let points = route()
+
           pointer.post(.leftMouseDragged, at: Self.along(points, part))
           held = part < 1
 
@@ -88,9 +93,12 @@
     {
       let shown = list.convert(list.visibleRect, to: nil)
 
-      guard let hit = window.contentView?.superview?.hitTest(CGPoint(x: shown.midX, y: shown.midY)),
-        hit.isDescendant(of: list)
-      else { throw BenchFailure("Something covers \(BenchWindow.describe(list)).") }
+      let middle = CGPoint(x: shown.midX, y: shown.midY)
+      let over = window.contentView?.superview?.hitTest(middle)
+
+      guard over?.isDescendant(of: list) == true else {
+        throw BenchFailure("Something covers \(BenchWindow.describe(list)).")
+      }
 
       let clip = list.contentView
       var (before, owed) = (0.0, 0.0)
@@ -105,7 +113,7 @@
 
         owed -= whole
 
-        if whole != 0 { BenchPointer.turn(whole, over: hit) }
+        if whole != 0 { BenchPointer.turn(whole, over: list) }
 
         travelled += abs(clip.bounds.minY - last)
         last = clip.bounds.minY
@@ -113,7 +121,7 @@
         return elapsed < (back ? 2 * seconds : seconds)
       }
 
-      guard travelled >= abs(speed) * seconds / 2 else {
+      guard travelled >= abs(speed) * seconds * (back ? 2 : 1) * 0.8 else {
         throw BenchFailure("The wheel moved \(BenchWindow.describe(list)) only \(Int(travelled)) pt.")
       }
 

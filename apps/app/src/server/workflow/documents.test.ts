@@ -74,6 +74,22 @@ test('items planned from the fixed stages keep them as their outline, which show
   );
 });
 
+test('an item from a dev container moves to this computer with its worktree, and others stay put', () => {
+  const item = { kind: 'coding', stage: 'implement', workspace: '/dev/site.worktrees/one' };
+  const doc = { sourceRepo: '/dev/site', workspace: '/dev/site.worktrees/one', services: ['web'] };
+
+  const moved = (workspaceRuntime: string, container?: object) =>
+    ItemDoc.definition.migrate?.({ item: { ...item, workspaceRuntime, container } } as never, 3)
+      ?.item;
+
+  const placed = (mode: string) => WorkspaceDoc.definition.migrate?.({ ...doc, mode }, 2);
+
+  expect(moved('container', { project: 'site-one' })).toEqual(item as never);
+  expect(moved('vm')).toEqual({ ...item, workspaceRuntime: 'vm' } as never);
+  expect(placed('container')).toEqual(doc);
+  expect(placed('vm')).toEqual({ ...doc, mode: 'vm' });
+});
+
 test('older delegates keep their owner on upgrade', () => {
   expect(ParentDoc.definition.migrate?.({ owner: 3, readOnly: true }, 1)).toEqual({
     owner: 3 as ConversationId,

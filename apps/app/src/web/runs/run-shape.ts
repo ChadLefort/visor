@@ -27,6 +27,7 @@ const SectionSchema = z.object({ id: z.enum(DETAILS_SECTIONS), height: z.number(
 const RunShapeSchema = z.object({
   key: z.string(),
   chat: z.boolean(),
+  runsIn: z.optional(z.string()),
   links: z.optional(z.array(z.number())),
   stage: z.optional(z.number()),
   progress: z.optional(z.number()),
@@ -70,7 +71,9 @@ const detailsOf = (panel: Element) => {
 };
 
 const measure = (run: HTMLElement, key: string, chat: boolean): RunShape => {
-  const links = run.querySelector(':scope > [data-run-shape="header"] [data-run-shape="links"]');
+  const header = run.querySelector(':scope > [data-run-shape="header"]');
+  const runsIn = header?.querySelector('[data-run-shape="runs-in"]')?.textContent;
+  const links = header?.querySelector('[data-run-shape="links"]');
   const bottom = run.querySelector('[data-run-shape="bottom"]');
   const panel = run.querySelector('[data-run-shape="details"] [data-run-shape="evidence"]');
   const details = panel && height(panel) > 0 ? detailsOf(panel) : undefined;
@@ -78,6 +81,7 @@ const measure = (run: HTMLElement, key: string, chat: boolean): RunShape => {
   return {
     key,
     chat,
+    ...(runsIn && { runsIn }),
     ...(links && {
       links: [...links.children].map((link) => sizeOf(link, 'width')),
     }),

@@ -37,7 +37,7 @@ const upToRepo = async (cwd: string) => {
 };
 
 const skillsIn = async (directories: string[]): Promise<Named[]> =>
-  (await Promise.all(directories.map(readSkills))).flat();
+  (await Promise.all(directories.map((directory) => readSkills(directory, [])))).flat();
 
 const described = async (file: string) => {
   const [{ parseFrontmatter }, text] = await Promise.all([

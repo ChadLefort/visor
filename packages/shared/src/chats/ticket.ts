@@ -3,6 +3,7 @@ import * as z from 'zod/mini';
 import { BrowserPartitionSchema } from '../browser/browser-partition';
 import { ServiceIdSchema } from '../cli/managed-services';
 import { isInVm } from '../vms/in-vm';
+import { VmStateSchema } from '../vms/vm-protocol';
 import { isDateString, WebUrlSchema } from '../wire';
 import { fallbackStageName, StageIdSchema } from '../workflow/workflow-config';
 import { WorkflowModeSchema } from '../workflow/workflow-policy';
@@ -113,13 +114,12 @@ const BrowserTabSchema = z.object({
   favicon: z.optional(z.string()),
 });
 
-export const WorkspaceRuntimeSchema = z.enum(['host', 'container', 'vm']);
+export const WorkspaceRuntimeSchema = z.enum(['host', 'vm']);
 
 export type WorkspaceRuntime = z.infer<typeof WorkspaceRuntimeSchema>;
 
 export const RUNTIME_LABELS: Record<WorkspaceRuntime, string> = {
   host: 'This computer',
-  container: 'Dev container',
   vm: 'VM',
 };
 
@@ -250,10 +250,11 @@ export const TicketSchema = z.object({
   workspace: z.optional(z.string()),
   workspaceRuntime: z.optional(WorkspaceRuntimeSchema),
   vm: z.optional(z.string()),
+  vmState: z.optional(VmStateSchema),
+  starting: z.optional(z.object({ message: z.string(), error: z.optional(z.string()) })),
   branch: z.optional(z.string()),
   services: z.optional(z.array(TicketServiceSchema)),
   phone: z.optional(z.array(TicketPhoneSchema)),
-  container: z.optional(z.object({ project: z.string() })),
   links: z.optional(z.array(ItemLinkSchema).check(z.maxLength(12))),
   /** The pull request the work is on now: the one Publish pushes to and the next stacked part builds on. */
   pullRequest: z.optional(PullRequestSchema),

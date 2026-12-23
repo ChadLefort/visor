@@ -4,7 +4,7 @@ import { dirname } from 'node:path';
 import { getLogger } from '@logtape/logtape';
 import { writeFileAtomic } from '@visor/shared/files/write-atomic.node';
 import { isMissing } from '@visor/shared/fs-errors';
-import type * as z from 'zod/mini';
+import * as z from 'zod/mini';
 
 const logger = getLogger(['visor', 'vm-visors']);
 
@@ -34,4 +34,26 @@ export const readSaved = async <T>(path: string, schema: z.ZodMiniType<T>) => {
 export const writeSaved = async (path: string, saved: unknown) => {
   await mkdir(dirname(path), { recursive: true, mode: 0o700 });
   await writeFileAtomic(path, JSON.stringify(saved));
+};
+
+export const createSavedMap = <T>(path: string, schema: z.ZodMiniType<T>) => {
+  const entries = new Map<string, T>();
+
+  const loaded = readSaved(path, schema).then((saved) => {
+    for (const [key, entry] of saved) entries.set(key, entry);
+  });
+
+  let saving = Promise.resolve();
+
+  const save = () =>
+    (saving = saving
+      .catch(() => undefined)
+      .then(() =>
+        writeSaved(
+          path,
+          Object.fromEntries([...entries].map(([key, entry]) => [key, z.encode(schema, entry)])),
+        ),
+      ));
+
+  return { entries, loaded, save };
 };

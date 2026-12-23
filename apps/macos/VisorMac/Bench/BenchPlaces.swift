@@ -3,16 +3,6 @@
   import VisorKit
 
   extension BenchScript {
-    /// From Home to `place` as its rail button goes there.
-    func rail(to place: Place) async throws -> BenchSample {
-      try await show([])
-      try await rest(0.6)
-
-      return try await frames.timed(
-        "Visor didn't show \(place.title).", settle: 0.6, until: { [app] in app.shownTab == place },
-        act: { app.show(place.path) })
-    }
-
     private func paletteField() async throws -> NSTextView {
       app.paletteOpen = true
       try await frames.until("The palette didn't take the keys.") { [window] in window.firstResponder is NSTextView }
@@ -35,7 +25,7 @@
       let sample = try await frames.timed(
         "The palette didn't take the keys.",
         until: { [app, window] in app.paletteOpen && window.firstResponder is NSTextView },
-        act: { app.paletteOpen = true })
+        act: { self.app.paletteOpen = true })
 
       try await closePalette()
 
@@ -121,7 +111,7 @@
         keyboard.toggleSidebar()
         Task { @MainActor in
           try? await Task.sleep(for: .milliseconds(50))
-          app.show(Place.chats.path)
+          self.app.show(Place.chats.path)
         }
       }
 

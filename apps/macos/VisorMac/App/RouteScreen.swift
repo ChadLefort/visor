@@ -5,7 +5,13 @@ struct RouteScreen: View {
   let route: Route
 
   var body: some View {
-    screen.id(route)
+    screen.id(identity)
+  }
+
+  // oxlint-disable-next-line visor/comments -- SwiftUI takes down and builds every toolbar item of a view whose identity changes
+  /// Chats share one page, which itself builds anew what belongs to a chat.
+  private var identity: Route? {
+    if case .conversation = route { nil } else { route }
   }
 
   @ViewBuilder private var screen: some View {

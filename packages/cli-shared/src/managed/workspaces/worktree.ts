@@ -22,7 +22,7 @@ const refExists = (cwd: string, ref: string) =>
     (result) => result.exitCode === 0,
   );
 
-const defaultBranch = async (sourceRepo: string) => {
+export const defaultBranch = async (sourceRepo: string) => {
   for (const branch of ['main', 'master']) {
     if (await refExists(sourceRepo, `refs/heads/${branch}`)) return branch;
   }
@@ -106,8 +106,9 @@ const ensureWorktree = async (workspace: string, input: ManagedRequest<'prepare'
       ? [workspace, input.branch]
       : ['-b', input.branch, workspace, await defaultBranch(input.sourceRepo)];
 
+    // oxlint-disable-next-line visor/comments -- pnpm 11 installs packages before it runs a script
     // A repo's checkout hooks run on the host, where one like `pnpm run clean` becomes a full host
-    // install under pnpm 11. A container worktree sets itself up inside the container instead.
+    // install under pnpm 11. A VM worktree sets itself up inside the VM instead.
     const hooks = runsOffHost(input.mode) ? ['-c', 'core.hooksPath=/dev/null'] : [];
 
     await git(input.sourceRepo, [...hooks, 'worktree', 'add', ...args]);
@@ -125,7 +126,7 @@ export const prepare = async (provider: ManagedProvider, input: ManagedRequest<'
     ...new Set(
       [
         ...input.setupFiles,
-        ...(input.mode === 'container' || (input.mode === 'vm' && provider.vm)
+        ...(input.mode === 'vm' && provider.vm
           ? []
           : provider.services.flatMap((service) => service.setupFiles)),
       ].map(relative),

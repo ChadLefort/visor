@@ -1,7 +1,6 @@
 import CoreFoundation
 import Foundation
 import SwiftUI
-import Synchronization
 import VisorKit
 
 extension View {
@@ -25,32 +24,32 @@ private struct CodePrewarm: ViewModifier {
   }
 }
 
-// oxlint-disable-next-line visor/comments -- the main run loop's afterWaiting activity marks each time it wakes for work
-/// Waits until the main run loop has slept through a whole quiet stretch, watched from another thread so the watching
-/// never wakes it, or until the limit passes.
+// oxlint-disable-next-line visor/comments -- the main run loop sleeps between beforeWaiting and afterWaiting
+/// Waits until the main run loop has slept through a whole quiet stretch: nothing left to draw and nobody typing,
+/// scrolling or moving the pointer over the window. A busy main thread never sleeps, so it's never quiet.
 nonisolated private enum MainThreadQuiet {
-  private static let quiet: Duration = .milliseconds(400)
-  private static let poll: Duration = .milliseconds(100)
-  private static let limit: Duration = .seconds(15)
+  private static let quiet: DispatchTimeInterval = .milliseconds(400)
 
   static func wait() async {
-    let woke = Mutex(ContinuousClock.now)
-    let observer = CFRunLoopObserverCreateWithHandler(nil, CFRunLoopActivity.afterWaiting.rawValue, true, 0) { _, _ in
-      woke.withLock { $0 = .now }
+    let (busy, ending) = AsyncStream.makeStream(of: Never.self)
+    let rest = DispatchSource.makeTimerSource(queue: .global(qos: .utility))
+
+    rest.setEventHandler { ending.finish() }
+    rest.schedule(deadline: .distantFuture)
+    rest.activate()
+
+    let turns = CFRunLoopActivity.beforeWaiting.rawValue | CFRunLoopActivity.afterWaiting.rawValue
+    let observer = CFRunLoopObserverCreateWithHandler(nil, turns, true, Int.max) { _, turn in
+      rest.schedule(deadline: turn == .beforeWaiting ? .now() + quiet : .distantFuture)
     }
 
     CFRunLoopAddObserver(CFRunLoopGetMain(), observer, .commonModes)
 
-    defer { CFRunLoopObserverInvalidate(observer) }
+    defer {
+      CFRunLoopObserverInvalidate(observer)
+      rest.cancel()
+    }
 
-    await Task.detached(priority: .utility) {
-      let start = ContinuousClock.now
-
-      while start.duration(to: .now) < limit, !Task.isCancelled {
-        if woke.withLock({ $0.duration(to: .now) }) >= quiet { return }
-
-        try? await Task.sleep(for: poll)
-      }
-    }.value
+    for await _ in busy {}
   }
 }

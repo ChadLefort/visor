@@ -1,6 +1,6 @@
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 
-import { isCompiled } from '@visor/shared/build/bun-executable.node';
+import { compiledBackend, isCompiled } from '@visor/shared/build/bun-executable.node';
 import { DESKTOP_RUNTIME } from '@visor/shared/build/desktop-runtime';
 import { PortSchema } from '@visor/shared/network';
 import {
@@ -224,11 +224,11 @@ const installed =
   [DESKTOP_RUNTIME.daemon, DESKTOP_RUNTIME.cli].some((entry) => Bun.main.endsWith(`/${entry}`));
 
 export const backendDaemonPath = async (resourcesPath: string) => {
-  const binary = installed
-    ? join(dirname(process.execPath), DESKTOP_RUNTIME.helpers.backend)
+  const compiledDaemon = installed
+    ? compiledBackend()
     : join(resourcesPath, DESKTOP_RUNTIME.daemonBinary);
 
-  if (await Bun.file(binary).exists()) return binary;
+  if (await Bun.file(compiledDaemon).exists()) return compiledDaemon;
 
   return installed
     ? join(resourcesPath, DESKTOP_RUNTIME.daemon)

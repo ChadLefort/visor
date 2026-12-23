@@ -31,15 +31,18 @@ export const snapshotOptions = (key: string) =>
 export const useSnapshot = (key: string) => useQuery(snapshotOptions(key));
 
 export const useLiveSnapshot = (key: string, paused = false) => {
-  const snapshot = useSnapshot(key);
-
-  const mayBeInVm = useDashboardPart((dashboard) => {
+  const listed = useDashboardPart((dashboard) => {
     const ticket = conversationsOf(dashboard).find((item) => item.key === key);
 
-    return !ticket || worksInVm(ticket);
+    return { inVm: !ticket || worksInVm(ticket), starting: Boolean(ticket?.starting) };
   }).data;
 
-  const inVm = snapshot.data ? worksInVm(snapshot.data.ticket) : mayBeInVm === true;
+  const snapshot = useQuery({
+    ...snapshotOptions(key),
+    enabled: Boolean(key) && !listed?.starting,
+  });
+
+  const inVm = snapshot.data ? worksInVm(snapshot.data.ticket) : listed?.inVm === true;
 
   // oxlint-disable-next-line visor/comments -- A VM can be stopped or deleted while Visor itself runs
   // So its chat is streamed only once it can be read, and never counts as Visor's connection.

@@ -42,7 +42,6 @@ struct TicketDetailsView: View {
   @State private var external: TicketLinks?
   @State private var linking = false
   @State private var artifact: ArtifactSummary?
-  @State private var pickingVm = false
   @State private var inspectingVm = false
 
   var body: some View {
@@ -145,11 +144,6 @@ struct TicketDetailsView: View {
     }
     .sheet(isPresented: $linking) { ChatLinkPicker().environment(model) }
     .sheet(item: $artifact) { ArtifactViewer(id: $0.id).environment(model) }
-    .sheet(isPresented: $pickingVm) {
-      PhoneVmPickerSheet(selected: ticket.vm) { folder in
-        model.setRuntime(.vm, vm: folder)
-      }
-    }
     .sheet(isPresented: $inspectingVm) {
       if let vmFolder = ticket.vmFolder {
         PhoneVmSheet(folder: vmFolder)
@@ -190,31 +184,15 @@ struct TicketDetailsView: View {
         )
       ) {
         ForEach(WorkspaceRuntime.allCases, id: \.self) { choice in
-          Text(WorkspaceRuntime.label(choice.rawValue)).tag(choice)
+          Text(StartRuntime.on(choice).title).tag(choice)
         }
       }
       .listRowBackground(Palette.panel)
     } else {
-      detail("Runtime", ticket.workspaceRuntime.map(WorkspaceRuntime.label))
+      detail("Runtime", StartRuntime.on(ticket.runsInVm ? .vm : .host).title)
     }
 
     if ticket.runsInVm {
-      if editable {
-        Button {
-          pickingVm = true
-        } label: {
-          LabeledContent {
-            HStack(spacing: 6) {
-              Text(vmLabel).font(ticket.vm == nil ? .body : .mono(14)).foregroundStyle(Palette.muted)
-              Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Palette.dim)
-            }
-          } label: {
-            Text("VM").foregroundStyle(Palette.text)
-          }
-        }
-        .listRowBackground(Palette.panel)
-      }
-
       if let folder = ticket.vmFolder, !editable || ticket.vm != nil {
         Button {
           inspectingVm = true
@@ -233,14 +211,6 @@ struct TicketDetailsView: View {
         .listRowBackground(Palette.panel)
       }
     }
-  }
-
-  private var vmLabel: String {
-    guard let selected = ticket.vm else { return "Its own VM" }
-
-    return app.queries[VmsService.list].value?.first { $0.folder == selected }?.folderName
-      ?? selected.split(separator: "/").last.map(String.init)
-      ?? selected
   }
 
   @ViewBuilder

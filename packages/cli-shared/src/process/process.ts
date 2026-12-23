@@ -56,8 +56,9 @@ const EXCLUDED_PROCESSES = [
   // Visor's own app and backend, which a dev-server sweep must never take down: anything inside the
   // Mac app, and the backend's entry wherever the app is installed.
   /Visor[^/]*\.app\//,
-  new RegExp(`/${DESKTOP_RUNTIME.daemon.replaceAll('.', String.raw`\.`)}(?:\\s|$)`),
-  new RegExp(`/${DESKTOP_RUNTIME.helpers.backend}(?:\\s|$)`),
+  ...[DESKTOP_RUNTIME.daemon, DESKTOP_RUNTIME.daemonBinary, DESKTOP_RUNTIME.daemonProgram].map(
+    (entry) => new RegExp(`/${entry.replaceAll('.', String.raw`\.`)}(?:\\s|$)`),
+  ),
 ];
 
 const parseLsofOutput = (output: string, matchers: string[]): RunningProcess[] => {

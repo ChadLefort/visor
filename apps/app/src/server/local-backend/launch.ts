@@ -7,8 +7,8 @@ import { dirname, isAbsolute, join } from 'node:path';
 import { getLogger } from '@logtape/logtape';
 import { bunExecutable } from '@visor/shared/build/bun-executable.node';
 import {
+  daemonArguments,
   DESKTOP_RUNTIME,
-  isDaemonScript,
   PROFILE_DATABASE,
 } from '@visor/shared/build/desktop-runtime';
 import { errorCode } from '@visor/shared/fs-errors';
@@ -226,7 +226,7 @@ export const spawnDaemon =
           appBundle(options.resourcesPath),
         );
 
-      const script = isDaemonScript(options.daemonPath);
+      const bunArgs = daemonArguments(options.daemonPath);
 
       const daemonArgs = [
         ...(owner ? [readyFlagSpawnedAt(DESKTOP_RUNTIME.ownerEnvironmentReady)] : []),
@@ -237,9 +237,9 @@ export const spawnDaemon =
       ];
 
       const [program, ...prefix] = keeper
-        ? [keeper, '--backend', ...(script ? ['--no-env-file', options.daemonPath] : [])]
-        : script
-          ? [process.execPath, '--no-env-file', options.daemonPath]
+        ? [keeper, '--backend', ...(bunArgs ?? [])]
+        : bunArgs
+          ? [process.execPath, ...bunArgs]
           : [options.daemonPath];
 
       await new Promise<void>((resolve, reject) => {

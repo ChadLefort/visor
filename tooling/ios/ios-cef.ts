@@ -177,6 +177,12 @@ export const installCefIntoApp = async (
   await run(['cp', '-cR', frameworkSrc, destFramework]);
   await keepEnglishLocales(destFramework);
 
+  // oxlint-disable-next-line visor/comments -- CEF's README lists these two as optional, for software rendering only
+  // Chromium's software renderer, for a machine without a working GPU. Every Mac the app runs on has one.
+  for (const file of ['libvk_swiftshader.dylib', 'vk_swiftshader_icd.json']) {
+    await rm(join(destFramework, 'Libraries', file), { force: true });
+  }
+
   const destDylib = join(frameworks, 'libVisorCEF.dylib');
 
   await copyFile(dylib, destDylib);

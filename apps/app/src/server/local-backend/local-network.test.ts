@@ -49,7 +49,7 @@ const startedAtLogin = (root: string, answer: () => Promise<Response>) => {
   Object.defineProperty(process, 'platform', { ...platform, value: 'darwin' });
   spyOn(loginAgent, 'daemonLaunch').mockReturnValue({
     executable: process.execPath,
-    script: join(root, 'daemon.js'),
+    daemon: join(root, 'daemon.js'),
     root,
     resources: root,
   });

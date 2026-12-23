@@ -51,10 +51,6 @@ type ResourcePackage = (typeof RESOURCE_PACKAGES)[number];
 const isResourcePackage = (name: string): name is ResourcePackage =>
   RESOURCE_PACKAGES.some((resource) => resource === name);
 
-// The visor CLI starts it by path, and it's one prebuilt file that finds its scripts by computed
-// paths, so it ships as it is.
-const WHOLE = new Set<string>(['@devcontainers/cli']);
-
 // Pi's extension loader hands these to the owner's Pi packages by path, so the bundles and the
 // extensions share one copy of each, shipped whole.
 const SHARED_PACKAGES = [
@@ -242,6 +238,7 @@ type BundleContext = {
   shared: Set<string>;
   folded: Map<string, Set<string>>;
   loaded: Set<string>;
+  unopened: Bun.Glob[];
 };
 
 const externalsOf = ({ name, shared }: BundleContext) =>
@@ -441,7 +438,7 @@ const closureOf = async (
 };
 
 const trace = async (context: BundleContext, entries: string[]) => {
-  const { modules, name } = context;
+  const { modules, name, unopened } = context;
   const directories = [...(await closureOf(context, join(modules, name)))];
 
   const inside = (path: string) =>
@@ -453,7 +450,8 @@ const trace = async (context: BundleContext, entries: string[]) => {
     readFile: readSource,
     // Past the package and its dependencies, the tracer follows any path a module builds, as far
     // as the whole disk.
-    ignore: (path) => !inside(join(modules, path)),
+    ignore: (path) =>
+      !inside(join(modules, path)) || unopened.some((pattern) => pattern.match(path)),
   });
 
   return [...fileList].map((path) => ({ path, parents: [...(reasons.get(path)?.parents ?? [])] }));
@@ -555,11 +553,6 @@ const bundlePass = async ({ modules, imports, destination, shared }: Pass) => {
   for (const name of await consumersFirst(modules)) {
     done.add(name);
 
-    if (WHOLE.has(name)) {
-      runtime.add(name);
-      continue;
-    }
-
     const extra = UNTRACEABLE[name] ?? {};
 
     const entries = new Map(
@@ -580,7 +573,15 @@ const bundlePass = async ({ modules, imports, destination, shared }: Pass) => {
 
     if (!imported.length && !extra.scripts?.length) continue;
 
-    const context = { modules, destination, name, shared, folded, loaded: new Set<string>() };
+    const context = {
+      modules,
+      destination,
+      name,
+      shared,
+      folded,
+      loaded: new Set<string>(),
+      unopened: (extra.unopened ?? []).map((pattern) => new Bun.Glob(pattern)),
+    };
 
     (await bundlePackage(context, imported, extra.scripts ?? [])).forEach(note);
     await copyFiles(modules, destination, extra.files ?? []);

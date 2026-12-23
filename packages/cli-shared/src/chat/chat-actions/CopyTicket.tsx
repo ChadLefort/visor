@@ -1,9 +1,9 @@
 import { useCopy } from '@visor/cli-shared/hooks/useCopy';
+import { Picker } from '@visor/cli-shared/popup/Picker';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { ticketCopies } from '@visor/shared/chats/ticket-copies';
 
 import { useExternalLinks } from '../links/useWorkState';
-import { Picker } from '../pickers/Picker';
 
 type CopyTicketProps = { ticket: Ticket; onLeave: () => void };
 

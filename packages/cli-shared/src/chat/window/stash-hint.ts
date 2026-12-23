@@ -1,4 +1,5 @@
-import type { Hint } from '../keys/Hints';
+import type { Hint } from '@visor/cli-shared/components/Hints';
+
 import { draftKeyOf } from '../screen/store';
 import type { ChatState } from '../screen/store';
 

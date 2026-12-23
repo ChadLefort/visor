@@ -16,17 +16,21 @@
   }
 
   extension BenchScript {
+    private static let belowOlder: CGFloat = 5000
+
     func scrollIntoOlder() async throws -> BenchSample {
-      guard let list = BenchWindow.transcript(in: window), let document = list.documentView else {
+      guard let list = BenchWindow.transcript(in: window) else {
         throw BenchFailure("No transcript to scroll.")
       }
 
-      let before = document.frame.height
+      list.contentView.scroll(to: CGPoint(x: list.contentView.bounds.minX, y: Self.belowOlder))
+      list.reflectScrolledClipView(list.contentView)
+      try await rest(1)
+
+      let before = RequestTally.made
       let sample = try await wheel(list, for: 4, speed: -Self.fast, back: false)
 
-      guard document.frame.height > before + list.contentView.bounds.height else {
-        throw BenchFailure("No older messages loaded.")
-      }
+      guard RequestTally.made > before else { throw BenchFailure("The chat asked for no older messages.") }
 
       return sample
     }

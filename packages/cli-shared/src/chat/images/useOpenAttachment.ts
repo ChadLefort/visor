@@ -3,14 +3,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { useApp } from '@visor/cli-shared/app/context';
+import { useRun } from '@visor/cli-shared/hooks/useRun';
+import { useBrowse } from '@visor/cli-shared/navigation/useBrowse';
 import { openInBrowser } from '@visor/cli-shared/process/shell';
 import { isImageReference } from '@visor/shared/images/attachments';
 import type { MessageImage } from '@visor/shared/images/attachments';
 
 import { uploadPath } from '../backend/actions';
 import type { ChatBackend } from '../backend/client';
-import { useBrowse } from '../backend/useBrowse';
-import { useRun } from '../backend/useRun';
 import type { ShownAttachment } from '../drafts/attachments';
 
 const openImage = async (chats: ChatBackend, image: MessageImage, index: number) => {

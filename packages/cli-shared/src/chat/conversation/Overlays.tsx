@@ -1,8 +1,8 @@
+import { useRun } from '@visor/cli-shared/hooks/useRun';
 import { apiPath } from '@visor/shared/api/api-paths';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 
 import type { ConversationActions } from '../backend/actions';
-import { useRun } from '../backend/useRun';
 import { SeatEditor } from '../council/SeatEditor';
 import type { CouncilDraft } from '../council/useCouncil';
 import { GitPickers } from '../details/GitPickers';

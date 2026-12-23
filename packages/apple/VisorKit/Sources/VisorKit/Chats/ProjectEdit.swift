@@ -53,7 +53,8 @@ public struct ProjectEdit: Encodable, Sendable, Equatable {
   public var preview: Project {
     Project(
       path: project.path, name: name, color: color, icon: icon, iconVersion: project.iconVersion,
-      workflow: project.workflow, worktreeFolder: project.worktreeFolder, memoryBudget: memoryBudget)
+      workflow: project.workflow, worktreeFolder: project.worktreeFolder, memoryBudget: memoryBudget,
+      vm: project.vm)
   }
 
   private var trimmedFolder: String? {

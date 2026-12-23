@@ -337,6 +337,7 @@ struct DrawerHandle: View {
   var body: some View {
     DrawerHandleHost(
       edge: edge,
+      dragging: drawer.isDragging,
       onDrag: { drawer.drag(from: shown, by: $0) },
       onEnd: { drawer.endDrag() },
       onReset: { drawer.set(drawer.limits.default) }
@@ -356,6 +357,7 @@ struct DrawerHandle: View {
 /// AppKit-backed resize handle so dragging and column-resize cursors work reliably over hosted AppKit views.
 private struct DrawerHandleHost: NSViewRepresentable {
   let edge: HorizontalEdge
+  let dragging: Bool
   let onDrag: (Double) -> Void
   let onEnd: () -> Void
   let onReset: () -> Void
@@ -366,6 +368,7 @@ private struct DrawerHandleHost: NSViewRepresentable {
 
   func updateNSView(_ view: DrawerHandleNSView, context: Context) {
     view.edge = edge
+    view.dragging = dragging
     view.onDrag = onDrag
     view.onEnd = onEnd
     view.onReset = onReset
@@ -374,6 +377,11 @@ private struct DrawerHandleHost: NSViewRepresentable {
 
 private final class DrawerHandleNSView: NSView {
   var edge: HorizontalEdge
+  // oxlint-disable-next-line visor/comments -- AppKit works out where a movable window can be dragged after every layout
+  /// AppKit works out again where a window can be dragged from after every layout, unless it can't be dragged.
+  var dragging = false {
+    didSet { if oldValue != dragging { window?.isMovable = !dragging } }
+  }
   var onDrag: (Double) -> Void
   var onEnd: () -> Void
   var onReset: () -> Void
@@ -392,6 +400,11 @@ private final class DrawerHandleNSView: NSView {
 
   @available(*, unavailable)
   required init?(coder: NSCoder) { fatalError() }
+
+  override func viewWillMove(toWindow next: NSWindow?) {
+    super.viewWillMove(toWindow: next)
+    dragging = false
+  }
 
   override func resetCursorRects() {
     addCursorRect(bounds, cursor: .resizeLeftRight)

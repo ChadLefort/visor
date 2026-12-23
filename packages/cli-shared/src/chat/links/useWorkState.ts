@@ -1,12 +1,9 @@
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
-import { currentTheme, useThemeStore } from '@visor/cli-shared/theme/appearance';
 import { apiPath } from '@visor/shared/api/api-paths';
-import { STAGE_COLORS } from '@visor/shared/appearance/stage-colors';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { ticketExternalLinksSchema } from '@visor/shared/ci/view';
 import { GithubPullDetailSchema, parsePullPrefix } from '@visor/shared/github/github';
-import type { WorkStage } from '@visor/shared/github/work-stage';
 import { JiraIssueDetailSchema } from '@visor/shared/jira/jira-panel';
 
 import type { ChatBackend } from '../backend/client';
@@ -14,12 +11,6 @@ import { answerKey } from '../backend/query-keys';
 import { answerQuery } from '../backend/useRead';
 
 const STALE = 60_000;
-
-export const useStageColor = () => {
-  const { palette } = currentTheme(useThemeStore((state) => state.appearance));
-
-  return (stage: WorkStage) => palette[STAGE_COLORS[stage]];
-};
 
 export const useExternalLinks = (ticket: Ticket, wanted: boolean) => {
   const path = apiPath('chatLinks', { key: ticket.key });

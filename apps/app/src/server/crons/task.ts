@@ -100,6 +100,7 @@ const finishRun = (
 
 export type CronTaskDependencies = {
   startChat: StartCronChat;
+  dropChat: (chat: string) => Promise<void>;
   gate: AutomaticRunGate;
   chatState: ChatState;
 };
@@ -110,13 +111,16 @@ type DueRun = CronTaskDependencies & {
 };
 
 const dueRun = async (
-  { startChat, gate, chatState, runtime, context }: DueRun,
+  { startChat, dropChat, gate, chatState, runtime, context }: DueRun,
   cron: StoredCron,
   at: number,
 ) => {
   const due = new Date(at).toISOString();
+  const fresh = await runtime.memo(`chat:${at}`, newChatKey(), context);
 
   if (runtime.now() - at > lateRunGrace(cron.schedule)) {
+    await dropChat(fresh);
+
     return { run: { at: due, status: 'missed' as const } };
   }
 
@@ -124,7 +128,6 @@ const dueRun = async (
 
   if (skip) return { run: { at: due, status: 'skipped' as const, error: skip } };
 
-  const fresh = await runtime.memo(`chat:${at}`, newChatKey(), context);
   const { chat, day, follow } = await runChat(cron, due, fresh, chatState);
   const run = await startRun(startChat, cron, chat, { at: due, signal: runtime.signal, follow });
 

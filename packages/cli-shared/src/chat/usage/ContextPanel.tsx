@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
+import { Popup } from '@visor/cli-shared/popup/Popup';
 import { currentTheme, useThemeStore } from '@visor/cli-shared/theme/appearance';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
@@ -11,7 +12,6 @@ import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { formatTokens } from '@visor/shared/models/usage-labels';
 
 import { answerQuery } from '../backend/useRead';
-import { Popup } from '../pickers/Popup';
 import { contextColor } from '../status-line/conversation-parts';
 import { BAR_AT, USAGE_WIDTH, UsageMeter } from './UsageMeter';
 import { useClosingKeys } from './useClosingKeys';
@@ -55,7 +55,7 @@ export const ContextPanel = ({ snapshot }: { snapshot: ConversationSnapshot }) =
 
   return (
     <Popup title="Context" about={agent.model.name} width={USAGE_WIDTH}>
-      <box flexDirection="column" gap={1} paddingTop={1} flexShrink={0}>
+      <box flexDirection="column" gap={1} flexShrink={0}>
         {percent === null || context.tokens === null ? (
           <text fg={hex.muted}>{context.reason ?? 'Not known yet.'}</text>
         ) : (

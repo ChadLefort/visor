@@ -48,7 +48,7 @@ const setWorkspaceRuntime = async (
     if (item.sandboxed) {
       throw new RequestError(
         'invalid-request',
-        "A sandboxed chat runs in its cron's VM, so it has no workspace runtime to change.",
+        'A sandboxed chat runs no commands, so it has no workspace runtime to change.',
       );
     }
 

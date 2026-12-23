@@ -1,0 +1,41 @@
+import type { Project } from '@visor/shared/projects/projects';
+import type { FC } from 'react';
+
+import { BringBack } from './BringBack';
+import { DeleteVm } from './DeleteVm';
+import { useKnownVms } from './hooks';
+import { ProjectVmField } from './ProjectVmField';
+
+type ProjectVmProps = {
+  project: Project;
+  value: string | null;
+  onChange: (vm: string | null) => void;
+  disabled: boolean;
+};
+
+export const ProjectVm: FC<ProjectVmProps> = ({ project, value, onChange, disabled }) => {
+  const vms = useKnownVms() ?? [];
+
+  const vm =
+    vms.find(({ folder }) => folder === project.vm) ??
+    vms.find(({ folder }) => folder === project.path);
+
+  return (
+    <div className="project-vm">
+      <ProjectVmField path={project.path} value={value} onChange={onChange} disabled={disabled} />
+      {vm && (
+        <div className="project-vm-actions">
+          {vm.clone && <BringBack folder={vm.folder} />}
+          <DeleteVm
+            vm={vm}
+            project={project}
+            disabled={disabled}
+            onDeleted={() => {
+              if (value === vm.folder) onChange(null);
+            }}
+          />
+        </div>
+      )}
+    </div>
+  );
+};

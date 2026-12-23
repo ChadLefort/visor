@@ -1,6 +1,6 @@
+import { keyName } from '@visor/cli-shared/navigation/key-name';
 import { useHex } from '@visor/cli-shared/theme/colors';
 
-import { keyName } from '../keys/key-name';
 import { usePaneKeys } from '../keys/keys';
 
 type LockedEditorProps = { text: string; onLeave: () => void };

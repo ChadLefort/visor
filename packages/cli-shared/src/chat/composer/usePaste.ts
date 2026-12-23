@@ -1,11 +1,11 @@
 import { decodePasteBytes } from '@opentui/core';
 import type { PasteEvent, TextareaRenderable } from '@opentui/core';
 import { useToast } from '@visor/cli-shared/components/Toast';
+import { useRun } from '@visor/cli-shared/hooks/useRun';
 import { MAX_MESSAGE_LENGTH } from '@visor/shared/chats/messages';
 import { imageType } from '@visor/shared/images/local-images';
 import type { RefObject } from 'react';
 
-import { useRun } from '../backend/useRun';
 import { isShell } from '../drafts/shell-mode';
 import { pastedPaths } from '../images/pasted-paths';
 import { hasClipboardImage } from '../images/read-image';

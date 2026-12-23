@@ -1,9 +1,9 @@
+import { Picker } from '@visor/cli-shared/popup/Picker';
 import type { SplitLine } from '@visor/shared/workflow/orchestration';
 import { canRemoveLine, changeLine, removeLine } from '@visor/shared/workflow/split-lines';
 import { useState } from 'react';
 
 import { ModelChoicePicker } from '../pickers/ModelChoicePicker';
-import { Picker } from '../pickers/Picker';
 import { ProjectPicker } from '../pickers/ProjectPicker';
 import { WorkflowPicker } from '../pickers/WorkflowPicker';
 import { useChat } from '../screen/store';

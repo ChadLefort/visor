@@ -10,6 +10,7 @@ import type { SkillInfo } from '@visor/shared/tools/capabilities';
 import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
 
 import { tokensFor } from '~/server/models/tokens';
+import { givenSkillsRoots } from '~/server/runtime/vm-folder';
 
 import { createStampedScanCache } from './stamped-scan';
 
@@ -21,23 +22,34 @@ const scanSkills = async (root: string): Promise<Skill[]> => {
     if (!skills.has(skill.name)) skills.set(skill.name, skill);
   }
 
-  return [...skills.values()].sort((a, b) => a.name.localeCompare(b.name));
+  return [...skills.values()];
 };
 
 const scans = createStampedScanCache<Skill[]>();
 
-export const readStampedSkills = async (root: string) => {
-  const { stamp, value: skills } = await scans.read(root, root, async () => {
+const readRoot = (root: string) =>
+  scans.read(root, root, async () => {
     const found = await scanSkills(root);
 
     return { value: found, files: found.map(({ filePath }) => filePath) };
   });
 
-  return { stamp, skills };
+export const readStampedSkills = async (root: string, given = givenSkillsRoots()) => {
+  const read = await Promise.all([root, ...given].map(readRoot));
+  const skills = new Map<string, Skill>();
+
+  for (const skill of read.flatMap(({ value }) => value)) {
+    if (!skills.has(skill.name)) skills.set(skill.name, skill);
+  }
+
+  return {
+    stamp: read.map(({ stamp }) => stamp).join('|'),
+    skills: [...skills.values()].sort((a, b) => a.name.localeCompare(b.name)),
+  };
 };
 
-export const readSkills = async (root: string): Promise<Skill[]> =>
-  (await readStampedSkills(root)).skills;
+export const readSkills = async (root: string, given?: string[]): Promise<Skill[]> =>
+  (await readStampedSkills(root, given)).skills;
 
 export const expandSkillCommand = async (text: string, root: string) => {
   const command = parseSkillCommand(text);
