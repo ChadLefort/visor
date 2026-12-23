@@ -113,7 +113,7 @@ struct CommentComposer: View {
 
       DeskSection("Send to") { destination }
     } footer: {
-      Button("Send") {
+      SaveButton("Send") {
         Task {
           sending = true
 
@@ -122,7 +122,6 @@ struct CommentComposer: View {
           sending = false
         }
       }
-      .keyboardShortcut(.return, modifiers: .command)
       .disabled(sending || note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
     }
   }
@@ -238,7 +237,7 @@ struct CommentThreadView: View {
     HStack(alignment: .bottom, spacing: Space.sm) {
       NoteField(prompt: "Reply, in Markdown", text: $reply, lines: 1...8, identifier: "comment-reply")
 
-      Button("Send reply", systemImage: "arrow.up") {
+      SaveButton("Send reply", systemImage: "arrow.up") {
         Task {
           sending = true
 
@@ -248,7 +247,6 @@ struct CommentThreadView: View {
         }
       }
       .buttonStyle(ToolbarButtonStyle(prominent: true, iconOnly: true))
-      .keyboardShortcut(.return, modifiers: .command)
       .hint("Send reply")
       .disabled(sending || reply.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
     }

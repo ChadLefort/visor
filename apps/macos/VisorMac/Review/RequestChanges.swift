@@ -30,9 +30,8 @@ struct RequestChangesButton: View {
         Button("Cancel", role: .cancel) { asking = false }
           .buttonStyle(BoardButtonStyle())
           .keyboardShortcut(.cancelAction)
-        Button("Send") { send() }
+        SaveButton("Send") { send() }
           .buttonStyle(BoardButtonStyle(prominent: true))
-          .keyboardShortcut(.return, modifiers: .command)
           .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
       }
       .padding([.horizontal, .bottom], Space.xxs)

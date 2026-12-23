@@ -110,6 +110,8 @@ public struct KeyMap: Equatable, Sendable {
     saved[id] ?? Self.action(id)?.keys.compactMap(Self.sequence) ?? []
   }
 
+  public func saves(on chord: KeyChord) -> Bool { sequences("edit.save").contains([chord]) }
+
   public func labels(_ id: String) -> [String] {
     sequences(id).map { $0.map(\.macLabel).joined(separator: " ") }
   }

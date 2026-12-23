@@ -231,10 +231,9 @@ struct MacCronEditor: View {
           .lineLimit(1)
       }
 
-      Button(saving ? "Saving…" : saveLabel, action: save)
+      SaveButton(saving ? "Saving…" : saveLabel, action: save)
         .buttonStyle(BoardButtonStyle(prominent: true))
         .disabled(problem != nil || saving)
-        .keyboardShortcut(.return, modifiers: .command)
     }
     .padding(.horizontal, Space.xl)
     .padding(.vertical, Space.md)

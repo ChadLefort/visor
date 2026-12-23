@@ -23,3 +23,20 @@ import Testing
   #expect(keys.labels("app.palette") == ["⌘P"])
   #expect(keys.labels("app.sidebar") == ["⌘E"])
 }
+
+@Test func aHeldShiftMaximizesInsteadOfSending() {
+  let keys = KeyMap()
+  let shifted = KeyChord(mod: true, shift: true, key: "Enter")
+
+  #expect(keys.saves(on: KeyChord(mod: true, key: "Enter")))
+  #expect(!keys.saves(on: shifted))
+  #expect(!keys.sequences("edit.send").contains([shifted]))
+  #expect(keys.sequences("panes.maximize") == [[shifted]])
+}
+
+@Test func savesWithTheOwnersKey() {
+  let keys = KeyMap(saved: ["edit.save": ["Mod+s"]])
+
+  #expect(keys.saves(on: KeyChord(mod: true, key: "s")))
+  #expect(!keys.saves(on: KeyChord(mod: true, key: "Enter")))
+}
