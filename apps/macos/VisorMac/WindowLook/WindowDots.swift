@@ -1,16 +1,12 @@
 import SwiftUI
 
 struct WindowDots: View {
-  private static let width: CGFloat = 0.42
-  private static let height: CGFloat = 0.55
+  @Environment(DrawerWidths.self) private var drawers
+  @Environment(Keyboard.self) private var keyboard
 
   var body: some View {
-    GeometryReader { room in
-      DitherDots(
-        shape: .corner, size: CGSize(width: room.size.width * Self.width, height: room.size.height * Self.height)
-      )
-      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-    }
-    .ignoresSafeArea()
+    GeometryReader { room in DitherDots(shape: .loose, size: room.size) }
+      .mask { Rectangle().padding(.leading, keyboard.sidebarShown ? drawers.navigationShown : 0) }
+      .ignoresSafeArea()
   }
 }

@@ -41,6 +41,7 @@ struct HomeView: View {
             .padding(.top, HomeSizes.top)
             .padding(.bottom, HomeSizes.bottom)
             .frame(maxWidth: .infinity, minHeight: pane.size.height - composer - HomeSizes.foot)
+            .coordinateSpace(.named(HomeSizes.page))
         }
         .scrollBounceBehavior(.basedOnSize)
         .scrollEdgeFades()
@@ -79,7 +80,7 @@ struct HomeView: View {
       ) {
         HomeEye(
           eye: app.homeEye, perked: !app.live.needs.rows.isEmpty, covered: !app.path.isEmpty, size: sizes.eye,
-          lift: sizes.lift)
+          lift: sizes.lift, words: sizes.words)
       } summary: {
         summary
       }

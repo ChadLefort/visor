@@ -8,11 +8,12 @@ struct HomeEye: View {
   var covered = false
   let size: CGFloat
   let lift: CGFloat
+  let words: ClosedRange<CGFloat>
   @Environment(\.accessibilityReduceMotion) private var still
   @Environment(\.appearsActive) private var active
   @Environment(\.windowVisibility) private var window
   @State private var hopped = false
-  private static let halo: CGFloat = 1.3
+  @State private var top: CGFloat?
 
   var body: some View {
     Color.clear
@@ -24,13 +25,22 @@ struct HomeEye: View {
           playing: !still && active && !covered && window.visible
         )
         .allowsHitTesting(false)
+        .offset(y: hopped ? -DitherEye.dot * 2 : 0)
       }
       .background {
-        let reach = size * Self.halo
+        if let top {
+          let reach = size * DotPatch.reach
 
-        DitherDots(shape: .halo(radius: size / 2), size: CGSize(width: reach, height: reach))
+          DitherDots(
+            shape: .glow(radius: size / 2, top: top + size / 2, words: words), size: CGSize(width: reach, height: reach)
+          )
+        }
       }
-      .offset(y: hopped ? -DitherEye.dot * 2 : 0)
+      .onGeometryChange(for: CGFloat.self) {
+        $0.frame(in: .named(HomeSizes.page)).minY.rounded()
+      } action: {
+        top = $0
+      }
       .frame(height: size - lift, alignment: .bottom)
       .onChange(of: perked) { _, perked in
         if perked { Task { await perkUp() } }
