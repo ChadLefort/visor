@@ -52,7 +52,7 @@ const withAddresses = (json: string, known: readonly Known[]) =>
     .toSorted((one, other) => other.place.length - one.place.length)
     .reduce(
       (text, { place, address }) =>
-        (address === OWN_MACHINE ? text.replaceAll(`](${place}/`, '](/') : text).replaceAll(
+        (address === OWN_MACHINE ? text.replaceAll(`${place}/`, '/') : text).replaceAll(
           place,
           () => address,
         ),

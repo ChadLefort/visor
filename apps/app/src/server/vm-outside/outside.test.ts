@@ -555,6 +555,12 @@ test('a VM’s chat shows only runs and chats this machine knows it started, at 
     side.run('chat-mine', { ...listed, instance: { url: placeOf(VM, OWN_MACHINE) } }),
   ).toBeUndefined();
 
+  const here = placeOf(VM, OWN_MACHINE);
+
+  expect(side.shown(JSON.stringify(`on Tower: ${here}/chat/one, [Open](${here}/chat/one)`))).toBe(
+    JSON.stringify('on Tower: /chat/one, [Open](/chat/one)'),
+  );
+
   const waiting = (key: string) => ({
     kind: 'question',
     instance: place,
