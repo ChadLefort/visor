@@ -54,9 +54,8 @@ extension SiteWebView {
     }
 
     func configuration() -> WKWebViewConfiguration {
-      let configuration = WKWebViewConfiguration()
+      let configuration = WKWebViewConfiguration(pagesIn: SiteWebView.storage)
 
-      configuration.websiteDataStore = SiteWebView.storage
       #if DEBUG
         configuration.userContentController.add(self, name: SiteBrowser.errorHandler)
         configuration.userContentController.add(self, name: SiteOrigins.rewriteHandler)

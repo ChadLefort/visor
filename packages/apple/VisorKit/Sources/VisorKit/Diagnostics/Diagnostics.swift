@@ -68,6 +68,10 @@ public enum Diagnostics {
     let code = Log.errorCode(error)
     let detail = context.map { "\($0) (\(kind))" } ?? kind
 
+    if let visor = error as? VisorError, visor.lostConnection {
+      return Log.logger(category).info("[\(area, privacy: .public)] \(detail, privacy: .public)")
+    }
+
     recordFailure(category: category, area: area, kind: kind, code: code, message: detail)
   }
 

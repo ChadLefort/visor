@@ -80,7 +80,7 @@ struct DiagnosticsTests {
     #expect(!text.contains("other app"))
   }
 
-  @Test func diagnosticsForwardsFailuresAndBreadcrumbsAndSkipsCancellation() {
+  @Test func diagnosticsForwardsFailuresAndBreadcrumbsAndSkipsCancellationAndLostConnections() {
     // Suites run side by side and share the one hook, so this keeps to its own area.
     let area = "diagnostics-tests"
     let failures = Shared<[DiagnosticFailure]>([])
@@ -93,6 +93,8 @@ struct DiagnosticsTests {
     defer { Diagnostics.configure(onFailure: nil, onBreadcrumb: nil) }
 
     Diagnostics.recordError(CancellationError(), category: .network, area: area)
+    Diagnostics.recordError(VisorError.unreachable("visor.example.com"), category: .network, area: area)
+    Diagnostics.recordError(VisorError.offline, category: .stream, area: area)
     #expect(failures.value.isEmpty)
 
     Diagnostics.recordError(

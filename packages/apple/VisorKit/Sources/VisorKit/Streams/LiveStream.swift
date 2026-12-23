@@ -208,16 +208,13 @@ public final class LiveStream: Sendable {
   }
 
   private static func reportFailure(_ problem: VisorError?, path: String) {
-    if let problem, problem.kind == .offline {
-      Log.stream.info("stream offline \(path, privacy: .public)")
+    let area = Log.area(forPath: path)
+    let message = "stream failed \(path)"
+
+    if let problem {
+      Diagnostics.recordError(problem, category: .stream, area: area, context: message)
     } else {
-      Diagnostics.recordFailure(
-        category: .stream,
-        area: Log.area(forPath: path),
-        kind: problem.map(Log.errorType) ?? "stream.silent",
-        code: problem?.status ?? 0,
-        message: "stream failed \(path)"
-      )
+      Diagnostics.recordFailure(category: .stream, area: area, kind: "stream.silent", message: message)
     }
   }
 

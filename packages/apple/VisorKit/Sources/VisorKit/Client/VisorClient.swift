@@ -217,13 +217,8 @@ public final class VisorClient: Sendable {
     } catch {
       let ms = Int(started.duration(to: .now).timeInterval * 1000)
 
-      if let visor = error as? VisorError, visor.kind == .offline {
-        Log.network.info("\(method, privacy: .public) \(path, privacy: .public) offline \(ms)ms")
-      } else {
-        Diagnostics.recordError(
-          error, category: .network, area: Log.area(forPath: path),
-          context: "\(method) \(path) \(ms)ms")
-      }
+      Diagnostics.recordError(
+        error, category: .network, area: Log.area(forPath: path), context: "\(method) \(path) \(ms)ms")
 
       throw error
     }

@@ -370,10 +370,7 @@ final class ArtifactPageDelegate: NSObject, WKNavigationDelegate, WKUIDelegate {
   }
 
   func makeWebView() -> WKWebView {
-    let configuration = WKWebViewConfiguration()
-
-    configuration.websiteDataStore = .nonPersistent()
-
+    let configuration = WKWebViewConfiguration(pagesIn: .nonPersistent())
     let web = WKWebView(frame: .zero, configuration: configuration)
 
     web.navigationDelegate = self
