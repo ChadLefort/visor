@@ -270,7 +270,7 @@ private struct ConversationGroups: View {
     let open = folding ?? $folded.open(group.id)
 
     // oxlint-disable-next-line visor/comments -- AppKit's section chevron and SwiftUI's outline expansion
-    // AppKit's own section chevron sits trailing, so the header folds the rows instead. The section itself is always
+    // AppKit's own section chevron sits trailing, so it's off and the header folds the rows instead. The section itself is always
     // expanded, since a sidebar List never shows rows added to one that began empty unless it's told so.
     Section(isExpanded: .constant(true)) {
       if open.wrappedValue || group.project != nil {
@@ -311,6 +311,7 @@ private struct ConversationGroups: View {
         if let arranging, arranging.pinSlot == group.id { PinSlot(places: arranging.rows) }
       }
     }
+    .collapsible(false)
   }
 
   private func open(_ id: String?, rows: [SidebarRow]) {
