@@ -32,7 +32,7 @@ Per-worktree state lives in the worktree Git dir (`git rev-parse --absolute-git-
 - `managed.json` for services, ports, and phone servers
 - `managed-<service>.log` and `managed-phone-<service>.log`
 - `managed-routing.json` for the worktree's name, whether visor picked it, and the source repo name
-- `managed-vm.json` for the folder of the VM it runs in
+- `managed-vm.json` for the folder of the VM it runs in, with `unfinished` until preparing it succeeds
 
 Machine-wide state lives under `$XDG_CONFIG_HOME/visor` (default `~/.config/visor`) in `managed-ports.json` (locked port leases) and `managed-proxy/` (proxy routes). All visors share this config home; when moving an install, keep leases and recreate the proxy with the new bind mount.
 

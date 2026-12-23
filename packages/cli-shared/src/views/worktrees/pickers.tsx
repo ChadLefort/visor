@@ -1,4 +1,23 @@
 import { Picker } from '@visor/cli-shared/popup/Picker';
+import type { WorkspaceRuntime } from '@visor/shared/chats/ticket';
+import { ticketRunsInChoices } from '@visor/shared/vms/runs-in';
+
+type RunsInPickerProps = { name: string; onPick: (runtime: WorkspaceRuntime) => void };
+
+export const RunsInPicker = ({ name, onPick }: RunsInPickerProps) => (
+  <Picker
+    title={`Where should ${name} run?`}
+    wide
+    searchable={false}
+    items={ticketRunsInChoices({}).map(({ id, label, description, runtime }) => ({
+      id,
+      label,
+      detail: description,
+      run: () => onPick(runtime),
+    }))}
+    empty=""
+  />
+);
 
 type ProfilePickerProps = {
   name: string;

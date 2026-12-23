@@ -208,7 +208,7 @@ On a Mac, devvm's [Git protection](https://devvm.dev/docs/safety/git-protection/
 
 - `git push -u` pushes, but doesn't save the upstream.
 - `git config` and `git remote add` can't save to the repository.
-- `git worktree remove` deletes the worktree's folder but not Git's record of it, so you can't delete its branch. `visor wt remove` checks for the lock first and leaves the worktree as it was.
+- `git worktree remove` deletes the worktree's folder but not Git's record of it, so you can't delete its branch. `visor wt remove` checks for the lock first and leaves the worktree as it was. If the VM is the worktree's own, it deletes the VM first, which takes the locks off.
 
 A VM Visor makes for a ticket's worktree doesn't lock your repository. To take the locks off a VM you already have, stop it and run this in its folder:
 

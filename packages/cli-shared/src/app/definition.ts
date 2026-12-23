@@ -49,7 +49,9 @@ export type AppDefinition = {
     board: JiraBoard;
   };
   worktree?: {
-    profiles?: (config: CliConfig) => Record<string, { description: string }>;
+    profiles?: (
+      config: CliConfig,
+    ) => Record<string, { description: string; services?: readonly string[] }>;
     startCommand?: (profile: string) => string[];
     autoStartProfile?: string;
   };

@@ -11,6 +11,7 @@ import {
   serviceOrigin,
 } from '@visor/cli-shared/managed/proxy/proxy';
 import type { Routing } from '@visor/cli-shared/managed/proxy/proxy';
+import { vmStateOf } from '@visor/cli-shared/managed/vms/vm-workspace';
 import {
   describeWorkspace,
   runningWorkspaces,
@@ -33,7 +34,8 @@ export type ServiceRoute = {
   pid?: number;
 };
 
-type ModedWorktree = Worktree & { mode: WorkspaceRuntime | 'new' };
+type ModedWorktree = Worktree &
+  Awaited<ReturnType<typeof vmStateOf>> & { mode: WorkspaceRuntime | 'new' };
 
 export type RoutedWorktree = ModedWorktree & {
   status?: ManagedResult<'status'>;
@@ -154,7 +156,9 @@ const exists = async (workspace: string | undefined) =>
 const withMode = async (worktree: Worktree): Promise<ModedWorktree> => {
   const { mode } = await describeWorkspace(worktree.path).catch(() => ({ mode: 'new' as const }));
 
-  return { ...worktree, mode };
+  const vm = await vmStateOf(worktree.path).catch(() => ({ ownVm: false, unfinished: false }));
+
+  return { ...worktree, mode, ...vm };
 };
 
 const mainCheckout = async (repo: string): Promise<Worktree> => {

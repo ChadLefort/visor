@@ -4,17 +4,29 @@ import { useToast } from '@visor/cli-shared/components/Toast';
 import { WORKTREES_KEY } from '@visor/cli-shared/features/worktrees/queries';
 import { splitFailure } from '@visor/cli-shared/features/worktrees/runs';
 import type { Failure } from '@visor/cli-shared/features/worktrees/runs';
+import type { OnStep } from '@visor/cli-shared/managed/vms/vm-workspace';
+import type { VmSetupStep } from '@visor/shared/vms/vm-protocol';
+import { create } from 'zustand';
 
 const RUN_KEY = ['worktree-runs'];
 
 type Ended = { done: string; notes?: readonly string[]; stopped?: readonly string[] };
 
-type Work = { id: string; doing: string; act: () => Promise<Ended>; next?: () => void };
+type Work = {
+  id: string;
+  doing: string;
+  act: (onStep: OnStep) => Promise<Ended>;
+  next?: () => void;
+  again?: boolean;
+};
+
+const useSteps = create<Record<string, VmSetupStep | undefined>>()(() => ({}));
 
 export type Run = {
   work: Work;
   since: number;
   doing?: string;
+  step?: VmSetupStep;
   failure?: Failure;
   notes?: readonly string[];
   stopped?: readonly string[];
@@ -29,6 +41,7 @@ const outcomeOf = ({ status, variables, data, error }: MutationState<Ended, Erro
 
 export const useRuns = () => {
   const cache = useQueryClient().getMutationCache();
+  const steps = useSteps();
 
   const all = useMutationState({
     filters: { mutationKey: RUN_KEY },
@@ -48,6 +61,7 @@ export const useRuns = () => {
       work,
       since: state.submittedAt,
       ...outcomeOf(state),
+      step: state.status === 'pending' ? steps[work.id] : undefined,
       stopped: state.data?.stopped ?? before?.stopped,
       dismiss: () => {
         before?.dismiss();
@@ -67,7 +81,13 @@ export const usePerform = () => {
   return useMutation({
     mutationKey: RUN_KEY,
     gcTime: Infinity,
-    mutationFn: ({ act }: Work) => act(),
+    mutationFn: ({ id, act }: Work) => {
+      const setStep = (step?: VmSetupStep) => useSteps.setState({ [id]: step });
+
+      setStep();
+
+      return act(setStep);
+    },
     onSuccess: async ({ done }, { next }) => {
       await reread();
       toast(done);
@@ -78,4 +98,13 @@ export const usePerform = () => {
       toast(splitFailure(error).message, 'error');
     },
   }).mutate;
+};
+
+export const useAgain = () => {
+  const perform = usePerform();
+
+  return ({ work, dismiss }: Run) => {
+    dismiss();
+    perform(work);
+  };
 };

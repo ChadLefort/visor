@@ -24,7 +24,7 @@ import { outcomeRows } from './outcome-rows';
 import { useAddressRow } from './useAddressRow';
 import { useBranchPulls } from './useBranchPulls';
 import { useNewWorktree } from './useNewWorktree';
-import { usePerform, useRuns } from './useRuns';
+import { useAgain, useRuns } from './useRuns';
 import type { Run } from './useRuns';
 import { useWorktreeRow } from './useWorktreeRow';
 import { RunProgress } from './WorktreeLines';
@@ -33,12 +33,7 @@ const NAME = 'worktrees';
 
 const useMakingRow = () => {
   const hex = useHex();
-  const perform = usePerform();
-
-  const again = ({ work, dismiss }: Run) => {
-    dismiss();
-    perform(work);
-  };
+  const again = useAgain();
 
   return (path: string, run: Run): PageRow => ({
     id: path,

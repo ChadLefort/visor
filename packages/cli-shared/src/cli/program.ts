@@ -6,13 +6,13 @@ import {
   executeWorktreeCreate,
   getWorktreePaths,
   listWorktrees,
-  removeWorktree,
 } from '@visor/cli-shared/features/worktrees/git';
 import {
   managedClient,
   providerMaintenance,
   selectProvider,
 } from '@visor/cli-shared/managed/client';
+import type { ManagedClient } from '@visor/cli-shared/managed/client';
 import {
   filterByPortRange,
   getRunningProcesses,
@@ -42,6 +42,7 @@ export type CommandContext<Config extends CliConfig> = {
   /** Loaded on first use, so `config` and `completions` still work while the config file is broken. */
   config: () => Config;
   tryConfig: () => Config | null;
+  managed: ManagedClient;
   openView: (view?: View) => Promise<never>;
 };
 
@@ -101,11 +102,16 @@ const removeWorktreeCommand = <Config extends CliConfig>(context: CommandContext
 
       if (!selected) return exitWith(fail(`No worktree named ${args.name} in ${worktreesRoot}`));
 
-      const removed = await removeWorktree(repo, selected.path);
+      const { removeWithServices } = await import('@visor/cli-shared/features/worktrees/runs');
 
-      return exitWith(
-        removed.ok ? succeed(`Removed worktree: ${selected.name}`) : fail(removed.error),
-      );
+      const code = await removeWithServices(context.managed, {
+        repo,
+        worktree: selected,
+        force: false,
+        withBranch: false,
+      }).then(succeed, (error: unknown) => fail(errorMessage(error)));
+
+      return exitWith(code);
     },
   });
 
@@ -376,8 +382,11 @@ const commandContext = <Config extends CliConfig>(
 ) => {
   let config: Config | undefined;
 
+  const managed = managedClient({ select: selectProvider(options.providers) });
+
   const context: CommandContext<Config> = {
     definition,
+    managed,
     config: () => {
       try {
         config ??= options.loadConfig();
@@ -403,12 +412,7 @@ const commandContext = <Config extends CliConfig>(
     openView: async (initialView) => {
       const { renderApp } = await import('@visor/cli-shared/app/render');
 
-      const run = await renderApp(
-        definition,
-        context.config(),
-        managedClient({ select: selectProvider(options.providers) }),
-        initialView,
-      );
+      const run = await renderApp(definition, context.config(), managed, initialView);
 
       const code = run ? await run() : 0;
 

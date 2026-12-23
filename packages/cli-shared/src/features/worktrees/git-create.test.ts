@@ -68,6 +68,25 @@ it('copies setup files, installs, and runs the post-install step in the created 
   expect(postInstall).toHaveBeenCalledWith(target);
 });
 
+it('leaves the setup and packages of a worktree for a VM to its VM', async () => {
+  const target = join(root, 'feature');
+
+  const result = await executeWorktreeCreate({
+    repo: join(root, 'source'),
+    worktreesRoot: root,
+    name: 'feature',
+    selectedRef: 'main',
+    scope: 'local',
+    runtime: 'vm',
+    postInstall,
+  });
+
+  expect(result).toEqual({ success: true, targetPath: target });
+  expect(copy).not.toHaveBeenCalled();
+  expect(capture.mock.calls.every(([command]) => command === 'git')).toBe(true);
+  expect(postInstall).not.toHaveBeenCalled();
+});
+
 it('does not install or run post-install for a worktree without a package manifest', async () => {
   withPackage = false;
 

@@ -9,6 +9,7 @@ import { commandError, failExec, readJsonInput } from '../cli/json-command';
 import { findGitDir } from './git-dir';
 import { ManagedError } from './provider';
 import type { ManagedProvider } from './provider';
+import type { OnStep } from './vms/vm-workspace';
 import { savedMode } from './workspaces/saved-mode';
 
 const planProblems = async (provider: ManagedProvider, sourceRepo: string) =>
@@ -24,7 +25,11 @@ const assertPlanFits = async (provider: ManagedProvider, sourceRepo: string) => 
   }
 };
 
-const prepareInVm = async (provider: ManagedProvider, input: ManagedRequest<'prepare'>) => {
+const prepareInVm = async (
+  provider: ManagedProvider,
+  input: ManagedRequest<'prepare'>,
+  onStep?: OnStep,
+) => {
   const [{ prepareVm }, { prepare }] = await Promise.all([
     import('./vms/vm-workspace'),
     import('./workspaces/worktree'),
@@ -47,7 +52,7 @@ const prepareInVm = async (provider: ManagedProvider, input: ManagedRequest<'pre
   const { installed, shared } = await prepareVm(provider, result.workspace, {
     vm: input.vm,
     clone: input.clone,
-    onStep: (step) => process.stderr.write(`${JSON.stringify({ step })}\n`),
+    onStep,
   });
 
   return {
@@ -57,7 +62,7 @@ const prepareInVm = async (provider: ManagedProvider, input: ManagedRequest<'pre
   };
 };
 
-const prepareWorkspace = async (provider: ManagedProvider, input: unknown) => {
+const prepareWorkspace = async (provider: ManagedProvider, input: unknown, onStep?: OnStep) => {
   const parsed = COMMANDS.prepare.parse(input);
   const saved = await savedMode(join(parsed.root, parsed.name)).catch(() => undefined);
 
@@ -69,7 +74,7 @@ const prepareWorkspace = async (provider: ManagedProvider, input: unknown) => {
 
   const request = { ...parsed, mode: saved ?? parsed.mode };
 
-  if (request.mode === 'vm') return prepareInVm(provider, request);
+  if (request.mode === 'vm') return prepareInVm(provider, request, onStep);
 
   const { prepare } = await import('./workspaces/worktree');
 
@@ -155,7 +160,12 @@ const execWorkspace = async (provider: ManagedProvider, input: unknown) => {
 
 const HostInputSchema = z.object({ host: z.optional(z.unknown()) });
 
-const runManagedCommand = async (provider: ManagedProvider, command: Command, input: unknown) => {
+const runManagedCommand = async (
+  provider: ManagedProvider,
+  command: Command,
+  input: unknown,
+  onStep?: OnStep,
+) => {
   if (command === 'prepare' || command === 'start') {
     const { validateHost } = await import('./proxy/proxy');
 
@@ -173,7 +183,7 @@ const runManagedCommand = async (provider: ManagedProvider, command: Command, in
       return { ok: problems.length === 0, problems };
     }
     case 'prepare':
-      return prepareWorkspace(provider, input);
+      return prepareWorkspace(provider, input, onStep);
     case 'start':
       return startWorkspace(provider, input);
     case 'publish': {
@@ -202,10 +212,15 @@ const repositoryOf = (command: Command, input: unknown) => {
 
 export type ProviderSelect = (repository: string) => Promise<ManagedProvider>;
 
-export const managedReply = async (select: ProviderSelect, command: Command, input: unknown) => {
+export const managedReply = async (
+  select: ProviderSelect,
+  command: Command,
+  input: unknown,
+  onStep?: OnStep,
+) => {
   try {
     const provider = await select(repositoryOf(command, input));
-    const result = await runManagedCommand(provider, command, input);
+    const result = await runManagedCommand(provider, command, input, onStep);
 
     return { ok: true as const, result: ManagedResults[command].parse(result) };
   } catch (error) {
@@ -233,7 +248,9 @@ export const runManaged = async (select: ProviderSelect, args: string[]) => {
       return ManagedResults.exec.parse(await runManagedCommand(provider, command, input));
     }
 
-    const reply = await managedReply(select, command, input);
+    const reply = await managedReply(select, command, input, (step) =>
+      process.stderr.write(`${JSON.stringify({ step })}\n`),
+    );
 
     process.stdout.write(`${JSON.stringify(reply)}\n`);
 

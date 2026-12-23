@@ -1,8 +1,9 @@
-import { afterEach, expect, test } from 'bun:test';
+import { afterEach, expect, mock, spyOn, test } from 'bun:test';
 import { existsSync } from 'node:fs';
 import { readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import type { AppDefinition } from '@visor/cli-shared/app/definition';
 import { openShell } from '@visor/cli-shared/app/shell-driver.fixture';
 import { ADDRESSES } from '@visor/cli-shared/app/view';
 import type { View } from '@visor/cli-shared/app/view';
@@ -16,7 +17,7 @@ import { routeDirectory } from '@visor/cli-shared/managed/proxy/traefik.fixture'
 
 import { git, worktreesFixture } from './worktrees.fixture';
 
-const definition = { sections: [], views: sharedViews };
+const definition: AppDefinition = { sections: [], views: sharedViews };
 
 const originalEnv = { ...process.env };
 
@@ -25,6 +26,7 @@ const cleanups: (() => Promise<void>)[] = [];
 afterEach(async () => {
   for (const cleanup of cleanups.splice(0).toReversed()) await cleanup();
 
+  mock.restore();
   restoreEnv(originalEnv);
 });
 
@@ -32,10 +34,19 @@ type Options = NonNullable<Parameters<typeof worktreesFixture>[0]> & {
   view?: View;
   chats?: ChatBackend;
   merged?: string;
+  devvm?: boolean;
+  worktree?: AppDefinition['worktree'];
 };
 
 const openWorktrees = async (options: Options = {}) => {
-  const { view = { name: 'worktrees' }, chats, merged = 'side', ...given } = options;
+  const { view = { name: 'worktrees' }, chats, merged = 'side', devvm = false, ...rest } = options;
+  const { worktree, ...given } = rest;
+  const which = Bun.which.bind(Bun);
+
+  spyOn(Bun, 'which').mockImplementation((command, options) =>
+    command === 'devvm' ? (devvm ? '/fixture/devvm' : null) : which(command, options),
+  );
+
   const fixture = await worktreesFixture(given);
 
   cleanups.push(fixture.remove);
@@ -48,7 +59,7 @@ const openWorktrees = async (options: Options = {}) => {
   const exits: ((() => Promise<number>) | undefined)[] = [];
 
   const page = await openShell({
-    definition,
+    definition: { ...definition, worktree },
     github,
     width: 110,
     managed: fixture.managed,
@@ -368,4 +379,234 @@ test('the new worktree pop-up a command asked for opens once', async () => {
   await page.press('q');
   await page.sees('Running  2');
   expect(await page.frame()).not.toContain('spare');
+});
+
+const nameNew = async ({ page }: Awaited<ReturnType<typeof openWorktrees>>, name: string) => {
+  await page.press('n');
+  await page.sees('spare');
+  await page.type(name);
+  await page.sees(`New branch ${name}`);
+  await page.enter();
+};
+
+test('with devvm, a new worktree asks where it runs, and Enter keeps it on this computer', async () => {
+  const opened = await openWorktrees({ devvm: true });
+  const { page, requests } = opened;
+
+  await nameNew(opened, 'login');
+  await page.sees('Where should login run?');
+  await page.sees('Its own VM');
+  await page.enter();
+  await page.sees('Created login');
+  await page.sees('Stopped  4');
+
+  expect(requests('prepare')).toEqual([]);
+});
+
+test('its own VM is made after the worktree, says how far it is, then marks the row', async () => {
+  const packages = Promise.withResolvers<undefined>();
+  const ready = Promise.withResolvers<undefined>();
+
+  const opened = await openWorktrees({
+    devvm: true,
+    prepareVm: async (onStep) => {
+      await packages.promise;
+      onStep('packages');
+      await ready.promise;
+    },
+  });
+
+  const { page, repo, root, requests } = opened;
+
+  await nameNew(opened, 'login');
+  await page.click('Its own VM');
+  await page.sees('Preparing its VM...');
+  await page.sees('up to 20 minutes the first time');
+  packages.resolve(undefined);
+  await page.sees('Installing the project’s packages in the VM.');
+  ready.resolve(undefined);
+  await page.sees('login is ready in its VM');
+  await page.gone('Installing the project’s packages');
+
+  expect((await page.frame()).split('\n').find((line) => line.includes('login  '))).toContain('VM');
+  expect(existsSync(join(root, 'login', 'README.md'))).toBeTrue();
+  expect(requests('prepare')).toEqual([
+    { mode: 'vm', sourceRepo: repo, root, name: 'login', branch: 'login', setupFiles: [] },
+  ]);
+});
+
+test('a VM that fails keeps the worktree with the reason, and R tries again', async () => {
+  let tries = 0;
+
+  const opened = await openWorktrees({
+    devvm: true,
+    prepareVm: async () => {
+      tries += 1;
+
+      if (tries === 1) throw new Error('devvm failed: no disk space left');
+    },
+  });
+
+  const { page, root } = opened;
+
+  await nameNew(opened, 'login');
+  await page.click('Its own VM');
+  await page.sees("Didn't work");
+  await page.sees('no disk space left');
+  await page.sees('VM not ready');
+  expect(existsSync(join(root, 'login', 'README.md'))).toBeTrue();
+
+  await page.click('login  ');
+  await page.sees('Try again');
+  expect(await page.frame()).not.toContain('Shell here');
+  await page.press('R');
+  await page.sees('login is ready in its VM');
+  await page.gone("Didn't work");
+  expect(tries).toBe(2);
+});
+
+test('a profile picked for a VM starts its services there', async () => {
+  const opened = await openWorktrees({
+    devvm: true,
+    worktree: { profiles: () => ({ shopfront: { description: 'The shop', services: ['app'] } }) },
+  });
+
+  const { page, root, requests, exits } = opened;
+
+  await nameNew(opened, 'login');
+  await page.click('Its own VM');
+  await page.sees('What should login start?');
+  await page.click('shopfront');
+  await page.sees('Started login');
+
+  expect(requests('start')).toEqual([{ workspace: join(root, 'login'), services: ['app'] }]);
+  expect(exits).toEqual([]);
+});
+
+test('one asked for by the command opens its shell inside the VM', async () => {
+  const { page, root, requests, exits } = await openWorktrees({
+    devvm: true,
+    view: { name: 'worktrees', create: {} },
+  });
+
+  await page.click('spare');
+  await page.click('Its own VM');
+  await page.until(() => exits.length > 0);
+
+  expect(requests('shell')).toEqual([join(root, 'spare')]);
+});
+
+test('a shell opens in the VM of a worktree that has one, and here for the rest', async () => {
+  const { page, root, requests, exits } = await openWorktrees({ vms: { box: 'own' } });
+
+  await page.click('side');
+  await page.press('t');
+  await page.until(() => exits.length === 1);
+  expect(requests('shell')).toEqual([]);
+
+  await page.click('box');
+  await page.press('t');
+  await page.until(() => exits.length === 2);
+  expect(requests('shell')).toEqual([join(root, 'box')]);
+});
+
+test('removing a worktree says its own VM goes too, but not one it shares', async () => {
+  const { page, root, requests } = await openWorktrees({ vms: { box: 'own', fresh: 'shared' } });
+
+  await page.click('fresh');
+  await page.press('x');
+  await page.sees('Everything in it is committed.');
+  expect(await page.frame()).not.toContain('Deletes its VM too.');
+  await page.press('n');
+  await page.gone('Remove fresh?');
+
+  await page.click('box');
+  await page.press('x');
+  await page.sees('Deletes its VM too.');
+  await page.sees('Remove it, keep its branch');
+  await page.press('y');
+  await page.sees('Removed box');
+  expect(requests('remove')).toEqual([{ workspace: join(root, 'box') }]);
+});
+
+test('a VM left unfinished says so after a restart, and R finishes it', async () => {
+  const { page, repo, root, requests } = await openWorktrees({ vms: { box: 'unfinished' } });
+
+  await page.click('box');
+  await page.sees('VM not ready');
+  await page.gone('Start services');
+  await page.gone('Shell here');
+  await page.press('j');
+  await page.press('s');
+  expect(requests('start')).toEqual([]);
+
+  await page.press('k');
+  await page.press('R');
+  await page.sees('box is ready in its VM');
+  await page.gone('VM not ready');
+  await page.sees('Shell here');
+
+  expect(requests('prepare')).toEqual([
+    { mode: 'vm', sourceRepo: repo, root, name: 'box', branch: 'box', setupFiles: [] },
+  ]);
+});
+
+test.if(process.platform === 'darwin')(
+  'a worktree a shared VM has locked stays whole, services and all',
+  async () => {
+    const { page, root, requests } = await openWorktrees({ vms: { box: 'shared' } });
+
+    await page.click('box');
+    await page.press('x');
+    await page.sees('Remove it, keep its branch');
+    await page.press('y');
+    await page.sees('Git files are locked');
+
+    expect(requests('remove')).toEqual([]);
+    expect(existsSync(join(root, 'box'))).toBeTrue();
+  },
+);
+
+const PROFILES: AppDefinition['worktree'] = {
+  profiles: () => ({
+    shopfront: { description: 'The shop', services: ['app'] },
+    remote: { description: 'Against staging' },
+  }),
+  autoStartProfile: 'remote',
+};
+
+test('a VM offers only the profiles that name services', async () => {
+  const opened = await openWorktrees({ devvm: true, worktree: PROFILES });
+  const { page } = opened;
+
+  await nameNew(opened, 'login');
+  await page.click('Its own VM');
+  await page.sees('shopfront');
+  expect(await page.frame()).not.toContain('Against staging');
+});
+
+test('a VM skips the profile question when no profile names services', async () => {
+  const opened = await openWorktrees({
+    devvm: true,
+    worktree: { profiles: () => ({ remote: { description: 'Against staging' } }) },
+  });
+
+  await nameNew(opened, 'login');
+  await opened.page.click('Its own VM');
+  await opened.page.sees('login is ready in its VM');
+});
+
+test('a profile the command asked for without services just opens the shell in a VM', async () => {
+  const { page, root, requests, exits } = await openWorktrees({
+    devvm: true,
+    worktree: PROFILES,
+    view: { name: 'worktrees', create: { autoStartProfile: 'remote' } },
+  });
+
+  await page.click('spare');
+  await page.click('Its own VM');
+  await page.until(() => exits.length > 0);
+
+  expect(requests('start')).toEqual([]);
+  expect(requests('shell')).toEqual([join(root, 'spare')]);
 });

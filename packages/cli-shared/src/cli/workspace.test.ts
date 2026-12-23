@@ -6,10 +6,11 @@ import { join } from 'node:path';
 import { restoreEnv } from '../env.fixture';
 
 const runCapture = mock();
+const runForeground = mock();
 
-await mock.module('@visor/cli-shared/process/shell', () => ({ runCapture }));
+await mock.module('@visor/cli-shared/process/shell', () => ({ runCapture, runForeground }));
 
-const { openWorkspace } = await import('@visor/cli-shared/cli/workspace');
+const { openVmWorkspace, openWorkspace } = await import('@visor/cli-shared/cli/workspace');
 
 const originalEnv = { ...process.env };
 const block = 'block:01a23886-a063-70de-8cbe-33dbf48b9c91';
@@ -35,6 +36,7 @@ const terminals = (node: Terminal | Split): Terminal['block'][] =>
 
 beforeEach(() => {
   runCapture.mockReset();
+  runForeground.mockReset().mockResolvedValue(0);
   config = mkdtempSync(join(tmpdir(), 'workspace-'));
   delete process.env['REX_BLOCK'];
   cdFile = join(config, 'visor-cd.test');
@@ -107,6 +109,30 @@ describe('openWorkspace', () => {
   it('writes nothing without the shell wrapper', async () => {
     delete process.env['VISOR_CD_FILE'];
     await expect(openWorkspace('/repo.worktrees/PROJ-1')).resolves.toBe('cd');
+    expect(existsSync(cdFile)).toBe(false);
+  });
+});
+
+describe('openVmWorkspace', () => {
+  const shell = ['ssh', '-t', 'shop-vm', '--', "exec sh -c 'cd here'"];
+
+  it("runs the VM's shell in a Rex tab beside nvim, without pi", async () => {
+    process.env['REX_BLOCK'] = block;
+    answerRex({ exitCode: 0, stdout: JSON.stringify(created) });
+
+    expect(await openVmWorkspace('/repo.worktrees/PROJ-1', shell)).toBe(0);
+
+    const { layout } = JSON.parse(rexCalls()[0]?.[1][5] ?? '{}') as { layout: Split };
+    const panes = terminals(layout);
+
+    expect(panes.map(({ label }) => label)).toEqual(['nvim', 'shell']);
+    expect(panes[1]?.options.initial_input).toStartWith('ssh -t shop-vm -- ');
+    expect(runForeground).not.toHaveBeenCalled();
+  });
+
+  it("runs the VM's shell in this terminal outside Rex", async () => {
+    expect(await openVmWorkspace('/repo.worktrees/PROJ-1', shell)).toBe(0);
+    expect(runForeground).toHaveBeenCalledWith('ssh', shell.slice(1));
     expect(existsSync(cdFile)).toBe(false);
   });
 });

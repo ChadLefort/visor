@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it } from 'bun:test';
 import { existsSync } from 'node:fs';
-import { mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -68,6 +68,32 @@ it('creates worktrees on a new branch from a base or on a branch that exists, an
   ]);
   expect(await listWorktrees(root, trees)).toEqual([]);
 });
+
+it.each([
+  ['vm', false],
+  ['host', true],
+] as const)(
+  "a worktree for the %s runs the repository's checkout hook: %p",
+  async (runtime, runs) => {
+    const ran = join(root, 'hook-ran');
+    const hook = join(repo, '.git', 'hooks', 'post-checkout');
+
+    await mkdir(join(repo, '.git', 'hooks'), { recursive: true });
+    await writeFile(hook, `#!/bin/sh\ntouch '${ran}'\n`, { mode: 0o755 });
+
+    const made = await executeWorktreeCreate({
+      repo,
+      worktreesRoot: trees,
+      name: 'hooked',
+      selectedRef: 'main',
+      scope: 'local',
+      runtime,
+    });
+
+    expect(made.success).toBe(true);
+    expect(existsSync(ran)).toBe(runs);
+  },
+);
 
 it("passes on git's reason when a worktree can't be created", async () => {
   expect((await create('taken')).success).toBe(true);

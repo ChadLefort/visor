@@ -6,6 +6,7 @@ import { managedClient } from '@visor/cli-shared/managed/client';
 import type { ManagedRunner } from '@visor/cli-shared/managed/client';
 import type { DockerRun } from '@visor/cli-shared/managed/docker/run';
 import { saveRouting, writeRoutes } from '@visor/cli-shared/managed/proxy/proxy';
+import type { OnStep } from '@visor/cli-shared/managed/vms/vm-workspace';
 import { workspaceFiles } from '@visor/cli-shared/managed/workspace-files';
 import { readProcessOwner } from '@visor/cli-shared/process/process-owner';
 import type { ManagedEndpoint } from '@visor/shared/cli/managed-services';
@@ -72,6 +73,26 @@ const buildRepository = async (directory: string) => {
   return { repo, root };
 };
 
+type VmKind = 'own' | 'shared' | 'unfinished';
+
+const RECORDS: Record<VmKind, (worktree: string, root: string) => object> = {
+  own: (folder) => ({ folder }),
+  shared: (_, folder) => ({ folder }),
+  unfinished: (folder) => ({ folder, unfinished: { clone: false } }),
+};
+
+const lock = async (worktree: string, flag: 'uchg' | 'nouchg') => {
+  if (process.platform === 'darwin') await execa('chflags', [flag, join(worktree, '.git')]);
+};
+
+const runsInVm = async (worktree: string, root: string, kind: VmKind) => {
+  const { vm } = await workspaceFiles(worktree);
+
+  await writeFile(vm, JSON.stringify(RECORDS[kind](worktree, root)));
+};
+
+const PrepareSchema = z.object({ root: z.string(), name: z.string(), branch: z.string() });
+
 const InputSchema = z.object({
   workspace: z.string().default(''),
   services: z.array(z.string()).optional(),
@@ -82,15 +103,23 @@ type WorktreesFixture = {
   proxy?: string;
   failStart?: string;
   offered?: readonly string[];
+  vms?: Record<string, VmKind>;
+  prepareVm?: (onStep: OnStep) => Promise<void>;
 };
 
 export const worktreesFixture = async (given: WorktreesFixture = {}) => {
   const { docker = true, proxy = 'running', failStart, offered = ['api', 'app'] } = given;
+  const { vms = {}, prepareVm = async () => {} } = given;
   const directory = await realpath(await mkdtemp(join(tmpdir(), 'visor-worktrees-')));
 
   process.env['XDG_CONFIG_HOME'] = join(directory, 'config');
 
   const { repo, root } = await buildRepository(directory);
+
+  for (const [name, kind] of Object.entries(vms)) {
+    await runsInVm(join(root, name), root, kind);
+    await lock(join(root, name), 'uchg');
+  }
 
   const running = new Map([[join(root, 'hosted'), [endpoint('ap-1', 'api', 3001)]]]);
   const calls: [string, unknown][] = [];
@@ -99,7 +128,22 @@ export const worktreesFixture = async (given: WorktreesFixture = {}) => {
 
   const ok = (result: unknown) => ({ ok: true, result });
 
-  const run: ManagedRunner = async (command, input) => {
+  const prepare = async (input: object, onStep: OnStep = () => {}) => {
+    const { root, name, branch } = PrepareSchema.parse(input);
+    const workspace = join(root, name);
+
+    try {
+      await prepareVm(onStep);
+    } catch (error) {
+      return { ok: false, error: String(error) };
+    }
+
+    await runsInVm(workspace, root, 'own');
+
+    return ok({ workspace, branch });
+  };
+
+  const run: ManagedRunner = async (command, input, onStep) => {
     const { workspace, services } = InputSchema.parse(input);
 
     calls.push([command, input]);
@@ -110,7 +154,7 @@ export const worktreesFixture = async (given: WorktreesFixture = {}) => {
       case 'status':
         return ok({ running: running.has(workspace), services: running.get(workspace) ?? [] });
       case 'prepare':
-        return ok({ workspace: join(root, 'fresh'), branch: 'fresh' });
+        return prepare(input, onStep);
       case 'start':
         if (failStart) return { ok: false, error: failStart };
 
@@ -126,6 +170,7 @@ export const worktreesFixture = async (given: WorktreesFixture = {}) => {
         return ok({ stopped: 1 });
       case 'remove':
         running.delete(workspace);
+        await lock(workspace, 'nouchg');
 
         return ok({ removed: true });
       default:
@@ -143,20 +188,33 @@ export const worktreesFixture = async (given: WorktreesFixture = {}) => {
     return { stdout: args[0] === 'ps' ? state : 'visor-managed-proxy' };
   };
 
+  const client = managedClient({
+    select: async () => ({ name: 'fixture', services: [], launches: () => [] }),
+    run,
+    docker: {
+      ready: async () => docker,
+      run: runDocker,
+    },
+  });
+
   return {
     repo,
     root,
-    managed: managedClient({
-      select: async () => ({ name: 'fixture', services: [], launches: () => [] }),
-      run,
-      docker: {
-        ready: async () => docker,
-        run: runDocker,
+    managed: {
+      ...client,
+      shell: async (workspace: string) => {
+        calls.push(['shell', workspace]);
+
+        return ['ssh', 'fixture-vm'];
       },
-    }),
+    },
     requests: (command: string) =>
       calls.filter(([name]) => name === command).map(([, input]) => input),
     dockerCalls,
-    remove: () => rm(directory, { recursive: true, force: true }),
+    remove: async () => {
+      for (const name of Object.keys(vms)) await lock(join(root, name), 'nouchg').catch(() => {});
+
+      await rm(directory, { recursive: true, force: true });
+    },
   };
 };

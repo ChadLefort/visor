@@ -48,6 +48,12 @@ export const RunProgress = ({ doing, since }: { doing: string; since: number }) 
   return <Spinner label={`${doing}  ${formatDuration(now - since)}`} />;
 };
 
+const placeLabel = ({ mode, unfinished }: RoutedWorktree) => {
+  if (unfinished) return 'VM not ready';
+
+  return mode === 'new' ? 'Not set up yet' : runtimeLabel(mode);
+};
+
 type WorktreeStateProps = { worktree: RoutedWorktree; run?: Run; pull?: BranchPull };
 
 export const WorktreeState = ({ worktree, run, pull }: WorktreeStateProps) => {
@@ -58,6 +64,9 @@ export const WorktreeState = ({ worktree, run, pull }: WorktreeStateProps) => {
 
   return (
     <>
+      {worktree.mode === 'vm' && (
+        <text fg={worktree.unfinished ? hex.warn : hex.secondary}>{placeLabel(worktree)}</text>
+      )}
       {pull && <PullWord pull={pull} />}
       {run?.failure && <text fg={hex.error}>Didn't work</text>}
       {worktree.error && <text fg={hex.error}>Status unknown</text>}
@@ -70,11 +79,11 @@ const changesText = (count: number) =>
   count ? `${counted(count, 'file')} not committed` : 'Everything committed';
 
 export const WorktreeFacts = ({ worktree }: { worktree: RoutedWorktree }) => {
-  const { path, mode, error } = worktree;
+  const { path, error } = worktree;
   const uncommitted = useQuery(useWorktreeQueries().uncommitted(path));
 
   const facts = [
-    mode === 'new' ? 'Not set up yet' : runtimeLabel(mode),
+    placeLabel(worktree),
     uncommitted.data === undefined ? uncommitted.error?.message : changesText(uncommitted.data),
   ];
 

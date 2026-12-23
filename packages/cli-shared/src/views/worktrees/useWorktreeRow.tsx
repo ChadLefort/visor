@@ -12,6 +12,8 @@ import { pullTicket } from '@visor/shared/github/github';
 
 import { outcomeRows } from './outcome-rows';
 import type { BranchPulls } from './useBranchPulls';
+import { usePrepareVm } from './usePrepareVm';
+import { useAgain } from './useRuns';
 import type { Run } from './useRuns';
 import { useWorktreeMoves } from './useWorktreeMoves';
 import { PullWord, ServiceLog, ServiceState, WorktreeFacts, WorktreeState } from './WorktreeLines';
@@ -120,12 +122,17 @@ export const useWorktreeRow = (pulls: BranchPulls) => {
   const linksOf = useWorktreeLinks(pulls);
   const serviceRow = useServiceRow();
   const { worktreeMoves, serviceMoves } = useWorktreeMoves();
+  const again = useAgain();
+  const prepareVm = usePrepareVm();
 
   return (worktree: RoutedWorktree, { run, opened }: WorktreeRowOptions): PageRow => {
-    const { path, name, branch, services } = worktree;
+    const { path, name, branch, services, unfinished } = worktree;
     const { pull, ticket, rows } = linksOf(worktree);
     const busy = run?.doing !== undefined;
     const up = services.some(({ server }) => server);
+
+    const finish = () => (run?.work.again ? again(run) : prepareVm(worktree));
+    const retry = unfinished ? [{ key: 'R', label: 'Try again', run: finish }] : [];
 
     return {
       id: path,
@@ -138,8 +145,8 @@ export const useWorktreeRow = (pulls: BranchPulls) => {
         />
       ),
       end: <WorktreeState worktree={worktree} run={run} pull={pull} />,
-      opened: opened || run?.failure !== undefined,
-      moves: busy ? [] : worktreeMoves(worktree, ticket),
+      opened: opened || run?.failure !== undefined || run?.step !== undefined,
+      moves: busy ? [] : [...retry, ...worktreeMoves(worktree, ticket)],
       rows: [
         { id: `${path} facts`, start: <WorktreeFacts worktree={worktree} /> },
         ...outcomeRows(path, run),

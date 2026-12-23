@@ -1,6 +1,7 @@
 import { errorMessage } from '@visor/cli-shared/error-message';
 import type { ManagedClient } from '@visor/cli-shared/managed/client';
 import { redact } from '@visor/cli-shared/managed/redact/redact';
+import { vmStateOf } from '@visor/cli-shared/managed/vms/vm-workspace';
 import { resultData } from '@visor/cli-shared/result';
 import { lockedWorktreeRefusal } from '@visor/shared/git/worktree-record.node';
 
@@ -29,7 +30,8 @@ export const removeWithServices = async (
   { repo, worktree, force, withBranch }: Removal,
 ) => {
   const { path, name, branch } = worktree;
-  const refusal = await lockedWorktreeRefusal(path);
+  const { ownVm } = await vmStateOf(path);
+  const refusal = ownVm ? undefined : await lockedWorktreeRefusal(path);
 
   if (refusal) throw new Error(refusal);
 

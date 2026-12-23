@@ -2,6 +2,8 @@ import { writeFileSync } from 'node:fs';
 import { basename } from 'node:path';
 
 import { insideRex, openRexTab, rexSplit, rexTerminal } from '@visor/cli-shared/features/rex/rex';
+import type { RexLayout } from '@visor/cli-shared/features/rex/rex';
+import { runForeground } from '@visor/cli-shared/process/shell';
 import { shellWord } from '@visor/shared/terminal/shell-quote';
 
 const tabName = (dir: string) =>
@@ -9,21 +11,28 @@ const tabName = (dir: string) =>
     .replaceAll(/[^\w-]/g, '-')
     .replaceAll(/^-+|-+$/g, '') || 'worktree';
 
-const workspaceLayout = (dir: string, startCommand?: string[]) =>
-  rexSplit(
-    'right',
-    rexTerminal({ label: 'nvim', cwd: dir, input: 'nvim' }),
-    rexSplit(
-      'below',
-      rexTerminal({ label: 'shell', cwd: dir, input: startCommand?.map(shellWord).join(' ') }),
-      rexTerminal({ label: 'pi', cwd: dir, input: 'pi' }),
-    ),
-    0.6,
+const shellPane = (dir: string, command?: string[]) =>
+  rexTerminal({ label: 'shell', cwd: dir, input: command?.map(shellWord).join(' ') });
+
+const openTab = async (dir: string, beside: RexLayout) => {
+  const nvim = rexTerminal({ label: 'nvim', cwd: dir, input: 'nvim' });
+
+  return (
+    insideRex() && (await openRexTab(tabName(dir), rexSplit('right', nvim, beside, 0.6))) !== null
   );
+};
+
+export const openVmWorkspace = async (dir: string, shell: string[]) => {
+  if (await openTab(dir, shellPane(dir, shell))) return 0;
+
+  const [command = '', ...args] = shell;
+
+  return runForeground(command, args);
+};
 
 export const openWorkspace = async (dir: string, startCommand?: string[]) => {
-  const opened =
-    insideRex() && (await openRexTab(tabName(dir), workspaceLayout(dir, startCommand))) !== null;
+  const pi = rexTerminal({ label: 'pi', cwd: dir, input: 'pi' });
+  const opened = await openTab(dir, rexSplit('below', shellPane(dir, startCommand), pi));
 
   // oxlint-disable-next-line visor/comments
   // Outside Rex the CLI can't change its parent shell's directory, so the wrapper

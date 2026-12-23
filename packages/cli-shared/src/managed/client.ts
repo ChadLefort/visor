@@ -13,8 +13,13 @@ import { runDocker } from './docker/run';
 import type { DockerRun } from './docker/run';
 import { ManagedError } from './provider';
 import type { GenericProvider, ManagedProvider } from './provider';
+import type { OnStep } from './vms/vm-workspace';
 
-export type ManagedRunner = (command: ManagedCommand, input: object) => Promise<unknown>;
+export type ManagedRunner = (
+  command: ManagedCommand,
+  input: object,
+  onStep?: OnStep,
+) => Promise<unknown>;
 
 export type ManagedDocker = {
   ready: () => Promise<boolean>;
@@ -66,8 +71,8 @@ export const providerMaintenance = (providers: CliProviders) => {
 
 const inProcess =
   (select: ProviderSelect): ManagedRunner =>
-  async (command, input) =>
-    (await import('./cli')).managedReply(select, command, input);
+  async (command, input, onStep) =>
+    (await import('./cli')).managedReply(select, command, input, onStep);
 
 const localDocker: ManagedDocker = {
   ready: async () => {
@@ -87,9 +92,10 @@ const call = async <C extends ManagedCommand, S extends z.ZodMiniType>(
   command: C,
   input: z.input<(typeof ManagedRequests)[C]>,
   schema: S,
+  onStep?: OnStep,
 ): Promise<z.infer<S>> => {
   const reply = ManagedReplySchema.safeParse(
-    await run(command, ManagedRequests[command].parse(input)),
+    await run(command, ManagedRequests[command].parse(input), onStep),
   );
 
   if (!reply.success) throw new ManagedFailure(`visor managed ${command} gave an invalid answer.`);
@@ -117,12 +123,21 @@ export const managedClient = ({
   docker,
   services: (sourceRepo: string) => call(run, 'services', { sourceRepo }, ManagedResults.services),
   hosts: async (repo: string) => (await select(repo)).hosts,
-  prepare: (input: Request<'prepare'>) => call(run, 'prepare', input, ManagedResults.prepare),
+  prepare: (input: Request<'prepare'>, onStep?: OnStep) =>
+    call(run, 'prepare', input, ManagedResults.prepare, onStep),
   start: (input: Request<'start'>) => call(run, 'start', input, ManagedResults.start),
   status: (workspace: string) => call(run, 'status', { workspace }, ManagedResults.status),
   stop: (workspace: string, services?: string[]) =>
     call(run, 'stop', { workspace, services }, ManagedResults.stop),
   remove: (workspace: string) => call(run, 'remove', { workspace }, ManagedResults.remove),
+  shell: async (workspace: string) => {
+    const [provider, { worktreeShell }] = await Promise.all([
+      select(workspace),
+      import('./vms/vm-workspace'),
+    ]);
+
+    return worktreeShell(provider, workspace);
+  },
 });
 
 export type ManagedClient = ReturnType<typeof managedClient>;

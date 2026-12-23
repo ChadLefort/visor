@@ -63,9 +63,9 @@ The Worktrees section lists the worktrees of the repository in `visor config`, o
 
 - **What each one shows.** `Enter` unfolds a worktree: where it runs, how many files aren't committed, its path, its services, its pull request and its ticket. A service running on this computer unfolds to the end of its log, and `o` opens it in your browser.
 - **Services.** `s` starts or stops them. On one service's row it starts or stops only that one.
-- **New worktree.** `n` makes one. Type a name for a new branch, or pick one you have or one on origin. A slow start or install keeps going when you leave the page, and `R` tries again if it fails.
+- **New worktree.** `n` makes one. Type a name for a new branch, or pick one you have or one on origin. With devvm installed, it then asks where the worktree runs: this computer, or [its own VM](/docs/using/vms/). That VM gets the project's packages, but not untracked files such as `.env` unless your `visor` names them. A slow start or install keeps going when you leave the page, and `R` tries again if it fails. It also finishes a VM that says it isn't ready, such as after you quit partway.
 - **Removing one.** `x` asks first and says how many files would be lost. It stops the worktree's services and deletes a [VM](/docs/using/vms/) made just for it, then removes the worktree. The branch goes too only if you choose that, and Git keeps one that isn't merged.
-- **From a worktree.** `c` starts a chat in it and `t` opens a shell there.
+- **From a worktree.** `c` starts a chat in it and `t` opens a shell there, inside its VM if it has one. Git doesn't work in a VM's shell, so use it in a shell on your computer.
 - **Local addresses.** The last row turns the proxy behind the `.localhost` names on and off, and lists names nothing uses any more, which `x` removes.
 
 ## Chat

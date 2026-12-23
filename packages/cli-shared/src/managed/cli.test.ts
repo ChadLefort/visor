@@ -253,6 +253,34 @@ const invoke = async (
   }
 };
 
+it('tells the caller how far a VM is, and prints it only as a command', async () => {
+  (prepareVm as Mock<typeof prepareVm>).mockImplementation(async (_, __, { onStep } = {}) => {
+    onStep?.('packages');
+
+    return { installed: undefined, shared: undefined };
+  });
+
+  const steps: string[] = [];
+  const printed = spyOn(process.stderr, 'write').mockReturnValue(true);
+
+  await managedReply(
+    async () => provider,
+    'prepare',
+    { ...input, mode: 'vm' },
+    (step) => steps.push(step),
+  );
+
+  const silent = printed.mock.calls.length === 0;
+
+  printed.mockRestore();
+  expect(steps).toEqual(['packages']);
+  expect(silent).toBe(true);
+
+  const { stderr } = await invoke('prepare', JSON.stringify({ ...input, mode: 'vm' }));
+
+  expect(stderr).toBe('{"step":"packages"}\n');
+});
+
 it('keeps JSON lifecycle envelopes and gives exec the child exit code without an envelope', async () => {
   expect(await invoke('remove', '{"workspace":"/worktrees/ticket"}')).toEqual({
     code: 0,

@@ -12,6 +12,7 @@ import {
   requireVm,
   stopVm,
   vmExec,
+  vmTerminal,
 } from '@visor/cli-shared/vms/devvm';
 import { contains } from '@visor/shared/profile/paths.node';
 import { VmFolderSchema, VmRequests } from '@visor/shared/vms/vm-protocol';
@@ -30,7 +31,10 @@ import { giveRegistryLogins, registryLoginsOf } from './registry-logins';
 
 type Planned = Pick<ManagedProvider, 'vm'>;
 
-const VmFileSchema = z.extend(VmFolderSchema, { initialized: z.optional(z.boolean()) });
+const VmFileSchema = z.extend(VmFolderSchema, {
+  initialized: z.optional(z.boolean()),
+  unfinished: z.optional(z.object({ clone: z.boolean() })),
+});
 
 const readVmFile = async (workspace: string) => {
   const { vm } = await workspaceFiles(workspace);
@@ -45,11 +49,19 @@ const saveVmFile = async (workspace: string, saved: z.infer<typeof VmFileSchema>
 
 export const vmFolderOf = async (workspace: string) => (await readVmFile(workspace))?.folder;
 
+export const expectOwnVm = async (workspace: string) =>
+  saveVmFile(workspace, { folder: await realpath(workspace), unfinished: { clone: false } });
+
 const ownVmOf = async (workspace: string) => {
   const folder = await vmFolderOf(workspace);
 
   return folder === (await realpath(workspace)) ? folder : undefined;
 };
+
+export const vmStateOf = async (workspace: string) => ({
+  ownVm: (await ownVmOf(workspace)) !== undefined,
+  unfinished: (await readVmFile(workspace))?.unfinished !== undefined,
+});
 
 const INSIDE_VM = 'managed-inside-vm';
 
@@ -68,6 +80,16 @@ export const vmPlanOf = async (provider: Planned, workspace: string) =>
 const withEnvironment = (env: Record<string, string> | undefined, argv: string[]) =>
   env ? ['env', ...Object.entries(env).map(([name, value]) => `${name}=${value}`), ...argv] : argv;
 
+const planned = async (provider: Planned, workspace: string, argv: string[]) => {
+  const folder = await vmFolderOf(workspace);
+
+  if (!folder) throw new ManagedError(`${workspace} doesn't run in a VM.`);
+
+  const plan = await vmPlanOf(provider, workspace);
+
+  return { folder, command: withEnvironment(plan?.env, argv) };
+};
+
 export const worktreeExec = async (
   provider: Planned,
   workspace: string,
@@ -75,13 +97,22 @@ export const worktreeExec = async (
   argv: string[],
   options: Parameters<typeof vmExec>[3] = {},
 ) => {
-  const folder = await vmFolderOf(workspace);
+  const { folder, command } = await planned(provider, workspace, argv);
 
-  if (!folder) throw new ManagedError(`${workspace} doesn't run in a VM.`);
+  return vmExec(folder, cwd, command, options);
+};
 
-  const plan = await vmPlanOf(provider, workspace);
+const NO_GIT =
+  "This is the worktree's VM. Git doesn't work in here, so use it in a shell on your computer.";
 
-  return vmExec(folder, cwd, withEnvironment(plan?.env, argv), options);
+const OPEN_SHELL = 'git rev-parse --git-dir >/dev/null 2>&1 || echo "$1"; exec "$SHELL" -l';
+
+const LOGIN_SHELL = ['sh', '-c', OPEN_SHELL, 'shell', NO_GIT];
+
+export const worktreeShell = async (provider: Planned, workspace: string) => {
+  const { folder, command } = await planned(provider, workspace, LOGIN_SHELL);
+
+  return vmTerminal(folder, workspace, command);
 };
 
 const runHere = async (provider: Planned, workspace: string, argv: string[]) => {
@@ -142,7 +173,7 @@ const restore = async (
     );
   });
 
-type OnStep = (step: VmSetupStep) => void;
+export type OnStep = (step: VmSetupStep) => void;
 
 const initialize = async (provider: Planned, workspace: string, plan: VmPlan, onStep: OnStep) => {
   onStep('services');
@@ -213,10 +244,11 @@ type Preparing = { vm?: string; clone?: boolean; onStep?: OnStep };
 export const prepareVm = async (
   provider: Planned,
   workspace: string,
-  { vm: chosen, clone = false, onStep = () => {} }: Preparing = {},
+  { vm: chosen, clone: asked, onStep = () => {} }: Preparing = {},
 ) => {
   const own = await realpath(workspace);
   const saved = await readVmFile(workspace);
+  const clone = asked ?? saved?.unfinished?.clone ?? false;
   const plan = provider.vm?.(workspace);
   const folder = plan ? own : await inside(workspace, own, chosen ?? saved?.folder ?? own);
 
@@ -226,8 +258,9 @@ export const prepareVm = async (
   );
 
   const initialized = kept && saved?.initialized;
+  const unfinished = kept && !saved?.unfinished ? undefined : { clone };
 
-  await saveVmFile(workspace, { folder, ...(initialized ? { initialized } : {}) });
+  await saveVmFile(workspace, { folder, initialized, unfinished });
 
   if (folder === own) {
     await createVm(VmRequests.create.parse({ folder, clone }), {
@@ -259,10 +292,12 @@ export const prepareVm = async (
 
   if (plan && !initialized) {
     await initialize(provider, workspace, plan, onStep);
-    await saveVmFile(workspace, { folder, initialized: true });
+    await saveVmFile(workspace, { folder, initialized: true, unfinished });
   }
 
   if (clone) await handOver(provider, workspace);
+
+  await saveVmFile(workspace, { folder, initialized: initialized || plan !== undefined });
 
   return { installed, shared: folder === own ? undefined : folder };
 };

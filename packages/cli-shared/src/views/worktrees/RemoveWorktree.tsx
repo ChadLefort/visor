@@ -21,7 +21,7 @@ type RemoveWorktreeProps = {
 };
 
 export const RemoveWorktree = ({ worktree, onRemove }: RemoveWorktreeProps) => {
-  const { name, path, branch, running } = worktree;
+  const { name, path, branch, running, ownVm } = worktree;
 
   const {
     data: count,
@@ -58,6 +58,7 @@ export const RemoveWorktree = ({ worktree, onRemove }: RemoveWorktreeProps) => {
     ...(running.length
       ? [{ text: `Stops ${counted(running.length, 'service')} first.`, tone: 'secondary' as const }]
       : []),
+    ...(ownVm ? [{ text: 'Deletes its VM too.', tone: 'secondary' as const }] : []),
   ];
 
   return (

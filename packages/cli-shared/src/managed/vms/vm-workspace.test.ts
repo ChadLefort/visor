@@ -5,6 +5,7 @@ import {
   mkdtemp,
   readFile,
   realpath,
+  rename,
   rm,
   symlink,
   writeFile,
@@ -18,7 +19,15 @@ import { execa } from 'execa';
 import type { VmPlan } from '../provider';
 import { saveRouting } from '../proxy/proxy';
 import { savedMode } from '../workspaces/saved-mode';
-import { prepareVm, removeOwnVm, serveSupport, vmFolderOf, vmPlanOf } from './vm-workspace';
+import {
+  prepareVm,
+  removeOwnVm,
+  serveSupport,
+  vmFolderOf,
+  vmPlanOf,
+  vmStateOf,
+  worktreeShell,
+} from './vm-workspace';
 
 let root = '';
 let worktree = '';
@@ -282,4 +291,82 @@ it('data that could not be copied says why, and the next prepare copies it again
     'rows of ada',
     'set up shop',
   ]);
+});
+
+it("a shell opens in the worktree's folder inside its VM, with its plan's environment", async () => {
+  await inVm();
+  await prepareVm(stack(), worktree);
+  await writeFile(
+    join(root, 'login-shell'),
+    `#!/bin/sh\necho "$1 $(pwd -P) $STACK" > ${singleQuote(join(root, 'opened'))}\n`,
+  );
+  await chmod(join(root, 'login-shell'), 0o755);
+
+  const [command = '', ...args] = await worktreeShell(stack(), worktree);
+
+  expect(command).toBe('ssh');
+  expect(args).toContain('-t');
+
+  const open = async () =>
+    (await execa(join(root, 'bin', command), args, { env: { SHELL: join(root, 'login-shell') } }))
+      .stdout;
+
+  expect(await open()).toBe('');
+  expect(await written('opened')).toEqual([`-l ${worktree} shop`]);
+
+  await rename(join(worktree, '.git'), join(root, 'only-on-the-host'));
+  expect(await open()).toBe(
+    "This is the worktree's VM. Git doesn't work in here, so use it in a shell on your computer.",
+  );
+});
+
+it('a worktree whose VM is gone opens no shell', async () => {
+  await prepareVm({}, worktree);
+  await writeFile(join(root, 'vms'), '');
+
+  await expect(worktreeShell({}, worktree)).rejects.toThrow('No VM belongs to');
+});
+
+const failInstall = async () => {
+  await writeFile(join(worktree, 'package.json'), '{}');
+  await writeFile(join(worktree, 'package-lock.json'), '{}');
+  await script('ssh', ['exit 1']);
+};
+
+it('a worktree counts as unfinished until a prepare gets to its end', async () => {
+  await failInstall();
+  await expect(prepareVm({}, worktree)).rejects.toThrow('npm ci failed');
+  expect(await vmStateOf(worktree)).toEqual({ ownVm: true, unfinished: true });
+
+  await script('ssh', ['exit 0']);
+  await prepareVm({}, worktree);
+  expect(await vmStateOf(worktree)).toEqual({ ownVm: true, unfinished: false });
+});
+
+it('a worktree prepared before stays finished, even when preparing it again fails', async () => {
+  await writeFile(join(root, 'vms'), `${worktree}\n`);
+  await writeFile(
+    join(worktree, '.git', 'managed-vm.json'),
+    JSON.stringify({ folder: worktree, initialized: true }),
+  );
+  await failInstall();
+  await expect(prepareVm({}, worktree)).rejects.toThrow('npm ci failed');
+
+  expect(await vmStateOf(worktree)).toEqual({ ownVm: true, unfinished: false });
+});
+
+it('an unfinished clone is finished as a clone', async () => {
+  await inVm();
+  await saveRouting(worktree, 'ticket');
+
+  const broken = stack({ initialize: ['false'] });
+
+  await expect(prepareVm(broken, worktree, { clone: true })).rejects.toThrow('Setting up its data');
+  await writeFile(join(root, 'vms'), '');
+  await prepareVm(stack(), worktree);
+
+  const made = (await written('calls')).filter((call) => call.startsWith('--here'));
+
+  expect(made).toHaveLength(2);
+  expect(made[1]).toContain('--clone');
 });

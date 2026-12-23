@@ -30,6 +30,8 @@ const MISSING = {
   ssh: "ssh isn't installed.",
 };
 
+export const hasDevvm = () => Bun.which('devvm') !== null;
+
 const executable = (command: keyof typeof MISSING) => {
   const found = Bun.which(command);
 
@@ -411,6 +413,25 @@ type ExecOptions = {
   input?: string;
 };
 
+const reach = async (vm: Vm, cwd: string, argv: string[], run: DevvmRun) => {
+  if (!contains(vm.folder, await realpath(cwd).catch(() => cwd))) {
+    throw new VmError(`${cwd} isn't inside ${vm.folder}, the folder the VM mounts.`);
+  }
+
+  return { ssh: await sshTo(vm, run), command: ['sh', '-c', IN_FOLDER, 'vm-exec', cwd, ...argv] };
+};
+
+type Reached = Awaited<ReturnType<typeof reach>>;
+
+const onTerminal = ({ ssh, command }: Reached) => ssh('-t', words(['exec', ...command], 1));
+
+export const vmTerminal = async (
+  folder: string,
+  cwd: string,
+  argv: string[],
+  run: DevvmRun = runDevvm,
+) => ['ssh', ...onTerminal(await reach(await requireVm(folder, run), cwd, argv, run))];
+
 export const vmExec = async (
   folder: string,
   cwd: string,
@@ -419,17 +440,13 @@ export const vmExec = async (
   run: DevvmRun = runDevvm,
 ) => {
   const vm = await (shared ? requireSharedVm : requireVm)(folder, run);
-
-  if (!contains(vm.folder, await realpath(cwd).catch(() => cwd))) {
-    throw new VmError(`${cwd} isn't inside ${vm.folder}, the folder the VM mounts.`);
-  }
-
-  const ssh = await sshTo(vm, run);
-  const command = ['sh', '-c', IN_FOLDER, 'vm-exec', cwd, ...argv];
+  const reached = await reach(vm, cwd, argv, run);
 
   // oxlint-disable-next-line visor/comments -- ssh hangs up a terminal's processes when it closes
   // With a terminal, the VM ends the command itself when the connection does.
-  if (tty) return run('ssh', ssh('-t', words(['exec', ...command], 1)), { stream: true, tty });
+  if (tty) return run('ssh', onTerminal(reached), { stream: true, tty });
+
+  const { ssh, command } = reached;
 
   const supervised = ['exec', 'bash', '-c', SUPERVISE, 'vm-exec', ...command];
 
