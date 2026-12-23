@@ -53,6 +53,12 @@ public struct RunsIn: Decodable, Sendable, Hashable {
     return (choices.isEmpty ? [computer] : choices) + [Choice(vm: saved, label: Self.label(saved), description: saved)]
   }
 
+  static func shown(_ path: String) -> String {
+    let prefix = Contract.shared.vms.filesIn
+
+    return path.hasPrefix(prefix) ? "/" + path.dropFirst(prefix.count) : path
+  }
+
   public static func label(_ vm: String?) -> String {
     vm.map { VmWords.shared.named.replacing("{name}", with: ProjectGroups.repositoryName($0)) }
       ?? WorkspaceRuntime.host.title

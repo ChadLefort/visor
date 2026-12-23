@@ -32,13 +32,14 @@ extension Ticket {
   public var runtime: WorkspaceRuntime { runsInVm ? .vm : .host }
   public var runsInId: String { vm ?? runtime.rawValue }
   public var runsInLabel: String { vm.map(RunsIn.label) ?? runtime.title }
-  public var canChangeRuntime: Bool { isChat && workspace == nil }
+  public var canChangeRuntime: Bool { isChat && workspace == nil && starting == nil }
 
   public func runsInChoices(among vms: [Vm]) -> [TicketRunsIn] {
     TicketRunsIn.choices(repository: repository, vm: vm, among: vms)
   }
 
   public var worksInVm: Bool { workspace?.hasPrefix(Contract.shared.vms.filesIn) == true }
+  public var shownWorkspace: String? { workspace.map(RunsIn.shown) }
 }
 
 extension Vm {

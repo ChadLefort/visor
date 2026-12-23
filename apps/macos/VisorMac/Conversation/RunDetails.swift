@@ -133,7 +133,7 @@ struct RunDetails: View {
 
       Button("Copy branch", systemImage: "doc.on.doc") { Clipboard.copy(branch) }
 
-      if let workspace = ticket.workspace {
+      if let workspace = ticket.shownWorkspace {
         Button("Copy worktree path", systemImage: "folder") { Clipboard.copy(workspace) }
       }
     }
@@ -201,7 +201,7 @@ struct RunDetails: View {
       }
     }
 
-    if let workspace = ticket.workspace { WorkspacePath(path: workspace) }
+    if let workspace = ticket.shownWorkspace { WorkspacePath(path: workspace) }
 
     if let branch = ticket.branch { branchFact(branch) }
 
