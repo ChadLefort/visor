@@ -29,6 +29,7 @@ export const DESKTOP_DEBUG_PORT = 9433;
 export const DESKTOP_RUNTIME = {
   daemon: 'server/shared-backend.js',
   daemonBinary: 'server/visor-backend',
+  daemonProgram: 'server/visor-backend.aot',
   cli: 'server/backend-cli.js',
   ssr: 'server/server.js',
   client: 'client',
@@ -39,7 +40,6 @@ export const DESKTOP_RUNTIME = {
   manifest: 'app.json',
   helpers: {
     bun: 'bun',
-    backend: 'visor-backend',
     notifier: 'notifier',
     background: APP_NAME,
     agentDesktop: 'agent-desktop',
@@ -49,7 +49,16 @@ export const DESKTOP_RUNTIME = {
   ownerEnvironmentReady: '--owner-environment-ready',
 } as const;
 
-export const isDaemonScript = (path: string) => /\.(?:[cm]?js|[cm]?ts)$/.test(path);
+// oxlint-disable-next-line visor/comments -- Bun runs a program file only through this flag, given first
+/**
+ * What Bun needs ahead of the backend's own arguments to run the one at `path`: a script, or the
+ * app's compiled program, which has no Bun of its own. A checkout's is an executable and needs none.
+ */
+export const daemonArguments = (path: string) => {
+  if (path.endsWith('.aot')) return ['--aot-program-file', path];
+
+  return /\.(?:[cm]?js|[cm]?ts)$/.test(path) ? ['--no-env-file', path] : undefined;
+};
 
 export type DesktopPlatform = 'macos-arm64' | 'linux-x64';
 
@@ -70,7 +79,7 @@ const layout = (bundle: string, binaries: string, resources: string, archive: st
   resources,
   app: `${resources}/app`,
   bun: `${binaries}/${DESKTOP_RUNTIME.helpers.bun}`,
-  backend: `${binaries}/${DESKTOP_RUNTIME.helpers.backend}`,
+  backend: `${resources}/app/${DESKTOP_RUNTIME.daemonProgram}`,
 });
 
 export const bundleLayout = (platform: DesktopPlatform) =>

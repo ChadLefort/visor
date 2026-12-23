@@ -8,7 +8,7 @@ import { parseAppearance } from '@visor/shared/appearance/themes';
 import type { Appearance } from '@visor/shared/appearance/themes';
 import { readBoundedJson } from '@visor/shared/bounded-body';
 import type { BoundedBodyOptions } from '@visor/shared/bounded-body';
-import { isCompiled } from '@visor/shared/build/bun-executable.node';
+import { compiledBackend, isCompiled } from '@visor/shared/build/bun-executable.node';
 import { PROFILE_DATABASE } from '@visor/shared/build/desktop-runtime';
 import { isMissing } from '@visor/shared/fs-errors';
 import { InstanceListSchema } from '@visor/shared/link/instances';
@@ -953,7 +953,7 @@ export const startBackendControl = async (
 
   await removePreviousBackend(input, paths);
 
-  const daemon = await daemonFile(isCompiled() ? process.execPath : Bun.main);
+  const daemon = await daemonFile(isCompiled() ? compiledBackend() : Bun.main);
 
   const descriptor: Descriptor = {
     version: 1,

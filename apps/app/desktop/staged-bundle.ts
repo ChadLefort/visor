@@ -40,9 +40,7 @@ export const verifyDesktopBundle = async (app: string) => {
     throw new Error(`Incomplete Visor bundle: ${layout.backend}`);
   }
 
-  const executables = ['launcher', 'bun', ...(hasBackend ? [DESKTOP_RUNTIME.helpers.backend] : [])];
-
-  for (const executable of executables) {
+  for (const executable of ['launcher', 'bun']) {
     if (((await lstat(join(app, binaries, executable))).mode & 0o111) === 0) {
       throw new Error(`Non-executable Visor runtime: ${executable}`);
     }

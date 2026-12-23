@@ -52,11 +52,6 @@ const nestedCode = (app: string) => {
       what: "the login item's program",
       deep: false,
     },
-    {
-      path: join(binaries, DESKTOP_RUNTIME.helpers.backend),
-      what: 'the backend',
-      deep: false,
-    },
   ];
 };
 

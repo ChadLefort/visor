@@ -215,13 +215,11 @@ export const forgetEnvironmentCopy = async (
   }
 };
 
-const bundledBinaries = (tools: string) => [
-  resolve(tools, `../../../MacOS/${DESKTOP_RUNTIME.helpers.bun}`),
-  resolve(tools, `../../../MacOS/${DESKTOP_RUNTIME.helpers.backend}`),
-];
-
 const runsAppRuntime = (bundle: AppBundle, executable: string) =>
-  Boolean(bundle.tools && bundledBinaries(bundle.tools).includes(resolve(executable)));
+  Boolean(
+    bundle.tools &&
+    resolve(bundle.tools, `../../../MacOS/${DESKTOP_RUNTIME.helpers.bun}`) === resolve(executable),
+  );
 
 export const forgetFromBackend = async (
   forget: () => Promise<{ forgotten: boolean; code?: string }> = () =>
