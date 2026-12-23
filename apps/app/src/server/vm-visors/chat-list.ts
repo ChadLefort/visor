@@ -107,6 +107,7 @@ export const createVmChatList = ({ profile, changed, served, forgotten, ...optio
   const refuse = createRefusals();
   const own = createOwnChats(options, saved, refuse);
   const { ready } = own;
+  const removed = new Set<string>();
 
   const readyToRead = async () => {
     await loaded;
@@ -141,6 +142,8 @@ export const createVmChatList = ({ profile, changed, served, forgotten, ...optio
     const next: Ticket[] = [];
 
     for (const ticket of tickets) {
+      if (removed.has(ticket.key)) continue;
+
       if (isTaskKey(ticket.key) && !here.elsewhere(ticket.key)) next.push(placedHere(ticket, here));
       else refuse(vm, ticket.key);
     }
@@ -190,7 +193,10 @@ export const createVmChatList = ({ profile, changed, served, forgotten, ...optio
     forget: async (keys: readonly string[]) => {
       if (!keys.length) return;
 
-      for (const key of keys) chats.delete(key);
+      for (const key of keys) {
+        chats.delete(key);
+        removed.add(key);
+      }
 
       changed();
       await Promise.all([save(), forgotten(keys)]);
