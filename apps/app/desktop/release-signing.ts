@@ -4,6 +4,8 @@ import { join, relative } from 'node:path';
 import { bundleLayout } from '@visor/shared/build/desktop-runtime';
 
 import { BACKEND_PAYLOAD } from './backend-payload';
+import { identityArguments } from './codesign';
+import type { SigningIdentity } from './codesign';
 import { recordedRuntime, recordRuntime, sha256, verifyRuntimeBytes } from './runtime-integrity';
 
 const MACH_O = new Set([
@@ -48,7 +50,7 @@ const signables = async (root: string) => {
 };
 
 type SigningOptions = {
-  identity?: string;
+  identity?: string | SigningIdentity;
   entitlements: string;
   // oxlint-disable-next-line visor/comments -- Xcode signs an app's extensions with entitlements of their own
   /**
@@ -72,25 +74,24 @@ const isPayload = (app: string, path: string) => {
   return PAYLOAD_PROGRAMS.has(local) || local.startsWith(`${layout.app}/`);
 };
 
-const codesign = (identity: string | undefined, path: string, entitlements?: string) => {
+const codesign = (
+  identity: string | SigningIdentity | undefined,
+  path: string,
+  entitlements?: string,
+) => {
   // macOS grants notifications to the notifier by its identifier, set when it was built.
   const metadata = entitlements
     ? ['--preserve-metadata=identifier', ...(identity ? ['--entitlements', entitlements] : [])]
     : ['--preserve-metadata=identifier,entitlements,flags'];
 
-  return identity
-    ? [
-        '/usr/bin/codesign',
-        '--force',
-        '--timestamp',
-        '--options',
-        'runtime',
-        ...metadata,
-        '--sign',
-        identity,
-        path,
-      ]
-    : ['/usr/bin/codesign', '--force', ...metadata, '--sign', '-', path];
+  return [
+    '/usr/bin/codesign',
+    '--force',
+    ...(identity ? ['--timestamp', '--options', 'runtime'] : []),
+    ...metadata,
+    ...identityArguments(identity),
+    path,
+  ];
 };
 
 export const signMacRelease = async (app: string, options: SigningOptions) => {

@@ -49,6 +49,26 @@ test('build command requires an identity unless --ad-hoc is passed and rejects c
   ).toThrow('cannot be combined');
 });
 
+test('an install can keep the identity of the app it replaces', () => {
+  const installed = parseMacReleaseArgs(
+    ['--local-signing', '--bundle-id', 'com.example.preview', '--keychain-service', 'preview'],
+    { VISOR_SIGN_IDENTITY: 'Developer ID Application: Test (TEAM123456)' },
+  );
+
+  expect(installed).toMatchObject({
+    localSigning: true,
+    identity: undefined,
+    bundleId: 'com.example.preview',
+    keychainService: 'preview',
+  });
+  expect(() =>
+    parseMacReleaseArgs(['--local-signing', '--identity', 'Apple Development: Chad'], {}),
+  ).toThrow('cannot be combined');
+  expect(() => parseMacReleaseArgs(['--local-signing', '--notarize'], {})).toThrow(
+    'Notarizing requires a Developer ID signing identity',
+  );
+});
+
 test('notarize subcommand parses target path and keychain profile', () => {
   const parsed = parseMacReleaseArgs(
     ['notarize', '/tmp/Visor-0.1.0.dmg', '--notary-profile', 'visor-notary'],

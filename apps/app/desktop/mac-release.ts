@@ -5,7 +5,10 @@ import { basename, join } from 'node:path';
 import { DMG_WINDOW } from '@visor/brand/templates/dmg-background';
 
 import { capture } from '../src/lib/processes/capture';
+import { identityArguments } from './codesign';
+import type { SigningIdentity } from './codesign';
 import { SYSTEM_PATH } from './identity';
+import { LOCAL_SIGNING_NAME } from './local-signing';
 import { notaryCredentials } from './notary-credentials';
 import { signMacRelease } from './release-signing';
 
@@ -143,7 +146,7 @@ type MacRelease = {
   version: string;
   output: string;
   contents: string;
-  identity?: string;
+  identity?: string | SigningIdentity;
   notarize?: boolean;
   notaryProfile?: string;
 } & Pick<Parameters<typeof signMacRelease>[1], 'entitlements' | 'host'>;
@@ -151,9 +154,9 @@ type MacRelease = {
 const signAndNotarize = async (app: string, release: MacRelease, shouldNotarize: boolean) => {
   const { identity, entitlements, host, notaryProfile } = release;
 
-  console.log(
-    identity ? `Signing as ${identity}...` : 'Signing ad hoc (no VISOR_SIGN_IDENTITY)...',
-  );
+  const signer = typeof identity === 'string' ? identity : LOCAL_SIGNING_NAME;
+
+  console.log(identity ? `Signing as ${signer}...` : 'Signing ad hoc (no VISOR_SIGN_IDENTITY)...');
 
   await signMacRelease(app, { identity, entitlements, host, run: runCommand });
 
@@ -196,7 +199,9 @@ export const packageMacRelease = async (app: string, release: MacRelease) => {
     dmg,
   ]);
 
-  if (identity) await runCommand(['/usr/bin/codesign', '--timestamp', '--sign', identity, dmg]);
+  if (identity) {
+    await runCommand(['/usr/bin/codesign', '--timestamp', ...identityArguments(identity), dmg]);
+  }
 
   if (shouldNotarize) await notarizeAndStaple(dmg, { profile: notaryProfile });
 

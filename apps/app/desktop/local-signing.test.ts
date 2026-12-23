@@ -4,7 +4,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { installSigningIdentity, runLocalSigning } from './local-signing';
-import type { CommandRun } from './local-signing';
+
+type CommandRun = NonNullable<Parameters<typeof runLocalSigning>[2]>;
 
 const HASH = 'F7758154FA66B9D6161CF4E5BA40D7D4EFEB32C2';
 const directories: string[] = [];
@@ -150,7 +151,7 @@ test('an install without an identity signs ad hoc and says how to keep permissio
   const { run, calls } = stub();
   const log: string[] = [];
 
-  expect(await installSigningIdentity(home, run, (line) => log.push(line))).toBeUndefined();
+  expect(await installSigningIdentity(home, (line) => log.push(line), run)).toBeUndefined();
   expect(calls).toEqual([]);
   expect(log).toEqual([
     "Signing ad hoc, so macOS will ask for Visor's permissions again after this build. `bun run desktop:signing` sets up an identity that keeps them.",
@@ -166,7 +167,7 @@ test('an install unlocks the identity and signs with it', async () => {
   await runLocalSigning([], home, run);
   calls.length = 0;
 
-  expect(await installSigningIdentity(home, run, (line) => log.push(line))).toEqual({
+  expect(await installSigningIdentity(home, (line) => log.push(line), run)).toEqual({
     hash: HASH,
     keychain,
   });
@@ -192,7 +193,7 @@ test.each([
 
   await runLocalSigning([], home, stub().run);
 
-  const failing = installSigningIdentity(home, stub(options).run, () => undefined);
+  const failing = installSigningIdentity(home, () => undefined, stub(options).run);
 
   await expect(failing).rejects.toThrow(cause);
   await expect(failing).rejects.toThrow('bun run desktop:signing remove');
@@ -207,7 +208,7 @@ test('a missing password file stops the install', async () => {
   await runLocalSigning([], home, stub().run);
   await rm(localSigningPaths(home).password);
 
-  await expect(installSigningIdentity(home, stub().run, () => undefined)).rejects.toThrow(
+  await expect(installSigningIdentity(home, () => undefined, stub().run)).rejects.toThrow(
     'password file is missing',
   );
 });
