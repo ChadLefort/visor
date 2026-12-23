@@ -43,7 +43,7 @@ nonisolated struct DitherInks: Hashable, Sendable {
   let shade: SIMD3<Double>
   let hollow: SIMD3<Double>?
   let accent: SIMD3<Double>
-  let ground: SIMD3<Double>
+  let dim: SIMD3<Double>
 
   init(_ theme: VisorTheme) {
     func color(_ key: String) -> SIMD3<Double> {
@@ -58,9 +58,9 @@ nonisolated struct DitherInks: Hashable, Sendable {
 
     shell = lit ? text : page
     shade = (lit ? page : text) * 0.55
-    hollow = lit ? nil : color("dim")
     accent = color("accent")
-    ground = color("dim")
+    dim = color("dim")
+    hollow = lit ? nil : dim
   }
 
   static func dot(_ ink: SIMD3<Double>, strength: Double = 1) -> UInt32 {

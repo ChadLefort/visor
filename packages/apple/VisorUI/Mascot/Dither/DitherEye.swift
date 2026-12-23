@@ -69,7 +69,7 @@ nonisolated struct DitherEye: Sendable {
   private static func shellDot(
     _ u: Double, _ v: Double, _ r: Double, threshold: Double, inks: DitherInks
   ) -> UInt32 {
-    let light = -0.3 * u - 0.72 * v + 0.62 * (1 - r * r).squareRoot()
+    let light = 0.8 * (1 - r * r).squareRoot() - 0.24 * u - 0.36 * v
 
     guard r > 0.5 else { return DitherInks.dot(0.35 - light * 0.9 > threshold ? inks.shell : inks.shade) }
 
@@ -78,14 +78,14 @@ nonisolated struct DitherEye: Sendable {
     let bolt = abs(turn - 0.5) < 0.035 && r > 0.88 && r < 0.96 ? -0.45 : 0
     let grain = (Dither.noise((u * 160).rounded(), (v * 160).rounded()) - 0.5) * 0.08
     let shell = min(1, max(0.1, 0.31 + light * 0.63 + groove + bolt + grain))
-    let lift = pow(max(0, (r - 0.62) / 0.38), 1.6) * pow(max(0, (v / r - 0.1) / 0.9), 1.2)
-    let fromPlanet = lift > shell * 0.8
+    let lift = pow(max(0, (r - 0.8) / 0.2), 1.4) * 0.5
+    let edge = lift > shell * 0.8
 
-    guard (fromPlanet ? 0.14 + lift * 0.62 + groove + bolt : shell) > threshold else {
-      return fromPlanet ? 0 : inks.hollow.map { DitherInks.dot($0) } ?? 0
+    guard (edge ? 0.14 + lift * 0.62 + groove + bolt : shell) > threshold else {
+      return edge ? 0 : inks.hollow.map { DitherInks.dot($0) } ?? 0
     }
 
-    return DitherInks.dot(fromPlanet ? inks.accent : inks.shell)
+    return DitherInks.dot(edge ? inks.accent : inks.shell)
   }
 
   private func color(of spot: Spot, _ look: EyeLook) -> UInt32 {

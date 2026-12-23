@@ -40,9 +40,9 @@ struct HomeView: View {
           page(cards, shown: shown, width: width, sizes: sizes)
             .frame(width: width)
             .padding(.top, HomeSizes.top)
-            .padding(.bottom, sizes.bottom)
+            .padding(.bottom, HomeSizes.bottom)
             .frame(maxWidth: .infinity, minHeight: pane.size.height - composer - HomeSizes.foot)
-            .coordinateSpace(.named(HomePlanet.page))
+            .coordinateSpace(.named(HomeGlow.page))
         }
         .scrollBounceBehavior(.basedOnSize)
         .scrollEdgeFades()
@@ -65,7 +65,7 @@ struct HomeView: View {
           .mounted(at: .cards)
       }
       .background {
-        HomePlanet(scene: scene, sizes: sizes, insets: pane.safeAreaInsets, composer: composer)
+        HomeGlow(scene: scene, sizes: sizes, insets: pane.safeAreaInsets)
       }
     }
     .environment(\.inspectedContainer, $inspected)
@@ -107,7 +107,6 @@ struct HomeView: View {
         }
       }
       .animation(DeskMotion.enter, value: cards)
-      .homeCards(in: scene)
       .reorderArea(reorder, order: cards.map(\.id), axis: HomeGridLayout.axis(shown.compactMap(\.box), width: width)) {
         order in
         save(HomeGrid.arranged(cards, as: order), "Move Card")
