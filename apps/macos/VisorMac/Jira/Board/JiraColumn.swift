@@ -14,6 +14,7 @@ struct JiraColumn: View {
   let onRefresh: @MainActor () async -> Void
   let onLift: (JiraIssue) -> Void
   let onDrop: ([String]) -> Void
+  @Environment(\.paneModel) private var pane
   @State private var targeted = false
 
   private var refuses: Bool { drag.refuses(column.name, on: board) }
@@ -43,8 +44,10 @@ struct JiraColumn: View {
             }
             .onDragSessionUpdated { session in
               switch session.phase {
-              case .initial, .active: if drag.carry(issue) { onLift(issue) }
-              case .ended, .dataTransferCompleted: drag.letGo(issue)
+              case .initial, .active: if drag.carry(issue) { lift(issue) }
+              case .ended, .dataTransferCompleted:
+                drag.letGo(issue)
+                PaneDrag.shared.lift(nil)
               default: break
               }
             }
@@ -79,6 +82,12 @@ struct JiraColumn: View {
     .onChange(of: targeted) { if targeted, !refuses { Haptics.alignment() } }
     .accessibilityElement(children: .contain)
     .accessibilityLabel("\(column.name), \(column.issues.count) issues")
+  }
+
+  private func lift(_ issue: JiraIssue) {
+    onLift(issue)
+    PaneDrag.shared.lift(
+      PaneDragItem(title: issue.key, pages: Place.jira.path + [.jiraIssue(issue.key)], home: pane?.id))
   }
 
   fileprivate static let radius: CGFloat = 16
