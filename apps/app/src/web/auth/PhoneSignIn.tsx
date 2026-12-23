@@ -2,7 +2,7 @@ import { useMutation } from '@tanstack/react-query';
 import type { MobileSignInMethod } from '@visor/shared/auth/auth';
 import { errorText } from '@visor/ui/api';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
-import { MascotMark } from '@visor/ui/marks/MascotMark';
+import { LiveMascot } from '@visor/ui/marks/LiveMascot';
 import { Fingerprint, KeyRound, Laptop, Smartphone } from 'lucide-react';
 import type { FC } from 'react';
 import { Button } from 'react-aria-components';
@@ -45,7 +45,7 @@ export const PhoneSignIn: FC<PhoneSignInProps> = ({
   return (
     <main className="login-page">
       <div className="login-brand">
-        <MascotMark size={96} />
+        <LiveMascot size={96} state={signIn.isPending ? 'thinking' : 'idle'} />
       </div>
       <section className="login-card" aria-labelledby="phone-sign-in-title">
         <header className="login-header">
