@@ -4,7 +4,6 @@ import VisorKit
 struct MascotMark: View {
   var glow: Color = Palette.accent
   var look: CGPoint = .zero
-  var lit = true
   var halo: Double = 1
 
   nonisolated static let lookingRight = CGPoint(x: 3, y: 0)
@@ -33,11 +32,9 @@ struct MascotMark: View {
 
       fill(MascotLayer.lens, MascotLayer.void)
 
-      if lit {
-        let moved = MascotLayer.pupil.map { MascotLayer.Cell(x: $0.x + dx, y: $0.y + dy) }
+      let moved = MascotLayer.pupil.map { MascotLayer.Cell(x: $0.x + dx, y: $0.y + dy) }
 
-        fill(moved.filter { MascotLayer.lensSet.contains($0) }, glow)
-      }
+      fill(moved.filter { MascotLayer.lensSet.contains($0) }, glow)
 
       fill(MascotLayer.glint, MascotLayer.shell)
     }

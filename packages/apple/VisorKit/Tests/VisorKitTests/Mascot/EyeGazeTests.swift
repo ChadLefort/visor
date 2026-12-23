@@ -33,6 +33,14 @@ private func watch(
   #expect(later.contains { $0.x < 0.5 })
 }
 
+@Test func theEyeStartsOutLookingStraightAhead() {
+  var gaze = EyeGaze()
+  let first = watch(&gaze, from: 100, for: 2.9, pointer: nil)
+
+  #expect(first.allSatisfy { $0.x == 0 && $0.y == 0 })
+  #expect(watch(&gaze, from: 103, for: 8, pointer: nil).contains { $0.x != 0 })
+}
+
 @Test func theEyeReadsTypedTextWithoutGlancingAndLooksUpAgainAfter() {
   var gaze = EyeGaze()
   let reading = watch(&gaze, from: 100, for: 12, typed: CGPoint(x: -0.5, y: 1))

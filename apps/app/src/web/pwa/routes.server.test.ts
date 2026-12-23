@@ -115,14 +115,14 @@ const iconAndSplashTests = () => {
 
     for (const [x, y] of [
       [0, 0],
-      [603 - 181, 1311],
-      [603, 1311 + 181],
+      [603 - 211, 1311],
+      [603, 1311 + 211],
       [1205, 2621],
     ] as const) {
       expect(at(x, y)).toBe(LAUNCH_BACKGROUND);
     }
 
-    const middle = Array.from({ length: 360 }, (_, x) => at(603 - 180 + x, 1311));
+    const middle = Array.from({ length: 420 }, (_, x) => at(603 - 210 + x, 1311));
 
     expect(middle).toContain(ONE_DARK.accent);
     expect(middle).toContain(ONE_DARK.text);

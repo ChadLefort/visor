@@ -84,6 +84,8 @@ struct HomeView: View {
       } summary: {
         summary
       }
+      .zIndex(app.start.flying ? 1 : 0)
+      .onChange(of: sizes.eye, initial: true) { UserDefaults.standard.set(sizes.eye, forKey: HomeSizes.lastEye) }
 
       if let problem = app.live.problem {
         Label(problem, systemImage: "exclamationmark.triangle")

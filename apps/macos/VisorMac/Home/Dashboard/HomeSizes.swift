@@ -3,6 +3,8 @@ import VisorKit
 
 struct HomeSizes {
   nonisolated static let page = "home"
+  nonisolated static let lastEye = "home.eye"
+  static let firstEye = rule.small
   static let top = Space.xs
   static let foot = Space.md
   static let bottom = Space.xl

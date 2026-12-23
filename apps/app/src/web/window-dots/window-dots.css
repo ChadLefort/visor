@@ -6,6 +6,7 @@
   height: 100%;
   pointer-events: none;
   fill: none;
+  will-change: transform;
 }
 
 :root:not([data-dots]) .window-dots {

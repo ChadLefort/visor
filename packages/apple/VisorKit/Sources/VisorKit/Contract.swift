@@ -342,7 +342,6 @@ public struct MascotGlowRules: Decodable, Sendable {
 public struct MascotIntro: Decodable, Sendable {
   public struct Step: Decodable, Sendable {
     public let ms: Int
-    public let lit: Bool
     public let eye: Int
   }
 

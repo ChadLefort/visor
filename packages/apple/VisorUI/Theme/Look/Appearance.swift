@@ -2,6 +2,8 @@ import SwiftUI
 import VisorKit
 
 enum Appearance {
+  private static let dotsKey = "background.dots"
+
   private static var override: String { UserDefaults.standard.string(forKey: ThemeSettings.override) ?? "" }
 
   private static var iconFollowsTheme: Bool {
@@ -19,7 +21,11 @@ enum Appearance {
     return dashboard?.theme ?? ThemeStore.shared.theme
   }
 
+  static var dots: Bool { UserDefaults.standard.bool(forKey: dotsKey) }
+
   static func update(_ dashboard: Dashboard?) {
+    if let dashboard { UserDefaults.standard.set(dashboard.background == .dots, forKey: dotsKey) }
+
     let theme = resolve(dashboard)
 
     guard ThemeStore.shared.apply(theme) else { return }

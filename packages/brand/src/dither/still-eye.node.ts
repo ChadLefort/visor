@@ -8,11 +8,19 @@ type StillEye = {
   width: number;
   height: number;
   dot: number;
+  cells?: number;
   radius?: number;
   background?: string;
 };
 
-export const stillEyePng = ({ width, height, dot, radius, background }: StillEye) => {
+export const stillEyePng = ({
+  width,
+  height,
+  dot,
+  cells = STILL_EYE_CELLS,
+  radius,
+  background,
+}: StillEye) => {
   const inks = sentinelInks({
     page: channels(ONE_DARK.bg),
     text: channels(ONE_DARK.text),
@@ -20,9 +28,9 @@ export const stillEyePng = ({ width, height, dot, radius, background }: StillEye
     accent: channels(ONE_DARK.accent),
   });
 
-  const at = stillEyeAt(STILL_EYE_CELLS, radius);
-  const left = Math.round((width - STILL_EYE_CELLS * dot) / 2);
-  const top = Math.round((height - STILL_EYE_CELLS * dot) / 2);
+  const at = stillEyeAt(cells, radius);
+  const left = Math.round((width - cells * dot) / 2);
+  const top = Math.round((height - cells * dot) / 2);
   const stride = width * 4 + 1;
   const rows = Buffer.alloc(stride * height);
 
@@ -34,8 +42,8 @@ export const stillEyePng = ({ width, height, dot, radius, background }: StillEye
     for (let y = 0; y < height; y++) empty.copy(rows, y * stride);
   }
 
-  for (let y = 0; y < STILL_EYE_CELLS * dot; y++) {
-    for (let x = 0; x < STILL_EYE_CELLS * dot; x++) {
+  for (let y = 0; y < cells * dot; y++) {
+    for (let x = 0; x < cells * dot; x++) {
       const cell = at(Math.floor(x / dot), Math.floor(y / dot));
 
       if (cell) rows.set([...inks[cell.ink], 255], (top + y) * stride + 1 + (left + x) * 4);
