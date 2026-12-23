@@ -6,7 +6,7 @@ struct HomeView: View {
   @State private var edits = HomeEdits()
   @State private var customizing = false
   @State private var reorder = Reorder()
-  @State private var composer: CGFloat = 0
+  @State private var composer = HomeSizes.restingComposer
   // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var inspected: ContainerItem?
   @Environment(\.undoManager) private var undo
@@ -29,13 +29,19 @@ struct HomeView: View {
     let shown = HomeGrid.arranged(cards, as: reorder.arranged(cards, id: \.id).map(\.id))
 
     return GeometryReader { pane in
+      let width = HomeGridLayout.width(in: pane.size.width)
+      let sizes = HomeSizes(
+        shown.compactMap(\.box), in: pane.size, width: width, composer: composer,
+        weather: app.homeSources.weather != nil)
+
       VStack(spacing: 0) {
         ScrollView {
-          page(cards, shown: shown, width: HomeGridLayout.width(in: pane.size.width))
-            .frame(width: HomeGridLayout.width(in: pane.size.width))
-            .padding(.top, Self.top)
-            .padding(.bottom, Self.bottom)
-            .frame(maxWidth: .infinity, minHeight: pane.size.height - composer - Self.foot)
+          page(cards, shown: shown, width: width, sizes: sizes)
+            .frame(width: width)
+            .padding(.top, HomeSizes.top)
+            .padding(.bottom, HomeSizes.bottom)
+            .frame(maxWidth: .infinity, minHeight: pane.size.height - composer - HomeSizes.foot)
+            .coordinateSpace(.named(HomeSizes.page))
         }
         .scrollBounceBehavior(.basedOnSize)
         .scrollEdgeFades()
@@ -54,7 +60,7 @@ struct HomeView: View {
             composer = $0
           }
           .padding(.horizontal, ReadingColumn.side)
-          .padding(.bottom, Self.foot)
+          .padding(.bottom, HomeSizes.foot)
           .mounted(at: .cards)
       }
     }
@@ -64,23 +70,17 @@ struct HomeView: View {
     .animation(DeskMotion.enter, value: app.live.status.trouble == nil)
   }
 
-  private static let top = Space.xl
-  private static let bottom = Space.xxxl
-  private static let foot = Space.md
-  // oxlint-disable-next-line visor/comments -- SF's line box leaves room under the text
-  /// Less the room SF's line box leaves under the summary.
-  private static let gap: CGFloat = 40
-  private static let mark: CGFloat = 128
-
   // oxlint-disable-next-line visor/comments -- JetBrains Mono line box is taller than the web's
   /// JetBrains Mono's line box runs taller than the desktop's, so its gaps are the desktop's less the difference.
-  private func page(_ cards: [HomeCard], shown: [HomeCard], width: CGFloat) -> some View {
-    VStack(spacing: Self.gap) {
+  private func page(_ cards: [HomeCard], shown: [HomeCard], width: CGFloat, sizes: HomeSizes) -> some View {
+    VStack(spacing: HomeSizes.gap) {
       HomeGreeting(
         gaps: HomeGreetingGaps(
-          title: 12, lines: 14, font: .system(size: 15.5), size: 36, weight: .ultraLight)
+          title: sizes.title, lines: 14, font: .system(size: 15.5), size: 38, tracking: 0.02, weight: .ultraLight)
       ) {
-        MascotHero(eye: app.homeEye, perked: !app.live.needs.rows.isEmpty, covered: !app.path.isEmpty, size: Self.mark)
+        HomeEye(
+          eye: app.homeEye, perked: !app.live.needs.rows.isEmpty, covered: !app.path.isEmpty, size: sizes.eye,
+          lift: sizes.lift, words: sizes.words)
       } summary: {
         summary
       }
@@ -93,7 +93,7 @@ struct HomeView: View {
           .panel(radius: Space.rowRadius)
       }
 
-      HomeGridLayout(boxes: shown.compactMap(\.box)) {
+      HomeGridLayout(boxes: shown.compactMap(\.box), row: sizes.row) {
         ForEach(Array(shown.enumerated()), id: \.element.id) { index, card in
           HomeCardView(card: card)
             .mounted(at: .cards, after: index + 1)
