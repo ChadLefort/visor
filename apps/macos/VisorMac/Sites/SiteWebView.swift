@@ -17,7 +17,6 @@ struct SiteWebView: NSViewRepresentable {
     web.uiDelegate = context.coordinator
     web.allowsBackForwardNavigationGestures = true
     web.allowsMagnification = true
-    web.underPageBackgroundColor = NSColor(Palette.bg)
     #if DEBUG
       web.isInspectable = true
     #endif
@@ -26,7 +25,9 @@ struct SiteWebView: NSViewRepresentable {
     return web
   }
 
-  func updateNSView(_ web: WKWebView, context: Context) {}
+  func updateNSView(_ web: WKWebView, context: Context) {
+    web.underPageBackgroundColor = NSColor(Palette.bg)
+  }
 
   static func dismantleNSView(_ web: WKWebView, coordinator: Coordinator) {
     coordinator.release(web)

@@ -135,10 +135,12 @@ struct UsageTotal: Identifiable {
 }
 
 extension UsageSeries {
-  private static let tokenKinds: [(key: String, name: String, tone: Color)] = [
-    ("cacheRead", "Cache read", Palette.teal), ("input", "Input", Palette.blue), ("output", "Output", Palette.purple),
-    ("cacheWrite", "Cache write", Palette.yellow),
-  ]
+  private static var tokenKinds: [(key: String, name: String, tone: Color)] {
+    [
+      ("cacheRead", "Cache read", Palette.teal), ("input", "Input", Palette.blue), ("output", "Output", Palette.purple),
+      ("cacheWrite", "Cache write", Palette.yellow),
+    ]
+  }
 
   static func providers(_ history: UsageHistory) -> [UsageSeries] {
     history.providers.enumerated().map { index, provider in

@@ -24,7 +24,6 @@ struct BrowserAddressTextField: NSViewRepresentable {
     field.drawsBackground = false
     field.focusRingType = .none
     field.font = .systemFont(ofSize: size)
-    field.textColor = NSColor(Palette.text)
     field.placeholderString = placeholder
     field.lineBreakMode = .byTruncatingTail
     field.usesSingleLineMode = true
@@ -40,6 +39,7 @@ struct BrowserAddressTextField: NSViewRepresentable {
 
   func updateNSView(_ field: NSTextField, context: Context) {
     context.coordinator.parent = self
+    field.textColor = NSColor(Palette.text)
 
     if field.stringValue != text {
       context.coordinator.updating = true

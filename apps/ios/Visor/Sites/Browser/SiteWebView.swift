@@ -17,11 +17,7 @@ struct SiteWebView: UIViewRepresentable {
 
     web.navigationDelegate = context.coordinator
     web.allowsBackForwardNavigationGestures = true
-    // The theme's background until the page paints its own, instead of a white flash while it loads.
     web.isOpaque = false
-    web.backgroundColor = UIColor(Palette.bg)
-    web.scrollView.backgroundColor = UIColor(Palette.bg)
-    web.underPageBackgroundColor = UIColor(Palette.bg)
     #if DEBUG
       web.isInspectable = true
     #endif
@@ -29,14 +25,20 @@ struct SiteWebView: UIViewRepresentable {
 
     let frame = SiteFrame(web: web, desktop: desktop)
 
-    frame.backgroundColor = UIColor(Palette.bg)
     frame.screen = screen
 
     return frame
   }
 
   func updateUIView(_ frame: SiteFrame, context: Context) {
+    // The theme's background until the page paints its own, instead of a white flash while it loads.
+    let background = UIColor(Palette.bg)
+
     frame.screen = screen
+    frame.backgroundColor = background
+    frame.web.backgroundColor = background
+    frame.web.scrollView.backgroundColor = background
+    frame.web.underPageBackgroundColor = background
   }
 
   static func dismantleUIView(_ frame: SiteFrame, coordinator: Coordinator) {
