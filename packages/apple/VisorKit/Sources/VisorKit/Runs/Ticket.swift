@@ -264,7 +264,7 @@ public struct Ticket: Decodable, Sendable, Hashable, Identifiable {
 
   public var stageIndex: Int? { stages.firstIndex { $0.id == stage } }
 
-  public var shownKey: String? { isChat ? linkedTicket?.key : key }
+  public var shownKey: String? { isChat || isLocal ? linkedTicket?.key : key }
 
   public var isArchived: Bool { archivedAt != nil }
 

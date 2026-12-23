@@ -57,7 +57,7 @@ struct SidebarRow: Identifiable {
     id = "linked:\(instance.url) \(item.key)"
     title = item.summary
     detail = "On \(instance.name)"
-    key = item.isChat ? nil : item.key
+    key = item.shownKey
     target = .linked(item, instance)
   }
 
