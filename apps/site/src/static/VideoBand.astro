@@ -11,7 +11,7 @@ interface Props {
 const { videos } = Astro.props;
 ---
 
-<Section client:visible id="tour" name="watch" field="lamps" words="the tour, and why I built visor.">
+<Section id="tour" name="watch" words="the tour, and why I built visor.">
   <div class="tour">
     {
       videos.map(({ href, label, thumbnail }) => (

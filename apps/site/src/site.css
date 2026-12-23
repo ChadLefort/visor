@@ -227,76 +227,6 @@ a.button-quiet:hover {
   scale: 1.05;
 }
 
-.install-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3) var(--space-8);
-  width: fit-content;
-  margin: var(--space-6) 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.install-github {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.platforms {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-5);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.platform {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  padding: var(--space-5) var(--space-6) var(--space-6);
-  background: var(--panel-dark-solid);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-}
-
-.platform-bar {
-  display: flex;
-  gap: 6px;
-  margin: 0 0 var(--space-4);
-}
-
-.platform-bar i {
-  width: 10px;
-  height: 10px;
-  background: var(--border);
-  border-radius: 50%;
-}
-
-.platform-name {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.platform-name svg {
-  width: 0.9em;
-  height: 0.9em;
-}
-
-.platform h3 {
-  margin: 0;
-  font: 200 var(--text-2xl) var(--mono);
-}
-
-.platform-detail {
-  margin: var(--space-1) 0 0;
-  font: 400 var(--text-sm) var(--mono);
-  color: var(--accent);
-}
-
 .os-glyph {
   display: inline-flex;
 }
@@ -304,38 +234,6 @@ a.button-quiet:hover {
 .os-glyph svg {
   width: 16px;
   height: 16px;
-}
-
-.platform-downloads {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.platform-note {
-  margin: var(--space-3) 0 var(--space-5);
-  color: var(--muted);
-}
-
-.agent-prompt {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-  padding: var(--space-5);
-  background: var(--panel-dark-solid);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-}
-
-.agent-prompt code {
-  flex: 1;
-  font: 400 var(--text-md) / 1.6 var(--mono);
-  color: var(--text);
-}
-
-.agent-lists {
-  margin: var(--space-4) 0 0;
-  color: var(--muted);
 }
 
 .footer {
@@ -475,10 +373,6 @@ a.button-quiet:hover {
   .tour-play {
     right: auto;
     left: var(--space-3);
-  }
-
-  .platforms {
-    grid-template-columns: 1fr;
   }
 }
 

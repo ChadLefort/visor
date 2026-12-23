@@ -68,7 +68,12 @@ const paint = (canvas: HTMLCanvasElement, field: FieldName, words: Box[]) => {
       const lit = light * clear > spreadAt(x, y);
       const dot = lit ? mix(page, hot, TINT + strength * clear) : tint;
 
-      image.data.set([...dot, 255], (y * width + x) * 4);
+      const at = (y * width + x) * 4;
+
+      image.data[at] = dot[0] ?? 0;
+      image.data[at + 1] = dot[1] ?? 0;
+      image.data[at + 2] = dot[2] ?? 0;
+      image.data[at + 3] = 255;
     }
   }
 

@@ -40,7 +40,6 @@ export const Phone = () => {
     <Section
       ref={ref}
       id="iphone"
-      field="glow"
       name="iphone"
       words="keep them by your side. answer an agent, read what it changed or start something new. hands full? talk to it. testflight soon."
       className={`phone${seen ? ' in' : ''}`}

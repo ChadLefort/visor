@@ -1,11 +1,11 @@
 import { InstanceGlyph } from '@visor/ui/marks/instance-icons';
 import { Download } from 'lucide-react';
-import { useSyncExternalStore } from 'react';
 import { Link } from 'react-aria-components';
 
-import { detectPlatform } from './platform';
+import { LATEST_RELEASE } from '../links';
 import type { Platform } from './platform';
 import type { Downloads } from './release';
+import { usePlatform } from './usePlatform';
 
 const LABEL: Record<Platform, string> = {
   mac: 'Download for macOS',
@@ -15,20 +15,9 @@ const LABEL: Record<Platform, string> = {
   other: 'Download',
 };
 
-const noSubscription = () => () => {};
-
-const browserPlatform = () =>
-  detectPlatform(
-    navigator.userAgent,
-    (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform,
-  );
-
-// The static page doesn't know the visitor's system, so it starts with the plain button.
-const unknownPlatform = (): Platform => 'other';
-
 export const DownloadButton = ({ downloads }: { downloads: Downloads }) => {
-  const platform = useSyncExternalStore(noSubscription, browserPlatform, unknownPlatform);
-  const href = platform === 'other' ? '#install' : downloads[platform];
+  const platform = usePlatform();
+  const href = platform === 'other' ? LATEST_RELEASE : downloads[platform];
 
   return (
     <Link className="button button-primary" href={href}>

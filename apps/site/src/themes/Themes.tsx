@@ -39,7 +39,6 @@ export const Themes = () => {
       ref={ref}
       id="themes"
       name="themes"
-      field="glow"
       words={`one theme colors every panel, the terminal and the editor. pick from ${BUILT_IN_THEMES.length}, or make your own.`}
     >
       <ToggleButtonGroup

@@ -8,10 +8,9 @@ import { INTRO, TOUR } from '../links';
 import { NeedsYou } from '../needs/NeedsYou';
 import { Panes } from '../panes/Panes';
 import { Phone } from '../phone/Phone';
+import { Stretch } from '../section/Stretch';
 import { softwareLd, TITLE, websiteLd } from '../seo/seo';
 import { Split } from '../split/Split';
-import Agents from '../static/Agents.astro';
-import Install from '../static/Install.astro';
 import SitePage from '../static/SitePage.astro';
 import VideoBand from '../static/VideoBand.astro';
 import { Themes } from '../themes/Themes';
@@ -37,15 +36,15 @@ const description =
     <Split client:visible />
     <Vms client:visible />
     <NeedsYou client:visible />
-    <Phone client:visible />
-    <Themes client:visible />
-    <VideoBand
-      videos={[
-        { href: TOUR, label: 'Watch the Visor tour on YouTube', thumbnail: tourThumbnail },
-        { href: INTRO, label: 'Watch Why I built Visor on YouTube', thumbnail: introThumbnail },
-      ]}
-    />
-    <Install downloads={downloads} />
-    <Agents />
+    <Stretch client:visible>
+      <Phone client:visible />
+      <Themes client:visible />
+      <VideoBand
+        videos={[
+          { href: TOUR, label: 'Watch the Visor tour on YouTube', thumbnail: tourThumbnail },
+          { href: INTRO, label: 'Watch Why I built Visor on YouTube', thumbnail: introThumbnail },
+        ]}
+      />
+    </Stretch>
   </main>
 </SitePage>

@@ -94,7 +94,8 @@
 
 .install-line {
   display: flex;
-  gap: var(--space-5);
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
   align-items: center;
   justify-content: space-between;
   min-height: 68px;
@@ -102,7 +103,26 @@
   background: var(--sidebar-solid);
 }
 
+.install-line a,
+.install-note a {
+  text-decoration: none;
+}
+
+.install-line a:hover,
+.install-note a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.opening-copy .install-note {
+  margin-top: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--dim);
+}
+
 .install-line code {
+  flex: 1;
+  min-width: 0;
   font: inherit;
   overflow-wrap: anywhere;
 }

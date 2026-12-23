@@ -25,8 +25,11 @@
   --hot: var(--yellow);
 }
 
-#iphone {
-  --hot: var(--green);
+.stretch {
+  position: relative;
+  padding-block: 40px;
+
+  --hot: var(--accent);
 }
 
 .part-head {

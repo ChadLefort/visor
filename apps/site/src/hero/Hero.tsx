@@ -11,7 +11,7 @@ import { Glow } from '../dither/Glow';
 import { DownloadButton } from '../download/DownloadButton';
 import type { Downloads } from '../download/release';
 import { TOUR } from '../links';
-import { InstallLine } from './InstallLine';
+import { Install } from './Install';
 
 export const Hero = ({ downloads }: { downloads: Downloads }) => {
   const eye = useRef<HTMLDivElement>(null);
@@ -32,7 +32,7 @@ export const Hero = ({ downloads }: { downloads: Downloads }) => {
           <br />
           on the model accounts you already have.
         </p>
-        <InstallLine />
+        <Install downloads={downloads} />
         <div className="opening-links">
           <DownloadButton downloads={downloads} />
           <Link href={TOUR}>watch the tour ↗</Link>
