@@ -37,7 +37,7 @@ Manage definitions in **Settings, Instructions and subagents**, or edit the file
 description: Read-only reviewer for diffs and changed files.
 icon: "\uf002"
 color: yellow
-model: anthropic/claude-opus-5-5
+model: anthropic/claude-opus-5-6
 thinking: high
 disallowed_tools: edit, write
 ---
@@ -56,7 +56,7 @@ Every field is optional:
 | `description`      | Text, up to 6,000 characters                                                            | Shown in the `@` menu and the agents listed for `hand_off`; defaults to the name |
 | `icon`             | One glyph                                                                               | Icon beside the subagent name; defaults to robot                                 |
 | `color`            | `red`, `orange`, `yellow`, `green`, `cyan`, `teal`, `blue`, `purple`, `magenta`, `gray` | Icon and name color; defaults to teal                                            |
-| `model`            | `provider/model-id`, like `anthropic/claude-opus-5-5`                                   | Model override; defaults to conversation model                                   |
+| `model`            | `provider/model-id`, like `anthropic/claude-opus-5-6`                                   | Model override; defaults to conversation model                                   |
 | `thinking`         | `off`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`                               | Thinking level; defaults to conversation level                                   |
 | `tools`            | YAML list, comma-separated names, or `none`                                             | Allowlist drawn from parent's tools; defaults to all                             |
 | `disallowed_tools` | YAML list or comma-separated names                                                      | Tools removed from the subagent                                                  |
@@ -82,7 +82,7 @@ One invalid file blocks loading the entire directory for `hand_off` and its agen
 
 - Missing front matter or invalid YAML.
 - Empty `description` or one over 6,000 characters.
-- `model` without a provider prefix like `claude-opus-5-5`.
+- `model` without a provider prefix like `claude-opus-5-6`.
 - Invalid `thinking` level or non-boolean `enabled`.
 - Invalid list or string types, empty strings, or entries of 200 or more characters in `tools` or `disallowed_tools` (validation checks format and length, not tool catalog membership).
 - Files over 64 KB, more than 100 definitions in one directory, or a symlink pointing to a non-`.md` file.

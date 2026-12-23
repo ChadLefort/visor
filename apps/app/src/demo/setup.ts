@@ -76,11 +76,11 @@ const PROVIDERS: Omit<ModelProvider, 'configured'>[] = [
 ];
 
 const DEMO_MODELS: ModelOption[] = [
-  ['anthropic', DEMO_MODEL, 'Claude Opus 5.5'],
-  ['anthropic', 'claude-sonnet-5-5', 'Claude Sonnet 5.5'],
-  ['openai', 'gpt-6.1-sol', 'GPT-6.1 Sol'],
-  ['github-copilot', 'gpt-6.1-sol', 'GPT-6.1 Sol'],
-  ['github-copilot', 'claude-sonnet-5-5', 'Claude Sonnet 5.5'],
+  ['anthropic', DEMO_MODEL, 'Claude Opus 5.6'],
+  ['anthropic', 'claude-sonnet-5-6', 'Claude Sonnet 5.6'],
+  ['openai', 'gpt-6.2-sol', 'GPT-6.2 Sol'],
+  ['github-copilot', 'gpt-6.2-sol', 'GPT-6.2 Sol'],
+  ['github-copilot', 'claude-sonnet-5-6', 'Claude Sonnet 5.6'],
   ['antigravity', 'gemini-3.8-flash', 'Gemini 3.8 Flash'],
 ].map(([provider, id, name]) => ({
   provider: provider ?? '',

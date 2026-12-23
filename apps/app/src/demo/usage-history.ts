@@ -14,8 +14,8 @@ const CHATS_WITH_HISTORY = 8;
 type Model = { provider: string; model: string; dollarsPerMillion: number; weight: number };
 
 const MODELS: Model[] = [
-  { provider: 'anthropic', model: 'claude-opus-5-5', dollarsPerMillion: 2.1, weight: 5 },
-  { provider: 'anthropic', model: 'claude-sonnet-5-5', dollarsPerMillion: 1.2, weight: 3 },
+  { provider: 'anthropic', model: 'claude-opus-5-6', dollarsPerMillion: 2.1, weight: 5 },
+  { provider: 'anthropic', model: 'claude-sonnet-5-6', dollarsPerMillion: 1.2, weight: 3 },
   { provider: 'anthropic', model: 'claude-haiku-5-5', dollarsPerMillion: 0.4, weight: 1 },
   { provider: 'openai-codex', model: 'gpt-6.3-astra', dollarsPerMillion: 1.4, weight: 3 },
   { provider: 'openai-codex', model: 'gpt-6-luna', dollarsPerMillion: 0.3, weight: 1 },

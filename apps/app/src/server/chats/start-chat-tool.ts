@@ -87,7 +87,7 @@ const startedOutput = (chat: Parameters<typeof startedChatText>[0]) => ({
 });
 
 const MODEL_FORMAT =
-  'Name the model as provider/model or provider/model:level, like anthropic/claude-opus-5-5:high.';
+  'Name the model as provider/model or provider/model:level, like anthropic/claude-opus-5-6:high.';
 
 export const repositoryOf = async (directory?: string) => {
   const repository = directory && (await repositoryIdentity(directory));
