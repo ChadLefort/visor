@@ -6,7 +6,7 @@ test('a phone shows a ticket without the sidebar or sideways scrolling', async (
   await visit(page, '/work/TEST-429');
 
   await expect(
-    page.getByRole('heading', { level: 2, name: /^Update the footer year/ }),
+    page.getByRole('heading', { level: 2, name: /^Show how many chambers are ready/ }),
   ).toBeVisible();
 
   const sidebar = page.locator('aside', { hasText: 'Needs you' });

@@ -104,7 +104,6 @@ const FILES: Record<string, string> = {
         </article>
       </section>
     </main>
-    <footer class="site-footer">© 2025 Aperture Laboratories</footer>
   </body>
 </html>
 `,
@@ -141,12 +140,6 @@ h1 {
 
 .chamber-missing {
   border-color: var(--alert);
-}
-
-.site-footer {
-  padding: 24px;
-  color: var(--muted);
-  font-size: 13px;
 }
 
 @media (max-width: 960px) {
