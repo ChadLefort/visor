@@ -14,7 +14,7 @@ import { capture } from '../src/lib/processes/capture';
 import { optionalStat } from '../src/server/local-backend/control-files';
 import { smokeTestBackend } from './backend-smoke';
 import { applicationsDirectory, defaultDesktopApp, SYSTEM_PATH } from './identity';
-import { stagedBundle, verifyDesktopBundle } from './staged-bundle';
+import { stagedBundle, verifyDesktopBundle, verifyOwnBundle } from './staged-bundle';
 
 const LOCK_REFRESH_MS = 2000;
 
@@ -174,7 +174,7 @@ const replaceApplication = async (
   const { app, candidate, backup, previous } = paths;
 
   if (previous) {
-    await verifyDesktopBundle(app);
+    await verifyOwnBundle(app);
     await move(app, backup);
     state.backedUp = true;
   }
@@ -210,7 +210,7 @@ const recoverInterruptedInstall = async (applications: string, app: string) => {
     const previous = join(directory, 'previous.app');
 
     if (!(await optionalStat(app)) && (await optionalStat(previous))) {
-      await verifyDesktopBundle(previous);
+      await verifyOwnBundle(previous);
       await rename(previous, app);
     }
 
@@ -253,7 +253,7 @@ export const installDesktop = async ({
     const previous = await optionalStat(app);
 
     if (previous) {
-      await verifyDesktopBundle(app);
+      await verifyOwnBundle(app);
     }
 
     await assertNotRunning(isRunning, app);

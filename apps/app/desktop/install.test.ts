@@ -185,6 +185,16 @@ test('replaces a stopped verified Visor bundle with the staged copy', async () =
   expect(await readdir(options.applications)).toEqual(['Visor.app']);
 });
 
+test('replaces an earlier Visor that kept its backend somewhere else', async () => {
+  const options = await fixture();
+
+  await installDesktop(options);
+  await rm(join(options.destination, `${resources}/app/server`), { recursive: true });
+  await expect(verifyDesktopBundle(options.destination)).rejects.toThrow('Incomplete');
+  await installDesktop(options);
+  expect(await inspectResources(options.destination)).toEqual(options.manifest.files);
+});
+
 test('the build waits until the lock is held and Visor is known not to be running', async () => {
   const options = await fixture();
   let builds = 0;
