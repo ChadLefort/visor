@@ -82,7 +82,7 @@ nonisolated struct DitherEye: Sendable {
     let fromPlanet = lift > shell * 0.8
 
     guard (fromPlanet ? 0.14 + lift * 0.62 + groove + bolt : shell) > threshold else {
-      return inks.hollow.map { DitherInks.dot($0) } ?? 0
+      return fromPlanet ? 0 : inks.hollow.map { DitherInks.dot($0) } ?? 0
     }
 
     return DitherInks.dot(fromPlanet ? inks.accent : inks.shell)
