@@ -138,13 +138,20 @@ struct PaneHeader: View {
   }
 }
 
+struct MaximizeLook {
+  let on: Bool
+
+  var symbol: String { on ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right" }
+  var label: String { on ? "Restore" : "Maximize" }
+}
+
 private struct PaneHeaderButtons: View {
   let pane: PaneID
   let shown: Bool
   @Environment(PaneStore.self) private var store
 
   var body: some View {
-    let maximized = store.outline.shown.maximized == pane
+    let maximize = MaximizeLook(on: store.outline.shown.maximized == pane)
     let canRight = shown && store.canSplit(.right, from: pane)
     let canDown = shown && store.canSplit(.down, from: pane)
 
@@ -164,10 +171,7 @@ private struct PaneHeaderButtons: View {
       }
       .disabled(!canDown)
 
-      PaneHeaderButton(
-        symbol: maximized ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right",
-        label: maximized ? "Restore" : "Maximize", key: "panes.maximize"
-      ) {
+      PaneHeaderButton(symbol: maximize.symbol, label: maximize.label, key: "panes.maximize") {
         store.toggleMaximized(pane)
       }
       .disabled(store.outline.shown.panes.count == 1)

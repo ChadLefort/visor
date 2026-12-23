@@ -25,8 +25,22 @@ final class ConversationDrawers {
 }
 
 @Observable
+final class DrawerFill {
+  private(set) var on = false
+
+  func toggle() {
+    withAnimation(DeskMotion.still ? nil : DeskMotion.easeOut(DeskMotion.slow)) { on.toggle() }
+  }
+}
+
+extension EnvironmentValues {
+  @Entry var drawerFill: DrawerFill?
+}
+
+@Observable
 private final class DrawerSlot: Identifiable {
   let id: String
+  let fill = DrawerFill()
   var content: AnyView
   var environment: EnvironmentValues
   var close: () -> Void
@@ -48,20 +62,24 @@ private struct DrawerHost: ViewModifier {
 
   func body(content: Content) -> some View {
     content
-      .overlay(alignment: .trailing) {
-        ZStack(alignment: .trailing) {
-          if let top = drawers.stack.last {
-            Color.clear
-              .contentShape(.rect)
-              .onTapGesture { top.close() }
-              .accessibilityHidden(true)
-          }
+      .overlay {
+        GeometryReader { proxy in
+          ZStack(alignment: .trailing) {
+            if let top = drawers.stack.last {
+              Color.clear
+                .contentShape(.rect)
+                .onTapGesture { top.close() }
+                .accessibilityHidden(true)
+            }
 
-          ForEach(drawers.stack) { slot in
-            DrawerSlotView(slot: slot, top: slot.id == drawers.stack.last?.id).drawerPlacement()
+            ForEach(drawers.stack) { slot in
+              DrawerSlotView(slot: slot, top: slot.id == drawers.stack.last?.id)
+                .drawerPlacement(slot.fill, in: proxy.size.width)
+            }
           }
+          .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
+          .animation(DeskMotion.fade, value: drawers.stack.map(\.id))
         }
-        .animation(DeskMotion.fade, value: drawers.stack.map(\.id))
       }
       .environment(drawers)
   }
@@ -74,6 +92,7 @@ private struct DrawerSlotView: View {
   var body: some View {
     slot.content
       .environment(\.closeDrawer, CloseDrawer(id: slot.id, close: slot.close))
+      .environment(\.drawerFill, slot.fill)
       .environment(\.isEnabled, top)
       .environment(\.self, slot.environment)
       .accessibilityHidden(!top)
