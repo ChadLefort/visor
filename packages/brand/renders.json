@@ -1,30 +1,30 @@
 {
   "apps/app/desktop/dmg-background.png": {
-    "source": "fcb9e410210b56b51d4da827149bea82abdd6d7fe66365f4f208be6e3b9d9f2a",
-    "output": "dbf9f0a308ff7b85eab5cc2258221e74fdbdf530da4f4fc68716b88ab8c6d274"
+    "source": "62c9bbce45db240ba82a288bd1d9ded11aa1fbc8ee17a52022bdcff9cd60cc1b",
+    "output": "06712a5d0491301946cd94a706cadb6488ccacc796b5dbb498fa6ebf2778892d"
   },
   "apps/app/desktop/dmg-background@2x.png": {
-    "source": "90f5c377435a56c9e5e84f56a4e14a4ed553860db6eee7a8dcf4cf1240ffa4fc",
-    "output": "a63d19542ef92a8f65e4c157c15835b2579a840ddae335de833f862a2cf42905"
+    "source": "09c3553bbe3d23347f39d01097a8f0c057fee7ac8c5c9e4986ef9e1211823b5d",
+    "output": "0be011c9016d5e38882777bfb2b0e4321031a8026f88bee69fc8ccc49ef70acc"
   },
   "apps/site/public/share-card.png": {
-    "source": "45a2cbd965460f399487cbb80aaeac1f21cd27bd815bb029db1a99e88fbf1ec8",
-    "output": "2e1a280ed375bbe88cdbd3717a503b6aab2844e084ddba5d88f6ae79d2bc7568"
+    "source": "5145eabb19b58c9817974ead9112eb31f430e5384fd895950194886e2eaf6374",
+    "output": "f393429cafac35ed6e8f10574ae00f4b4a468f7571fa7c0db4a8498f1bffe1e3"
   },
   "apps/site/src/assets/images/banner@2x.png": {
-    "source": "a0a8e6d538ca2805d9edb54827cff9f6264f2103a037baed7f29ff8625eb80a4",
-    "output": "f79a958ee8ab8fda67687cf47d761a0150f7c4b3370c910d82771c667228cf95"
+    "source": "e9ada9f2d3146bfd0d9b0f4a6b74e1b6dde7fa10c46e1844ebcf793cc4e156fa",
+    "output": "2d01be314b288c859a7bc8d674bc43f431d70c5a04e08121b3ff9f338f0b92ee"
   },
   "packages/brand/media/app-store-header.png": {
-    "source": "b2c05e7dcdebad43f514141e45d660f942a1f652b38d34407293a9d9ec3f3a5b",
-    "output": "a920c45904f3e21654765cddc742007c964c76047e8b9155bd427e05a58a75ab"
+    "source": "14dd64048513d748176b956203f374d2c7d7e7a6cd40b107001ee5dd26538a3c",
+    "output": "9b6afbbb7c07c577fb76bf9ff6cb444661cca963dd6e198877e7487a0427c832"
   },
   "packages/brand/media/intro-thumbnail.jpg": {
-    "source": "67acca0896aaab935f80b8f206e1fb462d16a45df7920fb38664283a7566c69e",
-    "output": "bb02ecf42d099e88997b2bc4052a43d633965b3d9651cbad0ca851ca5ed014e2"
+    "source": "81d75d275f7b7dec3ecd48d8e354f51ae73e45b7016fc4f75ae55f3f8c8ec7ac",
+    "output": "eef1ecf67ff82d150c53dcf0f1682481f6465636b9e30cf5a7439b332ffe8852"
   },
   "packages/brand/media/tour-thumbnail.jpg": {
-    "source": "14a23e47e9397e482699d06aecd40c297cc7f5b27af9bf2d845d3037faca4bd4",
-    "output": "88e3e11576ece688a67746449a810f575bdc1ebd8a9e974d10e050e1506689f3"
+    "source": "1e61dcd2fd185dd69b5410061231f1873104b38c8dcb91dfd7ba353d8cc766f5",
+    "output": "48945654e4ab8edbd4a930c3bb1abf9725dc997724f73d2ef8f5d7ef4f352074"
   }
 }

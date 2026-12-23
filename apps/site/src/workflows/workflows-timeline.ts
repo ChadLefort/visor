@@ -131,7 +131,7 @@ const timeOf = ({ told, commands = [], runs }: Stage) =>
 
 const columnsOf = (stage: Stage) => (stage.runs ? 2 : 1);
 
-export const columns = ({ stages }: Workflow) =>
+const columns = ({ stages }: Workflow) =>
   stages.reduce((total, stage) => total + columnsOf(stage), 0);
 
 export const centres = (workflow: Workflow) => {

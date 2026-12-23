@@ -3,7 +3,7 @@ import { typingTime } from '../motion/typed';
 export const TASK = 'Upgrade React and fix what breaks';
 export const TYPE_AT = 0.3;
 export const PICK_AT = TYPE_AT + typingTime(TASK) + 0.3;
-export const PICKED_AT = PICK_AT + 0.9;
+const PICKED_AT = PICK_AT + 0.9;
 const READY_AT = PICKED_AT + 4.2;
 
 const SETUP = [

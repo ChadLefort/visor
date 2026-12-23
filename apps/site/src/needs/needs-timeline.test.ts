@@ -3,7 +3,6 @@ import { expect, test } from 'bun:test';
 import { typingTime } from '../motion/typed';
 import {
   ACT_LINE,
-  NEEDS_ITEMS,
   NEEDS_LOOP,
   NEEDS_REST,
   needsRows,
@@ -14,6 +13,8 @@ import {
 } from './needs-timeline';
 
 const STEP = 0.05;
+
+const items = needsRows(SORT_AT).map(({ item }) => item);
 
 const titles = (t: number) => needsRows(t).map(({ item }) => item.title);
 
@@ -36,7 +37,7 @@ test('the list sorts so what cannot wait leads', () => {
 });
 
 test('acting on an item labels it, then it clears before the loop starts again', () => {
-  for (const item of NEEDS_ITEMS) {
+  for (const item of items) {
     if (!item.done) continue;
 
     expect(needsRows(item.done.at).find((row) => row.item === item)).toMatchObject({ acted: true });
@@ -45,7 +46,7 @@ test('acting on an item labels it, then it clears before the loop starts again',
 });
 
 test('the pointer is on each item as it is acted on', () => {
-  for (const { title, done } of NEEDS_ITEMS) {
+  for (const { title, done } of items) {
     if (done) expect(titles(done.at)[pointerAt(done.at) ?? -1]).toBe(title);
   }
 });
@@ -56,7 +57,7 @@ test('the reduced-motion moment shows the second line typed out, with the list s
 });
 
 test('a row is wiped away before it leaves, and the rest settle into its place', () => {
-  for (const item of NEEDS_ITEMS) {
+  for (const item of items) {
     if (!item.done) continue;
 
     const last = Math.max(

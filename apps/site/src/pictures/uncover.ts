@@ -4,7 +4,7 @@ import { DOT } from '../dither/keep-painted';
 
 const EDGE = 0.22;
 
-export const UNCOVERED = 0.7;
+const UNCOVERED = 0.7;
 
 export const uncoverer = (canvas: HTMLCanvasElement, image: HTMLImageElement) => {
   const { width, height } = image.getBoundingClientRect();

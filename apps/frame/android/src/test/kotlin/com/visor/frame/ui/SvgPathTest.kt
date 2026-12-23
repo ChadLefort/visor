@@ -1,5 +1,6 @@
 package com.visor.frame.ui
 
+import com.visor.frame.generated.MascotPixels
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -51,14 +52,13 @@ class SvgPathTest {
   @Test
   fun mascotsPupilMovesOnlyInsideTheLens() {
     val rest = MascotArt.grid(0, 0)
-    assertEquals(1976, rest.count { it >= 0 })
-    val glow = com.visor.frame.generated.MascotPixels.TONES.indexOf("glow")
-    val glowDim = com.visor.frame.generated.MascotPixels.TONES.indexOf("glowdim")
-    val void = com.visor.frame.generated.MascotPixels.TONES.indexOf("void")
-    for ((offset, counts) in mapOf((0 to 0) to Triple(32, 73, 143), (-3 to 0) to Triple(30, 67, 151), (1 to 1) to Triple(32, 73, 143))) {
-      val grid = MascotArt.grid(offset.first, offset.second)
-      assertEquals(1976, grid.count { it >= 0 })
-      assertEquals(counts, Triple(grid.count { it == glow }, grid.count { it == glowDim }, grid.count { it == void }))
+    val (lens, shell) = rest.indices.partition { MascotPixels.LENS[it] != '.' }
+    val glow = MascotPixels.PUPIL.first { it != '.' } - 'a'
+    for ((dx, dy) in listOf(-3 to 0, 1 to 1, 9 to 9)) {
+      val grid = MascotArt.grid(dx, dy)
+      assertEquals(shell.map { rest[it] }, shell.map { grid[it] })
+      assertTrue(lens.any { grid[it] == glow })
+      assertTrue(lens.any { grid[it] != rest[it] })
     }
   }
 

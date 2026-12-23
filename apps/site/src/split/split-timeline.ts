@@ -2,17 +2,17 @@ import { typingTime } from '../motion/typed';
 
 export const REQUEST = 'Split this: the API on mac-mini, the front-end on devbox, the docs here';
 export const TYPE_AT = 0.3;
-export const START_AT = TYPE_AT + typingTime(REQUEST) + 1.2;
+const START_AT = TYPE_AT + typingTime(REQUEST) + 1.2;
 const TRAVEL = 0.6;
 
-export interface Line {
+interface Line {
   title: string;
   model: string;
   instance: string;
   work: number;
 }
 
-export const LINES: readonly Line[] = [
+const LINES: readonly Line[] = [
   { title: 'API', model: 'GPT-6.2 Sol', instance: 'mac-mini', work: 2.2 },
   { title: 'Front-end', model: 'Claude Opus 5.6', instance: 'devbox', work: 2.6 },
   { title: 'Docs', model: 'Claude Opus 5.6', instance: 'This Mac', work: 2.4 },
@@ -24,9 +24,9 @@ const doneAt = (line: Line) => WORK_AT + line.work;
 
 const backAt = (line: Line) => doneAt(line) + TRAVEL;
 
-export const COMBINE_AT = Math.max(...LINES.map(backAt)) + 0.4;
+const COMBINE_AT = Math.max(...LINES.map(backAt)) + 0.4;
 const VALIDATE_AT = COMBINE_AT + 1.8;
-export const REVIEW_AT = VALIDATE_AT + 1.6;
+const REVIEW_AT = VALIDATE_AT + 1.6;
 
 interface Member {
   name: string;
@@ -41,22 +41,21 @@ const COUNCIL: readonly Member[] = [
   { name: 'Reviewer 1', model: 'Claude Opus 5.6', role: 'reviewer', work: 1.6 },
 ];
 
-export const WORKERS = COUNCIL.filter((member) => member.role === 'worker');
-export const REVIEWERS = COUNCIL.filter((member) => member.role === 'reviewer');
+const WORKERS = COUNCIL.filter((member) => member.role === 'worker');
+const REVIEWERS = COUNCIL.filter((member) => member.role === 'reviewer');
 
 const WORKERS_AT = REVIEW_AT + 0.5;
 const REVIEWERS_AT = WORKERS_AT + Math.max(...WORKERS.map((member) => member.work)) + 0.2;
 
-export const REPORT_AT = REVIEWERS_AT + Math.max(...REVIEWERS.map((member) => member.work)) + 0.3;
+const REPORT_AT = REVIEWERS_AT + Math.max(...REVIEWERS.map((member) => member.work)) + 0.3;
 export const REST = REPORT_AT + 1;
 export const LOOP = Math.ceil(REST + 2);
 
-export const progressAt = (line: Line, t: number) =>
-  Math.min(1, Math.max(0, (t - WORK_AT) / line.work));
+const progressAt = (line: Line, t: number) => Math.min(1, Math.max(0, (t - WORK_AT) / line.work));
 
-export type LineState = 'proposed' | 'working' | 'done' | 'back';
+type LineState = 'proposed' | 'working' | 'done' | 'back';
 
-export const lineStateAt = (line: Line, t: number): LineState => {
+const lineStateAt = (line: Line, t: number): LineState => {
   if (t < START_AT) return 'proposed';
 
   if (t >= backAt(line)) return 'back';
@@ -64,7 +63,7 @@ export const lineStateAt = (line: Line, t: number): LineState => {
   return t >= doneAt(line) ? 'done' : 'working';
 };
 
-export const pulseAt = (line: Line, t: number) => {
+const pulseAt = (line: Line, t: number) => {
   if (t >= START_AT && t < START_AT + TRAVEL) return (t - START_AT) / TRAVEL;
 
   const done = doneAt(line);
@@ -95,7 +94,7 @@ const startsAt = (member: Member) => (member.role === 'worker' ? WORKERS_AT : RE
 const finishedShare = (member: Member, t: number) =>
   Math.min(1, Math.max(0, (t - startsAt(member)) / member.work));
 
-export const memberStateAt = (member: Member, t: number): MemberState => {
+const memberStateAt = (member: Member, t: number): MemberState => {
   if (t < startsAt(member)) return 'Waiting';
 
   return t >= startsAt(member) + member.work ? 'Done' : 'Working';

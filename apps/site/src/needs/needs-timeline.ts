@@ -23,7 +23,7 @@ const WIPE = 0.65;
 const APPEAR = 0.4;
 const MOVE = 0.4;
 
-export const NEEDS_ITEMS: NeedsItem[] = [
+const NEEDS_ITEMS: NeedsItem[] = [
   {
     kind: 'disk',
     title: 'mac-mini is low on disk',

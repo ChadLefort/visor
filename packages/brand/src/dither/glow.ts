@@ -16,7 +16,7 @@ export const glowAt = (x: number, y: number, eye: Source) => {
     return { ink: speckle(y, x) < 0.5 ? 'dim' : 'accent', strength: 0.2 + near * 0.7 } as const;
   }
 
-  if (near ** 1.5 * 0.045 + rim * 0.031 <= speckle(x * 5 + 1, y * 3 + 1)) return undefined;
+  if (near ** 1.5 * 0.0265 + rim * 0.018 <= speckle(x * 5 + 1, y * 3 + 1)) return undefined;
 
   const uneven = 0.55 + speckle(y * 3 + 1, x * 5 + 1) * 0.6;
 

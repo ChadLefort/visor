@@ -1,19 +1,23 @@
 import { expect, test } from 'bun:test';
 
-import { PICKED_AT, vmAt, VMS_LOOP, VMS_REST, vmStepAt } from './vms-timeline';
+import { vmAt, VMS_LOOP, VMS_REST, vmStepAt } from './vms-timeline';
+
+const times = Array.from({ length: VMS_LOOP / 0.05 }, (_, step) => step * 0.05);
 
 test('nothing runs in the VM before it is picked and ready', () => {
-  for (let t = 0; t < VMS_LOOP; t += 0.05) {
+  const picked = times.findIndex((t) => vmAt(t).setup);
+
+  expect(picked).toBeGreaterThan(0);
+
+  for (const [step, t] of times.entries()) {
     const { setup, work } = vmAt(t);
 
-    if (t < PICKED_AT) expect(setup).toBeUndefined();
-
-    if (t < PICKED_AT || setup) expect(work).toEqual([]);
+    if (step < picked || setup) expect(work).toEqual([]);
   }
 });
 
 test('the commits come back only after the agent has made them', () => {
-  for (let t = 0; t < VMS_LOOP; t += 0.05) {
+  for (const t of times) {
     const { back, work } = vmAt(t);
 
     if (back) expect(work.at(-1)?.run).toBe('git commit');
@@ -25,7 +29,7 @@ test('the commits come back only after the agent has made them', () => {
 test('each step stays up long enough to read, in order', () => {
   const shown = new Map<string, number>();
 
-  for (let t = 0; t < VMS_LOOP; t += 0.05) {
+  for (const t of times) {
     const { mark, told } = vmStepAt(t);
 
     shown.set(`${mark} ${told}`, (shown.get(`${mark} ${told}`) ?? 0) + 0.05);

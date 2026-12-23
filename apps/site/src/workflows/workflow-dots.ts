@@ -6,7 +6,7 @@ import { blend, ease, eyeIn } from '../dither/shapes';
 import { centres, progressAt } from './workflows-timeline';
 import type { StageState, Workflow } from './workflows-timeline';
 
-export const LINE = 41;
+const LINE = 41;
 export const LANES = [14, LINE, 68];
 
 const NARROW = 240;
