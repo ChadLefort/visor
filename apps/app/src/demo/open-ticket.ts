@@ -136,7 +136,7 @@ const GRID = [
   {
     oldText: '@media (max-width: 960px) {',
     newText:
-      '@media (max-width: 480px) {\n  .chamber-grid {\n    gap: 12px;\n  }\n\n  .chamber {\n    padding: 12px;\n  }\n}\n\n@media (max-width: 960px) {',
+      '@media (max-width: 480px) {\n  .chamber-grid {\n    grid-template-columns: 1fr;\n    gap: 12px;\n  }\n\n  .chamber {\n    padding: 12px;\n  }\n}\n\n@media (max-width: 960px) {',
   },
 ];
 
