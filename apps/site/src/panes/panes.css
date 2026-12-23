@@ -1,3 +1,7 @@
+.panes-window .picture {
+  border-radius: 19px;
+}
+
 @media (max-width: 760px) {
   .panes-window {
     overflow: hidden;
@@ -17,7 +21,7 @@
   }
 
   .panes-window[data-close='right'] .picture {
-    transform: translateX(-46%);
+    transform: translateX(-52.5%);
   }
 }
 

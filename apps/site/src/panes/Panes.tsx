@@ -11,7 +11,7 @@ import { recording } from '../recordings/recordings';
 import { usePlayhead } from '../recordings/usePlayhead';
 import { Section } from '../section/Section';
 import { useSiteTheme } from '../theme/useSiteTheme';
-import { PANES_REST, stepAt } from './panes-timeline';
+import { closeAt, lineAt, PANES_REST } from './panes-timeline';
 
 const ALT =
   'A chat in Visor gets a browser and a terminal beside it, and a part of the page is picked';
@@ -22,7 +22,7 @@ export const Panes = () => {
   const seen = useInView(ref, 0.2);
   const active = useActive(ref);
   const theme = useSiteTheme();
-  const { line, at, close } = stepAt(second);
+  const { line, at } = lineAt(second);
 
   return (
     <Section
@@ -35,7 +35,7 @@ export const Panes = () => {
       <p className="part-hint" data-words>
         <TypedLine text={line} elapsed={second - at} />
       </p>
-      <div className="panes-window" data-close={close}>
+      <div className="panes-window" data-close={closeAt(second)}>
         <Recording
           src={recording('panes', theme)}
           file={appShot('pick', theme)}

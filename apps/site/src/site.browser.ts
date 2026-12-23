@@ -170,8 +170,13 @@ test('pauses every scene with one button, and stays paused on the next visit', a
 
   const playing = await workflowFrame(page);
 
-  await page.clock.runFor(1500);
-  expect(await workflowFrame(page)).not.toBe(playing);
+  await expect
+    .poll(async () => {
+      await page.clock.runFor(500);
+
+      return workflowFrame(page);
+    })
+    .not.toBe(playing);
 });
 
 test("goes on from the same second in a picked theme's recording", async ({ page, openSite }) => {

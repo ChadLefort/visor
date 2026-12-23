@@ -1,5 +1,5 @@
 import { FRAME } from '@visor/ui/dither/dither-eye';
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 
 const once = (video: HTMLVideoElement, event: string) =>
@@ -18,19 +18,20 @@ export const moveTo = async (video: HTMLVideoElement, second: number) => {
 
 export const usePlaying = ({
   ref,
-  second,
   src,
   playing,
   onTime,
   onFail,
 }: {
   ref: RefObject<HTMLVideoElement | null>;
-  second: RefObject<number>;
   src: string | undefined;
   playing: boolean;
   onTime: ((second: number) => void) | undefined;
   onFail: (failed: boolean) => void;
 }) => {
+  const second = useRef(0);
+  const [take, setTake] = useState(0);
+
   useEffect(() => {
     const video = ref.current;
 
@@ -65,5 +66,12 @@ export const usePlaying = ({
       cancelAnimationFrame(frame);
       video.pause();
     };
-  }, [ref, second, playing, src, onTime, onFail]);
+  }, [ref, playing, src, take, onTime, onFail]);
+
+  const startOver = () => {
+    second.current = 0;
+    setTake(take + 1);
+  };
+
+  return { second, take, startOver };
 };

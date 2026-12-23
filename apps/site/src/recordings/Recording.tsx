@@ -8,6 +8,12 @@ import { sweepIn } from '../pictures/sweep-in';
 import { load } from './load';
 import { moveTo, usePlaying } from './usePlaying';
 
+interface Shown {
+  src: string;
+  take: number;
+  lit: boolean;
+}
+
 interface Playing {
   src: string | undefined;
   file: ImageMetadata;
@@ -31,12 +37,10 @@ const Player = ({
 }: Playing) => {
   const ref = useRef<HTMLVideoElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const second = useRef(0);
-  const [settled, setSettled] = useState<{ src: string; lit: boolean }>();
-  const leaving = settled && settled.src !== src ? settled : undefined;
-  const done = settled && settled.src === src && settled.lit === lit;
-
-  usePlaying({ ref, second, src, playing, onTime, onFail });
+  const { second, take, startOver } = usePlaying({ ref, src, playing, onTime, onFail });
+  const [settled, setSettled] = useState<Shown>();
+  const leaving = settled && (settled.src !== src || settled.take !== take) ? settled : undefined;
+  const done = settled && !leaving && settled.lit === lit;
 
   useEffect(() => {
     const video = ref.current;
@@ -47,15 +51,15 @@ const Player = ({
       canvas.current,
       video,
       () => moveTo(video, video.paused ? second.current : video.currentTime),
-      () => setSettled({ src, lit }),
+      () => setSettled({ src, take, lit }),
     );
-  }, [src, lit]);
+  }, [src, take, lit, second]);
 
   return (
     <div className="picture" role="img" aria-label={alt}>
       {leaving && (
         <video
-          key={leaving.src}
+          key={`${leaving.take} ${leaving.src}`}
           src={leaving.src}
           width={width}
           height={height}
@@ -65,7 +69,7 @@ const Player = ({
         />
       )}
       <video
-        key={src}
+        key={`${take} ${src}`}
         ref={ref}
         className={settled && !leaving ? '' : 'coming'}
         src={src}
@@ -74,10 +78,9 @@ const Player = ({
         muted
         playsInline
         aria-hidden="true"
-        loop={!onEnd}
         preload="auto"
         data-dim={!settled?.lit}
-        onEnded={onEnd}
+        onEnded={onEnd ?? startOver}
         onError={() => onFail(true)}
       />
       {!done && <canvas ref={canvas} className="picture-uncovered" data-dim={!lit} />}
