@@ -1,24 +1,46 @@
-import { typingTime } from '../motion/typed';
+import { clamp } from '../dither/dither';
+import { ease } from '../dither/shapes';
 
-const STEPS = [
-  { step: 'one', at: 0, line: 'Start with a chat' },
-  { step: 'drag', at: 1.8, line: 'Drag another one in' },
-  { step: 'split', at: 3.6, line: 'Drag another one in' },
-  { step: 'browser', at: 5.4, line: 'Put the browser beside them' },
-  { step: 'pick', at: 7.8, line: 'Click what looks wrong' },
-  { step: 'tab', at: 11, line: 'Give the next task its own tab' },
+const LINES = [
+  { at: 0, line: 'Start with a chat' },
+  { at: 2.4, line: 'Drag the browser in beside it' },
+  { at: 5.6, line: 'Put a terminal under that' },
+  { at: 8.2, line: 'Click what looks wrong and say so' },
 ] as const;
 
-export type PanesStep = (typeof STEPS)[number]['step'];
+const DRAG = { from: 2.6, to: 4.2 };
+const SPLIT = 4.2;
+const TERMINAL = 5.8;
+const SETTLE = 0.7;
+const SHARPEN = 7.4;
+const DISSOLVE = 14.8;
+const CROSSING = 1.3;
 
-export const PANES_LOOP = 14.5;
-export const PANES_REST = 10.8;
-
-export const panesStepAt = (t: number) => STEPS.findLast((step) => t >= step.at) ?? STEPS[0];
+export const PANES_LOOP = DISSOLVE + CROSSING + 0.2;
+export const PANES_REST = 12;
 
 export const lineAt = (t: number) => {
-  const { line } = panesStepAt(t);
-  const since = STEPS.find((step) => step.line === line)?.at ?? 0;
+  const { line, at } = LINES.findLast((step) => t >= step.at) ?? LINES[0];
 
-  return { line, elapsed: t - since, typed: t - since >= typingTime(line) };
+  return { line, elapsed: t - at };
 };
+
+export interface Layout {
+  drag: number | undefined;
+  browser: number;
+  terminal: number;
+}
+
+export const layoutAt = (t: number): Layout => {
+  const leaving = t >= DISSOLVE;
+
+  return {
+    drag:
+      t >= DRAG.from && t < DRAG.to ? clamp((t - DRAG.from) / (DRAG.to - DRAG.from)) : undefined,
+    browser: leaving ? 0 : ease((t - SPLIT) / SETTLE),
+    terminal: leaving ? 0 : ease((t - TERMINAL) / SETTLE),
+  };
+};
+
+export const sharpAt = (t: number) =>
+  clamp(t < DISSOLVE ? (t - SHARPEN) / CROSSING : 1 - (t - DISSOLVE) / CROSSING);

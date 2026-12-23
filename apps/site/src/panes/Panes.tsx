@@ -1,13 +1,11 @@
-import './panes.css';
-
 import { useRef } from 'react';
 
 import { TypedLine } from '../motion/TypedLine';
 import { useActive } from '../motion/useActive';
 import { useClock } from '../motion/useClock';
 import { Section } from '../section/Section';
-import { MacWindow } from './MacWindow';
-import { lineAt, PANES_LOOP, PANES_REST, panesStepAt } from './panes-timeline';
+import { lineAt, PANES_LOOP, PANES_REST } from './panes-timeline';
+import { PanesPicture } from './PanesPicture';
 
 export const Panes = () => {
   const ref = useRef<HTMLElement>(null);
@@ -25,9 +23,7 @@ export const Panes = () => {
       <p className="part-hint" data-words>
         <TypedLine text={line} elapsed={elapsed} />
       </p>
-      <div className="panes-stage">
-        <MacWindow step={panesStepAt(t).step} />
-      </div>
+      <PanesPicture t={t} />
     </Section>
   );
 };

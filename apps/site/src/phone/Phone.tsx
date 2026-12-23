@@ -9,31 +9,24 @@ import question from '../media/phone-question.webp';
 import { useActive } from '../motion/useActive';
 import { useClock } from '../motion/useClock';
 import { useInView } from '../motion/useInView';
+import { edgeOf } from '../pictures/edge';
+import { Picture } from '../pictures/Picture';
 import { Section } from '../section/Section';
 import { answeredAt, PHONE_LOOP, PHONE_REST } from './phone-timeline';
 
-const Screen = ({
-  shot,
-  alt,
-  shown = true,
-}: {
-  shot: ImageMetadata;
-  alt: string;
-  shown?: boolean;
-}) => (
-  <img
-    className={shown ? 'shown' : ''}
-    src={shot.src}
-    alt={shown ? alt : ''}
-    loading="lazy"
-    width={shot.width}
-    height={shot.height}
-  />
-);
+const NEEDS = [{ id: 'needs', alt: 'Everything that needs you, on an iPhone', file: needs }];
+const DIFF = [{ id: 'diff', alt: "A pull request's changes with a comment", file: diff }];
+
+const TALK = [
+  { id: 'question', alt: 'An agent asks a question with choices', file: question },
+  { id: 'answer', alt: 'The draft that followed your answer', file: answer },
+];
+
+const METAL = edgeOf({ corner: 14, bezel: true });
 
 export const Phone = () => {
   const ref = useRef<HTMLElement>(null);
-  const seen = useInView(ref, 0.2);
+  const seen = useInView(ref, 0.3);
   const answered = answeredAt(useClock(useActive(ref), PHONE_LOOP, PHONE_REST));
 
   return (
@@ -42,18 +35,16 @@ export const Phone = () => {
       id="iphone"
       name="iphone"
       words="keep them by your side. answer an agent, read what it changed or start something new. hands full? talk to it. testflight soon."
-      className={`phone${seen ? ' in' : ''}`}
     >
       <div className="phone-stage">
         <div className="handset handset-left">
-          <Screen shot={needs} alt="Everything that needs you, on an iPhone" />
+          <Picture shots={NEEDS} shown="needs" seen={seen} edge={METAL} />
         </div>
         <div className="handset">
-          <Screen shot={question} alt="An agent asks a question with choices" shown={!answered} />
-          <Screen shot={answer} alt="The draft that followed your answer" shown={answered} />
+          <Picture shots={TALK} shown={answered ? 'answer' : 'question'} seen={seen} edge={METAL} />
         </div>
         <div className="handset handset-right">
-          <Screen shot={diff} alt="A pull request's changes with a comment" />
+          <Picture shots={DIFF} shown="diff" seen={seen} edge={METAL} />
         </div>
       </div>
     </Section>

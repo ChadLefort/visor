@@ -137,7 +137,6 @@ a.button-quiet:hover {
   color: var(--muted);
 }
 
-.theme-stage img,
 .tour-link img {
   display: block;
   width: 100%;
@@ -174,23 +173,6 @@ a.button-quiet:hover {
 .theme-chip[data-focus-visible] {
   outline: var(--focus-ring);
   outline-offset: 2px;
-}
-
-.theme-stage {
-  display: grid;
-  overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-}
-
-.theme-stage img {
-  grid-area: 1 / 1;
-  opacity: 0;
-  transition: opacity 600ms var(--ease-out);
-}
-
-.theme-stage img.shown {
-  opacity: 1;
 }
 
 .tour {

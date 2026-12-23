@@ -2,66 +2,18 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: clamp(18px, 3vw, 48px);
+  gap: clamp(48px, 6vw, 92px);
 }
 
 .handset {
-  display: grid;
-  width: 306px;
-  padding: 9px;
-  overflow: hidden;
-  background: #0b0d10;
-  border-radius: 54px;
-  box-shadow:
-    0 0 0 1px rgb(255 255 255 / 20%),
-    0 30px 70px rgb(8 10 14 / 50%);
-  transition:
-    opacity 700ms var(--ease-out),
-    translate 700ms var(--ease-settle);
+  width: 288px;
+
+  --picture-corner: 42px;
 }
 
 .handset-left,
 .handset-right {
-  width: 270px;
-  border-radius: 48px;
-}
-
-.handset img {
-  grid-area: 1 / 1;
-  width: 100%;
-  height: auto;
-  border-radius: 45px;
-  opacity: 0;
-  transition: opacity 500ms var(--ease-out);
-}
-
-.handset-left img,
-.handset-right img {
-  border-radius: 39px;
-}
-
-.handset img.shown {
-  opacity: 1;
-}
-
-@media (scripting: enabled) {
-  .handset {
-    opacity: 0;
-    translate: 0 60px;
-  }
-
-  .phone.in .handset {
-    opacity: 1;
-    translate: 0 0;
-  }
-
-  .handset-left {
-    transition-delay: 120ms;
-  }
-
-  .handset-right {
-    transition-delay: 240ms;
-  }
+  width: 252px;
 }
 
 @media (max-width: 1060px) {

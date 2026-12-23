@@ -1,4 +1,4 @@
-const DOT = 3;
+export const DOT = 3;
 
 export const keepPainted = (canvas: HTMLCanvasElement, paint: (dot: number) => void) => {
   const box = canvas.parentElement;

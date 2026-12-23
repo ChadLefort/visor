@@ -9,6 +9,9 @@ import oneDark from '../media/theme-one-dark.webp';
 import tokyoNight from '../media/theme-tokyo-night.webp';
 import { useActive } from '../motion/useActive';
 import { useClock } from '../motion/useClock';
+import { useInView } from '../motion/useInView';
+import { edgeOf } from '../pictures/edge';
+import { Picture } from '../pictures/Picture';
 import { Section } from '../section/Section';
 import { THEME_SHOTS } from './theme-shots';
 
@@ -22,14 +25,21 @@ const SHOTS: Record<(typeof THEME_SHOTS)[number], typeof oneDark> = {
 
 const THEMES = THEME_SHOTS.map((id) => ({
   id,
-  src: SHOTS[id],
   name: BUILT_IN_THEMES.find((theme) => theme.id === id)?.name ?? id,
 }));
 
-const HOLD = 2.6;
+const PICTURES = THEMES.map(({ id, name }) => ({
+  id,
+  alt: `Visor in the ${name} theme`,
+  file: SHOTS[id],
+}));
+
+const GLOW = edgeOf({ corner: 4 });
+const HOLD = 4.2;
 
 export const Themes = () => {
   const ref = useRef<HTMLElement>(null);
+  const seen = useInView(ref);
   const [picked, setPicked] = useState<string>();
   const t = useClock(useActive(ref) && !picked, HOLD * THEMES.length, 0);
   const current = picked ?? THEMES[Math.floor(t / HOLD) % THEMES.length]?.id;
@@ -55,19 +65,7 @@ export const Themes = () => {
           </ToggleButton>
         ))}
       </ToggleButtonGroup>
-      <div className="theme-stage">
-        {THEMES.map((theme) => (
-          <img
-            key={theme.id}
-            src={theme.src.src}
-            alt={theme.id === current ? `Visor in the ${theme.name} theme` : ''}
-            className={theme.id === current ? 'shown' : ''}
-            loading="lazy"
-            width={1600}
-            height={1000}
-          />
-        ))}
-      </div>
+      <Picture shots={PICTURES} shown={current} seen={seen} edge={GLOW} />
     </Section>
   );
 };

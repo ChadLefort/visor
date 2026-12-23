@@ -1,5 +1,6 @@
 .part {
   position: relative;
+  overflow-x: clip;
   padding: 92px max(var(--space-8), calc((100vw - 1240px) / 2));
 
   --hot: var(--accent);

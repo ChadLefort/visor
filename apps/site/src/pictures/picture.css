@@ -1,0 +1,41 @@
+.picture {
+  position: relative;
+  display: grid;
+
+  --picture-corner: 12px;
+}
+
+.picture > img {
+  z-index: 1;
+  grid-area: 1 / 1;
+  width: 100%;
+  height: auto;
+  border-radius: var(--picture-corner);
+}
+
+@media (scripting: enabled) {
+  .picture > img:not(.sharp) {
+    opacity: 0;
+  }
+}
+
+.picture .picture-edge {
+  position: absolute;
+  inset: -42px;
+  opacity: 0;
+  transition: opacity 900ms var(--ease-out);
+}
+
+.picture[data-seen='true'] .picture-edge {
+  opacity: 1;
+}
+
+.picture-dots {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  image-rendering: pixelated;
+  border-radius: var(--picture-corner);
+  pointer-events: none;
+}
