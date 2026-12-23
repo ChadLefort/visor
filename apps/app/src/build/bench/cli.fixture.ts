@@ -79,6 +79,10 @@ await mock.module('./mac/run', () => ({
   },
 }));
 
+const beside = await import('./mac/beside');
+
+await mock.module('./mac/beside', () => ({ ...beside, measureWebBeside: async () => [] }));
+
 const macMetrics = await import('./mac/metrics');
 
 await mock.module('./mac/metrics', () => ({
@@ -86,6 +90,7 @@ await mock.module('./mac/metrics', () => ({
   macMetrics: () => ({
     destination: { os: 'macOS 27.2', name: 'a 2560x1410 window at 144.0 Hz' },
     metrics: [measured('mac timing', 'mac: cold launch', 900)],
+    failed: [],
   }),
 }));
 await mock.module('./remote', () => ({

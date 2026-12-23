@@ -81,7 +81,7 @@
 
         return document.frame.height > list.contentView.bounds.height
       }
-      let sample = try await frames.timed("\(title) didn't open.", until: tall, act: { app.showConversation(key) })
+      let sample = try await frames.timed("\(title) didn't open.", until: tall, act: { self.app.showConversation(key) })
 
       shownKey = key
 

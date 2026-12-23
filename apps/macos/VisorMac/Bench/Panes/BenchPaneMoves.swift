@@ -62,10 +62,12 @@
     }
 
     func dropChat() async throws -> BenchSample {
+      try await seeFinishedChats()
+
       guard let chat = listedChats.first else { throw BenchFailure("The sidebar lists no chats.") }
 
       return try await drop(
-        PaneDragItem(title: chat.title, pages: app.routes(toConversation: chat.id, from: .chats)),
+        PaneDragItem(title: chat.title, pages: app.routes(toConversation: chat.id, from: .work)),
         shown: arrivingTranscript())
     }
 
