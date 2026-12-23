@@ -22,7 +22,7 @@ import { prepareWorkspaceExecution } from './execution';
 
 const cleanup: (() => Promise<void>)[] = [];
 
-const CONTAINER_SHELL = [
+const VM_SHELL = [
   'sh',
   '-c',
   'if command -v bash >/dev/null 2>&1; then exec bash -lc "$1"; else exec sh -lc "$1"; fi',
@@ -34,7 +34,7 @@ afterEach(async () => {
 });
 
 const fixture = async () => {
-  const root = await mkdtemp(join(tmpdir(), 'pi-container-exec-'));
+  const root = await mkdtemp(join(tmpdir(), 'pi-vm-exec-'));
   const workspace = join(root, 'worktree');
   const binary = join(root, "fake cli's executable");
   const record = join(root, 'request');
@@ -42,11 +42,11 @@ const fixture = async () => {
   cleanup.push(() => rm(root, { recursive: true, force: true }));
   await mkdir(join(workspace, 'src'), { recursive: true });
   // oxlint-disable-next-line visor/comments -- the background service start races the exec request into one file
-  // A running container item also has Visor start its services through this CLI in the background,
-  // and that request would race the exec one into the same file, so only exec is recorded.
+  // Visor may also start an item's services through this CLI in the background, and that request
+  // would race the exec one into the same file, so only exec is recorded.
   await Bun.write(
     binary,
-    `#!/bin/sh\nif [ "$2" = exec ]; then cat > ${singleQuote(record)}; else cat > /dev/null; fi\nprintf 'container stdout\\n'\nprintf 'container stderr\\n' >&2\nexit 7\n`,
+    `#!/bin/sh\nif [ "$2" = exec ]; then cat > ${singleQuote(record)}; else cat > /dev/null; fi\nprintf 'vm stdout\\n'\nprintf 'vm stderr\\n' >&2\nexit 7\n`,
   );
   await chmod(binary, 0o755);
 
@@ -61,7 +61,7 @@ const fixture = async () => {
   return { root, workspace, binary, record };
 };
 
-const apiFor = (workspace: string, cwd: string, mode: 'host' | 'container' = 'container') => {
+const apiFor = (workspace: string, cwd: string, mode: 'host' | 'vm' = 'vm') => {
   const printed: string[] = [];
 
   const api = {
@@ -104,11 +104,11 @@ test('bash streams managed exec output, preserves its exit code and quotes JSON 
 
   expect(result.isError).toBe(true);
   expect(result.structuredOutput).toMatchObject({ exitCode: 7 });
-  expect(printed.join('')).toContain('container stdout');
-  expect(printed.join('')).toContain('container stderr');
+  expect(printed.join('')).toContain('vm stdout');
+  expect(printed.join('')).toContain('vm stderr');
   expect(await Bun.file(record).json()).toEqual({
     workspace,
-    argv: [...CONTAINER_SHELL, command],
+    argv: [...VM_SHELL, command],
     cwd: 'src',
   });
 });
@@ -195,7 +195,7 @@ test('a missing claimed workspace leaves host commands unwrapped after failed pr
 });
 
 test.each([true, false])(
-  'container shell supports bash and falls back to sh (bash available: %s)',
+  'VM shell supports bash and falls back to sh (bash available: %s)',
   async (bash) => {
     const { root, workspace, record } = await fixture();
     const { api } = apiFor(workspace, workspace);
@@ -231,7 +231,7 @@ test.each([true, false])(
   },
 );
 
-test('the real workflow guard sees the original command before bash routes a container workspace', async () => {
+test('the real workflow guard sees the original command before bash routes a VM workspace', async () => {
   const { root, workspace, record } = await fixture();
   const { options, faux } = createFixtureModels();
 
@@ -246,7 +246,7 @@ test('the real workflow guard sees the original command before bash routes a con
   });
 
   cleanup.push(() => app.close());
-  await app.jira.createTicket({ key: 'PROJ-1', summary: 'Container routing', description: '' });
+  await app.jira.createTicket({ key: 'PROJ-1', summary: 'VM routing', description: '' });
 
   const id = await app.conversations.conversationId('PROJ-1');
   const conversation = await app.harness.conversation(id, BACKGROUND_CONTEXT);
@@ -258,7 +258,7 @@ test('the real workflow guard sees the original command before bash routes a con
     Object.assign(await tx.doc(WorkspaceDoc, id), {
       workspace,
       sourceRepo: workspace,
-      mode: 'container',
+      mode: 'vm',
     });
     Object.assign(await requireItem(tx, id), { workspace, stage: 'research', status: 'running' });
     await configure(tx, id, { cwd: workspace });
@@ -283,25 +283,20 @@ test('the real workflow guard sees the original command before bash routes a con
       return fauxAssistantMessage('Done.');
     },
   ]);
-  await app.conversations.message(
-    'PROJ-1',
-    'Inspect the workspace.',
-    'followUp',
-    'container-guard-check',
-  );
+  await app.conversations.message('PROJ-1', 'Inspect the workspace.', 'followUp', 'vm-guard-check');
   await conversation.waitForIdle(BACKGROUND_CONTEXT);
-  expect((await Bun.file(record).json()).argv).toEqual([...CONTAINER_SHELL, 'pwd']);
-  expect(results[0]).toContain('container stdout');
+  expect((await Bun.file(record).json()).argv).toEqual([...VM_SHELL, 'pwd']);
+  expect(results[0]).toContain('vm stdout');
   expect(results[1]).toContain('read-only');
   expect(results[2]).toContain('merge');
 });
 
-test('a stopped container reports exec exit 2 without falling back to the host', async () => {
+test('a stopped VM reports exec exit 2 without falling back to the host', async () => {
   const { workspace, binary } = await fixture();
 
   await Bun.write(
     binary,
-    '#!/bin/sh\ncat > /dev/null\nprintf "Workspace is not a running container\\n" >&2\nexit 2\n',
+    '#!/bin/sh\ncat > /dev/null\nprintf "The VM is not running\\n" >&2\nexit 2\n',
   );
 
   const { api, printed } = apiFor(workspace, workspace);
@@ -318,7 +313,7 @@ test('a stopped container reports exec exit 2 without falling back to the host',
   );
 
   expect(result.structuredOutput).toMatchObject({ exitCode: 2 });
-  expect(printed.join('')).toContain('not a running container');
+  expect(printed.join('')).toContain('VM is not running');
   expect(await Bun.file(join(workspace, 'host-fallback')).exists()).toBe(false);
 });
 

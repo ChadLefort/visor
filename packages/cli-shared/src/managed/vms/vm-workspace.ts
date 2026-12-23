@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import { readFile, realpath } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 
@@ -20,22 +19,14 @@ import type { VmRequest, VmSetupStep } from '@visor/shared/vms/vm-protocol';
 import { execa } from 'execa';
 import * as z from 'zod/mini';
 
-import {
-  CREDENTIALS_FILE,
-  GITHUB_PACKAGES,
-  installCredentials,
-  loginHosts,
-  redact,
-  runContainer,
-  withCredentials,
-} from '../containers/run';
 import { exists } from '../files';
 import { getPackageManagerLockfile } from '../plan';
 import { ManagedError } from '../provider';
 import type { Launch, ManagedProvider, VmPlan, VmPorts } from '../provider';
+import { redact } from '../redact/redact';
 import { workspaceFiles } from '../workspace-files';
 import { installPackages } from '../workspaces/install';
-import { withRegistryLogins } from './registry-logins';
+import { giveRegistryLogins, registryLoginsOf } from './registry-logins';
 
 type Planned = Pick<ManagedProvider, 'vm'>;
 
@@ -228,7 +219,6 @@ export const prepareVm = async (
   const saved = await readVmFile(workspace);
   const plan = provider.vm?.(workspace);
   const folder = plan ? own : await inside(workspace, own, chosen ?? saved?.folder ?? own);
-  const credentials = await installCredentials(runContainer, workspace);
 
   const kept = await requireVm(folder).then(
     () => saved?.folder === folder,
@@ -244,11 +234,7 @@ export const prepareVm = async (
       layers: plan?.layers,
       layer: plan?.layer,
       memory: plan?.memory,
-      hosts: [
-        ...loginHosts(credentials),
-        ...(await playwrightHosts(workspace)),
-        ...(plan?.hosts ?? []),
-      ],
+      hosts: [...(await playwrightHosts(workspace)), ...(plan?.hosts ?? [])],
     });
   }
 
@@ -256,18 +242,16 @@ export const prepareVm = async (
 
   onStep('packages');
 
-  const installed = await installPackages(workspace, async (command, args) => {
-    const file = `${CREDENTIALS_FILE}-${randomUUID()}`;
+  await giveRegistryLogins(folder, await registryLoginsOf(workspace));
 
-    const { output, exitCode } = await withRegistryLogins(
-      { folder, workspace: own, tokenHost: GITHUB_PACKAGES },
-      credentials,
-      (input) =>
-        worktreeExec(provider, workspace, workspace, withCredentials([command, ...args], file), {
-          capture: true,
-          input,
-          cleanup: file,
-        }),
+  const installed = await installPackages(workspace, async (command, args) => {
+    // oxlint-disable-next-line visor/comments -- devvm gives placeholders to login shells only
+    const { output, exitCode } = await worktreeExec(
+      provider,
+      workspace,
+      workspace,
+      ['bash', '-lc', 'exec "$@"', 'install', command, ...args],
+      { capture: true },
     );
 
     return { output: redact(output), exitCode };

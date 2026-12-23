@@ -603,20 +603,16 @@ const withEngineAsides = (
   return asides.length ? { ...note, asides } : note;
 };
 
-/**
- * Whether the worktree has dev services to bring back that aren't up: some it runs, or a container
- * not yet started. One with none never has `services`, so that alone doesn't say they're down.
- */
 const servicesDown = async (
   options: EngineOptions,
   id: ConversationId,
-  item: Pick<Ticket, 'services' | 'workspace' | 'container'>,
+  item: Pick<Ticket, 'services' | 'workspace'>,
 ) => {
   if (item.services !== undefined || !item.workspace) return false;
 
   const doc = await options.harness().snapshot(WorkspaceDoc, id, options.context);
 
-  return Boolean(doc?.services?.length) || (doc?.mode === 'container' && !item.container);
+  return Boolean(doc?.services?.length);
 };
 
 const warmServices = async (options: EngineOptions, starts: ServiceStarts, key: string) => {
@@ -648,7 +644,6 @@ const updateItem = (
       stage: item.stage,
       services: item.services,
       workspace: item.workspace,
-      container: item.container,
     };
   }, context);
 

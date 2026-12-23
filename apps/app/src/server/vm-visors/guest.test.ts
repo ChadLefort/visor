@@ -72,6 +72,16 @@ const options = (): OpenOptions => ({
   signal: new AbortController().signal,
 });
 
+const shopVm = {
+  name: 'devvm-shop',
+  folder: FOLDER,
+  running: true,
+  clone: false,
+  network: 'internet',
+  image: 'base',
+  desktop: false,
+};
+
 const canCopy = {
   status: 'ready' as const,
   cli: { id: 'default', version: '1.0.0' },
@@ -88,17 +98,7 @@ const alive = (pid: number) => {
 };
 
 it('closes the tunnel to a VM that it can’t sign in to', async () => {
-  await listing([
-    {
-      name: 'devvm-shop',
-      folder: FOLDER,
-      running: true,
-      clone: false,
-      network: 'internet',
-      image: 'base',
-      desktop: false,
-    },
-  ]);
+  await listing([shopVm]);
 
   await expect(openGuest(FOLDER, options())).rejects.toThrow("this computer didn't set up");
 
@@ -106,6 +106,14 @@ it('closes the tunnel to a VM that it can’t sign in to', async () => {
 
   expect(pid).toBeGreaterThan(0);
   await eventually(() => !alive(pid));
+});
+
+it('gives a VM your registry logins again when it connects, and goes on when it can’t', async () => {
+  await listing([shopVm]);
+
+  await expect(openGuest(FOLDER, options())).rejects.toThrow("this computer didn't set up");
+
+  expect(await Bun.file(join(root, 'asked')).text()).toContain('vm logins\n');
 });
 
 it('makes no VM when there is no copy of Visor to put in it', async () => {

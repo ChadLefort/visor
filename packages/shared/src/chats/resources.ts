@@ -1,5 +1,5 @@
 import type { Site } from '../sites/sites';
-import { runsOffHost, RUNTIME_LABELS } from './ticket';
+import { runsOffHost } from './ticket';
 import type { Ticket } from './ticket';
 
 export const resourceLinks = (ticket: Ticket, sites: readonly Site[]) => [
@@ -21,14 +21,10 @@ export const resourceLinks = (ticket: Ticket, sites: readonly Site[]) => [
     .map((link) => ({ target: link.target, title: link.title ?? new URL(link.target).hostname })),
 ];
 
-export const resourceContainers = (ticket: Ticket) => [
-  ...(ticket.container
-    ? [{ target: ticket.container.project, title: RUNTIME_LABELS.container }]
-    : []),
-  ...(ticket.links ?? [])
+export const resourceContainers = (ticket: Ticket) =>
+  (ticket.links ?? [])
     .filter((link) => link.kind === 'container')
-    .map((link) => ({ target: link.target, title: link.title ?? 'Container' })),
-];
+    .map((link) => ({ target: link.target, title: link.title ?? 'Container' }));
 
 export const phoneClients = (ticket: Ticket) =>
   (ticket.services ?? []).filter(
@@ -36,7 +32,6 @@ export const phoneClients = (ticket: Ticket) =>
       ticket.workspace &&
       ticket.branch &&
       !runsOffHost(ticket.workspaceRuntime) &&
-      !ticket.container &&
       kind === 'client' &&
       !ticket.phone?.some((entry) => entry.service === service),
   );

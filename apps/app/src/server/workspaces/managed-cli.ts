@@ -48,7 +48,6 @@ export class ManagedError extends RequestError {
 
 // Installs and three-minute startups fit; a hung CLI doesn't hold a stage forever.
 const TIMEOUT_MS = 15 * 60_000;
-// Stopping waits ten seconds for each service's processes, and a container's for Docker.
 const STOP_TIMEOUT_MS = 2 * 60_000;
 
 // What Node's spawn said when stopped; Bun's says it only when stopped before the command starts.

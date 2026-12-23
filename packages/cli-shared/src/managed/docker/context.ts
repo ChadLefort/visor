@@ -11,7 +11,8 @@ const look = async (args: string[]) => {
   return { stdout: typeof stdout === 'string' ? stdout : '', exitCode: exitCode ?? 1 };
 };
 
-// Workspace stacks join the proxy's networks, so containers must use its Docker context.
+// oxlint-disable-next-line visor/comments -- each Docker context is its own engine, with its own containers
+// The proxy may run in another engine than the current one, and its commands must reach that one.
 const findContext = async () => {
   if (process.env.DOCKER_CONTEXT || process.env.DOCKER_HOST) return undefined;
 

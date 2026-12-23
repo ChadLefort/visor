@@ -23,10 +23,9 @@ import { execa } from 'execa';
 import lockfile from 'proper-lockfile';
 import * as z from 'zod/mini';
 
-import { ComposeSchema } from '../containers/project';
-import { ContainerFailure, PortInUseError, runContainer } from '../containers/run';
-import type { ContainerRun } from '../containers/run';
-import { localOrigin, ManagedError, PROXY_HOST, PROXY_IMAGE, PROXY_NAME } from '../provider';
+import { PortInUseError, runDocker } from '../docker/run';
+import type { DockerRun } from '../docker/run';
+import { localOrigin, ManagedError, PROXY_IMAGE, PROXY_NAME } from '../provider';
 import type { ManagedProvider } from '../provider';
 import { workspaceFiles } from '../workspace-files';
 import { traefikRawData } from './traefik-raw-data';
@@ -232,9 +231,9 @@ export const serviceOrigin = (
 // mount and running stacks have already written to.
 const proxyDirectory = () => sharedStatePath('managed-proxy');
 
-const startProxy = async (run: ContainerRun) => {
+const startProxy = async (run: DockerRun) => {
   try {
-    await run('docker', ['start', PROXY_NAME]);
+    await run(['start', PROXY_NAME]);
   } catch (error) {
     if (error instanceof PortInUseError) {
       throw new ManagedError(
@@ -248,8 +247,8 @@ const startProxy = async (run: ContainerRun) => {
 
 // Kiri's engine runs as the user, and macOS lets only root bind a port under 1024 to one address, so
 // there the proxy takes port 80 on every interface instead of loopback alone.
-const publishedPort = async (run: ContainerRun) =>
-  (await run('docker', ['info', '--format', '{{.OperatingSystem}}'])).stdout.trim() === 'Kiri'
+const publishedPort = async (run: DockerRun) =>
+  (await run(['info', '--format', '{{.OperatingSystem}}'])).stdout.trim() === 'Kiri'
     ? '80:80'
     : '127.0.0.1:80:80';
 
@@ -257,8 +256,8 @@ const publishedPort = async (run: ContainerRun) =>
 const HOST_NAME =
   process.platform === 'linux' ? ['--add-host', 'host.docker.internal:host-gateway'] : [];
 
-const createProxy = async (directory: string, run: ContainerRun) =>
-  run('docker', [
+const createProxy = async (directory: string, run: DockerRun) =>
+  run([
     'create',
     '--name',
     PROXY_NAME,
@@ -295,10 +294,6 @@ const createProxy = async (directory: string, run: ContainerRun) =>
     '--providers.file.watch=true',
   ]);
 
-// Workspace containers reach the proxy by PROXY_HOST on their own stack network.
-const connectProxy = (network: string, run: ContainerRun) =>
-  run('docker', ['network', 'connect', '--alias', PROXY_HOST, network, PROXY_NAME]);
-
 const withProxyLock = async <T>(action: () => Promise<T>) => {
   const directory = proxyDirectory();
 
@@ -313,23 +308,16 @@ const withProxyLock = async <T>(action: () => Promise<T>) => {
   }
 };
 
-const proxyState = async (run: ContainerRun) =>
+const proxyState = async (run: DockerRun) =>
   (
-    await run('docker', [
-      'ps',
-      '--all',
-      '--filter',
-      `name=^/${PROXY_NAME}$`,
-      '--format',
-      '{{.State}}',
-    ])
+    await run(['ps', '--all', '--filter', `name=^/${PROXY_NAME}$`, '--format', '{{.State}}'])
   ).stdout.trim();
 
-export const ensureProxy = (run: ContainerRun = runContainer) =>
+export const ensureProxy = (run: DockerRun = runDocker) =>
   withProxyLock(async () => {
     const directory = proxyDirectory();
 
-    const network = await run('docker', [
+    const network = await run([
       'network',
       'ls',
       '--filter',
@@ -338,7 +326,7 @@ export const ensureProxy = (run: ContainerRun = runContainer) =>
       '{{.Name}}',
     ]);
 
-    if (!network.stdout.trim()) await run('docker', ['network', 'create', PROXY_NAME]);
+    if (!network.stdout.trim()) await run(['network', 'create', PROXY_NAME]);
 
     const state = await proxyState(run);
 
@@ -349,11 +337,11 @@ export const ensureProxy = (run: ContainerRun = runContainer) =>
     }
   });
 
-export const stopProxy = (run: ContainerRun = runContainer) =>
+export const stopProxy = (run: DockerRun = runDocker) =>
   withProxyLock(async () => {
     if ((await proxyState(run)) !== 'running') return false;
 
-    await run('docker', ['stop', PROXY_NAME]);
+    await run(['stop', PROXY_NAME]);
 
     return true;
   });
@@ -419,7 +407,7 @@ export const readRouteFiles = async () => {
 
 export const PROXY_DASHBOARD = `http://${PROXY_DASHBOARD_HOST}/dashboard/`;
 
-export const proxyStatus = async (run: ContainerRun = runContainer) => ({
+export const proxyStatus = async (run: DockerRun = runDocker) => ({
   state: (await proxyState(run)) || 'missing',
   dashboard: PROXY_DASHBOARD,
   hosts: (await readRouteFiles()).flatMap(({ hosts }) => hosts).sort(),
@@ -510,11 +498,7 @@ export const removeRoutes = async (workspace: string, services?: string[]) => {
 export const writeRoutes = async (
   routing: Routing,
   endpoints: Endpoint[],
-  {
-    target = 'host.docker.internal',
-    port,
-    owner,
-  }: { target?: string; port?: number; owner?: ProcessOwner } = {},
+  { owner }: { owner?: ProcessOwner } = {},
 ) => {
   const routers: Record<string, { rule: string; entryPoints: string[]; service: string }> = {};
   const services: Record<string, { loadBalancer: { servers: { url: string }[] } }> = {};
@@ -538,7 +522,7 @@ export const writeRoutes = async (
     const router = { rule: `Host(\`${hostname}\`)`, entryPoints: ['web'], service: id };
 
     const service = {
-      loadBalancer: { servers: [{ url: `http://${target}:${port ?? endpoint.port}` }] },
+      loadBalancer: { servers: [{ url: `http://host.docker.internal:${endpoint.port}` }] },
     };
 
     hostnames.push(hostname);
@@ -627,7 +611,7 @@ const waitForRoutes = async (desired: DesiredRoutes, tries: number, probe: Proxy
 
 export const awaitRoutes = async (
   desired: DesiredRoutes,
-  run: ContainerRun = runContainer,
+  run: DockerRun = runDocker,
   probe = traefikProbe,
 ) => {
   if (!desired.hostnames.length || (await waitForRoutes(desired, 20, probe))) return;
@@ -636,7 +620,7 @@ export const awaitRoutes = async (
   const recovered = await withProxyLock(async () => {
     if (await routesReady(desired, probe)) return true;
 
-    await run('docker', ['restart', PROXY_NAME]);
+    await run(['restart', PROXY_NAME]);
 
     return waitForRoutes(desired, 40, probe);
   });
@@ -646,85 +630,4 @@ export const awaitRoutes = async (
   throw new ManagedError(
     `The proxy isn't serving ${desired.hostnames.join(', ')}. Check the ${PROXY_NAME} routes and upstream service logs.`,
   );
-};
-
-// Separate stack networks keep repeated service names from resolving into another workspace.
-const stackNetwork = (project: string) => `${project}_default`;
-
-export const joinProxy = async (project: string, run: ContainerRun, preparing = false) => {
-  const proxy = await run('docker', [
-    'ps',
-    '--all',
-    '--filter',
-    `name=^/${PROXY_NAME}$`,
-    '--quiet',
-  ]);
-
-  if (!proxy.stdout.trim() && preparing) return;
-
-  const networks = await run('docker', [
-    'inspect',
-    '--format',
-    '{{json .NetworkSettings.Networks}}',
-    PROXY_NAME,
-  ]);
-
-  const parsedNetworks = z.safeParse(JsonObjectSchema, JSON.parse(networks.stdout));
-
-  if (parsedNetworks.success && Object.hasOwn(parsedNetworks.data, stackNetwork(project))) return;
-
-  await connectProxy(stackNetwork(project), run);
-};
-
-// Compose can only delete a stack's network once nothing else is attached. A proxy that isn't on
-// it, or isn't there at all, has already left.
-export const leaveProxy = async (project: string, run: ContainerRun) => {
-  await run('docker', ['network', 'disconnect', stackNetwork(project), PROXY_NAME]).catch(
-    (error: unknown) => {
-      if (
-        !(error instanceof ContainerFailure) ||
-        !/is not connected|No such container|network \S+ not found/i.test(error.output)
-      ) {
-        throw error;
-      }
-    },
-  );
-};
-
-export const routeCompose = (
-  compose: Record<string, unknown>,
-  provider: Pick<ManagedProvider, 'hosts'>,
-  routing: Routing | undefined,
-  ports: Record<string, number>,
-) => {
-  if (!routing) return compose;
-
-  const document = z.parse(ComposeSchema, compose);
-  const workspace = document.services.workspace;
-
-  if (!workspace) throw new ManagedError('Managed Compose requires a workspace service.');
-
-  // A workspace with fixed names forwards its own port 80 to the proxy, so they resolve to itself.
-  if (provider.hosts) {
-    workspace.extra_hosts = Object.keys(provider.hosts.services).map(
-      (service) => `${new URL(serviceOrigin(provider, routing, service, 80)).hostname}:127.0.0.1`,
-    );
-  }
-
-  workspace.labels = {
-    ...workspace.labels,
-    'traefik.enable': String(Object.keys(ports).length > 0),
-  };
-
-  for (const [service, port] of Object.entries(ports)) {
-    const id = proxyRouteName(routing.key, service);
-    const domain = new URL(serviceOrigin(provider, routing, service, port)).hostname;
-
-    workspace.labels[`traefik.http.routers.${id}.rule`] = `Host(\`${domain}\`)`;
-    workspace.labels[`traefik.http.routers.${id}.entrypoints`] = 'web';
-    workspace.labels[`traefik.http.routers.${id}.service`] = id;
-    workspace.labels[`traefik.http.services.${id}.loadbalancer.server.port`] = String(port);
-  }
-
-  return document;
 };

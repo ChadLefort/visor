@@ -457,12 +457,6 @@
       "toolingDependencies": ["oxlint-plugin-react-doctor"],
     },
     {
-      "name": "visor-devcontainers",
-      "enablers": ["@devcontainers/cli"],
-      // managed/containers/run.ts resolves the pinned CLI with createRequire, then runs its binary.
-      "toolingDependencies": ["@devcontainers/cli"],
-    },
-    {
       "name": "visor-typescript-server",
       "enablers": ["typescript"],
       // Code's language server runs this package's native binary, found by name at runtime.

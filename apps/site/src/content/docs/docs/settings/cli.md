@@ -62,9 +62,9 @@ The GitHub section uses the `gh` CLI, so sign in there first. It shows the repos
 The Worktrees section lists the worktrees of the repository in `visor config`, or of the folder you're in. The ones with services running come first, and the ones whose pull request has merged come last.
 
 - **What each one shows.** `Enter` unfolds a worktree: where it runs, how many files aren't committed, its path, its services, its pull request and its ticket. A service running on this computer unfolds to the end of its log, and `o` opens it in your browser.
-- **Services.** `s` starts or stops them. On one service's row it starts or stops only that one, except in a dev container, where they all stop together. A worktree that hasn't run yet asks whether it should run on this computer or in a [dev container](/docs/using/dev-containers/). `R` restarts a dev container's services.
+- **Services.** `s` starts or stops them. On one service's row it starts or stops only that one.
 - **New worktree.** `n` makes one. Type a name for a new branch, or pick one you have or one on origin. A slow start or install keeps going when you leave the page, and `R` tries again if it fails.
-- **Removing one.** `x` asks first and says how many files would be lost. It stops the worktree's services and removes its container, then the worktree. The branch goes too only if you choose that, and Git keeps one that isn't merged. A dev container can also go alone.
+- **Removing one.** `x` asks first and says how many files would be lost. It stops the worktree's services and deletes a [VM](/docs/using/vms/) made just for it, then removes the worktree. The branch goes too only if you choose that, and Git keeps one that isn't merged.
 - **From a worktree.** `c` starts a chat in it and `t` opens a shell there.
 - **Local addresses.** The last row turns the proxy behind the `.localhost` names on and off, and lists names nothing uses any more, which `x` removes.
 

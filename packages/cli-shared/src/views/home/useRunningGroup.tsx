@@ -31,14 +31,14 @@ export const useRunningGroup = (): RowGroup => {
     id: 'worktrees',
     note: running.data?.length ? String(running.data.length) : undefined,
     says: saying(running),
-    rows: (running.data ?? []).map(({ workspace, container, services, phone = [] }) => {
+    rows: (running.data ?? []).map(({ workspace, services, phone = [] }) => {
       const served = [...services, ...phone];
 
       return {
         id: workspace,
         start: (
           <RowName
-            icon={container ? icons.docker : icons.worktree}
+            icon={icons.worktree}
             color={hex.success}
             label={basename(workspace)}
             rest={served.map(({ service, port }) => `${service} :${port}`).join('  ')}

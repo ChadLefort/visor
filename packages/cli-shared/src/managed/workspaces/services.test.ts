@@ -20,7 +20,7 @@ import { runVm } from '@visor/cli-shared/vms/cli';
 import { eventually } from '@visor/testing/eventually.fixture';
 import { execa } from 'execa';
 
-import type { ContainerRun } from '../containers/run';
+import type { DockerRun } from '../docker/run';
 import { gitDir } from '../git-dir';
 import type { ManagedProvider } from '../provider';
 import { readRouting, saveRouting } from '../proxy/proxy';
@@ -78,7 +78,7 @@ const fakeSystem = () => {
       ([pid, assigned]) => assigned === port && fake.running.has(pid) && !fake.silent.has(pid),
     );
 
-  const run = mock<ContainerRun>(async () => ({ stdout: 'running', exitCode: 0 }));
+  const run = mock<DockerRun>(async () => ({ stdout: 'running' }));
 
   const system: ServiceSystem = {
     spawn: (request) => {
@@ -245,10 +245,6 @@ it('keeps a named worktree eligible for either runtime', async () => {
 
   await writeFile(join(await gitDir(root), 'managed-vm.json'), JSON.stringify({ folder: root }));
   expect(await describeWorkspace(root)).toEqual({ mode: 'vm' });
-  await rm(join(await gitDir(root), 'managed-vm.json'));
-
-  await writeFile(join(await gitDir(root), 'managed-container.json'), '{}');
-  expect(await describeWorkspace(root)).toEqual({ mode: 'container' });
 });
 
 it.each(['prepare', 'start'])(
@@ -316,7 +312,7 @@ it('names the worktree on its first start, and uses ports with a note while Dock
   ]);
   expect(await readRouting(workspace)).toMatchObject({ host: 'main', automatic: true });
 
-  fake.run.mockImplementation(async () => ({ stdout: 'running', exitCode: 0 }));
+  fake.run.mockImplementation(async () => ({ stdout: 'running' }));
 
   const online = await start(provider, input, fake.system);
 
@@ -968,7 +964,7 @@ it('reconciles missing proxy routes when a selected service restarts', async () 
     restart(provider, { workspace, services: ['web-api'] }, fake.system),
   ).rejects.toThrow("The proxy isn't serving");
 
-  expect(run).toHaveBeenCalledWith('docker', ['restart', 'visor-managed-proxy']);
+  expect(run).toHaveBeenCalledWith(['restart', 'visor-managed-proxy']);
   expect(fake.running.has(unselected)).toBe(true);
   expect(await readFile(routePath, 'utf8')).toBe(routes);
   expect(await status(workspace, fake.system)).toEqual({

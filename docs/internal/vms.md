@@ -78,9 +78,13 @@ A ticket's agent edits files here and runs only commands in the VM, so it needs 
 
 ## Registry logins
 
-`registry-logins.ts` in `packages/cli-shared/src/managed/vms` gives an install in a VM devvm's placeholders instead of the owner's registry logins. `withVmLogins` saves each login as a devvm secret named `visor-login-<VM>-<workspace>-<number>`, for its registry's host and for `GET` and `HEAD` only, and deletes it after the install. A new install sets the login again, so a changed one is never stale. If Visor is killed halfway, the next install in that workspace or deleting the VM takes the leftover secret away.
+`registry-logins.ts` in `packages/cli-shared/src/managed/vms` gives a VM devvm's placeholders for the owner's registry logins, so packages install whoever asks for them, Visor or the agent. Preparing a VM gives them before the first install. `visor vm logins` gives them again each time this computer connects to a chat's VM, so a login changed here reaches it.
 
-devvm fills the placeholder in inside `Bearer` and `Basic` headers, which npm, pnpm, Yarn and Bun were checked to send. Dev containers have no such proxy, so they still get the login itself.
+- Only a registry that the repository's own `.npmrc` or `.yarnrc.yml` names gets a login.
+- `giveVmLogins` in `vms/devvm.ts` saves each one as a devvm secret named `visor-login-<hash>`, for its registry's host and for `GET` and `HEAD` only. devvm allows one secret for a variable, so all VMs share it. `removeVm` deletes the ones no VM uses any more.
+- The placeholders go in the VM's `~/.npmrc`, and other lines there stay. The one for GitHub Packages is also in `NODE_AUTH_TOKEN`, unless a secret of the owner's own already fills that variable. devvm sets that in login shells only, so installs run through `bash -lc`, as the agent's commands do.
+
+devvm fills the placeholder in inside `Bearer` and `Basic` headers, which npm, pnpm, Yarn and Bun were checked to send.
 
 ## Paths
 

@@ -138,46 +138,23 @@ test('one service starts beside what runs, and stops alone', async () => {
   expect(requests('stop')).toEqual([{ workspace: hosted, services: ['app'] }]);
 });
 
-test('a worktree not set up yet asks where it should run, and can start in a container', async () => {
-  const { page, root, repo, requests } = await openWorktrees();
+test('a worktree not set up yet asks only what should run', async () => {
+  const { page, root, requests } = await openWorktrees();
 
   await page.click('fresh');
   await page.press('s');
-  await page.sees('Where should fresh run?');
-  await page.sees('no dev container config');
-  await page.click('Dev container');
   await page.sees('What should run?');
   await page.click('Everything');
   await page.sees('Started fresh');
 
-  expect(requests('prepare')).toMatchObject([
-    { sourceRepo: repo, root, name: 'fresh', branch: 'fresh', mode: 'container' },
-  ]);
-  expect(requests('start')).toEqual([
-    { workspace: join(root, 'fresh'), services: ['api', 'app'], mode: 'container' },
-  ]);
-});
-
-test('a container start without Docker says so and prepares nothing', async () => {
-  const { page, requests } = await openWorktrees({ docker: false });
-
-  await page.click('fresh');
-  await page.press('s');
-  await page.click('Dev container');
-  await page.click('Everything');
-  await page.sees("Docker isn't running. Start Docker Desktop, then try again.");
-
-  expect(requests('prepare')).toEqual([]);
+  expect(requests('start')).toEqual([{ workspace: join(root, 'fresh'), services: ['api', 'app'] }]);
 });
 
 test('a failed start keeps its output under the worktree, without secrets', async () => {
   const { page } = await openWorktrees({
-    failStart: [
-      'Container command failed.',
-      'Last output:',
-      'npm ERR! _authToken=ghp_abcdefghijklmnopqrstuvwxyz0123',
-      'Full output: /repo/managed-container.log',
-    ].join('\n'),
+    failStart: ['npm ci failed:', 'npm ERR! _authToken=ghp_abcdefghijklmnopqrstuvwxyz0123'].join(
+      '\n',
+    ),
   });
 
   await page.click('box');
@@ -186,7 +163,6 @@ test('a failed start keeps its output under the worktree, without secrets', asyn
   await page.enter();
   await page.sees("Didn't work");
   await page.sees('npm ERR! _authToken=[redacted]');
-  await page.sees('Full output: /repo/managed-container.log');
 });
 
 test('removing a worktree warns about files not committed, stops it first and can cancel', async () => {
@@ -236,19 +212,6 @@ test('the main checkout is never offered for removal', async () => {
   await page.gone('Remove');
 });
 
-test('a container goes alone and leaves its worktree', async () => {
-  const { page, root, requests } = await openWorktrees();
-
-  await page.click('box');
-  await page.press('x');
-  await page.sees('data volumes go too');
-  await page.press('d');
-  await page.sees('Removed the dev container of box');
-
-  expect(requests('remove')).toEqual([{ workspace: join(root, 'box') }]);
-  expect(existsSync(join(root, 'box'))).toBeTrue();
-});
-
 test('a new worktree takes a name, then opens on the page', async () => {
   const { page, root, exits } = await openWorktrees();
 
@@ -258,9 +221,6 @@ test('a new worktree takes a name, then opens on the page', async () => {
   await page.sees('spare');
   await page.type('login path');
   await page.sees('New branch login-path');
-  await page.enter();
-  await page.sees('Where should login-path run?');
-  await page.sees('Runs beside your own files');
   await page.enter();
   await page.sees('Created login-path');
   await page.sees('Stopped  4');
@@ -276,9 +236,6 @@ test('one asked for by the command opens a shell in it', async () => {
 
   await page.sees('spare');
   await page.click('spare');
-  await page.sees('Where should spare run?');
-  await page.sees('Runs beside your own files');
-  await page.enter();
   await page.until(() => exits.length > 0);
 
   expect(existsSync(join(root, 'spare', 'README.md'))).toBeTrue();
@@ -340,7 +297,7 @@ test('keys typed in one go act on the row the first one moved to', async () => {
   expect(requests('stop')).toEqual([]);
 });
 
-test('files left after the question was asked keep the worktree and its container', async () => {
+test('files left after the question was asked keep the worktree and its services', async () => {
   const { page, root, requests } = await openWorktrees();
   const box = join(root, 'box');
 
@@ -355,16 +312,13 @@ test('files left after the question was asked keep the worktree and its containe
   expect(existsSync(box)).toBeTrue();
 });
 
-test('one service of a worktree not set up yet asks where to run too', async () => {
+test('one service of a worktree not set up yet starts alone', async () => {
   const { page, root, requests } = await openWorktrees();
 
   await page.click('fresh');
   await page.press('j');
   await page.press('s');
-  await page.sees('Where should fresh run?');
-  await page.sees('Runs beside your own files');
-  await page.enter();
-  await page.sees('Started fresh');
+  await page.sees('Started api');
 
   expect(requests('start')).toEqual([{ workspace: join(root, 'fresh'), services: ['api'] }]);
 });

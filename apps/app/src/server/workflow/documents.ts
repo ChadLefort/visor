@@ -83,25 +83,35 @@ const FIXED_STAGES = [
 
 export const ItemDoc = defineDoc<{ item: StoredItem | null }>({
   kind: 'durable.item',
-  version: 3,
+  version: 4,
   ...LATEST_DOC_OPTIONS,
   initial: () => ({ item: null }),
   migrate: (value, from) => {
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- pi-durable hands migrate the stored JSON and wants the doc's type back, and StoredItem has no schema to parse it with.
     const item = value.item as
-      (StoredItem & { skipReproduce?: boolean; sentNow?: string[] }) | null;
+      | (Omit<StoredItem, 'workspaceRuntime'> & {
+          workspaceRuntime?: StoredItem['workspaceRuntime'] | 'container';
+          container?: unknown;
+          skipReproduce?: boolean;
+          sentNow?: string[];
+        })
+      | null;
 
     if (item?.skipReproduce) item.stagePlan = FIXED_STAGES.filter((stage) => stage !== 'reproduce');
 
     // A plan from the fixed stages left the others out, which still show as skipped.
     if (from < 3 && item?.kind === 'coding' && item.stagePlan) item.stageOutline = FIXED_STAGES;
 
-    if (item) {
-      delete item.skipReproduce;
-      delete item.sentNow;
-    }
+    if (!item) return { item: null };
 
-    return { item };
+    const { workspaceRuntime, container, skipReproduce, sentNow, ...kept } = item;
+
+    return {
+      item: {
+        ...kept,
+        ...(workspaceRuntime && workspaceRuntime !== 'container' ? { workspaceRuntime } : {}),
+      },
+    };
   },
 });
 
@@ -128,11 +138,17 @@ export const WorkspaceDoc = defineDoc<{
   services?: string[];
 }>({
   kind: 'durable.workspace',
-  version: 2,
+  version: 3,
   ...LATEST_DOC_OPTIONS,
   initial: () => ({}),
   // Version 1 kept the old managed protocol's spec and receipts.
-  migrate: (value) => {
+  migrate: (value, from) => {
+    if (from > 1) {
+      const { mode, ...kept } = value;
+
+      return mode === 'container' ? kept : value;
+    }
+
     const parsed = OldWorkspaceSpecSchema.safeParse(value.spec);
 
     if (!parsed.success) return {};

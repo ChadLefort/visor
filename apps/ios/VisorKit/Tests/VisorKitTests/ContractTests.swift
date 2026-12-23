@@ -51,7 +51,9 @@ import Testing
   #expect(!ServerRanges.overview.isEmpty)
   #expect(Set(ServerRanges.overview).isSubset(of: Set(ServerRanges.all)))
   for range in ServerRanges.all { #expect(Contract.shared.beszel.rangeSpans[range] != nil, "\(range)") }
-  #expect(WorkspaceRuntime.allCases.map(\.rawValue) == Contract.shared.workspaceRuntimes)
+  #expect(
+    Set(WorkspaceRuntime.allCases.map(\.rawValue) + [WorkspaceRuntime.projectDefault])
+      == Set(Contract.shared.startRuntimes.keys))
   #expect(Set(WorkflowMode.allCases.map(\.rawValue)) == Set(Contract.shared.workflowModes))
   #expect(Set(GithubCheckState.allCases.map(\.rawValue)) == Set(Contract.shared.checkStates.keys))
   #expect(ReviewerState.allCases.map(\.rawValue) == Contract.shared.reviewerStates)

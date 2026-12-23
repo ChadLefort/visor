@@ -62,12 +62,9 @@ import { MAX_TICKET_SUMMARY, NewChatSchema } from '@visor/shared/chats/chats';
 import { BURDEN_TONES } from '@visor/shared/chats/context-burden';
 import { CONTEXT_LEVELS } from '@visor/shared/chats/conversation';
 import { THINKING_FOLD } from '@visor/shared/chats/thinking';
-import {
-  TICKET_KINDS,
-  TicketStatusSchema,
-  WorkspaceRuntimeSchema,
-} from '@visor/shared/chats/ticket';
+import { TICKET_KINDS, TicketStatusSchema } from '@visor/shared/chats/ticket';
 import { MessageSchema } from '@visor/shared/chats/transcript';
+import { START_RUNTIME_WORDS } from '@visor/shared/chats/workspace-runtimes';
 import { CHECK_STATE } from '@visor/shared/ci/checks';
 import { MAX_HIGHLIGHT_LENGTH } from '@visor/shared/code/highlight';
 import { MAX_QUOTE_LENGTH } from '@visor/shared/composer/quote';
@@ -842,7 +839,7 @@ export const iosContract = () =>
       backendRestart: { ...BACKEND_RESTART, words: BACKEND_RESTART_WORDS },
       ...chatsContract(),
       ...serversContract(),
-      workspaceRuntimes: WorkspaceRuntimeSchema.options,
+      startRuntimes: START_RUNTIME_WORDS,
       workflowModes: SETTINGS.workflowDefaultMode.schema.options,
       shippedWorkflows: shippedWorkflows(),
       ...planningContract(),

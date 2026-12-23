@@ -15,7 +15,7 @@ import * as z from 'zod/mini';
 import { forwardSignals, SUPERVISE } from '../supervise/supervise';
 import type { SuperviseOptions } from '../supervise/supervise';
 
-class VmError extends Error {
+export class VmError extends Error {
   override name = 'VmError';
 }
 
@@ -286,79 +286,74 @@ export const rebuildVm = async (folder: string, run: DevvmRun = runDevvm) => {
   return requireVm(folder, run);
 };
 
-const SecretsSchema = z.object({ secrets: z.array(z.object({ name: z.string() })) });
+const SecretsSchema = z.object({
+  secrets: z.array(z.object({ name: z.string(), used_by: z.array(z.unknown()) })),
+});
 
 // oxlint-disable-next-line visor/comments -- devvm's limit
-// A secret's name can have 40 characters, fewer than a VM's name with a workspace's path.
-const shortId = (text: string) => createHash('sha256').update(text).digest('hex').slice(0, 10);
+// A secret's name can have 40 characters.
+export const shortId = (text: string) =>
+  createHash('sha256').update(text).digest('hex').slice(0, 10);
 
-const loginsOf = (vm: Vm) => `visor-login-${shortId(vm.name)}-`;
+const LOGIN = 'visor-login-';
 
-const forgetSecrets = async (prefix: string, run: DevvmRun) => {
+const forgetUnusedLogins = async (run: DevvmRun) => {
   const { secrets } = SecretsSchema.parse(JSON.parse(await devvm(['secret', '--json'], run)));
 
-  for (const { name } of secrets) {
-    if (name.startsWith(prefix)) {
+  for (const { name, used_by } of secrets) {
+    if (name.startsWith(LOGIN) && !used_by.length) {
       await devvm(['secret', 'rm', name, '--force', '--no-input'], run);
     }
   }
 };
 
-export type VmLogin = { host: string; value: string };
+export type VmLogin = { host: string; variable: string; value: string };
 
-const PLACEHOLDER = /devvm-proxy-managed-\S+/g;
+const FILLED = 'already gives VMs its placeholder in';
+
+const giveLogin = async (vm: Vm, { host, variable, value }: VmLogin, run: DevvmRun) => {
+  const name = `${LOGIN}${shortId(variable)}`;
+  const sentTo = ['--host', host, '--env', variable, '--method', 'GET,HEAD'];
+  const set = ['secret', 'set', name, ...sentTo, '--stdin', '--no-input'];
+
+  const saved = await devvm(set, run, undefined, `${value}\n`).then(
+    () => true,
+    (error: unknown) => {
+      if (String(error).includes(FILLED)) return false;
+
+      throw error;
+    },
+  );
+
+  if (saved) await devvm(['secret', 'use', name, '--no-input'], run, vm.folder);
+};
+
+const HELD = /^(\w+)=(devvm-proxy-managed-\S+)$/gm;
 
 // oxlint-disable-next-line visor/comments -- how devvm's secrets behave
 /**
- * Lets a VM use logins while `work` runs, which gets a placeholder for each. devvm's proxy on this
- * computer puts the login into requests that only read from its host, so the VM never holds it.
- * `workspace` keeps one install's secrets apart from another's.
+ * Lets a VM use logins for as long as it exists, and returns the placeholder each variable holds.
+ * devvm's proxy on this computer puts the login into requests that only read from its host, so the
+ * VM never holds it. devvm takes one secret for a variable, so every VM shares a login, giving it
+ * again changes it for all of them, and a variable the owner's own secret fills stays theirs.
  */
-export const withVmLogins = async <T>(
-  { folder, workspace }: { folder: string; workspace: string },
+export const giveVmLogins = async (
+  folder: string,
   logins: readonly VmLogin[],
-  work: (placeholders: string[]) => Promise<T>,
   run: DevvmRun = runDevvm,
 ) => {
-  if (!logins.length) return work([]);
-
   const vm = await requireVm(folder, run);
-  const id = shortId(workspace);
-  const prefix = `${loginsOf(vm)}${id}-`;
-  const forget = () => forgetSecrets(prefix, run);
-  const variables = logins.map((_login, index) => `VISOR_LOGIN_${id.toUpperCase()}_${index}`);
 
-  await forget();
+  for (const login of logins) await giveLogin(vm, login, run);
 
-  try {
-    for (const [index, { host, value }] of logins.entries()) {
-      const name = `${prefix}${index}`;
-      const sentTo = ['--host', host, '--env', variables[index] ?? '', '--method', 'GET,HEAD'];
+  const print = `printf '%s\\n' ${logins.map(({ variable }) => `"${variable}=$${variable}"`).join(' ')}`;
 
-      await devvm(
-        ['secret', 'set', name, ...sentTo, '--stdin', '--no-input'],
-        run,
-        undefined,
-        `${value}\n`,
-      );
-      await devvm(['secret', 'use', name, '--no-input'], run, vm.folder);
-    }
+  // oxlint-disable-next-line visor/comments -- devvm gives placeholders to login shells only
+  const { stdout } = await vmExec(folder, folder, ['bash', '-lc', print], { capture: true }, run);
 
-    const print = `printf '%s\\n' ${variables.map((name) => `"$${name}"`).join(' ')}`;
-
-    // oxlint-disable-next-line visor/comments -- devvm gives placeholders to login shells only
-    const { stdout } = await vmExec(folder, folder, ['bash', '-lc', print], { capture: true }, run);
-
-    const placeholders = stdout.match(PLACEHOLDER) ?? [];
-
-    if (placeholders.length !== logins.length) {
-      throw new VmError("devvm didn't give the VM its registry logins.");
-    }
-
-    return await work(placeholders);
-  } finally {
-    await forget();
-  }
+  return new Map(
+    [...stdout.matchAll(HELD)].map(([, variable = '', held = '']) => [variable, held] as const),
+  );
 };
 
 const UNFETCHED = 'Run devvm clone fetch first';
@@ -368,8 +363,6 @@ export const removeVm = async (folder: string, run: DevvmRun = runDevvm) => {
 
   if (!vm) return { removed: true as const };
 
-  await forgetSecrets(loginsOf(vm), run);
-
   await inFolder(folder, ['rm', '--force', '--no-export'], run).catch((error: unknown) => {
     if (!String(error).includes(UNFETCHED)) throw error;
 
@@ -377,6 +370,8 @@ export const removeVm = async (folder: string, run: DevvmRun = runDevvm) => {
       'This VM has commits that aren’t on this computer yet. Bring them back first.',
     );
   });
+
+  await forgetUnusedLogins(run);
 
   return { removed: true as const };
 };
@@ -414,21 +409,13 @@ type ExecOptions = {
   capture?: boolean;
   tty?: boolean;
   input?: string;
-  cleanup?: string;
 };
 
 export const vmExec = async (
   folder: string,
   cwd: string,
   argv: string[],
-  {
-    shared = false,
-    detached = false,
-    capture = false,
-    tty = false,
-    input,
-    cleanup = '',
-  }: ExecOptions = {},
+  { shared = false, detached = false, capture = false, tty = false, input }: ExecOptions = {},
   run: DevvmRun = runDevvm,
 ) => {
   const vm = await (shared ? requireSharedVm : requireVm)(folder, run);
@@ -444,7 +431,7 @@ export const vmExec = async (
   // With a terminal, the VM ends the command itself when the connection does.
   if (tty) return run('ssh', ssh('-t', words(['exec', ...command], 1)), { stream: true, tty });
 
-  const supervised = ['exec', 'bash', '-c', SUPERVISE, 'vm-exec', cleanup, ...command];
+  const supervised = ['exec', 'bash', '-c', SUPERVISE, 'vm-exec', ...command];
 
   return run('ssh', ssh('-T', words(supervised, 3)), {
     stream: !capture,

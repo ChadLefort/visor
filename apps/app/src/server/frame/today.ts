@@ -1,7 +1,7 @@
 import { descriptionFormat, richTextPlain } from '@visor/shared/calendar/rich-text';
 import type { RichTextFormat } from '@visor/shared/calendar/rich-text';
 import { isArchived } from '@visor/shared/chats/archive';
-import { isChat, needsOwner, stageNameOf } from '@visor/shared/chats/ticket';
+import { isChat, isGeneralChat, needsOwner, stageNameOf } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { FRAME_LIMITS } from '@visor/shared/frame/frame';
 import type { FrameInstance, FrameNeed, FrameToday, FrameWeather } from '@visor/shared/frame/frame';
@@ -25,7 +25,6 @@ import { CHAT_ID } from '@visor/shared/tasks/local-tasks';
 
 import { clip } from '~/server/chats/text';
 import { badgeOf } from '~/server/frame/badge';
-import { frameReadable } from '~/server/frame/readable';
 import type { LinkedNeedsNow } from '~/server/needs/linked-needs';
 import { needViews, sharedBy } from '~/server/needs/rows';
 import type { Clock } from '~/server/needs/rows';
@@ -97,7 +96,7 @@ const frameNeed = ({ entry, offered, view }: View, members: readonly LinkMember[
       need: {
         id: `${AGENT_NEED}${ticket.key}:${signature(`${ticket.updatedAt}\n${ticket.status}\n${offered.join('\n')}`)}`,
         ...view,
-        ...(frameReadable(ticket) ? { chat: ticket.key } : {}),
+        ...(isGeneralChat(ticket) ? { chat: ticket.key } : {}),
       },
       source: { kind: 'agent', ticket, answers: offered },
     };
@@ -349,7 +348,7 @@ export const frameChat = (dashboard: Dashboard, now: number, key: string) =>
   conversationsOf(dashboard).find(
     (item) =>
       item.key === key &&
-      frameReadable(item) &&
+      isGeneralChat(item) &&
       shown(item, now) &&
       (item.status === 'running' || needsOwner(item)),
   );
@@ -366,7 +365,7 @@ const working = (dashboard: Dashboard, now: number, linked: LinkedNow): FrameTod
           ? {}
           : { ref: clip(item.key, TITLE), stage: stageNameOf(item, item.stage) }),
         running: true,
-        ...(frameReadable(item) ? { chat: item.key } : {}),
+        ...(isGeneralChat(item) ? { chat: item.key } : {}),
       },
     }));
 

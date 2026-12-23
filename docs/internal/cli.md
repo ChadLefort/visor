@@ -29,7 +29,7 @@ Setting `VISOR_CLI_PATH` in the backend environment makes `cliExecutable` (`apps
 - Must be an absolute path to an existing executable. Invalid values throw with no fallback, PATH search, or `~` expansion.
 - All callers route through `cliExecutable` or `cliBuild`, covering capabilities, providers, deploys, usage, and managed workspaces.
 - `BACKEND_ONLY_ENVIRONMENT` (`apps/app/src/server/processes/environment.ts`) strips `VISOR_CLI_PATH`, `VISOR_CLI_ENTRY`, and `VISOR_CLI_OUT` from chat shells and `visor managed` runs. Sandboxed chats can't reach it, since they run no commands and their file tools read only what they review (`apps/app/src/server/files/confinement.ts`).
-- In container workspaces, commands invoking the CLI with `managed` stay on the host regardless of binary filename.
+- In VM workspaces, commands invoking the CLI with `managed` stay on the host regardless of binary filename.
 - Tests, Playwright, and the demo clear all three variables so they run the checkout CLI or a test fixture. `bun run dev` and the installed app keep them.
 
 Each CLI entry orders its custom managed providers ahead of `generic`. `visor managed provider` reports the matching provider so the app never reads a repo's `package.json`. The backend caches the result per repo and CLI build (10 s timeout, uncached on failure) via `createRepositoryProvider` in `apps/app/src/server/repositories/repositories.ts`. Tests and the demo inject `repositoryProvider` in `ApplicationOptions`.
@@ -48,13 +48,12 @@ bun run cli:install
 - Source `apps/cli/bin/visor-wrapper.sh` so `visor wt create` can `cd` into new worktrees outside Rex. If `visor_prerun` is defined, the wrapper calls it with the arguments before each run.
 - Generate zsh completions with `visor completions > "$ZSH_CACHE_DIR/completions/_visor"` after command changes.
 
-## Worktrees and dev containers
+## Worktrees
 
-See the [CLI docs page](https://visor.chadlefort.com/docs/settings/cli/) for `visor wt` and the Worktrees page, where a worktree can run on the host or in a [dev container](https://visor.chadlefort.com/docs/using/dev-containers/).
+See the [CLI docs page](https://visor.chadlefort.com/docs/settings/cli/) for `visor wt` and the Worktrees page.
 
 - **What the page reads.** `features/worktrees/overview.ts` joins the repository's worktrees, their services and the proxy's route files. It maps route files to worktrees by `readRouting(worktree).key`, and lists the ones nothing serves so the page can offer to remove them. A service is served by managed services, or by a terminal run whose route file names its process.
-- **What it runs.** `features/worktrees/runs.ts` starts, stops and removes through `visor managed`. A new worktree in a container skips `wt create`'s host install and checkout hooks. Repositories without `.devcontainer/devcontainer.json` or `.devcontainer.json` get a generic Node 24 container, and the page says so first. Worktrees that already run on the host or in a VM can't convert to containers.
-- **Slow work.** Each start, stop, creation or removal is a mutation (`views/worktrees/useRuns.ts`), so it goes on when you leave the page and its result is there when you come back.
+- **What it runs.** `features/worktrees/runs.ts` starts, stops and removes through `visor managed`.- **Slow work.** Each start, stop, creation or removal is a mutation (`views/worktrees/useRuns.ts`), so it goes on when you leave the page and its result is there when you come back.
 - **Names.** `wt create` names the worktree (`saveRouting`), and a CLI's dev servers serve its names while they run through `withRoutes`.
 
 ## Chat
@@ -136,8 +135,8 @@ A section other than chat is a `Page` (`packages/cli-shared/src/page`). Home, th
 Visor invokes these subcommands with stable arguments and JSON shapes:
 
 - `visor capabilities` (see [above](#capabilities))
-- `visor managed <command>` for worktree prep and dev servers via the provider claiming `sourceRepo` or `workspace` ([managed contract](managed-protocol.md)). Agents may run `visor managed restart` on their own host workspace ([managed service recovery](managed-protocol.md#managed-service-recovery)).
-- `visor vm <list|create|start|stop|restart|rebuild|remove|fetch|ports|desktop|exec>` drives [devvm](https://devvm.dev) VMs, one for each folder, which either mount it at the same path or work on their own copy (`create` with `clone`) ([`vm-protocol.ts`](../../packages/shared/src/vms/vm-protocol.ts), `packages/cli-shared/src/vms`). It reads its request as JSON from stdin or one argument, and answers with the managed JSON reply. `exec` runs argv over devvm's ssh entry under the same heartbeat supervisor as containers and exits with its status. The bash of chats whose workspace runtime is a VM goes through it (`apps/app/src/server/vms/execution.ts`). `desktop` runs `devvm desktop --no-open` with `DEVVM_MESSAGES=names`, and prints one reply with the loopback port and VNC password once devvm's relay listens. It serves until its stdin closes, a signal comes or the VM stops. The server keeps one per VM and stops it with the VM.
+- `visor managed <command>` for worktree prep and dev servers via the provider claiming `sourceRepo` or `workspace` ([managed contract](managed-protocol.md)). Agents may run `visor managed restart` on their own workspace ([managed service recovery](managed-protocol.md#managed-service-recovery)).
+- `visor vm <list|create|start|stop|restart|rebuild|remove|fetch|ports|logins|desktop|exec>` drives [devvm](https://devvm.dev) VMs, one for each folder, which either mount it at the same path or work on their own copy (`create` with `clone`) ([`vm-protocol.ts`](../../packages/shared/src/vms/vm-protocol.ts), `packages/cli-shared/src/vms`). It reads its request as JSON from stdin or one argument, and answers with the managed JSON reply. `exec` runs argv over devvm's ssh entry under a [heartbeat supervisor](managed-protocol.md#vm-mode) and exits with its status. The bash of chats whose workspace runtime is a VM goes through it (`apps/app/src/server/vms/execution.ts`). `desktop` runs `devvm desktop --no-open` with `DEVVM_MESSAGES=names`, and prints one reply with the loopback port and VNC password once devvm's relay listens. It serves until its stdin closes, a signal comes or the VM stops. The server keeps one per VM and stops it with the VM.
 - `visor --ai-usage-json` for sanitized provider account limits ([usage protocol v4](../../apps/cli/USAGE-PROTOCOL.md))
 - `visor durable <start|status|stop|share|unshare|instances|usage>` for backend control and JSON output, and `visor durable appearance [--theme ID]` for JSON appearance output
 - `visor durable session` prints `{ origin, claim }` for `visor chat`. The claim comes over the control socket, works once and signs the terminal in as the owner, so never log it (see [Chat](#chat)).
@@ -164,7 +163,7 @@ A renamed copy of the file, a runner flag taking a value before the script (`nod
 - Uses `tsconfig.json` paths (`@visor/cli-shared/*` -> `src/*`) with no `exports` map; the app never imports it.
 - External visor exports across `@visor/cli-shared`, `@visor/shared`, `@visor/brand`, and `@visor/testing` are listed in `.fallowrc.jsonc` (`ignoreExports`) and guarded by `tooling/outside-visor-surface.test.ts`.
 - `bun bin/visor.ts` runs from source via `runVisor`; `genericProvider` lives in `packages/cli-shared/src/managed/generic-provider.ts`.
-- Managed schemas live in [`packages/shared/src/cli/managed-protocol.ts`](../../packages/shared/src/cli/managed-protocol.ts), with implementation under `src/managed/{workspaces,containers,proxy}`. Providers needing fixed proxy names declare `hosts` instead of branching on names.
+- Managed schemas live in [`packages/shared/src/cli/managed-protocol.ts`](../../packages/shared/src/cli/managed-protocol.ts), with implementation under `src/managed/{workspaces,vms,proxy,docker}`. Providers needing fixed proxy names declare `hosts` instead of branching on names.
 - State lives under `$XDG_CONFIG_HOME/visor` (default `~/.config/visor`) in one directory per visor id, never in the app's `config.json`. All visors share `managed-ports.json` and `managed-proxy/` there; usage caches live in `$XDG_CACHE_HOME/visor`.
 
 ### Checks

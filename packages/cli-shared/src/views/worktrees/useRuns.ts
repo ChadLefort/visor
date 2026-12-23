@@ -2,8 +2,8 @@ import { useMutation, useMutationState, useQueryClient } from '@tanstack/react-q
 import type { Mutation, MutationState } from '@tanstack/react-query';
 import { useToast } from '@visor/cli-shared/components/Toast';
 import { WORKTREES_KEY } from '@visor/cli-shared/features/worktrees/queries';
-import { splitFailure } from '@visor/cli-shared/managed/containers/failure';
-import type { Failure } from '@visor/cli-shared/managed/containers/failure';
+import { splitFailure } from '@visor/cli-shared/features/worktrees/runs';
+import type { Failure } from '@visor/cli-shared/features/worktrees/runs';
 
 const RUN_KEY = ['worktree-runs'];
 

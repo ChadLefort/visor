@@ -34,6 +34,7 @@ export const VmRequests = {
   remove: VmFolderSchema,
   fetch: VmFolderSchema,
   ports: z.extend(VmFolderSchema, { portRange: ManagedPortRangeSchema }),
+  logins: VmFolderSchema,
   desktop: VmFolderSchema,
   exec: z.extend(VmFolderSchema, {
     cwd: absolute,
@@ -109,6 +110,7 @@ export const VmResults = {
     branches: z.array(z.object({ name: z.string(), repos: z.array(z.string()) })),
   }),
   ports: z.object({ opened: z.literal(true) }),
+  logins: z.object({ given: z.literal(true) }),
   desktop: VmDesktopSchema,
   exec: z.int().check(z.minimum(0), z.maximum(255)),
 };

@@ -74,12 +74,12 @@ const useWorktreeLinks = ({ repo, pullOf, error }: BranchPulls) => {
   };
 };
 
-const insideOf = ({ path, mode }: RoutedWorktree, { service, server, pid }: ServiceRoute) => {
+const insideOf = ({ path }: RoutedWorktree, { service, server, pid }: ServiceRoute) => {
   if (server === 'terminal') {
     return <Says text={`A terminal runs it, process ${pid}. Stop it there.`} />;
   }
 
-  return server && mode !== 'container' ? <ServiceLog path={path} service={service} /> : undefined;
+  return server ? <ServiceLog path={path} service={service} /> : undefined;
 };
 
 const useServiceRow = () => {
@@ -122,7 +122,7 @@ export const useWorktreeRow = (pulls: BranchPulls) => {
   const { worktreeMoves, serviceMoves } = useWorktreeMoves();
 
   return (worktree: RoutedWorktree, { run, opened }: WorktreeRowOptions): PageRow => {
-    const { path, name, branch, mode, services } = worktree;
+    const { path, name, branch, services } = worktree;
     const { pull, ticket, rows } = linksOf(worktree);
     const busy = run?.doing !== undefined;
     const up = services.some(({ server }) => server);
@@ -131,7 +131,7 @@ export const useWorktreeRow = (pulls: BranchPulls) => {
       id: path,
       start: (
         <RowName
-          icon={mode === 'container' ? icons.docker : icons.worktree}
+          icon={icons.worktree}
           color={up ? hex.success : hex.muted}
           label={name}
           rest={branch === name ? undefined : branch}

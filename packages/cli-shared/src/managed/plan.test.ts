@@ -4,7 +4,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import {
-  containerPackageCommands,
   getInstallCommand,
   getPackageBinaryCommand,
   getPackageManager,
@@ -176,42 +175,6 @@ describe('service planning', () => {
         'database',
       ]),
     ).toThrow('Cyclic service dependency: database');
-  });
-});
-
-describe('container package commands', () => {
-  it('uses a declared manager instead of a stale lockfile from another manager', () => {
-    const cwd = createTempDir();
-
-    writeFileSync(join(cwd, 'package.json'), JSON.stringify({ packageManager: 'pnpm@10.0.0' }));
-    writeFileSync(join(cwd, 'bun.lock'), '');
-    expect(containerPackageCommands(cwd)).toEqual({
-      install: 'corepack enable && pnpm install',
-      dev: ['pnpm', 'run', 'dev'],
-    });
-  });
-
-  it('uses the ancestor workspace manager and its lockfile', () => {
-    const cwd = createTempDir();
-    const nested = join(cwd, 'packages', 'ui');
-
-    mkdirSync(nested, { recursive: true });
-    writeFileSync(join(cwd, 'package.json'), JSON.stringify({ packageManager: 'yarn@4.0.0' }));
-    writeFileSync(join(cwd, 'yarn.lock'), '');
-    expect(containerPackageCommands(nested)).toEqual({
-      install: 'corepack enable && yarn install --immutable',
-      dev: ['yarn', 'run', 'dev'],
-    });
-  });
-
-  it('uses ordinary install without a lockfile and quotes the declared Bun version', () => {
-    const cwd = createTempDir();
-
-    writeFileSync(join(cwd, 'package.json'), JSON.stringify({ packageManager: 'bun@1.4.4' }));
-    expect(containerPackageCommands(cwd)).toEqual({
-      install: "command -v bun >/dev/null || npm install --global 'bun@1.4.4'; bun install",
-      dev: ['bun', 'run', 'dev'],
-    });
   });
 });
 

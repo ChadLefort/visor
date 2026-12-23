@@ -88,7 +88,6 @@ it('strips private ticket fields at every depth and detaches nested drafts', asy
       ],
       services: [{ service: 'web', kind: 'client', origin: 'http://localhost:3000' }],
       phone: [{ service: 'web', urls: ['http://10.0.1.2:3000'] }],
-      container: { project: 'fixture' },
       links: [{ kind: 'url', target: 'https://example.com', title: 'Fixture' }],
       pullRequest: { number: 2, url: 'https://github.com/fixture/repo/pull/2' },
       pushHold: { pull: 'fixture/repo#2', since: at },

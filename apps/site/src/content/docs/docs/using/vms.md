@@ -156,9 +156,9 @@ Preparing the worktree then:
 
 The VM shares the worktree's folder with your computer, at the same path. Dev servers run in the VM, and devvm forwards each one's port to the same port on your computer, so `.localhost` names and `localhost:PORT` work as they do for other worktrees.
 
-The agent's shell commands run in the VM. Git, `gh`, `jira` and `visor managed` run on your computer, which has your sign-ins. As with [dev containers](/docs/using/dev-containers/#how-commands-run), the agent keeps the two apart in separate shell calls.
+The agent's shell commands run in the VM. Git, `gh`, `jira` and `visor managed` run on your computer, which has your sign-ins. The agent keeps the two apart in separate shell calls, and Visor refuses a call that mixes them, such as `git status && bun test`.
 
-You can't change where it runs once the worktree exists. **Open on phone** isn't available for VM worktrees yet.
+You can't change where it runs once the worktree exists. If preparing it fails, you can pick again and retry. **Open on phone** isn't available for VM worktrees yet.
 
 ### One VM for several projects
 
@@ -213,4 +213,7 @@ devvm remembers the choice when the VM restarts. With the locks off, an agent in
 - A VM that shares a folder can read and write all of it. One for `~/development` can change every repository there, Git hooks included. A chat's VM with its own copy can't.
 - A VM reaches whatever its network tier allows, so an agent in it can send what it reads to those hosts.
 - A VM has only the logins you give devvm, such as a coding agent's login or a [secret](https://devvm.dev/docs/cli/devvm_secret/) like a GitHub token. Without a secret, `git push`, `gh`, `npm publish` and `ssh` from inside fail as if you never signed in.
-- Installing packages is the one time Visor lets a VM use a login of yours. When the project's `.npmrc` or `.yarnrc.yml` names a private registry, Visor saves your login for it as a devvm secret, which devvm keeps on your computer (in the Keychain on a Mac), and deletes it once the packages are installed. For GitHub Packages that's `gh`'s token. The VM only gets a placeholder, and devvm swaps in the login as requests leave for that registry. Until the install ends, the project's install scripts can read from the registry as you, but they can't read the login or publish with it. A registry on a port other than 443 gets no login, because devvm can't send one there.
+- Visor gives a VM your login for a private registry when the project's `.npmrc` or `.yarnrc.yml` names one, so both Visor and the agent can install packages. For GitHub Packages that's `gh`'s token. Visor saves the login as a devvm secret, which devvm keeps on your computer (in the Keychain on a Mac). The VM only gets a placeholder, and devvm swaps in the login as requests leave for that registry.
+  - For as long as the VM exists, anything in it can read from the registry as you, install scripts included. It can't read the login or publish with it. Visor deletes the secret with the last VM that uses it.
+  - A login you change on your computer reaches your VMs the next time Visor connects to a chat's VM or prepares a worktree in one.
+  - A registry on a port other than 443 gets no login, because devvm can't send one there.

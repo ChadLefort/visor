@@ -5,7 +5,6 @@ import type { ManagedRunner } from './client';
 
 const docker = {
   ready: async () => true,
-  workspaces: async () => [],
   run: async () => {
     throw new Error('These tests run no Docker.');
   },
@@ -42,26 +41,26 @@ describe('managedClient', () => {
             origin: 'http://proj-1.astro-site.repo.localhost',
           },
         ],
-        container: { project: 'pi-proj-1' },
+        notes: ['Sign in as ada.'],
       },
     });
 
     const started = await client.start({
       workspace: '/w/proj-1',
       services: ['astro-site'],
-      mode: 'container',
+      mode: 'vm',
     });
 
-    expect(started.container?.project).toBe('pi-proj-1');
+    expect(started.notes).toEqual(['Sign in as ada.']);
     expect(calls).toEqual([
-      ['start', { workspace: '/w/proj-1', services: ['astro-site'], mode: 'container' }],
+      ['start', { workspace: '/w/proj-1', services: ['astro-site'], mode: 'vm' }],
     ]);
   });
 
   it("gives the CLI's own refusal as the error", async () => {
-    const { client } = fixture({ ok: false, error: 'This worktree uses container mode.' });
+    const { client } = fixture({ ok: false, error: 'This worktree uses VM mode.' });
 
-    await expect(client.stop('/w/proj-1')).rejects.toThrow('This worktree uses container mode.');
+    await expect(client.stop('/w/proj-1')).rejects.toThrow('This worktree uses VM mode.');
   });
 
   it('refuses an answer outside the protocol', async () => {
@@ -90,11 +89,11 @@ describe('managedClient', () => {
       root: '/w',
       name: 'proj-1',
       branch: 'PROJ-1',
-      mode: 'container',
+      mode: 'vm',
       host: 'proj-1',
     });
 
-    expect(calls[0]?.[1]).toMatchObject({ setupFiles: [], mode: 'container', host: 'proj-1' });
+    expect(calls[0]?.[1]).toMatchObject({ setupFiles: [], mode: 'vm', host: 'proj-1' });
   });
 });
 

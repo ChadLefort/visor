@@ -3,19 +3,19 @@ import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promi
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { eventually } from '@visor/testing/eventually.fixture';
 import { execa } from 'execa';
 
 import {
   createVm,
+  giveVmLogins,
   listVms,
   openPortRange,
   removeVm,
   serveDesktop,
   vmExec,
-  withVmLogins,
 } from './devvm';
 import type { DevvmRun } from './devvm';
+import { runInShell } from './vm-shell.fixture';
 
 const { XDG_CONFIG_HOME, XDG_DATA_HOME } = process.env;
 
@@ -67,24 +67,11 @@ const fakeVm = (vm: FakeVm = {}) =>
 
     const remote = args.at(-1) ?? '';
 
-    // oxlint-disable-next-line visor/comments -- macOS has no setsid
-    // macOS has no setsid, and the supervisor only needs it to start a process group.
-    const child = execa(
-      'bash',
-      ['-c', `setsid() { [ "$1" = -- ] && shift; "$@"; }; export -f setsid; ${remote}`],
-      {
-        reject: false,
-        stdin: 'pipe',
-      },
-    );
+    const { stdout, exitCode } = await runInShell(remote, options?.input);
 
-    child.stdin?.write(`${Buffer.from(options?.input ?? '').toString('base64')}\n`);
+    printed = stdout;
 
-    const result = await child;
-
-    printed = result.stdout;
-
-    return { stdout: '', output: '', exitCode: result.exitCode ?? 2 };
+    return { stdout: '', output: '', exitCode };
   });
 
 it('lists VMs by the folder each mounts, with a desktop when their image has its layer', async () => {
@@ -237,10 +224,10 @@ it('gives the reason devvm failed without its progress', async () => {
   await expect(listVms(run)).rejects.toThrow(/^devvm failed: The copy failed\. Run devvm again\.$/);
 });
 
-const OWNERS = ['stripe', 'visor-login-of-another-vm-0'];
+const OWNERS = { stripe: [], 'visor-login-elsewhere': ['devvm-other'] };
 
 const deleting = (refusal?: string) => {
-  const secrets = new Set(OWNERS);
+  const secrets = new Map<string, string[]>(Object.entries(OWNERS));
   const said: string[] = [];
 
   const run: DevvmRun = async (_command, args) => {
@@ -248,22 +235,20 @@ const deleting = (refusal?: string) => {
 
     said.push(args.join(' '));
 
+    if (group === 'rm' && refusal) return { stdout: '', output: refusal, exitCode: 1 };
+
+    if (group === 'rm') for (const [id] of secrets) if (!(id in OWNERS)) secrets.set(id, []);
+
+    if (action === 'set') secrets.set(name, []);
+
+    if (action === 'use') secrets.set(name, ['devvm-site']);
+
     if (group === 'secret' && action === 'rm') secrets.delete(name);
 
-    if (group === 'secret' && action === 'set') {
-      secrets.add(name);
-
-      return new Promise(() => {});
-    }
-
-    if (args[0] === 'rm' && refusal) return { stdout: '', output: refusal, exitCode: 1 };
+    const listed = [...secrets].map(([id, used_by]) => ({ name: id, used_by }));
 
     const stdout =
-      args[0] === 'ls'
-        ? listing({})
-        : args[1] === '--json'
-          ? JSON.stringify({ secrets: [...secrets].map((name) => ({ name })) })
-          : '';
+      group === 'ls' ? listing({}) : action === '--json' ? JSON.stringify({ secrets: listed }) : '';
 
     return { stdout, output: stdout, exitCode: 0 };
   };
@@ -271,18 +256,18 @@ const deleting = (refusal?: string) => {
   return { run, said, secrets };
 };
 
-it('deletes a VM with the login of an install that was killed, and no other secret', async () => {
+it('deletes a VM, then the logins that no other VM uses', async () => {
   const { run, said, secrets } = deleting();
-  const login = { host: 'npm.example.com', value: 'npm_one' };
+  const login = { host: 'npm.example.com', variable: 'NODE_AUTH_TOKEN', value: 'npm_one' };
 
-  void withVmLogins({ folder, workspace: folder }, [login], async () => undefined, run);
-  await eventually(() => secrets.size > OWNERS.length);
+  await giveVmLogins(folder, [login], run);
+  expect(secrets.size).toBe(3);
 
-  for (const name of secrets) expect(name.length).toBeLessThanOrEqual(40);
+  for (const name of secrets.keys()) expect(name.length).toBeLessThanOrEqual(40);
 
   await removeVm(folder, run);
 
-  expect([...secrets]).toEqual(OWNERS);
+  expect([...secrets.keys()]).toEqual(Object.keys(OWNERS));
   expect(said.some((command) => command.startsWith('rm --force --no-export'))).toBe(true);
 });
 

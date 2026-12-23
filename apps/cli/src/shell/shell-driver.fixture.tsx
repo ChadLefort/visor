@@ -40,7 +40,6 @@ const offline = managedClient({
   run: async () => ({ ok: false, error: 'This fixture runs no managed commands.' }),
   docker: {
     ready: async () => false,
-    workspaces: async () => [],
     run: async () => {
       throw new Error('This fixture runs no Docker.');
     },

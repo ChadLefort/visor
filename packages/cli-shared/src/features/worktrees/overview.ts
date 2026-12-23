@@ -1,11 +1,6 @@
 import { basename } from 'node:path';
 
 import { errorMessage } from '@visor/cli-shared/error-message';
-import {
-  listDevWorktrees,
-  runningServices,
-} from '@visor/cli-shared/features/dev-containers/dev-containers';
-import type { DevWorktree } from '@visor/cli-shared/features/dev-containers/dev-containers';
 import type { ManagedClient } from '@visor/cli-shared/managed/client';
 import { findGitDir } from '@visor/cli-shared/managed/git-dir';
 import {
@@ -22,7 +17,12 @@ import {
 } from '@visor/cli-shared/managed/workspaces/services';
 import { ownsProcess } from '@visor/cli-shared/process/process-owner';
 import { runCapture } from '@visor/cli-shared/process/shell';
+import type { WorkspaceRuntime } from '@visor/shared/chats/ticket';
+import type { ManagedResult } from '@visor/shared/cli/managed-protocol';
 import type { ManagedEndpoint } from '@visor/shared/cli/managed-services';
+
+import { listWorktrees } from './git';
+import type { Worktree } from './git';
 
 type RouteFile = Awaited<ReturnType<typeof readRouteFiles>>[number];
 
@@ -33,7 +33,11 @@ export type ServiceRoute = {
   pid?: number;
 };
 
-export type RoutedWorktree = DevWorktree & {
+type ModedWorktree = Worktree & { mode: WorkspaceRuntime | 'new' };
+
+export type RoutedWorktree = ModedWorktree & {
+  status?: ManagedResult<'status'>;
+  error?: string;
   services: ServiceRoute[];
   running: string[];
 };
@@ -48,25 +52,17 @@ export type StaleRoutes = {
 
 const fileService = (file: RouteFile) => file.name.slice(file.key.length + 1, -'.yaml'.length);
 
-const withStatus = async (managed: ManagedClient, worktree: DevWorktree) => {
-  if (worktree.status || worktree.error) return worktree;
-
-  return managed.status(worktree.path).then(
-    (status) => ({ ...worktree, status }),
-    (error: unknown) => ({ ...worktree, error: errorMessage(error) }),
-  );
-};
+export const runningServices = (status: ManagedResult<'status'> | undefined) => [
+  ...new Set(status?.services.map((endpoint) => endpoint.service)),
+];
 
 // oxlint-disable-next-line visor/comments -- every visor and repository on this machine writes to the one route directory
 // Route files are shared by every repository's worktrees, so live ones elsewhere aren't orphans.
-const keysInUseElsewhere = async (managed: ManagedClient) => {
-  const workspaces = [
-    ...(await runningWorkspaces()).map(({ workspace }) => workspace),
-    ...(await managed.docker.workspaces()),
-  ];
-
+const keysInUseElsewhere = async () => {
   const routings = await Promise.all(
-    workspaces.map((workspace) => readRouting(workspace).catch(() => undefined)),
+    (await runningWorkspaces()).map(({ workspace }) =>
+      readRouting(workspace).catch(() => undefined),
+    ),
   );
 
   return routings.flatMap((routing) => (routing ? [routing.key] : []));
@@ -94,20 +90,25 @@ const serviceRoutes = (
 
 const loadWorktree = async (
   managed: ManagedClient,
-  worktree: DevWorktree,
+  worktree: ModedWorktree,
   catalog: string[],
   hosts: Awaited<ReturnType<ManagedClient['hosts']>>,
   files: RouteFile[],
 ) => {
   const routing = await readRouting(worktree.path).catch(() => undefined);
-  const current = await withStatus(managed, worktree);
-  const running = runningServices(current.status);
+
+  const { status, error } = await managed.status(worktree.path).then(
+    (status) => ({ status, error: undefined }),
+    (error: unknown) => ({ status: undefined, error: errorMessage(error) }),
+  );
+
+  const running = runningServices(status);
   const own = routing ? files.filter(({ key }) => key === routing.key) : [];
 
   // oxlint-disable-next-line visor/comments -- managed stacks write their route files without an owner, unlike terminal runs
   // A file with no owner is the managed stack's, so it's stale once the stack serves none of it. A worktree
   // whose status is unknown keeps its routes, as does an older single file while any service runs.
-  const stale = current.error
+  const stale = error
     ? []
     : own.filter(
         (file) =>
@@ -117,9 +118,11 @@ const loadWorktree = async (
 
   return {
     worktree: {
-      ...current,
+      ...worktree,
+      status,
+      error,
       running,
-      services: serviceRoutes(catalog, hosts, routing, current.status?.services ?? [], own),
+      services: serviceRoutes(catalog, hosts, routing, status?.services ?? [], own),
     },
     key: routing?.key,
     stale,
@@ -148,7 +151,13 @@ const groupStale = (
 const exists = async (workspace: string | undefined) =>
   workspace !== undefined && (await findGitDir(workspace)) !== undefined;
 
-const mainCheckout = async (repo: string): Promise<DevWorktree> => {
+const withMode = async (worktree: Worktree): Promise<ModedWorktree> => {
+  const { mode } = await describeWorkspace(worktree.path).catch(() => ({ mode: 'new' as const }));
+
+  return { ...worktree, mode };
+};
+
+const mainCheckout = async (repo: string): Promise<Worktree> => {
   const branch = await runCapture('git', [
     '-C',
     repo,
@@ -158,9 +167,7 @@ const mainCheckout = async (repo: string): Promise<DevWorktree> => {
     'HEAD',
   ]);
 
-  const { mode } = await describeWorkspace(repo).catch(() => ({ mode: 'new' as const }));
-
-  return { name: basename(repo), path: repo, branch: branch.stdout.trim() || '(detached)', mode };
+  return { name: basename(repo), path: repo, branch: branch.stdout.trim() || '(detached)' };
 };
 
 export const loadWorktrees = async (
@@ -175,10 +182,10 @@ export const loadWorktrees = async (
         ready ? (await proxyStatus(managed.docker.run)).state : ('no-docker' as const),
       ),
     readRouteFiles(),
-    Promise.all([mainCheckout(repo), listDevWorktrees(managed, repo, worktreesRoot)]).then(
-      ([main, linked]) => [main, ...linked],
+    Promise.all([mainCheckout(repo), listWorktrees(repo, worktreesRoot)]).then(([main, linked]) =>
+      Promise.all([main, ...linked].map(withMode)),
     ),
-    keysInUseElsewhere(managed),
+    keysInUseElsewhere(),
     managed.services(repo).then((services) => services.map(({ id }) => id)),
     managed.hosts(repo),
   ]);

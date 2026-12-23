@@ -193,7 +193,7 @@ test.describe('the transcript', () => {
     await press(page, 'Enter');
     await expect(page.locator('[role=menu]:focus-within')).toBeAttached();
     await press(page, 'j');
-    await expect(page.locator(':focus')).toHaveAttribute('data-key', 'container');
+    await expect(page.locator(':focus')).toHaveAttribute('data-key', 'vm');
     await press(page, 'Escape');
     expect(await timelineTop(page)).toBe(held);
 

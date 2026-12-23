@@ -45,7 +45,7 @@ const resourceRequest = (snapshot: Snapshot, changes: unknown[]) => async (reque
   }
 
   if (path.endsWith('/workspace-runtime')) {
-    const input = (await request.json()) as { workspaceRuntime: 'host' | 'container' };
+    const input = (await request.json()) as { workspaceRuntime: 'host' | 'vm' };
 
     changes.push(input);
     snapshot.ticket.workspaceRuntime = input.workspaceRuntime;
@@ -80,7 +80,6 @@ const resourceSnapshot = (phone: boolean) => {
       { service: 'App', origin: 'http://proj-5011.app.example.localhost' },
       { service: 'API', origin: 'http://proj-5011.api.example.localhost' },
     ],
-    container: { project: 'bookshop-proj-5011' },
     links: [
       { kind: 'url', target: 'https://example.com/preview', title: 'Preview' },
       { kind: 'container', target: 'extra-db', title: 'Database' },
@@ -91,7 +90,6 @@ const resourceSnapshot = (phone: boolean) => {
     Object.assign(snapshot.ticket, {
       workspace: '/repo/worktrees/change',
       branch: 'change',
-      container: undefined,
       services: [
         { service: 'store-client', kind: 'client', origin: 'http://store.localhost' },
         { service: 'web', kind: 'client', origin: 'http://web.localhost' },
@@ -136,10 +134,7 @@ const linksMenu = async (page: Page) => {
 const expectResourcesAtWidth = async (page: Page, width: number) => {
   await page.setViewportSize({ width, height: 900 });
   expect(await fitsWidth(page)).toBe(true);
-  await expect(page.locator('.container-chip').first()).toHaveAttribute(
-    'title',
-    'bookshop-proj-5011',
-  );
+  await expect(page.locator('.container-chip')).toHaveAttribute('title', 'extra-db');
   await expect(page.locator('.context-property a[target="_blank"]')).toHaveCount(2);
   await expect(evidence(page)).toContainText('extra-db');
 
@@ -158,11 +153,11 @@ const expectResourcesAtWidth = async (page: Page, width: number) => {
 const changeRuntime = async (page: Page) => {
   await page.getByRole('button', { name: 'Runs in: This computer' }).click();
   await menuSettled(page);
-  await page.locator('[role="menuitemradio"][data-key="container"]').click();
-  await expect(page.getByRole('button', { name: 'Runs in: Dev container' })).toBeVisible();
+  await page.locator('[role="menuitemradio"][data-key="vm"]').click();
+  await expect(page.getByRole('button', { name: 'Runs in: VM' })).toBeVisible();
   await page.getByRole('button', { name: 'Prepare fixture worktree', exact: true }).click();
   await expect(page.locator('button[aria-label^="Runs in:"]')).toHaveCount(0);
-  await expect(evidence(page)).toContainText('Dev container');
+  await expect(evidence(page)).toContainText('VM');
 };
 
 test('header and details expose resources at desktop and phone widths, and lock the chat runtime', async ({
@@ -172,12 +167,12 @@ test('header and details expose resources at desktop and phone widths, and lock 
   const changes = await fakeRun(page);
 
   await openFixture(new URL('./RunDetails.fixture.tsx', import.meta.url));
-  await expect(page.locator('.run-header .container-chip').first()).toBeVisible();
+  await expect(page.locator('.run-header .container-chip')).toBeVisible();
 
   for (const width of [1280, 390]) await expectResourcesAtWidth(page, width);
 
   await changeRuntime(page);
-  expect(changes).toEqual([{ workspaceRuntime: 'container' }]);
+  expect(changes).toEqual([{ workspaceRuntime: 'vm' }]);
 });
 
 const openPhoneFromDetails = async (page: Page) => {

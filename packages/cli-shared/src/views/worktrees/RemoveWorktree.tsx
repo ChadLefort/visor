@@ -18,12 +18,10 @@ const changesLine = (count: number): NoteLine =>
 type RemoveWorktreeProps = {
   worktree: RoutedWorktree;
   onRemove: (how: { force: boolean; withBranch: boolean }) => void;
-  onRemoveContainer: () => void;
 };
 
-export const RemoveWorktree = (props: RemoveWorktreeProps) => {
-  const { worktree, onRemove, onRemoveContainer } = props;
-  const { name, path, branch, mode, running } = worktree;
+export const RemoveWorktree = ({ worktree, onRemove }: RemoveWorktreeProps) => {
+  const { name, path, branch, running } = worktree;
 
   const {
     data: count,
@@ -53,27 +51,12 @@ export const RemoveWorktree = (props: RemoveWorktreeProps) => {
     },
   ];
 
-  const container: PickerItem = {
-    id: 'container',
-    label: 'Remove only its dev container',
-    key: 'd',
-    run: onRemoveContainer,
-  };
-
   const note: NoteLine[] = [
     isFetching || count === undefined
       ? { text: error?.message ?? 'Looking for files not committed...', tone: 'secondary' }
       : changesLine(count),
     ...(running.length
       ? [{ text: `Stops ${counted(running.length, 'service')} first.`, tone: 'secondary' as const }]
-      : []),
-    ...(mode === 'container'
-      ? [
-          {
-            text: 'Its containers, network and data volumes go too, with any database in them.',
-            tone: 'warn' as const,
-          },
-        ]
       : []),
   ];
 
@@ -86,7 +69,6 @@ export const RemoveWorktree = (props: RemoveWorktreeProps) => {
       initial="cancel"
       items={[
         ...(isFetching ? [] : removals),
-        ...(mode === 'container' ? [container] : []),
         { id: 'cancel', label: 'Cancel', key: 'n', run: () => {} },
       ]}
       empty=""

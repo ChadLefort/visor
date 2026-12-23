@@ -6,7 +6,7 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 
 | Licence | Components |
 | --- | --- |
-| MIT | 493 |
+| MIT | 492 |
 | Apache-2.0 | 78 |
 | ISC | 34 |
 | BSD-3-Clause | 21 |
@@ -94,7 +94,6 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 | @codemirror/state | 6.7.6 | MIT | Copyright (C) 2018-2021 by Marijn Haverbeke <marijn@haverbeke.berlin> and others |
 | @codemirror/streamparser | 6.0.0 | MIT | Copyright (C) 2018-2021 by Marijn Haverbeke <marijn@haverbeke.berlin> and others |
 | @codemirror/view | 6.44.3 | MIT | Copyright (C) 2018-2021 by Marijn Haverbeke <marijn@haverbeke.berlin> and others |
-| @devcontainers/cli (copied whole) | 0.93.0 | MIT | Copyright (c) Microsoft Corporation. |
 | @discordjs/builders (copied whole) | 1.15.0 | Apache-2.0 | Copyright 2021 Noel Buechler; Copyright 2021 Vlad Frangu |
 | @discordjs/collection (copied whole) | 1.5.3 | Apache-2.0 | Copyright 2021 Noel Buechler; Copyright 2015 Amish Shah |
 | @discordjs/collection (copied whole) | 2.1.1 | Apache-2.0 | Copyright 2021 Noel Buechler; Copyright 2015 Amish Shah |
@@ -2171,35 +2170,6 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
-~~~~
-
-### @devcontainers/cli 0.93.0
-
-LICENSE.txt:
-
-~~~~text
-MIT License
-
-Copyright (c) Microsoft Corporation. 
-
-Permission is hereby granted, free of charge, to any person obtaining
-a copy of this software and associated documentation files (the
-'Software'), to deal in the Software without restriction, including
-without limitation the rights to use, copy, modify, merge, publish,
-distribute, sublicense, and/or sell copies of the Software, and to
-permit persons to whom the Software is furnished to do so, subject to
-the following conditions:
-
-The above copyright notice and this permission notice shall be
-included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND,
-EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
-MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
-IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
-CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
-TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
-SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ~~~~
 
 ### @discordjs/builders 1.15.0

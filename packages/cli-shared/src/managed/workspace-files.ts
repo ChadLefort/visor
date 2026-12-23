@@ -2,15 +2,11 @@ import { join } from 'node:path';
 
 import { gitDir } from './git-dir';
 
-export const workspaceFilesIn = (directory: string) => ({
+const workspaceFilesIn = (directory: string) => ({
   directory,
   state: join(directory, 'managed.json'),
   routing: join(directory, 'managed-routing.json'),
-  container: join(directory, 'managed-container.json'),
   vm: join(directory, 'managed-vm.json'),
-  compose: join(directory, 'managed-compose.json'),
-  devcontainer: join(directory, 'devcontainer.json'),
-  containerLog: join(directory, 'managed-container.log'),
   serviceLog: (service: string) => join(directory, `managed-${service}.log`),
 });
 

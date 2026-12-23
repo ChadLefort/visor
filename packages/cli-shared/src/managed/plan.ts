@@ -3,7 +3,6 @@ import { dirname, join, relative, resolve } from 'node:path';
 
 import { declaredPackageManager, LOCKFILES } from '@visor/shared/package-manager/package-manager';
 import type { PackageManager } from '@visor/shared/package-manager/package-manager';
-import { singleQuote } from '@visor/shared/terminal/shell-quote';
 
 import { readPackageJson } from './package-json';
 import { ManagedError } from './provider';
@@ -118,26 +117,6 @@ export const getRebuildCommand = (cwd: string, packageName: string) => {
   }
 
   return null;
-};
-
-export const containerPackageCommands = (workspace: string) => {
-  const { manager, declaration } = packageSelection(workspace);
-  const { command, args } = getInstallCommand(workspace, { frozen: true });
-  const install = [command, ...args].join(' ');
-  const dev = [manager, 'run', 'dev', ...(manager === 'npm' ? ['--'] : [])];
-
-  if (manager === 'bun') {
-    const version = declaration?.slice('bun@'.length) ?? '1.3.3';
-
-    return {
-      install: `command -v bun >/dev/null || npm install --global ${singleQuote(`bun@${version}`)}; ${install}`,
-      dev,
-    };
-  }
-
-  if (manager === 'npm') return { install, dev };
-
-  return { install: `corepack enable && ${install}`, dev };
 };
 
 export const getUpgradeCommand = (cwd: string, name: string, version: string, isDev: boolean) => {

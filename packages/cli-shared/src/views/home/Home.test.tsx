@@ -1,4 +1,6 @@
 import { afterEach, expect, test } from 'bun:test';
+import { mkdir } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
 
 import type { AppDefinition } from '@visor/cli-shared/app/definition';
 import { openShell } from '@visor/cli-shared/app/shell-driver.fixture';
@@ -9,10 +11,14 @@ import {
   conversationFixture,
   dashboardFixture,
 } from '@visor/cli-shared/chat/backend/conversation.fixture';
+import { sharedStatePath } from '@visor/cli-shared/cli/state';
 import { restoreEnv } from '@visor/cli-shared/env.fixture';
 import { usageFixture } from '@visor/cli-shared/features/ai-usage/client.fixture';
 import type { ProviderResult } from '@visor/cli-shared/features/ai-usage/types';
 import { githubFixture, pullFixture } from '@visor/cli-shared/features/github/client.fixture';
+import { writeJsonFile } from '@visor/cli-shared/json-file';
+import { workspaceFiles } from '@visor/cli-shared/managed/workspace-files';
+import { readProcessOwner } from '@visor/cli-shared/process/process-owner';
 import { worktreesFixture } from '@visor/cli-shared/views/worktrees/worktrees.fixture';
 import { ticketPath } from '@visor/shared/chats/ticket-path';
 import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira/jira-panel';
@@ -39,6 +45,20 @@ const openHome = async (given: Partial<Parameters<typeof openShell>[0]> = {}) =>
   cleanups.push(page.leave);
 
   return page;
+};
+
+const serveFrom = async (workspace: string, port: number) => {
+  const owner = await readProcessOwner(process.pid);
+
+  if (!owner) throw new Error('This process has no owner to record.');
+
+  writeJsonFile((await workspaceFiles(workspace)).state, {
+    services: [{ service: 'api', port, origin: `http://127.0.0.1:${port}`, ...owner }],
+  });
+  await mkdir(dirname(sharedStatePath('managed-ports.json')), { recursive: true });
+  writeJsonFile(sharedStatePath('managed-ports.json'), {
+    reservations: [{ workspace, ports: [port], owners: [owner] }],
+  });
 };
 
 const claude: ProviderResult = {
@@ -151,15 +171,18 @@ test('a source that fails says so beside what the others found, and r reads it a
 
 test('a running worktree opens on the Worktrees page, unfolded', async () => {
   const fixture = await worktreesFixture();
+  const server = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch: () => new Response() });
+  const { port = 0 } = server;
 
-  cleanups.push(fixture.remove);
+  cleanups.push(fixture.remove, () => server.stop(true));
+  await serveFrom(join(fixture.root, 'hosted'), port);
 
   const page = await openHome({
     managed: fixture.managed,
     worktree: { repo: fixture.repo, root: fixture.root },
   });
 
-  await page.sees('api :3001');
+  await page.sees(`api :${port}`);
   await page.sees('1 service up');
   await page.click('hosted');
   await page.sees('Port 3001');

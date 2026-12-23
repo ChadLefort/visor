@@ -80,7 +80,6 @@ export const ticketRunsInChoices = (
   vms: readonly Listed[] = [],
 ): TicketRunsIn[] => [
   { id: 'host', runtime: 'host', ...START_RUNTIME_WORDS.host },
-  { id: 'container', runtime: 'container', ...START_RUNTIME_WORDS.container },
   { id: 'vm', runtime: 'vm', ...OWN_VM },
   ...withVmInUse(vmsHolding(vms, repository).map(madeChoice), vm ?? null).map(
     ({ folder, label, description }) => ({

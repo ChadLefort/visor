@@ -6,16 +6,14 @@ import { useToast } from '@visor/cli-shared/components/Toast';
 import { rebuildAfterInstall } from '@visor/cli-shared/features/env-tools/fresh';
 import { executeWorktreeCreate, getWorktreePaths } from '@visor/cli-shared/features/worktrees/git';
 import type { WorktreesOverview } from '@visor/cli-shared/features/worktrees/overview';
-import { startInContainer } from '@visor/cli-shared/features/worktrees/runs';
 import { showPopup } from '@visor/cli-shared/popup/page-popups';
 import { useEffect, useRef } from 'react';
 
 import { NewWorktree } from './NewWorktree';
 import type { WorktreeSource } from './NewWorktree';
-import { RunsInPicker } from './pickers';
+import { ProfilePicker } from './pickers';
 import { useOpenShell } from './useOpenShell';
 import { usePerform } from './useRuns';
-import { pickServices } from './useWorktreeMoves';
 
 type NewWorktreeOptions = {
   overview: WorktreesOverview;
@@ -24,7 +22,7 @@ type NewWorktreeOptions = {
 };
 
 export const useNewWorktree = ({ overview, fromCommand, onMade }: NewWorktreeOptions) => {
-  const { definition, config, managed } = useApp();
+  const { definition, config } = useApp();
   const { repo, worktreesRoot } = getWorktreePaths(config);
   const perform = usePerform();
   const openShell = useOpenShell();
@@ -66,38 +64,17 @@ export const useNewWorktree = ({ overview, fromCommand, onMade }: NewWorktreeOpt
     });
   };
 
-  const makeInContainer = ({ name, ref, scope }: WorktreeSource, services: string[]) => {
-    const path = join(worktreesRoot, name);
-
-    perform({
-      id: path,
-      doing: 'Building its container, which can take minutes...',
-      act: async () => ({
-        ...(await startInContainer(managed, {
-          repo,
-          worktree: { name, path, branch: name, mode: 'new' },
-          services,
-          baseRef: scope === 'origin' ? `origin/${ref}` : ref,
-        })),
-        done: `Created ${name} in a dev container`,
-      }),
-    });
-  };
-
   const setUp = (source: WorktreeSource) => {
     const profile = fromCommand?.autoStartProfile;
+    const profiles = definition.worktree?.profiles?.(config) ?? {};
 
-    if (profile) return make(source, profile);
+    if (profile || !Object.keys(profiles).length) return make(source, profile);
 
     showPopup(
-      <RunsInPicker
+      <ProfilePicker
         name={source.name}
-        configPath={repo}
-        profiles={definition.worktree?.profiles?.(config)}
-        onHost={(chosen) => make(source, chosen)}
-        onContainer={() =>
-          pickServices(overview.catalog, (services) => makeInContainer(source, services))
-        }
+        profiles={profiles}
+        onPick={(chosen) => make(source, chosen)}
       />,
     );
   };

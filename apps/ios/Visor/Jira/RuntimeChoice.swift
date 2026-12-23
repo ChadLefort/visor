@@ -6,7 +6,7 @@ struct RuntimeChoice: View {
 
   var body: some View {
     Menu {
-      Picker("Workspace runtime", selection: $runtime) {
+      Picker("Runs in", selection: $runtime) {
         label(nil).tag(WorkspaceRuntime?.none)
 
         ForEach(WorkspaceRuntime.allCases, id: \.self) { label($0).tag(Optional($0)) }
@@ -17,11 +17,14 @@ struct RuntimeChoice: View {
   }
 
   private func label(_ runtime: WorkspaceRuntime?) -> some View {
+    Label(WorkspaceRuntime.label(runtime), systemImage: symbol(runtime))
+  }
+
+  private func symbol(_ runtime: WorkspaceRuntime?) -> String {
     switch runtime {
-    case nil: Label("Project default", systemImage: "folder")
-    case .host: Label("Host", systemImage: "laptopcomputer")
-    case .container: Label("Dev container", systemImage: "shippingbox")
-    case .vm: Label("VM", systemImage: "server.rack")
+    case nil: "folder"
+    case .host: "laptopcomputer"
+    case .vm: "server.rack"
     }
   }
 }

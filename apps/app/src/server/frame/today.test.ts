@@ -609,7 +609,6 @@ describe("the frame's Today", () => {
       chats: [
         ticket({ key: 'chat-home', kind: 'chat', summary: 'Porch lights' }),
         ticket({ key: 'chat-repo', kind: 'chat', repository: '/code/visor' }),
-        ticket({ key: 'chat-sandbox', kind: 'chat', container: { project: 'visor' } }),
         ticket({ key: 'chat-done', kind: 'chat', status: 'waiting' }),
         ticket({ key: 'chat-asks', kind: 'chat', status: 'waiting', question: 'Which porch?' }),
         ticket({ key: 'chat-archived', kind: 'chat', archivedAt: '2026-11-11T10:00:00Z' }),
@@ -620,7 +619,6 @@ describe("the frame's Today", () => {
       'TEST-1',
       'chat-home',
       'chat-repo',
-      'chat-sandbox',
       'chat-done',
       'chat-asks',
       'chat-archived',
@@ -630,7 +628,6 @@ describe("the frame's Today", () => {
     expect(buildToday(board, undefined, [], CLOCK).working.map(({ chat }) => chat)).toEqual([
       undefined,
       'chat-home',
-      undefined,
       undefined,
     ]);
   });

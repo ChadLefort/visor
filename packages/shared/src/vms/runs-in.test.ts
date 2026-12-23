@@ -50,9 +50,9 @@ test("a ticket picks from one list, with the VMs that hold its folder but no oth
   const ids = (ticket: Parameters<typeof ticketRunsInChoices>[0]) =>
     ticketRunsInChoices(ticket, vms).map(({ id }) => id);
 
-  expect(ids({})).toEqual(['host', 'container', 'vm']);
-  expect(ids({ repository: '/work/site' })).toEqual(['host', 'container', 'vm', '/work']);
-  expect(ids({ repository: '/work/site', vm: '/work' })).toHaveLength(4);
+  expect(ids({})).toEqual(['host', 'vm']);
+  expect(ids({ repository: '/work/site' })).toEqual(['host', 'vm', '/work']);
+  expect(ids({ repository: '/work/site', vm: '/work' })).toHaveLength(3);
   expect(ids({ repository: '/work/site', vm: '/gone' })).toContain('/gone');
 
   expect(ticketRunsInId({})).toBe('host');

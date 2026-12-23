@@ -46,15 +46,17 @@ struct TicketKindRules: Decodable, Sendable {
   let stages: String
 }
 
-public enum WorkspaceRuntime: String, Sendable, CaseIterable {
-  case host, container, vm
+struct RuntimeWords: Decodable, Sendable {
+  let label: String
+}
 
-  public static func label(_ raw: String) -> String {
-    switch Self(rawValue: raw) {
-    case .container: "Container"
-    case .vm: "VM"
-    default: "Host"
-    }
+public enum WorkspaceRuntime: String, Sendable, CaseIterable {
+  case host, vm
+
+  static let projectDefault = "project"
+
+  public static func label(_ runtime: Self?) -> String {
+    Contract.shared.startRuntimes[runtime?.rawValue ?? projectDefault]?.label ?? ""
   }
 }
 

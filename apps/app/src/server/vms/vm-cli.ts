@@ -54,6 +54,9 @@ export const actOnVm = <A extends VmAction>(action: A, folder: string, signal?: 
 export const openVmPorts = (folder: string, portRange: PortRange, signal?: AbortSignal) =>
   call('ports', { folder, portRange }, TIMEOUT_MS, signal);
 
+export const giveVmLogins = (folder: string, signal?: AbortSignal) =>
+  call('logins', { folder }, TIMEOUT_MS, signal);
+
 // oxlint-disable-next-line visor/comments -- devvm desktop starts a stopped VM and its desktop first
 // Opening a desktop can start the VM and its desktop first.
 const DESKTOP_TIMEOUT_MS = 5 * 60_000;

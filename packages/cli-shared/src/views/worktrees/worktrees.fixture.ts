@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 import { managedClient } from '@visor/cli-shared/managed/client';
 import type { ManagedRunner } from '@visor/cli-shared/managed/client';
-import type { ContainerRun } from '@visor/cli-shared/managed/containers/run';
+import type { DockerRun } from '@visor/cli-shared/managed/docker/run';
 import { saveRouting, writeRoutes } from '@visor/cli-shared/managed/proxy/proxy';
 import { workspaceFiles } from '@visor/cli-shared/managed/workspace-files';
 import { readProcessOwner } from '@visor/cli-shared/process/process-owner';
@@ -46,13 +46,14 @@ const buildRepository = async (directory: string) => {
   }
 
   const hosted = await saveRouting(join(root, 'hosted'), 'ap-1');
-  const box = await saveRouting(join(root, 'box'), 'ap-2');
+
+  await saveRouting(join(root, 'box'), 'ap-2');
+
   const side = await saveRouting(join(root, 'side'), 'ap-3');
 
   await mkdir(join(root, 'hosted', 'node_modules', 'astro'), { recursive: true });
   await mkdir(join(root, 'side', 'node_modules', 'astro'), { recursive: true });
   await writeFile(join(root, 'hosted', '.gitignore'), 'node_modules\n.gitignore\n');
-  await writeFile((await workspaceFiles(box.workspace)).container, '{}');
   await writeFile(
     (await workspaceFiles(hosted.workspace)).serviceLog('api'),
     'listening on 3001\n',
@@ -129,14 +130,14 @@ export const worktreesFixture = async (given: WorktreesFixture = {}) => {
     }
   };
 
-  const containers: ContainerRun = async (_command, args) => {
+  const runDocker: DockerRun = async (args) => {
     dockerCalls.push(args);
 
     if (args[0] === 'start') state = 'running';
 
     if (args[0] === 'stop') state = 'exited';
 
-    return { stdout: args[0] === 'ps' ? state : 'visor-managed-proxy', exitCode: 0 };
+    return { stdout: args[0] === 'ps' ? state : 'visor-managed-proxy' };
   };
 
   return {
@@ -147,8 +148,7 @@ export const worktreesFixture = async (given: WorktreesFixture = {}) => {
       run,
       docker: {
         ready: async () => docker,
-        workspaces: async () => [...running.keys()],
-        run: containers,
+        run: runDocker,
       },
     }),
     requests: (command: string) =>

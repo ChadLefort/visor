@@ -12,7 +12,7 @@ import type { Vm } from '@visor/shared/vms/vm-protocol';
 
 import type { CliCapabilitiesReader } from '~/server/cli/capabilities';
 import { captureGit } from '~/server/processes/git';
-import { actOnVm, createVm, listVms, openVmPorts } from '~/server/vms/vm-cli';
+import { actOnVm, createVm, giveVmLogins, listVms, openVmPorts } from '~/server/vms/vm-cli';
 import { managedCli } from '~/server/workspaces/managed-cli';
 
 import type { OwnerProfile } from './owner-profile';
@@ -322,13 +322,23 @@ export const openGuest = async (folder: string, options: OpenOptions) => {
 
   await installVisor(run, vm, await untilStopped(copy, signal), onStep);
   await installOwnCli(run, vm, onStep);
-  await owner
-    .skills()
-    .then((skills) => installSkills(run, vm, skills, onStep))
-    .catch((error: unknown) => {
-      signal.throwIfAborted();
-      logger.warning('Couldn’t give the VM at {folder} your skills: {error}', { folder, error });
+
+  const withheld = (what: string) => (error: unknown) => {
+    signal.throwIfAborted();
+    logger.warning('Couldn’t give the VM at {folder} your {what}: {error}', {
+      folder,
+      what,
+      error,
     });
+  };
+
+  await Promise.all([
+    owner
+      .skills()
+      .then((skills) => installSkills(run, vm, skills, onStep))
+      .catch(withheld('skills')),
+    whole && giveVmLogins(folder, signal).catch(withheld('registry logins')),
+  ]);
   onStep('starting');
   await run(vm, startIn(vm), new Blob([password]));
 

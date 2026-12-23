@@ -26,8 +26,8 @@ import type {
 import { MANAGED_PORTS } from '@visor/shared/network';
 import { z } from 'zod';
 
-import { runContainer } from '../containers/run';
-import type { ContainerRun } from '../containers/run';
+import { runDocker } from '../docker/run';
+import type { DockerRun } from '../docker/run';
 import { exists, hasPackages } from '../files';
 import { planServices } from '../plan';
 import { localOrigin, ManagedError } from '../provider';
@@ -68,7 +68,7 @@ type ServiceSystem = {
   isPortFree: (port: number) => Promise<boolean>;
   isListening: (port: number) => Promise<boolean>;
   interfaces: typeof networkInterfaces;
-  run: ContainerRun;
+  run: DockerRun;
   proxy: ProxyProbe;
   now: () => number;
   sleep: (ms: number) => Promise<unknown>;
@@ -102,7 +102,7 @@ const localSystem: ServiceSystem = {
   isPortFree,
   isListening,
   interfaces: networkInterfaces,
-  run: runContainer,
+  run: runDocker,
   proxy: traefikProbe,
   now: Date.now,
   sleep,

@@ -6,7 +6,6 @@ import { mergeableColor } from '@visor/cli-shared/features/github/status';
 import type { RoutedWorktree, ServiceRoute } from '@visor/cli-shared/features/worktrees/overview';
 import { useWorktreeQueries } from '@visor/cli-shared/features/worktrees/queries';
 import { useNow } from '@visor/cli-shared/hooks/useNow';
-import type { Failure } from '@visor/cli-shared/managed/containers/failure';
 import { OutputText } from '@visor/cli-shared/page/Output';
 import { Says } from '@visor/cli-shared/page/Says';
 import { useHex } from '@visor/cli-shared/theme/colors';
@@ -71,12 +70,11 @@ const changesText = (count: number) =>
   count ? `${counted(count, 'file')} not committed` : 'Everything committed';
 
 export const WorktreeFacts = ({ worktree }: { worktree: RoutedWorktree }) => {
-  const { path, mode, error, status } = worktree;
+  const { path, mode, error } = worktree;
   const uncommitted = useQuery(useWorktreeQueries().uncommitted(path));
 
   const facts = [
     mode === 'new' ? 'Not set up yet' : runtimeLabel(mode),
-    status?.container?.project,
     uncommitted.data === undefined ? uncommitted.error?.message : changesText(uncommitted.data),
   ];
 
@@ -110,10 +108,3 @@ export const ServiceLog = ({ path, service }: ServiceLogProps) => {
 
   return data.trim() ? <OutputText text={data} /> : <Says text="It hasn't printed anything." />;
 };
-
-export const FailureOutput = ({ failure: { tail, log } }: { failure: Failure }) => (
-  <box flexDirection="column">
-    {tail.length > 0 && <OutputText text={tail.join('\n')} />}
-    {log && <Says text={`Full output: ${log}`} />}
-  </box>
-);

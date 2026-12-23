@@ -89,11 +89,11 @@ test('shows a ticket before starting it, in the runtime picked', async () => {
   await click('PROJ-1 Portal gun misfires');
   await sees('It fires sideways.');
   await press('r');
-  await click('Dev container');
-  await sees('Dev container  r');
+  await click('VM');
+  await sees('VM  r');
   await press('s');
 
-  expect(await posted('/api/jira/PROJ-1/start')).toEqual({ workspaceRuntime: 'container' });
+  expect(await posted('/api/jira/PROJ-1/start')).toEqual({ workspaceRuntime: 'vm' });
 
   await gone('It fires sideways.');
 });

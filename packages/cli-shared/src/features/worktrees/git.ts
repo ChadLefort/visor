@@ -163,32 +163,6 @@ export const removeWorktree = async (
   return toResult(await runCapture('git', args), 'Failed to remove worktree');
 };
 
-const createBranch = async (repo: string, name: string, startPoint?: string): Promise<Result> => {
-  const args = ['-C', repo, 'branch'];
-
-  if (startPoint) {
-    args.push('--no-track', name, startPoint);
-  } else {
-    args.push(name);
-  }
-
-  return toResult(await runCapture('git', args), 'Failed to create branch');
-};
-
-export const ensureBranch = async (
-  repo: string,
-  name: string,
-  baseRef: string,
-): Promise<Result> => {
-  const nameError = await validateWorktreeName(name);
-
-  if (nameError) return { ok: false, error: nameError };
-
-  if (await branchExists(repo, name)) return { ok: true, data: undefined };
-
-  return createBranch(repo, name, baseRef);
-};
-
 // Only a merged branch: Git refuses the rest, and what they hold is kept.
 export const deleteBranch = async (repo: string, branch: string): Promise<Result> =>
   toResult(

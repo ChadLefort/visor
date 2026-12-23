@@ -6,6 +6,7 @@ import * as z from 'zod/mini';
 import { commandError, failExec, readJsonInput } from '../cli/json-command';
 import { findGitDir } from '../managed/git-dir';
 import { removeRoutes } from '../managed/proxy/proxy';
+import { giveRegistryLogins, registryLoginsOf } from '../managed/vms/registry-logins';
 import {
   createVm,
   fetchClone,
@@ -40,6 +41,11 @@ const ANSWERS: { [C in Answered]: (input: VmRequest<C>) => Promise<unknown> } = 
   },
   fetch: ({ folder }) => fetchClone(folder),
   ports: ({ folder, portRange }) => openPortRange(folder, portRange),
+  logins: async ({ folder }) => {
+    await giveRegistryLogins(folder, await registryLoginsOf(folder));
+
+    return { given: true };
+  },
 };
 
 const writeReply = (reply: { ok: true; result: unknown } | { ok: false; error: string }) =>

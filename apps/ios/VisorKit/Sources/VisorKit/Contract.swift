@@ -77,7 +77,7 @@ struct Contract: Decodable, Sendable {
   let serverStatuses: [String]
   let containerHealths: [String]
   let beszel: ServerText.Rules
-  let workspaceRuntimes: [String]
+  let startRuntimes: [String: RuntimeWords]
   let ticketKinds: [String: TicketKindRules]
   let chatFilters: [ConversationFilters.Group]
   let workFilters: [ConversationFilters.Group]

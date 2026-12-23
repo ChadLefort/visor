@@ -1,67 +1,28 @@
-import {
-  restartContainer,
-  runningServices,
-  startContainer,
-} from '@visor/cli-shared/features/dev-containers/dev-containers';
-import type { DevWorktree } from '@visor/cli-shared/features/dev-containers/dev-containers';
+import { errorMessage } from '@visor/cli-shared/error-message';
 import type { ManagedClient } from '@visor/cli-shared/managed/client';
+import { redact } from '@visor/cli-shared/managed/redact/redact';
 import { resultData } from '@visor/cli-shared/result';
 import { lockedWorktreeRefusal } from '@visor/shared/git/worktree-record.node';
 
-import { deleteBranch, ensureBranch, removeWorktree, uncommittedFiles } from './git';
+import { deleteBranch, removeWorktree, uncommittedFiles } from './git';
+import type { Worktree } from './git';
+import { runningServices } from './overview';
 
-const needDocker = async (managed: ManagedClient) => {
-  if (!(await managed.docker.ready())) {
-    throw new Error("Docker isn't running. Start Docker Desktop, then try again.");
-  }
+export type Failure = { message: string; tail: string[] };
+
+export const splitFailure = (error: unknown): Failure => {
+  const [message = '', ...tail] = redact(errorMessage(error)).trim().split('\n');
+
+  return { message, tail };
 };
 
-type ContainerStart = {
-  repo: string;
-  worktree: DevWorktree;
-  services: string[];
-  baseRef?: string;
+export const startBeside = async (managed: ManagedClient, workspace: string, service: string) => {
+  const running = runningServices(await managed.status(workspace));
+
+  return managed.start({ workspace, services: [...running, service] });
 };
 
-export const startInContainer = async (
-  managed: ManagedClient,
-  { repo, worktree, services, baseRef }: ContainerStart,
-) => {
-  await needDocker(managed);
-
-  if (baseRef) resultData(await ensureBranch(repo, worktree.branch, baseRef));
-
-  return startContainer(managed, { repo, worktree, services });
-};
-
-type Start = { worktree: DevWorktree; services: string[] };
-
-export const startServices = (
-  managed: ManagedClient,
-  repo: string,
-  { worktree, services }: Start,
-) =>
-  worktree.mode === 'container'
-    ? startInContainer(managed, { repo, worktree, services })
-    : managed.start({ workspace: worktree.path, services });
-
-export const startBeside = async (
-  managed: ManagedClient,
-  repo: string,
-  { worktree, services }: Start,
-) => {
-  const running = runningServices(await managed.status(worktree.path));
-
-  return startServices(managed, repo, { worktree, services: [...running, ...services] });
-};
-
-export const restartServices = async (managed: ManagedClient, { worktree, services }: Start) => {
-  await needDocker(managed);
-
-  return restartContainer(managed, worktree.path, services);
-};
-
-type Removal = { repo: string; worktree: DevWorktree; force: boolean; withBranch: boolean };
+type Removal = { repo: string; worktree: Worktree; force: boolean; withBranch: boolean };
 
 export const removeWithServices = async (
   managed: ManagedClient,

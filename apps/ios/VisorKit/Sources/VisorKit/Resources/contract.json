@@ -7676,11 +7676,20 @@
       "30d": "last 30 days"
     }
   },
-  "workspaceRuntimes": [
-    "host",
-    "container",
-    "vm"
-  ],
+  "startRuntimes": {
+    "project": {
+      "label": "Project default",
+      "description": "Where the project's own chats run"
+    },
+    "host": {
+      "label": "This computer",
+      "description": "Runs beside your own files"
+    },
+    "vm": {
+      "label": "VM",
+      "description": "A Linux VM with its own packages"
+    }
+  },
   "workflowModes": [
     "manual",
     "auto"
