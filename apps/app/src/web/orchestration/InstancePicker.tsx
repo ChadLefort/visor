@@ -1,5 +1,5 @@
-import { worksInVm } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
+import { vmOf } from '@visor/shared/vms/runs-in';
 import type { SplitLine } from '@visor/shared/workflow/orchestration';
 import { InstanceBadge } from '@visor/ui/marks/InstanceBadge';
 import { ResponsiveSelectPopover } from '@visor/ui/responsive/ResponsivePopover';
@@ -90,14 +90,14 @@ export const InstanceSelect: FC<InstanceSelectProps> = ({
 
 type InstancePickerProps = {
   line: SplitLine;
-  orchestrator: Pick<Ticket, 'repository' | 'workspace'>;
+  orchestrator: Pick<Ticket, 'repository' | 'workspace' | 'vm'>;
   onChange: (change: Pick<SplitLine, 'instance'>) => void;
 };
 
 export const InstancePicker: FC<InstancePickerProps> = ({ line, orchestrator, onChange }) => {
   const { choices } = useInstanceChoices(
     line.project ?? orchestrator.repository,
-    worksInVm(orchestrator),
+    vmOf(orchestrator),
   );
 
   const chosen = choices.find((choice) => choice.url === line.instance);

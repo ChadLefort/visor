@@ -21,7 +21,7 @@ import { askRemote, isRemote, placedOn, startRemote } from './remote-runs';
 import { moveLine } from './run-report';
 import type { MoveOutcome, RunLook } from './run-report';
 import { dropMove, findRun, sendToRun, stopHere, stopReplacement } from './runs';
-import { admitHere, modelOf, orchestratorOf, watchInput } from './split';
+import { admitHere, modelOf, orchestratorOf, ownersWordIn, watchInput } from './split';
 import type { RunWatchInput, SplitDependencies } from './split';
 
 export type MoveDependencies = SplitDependencies & {
@@ -419,13 +419,11 @@ const startNext = async (
     return completeMove(dependencies, key, run, next);
   }
 
-  const answer = await startRemote(
-    dependencies.peers,
-    item,
-    next,
-    await modelOf(dependencies, conversation, next),
-    move.branch ? { branch: move.branch, from: run.key } : undefined,
-  );
+  const answer = await startRemote(dependencies.peers, item, next, {
+    model: await modelOf(dependencies, conversation, next),
+    word: await ownersWordIn(dependencies, conversation),
+    carry: move.branch ? { branch: move.branch, from: run.key } : undefined,
+  });
 
   if (answer.kind === 'refused') return abandonMove(dependencies, key, run, answer.reason);
 

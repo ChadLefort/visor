@@ -2,6 +2,7 @@ import type { useEditorPreferences } from '@visor/editor/open-in/preferences';
 import type { Session } from '@visor/shared/auth/auth';
 import { NEW_TAB_SECTIONS } from '@visor/shared/browser/new-tab-choices';
 import { SEARCH_ENGINES } from '@visor/shared/browser/search-engine';
+import { VM_INSTANCES } from '@visor/shared/link/link-words';
 import { VIEWS } from '@visor/shared/navigation/views';
 import type { SettingId, SettingsSnapshot, SettingsValues } from '@visor/shared/settings/settings';
 
@@ -376,6 +377,7 @@ const SECTION_LIST = [
       { id: 'instances.networkName', label: 'Network name' },
       { id: 'instances.ownAddress', label: 'Use my own address instead' },
       { id: 'instances.nearby', label: 'Nearby Visors' },
+      { id: VM_INSTANCES.setting, label: VM_INSTANCES.label },
     ],
     terms: ['switcher', 'link', 'badge', 'sync'],
     summary: (settings) =>

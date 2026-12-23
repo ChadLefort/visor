@@ -194,6 +194,7 @@ export const SETTINGS = {
   cloneFolder: { schema: z.optional(SettingPathSchema), restart: 'live' },
   /** Lets a linked instance's chat, open in this computer's desktop window, use its browser pane. */
   linkedBrowserPane: { schema: z.optional(z.boolean()), restart: 'live' },
+  vmsUseInstances: { schema: z.optional(z.boolean()), restart: 'live' },
   agentsRoot: { schema: SettingPathSchema, restart: 'live' },
   provider: { schema: z.optional(ProviderIdSchema), restart: 'live' },
   model: { schema: z.optional(identifier(MAX_MODEL_ID_LENGTH)), restart: 'live' },

@@ -49,9 +49,9 @@ export const closePeers = async () => {
 
 type Message = { role: string; content: unknown; toolName?: string };
 
-type Transcript = { messages: Message[] };
+export type Transcript = { messages: Message[] };
 
-const said = (message: Message | undefined) => {
+export const said = (message: Message | undefined) => {
   const content = message?.content;
 
   if (typeof content === 'string') return content;
@@ -143,7 +143,7 @@ const longWork = ({ messages }: Transcript) => {
     : fauxAssistantMessage(LONG_WORK_DONE);
 };
 
-const agentFor = (lines?: readonly JsonObject[]) => async (transcript: Transcript) => {
+export const agentFor = (lines?: readonly JsonObject[]) => async (transcript: Transcript) => {
   if (!isRun(transcript)) return towerAgent(transcript, lines);
 
   await runGate.held;

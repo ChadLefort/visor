@@ -257,7 +257,7 @@ const FixtureComposer = () => {
 
 const Fixture = () => (
   <QueryClientProvider client={client}>
-    <ConversationMentions value={{ ticketKey: ticket.key, handOffs, agents, inVm: false }}>
+    <ConversationMentions value={{ ticketKey: ticket.key, handOffs, agents, vm: undefined }}>
       <main className="mentions-fixture" style={{ padding: 16, maxWidth: 760 }}>
         <ToolDirectory.Provider value="/project-a">
           <section aria-label="Transcript">

@@ -8,6 +8,8 @@ import { isTaskKey } from '@visor/shared/tasks/local-tasks';
 import { pathInVm } from '@visor/shared/vms/in-vm';
 import { vmHolds } from '@visor/shared/vms/vm-holds';
 
+import type { OutsideWork } from '~/server/vm-outside/outside';
+
 import { vmChatsPath } from './paths';
 import { createSavedMap } from './saved';
 import { placedHere } from './shown-here';
@@ -18,6 +20,7 @@ const logger = getLogger(['visor', 'vm-visors']);
 type Options = {
   profile: string;
   ownKeys: () => Promise<ReadonlySet<string>>;
+  outside: Pick<OutsideWork, 'ready' | 'side'>;
   changed: () => void;
   served: (vm: string) => void;
   forgotten: (keys: readonly string[]) => Promise<void>;
@@ -73,23 +76,37 @@ const vmsOf = (chats: ReadonlyMap<string, Ticket>) => [
   ...new Set([...chats.values()].flatMap((chat) => chat.vm ?? [])),
 ];
 
-export const createVmChatList = ({ profile, ownKeys, changed, served, forgotten }: Options) => {
-  const { chats, loaded, save } = createSavedChats(vmChatsPath(profile));
-  const startedBy = createStartedBy(chats);
-  const refuse = createRefusals();
+const createOwnChats = (
+  { ownKeys, outside }: Pick<Options, 'ownKeys' | 'outside'>,
+  { chats, loaded }: Pick<ReturnType<typeof createSavedChats>, 'chats' | 'loaded'>,
+  refuse: ReturnType<typeof createRefusals>,
+) => {
   let own: ReadonlySet<string> = new Set();
 
-  const ready = async () => {
-    await loaded;
-    own = await ownKeys();
+  return {
+    has: (key: string) => own.has(key),
+    ready: async () => {
+      await loaded;
+      await outside.ready();
+      own = await ownKeys();
 
-    for (const [key, chat] of chats) {
-      if (!own.has(key)) continue;
+      for (const [key, chat] of chats) {
+        if (!own.has(key)) continue;
 
-      chats.delete(key);
-      refuse(chat.vm ?? '', key);
-    }
+        chats.delete(key);
+        refuse(chat.vm ?? '', key);
+      }
+    },
   };
+};
+
+export const createVmChatList = ({ profile, changed, served, forgotten, ...options }: Options) => {
+  const saved = createSavedChats(vmChatsPath(profile));
+  const { chats, loaded, save } = saved;
+  const startedBy = createStartedBy(chats);
+  const refuse = createRefusals();
+  const own = createOwnChats(options, saved, refuse);
+  const { ready } = own;
 
   const readyToRead = async () => {
     await loaded;
@@ -114,6 +131,7 @@ export const createVmChatList = ({ profile, ownKeys, changed, served, forgotten 
     },
     startedBy: startedBy.of,
     elsewhere: (key) => own.has(key) || (chats.get(key)?.vm ?? vm) !== vm,
+    outside: options.outside.side(vm),
   });
 
   const keep = async (vm: string, tickets: readonly Ticket[], project?: string) => {

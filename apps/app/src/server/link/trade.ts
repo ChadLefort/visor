@@ -6,7 +6,7 @@ import { getLogger } from '@logtape/logtape';
 import type { FrameChat } from '@visor/frame-shared/wire/frame';
 import { BoundedBodyError, pumpBounded, readBoundedJson } from '@visor/shared/bounded-body';
 import { LINK_SYNC_PATH, LINK_VERSION } from '@visor/shared/link/link';
-import type { LinkedItems, LinkedVm, LinkMember } from '@visor/shared/link/link';
+import type { LinkedItems, LinkedVm, LinkMember, LinkView } from '@visor/shared/link/link';
 import { RequestError } from '@visor/shared/responses';
 import { isLocalHostname } from '@visor/shared/sharing/network-names';
 import * as z from 'zod';
@@ -58,6 +58,11 @@ export type LinkOptions = {
   heardNow: (url: string, answer: unknown) => void;
   vms: () => readonly LinkedVm[];
   loadVms: () => Promise<unknown>;
+  forVms?: (known: {
+    machines: readonly LinkMember[];
+    vms: readonly LinkMember[];
+  }) => LinkView['forVms'];
+  given?: (() => readonly LinkMember[]) | undefined;
   frameChat: (key: string) => Promise<FrameChat | undefined>;
   records: Partial<Record<RecordKind, RecordStore>>;
   backendRestart?: BackendRestart;
@@ -233,13 +238,18 @@ const SIGN_IN_ERROR = 'Sign in to control agents.';
  * asks for the owner's sign-in, which a linked call never needs, or its LAN listener turns away a
  * path it doesn't know as a keyed one, with no error of Visor's own.
  */
-const unknownRequest = (url: string, status: number, error: string | undefined) =>
+const unknownRequest = (
+  url: string,
+  status: number,
+  error: string | undefined,
+  name = new URL(url).host,
+) =>
   ((status === 404 || status === 403) &&
     (error === undefined || error === 'Endpoint not found.')) ||
   (status === 401 && error === SIGN_IN_ERROR)
     ? new RequestError(
         'invalid-request',
-        `${new URL(url).host} doesn't know this request, so it may run an older Visor. Update it.`,
+        `${name} doesn't know this request, so it may run an older Visor. Update it.`,
       )
     : undefined;
 
@@ -289,8 +299,8 @@ export const call = async (
   const refused = response.status < 500 && response.status !== 408 && response.status !== 429;
 
   throw (
-    unknownRequest(url, response.status, error) ??
-    new RequestError(refused ? 'invalid-request' : 'unavailable', peerRefusal(url, value))
+    unknownRequest(url, response.status, error, name) ??
+    new RequestError(refused ? 'invalid-request' : 'unavailable', peerRefusal(url, value, name))
   );
 };
 
@@ -538,7 +548,7 @@ const FINAL_STATUSES = new Set([404, 409, 413]);
 export const keepBundle = async (
   response: Response,
   dest: string,
-  { url, signal }: { url?: string; signal?: AbortSignal } = {},
+  { url, signal, name }: { url?: string; signal?: AbortSignal; name?: string } = {},
 ) => {
   if (response.status === 204) return false;
 
@@ -551,10 +561,10 @@ export const keepBundle = async (
     // another repository's, or it's too large. A sign-in refused while instances relink, or
     // anything else, may clear up, so the caller tries again.
     throw (
-      (url && unknownRequest(url, response.status, error)) ||
+      (url && unknownRequest(url, response.status, error, name)) ||
       new RequestError(
         FINAL_STATUSES.has(response.status) ? 'invalid-request' : 'unavailable',
-        error ?? `${url ? new URL(url).host : 'This computer'} didn't send it.`,
+        error ?? `${name ?? (url ? new URL(url).host : 'This computer')} didn't send it.`,
       )
     );
   }
@@ -570,9 +580,10 @@ export const callForBundle = async (
   path: string,
   body: unknown,
   dest: string,
+  name?: string,
 ) => {
   const signal = AbortSignal.timeout(RUN_BUNDLE_MS);
-  const response = await send(state, url, path, body, { signal, signedBy: state.config });
+  const response = await send(state, url, path, body, { signal, signedBy: state.config, name });
 
-  return keepBundle(response, dest, { url, signal });
+  return keepBundle(response, dest, { url, signal, name });
 };

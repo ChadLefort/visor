@@ -28,6 +28,14 @@ export const LINK_SYNC = {
   note: "Turning one on merges every instance's list, so anything made on two shows twice.",
 } as const;
 
+export const VM_INSTANCES = {
+  setting: 'vmsUseInstances',
+  label: 'Let VMs use your instances',
+  description:
+    'An agent in a VM can then start work on this computer and your linked instances, outside the VM.',
+  failed: "Couldn't change what VMs can use",
+} as const;
+
 export const NEARBY_WORDS = {
   title: 'Nearby',
   about:

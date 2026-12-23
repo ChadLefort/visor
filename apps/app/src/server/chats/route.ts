@@ -26,8 +26,9 @@ type ChatRoutesApp = {
   runsIn: (place: NewChatPlace) => Promise<RunsIn>;
   inVm: (key: string) => Promise<boolean>;
   snapshot: (key: string) => Promise<Pick<ConversationSnapshot, 'ticket' | 'messages'>>;
+  vmOf: (key: string) => Promise<string | undefined>;
   vmFor: (input: NewChatInput) => Promise<string | null | undefined>;
-  instances: (inVm: boolean) => readonly MentionInstance[];
+  instances: (vm?: string) => readonly MentionInstance[];
   models: () => Promise<Pick<ModelCatalog, 'models' | 'hidden'>>;
   projects: () => Promise<readonly string[]>;
   definitions: (project?: string) => Promise<readonly MentionAgentDefinition[]>;
@@ -47,21 +48,21 @@ const typedFields = async (
     folder,
     fileMentions,
   }: Pick<NewChatInput, 'content' | 'agent' | 'folder' | 'fileMentions'>,
-  startsInVm: () => Promise<boolean>,
+  startsIn: () => Promise<string | undefined>,
 ) => {
   if (!content.includes('@')) return {};
 
-  const [{ models, hidden }, definitions, inVm] = await Promise.all([
+  const [{ models, hidden }, definitions, vm] = await Promise.all([
     app.models(),
     projectDefinitions(app, folder),
-    startsInVm(),
+    startsIn(),
   ]);
 
   return sentWith(
     messageIntent(
       content,
       {
-        instances: app.instances(inVm),
+        instances: app.instances(vm),
         models,
         hidden,
         definitions,
@@ -83,15 +84,16 @@ export const createChatRoutes = (app: ChatRoutesApp) =>
       async (c) => {
         const { sideOf, readMentions, ...input } = c.req.valid('json');
         const besideVmChat = sideOf !== undefined && (await app.inVm(sideOf));
+        const besideIn = async () => (besideVmChat ? app.vmOf(sideOf) : undefined);
         const beside = besideVmChat ? { sideOf } : { vm: null };
 
         const context =
           sideOf && !besideVmChat ? sideChatContext(await app.snapshot(sideOf)) : input.context;
 
-        const startsInVm = async () =>
-          sideOf === undefined ? Boolean(await app.vmFor(input)) : besideVmChat;
+        const startsIn = async () =>
+          sideOf === undefined ? ((await app.vmFor(input)) ?? undefined) : besideIn();
 
-        const { agent, ...typed } = readMentions ? await typedFields(app, input, startsInVm) : {};
+        const { agent, ...typed } = readMentions ? await typedFields(app, input, startsIn) : {};
 
         return c.json(
           await app.createChat(

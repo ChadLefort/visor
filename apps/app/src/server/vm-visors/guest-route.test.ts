@@ -37,6 +37,8 @@ const fixture = () => {
           bundleFor: () => Promise.reject(new Error('No run is here.')),
         },
         asks: createAsks(),
+        places: { keep: async () => undefined },
+        reportFor: () => Promise.reject(new Error('No report comes here.')),
         startChat,
         carryOn,
         runs: { start, send },

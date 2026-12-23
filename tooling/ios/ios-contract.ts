@@ -373,8 +373,9 @@ import {
 import { BACKEND_RESTART, BACKEND_RESTART_WORDS } from '@visor/shared/link/backend-restart';
 import { INSTANCE_COLORS, INSTANCE_ICONS } from '@visor/shared/link/instances';
 import { PAIRING_STATES } from '@visor/shared/link/link';
-import { LINK_SYNC, LINK_WORDS, NEARBY_WORDS } from '@visor/shared/link/link-words';
+import { LINK_SYNC, LINK_WORDS, NEARBY_WORDS, VM_INSTANCES } from '@visor/shared/link/link-words';
 import { PAIRING_POLL_MS, PAIRING_WORDS } from '@visor/shared/link/pairing';
+import { OWN_MACHINE } from '@visor/shared/link/vm-address';
 import { THINKING_LEVELS } from '@visor/shared/models/model-options';
 import { MAX_MODEL_ID_LENGTH, MAX_PROVIDER_LENGTH } from '@visor/shared/models/model-preferences';
 import {
@@ -546,7 +547,7 @@ import type { ToolMetadata } from '@visor/shared/tools/tool-catalog';
 import { PROMPT_KEYS, PROMPT_MODES } from '@visor/shared/vim/prompt-vim';
 import { inVm } from '@visor/shared/vms/in-vm';
 import { NOT_IN_VM, VM_PROVIDER } from '@visor/shared/vms/vm-models';
-import { VM_ACTIONS, VmNetworkSchema } from '@visor/shared/vms/vm-protocol';
+import { NEW_VM, VM_ACTIONS, VmNetworkSchema } from '@visor/shared/vms/vm-protocol';
 import { VM_SETUP_WORDS } from '@visor/shared/vms/vm-setup';
 import { VM_WORDS } from '@visor/shared/vms/vm-words';
 import {
@@ -1574,6 +1575,23 @@ const promptToolsContract = () => ({
   shimmer: WORKING_SHIMMER,
 });
 
+const vmsContract = () => ({
+  vmNetworks: VmNetworkSchema.options,
+  vmActions: [...VM_ACTIONS],
+  startRuntimes: START_RUNTIME_WORDS,
+  vms: {
+    words: VM_WORDS,
+    setup: VM_SETUP_WORDS,
+    provider: VM_PROVIDER,
+    otherModels: NOT_IN_VM,
+    filesIn: inVm('/'),
+    ownMachine: OWN_MACHINE,
+    fresh: NEW_VM,
+    capability: 'vm-copies' satisfies CliCapability,
+    stoppedCode: 'vm-stopped' satisfies ErrorCode,
+  },
+});
+
 export const iosContract = () =>
   `${JSON.stringify(
     {
@@ -1610,22 +1628,12 @@ export const iosContract = () =>
         words: LINK_WORDS,
         sync: LINK_SYNC,
         nearby: NEARBY_WORDS,
+        vms: VM_INSTANCES,
         pairing: { ...PAIRING_WORDS, pollMs: PAIRING_POLL_MS },
       },
       ...chatsContract(),
       ...serversContract(),
-      vmNetworks: VmNetworkSchema.options,
-      vmActions: [...VM_ACTIONS],
-      startRuntimes: START_RUNTIME_WORDS,
-      vms: {
-        words: VM_WORDS,
-        setup: VM_SETUP_WORDS,
-        provider: VM_PROVIDER,
-        otherModels: NOT_IN_VM,
-        filesIn: inVm('/'),
-        capability: 'vm-copies' satisfies CliCapability,
-        stoppedCode: 'vm-stopped' satisfies ErrorCode,
-      },
+      ...vmsContract(),
       workflowModes: SETTINGS.workflowDefaultMode.schema.options,
       shippedWorkflows: shippedWorkflows(),
       ...planningContract(),

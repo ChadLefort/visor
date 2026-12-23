@@ -1,4 +1,5 @@
-import { vmAt } from '../link/vm-address';
+import { runtimeLabel } from '../chats/ticket';
+import { OWN_MACHINE, vmAt } from '../link/vm-address';
 import type { ModelOption } from '../models/model-options';
 import type { MentionItem } from './mention-options';
 import { conversationToken, modelToken, workflowToken } from './mentions';
@@ -61,10 +62,13 @@ const conversationDetail = (conversation: MentionConversation) => {
 
 export const mentionFolder = (path: string) => path.slice(0, path.lastIndexOf('/') + 1);
 
+const placeDetail = (url: string) =>
+  url === OWN_MACHINE ? runtimeLabel() : (vmAt(url)?.folder ?? new URL(url).host);
+
 export const mentionDetail = (item: MentionItem): string | undefined => {
   switch (item.kind) {
     case 'instance':
-      return vmAt(item.instance.url)?.folder ?? new URL(item.instance.url).host;
+      return placeDetail(item.instance.url);
     case 'conversation':
       return conversationDetail(item.conversation);
     case 'model':

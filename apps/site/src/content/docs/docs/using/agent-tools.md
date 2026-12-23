@@ -56,7 +56,7 @@ Agents load these tools on demand via `tool_search`.
   - `move` [moves a run](/docs/using/orchestration/#move-a-run) to a linked `instance` or a VM, or back here without one, with an optional `note` added to the new brief. Refuses until you have sent a message since the split started.
   - `exec` [runs a shell command on another instance](/docs/using/orchestration/#run-a-command-on-another-instance) or in a VM against the conversation's current work, uncommitted changes included, without starting a run. The conversation needs a repository. Without one, `hand_off` can start a chat there instead. It needs no approval from you, and the exit code and the end of the output come back as a report.
 
-All chats have `run`, even without a project or with Orchestrator off. `move`, `exec` and a part's `instance` are there only while this instance is linked to others or has a VM. Chats [in a VM](/docs/using/vms/) don't have them.
+All chats have `run`, even without a project or with Orchestrator off. `move`, `exec` and a part's `instance` are there only while this instance is linked to others or has a VM. Chats [in a VM](/docs/using/vms/) have them only if you [let VMs use your instances](/docs/settings/instances/#let-vms-use-your-instances).
 
 ## Chats on other instances
 

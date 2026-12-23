@@ -111,6 +111,8 @@ export const createVmChatRemoval = ({
     if (!vm || !(there || (worktree?.used && (await isLast(vm, key))))) {
       await starts.drop(key);
 
+      if (!(await list.get(key))) await list.forget([key]);
+
       return Response.json({ ok: true, stayed: [] });
     }
 

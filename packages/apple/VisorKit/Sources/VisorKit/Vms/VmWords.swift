@@ -4,6 +4,8 @@ struct VmRules: Decodable, Sendable {
   let provider: String
   let otherModels: String
   let filesIn: String
+  let ownMachine: String
+  let fresh: String
   let capability: String
   let stoppedCode: String
 }
