@@ -77,7 +77,7 @@ const createSealedTerminals = (home: string, played: boolean): Terminals => {
 
       sessions.set(id, session);
 
-      return session.cwd;
+      return session.played ? PLAYED_FOLDER : session.cwd;
     },
     subscribe: (id, listener) => {
       const session = sessions.get(id);
