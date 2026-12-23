@@ -190,7 +190,7 @@ enum InstanceStatus: Equatable {
     case .connecting:
       return .connecting("Connecting")
     case .failing(let trouble):
-      if app.connectivity.offline || trouble.problem.kind == .offline || trouble.problem.kind == .unreachable {
+      if app.connectivity.offline || trouble.problem.lostConnection {
         return .offline(lastSeen: trouble.heard)
       }
 

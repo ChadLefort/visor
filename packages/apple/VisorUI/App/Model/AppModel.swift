@@ -356,7 +356,7 @@ final class AppModel {
     } catch let error as VisorError where error == .serverOutdated {
       failure = error.message
     } catch {
-      let connection = (error as? VisorError).map { $0.kind == .offline || $0.kind == .unreachable } ?? false
+      let connection = (error as? VisorError)?.lostConnection ?? false
 
       if !connection, !(error is CancellationError) {
         Self.log.error("Session check failed: \(String(describing: error))")

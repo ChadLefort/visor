@@ -5,6 +5,8 @@ extension VisorError {
     case server, offline, unreachable, untrusted
   }
 
+  public var lostConnection: Bool { kind == .offline || kind == .unreachable }
+
   public static func reaching(_ host: String, failed error: any Error) -> VisorError? {
     if error is CancellationError { return nil }
 
