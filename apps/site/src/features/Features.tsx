@@ -6,9 +6,9 @@ import { Backdrop } from '../dither/Backdrop';
 import artifact from '../media/artifact.webp';
 import guided from '../media/guided.webp';
 import iphone from '../media/iphone.webp';
+import terminal from '../media/terminal.webp';
 import { useInView } from '../motion/useInView';
 import { Section } from '../section/Section';
-import { TerminalArt } from './FeatureArt';
 
 const FEATURES = [
   {
@@ -20,8 +20,8 @@ const FEATURES = [
   {
     src: iphone,
     crop: { x: 0.33, y: 0.13, width: 0.67 },
-    title: 'Run it in a simulator',
-    text: 'Boot iOS simulators and Android emulators beside the conversation, then tap, scroll and type.',
+    title: 'Run it in an emulator',
+    text: 'Boot an iPhone or Android emulator beside the conversation, then tap, scroll and type.',
   },
   {
     src: guided,
@@ -30,27 +30,24 @@ const FEATURES = [
     text: "On a pull request's files, an agent walks you through the hot spots worth a human look, most important first.",
   },
   {
-    art: TerminalArt,
+    src: terminal,
+    crop: { x: 0.021, y: 0.03, width: 0.74 },
     title: 'Or stay in the terminal',
     text: 'Run visor chat for the same chats, runs and Git. Already have Claude Code or Codex open in Rex? Read it as a chat.',
   },
 ];
 
-const Shot = ({ feature }: { feature: (typeof FEATURES)[number] }) => {
-  if ('art' in feature && feature.art) return <feature.art />;
-
-  if (!feature.src || !feature.crop) return null;
-
-  const { x, y, width } = feature.crop;
+const Shot = ({ src, crop }: Pick<(typeof FEATURES)[number], 'src' | 'crop'>) => {
+  const { x, y, width } = crop;
 
   return (
     <div className="shot">
       <img
-        src={feature.src.src}
+        src={src.src}
         alt=""
         loading="lazy"
-        width={feature.src.width}
-        height={feature.src.height}
+        width={src.width}
+        height={src.height}
         style={{ width: `${100 / width}%`, translate: `${-x * 100}% ${-y * 100}%` }}
       />
     </div>
@@ -66,7 +63,7 @@ export const Features = () => {
       ref={ref}
       id="features"
       name="also"
-      words="a few things you might not expect."
+      words="a few other things you might expect."
       className={`features${seen ? ' in' : ''}`}
     >
       <ul className="bento">
@@ -77,8 +74,8 @@ export const Features = () => {
             style={{ transitionDelay: `${(index % 2) * 80}ms` }}
           >
             <div className="feature-stage" aria-hidden="true">
-              <Backdrop field="planet" />
-              <Shot feature={feature} />
+              <Backdrop field="glow" />
+              <Shot src={feature.src} crop={feature.crop} />
             </div>
             <h3>{feature.title}</h3>
             <p>{feature.text}</p>

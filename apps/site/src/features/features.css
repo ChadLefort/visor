@@ -5,8 +5,7 @@
   border-bottom: 1px solid var(--border-subtle);
 }
 
-.shot,
-.art {
+.shot {
   position: absolute;
   inset: 32px -1px -1px 32px;
   overflow: hidden;
@@ -21,96 +20,4 @@
   max-width: none;
   height: auto;
   border: 0;
-}
-
-.art {
-  font-size: 13px;
-  line-height: 1.5;
-}
-
-.feature .art p {
-  margin: 0;
-  line-height: inherit;
-  color: inherit;
-}
-
-.art svg {
-  flex: none;
-}
-
-.art-terminal {
-  display: flex;
-  flex-direction: column;
-  font: 400 13px / 1.65 var(--mono);
-  background: color-mix(in srgb, var(--bg-solid) 88%, black);
-}
-
-.art-terminal b {
-  font-weight: 400;
-  color: var(--accent);
-}
-
-.art-terminal .art-prompt {
-  padding: 10px 18px;
-  border-bottom: 1px solid var(--border);
-}
-
-.art-columns {
-  display: grid;
-  flex: 1;
-  grid-template-columns: 34% 1fr;
-}
-
-.art-columns > div {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  padding: 12px 18px;
-}
-
-.art-columns > div + div {
-  border-left: 1px solid var(--border);
-}
-
-.art-columns b:not(:first-child) {
-  margin-top: 10px;
-}
-
-.art-columns > div > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.art-columns > div > .art-on {
-  margin: 0 -8px;
-  padding: 0 8px;
-  color: var(--on-accent);
-  background: var(--accent);
-}
-
-.art-terminal .art-you {
-  color: var(--purple);
-}
-
-.art-quiet {
-  color: var(--dim);
-}
-
-.feature .art-terminal .art-input {
-  margin-top: 10px;
-  padding: 5px 12px;
-  border: 1px solid var(--accent);
-  border-radius: 6px;
-}
-
-.feature .art-terminal .art-status {
-  padding: 4px 18px;
-  color: var(--warning);
-  background: var(--panel-solid);
-}
-
-.art-status span {
-  margin-left: 12px;
-  color: var(--muted);
 }

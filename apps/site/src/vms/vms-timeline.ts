@@ -21,7 +21,7 @@ const WORK = [
 
 const WORKED_AT = READY_AT + 3.3;
 
-export const ASK_AT = WORKED_AT + 0.6;
+const ASK_AT = WORKED_AT + 0.6;
 const BACK_AT = ASK_AT + 1.1;
 export const VMS_REST = BACK_AT + 0.6;
 export const VMS_LOOP = Math.ceil(BACK_AT + 3);
@@ -29,5 +29,22 @@ export const VMS_LOOP = Math.ceil(BACK_AT + 3);
 export const vmAt = (t: number) => ({
   setup: t < READY_AT ? SETUP.findLast(({ at }) => t >= at)?.line : undefined,
   work: WORK.filter(({ after }) => t >= READY_AT + after),
+  made: Math.min(1, Math.max(0, (t - PICKED_AT) / (READY_AT - PICKED_AT))),
+  awake: Math.max(0, t - READY_AT),
+  bringing: t >= ASK_AT && t < BACK_AT,
   back: t >= BACK_AT,
 });
+
+export const vmStepAt = (t: number) => {
+  const { setup, back } = vmAt(t);
+
+  if (t < PICKED_AT) return { mark: 'New chat', told: 'Pick where it runs.' };
+
+  if (setup) return { mark: setup, told: 'A linux machine with a copy of your project.' };
+
+  if (back) return { mark: 'Done', told: 'Three commits, on a branch beside yours.' };
+
+  return t >= ASK_AT
+    ? { mark: 'Bring commits back', told: 'They land on a branch beside yours.' }
+    : { mark: 'At work', told: 'It runs what it wants in there. Yours stays as it is.' };
+};

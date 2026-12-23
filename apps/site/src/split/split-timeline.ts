@@ -2,43 +2,40 @@ import { typingTime } from '../motion/typed';
 
 export const REQUEST = 'Split this: the API on mac-mini, the front-end on devbox, the docs here';
 export const TYPE_AT = 0.3;
-export const CARD_AT = TYPE_AT + typingTime(REQUEST) + 0.3;
-export const START_AT = CARD_AT + 2;
+export const START_AT = TYPE_AT + typingTime(REQUEST) + 1.2;
 const TRAVEL = 0.6;
 
 export interface Line {
   title: string;
   model: string;
   instance: string;
-  wire?: 'left' | 'right';
   work: number;
 }
 
 export const LINES: readonly Line[] = [
-  { title: 'API', model: 'GPT-6.2 Sol', instance: 'mac-mini', wire: 'left', work: 2.2 },
-  { title: 'Front-end', model: 'Claude Opus 5.6', instance: 'devbox', wire: 'right', work: 2.6 },
-  { title: 'Docs', model: 'Claude Opus 5.6', instance: 'This instance', work: 2.4 },
+  { title: 'API', model: 'GPT-6.2 Sol', instance: 'mac-mini', work: 2.2 },
+  { title: 'Front-end', model: 'Claude Opus 5.6', instance: 'devbox', work: 2.6 },
+  { title: 'Docs', model: 'Claude Opus 5.6', instance: 'This Mac', work: 2.4 },
 ];
 
-const startOf = (line: Line) => START_AT + (line.wire ? TRAVEL : 0);
+const WORK_AT = START_AT + TRAVEL;
 
-const doneAt = (line: Line) => startOf(line) + line.work;
+const doneAt = (line: Line) => WORK_AT + line.work;
 
-const backAt = (line: Line) => doneAt(line) + (line.wire ? TRAVEL : 0);
+const backAt = (line: Line) => doneAt(line) + TRAVEL;
 
 export const COMBINE_AT = Math.max(...LINES.map(backAt)) + 0.4;
-export const COMBINED_AT = COMBINE_AT + 1;
-const VALIDATE_AT = COMBINED_AT + 0.8;
-export const REVIEW_AT = VALIDATE_AT + 0.8;
+const VALIDATE_AT = COMBINE_AT + 1.8;
+export const REVIEW_AT = VALIDATE_AT + 1.6;
 
-export interface Member {
+interface Member {
   name: string;
   model: string;
   role: 'worker' | 'reviewer';
   work: number;
 }
 
-export const COUNCIL: readonly Member[] = [
+const COUNCIL: readonly Member[] = [
   { name: 'Worker 1', model: 'GPT-6.3 Astra', role: 'worker', work: 1.8 },
   { name: 'Worker 2', model: 'Claude Fable 5.2', role: 'worker', work: 2.3 },
   { name: 'Reviewer 1', model: 'Claude Opus 5.6', role: 'reviewer', work: 1.6 },
@@ -55,7 +52,7 @@ export const REST = REPORT_AT + 1;
 export const LOOP = Math.ceil(REST + 2);
 
 export const progressAt = (line: Line, t: number) =>
-  Math.min(1, Math.max(0, (t - startOf(line)) / line.work));
+  Math.min(1, Math.max(0, (t - WORK_AT) / line.work));
 
 export type LineState = 'proposed' | 'working' | 'done' | 'back';
 
@@ -68,8 +65,6 @@ export const lineStateAt = (line: Line, t: number): LineState => {
 };
 
 export const pulseAt = (line: Line, t: number) => {
-  if (!line.wire) return undefined;
-
   if (t >= START_AT && t < START_AT + TRAVEL) return (t - START_AT) / TRAVEL;
 
   const done = doneAt(line);
@@ -93,12 +88,60 @@ export const stageAt = (t: number): Stage => {
   return t >= START_AT ? 'Run' : 'Split';
 };
 
-export type MemberState = 'Waiting' | 'Working' | 'Done';
+type MemberState = 'Waiting' | 'Working' | 'Done';
+
+const startsAt = (member: Member) => (member.role === 'worker' ? WORKERS_AT : REVIEWERS_AT);
+
+const finishedShare = (member: Member, t: number) =>
+  Math.min(1, Math.max(0, (t - startsAt(member)) / member.work));
 
 export const memberStateAt = (member: Member, t: number): MemberState => {
-  const start = member.role === 'worker' ? WORKERS_AT : REVIEWERS_AT;
+  if (t < startsAt(member)) return 'Waiting';
 
-  if (t < start) return 'Waiting';
-
-  return t >= start + member.work ? 'Done' : 'Working';
+  return t >= startsAt(member) + member.work ? 'Done' : 'Working';
 };
+
+const LINE_WORDS: Record<LineState, string> = {
+  proposed: 'Waits for Start',
+  working: 'Working',
+  done: 'Done',
+  back: 'Handed back',
+};
+
+export interface Seat {
+  name: string;
+  detail: string;
+  status: string;
+  written: number;
+  pulse?: number;
+}
+
+export const seatsAt = (t: number): Seat[] => {
+  if (t >= REVIEW_AT) {
+    return COUNCIL.map((member) => ({
+      name: member.name,
+      detail: member.model,
+      status: memberStateAt(member, t),
+      written: finishedShare(member, t),
+    }));
+  }
+
+  return LINES.map((line) => ({
+    name: line.instance,
+    detail: `${line.title}, ${line.model}`,
+    status: LINE_WORDS[lineStateAt(line, t)],
+    written: progressAt(line, t),
+    pulse: pulseAt(line, t),
+  }));
+};
+
+const TOLD: Record<Stage, string> = {
+  Split: 'Three parts, each with its own branch, machine and model.',
+  Run: 'All three at once. Their questions come back to this chat.',
+  Combine: 'Stacks the three branches and settles any conflicts.',
+  Validate: 'Runs your checks on the whole stack.',
+  Review: 'Two models read it alone, a third checks what they found.',
+};
+
+export const toldAt = (t: number) =>
+  t >= REPORT_AT ? 'No verified in-scope issues.' : TOLD[stageAt(t)];

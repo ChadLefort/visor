@@ -140,7 +140,9 @@ test.describe('with reduced motion', () => {
 
     const frame = await workflowFrame(page);
 
-    await expect(page.locator('.stage-form')).toContainText('Checks passed');
+    await expect(page.locator('#workflows .caption')).toContainText(
+      'A pull request with green checks.',
+    );
     await page.clock.runFor(1500);
     expect(await workflowFrame(page)).toBe(frame);
     // The static page renders without reduced motion; hydration has to match it before switching.

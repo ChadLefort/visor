@@ -5,9 +5,10 @@ import { useEffect, useRef } from 'react';
 import { readColors } from './colors';
 import type { Color } from './colors';
 import { gridAt } from './dither';
-import { FIELDS } from './fields';
+import { shadeAt } from './fields';
 import type { FieldName } from './fields';
 import { keepPainted } from './keep-painted';
+import { spreadAt } from './spread';
 
 const EDGE = 44;
 const TINT = 0.06;
@@ -52,7 +53,7 @@ const paint = (canvas: HTMLCanvasElement, field: FieldName, words: Box[]) => {
 
   const { width, height } = canvas;
   const color = readColors(canvas);
-  const [page, hot, dust] = [color('--bg-solid'), color('--hot'), color('--dim')];
+  const [page, hot] = [color('--bg-solid'), color('--hot')];
   const tint = mix(page, hot, TINT);
   const image = context.createImageData(width, height);
 
@@ -60,14 +61,12 @@ const paint = (canvas: HTMLCanvasElement, field: FieldName, words: Box[]) => {
     const inside = Math.min(1, y / EDGE, (height - 1 - y) / EDGE);
 
     for (let x = 0; x < width; x++) {
-      const place = gridAt(x, y);
+      if (inside <= gridAt(x, y)) continue;
 
-      if (inside <= place) continue;
-
-      const shade = FIELDS[field](x, y, width, height);
+      const { light, strength } = shadeAt(field, x / width, y / height);
       const clear = inside * clearOf(words, x, y);
-      const lit = shade && shade.light * clear > place;
-      const dot = lit ? mix(page, shade.dust ? dust : hot, TINT + shade.strength * clear) : tint;
+      const lit = light * clear > spreadAt(x, y);
+      const dot = lit ? mix(page, hot, TINT + strength * clear) : tint;
 
       image.data.set([...dot, 255], (y * width + x) * 4);
     }

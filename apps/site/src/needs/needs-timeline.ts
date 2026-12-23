@@ -18,7 +18,10 @@ const ARRIVE_GAP = 0.28;
 export const SORT_AT = 2.8;
 export const ACT_LINE = 'Act on it right there, and it clears';
 export const NEEDS_REST = SORT_AT + typingTime(ACT_LINE) + 0.3;
-const CLEAR_AFTER = 0.7;
+const CLEAR_AFTER = 0.95;
+const WIPE = 0.65;
+const APPEAR = 0.4;
+const MOVE = 0.4;
 
 export const NEEDS_ITEMS: NeedsItem[] = [
   {
@@ -95,3 +98,29 @@ export const pointerAt = (t: number) => {
 
   return next < 0 ? undefined : next;
 };
+
+const share = (since: number, time: number) => Math.min(1, Math.max(0, since / time));
+
+const MOVES = [
+  SORT_AT,
+  ...NEEDS_ITEMS.flatMap(({ done }) => (done ? [done.at + CLEAR_AFTER] : [])),
+].toSorted((a, b) => a - b);
+
+const indexAt = (item: NeedsItem, t: number) => needsRows(t).findIndex((row) => row.item === item);
+
+export const placeAt = (item: NeedsItem, t: number) => {
+  const to = indexAt(item, t);
+  const moved = MOVES.findLast((at) => t >= at);
+
+  if (moved === undefined) return to;
+
+  const from = indexAt(item, moved - 0.001);
+  const eased = 1 - (1 - share(t - moved, MOVE)) ** 3;
+
+  return from + (to - from) * eased;
+};
+
+export const wipeAt = (item: NeedsItem, t: number) => ({
+  shown: share(t - ARRIVE_AT - NEEDS_ITEMS.indexOf(item) * ARRIVE_GAP, APPEAR),
+  gone: item.done ? share(t - item.done.at - (CLEAR_AFTER - WIPE), WIPE) : 0,
+});

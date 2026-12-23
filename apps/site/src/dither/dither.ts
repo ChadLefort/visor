@@ -1,4 +1,4 @@
-import type { Color } from './colors';
+import type { Ink, Inks } from './inks';
 
 const grow = (grid: number[][]): number[][] => {
   const size = grid.length;
@@ -15,10 +15,6 @@ const grow = (grid: number[][]): number[][] => {
 const BAYER = grow(grow(grow([[0]]))).map((row) => row.map((value) => (value + 0.5) / 64));
 
 export const gridAt = (x: number, y: number) => BAYER[y & 7]?.[x & 7] ?? 0;
-
-export type Ink = 'shell' | 'accent' | 'shade' | 'hollow';
-
-export type Inks = Record<Ink, Color>;
 
 export interface Dot {
   light: number;
@@ -43,12 +39,22 @@ export const dither = (
       const dot = at(x, y);
       const ink = dot && (dot.light > gridAt(x, y) ? dot.ink : dot.behind);
 
-      if (ink) image.data.set([...inks[ink], 255], (y * width + x) * 4);
+      if (!ink) continue;
+
+      const [red, green, blue] = inks[ink];
+      const place = (y * width + x) * 4;
+
+      image.data[place] = red;
+      image.data[place + 1] = green;
+      image.data[place + 2] = blue;
+      image.data[place + 3] = 255;
     }
   }
 
   context.putImageData(image, 0, 0);
 };
+
+export const clamp = (value: number) => Math.min(1, Math.max(0, value));
 
 export const speckle = (x: number, y: number) => {
   const value = Math.sin(x * 127.1 + y * 311.7) * 43_758.5453;

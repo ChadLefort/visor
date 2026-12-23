@@ -3,32 +3,13 @@ import './dither.css';
 import { useEffect, useRef } from 'react';
 
 import { useReducedMotion } from '../motion/useClock';
-import { readColors } from './colors';
-import type { Color } from './colors';
 import { dither } from './dither';
-import type { Inks } from './dither';
 import { eyeAt, glanceAt } from './eye';
 import type { Gaze } from './eye';
+import { inksOf } from './inks';
 
 const FRAME = 1000 / 30;
 const STILL_FOR = 3000;
-
-const brightness = ([red, green, blue]: Color) => red + green + blue;
-
-const inksOf = (element: Element): Inks => {
-  const color = readColors(element);
-  const text = color('--text');
-  const page = color('--bg-solid');
-  const [shell, dark] = brightness(text) > brightness(page) ? [text, page] : [page, text];
-  const hollow = shell === text ? page : color('--dim');
-
-  return {
-    shell,
-    accent: color('--accent'),
-    hollow,
-    shade: [dark[0] * 0.55, dark[1] * 0.55, dark[2] * 0.55],
-  };
-};
 
 export const DitherEye = ({
   className = '',

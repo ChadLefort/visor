@@ -1,129 +1,55 @@
+import './split.css';
+
 import { useRef } from 'react';
 
-import { Machine } from '../motion/Machine';
+import { DotCanvas } from '../dither/DotCanvas';
+import { Caption } from '../motion/Caption';
 import { TypedLine } from '../motion/TypedLine';
 import { useActive } from '../motion/useActive';
 import { useClock } from '../motion/useClock';
 import { Section } from '../section/Section';
-import { CouncilCard } from './CouncilCard';
-import {
-  CARD_AT,
-  LINES,
-  lineStateAt,
-  LOOP,
-  progressAt,
-  pulseAt,
-  REQUEST,
-  REST,
-  REVIEW_AT,
-  stageAt,
-  STAGES,
-  TYPE_AT,
-} from './split-timeline';
-import type { Line } from './split-timeline';
-import { SplitCard } from './SplitCard';
-
-// Where the wires run, in percent of the fleet: from the MacBook's foot to the top of each machine.
-const FROM = { x: 50, y: 54.4 };
-const TO = { left: { x: 16, y: 69.1 }, right: { x: 84, y: 69.1 } };
-
-const Remote = ({ line, t }: { line: Line; t: number }) => {
-  const state = lineStateAt(line, t);
-  const progress = progressAt(line, t);
-  const working = progress > 0 && state === 'working';
-  const done = state === 'done' || state === 'back';
-  const quiet = t >= REVIEW_AT;
-
-  return (
-    <Machine
-      name={line.instance}
-      state={quiet ? 'idle' : done ? 'done' : working ? 'working' : 'idle'}
-      at={`fleet-node fleet-${line.wire ?? 'here'}`}
-    >
-      <p className="machine-model">{working || done ? `${line.title} on ${line.model}` : ''}</p>
-      <div className="machine-bar">
-        <i style={{ transform: `scaleX(${progress})` }} />
-      </div>
-      <p className="machine-status">{done ? 'Handed back' : working ? 'Working' : 'Idle'}</p>
-    </Machine>
-  );
-};
-
-const Stages = ({ t }: { t: number }) => {
-  const stage = stageAt(t);
-
-  return (
-    <ol className="split-stages" aria-label="Stages">
-      {STAGES.map((name) => (
-        <li key={name} aria-current={name === stage ? 'step' : undefined}>
-          {name}
-        </li>
-      ))}
-    </ol>
-  );
-};
+import { splitDots } from './split-dots';
+import { LOOP, REQUEST, REST, seatsAt, stageAt, STAGES, toldAt, TYPE_AT } from './split-timeline';
 
 export const Split = () => {
   const ref = useRef<HTMLElement>(null);
   const t = useClock(useActive(ref), LOOP, REST);
-  const remotes = LINES.filter((line) => line.wire);
+  const seats = seatsAt(t);
+  const stage = stageAt(t);
 
   return (
     <Section
       ref={ref}
       id="orchestrate"
-      field="beams"
+      field="halo"
       name="orchestrate"
       words="ask for a split. each part runs on the machine and model you pick, then combine stacks their branches and a council of models can read the result."
     >
-      <div className="fleet">
-        <svg className="wires" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-          {remotes.map((line) => {
-            const to = TO[line.wire ?? 'left'];
-
-            return (
-              <line
-                key={line.title}
-                x1={FROM.x}
-                y1={FROM.y}
-                x2={to.x}
-                y2={to.y}
-                className={lineStateAt(line, t) === 'proposed' || t >= REVIEW_AT ? '' : 'live'}
-              />
-            );
-          })}
-        </svg>
-        {remotes.map((line) => {
-          const pulse = pulseAt(line, t);
-          const to = TO[line.wire ?? 'left'];
-
-          return (
-            pulse !== undefined && (
-              <i
-                key={line.title}
-                className="pulse fleet-pulse"
-                style={{
-                  left: `${FROM.x + (to.x - FROM.x) * pulse}%`,
-                  top: `${FROM.y + (to.y - FROM.y) * pulse}%`,
-                }}
-                aria-hidden="true"
-              />
-            )
-          );
-        })}
-        <Machine name="MacBook Pro" state="here" at="fleet-node fleet-here">
-          <p className="machine-prompt">
+      <div className="panel">
+        <div className="panel-head">
+          <p className="part-ask">
             <TypedLine text={REQUEST} elapsed={t - TYPE_AT} />
           </p>
-          <Stages t={t} />
-          <div className="split-stack">
-            <SplitCard t={t} shown={t >= CARD_AT && t < REVIEW_AT} />
-            <CouncilCard t={t} shown={t >= REVIEW_AT} />
-          </div>
-        </Machine>
-        {remotes.map((line) => (
-          <Remote key={line.title} line={line} t={t} />
-        ))}
+          <ol className="steps" aria-label="Stages">
+            {STAGES.map((name) => (
+              <li key={name} aria-current={name === stage ? 'step' : undefined}>
+                {name}
+              </li>
+            ))}
+          </ol>
+        </div>
+        <DotCanvas className="split-dots" scene={splitDots(seats, t)}>
+          <ul className="seats">
+            {seats.map(({ name, detail, status }) => (
+              <li key={name}>
+                <b>{name}</b>
+                <span>{detail}</span>
+                <span className={status === 'Working' ? 'seat-busy' : ''}>{status}</span>
+              </li>
+            ))}
+          </ul>
+        </DotCanvas>
+        <Caption mark={stage}>{toldAt(t)}</Caption>
       </div>
     </Section>
   );

@@ -76,14 +76,18 @@ export const WORKFLOWS: readonly Workflow[] = [
     ],
   },
   {
-    id: 'payments',
-    name: 'Payments',
-    caption: 'Your own stages, rules and checks',
+    id: 'security',
+    name: 'Security',
+    caption: 'Your own stages, with a council where it counts',
     pace: 1.1,
     stages: [
-      { ...RESEARCH, told: 'Find every place that touches a charge.' },
+      { ...RESEARCH, told: 'Find what the change exposes and to whom.' },
       { name: 'Implement', told: 'Follow the team-style skill for the code you touch.' },
-      { name: 'Security', told: 'Look for a way to charge twice.', rules: ['Council'] },
+      {
+        name: 'Audit',
+        told: 'Three models look for a way in, then check what they found.',
+        rules: ['Council'],
+      },
       VALIDATE,
       {
         ...PUBLISH,
@@ -96,7 +100,7 @@ export const WORKFLOWS: readonly Workflow[] = [
     id: 'split',
     name: 'Split it',
     caption: 'Big work splits up, then comes back as one',
-    pace: 0.75,
+    pace: 0.9,
     stages: [
       RESEARCH,
       {
@@ -178,10 +182,12 @@ export const progressAt = (workflow: Workflow, elapsed: number) => {
   let start = START;
   let current = 0;
   let share = 0;
+  let into = 0;
 
   const states = workflow.stages.map((stage, index): StageState => {
     const time = workflow.pace * columnsOf(stage);
-    const done = (elapsed - start) / time;
+    const since = elapsed - start;
+    const done = since / time;
 
     start += time;
 
@@ -189,11 +195,12 @@ export const progressAt = (workflow: Workflow, elapsed: number) => {
 
     current = index;
     share = Math.min(1, done);
+    into = since;
 
     if (done >= 1) return 'done';
 
     return stage.waits && done < WAIT ? 'asking' : 'running';
   });
 
-  return { states, current, share };
+  return { states, current, share, into };
 };
