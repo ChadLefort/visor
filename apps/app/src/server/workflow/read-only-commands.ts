@@ -386,6 +386,7 @@ const GIT_READS: Record<string, Check> = {
   'diff-tree': READS,
   // -O opens matches in a pager command.
   grep: writingOption(['--open-files-in-pager'], 'O', 'efABCm'),
+  'hash-object': unless((args) => args.every((arg) => arg === '--stdin' || !arg.startsWith('-'))),
   log: READS,
   'ls-files': READS,
   'ls-tree': READS,
@@ -653,6 +654,7 @@ const READ_ONLY: Record<string, Check> = {
   // --pre runs a command on every file.
   rg: writingOption(['--pre']),
   sed: unless(sedReads),
+  sha256sum: READS,
   shasum: READS,
   sleep: READS,
   // --compress-program runs a program on its temporary files.
