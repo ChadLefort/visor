@@ -59,6 +59,8 @@
     "./marks/MascotHero": "./src/marks/MascotHero.tsx",
     "./marks/MascotMark": "./src/marks/MascotMark.tsx",
     "./marks/SearchEngineIcon": "./src/marks/SearchEngineIcon.tsx",
+    "./marks/SplashEye": "./src/marks/SplashEye.tsx",
+    "./marks/StillDots": "./src/marks/StillDots.tsx",
     "./marks/mascot-eye": "./src/marks/mascot-eye.ts",
     "./marks/mascot-life": "./src/marks/mascot-life.ts",
     "./marks/provider-marks": "./src/marks/provider-marks.ts",

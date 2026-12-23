@@ -2,10 +2,12 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { createFileTreeIconResolver, getBuiltInSpriteSheet } from '@pierre/trees';
+import { EYE_DOT } from '@visor/brand/dither/still-eye';
+import { stillEyePng } from '@visor/brand/dither/still-eye.node';
 import { iconPng, macIconset } from '@visor/brand/image.node';
-import { mascotPaths } from '@visor/brand/svg';
 import { BUILT_IN_THEMES, contrast, readableColor } from '@visor/shared/appearance/themes';
 import { SEARCH_ENGINES } from '@visor/shared/browser/search-engine';
+import { HOME_EYE } from '@visor/shared/layout/desktop-layout';
 import { objectKeys } from '@visor/shared/object-keys';
 import {
   BeszelIcon,
@@ -53,9 +55,6 @@ const INSTANCE_ICONS = objectKeys(INSTANCE_ICON_LABELS);
 const TEMPLATE = { 'template-rendering-intent': 'template' };
 
 const iconName = (id: string) => (id === 'one-dark' ? 'AppIcon' : `AppIcon-${id}`);
-
-const markSvg = (accent: string, size: number) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="${size}" height="${size}">${mascotPaths(accent)}</svg>`;
 
 const rgb = (hex: string) => {
   const [red, green, blue] = [1, 3, 5].map(
@@ -295,7 +294,16 @@ export const drawnSets = (): DrawnSet[] => [
   imageSet(
     'LaunchMark.imageset',
     'mark.png',
-    () => render(markSvg(ONE_DARK.accent, 360), 360),
+    () =>
+      Promise.resolve(
+        stillEyePng({
+          width: HOME_EYE.phone * 3,
+          height: HOME_EYE.phone * 3,
+          cells: HOME_EYE.phone / EYE_DOT,
+          dot: EYE_DOT * 3,
+          radius: HOME_EYE.phone / EYE_DOT / 2,
+        }),
+      ),
     false,
   ),
   ...providerMarks(),

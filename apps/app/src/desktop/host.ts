@@ -182,7 +182,7 @@ const launchColorsOf = (setup: DesktopWindowSetup) => {
   return {
     launchColors: kept,
     saveLaunchColors: (colors: LaunchColors) => {
-      if (colors.background === kept.background && colors.accent === kept.accent) return;
+      if (Bun.deepEquals(colors, kept)) return;
 
       kept = colors;
       void setup.saveLaunchColors(colors).catch((error: unknown) => {

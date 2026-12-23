@@ -52,7 +52,7 @@ export const splashPath = (width: number, height: number) => `/pwa/splash-${widt
 export const splashImages = screens.map((screen) => {
   const [width, height] = imageSize(screen);
 
-  return { width, height };
+  return { width, height, ratio: screen.ratio };
 });
 
 export const splashLinks = screens.map((screen) => {

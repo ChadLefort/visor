@@ -13,6 +13,7 @@ public struct DesktopLayout: Decodable, Sendable {
     public let small: Double
     public let across: Double
     public let down: Double
+    public let phone: Double
   }
 
   public let pageWidth: Double
