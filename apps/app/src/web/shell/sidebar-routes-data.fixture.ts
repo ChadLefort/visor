@@ -392,5 +392,8 @@ export const sidebarRoutesData = (params: URLSearchParams) => {
         }
       : {}),
     ...(params.has('calendar') ? sidebarCalendar(Date.now()) : {}),
+    ...(params.has('plain')
+      ? { appearance: { theme: 'one-dark', custom: [], background: 'plain' as const } }
+      : {}),
   });
 };

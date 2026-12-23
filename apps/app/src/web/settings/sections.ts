@@ -74,6 +74,7 @@ const SECTION_LIST = [
     title: 'Appearance',
     settings: [
       { id: 'appearance.theme', label: 'Theme' },
+      { id: 'appearance.background', label: 'Background' },
       { id: 'appearance.pets', label: 'Working pets' },
       { id: 'appearance.sides', label: 'Messages on opposite sides' },
       { id: 'showThinking', label: 'Show thinking' },
@@ -84,6 +85,8 @@ const SECTION_LIST = [
       'dark',
       'light',
       'density',
+      'dots',
+      'plain',
       'pets',
       'bubbles',
       'chat layout',

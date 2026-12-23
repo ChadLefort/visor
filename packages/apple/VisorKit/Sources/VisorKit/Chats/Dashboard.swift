@@ -195,6 +195,7 @@ public struct Dashboard: Decodable, Sendable, Hashable {
     public let custom: [VisorTheme]?
     public let messageSides: Bool?
     public let sidebarDensity: String?
+    public let background: String?
   }
 
   public var theme: VisorTheme {
@@ -204,6 +205,8 @@ public struct Dashboard: Decodable, Sendable, Hashable {
   }
 
   public var messageSides: Bool { appearance?.messageSides == true }
+
+  public var background: PageBackground { appearance?.background.flatMap(PageBackground.init) ?? .dots }
 
   public var compactSidebar: Bool { appearance?.sidebarDensity != "comfortable" }
 

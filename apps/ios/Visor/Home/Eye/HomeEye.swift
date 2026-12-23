@@ -20,7 +20,9 @@ struct HomeEye: View {
       eye: app.homeEye, perked: !app.live.needs.rows.isEmpty,
       playing: onScreen && !covered && !saving && scene == .active, size: Self.size
     )
-    .background { EyeGlow(eye: Self.size, top: Self.bar + Self.gap + Self.size / 2, words: Self.words) }
+    .background {
+      if app.dots { EyeGlow(eye: Self.size, top: Self.bar + Self.gap + Self.size / 2, words: Self.words) }
+    }
     .onScrollVisibilityChange(threshold: 0.05) { onScreen = $0 }
     .onReceive(
       NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange).receive(on: DispatchQueue.main)
@@ -29,9 +31,13 @@ struct HomeEye: View {
 }
 
 struct HomeBackground: View {
+  @Environment(AppModel.self) private var app
+
   var body: some View {
-    GeometryReader { room in DitherDots(shape: .loose, size: room.size) }
-      .background(Palette.bg)
+    Palette.bg
+      .overlay {
+        if app.dots { GeometryReader { room in DitherDots(shape: .loose, size: room.size) } }
+      }
       .ignoresSafeArea()
   }
 }

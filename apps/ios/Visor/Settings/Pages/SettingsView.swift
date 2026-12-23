@@ -325,6 +325,7 @@ struct AppearanceView: View {
       }
       .listRowBackground(Palette.panel)
 
+      BackgroundSection(store: store)
       ConversationLookSection(store: store)
     }
     .listScreen()

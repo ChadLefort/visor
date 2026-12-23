@@ -9665,6 +9665,10 @@
       "hint": "Across your servers"
     }
   },
+  "backgrounds": {
+    "dots": "Dots",
+    "plain": "Plain"
+  },
   "home": {
     "columns": 12,
     "rows": 288,
@@ -11535,7 +11539,14 @@
       "row": 46,
       "gap": 16,
       "wide": 752,
-      "widest": 1200
+      "widest": 1200,
+      "eye": {
+        "least": 96,
+        "most": 228,
+        "small": 150,
+        "across": 0.4,
+        "down": 0.25
+      }
     },
     "page": 1080,
     "pageWide": 1320,
@@ -16224,6 +16235,8 @@
           "dark",
           "light",
           "density",
+          "dots",
+          "plain",
           "pets",
           "bubbles",
           "chat layout",
@@ -16234,6 +16247,10 @@
           {
             "id": "appearance.theme",
             "label": "Theme"
+          },
+          {
+            "id": "appearance.background",
+            "label": "Background"
           },
           {
             "id": "appearance.pets",

@@ -41,6 +41,7 @@ struct AppearanceView: View {
       }
 
       WindowLookSection()
+      BackgroundSection(store: store)
       SidebarDensitySection(store: store)
       ConversationLookSection(store: store)
     }

@@ -152,6 +152,7 @@ final class AppModel {
 
   var dashboard: Dashboard? { live.dashboard }
   var homeCards: [HomeCard] { homeSources.cards(dashboard) }
+  var dots: Bool { dashboard?.background == .dots }
 
   func conversation(_ key: String) -> Ticket? { dashboard?.conversation(key) }
 

@@ -111,6 +111,7 @@ import { STAGE_AGENT_ROLES } from '@visor/shared/agents/stage-agents';
 import { SIDEBAR_LIMITS } from '@visor/shared/appearance/sidebar-widths';
 import { STAGE_COLORS } from '@visor/shared/appearance/stage-colors';
 import {
+  BACKGROUND_LABELS,
   BADGE_INK,
   BUILT_IN_THEMES,
   MAX_CUSTOM_THEMES,
@@ -363,6 +364,7 @@ import {
 import {
   CONVERSATION_ROOM,
   DEVICE_PANE_WIDTH,
+  HOME_EYE,
   HOME_GAP,
   HOME_ROW,
   HOME_WIDE,
@@ -1246,7 +1248,7 @@ const desktopLayout = () => ({
   pageWidth: PAGE_WIDTH,
   mainRoom: MAIN_ROOM,
   conversationRoom: CONVERSATION_ROOM,
-  home: { row: HOME_ROW, gap: HOME_GAP, wide: HOME_WIDE, widest: HOME_WIDEST },
+  home: { row: HOME_ROW, gap: HOME_GAP, wide: HOME_WIDE, widest: HOME_WIDEST, eye: HOME_EYE },
   page: cssPixels('packages/ui/src/assets/styles/tokens.css', /--content-width: (\d+)px;/),
   pageWide: cssPixels(PANELS_CSS, /\n\.page-wide \{\s*width: min\(100%, (\d+)px\)/),
   asideBreakpoint: cssPixels(PANELS_CSS, /@media \(max-width: (\d+)px\) \{\s*\.page-columns/),
@@ -1466,6 +1468,7 @@ const presentationContract = () => ({
   greetings: GREETINGS,
   placeholders: PLACEHOLDERS,
   homeCards: HOME_CARD_LABELS,
+  backgrounds: BACKGROUND_LABELS,
   home: homeContract(),
   ...mascotMotion(),
   liveActivity: liveActivity(),
