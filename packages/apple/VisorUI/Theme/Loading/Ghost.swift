@@ -101,8 +101,6 @@ private struct Bones: TextRenderer {
 }
 
 private struct Ghost: ViewModifier {
-  static let wait = 0.15
-
   let wave: Int
   let label: String?
   @Environment(\.self) private var environment
@@ -123,11 +121,11 @@ private struct Ghost: ViewModifier {
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(label ?? "")
       .accessibilityHidden(label == nil)
-      .background { if label != nil, !still { GhostLeaving() } }
+      .background { if label != nil, !still { GhostLeaving(shown: shown || follows ? 1 : 0) } }
       // oxlint-disable-next-line visor/comments -- a List draws a new row's first state changes without their animation
       // A list drops animations started as its row appears, so both start a turn later.
       .task {
-        withAnimation(.easeOut(duration: still ? 0 : 0.26).delay(Self.wait)) { shown = true }
+        withAnimation(.easeOut(duration: still ? 0 : 0.26).delay(0.15)) { shown = true }
       }
       .task(id: !still && window.visible) {
         if !still, window.visible {
@@ -152,30 +150,37 @@ private struct Ghost: ViewModifier {
 // oxlint-disable-next-line visor/comments -- SwiftUI animates List rows in and out by sliding them
 /// Crossfades from a ghost to what loaded in its place. SwiftUI's own animation would slide a list's rows, so Core
 /// Animation fades what the ghost sat in from what it last drew to what it draws now, however the two are laid out.
-private struct GhostLeaving: View {
+private struct GhostLeaving: View, Animatable {
+  var shown: Double
   @State private var marker = GhostMarker()
+
+  var animatableData: Double {
+    get { shown }
+    set { shown = newValue }
+  }
 
   var body: some View {
     // oxlint-disable-next-line visor/comments -- lists keep a removed row's views in the window to use again
     // A list hides a removed row instead of taking it out of the window, so the marker hears of it from here.
-    Placed(marker: marker).onDisappear { marker.leave() }
+    Placed(marker: marker, shown: shown).onDisappear { marker.leave() }
   }
 
   private struct Placed: NativeRepresentable {
     let marker: GhostMarker
+    let shown: Double
 
     #if os(macOS)
       func makeNSView(context: Context) -> GhostMarker { marker }
-      func updateNSView(_ marker: GhostMarker, context: Context) {}
+      func updateNSView(_ marker: GhostMarker, context: Context) { marker.shown = shown }
     #else
       func makeUIView(context: Context) -> GhostMarker { marker }
-      func updateUIView(_ marker: GhostMarker, context: Context) {}
+      func updateUIView(_ marker: GhostMarker, context: Context) { marker.shown = shown }
     #endif
   }
 }
 
 private final class GhostMarker: NativeView {
-  private var came = 0.0
+  var shown = 0.0
   private var seen = false
   private var around = NSPointerArray.weakObjects()
 
@@ -214,7 +219,6 @@ private final class GhostMarker: NativeView {
   private func moved() {
     guard window != nil else { return leave() }
 
-    came = CACurrentMediaTime()
     around = .weakObjects()
 
     for view in sequence(first: self as NativeView, next: \.superview) {
@@ -232,7 +236,7 @@ private final class GhostMarker: NativeView {
     let page: NativeView = sequence(first: left, next: \.superview).first { $0 is NativeScroll } ?? left
     let layer: CALayer? = page.layer
 
-    layer?.crossfade(since: came)
+    layer?.crossfade(from: shown)
   }
 }
 
@@ -249,14 +253,13 @@ extension Color {
 }
 
 extension CALayer {
-  /// Nothing to fade from when the ghost left before its wait was over, and a fade already running takes in the change.
-  fileprivate func crossfade(since came: Double) {
-    guard CACurrentMediaTime() - came > Ghost.wait, animation(forKey: kCATransition) == nil else { return }
+  fileprivate func crossfade(from shown: Double) {
+    guard shown > 0, animation(forKey: kCATransition) == nil else { return }
 
     let fade = CATransition()
 
     fade.type = .fade
-    fade.duration = Motion.crossfadeDuration
+    fade.duration = Motion.crossfadeDuration * shown
     fade.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
     add(fade, forKey: kCATransition)
   }
