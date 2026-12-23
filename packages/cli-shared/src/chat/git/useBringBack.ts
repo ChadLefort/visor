@@ -1,8 +1,8 @@
 import { useApp } from '@visor/cli-shared/app/context';
+import { useRun } from '@visor/cli-shared/hooks/useRun';
 import type { Ticket } from '@visor/shared/chats/ticket';
 
 import { bringBack } from '../backend/actions';
-import { useRun } from '../backend/useRun';
 import { useVms } from '../facts/vms';
 import { useChatToast } from './useChatToast';
 

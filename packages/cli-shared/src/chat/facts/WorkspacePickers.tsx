@@ -1,7 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
 import { useToast } from '@visor/cli-shared/components/Toast';
 import { errorMessage } from '@visor/cli-shared/error-message';
-import { Picker } from '@visor/cli-shared/popup/Picker';
 import { canChangeProject, canChangeRuntime } from '@visor/shared/chats/before-worktree';
 import type { ChatRuntimeInput, Ticket } from '@visor/shared/chats/ticket';
 import { ticketRunsInChoices, ticketRunsInId } from '@visor/shared/vms/runs-in';
