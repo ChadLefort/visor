@@ -155,19 +155,14 @@ private struct ConversationPage: View {
       }
       .overlay(alignment: .top) {
         if showsProgress, model.loaded {
-          ProgressPanel(close: { withAnimation(.snappy) { showsProgress = false } }) {
-            draft = Split.addingRun(to: draft)
-            showsProgress = false
-            composerOpen = true
-            composing = true
-          }
-          .padding(.horizontal, 12)
-          .transition(.move(edge: .top).combined(with: .opacity))
+          ProgressPanel(close: { withAnimation(.snappy) { showsProgress = false } }, addRun: addRun)
+            .padding(.horizontal, 12)
+            .transition(.move(edge: .top).combined(with: .opacity))
         }
       }
       .opensCommits(chat.commitLinks, model: model, opened: $openedCommit)
       .navigationDestination(isPresented: $showsPanel) {
-        ConversationPanelScreen(key: model.key, directory: checkout)
+        ConversationPanelScreen(key: model.key, directory: checkout, addRun: addRun)
           .environment(model)
       }
       .sheet(item: $openedAgent) { SubagentSheet(agent: $0) }
@@ -187,6 +182,14 @@ private struct ConversationPage: View {
       #endif
       .followsConversation(chat, sideChat: $sideChat)
       .onDisappear { RecentChats.shared.keep(chat) }
+  }
+
+  private func addRun() {
+    draft = Split.addingRun(to: draft)
+    showsProgress = false
+    showsPanel = false
+    composerOpen = true
+    composing = true
   }
 
   private var voiceOn: Bool? { model.voiceOn(app, voice: chat.voice) }
