@@ -28,6 +28,7 @@ final class ConversationModel {
     @ObservationIgnored private var outlined: ConversationOutline.Source?
   #endif
   private(set) var ticket: Ticket?
+  var vm = ChatVm()
   private(set) var agent: AgentStatus?
   private(set) var agents: [StageAgent] = []
   private(set) var todos: [ConversationTodo] = []
@@ -67,7 +68,7 @@ final class ConversationModel {
   @ObservationIgnored private let transcript = ConversationTranscript()
   @ObservationIgnored private var stream: LiveStream?
   @ObservationIgnored private var resuming: Task<Void, Never>?
-  @ObservationIgnored private weak var app: AppModel?
+  @ObservationIgnored private(set) weak var app: AppModel?
 
   init(key: String, instance: LinkMember? = nil) {
     self.key = key
@@ -83,10 +84,25 @@ final class ConversationModel {
 
   /// The dashboard already has this chat's ticket, so the title and stages are there while its messages load.
   func learn(from app: AppModel) {
-    guard ticket == nil, instance == nil, let known = app.conversation(key) else { return }
+    guard instance == nil, let known = app.conversation(key) else { return }
 
-    client = app.client
-    ticket = known
+    if client == nil { client = app.client }
+
+    if !loaded { show(known, in: \.ticket) }
+
+    if starting != nil {
+      stop()
+      status = .connecting
+    }
+
+    let had = vm.state
+
+    vm.state = known.vmState
+
+    if had != nil, vm.state == nil {
+      vm.stopped = false
+      reconnect()
+    }
   }
 
   func appear(anew: Bool) {
@@ -120,9 +136,9 @@ final class ConversationModel {
   }
 
   func start(_ app: AppModel, typeSize: DynamicTypeSize) async {
-    guard stream == nil, !Task.isCancelled else { return }
-
     self.app = app
+
+    guard stream == nil, starting == nil, !Task.isCancelled else { return }
 
     if let instance {
       do {
@@ -184,13 +200,20 @@ final class ConversationModel {
   func perform(_ what: String, _ action: @escaping (VisorClient) async throws -> Void) {
     guard let client, let app else { return }
 
-    Task { await app.attempt(what, on: client, action) }
+    Task { await attempt(what, on: client, in: app, action) }
   }
 
   // oxlint-disable-next-line visor/comments
   // A refused stream stays, so a wake asks again. An ended session is the app's to renew, which a cold
   // launch from a link meets before the dashboard has, and the chat then opens on the renewed client.
   private func refused(_ error: VisorError, typeSize: DynamicTypeSize) {
+    if error.vmStopped {
+      vm.stopped = true
+      status = .connecting
+
+      return
+    }
+
     guard error.signedOut, instance == nil, let app, let refusedOn = client else {
       app?.failure = error.message
 
@@ -439,7 +462,7 @@ final class ConversationModel {
     }
 
     Task {
-      let done: Void? = await app.attempt("Couldn't send", on: client) { [key] in
+      let done: Void? = await attempt("Couldn't send", on: client, in: app) { [key] in
         try await $0.sendMessage(
           content, images: images.isEmpty ? nil : images,
           fileMentions: fileMentions.isEmpty ? nil : fileMentions, readMentions: typed, to: key)
@@ -469,7 +492,7 @@ final class ConversationModel {
     answering = id
 
     Task {
-      let sent: Void? = await app.attempt(what, on: client, action)
+      let sent: Void? = await attempt(what, on: client, in: app, action)
 
       if sent == nil && answering == id { answering = nil }
     }
@@ -492,7 +515,7 @@ final class ConversationModel {
     }
 
     Task {
-      let sent: Void? = await app.attempt("Couldn't run the command", on: client) { [key] in
+      let sent: Void? = await attempt("Couldn't run the command", on: client, in: app) { [key] in
         try await $0.runShell(command, shared: shared, requestId: requestId, in: key)
       }
 

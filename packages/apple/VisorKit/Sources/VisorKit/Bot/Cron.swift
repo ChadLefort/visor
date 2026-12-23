@@ -62,7 +62,7 @@ public struct CronNote: Sendable, Hashable {
   public enum Kind: Sendable { case project, script, discord, vm }
 
   public static let postsToDiscord = CronNote(kind: .discord, text: "Posts to Discord")
-  public static let runsInVm = CronNote(kind: .vm, text: "Runs in a VM")
+  public static let runsInVm = CronNote(kind: .vm, text: VmWords.shared.cron.note)
 
   public let kind: Kind
   public let text: String

@@ -16,6 +16,7 @@ import {
 import type { Cron, CronDiscordTarget, CronInput, CronSchedule } from '@visor/shared/crons/crons';
 import { ownKey } from '@visor/shared/object-keys';
 import { localTimeZone } from '@visor/shared/time/time-zone';
+import { VM_WORDS } from '@visor/shared/vms/vm-words';
 import { Input, Segment } from '@visor/ui/controls/controls';
 import { FormModal } from '@visor/ui/dialogs/FormModal';
 import { draftForm, draftProblem } from '@visor/ui/forms/form';
@@ -314,11 +315,7 @@ const CronModel: FC<CronDraftProps> = ({ draft }) => {
       disabled={pending}
       purpose="For this cron"
       chosen="Each run starts on this model."
-      fallback={
-        inVm
-          ? 'Runs use your default model if it’s one of Claude Code’s, and Claude Code’s own default if not.'
-          : 'Runs use your default model.'
-      }
+      fallback={inVm ? VM_WORDS.cron.model : 'Runs use your default model.'}
       inVm={inVm}
     />
   );

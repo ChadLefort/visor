@@ -29,6 +29,7 @@ struct ModelPopover: View {
   var purpose: String?
   let current: ModelOption?
   var selectedReference: ModelReference?
+  var inVm = false
   let pick: (ModelOption) -> Void
   var unset: ModelUnset?
   var showsManageLink = true
@@ -45,8 +46,8 @@ struct ModelPopover: View {
 
   private var list: ModelPickerList {
     ModelPickerList(
-      models: app.catalog.models,
-      hidden: app.catalog.hidden,
+      models: VmModels.offered(app.catalog.models, inVm: inVm),
+      hidden: VmModels.offered(app.catalog.hidden, inVm: inVm),
       selected: activeReference,
       favorites: app.catalog.favorites,
       query: query,
@@ -76,11 +77,13 @@ struct ModelPopover: View {
       header
 
       if let missing = missingSelection {
-        Text("Current: \(missing.rawValue) · Not listed")
-          .font(.system(size: 12))
-          .foregroundStyle(Palette.muted)
-          .padding(.horizontal, Space.md)
-          .padding(.top, Space.xs)
+        Text(
+          "Current: \(missing.rawValue) · \(VmModels.refuses(missing.provider, inVm: inVm) ? VmModels.refusal : "Not listed")"
+        )
+        .font(.system(size: 12))
+        .foregroundStyle(Palette.muted)
+        .padding(.horizontal, Space.md)
+        .padding(.top, Space.xs)
       }
 
       filters(providers: snapshot.providers)

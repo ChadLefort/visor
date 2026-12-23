@@ -9,9 +9,9 @@ extension ConversationModel {
     }
   }
 
-  func setRuntime(_ runtime: WorkspaceRuntime, vm: String? = nil) {
-    perform("Couldn't change the runtime") { [key] in
-      try await $0.setWorkspaceRuntime(runtime, vm: vm, of: key)
+  func run(in choice: TicketRunsIn) {
+    perform(VmWords.shared.runtimeFailed) { [key] in
+      try await $0.setWorkspaceRuntime(choice.runtime, vm: choice.vm, of: key)
     }
   }
 

@@ -1,0 +1,117 @@
+{
+  "labels": [
+    {
+      "ticket": {},
+      "label": "This computer"
+    },
+    {
+      "ticket": {
+        "workspaceRuntime": "vm"
+      },
+      "label": "VM"
+    },
+    {
+      "ticket": {
+        "workspaceRuntime": "vm",
+        "vm": "/work/site"
+      },
+      "label": "site VM"
+    }
+  ],
+  "choices": [
+    {
+      "ticket": {},
+      "vms": [],
+      "ids": ["host", "vm"],
+      "picked": "host"
+    },
+    {
+      "ticket": {
+        "workspaceRuntime": "vm",
+        "repository": "/work/site"
+      },
+      "vms": [
+        {
+          "folder": "/work",
+          "clone": false
+        },
+        {
+          "folder": "/work/site",
+          "clone": true
+        },
+        {
+          "folder": "/work/other",
+          "clone": false
+        },
+        {
+          "folder": "/work/sit",
+          "clone": false
+        }
+      ],
+      "ids": ["host", "vm", "/work"],
+      "picked": "vm"
+    },
+    {
+      "ticket": {
+        "workspaceRuntime": "vm",
+        "repository": "/work/site",
+        "vm": "/work"
+      },
+      "vms": [
+        {
+          "folder": "/work",
+          "clone": false
+        }
+      ],
+      "ids": ["host", "vm", "/work"],
+      "picked": "/work"
+    },
+    {
+      "ticket": {
+        "workspaceRuntime": "vm",
+        "repository": "/work/site",
+        "vm": "/gone"
+      },
+      "vms": [],
+      "ids": ["host", "vm", "/gone"],
+      "picked": "/gone"
+    }
+  ],
+  "picks": [
+    {
+      "usual": "/work/site",
+      "offered": [null, "/work/site", "new"],
+      "runsIn": "/work/site"
+    },
+    {
+      "usual": "/work/site",
+      "offered": [null, "/work/site", "new"],
+      "picked": null,
+      "runsIn": null
+    },
+    {
+      "usual": "/work/site",
+      "offered": [null, "/work/site", "new"],
+      "picked": "new",
+      "runsIn": "new"
+    },
+    {
+      "usual": null,
+      "offered": [null, "/work/site"],
+      "picked": "new",
+      "runsIn": "/work/site"
+    },
+    {
+      "usual": null,
+      "offered": [null, "new"],
+      "picked": "/work/portal",
+      "runsIn": "new"
+    },
+    {
+      "usual": null,
+      "offered": [],
+      "picked": "/work/site",
+      "runsIn": null
+    }
+  ]
+}

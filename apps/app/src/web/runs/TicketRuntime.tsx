@@ -4,6 +4,7 @@ import type { Ticket } from '@visor/shared/chats/ticket';
 import { IMAGE_REFS_HEADERS } from '@visor/shared/images/attachments';
 import { ticketRunsInChoices, ticketRunsInId, ticketRunsInLabel } from '@visor/shared/vms/runs-in';
 import type { TicketRunsIn } from '@visor/shared/vms/runs-in';
+import { VM_WORDS } from '@visor/shared/vms/vm-words';
 import { call } from '@visor/ui/api';
 import { toast } from '@visor/ui/toasts/toast';
 
@@ -32,7 +33,7 @@ const RuntimeChoice: React.FC<{ ticket: Ticket }> = ({ ticket }) => {
       ),
     onSuccess: (snapshot) => client.setQueryData(snapshotKey(ticket.key), snapshot),
     // The choice shows the runtime the chat still has, ready for another pick.
-    onError: (error) => toast.error("Couldn't change where it runs", { error }),
+    onError: (error) => toast.error(VM_WORDS.runtimeFailed, { error }),
     onSettled: () => refreshDashboard(client, { streamed: true }),
   });
 
@@ -54,7 +55,7 @@ const RuntimeChoice: React.FC<{ ticket: Ticket }> = ({ ticket }) => {
 
 export const TicketRuntime: React.FC<{ ticket: Ticket }> = ({ ticket }) => (
   <div className="context-property">
-    <span>Runs in</span>
+    <span>{VM_WORDS.runsIn}</span>
     {canChangeRuntime(ticket) ? (
       <RuntimeChoice ticket={ticket} />
     ) : (

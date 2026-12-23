@@ -5,6 +5,7 @@ import { repositoryName } from '@visor/shared/projects/project-groups';
 import { displayTime } from '@visor/shared/time/display-time';
 import { localTimeZone } from '@visor/shared/time/time-zone';
 import { plainText } from '@visor/shared/transcript/plain-text';
+import { VM_WORDS } from '@visor/shared/vms/vm-words';
 import { DiscordIcon } from '@visor/ui/marks/BrandIcons';
 import { toast } from '@visor/ui/toasts/toast';
 import { FileCode, FolderGit2, Pencil, Play, Shield } from 'lucide-react';
@@ -97,7 +98,7 @@ const CronMeta: FC<{ cron: Cron }> = ({ cron }) => {
       {cron.inVm && (
         <span className="cron-card-project">
           <Shield size={15} aria-hidden="true" />
-          Runs in a VM
+          {VM_WORDS.cron.note}
         </span>
       )}
     </p>

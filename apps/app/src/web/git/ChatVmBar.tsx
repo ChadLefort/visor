@@ -1,4 +1,5 @@
 import { conversationsOf } from '@visor/shared/home/dashboard';
+import { VM_WORDS } from '@visor/shared/vms/vm-words';
 import type { FC } from 'react';
 
 import { useDashboard } from '~/web/data/dashboard';
@@ -13,7 +14,7 @@ export const ChatVmBar: FC<{ ticketKey: string }> = ({ ticketKey }) => {
 
   return (
     <div className="git-vm-bar">
-      <span>Commits stay in the VM</span>
+      <span>{VM_WORDS.commitsStay}</span>
       <BringBack folder={vm.folder} />
     </div>
   );
