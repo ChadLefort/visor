@@ -7,6 +7,7 @@ import { NEW_VM } from '@visor/shared/vms/vm-protocol';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
 import type { StartingChat } from '~/server/chats/actions';
+import type { OutsideWork } from '~/server/vm-outside/outside';
 
 import type { VmChatList } from './chat-list';
 import type { VmFiles } from './files';
@@ -199,6 +200,7 @@ type Options = WorktreeOptions & {
   list: VmChatList;
   files: VmFiles;
   undelivered: UndeliveredMessages;
+  outside: Pick<OutsideWork, 'heard'>;
   ownerProfile: OwnerProfile;
   linkPlanning: LinkPlanning;
   planningText: (source: PlanningSource, owner: OwnerPrincipal) => Promise<string>;

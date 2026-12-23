@@ -1,8 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { worksInVm } from '@visor/shared/chats/ticket';
 import { conversationsOf } from '@visor/shared/home/dashboard';
 import { isAppPage } from '@visor/shared/navigation/app-page';
+import { vmOf } from '@visor/shared/vms/runs-in';
 import { IconButton, Modal } from '@visor/ui/controls/controls';
 import { Maximize2, X } from 'lucide-react';
 import type { FC, MouseEvent } from 'react';
@@ -101,7 +101,7 @@ export const SideChatDrawer: FC<SideChatDrawerProps> = ({ chatKey }) => {
                     ticketKey: chatKey,
                     handOffs: data.handOffs ?? [],
                     agents: data.agents ?? [],
-                    inVm: worksInVm(data.ticket),
+                    vm: vmOf(data.ticket),
                   }}
                 >
                   <Conversation

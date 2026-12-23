@@ -10299,6 +10299,12 @@
       "allLinked": "Every Visor on this network is linked.",
       "link": "Link"
     },
+    "vms": {
+      "setting": "vmsUseInstances",
+      "label": "Let VMs use your instances",
+      "description": "An agent in a VM can then start work on this computer and your linked instances, outside the VM.",
+      "failed": "Couldn't change what VMs can use"
+    },
     "pairing": {
       "title": "Link a Visor",
       "asking": "Asking {name}…",
@@ -10824,6 +10830,8 @@
     "provider": "claude-code",
     "otherModels": "VMs run only Claude Code’s models",
     "filesIn": "/in-vm/",
+    "ownMachine": "https://this-computer.invalid",
+    "fresh": "new",
     "capability": "vm-copies",
     "stoppedCode": "vm-stopped"
   },
@@ -11076,6 +11084,7 @@
       "skillsRoot",
       "cloneFolder",
       "linkedBrowserPane",
+      "vmsUseInstances",
       "agentsRoot",
       "provider",
       "model",
@@ -16956,6 +16965,10 @@
           {
             "id": "instances.nearby",
             "label": "Nearby Visors"
+          },
+          {
+            "id": "vmsUseInstances",
+            "label": "Let VMs use your instances"
           }
         ]
       },

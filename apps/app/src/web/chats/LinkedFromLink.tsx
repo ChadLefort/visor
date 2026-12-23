@@ -1,5 +1,6 @@
 import { useRouter } from '@tanstack/react-router';
 import type { LinkedFrom } from '@visor/shared/chats/ticket';
+import { machineOf } from '@visor/shared/link/vm-address';
 import { CornerUpLeft } from 'lucide-react';
 import type { FC } from 'react';
 import { Button } from 'react-aria-components';
@@ -13,9 +14,11 @@ export const LinkedFromLink: FC<{ from: LinkedFrom }> = ({ from: { instance, cha
   const { opening, unanswered, open } = useOpenOnInstance();
   const { history } = useRouter();
 
+  const machine = machineOf(instance.url);
+
   const openOrigin = () => {
-    if (instance.url) {
-      void open(instance.name, () => switchInstance(instance.url, chat.path, instance.name));
+    if (machine) {
+      void open(instance.name, () => switchInstance(machine, chat.path, instance.name));
     } else history.push(chat.path);
   };
 

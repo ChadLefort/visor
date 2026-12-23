@@ -216,10 +216,11 @@ import { createUsageHistory } from '~/server/usage-history/service';
 import { createVault } from '~/server/vault/bitwarden';
 import { createVaultConfigStore } from '~/server/vault/config';
 import { createVaultService } from '~/server/vault/service';
-import { createAsks } from '~/server/vm-runs/asks';
-import { createVmDoor } from '~/server/vm-runs/door';
+import { createAllowedPlaces } from '~/server/vm-outside/places';
+import { createInsideVm, createOutsideServices } from '~/server/vm-outside/runtime';
 import { createVmRuns } from '~/server/vm-runs/vm-runs';
 import type { ForHost } from '~/server/vm-visors/guest-route';
+import { cronsVmPath } from '~/server/vm-visors/paths';
 import { createVmVisors } from '~/server/vm-visors/service';
 import type { VmVisors } from '~/server/vm-visors/service';
 import { addVmWorktree } from '~/server/vm-visors/worktree';
@@ -383,6 +384,33 @@ type BackgroundDependencies = {
   confinement: Confinement;
 };
 
+const createRoutes = (
+  {
+    options,
+    late,
+    readSettings,
+  }: Pick<BackgroundDependencies, 'options' | 'late' | 'readSettings'>,
+  here: Parameters<typeof createInstanceRoute>[0]['here'],
+) => {
+  const insideVm = vmFolder() ? createInsideVm(late) : undefined;
+
+  const outward = createInstanceRoute({
+    link: late.link,
+    self: async () => ({ ...linkIdentity(await readSettings()), url: '' }),
+    here,
+  });
+
+  return {
+    insideVm,
+    instanceRoute: insideVm?.route ?? outward,
+    forVms: createOutsideServices(
+      late,
+      outward,
+      cronsVmPath(profilePaths(options.config.database).root),
+    ),
+  };
+};
+
 const createStartedChats = (
   { options, late, readSettings, modelState, local }: BackgroundDependencies,
   agent: ReturnType<typeof createUnattendedAgent>,
@@ -405,22 +433,20 @@ const createStartedChats = (
   );
 
   const temp = options.transferDirectory ?? tmpdir();
-  const asks = vmFolder() ? createAsks() : undefined;
 
-  const instanceRoute = createInstanceRoute({
-    link: late.link,
-    self: async () => ({ ...linkIdentity(await readSettings()), url: '' }),
-    here: () => ({
-      ...linked.linkedChats,
-      ...vmDoor,
-      bundleFor: orchestration.peerRuns.bundleFor,
-    }),
-  });
+  const { insideVm, instanceRoute, forVms } = createRoutes({ options, late, readSettings }, () => ({
+    ...linked.linkedChats,
+    ...doors.vmDoor,
+    ...doors.fromVmDoor,
+    bundleFor: orchestration.peerRuns.bundleFor,
+    repositoryFor: orchestration.peerRuns.repositoryFor,
+  }));
 
   const vmRuns = createVmRuns({
     ...late,
     passing: () => late.vmVisors().passing,
     fetchBundle: instanceRoute.fetchBundle,
+    outside: () => forVms.outside,
     temp,
     retryMs: options.orchestrationTimings?.vmRetryMs,
   });
@@ -428,8 +454,7 @@ const createStartedChats = (
   const orchestration = createOrchestration({
     late,
     route: instanceRoute,
-    fetchBundle: asks?.fetchBundle ?? instanceRoute.fetchBundle,
-    inVm: asks !== undefined,
+    inVm: insideVm !== undefined,
     modelState,
     readSettings,
     startChat: scheduled.startChat,
@@ -451,9 +476,22 @@ const createStartedChats = (
     readChatTurn,
   );
 
-  const vmDoor = createVmDoor({ vmChatFor: linked.vmChatFor, vmRuns });
+  const doors = forVms.doors(
+    { vmChatFor: linked.vmChatFor, vmRuns },
+    () => linked.linkedChats,
+    orchestration.peerRuns,
+  );
 
-  return { scheduled, linked, orchestration, vmRuns, vmDoor, instanceRoute, asks };
+  return {
+    scheduled,
+    linked,
+    orchestration,
+    vmRuns,
+    ...doors,
+    instanceRoute,
+    insideVm,
+    vmOutside: forVms.outside,
+  };
 };
 
 type ReviewParts = Parameters<typeof createMemoryReview>;
@@ -1109,6 +1147,12 @@ const createInstanceServices = (
   const later: { sharing?: SharingService } = {};
   const dismissals = linkedDismissals(core.late);
 
+  const allowed = createAllowedPlaces({
+    settings: core.settings,
+    here: () => core.late.vmVisors().linked.vms.last(),
+    changed: () => link.vmsChanged(),
+  });
+
   const link = createApplicationLink({
     row: core.secrets('link'),
     authority: async () => later.sharing?.issuingAuthority(),
@@ -1133,6 +1177,8 @@ const createInstanceServices = (
     heardNow: (url, answer) => void dismissals.heard(url, answer),
     vms: () => core.late.vmVisors().linked.vms.last(),
     loadVms: () => core.late.vmVisors().linked.vms.load(),
+    ...(core.insideVm ? {} : { forVms: allowed.forVms }),
+    given: core.insideVm?.given.list,
     frameChat: (key) =>
       readFrameChat(
         {
@@ -1154,9 +1200,16 @@ const createInstanceServices = (
     },
   });
 
-  const offerVms = () => core.tools.applyVms(link.view().vms !== undefined);
+  const offerVms = () => {
+    core.tools.applyVms(link.view().vms !== undefined);
+    core.late.vmVisors().placesChanged();
+  };
 
   link.watchVms(offerVms);
+
+  allowed.load().catch((error: unknown) => {
+    logger.warning('Couldn’t read whether VMs can use other instances: {error}', { error });
+  });
 
   const push = createInstancePush(core, link, dashboard, commits, agentPanes);
 
@@ -1308,14 +1361,16 @@ const vmFor = async (
 };
 
 const forHostOf = (
-  { asks, config, cronRunChats, givenMemory, orchestration, ...core }: ApplicationCore,
+  { insideVm, config, cronRunChats, givenMemory, orchestration, ...core }: ApplicationCore,
   startChat: ForHost['startChat'],
 ): ForHost | undefined =>
   givenMemory &&
-  asks && {
+  insideVm && {
     startChat,
     peerRuns: orchestration.peerRuns,
-    asks,
+    asks: insideVm.asks,
+    places: insideVm.given,
+    reportFor: core.linkedChats.reportFor,
     carryOn: core.carryOnLinked,
     runs: cronRunChats,
     keepModels: async (given) => {
@@ -1379,6 +1434,7 @@ const vmVisorsOf = ({ core, projects, usage, changed, vmsChanged }: VmVisorsOpti
     usedHere: () => directoriesInUse(core),
     leaveProjects: (vm) => leaveVm(core.late, vm),
     passed: core.vmRuns,
+    outside: core.vmOutside,
     addWorktree: async (project, input) =>
       addVmWorktree(
         project,
@@ -1490,6 +1546,7 @@ const closeApplication = async (
     agentMcp,
     antigravity,
     errorReports,
+    insideVm,
   }: ApplicationCore,
   parts: ApplicationParts,
 ) => {
@@ -1527,7 +1584,10 @@ const closeApplication = async (
     }
   }
 
-  await harness.close(context);
+  const closing = harness.close(context);
+
+  insideVm?.asks.end();
+  await closing;
 };
 
 const subagentFilesOf = (
@@ -1649,6 +1709,7 @@ const createApplicationReads = (
     council: core.council.actions,
     peerRuns: core.orchestration.peerRuns,
     vmDoor: core.vmDoor,
+    fromVmDoor: core.fromVmDoor,
     instances: parts.instanceStatus,
     checkInstances: () =>
       checkInstances({
@@ -1916,6 +1977,8 @@ const startApplicationServices = async (
       await core.memoryReview.revive();
     }),
   );
+
+  await core.insideVm?.given.load();
 
   // Before Home Assistant can ask again, as no wait survives a restart.
   await abandonVoiceWaits(core.late);

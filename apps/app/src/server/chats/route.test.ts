@@ -75,6 +75,7 @@ const started = async (body: object, inVm = false) => {
 
           return { ticket: parent, messages };
         },
+        vmOf: async () => (inVm ? VM_PROJECT : undefined),
         vmFor: async ({ folder }) => (folder === VM_PROJECT ? VM_PROJECT : undefined),
         instances: (reachesNone) =>
           reachesNone ? [] : [{ name: 'Tower', url: 'https://tower.local' }],

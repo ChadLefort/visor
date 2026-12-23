@@ -15,7 +15,7 @@ export type InstancesFor = (
 
 type TargetsDependencies = {
   link: () => Pick<LinkService, 'peers' | 'linkedNow' | 'peerFetch'>;
-  vms: () => string[];
+  listed: () => { places: string[]; vms: string[] };
   modelState: Pick<ApplicationModelState, 'initialize' | 'availableModels'>;
   instancesFor: InstancesFor;
 };
@@ -51,7 +51,7 @@ const repositoryAnswers = async (
 
 export const createTargets = ({
   link,
-  vms,
+  listed,
   modelState,
   instancesFor,
 }: TargetsDependencies): Targets => {
@@ -71,19 +71,25 @@ export const createTargets = ({
       repositoryAnswers(instancesFor, project, online),
     ]);
 
-    return {
-      instances: instances.map(({ name, url }) => {
-        const answer = repositories.get(url);
-        const count = running.get(url);
+    const { places, vms } = listed();
 
-        return {
-          name,
-          online: online[url] ?? false,
-          ...(answer ? { repository: answer.repository, canClone: answer.canClone } : {}),
-          ...(count === undefined ? {} : { busy: count > 0 }),
-        };
-      }),
-      vms: vms(),
+    const inReach = places.map((name) => ({ name, online: true }));
+
+    const linked = instances.map(({ name, url }) => {
+      const answer = repositories.get(url);
+      const count = running.get(url);
+
+      return {
+        name,
+        online: online[url] ?? false,
+        ...(answer ? { repository: answer.repository, canClone: answer.canClone } : {}),
+        ...(count === undefined ? {} : { busy: count > 0 }),
+      };
+    });
+
+    return {
+      instances: [...linked, ...inReach],
+      vms,
       models: models.map((model) => ({
         model: modelReference(model.provider, model.id),
         name: model.name,

@@ -39,11 +39,12 @@ extension Ticket {
   }
 
   public var worksInVm: Bool { workspace?.hasPrefix(Contract.shared.vms.filesIn) == true }
+  public var workingVm: String? { worksInVm ? vm ?? Contract.shared.vms.fresh : nil }
   public var shownWorkspace: String? { workspace.map(RunsIn.shown) }
 }
 
 extension LinkView {
-  public func mentioned(inVm: Bool) -> [LinkMember] { inVm ? [] : others + vms }
+  public func mentioned(inVm vm: String?) -> [LinkMember] { vm.map { forVms[$0] ?? [] } ?? others + vms }
 }
 
 extension Vm {

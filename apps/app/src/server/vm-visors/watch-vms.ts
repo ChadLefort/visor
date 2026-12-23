@@ -3,6 +3,7 @@ import type { FSWatcher } from 'node:fs';
 import { basename, dirname } from 'node:path';
 
 import { getLogger } from '@logtape/logtape';
+import { isMissing } from '@visor/shared/fs-errors';
 import { devvmSshConfig } from '@visor/shared/vms/ssh-config.node';
 
 const logger = getLogger(['visor', 'vm-visors']);
@@ -18,7 +19,7 @@ export const createVmWatch = (changed: () => void) => {
     watcher?.close();
     watcher = undefined;
 
-    if (!missed) {
+    if (!missed && !isMissing(error)) {
       logger.warning('Visor won’t notice VMs that are started outside it: {error}', { error });
     }
 

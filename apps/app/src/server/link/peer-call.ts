@@ -14,13 +14,13 @@ export const NEWER_PEER = 'A linked instance is newer. Update this one.';
 export type PeerFetch = (url: string, init: BunFetchRequestInit) => Promise<Response>;
 
 export const unreachable = (url: string, error: unknown, name?: string) => {
-  const host = new URL(url).host;
+  const who = name ?? new URL(url).host;
   const code = certificateError(error);
 
   if (code) {
     return new RequestError(
       'unavailable',
-      `${host}'s certificate isn't one this instance trusts (${code}). Run the same Visor on both, or link its .local address by code.`,
+      `${who}'s certificate isn't one this instance trusts (${code}). Run the same Visor on both, or link its .local address by code.`,
     );
   }
 
@@ -28,7 +28,7 @@ export const unreachable = (url: string, error: unknown, name?: string) => {
     'unavailable',
     name
       ? `${name} isn't answering. It may be asleep or off this network.`
-      : `${host} isn't answering.`,
+      : `${who} isn't answering.`,
   );
 };
 
@@ -75,9 +75,8 @@ export const postToPeer = async (
 // Shown to the owner, from an instance that may not be trusted yet.
 export const PeerErrorSchema = z.object({ error: z.string().max(300) });
 
-export const peerRefusal = (url: string, value: unknown) =>
-  PeerErrorSchema.safeParse(value).data?.error ??
-  `${new URL(url).host} didn't take the link request.`;
+export const peerRefusal = (url: string, value: unknown, name = new URL(url).host) =>
+  PeerErrorSchema.safeParse(value).data?.error ?? `${name} didn't take the link request.`;
 
 export const knock = (
   fetcher: PeerFetch,

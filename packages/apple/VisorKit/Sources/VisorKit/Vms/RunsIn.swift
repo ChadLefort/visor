@@ -62,6 +62,8 @@ public struct RunsIn: Decodable, Sendable, Hashable {
   }
 
   static func machine(_ address: String) -> String {
+    if address == Contract.shared.vms.ownMachine { return "" }
+
     guard let path = URLComponents(string: address)?.percentEncodedPath,
       path.hasPrefix(Contract.shared.vms.filesIn)
     else { return address }

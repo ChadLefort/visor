@@ -13,6 +13,15 @@ export const refusalOf = (error: unknown) => {
     : undefined;
 };
 
+export const orRefused = <T>(asked: Promise<T>) =>
+  asked.catch((error: unknown) => {
+    const refused = refusalOf(error);
+
+    if (refused) return { refused };
+
+    throw error;
+  });
+
 export const unlessRefused = <T>(asked: Promise<T>) =>
   asked.catch((error: unknown) => {
     if (!refusalOf(error)) throw error;

@@ -1,6 +1,8 @@
 import { mentionInstances } from '@visor/shared/composer/mentions';
 import type { LinkView } from '@visor/shared/link/link';
+import { OWN_MACHINE } from '@visor/shared/link/vm-address';
 import { RequestError } from '@visor/shared/responses';
+import { NEW_VM } from '@visor/shared/vms/vm-protocol';
 import type { InstanceAnswer, RunInstances } from '@visor/shared/workflow/orchestration';
 
 import { repositoryIdentity } from '~/server/git/repository-identity';
@@ -52,6 +54,13 @@ export const createRunInstances = (
 
   const others = () => mentionInstances(view());
 
+  const answerable = () => {
+    const { forVms } = view();
+    const own = forVms?.[NEW_VM]?.filter(({ url }) => url === OWN_MACHINE) ?? [];
+
+    return [...own, ...others()];
+  };
+
   const answerOf = (repository: string, member: Member) => {
     const key = `${repository} ${member.url}`;
     const kept = answers.get(key);
@@ -77,7 +86,7 @@ export const createRunInstances = (
       throw new RequestError('invalid-request', `${project} isn't one of your projects.`);
     }
 
-    const members = others();
+    const members = answerable();
     const repository = await repositoryIdentity(project);
 
     if (!repository) {
@@ -88,7 +97,7 @@ export const createRunInstances = (
       };
     }
 
-    const answered = await forRepository(repository);
+    const answered = await Promise.all(members.map((member) => answerOf(repository, member)));
 
     return { repository, instances: answered.map((item) => withVerdicts(item, repository)) };
   };

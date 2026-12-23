@@ -122,6 +122,9 @@ export const createVmLinkedChats = ({
 
       return list.projectOf(vm);
     },
+    repositoriesIn: async (vm: string) => [
+      ...new Set([vm, ...(await list.chatsIn(vm)).flatMap(({ repository }) => repository ?? [])]),
+    ],
     waitForIdle: createMovingWait(news, moving),
     readTurn: async (key: string, known?: string): Promise<ChatTurn> => {
       const chat = await list.get(key);

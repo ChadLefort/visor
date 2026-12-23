@@ -20,6 +20,7 @@ import { claudeModel } from '~/server/models/claude-model.fixture';
 import { defaultSettings } from '~/server/settings/settings';
 import { createMemorySettings } from '~/server/settings/settings.fixture';
 import { createUploads } from '~/server/uploads/uploads';
+import { outsideFixture } from '~/server/vm-outside/outside.fixture';
 
 import type { Guest, GuestRequest } from './guest';
 import {
@@ -83,6 +84,7 @@ const setup = async (answer: Answer = () => undefined, worktree = WORKTREE) => {
   const sent: { path: string; body: unknown }[] = [];
   const published: string[] = [];
   const discarded: string[] = [];
+  const forgotten: string[] = [];
   const retired: string[] = [];
   const linked: unknown[] = [];
   const own = new Set<string>();
@@ -174,6 +176,12 @@ const setup = async (answer: Answer = () => undefined, worktree = WORKTREE) => {
       },
       capabilities: async () => ({ status: 'missing' }),
       uploads,
+      outside: {
+        ...outsideFixture(),
+        forget: async (keys) => {
+          forgotten.push(...keys);
+        },
+      },
       linkPlanning: async (source, key) => {
         if (vm.refuses) throw new Error(vm.refuses);
 
@@ -316,6 +324,7 @@ const setup = async (answer: Answer = () => undefined, worktree = WORKTREE) => {
     kept,
     left,
     pauses,
+    forgotten,
     uploads,
     hangUp,
     profile,
@@ -571,6 +580,17 @@ it('keeps a chat that couldn’t start with its message, until it’s tried agai
   await expect(begin(visors, newWorktree, OTHER)).rejects.toThrow('No such model.');
   await visors.forward(removing(OTHER), OTHER);
   expect(await listedAs(visors, OTHER)).toBeUndefined();
+});
+
+it.each([true, false])('forgets what it kept of a removed chat, started or not', async (starts) => {
+  const { visors, vm, forgotten } = await setup(removal([]));
+
+  if (!starts) vm.broken = 'devvm is out of space.';
+
+  await begin(visors, start('claude-opus-5-5')).catch(() => undefined);
+  expect(forgotten).toEqual([]);
+  await visors.forward(removing(KEY), KEY);
+  expect(forgotten).toEqual([KEY]);
 });
 
 it('takes a new worktree away with a chat that never started in it', async () => {

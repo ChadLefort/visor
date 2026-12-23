@@ -46,17 +46,14 @@ const remoteChatsOptions = (key: string | undefined, handOffs: number, enabled: 
     staleTime: 15_000,
   });
 
-type NewChatPlace = { project?: string; inVm: boolean };
+type NewChatPlace = { project?: string; vm?: string };
 
-export const useMentionSources = ({
-  project,
-  inVm,
-}: Partial<NewChatPlace> = {}): MentionSources => {
+export const useMentionSources = ({ project, vm }: NewChatPlace = {}): MentionSources => {
   const conversation = useConversationMentions();
 
   const instances = useQuery({
     ...linkOptions,
-    select: (view) => mentionInstances(view, conversation?.inVm ?? inVm),
+    select: (view) => mentionInstances(view, conversation ? conversation.vm : vm),
     staleTime: 60_000,
   }).data;
 

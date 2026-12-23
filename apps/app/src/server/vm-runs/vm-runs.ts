@@ -2,7 +2,7 @@ import { getLogger } from '@logtape/logtape';
 import type { LinkMember } from '@visor/shared/link/link';
 import { RequestError } from '@visor/shared/responses';
 
-import { json, securityHeaders } from '~/lib/http/response.server';
+import { json } from '~/lib/http/response.server';
 import { repositoryIdentity } from '~/server/git/repository-identity';
 import { vmHoldsAnother } from '~/server/orchestration/instance-refusal';
 import {
@@ -21,12 +21,9 @@ import { peerRunKey, withPage } from '~/server/orchestration/peer-runs';
 import type { FetchBundle } from '~/server/orchestration/run-bundle';
 import type { FeatureContext } from '~/server/runtime/feature-context';
 import { ensureTask } from '~/server/runtime/harness';
+import type { OutsideWork } from '~/server/vm-outside/outside';
 import type { Guest } from '~/server/vm-visors/guest';
-import {
-  GUEST_COMMANDS_PATH,
-  GUEST_RUN_BUNDLES_PATH,
-  GUEST_SPLIT_RUNS_PATH,
-} from '~/server/vm-visors/guest-route';
+import { GUEST_COMMANDS_PATH, GUEST_SPLIT_RUNS_PATH } from '~/server/vm-visors/guest-route';
 import { VM_GONE } from '~/server/vm-visors/passing';
 import type { Passing } from '~/server/vm-visors/passing';
 import { requireVmModel } from '~/server/vm-visors/require-model';
@@ -34,13 +31,14 @@ import { post } from '~/server/vm-visors/start-post';
 import { receivedWord } from '~/server/workflow/owners-word';
 
 import { createAskAnswers, UNSENT } from './answer-asks';
+import { guestBundle } from './guest-bundle';
 import { lookWhileAway, lookWithUnsaid } from './looks';
 import { createOwedSender } from './owed';
 import type { OwedSender } from './owed';
 import { createPassTask } from './pass-task';
 import { attemptOf, createPassedStore, waitsToGo } from './passed';
 import type { Ended, Owed, Passed, PassedRun, StartExec, StartRun } from './passed';
-import { refusalOf } from './refusals';
+import { orRefused } from './refusals';
 import { standInFor, startedBy } from './stand-in';
 
 const logger = getLogger(['visor', 'vm-runs']);
@@ -48,6 +46,7 @@ const logger = getLogger(['visor', 'vm-runs']);
 export type VmRunsOptions = FeatureContext & {
   passing: () => Passing;
   fetchBundle: FetchBundle;
+  outside: () => Pick<OutsideWork, 'answer' | 'fetchOutside'>;
   temp: string;
   retryMs?: number | undefined;
 };
@@ -89,15 +88,6 @@ const startRefusal = async (
 
 const explained = (words: string, { unsent }: Passed) =>
   unsent ? words.replaceAll(UNSENT, () => unsent) : words;
-
-const orRefused = <T>(asked: Promise<T>) =>
-  asked.catch((error: unknown) => {
-    const refused = refusalOf(error);
-
-    if (refused) return { refused };
-
-    throw error;
-  });
 
 const relay = async (
   { passing }: Parts,
@@ -472,27 +462,7 @@ const bundleFrom = async (
 
   if (passed?.kind !== 'run' || request.exec) return json(404, { error: NOT_THERE });
 
-  const got = await orRefused(
-    passing()
-      .reach(vm, false)
-      .then((guest) =>
-        guest.request(GUEST_RUN_BUNDLES_PATH, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ caller: stand.caller, request: asked }),
-        }),
-      ),
-  );
-
-  if ('refused' in got) return json(404, { error: got.refused });
-
-  return new Response(got.body, {
-    status: got.status,
-    headers: {
-      ...securityHeaders(),
-      'Content-Type': got.headers.get('Content-Type') ?? 'application/octet-stream',
-    },
-  });
+  return guestBundle(() => passing().reach(vm, false), { caller: stand.caller, request: asked });
 };
 
 export const createVmRuns = (options: VmRunsOptions) => {

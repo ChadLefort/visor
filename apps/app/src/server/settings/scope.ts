@@ -20,6 +20,7 @@ const SCOPES = {
   skillsRoot: 'local',
   cloneFolder: 'local',
   linkedBrowserPane: 'local',
+  vmsUseInstances: 'local',
   agentsRoot: 'local',
   provider: 'portable',
   model: 'portable',

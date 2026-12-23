@@ -14,7 +14,7 @@ import type {
   LinkedReport,
   LinkMember,
 } from '@visor/shared/link/link';
-import { chatPageAt, vmAddress } from '@visor/shared/link/vm-address';
+import { chatPageAt, machineOf, vmAddress } from '@visor/shared/link/vm-address';
 import { parseRequest, RequestError } from '@visor/shared/responses';
 import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
 
@@ -268,7 +268,7 @@ export const handOffKey = (caller: LinkMember, request: LinkedChatRequest) =>
     : undefined;
 
 const briefFrom = (caller: LinkMember, { origin }: LinkedChatRequest) =>
-  `${caller.name} handed you this from "${origin.summary}"${caller.url && ` (${caller.url}${origin.path})`}. Your last answer is shown there to the owner as it is, under this instance's name, so answer the request itself. Don't add a summary of it or a note to that conversation.`;
+  `${caller.name} handed you this from "${origin.summary}"${machineOf(caller.url) && ` (${machineOf(caller.url)}${origin.path})`}. Your last answer is shown there to the owner as it is, under this instance's name, so answer the request itself. Don't add a summary of it or a note to that conversation.`;
 
 const names = (list: readonly string[]) =>
   list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list.at(-1)}` : (list[0] ?? '');

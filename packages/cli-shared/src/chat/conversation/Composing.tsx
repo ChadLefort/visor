@@ -1,8 +1,8 @@
 import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import { apiPath } from '@visor/shared/api/api-paths';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
-import { worksInVm } from '@visor/shared/chats/ticket';
 import { conversationDirectory } from '@visor/shared/code/file-mentions';
+import { vmOf } from '@visor/shared/vms/runs-in';
 
 import type { ConversationActions } from '../backend/actions';
 import { Composer } from '../composer/Composer';
@@ -48,7 +48,7 @@ const useWhatToSay = ({ snapshot, agent, actions, view }: WhatToSayOptions) => {
   const offer = useOffer(snapshot, actions, draft);
 
   const mentions = useMentionSources({
-    place: { chat: key, agents: view.agents, inVm: worksInVm(snapshot.ticket) },
+    place: { chat: key, agents: view.agents, vm: vmOf(snapshot.ticket) },
     models: apiPath('chatModels', { key }),
     wanted: !agent && draft.includes('@'),
   });

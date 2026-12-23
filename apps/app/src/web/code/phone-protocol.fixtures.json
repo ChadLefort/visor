@@ -177,12 +177,12 @@
     },
     {
       "type": "changes",
-      "scope": "commit:81458c8",
+      "scope": "commit:0f98b1f",
       "scopes": [
         { "id": "working", "label": "Working tree" },
         { "id": "branch", "label": "Against main" },
         { "id": "base", "label": "Against base" },
-        { "id": "commit:81458c8", "label": "Against 81458c8" }
+        { "id": "commit:0f98b1f", "label": "Against 0f98b1f" }
       ],
       "files": [
         {

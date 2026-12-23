@@ -111,7 +111,7 @@ const RunItem: FC<RunItemProps> = ({ run, orchestrator, actions, workflows }) =>
   const elsewhere = run.project !== orchestrator.repository;
   const project = run.project && elsewhere ? projectOf(run.project)?.name : undefined;
   const linkedPlace = useRunPlace(run.instance);
-  const place = worksInVm(orchestrator) ? undefined : linkedPlace;
+  const place = worksInVm(orchestrator) ? run.instance : linkedPlace;
   const { status, label } = runStatus(run);
   const detail = runDetail(run, { project, place: place?.name }, workflows?.stops(run));
   const sections = runMenu(run, actions);

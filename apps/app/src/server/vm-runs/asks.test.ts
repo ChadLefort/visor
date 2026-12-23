@@ -3,6 +3,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { LINK_CHATS_PATH, LINK_RUN_EXEC_PATH, LINK_RUN_PATH } from '@visor/shared/link/link';
 import { RequestError } from '@visor/shared/responses';
 import { eventually } from '@visor/testing/eventually.fixture';
 import { Hono } from 'hono';
@@ -10,6 +11,8 @@ import { Hono } from 'hono';
 import type { ApiEnv } from '~/lib/http/middleware.server';
 import type { LinkedRunBundleRequest } from '~/server/orchestration/linked-runs';
 import type { FetchBundle } from '~/server/orchestration/run-bundle';
+import type { OutsideWork } from '~/server/vm-outside/outside';
+import { outsideFixture } from '~/server/vm-outside/outside.fixture';
 import type { Guest } from '~/server/vm-visors/guest';
 import { createGuestRoutes } from '~/server/vm-visors/guest-route';
 import type { ForHost } from '~/server/vm-visors/guest-route';
@@ -66,7 +69,10 @@ const passedMove = (run: string, state: Passed['state'] = 'sent'): PassedRun => 
   messages: [],
 });
 
-const world = async (fetchBundle: FetchBundle, waitMs?: number) => {
+const world = async (
+  fetchBundle: FetchBundle,
+  { waitMs, answer }: { waitMs?: number; answer?: OutsideWork['answer'] } = {},
+) => {
   const temp = await mkdtemp(join(tmpdir(), 'visor-vm-asks-'));
   const passed: Record<string, Passed> = { one: passedExec('one'), two: passedExec('two') };
   const asks = createAsks(waitMs ? { waitMs } : {});
@@ -84,7 +90,15 @@ const world = async (fetchBundle: FetchBundle, waitMs?: number) => {
 
   const routes = new Hono<ApiEnv>().route('/api', createGuestRoutes({ asks } as ForHost));
   const guest = { request: async (path, init) => routes.request(path, init) } as Guest;
-  const hear = createAskAnswers({ store, fetchBundle, temp, retryMs: 5 });
+
+  const hear = createAskAnswers({
+    store,
+    fetchBundle,
+    outside: () => ({ ...outsideFixture(), ...(answer ? { answer } : {}) }),
+    temp,
+    retryMs: 5,
+  });
+
   const { caller, origin } = standInFor(VM, TOWER, 'PROJ-1');
 
   const wants = (exec: string, url = caller.url) => {
@@ -264,7 +278,7 @@ test('what’s still open is announced again to whoever connects', async () => {
 });
 
 test('an ask nobody answers ends, so the work can try again', async () => {
-  const { wants } = await world(sending('files'), 5);
+  const { wants } = await world(sending('files'), { waitMs: 5 });
 
   expect(await wants('one')).toContain('in time');
 });
@@ -301,4 +315,68 @@ test('a run moved into the VM again gets its own branch, not an earlier move’s
   expect(await sent).toBe(true);
   expect(await Bun.file(dest).text()).toContain(`refs/heads/${branch}\n`);
   expect(asked).toEqual([{ origin: 'PROJ-1', run: 'line-1', repository: REPOSITORY }]);
+});
+
+test('a stop or a release goes ahead of calls that are still waiting', async () => {
+  const held = Promise.withResolvers<void>();
+  let started = 0;
+
+  const { asks, hear } = await world(sending('unused'), {
+    answer: async (_vm, { place }) => {
+      if (place === 'asleep') {
+        started += 1;
+        await held.promise;
+      }
+
+      return { answer: { place } };
+    },
+  });
+
+  const waiting = Array.from({ length: 9 }, () =>
+    asks.call({ place: 'asleep', path: LINK_RUN_PATH, body: { action: 'start' } }),
+  );
+
+  hear();
+  await eventually(() => started === 8);
+
+  const ends = [
+    asks.call({ place: 'one', path: LINK_RUN_PATH, body: { action: 'stop' } }),
+    asks.call({ place: 'two', path: LINK_RUN_PATH, body: { action: 'release' } }),
+    asks.call({ place: 'three', path: LINK_RUN_EXEC_PATH, body: { action: 'stop' } }),
+  ];
+
+  hear();
+  expect(await Promise.all(ends)).toEqual([{ place: 'one' }, { place: 'two' }, { place: 'three' }]);
+  held.resolve();
+  await Promise.all(waiting);
+});
+
+test('a VM’s calls are answered a few at a time, and none of them holds up the rest for good', async () => {
+  const { promise, resolve } = Promise.withResolvers<void>();
+  const started: string[] = [];
+  let open = 0;
+  let most = 0;
+
+  const { asks, hear } = await world(sending('unused'), {
+    answer: async (_vm, { place }) => {
+      started.push(place);
+      open += 1;
+      most = Math.max(most, open);
+      await promise;
+      open -= 1;
+
+      return { answer: { place } };
+    },
+  });
+
+  const places = Array.from({ length: 20 }, (_, index) => `place-${index}`);
+  const calls = places.map((place) => asks.call({ place, path: LINK_CHATS_PATH, body: {} }));
+
+  hear();
+  await eventually(() => started.length === 8);
+  hear();
+  resolve();
+  expect(await Promise.all(calls)).toEqual(places.map((place) => ({ place })));
+  expect(started.toSorted()).toEqual(places.toSorted());
+  expect(most).toBe(8);
 });

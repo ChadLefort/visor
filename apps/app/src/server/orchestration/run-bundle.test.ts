@@ -17,7 +17,12 @@ afterEach(async () => {
 
 const git = (cwd: string, ...args: string[]) => {
   const ran = Bun.spawnSync(
-    ['git', '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.test', ...args],
+    [
+      'git',
+      ...['user.name=Fixture', 'user.email=fixture@example.test'].flatMap((each) => ['-c', each]),
+      ...['maintenance.auto=false', 'gc.auto=0'].flatMap((each) => ['-c', each]),
+      ...args,
+    ],
     { cwd },
   );
 

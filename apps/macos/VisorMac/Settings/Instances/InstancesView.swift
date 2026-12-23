@@ -27,8 +27,11 @@ struct InstancesView: View {
       if let link = app.group.link {
         if link.linked { LinkedGroupSection(link: link) } else { LinkStartSection(shared: sharing?.value?.url) }
       }
+
+      VmInstancesSection(store: store)
     }
     .sheet(isPresented: $addingPhone) { AddPhoneSheet() }
+    .task { await app.queries[VmsService.tools].load() }
     .task { await sharing?.watch(seen: window.seen) }
     .task(id: sharing?.value?.state) {
       if sharing?.value?.state == "starting" { await sharing?.poll(every: .seconds(2), while: true, seen: window.seen) }

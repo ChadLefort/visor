@@ -265,7 +265,7 @@ struct Composer: View {
   private var instances: [LinkMember] {
     let link = model.instance == nil ? app.group.link : model.link
 
-    return link?.mentioned(inVm: model.ticket?.worksInVm == true) ?? []
+    return link?.mentioned(inVm: model.ticket?.workingVm) ?? []
   }
 
   @ViewBuilder

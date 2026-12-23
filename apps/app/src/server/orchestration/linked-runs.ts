@@ -43,6 +43,7 @@ export const LinkedRunRequestSchema = z.discriminatedUnion('action', [
     /** An automatic run, like a cron's, is behind it: it counts toward that instance's spend cap. */
     unattended: z.optional(z.literal(true)),
     carry: z.optional(z.object({ branch: z.string().check(z.maxLength(250)), from: KeySchema })),
+    word: z.optional(PassedWordSchema),
   }),
   z.extend(RunRefSchema, { action: z.literal('look') }),
   /**

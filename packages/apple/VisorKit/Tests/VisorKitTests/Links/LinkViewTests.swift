@@ -59,17 +59,17 @@ private struct OfferedMentions: Decodable {
   }
 
   let view: LinkView
-  let inVm: Bool
+  let vm: String?
   let offered: [Offered]
 }
 
-@Test func mentionsOfferLinkedMachinesAndVmsButNothingInsideOne() throws {
+@Test func mentionsInAVmOfferOnlyWhatThatVmMayUse() throws {
   let cases = try sharedFixture(
     "packages/shared/src/composer/mention-instances.fixtures.json", as: [OfferedMentions].self)
 
   for each in cases {
     #expect(
-      each.view.mentioned(inVm: each.inVm).map { OfferedMentions.Offered(name: $0.name, place: $0.place) }
+      each.view.mentioned(inVm: each.vm).map { OfferedMentions.Offered(name: $0.name, place: $0.place) }
         == each.offered)
   }
 }

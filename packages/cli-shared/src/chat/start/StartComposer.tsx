@@ -156,7 +156,7 @@ export const StartComposer = ({ place, chat, width, tall, leave }: StartComposer
   const wanted = useChat((state) => (state.drafts[NEW_CHAT_DRAFT] ?? '').includes('@'));
 
   const mentions = useMentionSources({
-    place: { project, inVm: Boolean(runsIn.vm) },
+    place: { project, vm: runsIn.vm ?? undefined },
     models: API_PATHS.availableModels,
     wanted,
   });

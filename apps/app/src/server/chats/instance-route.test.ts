@@ -35,6 +35,8 @@ const routeWith = (others: LinkMember[], vms: LinkMember[]) => {
       askVm: unused,
       fetchRunBundle: unused,
       fetchVmBundle: unused,
+      askFromVm: unused,
+      fetchFromVmBundle: unused,
     }),
     self: async () => TOWER,
     here: () => ({
@@ -43,6 +45,9 @@ const routeWith = (others: LinkMember[], vms: LinkMember[]) => {
       vmFor: unused,
       vmBundleFor: unused,
       bundleFor: unused,
+      repositoryFor: unused,
+      callFor: unused,
+      callForBundle: unused,
     }),
   });
 };

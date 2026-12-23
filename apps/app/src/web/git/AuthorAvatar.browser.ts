@@ -53,7 +53,7 @@ test('Against a commit lists each commit with its author, its age and its id, an
 
   await expect(head.locator('img')).toHaveAttribute('src', '/api/git/avatar/u5001');
   await expect(head).toContainText('Chell Johnson');
-  await expect(head).toContainText('81458c8');
+  await expect(head).toContainText('0f98b1f');
   await expect(head).toContainText('HEAD');
   await expect(picker.getByRole('option', { name: /Cache saved carts/ })).not.toContainText('HEAD');
 });

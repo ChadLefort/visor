@@ -35,6 +35,8 @@ type ApplicationLinkInput = FeatureContext &
     | 'heardNow'
     | 'vms'
     | 'loadVms'
+    | 'forVms'
+    | 'given'
     | 'frameChat'
     | 'records'
     | 'authority'
@@ -167,6 +169,8 @@ export const createApplicationLink = (input: ApplicationLinkInput) => {
     heardNow,
     vms,
     loadVms,
+    forVms,
+    given,
     frameChat,
     records,
     authority,
@@ -185,6 +189,8 @@ export const createApplicationLink = (input: ApplicationLinkInput) => {
     heardNow,
     vms,
     loadVms,
+    ...(forVms ? { forVms } : {}),
+    given,
     frameChat,
     records,
     authority,

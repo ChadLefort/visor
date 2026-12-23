@@ -4,7 +4,6 @@
     "view": {
       "linked": false
     },
-    "inVm": false,
     "offered": []
   },
   {
@@ -18,7 +17,6 @@
         }
       ]
     },
-    "inVm": false,
     "offered": [
       {
         "name": "site VM",
@@ -47,7 +45,6 @@
         "calendar": false
       }
     },
-    "inVm": false,
     "offered": [
       {
         "name": "Tower",
@@ -86,7 +83,6 @@
         }
       ]
     },
-    "inVm": false,
     "offered": [
       {
         "name": "Tower",
@@ -103,7 +99,7 @@
     ]
   },
   {
-    "name": "a chat inside a VM",
+    "name": "a chat inside a VM that may not use other instances",
     "view": {
       "linked": true,
       "self": "https://here.example.test",
@@ -129,7 +125,114 @@
         }
       ]
     },
-    "inVm": true,
+    "vm": "/work/site",
+    "offered": []
+  },
+  {
+    "name": "a chat inside a VM that may",
+    "view": {
+      "linked": true,
+      "self": "https://here.example.test",
+      "master": "https://here.example.test",
+      "members": [
+        {
+          "url": "https://here.example.test",
+          "name": "MacBook"
+        },
+        {
+          "url": "https://tower.example.test",
+          "name": "Tower"
+        }
+      ],
+      "sync": {
+        "todos": false,
+        "calendar": false
+      },
+      "vms": [
+        {
+          "url": "/in-vm/work/site",
+          "name": "site VM"
+        }
+      ],
+      "forVms": {
+        "/work/site": [
+          {
+            "url": "https://this-computer.invalid",
+            "name": "MacBook"
+          },
+          {
+            "url": "https://tower.example.test",
+            "name": "Tower"
+          },
+          {
+            "url": "/in-vm/work/api",
+            "name": "api VM"
+          }
+        ],
+        "/work/api": []
+      }
+    },
+    "vm": "/work/site",
+    "offered": [
+      {
+        "name": "MacBook",
+        "place": "This computer"
+      },
+      {
+        "name": "Tower",
+        "place": "tower.example.test"
+      },
+      {
+        "name": "api VM",
+        "place": "/work/api"
+      }
+    ]
+  },
+  {
+    "name": "a chat inside a VM nobody listed, like the one of shared crons",
+    "view": {
+      "linked": true,
+      "self": "https://here.example.test",
+      "master": "https://here.example.test",
+      "members": [
+        {
+          "url": "https://here.example.test",
+          "name": "MacBook"
+        },
+        {
+          "url": "https://tower.example.test",
+          "name": "Tower"
+        }
+      ],
+      "sync": {
+        "todos": false,
+        "calendar": false
+      },
+      "vms": [
+        {
+          "url": "/in-vm/work/site",
+          "name": "site VM"
+        }
+      ],
+      "forVms": {
+        "/work/site": [
+          {
+            "url": "https://this-computer.invalid",
+            "name": "MacBook"
+          },
+          {
+            "url": "https://tower.example.test",
+            "name": "Tower"
+          },
+          {
+            "url": "/in-vm/work/api",
+            "name": "api VM"
+          }
+        ],
+        "/work/api": []
+      }
+    },
+    "vm": "/profile/vms/crons",
     "offered": []
   }
 ]
