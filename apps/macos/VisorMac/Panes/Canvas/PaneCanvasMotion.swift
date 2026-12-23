@@ -15,7 +15,7 @@ final class PaneContainerView: NSView {
   private let focused: () -> Bool
   private var motionBaseFrame: CGRect?
   private var motionTargetFrame: CGRect?
-  private let clipMask = CALayer()
+  private let clipMask = CAShapeLayer()
 
   init(model: PaneModel, page: PanePageView, focused: @escaping () -> Bool) {
     pane = model.id
@@ -29,9 +29,6 @@ final class PaneContainerView: NSView {
     layer?.cornerCurve = .continuous
     layer?.masksToBounds = true
     clipsToBounds = true
-    clipMask.backgroundColor = NSColor.white.cgColor
-    clipMask.cornerRadius = PaneLook.radius
-    clipMask.cornerCurve = .continuous
     addSubview(page)
     addSubview(edge)
   }
@@ -73,7 +70,7 @@ final class PaneContainerView: NSView {
     CATransaction.commit()
   }
 
-  func setMotionFrame(_ target: CGRect) {
+  func setMotionFrame(_ target: CGRect, uncovered: CGPath? = nil) {
     guard let base = motionBaseFrame else { return }
 
     motionTargetFrame = target
@@ -83,8 +80,10 @@ final class PaneContainerView: NSView {
 
     layer?.transform = CATransform3DMakeTranslation(dx, dy, 0)
 
-    if target.width < base.width - 0.5 || target.height < base.height - 0.5 {
-      clipMask.frame = CGRect(origin: .zero, size: target.size)
+    let smaller = target.width < base.width - 0.5 || target.height < base.height - 0.5
+
+    if let shape = uncovered ?? (smaller ? PaneFrames.shape(target, radius: PaneLook.radius) : nil) {
+      clipMask.path = shape.moved(from: target)
 
       if layer?.mask !== clipMask { layer?.mask = clipMask }
     } else if layer?.mask != nil {
@@ -157,9 +156,19 @@ final class PaneLayerStageView: NSView {
   override func hitTest(_ point: NSPoint) -> NSView? { nil }
 }
 
+extension CGPath {
+  fileprivate func moved(from frame: CGRect) -> CGPath? {
+    var shift = CGAffineTransform(translationX: -frame.minX, y: -frame.minY)
+
+    return copy(using: &shift)
+  }
+}
+
 final class PaneMotionDecoration {
   let backdrop = CALayer()
   let border = CALayer()
+  private let backdropMask = CAShapeLayer()
+  private let borderMask = CAShapeLayer()
   private let rightStrip = CALayer()
   private let bottomStrip = CALayer()
   private let translucent: Bool
@@ -191,7 +200,14 @@ final class PaneMotionDecoration {
     borderParent?.addSublayer(border)
   }
 
-  func update(target: CGRect, baseSize: CGSize) {
+  func update(target: CGRect, baseSize: CGSize, uncovered: CGPath? = nil) {
+    let shape = uncovered?.moved(from: target)
+
+    for (layer, mask) in [(backdrop, backdropMask), (border, borderMask)] {
+      mask.path = shape
+      layer.mask = shape == nil ? nil : mask
+    }
+
     border.frame = target
     border.opacity = target.width >= 2 && target.height >= 2 ? 1 : 0
 
@@ -487,7 +503,14 @@ extension PaneCanvasView {
       moves.append(move)
     }
 
-    for move in moves { show(move, at: 0) }
+    // oxlint-disable-next-line visor/comments -- the panes are see-through, so one lying over another would show it
+    // The focused pane passes in front of the ones that move, and those in front of the ones that stay.
+    func depth(_ move: PaneFrameRun.Move) -> Int {
+      move.host.pane == workspace.focused ? 0 : move.from != move.to ? 1 : 2
+    }
+
+    moves.sort { depth($0) < depth($1) }
+    show(moves, at: 0)
 
     return moves
   }
@@ -512,11 +535,17 @@ extension PaneCanvasView {
       backdropParent: backdropView.layer, borderParent: borderView.layer)
   }
 
-  private func show(_ move: PaneFrameRun.Move, at part: Double) {
-    let current = PaneFrames.lerp(move.from, to: move.to, by: part)
+  private func show(_ moves: [PaneFrameRun.Move], at part: Double) {
+    var front: [CGRect] = []
 
-    move.host.setMotionFrame(current)
-    move.decoration?.update(target: current, baseSize: move.host.motionBaseSize)
+    for move in moves {
+      let current = PaneFrames.lerp(move.from, to: move.to, by: part)
+      let uncovered = PaneFrames.uncovered(current, by: front, radius: PaneLook.radius)
+
+      move.host.setMotionFrame(current, uncovered: uncovered)
+      move.decoration?.update(target: current, baseSize: move.host.motionBaseSize, uncovered: uncovered)
+      front.append(current)
+    }
   }
 
   func remove(_ host: PaneContainerView) {
@@ -578,7 +607,7 @@ extension PaneCanvasView {
     CATransaction.begin()
     CATransaction.setDisableActions(true)
 
-    for move in run.moves { show(move, at: eased) }
+    show(run.moves, at: eased)
 
     if part >= 1, let workspace {
       finish()

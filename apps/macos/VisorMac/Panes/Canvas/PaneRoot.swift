@@ -76,7 +76,7 @@ private struct PaneFrameView: View {
     .overlay { PanePulseEdge(pane: model.id, radius: radius) }
     .vimArea(.pane(model.id), dims: false)
     .opacity(dragging ? 0.4 : 1)
-    .animation(DeskMotion.hover, value: dragging)
+    .animation(dragging ? DeskMotion.hover : nil, value: dragging)
     .onHover { hovering = $0 }
     .onChange(of: floating) { hovering = false }
     .onGeometryChange(for: Double.self) {
@@ -197,7 +197,7 @@ struct PaneEdge: View {
     .opacity(dragging ? 0.4 : 1)
     .animation(still ? nil : DeskMotion.hover, value: focused)
     .animation(still ? nil : DeskMotion.hover, value: jumped)
-    .animation(DeskMotion.hover, value: dragging)
+    .animation(dragging ? DeskMotion.hover : nil, value: dragging)
     .vimLandingDim(.pane(pane))
     .environment(\.vimKeys, VimFocus.shared)
     .accessibilityHidden(true)
