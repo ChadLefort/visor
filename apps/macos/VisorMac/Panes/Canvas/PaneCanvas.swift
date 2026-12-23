@@ -34,6 +34,12 @@ struct PaneCanvas: NSViewRepresentable {
   func updateNSView(_ canvas: PaneCanvasView, context: Context) {
     canvas.show(workspace, models: models, animated: !still)
   }
+
+  // oxlint-disable-next-line visor/comments -- AppKit adds up the constraints of every page to find a view's own size
+  /// The canvas takes the space it is given. Without an answer AppKit goes through every pane's page for one.
+  func sizeThatFits(_ proposal: ProposedViewSize, nsView: PaneCanvasView, context: Context) -> CGSize? {
+    proposal.replacingUnspecifiedDimensions(by: .zero)
+  }
 }
 
 final class PaneCanvasView: NSView {
@@ -143,7 +149,7 @@ final class PaneCanvasView: NSView {
       if animated, before?.id == next.id, models[pane] == nil, host.superview === self, !host.isHidden {
         departing.append(host)
       } else {
-        host.removeFromSuperview()
+        remove(host)
       }
     }
 
@@ -171,7 +177,7 @@ final class PaneCanvasView: NSView {
     if animated, switched || moved, window != nil, !bounds.isEmpty {
       animate(next, from: old, departing: departing, switched: switched)
     } else {
-      for host in departing { host.removeFromSuperview() }
+      for host in departing { remove(host) }
 
       finish()
       place(next)
@@ -249,8 +255,9 @@ final class PaneCanvasView: NSView {
 
     guard window != nil else {
       endDividerDrag()
+      finish()
 
-      return finish()
+      return store.leaveAll()
     }
 
     let watched: NSEvent.EventTypeMask = [.leftMouseDown, .rightMouseDown, .otherMouseDown, .keyDown]
@@ -274,6 +281,12 @@ final class PaneCanvasView: NSView {
     host.lastResponder = handed?.responder
 
     return host
+  }
+
+  func shows(_ pane: PaneID) -> Bool {
+    guard window != nil, let host = hosts[pane] else { return false }
+
+    return host.superview === self && !host.isHidden
   }
 
   func screenFrame(of pane: PaneID) -> CGRect? {

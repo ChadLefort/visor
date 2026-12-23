@@ -56,7 +56,7 @@ extension PaneStore {
 
     if !workspaces[at].close(pane) { workspaces.remove(at: at) }
 
-    forget([pane])
+    drop([pane])
   }
 
   private func followBrowser(of pane: PaneID) {

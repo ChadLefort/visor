@@ -4,7 +4,7 @@ import VisorKit
 extension PaneStore {
   func floats(_ pane: PaneID) -> Bool { floating.contains { $0.pane == pane } }
 
-  func leads(_ pane: PaneID) -> Bool { shown.focused == pane || floats(pane) }
+  func leads(_ pane: PaneID) -> Bool { shown.focused == pane || floats(pane) || leaving[pane]?.led == true }
 
   func float(_ pane: PaneID, to frame: CGRect) -> Bool {
     guard shown.panes.contains(pane), floating.count < PaneLimits.shared.floating else { return false }
@@ -41,7 +41,7 @@ extension PaneStore {
       update { $0.replace(onto, with: pane) }
 
       if case .empty? = models[onto]?.showing {
-        forget([onto])
+        drop([onto])
       } else {
         swapped = onto
       }
@@ -52,7 +52,7 @@ extension PaneStore {
     case nil:
       if let waiting = models[before], case .empty = waiting.showing {
         update { $0.replace(before, with: pane) }
-        forget([before])
+        drop([before])
       } else if let next = dockRoom(for: pane, beside: before) {
         set(next)
       } else {
@@ -82,7 +82,7 @@ extension PaneStore {
     guard floats(pane) else { return }
 
     floating.removeAll { $0.pane == pane }
-    forget([pane])
+    drop([pane])
 
     if keyed == pane { follow(nil) }
   }
