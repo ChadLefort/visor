@@ -212,6 +212,7 @@ public struct PendingMessage: Decodable, Sendable, Hashable, Identifiable {
   public let mode: String
 
   public var steers: Bool { mode == "steer" }
+  public var content: MessagePick.Split { MessagePick.split(text: text, images: []) }
 }
 
 // oxlint-disable-next-line visor/comments -- newer servers can send unknown levels
