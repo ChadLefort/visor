@@ -1,3 +1,9 @@
+import { watch } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import { dirname } from 'node:path';
+
+import { BILLING } from './usage-takes';
+
 const STYLE = `
 *{box-sizing:border-box}
 html{height:100%}
@@ -23,6 +29,7 @@ const page = (title: string, body: string) =>
   );
 
 const CHAMBERS = `<style>
+:root{--brand:#2f6feb}
 .board{width:min(1120px,100%)}
 .chamber-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
 .chamber{padding:20px;background:#fff;border:1px solid #e1e4e8;border-radius:12px}
@@ -38,13 +45,36 @@ const CHAMBERS = `<style>
 <article class="chamber chamber-testing"><h2>Chamber 04</h2><p class="state">In test</p><p>Subject: Chell, 12 min in</p></article>
 <article class="chamber chamber-cleaning"><h2>Chamber 07</h2><p class="state">Being cleaned</p><p>Back in 20 min</p></article>
 <article class="chamber chamber-missing"><h2>Chamber 09</h2><p class="state">Cake missing</p><p>Decommissioned, pending the cake inquiry</p></article>
-</div></section>`;
+</div></section><style id="live"></style><script>
+new EventSource('/chambers/style').onmessage = ({ data }) => { document.getElementById('live').textContent = JSON.parse(data); };
+</script>`;
 
-export const startDemoSite = () =>
+const IN_TEST_RULE = /\.chamber-testing \{[^}]*\}/;
+
+const followStyle = (stylesheet: string, signal: AbortSignal) =>
+  new Response(
+    new ReadableStream<string>({
+      start: async (controller) => {
+        const send = async () => {
+          const rule = IN_TEST_RULE.exec(await readFile(stylesheet, 'utf8'))?.[0] ?? '';
+
+          if (!signal.aborted) controller.enqueue(`data: ${JSON.stringify(rule)}\n\n`);
+        };
+
+        const watcher = watch(dirname(stylesheet), { signal }, () => void send());
+
+        watcher.on('error', () => watcher.close());
+        await send();
+      },
+    }),
+    { headers: { 'Content-Type': 'text/event-stream' } },
+  );
+
+export const startDemoSite = (stylesheet: string, port = 0) =>
   Bun.serve({
     hostname: '127.0.0.1',
-    port: 0,
-    fetch: (request) => {
+    port,
+    fetch: (request, server) => {
       const { pathname } = new URL(request.url);
 
       if (pathname === '/login') {
@@ -53,6 +83,14 @@ export const startDemoSite = () =>
           '<form class="card"><h1>Log on</h1><p>Welcome back to Test Chambers.</p><label>Email <input type="email" name="email" autocomplete="username"></label><label>Password <input type="password" name="password" autocomplete="current-password"></label><button type="submit">Log on</button></form>',
         );
       }
+
+      if (pathname === '/chambers/style') {
+        server.timeout(request, 0);
+
+        return followStyle(stylesheet, request.signal);
+      }
+
+      if (pathname === '/billing') return page('Billing · Test Chambers', BILLING);
 
       if (pathname === '/chambers') return page('Chamber status · Test Chambers', CHAMBERS);
 

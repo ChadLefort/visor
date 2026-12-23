@@ -103,7 +103,7 @@ const demoUsage = (): NonNullable<ApplicationModelsOptions['providerUsage']>['tr
         'Anthropic',
         [
           ['5-hour limit', 300, 38, 137],
-          ['Weekly limit', 10_080, 87, 3 * 24 * 60],
+          ['Weekly limit', 10_080, 41, 3 * 24 * 60],
         ],
         'pi-oauth',
         startedAt,
@@ -117,7 +117,7 @@ const demoUsage = (): NonNullable<ApplicationModelsOptions['providerUsage']>['tr
           {
             label: 'Extra usage',
             kind: 'extra',
-            percentage: 49.4,
+            percentage: 24,
             percentageMeaning: 'used',
             resetLabel: null,
             resetAt: null,

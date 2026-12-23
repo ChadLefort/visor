@@ -15,7 +15,30 @@ it('makes its tool calls first, then answers, then follows up', () => {
   expect(call?.stopReason).toBe('toolUse');
   expect(text(call)).toContain('"name":"create_artifact"');
   expect(text(sideChatReply(first, 1, 1))).toContain('My pick.');
-  expect(text(sideChatReply(first, 1, 2))).toContain('Going with A.');
+
+  const change = sideChatReply(first, 1, 2);
+
+  expect(text(change)).toContain('"name":"edit"');
+  expect(text(sideChatReply(first, 2, 2))).toContain('takes the full width');
+});
+
+it("answers a comment on the board's phone layout", () => {
+  const first = 'How should the chamber board look on phones?';
+
+  expect(text(sideChatReply(first, 0, 1))).toContain('one column below 720px');
+  expect(text(sideChatReply(first, 0, 2))).toContain('stays red at every width');
+});
+
+it('offers a reply for each take on the usage chart', () => {
+  const first = 'Give me three takes on the test chamber usage chart for the billing page.';
+
+  expect(text(sideChatReply(first, 1, 1))).toContain('"name":"create_artifact"');
+
+  const answer = sideChatReply(first, 2, 1);
+
+  expect(text(answer)).toContain('"name":"ask"');
+  expect(text(answer)).toContain('Go with B');
+  expect(text(sideChatReply(first, 3, 2))).toContain('Going with B.');
 });
 
 it('answers the code editor question about chamber 09', () => {

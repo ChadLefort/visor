@@ -2,6 +2,7 @@ import { fauxAssistantMessage, fauxText, fauxToolCall } from '@earendil-works/pi
 
 import { CHAMBER_SPLIT } from './chamber-runs';
 import { DEMO_REPO } from './github';
+import { USAGE_TAKES } from './usage-takes';
 
 type Call = { say: string; name: string; args: Parameters<typeof fauxToolCall>[1] };
 
@@ -9,6 +10,8 @@ type SideChat = {
   first: RegExp;
   calls?: Call[];
   answer: string;
+  replies?: string[];
+  followUpCalls?: Call[];
   followUp?: string;
 };
 
@@ -116,8 +119,60 @@ const SIDE_CHATS: SideChat[] = [
       '- **B, swipe**: one card at a time; the other chambers are easy to miss.',
       '- **C, compact list**: the shortest page, but each chamber’s note hides behind a tap.',
     ].join('\n'),
+    followUpCalls: [
+      {
+        say: 'Giving that card the full width.',
+        name: 'edit',
+        args: {
+          path: 'styles/site.css',
+          edits: [
+            {
+              oldText: '.chamber-testing {\n  border-color: var(--brand);\n}',
+              newText:
+                '.chamber-testing {\n  order: -1;\n  grid-column: 1 / -1;\n  border-color: var(--brand);\n}',
+            },
+          ],
+        },
+      },
+    ],
+    followUp: 'Done. Chamber 04 takes the full width now.',
+  },
+  {
+    first: /^How should the chamber board look on phones/,
+    answer: [
+      'I’d stack the cards in one column below 720px, with chambers in test first. The status colors stay as they are.',
+      '',
+      '- **Below 720px**: one column, each card at full width.',
+      '- **From 720px**: the grid as it is today.',
+      '- **At 320px**: chamber 09’s note wraps, and everything still fits.',
+    ].join('\n'),
     followUp:
-      'Going with A. Stacking the cards with chambers in test first, then checking it on the iPhone beside us.',
+      'Will do: chamber 09’s card stays red at every width, and on a phone it stacks last, under the chambers in test.',
+  },
+  {
+    first: /^Give me three takes on the test chamber usage chart/,
+    calls: [
+      {
+        say: 'Reading how the site looks today.',
+        name: 'read',
+        args: { path: 'chambers.html' },
+      },
+      {
+        say: 'Mocking up three takes.',
+        name: 'create_artifact',
+        args: { title: 'Test chamber usage: three takes', kind: 'html', content: USAGE_TAKES },
+      },
+    ],
+    answer: [
+      'Three takes on the test chamber usage chart, all on the same twelve months of tests: **Test chamber usage: three takes**.',
+      '',
+      '- **A, bars**: easy to compare months, busy on a phone.',
+      '- **B, area with the incinerator line**: shows the trend and the limit at a glance. My pick.',
+      '- **C, stat tiles**: the numbers first, the shape second.',
+    ].join('\n'),
+    replies: ['Go with A', 'Go with B', 'Go with C'],
+    followUp:
+      'Going with B. Building the area chart with the incinerator line into the billing page now.',
   },
   {
     first: /run the migration audit on staging/,
@@ -131,7 +186,8 @@ export const sideChatReply = (first: string, results: number, owners: number) =>
 
   if (!chat) return undefined;
 
-  const next = chat.calls?.[results];
+  const followUpCalls = owners > 1 ? (chat.followUpCalls ?? []) : [];
+  const next = [...(chat.calls ?? []), ...followUpCalls][results];
 
   if (next) {
     return fauxAssistantMessage([fauxText(next.say), fauxToolCall(next.name, next.args)], {
@@ -141,6 +197,16 @@ export const sideChatReply = (first: string, results: number, owners: number) =>
 
   if (owners > 1) {
     return fauxAssistantMessage(chat.followUp ?? 'Noted. Anything else about this one?');
+  }
+
+  if (chat.replies && results === (chat.calls ?? []).length) {
+    return fauxAssistantMessage(
+      [
+        fauxText(chat.answer),
+        fauxToolCall('ask', { waiting: false, options: chat.replies.map((label) => ({ label })) }),
+      ],
+      { stopReason: 'toolUse' },
+    );
   }
 
   return fauxAssistantMessage(chat.answer);

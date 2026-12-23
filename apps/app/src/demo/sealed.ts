@@ -23,6 +23,7 @@ import { createSpeech } from '~/server/speech/speech';
 import { folderLabel } from '~/server/terminals/sessions';
 import type { Terminals } from '~/server/terminals/sessions';
 
+import { createPlayedTerminal, PLAYED_FOLDER } from './played-terminal';
 import { TERMINAL_SESSION } from './terminal-session';
 import { createDemoVms } from './vms';
 
@@ -34,8 +35,31 @@ const ELSEWHERE = 'This demo reaches no server but its own fixtures.';
 
 type Listener = Parameters<Terminals['subscribe']>[1];
 
-const createSealedTerminals = (home: string): Terminals => {
-  const sessions = new Map<string, { cwd: string; listeners: Set<Listener> }>();
+type SealedSession = {
+  cwd: string;
+  listeners: Set<Listener>;
+  screen: string;
+  played?: ReturnType<typeof createPlayedTerminal>;
+};
+
+const createSealedTerminals = (home: string, played: boolean): Terminals => {
+  const sessions = new Map<string, SealedSession>();
+
+  const start = (cwd: string) => {
+    const session: SealedSession = { cwd, listeners: new Set(), screen: SEALED_SCREEN };
+
+    if (!played) return session;
+
+    session.screen = '';
+    session.played = createPlayedTerminal((text) => {
+      session.screen += text;
+
+      for (const listener of session.listeners) listener.data(text);
+    });
+    session.played.start();
+
+    return session;
+  };
 
   const close = (id: string) => {
     const session = sessions.get(id);
@@ -49,11 +73,11 @@ const createSealedTerminals = (home: string): Terminals => {
 
   return {
     open: (id, cwd) => {
-      const session = sessions.get(id) ?? { cwd, listeners: new Set() };
+      const session = sessions.get(id) ?? start(cwd);
 
       sessions.set(id, session);
 
-      return session.cwd;
+      return session.played ? PLAYED_FOLDER : session.cwd;
     },
     subscribe: (id, listener) => {
       const session = sessions.get(id);
@@ -64,11 +88,11 @@ const createSealedTerminals = (home: string): Terminals => {
         return () => {};
       }
 
-      listener.data(SEALED_SCREEN);
+      listener.data(session.screen);
       listener.foreground?.({
         program: 'zsh',
         folder: session.cwd,
-        label: folderLabel(session.cwd, home),
+        label: session.played ? PLAYED_FOLDER : folderLabel(session.cwd, home),
         busy: false,
       });
       session.listeners.add(listener);
@@ -86,8 +110,8 @@ const createSealedTerminals = (home: string): Terminals => {
         unwatchedSince: 0,
         busy: false,
       })),
-    replay: (id) => (sessions.has(id) ? SEALED_SCREEN : ''),
-    write: () => {},
+    replay: (id) => sessions.get(id)?.screen ?? '',
+    write: (id, data) => sessions.get(id)?.played?.type(data),
     resize: () => {},
     closeAll: () => {
       for (const id of sessions.keys()) close(id);
@@ -174,12 +198,14 @@ export const sealedOverrides = ({
   root,
   home,
   database,
+  playedTerminal = false,
 }: {
   root: string;
   home: string;
   database: string;
+  playedTerminal?: boolean;
 }): Partial<ApplicationOptions> => ({
-  terminals: createSealedTerminals(home),
+  terminals: createSealedTerminals(home, playedTerminal),
   chatShell: (cwd) => new SealedShell({ cwd }),
   confineTo: home,
   codeFinders: {

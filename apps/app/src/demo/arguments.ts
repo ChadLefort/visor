@@ -41,6 +41,11 @@ Options:
                  server.
   --sealed       Start no shell, project tool or Chrome for a request, and keep every directory
                  in the demo's own, for a demo another device reaches.
+  --site-port PORT
+                 Serve the demo project's page on this port, so its address stays the same.
+  --played-terminal
+                 In a sealed demo, start terminals at an empty prompt that shows what's typed and
+                 plays a recorded bun test, for recording the app.
   -h, --help     Show this help.`;
 
 const isoTime = (value: string | undefined) => {
@@ -74,6 +79,8 @@ export const demoArguments = (args: string[]) => {
       'real-chat': { type: 'string' },
       production: { type: 'string' },
       sealed: { type: 'boolean' },
+      'played-terminal': { type: 'boolean' },
+      'site-port': { type: 'string' },
       help: { type: 'boolean', short: 'h' },
     },
     invalid: 'Invalid demo options.',
@@ -86,6 +93,12 @@ export const demoArguments = (args: string[]) => {
 
   if (port !== 0 && !PortSchema.safeParse(port).success) {
     throw new Error('The port must be a number from 0 to 65535.');
+  }
+
+  const sitePort = values['site-port'] === undefined ? undefined : Number(values['site-port']);
+
+  if (sitePort !== undefined && !PortSchema.safeParse(sitePort).success) {
+    throw new Error('The site port must be a number from 1 to 65535.');
   }
 
   if (values.sealed && values['rex-fixture']) {
@@ -110,6 +123,8 @@ export const demoArguments = (args: string[]) => {
     realChat: values['real-chat'],
     production: values.production,
     sealed: Boolean(values.sealed),
+    playedTerminal: Boolean(values['played-terminal']),
+    sitePort,
     port,
     now: isoTime(values.now),
     clock: isoTime(values.clock),
