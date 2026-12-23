@@ -114,6 +114,8 @@ enum Palette {
   #endif
 
   static var active: Color { panel.mix(with: text, by: 0.08) }
+  static var ownerMessage: Color { panel.mix(with: text, by: 0.02) }
+  static var ownerMessageBorder: Color { border.opacity(0.44) }
   static var accentSoft: Color { accent.opacity(0.12) }
 
   static var onAccent: Color { store.onAccent }

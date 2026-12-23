@@ -71,8 +71,8 @@ struct OwnerRow<Content: View>: View {
     .padding(.horizontal, 15)
     .padding(.bottom, 14)
     .frame(maxWidth: sides ? nil : .infinity, alignment: .leading)
-    .background(Palette.panel.mix(with: Palette.text, by: 0.02), in: shape)
-    .overlay { shape.strokeBorder(Palette.border.opacity(0.44)) }
+    .background(Palette.ownerMessage, in: shape)
+    .overlay { shape.strokeBorder(Palette.ownerMessageBorder) }
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("owner-message")
   }
