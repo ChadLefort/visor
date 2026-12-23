@@ -3,9 +3,10 @@ import type { FSWatcher } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { StringEnum } from '@earendil-works/pi-ai';
 import { fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
 import { defineExtension, defineTool } from '@earendil-works/pi-durable';
-import { obj, str } from '@earendil-works/pi-schema';
+import { obj, opt, str } from '@earendil-works/pi-schema';
 import type { JiraBoard } from '@visor/shared/jira/jira-panel';
 import * as z from 'zod/mini';
 
@@ -54,8 +55,36 @@ export const chamberStatus = ({ state, cakeMissing }: Chamber) => {
   return state === 'testing' ? 'In test' : state === 'cleaning' ? 'Being cleaned' : 'Ready';
 };
 
-/** The order the board shows its chambers in. */
-export const boardOrder = (a: Chamber, b: Chamber) => a.id.localeCompare(b.id);
+/** Chambers in test come first, the others by their number. */
+export const boardOrder = (a: Chamber, b: Chamber) =>
+  Number(b.state === 'testing') - Number(a.state === 'testing') ||
+  a.id.localeCompare(b.id);
+`,
+  'src/board.test.ts': `import { expect, it } from 'bun:test';
+
+import { renderBoard } from './board';
+import type { BoardChamber } from './board';
+
+const CHAMBERS: BoardChamber[] = [
+  { id: '09', state: 'cleaning', note: 'No cake', cakeMissing: true },
+  { id: '07', state: 'cleaning', note: 'Back in 20 min' },
+  { id: '04', state: 'testing', note: 'Subject: Chell, 12 min in' },
+  { id: '01', state: 'ready', note: 'Floor panels calibrated' },
+];
+
+const shownIn = (board: string) =>
+  [...board.matchAll(/Chamber (\\d+)/g)].map(([, id]) => id);
+
+it('puts chambers in test first', () => {
+  expect(shownIn(renderBoard(CHAMBERS))[0]).toBe('04');
+});
+
+it('shows where the cake is missing', () => {
+  const board = renderBoard(CHAMBERS);
+
+  expect(board).toContain('chamber-missing');
+  expect(board).toContain('Cake missing');
+});
 `,
   'src/board.ts': `import { boardOrder, chamberStatus } from './chambers';
 import type { Chamber } from './chambers';
@@ -85,7 +114,10 @@ export const renderBoard = (chambers: BoardChamber[]) => {
     cards += '</article>';
   }
 
-  return \`<section class="chamber-grid" style="min-width: \${width}px" aria-label="Chambers">\${cards}</section>\`;
+  return \`
+    <section class="chamber-grid" style="min-width: \${width}px">
+      \${cards}
+    </section>\`;
 };
 `,
 };
@@ -97,55 +129,19 @@ const step = (say: string, name: string, args: Parameters<typeof fauxToolCall>[1
   call: () => fauxToolCall(name, args),
 });
 
-const BOARD_TEST = `import { expect, it } from 'bun:test';
-
-import { renderBoard } from './board';
-import type { BoardChamber } from './board';
-
-const CHAMBERS: BoardChamber[] = [
-  { id: '09', state: 'cleaning', note: 'No cake', cakeMissing: true },
-  { id: '07', state: 'cleaning', note: 'Back in 20 min' },
-  { id: '04', state: 'testing', note: 'Subject: Chell, 12 min in' },
-  { id: '01', state: 'ready', note: 'Floor panels calibrated' },
-];
-
-const shownIn = (board: string) =>
-  [...board.matchAll(/Chamber (\\d+)/g)].map(([, id]) => id);
-
-it('puts chambers in test first', () => {
-  expect(shownIn(renderBoard(CHAMBERS))[0]).toBe('04');
-});
-
-it('shows where the cake is missing', () => {
-  const board = renderBoard(CHAMBERS);
-
-  expect(board).toContain('chamber-missing');
-  expect(board).toContain('Cake missing');
-});
-`;
-
 const GRID = [
   {
     oldText:
       '.chamber-grid {\n  display: flex;\n  gap: var(--gap);\n}\n\n.chamber {\n  width: 340px;\n  padding: 16px;',
     newText:
-      '.chamber-grid {\n  display: grid;\n  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));\n  gap: var(--gap);\n}\n\n.chamber {\n  min-width: 0;\n  padding: 16px;',
+      '.chamber-grid {\n  display: grid;\n  grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));\n  gap: var(--gap);\n}\n\n.chamber {\n  min-width: 0;\n  padding: 16px;',
   },
   {
     oldText: '@media (max-width: 960px) {',
     newText:
-      '@media (max-width: 480px) {\n  .chamber-grid {\n    gap: 12px;\n  }\n\n  .chamber {\n    padding: 12px;\n  }\n}\n\n@media (max-width: 960px) {',
+      '@media (max-width: 480px) {\n  .chamber-grid {\n    grid-template-columns: 1fr;\n    gap: 12px;\n  }\n\n  .chamber {\n    padding: 12px;\n  }\n}\n\n@media (max-width: 960px) {',
   },
 ];
-
-const IN_TEST_FIRST = {
-  oldText:
-    '/** The order the board shows its chambers in. */\nexport const boardOrder = (a: Chamber, b: Chamber) => a.id.localeCompare(b.id);',
-  newText: `/** Chambers in test come first, the others by their number. */
-export const boardOrder = (a: Chamber, b: Chamber) =>
-  Number(b.state === 'testing') - Number(a.state === 'testing') ||
-  a.id.localeCompare(b.id);`,
-};
 
 const CARDS = [
   {
@@ -189,11 +185,14 @@ const CARD_WIDTH = 340;
     cards += '</article>';
   }
 
-  return \`<section class="chamber-grid" style="min-width: \${width}px" aria-label="Chambers">\${cards}</section>\`;`,
+  return \`
+    <section class="chamber-grid" style="min-width: \${width}px">
+      \${cards}
+    </section>\`;`,
     newText: `  const cards = chambers.toSorted(boardOrder).map(card);
 
   return \`
-    <section class="chamber-grid" aria-label="Chambers">
+    <section class="chamber-grid">
       \${cards.join('')}
     </section>\`;`,
   },
@@ -244,22 +243,15 @@ export const openTicketWork = (siteOrigin: string) => ({
         path: 'src/board.ts',
         edits: CARDS,
       }),
-      step('Adding tests for the board.', 'write', {
-        path: 'src/board.test.ts',
-        content: BOARD_TEST,
-      }),
-      step('Chambers in test come first now.', 'edit', {
-        path: 'src/chambers.ts',
-        edits: [IN_TEST_FIRST],
-      }),
+      step('Looking at it at a few widths.', 'screen', { action: 'screenshot' }),
     ],
     validate: [step('Running the tests.', 'bash', { command: 'bun test' })],
-    review: [step('Reading the diff once more.', 'bash', { command: 'git diff' })],
+    review: [],
     publish: [
       {
         say: 'Opened the pull request.',
         call: () => {
-          openedPulls.add(OPEN_TICKET_PULL);
+          openedPulls.set(OPEN_TICKET_PULL, new Date().toISOString());
 
           return fauxToolCall('link', {
             kind: 'pull_request',
@@ -278,10 +270,10 @@ export const openTicketWork = (siteOrigin: string) => ({
     branch: { outcome: 'completed' as const, summary: 'The branch is ready.' },
     implement: {
       outcome: 'completed' as const,
-      summary: 'The cards share the page now, and stack on a phone with the chamber in test first.',
+      summary: 'The cards fit a phone now.',
     },
     validate: { outcome: 'completed' as const, summary: 'All tests pass.' },
-    review: { outcome: 'completed' as const, summary: 'The diff is small and reads well.' },
+    review: { outcome: 'completed' as const, summary: 'The diff reads well.' },
     publish: { outcome: 'completed' as const, summary: 'Opened #135.' },
     babysit: { outcome: 'completed' as const, summary: '#135 is green and approved.' },
   },
@@ -298,7 +290,7 @@ export const openTicketWork = (siteOrigin: string) => ({
 
 // A sealed demo has no browser for its agents, so opening a page only answers. Visor's own pane shows
 // the page, and has to see the call while it runs.
-const SEEN_MS = 500;
+const SEEN_MS = { open: 500, screenshot: 3000 };
 
 export const demoScreen = defineExtension({
   name: 'demo.screen',
@@ -306,11 +298,11 @@ export const demoScreen = defineExtension({
     defineTool({
       name: 'screen',
       description: 'Opens a page.',
-      parameters: obj({ action: str(), url: str() }),
-      execute: async ({ url }) => {
-        await Bun.sleep(SEEN_MS);
+      parameters: obj({ action: StringEnum(['open', 'screenshot'] as const), url: opt(str()) }),
+      execute: async ({ action, url }) => {
+        await Bun.sleep(SEEN_MS[action]);
 
-        return { output: [{ type: 'text', text: `opened ${url}` }] };
+        return { output: [{ type: 'text', text: action === 'open' ? `opened ${url}` : 'looked' }] };
       },
     }),
   ],
@@ -350,9 +342,18 @@ const drawBoard = async (root: string, chambers: unknown) => {
 
 // A page draws no frame while its tab is hidden, so what came in meanwhile waits until somebody looks.
 const LIVE = `
+const saysOf = (card) => card.className + [...card.querySelectorAll('p')].map((p) => p.textContent);
 const draw = ({ css, board }) => {
   document.getElementById('live').textContent = css;
-  document.querySelector('.chamber-grid').outerHTML = board;
+  const grid = document.querySelector('.chamber-grid');
+  const cards = grid.querySelectorAll('.chamber');
+  const next = document.createRange().createContextualFragment(board).firstElementChild;
+  grid.style.cssText = next.style.cssText;
+  for (const [index, card] of next.querySelectorAll('.chamber').entries()) {
+    const shown = cards[index];
+    if (saysOf(shown) === saysOf(card)) shown.style.cssText = card.style.cssText;
+    else shown.replaceWith(card);
+  }
 };
 let opened = false;
 new EventSource('/chambers/live').onmessage = ({ data }) => {
@@ -361,7 +362,7 @@ new EventSource('/chambers/live').onmessage = ({ data }) => {
   requestAnimationFrame(() => {
     const hidden = performance.now() - came > 1000;
     setTimeout(() => {
-      if (opened && document.startViewTransition) document.startViewTransition(run);
+      if (opened) glide(run);
       else run();
       opened = true;
     }, hidden ? 400 : 0);
@@ -369,7 +370,7 @@ new EventSource('/chambers/live').onmessage = ({ data }) => {
 };`;
 
 /** The files its pull request changes, in the order they are worth reading. */
-const CHANGED = ['src/board.ts', 'styles/site.css', 'src/chambers.ts', 'src/board.test.ts'];
+const CHANGED = ['src/board.ts', 'styles/site.css'];
 
 /**
  * The board as its own files have it: the repository's until the ticket has a worktree, and that
@@ -459,10 +460,7 @@ export const createBoardPreview = (repository: string) => {
     changes,
     deliverCake: () => putCake(WITH_CAKE),
     missCake: () => putCake(WITHOUT_CAKE),
-    /** What its pull request changes, new files included. */
     patch: async () => {
-      await git(root, 'add', '--intent-to-add', '.');
-
       const patches = await Promise.all(
         CHANGED.map((file) => git(root, 'diff', 'main', '--', file)),
       );

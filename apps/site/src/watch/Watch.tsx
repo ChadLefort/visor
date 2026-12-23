@@ -20,7 +20,7 @@ export const Watch = () => {
   const theme = useSiteTheme();
 
   return (
-    <Section ref={ref} id="tour" name="watch" field="dusk">
+    <Section ref={ref} id="tour" name="watch">
       <div className="videos">
         {VIDEOS.map(({ video, href, words }) => (
           <div key={video} className="video">

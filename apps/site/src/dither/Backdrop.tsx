@@ -2,13 +2,12 @@ import './dither.css';
 
 import { useEffect, useRef } from 'react';
 
-import type { FieldName } from './fields';
 import { keepField } from './keep-field';
 
-export const Backdrop = ({ field }: { field: FieldName }) => {
+export const Backdrop = () => {
   const ref = useRef<HTMLCanvasElement>(null);
 
-  useEffect(() => (ref.current ? keepField(ref.current, field) : undefined), [field]);
+  useEffect(() => (ref.current ? keepField(ref.current) : undefined), []);
 
   return <canvas ref={ref} className="glow" aria-hidden="true" />;
 };
