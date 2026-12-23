@@ -131,7 +131,7 @@ const GRID = [
     oldText:
       '.chamber-grid {\n  display: flex;\n  gap: var(--gap);\n}\n\n.chamber {\n  width: 340px;\n  padding: 16px;',
     newText:
-      '.chamber-grid {\n  display: grid;\n  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));\n  gap: var(--gap);\n}\n\n.chamber {\n  min-width: 0;\n  padding: 16px;',
+      '.chamber-grid {\n  display: grid;\n  grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));\n  gap: var(--gap);\n}\n\n.chamber {\n  min-width: 0;\n  padding: 16px;',
   },
   {
     oldText: '@media (max-width: 960px) {',
