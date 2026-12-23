@@ -1,34 +1,58 @@
 .part {
+  position: relative;
+  padding: 92px max(var(--space-8), calc((100vw - 1240px) / 2));
+
+  --hot: var(--accent);
+}
+
+.part:has(> .glow) {
+  padding-block: 132px;
+}
+
+#workflows {
+  --hot: var(--blue);
+}
+
+#orchestrate {
+  --hot: var(--purple);
+}
+
+#vms {
+  --hot: var(--red);
+}
+
+#needs {
+  --hot: var(--yellow);
+}
+
+#iphone {
+  --hot: var(--green);
+}
+
+.part-head {
+  position: relative;
   display: grid;
-  grid-template-columns: 236px minmax(0, 1fr);
-  gap: var(--space-8) 60px;
-  padding: 84px max(var(--space-8), calc((100vw - 1400px) / 2));
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: var(--space-4) 56px;
+  align-items: end;
+  margin-bottom: 56px;
 }
 
-.part-side {
-  position: sticky;
-  top: 104px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  align-self: start;
+.part-head h2 {
+  margin: 0 0 0 -0.04em;
+  font: 100 clamp(2.65rem, 8vw, 6.75rem) / 1 var(--mono);
+  letter-spacing: -0.03em;
+  color: var(--hot);
+}
+
+.part-head p {
+  margin: 0;
   font: 400 1rem / 1.65 var(--mono);
-  color: var(--muted);
-}
-
-.part-side p {
-  margin: 0;
-}
-
-.part-side h2 {
-  margin: 0;
-  font: 500 1.25rem / 1.4 var(--mono);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--text);
 }
 
 .part-scene {
+  position: relative;
   min-width: 0;
 }
 
@@ -41,17 +65,18 @@
 
 .part-hint::before {
   content: '▸ ';
-  color: var(--accent);
+  color: var(--hot);
 }
 
 @media (max-width: 960px) {
-  .part {
-    grid-template-columns: minmax(0, 1fr);
-    padding-block: 60px;
+  .part,
+  .part:has(> .glow) {
+    padding-block: 84px;
   }
 
-  .part-side {
-    position: static;
+  .part-head {
+    grid-template-columns: minmax(0, 1fr);
+    margin-bottom: 40px;
   }
 }
 

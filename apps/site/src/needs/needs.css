@@ -1,7 +1,3 @@
-.needs-stage {
-  padding: clamp(16px, 5vw, 64px);
-}
-
 .needs-panel {
   position: relative;
   max-width: 720px;

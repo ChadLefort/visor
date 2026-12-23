@@ -561,13 +561,11 @@ a.button-quiet:hover {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: var(--panel-solid);
-  border: 1px solid var(--border);
+  background: var(--panel-dark-solid);
   border-radius: var(--radius-lg);
   transition:
     opacity 500ms var(--ease-out),
-    translate 500ms var(--ease-out),
-    border-color var(--motion) var(--ease-out);
+    translate 500ms var(--ease-out);
 }
 
 .features.in .feature {

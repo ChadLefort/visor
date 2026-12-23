@@ -72,6 +72,7 @@ export const Split = () => {
     <Section
       ref={ref}
       id="orchestrate"
+      field="beams"
       name="orchestrate"
       words="ask for a split. each part runs on the machine and model you pick, then combine stacks their branches and a council of models can read the result."
     >

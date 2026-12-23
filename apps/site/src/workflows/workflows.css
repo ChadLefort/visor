@@ -6,6 +6,9 @@
 }
 
 .workflows-head .part-hint {
+  flex: 1;
+  align-self: stretch;
+  align-content: end;
   margin: 0;
 }
 

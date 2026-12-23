@@ -163,11 +163,12 @@ export const Workflows = () => {
     <Section
       ref={ref}
       id="workflows"
+      field="streams"
       name="workflows"
       words="work the way you want. three stages for a small fix, eight for a real one, or your own, with what the agent is told and what checks it."
     >
       <div className="workflows-head">
-        <p className="part-hint">
+        <p className="part-hint" data-words>
           <TypedLine text={workflow.caption} elapsed={elapsed} />
         </p>
         <ToggleButtonGroup

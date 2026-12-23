@@ -1,4 +1,3 @@
-import '../wallpaper/wallpaper.css';
 import './panes.css';
 
 import { useRef } from 'react';
@@ -19,13 +18,14 @@ export const Panes = () => {
     <Section
       ref={ref}
       id="panes"
+      field="planet"
       name="panes"
       words="open anything beside anything. chats, files, terminals and the browser split the window, or take a tab of their own."
     >
-      <p className="part-hint">
+      <p className="part-hint" data-words>
         <TypedLine text={line} elapsed={elapsed} />
       </p>
-      <div className="wallpaper panes-stage">
+      <div className="panes-stage">
         <MacWindow step={panesStepAt(t).step} />
       </div>
     </Section>

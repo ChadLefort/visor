@@ -1,4 +1,3 @@
-import '../wallpaper/wallpaper.css';
 import './needs.css';
 
 import { cssVars } from '@visor/shared/appearance/css-vars';
@@ -52,44 +51,43 @@ export const NeedsYou = () => {
     <Section
       ref={ref}
       id="needs"
+      field="ripples"
       name="needs you"
       words="one list of everything that waits on you, from your agents, github and your servers. what can't wait comes first."
     >
-      <p className="part-hint">
+      <p className="part-hint" data-words>
         <TypedLine
           text={t < SORT_AT ? "Ordered by what can't wait" : ACT_LINE}
           elapsed={t < SORT_AT ? t : t - SORT_AT}
         />
       </p>
-      <div className="wallpaper needs-stage">
-        <div className="glass needs-panel">
-          <p className="needs-head">
-            Needs you <span>{rows.filter((row) => !row.acted).length}</span>
-          </p>
-          <ul style={{ height: ROW_HEIGHT * NEEDS_ITEMS.length }}>
-            {rows.map(({ item, acted }, index) => (
-              <li
-                key={item.title}
-                className={`need need-${item.kind}${acted ? ' need-acted' : ''}${index === pointer ? ' need-at' : ''}`}
-                style={{ transform: `translateY(${index * ROW_HEIGHT}px)` }}
-              >
-                <span className="need-icon" aria-hidden="true">
-                  {ICONS[item.kind]}
-                </span>
-                <span className="need-text">
-                  <b>{item.title}</b>
-                  <span>{item.meta}</span>
-                </span>
-                <span className="need-action">{acted ? item.done?.label : item.action}</span>
-              </li>
-            ))}
-          </ul>
-          <MousePointer2
-            className={`needs-pointer${pointer === undefined ? '' : ' shown'}`}
-            style={cssVars({ '--row': `${(pointer ?? 6) * ROW_HEIGHT}px` })}
-            aria-hidden="true"
-          />
-        </div>
+      <div className="glass needs-panel">
+        <p className="needs-head">
+          Needs you <span>{rows.filter((row) => !row.acted).length}</span>
+        </p>
+        <ul style={{ height: ROW_HEIGHT * NEEDS_ITEMS.length }}>
+          {rows.map(({ item, acted }, index) => (
+            <li
+              key={item.title}
+              className={`need need-${item.kind}${acted ? ' need-acted' : ''}${index === pointer ? ' need-at' : ''}`}
+              style={{ transform: `translateY(${index * ROW_HEIGHT}px)` }}
+            >
+              <span className="need-icon" aria-hidden="true">
+                {ICONS[item.kind]}
+              </span>
+              <span className="need-text">
+                <b>{item.title}</b>
+                <span>{item.meta}</span>
+              </span>
+              <span className="need-action">{acted ? item.done?.label : item.action}</span>
+            </li>
+          ))}
+        </ul>
+        <MousePointer2
+          className={`needs-pointer${pointer === undefined ? '' : ' shown'}`}
+          style={cssVars({ '--row': `${(pointer ?? 6) * ROW_HEIGHT}px` })}
+          aria-hidden="true"
+        />
       </div>
     </Section>
   );

@@ -1,4 +1,3 @@
-import '../wallpaper/wallpaper.css';
 import './vms.css';
 
 import { ArrowDownToLine, Box, Check, GitBranch, Laptop, LoaderCircle } from 'lucide-react';
@@ -110,10 +109,11 @@ export const Vms = () => {
     <Section
       ref={ref}
       id="vms"
+      field="cubes"
       name="vms"
       words="give an agent a linux machine of its own. it works on a copy of your project, and you bring the commits back. crons can run in one too. built on devvm."
     >
-      <div className="wallpaper vms-stage">
+      <div className="vms-stage">
         <RunsIn t={t} />
         <Vm t={t} />
         <Yours t={t} />

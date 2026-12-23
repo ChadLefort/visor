@@ -12,7 +12,7 @@ const Say = ({ by, children }: { by: 'You' | 'Visor'; children: ReactNode }) => 
   </div>
 );
 
-export const Did = ({ run, result }: { run: string; result: string }) => (
+const Did = ({ run, result }: { run: string; result: string }) => (
   <p className="did">
     {run.startsWith('Edit') ? <FileCode /> : <SquareTerminal />}
     <span>{run}</span>
@@ -20,7 +20,7 @@ export const Did = ({ run, result }: { run: string; result: string }) => (
   </p>
 );
 
-export const Reply = ({ children }: { children?: ReactNode }) => (
+const Reply = ({ children }: { children?: ReactNode }) => (
   <div className="reply">
     <span>{children ?? 'Reply to Visor'}</span>
     <i>

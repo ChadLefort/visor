@@ -2,7 +2,6 @@
   display: grid;
   grid-template-columns: 5fr 7fr;
   gap: 20px;
-  padding: clamp(16px, 4vw, 56px);
 }
 
 .glass {

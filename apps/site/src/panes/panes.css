@@ -1,6 +1,5 @@
 .panes-stage {
   container-type: inline-size;
-  padding: clamp(16px, 4vw, 48px);
 }
 
 .mac {

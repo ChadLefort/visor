@@ -1,8 +1,8 @@
-import '../wallpaper/wallpaper.css';
 import './features.css';
 
 import { useRef } from 'react';
 
+import { Backdrop } from '../dither/Backdrop';
 import artifact from '../media/artifact.webp';
 import guided from '../media/guided.webp';
 import iphone from '../media/iphone.webp';
@@ -13,7 +13,7 @@ import { TerminalArt } from './FeatureArt';
 const FEATURES = [
   {
     src: artifact,
-    crop: { x: 0.05, y: 0.06, width: 0.72 },
+    crop: { x: 0.435, y: 0.19, width: 0.56 },
     title: 'Try ideas before you build them',
     text: 'Ask for options and Visor mocks them up as a live artifact. Pick one with a click.',
   },
@@ -25,7 +25,7 @@ const FEATURES = [
   },
   {
     src: guided,
-    crop: { x: 0.5, y: 0, width: 0.5 },
+    crop: { x: 0.59, y: 0.01, width: 0.41 },
     title: 'Review with a guide',
     text: "On a pull request's files, an agent walks you through the hot spots worth a human look, most important first.",
   },
@@ -76,7 +76,8 @@ export const Features = () => {
             className="feature"
             style={{ transitionDelay: `${(index % 2) * 80}ms` }}
           >
-            <div className="wallpaper feature-stage" aria-hidden="true">
+            <div className="feature-stage" aria-hidden="true">
+              <Backdrop field="planet" />
               <Shot feature={feature} />
             </div>
             <h3>{feature.title}</h3>

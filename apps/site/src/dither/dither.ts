@@ -14,6 +14,8 @@ const grow = (grid: number[][]): number[][] => {
 
 const BAYER = grow(grow(grow([[0]]))).map((row) => row.map((value) => (value + 0.5) / 64));
 
+export const gridAt = (x: number, y: number) => BAYER[y & 7]?.[x & 7] ?? 0;
+
 export type Ink = 'shell' | 'accent' | 'shade';
 
 export type Inks = Record<Ink, Color>;
@@ -39,7 +41,7 @@ export const dither = (
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       const dot = at(x, y);
-      const ink = dot && (dot.light > (BAYER[y & 7]?.[x & 7] ?? 0) ? dot.ink : dot.behind);
+      const ink = dot && (dot.light > gridAt(x, y) ? dot.ink : dot.behind);
 
       if (ink) image.data.set([...inks[ink], 255], (y * width + x) * 4);
     }

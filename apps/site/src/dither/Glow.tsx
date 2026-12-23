@@ -3,9 +3,8 @@ import type { RefObject } from 'react';
 
 import { readColors } from './colors';
 import { speckle } from './dither';
+import { keepPainted } from './keep-painted';
 import { spreadAt } from './spread';
-
-const DOT = 3;
 
 interface Source {
   x: number;
@@ -17,7 +16,7 @@ const paint = (canvas: HTMLCanvasElement, { x: atX, y: atY, radius }: Source) =>
   const context = canvas.getContext('2d');
   const { width, height } = canvas;
 
-  if (!context || !width || !height) return;
+  if (!context) return;
 
   const color = readColors(canvas);
   const accent = color('--accent');
@@ -50,37 +49,21 @@ export const Glow = ({ from }: { from: RefObject<HTMLElement | null> }) => {
 
   useEffect(() => {
     const canvas = ref.current;
-    const box = canvas?.parentElement;
 
-    if (!canvas || !box) return;
+    if (!canvas) return;
 
-    const draw = () => {
+    return keepPainted(canvas, (dot) => {
       const eye = from.current?.getBoundingClientRect();
-      const around = box.getBoundingClientRect();
+      const around = canvas.getBoundingClientRect();
 
       if (!eye) return;
 
-      canvas.width = Math.ceil(around.width / DOT);
-      canvas.height = Math.ceil(around.height / DOT);
-      canvas.style.width = `${canvas.width * DOT}px`;
-      canvas.style.height = `${canvas.height * DOT}px`;
       paint(canvas, {
-        x: (eye.left + eye.width / 2 - around.left) / DOT,
-        y: (eye.top + eye.height / 2 - around.top) / DOT,
-        radius: eye.width / 2 / DOT,
+        x: (eye.left + eye.width / 2 - around.left) / dot,
+        y: (eye.top + eye.height / 2 - around.top) / dot,
+        radius: eye.width / 2 / dot,
       });
-    };
-
-    const resized = new ResizeObserver(draw);
-    const themed = new MutationObserver(draw);
-
-    resized.observe(box);
-    themed.observe(document.documentElement, { attributeFilter: ['data-site-theme'] });
-
-    return () => {
-      resized.disconnect();
-      themed.disconnect();
-    };
+    });
   }, [from]);
 
   return <canvas ref={ref} className="glow" aria-hidden="true" />;
