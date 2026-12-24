@@ -785,7 +785,13 @@ export const createLinkService = (options: LinkOptions) => {
     peerStatus: backends.status,
     backendFor: backends.receive,
     ...group,
-    openLine: lines.open,
+    openLine: (...opening: Parameters<typeof lines.open>) => {
+      now.heardChange(opening[0].url);
+
+      return lines.open(...opening);
+    },
+    reachesHere: (url: string) =>
+      state.config !== undefined && (leads(state.config) || state.config.group.master === url),
     receive: async (caller: LinkCaller, remote: Exchange) => {
       const answer = await group.receive(caller, remote);
 

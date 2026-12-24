@@ -19,7 +19,7 @@ import type { StoredItem } from '~/server/workflow/documents';
 
 import { noteRuns, RUN_REPORT_ENTRY, runCopy, SplitDoc } from './documents';
 import type { StoredRun } from './documents';
-import type { RunChanged, RunNews } from './run-news';
+import type { NewsOfRun, RunNews } from './run-news';
 import type { RunWatchInput } from './split';
 
 const logger = getLogger(['visor', 'orchestration', 'run-report']);
@@ -84,7 +84,7 @@ const stateOf = (
 
   const waiting = WAITING[ticket.status];
 
-  if (waiting) return { state: 'waiting', waiting };
+  if (waiting && !busy) return { state: 'waiting', waiting };
 
   if (ticket.status === 'stopped') return { state: 'stopped' };
 
@@ -305,7 +305,7 @@ const notFound = (error: unknown) => error instanceof RequestError && error.code
 
 const GONE: RunLook = { state: 'stopped', mark: 'gone' };
 
-type LookedAt = { orchestrator: Conversation | null; look?: RunLook; changed?: RunChanged };
+type LookedAt = { orchestrator: Conversation | null; look?: RunLook; news?: NewsOfRun };
 
 const lookAt = async (
   dependencies: RunReportDependencies,
@@ -323,12 +323,9 @@ const lookAt = async (
 
   // A run on another instance is never gone for not answering: that's only no news.
   if (input.instance) {
-    const { run } = await dependencies.stored(orchestrator, input.run);
-
-    const changed =
-      run?.instance?.key && (await dependencies.newsOf(input.instance, run.instance.key));
-
-    const listening = { orchestrator, ...(changed ? { changed } : {}) };
+    const at = (await dependencies.stored(orchestrator, input.run)).run?.instance?.key;
+    const news = at ? await dependencies.newsOf(input.instance, at) : undefined;
+    const listening = { orchestrator, ...(news ? { news } : {}) };
     const look = await dependencies.lookRemote(input);
 
     if (!look || dependencies.isSending(input.run)) return listening;
@@ -443,12 +440,12 @@ export const createRunReportTask = (dependencies: RunReportDependencies) => {
             context,
           );
 
-        const { orchestrator, look, changed } = await lookAt(dependencies, task.input);
+        const { orchestrator, look, news } = await lookAt(dependencies, task.input);
 
-        const rest = async () => {
-          if (!changed) return sleep(runtime.now() + idlePoll);
+        const rest = async (ms = news?.within(idlePoll) ?? idlePoll) => {
+          if (!news) return sleep(runtime.now() + ms);
 
-          await changed(idlePoll, context);
+          await news.changed(ms, context);
 
           return sleep(runtime.now());
         };
@@ -465,14 +462,16 @@ export const createRunReportTask = (dependencies: RunReportDependencies) => {
           return finish('done');
         }
 
-        if (!look) return rest();
+        if (!look) return rest(idlePoll);
 
         if (look.state === 'working') {
           if (stored.run.state !== 'working' || stored.run.note !== look.note) {
             await orchestrator.commit((tx) => record(tx, orchestrator, run, look), context);
           }
 
-          if (instance) return rest();
+          if (look.note) return rest(idlePoll);
+
+          if (instance) return rest(news?.settling ? poll : undefined);
 
           const idle = await dependencies.waitForIdle(run, idlePoll, context);
 

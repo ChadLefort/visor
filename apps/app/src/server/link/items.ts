@@ -8,7 +8,7 @@ import { itemPage } from '@visor/shared/navigation/web-shell';
 import type { LinkedActivity } from '@visor/shared/notifications/push';
 import type { Run } from '@visor/shared/workflow/orchestration';
 
-import { standingOf } from '~/server/orchestration/run-news';
+import { standingOf, WORKING } from '~/server/orchestration/run-news';
 
 type Self = Pick<LinkMember, 'url' | 'name'>;
 
@@ -137,7 +137,7 @@ export const standingsIn = (
     ...conversationsOf(dashboard).flatMap((item) =>
       item.runOf?.instance && !item.archivedAt ? [[item.key, standingOf(item)] as const] : [],
     ),
-    ...commands.map((id) => [id, 'working'] as const),
+    ...commands.map((id) => [id, WORKING] as const),
   ]);
 
 const onNow = (item: Ticket) =>

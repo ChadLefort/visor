@@ -37,6 +37,11 @@ test("a run whose own council or split waits on the owner isn't handed back", ()
   expect(look({ status: 'running' }, { waits })).toMatchObject({ state: 'working' });
 });
 
+test('a run that is blocked is reported once its turn ends, with all it said', () => {
+  expect(look({ status: 'blocked' }, { busy: true })).toMatchObject({ state: 'working' });
+  expect(look({ status: 'blocked' })).toMatchObject({ state: 'waiting', waiting: 'blocked' });
+});
+
 test('a run that finds nothing to change reports what it found, not the stages it skipped', () => {
   const results = [
     { stage: 'implement', outcome: 'completed', summary: 'The API already does this.' },

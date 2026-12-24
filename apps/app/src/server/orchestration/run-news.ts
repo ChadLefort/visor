@@ -8,8 +8,10 @@ import type { VmVisors } from '~/server/vm-visors/service';
 
 const HEARD_MS = 2 * 60_000;
 
+export const WORKING = 'running' satisfies Ticket['status'];
+
 export type NewsSources = {
-  link: () => Pick<LinkService, 'nowOn' | 'watchLinked'>;
+  link: () => Pick<LinkService, 'nowOn' | 'watchLinked' | 'reachesHere'>;
   vmVisors: () => Pick<VmVisors, 'standings'>;
 };
 
@@ -19,7 +21,7 @@ export const standingOf = ({
   question,
   failure,
 }: Pick<Ticket, 'status' | 'completion' | 'question' | 'failure'>) =>
-  Bun.hash(JSON.stringify([status, completion?.id, question, failure?.at])).toString(36);
+  `${status}:${Bun.hash(JSON.stringify([completion?.id, question, failure?.at])).toString(36)}`;
 
 export const createRunNews = ({ link, vmVisors }: NewsSources, heardMs = HEARD_MS) => {
   const waitLinked = async (
@@ -45,17 +47,19 @@ export const createRunNews = ({ link, vmVisors }: NewsSources, heardMs = HEARD_M
 
     const before = await standing();
     const same = async () => (await standing()) === before;
+    const told = before !== undefined && (!machine || link().reachesHere(machine));
 
-    return (unheardMs: number, context: Context) => {
-      const ms = before === undefined ? unheardMs : heardMs;
-
-      return machine
-        ? waitLinked(same, ms, context)
-        : waitWhile(vmVisors().standings.news, same, ms, context);
+    return {
+      settling: before !== undefined && !before.startsWith(WORKING),
+      within: (unheardMs: number) => (told ? heardMs : unheardMs),
+      changed: (ms: number, context: Context) =>
+        machine
+          ? waitLinked(same, ms, context)
+          : waitWhile(vmVisors().standings.news, same, ms, context),
     };
   };
 };
 
 export type RunNews = ReturnType<typeof createRunNews>;
 
-export type RunChanged = Awaited<ReturnType<RunNews>>;
+export type NewsOfRun = Awaited<ReturnType<RunNews>>;

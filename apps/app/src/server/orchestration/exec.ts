@@ -321,7 +321,7 @@ export const createExecWatchTask = ({ peers, newsOf, pollMs = 5000 }: ExecWatch)
 
         if (!exec) return ended(runtime, context);
 
-        const changed = await newsOf(exec.instance.url, exec.id);
+        const news = await newsOf(exec.instance.url, exec.id);
 
         const answer = await asked(peers, exec, {
           action: 'look',
@@ -344,7 +344,7 @@ export const createExecWatchTask = ({ peers, newsOf, pollMs = 5000 }: ExecWatch)
           );
         }
 
-        await changed(pollMs, context);
+        await news.changed('away' in answer ? pollMs : news.within(pollMs), context);
 
         return runtime.sleepUntil(runtime.now(), { phase: 'wait' }, context);
       },
