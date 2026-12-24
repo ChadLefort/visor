@@ -8,6 +8,7 @@ import type { TranscriptContext } from '@earendil-works/pi-ai';
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
 import { MemoryStorage } from '@earendil-works/pi-durable';
 import type { ToolExecutionApi } from '@earendil-works/pi-durable';
+import { DEVVM_MISSING } from '@visor/shared/vms/vm-protocol';
 import { DEFAULT_WORKFLOW, workflowLookup } from '@visor/shared/workflow/workflow-config';
 import type { NamedWorkflow } from '@visor/shared/workflow/workflow-config';
 
@@ -113,6 +114,49 @@ test('a sandboxed chat cannot prepare a workspace, which runs on the host', asyn
     tool.execute({ branch: 'fix', services: [] }, api, BACKGROUND_CONTEXT),
   ).rejects.toThrow("A sandboxed chat can't prepare a workspace");
   expect(asked).toEqual([]);
+});
+
+test('work Visor started in a VM says why it has none, and its agent cannot take it to the host', async () => {
+  const item = { kind: 'chat', origin: 'agent', sourceRepo: '/repo', workspaceRuntime: 'vm' };
+  let prepares = 0;
+
+  const workspaces = {
+    listServices: async () => [],
+    prepare: async () => {
+      prepares += 1;
+
+      throw new Error(DEVVM_MISSING);
+    },
+  } as unknown as Workspaces;
+
+  const api = {
+    conversationId: 'chat',
+    snapshot: async () => ({ item }),
+    commit: async (change: (tx: unknown) => Promise<unknown>) =>
+      change({ doc: async () => ({ item }) }),
+    output: () => undefined,
+  } as unknown as ToolExecutionApi;
+
+  const [tool] = createWorkspaceTools(
+    () => workspaces,
+    async () => loadConfig({}),
+    async () => [],
+    async () => () => DEFAULT_WORKFLOW,
+    onHost,
+    noCouncil,
+  );
+
+  const prepare = (runtime?: 'host') =>
+    tool.execute(
+      { branch: 'fix', services: [], ...(runtime ? { runtime } : {}) },
+      api,
+      BACKGROUND_CONTEXT,
+    );
+
+  await expect(prepare()).rejects.toThrow(DEVVM_MISSING);
+  await expect(prepare('host')).rejects.toThrow('was started to run in a VM');
+  expect(prepares).toBe(1);
+  expect(item.workspaceRuntime).toBe('vm');
 });
 
 const SERVICES = [

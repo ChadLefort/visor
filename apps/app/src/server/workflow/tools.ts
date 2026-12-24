@@ -3,7 +3,7 @@ import { StringEnum } from '@earendil-works/pi-ai';
 import { configure, defineTool } from '@earendil-works/pi-durable';
 import type { ConversationId, ToolExecutionApi, Tx } from '@earendil-works/pi-durable';
 import { arr, bool, obj, opt, str } from '@earendil-works/pi-schema';
-import { hasStages, isChat, WorkspaceRuntimeSchema } from '@visor/shared/chats/ticket';
+import { hasStages, isChat, runsOffHost, WorkspaceRuntimeSchema } from '@visor/shared/chats/ticket';
 import type { WorkspaceRuntime } from '@visor/shared/chats/ticket';
 import { BRANCH_NAME, PULL_REQUEST_IN_TEXT } from '@visor/shared/github/github';
 import { JIRA_KEY } from '@visor/shared/jira/jira-panel';
@@ -265,6 +265,12 @@ const chooseRuntime = (api: ToolExecutionApi, runtime: WorkspaceRuntime, context
     const item = await requireItem(tx, api.conversationId);
     const workspace = await tx.doc(WorkspaceDoc, api.conversationId);
     const current = workspace.mode ?? 'host';
+
+    if (item.origin === 'agent' && runsOffHost(item.workspaceRuntime) && !runsOffHost(runtime)) {
+      throw new Error(
+        "This conversation was started to run in a VM, so you can't move it to the computer. If its VM can't be made, say why and stop.",
+      );
+    }
 
     // A claim without a branch is a prepare that never finished, not a worktree.
     if (workspace.workspace && workspace.branch && current !== runtime) {
