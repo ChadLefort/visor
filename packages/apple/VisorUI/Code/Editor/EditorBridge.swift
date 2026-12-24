@@ -22,6 +22,8 @@ final class EditorBridge {
   var gitFile: GitFileReport?
   var drafts = 0
   var unavailable: EditorUnavailable?
+  @ObservationIgnored var reveal: (String) -> Void = { _ in }
+  @ObservationIgnored private var origin: URL?
   /// Runs a key the app owns that the page read, as only it knows the editor's Vim mode.
   @ObservationIgnored var appKey: (String) -> Void = { _ in }
   @ObservationIgnored private var comparing: String?
@@ -38,6 +40,7 @@ final class EditorBridge {
 
   func load(_ url: URL, in web: WKWebView, client: VisorClient) {
     self.web = web
+    origin = client.server.origin
     ready = false
     followTheme()
 
@@ -79,6 +82,8 @@ final class EditorBridge {
     case .comments(let report): received(report)
     case .compose(let request): composing = request
     case .open(let ids): open(ids)
+    case .snippet(let snippet): WaitingSnippets.shared.add([snippet], on: origin)
+    case .reveal(let place): if place.folder == directory { reveal(place.path) }
     case .tabs(let report):
       guard report.folder == directory else {
         CodeLog.error("tabs for \(report.folder) while showing \(directory)")

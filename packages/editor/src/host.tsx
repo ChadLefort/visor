@@ -1,5 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query';
 import type { CodeChanges } from '@visor/shared/code/code';
+import type { CodeComment } from '@visor/shared/code/comments';
 import type { EditorSelection } from '@visor/shared/code/editor';
 import type { AgentCard, DirectoryComments, SentCard } from '@visor/shared/comment-threads/threads';
 import { createContext, use } from 'react';
@@ -37,6 +38,7 @@ type DiffModalProps = {
 };
 
 export type NativeComments = {
+  attach: (directory: string, snippet: CodeComment) => void;
   compose: (draft: CommentDraft) => void;
   open: (ids: readonly string[]) => void;
   show: (directory: string, path: string, cards: DirectoryComments) => void;
@@ -60,6 +62,7 @@ export type NativeTabs = {
 
 export type NativeFiles = {
   unavailable: (directory: string, path: string, reason: string) => void;
+  reveal: (directory: string, path: string) => void;
 };
 
 export type EditorSurface = { comments: NativeComments; tabs: NativeTabs; files: NativeFiles };

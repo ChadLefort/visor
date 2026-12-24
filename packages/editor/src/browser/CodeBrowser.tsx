@@ -318,10 +318,17 @@ const useFileOpener = (
 };
 
 // A new one each time, so asking again shows the row again.
-const useRevealInTree = (toggleTree: (open: boolean) => void) => {
+const useRevealInTree = (directory: string | undefined, toggleTree: (open: boolean) => void) => {
+  const native = useEditorHost().surface?.files;
   const [reveal, setReveal] = useState<{ path: string }>();
 
   const revealInTree = (path: string) => {
+    if (native && directory) {
+      native.reveal(directory, path);
+
+      return;
+    }
+
     toggleTree(true);
     setReveal({ path });
   };
@@ -419,7 +426,7 @@ const useCodeFiles = ({ directory, directories, search, navigate, embedded }: Co
   const redirecting = useMissingWorktreeRedirect(directory, directories.data, tree, navigate);
   const isMobile = useIsMobile();
   const { showTree, toggleTree } = useTreeToggle(isMobile, search.file, Boolean(embedded));
-  const reveals = useRevealInTree(toggleTree);
+  const reveals = useRevealInTree(directory, toggleTree);
   const { symbolsOpen, symbolPanel } = useSymbolMapToggle(isMobile);
 
   const { navigationWidth, resizeNavigation } = useEditorLayout();

@@ -214,6 +214,7 @@ import {
 import type { CliCapability } from '@visor/shared/cli/cli-capabilities';
 import { PROXY_DASHBOARD_HOST } from '@visor/shared/cli/managed-services';
 import { COMMENT_HINTS, COMMENT_ID_LINE } from '@visor/shared/code/comment-ids';
+import { MAX_SNIPPETS } from '@visor/shared/code/comments';
 import { EDITOR_LAUNCH_TIMEOUT_MS, EDITORS, SSH_HOST } from '@visor/shared/code/editor';
 import {
   AUTOSAVE_LABELS,
@@ -776,6 +777,7 @@ const limits = () => ({
   quote: MAX_QUOTE_LENGTH,
   message: MAX_MESSAGE_LENGTH,
   fileMentions: MAX_FILE_MENTIONS,
+  snippets: MAX_SNIPPETS,
   archivedKeys: ARCHIVED_KEYS_MAX,
   attachments: {
     images: MAX_IMAGES,

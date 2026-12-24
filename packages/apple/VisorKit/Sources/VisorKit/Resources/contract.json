@@ -5448,6 +5448,7 @@
     "quote": 4000,
     "message": 20000,
     "fileMentions": 10,
+    "snippets": 10,
     "archivedKeys": 50,
     "attachments": {
       "images": 6,

@@ -1,8 +1,14 @@
 import { restoreAfterTest } from '@visor/testing/render.fixture';
 
+import type { NativeComments } from '../host';
 import { attachSession, createFileSession } from './session';
 
-export const openEditor = (directory: string, path: string, text = 'const x = 1;\n') => {
+export const openEditor = (
+  directory: string,
+  path: string,
+  text = 'const x = 1;\n',
+  native?: NativeComments,
+) => {
   const parent = document.createElement('div');
 
   document.body.append(parent);
@@ -37,6 +43,7 @@ export const openEditor = (directory: string, path: string, text = 'const x = 1;
       saved: () => {},
     },
     refreshTree: async () => {},
+    ...(native ? { native } : {}),
   });
 
   const detach = attachSession(session, parent, { onSaved: () => {} });

@@ -93,5 +93,7 @@ public struct CodeCommentDraft: Codable, Sendable, Hashable, Identifiable {
   public let oldSide: String?
   public let scope: String?
 
+  public var isOnDiff: Bool { scope != nil }
+
   public var id: String { "\(path):\(first)-\(last)\(oldSide == nil ? "" : " old")" }
 }

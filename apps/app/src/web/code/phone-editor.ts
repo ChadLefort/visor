@@ -26,6 +26,7 @@ export const phoneEditor = (
     files: {
       unavailable: (folder, path, reason) =>
         host.report({ type: 'unavailable', folder, path, reason }),
+      reveal: (folder, path) => host.tell({ type: 'reveal', folder, path }),
     },
   };
 

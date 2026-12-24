@@ -604,6 +604,7 @@ extension AppModel {
     terminals.forget()
     pullComment = nil
     DraftStore.shared.forget()
+    WaitingSnippets.shared.forget()
     RecentChats.shared.forget()
     reviewDrafts.forget()
     Task {

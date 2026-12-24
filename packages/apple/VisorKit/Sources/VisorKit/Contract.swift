@@ -487,6 +487,7 @@ public struct ServerLimits: Decodable, Sendable {
   let quote: Int
   public let message: Int
   public let fileMentions: Int
+  let snippets: Int
   let archivedKeys: Int
   let attachments: AttachmentLimits
 

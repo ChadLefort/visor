@@ -1,5 +1,6 @@
 import type { FileDiffMetadata } from '@pierre/diffs';
 import type { QueryClient } from '@tanstack/react-query';
+import type { CodeComment } from '@visor/shared/code/comments';
 import {
   DEFAULT_SCOPE,
   isDiffScope,
@@ -8,7 +9,12 @@ import {
 } from '@visor/shared/git/diff-scopes';
 import type { DiffScope } from '@visor/shared/git/diff-scopes';
 
-import { diffComposing, phoneCommentMethods, phoneThreads } from '~/web/code/phone-comments';
+import {
+  diffComposing,
+  phoneCommentMethods,
+  phoneThreads,
+  writtenComment,
+} from '~/web/code/phone-comments';
 import { PhoneInputs } from '~/web/code/phone-protocol';
 import type {
   EditorMethod,
@@ -52,6 +58,7 @@ type DiffActions = {
   reveal: (id: string) => void;
   scope: (scope: DiffScope) => void;
   refresh: () => Promise<unknown>;
+  addToReview: (comment: CodeComment) => void;
   sendReview: () => void;
 };
 
@@ -62,7 +69,7 @@ export const phoneDiff = (
 ) => {
   const browser = held<Pick<DiffActions, 'showFile' | 'reveal'>>();
   const view = held<Pick<DiffActions, 'scope' | 'refresh'>>();
-  const review = held<Pick<DiffActions, 'sendReview'>>();
+  const review = held<Pick<DiffActions, 'addToReview' | 'sendReview'>>();
   let changes: Changes = {
     scope: DEFAULT_SCOPE,
     scopes: scopeChoices(DEFAULT_SCOPE),
@@ -92,6 +99,7 @@ export const phoneDiff = (
 
       if (isDiffScope(scope)) view.get()?.scope(scope);
     },
+    addToReview: (input) => review.get()?.addToReview(writtenComment(input)),
     sendReview: () => review.get()?.sendReview(),
   };
 
