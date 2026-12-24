@@ -80,17 +80,13 @@ struct DiagnosticsTests {
     #expect(!text.contains("other app"))
   }
 
-  @Test func diagnosticsForwardsFailuresAndBreadcrumbsAndSkipsCancellationAndLostConnections() {
+  @Test func diagnosticsForwardsFailuresAndSkipsCancellationAndLostConnections() {
     // Suites run side by side and share the one hook, so this keeps to its own area.
     let area = "diagnostics-tests"
     let failures = Shared<[DiagnosticFailure]>([])
-    let breadcrumbs = Shared<[DiagnosticBreadcrumb]>([])
 
-    Diagnostics.configure(
-      onFailure: { if $0.area == area { failures.value.append($0) } },
-      onBreadcrumb: { if $0.data["to"] == area { breadcrumbs.value.append($0) } }
-    )
-    defer { Diagnostics.configure(onFailure: nil, onBreadcrumb: nil) }
+    Diagnostics.configure { if $0.area == area { failures.value.append($0) } }
+    defer { Diagnostics.configure(onFailure: nil) }
 
     Diagnostics.recordError(CancellationError(), category: .network, area: area)
     Diagnostics.recordError(VisorError.unreachable("visor.example.com"), category: .network, area: area)
@@ -103,16 +99,11 @@ struct DiagnosticsTests {
       area: area,
       context: "GET /api/tickets"
     )
-    Diagnostics.breadcrumb(.navigation, "place", data: ["to": area])
 
     let recordedFailures = failures.value
-    let recordedCrumbs = breadcrumbs.value
 
     #expect(recordedFailures.count == 1)
     #expect(recordedFailures.first?.category == .network)
     #expect(recordedFailures.first?.code == 502)
-
-    #expect(recordedCrumbs.count == 1)
-    #expect(recordedCrumbs.first?.category == .navigation)
   }
 }

@@ -18,34 +18,13 @@ public struct DiagnosticFailure: Sendable, Equatable {
   }
 }
 
-public struct DiagnosticBreadcrumb: Sendable, Equatable {
-  public let category: Log.Category
-  public let message: String
-  public let data: [String: String]
-
-  public init(category: Log.Category, message: String, data: [String: String] = [:]) {
-    self.category = category
-    self.message = message
-    self.data = data
-  }
-}
-
 public enum Diagnostics {
   public typealias FailureSink = @Sendable (DiagnosticFailure) -> Void
-  public typealias BreadcrumbSink = @Sendable (DiagnosticBreadcrumb) -> Void
 
-  private struct Sinks: Sendable {
-    var onFailure: FailureSink?
-    var onBreadcrumb: BreadcrumbSink?
-  }
+  private static let sink = Mutex<FailureSink?>(nil)
 
-  private static let sinks = Mutex(Sinks())
-
-  public static func configure(onFailure: FailureSink?, onBreadcrumb: BreadcrumbSink?) {
-    sinks.withLock {
-      $0.onFailure = onFailure
-      $0.onBreadcrumb = onBreadcrumb
-    }
+  public static func configure(onFailure: FailureSink?) {
+    sink.withLock { $0 = onFailure }
   }
 
   public static func recordFailure(
@@ -54,9 +33,9 @@ public enum Diagnostics {
     Log.logger(category).error(
       "[\(area, privacy: .public)] \(kind, privacy: .public): \(message, privacy: .public)")
 
-    let sink = sinks.withLock(\.onFailure)
+    let send = sink.withLock(\.self)
 
-    sink?(DiagnosticFailure(category: category, area: area, kind: kind, code: code, message: message))
+    send?(DiagnosticFailure(category: category, area: area, kind: kind, code: code, message: message))
   }
 
   public static func recordError(
@@ -85,9 +64,5 @@ public enum Diagnostics {
 
       Log.logger(category).info("\(message, privacy: .public) \(summary, privacy: .public)")
     }
-
-    let sink = sinks.withLock(\.onBreadcrumb)
-
-    sink?(DiagnosticBreadcrumb(category: category, message: message, data: data))
   }
 }
