@@ -4,6 +4,12 @@ import VisorKit
 
 @Observable
 final class HomeSources {
+  struct Origin: Equatable {
+    fileprivate let server: ObjectIdentifier?
+    fileprivate let kinds: Set<HomeCard.Kind>
+    fileprivate let forecasts: Bool
+  }
+
   private var saved: [HomeCard]?
   @ObservationIgnored private var savedLanded = false
   private var savedCorner: HomeUsageCorner?
@@ -95,14 +101,23 @@ final class HomeSources {
     _ = try await queries.mutate(SettingsService.change([key.rawValue: value]))
   }
 
+  func origin(of cards: [HomeCard], dashboard: Dashboard?) -> Origin {
+    let kinds = Set(cards.map(\.kind))
+
+    return Origin(
+      server: queries.map(ObjectIdentifier.init), kinds: kinds,
+      forecasts: kinds.contains(.weather) && dashboard?.homeAssistant?.connected == true)
+  }
+
   func load(for cards: [HomeCard], dashboard: Dashboard?) async {
     guard let queries else { return }
 
-    let kinds = Set(cards.map(\.kind))
+    let origin = origin(of: cards, dashboard: dashboard)
+    let kinds = origin.kinds
     let day = Self.today
 
     await withTaskGroup(of: Void.self) { group in
-      if kinds.contains(.weather), dashboard?.homeAssistant?.connected == true {
+      if origin.forecasts {
         group.addTask { await queries[HomeService.forecast].load() }
       }
 
