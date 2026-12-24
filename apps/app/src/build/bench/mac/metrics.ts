@@ -7,6 +7,10 @@ const LaunchSchema = z.object({
   firstFrameMs: z.number(),
   contentMs: z.number(),
   interactiveMs: z.number(),
+  sidebarMs: z.number(),
+  composerMs: z.number(),
+  allMountedMs: z.number(),
+  longestPassMs: z.number(),
   openedAtSize: z.boolean(),
 });
 
@@ -319,21 +323,27 @@ const suiteReadings = (suites: Suites) =>
     Object.entries(steps).flatMap(([name, step]) => stepReadings(name, step, display.refreshMs)),
   );
 
-const launchReadings = (prefix: string, launches: Measurements['launches']) => [
+const LAUNCH_READINGS = [
+  { name: 'launch to content', kind: 'mac timing', mark: 'contentMs' },
+  { name: 'launch to interactive', kind: 'mac timing', mark: 'interactiveMs' },
+  { name: 'launch to sidebar', kind: 'mac timing', mark: 'sidebarMs' },
+  { name: 'launch to composer', kind: 'mac timing', mark: 'composerMs' },
+  { name: 'launch to all mounted', kind: 'mac timing', mark: 'allMountedMs' },
+  { name: 'launch longest pass', kind: 'mac worst', mark: 'longestPassMs' },
+] as const satisfies { name: string; kind: Kind; mark: keyof Report['launch'] }[];
+
+const launchReadings = (prefix: string, launches: Report[]) => [
   mac(
     'mac timing',
     prefix ? `${prefix} launch` : 'cold launch',
     launches.map(({ launch }) => launch.firstFrameMs),
   ),
-  mac(
-    'mac timing',
-    `${prefix ? `${prefix} ` : ''}launch to content`,
-    launches.map(({ launch }) => launch.contentMs),
-  ),
-  mac(
-    'mac timing',
-    `${prefix ? `${prefix} ` : ''}launch to interactive`,
-    launches.map(({ launch }) => launch.interactiveMs),
+  ...LAUNCH_READINGS.map(({ name, kind, mark }) =>
+    mac(
+      kind,
+      prefix ? `${prefix} ${name}` : name,
+      launches.map(({ launch }) => launch[mark]),
+    ),
   ),
 ];
 

@@ -91,13 +91,22 @@ private struct NextFrame: View {
   let frames: LaunchFrames
 
   var body: some View {
-    if frames.reached < LaunchStage.overlays.frame {
+    if frames.reached <= LaunchStage.overlays.frame {
       Color.clear.afterFirstFrame {
+        committed()
         frames.advance()
-
-        if frames.reached == LaunchStage.overlays.frame { StartupTimeline.mark("allMounted") }
       }
       .id(frames.reached)
+    }
+  }
+
+  private func committed() {
+    switch frames.reached {
+    case LaunchStage.page.frame: StartupTimeline.showedContent()
+    case LaunchStage.sidebarList.frame: StartupTimeline.mark("sidebar")
+    case LaunchStage.cards.frame: StartupTimeline.mark("composer")
+    case LaunchStage.overlays.frame: StartupTimeline.mountedAll()
+    default: break
     }
   }
 }

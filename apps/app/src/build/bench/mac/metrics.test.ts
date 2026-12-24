@@ -11,6 +11,10 @@ const launch = (firstFrameMs = 900, contentMs = 1000) => ({
   firstFrameMs,
   contentMs,
   interactiveMs: contentMs + 20,
+  sidebarMs: contentMs + 200,
+  composerMs: contentMs + 300,
+  allMountedMs: contentMs + 400,
+  longestPassMs: 130,
   openedAtSize: true,
 });
 
@@ -180,6 +184,10 @@ it("keeps each reading's median, with the app's size and where it ran", () => {
     'mac: cold launch': 910,
     'mac: launch to content': 1010,
     'mac: launch to interactive': 1030,
+    'mac: launch to sidebar': 1210,
+    'mac: launch to all mounted': 1410,
+    'mac: launch longest pass': 130,
+    'mac: fresh launch to composer': 1800,
     'mac: fresh launch to content': 1500,
     'mac: idle cpu': 30,
     'mac: idle wakeups occluded': 6,

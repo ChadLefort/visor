@@ -97,22 +97,27 @@
       return report
     }
 
-    /// `StartupTimeline`'s marks for the launch: the window's first frame, its first content and the first time it
-    /// waited for input, in milliseconds since the kernel started the process, once Home shows the demo's rows.
+    /// `StartupTimeline`'s marks for the launch, in milliseconds since the kernel started the process, and its longest
+    /// main-thread stretch, once the dashboard has the demo's rows and every piece is mounted.
     private static func launch(_ frames: BenchFrames, _ openedAtSize: Bool) async throws -> [String: Any] {
       let app = AppModel.shared
 
       try await frames.until("Home showed no demo row.", within: 90) {
         !app.connecting && app.dashboard != nil && !app.live.needs.rows.isEmpty
       }
-      try await frames.until("Visor never waited for input.") { StartupTimeline.marked("interactive") != nil }
+      try await frames.until("Visor never mounted its last piece.") { StartupTimeline.longestPass != nil }
 
-      let marks = ["firstFrameMs": "firstFrame", "contentMs": "content", "interactiveMs": "interactive"]
-        .compactMapValues { StartupTimeline.marked($0) }
+      let named = [
+        "firstFrameMs": "firstFrame", "contentMs": "content", "interactiveMs": "interactive", "sidebarMs": "sidebar",
+        "composerMs": "composer", "allMountedMs": "allMounted",
+      ]
+      let marks = named.compactMapValues { StartupTimeline.marked($0) }
 
-      guard marks.count == 3 else { throw BenchFailure("The startup timeline marked only \(marks.keys.sorted()).") }
+      guard marks.count == named.count, let longest = StartupTimeline.longestPass else {
+        throw BenchFailure("The startup timeline marked only \(marks.keys.sorted()).")
+      }
 
-      return (marks as [String: Any]).merging(["openedAtSize": openedAtSize]) { $1 }
+      return (marks as [String: Any]).merging(["longestPassMs": longest, "openedAtSize": openedAtSize]) { $1 }
     }
 
     private static func measure(_ steps: [BenchStep], _ script: BenchScript) async -> ([String: Any], [String: String])

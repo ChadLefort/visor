@@ -15,7 +15,9 @@ struct WorkspaceView: View {
   var body: some View {
     Group {
       if showingSignIn {
-        SignInView().background { SheetKeys().id(app.pendingTwoFactor == nil) }
+        SignInView()
+          .background { SheetKeys().id(app.pendingTwoFactor == nil) }
+          .afterFirstFrame { StartupTimeline.showedContent() }
       } else if let problem = app.localBackend.failure {
         LocalBackendErrorView(failure: problem)
       } else if app.localBackend.stopped {
@@ -34,7 +36,7 @@ struct WorkspaceView: View {
     }
     .frame(minWidth: drawers.leastWindow, minHeight: 600)
     .background { if windowShown, !showingSignIn, app.dots { WindowDots() } }
-    .timesStartup(content: windowShown && !app.loadingWorkspace)
+    .afterFirstFrame { StartupTimeline.mark("firstFrame") }
     .onOpenURL { app.open($0) }
     .environment(\.openURL, OpenURLAction { app.openLink($0) })
     .failureAlert()
