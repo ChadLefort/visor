@@ -146,6 +146,10 @@ const built = (key: string) =>
   read(['/usr/libexec/PlistBuddy', '-c', `Print :${key}`, join(APP, 'Contents/Info.plist')]);
 
 const benchIdentity = () => {
+  if (read(['codesign', '-d', '--entitlements', '-', '--xml', APP]).includes('security.device')) {
+    throw new Error(`${APP} may ask macOS for the microphone or camera. Run the build step again.`);
+  }
+
   const identity = { id: built('CFBundleIdentifier'), keychain: built('VisorKeychainService') };
 
   if (!identity.id.includes('.bench.') || !identity.keychain.includes('bench')) {
@@ -473,7 +477,7 @@ const measure = async (context: Launch, identity: Identity) => {
     measured.browserUnblocked = await launch('browser-unblocked', context);
   }
 
-  if (wanted.has(NAMED_ONLY)) measured.browserMedia = await launch(NAMED_ONLY, context);
+  if (wanted.has(NAMED_ONLY)) measured.browserMedia = await launch(NAMED_ONLY, context, ['-VisorFakeMedia', 'YES']);
 
   const suites: Record<string, unknown> = {};
 
@@ -569,7 +573,7 @@ const scenarios = values.scenarios.split(',');
 if (command === 'build' && positionals.length === 1) {
   await linkGhostty();
   build();
-  await installCefIntoApp(APP, { identity: '-' });
+  await installCefIntoApp(APP, { identity: '-', devices: false });
 } else if (
   command === 'test' &&
   positionals.length === 1 &&

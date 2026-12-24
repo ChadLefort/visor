@@ -341,7 +341,11 @@ final class BrowserTabRegistry {
   }
 
   func reload(sharing context: BrowserContext?) {
-    for tab in entries.values.compactMap(\.tab) where tab.context === context && tab.address != nil { tab.reload() }
+    for tab in tabs(sharing: context) where tab.address != nil { tab.reload() }
+  }
+
+  func tabs(sharing context: BrowserContext?) -> [BrowserTab] {
+    entries.values.compactMap(\.tab).filter { $0.context === context }
   }
 
   func targets() -> [BrowserRelayTarget] {

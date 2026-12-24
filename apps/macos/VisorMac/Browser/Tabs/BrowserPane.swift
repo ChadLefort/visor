@@ -31,6 +31,8 @@ struct BrowserPaneView: View {
             .vimControls(.browserBar)
             .padding(.top, showsTabs ? 0 : Space.xs)
 
+          MediaBar(tab: tab).id(tab.id)
+
           if let status = status(tab) { statusLine(status) }
 
           DownloadNotices(downloads: tab.downloads)
@@ -239,6 +241,8 @@ private struct BrowserTabButton: View {
             .foregroundStyle(chosen || hovering ? Palette.text : Palette.muted)
             .lineLimit(1)
             .truncationMode(.tail)
+
+          MediaUseBadge(media: tab.media)
         }
         .frame(minWidth: 56, maxWidth: 164, alignment: .leading)
         .contentShape(.capsule)

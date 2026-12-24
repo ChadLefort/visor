@@ -15,12 +15,13 @@ final class VimControls {
   static let field = "vim-field"
 
   // oxlint-disable-next-line visor/comments -- AppKit drops the first responder when its view leaves the window
-  /// What a row knows of its surroundings: the view Escape goes back to, where the pane keys lead from it, and what
-  /// to do after a press, which can take that view away.
+  /// What a row knows of its surroundings: the view Escape goes back to, where the pane keys lead from it, what to do
+  /// after a press, which can take that view away, and what Escape does besides, given the control it was pressed on.
   struct Around {
     let origin: NSView?
     let move: (PaneSide) -> Bool
     let pressed: () -> Void
+    let escaped: (String?) -> Void
   }
 
   private var anchors: [WeakAnchor] = []
@@ -59,7 +60,7 @@ final class VimControls {
     return !rects(of: row, in: window).isEmpty
   }
 
-  func land(on row: VimControlRow, in window: NSWindow?, atField: Bool = false, around: Around? = nil) {
+  func land(on row: VimControlRow, in window: NSWindow?, at identifier: String? = nil, around: Around? = nil) {
     guard let window, !controls(of: row, in: window).isEmpty else { return NSSound.beep() }
 
     leave(restoring: false)
@@ -68,7 +69,8 @@ final class VimControls {
     window.makeFirstResponder(nil)
     self.window = window
     self.row = row
-    at = atField ? controls(of: row, in: window).firstIndex { Self.isField($0) } ?? 0 : 0
+    at =
+      identifier.flatMap { named in controls(of: row, in: window).firstIndex { Self.name($0.element) == named } } ?? 0
     clicks = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { event in
       MainActor.assumeIsolated { VimControls.shared.leave(restoring: false) }
 
@@ -98,7 +100,11 @@ final class VimControls {
     } else if !chord.held, chord.key == "i", let on = control(row, window), Self.isField(on) {
       press(row, window)
     } else if chord.key == "Escape" {
+      let on = control(row, window).flatMap { Self.name($0.element) }
+      let escaped = around?.escaped
+
       leave(restoring: true)
+      escaped?(on)
     } else {
       leave(restoring: true)
       return false
@@ -154,7 +160,9 @@ final class VimControls {
 
   private static func isField(_ control: Control) -> Bool { isField(control.element) }
 
-  private static func isField(_ element: AnyObject) -> Bool { element.accessibilityIdentifier?() == field }
+  private static func isField(_ element: AnyObject) -> Bool { name(element) == field }
+
+  private static func name(_ element: AnyObject) -> String? { element.accessibilityIdentifier?() }
 
   private func step(_ by: Int, _ row: VimControlRow, _ window: NSWindow) {
     let controls = controls(of: row, in: window)
