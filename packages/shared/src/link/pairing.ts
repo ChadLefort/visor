@@ -23,7 +23,7 @@ export const PAIRING_WORDS = {
   incoming: {
     confirm: {
       title: '{name} wants to link',
-      body: "{name} will lead this instance. It and the Visors linked to it can run commands on this computer and sign in as you, and its password replaces yours. You share your profile and preferences, and notifications go to {name}.",
+      body: '{name} will lead this instance. It and the Visors linked to it can run commands on this computer and sign in as you, and its password replaces yours. You share your profile and preferences, and notifications go to {name}.',
     },
     waiting: {
       title: 'Link with {name}?',

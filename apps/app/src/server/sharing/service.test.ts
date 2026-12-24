@@ -574,9 +574,7 @@ test('Add a phone makes a QR code for a one-time setup address once sharing is o
 
   const { authority } = await service.authority();
 
-  expect(phone.url).toMatch(
-    /^http:\/\/10\.0\.1\.20:3140\/phone\?code=[\w-]+&ca=[0-9a-f]{64}$/,
-  );
+  expect(phone.url).toMatch(/^http:\/\/10\.0\.1\.20:3140\/phone\?code=[\w-]+&ca=[0-9a-f]{64}$/);
   expect(new URL(phone.url).searchParams.get('ca')).toBe(authority?.sha256 ?? '');
   expect(phone.fingerprint).toBe(authority?.sha256 ?? '');
   expect(phone.svg).toStartWith('<svg');

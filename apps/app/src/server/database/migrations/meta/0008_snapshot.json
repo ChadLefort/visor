@@ -102,9 +102,7 @@
       "indexes": {
         "durable_account_user": {
           "name": "durable_account_user",
-          "columns": [
-            "user_id"
-          ],
+          "columns": ["user_id"],
           "isUnique": false
         }
       },
@@ -113,12 +111,8 @@
           "name": "durable_auth_account_user_id_durable_auth_user_id_fk",
           "tableFrom": "durable_auth_account",
           "tableTo": "durable_auth_user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -201,12 +195,8 @@
           "name": "durable_local_device_owner_id_durable_auth_user_id_fk",
           "tableFrom": "durable_local_device",
           "tableTo": "durable_auth_user",
-          "columnsFrom": [
-            "owner_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["owner_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -352,21 +342,14 @@
       "indexes": {
         "durable_kept_usage_day": {
           "name": "durable_kept_usage_day",
-          "columns": [
-            "day"
-          ],
+          "columns": ["day"],
           "isUnique": false
         }
       },
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "durable_kept_usage_chat_key_day_provider_model_pk": {
-          "columns": [
-            "chat_key",
-            "day",
-            "provider",
-            "model"
-          ],
+          "columns": ["chat_key", "day", "provider", "model"],
           "name": "durable_kept_usage_chat_key_day_provider_model_pk"
         }
       },
@@ -429,16 +412,12 @@
       "indexes": {
         "durable_mcp_client_name_unique": {
           "name": "durable_mcp_client_name_unique",
-          "columns": [
-            "name"
-          ],
+          "columns": ["name"],
           "isUnique": true
         },
         "durable_mcp_client_token_hash_unique": {
           "name": "durable_mcp_client_token_hash_unique",
-          "columns": [
-            "token_hash"
-          ],
+          "columns": ["token_hash"],
           "isUnique": true
         }
       },
@@ -473,9 +452,7 @@
       "indexes": {
         "durable_owner_user_id_unique": {
           "name": "durable_owner_user_id_unique",
-          "columns": [
-            "user_id"
-          ],
+          "columns": ["user_id"],
           "isUnique": true
         }
       },
@@ -484,12 +461,8 @@
           "name": "durable_owner_user_id_durable_auth_user_id_fk",
           "tableFrom": "durable_owner",
           "tableTo": "durable_auth_user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -587,16 +560,12 @@
       "indexes": {
         "durable_auth_passkey_credential_id_unique": {
           "name": "durable_auth_passkey_credential_id_unique",
-          "columns": [
-            "credential_id"
-          ],
+          "columns": ["credential_id"],
           "isUnique": true
         },
         "durable_passkey_user": {
           "name": "durable_passkey_user",
-          "columns": [
-            "user_id"
-          ],
+          "columns": ["user_id"],
           "isUnique": false
         }
       },
@@ -605,12 +574,8 @@
           "name": "durable_auth_passkey_user_id_durable_auth_user_id_fk",
           "tableFrom": "durable_auth_passkey",
           "tableTo": "durable_auth_user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -706,24 +671,17 @@
       "indexes": {
         "durable_auth_session_token_unique": {
           "name": "durable_auth_session_token_unique",
-          "columns": [
-            "token"
-          ],
+          "columns": ["token"],
           "isUnique": true
         },
         "durable_session_user": {
           "name": "durable_session_user",
-          "columns": [
-            "user_id"
-          ],
+          "columns": ["user_id"],
           "isUnique": false
         },
         "durable_session_id_user": {
           "name": "durable_session_id_user",
-          "columns": [
-            "id",
-            "user_id"
-          ],
+          "columns": ["id", "user_id"],
           "isUnique": true
         }
       },
@@ -732,12 +690,8 @@
           "name": "durable_auth_session_user_id_durable_auth_user_id_fk",
           "tableFrom": "durable_auth_session",
           "tableTo": "durable_auth_user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -784,12 +738,8 @@
           "name": "durable_session_context_session_id_durable_auth_session_id_fk",
           "tableFrom": "durable_session_context",
           "tableTo": "durable_auth_session",
-          "columnsFrom": [
-            "session_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["session_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -797,12 +747,8 @@
           "name": "durable_session_context_device_id_durable_local_device_id_fk",
           "tableFrom": "durable_session_context",
           "tableTo": "durable_local_device",
-          "columnsFrom": [
-            "device_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["device_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -914,16 +860,12 @@
       "indexes": {
         "durable_two_factor_secret": {
           "name": "durable_two_factor_secret",
-          "columns": [
-            "secret"
-          ],
+          "columns": ["secret"],
           "isUnique": false
         },
         "durable_two_factor_user": {
           "name": "durable_two_factor_user",
-          "columns": [
-            "user_id"
-          ],
+          "columns": ["user_id"],
           "isUnique": false
         }
       },
@@ -932,12 +874,8 @@
           "name": "durable_auth_two_factor_user_id_durable_auth_user_id_fk",
           "tableFrom": "durable_auth_two_factor",
           "tableTo": "durable_auth_user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1024,16 +962,12 @@
       "indexes": {
         "durable_auth_user_email_unique": {
           "name": "durable_auth_user_email_unique",
-          "columns": [
-            "email"
-          ],
+          "columns": ["email"],
           "isUnique": true
         },
         "durable_auth_user_username_unique": {
           "name": "durable_auth_user_username_unique",
-          "columns": [
-            "username"
-          ],
+          "columns": ["username"],
           "isUnique": true
         }
       },
@@ -1091,9 +1025,7 @@
       "indexes": {
         "durable_verification_identifier": {
           "name": "durable_verification_identifier",
-          "columns": [
-            "identifier"
-          ],
+          "columns": ["identifier"],
           "isUnique": false
         }
       },

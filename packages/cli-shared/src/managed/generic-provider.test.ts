@@ -15,13 +15,13 @@ const servicesWith = (contents: object) => {
   return genericProvider.services(repository).map(({ id }) => id);
 };
 
-test('an Astro server with a .localhost name stays off the network on a Mac', () => {
+test('an Astro server with a .localhost name stays off the network on a Mac', async () => {
   const platform = Object.getOwnPropertyDescriptor(process, 'platform');
 
   Object.defineProperty(process, 'platform', { value: 'darwin' });
 
   try {
-    const [launch] = genericProvider.launches(repository, [
+    const [launch] = await genericProvider.launches(repository, [
       { service: 'astro-site', port: 3100, origin: 'http://fix.astro-site.shop.localhost' },
     ]);
 

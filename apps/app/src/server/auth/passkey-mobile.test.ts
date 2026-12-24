@@ -220,7 +220,9 @@ it('signs the phone in with a passkey through a single-use claim bound to its PK
   const phone = await f.send('/api/session', { method: 'GET', cookie: phoneCookie });
 
   expect(((await phone.json()) as { authenticated: boolean }).authenticated).toBe(true);
-  expect((await f.auth.session(fromThisMachine({ cookie: phoneCookie })))?.authSource).toBe('passkey');
+  expect((await f.auth.session(fromThisMachine({ cookie: phoneCookie })))?.authSource).toBe(
+    'passkey',
+  );
 
   await f.send(`/api/auth/passkey/${id}`, { method: 'DELETE', cookie: f.ownerCookie });
 

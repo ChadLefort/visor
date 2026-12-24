@@ -116,5 +116,7 @@ it('redeems no linked claim minted before the password changes here or on a link
   await redeemAfter(() =>
     fields.password.write({ ...changedHere, changed: changedHere.changed + 1 }, changedHere),
   );
-  expect((await f.auth.redeemLinkedClaim(new Headers(), f.auth.issueLinkedClaim())).status).toBe(200);
+  expect((await f.auth.redeemLinkedClaim(new Headers(), f.auth.issueLinkedClaim())).status).toBe(
+    200,
+  );
 });
