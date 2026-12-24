@@ -52,6 +52,21 @@ it('forwards every argument to the installed backend CLI and returns its exit co
   expect(await lines(`${output}.args`)).toEqual(['--no-env-file', backend, ...args]);
 });
 
+it('runs the native app when the web-based one is installed beside it', async () => {
+  const web = join(applications, 'Visor Web.app/Contents');
+
+  await mkdir(join(web, 'MacOS'), { recursive: true });
+  await mkdir(join(web, 'Resources/app/server'), { recursive: true });
+  await writeFile(join(web, 'MacOS/bun'), '#!/bin/sh\nexit 3\n', { mode: 0o700 });
+  await writeFile(join(web, 'Resources/app/server/backend-cli.js'), 'never executed');
+
+  expect(await runDurableCli(['status'], { applications })).toBe(17);
+
+  await rm(join(applications, 'Visor.app'), { recursive: true });
+
+  expect(await runDurableCli(['status'], { applications })).toBe(1);
+});
+
 it('passes only a minimal environment to the backend', async () => {
   const blocked = ['DURABLE_ENV_MASCOT', 'NODE_OPTIONS', 'BUN_OPTIONS', 'OPENAI_API_KEY'];
 

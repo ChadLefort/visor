@@ -47,7 +47,7 @@ test('on a Mac it quits the app, then asks the backend to stop, and opens the ap
     '/usr/bin/pgrep',
     process.execPath,
   ]);
-  expect(ran[0]).toContain('/Applications/Visor.app/Contents/MacOS/(launcher|VisorMac)$');
+  expect(ran[0]).toContain('/Applications/Visor.app/Contents/MacOS/VisorMac$');
   expect(ran.at(-1)).toEndWith('run backend:stop');
 
   await visor.start(stopped);
@@ -132,10 +132,10 @@ test('on a Mac it opens the app for a backend left running after the window clos
 test("on a Mac the build is the app's commit", async () => {
   await using app = await temporaryDirectory();
 
-  await mkdir(join(app.path, 'Contents'));
+  await mkdir(join(app.path, 'Contents/Resources'), { recursive: true });
   await writeFile(
-    join(app.path, 'Contents/Info.plist'),
-    '<plist><dict><key>CFBundleVersion</key>\n\t<string>abc123def-dirty</string></dict></plist>',
+    join(app.path, 'Contents/Resources/build.json'),
+    JSON.stringify({ visorBuild: { version: '0.2.0', commit: 'abc123def-dirty' } }),
   );
 
   const { run } = fakeRun({});

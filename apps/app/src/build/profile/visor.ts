@@ -1,12 +1,11 @@
-import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { knownCommit } from '@visor/shared/build/build-version';
-import { DEFAULT_APPLICATIONS, MAC_APP } from '@visor/shared/build/desktop-runtime';
+import { bundleLayout, DEFAULT_APPLICATIONS, MAC_APP } from '@visor/shared/build/desktop-runtime';
 import { BACKEND_PORT } from '@visor/shared/network';
 import type { Platform } from '@visor/shared/profile/profile-files.node';
-import { parse } from 'plist';
-import * as z from 'zod/mini';
+
+import { builtFrom } from '~/server/runtime/build-version';
 
 import { SYSTEMD_SERVICE, systemdCheckout } from '../setup-service';
 import type { Stopped, VisorControl } from './files';
@@ -46,8 +45,7 @@ const waitFor = async (
 const succeeds = async (run: Run, command: string[]) => (await run(command)).exitCode === 0;
 
 const quitApp = async ({ run, tick, say, app = APP }: Options) => {
-  const open = () =>
-    succeeds(run, ['/usr/bin/pgrep', '-f', `${app}/Contents/MacOS/(launcher|VisorMac)$`]);
+  const open = () => succeeds(run, ['/usr/bin/pgrep', '-f', `${app}/Contents/MacOS/VisorMac$`]);
 
   if (!(await open())) return false;
 
@@ -92,20 +90,9 @@ const stopBackend = async ({ run, listening, tick, say, checkout }: Options) => 
   return true;
 };
 
-const BundleVersion = z.object({ CFBundleVersion: z.string() });
-
-const bundleVersion = async (app: string) => {
-  try {
-    return BundleVersion.parse(parse(await readFile(join(app, 'Contents/Info.plist'), 'utf8')))
-      .CFBundleVersion;
-  } catch {
-    return undefined;
-  }
-};
-
 const runningBuild = async ({ platform, home, run, app = APP }: Options) => {
   if (platform === 'darwin') {
-    return knownCommit(await bundleVersion(app));
+    return knownCommit(await builtFrom(join(app, bundleLayout('macos-arm64').app)));
   }
 
   const directory = await systemdCheckout(home);

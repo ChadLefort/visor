@@ -1,7 +1,7 @@
 import { lstat } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { MAC_APP } from '@visor/shared/build/desktop-runtime';
+import { WEB_MAC_APP } from '@visor/shared/build/desktop-runtime';
 import { isMissing } from '@visor/shared/fs-errors';
 
 import { capture } from '../src/lib/processes/capture';
@@ -30,7 +30,7 @@ export const materializeReleaseArchive = async (
   archive: string,
   destination: string,
   env: Record<string, string>,
-  bundle = MAC_APP,
+  bundle = WEB_MAC_APP,
 ) => {
   const app = join(destination, bundle);
 

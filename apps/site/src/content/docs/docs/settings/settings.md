@@ -303,6 +303,6 @@ Toggling the switch on one client updates the others the next time they open.
 
 Setting `DO_NOT_TRACK` or `DISABLE_ERROR_REPORTING` to anything other than empty, `0` or `false` (for example `export DO_NOT_TRACK=1` in `~/.zshrc`) disables reporting regardless of the switch, showing it off and disabled in Settings.
 
-The backend reads these variables on startup, so restart it after you add one. In the web-based Mac app, choose **Restart Backend…** from the Visor menu, since an ordinary start uses [the environment from the last launch](/docs/settings/desktop/#your-shell-environment).
+The backend reads these variables on startup, so restart it after you add one. In the web-based Mac app, choose **Restart Backend…** from the Visor Web menu, since an ordinary start uses [the environment from the last launch](/docs/settings/desktop/#your-shell-environment).
 
 Source builds include no Sentry DSN, so reporting shows as unavailable. Set `VISOR_SENTRY_DSN_SERVER`, `VISOR_SENTRY_DSN_WEB`, `VISOR_SENTRY_DSN_IOS` and `VISOR_SENTRY_DSN_MAC` to send reports to your own Sentry project or override release defaults.
