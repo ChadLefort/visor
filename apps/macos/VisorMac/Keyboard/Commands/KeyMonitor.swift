@@ -6,7 +6,7 @@ import WebKit
 final class KeyMonitor {
   static let shared = KeyMonitor()
 
-  var commands: KeyCommands?
+  private var app: AppModel?
   private(set) var pressed: [KeyChord] = []
   private var motionReader = VimMotionReader()
   private var motionReset: Task<Void, Never>?
@@ -16,7 +16,10 @@ final class KeyMonitor {
 
   private init() {}
 
-  func start() {
+  var commands: KeyCommands? { app.map { KeyCommands(app: $0) } }
+
+  func start(_ app: AppModel) {
+    self.app = app
     VimFocus.shared.start()
 
     guard token == nil else { return }
