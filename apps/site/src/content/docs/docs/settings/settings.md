@@ -31,7 +31,7 @@ Bot connectors live on the Bot's Connectors page, including [Google](/docs/conne
 Saving works in two ways:
 
 - **Immediate.** Switches, small radio picks (like Manual or Auto) and Sidebar feature toggles save immediately. If a save fails, the control reverts and reports the error. **Start assigned Jira tickets automatically** asks for confirmation first, since agents then begin work without asking.
-- **Draft bar.** In the web app, text fields, numbers, rail order and Jira mappings collect in one shared draft across all sections. Use **Save changes** to apply them or **Discard** to drop them. Leaving Settings or an unsaved theme editor prompts you first. In the Mac app, Models, Workflow and Jira show the same two buttons, the Network fields in Advanced have **Discard** and **Save**, and most other text fields save when you press Return. Workflow stages save separately with **Save workflow**, switches included.
+- **Draft bar.** In the web app, text fields, numbers, rail order and Jira mappings collect in one shared draft across all sections. Use **Save changes** to apply them or **Discard** to drop them. Leaving Settings or an unsaved theme editor prompts you first. The Mac app doesn't ask. Models, Workflow and Jira share one draft with the same two buttons, and it waits there until you save it, discard it or quit. The Network fields in Advanced have **Discard** and **Save**, and most other text fields save when you press Return. Workflow stages save separately with **Save workflow**, switches included.
 
 Search in the sidebar matches setting names, section names and keywords. Picking a result in the web app jumps to and focuses the matching control. In the Mac app it opens the page.
 
@@ -65,7 +65,7 @@ GitHub requires the `gh` CLI and Jira requires a Jira token; without them, those
 
 ## Instructions and subagents
 
-Settings, Instructions and subagents edits your instructions files, [subagent definitions](/docs/using/subagents/) and [councils](/docs/using/councils/) in Markdown. **All projects** covers files shared by every conversation, while each project tab shows that project's files. Each file saves or discards independently, keeps unsaved edits when you switch files or projects, and prompts before you leave the page.
+Settings, Instructions and subagents edits your instructions files, [subagent definitions](/docs/using/subagents/) and [councils](/docs/using/councils/) in Markdown. **All projects** covers files shared by every conversation, while each project tab shows that project's files. Each file saves or discards independently, keeps unsaved edits when you switch files or projects, and prompts before you leave the page. In the Mac app the edits stay until you save, discard or quit, and a dot marks each file that has some.
 
 Markdown editors open saved files in Preview and empty or edited files in Write (press Enter on tabs, or `i` in Vim mode, to edit). Use **Focus** (**Full view** in the Mac app) to expand the editor to fill the window (Esc exits; in Vim mode, press Esc twice). Ctrl+S (⌘S on macOS) saves any Markdown editor whose page has a Save button, sharing the **Save the file or form you're editing** binding in Settings, Keyboard. It does nothing in Code comment boxes or todo notes.
 

@@ -3,6 +3,7 @@ import VisorKit
 
 struct InstructionsView: View {
   @Environment(AppModel.self) private var app
+  @Environment(SettingsModel.self) private var kept
   @Environment(\.pageColumnSpec) private var column
   @State private var project: String?
   @State private var instructions = Resource<[InstructionsFile]>()
@@ -74,7 +75,7 @@ struct InstructionsView: View {
             name: "AGENTS.md",
             detail: project == nil ? "Goes first" : "At the project's root"
           )
-          .instructionsRow(chosen: picked == .instructions)
+          .instructionsRow(chosen: picked == .instructions, unsaved: unsaved(instructions.value?.first?.path))
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(picked == .instructions ? .isSelected : [])
@@ -156,7 +157,7 @@ struct InstructionsView: View {
         picked = tag
       } label: {
         DefinitionRow(kind: kind, file: file)
-          .instructionsRow(chosen: chosen)
+          .instructionsRow(chosen: chosen, unsaved: unsaved(file.path))
       }
       .buttonStyle(.plain)
       .accessibilityAddTraits(chosen ? .isSelected : [])
@@ -183,7 +184,7 @@ struct InstructionsView: View {
           picked = .definition(kind, file.id)
         } label: {
           DefinitionRow(kind: kind, file: file)
-            .instructionsRow(chosen: false)
+            .instructionsRow(chosen: false, unsaved: unsaved(file.path))
         }
         .buttonStyle(.plain)
         .help("Set for every project. Edit it under All projects.")
@@ -227,7 +228,7 @@ struct InstructionsView: View {
           title: "AGENTS.md", path: file.path, target: file.target, about: about(file), placeholder: placeholder,
           text: file.text, writable: file.writable,
           problem: file.state == .unreadable ? "Visor can't read this file." : nil,
-          actions: actions(file.target ?? file.path)
+          actions: actions(file.target ?? file.path), draft: draft(of: file.path)
         ) { text in
           let saved = try await app.client?.saveInstructions(text, project: project)
 
@@ -257,7 +258,8 @@ struct InstructionsView: View {
           text: file.text,
           writable: file.writable,
           problem: nil,
-          actions: actions(file.target ?? file.path)
+          actions: actions(file.target ?? file.path),
+          draft: draft(of: file.path)
         ) { text in
           guard let client = app.client else { return }
 
@@ -336,6 +338,16 @@ struct InstructionsView: View {
 
   // MARK: Changes
 
+  private func draftKey(_ path: String) -> String { "\(app.client?.server.origin.absoluteString ?? "") \(path)" }
+
+  private func draft(of path: String) -> Binding<String?> {
+    let key = draftKey(path)
+
+    return Binding(get: { kept.instructionDrafts[key] }, set: { kept.instructionDrafts[key] = $0 })
+  }
+
+  private func unsaved(_ path: String?) -> Bool { path.map { kept.instructionDrafts[draftKey($0)] != nil } ?? false }
+
   private func files(_ kind: DefinitionKind) -> Resource<[DefinitionFile]> {
     kind == .subagent ? subagents : councils
   }
@@ -373,11 +385,13 @@ struct InstructionsView: View {
   }
 
   private func remove(_ removal: DefinitionRemoval) async {
-    await app.attempt("Couldn't delete \(removal.file.name)") { [project] in
+    let removed = await app.attempt("Couldn't delete \(removal.file.name)") { [project] in
       try await $0.removeDefinition(removal.kind, removal.file, project: project)
     }
 
     if picked == .definition(removal.kind, removal.file.id) { picked = .instructions }
+
+    if removed != nil { kept.instructionDrafts[draftKey(removal.file.path)] = nil }
 
     await load()
   }
@@ -455,8 +469,13 @@ enum TildePath {
 }
 
 extension View {
-  fileprivate func instructionsRow(chosen: Bool) -> some View {
+  fileprivate func instructionsRow(chosen: Bool, unsaved: Bool) -> some View {
     frame(maxWidth: .infinity, alignment: .leading)
+      .overlay(alignment: .topTrailing) {
+        if unsaved {
+          Circle().fill(Palette.accent).frame(width: 6, height: 6).padding(Space.xs).accessibilityLabel("Unsaved edits")
+        }
+      }
       .rowHighlight(chosen: chosen, radius: Space.rowRadius)
   }
 }

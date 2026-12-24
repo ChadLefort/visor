@@ -11,6 +11,7 @@ final class SettingsModel {
   let store = SettingsStore()
   let voices = Resource<[SpeechVoice]>()
   let logins = ModelLogins()
+  var instructionDrafts: [String: String] = [:]
   var query = ""
   var page: String { didSet { UserDefaults.standard.set(page, forKey: Self.pageKey) } }
 

@@ -63,7 +63,6 @@ struct ModelsView: View {
           .frame(maxWidth: desktopLayout.pageWidth)
       }
     }
-    .onDisappear { store.discard() }
     .task {
       async let catalog: Void = app.catalog.load()
       async let shown: Void = picker.load(app.client)

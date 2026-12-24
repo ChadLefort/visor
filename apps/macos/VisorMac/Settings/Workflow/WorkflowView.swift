@@ -73,7 +73,6 @@ struct WorkflowView: View {
         Text("Clean up chats")
       }
     }
-    .onDisappear { store.discard() }
     .safeAreaInset(edge: .bottom, spacing: 0) {
       if !store.pending.isEmpty {
         SaveBar(count: store.pending.count, discard: store.discard) { await store.save(app.queries) }
