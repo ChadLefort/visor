@@ -95,16 +95,16 @@ export const WORKFLOWS: readonly Workflow[] = [
       RESEARCH,
       {
         name: 'Split',
-        told: 'Plan the parts and who takes each one.',
+        told: 'Plan the parts. Heavy ones go to other machines.',
         waits: { ask: 'Start three runs?', label: 'Waits for Start' },
       },
       {
         name: 'Run',
         told: 'Follow the runs and bring their questions back here.',
         runs: [
-          { title: 'API', machine: 'mac-mini' },
-          { title: 'Front-end', machine: 'devbox' },
-          { title: 'Docs', machine: 'here' },
+          { title: 'E2E tests', machine: 'mac-mini' },
+          { title: 'Load test', machine: 'devbox' },
+          { title: 'The fix', machine: 'here' },
         ],
       },
       { name: 'Combine', told: 'Stack the branches and settle any conflicts.' },
