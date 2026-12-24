@@ -5,6 +5,7 @@ public struct ModelChoice: Sendable {
   public let hidden: [ModelOption]
   public let defaultModel: ModelOption?
   public let favorites: [ModelReference]
+  public let runnable: Set<String>?
 
   public static func load(_ client: VisorClient) async throws -> ModelChoice {
     async let saved = try? SettingsService.snapshot.run(on: client).settings
@@ -22,7 +23,8 @@ public struct ModelChoice: Sendable {
         $0.provider == settings?[SettingKey.provider.rawValue]?.string
           && $0.id == settings?[SettingKey.model.rawValue]?.string
       } ?? models.first,
-      favorites: (catalog.preferences?.favorites ?? []).compactMap(ModelReference.init(rawValue:)))
+      favorites: (catalog.preferences?.favorites ?? []).compactMap(ModelReference.init(rawValue:)),
+      runnable: catalog.runnable)
   }
 
   private struct Catalog: Decodable {
@@ -33,6 +35,7 @@ public struct ModelChoice: Sendable {
     let models: [ModelOption]
     let hidden: [ModelOption]?
     let preferences: Preferences?
+    let runnable: Set<String>?
   }
 }
 

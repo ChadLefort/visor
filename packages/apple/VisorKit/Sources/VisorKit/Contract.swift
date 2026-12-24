@@ -573,6 +573,7 @@ public struct Sentences: Decodable, Sendable {
   public let agentAsk: AgentAsk
   let handOffFailed: HandOffFailed
   public let jiraIntake: String
+  let modelMissing: String
   public let noLaterStage: String
   public let noTickets: NoTickets
   public let passwordChange: String

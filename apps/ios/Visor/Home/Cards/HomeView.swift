@@ -10,7 +10,7 @@ struct HomeView: View {
       VStack(spacing: 24) {
         greeting.padding(.top, HomeEye.gap).zIndex(app.start.flying ? 1 : 0)
 
-        if let problem = app.live.problem {
+        ForEach(app.homeProblems, id: \.self) { problem in
           Label(problem, systemImage: "exclamationmark.triangle")
             .font(.footnote)
             .foregroundStyle(Palette.yellow)

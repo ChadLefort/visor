@@ -1,0 +1,50 @@
+{
+  "marks": [
+    {
+      "provider": "anthropic",
+      "modelId": "claude-opus-5-5",
+      "kind": "refused",
+      "reason": "Claude refused it (not on this plan)",
+      "since": "2026-01-01T00:00:00Z"
+    },
+    {
+      "provider": "openai-codex",
+      "modelId": "gpt-6-luna",
+      "kind": "missing",
+      "reason": "An older reason",
+      "since": "2026-01-01T00:00:00Z"
+    }
+  ],
+  "cases": [
+    {
+      "name": "a refused model keeps the provider's reason",
+      "model": "anthropic/claude-opus-5-5",
+      "runnable": ["anthropic/claude-opus-5-5"],
+      "unavailable": {
+        "kind": "refused",
+        "reason": "Claude refused it (not on this plan)"
+      }
+    },
+    {
+      "name": "a model Visor can run again is available",
+      "model": "openai-codex/gpt-6-luna",
+      "runnable": ["openai-codex/gpt-6-luna"],
+      "unavailable": null
+    },
+    {
+      "name": "a model no longer offered is missing",
+      "model": "aperture/portal-1",
+      "runnable": [],
+      "unavailable": {
+        "kind": "missing",
+        "reason": "aperture isn't signed in here, or no longer offers it"
+      }
+    },
+    {
+      "name": "a model is not judged before the list is read",
+      "model": "aperture/portal-1",
+      "runnable": null,
+      "unavailable": null
+    }
+  ]
+}

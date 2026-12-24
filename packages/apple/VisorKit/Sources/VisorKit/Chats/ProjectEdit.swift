@@ -33,6 +33,7 @@ public struct ProjectEdit: Encodable, Sendable, Equatable {
   public var color: String
   public var icon: String
   public var worktreeFolder: String
+  public var workflow: String?
   public var memoryBudget: Int?
   public var vm: String?
 
@@ -42,6 +43,7 @@ public struct ProjectEdit: Encodable, Sendable, Equatable {
     color = project.color ?? "default"
     icon = project.icon ?? "auto"
     worktreeFolder = project.worktreeFolder ?? ""
+    workflow = project.workflow
     memoryBudget = project.memoryBudget
     vm = project.vm
   }
@@ -55,7 +57,7 @@ public struct ProjectEdit: Encodable, Sendable, Equatable {
   public var preview: Project {
     Project(
       path: project.path, name: name, color: color, icon: icon, iconVersion: project.iconVersion,
-      workflow: project.workflow, worktreeFolder: project.worktreeFolder, memoryBudget: memoryBudget,
+      workflow: workflow, worktreeFolder: project.worktreeFolder, memoryBudget: memoryBudget,
       vm: vm)
   }
 
@@ -77,7 +79,7 @@ public struct ProjectEdit: Encodable, Sendable, Equatable {
     try container.encode(color, forKey: .color)
     try container.encode(icon, forKey: .icon)
     try container.encodeIfPresent(trimmedFolder, forKey: .worktreeFolder)
-    try container.encodeIfPresent(project.workflow, forKey: .workflow)
+    try container.encodeIfPresent(workflow, forKey: .workflow)
     try container.encodeIfPresent(memoryBudget, forKey: .memoryBudget)
     try container.encode(vm, forKey: .vm)
   }

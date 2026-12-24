@@ -1,7 +1,6 @@
+import type { Unavailable } from '@visor/shared/models/model-availability';
 import type { ModelOption } from '@visor/shared/models/model-options';
 import { NOT_IN_VM, runsInVm } from '@visor/shared/vms/vm-models';
-
-import type { Unavailable } from './availability';
 
 type Offered = { models: ModelOption[]; hidden?: ModelOption[] };
 

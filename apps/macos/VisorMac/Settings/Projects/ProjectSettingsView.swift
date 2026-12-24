@@ -12,6 +12,8 @@ struct ProjectSettingsView: View {
     SettingsList {
       ProjectListSection(projects: projects)
 
+      RefusedProjects()
+
       if let cli = cli.value { InstalledCliSection(cli: cli) }
 
       Section {

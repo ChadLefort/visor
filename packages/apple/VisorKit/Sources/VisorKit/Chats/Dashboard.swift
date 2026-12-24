@@ -33,6 +33,14 @@ public struct Project: Decodable, Sendable, Hashable, Identifiable {
   }
 }
 
+public struct RefusedProject: Decodable, Sendable, Hashable, Identifiable {
+  public let path: String
+  public let name: String
+  public let reason: String
+
+  public var id: String { path }
+}
+
 public struct Dashboard: Decodable, Sendable, Hashable {
   public struct Speech: Decodable, Sendable, Hashable {
     public let speaking: Bool
@@ -66,6 +74,8 @@ public struct Dashboard: Decodable, Sendable, Hashable {
   let vim: Bool?
   let clearedNotices: [String]?
   public let jira: JiraState?
+  public let refusedProjects: [RefusedProject]
+  public let modelMarks: [ModelMark]
   private var conversationIndex: ConversationIndex
 
   private enum CodingKeys: String, CodingKey {
@@ -73,8 +83,10 @@ public struct Dashboard: Decodable, Sendable, Hashable {
       upcoming,
       sidebar,
       browser, pins,
-      sections, localTasks, scripts, keybindings, vim, clearedNotices, jira
+      sections, localTasks, scripts, keybindings, vim, clearedNotices, jira, refusedProjects, modelAvailability
   }
+
+  private struct ModelAvailability: Decodable { let marks: [ModelMark] }
 
   public init(from decoder: Decoder) throws {
     let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -103,6 +115,8 @@ public struct Dashboard: Decodable, Sendable, Hashable {
     vim = try container.decodeIfPresent(Bool.self, forKey: .vim)
     clearedNotices = try container.decodeIfPresent([String].self, forKey: .clearedNotices)
     jira = try container.decodeIfPresent(JiraState.self, forKey: .jira)
+    refusedProjects = try container.decodeIfPresent([RefusedProject].self, forKey: .refusedProjects) ?? []
+    modelMarks = try container.decodeIfPresent(ModelAvailability.self, forKey: .modelAvailability)?.marks ?? []
     conversationIndex = ConversationIndex(tickets: tickets, chats: chats)
   }
 
@@ -186,6 +200,10 @@ public struct Dashboard: Decodable, Sendable, Hashable {
     /// A Jira API token is set, so the Jira view can read issues.
     public let panel: Bool?
     public let candidates: [Candidate]?
+    let error: String?
+    let waiting: String?
+
+    public var troubles: [String] { [error, waiting].compactMap { $0.map { "Jira sync: \($0)" } } }
   }
 
   public struct HomeAssistantStatus: Decodable, Sendable, Hashable {
@@ -226,6 +244,8 @@ public struct Dashboard: Decodable, Sendable, Hashable {
     home = nil
     upcoming = nil
     jira = nil
+    refusedProjects = []
+    modelMarks = []
     sidebar = nil
     browser = nil
     pins = nil

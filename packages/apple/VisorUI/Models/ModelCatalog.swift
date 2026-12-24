@@ -9,6 +9,7 @@ final class ModelCatalog {
     let hidden: [ModelOption]
     let defaultModel: ModelOption?
     let favorites: Set<ModelReference>
+    let runnable: Set<String>?
     let usage: [ProviderUsage]?
   }
 
@@ -16,6 +17,7 @@ final class ModelCatalog {
   private(set) var hidden: [ModelOption] = []
   private(set) var defaultModel: ModelOption?
   private(set) var favorites: Set<ModelReference> = []
+  private(set) var runnable: Set<String>?
   private(set) var problem: String?
   private(set) var loading = false
   private(set) var usage = Resource<[ProviderUsage]>()
@@ -28,7 +30,8 @@ final class ModelCatalog {
       !models.isEmpty || usage.value != nil
     {
       cache[previous.server.origin] = Snapshot(
-        models: models, hidden: hidden, defaultModel: defaultModel, favorites: favorites, usage: usage.value)
+        models: models, hidden: hidden, defaultModel: defaultModel, favorites: favorites,
+        runnable: runnable, usage: usage.value)
     }
 
     self.client = client
@@ -41,6 +44,7 @@ final class ModelCatalog {
       hidden = []
       defaultModel = nil
       favorites = []
+      runnable = nil
       usage = Resource()
 
       return
@@ -51,6 +55,7 @@ final class ModelCatalog {
       hidden = cached.hidden
       defaultModel = cached.defaultModel
       favorites = cached.favorites
+      runnable = cached.runnable
       usage = Resource()
       if let cachedUsage = cached.usage { usage.set(cachedUsage) }
     } else {
@@ -58,6 +63,7 @@ final class ModelCatalog {
       hidden = []
       defaultModel = nil
       favorites = []
+      runnable = nil
       usage = Resource()
     }
   }
@@ -94,6 +100,7 @@ final class ModelCatalog {
     hidden = choice.hidden
     defaultModel = choice.defaultModel
     favorites = Set(choice.favorites)
+    runnable = choice.runnable
   }
 
   func option(for reference: ModelReference?) -> ModelOption? {

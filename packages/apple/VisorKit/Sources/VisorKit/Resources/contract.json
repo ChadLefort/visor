@@ -5421,6 +5421,7 @@
       "carryOn": "Couldn't carry on \"{chat}\" on"
     },
     "jiraIntake": "Start assigned Jira tickets automatically",
+    "modelMissing": "{provider} isn't signed in here, or no longer offers it",
     "noLaterStage": "It stopped after its workflow's last stage.",
     "noTickets": {
       "none": "Nothing on the board is assigned to you.",

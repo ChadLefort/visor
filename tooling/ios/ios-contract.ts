@@ -393,6 +393,7 @@ import { PAIRING_STATES } from '@visor/shared/link/link';
 import { LINK_SYNC, LINK_WORDS, NEARBY_WORDS, VM_INSTANCES } from '@visor/shared/link/link-words';
 import { PAIRING_POLL_MS, PAIRING_WORDS } from '@visor/shared/link/pairing';
 import { OWN_MACHINE } from '@visor/shared/link/vm-address';
+import { MODEL_MISSING } from '@visor/shared/models/model-availability';
 import { THINKING_LEVELS } from '@visor/shared/models/model-options';
 import { MAX_MODEL_ID_LENGTH, MAX_PROVIDER_LENGTH } from '@visor/shared/models/model-preferences';
 import {
@@ -1561,6 +1562,7 @@ const sentences = () => ({
   agentAsk: AGENT_ASK,
   handOffFailed: HAND_OFF_FAILED,
   jiraIntake: JIRA_SETUP_COPY.intake,
+  modelMissing: MODEL_MISSING,
   noLaterStage: NO_LATER_STAGE,
   noTickets: NO_TICKETS,
   passwordChange: PASSWORD_CHANGE_NOTE,

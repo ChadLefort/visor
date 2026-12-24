@@ -63,7 +63,7 @@ If a phone can't load `https://visor-m3.local:3141`, verify certificate trust or
 
 ## Models
 
-**A model says Unavailable on the web or in the terminal.** Its provider is signed out, dropped the model or blocked it on your plan. Sign in again in Settings, Providers, pick another model, or retry a refused one with **Try it again** on the web, or by picking it again in the terminal ([unavailable models](/docs/connect/models/#unavailable-models)).
+**A model says Unavailable.** Its provider is signed out, dropped the model or blocked it on your plan. Sign in again in Settings, Providers, pick another model, or retry a refused one with **Try it again** in the model picker, or by picking it again in the terminal ([unavailable models](/docs/connect/models/#unavailable-models)).
 
 **Send says "Pick another model to send", or a message fails with "Pick another model."** The web app says the first, the Mac app the second. Chats never switch models automatically; choose an available model from the picker.
 

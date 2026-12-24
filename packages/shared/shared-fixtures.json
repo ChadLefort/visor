@@ -74,6 +74,7 @@
   "packages/shared/src/link/backend-restart.fixtures.json",
   "packages/shared/src/link/pairing.fixtures.json",
   "packages/shared/src/link/vm-machine.fixtures.json",
+  "packages/shared/src/models/model-availability.fixtures.json",
   "packages/shared/src/models/model-reference.fixtures.json",
   "packages/shared/src/models/model-search.fixtures.json",
   "packages/shared/src/models/model-settings.fixtures.json",

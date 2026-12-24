@@ -1,10 +1,11 @@
+import type { Unavailable } from '@visor/shared/models/model-availability';
 import { errorText } from '@visor/ui/api';
 import { TriangleAlert } from 'lucide-react';
 import type { FC } from 'react';
 import { Button } from 'react-aria-components';
 
 import { useRetryModel } from './availability';
-import type { ChosenModel, Unavailable } from './availability';
+import type { ChosenModel } from './availability';
 
 type RetryModelProps = { model: ChosenModel; unavailable: Unavailable };
 

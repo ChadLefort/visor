@@ -52,8 +52,10 @@ export const ModelRetrySchema = z.strictObject({
   modelId: AgentSettingsSchema.shape.modelId,
 });
 
+export const MODEL_MISSING = "{provider} isn't signed in here, or no longer offers it";
+
 export const missingReason = (provider: string) =>
-  `${usageAccountLabel(provider)} isn't signed in here, or no longer offers it`;
+  MODEL_MISSING.replace('{provider}', () => usageAccountLabel(provider));
 
 export const refusedReason = (provider: string, why: string) =>
   `${usageAccountLabel(provider)} refused it (${why})`;
@@ -62,6 +64,25 @@ export const markFor = (
   marks: readonly ModelMark[] | undefined,
   model: { provider: string; modelId: string },
 ) => marks?.find((mark) => mark.provider === model.provider && mark.modelId === model.modelId);
+
+export type Unavailable = Pick<ModelMark, 'kind' | 'reason'>;
+
+/** `runnable` comes before the picker's own filter, so a model the picker leaves out is only "Not listed", never unavailable. */
+export const unavailableModel = (
+  model: { provider: string; modelId: string } | undefined,
+  marks: readonly ModelMark[] | undefined,
+  runnable?: readonly string[],
+): Unavailable | undefined => {
+  if (!model) return undefined;
+
+  const mark = markFor(marks, model);
+
+  if (mark?.kind === 'refused') return { kind: mark.kind, reason: mark.reason };
+
+  return runnable && !runnable.includes(modelReference(model.provider, model.modelId))
+    ? { kind: 'missing', reason: missingReason(model.provider) }
+    : undefined;
+};
 
 export const fallbackNote = (
   fallback: Pick<ModelFallback, 'model' | 'reason'>,

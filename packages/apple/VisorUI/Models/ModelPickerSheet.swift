@@ -120,6 +120,8 @@ struct ModelPickerSheet: View {
 
           if VmModels.refuses(selectedReference?.provider, inVm: inVm) {
             Text(VmModels.refusal).cardFooter()
+          } else if let selectedReference, let mark = app.unavailable(selectedReference) {
+            ModelUnavailableNote(model: selectedReference, mark: mark)
           }
 
           if favoritesOnly || provider != nil {
@@ -305,7 +307,8 @@ struct ModelPickerSheet: View {
         starred ? "Unstar" : "Star", systemImage: starred ? "star.slash" : "star", action: toggleStar)
       let distinction = list.distinction(for: option)
       let hiddenTag = list.hiddenReference == reference ? "Hidden" : nil
-      let detail = [distinction, hiddenTag].compactMap { $0 }.joined(separator: " · ")
+      let unavailableTag = app.unavailable(reference) == nil ? nil : "Unavailable"
+      let detail = [unavailableTag, distinction, hiddenTag].compactMap { $0 }.joined(separator: " · ")
 
       return ModelRow(
         provider: option.provider,

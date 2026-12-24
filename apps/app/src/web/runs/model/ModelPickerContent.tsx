@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
+import type { ModelMark, Unavailable } from '@visor/shared/models/model-availability';
 import { markFor } from '@visor/shared/models/model-availability';
-import type { ModelMark } from '@visor/shared/models/model-availability';
 import { modelReference } from '@visor/shared/models/model-options';
 import type { ModelOption } from '@visor/shared/models/model-options';
 import {
@@ -39,7 +39,6 @@ import {
   Virtualizer,
 } from 'react-aria-components';
 
-import type { Unavailable } from './availability';
 import { ModelPickerAlert } from './ModelPickerAlert';
 import type { AlertIds } from './ModelPickerAlert';
 

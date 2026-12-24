@@ -1,3 +1,4 @@
+import { unavailableModel } from '@visor/shared/models/model-availability';
 import { modelReference } from '@visor/shared/models/model-options';
 import type { ModelOption, ThinkingLevel } from '@visor/shared/models/model-options';
 import { MAX_MODEL_ID_LENGTH, MAX_PROVIDER_LENGTH } from '@visor/shared/models/model-preferences';
@@ -20,7 +21,7 @@ import {
   TextField,
 } from 'react-aria-components';
 
-import { unavailableModel, useModelMarks } from '~/web/runs/model/availability';
+import { useModelMarks } from '~/web/runs/model/availability';
 import { useCatalogModel } from '~/web/runs/model/catalog-model';
 import { ModelPicker } from '~/web/runs/model/ModelPicker';
 import { ModelUnavailable } from '~/web/runs/model/ModelUnavailable';
