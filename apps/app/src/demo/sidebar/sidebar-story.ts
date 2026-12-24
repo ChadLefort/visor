@@ -31,8 +31,23 @@ const SIDEBAR_CARDS: DemoCard[] = [
   [QUIETER.key, QUIETER.title, 'In Progress', 'doug'],
 ];
 
+const NOTES = {
+  asked: 'Draft release notes',
+  title: 'Release notes for 4.12',
+  answer: [
+    'Four changes went in this week:',
+    '',
+    '- **Chamber board:** it fits a phone now, without scrolling sideways.',
+    '- **Sign in:** you come back to the page you were on.',
+    '- **Saved carts:** they show on the account page.',
+    '- **Ready count:** the header says how many chambers are ready.',
+    '',
+    'Shall I add the turret fix, or keep it for 4.13?',
+  ].join('\n'),
+};
+
 const TITLES: [first: string, title: string][] = [
-  ['Draft release notes', 'Release notes for 4.12'],
+  [NOTES.asked, NOTES.title],
   ['Look over the chamber board', 'Chamber board check'],
   ['People land back on /login', 'Why login loops'],
   ['List the turret voice lines', 'Voice lines to record'],
@@ -80,6 +95,8 @@ const sidebarReply: ChatReply = ({ owner, results }) => {
   if (first === SORTING.asked) {
     return callTool('Going through them one by one.', 'bash', { command: SORTING.command });
   }
+
+  if (owner.length === 1 && first.includes(NOTES.asked)) return reply(NOTES.answer);
 
   const chat = CHATS.find(({ asked }) => asked === first);
 
