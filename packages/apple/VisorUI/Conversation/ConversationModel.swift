@@ -456,9 +456,9 @@ final class ConversationModel {
 
     app.seen.read(ticket.key, completion: completion, in: app.queries(for: client))
   }
+}
 
-  // MARK: Actions
-
+extension ConversationModel {
   func send(
     _ text: String, images: [ImageAttachment] = [], files: [UploadedFile] = [],
     fileMentions: [FileMention] = [], typed: Bool = false,

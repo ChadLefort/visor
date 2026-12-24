@@ -437,35 +437,6 @@ final class KeyMonitor {
     return .press(motion)
   }
 
-  private func centerSelection(in window: NSWindow?) {
-    guard let table = window?.firstResponder as? NSTableView, table.selectedRow >= 0,
-      let scroll = table.enclosingScrollView
-    else { return }
-
-    let rect = table.rect(ofRow: table.selectedRow)
-    let clip = scroll.contentView
-    let targetY = max(0, rect.midY - clip.bounds.height / 2)
-
-    clip.scroll(to: CGPoint(x: clip.bounds.origin.x, y: targetY))
-    scroll.reflectScrolledClipView(clip)
-  }
-
-  private func enclosingScrollView(of view: NSView) -> NSScrollView? {
-    if let scroll = view.enclosingScrollView { return scroll }
-
-    return findScrollView(in: view)
-  }
-
-  private func findScrollView(in view: NSView) -> NSScrollView? {
-    if let scroll = view as? NSScrollView, !scroll.isHidden { return scroll }
-
-    for child in view.subviews where !child.isHidden {
-      if let found = findScrollView(in: child) { return found }
-    }
-
-    return nil
-  }
-
   private func schedulePrefixReset(leader: Bool) {
     pendingReset?.cancel()
     pendingReset =
@@ -543,6 +514,37 @@ final class KeyMonitor {
 
     return view is NSText || view is any NSTextInputClient || view is any TakesEveryKey
       || (view as? NSTextField)?.isEditable == true
+  }
+}
+
+extension KeyMonitor {
+  fileprivate func centerSelection(in window: NSWindow?) {
+    guard let table = window?.firstResponder as? NSTableView, table.selectedRow >= 0,
+      let scroll = table.enclosingScrollView
+    else { return }
+
+    let rect = table.rect(ofRow: table.selectedRow)
+    let clip = scroll.contentView
+    let targetY = max(0, rect.midY - clip.bounds.height / 2)
+
+    clip.scroll(to: CGPoint(x: clip.bounds.origin.x, y: targetY))
+    scroll.reflectScrolledClipView(clip)
+  }
+
+  fileprivate func enclosingScrollView(of view: NSView) -> NSScrollView? {
+    if let scroll = view.enclosingScrollView { return scroll }
+
+    return findScrollView(in: view)
+  }
+
+  fileprivate func findScrollView(in view: NSView) -> NSScrollView? {
+    if let scroll = view as? NSScrollView, !scroll.isHidden { return scroll }
+
+    for child in view.subviews where !child.isHidden {
+      if let found = findScrollView(in: child) { return found }
+    }
+
+    return nil
   }
 }
 

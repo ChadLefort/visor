@@ -100,9 +100,9 @@ struct ProjectSheet: View {
       BoardPicker(
         title: "Workflow",
         selection: Binding {
-          choices.first { $0.id == edit.workflow }?.id ?? WorkflowStages.defaultId
+          choices.first { $0.id == edit.workflow }?.id ?? WorkflowDraft.defaultId
         } set: {
-          edit.workflow = $0 == WorkflowStages.defaultId ? nil : $0
+          edit.workflow = $0 == WorkflowDraft.defaultId ? nil : $0
         },
         choices: choices.map { ($0.id, $0.name) }
       )

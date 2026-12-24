@@ -314,7 +314,7 @@ describe('the layouts the phone shares', () => {
     for (const { cards, off, placed } of fixtures.shown) {
       const [hidden, shown] = [true, false].map((gone) =>
         stored(cards).filter(
-          ({ kind }) => (off as string[]).includes(HOME_CARD_VIEWS[kind] ?? '') === gone,
+          ({ kind }) => off.includes(HOME_CARD_VIEWS[kind] ?? '') === gone,
         ),
       );
 
