@@ -14,6 +14,10 @@
   <a href="https://visor.chadlefort.com">Site</a> · <a href="https://visor.chadlefort.com/docs/">Docs</a> · <a href="https://www.youtube.com/watch?v=frw02vHWHIE">Watch the tour</a> · <a href="https://www.youtube.com/watch?v=Y-Fb-2DcvUE">Why I built it</a>
 </p>
 
+<p align="center">
+  <img alt="Visor's Mac app: a chat working on a ticket, beside the page it's changing" src="apps/site/src/media/app/pick-one-dark.webp" width="100%">
+</p>
+
 - **Panes.** Open anything beside anything. Chats, files, terminals and the browser split the window, or take a tab of their own.
 - **Terminals.** Your [Rex](https://www.superlogical.com/rex) sessions from all your machines, as panes beside the chat and on your iPhone. Rex is by [Mitchell Hashimoto](https://github.com/mitchellh) and the team at Superlogical.
 - **Workflows.** Three stages for a small fix, eight for a ticket, or your own. Each stage waits for your OK, or runs on Auto.
