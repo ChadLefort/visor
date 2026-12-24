@@ -112,6 +112,8 @@ In the Mac app, Settings, Browser lists the Chrome extensions in Visor's own bro
 
 When a page crashes in the Mac app, the pane says so and offers **Reload**; it never reloads by itself. A page that ignores your clicks or typing for 15 seconds offers **Wait** and **Reload**. Chromium can't notice that in a tab where Vim keys, the developer tools or an agent's browser tools are in use.
 
+Pages in the native Mac app can't use the microphone or camera for now. A page can open a new tab only when you click something.
+
 ### Sign-in popups
 
 In the Mac app, a popup opens as an ordinary new tab with no link to the page that opened it, so a sign-in that has to report back to that page can't finish.

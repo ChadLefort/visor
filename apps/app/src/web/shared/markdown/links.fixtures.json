@@ -1,0 +1,20 @@
+{
+  "opens": [
+    "https://example.test/a",
+    "HTTP://example.test/a",
+    "mailto:a@b.test",
+    "/todos",
+    "docs/report.md"
+  ],
+  "plain": [
+    "file:///tmp/report.command",
+    "FILE:///tmp/report.command",
+    "smb://host.test/share",
+    "ssh://host.test",
+    "vscode://file/tmp/a",
+    "visor://pair?origin=https://evil.test",
+    "x-apple.systempreferences:com.apple.preference",
+    "tel:123",
+    "javascript:evil"
+  ]
+}

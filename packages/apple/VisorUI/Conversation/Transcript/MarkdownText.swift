@@ -177,12 +177,7 @@ struct MarkdownText: View {
 
   /// How many UTF-16 units of `line` draw once its Markdown is read.
   nonisolated static func drawnLength(_ line: String) -> Int {
-    isPlainInline(line) ? line.utf16.count : String(read(line).characters).utf16.count
-  }
-
-  private nonisolated static func read(_ line: String) -> AttributedString {
-    (try? AttributedString(markdown: line, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)))
-      ?? AttributedString(line)
+    isPlainInline(line) ? line.utf16.count : String(InlineMarkdown.read(line).characters).utf16.count
   }
 
   private nonisolated static func parse(
@@ -190,7 +185,7 @@ struct MarkdownText: View {
   ) -> AttributedString {
     if commits.isEmpty && isPlainInline(line) { return AttributedString(line) }
 
-    var text = read(line)
+    var text = InlineMarkdown.read(line)
 
     for run in text.runs where run.inlinePresentationIntent?.contains(.code) == true {
       text[run.range].font = Font.custom(style.monoSwiftUI, size: style.inlineCodeSize)

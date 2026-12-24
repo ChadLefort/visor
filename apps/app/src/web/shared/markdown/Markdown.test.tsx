@@ -2,6 +2,7 @@ import { expect, it } from 'bun:test';
 
 import { renderToStaticMarkup } from 'react-dom/server';
 
+import links from './links.fixtures.json';
 import { Markdown, MarkdownBlocks, TicketDescription } from './Markdown';
 import { MarkdownMore } from './markdown-more';
 import { CURSOR_MARK } from './stream-cursor';
@@ -269,6 +270,14 @@ it('reads a leading rule as Markdown, gives headings no ids and drops tel links'
   expect(html).toContain('<h1>Title</h1>');
   expect(html).not.toContain('href="tel:');
   expect(html).toContain('href="mailto:a@b.test"');
+});
+
+it('links only to web, mail and relative addresses', () => {
+  const linked = (address: string) =>
+    renderToStaticMarkup(<Markdown text={`[it](${address})`} />).includes('<a ');
+
+  expect(links.opens.filter(linked)).toEqual(links.opens);
+  expect(links.plain.filter(linked)).toEqual([]);
 });
 
 it('keeps HTML links in GitHub text to web, mail and relative addresses', () => {

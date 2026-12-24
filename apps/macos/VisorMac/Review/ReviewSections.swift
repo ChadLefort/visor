@@ -10,7 +10,7 @@ struct ReviewSections: View {
   var body: some View {
     if let said = ticket.results.last(where: { $0.stage == ticket.stage })?.summary {
       DrawerCard("Reviewer") {
-        Text(RunDetails.inline(said)).lineSpacing(2).foregroundStyle(Palette.text).textSelection(.enabled)
+        Text(InlineMarkdown.read(said)).lineSpacing(2).foregroundStyle(Palette.text).textSelection(.enabled)
       }
     }
 

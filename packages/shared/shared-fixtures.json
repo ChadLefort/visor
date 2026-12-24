@@ -11,6 +11,7 @@
   "apps/app/src/web/settings/settings-search.fixtures.json",
   "packages/shared/src/setup/implicit-model.fixtures.json",
   "apps/app/src/web/shared/markdown/file-reference.fixtures.json",
+  "apps/app/src/web/shared/markdown/links.fixtures.json",
   "apps/app/src/web/terminal/chat-history.fixtures.json",
   "apps/app/src/web/usage/usage-pace.fixtures.json",
   "packages/brand/src/dither/eye-pixels.fixtures.json",
