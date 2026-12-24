@@ -187,11 +187,11 @@ int responsibility_spawnattrs_setdisclaim(posix_spawnattr_t *attributes, int dis
     __attribute__((weak_import));
 
 // The app's main executable with `--backend <Bun's arguments>` keeps the backend: it runs the
-// bundled Bun with them as its child and stays its parent. Local Network privacy, Full Disk Access and Accessibility judge a
-// process by the one responsible for it, and a backend the app spawned is the app instance's: once
-// that instance quits it's judged as the bare bun and loses them. This process runs the app's own
-// main executable and is responsible for itself, so for as long as the backend runs it's judged as
-// Visor, with Visor's permissions, whether or not a window is open.
+// bundled Bun with them as its child and stays its parent. Local Network privacy, Full Disk Access
+// and Accessibility judge a process by the one responsible for it, and a backend the app spawned is
+// the app instance's: once that instance quits it's judged as the bare bun and loses them. This
+// process runs the app's own main executable and is responsible for itself, so for as long as the
+// backend runs it's judged as Visor, with Visor's permissions, whether or not a window is open.
 #define BACKEND "--backend"
 #define BACKEND_DISCLAIMED "--backend-disclaimed"
 
