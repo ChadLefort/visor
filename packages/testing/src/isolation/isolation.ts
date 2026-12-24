@@ -718,6 +718,13 @@ export const guardFiles = (fs: FileModule, promises: FileModule) => {
   };
 };
 
+/** A child's PATH as the code under test set it, without the stand-ins the guard put ahead. */
+export const pathAsSet = (path: string) =>
+  path
+    .split(delimiter)
+    .filter((directory) => basename(directory) !== REFUSING)
+    .join(delimiter);
+
 export const refusingTools = (home: string) => {
   const directory = join(home, REFUSING);
 
