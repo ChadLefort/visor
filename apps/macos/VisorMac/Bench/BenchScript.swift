@@ -159,10 +159,10 @@
       return sample
     }
 
-    func stream(into key: String) async throws -> BenchSample {
+    func stream(into key: String, asking: String = "Explain it at length.") async throws -> BenchSample {
       guard let client = app.client else { throw BenchFailure("Not connected to the demo.") }
 
-      try await client.sendMessage("Explain it at length.", to: key)
+      try await client.sendMessage(asking, to: key)
 
       var began = false
       var ended = false

@@ -120,6 +120,9 @@
         BenchStep("typing", .init(hitch: 850, time: 150, answers: true), prepare: plain) {
           try await script.type(into: try await script.opened(long))
         },
+        BenchStep("streaming long paragraphs") {
+          try await script.stream(into: try await script.opened(long), asking: "Explain it in long paragraphs.")
+        },
       ]
     }
 
