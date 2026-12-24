@@ -7,18 +7,18 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 | Licence | Components |
 | --- | --- |
 | MIT | 492 |
-| Apache-2.0 | 78 |
+| Apache-2.0 | 77 |
 | ISC | 34 |
 | BSD-3-Clause | 21 |
 | BlueOak-1.0.0 | 5 |
 | MPL-2.0 | 5 |
 | 0BSD | 2 |
 | BSD-2-Clause | 2 |
+| LGPL-3.0-or-later | 2 |
 | MIT AND LGPL-2.1-or-later | 2 |
 | OFL-1.1 | 2 |
 | Unlicense | 2 |
 | CC0-1.0 | 1 |
-| LGPL-3.0-or-later | 1 |
 | MIT AND Apache-2.0 AND CC-BY-4.0 AND OFL-1.1 | 1 |
 | MIT AND LGPL-2.0-only AND LGPL-2.1-only | 1 |
 | UNKNOWN | 1 |
@@ -124,7 +124,7 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 | @img/colour (copied whole) | 1.1.0 | MIT | Copyright (c) 2012 Heather Arthur; Copyright (c) 2011-2016 Heather Arthur <fayearthur@gmail.com>.; Copyright (c) 2016-2021 Josh Junon <josh@junon.me>.; Copyright (c) 2011 Heather Arthur <fayearthur@gmail.com>; Copyright (c) 2015 Dmitry Ivanov |
 | @img/sharp-darwin-arm64 (darwin-arm64 only) (copied whole) | 0.35.6 | Apache-2.0 | Copyright (c) Lovell Fuller |
 | @img/sharp-libvips-darwin-arm64 (darwin-arm64 only) (copied whole) | 1.3.5 | LGPL-3.0-or-later | Copyright (c) Lovell Fuller |
-| @img/sharp-libvips-linux-x64 (linux-x64 only) (copied whole) | 1.3.5 | Apache-2.0 | Copyright (c) Lovell Fuller |
+| @img/sharp-libvips-linux-x64 (linux-x64 only) (copied whole) | 1.3.5 | LGPL-3.0-or-later | Copyright (c) Lovell Fuller |
 | @img/sharp-linux-x64 (linux-x64 only) (copied whole) | 0.35.6 | Apache-2.0 | Copyright (c) Lovell Fuller |
 | @internationalized/date (copied whole) | 3.12.4 | Apache-2.0 | Copyright 2019 Adobe |
 | @internationalized/number | 3.6.10 | Apache-2.0 | Copyright 2019 Adobe |
@@ -680,7 +680,7 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 
 ## Licences without their text
 
-These state a licence but ship no text of it, so none is reproduced here: @aws-sdk/credential-provider-http 3.972.86 (Apache-2.0), @aws-sdk/credential-provider-login 3.972.92 (Apache-2.0), @aws-sdk/nested-clients 3.998.3 (Apache-2.0), @ff-labs/fff-bin-darwin-arm64 0.12.1 (MIT), @ff-labs/fff-bin-linux-x64-gnu 0.12.1 (MIT), @ff-labs/fff-bun 0.12.1 (MIT), @img/sharp-libvips-darwin-arm64 1.3.5 (LGPL-3.0-or-later), @node-datachannel/darwin-arm64 0.33.6 (MPL-2.0), @node-datachannel/linux-x64-gnu 0.33.6 (MPL-2.0), @sapphire/async-queue 1.5.5 (MIT), @sapphire/snowflake 3.5.5 (MIT), @tanstack/markdown 1.2.3 (MIT), Brand marks art (CC0-1.0), client-only 0.0.1 (MIT), data-uri-to-buffer 4.0.1 (MIT), drizzle-orm 0.45.4 (Apache-2.0), http_ece 1.2.1 (MIT), isarray 1.0.0 (MIT), lru_map 0.4.1 (MIT), proxy-agent-negotiate 1.1.0 (MIT), react-compiler-runtime 1.0.0 (MIT), react-devtools-core 7.0.1 (MIT), standardwebhooks 1.1.1 (MIT).
+These state a licence but ship no text of it, so none is reproduced here: @aws-sdk/credential-provider-http 3.972.86 (Apache-2.0), @aws-sdk/credential-provider-login 3.972.92 (Apache-2.0), @aws-sdk/nested-clients 3.998.3 (Apache-2.0), @ff-labs/fff-bin-darwin-arm64 0.12.1 (MIT), @ff-labs/fff-bin-linux-x64-gnu 0.12.1 (MIT), @ff-labs/fff-bun 0.12.1 (MIT), @img/sharp-libvips-darwin-arm64 1.3.5 (LGPL-3.0-or-later), @img/sharp-libvips-linux-x64 1.3.5 (LGPL-3.0-or-later), @node-datachannel/darwin-arm64 0.33.6 (MPL-2.0), @node-datachannel/linux-x64-gnu 0.33.6 (MPL-2.0), @sapphire/async-queue 1.5.5 (MIT), @sapphire/snowflake 3.5.5 (MIT), @tanstack/markdown 1.2.3 (MIT), Brand marks art (CC0-1.0), client-only 0.0.1 (MIT), data-uri-to-buffer 4.0.1 (MIT), drizzle-orm 0.45.4 (Apache-2.0), http_ece 1.2.1 (MIT), isarray 1.0.0 (MIT), lru_map 0.4.1 (MIT), proxy-agent-negotiate 1.1.0 (MIT), react-compiler-runtime 1.0.0 (MIT), react-devtools-core 7.0.1 (MIT), standardwebhooks 1.1.1 (MIT).
 
 ## Notes
 
@@ -3826,7 +3826,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ~~~~
 
-### @img/sharp-darwin-arm64 0.35.6, @img/sharp-libvips-linux-x64 1.3.5, @img/sharp-linux-x64 0.35.6, sharp 0.35.6
+### @img/sharp-darwin-arm64 0.35.6, @img/sharp-linux-x64 0.35.6, sharp 0.35.6
 
 LICENSE:
 

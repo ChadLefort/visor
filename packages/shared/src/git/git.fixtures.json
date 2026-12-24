@@ -2580,7 +2580,7 @@
           "ahead": 0,
           "behind": 0
         },
-        "worktree": "/private/demo/test-chambers"
+        "worktree": "/demo/test-chambers"
       },
       {
         "kind": "branch",

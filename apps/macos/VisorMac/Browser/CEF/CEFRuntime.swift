@@ -25,6 +25,11 @@ struct VisorCEFCallbacks {
   var onCloseAsked: (@convention(c) (UnsafeMutableRawPointer?) -> Void)?
   var onDownload: (@convention(c) (UnsafeMutableRawPointer?, UInt32, UnsafePointer<CChar>?) -> Void)?
   var onDownloadChanged: (@convention(c) (UnsafeMutableRawPointer?, UInt32, Int32, Int64, Int64, Int32) -> Void)?
+  var onPageStarted: (@convention(c) (UnsafeMutableRawPointer?) -> Void)?
+  var onMediaAsked:
+    (@convention(c) (UnsafeMutableRawPointer?, UInt32, UnsafePointer<CChar>?, UnsafePointer<CChar>?, UInt32) -> Void)?
+  var onMediaOver: (@convention(c) (UnsafeMutableRawPointer?, UInt32) -> Void)?
+  var onMediaUse: (@convention(c) (UnsafeMutableRawPointer?, Bool, Bool) -> Void)?
 }
 
 // oxlint-disable-next-line visor/comments -- Swift reads the C header of a dylib it opens at run time only by hand
@@ -36,6 +41,7 @@ enum CEFDownloadState: Int32 {
 /// A ticket chat's own profile, which lasts for as long as one of its sessions or tabs holds it.
 final class BrowserContext {
   let pointer: UnsafeMutableRawPointer
+  let media = MediaMemory()
 
   fileprivate init(_ pointer: UnsafeMutableRawPointer) { self.pointer = pointer }
 
@@ -49,7 +55,7 @@ final class CEFRuntime {
   typealias InitFn =
     @convention(c) (
       UnsafePointer<CChar>, UnsafePointer<CChar>, UnsafePointer<CChar>, UnsafePointer<CChar>, UnsafePointer<CChar>,
-      Bool
+      Bool, Bool
     ) -> Int32
   typealias ShutdownFn = @convention(c) () -> Void
   typealias CreatePrivateContextFn = @convention(c) () -> UnsafeMutableRawPointer?
@@ -64,6 +70,7 @@ final class CEFRuntime {
   typealias NavigateFn = @convention(c) (UnsafeMutableRawPointer?, UnsafePointer<CChar>) -> Void
   typealias SaveDownloadFn = @convention(c) (UnsafeMutableRawPointer?, UInt32, UnsafePointer<CChar>, Bool) -> Void
   typealias DownloadFn = @convention(c) (UnsafeMutableRawPointer?, UInt32) -> Void
+  typealias AnswerMediaFn = @convention(c) (UnsafeMutableRawPointer?, UInt32, Bool) -> Void
   typealias VoidTabFn = @convention(c) (UnsafeMutableRawPointer?) -> Void
   typealias GetURLFn = @convention(c) (UnsafeMutableRawPointer?, UnsafeMutablePointer<CChar>, Int) -> Int
   typealias DevToolsMessageCallback = @convention(c) (UnsafeMutableRawPointer?, UnsafeRawPointer?, Int) -> Void
@@ -99,6 +106,7 @@ final class CEFRuntime {
   private var fnSaveDownload: SaveDownloadFn?
   private var fnReleaseDownload: DownloadFn?
   private var fnCancelDownload: DownloadFn?
+  private var fnAnswerMedia: AnswerMediaFn?
   private var fnWaitForPage: VoidTabFn?
   private var fnEndPage: VoidTabFn?
   private var fnFitContent: FitContentFn?
@@ -170,7 +178,8 @@ final class CEFRuntime {
         cacheDir.withCString { cache in
           keychainService.withCString { service in
             keychainAccount.withCString { account in
-              fnInit(fw, bundle, cache, service, account, ExtensionPipe.shared.isReserved)
+              fnInit(
+                fw, bundle, cache, service, account, ExtensionPipe.shared.isReserved, MacDevices.areFake)
             }
           }
         }
@@ -260,6 +269,7 @@ final class CEFRuntime {
   }
   func releaseDownload(_ tab: UnsafeMutableRawPointer?, id: UInt32) { fnReleaseDownload?(tab, id) }
   func cancelDownload(_ tab: UnsafeMutableRawPointer?, id: UInt32) { fnCancelDownload?(tab, id) }
+  func answerMedia(_ tab: UnsafeMutableRawPointer?, id: UInt32, allowed: Bool) { fnAnswerMedia?(tab, id, allowed) }
   func waitForPage(_ tab: UnsafeMutableRawPointer?) { fnWaitForPage?(tab) }
   func endPage(_ tab: UnsafeMutableRawPointer?) { fnEndPage?(tab) }
 
@@ -330,6 +340,7 @@ final class CEFRuntime {
     fnSaveDownload = loadSymbol(handle, "visor_cef_save_download")
     fnReleaseDownload = loadSymbol(handle, "visor_cef_release_download")
     fnCancelDownload = loadSymbol(handle, "visor_cef_cancel_download")
+    fnAnswerMedia = loadSymbol(handle, "visor_cef_answer_media")
     fnWaitForPage = loadSymbol(handle, "visor_cef_wait_for_page")
     fnEndPage = loadSymbol(handle, "visor_cef_end_page")
     fnFitContent = loadSymbol(handle, "visor_cef_fit_content")

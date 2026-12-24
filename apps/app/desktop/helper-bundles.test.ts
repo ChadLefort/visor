@@ -95,8 +95,8 @@ macTest(
 
       expect(info).toMatchObject({
         CFBundleExecutable: executable,
-        CFBundleName: `Visor Helper${variant}`,
-        CFBundleDisplayName: `Visor Helper${variant}`,
+        CFBundleName: `Visor Web Helper${variant}`,
+        CFBundleDisplayName: `Visor Web Helper${variant}`,
         CFBundlePackageType: 'APPL',
         CFBundleVersion: '1.2.3',
         CFBundleShortVersionString: '1.2.3',

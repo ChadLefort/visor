@@ -8,8 +8,11 @@ import type { ProviderModels } from '../models';
 import type { ChatReply } from '../replies/replies';
 import type { PlayCommand } from '../sealed';
 
+export type Files = Record<string, string | Uint8Array>;
+
 export type Story = {
-  files?: Record<string, string>;
+  files?: Files;
+  projects?: Record<string, Files>;
   cards?: readonly DemoCard[];
   settings?: Partial<SettingsValues>;
   models?: readonly ProviderModels[];
@@ -19,5 +22,5 @@ export type Story = {
   play?: (app: () => Application) => PlayCommand;
   runs?: (key: string) => boolean;
   seed?: (app: Application, repository: string) => Promise<unknown>;
-  settle?: (app: Application) => Promise<unknown>;
+  settle?: (app: Application, repository: string) => Promise<unknown>;
 };

@@ -17,8 +17,11 @@ afterEach(() => {
   rmSync(home, { recursive: true, force: true });
 });
 
-it('prints the third-party notices it carries', async () => {
-  const licenses = Bun.spawn([process.execPath, '--no-env-file', entry, 'licenses'], {
+it('prints all the third-party notices it carries, also to a slow reader', async () => {
+  const slowly =
+    'set -o pipefail; "$0" --no-env-file "$1" licenses | { /bin/sleep 0.5; /bin/cat; }';
+
+  const licenses = Bun.spawn(['/bin/bash', '-c', slowly, process.execPath, entry], {
     cwd: home,
     env: { HOME: home, PATH: home, XDG_CONFIG_HOME: home, TZ: 'UTC' },
     stdout: 'pipe',

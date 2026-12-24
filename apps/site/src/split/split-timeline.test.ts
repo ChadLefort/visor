@@ -21,13 +21,17 @@ test('every part works at the same time once Start is pressed', () => {
   const together = firstWhen((t) => seatsAt(t).every(({ written }) => written > 0));
 
   expect(statuses(start - STEP)).toEqual(['Waits for Start', 'Waits for Start', 'Waits for Start']);
-  expect(statuses(together)).toEqual(['Working', 'Working', 'Working']);
+  expect(statuses(together)).toEqual([
+    'bunx playwright test',
+    'k6 run --stage 15s:10000 load.js',
+    'Working',
+  ]);
 });
 
 test('a pulse goes down each wire at Start and comes back with its report', () => {
-  for (const index of seatsAt(start).keys()) {
+  for (const [index, printed] of ['640 passed (38.0m)', '10000/10000 VUs', 'Done'].entries()) {
     const seat = (t: number) => seatsAt(t)[index];
-    const done = firstWhen((t) => seat(t)?.status === 'Done');
+    const done = firstWhen((t) => seat(t)?.status === printed);
     const back = firstWhen((t) => seat(t)?.status === 'Handed back');
 
     expect(seat(start)?.pulse).toBeCloseTo(0, 1);

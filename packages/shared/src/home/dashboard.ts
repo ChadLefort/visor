@@ -1,5 +1,6 @@
 import * as z from 'zod/mini';
 
+import { NewReleaseSchema } from '../build/new-release';
 import { CalendarSourcesSchema } from '../calendar/calendar-sources';
 import { chatTickets } from '../chats/chats';
 import { TicketSchema } from '../chats/ticket';
@@ -103,6 +104,7 @@ export const DashboardSchema = z.object({
     panel: z.optional(z.boolean()),
   }),
   capabilities: z.object({ chrome: z.boolean() }),
+  newRelease: z.optional(NewReleaseSchema),
 });
 
 export type Dashboard = z.infer<typeof DashboardSchema>;

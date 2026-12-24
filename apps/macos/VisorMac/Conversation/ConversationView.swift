@@ -3,12 +3,14 @@ import VisorKit
 
 struct ConversationView: View {
   @Environment(AppModel.self) private var app
+  @Environment(PaneStore.self) private var paneStore
+  @Environment(\.paneModel) private var pane
   @State private var visits = ConversationVisits()
   let key: String
   var instance: LinkMember?
 
   var body: some View {
-    ConversationPage(visit: visits.visit(key, on: instance, in: app.queries))
+    ConversationPage(visit: visits.visit(key, on: instance, in: app.queries, of: pane ?? paneStore.docked))
   }
 }
 
@@ -81,7 +83,7 @@ private struct ConversationPage: View {
       \.conversationKeys,
       ConversationKeys(
         conversation: model.key, toggleDetails: { showsDrawer.wrappedValue.toggle() },
-        focusComposer: { composing = true }, dictate: { [visit] in visit.draft.dictate() },
+        focusComposer: showsDiff ? nil : { composing = true }, dictate: { [visit] in visit.draft.dictate() },
         toggleChecklist: { toggleChecklist() }, dismissChecklist: { [visit] in visit.dismissChecklist() },
         toggleBrowser: model.instance == nil
           ? { paneStore.toggleLinkedPane(for: model.key, kind: .browser, from: paneModel?.id) } : nil)

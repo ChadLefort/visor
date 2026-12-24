@@ -121,7 +121,29 @@ const buildsFor = (meta: LockMeta | undefined, platform: Platform) =>
   matches(meta?.cpu, platform.cpu) &&
   matches(meta?.libc, platform.libc);
 
+type Build = { name: string; path?: string | undefined; meta?: LockMeta | undefined };
+
+const installedLike = (builds: Build[], { name, meta }: Build, host: Platform) =>
+  builds.find(
+    (each) =>
+      each.path &&
+      buildsFor(each.meta, host) &&
+      family(each.name, each.meta) === family(name, meta),
+  )?.path;
+
 const restricted = (meta: LockMeta | undefined) => Boolean(meta?.os || meta?.cpu);
+
+// oxlint-disable-next-line visor/comments -- sharp's builds and libvips's are optional siblings
+/**
+ * What a platform build's name says before its platform. Builds that share it are one package, so one
+ * for this machine tells the licence of those that aren't installed.
+ */
+const family = (name: string, meta: LockMeta | undefined) => {
+  const [os] = [meta?.os ?? []].flat();
+  const at = os ? name.indexOf(os) : -1;
+
+  return at < 0 ? name : name.slice(0, at);
+};
 
 const label = ({ os, cpu }: Platform) => `${os}-${cpu}`;
 
@@ -163,15 +185,16 @@ export const createInstall = (root: string) => {
 
     const optional = Object.keys(data.optionalDependencies).map((name) => {
       const path = resolveFrom(`${name}/package.json`, join(root, directory));
-      const key = path ? lockKey(relative(root, dirname(path))) : name;
+      const nested = `${lockKey(directory)}/${name}`;
+      const key = lock.packages[nested] ? nested : name;
 
-      return { name, path, meta: (lock.packages[key] ?? lock.packages[name])?.meta, key };
+      return { name, path, meta: lock.packages[key]?.meta, key };
     });
 
     const builds = optional.filter(({ meta }) => restricted(meta));
-    const sibling = builds.find(({ path }) => path)?.path;
 
-    return builds.flatMap(({ name, path, meta, key }): Shipped[] => {
+    return builds.flatMap((build): Shipped[] => {
+      const { name, path, meta, key } = build;
       const targets = platforms.filter((platform) => buildsFor(meta, platform));
 
       if (!targets.length) return [];
@@ -179,6 +202,8 @@ export const createInstall = (root: string) => {
       if (path && buildsFor(meta, host)) {
         return [{ ...installed(relative(root, dirname(path))), platforms: targets.map(label) }];
       }
+
+      const sibling = installedLike(builds, build, host);
 
       if (!sibling) {
         throw new Error(`${name}, which ${directory} loads, has no installed build to read.`);

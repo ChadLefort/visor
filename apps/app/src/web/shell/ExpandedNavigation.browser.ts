@@ -115,17 +115,18 @@ test("moves between an expanded PR's panes with Ctrl+H and Ctrl+L, never into th
 
   await expect(sidebar).toHaveJSProperty('inert', true);
 
-  const hit = await tree.evaluate((element) => {
-    const { x, y, width, height } = element.getBoundingClientRect();
-    const found = document.elementFromPoint(x + width / 2, y + height / 2);
+  const hit = () =>
+    tree.evaluate((element) => {
+      const { x, y, width, height } = element.getBoundingClientRect();
+      const found = document.elementFromPoint(x + width / 2, y + height / 2);
 
-    return {
-      tree: element.contains(found),
-      sidebar: Boolean(found?.closest('.desktop-ticket-sidebar')),
-    };
-  });
+      return {
+        tree: element.contains(found),
+        sidebar: Boolean(found?.closest('.desktop-ticket-sidebar')),
+      };
+    });
 
-  expect(hit).toEqual({ tree: true, sidebar: false });
+  await expect.poll(hit).toEqual({ tree: true, sidebar: false });
 
   await fold.focus();
   await page.keyboard.press('Control+h');

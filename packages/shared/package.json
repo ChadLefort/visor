@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     "./agents/agent-access": "./src/agents/agent-access.ts",
+    "./agents/agent-label": "./src/agents/agent-label.ts",
     "./agents/agent-tones": "./src/agents/agent-tones.ts",
     "./agents/agent-turn": "./src/agents/agent-turn.ts",
     "./agents/ask-question": "./src/agents/ask-question.ts",
@@ -23,6 +24,7 @@
     "./agents/subagent-files": "./src/agents/subagent-files.ts",
     "./api/api-paths": "./src/api/api-paths.ts",
     "./api/route-path": "./src/api/route-path.ts",
+    "./appearance/code-surfaces": "./src/appearance/code-surfaces.ts",
     "./appearance/css-vars": "./src/appearance/css-vars.ts",
     "./appearance/sidebar-widths": "./src/appearance/sidebar-widths.ts",
     "./appearance/stage-colors": "./src/appearance/stage-colors.ts",
@@ -54,6 +56,7 @@
     "./build/build-version": "./src/build/build-version.ts",
     "./build/bun-executable.node": "./src/build/bun-executable.node.ts",
     "./build/desktop-runtime": "./src/build/desktop-runtime.ts",
+    "./build/new-release": "./src/build/new-release.ts",
     "./build/production-build": "./src/build/production-build.ts",
     "./build/skipped": "./src/build/skipped.ts",
     "./build/terminal-package.node": "./src/build/terminal-package.node.ts",

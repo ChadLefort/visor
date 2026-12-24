@@ -40,6 +40,7 @@ final class PaneModel: Identifiable {
   let id: PaneID
   let navigation: Navigation
   let history: History
+  let conversations = PaneConversations()
   private(set) var showing: Showing
   var origin: Origin?
   var choosing = false

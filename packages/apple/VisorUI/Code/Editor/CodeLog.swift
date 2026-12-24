@@ -50,6 +50,8 @@ enum CodeLog {
       logger.info("bridge<- review drafts=\(drafts)")
     case .unavailable(let file):
       logger.info("bridge<- unavailable path=\(file.path, privacy: .public)")
+    case .history(let history):
+      logger.info("bridge<- history back=\(history.back) forward=\(history.forward)")
     case .log(let text):
       pageLog(text)
     }

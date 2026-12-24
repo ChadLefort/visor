@@ -57,15 +57,37 @@ final class ConversationVisit {
   func addRun() { draft.text = Split.addingRun(to: draft.text) }
 }
 
+// oxlint-disable-next-line visor/comments -- SwiftUI drops a page's @State when its pane moves between the split view and the canvas
+/// The chats on a pane's pages, which outlive the views that show them.
+final class PaneConversations {
+  private var visits: [Route: (session: QueryStore, visit: ConversationVisit)] = [:]
+
+  func visit(_ key: String, on instance: LinkMember?, in session: QueryStore) -> ConversationVisit {
+    let route = instance.map { Route.linked(key, $0) } ?? .conversation(key)
+
+    if let kept = visits[route], kept.session === session { return kept.visit }
+
+    let visit = ConversationVisit(key: key, instance: instance, in: session)
+
+    visits[route] = (session, visit)
+
+    return visit
+  }
+
+  func leave(for path: [Route]) { visits = visits.filter { path.contains($0.key) } }
+}
+
 final class ConversationVisits {
   private var current: (key: String, instance: String?, session: QueryStore, visit: ConversationVisit)?
 
-  func visit(_ key: String, on instance: LinkMember?, in session: QueryStore) -> ConversationVisit {
+  func visit(
+    _ key: String, on instance: LinkMember?, in session: QueryStore, of pane: @autoclosure () -> PaneModel
+  ) -> ConversationVisit {
     if let current, current.key == key, current.instance == instance?.id, current.session === session {
       return current.visit
     }
 
-    let visit = ConversationVisit(key: key, instance: instance, in: session)
+    let visit = pane().conversations.visit(key, on: instance, in: session)
 
     current = (key, instance?.id, session, visit)
 

@@ -24,6 +24,7 @@ export const phoneEditor = (
     comments: phoneComments(client, host),
     tabs,
     movePane: (action) => host.tell({ type: 'key', action }),
+    history: (folder, steps) => host.report({ type: 'history', folder, ...steps }),
     files: {
       unavailable: (folder, path, reason) =>
         host.report({ type: 'unavailable', folder, path, reason }),

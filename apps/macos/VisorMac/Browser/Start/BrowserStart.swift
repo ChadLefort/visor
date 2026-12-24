@@ -88,7 +88,7 @@ struct StartStop: Identifiable, Hashable {
 
 // oxlint-disable-next-line visor/comments -- SwiftUI buttons take keyboard focus only with Keyboard Navigation on in System Settings
 /// Takes the keys for the page's tiles, buttons and rows, which SwiftUI gives none while Keyboard Navigation is off.
-final class StartKeysView: NSView, VimReadingTarget {
+final class StartKeysView: NSView, VimJumpingTarget {
   let start: BrowserStart
   var open: (String) -> Void = { _ in }
 

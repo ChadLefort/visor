@@ -68,6 +68,7 @@
     "./preferences/context": "./src/preferences/context.ts",
     "./preloadable": "./src/preloadable.tsx",
     "./responsive/breakpoints": "./src/responsive/breakpoints.ts",
+    "./responsive/mac-host": "./src/responsive/mac-host.ts",
     "./responsive/media-query": "./src/responsive/media-query.ts",
     "./responsive/navigation-sheet": "./src/responsive/navigation-sheet.ts",
     "./responsive/ResponsivePopover": "./src/responsive/ResponsivePopover.tsx",

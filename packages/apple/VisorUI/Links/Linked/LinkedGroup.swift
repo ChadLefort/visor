@@ -112,6 +112,7 @@ final class LinkedGroup {
 
     if let link = read.value {
       links[client.server.origin] = link
+      InstanceNames().keep(link, from: client.server)
       members = link.linked ? link.members : []
     }
 

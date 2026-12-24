@@ -1143,7 +1143,7 @@ export const attachSession = (session: FileSession, parent: HTMLElement, events:
 
   if (session.fileUndo && !view.state.doc.eq(session.fileUndo.after)) dropFileUndo(session);
 
-  enteredFile(session.folder, session.path);
+  enteredFile(session.folder, session.path, () => cursorJump(session, view));
 
   if (twinView) goToCursorOf(view, twinView);
 

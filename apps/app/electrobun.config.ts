@@ -2,9 +2,9 @@ import { resolve } from 'node:path';
 
 // Hutch's config bundler cannot resolve workspace package aliases.
 import {
-  APP_NAME,
   BUNDLE_ID,
   DESKTOP_DEBUG_PORT,
+  desktopAppName,
 } from '../../packages/shared/src/build/desktop-runtime';
 import type { ElectrobunConfig } from './.hutch/devkit/api/config/ElectrobunConfig';
 import { ARTIFACTS, BUILD, STAGED } from './desktop/stage-layout';
@@ -20,7 +20,11 @@ const CHROMIUM_FLAGS = {
 };
 
 export default {
-  app: { name: APP_NAME, identifier: BUNDLE_ID, version: packageJson.version },
+  app: {
+    name: desktopAppName(process.platform),
+    identifier: BUNDLE_ID,
+    version: packageJson.version,
+  },
   build: {
     mainProcess: 'bun',
     bun: {

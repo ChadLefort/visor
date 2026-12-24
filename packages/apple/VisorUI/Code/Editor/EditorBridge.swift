@@ -22,6 +22,7 @@ final class EditorBridge {
   var gitFile: GitFileReport?
   var drafts = 0
   var unavailable: EditorUnavailable?
+  var history: EditorHistory?
   @ObservationIgnored var reveal: (String) -> Void = { _ in }
   @ObservationIgnored private var origin: URL?
   /// Runs a key the app owns that the page read, as only it knows the editor's Vim mode.
@@ -42,6 +43,8 @@ final class EditorBridge {
     self.web = web
     origin = client.server.origin
     ready = false
+    history = nil
+    if let changes { comparing = changes.scope }
     followTheme()
 
     let request = URLRequest(url: url.appending(queryItems: [.init(name: "theme", value: ThemeStore.shared.theme.id)]))
@@ -104,6 +107,7 @@ final class EditorBridge {
       guard file.folder == directory else { return }
 
       unavailable = file
+    case .history(let history): if history.folder == directory { self.history = history }
     case .key(let action): appKey(action)
     case .log(let text):
       #if DEBUG
@@ -156,6 +160,16 @@ final class EditorBridge {
 
   func showFile(_ path: String) { tabCall(.showFile, path) }
 
+  func scroll(by motion: VimMotion, count: Int) {
+    Task { _ = try? await call(.scroll, ["motion": motion.rawValue, "count": count]) }
+  }
+
+  func scrollsSideways(at point: CGPoint, towardsStart: Bool) async -> Bool {
+    let input: [String: Any] = ["x": point.x, "y": point.y, "towards": towardsStart ? "start" : "end"]
+
+    return (try? await call(.scrollsSideways, input)) as? Bool != false
+  }
+
   func switchFolder(_ folder: String, file: String?, line: Int? = nil) async -> Bool {
     directory = folder
     tabs = []
@@ -166,6 +180,7 @@ final class EditorBridge {
     reading = nil
     listing = false
     unavailable = nil
+    history = nil
     tabsReported = false
 
     var input: [String: Any] = ["folder": folder]
@@ -251,6 +266,8 @@ extension EditorCommand {
     case .replace: "Replace"
     case .nextTab: "Next tab"
     case .previousTab: "Previous tab"
+    case .fileBack: "Previous file"
+    case .fileForward: "Next file"
     }
   }
 
@@ -267,6 +284,8 @@ extension EditorCommand {
     case .replace: "arrow.left.arrow.right"
     case .nextTab: "chevron.right"
     case .previousTab: "chevron.left"
+    case .fileBack: "arrow.left"
+    case .fileForward: "arrow.right"
     }
   }
 }

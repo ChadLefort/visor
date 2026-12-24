@@ -1,3 +1,5 @@
+import { mock } from 'bun:test';
+
 import type { RGBA } from '@opentui/core';
 import { MouseButtons } from '@opentui/core/testing';
 import type { MouseButton } from '@opentui/core/testing';
@@ -15,6 +17,13 @@ import { noChats } from '../chat/backend/backend.fixture';
 import { setupFixture } from '../setup/client/client.fixture';
 import { AppShell } from './AppShell';
 import type { AppShellProps } from './AppShell';
+
+// oxlint-disable-next-line visor/comments -- pbcopy would write the owner's clipboard
+// The test window has no terminal to hand a copy to, and the clipboard is the owner's.
+void mock.module('@visor/cli-shared/hooks/useSelectionClipboard', () => ({
+  copyText: () => {},
+  useSelectionClipboard: () => {},
+}));
 
 const offline = managedClient({
   select: async () => ({ name: 'fixture', services: [], launches: () => [] }),

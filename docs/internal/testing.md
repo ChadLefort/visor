@@ -4,7 +4,7 @@ Tests run on Bun across three layers:
 
 1. **Bun tests** (`*.test.ts`, `*.test.tsx`) for unit, route, integration, and happy-dom component tests.
 2. **Browser tests** (`*.browser.ts`) for isolated components or pages in real Chrome with Playwright Test and a fixture backend.
-3. **End-to-end and visual tests** (`apps/app/e2e/*.e2e.ts`, `*.visual.ts`) for the full built app against the demo.
+3. **E2E and visual tests** (`apps/app/e2e/*.e2e.ts`, `*.visual.ts`) for the full built app against the demo.
 
 Only Playwright launches a browser; [`browser-tests.test.ts`](../../tooling/test-lanes/browser-tests.test.ts) fails if a Bun test tries.
 
@@ -16,7 +16,7 @@ Only Playwright launches a browser; [`browser-tests.test.ts`](../../tooling/test
 | `bun run test:browser:affected` | Same for browser tests (base ref first, then Playwright flags)                                    |
 | `bun run test` / `test:ci`      | Full suite across all lanes (4 workers locally, 1 on CI)                                          |
 | `bun run test:browser [file]`   | Browser tests (`-g <name>`, `--headed`, `--debug`)                                                |
-| `bun run e2e`, `e2e:visual`     | End-to-end and visual regression tests                                                            |
+| `bun run e2e`, `e2e:visual`     | E2E and visual regression tests                                                                   |
 | `bun run test:timings`          | Refreshes `tooling/test-lanes/test-timings.json` (orders slow files first and balances CI shards) |
 
 - Always run from the repo root, `tooling/` or a workspace package dir so `bunfig.toml` preloads the test guard, [`test-preload.fixture.ts`](../../packages/testing/src/isolation/test-preload.fixture.ts). It gives each file a temp home. The root and `apps/app` load it through `apps/app/src/test-setup.ts`, which adds the app's logging. Elsewhere, tests hit your real home. A new workspace needs a `bunfig.toml` of its own, which `test-preload.test.ts` checks.
@@ -42,6 +42,10 @@ Only Playwright launches a browser; [`browser-tests.test.ts`](../../tooling/test
 - Full-app build tests belong in `WHOLE_APPS`. Tests spawning servers, Vite, runtimes, or packaged apps belong in `HEAVY_TESTS` using `childHome` and `runBun` from [`bun-child.fixture.ts`](../../apps/app/src/lib/processes/bun-child.fixture.ts).
 - Tests reading built artifacts or fixture directories aren't auto-detected; run them directly.
 - [`browser-affected.ts`](../../tooling/test-lanes/browser-affected.ts) also traces fixture pages referenced by browser tests.
+
+### Mac tests
+
+Visor runs on Linux, so its tests do too. A test only a Mac can run, like one that signs with `codesign`, skips itself elsewhere with `macTest` ([`mac-app.fixture.ts`](../../apps/app/desktop/mac-app.fixture.ts)) or `test.skipIf(process.platform !== 'darwin')`. `macTests` in `lanes.ts` finds its file by that, and `bun tooling/test-lanes/test-lanes.ts --parallel=1 --mac` runs those files, as CI's `mac` job does. Never gate a test on whether a Mac's tool exists: the rule can't see it, and the test would run nowhere.
 
 ## Isolation
 
@@ -72,14 +76,18 @@ Tests must never touch owner config, credentials, CLIs, or network (Git config, 
 - After an agent CLI updates, run `bun run agent-commands`. It compares the terminal agents' `/` menus in [`terminal-agent-commands.ts`](../../packages/shared/src/terminal/terminal-agent-commands.ts) with the agents installed on this Mac (Codex's from its published source for that version). It fails on a listed command the agent dropped, and lists the ones it added.
 - Run `bun run frame:test:kotlin`, E2E/visual tests, `bun run storybook:test`, `bun run build`, bench, and `bun run health:coverage` manually (`health:coverage` writes `coverage/`, reused until deleted).
 - Fallow fails on `fallow:affected` branch issues, `health` complexity or score <92, and `dead-code` unused code, exports only tests, fixtures, stories or benches use, or >55% entry points. Install it with `bun add --global fallow@3.46.0`; without it both checks are skipped with a line saying so, except in CI, where they fail. Handle false positives with narrow `.fallowrc.jsonc` rules or reasoned `fallow-ignore-next-line`.
-- `bun run lint` fails on warnings (including React Doctor, `swift-format`, and SwiftLint), on files outside feature directories ([`tooling/lint/feature-directories.ts`](../../tooling/lint/feature-directories.ts)), on terminal chat folders that import each other in a ring, and on hand-written `/api/` paths and bare request limits in the Android frame's Kotlin ([`android-api-paths.ts`](../../tooling/lint/android-api-paths.ts), [`request-limits.ts`](../../tooling/lint/request-limits.ts)). [`visor-plugin.ts`](../../tooling/lint/visor-plugin.ts) adds `visor/no-inline-query-keys` and `visor/test-sleeps`, which flags fixed waits in tests. Disable rules per directory in `bunfig.toml` with a reason, not inline, except a one-off exception to a `visor/` rule, such as a real wait in a test, which takes `// oxlint-disable-next-line <rule> -- <why>`. `visor/comments` isn't an oxlint rule: [`comment-lint.ts`](../../tooling/lint/comment-lint.ts) checks it as part of `bun run lint`, and asks each new comment for that line with a reason. It reads only added lines, so older comments have no marker. `max-lines-per-function` is 80 lines; split by responsibility, not line count.
+- `bun run lint` fails on warnings (including React Doctor, `swift-format`, and SwiftLint), on files outside feature directories ([`tooling/lint/feature-directories.ts`](../../tooling/lint/feature-directories.ts)), on terminal chat folders that import each other in a ring, and on hand-written `/api/` paths and bare request limits in the Android frame's Kotlin ([`android-api-paths.ts`](../../tooling/lint/android-api-paths.ts), [`request-limits.ts`](../../tooling/lint/request-limits.ts)). [`visor-plugin.ts`](../../tooling/lint/visor-plugin.ts) adds `visor/no-inline-query-keys` and `visor/test-sleeps`, which flags fixed waits in tests. Disable rules per directory in `bunfig.toml` with a reason, not inline, except a one-off exception to a `visor/` rule, such as a real wait in a test, which takes `// oxlint-disable-next-line <rule> -- <why>`. `visor/comments` isn't an oxlint rule: [`comment-lint.ts`](../../tooling/lint/comment-lint.ts) checks it as part of `bun run lint`, and asks each new comment for that line with a reason. It reads only the lines added since `origin/main`, committed or not, so older comments have no marker. `max-lines-per-function` is 80 lines; split by responsibility, not line count.
 - `app:compiler` and `cli:compiler` fail on any React Compiler diagnostic, including skipped components.
 - Storybook's axe audit allows only [`contrast.ts`](../../apps/app/src/build/contrast.ts) exceptions and doesn't replace manual keyboard/screen-reader checks.
 
 ### CI and releases
 
-- [Checks workflow](../../.github/workflows/checks.yml) runs `check`, sharded Bun tests (2 shards) and browser tests (4 shards), and Kotlin when the change reaches it; PRs run affected tests only. On a private repository Checks and E2E run only when started by hand, and Release doesn't run.
-- Pushing a `v<version>` tag triggers [Release workflow](../../.github/workflows/release.yml) (requires matching `apps/app/package.json` version, `CHANGELOG.md` entry, and secrets from `bun run release:secrets`). The secrets live in the `release` environment, so the run waits until the owner approves it on GitHub. Run `notarytool` under `caffeinate -d` with screen unlocked, keep the frame keystore matching the installed app, and update Homebrew with `bun run release:cask`.
+- [Checks workflow](../../.github/workflows/checks.yml) runs `check`, sharded Bun tests (2 shards), browser tests in Google Chrome (6 shards), and Kotlin when the change reaches it, all on Linux; PRs run affected tests only. Its `mac` job runs Swift's format and lint and the [Mac tests](#mac-tests), and asks for one of GitHub's few Macs only when the change reaches `apps/ios/`, `apps/macos/`, `packages/apple/`, `tooling/ios/`, a shared fixture or one of those tests. [`reach.ts`](../../tooling/test-lanes/reach.ts) decides that and Kotlin, on a push to `main` from what was pushed. When GitHub finds no Mac for a push to `main`, [Checks again](../../.github/workflows/checks-again.yml) asks for one again. On a private repository Checks and E2E run only when started by hand, and Release doesn't run.
+- A release is built in two halves, and [`release-files.json`](../../tooling/release/release-files.json) lists the files of each. Nothing in it waits for a GitHub Mac.
+  1. Push the `v<version>` tag. It must match `apps/app/package.json`'s version, and `CHANGELOG.md` needs a section for it. The [Release workflow](../../.github/workflows/release.yml) builds the Linux packages, the frame's APK and the Linux terminal downloads, and leaves them in a draft release. Its secrets come from `bun run release:secrets` and live in the `release` environment, so the run waits until the owner approves it on GitHub. Keep the frame keystore matching the installed app.
+  2. Run `bun run release:mac` on the owner's Mac, with the screen unlocked. It builds, signs, notarizes and checks the DMG and the Mac terminal download in a worktree of the tag, waits for the draft, checks every file, writes `SHA256SUMS`, uploads and publishes. `--draft` stops before publishing. After a failure, run it again: finished files stay in `~/Library/Caches/dev.visor.release` until the release is public. If the workflow ran again and replaced the draft, run it again too.
+  3. Update Homebrew with `bun run release:cask`.
+- `release:mac` first says what's missing. It needs Xcode 27.3, the pinned Zig, uv, the Bun in `package.json`'s `engines`, `gh` signed in, one Developer ID Application identity (or `VISOR_SIGN_IDENTITY` naming one) and a notary profile. The profile is `visor-notary`, or the one `APPLE_NOTARY_PROFILE` names, or `APPLE_ID`, `APPLE_APP_PASSWORD` and `APPLE_TEAM_ID`. Save it once with `xcrun notarytool store-credentials visor-notary --apple-id <id> --team-id <team>`, which asks for the app-specific password itself.
 
 ## What to test
 
@@ -134,7 +142,7 @@ Never edit shipped migrations or run `drizzle-kit push`. Inspect profiles only o
 
 `bun run dev:demo` launches an isolated demo on port 3142 with scripted models and fixture services (`--help` for flags), printing `Visor demo is idle.` once seeded and deleting its data on Ctrl-C. Native menus, notifications, and the browser pane still require manual desktop verification.
 
-## End-to-end and visual tests
+## E2E and visual tests
 
 [`playwright.e2e.config.ts`](../../playwright.e2e.config.ts) builds this checkout and runs the demo frozen at [`demo-clock.ts`](../../packages/testing/src/demo/demo-clock.ts):
 

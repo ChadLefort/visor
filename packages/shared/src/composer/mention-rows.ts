@@ -1,9 +1,10 @@
+import { agentLabel } from '../agents/agent-label';
 import { runtimeLabel } from '../chats/ticket';
 import { OWN_MACHINE, vmAt } from '../link/vm-address';
 import type { ModelOption } from '../models/model-options';
 import type { MentionItem } from './mention-options';
 import { conversationToken, modelToken, workflowToken } from './mentions';
-import type { MentionConversation } from './mentions';
+import type { Mention, MentionConversation } from './mentions';
 
 export const MENTION_GROUPS = [
   { group: 'instance', label: 'Instances' },
@@ -61,6 +62,34 @@ const conversationDetail = (conversation: MentionConversation) => {
 };
 
 export const mentionFolder = (path: string) => path.slice(0, path.lastIndexOf('/') + 1);
+
+export const mentionShown = (mention: Mention): { name: string; after?: string } => {
+  switch (mention.kind) {
+    case 'instance':
+      return { name: mention.instance.name };
+    case 'conversation':
+      return {
+        name: `${mention.conversation.instance.name} · ${mention.conversation.summary}`,
+      };
+    case 'model':
+      return {
+        name: mention.model.name,
+        ...(mention.thinkingLevel ? { after: mention.thinkingLevel } : {}),
+      };
+    case 'agent':
+      return { name: agentLabel(mention.agent), after: mention.agent.status };
+    case 'file':
+      return { name: mention.path.slice(mentionFolder(mention.path).length) };
+    case 'definition':
+      return { name: mention.definition.name };
+    case 'workflow':
+      return { name: mention.workflow.name };
+    case 'council':
+      return { name: `Council · ${mention.council.name}` };
+    case 'new-agent':
+      return { name: 'New subagent' };
+  }
+};
 
 const placeDetail = (url: string) =>
   url === OWN_MACHINE ? runtimeLabel() : (vmAt(url)?.folder ?? new URL(url).host);

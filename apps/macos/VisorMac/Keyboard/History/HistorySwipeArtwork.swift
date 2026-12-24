@@ -208,6 +208,7 @@ extension HistorySwipeStageView {
 
     CATransaction.begin()
     CATransaction.setDisableActions(true)
+    backdropLayer.isHidden = false
     effectiveAppearance.performAsCurrentDrawingAppearance {
       backdropLayer.backgroundColor = NSColor(Palette.bg.opacity(opacity)).cgColor
       shadowLayer.colors = HistorySwipeArtwork.shadowColors(dark: dark)
@@ -402,6 +403,8 @@ extension HistorySwipeStageView {
       applyCrossfade(topOpacity: state.fromOpacity + (state.toOpacity - state.fromOpacity) * eased)
 
       if part >= 1 { finishFlight(committing: state.committing, onCommit: state.onCommit) }
+    case .arrow(let state):
+      leaveArrow(state, at: displayLink.timestamp)
     case .settling(let state):
       settle(state, at: displayLink.timestamp, refresh: displayLink.targetTimestamp - displayLink.timestamp)
     }
@@ -440,7 +443,7 @@ extension HistorySwipeStageView {
     layer.position = rect.origin
   }
 
-  private func updateFallbackChevron(direction: HistoryDirection, gap: CGFloat, armed: Bool) {
+  func updateFallbackChevron(direction: HistoryDirection, gap: CGFloat, armed: Bool, still: Bool = false) {
     let size: CGFloat = 36
     let visible = gap > 8
 
@@ -456,10 +459,8 @@ extension HistorySwipeStageView {
         direction: direction, armed: armed, size: size, scale: window?.backingScaleFactor ?? 2)
     }
 
-    let x: CGFloat =
-      direction == .back
-      ? min(max(gap * 0.5 - size * 0.5, 12), 40)
-      : max(bounds.width - min(max(gap * 0.5 + size * 0.5, size + 12), size + 40), bounds.width - size - 40)
+    let inset = still ? 40 : min(max(gap * 0.5 - size * 0.5, 12), 40)
+    let x = direction == .back ? inset : bounds.width - size - inset
 
     chevronLayer.frame = CGRect(x: x.rounded(), y: ((bounds.height - size) * 0.5).rounded(), width: size, height: size)
     chevronLayer.opacity = Float(min(gap / 40, 1))

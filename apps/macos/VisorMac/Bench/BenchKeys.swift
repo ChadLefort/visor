@@ -85,13 +85,16 @@
 
     // oxlint-disable-next-line visor/comments -- AppKit's characters for control and a letter are the ASCII control codes
     /// Control with a letter types the letter's control code, as a keyboard does.
-    private func send(_ key: Character, _ type: NSEvent.EventType, control: Bool = false, repeating: Bool = false) {
+    func send(
+      _ key: Character, _ type: NSEvent.EventType, control: Bool = false, command: Bool = false, repeating: Bool = false
+    ) {
       let bare = String(key)
       let typed = control ? key.asciiValue.map { String(UnicodeScalar($0 & 0x1F)) } ?? bare : bare
+      let held: NSEvent.ModifierFlags = control ? [.control] : command ? [.command] : []
 
       guard
         let event = NSEvent.keyEvent(
-          with: type, location: .zero, modifierFlags: control ? [.control] : [],
+          with: type, location: .zero, modifierFlags: held,
           timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil,
           characters: typed, charactersIgnoringModifiers: bare, isARepeat: repeating,
           keyCode: Self.keyCodes[key] ?? 49)

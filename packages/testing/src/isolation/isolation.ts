@@ -718,6 +718,12 @@ export const guardFiles = (fs: FileModule, promises: FileModule) => {
   };
 };
 
+export const pathAsSet = (path: string) =>
+  path
+    .split(delimiter)
+    .filter((directory) => basename(directory) !== REFUSING)
+    .join(delimiter);
+
 export const refusingTools = (home: string) => {
   const directory = join(home, REFUSING);
 

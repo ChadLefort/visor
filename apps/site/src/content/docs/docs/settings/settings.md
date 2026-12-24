@@ -7,14 +7,14 @@ description: Where each setting lives, how saving works, and the sidebar, instru
 
 Settings has one page per section, grouped in the sidebar. The pictures here show the web app. The web app gives each page an address, `/settings/<section>`, and has these groups:
 
-| Group         | Sections                                                                                                                  |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| General       | Account, Appearance, Keyboard, Editor, Notifications, Calendars, Sidebar                                                  |
-| AI            | Models, Instructions and subagents, Memory, Providers, Image generation, Tools, skills and MCP                            |
-| Work          | Workflow, Workflow stages, Projects, GitHub, Jira                                                                         |
-| Connections   | Instances, Browser, Browser extension, [Frame](/docs/frame/overview/)                                                     |
-| This computer | Mac app window, Background, macOS permissions, Simulators                                                                 |
-| Advanced      | [Backups](/docs/install/data/#backups), Advanced (listen address, ports, browser address, Orchestrator and error reports) |
+| Group         | Sections                                                                                                                           |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| General       | Account, Appearance, Keyboard, Editor, Notifications, Calendars, Sidebar                                                           |
+| AI            | Models, Instructions and subagents, Memory, Providers, Image generation, Tools, skills and MCP                                     |
+| Work          | Workflow, Workflow stages, Projects, GitHub, Jira                                                                                  |
+| Connections   | Instances, Browser, Browser extension, [Frame](/docs/frame/overview/)                                                              |
+| This computer | Mac app window, Background, macOS permissions, Simulators                                                                          |
+| Advanced      | [Backups](/docs/install/data/#backups), Advanced (listen address, ports, browser address, Orchestrator, updates and error reports) |
 
 `/settings` opens the first section, or the section list on a phone. Image generation appears only in builds that include its sign-in. Mac app window and macOS permissions appear only in the [web-based Mac app](/docs/install/from-source/#the-web-based-app) on its own backend. Background and Browser's **Let linked instances use this Mac's browser pane** ([which shares the pane](/docs/settings/desktop/#chats-from-linked-instances)) appear in that app and in the Linux app, on their own backend.
 
@@ -44,6 +44,8 @@ Settings, Appearance holds the theme, background, sidebar size and message sides
 **Auto**, the first theme, draws One Dark or GitHub Light as each device's system switches between dark and light. What can't tell, like the wall frame and a Voice PE's ring, stays in One Dark.
 
 To make your own theme, pick the one closest to it and click **New theme from** with its name. Set **Name**, **Kind**, **Code colors** and each color, then click **Save theme**. Visor wears it while you edit. **Edit** and **Delete** show up while a theme of yours is picked. You can keep 20.
+
+Code colors follow the theme too. Ones that would be hard to read on a built-in theme's diffs are drawn a little lighter or darker, the same in every app.
 
 **Background** is **Dots**, faint dots behind every page and around the eye on Home, or **Plain**, with none. It applies on every device and linked instance, and the Mac and iPhone apps have the same choice.
 
@@ -270,6 +272,14 @@ Open **Edit project** from a project's menu to set its display name, theme palet
 
 Appearance stays local to this instance. Changing a display name doesn't rename the repository directory or affect its Git identity, chats or pins.
 
+## New versions
+
+Visor asks GitHub for its latest release when it starts and once a day, and says when a newer one is out. You see it in Settings, Advanced in the web and Mac apps, in the Mac app's **About Visor**, and in `visor durable status`. Each has a link to the release notes, and the Mac app's `brew` command if you installed it with Homebrew. Visor sends no notification and installs nothing by itself.
+
+The request goes to `api.github.com` without a sign-in and says only that it comes from Visor. Like any request, it shows GitHub your IP address. When GitHub doesn't answer, Visor says nothing and asks again the next day.
+
+To stop it, turn off **Say when a new version is out** in Settings, Advanced. It's on by default and applies to this instance alone. A Visor run from a checkout or inside a VM never asks.
+
 ## Error reports
 
 Visor can send crash and error reports to Sentry (sentry.io). Reporting is off by default; nothing loads or leaves your computer until you enable **Send error reports** (saves immediately). It's in Settings, Advanced in the web app and Settings, Error reports in the Mac and iPhone apps.
@@ -293,6 +303,6 @@ Toggling the switch on one client updates the others the next time they open.
 
 Setting `DO_NOT_TRACK` or `DISABLE_ERROR_REPORTING` to anything other than empty, `0` or `false` (for example `export DO_NOT_TRACK=1` in `~/.zshrc`) disables reporting regardless of the switch, showing it off and disabled in Settings.
 
-The backend reads these variables on startup, so restart it after you add one. In the web-based Mac app, choose **Restart Backend…** from the Visor menu, since an ordinary start uses [the environment from the last launch](/docs/settings/desktop/#your-shell-environment).
+The backend reads these variables on startup, so restart it after you add one. In the web-based Mac app, choose **Restart Backend…** from the Visor Web menu, since an ordinary start uses [the environment from the last launch](/docs/settings/desktop/#your-shell-environment).
 
 Source builds include no Sentry DSN, so reporting shows as unavailable. Set `VISOR_SENTRY_DSN_SERVER`, `VISOR_SENTRY_DSN_WEB`, `VISOR_SENTRY_DSN_IOS` and `VISOR_SENTRY_DSN_MAC` to send reports to your own Sentry project or override release defaults.

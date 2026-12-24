@@ -98,10 +98,17 @@ struct MessageWithFiles: View {
   let text: String
 
   var body: some View {
-    let read = UploadedFile.messageFiles(text)
+    let sent = SentMessage(text)
+    let read = UploadedFile.messageFiles(sent.text)
 
     VStack(alignment: .leading, spacing: 10) {
-      if !read.text.isEmpty { MarkdownText(text: read.text, images: .local, hugs: true) }
+      if !read.text.isEmpty {
+        #if os(macOS)
+          MarkdownText(text: read.text, images: .local, hugs: true, mentionedFiles: sent.files)
+        #else
+          MarkdownText(text: read.text, images: .local, hugs: true)
+        #endif
+      }
 
       if !read.files.isEmpty { AttachedFiles(files: read.files) }
     }
@@ -409,6 +416,7 @@ struct StageReportCard: View {
             if shown.removed > 0 { Text("−\(shown.removed)").foregroundStyle(Palette.red) }
           }
           .font(.mono(13))
+          .fixedSize()
         }
       }
     }

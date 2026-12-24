@@ -49,8 +49,9 @@ test('reads the demo options, with 3142 as the default port', () => {
     needsStory: false,
     splitParts: false,
     councilStory: false,
-    endToEndTests: false,
+    e2eTests: false,
     vmChat: false,
+    sidebarStory: false,
     tokensPerSecond: undefined,
     port: 3142,
     now: undefined,
@@ -101,8 +102,9 @@ test('reads the demo options, with 3142 as the default port', () => {
     needsStory: false,
     splitParts: false,
     councilStory: false,
-    endToEndTests: false,
+    e2eTests: false,
     vmChat: false,
+    sidebarStory: false,
     tokensPerSecond: undefined,
     port: 3150,
     now: undefined,
@@ -124,8 +126,9 @@ test('reads the demo options, with 3142 as the default port', () => {
   expect(demoArguments(['--port', '0']).port).toBe(0);
   expect(demoArguments(['--rex-fixture']).rexFixture).toBe(true);
   expect(() => demoArguments(['--split-parts', '--linked'])).toThrow('needs --linked');
-  expect(() => demoArguments(['--end-to-end-tests'])).toThrow('need --linked');
+  expect(() => demoArguments(['--e2e-tests'])).toThrow('need --linked');
   expect(() => demoArguments(['--vm-chat'])).toThrow('needs --sealed');
+  expect(() => demoArguments(['--sidebar-story'])).toThrow('needs --sealed');
   expect(() => demoArguments(['--rex-fixture', '--sealed'])).toThrow(
     'A sealed demo reaches no Rex',
   );

@@ -56,7 +56,7 @@ final class KeyMonitor {
       return .take
     }
 
-    if VimGlide.shared.holds(event) { return .take }
+    if VimGlide.shared.holds(event) || PaneStore.shared.canvas?.keyHold.takes(event) == true { return .take }
 
     if let taken = VimControls.shared.answer(event), taken { return .take }
 
@@ -389,6 +389,8 @@ final class KeyMonitor {
   private func perform(_ hit: VimMotionKey, like event: NSEvent, in window: NSWindow?) -> Answer {
     let steps = min(max(hit.count ?? 1, 1), 200)
 
+    if PaneFocus.readUnclaimed(hit.motion, count: steps, in: window) { return .take }
+
     VimGlide.shared.arm(hit.motion, for: event, in: window)
 
     if VimScroller.read(hit.motion, count: steps, in: window) { return .take }
@@ -512,7 +514,9 @@ final class KeyMonitor {
   private func textInput(_ responder: NSResponder?) -> Bool {
     guard let view = responder as? NSView else { return false }
 
-    return view is NSText || view is any NSTextInputClient || view is any TakesEveryKey
+    if let text = view as? NSText { return text.isEditable }
+
+    return view is any NSTextInputClient || view is any TakesEveryKey
       || (view as? NSTextField)?.isEditable == true
   }
 }
@@ -556,11 +560,20 @@ extension KeyMonitor {
     if case .pass = answer {
       BrowserFocus.pressed(event, taken: false)
       BrowserFocus.keys(window?.firstResponder)?.passed()
+      refreshMenus(for: event)
     } else {
       BrowserFocus.pressed(event, taken: true)
     }
 
     return answer
+  }
+
+  // oxlint-disable-next-line visor/comments -- SwiftUI refreshes a menu item's key and enabled state only when AppKit is about to open its menu
+  /// A key a menu may own finds its item as the open menu would show it.
+  private func refreshMenus(for event: NSEvent) {
+    guard !event.modifierFlags.isDisjoint(with: [.command, .control]) else { return }
+
+    for menu in NSApp.mainMenu?.items.compactMap(\.submenu) ?? [] { menu.delegate?.menuNeedsUpdate?(menu) }
   }
 
   fileprivate func answerPage(_ chord: KeyChord, in window: NSWindow?) -> Answer? {
@@ -573,7 +586,7 @@ extension KeyMonitor {
   }
 
   fileprivate func webTypes(_ responder: NSResponder?) -> Bool {
-    inWebView(responder) && BrowserFocus.keys(responder)?.state.scrolls != true
+    inWebView(responder) && !(responder is DiffWebView) && BrowserFocus.keys(responder)?.state.scrolls != true
   }
 
   fileprivate func inWebView(_ responder: NSResponder?) -> Bool {

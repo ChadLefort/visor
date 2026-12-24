@@ -15,13 +15,16 @@ type ChromiumSigning = {
   // oxlint-disable-next-line visor/comments -- signMacRelease signs the rest again and keeps the entitlements it finds
   /** Without it only the helpers are signed, ad hoc, for a release that signs the whole app itself. */
   everything: boolean;
+  // oxlint-disable-next-line visor/comments -- macOS refuses code under the hardened runtime a device it has no entitlement for, without asking
+  /** Without it macOS refuses the app the microphone and camera and never asks, as a test needs. */
+  devices: boolean;
   run: (command: string[]) => Promise<unknown>;
 };
 
 export const signChromium = async (
   app: string,
   helperApps: string[],
-  { identity, everything, run }: ChromiumSigning,
+  { identity, everything, devices, run }: ChromiumSigning,
 ) => {
   const sign = async (target: string, signer: string, entitlements?: string) => {
     const args = ['codesign', '--force', '--sign', signer, '--options', 'runtime'];
@@ -54,6 +57,6 @@ export const signChromium = async (
 
   for (const helperApp of helperApps) await sign(helperApp, identity, HELPER_ENTITLEMENTS);
 
-  await sign(app, identity, APP_ENTITLEMENTS);
+  await sign(app, identity, devices ? APP_ENTITLEMENTS : HELPER_ENTITLEMENTS);
   await run(['codesign', '--verify', '--deep', '--strict', app]);
 };

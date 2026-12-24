@@ -429,6 +429,7 @@ describe('Rex & Terminals terminal chat routes', () => {
       const terminals: Terminals = {
         open: (_id, directory) => directory,
         subscribe: () => () => {},
+        working: async () => false,
         close: () => {},
         folder: (id) => (id === 'home' ? home : undefined),
         shells: () => [],
@@ -509,6 +510,7 @@ describe('terminal chat send now', () => {
       const terminals: Terminals = {
         open: (_id, directory) => directory,
         subscribe: () => () => {},
+        working: async () => false,
         close: () => {},
         folder: (id) => (id === 'home' ? home : undefined),
         shells: () => [],

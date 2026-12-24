@@ -53,17 +53,10 @@ private struct TerminalCloseQuestion: View {
           Text("The pane closes and what's running in it stops.").foregroundStyle(Palette.muted)
         }
 
-        HStack(spacing: Space.xs) {
-          Spacer(minLength: 0)
-
-          Button("Keep") { store.closing = nil }
-            .buttonStyle(BoardButtonStyle())
-            .keyboardShortcut(.cancelAction)
-
-          Button("Close", role: .destructive) { store.confirmClosing() }
-            .buttonStyle(BoardButtonStyle())
-            .keyboardShortcut(.defaultAction)
-        }
+        PopoverAnswers(
+          dismiss: PopoverAnswer(label: "Keep") { store.closing = nil },
+          confirm: PopoverAnswer(label: "Close", role: .destructive) { store.confirmClosing() }
+        )
         .padding(.top, Space.xs)
       }
       .font(.system(size: 13))

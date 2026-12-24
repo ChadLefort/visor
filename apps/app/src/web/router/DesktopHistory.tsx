@@ -1,6 +1,8 @@
 import { Debouncer } from '@tanstack/pacer/debouncer';
 import { useRouter } from '@tanstack/react-router';
 import type { RouterHistory } from '@tanstack/react-router';
+import { FILE_BACK, FILE_FORWARD } from '@visor/editor/tab-commands';
+import { available, runCommand } from '@visor/ui/commands/registry';
 import { isEditable } from '@visor/ui/vim/keys';
 import { ArrowLeft } from 'lucide-react';
 import { useEffect, useRef } from 'react';
@@ -23,6 +25,17 @@ const showSwipe = (element: HTMLDivElement | null, swipe: Swipe | undefined) => 
   element.style.setProperty('--swipe-progress', String(progress));
 };
 
+const goBack = (history: RouterHistory) => {
+  if (!runCommand(FILE_BACK)) history.back();
+};
+
+const goForward = (history: RouterHistory) => {
+  if (!runCommand(FILE_FORWARD)) history.forward();
+};
+
+const nothingBack = () =>
+  window.history.length < 2 && !available().some(({ id }) => id === FILE_BACK);
+
 const swipeHistory = (history: RouterHistory, arrow: RefObject<HTMLDivElement | null>) => {
   let swipe: Swipe | undefined;
 
@@ -44,15 +57,15 @@ const swipeHistory = (history: RouterHistory, arrow: RefObject<HTMLDivElement | 
       event.deltaX,
       event.deltaY,
       () =>
-        (event.deltaX < 0 && window.history.length < 2) ||
+        (event.deltaX < 0 && nothingBack()) ||
         overSideScroller(event.composedPath(), event.deltaX < 0 ? 'start' : 'end'),
     );
 
     swipe = step.swipe;
     showSwipe(arrow.current, swipe);
 
-    if (step.go === 'back') history.back();
-    else if (step.go === 'forward') history.forward();
+    if (step.go === 'back') goBack(history);
+    else if (step.go === 'forward') goForward(history);
 
     quiet.maybeExecute();
   };
@@ -61,9 +74,9 @@ const swipeHistory = (history: RouterHistory, arrow: RefObject<HTMLDivElement | 
 };
 
 const mouseHistory = (history: RouterHistory) => (event: MouseEvent) => {
-  if (event.button === 3) history.back();
+  if (event.button === 3) goBack(history);
 
-  if (event.button === 4) history.forward();
+  if (event.button === 4) goForward(history);
 };
 
 // The webview still goes back on Backspace outside a text field, which nothing here expects.

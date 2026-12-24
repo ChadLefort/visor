@@ -12,10 +12,10 @@ struct DevToolsLookTests {
     let dark = try #require(VisorTheme.builtIn.first { $0.syntax == "dark-plus" })
     let light = try #require(VisorTheme.builtIn.first { $0.syntax == "github-light" })
 
-    #expect(css(dark).contains("--sys-color-token-keyword: #569cd6 !important;"))
-    #expect(css(dark).contains("--sys-color-token-string: #ce9178 !important;"))
+    #expect(css(dark).contains("--sys-color-token-keyword: #91bfe4 !important;"))
+    #expect(css(dark).contains("--sys-color-token-string: #dcb09e !important;"))
     #expect(css(dark).contains("--sys-color-token-text: #d4d4d4 !important;"))
-    #expect(css(light).contains("--sys-color-token-keyword: #d73a49 !important;"))
+    #expect(css(light).contains("--sys-color-token-keyword: #a12c37 !important;"))
   }
 
   @Test func everyBuiltInThemeNamesASyntaxThemeWithColors() {
@@ -30,7 +30,7 @@ struct DevToolsLookTests {
     let theme = try JSONDecoder().decode(VisorTheme.self, from: Data(json.utf8))
 
     #expect(css(theme).contains("--sys-color-cdt-base-container: #102030 !important;"))
-    #expect(css(theme).contains("--sys-color-token-keyword: #81a1c1 !important;"))
+    #expect(css(theme).contains("--sys-color-token-keyword: #b2c6d9 !important;"))
   }
 
   @Test func aThemeWithoutAKnownSyntaxThemeTakesOneOfItsScheme() {

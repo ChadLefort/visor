@@ -74,11 +74,25 @@
       case "soak":
         report["soak"] = try await script.soak([try chat("VisorBenchChat"), try chat("VisorBenchHeavyChat")])
       case "browser", "browser-unblocked":
-        guard let page = defaults.string(forKey: "VisorBenchPage").flatMap(URL.init) else {
-          throw BenchFailure("-VisorBenchPage names no page.")
-        }
+        report["browser"] = try await script.browser(page: try page(), blocks: scenario == "browser")
+      case "browser-media":
+        report["media"] = try await script.browserMedia(page: try page())
+      case "mention-check":
+        let checked = try await MentionCheck(script, in: try chat("VisorBenchChat")).run()
 
-        report["browser"] = try await script.browser(page: page, blocks: scenario == "browser")
+        report["mentions"] = checked
+
+        if let failed = checked["failed"] as? Int, failed > 0 {
+          report["failure"] = "\(failed) of the mention check's steps failed."
+        }
+      case "new-chat-look":
+        let looked = try await script.newChatLook()
+
+        report["newChat"] = looked
+
+        if let failed = looked["failed"] as? Int, failed > 0 {
+          report["failure"] = "\(failed) of the new chats opened without the caret in their message box."
+        }
       case "editor":
         let checked = try await EditorCheck.run(window, frames)
 
@@ -211,6 +225,14 @@
       guard let title = defaults.string(forKey: argument) else { throw BenchFailure("-\(argument) names no chat.") }
 
       return title
+    }
+
+    private static func page() throws -> URL {
+      guard let page = defaults.string(forKey: "VisorBenchPage").flatMap(URL.init) else {
+        throw BenchFailure("-VisorBenchPage names no page.")
+      }
+
+      return page
     }
 
     private static func idle(_ window: NSWindow, _ script: BenchScript) async throws -> [String: Any] {

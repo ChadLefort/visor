@@ -25,6 +25,7 @@ import { watchLocalNetworkAfterLogin } from '~/server/local-backend/local-networ
 import { createBackendRestart } from '~/server/local-backend/restart';
 import { configureLogging } from '~/server/logging/logging';
 import { createMcpClientRows } from '~/server/mcp/client-rows';
+import { releaseSource } from '~/server/new-release/check';
 import { hostDesk } from '~/server/push/desk';
 import { openApplication } from '~/server/runtime/application';
 import type { Config } from '~/server/runtime/config';
@@ -37,6 +38,7 @@ import {
   timeStartup,
   timeStartupAsync,
 } from '~/server/runtime/startup-timing';
+import { vmFolder } from '~/server/runtime/vm-folder';
 import { createSharingRuntime } from '~/server/sharing/sharing-runtime';
 import { parseSharingOptions } from '~/server/sharing/sharing-schemas';
 import { createKeptUsageRows } from '~/server/usage-history/kept-rows';
@@ -355,6 +357,10 @@ const openRuntimeApplication = async (
     frameLan: () => state.sharing?.address(),
     siteHost: () => state.sharing?.siteHost(),
     desk: hostDesk(),
+    releases: releaseSource(
+      { build: startupBuild(), inVm: vmFolder() !== undefined },
+      listening().promise,
+    ),
     // Only a backend has a LAN listener, made once its control socket starts.
     ...(state.backendRoot
       ? {
@@ -624,6 +630,7 @@ const startControl = async (runtime: Runtime, root: string) => {
     paneHost: () => runtime.app.lentPanes.address(),
     paneSeen: (seen) => runtime.app.lentPanes.seen(seen),
     mcpClients: runtime.app.mcpTokens.clients,
+    newRelease: runtime.app.newRelease.current,
     // The control transport drains itself after its shutdown response has flushed.
     shutdown: drainRuntime,
     closed: endIfNotRestarting,

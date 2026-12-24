@@ -53,7 +53,7 @@ The device pane, for iOS simulators and Android emulators, comes only with the d
 
 ## Update
 
-Visor doesn't tell you about new versions. Watch [the releases](https://github.com/ChadLefort/visor/releases) on GitHub, and to update, replace the folder:
+When a newer version is out, `visor durable status` says so, with a link to its release notes, and so does Settings, Advanced in the web app ([new versions](/docs/settings/settings/#new-versions)). To update, download the new file and replace the folder:
 
 ```sh
 visor durable stop

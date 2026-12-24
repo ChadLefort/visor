@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FC } from 'react';
 
+import { useFileVisit } from '../file-editor/useFileVisit';
 import { OpenInEditor } from '../open-in/OpenInEditor';
 import { codeImageUrl } from '../queries';
 
@@ -22,6 +23,8 @@ type CodeImageProps = CodePictureProps & {
 
 export const CodeImage: FC<CodeImageProps> = ({ directory, path, editor, takeFocus }) => {
   const view = useRef<HTMLDivElement>(null);
+
+  useFileVisit(directory, path, Boolean(editor));
 
   useEffect(() => {
     if (takeFocus) view.current?.focus({ preventScroll: true });

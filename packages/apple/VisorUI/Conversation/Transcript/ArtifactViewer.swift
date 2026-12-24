@@ -318,13 +318,29 @@ private struct MarkdownArtifact: View {
         }
         .scrollEdgeFades()
       } else if let problem = text.problem {
-        ContentUnavailableView(
-          "Can't show the artifact", systemImage: "exclamationmark.triangle", description: Text(problem))
+        ArtifactProblem(problem: problem) { text = Resource() }
       } else {
         LoadingRing()
       }
     }
-    .task { await text.load(client) { String(decoding: try await $0.download(path), as: UTF8.self) } }
+    .task(id: ObjectIdentifier(text)) {
+      await text.load(client) { String(decoding: try await $0.download(path), as: UTF8.self) }
+    }
+  }
+}
+
+private struct ArtifactProblem: View {
+  let problem: String
+  let retry: () -> Void
+
+  var body: some View {
+    ContentUnavailableView {
+      Label("Can't show the artifact", systemImage: "exclamationmark.triangle")
+    } description: {
+      Text(problem)
+    } actions: {
+      Button("Try again", action: retry).glassButton(prominent: true)
+    }
   }
 }
 
@@ -341,11 +357,11 @@ private struct ArtifactPage: View {
 
   var body: some View {
     ArtifactWebView(url: url, client: client, load: load)
+      .id(ObjectIdentifier(load))
       .opacity(load.shown ? 1 : 0)
       .overlay {
         if let problem = load.problem {
-          ContentUnavailableView(
-            "Can't show the artifact", systemImage: "exclamationmark.triangle", description: Text(problem))
+          ArtifactProblem(problem: problem) { load = PageLoad() }
         } else if !load.shown {
           LoadingRing()
         }
@@ -360,13 +376,18 @@ final class ArtifactPageDelegate: NSObject, WKNavigationDelegate, WKUIDelegate {
   let url: URL
   let client: VisorClient
   let load: PageLoad
+  private let patience: Duration
+  private var deadline: Task<Void, Never>?
+  private var committed = false
+  private var reopened = false
 
   private var server: Server { client.server }
 
-  init(url: URL, client: VisorClient, load: PageLoad) {
+  init(url: URL, client: VisorClient, load: PageLoad, patience: Duration = .seconds(60)) {
     self.url = url
     self.client = client
     self.load = load
+    self.patience = patience
   }
 
   func makeWebView() -> WKWebView {
@@ -379,15 +400,40 @@ final class ArtifactPageDelegate: NSObject, WKNavigationDelegate, WKUIDelegate {
       web.isInspectable = true
     #endif
 
+    open(in: web)
+
+    return web
+  }
+
+  func open(in web: WKWebView) {
     let request = URLRequest(url: url)
 
+    committed = false
+    deadline?.cancel()
+    deadline = Task { [weak self, weak web, patience] in
+      do { try await Task.sleep(for: patience) } catch { return }
+
+      self?.ranOutOfTime(web)
+    }
+
     if let cookie = client.webCookie(for: url) {
-      configuration.websiteDataStore.httpCookieStore.setCookie(cookie) { web.load(request) }
+      web.configuration.websiteDataStore.httpCookieStore.setCookie(cookie) { web.load(request) }
     } else {
       web.load(request)
     }
+  }
 
-    return web
+  // oxlint-disable-next-line visor/comments -- WebKit reports nothing while its web content process hasn't started
+  // WebKit reports nothing while its process hasn't started, and doesn't finish a page while one of its files hangs.
+  private func ranOutOfTime(_ web: WKWebView?) {
+    guard !load.shown, load.problem == nil else { return }
+
+    if committed {
+      load.shown = true
+    } else {
+      load.problem = "The page took too long to load."
+      web?.stopLoading()
+    }
   }
 
   func webView(
@@ -429,6 +475,23 @@ final class ArtifactPageDelegate: NSObject, WKNavigationDelegate, WKUIDelegate {
     }
 
     return .allow
+  }
+
+  func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+    committed = true
+  }
+
+  func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+    guard load.problem == nil else { return }
+
+    load.shown = false
+
+    if reopened {
+      load.problem = "The page stopped working."
+    } else {
+      reopened = true
+      open(in: webView)
+    }
   }
 
   func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {

@@ -274,6 +274,8 @@ public final class Terminal {
     ghostty_terminal_scroll_viewport(handle, behavior)
   }
 
+  public var tracksMouse: Bool { value(GHOSTTY_TERMINAL_DATA_MOUSE_TRACKING, as: Bool.self) == true }
+
   /// What scrolling `rows` sends a program that scrolls itself, as a desktop terminal does: a wheel
   /// turn a row when it tracks the mouse, or an arrow key a row on the alternate screen, which has
   /// no scrollback. Empty when the terminal scrolls its own scrollback. Negative rows go back.
@@ -282,7 +284,7 @@ public final class Terminal {
 
     let turn: [UInt8]
 
-    if value(GHOSTTY_TERMINAL_DATA_MOUSE_TRACKING, as: Bool.self) == true {
+    if tracksMouse {
       turn = wheelTurn(back: rows < 0, column: column, row: row)
     } else if value(GHOSTTY_TERMINAL_DATA_ACTIVE_SCREEN, as: GhosttyTerminalScreen.self)
       == GHOSTTY_TERMINAL_SCREEN_ALTERNATE, mode(1007)

@@ -17,19 +17,22 @@ struct HomeGreeting<Mark: View, Summary: View>: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var roll = Double.random(in: 0..<1)
   var gaps = HomeGreetingGaps.phone
+  var marked = true
   @ViewBuilder let mark: Mark
   @ViewBuilder let summary: Summary
 
   var body: some View {
     VStack(spacing: gaps.lines) {
-      Button {
-        app.openMascot()
-      } label: {
-        mark
+      if marked {
+        Button {
+          app.openMascot()
+        } label: {
+          mark
+        }
+        .buttonStyle(.plain)
+        .hint("Talk to Visor")
+        .padding(.bottom, gaps.title - gaps.lines)
       }
-      .buttonStyle(.plain)
-      .hint("Talk to Visor")
-      .padding(.bottom, gaps.title - gaps.lines)
 
       TypedText(text: salutation, size: gaps.size, tracking: gaps.tracking, weight: gaps.weight)
         .task(id: salutation) {

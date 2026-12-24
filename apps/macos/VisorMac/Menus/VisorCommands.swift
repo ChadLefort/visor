@@ -17,6 +17,12 @@ struct VisorCommands: Commands {
     let commands = KeyCommands(app: app)
     let keys = keyboard.preferences.keys
 
+    CommandGroup(replacing: .appInfo) {
+      Button("About Visor") {
+        AboutVisor.show(app.showsLocalBackendControls ? app.dashboard?.newRelease : nil)
+      }
+    }
+
     CommandGroup(replacing: .appSettings) {
       item("Settings…", "mac.settings", commands)
     }

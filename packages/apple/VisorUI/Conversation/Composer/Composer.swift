@@ -32,6 +32,9 @@ struct Composer: View {
   @State private var ownFileMentions: [FileMention] = []
   @State private var linking = false
   @State private var mentions = MentionSearch()
+  #if os(macOS)
+    @State private var mentionLists = MentionLists()
+  #endif
   @State private var ownDictation = Dictation()
   private let givenDictation: Dictation?
   @State private var links: TicketLinks?
@@ -184,6 +187,13 @@ struct Composer: View {
             fileLimitReached: activeMentionedFiles.count >= ServerLimits.server.fileMentions)
         }
       }
+      #if os(macOS)
+        .readsMentions(
+          into: mentionLists,
+          of: MentionPlace(
+            client: model.client, chat: model.ticket?.key, instances: { instances }, agents: { model.helpers },
+            mentions: { source.text.contains("@") }))
+      #endif
       .task(id: model.client?.server.origin) { await capabilities?.load() }
       .task(id: linksKey) { if model.ticket != nil { await loadLinks() } }
       .environment(\.composerHold, hold)
@@ -264,11 +274,12 @@ struct Composer: View {
     fileMentions = kept + [FileMention(folder: directory, path: path)]
   }
 
-  private var mentionTokens: Set<String> {
-    shellMode == nil
-      ? mentions.knownTokens(
-        app: app, instances: instances, runningAgents: model.helpers, fileMentions: fileMentions)
-      : []
+  private var named: MentionSources {
+    #if os(macOS)
+      mentionLists.sources(files: fileMentions.map(\.path))
+    #else
+      MentionSources()
+    #endif
   }
 
   private var instances: [LinkMember] {
@@ -339,7 +350,7 @@ struct Composer: View {
       textSource: source, focused: focused, placeholder: placeholder, mode: inShell ? .shell : .message,
       dictation: dictation, canSend: canSend, working: canStop, attach: { attaching = true }, tray: tray,
       chips: inShell || model.agent != nil ? chips : nil, send: submit, stop: stopActive, stopLabel: stopLabel,
-      slim: !open && !drafting && !dictation.active, mentionTokens: mentionTokens,
+      slim: !open && !drafting && !dictation.active, mentions: named,
       onShellTrigger: handleShellTrigger,
       onExitShell: {
         shellMode = nil

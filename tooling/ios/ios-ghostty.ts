@@ -8,12 +8,10 @@ import { cp, mkdir, rm, symlink } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
 import { git, ROOT, run } from '../repo';
-import { GHOSTTY_COMMIT } from './ghostty-pin';
+import { GHOSTTY_COMMIT, ZIG_VERSION } from './ghostty-pin';
 import { GHOSTTY_PACKAGE, xcodeEnv } from './xcode';
 
 const GHOSTTY = 'https://github.com/ghostty-org/ghostty.git';
-// Ghostty's build.zig.zon names this as its minimum; Homebrew's zig is it.
-const ZIG = '0.17.1';
 
 const fail = (message: string) => {
   console.error(message);
@@ -29,7 +27,7 @@ const SOURCE = join(TOOLS, 'ghostty');
 const BUILT = join(TOOLS, 'ghostty-vt', GHOSTTY_COMMIT, 'ghostty-vt.xcframework');
 const FRAMEWORK = join(ROOT, GHOSTTY_PACKAGE, 'ghostty-vt.xcframework');
 
-const zigVersion = () => {
+export const zigVersion = () => {
   const found = Bun.which('zig');
 
   return found ? Bun.spawnSync([found, 'version']).stdout.toString().trim() : undefined;
@@ -55,8 +53,10 @@ const build = async () => {
 
   const version = zigVersion();
 
-  if (version !== ZIG) {
-    fail(`libghostty-vt needs Zig ${ZIG}, and this Mac has ${version ?? 'none'}. brew install zig`);
+  if (version !== ZIG_VERSION) {
+    fail(
+      `libghostty-vt needs Zig ${ZIG_VERSION}, and this Mac has ${version ?? 'none'}. brew install zig`,
+    );
   }
 
   await checkout();

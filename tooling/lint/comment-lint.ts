@@ -668,7 +668,10 @@ const pushedFrom = () => {
   return before && !/^0+$/.test(before) ? before : undefined;
 };
 
-const defaultDiffArgs = (base?: string): string[] => {
+const unpushedFrom = (cwd: string) =>
+  git(cwd, ['merge-base', 'HEAD', 'origin/main'])?.trim() || 'HEAD';
+
+const defaultDiffArgs = (cwd: string, base?: string): string[] => {
   if (base) {
     return ['diff', '--unified=0', '--no-color', base, '--'];
   }
@@ -689,7 +692,7 @@ const defaultDiffArgs = (base?: string): string[] => {
     return ['diff', '--unified=0', '--no-color', pushed, 'HEAD', '--'];
   }
 
-  return ['diff', '--unified=0', '--no-color', 'HEAD', '--'];
+  return ['diff', '--unified=0', '--no-color', unpushedFrom(cwd), '--'];
 };
 
 const intersectAddedLines = (
@@ -722,7 +725,7 @@ const intersectAddedLines = (
 };
 
 const diffTargets = (cwd: string, base?: string): Map<string, Set<number> | null> => {
-  const diff = git(cwd, defaultDiffArgs(base)) ?? '';
+  const diff = git(cwd, defaultDiffArgs(cwd, base)) ?? '';
   let added = parseAddedLines(diff);
 
   if (!base && process.env.GITHUB_EVENT_NAME !== 'pull_request') {

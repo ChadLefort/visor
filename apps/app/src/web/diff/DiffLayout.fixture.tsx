@@ -8,6 +8,7 @@ import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
 
+import { scrollHosted } from '~/web/phone-host/hosted-scroll';
 import { useReviewDraft } from '~/web/shared/review/draft';
 
 import { DiffBrowser } from './DiffBrowser';
@@ -36,6 +37,8 @@ const Fixture = () => {
     </main>
   );
 };
+
+Object.assign(window, { scrollHosted });
 
 createRoot(document.getElementById('root')!).render(
   <PreferencesProvider>

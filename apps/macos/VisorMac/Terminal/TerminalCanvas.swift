@@ -472,6 +472,8 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient, NSMenuIte
     needsDisplay = true
   }
 
+  var keepsSideScroll: Bool { fixedGrid || terminal?.tracksMouse == true }
+
   // oxlint-disable-next-line visor/comments -- AppKit delivers trackpad momentum as scroll events
   // AppKit sends a flick's momentum as more scroll events, so they move the terminal like the fingers' own.
   override func scrollWheel(with event: NSEvent) {

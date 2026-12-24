@@ -18,6 +18,7 @@
 #include "include/capi/cef_image_capi.h"
 #include "include/capi/cef_life_span_handler_capi.h"
 #include "include/capi/cef_load_handler_capi.h"
+#include "include/capi/cef_permission_handler_capi.h"
 #include "include/capi/cef_registration_capi.h"
 #include "include/capi/cef_request_context_capi.h"
 #include "include/capi/cef_request_handler_capi.h"
@@ -114,6 +115,7 @@ static BOOL gInitialized = NO;
 static BOOL gPumpScheduled = NO;
 static NSTimer* gFallbackPumpTimer = nil;
 static BOOL gExtensionPipe = NO;
+static BOOL gFakeMedia = NO;
 
 static cef_string_t make_cef_string(const char* s) {
   cef_string_t out = {0};
@@ -235,6 +237,8 @@ static void CEF_CALLBACK on_before_cmd_line(
   // An extension that can't load would otherwise stop the app with an alert of Chromium's own.
   add_switch(cmd, "noerrdialogs", NULL);
 
+  if (gFakeMedia) add_switch(cmd, "use-fake-device-for-media-stream", NULL);
+
   if (gExtensionPipe) {
     add_switch(cmd, "remote-debugging-pipe", NULL);
     // The pipe alone makes every page see navigator.webdriver, as if a robot were browsing.
@@ -257,6 +261,14 @@ typedef struct VisorDownload {
   struct VisorDownload* next;
 } VisorDownload;
 
+typedef struct VisorMediaRequest {
+  uint32_t id;
+  uint32_t permissions;
+  cef_frame_t* frame;
+  cef_media_access_callback_t* answer;
+  struct VisorMediaRequest* next;
+} VisorMediaRequest;
+
 // Per-tab ref-counted state shared between Swift and CEF handlers.
 typedef struct VisorCefTab {
   _Atomic int ref_count;
@@ -267,6 +279,8 @@ typedef struct VisorCefTab {
   NSString* pending_url;
   cef_unresponsive_process_callback_t* hang;
   VisorDownload* downloads;
+  VisorMediaRequest* media;
+  uint32_t last_media;
   BOOL closed;
 } VisorCefTab;
 
@@ -313,6 +327,46 @@ static void tab_cancel_downloads(VisorCefTab* tab) {
   while (tab->downloads) tab_end_download(tab, tab->downloads->id, YES);
 }
 
+static void tab_answer_media(VisorCefTab* tab, uint32_t id, BOOL allowed) {
+  VisorMediaRequest** link = &tab->media;
+  while (*link && (*link)->id != id) link = &(*link)->next;
+  VisorMediaRequest* request = *link;
+  if (!request) return;
+  *link = request->next;
+  if (allowed) {
+    request->answer->cont(request->answer, request->permissions);
+  } else {
+    request->answer->cancel(request->answer);
+  }
+  request->answer->base.release(&request->answer->base);
+  request->frame->base.release(&request->frame->base);
+  free(request);
+}
+
+static NSString* frame_identifier(cef_frame_t* frame) {
+  cef_string_userfree_t identifier = frame->get_identifier(frame);
+  NSString* text = nsstring_from_cef(identifier);
+  if (identifier) p_cef_string_userfree_utf16_free(identifier);
+  return text;
+}
+
+// Ends the requests of a frame that loads something else and of frames that are gone. Without a frame, all of them.
+static void tab_end_media(VisorCefTab* tab, cef_frame_t* loading) {
+  BOOL all = !loading || loading->is_main(loading);
+  NSString* identifier = all ? nil : frame_identifier(loading);
+  VisorMediaRequest* request = tab->media;
+  while (request) {
+    VisorMediaRequest* next = request->next;
+    uint32_t id = request->id;
+    cef_frame_t* frame = request->frame;
+    if (all || !frame->is_valid(frame) || [frame_identifier(frame) isEqualToString:identifier]) {
+      tab_answer_media(tab, id, NO);
+      if (!tab->closed && tab->callbacks.on_media_over) tab->callbacks.on_media_over(tab->user_data, id);
+    }
+    request = next;
+  }
+}
+
 typedef struct {
   cef_display_handler_t handler;
   _Atomic int ref_count;
@@ -350,6 +404,12 @@ typedef struct {
 } VisorDownloadHandler;
 
 typedef struct {
+  cef_permission_handler_t handler;
+  _Atomic int ref_count;
+  VisorCefTab* tab;
+} VisorPermissionHandler;
+
+typedef struct {
   cef_download_image_callback_t handler;
   _Atomic int ref_count;
   VisorCefTab* tab;
@@ -365,6 +425,7 @@ typedef struct {
   VisorMenuHandler* menu;
   VisorRequestHandler* request;
   VisorDownloadHandler* download;
+  VisorPermissionHandler* permission;
 } VisorClient;
 
 #define DEFINE_REFCOUNT(Type, field)                                                    \
@@ -396,6 +457,7 @@ DEFINE_REFCOUNT(VisorLifeSpanHandler, handler)
 DEFINE_REFCOUNT(VisorMenuHandler, handler)
 DEFINE_REFCOUNT(VisorRequestHandler, handler)
 DEFINE_REFCOUNT(VisorDownloadHandler, handler)
+DEFINE_REFCOUNT(VisorPermissionHandler, handler)
 DEFINE_REFCOUNT(VisorIconDownload, handler)
 
 static void CEF_CALLBACK VisorClient_add_ref(cef_base_ref_counted_t* base) {
@@ -411,6 +473,7 @@ static int CEF_CALLBACK VisorClient_release(cef_base_ref_counted_t* base) {
     self->menu->handler.base.release(&self->menu->handler.base);
     self->request->handler.base.release(&self->request->handler.base);
     self->download->handler.base.release(&self->download->handler.base);
+    self->permission->handler.base.release(&self->permission->handler.base);
     tab_release(self->tab);
     free(self);
     return 1;
@@ -536,7 +599,38 @@ static void CEF_CALLBACK dh_on_loading_progress_change(
   });
 }
 
+static void CEF_CALLBACK dh_on_media_access_change(
+    cef_display_handler_t* base, cef_browser_t* browser, int has_video, int has_audio) {
+  VisorCefTab* tab = ((VisorDisplayHandler*)base)->tab;
+  tab_retain(tab);
+  if (browser) browser->base.release(&browser->base);
+  on_main(^{
+    if (!tab->closed && tab->callbacks.on_media_use) {
+      tab->callbacks.on_media_use(tab->user_data, has_audio != 0, has_video != 0);
+    }
+    tab_release(tab);
+  });
+}
+
 // Load handler callbacks
+// Unlike an address change, this doesn't come when a page only changes its own address.
+static void CEF_CALLBACK lh_on_load_start(
+    cef_load_handler_t* base, cef_browser_t* browser, cef_frame_t* frame, cef_transition_type_t transition) {
+  (void)transition;
+  VisorCefTab* tab = ((VisorLoadHandler*)base)->tab;
+  if (browser) browser->base.release(&browser->base);
+  if (!frame) return;
+  tab_retain(tab);
+  on_main(^{
+    tab_end_media(tab, frame);
+    if (!tab->closed && tab->callbacks.on_page_started && frame->is_main(frame)) {
+      tab->callbacks.on_page_started(tab->user_data);
+    }
+    frame->base.release(&frame->base);
+    tab_release(tab);
+  });
+}
+
 static void CEF_CALLBACK lh_on_loading_state_change(
     cef_load_handler_t* base, cef_browser_t* browser, int isLoading, int canGoBack, int canGoForward) {
   VisorCefTab* tab = ((VisorLoadHandler*)base)->tab;
@@ -694,6 +788,7 @@ static void CEF_CALLBACK lsh_on_before_close(
   if (browser) browser->base.release(&browser->base);
   on_main(^{
     tab_cancel_downloads(tab);
+    tab_end_media(tab, NULL);
     if (tab->browser) {
       tab->browser->base.release(&tab->browser->base);
       tab->browser = NULL;
@@ -763,6 +858,7 @@ static void CEF_CALLBACK rh_on_render_process_terminated(
   if (browser) browser->base.release(&browser->base);
   on_main(^{
     tab_forget_hang(tab);
+    tab_end_media(tab, NULL);
     if (!tab->closed && tab->callbacks.on_page_ended) tab->callbacks.on_page_ended(tab->user_data, (int)status);
     tab_release(tab);
   });
@@ -879,6 +975,48 @@ static void CEF_CALLBACK dlh_on_download_updated(
   });
 }
 
+// Permission handler callbacks
+static int CEF_CALLBACK ph_on_request_media_access_permission(
+    cef_permission_handler_t* base,
+    cef_browser_t* browser,
+    cef_frame_t* frame,
+    const cef_string_t* requesting_origin,
+    uint32_t requested_permissions,
+    cef_media_access_callback_t* callback) {
+  VisorCefTab* tab = ((VisorPermissionHandler*)base)->tab;
+  cef_frame_t* main = browser ? browser->get_main_frame(browser) : NULL;
+  if (browser) browser->base.release(&browser->base);
+  if (!frame || !main || !tab->callbacks.on_media_asked) {
+    if (main) main->base.release(&main->base);
+    if (frame) frame->base.release(&frame->base);
+    callback->base.release(&callback->base);
+    return 0;
+  }
+  NSString* origin = nsstring_from_cef(requesting_origin);
+  cef_string_userfree_t url = main->get_url(main);
+  NSString* page = nsstring_from_cef(url);
+  if (url) p_cef_string_userfree_utf16_free(url);
+  main->base.release(&main->base);
+  tab_retain(tab);
+  on_main(^{
+    VisorMediaRequest* request = (VisorMediaRequest*)calloc(1, sizeof(VisorMediaRequest));
+    request->id = ++tab->last_media;
+    request->permissions = requested_permissions;
+    request->frame = frame;
+    request->answer = callback;
+    request->next = tab->media;
+    tab->media = request;
+    if (tab->closed) {
+      tab_answer_media(tab, request->id, NO);
+    } else {
+      tab->callbacks.on_media_asked(
+          tab->user_data, request->id, origin.UTF8String, page.UTF8String, requested_permissions);
+    }
+    tab_release(tab);
+  });
+  return 1;
+}
+
 // Client getters
 static cef_display_handler_t* CEF_CALLBACK client_get_display(cef_client_t* base) {
   VisorClient* self = (VisorClient*)base;
@@ -909,6 +1047,12 @@ static cef_download_handler_t* CEF_CALLBACK client_get_download(cef_client_t* ba
   VisorClient* self = (VisorClient*)base;
   self->download->handler.base.add_ref(&self->download->handler.base);
   return &self->download->handler;
+}
+
+static cef_permission_handler_t* CEF_CALLBACK client_get_permission(cef_client_t* base) {
+  VisorClient* self = (VisorClient*)base;
+  self->permission->handler.base.add_ref(&self->permission->handler.base);
+  return &self->permission->handler;
 }
 
 // Answers questions pages would otherwise wait on forever, since nothing here shows Chromium's own. Private contexts
@@ -947,11 +1091,13 @@ int visor_cef_init(
     const char* cache_dir,
     const char* keychain_service_name,
     const char* keychain_account_name,
-    bool extension_pipe) {
+    bool extension_pipe,
+    bool fake_media) {
   if (gInitialized) return 1;
   if (!framework_dir || !main_bundle_dir || !cache_dir) return 0;
 
   gExtensionPipe = extension_pipe;
+  gFakeMedia = fake_media;
 
   NSString* binPath = [[NSString stringWithUTF8String:framework_dir]
       stringByAppendingPathComponent:@"Chromium Embedded Framework"];
@@ -1214,6 +1360,7 @@ void* visor_cef_create_browser(
   dh->handler.on_auto_resize = dh_on_auto_resize;
   dh->handler.on_favicon_urlchange = dh_on_favicon_urlchange;
   dh->handler.on_loading_progress_change = dh_on_loading_progress_change;
+  dh->handler.on_media_access_change = dh_on_media_access_change;
 
   VisorLoadHandler* lh = (VisorLoadHandler*)calloc(1, sizeof(VisorLoadHandler));
   atomic_init(&lh->ref_count, 1);
@@ -1225,6 +1372,7 @@ void* visor_cef_create_browser(
   lh->handler.base.has_one_ref = VisorLoadHandler_has_one_ref;
   lh->handler.base.has_at_least_one_ref = VisorLoadHandler_has_at_least_one_ref;
   lh->handler.on_loading_state_change = lh_on_loading_state_change;
+  lh->handler.on_load_start = lh_on_load_start;
   lh->handler.on_load_error = lh_on_load_error;
 
   VisorLifeSpanHandler* lsh = (VisorLifeSpanHandler*)calloc(1, sizeof(VisorLifeSpanHandler));
@@ -1279,6 +1427,17 @@ void* visor_cef_create_browser(
   dlh->handler.on_before_download = dlh_on_before_download;
   dlh->handler.on_download_updated = dlh_on_download_updated;
 
+  VisorPermissionHandler* ph = (VisorPermissionHandler*)calloc(1, sizeof(VisorPermissionHandler));
+  atomic_init(&ph->ref_count, 1);
+  ph->tab = tab;
+  tab_retain(tab);
+  ph->handler.base.size = sizeof(cef_permission_handler_t);
+  ph->handler.base.add_ref = VisorPermissionHandler_add_ref;
+  ph->handler.base.release = VisorPermissionHandler_release;
+  ph->handler.base.has_one_ref = VisorPermissionHandler_has_one_ref;
+  ph->handler.base.has_at_least_one_ref = VisorPermissionHandler_has_at_least_one_ref;
+  ph->handler.on_request_media_access_permission = ph_on_request_media_access_permission;
+
   VisorClient* client = (VisorClient*)calloc(1, sizeof(VisorClient));
   atomic_init(&client->ref_count, 1);
   client->tab = tab;
@@ -1289,6 +1448,7 @@ void* visor_cef_create_browser(
   client->menu = mh;
   client->request = rh;
   client->download = dlh;
+  client->permission = ph;
   client->client.base.size = sizeof(cef_client_t);
   client->client.base.add_ref = VisorClient_add_ref;
   client->client.base.release = VisorClient_release;
@@ -1300,6 +1460,7 @@ void* visor_cef_create_browser(
   client->client.get_context_menu_handler = client_get_menu;
   client->client.get_request_handler = client_get_request;
   client->client.get_download_handler = client_get_download;
+  client->client.get_permission_handler = client_get_permission;
 
   NSView* parent = (__bridge NSView*)parent_nsview;
   NSRect bounds = parent.bounds;
@@ -1428,6 +1589,11 @@ void visor_cef_cancel_download(void* tab_handle, uint32_t id) {
   if (tab) tab_end_download(tab, id, YES);
 }
 
+void visor_cef_answer_media(void* tab_handle, uint32_t id, bool allowed) {
+  VisorCefTab* tab = (VisorCefTab*)tab_handle;
+  if (tab) tab_answer_media(tab, id, allowed);
+}
+
 void visor_cef_wait_for_page(void* tab_handle) {
   VisorCefTab* tab = (VisorCefTab*)tab_handle;
   if (!tab || !tab->hang) return;
@@ -1463,6 +1629,7 @@ void visor_cef_close_browser(void* tab_handle) {
   tab->user_data = NULL;
   tab_forget_hang(tab);
   tab_cancel_downloads(tab);
+  tab_end_media(tab, NULL);
   if (tab->browser) {
     cef_browser_host_t* host = tab->browser->get_host(tab->browser);
     if (host) {

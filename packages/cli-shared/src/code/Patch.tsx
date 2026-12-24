@@ -2,16 +2,15 @@ import type { DiffRenderable } from '@opentui/core';
 import { mix } from '@visor/cli-shared/theme/blend';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import type { CliColors } from '@visor/cli-shared/theme/colors';
+import { TERMINAL_LINE_TINT } from '@visor/shared/appearance/code-surfaces';
 import type { Ref } from 'react';
 
 import { useCodeColors } from './useCodeColors';
 
-const TINT = 0.17;
-
 export const patchColors = ({ inputBg, success, error }: CliColors) => ({
   contextBg: inputBg,
-  addedBg: mix(inputBg, success, TINT),
-  removedBg: mix(inputBg, error, TINT),
+  addedBg: mix(inputBg, success, TERMINAL_LINE_TINT),
+  removedBg: mix(inputBg, error, TERMINAL_LINE_TINT),
 });
 
 type PatchProps = {

@@ -79,7 +79,7 @@ export const openStory = async (...flags: string[]) => {
             linkFetch: answerAsMachines(config.origin, { work, reports: stories.reports }),
           }
         : {}),
-      ...sealedOverrides({ ...paths, playCommand: stories.play?.(() => demo.app) }),
+      ...sealedOverrides({ ...paths, playCommand: stories.play(() => demo.app) }),
     };
   });
 

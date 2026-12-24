@@ -29,6 +29,8 @@ Closing the window quits the desktop app while leaving the backend running for c
 
 ## Update and uninstall
 
+When a newer version is out, Settings, Advanced says so, with a link to its release notes ([new versions](/docs/settings/settings/#new-versions)). Visor doesn't update itself.
+
 Before you install a newer package, choose **Stop Visor's backend** in Settings, Background, which also quits the app. Otherwise the old version's backend keeps running. Then use the same install command.
 
 To uninstall, stop the backend in Settings, Background, then run `sudo apt remove visor-desktop`, `sudo dnf remove visor-desktop` or `sudo pacman -R visor-desktop`. Delete `~/.config/visor` if you also want to remove your profile data ([where your data lives](/docs/install/data/)). [Backups](/docs/install/data/#backups) in `~/.visor-backups` hold copies of that data and your model sign-ins, and the sign-ins themselves are in `~/.pi/agent/auth.json`, which Pi uses too. If you clicked **Use in Terminal too**, also delete the `~/.local/bin/visor` link.

@@ -1,4 +1,5 @@
-import { mentionFolder } from '@visor/shared/composer/mention-rows';
+import { agentLabel } from '@visor/shared/agents/agent-label';
+import { mentionFolder, mentionShown } from '@visor/shared/composer/mention-rows';
 import type { Mention } from '@visor/shared/composer/mentions';
 import { ProviderIcon } from '@visor/ui/marks/BrandIcons';
 import { InstanceBadge } from '@visor/ui/marks/InstanceBadge';
@@ -6,12 +7,7 @@ import { MessagesSquare, Users, Workflow } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { CSSProperties, ReactNode } from 'react';
 
-import {
-  AgentGlyph,
-  agentLabel,
-  AgentStatusIcon,
-  agentToneStyle,
-} from '~/web/runs/agents/agent-identity';
+import { AgentGlyph, AgentStatusIcon, agentToneStyle } from '~/web/runs/agents/agent-identity';
 
 import { FileMentionIcon } from './FileMentionIcon';
 
@@ -19,7 +15,7 @@ type MentionKind<M extends Mention> = {
   title: (mention: M) => string;
   /** Its icon; in the @ menu a chat sits under its instance, so it shows as a chat instead. */
   mark: (mention: M, inMenu: boolean) => ReactNode;
-  name: (mention: M, inMenu: boolean) => ReactNode;
+  name?: (mention: M, inMenu: boolean) => ReactNode;
   after?: (mention: M) => ReactNode;
   identity?: (mention: M) => CSSProperties;
 };
@@ -32,7 +28,6 @@ const KINDS: { [Kind in Mention['kind']]: MentionKind<Of<Kind>> } = {
   instance: {
     title: ({ instance }) => `${instance.name}, a linked instance`,
     mark: ({ instance }) => <InstanceBadge {...instance} />,
-    name: ({ instance }) => instance.name,
   },
   conversation: {
     title: ({ conversation }) =>
@@ -43,21 +38,18 @@ const KINDS: { [Kind in Mention['kind']]: MentionKind<Of<Kind>> } = {
       ) : (
         <InstanceBadge {...conversation.instance} />
       ),
-    name: ({ conversation }, inMenu) =>
-      inMenu ? conversation.summary : `${conversation.instance.name} · ${conversation.summary}`,
+    name: (mention, inMenu) => (inMenu ? mention.conversation.summary : mentionShown(mention).name),
   },
   model: {
     title: ({ model, thinkingLevel }) =>
       [model.name, thinkingLevel && `${thinkingLevel} thinking`].filter(Boolean).join(', '),
     mark: ({ model }) => <ProviderIcon provider={model.provider} size={14} />,
-    name: ({ model }) => model.name,
     after: ({ thinkingLevel }) =>
       thinkingLevel && <span className="inline-mention-level">{thinkingLevel}</span>,
   },
   agent: {
     title: ({ agent }) => `${agentLabel(agent)}, ${agent.statusLabel.toLowerCase()}`,
     mark: ({ agent }) => <AgentGlyph agent={agent} />,
-    name: ({ agent }) => agentLabel(agent),
     after: ({ agent }) => (
       <span className="inline-mention-level">
         <AgentStatusIcon status={agent.status} />
@@ -68,33 +60,29 @@ const KINDS: { [Kind in Mention['kind']]: MentionKind<Of<Kind>> } = {
   file: {
     title: ({ path }) => path,
     mark: ({ path }) => <FileMentionIcon path={path} />,
-    name: ({ path }) => (
+    name: (mention) => (
       <>
-        <span className="inline-mention-folder">{mentionFolder(path)}</span>
-        {path.slice(mentionFolder(path).length)}
+        <span className="inline-mention-folder">{mentionFolder(mention.path)}</span>
+        {mentionShown(mention).name}
       </>
     ),
   },
   definition: {
     title: ({ definition }) => `Start ${definition.name}, a new ${definition.source} subagent`,
     mark: ({ definition }) => <AgentGlyph agent={definition} />,
-    name: ({ definition }) => definition.name,
     identity: ({ definition }) => agentToneStyle(definition.color),
   },
   workflow: {
     title: ({ workflow }) => `${workflow.name}, a workflow`,
     mark: icon(Workflow),
-    name: ({ workflow }) => workflow.name,
   },
   council: {
     title: ({ council }) => `${council.name}, a council`,
     mark: icon(Users),
-    name: ({ council }) => `Council · ${council.name}`,
   },
   'new-agent': {
     title: () => 'Start a new subagent',
     mark: () => <AgentGlyph agent={{}} />,
-    name: () => 'New subagent',
     identity: () => agentToneStyle(),
   },
 };

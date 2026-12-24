@@ -11,19 +11,20 @@
 </p>
 
 <p align="center">
-  <a href="https://visor.chadlefort.com">Site</a> · <a href="https://visor.chadlefort.com/docs/">Docs</a> · <a href="https://www.youtube.com/watch?v=XONf9MItmjs">Watch the tour</a> · <a href="https://www.youtube.com/watch?v=1ubUP8oH_FA">Why I built it</a>
+  <a href="https://visor.chadlefort.com">Site</a> · <a href="https://visor.chadlefort.com/docs/">Docs</a> · <a href="https://www.youtube.com/watch?v=FvyYdJSnC8k">Watch the tour</a> · <a href="https://www.youtube.com/watch?v=1ubUP8oH_FA">Why I built it</a>
 </p>
 
 <p align="center">
   <img alt="Visor's Mac app: a chat working on a ticket, beside the page it's changing" src="apps/site/src/media/app/pick-one-dark.webp" width="100%">
 </p>
 
-- **Panes.** In the Mac app, open anything beside anything. Chats, files, terminals and the browser split the window, or take a tab of their own.
+- **Panes.** In the Mac app, open anything beside anything. Chats, files, terminals and the browser split the window, or take a tab of their own. Split, move and resize them with your keyboard or your mouse.
 - **Terminals.** Your [Rex](https://www.superlogical.com/rex) sessions from all your machines, as panes beside the chat in the Mac app and on your iPhone. Rex is by [Mitchell Hashimoto](https://github.com/mitchellh) and the team at Superlogical.
 - **Workflows.** Eight stages for a ticket, three for a small fix, one for research, or your own. Each stage waits for your OK, or runs on Auto.
 - **Orchestrate.** Big work splits up across the models and machines you pick, then comes back as one.
 - **VMs.** Give a chat its own VM, with its own checkout and dev servers. They run on [devvm](https://devvm.dev) by [CJ Reynolds](https://github.com/w3cj).
-- **Needs you.** One list of what's waiting on you. Answer it there and it clears.
+- **Sidebar.** It changes with where you are: projects and their chats in Work, pull requests in GitHub, files in Code, the changed files in a review.
+- **Needs you.** One list of what's waiting on you, at the top of that sidebar. Answer it there and it clears.
 - **iPhone.** The same chats in your pocket. TestFlight soon.
 
 There's also a code editor, a git graph, dev tools, emulators, crons, memory, GitHub and Jira pages and a chat for the terminal.
@@ -99,7 +100,7 @@ Third-party licenses ship with each download and are summarized in [THIRD-PARTY-
 ## About this project
 
 <p align="center">
-  <a href="https://www.youtube.com/watch?v=XONf9MItmjs"><img alt="Watch the Visor tour on YouTube" src="packages/brand/media/tour-thumbnail.jpg" width="49%"></a>
+  <a href="https://www.youtube.com/watch?v=FvyYdJSnC8k"><img alt="Watch the Visor tour on YouTube" src="packages/brand/media/tour-thumbnail.jpg" width="49%"></a>
   <a href="https://www.youtube.com/watch?v=1ubUP8oH_FA"><img alt="Watch &quot;Why I built Visor&quot; on YouTube" src="packages/brand/media/intro-thumbnail.jpg" width="49%"></a>
 </p>
 
@@ -109,4 +110,4 @@ It was built with heavy use of AI. I direct it, test it and use it daily, and I 
 
 ## License
 
-[MIT](LICENSE), except the wake word models in [`apps/home-assistant/wakeword`](apps/home-assistant/wakeword/README.md) (`hey_visor.*` and `ok_visor.*`), which are CC BY-NC 4.0 for non-commercial use only, and other companies' logos and characters, listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+[MIT](LICENSE), except other companies' logos and characters, listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

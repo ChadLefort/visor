@@ -44,7 +44,7 @@ struct KeyCommands {
     let forward = id.hasPrefix("scroll.next")
     let sections = id.hasSuffix("section")
 
-    if let target = window?.firstResponder as? any VimReadingTarget {
+    if let target = window?.firstResponder as? any VimJumpingTarget {
       return KeyCommand(doing: .run { target.jump(forward: forward, sections: sections) })
     }
 
@@ -110,23 +110,23 @@ struct KeyCommands {
     case "app.details":
       KeyCommand(doing: .run { conversationKeys?.toggleDetails() }, enabled: conversationKeys != nil)
     case "app.dictate":
-      KeyCommand(doing: .run { conversationKeys?.dictate() }, enabled: conversationKeys != nil)
+      KeyCommand(doing: .run { conversationKeys?.dictate() }, enabled: conversationKeys?.focusComposer != nil)
     case "mac.checklist":
       KeyCommand(doing: .run { conversationKeys?.toggleChecklist() }, enabled: conversationKeys != nil)
     case "leader.composer":
       KeyCommand(
         doing: .run {
-          conversationKeys?.focusComposer()
+          conversationKeys?.focusComposer?()
           DispatchQueue.main.async { TextVim.shared.resetToInsert() }
-        }, enabled: conversationKeys != nil)
+        }, enabled: conversationKeys?.focusComposer != nil)
     case "leader.go-composer":
       KeyCommand(
         doing: .run {
           TextVim.shared.prepareLandingNormal()
-          conversationKeys?.focusComposer()
+          conversationKeys?.focusComposer?()
           let area: VimArea = PaneStore.shared.chrome ? .pane(PaneStore.shared.shown.focused) : .content
           VimFocus.shared.land(on: area)
-        }, enabled: conversationKeys != nil)
+        }, enabled: conversationKeys?.focusComposer != nil)
     default: nil
     }
   }
@@ -150,7 +150,7 @@ struct KeyCommands {
   }
 
   private func conversationMove(_ id: String) -> KeyCommand? {
-    guard conversationKeys != nil, id == "nav.pane-down" || id == "nav.pane-up", let window,
+    guard conversationKeys?.focusComposer != nil, id == "nav.pane-down" || id == "nav.pane-up", let window,
       !PaneFocus.inRail(in: window), !PaneFocus.inSidebar(in: window), !PaneFocus.inInspector(in: window)
     else { return nil }
 

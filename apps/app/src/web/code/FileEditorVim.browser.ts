@@ -151,3 +151,18 @@ test(':%comment comments on the whole file', async ({ page, openCode }) => {
 
   await expect(boxLabel(page)).toHaveText('Comment on src/app.ts');
 });
+
+test('a pane of the Mac app as narrow as a phone keeps Vim', async ({ page, openCode }) => {
+  await page.setViewportSize({ width: 700, height: 800 });
+  await openCode({ search: '?phone&mac' });
+
+  await expect(status(page)).toContainText('NORMAL');
+});
+
+test('a phone has no Vim', async ({ page, openCode }) => {
+  await page.setViewportSize({ width: 700, height: 800 });
+  await openCode({ search: '?phone' });
+
+  await expect(status(page)).toContainText('Ln 1');
+  await expect(status(page)).not.toContainText('NORMAL');
+});

@@ -127,6 +127,12 @@ export const PhoneMessageSchema = z.discriminatedUnion('type', [
     path: z.string(),
     reason: z.string(),
   }),
+  z.object({
+    type: z.literal('history'),
+    folder: z.string(),
+    back: z.boolean(),
+    forward: z.boolean(),
+  }),
   z.object({ type: z.literal('log'), text: z.string() }),
   // A key the app owns, read by the page because only it knows the editor's Vim mode.
   z.object({ type: z.literal('key'), action: z.string() }),
@@ -185,6 +191,15 @@ export const PhoneInputs = {
   layout: GitLayoutSchema,
   theme: z.string().check(z.minLength(1)),
   sendReview: z.unknown(),
+  scroll: z.object({
+    motion: z.enum(['down', 'up', 'half-down', 'half-up', 'page-down', 'page-up', 'first', 'last']),
+    count: z.int().check(z.gt(0)),
+  }),
+  scrollsSideways: z.object({
+    x: z.number(),
+    y: z.number(),
+    towards: z.enum(['start', 'end']),
+  }),
   run: z.string(),
 };
 
@@ -196,7 +211,7 @@ export type DiffMethod = 'showFile' | 'scope' | 'addToReview' | 'sendReview';
 
 export type GitFileMethod = 'side' | 'layout';
 
-export type HostMethod = 'run' | 'theme';
+export type HostMethod = 'run' | 'scroll' | 'scrollsSideways' | 'theme';
 
 export type EditorMethod =
   'openTab' | 'closeTab' | 'closeOtherTabs' | 'readEdits' | 'takeEdits' | 'leaveTab' | 'openFolder';

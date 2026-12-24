@@ -7,9 +7,9 @@ Visor's wall frame app runs on rooted Android photo frames unlocked with Wes Bos
 
 We use the **AiMOR PF1007L**, a 10.1-inch frame running Android 6.0.1 on an Allwinner A33. [This Amazon listing](https://www.amazon.com/dp/B0GHR65YYX) ships it, though hardware revisions vary, so verify `PF1007L` under Settings, About first. Follow Wes Bos's [PF1007L start-here guide](https://github.com/wesbos/photo-frame-dashboard/blob/main/docs/pf1007l-start-here.md) (including its stock-app warning before going online), then [install](#install-the-app) and [pair](#pair-a-frame) below.
 
-![The wall frame idle: a black forest cake with cherries, cream swirls and one lit candle, the clock at the bottom left, the weather now at the top right and the day's events under it, with Cake, as promised at 11:00](../../../../assets/screenshots/frame-photos.webp)
-
 While idle, the frame shows [Immich](/docs/connect/immich/) photos with the clock, weather and upcoming events. Tap to open tabs for Today, Calendar, [Home Assistant](/docs/connect/home-assistant/) devices, Weather and custom tabs like [Beszel](/docs/connect/beszel/) servers. Active Home Assistant voice satellites display live transcripts and replies. After idle timeout it returns to photos, switching to a dim clock at night. The frame draws the theme picked in the web app's Settings, Appearance. A theme picked in the Mac or iPhone app changes only that device.
+
+![The wall frame's Today tab: Next up is the Enrichment standup in 24 minutes with the day as a line under it, the weather beside it, and Needs you, Todos and Working below](../../../../assets/screenshots/frame-today.webp)
 
 | Page                                             | What it covers                                                                       |
 | ------------------------------------------------ | ------------------------------------------------------------------------------------ |

@@ -1,12 +1,14 @@
 // launcher.c keeps native copies of the bundle identifier (desktop/identity.test.ts checks them).
 export const APP_NAME = 'Visor';
 export const MAC_APP = `${APP_NAME}.app`;
+export const WEB_APP_NAME = 'Visor Web';
+export const WEB_MAC_APP = `${WEB_APP_NAME}.app`;
 export const BUNDLE_ID = 'dev.visor.desktop';
 
 export const macDmgName = (version: string) => `${APP_NAME}-${version}.dmg`;
 
-// oxlint-disable-next-line visor/comments -- both Mac apps are called Visor.app
-/** The Mac app a release ships. `BUNDLE_ID` is the one `desktop:install` builds. */
+// oxlint-disable-next-line visor/comments -- macOS keeps permissions by bundle identifier
+/** `MAC_APP`, the Mac app a release ships. `BUNDLE_ID` is `WEB_MAC_APP`'s, which `desktop:install` builds. */
 export const NATIVE_BUNDLE_ID = 'dev.visor.native';
 export const NATIVE_KEYCHAIN_SERVICE = 'visor.native';
 
@@ -86,12 +88,16 @@ const layout = (bundle: string, binaries: string, resources: string, archive: st
   backend: `${resources}/app/${DESKTOP_RUNTIME.daemonProgram}`,
 });
 
+export const desktopAppName = (platform: string) =>
+  platform === 'darwin' ? WEB_APP_NAME : APP_NAME;
+
 export const bundleLayout = (platform: DesktopPlatform) =>
   platform === 'macos-arm64'
     ? layout(
-        MAC_APP,
+        WEB_MAC_APP,
         'Contents/MacOS',
         'Contents/Resources',
-        `stable-macos-arm64-${MAC_APP}.tar.zst`,
+        // oxlint-disable-next-line visor/comments -- Electrobun drops spaces from an archive's name, not from the app's
+        `stable-macos-arm64-${WEB_MAC_APP.replaceAll(' ', '')}.tar.zst`,
       )
     : layout(APP_NAME, 'bin', 'Resources', `stable-linux-x64-${APP_NAME}.tar.zst`);

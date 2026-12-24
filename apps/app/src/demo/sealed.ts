@@ -16,6 +16,7 @@ import { profilePaths } from '~/server/database/profile-paths';
 import type { DiscordGateway } from '~/server/discord/gateway';
 import type { HomeAssistantLive } from '~/server/home-assistant/live';
 import { EMPTY_REGISTRY } from '~/server/home-assistant/registry';
+import { chatShell } from '~/server/processes/environment';
 import { AWAY } from '~/server/push/desk';
 import type { ApplicationOptions } from '~/server/runtime/options';
 import type { SettingsRepository } from '~/server/settings/repository';
@@ -118,6 +119,7 @@ const createSealedTerminals = (home: string, playedWorktree?: PlayedWorktree): T
     },
     close,
     foreground: async () => undefined,
+    working: async () => false,
     watchHarnesses: () => () => {},
     folder: (id) => sessions.get(id)?.cwd,
     shells: () =>
@@ -138,39 +140,54 @@ const createSealedTerminals = (home: string, playedWorktree?: PlayedWorktree): T
 
 export type PlayCommand = (
   command: string,
-) => { output: string | Promise<string>; done?: Promise<unknown> } | undefined;
+  signal?: AbortSignal,
+) =>
+  | { output: string | Promise<string> | ReadableStream<string>; done?: Promise<unknown> }
+  | undefined;
 
 const stopped = (signal: AbortSignal | undefined) =>
   new Promise<void>((resolve) => {
     signal?.addEventListener('abort', () => resolve(), { once: true });
   });
 
+const playedShell = (
+  shell: NodeExecutionEnv,
+  play: PlayCommand = () => undefined,
+): NodeExecutionEnv => {
+  const exec = shell.exec.bind(shell);
+
+  shell.exec = async (command, options, context) => {
+    const text = typeof command === 'string' ? command : command.join(' ');
+    const played = play(text, context.abortSignal);
+
+    if (!played) return exec(command, options, context);
+
+    const output = await played.output;
+    const parts = typeof output === 'string' ? [output] : output;
+
+    for await (const part of parts) options?.onOutput?.(part, context, { stream: 'stdout' });
+
+    await Promise.race([played.done, stopped(context.abortSignal)]);
+
+    return ok({ exitCode: 0 });
+  };
+
+  return shell;
+};
+
+export const playedChatShell = (play: PlayCommand) => (cwd: string) =>
+  playedShell(chatShell(cwd), play);
+
 /**
  * A chat's files as they are, and commands that never start. Each says so and succeeds, since the
  * demo's scripted work goes on only past a passing command.
  */
 class SealedShell extends NodeExecutionEnv {
-  constructor(
-    cwd: string,
-    private readonly play?: PlayCommand,
-  ) {
-    super({ cwd });
-  }
-
   override async exec(
-    command: string | readonly string[],
+    _command: string | readonly string[],
     options: ShellExecOptions | undefined,
     context: Context,
   ): Promise<Result<ShellExecResult, ExecutionError>> {
-    const played = this.play?.(typeof command === 'string' ? command : command.join(' '));
-
-    if (played) {
-      options?.onOutput?.(await played.output, context, { stream: 'stdout' });
-      await Promise.race([played.done, stopped(context.abortSignal)]);
-
-      return ok({ exitCode: 0 });
-    }
-
     options?.onOutput?.(`${SEALED_COMMAND}\n`, context, { stream: 'stdout' });
 
     return ok({ exitCode: 0 });
@@ -250,7 +267,7 @@ export const sealedOverrides = ({
   playCommand?: PlayCommand;
 }): Partial<ApplicationOptions> => ({
   terminals: createSealedTerminals(home, playedWorktree),
-  chatShell: (cwd) => new SealedShell(cwd, playCommand),
+  chatShell: (cwd) => playedShell(new SealedShell({ cwd }), playCommand),
   confineTo: home,
   codeFinders: {
     tools: { lint: async () => [], format: async (_directory, _path, text) => text },

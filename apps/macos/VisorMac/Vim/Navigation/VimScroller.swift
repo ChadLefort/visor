@@ -4,6 +4,10 @@ import VisorKit
 @MainActor
 protocol VimReadingTarget: AnyObject {
   func read(_ motion: VimMotion, count: Int) -> Bool
+}
+
+@MainActor
+protocol VimJumpingTarget: VimReadingTarget {
   func jump(forward: Bool, sections: Bool)
 }
 

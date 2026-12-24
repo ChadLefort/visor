@@ -20,7 +20,7 @@ import { resultsIn, textOf } from '../replies/replies';
 import type { Message } from '../replies/replies';
 import { createDemoRepository, git } from '../workspace';
 import { createPartMachines } from './machines';
-import { DOCS_PART, MACHINE_PARTS, OVEN_FILES } from './parts';
+import { FIX_PART, MACHINE_PARTS, OVEN_FILES } from './parts';
 import { splitPartsStory } from './split-parts-story';
 
 let root = '';
@@ -112,14 +112,14 @@ const answer = (...messages: Message[]) => {
   return JSON.stringify(story.reply({ owner, messages, results: resultsIn(messages) })?.content);
 };
 
-const ASKED = user('Split this: the API on mac-mini, the front-end on devbox, the docs here.');
+const ASKED = user('Split this: the e2e tests on mac-mini, a load test on devbox, the fix here.');
 
 test('proposes a part for each machine and one here, and closes once all are back', () => {
   const proposal = answer(ASKED, result('read'), result('tool_search'));
 
-  for (const { title } of [...MACHINE_PARTS, DOCS_PART]) expect(proposal).toContain(title);
+  for (const { title } of [...MACHINE_PARTS, FIX_PART]) expect(proposal).toContain(title);
 
-  expect(answer(ASKED, user('The owner started "API", each a run.'))).toContain('working');
+  expect(answer(ASKED, user('The owner started "E2E", each a run.'))).toContain('working');
   expect(answer(ASKED, user('The run handed back. No run is still working.'))).toContain(
     'All three are back',
   );

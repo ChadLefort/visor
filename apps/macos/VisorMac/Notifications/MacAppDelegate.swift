@@ -34,6 +34,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
       self, selector: #selector(menuClosed), name: NSMenu.didEndTrackingNotification, object: nil)
   }
 
+  // oxlint-disable-next-line visor/comments -- SwiftUI quits an app whose main scene is a Window once that window closes
+  func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+
   func applicationDockMenu(_ sender: NSApplication) -> NSMenu? {
     DockMenu.shared.build(app: app)
   }

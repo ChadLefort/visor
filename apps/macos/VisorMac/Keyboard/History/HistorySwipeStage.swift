@@ -22,6 +22,20 @@ final class HistorySwipeStageView: NSView {
     case spring(SpringState)
     case fade(FadeState)
     case settling(SettleState)
+    case arrow(ArrowState)
+  }
+
+  struct ArrowState {
+    let direction: HistoryDirection
+    let reduceMotion: Bool
+    var gap: CGFloat = 0
+    var armed = false
+    var leaving: Leaving?
+
+    struct Leaving {
+      var started: CFTimeInterval?
+      let stays: Bool
+    }
   }
 
   struct InteractiveState {
@@ -177,6 +191,8 @@ final class HistorySwipeStageView: NSView {
   }
 
   func updateInteractive(rawTranslation: CGFloat, armed: Bool, hapticFired: Bool = false) {
+    if case .arrow(let state) = mode { return follow(state, rawTranslation: rawTranslation, armed: armed) }
+
     guard case .interactive(let state) = mode else { return }
 
     let width = max(bounds.width, 1)
@@ -203,6 +219,14 @@ final class HistorySwipeStageView: NSView {
   }
 
   func finishInteractive(commit: Bool, velocity: CGFloat, onCommit: (() -> Void)?) {
+    if case .arrow(let state) = mode {
+      finish(state, commit: commit)
+
+      if commit { onCommit?() }
+
+      return
+    }
+
     guard case .interactive(let state) = mode else { return }
 
     let width = max(bounds.width, 1)

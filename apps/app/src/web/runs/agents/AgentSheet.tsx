@@ -1,3 +1,4 @@
+import { agentLabel } from '@visor/shared/agents/agent-label';
 import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import { stageNameOf } from '@visor/shared/chats/ticket';
 import type { TicketStage } from '@visor/shared/chats/ticket';
@@ -23,7 +24,7 @@ import { Markdown } from '~/web/shared/markdown/Markdown';
 
 import { thinkingColor } from '../statusline/color';
 import { useAgentTranscript, useMessageAgent } from './agent-hooks';
-import { AgentGlyph, agentLabel, agentToneStyle } from './agent-identity';
+import { AgentGlyph, agentToneStyle } from './agent-identity';
 import '../assets/agent-sheet.css';
 
 export const AgentRuntime: FC<{

@@ -37,10 +37,12 @@ const chatIn = async (
 ) => {
   const root = await mkdtemp(join(tmpdir(), 'visor-vm-agent-'));
 
-  await Bun.spawn(['git', 'init', '--quiet', root]).exited;
+  const project = join(root, 'project');
+
+  await Bun.spawn(['git', 'init', '--quiet', project]).exited;
 
   if (vm) {
-    process.env.VISOR_VM_FOLDER = root;
+    process.env.VISOR_VM_FOLDER = project;
     process.env.VISOR_VM_COPY = vm.copy ? '1' : '0';
   }
 
@@ -78,7 +80,7 @@ const chatIn = async (
     },
   ]);
 
-  await settleChat(app, await start(app, root));
+  await settleChat(app, await start(app, project));
 
   return { prompt, first, tools };
 };

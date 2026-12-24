@@ -90,13 +90,15 @@ public struct PaneFrames: Equatable, Sendable {
         : min(from.maxX, frame.maxX) - max(from.minX, frame.minX)
 
       return distance > -1 && shared > 0
-        ? Reach(pane: id, distance: distance, shared: shared, age: recent.firstIndex(of: id) ?? .max) : nil
+        ? Reach(
+          pane: id, distance: distance, shared: shared, age: recent.firstIndex(of: id) ?? .max,
+          start: row ? frame.minY : frame.minX) : nil
     }
 
     guard let nearest = reach.map(\.distance).min() else { return nil }
 
     return reach.filter { $0.distance - nearest < 1 }
-      .min { ($1.shared, $0.age) < ($0.shared, $1.age) }?
+      .min { ($1.shared, $0.age, $0.start) < ($0.shared, $1.age, $1.start) }?
       .pane
   }
 
@@ -105,6 +107,7 @@ public struct PaneFrames: Equatable, Sendable {
     let distance: Double
     let shared: Double
     let age: Int
+    let start: Double
   }
 
   private struct Solving {

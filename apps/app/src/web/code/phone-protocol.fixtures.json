@@ -261,6 +261,12 @@
       "reason": "This looks like a binary file, so it is not shown."
     },
     {
+      "type": "history",
+      "folder": "/repo",
+      "back": true,
+      "forward": false
+    },
+    {
       "type": "log",
       "text": "host true run object hydrated true"
     },
@@ -352,6 +358,15 @@
       "scope": "branch"
     },
     "sendReview": null,
+    "scroll": {
+      "motion": "half-down",
+      "count": 2
+    },
+    "scrollsSideways": {
+      "x": 320.5,
+      "y": 48,
+      "towards": "start"
+    },
     "run": "comment-lines"
   },
   "commands": [
@@ -365,6 +380,8 @@
     "save-file",
     "replace-code",
     "next-tab",
-    "previous-tab"
+    "previous-tab",
+    "file-back",
+    "file-forward"
   ]
 }

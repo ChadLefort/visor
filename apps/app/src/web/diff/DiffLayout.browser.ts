@@ -162,3 +162,15 @@ test.describe('at 980px', () => {
     await expect.poll(() => previewTop(page)).toBe(96);
   });
 });
+
+test.describe('at 980 by 300', () => {
+  test.use({ viewport: { width: 980, height: 300 } });
+
+  test('the Mac app moves a diff it hosts by its own Vim keys', async ({ page }) => {
+    await expect(preview(page)).toBeAttached();
+    await page.evaluate("window.scrollHosted({ motion: 'down', count: 3 })");
+    await expect.poll(() => previewTop(page)).toBe(144);
+    await page.evaluate("window.scrollHosted({ motion: 'first', count: 1 })");
+    await expect.poll(() => previewTop(page)).toBe(0);
+  });
+});

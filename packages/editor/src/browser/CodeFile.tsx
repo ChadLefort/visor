@@ -9,6 +9,7 @@ import type { FC } from 'react';
 import { useStore } from 'zustand';
 
 import { FileEditor } from '../file-editor/load-editor';
+import { useFileVisit } from '../file-editor/useFileVisit';
 import { EditorHostContext } from '../host';
 import { OpenInEditor } from '../open-in/OpenInEditor';
 import { codeLargeFileOptions, shownCodeFileOptions } from '../queries';
@@ -237,6 +238,7 @@ const UnavailableCodeFile: FC<UnavailableCodeFileProps> = ({
   editor,
 }) => {
   useNativeUnavailable(editor && !isPlaceholder, directory, file.path, file.unavailable);
+  useFileVisit(directory, file.path, Boolean(editor) && !isPlaceholder);
 
   return (
     <>

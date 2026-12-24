@@ -58,6 +58,10 @@ func readsEveryMessageThePagePosts(_ raw: JSONValue) throws {
   case .unavailable(let file):
     #expect(file.path == raw["path"]?.string)
     #expect(file.reason == raw["reason"]?.string)
+  case .history(let history):
+    #expect(history.folder == raw["folder"]?.string)
+    #expect(raw["back"] == .bool(history.back))
+    #expect(raw["forward"] == .bool(history.forward))
   case .log(let text): #expect(text == raw["text"]?.string)
   case .key(let action): #expect(action == raw["action"]?.string)
   }

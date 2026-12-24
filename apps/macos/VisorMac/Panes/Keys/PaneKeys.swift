@@ -20,7 +20,13 @@ enum PaneKeys {
 
     if id == "panes.map" { return run { PaneMap.shared.toggle() } }
 
-    if id == "leader.go-conversation" { return store.chrome ? run { store.jump(store.shown.focused) } : nil }
+    if id == "leader.go-conversation" {
+      return store.chrome
+        ? run {
+          store.canvas?.forgetKeys(of: store.shown.focused)
+          store.jump(store.shown.focused)
+        } : nil
+    }
 
     if let (action, side) = sided(id) { return sideAction(action, side, store) }
 
@@ -42,9 +48,8 @@ enum PaneKeys {
     return (PaneStore.shared.keyed != nil || PaneMap.shared.open) && ["panes.close", "panes.maximize"].contains(id)
   }
 
-  // oxlint-disable-next-line visor/comments -- a macOS menu item carries one key equivalent, and SwiftUI refreshes its enabled state only when the menu opens
-  /// A menu item has one key, which is a pane action's first. Its other keys are answered here, and so is every key
-  /// of an action with a side, as the menu still offers the sides of the pane that was focused when it last opened.
+  // oxlint-disable-next-line visor/comments -- SwiftUI refreshes a menu item's key and enabled state only when the menu opens
+  /// The Panes menu still offers what the panes allowed when it last opened, so their keys are answered here.
   static func answers(_ chord: KeyChord) -> Bool {
     if chord.mod, chord.ctrl, chord.shift, !chord.alt, let side = Self.arrow(chord.key) {
       let store = PaneStore.shared
@@ -56,10 +61,11 @@ enum PaneKeys {
       return true
     }
 
+    guard chord.held else { return false }
+
     let keys = Keyboard.shared.preferences.keys
     let action = KeyMap.actions.first {
-      $0.group == "panes" && claims($0.id)
-        && keys.sequences($0.id).dropFirst(sided($0.id) == nil ? 1 : 0).contains([chord])
+      $0.group == "panes" && claims($0.id) && keys.sequences($0.id).contains([chord])
     }
 
     guard let action, let command = command(action.id), command.enabled else { return false }

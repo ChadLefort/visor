@@ -1,4 +1,4 @@
-import { RELEASE_VERSION } from '@visor/shared/build/build-version';
+import { isNewerVersion, releaseOf } from '@visor/shared/build/build-version';
 import type { LocalLaunchErrorCode } from '@visor/shared/build/desktop-runtime';
 
 import { builtFrom } from '~/server/runtime/build-version';
@@ -11,25 +11,10 @@ import { BackendStartupRefusalError } from './startup-error';
 
 type LaunchOptions = { root: string; resourcesPath: string; log: (message: string) => void };
 
-const RELEASE = new RegExp(`^(${RELEASE_VERSION.source.slice(1, -1)}) \\(`);
-
-const release = (build: string | undefined) =>
-  RELEASE.exec(build ?? '')?.[1]
-    ?.split('.')
-    .map(Number);
-
 const isNewerBuild = (backend: string | undefined, app: string) => {
-  const [theirs, ours] = [release(backend), release(app)];
+  const [theirs, ours] = [releaseOf(backend), releaseOf(app)];
 
-  if (!theirs || !ours) return false;
-
-  for (let index = 0; index < 3; index += 1) {
-    const difference = (theirs[index] ?? 0) - (ours[index] ?? 0);
-
-    if (difference) return difference > 0;
-  }
-
-  return false;
+  return theirs !== undefined && ours !== undefined && isNewerVersion(theirs, ours);
 };
 
 const failure = (

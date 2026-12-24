@@ -29,14 +29,15 @@ final class HistorySwipe {
   }
 
   // oxlint-disable-next-line visor/comments -- Chromium asks its page about a scroll before anything else gets it
-  /// A swipe over a web page with nothing further in its own history that way. The page has it until Chromium
-  /// says the page left it alone, and from then on it is the app's until the fingers lift.
+  /// A swipe over a web page. The page has it until Chromium or the page itself says it left the swipe alone, and
+  /// from then on it is the app's until the fingers lift. Without a picture, the page shows the step itself, under
+  /// an arrow.
   private struct Offer {
     let id = UUID()
     let step: Step?
     let stage: HistorySwipeStageView
     let direction: HistoryDirection
-    let picture: Task<HistorySnapshot?, Never>
+    let picture: Task<HistorySnapshot?, Never>?
     var travel: Travel
     var taken = false
     var ended: NSEvent?
@@ -286,7 +287,10 @@ final class HistorySwipe {
 
     stage.finishPendingCommitIfNeeded()
 
-    guard stage.stageWidth >= 8, let current = stage.captureSnapshot() else { return handBack() }
+    let withinWeb = target.model.values.pageHistory?.stepsWeb(direction) == true
+    let current = withinWeb ? nil : stage.captureSnapshot()
+
+    guard stage.stageWidth >= 8, withinWeb || current != nil else { return handBack() }
 
     held = []
     beginGesture(step, on: stage, direction: direction, travel: travel, from: current, overPage: false)
@@ -295,11 +299,14 @@ final class HistorySwipe {
   }
 
   // oxlint-disable-next-line visor/comments -- Chromium answers a few events into the gesture
-  /// The picture of the page is taken while Chromium still asks the page, so the stage has it when the swipe comes.
+  /// The picture of the page is taken while the page is still being asked, so the stage has it when the swipe comes.
   private func makeOffer(_ target: HistorySwipeTarget, web: NSView, direction: HistoryDirection, travel: Travel) {
-    let page = target.model.values.pageHistory
+    guard let page = target.model.values.pageHistory else { return }
 
-    guard (direction == .back ? page?.canGoBack : page?.canGoForward) != true else { return }
+    let withinWeb = page.stepsWeb(direction)
+
+    // oxlint-disable-next-line visor/comments -- Chromium steps its own history on a swipe
+    guard !withinWeb || page.scrolls != nil else { return }
 
     finishWaiting()
 
@@ -312,9 +319,19 @@ final class HistorySwipe {
 
     let own = stage === target.stage ? web : webPage(in: stage.pane, on: stage)
 
-    offer = Offer(
-      step: step, stage: stage, direction: direction, picture: Task { await stage.captureSnapshot(with: own) },
-      travel: travel)
+    let next = Offer(
+      step: step, stage: stage, direction: direction,
+      picture: withinWeb ? nil : Task { await stage.captureSnapshot(with: own) }, travel: travel)
+
+    offer = next
+
+    guard let scrolls = page.scrolls else { return }
+
+    let point = web.convert(target.location, from: nil)
+
+    Task {
+      if await !scrolls(direction, point), offer?.id == next.id { pageLeft(direction) }
+    }
   }
 
   private func pageLeft(_ direction: HistoryDirection) {
@@ -322,13 +339,13 @@ final class HistorySwipe {
 
     offer?.taken = true
     Task {
-      let picture = await current.picture.value
+      let picture = await current.picture?.value
 
       guard let taken = offer, taken.id == current.id else { return }
 
       offer = nil
 
-      guard let picture else { return }
+      guard current.picture == nil || picture != nil else { return }
 
       beginGesture(
         taken.step, on: taken.stage, direction: taken.direction, travel: taken.travel, from: picture, overPage: true)
@@ -360,7 +377,7 @@ final class HistorySwipe {
   }
 
   private func withdraw() {
-    offer?.picture.cancel()
+    offer?.picture?.cancel()
     offer = nil
   }
 
@@ -376,7 +393,7 @@ final class HistorySwipe {
 
   private func beginGesture(
     _ step: Step?, on stage: HistorySwipeStageView, direction: HistoryDirection, travel: Travel,
-    from current: HistorySnapshot, overPage: Bool
+    from current: HistorySnapshot?, overPage: Bool
   ) {
     var active = ActiveGesture(stage: stage, direction: direction, step: step, overPage: overPage, travel: travel)
     let fired = active.arm.update(
@@ -384,12 +401,18 @@ final class HistorySwipe {
 
     if fired { Haptics.levelChange() }
 
-    stage.beginInteractive(
-      direction: direction, current: current,
-      destination: step.flatMap { pictures(for: $0, leaving: current, on: stage) },
-      hasDestination: step != nil, reduceMotion: reduceMotion)
-    stage.updateInteractive(rawTranslation: travel.x, armed: active.arm.armed, hapticFired: fired)
     gesture = active
+
+    if let current {
+      stage.beginInteractive(
+        direction: direction, current: current,
+        destination: step.flatMap { pictures(for: $0, leaving: current, on: stage) },
+        hasDestination: step != nil, reduceMotion: reduceMotion)
+    } else {
+      stage.beginArrow(direction: direction, reduceMotion: reduceMotion)
+    }
+
+    stage.updateInteractive(rawTranslation: travel.x, armed: active.arm.armed, hapticFired: fired)
   }
 
   private func handleActiveScroll(_ event: NSEvent) -> Bool {
@@ -408,6 +431,7 @@ final class HistorySwipe {
 
       active.stage.updateInteractive(
         rawTranslation: active.travel.x, armed: active.arm.armed, hapticFired: fired)
+
       gesture = active
 
       return false

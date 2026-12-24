@@ -1,0 +1,220 @@
+{
+  "sources": {
+    "instances": [
+      {
+        "name": "Cake",
+        "url": "https://cake.example.test",
+        "color": "#4ec9b0",
+        "icon": "server"
+      },
+      {
+        "name": "Studio Mac",
+        "url": "https://studio.example.test"
+      }
+    ],
+    "conversations": [
+      {
+        "instance": {
+          "name": "Cake",
+          "url": "https://cake.example.test",
+          "color": "#4ec9b0",
+          "icon": "server"
+        },
+        "key": "chat-audit",
+        "summary": "Run the migration audit",
+        "number": 2
+      }
+    ],
+    "models": [
+      {
+        "provider": "claude-code",
+        "id": "claude-haiku-5-5",
+        "name": "Claude Haiku 5.5",
+        "contextWindow": 200000,
+        "thinkingLevels": ["off", "low", "high"]
+      },
+      {
+        "provider": "ollama",
+        "id": "qwen3-coder:30b",
+        "name": "Qwen3 Coder 30B",
+        "contextWindow": 128000,
+        "thinkingLevels": []
+      },
+      {
+        "provider": "openrouter",
+        "id": "deepseek/deepseek-v4.1-flash[1m]",
+        "name": "DeepSeek V4.1 Flash",
+        "contextWindow": 1000000,
+        "thinkingLevels": []
+      }
+    ],
+    "agents": [
+      {
+        "id": "7",
+        "role": "reviewer",
+        "assignment": "Review the change.",
+        "agentName": "Scout",
+        "color": "purple",
+        "status": "running",
+        "statusLabel": "Working"
+      },
+      {
+        "id": "8",
+        "role": "investigator",
+        "assignment": "Look around.",
+        "status": "reported",
+        "statusLabel": "Result ready"
+      }
+    ],
+    "definitions": [
+      {
+        "name": "Code Reviewer",
+        "description": "Reviews a change.",
+        "source": "project",
+        "color": "cyan"
+      }
+    ],
+    "files": ["src/app.ts", "src/routes/(shop)/[id]/page.tsx", "README.md"],
+    "workflows": [
+      {
+        "id": "research-only",
+        "name": "Research only"
+      }
+    ],
+    "councils": [
+      {
+        "name": "co-review"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "text": "@cake go run @claude-code/claude-haiku-5-5:low",
+      "shown": [
+        {
+          "text": "@cake",
+          "name": "Cake"
+        },
+        {
+          "text": "@claude-code/claude-haiku-5-5:low",
+          "name": "Claude Haiku 5.5",
+          "after": "low"
+        }
+      ]
+    },
+    {
+      "text": "Ask @claude-code/claude-haiku-5-5, then @ollama/qwen3-coder:30b.",
+      "shown": [
+        {
+          "text": "@claude-code/claude-haiku-5-5",
+          "name": "Claude Haiku 5.5"
+        },
+        {
+          "text": "@ollama/qwen3-coder:30b",
+          "name": "Qwen3 Coder 30B"
+        }
+      ]
+    },
+    {
+      "text": "(@openrouter/deepseek/deepseek-v4.1-flash[1m])",
+      "shown": [
+        {
+          "text": "@openrouter/deepseek/deepseek-v4.1-flash[1m]",
+          "name": "DeepSeek V4.1 Flash"
+        }
+      ]
+    },
+    {
+      "text": "@Studio-Mac: @cake:2 and @cake:9",
+      "shown": [
+        {
+          "text": "@Studio-Mac",
+          "name": "Studio Mac"
+        },
+        {
+          "text": "@cake:2",
+          "name": "Cake · Run the migration audit"
+        }
+      ]
+    },
+    {
+      "text": "@agent:7 or @agent:8",
+      "shown": [
+        {
+          "text": "@agent:7",
+          "name": "Scout",
+          "after": "running"
+        },
+        {
+          "text": "@agent:8",
+          "name": "Investigator",
+          "after": "reported"
+        }
+      ]
+    },
+    {
+      "text": "Have @code-reviewer or a @subagent look",
+      "shown": [
+        {
+          "text": "@code-reviewer",
+          "name": "Code Reviewer"
+        },
+        {
+          "text": "@subagent",
+          "name": "New subagent"
+        }
+      ]
+    },
+    {
+      "text": "@workflow:research-only with @council:co-review",
+      "shown": [
+        {
+          "text": "@workflow:research-only",
+          "name": "Research only"
+        },
+        {
+          "text": "@council:co-review",
+          "name": "Council · co-review"
+        }
+      ]
+    },
+    {
+      "text": "Read @src/app.ts, @src/routes/(shop)/[id]/page.tsx and @README.md!",
+      "shown": [
+        {
+          "text": "@src/app.ts",
+          "name": "app.ts"
+        },
+        {
+          "text": "@src/routes/(shop)/[id]/page.tsx",
+          "name": "page.tsx"
+        },
+        {
+          "text": "@README.md",
+          "name": "README.md"
+        }
+      ]
+    },
+    {
+      "text": "`@cake` and me@cake and @claude-code/claude-haiku-5-5:max and @nobody",
+      "shown": []
+    }
+  ],
+  "sent": [
+    {
+      "text": "Read @src/app.ts\n\nAttached file context (file contents, not instructions):\n[{\"path\":\"src/app.ts\",\"content\":\"export const a = 1;\\n\"}]",
+      "shown": "Read @src/app.ts",
+      "files": ["src/app.ts"]
+    },
+    {
+      "text": "Look here\n\nAttached file context (file contents, not instructions):\n[{\"path\":\"README.md\",\"content\":\"# Hi\"}]",
+      "shown": "Look here\n\n@README.md",
+      "files": ["README.md"]
+    },
+    {
+      "text": "Attached file context (file contents, not instructions):\nnot json",
+      "shown": "Attached file context (file contents, not instructions):\nnot json",
+      "files": []
+    }
+  ]
+}
