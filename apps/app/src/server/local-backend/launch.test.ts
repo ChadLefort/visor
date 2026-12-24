@@ -654,7 +654,7 @@ test('reading the shell again sets what changed on this process, and only says h
   });
 });
 
-test('bundledKeeper uses launcher only when it is the Mac bundle executable', async () => {
+test("bundledKeeper is the Mac bundle's own executable, whatever else the bundle carries", async () => {
   const root = await realpath(await mkdtemp(join(tmpdir(), 'visor-keeper-')));
 
   roots.push(root);
@@ -668,6 +668,7 @@ test('bundledKeeper uses launcher only when it is the Mac bundle executable', as
     await writeFile(join(macOs, 'bun'), '#!/bin/sh\n', { mode: 0o700 });
 
     if (executable) {
+      await writeFile(join(macOs, executable), '#!/bin/sh\n', { mode: 0o700 });
       await writeFile(
         join(contents, 'Info.plist'),
         `<?xml version="1.0" encoding="UTF-8"?>
@@ -679,7 +680,7 @@ test('bundledKeeper uses launcher only when it is the Mac bundle executable', as
 
     return {
       bun: join(macOs, 'bun'),
-      launcher: join(macOs, 'launcher'),
+      executable: join(macOs, executable ?? 'launcher'),
     };
   };
 
@@ -688,12 +689,12 @@ test('bundledKeeper uses launcher only when it is the Mac bundle executable', as
   const unbundled = await bundle('Loose.app');
 
   expect(await bundledKeeper(electrobun.bun, 'linux')).toEqual({});
-  expect(await bundledKeeper(native.bun, 'darwin')).toEqual({});
   expect(await bundledKeeper(unbundled.bun, 'darwin')).toEqual({});
 
   if (process.platform === 'darwin') {
     expect(await bundledKeeper(electrobun.bun, 'darwin')).toEqual({
-      keeper: electrobun.launcher,
+      keeper: electrobun.executable,
     });
+    expect(await bundledKeeper(native.bun, 'darwin')).toEqual({ keeper: native.executable });
   }
 });

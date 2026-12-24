@@ -114,6 +114,7 @@ const nativeApp = async (root: string) => {
 
   await stageBackend(app);
   await extractBackendPayload(app, contents);
+  await compileLauncher(join(import.meta.dir, 'launcher.c'), join(contents, 'MacOS/VisorMac'));
   await Bun.write(
     join(contents, 'Info.plist'),
     `<?xml version="1.0" encoding="UTF-8"?>
@@ -276,7 +277,7 @@ macTest(
 
       keptPid = kept.pid;
       expect(kept.origin).toBe(origin);
-      expect(await parentCommand(kept.pid)).not.toEndWith('/MacOS/launcher');
+      expect(await parentCommand(kept.pid)).toEndWith('/MacOS/VisorMac');
 
       const relaunched = await cli('launch', '--root', profile);
 

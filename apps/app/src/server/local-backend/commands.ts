@@ -16,7 +16,7 @@ import { backendDaemonPath, defaultBackendResources, parseBackendArguments } fro
 import { BackendCliError } from './cli-error';
 import { connectBackend } from './control';
 import type { BackendClient } from './control';
-import { ensureBackend, spawnDaemon } from './launch';
+import { bundledKeeper, ensureBackend, spawnDaemon } from './launch';
 import { launchBackend } from './launch-command';
 import { createLoginAgent, daemonLaunch, userSystemctl } from './login-agent';
 import { runMcpCommand } from './mcp-cli';
@@ -189,7 +189,7 @@ const openBackendClient = async (
           resourcesPath,
           daemonPath: await backendDaemonPath(resourcesPath),
         },
-        { spawn: spawnDaemon() },
+        { spawn: spawnDaemon(await bundledKeeper()) },
       )
     : connectBackend({ root });
 

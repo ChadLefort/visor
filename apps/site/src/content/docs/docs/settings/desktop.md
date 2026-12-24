@@ -54,7 +54,7 @@ In the web-based app, App Management, Full Disk Access and Accessibility include
 
 The backend needs Local Network permission to reach addresses on your LAN, such as linked instances, Home Assistant, Beszel and Immich. Internet services don't require it.
 
-The web-based app launches the backend through a background helper inside the app bundle, which stays alive with the backend. That way the backend keeps Visor Web's Local Network and Full Disk Access after you quit the window, and appears as Visor Web in System Settings. The Mac app starts the backend itself, without the helper.
+On a Mac, a small background process of the app stays alive with the backend. That way the backend keeps the app's Local Network and Full Disk Access after you quit it, however it was started. It has the permissions of the app it runs from: Visor, or Visor Web.
 
 If you denied Local Network access, linked instances show as away and LAN services fail while internet access still works. Enable Visor in System Settings, Privacy & Security, Local Network, then click **Check again**. If the toggle is already on after an ad hoc source build, toggle it off and on, then choose **Restart Backend** from the Visor menu.
 

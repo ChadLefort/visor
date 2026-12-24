@@ -45,9 +45,10 @@ type LaunchDependencies = {
 type DaemonStart = {
   account?: () => Promise<OwnerAccount>;
   environment?: Promise<NodeJS.ProcessEnv | undefined>;
+  // oxlint-disable-next-line visor/comments -- macOS judges a process by the one responsible for it
   /**
-   * The Mac app's launcher, which keeps the backend as its child so macOS judges the backend as the
-   * app, with its Local Network and other permissions, after the window that started it quits.
+   * The Mac app's main executable, which keeps the backend as its child so macOS judges the backend
+   * as the app, with its Local Network and other permissions, after the window that started it quits.
    */
   keeper?: string;
 };
@@ -193,10 +194,8 @@ const bundleExecutable = async (directory: string) => {
 };
 
 // oxlint-disable-next-line visor/comments -- macOS judges a process's permissions by the one responsible for it
-// On a Mac the app's launcher keeps the backend only when launcher is the bundle's own
-// CFBundleExecutable (the Electrobun app). In a native app whose main executable is VisorMac,
-// launcher is an unbound helper: disclaiming responsibility there detaches the backend from the
-// app bundle so macOS Local Network privacy (NECP) drops its LAN connections.
+// Only the bundle's own CFBundleExecutable has the app's identity. Kept by any other program in the
+// bundle, the backend is detached from the app and macOS drops its LAN connections.
 export const bundledKeeper = async (
   executable = process.execPath,
   platform: string = process.platform,
@@ -204,11 +203,13 @@ export const bundledKeeper = async (
   if (platform !== 'darwin') return {};
 
   const directory = dirname(executable);
-  const keeper = join(directory, 'launcher');
+  const name = await bundleExecutable(directory);
 
-  if (!(await Bun.file(keeper).exists())) return {};
+  if (!name) return {};
 
-  return (await bundleExecutable(directory)) === 'launcher' ? { keeper } : {};
+  const keeper = join(directory, name);
+
+  return (await Bun.file(keeper).exists()) ? { keeper } : {};
 };
 
 export const spawnDaemon =
