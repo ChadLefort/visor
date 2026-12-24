@@ -181,6 +181,14 @@ export const parsePushConfig = (stored: unknown): PushConfig => {
   };
 };
 
+export const withoutDevices = (config: PushConfig): PushConfig => ({
+  ...config,
+  devices: [],
+  apnsDevices: [],
+  activities: [],
+  activityStarts: [],
+});
+
 const SubscribeSchema = z.object({
   subscription: z.object({
     endpoint: EndpointSchema,

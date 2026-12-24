@@ -11,7 +11,7 @@ import { openApplication } from '~/server/runtime/application';
 import { loadConfig } from '~/server/runtime/config.fixture';
 import { createMemorySettings } from '~/server/settings/settings.fixture';
 
-import { createLocalFixture, mergeCookies } from './local.fixture';
+import { createLocalFixture, fromThisMachine, mergeCookies } from './local.fixture';
 import { createSoftwareAuthenticator } from './passkey.fixture';
 import { totpCode } from './totp.fixture';
 
@@ -220,11 +220,13 @@ it('signs the phone in with a passkey through a single-use claim bound to its PK
   const phone = await f.send('/api/session', { method: 'GET', cookie: phoneCookie });
 
   expect(((await phone.json()) as { authenticated: boolean }).authenticated).toBe(true);
-  expect((await f.auth.session(new Headers({ cookie: phoneCookie })))?.authSource).toBe('passkey');
+  expect((await f.auth.session(fromThisMachine({ cookie: phoneCookie })))?.authSource).toBe(
+    'passkey',
+  );
 
   await f.send(`/api/auth/passkey/${id}`, { method: 'DELETE', cookie: f.ownerCookie });
 
-  expect(await f.auth.session(new Headers({ cookie: phoneCookie }))).toBeNull();
+  expect(await f.auth.session(fromThisMachine({ cookie: phoneCookie }))).toBeNull();
 });
 
 it('redeems no claim minted before the owner deletes the passkey or changes the password', async () => {

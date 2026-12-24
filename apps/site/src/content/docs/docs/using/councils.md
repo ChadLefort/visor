@@ -130,7 +130,7 @@ Click **Fix N findings** to draft a message in the composer listing the checked 
 
 ## Councils that make changes
 
-Councils with `worktree: true` require a [prepared worktree](/docs/using/projects-and-worktrees/) and, in staged work, a write-capable stage.
+Councils with `worktree: true` require a [prepared worktree](/docs/using/projects-and-worktrees/) and, in staged work, a write-capable stage. They can't run for work in a [VM](/docs/using/vms/), because the workers would install packages and run commands on your computer instead: **Start** says so, and a stage that names one does its work itself.
 
 ### The workers' worktrees
 

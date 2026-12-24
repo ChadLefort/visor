@@ -20,6 +20,7 @@ import {
   verification,
 } from '~/server/database/schema';
 import { reportCommandFailure } from '~/server/logging/logging';
+import { forgetStoredDevices } from '~/server/push/stored-devices';
 
 import type { LocalIdentity } from './local-device';
 import { endPasswordTrust, revokeSessionsBySource } from './local-sessions';
@@ -38,13 +39,14 @@ Commands:
   reset-password            Set a new owner password interactively on a local TTY. Creates the
                             profile first when Visor never ran here.
   reset-2fa                 Disable 2FA, clear 2FA verification rows, revoke non-local sessions,
-                            forget trusted browsers, and remove every MCP client.
+                            forget trusted browsers and devices that get notifications, and
+                            remove every MCP client.
   clear-passkeys            Delete all passkeys and revoke passkey sessions.
   disable-oidc [--unlink]   Disable OIDC SSO (and optionally unlink the bound account).
   unlock                    Clear 2FA lockout counters without disabling 2FA.
   recover [--yes]           Disable 2FA, clear passkeys, disable OIDC, and clear lockouts; like
-                            reset-2fa, also revoke non-local sessions, forget trusted browsers,
-                            and remove every MCP client.
+                            reset-2fa, also revoke non-local sessions, forget trusted browsers
+                            and devices that get notifications, and remove every MCP client.
 
 Options:
   --root PATH               Absolute private profile directory (default: ~/.config/visor).
@@ -304,7 +306,7 @@ const runResetPassword = async (database: string, dependencies: RecoveryCliDepen
   }
 
   (dependencies.log ?? console.log)(
-    `Owner password reset for ${username}. Other sessions are signed out and trusted browsers forgotten.`,
+    `Owner password reset for ${username}. Other sessions are signed out, and trusted browsers and devices that get notifications forgotten.`,
   );
 };
 
@@ -325,7 +327,7 @@ const runRecover = async (
     }
 
     const confirmed = await (dependencies.confirm ?? confirmInteractive)(
-      'Disable 2FA, clear passkeys, disable OIDC, clear lockouts, revoke non-local sessions, forget trusted browsers, and remove every MCP client? [y/N]: ',
+      'Disable 2FA, clear passkeys, disable OIDC, clear lockouts, revoke non-local sessions, forget trusted browsers and devices that get notifications, and remove every MCP client? [y/N]: ',
     );
 
     if (!confirmed) {
@@ -340,8 +342,9 @@ const runRecover = async (
     clearPasskeys(store, ownerId);
     disableOidc(store, ownerId, false);
   });
+  await forgetStoredDevices(store);
   log(
-    'Recovery complete: 2FA disabled, passkeys cleared, OIDC disabled, lockouts cleared, non-local sessions revoked, trusted browsers forgotten, and MCP clients removed.',
+    'Recovery complete: 2FA disabled, passkeys cleared, OIDC disabled, lockouts cleared, non-local sessions revoked, trusted browsers and devices that get notifications forgotten, and MCP clients removed.',
   );
 };
 
@@ -375,8 +378,9 @@ export const runAuthRecoveryCli = async (
       log(formatStatus(store, owner));
     } else if (parsed.command === 'reset-2fa') {
       store.db.transaction(() => clearTwoFactor(store, owner.id));
+      await forgetStoredDevices(store);
       log(
-        'Two-factor authentication disabled, non-local sessions revoked, trusted browsers forgotten, and MCP clients removed.',
+        'Two-factor authentication disabled, non-local sessions revoked, trusted browsers and devices that get notifications forgotten, and MCP clients removed.',
       );
     } else if (parsed.command === 'clear-passkeys') {
       store.db.transaction(() => clearPasskeys(store, owner.id));

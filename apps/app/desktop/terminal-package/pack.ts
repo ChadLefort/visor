@@ -15,6 +15,7 @@ import { vmPackagePath, vmPackageRecordPath } from '~/server/vm-visors/paths';
 import { bundleAppManifest } from '../app-manifest';
 import { readBuildCommit } from '../build-version';
 import { notarizeFolder, runCommand } from '../mac-release';
+import { withoutNotaryCredentials } from '../notary-credentials';
 import { linkDependencies } from '../package-assets';
 import { signMacFolder } from '../release-signing';
 import { bundleSkills, REPOSITORY_SKILLS, skillSources } from '../release-skills';
@@ -84,7 +85,7 @@ const addResources = async (resources: string) => {
 };
 
 const buildApp = async (visor: string) => {
-  const env = { ...process.env, NODE_ENV: 'production' };
+  const env = { ...withoutNotaryCredentials(process.env), NODE_ENV: 'production' };
   const build = $`${process.execPath} --bun vite build --configLoader native`;
   const app = join(visor, TERMINAL_PACKAGE.app);
 

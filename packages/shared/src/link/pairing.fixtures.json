@@ -41,8 +41,8 @@
       "asked": false,
       "state": "confirm",
       "title": "GLaDOS wants to link",
-      "body": "This instance joins GLaDOS's group and shares your profile and preferences with it. Notifications go to the instance that leads.",
-      "code": "GLaDOS at visor-glados.local wants to link. Approve only if GLaDOS shows the same code, and only link a Visor that is yours."
+      "body": "GLaDOS will lead this instance. It and the Visors linked to it can run commands on this computer and sign in as you, and its password replaces yours. You share your profile and preferences, and notifications go to GLaDOS.",
+      "code": "GLaDOS at visor-glados.local wants to link. Approve only if GLaDOS shows the same code, and only link a Visor that is yours. If you didn't start this, press Deny."
     },
     {
       "name": "the side asked, waiting",
@@ -50,7 +50,7 @@
       "state": "waiting",
       "title": "Link with GLaDOS?",
       "body": "Waiting for GLaDOS to confirm the code, then joining its group…",
-      "code": "GLaDOS at visor-glados.local wants to link. Approve only if GLaDOS shows the same code, and only link a Visor that is yours."
+      "code": "GLaDOS at visor-glados.local wants to link. Approve only if GLaDOS shows the same code, and only link a Visor that is yours. If you didn't start this, press Deny."
     },
     {
       "name": "the side asked, linked",
@@ -58,15 +58,15 @@
       "state": "linked",
       "title": "GLaDOS is linked",
       "body": "This instance shares your profile and preferences with the group now.",
-      "code": "GLaDOS at visor-glados.local wants to link. Approve only if GLaDOS shows the same code, and only link a Visor that is yours."
+      "code": "GLaDOS at visor-glados.local wants to link. Approve only if GLaDOS shows the same code, and only link a Visor that is yours. If you didn't start this, press Deny."
     },
     {
       "name": "the side asked, failed",
       "asked": false,
       "state": "failed",
       "title": "GLaDOS wants to link",
-      "body": "This instance joins GLaDOS's group and shares your profile and preferences with it. Notifications go to the instance that leads.",
-      "code": "GLaDOS at visor-glados.local wants to link. Approve only if GLaDOS shows the same code, and only link a Visor that is yours."
+      "body": "GLaDOS will lead this instance. It and the Visors linked to it can run commands on this computer and sign in as you, and its password replaces yours. You share your profile and preferences, and notifications go to GLaDOS.",
+      "code": "GLaDOS at visor-glados.local wants to link. Approve only if GLaDOS shows the same code, and only link a Visor that is yours. If you didn't start this, press Deny."
     }
   ],
   "polls": [

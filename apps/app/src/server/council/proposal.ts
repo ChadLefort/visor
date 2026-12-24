@@ -11,7 +11,7 @@ import type {
   EditCouncil,
 } from '@visor/shared/agents/council';
 import { councilWorking } from '@visor/shared/agents/council-progress';
-import { hasStages } from '@visor/shared/chats/ticket';
+import { hasStages, runsOffHost } from '@visor/shared/chats/ticket';
 import { modelReference } from '@visor/shared/models/model-options';
 import { RequestError } from '@visor/shared/responses';
 import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
@@ -264,6 +264,10 @@ const runOf = (proposal: StoredProposal, now: number): StoredCouncilRun => ({
 });
 
 const changesRefusal = async (dependencies: CouncilDependencies, item: StoredItem | undefined) => {
+  if (runsOffHost(item?.workspaceRuntime)) {
+    return "A council that makes changes can't run for work in a VM: its workers would install and run on your computer instead.";
+  }
+
   if (!item?.workspace) return 'Prepare the worktree first, so the workers have something to copy.';
 
   if (!hasStages(item)) return undefined;

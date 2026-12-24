@@ -87,11 +87,11 @@ Visor runs the dev server of an Astro project, one with `astro` in its root `pac
 
 Every worktree gets a `.localhost` name the first time you create it or start something in it. Your repository's own checkout is `main`. Other worktrees take the Jira key their branch starts with, else the branch name, with `-2` added if another worktree already has it. Services answer at `http://<name>.<service>.<repository>.localhost`, and `visor` builds with fixed names use their own. A name a terminal run already serves stays with that run.
 
-The names need Docker, because the proxy behind them is a container called `visor-managed-proxy`. While Docker isn't running, services use their ports and the start says so. Visor starts the proxy with the first service that needs it, and its dashboard is at `http://proxy.visor.localhost/dashboard/`.
+The names need Docker, because the proxy behind them is a container called `visor-managed-proxy`. While Docker isn't running, services use their ports and the start says so. Visor starts the proxy with the first service that needs it, and its dashboard is at `http://proxy.visor.localhost/dashboard/`. With the Kiri engine, other devices on your network can open these dev servers and the dashboard until you run `visor proxy stop`.
 
 Run `visor proxy`, or open **Local addresses** on the terminal's [Worktrees page](/docs/settings/cli/#worktrees), to turn the proxy on or off, restart it or remove names nothing serves any more. `visor proxy status` prints its state without the terminal UI, and `visor proxy start` or `visor proxy stop` manage it directly.
 
-**Open on phone** turns on local network access for a client and lists its URLs for your phone until the services stop or you remove the conversation. It works for worktrees on your computer, not for ones in a VM.
+**Open on phone** turns on local network access for a client and lists its URLs for your phone until the services stop or you remove the conversation. It works for worktrees on your computer, not for ones in a VM. On Linux, an Astro dev server with a `.localhost` name listens on your network without it, because the proxy's container can't reach it otherwise.
 
 ## Remove work and clean up
 

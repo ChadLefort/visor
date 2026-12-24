@@ -413,6 +413,10 @@ export const proxyStatus = async (run: DockerRun = runDocker) => ({
   hosts: (await readRouteFiles()).flatMap(({ hosts }) => hosts).sort(),
 });
 
+export const openToNetwork = async (run: DockerRun = runDocker) =>
+  (await proxyState(run)) === 'running' &&
+  (await run(['port', PROXY_NAME, '80/tcp'])).stdout.includes('0.0.0.0:');
+
 export const removeRouteFiles = (names: string[]) =>
   Promise.all(names.map((name) => rm(join(proxyDirectory(), name), { force: true })));
 

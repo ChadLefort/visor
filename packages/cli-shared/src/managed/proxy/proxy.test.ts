@@ -12,6 +12,7 @@ import { ManagedError } from '../provider';
 import {
   awaitRoutes as waitForDesiredRoutes,
   ensureProxy,
+  openToNetwork,
   proxyStatus,
   removeRoutes,
   saveRouting,
@@ -261,6 +262,15 @@ it('stops only a running proxy and reports its state, dashboard and routed hosts
     state: 'exited',
     hosts: ['proj-5011.api.example.localhost'],
   });
+});
+
+it('says when other devices on the network can reach the running proxy', async () => {
+  const published = (state: string, port: string) =>
+    mock<DockerRun>(async (args) => ({ stdout: args[0] === 'ps' ? state : port }));
+
+  expect(await openToNetwork(published('running', '0.0.0.0:80\n[::]:80\n'))).toBe(true);
+  expect(await openToNetwork(published('running', '127.0.0.1:80\n'))).toBe(false);
+  expect(await openToNetwork(published('exited', ''))).toBe(false);
 });
 
 it('publishes port 80 on every interface on Kiri, which cannot bind it to loopback alone', async () => {

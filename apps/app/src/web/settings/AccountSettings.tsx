@@ -13,6 +13,7 @@ import {
 } from '~/web/auth/auth-client';
 import { useSignOut } from '~/web/auth/useSignOut';
 import { SESSION_KEY } from '~/web/data/query-keys';
+import { keepSubscribed } from '~/web/notifications/push-subscription';
 import { Avatar } from '~/web/profile/Avatar';
 import { ProfileFields } from '~/web/profile/ProfileFields';
 import { RerunSetup } from '~/web/settings/RerunSetup';
@@ -132,7 +133,10 @@ export const AccountSettings: FC<SectionProps> = ({ session, snapshot, unsaved, 
         onRefreshMetadata={refreshMetadata}
         onSetPassword={(password) => updateAuthentication(() => setOwnerPassword(password))}
         onChangePassword={(current, password) =>
-          updateAuthentication(() => requestPasswordChange(current, password))
+          updateAuthentication(async () => {
+            await requestPasswordChange(current, password);
+            void keepSubscribed();
+          })
         }
         onRevokeLocalTrust={() => updateAuthentication(revokeLocalTrust)}
       />

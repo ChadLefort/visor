@@ -76,7 +76,7 @@ Machine-wide state lives under `$XDG_CONFIG_HOME/visor` (default `~/.config/viso
 - Docker context selection picks the engine already holding the proxy (running before stopped), else the current reachable context, else any reachable context. `DOCKER_CONTEXT` or `DOCKER_HOST` overrides this. Every Docker command for the proxy uses the chosen context.
 - Binds `127.0.0.1:80`, except on Kiri where rootless engines publish `80:80` on all interfaces.
 - Dashboard sits at `http://proxy.visor.localhost/dashboard/` (no TLS; three-label worktree hosts cannot collide).
-- Host services bind all interfaces so Docker Desktop reaches them. Only requested apps and their dependencies get routes.
+- Astro servers bind `127.0.0.1` on macOS, where the engines forward `host.docker.internal` to the host's loopback, and all interfaces on Linux, where they don't. Only requested apps and their dependencies get routes.
 - Port 80 conflicts name the port; check `lsof` for another Traefik, web server, or Docker listener.
 
 ## VM mode

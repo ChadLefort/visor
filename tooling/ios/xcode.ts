@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { withoutNotaryCredentials } from '@visor/app/desktop/notary-credentials';
 import { z } from 'zod';
 
 import { ROOT } from '../repo';
@@ -40,7 +41,7 @@ export const SWIFT_DIRECTORIES = [
 const XCODE = '/Applications/Xcode.app/Contents/Developer';
 
 export const xcodeEnv = () => ({
-  ...process.env,
+  ...withoutNotaryCredentials(process.env),
   ...(!process.env.DEVELOPER_DIR && existsSync(XCODE) ? { DEVELOPER_DIR: XCODE } : {}),
 });
 

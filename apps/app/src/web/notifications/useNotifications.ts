@@ -13,7 +13,7 @@ import { preferences } from '~/web/preferences/store';
 import { desktopBridge, useDesktopBridge } from '~/web/shared/desktop-bridge';
 
 import { systemNotificationSupport } from './browser-notifications';
-import { pushSupport, subscribePush, unsubscribePush } from './push-subscription';
+import { keepSubscribed, pushSupport, subscribePush, unsubscribePush } from './push-subscription';
 
 const requestPermission = async () => {
   try {
@@ -35,9 +35,7 @@ const requestPermission = async () => {
 
 const usePushSubscription = (enabled: boolean) => {
   useEffect(() => {
-    if (!enabled || !pushSupport() || Notification.permission !== 'granted') return;
-
-    void subscribePush().catch(() => {});
+    if (enabled) void keepSubscribed();
   }, [enabled]);
 };
 

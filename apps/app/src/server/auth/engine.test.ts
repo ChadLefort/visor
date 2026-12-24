@@ -39,13 +39,13 @@ it('keeps concurrent device, linked and password sessions bound to their own aut
     return Promise.all([
       engine.redeemTrustedDeviceClaim('local'),
       engine.redeemTrustedDeviceClaim('local'),
-      engine.redeemLinkedClaim('linked'),
+      engine.redeemLinkedClaim(new Headers(), 'linked'),
       engine.signInPassword(new Headers({ origin: f.origin }), {
         username: f.owner.username,
         password,
       }),
       engine.redeemTrustedDeviceClaim('invalid'),
-      engine.redeemLinkedClaim('invalid'),
+      engine.redeemLinkedClaim(new Headers(), 'invalid'),
     ]);
   });
 

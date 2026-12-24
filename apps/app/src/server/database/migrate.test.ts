@@ -194,7 +194,9 @@ it('rolls back a migration that breaks a reference, and refuses it again on the 
   const dangling: MigrationMeta = {
     ...later,
     hash: 'dangling',
-    sql: ["INSERT INTO `durable_session_context` VALUES ('missing', 'password', NULL)"],
+    sql: [
+      "INSERT INTO `durable_session_context` (`session_id`, `source`) VALUES ('missing', 'password')",
+    ],
   };
 
   migrateDatabase(db);

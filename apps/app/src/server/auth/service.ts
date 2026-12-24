@@ -99,6 +99,7 @@ type AuthContext = {
   verify: () => Promise<string | null>;
   verifyNow: () => Promise<string | null>;
   passwordConfigured: () => boolean;
+  passwordListeners: Set<() => void>;
 };
 
 const VALID_AUTH_SOURCES = new Set<AuthenticationSource>(AuthenticationSourceSchema.options);
@@ -148,10 +149,15 @@ const readOwnerSession = async (
 
   if (!context || !VALID_AUTH_SOURCES.has(context.source)) return null;
 
-  // This machine's own sign-in never answers another machine, even one holding its cookie.
+  // A sign-in made on this machine never answers another one. Browsers send a cookie of 127.0.0.1
+  // to every port there, so any dev server the owner opens can read it.
+  if ((context.loopback || context.source === 'trusted-local') && cameOverNetwork(headers)) {
+    return null;
+  }
+
   if (
     context.source === 'trusted-local' &&
-    (cameOverNetwork(headers) || !context.deviceId || (await verify()) !== context.deviceId)
+    (!context.deviceId || (await verify()) !== context.deviceId)
   ) {
     return null;
   }
@@ -415,9 +421,11 @@ const twoFactorAuth = (context: AuthContext) => {
 const dropMobileClaims = (context: AuthContext, source: MobileClaim['source']) =>
   context.mobileClaims.drop((claim) => claim.source === source);
 
-const dropPasswordClaims = (context: AuthContext) => {
+const endPasswordAccess = (context: AuthContext) => {
   context.linkedClaims.drop();
   context.mobileClaims.drop();
+
+  for (const listener of context.passwordListeners) listener();
 };
 
 const passkeyAuth = (context: AuthContext) => ({
@@ -561,7 +569,7 @@ const changeOwnerPassword = (
     }
 
     passwordChanged(context.store, context.principal.id, authenticated.sessionId);
-    dropPasswordClaims(context);
+    endPasswordAccess(context);
   });
 
 const checkOwnerPassword = (context: AuthContext, password: string, signal?: AbortSignal) =>
@@ -705,7 +713,7 @@ const linkedAuth = (context: AuthContext, photo: ReturnType<typeof createOwnerPh
         principal: context.principal,
         rename: (name) => renameOwner(context, name),
         photo,
-        onSignedOut: () => dropPasswordClaims(context),
+        onSignedOut: () => endPasswordAccess(context),
       }),
   };
 };
@@ -730,14 +738,29 @@ const buildProfileAuth = (context: AuthContext, photo: ReturnType<typeof createO
     checkOwnerPassword(context, password, signal),
   revokeLocalTrust: (headers: Headers) => revokeLocalTrust(context, headers),
   issueLinkedClaim: () => context.linkedClaims.issue(),
-  redeemLinkedClaim: (claim: string, signal?: AbortSignal) =>
-    inResponseTransaction(context.facade, () => context.engine.redeemLinkedClaim(claim), signal),
-  redeemMobileClaim: (claim: string, codeVerifier: string, signal?: AbortSignal) =>
+  redeemLinkedClaim: (headers: Headers, claim: string, signal?: AbortSignal) =>
     inResponseTransaction(
       context.facade,
-      () => context.engine.redeemMobileClaim(claim, codeVerifier),
+      () => context.engine.redeemLinkedClaim(headers, claim),
       signal,
     ),
+  redeemMobileClaim: (
+    headers: Headers,
+    claim: string,
+    codeVerifier: string,
+    signal?: AbortSignal,
+  ) =>
+    inResponseTransaction(
+      context.facade,
+      () => context.engine.redeemMobileClaim(headers, claim, codeVerifier),
+      signal,
+    ),
+  /** Told when a password changed here or on a linked instance ends the access it gave. */
+  onPasswordChanged: (listener: () => void) => {
+    context.passwordListeners.add(listener);
+
+    return () => context.passwordListeners.delete(listener);
+  },
   close: () => {
     context.claims.close();
     context.linkedClaims.close();
@@ -811,6 +834,7 @@ export const openProfileAuthentication = async (
     verify,
     verifyNow,
     passwordConfigured,
+    passwordListeners: new Set(),
   };
 
   return buildProfileAuth(context, photo);

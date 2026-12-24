@@ -6,7 +6,7 @@ import { errorMessage } from '@visor/cli-shared/error-message';
 import { colors } from '@visor/cli-shared/theme/colors';
 import { defineCommand } from 'citty';
 
-import { ensureProxy, PROXY_DASHBOARD, proxyStatus, stopProxy } from './proxy';
+import { ensureProxy, openToNetwork, PROXY_DASHBOARD, proxyStatus, stopProxy } from './proxy';
 
 const exit = (code: number): never => process.exit(code);
 
@@ -31,6 +31,14 @@ const printStatus = async (json: boolean) => {
     `${colors.text('Proxy')}      ${status.state === 'running' ? colors.success(status.state) : colors.warn(status.state)}`,
   );
   console.log(`${colors.text('Dashboard')}  ${colors.muted(status.dashboard)}`);
+
+  if (await openToNetwork()) {
+    console.log(
+      colors.warn(
+        'Other devices on your network can open these dev servers. `visor proxy stop` ends that.',
+      ),
+    );
+  }
 
   if (!status.hosts.length) console.log(colors.secondary('No worktree routes.'));
 

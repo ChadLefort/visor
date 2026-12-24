@@ -292,7 +292,7 @@ it('allows linked sign-in when 2FA is off and refuses it with 401 when 2FA is en
   await f.auth.setPassword(local.headers, password);
 
   const claimBefore = f.auth.issueLinkedClaim();
-  const linkedBefore = await f.auth.redeemLinkedClaim(claimBefore);
+  const linkedBefore = await f.auth.redeemLinkedClaim(new Headers(), claimBefore);
 
   expect(linkedBefore.status).toBe(200);
   expect(linkedBefore.headers.getSetCookie().some((c) => c.includes('session_token='))).toBe(true);
@@ -312,7 +312,7 @@ it('allows linked sign-in when 2FA is off and refuses it with 401 when 2FA is en
   expect(verified.status).toBe(200);
 
   const claimWith2fa = f.auth.issueLinkedClaim();
-  const linkedWith2fa = await f.auth.redeemLinkedClaim(claimWith2fa);
+  const linkedWith2fa = await f.auth.redeemLinkedClaim(new Headers(), claimWith2fa);
 
   expect(linkedWith2fa.status).toBe(401);
   expect(linkedWith2fa.headers.getSetCookie().some((c) => c.includes('session_token='))).toBe(

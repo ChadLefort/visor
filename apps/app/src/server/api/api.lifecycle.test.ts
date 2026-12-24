@@ -38,7 +38,7 @@ const start = async () => {
     await fixture.close();
   });
 
-  const request = (path: string, options: RequestInit = {}) =>
+  const request = (path: string, options: RequestInit = {}, address?: string) =>
     api.fetch(
       new Request(`${config.origin}${path}`, {
         ...options,
@@ -48,6 +48,7 @@ const start = async () => {
           ...Object.fromEntries(new Headers(options.headers)),
         },
       }),
+      address,
     );
 
   return { ...fixture, app, api, request, settings };
@@ -106,6 +107,36 @@ it('cancels and drains a stalled body reader even when its source cancellation n
   await api.close();
   expect(cancelled).toBe(true);
   expect((await response).status).toBe(500);
+});
+
+it('keeps answering this machine and other devices while one device stalls its requests', async () => {
+  const { api, request } = await start();
+  const sessionFrom = (address: string) => request('/api/session', {}, address);
+  let reading = 0;
+  const allReading = Promise.withResolvers<void>();
+
+  const stalled = Array.from({ length: 64 }, () =>
+    request(
+      '/api/auth/mobile/redeem',
+      {
+        method: 'POST',
+        body: new ReadableStream<Uint8Array>({
+          pull: () => {
+            if (++reading === 64) allReading.resolve();
+          },
+        }),
+      },
+      '192.168.1.66',
+    ),
+  );
+
+  await allReading.promise;
+  expect((await sessionFrom('192.168.1.66')).status).toBe(503);
+  expect((await sessionFrom('192.168.1.20')).status).not.toBe(503);
+  expect((await sessionFrom('127.0.0.1')).status).not.toBe(503);
+
+  await api.close();
+  await Promise.all(stalled);
 });
 
 it('distinguishes internal authentication failures without leaking SDK payloads or uncertain session cookies', async () => {

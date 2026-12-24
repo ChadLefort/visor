@@ -3,6 +3,7 @@ import { RequestError } from '@visor/shared/responses';
 import { hashPassword } from 'better-auth/crypto';
 
 import { openOwnedStore } from '~/server/database/owned-store';
+import { forgetStoredDevices } from '~/server/push/stored-devices';
 
 import { readOwnerRow } from '../owner-store';
 import { storePasswordHash } from './password-hash';
@@ -23,6 +24,7 @@ export const resetOwnerPassword = async (database: string, password: string) => 
 
     await store.assertOwner();
     storePasswordHash(store, principal.id, hash, { at: Date.now(), signOut: true });
+    await forgetStoredDevices(store);
 
     return principal.username;
   } finally {

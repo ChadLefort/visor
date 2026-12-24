@@ -57,6 +57,13 @@
       "when": 1797657935134,
       "tag": "0007_kept_usage",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1798099466824,
+      "tag": "0008_session_loopback",
+      "breakpoints": true
     }
   ]
 }

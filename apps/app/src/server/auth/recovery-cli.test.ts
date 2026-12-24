@@ -17,8 +17,11 @@ import {
   user,
   verification,
 } from '~/server/database/schema';
+import { createSecretRows } from '~/server/database/secret-rows';
+import type { SecretRow } from '~/server/database/secret-rows';
 import { runBackendCli } from '~/server/local-backend/commands';
 import * as control from '~/server/local-backend/control';
+import { PUSH_ROW } from '~/server/push/stored-devices';
 
 import { hashKey } from './key-hash';
 import { fromThisMachine } from './local.fixture';
@@ -344,7 +347,32 @@ it('requires confirmation or --yes for recover and clears 2FA, passkeys, and OID
   });
   expect(cancelledLogs.join('\n')).toContain('cancelled');
 
+  const pushRow = async (work: (row: SecretRow) => Promise<unknown>) => {
+    const opened = await openOwnedStore({ database: f.database });
+
+    try {
+      return await work(createSecretRows(opened)(PUSH_ROW));
+    } finally {
+      await opened.close();
+    }
+  };
+
+  const vapid = {
+    publicKey: Buffer.alloc(65, 1).toString('base64url'),
+    privateKey: Buffer.alloc(32, 1).toString('base64url'),
+  };
+
+  const lostPhone = {
+    endpoint: 'https://fcm.googleapis.com/fcm/send/lost',
+    p256dh: Buffer.alloc(65, 1).toString('base64url'),
+    auth: Buffer.alloc(16, 1).toString('base64url'),
+    origin: 'https://visor.example.com',
+  };
+
+  await pushRow((row) => row.write({ vapid, devices: [lostPhone] }));
   await runAuthRecoveryCli(['recover', '--yes', '--root', f.root], { log: () => {} });
+
+  expect(await pushRow((row) => row.read())).toMatchObject({ vapid, devices: [] });
 
   const store = await openOwnedStore({ database: f.database });
 

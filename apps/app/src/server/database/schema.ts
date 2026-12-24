@@ -192,6 +192,8 @@ export const sessionContext = sqliteTable(
       .references(() => session.id, { onDelete: 'cascade' }),
     source: text('source', { enum: ['password', 'passkey', 'oidc', 'trusted-local'] }).notNull(),
     deviceId: text('device_id').references(() => deviceBinding.id),
+    // Empty for a sign-in from before this was kept.
+    loopback: integer('loopback', { mode: 'boolean' }),
   },
   () => [
     check(

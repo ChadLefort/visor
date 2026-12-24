@@ -28,7 +28,7 @@ import { createActivitySync } from './activity-sync';
 import { createApnsRelaySender } from './apns';
 import { alertMessage, noticeConversation, relayedMessage } from './apns-alerts';
 import { clear, cleared, clearStale, dismissed, showing } from './clearing';
-import { parsePushConfig } from './config';
+import { parsePushConfig, withoutDevices } from './config';
 import type { PushSubscribe } from './config';
 import {
   registerActivity,
@@ -49,7 +49,7 @@ import { createNoticeWatch, heldReminderIds, nextNotice } from './notices';
 import { askToRenew, sendToPhones, syncBadge } from './phones';
 import { createPresence } from './presence';
 import { createRenewals } from './renewal';
-import { apnsRelayOf } from './state';
+import { apnsRelayOf, save } from './state';
 import type { NoticeListener, PushOptions, PushState } from './state';
 import { deskHere, desktopHere, hears, heldAtDesk, showHere } from './telling';
 
@@ -392,6 +392,8 @@ export const createPushService = (options: PushOptions) => {
     subscribe: (input: PushSubscribe) => subscribe(state, input),
     unsubscribe: (input: { endpoint?: string }) => unsubscribe(state, input),
     removeDevice: (id: string) => removeDevice(state, id),
+    /** A device that is still signed in registers again by itself. */
+    forgetDevices: () => save(state, withoutDevices(state.config)),
     registerPhone: (input: ApnsRegister) => registerPhone(state, input),
     unregisterPhone: (token: string) => unregisterPhone(state, token),
     registerActivity: (input: ApnsActivity) => registerActivity(state, input),

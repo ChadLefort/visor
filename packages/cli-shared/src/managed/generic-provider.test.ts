@@ -15,6 +15,23 @@ const servicesWith = (contents: object) => {
   return genericProvider.services(repository).map(({ id }) => id);
 };
 
+test('an Astro server with a .localhost name stays off the network on a Mac', async () => {
+  const platform = Object.getOwnPropertyDescriptor(process, 'platform');
+
+  Object.defineProperty(process, 'platform', { value: 'darwin' });
+
+  try {
+    const [launch] = await genericProvider.launches(repository, [
+      { service: 'astro-site', port: 3100, origin: 'http://fix.astro-site.shop.localhost' },
+    ]);
+
+    expect(launch?.args).toContain('127.0.0.1');
+    expect(launch?.args).not.toContain('0.0.0.0');
+  } finally {
+    if (platform) Object.defineProperty(process, 'platform', platform);
+  }
+});
+
 test('only a repository that depends on Astro can run its dev server', () => {
   expect(genericProvider.services(repository)).toEqual([]);
   expect(servicesWith({ scripts: { dev: 'vite' }, dependencies: { vite: '8.0.0' } })).toEqual([]);
