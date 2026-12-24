@@ -639,7 +639,9 @@ struct ShellMessage: View {
         }
       }
 
-      if !shell.output.isEmpty {
+      if shell.running {
+        RunningShellOutput(shell: shell)
+      } else if !shell.output.isEmpty {
         Text(ToolPresentation.readable(shell.output))
           .font(.mono(12))
           .foregroundStyle(Palette.muted)
@@ -659,6 +661,51 @@ struct ShellMessage: View {
     case "stopped": "Stopped"
     case "failed": "Failed"
     default: shell.exitCode.map { "Exit \($0)" } ?? shell.status.capitalized
+    }
+  }
+}
+
+// oxlint-disable-next-line visor/comments -- the web app's ShellCommandEntry shows a running command this way
+/// Closed until it's asked for, and then all of it in a box that scrolls and stays where it was read.
+private struct RunningShellOutput: View {
+  @Environment(TranscriptRowState.self) private var rows
+  let shell: Message.ShellCommand
+
+  private static let maxHeight: CGFloat = 360
+
+  var body: some View {
+    let key = "shell:\(shell.requestId ?? shell.command)"
+    let open = rows.isOpen(key)
+
+    VStack(alignment: .leading, spacing: 8) {
+      Button {
+        withAnimation(.snappy) { rows.toggle(key) }
+      } label: {
+        HStack(spacing: 6) {
+          Image(systemName: "chevron.right")
+            .font(ChatFont.caption.weight(.semibold))
+            .rotationEffect(.degrees(open ? 90 : 0))
+          Text("Output").font(ChatFont.caption)
+          Spacer(minLength: 0)
+        }
+        .foregroundStyle(Palette.dim)
+        .contentShape(.rect)
+      }
+      .buttonStyle(.plain)
+      .accessibilityValue(open ? "Expanded" : "Collapsed")
+
+      if open {
+        ScrollView {
+          Text(ToolPresentation.readable(shell.output))
+            .font(.mono(12))
+            .foregroundStyle(Palette.muted)
+            .textSelection(.enabled)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .frame(maxHeight: Self.maxHeight)
+        .fixedSize(horizontal: false, vertical: true)
+      }
     }
   }
 }
