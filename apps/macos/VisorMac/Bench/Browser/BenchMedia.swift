@@ -32,30 +32,31 @@
       _ = try await run("history.pushState(0, '', '#here')", in: tab)
       try expect(tab.media.question != nil, "A page that only changed its own address lost its question.")
 
+      try await rest(1)
       BrowserFocus.landOnBar(in: window)
       try escape()
-      steps["not now"] = try await told(tab)
+      steps["not now"] = try await told(tab, after: "not now")
       steps["asked again on the same page"] = try await run("ask().then(() => document.title)", in: tab)
       try expect(tab.media.question == nil, "The page could ask again after a not now.")
 
-      tab.reload()
+      try await revisit(tab)
       _ = try await asks(tab)
       tab.changeMedia(of: site) { $0.remember(true, [.microphone], for: site) }
-      steps["allowed"] = try await told(tab)
+      steps["allowed"] = try await told(tab, after: "allowed")
       try await uses(tab, [.microphone])
       _ = try await run("stop()", in: tab)
       try await uses(tab, [])
 
-      tab.reload()
+      try await revisit(tab)
       try await uses(tab, [.microphone])
-      steps["next visit"] = try await told(tab)
+      steps["next visit"] = try await told(tab, after: "next visit")
       try expect(tab.media.question == nil, "An allowed site was asked about again.")
 
       let inside = open("microphone&frame")
 
       steps["frame asked"] = try await asks(inside)
       inside.changeMedia(of: framed) { $0.remember(true, [.microphone], for: framed) }
-      steps["frame allowed"] = try await told(inside)
+      steps["frame allowed"] = try await told(inside, after: "frame allowed")
       try await uses(inside, [.microphone])
       inside.changeMedia(of: framed) { $0.forget(framed) }
       steps["frame taken back"] = try await asks(inside)
@@ -66,16 +67,16 @@
 
       steps["rest asked"] = try await asks(both)
       both.changeMedia(of: site) { $0.remember(false, [.camera], for: site) }
-      steps["denied"] = try await told(both)
+      steps["denied"] = try await told(both, after: "denied")
       both.changeMedia(of: site) { $0.remember(true, [.camera], for: site) }
-      both.reload()
-      steps["both allowed"] = try await told(both)
+      try await revisit(both)
+      steps["both allowed"] = try await told(both, after: "both allowed")
       try await uses(both, [.camera, .microphone])
 
       MacDevices.fakeRefusals = [.microphone]
-      both.reload()
+      try await revisit(both)
       try await frames.until("Nothing said that macOS refuses.") { both.media.blocked?.devices == [.microphone] }
-      steps["macOS refuses"] = try await told(both)
+      steps["macOS refuses"] = try await told(both, after: "macOS refuses")
 
       return steps.mapValues {
         $0.replacing("\(host):\(port)", with: "site").replacing("localhost:\(port)", with: "frame")
@@ -89,9 +90,19 @@
       return tab.media.question?.line ?? "nothing"
     }
 
-    private func told(_ tab: BrowserTab) async throws -> String {
-      try await frames.until("The page got no answer.") {
-        tab.title.map { $0.hasPrefix("got") || $0.hasSuffix("Error") } == true
+    private func revisit(_ tab: BrowserTab) async throws {
+      try await run("document.title = 'leaving'", in: tab)
+      try await frames.until("The page didn't take a new title.") { tab.title == "leaving" }
+      tab.reload()
+    }
+
+    private func told(_ tab: BrowserTab, after step: String) async throws -> String {
+      do {
+        try await frames.until("") { tab.title.map { $0.hasPrefix("got") || $0.hasSuffix("Error") } == true }
+      } catch {
+        throw BenchFailure(
+          "After \(step) the page got no answer: it says \(tab.title ?? "nothing") and \(tab.media.question?.line ?? "asks nothing")."
+        )
       }
 
       return tab.title ?? "nothing"

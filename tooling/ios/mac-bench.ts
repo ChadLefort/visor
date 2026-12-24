@@ -477,7 +477,9 @@ const measure = async (context: Launch, identity: Identity) => {
     measured.browserUnblocked = await launch('browser-unblocked', context);
   }
 
-  if (wanted.has(NAMED_ONLY)) measured.browserMedia = await launch(NAMED_ONLY, context, ['-VisorFakeMedia', 'YES']);
+  if (wanted.has(NAMED_ONLY)) {
+    measured.browserMedia = await launch(NAMED_ONLY, context, ['-VisorFakeMedia', 'YES']);
+  }
 
   const suites: Record<string, unknown> = {};
 

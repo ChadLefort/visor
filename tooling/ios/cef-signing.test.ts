@@ -68,11 +68,7 @@ test.each(['-', 'Developer ID Application: Fixture (TEST)'])(
       [`Contents/Frameworks/${CEF_FRAMEWORK}`]: [],
       'Contents/Frameworks/libVisorCEF.dylib': [],
       ...helperEntitlements,
-      '': [
-        ...CODE,
-        'com.apple.security.device.audio-input',
-        'com.apple.security.device.camera',
-      ],
+      '': [...CODE, 'com.apple.security.device.audio-input', 'com.apple.security.device.camera'],
     });
   },
 );
