@@ -281,9 +281,7 @@ final class TextVim {
       return ownsWindow(parent) && containsHostingView(window.contentView, depth: 0)
     }
 
-    let name = NSStringFromClass(type(of: window))
-
-    return name.contains("MenuBarExtra") && containsHostingView(window.contentView, depth: 0)
+    return window is MenuBarPanel && containsHostingView(window.contentView, depth: 0)
   }
 
   func editableTextView(_ responder: NSResponder?) -> NSTextView? {
@@ -305,7 +303,7 @@ final class TextVim {
 
     let name = NSStringFromClass(type(of: window))
 
-    if name.contains("Menu") && !name.contains("MenuBarExtra") { return true }
+    if name.contains("Menu") && !(window is MenuBarPanel) { return true }
 
     return name.contains("Alert") || name.contains("ViewService") || name.contains("Remote")
   }

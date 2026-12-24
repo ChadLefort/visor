@@ -3,10 +3,10 @@ import SwiftUI
 import VisorKit
 
 struct MenuBarContent: View {
+  let close: () -> Void
   @Environment(AppModel.self) private var app
   @Environment(Keyboard.self) private var keyboard
   @Environment(\.openWindow) private var openWindow
-  @Environment(\.dismiss) private var dismiss
   @State private var settings = SettingsStore()
 
   private static let shown = 6
@@ -189,7 +189,7 @@ struct MenuBarContent: View {
         show(run)
       } else {
         run()
-        dismiss()
+        close()
       }
     } label: {
       HStack {
@@ -206,57 +206,7 @@ struct MenuBarContent: View {
     openWindow(id: VisorWindow.main)
     NSApp.activate()
     action()
-    dismiss()
-  }
-}
-
-struct MenuBarLabel: View {
-  let app: AppModel
-
-  var body: some View {
-    #if DEBUG
-      let _ = HitchMeter.body("MenuBarLabel")
-    #endif
-    let count = app.live.needs.rows.count
-    let mark = Image(nsImage: Self.mark(ThemeStore.shared.theme))
-
-    if count > 0 {
-      Label {
-        Text("\(count)")
-      } icon: {
-        mark
-      }
-      .labelStyle(.titleAndIcon)
-      .accessibilityLabel("Visor, \(count) need you")
-    } else {
-      Label {
-        Text("Visor")
-      } icon: {
-        mark
-      }.labelStyle(.iconOnly)
-    }
-  }
-
-  @MainActor private static var marks: [VisorTheme: NSImage] = [:]
-
-  // oxlint-disable-next-line visor/comments -- menu bar items show images, not live views
-  /// A menu bar item shows an image rather than a live view, so it's drawn once for each theme.
-  @MainActor private static func mark(_ theme: VisorTheme) -> NSImage {
-    if let drawn = marks[theme] { return drawn }
-
-    // oxlint-disable-next-line visor/comments -- macOS menu bar icon size and image centring
-    // The menu bar's own icons are 16 pt. The bar centres the image on the count's line box, which sits above the
-    // digits' middle, so the mark is drawn half a point low in a taller image to line up with them.
-    let renderer = ImageRenderer(
-      content: MascotMark(halo: 0).frame(width: 16, height: 16).padding(.top, 1).frame(width: 16, height: 17))
-
-    renderer.scale = 2
-
-    let drawn = renderer.nsImage ?? NSImage()
-
-    marks[theme] = drawn
-
-    return drawn
+    close()
   }
 }
 

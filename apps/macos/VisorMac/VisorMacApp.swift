@@ -49,13 +49,6 @@ struct VisorMacApp: App {
     }
     .defaultSize(width: 1440, height: 900)
     .commands { VisorCommands(app: app) }
-
-    MenuBarExtra {
-      MenuBarContent().sceneRoot(app)
-    } label: {
-      MenuBarLabel(app: app)
-    }
-    .menuBarExtraStyle(.window)
   }
 }
 
