@@ -7,6 +7,7 @@ import { hasRepository, isChat, worksInVm } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { conversationsOf } from '@visor/shared/home/dashboard';
 import type { Dashboard } from '@visor/shared/home/dashboard';
+import { definition } from '@visor/shared/navigation/keybindings';
 import { useCommands } from '@visor/ui/commands/registry';
 import type { Command } from '@visor/ui/commands/registry';
 import { GitBranch, GitFork, Pencil } from 'lucide-react';
@@ -34,7 +35,7 @@ const gitCommands = (panel: RunPanelControl): Command[] => [
   },
   {
     id: `${OPEN_GIT}-chat`,
-    label: 'Toggle Git',
+    label: definition('leader.diff').label,
     icon: GitBranch,
     leader: 'leader.diff',
     replaces: OPEN_GIT,

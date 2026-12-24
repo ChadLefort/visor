@@ -1,5 +1,6 @@
 import type { EditorView } from '@codemirror/view';
 import { pathAndLines } from '@visor/shared/code/review';
+import { definition } from '@visor/shared/navigation/keybindings';
 import type { Command } from '@visor/ui/commands/registry';
 import type { ContextMenuItem, ContextMenuSections } from '@visor/ui/context-menu/ContextMenu';
 import { clipboardItems } from '@visor/ui/context-menu/fallback';
@@ -89,14 +90,14 @@ export const commentCommands = (session: FileSession): Command[] => [
   {
     id: COMMENT_LINES,
     leader: 'leader.comment' as const,
-    label: 'Comment on these lines',
+    label: definition('leader.comment').label,
     icon: MessageSquarePlus,
     run: () => commentOnSelection(session),
   },
   {
     id: COMMENT_FILE,
     leader: 'leader.comment-file' as const,
-    label: 'Comment on this file',
+    label: definition('leader.comment-file').label,
     icon: MessageSquarePlus,
     run: () => commentOnFile(session),
   },
@@ -104,14 +105,14 @@ export const commentCommands = (session: FileSession): Command[] => [
   {
     id: EXPLAIN_THIS,
     leader: 'leader.explain' as const,
-    label: 'Explain this',
+    label: definition('leader.explain').label,
     icon: MessageCircleQuestion,
     run: () => askAboutHere(session, 'explain'),
   },
   {
     id: FIX_THIS,
     leader: 'leader.fix' as const,
-    label: 'Fix this',
+    label: definition('leader.fix').label,
     icon: Wrench,
     run: () => askAboutHere(session, 'fix'),
   },
@@ -121,7 +122,7 @@ const symbolCommands = (session: FileSession): Command[] => [
   {
     id: GO_TO_DEFINITION,
     leader: 'leader.definition' as const,
-    label: 'Go to definition',
+    label: definition('leader.definition').label,
     icon: SquareArrowOutUpRight,
     run: () => void goToLocationHere(session, 'definition'),
   },
@@ -140,21 +141,21 @@ const symbolCommands = (session: FileSession): Command[] => [
   {
     id: FIND_REFERENCES,
     leader: 'leader.references' as const,
-    label: 'Find references',
+    label: definition('leader.references').label,
     icon: ListTree,
     run: () => void findReferencesHere(session),
   },
   {
     id: RENAME_SYMBOL,
     leader: 'leader.rename' as const,
-    label: 'Rename',
+    label: definition('leader.rename').label,
     icon: PencilLine,
     run: () => void renameHere(session),
   },
   {
     id: CODE_ACTIONS,
     leader: 'leader.code-action' as const,
-    label: 'Code actions',
+    label: definition('leader.code-action').label,
     icon: Lightbulb,
     run: () => void codeActionsHere(session),
   },
@@ -163,7 +164,7 @@ const symbolCommands = (session: FileSession): Command[] => [
 const sendErrorCommand = (session: FileSession): Command => ({
   id: SEND_ERROR,
   leader: 'leader.send-error' as const,
-  label: 'Add this error to next message',
+  label: definition('leader.send-error').label,
   icon: Send,
   run: () => void sendErrorHere(session),
 });
@@ -178,21 +179,21 @@ const inspectCommands = (session: FileSession): Command[] => [
   {
     id: SHOW_HOVER,
     leader: 'leader.hover' as const,
-    label: 'Show the type here',
+    label: definition('leader.hover').label,
     icon: Info,
     run: () => void showHoverHere(session),
   },
   {
     id: NEXT_ERROR,
     leader: 'leader.next-error' as const,
-    label: 'Next error',
+    label: definition('leader.next-error').label,
     icon: ArrowDown,
     run: () => void jumpToErrorHere(session, 'next'),
   },
   {
     id: PREVIOUS_ERROR,
     leader: 'leader.previous-error' as const,
-    label: 'Previous error',
+    label: definition('leader.previous-error').label,
     icon: ArrowUp,
     run: () => void jumpToErrorHere(session, 'previous'),
   },
@@ -210,28 +211,28 @@ const listCommands = (session: FileSession): Command[] => [
   {
     id: FILE_SYMBOLS,
     leader: 'leader.file-symbols' as const,
-    label: 'Symbols in this file',
+    label: definition('leader.file-symbols').label,
     icon: Shapes,
     run: () => void fileSymbolsHere(session),
   },
   {
     id: PROJECT_SYMBOLS,
     leader: 'leader.project-symbols' as const,
-    label: 'Symbols in this project',
+    label: definition('leader.project-symbols').label,
     icon: Shapes,
     run: () => void projectSymbolsHere(session),
   },
   {
     id: CALL_HIERARCHY,
     leader: 'leader.call-hierarchy' as const,
-    label: 'Calls to and from this function',
+    label: definition('leader.call-hierarchy').label,
     icon: Network,
     run: () => void callHierarchyHere(session),
   },
   {
     id: SHOW_PROBLEMS,
     leader: 'leader.problems' as const,
-    label: 'Problems in this file',
+    label: definition('leader.problems').label,
     icon: TriangleAlert,
     run: () => void problemsHere(session),
   },
@@ -247,21 +248,21 @@ const fileCommands = (session: FileSession): Command[] => [
   {
     id: ORGANIZE_IMPORTS,
     leader: 'leader.organize-imports' as const,
-    label: 'Organize imports',
+    label: definition('leader.organize-imports').label,
     icon: ArrowUpDown,
     run: () => void organizeImportsHere(session),
   },
   {
     id: TOGGLE_INLAY_HINTS,
     leader: 'leader.inlay-hints' as const,
-    label: 'Toggle inlay hints',
+    label: definition('leader.inlay-hints').label,
     icon: TextCursorInput,
     run: () => void toggleInlayHintsHere(session),
   },
   {
     id: RESTART_LANGUAGE_SERVER,
     leader: 'leader.restart-language-server' as const,
-    label: 'Restart the language server',
+    label: definition('leader.restart-language-server').label,
     icon: RefreshCw,
     run: () => void restartServerHere(session),
   },

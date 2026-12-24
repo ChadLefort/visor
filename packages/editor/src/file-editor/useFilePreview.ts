@@ -1,3 +1,4 @@
+import { definition } from '@visor/shared/navigation/keybindings';
 import { useCommands } from '@visor/ui/commands/registry';
 import { Eye } from 'lucide-react';
 import { useState } from 'react';
@@ -23,7 +24,7 @@ export const useFilePreview = (path: string, commenting: unknown, active = true)
           {
             id: TOGGLE_PREVIEW,
             leader: 'leader.preview' as const,
-            label: 'Preview this file',
+            label: definition('leader.preview').label,
             icon: Eye,
             run: toggle,
           },

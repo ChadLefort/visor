@@ -1,4 +1,5 @@
 import type { CodeTree } from '@visor/shared/code/code';
+import { definition } from '@visor/shared/navigation/keybindings';
 import { useCommands } from '@visor/ui/commands/registry';
 import { History } from 'lucide-react';
 import { useState } from 'react';
@@ -27,7 +28,7 @@ export const RecentFiles: FC<RecentFilesProps> = ({ directory, tree, onOpen }) =
     {
       id: RECENT_FILES,
       leader: 'leader.recent-files' as const,
-      label: 'Recent files',
+      label: definition('leader.recent-files').label,
       icon: History,
       run: () => setRows(recentRows(directory, tree)),
     },

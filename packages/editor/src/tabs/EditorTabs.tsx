@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
+import { definition } from '@visor/shared/navigation/keybindings';
 import { ApiError } from '@visor/ui/api';
 import { useCommands } from '@visor/ui/commands/registry';
 import type { Command } from '@visor/ui/commands/registry';
@@ -217,21 +218,21 @@ const navigationCommands = (
     {
       id: NEXT_TAB,
       leader: 'leader.next-tab' as const,
-      label: 'Next tab',
+      label: definition('leader.next-tab').label,
       icon: ChevronRight,
       run: () => step(1),
     },
     {
       id: PREVIOUS_TAB,
       leader: 'leader.previous-tab' as const,
-      label: 'Previous tab',
+      label: definition('leader.previous-tab').label,
       icon: ChevronLeft,
       run: () => step(-1),
     },
     {
       id: OTHER_TAB,
       leader: 'leader.other-tab' as const,
-      label: 'Other tab',
+      label: definition('leader.other-tab').label,
       icon: ArrowLeftRight,
       run: other,
     },
@@ -250,7 +251,7 @@ const activeTabCommands = (
     {
       id: CLOSE_TAB,
       leader: 'leader.close-tab' as const,
-      label: 'Close tab',
+      label: definition('leader.close-tab').label,
       icon: X,
       run: () => close(file),
     },
@@ -285,7 +286,7 @@ const useTabCommands = ({
           {
             id: LIST_TABS,
             leader: 'leader.list-tabs' as const,
-            label: 'Open tabs',
+            label: definition('leader.list-tabs').label,
             icon: Files,
             run: list,
           },

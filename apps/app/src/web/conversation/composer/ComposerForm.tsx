@@ -7,7 +7,7 @@ import {
 } from '@visor/shared/composer/slash-commands';
 import type { SlashCommand } from '@visor/shared/composer/slash-commands';
 import { IMAGE_TYPES } from '@visor/shared/images/attachments';
-import { held } from '@visor/shared/navigation/keybindings';
+import { definition, held } from '@visor/shared/navigation/keybindings';
 import { errorText } from '@visor/ui/api';
 import { useCommands } from '@visor/ui/commands/registry';
 import { IconButton, Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
@@ -204,7 +204,7 @@ const useFocusComposerCommand = (run: () => void) =>
     {
       id: FOCUS_COMPOSER,
       leader: 'leader.composer' as const,
-      label: 'Focus the message box',
+      label: definition('leader.composer').label,
       icon: TextCursorInput,
       run,
     },

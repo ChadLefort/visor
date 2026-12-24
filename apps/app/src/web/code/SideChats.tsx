@@ -2,6 +2,7 @@ import { isArchived } from '@visor/shared/chats/archive';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { isChatKind } from '@visor/shared/chats/ticket';
 import { conversationsOf } from '@visor/shared/home/dashboard';
+import { definition } from '@visor/shared/navigation/keybindings';
 import { useCommands } from '@visor/ui/commands/registry';
 import { IconButton } from '@visor/ui/controls/controls';
 import { relativeTime } from '@visor/ui/display-time';
@@ -36,7 +37,7 @@ export const SideChats: FC<{ folder: string }> = ({ folder: directory }) => {
           {
             id: 'side-chats',
             leader: 'leader.side-chats' as const,
-            label: 'Reopen side chat',
+            label: definition('leader.side-chats').label,
             icon: MessagesSquare,
             run: reopen,
           },
