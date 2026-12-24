@@ -5,6 +5,7 @@ import { themeCss } from '@visor/ui/themes/css';
 
 import { articleLd } from '../seo/seo';
 import Share from '../seo/Share.astro';
+import BrowserColors from '../theme/BrowserColors.astro';
 
 // One Dark until the head script paints the visitor's theme over it, as base.css does in the app.
 const oneDark = BUILT_IN_THEMES.find((theme) => theme.id === 'one-dark');
@@ -14,5 +15,6 @@ const { title, description } = Astro.locals.starlightRoute.entry.data;
 ---
 
 <Default />
+<BrowserColors />
 <Share structuredData={[articleLd({ title, description, pathname: Astro.url.pathname })]} />
 {oneDark && <style is:inline set:html={themeCss(oneDark)} />}

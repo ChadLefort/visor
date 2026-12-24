@@ -4,6 +4,7 @@ import { SITE_ORIGIN } from '@visor/shared/site';
 import { defineConfig } from 'astro/config';
 
 import { CODE_FRAME_STYLES, codeThemes, codeThemeSelector } from './src/docs/code-themes';
+import { paintedIslands } from './src/islands/integration';
 
 export default defineConfig({
   site: SITE_ORIGIN,
@@ -15,6 +16,7 @@ export default defineConfig({
   image: { layout: 'constrained' },
   redirects: { '/docs/connect/frame': '/docs/frame/overview/' },
   integrations: [
+    paintedIslands,
     react({ compiler: { target: '19', reportDiagnostics: true } }),
     starlight({
       title: 'Visor docs',

@@ -2,6 +2,7 @@ import type { Context } from '@earendil-works/chord/context';
 import { defineExtension, defineTool } from '@earendil-works/pi-durable';
 import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 import type { Schema } from '@earendil-works/pi-schema';
+import { parseDate, today } from '@internationalized/date';
 import {
   CalendarDateSchema,
   CalendarEventInputSchema,
@@ -12,7 +13,8 @@ import type { CalendarEvent, CalendarEventInput } from '@visor/shared/calendar/c
 import type { CalendarSources } from '@visor/shared/calendar/calendar-sources';
 import { TimeZoneSchema } from '@visor/shared/crons/crons';
 import { objectKeys } from '@visor/shared/object-keys';
-import { TODO_FIELDS, TODO_ID, TodoInputSchema } from '@visor/shared/todos/todo-list';
+import { localTimeZone } from '@visor/shared/time/time-zone';
+import { TODO_FIELDS, TODO_ID, TODO_PAGE, TodoInputSchema } from '@visor/shared/todos/todo-list';
 import type { Todo } from '@visor/shared/todos/todo-list';
 import { TOOL_CATALOG, toolRegistration } from '@visor/shared/tools/tool-catalog';
 import * as z from 'zod/mini';
@@ -44,7 +46,17 @@ const requireOwnChat = async (api: ToolExecutionApi, context: Context) => {
 };
 
 export type OwnerPlanning = {
-  todos: Pick<TodoActions, 'listTodos' | 'createTodo' | 'editTodo' | 'completeTodo' | 'deleteTodo'>;
+  todos: Pick<
+    TodoActions,
+    | 'listTodos'
+    | 'listDoneTodos'
+    | 'findTodos'
+    | 'createTodo'
+    | 'editTodo'
+    | 'completeTodo'
+    | 'reopenTodo'
+    | 'deleteTodo'
+  >;
   events: Pick<
     CalendarActions,
     'createCalendarEvent' | 'getCalendarEvent' | 'editCalendarEvent' | 'deleteCalendarEvent'
@@ -61,7 +73,7 @@ export const ownerPlanning = (
 
 const todoLine = (todo: Todo) =>
   [
-    `${todo.id}: ${todo.title}${todo.completedAt ? ' (done)' : ''}`,
+    `${todo.id}: ${todo.title}${todo.completedAt ? ` (done ${todo.completedAt})` : ''}`,
     ...(todo.dueAt ? [`  due ${todo.dueAt}${todo.timeZone ? `, ${todo.timeZone}` : ''}`] : []),
     ...(todo.notes ? [`  notes: ${todo.notes.split('\n')[0]}`] : []),
   ].join('\n');
@@ -102,15 +114,19 @@ const TodosSchema = z.strictObject({
   ),
   timeZone: z.optional(timeZone.check(z.describe('An IANA zone, like America/Chicago.'))),
   id: z.optional(z.string().check(z.regex(TODO_ID))),
+  done: z.optional(
+    z.boolean().check(z.describe('Lists the finished todos instead of the open ones.')),
+  ),
 });
 
 type TodosArgs = z.infer<typeof TodosSchema>;
 
 const TODO_ARGS: Record<TodosArgs['action'], ReadonlySet<string>> = {
-  list: new Set(),
+  list: new Set(['done']),
   add: new Set(['title', 'notes', 'dueAt', 'timeZone']),
   edit: new Set(['id', 'title', 'notes', 'dueAt', 'timeZone']),
   complete: new Set(['id']),
+  reopen: new Set(['id']),
   delete: new Set(['id']),
 };
 
@@ -133,12 +149,18 @@ const EventTimeSchema = z.discriminatedUnion('kind', [
   }),
 ]);
 
+const LISTED_DAYS = 30;
+
 const { start, end, timeZone: rangeZone } = CalendarRangeSchema.shape;
 
 const CalendarSchema = z.strictObject({
   action: z.enum(objectKeys(TOOL_CATALOG.calendar.actions)),
-  start: z.optional(start),
-  end: z.optional(end.check(z.describe('The day after the last day.'))),
+  from: z.optional(start.check(z.describe('The first day. Left out, today.'))),
+  to: z.optional(
+    end.check(
+      z.describe(`The day after the last day. Left out, ${LISTED_DAYS} days after the first.`),
+    ),
+  ),
   timeZone: z.optional(rangeZone.check(z.describe('An IANA zone, like America/Chicago.'))),
   title: z.optional(CalendarEventInputSchema.shape.title),
   time: z.optional(EventTimeSchema),
@@ -150,7 +172,7 @@ const CalendarSchema = z.strictObject({
 type CalendarArgs = z.infer<typeof CalendarSchema>;
 
 const CALENDAR_FIELDS: Record<CalendarArgs['action'], ReadonlySet<string>> = {
-  list: new Set(['start', 'end', 'timeZone']),
+  list: new Set(['from', 'to', 'timeZone']),
   add: new Set(['title', 'time', 'location', 'notes']),
   edit: new Set(['id', 'title', 'time', 'location', 'notes']),
   delete: new Set(['id']),
@@ -165,9 +187,9 @@ const schema = <T extends z.ZodMiniType>(type: T) => z.toJSONSchema(type) as Sch
 
 type TodoAct = (planning: OwnerPlanning, args: TodosArgs, context: Context) => Promise<string>;
 
-const openTodo = async (planning: OwnerPlanning, args: TodosArgs, context: Context) => {
+const namedTodo = async (planning: OwnerPlanning, args: TodosArgs, context: Context) => {
   const id = requireField(args.id, args.action, 'id');
-  const todo = (await planning.todos.listTodos(undefined, context)).find((each) => each.id === id);
+  const [todo] = (await planning.todos.findTodos([id], undefined, context)).items;
 
   if (!todo) throw new Error(`There's no todo ${id}. List them with the list action.`);
 
@@ -191,11 +213,27 @@ const editOf = (
   });
 };
 
+const doneLines = async (planning: OwnerPlanning, context: Context) => {
+  const { items, total } = await planning.todos.listDoneTodos(
+    { limit: TODO_PAGE },
+    undefined,
+    context,
+  );
+
+  if (!items.length) return 'There are no finished todos.';
+
+  const older = total - items.length;
+
+  return [...items.map(todoLine), ...(older ? [`And ${older} older ones.`] : [])].join('\n');
+};
+
 const TODO_ACTIONS: Record<TodosArgs['action'], TodoAct> = {
-  list: async (planning, _args, context) => {
+  list: async (planning, { done }, context) => {
+    if (done) return doneLines(planning, context);
+
     const todos = await planning.todos.listTodos(undefined, context);
 
-    return todos.length ? todos.map(todoLine).join('\n') : 'There are no todos.';
+    return todos.length ? todos.map(todoLine).join('\n') : 'There are no open todos.';
   },
   add: async (planning, { title: said, notes: written, dueAt: due, timeZone: zone }, context) => {
     const todo = await planning.todos.createTodo(
@@ -212,7 +250,7 @@ const TODO_ACTIONS: Record<TodosArgs['action'], TodoAct> = {
     return `Added ${todoLine(todo)}`;
   },
   edit: async (planning, args, context) => {
-    const todo = await openTodo(planning, args, context);
+    const todo = await namedTodo(planning, args, context);
 
     const edited = await planning.todos.editTodo(
       todo.id,
@@ -225,13 +263,19 @@ const TODO_ACTIONS: Record<TodosArgs['action'], TodoAct> = {
     return `Now ${todoLine(edited)}`;
   },
   complete: async (planning, args, context) => {
-    const { id, revision } = await openTodo(planning, args, context);
+    const { id, revision } = await namedTodo(planning, args, context);
     const done = await planning.todos.completeTodo(id, { revision }, undefined, context);
 
     return `Done: ${done.title}`;
   },
+  reopen: async (planning, args, context) => {
+    const { id, revision } = await namedTodo(planning, args, context);
+    const open = await planning.todos.reopenTodo(id, { revision }, undefined, context);
+
+    return `Open again: ${open.title}`;
+  },
   delete: async (planning, args, context) => {
-    const { id, title: gone, revision } = await openTodo(planning, args, context);
+    const { id, title: gone, revision } = await namedTodo(planning, args, context);
 
     await planning.todos.deleteTodo(id, { revision }, undefined, context);
 
@@ -244,10 +288,10 @@ const todosTool = (planning: OwnerPlanning) =>
     ...toolRegistration('todos'),
     description: [
       "Keep the owner's todo list, which the app and the frame show. Pick what to do with `action`.",
-      '`list` lists the todos in their order, with ids, due times and the first line of their notes. Done ones say so.',
+      '`list` lists the open todos in their order, with ids, due times and the first line of their notes. With `done: true` it lists the finished ones instead, the latest first.',
       "`add` adds a todo with `title` and optional `notes`. Give `dueAt` and `timeZone` together when it has a time; leave both out when it doesn't. Say what you added.",
       '`edit` changes the todo with `id`, as `list` gives it, and only the fields given, like a new `dueAt`.',
-      '`complete` marks the todo with `id` done, once it is. `delete` takes it off the list for good, when the owner no longer wants it. Say which one.',
+      '`complete` marks the todo with `id` done, once it is, and `reopen` puts a finished one back on the list. `delete` removes one for good, open or finished, when the owner no longer wants it. Say which one.',
     ].join(' '),
     parameters: schema(TodosSchema),
     execute: async (args, api, context) => {
@@ -276,18 +320,22 @@ const editableEvent = ({
 }: CalendarEvent) => event;
 
 const CALENDAR_ACTIONS: Record<CalendarArgs['action'], CalendarAct> = {
-  list: async (planning, args, context) => {
+  list: async (planning, { from, to, timeZone: zone = localTimeZone() }, context) => {
+    const first = from ? parseDate(from) : today(zone);
+
     const range = CalendarRangeSchema.safeParse({
-      start: requireField(args.start, 'list', 'start'),
-      end: requireField(args.end, 'list', 'end'),
-      timeZone: requireField(args.timeZone, 'list', 'timeZone'),
+      start: first.toString(),
+      end: to ?? first.add({ days: LISTED_DAYS }).toString(),
+      timeZone: zone,
     });
 
     if (!range.success) throw new Error(range.error.issues[0]?.message ?? 'That range isn’t one.');
 
     const lines = eventLines(await planning.calendars.read(range.data, undefined, context));
 
-    return lines.length ? lines.join('\n') : 'Nothing on the calendar then.';
+    return lines.length
+      ? lines.join('\n')
+      : `Nothing on the calendar from ${range.data.start} until ${range.data.end} (exclusive).`;
   },
   add: async (planning, args, context) => {
     const event = await planning.events.createCalendarEvent(
@@ -335,7 +383,7 @@ const calendarTool = (planning: OwnerPlanning) =>
     ...toolRegistration('calendar'),
     description: [
       "Read and change the owner's calendars. Pick what to do with `action`.",
-      "`list` lists the events on every calendar Visor shows the owner (Visor's own, Home Assistant's and Google's) from the `start` date until the `end` date, exclusive, in `timeZone`, with an id for each of Visor's own.",
+      "`list` lists the events on every calendar Visor shows the owner (Visor's own, Home Assistant's and Google's) with an id for each of Visor's own. Without dates it covers the next month; give `from` and `to` for others.",
       "`add` adds an event with `title`, `time` and optional `location` and `notes` to the owner's Visor calendar, which the app and the frame show, with the owner's default reminder. Say what you added and when.",
       "`edit` changes the Visor event with `id`, as `list` gives it, and only the fields given, like a new `time`. `delete` takes it off for good. Home Assistant's and Google's events have no id and can't be changed here.",
     ].join(' '),

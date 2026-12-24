@@ -4,6 +4,4 @@ import './theme-picker.css';
 import { ThemePicker } from './ThemePicker';
 ---
 
-<ThemePicker client:only="react">
-  <div slot="fallback" class="theme-picker-fallback" aria-hidden="true"></div>
-</ThemePicker>
+<ThemePicker client:painted />

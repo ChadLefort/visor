@@ -244,6 +244,7 @@ export const TOOL_CATALOG = {
       add: { label: 'Add a todo', mcp: 'act' },
       edit: { label: 'Edit a todo', mcp: 'act' },
       complete: { label: 'Complete a todo', mcp: 'act' },
+      reopen: { label: 'Reopen a todo', mcp: 'act' },
       delete: { label: 'Delete a todo', mcp: 'act' },
     },
   },

@@ -224,6 +224,7 @@
         "add": "Add a todo",
         "edit": "Edit a todo",
         "complete": "Complete a todo",
+        "reopen": "Reopen a todo",
         "delete": "Delete a todo"
       }
     },

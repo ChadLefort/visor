@@ -9,7 +9,7 @@ export const SHARE_IMAGE = {
   type: 'image/png',
   width: 1200,
   height: 630,
-  alt: 'Visor beside the stages an item moves through',
+  alt: 'VISOR, work with your agents side by side, next to a large dotted robot eye',
 } as const;
 
 export const ROBOTS = 'index, follow, max-image-preview:large';
