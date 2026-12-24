@@ -223,6 +223,10 @@
       return nil
     }
 
+    static func outline(in window: NSWindow) -> OutlineTicksView? {
+      views(under: window.contentView).first
+    }
+
     private static func views<Kind: NSView>(under view: NSView?) -> [Kind] {
       guard let view else { return [] }
 

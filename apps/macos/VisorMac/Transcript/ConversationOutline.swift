@@ -83,7 +83,7 @@ private struct OutlineTicksHost: NSViewRepresentable {
   }
 }
 
-private final class OutlineTicksView: NSView {
+final class OutlineTicksView: NSView {
   private static let side = CGFloat(OutlineRailLayoutMath.tickSide)
 
   private var marks: [OutlineMark] = []
