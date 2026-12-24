@@ -16,3 +16,5 @@ export const moveClock = (offset: number) => {
       key === 'now' ? now : (Reflect.get(target, key, receiver) as unknown),
   });
 };
+
+export const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();

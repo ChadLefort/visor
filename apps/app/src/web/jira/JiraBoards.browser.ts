@@ -5,8 +5,8 @@ import { expect, fakeBackend, sheetSettled, test } from '@visor/testing/browser/
 import type { OpenFixture } from '@visor/testing/browser/browser.fixture';
 import { z } from 'zod';
 
-import { createDemoJira } from '~/demo/integrations';
 import { DEMO_JIRA_BOARD, demoTransitions } from '~/demo/jira-boards';
+import { createDemoJira } from '~/demo/jira/jira';
 import type { JiraRest } from '~/server/jira/panel';
 import { settledOn } from '~/web/panels/page-boxes.fixture';
 import { openSettings } from '~/web/settings/settings-layout.fixture';

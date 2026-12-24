@@ -1,10 +1,9 @@
-import { fauxAssistantMessage, fauxText, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
+import { fauxAssistantMessage } from '@earendil-works/pi-ai/providers/faux';
 import { commentIdsIn } from '@visor/shared/code/comment-ids';
 
-const LEAVE_COMMENT = /leave a comment on (\S+?):(\d+)/i;
+import { callTool } from './replies/replies';
 
-const call = (say: string, name: string, args: Parameters<typeof fauxToolCall>[1]) =>
-  fauxAssistantMessage([fauxText(say), fauxToolCall(name, args)], { stopReason: 'toolUse' });
+const LEAVE_COMMENT = /leave a comment on (\S+?):(\d+)/i;
 
 const toComment = (text: string) => {
   const [id] = commentIdsIn(text);
@@ -12,12 +11,12 @@ const toComment = (text: string) => {
   if (!id) return undefined;
 
   return text.replaceAll(/`{3}[\s\S]*?`{3}/g, '').includes('?')
-    ? call('Answering on the comment.', 'comment', {
+    ? callTool('Answering on the comment.', 'comment', {
         action: 'reply',
         id,
         text: 'Because the fallback was the login page. It should be home.',
       })
-    : call('Dealing with that comment.', 'comment', {
+    : callTool('Dealing with that comment.', 'comment', {
         action: 'resolve',
         id,
         reason: 'changed the fallback to the home page',
@@ -37,7 +36,7 @@ export const demoCommentReply = (
   const asked = LEAVE_COMMENT.exec(text);
 
   if (asked) {
-    return call('Pointing at it in the file.', 'comment', {
+    return callTool('Pointing at it in the file.', 'comment', {
       action: 'create',
       path: asked[1],
       line: Number(asked[2]),

@@ -1,10 +1,13 @@
-import { afterEach, expect, it } from 'bun:test';
+import { afterEach, expect, it, setSystemTime } from 'bun:test';
 
 import type { Todo } from '@visor/shared/todos/todo-list';
 
 import { closeTodos, draft, fixture } from './todos.fixture';
 
-afterEach(closeTodos);
+afterEach(async () => {
+  setSystemTime();
+  await closeTodos();
+});
 
 it('makes, lists and edits todos behind a session, a trusted origin and strict input', async () => {
   const { app, models, request, cookie, create } = await fixture();
@@ -270,6 +273,8 @@ it('lists open todos, pages completed ones newest first, and finds any by id unt
   const done: Todo[] = [];
 
   for (const title of ['Order flowers', 'Send invites', 'Pay deposit']) {
+    setSystemTime(Date.now() + 1000);
+
     const made = await create({ ...draft, title });
 
     done.push(

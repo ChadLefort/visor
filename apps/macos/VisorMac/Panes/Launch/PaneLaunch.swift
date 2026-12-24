@@ -4,7 +4,8 @@ import VisorKit
 extension View {
   // oxlint-disable-next-line visor/comments -- launch arguments passed by the bench
   /// For the bench. `-openPanes "row(/chat/KEY*@0.57,column(/todos@0.44,terminal:sample))"` lays panes out at launch,
-  /// and `-paneWorkspaces "Morning,Review,Ship"` names the tabs, the first being the one shown.
+  /// and `-paneWorkspaces "Morning,Review,Ship"` names the tabs, the first being the one shown. A `;` starts the next
+  /// tab's layout, and a tab without one is a page.
   func panesAtLaunch() -> some View {
     #if DEBUG
       modifier(PanesAtLaunch())
@@ -36,9 +37,10 @@ extension View {
       guard !opened, app.dashboard != nil else { return }
 
       let names = (defaults.string(forKey: "paneWorkspaces") ?? "").split(separator: ",").map(String.init)
-      let text = defaults.string(forKey: "openPanes").flatMap(PaneLayoutText.init)
+      let layouts = PaneLayoutText.tabs(defaults.string(forKey: "openPanes") ?? "")
+      let leaves = layouts.flatMap { $0?.leaves.values.map(\.self) ?? [] }
 
-      if let leaves = text?.leaves.values, needsGithub(leaves), !app.tabs.contains(.github) {
+      if needsGithub(leaves), !app.tabs.contains(.github) {
         try? await Task.sleep(for: .seconds(2))
 
         guard !Task.isCancelled, !opened else { return }
@@ -46,32 +48,38 @@ extension View {
 
       opened = true
 
-      guard text != nil || !names.isEmpty else { return }
+      guard !leaves.isEmpty || !names.isEmpty else { return }
 
-      let home = PaneID()
-      let root = text?.root ?? .leaf(home)
-      let rexSessions = await loadRexIfNeeded(text?.leaves.values)
+      let rexSessions = await loadRexIfNeeded(leaves)
       var models: [PaneID: PaneModel] = [:]
+      var workspaces: [PaneWorkspace] = []
 
-      for (pane, leaf) in text?.leaves ?? [home: "home"] { models[pane] = model(pane, leaf, rex: rexSessions) }
+      for at in 0..<max(names.count, layouts.count) {
+        let name = names.indices.contains(at) ? names[at] : ""
 
-      guard let first = PaneWorkspace(name: names.first ?? "", root: root, focused: text?.focused) else { return }
+        guard let layout = layouts.indices.contains(at) ? layouts[at] : nil else {
+          let pane = PaneModel(showing: .page)
 
-      beside(first, text?.leaves ?? [:], models)
+          models[pane.id] = pane
+          workspaces.append(PaneWorkspace(name: name, pane: pane.id))
 
-      var workspaces = [first]
+          continue
+        }
 
-      for name in names.dropFirst() {
-        let pane = PaneModel(showing: .page)
+        for (pane, leaf) in layout.leaves { models[pane] = model(pane, leaf, rex: rexSessions) }
 
-        models[pane.id] = pane
-        workspaces.append(PaneWorkspace(name: name, pane: pane.id))
+        guard let workspace = PaneWorkspace(name: name, root: layout.root, focused: layout.focused) else { continue }
+
+        beside(workspace, layout.leaves, models)
+        workspaces.append(workspace)
       }
+
+      guard let first = workspaces.first else { return }
 
       _ = store.adopt(PaneLayout(workspaces: workspaces, shown: first.id, contents: [:]), models: models)
     }
 
-    private func needsGithub(_ leaves: Dictionary<PaneID, String>.Values) -> Bool {
+    private func needsGithub(_ leaves: [String]) -> Bool {
       leaves.contains { leaf in
         let routes = Place(rawValue: leaf)?.path ?? PaneRoutes.pages(leaf, app: app)
 
@@ -89,8 +97,8 @@ extension View {
       }
     }
 
-    private func loadRexIfNeeded(_ leaves: Dictionary<PaneID, String>.Values?) async -> RexSessions? {
-      guard let leaves, leaves.contains(where: { $0.hasPrefix("rex:") }),
+    private func loadRexIfNeeded(_ leaves: [String]) async -> RexSessions? {
+      guard leaves.contains(where: { $0.hasPrefix("rex:") }),
         let client = try? await app.paneClient(nil)
       else { return nil }
 

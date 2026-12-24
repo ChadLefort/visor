@@ -1,7 +1,8 @@
 import type { Page } from '@playwright/test';
 import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
 
-import { createDemoGh, DEMO_GITHUB_JOBS } from '~/demo/integrations';
+import { createDemoGh } from '~/demo/pulls/gh';
+import { DEMO_GITHUB_JOBS } from '~/demo/runs/runs';
 import { createGithubPanel } from '~/server/github/panel';
 import { pageBoxes, settledOn } from '~/web/panels/page-boxes.fixture';
 

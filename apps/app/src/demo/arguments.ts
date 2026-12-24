@@ -50,6 +50,20 @@ Options:
                  played, so a sealed demo has them too.
   --open-ticket  Leave TEST-436 on the Jira board with no run. Its board is on the demo site, at
                  chamber-board.localhost, and shows what its agent does once it's started.
+  --needs-story  Leave four things in Needs you: a publish, failing checks, a ticket that passed
+                 QA and a question. Each goes once it's handled. Needs --sealed.
+  --split-parts  With --linked and --open-ticket, link a second machine, devbox, beside mac-mini.
+                 Ask a new chat to "Split this: the API on mac-mini, the front-end on devbox, the
+                 docs here." and each takes its part and hands it back.
+  --council-story
+                 Add a chat whose council waits to start: two models read the chamber board and a
+                 third checks them, which leaves one finding to fix.
+  --end-to-end-tests
+                 With --linked, name the second machine mac-mini and have it answer a chat that asks
+                 it to "run my end-to-end tests".
+  --vm-chat      Start a chat about the oven in a VM of its own. Tell it "Try whatever you like, it's
+                 your own VM." and it deletes src, puts it back, runs its tests and asks a
+                 question. Needs --sealed.
   --tokens-per-second N
                  Write the scripted answers at this pace instead of 400, as a model would.
   -h, --help     Show this help.`;
@@ -60,6 +74,53 @@ const isoTime = (value: string | undefined) => {
   if (Number.isNaN(time)) throw new Error('The time must be an ISO date and time.');
 
   return time;
+};
+
+const paceOf = (value: string | undefined) => {
+  const pace = value === undefined ? undefined : Number(value);
+
+  if (pace !== undefined && !(pace > 0)) {
+    throw new Error('The tokens per second must be a number above 0.');
+  }
+
+  return pace;
+};
+
+const portOf = (value: string | undefined, name: string, least: 0 | 1) => {
+  const port = value === undefined ? undefined : Number(value);
+
+  if (port !== undefined && !(least === 0 && port === 0) && !PortSchema.safeParse(port).success) {
+    throw new Error(`The ${name} must be a number from ${least} to 65535.`);
+  }
+
+  return port;
+};
+
+type StoryFlag = 'needs-story' | 'vm-chat' | 'end-to-end-tests' | 'split-parts';
+
+type NeededFlag = 'sealed' | 'linked' | 'open-ticket';
+
+const NEEDED: [flag: StoryFlag, others: NeededFlag[], message: string][] = [
+  ['needs-story', ['sealed'], 'The needs story plays its commands, so it needs --sealed.'],
+  ['vm-chat', ['sealed'], 'A chat in a VM plays its commands, so it needs --sealed.'],
+  ['end-to-end-tests', ['linked'], 'Tests on another machine need --linked.'],
+  [
+    'split-parts',
+    ['linked', 'open-ticket'],
+    'Splitting over machines needs --linked and --open-ticket.',
+  ],
+];
+
+const checkTogether = (
+  values: Partial<Record<StoryFlag | NeededFlag | 'rex-fixture', boolean>>,
+) => {
+  if (values.sealed && values['rex-fixture']) {
+    throw new Error('A sealed demo reaches no Rex, so it serves no fixture Rex.');
+  }
+
+  for (const [flag, others, message] of NEEDED) {
+    if (values[flag] && !others.every((other) => values[other])) throw new Error(message);
+  }
 };
 
 export const demoArguments = (args: string[]) => {
@@ -88,6 +149,11 @@ export const demoArguments = (args: string[]) => {
       'played-terminal': { type: 'boolean' },
       'dev-servers': { type: 'boolean' },
       'open-ticket': { type: 'boolean' },
+      'needs-story': { type: 'boolean' },
+      'split-parts': { type: 'boolean' },
+      'council-story': { type: 'boolean' },
+      'end-to-end-tests': { type: 'boolean' },
+      'vm-chat': { type: 'boolean' },
       'tokens-per-second': { type: 'string' },
       'site-port': { type: 'string' },
       help: { type: 'boolean', short: 'h' },
@@ -98,28 +164,7 @@ export const demoArguments = (args: string[]) => {
 
   if (values.help) return { help: true } as const;
 
-  const port = values.port === undefined ? DEMO_PORT : Number(values.port);
-
-  if (port !== 0 && !PortSchema.safeParse(port).success) {
-    throw new Error('The port must be a number from 0 to 65535.');
-  }
-
-  const sitePort = values['site-port'] === undefined ? undefined : Number(values['site-port']);
-
-  if (sitePort !== undefined && !PortSchema.safeParse(sitePort).success) {
-    throw new Error('The site port must be a number from 1 to 65535.');
-  }
-
-  const pace = values['tokens-per-second'];
-  const tokensPerSecond = pace === undefined ? undefined : Number(pace);
-
-  if (tokensPerSecond !== undefined && !(tokensPerSecond > 0)) {
-    throw new Error('The tokens per second must be a number above 0.');
-  }
-
-  if (values.sealed && values['rex-fixture']) {
-    throw new Error('A sealed demo reaches no Rex, so it serves no fixture Rex.');
-  }
+  checkTogether(values);
 
   return {
     help: false,
@@ -142,9 +187,14 @@ export const demoArguments = (args: string[]) => {
     playedTerminal: Boolean(values['played-terminal']),
     devServers: Boolean(values['dev-servers']),
     openTicket: Boolean(values['open-ticket']),
-    tokensPerSecond,
-    sitePort,
-    port,
+    needsStory: Boolean(values['needs-story']),
+    splitParts: Boolean(values['split-parts']),
+    councilStory: Boolean(values['council-story']),
+    endToEndTests: Boolean(values['end-to-end-tests']),
+    vmChat: Boolean(values['vm-chat']),
+    tokensPerSecond: paceOf(values['tokens-per-second']),
+    sitePort: portOf(values['site-port'], 'site port', 1),
+    port: portOf(values.port, 'port', 0) ?? DEMO_PORT,
     now: isoTime(values.now),
     clock: isoTime(values.clock),
   } as const;

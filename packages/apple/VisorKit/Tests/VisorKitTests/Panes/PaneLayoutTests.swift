@@ -207,6 +207,12 @@ struct PaneLayoutTests {
     #expect(PaneLayoutText("terminal")?.root.leaves.count == 1)
   }
 
+  @Test func eachTabHasALayoutOfItsOwn() {
+    let tabs = PaneLayoutText.tabs("jira;;row(/chat/TEST-428,browser)")
+
+    #expect(tabs.map { $0?.leaves.count } == [1, nil, 2])
+  }
+
   @Test func aStoredLayoutThatBreaksARuleIsNotSound() throws {
     let workspace = mainBoard
     let layout = PaneLayout(workspaces: [workspace], shown: workspace.id, contents: [:])

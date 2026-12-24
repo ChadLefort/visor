@@ -136,16 +136,41 @@ const createSealedTerminals = (home: string, playedWorktree?: PlayedWorktree): T
   };
 };
 
+export type PlayCommand = (
+  command: string,
+) => { output: string | Promise<string>; done?: Promise<unknown> } | undefined;
+
+const stopped = (signal: AbortSignal | undefined) =>
+  new Promise<void>((resolve) => {
+    signal?.addEventListener('abort', () => resolve(), { once: true });
+  });
+
 /**
  * A chat's files as they are, and commands that never start. Each says so and succeeds, since the
  * demo's scripted work goes on only past a passing command.
  */
 class SealedShell extends NodeExecutionEnv {
+  constructor(
+    cwd: string,
+    private readonly play?: PlayCommand,
+  ) {
+    super({ cwd });
+  }
+
   override async exec(
-    _command: string | readonly string[],
+    command: string | readonly string[],
     options: ShellExecOptions | undefined,
     context: Context,
   ): Promise<Result<ShellExecResult, ExecutionError>> {
+    const played = this.play?.(typeof command === 'string' ? command : command.join(' '));
+
+    if (played) {
+      options?.onOutput?.(await played.output, context, { stream: 'stdout' });
+      await Promise.race([played.done, stopped(context.abortSignal)]);
+
+      return ok({ exitCode: 0 });
+    }
+
     options?.onOutput?.(`${SEALED_COMMAND}\n`, context, { stream: 'stdout' });
 
     return ok({ exitCode: 0 });
@@ -216,14 +241,16 @@ export const sealedOverrides = ({
   home,
   database,
   playedWorktree,
+  playCommand,
 }: {
   root: string;
   home: string;
   database: string;
   playedWorktree?: PlayedWorktree;
+  playCommand?: PlayCommand;
 }): Partial<ApplicationOptions> => ({
   terminals: createSealedTerminals(home, playedWorktree),
-  chatShell: (cwd) => new SealedShell({ cwd }),
+  chatShell: (cwd) => new SealedShell(cwd, playCommand),
   confineTo: home,
   codeFinders: {
     tools: { lint: async () => [], format: async (_directory, _path, text) => text },
