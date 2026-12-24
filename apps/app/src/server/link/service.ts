@@ -73,6 +73,7 @@ import {
 } from './group-document';
 import type { Group, LinkCaller, Member } from './group-document';
 import { createInStep } from './in-step';
+import { createFollowerLines, createLeaderLine } from './line';
 import { createLinkedNow, otherInstance, peersOf, vmsOf } from './linked-now';
 import { paneRequest } from './pane';
 import { BRIEF_CALL_MS, PEER_CALL_MS } from './peer-call';
@@ -693,7 +694,7 @@ const peerIdentity = (state: LinkState) => ({
   },
 });
 
-export const createLinkService = (options: LinkOptions) => {
+const connect = (options: LinkOptions) => {
   const state: LinkState = {
     options,
     now: options.now ?? Date.now,
@@ -701,29 +702,58 @@ export const createLinkService = (options: LinkOptions) => {
     rejected: new Map(),
     vms: new Map(),
     serial: createSerial(),
-    changed: () => inStep.changed(),
+    changed: () => {
+      lines.prune();
+      leader.follow();
+
+      return inStep.changed();
+    },
   };
 
-  const backends = createLinkedBackends(state);
+  const lines = createFollowerLines(state);
 
-  const { closeNow, isAway, answers, heardFrom, ...now } = createLinkedNow(state, {
-    back: (url) => inStep.retry(url),
-    answered: (url, answer) => inStep.answered(url, answer),
+  const { closeNow, isAway, answers, heardFrom, look, ...now } = createLinkedNow(state, {
+    back: (url) => {
+      leader.back(url);
+
+      return inStep.retry(url);
+    },
+    answered: (url, answer) => {
+      if (inStep.answered(url, answer)) leader.back(url);
+    },
+    say: lines.changed,
   });
 
-  const inStep = createInStep(state, { isAway, answers });
+  const leader = createLeaderLine(state, { answers, look, heardChange: now.heardChange });
+  const inStep = createInStep(state, { isAway, answers, lined: lines.has, sync: lines.sync });
+
+  return {
+    state,
+    inStep,
+    lines,
+    heardFrom,
+    now,
+    close: () => {
+      leader.close();
+      lines.close();
+      inStep.close();
+      closeNow();
+    },
+  };
+};
+
+export const createLinkService = (options: LinkOptions) => {
+  const { state, inStep, lines, heardFrom, now, close } = connect(options);
+  const backends = createLinkedBackends(state);
   const group = membership(state);
 
   return {
     start: async () => {
       state.config = parseLinkConfig(await options.row.read());
 
-      void inStep.changed();
+      void state.changed();
     },
-    close: () => {
-      inStep.close();
-      closeNow();
-    },
+    close,
     view: () => view(state),
     loadVms: options.loadVms,
     trade: inStep.changed,
@@ -744,6 +774,7 @@ export const createLinkService = (options: LinkOptions) => {
     peerStatus: backends.status,
     backendFor: backends.receive,
     ...group,
+    openLine: lines.open,
     receive: async (caller: LinkCaller, remote: Exchange) => {
       const answer = await group.receive(caller, remote);
 

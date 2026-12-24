@@ -4,13 +4,18 @@ import { configure, getConfig } from '@logtape/logtape';
 import type { LogRecord } from '@logtape/logtape';
 import {
   LINK_ACCEPT_PATH,
+  LINK_INSTANCE_HEADER,
+  LINK_LINE_PATH,
   LINK_MEMBERSHIP_PATH,
   LINK_NOW_PATH,
   LINK_RECORDS_PATH,
   LINK_SYNC_PATH,
   LINK_VERSION,
 } from '@visor/shared/link/link';
+import { SSE_STALE_MS } from '@visor/shared/streams/transport';
+import { eventually } from '@visor/testing/eventually.fixture';
 
+import { HEARTBEAT_MS } from '~/lib/http/response.server';
 import { createMemorySecretRows } from '~/server/database/secret-rows';
 
 import type { LinkCaller } from './group-document';
@@ -70,6 +75,9 @@ const memoryStore = (copies: Map<string, SyncRecord>, wrote: () => unknown): Rec
 type Node = {
   url: string;
   online: boolean;
+  asleep?: boolean;
+  older?: boolean;
+  lines: Set<() => void>;
   copies: Copies;
   service: ReturnType<typeof createLinkService>;
 };
@@ -89,7 +97,15 @@ const group = () => {
 
     calls.push(url.pathname);
 
-    if (!node?.online) throw new TypeError('fetch failed');
+    const from = new Headers(init?.headers).get(LINK_INSTANCE_HEADER);
+
+    if (!node?.online || node.asleep || nodes.get(from ?? '')?.asleep) {
+      throw new TypeError('fetch failed');
+    }
+
+    if (node.older && url.pathname === LINK_LINE_PATH) {
+      return Response.json({ error: 'Endpoint not found.' }, { status: 404 });
+    }
 
     if (url.pathname === LINK_ACCEPT_PATH) {
       return Response.json(
@@ -98,6 +114,12 @@ const group = () => {
     }
 
     const { caller, body } = receivedCall(node.service, input, init);
+
+    if (caller && url.pathname === LINK_LINE_PATH) {
+      const request = new Request(url, { method: 'POST', signal: init?.signal });
+
+      return node.service.openLine(caller, request, { streams: node.lines });
+    }
 
     const routes: Record<string, (from: LinkCaller) => Promise<unknown>> = {
       [LINK_SYNC_PATH]: (from) => node.service.receive(from, parseExchange(body)),
@@ -131,7 +153,7 @@ const group = () => {
       now: () => (clock += 1),
     });
 
-    const node = { url, online: true, copies, service };
+    const node: Node = { url, online: true, lines: new Set(), copies, service };
 
     cleanups.push(service.close);
     await service.start();
@@ -151,9 +173,12 @@ const towerUrl = 'https://visor-tower.example.com';
 const macbookUrl = 'https://pi-macbook.example.com';
 const imacUrl = 'https://pi-imac.example.com';
 
-const linkedTrio = async () => {
+const linkedTrio = async ({ older = false } = {}) => {
   const net = group();
   const tower = await net.add(towerUrl, 'Tower');
+
+  tower.older = older;
+
   const macbook = await net.add(macbookUrl, 'MacBook');
   const imac = await net.add(imacUrl, 'iMac');
 
@@ -186,6 +211,19 @@ const settle = async (...nodes: Node[]) => {
 
 const pushes = async () => {
   for (let turn = 0; turn < 3000; turn += 1) await Promise.resolve();
+};
+
+const pass = async (ms: number) => {
+  for (let at = 0; at < ms; at += HEARTBEAT_MS) {
+    vi.advanceTimersByTime(HEARTBEAT_MS);
+    await pushes();
+  }
+};
+
+const sleep = (node: Node) => {
+  node.asleep = true;
+
+  for (const close of node.lines) close();
 };
 
 const edit = (node: Node, record: SyncRecord) => {
@@ -319,15 +357,107 @@ test('an edit made while a follower slept reaches it once it answers again', asy
 
   await tower.service.setSync({ todos: true });
   await pushes();
-  imac.online = false;
+  sleep(imac);
+
+  for (const close of tower.lines) close();
+
+  await pushes();
   edit(macbook, todo('todo-a', 1, 'Made while iMac slept'));
   await pushes();
-  imac.online = true;
+  imac.asleep = false;
   expect(titles(imac)).toEqual({});
 
-  vi.advanceTimersByTime(30_000);
-  await pushes();
+  await pass(35_000);
   expect(titles(imac)).toEqual({ 'todo-a': 'Made while iMac slept' });
+});
+
+test('a follower the leader can’t call hears of each edit at once, with nobody reading there', async () => {
+  vi.useFakeTimers();
+
+  const { tower, macbook, imac, calls } = await linkedTrio();
+
+  await tower.service.setSync({ todos: true });
+  await pushes();
+  imac.online = false;
+
+  edit(tower, todo('todo-a', 1, 'Water the plants'));
+  await pushes();
+  expect(titles(imac)).toEqual({ 'todo-a': 'Water the plants' });
+
+  edit(macbook, todo('todo-a', 2, 'Water the garden'));
+  await pushes();
+  expect(titles(imac)).toEqual({ 'todo-a': 'Water the garden' });
+
+  const before = calls();
+
+  await pass(5 * 60_000);
+  expect(calls()).toBe(before);
+});
+
+test('a line that went quiet without closing is opened again, and what changed meanwhile arrives', async () => {
+  vi.useFakeTimers();
+
+  const { tower, imac, calls } = await linkedTrio();
+
+  await tower.service.setSync({ todos: true });
+  await pushes();
+  imac.online = false;
+
+  const opened = calls(LINK_LINE_PATH);
+
+  imac.copies.todos.clear();
+  tower.copies.todos.set('todo-a', todo('todo-a', 1, 'Changed unheard'));
+  vi.advanceTimersByTime(SSE_STALE_MS);
+  await pushes();
+  expect(titles(imac)).toEqual({ 'todo-a': 'Changed unheard' });
+
+  edit(tower, todo('todo-a', 2, 'Changed before it opened again'));
+  await pushes();
+  expect(calls(LINK_LINE_PATH)).toBe(opened);
+
+  vi.useRealTimers();
+  await eventually(() => titles(imac)['todo-a'] === 'Changed before it opened again');
+});
+
+test('only a current member keeps a line, one each, and only while this instance leads', async () => {
+  const { tower, macbook, imac } = await linkedTrio();
+
+  await eventually(() => tower.lines.size === 2);
+  await tower.service.remove({ url: macbookUrl });
+  expect(tower.lines.size).toBe(1);
+
+  imac.online = false;
+  await macbook.service.trade();
+
+  const { code } = await tower.service.invite({ origin: towerUrl });
+
+  await macbook.service.join({ code, origin: macbookUrl });
+  await tower.service.setMaster({ url: macbookUrl });
+  await eventually(() => macbook.lines.size === 2);
+  expect(tower.lines.size).toBe(0);
+  expect(imac.service.view()).toMatchObject({ master: macbookUrl });
+
+  macbook.service.close();
+  expect(macbook.lines.size).toBe(0);
+});
+
+test('a removed member that never heard so still loses its line', async () => {
+  const { tower, macbook } = await linkedTrio();
+
+  await eventually(() => tower.lines.size === 2);
+  macbook.asleep = true;
+  await tower.service.remove({ url: macbookUrl });
+  expect(tower.lines.size).toBe(1);
+  expect(macbook.service.view()).toMatchObject({ linked: true });
+});
+
+test('a leader on an older Visor is asked for a line once, not over and over', async () => {
+  vi.useFakeTimers();
+
+  const { calls } = await linkedTrio({ older: true });
+
+  await pass(5 * 60_000);
+  expect(calls(LINK_LINE_PATH)).toBe(2);
 });
 
 test('one edit settles in a few requests, and nothing is sent after that', async () => {
@@ -348,10 +478,7 @@ test('one edit settles in a few requests, and nothing is sent after that', async
 
   expect(spent).toBeLessThanOrEqual(20);
 
-  for (let minute = 0; minute < 5; minute += 1) {
-    vi.advanceTimersByTime(60_000);
-    await pushes();
-  }
+  await pass(5 * 60_000);
 
   expect(calls() - before).toBe(spent);
 });
@@ -384,8 +511,7 @@ test('edits made everywhere at once settle too, with every instance trading at t
   const spent = calls() - before;
 
   expect(spent).toBeLessThanOrEqual(60);
-  vi.advanceTimersByTime(60_000);
-  await pushes();
+  await pass(60_000);
   expect(calls() - before).toBe(spent);
 });
 
@@ -435,10 +561,10 @@ test('two that can never agree on a record slow down instead of trading without 
   ]);
 });
 
-test('a follower the leader can’t call takes its edits once it asks what the leader has on', async () => {
+test('with no line, a follower the leader can’t call takes its edits once it asks what the leader has on', async () => {
   vi.useFakeTimers();
 
-  const { tower, imac, calls } = await linkedTrio();
+  const { tower, imac, calls } = await linkedTrio({ older: true });
 
   await tower.service.setSync({ todos: true });
   await pushes();

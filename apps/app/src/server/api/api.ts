@@ -405,7 +405,13 @@ const mountPublic = (api: Hono<ApiEnv>, context: ApiContext) => {
   api.get(MERMAID_SCRIPT_PATH, () => mermaidScriptResponse());
   api.use(gate(requestPolicy.foreignOrigin, config));
 
-  api.route('/', createKeyedRoutes(app));
+  api.route(
+    '/',
+    createKeyedRoutes(app, (request) => ({
+      streams: context.streams,
+      finish: context.finishes.get(request),
+    })),
+  );
   api.use(gate(requestPolicy.crossOrigin, config));
   // A paired frame's cookie reaches only its own routes; the owner's browser opens them by session.
   api.route(

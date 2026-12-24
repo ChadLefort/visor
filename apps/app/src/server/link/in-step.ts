@@ -25,6 +25,8 @@ const AnswerSchema = z.object({ digest: z.string().check(z.maxLength(64)) });
 export type Channel = {
   isAway: (url: string) => boolean;
   answers: (url: string) => Promise<boolean>;
+  lined: (url: string) => boolean;
+  sync: (digest: string) => void;
 };
 
 const targetsOf = (current: LinkConfig) =>
@@ -211,8 +213,11 @@ const createTrading = (
 
     if (leads(current)) away.answered();
 
+    channel.sync(digest);
+
     const peers = targetsOf(current).filter(
-      (peer) => agreed.get(peer) !== digest && !waits(current, peer, digest),
+      (peer) =>
+        !channel.lined(peer) && agreed.get(peer) !== digest && !waits(current, peer, digest),
     );
 
     await Promise.all(peers.map((peer) => tradeOne(current, peer, digest)));
@@ -281,19 +286,21 @@ export const createInStep = (state: LinkState, channel: Channel) => {
     digest: async () => {
       const { config } = state;
 
-      return config && leads(config) ? digestOf(state, config) : undefined;
+      return config && digestOf(state, config);
     },
     answered: (peer: string, answer: unknown) => {
       const digest = AnswerSchema.safeParse(answer).data?.digest;
 
-      if (!digest || peer !== state.config?.group.master) return;
+      if (!digest || peer !== state.config?.group.master) return false;
 
       const missed = trading.failed(peer) && !running;
 
-      if (digests.get(peer) === digest && !missed) return;
+      if (digests.get(peer) !== digest || missed) {
+        digests.set(peer, digest);
+        void retry(peer);
+      }
 
-      digests.set(peer, digest);
-      void retry(peer);
+      return true;
     },
     heard: (peer: string) => {
       if (trading.failed(peer)) void retry(peer);

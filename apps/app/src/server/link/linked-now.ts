@@ -68,6 +68,7 @@ type HeardVms = (url: string, vms: readonly LinkedVm[]) => void;
 type Heard = {
   back: (url: string) => unknown;
   answered: (url: string, answer: unknown) => void;
+  say: (url: string) => boolean;
 };
 
 const askNow = async (
@@ -198,7 +199,17 @@ const createReading = (state: LinkState, heardVms: HeardVms, heard: Heard) => {
     }
   };
 
+  const look = (url: string) => {
+    const instance = otherInstance(state, url);
+
+    if (!instance) return;
+
+    if (away.reason(url)) away.retry(url);
+    else void read(instance, true);
+  };
+
   return {
+    look,
     linkedNow: async (): Promise<LinkedNeedsNow> => {
       const entries = await Promise.all(peersOf(state).map((instance) => read(instance)));
 
@@ -216,19 +227,14 @@ const createReading = (state: LinkState, heardVms: HeardVms, heard: Heard) => {
       return away.reason(url) === undefined;
     },
     heardChange: (url: string) => {
-      const instance = otherInstance(state, url);
-
-      if (!instance) return;
-
-      if (away.reason(url)) away.retry(url);
-      else if (watchers.any()) void read(instance, true);
+      if (away.reason(url) || watchers.any()) look(url);
       else answers.forget(url);
     },
     close: away.close,
   };
 };
 
-const createTelling = (state: LinkState) => {
+const createTelling = (state: LinkState, say: Heard['say']) => {
   const answered = new Map<string, string>();
   let resting: ReturnType<typeof setTimeout> | undefined;
   let telling = false;
@@ -236,7 +242,7 @@ const createTelling = (state: LinkState) => {
   let changes = 0;
 
   const tell = (url: string) => {
-    if (!otherInstance(state, url)) return;
+    if (!otherInstance(state, url) || say(url)) return;
 
     void call(state, url, LINK_CHANGED_PATH, {}, { timeoutMs: BRIEF_CALL_MS }).catch(
       (error: unknown) => {
@@ -309,7 +315,7 @@ const createTelling = (state: LinkState) => {
 export const createLinkedNow = (state: LinkState, heard: Heard) => {
   const { heardVms, vmsChanged, watchVms } = createVms(state);
   const { heardFrom, close: stopReading, ...reading } = createReading(state, heardVms, heard);
-  const { nowFor, close: stopTelling, ...telling } = createTelling(state);
+  const { nowFor, close: stopTelling, ...telling } = createTelling(state, heard.say);
 
   return {
     watchVms,

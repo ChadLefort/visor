@@ -10,6 +10,7 @@ import {
   LINK_FRAME_CHAT_PATH,
   LINK_FROM_VM_BUNDLE_PATH,
   LINK_FROM_VM_PATH,
+  LINK_LINE_PATH,
   LINK_MEMBERSHIP_PATH,
   LINK_NOW_PATH,
   LINK_PAIR_PATH,
@@ -29,6 +30,7 @@ import { Hono } from 'hono';
 import type { Context } from 'hono';
 
 import { readBody } from '~/lib/http/response.server';
+import type { StreamHooks } from '~/lib/http/response.server';
 import { parseLinkedChatRequest, parseLinkedReport } from '~/server/chats/linked-chats';
 import { parseLinkedChatsAsk } from '~/server/chats/linked-from';
 import { parseBackendAction } from '~/server/link/backends';
@@ -81,7 +83,10 @@ const vmRoutes = ({
 type LinkedApp = Pick<Application, 'linkedChats' | 'peerRuns' | 'todos' | 'pairing' | 'sharing'> &
   Pick<Application, 'link' | 'vmDoor' | 'fromVmDoor' | 'notices'>;
 
-export const createLinkedServerRoutes = (app: LinkedApp) =>
+export const createLinkedServerRoutes = (
+  app: LinkedApp,
+  streamed: (request: Request) => Omit<StreamHooks, 'authorized'>,
+) =>
   new Hono<LinkedEnv>()
     .post(LINK_ACCEPT_PATH, async (c) => {
       const group = await app.link.accept(await readBody(c.req.raw));
@@ -120,6 +125,11 @@ export const createLinkedServerRoutes = (app: LinkedApp) =>
 
       return c.json({ ok: true });
     })
+    .post(
+      LINK_LINE_PATH,
+      signedJson(app.link, (input) => input),
+      (c) => app.link.openLine(c.var.caller, c.req.raw, streamed(c.req.raw)),
+    )
     .post(LINK_BACKEND_PATH, signedJson(app.link, parseBackendAction), async (c) =>
       c.json(await app.link.backendFor(c.req.valid('json'))),
     )

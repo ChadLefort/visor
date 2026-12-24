@@ -274,6 +274,45 @@ type CallOptions = {
   name?: string;
 };
 
+const refusal = (url: string, { status }: Response, value: unknown, name?: string) => {
+  const error = PeerErrorSchema.safeParse(value).data?.error;
+  const refused = status < 500 && status !== 408 && status !== 429;
+
+  return (
+    unknownRequest(url, status, error, name) ??
+    new RequestError(refused ? 'invalid-request' : 'unavailable', peerRefusal(url, value, name))
+  );
+};
+
+export const holdOpen = async (
+  state: LinkState,
+  url: string,
+  path: string,
+  signal: AbortSignal,
+) => {
+  const slow = new AbortController();
+  const timer = setTimeout(() => slow.abort(), PEER_CALL_MS);
+
+  const response = await send(
+    state,
+    url,
+    path,
+    {},
+    {
+      signal: AbortSignal.any([signal, slow.signal]),
+      signedBy: state.config,
+    },
+  ).finally(() => clearTimeout(timer));
+
+  if (response.ok) return response;
+
+  throw refusal(
+    url,
+    response,
+    await readBoundedJson(response.body, { limit: LINK_BODY_BYTES, signal }).catch(() => undefined),
+  );
+};
+
 export const call = async (
   state: LinkState,
   url: string,
@@ -297,13 +336,7 @@ export const call = async (
 
   if (response.ok) return value;
 
-  const error = PeerErrorSchema.safeParse(value).data?.error;
-  const refused = response.status < 500 && response.status !== 408 && response.status !== 429;
-
-  throw (
-    unknownRequest(url, response.status, error, name) ??
-    new RequestError(refused ? 'invalid-request' : 'unavailable', peerRefusal(url, value, name))
-  );
+  throw refusal(url, response, value, name);
 };
 
 // A default nobody has changed isn't shared, so it never overrides what another one set. A change

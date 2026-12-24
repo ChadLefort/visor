@@ -272,6 +272,7 @@ const routePeers = () =>
             method: init?.method ?? 'POST',
             headers: init?.headers,
             body: init?.body,
+            signal: init?.signal,
           }),
         );
       },
@@ -347,6 +348,7 @@ export const openInstance = async (
         headers: { ...Object.fromEntries(request.headers), host: new URL(config.origin).host },
         body: request.body,
         duplex: 'half',
+        signal: request.signal,
       } as RequestInit),
     );
 

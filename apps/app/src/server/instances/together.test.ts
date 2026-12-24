@@ -128,7 +128,10 @@ const handle = (node: Node) => {
     notices: { dismissals: node.dismissals },
   } as unknown as Parameters<typeof createLinkedServerRoutes>[0];
 
-  const routes = new Hono<PublicEnv>().onError(failure).route('/', createLinkedServerRoutes(app));
+  const routes = new Hono<PublicEnv>().onError(failure).route(
+    '/',
+    createLinkedServerRoutes(app, () => ({ streams: new Set() })),
+  );
 
   return (request: Request) => routes.fetch(request, { address: '127.0.0.1' });
 };
@@ -413,7 +416,8 @@ test('the group syncs through the leader and each instance answers now, restart 
   mini.values.name = 'Chell';
   await mini.link.trade();
   await studio.link.trade();
-  expect([studio.values.name, lab.values.name]).toEqual(['Chell', 'Chell']);
+  expect(studio.values.name).toBe('Chell');
+  await eventually(() => lab.values.name === 'Chell');
 
   const now = await eventually(async () => {
     const entries = await studio.link.linkedNow();
@@ -477,7 +481,7 @@ test('reading what another instance has on now trades Needs you dismissals with 
   };
 
   await studio.dismissals.change({ add: [mute] });
-  await mini.link.linkedNow();
+  await mini.link.askLeader();
   await Promise.all(mini.trades.splice(0));
 
   expect(await held()).toEqual([mute.key]);

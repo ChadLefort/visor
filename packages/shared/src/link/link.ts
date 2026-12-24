@@ -107,6 +107,7 @@ export const LINK_NOW_PATH = '/api/link/peer/now';
 // oxlint-disable-next-line visor/comments -- what older instances answer
 /** Says only that what the caller answers at `LINK_NOW_PATH` has changed; older instances don't know it. */
 export const LINK_CHANGED_PATH = '/api/link/peer/changed';
+export const LINK_LINE_PATH = '/api/link/peer/line';
 export const LINK_BACKEND_PATH = '/api/link/peer/backend';
 export const LINK_CHAT_PATH = '/api/link/peer/chat';
 export const LINK_VM_PATH = '/api/link/peer/vm';

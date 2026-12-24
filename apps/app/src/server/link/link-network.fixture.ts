@@ -5,6 +5,7 @@ import {
   LINK_CHANGED_PATH,
   LINK_CLAIM_PATH,
   LINK_FRAME_CHAT_PATH,
+  LINK_LINE_PATH,
   LINK_MEMBERSHIP_PATH,
   LINK_NOW_PATH,
   LINK_SYNC_PATH,
@@ -115,7 +116,7 @@ const fetchFrom = (nodes: Map<string, LinkedNode>) =>
 
     node.received.push({ input: requestUrl, init });
 
-    if (node.older && url.pathname === LINK_CHANGED_PATH) {
+    if (url.pathname === LINK_LINE_PATH || (node.older && url.pathname === LINK_CHANGED_PATH)) {
       return Response.json({ error: 'Endpoint not found.' }, { status: 404 });
     }
 
