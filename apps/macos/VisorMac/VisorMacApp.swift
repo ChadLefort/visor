@@ -2,6 +2,18 @@ import SwiftUI
 import VisorKit
 
 @main
+enum VisorMacMain {
+  static func main() {
+    // oxlint-disable-next-line visor/comments -- macOS gives only a bundle's main executable the app's identity
+    // Started with --backend, this process keeps the backend and never becomes an app.
+    let kept = visor_keep_backend(CommandLine.argc, CommandLine.unsafeArgv)
+
+    if kept >= 0 { exit(kept) }
+
+    VisorMacApp.main()
+  }
+}
+
 struct VisorMacApp: App {
   // swiftlint:disable:next unused_declaration - SwiftUI makes the delegate and calls it through the adaptor
   @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate

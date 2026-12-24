@@ -16,6 +16,7 @@ import { DESKTOP_RUNTIME } from '@visor/shared/build/desktop-runtime';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { compileLauncher } from './compile-launcher';
+import { writeInfoPlist } from './info-plist';
 import { temporaryDirectories } from './temporary.fixture';
 
 const mac = process.platform === 'darwin';
@@ -56,13 +57,15 @@ afterAll(async () => {
 
 const temporary = temporaryDirectories('visor-native-test-');
 
-const nativeFixture = async () => {
+const nativeFixture = async (main = 'launcher') => {
   const root = await temporary();
   const bin = join(root, 'Contents/MacOS');
+  const executable = join(bin, main);
   const resources = join(root, 'Contents/Resources');
 
   await Promise.all([mkdir(bin, { recursive: true }), mkdir(resources, { recursive: true })]);
-  await copyFile(launcher, join(bin, 'launcher'));
+  await copyFile(launcher, executable);
+  await writeInfoPlist(join(root, 'Contents/Info.plist'), { CFBundleExecutable: main });
 
   if (!mac) {
     for (const library of ['libcef.so', 'libvk_swiftshader.so']) {
@@ -280,8 +283,9 @@ const keptBackend = async (
   command: (bin: string) => string[],
   code: string,
   launchd: Record<string, string> = {},
+  main?: string,
 ) => {
-  const { root, bin, resources } = await nativeFixture();
+  const { root, bin, resources } = await nativeFixture(main);
 
   await symlink(process.execPath, join(bin, 'bun'));
   await copyFile(background, join(bin, 'Visor'));
@@ -326,14 +330,17 @@ test.skipIf(!mac)(
   },
 );
 
-test.skipIf(!mac)(
-  'the login agent’s program has the launcher keep the backend, which ends as the backend did',
-  async () => {
+test.skipIf(!mac).each(['launcher', 'VisorMac'])(
+  'the login agent’s program has %s, the app’s main executable, keep the backend, which ends as the backend did',
+  async (main) => {
     // oxlint-disable-next-line visor/comments -- launchd names the job
     // launchd names the job it starts, as the agent's label.
-    const { child, result } = await keptBackend((bin) => [join(bin, 'Visor')], 'signal', {
-      XPC_SERVICE_NAME: 'dev.visor.desktop.backend',
-    });
+    const { child, result } = await keptBackend(
+      (bin) => [join(bin, 'Visor')],
+      'signal',
+      { XPC_SERVICE_NAME: 'dev.visor.desktop.backend' },
+      main,
+    );
 
     expect(result.parent).toBe(child.pid);
     expect(result.responsible).toBe(child.pid);

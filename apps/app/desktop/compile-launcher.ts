@@ -16,7 +16,10 @@ const compile = async (source: string, destination: string, flags: string[]) => 
 };
 
 export const compileLauncher = (source: string, destination: string) =>
-  compile(source, destination, ['-std=c11']);
+  compile(source, destination, [
+    '-std=c11',
+    ...(process.platform === 'darwin' ? ['-framework', 'CoreFoundation'] : []),
+  ]);
 
 // macOS grants notification permission only to code signed with the bundle's own identifier.
 export const compileNotifier = async (source: string, destination: string, identifier: string) => {
