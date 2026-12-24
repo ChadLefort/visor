@@ -56,11 +56,13 @@ export const withEmptyTurnNotice = (activity: Message[], settled: boolean): Mess
   const start = activity.findLastIndex((message) => message.role === 'user' && !message.shell);
   const asked = activity[start];
 
-  if (
-    !asked ||
-    asked.source ||
-    activity.slice(start + 1).some((message) => answers(message, callArguments(activity)))
-  ) {
+  if (!asked || asked.source) {
+    return activity;
+  }
+
+  const called = callArguments(activity);
+
+  if (activity.slice(start + 1).some((message) => answers(message, called))) {
     return activity;
   }
 
