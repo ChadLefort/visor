@@ -133,7 +133,7 @@ struct StageInspector: View {
       set: { text in
         change(
           stages.changing(stage.id) { stage in
-            stage.commands = text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+            stage.commands = text.textLines.map(String.init)
           })
       }
     )

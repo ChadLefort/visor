@@ -145,10 +145,8 @@ struct PullFeed: View {
   }
 
   private func quote(_ comment: GithubComment) {
-    let quoted = comment.body.trimmingCharacters(in: .whitespacesAndNewlines).split(
-      separator: "\n", omittingEmptySubsequences: false
-    )
-    .map { "> \($0)" }.joined(separator: "\n")
+    let quoted = comment.body.trimmingCharacters(in: .whitespacesAndNewlines).textLines
+      .map { "> \($0)" }.joined(separator: "\n")
 
     self.comment = (self.comment.isEmpty ? "" : self.comment + "\n\n") + quoted + "\n\n"
     composing = true
