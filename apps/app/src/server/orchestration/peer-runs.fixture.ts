@@ -419,7 +419,7 @@ export const openMac = async (
 ) => {
   const mac = await openInstance(
     MAC,
-    { orchestrator: false, workflows: [MAC_FLOW], ...change },
+    { instanceName: 'Mac', orchestrator: false, workflows: [MAC_FLOW], ...change },
     agentFor(),
     extra,
   );
@@ -447,7 +447,12 @@ export const openTower = async (
 ) => {
   const tower = await openInstance(
     TOWER,
-    { orchestrator: true, workflowDefaultMode: 'auto', jiraProjects: { PROJ: [repository] } },
+    {
+      instanceName: 'Tower',
+      orchestrator: true,
+      workflowDefaultMode: 'auto',
+      jiraProjects: { PROJ: [repository] },
+    },
     agentFor(lines),
     extra,
   );

@@ -1,17 +1,17 @@
-import { afterEach, expect, test } from 'bun:test';
+import { afterEach, expect, test, vi } from 'bun:test';
 
 import { configure, getConfig } from '@logtape/logtape';
 import type { LogRecord } from '@logtape/logtape';
 import {
   LINK_ACCEPT_PATH,
   LINK_MEMBERSHIP_PATH,
+  LINK_NOW_PATH,
   LINK_RECORDS_PATH,
   LINK_SYNC_PATH,
   LINK_VERSION,
 } from '@visor/shared/link/link';
 
 import { createMemorySecretRows } from '~/server/database/secret-rows';
-import { fakeInterval } from '~/server/interval.fixture';
 
 import type { LinkCaller } from './group-document';
 import { quietLinkParts, receivedCall } from './link-state.fixture';
@@ -23,6 +23,8 @@ import { parseExchange } from './trade';
 const cleanups: (() => unknown)[] = [];
 
 afterEach(async () => {
+  vi.useRealTimers();
+
   for (const close of cleanups.splice(0)) await close();
 });
 
@@ -46,7 +48,7 @@ const captureLogs = async () => {
 
 type Copies = Record<RecordKind, Map<string, SyncRecord>>;
 
-const memoryStore = (copies: Map<string, SyncRecord>): RecordStore => ({
+const memoryStore = (copies: Map<string, SyncRecord>, wrote: () => unknown): RecordStore => ({
   read: async () => [...copies.values()],
   write: async (records) => {
     const refused: string[] = [];
@@ -55,7 +57,10 @@ const memoryStore = (copies: Map<string, SyncRecord>): RecordStore => ({
       if (!isNewerRecord(record, copies.get(record.id))) continue;
 
       if (record.id.startsWith('unreadable-')) refused.push(record.id);
-      else copies.set(record.id, record);
+      else {
+        copies.set(record.id, record);
+        void wrote();
+      }
     }
 
     return refused;
@@ -66,12 +71,13 @@ type Node = {
   url: string;
   online: boolean;
   copies: Copies;
-  service: ReturnType<typeof fakeInterval<ReturnType<typeof createLinkService>>>;
+  service: ReturnType<typeof createLinkService>;
 };
 
 const group = () => {
   const nodes = new Map<string, Node>();
   const replies = { rewrite: (reply: unknown) => reply };
+  let calls = 0;
   let clock = 1000;
 
   const fetcher = (async (input: string | URL | Request, init?: RequestInit) => {
@@ -80,6 +86,8 @@ const group = () => {
     );
 
     const node = nodes.get(url.origin);
+
+    calls += 1;
 
     if (!node?.online) throw new TypeError('fetch failed');
 
@@ -94,6 +102,7 @@ const group = () => {
     const routes: Record<string, (from: LinkCaller) => Promise<unknown>> = {
       [LINK_SYNC_PATH]: (from) => node.service.receive(from, parseExchange(body)),
       [LINK_MEMBERSHIP_PATH]: (from) => node.service.change(from, parseChange(body)),
+      [LINK_NOW_PATH]: (from) => node.service.nowFor(from.url),
       [LINK_RECORDS_PATH]: () => node.service.records(parseRecordsRequest(body)),
     };
 
@@ -106,18 +115,21 @@ const group = () => {
   const add = async (url: string, name: string) => {
     const copies: Copies = { todos: new Map(), events: new Map() };
 
-    const service = fakeInterval(
-      createLinkService({
-        ...quietLinkParts,
-        row: createMemorySecretRows()('link'),
-        fields: {},
-        own: async () => ({ name }),
-        setInstances: async () => {},
-        records: { todos: memoryStore(copies.todos), events: memoryStore(copies.events) },
-        fetch: fetcher,
-        now: () => (clock += 1),
-      }),
-    );
+    const wrote = (): unknown => service.trade();
+
+    const service: Node['service'] = createLinkService({
+      ...quietLinkParts,
+      row: createMemorySecretRows()('link'),
+      fields: {},
+      own: async () => ({ name }),
+      setInstances: async () => {},
+      records: {
+        todos: memoryStore(copies.todos, wrote),
+        events: memoryStore(copies.events, wrote),
+      },
+      fetch: fetcher,
+      now: () => (clock += 1),
+    });
 
     const node = { url, online: true, copies, service };
 
@@ -128,7 +140,7 @@ const group = () => {
     return node;
   };
 
-  return { add, replies };
+  return { add, replies, calls: () => calls };
 };
 
 const towerUrl = 'https://visor-tower.example.com';
@@ -147,7 +159,7 @@ const linkedTrio = async () => {
     await node.service.join({ code, origin: node.url });
   }
 
-  return { tower, macbook, imac, replies: net.replies };
+  return { tower, macbook, imac, replies: net.replies, calls: net.calls };
 };
 
 const todo = (id: string, at: number, title: string): SyncRecord => ({
@@ -165,7 +177,16 @@ const titles = (node: Node, kind: RecordKind = 'todos') =>
   );
 
 const settle = async (...nodes: Node[]) => {
-  for (let pass = 0; pass < 2; pass += 1) for (const node of nodes) await node.service.fire();
+  for (let pass = 0; pass < 3; pass += 1) for (const node of nodes) await node.service.trade();
+};
+
+const pushes = async () => {
+  for (let turn = 0; turn < 3000; turn += 1) await Promise.resolve();
+};
+
+const edit = (node: Node, record: SyncRecord) => {
+  node.copies.todos.set(record.id, record);
+  void node.service.trade();
 };
 
 test('todos and calendars stay on their own instance until the group turns sync on', async () => {
@@ -250,6 +271,160 @@ test('an instance that was offline settles its own changes and catches up when i
   for (const node of [tower, macbook, imac]) expect(titles(node)).toEqual(all);
 });
 
+test('an edit reaches every other instance with no timer firing', async () => {
+  vi.useFakeTimers();
+
+  const { tower, macbook, imac } = await linkedTrio();
+
+  await tower.service.setSync({ todos: true });
+  await pushes();
+  edit(macbook, todo('todo-a', 1, 'Water the plants'));
+  await pushes();
+  expect(titles(tower)).toEqual({ 'todo-a': 'Water the plants' });
+  expect(titles(imac)).toEqual({ 'todo-a': 'Water the plants' });
+
+  edit(tower, todo('todo-a', 2, 'Water the garden'));
+  await pushes();
+  expect(titles(macbook)).toEqual({ 'todo-a': 'Water the garden' });
+  expect(titles(imac)).toEqual({ 'todo-a': 'Water the garden' });
+});
+
+test('an edit made while the leader was off reaches the group as soon as the leader calls', async () => {
+  vi.useFakeTimers();
+
+  const { tower, macbook, imac } = await linkedTrio();
+
+  await tower.service.setSync({ todos: true });
+  await pushes();
+  tower.online = false;
+  edit(macbook, todo('todo-a', 1, 'Made while Tower was off'));
+  await pushes();
+  expect(titles(imac)).toEqual({});
+
+  tower.online = true;
+  await tower.service.linkedNow();
+  await pushes();
+  expect(titles(tower)).toEqual({ 'todo-a': 'Made while Tower was off' });
+  expect(titles(imac)).toEqual({ 'todo-a': 'Made while Tower was off' });
+});
+
+test('an edit made while a follower slept reaches it once it answers again', async () => {
+  vi.useFakeTimers();
+
+  const { tower, macbook, imac } = await linkedTrio();
+
+  await tower.service.setSync({ todos: true });
+  await pushes();
+  imac.online = false;
+  edit(macbook, todo('todo-a', 1, 'Made while iMac slept'));
+  await pushes();
+  imac.online = true;
+  expect(titles(imac)).toEqual({});
+
+  vi.advanceTimersByTime(30_000);
+  await pushes();
+  expect(titles(imac)).toEqual({ 'todo-a': 'Made while iMac slept' });
+});
+
+test('one edit settles in a few requests, and nothing is sent after that', async () => {
+  vi.useFakeTimers();
+
+  const { tower, macbook, imac, calls } = await linkedTrio();
+
+  await tower.service.setSync({ todos: true });
+  await pushes();
+
+  const before = calls();
+
+  edit(macbook, todo('todo-a', 1, 'Water the plants'));
+  await pushes();
+  expect(titles(imac)).toEqual({ 'todo-a': 'Water the plants' });
+
+  const spent = calls() - before;
+
+  expect(spent).toBeLessThanOrEqual(20);
+
+  for (let minute = 0; minute < 5; minute += 1) {
+    vi.advanceTimersByTime(60_000);
+    await pushes();
+  }
+
+  expect(calls() - before).toBe(spent);
+});
+
+test('edits made everywhere at once settle too, with every instance trading at the same time', async () => {
+  vi.useFakeTimers();
+
+  const { tower, macbook, imac, calls } = await linkedTrio();
+
+  await pushes();
+
+  const before = calls();
+
+  void tower.service.setSync({ todos: true });
+  void macbook.service.setSync({ todos: true });
+  edit(tower, todo('todo-tower', 1, 'Renew the domain'));
+  edit(macbook, todo('todo-macbook', 1, 'Water the plants'));
+  edit(imac, todo('todo-imac', 1, 'Call the dentist'));
+  await pushes();
+  await pushes();
+
+  const all = {
+    'todo-tower': 'Renew the domain',
+    'todo-macbook': 'Water the plants',
+    'todo-imac': 'Call the dentist',
+  };
+
+  for (const node of [tower, macbook, imac]) expect(titles(node)).toEqual(all);
+
+  const spent = calls() - before;
+
+  expect(spent).toBeLessThanOrEqual(60);
+  vi.advanceTimersByTime(60_000);
+  await pushes();
+  expect(calls() - before).toBe(spent);
+});
+
+test('instances that agree trade nothing more, however far ahead a record is stamped', async () => {
+  const { tower, macbook, imac, calls } = await linkedTrio();
+
+  await tower.service.setSync({ todos: true });
+  edit(macbook, todo('todo-ahead', 8.64e15, 'Pinned'));
+  await settle(tower, macbook, imac);
+
+  const traded = calls();
+
+  await settle(tower, macbook, imac);
+  expect(calls()).toBe(traded);
+});
+
+test('two that can never agree on a record slow down instead of trading without end', async () => {
+  const { tower, macbook, calls, replies } = await linkedTrio();
+  let title = 0;
+
+  await tower.service.setSync({ todos: true });
+  await settle(macbook, tower);
+  vi.useFakeTimers();
+  replies.rewrite = (reply) => {
+    title += 1;
+
+    return reply && typeof reply === 'object'
+      ? {
+          ...reply,
+          kinds: { todos: { records: [todo('todo-a', title, `Title ${title}`)], want: [] } },
+        }
+      : reply;
+  };
+  edit(macbook, todo('todo-b', 1, 'Water the plants'));
+
+  for (let turn = 0; turn < 20; turn += 1) await pushes();
+
+  const traded = calls();
+
+  await pushes();
+  expect(calls()).toBe(traded);
+});
+
 test('only the leader fires synced reminders, held here while it’s away, until a new leader takes them', async () => {
   const { tower, macbook, imac } = await linkedTrio();
   const none = { todos: false, events: false, away: false };
@@ -263,7 +438,7 @@ test('only the leader fires synced reminders, held here while it’s away, until
   expect(macbook.service.heldReminders()).toEqual({ todos: true, events: false, away: false });
 
   tower.online = false;
-  await macbook.service.fire();
+  await macbook.service.askLeader();
   expect(macbook.service.heldReminders()).toEqual({ todos: true, events: false, away: true });
 
   await expect(macbook.service.setMaster({ url: macbookUrl })).rejects.toThrow('isn’t answering');
@@ -283,19 +458,19 @@ test('a leader that is switched off is logged once, and once more when it is bac
 
   tower.online = false;
 
-  for (let round = 0; round < 3; round += 1) await macbook.service.fire();
+  for (let round = 0; round < 3; round += 1) await macbook.service.askLeader();
 
   expect(levels()).toEqual(['warning']);
   expect(records[0]?.properties.reason).toBe("visor-tower.example.com isn't answering.");
 
   tower.online = true;
 
-  for (let round = 0; round < 3; round += 1) await macbook.service.fire();
+  for (let round = 0; round < 3; round += 1) await macbook.service.askLeader();
 
   expect(levels()).toEqual(['warning', 'info']);
 
   tower.online = false;
-  await macbook.service.fire();
+  await macbook.service.askLeader();
 
   expect(levels()).toEqual(['warning', 'info', 'warning']);
 });
@@ -319,7 +494,7 @@ test('records the other side refuses are skipped, so they never hold up the rest
   macbook.copies.todos.set('todo-macbook', todo('todo-macbook', 1, 'Water the plants'));
   tower.copies.todos.set('todo-tower', todo('todo-tower', 1, 'Renew the domain'));
 
-  for (let round = 0; round < 3; round += 1) await macbook.service.fire();
+  await macbook.service.trade();
 
   expect(titles(tower)['todo-macbook']).toBe('Water the plants');
   expect(titles(macbook)['todo-tower']).toBe('Renew the domain');
@@ -334,9 +509,7 @@ test('large records travel a few at a time, each message within its size', async
     tower.copies.todos.set(`todo-${index}`, todo(`todo-${index}`, 1, 'x'.repeat(1024 * 1024)));
   }
 
-  for (let round = 0; round < 12 && macbook.copies.todos.size < 12; round += 1) {
-    await macbook.service.fire();
-  }
+  await settle(tower, macbook);
 
   expect(macbook.copies.todos.size).toBe(12);
 });

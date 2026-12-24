@@ -14,7 +14,6 @@ import { Hono } from 'hono';
 import { failure } from '~/lib/http/middleware.server';
 import type { PublicEnv } from '~/lib/http/middleware.server';
 import { createMemorySecretRows } from '~/server/database/secret-rows';
-import { fakeInterval } from '~/server/interval.fixture';
 import { linkForSharing, pairingSelf } from '~/server/link/application-link';
 import type { LinkCaller } from '~/server/link/group-document';
 import { createLinkedServerRoutes } from '~/server/link/keyed-route';
@@ -35,7 +34,7 @@ type Node = {
   url: string;
   hostname: string;
   root: string;
-  link: ReturnType<typeof fakeInterval<ReturnType<typeof createLinkService>>>;
+  link: ReturnType<typeof createLinkService>;
   sharing: ReturnType<typeof createSharingService>;
   pairing: ReturnType<typeof createPairing>;
   values: Record<string, unknown>;
@@ -176,44 +175,42 @@ const lanControl = (node: Node): SharingControl => {
 };
 
 const linkFor = (node: Node) =>
-  fakeInterval(
-    createLinkService({
-      ...quietLinkParts,
-      row: createMemorySecretRows()('link'),
-      fields: {
-        name: {
-          read: async () => node.values.name,
-          write: async (value) => {
-            node.values.name = value;
-          },
+  createLinkService({
+    ...quietLinkParts,
+    row: createMemorySecretRows()('link'),
+    fields: {
+      name: {
+        read: async () => node.values.name,
+        write: async (value) => {
+          node.values.name = value;
         },
       },
-      own: async () => ({ name: node.name }),
-      authority: () => node.sharing.issuingAuthority(),
-      holdAuthority: () => node.sharing.holdAuthority(),
-      host: async () => node.sharing.hostname(),
-      about: async () => ({ build: '0.1.0 (fixture)', sharing: await node.sharing.describe() }),
-      setInstances: async () => undefined,
-      issueClaim: () => 'c'.repeat(43),
-      nowItems: async () => ({ items: [], ...(await node.dismissals.nowFields()) }),
-      heardNow: (url, answer) => {
-        node.trades.push(node.dismissals.heard(url, answer));
-      },
-      backendRestart: {
-        status: () => ({
-          bootId: `${node.name}-${node.restarts}`,
-          available: true,
-          restarting: false,
-        }),
-        request: () => {
-          node.restarts += 1;
+    },
+    own: async () => ({ name: node.name }),
+    authority: () => node.sharing.issuingAuthority(),
+    holdAuthority: () => node.sharing.holdAuthority(),
+    host: async () => node.sharing.hostname(),
+    about: async () => ({ build: '0.1.0 (fixture)', sharing: await node.sharing.describe() }),
+    setInstances: async () => undefined,
+    issueClaim: () => 'c'.repeat(43),
+    nowItems: async () => ({ items: [], ...(await node.dismissals.nowFields()) }),
+    heardNow: (url, answer) => {
+      node.trades.push(node.dismissals.heard(url, answer));
+    },
+    backendRestart: {
+      status: () => ({
+        bootId: `${node.name}-${node.restarts}`,
+        available: true,
+        restarting: false,
+      }),
+      request: () => {
+        node.restarts += 1;
 
-          return { bootId: `${node.name}-${node.restarts}`, available: true, restarting: true };
-        },
+        return { bootId: `${node.name}-${node.restarts}`, available: true, restarting: true };
       },
-      fetch: transport,
-    }),
-  );
+    },
+    fetch: transport,
+  });
 
 const sharingFor = (node: Node) =>
   createSharingService({
@@ -400,7 +397,7 @@ test('Mac Mini links with Lab Mac once its owner approves the matching code, and
   const { lab, mini, studio } = nodes;
 
   await linkFromNearby(lab, mini);
-  await lab.link.fire();
+  await lab.link.trade();
   await mini.sharing.resume();
 
   expect(mini.link.view()).toMatchObject({ linked: true, master: studio.url });
@@ -414,16 +411,17 @@ test('the group syncs through the leader and each instance answers now, restart 
   const { studio, lab, mini } = nodes;
 
   mini.values.name = 'Chell';
-  await mini.link.fire();
-  await studio.link.fire();
+  await mini.link.trade();
+  await studio.link.trade();
   expect([studio.values.name, lab.values.name]).toEqual(['Chell', 'Chell']);
 
-  const now = await studio.link.linkedNow();
+  const now = await eventually(async () => {
+    const entries = await studio.link.linkedNow();
 
-  expect(now.map((entry) => [entry.instance.name, entry.error])).toEqual([
-    ['Lab Mac', undefined],
-    ['Mac Mini', undefined],
-  ]);
+    return entries.every(({ error }) => !error) ? entries : undefined;
+  });
+
+  expect(now.map((entry) => entry.instance.name)).toEqual(['Lab Mac', 'Mac Mini']);
 
   const backends = await mini.link.backends();
 
@@ -502,7 +500,7 @@ test('Mac Mini links a .local Visor and one behind its own address from Nearby, 
 
   await linkFromNearby(mini, annex);
   await linkFromNearby(mini, den);
-  await studio.link.fire();
+  await studio.link.trade();
   await annex.sharing.resume();
   await den.sharing.resume();
 

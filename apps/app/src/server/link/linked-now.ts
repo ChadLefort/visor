@@ -26,7 +26,7 @@ type Instance = LinkedEntry['instance'];
  */
 const LINKED_NOW_MS = 30_000;
 
-const TELL_REST_MS = 750;
+export const TELL_REST_MS = 750;
 
 const readShared = (answer: unknown) => {
   const now = LinkedItemsSchema.safeParse(answer).data;
@@ -128,7 +128,7 @@ const createVms = (state: LinkState) => {
   };
 };
 
-const createReading = (state: LinkState, heardVms: HeardVms) => {
+const createReading = (state: LinkState, heardVms: HeardVms, moved: (url: string) => unknown) => {
   const watchers = createWatchers();
   const heard = new Map<string, string>();
 
@@ -169,6 +169,7 @@ const createReading = (state: LinkState, heardVms: HeardVms) => {
       } else logger.info('Linked instance {position} is back.', { position: position(state, url) });
 
       watchers.changed();
+      void moved(url);
     },
   });
 
@@ -197,6 +198,14 @@ const createReading = (state: LinkState, heardVms: HeardVms) => {
     linkedChanges: watchers.count,
     watchLinked: watchers.watch,
     heardFrom: away.retry,
+    isAway: (url: string) => away.reason(url) !== undefined,
+    answers: async (url: string) => {
+      const instance = otherInstance(state, url);
+
+      if (instance) await read(instance, true);
+
+      return away.reason(url) === undefined;
+    },
     heardChange: (url: string) => {
       const instance = otherInstance(state, url);
 
@@ -288,13 +297,14 @@ const createTelling = (state: LinkState) => {
   };
 };
 
-export const createLinkedNow = (state: LinkState) => {
+export const createLinkedNow = (state: LinkState, moved: (url: string) => unknown) => {
   const { heardVms, vmsChanged, watchVms } = createVms(state);
-  const { heardFrom, close: stopReading, ...reading } = createReading(state, heardVms);
+  const { heardFrom, close: stopReading, ...reading } = createReading(state, heardVms, moved);
   const { nowFor, close: stopTelling, ...telling } = createTelling(state);
 
   return {
     watchVms,
+    heardFrom,
     ...reading,
     ...telling,
     vmsChanged: () => {

@@ -116,7 +116,11 @@ const fixture = async () => {
     settings,
     secrets,
     jiraReader: async () => [],
-    linkedProfile: { fields: local.auth.linkedFields(), issueClaim: local.auth.issueLinkedClaim },
+    linkedProfile: {
+      fields: local.auth.linkedFields(),
+      issueClaim: local.auth.issueLinkedClaim,
+      watch: local.auth.watchLinkedFields,
+    },
   });
 
   cleanups.push(() => app.close());

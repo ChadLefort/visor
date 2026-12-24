@@ -419,6 +419,11 @@ const isHeld = (need: CalendarNeed, held?: HeldReminders) =>
     held && (need.target.kind === 'todo' ? held.todos : held.events && need.target.source === 'pi'),
   );
 
+export const heldNow = (input: CalendarNeedsInput, switches?: ReminderSwitches) =>
+  calendarNeeds(input).filter(
+    (need) => need.notify && switchedTo(need, switches) && isHeld(need, switches?.held),
+  );
+
 /**
  * The needs to notify about now, for one place that sends reminders over time: those that notify,
  * as the owner's switches allow (all, without switches), less those held for the leader. One held

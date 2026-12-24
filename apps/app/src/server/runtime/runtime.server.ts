@@ -342,7 +342,11 @@ const openRuntimeApplication = async (
     mcpClients: createMcpClientRows(store),
     keptUsage: createKeptUsageRows(store),
     owner: auth.owner,
-    linkedProfile: { fields: auth.linkedFields(), issueClaim: auth.issueLinkedClaim },
+    linkedProfile: {
+      fields: auth.linkedFields(),
+      issueClaim: auth.issueLinkedClaim,
+      watch: auth.watchLinkedFields,
+    },
     backendRestart,
     // Pi's models load once the listener and control socket are up, so they never hold up the
     // window; anything that asks for them sooner gets them sooner.

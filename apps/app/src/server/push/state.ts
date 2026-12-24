@@ -39,6 +39,7 @@ export type PushOptions = {
     forward: () => string | undefined;
     forwardNotice: (notice: RelayedNotice) => Promise<void>;
     held: () => HeldReminders;
+    askLeader: () => Promise<void>;
     now: () => Promise<LinkedNow>;
     desks: () => Promise<{ instance: string; active: boolean; visor: boolean }[]>;
     desktops: (notice: ShownNotice, except?: string) => Promise<string[]>;
@@ -63,6 +64,7 @@ export type PushState = {
   polling: boolean;
   listening: boolean;
   read?: { commits: number; held: string; looked: string; until: number };
+  leaderAsked: ReadonlySet<string>;
   heard: Map<string, { entry: LinkedNow[number]; at: number }>;
   listeners: Set<NoticeListener>;
   startError?: string;

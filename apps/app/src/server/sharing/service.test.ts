@@ -313,9 +313,10 @@ test("a linked rename the group's holder won't sign is refused, and sharing stay
   });
 
   await linked.service.setEnabled(true);
+  expect(told).toEqual(['visor-lab-mac.local']);
 
   await expect(linked.service.setName('tower')).rejects.toThrow('keeps its current name');
-  expect(told).toEqual(['visor-tower.local']);
+  expect(told).toEqual(['visor-lab-mac.local', 'visor-tower.local']);
   expect((await linked.service.view()).name).toBe('lab-mac');
   expect(linked.shared.at(-1)).toEqual({ address: '10.0.1.20', hostname: 'visor-lab-mac.local' });
   linked.service.close();

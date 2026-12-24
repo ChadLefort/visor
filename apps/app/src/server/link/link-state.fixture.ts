@@ -119,6 +119,7 @@ export const linkedState = (
     rejected: new Map(),
     vms: new Map(),
     serial: createSerial(),
+    changed: async () => {},
     options: {
       ...quietLinkParts,
       row: createMemorySecretRows()('link'),

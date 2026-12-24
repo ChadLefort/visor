@@ -3,17 +3,16 @@ import { createHash } from 'node:crypto';
 import { getLogger } from '@logtape/logtape';
 import { LINK_RECORDS_PATH, LINK_VERSION, LinkSyncSchema } from '@visor/shared/link/link';
 import type { LinkSync } from '@visor/shared/link/link';
-import type { HeldReminders } from '@visor/shared/needs-you/needs-you-calendar';
 import { parseRequest, RequestError } from '@visor/shared/responses';
 import * as z from 'zod';
 
-import { nextStamp, STAMP_SKEW_MS } from './config';
+import { STAMP_SKEW_MS } from './config';
 import type { LinkConfig } from './config';
 import { canonical } from './group-document';
 import { NEWER_PEER } from './peer-call';
 import { RECORD_KINDS } from './record-store';
 import type { RecordKind, RecordStore, SyncRecord } from './record-store';
-import { call, save } from './trade';
+import { call } from './trade';
 import type { LinkState } from './trade';
 
 const logger = getLogger(['visor', 'link', 'records']);
@@ -29,7 +28,7 @@ const MAX_AT = 8.64e15;
 
 const REFUSED_LIMIT = 1000;
 
-type Refused = Record<RecordKind, Map<string, string>>;
+export type Refused = Record<RecordKind, Map<string, string>>;
 
 // Up to a batch's count and size, and always the first, so even the largest gets through.
 const batch = (records: SyncRecord[]) => {
@@ -125,8 +124,26 @@ export const rememberRefused = (memory: Map<string, string>, refused: SyncRecord
 
 type Keeping = { store: RecordStore; memory: Map<string, string>; self: string; now: number };
 
-const keep = async ({ store, memory, self, now }: Keeping, given: SyncRecord[]) => {
-  const records = clampStamps(given, now);
+const contentOf = (record: SyncRecord) => stampParts(recordStamp(record)).hash;
+
+// oxlint-disable-next-line visor/comments -- a clamped stamp moves on with the clock, so keeping what's already held would write, and tell the group, again each time
+const withoutHeld = async (
+  { store, self }: Keeping,
+  given: SyncRecord[],
+  records: SyncRecord[],
+) => {
+  if (records.every((record, index) => record === given[index])) return records;
+
+  const held = new Map((await store.read(self)).map((record) => [record.id, contentOf(record)]));
+
+  return records.filter(
+    (record, index) => record === given[index] || held.get(record.id) !== contentOf(record),
+  );
+};
+
+const keep = async (keeping: Keeping, given: SyncRecord[]) => {
+  const { store, memory, self, now } = keeping;
+  const records = await withoutHeld(keeping, given, clampStamps(given, now));
   const refused = new Set(await store.write(records, self));
 
   rememberRefused(
@@ -143,7 +160,7 @@ export const linkSync = (config: LinkConfig | undefined): LinkSync => {
   return parsed.success ? parsed.data : { todos: false, calendar: false };
 };
 
-const syncedKinds = (state: LinkState, config: LinkConfig) => {
+export const syncedKinds = (state: LinkState, config: LinkConfig) => {
   const sync = linkSync(config);
   const on: Record<RecordKind, boolean> = { todos: sync.todos, events: sync.calendar };
 
@@ -214,7 +231,11 @@ type RecordsReply = z.infer<typeof RecordsReplySchema>;
 export const manifest = (records: SyncRecord[]) =>
   Object.fromEntries(records.map((record) => [record.id, recordStamp(record)]));
 
-const receiveRecords = async (state: LinkState, refused: Refused, request: RecordsRequest) => {
+export const receiveRecords = async (
+  state: LinkState,
+  refused: Refused,
+  request: RecordsRequest,
+) => {
   const current = state.config;
 
   if (!current) return undefined;
@@ -246,11 +267,11 @@ const receiveRecords = async (state: LinkState, refused: Refused, request: Recor
   return { version: LINK_VERSION, kinds };
 };
 
-const ask = async (state: LinkState, leader: string, body: object) => {
+const ask = async (state: LinkState, peer: string, body: object) => {
   const reply = RecordsReplySchema.safeParse(
     await call(
       state,
-      leader,
+      peer,
       LINK_RECORDS_PATH,
       { version: LINK_VERSION, ...body },
       { limit: RECORDS_BODY_BYTES },
@@ -258,7 +279,7 @@ const ask = async (state: LinkState, leader: string, body: object) => {
   );
 
   if (!reply.success) {
-    logger.warning('The link leader sent synced records this instance can’t read.');
+    logger.warning('A linked instance sent synced records this one can’t read.');
 
     return undefined;
   }
@@ -272,14 +293,20 @@ const ask = async (state: LinkState, leader: string, body: object) => {
   return reply.data;
 };
 
-const syncRecords = async (state: LinkState, refused: Refused, current: LinkConfig) => {
-  const leader = current.group.master;
+type RecordSync = Kept & { peer: string; seen: Set<string> };
 
-  if (leader === current.self) return;
+const firstSeen = (seen: Set<string>, kind: RecordKind, records: SyncRecord[]) => {
+  const before = seen.size;
 
+  for (const record of records) seen.add(`${kind}:${record.id}:${recordStamp(record)}`);
+
+  return seen.size > before;
+};
+
+export const syncRecords = async ({ state, refused, current, peer, seen }: RecordSync) => {
   const kinds = syncedKinds(state, current);
 
-  if (!kinds.length) return;
+  if (!kinds.length) return false;
 
   const mine = await Promise.all(
     kinds.map(async ({ kind, store }) => ({
@@ -295,11 +322,12 @@ const syncRecords = async (state: LinkState, refused: Refused, current: LinkConf
     mine.map(({ kind }) => [kind, Object.fromEntries(refused[kind])]),
   );
 
-  const reply = await ask(state, leader, { offer, refused: skip });
+  const reply = await ask(state, peer, { offer, refused: skip });
 
-  if (!reply) return;
+  if (!reply) return false;
 
   const give: Partial<Record<RecordKind, SyncRecord[]>> = {};
+  let moved = false;
 
   for (const { kind, store, records } of mine) {
     const answer = reply.kinds[kind];
@@ -314,98 +342,16 @@ const syncRecords = async (state: LinkState, refused: Refused, current: LinkConf
     const asked = batch(records.filter((record) => wanted.has(record.id)));
 
     if (asked.length) give[kind] = asked;
+
+    moved = firstSeen(seen, kind, [...answer.records, ...asked]) || moved;
   }
 
-  if (!Object.keys(give).length) return;
+  if (!Object.keys(give).length) return moved;
 
-  // The leader remembers what it refused and stops asking for it.
-  const given = await ask(state, leader, { give });
+  const given = await ask(state, peer, { give });
   const count = Object.values(given?.kinds ?? {}).flatMap((kind) => kind.refused ?? []).length;
 
-  if (count) logger.debug('The link leader refused {count} synced records.', { count });
-};
+  if (count) logger.debug('A linked instance refused {count} synced records.', { count });
 
-export const createRecordSync = (state: LinkState, settle: () => Promise<void>) => {
-  let running: Promise<void> | undefined;
-  const refused: Refused = { todos: new Map(), events: new Map() };
-  let away: string | undefined;
-
-  const missed = (reason: string) => {
-    if (away === reason) return;
-
-    away = reason;
-    logger.warning('The linked-instance sync is waiting: {reason}', { reason });
-  };
-
-  const answered = () => {
-    if (away === undefined) return;
-
-    away = undefined;
-    logger.info('The linked-instance sync is working again.');
-  };
-
-  // Run after the settings trade so the group's sync switches are current.
-  const round = async () => {
-    try {
-      await settle();
-
-      const current = state.config;
-
-      running ??= (current ? syncRecords(state, refused, current) : Promise.resolve()).finally(
-        () => {
-          running = undefined;
-        },
-      );
-
-      await running;
-      answered();
-    } catch (error) {
-      missed(error instanceof Error ? error.message : String(error));
-    }
-  };
-
-  const setSwitches = (choice: Partial<LinkSync>) =>
-    state.serial(async () => {
-      const current = state.config;
-
-      if (!current) {
-        throw new RequestError('invalid-request', 'This instance isn’t linked yet.');
-      }
-
-      const value = { ...linkSync(current) };
-
-      if (choice.todos !== undefined) value.todos = choice.todos;
-
-      if (choice.calendar !== undefined) value.calendar = choice.calendar;
-
-      current.shared = {
-        ...current.shared,
-        sync: { value, at: nextStamp(state.now(), current.shared.sync?.at) },
-      };
-      await save(state);
-    });
-
-  return {
-    round,
-    setSwitches: async (choice: Partial<LinkSync>) => {
-      await setSwitches(choice);
-      await round();
-    },
-    receive: (request: RecordsRequest) => receiveRecords(state, refused, request),
-    /**
-     * Which synced reminders this instance holds back, since only the leader fires them, and
-     * whether the leader is away, so they wait here until another instance is made lead.
-     */
-    held: (): HeldReminders => {
-      const { config } = state;
-      const sync = linkSync(config);
-      const following = Boolean(config && config.group.master !== config.self);
-
-      return {
-        todos: following && sync.todos,
-        events: following && sync.calendar,
-        away: following && away !== undefined,
-      };
-    },
-  };
+  return moved;
 };

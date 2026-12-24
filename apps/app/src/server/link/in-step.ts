@@ -1,0 +1,287 @@
+import { createHash } from 'node:crypto';
+
+import { getLogger } from '@logtape/logtape';
+import type { LinkSync } from '@visor/shared/link/link';
+import type { HeldReminders } from '@visor/shared/needs-you/needs-you-calendar';
+import { RequestError } from '@visor/shared/responses';
+
+import { createKeyedRateLimit } from '~/server/runtime/rate-limit';
+
+import { nextStamp } from './config';
+import type { LinkConfig } from './config';
+import { TELL_REST_MS } from './linked-now';
+import { linkSync, manifest, receiveRecords, syncedKinds, syncRecords } from './records';
+import type { parseRecordsRequest, Refused } from './records';
+import { leads, notice, others, save, tradeWith } from './trade';
+import type { LinkState } from './trade';
+
+const logger = getLogger(['visor', 'link', 'records']);
+
+const TRADES_PER_MINUTE = 60;
+
+export type Channel = {
+  isAway: (url: string) => boolean;
+  answers: (url: string) => Promise<boolean>;
+};
+
+const targetsOf = (current: LinkConfig) =>
+  leads(current)
+    ? others(current.group, current.self).map((member) => member.url)
+    : [current.group.master];
+
+const digestOf = async (state: LinkState, current: LinkConfig) => {
+  const kinds = await Promise.all(
+    syncedKinds(state, current).map(async ({ kind, store }) => [
+      kind,
+      manifest(await store.read(current.self)),
+    ]),
+  );
+
+  return createHash('sha256')
+    .update(JSON.stringify([current.group.signed, current.shared, current.own, kinds]))
+    .digest('hex');
+};
+
+const createAway = () => {
+  let away: string | undefined;
+
+  return {
+    known: () => away !== undefined,
+    missed: (error: unknown) => {
+      const reason = error instanceof Error ? error.message : String(error);
+
+      if (away === reason) return;
+
+      away = reason;
+      logger.warning('The linked-instance sync is waiting: {reason}', { reason });
+    },
+    answered: () => {
+      if (away === undefined) return;
+
+      away = undefined;
+      logger.info('The linked-instance sync is working again.');
+    },
+  };
+};
+
+const setSwitches = (state: LinkState, choice: Partial<LinkSync>) =>
+  state.serial(async () => {
+    const current = state.config;
+
+    if (!current) {
+      throw new RequestError('invalid-request', 'This instance isn’t linked yet.');
+    }
+
+    const value = { ...linkSync(current) };
+
+    if (choice.todos !== undefined) value.todos = choice.todos;
+
+    if (choice.calendar !== undefined) value.calendar = choice.calendar;
+
+    current.shared = {
+      ...current.shared,
+      sync: { value, at: nextStamp(state.now(), current.shared.sync?.at) },
+    };
+    await save(state);
+  });
+
+const exchange = async (
+  state: LinkState,
+  refused: Refused,
+  current: LinkConfig,
+  peer: string,
+  mayTrade: (peer: string) => Promise<boolean>,
+) => {
+  const seen = new Set<string>();
+
+  for (;;) {
+    const digest = await digestOf(state, current);
+
+    if (!(await mayTrade(peer))) return { digest, untraded: undefined };
+
+    const untraded = await tradeWith(state, current, peer).then(
+      () => undefined,
+      (error: unknown) => ({ error }),
+    );
+
+    if (untraded && leads(current)) throw untraded.error;
+
+    const moved = await syncRecords({ state, refused, current, peer, seen });
+
+    if (untraded || !moved || state.config !== current) return { digest, untraded };
+  }
+};
+
+const createTrading = (
+  state: LinkState,
+  channel: Channel,
+  refused: Refused,
+  tradeAgain: () => void,
+) => {
+  const agreed = new Map<string, string>();
+  const failed = new Map<string, string>();
+  const again = new Set<string>();
+  const away = createAway();
+  const trades = createKeyedRateLimit({ limit: TRADES_PER_MINUTE });
+  let closed = false;
+
+  const mayTrade = async (peer: string) => {
+    if (!trades.take(peer)) await Bun.sleep(TELL_REST_MS);
+
+    return !closed;
+  };
+
+  const failedWith = async (peer: string, digest: string) => {
+    const first = failed.get(peer) !== digest;
+
+    agreed.delete(peer);
+    failed.set(peer, digest);
+
+    if ((await channel.answers(peer)) && first) {
+      again.add(peer);
+      tradeAgain();
+    }
+  };
+
+  const tradeOne = async (current: LinkConfig, peer: string, digest: string) => {
+    const follows = !leads(current);
+
+    try {
+      const { digest: settled, untraded } = await exchange(state, refused, current, peer, mayTrade);
+
+      if (follows) away.answered();
+
+      if (untraded) await failedWith(peer, digest);
+      else {
+        failed.delete(peer);
+        agreed.set(peer, settled);
+      }
+    } catch (error) {
+      if (follows) away.missed(error);
+
+      await failedWith(peer, digest);
+    }
+  };
+
+  const waits = (current: LinkConfig, peer: string, digest: string) => {
+    if (again.delete(peer)) return false;
+
+    return failed.get(peer) === digest || (leads(current) && channel.isAway(peer));
+  };
+
+  const pass = async () => {
+    const current = state.config;
+
+    if (!current) {
+      agreed.clear();
+      failed.clear();
+      away.answered();
+
+      return;
+    }
+
+    if (state.unsaved) agreed.clear();
+
+    state.unsaved = false;
+    await state.serial(() => notice(state, current));
+
+    const digest = await digestOf(state, current);
+
+    if (leads(current)) away.answered();
+
+    const peers = targetsOf(current).filter(
+      (peer) => agreed.get(peer) !== digest && !waits(current, peer, digest),
+    );
+
+    await Promise.all(peers.map((peer) => tradeOne(current, peer, digest)));
+
+    await state.serial(async () => {
+      if (state.config) await save(state);
+    });
+  };
+
+  return {
+    pass,
+    away,
+    failed: (peer: string) => failed.has(peer),
+    forget: (peer: string) => {
+      agreed.delete(peer);
+      failed.delete(peer);
+    },
+    close: () => {
+      closed = true;
+    },
+  };
+};
+
+export const createInStep = (state: LinkState, channel: Channel) => {
+  const refused: Refused = { todos: new Map(), events: new Map() };
+  let running: Promise<void> | undefined;
+  let due = false;
+  let closed = false;
+
+  const trading = createTrading(state, channel, refused, () => {
+    due = true;
+  });
+
+  const run = async () => {
+    while (due && !closed) {
+      due = false;
+
+      try {
+        await trading.pass();
+      } catch (error) {
+        if (!closed) trading.away.missed(error);
+      }
+    }
+
+    running = undefined;
+  };
+
+  const changed = () => {
+    due = true;
+    running ??= run();
+
+    return running;
+  };
+
+  const retry = (peer: string) => {
+    trading.forget(peer);
+
+    return changed();
+  };
+
+  return {
+    changed,
+    channelMoved: retry,
+    heard: (peer: string) => {
+      if (trading.failed(peer)) void retry(peer);
+    },
+    askLeader: async () => {
+      const { config } = state;
+
+      if (config && !leads(config)) await retry(config.group.master);
+    },
+    setSwitches: async (choice: Partial<LinkSync>) => {
+      await setSwitches(state, choice);
+      await changed();
+    },
+    receive: (request: ReturnType<typeof parseRecordsRequest>) =>
+      receiveRecords(state, refused, request),
+    held: (): HeldReminders => {
+      const { config } = state;
+      const sync = linkSync(config);
+      const following = Boolean(config && !leads(config));
+
+      return {
+        todos: following && sync.todos,
+        events: following && sync.calendar,
+        away: following && trading.away.known(),
+      };
+    },
+    close: () => {
+      closed = true;
+      trading.close();
+    },
+  };
+};

@@ -1113,6 +1113,7 @@ const createInstancePush = (
       forward: link.forward,
       forwardNotice: link.forwardNotice,
       held: link.heldReminders,
+      askLeader: link.askLeader,
       now: link.linkedNow,
       desks: link.linkedDesks,
       desktops: link.tellDesktops,
@@ -1455,7 +1456,13 @@ const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts
   const projects = projectsOf(core);
 
   const lifecycle: ApplicationLifecycle = {};
-  const commits = countCommits(harness, () => opened.link?.sharedChanged());
+
+  const commits = countCommits(harness, (touched) => {
+    opened.link?.sharedChanged();
+
+    if (touched?.has(core.root.id)) void opened.link?.trade();
+  });
+
   const views = createConversationViews(core, usage, commits.counts);
 
   const vmVisors = vmVisorsOf({

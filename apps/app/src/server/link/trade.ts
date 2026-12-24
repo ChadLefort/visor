@@ -79,7 +79,8 @@ export type LinkState = {
   rejected: Map<Field, number>;
   vms: Map<string, readonly LinkedVm[]>;
   serial: ReturnType<typeof createSerial>;
-  round?: Promise<void>;
+  changed: () => Promise<void>;
+  unsaved?: boolean;
   saved?: string;
 };
 
@@ -158,6 +159,7 @@ export const save = async (state: LinkState) => {
 
   await state.options.row.write(row);
   state.saved = value;
+  void state.changed();
 };
 
 export type ReceivedCall = { method: string; path: string; headers: Headers; body: Uint8Array };
@@ -422,7 +424,7 @@ const install = async (
   } catch (error) {
     if (error instanceof RequestError && error.code === 'invalid-request') {
       state.rejected.set(field, entry.at);
-    }
+    } else state.unsaved = true;
 
     logger.warning('A linked {field} could not be saved here: {reason}', {
       field,
@@ -468,7 +470,7 @@ export const trade = async (state: LinkState, current: LinkConfig, url: string) 
     parseExchange(await call(state, url, LINK_SYNC_PATH, exchangeBody(current))),
   );
 
-const tradeWith = async (state: LinkState, current: LinkConfig, url: string) => {
+export const tradeWith = async (state: LinkState, current: LinkConfig, url: string) => {
   // The call itself waits outside the lock, so a peer that hangs never holds up the owner's actions
   // or another instance joining.
   const remote = parseExchange(await call(state, url, LINK_SYNC_PATH, exchangeBody(current)));
@@ -476,38 +478,6 @@ const tradeWith = async (state: LinkState, current: LinkConfig, url: string) => 
   await state.serial(async () => {
     if (state.config === current) await adopt(state, current, remote);
   });
-};
-
-const tradeRound = async (state: LinkState) => {
-  const current = state.config;
-
-  if (!current) return;
-
-  await state.serial(() => notice(state, current));
-
-  const targets = leads(current)
-    ? others(current.group, current.self).map((member) => member.url)
-    : [current.group.master];
-
-  for (const url of targets) {
-    if (state.config !== current) break;
-
-    await tradeWith(state, current, url).catch(() => {
-      logger.debug('A linked-instance exchange could not complete.');
-    });
-  }
-
-  await state.serial(async () => {
-    if (state.config) await save(state);
-  });
-};
-
-export const tick = (state: LinkState) => {
-  state.round ??= tradeRound(state).finally(() => {
-    state.round = undefined;
-  });
-
-  return state.round;
 };
 
 const RUN_BUNDLE_BYTES = 512 * 1024 * 1024;

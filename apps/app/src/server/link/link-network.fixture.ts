@@ -22,7 +22,6 @@ import { RequestError } from '@visor/shared/responses';
 
 import { createMemorySecretRows } from '~/server/database/secret-rows';
 import type { SecretRow } from '~/server/database/secret-rows';
-import { fakeInterval } from '~/server/interval.fixture';
 
 import { parseBackendAction } from './backends';
 import type { Field } from './config';
@@ -201,49 +200,53 @@ export const linkNetwork = () => {
       },
     });
 
-    const service = fakeInterval(
-      createLinkService({
-        ...quietLinkParts,
-        row: node.row,
-        host: async () => node.host,
-        fields: {
-          name: store('name'),
-          keybindings: store('keybindings'),
-          password: store('password'),
-          appearance: store('appearance'),
-          showThinking: store('showThinking'),
-          ...profile,
-        },
-        backendRestart: {
-          status: () => ({
-            bootId: `${name}-${node.restarts}`,
-            available: true,
-            restarting: false,
-          }),
-          request: () => {
-            node.restarts += 1;
+    const service = createLinkService({
+      ...quietLinkParts,
+      row: node.row,
+      host: async () => node.host,
+      fields: {
+        name: store('name'),
+        keybindings: store('keybindings'),
+        password: store('password'),
+        appearance: store('appearance'),
+        showThinking: store('showThinking'),
+        ...profile,
+      },
+      backendRestart: {
+        status: () => ({
+          bootId: `${name}-${node.restarts}`,
+          available: true,
+          restarting: false,
+        }),
+        request: () => {
+          node.restarts += 1;
 
-            return { bootId: `${name}-${node.restarts}`, available: true, restarting: true };
-          },
+          return { bootId: `${name}-${node.restarts}`, available: true, restarting: true };
         },
-        own: async () => ({ name, ...node.badge }),
-        setInstances: async (members) => {
-          node.instances = members;
-        },
-        issueClaim: () => `claim-for-${name}`,
-        nowItems: async () => {
-          node.reads += 1;
+      },
+      own: async () => ({ name, ...node.badge }),
+      setInstances: async (members) => {
+        node.instances = members;
+      },
+      issueClaim: () => `claim-for-${name}`,
+      nowItems: async () => {
+        node.reads += 1;
 
-          return { items: node.items, ...(node.needs ? { needs: node.needs } : {}) };
-        },
-        frameChat: async (key) => node.chats[key],
-        fetch: fetcher,
-        now: () => (clock += 1),
-      }),
-    );
+        return { items: node.items, ...(node.needs ? { needs: node.needs } : {}) };
+      },
+      frameChat: async (key) => node.chats[key],
+      fetch: fetcher,
+      now: () => (clock += 1),
+    });
 
     node.service = service;
-    node.tick = service.fire;
+    node.tick = async () => {
+      await service.trade();
+
+      for (let pass = 0; pass < 3; pass += 1) {
+        for (const each of nodes.values()) if (each.online) await each.service.trade();
+      }
+    };
     cleanups.push(service.close);
     await node.service.start();
     nodes.set(url, node);

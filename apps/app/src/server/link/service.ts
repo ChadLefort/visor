@@ -72,10 +72,11 @@ import {
   signedByItsLeader,
 } from './group-document';
 import type { Group, LinkCaller, Member } from './group-document';
+import { createInStep } from './in-step';
 import { createLinkedNow, otherInstance, peersOf, vmsOf } from './linked-now';
 import { paneRequest } from './pane';
 import { BRIEF_CALL_MS, PEER_CALL_MS } from './peer-call';
-import { createRecordSync, linkSync, RECORDS_BODY_BYTES } from './records';
+import { linkSync, RECORDS_BODY_BYTES } from './records';
 import { createNonces, newSigningKeys } from './signing';
 import {
   adopt,
@@ -93,7 +94,6 @@ import {
   pinnedTls,
   save,
   stillMember,
-  tick,
   trade,
   unlink,
   verifiedCaller,
@@ -299,7 +299,7 @@ const fromMember = <T>(
     return current && stillMember(state, caller) ? take(current) : undefined;
   });
 
-const changeAsked = (state: LinkState, caller: LinkCaller, asked: Change) =>
+const change = (state: LinkState, caller: LinkCaller, asked: Change) =>
   fromMember(state, caller, async (current) => {
     if (!leads(current)) {
       throw new RequestError('invalid-request', 'This instance doesn’t lead the group.');
@@ -310,16 +310,6 @@ const changeAsked = (state: LinkState, caller: LinkCaller, asked: Change) =>
 
     return exchangeBody(current);
   });
-
-const change = async (state: LinkState, caller: LinkCaller, asked: Change) => {
-  const answer = await changeAsked(state, caller, asked);
-
-  void tick(state).catch((error: unknown) => {
-    logger.warning('The linked group could not be told of a change: {error}', { error });
-  });
-
-  return answer;
-};
 
 const changeGroup = async (state: LinkState, asked: Change) => {
   const current = linked(state);
@@ -454,7 +444,7 @@ const setMaster = async (state: LinkState, url: string | undefined) => {
       });
     }
   });
-  await tick(state);
+  await state.changed();
 
   return view(state);
 };
@@ -485,7 +475,7 @@ const remove = async (state: LinkState, url: string | undefined) => {
       if (state.config) await unlink(state);
     } else await changeGroup(state, { change: 'remove', url: removed });
   });
-  await tick(state);
+  await state.changed();
 
   return view(state);
 };
@@ -510,8 +500,6 @@ const signIn = async (state: LinkState, url: string | undefined, next?: string) 
 
   return { url: `${target.url}${linkedSignInPage(value.data.claim, page)}`, from: self };
 };
-
-const RECORD_ROUND_MS = 30_000;
 
 export type PeerPath = VmPath | typeof LINK_CHATS_PATH | typeof LINK_REPORT_PATH;
 
@@ -713,31 +701,31 @@ export const createLinkService = (options: LinkOptions) => {
     rejected: new Map(),
     vms: new Map(),
     serial: createSerial(),
+    changed: () => inStep.changed(),
   };
 
-  let timer: ReturnType<typeof setInterval> | undefined;
   const backends = createLinkedBackends(state);
-  const records = createRecordSync(state, () => tick(state));
-  const { closeNow, ...now } = createLinkedNow(state);
+
+  const { closeNow, isAway, answers, heardFrom, ...now } = createLinkedNow(state, (url) =>
+    inStep.channelMoved(url),
+  );
+
+  const inStep = createInStep(state, { isAway, answers });
+  const group = membership(state);
 
   return {
     start: async () => {
       state.config = parseLinkConfig(await options.row.read());
 
-      void records.round();
-      timer = setInterval(records.round as () => void, RECORD_ROUND_MS);
-      timer.unref?.();
+      void inStep.changed();
     },
     close: () => {
-      clearInterval(timer);
+      inStep.close();
       closeNow();
     },
     view: () => view(state),
     loadVms: options.loadVms,
-    trade: async () => {
-      await state.round?.catch(() => undefined);
-      await tick(state);
-    },
+    trade: inStep.changed,
     backends: backends.all,
     extensionRequest: <O extends ExtensionLinkedOperation>(
       url: string,
@@ -754,10 +742,21 @@ export const createLinkService = (options: LinkOptions) => {
     restartBackend: backends.restart,
     peerStatus: backends.status,
     backendFor: backends.receive,
-    ...membership(state),
-    setSync: (choice: Partial<LinkSync>) => records.setSwitches(choice).then(() => view(state)),
-    records: records.receive,
-    heldReminders: records.held,
+    ...group,
+    receive: async (caller: LinkCaller, remote: Exchange) => {
+      const answer = await group.receive(caller, remote);
+
+      if (answer) {
+        heardFrom(caller.url);
+        inStep.heard(caller.url);
+      }
+
+      return answer;
+    },
+    setSync: (choice: Partial<LinkSync>) => inStep.setSwitches(choice).then(() => view(state)),
+    records: inStep.receive,
+    heldReminders: inStep.held,
+    askLeader: inStep.askLeader,
     claim: () => (options.issueClaim ? { claim: options.issueClaim() } : undefined),
     signIn: ({ url, next }: { url?: string; next?: string }) => signIn(state, url, next),
     ...now,

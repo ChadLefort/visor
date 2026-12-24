@@ -45,7 +45,7 @@ import {
 } from './devices';
 import { linkedActivities, linkedNow, syncActivities } from './live-activities';
 import type { Looked } from './live-activities';
-import { createNoticeWatch, nextNotice } from './notices';
+import { createNoticeWatch, heldReminderIds, nextNotice } from './notices';
 import { askToRenew, sendToPhones, syncBadge } from './phones';
 import { createPresence } from './presence';
 import { createRenewals } from './renewal';
@@ -128,6 +128,28 @@ const unchanged = (state: PushState, commits: number, looked: string) =>
   state.read.looked === looked &&
   Date.now() < state.read.until;
 
+const askLeaderOnceDue = async (
+  state: PushState,
+  dashboard: Dashboard,
+  now: number,
+): Promise<Dashboard> => {
+  const due = heldReminderIds(dashboard, now);
+  const fresh = due.some((id) => !state.leaderAsked.has(id));
+
+  state.leaderAsked = new Set(due);
+
+  if (!fresh || !dashboard.reminderNotices || dashboard.reminderNotices.held?.away) {
+    return dashboard;
+  }
+
+  await state.options.link.askLeader();
+
+  return {
+    ...dashboard,
+    reminderNotices: { ...dashboard.reminderNotices, held: state.options.link.held() },
+  };
+};
+
 const readAndTell = async (
   state: PushState,
   {
@@ -144,7 +166,7 @@ const readAndTell = async (
 ) => {
   state.read = undefined;
 
-  const [dashboard, quiet, external] = await Promise.all([
+  const [read, quiet, external] = await Promise.all([
     state.options.dashboard(),
     state.options.quietChats(),
     state.options.externalCalendars(),
@@ -153,6 +175,7 @@ const readAndTell = async (
   // One time for both, so a snooze ending between two looks at the clock is neither still quiet
   // nor already over, which would leave nothing to read the dashboard again for it.
   const now = Date.now();
+  const dashboard = await askLeaderOnceDue(state, read, now);
 
   // What the owner has in view is taken as seen, so it never comes back as a notice later.
   const seen = new Set([...quiet, ...state.presence.viewing()]);
@@ -316,6 +339,7 @@ const initialState = (options: PushOptions): PushState => {
     options,
     watch: createNoticeWatch(),
     presence: createPresence(),
+    leaderAsked: new Set(),
     ...(relayUrl ? { relayUrl, apnsRelay: createApnsRelaySender(relayUrl, options.fetch) } : {}),
     activities: createActivitySync(),
     renewals: createRenewals(),

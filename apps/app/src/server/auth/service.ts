@@ -663,8 +663,56 @@ const privileged = (context: AuthContext): AuthContext => ({
   verify: context.verifyNow,
 });
 
+const createProfileWatch = () => {
+  const listeners = new Set<() => void>();
+
+  return {
+    watch: (changed: () => void) => {
+      listeners.add(changed);
+
+      return () => {
+        listeners.delete(changed);
+      };
+    },
+    telling: async <T>(work: Promise<T>) => {
+      const result = await work;
+
+      for (const changed of listeners) changed();
+
+      return result;
+    },
+  };
+};
+
+const linkedAuth = (context: AuthContext, photo: ReturnType<typeof createOwnerPhoto>) => {
+  const { watch, telling } = createProfileWatch();
+
+  return {
+    watchLinkedFields: watch,
+    setPassword: (headers: Headers, password: string) =>
+      telling(setOwnerPassword(context, headers, password)),
+    changePassword: (headers: Headers, currentPassword: string, newPassword: string) =>
+      telling(changeOwnerPassword(context, headers, currentPassword, newPassword)),
+    rename: (name: string) => telling(renameOwner(context, name)),
+    photo: {
+      ...photo,
+      write: (bytes: Uint8Array) => telling(photo.write(bytes)),
+      remove: () => telling(photo.remove()),
+    },
+    linkedFields: () =>
+      linkedProfileFields({
+        store: context.store,
+        principal: context.principal,
+        rename: (name) => renameOwner(context, name),
+        photo,
+        onSignedOut: () => dropPasswordClaims(context),
+      }),
+  };
+};
+
 const buildProfileAuth = (context: AuthContext, photo: ReturnType<typeof createOwnerPhoto>) => ({
   ...ownerAuth(context),
+  ...linkedAuth(context, photo),
   ...twoFactorAuth(context),
   passkey: passkeyAuth(context),
   oidc: oidcAuth(context),
@@ -678,14 +726,9 @@ const buildProfileAuth = (context: AuthContext, photo: ReturnType<typeof createO
   },
   redeemPrivateClaim: (claim: string, signal?: AbortSignal) =>
     redeemPrivateClaim(context, claim, signal),
-  setPassword: (headers: Headers, password: string) => setOwnerPassword(context, headers, password),
-  changePassword: (headers: Headers, currentPassword: string, newPassword: string) =>
-    changeOwnerPassword(context, headers, currentPassword, newPassword),
   checkPassword: (password: string, signal?: AbortSignal) =>
     checkOwnerPassword(context, password, signal),
   revokeLocalTrust: (headers: Headers) => revokeLocalTrust(context, headers),
-  rename: (name: string) => renameOwner(context, name),
-  photo,
   issueLinkedClaim: () => context.linkedClaims.issue(),
   redeemLinkedClaim: (claim: string, signal?: AbortSignal) =>
     inResponseTransaction(context.facade, () => context.engine.redeemLinkedClaim(claim), signal),
@@ -695,14 +738,6 @@ const buildProfileAuth = (context: AuthContext, photo: ReturnType<typeof createO
       () => context.engine.redeemMobileClaim(claim, codeVerifier),
       signal,
     ),
-  linkedFields: () =>
-    linkedProfileFields({
-      store: context.store,
-      principal: context.principal,
-      rename: (name) => renameOwner(context, name),
-      photo,
-      onSignedOut: () => dropPasswordClaims(context),
-    }),
   close: () => {
     context.claims.close();
     context.linkedClaims.close();

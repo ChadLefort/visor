@@ -81,6 +81,7 @@ const createParts = (options: SharingServiceOptions) => {
     saved.name ?? defaultShortName((await options.own()).name);
 
   let renaming: string | undefined;
+  let told: string | undefined;
 
   return {
     platform: tools.platform,
@@ -124,6 +125,14 @@ const createParts = (options: SharingServiceOptions) => {
         }
       },
     }),
+    tellGroup: (certificate: string | undefined) => {
+      const facts = JSON.stringify([listener.current()?.hostname, certificate]);
+
+      if (facts === told) return;
+
+      told = facts;
+      options.tellGroup().catch(warn('Telling the group how this instance shares'));
+    },
     hostname: () => renaming ?? listener.current()?.hostname,
     linked: options.linked,
     members: options.members,
@@ -358,6 +367,7 @@ const sync = async (parts: Parts) => {
   parts.advertiser.update(advert);
   parts.bootstrap.update(advert ? await phoneMaterial(parts, advert) : undefined);
   await keepGroupCertificate(parts);
+  parts.tellGroup((await parts.group.issuing())?.certificate);
 };
 
 const createNearby = (parts: Parts, members: () => string[]) => {
