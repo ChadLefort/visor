@@ -40,6 +40,7 @@ struct ConversationRows: View {
             scroll: scroll,
             heights: rows.heights,
             insets: insets,
+            seen: window.visible,
             hasEarlier: model.canLoadEarlier,
             loadingEarlier: model.loadingEarlier,
             outlineMarkIDs: model.outlineMarkIDs,
@@ -79,7 +80,9 @@ struct ConversationRows: View {
       .environment(\.openURL, openURL)
       .environment(\.openArtifact, openArtifact)
       .environment(\.mediaClient, mediaClient)
-      .environment(\.windowVisibility, window)
+      #if os(iOS)
+        .environment(\.windowVisibility, window)
+      #endif
   }
 
   #if os(macOS)

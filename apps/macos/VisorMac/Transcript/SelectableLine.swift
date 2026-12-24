@@ -196,17 +196,24 @@ struct SelectableLine: NSViewRepresentable {
   }
 }
 
-// oxlint-disable-next-line visor/comments -- NSTextView scrolls itself into view in viewDidEndLiveResize
-/// An NSTextView scrolls itself into view once a window or sidebar resize ends, which would move the transcript.
+// oxlint-disable-next-line visor/comments -- NSTextView scrolls itself into view in setFrameSize and viewDidEndLiveResize
+/// An NSTextView scrolls itself into view when its size changes and once a window or sidebar resize ends, which would
+/// move the transcript.
 private final class StillTextView: NSTextView {
-  private var endingResize = false
+  private var resizing = false
 
-  override func viewDidEndLiveResize() {
-    endingResize = true
-    defer { endingResize = false }
+  override func setFrameSize(_ size: NSSize) { stayingPut { super.setFrameSize(size) } }
 
-    super.viewDidEndLiveResize()
+  override func viewDidEndLiveResize() { stayingPut { super.viewDidEndLiveResize() } }
+
+  override func scrollToVisible(_ rect: NSRect) -> Bool { resizing ? false : super.scrollToVisible(rect) }
+
+  private func stayingPut(_ resize: () -> Void) {
+    let outer = resizing
+
+    resizing = true
+    defer { resizing = outer }
+
+    resize()
   }
-
-  override func scrollToVisible(_ rect: NSRect) -> Bool { endingResize ? false : super.scrollToVisible(rect) }
 }
