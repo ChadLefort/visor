@@ -130,17 +130,28 @@ export const createGithubPanel = (
     maxEntries: 9,
   });
 
-  const pullReads = createPromiseCache<string, Awaited<ReturnType<typeof readPull>>['detail']>({
+  const pullReads = createPromiseCache<
+    string,
+    Pick<Awaited<ReturnType<typeof readPull>>, 'detail' | 'diffTooLarge'>
+  >({
     ttlMs: AUTHORED_FRESH,
     maxEntries: 32,
+    lastGood: true,
   });
 
-  const detailOf = (repository: string, number: number, fresh = false) =>
-    pullReads.read(
+  const detailOf = async (repository: string, number: number, fresh = false) => {
+    const { detail } = await pullReads.read(
       `${repository}#${number}`,
-      async () => (await readPull(command, repository, number)).detail,
+      async () => {
+        const { images: _images, ...read } = await readPull(command, repository, number);
+
+        return read;
+      },
       fresh,
     );
+
+    return detail;
+  };
 
   const diffReads = createPromiseCache<string, { patch: string; head?: string; base?: string }>({
     ttlMs: DIFF_KEPT,
@@ -153,7 +164,7 @@ export const createGithubPanel = (
 
     const load = async () => {
       const [{ patch }, read] = await Promise.all([
-        readPullDiff(command, repository, number),
+        readPullDiff(command, repository, number, pullReads.last(key)?.value.diffTooLarge),
         detail,
       ]);
 

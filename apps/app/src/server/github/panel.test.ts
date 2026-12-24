@@ -1437,7 +1437,7 @@ test("the GitHub page shows only your own repositories, or only your organizatio
 });
 
 const pushed = () => {
-  const answers = { head: HEAD, base: 'main' };
+  const answers = { head: HEAD, base: 'main', files: 1 };
   const held = Promise.withResolvers<void>();
   let holding = false;
   const calls: string[] = [];
@@ -1445,8 +1445,14 @@ const pushed = () => {
   const panel = createGithubPanel(async (args) => {
     if (args[1] === 'comment') return '';
 
+    if (args.includes('--slurp')) {
+      calls.push('files');
+
+      return JSON.stringify([[{ filename: 'a.ts', status: 'added', patch: '@@ -0,0 +1 @@\n+a' }]]);
+    }
+
     const what = args[0] === 'pr' ? 'diff' : 'detail';
-    const { head, base } = answers;
+    const { head, base, files } = answers;
 
     calls.push(what);
 
@@ -1456,7 +1462,11 @@ const pushed = () => {
 
     const detail = pullDetail();
 
-    Object.assign(detail.data.repository.pullRequest, { headRefOid: head, baseRefName: base });
+    Object.assign(detail.data.repository.pullRequest, {
+      headRefOid: head,
+      baseRefName: base,
+      changedFiles: files,
+    });
 
     return JSON.stringify(detail);
   });
@@ -1512,6 +1522,18 @@ test('a refresh reads the diff again, and the first read starts it beside the de
   expect(diffs()).toBe(2);
 });
 
+test("a pull request known to be past GitHub's limit is read by its files at once", async () => {
+  const { answers, calls, diff, fresh, panel } = pushed();
+
+  answers.files = 301;
+  await panel.readPull('example/site', 4);
+  expect(await diff()).toContain('+++ b/a.ts');
+  answers.head = 'b'.repeat(40);
+  await fresh();
+  await diff();
+  expect(calls).toEqual(['detail', 'files', 'detail', 'files']);
+});
+
 test('a client that leaves does not stop the diff for the others', async () => {
   const { calls, diff, diffs, hold } = pushed();
   const release = hold();
@@ -1558,6 +1580,8 @@ test("a pull request too big for GitHub's diff still shows, from each file's own
       [
         { filename: 'src/app.ts', status: 'modified', patch: '@@ -1 +1 @@\n-old\n+new' },
         { filename: 'logo.png', status: 'added' },
+        { filename: 'src/new.ts', status: 'added', patch: '@@ -0,0 +1 @@\n+new' },
+        { filename: 'src/old.ts', status: 'removed', patch: '@@ -1 +0,0 @@\n-old' },
       ],
       [
         {
@@ -1581,11 +1605,13 @@ test("a pull request too big for GitHub's diff still shows, from each file's own
   expect(
     parsePatchFiles(patch, { throwOnError: true })
       .flatMap(({ files }) => files)
-      .map(({ name, prevName }) => [name, prevName]),
+      .map(({ name, prevName, type }) => [name, prevName, type]),
   ).toEqual([
-    ['src/app.ts', undefined],
-    ['logo.png', undefined],
-    ['src/next.ts', 'src/last.ts'],
+    ['src/app.ts', undefined, 'change'],
+    ['logo.png', undefined, 'new'],
+    ['src/new.ts', undefined, 'new'],
+    ['src/old.ts', undefined, 'deleted'],
+    ['src/next.ts', 'src/last.ts', 'rename-changed'],
   ]);
 });
 
