@@ -131,6 +131,8 @@ final class KeyMonitor {
       return .take
     }
 
+    if vim, pressed.isEmpty { PaneFocus.focusUnclaimed(in: event.window) }
+
     if vim, event.window?.firstResponder is CodeEditorWebView {
       reset()
       VimFocus.shared.keyboardActed(in: event.window, lift: true)
@@ -389,7 +391,6 @@ final class KeyMonitor {
   private func perform(_ hit: VimMotionKey, like event: NSEvent, in window: NSWindow?) -> Answer {
     let steps = min(max(hit.count ?? 1, 1), 200)
 
-    PaneFocus.focusUnclaimed(in: window)
     VimGlide.shared.arm(hit.motion, for: event, in: window)
 
     if VimScroller.read(hit.motion, count: steps, in: window) { return .take }

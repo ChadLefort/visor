@@ -47,19 +47,32 @@ enum PaneFocus {
   }
 
   // oxlint-disable-next-line visor/comments -- AppKit gives the keys to the window or a hosting view when no view inside asks for them
-  /// Hands keys nothing on the page holds to the text it shows.
+  /// Hands keys nothing on the page holds, or a chat a diff covers, to the text it shows.
   static func focusUnclaimed(in window: NSWindow?) {
-    guard let window, window.firstResponder === window || window.firstResponder is PanePageView,
-      let area = VimFocus.shared.area(of: window.firstResponder, in: window)
+    guard let window, unclaimed(window.firstResponder, in: window),
+      let area = VimFocus.shared.area(of: window.firstResponder, in: window),
+      let room = room(of: area, in: window) ?? page(as: area, in: window),
+      let reader = readingView(in: room.view, inside: room.frame)
     else { return }
 
-    focusReader(of: area, in: window)
+    window.makeFirstResponder(reader)
   }
 
-  static func focusReader(of area: VimArea, in window: NSWindow) {
-    if let room = room(of: area, in: window), let reader = readingView(in: room.view, inside: room.frame) {
-      window.makeFirstResponder(reader)
+  private static func unclaimed(_ holder: NSResponder?, in window: NSWindow) -> Bool {
+    if let reader = holder as? NSView, reader is any VimReadingTarget {
+      return !isShown(reader.enclosingScrollView ?? reader)
     }
+
+    return holder === window || holder is PanePageView
+  }
+
+  /// The window's one page registers no anchor of its own.
+  private static func page(as area: VimArea, in window: NSWindow) -> (view: NSView, frame: CGRect)? {
+    guard area == .content,
+      let view = columns(in: window).first(where: { kind($0) == .content })?.viewController.view
+    else { return nil }
+
+    return (view, view.convert(view.bounds, to: nil))
   }
 
   static func focusVisibleTable(in given: NSWindow? = nil) -> Bool {
