@@ -107,7 +107,7 @@ struct HomeView: View {
     HomeWeatherLine(font: HomeSizes.summary)
 
     let needs = app.live.needs.rows.count
-    let next = app.homeSources.today(app.dashboard)?.first { !$0.allDay && $0.start > .now }
+    let next = app.homeSources.today(app.dashboard, live: app.live).events.first { !$0.allDay && $0.start > .now }
     let parts = [
       needs > 0 ? Greeting.needs(needs) : "Nothing needs you.",
       next.map { "Your next meeting is at \($0.startTime)." },

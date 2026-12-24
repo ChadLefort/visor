@@ -445,7 +445,11 @@ struct Sidebar: View {
     case .work: app.dashboard?.running.isEmpty == false ? ("\(app.dashboard?.running.count ?? 0)", Palette.accent) : nil
     case .todos:
       (app.dashboard?.todos?.filter { !$0.done }.count).flatMap { $0 > 0 ? ("\($0)", Palette.dim) : nil }
-    case .calendar: app.homeSources.today(app.dashboard).flatMap { $0.isEmpty ? nil : ("\($0.count) today", Palette.dim) }
+    case .calendar:
+      switch app.homeSources.today(app.dashboard, live: app.live).events.count {
+      case 0: nil
+      case let count: ("\(count) today", Palette.dim)
+      }
     case .servers:
       app.homeSources.servers.flatMap { overview in
         let down = overview.systems.filter { $0.status == .down }.count

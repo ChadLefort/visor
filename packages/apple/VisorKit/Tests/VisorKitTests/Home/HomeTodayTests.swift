@@ -24,12 +24,29 @@ private func event(_ title: String, from start: Date, to end: Date) -> String {
     event("Cake", from: tomorrow, to: tomorrow.addingTimeInterval(3600)),
   ]
   let dashboard = try home(#"{"events":[\#(events.joined(separator: ","))],"home":[]}"#)
+  let titles = { (now: Date) in
+    HomeToday(dashboard, kept: false, trouble: nil, calendars: [], now: now).events.map(\.title)
+  }
 
-  #expect(dashboard.today(calendars: [], now: noon)?.map(\.title) == ["Portal test"])
-  #expect(dashboard.today(calendars: [], now: tomorrow)?.map(\.title) == ["Cake"])
+  #expect(titles(noon) == ["Portal test"])
+  #expect(titles(tomorrow) == ["Cake"])
 }
 
 @Test func anEmptyDayIsOnlyFreeOnceEveryCalendarIsRead() throws {
-  #expect(try home(#"{"events":[],"home":[],"reading":true}"#).today(calendars: []) == nil)
-  #expect(try home(#"{"events":[],"home":[]}"#).today(calendars: []) == [])
+  let free = try home(#"{"events":[],"home":[]}"#)
+  let reading = try home(#"{"events":[],"home":[],"reading":true}"#)
+  let failed = try home(#"{"events":[],"home":[],"homeError":"Home Assistant didn't answer."}"#)
+
+  func today(_ dashboard: Dashboard?, kept: Bool = false, trouble: String? = nil) -> HomeToday {
+    HomeToday(dashboard, kept: kept, trouble: trouble, calendars: [])
+  }
+
+  #expect(today(free) == .events([]))
+  #expect(today(free, trouble: "No VPN") == .events([]))
+  #expect(today(reading) == .reading)
+  #expect(today(failed) == .unreadable("Home Assistant didn't answer."))
+  #expect(today(free, kept: true) == .reading)
+  #expect(today(free, kept: true, trouble: "No VPN") == .unreadable("No VPN"))
+  #expect(today(nil) == .reading)
+  #expect(today(nil, trouble: "No VPN") == .unreadable("No VPN"))
 }

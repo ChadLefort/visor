@@ -274,7 +274,11 @@ public final class Cached<Value: Sendable>: StoredQuery {
     waiter.gone = true
     wanting -= 1
 
-    if wanting == 0 { running?.cancel() }
+    guard wanting == 0, let running else { return }
+
+    running.cancel()
+    self.running = nil
+    fetching = false
   }
 
   private func fetch(_ number: Int) async {

@@ -363,6 +363,64 @@ private func counted(_ key: QueryKey, _ reads: Reads, fresh: Duration = .seconds
   #expect(cell.value == 2)
 }
 
+@MainActor
+@Test func anActionStartedWhileTheClientIsReplacedGetsTheNewClientsAnswer() async throws {
+  let reads = Reads()
+  let queries = store(Clock())
+  let query = counted(QueryKey("todos"), reads)
+
+  await reads.hold()
+
+  let fetching = Task { try await queries.fetch(query) }
+
+  try await until { await reads.count == 1 }
+  queries.use(VisorClient(server: Server(origin: URL(string: "https://glados.aperture.example")!), cookie: nil))
+  await reads.release()
+
+  #expect(try await fetching.value == 2)
+}
+
+@MainActor
+@Test func aReadItsLastCallerGaveUpIsNotJoinedByTheNextOne() async throws {
+  let reads = Reads()
+  let queries = store(Clock())
+  let cell = queries[counted(QueryKey("servers", "1h"), reads)]
+
+  await reads.hold()
+
+  let left = Task { await cell.load() }
+
+  try await until { await reads.count == 1 }
+  left.cancel()
+  try await until { !cell.fetching }
+
+  let next = Task { await cell.load() }
+
+  try await until { await reads.count == 2 }
+  await reads.release()
+  await next.value
+
+  #expect(cell.value == 2)
+}
+
+@MainActor
+@Test func aListReadWhileTheClientIsReplacedIsAskedAgain() async throws {
+  let reads = Reads()
+  let queries = store(Clock())
+  let query = PagedQuery<Int>(QueryKey("git", "history"), next: { _ in nil }, read: { _, _ in await reads.read(0) })
+
+  await reads.hold()
+
+  let loading = Task { await queries[query].load() }
+
+  try await until { await reads.count == 1 }
+  queries.use(VisorClient(server: Server(origin: URL(string: "https://glados.aperture.example")!), cookie: nil))
+  await reads.release()
+  await loading.value
+
+  #expect(queries[query].pages == [2])
+}
+
 private actor Commits {
   private(set) var reads: [String?] = []
   private var expire = false

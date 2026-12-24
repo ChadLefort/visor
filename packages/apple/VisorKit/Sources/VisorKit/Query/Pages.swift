@@ -38,6 +38,7 @@ public final class Pages<Page: Sendable>: StoredQuery {
   @ObservationIgnored private var invalid = false
   @ObservationIgnored private var generation = 0
   @ObservationIgnored private var running: Task<Void, Never>?
+  @ObservationIgnored private var waiting = 0
 
   init(_ query: PagedQuery<Page>, store: QueryStore) {
     self.query = query
@@ -75,13 +76,13 @@ public final class Pages<Page: Sendable>: StoredQuery {
   }
 
   public func load() async {
-    if let running { return await running.value }
+    if running != nil { return await wait() }
 
     await revalidate(force: pages.isEmpty)
   }
 
   public func more() async {
-    if let running { return await running.value }
+    if running != nil { return await wait() }
 
     guard !ended else { return }
 
@@ -93,9 +94,8 @@ public final class Pages<Page: Sendable>: StoredQuery {
   func revalidate(force: Bool) async {
     guard force || stale else { return }
 
-    generation += 1
-    running = nil
-    await read(after: nil)
+    restart()
+    await wait()
   }
 
   func invalidate() {
@@ -107,7 +107,7 @@ public final class Pages<Page: Sendable>: StoredQuery {
       fetching = false
     }
 
-    if watched { Task { await revalidate(force: true) } }
+    if watched || waiting > 0 { restart() }
   }
 
   func set(_ pages: [Page]) {
@@ -147,11 +147,26 @@ public final class Pages<Page: Sendable>: StoredQuery {
   func touch() { lastUsed = store?.now() ?? lastUsed }
 
   private func read(after cursor: String?) async {
-    let started = generation
-    let task = Task { await fetch(after: cursor, started) }
+    start(after: cursor)
+    await wait()
+  }
 
-    running = task
-    await task.value
+  private func restart() {
+    generation += 1
+    start(after: nil)
+  }
+
+  private func start(after cursor: String?) {
+    let started = generation
+
+    running = Task { await fetch(after: cursor, started) }
+  }
+
+  private func wait() async {
+    waiting += 1
+    defer { waiting -= 1 }
+
+    while !Task.isCancelled, let running { await running.value }
   }
 
   private func fetch(after cursor: String?, _ started: Int) async {

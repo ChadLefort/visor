@@ -165,9 +165,12 @@ private struct TodayCard: View {
       HomeCardLink(label: "Calendar", route: .calendar)
     } content: {
       TimelineView(.everyMinute) { context in
-        if let today = app.homeSources.today(dashboard, now: context.date) {
-          rows(today, archived: archived, now: context.date)
-        } else {
+        switch app.homeSources.today(dashboard, live: app.live, now: context.date) {
+        case .events(let left):
+          rows(left, archived: archived, now: context.date)
+        case .unreadable(let problem):
+          HomeEmpty(symbol: "exclamationmark.triangle", title: "Can't read your calendar", detail: problem)
+        case .reading:
           VStack(spacing: HomeRoom.gap) {
             ForEach(Array(GhostSamples.events.enumerated()), id: \.offset) { index, event in
               TodayRow(event: event) {}.ghostRow(index, label: "Loading today")

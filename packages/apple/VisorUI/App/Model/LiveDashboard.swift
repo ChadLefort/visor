@@ -23,6 +23,7 @@ final class LiveDashboard {
   nonisolated private static let decoder = JSONDecoder()
 
   var dashboard: Dashboard? { dashboardCell?.value }
+  var kept: Bool { dashboardCell?.updated == nil }
   var needs: Needs { needsCell?.value ?? Needs() }
   var needsLoaded: Bool { needsCell?.value != nil }
 

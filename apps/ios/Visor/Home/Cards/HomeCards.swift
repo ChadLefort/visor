@@ -142,7 +142,8 @@ struct TodayCard: View {
     HomeCardFrame(kind: .today, link: ("Calendar", Route.calendar)) {
       TimelineView(.everyMinute) { context in
         VStack(alignment: .leading, spacing: 0) {
-          if let today = app.homeSources.today(app.dashboard, now: context.date) {
+          switch app.homeSources.today(app.dashboard, live: app.live, now: context.date) {
+          case .events(let today):
             if today.isEmpty {
               HomeEmpty(
                 symbol: "calendar.badge.checkmark", title: "Free for the rest of today",
@@ -159,7 +160,9 @@ struct TodayCard: View {
               }
               .buttonStyle(.plain)
             }
-          } else {
+          case .unreadable(let problem):
+            HomeEmpty(symbol: "exclamationmark.triangle", title: "Can't read your calendar", detail: problem)
+          case .reading:
             HomeRowsGhost(label: "Loading today", rows: 2)
           }
         }

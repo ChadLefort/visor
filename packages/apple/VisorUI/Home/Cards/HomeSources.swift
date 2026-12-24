@@ -33,8 +33,10 @@ final class HomeSources {
 
   var servers: ServersOverview? { queries?[ServersService.overview()].value }
 
-  func today(_ dashboard: Dashboard?, now: Date = .now) -> [Occurrence]? {
-    dashboard?.today(calendars: queries?[CalendarService.calendars].value?.calendars ?? [], now: now)
+  func today(_ dashboard: Dashboard?, live: LiveDashboard, now: Date = .now) -> HomeToday {
+    HomeToday(
+      dashboard, kept: live.kept, trouble: live.problem ?? live.status.trouble?.problem.message,
+      calendars: queries?[CalendarService.calendars].value?.calendars ?? [], now: now)
   }
 
   func cards(_ dashboard: Dashboard?) -> [HomeCard] { saved ?? HomeCard.cards(dashboard?.home?.cards) }
