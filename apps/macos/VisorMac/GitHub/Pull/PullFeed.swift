@@ -32,7 +32,7 @@ struct PullFeed: View {
 
   private func entries(_ detail: GithubPullDetail) -> [Entry] {
     let comments = detail.comments.enumerated().map { Entry.comment($0.offset, $0.element) }
-    let threads = detail.threads.filter { !$0.outdated }.map(Entry.thread)
+    let threads = detail.threads.map(Entry.thread)
 
     return (comments + threads).sorted { $0.date < $1.date }
   }
@@ -161,6 +161,7 @@ struct PullFeed: View {
       Image(systemName: "text.bubble").font(.system(size: 13)).foregroundStyle(Palette.muted)
       Text("\(thread.path):\(thread.line)").font(.mono(13)).foregroundStyle(Palette.text).lineLimit(1)
         .truncationMode(.head)
+      if thread.outdated { Text("Outdated").font(.system(size: 12)).foregroundStyle(Palette.dim) }
       Spacer(minLength: Space.xs)
       ResolveThreadButton(thread: thread, changing: model.resolving.contains(thread.id)) { _ = resolve($0) }
     } content: {

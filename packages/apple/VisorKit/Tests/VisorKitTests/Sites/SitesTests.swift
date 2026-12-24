@@ -278,3 +278,14 @@ private let savedBeforeKinds = #"""
     #expect(recents.load().isEmpty)
   }
 }
+
+@Test func onlyADevServersPageIsAMirroredOne() throws {
+  let shop = Site(
+    id: "localhost-5173", title: "Shop", address: URL(string: "https://visor-mac.local:50412/"),
+    localUrl: "http://localhost:5173/", running: true)
+  let typed = try #require(Site.typed("qa.example.com"))
+
+  #expect(shop.mirrors(try #require(URL(string: "https://visor-mac.local:50412/board"))))
+  #expect(!shop.mirrors(try #require(URL(string: "https://qa.example.com/"))))
+  #expect(!typed.mirrors(try #require(URL(string: "https://qa.example.com/login"))))
+}
