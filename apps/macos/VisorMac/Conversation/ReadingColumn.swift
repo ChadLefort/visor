@@ -56,7 +56,7 @@ private struct ReadingColumnLayout: PlainLayout {
   func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
     subviews.first?.place(
       at: CGPoint(x: bounds.midX, y: bounds.minY), anchor: .top,
-      proposal: ProposedViewSize(width: column(in: bounds.width), height: bounds.height))
+      proposal: ProposedViewSize(width: column(in: bounds.width), height: proposal.height))
   }
 
   private func column(in width: CGFloat) -> CGFloat {
