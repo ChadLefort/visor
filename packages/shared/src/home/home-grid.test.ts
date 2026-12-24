@@ -313,9 +313,7 @@ describe('the layouts the phone shares', () => {
   test('leave out the same cards here', () => {
     for (const { cards, off, placed } of fixtures.shown) {
       const [hidden, shown] = [true, false].map((gone) =>
-        stored(cards).filter(
-          ({ kind }) => off.includes(HOME_CARD_VIEWS[kind] ?? '') === gone,
-        ),
+        stored(cards).filter(({ kind }) => off.includes(HOME_CARD_VIEWS[kind] ?? '') === gone),
       );
 
       expect(boxes(inReadingOrder(shownHomeCards(shown ?? [], hidden ?? [])))).toEqual(placed);
