@@ -4,7 +4,6 @@ import { answerQuery } from '@visor/cli-shared/chat/backend/useRead';
 import { API_PATHS } from '@visor/shared/api/api-paths';
 import { MODEL_LOGIN_POLL_MS, ModelLoginStatusSchema } from '@visor/shared/setup/setup';
 import type { LoginMethod, ModelProvider } from '@visor/shared/setup/setup';
-import { useEffect, useEffectEvent } from 'react';
 import * as z from 'zod/mini';
 
 import { useReadAgain } from '../flow/settings';
@@ -16,23 +15,11 @@ export const useLogins = () =>
       schema: ModelLoginStatusSchema,
     }),
     retry: false,
+    refetchInterval: ({ state }) =>
+      z.safeParse(ModelLoginStatusSchema, state.data).data?.login?.status === 'waiting'
+        ? MODEL_LOGIN_POLL_MS
+        : false,
   });
-
-// oxlint-disable-next-line visor/comments -- how TanStack Query treats a terminal
-// A sign-in moves on in the browser, and the server has no event for it. TanStack Query's own
-// refetchInterval never runs in a terminal: without a window it takes itself for a server.
-export const useWatchLogin = (waiting: boolean) => {
-  const readAgain = useReadAgain();
-  const check = useEffectEvent(() => void readAgain(API_PATHS.setupModels));
-
-  useEffect(() => {
-    if (!waiting) return;
-
-    const timer = setInterval(() => check(), MODEL_LOGIN_POLL_MS);
-
-    return () => clearInterval(timer);
-  }, [waiting]);
-};
 
 export const useStartLogin = () => {
   const { chats } = useApp();

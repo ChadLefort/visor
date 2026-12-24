@@ -1,7 +1,11 @@
-import { QueryClient, queryOptions } from '@tanstack/react-query';
+import { environmentManager, QueryClient, queryOptions } from '@tanstack/react-query';
 
 import { resultData } from './result';
 import type { Result } from './result';
+
+// oxlint-disable-next-line visor/comments -- how TanStack Query treats a terminal
+// Without a window TanStack Query takes itself for a server, where no refetchInterval runs.
+environmentManager.setIsServer(() => false);
 
 export const queryClient = new QueryClient({
   defaultOptions: {

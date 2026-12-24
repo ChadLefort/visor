@@ -19,7 +19,7 @@ import { useState } from 'react';
 import * as z from 'zod/mini';
 
 import { useReadAgain } from '../flow/settings';
-import { useLogins, useStartLogin, useWatchLogin } from './useLogins';
+import { useLogins, useStartLogin } from './useLogins';
 
 type Prompt = ModelLoginState['prompt'];
 
@@ -92,8 +92,6 @@ export const SignIn = ({ provider, onDone }: SignInProps) => {
   const links = useLinkItems(login, provider.name);
   const prompt = login?.status === 'waiting' ? login.prompt : undefined;
   const field = fieldOf(prompt, setAnswer);
-
-  useWatchLogin(login?.status === 'waiting');
 
   const leave = () => {
     closePopup();

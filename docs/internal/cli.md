@@ -138,7 +138,7 @@ A section other than chat is a `Page` (`packages/cli-shared/src/page`). Home, th
 - **Shared with the web app.** The steps and their texts are in `packages/shared/src/setup`, with `auth/owner-password.ts` and `jira/jira-setup.ts` beside it. Change a rule or a text there.
 - **Steps.** Each is a `StepPage`: rows, and the `onward` rows pinned under them. `useSetupFlow` knows the step you're on and how far you got. Each step keeps its own page store.
 - **Secrets.** `popup/HiddenInput.tsx` draws a dot for each character. Give a `Picker` a `field` with `hidden`.
-- **Sign-ins.** The server has no event for a sign-in that moves on in the browser, so `useWatchLogin` asks on a timer. TanStack Query's `refetchInterval` never runs in a terminal.
+- **Sign-ins.** The server has no event for a sign-in that moves on in the browser, so `useLogins` asks on a timer while one waits.
 - **Tests.** `openSetup` (`setup/frame/setup-driver.fixture.ts`) runs setup against a backend that keeps what you save.
 
 ## Machine interfaces
