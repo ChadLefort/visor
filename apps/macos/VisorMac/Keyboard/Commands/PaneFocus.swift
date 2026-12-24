@@ -71,7 +71,6 @@ enum PaneFocus {
     return holder === window || holder is PanePageView
   }
 
-  /// The window's one page registers no anchor of its own.
   private static func page(as area: VimArea, in window: NSWindow) -> (view: NSView, frame: CGRect)? {
     guard area == .content,
       let view = columns(in: window).first(where: { kind($0) == .content })?.viewController.view
