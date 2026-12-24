@@ -97,7 +97,7 @@ export const createTicketAdmission =
 type AssignedJira = {
   createTicket: TicketAdmission;
   readAssignedJiraTickets: JiraReader;
-  readAssignedJiraTicket?: JiraTicketReader;
+  assignedTicketReader?: () => JiraTicketReader | undefined;
   readJiraBoard: () => Promise<JiraBoard>;
 };
 
@@ -181,7 +181,7 @@ export const startJiraTicket = async (
     run.signal,
     (signal) => jira.readAssignedJiraTickets(signal),
     await jira.readJiraBoard(),
-    jira.readAssignedJiraTicket,
+    jira.assignedTicketReader?.(),
   );
 
 // The watcher follows the Jira setting at startup: on, it runs (again, if an old one ended); off,

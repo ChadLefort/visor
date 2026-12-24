@@ -24,7 +24,7 @@ import { CONVERSATIONS_EXIST_KEY, DASHBOARD_KEY, snapshotKey } from '~/web/data/
 import { snapshotOptions } from '~/web/data/snapshots';
 import { refreshDashboard, updateDashboard } from '~/web/data/update-dashboard';
 
-export const archiveApi = hc<ArchiveApp>('/api').conversations;
+const archiveApi = hc<ArchiveApp>('/api').conversations;
 
 export const ARCHIVED_KEY = ['archived'] as const;
 

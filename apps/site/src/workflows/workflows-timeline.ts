@@ -25,16 +25,11 @@ const CHECKS = ['bun run check', 'bun test'] as const;
 
 const RESEARCH: Stage = {
   name: 'Research',
-  told: 'Read the task and the code, then ask about anything unclear.',
+  told: 'Read the task and the code, then make a short plan.',
   rules: ['Read-only'],
 };
 
-const VALIDATE: Stage = {
-  name: 'Validate',
-  told: 'Run the checks and fix what fails.',
-  rules: ['2 checks'],
-  commands: CHECKS,
-};
+const VALIDATE: Stage = { name: 'Validate', told: 'Run the checks and fix what fails.' };
 
 const REVIEW: Stage = { name: 'Review', told: 'Read the diff the way a reviewer would.' };
 
@@ -63,7 +58,7 @@ export const WORKFLOWS: readonly Workflow[] = [
     caption: 'Eight stages, each on your approval or on Auto',
     stages: [
       RESEARCH,
-      { name: 'Branch', told: 'Make a worktree and a branch for the task.' },
+      { name: 'Branch', told: 'Pick the branch name and what to run.' },
       { name: 'Reproduce', told: 'Show the bug before fixing it.', rules: ['Can skip'] },
       { name: 'Implement', told: 'Write the change.' },
       VALIDATE,
@@ -84,7 +79,7 @@ export const WORKFLOWS: readonly Workflow[] = [
         told: 'Three models look for a way in, then check what they found.',
         rules: ['Council'],
       },
-      VALIDATE,
+      { ...VALIDATE, rules: ['2 checks'], commands: CHECKS },
       {
         ...PUBLISH,
         rules: ['Approval', 'Needs PR'],

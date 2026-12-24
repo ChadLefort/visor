@@ -185,7 +185,7 @@ const jiraStatus = (
   error: jira?.error,
   waiting: jira?.waiting,
   candidates: jira?.candidates?.filter((candidate) => !keys.has(candidate.key)),
-  panel: Boolean(core.integrations.jiraView),
+  panel: Boolean(core.integrations.jiraView()),
 });
 
 type KeptElsewhere = { listed: () => Promise<{ open: Ticket[]; archived: Ticket[] }> };

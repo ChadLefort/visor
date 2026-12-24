@@ -19,13 +19,9 @@ const answer = (revision = '0'): Needs => ({
   revision,
 });
 
-const service = (read: NeedsService['read']): NeedsService => ({
-  read,
-  shared: async () => ({}),
-  forget: () => {},
-});
+const service = (read: NeedsService['read']) => ({ read });
 
-const mount = (needs: NeedsService, { signedIn = true } = {}) => {
+const mount = (needs: Pick<NeedsService, 'read'>, { signedIn = true } = {}) => {
   let commits = 0;
   let wake = () => {};
   const finished: string[] = [];

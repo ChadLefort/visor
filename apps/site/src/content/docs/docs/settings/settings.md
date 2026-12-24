@@ -143,7 +143,7 @@ Cleanup runs hourly and never removes tickets, local tasks, or chats that are:
 
 ## Workflow stages
 
-Settings, Workflow stages configures the ordered stages for tickets and coding tasks. Visor ships two workflows: **Default** (Research through Babysit) and **Research only** (one read-only Research stage). Choose **Save workflow** to apply changes.
+Settings, Workflow stages configures the ordered stages for tickets and coding tasks. Visor ships three workflows: **Default** (Research through Babysit), **Research only** (one read-only Research stage) and **Quick fix** (Fix, Check and Publish, for a small change). If you've changed the workflows beside Default, yours stay as they are and Quick fix isn't added. Choose **Save workflow** to apply changes.
 
 ### Workflows
 
@@ -152,7 +152,7 @@ Select a workflow from the top bar to edit its stages:
 - **New workflow** creates a workflow copied from Default's stages.
 - **Duplicate** copies the selected workflow.
 - **Rename** changes the name without changing the ID, so existing references stay intact.
-- **Remove** deletes the workflow after confirmation, reassigning its projects, Jira keys and work to Default. Default can't be renamed or removed; Research only can.
+- **Remove** deletes the workflow after confirmation, reassigning its projects, Jira keys and work to Default. Default can't be renamed or removed; Research only and Quick fix can.
 
 **Save workflow** saves all workflows at once. Visor supports up to 10 custom workflows beside Default, sharing a combined limit of about 24,000 characters. In the web app, you can't edit workflows while another Settings section has unsaved changes.
 
@@ -191,7 +191,7 @@ Each stage configures:
 
 Edits apply to tasks that haven't finished their first stage. Tasks past the first stage keep their planned stages (skipping any deleted stage) while picking up updated names, instructions and rules. Every workflow requires at least one enabled stage, the first enabled stage can't be skippable, and agents never merge, deploy or push the default branch.
 
-Use **Import workflow file** and **Export workflow file** (**Import…** and **Export…** in the Mac app) to share workflows as JSON (importing onto Default also updates global PR and Jira rules). **Use the default workflow** and **Use the shipped Research only** restore built-in defaults as unsaved drafts.
+Use **Import workflow file** and **Export workflow file** (**Import…** and **Export…** in the Mac app) to share workflows as JSON (importing onto Default also updates global PR and Jira rules). **Use the default workflow** and **Use the shipped Research only** (or Quick fix) restore built-in defaults as unsaved drafts.
 
 ```json
 {

@@ -21,7 +21,7 @@ import { loadConfig } from '~/server/runtime/config.fixture';
 import type { ApplicationOptions } from '~/server/runtime/options';
 import { BoardDoc, ItemDoc } from '~/server/workflow/documents';
 
-import { archiveWhenFinished, autoArchive, parseAutoArchive, setArchived } from './archive';
+import { archiveWhenFinished, autoArchive, setArchived } from './archive';
 
 const context = BACKGROUND_CONTEXT;
 const cleanup: (() => Promise<void>)[] = [];
@@ -136,27 +136,28 @@ test('a reason archives once, waits while the chat needs the owner, and a new re
 
   await fixture.settle(key);
   await fixture.status(key, 'blocked');
-  expect(await autoArchive(fixture.app.context, { items: [{ key, reason }] })).toEqual({
+  expect(await autoArchive(fixture.app.context, [{ key, reason }])).toEqual({
     archived: [],
   });
   await fixture.status(key, 'waiting');
-  expect(await autoArchive(fixture.app.context, { items: [{ key, reason }] })).toEqual({
+  expect(await autoArchive(fixture.app.context, [{ key, reason }])).toEqual({
     archived: [key],
   });
   expect((await fixture.find(key))?.archivedAt).toBeDefined();
   await setArchived(fixture.app.context, { key, archived: false });
-  expect(await autoArchive(fixture.app.context, { items: [{ key, reason }] })).toEqual({
+
+  const { settled } = fixture.app.commits;
+
+  expect(await autoArchive(fixture.app.context, [{ key, reason }])).toEqual({
     archived: [],
   });
+  expect(fixture.app.commits.settled).toBe(settled);
   expect(
-    await autoArchive(fixture.app.context, {
-      items: [
-        { key, reason: 'pull:owner/repo#2:merged' },
-        { key: 'chat-gone', reason },
-      ],
-    }),
+    await autoArchive(fixture.app.context, [
+      { key, reason: 'pull:owner/repo#2:merged' },
+      { key: 'chat-gone', reason },
+    ]),
   ).toEqual({ archived: [key] });
-  expect(() => parseAutoArchive({ items: [] })).toThrow('Provide');
 });
 
 test("a chat another instance asked for waits while it's blocked, though it's out of Needs you", async () => {
@@ -183,7 +184,7 @@ test("a chat another instance asked for waits while it's blocked, though it's ou
   }, context);
   await fixture.status(key, 'blocked');
   expect(priorityItems(await fixture.app.dashboard()).waiting).toEqual([]);
-  expect(await autoArchive(fixture.app.context, { items: [{ key, reason }] })).toEqual({
+  expect(await autoArchive(fixture.app.context, [{ key, reason }])).toEqual({
     archived: [],
   });
 });
@@ -332,9 +333,7 @@ test('a shipped chat waits while its question is unanswered', async () => {
 
   await fixture.settle(key);
   expect(
-    await autoArchive(fixture.app.context, {
-      items: [{ key, reason: 'jira:PROJ-1:Ready to Release' }],
-    }),
+    await autoArchive(fixture.app.context, [{ key, reason: 'jira:PROJ-1:Ready to Release' }]),
   ).toEqual({ archived: [] });
 });
 

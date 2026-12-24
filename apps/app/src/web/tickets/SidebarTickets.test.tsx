@@ -7,6 +7,8 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { dashboard } from '@visor/shared/home/dashboard.fixture';
 
+import type { InstalledTools } from '~/server/integrations/installed-tools-route';
+import { installedToolsOptions } from '~/web/data/installed-tools';
 import { DASHBOARD_KEY } from '~/web/data/query-keys';
 import { layout, setFold } from '~/web/preferences/layout';
 import { renderWebComponent } from '~/web/testing/render.fixture';
@@ -31,13 +33,23 @@ const LiveTickets = () => {
   return <JiraCandidates dashboard={data} onSelect={() => {}} />;
 };
 
+const tools = (vm: boolean): InstalledTools => ({
+  gh: true,
+  cli: [],
+  vm,
+  visor: { inUse: { source: 'checkout' }, capabilities: { status: 'missing' } },
+});
+
 const renderPanel = async (
   initial: Dashboard,
   onAssigned: () => { key: string; summary: string }[] | Response,
+  vm = true,
 ) => {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
+
+  queryClient.setQueryData(installedToolsOptions.queryKey, tools(vm));
 
   const calls: string[] = [];
 
@@ -123,4 +135,25 @@ test('a failed read says what went wrong and keeps refresh', async () => {
     'Check Jira CLI sign-in and try again.',
   );
   expect(screen.getByRole('button', { name: 'Refresh assigned tickets' })).toBeTruthy();
+});
+
+test.each([
+  [true, ['Project default', 'This computer', 'VM']],
+  [false, ['Project default', 'This computer']],
+])('a ticket offers a VM only where devvm is installed (%p)', async (vm, offered) => {
+  const summary = 'Assigned outside Visor';
+
+  await renderPanel(
+    { ...dashboard, jira: { ...dashboard.jira, candidates: [{ key: 'PROJ-77', summary }] } },
+    () => [],
+    vm,
+  );
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Runs in: Project default' }));
+
+  const labels = (await screen.findAllByRole('menuitemradio')).map(
+    (item) => item.querySelector('[slot="label"]')?.textContent,
+  );
+
+  expect(labels).toEqual(offered);
 });

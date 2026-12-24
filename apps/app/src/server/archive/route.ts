@@ -6,7 +6,7 @@ import { parsedBody, queryOf } from '~/lib/http/middleware.server';
 import type { ApiEnv } from '~/lib/http/middleware.server';
 import type { FeatureContext } from '~/server/runtime/feature-context';
 
-import { autoArchive, parseArchive, parseAutoArchive, setArchived } from './archive';
+import { parseArchive, setArchived } from './archive';
 
 export const createArchiveRoutes = (
   store: FeatureContext,
@@ -24,9 +24,6 @@ export const createArchiveRoutes = (
     )
     .post('/conversations/archive', parsedBody(parseArchive), async (c) =>
       c.json(await setArchived(store, c.req.valid('json'))),
-    )
-    .post('/conversations/auto-archive', parsedBody(parseAutoArchive), async (c) =>
-      c.json(await autoArchive(store, c.req.valid('json'))),
     );
 
 export type ArchiveApp = ReturnType<typeof createArchiveRoutes>;

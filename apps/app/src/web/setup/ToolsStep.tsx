@@ -23,7 +23,7 @@ import { CopilotDownload } from '~/web/settings/editor/CopilotDownload';
 import { mutateWithRetry } from '~/web/shared/mutate-with-retry';
 import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 
-import { useLinkTool, useToolChecks } from './api';
+import { useCheckToolsAgain, useLinkTool, useToolChecks } from './api';
 
 const TONES: Record<ToolTone, { icon: typeof CircleCheck; badge: string }> = {
   optional: { icon: CircleMinus, badge: 'badge' },
@@ -137,6 +137,7 @@ const CopilotRow: FC = () => {
 
 export const ToolsStep: FC = () => {
   const tools = useToolChecks();
+  const checkAgain = useCheckToolsAgain();
   const link = useLinkTool();
 
   // Linking again only replaces the link, so a failed one offers Try again.
@@ -167,11 +168,7 @@ export const ToolsStep: FC = () => {
             <span className="setup-muted"> · run a command below, then check again</span>
           )}
         </span>
-        <Button
-          className="button button-quiet"
-          onPress={() => void tools.refetch()}
-          isDisabled={tools.isFetching}
-        >
+        <Button className="button button-quiet" onPress={checkAgain} isDisabled={tools.isFetching}>
           <RefreshCw
             size={16}
             aria-hidden="true"

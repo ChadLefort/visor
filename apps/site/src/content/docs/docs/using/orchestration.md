@@ -140,9 +140,10 @@ On [linked](/docs/settings/instances/#link-instances) instances, each split line
 | Will clone it               | No checkout exists, but the instance has a [Clone directory](#the-clone-directory) configured. |
 | Doesn't have the repository | No checkout and no clone directory; unselectable.                                              |
 | Doesn't answer              | Unreachable; unselectable.                                                                     |
-| Can't tell                  | Older version or the line's project lacks an origin remote.                                    |
+| Needs an origin remote      | The line's project has no origin remote to match; unselectable.                                |
+| Can't tell                  | Older version.                                                                                 |
 
-**Start** stays disabled while any remote line is checking, unreachable, or missing the repository without a clone directory. Visor rechecks every 15 seconds and re-enables Start automatically once resolved. If the line's project has no origin remote, you can pick an instance, but Visor refuses to save the line and says why.
+**Start** stays disabled while any remote line is checking, unreachable, or missing the repository without a clone directory. Visor rechecks every 15 seconds and re-enables Start automatically once resolved.
 
 Remote runs use the target instance's workflow for that project, matching a line's workflow only if the same workflow ID exists there, even if Orchestrator is off on the remote instance. The target must support the selected model.
 

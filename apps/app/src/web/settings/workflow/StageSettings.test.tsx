@@ -10,6 +10,7 @@ import type { SettingsSnapshot } from '@visor/shared/settings/settings';
 import {
   DEFAULT_WORKFLOW,
   RESEARCH_ONLY_WORKFLOW,
+  SHIPPED_WORKFLOWS,
   withSplitLane,
 } from '@visor/shared/workflow/workflow-config';
 import type {
@@ -608,7 +609,7 @@ const savedNames = (page: Page) =>
 it('shows each workflow’s stages, the default first, and Research only’s own reset', async () => {
   const page = await open();
 
-  expect(tabNames()).toEqual(['Default', 'Research only']);
+  expect(tabNames()).toEqual(['Default', 'Research only', 'Quick fix']);
   expect(tab('Default').getAttribute('aria-selected')).toBe('true');
 
   await pickWorkflow(page, 'Research only');
@@ -646,6 +647,7 @@ it('saves the default alone until a workflow beside it changes', async () => {
       ...RESEARCH_ONLY_WORKFLOW,
       stages: [{ ...RESEARCH_ONLY_WORKFLOW.stages[0], instructions: 'Only read.' }],
     },
+    ...SHIPPED_WORKFLOWS.slice(1),
   ]);
   expect(page.saved[1]?.workflow).toEqual(page.saved[0]?.workflow);
 });
@@ -673,7 +675,9 @@ it('adds, renames, copies and removes workflows, and saves them all with Save wo
   expect(listed()).toEqual(DEFAULT_WORKFLOW.stages.map((stage) => stage.name));
 
   await renameTo(page, 'Hotfix');
-  await waitFor(() => expect(tabNames()).toEqual(['Default', 'Research only', 'Hotfix']));
+  await waitFor(() =>
+    expect(tabNames()).toEqual(['Default', 'Research only', 'Quick fix', 'Hotfix']),
+  );
 
   await press(page, 'Duplicate Hotfix');
   await waitFor(() => expect(tab('Hotfix copy').getAttribute('aria-selected')).toBe('true'));
@@ -682,15 +686,21 @@ it('adds, renames, copies and removes workflows, and saves them all with Save wo
   const dialog = await screen.findByRole('alertdialog', { name: 'Remove Hotfix copy?' });
 
   await page.user.click(within(dialog).getByRole('button', { name: 'Remove' }));
-  await waitFor(() => expect(tabNames()).toEqual(['Default', 'Research only', 'Hotfix']));
+  await waitFor(() =>
+    expect(tabNames()).toEqual(['Default', 'Research only', 'Quick fix', 'Hotfix']),
+  );
   expect(tab('Default').getAttribute('aria-selected')).toBe('true');
   expect(page.saved).toHaveLength(0);
 
   await press(page, 'Save workflow');
   await waitFor(() => expect(page.saved).toHaveLength(1));
-  expect(savedNames(page)?.map(({ name }) => name)).toEqual(['Research only', 'Hotfix']);
-  expect(savedNames(page)?.[1]?.id).toMatch(/^new-workflow-[a-z0-9]{8}$/);
-  expect(page.saved[0]?.workflows?.[1]?.stages).toEqual(DEFAULT_WORKFLOW.stages);
+  expect(savedNames(page)?.map(({ name }) => name)).toEqual([
+    'Research only',
+    'Quick fix',
+    'Hotfix',
+  ]);
+  expect(savedNames(page)?.[2]?.id).toMatch(/^new-workflow-[a-z0-9]{8}$/);
+  expect(page.saved[0]?.workflows?.[2]?.stages).toEqual(DEFAULT_WORKFLOW.stages);
   expect(page.saved[0]?.workflow).toEqual(DEFAULT_WORKFLOW);
 });
 
@@ -756,10 +766,9 @@ it('imports only a file’s stages into a workflow beside the default, which kee
 it('says under the workflows when copies of the default grow too long to save together', async () => {
   const page = await open();
 
-  // Each new workflow is a whole copy of the default's stages: five fit beside Research only.
   for (let count = 0; count < 6; count++) await press(page, 'New workflow');
 
-  await waitFor(() => expect(tabNames()).toHaveLength(8));
+  await waitFor(() => expect(tabNames()).toHaveLength(9));
   await waitFor(() =>
     expect(page.element('.stage-workflows').textContent).toContain(
       'The workflows are too long to save together.',

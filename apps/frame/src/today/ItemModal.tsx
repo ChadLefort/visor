@@ -299,7 +299,7 @@ const TodoModal = ({
         </>
       }
     >
-      <Fact label="List">Todos</Fact>
+      <Fact label="List">{FRAME_COPY.todos}</Fact>
       {todo.repeats && <Fact label="Repeats">Comes back once it's done</Fact>}
       {todo.links?.length ? <Links links={todo.links} onChat={onChat} /> : null}
       <Notes notes={todo.notes} />

@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "ASTRO_TELEMETRY_DISABLED=1 bun --bun astro build",
+    "build": "ASTRO_TELEMETRY_DISABLED=1 bun --bun astro build --force",
     "deploy": "export GITHUB_TOKEN=\"${GITHUB_TOKEN:-$(gh auth token)}\" && test -n \"$GITHUB_TOKEN\" && bun run build && WRANGLER_SEND_METRICS=false bunx wrangler@4.168.0 deploy",
     "dev": "ASTRO_TELEMETRY_DISABLED=1 bun --bun astro dev --force",
     "typecheck": "ASTRO_TELEMETRY_DISABLED=1 bun --bun astro sync && tsc --noEmit --runExternalCode -p tsconfig.json",

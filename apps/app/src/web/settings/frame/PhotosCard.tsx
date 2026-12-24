@@ -1,5 +1,6 @@
 import {
   FRAME_API_PATH,
+  FRAME_PHOTO_FITS,
   FRAME_PHOTO_ORDERS,
   FRAME_PHOTO_SECONDS,
   FRAME_RECENT_PHOTOS,
@@ -120,8 +121,8 @@ const Fit: FC<CardProps> = ({ view, change }) => (
             <span />
             <i />
           </span>
-          <span className="sp-fit-name">Whole photo</span>
-          <span className="sp-label">Shows all of it, on the theme's background.</span>
+          <span className="sp-fit-name">{FRAME_PHOTO_FITS.fit.label}</span>
+          <span className="sp-label">{FRAME_PHOTO_FITS.fit.about}</span>
         </RadioButton>
       </RadioField>
       <RadioField value="fill">
@@ -130,8 +131,8 @@ const Fit: FC<CardProps> = ({ view, change }) => (
             <i />
             <b />
           </span>
-          <span className="sp-fit-name">Fill the screen</span>
-          <span className="sp-label">Crops around faces Immich found, or keeps the top.</span>
+          <span className="sp-fit-name">{FRAME_PHOTO_FITS.fill.label}</span>
+          <span className="sp-label">{FRAME_PHOTO_FITS.fill.about}</span>
         </RadioButton>
       </RadioField>
     </div>

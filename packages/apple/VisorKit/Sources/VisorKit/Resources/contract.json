@@ -6383,8 +6383,9 @@
       "here": "puts one conversation in voice mode: it listens, sends when you pause and reads each reply aloud."
     },
     "setup": "Finish setting up speech",
-    "setupAbout": "Whisper hears voice messages and Piper speaks, both on this Mac. Still missing:"
+    "setupAbout": "Whisper hears voice messages and Piper speaks, both on this computer. Still missing:"
   },
+  "homepageKeyAbout": "It's shown once. Homepage sends it as a bearer token; keep it in Homepage's environment, like HOMEPAGE_VAR_VISOR_KEY.",
   "rail": {
     "views": [
       {
@@ -10752,7 +10753,8 @@
     },
     "vm": {
       "label": "VM",
-      "description": "A Linux VM with its own packages"
+      "description": "A Linux VM with its own packages",
+      "needsVm": true
     }
   },
   "vms": {
@@ -10826,6 +10828,27 @@
         {
           "id": "research",
           "name": "Research",
+          "enabled": true
+        }
+      ]
+    },
+    {
+      "id": "quick-fix",
+      "name": "Quick fix",
+      "stages": [
+        {
+          "id": "fix",
+          "name": "Fix",
+          "enabled": true
+        },
+        {
+          "id": "check",
+          "name": "Check",
+          "enabled": true
+        },
+        {
+          "id": "publish",
+          "name": "Publish",
           "enabled": true
         }
       ]
@@ -12974,6 +12997,16 @@
         "label": "Shuffled"
       }
     ],
+    "photoFitWords": {
+      "fit": {
+        "label": "Whole photo",
+        "about": "Shows all of it, on the theme's background."
+      },
+      "fill": {
+        "label": "Fill the screen",
+        "about": "Crops around faces Immich found, or what stands out."
+      }
+    },
     "recentPhotos": {
       "count": 120,
       "name": "Recent photos"

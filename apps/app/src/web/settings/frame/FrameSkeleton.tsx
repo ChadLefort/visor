@@ -1,5 +1,5 @@
 import { SCALES } from '@visor/frame-shared/layout/editor';
-import { FRAME_PHOTO_ORDERS } from '@visor/frame-shared/wire/frame';
+import { FRAME_PHOTO_FITS, FRAME_PHOTO_ORDERS } from '@visor/frame-shared/wire/frame';
 import { Bone, Lines, lineWidth, range, skeleton } from '@visor/ui/feedback/Skeleton';
 import { Image, LayoutGrid, Moon, Smartphone, Sun } from 'lucide-react';
 import type { FC } from 'react';
@@ -111,13 +111,10 @@ const PhotosBones: FC = () => (
     <div className="sp-stack">
       <span className="sp-label">Fit</span>
       <div className="sp-fits">
-        {[
-          ['fit', 'Whole photo', "Shows all of it, on the theme's background."],
-          ['fill', 'Fill the screen', 'Crops around faces Immich found, or keeps the top.'],
-        ].map(([fit, name, about]) => (
+        {Object.entries(FRAME_PHOTO_FITS).map(([fit, { label, about }]) => (
           <span key={fit} className="sp-fit">
             <span className="sp-fit-art" data-fit={fit} aria-hidden="true" />
-            <span className="sp-fit-name">{name}</span>
+            <span className="sp-fit-name">{label}</span>
             <span className="sp-label">{about}</span>
           </span>
         ))}

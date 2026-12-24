@@ -25,8 +25,7 @@ import { FeedComposer } from '~/web/panels/FeedComposer';
 import { LinkedItems } from '~/web/panels/LinkedItems';
 import { useReplyBox } from '~/web/panels/useReplyBox';
 import { useSelectedTicket } from '~/web/router/workspace-state';
-import { START_RUNTIMES } from '~/web/runs/workspace-runtimes';
-import { WorkspaceRuntimeChoice } from '~/web/runs/WorkspaceRuntimeChoice';
+import { StartRuntimeChoice } from '~/web/runs/StartRuntimeChoice';
 import { Markdown } from '~/web/shared/markdown/Markdown';
 import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 
@@ -64,8 +63,7 @@ const StartTicket: FC<{ issue: JiraIssueDetail }> = ({ issue }) => {
 
   return (
     <>
-      <WorkspaceRuntimeChoice
-        options={START_RUNTIMES}
+      <StartRuntimeChoice
         value={start.workspaceRuntime}
         onChange={start.setWorkspaceRuntime}
         isDisabled={start.pending}

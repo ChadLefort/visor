@@ -467,6 +467,15 @@ const reportLane = (handsBackAfter?: string): WorkflowStage[] => [
   ),
 ];
 
+const checkInstructions = (pullRequest: string) =>
+  [
+    `Run the checks that cover what you changed: typecheck, lint and tests for the projects you touched, and a browser check for UI work. Fix what they find and rerun only what failed. Skip full-suite runs; ${pullRequest} For browser checks, call \`prepare_workspace\` once for setup, then manage services as its report says.`,
+    MANAGED_RESTART_GUIDANCE,
+  ].join(' ');
+
+const PUBLISH_INSTRUCTIONS =
+  'Read the `pr-description` skill first and follow it for the description. Commit the change with a short message, push the branch and open the pull request with `gh pr create`, then call `link` with kind `pull_request`. When this item already has a pull request, push to its branch and update the description instead of opening another; a stacked part opens its pull request with the `gh-stack` skill so it targets the part below. If the ticket should move on in Jira now, do it with `jira issue move` alone, and never comment on the ticket. Never push the default branch.';
+
 export const DEFAULT_WORKFLOW: WorkflowConfig = {
   stages: [
     stage(
@@ -490,10 +499,7 @@ export const DEFAULT_WORKFLOW: WorkflowConfig = {
     ),
     stage(
       'validate',
-      [
-        'Run the checks that cover what you changed: typecheck, lint and tests for the projects you touched, and a browser check for UI work. Fix what they find and rerun only what failed. Skip full-suite runs; CI runs everything on the pull request and Babysit fixes what it finds. For browser checks, call `prepare_workspace` once for setup, then manage services as its report says.',
-        MANAGED_RESTART_GUIDANCE,
-      ].join(' '),
+      checkInstructions('CI runs everything on the pull request and Babysit fixes what it finds.'),
       { returnsTo: ['implement'] },
     ),
     stage(
@@ -501,15 +507,11 @@ export const DEFAULT_WORKFLOW: WorkflowConfig = {
       "Get an independent review of the full branch diff, using a reviewer agent your instructions list when one exists. Address the findings that matter and say which ones you left and why. Then read every comment the branch adds and delete the ones that restate what the code plainly does; keep a comment only when it says why, or something a reader couldn't tell from the code. Leave comments the branch didn't add alone. If the review shows the change misses an acceptance criterion or needs real rework, go back to implement with `stage` action `return` instead of patching it here.",
       { returnsTo: ['implement', 'validate'] },
     ),
-    stage(
-      'publish',
-      'Read the `pr-description` skill first and follow it for the description. Commit the change with a short message, push the branch and open the pull request with `gh pr create`, then call `link` with kind `pull_request`. When this item already has a pull request, push to its branch and update the description instead of opening another; a stacked part opens its pull request with the `gh-stack` skill so it targets the part below. If the ticket should move on in Jira now, do it with `jira issue move` alone, and never comment on the ticket. Never push the default branch.',
-      {
-        requiresPullRequest: true,
-        movesJira: true,
-        returnsTo: ['implement', 'validate', 'review'],
-      },
-    ),
+    stage('publish', PUBLISH_INSTRUCTIONS, {
+      requiresPullRequest: true,
+      movesJira: true,
+      returnsTo: ['implement', 'validate', 'review'],
+    }),
     stage(
       'babysit',
       'Read the `pr-babysit` skill and follow it to drive the PR to green: watch `gh pr checks` and `gh pr view`, fix CI failures and actionable review feedback, and push again until checks pass. If the branch needs a rebase, do it with the `merge-conflict` skill, which also resolves its conflicts. Never merge the PR. If feedback or a re-read of the ticket shows a missed acceptance criterion, go back with `stage` action `return` rather than patching it here. When the ticket ships as stacked parts and this part is green, start the next one by returning to implement with `nextBranch`.',
@@ -532,7 +534,29 @@ export const RESEARCH_ONLY_WORKFLOW: NamedWorkflow = {
   ],
 };
 
-export const SHIPPED_WORKFLOWS: readonly NamedWorkflow[] = [RESEARCH_ONLY_WORKFLOW];
+const QUICK_FIX_WORKFLOW: NamedWorkflow = {
+  id: 'quick-fix',
+  name: 'Quick fix',
+  stages: [
+    stage(
+      'fix',
+      "Read the ticket and the code it is about, then make the smallest change that fixes it. If the worktree does not exist yet, call `prepare_workspace` first with a branch name that starts with the ticket key, for example `PROJ-123-short-description`, and the local services the check needs. Follow the repository's AGENTS.md and the conventions of the code you touch. If the fix turns out to need more than a small change, say so instead of growing it.",
+    ),
+    stage('check', checkInstructions('CI runs everything on the pull request.'), {
+      returnsTo: ['fix'],
+    }),
+    stage('publish', PUBLISH_INSTRUCTIONS, {
+      requiresPullRequest: true,
+      movesJira: true,
+      returnsTo: ['fix', 'check'],
+    }),
+  ],
+};
+
+export const SHIPPED_WORKFLOWS: readonly NamedWorkflow[] = [
+  RESEARCH_ONLY_WORKFLOW,
+  QUICK_FIX_WORKFLOW,
+];
 
 export type WorkflowSettings = {
   workflow: WorkflowConfig;
@@ -689,12 +713,13 @@ export const runStages = (workflow: WorkflowConfig): WorkflowStage[] => {
 
   if (!first || after === first.id) return first ? [first] : [];
 
-  const end = rest.findIndex((stage) => stage.id === after);
+  const work = first.readOnly ? rest : [first, ...rest];
+  const end = work.findIndex((stage) => stage.id === after);
   const here = stageLanes(workflow.stages);
 
   return end === -1
-    ? rest.filter((stage) => here[workflow.stages.indexOf(stage)] === 'here')
-    : rest.slice(0, end + 1);
+    ? work.filter((stage) => stage === first || here[workflow.stages.indexOf(stage)] === 'here')
+    : work.slice(0, end + 1);
 };
 
 // A lane's stages under ids and names no stage of the workflow has, so a workflow with a Run

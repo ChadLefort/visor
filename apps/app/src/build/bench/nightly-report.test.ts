@@ -148,7 +148,10 @@ it('shows seven recent runs and commits since the last ok run', async () => {
     );
   }
 
-  const historyData = nightlyHistory(history, ['render: /chat html'], outcome.result.date);
+  const historyData = nightlyHistory(history, ['render: /chat html'], {
+    runAt: outcome.result.date,
+  });
+
   const report = await formatNightly(outcome, history, 'baseline.json', repository);
 
   expect(historyData.trends[0].points.map(({ value }) => value)).toEqual([2, 3, 4, 5, 6, 7, 8]);
@@ -163,6 +166,43 @@ it('shows seven recent runs and commits since the last ok run', async () => {
   expect(range.split('\n').map((line) => /^[0-9a-f]{7,} (.+)$/.exec(line)?.[1])).toEqual(
     subjects.toReversed(),
   );
+});
+
+it("reads a Mac lane's nights and last ok run from the Mac app's runs, not the web's", async () => {
+  const { baseline, outcome, history, directory } = await fixture();
+  const machine = { ...outcome.result.machine, platform: 'macosx' };
+  const launch = (value: number) => [measured('mac timing', 'mac: cold launch', value)];
+  const night = (sha: string, day: number) => ({ sha, date: `2026-11-0${day}T00:00:00.000Z` });
+
+  await recordResult(history, {
+    ...outcome.result,
+    ...night('a'.repeat(40), 1),
+    machine,
+    metrics: launch(900),
+  });
+  await recordResult(history, { ...outcome.result, ...night('b'.repeat(40), 2) });
+
+  const result = {
+    ...outcome.result,
+    ...night('c'.repeat(40), 3),
+    machine,
+    metrics: launch(2000),
+  };
+
+  const changes = compareResults({ ...baseline, machine, metrics: launch(900) }, result);
+
+  await recordResult(history, result, 'regressed', changes);
+
+  const report = await formatNightly(
+    { ...outcome, result, changes },
+    history,
+    'baseline-mac.json',
+    directory,
+  );
+
+  expect(report).toContain('2026-11-01 (ok), 2026-11-03 (regressed)');
+  expect(report).toContain('mac: cold launch: 900.0 ms, 2000.0 ms');
+  expect(report).toContain(`Commits since ${'a'.repeat(12)}`);
 });
 
 it('bounds large reports and multiline warnings', async () => {
