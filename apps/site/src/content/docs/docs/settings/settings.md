@@ -7,14 +7,14 @@ description: Where each setting lives, how saving works, and the sidebar, instru
 
 Settings has one page per section, grouped in the sidebar. The pictures here show the web app. The web app gives each page an address, `/settings/<section>`, and has these groups:
 
-| Group         | Sections                                                                                                                  |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| General       | Account, Appearance, Keyboard, Editor, Notifications, Calendars, Sidebar                                                  |
-| AI            | Models, Instructions and subagents, Memory, Providers, Image generation, Tools, skills and MCP                            |
-| Work          | Workflow, Workflow stages, Projects, GitHub, Jira                                                                         |
-| Connections   | Instances, Browser, Browser extension, [Frame](/docs/frame/overview/)                                                     |
-| This computer | Mac app window, Background, macOS permissions, Simulators                                                                 |
-| Advanced      | [Backups](/docs/install/data/#backups), Advanced (listen address, ports, browser address, Orchestrator and error reports) |
+| Group         | Sections                                                                                                                           |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| General       | Account, Appearance, Keyboard, Editor, Notifications, Calendars, Sidebar                                                           |
+| AI            | Models, Instructions and subagents, Memory, Providers, Image generation, Tools, skills and MCP                                     |
+| Work          | Workflow, Workflow stages, Projects, GitHub, Jira                                                                                  |
+| Connections   | Instances, Browser, Browser extension, [Frame](/docs/frame/overview/)                                                              |
+| This computer | Mac app window, Background, macOS permissions, Simulators                                                                          |
+| Advanced      | [Backups](/docs/install/data/#backups), Advanced (listen address, ports, browser address, Orchestrator, updates and error reports) |
 
 `/settings` opens the first section, or the section list on a phone. Image generation appears only in builds that include its sign-in. Mac app window and macOS permissions appear only in the [web-based Mac app](/docs/install/from-source/#the-web-based-app) on its own backend. Background and Browser's **Let linked instances use this Mac's browser pane** ([which shares the pane](/docs/settings/desktop/#chats-from-linked-instances)) appear in that app and in the Linux app, on their own backend.
 
@@ -269,6 +269,14 @@ Settings, Jira shows the connected Jira site and account, and the **Default boar
 Open **Edit project** from a project's menu to set its display name, theme palette bar color and icon. Automatic icons scan the project's ICO, PNG, GIF, WebP and JPEG favicons (preferring root files over nested directories) and fall back to Directory if missing, invalid, oversized or SVG-only. You can also pick Directory, Code, Globe, Terminal or Book manually.
 
 Appearance stays local to this instance. Changing a display name doesn't rename the repository directory or affect its Git identity, chats or pins.
+
+## New versions
+
+Visor asks GitHub for its latest release when it starts and once a day, and says when a newer one is out. You see it in Settings, Advanced in the web and Mac apps, in the Mac app's **About Visor**, and in `visor durable status`. Each has a link to the release notes, and the Mac app's `brew` command if you installed it with Homebrew. Visor sends no notification and installs nothing by itself.
+
+The request goes to `api.github.com` without a sign-in and says only that it comes from Visor. Like any request, it shows GitHub your IP address. When GitHub doesn't answer, Visor says nothing and asks again the next day.
+
+To stop it, turn off **Say when a new version is out** in Settings, Advanced. It's on by default and applies to this instance alone. A Visor run from a checkout or inside a VM never asks.
 
 ## Error reports
 

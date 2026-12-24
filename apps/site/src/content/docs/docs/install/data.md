@@ -36,7 +36,7 @@ Machine-specific settings live in `local.json`:
 - Listen address, port, browser address and managed port range.
 - Clone directory, skills and agents directories, and Jira project directory paths.
 - Instance name and badge, linked instances, and lending this Mac's browser pane to them.
-- Chrome endpoint, setup completion and error reports.
+- Chrome endpoint, setup completion, error reports and whether to look for new versions.
 
 Mac window appearance and backup settings also stay local in their own files.
 
