@@ -1,5 +1,4 @@
 import Foundation
-import Synchronization
 import Testing
 import VisorKit
 
@@ -8,7 +7,8 @@ import VisorKit
 /// Answers a pull request's reads only once all three of them have been asked.
 private nonisolated final class PullStub: URLProtocol, @unchecked Sendable {
   private static let reads: Set = ["132", "diff", "viewed"]
-  private static let waiting = Mutex<[String: PullStub]>([:])
+  // oxlint-disable-next-line visor/comments -- URLSession starts every URLProtocol on one thread of its own
+  nonisolated(unsafe) private static var waiting: [String: PullStub] = [:]
 
   static func configuration() -> URLSessionConfiguration {
     let configuration = URLSessionConfiguration.ephemeral
@@ -28,13 +28,11 @@ private nonisolated final class PullStub: URLProtocol, @unchecked Sendable {
       return
     }
 
-    let asked = Self.waiting.withLock { waiting in
-      waiting[read] = self
+    Self.waiting[read] = self
 
-      return waiting.count == Self.reads.count ? waiting : [:]
-    }
+    guard Self.waiting.count == Self.reads.count else { return }
 
-    for (read, stub) in asked { stub.answer(read == "viewed" ? #"{"paths":["b.ts"]}"# : #"{"patch":""}"#) }
+    for (read, stub) in Self.waiting { stub.answer(read == "viewed" ? #"{"paths":["b.ts"]}"# : #"{"patch":""}"#) }
   }
 
   override func stopLoading() {}
