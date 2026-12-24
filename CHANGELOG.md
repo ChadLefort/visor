@@ -4,7 +4,7 @@ Each version's section becomes its GitHub release notes, so write it for the peo
 
 ## 0.1.0
 
-The first public release of Visor, a local development dashboard for macOS and Linux. It walks Jira tickets and local tasks from Todos through Research, Branch, Reproduce, Implement, Validate, Review, Publish and Babysit, with one [Pi](https://pi.dev) agent per item. It uses your own `gh` and `jira` logins and the model providers you already pay for. It's an early version: expect rough edges, and please report what you find.
+The first public release of Visor, an app for working with coding agents side by side. It takes tasks from research to green pull requests, on the model accounts you already have. Mac, Linux and the terminal all show the same chats. It's an early version: expect rough edges, and please report what you find.
 
 Start with the [introduction](https://visor.chadlefort.com/docs/getting-started/introduction/) and [how Visor works](https://visor.chadlefort.com/docs/getting-started/how-visor-works/).
 
@@ -17,7 +17,6 @@ Start with the [introduction](https://visor.chadlefort.com/docs/getting-started/
 - Each download has a `.sha256` beside it, to check with `sha256sum -c`.
 - First launch walks you through your profile, a model sign-in, a theme, your tools, skills and directories. You need `git`; `gh` and `jira` are optional, and Visor leaves out its GitHub and Jira pages without them.
 - Or [run it from a checkout](https://visor.chadlefort.com/docs/install/from-source/), in a browser, as the Mac app you built yourself, or as an always-on service.
-- **Upgrading from an earlier build.** This release upgrades `state.sqlite` one way, so older builds cannot open data after launch. Visor saves a pre-upgrade backup in `~/.visor-backups` that stays until you delete it, even when **Back up before each update** is off; to downgrade later, stop Visor and restore it with `visor durable restore <name>` or `bun run profile restore <name>`.
 
 ### Tickets and tasks
 

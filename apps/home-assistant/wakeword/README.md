@@ -52,7 +52,7 @@ ESPHome compiles the models into the Voice PE firmware to run directly on the ES
          id: ok_visor
    ```
 
-   Once this repository is public, `github://ChadLefort/visor/apps/home-assistant/wakeword/hey_visor.json@<commit>` (and `ok_visor.json`) works without copying files.
+   `github://ChadLefort/visor/apps/home-assistant/wakeword/hey_visor.json@<commit>` (and `ok_visor.json`) also works, without copying files.
 
 3. Install the firmware wirelessly from Device Builder.
 4. Select **Hey Visor** and/or **OK Visor** on the Voice PE device page in Home Assistant.
@@ -82,10 +82,9 @@ Negative spectrograms and L2-ARCTIC bind the model to CC BY-NC 4.0, matching mic
 
 The fastest way to train `hey_visor` ("Hey Visor"), `ok_visor` ("OK Visor"), and bare `visor` ("Visor") with the expanded dataset and 24,000-step GPU schedule is [`train_hey_visor_colab.ipynb`](https://colab.research.google.com/github/ChadLefort/visor/blob/main/apps/home-assistant/wakeword/train_hey_visor_colab.ipynb):
 
-1. Open [the Colab notebook](https://colab.research.google.com/github/ChadLefort/visor/blob/main/apps/home-assistant/wakeword/train_hey_visor_colab.ipynb) (or upload `train_hey_visor_colab.ipynb` in Colab) and select **Runtime → Change runtime type → T4 GPU** (or L4 / A100). If cloning while the repository is private, add a read-only `GITHUB_TOKEN` Colab Secret (or copy `apps/home-assistant/wakeword/` to `MyDrive/visor-wakeword/scripts/`).
-2. In Cell 1, set `TARGETS` (default `"hey_visor,ok_visor,visor"` to train all three sequentially, or a single target like `"visor"`).
-3. Run Cells 1–6 in order. The shared 13 GB datasets download once and cache on Google Drive under `MyDrive/visor-wakeword/cache/`. Each target builds its spectrogram mmaps (~60–70 GB) on Colab's fast local `/content` SSD, syncs checkpoints and final exports (`<target>.tflite`, `<target>.json`, `<target>_evaluation.json`) to `MyDrive/visor-wakeword/export/`, and cleans up its temporary SSD files before moving to the next target. Expect ~30–60 minutes per wake word on a T4 or L4 GPU (`SKIP_EXPORTED = True` resumes cleanly if Colab disconnects between targets).
-4. Cell 6 prints a side-by-side sensitivity/recall/arena comparison, prints the ESPHome `micro_wake_word` YAML snippet for loading all trained models together, and downloads all exported files. Copy the `.tflite` and `.json` files back into `apps/home-assistant/wakeword/`.
+1. Open [the Colab notebook](https://colab.research.google.com/github/ChadLefort/visor/blob/main/apps/home-assistant/wakeword/train_hey_visor_colab.ipynb) (or upload `train_hey_visor_colab.ipynb` in Colab) and select **Runtime → Change runtime type → T4 GPU** (or L4 / A100).2. In Cell 1, set `TARGETS` (default `"hey_visor,ok_visor,visor"` to train all three sequentially, or a single target like `"visor"`).
+2. Run Cells 1–6 in order. The shared 13 GB datasets download once and cache on Google Drive under `MyDrive/visor-wakeword/cache/`. Each target builds its spectrogram mmaps (~60–70 GB) on Colab's fast local `/content` SSD, syncs checkpoints and final exports (`<target>.tflite`, `<target>.json`, `<target>_evaluation.json`) to `MyDrive/visor-wakeword/export/`, and cleans up its temporary SSD files before moving to the next target. Expect ~30–60 minutes per wake word on a T4 or L4 GPU (`SKIP_EXPORTED = True` resumes cleanly if Colab disconnects between targets).
+3. Cell 6 prints a side-by-side sensitivity/recall/arena comparison, prints the ESPHome `micro_wake_word` YAML snippet for loading all trained models together, and downloads all exported files. Copy the `.tflite` and `.json` files back into `apps/home-assistant/wakeword/`.
 
 Both profiles train on the same data choices, read from `targets.py` and `generate.py`:
 

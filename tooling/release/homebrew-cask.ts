@@ -20,7 +20,7 @@ export const visorCask = ({ version, sha256 }: { version: string; sha256: string
 
   url "${GITHUB}/releases/download/v#{version}/${macDmgName('#{version}')}"
   name "${APP_NAME}"
-  desc "Local development dashboard that works tickets with coding agents"
+  desc "App for working with coding agents side by side"
   homepage "${SITE_ORIGIN}/"
 
   livecheck do

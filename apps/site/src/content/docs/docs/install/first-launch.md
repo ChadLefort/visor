@@ -79,7 +79,7 @@ To layer team rules onto a bundled skill without editing it, add a companion ski
 
 ## 8. Ready
 
-Review your setup summary and jump back to edit any section. New tasks default to **Manual** mode (pausing after each stage), with per-task switches to **Auto**; change defaults in Settings, Workflow and login startup in Settings, Background.
+Review your setup summary and jump back to edit any section. New tasks default to **Manual** mode (pausing after each stage), with per-task switches to **Auto**; change defaults in Settings, Workflow and starting at login in Settings, General on a Mac or Settings, Background on Linux.
 
 Clicking **Start using Visor** reloads your shell environment and model logins first so tokens or tools added during setup work immediately without a restart.
 

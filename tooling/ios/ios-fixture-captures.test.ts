@@ -30,6 +30,7 @@ test.each(Object.entries(CAPTURES))('%s is what the server sends', async (name, 
 test("a captured reply names the demo's home, not the temp folder it ran from", async () => {
   const home = '/private/var/folders/ab/cd/T/visor-demo-3gBkxk/home';
   const reply = { folder: `${home}/.config/visor/memory`, error: `spawn '${home}/.local/bin/mcp'` };
+
   await using server = Bun.serve({
     hostname: '127.0.0.1',
     port: 0,

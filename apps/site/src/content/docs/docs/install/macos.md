@@ -28,7 +28,7 @@ Download the `.sha256` file alongside the DMG and run:
 shasum -a 256 -c Visor-Native-<version>.dmg.sha256
 ```
 
-`OK` confirms the DMG matches the release checksum (guarding against corrupt or tampered downloads, though not a compromised release page). To skip downloaded binaries altogether, [build Visor from source](/docs/install/from-source/#build-the-mac-app).
+`OK` confirms the DMG matches the release checksum (guarding against corrupt or tampered downloads, though not a compromised release page). To skip downloaded binaries altogether, [build the same app from source](/docs/install/from-source/#build-the-mac-app).
 
 ### How the Mac app is signed
 
@@ -45,7 +45,7 @@ Visor signs in automatically with your Mac's device key and opens the [setup pag
 
 Closing the window (⌘W) hides it while Visor and notifications keep running; click the Dock icon to restore it. Pressing ⌘Q quits the window while leaving the backend running for crons, Discord and remote devices.
 
-To stop the backend, choose **Stop Backend** from the Visor menu or **Stop Visor's backend** in Settings, Background (where you can also enable **Start Visor when you log in**).
+To stop the backend, choose **Stop Backend** from the Visor menu. To start Visor when you log in, turn on **Launch Visor at login** in Settings, General.
 
 ## Update
 

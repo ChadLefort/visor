@@ -34,7 +34,7 @@ The Jira page, Needs you rows and Jira settings also require `JIRA_API_TOKEN` in
 export JIRA_API_TOKEN=your-token
 ```
 
-Restart the backend so it reloads your shell environment. Quitting and reopening the window is not enough because the backend keeps running. Use **Restart Backend** from the Visor menu, or choose **Stop Visor's backend** in Settings, Background and reopen Visor. From a checkout, run `bun run backend:stop` then `bun run backend:start`. Visor pairs the token with the CLI's site and login against Jira's REST API, and **Jira** appears in the rail (`⌘7`).
+Restart the backend so it reloads your shell environment. Quitting and reopening the window is not enough because the backend keeps running. Use **Restart Backend** from the Visor menu on a Mac. On Linux, choose **Stop Visor's backend** in Settings, Background and reopen Visor. From a checkout, run `bun run backend:stop` then `bun run backend:start`. Visor pairs the token with the CLI's site and login against Jira's REST API, and **Jira** appears in the rail (`⌘7`).
 
 ![Settings, Workflow, with Default mode for new tasks, Start assigned Jira tickets automatically, Pause automatic runs, the daily spend cap and how long chats are kept](../../../../assets/screenshots/settings-workflow.webp)
 

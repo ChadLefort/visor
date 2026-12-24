@@ -50,4 +50,4 @@ To invalidate a token everywhere, revoke it in the issuing service (delete the H
 
 Some tokens come from your shell environment instead of Visor's database, such as `JIRA_API_TOKEN` for [Jira](/docs/connect/jira/) or provider keys like `ANTHROPIC_API_KEY`.
 
-The backend reads your shell environment once at startup and stays running when you close the window. After changing environment variables or `PATH`, choose **Restart Backend** from the Visor menu, or choose **Stop Visor's backend** in Settings, Background and reopen Visor. See [your shell environment](/docs/settings/desktop/#your-shell-environment).
+The backend reads your shell environment once at startup and stays running when you close the window. After changing environment variables or `PATH`, choose **Restart Backend** from the Visor menu on a Mac. On Linux, choose **Stop Visor's backend** in Settings, Background and reopen Visor. See [your shell environment](/docs/settings/desktop/#your-shell-environment).

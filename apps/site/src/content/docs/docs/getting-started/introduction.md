@@ -7,7 +7,7 @@ Visor is an app for working with coding agents side by side. Chats, files, termi
 
 Visor's backend keeps your conversations in a private profile directory, uses your own `gh` and `jira` logins, and signs in to the model providers you already pay for. The desktop app is a window onto that backend. Phones and other computers can reach it over your local network once you set a password.
 
-![A ticket's conversation waiting at the Branch stage, with the stage bar, the agent's research, a Start Branch button and the ticket details panel](../../../../assets/screenshots/conversation.webp)
+![A ticket's conversation waiting at the Publish stage, with the stage bar, the agent's work, a Start Publish button and the ticket details panel](../../../../assets/screenshots/conversation.webp)
 
 ## What you need
 

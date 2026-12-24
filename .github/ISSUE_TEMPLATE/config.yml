@@ -1,0 +1,7 @@
+contact_links:
+  - name: Report a security problem
+    url: https://github.com/ChadLefort/visor/security/policy
+    about: Please report these privately, not in an issue.
+  - name: Docs
+    url: https://visor.chadlefort.com/docs/troubleshooting/
+    about: Common problems and their fixes.

@@ -19,9 +19,9 @@ Check the backend log first at `~/.config/visor/backend.log` (or the terminal wh
 
 ## Tokens and your shell
 
-**A token or variable you added to your shell isn't picked up.** Choose **Restart Backend** from the Visor menu (or **Stop Visor's backend** in Settings, Background, then reopen Visor). Quitting the window alone leaves the backend running.
+**A token or variable you added to your shell isn't picked up.** Choose **Restart Backend** from the Visor menu on a Mac. On Linux, choose **Stop Visor's backend** in Settings, Background, then reopen Visor. Quitting the window alone leaves the backend running.
 
-The backend reads your shell once on startup, and the Mac app caches that environment for faster launches. Restarting the backend from the app clears the cache and reads your shell fresh (covers `JIRA_API_TOKEN`, provider keys, `PATH` and newly installed CLIs). If Settings, Background reports a shell read error, fix your shell profile first ([your shell environment](/docs/settings/desktop/#your-shell-environment)).
+The backend reads your shell once on startup, so restarting it from the app reads your shell fresh (covers `JIRA_API_TOKEN`, provider keys, `PATH` and newly installed CLIs). If Settings, Background on Linux or in [Visor.app](/docs/settings/desktop/) reports a shell read error, fix your shell profile first ([your shell environment](/docs/settings/desktop/#your-shell-environment)).
 
 ## Signing in
 
@@ -124,4 +124,4 @@ If a capture doesn't arrive, open the target instance in the desktop app (a back
 
 ## Still stuck
 
-Run the [demo](/docs/install/from-source/#try-it-with-demo-data) to isolate setup issues from Visor bugs. If it's a bug, open a [GitHub issue](https://github.com/ChadLefort/visor/issues) with steps to reproduce, expected behavior and relevant lines from `backend.log`.
+Run the [demo](/docs/install/from-source/#try-it-with-demo-data) to isolate setup issues from Visor bugs. If it's a bug, open a [GitHub issue](https://github.com/ChadLefort/visor/issues) with your version (from **About Visor** or `visor --version`), your OS, which app you use (Mac, Linux, terminal or a checkout), steps to reproduce, what you expected and the relevant lines from `backend.log`. Issues are public, so take host names, paths and ticket keys out of those lines first.

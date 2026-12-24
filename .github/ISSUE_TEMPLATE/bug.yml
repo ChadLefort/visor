@@ -1,0 +1,43 @@
+name: Bug
+description: Something in Visor doesn't work.
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: From About Visor, or `visor --version` in the terminal. For a checkout, the commit.
+    validations:
+      required: true
+  - type: dropdown
+    id: app
+    attributes:
+      label: Which app
+      options:
+        - Mac app
+        - Linux app
+        - Terminal
+        - Web app or phone
+        - Wall frame
+        - Checkout
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: macOS 27.2, Ubuntu 26.04
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What happened
+      description: The steps to see it, what you expected and what you got.
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log lines
+      description: The relevant lines from `~/.config/visor/backend.log`. Issues are public, so take out host names, paths, ticket keys and tokens first.
+      render: text

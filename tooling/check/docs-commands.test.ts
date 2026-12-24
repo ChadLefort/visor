@@ -43,6 +43,7 @@ const pages = checkoutFiles(root)
 
 const COMMAND = /bun run (?:--cwd (\S+) )?([a-z][\w:-]*\w)/g;
 const LINK = /\]\(([^)\s]+)\)/g;
+const DOCS_PAGE = /^(?:https:\/\/visor\.chadlefort\.com)?\/docs\/([^#?]*)/;
 const CODE = /`([^`\s]+)`/g;
 const REPO_PATH = /^(?:\.github|apps|docs|packages|patches|tooling)\//;
 const PATTERN = /[*{}<>$]/;
@@ -76,6 +77,23 @@ test('every bun run command the docs name is a script', async () => {
 
       if (!scripts.includes(name)) {
         missing.push(`${page}: bun run ${directory === '.' ? '' : `--cwd ${directory} `}${name}`);
+      }
+    }
+  }
+
+  expect(missing).toEqual([]);
+});
+
+test('every page of the docs a link names exists', async () => {
+  const content = join(root, 'apps/site/src/content/docs/docs');
+  const missing: string[] = [];
+
+  for (const page of pages) {
+    for (const [, target = ''] of (await pageText(page)).matchAll(LINK)) {
+      const name = target.match(DOCS_PAGE)?.[1]?.replace(/\/$/, '');
+
+      if (name && !['.md', '.mdx'].some((ending) => existsSync(join(content, name + ending)))) {
+        missing.push(`${page}: ${target}`);
       }
     }
   }

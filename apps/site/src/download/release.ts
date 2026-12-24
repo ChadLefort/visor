@@ -47,7 +47,7 @@ const pickDownloads = (assets: readonly Asset[]): Downloads => {
 
 /**
  * The latest release's files, looked up while the site builds. Only with a GitHub token, which the
- * deploy provides: the repository is private, and tests and offline builds make no network calls.
+ * deploy provides, so tests and offline builds make no network calls.
  * A repository with no release yet answers 404, and the links go to the release page.
  */
 export const latestDownloads = async (token = process.env.GITHUB_TOKEN): Promise<Downloads> => {
