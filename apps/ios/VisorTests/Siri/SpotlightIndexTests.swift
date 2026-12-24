@@ -7,9 +7,12 @@ import VisorKit
 @MainActor
 @Suite(.serialized)
 struct SpotlightIndexTests {
+  private let kept = IndexedFile(
+    url: .temporaryDirectory.appending(path: "spotlight-\(UUID().uuidString).json"), build: "1")
+
   @Test func theFirstDashboardReplacesWhatSpotlightHad() async throws {
     let writer = Recorder()
-    let index = SpotlightIndex(writer: writer)
+    let index = SpotlightIndex(writer: writer, kept: kept)
 
     index.update(try dashboard())
     await index.work?.value
@@ -25,7 +28,7 @@ struct SpotlightIndexTests {
 
   @Test func aChangedChatSendsOnlyWhatChanged() async throws {
     let writer = Recorder()
-    let index = SpotlightIndex(writer: writer)
+    let index = SpotlightIndex(writer: writer, kept: kept)
 
     index.update(try dashboard())
     index.update(try dashboard())
@@ -41,9 +44,43 @@ struct SpotlightIndexTests {
     #expect(await writer.writes.count == 9, "An unchanged dashboard wrote again")
   }
 
+  @Test func theNextLaunchSendsOnlyWhatChangedSince() async throws {
+    let first = SpotlightIndex(writer: Recorder(), kept: kept)
+
+    first.update(try dashboard())
+    await first.work?.value
+
+    let writer = Recorder()
+    let second = SpotlightIndex(writer: writer, kept: kept)
+
+    second.update(try dashboard())
+    await second.work?.value
+    #expect(await writer.writes.isEmpty)
+
+    let third = SpotlightIndex(writer: writer, kept: kept)
+
+    third.update(try dashboard(withChat: false))
+    await third.work?.value
+    #expect(await writer.writes == [.deleted("ConversationEntity", ["chat-1"])])
+  }
+
+  @Test func anotherBuildIndexesEverythingAgain() async throws {
+    let first = SpotlightIndex(writer: Recorder(), kept: kept)
+
+    first.update(try dashboard())
+    await first.work?.value
+
+    let writer = Recorder()
+    let updated = SpotlightIndex(writer: writer, kept: IndexedFile(url: kept.url, build: "2"))
+
+    updated.update(try dashboard())
+    await updated.work?.value
+    #expect(await writer.writes.count == 6)
+  }
+
   @Test func signingOutEmptiesTheIndex() async throws {
     let writer = Recorder()
-    let index = SpotlightIndex(writer: writer)
+    let index = SpotlightIndex(writer: writer, kept: kept)
 
     index.update(try dashboard())
     index.clear()
@@ -53,11 +90,12 @@ struct SpotlightIndexTests {
       await writer.writes.suffix(3) == [
         .cleared("ConversationEntity"), .cleared("PullRequestEntity"), .cleared("TodoEntity"),
       ])
+    #expect(kept.read() == nil)
   }
 
   @Test func aFailedWriteStartsTheIndexOver() async throws {
     let writer = Recorder(failing: 1)
-    let index = SpotlightIndex(writer: writer)
+    let index = SpotlightIndex(writer: writer, kept: kept)
 
     index.update(try dashboard())
     await index.work?.value

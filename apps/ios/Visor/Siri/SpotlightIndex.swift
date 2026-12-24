@@ -24,18 +24,49 @@ nonisolated private struct SpotlightWriter: SearchIndexWriter {
   }
 }
 
+/// What Spotlight holds, kept for the next launch to compare with. Another build may index the same
+/// items differently, so it doesn't count there.
+nonisolated struct IndexedFile: Sendable {
+  private struct Contents: Codable {
+    let build: String
+    let items: [SearchItem.Key: String]
+  }
+
+  let url: URL
+  var build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
+
+  func read() -> [SearchItem.Key: String]? {
+    guard let data = try? Data(contentsOf: url), let kept = try? JSONDecoder().decode(Contents.self, from: data),
+      kept.build == build
+    else { return nil }
+
+    return kept.items
+  }
+
+  func write(_ items: [SearchItem]) throws {
+    try JSONEncoder().encode(Contents(build: build, items: SearchItem.fingerprints(items)))
+      .write(to: url, options: .atomic)
+  }
+
+  func remove() { try? FileManager.default.removeItem(at: url) }
+}
+
 /// Keeps Spotlight's copy of Visor's conversations, pull requests and todos in step with the
-/// dashboard, telling it only what changed. Each launch starts it over, since what went while the app
-/// was closed isn't known.
+/// dashboard, telling it only what changed.
 final class SpotlightIndex {
-  static let shared = SpotlightIndex(writer: SpotlightWriter())
+  static let shared = SpotlightIndex(
+    writer: SpotlightWriter(), kept: IndexedFile(url: .cachesDirectory.appending(path: "spotlight.json")))
 
   private let writer: any SearchIndexWriter
+  private let kept: IndexedFile
   private var indexed: [SearchItem]?
   private var named: [String] = []
   private(set) var work: Task<Void, Never>?
 
-  init(writer: any SearchIndexWriter) { self.writer = writer }
+  init(writer: any SearchIndexWriter, kept: IndexedFile) {
+    self.writer = writer
+    self.kept = kept
+  }
 
   nonisolated static func suggested(_ dashboard: Dashboard) -> [SearchItem] {
     Array(SearchItems.conversations(dashboard).prefix(30))
@@ -47,12 +78,14 @@ final class SpotlightIndex {
 
     if changes?.isEmpty != true {
       indexed = items
-      queue { [writer] in
-        if let changes {
+      queue { [writer, kept] in
+        if let changes = changes ?? kept.read().map({ SearchIndexChanges(from: $0, to: items) }) {
           try await Self.apply(changes, to: writer)
         } else {
           try await Self.replace(with: items, in: writer)
         }
+
+        try kept.write(items)
       }
     }
 
@@ -67,7 +100,10 @@ final class SpotlightIndex {
   func clear() {
     indexed = []
     named = []
-    queue { [writer] in try await Self.removeAll(from: writer) }
+    queue { [writer, kept] in
+      kept.remove()
+      try await Self.removeAll(from: writer)
+    }
   }
 
   func reindex() async throws {
@@ -75,6 +111,7 @@ final class SpotlightIndex {
 
     indexed = items
     try await Self.replace(with: items, in: writer)
+    try kept.write(items)
   }
 
   private func queue(_ write: @escaping @Sendable () async throws -> Void) {
@@ -83,7 +120,12 @@ final class SpotlightIndex {
     work = Task {
       await previous?.value
 
-      do { try await write() } catch { indexed = nil }
+      do {
+        try await write()
+      } catch {
+        indexed = nil
+        kept.remove()
+      }
     }
   }
 
