@@ -10,12 +10,13 @@ const ManifestSchema = z.object({ scripts: z.record(z.string(), z.string()) });
 
 const manifest = ManifestSchema.parse(await Bun.file(join(ROOT, 'package.json')).json());
 
+const JobSchema = z.object({
+  'runs-on': z.string(),
+  steps: z.array(z.object({ name: z.optional(z.string()), run: z.optional(z.string()) })),
+});
+
 const WorkflowSchema = z.object({
-  jobs: z.object({
-    check: z.object({
-      steps: z.array(z.object({ name: z.optional(z.string()), run: z.optional(z.string()) })),
-    }),
-  }),
+  jobs: z.catchall(z.object({ check: JobSchema }), JobSchema),
 });
 
 const workflow = WorkflowSchema.parse(
@@ -31,4 +32,12 @@ test("the workflow's check job runs every part of bun run check, in its order", 
   expect(manifest.scripts.check).toBe('bun tooling/check/check.ts');
   expect(STAGES.every(({ script }) => Object.hasOwn(manifest.scripts, script))).toBe(true);
   expect(runs.filter((run) => parts.includes(run))).toEqual(parts);
+});
+
+test('only the jobs that need a Mac ask for one', () => {
+  const onMacs = Object.entries(workflow.jobs).flatMap(([name, job]) =>
+    job['runs-on'].startsWith('ubuntu-') ? [] : [name],
+  );
+
+  expect(onMacs).toEqual(['check', 'test', 'browser']);
 });
