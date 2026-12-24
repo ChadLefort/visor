@@ -223,7 +223,7 @@ test('many thermal sensors collapse into hardware zones inside Temperature with 
         'PMU TP2g': 35,
         'PMU TP0s': 34,
         'PMU tdev1': 27,
-        'PMU tdev8': 86,
+        'PMU tdev8': 88,
         'NAND CH0 temp': 26,
         'gas gauge battery': 24,
       };
