@@ -39,6 +39,7 @@ import { blameHeadLine, readHeadText } from '../git';
 import { formatCodeText } from '../lint-and-format/format';
 import { lintCodeText } from '../lint-and-format/lint';
 import {
+  grepFiles,
   indexedFiles,
   MAX_TREE_FILES,
   openFinder,
@@ -339,7 +340,9 @@ const codeTree = async (entry: Indexed, now: () => number): Promise<CodeTree> =>
     const progress = entry.finder.getScanProgress();
     const watching = progress.ok && progress.value.isWatcherReady;
 
-    if (!entry.files || !watching || !stamp || stamp !== entry.gitStamp) {
+    const unlisted = !entry.files && (entry.statusAt === undefined || !entry.changes.listening());
+
+    if (unlisted || !watching || !stamp || stamp !== entry.gitStamp) {
       entry.finder.refreshGitStatus();
       entry.files = undefined;
       entry.gitStamp = stamp;
@@ -377,7 +380,7 @@ const findFiles = (entry: Indexed, query: string, pageSize: number) => {
 };
 
 // FFF stops at the page size or its time budget and hands back a cursor for the rest.
-const grepLines = (
+const grepLines = async (
   entry: Indexed,
   query: string,
   mode: GrepMode,
@@ -386,14 +389,11 @@ const grepLines = (
 ) => {
   const { pattern, ...search } = grepRequest(query, mode, options);
 
-  const found = unwrap(
-    entry.finder.grep(pattern, {
-      ...search,
-      pageSize,
-      timeBudgetMs: 2000,
-      enforceTimeBudget: true,
-    }),
-  );
+  const found = await grepFiles(entry.finder, pattern, {
+    ...search,
+    pageSize,
+    timeBudgetMs: 2000,
+  });
 
   return {
     lines: found.items.slice(0, pageSize).map(lineMatch),

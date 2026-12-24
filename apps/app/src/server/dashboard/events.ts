@@ -12,7 +12,6 @@ import type { TerminalHarnessEvent } from '@visor/shared/terminal/terminal-harne
 
 import { viewStream } from '~/lib/http/view-stream.server';
 import type { ViewStreams } from '~/lib/http/view-stream.server';
-import { createPromiseCache } from '~/server/cache/promises';
 import type { Application } from '~/server/runtime/application.ts';
 import { conversationCommits } from '~/server/runtime/commits';
 import { liveText, liveThinking } from '~/server/runtime/snapshot/snapshot';
@@ -27,12 +26,6 @@ const runningShell = (item: unknown) =>
   typeof item === 'object' &&
   item !== null &&
   (item as Partial<Message>).shell?.status === 'running';
-
-/**
- * How long one dashboard read serves other streams at the same commit count: about one tick, so
- * a desktop window and a phone read once between them.
- */
-const SHARED_READ_MS = 750;
 
 type EventsContext = ViewStreams & {
   app: Application;
@@ -59,7 +52,7 @@ const settledUsage = (usage: ProviderUsage, shown: ProviderUsage): ProviderUsage
     : usage;
 
 const snapshotReader = (
-  read: ReturnType<Application['conversations']['follow']>,
+  read: ReturnType<Application['conversations']['follow']>['read'],
   live: () => Readonly<LiveState> | undefined,
   pace: ReplyPaces,
 ) => {
@@ -105,6 +98,7 @@ const replyShows = (live: Readonly<LiveState>) => {
  * show them in steps; the live state changes as each part streams.
  */
 const followLive = (app: Application, conversationId: ConversationId, pace: ReplyPaces) => {
+  let changed = () => {};
   let changes = 0;
   let stopped = false;
   let shown = 0;
@@ -128,6 +122,8 @@ const followLive = (app: Application, conversationId: ConversationId, pace: Repl
           if (showing > shown) firstWords();
 
           shown = showing;
+
+          changed();
         },
         end: () => {
           latest = undefined;
@@ -151,6 +147,9 @@ const followLive = (app: Application, conversationId: ConversationId, pace: Repl
 
   return {
     changes: () => changes,
+    wake: (woken: () => void) => {
+      changed = woken;
+    },
     latest: () => latest,
     onFirstWords: (listener: () => void) => {
       firstWords = listener;
@@ -177,22 +176,30 @@ const snapshotStream =
     const finished = finish(request);
     const imageRefs = wantsImageRefs(request.headers);
 
+    const followed = app.conversations.follow(
+      key,
+      conversationId,
+      imageRefs ? { imageRefs: true } : undefined,
+    );
+
     return viewStream(context, request, {
       event: VIEW_STREAMS.snapshot.event,
-      value: snapshotReader(
-        app.conversations.follow(key, conversationId, imageRefs ? { imageRefs: true } : undefined),
-        live.latest,
-        pace,
-      ),
+      value: snapshotReader(followed.read, live.latest, pace),
       authorized: () => authenticated(request),
-      intervalMs: 150,
+      gapMs: 150,
       commits: () =>
         conversationCommits(app.commits, conversationId) +
         conversationCommits(app.commits, app.root.id) +
         live.changes(),
       watch: live.onFirstWords,
+      wake: (woken) => {
+        live.wake(woken);
+
+        return app.watchCommits(woken);
+      },
       onClose: () => {
         live.stop();
+        followed.release();
         finished?.();
       },
       // Streaming text and tool output change many times a second; the messages far less often.
@@ -211,12 +218,6 @@ const snapshotStream =
 export const createEvents = (context: EventsContext) => {
   const { app, authenticated, finish } = context;
 
-  const dashboardReads = createPromiseCache<number, Awaited<ReturnType<Application['dashboard']>>>({
-    ttlMs: SHARED_READ_MS,
-  });
-
-  const readDashboard = () => dashboardReads.read(app.commits.settled, () => app.dashboard());
-
   const dashboard = (request: Request, window?: DashboardWindow) => {
     // A desktop window's stream doubles as its signal that the inline browser pane is available.
     // Another computer's window names that computer instead, and its pane is never this one's.
@@ -226,16 +227,13 @@ export const createEvents = (context: EventsContext) => {
 
     return viewStream(context, request, {
       event: VIEW_STREAMS.dashboard.event,
-      value: readDashboard,
+      value: app.sharedDashboard.read,
       authorized: () => authenticated(request),
-      intervalMs: 750,
+      gapMs: 750,
       // A reply's streaming text shows only in its conversation, so it doesn't wake the dashboard.
       commits: () => app.commits.settled,
-      watch: (changed) =>
-        app.settings.appearance.watch(() => {
-          dashboardReads.clear();
-          changed();
-        }),
+      wake: app.watchCommits,
+      watch: app.sharedDashboard.watch,
       notices: (notify) => {
         const pairings = app.browserExtension.pairings.subscribe(() =>
           notify(VIEW_STREAMS.dashboard.notice, {}),

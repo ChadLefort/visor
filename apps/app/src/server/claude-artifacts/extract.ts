@@ -342,6 +342,7 @@ export const attachClaudeArtifacts = (
     if (
       message.toolPhase !== 'result' ||
       message.error ||
+      !hasArtifactMarker(message.text) ||
       IGNORED_ARTIFACT_TOOLS.has(message.toolName ?? '')
     ) {
       continue;

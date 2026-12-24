@@ -1,3 +1,4 @@
+import { isChat } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { HEARTBEAT_SOURCES } from '@visor/shared/crons/heartbeat';
 import type { HeartbeatSettings, HeartbeatSource } from '@visor/shared/crons/heartbeat';
@@ -14,9 +15,9 @@ import type { Collected } from './task';
 
 const MINUTE = 60_000;
 
-export type HeartbeatSources = FeedbackSources & {
+export type HeartbeatSources = Omit<FeedbackSources, 'items'> & {
   /** Named as the workflow names their stages, since the heartbeat's report says them. */
-  tickets: () => Promise<Ticket[]>;
+  items: () => Promise<Ticket[]>;
   pulls: () => Promise<GithubPulls>;
   calendar: (start: Date, end: Date) => Promise<CalendarEvent[]>;
 };
@@ -38,11 +39,17 @@ export const createCollector =
     const lead = (settings.everyMinutes + 5) * MINUTE;
     let pulls: Promise<GithubPulls> | undefined;
     const readPulls = () => (pulls ??= sources.pulls());
+    let items: Promise<Ticket[]> | undefined;
+    const readItems = () => (items ??= sources.items());
 
     const reads: Record<HeartbeatSource, () => Promise<Signal[]>> = {
-      tickets: async () => ticketSignals(await sources.tickets(), now),
+      tickets: async () =>
+        ticketSignals(
+          (await readItems()).filter((item) => !isChat(item)),
+          now,
+        ),
       pulls: async () => pullSignals(await readPulls()),
-      feedback: async () => feedbackSignals(await readPulls(), sources),
+      feedback: async () => feedbackSignals(await readPulls(), { ...sources, items: readItems }),
       calendar: async () =>
         calendarSignals(await sources.calendar(new Date(now), new Date(now + lead)), now, lead),
     };

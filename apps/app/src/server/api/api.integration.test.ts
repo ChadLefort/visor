@@ -392,13 +392,15 @@ const deferDashboard = async ({ app }: Fixture) => {
     snapshotStarted = resolve;
   });
 
-  spyOn(app, 'dashboard').mockImplementation(
-    () =>
-      new Promise((resolve) => {
-        finish = resolve;
-        snapshotStarted?.();
-      }),
-  );
+  const read = new Promise<typeof dashboard>((resolve) => {
+    finish = resolve;
+  });
+
+  spyOn(app.sharedDashboard, 'read').mockImplementation(() => {
+    snapshotStarted?.();
+
+    return read;
+  });
 
   return {
     started,
@@ -1488,7 +1490,7 @@ const streamAuthorizationTests = () => {
 };
 
 const holdDashboard = async ({ app, auth }: Fixture) => {
-  const dashboard = await app.dashboard();
+  const appearance = await app.settings.appearance.read();
   const session = auth.session.bind(auth);
   const checks: Promise<unknown>[] = [];
   const reading = Promise.withResolvers<void>();
@@ -1506,11 +1508,11 @@ const holdDashboard = async ({ app, auth }: Fixture) => {
     return check;
   });
 
-  const readDashboard = spyOn(app, 'dashboard').mockImplementation(async () => {
+  const readDashboard = spyOn(app.settings.appearance, 'read').mockImplementation(async () => {
     reading.resolve();
     await held;
 
-    return dashboard;
+    return appearance;
   });
 
   return { readDashboard, checks, reading: reading.promise, release: () => release?.() };

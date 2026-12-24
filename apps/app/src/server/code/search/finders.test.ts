@@ -1,4 +1,4 @@
-import { afterEach, expect, it, setSystemTime } from 'bun:test';
+import { afterEach, expect, it, setSystemTime, spyOn } from 'bun:test';
 import { readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { chmod, mkdir, mkdtemp, rename, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -9,7 +9,7 @@ import type { LogRecord } from '@logtape/logtape';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { writeCodeFile } from '../files/files';
-import { restartable, waitUntilShown, watchIndex, WatchStopped } from './code-index';
+import { grepFiles, restartable, waitUntilShown, watchIndex, WatchStopped } from './code-index';
 import { fakeCodeIndexes } from './code-index.fixture';
 import { createCodeFinders } from './finders';
 
@@ -295,6 +295,63 @@ it('runs one restart at a time, and never listens again once closed mid-restart'
 
   await index.restart(1000);
   expect(state).toMatchObject({ reindexed: 2, watching: 0 });
+});
+
+it("walks no Git status for a plain save while a page follows the directory's changes", async () => {
+  const root = await repository();
+  const indexes = fakeCodeIndexes();
+  let clock = 1_000_000;
+  const finders = createCodeFinders({ open: indexes.open, now: () => clock });
+
+  cleanups.push(finders.close);
+  await finders.tree(root);
+
+  const fake = indexes.of(root);
+  const walks = spyOn(fake.index, 'refreshGitStatus');
+
+  const save = async () => {
+    clock += 10_000;
+    await fake.send([{ kind: 'modified', path: join(fake.root, 'src/app.ts') }]);
+    await finders.tree(root);
+  };
+
+  const watch = await finders.changes(root);
+  const stop = watch({ change: () => {}, ended: () => {} });
+
+  await save();
+  expect(walks).not.toHaveBeenCalled();
+
+  stop();
+  await save();
+  expect(walks).toHaveBeenCalledTimes(1);
+});
+
+it('greps on in turns past a search that stopped early, so other work gets in between', async () => {
+  const root = await repository();
+  const finders = createCodeFinders({ open });
+
+  cleanups.push(finders.close);
+
+  const index = await finders.finder(root);
+  const events: string[] = [];
+
+  setImmediate(() => events.push('other work'));
+
+  const { items, nextCursor } = await grepFiles(
+    {
+      grep: (pattern, options) => {
+        events.push('grep');
+
+        return index.grep(pattern, { ...options, pageSize: 1 });
+      },
+    },
+    'export',
+    { pageSize: 5, timeBudgetMs: 2000 },
+  );
+
+  expect(events.slice(0, 3)).toEqual(['grep', 'other work', 'grep']);
+  expect(items.map((match) => match.relativePath).toSorted()).toEqual(['src/app.ts', 'src/new.ts']);
+  expect(nextCursor).toBeNull();
 });
 
 it('says it stopped when one file goes past the page', async () => {

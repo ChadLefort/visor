@@ -10,7 +10,7 @@ test("hands off the default board's tickets whichever board this device follows"
   const asked: (number | undefined)[] = [];
 
   const app = {
-    dashboard: async () => jiraDashboard(),
+    sharedDashboard: { read: async () => jiraDashboard() },
     link: { linkedNow: async () => [], sharedChanged: () => {}, view: () => ({ linked: false }) },
     panels: {
       github: { readPulls: async () => pulls([]) },

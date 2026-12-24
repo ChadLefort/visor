@@ -14,6 +14,7 @@ const createChangeBatch = (root: string) => {
   const changed = new Set<string>();
   const removed = new Set<string>();
   let rescan = false;
+  let onlyModified = true;
 
   const take = (known: ReadonlySet<string>, now: ReadonlySet<string>): CodeChanges => {
     const paths: CodeChanges = {
@@ -29,12 +30,15 @@ const createChangeBatch = (root: string) => {
     changed.clear();
     removed.clear();
     rescan = false;
+    onlyModified = true;
 
     return changes;
   };
 
   const noteOne = ({ kind, path, from }: WatchEvent) => {
     const at = relative(root, path);
+
+    if (kind !== 'modified') onlyModified = false;
 
     if (kind === 'rescan') rescan = true;
     else if (kind === 'removed') removed.add(at);
@@ -43,7 +47,10 @@ const createChangeBatch = (root: string) => {
     if (from) removed.add(relative(root, from));
   };
 
-  return { note: noteOne, take };
+  const sameFiles = (known: ReadonlySet<string>) =>
+    onlyModified && [...changed].every((path) => known.has(path));
+
+  return { note: noteOne, take, sameFiles };
 };
 
 export const createChangeHub = (root: string, listed: () => readonly string[]) => {
@@ -55,7 +62,7 @@ export const createChangeHub = (root: string, listed: () => readonly string[]) =
   const flush = () => {
     timer = undefined;
 
-    const now = new Set(listed());
+    const now = batch.sameFiles(known) ? known : new Set(listed());
     const changes = batch.take(known, now);
 
     known = now;
@@ -66,6 +73,7 @@ export const createChangeHub = (root: string, listed: () => readonly string[]) =
   };
 
   return {
+    listening: () => listeners.size > 0,
     note: (events: readonly WatchEvent[]) => {
       if (!listeners.size) return;
 

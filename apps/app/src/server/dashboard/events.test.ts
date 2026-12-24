@@ -70,16 +70,26 @@ const openUsageStream = async (ttlMs: number, transport: () => Promise<ProviderU
     owners: new Map(),
   };
 
+  const watchers = new Set<() => void>();
+
   const app = {
     root: { id: 2 },
+    watchCommits: (watcher: () => void) => {
+      watchers.add(watcher);
+
+      return () => watchers.delete(watcher);
+    },
     harness: { observeDoc: async () => undefined },
     commits,
     conversations: {
-      follow: () => async () => ({
-        messages: [],
-        partial: '',
-        ticket: { status: state.status },
-        agent: { fast: state.fast, providerUsage: usage.readSnapshot(selection) },
+      follow: () => ({
+        read: async () => ({
+          messages: [],
+          partial: '',
+          ticket: { status: state.status },
+          agent: { fast: state.fast, providerUsage: usage.readSnapshot(selection) },
+        }),
+        release: () => {},
       }),
     },
     browserExtension: { control: { subscribe: () => () => {} } },
@@ -124,7 +134,11 @@ const openUsageStream = async (ttlMs: number, transport: () => Promise<ProviderU
     run: async (ms: number) => {
       for (let step = 0; step < ms / 150; step++) await tick();
     },
-    commit: () => commits.conversations.set(id, (commits.conversations.get(id) ?? 0) + 1),
+    commit: () => {
+      commits.conversations.set(id, (commits.conversations.get(id) ?? 0) + 1);
+
+      for (const watcher of watchers) watcher();
+    },
     close: async () => {
       abort.abort();
       await reading;
@@ -314,7 +328,7 @@ const openStreams = async (keys: string[] = []) => {
 
 test("the dashboard's stream doesn't reread while nothing is committed, and does once something is", async () => {
   const { app, events, request, reader, tick, poll } = await openStreams();
-  const readDashboard = spyOn(app, 'dashboard');
+  const readDashboard = spyOn(app.sharedDashboard, 'read');
   const stream = reader(events.dashboard(request()));
 
   expect(await stream.next()).toStartWith('event: dashboard\n');
@@ -338,12 +352,15 @@ test("a conversation's stream rereads only after its own commits", async () => {
   const read: string[] = [];
 
   spyOn(app.conversations, 'follow').mockImplementation((key, id, options) => {
-    const snapshot = follow(key, id, options);
+    const followed = follow(key, id, options);
 
-    return (live) => {
-      read.push(key);
+    return {
+      ...followed,
+      read: (live) => {
+        read.push(key);
 
-      return snapshot(live);
+        return followed.read(live);
+      },
     };
   });
 
@@ -415,7 +432,7 @@ test('a stream that falls behind gets nothing new until it catches up, and ends 
   const dashboard = await app.dashboard();
   let revision = 0;
 
-  const readDashboard = spyOn(app, 'dashboard').mockImplementation(async () => ({
+  const readDashboard = spyOn(app.sharedDashboard, 'read').mockImplementation(async () => ({
     ...dashboard,
     jira: { ...dashboard.jira, error: `${revision++}${'é'.repeat(600_000)}` },
   }));
@@ -444,7 +461,9 @@ test('a stream that falls behind gets nothing new until it catches up, and ends 
 
   // One that stays behind for half a minute is.
   await poll();
-  await tick(31_000);
+
+  for (let step = 0; step < 42; step++) await tick(750);
+
   expect(await closed).toContain('Stream consumer is too slow');
 });
 
@@ -465,11 +484,11 @@ const windowOf = async (query: string) => {
 
   const app = {
     commits: { settled: 0 },
-    dashboard: async () => ({}),
+    watchCommits: () => () => {},
+    sharedDashboard: { read: async () => ({}), watch: () => () => {} },
     browserExtension: { pairings: { subscribe: () => () => {} } },
     terminals: { watchHarnesses: () => () => {} },
     settings: {
-      appearance: { watch: () => () => {} },
       instances: { watch: () => () => {} },
       watch: () => () => {},
     },
@@ -537,7 +556,8 @@ test('the dashboard stream tells a page what each open shell runs, then each cha
 
   const app = {
     commits: { settled: 0 },
-    dashboard: async () => ({}),
+    watchCommits: () => () => {},
+    sharedDashboard: { read: async () => ({}), watch: () => () => {} },
     browserExtension: { pairings: { subscribe: () => () => {} } },
     terminals: {
       watchHarnesses: (listener: typeof tell) => {
@@ -548,7 +568,6 @@ test('the dashboard stream tells a page what each open shell runs, then each cha
       },
     },
     settings: {
-      appearance: { watch: () => () => {} },
       instances: { watch: () => () => {} },
       watch: () => () => {},
     },

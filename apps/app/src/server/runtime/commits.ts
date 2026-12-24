@@ -5,10 +5,13 @@ import type {
   ConversationId,
   Harness,
 } from '@earendil-works/pi-durable';
+import { getLogger } from '@logtape/logtape';
 import * as z from 'zod/mini';
 
 import { durableId } from '~/server/runtime/durable-ids';
 import { BoardDoc } from '~/server/workflow/documents';
+
+const logger = getLogger(['visor', 'commits']);
 
 export type CommitCounts = {
   count: number;
@@ -18,8 +21,8 @@ export type CommitCounts = {
    */
   settled: number;
   conversations: Map<ConversationId, number>;
+  changedAt: Map<ConversationId, number>;
   settledConversations: Map<ConversationId, number>;
-  entryConversations: Map<ConversationId, number>;
   /** The conversation each subagent works for, so its usage and progress count there too. */
   owners: Map<ConversationId, ConversationId>;
 };
@@ -47,6 +50,9 @@ const streaming = (change: CommitChange) =>
   change.ops.length > 0 &&
   change.ops.every((op) => op[0] !== 'r' && STREAMING.has(op[1][0]));
 
+const raise = (counts: Map<ConversationId, number>, id: ConversationId) =>
+  counts.set(id, (counts.get(id) ?? 0) + 1);
+
 const countCommit = (commits: CommitCounts, { changes }: CommitPublication) => {
   commits.count++;
 
@@ -58,34 +64,25 @@ const countCommit = (commits: CommitCounts, { changes }: CommitPublication) => {
     }
   }
 
+  for (const id of new Set(changes.map(changedConversation))) {
+    if (id !== undefined) commits.changedAt.set(id, commits.count);
+  }
+
   const touched = new Set<ConversationId>();
-  const entryTouched = new Set<ConversationId>();
 
   for (const change of changes) {
-    const changesContext = change.type === 'entry' || change.type === 'conversation';
+    let id = changedConversation(change);
 
-    for (let id = changedConversation(change); id !== undefined; id = commits.owners.get(id)) {
-      const seen = touched.has(id);
-      const seenEntry = entryTouched.has(id);
-
+    while (id !== undefined && !touched.has(id)) {
       touched.add(id);
-
-      if (changesContext) entryTouched.add(id);
-
-      if (seen && (!changesContext || seenEntry)) break;
+      id = commits.owners.get(id);
     }
   }
 
   for (const id of touched) {
-    commits.conversations.set(id, (commits.conversations.get(id) ?? 0) + 1);
+    raise(commits.conversations, id);
 
-    if (settled) {
-      commits.settledConversations.set(id, (commits.settledConversations.get(id) ?? 0) + 1);
-    }
-
-    if (entryTouched.has(id)) {
-      commits.entryConversations.set(id, (commits.entryConversations.get(id) ?? 0) + 1);
-    }
+    if (settled) raise(commits.settledConversations, id);
   }
 
   return settled ? touched : undefined;
@@ -129,8 +126,8 @@ const forget = (commits: CommitCounts, gone: ReadonlySet<ConversationId>) => {
 
   for (const id of removed) {
     commits.conversations.delete(id);
+    commits.changedAt.delete(id);
     commits.settledConversations.delete(id);
-    commits.entryConversations.delete(id);
     commits.owners.delete(id);
   }
 };
@@ -144,15 +141,23 @@ export const countCommits = (harness: Harness) => {
     count: 0,
     settled: 0,
     conversations: new Map(),
+    changedAt: new Map(),
     settledConversations: new Map(),
-    entryConversations: new Map(),
     owners: new Map(),
   };
 
   const settled: CommitWatcher = (touched) => {
     counts.settled++;
 
-    for (const watcher of watchers) watcher(touched);
+    for (const watcher of watchers) {
+      try {
+        watcher(touched);
+      } catch (error) {
+        // oxlint-disable-next-line visor/comments -- Pi Durable drops an observer that throws
+        // Thrown on, it would end every count here for good.
+        logger.error('A commit could not be passed on: {error}', { error });
+      }
+    }
   };
 
   let board: ReadonlySet<ConversationId> | undefined;
@@ -198,47 +203,49 @@ export type ConversationReuse<T> = {
   set: (id: ConversationId, value: T) => void;
 };
 
-const UNCOUNTED = -1;
-
+// oxlint-disable-next-line visor/comments -- only own commits are counted, so callers must not read others
 /**
- * Values read per conversation, reused while it has had no commit since and they're younger than
- * `maxAgeMs`. The age limit covers a subagent from before the counts started, whose commits don't
- * yet count for its owner. Each read takes the counts before it starts, so a commit landing during
- * it reads again next time. Reads share what they keep, so two at once both reuse it, and a value
- * no read has asked about for two reads in a row, like a removed conversation's, is dropped.
+ * Values read per conversation, reused while it has had no commit of its own since, so they must
+ * read no other conversation, not even a subagent's. One that commits during a read isn't kept from
+ * it. Reads share what they keep, so two at once both reuse it, and a value no read has asked about
+ * for two reads in a row, like a removed conversation's, is dropped. A read under way as the cache
+ * is cleared keeps nothing.
  */
-export const conversationCache = <T>(commits: CommitCounts, maxAgeMs: number) => {
-  const held = new Map<ConversationId, { commits: number; at: number; value: T; read: number }>();
+export const conversationCache = <T>(commits: CommitCounts) => {
+  const held = new Map<ConversationId, { changedAt: number; value: T; read: number }>();
+  const changedAt = (id: ConversationId) => commits.changedAt.get(id) ?? 0;
   let reads = 0;
+  let clears = 0;
 
-  return (): ConversationReuse<T> => {
+  const start = (): ConversationReuse<T> => {
     const read = ++reads;
     const started = commits.count;
-    const at = Date.now();
+    const cleared = clears;
 
     for (const [id, entry] of held) if (entry.read < read - 2) held.delete(id);
-
-    // Only what was kept is counted up front, not every conversation ever seen. Another one takes
-    // its count when it's set, if nothing has committed since the read started, or is read again.
-    const before = new Map([...held.keys()].map((id) => [id, commits.conversations.get(id) ?? 0]));
-
-    const countBefore = (id: ConversationId) =>
-      before.get(id) ??
-      (commits.count === started ? (commits.conversations.get(id) ?? 0) : UNCOUNTED);
 
     return {
       get: (id) => {
         const entry = held.get(id);
 
-        if (!entry || entry.commits !== before.get(id) || at - entry.at >= maxAgeMs) {
-          return undefined;
-        }
+        if (!entry || entry.changedAt !== changedAt(id)) return undefined;
 
         entry.read = Math.max(entry.read, read);
 
         return entry.value;
       },
-      set: (id, value) => held.set(id, { commits: countBefore(id), at, value, read }),
+      set: (id, value) => {
+        const at = changedAt(id);
+
+        if (cleared === clears && at <= started) held.set(id, { changedAt: at, value, read });
+      },
     };
   };
+
+  return Object.assign(start, {
+    clear: () => {
+      clears++;
+      held.clear();
+    },
+  });
 };

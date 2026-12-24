@@ -14,7 +14,7 @@ import { workflowLookup } from '@visor/shared/workflow/workflow-config';
 import type { OwnerPrincipal } from '~/server/auth/principal';
 import type { Beszel } from '~/server/beszel/service';
 import type { ChatPanes } from '~/server/browser/panes';
-import { createPromiseCache, memoPromise } from '~/server/cache/promises';
+import { createPromiseCache, memoPromise, within } from '~/server/cache/promises';
 import { aroundToday } from '~/server/calendar/sources';
 import type { CalendarSourcesReader } from '~/server/calendar/sources';
 import type { ProjectActionsView } from '~/server/chats/project-runtime';
@@ -58,7 +58,7 @@ type DashboardSources = {
   root: Conversation;
   late: FeatureContext;
   readSettings: ReadSettings;
-  settings: Pick<SettingsRepository, 'appearance'>;
+  settings: Pick<SettingsRepository, 'appearance' | 'watch'>;
   options: { owner?: OwnerPrincipal };
   tools: { panes: ChatPanes };
   crons: Pick<CronActions, 'listCrons'>;
@@ -280,7 +280,7 @@ const readDashboard = async (
     harness.snapshot(JiraDoc, root.id, context),
     readSurfaceReplies(harness, root, context),
     elsewhere.listed(),
-    refreshBrowsers(),
+    within(refreshBrowsers(), BROWSER_WAIT_MS, undefined),
   ]);
 
   const items = shownRows(tickets, {
@@ -328,15 +328,11 @@ const readDashboard = async (
   };
 };
 
-/**
- * How long a dashboard ticket is reused while its conversation has had no commit, as long as a
- * stream goes between full rereads.
- */
-const TICKET_REUSE_MS = 5000;
-
 const BROWSER_REFRESH_MS = 2000;
 
-const SHARED_CONVERSATIONS_MS = 750;
+const BROWSER_WAIT_MS = 150;
+
+const SHARED_READ_MS = 750;
 
 const readDashboardConversations = async (
   core: DashboardSources,
@@ -369,26 +365,50 @@ export const createDashboardReader = (
   elsewhere: KeptElsewhere,
   link: () => Pick<DashboardReads, 'follows' | 'held'>,
 ) => {
-  const reuseTickets = conversationCache<Ticket>(commits, TICKET_REUSE_MS);
-  // No age limit: what brings an archived conversation back, a new answer, an error or a decision,
-  // is a commit to that conversation itself.
-  const checkedArchived = conversationCache<Ticket>(commits, Number.POSITIVE_INFINITY);
+  const reuseTickets = conversationCache<Ticket>(commits);
+  const checkedArchived = conversationCache<Ticket>(commits);
+
+  // oxlint-disable-next-line visor/comments -- the one input of a row outside its conversation
+  // Work without a plan of its own takes its list of stages from the workflow in Settings.
+  core.settings.watch(reuseTickets.clear);
 
   const refreshBrowsers = memoPromise(core.tools.panes.refresh, { ttlMs: BROWSER_REFRESH_MS });
   const reuse = (): DashboardReuse => ({ open: reuseTickets(), archived: checkedArchived() });
 
   const conversationReads = createPromiseCache<number, Pick<Dashboard, 'tickets' | 'chats'>>({
-    ttlMs: SHARED_CONVERSATIONS_MS,
+    ttlMs: SHARED_READ_MS,
   });
 
+  const read = () =>
+    readDashboard(core, projects, {
+      reuse: reuse(),
+      elsewhere,
+      ...link(),
+      refreshBrowsers,
+    });
+
+  const reads = createPromiseCache<number, Dashboard>({ ttlMs: SHARED_READ_MS });
+  const watchers = new Set<() => void>();
+
+  const changed = () => {
+    reads.clear();
+
+    for (const watcher of watchers) watcher();
+  };
+
+  core.settings.watch(changed);
+  core.settings.appearance.watch(changed);
+
   return {
-    read: () =>
-      readDashboard(core, projects, {
-        reuse: reuse(),
-        elsewhere,
-        ...link(),
-        refreshBrowsers,
-      }),
+    read,
+    shared: {
+      read: () => reads.read(commits.settled, read),
+      watch: (watcher: () => void) => {
+        watchers.add(watcher);
+
+        return () => watchers.delete(watcher);
+      },
+    },
     conversations: () =>
       conversationReads.read(commits.settled, () =>
         readDashboardConversations(core, { reuse: reuse(), elsewhere }),
