@@ -25,7 +25,7 @@ const REPORT: InstancesReport = {
 type Answers = Partial<
   Pick<
     Parameters<typeof startBackendControl>[0],
-    'instances' | 'instanceList' | 'listHoldMs' | 'usage'
+    'instances' | 'instanceList' | 'listHoldMs' | 'newRelease' | 'usage'
   >
 >;
 
@@ -55,6 +55,21 @@ const fixture = async (answers: Answers = {}, callMs?: number) => {
 
   return Object.assign(client, { close: control.close });
 };
+
+it('hands over the newer release the backend found, or none', async () => {
+  const release = {
+    title: 'Version 0.2.0 is out',
+    url: 'https://github.com/ChadLefort/visor/releases/tag/v0.2.0',
+    command: 'brew upgrade --cask visor',
+  };
+
+  let found: typeof release | undefined;
+  const client = await fixture({ newRelease: () => found });
+
+  expect(await client.newRelease()).toBeUndefined();
+  found = release;
+  expect(await client.newRelease()).toEqual(release);
+});
 
 it('waits for an instances check that outlasts the other calls and reads its report', async () => {
   const outlasted = Promise.withResolvers<void>();
