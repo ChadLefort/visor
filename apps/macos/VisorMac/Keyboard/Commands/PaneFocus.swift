@@ -179,7 +179,7 @@ enum PaneFocus {
 
     if BrowserFocus.arrive(in: window) { return }
 
-    if let room = room(of: .content, in: window) {
+    if let room = room(of: .content, in: window) ?? page(as: .content, in: window) {
       if let editor = codeEditor(in: room.view, inside: room.frame) {
         VimFocus.shared.land(on: .content, in: window)
         window.makeFirstResponder(editor)

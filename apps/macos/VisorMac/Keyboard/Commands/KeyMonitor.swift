@@ -575,7 +575,7 @@ extension KeyMonitor {
   }
 
   fileprivate func webTypes(_ responder: NSResponder?) -> Bool {
-    inWebView(responder) && BrowserFocus.keys(responder)?.state.scrolls != true
+    inWebView(responder) && !(responder is DiffWebView) && BrowserFocus.keys(responder)?.state.scrolls != true
   }
 
   fileprivate func inWebView(_ responder: NSResponder?) -> Bool {
