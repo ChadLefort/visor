@@ -12,6 +12,7 @@ import {
   createFixtureModels,
   FIXTURE_OWNER,
   openFixtureApplication,
+  seedProjects,
 } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
 import { offeredIn, parametersOf } from '~/server/runtime/model-request.fixture';
@@ -57,7 +58,7 @@ const openApp = async () => {
   faux.setResponses(
     Array.from({ length: 30 }, () => (transcript: Transcript) => {
       const first = said(transcript.messages.find((message) => message.role === 'user'));
-      const last = transcript.messages.at(-1);
+      const last = transcript.messages.findLast((message) => message.role !== 'system');
       const results = transcript.messages.filter((message) => message.role === 'toolResult');
 
       if (last?.role === 'toolResult') replies.push(said(last));
@@ -99,7 +100,7 @@ const openApp = async () => {
     description: 'Fix checkout.',
   });
 
-  return { app, replies };
+  return { app, replies, root };
 };
 
 const conversationOf = async (app: Application, key: string) => {
@@ -174,6 +175,74 @@ test("a ticket's split-off chat works in a worktree under the ticket's rules, an
   expect(replies[1]).toContain('never merged');
   expect(replies[2]).toContain('A chat Visor started cannot start more');
   expect(replies[3]).toContain('Call prepare_workspace first');
+});
+
+const startedFrom = async (app: Application, key: string, parent: Partial<StoredItem>) => {
+  const conversation = await conversationOf(app, key);
+
+  await conversation.waitForIdle(BACKGROUND_CONTEXT);
+  await conversation.commit(async (tx) => {
+    Object.assign(await requireItem(tx, conversation.id), { guarded: true, ...parent });
+  }, BACKGROUND_CONTEXT);
+  await app.conversations.message(key, 'Split it off.', 'followUp', `split-${key}`);
+  await conversation.waitForIdle(BACKGROUND_CONTEXT);
+
+  const chat = (await app.dashboard()).chats?.find(({ origin }) => origin === 'agent');
+  const started = await conversationOf(app, chat?.key ?? '');
+
+  await started.waitForIdle(BACKGROUND_CONTEXT);
+
+  return (await app.harness.snapshot(ItemDoc, started.id, BACKGROUND_CONTEXT))?.item;
+};
+
+test.each([
+  { name: 'its own VM', shares: () => undefined, holds: false },
+  { name: 'a VM that holds the project', shares: (root: string) => root, holds: true },
+  { name: "a VM that can't see the project", shares: () => '/elsewhere', holds: false },
+])('a chat split off from a ticket in $name runs in a VM too', async ({ shares, holds }) => {
+  const { app, replies, root } = await openApp();
+  const vm = shares(root);
+
+  const started = await startedFrom(app, 'PROJ-1', {
+    stage: 'implement',
+    workspaceRuntime: 'vm',
+    ...(vm ? { vm } : {}),
+  });
+
+  expect(started).toMatchObject({ workspaceMode: 'worktree', workspaceRuntime: 'vm' });
+  expect(started?.vm).toBe(holds ? root : undefined);
+  expect(replies[0]?.includes('gets its own VM')).toBe(!holds);
+});
+
+test.each([
+  { where: 'its own VM', shared: false, mode: 'worktree' },
+  { where: "the project's shared VM", shared: true, mode: 'folder' },
+] as const)(
+  'a chat started from a chat in $where works in a $mode, never on the computer',
+  async ({ shared, mode }) => {
+    const { app, root } = await openApp();
+
+    await seedProjects(app, [root]);
+
+    const { key } = await app.chats.createChat(
+      { content: 'Hello', folder: root, mode: 'folder' },
+      FIXTURE_OWNER,
+    );
+
+    await app.workspaces.setWorkspaceRuntime(key, 'vm', shared ? root : undefined);
+
+    const started = await startedFrom(app, key, {});
+
+    expect(started).toMatchObject({ workspaceMode: mode, workspaceRuntime: 'vm' });
+    expect(started?.vm).toBe(shared ? root : undefined);
+  },
+);
+
+test('a VM here is no part of what a linked instance is told', () => {
+  const item = { kind: 'chat', workspaceRuntime: 'vm', vm: '/projects' } as StoredItem;
+
+  expect(limitsOf(item)).toEqual({});
+  expect(inheritedBy(item)).toEqual({});
 });
 
 test('a ticket with a fix waiting on the owner cannot start a chat to push it', async () => {
