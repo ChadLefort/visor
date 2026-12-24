@@ -1,3 +1,4 @@
+import { codeSurfaces } from '@visor/shared/appearance/code-surfaces';
 import {
   autoTheme,
   onAccent,
@@ -48,11 +49,15 @@ const SHADOWS: Record<Scheme, [string, string][]> = {
 export const themeDeclarations = (theme: Theme): [string, string][] => {
   const palette = readablePalette(theme);
   const terminal = terminalPalette(theme, palette);
+  const code = codeSurfaces(theme);
 
   return [
     ...PALETTE_KEYS.map((key): [string, string] => [`--${VARIABLES[key]}`, palette[key]]),
     ...TERMINAL_KEYS.map((key): [string, string] => [terminalVariable(key), terminal[key]]),
     ['--on-accent', onAccent(palette)],
+    ['--code-added-word', code.addedWord],
+    ['--code-removed-word', code.removedWord],
+    ['--code-selected', code.selected],
     ['color-scheme', theme.scheme],
     ...SHADOWS[theme.scheme],
   ];

@@ -12,7 +12,9 @@ test('a theme sets every palette variable, its color scheme and shadows that sui
 
   expect(css.startsWith(':root{')).toBe(true);
   expect(
-    css.replaceAll(/--terminal-[a-z-]+:#[0-9a-f]{6};/g, '').match(/--[a-z-]+:#[0-9a-f]{6}/g),
+    css
+      .replaceAll(/--(?:terminal|code)-[a-z-]+:#[0-9a-f]{6};/g, '')
+      .match(/--[a-z-]+:#[0-9a-f]{6}/g),
   ).toHaveLength(PALETTE_KEYS.length + 1);
   expect(css).toContain(`--bg-solid:${light.palette.bg}`);
   expect(css).toContain(`--panel-dark-solid:${light.palette.panelDark}`);
@@ -57,8 +59,10 @@ test("base.css's defaults are One Dark's palette, as a theme sets it", async () 
 
   const oneDark = themeCss(BUILT_IN_THEMES[0]);
 
+  const codeHighlights = 3;
+
   // Every palette color but the accent, which tokens.css draws from teal.
-  expect(defaults).toHaveLength(PALETTE_KEYS.length - 1);
+  expect(defaults).toHaveLength(PALETTE_KEYS.length - 1 + codeHighlights);
 
   for (const declaration of defaults) expect(oneDark).toContain(`${declaration};`);
 });

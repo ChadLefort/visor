@@ -26,6 +26,7 @@ import {
 import type { BlockInfo, ViewUpdate } from '@codemirror/view';
 import type { SyntaxTheme } from '@visor/shared/appearance/themes';
 import { runCommand } from '@visor/ui/commands/registry';
+import { isMac } from '@visor/ui/keys/keymap';
 import { coarsePointer } from '@visor/ui/responsive/media-query';
 import { VIM_ATTRIBUTE } from '@visor/ui/vim/dom';
 
@@ -254,7 +255,11 @@ const SHARED_KEYS = [
 // inserting: elsewhere it moves on, as any other focus would.
 const VIM_KEYS = [
   ...closeBracketsKeymap,
-  ...defaultKeymap.filter(({ mac }) => !mac?.startsWith('Ctrl-')),
+  // oxlint-disable-next-line visor/comments -- CodeMirror's Mod is Ctrl off a Mac
+  // Its Mod-/ comments a line, and off a Mac that's Ctrl-/, the terminal's key.
+  ...defaultKeymap.filter(
+    ({ key, mac }) => !mac?.startsWith('Ctrl-') && (isMac() || key !== 'Mod-/'),
+  ),
   ...SHARED_KEYS,
   {
     key: 'Tab',

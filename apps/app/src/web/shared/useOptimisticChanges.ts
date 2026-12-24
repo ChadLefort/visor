@@ -1,6 +1,13 @@
-import { hashKey, useMutation, useMutationState, useQueryClient } from '@tanstack/react-query';
-import type { MutationKey, QueryClient, QueryKey } from '@tanstack/react-query';
+import { hashKey, notifyManager, useMutation, useQueryClient } from '@tanstack/react-query';
+import type {
+  MutationCache,
+  MutationCacheNotifyEvent,
+  MutationKey,
+  QueryClient,
+  QueryKey,
+} from '@tanstack/react-query';
 import { toast } from '@visor/ui/toasts/toast';
+import { useCallback, useState, useSyncExternalStore } from 'react';
 import type * as z from 'zod/mini';
 
 type OptimisticChanges<Change, Result> = {
@@ -34,14 +41,47 @@ export const confirmInto = async <Data>(
   client.setQueriesData<Data>({ queryKey }, (data) => data && update(data));
 };
 
+const starts = (event: MutationCacheNotifyEvent) =>
+  event.type === 'updated' && event.action.type === 'pending';
+
+const keepWhileSame = () => {
+  let last: readonly unknown[] = [];
+
+  return (next: readonly unknown[]) => {
+    if (next.length !== last.length || next.some((item, index) => item !== last[index])) {
+      last = next;
+    }
+
+    return last;
+  };
+};
+
+const usePendingVariables = (cache: MutationCache, mutationKey: MutationKey) => {
+  const [keep] = useState(keepWhileSame);
+
+  const read = () =>
+    keep(cache.findAll({ mutationKey, status: 'pending' }).map(({ state }) => state.variables));
+
+  const subscribe = useCallback(
+    (changed: () => void) =>
+      cache.subscribe((event) => {
+        // oxlint-disable-next-line visor/comments -- TanStack Query tells React a timeout later, also in useMutationState
+        // A dropped card would be drawn once where it was. The end of a change does wait, behind the
+        // answer it leaves in the query cache.
+        if (starts(event)) changed();
+        else notifyManager.schedule(changed);
+      }),
+    [cache],
+  );
+
+  return useSyncExternalStore(subscribe, read, read);
+};
+
 export const usePendingChanges = <Change>(
   mutationKey: MutationKey,
   schema: z.ZodMiniType<Change>,
 ) =>
-  useMutationState({
-    filters: { mutationKey, status: 'pending' },
-    select: (entry) => entry.state.variables,
-  }).flatMap((variables) => {
+  usePendingVariables(useQueryClient().getMutationCache(), mutationKey).flatMap((variables) => {
     const change = schema.safeParse(variables);
 
     return change.success ? [change.data] : [];

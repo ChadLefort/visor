@@ -32,7 +32,8 @@ const openElsewhere = async (database: string) => {
       '--eval',
       `
         const { openOwnedStore } = await import(${JSON.stringify(module)});
-        await openOwnedStore({ database: process.env.VISOR_DATABASE, create: true });
+        // Kept, as a server keeps its store: one nothing refers to is collected, file handle and all.
+        globalThis.store = await openOwnedStore({ database: process.env.VISOR_DATABASE, create: true });
         console.log('open');
         setInterval(() => {}, 1000);
       `,

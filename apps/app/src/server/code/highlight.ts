@@ -38,8 +38,10 @@ const highlightTarget = async ({
   const { highlightLanguage } = await loadHighlightLanguage();
   const lang = highlightLanguage(path, language);
 
+  const { style } = await (await loadHighlights()).loadHighlightTheme(theme);
+
   const hash = new Bun.CryptoHasher('sha256')
-    .update(`${theme}\0${lang}\0${text}`)
+    .update(`${JSON.stringify(style)}\0${lang}\0${text}`)
     .digest('base64url');
 
   return { text, language: lang, theme, etag: `"${hash}"` };

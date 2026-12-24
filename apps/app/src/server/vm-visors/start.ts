@@ -183,10 +183,13 @@ const carryOnWith =
   };
 
 const sendKeptWith =
-  ({ saved: { starts }, list, go }: Omit<CarryOnOptions, 'tidy'>) =>
+  ({ saved: { starts }, list, running, go }: Omit<FollowOptions, 'keep'>) =>
   async (vm: string) => {
     for (const { key, error } of starts.values()) {
-      if (error && (await list.get(key))?.vm === vm) go(key);
+      if (!error || (await list.get(key))?.vm !== vm) continue;
+
+      await running.get(key);
+      go(key);
     }
   };
 
@@ -313,7 +316,7 @@ export const createVmChatStarts = (options: Options) => {
       go(key);
     },
     follow: followWith({ saved, list, keep: followUps.keep, running, go }),
-    sendKept: sendKeptWith({ saved, list, go }),
+    sendKept: sendKeptWith({ saved, list, running, go }),
     finished,
     settled: async (key: string) => {
       await posting.get(key)?.done.catch(() => undefined);

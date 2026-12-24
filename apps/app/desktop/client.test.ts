@@ -41,6 +41,7 @@ const backend = () => async () => ({
     throw new Error('No MCP clients here.');
   },
   revokeMcpClient: async () => false,
+  newRelease: async () => undefined,
   shutdown: async () => {},
 });
 

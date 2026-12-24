@@ -557,29 +557,40 @@ export const READABLE_SURFACES = [
 
 export const READABLE_CONTRAST = 4.5;
 
+type Nudge = {
+  scheme: Scheme;
+  surfaces: readonly string[];
+  floor?: number;
+  step?: number;
+};
+
 /**
  * A hex color nudged toward black on a light theme or white on a dark one until it reads at WCAG
  * AA (4.5:1) on every surface, keeping its hue. One that already reads is left as it is.
  */
-export const readableColor = (
+export const nudgeColor = (
   color: string,
-  { palette, scheme }: Pick<Theme, 'palette' | 'scheme'>,
+  { scheme, surfaces, floor = READABLE_CONTRAST, step = 0.05 }: Nudge,
 ) => {
   const toward = scheme === 'light' ? '#000000' : '#ffffff';
 
-  const reads = (value: string) =>
-    READABLE_SURFACES.every((surface) => contrast(value, palette[surface]) >= READABLE_CONTRAST);
+  const reads = (value: string) => surfaces.every((surface) => contrast(value, surface) >= floor);
 
   let adjusted = color;
   let share = 0;
 
   while (!reads(adjusted) && share < 1) {
-    share = Math.min(1, share + 0.05);
+    share = Math.min(1, share + step);
     adjusted = mixHex(color, toward, share);
   }
 
   return adjusted;
 };
+
+export const readableColor = (
+  color: string,
+  { palette, scheme }: Pick<Theme, 'palette' | 'scheme'>,
+) => nudgeColor(color, { scheme, surfaces: READABLE_SURFACES.map((surface) => palette[surface]) });
 
 export const readablePalette = (theme: Pick<Theme, 'palette' | 'scheme'>) => {
   const adjusted = { ...theme.palette };

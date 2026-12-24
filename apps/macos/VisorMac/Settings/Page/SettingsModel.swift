@@ -256,7 +256,7 @@ final class SettingsModel {
         "Advanced", "slider.horizontal.3",
         terms: [
           "Orchestrator", "Runs", "Split", "Ports", "Port range", "Network", "Listen address",
-          "Browser address",
+          "Browser address", "Updates", "New version", "Release",
         ]
       ) {
         AdvancedView(store: self.store)

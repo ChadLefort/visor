@@ -81,10 +81,11 @@ struct BrowserBar: View {
     .confirmationDialog("Sign out of this browser?", isPresented: $signingOut) {
       Button("Sign out", role: .destructive) {
         CEFRuntime.shared.clearStorage(context: tab.context?.pointer)
+        tab.media.memory.answers = MediaAnswers()
         BrowserTabRegistry.shared.reload(sharing: tab.context)
       }
     } message: {
-      Text("Every site in this browser signs out, and its pages reload.")
+      Text("Every site in this browser signs out and has to ask again for the microphone and camera. Its pages reload.")
     }
   }
 
@@ -223,6 +224,8 @@ struct BrowserBar: View {
         if let page = tab.page { FavoriteAction(page: page) }
         Button("Open in your browser", systemImage: "safari") { NSWorkspace.shared.open(address) }
         Button("Copy address", systemImage: "link") { Clipboard.copy(address.absoluteString) }
+
+        SiteMediaMenu(tab: tab)
 
         Divider()
       }

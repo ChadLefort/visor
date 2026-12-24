@@ -22,6 +22,7 @@ final class BrowserTab: Identifiable {
   private(set) var context: BrowserContext?
 
   let downloads = BrowserDownloads()
+  let media = BrowserMedia()
   @ObservationIgnored let start = BrowserStart()
   @ObservationIgnored let keys: BrowserPageKeys
   @ObservationIgnored let hosts: BrowserPageHosts
@@ -169,6 +170,7 @@ final class BrowserTab: Identifiable {
     if let cefHandle {
       CEFRuntime.shared.closeBrowser(cefHandle)
       downloads.close()
+      media.close()
       CEFRuntime.shared.destroyTab(cefHandle)
       self.cefHandle = nil
     }
@@ -242,12 +244,15 @@ final class BrowserTab: Identifiable {
     let box = Unmanaged.passRetained(self)
     selfBox = box
     context = CEFRuntime.shared.requestContext(for: conversation, isGeneral: isGeneral)
-    let callbacks = Self.makeCallbacks()
+    media.memory = context?.media ?? .shared
+    var callbacks = Self.makeCallbacks()
+    callbacks.hearMedia()
 
     cefHandle = CEFRuntime.shared.createBrowser(
       in: hosts.page, url: initial, context: context?.pointer, callbacks: callbacks, userData: box.toOpaque())
 
     downloads.page = cefHandle
+    media.page = cefHandle
 
     if cefHandle == nil {
       selfBox?.release()
@@ -344,7 +349,7 @@ final class BrowserTab: Identifiable {
     text.hasPrefix("visor:")
   }
 
-  private static func tab(from pointer: UnsafeMutableRawPointer?) -> BrowserTab? {
+  static func tab(from pointer: UnsafeMutableRawPointer?) -> BrowserTab? {
     guard let pointer else { return nil }
 
     return Unmanaged<BrowserTab>.fromOpaque(pointer).takeUnretainedValue()

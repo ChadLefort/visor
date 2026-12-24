@@ -227,7 +227,7 @@ test('the agent starts the backend as the app does, and only a crash brings it b
   }
 });
 
-test.skipIf(!existsSync('/usr/bin/plutil'))(
+test.skipIf(process.platform !== 'darwin')(
   'the agent runs its backend with no more limits than the app gives one',
   async () => {
     const { path } = await macAgent();

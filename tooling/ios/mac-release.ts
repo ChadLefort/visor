@@ -44,7 +44,7 @@ Build options:
   --bundle-id <id>         Release bundle identifier (default: ${NATIVE_BUNDLE_ID})
   --keychain-service <id>  Keychain service for the app's sign-ins (default: ${NATIVE_KEYCHAIN_SERVICE})
   --output <dir>           Output directory for DMG and .sha256 (default: apps/app/${RELEASE})
-  --derived-data <dir>     Xcode DerivedData path (default: temp dir)
+  --derived-data <dir>     Xcode DerivedData path (default: ~/Library/Caches/dev.visor.xcode)
   --payload <dir>          Reuse an existing backend payload directory
   --notarize               Submit to Apple notarytool and staple (off by default)
   --no-notarize            Skip notarization (default)

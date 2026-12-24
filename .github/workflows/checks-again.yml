@@ -1,0 +1,42 @@
+# Asks for the mac job of Checks again when GitHub gave up finding it one of its few free Macs. A push
+# to main would stay red for that alone. A job that ran and failed, or that someone cancelled, stays
+# as it is.
+name: Checks again
+
+on:
+  workflow_run:
+    workflows: [Checks]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  mac:
+    if: ${{ github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion != 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      checks: read
+    steps:
+      - name: Ask for a Mac again
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+        run: |
+          job=$(gh api "repos/$REPO/actions/runs/$RUN/attempts/$ATTEMPT/jobs?per_page=100" \
+            --jq '.jobs[] | select(.name == "mac" and .conclusion == "cancelled") | .id')
+
+          if [ -z "$job" ]; then
+            echo "The mac job isn't why this run ended early."
+            exit
+          fi
+
+          gave_up=$(gh api "repos/$REPO/check-runs/$job/annotations" \
+            --jq 'any(.[]; .message | contains("was not acquired by Runner"))')
+
+          if [ "$gave_up" = true ]; then
+            gh api --method POST "repos/$REPO/actions/jobs/$job/rerun"
+          fi

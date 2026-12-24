@@ -20,7 +20,8 @@ public struct SettingsUpdate: Encodable, Sendable {
 /// The phone saves the whole settings object back, so a key the server doesn't know fails every save.
 public enum SettingKey: String, CaseIterable, Sendable {
   case provider, model, gitCommitModel, homeCards, homeUsage, workflow, workflows, workflowDefaultMode, jiraEnabled,
-    jiraIntervalMs, jiraBoard, jiraBoards, jiraProjects, errorReports, showThinking, thinkingLevel, fastMode,
+    jiraIntervalMs, jiraBoard, jiraBoards, jiraProjects, errorReports, releaseCheck, showThinking, thinkingLevel,
+    fastMode,
     promptCache, summarizeEarly, automaticRunsPaused, automaticSpendCap, botChatRetentionDays, projectChatRetentionDays,
     eventReminder, eventNotifications, todoNotifications, webSearchProvider, webFetchProvider, hiddenCalendars,
     calendarStyles, newEventCalendar, disabledMcpServers, sidebarOrder, sidebarOff, orchestrator, chromeEndpoint,

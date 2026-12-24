@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { homedir } from 'node:os';
 import { join } from 'node:path';
 
 import { withoutNotaryCredentials } from '@visor/app/desktop/notary-credentials';
@@ -53,10 +53,11 @@ const SIMULATOR_RUNTIME_VERSION = '27.2';
 // iOS 27.2's first release. Another 27.2 build ships for newer phones, so the build decides.
 const SIMULATOR_RUNTIME_BUILD = '24B8117';
 
-// oxlint-disable-next-line visor/comments
+// oxlint-disable-next-line visor/comments -- macOS deletes files in the temp folder nothing has read for three days
 // Kept between runs, outside the checkout so the demo's dev server never sees it, so a run after a
-// small change builds only what changed.
-export const keptDerivedData = (name: string) => join(tmpdir(), name);
+// small change builds only what changed. Not in the temp folder, which macOS thins out.
+export const keptDerivedData = (name: string) =>
+  join(homedir(), 'Library/Caches/dev.visor.xcode', name);
 
 // oxlint-disable-next-line visor/comments -- ad-hoc signing ('-') needs no development team
 // Signed to run locally, so the Mac app's build needs no team.

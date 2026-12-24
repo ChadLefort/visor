@@ -420,6 +420,10 @@ body:has(.settings-page),
   line-height: 1.6;
 }
 
+.settings-section-description a {
+  color: var(--accent);
+}
+
 .settings-fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

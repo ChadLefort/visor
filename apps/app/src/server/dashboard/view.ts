@@ -36,6 +36,7 @@ import {
   liveFallbacks,
   readModelAvailability,
 } from '~/server/models/model-availability';
+import type { ReleaseCheck } from '~/server/new-release/check';
 import { readCompletionViews, readNoticeState } from '~/server/notices/cleared';
 import { livePins, readPins } from '~/server/pins/pins';
 import { conversationCache } from '~/server/runtime/commits';
@@ -70,6 +71,7 @@ type DashboardSources = {
   homeAssistant: Pick<HomeAssistant, 'status'>;
   beszel: Pick<Beszel, 'alerts'>;
   homeConfig: Pick<HomeAssistantConfigStore, 'read'>;
+  newRelease: Pick<ReleaseCheck, 'current' | 'watch'>;
 };
 
 const readDashboardPreferences = async (core: DashboardSources) => {
@@ -325,6 +327,7 @@ const readDashboard = async (
     capabilities: {
       chrome: Boolean(settings.chromeEndpoint) || panes.available(),
     },
+    newRelease: core.newRelease.current(),
   };
 };
 
@@ -398,6 +401,7 @@ export const createDashboardReader = (
 
   core.settings.watch(changed);
   core.settings.appearance.watch(changed);
+  core.newRelease.watch(changed);
 
   return {
     read,

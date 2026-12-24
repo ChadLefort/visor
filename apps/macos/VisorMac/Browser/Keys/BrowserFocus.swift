@@ -98,7 +98,7 @@ enum BrowserFocus {
     let session = PaneStore.shared.shownBrowser
 
     VimControls.shared.land(
-      on: .browserBar, in: window, atField: address,
+      on: .browserBar, in: window, at: address ? VimControls.field : MediaBar.control,
       around: VimControls.Around(
         origin: session.flatMap { start(of: $0, in: window)?.keys }
           ?? session?.shown.flatMap { keyView(in: $0.hosts.page) },
@@ -127,7 +127,8 @@ enum BrowserFocus {
               follow(session.shown?.hosts, in: window)
             }
           }
-        }))
+        },
+        escaped: { if $0 == MediaBar.control { session?.shown?.media.notNow() } }))
   }
 
   static func follow(_ hosts: BrowserPageHosts?, in window: NSWindow?) {

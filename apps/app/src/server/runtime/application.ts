@@ -158,6 +158,7 @@ import { chosenAgentSettings, requireAgentSettings } from '~/server/models/ticke
 import { createUnattendedAgent } from '~/server/models/unattended-model';
 import { openNeeds } from '~/server/needs/runtime';
 import type { NeedsService } from '~/server/needs/service';
+import { createReleaseCheck } from '~/server/new-release/check';
 import { startNoticeTracking } from '~/server/notices/cleared';
 import { createNoticeContext } from '~/server/notices/context';
 import { createDismissalSync } from '~/server/notices/dismissal-sync';
@@ -948,6 +949,7 @@ const openApplicationCore = async (
 
   const openedWith: OpenedWith = { options, readSettings, modelState, late };
   const errorReports = createErrorReports(settings);
+  const newRelease = createReleaseCheck(settings, options.releases);
 
   const services = await timeStartupAsync('services', () =>
     prepareServices(options, readSettings, modelState, late),
@@ -1005,6 +1007,7 @@ const openApplicationCore = async (
     usageHistory,
     settings,
     errorReports,
+    newRelease,
   };
 };
 
@@ -1564,11 +1567,13 @@ const closeApplication = async (
     agentMcp,
     antigravity,
     errorReports,
+    newRelease,
     insideVm,
   }: ApplicationCore,
   parts: ApplicationParts,
 ) => {
   parts.commits.stop();
+  newRelease.close();
   homeAssistant.close();
   beszel.close();
   parts.browserExtension.close();
@@ -2106,6 +2111,8 @@ const assembleApplication = (
   // A VM's chats keep the VM around, so only the owner archives them.
   if (!core.insideVm) shipped.start();
 
+  void core.newRelease.start();
+
   return {
     ...opened,
     frame,
@@ -2115,6 +2122,7 @@ const assembleApplication = (
     languageServer: parts.languageServer,
     localImage: (path: string) => localImage(path, options.confineTo),
     errorReports: core.errorReports,
+    newRelease: core.newRelease,
     needs,
     git,
     paneHosts: windowPanes.hosts,

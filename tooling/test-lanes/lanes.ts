@@ -77,6 +77,28 @@ export const componentTests = async (root: string) => {
   return files.sort();
 };
 
+const ASKS_FOR_A_MAC = /\bmacTest\b|\bprocess\.platform\s*[!=]==\s*'darwin'/;
+
+// oxlint-disable-next-line visor/comments -- the rule for what CI runs on a Mac
+/**
+ * The test files with a test only a Mac runs. Such a test skips itself elsewhere with `macTest` or
+ * by `process.platform`, and that is what puts its file here, so no list has to name it.
+ */
+export const macTests = async (root: string) => {
+  const files: string[] = [];
+  const glob = new Bun.Glob(`{${TEST_DIRECTORIES.join(',')}}/**/*.test.{ts,tsx}`);
+
+  for await (const file of glob.scan({ cwd: root })) {
+    if (file.includes('node_modules/') || file.includes('/dist/') || CHECK_TESTS.includes(file)) {
+      continue;
+    }
+
+    if (ASKS_FOR_A_MAC.test(await Bun.file(`${root}/${file}`).text())) files.push(file);
+  }
+
+  return files.sort();
+};
+
 const TIMINGS = '--timings=tooling/test-lanes/test-timings.json';
 
 type Lane = { name: string; args: string[]; script?: string };
@@ -128,6 +150,28 @@ export const testLanes = (
     : []),
 ];
 
+export const lanesOf = (
+  parallel: number,
+  files: readonly string[],
+  components: readonly string[],
+): Lane[] => {
+  const own = (lane: readonly string[]) => files.filter((file) => lane.includes(file));
+  const main = files.filter((file) => !components.includes(file) && !HEAVY_TESTS.includes(file));
+  const [, ...rest] = testLanes(parallel, [], own(components), own(HEAVY_TESTS));
+
+  return [
+    ...(main.length
+      ? [
+          {
+            name: 'main',
+            args: [`--parallel=${parallel}`, TIMINGS, ...main.map((file) => `./${file}`)],
+          },
+        ]
+      : []),
+    ...rest,
+  ];
+};
+
 // oxlint-disable-next-line visor/comments -- bun --changed follows imports only
 /**
  * Files every test depends on without importing them: those of every affected run, the lanes
@@ -148,6 +192,14 @@ export const kotlinLane = (root: string, files: readonly string[]): Lane[] =>
   files.some((file) => KOTLIN.test(file)) || changeReach(root, files).reaches(KOTLIN_GENERATOR)
     ? [{ name: 'kotlin', args: [], script: 'frame:test:kotlin' }]
     : [];
+
+const SWIFT_CHECKS = /^(?:tooling\/ios\/|\.swift-format$|\.swiftlint\.yml$)/;
+
+export const reachesMac = (root: string, tests: readonly string[], files: readonly string[]) =>
+  files.some((file) => SWIFT_CHECKS.test(file)) ||
+  swiftLane(files).length > 0 ||
+  runsEverything(root, files).length > 0 ||
+  tests.some(changeReach(root, files).reaches);
 
 const SHARED_FIXTURES = 'packages/shared/shared-fixtures.json';
 
@@ -261,7 +313,13 @@ const validShard = (shard: string) => {
   return Number(index) <= Number(count);
 };
 
-export type LaneOptions = { parallel: number; flags: string[]; changed?: string; shard?: string };
+export type LaneOptions = {
+  parallel: number;
+  flags: string[];
+  changed?: string;
+  shard?: string;
+  mac?: boolean;
+};
 
 export const laneOptions = (argv: readonly string[]): LaneOptions | undefined => {
   const parallel = Number(/^--parallel=(\d+)$/.exec(argv[0] ?? '')?.[1]);
@@ -271,6 +329,8 @@ export const laneOptions = (argv: readonly string[]): LaneOptions | undefined =>
   if (!Number.isInteger(parallel) || parallel < 1 || (shard && !validShard(shard))) {
     return undefined;
   }
+
+  if (rest[0] === '--mac') return rest.length > 1 ? undefined : { parallel, flags: [], mac: true };
 
   if (rest[0] === '--changed') {
     const [, base, ...extra] = rest;

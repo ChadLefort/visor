@@ -109,6 +109,7 @@ import {
 } from '@visor/shared/agents/memory';
 import { PROJECT_INSTRUCTIONS_RANGE } from '@visor/shared/agents/project-instructions';
 import { STAGE_AGENT_ROLES } from '@visor/shared/agents/stage-agents';
+import { PHONE_LINE_TINT } from '@visor/shared/appearance/code-surfaces';
 import { SIDEBAR_LIMITS } from '@visor/shared/appearance/sidebar-widths';
 import { STAGE_COLORS } from '@visor/shared/appearance/stage-colors';
 import {
@@ -167,6 +168,7 @@ import {
   DESKTOP_RUNTIME,
   LOCAL_LAUNCH_ERRORS,
 } from '@visor/shared/build/desktop-runtime';
+import { RELEASE_CHECK } from '@visor/shared/build/new-release';
 import {
   DEFAULT_REMINDER,
   MAX_CALENDAR_RANGE_DAYS,
@@ -1012,6 +1014,7 @@ const looksContract = () => ({
   pickedCalendarColors: PICKED_CALENDAR_COLORS,
   calendarIconWords: CALENDAR_ICON_WORDS,
   roseRedShare: ROSE_RED_SHARE,
+  phoneLineTint: PHONE_LINE_TINT,
   plannedKinds: Object.entries(PLANNED_KINDS).map(([kind, look]) => ({ kind, ...look })),
   projects: {
     colors: PROJECT_COLORS,
@@ -1497,6 +1500,7 @@ const ownContract = () => ({
   voiceReplyMs: HOME_ASSISTANT_VOICE_REPLY_MS,
   artifacts: { saved: pattern(SAVED_ARTIFACT), kinds: ARTIFACT_KIND_LABELS },
   ...errorReportsContract(),
+  releaseCheck: RELEASE_CHECK,
 });
 
 const keyboardContract = () => ({

@@ -42,6 +42,7 @@ it('reuses only a verified owner, without opening a browser or claiming a sessio
       throw new Error('unused');
     },
     revokeMcpClient: async () => false,
+    newRelease: async () => undefined,
   });
 
   expect(
@@ -106,6 +107,7 @@ it('delivers a joined owner claim through the private browser file, never a URL'
               throw new Error('unused');
             },
             revokeMcpClient: async () => false,
+            newRelease: async () => undefined,
           }),
           browser: {
             directory: root,

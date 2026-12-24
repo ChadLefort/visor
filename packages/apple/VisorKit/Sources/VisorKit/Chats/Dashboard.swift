@@ -76,6 +76,7 @@ public struct Dashboard: Decodable, Sendable, Hashable {
   public let jira: JiraState?
   public let refusedProjects: [RefusedProject]
   public let modelMarks: [ModelMark]
+  public let newRelease: NewRelease?
   private var conversationIndex: ConversationIndex
 
   private enum CodingKeys: String, CodingKey {
@@ -83,7 +84,8 @@ public struct Dashboard: Decodable, Sendable, Hashable {
       upcoming,
       sidebar,
       browser, pins,
-      sections, localTasks, scripts, keybindings, vim, clearedNotices, jira, refusedProjects, modelAvailability
+      sections, localTasks, scripts, keybindings, vim, clearedNotices, jira, refusedProjects, modelAvailability,
+      newRelease
   }
 
   private struct ModelAvailability: Decodable { let marks: [ModelMark] }
@@ -117,6 +119,7 @@ public struct Dashboard: Decodable, Sendable, Hashable {
     jira = try container.decodeIfPresent(JiraState.self, forKey: .jira)
     refusedProjects = try container.decodeIfPresent([RefusedProject].self, forKey: .refusedProjects) ?? []
     modelMarks = try container.decodeIfPresent(ModelAvailability.self, forKey: .modelAvailability)?.marks ?? []
+    newRelease = try container.decodeIfPresent(NewRelease.self, forKey: .newRelease)
     conversationIndex = ConversationIndex(tickets: tickets, chats: chats)
   }
 
@@ -246,6 +249,7 @@ public struct Dashboard: Decodable, Sendable, Hashable {
     jira = nil
     refusedProjects = []
     modelMarks = []
+    newRelease = nil
     sidebar = nil
     browser = nil
     pins = nil

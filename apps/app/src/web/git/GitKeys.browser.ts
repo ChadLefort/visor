@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
+import { expect, fakeBackend, movePane, test } from '@visor/testing/browser/browser.fixture';
 import type { OpenFixture } from '@visor/testing/browser/browser.fixture';
 
 import { gitBackend } from './git-backend.fixture';
@@ -51,11 +51,11 @@ test('Ctrl+L from a chat lands in its Git, dimming the conversation, and Ctrl+J/
   await expect(panel(page).locator('[data-vim-landed]')).toHaveCount(1);
   await dims(page, '.conversation-panel');
 
-  await page.keyboard.press('Control+k');
+  await movePane(page, 'k');
   await expect(panel(page).locator('.git-changes-bar')).toHaveAttribute('data-vim-landed');
-  await page.keyboard.press('Control+k');
+  await movePane(page, 'k');
   await expect(panel(page).locator('.git-panel-head')).toHaveAttribute('data-vim-landed');
-  await page.keyboard.press('Control+k');
+  await movePane(page, 'k');
   await expect(panel(page).locator('.panel-tabs')).toHaveAttribute('data-vim-landed');
   await page.keyboard.press('L');
   await expect(tab(page, 'History')).toHaveAttribute('aria-selected', 'true');
@@ -148,6 +148,7 @@ test('in the Git window, Ctrl+H/L walk the files, the diff and Git beside them, 
   await expect(side.locator('.git-graph')).toHaveAttribute('data-vim-landed');
   await page.keyboard.type(' gg');
   await expect(side).toHaveCount(0);
+  await expect(git.locator(':focus')).toBeAttached();
   await page.keyboard.type(' wg');
   await expect(side.locator('.git-panel-head')).toHaveAttribute('data-vim-landed');
 

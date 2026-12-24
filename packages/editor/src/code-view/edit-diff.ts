@@ -1,6 +1,8 @@
 import { parsePatchFiles } from '@pierre/diffs';
 import type { EditDiffInput } from '@visor/shared/code/edit-diff';
 
+import './diff-themes';
+
 const OPTIONS = {
   preferredHighlighter: 'highlights',
   diffStyle: 'unified',

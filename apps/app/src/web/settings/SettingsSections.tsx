@@ -15,6 +15,7 @@ import { McpClients } from './McpClients';
 import { OrchestratorSettings } from './OrchestratorSettings';
 import { PortSettings } from './PortSettings';
 import type { SectionProps } from './sections';
+import { UpdateSettings } from './updates/UpdateSettings';
 
 export const EditorSection: FC<SectionProps> = ({ local, disabled }) => (
   <EditorSettings editor={local} saving={disabled} />
@@ -42,6 +43,7 @@ export const AdvancedSettings: FC<SectionProps> = (props) => (
     <GeneralSettings {...props} />
     <PortSettings {...props} />
     <OrchestratorSettings {...props} />
+    <UpdateSettings {...props} />
     <ErrorReportSettings {...props} />
   </>
 );
