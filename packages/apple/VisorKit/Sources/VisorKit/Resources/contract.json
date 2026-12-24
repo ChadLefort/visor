@@ -4301,6 +4301,8 @@
     "status",
     "sessions",
     "chat_snapshot",
+    "notice",
+    "withdraw",
     "needs"
   ],
   "terminal": {
@@ -5420,6 +5422,7 @@
       "none": "Nothing on the board is assigned to you.",
       "active": "No other active tickets."
     },
+    "passwordChange": "Signs out your other sessions. Passkeys and single sign-on stay.",
     "piFork": {
       "changed": "The conversation changed. Refresh to copy its latest state.",
       "run": "Run this on the computer hosting the app, with the Pi CLI installed."
@@ -12133,6 +12136,7 @@
       "bytes": 16
     },
     "verifiedKey": "visor.verified",
+    "linkRequest": "link request",
     "relay": {
       "url": "https://visor.chadlefort.com",
       "challengePath": "/push/challenge",

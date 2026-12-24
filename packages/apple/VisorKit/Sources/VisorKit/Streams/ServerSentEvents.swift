@@ -11,7 +11,7 @@ public struct ServerSentEvent: Sendable, Equatable {
 }
 
 public enum StreamEvent: String, Sendable, CaseIterable {
-  case dashboard, snapshot, patch, ping, change, data, exit, resize, needs, status, sessions, foreground
+  case dashboard, snapshot, patch, ping, change, data, exit, resize, needs, status, sessions, foreground, notice
   case terminalHarness = "terminal-harness"
 }
 

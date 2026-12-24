@@ -6,6 +6,7 @@ import VisorKit
 final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegate {
   private var app: AppModel { AppModel.shared }
   private var following: Task<Void, Never>?
+  private var alerting: Task<Void, Never>?
 
   // oxlint-disable-next-line visor/comments -- UNUserNotificationCenter needs its delegate before launch finishes
   // Before launch finishes, so a notification that launched the app reaches it.
@@ -20,6 +21,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
       self, selector: #selector(schemeChanged), name: Notification.Name("AppleInterfaceThemeChangedNotification"),
       object: nil)
     following = Task { await followSignIn() }
+    alerting = Task {
+      for await _ in Observations({ AppModel.shared.homeClient.map(ObjectIdentifier.init) }) {
+        await DeskAlerts.shared.follow(app)
+      }
+    }
   }
 
   func applicationDidFinishLaunching(_ notification: Notification) {
@@ -54,6 +60,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     app.queries.paused = false
     app.queries.refetchStale()
     Task { await ErrorReporting.ask(app.homeClient) }
+    Task { await DeskAlerts.shared.follow(app) }
   }
 
   func applicationDidResignActive(_ notification: Notification) {
@@ -67,6 +74,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
   @objc private func woke() {
     Diagnostics.breadcrumb(.lifecycle, "wake")
     app.wake()
+    Task { await DeskAlerts.shared.follow(app) }
   }
 
   @objc private func schemeChanged() { ThemeStore.shared.follow(light: SystemScheme.light) }

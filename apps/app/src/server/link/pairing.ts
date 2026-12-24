@@ -13,6 +13,7 @@ import type {
   PairingStartSchema,
   PairingView,
 } from '@visor/shared/link/link';
+import { LINK_REQUEST_TAG } from '@visor/shared/notifications/push';
 import { RequestError } from '@visor/shared/responses';
 import { plainFingerprint } from '@visor/shared/sharing/certificates';
 import { isOwnAddress } from '@visor/shared/sharing/sharing';
@@ -484,7 +485,7 @@ const revealed = async (
       title: `${incoming.name} wants to link`,
       body: `Code ${incoming.expected}. Approve it in Visor if ${incoming.name} shows the same code.`,
       path: '/settings/instances',
-      tag: 'link request',
+      tag: LINK_REQUEST_TAG,
     });
   }
 
