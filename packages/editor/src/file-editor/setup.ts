@@ -26,6 +26,7 @@ import {
 import type { BlockInfo, ViewUpdate } from '@codemirror/view';
 import type { SyntaxTheme } from '@visor/shared/appearance/themes';
 import { runCommand } from '@visor/ui/commands/registry';
+import { isMac } from '@visor/ui/keys/keymap';
 import { coarsePointer } from '@visor/ui/responsive/media-query';
 import { VIM_ATTRIBUTE } from '@visor/ui/vim/dom';
 
@@ -251,10 +252,13 @@ const SHARED_KEYS = [
 ];
 
 // Without Mac's Emacs keys, which would edit the file from normal mode, and Tab indents only while
-// inserting: elsewhere it moves on, as any other focus would.
+// inserting: elsewhere it moves on, as any other focus would. Off a Mac Mod-/ is Ctrl-/, which shows
+// the terminal here; Vim comments a line with gcc.
 const VIM_KEYS = [
   ...closeBracketsKeymap,
-  ...defaultKeymap.filter(({ mac }) => !mac?.startsWith('Ctrl-')),
+  ...defaultKeymap.filter(
+    ({ key, mac }) => !mac?.startsWith('Ctrl-') && (isMac() || key !== 'Mod-/'),
+  ),
   ...SHARED_KEYS,
   {
     key: 'Tab',
