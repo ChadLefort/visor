@@ -169,7 +169,9 @@ describe('service planning', () => {
   });
 
   it('rejects unknown services and cycles before launching anything', () => {
-    expect(() => planServices(provider, ['unknown'])).toThrow('Unknown service: unknown');
+    expect(() => planServices(provider, ['unknown'])).toThrow(
+      'Unknown service: unknown. This project has database, api, web.',
+    );
     expect(() =>
       planServices({ services: [{ ...provider.services[0], dependencies: ['database'] }] }, [
         'database',
