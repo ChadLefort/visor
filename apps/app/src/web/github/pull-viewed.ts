@@ -15,7 +15,7 @@ type ViewedChange = z.output<typeof GithubViewedInputSchema>;
 
 const viewed = github.pulls[':owner'][':name'][':number'].viewed;
 
-const pullViewedOptions = ({ repository, number }: PullRef) =>
+export const pullViewedOptions = ({ repository, number }: PullRef) =>
   queryOptions({
     queryKey: [...GITHUB_KEYS.pullViewed, repository, number],
     queryFn: ({ signal }) =>

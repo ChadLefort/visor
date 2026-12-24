@@ -119,6 +119,11 @@ export const refreshPull = (client: QueryClient, repository: string, number: num
     })
     .catch(() => {});
 
+export const refreshPullCode = async (client: QueryClient, repository: string, number: number) => {
+  await refreshPull(client, repository, number);
+  await client.invalidateQueries({ queryKey: pullDiffOptions(repository, number).queryKey });
+};
+
 export const ticketPullsOptions = (ticket: string) =>
   queryOptions({
     queryKey: [...GITHUB_KEYS.ticket, ticket],
@@ -185,10 +190,12 @@ export const logOptions = (repository: string, job: number) =>
     staleTime: Infinity,
   });
 
+export type PullCode = { head: string; base: string };
+
 // The parser loads with the diff, so pages that only list pull requests skip the diff renderer.
-export const pullDiffOptions = (repository: string, number: number, version?: string) =>
+export const pullDiffOptions = (repository: string, number: number, code?: PullCode) =>
   queryOptions({
-    queryKey: [...GITHUB_KEYS.diff, repository, number, version],
+    queryKey: [...GITHUB_KEYS.diff, repository, number, ...(code ? [code.head, code.base] : [])],
     queryFn: async ({ signal }) => {
       const [{ patch }, { parsePatch }] = await Promise.all([
         call(pull.diff.$get({ param: pullParam(repository, number) }, { init: { signal } })),
@@ -197,6 +204,6 @@ export const pullDiffOptions = (repository: string, number: number, version?: st
 
       return parsePatch(patch);
     },
-    staleTime: 60_000,
+    staleTime: code ? Infinity : 0,
     placeholderData: keepPreviousData,
   });

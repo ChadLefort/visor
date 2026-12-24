@@ -59,6 +59,7 @@ import { Avatar, DiffStat, PullStateIcon, StackPlace } from './parts';
 import { usePullChat } from './pull-chat';
 import type { PullChat } from './pull-chat';
 import { pullKey, useRememberPull } from './pull-shape';
+import { pullViewedOptions } from './pull-viewed';
 import { PullChecks } from './PullChecks';
 import { PullDescription } from './PullDescription';
 import { GuidedReviewButton, PullFiles, ResolveThreadButton, ThreadComments } from './PullFiles';
@@ -69,7 +70,14 @@ import { PullReadyButton, PullStatusMenu } from './PullReady';
 import { PullSkeleton } from './PullSkeleton';
 import { PullStack } from './PullStack';
 import { PullTicket } from './PullTicket';
-import { github, pullDiffOptions, pullOptions, pullParam, refreshPull } from './queries';
+import {
+  github,
+  pullDiffOptions,
+  pullOptions,
+  pullParam,
+  refreshPull,
+  refreshPullCode,
+} from './queries';
 import { selectedIn } from './quote';
 import { ReviewDialog } from './ReviewDialog';
 import { Reviewers } from './Reviewers';
@@ -257,7 +265,7 @@ const usePullPage = () => {
   const chat = usePullChat(detail.data?.pull);
 
   const refresh = () => {
-    void refreshPull(client, repository, pullNumber);
+    void refreshPullCode(client, repository, pullNumber);
   };
 
   // Read now for this page, then left stale so coming back from GitHub reads what changed there.
@@ -271,14 +279,19 @@ const usePullPage = () => {
     );
   };
 
+  const head = detail.data?.merge.head;
+
+  const code = head === undefined ? undefined : { head, base: detail.data?.pull.base ?? '' };
+
   // Read behind the conversation, so Files opens at once and its tab shows the count.
-  const files = useQuery({
-    ...pullDiffOptions(repository, pullNumber, detail.data?.pull.updatedAt),
-    enabled: detail.isSuccess,
+  const files = useQuery(pullDiffOptions(repository, pullNumber, code));
+
+  useQuery({
+    ...pullViewedOptions({ repository, number: pullNumber }),
+    refetchOnWindowFocus: false,
   });
 
   const draft = useReviewDraft(`github:${repository}#${number}`);
-  const head = detail.data?.merge.head;
 
   // Comments pin the review to the commit they were written against, so a push while the owner
   // drafts can't move the review onto code they never saw.

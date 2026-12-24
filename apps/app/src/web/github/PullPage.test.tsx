@@ -8,11 +8,20 @@ import { createGithubPanel } from '~/server/github/panel';
 import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { PULL_READY_PATH, pullReadyClient, pullReadyRoutes } from './PullReady.fixture';
+import { GITHUB_KEYS } from './queries';
+
+const PATCH = 'diff --git a/a.ts b/a.ts\n--- a/a.ts\n+++ b/a.ts\n@@ -1 +1 @@\n-old\n+new\n';
+
+const PULL_API = '/api/github/pulls/fixture/ready/1';
 
 const githubPanel = () => {
   let reads = 0;
   let writes = 0;
   let title = 'Original pull title';
+  let head = 'a'.repeat(40);
+  let updatedAt = '2026-11-01T12:00:00Z';
+  let held: Promise<void> | undefined;
+  const asked: string[] = [];
   let resolved = false;
 
   const panel = createGithubPanel(async (args) => {
@@ -58,8 +67,8 @@ const githubPanel = () => {
             state: 'OPEN',
             headRefName: 'fixture',
             baseRefName: 'main',
-            headRefOid: 'a'.repeat(40),
-            updatedAt: '2026-11-01T12:00:00Z',
+            headRefOid: head,
+            updatedAt,
             comments: { nodes: [] },
             reviewThreads: {
               nodes: [
@@ -94,6 +103,10 @@ const githubPanel = () => {
     const url = new URL(request.url);
     const path = url.pathname;
 
+    if (path.startsWith(PULL_API)) asked.push(path.slice(PULL_API.length));
+
+    await held;
+
     if (path === '/api/github/pulls/fixture/ready/1') {
       return Response.json(
         await panel.readPull('fixture/ready', 1, undefined, {
@@ -118,7 +131,9 @@ const githubPanel = () => {
       return Response.json({ ok: true });
     }
 
-    if (path.endsWith('/diff')) return Response.json({ patch: '' });
+    if (path.endsWith('/diff')) return Response.json({ patch: PATCH });
+
+    if (path.endsWith('/viewed')) return Response.json({ paths: [] });
 
     if (path.startsWith('/api/')) return Response.json({ error: 'Fixture only' }, { status: 404 });
 
@@ -129,8 +144,18 @@ const githubPanel = () => {
     handleRequest,
     reads: () => reads,
     writes: () => writes,
+    asked,
+    comment: () => panel.comment('fixture/ready', 1, 'Looks good.'),
+    hold: (until: Promise<void>) => {
+      held = until;
+    },
     update: () => {
       title = 'Refreshed pull title';
+      updatedAt = '2026-11-01T13:00:00Z';
+    },
+    push: () => {
+      title = 'Pushed pull title';
+      head = 'b'.repeat(40);
     },
   };
 };
@@ -226,4 +251,65 @@ it('an outdated review thread resolves from the conversation', async () => {
   await within(thread).findByRole('button', { name: 'Resolve' });
   expect(within(thread).queryByText('Resolved')).toBeNull();
   await waitFor(() => expect(github.writes()).toBe(2));
+});
+
+it('asks for the pull request, its diff and the viewed files at once', async () => {
+  const github = githubPanel();
+  const answers = Promise.withResolvers<void>();
+
+  github.hold(answers.promise);
+
+  const opened = renderWebComponent(<Outlet />, {
+    dashboard: null,
+    queryClient: pullReadyClient(),
+    route: PULL_READY_PATH,
+    routes: pullReadyRoutes,
+    handleRequest: github.handleRequest,
+  });
+
+  await waitFor(() => expect(github.asked.toSorted()).toEqual(['', '/diff', '/viewed']));
+  answers.resolve();
+  await opened;
+  await screen.findByRole('heading', { name: /Original pull title/ });
+});
+
+it('reads the diff again for a push or a refresh, not for a comment', async () => {
+  const github = githubPanel();
+  const queryClient = pullReadyClient();
+  const diffs = () => github.asked.filter((path) => path === '/diff').length;
+
+  const { user } = await renderWebComponent(<Outlet />, {
+    dashboard: null,
+    queryClient,
+    route: PULL_READY_PATH,
+    routes: pullReadyRoutes,
+    handleRequest: github.handleRequest,
+  });
+
+  const again = async () => {
+    await github.comment();
+    await act(() => queryClient.invalidateQueries({ queryKey: GITHUB_KEYS.pull }));
+  };
+
+  await screen.findByRole('heading', { name: /Original pull title/ });
+  await waitFor(() => expect(queryClient.isFetching({ queryKey: GITHUB_KEYS.diff })).toBe(0));
+
+  const first = diffs();
+
+  github.update();
+  await again();
+  await screen.findByRole('heading', { name: /Refreshed pull title/ });
+  await waitFor(() => expect(queryClient.isFetching({ queryKey: GITHUB_KEYS.diff })).toBe(0));
+  expect(diffs()).toBe(first);
+
+  github.push();
+  await again();
+  await screen.findByRole('heading', { name: /Pushed pull title/ });
+  await waitFor(() => expect(diffs()).toBe(first + 1));
+
+  const [refresh] = screen.getAllByRole('button', { name: 'Refresh pull request' });
+
+  await user.click(refresh);
+
+  await waitFor(() => expect(diffs()).toBe(first + 2));
 });
