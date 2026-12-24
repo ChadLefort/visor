@@ -175,7 +175,9 @@ private struct TranscriptsKept: ViewModifier {
   @State private var deck = TranscriptDeck()
 
   func body(content: Content) -> some View {
-    content
+    // oxlint-disable-next-line visor/comments -- an id on a SwiftUI view also builds the modifiers around it again, up to the next container
+    // The stack keeps the stage in the window when the id of the chat inside it changes.
+    ZStack { content }
       .environment(\.transcriptDeck, deck)
       .background {
         TranscriptStageView(deck: deck)
