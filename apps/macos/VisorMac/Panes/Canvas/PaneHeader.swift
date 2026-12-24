@@ -84,10 +84,10 @@ struct PaneHeader: View {
     }
     .overlay(alignment: .trailing) {
       PaneHeaderButtons(pane: model.id, shown: shown).opacity(shown ? 1 : 0).focused($keyed).padding(.trailing, 8)
+        .animation(shown ? DeskMotion.hover : nil, value: shown)
     }
     .contextMenu { PaneMenu(pane: model.id) }
     .overlay(alignment: .bottom) { Palette.text.opacity(0.06).frame(height: 1) }
-    .animation(DeskMotion.hover, value: shown)
     .accessibilityElement(children: .contain)
     .accessibilityLabel(face.title)
     .onGeometryChange(for: HeaderFit.self) { [room = headerRoom(face: face, shown: shown)] in

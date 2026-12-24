@@ -44,6 +44,8 @@ extension WithdrawnMessage {
 }
 
 extension ConversationModel {
+  var helpers: [StageAgent] { agents.filter { $0.council == nil } }
+
   func summary(in app: AppModel) -> String? {
     if let ticket { return ticket.summary }
 

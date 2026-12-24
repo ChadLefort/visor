@@ -52,7 +52,7 @@ private func snapshot(_ fields: [String: Any] = [:]) throws -> TerminalChatSnaps
     "queued": [["id": "queued-1", "text": "Deploy too", "images": 0], ["id": "queued-2", "text": "", "images": 2]]
   ])
 
-  #expect(chat.waiting.map(\.shownText) == ["Deploy too", "2 images"])
+  #expect(chat.waiting.map(\.content.text) == ["Deploy too", "2 images"])
 }
 
 @Test func offersSendNowOnceByTheLastMessageStillQueued() throws {

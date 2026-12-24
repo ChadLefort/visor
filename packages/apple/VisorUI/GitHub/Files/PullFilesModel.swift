@@ -69,14 +69,12 @@ final class PullFilesModel {
   }
 
   private func show(_ path: String, viewed on: Bool) {
-    withAnimation(.snappy) {
-      if on {
-        viewed.insert(path)
-        folded.insert(path)
-      } else {
-        viewed.remove(path)
-        folded.remove(path)
-      }
+    if on {
+      viewed.insert(path)
+      folded.insert(path)
+    } else {
+      viewed.remove(path)
+      folded.remove(path)
     }
   }
 

@@ -1,4 +1,5 @@
 import SwiftUI
+import VisorKit
 
 @Observable
 final class StartPlace {
@@ -49,12 +50,9 @@ extension View {
 
   func setsOff(from start: CGRect?) -> some View {
     visualEffect { content, room in
-      let home = room.frame(in: .global)
+      let flight = StartFlight(from: start, to: room.frame(in: .global))
 
-      return
-        content
-        .scaleEffect(start.map { $0.width / home.width } ?? 1)
-        .offset(x: start.map { $0.midX - home.midX } ?? 0, y: start.map { $0.midY - home.midY } ?? 0)
+      return content.scaleEffect(flight.scale).offset(flight.offset)
     }
   }
 }

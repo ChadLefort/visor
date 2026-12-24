@@ -76,7 +76,6 @@ final class ConversationModel {
     self.instance = instance
   }
 
-  var helpers: [StageAgent] { agents.filter { $0.council == nil } }
   private(set) var answering: String?
   var quote: String?
   var drafted: String?
@@ -89,7 +88,10 @@ final class ConversationModel {
 
     if client == nil { client = app.client }
 
-    if !loaded { show(known, in: \.ticket) }
+    if !loaded {
+      show(known, in: \.ticket)
+      show(known.status == .running, in: \.working)
+    }
 
     if starting != nil {
       stop()

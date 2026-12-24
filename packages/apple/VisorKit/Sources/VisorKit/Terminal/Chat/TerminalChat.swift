@@ -131,10 +131,12 @@ public struct TerminalChatQueued: Identifiable, Hashable, Decodable, Sendable {
     return sending == true ? "Sending" : "Queued"
   }
 
-  public var shownText: String {
-    guard text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return text }
+  public var content: MessagePick.Split {
+    guard text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+      return MessagePick.split(text: text, images: [])
+    }
 
-    return images == 1 ? "1 image" : "\(images) images"
+    return MessagePick.split(text: images == 1 ? "1 image" : "\(images) images", images: [])
   }
 }
 

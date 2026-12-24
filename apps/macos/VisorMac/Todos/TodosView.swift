@@ -33,7 +33,7 @@ struct TodosView: View {
       .pageTitle("Todos", subtitle: dashboard == nil ? nil : "\(todos.filter { !$0.done }.count) open")
       .pageTools {
         if !inlineTools {
-          PageGap(flexible: true)
+          PageGap()
           PageTool { grouping }
           PageTool { filterMenu(work: work, jira: jira).button }
           PageTool { DeskSearchField(prompt: Self.searchPrompt, text: $filter.text) }

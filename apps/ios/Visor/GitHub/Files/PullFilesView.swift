@@ -159,7 +159,7 @@ struct PullFilesView: View {
     let seen = viewed.contains(file.path)
 
     return PullFileHeader(file: file, open: !model.folded.contains(file.path), seen: seen, toggle: toggle) {
-      model.mark(file.path, viewed: !seen, app)
+      withAnimation(.snappy) { model.mark(file.path, viewed: !seen, app) }
     }
     .containerRelativeFrame(.horizontal, alignment: .leading)
     .background(Palette.panel)
