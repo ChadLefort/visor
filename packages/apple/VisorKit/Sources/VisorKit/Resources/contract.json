@@ -5416,6 +5416,10 @@
       "title": "Visor is working here",
       "confirm": "Run anyway"
     },
+    "handOffFailed": {
+      "start": "Couldn't start on",
+      "carryOn": "Couldn't carry on \"{chat}\" on"
+    },
     "jiraIntake": "Start assigned Jira tickets automatically",
     "noLaterStage": "It stopped after its workflow's last stage.",
     "noTickets": {
@@ -5426,6 +5430,15 @@
     "piFork": {
       "changed": "The conversation changed. Refresh to copy its latest state.",
       "run": "Run this on the computer hosting the app, with the Pi CLI installed."
+    },
+    "settingsFile": "Visor kept your last settings that read, and won't save until you fix",
+    "sharing": {
+      "ownCertificate": "Named by your own certificate in the profile's credentials/tls directory.",
+      "authority": {
+        "changed": "The linked group's certificates now come from {holder}, as {fingerprint} in place of {previous}.",
+        "check": "Take them only if this matches what {holder} shows in its own Settings. Phones and Macs that trusted the old ones need their old profile removed and setting up again.",
+        "take": "Take the new certificates"
+      }
     },
     "splitNote": "This chat stays a chat. Each run stops where its line says and reports back here.",
     "taskChanged": "The task changed. Cancel and review it before deleting.",
@@ -11776,7 +11789,8 @@
       "refused",
       "start-failed",
       "no-claim"
-    ]
+    ],
+    "port": 3141
   },
   "thinkingFold": {
     "lines": 4,

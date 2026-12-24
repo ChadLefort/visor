@@ -17,7 +17,7 @@ If your shell doesn't find `visor` for the commands below, run the copy the app 
 
 **"Visor couldn't open this profile" in the Mac app.** A newer Visor upgraded your data. Update the app or [restore an older backup](/docs/install/data/#upgrading-and-downgrading).
 
-**"Automatic sign-in is off" in the Mac app.** The profile doesn't trust this Mac, because you copied it from another machine or turned off sign-in from this computer. Click **Sign in with password** and enter `http://127.0.0.1:3141` as the server.
+**"Automatic sign-in is off" in the Mac app.** The profile doesn't trust this Mac, because you copied it from another machine or turned off sign-in from this computer. Click **Sign in with password**. The server is already filled in.
 
 **"Connection failed", or a bar with Try now in the Mac app.** The backend isn't responding. Quit and reopen Visor to start it, or check `visor durable status` and `backend.log`.
 

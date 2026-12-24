@@ -195,6 +195,7 @@ import {
   EARLIER_SCROLL,
   MAX_EARLIER_PAGES,
 } from '@visor/shared/chats/conversation';
+import { HAND_OFF_FAILED } from '@visor/shared/chats/hand-offs';
 import { MAX_MESSAGE_LENGTH } from '@visor/shared/chats/messages';
 import { PI_FORK_WORDS } from '@visor/shared/chats/pi-handoff';
 import { REMOVAL_WORDS, TASK_CHANGED } from '@visor/shared/chats/removal';
@@ -433,7 +434,7 @@ import {
   NEED_SNOOZE_SECONDS,
   NEEDS_EVENT,
 } from '@visor/shared/needs-you/needs-you-rows';
-import { LOOPBACK_HOSTS } from '@visor/shared/network';
+import { BACKEND_PORT, LOOPBACK_HOSTS } from '@visor/shared/network';
 import {
   ALERT_PLACEHOLDER,
   ALERT_UNREADABLE_BODY,
@@ -505,6 +506,7 @@ import {
   WEB_SEARCH_PROVIDERS,
 } from '@visor/shared/settings/settings';
 import type { SettingId } from '@visor/shared/settings/settings';
+import { SETTINGS_FILE_KEPT } from '@visor/shared/settings/settings-file';
 import { PROVIDER_COPY } from '@visor/shared/setup/provider-copy';
 import {
   IMAGE_LOGIN,
@@ -517,6 +519,7 @@ import {
 import { SETUP_STEPS } from '@visor/shared/setup/steps';
 import { SETUP_TOOL_COPY } from '@visor/shared/setup/tool-copy';
 import { VISOR_SERVICE } from '@visor/shared/sharing/network-names';
+import { SHARING_WORDS } from '@visor/shared/sharing/sharing-words';
 import { SITE_ORIGIN } from '@visor/shared/site';
 import { SITE_TICKET_PARAM, VISOR_TITLE } from '@visor/shared/sites/sites';
 import { MANAGED_SKILL_STATUSES } from '@visor/shared/skills/managed-skills';
@@ -1532,6 +1535,7 @@ const localBackendContract = () => {
     profile: VISOR_PROFILE,
     logFile: BACKEND_LOG,
     errorCodes: LOCAL_LAUNCH_ERRORS,
+    port: BACKEND_PORT,
   };
 };
 
@@ -1555,11 +1559,14 @@ const connectors = () => ({
 
 const sentences = () => ({
   agentAsk: AGENT_ASK,
+  handOffFailed: HAND_OFF_FAILED,
   jiraIntake: JIRA_SETUP_COPY.intake,
   noLaterStage: NO_LATER_STAGE,
   noTickets: NO_TICKETS,
   passwordChange: PASSWORD_CHANGE_NOTE,
   piFork: { changed: PI_FORK_WORDS.changed, run: PI_FORK_WORDS.run },
+  settingsFile: SETTINGS_FILE_KEPT,
+  sharing: SHARING_WORDS,
   splitNote: CHAT_SPLIT_NOTE,
   taskChanged: TASK_CHANGED,
   todoRepeat: TODO_REPEAT_NOTE,

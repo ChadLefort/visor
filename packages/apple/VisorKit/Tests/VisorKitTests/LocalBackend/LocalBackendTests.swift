@@ -247,3 +247,8 @@ import Testing
   #expect(LocalBackendLifecycle.stopConfirmationTitle(runningCount: 1) == "Stop Visor while 1 chat is running?")
   #expect(LocalBackendLifecycle.stopConfirmationTitle(runningCount: 3) == "Stop Visor while 3 chats are running?")
 }
+
+@Test func passwordSignInStartsAtThisMacsOwnVisor() {
+  #expect(LocalBackendBundle.usualServer?.origin.absoluteString == "http://127.0.0.1:3141")
+  #expect(LocalBackendBundle.usualServer?.isLoopback == true)
+}

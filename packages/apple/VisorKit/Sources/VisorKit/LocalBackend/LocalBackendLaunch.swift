@@ -8,6 +8,7 @@ struct LocalBackendRules: Decodable, Sendable {
   let profile: String
   let logFile: String
   let errorCodes: [String]
+  let port: Int
 }
 
 public enum LocalBackendErrorCode: String, Codable, Sendable, Hashable, CaseIterable {
@@ -122,6 +123,8 @@ public struct LocalBackendFailure: LocalizedError, Sendable, Equatable {
     }
 
     public var workingDirectory: URL { resources ?? cli.deletingLastPathComponent() }
+
+    public static var usualServer: Server? { Server.parse("http://127.0.0.1:\(Contract.shared.localBackend.port)") }
 
     public static func defaultProfile(home: URL = FileManager.default.homeDirectoryForCurrentUser) -> URL {
       home.appending(path: Contract.shared.localBackend.profile, directoryHint: .isDirectory)

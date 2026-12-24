@@ -554,12 +554,31 @@ public struct Sentences: Decodable, Sendable {
     public let run: String
   }
 
+  struct HandOffFailed: Decodable, Sendable {
+    let start: String
+    let carryOn: String
+  }
+
+  public struct Sharing: Decodable, Sendable {
+    public struct Authority: Decodable, Sendable {
+      let changed: String
+      let check: String
+      public let take: String
+    }
+
+    public let ownCertificate: String
+    public let authority: Authority
+  }
+
   public let agentAsk: AgentAsk
+  let handOffFailed: HandOffFailed
   public let jiraIntake: String
   public let noLaterStage: String
   public let noTickets: NoTickets
   public let passwordChange: String
   public let piFork: PiFork
+  let settingsFile: String
+  public let sharing: Sharing
   public let splitNote: String
   public let taskChanged: String
   public let todoRepeat: String

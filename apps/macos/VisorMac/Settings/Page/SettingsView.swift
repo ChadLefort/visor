@@ -34,6 +34,7 @@ struct SettingsView: View {
         if app.group.link?.linked == true { await app.group.backends.watch(seen: window.seen) }
       }
       .task { await settings.pages(app).load() }
+      .task { await app.queries[SettingsService.file].watch(seen: window.seen) }
       .onChange(of: shown?.id, initial: true) { _, id in
         if let id { kept = Array((kept.filter { $0 != id } + [id]).suffix(3)) }
       }
@@ -76,6 +77,8 @@ struct SettingsView: View {
     let store = settings.store
 
     if let problem = store.problem, store.snapshot == nil { return "Can't read Visor's settings: \(problem)" }
+
+    if let broken = app.queries[SettingsService.file].value?.notice { return broken }
 
     return store.restartRequired ? "Restart Visor's backend to apply saved changes." : nil
   }

@@ -558,7 +558,8 @@ extension AppModel {
   }
 
   #if os(macOS)
-    func startSignedOut() {
+    func startSignedOut(at server: Server? = nil) {
+      signInServer = server
       signedOutReason = nil
       signedOut = true
     }

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { settingsFileProblem } from '@visor/shared/settings/settings-file';
+import { SETTINGS_FILE_KEPT, settingsFileProblem } from '@visor/shared/settings/settings-file';
 import type { FC } from 'react';
 
 import { settingsFileOptions } from './data';
@@ -12,7 +12,9 @@ export const SettingsFileNotice: FC = () => {
 
   return (
     <div className="notice settings-notice" role="alert">
-      <span>Visor kept your last settings that read, and won't save until you fix {problem}</span>
+      <span>
+        {SETTINGS_FILE_KEPT} {problem}
+      </span>
     </div>
   );
 };

@@ -9,6 +9,7 @@
   "apps/app/src/web/jira/jira-mapping.fixtures.json",
   "apps/app/src/web/settings/instructions/council-summary.fixtures.json",
   "apps/app/src/web/settings/settings-search.fixtures.json",
+  "packages/shared/src/settings/settings-file.fixtures.json",
   "packages/shared/src/setup/implicit-model.fixtures.json",
   "apps/app/src/web/shared/markdown/file-reference.fixtures.json",
   "apps/app/src/web/shared/markdown/links.fixtures.json",

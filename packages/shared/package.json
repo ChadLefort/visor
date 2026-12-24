@@ -287,6 +287,7 @@
     "./sharing/network-names": "./src/sharing/network-names.ts",
     "./sharing/sharing": "./src/sharing/sharing.ts",
     "./sharing/sharing-adverts": "./src/sharing/sharing-adverts.ts",
+    "./sharing/sharing-words": "./src/sharing/sharing-words.ts",
     "./shown-text": "./src/shown-text.ts",
     "./site": "./src/site.ts",
     "./sites/sites": "./src/sites/sites.ts",
