@@ -9,7 +9,7 @@ import { playedChatShell, sealedOverrides } from '~/demo/sealed';
 
 import { E2E_RUN, LOAD_RUN, playHeavyRuns } from './heavy-runs';
 
-const WIDEST = 33;
+const WIDEST = 34;
 
 let root = '';
 

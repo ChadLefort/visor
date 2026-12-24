@@ -17,7 +17,7 @@ for (let line = 1; line <= lines; line += 1) {
   const index = String(Math.round((TESTS * line) / lines)).padStart(3);
   const project = PROJECTS[line % PROJECTS.length] ?? '';
   const title = TITLES[line % TITLES.length] ?? '';
-  const took = (1.1 + ((line * 7) % 23) / 10).toFixed(1);
+  const took = (15 + ((line * 71) % 271) / 10).toFixed(1);
 
   console.log(`  ✓ ${index} [${project}] › ${title} (${took}s)`);
 }
