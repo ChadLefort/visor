@@ -7,16 +7,15 @@ import type { SectionId } from '@visor/app/src/web/settings/sections';
 import { ROOT } from '../repo';
 import { swiftFiles } from './xcode';
 
-// oxlint-disable-next-line visor/comments -- tracked in docs/internal/improvements.md
-// 'web' is left on the web on purpose, and 'to-add' is on the To add list in
-// docs/internal/improvements.md. Each names the iPhone screen once it has one.
-type Phone = { iphone: string } | 'web' | 'to-add';
+// oxlint-disable-next-line visor/comments -- listed in docs/internal/improvements.md
+// 'web' is left on the web on purpose.
+type Phone = { iphone: string } | 'web';
 
 const PHONE = {
   account: { iphone: 'AccountView' },
   appearance: { iphone: 'AppearanceView' },
   keyboard: 'web',
-  editor: 'web',
+  editor: { iphone: 'EditorSettingsView' },
   notifications: { iphone: 'NotificationsView' },
   calendars: { iphone: 'CalendarsView' },
   sidebar: { iphone: 'NavigationSettingsView' },
@@ -24,17 +23,17 @@ const PHONE = {
   instructions: 'web',
   memory: { iphone: 'MemoryView' },
   providers: { iphone: 'ModelProvidersView' },
-  'image-generation': 'web',
+  'image-generation': { iphone: 'ImageGenerationView' },
   tools: { iphone: 'WebSearchView' },
   workflow: { iphone: 'WorkflowView' },
   stages: 'web',
   projects: { iphone: 'ProjectsView' },
-  github: 'web',
-  jira: 'web',
+  github: { iphone: 'GithubSettingsView' },
+  jira: { iphone: 'JiraSettingsView' },
   instances: { iphone: 'LinkedInstancesSection' },
   browser: 'web',
   'browser-extension': 'web',
-  frame: 'web',
+  frame: { iphone: 'PhoneFrameSettingsView' },
   window: 'web',
   background: 'web',
   'mac-permissions': 'web',
@@ -43,8 +42,20 @@ const PHONE = {
   advanced: { iphone: 'ErrorReportsView' },
 } satisfies Record<SectionId, Phone>;
 
-test('every settings section on the web is on the iPhone, left on the web or on the To add list', () => {
+test('every settings section on the web is on the iPhone or left on the web', () => {
   expect(Object.keys(PHONE).toSorted()).toEqual(SECTIONS.map(({ id }) => id).toSorted());
+});
+
+test('a section left on the web has no row in the iPhone settings', async () => {
+  const source = await Bun.file(
+    join(ROOT, 'apps/ios/Visor/Settings/Pages/SettingsView.swift'),
+  ).text();
+
+  const rows = [...source.matchAll(/Self\.section\("([^"]+)"\)/g)].map(([, id]) => id);
+  const web = Object.entries(PHONE).flatMap(([id, phone]) => (phone === 'web' ? [id] : []));
+
+  expect(rows).not.toBeEmpty();
+  expect(web.filter((id) => rows.includes(id))).toEqual([]);
 });
 
 test('each settings section the iPhone has names a screen the app has', async () => {
