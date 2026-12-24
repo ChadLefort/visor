@@ -36,12 +36,6 @@ struct HomeGreeting<Mark: View, Summary: View>: View {
           if !TypedText.typedOnce && !reduceMotion { await app.homeEye.readAlong(salutation.count) }
         }
 
-      if let weather = app.homeSources.weather {
-        Label(weather.line, systemImage: weather.symbol)
-          .font(gaps.font)
-          .foregroundStyle(Palette.muted)
-      }
-
       summary
     }
   }
@@ -56,12 +50,22 @@ struct HomeGreeting<Mark: View, Summary: View>: View {
   }
 }
 
+struct HomeWeatherLine: View {
+  @Environment(AppModel.self) private var app
+  let font: Font
+
+  var body: some View {
+    if let weather = app.homeSources.weather {
+      Label(weather.line, systemImage: weather.symbol).font(font).foregroundStyle(Palette.muted)
+    }
+  }
+}
+
 struct HomeGreetingGaps {
-  static let phone = HomeGreetingGaps(title: 14, lines: 14, font: .subheadline)
+  static let phone = HomeGreetingGaps(title: 14, lines: 14)
 
   let title: CGFloat
   let lines: CGFloat
-  let font: Font
   var size: CGFloat = 32
   var tracking: CGFloat = 0.04
   var weight = Font.Weight.semibold

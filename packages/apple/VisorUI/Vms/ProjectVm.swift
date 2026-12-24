@@ -34,7 +34,7 @@ final class ProjectVmModel {
 
     defer { deleting = false }
 
-    let deleted: Void? = await app.attempt("Couldn't delete \(RunsIn.label(vm.folder))", VmsService.remove(vm.folder))
+    let deleted: Void? = await app.attempt("Couldn't delete \(vm.label)", VmsService.remove(vm.folder))
 
     if deleted != nil { await app.refresh() }
 
@@ -46,25 +46,20 @@ struct ProjectVmButtons: View {
   @Environment(AppModel.self) private var app
   let model: ProjectVmModel
   @Binding var chosen: String?
-  @State private var confirming = false
+  @State private var confirming: Vm?
 
   var body: some View {
     if let vm = model.vm(app) {
       let words = VmWords.shared.delete
-      let deletion = VmDeletion(of: vm, for: model.project, in: app.dashboard)
 
       if vm.clone { BringBackButton(vm: vm) }
 
       Button(model.deleting ? words.pending : words.action, systemImage: "trash", role: .destructive) {
-        confirming = true
+        confirming = vm
       }
       .disabled(model.deleting)
-      .confirmationDialog(deletion.title, isPresented: $confirming, titleVisibility: .visible) {
-        Button(words.action, role: .destructive) {
-          Task { if await model.delete(vm, app), chosen == vm.folder { chosen = nil } }
-        }
-      } message: {
-        Text(deletion.lines.joined(separator: "\n\n"))
+      .confirmsDeletion(of: $confirming, from: model.project) { vm in
+        Task { if await model.delete(vm, app), chosen == vm.folder { chosen = nil } }
       }
     }
   }

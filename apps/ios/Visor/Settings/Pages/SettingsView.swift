@@ -33,8 +33,6 @@ struct SettingsView: View {
 
       LinkedVisors(rows: pages.linkedRows(query))
 
-      if SettingsSearch.matches(query, Linking.vms.label) { VmInstancesSection(store: store) }
-
       section(groups[0])
 
       if let problem = store.problem, store.snapshot == nil {
@@ -46,7 +44,11 @@ struct SettingsView: View {
 
       if store.restartRequired { RestartNotice() }
 
-      ForEach(groups.dropFirst()) { section($0) }
+      ForEach(groups.dropFirst().dropLast()) { section($0) }
+
+      if SettingsSearch.matches(query, Linking.vms.label) { VmInstancesSection(store: store) }
+
+      if let about = groups.last { section(about) }
     }
     .navigationLinkIndicatorVisibility(.visible)
     .listScreen()

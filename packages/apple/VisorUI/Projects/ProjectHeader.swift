@@ -19,7 +19,7 @@ struct ProjectHeader: View {
     GroupHeader(
       title: project.name, count: count, counting: "conversations", tint: project.tint, closed: folds.contains(path),
       fold: { folds.toggle(path) },
-      newChat: ("New chat in \(project.name)", { app.compose = NewChatRequest(directory: project) }),
+      newChat: ("New chat in \(project.name)", { app.newChat(NewChatRequest(directory: project)) }),
       edit: known ? edit : nil,
       moves: steps.compactMap { label, step in
         Order.stepPlacement(groups, path, by: step).map { placement in HeaderAction(label: label) { move(placement) } }

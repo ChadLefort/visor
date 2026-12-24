@@ -4,7 +4,7 @@ import VisorKit
 @Observable
 final class ConversationVisit {
   let chat: OpenChat
-  let draft: ConversationDraft
+  let draft: ComposerDraft
   let git: GitModel
   let review: ReviewDiff
   var prompt: ConversationPrompt?
@@ -21,7 +21,7 @@ final class ConversationVisit {
 
   init(key: String, instance: LinkMember?, in session: QueryStore) {
     chat = RecentChats.shared.chat(key, on: instance, in: session)
-    draft = ConversationDraft(key: key, instance: instance)
+    draft = ComposerDraft(key: DraftStore.chatKey(key, instance: instance?.id))
     git = GitModel(target: .conversation(key))
     review = ReviewDiff(key: key)
   }

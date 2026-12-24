@@ -109,6 +109,8 @@ struct HomeView: View {
     HomeGreeting {
       HomeEye(covered: app.mascot != nil || app.paletteOpen || showsLimits)
     } summary: {
+      HomeWeatherLine(font: .subheadline)
+
       if !app.live.needs.rows.isEmpty {
         Label(Greeting.needs(app.live.needs.rows.count), systemImage: NeedKind.approval.symbol)
           .font(.subheadline)

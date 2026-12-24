@@ -190,7 +190,7 @@ private struct ConversationPage: View {
     } else {
       PageTool(.leading) {
         ConversationTitlePill(
-          title: summary, subtitle: pillSubtitle, project: pillProject, working: model.working,
+          title: summary, subtitle: pillSubtitle, project: pillProject, vm: model.ticket?.vm, working: model.working,
           staged: model.ticket?.kind.hasStages == true,
           todos: model.todos,
           open: visit.showsChecklist, shortcut: keys.labels("mac.checklist").first, toggle: toggleChecklist
