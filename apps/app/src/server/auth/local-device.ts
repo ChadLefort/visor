@@ -21,11 +21,13 @@ import { hashKey, keyMatches } from './key-hash';
 
 export type LocalIdentity = { uid: number; device: string };
 
+type Profile = Pick<OwnedStore, 'db' | 'path'>;
+
 export type DeviceOptions = { credential: string; identity: () => Promise<LocalIdentity> };
 
 // The profile file this owner trusts on this machine. The file's disk number is left out: macOS
 // can renumber disks on any reboot, and the path and inode already name the file.
-const identityFor = async (store: OwnedStore, ownerId: string, identity: LocalIdentity) => {
+const identityFor = async (store: Profile, ownerId: string, identity: LocalIdentity) => {
   const file = await lstat(store.path, { bigint: true });
 
   if (
@@ -69,7 +71,7 @@ export const findBinding = (store: Pick<OwnedStore, 'db'>, ownerId: string, id: 
     .get();
 
 export const verifyLocalDevice = async (
-  store: OwnedStore,
+  store: Profile,
   ownerId: string,
   options: DeviceOptions,
 ) => {
