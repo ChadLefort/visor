@@ -1,8 +1,9 @@
 import type { useEditorPreferences } from '@visor/editor/open-in/preferences';
+import { MEMORY_WORDS } from '@visor/shared/agents/memory';
 import type { Session } from '@visor/shared/auth/auth';
 import { NEW_TAB_SECTIONS } from '@visor/shared/browser/new-tab-choices';
 import { SEARCH_ENGINES } from '@visor/shared/browser/search-engine';
-import { VM_INSTANCES } from '@visor/shared/link/link-words';
+import { LINK_SYNC, NEARBY_WORDS, VM_INSTANCES } from '@visor/shared/link/link-words';
 import { VIEWS } from '@visor/shared/navigation/views';
 import type { SettingId, SettingsSnapshot, SettingsValues } from '@visor/shared/settings/settings';
 
@@ -217,10 +218,10 @@ const SECTION_LIST = [
     title: 'Memory',
     settings: [
       { id: 'memory.enabled', label: 'Memory' },
-      { id: 'memory.review', label: 'Review on a schedule' },
+      { id: 'memory.review', label: MEMORY_WORDS.reviewTitle },
       { id: 'memory.list', label: 'Memories' },
-      { id: 'memory.budgets', label: 'Memory budget' },
-      { id: 'memory.budgets.entry', label: 'Longest entry' },
+      { id: 'memory.budgets', label: MEMORY_WORDS.budgetTitle },
+      { id: 'memory.budgets.entry', label: MEMORY_WORDS.entryLength },
     ],
     terms: [
       'USER.md',
@@ -280,11 +281,11 @@ const SECTION_LIST = [
     settings: [
       { id: 'workflowDefaultMode', label: 'Default mode for new tasks' },
       { id: 'jiraEnabled', label: 'Start assigned Jira tickets automatically' },
-      { id: 'jiraIntervalMs', label: 'Check Jira every (seconds)' },
+      { id: 'jiraIntervalMs', label: 'Check Jira every' },
       { id: 'automaticRunsPaused', label: 'Pause automatic runs' },
       { id: 'automaticSpendCap', label: 'Daily spend cap for automatic runs' },
-      { id: 'botChatRetentionDays', label: 'Keep bot chats (days)' },
-      { id: 'projectChatRetentionDays', label: 'Keep project chats (days)' },
+      { id: 'botChatRetentionDays', label: 'Keep bot chats' },
+      { id: 'projectChatRetentionDays', label: 'Keep project chats' },
     ],
     terms: ['manual', 'auto', 'cleanup', 'retention', 'cron', 'heartbeat', 'budget', 'cost'],
     summary: (settings) => (settings.workflowDefaultMode === 'auto' ? 'Auto' : 'Manual'),
@@ -305,7 +306,7 @@ const SECTION_LIST = [
       { id: 'stages.kind', label: 'What this stage does' },
       { id: 'stages.handsBackAfter', label: 'A run hands back after' },
       { id: 'stages.draft', label: 'Open pull requests as drafts' },
-      { id: 'stages.jira', label: 'Jira ticket moves' },
+      { id: 'stages.jira', label: 'Pull requests and Jira' },
     ],
     terms: [
       'prompts',
@@ -374,12 +375,11 @@ const SECTION_LIST = [
       { id: 'instances.address', label: 'Address' },
       { id: 'instances.links', label: 'Linked instances' },
       { id: 'instances.invite', label: 'Invite code' },
-      { id: 'instances.syncTodos', label: 'Sync todos' },
-      { id: 'instances.syncCalendar', label: 'Sync the calendar' },
+      ...LINK_SYNC.switches.map(({ id, label }) => ({ id, label })),
       { id: 'instances.sharing', label: 'Share on this network' },
       { id: 'instances.networkName', label: 'Network name' },
       { id: 'instances.ownAddress', label: 'Use my own address instead' },
-      { id: 'instances.nearby', label: 'Nearby Visors' },
+      { id: 'instances.nearby', label: NEARBY_WORDS.title },
       { id: VM_INSTANCES.setting, label: VM_INSTANCES.label },
     ],
     terms: ['switcher', 'link', 'badge', 'sync'],

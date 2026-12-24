@@ -35,7 +35,7 @@ it('a switch saves only its own setting, and a typed change waiting for Save the
   const page = await openWorkflow();
 
   await keepBotChatsLonger(page);
-  await waitFor(() => expect(status()).toBe('Unsaved: Keep bot chats (days)'));
+  await waitFor(() => expect(status()).toBe('Unsaved: Keep bot chats'));
 
   await page.user.click(page.pause);
 
@@ -45,7 +45,7 @@ it('a switch saves only its own setting, and a typed change waiting for Save the
   expect(page.settings.saves[0]?.settings.automaticRunsPaused).toBe(true);
   expect(page.settings.saves[0]?.settings.botChatRetentionDays).toBe(2);
 
-  expect(status()).toBe('Unsaved: Keep bot chats (days)');
+  expect(status()).toBe('Unsaved: Keep bot chats');
   expect(document.body.textContent).not.toContain('Settings changed elsewhere');
 
   await page.clickText('.settings-save button', 'Save changes');
@@ -180,7 +180,7 @@ it('a Save refused because of a save elsewhere moves onto it and saves again whe
   await waitFor(() => expect(page.settings.saves).toHaveLength(1));
   await waitFor(() => expect(saveButton().disabled).toBe(false));
   expect(document.querySelector('.settings-save [role="alert"]')).toBeNull();
-  expect(status()).toBe('Unsaved: Keep bot chats (days)');
+  expect(status()).toBe('Unsaved: Keep bot chats');
 
   await page.user.click(saveButton());
   await waitFor(() => expect(status()).toStartWith('Saved'));
@@ -252,7 +252,7 @@ it('Save waits while a switch saves, and a failed Save leaves the switches worki
     ),
   );
   expect(page.pause.disabled).toBe(false);
-  expect(status()).toBe('Unsaved: Keep bot chats (days)');
+  expect(status()).toBe('Unsaved: Keep bot chats');
 });
 
 it('a switch refused as out of date twice gives up with one toast', async () => {

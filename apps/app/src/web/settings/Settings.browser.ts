@@ -363,12 +363,12 @@ test('on a page with both, a switch saves at once while a typed change waits for
 
   await days.fill('7');
   await days.press('Tab');
-  await expect(status).toHaveText('Unsaved: Keep bot chats (days)');
+  await expect(status).toHaveText('Unsaved: Keep bot chats');
 
   await page.locator('[data-setting-id="automaticRunsPaused"]').click();
   await expect.poll(() => settings.snapshot().settings.automaticRunsPaused).toBe(true);
   expect(settings.snapshot().settings.botChatRetentionDays).toBe(2);
-  await expect(status).toHaveText('Unsaved: Keep bot chats (days)');
+  await expect(status).toHaveText('Unsaved: Keep bot chats');
   await expect(page.getByText('Settings changed elsewhere')).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Save changes' }).click();
