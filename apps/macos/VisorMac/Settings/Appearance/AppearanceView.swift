@@ -10,7 +10,7 @@ struct AppearanceView: View {
   @State private var deleting: VisorTheme?
 
   var body: some View {
-    let current = Appearance.resolve(app.dashboard)
+    let current = Appearance.resolve(app.dashboard).theme(light: ThemeStore.shared.systemLight)
     let custom = app.dashboard?.appearance?.custom ?? []
 
     SettingsList {
@@ -54,12 +54,12 @@ struct AppearanceView: View {
     ) { theme in
       Button("Delete theme", role: .destructive) { remove(theme) }
     } message: { _ in
-      Text("Every device goes back to One Dark if it was using it.")
+      Text("Every device goes back to Auto if it was using it.")
     }
   }
 
   private func wear(_ draft: ThemeDraft?) {
-    if let draft { _ = ThemeStore.shared.apply(draft.theme) } else { Appearance.update(app.dashboard) }
+    if let draft { _ = ThemeStore.shared.apply(.picked(draft.theme)) } else { Appearance.update(app.dashboard) }
   }
 
   private func save() {

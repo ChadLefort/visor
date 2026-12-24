@@ -4,7 +4,7 @@ Visor keeps the current stage, agent status, blockers and next action visible. L
 
 ## Colors and identity
 
-The default palette comes from Chad's One Dark Neovim theme. Users can switch to a built-in or custom theme in Settings, Appearance.
+The default palette comes from Chad's One Dark Neovim theme. The default theme choice, Auto, draws it on a dark system and GitHub Light on a light one. Users can switch to a built-in or custom theme in Settings, Appearance.
 
 | Source                           | Location                                        |
 | -------------------------------- | ----------------------------------------------- |

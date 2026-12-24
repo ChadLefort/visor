@@ -1,11 +1,17 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { parseAppearance, resolveTheme } from '@visor/shared/appearance/themes';
-import type { Appearance, Theme } from '@visor/shared/appearance/themes';
+import {
+  AUTO_THEME,
+  DEFAULT_APPEARANCE,
+  parseAppearance,
+  resolveTheme,
+} from '@visor/shared/appearance/themes';
+import type { Appearance, Scheme, Theme } from '@visor/shared/appearance/themes';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { call } from '@visor/ui/api';
 import { paintTheme, themeCache } from '@visor/ui/themes/cache';
-import { themeCss } from '@visor/ui/themes/css';
+import { autoThemeCss, themeCss } from '@visor/ui/themes/css';
 import { setSyntaxTheme } from '@visor/ui/themes/syntax';
+import { systemScheme, useSystemScheme } from '@visor/ui/themes/system-scheme';
 import { hc } from 'hono/client';
 import { createContext, use, useLayoutEffect } from 'react';
 
@@ -19,25 +25,38 @@ import { mutateWithRetry } from '~/web/shared/mutate-with-retry';
 
 const api = hc<AppearanceApp>('/api');
 
-export const drawTheme = (theme: Theme, preview = false) => {
-  const css = themeCss(theme);
-
+export const previewTheme = (theme: Theme, css = themeCss(theme)) => {
   paintTheme(css);
   followThemeColor(theme.palette.sidebar);
   setSyntaxTheme({ theme: theme.syntax, themeType: theme.scheme });
+};
 
-  if (preview) return;
+export const drawAppearance = (appearance: Appearance, scheme: Scheme) => {
+  const auto = appearance.theme === AUTO_THEME;
+  const theme = resolveTheme(appearance, scheme);
+  const css = auto ? autoThemeCss : themeCss(theme);
 
-  // Without storage the theme still draws now; the next load just starts in One Dark.
-  themeCache.setState({ css, syntax: theme.syntax, scheme: theme.scheme });
+  previewTheme(theme, css);
+  themeCache.setState({
+    css,
+    syntax: auto ? undefined : theme.syntax,
+    scheme: auto ? undefined : theme.scheme,
+  });
   desktopBridge()?.setLaunchColors?.({
     background: theme.palette.panel,
     accent: theme.palette.accent,
+    ...(auto ? { auto } : {}),
   });
 };
 
 export const useAppearance = (): Appearance | undefined =>
   parseAppearance(useDashboardPart(({ appearance }) => appearance).data);
+
+export const useTheme = () => {
+  const appearance = useAppearance() ?? DEFAULT_APPEARANCE;
+
+  return resolveTheme(appearance, useSystemScheme());
+};
 
 // oxlint-disable-next-line visor/comments
 /** The iPhone app can draw in a theme of its own, which the pages it hosts take up over Visor's. */
@@ -46,6 +65,7 @@ export const ThemeChoice = createContext<string | undefined>(undefined);
 export const useThemeSync = () => {
   const appearance = useAppearance();
   const chosen = use(ThemeChoice);
+  const scheme = useSystemScheme();
 
   const signature = appearance
     ? JSON.stringify({ ...appearance, theme: chosen ?? appearance.theme })
@@ -54,8 +74,8 @@ export const useThemeSync = () => {
   useLayoutEffect(() => {
     const parsed = signature ? parseAppearance(JSON.parse(signature)) : undefined;
 
-    if (parsed) drawTheme(resolveTheme(parsed));
-  }, [signature]);
+    if (parsed) drawAppearance(parsed, scheme);
+  }, [signature, scheme]);
 };
 
 export const useSaveAppearance = () => {
@@ -72,7 +92,7 @@ export const useSaveAppearance = () => {
       return call(api.appearance.$post({ json: change(saved) }));
     },
     onSuccess: (appearance) => {
-      drawTheme(resolveTheme(appearance));
+      drawAppearance(appearance, systemScheme());
       updateDashboard(client, (dashboard) => ({ ...dashboard, appearance }));
     },
   });

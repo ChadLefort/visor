@@ -72,7 +72,7 @@ const mine: Theme = { ...BUILT_IN_THEMES[3], id: 'custom-mine', name: 'Mine' };
 test('the chosen theme and custom ones reach every device through the dashboard', async () => {
   const app = await openApp();
 
-  expect((await app.dashboard()).appearance).toEqual({ theme: 'one-dark', custom: [] });
+  expect((await app.dashboard()).appearance).toEqual({ theme: 'auto', custom: [] });
   await app.settings.appearance.update(() => ({ theme: 'custom-mine', custom: [mine] }));
   expect((await app.dashboard()).appearance).toEqual({ theme: 'custom-mine', custom: [mine] });
 });

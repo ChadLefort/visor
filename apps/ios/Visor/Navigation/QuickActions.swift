@@ -22,6 +22,10 @@ enum QuickActions {
 
 /// Hears an icon action while the app runs; one that launches it arrives with the scene's options.
 final class QuickActionScene: NSObject, UIWindowSceneDelegate {
+  func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
+    if let scene = scene as? UIWindowScene { SystemScheme.follow(scene) }
+  }
+
   func windowScene(_ windowScene: UIWindowScene, performActionFor item: UIApplicationShortcutItem) async -> Bool {
     QuickActions.open(item)
 

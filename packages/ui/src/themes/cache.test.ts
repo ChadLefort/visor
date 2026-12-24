@@ -35,11 +35,21 @@ it('paints the theme drawn last before anything loads', () => {
 
   const { replaced, document, window } = page();
 
-  new Function(themeScript)();
+  new Function(themeScript())();
 
   expect(replaced).toEqual([':root{--bg-solid:#fff}']);
   expect(document.adoptedStyleSheets).toHaveLength(1);
   expect(window.__visorThemeSheet).toBe(document.adoptedStyleSheets[0] as CSSStyleSheet);
+});
+
+it('paints what the page gives it until a theme was drawn here', () => {
+  themeCache.clear();
+
+  const { replaced } = page();
+
+  new Function(themeScript(':root{--bg-solid:#eee}'))();
+
+  expect(replaced).toEqual([':root{--bg-solid:#eee}']);
 });
 
 it('keeps the sheet it already drew when the router runs the script again', () => {
@@ -47,8 +57,8 @@ it('keeps the sheet it already drew when the router runs the script again', () =
 
   const { document, window } = page();
 
-  new Function(themeScript)();
-  new Function(themeScript)();
+  new Function(themeScript())();
+  new Function(themeScript())();
 
   expect(document.adoptedStyleSheets).toHaveLength(1);
   expect(window.__visorThemeSheet).toBe(document.adoptedStyleSheets[0] as CSSStyleSheet);

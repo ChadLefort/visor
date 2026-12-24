@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
-import { DEFAULT_APPEARANCE } from '@visor/shared/appearance/themes';
+import { AUTO_THEME, autoTheme, DEFAULT_APPEARANCE } from '@visor/shared/appearance/themes';
 import type { SettingsSnapshot } from '@visor/shared/settings/settings';
-import { expect, test } from '@visor/testing/browser/browser.fixture';
+import { expect, keepScreen, test } from '@visor/testing/browser/browser.fixture';
 import type { OpenFixture } from '@visor/testing/browser/browser.fixture';
 
 import { DEMO_JIRA_BOARD } from '~/demo/jira-boards';
@@ -859,4 +859,35 @@ test.describe('the Visor CLI panel on a phone', () => {
     await page.goto('about:blank');
     await openCli(page, openFixture, BUNDLED_CLI);
   });
+});
+
+const drawnScheme = (page: Page) =>
+  page.evaluate(() => getComputedStyle(document.documentElement).colorScheme);
+
+const drawnBackground = (page: Page) =>
+  page.evaluate(() =>
+    getComputedStyle(document.documentElement).getPropertyValue('--bg-solid').trim(),
+  );
+
+test('Auto turns with the system while the page is open, and a picked theme stays', async ({
+  page,
+  openFixture,
+}) => {
+  await openThemed(page, openFixture, '/settings/appearance', AUTO_THEME);
+
+  const themes = page.getByRole('radiogroup', { name: 'Theme' });
+
+  await expect(themes.getByRole('radio').first()).toBeChecked();
+  await expect(themes.getByRole('radio', { name: /^Auto/ })).toBeChecked();
+  await expect.poll(() => drawnBackground(page)).toBe(autoTheme('dark').palette.bg);
+
+  await page.emulateMedia({ colorScheme: 'light' });
+  await expect.poll(() => drawnBackground(page)).toBe(autoTheme('light').palette.bg);
+  await expect(page.getByRole('button', { name: 'New theme from GitHub Light' })).toBeVisible();
+  await keepScreen(page, 'auto-light');
+
+  await page.goto('about:blank');
+  await openThemed(page, openFixture, '/settings/appearance', 'one-dark');
+  await expect(themes.getByRole('radio', { name: 'One Dark' })).toBeChecked();
+  await expect.poll(() => drawnScheme(page)).toBe('dark');
 });

@@ -13,24 +13,25 @@ enum Appearance {
     VisorTheme.builtIn + (dashboard?.appearance?.custom ?? [])
   }
 
-  static func resolve(_ dashboard: Dashboard?) -> VisorTheme {
-    if !override.isEmpty, let picked = choices(dashboard).first(where: { $0.id == override }) { return picked }
-
-    return dashboard?.theme ?? ThemeStore.shared.theme
+  static func resolve(_ dashboard: Dashboard?) -> ThemeChoice {
+    ThemeChoice(id: override, among: choices(dashboard)) ?? dashboard?.theme ?? ThemeStore.shared.choice
   }
 
   static func update(_ dashboard: Dashboard?) {
-    let theme = resolve(dashboard)
+    let choice = resolve(dashboard)
 
-    guard ThemeStore.shared.apply(theme) else { return }
+    guard ThemeStore.shared.apply(choice) else { return }
 
-    updateIcon(theme)
+    updateIcon(choice)
   }
 
-  static func updateIcon(_ theme: VisorTheme) {
+  // oxlint-disable-next-line visor/comments -- iOS puts up an alert each time an icon changes
+  /// Auto keeps the standard icon, or iOS would put up its alert at every sunset.
+  static func updateIcon(_ choice: ThemeChoice) {
     let name: String? =
-      iconFollowsTheme && theme.id != VisorTheme.oneDark.id && VisorTheme.builtIn.contains(where: { $0.id == theme.id })
-      ? "AppIcon-\(theme.id)" : nil
+      if iconFollowsTheme, case .picked(let theme) = choice, theme.id != VisorTheme.oneDark.id,
+        VisorTheme.builtIn.contains(where: { $0.id == theme.id })
+      { "AppIcon-\(theme.id)" } else { nil }
 
     Surfaces.wear(icon: name)
   }

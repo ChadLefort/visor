@@ -4,7 +4,7 @@ import type { WorkStage } from '@visor/shared/github/work-stage';
 import { currentTheme, useThemeStore } from './appearance';
 
 export const useStageColor = () => {
-  const { palette } = currentTheme(useThemeStore((state) => state.appearance));
+  const { palette } = useThemeStore(currentTheme);
 
   return (stage: WorkStage) => palette[STAGE_COLORS[stage]];
 };

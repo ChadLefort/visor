@@ -73,6 +73,7 @@ export const setTestTimeZone = (timeZone: string) => {
 // happy-dom's own loads, like a page a link opens in a new window, go past the `fetch` stub, so
 // it opens no pages and answers whatever else it asks for itself with a 404.
 type HappyDomSettings = {
+  device: { prefersColorScheme: string };
   navigation: Record<
     'disableMainFrameNavigation' | 'disableChildFrameNavigation' | 'disableChildPageNavigation',
     boolean
@@ -87,7 +88,11 @@ type HappyDomSettings = {
   };
 };
 
-const SettingsShapeSchema = z.object({ navigation: z.object({}), fetch: z.object({}) });
+const SettingsShapeSchema = z.object({
+  device: z.object({}),
+  navigation: z.object({}),
+  fetch: z.object({}),
+});
 
 const HappyDomSchema = z.object({
   happyDOM: z.object({
@@ -97,7 +102,7 @@ const HappyDomSchema = z.object({
   }),
 });
 
-const keepOffNetwork = () => {
+const settleHappyDom = () => {
   const happyDom = z.safeParse(HappyDomSchema, window);
 
   if (!happyDom.success) {
@@ -106,7 +111,11 @@ const keepOffNetwork = () => {
     );
   }
 
-  const { navigation, fetch: loads } = happyDom.data.happyDOM.settings;
+  const { device, navigation, fetch: loads } = happyDom.data.happyDOM.settings;
+
+  // oxlint-disable-next-line visor/comments -- happy-dom says light unless told
+  // Dark, so Auto, the default theme, draws One Dark as in the browser tests.
+  device.prefersColorScheme = 'dark';
 
   navigation.disableMainFrameNavigation = true;
   navigation.disableChildFrameNavigation = true;
@@ -186,7 +195,7 @@ export const renderComponent = (
   if (timeZone) setTestTimeZone(timeZone);
 
   answerFetches(handleRequest);
-  keepOffNetwork();
+  settleHappyDom();
   holdNotifications(queryClient);
 
   const Providers = ({ children }: { children: ReactNode }) => (

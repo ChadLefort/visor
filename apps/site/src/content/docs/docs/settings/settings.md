@@ -31,7 +31,11 @@ To revisit first-run setup without losing existing values, open Settings, Accoun
 
 ## Appearance
 
-Settings, Appearance holds the theme, background, sidebar size, working pets and message sides. **Background** is **Dots**, faint dots behind every page and around the eye on Home, or **Plain**, with none. It applies on every device and linked instance, and the Mac and iPhone apps have the same choice.
+Settings, Appearance holds the theme, background, sidebar size, working pets and message sides.
+
+**Auto**, the first theme, draws One Dark or GitHub Light as each device's system switches between dark and light. What can't tell, like the wall frame and a Voice PE's ring, stays in One Dark.
+
+**Background** is **Dots**, faint dots behind every page and around the eye on Home, or **Plain**, with none. It applies on every device and linked instance, and the Mac and iPhone apps have the same choice.
 
 **Messages on opposite sides** puts your messages on the right and replies on the left, like a messaging app. It applies on every device and linked instance, and the iPhone app has the same switch in Settings, Appearance. When it's off, your messages sit in the same column as replies.
 

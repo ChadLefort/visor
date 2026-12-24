@@ -6286,6 +6286,12 @@
       }
     }
   ],
+  "autoTheme": {
+    "id": "auto",
+    "dark": "one-dark",
+    "light": "github-light"
+  },
+  "defaultTheme": "auto",
   "checkStates": {
     "failed": {
       "label": "Failed",

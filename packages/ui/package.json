@@ -77,6 +77,7 @@
     "./themes/cache": "./src/themes/cache.ts",
     "./themes/css": "./src/themes/css.ts",
     "./themes/syntax": "./src/themes/syntax.ts",
+    "./themes/system-scheme": "./src/themes/system-scheme.ts",
     "./themes/theme-tokens": "./src/themes/theme-tokens.ts",
     "./themes/tokens": "./src/themes/tokens.ts",
     "./toasts/toast": "./src/toasts/toast.ts",

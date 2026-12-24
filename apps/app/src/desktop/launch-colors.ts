@@ -1,20 +1,20 @@
 import { join } from 'node:path';
 
+import type { Scheme } from '@visor/shared/appearance/themes';
 import { writeFileAtomic } from '@visor/shared/files/write-atomic.node';
 
-import { DEFAULT_LAUNCH_COLORS, LaunchColorsSchema } from './launch-colors-schema';
+import { autoLaunchColors, LaunchColorsSchema } from './launch-colors-schema';
 import type { LaunchColors } from './launch-colors-schema';
 
 const FILE = 'desktop-launch.json';
 
-export const readLaunchColors = async (root: string): Promise<LaunchColors> => {
+export const readLaunchColors = async (root: string, scheme: Scheme): Promise<LaunchColors> => {
   try {
-    return (
-      LaunchColorsSchema.safeParse(await Bun.file(join(root, FILE)).json()).data ??
-      DEFAULT_LAUNCH_COLORS
-    );
+    const kept = LaunchColorsSchema.safeParse(await Bun.file(join(root, FILE)).json()).data;
+
+    return kept && !kept.auto ? kept : autoLaunchColors(scheme);
   } catch {
-    return DEFAULT_LAUNCH_COLORS;
+    return autoLaunchColors(scheme);
   }
 };
 

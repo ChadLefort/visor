@@ -39,7 +39,7 @@ func assertLook(
         safeArea: scene.windows.first?.safeAreaInsets ?? .zero, size: scene.screen.bounds.size, traits: traits))
     : .sizeThatFits
 
-  ThemeStore.shared.apply(.oneDark)
+  ThemeStore.shared.apply(.picked(.oneDark))
 
   assertSnapshot(
     of: view.frame(width: screen ? nil : scene.screen.bounds.width).background(Palette.bg)

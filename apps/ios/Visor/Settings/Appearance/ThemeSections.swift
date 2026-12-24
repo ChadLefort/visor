@@ -6,25 +6,29 @@ struct ThemeSections: View {
   @AppStorage(ThemeSettings.override) private var override = ""
 
   var body: some View {
+    let visor = app.dashboard?.theme ?? .auto
+
     Section {
-      choice(nil, title: "Match Visor", detail: app.dashboard?.theme.name ?? "One Dark")
+      row(id: "", title: "Match Visor", detail: visor.name, choice: visor)
     }
     .listRowBackground(Palette.panel)
 
     Section("Themes") {
+      row(id: ThemeChoice.auto.id, title: ThemeChoice.auto.name, detail: "Follows iOS", choice: .auto)
+
       ForEach(Appearance.choices(app.dashboard)) { theme in
-        choice(theme, title: theme.name, detail: theme.light ? "Light" : "Dark")
+        row(id: theme.id, title: theme.name, detail: theme.light ? "Light" : "Dark", choice: .picked(theme))
       }
     }
     .listRowBackground(Palette.panel)
   }
 
-  private func choice(_ theme: VisorTheme?, title: String, detail: String) -> some View {
+  private func row(id: String, title: String, detail: String, choice: ThemeChoice) -> some View {
     Button {
-      override = theme?.id ?? ""
+      override = id
     } label: {
       HStack(spacing: 12) {
-        Swatch(theme: theme ?? app.dashboard?.theme ?? .oneDark)
+        ThemeChoiceSwatch(choice: choice) { Swatch(theme: $0) }
 
         VStack(alignment: .leading, spacing: 1) {
           Text(title).foregroundStyle(Palette.text)
@@ -33,7 +37,7 @@ struct ThemeSections: View {
 
         Spacer()
 
-        if override == (theme?.id ?? "") { Image(systemName: "checkmark").foregroundStyle(Palette.accent) }
+        if override == id { Image(systemName: "checkmark").foregroundStyle(Palette.accent) }
       }
       .contentShape(.rect)
     }

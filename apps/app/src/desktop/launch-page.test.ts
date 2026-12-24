@@ -5,10 +5,10 @@ import { LAUNCH_BACKGROUND } from '@visor/brand/palette';
 
 import { introEyeKeyframes } from '~/web/pwa/launch-intro';
 
-import { DEFAULT_LAUNCH_COLORS } from './launch-colors-schema';
+import { autoLaunchColors } from './launch-colors-schema';
 import { launchPage } from './launch-page';
 
-const page = launchPage(DEFAULT_LAUNCH_COLORS);
+const page = launchPage(autoLaunchColors('dark'));
 
 test('the launch page runs no script and loads nothing', () => {
   expect(page).not.toContain('<script');

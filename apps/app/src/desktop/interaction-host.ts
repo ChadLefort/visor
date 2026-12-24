@@ -396,7 +396,9 @@ const handleInteraction = (
       return;
     case 'launch-colors':
       if (z.validate(LaunchColorsSchema, payload)) {
-        adapter.setLaunchColors({ background: payload.background, accent: payload.accent });
+        const { background, accent, auto } = payload;
+
+        adapter.setLaunchColors({ background, accent, ...(auto ? { auto } : {}) });
       }
 
       return;

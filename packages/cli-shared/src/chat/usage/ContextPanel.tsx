@@ -20,7 +20,7 @@ type PartProps = { part: BurdenPart; total: number };
 
 const Part = ({ part, total }: PartProps) => {
   const hex = useHex();
-  const { palette } = currentTheme(useThemeStore((state) => state.appearance));
+  const { palette } = useThemeStore(currentTheme);
   const tone = BURDEN_TONES[part.label];
 
   return (
