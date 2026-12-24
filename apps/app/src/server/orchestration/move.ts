@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 import type { Conversation, Tx } from '@earendil-works/pi-durable';
+import { getLogger } from '@logtape/logtape';
 import { vmAt } from '@visor/shared/link/vm-address';
 import { RequestError } from '@visor/shared/responses';
 import { THIS_INSTANCE } from '@visor/shared/workflow/orchestration';
@@ -23,6 +24,8 @@ import type { MoveOutcome, RunLook } from './run-report';
 import { dropMove, findRun, sendToRun, stopHere, stopReplacement } from './runs';
 import { admitHere, modelOf, orchestratorOf, ownersWordIn, watchInput } from './split';
 import type { RunWatchInput, SplitDependencies } from './split';
+
+const logger = getLogger(['visor', 'orchestration', 'move']);
 
 export type MoveDependencies = SplitDependencies & {
   moveWaitMs?: number;
@@ -223,8 +226,11 @@ const keep = async (
 };
 
 // Words Visor wrote pass on; anything else, like a file error, becomes plain text.
-const reasonOf = (error: unknown) =>
-  error instanceof RequestError ? error.message : 'something went wrong on this instance.';
+const reasonOf = (error: unknown, run: StoredRun) => {
+  logger.warning('Run {run} could not move: {error}', { run: run.key, error });
+
+  return error instanceof RequestError ? error.message : 'something went wrong on this instance.';
+};
 
 // The branch that carries the run's work on: here already for a run here, brought home first from
 // another instance, since every move goes through this one.
@@ -246,7 +252,9 @@ const carriedBranch = async (
     run,
     repository,
     branch: look.branch,
-  }).catch((error: unknown) => ({ refused: `its branch didn't come here: ${reasonOf(error)}` }));
+  }).catch((error: unknown) => ({
+    refused: `its branch didn't come here: ${reasonOf(error, run)}`,
+  }));
 
   if ('empty' in landed) return { branch: undefined };
 
@@ -260,12 +268,24 @@ const stopOld = async (
   state: 'moved' | 'stopped',
 ) => {
   if (isRemote(run)) {
-    await askRemote(dependencies.peers, key, run, { action: 'stop' });
+    const answer = await askRemote(dependencies.peers, key, run, { action: 'stop' });
+
+    if (answer.kind !== 'answered') {
+      logger.warning('After its move, run {run} was not stopped where it ran: {reason}', {
+        run: run.key,
+        reason: answer.reason,
+      });
+    }
 
     return;
   }
 
-  await stopHere(dependencies, run.key, state).catch(() => undefined);
+  await stopHere(dependencies, run.key, state).catch((error: unknown) => {
+    logger.warning('After its move, run {run} could not be stopped here: {error}', {
+      run: run.key,
+      error,
+    });
+  });
 };
 
 const completeMove = async (
@@ -450,7 +470,7 @@ export const finishMove = (
   // Whatever goes wrong ends the move and stops any new run it started, so nothing is left
   // waiting on a move nothing finishes, or running with no one watching it.
   moveOn(dependencies, input, run, look).catch((error: unknown) =>
-    keep(dependencies, input.orchestrator, run, `It wasn't moved: ${reasonOf(error)}`),
+    keep(dependencies, input.orchestrator, run, `It wasn't moved: ${reasonOf(error, run)}`),
   );
 
 const moveOn = async (
