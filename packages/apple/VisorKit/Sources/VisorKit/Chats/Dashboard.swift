@@ -55,6 +55,7 @@ public struct Dashboard: Decodable, Sendable, Hashable {
   public let crons: [Cron]?
   public internal(set) var todos: [OwnerTodo]?
   public let home: Home?
+  let upcoming: CalendarSources?
   public let sidebar: Sidebar?
   let browser: Browser?
   public var pins: [Pin]?
@@ -68,7 +69,7 @@ public struct Dashboard: Decodable, Sendable, Hashable {
   private var conversationIndex: ConversationIndex
 
   private enum CodingKeys: String, CodingKey {
-    case tickets, chats, archivedCount, projects, speech, appearance, homeAssistant, discord, crons, todos, home,
+    case tickets, chats, archivedCount, projects, speech, appearance, homeAssistant, discord, crons, todos, home, upcoming,
       sidebar,
       browser, pins,
       sections, localTasks, scripts, keybindings, vim, clearedNotices, jira
@@ -90,6 +91,7 @@ public struct Dashboard: Decodable, Sendable, Hashable {
     crons = try container.decodeIfPresent([Cron].self, forKey: .crons)
     todos = try container.decodeIfPresent([OwnerTodo].self, forKey: .todos)
     home = try container.decodeIfPresent(Home.self, forKey: .home)
+    upcoming = try container.decodeIfPresent(CalendarSources.self, forKey: .upcoming)
     sidebar = try container.decodeIfPresent(Sidebar.self, forKey: .sidebar)
     browser = try container.decodeIfPresent(Browser.self, forKey: .browser)
     pins = try container.decodeIfPresent([Pin].self, forKey: .pins)
@@ -221,6 +223,7 @@ public struct Dashboard: Decodable, Sendable, Hashable {
     crons = nil
     todos = nil
     home = nil
+    upcoming = nil
     jira = nil
     sidebar = nil
     browser = nil

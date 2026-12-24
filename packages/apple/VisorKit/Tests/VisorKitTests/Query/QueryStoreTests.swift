@@ -345,6 +345,24 @@ private func counted(_ key: QueryKey, _ reads: Reads, fresh: Duration = .seconds
   watching.cancel()
 }
 
+@MainActor
+@Test func aReadNobodyWatchesIsAskedAgainWhenItsAnswerIsDropped() async throws {
+  let reads = Reads()
+  let queries = store(Clock())
+  let cell = queries[counted(QueryKey("calendar", "sources"), reads)]
+
+  await reads.hold()
+
+  let loading = Task { await cell.load() }
+
+  try await until { await reads.count == 1 }
+  queries.use(VisorClient(server: Server(origin: URL(string: "https://glados.aperture.example")!), cookie: nil))
+  await reads.release()
+  await loading.value
+
+  #expect(cell.value == 2)
+}
+
 private actor Commits {
   private(set) var reads: [String?] = []
   private var expire = false

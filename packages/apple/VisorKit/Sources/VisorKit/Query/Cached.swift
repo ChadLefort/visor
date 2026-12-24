@@ -141,17 +141,13 @@ public final class Cached<Value: Sendable>: StoredQuery {
   }
 
   func revalidate(force: Bool) async {
-    if let running { return await join(running) }
+    if running == nil {
+      guard force || stale else { return }
 
-    guard force || stale else { return }
+      start()
+    }
 
-    fetches += 1
-
-    let number = fetches
-    let task = Task { await fetch(number) }
-
-    running = task
-    await join(task)
+    await join()
   }
 
   func invalidate() {
@@ -163,7 +159,7 @@ public final class Cached<Value: Sendable>: StoredQuery {
       fetching = false
     }
 
-    if watched { Task { await revalidate(force: true) } }
+    readAgain()
   }
 
   func clear() {
@@ -176,8 +172,7 @@ public final class Cached<Value: Sendable>: StoredQuery {
     problem = nil
     version = nil
     restoring = nil
-
-    if watched { Task { await revalidate(force: true) } }
+    readAgain()
   }
 
   func set(_ value: Value) {
@@ -245,12 +240,28 @@ public final class Cached<Value: Sendable>: StoredQuery {
     }
   }
 
-  private func join(_ task: Task<Void, Never>) async {
+  private func start() {
+    fetches += 1
+
+    let number = fetches
+
+    running = Task { await fetch(number) }
+  }
+
+  private func readAgain() {
+    guard watched || wanting > 0 else { return }
+
+    start()
+    Task { await join() }
+  }
+
+  /// Waits for the read under way, and for the one that replaces it when the answer is asked again meanwhile.
+  private func join() async {
     let waiter = Waiter()
 
     wanting += 1
     await withTaskCancellationHandler {
-      await task.value
+      while !waiter.gone, let running { await running.value }
     } onCancel: {
       Task { @MainActor in self.drop(waiter) }
     }

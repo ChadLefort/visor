@@ -164,12 +164,14 @@ private struct TodayCard: View {
     HomeCardFrame(kind: .today) {
       HomeCardLink(label: "Calendar", route: .calendar)
     } content: {
-      if let today = app.homeSources.today {
-        TimelineView(.everyMinute) { context in rows(today, archived: archived, now: context.date) }
-      } else {
-        VStack(spacing: HomeRoom.gap) {
-          ForEach(Array(GhostSamples.events.enumerated()), id: \.offset) { index, event in
-            TodayRow(event: event) {}.ghostRow(index, label: "Loading today")
+      TimelineView(.everyMinute) { context in
+        if let today = app.homeSources.today(dashboard, now: context.date) {
+          rows(today, archived: archived, now: context.date)
+        } else {
+          VStack(spacing: HomeRoom.gap) {
+            ForEach(Array(GhostSamples.events.enumerated()), id: \.offset) { index, event in
+              TodayRow(event: event) {}.ghostRow(index, label: "Loading today")
+            }
           }
         }
       }
@@ -179,8 +181,7 @@ private struct TodayCard: View {
     }
   }
 
-  private func rows(_ today: [Occurrence], archived: [String], now: Date) -> some View {
-    let left = today.filter { $0.allDay || $0.end > now }
+  private func rows(_ left: [Occurrence], archived: [String], now: Date) -> some View {
     let fits = HomeRoom.fits(HomeRoom.row, in: room)
     let found = ChatsService.archived(keys: archived).flatMap { app.queries[$0].value ?? [] }
     let crons = (dashboard?.finishedCrons(archived: found, now: now) ?? [])

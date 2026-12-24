@@ -78,6 +78,7 @@ public struct CalendarSources: Decodable, Sendable, Hashable {
   public let google: [ExternalEvent]?
   public let googleError: String?
   public let reminder: String?
+  let reading: Bool?
 }
 
 public struct CalendarInfo: Decodable, Sendable, Hashable {

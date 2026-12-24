@@ -14,6 +14,6 @@ public enum HomeService {
 
   public static let forecast = Query<Forecast?>.get(
     root.appending("forecast"), "/api/home-assistant/forecast", as: Outlook.self,
-    fresh: Contract.shared.queryTiming.weather.fresh
+    fresh: Contract.shared.queryTiming.weather.fresh, every: Contract.shared.queryTiming.weather.fresh
   ) { $0.forecast }
 }

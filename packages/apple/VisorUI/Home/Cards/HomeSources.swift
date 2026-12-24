@@ -33,22 +33,8 @@ final class HomeSources {
 
   var servers: ServersOverview? { queries?[ServersService.overview()].value }
 
-  var today: [Occurrence]? {
-    guard let queries else { return nil }
-
-    let day = Self.today
-    let sources = queries[CalendarService.sources(from: day.start, to: day.end)]
-
-    guard let read = sources.value else { return sources.problem == nil ? nil : [] }
-
-    return Occurrence.all(read, calendars: queries[CalendarService.calendars].value?.calendars ?? [])
-      .filter { $0.on(day.start) && ($0.allDay || $0.end > .now) }
-  }
-
-  private static var today: DateInterval {
-    let start = Calendar.current.startOfDay(for: .now)
-
-    return DateInterval(start: start, end: Calendar.current.date(byAdding: .day, value: 1, to: start) ?? .now)
+  func today(_ dashboard: Dashboard?, now: Date = .now) -> [Occurrence]? {
+    dashboard?.today(calendars: queries?[CalendarService.calendars].value?.calendars ?? [], now: now)
   }
 
   func cards(_ dashboard: Dashboard?) -> [HomeCard] { saved ?? HomeCard.cards(dashboard?.home?.cards) }
@@ -109,25 +95,23 @@ final class HomeSources {
       forecasts: kinds.contains(.weather) && dashboard?.homeAssistant?.connected == true)
   }
 
-  func load(for cards: [HomeCard], dashboard: Dashboard?) async {
+  func follow(_ cards: [HomeCard], dashboard: Dashboard?, in window: WindowVisibility) async {
     guard let queries else { return }
 
     let origin = origin(of: cards, dashboard: dashboard)
     let kinds = origin.kinds
-    let day = Self.today
 
     await withTaskGroup(of: Void.self) { group in
       if origin.forecasts {
-        group.addTask { await queries[HomeService.forecast].load() }
+        group.addTask { await queries[HomeService.forecast].watch(seen: window.seen) }
       }
 
       if kinds.contains(.server) || kinds.contains(.containers) {
-        group.addTask { await queries[ServersService.overview()].load() }
+        group.addTask { await queries[ServersService.overview()].watch(seen: window.seen) }
       }
 
       if kinds.contains(.today) {
-        group.addTask { await queries[CalendarService.calendars].load() }
-        group.addTask { await queries[CalendarService.sources(from: day.start, to: day.end)].load() }
+        group.addTask { await queries[CalendarService.calendars].watch() }
       }
     }
   }
