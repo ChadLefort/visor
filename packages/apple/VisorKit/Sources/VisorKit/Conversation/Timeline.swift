@@ -192,7 +192,7 @@ public enum Timeline {
     return messages.compactMap { message in
       guard message.role == .assistant else { return message }
 
-      let text = message.text.replacing(/!\[[^\]]*\]\(([^)\s]+)\)/) { shown.contains(String($0.1)) ? "" : String($0.0) }
+      let text = shown.reduce(message.text, without)
 
       guard text != message.text else { return message }
 
@@ -200,6 +200,20 @@ public enum Timeline {
 
       return trimmed.isEmpty ? nil : message.with(text: trimmed)
     }
+  }
+
+  private static func without(_ text: String, image path: String) -> String {
+    let embed = "](\(path))"
+    var pieces = text.components(separatedBy: embed)
+    let rest = pieces.removeLast()
+
+    let kept = pieces.map { piece in
+      let label = piece.lastIndex(of: "]").map { piece[piece.index(after: $0)...] } ?? piece[...]
+
+      return label.firstRange(of: "![").map { String(piece[..<$0.lowerBound]) } ?? piece + embed
+    }
+
+    return kept.joined() + rest
   }
 
   private static let phrases: [String: @Sendable (Int) -> String] = [

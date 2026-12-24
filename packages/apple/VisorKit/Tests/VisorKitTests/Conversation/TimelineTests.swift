@@ -122,6 +122,26 @@ private func result(_ id: String, _ name: String, _ text: String = "ok", error: 
   #expect(shown.text == "Here it is.\n\n ![dog](/tmp/dog.png)")
 }
 
+private struct ShownImageCase: Decodable {
+  let name: String
+  let text: String
+  let shown: String
+}
+
+@Test func keepsWhatAGeneratedImageDoesntShowAsTheWebDoes() throws {
+  let cases = try sharedFixture(
+    "packages/shared/src/transcript/shown-images.fixtures.json", as: [ShownImageCase].self)
+  let generated = Message(
+    id: "rg", role: .tool, text: "Saved the image to /tmp/cat.png.", toolName: "generate_image", toolCallId: "g",
+    toolPhase: "result", images: [ImageAttachment(mimeType: "image/png", data: "")])
+
+  for item in cases {
+    let reply = Message(id: "2", role: .assistant, text: item.text)
+
+    #expect(Timeline.withoutShownImages([generated, reply]).last?.text == item.shown, "\(item.name)")
+  }
+}
+
 @Test func readsContentParts() {
   #expect(ToolPresentation.readable(#"[{"type":"text","text":"line"}]"#) == "line")
 }
