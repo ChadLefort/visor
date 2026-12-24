@@ -136,6 +136,30 @@ const followed = async (counted: CountedApplication, key: string) => {
   };
 };
 
+const PageSchema = z.object({ before: z.string() });
+
+const earlierEndpoints = async (
+  { request }: CountedApplication,
+  { run }: Awaited<ReturnType<typeof seed>>,
+): Promise<Endpoint[]> => {
+  const pages: Endpoint[] = [];
+  let path = `/api/tickets/${run}`;
+
+  for (let page = 1; page <= 8; page += 1) {
+    const { before } = PageSchema.parse(JSON.parse((await request('GET', path)).text));
+    const at = `/api/tickets/${run}/earlier?before=${before}`;
+
+    path = at;
+
+    pages.push({
+      name: `conversation earlier page ${page} (3,000 calls)`,
+      run: () => request('GET', at),
+    });
+  }
+
+  return pages.filter((_, index) => index === 0 || index === 7);
+};
+
 const followEndpoints = async (
   counted: CountedApplication,
   { pictures, run }: Awaited<ReturnType<typeof seed>>,
@@ -303,6 +327,7 @@ try {
 
   const timings = await time([
     ...endpoints(counted, seeded, agingClock()),
+    ...(await earlierEndpoints(counted, seeded)),
     ...(await followEndpoints(counted, seeded)),
   ]);
 

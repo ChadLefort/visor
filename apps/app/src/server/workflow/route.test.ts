@@ -196,7 +196,7 @@ test('a conversation and its earlier pages say they differ by whether pictures g
     ),
   );
 
-  for (const path of ['/api/tickets/PROJ-1', '/api/tickets/PROJ-1/earlier?pages=1']) {
+  for (const path of ['/api/tickets/PROJ-1', '/api/tickets/PROJ-1/earlier?before=9']) {
     expect((await routes.request(path)).headers.get('Vary')).toBe(IMAGE_REFS_HEADER);
   }
 });

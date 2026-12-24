@@ -70,7 +70,7 @@ const long = lastReply('long', `long message 19\n\n${'A long reply paragraph. '.
 
 const late = { before: chat('late', 40), after: chat('late', 170) };
 
-const paged = { ...chat('paged', 40), earlier: true as const };
+const paged = { ...chat('paged', 40), before: '40' };
 
 const STUDIO = 'https://studio.example.test';
 

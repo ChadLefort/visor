@@ -14,6 +14,8 @@ const ENDPOINT_BUDGETS: Record<string, number> = {
   'archived page (50 rows)': 15,
   'conversation open (300 turns)': 3,
   'conversation open after a commit (300 turns)': 3,
+  'conversation earlier page 1 (3,000 calls)': 15,
+  'conversation earlier page 8 (3,000 calls)': 15,
   'conversation follow after a step (30 pictures)': 3,
   'conversation follow after a step (3,000 calls)': 3,
   'conversation settings (300 turns)': 3,

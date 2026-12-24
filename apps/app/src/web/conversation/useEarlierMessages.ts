@@ -1,16 +1,14 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { MAX_EARLIER_PAGES } from '@visor/shared/chats/conversation';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { IMAGE_REFS_HEADERS } from '@visor/shared/images/attachments';
-import { joinMessages, keepSlid } from '@visor/shared/transcript/earlier-messages';
+import { joinEarlier, keepSlid, nextEarlier } from '@visor/shared/transcript/earlier-messages';
 import type { KeptMessages } from '@visor/shared/transcript/earlier-messages';
 import { call } from '@visor/ui/api';
 import { useState } from 'react';
 
 import { conversation, keyed } from '~/web/data/conversations';
 
-const earlierKey = (key: string, anchor: string | undefined, pages: number) =>
-  ['earlier', key, anchor, pages] as const;
+const earlierKey = (key: string, before: string | undefined) => ['earlier', key, before] as const;
 
 /**
  * The snapshot with older messages before its own, a page more each time `show` runs. Older pages
@@ -19,48 +17,42 @@ const earlierKey = (key: string, anchor: string | undefined, pages: number) =>
  */
 export const useEarlierMessages = (snapshot: ConversationSnapshot) => {
   const key = snapshot.ticket.key;
-  const [pages, setPages] = useState(0);
-  // The first message when earlier ones were first asked for, so each opening reads its own pages.
-  const [anchor, setAnchor] = useState<string>();
   const [kept, setKept] = useState<KeptMessages>({ latest: snapshot.messages, slid: [] });
+  const { before } = kept;
 
-  if (kept.latest !== snapshot.messages) {
-    setKept(pages ? keepSlid(kept, snapshot.messages) : { latest: snapshot.messages, slid: [] });
-  }
+  if (kept.latest !== snapshot.messages) setKept(keepSlid(kept, snapshot.messages));
 
-  const earlier = useQuery({
-    queryKey: earlierKey(key, anchor, pages),
-    queryFn: ({ signal }) =>
+  const earlier = useInfiniteQuery({
+    queryKey: earlierKey(key, before),
+    queryFn: ({ signal, pageParam }) =>
       call(
         conversation.earlier.$get(
-          { ...keyed(key), query: { pages: String(pages) } },
+          { ...keyed(key), query: { before: pageParam } },
           { init: { signal, headers: IMAGE_REFS_HEADERS } },
         ),
       ),
-    enabled: pages > 0,
-    // Read again, the pages would start later and drop the oldest messages shown.
+    enabled: before !== undefined,
+    initialPageParam: before ?? '',
+    getNextPageParam: nextEarlier,
     staleTime: Infinity,
-    placeholderData: keepPreviousData,
   });
 
-  const show = () => {
-    setAnchor((current) => current ?? snapshot.messages[0]?.id ?? '');
-    setPages((count) => count + 1);
-  };
+  if (before === undefined) {
+    return {
+      snapshot,
+      more: Boolean(snapshot.before),
+      loading: false,
+      show: () => setKept({ ...kept, before: snapshot.before }),
+    };
+  }
 
-  if (!pages) return { snapshot, more: Boolean(snapshot.earlier), loading: false, show };
-
-  const more = earlier.data ? Boolean(earlier.data.earlier) : Boolean(snapshot.earlier);
+  const loading = earlier.isLoading || earlier.isFetchingNextPage;
 
   return {
-    snapshot: {
-      ...snapshot,
-      messages: joinMessages([earlier.data?.messages ?? [], kept.slid, snapshot.messages]),
-    },
-    more: more && pages < MAX_EARLIER_PAGES,
-    // Only an ask shows as pending, not a refetch in the background.
-    loading: earlier.isLoading || earlier.isPlaceholderData,
-    error: earlier.error,
-    show,
+    snapshot: { ...snapshot, messages: joinEarlier(earlier.data?.pages ?? [], kept) },
+    more: earlier.data ? earlier.hasNextPage : true,
+    loading,
+    error: loading ? undefined : earlier.error,
+    show: () => void (earlier.data ? earlier.fetchNextPage() : earlier.refetch()),
   };
 };
