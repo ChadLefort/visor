@@ -37,7 +37,7 @@ Bypassing any of these boundaries is a vulnerability:
 - Ordinary chats using their allowed tools. Ordinary chats run unsandboxed by design; only memory reviews run in a sandbox, and chats and crons you put in a VM run there.
 - Users you allowed to message the bot via Discord or voice exercising ordinary chat capabilities.
 - Documented sandbox limits. The sandbox closes off files and commands, not the web. A sandboxed chat can still open pages, also on this machine's own ports, where Visor's sign-in is the boundary.
-- Documented VM limits. A VM can write everything in a folder it shares, so code in a ticket's VM can change its worktree's `.git`, which Git on your computer reads.
+- Documented VM limits. A VM can write everything in a folder it shares, so code in a ticket's VM can change its worktree's `.git`, which Git on your computer reads. Opening a VM ticket's files on Visor's Code page also runs that project's lint, format and language server setup on your computer.
 - Documented workflow guard limits. The guard inspects top-level commands, not what invoked scripts do internally, and it lets agents push tags and create GitHub releases, also in a project that deploys from them. Protect your default branch and such tags on GitHub as well.
 - The local DevTools port of the Linux app's browser pane or of a Chrome instance you configured. Chrome exposes DevTools locally without auth, so other local processes can reach it. The Mac app's browser pane opens no port.
 - A reverse proxy on the same machine making its clients look local: they share one sign-in rate limit, and device sign-in can't tell them apart.

@@ -8,6 +8,7 @@ import { MemoryStorage } from '@earendil-works/pi-durable';
 import type { WorkspaceRuntime } from '@visor/shared/chats/ticket';
 import { defaultWorktreeDirectory } from '@visor/shared/projects/projects';
 
+import { runKey, SplitDoc } from '~/server/orchestration/documents';
 import type { Application } from '~/server/runtime/application';
 import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
@@ -670,9 +671,9 @@ const modeFixture = async (mode: WorkspaceRuntime) => {
     }),
   });
 
-  const prepare = (services: string[] = ['web']) =>
+  const prepare = (services: string[] = ['web'], id = owner) =>
     workspaces.prepare(
-      owner,
+      id,
       {
         key: 'PROJ-1',
         sourceRepo: site,
@@ -744,6 +745,35 @@ test("a worktree outside its chat's VM gets a VM of its own", async () => {
   expect(requests[0]?.mode).toBe('vm');
   expect(requests[0]).not.toHaveProperty('vm');
   expect((await app.conversations.snapshot('PROJ-1')).ticket.vm).toBeUndefined();
+});
+
+test("a part of a ticket in a VM that can't see the part's worktree gets a VM of its own", async () => {
+  const { app, site, owner, prepare, requests } = await modeFixture('vm');
+  const key = runKey('PROJ-1', 'api', false);
+
+  await app.harness.commit(async (tx) => {
+    Object.assign(await requireItem(tx, owner), { sourceRepo: site, vm: site });
+    (await tx.doc(SplitDoc, owner)).runs.push({
+      key,
+      line: 'api',
+      title: 'API part',
+      brief: 'Change the API.',
+      project: site,
+      state: 'working',
+    });
+  }, BACKGROUND_CONTEXT);
+  await app.split.startSplit('PROJ-1');
+
+  const part = async () => (await app.conversations.snapshot(key)).ticket;
+
+  expect(await part()).toMatchObject({ workspaceRuntime: 'vm', vm: site });
+
+  await prepare([], await app.conversations.conversationId(key));
+
+  expect(requests[0]?.mode).toBe('vm');
+  expect(requests[0]).not.toHaveProperty('vm');
+  expect((await part()).workspaceRuntime).toBe('vm');
+  expect((await part()).vm).toBeUndefined();
 });
 
 test('Stop leaves a VM running like host services, and Remove deletes one without requested services', async () => {
