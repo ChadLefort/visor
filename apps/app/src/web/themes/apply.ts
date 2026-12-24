@@ -1,14 +1,16 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   AUTO_THEME,
+  backgroundOf,
   DEFAULT_APPEARANCE,
   parseAppearance,
+  readablePalette,
   resolveTheme,
 } from '@visor/shared/appearance/themes';
 import type { Appearance, Scheme, Theme } from '@visor/shared/appearance/themes';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { call } from '@visor/ui/api';
-import { paintTheme, themeCache } from '@visor/ui/themes/cache';
+import { keepTheme, paintTheme } from '@visor/ui/themes/cache';
 import { autoThemeCss, themeCss } from '@visor/ui/themes/css';
 import { setSyntaxTheme } from '@visor/ui/themes/syntax';
 import { systemScheme, useSystemScheme } from '@visor/ui/themes/system-scheme';
@@ -35,16 +37,22 @@ export const drawAppearance = (appearance: Appearance, scheme: Scheme) => {
   const auto = appearance.theme === AUTO_THEME;
   const theme = resolveTheme(appearance, scheme);
   const css = auto ? autoThemeCss : themeCss(theme);
+  const { bg, text, dim, accent } = readablePalette(theme);
+  const dots = backgroundOf(appearance) === 'dots';
 
   previewTheme(theme, css);
-  themeCache.setState({
+  keepTheme({
     css,
     syntax: auto ? undefined : theme.syntax,
     scheme: auto ? undefined : theme.scheme,
+    dots,
   });
   desktopBridge()?.setLaunchColors?.({
-    background: theme.palette.panel,
-    accent: theme.palette.accent,
+    background: bg,
+    text,
+    dim,
+    accent,
+    dots,
     ...(auto ? { auto } : {}),
   });
 };

@@ -8,7 +8,7 @@ struct HomeView: View {
   var body: some View {
     ScrollView {
       VStack(spacing: 24) {
-        greeting.padding(.top, HomeEye.gap)
+        greeting.padding(.top, HomeEye.gap).zIndex(app.start.flying ? 1 : 0)
 
         if let problem = app.live.problem {
           Label(problem, systemImage: "exclamationmark.triangle")

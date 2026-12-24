@@ -21,7 +21,6 @@ import { Sidebar } from '~/web/shell/Sidebar';
 import { holdWorkspaceMain } from '~/web/shell/workspace-elements';
 import { SideChat } from '~/web/side-chats/SideChat';
 import { preloadViews } from '~/web/views/preload';
-import { useDots } from '~/web/window-dots/useDots';
 
 import { useSidebarWidthSync } from './resize/useSidebarWidthSync';
 import { SheetSwipe } from './sheet/SheetSwipe';
@@ -81,10 +80,6 @@ const TerminalPanel = lazy(() =>
   import('~/web/terminal/TerminalPanel').then((module) => ({ default: module.TerminalPanel })),
 );
 
-const WindowDots = lazy(() =>
-  import('~/web/window-dots/WindowDots').then((module) => ({ default: module.WindowDots })),
-);
-
 type WorkspaceTerminalProps = { workspace: WorkspaceState };
 
 const WorkspaceTerminal = ({ workspace }: WorkspaceTerminalProps) => {
@@ -124,7 +119,6 @@ export const Workspace = ({ canLogout }: { canLogout: boolean }) => {
 
   const { dashboard, view, selected, select, zen, terminal } = workspace;
   const isMobile = useIsMobile();
-  const dots = useDots();
 
   // The fixed rail leaves the native buttons beside it, including in Code, and they stay there in
   // focus mode, where the navigation button takes the rail's corner.
@@ -156,11 +150,6 @@ export const Workspace = ({ canLogout }: { canLogout: boolean }) => {
           })}
           data-app-shell
         >
-          {dots && !mac && view !== 'code' && (
-            <Suspense fallback={null}>
-              <WindowDots />
-            </Suspense>
-          )}
           <HostedCodeFinder />
           <SideChat />
           {isMobile && <SheetSwipe />}

@@ -316,6 +316,17 @@ private func inkCases() throws -> InkCases {
   }
 }
 
+@Test func aThemesOwnColorsReadOnATintOfThemselves() throws {
+  for theme in VisorTheme.builtIn {
+    let color = { (key: String) in try #require(theme.hex(key).flatMap(RGB.init(hex:)), "\(theme.name) \(key)") }
+    let tinted = try color("panel").mixed(toward: color("green"), by: 0.35)
+
+    for key in ["muted", "purple", "string"] {
+      #expect(theme.readable(try color(key), on: [tinted]).contrast(with: tinted) >= 4.5, "\(theme.name) \(key)")
+    }
+  }
+}
+
 @Test func aThemeTheOwnerMadeTakesTheRestOfItsTerminalFromItsPalette() {
   let theme = VisorTheme(
     id: "mine", name: "Mine", scheme: "dark", palette: ["panel": "#101010", "purple": "#a020f0"],

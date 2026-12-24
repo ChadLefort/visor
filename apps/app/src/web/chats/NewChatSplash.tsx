@@ -8,7 +8,6 @@ import type { FC } from 'react';
 import { HomeOverview } from '~/web/home/HomeOverview';
 import { TypedText } from '~/web/shared/TypedText';
 import { useNeeds } from '~/web/tickets/needs-you';
-import { useDots } from '~/web/window-dots/useDots';
 
 import { ProjectIcon } from './projects/ProjectIcon';
 
@@ -22,27 +21,16 @@ const eyeRoom = cssVars({
   '--eye-down': `${down * 100}cqh`,
 });
 
-const HomeMark: FC<{ look?: EyeLook; glows: boolean }> = ({ look, glows }) => (
-  <MascotHero
-    className="new-chat-mark"
-    glows={glows}
-    look={look}
-    perked={useNeeds().all.length > 0}
-  />
+const HomeMark: FC<{ look?: EyeLook }> = ({ look }) => (
+  <MascotHero className="new-chat-mark" look={look} perked={useNeeds().all.length > 0} />
 );
 
 type NewChatSplashProps = { project?: Project; hello: string; still?: boolean; look?: EyeLook };
 
 export const NewChatSplash: FC<NewChatSplashProps> = ({ project, hello, still, look }) => {
-  const glows = useDots();
-
   return (
     <div className="new-chat-splash" style={eyeRoom}>
-      {project ? (
-        <MascotHero className="new-chat-mark" glows={glows} look={look} />
-      ) : (
-        <HomeMark glows={glows} look={look} />
-      )}
+      {project ? <MascotHero className="new-chat-mark" look={look} /> : <HomeMark look={look} />}
       <TypedText as="h1" id="new-chat-title" text={hello} still={still} />
       {project && <p className="new-chat-intro">What are we working on in {project.name}?</p>}
       {project && (

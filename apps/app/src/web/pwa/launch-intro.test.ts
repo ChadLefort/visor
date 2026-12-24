@@ -57,7 +57,7 @@ it('shows the launch intro in the desktop window once, and not in a tab', () => 
   expect(more).toEqual([]);
   expect(sheet).toStartWith('@media (prefers-reduced-motion: no-preference){');
   expect(sheet).toContain(`.launch-intro{position:fixed;inset:0;z-index:200;display:grid`);
-  expect(sheet).toContain(`background:var(--panel,${LAUNCH_BACKGROUND})`);
+  expect(sheet).toContain(`background:var(--bg-solid,${LAUNCH_BACKGROUND})`);
   expect(
     Number(
       new RegExp(`launch-intro-out ${INTRO_FADE_MS}ms ease-out (\\d+)ms forwards`).exec(

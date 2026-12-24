@@ -7,6 +7,8 @@ struct DiffLineCell: View {
   static let height: CGFloat = 28
   private static let numberWidth: CGFloat = 40
   private static let markWidth: CGFloat = 18
+  private static let lineTint = 0.08
+  private static let wordTint = 0.3
 
   let line: PatchFile.Line?
   var old: Bool = true
@@ -21,7 +23,7 @@ struct DiffLineCell: View {
       Text(mark).foregroundStyle(tint).frame(width: Self.markWidth, alignment: .leading)
 
       Text(shown)
-        .foregroundStyle(line?.kind == .removed ? Palette.muted : Palette.text)
+        .foregroundStyle(plain)
         .frame(maxWidth: .infinity, alignment: .leading)
         .fixedSize(horizontal: false, vertical: true)
         .textSelection(.enabled)
@@ -43,10 +45,28 @@ struct DiffLineCell: View {
       let start = shown.characters.index(shown.startIndex, offsetBy: changed.lowerBound)
       let end = shown.characters.index(shown.startIndex, offsetBy: changed.upperBound)
 
-      shown[start..<end].backgroundColor = tint.opacity(0.3)
+      shown[start..<end].backgroundColor = tint.opacity(Self.wordTint)
+
+      for (color, range) in shown[start..<end].runs[\.foregroundColor] {
+        shown[range].foregroundColor = readable(color ?? plain)
+      }
     }
 
     return shown
+  }
+
+  private var plain: Color { line?.kind == .removed ? Palette.muted : Palette.text }
+
+  private func readable(_ color: Color) -> Color {
+    let theme = ThemeStore.shared.theme
+
+    guard let panel = theme.hex("panel").flatMap(RGB.init(hex:)),
+      let tint = theme.hex(line?.kind == .removed ? "red" : "green").flatMap(RGB.init(hex:))
+    else { return color }
+
+    let word = panel.mixed(toward: tint, by: Self.lineTint).mixed(toward: tint, by: Self.wordTint)
+
+    return Color(hexString: theme.readable(RGB(color), on: [word]).hex) ?? color
   }
 
   private var text: String {
@@ -75,8 +95,8 @@ struct DiffLineCell: View {
   @ViewBuilder
   private var background: some View {
     switch line?.kind {
-    case .added: Palette.green.opacity(0.08)
-    case .removed: Palette.red.opacity(0.08)
+    case .added: Palette.green.opacity(Self.lineTint)
+    case .removed: Palette.red.opacity(Self.lineTint)
     case nil: DiffHatch()
     default: Color.clear
     }
@@ -89,6 +109,15 @@ struct DiffLineCell: View {
     case nil: "No line"
     default: text
     }
+  }
+}
+
+extension RGB {
+  fileprivate init(_ color: Color) {
+    let resolved = color.resolve(in: EnvironmentValues())
+    let channel = { (value: Float) in UInt8((min(max(value, 0), 1) * 255).rounded()) }
+
+    self.init(red: channel(resolved.red), green: channel(resolved.green), blue: channel(resolved.blue))
   }
 }
 

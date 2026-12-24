@@ -23,15 +23,20 @@ const profile = async () => {
 test("the window opens in the system's scheme until a theme is drawn, then in that theme", async () => {
   const root = await profile();
 
-  expect(await readLaunchColors(root, 'dark')).toMatchObject({ background: '#282c34' });
-  expect(await readLaunchColors(root, 'light')).toMatchObject({ background: '#ffffff' });
+  expect(await readLaunchColors(root, 'dark')).toMatchObject({ background: '#1b1f24' });
+  expect(await readLaunchColors(root, 'light')).toMatchObject({ background: '#eaeef2' });
 
-  await writeLaunchColors(root, { background: '#f4f5f8', accent: '#7c3aed' });
-
-  expect(await readLaunchColors(root, 'dark')).toEqual({
+  const latte = {
     background: '#f4f5f8',
+    text: '#1f2328',
+    dim: '#8c959f',
     accent: '#7c3aed',
-  });
+    dots: false,
+  };
+
+  await writeLaunchColors(root, latte);
+
+  expect(await readLaunchColors(root, 'dark')).toEqual(latte);
 });
 
 test('on Auto it opens in the scheme the system has now, not the one drawn last', async () => {
@@ -45,7 +50,10 @@ test('on Auto it opens in the scheme the system has now, not the one drawn last'
 test("a damaged file opens the window in the system's scheme", async () => {
   const root = await profile();
 
-  await writeFile(join(root, 'desktop-launch.json'), '{"background":"white","accent":"#7c3aed"}');
+  await writeFile(
+    join(root, 'desktop-launch.json'),
+    '{"background":"white","text":"#1f2328","dim":"#8c959f","accent":"#7c3aed","dots":true}',
+  );
   expect(await readLaunchColors(root, 'dark')).toEqual(autoLaunchColors('dark'));
 
   await writeFile(join(root, 'desktop-launch.json'), 'not json');

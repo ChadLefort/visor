@@ -29,7 +29,7 @@ const shown = (
   fadeDelay = `${INTRO_MS}ms`,
   eyeDelay = '',
 ) => `@media (prefers-reduced-motion: no-preference){
-.launch-intro{position:fixed;inset:0;z-index:200;display:grid;place-items:center;background:var(--panel,${LAUNCH_BACKGROUND});animation:launch-intro-out ${INTRO_FADE_MS}ms ease-out ${fadeDelay} forwards}
+.launch-intro{position:fixed;inset:0;z-index:200;display:grid;place-items:center;background:var(--bg-solid,${LAUNCH_BACKGROUND});animation:launch-intro-out ${INTRO_FADE_MS}ms ease-out ${fadeDelay} forwards}
 .launch-intro .mascot-pupil{animation:launch-intro-eye ${INTRO_MS}ms step-end${eyeDelay ? ` ${eyeDelay}` : ''} both}}`;
 
 export const introEyeKeyframes = (name: string) => keyframes(name, eye);

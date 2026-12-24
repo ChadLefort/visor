@@ -82,15 +82,19 @@ it('paints any other choice from the cache and names it', () => {
   expect(replaced).toEqual([':root{--bg-solid:#191a21}']);
 });
 
-it("names One Dark for a stored theme it doesn't know", () => {
+it('follows the system until a theme it knows is picked', () => {
+  const first = page(false);
+
+  localStorage.removeItem('visor:site:theme');
+  new Function(siteThemeScript)();
+  expect(first.dataset.siteTheme).toBe('github-light');
+
+  const later = page(true);
+
   localStorage.setItem(
     'visor:site:theme',
     JSON.stringify({ state: { id: 'retired' }, version: 1 }),
   );
-
-  const { dataset } = page(true);
-
   new Function(siteThemeScript)();
-
-  expect(dataset.siteTheme).toBe('one-dark');
+  expect(later.dataset.siteTheme).toBe('one-dark');
 });

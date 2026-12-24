@@ -1,32 +1,14 @@
 import SwiftUI
 
 struct MascotLoading: View {
-  var caption: String?
   var size: CGFloat = 96
-  @State private var waited = false
 
   var body: some View {
-    // The caption waits a beat, so a quick load shows only the mascot, and the space above it matches
-    // the caption's, so the mark keeps the centre.
-    VStack(spacing: 20) {
-      if caption != nil { Color.clear.frame(height: 20) }
-
-      ScanningMascot().frame(width: size)
-
-      if let caption {
-        Text(caption)
-          .font(.subheadline)
-          .foregroundStyle(Palette.muted)
-          .lineLimit(1)
-          .frame(height: 20)
-          .opacity(waited ? 1 : 0)
-          .animation(.easeOut(duration: 0.26).delay(0.6), value: waited)
-      }
-    }
-    .onAppear { waited = true }
-    .frame(maxWidth: .infinity, maxHeight: .infinity)
-    .accessibilityElement(children: .ignore)
-    .accessibilityLabel(caption ?? "Loading")
+    ScanningMascot()
+      .frame(width: size)
+      .frame(maxWidth: .infinity, maxHeight: .infinity)
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel("Loading")
   }
 }
 

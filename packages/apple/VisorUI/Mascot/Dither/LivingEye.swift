@@ -7,6 +7,7 @@ struct LivingEye: View {
   let playing: Bool
   let size: CGFloat
   @Environment(\.accessibilityReduceMotion) private var still
+  @Environment(\.ditherTheme) private var theme
   @State private var hopped = false
 
   var body: some View {
@@ -15,7 +16,7 @@ struct LivingEye: View {
       .contentShape(.circle)
       .overlay {
         LivingEyeHost(
-          cells: Int(size / DitherEye.dot), inks: DitherInks(ThemeStore.shared.theme), typed: typed,
+          cells: Int(size / DitherEye.dot), inks: DitherInks(theme ?? ThemeStore.shared.theme), typed: typed,
           playing: playing && !still
         )
         .allowsHitTesting(false)

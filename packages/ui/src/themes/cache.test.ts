@@ -14,7 +14,12 @@ afterEach(() => {
 
 const page = () => {
   const replaced: string[] = [];
-  const document: { adoptedStyleSheets: unknown[] } = { adoptedStyleSheets: [] };
+
+  const document = {
+    adoptedStyleSheets: [] as unknown[],
+    documentElement: { dataset: {} as Record<string, string> },
+  };
+
   const window: Window = Object.create(null);
 
   Object.assign(globalThis, {
@@ -50,6 +55,20 @@ it('paints what the page gives it until a theme was drawn here', () => {
   new Function(themeScript(':root{--bg-solid:#eee}'))();
 
   expect(replaced).toEqual([':root{--bg-solid:#eee}']);
+});
+
+it.each([
+  [true, { dots: '' }],
+  [false, {}],
+  [undefined, {}],
+])('has the dots in the first paint only once they are known to be on (%p)', (dots, dataset) => {
+  themeCache.setState({ dots });
+
+  const { document } = page();
+
+  new Function(themeScript())();
+
+  expect(document.documentElement.dataset).toEqual(dataset);
 });
 
 it('keeps the sheet it already drew when the router runs the script again', () => {

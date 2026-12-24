@@ -6,6 +6,7 @@ const CachedThemeSchema = z.object({
   css: z.optional(z.string()),
   syntax: z.optional(z.string()),
   scheme: z.optional(z.string()),
+  dots: z.optional(z.boolean()),
 });
 
 const THEME_CACHE = 'visor:themes:cache';
@@ -16,6 +17,11 @@ export const themeCache = persistedStore<z.infer<typeof CachedThemeSchema>>({
   schema: CachedThemeSchema,
 });
 
+export const keepTheme = (theme: z.infer<typeof CachedThemeSchema>) => {
+  themeCache.setState(theme);
+  document.documentElement.toggleAttribute('data-dots', theme.dots === true);
+};
+
 declare global {
   interface Window {
     __visorThemeSheet?: CSSStyleSheet;
@@ -24,7 +30,9 @@ declare global {
 
 // Pre-paint head script: adoptedStyleSheets avoids React hydration mismatches; guard against router re-runs.
 export const themeScript = (uncached = '') => `try {
-  const css = ${storedStateScript(THEME_CACHE)}?.css ?? ${JSON.stringify(uncached)};
+  const cached = ${storedStateScript(THEME_CACHE)};
+  const css = cached?.css ?? ${JSON.stringify(uncached)};
+  if (cached?.dots === true) document.documentElement.dataset.dots = '';
   if (!window.__visorThemeSheet && css && typeof css === 'string') {
     const sheet = new CSSStyleSheet();
     sheet.replaceSync(css);
