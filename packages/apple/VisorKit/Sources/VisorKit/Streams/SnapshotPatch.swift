@@ -29,7 +29,6 @@ public struct SnapshotPatch<Item: Decodable & Sendable>: Decodable, Sendable {
 
       path = try container.decode([PatchStep].self)
       from = try container.decode(Int.self)
-      grow = try container.decodeIfPresent([Growth].self, forKey: .grow) ?? []
       drop = try container.decode(Int.self)
       tail = try container.decode(String.self)
 
@@ -65,6 +64,7 @@ public struct SnapshotPatch<Item: Decodable & Sendable>: Decodable, Sendable {
 
     revision = try container.decode(Int.self, forKey: .revision)
     text = try container.decodeIfPresent([TextAppend].self, forKey: .text)
+    grow = try container.decodeIfPresent([Growth].self, forKey: .grow) ?? []
     drop = try container.decodeIfPresent(Int.self, forKey: .drop)
     append = try container.decodeIfPresent(Append.self, forKey: .append)
     set = try container.decodeIfPresent([String: JSONValue].self, forKey: .set) ?? [:]

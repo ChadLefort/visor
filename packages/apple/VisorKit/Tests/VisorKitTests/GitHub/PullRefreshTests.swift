@@ -10,7 +10,7 @@ extension StubbedNetworkTests {
     let asked = Mutex<[String]>([])
     let pull = String(decoding: try fixture("github-pull.json"), as: UTF8.self)
 
-    StubProtocol.handler = { request in
+    StubProtocol.handler = { @Sendable request in
       let url = request.url?.absoluteString ?? ""
 
       asked.withLock { $0.append(url.components(separatedBy: "/132").last ?? "") }
