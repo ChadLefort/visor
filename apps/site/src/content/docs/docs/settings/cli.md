@@ -5,7 +5,7 @@ description: Use Visor's own command-line tool in your terminal for chats, workt
 
 `visor` is Visor's CLI. The app runs it internally via `visor managed` to prepare worktrees and dev servers, and you can run the same binary in your terminal for chats, worktrees, pull requests, AI usage and local dev servers.
 
-The desktop app bundles its own `visor`, and source checkouts build one. Visor always executes that copy or [your custom binary](#using-your-own-visor), never an arbitrary `visor` on your PATH.
+The desktop app and [the terminal download](/docs/install/terminal/) come with their own `visor`, and source checkouts build one. Visor always executes that copy or [your custom binary](#using-your-own-visor), never an arbitrary `visor` on your PATH.
 
 ## Put it on your PATH
 

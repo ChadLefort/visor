@@ -7,7 +7,7 @@ Visor is MIT licensed; see [LICENSE](LICENSE). Its downloads also carry other pe
 | Download | Notices | In the download | Components |
 | --- | --- | --- | --- |
 | the Visor desktop app for macOS and Linux | [apps/app/desktop/licenses/THIRD-PARTY-NOTICES.md](apps/app/desktop/licenses/THIRD-PARTY-NOTICES.md) | the app’s `licenses` directory | 650 |
-| the copy of Visor that runs in VMs | [apps/app/desktop/vm-package/licenses/THIRD-PARTY-NOTICES.md](apps/app/desktop/vm-package/licenses/THIRD-PARTY-NOTICES.md) | the copy’s `licenses` directory | 745 |
+| Visor for the terminal, which also runs in VMs | [apps/app/desktop/terminal-package/licenses/THIRD-PARTY-NOTICES.md](apps/app/desktop/terminal-package/licenses/THIRD-PARTY-NOTICES.md) | the download’s `licenses` directory | 755 |
 | the `visor` CLI | [apps/cli/src/licenses/THIRD-PARTY-NOTICES.md](apps/cli/src/licenses/THIRD-PARTY-NOTICES.md) | the binary, which prints it with `visor licenses` | 106 |
 | the Visor browser extension | [apps/browser-extension/THIRD-PARTY-NOTICES.md](apps/browser-extension/THIRD-PARTY-NOTICES.md) | the extension’s directory | 25 |
 | the Visor Frame Android app | [apps/frame/android/src/main/assets/THIRD-PARTY-NOTICES.md](apps/frame/android/src/main/assets/THIRD-PARTY-NOTICES.md) | the APK’s assets | 9 |
@@ -17,8 +17,8 @@ Visor is MIT licensed; see [LICENSE](LICENSE). Its downloads also carry other pe
 
 | Licence | Components |
 | --- | --- |
-| MIT | 606 |
-| Apache-2.0 | 89 |
+| MIT | 607 |
+| Apache-2.0 | 90 |
 | ISC | 49 |
 | BSD-3-Clause | 27 |
 | BlueOak-1.0.0 | 8 |
@@ -64,7 +64,7 @@ Visor is MIT licensed; see [LICENSE](LICENSE). Its downloads also carry other pe
 - **argparse 2.0.1**: Python-2.0 isn't one of the common permissive licences.
 - **caniuse-lite 1.0.30001826**: CC-BY-4.0 isn't one of the common permissive licences.
 
-### Licence text missing (30)
+### Licence text missing (31)
 
 - **@aws-sdk/credential-provider-http 3.972.86**: the package ships no licence text.
 - **@aws-sdk/credential-provider-login 3.972.92**: the package ships no licence text.
@@ -76,6 +76,7 @@ Visor is MIT licensed; see [LICENSE](LICENSE). Its downloads also carry other pe
 - **@img/sharp-libvips-darwin-arm64 1.3.5**: the package ships no licence text.
 - **@node-datachannel/darwin-arm64 0.33.6**: the package ships no licence text.
 - **@node-datachannel/linux-x64-gnu 0.33.6**: the package ships no licence text.
+- **@oxc-parser/binding-darwin-arm64 0.152.0**: the package ships no licence text.
 - **@oxc-parser/binding-linux-arm64-gnu 0.148.0**: the package ships no licence text.
 - **@oxc-parser/binding-linux-x64-gnu 0.148.0**: the package ships no licence text.
 - **@sapphire/async-queue 1.5.5**: the package ships no licence text.

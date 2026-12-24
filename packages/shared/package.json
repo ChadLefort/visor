@@ -56,6 +56,7 @@
     "./build/desktop-runtime": "./src/build/desktop-runtime.ts",
     "./build/production-build": "./src/build/production-build.ts",
     "./build/skipped": "./src/build/skipped.ts",
+    "./build/terminal-package.node": "./src/build/terminal-package.node.ts",
     "./bytes": "./src/bytes.ts",
     "./calendar/calendar": "./src/calendar/calendar.ts",
     "./calendar/calendar-icons": "./src/calendar/calendar-icons.ts",

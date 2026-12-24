@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path';
 
 import { knownCommit } from '@visor/shared/build/build-version';
 import { bunExecutable } from '@visor/shared/build/bun-executable.node';
+import { terminalPackageName } from '@visor/shared/build/terminal-package.node';
 import { RequestError } from '@visor/shared/responses';
 import { GITHUB } from '@visor/shared/site';
 import * as z from 'zod/mini';
@@ -12,7 +13,7 @@ import { builtFrom } from '~/server/runtime/build-version';
 import { startupBuild } from '~/server/runtime/startup-timing';
 import { lastWords } from '~/server/vms/last-words';
 
-import { vmPackageName, vmPackagePath, vmPackageRecordPath } from './paths';
+import { vmPackagePath, vmPackageRecordPath } from './paths';
 
 const TIMEOUT_MS = 1_800_000;
 
@@ -26,7 +27,7 @@ type Pack = (options: { checkout: string; profile: string; build: string }) => P
 
 const packCheckout: Pack = async ({ checkout, profile, build }) => {
   const { ok, stderr } = await capture(
-    [bunExecutable(), 'desktop/vm-package/pack.ts', profile, build],
+    [bunExecutable(), 'desktop/terminal-package/pack.ts', profile, build],
     { cwd: join(checkout, 'apps/app'), timeout: TIMEOUT_MS },
   );
 
@@ -84,7 +85,8 @@ const save = async (response: Response, path: string) => {
 
 const findRelease = async (download: typeof fetch, build: string) => {
   const version = build.split(' ')[0] ?? '';
-  const url = `${GITHUB}/releases/download/v${version}/${vmPackageName(version, process.arch)}`;
+  const name = terminalPackageName(version, process.arch === 'arm64' ? 'linux-arm64' : 'linux-x64');
+  const url = `${GITHUB}/releases/download/v${version}/${name}`;
   const checksum = await (await releaseFile(download, `${url}.sha256`)).text();
   const [, commit = '', published] = PUBLISHED.exec(checksum) ?? [];
 

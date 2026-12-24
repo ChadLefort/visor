@@ -1,7 +1,13 @@
-import { APP_NAME, BUNDLE_ID, MAC_APP } from '@visor/shared/build/desktop-runtime';
+import {
+  APP_NAME,
+  macDmgName,
+  NATIVE_BUNDLE_ID,
+  NATIVE_MAC_APP,
+} from '@visor/shared/build/desktop-runtime';
 import { GITHUB, SITE_ORIGIN } from '@visor/shared/site';
 
-const dmg = (version: string) => `${APP_NAME}-${version}.dmg`;
+// oxlint-disable-next-line visor/comments -- Homebrew's name for macOS 27, the app's minimum
+const MACOS = ':golden_gate';
 
 export const visorCask = ({ version, sha256 }: { version: string; sha256: string }) => {
   if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error(`Not a release version: ${version}`);
@@ -12,7 +18,7 @@ export const visorCask = ({ version, sha256 }: { version: string; sha256: string
   version "${version}"
   sha256 "${sha256}"
 
-  url "${GITHUB}/releases/download/v#{version}/${dmg('#{version}')}"
+  url "${GITHUB}/releases/download/v#{version}/${macDmgName('#{version}')}"
   name "${APP_NAME}"
   desc "Local development dashboard that works tickets with coding agents"
   homepage "${SITE_ORIGIN}/"
@@ -23,20 +29,22 @@ export const visorCask = ({ version, sha256 }: { version: string; sha256: string
   end
 
   depends_on arch: :arm64
-  depends_on macos: :sequoia
+  depends_on macos: ${MACOS}
 
-  app "${MAC_APP}"
+  app "${NATIVE_MAC_APP}"
 
   zap trash: [
     "~/.config/visor",
-    "~/Library/Application Support/${BUNDLE_ID}",
+    "~/Library/Application Support/${NATIVE_BUNDLE_ID}",
+    "~/Library/Caches/${NATIVE_BUNDLE_ID}",
+    "~/Library/Preferences/${NATIVE_BUNDLE_ID}.plist",
   ]
 end
 `;
 };
 
 export const releaseSha256 = (version: string) => {
-  const name = `${dmg(version)}.sha256`;
+  const name = `${macDmgName(version)}.sha256`;
   const repository = new URL(GITHUB).pathname.slice(1);
 
   const { exitCode, stdout, stderr } = Bun.spawnSync(

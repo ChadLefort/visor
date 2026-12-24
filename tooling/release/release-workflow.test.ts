@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { basename, join } from 'node:path';
 
-import { vmPackageName } from '@visor/app/src/server/vm-visors/paths';
+import { terminalPackageName } from '@visor/shared/build/terminal-package.node';
 import { downloadsFor } from '@visor/site/src/download/release.fixture';
 import { LATEST_RELEASE } from '@visor/site/src/links';
 import * as z from 'zod/mini';
@@ -42,6 +42,7 @@ const PAGES = [
   'README.md',
   'apps/site/src/content/docs/docs/install/macos.md',
   'apps/site/src/content/docs/docs/install/linux.md',
+  'apps/site/src/content/docs/docs/install/terminal.md',
   'apps/site/src/content/docs/docs/frame/overview.md',
   'apps/site/src/content/docs/docs/using/vms.md',
 ];
@@ -62,17 +63,18 @@ test('the Homebrew cask installs the DMG the release uploads', () => {
 });
 
 test('the app downloads the copies for VMs that the release uploads', () => {
-  for (const cpu of ['arm64', 'x64']) expect(files).toContain(vmPackageName('<version>', cpu));
+  for (const platform of ['linux-arm64', 'linux-x64'] as const) {
+    expect(files).toContain(terminalPackageName('<version>', platform));
+  }
 });
 
-test("the site's download buttons find each desktop package in the release", async () => {
+test("the site's download buttons find each package in the release", async () => {
   const assets = files.map((name) => ({
     name: name.replace('<version>', '0.1.0'),
     browser_download_url: name,
   }));
 
-  const { mac, deb, rpm, arch } = await downloadsFor(assets);
-  const links = [mac, deb, rpm, arch];
+  const links = Object.values(await downloadsFor(assets));
 
   expect(links).not.toContain(LATEST_RELEASE);
   expect(new Set(links).size).toBe(links.length);

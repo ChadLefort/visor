@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { docsUrl, GITHUB, SITE_ORIGIN } from '@visor/shared/site';
 import type { APIRoute } from 'astro';
 
-import { FROM_CHECKOUT, INSTALL_STEPS } from '../links';
+import { FROM_CHECKOUT, INSTALL_STEPS, TERMINAL_STEPS } from '../links';
 
 const SECTIONS = ['Install', 'Run from a checkout', 'How it works', 'Docs'];
 
@@ -31,7 +31,7 @@ const absoluteLinks = (markdown: string) =>
   });
 
 const SUMMARY =
-  '> Visor is an app for working with coding agents side by side. It walks tasks through Research, Branch, Reproduce, Implement, Validate, Review, Publish and Babysit to green pull requests, with one agent conversation per task. The desktop app is for macOS on Apple silicon and Linux on x86-64.';
+  '> Visor is an app for working with coding agents side by side. It walks tasks through Research, Branch, Reproduce, Implement, Validate, Review, Publish and Babysit to green pull requests, with one agent conversation per task. The desktop app is for macOS 27 or newer on Apple silicon and Linux on x86-64. A download for the terminal, without the desktop app, also runs on arm64 Linux.';
 
 export const llmsIndex = (readme: string) =>
   [
@@ -47,8 +47,9 @@ export const llmsIndex = (readme: string) =>
     `- [llms-full.txt](${SITE_ORIGIN}/llms-full.txt): Install, run from a checkout, how it works and the docs, in one file.`,
     '',
     '## Install',
-    `- [Latest release](${GITHUB}/releases/latest): The DMG for macOS on Apple silicon, and .deb, .rpm and Arch packages for Linux on x86-64.`,
+    `- [Latest release](${GITHUB}/releases/latest): The DMG for macOS 27 or newer on Apple silicon, .deb, .rpm and Arch packages for Linux on x86-64, and .tar.gz files with Visor for the terminal.`,
     `- [Install steps](${INSTALL_STEPS}): macOS, Linux and first launch, in the docs.`,
+    `- [Install for the terminal](${TERMINAL_STEPS}): Visor without the desktop app, also for a server without a screen.`,
     `- [Run from a checkout](${FROM_CHECKOUT}): Bun 1.5.0 or later, then install, build the CLI and start the dev server.`,
     '',
     '## Docs',

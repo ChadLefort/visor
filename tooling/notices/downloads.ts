@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { runtimePackages, workspacePackages } from '@visor/app/desktop/stage-manifest';
-import { shipsPackage } from '@visor/app/desktop/vm-package/shipped';
+import { shipsPackage } from '@visor/app/desktop/terminal-package/shipped';
 import * as z from 'zod/mini';
 
 import {
@@ -12,6 +12,8 @@ import {
   desktopComponents,
   fonts,
   iosLibraries,
+  marks,
+  skills,
 } from './components';
 import type { Entry } from './components';
 import { readLicense } from './licenses';
@@ -27,7 +29,7 @@ export type Download = {
 
 const MAC: Platform = { os: 'darwin', cpu: 'arm64' };
 const LINUX: Platform = { os: 'linux', cpu: 'x64', libc: 'glibc' };
-const VMS: Platform[] = [LINUX, { ...LINUX, cpu: 'arm64' }];
+const TERMINAL: Platform[] = [MAC, LINUX, { ...LINUX, cpu: 'arm64' }];
 const BROWSER: Platform = { os: 'browser', cpu: 'none' };
 
 const CLI_ENTRIES = ['apps/cli/src/index.ts'];
@@ -136,7 +138,7 @@ const DependenciesSchema = z.object({
   dependencies: z._default(z.record(z.string(), z.string()), {}),
 });
 
-const vmWorkspaces = async (root: string) => {
+const terminalWorkspaces = async (root: string) => {
   const all = await workspacePackages(root);
   const found = new Map<string, string[]>();
   const queue = ['@visor/app', '@visor/cli'];
@@ -162,18 +164,20 @@ const vmWorkspaces = async (root: string) => {
   return found;
 };
 
-const vmCopy = async (root: string, reader: Reader): Promise<Download> => {
-  const items = [...(await vmWorkspaces(root))].flatMap(([directory, names]) =>
-    reader.whole(names, VMS, directory),
+const terminal = async (root: string, reader: Reader): Promise<Download> => {
+  const items = [...(await terminalWorkspaces(root))].flatMap(([directory, names]) =>
+    reader.whole(names, TERMINAL, directory),
   );
 
   return {
-    file: 'apps/app/desktop/vm-package/licenses/THIRD-PARTY-NOTICES.md',
-    title: 'the copy of Visor that runs in VMs',
-    where: 'the copy’s `licenses` directory',
+    file: 'apps/app/desktop/terminal-package/licenses/THIRD-PARTY-NOTICES.md',
+    title: 'Visor for the terminal, which also runs in VMs',
+    where: 'the download’s `licenses` directory',
     entries: [
       bunRuntime(root),
-      ...fonts(root, FRAME_FONTS),
+      ...fonts(root),
+      ...skills(root),
+      ...marks(root),
       ...reader.licensed(items.filter(({ name }) => shipsPackage(name))),
     ],
   };
@@ -184,7 +188,7 @@ export const downloads = async (root: string): Promise<Download[]> => {
 
   return [
     await desktop(root, reader),
-    await vmCopy(root, reader),
+    await terminal(root, reader),
     {
       file: 'apps/cli/src/licenses/THIRD-PARTY-NOTICES.md',
       title: 'the `visor` CLI',

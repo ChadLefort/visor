@@ -54,11 +54,10 @@ type SigningOptions = {
   entitlements: string;
   // oxlint-disable-next-line visor/comments -- Xcode signs an app's extensions with entitlements of their own
   /**
-   * A native app that carries the backend payload: its own entitlements, and its own nested code,
-   * like Xcode's, keeps those it was built with. Without one, as for the Electrobun app, all of
-   * the app's code takes the backend's.
+   * The native app that carries the backend payload: its own entitlements, while its nested code,
+   * like Xcode's, keeps those it was built with.
    */
-  host?: { entitlements: string };
+  host: { entitlements: string };
   run: (command: string[]) => Promise<void>;
 };
 
@@ -94,6 +93,16 @@ const codesign = (
   ];
 };
 
+export const signMacFolder = async (
+  folder: string,
+  { identity, entitlements, run }: Pick<SigningOptions, 'identity' | 'entitlements' | 'run'>,
+) => {
+  for (const path of await signables(folder)) {
+    await run(codesign(identity, path, entitlements));
+    await run(['/usr/bin/codesign', '--verify', '--strict', path]);
+  }
+};
+
 export const signMacRelease = async (app: string, options: SigningOptions) => {
   const { identity, entitlements, host, run } = options;
   const bun = Bun.file(join(app, layout.bun));
@@ -102,8 +111,7 @@ export const signMacRelease = async (app: string, options: SigningOptions) => {
 
   verifyRuntimeBytes(await bun.bytes(), runtime);
 
-  const nestedEntitlements = (path: string) =>
-    !host || isPayload(app, path) ? entitlements : undefined;
+  const nestedEntitlements = (path: string) => (isPayload(app, path) ? entitlements : undefined);
 
   for (const path of await signables(app)) {
     await run(codesign(identity, path, nestedEntitlements(path)));
@@ -117,7 +125,7 @@ export const signMacRelease = async (app: string, options: SigningOptions) => {
     sha256: sha256(bytes),
     binaryBytes: bytes.length,
   });
-  await run(codesign(identity, app, host?.entitlements ?? entitlements));
+  await run(codesign(identity, app, host.entitlements));
   await run(['/usr/bin/codesign', '--verify', '--deep', '--strict', app]);
   verifyRuntimeBytes(await bun.bytes(), await recordedRuntime(resources));
 };

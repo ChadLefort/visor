@@ -22,7 +22,7 @@
     "bench:chat-shape": "bun src/demo/shaped-chat/extract.ts",
     "bench:export-chat": "bun src/demo/real-chat/export.ts",
     "build": "bun --bun vite build --configLoader native && bun src/build/frame-page.ts && bun src/build/backend-aot.ts",
-    "vm:package": "bun desktop/vm-package/pack.ts",
+    "terminal:package": "bun desktop/terminal-package/pack.ts",
     "start": "bun serve.ts",
     "setup": "bun src/build/setup.ts",
     "owner:setup": "bun src/server/auth/setup.ts",

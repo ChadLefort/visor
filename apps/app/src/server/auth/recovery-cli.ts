@@ -1,4 +1,4 @@
-import { isAbsolute, join } from 'node:path';
+import { dirname, isAbsolute, join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 
 import { PASSWORD_LENGTH } from '@visor/shared/auth/auth';
@@ -21,6 +21,7 @@ import {
 } from '~/server/database/schema';
 import { reportCommandFailure } from '~/server/logging/logging';
 
+import type { LocalIdentity } from './local-device';
 import { endPasswordTrust, revokeSessionsBySource } from './local-sessions';
 import { createOidcStore, writeStoredOidc } from './oidc-store';
 import { readOwnerRow } from './owner-store';
@@ -34,7 +35,8 @@ Usage: visor auth <command> [options]
 
 Commands:
   status                    Show owner authentication status (no secrets printed).
-  reset-password            Set a new owner password interactively on a local TTY.
+  reset-password            Set a new owner password interactively on a local TTY. Creates the
+                            profile first when Visor never ran here.
   reset-2fa                 Disable 2FA, clear 2FA verification rows, revoke non-local sessions,
                             forget trusted browsers, and remove every MCP client.
   clear-passkeys            Delete all passkeys and revoke passkey sessions.
@@ -72,6 +74,7 @@ export type RecoveryCliDependencies = {
   promptPassword?: (label: string) => Promise<string>;
   confirm?: (question: string) => Promise<boolean>;
   isTty?: () => boolean;
+  identity?: () => Promise<LocalIdentity>;
 };
 
 const isAuthCommand = (value: string | undefined): value is AuthCommand =>
@@ -262,6 +265,15 @@ const confirmInteractive = async (question: string) => {
   }
 };
 
+// oxlint-disable-next-line visor/comments -- why a recovery command makes a profile
+// A server without a screen sets its password before Visor first runs there.
+const createProfile = async (root: string, { identity }: RecoveryCliDependencies) => {
+  const { prepareSharedProfile } = await import('./profiles/shared-profile');
+  const profile = await prepareSharedProfile({ root }, { identity });
+
+  await profile.close();
+};
+
 const runResetPassword = async (database: string, dependencies: RecoveryCliDependencies) => {
   await assertStopped(database);
 
@@ -277,8 +289,12 @@ const runResetPassword = async (database: string, dependencies: RecoveryCliDepen
 
   if (password !== confirmation) throw new AuthRecoveryCliError('Passwords do not match.');
 
+  let username: string;
+
   try {
-    await resetOwnerPassword(database, password);
+    if (!(await Bun.file(database).exists())) await createProfile(dirname(database), dependencies);
+
+    username = await resetOwnerPassword(database, password);
   } catch (error) {
     if (isProfileLocked(error)) throw new AuthRecoveryCliError(STOP_FIRST);
 
@@ -288,7 +304,7 @@ const runResetPassword = async (database: string, dependencies: RecoveryCliDepen
   }
 
   (dependencies.log ?? console.log)(
-    'Owner password reset. Other sessions are signed out and trusted browsers forgotten.',
+    `Owner password reset for ${username}. Other sessions are signed out and trusted browsers forgotten.`,
   );
 };
 

@@ -95,7 +95,7 @@ export const ASSETS: Asset[] = [
       }),
     })),
   ),
-  // The DMG window's background at 1x and 2x, which desktop/release.ts puts in one TIFF.
+  // The DMG window's background at 1x and 2x, which desktop/mac-release.ts puts in one TIFF.
   ...[1, 2].map((scale) => ({
     path: `apps/app/desktop/dmg-background${scale === 2 ? '@2x' : ''}.png`,
     shot: () => ({

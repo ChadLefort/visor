@@ -95,8 +95,10 @@ android {
         storeFile = file(keystore)
         storePassword = System.getenv("VISOR_FRAME_KEYSTORE_PASS")
           ?: error("Set VISOR_FRAME_KEYSTORE_PASS for the release keystore")
-        keyAlias = System.getenv("VISOR_FRAME_KEY_ALIAS") ?: "frame"
-        keyPassword = System.getenv("VISOR_FRAME_KEY_PASS") ?: storePassword
+        // oxlint-disable-next-line visor/comments -- how GitHub Actions passes secrets
+        // GitHub Actions passes a secret that isn't set as an empty variable.
+        keyAlias = System.getenv("VISOR_FRAME_KEY_ALIAS").orEmpty().ifEmpty { "frame" }
+        keyPassword = System.getenv("VISOR_FRAME_KEY_PASS").orEmpty().ifEmpty { storePassword }
       }
     }
   }

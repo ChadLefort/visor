@@ -1,9 +1,10 @@
 import { mkdir, rm, stat } from 'node:fs/promises';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 
 import type { BackgroundStatus } from '@visor/shared/background/background';
 import { compiledBackend, isCompiled } from '@visor/shared/build/bun-executable.node';
 import { BUNDLE_ID, daemonArguments, DESKTOP_RUNTIME } from '@visor/shared/build/desktop-runtime';
+import { unpackedDownload } from '@visor/shared/build/terminal-package.node';
 import { writeFileAtomic } from '@visor/shared/files/write-atomic.node';
 
 import { capture } from '~/lib/processes/capture';
@@ -41,13 +42,17 @@ const appDaemon = (entry: string, executable: string) => {
     return daemon === executable ? undefined : daemon;
   }
 
-  return entry.endsWith(`/${DESKTOP_RUNTIME.daemon}`) ? resolve(entry) : undefined;
+  const installed =
+    entry.endsWith(`/${DESKTOP_RUNTIME.daemon}`) ||
+    (basename(entry) === 'daemon.ts' && unpackedDownload(dirname(entry)));
+
+  return installed ? resolve(entry) : undefined;
 };
 
+// oxlint-disable-next-line visor/comments -- who else starts a backend
 /**
- * This process's own launch when it's the desktop app's backend daemon, so a login agent can start
- * it the same way. One started from a checkout, a dev server or a Linux service like Tower's has its
- * own way to start.
+ * One started from a checkout, a dev server or a Linux service like Tower's has its own way to
+ * start at login.
  */
 export const daemonLaunch = (
   argv: readonly string[] = process.argv,
@@ -236,8 +241,9 @@ type LoginAgentOptions = {
   systemctl: Systemctl;
 };
 
+// oxlint-disable-next-line visor/comments -- when launchd and systemd act on it
 /**
- * The desktop app's "run in the background": a LaunchAgent on a Mac, a systemd user service on
+ * Visor's "run in the background": a LaunchAgent on a Mac, a systemd user service on
  * Linux, that starts the backend at login. It takes effect at the next login, so turning it on or
  * off never stops the backend serving this page.
  */

@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { join } from 'node:path';
 
 import { visorCask } from './homebrew-cask';
 
@@ -10,10 +11,21 @@ test("the cask pins the release's version and checksum, for Apple silicon", () =
   expect(cask).toContain('version "0.1.0"');
   expect(cask).toContain(`sha256 "${SHA}"`);
   expect(cask).toContain(
-    'url "https://github.com/ChadLefort/visor/releases/download/v#{version}/Visor-#{version}.dmg"',
+    'url "https://github.com/ChadLefort/visor/releases/download/v#{version}/Visor-Native-#{version}.dmg"',
   );
   expect(cask).toContain('depends_on arch: :arm64');
-  expect(cask).toContain('app "Visor.app"');
+  expect(cask).toContain('app "Visor Native.app"');
+});
+
+test('the cask asks for the macOS the app is built for', async () => {
+  const project = await Bun.file(
+    join(import.meta.dir, '../../apps/macos/VisorMac.xcodeproj/project.pbxproj'),
+  ).text();
+
+  const targets = project.match(/MACOSX_DEPLOYMENT_TARGET = [\d.]+/g);
+
+  expect(new Set(targets)).toEqual(new Set(['MACOSX_DEPLOYMENT_TARGET = 27.0']));
+  expect(visorCask({ version: '0.1.0', sha256: SHA })).toContain('depends_on macos: :golden_gate');
 });
 
 test('refuses a version or checksum that would make a broken cask', () => {

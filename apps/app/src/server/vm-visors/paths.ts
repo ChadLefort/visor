@@ -2,8 +2,6 @@ import { join } from 'node:path';
 
 const visorsRoot = (profile: string) => join(profile, 'vm-visors');
 
-export const vmPackageName = (version: string, cpu: string) => `Visor-VM-${version}-${cpu}.tar.gz`;
-
 export const vmPackagePath = (profile: string) => join(visorsRoot(profile), 'visor.tar.gz');
 
 export const vmPackageRecordPath = (profile: string) => join(visorsRoot(profile), 'visor.json');

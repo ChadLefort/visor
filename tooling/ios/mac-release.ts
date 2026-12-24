@@ -14,9 +14,11 @@ import { sha256 } from '@visor/app/desktop/runtime-integrity';
 import { RELEASE } from '@visor/app/desktop/stage-layout';
 import {
   desktopPlatform,
+  macDmgName,
   NATIVE_APP_NAME,
   NATIVE_BUNDLE_ID,
   NATIVE_KEYCHAIN_SERVICE,
+  NATIVE_MAC_APP,
 } from '@visor/shared/build/desktop-runtime';
 import * as z from 'zod/mini';
 
@@ -131,7 +133,8 @@ const runBuildCommand = async (command: BuildCommand) => {
   await mkdir(command.output, { recursive: true });
 
   const contents = await realpath(await mkdtemp(join(tmpdir(), 'visor-mac-release-')));
-  const app = join(contents, `${NATIVE_APP_NAME}.app`);
+  const app = join(contents, NATIVE_MAC_APP);
+  const dmg = join(command.output, macDmgName(version));
 
   try {
     await cp(builtApp, app, { recursive: true, verbatimSymlinks: true });
@@ -143,10 +146,9 @@ const runBuildCommand = async (command: BuildCommand) => {
     console.log('Bundling Chromium (CEF)...');
     await installCefIntoApp(app, { sign: false });
 
-    const dmg = await packageMacRelease(app, {
+    await packageMacRelease(app, {
       title: NATIVE_APP_NAME,
-      version,
-      output: command.output,
+      dmg,
       contents,
       identity,
       entitlements: BACKEND_ENTITLEMENTS,

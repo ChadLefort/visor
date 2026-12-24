@@ -24,7 +24,7 @@ This file lists the third-party software in the Visor apps for iPhone and Mac, w
 
 ## Notes
 
-- Chromium Embedded Framework: The browser pane, from the release Electrobun bundles. Chromium and its own third-party code come with it; their notices are the CEF distribution’s CREDITS.html, which isn’t in the app.
+- Chromium Embedded Framework: The browser pane. The notices of Chromium and its own third-party code are in the app as `Contents/Resources/Chromium-CREDITS.html`.
 - libghostty-vt (Ghostty): The terminal, built from Ghostty at that commit by `bun run ios:ghostty` and linked into the app.
 - Sentry Cocoa: Error reports, sent only once the owner turns them on.
 - whisper.cpp and ggml: On-device dictation, from the release xcframework.

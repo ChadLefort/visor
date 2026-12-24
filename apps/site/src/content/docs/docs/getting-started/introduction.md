@@ -11,13 +11,13 @@ Visor's backend keeps your conversations in a private profile directory, uses yo
 
 ## What you need
 
-- An Apple silicon Mac, or an x86-64 Linux machine (Ubuntu 24.04, Fedora 42, Arch or derivatives).
+- An Apple silicon Mac with macOS 27 or newer, or an x86-64 Linux machine (Ubuntu 24.04, Fedora 42, Arch or derivatives). [Visor for the terminal](/docs/install/terminal/) also runs on arm64 Linux and older versions of macOS.
 - At least one model provider account (Claude Code, ChatGPT, GitHub Copilot, or an API key for OpenRouter, Google Gemini, xAI and others).
 - `git` (on macOS, run `xcode-select --install` if `git --version` prompts). The GitHub CLI (`gh`) and Jira CLI (`jira`) are optional; without them, Visor hides those pages.
 
 ## Get going
 
-1. Install the app on [macOS](/docs/install/macos/) or [Linux](/docs/install/linux/), or [run from source](/docs/install/from-source/).
+1. Install the app on [macOS](/docs/install/macos/) or [Linux](/docs/install/linux/), [Visor for the terminal](/docs/install/terminal/), or [run from source](/docs/install/from-source/).
 2. Open Visor and complete the [setup page](/docs/install/first-launch/) (name, theme, model provider, tools, optional Jira, skills and projects).
 3. [Start your first chat](/docs/getting-started/first-chat/).
 

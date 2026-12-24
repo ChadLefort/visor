@@ -41,7 +41,7 @@ Change your password in Settings, Account with the current password. This signs 
 To recover access after a forgotten password, a lost authenticator, a broken single sign-on provider or a passkey lockout, work on the machine Visor runs on:
 
 1. Stop the backend. In the Mac app, choose **Stop Backend** from the Visor menu, or stop it in Settings, Background. The app stays signed in on its own machine, so this needs no password. For a systemd service, run `systemctl --user stop visor`. From a checkout, run `bun run backend:stop`. Recovery needs the backend stopped, and stopping it lets running work finish first.
-2. Run a recovery command with `visor auth`. If `visor` isn't on your PATH, run the copy the app carries: `/Applications/Visor.app/Contents/Resources/app/bin/visor` on a Mac, or `/opt/visor-desktop/Resources/app/bin/visor` from the Linux package. From a checkout, `bun run auth` takes the same commands.
+2. Run a recovery command with `visor auth`. If `visor` isn't on your PATH, run the copy the app carries: `"/Applications/Visor Native.app/Contents/Resources/app/bin/visor"` on a Mac, or `/opt/visor-desktop/Resources/app/bin/visor` from the Linux package. From a checkout, `bun run auth` takes the same commands.
    - `visor auth status`: show the owner's sign-in state without printing secrets.
    - `visor auth reset-password`: set a new password, sign out every session but this machine's, forget trusted browsers and remove every MCP client.
    - `visor auth reset-2fa`: remove 2FA, sign out every session but this machine's, forget trusted browsers and remove every MCP client.

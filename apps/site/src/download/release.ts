@@ -9,6 +9,9 @@ export type Downloads = {
   deb: string;
   rpm: string;
   arch: string;
+  terminalMac: string;
+  terminalX64: string;
+  terminalArm64: string;
 };
 
 const AssetSchema = z.object({ name: z.string(), browser_download_url: z.string() });
@@ -22,6 +25,9 @@ const PACKAGES = {
   deb: /_amd64\.deb$/,
   rpm: /\.x86_64\.rpm$/,
   arch: /-x86_64\.pkg\.tar\.zst$/,
+  terminalMac: /-macos-arm64\.tar\.gz$/,
+  terminalX64: /-linux-x64\.tar\.gz$/,
+  terminalArm64: /-linux-arm64\.tar\.gz$/,
 } as const;
 
 const pickDownloads = (assets: readonly Asset[]): Downloads => {
@@ -33,6 +39,9 @@ const pickDownloads = (assets: readonly Asset[]): Downloads => {
     deb: find(PACKAGES.deb),
     rpm: find(PACKAGES.rpm),
     arch: find(PACKAGES.arch),
+    terminalMac: find(PACKAGES.terminalMac),
+    terminalX64: find(PACKAGES.terminalX64),
+    terminalArm64: find(PACKAGES.terminalArm64),
   };
 };
 

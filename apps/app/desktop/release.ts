@@ -13,7 +13,7 @@ import { bundleAppManifest } from './app-manifest';
 import { stageDesktop } from './build-artifact';
 import { createLinuxIcon } from './icon';
 import { buildLinuxPackages } from './linux-packages';
-import { packageMacRelease, runCommand } from './mac-release';
+import { runCommand } from './mac-release';
 import { bundleSkills, REPOSITORY_SKILLS, skillSources } from './release-skills';
 import { sha256 } from './runtime-integrity';
 import { RELEASE } from './stage-layout';
@@ -21,7 +21,6 @@ import { stageRelease } from './stage-manifest';
 
 const project = resolve(import.meta.dir, '..');
 const output = join(project, RELEASE);
-const entitlements = join(project, 'desktop/entitlements.plist');
 
 const pkg = z
   .object({ version: z.string() })
@@ -33,8 +32,12 @@ if (!pkg.success) {
 
 const { version } = pkg.data;
 
-const identity = process.env.VISOR_SIGN_IDENTITY;
 const platform = desktopPlatform();
+
+if (platform !== 'linux-x64') {
+  throw new Error('desktop:release packs the Linux app. The Mac app is bun run mac:release.');
+}
+
 const layout = bundleLayout(platform);
 
 const appFiles = (app: string, ...path: string[]) => join(app, layout.app, ...path);
@@ -56,8 +59,6 @@ const packageLinux = async (app: string) =>
 await rm(output, { recursive: true, force: true });
 await mkdir(output, { recursive: true });
 
-// The app's working copy, and on a Mac the DMG's contents with its Applications shortcut, stay out
-// of the project so no watcher follows the shortcut into /Applications.
 const contents = await mkdtemp(join(tmpdir(), 'visor-release-'));
 
 console.log('Building Visor…');
@@ -76,18 +77,7 @@ const packaged = await (async () => {
     await bundleSkills(skills, appFiles(app, DESKTOP_RUNTIME.skills));
     await bundleAppManifest(appFiles(app), release.manifest);
 
-    return platform === 'macos-arm64'
-      ? [
-          await packageMacRelease(app, {
-            title: release.title,
-            version,
-            output,
-            contents,
-            identity,
-            entitlements,
-          }),
-        ]
-      : await packageLinux(app);
+    return await packageLinux(app);
   } finally {
     await rm(contents, { recursive: true, force: true });
   }
@@ -101,7 +91,6 @@ for (const path of packaged) {
     JSON.stringify({
       package: path,
       sha256: digest,
-      signed: Boolean(identity),
       size: (await lstat(path)).size,
     }),
   );

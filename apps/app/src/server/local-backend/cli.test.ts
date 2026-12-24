@@ -226,6 +226,20 @@ test('session prints the running backend and a one-time claim, and never starts 
   expect(ensure).not.toHaveBeenCalled();
 });
 
+test('at-login leaves a checkout and the app to their own ways of starting', async () => {
+  const { root, dependencies } = await cliFixture();
+
+  for (const choice of ['on', 'off']) {
+    await expect(runBackendCli(['at-login', choice, '--root', root], dependencies)).rejects.toThrow(
+      'bun run setup --service',
+    );
+  }
+
+  await expect(runBackendCli(['at-login', '--root', root], dependencies)).rejects.toThrow(
+    'Expected at-login on or at-login off.',
+  );
+});
+
 test('session says why Visor would not sign this computer in', async () => {
   const { client, root, dependencies } = await cliFixture();
 

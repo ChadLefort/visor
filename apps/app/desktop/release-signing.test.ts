@@ -5,13 +5,14 @@ import { dirname, join } from 'node:path';
 import { capture } from '../src/lib/processes/capture';
 import { writeInfoPlist } from './info-plist';
 import { APP_INFO, macTest, nativeBinaries } from './mac-app.fixture';
-import { signMacRelease } from './release-signing';
+import { signMacFolder, signMacRelease } from './release-signing';
 import { describeRuntime, recordedRuntime, verifyRuntimeBytes } from './runtime-integrity';
 import { temporaryDirectories } from './temporary.fixture';
 
 const native = nativeBinaries();
 const temporary = temporaryDirectories('visor-release-signing-');
 const entitlements = join(import.meta.dir, 'entitlements.plist');
+const host = { entitlements: join(import.meta.dir, 'host.entitlements') };
 const unsigned = Buffer.from([0xcf, 0xfa, 0xed, 0xfe, 1]);
 const signed = Buffer.from([0xcf, 0xfa, 0xed, 0xfe, 2, 3, 4]);
 
@@ -66,6 +67,7 @@ test.each([
     await signMacRelease(app, {
       identity,
       entitlements,
+      host,
       run: async (command) => {
         const path = command.at(-1) ?? '';
 
@@ -76,22 +78,8 @@ test.each([
           return;
         }
 
-        expect(command).toEqual(
-          identity
-            ? [
-                '/usr/bin/codesign',
-                '--force',
-                '--timestamp',
-                '--options',
-                'runtime',
-                '--preserve-metadata=identifier',
-                '--entitlements',
-                entitlements,
-                ...signer,
-                path,
-              ]
-            : ['/usr/bin/codesign', '--force', '--preserve-metadata=identifier', ...signer, path],
-        );
+        expect(command.slice(-signer.length - 1)).toEqual([...signer, path]);
+        expect(command.includes('--timestamp')).toBe(Boolean(identity));
 
         if (path === app) {
           expect(calls).toContain(bun);
@@ -128,10 +116,9 @@ test.each([
 );
 
 test.each([undefined, 'Developer ID Application: Fixture (TEST)'])(
-  "a native host signs the payload with the backend's entitlements and keeps its own code's (%s)",
+  "signs the payload with the backend's entitlements and keeps the app's own code's (%s)",
   async (identity) => {
     const { app } = await fixture();
-    const host = join(import.meta.dir, 'host.entitlements');
     const launcher = join(app, 'Contents/MacOS/launcher');
     const addon = join(app, 'Contents/Resources/app/node_modules/addon/addon.node');
     const executable = join(app, 'Contents/MacOS/VisorMac');
@@ -146,7 +133,7 @@ test.each([undefined, 'Developer ID Application: Fixture (TEST)'])(
     await signMacRelease(app, {
       identity,
       entitlements,
-      host: { entitlements: host },
+      host,
       run: async (command) => {
         if (!command.includes('--verify')) signed.set(command.at(-1) ?? '', command);
       },
@@ -175,7 +162,9 @@ test.each([undefined, 'Developer ID Application: Fixture (TEST)'])(
     }
 
     expect(metadata(app)).toEqual(
-      identity ? ['--preserve-metadata=identifier', host] : ['--preserve-metadata=identifier'],
+      identity
+        ? ['--preserve-metadata=identifier', host.entitlements]
+        : ['--preserve-metadata=identifier'],
     );
     expect([...signed.keys()].at(-1)).toBe(app);
   },
@@ -191,6 +180,7 @@ test.each(['invalid JSON', '{}', '{"visorRuntime":{"sha256":"invalid"}}'])(
     await expect(
       signMacRelease(app, {
         entitlements,
+        host,
         run: async (command) => {
           calls.push(command);
         },
@@ -209,6 +199,7 @@ test('rejects a mismatched staged Bun instead of blessing its bytes', async () =
   await expect(
     signMacRelease(app, {
       entitlements,
+      host,
       run: async (command) => {
         calls.push(command);
       },
@@ -225,6 +216,7 @@ test('a nested signing failure leaves metadata unchanged and never seals the app
   await expect(
     signMacRelease(app, {
       entitlements,
+      host,
       run: async (command) => {
         calls.push(command.at(-1) ?? '');
         await Bun.write(bun, signed);
@@ -271,7 +263,7 @@ macTest(
     };
 
     await Bun.write(build, JSON.stringify(staged));
-    await signMacRelease(app, { entitlements, run });
+    await signMacRelease(app, { entitlements, host: { entitlements }, run });
 
     const after = await Bun.file(bun).bytes();
     const finalRuntime = await recordedRuntime(dirname(build));
@@ -327,3 +319,35 @@ macTest(
   },
   60_000,
 );
+
+test("signs a folder's programs and libraries, each checked, and leaves scripts alone", async () => {
+  const root = await temporary();
+  const signed: string[] = [];
+  const verified: string[] = [];
+
+  await Bun.write(join(root, 'bun'), unsigned);
+  await Bun.write(join(root, 'node_modules/addon/addon.node'), unsigned);
+  await Bun.write(join(root, 'visor'), '#!/bin/sh');
+  await signMacFolder(root, {
+    identity: 'Developer ID Application: Fixture (TEST)',
+    entitlements,
+    run: async (command) => {
+      const path = command.at(-1) ?? '';
+
+      if (command.includes('--verify')) {
+        verified.push(path);
+
+        return;
+      }
+
+      expect(command).toContain(entitlements);
+      expect(command).toContain('runtime');
+      signed.push(path);
+    },
+  });
+
+  const expected = [join(root, 'node_modules/addon/addon.node'), join(root, 'bun')];
+
+  expect(signed).toEqual(expected);
+  expect(verified).toEqual(expected);
+});

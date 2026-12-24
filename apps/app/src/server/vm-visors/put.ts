@@ -23,14 +23,15 @@ type Part = {
   name: keyof typeof MARKERS;
   version: string;
   contents: () => Promise<Blob>;
+  inFolder?: boolean;
   after?: string;
 };
 
-const unpack = ({ name, after = '' }: Part) => `set -e
+const unpack = ({ name, inFolder, after = '' }: Part) => `set -e
 root="$HOME/.visor-vm"
 mkdir -p "$root"
 rm -rf "$root/next" && mkdir "$root/next"
-tar -xzf - -C "$root/next"
+tar -xzf - -C "$root/next"${inFolder ? ' --strip-components=1' : ''}
 ${after}
 ${name === 'skills' ? '' : stopVisor('TERM')}
 rm -rf "$root/${name}" && mv "$root/next" "$root/${name}"`;
@@ -72,7 +73,13 @@ export const installVisor = (
   vm: Vm,
   { path, version }: { path: string; version: string },
   onStep: OnStep,
-) => put(run, vm, { name: 'visor', version, contents: async () => Bun.file(path) }, onStep);
+) =>
+  put(
+    run,
+    vm,
+    { name: 'visor', version, contents: async () => Bun.file(path), inFolder: true },
+    onStep,
+  );
 
 export const installOwnCli = async (run: RunIn, vm: Vm, onStep: OnStep) => {
   const named = namedCli();

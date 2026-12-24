@@ -22,14 +22,14 @@ const packForVms = async () => {
 
   console.error('Packing Visor for VMs…');
 
-  const child = Bun.spawn([process.execPath, 'desktop/vm-package/pack.ts'], {
+  const child = Bun.spawn([process.execPath, 'desktop/terminal-package/pack.ts'], {
     cwd: resolve(import.meta.dir, '..'),
     stdio: ['ignore', 'ignore', 'inherit'],
   });
 
   if ((await child.exited) !== 0) {
     console.error(
-      'Visor is installed, but not its copy for VMs. Run bun run --cwd apps/app vm:package.',
+      'Visor is installed, but not its copy for VMs. Run bun run --cwd apps/app terminal:package.',
     );
   }
 };

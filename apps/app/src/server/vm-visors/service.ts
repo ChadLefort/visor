@@ -12,7 +12,7 @@ import { pathInVm } from '@visor/shared/vms/in-vm';
 import { runsInLabel } from '@visor/shared/vms/runs-in';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
-import { checkoutDirectory } from '~/server/cli/executable';
+import { buildableCheckout } from '~/server/cli/executable';
 import type { OutsideWork } from '~/server/vm-outside/outside';
 import { actOnVm, listVms } from '~/server/vms/vm-cli';
 import { publishVm } from '~/server/workspaces/managed-cli';
@@ -195,7 +195,7 @@ const createConnections = ({
 
   const guests = createGuests({
     ...options,
-    visor: createVmPackage({ profile: options.profile, checkout: checkoutDirectory() }),
+    visor: createVmPackage({ profile: options.profile, checkout: buildableCheckout() }),
     open: async (vm, asked) => {
       watching.start();
 

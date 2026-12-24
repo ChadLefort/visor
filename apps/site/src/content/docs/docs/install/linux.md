@@ -3,7 +3,7 @@ title: Install on Linux
 description: Install the .deb, .rpm or Arch package on x86-64, and what the desktop app does on Linux.
 ---
 
-Visor ships x86-64 Linux packages that install the desktop app, bundled Bun, `visor` CLI and backend under `/opt` and add Visor to your app menu.
+Visor ships x86-64 Linux packages that install the desktop app, bundled Bun, `visor` CLI and backend under `/opt` and add Visor to your app menu. For arm64, or a machine without a screen, use [Visor for the terminal](/docs/install/terminal/).
 
 ## Install
 

@@ -27,6 +27,7 @@ const BACKEND_COMMANDS = [
   'usage',
   'session',
   'mcp',
+  'at-login',
 ] as const;
 
 type BackendCommand = (typeof BACKEND_COMMANDS)[number];
@@ -37,7 +38,7 @@ const isBackendCommand = (command: string | undefined): command is BackendComman
 const backendCommand = (command: string | undefined): BackendCommand => {
   if (!isBackendCommand(command)) {
     throw new Error(
-      'Expected start, launch, status, stop, share, unshare, appearance, instances, usage, session, or mcp. Use --help for accepted arguments.',
+      'Expected start, launch, status, stop, share, unshare, appearance, instances, usage, session, mcp, or at-login. Use --help for accepted arguments.',
     );
   }
 
@@ -154,6 +155,8 @@ export const parseBackendArguments = (args: string[]) => {
 
   if (command === 'mcp') return { help: false, command, ...mcpArguments(rest) } as const;
 
+  if (command === 'at-login') return { help: false, command, ...atLoginArguments(rest) } as const;
+
   if (command === 'appearance') {
     const { values } = strictArguments({
       args: rest,
@@ -185,6 +188,23 @@ export const parseBackendArguments = (args: string[]) => {
     ...backendPaths(values),
     ...(share ? { share: true } : {}),
   } as const;
+};
+
+const AT_LOGIN_USAGE = 'Expected at-login on or at-login off.';
+
+const atLoginArguments = (rest: string[]) => {
+  const { values, positionals } = strictArguments({
+    args: rest,
+    options: PATH_OPTIONS,
+    invalid: AT_LOGIN_USAGE,
+    positionals: true,
+  });
+
+  const [choice, ...extra] = positionals;
+
+  if (extra.length || (choice !== 'on' && choice !== 'off')) throw new Error(AT_LOGIN_USAGE);
+
+  return { ...backendPaths(values), enabled: choice === 'on' };
 };
 
 const DAEMON_OPTIONS = { ...PATH_OPTIONS, port: { type: 'string' } } as const;

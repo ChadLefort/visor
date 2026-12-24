@@ -1,16 +1,17 @@
 # Builds every download the docs promise and publishes them as one GitHub release, with that
 # version's CHANGELOG.md section as its notes:
 #
-#   Visor-<version>.dmg                           macOS on Apple silicon     mac, on macOS
+#   Visor-Native-<version>.dmg                    macOS on Apple silicon     mac, on macOS
 #   visor-desktop_<version>_amd64.deb             Ubuntu and Debian, x86-64  linux, in desktop/linux.Dockerfile
 #   visor-desktop-<version>-1.x86_64.rpm          Fedora, x86-64             linux
 #   visor-desktop-<version>-1-x86_64.pkg.tar.zst  Arch, x86-64               linux
 #   Visor-Frame-<version>.apk                     the wall frame's app       frame, on Linux
-#   Visor-VM-<version>-arm64.tar.gz               what the app puts in VMs   vm, on Linux
-#   Visor-VM-<version>-x64.tar.gz                 the same, for x86-64       vm
+#   Visor-Terminal-<version>-macos-arm64.tar.gz   Visor for the terminal     mac
+#   Visor-Terminal-<version>-linux-arm64.tar.gz   the same, and for VMs      terminal, on Linux
+#   Visor-Terminal-<version>-linux-x64.tar.gz     the same, and for VMs      terminal
 #
-# Each has a .sha256 beside it, and SHA256SUMS lists them all. The desktop app, the APK and the VM
-# copies carry their third-party notices inside them; each build job checks they're there.
+# Each has a .sha256 beside it, and SHA256SUMS lists them all. The desktop app, the APK and the
+# terminal downloads carry their third-party notices inside them; each build job checks they're there.
 #
 # It runs when a tag v<version> is pushed, so a release is exactly the tagged commit, built by that
 # commit's own workflow. Only someone with write access can push a tag, a fork's code never starts a
@@ -140,10 +141,13 @@ jobs:
 
   mac:
     needs: preflight
-    runs-on: macos-15
-    timeout-minutes: 60
+    runs-on: xcode-27
+    timeout-minutes: 150
     permissions:
       contents: read
+    env:
+      # The Xcode the app is built with day to day; the image's default is an older one.
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -153,11 +157,23 @@ jobs:
         with:
           bun-version: 1.5.0
 
-      # desktop/release.ts makes the DMG with dmgbuild, through uvx. No cache, so nothing a release
+      # desktop/mac-release.ts makes the DMG with dmgbuild, through uvx. No cache, so nothing a release
       # runs comes from an earlier run.
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
         with:
           enable-cache: false
+
+      # Builds libghostty-vt, at the commit tooling/ios/ghostty-pin.ts names. The build fetches Chromium
+      # itself, checked against tooling/ios/cef-pin.ts.
+      - name: Install Zig
+        env:
+          ZIG: zig-aarch64-macos-0.17.1
+          SHA256: 75f1bc7a1e9852f17ec9a0c1895f767c4ec56d46bc8a834920eece1d0359dd8d
+        run: |
+          curl -fsSL --retry 3 "https://ziglang.org/download/0.17.1/$ZIG.tar.xz" -o "$RUNNER_TEMP/zig.tar.xz"
+          echo "$SHA256  $RUNNER_TEMP/zig.tar.xz" | shasum -a 256 --check -
+          tar -xJf "$RUNNER_TEMP/zig.tar.xz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/$ZIG" >> "$GITHUB_PATH"
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -177,7 +193,8 @@ jobs:
           trap 'rm -f "$RUNNER_TEMP/certificate.p12"' EXIT
           echo "$MACOS_CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/certificate.p12"
           security create-keychain -p "$password" "$keychain"
-          security set-keychain-settings -lut 3600 "$keychain"
+          # Longer than the job, so the keychain never locks before the last signature.
+          security set-keychain-settings -lut 21600 "$keychain"
           security unlock-keychain -p "$password" "$keychain"
           security import "$RUNNER_TEMP/certificate.p12" -k "$keychain" -P "$MACOS_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
           security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain"
@@ -186,27 +203,33 @@ jobs:
           while read -r line; do existing+=("${line//\"/}"); done < <(security list-keychains -d user)
           security list-keychains -d user -s "$keychain" "${existing[@]}"
 
-      # desktop/release.ts signs with the Developer ID, then notarizes and staples the app and the DMG.
-      - name: Build and sign
+      # Signs with the Developer ID, then notarizes and staples the app and the DMG.
+      - name: Build and sign the app
         env:
           VISOR_SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-        run: bun run desktop:release
+        run: bun run mac:release --notarize
+
+      - name: Build and sign Visor for the terminal
+        env:
+          VISOR_SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: bun run --cwd apps/app terminal:package --release macos-arm64
 
       # The DMG and its app are signed and notarized the way the docs say, with Apple's approval
       # stapled to both, and the app carries its notices.
       - name: Check the DMG
-        env:
-          VERSION: ${{ needs.preflight.outputs.version }}
         run: |
-          dmg="apps/app/desktop-release/Visor-$VERSION.dmg"
+          dmg="$(echo apps/app/desktop-release/*.dmg)"
           xcrun stapler validate "$dmg"
           mount="$RUNNER_TEMP/dmg"
           hdiutil attach -nobrowse -readonly -mountpoint "$mount" "$dmg"
           trap 'hdiutil detach "$mount"' EXIT
-          app="$mount/Visor.app"
+          app="$(echo "$mount"/*.app)"
           test -s "$app/Contents/Resources/app/licenses/THIRD-PARTY-NOTICES.md"
           codesign --verify --deep --strict "$app"
           signature="$(codesign -dv --verbose=2 "$app" 2>&1)"
@@ -215,11 +238,26 @@ jobs:
           assessment="$(spctl --assess --type execute -vv "$app" 2>&1)"
           grep -q '^source=Notarized Developer ID' <<< "$assessment"
 
+      # A folder can't carry Apple's ticket, so this asks Apple. Then it runs as someone who unpacked it.
+      - name: Check Visor for the terminal
+        run: |
+          mkdir "$RUNNER_TEMP/terminal"
+          tar -xzf apps/app/desktop-release/Visor-Terminal-*.tar.gz -C "$RUNNER_TEMP/terminal"
+          visor="$RUNNER_TEMP/terminal/visor"
+          test -s "$visor/licenses/THIRD-PARTY-NOTICES.md"
+          codesign --verify --strict -R=notarized --check-notarization "$visor/bun"
+          export HOME="$RUNNER_TEMP/home"
+          mkdir "$HOME"
+          "$visor/visor" --version
+          "$visor/visor" durable start
+          "$visor/visor" durable stop
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: visor-mac
           path: |
             apps/app/desktop-release/*.dmg
+            apps/app/desktop-release/*.tar.gz
             apps/app/desktop-release/*.sha256
           if-no-files-found: error
           retention-days: 7
@@ -332,9 +370,9 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  # The app downloads the one for its machine by itself, the first time a chat runs in a VM. bun
-  # install and vite build both from any machine.
-  vm:
+  # Visor without the desktop app, which the app also downloads by itself the first time a chat runs in
+  # a VM. bun install and vite build both from any machine.
+  terminal:
     needs: preflight
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -352,27 +390,37 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile --ignore-scripts
 
-      - name: Pack Visor for VMs
-        run: bun run --cwd apps/app vm:package --release
+      - name: Pack Visor for the terminal
+        run: bun run --cwd apps/app terminal:package --release linux-arm64 linux-x64
 
-      # grep reads the whole listing, since -q would stop early and fail the step on the pipe.
-      - name: Check the notices are in the copies
+      # grep reads the whole listing, since -q would stop early and fail the step on the pipe. Then the
+      # one for this machine runs as someone who unpacked it.
+      - name: Check Visor for the terminal
         run: |
-          for copy in apps/app/desktop-release/Visor-VM-*.tar.gz; do
-            tar -tzf "$copy" | grep '^licenses/THIRD-PARTY-NOTICES.md$' > /dev/null
+          for package in apps/app/desktop-release/Visor-Terminal-*.tar.gz; do
+            tar -tzf "$package" | grep '^visor/licenses/THIRD-PARTY-NOTICES.md$' > /dev/null
           done
+
+          mkdir "$RUNNER_TEMP/terminal"
+          tar -xzf apps/app/desktop-release/Visor-Terminal-*-linux-x64.tar.gz -C "$RUNNER_TEMP/terminal"
+          visor="$RUNNER_TEMP/terminal/visor"
+          export HOME="$RUNNER_TEMP/home"
+          mkdir "$HOME"
+          "$visor/visor" --version
+          "$visor/visor" durable start
+          "$visor/visor" durable stop
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: visor-vm
+          name: visor-terminal
           path: |
-            apps/app/desktop-release/Visor-VM-*.tar.gz
-            apps/app/desktop-release/Visor-VM-*.sha256
+            apps/app/desktop-release/*.tar.gz
+            apps/app/desktop-release/*.sha256
           if-no-files-found: error
           retention-days: 7
 
   publish:
-    needs: [preflight, mac, linux, frame, vm]
+    needs: [preflight, mac, linux, frame, terminal]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -395,13 +443,14 @@ jobs:
         env:
           VERSION: ${{ needs.preflight.outputs.version }}
           FILES: >-
-            Visor-<version>.dmg
+            Visor-Native-<version>.dmg
             visor-desktop_<version>_amd64.deb
             visor-desktop-<version>-1.x86_64.rpm
             visor-desktop-<version>-1-x86_64.pkg.tar.zst
             Visor-Frame-<version>.apk
-            Visor-VM-<version>-arm64.tar.gz
-            Visor-VM-<version>-x64.tar.gz
+            Visor-Terminal-<version>-macos-arm64.tar.gz
+            Visor-Terminal-<version>-linux-arm64.tar.gz
+            Visor-Terminal-<version>-linux-x64.tar.gz
         run: |
           files=()
 
