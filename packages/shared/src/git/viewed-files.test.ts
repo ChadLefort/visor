@@ -16,8 +16,9 @@ test('viewed file fingerprints match the shared fixture', () => {
 });
 
 test('marking a file puts it last once, and unmarking takes it out', () => {
-  expect(withViewed(['a', 'b'], 'a', true)).toEqual(['b', 'a']);
-  expect(withViewed(['a', 'b'], 'a', false)).toEqual(['b']);
+  for (const { saved, fingerprint, viewed, expected } of fixtures.marks) {
+    expect(withViewed(saved, fingerprint, viewed)).toEqual(expected);
+  }
 });
 
 test('the marks made longest ago go once there are too many', () => {

@@ -23,8 +23,7 @@ final class MacGitCommitModel {
   var currentHunk: String?
   var jumpTarget: JumpTarget?
 
-  private var viewedOrder: [String]
-  private var viewedSet: Set<String>
+  private var viewed = Set(ViewedFiles.read())
   @ObservationIgnored private var rowsCache: [String: [ReviewRow]] = [:]
   @ObservationIgnored private var splitCache: [String: [SplitRow<ReviewRow>]] = [:]
   @ObservationIgnored private var wordCache: [String: [String: Range<Int>]] = [:]
@@ -32,9 +31,6 @@ final class MacGitCommitModel {
   init(target: GitTarget, commitID: String) {
     self.target = target
     self.commitID = commitID
-    let stored = ViewedFiles.read()
-    viewedOrder = stored
-    viewedSet = Set(stored)
   }
 
   func load(_ client: VisorClient?, commitID nextID: String? = nil) async {
@@ -127,24 +123,15 @@ final class MacGitCommitModel {
   }
 
   func isViewed(_ file: PatchFile) -> Bool {
-    viewedSet.contains(ViewedFiles.fingerprint(file))
+    viewed.contains(ViewedFiles.fingerprint(file))
   }
 
   func mark(_ file: PatchFile, viewed on: Bool) {
-    let mark = ViewedFiles.fingerprint(file)
-
     DeskMotion.panel {
-      if on {
-        if viewedSet.insert(mark).inserted { viewedOrder.append(mark) }
-        folded.insert(file.path)
-      } else {
-        viewedSet.remove(mark)
-        viewedOrder.removeAll { $0 == mark }
-        folded.remove(file.path)
-      }
-    }
+      viewed = Set(ViewedFiles.mark(ViewedFiles.fingerprint(file), viewed: on))
 
-    ViewedFiles.save(viewedOrder)
+      if on { folded.insert(file.path) } else { folded.remove(file.path) }
+    }
   }
 
   func toggleFold(_ file: PatchFile) {

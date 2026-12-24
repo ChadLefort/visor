@@ -60,10 +60,13 @@ public enum ViewedFiles {
     defaults.stringArray(forKey: storageKey) ?? []
   }
 
-  public static func save(_ fingerprints: [String], to defaults: UserDefaults = .standard) {
-    let trimmed = fingerprints.count > maxViewed ? Array(fingerprints.suffix(maxViewed)) : fingerprints
+  public static func mark(_ fingerprint: String, viewed: Bool, in defaults: UserDefaults = .standard) -> [String] {
+    let others = read(from: defaults).filter { $0 != fingerprint }
+    let kept = Array((viewed ? others + [fingerprint] : others).suffix(maxViewed))
 
-    defaults.set(trimmed, forKey: storageKey)
+    defaults.set(kept, forKey: storageKey)
+
+    return kept
   }
 }
 

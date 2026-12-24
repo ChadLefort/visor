@@ -1,6 +1,6 @@
 import { CodeCommentSchema } from '@visor/shared/code/comments';
-import { keptViewed, REVIEW_STORAGE_KEY } from '@visor/shared/git/viewed-files';
-import { persistedStore } from '@visor/ui/state/persisted';
+import { keptViewed, REVIEW_STORAGE_KEY, withViewed } from '@visor/shared/git/viewed-files';
+import { latest, persistedStore } from '@visor/ui/state/persisted';
 import * as z from 'zod/mini';
 
 const ReviewDraftSchema = z.object({
@@ -25,5 +25,10 @@ export const review = persistedStore<z.infer<typeof ReviewSchema>>({
 
 export const readViewed = () => review.getState().viewed;
 
-export const saveViewed = (viewed: Iterable<string>) =>
-  review.setState({ viewed: keptViewed(viewed) });
+export const saveViewedMark = (fingerprint: string, value: boolean) => {
+  const viewed = keptViewed(withViewed(latest(review).viewed, fingerprint, value));
+
+  review.setState({ viewed });
+
+  return viewed;
+};
