@@ -12,13 +12,18 @@ extension View {
       self
     #endif
   }
+
+  #if os(macOS)
+    // oxlint-disable-next-line visor/comments -- SwiftUI Table on macOS does not report onScrollGeometryChange
+    /// `scrollEdgeFades()` for a `Table`, whose scrolling only its `NSScrollView` tells.
+    func tableEdgeFades() -> some View { modifier(TableEdgeFades()) }
+  #endif
 }
 
 #if os(macOS)
   @Observable @MainActor
   private final class ScrollFadeState {
     var reach = ScrollFadeReach()
-    var native = false
   }
 
   private struct ScrollEdgeFades: ViewModifier {
@@ -27,48 +32,52 @@ extension View {
     @State private var state = ScrollFadeState()
 
     func body(content: Content) -> some View {
-      let tracked =
-        content
+      content
         .scrollEdgeEffectHidden(true, for: .all)
         .onScrollGeometryChange(for: ScrollFadeReach.self) {
           ScrollFadeReach($0, axes: axes, topInset: pinnedTop)
         } action: { _, next in
-          if !state.native { state.native = true }
           if state.reach != next { state.reach = next }
         }
-        .background {
-          ScrollFallbackHost(axes: axes, pinnedTop: pinnedTop, state: state)
-        }
         .debugScrollOffset(axes: axes)
+        .modifier(ScrollFadesMasked(axes: axes, state: state))
+    }
+  }
 
+  private struct TableEdgeFades: ViewModifier {
+    @State private var state = ScrollFadeState()
+
+    func body(content: Content) -> some View {
+      content
+        .scrollEdgeEffectHidden(true, for: .all)
+        .background {
+          TableScrollReader { next in
+            if state.reach != next { state.reach = next }
+          }
+        }
+        .debugScrollOffset()
+        .modifier(ScrollFadesMasked(axes: .vertical, state: state))
+    }
+  }
+
+  private struct ScrollFadesMasked: ViewModifier {
+    let axes: Axis.Set
+    let state: ScrollFadeState
+
+    func body(content: Content) -> some View {
       if axes.isEmpty {
-        tracked
+        content
       } else {
-        // oxlint-disable-next-line visor/comments -- branching `tracked` out of `.mask` on dynamic reach resets ScrollView identity
-        // Keep `tracked` in one structural slot so toggling fades on scroll never resets scroll state;
+        // oxlint-disable-next-line visor/comments -- branching `content` out of `.mask` on dynamic reach resets ScrollView identity
+        // Keep `content` in one structural slot so toggling fades on scroll never resets scroll state;
         // `ScrollFadeMask` returns plain `Color.black` when no edge fades and isolates `state.reach` reads.
         // oxlint-disable-next-line visor/comments -- a mask clips to its own frame; scrollClipDisabled content draws past it
         // A mask clips to its frame, so on an axis that doesn't fade it reaches past the edges and leaves shadows and
         // focus rings of a scroll view with scrollClipDisabled() whole.
-        tracked.mask {
+        content.mask {
           ScrollFadeMask(axes: axes, state: state)
             .padding(axes.contains(.vertical) ? [] : .vertical, -Space.lg)
             .padding(axes.contains(.horizontal) ? [] : .horizontal, -Space.lg)
-        }
-      }
-    }
-  }
-
-  private struct ScrollFallbackHost: View {
-    let axes: Axis.Set
-    let pinnedTop: CGFloat
-    let state: ScrollFadeState
-
-    var body: some View {
-      // oxlint-disable-next-line visor/comments -- SwiftUI Table on macOS does not report onScrollGeometryChange
-      if !state.native {
-        ScrollViewFallback(axes: axes, pinnedTop: pinnedTop) { next in
-          if state.reach != next { state.reach = next }
         }
       }
     }
@@ -161,36 +170,26 @@ extension View {
     }
   }
 
-  private struct ScrollViewFallback: NSViewRepresentable {
-    let axes: Axis.Set
-    let pinnedTop: CGFloat
+  private struct TableScrollReader: NSViewRepresentable {
     let onChange: (ScrollFadeReach) -> Void
 
-    func makeNSView(context: Context) -> ScrollViewFallbackView {
-      ScrollViewFallbackView(axes: axes, pinnedTop: pinnedTop, onChange: onChange)
-    }
+    func makeNSView(context: Context) -> TableScrollReaderView { TableScrollReaderView(onChange: onChange) }
 
-    func updateNSView(_ view: ScrollViewFallbackView, context: Context) {
-      view.axes = axes
-      view.pinnedTop = pinnedTop
+    func updateNSView(_ view: TableScrollReaderView, context: Context) {
       view.onChange = onChange
       view.attachIfNeeded()
       view.sync()
     }
   }
 
-  private final class ScrollViewFallbackView: NSView {
-    var axes: Axis.Set
-    var pinnedTop: CGFloat
+  private final class TableScrollReaderView: NSView {
     var onChange: (ScrollFadeReach) -> Void
     private weak var scroller: NSScrollView?
     private weak var observedDocument: NSView?
     private var lastReach = ScrollFadeReach()
     private var retry: Task<Void, Never>?
 
-    init(axes: Axis.Set, pinnedTop: CGFloat, onChange: @escaping (ScrollFadeReach) -> Void) {
-      self.axes = axes
-      self.pinnedTop = pinnedTop
+    init(onChange: @escaping (ScrollFadeReach) -> Void) {
       self.onChange = onChange
       super.init(frame: .zero)
     }
@@ -275,38 +274,25 @@ extension View {
 
       let clip = scroller.contentView
       let insets = scroller.contentInsets
+      let topPast =
+        document.isFlipped
+        ? clip.bounds.origin.y + insets.top
+        : document.frame.height + insets.top - clip.bounds.height - clip.bounds.origin.y
+      let bottomPast =
+        document.isFlipped
+        ? document.frame.height + insets.bottom - clip.bounds.height - clip.bounds.origin.y
+        : clip.bounds.origin.y + insets.bottom
       var reach = ScrollFadeReach()
 
-      if axes.contains(.vertical) {
-        let topPast =
-          document.isFlipped
-          ? clip.bounds.origin.y + insets.top
-          : document.frame.height + insets.top - clip.bounds.height - clip.bounds.origin.y
-        let bottomPast =
-          document.isFlipped
-          ? document.frame.height + insets.bottom - clip.bounds.height - clip.bounds.origin.y
-          : clip.bounds.origin.y + insets.bottom
-        var inset = pinnedTop
+      if let header = (document as? NSTableView)?.headerView, !header.isHidden {
+        let rect = convert(header.bounds, from: header)
+        let headerBottom = isFlipped ? rect.maxY : bounds.height - rect.minY
 
-        if let header = (document as? NSTableView)?.headerView, !header.isHidden {
-          let rect = convert(header.bounds, from: header)
-          let headerBottom = isFlipped ? rect.maxY : bounds.height - rect.minY
-
-          inset = max(inset, headerBottom.rounded())
-        }
-
-        reach.topInset = inset
-        reach.top = ScrollFadeReach.fade(topPast)
-        reach.bottom = ScrollFadeReach.fade(bottomPast)
+        reach.topInset = max(0, headerBottom.rounded())
       }
 
-      if axes.contains(.horizontal) {
-        let leadingPast = clip.bounds.origin.x + insets.left
-        let trailingPast = document.frame.width + insets.right - clip.bounds.width - clip.bounds.origin.x
-
-        reach.leading = ScrollFadeReach.fade(leadingPast)
-        reach.trailing = ScrollFadeReach.fade(trailingPast)
-      }
+      reach.top = ScrollFadeReach.fade(topPast)
+      reach.bottom = ScrollFadeReach.fade(bottomPast)
 
       guard reach != lastReach else { return }
 
