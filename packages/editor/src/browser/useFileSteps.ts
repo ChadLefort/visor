@@ -10,14 +10,12 @@ import type { Jump } from '../file-editor/jumps';
 import { useEditorHost } from '../host';
 import { FILE_BACK, FILE_FORWARD } from '../tab-commands';
 
-// A file still kept comes back scrolled as it was, which going to its line would undo.
 const keepsPlace = (directory: string, { path, line }: Jump) => {
   const state = readDraft(draftKey(directory, path))?.state;
 
   return state?.doc.lineAt(state.selection.main.head).number === line;
 };
 
-/** Back and forward through the files shown, offered only while there is one to go to. */
 export const useFileSteps = (
   directory: string | undefined,
   file: string | undefined,

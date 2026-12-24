@@ -30,7 +30,8 @@ final class HistorySwipe {
 
   // oxlint-disable-next-line visor/comments -- Chromium asks its page about a scroll before anything else gets it
   /// A swipe over a web page. The page has it until Chromium or the page itself says it left the swipe alone, and
-  /// from then on it is the app's until the fingers lift. Without a picture, the page shows the step itself.
+  /// from then on it is the app's until the fingers lift. Without a picture, the page shows the step itself, under
+  /// an arrow.
   private struct Offer {
     let id = UUID()
     let step: Step?
@@ -404,7 +405,11 @@ final class HistorySwipe {
 
     gesture = active
 
-    guard let current else { return }
+    guard let current else {
+      stage.beginArrow(direction: direction, reduceMotion: reduceMotion)
+
+      return stage.updateArrow(rawTranslation: travel.x, armed: active.arm.armed)
+    }
 
     stage.beginInteractive(
       direction: direction, current: current,
@@ -430,6 +435,8 @@ final class HistorySwipe {
       if active.drawn {
         active.stage.updateInteractive(
           rawTranslation: active.travel.x, armed: active.arm.armed, hapticFired: fired)
+      } else {
+        active.stage.updateArrow(rawTranslation: active.travel.x, armed: active.arm.armed)
       }
 
       gesture = active
@@ -460,6 +467,8 @@ final class HistorySwipe {
         width: active.stage.stageWidth, canNavigate: active.step != nil)
 
     guard active.drawn else {
+      active.stage.finishArrow(commit: commit)
+
       if commit, let step = active.step { runCommit(step) }
 
       return

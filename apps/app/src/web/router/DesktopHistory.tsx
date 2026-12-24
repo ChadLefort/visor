@@ -25,7 +25,6 @@ const showSwipe = (element: HTMLDivElement | null, swipe: Swipe | undefined) => 
   element.style.setProperty('--swipe-progress', String(progress));
 };
 
-// The editor's files come first, then the pages around it.
 const goBack = (history: RouterHistory) => {
   if (!runCommand(FILE_BACK)) history.back();
 };

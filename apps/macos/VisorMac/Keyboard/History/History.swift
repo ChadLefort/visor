@@ -16,7 +16,6 @@ struct PageHistory {
 
   func steps(_ direction: HistoryDirection) -> Bool { direction == .back ? canGoBack : canGoForward }
 
-  /// Whether the web page takes the step itself, which it then also shows itself.
   func stepsWeb(_ direction: HistoryDirection) -> Bool { web != nil && steps(direction) }
 }
 

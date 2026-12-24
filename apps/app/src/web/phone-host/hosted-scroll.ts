@@ -41,7 +41,6 @@ const parentOf = (element: Element) => {
   return element.parentElement ?? (root instanceof ShadowRoot ? root.host : null);
 };
 
-/** Whether what's under a point still scrolls that way, so a swipe there isn't the app's yet. */
 export const scrollsSideways = (input: unknown) => {
   const { x, y, towards } = PhoneInputs.scrollsSideways.parse(input);
   const path: Element[] = [];

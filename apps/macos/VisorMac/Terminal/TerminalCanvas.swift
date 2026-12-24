@@ -472,7 +472,6 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient, NSMenuIte
     needsDisplay = true
   }
 
-  /// Whether a sideways scroll is the terminal's: a mirrored grid moves, and a program may have taken the mouse.
   var keepsSideScroll: Bool { fixedGrid || terminal?.tracksMouse == true }
 
   // oxlint-disable-next-line visor/comments -- AppKit delivers trackpad momentum as scroll events

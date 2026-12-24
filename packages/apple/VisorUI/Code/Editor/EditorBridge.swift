@@ -164,7 +164,6 @@ final class EditorBridge {
     Task { _ = try? await call(.scroll, ["motion": motion.rawValue, "count": count]) }
   }
 
-  /// Whether the page would scroll sideways at a point in it. A page that can't answer keeps its scroll.
   func scrollsSideways(at point: CGPoint, towardsStart: Bool) async -> Bool {
     let input: [String: Any] = ["x": point.x, "y": point.y, "towards": towardsStart ? "start" : "end"]
 

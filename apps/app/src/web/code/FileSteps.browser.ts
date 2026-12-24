@@ -1,4 +1,3 @@
-// In a real browser: stepping through the files shown, and what a swipe over them would scroll.
 import type { Page } from '@playwright/test';
 import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
 

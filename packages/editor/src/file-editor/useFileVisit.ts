@@ -2,7 +2,6 @@ import { useEffect } from 'react';
 
 import { enteredFile, leftFile } from './jumps';
 
-/** Puts a file shown without the text editor in the same history as the ones shown in it. */
 export const useFileVisit = (directory: string, path: string, shown: boolean) => {
   useEffect(() => {
     if (!shown) return undefined;

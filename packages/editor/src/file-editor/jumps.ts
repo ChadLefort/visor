@@ -123,7 +123,6 @@ const nextFile = ({ entries, index }: JumpList, { direction, from, canOpen }: Fi
 
   if (path === undefined) return undefined;
 
-  // Forward lands where the file was left, past the jumps made inside it.
   while (by > 0 && entries[at + 1]?.path === path) at += 1;
 
   return at;
@@ -132,7 +131,6 @@ const nextFile = ({ entries, index }: JumpList, { direction, from, canOpen }: Fi
 export const canStepFile = (directory: string, step: FileStep) =>
   nextFile(listOf(directory), step) !== undefined;
 
-/** Steps to another file, past the jumps inside one, and expects the caller to open it. */
 export const stepFile = (directory: string, step: FileStep): Jump | undefined => {
   const list = listOf(directory);
   const at = nextFile(list, step);

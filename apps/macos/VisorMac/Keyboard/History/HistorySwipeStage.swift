@@ -22,6 +22,20 @@ final class HistorySwipeStageView: NSView {
     case spring(SpringState)
     case fade(FadeState)
     case settling(SettleState)
+    case arrow(ArrowState)
+  }
+
+  struct ArrowState {
+    let direction: HistoryDirection
+    let reduceMotion: Bool
+    var gap: CGFloat = 0
+    var armed = false
+    var leaving: Leaving?
+
+    struct Leaving {
+      var started: CFTimeInterval?
+      let stays: Bool
+    }
   }
 
   struct InteractiveState {

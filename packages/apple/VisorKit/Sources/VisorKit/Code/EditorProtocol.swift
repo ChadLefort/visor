@@ -62,7 +62,6 @@ public struct EditorUnavailable: Decodable, Sendable, Hashable {
   public let reason: String
 }
 
-/// Whether the page has a file to go back or forward to.
 public struct EditorHistory: Decodable, Sendable, Hashable {
   public let folder: String
   public let back: Bool
