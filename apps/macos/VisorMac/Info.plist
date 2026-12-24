@@ -13,6 +13,8 @@
 	<string>Visor listens when you dictate.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Visor transcribes what you say as you speak.</string>
+	<key>NSDownloadsFolderUsageDescription</key>
+	<string>Visor saves files here that you download in its browser.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Visor reaches the Visor you connect to on this network.</string>
 	<key>NSServices</key>
