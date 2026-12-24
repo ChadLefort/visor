@@ -20,8 +20,10 @@ export type NeedsStreamContext = ViewStreams & {
 // About one tick, so every page and phone in one time zone reads once between them.
 const SHARED_READ_MS = 750;
 
+type NeedsReader = Pick<NeedsService, 'read'>;
+
 const needsEvents = (
-  needs: NeedsService,
+  needs: NeedsReader,
   { commits, watch, authenticated, finish, ...streams }: NeedsStreamContext,
 ) => {
   const reads = createPromiseCache<string, Needs>({ ttlMs: SHARED_READ_MS, maxEntries: 8 });
@@ -41,7 +43,7 @@ const needsEvents = (
   };
 };
 
-export const createNeedsRoutes = (needs: NeedsService, stream: NeedsStreamContext) => {
+export const createNeedsRoutes = (needs: NeedsReader, stream: NeedsStreamContext) => {
   const events = needsEvents(needs, stream);
 
   return new Hono<ApiEnv>()

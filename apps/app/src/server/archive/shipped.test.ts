@@ -128,9 +128,7 @@ it('archives a ticketless chat once its pull request merges, reading the merged 
   const ticketed = chat('ticketed', { ...onPull(3), linkedTicket: { key: 'PROJ-9' } });
 
   expect(pullsToSettle([open], pulls(pull('owner/app', 2)))).toEqual([]);
-  expect(pullsToSettle([merged, open], pulls(pull('owner/app', 2)))).toEqual([
-    'owner/app#1',
-  ]);
+  expect(pullsToSettle([merged, open], pulls(pull('owner/app', 2)))).toEqual(['owner/app#1']);
   expect(
     shippedReasons([merged, open, ticketed], {
       board: DELIVERY_BOARD,
