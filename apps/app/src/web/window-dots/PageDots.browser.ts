@@ -48,7 +48,9 @@ for (const [background, query, layers] of [
     await expect(page.locator('.desktop-ticket-sidebar .sidebar-work-list')).toBeVisible();
     await expect(page.locator('.new-chat-mark .dither-eye')).toBeVisible();
     await expect(page.locator('[aria-busy="true"], .bone')).toHaveCount(0);
-    await expect(page.locator('.window-dots, .mascot-glow')).toHaveCount(layers);
+    await expect(page.locator('.window-dots, .mascot-glow').filter({ visible: true })).toHaveCount(
+      layers,
+    );
   });
 }
 

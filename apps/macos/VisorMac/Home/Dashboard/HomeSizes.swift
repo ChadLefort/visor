@@ -3,14 +3,17 @@ import VisorKit
 
 struct HomeSizes {
   nonisolated static let page = "home"
+  nonisolated static let lastEye = "home.eye"
+  static let firstEye = rule.small
   static let top = Space.xs
   static let foot = Space.md
   static let bottom = Space.xl
   static let gap: CGFloat = 28
   static let restingComposer: CGFloat = 161
+  static let summary = Font.system(size: 15.5)
 
   private static let words: CGFloat = 83
-  private static let weather: CGFloat = 33
+  private static let line: CGFloat = 33
   private static let rows: ClosedRange<CGFloat> = 27...HomeGridLayout.row
   private static let lowRow: CGFloat = 38
   private static let rule = DesktopLayout.shared.home.eye
@@ -25,8 +28,14 @@ struct HomeSizes {
   let row: CGFloat
   let words: ClosedRange<CGFloat>
 
-  init(_ boxes: [HomeBox], in pane: CGSize, width: CGFloat, composer: CGFloat, weather: Bool) {
-    let lines = Self.words + (weather ? Self.weather : 0)
+  // oxlint-disable-next-line visor/comments -- JetBrains Mono line box is taller than the web's
+  /// JetBrains Mono's line box runs taller than the desktop's, so its gaps are the desktop's less the difference.
+  var greeting: HomeGreetingGaps {
+    HomeGreetingGaps(title: title, lines: 14, size: 38, tracking: 0.02, weight: .ultraLight)
+  }
+
+  init(_ boxes: [HomeBox], in pane: CGSize, width: CGFloat, composer: CGFloat, summary: Int) {
+    let lines = Self.words + CGFloat(summary - 1) * Self.line
     let wide = width >= HomeGridLayout.wide
     let growth = (Self.titles.upperBound - Self.titles.lowerBound) / (Self.eyes.upperBound - Self.eyes.lowerBound)
     let grid = { HomeGridLayout(boxes: boxes, row: $0).height(width) }

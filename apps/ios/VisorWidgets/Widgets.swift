@@ -45,17 +45,29 @@ struct SnapshotProvider: TimelineProvider {
 
 /// Reloads the shared theme before reading `Palette.bg` for the widget container and drawing the
 /// content, because the widget extension can outlive theme changes made in the app.
+struct ThemeHost<Content: View>: View {
+  @Environment(\.colorScheme) private var scheme
+  @ViewBuilder let content: () -> Content
+
+  var body: some View {
+    let _ = ThemeStore.shared.reload()
+    let _ = ThemeStore.shared.follow(light: scheme == .light)
+
+    content()
+  }
+}
+
 private struct WidgetHost<Content: View>: View {
   @Environment(\.widgetFamily) private var family
   let content: (WidgetFamily) -> Content
 
   var body: some View {
-    let _ = ThemeStore.shared.reload()
-
-    // A locked phone's Lock Screen hides what's waiting, since anyone holding it can read it there.
-    content(family)
-      .privacySensitive([.accessoryCircular, .accessoryRectangular, .accessoryInline].contains(family))
-      .containerBackground(Palette.bg, for: .widget)
+    ThemeHost {
+      // A locked phone's Lock Screen hides what's waiting, since anyone holding it can read it there.
+      content(family)
+        .privacySensitive([.accessoryCircular, .accessoryRectangular, .accessoryInline].contains(family))
+        .containerBackground(Palette.bg, for: .widget)
+    }
   }
 }
 

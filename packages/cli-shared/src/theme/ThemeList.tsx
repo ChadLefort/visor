@@ -1,7 +1,7 @@
 import { useApp } from '@visor/cli-shared/app/context';
 import { useToast } from '@visor/cli-shared/components/Toast';
 import { Picker } from '@visor/cli-shared/popup/Picker';
-import { BUILT_IN_THEMES } from '@visor/shared/appearance/themes';
+import { AUTO_THEME, autoTheme, BUILT_IN_THEMES } from '@visor/shared/appearance/themes';
 import type { Theme } from '@visor/shared/appearance/themes';
 import { useEffect } from 'react';
 
@@ -24,10 +24,20 @@ export const ThemeList = () => {
   const { appearance: client } = useApp();
   const appearance = useThemeStore((state) => state.appearance);
   const { toast } = useToast();
-  const chosen = currentTheme(appearance);
-  const themes = [...BUILT_IN_THEMES, ...(appearance?.custom ?? [])];
+  const scheme = useThemeStore((state) => state.scheme);
+  const chosen = appearance?.theme ?? AUTO_THEME;
 
-  useEffect(() => () => wearTheme(currentTheme(useThemeStore.getState().appearance)), []);
+  const choices = [
+    { id: AUTO_THEME, label: 'Auto', theme: autoTheme(scheme), detail: 'follows the terminal' },
+    ...[...BUILT_IN_THEMES, ...(appearance?.custom ?? [])].map((theme) => ({
+      id: theme.id,
+      label: theme.name,
+      theme,
+      detail: theme.scheme,
+    })),
+  ];
+
+  useEffect(() => () => wearTheme(currentTheme(useThemeStore.getState())), []);
 
   const choose = (id: string) =>
     client
@@ -40,20 +50,20 @@ export const ThemeList = () => {
     <Picker
       title="Theme"
       about={appearance ? 'Changes the app too' : 'Visor is not answering, so none can be saved'}
-      items={themes.map((theme) => ({
-        id: theme.id,
-        label: theme.name,
+      items={choices.map(({ id, label, theme, detail }) => ({
+        id,
+        label,
         mark: <Swatches theme={theme} />,
-        detail: theme.scheme,
-        current: theme.id === chosen.id,
-        run: () => void choose(theme.id),
+        detail,
+        current: id === chosen,
+        run: () => void choose(id),
       }))}
-      initial={chosen.id}
+      initial={chosen}
       empty=""
       onReach={({ id }) => {
-        const theme = themes.find((item) => item.id === id);
+        const reached = choices.find((item) => item.id === id);
 
-        if (theme) wearTheme(theme);
+        if (reached) wearTheme(reached.theme);
       }}
     />
   );

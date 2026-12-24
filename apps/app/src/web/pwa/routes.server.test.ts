@@ -3,7 +3,7 @@ import { inflateSync } from 'node:zlib';
 
 import { appIconPng } from '@visor/brand/image.node';
 import { LAUNCH_BACKGROUND } from '@visor/brand/palette';
-import { channels, ONE_DARK } from '@visor/shared/appearance/themes';
+import { autoTheme, channels, ONE_DARK, readablePalette } from '@visor/shared/appearance/themes';
 
 import { manifest } from './documents';
 import { offlineHtml } from './offline-page';
@@ -105,21 +105,37 @@ const iconAndSplashTests = () => {
       expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)]).toEqual([width, height]);
     }
 
-    expect(pwaResponse(request('/pwa/splash-100x100.png'), origin)).toBeUndefined();
+    expect(pwaResponse(request('/pwa/splash-dark-100x100.png'), origin)).toBeUndefined();
   });
 
-  it('draws the launch image as the bare panel, for the intro to build the mascot on', async () => {
+  it('draws the launch image as the eye alone in the middle, where the intro has it', async () => {
     // oxlint-disable-next-line visor/comments -- the iPhone 17's screen
     // The iPhone 17: 402 by 874 points at three pixels to a point.
-    const at = pixels(await png('/pwa/splash-1206x2622.png'));
+    const at = pixels(await png('/pwa/splash-dark-1206x2622.png'));
 
     for (const [x, y] of [
       [0, 0],
-      [603, 1311],
+      [603 - 211, 1311],
+      [603, 1311 + 211],
       [1205, 2621],
     ] as const) {
       expect(at(x, y)).toBe(LAUNCH_BACKGROUND);
     }
+
+    const middle = Array.from({ length: 420 }, (_, x) => at(603 - 210 + x, 1311));
+
+    expect(middle).toContain(ONE_DARK.accent);
+    expect(middle).toContain(ONE_DARK.text);
+  });
+
+  it('draws the launch image in GitHub Light for a phone in the light scheme', async () => {
+    const { palette } = autoTheme('light');
+    const at = pixels(await png('/pwa/splash-light-1206x2622.png'));
+    const middle = Array.from({ length: 420 }, (_, x) => at(603 - 210 + x, 1311));
+
+    expect(at(0, 0)).toBe(palette.bg);
+    expect(middle).toContain(readablePalette(autoTheme('light')).accent);
+    expect(middle).not.toContain(ONE_DARK.accent);
   });
 
   it('gives notifications the app icon', async () => {

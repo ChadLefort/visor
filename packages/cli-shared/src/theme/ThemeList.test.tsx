@@ -67,6 +67,20 @@ test("starts on the owner's own theme, shows others as you reach them, and saves
   expect(currentColors()).toEqual(cliColors(builtIn(saved.theme)));
 });
 
+test('offers Auto first, marked as what nobody has changed', async () => {
+  let saved: Appearance = { theme: 'one-dark', custom: [] };
+
+  const page = await openThemes({
+    read: async () => saved,
+    choose: async (theme) => (saved = { ...saved, theme }),
+  });
+
+  await page.sees('follows the terminal');
+  await page.press('ARROW_UP');
+  await page.enter();
+  await page.until(() => saved.theme === 'auto');
+});
+
 test('goes back to the theme in use when Visor cannot save another', async () => {
   const page = await openThemes({
     read: async () => undefined,

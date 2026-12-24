@@ -1,6 +1,7 @@
-import { STARTUP_MARK_SIZE } from '@visor/brand/mascot';
-import { MascotMark } from '@visor/ui/marks/MascotMark';
+import { SplashEye } from '@visor/ui/marks/SplashEye';
 import { useEffect, useRef, useState } from 'react';
+
+import { CoverDots } from '~/web/window-dots/PageDots';
 
 import { launchIntroCss } from './launch-intro';
 
@@ -37,7 +38,8 @@ export const LaunchIntro = () => {
       }}
     >
       <style>{launchIntroCss}</style>
-      <MascotMark size={STARTUP_MARK_SIZE} />
+      <CoverDots />
+      <SplashEye />
     </div>
   );
 };

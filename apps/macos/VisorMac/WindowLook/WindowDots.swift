@@ -1,17 +1,17 @@
 import SwiftUI
 
 struct WindowDots: View {
+  @Environment(AppModel.self) private var app
   @Environment(DrawerWidths.self) private var drawers
   @Environment(Keyboard.self) private var keyboard
 
   var body: some View {
-    GeometryReader { room in
-      DitherDots(shape: .loose, size: room.size) { WindowDotsPicture.shared.image = $0 }
-    }
-    .mask { Rectangle().padding(.leading, keyboard.sidebarShown ? drawers.navigationShown : 0) }
-    .ignoresSafeArea()
-    .onDisappear { WindowDotsPicture.shared.image = nil }
+    LooseDots { WindowDotsPicture.shared.image = $0 }
+      .mask { Rectangle().padding(.leading, sidebar).ignoresSafeArea() }
+      .onDisappear { WindowDotsPicture.shared.image = nil }
   }
+
+  private var sidebar: CGFloat { keyboard.sidebarShown && !app.loadingWorkspace ? drawers.navigationShown : 0 }
 }
 
 final class WindowDotsPicture {

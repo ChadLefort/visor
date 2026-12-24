@@ -33,7 +33,7 @@ nonisolated enum AppGroup {
     defaults.map { Date.now.timeIntervalSince1970 - $0.double(forKey: widgetSnapshotSavedKey) < snapshotLasts } ?? false
   }
 
-  static var theme: VisorTheme? { read(themeKey) }
+  static var themeChoice: ThemeChoice { (read(themeKey) as VisorTheme?).map(ThemeChoice.picked) ?? .auto }
 
   static func save(_ snapshot: WidgetSnapshot) {
     defaults?.set(Date.now.timeIntervalSince1970, forKey: widgetSnapshotSavedKey)
@@ -44,8 +44,11 @@ nonisolated enum AppGroup {
     ControlCenter.shared.reloadControls(ofKind: needsControlKind)
   }
 
-  static func save(_ theme: VisorTheme) {
-    guard write(theme, themeKey) else { return }
+  static func save(_ choice: ThemeChoice) {
+    switch choice {
+    case .auto: defaults?.removeObject(forKey: themeKey)
+    case .picked(let theme): write(theme, themeKey)
+    }
 
     WidgetCenter.shared.reloadAllTimelines()
   }

@@ -33,8 +33,6 @@ struct SettingsView: View {
 
       LinkedVisors(rows: pages.linkedRows(query))
 
-      if SettingsSearch.matches(query, Linking.vms.label) { VmInstancesSection(store: store) }
-
       section(groups[0])
 
       if let problem = store.problem, store.snapshot == nil {
@@ -46,7 +44,11 @@ struct SettingsView: View {
 
       if store.restartRequired { RestartNotice() }
 
-      ForEach(groups.dropFirst()) { section($0) }
+      ForEach(groups.dropFirst().dropLast()) { section($0) }
+
+      if SettingsSearch.matches(query, Linking.vms.label) { VmInstancesSection(store: store) }
+
+      if let about = groups.last { section(about) }
     }
     .navigationLinkIndicatorVisibility(.visible)
     .listScreen()
@@ -96,7 +98,7 @@ struct SettingsView: View {
         terms: ["Dictation", "Speech", "Whisper", "Apple"]
       ) { VoiceView() },
       SettingsRow(
-        "Appearance", "paintpalette", value: ThemeStore.shared.theme.name,
+        "Appearance", "paintpalette", value: ThemeStore.shared.choice.name,
         terms: ["Themes", "App icon matches the theme", "Messages on opposite sides", "Show thinking", "Conversations"]
       ) {
         AppearanceView(store: store)
@@ -324,7 +326,7 @@ struct AppearanceView: View {
       Section {
         Toggle("App icon matches the theme", isOn: $iconFollows)
       } footer: {
-        Text("Themes you made keep the One Dark icon.")
+        Text("Auto and themes you made keep the One Dark icon.")
       }
       .listRowBackground(Palette.panel)
 
@@ -334,6 +336,6 @@ struct AppearanceView: View {
     .listScreen()
     .pageTitle("Appearance")
     .onChange(of: override) { Appearance.update(app.dashboard) }
-    .onChange(of: iconFollows) { Appearance.updateIcon(ThemeStore.shared.theme) }
+    .onChange(of: iconFollows) { Appearance.updateIcon(ThemeStore.shared.choice) }
   }
 }

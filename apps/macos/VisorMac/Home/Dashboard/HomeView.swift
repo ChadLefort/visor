@@ -32,16 +32,12 @@ struct HomeView: View {
       let width = HomeGridLayout.width(in: pane.size.width)
       let sizes = HomeSizes(
         shown.compactMap(\.box), in: pane.size, width: width, composer: composer,
-        weather: app.homeSources.weather != nil)
+        summary: app.homeSources.weather == nil ? 1 : 2)
 
       VStack(spacing: 0) {
         ScrollView {
           page(cards, shown: shown, width: width, sizes: sizes)
-            .frame(width: width)
-            .padding(.top, HomeSizes.top)
-            .padding(.bottom, HomeSizes.bottom)
-            .frame(maxWidth: .infinity, minHeight: pane.size.height - composer - HomeSizes.foot)
-            .coordinateSpace(.named(HomeSizes.page))
+            .homePage(width: width, height: pane.size.height - composer - HomeSizes.foot)
         }
         .scrollBounceBehavior(.basedOnSize)
         .scrollEdgeFades()
@@ -53,15 +49,7 @@ struct HomeView: View {
         }
         .overlay(alignment: .topLeading) { leftRing }
 
-        NewChatComposer(docked: true)
-          .onGeometryChange(for: CGFloat.self) {
-            $0.size.height.rounded()
-          } action: {
-            composer = $0
-          }
-          .padding(.horizontal, ReadingColumn.side)
-          .padding(.bottom, HomeSizes.foot)
-          .mounted(at: .cards)
+        HomeComposer(height: $composer)
       }
     }
     .environment(\.inspectedContainer, $inspected)
@@ -70,20 +58,17 @@ struct HomeView: View {
     .animation(DeskMotion.enter, value: app.live.status.trouble == nil)
   }
 
-  // oxlint-disable-next-line visor/comments -- JetBrains Mono line box is taller than the web's
-  /// JetBrains Mono's line box runs taller than the desktop's, so its gaps are the desktop's less the difference.
   private func page(_ cards: [HomeCard], shown: [HomeCard], width: CGFloat, sizes: HomeSizes) -> some View {
     VStack(spacing: HomeSizes.gap) {
-      HomeGreeting(
-        gaps: HomeGreetingGaps(
-          title: sizes.title, lines: 14, font: .system(size: 15.5), size: 38, tracking: 0.02, weight: .ultraLight)
-      ) {
+      HomeGreeting(gaps: sizes.greeting) {
         HomeEye(
           eye: app.homeEye, perked: !app.live.needs.rows.isEmpty, covered: !app.path.isEmpty, size: sizes.eye,
           lift: sizes.lift, words: sizes.words)
       } summary: {
         summary
       }
+      .zIndex(app.start.flying ? 1 : 0)
+      .onChange(of: sizes.eye, initial: true) { UserDefaults.standard.set(sizes.eye, forKey: HomeSizes.lastEye) }
 
       if let problem = app.live.problem {
         Label(problem, systemImage: "exclamationmark.triangle")
@@ -124,6 +109,8 @@ struct HomeView: View {
   private func save(_ next: [HomeCard], _ name: String) { edits.change(next, name, in: app, undo: undo) }
 
   @ViewBuilder private var summary: some View {
+    HomeWeatherLine(font: HomeSizes.summary)
+
     let needs = app.live.needs.rows.count
     let next = app.homeSources.today?.first { !$0.allDay && $0.start > .now }
     let parts = [
@@ -135,7 +122,7 @@ struct HomeView: View {
     let line = Label(
       parts.joined(separator: " "), systemImage: needs > 0 ? NeedKind.approval.symbol : "checkmark.circle"
     )
-    .font(.system(size: 15.5))
+    .font(HomeSizes.summary)
     .foregroundStyle(Palette.muted)
     .labelStyle(TintedIconLabel(tint: needs > 0 ? Palette.yellow : Palette.accent))
 

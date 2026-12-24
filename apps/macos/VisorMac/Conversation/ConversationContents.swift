@@ -10,7 +10,6 @@ struct ConversationContents: View {
   let pane: PaneID?
   var composing: FocusState<Bool>.Binding
   let showChanges: () -> Void
-  @Environment(\.paneWidth) private var paneWidth
   @Environment(\.accessibilityReduceMotion) private var still
   @Environment(Keyboard.self) private var keyboard
 
@@ -43,7 +42,7 @@ struct ConversationContents: View {
         if !showsDiff { ConversationHeader(external: links?.value).vimControls(.runHeader) }
       }
     }
-    .overlay(alignment: .topLeading) { checklistOverlay }
+    .overlay(alignment: .topLeading) { ChecklistOverlay(visit: visit, composing: composing) }
     .animation(DeskMotion.panel(still: still), value: visit.showsChecklist)
     .task(id: model.ticket != nil) { if model.ticket != nil { await links?.watch() } }
     .takesAsks(model) { asked in
@@ -70,9 +69,16 @@ struct ConversationContents: View {
     .opensLinkedPanesForTools(model: model, pane: pane)
     .onDisappear { RecentChats.shared.keep(visit.chat) }
   }
+}
 
-  @ViewBuilder private var checklistOverlay: some View {
-    if visit.showsChecklist, !visit.showsDiff, model.loaded {
+private struct ChecklistOverlay: View {
+  let visit: ConversationVisit
+  let composing: FocusState<Bool>.Binding
+  @Environment(\.paneWidth) private var paneWidth
+  @Environment(\.accessibilityReduceMotion) private var still
+
+  var body: some View {
+    if visit.showsChecklist, !visit.showsDiff, visit.model.loaded {
       ZStack(alignment: .topLeading) {
         Color.clear
           .ignoresSafeArea(edges: [.bottom, .horizontal])

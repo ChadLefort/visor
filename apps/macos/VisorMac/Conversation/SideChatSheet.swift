@@ -29,14 +29,14 @@ struct SideChatSheet: View {
 
 private struct SideChat: View {
   @State private var chat: OpenChat
-  @State private var draft: ConversationDraft
+  @State private var draft: ComposerDraft
   // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var commit: GitCommitRef?
   @FocusState private var composing: Bool
 
   init(key: String, instance: LinkMember?, session: QueryStore) {
     _chat = State(initialValue: OpenChat(key: key, instance: instance, session: session))
-    _draft = State(initialValue: ConversationDraft(key: key, instance: instance))
+    _draft = State(initialValue: ComposerDraft(key: DraftStore.chatKey(key, instance: instance?.id)))
   }
 
   var body: some View {

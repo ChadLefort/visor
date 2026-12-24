@@ -8,7 +8,7 @@ import type { MascotLayer, MascotTone } from './mascot-mark';
  * centred, so the hand-off between them doesn't move. Two CSS pixels to a mark pixel keeps it sharp
  * at every pixel ratio.
  */
-export const STARTUP_MARK_SIZE = 128;
+export const STARTUP_MARK_SIZE = 140;
 
 export const MASCOT_VIEW_BOX = `0 0 ${MASCOT_SIZE} ${MASCOT_SIZE}`;
 

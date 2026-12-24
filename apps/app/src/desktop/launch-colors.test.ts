@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { readLaunchColors, writeLaunchColors } from './launch-colors';
-import { DEFAULT_LAUNCH_COLORS } from './launch-colors-schema';
+import { autoLaunchColors } from './launch-colors-schema';
 
 const cleanup: string[] = [];
 
@@ -20,22 +20,42 @@ const profile = async () => {
   return root;
 };
 
-test('the window opens in One Dark until a theme is drawn, then in that theme', async () => {
+test("the window opens in the system's scheme until a theme is drawn, then in that theme", async () => {
   const root = await profile();
 
-  expect(await readLaunchColors(root)).toEqual(DEFAULT_LAUNCH_COLORS);
+  expect(await readLaunchColors(root, 'dark')).toMatchObject({ background: '#1b1f24' });
+  expect(await readLaunchColors(root, 'light')).toMatchObject({ background: '#eaeef2' });
 
-  await writeLaunchColors(root, { background: '#f4f5f8', accent: '#7c3aed' });
+  const latte = {
+    background: '#f4f5f8',
+    text: '#1f2328',
+    dim: '#8c959f',
+    accent: '#7c3aed',
+    dots: false,
+  };
 
-  expect(await readLaunchColors(root)).toEqual({ background: '#f4f5f8', accent: '#7c3aed' });
+  await writeLaunchColors(root, latte);
+
+  expect(await readLaunchColors(root, 'dark')).toEqual(latte);
 });
 
-test('a damaged file opens the window in One Dark', async () => {
+test('on Auto it opens in the scheme the system has now, not the one drawn last', async () => {
   const root = await profile();
 
-  await writeFile(join(root, 'desktop-launch.json'), '{"background":"white","accent":"#7c3aed"}');
-  expect(await readLaunchColors(root)).toEqual(DEFAULT_LAUNCH_COLORS);
+  await writeLaunchColors(root, autoLaunchColors('light'));
+
+  expect(await readLaunchColors(root, 'dark')).toEqual(autoLaunchColors('dark'));
+});
+
+test("a damaged file opens the window in the system's scheme", async () => {
+  const root = await profile();
+
+  await writeFile(
+    join(root, 'desktop-launch.json'),
+    '{"background":"white","text":"#1f2328","dim":"#8c959f","accent":"#7c3aed","dots":true}',
+  );
+  expect(await readLaunchColors(root, 'dark')).toEqual(autoLaunchColors('dark'));
 
   await writeFile(join(root, 'desktop-launch.json'), 'not json');
-  expect(await readLaunchColors(root)).toEqual(DEFAULT_LAUNCH_COLORS);
+  expect(await readLaunchColors(root, 'dark')).toEqual(autoLaunchColors('dark'));
 });

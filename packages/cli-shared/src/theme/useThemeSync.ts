@@ -1,7 +1,8 @@
+import type { ThemeMode } from '@opentui/core';
 import { useRenderer } from '@opentui/react';
 import { useEffect } from 'react';
 
-import { refreshAppearance } from './appearance';
+import { refreshAppearance, useThemeStore } from './appearance';
 import type { AppearanceClient } from './appearance';
 import { useHex } from './colors';
 
@@ -52,6 +53,18 @@ export const useThemeSync = (client: AppearanceClient) => {
   useEffect(() => {
     renderer.setBackgroundColor(panel);
   }, [renderer, panel]);
+
+  useEffect(() => {
+    const follow = (mode: ThemeMode) => useThemeStore.getState().follow(mode);
+
+    if (renderer.themeMode) follow(renderer.themeMode);
+
+    renderer.on('theme_mode', follow);
+
+    return () => {
+      renderer.off('theme_mode', follow);
+    };
+  }, [renderer]);
 
   useEffect(() => {
     const reads = throttledReads(() => refreshAppearance(client));

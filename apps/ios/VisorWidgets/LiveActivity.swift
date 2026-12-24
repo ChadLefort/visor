@@ -6,11 +6,11 @@ import WidgetKit
 struct VisorLiveActivity: Widget {
   var body: some WidgetConfiguration {
     ActivityConfiguration(for: VisorActivityAttributes.self) { context in
-      let _ = ThemeStore.shared.reload()
-
-      ActivityLockScreen(state: context.state)
-        .activitySystemActionForegroundColor(Palette.accent)
-        .widgetURL(Self.link(context.state))
+      ThemeHost {
+        ActivityLockScreen(state: context.state)
+          .activitySystemActionForegroundColor(Palette.accent)
+          .widgetURL(Self.link(context.state))
+      }
     } dynamicIsland: { context in
       let state = context.state
 

@@ -139,7 +139,7 @@ test("a status takes its color from the owner's own board", async () => {
 
   await details.sees('Turret trial');
   await details.seesIn(
-    currentTheme(useThemeStore.getState().appearance).palette[STAGE_COLORS.testing],
+    currentTheme(useThemeStore.getState()).palette[STAGE_COLORS.testing],
     icons.circleFilled,
   );
 });

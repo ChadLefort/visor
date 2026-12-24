@@ -1,5 +1,4 @@
-import CoreGraphics
-import Foundation
+import SwiftUI
 import VisorKit
 
 nonisolated enum Dither {
@@ -30,6 +29,10 @@ nonisolated enum Dither {
         decode: nil, shouldInterpolate: false, intent: .defaultIntent)
     }
   }
+}
+
+extension EnvironmentValues {
+  @Entry var ditherTheme: VisorTheme?
 }
 
 nonisolated struct DitherInks: Hashable, Sendable {

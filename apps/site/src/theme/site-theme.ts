@@ -1,4 +1,4 @@
-import { BUILT_IN_THEMES } from '@visor/shared/appearance/themes';
+import { AUTO_THEME, AUTO_THEMES, BUILT_IN_THEMES } from '@visor/shared/appearance/themes';
 import type { Theme } from '@visor/shared/appearance/themes';
 import { persistedStore, storedStateScript } from '@visor/ui/state/persisted';
 import { paintTheme, themeCache, themeScript } from '@visor/ui/themes/cache';
@@ -9,10 +9,6 @@ type SiteTheme = { id: string };
 
 const SITE_THEME = 'visor:site:theme';
 const SYSTEM_DARK = '(prefers-color-scheme: dark)';
-
-export const AUTO_THEME = 'auto';
-
-const AUTO_THEMES = { dark: 'one-dark', light: 'github-light' } as const;
 
 const builtIn = (id: string) => {
   const theme = BUILT_IN_THEMES.find((each) => each.id === id);
@@ -82,4 +78,4 @@ export const siteThemeScript = `try {
     window.__visorThemeSheet = sheet;
   }
 } catch {}
-${themeScript}`;
+${themeScript()}`;

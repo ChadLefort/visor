@@ -259,12 +259,23 @@ private struct PaneBody: View {
   }
 }
 
+private struct PaneSettingsSidebar: View {
+  @Environment(\.paneWidth) private var paneWidth
+
+  var body: some View {
+    SettingsSidebar()
+      .padding(.horizontal, Space.xs)
+      .padding(.top, Space.sm)
+      .frame(width: PaneLook.sidebarWidth(in: paneWidth))
+      .windowSurface(Palette.named("sidebar"), in: .rect)
+  }
+}
+
 private struct PanePage: View {
   let model: PaneModel
   let floating: Bool
   @Environment(AppModel.self) private var app
   @Environment(PaneStore.self) private var store
-  @Environment(\.paneWidth) private var paneWidth
 
   var body: some View {
     let navigation = model.navigation
@@ -292,11 +303,7 @@ private struct PanePage: View {
   private func screen(_ route: Route) -> some View {
     if route == .settings, !store.ownsSidebar(model) {
       HStack(spacing: 0) {
-        SettingsSidebar()
-          .padding(.horizontal, Space.xs)
-          .padding(.top, Space.sm)
-          .frame(width: PaneLook.sidebarWidth(in: paneWidth))
-          .windowSurface(Palette.named("sidebar"), in: .rect)
+        PaneSettingsSidebar()
 
         Rectangle().fill(Palette.borderSubtle).frame(width: 1)
 

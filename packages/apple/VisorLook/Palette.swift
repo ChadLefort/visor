@@ -12,29 +12,57 @@ import VisorKit
 final class ThemeStore {
   static let shared = ThemeStore()
 
-  private(set) var theme = AppGroup.theme ?? .oneDark { didSet { resetCache() } }
+  private(set) var choice: ThemeChoice
+  private(set) var systemLight: Bool
+  private(set) var theme: VisorTheme { didSet { resetCache() } }
   @ObservationIgnored private var colors: [String: Color] = [:]
   @ObservationIgnored private var cachedOnAccent: Color?
   #if canImport(UIKit)
     @ObservationIgnored private var uiColors: [String: UIColor] = [:]
   #endif
 
-  @discardableResult
-  func apply(_ next: VisorTheme) -> Bool {
-    guard next != theme else { return false }
+  private init() {
+    let choice = AppGroup.themeChoice
+    let light = SystemScheme.light
 
-    theme = next
+    self.choice = choice
+    systemLight = light
+    theme = choice.theme(light: light)
+  }
+
+  @discardableResult
+  func apply(_ next: ThemeChoice) -> Bool {
+    guard next != choice else { return false }
+
+    choice = next
     AppGroup.save(next)
+    draw()
 
     return true
+  }
+
+  func follow(light: Bool) {
+    guard light != systemLight else { return }
+
+    systemLight = light
+    draw()
   }
 
   /// Takes up the theme the app saved last. The widget extension's process outlives a change of
   /// theme in the app, so its Live Activities ask each time they draw.
   func reload() {
-    if let saved = AppGroup.theme, saved != theme {
-      theme = saved
-    }
+    let saved = AppGroup.themeChoice
+
+    guard saved != choice else { return }
+
+    choice = saved
+    draw()
+  }
+
+  private func draw() {
+    let next = choice.theme(light: systemLight)
+
+    if next != theme { theme = next }
   }
 
   func color(_ key: String) -> Color {

@@ -1,11 +1,11 @@
-import { DEFAULT_APPEARANCE, readableColor, resolveTheme } from '@visor/shared/appearance/themes';
+import { readableColor } from '@visor/shared/appearance/themes';
 
-import { useAppearance } from '~/web/themes/apply';
+import { useTheme } from '~/web/themes/apply';
 
 import type { Readable } from './calendar-style';
 
 export const useReadable = (): Readable => {
-  const theme = resolveTheme(useAppearance() ?? DEFAULT_APPEARANCE);
+  const theme = useTheme();
 
   return (color) => readableColor(color, theme);
 };

@@ -89,6 +89,7 @@ final class DraftStore {
   private var chatFiles = DraftCache<[UploadedFile]>(limit: 16)
   private var chatFileMentions = DraftCache<[FileMention]>(limit: 32)
   private var quotes = DraftCache<String>(limit: 16)
+  private var newChats: [String: ComposerDraft] = [:]
   private var writing: Task<Void, Never>?
 
   private init() {
@@ -106,6 +107,18 @@ final class DraftStore {
 
   static func chatKey(_ key: String, instance: String?) -> String {
     "chat:\(instance ?? "home"):\(key)"
+  }
+
+  func newChat(in project: String, on server: URL?) -> ComposerDraft {
+    let key = "new-chat:\(server?.absoluteString ?? ""):\(project)"
+
+    if let open = newChats[key] { return open }
+
+    let draft = ComposerDraft(key: key)
+
+    newChats[key] = draft
+
+    return draft
   }
 
   func draft(for key: String) -> String {
@@ -207,6 +220,7 @@ final class DraftStore {
     chatFiles = DraftCache(limit: 16)
     chatFileMentions = DraftCache(limit: 32)
     quotes = DraftCache(limit: 16)
+    newChats = [:]
     writing?.cancel()
     writing = nil
     UserDefaults.standard.removeObject(forKey: Self.storageKey)

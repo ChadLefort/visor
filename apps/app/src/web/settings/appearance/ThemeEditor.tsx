@@ -26,7 +26,7 @@ import {
   TextField,
 } from 'react-aria-components';
 
-import { drawTheme } from '~/web/themes/apply';
+import { previewTheme } from '~/web/themes/apply';
 
 import { ColorChannels } from '../color/ColorChannels';
 
@@ -126,7 +126,7 @@ export const ThemeEditor: FC<ThemeEditorProps> = ({
   onCancel,
 }) => {
   useEffect(() => {
-    drawTheme(draft, true);
+    previewTheme(draft);
   }, [draft]);
 
   const setColor = (key: PaletteKey) => (value: string) =>

@@ -390,7 +390,14 @@ export const BUILT_IN_THEMES: readonly Theme[] = [
   }),
 ];
 
-export const DEFAULT_THEME_ID = 'one-dark';
+export const AUTO_THEME = 'auto';
+
+export const AUTO_THEMES = { dark: 'one-dark', light: 'github-light' } as const satisfies Record<
+  Scheme,
+  string
+>;
+
+export const DEFAULT_THEME_ID = AUTO_THEME;
 
 export const MAX_CUSTOM_THEMES = 20;
 export const MAX_THEME_NAME = 40;
@@ -425,7 +432,9 @@ const copyTheme = ({
 });
 
 const known = ({ theme, custom }: { theme: string; custom: { id: string }[] }) =>
-  custom.some((item) => item.id === theme) || BUILT_IN_THEMES.some((item) => item.id === theme);
+  theme === AUTO_THEME ||
+  custom.some((item) => item.id === theme) ||
+  BUILT_IN_THEMES.some((item) => item.id === theme);
 
 export const BACKGROUND_LABELS = { dots: 'Dots', plain: 'Plain' } as const;
 
@@ -468,10 +477,24 @@ export const parseAppearance = (value: unknown): Appearance | undefined => {
   return parsed.success ? parsed.data : undefined;
 };
 
-export const resolveTheme = ({ theme: chosen, custom }: Appearance): Theme =>
-  custom.find((item) => item.id === chosen) ??
-  BUILT_IN_THEMES.find((item) => item.id === chosen) ??
-  BUILT_IN_THEMES[0];
+export const resolveTheme = (
+  { theme, custom }: Pick<Appearance, 'theme' | 'custom'>,
+  scheme: Scheme = 'dark',
+): Theme => {
+  const id = theme === AUTO_THEME ? AUTO_THEMES[scheme] : theme;
+
+  return (
+    custom.find((item) => item.id === id) ??
+    BUILT_IN_THEMES.find((item) => item.id === id) ??
+    BUILT_IN_THEMES[0]
+  );
+};
+
+export const autoTheme = (scheme: Scheme) =>
+  resolveTheme({ theme: AUTO_THEME, custom: [] }, scheme);
+
+export const themeChoiceName = (appearance: Appearance) =>
+  appearance.theme === AUTO_THEME ? 'Auto' : resolveTheme(appearance).name;
 
 const channel = (hex: string, at: number) => Number.parseInt(hex.slice(at, at + 2), 16);
 

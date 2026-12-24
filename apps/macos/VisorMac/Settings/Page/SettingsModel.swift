@@ -63,7 +63,7 @@ final class SettingsModel {
         AuthenticationView()
       },
       SettingsRow(
-        "Appearance", "paintpalette", value: ThemeStore.shared.theme.name,
+        "Appearance", "paintpalette", value: ThemeStore.shared.choice.name,
         terms: [
           "Themes", "Colors", "Dark", "Light", "Window", "Opacity", "Glass", "Transparency", "Blur",
           "Messages on opposite sides", "Bubbles", "Chat layout", "Show thinking", "Reasoning",

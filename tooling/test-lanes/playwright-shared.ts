@@ -20,6 +20,9 @@ export const sharedConfig = (name: 'browser' | 'e2e') => {
       deviceScaleFactor: 1,
       locale: 'en-US',
       timezoneId: 'UTC',
+      // oxlint-disable-next-line visor/comments -- Playwright emulates light unless told
+      // Dark, so Auto, the default theme, draws One Dark.
+      colorScheme: 'dark',
       trace: 'retain-on-failure',
       screenshot: 'only-on-failure',
       // Chrome on a Mac; the Linux container brings Playwright's own Chromium.

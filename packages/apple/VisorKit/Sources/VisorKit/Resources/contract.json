@@ -6286,6 +6286,12 @@
       }
     }
   ],
+  "autoTheme": {
+    "id": "auto",
+    "dark": "one-dark",
+    "light": "github-light"
+  },
+  "defaultTheme": "auto",
   "checkStates": {
     "failed": {
       "label": "Failed",
@@ -9943,82 +9949,54 @@
     "steps": [
       {
         "ms": 0,
-        "lit": false,
-        "eye": 0
-      },
-      {
-        "ms": 40,
-        "lit": true,
-        "eye": 0
-      },
-      {
-        "ms": 85,
-        "lit": false,
-        "eye": 0
-      },
-      {
-        "ms": 130,
-        "lit": true,
         "eye": 0
       },
       {
         "ms": 182,
-        "lit": true,
         "eye": -1
       },
       {
         "ms": 204,
-        "lit": true,
         "eye": -2
       },
       {
         "ms": 226,
-        "lit": true,
         "eye": -3
       },
       {
         "ms": 270,
-        "lit": true,
         "eye": -2
       },
       {
         "ms": 292,
-        "lit": true,
         "eye": -1
       },
       {
         "ms": 314,
-        "lit": true,
         "eye": 0
       },
       {
         "ms": 336,
-        "lit": true,
         "eye": 1
       },
       {
         "ms": 358,
-        "lit": true,
         "eye": 2
       },
       {
         "ms": 380,
-        "lit": true,
         "eye": 3
       },
       {
         "ms": 424,
-        "lit": true,
         "eye": 2
       },
       {
         "ms": 446,
-        "lit": true,
         "eye": 1
       },
       {
         "ms": 468,
-        "lit": true,
         "eye": 0
       }
     ]
@@ -11554,7 +11532,8 @@
         "most": 228,
         "small": 150,
         "across": 0.4,
-        "down": 0.25
+        "down": 0.25,
+        "phone": 112
       }
     },
     "page": 1080,

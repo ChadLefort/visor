@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 
-import { cliColors, DEFAULT_THEME } from '@visor/cli-shared/theme/colors';
+import { cliColors } from '@visor/cli-shared/theme/colors';
+import { BUILT_IN_THEMES } from '@visor/shared/appearance/themes';
 import { mentionQuery } from '@visor/shared/composer/mention-query';
 import type { MentionSources } from '@visor/shared/composer/mentions';
 import type { SlashCommand } from '@visor/shared/composer/slash-commands';
@@ -33,7 +34,7 @@ const offer = (text: string, files: string[] = []) => {
 
   if (!mention) return [];
 
-  const hex = cliColors(DEFAULT_THEME);
+  const hex = cliColors(BUILT_IN_THEMES[0]);
 
   return mentionSuggestions({ text, mention, sources, files, hex });
 };

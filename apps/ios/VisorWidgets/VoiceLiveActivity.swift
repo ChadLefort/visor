@@ -6,12 +6,12 @@ import WidgetKit
 struct VoiceLiveActivity: Widget {
   var body: some WidgetConfiguration {
     ActivityConfiguration(for: VoiceActivityAttributes.self) { context in
-      let _ = ThemeStore.shared.reload()
-
-      VoiceLockScreen(state: context.state)
-        .activityBackgroundTint(Palette.panel.opacity(0.85))
-        .activitySystemActionForegroundColor(Palette.accent)
-        .widgetURL(DeepLink.mascot.url)
+      ThemeHost {
+        VoiceLockScreen(state: context.state)
+          .activityBackgroundTint(Palette.panel.opacity(0.85))
+          .activitySystemActionForegroundColor(Palette.accent)
+          .widgetURL(DeepLink.mascot.url)
+      }
     } dynamicIsland: { context in
       let state = context.state
 
