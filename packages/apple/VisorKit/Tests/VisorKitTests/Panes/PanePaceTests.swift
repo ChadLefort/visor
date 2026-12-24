@@ -3,27 +3,27 @@ import Testing
 @testable import VisorKit
 
 struct PanePaceTests {
+  private let page = PaneID()
+  private let other = PaneID()
+
   @Test func aPaneLaysOutAtOnceTheFirstTime() {
-    #expect(PanePace().isReady(at: 0))
+    #expect(PanePace().mayLayOut(at: 0))
   }
 
-  @Test func theNextLayoutWaitsUntilTheLastOneIsPaidBack() {
+  @Test func everyPaneWaitsUntilTheLastLayoutIsPaidBack() {
     var pace = PanePace()
 
-    pace.laidOut(from: 10, to: 10.5)
+    pace.laidOut(page, from: 10, to: 10.03125)
 
-    #expect(!pace.isReady(at: 10.5))
-    #expect(!pace.isReady(at: 11.25))
-    #expect(pace.isReady(at: 11.5))
+    #expect(!pace.mayLayOut(at: 10.0625))
+    #expect(pace.mayLayOut(at: 10.09375))
   }
 
-  @Test func aQuickLayoutAfterASlowOneWaitsOnlyForItself() {
+  @Test func thePaneThatWaitedLongestIsNext() {
     var pace = PanePace()
 
-    pace.laidOut(from: 10, to: 10.5)
-    pace.laidOut(from: 12, to: 12.125)
+    pace.laidOut(page, from: 10, to: 10.03125)
 
-    #expect(!pace.isReady(at: 12.25))
-    #expect(pace.isReady(at: 12.375))
+    #expect(pace.lastLayout(of: other) < pace.lastLayout(of: page))
   }
 }
