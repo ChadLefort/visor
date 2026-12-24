@@ -49,7 +49,11 @@ export const controlFixture = () => {
       return undefined;
     }
 
-    return broker.handle(endpoint, JSON.parse(typeof init?.body === 'string' ? init.body : ''));
+    return broker.handle(
+      endpoint,
+      JSON.parse(typeof init?.body === 'string' ? init.body : ''),
+      init?.signal ?? new AbortController().signal,
+    );
   };
 
   const worker = createWorker(fixture.api, fixture.fetcher);

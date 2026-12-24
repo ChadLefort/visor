@@ -28,7 +28,7 @@ export const controlBackend = () => {
 
     const endpoint = controlEndpoint(url.pathname);
 
-    if (endpoint) return broker.handle(endpoint, await request.json());
+    if (endpoint) return broker.handle(endpoint, await request.json(), request.signal);
 
     if (url.pathname.endsWith('/instances')) {
       return Response.json({

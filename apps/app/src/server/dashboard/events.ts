@@ -5,6 +5,7 @@ import type { AgentStatus } from '@visor/shared/chats/conversation';
 import type { Message } from '@visor/shared/chats/transcript';
 import { wantsImageRefs } from '@visor/shared/images/attachments';
 import { INSTANCES_EVENT, LINK_EVENT, LINKED_NOW_EVENT } from '@visor/shared/link/instances';
+import { wantsPatchGrowth } from '@visor/shared/streams/snapshot-patch';
 import { SSE_EVENTS, VIEW_STREAMS } from '@visor/shared/streams/transport';
 import type { DashboardWindow } from '@visor/shared/streams/transport';
 import type { TerminalHarnessEvent } from '@visor/shared/terminal/terminal-harness';
@@ -199,6 +200,7 @@ const snapshotStream =
       // Each message comes from a stored entry, which never changes, but for a shell command's,
       // which shows how it ended once it has; its output streams in `shells` meanwhile.
       stable: (item) => !runningShell(item),
+      grows: wantsPatchGrowth(request.headers),
       notices: (notify) =>
         app.browserExtension.control.subscribe((changed) => {
           if (changed === key) notify(VIEW_STREAMS.snapshot.notice, { key });

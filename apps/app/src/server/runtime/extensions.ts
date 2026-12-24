@@ -56,6 +56,7 @@ import { generatedImagesDirectory } from '~/server/images/directory';
 import { imageLabelsExtension } from '~/server/images/labels';
 import { oversizedImagesExtension } from '~/server/images/oversized';
 import { createImageExtension } from '~/server/images/tool';
+import { webpExtension } from '~/server/images/webp';
 import { createInstructionsExtension } from '~/server/instructions/instructions';
 import type { Instructions } from '~/server/instructions/instructions';
 import {
@@ -290,6 +291,7 @@ const createExtensions = (dependencies: ExtensionDependencies, handOff: HandOffT
     createAvailabilityWatch(dependencies.modelAvailability),
     imageLabelsExtension,
     oversizedImagesExtension,
+    webpExtension,
     createRunStatsExtension(dependencies.runStats, (tool) => toolName(tool)),
     createWorkflowExtension(dependencies, handOff),
     defineExtension({ name: 'durable.crons', tasks: [dependencies.cronTask] }),

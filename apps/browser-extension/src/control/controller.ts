@@ -375,7 +375,7 @@ export const createControl = (
       // grant that is off or past its lease still stops, below, and a real disconnect revokes it.
       if (!granted(grant)) return stopped(grant, error);
 
-      pollAfter(grant, CONTROL_POLL_MS);
+      pollAfter(grant, RETRY_MS);
 
       return;
     }
@@ -385,13 +385,16 @@ export const createControl = (
 
       if (!grantId) throw new Error('Control registration has not finished.');
 
+      const asked = Date.now();
       const response = await backend.request('control-poll', { grantId }, requestOptions(grant));
 
       grant.expires = Math.min(response.expiresAt, Date.now() + CONTROL_LEASE_MS);
       assert(grant);
 
-      if (response.command) {
-        const command = response.command;
+      const command = response.command;
+      const isNew = command !== null && !grant.dispatched.has(command.id);
+
+      if (command) {
         const stopRenewing = renewWhileBusy(grant, grantId);
 
         try {
@@ -413,7 +416,8 @@ export const createControl = (
 
       grant.status = 'ready';
       // Chrome may suspend this worker at any time. No stored grant or wakeup restores control.
-      pollAfter(grant, CONTROL_POLL_MS);
+      // oxlint-disable-next-line visor/comments -- an older Visor answers an idle poll at once
+      pollAfter(grant, isNew ? 0 : Math.max(0, asked + CONTROL_POLL_MS - Date.now()));
     } catch (error) {
       stopped(grant, error);
     }

@@ -45,7 +45,7 @@ bun test --parallel=1 apps/browser-extension/ apps/app/src/server/browser-extens
 Popup, picker, and crop checks run as [browser tests](testing.md#browser-tests):
 
 - Loaded-extension tests (`src/control/loaded-control.browser.ts` and `src/web/browser/extension/ExtensionDraft.loaded.browser.ts`) load the build via [`loaded-extension.fixture.ts`](../../apps/browser-extension/loaded-extension.fixture.ts) in Playwright's Chromium. Run them with `bun run test:browser browser-extension/ src/web/browser/extension/`; the package's `test` script excludes them.
-- Commands ride the extension's 5-second poll, so keep loaded tests to a few commands.
+- Visor holds the extension's poll for up to 5 seconds and answers it as soon as a command is there. The broker fixture does the same unless `faults.answersAtOnce` makes it an older Visor.
 - Set `KEEP_SCREENS=1` to attach popup layout views to the Playwright report, and `EXTENSION_FIXTURE_EVIDENCE=1` to save loaded-test windows, popups, and captures.
 - `src/popup/PairingForm.browser.ts` covers first-run pairing and stubs `chrome.permissions.request` because automation can't approve Chrome's native prompt.
 - [`worker.fixture.ts`](../../apps/browser-extension/src/control/worker.fixture.ts) and [`control-backend.fixture.ts`](../../apps/browser-extension/src/control/control-backend.fixture.ts) route through the app's real broker via [`broker.fixture.ts`](../../apps/browser-extension/src/control/broker.fixture.ts), with [`broker.test.ts`](../../apps/browser-extension/src/control/broker.test.ts) verifying contract parity. Use their `faults` option to simulate broken backends or slow networks.

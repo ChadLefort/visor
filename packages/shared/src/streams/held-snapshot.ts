@@ -33,6 +33,7 @@ const checkedPatch = (
   const changed = new Set([
     ...Object.keys(patch.set),
     ...(patch.text ?? []).map(([key]) => key),
+    ...(patch.grow ?? []).map(([[key]]) => String(key)),
     ...patch.unset,
   ]);
 

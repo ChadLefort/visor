@@ -19,9 +19,6 @@ const node = (output: ExtensionControlOutput, label: string) => {
 const uncertainOrText = (output: ExtensionControlOutput) =>
   output.type === 'text' || (output.type === 'error' && output.code === 'uncertain');
 
-// Each command goes out at the extension's next five-second poll, as from Visor, so a test sends a
-// few at most.
-
 test('restarting the real extension worker never restores control', async ({
   context,
   control: f,

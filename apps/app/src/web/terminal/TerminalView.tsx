@@ -16,6 +16,7 @@ import { useAppearance } from '~/web/themes/apply';
 
 import { shellRoutes } from './api';
 import type { ShellRoutes } from './api';
+import { createTerminalInput } from './terminal-input';
 import { openWebLinksOnly } from './terminal-links';
 import { TERMINAL_RESET } from './terminal-reset';
 
@@ -76,57 +77,50 @@ const wireInput = (
   shell: ShellRoutes,
   failed: TerminalEvents['failed'],
 ) => {
-  let pending = '';
-  let sending = false;
-
-  const send = async () => {
-    sending = true;
-
-    while (pending) {
-      const data = pending;
-
-      pending = '';
-      await call(shell.input(data)).catch(failed);
-    }
-
-    sending = false;
-  };
-
-  const typing = terminal.onData((data) => {
-    pending += data;
-
-    if (!sending) void send();
-  });
+  const input = createTerminalInput(terminal, (data) => call(shell.input(data)).catch(failed));
 
   const resizing = terminal.onResize((size) => {
     void call(shell.resize(size)).catch(() => undefined);
   });
 
-  return () => {
-    typing.dispose();
+  const release = () => {
+    input.dispose();
     resizing.dispose();
     fit.dispose();
     terminal.dispose();
   };
+
+  return { replay: input.replay, release };
 };
 
 const streamOutput = (
   terminal: Terminal,
   events: string,
-  { ended, lost }: Pick<TerminalEvents, 'ended' | 'lost'>,
+  {
+    replay,
+    ended,
+    lost,
+  }: Pick<TerminalEvents, 'ended' | 'lost'> & { replay: (text: string) => void },
 ) => {
   const source = openEventSource(events);
   const started = performance.now();
+  let replayed = false;
 
-  source.addEventListener('open', () => terminal.write(TERMINAL_RESET));
+  source.addEventListener('open', () => {
+    replayed = false;
+    terminal.write(TERMINAL_RESET);
+  });
   source.addEventListener(SSE_EVENTS.data, (event) => {
     if (typeof event.data !== 'string') return;
 
     const chunk: unknown = JSON.parse(event.data);
+    const show = replayed ? (text: string) => terminal.write(text) : replay;
+
+    replayed = true;
 
     // oxlint-disable-next-line visor/comments -- ghostty-web throws on an empty string
     // A new shell's first event is its empty scrollback.
-    if (typeof chunk === 'string' && chunk) terminal.write(chunk);
+    if (typeof chunk === 'string' && chunk) show(chunk);
   });
   source.addEventListener(SSE_EVENTS.exit, () => {
     source.close();
@@ -165,7 +159,7 @@ const startTerminal = (
     if (disposed) return;
 
     const { terminal, fit } = createTerminal(ghostty, element);
-    const release = wireInput(terminal, fit, shell, failed);
+    const { replay, release } = wireInput(terminal, fit, shell, failed);
 
     cleanup = release;
 
@@ -185,7 +179,7 @@ const startTerminal = (
 
     opened(directory);
 
-    const source = streamOutput(terminal, shell.events, { ended, lost });
+    const source = streamOutput(terminal, shell.events, { replay, ended, lost });
 
     cleanup = () => {
       source.close();

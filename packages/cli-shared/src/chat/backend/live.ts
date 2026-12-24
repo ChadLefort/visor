@@ -14,6 +14,7 @@ import type { Needs } from '@visor/shared/needs-you/needs-you-rows';
 import type { Project } from '@visor/shared/projects/projects';
 import { RequestError } from '@visor/shared/responses';
 import { heldSnapshot } from '@visor/shared/streams/held-snapshot';
+import { PATCH_GROWTH_HEADERS } from '@visor/shared/streams/snapshot-patch';
 import { dashboardEventsPath, SSE_EVENTS, VIEW_STREAMS } from '@visor/shared/streams/transport';
 import { localTimeZone } from '@visor/shared/time/time-zone';
 import type { Todo } from '@visor/shared/todos/todo-list';
@@ -50,7 +51,7 @@ const followConversation = (
   const held = heldSnapshot(ConversationSnapshotSchema, 'messages');
 
   return backend.follow(apiPath('chatEvents', { key }), {
-    headers: IMAGE_REFS_HEADERS,
+    headers: { ...IMAGE_REFS_HEADERS, ...PATCH_GROWTH_HEADERS },
     onOpen: held.reset,
     onEvent: (event, value) => {
       if (event !== VIEW_STREAMS.snapshot.event && event !== SSE_EVENTS.patch) return true;

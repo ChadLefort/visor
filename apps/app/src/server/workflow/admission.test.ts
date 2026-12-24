@@ -310,7 +310,7 @@ test('admission separates transient model and image inputs from persisted runtim
   }
 });
 
-test('an attached image over chat size is stored shrunk, and the others as they came', async () => {
+test('an attached image over chat size is stored shrunk, and one nothing can read as it came', async () => {
   const f = await fixture();
   const key = `chat-${randomUUID()}`;
   const small = gradientPng(40, 30);
@@ -348,7 +348,9 @@ test('an attached image over chat size is stored shrunk, and the others as they 
   );
 
   expect(readImageDimensions(data[0] ?? '')).toEqual({ width: 2000, height: 10 });
-  expect(data.slice(1)).toEqual([small, 'aGVsbG8=']);
+  expect(readImageDimensions(data[1] ?? '')).toEqual({ width: 40, height: 30 });
+  expect(data[1]?.length).toBeLessThan(small.length);
+  expect(data.slice(2)).toEqual(['aGVsbG8=']);
 });
 
 test('a missing admitted-source field never turns historical description text into a live link', async () => {
