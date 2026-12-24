@@ -58,7 +58,7 @@ type DashboardSources = {
   root: Conversation;
   late: FeatureContext;
   readSettings: ReadSettings;
-  settings: Pick<SettingsRepository, 'appearance'>;
+  settings: Pick<SettingsRepository, 'appearance' | 'watch'>;
   options: { owner?: OwnerPrincipal };
   tools: { panes: ChatPanes };
   crons: Pick<CronActions, 'listCrons'>;
@@ -328,12 +328,6 @@ const readDashboard = async (
   };
 };
 
-/**
- * How long a dashboard ticket is reused while its conversation has had no commit, as long as a
- * stream goes between full rereads.
- */
-const TICKET_REUSE_MS = 5000;
-
 const BROWSER_REFRESH_MS = 2000;
 
 const SHARED_CONVERSATIONS_MS = 750;
@@ -369,10 +363,12 @@ export const createDashboardReader = (
   elsewhere: KeptElsewhere,
   link: () => Pick<DashboardReads, 'follows' | 'held'>,
 ) => {
-  const reuseTickets = conversationCache<Ticket>(commits, TICKET_REUSE_MS);
-  // No age limit: what brings an archived conversation back, a new answer, an error or a decision,
-  // is a commit to that conversation itself.
-  const checkedArchived = conversationCache<Ticket>(commits, Number.POSITIVE_INFINITY);
+  const reuseTickets = conversationCache<Ticket>(commits);
+  const checkedArchived = conversationCache<Ticket>(commits);
+
+  // oxlint-disable-next-line visor/comments -- the one input of a row outside its conversation
+  // Work without a plan of its own takes its list of stages from the workflow in Settings.
+  core.settings.watch(reuseTickets.clear);
 
   const refreshBrowsers = memoPromise(core.tools.panes.refresh, { ttlMs: BROWSER_REFRESH_MS });
   const reuse = (): DashboardReuse => ({ open: reuseTickets(), archived: checkedArchived() });

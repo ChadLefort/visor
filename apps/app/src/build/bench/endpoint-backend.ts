@@ -12,7 +12,12 @@ import * as z from 'zod/mini';
 import { resolveDatabase } from '~/server/runtime/config';
 import type { Config } from '~/server/runtime/config';
 import { defaultSettings } from '~/server/settings/settings';
-import { openCountedApplication, seedChats, seedTurns } from '~/server/work-count.fixture';
+import {
+  openCountedApplication,
+  seedChats,
+  seedToolCalls,
+  seedTurns,
+} from '~/server/work-count.fixture';
 import type { CountedApplication } from '~/server/work-count.fixture';
 
 import { percentile } from './metrics';
@@ -26,6 +31,8 @@ guardIsolation();
 const CHATS = 300;
 const ARCHIVED = 270;
 const TURNS = 300;
+const RUN_CALLS = 100;
+const RUN_OUTPUT = 'chamber open\n'.repeat(1000);
 const TODOS = 300;
 const ROUNDS = 3;
 const SAMPLES = 20;
@@ -59,6 +66,10 @@ const seed = async (counted: CountedApplication) => {
   const [long, open] = keys;
 
   await seedTurns(counted, long, TURNS);
+
+  for (const key of keys.slice(2, -ARCHIVED)) {
+    await seedToolCalls(counted, key, RUN_CALLS, { text: RUN_OUTPUT });
+  }
 
   for (const key of keys.slice(-ARCHIVED)) {
     await counted.request('POST', '/api/conversations/archive', { key, archived: true });

@@ -1,4 +1,4 @@
-import { afterEach, expect, it, setSystemTime } from 'bun:test';
+import { afterEach, expect, it } from 'bun:test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -27,8 +27,6 @@ const context = BACKGROUND_CONTEXT;
 const cleanup: (() => Promise<void>)[] = [];
 
 afterEach(async () => {
-  setSystemTime();
-
   for (const close of cleanup.splice(0).reverse()) await close();
 });
 
@@ -108,7 +106,7 @@ const idle = defineTask<null, { phase: 'idle' }, null>({
   abort: abortTask,
 });
 
-it('forgets a conversation and its subagents once it leaves the board', async () => {
+it("keeps a value through its subagents' commits, and forgets them all once it leaves the board", async () => {
   const registry = createRegistry();
 
   registry.install(defineExtension({ name: 'test-subagents', tasks: [idle] }));
@@ -165,10 +163,17 @@ it('forgets a conversation and its subagents once it leaves the board', async ()
   expect(counts.conversations.has(removed.id)).toBe(true);
   expect(counts.conversations.has(nested)).toBe(true);
 
+  const reads = conversationCache<string>(counts);
+
+  reads().set(removed.id, 'owner');
+  await note(removed, nested);
+  expect(reads().get(removed.id)).toBe('owner');
+
   await list('CHAT-1');
 
   for (const id of [removed.id, subagent, nested]) {
     expect(counts.conversations.has(id)).toBe(false);
+    expect(counts.ownConversations.has(id)).toBe(false);
     expect(counts.settledConversations.has(id)).toBe(false);
     expect(counts.owners.has(id)).toBe(false);
   }
@@ -176,12 +181,10 @@ it('forgets a conversation and its subagents once it leaves the board', async ()
   expect(counts.conversations.has(kept.id)).toBe(true);
 });
 
-it('reuses a value until its conversation commits or it gets old', async () => {
+it('reuses a value until its conversation commits or the cache is cleared', async () => {
   const { conversation, counts, note } = await openHarness();
   const { id } = conversation;
-  const reads = conversationCache<string>(counts, 5000);
-
-  setSystemTime(new Date('2026-11-01T12:00:00Z'));
+  const reads = conversationCache<string>(counts);
 
   const first = reads();
 
@@ -203,13 +206,16 @@ it('reuses a value until its conversation commits or it gets old', async () => {
   settled.set(id, 'settled');
   expect(reads().get(id)).toBe('settled');
 
-  setSystemTime(new Date('2026-11-01T12:00:05Z'));
+  const underway = reads();
+
+  reads.clear();
+  underway.set(id, 'before the clear');
   expect(reads().get(id)).toBeUndefined();
 });
 
 it('counts only what it kept up front, so anything new set after a commit is read again', async () => {
   const { conversation, counts, note } = await openHarness();
-  const reads = conversationCache<string>(counts, 5000);
+  const reads = conversationCache<string>(counts);
   const fresh = 9001 as ConversationId;
   const quiet = 9002 as ConversationId;
 
@@ -232,7 +238,7 @@ it('counts only what it kept up front, so anything new set after a commit is rea
 
 it('drops what two reads in a row left alone, and shares the rest with a read under way', async () => {
   const { conversation, counts } = await openHarness();
-  const reads = conversationCache<string>(counts, 5000);
+  const reads = conversationCache<string>(counts);
 
   reads().set(conversation.id, 'kept');
 

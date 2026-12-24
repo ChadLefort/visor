@@ -1497,7 +1497,7 @@ const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts
   const conversationKeys = async () =>
     new Set([...(await readBoardKeys(harness, core.root)), ...(await vmVisors.keys())]);
 
-  const archivedReuse = conversationCache<Ticket>(commits.counts, Number.POSITIVE_INFINITY);
+  const archivedReuse = conversationCache<Ticket>(commits.counts);
 
   const agentPanes = createAgentPanes();
 

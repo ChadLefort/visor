@@ -296,6 +296,10 @@ test('a background report still arrives, once, after a restart while the subagen
   );
   expect((await app().conversations.snapshot(chat.key)).ticket.status).toBe('running');
   await restart();
+
+  const row = async () => (await app().dashboard()).chats?.find(({ key }) => key === chat.key);
+
+  expect((await row())?.status).toBe('running');
   review.open();
   await eventually(async () => (await reports(app(), chat.key)).length > 0, {
     message: 'Timed out waiting for the report.',
@@ -313,6 +317,7 @@ test('a background report still arrives, once, after a restart while the subagen
   await settleChat(app(), chat.key);
 
   expect((await app().conversations.snapshot(chat.key)).ticket.status).toBe('waiting');
+  expect((await row())?.status).toBe('waiting');
   expect(await reports(app(), chat.key)).toHaveLength(1);
   expect((await app().conversations.snapshot(chat.key)).agents?.[0]?.status).toBe('reported');
 });
