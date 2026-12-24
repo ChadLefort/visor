@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
 import type { Council, CouncilOutcome, EditCouncil } from '@visor/shared/agents/council';
-import { hasStages } from '@visor/shared/chats/ticket';
+import { hasStages, runsOffHost } from '@visor/shared/chats/ticket';
 import { findStage, workflowLookup } from '@visor/shared/workflow/workflow-config';
 import type { WorkflowStage } from '@visor/shared/workflow/workflow-config';
 
@@ -52,6 +52,10 @@ const councilProblem = (
   if (entry.lineup.mode !== 'changes') return undefined;
 
   if (stage.readOnly) return 'it makes changes, and this stage is read-only';
+
+  if (runsOffHost(item.workspaceRuntime)) {
+    return "it makes changes, and its workers would run on the owner's computer instead of in this work's VM";
+  }
 
   return item.workspace || (item.sourceRepo && !item.plainFolder && !item.sandboxed)
     ? undefined

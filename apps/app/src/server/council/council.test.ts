@@ -1395,6 +1395,33 @@ test('a council that makes changes needs a stage that can change files', async (
   );
 });
 
+test("a council that makes changes can't leave the VM its work runs in", async () => {
+  const { app, seen } = await openStageCouncil();
+
+  await startTicket(app, 'PROJ-1');
+  await nameCouncil(app, 'implement', 'stage-change');
+  await withWorktree(app, 'PROJ-1');
+  await moveTo(app, 'PROJ-1', 'implement');
+  await changeItem(app, 'PROJ-1', (item) => {
+    Object.assign(item, { mode: 'auto', workspaceRuntime: 'vm' });
+  });
+
+  await expect(startCoReview(app, 'PROJ-1', [], 'changes')).rejects.toThrow(
+    "A council that makes changes can't run for work in a VM",
+  );
+
+  const proposal = (await app.conversations.snapshot('PROJ-1')).council?.proposal;
+
+  await app.council.dismiss('PROJ-1', proposal?.id ?? '');
+  await app.conversations.approve('PROJ-1');
+  await settleChat(app, 'PROJ-1');
+
+  expect(seen).toContainEqual(
+    expect.stringContaining("The stage-change council named for this stage can't run: it makes"),
+  );
+  expect((await app.conversations.snapshot('PROJ-1')).council?.runs ?? []).toEqual([]);
+});
+
 test("in Auto, a lineup with an Apply agent carries out the reviewers' plan without waiting", async () => {
   const { app } = await openCouncilApp(undefined, true);
 
