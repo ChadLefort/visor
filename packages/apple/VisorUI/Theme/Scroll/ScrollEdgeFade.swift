@@ -55,7 +55,7 @@ extension View {
             if state.reach != next { state.reach = next }
           }
         }
-        .debugScrollOffset()
+        .debugScrollOffset(axes: .vertical)
         .modifier(ScrollFadesMasked(axes: .vertical, state: state))
     }
   }

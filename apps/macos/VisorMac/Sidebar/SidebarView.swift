@@ -279,6 +279,7 @@ private struct ConversationGroups: View {
     .contentMargins(.top, Space.sm, for: .scrollContent)
     .contentMargins(.bottom, Space.xl, for: .scrollContent)
     .scrollEdgeFades()
+    .conversationPromptHost()
     .frame(maxHeight: .infinity)
     .focusSection()
   }

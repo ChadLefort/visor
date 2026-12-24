@@ -11,11 +11,13 @@ enum ConversationPrompt: String, Identifiable, CaseIterable {
 
 @Observable @MainActor
 final class ConversationPromptHost {
-  var item: Ticket?
+  private(set) var item: Ticket?
+  fileprivate private(set) var row: AnyHashable?
   var prompt: ConversationPrompt?
 
-  func ask(_ prompt: ConversationPrompt, for item: Ticket) {
+  func ask(_ prompt: ConversationPrompt, for item: Ticket, on row: some Hashable) {
     self.item = item
+    self.row = AnyHashable(row)
     self.prompt = prompt
   }
 }
@@ -42,20 +44,20 @@ extension View {
   }
 
   // oxlint-disable-next-line visor/comments -- a popover points at the view it is attached to
-  /// A row the shared host can ask about: rename and snooze open as popovers on this row, attached only while the host
-  /// holds its item, so idle rows carry no presentation.
-  func conversationPromptAnchor(_ item: Ticket) -> some View {
-    modifier(ConversationPromptAnchor(item: item))
+  /// The row the shared host was asked from: rename and snooze open as popovers on it, attached only while the host
+  /// asks, so idle rows carry no presentation. A conversation listed twice has two rows, and only one was asked from.
+  func conversationPromptAnchor(_ row: some Hashable) -> some View {
+    modifier(ConversationPromptAnchor(row: AnyHashable(row)))
   }
 }
 
 private struct ConversationPromptAnchor: ViewModifier {
   @Environment(\.conversationPromptHost) private var host
-  let item: Ticket
+  let row: AnyHashable
 
   func body(content: Content) -> some View {
     content.background {
-      if let host, host.item?.key == item.key, host.prompt?.anchored == true {
+      if let host, host.prompt?.anchored == true, host.row == row {
         AnchoredPromptPresenter(host: host)
       }
     }

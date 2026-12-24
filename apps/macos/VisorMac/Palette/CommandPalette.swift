@@ -233,7 +233,7 @@ struct CommandPalette: View {
 
     if case .status(let item) = entry.mark {
       Divider()
-      ConversationActionItems(item: item) { promptHost.ask($0, for: item) }
+      ConversationActionItems(item: item) { promptHost.ask($0, for: item, on: entry.id) }
     }
   }
 
@@ -241,11 +241,11 @@ struct CommandPalette: View {
   private func actions(_ button: some View, for entry: PaletteEntry) -> some View {
     if case .status(let item) = entry.mark {
       button.itemActions {
-        ConversationActionItems(item: item) { promptHost.ask($0, for: item) }
+        ConversationActionItems(item: item) { promptHost.ask($0, for: item, on: entry.id) }
       } preview: {
         ConversationGlance(item: item)
       }
-      .conversationPromptAnchor(item)
+      .conversationPromptAnchor(entry.id)
     } else {
       button.itemActions {
         Button("Open", systemImage: "arrow.up.forward.square") { run(entry) }
