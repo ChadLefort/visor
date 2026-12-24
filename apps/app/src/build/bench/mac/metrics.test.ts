@@ -133,6 +133,8 @@ const output = () => ({
     },
   ],
   busyLaunches: [{ ...report(), busy: { layoutMs: 4000, cpuMs: 300, footprint: 500 * 1024 ** 2 } }],
+  relaunches: [{ ...report(), relaunch: { shownMs: 700 } }],
+  paneRelaunches: [{ ...report(), relaunch: { shownMs: 900 } }],
   navigation: [clicked()],
   busyNavigation: [clicked([click(REFRESH, 90)])],
   soak: {
@@ -189,6 +191,9 @@ it("keeps each reading's median, with the app's size and where it ran", () => {
     'mac: launch longest pass': 130,
     'mac: fresh launch to composer': 1800,
     'mac: fresh launch to content': 1500,
+    'mac: relaunch into chat shown': 700,
+    'mac: relaunch into panes shown': 900,
+    'mac: relaunch into panes longest pass': 130,
     'mac: idle cpu': 30,
     'mac: idle wakeups occluded': 6,
     'mac: memory after browsing': 290 * 1024 ** 2,

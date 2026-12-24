@@ -2,11 +2,13 @@ import SwiftUI
 import VisorKit
 
 extension PaneStore {
-  // oxlint-disable-next-line visor/comments -- -captureFrame and -openPanes are passed by the screenshot capture scripts
+  // oxlint-disable-next-line visor/comments -- -captureFrame and -openPanes are passed by the screenshot capture scripts, -keepPanes by the bench
   /// A screenshot launch shows what it was asked to, so it neither takes anything stored by an earlier run nor
-  /// leaves anything.
+  /// leaves anything, unless the bench measures a launch into panes.
   static var capturing: Bool {
     let defaults = UserDefaults.standard
+
+    guard !defaults.bool(forKey: "keepPanes") else { return false }
 
     return defaults.object(forKey: "captureFrame") != nil || defaults.object(forKey: "openPanes") != nil
   }

@@ -133,6 +133,10 @@ const SuitesSchema = z.record(z.string(), SuiteSchema);
 
 type Suites = z.infer<typeof SuitesSchema>;
 
+const RelaunchesSchema = z
+  .array(z.object({ ...ReportSchema.shape, relaunch: z.object({ shownMs: z.number() }) }))
+  .check(z.minLength(1));
+
 const MeasurementsSchema = z.object({
   os: z.string(),
   appBytes: z.number(),
@@ -158,6 +162,8 @@ const MeasurementsSchema = z.object({
       }),
     )
     .check(z.minLength(1)),
+  relaunches: RelaunchesSchema,
+  paneRelaunches: RelaunchesSchema,
   visits: z.array(VisitsSchema).check(z.minLength(1)),
   navigation: NavigationSchema,
   busyNavigation: NavigationSchema,
@@ -347,6 +353,24 @@ const launchReadings = (prefix: string, launches: Report[]) => [
   ),
 ];
 
+const relaunchReadings = (name: string, launches: Measurements['relaunches']) => [
+  mac(
+    'mac timing',
+    `${name} shown`,
+    launches.map(({ relaunch }) => relaunch.shownMs),
+  ),
+  mac(
+    'mac timing',
+    `${name} to all mounted`,
+    launches.map(({ launch }) => launch.allMountedMs),
+  ),
+  mac(
+    'mac worst',
+    `${name} longest pass`,
+    launches.map(({ launch }) => launch.longestPassMs),
+  ),
+];
+
 const idleReadings = ({ idle }: Measurements['idle']) => [
   mac(
     'mac cpu',
@@ -373,6 +397,8 @@ const idleReadings = ({ idle }: Measurements['idle']) => [
 const readings = (measurements: Measurements, suites: Suites): Metric[] => [
   ...launchReadings('', measurements.launches),
   ...launchReadings('fresh', measurements.fresh),
+  ...relaunchReadings('relaunch into chat', measurements.relaunches),
+  ...relaunchReadings('relaunch into panes', measurements.paneRelaunches),
   ...idleReadings(measurements.idle),
   mac(
     'mac memory',

@@ -4,7 +4,7 @@
 
   // oxlint-disable-next-line visor/comments -- the bench's launch arguments
   /// What `bun run bench --only mac` has the app do (`tooling/ios/mac-bench.ts`). Launched with `-VisorBench` and a
-  /// script (`launch`, `navigation`, `busy-launch`, `busy-navigation`, `idle`, `browse`, `editor`, or a suite `BenchSuites` names) against the demo
+  /// script (`launch`, `navigation`, `busy-launch`, `busy-navigation`, `idle`, `browse`, `leave`, `relaunch`, `editor`, or a suite `BenchSuites` names) against the demo
   /// `-VisorServer` names, it sizes its window to `-captureFrame`, runs that script with no input from outside, writes
   /// what it measured as JSON to the file `-VisorBenchOut` names, and quits. `-VisorBenchChat` and `-VisorBenchHeavyChat` are the titles of the demo's long
   /// and heavy chats.
@@ -41,6 +41,8 @@
       let window = try await BenchWindow.main()
       let openedAtSize = try BenchWindow.size(window)
       let frames = try BenchFrames(window: window)
+      let chats = defaults.integer(forKey: "VisorBenchChatsShown")
+      let shown = try await relaunched(scenario, chats, window, frames)
       var report: [String: Any] = ["launch": try await launch(frames, openedAtSize)]
 
       try await BenchWindow.bringToFront(window)
@@ -50,6 +52,14 @@
       switch scenario {
       case "launch": report["suites"] = BenchSuites.all
       case "busy-launch": report["busy"] = try await busyLaunch(script)
+      case "leave":
+        if chats == 1 { try await script.open(try chat("VisorBenchChat")) }
+
+        try await frames.until("The chats to leave open didn't show.") {
+          BenchWindow.transcripts(in: window).count >= chats
+        }
+        try await script.rest(1)
+      case "relaunch": report["relaunch"] = ["shownMs": shown]
       case "idle": report["idle"] = try await idle(window, script)
       case "browse": report["browse"] = try await browse(script)
       case "visits": report["visits"] = try await script.visits(heavy: try chat("VisorBenchHeavyChat"))
@@ -118,6 +128,19 @@
       }
 
       return (marks as [String: Any]).merging(["longestPassMs": longest, "openedAtSize": openedAtSize]) { $1 }
+    }
+
+    /// When a launch showed the chats the last one was left on, none of which Home stands in for.
+    private static func relaunched(
+      _ scenario: String, _ chats: Int, _ window: NSWindow, _ frames: BenchFrames
+    ) async throws -> Double {
+      guard scenario == "relaunch" else { return 0 }
+
+      try await frames.until("The launch didn't open the \(chats) chats left open.") {
+        BenchWindow.transcripts(in: window).count >= chats
+      }
+
+      return StartupTimeline.sinceLaunch
     }
 
     private static func measure(_ steps: [BenchStep], _ script: BenchScript) async -> ([String: Any], [String: String])
