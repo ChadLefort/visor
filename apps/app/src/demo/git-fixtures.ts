@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -208,7 +208,7 @@ const panelAt = (root: string, worktree: string, agents: string[], prompts: stri
   });
 
 export const captureGitFixtures = async () => {
-  const root = await mkdtemp(join(tmpdir(), 'visor-git-fixtures-'));
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'visor-git-fixtures-')));
 
   try {
     const repository = join(root, 'test-chambers');
