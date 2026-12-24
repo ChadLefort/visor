@@ -27,7 +27,7 @@ nonisolated private struct SpotlightWriter: SearchIndexWriter {
 /// What Spotlight holds, kept for the next launch to compare with. Another build may index the same
 /// items differently, so it doesn't count there.
 nonisolated struct IndexedFile: Sendable {
-  private struct Contents: Codable {
+  nonisolated private struct Contents: Codable {
     let build: String
     let items: [SearchItem.Key: String]
   }
@@ -35,15 +35,15 @@ nonisolated struct IndexedFile: Sendable {
   let url: URL
   var build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
 
-  func read() -> [SearchItem.Key: String]? {
+  @concurrent func changes(to items: [SearchItem]) async -> SearchIndexChanges? {
     guard let data = try? Data(contentsOf: url), let kept = try? JSONDecoder().decode(Contents.self, from: data),
       kept.build == build
     else { return nil }
 
-    return kept.items
+    return SearchIndexChanges(from: kept.items, to: items)
   }
 
-  func write(_ items: [SearchItem]) throws {
+  @concurrent func write(_ items: [SearchItem]) async throws {
     try JSONEncoder().encode(Contents(build: build, items: SearchItem.fingerprints(items)))
       .write(to: url, options: .atomic)
   }
@@ -79,13 +79,18 @@ final class SpotlightIndex {
     if changes?.isEmpty != true {
       indexed = items
       queue { [writer, kept] in
-        if let changes = changes ?? kept.read().map({ SearchIndexChanges(from: $0, to: items) }) {
-          try await Self.apply(changes, to: writer)
+        let known = if let changes { changes } else { await kept.changes(to: items) }
+
+        // Gone while Spotlight changes, so a launch after the app was closed halfway starts over.
+        kept.remove()
+
+        if let known {
+          try await Self.apply(known, to: writer)
         } else {
           try await Self.replace(with: items, in: writer)
         }
 
-        try kept.write(items)
+        try await kept.write(items)
       }
     }
 
@@ -110,8 +115,9 @@ final class SpotlightIndex {
     let items = SearchItems.all(try await SiriData.dashboard(fresh: true))
 
     indexed = items
+    kept.remove()
     try await Self.replace(with: items, in: writer)
-    try kept.write(items)
+    try await kept.write(items)
   }
 
   private func queue(_ write: @escaping @Sendable () async throws -> Void) {

@@ -90,7 +90,7 @@ struct SpotlightIndexTests {
       await writer.writes.suffix(3) == [
         .cleared("ConversationEntity"), .cleared("PullRequestEntity"), .cleared("TodoEntity"),
       ])
-    #expect(kept.read() == nil)
+    #expect(!FileManager.default.fileExists(atPath: kept.url.path()))
   }
 
   @Test func aFailedWriteStartsTheIndexOver() async throws {

@@ -86,8 +86,9 @@ private func snapshot(_ latest: [String]) throws -> ServerSentEvent {
   return ServerSentEvent(event: "snapshot", data: String(decoding: data, as: UTF8.self))
 }
 
-@Test(arguments: try sharedFixture(
-  "packages/shared/src/transcript/earlier-messages.fixtures.json", as: [EarlierCase].self))
+@Test(
+  arguments: try sharedFixture(
+    "packages/shared/src/transcript/earlier-messages.fixtures.json", as: [EarlierCase].self))
 private func pagesBackAsTheWebDoes(_ each: EarlierCase) async throws {
   let transcript = ConversationTranscript()
   var items = try update(await transcript.receive(snapshot(each.latest))).items ?? []

@@ -16,7 +16,8 @@ public actor ConversationTranscript {
       Update(
         snapshot: snapshot ?? earlier.snapshot, partial: partial,
         tools: tools ?? (snapshot == nil ? earlier.tools : nil), hasEarlier: hasEarlier,
-        items: items ?? earlier.items, replies: replies ?? earlier.replies, voiceRoles: voiceRoles ?? earlier.voiceRoles,
+        items: items ?? earlier.items, replies: replies ?? earlier.replies,
+        voiceRoles: voiceRoles ?? earlier.voiceRoles,
         newVoiceReply: newVoiceReply ?? earlier.newVoiceReply)
     }
   }

@@ -30,7 +30,7 @@ public struct SnapshotPatch<Item: Decodable & Sendable>: Decodable, Sendable {
       path = try container.decode([PatchStep].self)
       from = try container.decode(Int.self)
       grow = try container.decodeIfPresent([Growth].self, forKey: .grow) ?? []
-    drop = try container.decode(Int.self)
+      drop = try container.decode(Int.self)
       tail = try container.decode(String.self)
 
       guard path.count > 1, from >= 0, drop >= 0 else {
