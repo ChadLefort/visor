@@ -39,7 +39,7 @@ jobs:
   # macOS, since the desktop typecheck needs Electrobun's SDK for it.
   check:
     needs: plan
-    runs-on: macos-15
+    runs-on: xcode-27
     timeout-minutes: 30
     steps:
       # Fallow's health score reads the history for change coupling.
@@ -100,7 +100,7 @@ jobs:
   # packaging and icon tests need its tools and layout.
   test:
     needs: plan
-    runs-on: macos-15
+    runs-on: xcode-27
     timeout-minutes: 30
     strategy:
       # One share failing doesn't stop the other, so a run reports everything that broke.
@@ -124,7 +124,7 @@ jobs:
 
   browser:
     needs: plan
-    runs-on: macos-15
+    runs-on: xcode-27
     timeout-minutes: 30
     strategy:
       fail-fast: false
