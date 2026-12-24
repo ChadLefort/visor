@@ -3,7 +3,7 @@ import { BUILT_IN_THEMES, readablePalette } from '@visor/shared/appearance/theme
 import { dotPaths } from '../src/dither/dot-paths';
 import { looseAt } from '../src/dither/glow';
 import { stillEye } from '../src/dither/still-eye.node';
-import { mascotIconPng } from '../src/image.node';
+import { iconPng, mascotIconPng } from '../src/image.node';
 import { mascotIconSvg, mascotSvg } from '../src/svg';
 import { APP_STORE_HEADER, appStoreHeaderHtml } from '../src/templates/app-store-header';
 import { BANNER, bannerHtml, SHARE_CARD, shareCardHtml } from '../src/templates/banner';
@@ -107,6 +107,7 @@ export const ASSETS: Asset[] = [
     }),
   })),
   { path: 'apps/site/public/favicon.svg', contents: mascotIconSvg },
+  { path: 'apps/site/public/apple-touch-icon.png', contents: () => iconPng(180) },
   { path: 'packages/design-system/components/Cover/preview.html', contents: coverHtml },
   { path: 'packages/design-system/assets/Logos/mascot-mark.svg', contents: mascotSvg },
   { path: 'packages/design-system/assets/Logos/mascot-icon.svg', contents: mascotIconSvg },

@@ -23,9 +23,7 @@ const home = Astro.props.away ? '/' : '';
   <a href={`${home}#tour`}>Tour</a>
   <a href={`${home}#install`}>Install</a>
   <a class="nav-docs" href="/docs/">Docs</a>
-  <PauseMotion client:only="react">
-    <div slot="fallback" class="pause-motion" aria-hidden="true"></div>
-  </PauseMotion>
+  <PauseMotion client:painted />
   <SiteThemePicker />
   <a class="nav-github" href={GITHUB} aria-label="Visor on GitHub"><GithubIcon size={20} /></a>
 </nav>

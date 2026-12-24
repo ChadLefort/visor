@@ -12,7 +12,7 @@ bun run --cwd apps/site screenshots   # retake the docs' screenshots from the de
 
 Root `build` excludes the site because Astro's native compiler requires an AVX-capable CPU.
 
-Static HTML powers the tour and footer with zero client JavaScript, and the nav with only the theme picker's island. Animated scenes are React islands hydrated with `client:visible` (hero uses `client:load`), compiled with `oxc-transform-react` instead of Babel.
+Static HTML powers the tour and footer with zero client JavaScript, and the nav with only the theme picker's island. Animated scenes are React islands hydrated with `client:visible` (the hero and the nav's controls use `client:painted` from `src/islands`, which waits until the page's text is on screen), compiled with `oxc-transform-react` instead of Babel.
 
 The site imports One Dark tokens, fonts, buttons, and `MascotMark` from `@visor/ui`, the tagline and video thumbnails from `@visor/brand`, and `@visor/shared` beneath them. `tooling/lint/package-boundaries.ts` blocks imports from the app, editor, or CLIs.
 

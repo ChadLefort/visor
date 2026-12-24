@@ -7,10 +7,16 @@ const once = (video: HTMLVideoElement, event: string) =>
     video.addEventListener(event, resolve, { once: true });
   });
 
+// oxlint-disable-next-line visor/comments -- how Safari behaves
+// Safari leaves a video that hasn't played blank until it seeks to another frame than its first.
+const START = 0.05;
+
 export const moveTo = async (video: HTMLVideoElement, second: number) => {
   if (video.readyState < HTMLMediaElement.HAVE_METADATA) await once(video, 'loadedmetadata');
 
-  if (video.currentTime !== second) video.currentTime = second;
+  const place = Math.max(second, START);
+
+  if (video.currentTime !== place) video.currentTime = place;
 
   if (video.seeking) await once(video, 'seeked');
   else if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) await once(video, 'loadeddata');
