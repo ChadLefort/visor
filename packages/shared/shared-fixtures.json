@@ -111,6 +111,7 @@
   "packages/shared/src/tools/tool-summary.fixtures.json",
   "packages/shared/src/transcript/conversation-messages.fixtures.json",
   "packages/shared/src/transcript/earlier-messages.fixtures.json",
+  "packages/shared/src/transcript/shown-images.fixtures.json",
   "packages/shared/src/transcript/tool-batches.fixtures.json",
   "packages/shared/src/vim/prompt-vim.fixtures.json",
   "packages/shared/src/vms/runs-in.fixtures.json",

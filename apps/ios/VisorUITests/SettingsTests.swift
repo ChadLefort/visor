@@ -3,7 +3,7 @@ import XCTest
 
 final class SettingsTests: DemoTestCase {
   func testConnectorsLoad() {
-    visit("visor://settings")
+    visit(.settings)
     XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 15))
 
     let connectors = app.staticTexts["Connectors"].firstMatch
@@ -32,7 +32,7 @@ final class SettingsTests: DemoTestCase {
       let _: Push = try await DemoAPI.post("/api/push/apns/enabled", ["enabled": start.apns])
     }
 
-    visit("visor://settings")
+    visit(.settings)
     XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 15))
 
     let notifications = app.cells.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Notifications'")).firstMatch
@@ -76,7 +76,7 @@ final class SettingsTests: DemoTestCase {
     flipJiraIntake(from: on)
     XCTAssertTrue(notice.waitForExistence(timeout: 10), "Workflow doesn't ask for a restart")
 
-    visit("visor://settings")
+    visit(.settings)
     XCTAssertTrue(notice.waitForExistence(timeout: 15), "Settings doesn't ask for a restart")
 
     flipJiraIntake(from: !on)
@@ -95,7 +95,7 @@ final class SettingsTests: DemoTestCase {
         "/api/settings", SettingsUpdate(settings: start.settings, revision: now.revision))
     }
 
-    visit("visor://settings")
+    visit(.settings)
     XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 15))
 
     let row = app.staticTexts["MCP servers"].firstMatch
@@ -135,7 +135,7 @@ final class SettingsTests: DemoTestCase {
         "/api/settings", SettingsUpdate(settings: settings, revision: now.revision))
     }
 
-    visit("visor://settings")
+    visit(.settings)
     XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 15))
 
     let row = app.staticTexts["Web search"].firstMatch
@@ -182,7 +182,7 @@ final class SettingsTests: DemoTestCase {
   }
 
   private func flipJiraIntake(from on: Bool) {
-    visit("visor://settings")
+    visit(.settings)
     XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 15))
 
     let workflow = app.staticTexts["Workflow"].firstMatch

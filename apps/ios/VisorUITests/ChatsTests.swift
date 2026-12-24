@@ -1,8 +1,9 @@
+import VisorKit
 import XCTest
 
 final class ChatsTests: DemoTestCase {
   func testPinsAChatAndLeavesArchivedInOneTap() throws {
-    visit("visor://chats")
+    visit(.chats)
 
     let row = app.buttons.matching(NSPredicate(format: "label CONTAINS 'release plan'")).firstMatch
 

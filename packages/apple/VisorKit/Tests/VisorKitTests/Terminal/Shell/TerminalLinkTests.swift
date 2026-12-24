@@ -150,14 +150,25 @@ private let dropped = URLError(.networkConnectionLost)
     ])
 }
 
-@Test func leavesAQuietTerminalOfAnOlderVisorOpen() async {
+@Test func leavesAQuietTerminalOfAnOlderVisorOpen() async throws {
   let transport = ScriptedTransport([.silentAfter([.replay(Data("$ ".utf8))]), .outputs([.exit])])
-  let following = Task { await follow(transport, staleAfter: .milliseconds(20)) }
+  let (events, heard) = AsyncStream.makeStream(of: TerminalLinkEvent.self)
 
-  try? await Task.sleep(for: .milliseconds(200))
+  let following = Task {
+    await TerminalLink.follow(
+      transport, size: { TerminalSize(columns: 80, rows: 24) }, staleAfter: .milliseconds(20), wait: { _ in },
+      receive: { heard.yield($0) })
+    heard.finish()
+  }
+
+  var event = events.makeAsyncIterator()
+
+  #expect(await event.next() == .output(.replay(Data("$ ".utf8))))
+
+  try await Task.sleep(for: .milliseconds(200))
   following.cancel()
 
-  #expect(await following.value.events == [.output(.replay(Data("$ ".utf8)))])
+  #expect(await event.next() == nil)
 }
 
 @Test func aTerminalIsQuietOnlyOnceTwoPingsDidNotCome() {

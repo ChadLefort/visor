@@ -100,7 +100,7 @@ Write tests only for real regressions missed by existing coverage (stage transit
 - Never hit paid models, live Jira, GitHub, or workplace services; pass fixture CLI paths explicitly.
 - Wait on signals instead of sleeps using `settleChat` ([`application.fixture.ts`](../../apps/app/src/server/runtime/application.fixture.ts)) or `eventually` (`@visor/testing/eventually.fixture`). To prove something didn't happen, wait for something that did first.
 - Verify no writes by diffing dirs with [`write-probe.fixture.ts`](../../apps/app/src/server/models/write-probe.fixture.ts); tests needing real watchers keep writing until an event fires.
-- Never assert wall-clock timeouts; control the blocking operation from the test instead.
+- Never assert wall-clock timeouts; control the blocking operation from the test instead. To keep reading a hostile text cheap, wrap it in `quickly` ([`quickly.fixture.ts`](../../packages/shared/src/time/quickly.fixture.ts)), which counts processor time, and pick a length the slow version takes about a second for.
 - Delete obsolete tests. Only tests and test tooling may import [`@visor/testing`](../../packages/testing/README.md).
 
 ## Component tests

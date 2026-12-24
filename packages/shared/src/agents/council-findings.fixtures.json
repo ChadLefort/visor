@@ -59,6 +59,26 @@
       ]
     },
     {
+      "name": "reads only brackets that end a finding as its source",
+      "text": "- [ ] **Minor** `src/web/Card.tsx` Rename it (source: a guess) later (Source:  Worker 2 ) .\n- [ ] **Minor** Drop the flag (Source: Worker 3) first",
+      "blocks": [
+        {
+          "kind": "findings",
+          "at": 0,
+          "findings": [
+            {
+              "index": 0,
+              "severity": "Minor",
+              "path": "src/web/Card.tsx",
+              "text": "Rename it (source: a guess) later",
+              "source": "Worker 2"
+            },
+            { "index": 1, "severity": "Minor", "text": "Drop the flag (Source: Worker 3) first" }
+          ]
+        }
+      ]
+    },
+    {
       "name": "leaves a report with nothing it reads as findings as Markdown",
       "text": "No verified in-scope issues.\n\n- **Strengths** The tests cover the new route.",
       "blocks": [

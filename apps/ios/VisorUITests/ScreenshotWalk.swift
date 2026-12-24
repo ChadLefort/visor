@@ -1,3 +1,4 @@
+import VisorKit
 import XCTest
 
 /// Not a test: walks the screens nothing else reaches and keeps a screenshot of each in
@@ -12,7 +13,7 @@ final class ScreenshotWalk: DemoTestCase {
 
   private var island: XCUICoordinate { springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.025)) }
 
-  private func walk(_ link: String, show: String? = nil, _ name: String) {
+  private func walk(_ link: DeepLink, show: String? = nil, _ name: String) {
     visit(link, show.map { ["-VisorShow", $0] } ?? [])
     XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
     XCTAssertTrue(labelled("Loading").waitForNonExistence(timeout: 15), "\(link) never loaded")
@@ -29,12 +30,12 @@ final class ScreenshotWalk: DemoTestCase {
   }
 
   func testMascot() {
-    visit("visor://home")
+    visit(.home)
     sleep(1)
     shot("mascot-home-typing")
     sleep(2)
     shot("mascot-home-read")
-    walk("visor://mascot", "mascot-screen")
+    walk(.mascot, "mascot-screen")
   }
 
   func testQuickAskIsland() {
@@ -110,20 +111,20 @@ final class ScreenshotWalk: DemoTestCase {
   }
 
   func testWork() {
-    walk("visor://work", "work")
+    walk(.work, "work")
   }
 
   func testEveryScreen() {
-    walk("visor://needs", "every-needs")
-    walk("visor://home", "every-home")
-    walk("visor://mascot", "every-mascot")
-    walk("visor://chat/TEST-428", show: "progress", "every-progress")
-    walk("visor://chat/TEST-428", show: "details", "every-details")
-    walk("visor://chat/TEST-431", "every-chat-431")
-    walk("visor://chat/TEST-429", "every-chat-429")
-    walk("visor://chat/TEST-433", "every-chat-433")
+    walk(.needs, "every-needs")
+    walk(.home, "every-home")
+    walk(.mascot, "every-mascot")
+    walk(.chat("TEST-428"), show: "progress", "every-progress")
+    walk(.chat("TEST-428"), show: "details", "every-details")
+    walk(.chat("TEST-431"), "every-chat-431")
+    walk(.chat("TEST-429"), "every-chat-429")
+    walk(.chat("TEST-433"), "every-chat-433")
 
-    walk("visor://chats", "every-chats")
+    walk(.chats, "every-chats")
     app.swipeUp()
 
     let archived = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Archived'")).firstMatch
@@ -133,7 +134,7 @@ final class ScreenshotWalk: DemoTestCase {
     XCTAssertTrue(app.navigationBars["Archived"].waitForExistence(timeout: 5))
     shot("every-archived")
 
-    walk("visor://settings", "every-settings")
+    walk(.settings, "every-settings")
 
     for row in [
       "Chell Johnson", "Action button", "Notifications", "Voice", "Models", "Model providers", "Web search", "Workflow",

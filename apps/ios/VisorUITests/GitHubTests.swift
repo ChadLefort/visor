@@ -1,8 +1,9 @@
+import VisorKit
 import XCTest
 
 final class GitHubTests: DemoTestCase {
   func testGithub() {
-    visit("visor://github")
+    visit(.github)
     XCTAssertTrue(app.navigationBars["GitHub"].waitForExistence(timeout: 15))
     XCTAssertTrue(labelled("Loading pull requests").waitForNonExistence(timeout: 15))
 
@@ -25,7 +26,7 @@ final class GitHubTests: DemoTestCase {
     XCTAssertTrue(labelled("Loading runs").waitForNonExistence(timeout: 15))
     shot("github-actions")
 
-    visit("visor://github/aperture/test-chambers/pull/121")
+    visit(.pull(repository: "aperture/test-chambers", number: 121))
 
     let pull = app.navigationBars["#121"]
     let files = app.buttons["pull-files"].firstMatch
@@ -50,7 +51,7 @@ final class GitHubTests: DemoTestCase {
     shot("github-files-tree")
     app.buttons["Close"].firstMatch.tap()
 
-    visit("visor://github/aperture/test-chambers/pull/121")
+    visit(.pull(repository: "aperture/test-chambers", number: 121))
 
     let top = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Show saved carts")).firstMatch
 
@@ -61,7 +62,7 @@ final class GitHubTests: DemoTestCase {
       app.navigationBars["#124"]
         .waitForExistence(timeout: 15), "The stack's top part never opened")
 
-    visit("visor://github/aperture/test-chambers/runs/9001")
+    visit(.run(repository: "aperture/test-chambers", id: 9001))
 
     let log = app.buttons["Show the log"].firstMatch
 

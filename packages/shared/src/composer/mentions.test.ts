@@ -4,6 +4,7 @@ import { LinkViewSchema } from '../link/link';
 import type { RemoteChat } from '../link/link';
 import { parseModelReference } from '../models/model-options';
 import type { ModelOption } from '../models/model-options';
+import { quickly } from '../time/quickly.fixture';
 import handles from './mention-handles.fixtures.json';
 import offered from './mention-instances.fixtures.json';
 import { mentionDetail } from './mention-rows';
@@ -64,6 +65,12 @@ const named = (text: string) =>
 
 test.each(handles)('shared fixture: "$name" goes by @$handle', ({ name, handle }) => {
   expect(instanceHandle(name)).toBe(handle);
+});
+
+test('a name full of dashes keeps the ones inside', () => {
+  const dashes = '-'.repeat(50_000);
+
+  expect(quickly(() => instanceHandle(`--Tower${dashes}2--`))).toBe(`tower${dashes}2`);
 });
 
 test('instances go by their name as a handle, and models by provider, id and level', () => {

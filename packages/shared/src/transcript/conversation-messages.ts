@@ -86,7 +86,19 @@ const resultFields = ({ text, error, images, artifacts, toolEdit }: Message): Pa
   ...(toolEdit ? { toolEdit } : {}),
 });
 
-const MARKDOWN_IMAGE = /!\[[^\]]*\]\(([^)\s]+)\)/g;
+const withoutImage = (text: string, path: string) => {
+  const embed = `](${path})`;
+  const pieces = text.split(embed);
+  const rest = pieces.pop() ?? '';
+
+  const kept = pieces.map((piece) => {
+    const opens = piece.indexOf('![', piece.lastIndexOf(']') + 1);
+
+    return opens < 0 ? piece + embed : piece.slice(0, opens);
+  });
+
+  return kept.join('') + rest;
+};
 
 // oxlint-disable-next-line visor/comments -- the iPhone app has the same rule
 // A generated image already shows on its call, so a reply that embeds the same file would show it
@@ -109,9 +121,7 @@ const withoutShownImages = (messages: Message[]) => {
       return [message];
     }
 
-    const text = message.text.replace(MARKDOWN_IMAGE, (embed, path: string) =>
-      shown.has(path) ? '' : embed,
-    );
+    const text = [...shown].reduce((left, path) => withoutImage(left, path), message.text);
 
     if (text === message.text) {
       return [message];

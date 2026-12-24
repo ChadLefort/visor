@@ -6,7 +6,7 @@ export const CURSOR_MARK = String.fromCharCode(0xe0_00);
 
 const BLOCK_MARKER = /^\s*([-*+]|\d+[.)]|#{1,6}|>)$/;
 
-export const TABLE_DIVIDER = /^(?=.*\|)\s*\|?\s*:?-+:?\s*(\|\s*:?-*:?\s*)*\|?\s*$/;
+export const TABLE_DIVIDER = /^(?=.*\|)\s*(?:\|\s*)?:?-+:?\s*(?:\|\s*(?:(?::-*:?|-+:?)\s*)?)*$/;
 
 // A fence, a rule or underline, or a table's divider line stops being one with anything else on it.
 const STRUCTURE = [/^\s*(`{3,}|~{3,})/, /^\s*(-{2,}|={2,}|\*{3,}|_{3,})\s*$/, TABLE_DIVIDER];

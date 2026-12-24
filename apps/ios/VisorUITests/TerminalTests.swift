@@ -1,9 +1,10 @@
+import VisorKit
 import XCTest
 
 final class TerminalTests: DemoTestCase {
   func testRexLifecycle() async throws {
     try await RexSetup.closeAll()
-    visit("visor://terminals", on: Demo.rexServer)
+    visit(.terminals, on: Demo.rexServer)
     XCTAssertTrue(
       app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'No Rex sessions on '")).firstMatch
         .waitForExistence(timeout: 10))
@@ -134,7 +135,7 @@ final class TerminalTests: DemoTestCase {
   }
 
   func testVisorShell() {
-    visit("visor://terminals")
+    visit(.terminals)
 
     let shell = app.buttons["New Visor shell"].firstMatch
 
@@ -206,6 +207,6 @@ extension DemoTestCase {
   func visitLinkedTerminals(on server: String = Demo.server) throws {
     let linked = try XCTUnwrap(Demo.linkedServer, "Run the UI tests with bun run ios:ui, which starts GLaDOS's demo.")
 
-    visit("visor://terminals", ["-VisorLinkedServer", linked], on: server)
+    visit(.terminals, ["-VisorLinkedServer", linked], on: server)
   }
 }

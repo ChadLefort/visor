@@ -3,8 +3,10 @@ import { expect, it } from 'bun:test';
 import { openQuestion } from '../agents/ask-question';
 import type { Message } from '../chats/transcript';
 import { suggestedReplies } from '../composer/suggested-replies';
+import { quickly } from '../time/quickly.fixture';
 import { conversationMessages, withEmptyTurnNotice, withLiveShells } from './conversation-messages';
 import fixtures from './conversation-messages.fixtures.json';
+import shownImages from './shown-images.fixtures.json';
 
 it('shows a running shell command with the output streamed beside it', () => {
   const started = {
@@ -107,6 +109,30 @@ it.each(fixtures.map((fixture) => [fixture.name, fixture] as const))(
     expect(suggestedReplies(fixture.messages as Message[]) ?? null).toEqual(fixture.replies);
   },
 );
+
+const beside = (text: string) =>
+  conversationMessages([
+    {
+      id: 'image',
+      role: 'tool',
+      text: 'Saved the image to /tmp/cat.png.',
+      toolCallId: 'g',
+      toolName: 'generate_image',
+      toolPhase: 'result',
+      images: [{ mimeType: 'image/png', data: '' }],
+    },
+    { id: 'reply', role: 'assistant', text },
+  ]).at(-1)?.text;
+
+it.each(shownImages)('beside a generated image, $name', ({ text, shown }) => {
+  expect(beside(text)).toBe(shown);
+});
+
+it.each(['![', '![](!'])('leaves a reply full of %s as it is', (open) => {
+  const text = `Here. ${open.repeat(120_000 / open.length)}`;
+
+  expect(quickly(() => beside(text))).toBe(text);
+});
 
 it("says so under the owner's message when a finished or stopped turn wrote nothing back", () => {
   const asked: Message = { id: 'ask', role: 'user', text: 'Which way?' };

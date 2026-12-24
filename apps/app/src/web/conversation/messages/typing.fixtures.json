@@ -140,6 +140,15 @@
       ]
     },
     {
+      "name": "a row of mostly blank cells isn't a divider",
+      "text": "| Cake | Lie |\n| - |  |  |  |  |  |  |  |  |  |  |  |  | lie |\n",
+      "progress": "streaming",
+      "units": [
+        [15, 15],
+        [58, 61]
+      ]
+    },
+    {
       "name": "pipes without a divider are a line of text",
       "text": "| not a table\nJust text ",
       "progress": "streaming",

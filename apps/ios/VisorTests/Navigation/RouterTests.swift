@@ -20,7 +20,7 @@ struct RouterTests {
     let app = try fixtureApp()
     defer { stop(app) }
 
-    app.open(try #require(URL(string: "visor://reply/TEST-428")))
+    app.open(DeepLink.reply("TEST-428").url)
 
     #expect(app.replying?.key == "TEST-428")
     #expect(app.path.last == .conversation("TEST-428"))
@@ -30,14 +30,14 @@ struct RouterTests {
     let app = try fixtureApp()
     defer { stop(app) }
 
-    app.open(try #require(URL(string: "visor://github")))
+    app.open(DeepLink.github.url)
     #expect(app.shownTab == .home, "A link to a place without a tab left Home")
     #expect(app.path == [.github])
 
-    app.open(try #require(URL(string: "visor://chats")))
+    app.open(DeepLink.chats.url)
     #expect(app.shownTab == .chats)
 
-    app.open(try #require(URL(string: "visor://search")))
+    app.open(DeepLink.search.url)
     #expect(app.paletteOpen)
   }
 

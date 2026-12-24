@@ -31,7 +31,11 @@ export const DROPPED_TAGS = new Set([
   'title',
 ]);
 
-const HAS_TAG = /<[a-z][^>]*>/i;
+const hasTag = (text: string) => {
+  const opens = text.search(/<[a-z]/i);
+
+  return opens >= 0 && text.includes('>', opens);
+};
 
 /** Absolute web and mail links only: relative, javascript:, data: and the rest stay text. */
 export const linkTarget = (href: unknown) => {
@@ -78,7 +82,7 @@ export const namesPlace = (text: string, place: string) => {
  * what it was sent, so a description written as plain text, like Visor's, reads as text.
  */
 export const parseRichText = (text: string, format: RichTextFormat) => {
-  const html = format === 'html' && HAS_TAG.test(text);
+  const html = format === 'html' && hasTag(text);
 
   const nodes: RootContent[] = html
     ? fromHtmlIsomorphic(text, { fragment: true }).children

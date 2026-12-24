@@ -9,11 +9,8 @@ final class EditorTests: DemoTestCase {
   @MainActor
   private func open(_ file: String) async throws {
     let directory = try await worktree(folder)
-    var link = try XCTUnwrap(URLComponents(string: "visor://editor"))
 
-    link.queryItems = [.init(name: "folder", value: directory), .init(name: "file", value: file)]
-    app.launchArguments += ["-VisorOpen", try XCTUnwrap(link.url).absoluteString]
-    app.launch()
+    visit(.editor(directory: directory, file: file))
   }
 
   private func line(_ text: String) -> XCUIElement { app.webViews.firstMatch.staticTexts[text].firstMatch }
@@ -54,16 +51,13 @@ final class EditorTests: DemoTestCase {
     app.buttons["More"].firstMatch.tap()
     app.buttons["Find file"].firstMatch.tap()
 
-    let query = app.webViews.firstMatch.textFields.firstMatch
+    let query = app.searchFields.firstMatch
 
     XCTAssertTrue(query.waitForExistence(timeout: 10), "Find file didn't open")
     query.tap()
     query.typeText("greeting.ts")
 
-    let found = app.webViews.firstMatch.descendants(matching: .any).matching(
-      NSPredicate(
-        format: "label BEGINSWITH 'greeting.ts' AND elementType != %d", XCUIElement.ElementType.textField.rawValue)
-    ).firstMatch
+    let found = app.buttons.matching(NSPredicate(format: "label CONTAINS 'greeting.ts'")).firstMatch
 
     XCTAssertTrue(found.waitForExistence(timeout: 10), "Find file found no greeting.ts")
     found.tap()
