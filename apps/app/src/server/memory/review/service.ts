@@ -9,7 +9,7 @@ import type { OwnerPrincipal } from '~/server/auth/principal';
 import { checkChosenModel } from '~/server/chats/chosen-model';
 import { MemoryDoc } from '~/server/memory/documents';
 import type { FeatureContext } from '~/server/runtime/feature-context';
-import { startBackgroundTask } from '~/server/runtime/harness';
+import { startBackgroundTask, taskLive } from '~/server/runtime/harness';
 import { reviveCutOff } from '~/server/runtime/revive';
 
 import { nextReview } from './schedule';
@@ -87,11 +87,8 @@ const run = async (options: MemoryReviewServiceOptions) => {
   }, options.context);
 };
 
-const live = async (tx: Tx, task: TaskId | undefined) => {
-  const record = task && (await tx.task(task));
-
-  return record ? !['completing', 'terminal'].includes(record.state.status) : false;
-};
+const live = async (tx: Tx, task: TaskId | undefined) =>
+  task !== undefined && (await taskLive(tx, task));
 
 // A restart schedules the review again when Pi Durable ended its task for being cut off, from the
 // review it was waiting for, or the next one if that's gone by. A review whose task ended without

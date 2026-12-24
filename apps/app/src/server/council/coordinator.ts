@@ -2,6 +2,7 @@ import { InboxDoc } from '@earendil-works/pi-durable';
 import type { ConversationId, TaskId, TaskRuntime, Tx } from '@earendil-works/pi-durable';
 import { CouncilSchema } from '@visor/shared/agents/council';
 import type { Council, CouncilRun } from '@visor/shared/agents/council';
+import { councilWorking } from '@visor/shared/agents/council-progress';
 
 import { durableId } from '~/server/runtime/durable-ids';
 
@@ -29,20 +30,16 @@ export const coordinatorRef: (task: TaskId) => string = String;
 export const coordinatorTask = (run: Pick<StoredCouncilRun, 'coordinator'>) =>
   run.coordinator === undefined ? undefined : durableId<TaskId>(Number(run.coordinator));
 
-const WORKING: ReadonlySet<CouncilRun['phase']> = new Set(['workers', 'reviewers', 'apply']);
-
-export const isWorking = (run: Pick<CouncilRun, 'phase'>) => WORKING.has(run.phase);
-
-export const isUnfinished = (run: Pick<CouncilRun, 'phase'>) =>
-  isWorking(run) || run.phase === 'decide';
-
-const LIVE_TASK = new Set(['pending', 'running', 'waiting', 'sleeping', 'completing']);
+/** Working, and not waiting for the owner's decision. */
+export const worksOnItsOwn = (run: Pick<CouncilRun, 'phase'>) =>
+  councilWorking(run) && run.phase !== 'decide';
 
 export const coordinatorAlive = async (tx: Tx, run: Pick<StoredCouncilRun, 'coordinator'>) => {
   const task = coordinatorTask(run);
   const found = task === undefined ? undefined : await tx.task(task);
 
-  return Boolean(found && LIVE_TASK.has(found.state.status));
+  // A completing coordinator still has members running.
+  return found !== undefined && found.state.status !== 'terminal';
 };
 
 /**
@@ -50,10 +47,10 @@ export const coordinatorAlive = async (tx: Tx, run: Pick<StoredCouncilRun, 'coor
  * faulted leaves its record behind, which then holds nothing up.
  */
 const runWorking = async (tx: Tx, run: Pick<StoredCouncilRun, 'phase' | 'coordinator'>) =>
-  isWorking(run) && (await coordinatorAlive(tx, run));
+  worksOnItsOwn(run) && (await coordinatorAlive(tx, run));
 
 const awaitsCoordinator = (run: StoredCouncilRun) =>
-  isWorking(run) || (run.phase === 'decide' && run.decision?.state === 'running');
+  worksOnItsOwn(run) || (run.phase === 'decide' && run.decision?.state === 'running');
 
 export const councilTasks = async (tx: Tx, id: ConversationId) => {
   const tasks: TaskId[] = [];
@@ -170,7 +167,7 @@ export const readPublicCouncil = (
       continue;
     }
 
-    if (isWorking(run)) {
+    if (worksOnItsOwn(run)) {
       markStopped(run, now);
       run.phase = 'failed';
       run.error ??= 'The council stopped before it finished.';

@@ -1,6 +1,7 @@
 import type { Context } from '@earendil-works/chord/context';
 import { defineTask } from '@earendil-works/pi-durable';
 import { memberTitle } from '@visor/shared/agents/council';
+import { councilWorking } from '@visor/shared/agents/council-progress';
 import { hasStages } from '@visor/shared/chats/ticket';
 import type { CouncilReport } from '@visor/shared/chats/transcript';
 
@@ -8,7 +9,7 @@ import { ItemDoc, markChanged } from '~/server/workflow/documents';
 import type { StoredItem } from '~/server/workflow/documents';
 
 import { measureWorkers, prepareWorktrees } from './changes';
-import { isUnfinished, isWorking, markStopped, TERMINAL } from './coordinator';
+import { markStopped, TERMINAL, worksOnItsOwn } from './coordinator';
 import type { CoordinatorInput, CoordinatorState, Runtime } from './coordinator';
 import { finish, land } from './decide';
 import { COUNCIL_REPORT_ENTRY, CouncilDoc, findRun, readRun } from './documents';
@@ -130,7 +131,7 @@ const report = async (runtime: Runtime, runId: string, context: Context) => {
   return runtime.commit(async (tx) => {
     const stored = findRun((await tx.doc(CouncilDoc, runtime.conversationId)).runs, run.id);
 
-    if (!stored || !isWorking(stored)) return TERMINAL;
+    if (!stored || !worksOnItsOwn(stored)) return TERMINAL;
 
     await parent?.admit(tx, {
       type: 'input',
@@ -160,7 +161,7 @@ const stopRun = async (
   return runtime.commit(async (tx) => {
     const stored = findRun((await tx.doc(CouncilDoc, runtime.conversationId)).runs, task.input.run);
 
-    if (stored && isUnfinished(stored)) markStopped(stored, runtime.now());
+    if (stored && councilWorking(stored)) markStopped(stored, runtime.now());
 
     return { status: 'terminal', outcome: { status: 'aborted' } } as const;
   }, context);

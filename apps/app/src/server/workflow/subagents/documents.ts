@@ -5,6 +5,7 @@ import * as z from 'zod/mini';
 
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 import { durableId } from '~/server/runtime/durable-ids';
+import { taskLive } from '~/server/runtime/harness';
 
 export type StoredAgent = StageAgentRecord & {
   conversationId: ConversationId;
@@ -33,17 +34,10 @@ export const AgentsDoc = defineDoc<AgentsState>({
 
 export const AGENT_REPORT_ENTRY = 'durable.agent-report';
 
-const LIVE_TASK = new Set(['pending', 'running', 'waiting', 'sleeping']);
-
 export const agentTaskId = (agent: Pick<StoredAgent, 'id' | 'task'>) => agent.task ?? agent.id;
 
-export const agentWorking = async (tx: Tx, agent: Pick<StoredAgent, 'id' | 'status' | 'task'>) => {
-  if (agent.status !== 'running') return false;
-
-  const task = await tx.task(durableId<TaskId>(Number(agentTaskId(agent))));
-
-  return Boolean(task && LIVE_TASK.has(task.state.status));
-};
+export const agentWorking = async (tx: Tx, agent: Pick<StoredAgent, 'id' | 'status' | 'task'>) =>
+  agent.status === 'running' && (await taskLive(tx, durableId<TaskId>(Number(agentTaskId(agent)))));
 
 // oxlint-disable-next-line visor/comments
 /**
