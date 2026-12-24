@@ -10,6 +10,14 @@ struct PageHistory {
   // oxlint-disable-next-line visor/comments -- Chromium draws its page in another process
   /// The view a web page is drawn in. Such a page shows its own steps, and AppKit can't take its picture.
   var web: NSView?
+  // oxlint-disable-next-line visor/comments -- WebKit doesn't say when a page left a scroll alone, as Chromium does
+  /// Asks a page that can't tell by itself whether it scrolls sideways at a point in `web`.
+  var scrolls: ((HistoryDirection, NSPoint) async -> Bool)?
+
+  func steps(_ direction: HistoryDirection) -> Bool { direction == .back ? canGoBack : canGoForward }
+
+  /// Whether the web page takes the step itself, which it then also shows itself.
+  func stepsWeb(_ direction: HistoryDirection) -> Bool { web != nil && steps(direction) }
 }
 
 extension View {

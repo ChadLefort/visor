@@ -12,7 +12,7 @@ import { PhoneInputs, PhoneMessageSchema } from '~/web/code/phone-protocol';
 import type { HostMethod, PhoneMessage, PhoneMethods } from '~/web/code/phone-protocol';
 
 import { watchDialogs } from './dialog-watch';
-import { scrollHosted } from './hosted-scroll';
+import { scrollHosted, scrollsSideways } from './hosted-scroll';
 
 type PhoneBridge = { postMessage: (message: PhoneMessage) => void };
 
@@ -73,6 +73,7 @@ export const createPhoneHost = (win: PhoneWindow) => {
       ...methods,
       run: (command) => runCommand(PhoneInputs.run.parse(command)),
       scroll: scrollHosted,
+      scrollsSideways,
       theme: (id) => hostTheme.setState({ theme: PhoneInputs.theme.parse(id) }),
     };
 

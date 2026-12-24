@@ -11,6 +11,7 @@ import { CodeBrowser } from '@visor/editor/browser/CodeBrowser';
 import type { CodeViewSearch } from '@visor/editor/browser/search';
 import { EditorHostContext } from '@visor/editor/host';
 import { codeDirectoriesOptions } from '@visor/editor/queries';
+import { runCommand } from '@visor/ui/commands/registry';
 import { IconButton } from '@visor/ui/controls/controls';
 import { NavigationSheet } from '@visor/ui/responsive/navigation-sheet';
 import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
@@ -21,6 +22,7 @@ import { Button } from 'react-aria-components';
 import { createRoot } from 'react-dom/client';
 
 import { setVimMode } from '~/web/keys/vim-mode.fixture';
+import { scrollsSideways } from '~/web/phone-host/hosted-scroll';
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 import { LeaderKeys } from '~/web/vim/LeaderKeys';
 import { useVimNavigation } from '~/web/vim/useVimNavigation';
@@ -31,6 +33,8 @@ import { stepRouterHistory } from './hooks';
 import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
+
+Object.assign(window, { runCommand, scrollsSideways });
 
 const params = new URLSearchParams(location.search);
 const vim = params.has('vim');

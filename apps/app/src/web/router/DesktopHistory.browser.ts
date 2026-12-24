@@ -56,3 +56,31 @@ test('a swipe back over code scrolls it first, then goes back once the code is a
 
   await expect(page).toHaveURL('/?from=chat');
 });
+
+test('a swipe back goes through the editor’s files before it leaves the page', async ({
+  page,
+  openFixture,
+}) => {
+  await page.clock.install();
+  await openFixture(new URL('./DesktopHistory.fixture.tsx', import.meta.url), {
+    path: '/',
+    search: '?from=chat',
+    styles: false,
+  });
+  await expect(page.locator('main')).toBeAttached();
+  await page.evaluate(() => location.assign('/?from=files'));
+  await page.waitForURL('/?from=files');
+  await expect(page.locator('output')).toHaveText('1 files behind');
+  await page.mouse.move(200, 200);
+
+  // oxlint-disable-next-line react-doctor/async-await-in-loop -- A gesture's wheel events arrive one after another.
+  for (let step = 0; step < 12; step++) await page.mouse.wheel(-40, 0);
+
+  await expect(page.locator('output')).toHaveText('0 files behind');
+  await expect(page).toHaveURL('/?from=files');
+  await page.clock.runFor(300);
+
+  for (let step = 0; step < 12; step++) void page.mouse.wheel(-40, 0).catch(() => undefined);
+
+  await expect(page).toHaveURL('/?from=chat');
+});

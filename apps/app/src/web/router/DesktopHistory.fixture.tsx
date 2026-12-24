@@ -6,6 +6,10 @@ import {
   Outlet,
   RouterProvider,
 } from '@tanstack/react-router';
+import { FILE_BACK } from '@visor/editor/tab-commands';
+import { useCommands } from '@visor/ui/commands/registry';
+import { ArrowLeft } from 'lucide-react';
+import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { fakeDesktopBridge } from '~/desktop/bridge.fixture';
@@ -15,10 +19,23 @@ import { DesktopHistory } from './DesktopHistory';
 
 window.visorDesktop = fakeDesktopBridge();
 
+const EditorFiles = () => {
+  const [behind, setBehind] = useState(1);
+
+  useCommands(
+    behind
+      ? [{ id: FILE_BACK, label: 'Back', icon: ArrowLeft, run: () => setBehind(behind - 1) }]
+      : [],
+  );
+
+  return <output>{behind} files behind</output>;
+};
+
 const root = createRootRoute({
   component: () => (
     <>
       <DesktopHistory />
+      {location.search.includes('files') && <EditorFiles />}
       <Outlet />
     </>
   ),
