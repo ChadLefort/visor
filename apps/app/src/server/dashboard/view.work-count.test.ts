@@ -3,7 +3,12 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import type { ConversationId } from '@earendil-works/pi-durable';
+import type { Ticket } from '@visor/shared/chats/ticket';
+import { workflowLookup } from '@visor/shared/workflow/workflow-config';
+
 import { createDesktopBrowsers } from '~/server/browser/desktop';
+import { readDashboardBoard } from '~/server/dashboard/board';
 import { settleChat } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
 import type { ApplicationOptions } from '~/server/runtime/options';
@@ -90,6 +95,52 @@ it('does not read archived chats again on a full reread', async () => {
   const many = await fullReread(counted);
 
   expect(many.work.scans).toBe(few.work.scans);
+});
+
+it('checks many archived chats a few at a time, so other work gets a turn in between', async () => {
+  const counted = await open();
+  const { app } = counted;
+
+  await archive(counted, await seedChats(counted, 25));
+
+  const checked = new Map<ConversationId, Ticket>();
+  let sinceTurn = 0;
+  let most = 0;
+
+  let checking = true;
+
+  const turn = () => {
+    sinceTurn = 0;
+
+    if (checking) setImmediate(turn);
+  };
+
+  turn();
+
+  const { archived } = await readDashboardBoard(
+    app.harness,
+    app.root,
+    workflowLookup((await app.settings.snapshot()).settings),
+    {
+      reuse: {
+        open: { get: () => undefined, set: () => {} },
+        archived: {
+          get: (id) => checked.get(id),
+          set: (id, ticket) => {
+            checked.set(id, ticket);
+            sinceTurn += 1;
+            most = Math.max(most, sinceTurn);
+          },
+        },
+      },
+      browsing: () => false,
+    },
+  );
+
+  checking = false;
+  expect(archived).toBe(25);
+  expect(checked.size).toBe(25);
+  expect(most).toBeLessThan(25);
 });
 
 it('reads no open chat again on a full reread, however long its last run was', async () => {

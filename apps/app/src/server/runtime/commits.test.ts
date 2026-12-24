@@ -187,7 +187,7 @@ it("keeps a value through its subagents' commits, and forgets them all once it l
 
   for (const id of [removed.id, subagent, nested]) {
     expect(counts.conversations.has(id)).toBe(false);
-    expect(counts.ownConversations.has(id)).toBe(false);
+    expect(counts.changedAt.has(id)).toBe(false);
     expect(counts.settledConversations.has(id)).toBe(false);
     expect(counts.owners.has(id)).toBe(false);
   }
@@ -227,11 +227,10 @@ it('reuses a value until its conversation commits or the cache is cleared', asyn
   expect(reads().get(id)).toBeUndefined();
 });
 
-it('counts only what it kept up front, so anything new set after a commit is read again', async () => {
+it('keeps what a read finds while another conversation commits, and shares it at once', async () => {
   const { conversation, counts, note } = await openHarness();
   const reads = conversationCache<string>(counts);
   const fresh = 9001 as ConversationId;
-  const quiet = 9002 as ConversationId;
 
   reads().set(conversation.id, 'kept');
 
@@ -240,14 +239,13 @@ it('counts only what it kept up front, so anything new set after a commit is rea
   expect(during.get(conversation.id)).toBe('kept');
   await note('during');
   during.set(fresh, 'new');
+  during.set(conversation.id, 'read before the commit');
+  expect(during.get(fresh)).toBe('new');
 
   const next = reads();
 
-  expect(next.get(fresh)).toBeUndefined();
+  expect(next.get(fresh)).toBe('new');
   expect(next.get(conversation.id)).toBeUndefined();
-
-  next.set(quiet, 'quiet');
-  expect(reads().get(quiet)).toBe('quiet');
 });
 
 it('drops what two reads in a row left alone, and shares the rest with a read under way', async () => {
