@@ -88,7 +88,7 @@ The iPhone app has the same settings under Settings, Work, **Jira**. The connect
 | Stopped   | Won't be done (optional).                                        |
 | Ignored   | Hidden from Visor's board, sidebar and Needs you.                |
 
-Merged, Done and Stopped close the ticket and remove it from My tickets. Its chat [archives](#stages-and-statuses) while the web app is open. Empty optional lanes show **Not used**.
+Merged, Done and Stopped close the ticket and remove it from My tickets. Its chat [archives](#stages-and-statuses). Empty optional lanes show **Not used**.
 
 Mappings bind to **Jira status IDs**, so renaming columns, moving statuses between columns, or renaming a status preserves lanes (only the built-in placeholder `PROJ` board matches by status name). Visor flags two issues:
 
@@ -124,7 +124,7 @@ Visor's default stages (Research, Branch, Reproduce, Implement, Validate, Review
 
 - **Agent limits.** On their own, agents can only transition ticket status (by default at Publish and Babysit once a PR is open). For a comment, a new ticket or any other change, the agent asks with the exact `jira` command; **Allow** runs it once, and **Decline** or your own answer leaves it unrun. Configure allowed stages and target statuses in Settings, Workflow stages under **Jira tickets can move here** and **Statuses tickets can move to**. See [workflow stages](/docs/settings/settings/#workflow-stages).
 - **Suggestions.** Needs you suggests transitions (such as **Move to** your first Testing status when all PRs on an In review ticket pass and are approved) without moving tickets automatically.
-- **Auto-archiving.** A linked chat archives when its ticket reaches Merged, Done, Stopped or a Jira done status on the default board. Multi-ticket chats wait until every listed ticket finishes. Needs you and archiving follow the default board on every device. The check runs only while the web app is open, in a browser or the Linux app, with the Jira view on. The Mac and iPhone apps don't run it. See [Archive](/docs/using/sidebar-and-needs-you/#archive).
+- **Auto-archiving.** A linked chat archives when its ticket reaches Merged, Done, Stopped or a Jira done status on the default board. Multi-ticket chats wait until every listed ticket finishes. Needs you and archiving follow the default board on every device. The check runs on the backend about once a minute while the Jira view is on. See [Archive](/docs/using/sidebar-and-needs-you/#archive).
 
 On a ticket's Jira page, click the status to move the ticket, or the assignee for **Assign to me** and **Unassign**. Comments take `@` mentions. See [GitHub, Jira and usage](/docs/using/github-and-jira/#jira).
 

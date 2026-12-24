@@ -22,8 +22,9 @@ import { workflowLookup } from '@visor/shared/workflow/workflow-config';
 import { localImage } from '~/lib/http/response.server';
 import { createAntigravity } from '~/server/antigravity/antigravity';
 import { chatReadOnly } from '~/server/antigravity/limits';
-import { createArchive } from '~/server/archive/archive';
+import { autoArchive, createArchive } from '~/server/archive/archive';
 import { readArchivedPage } from '~/server/archive/page';
+import { createShippedArchive } from '~/server/archive/shipped';
 import type { OwnerPrincipal } from '~/server/auth/principal';
 import { createAutomaticRunGate } from '~/server/automation/gate';
 import { createBackupService } from '~/server/backups/service';
@@ -2090,6 +2091,16 @@ const assembleApplication = (
   lateOpened.needs = needs;
   lateOpened.windowPanes = windowPanes;
 
+  const shipped = createShippedArchive({
+    dashboard: opened.dashboard,
+    work: needs.work,
+    merged: () => opened.panels.github.readPulls(undefined, 'merged'),
+    archive: (reasons) => autoArchive(core.late, reasons),
+  });
+
+  // A VM's chats keep the VM around, so only the owner archives them.
+  if (!core.insideVm) shipped.start();
+
   return {
     ...opened,
     frame,
@@ -2105,6 +2116,7 @@ const assembleApplication = (
     browserRelay,
     background: createBackground(),
     close: () => {
+      shipped.close();
       browserRelay.close();
       windowPanes.hosts.close();
       frame.close();

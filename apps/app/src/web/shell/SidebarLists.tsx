@@ -10,7 +10,6 @@ import { List } from 'lucide-react';
 import { useRef, useState } from 'react';
 
 import { ArchivedList } from '~/web/archive/ArchivedList';
-import { useAutoArchive } from '~/web/archive/useAutoArchive';
 import { ChatList } from '~/web/chats/ChatList';
 import { GlobalChatResults } from '~/web/chats/search/GlobalChatResults';
 import { GlobalChatSearch } from '~/web/chats/search/GlobalChatSearch';
@@ -111,7 +110,6 @@ export const SidebarWorkList = ({ contentId, ...props }: SidebarWorkListProps) =
   const last = useNeedsShape();
   const settled = Boolean(props.dashboard) && !needs.loading;
 
-  useAutoArchive();
   useRememberNeeds(
     settled
       ? {

@@ -9,20 +9,6 @@ export const ArchiveRequestSchema = z.object({ key: KeySchema, archived: z.boole
 
 export type ArchiveRequest = z.infer<typeof ArchiveRequestSchema>;
 
-export const AUTO_ARCHIVE_MAX = 200;
-
-/**
- * Conversations whose work shipped, each with what says so, like its Jira ticket's status. A reason
- * archives a conversation once, so one the owner brings back stays until a new reason comes.
- */
-export const AutoArchiveRequestSchema = z.object({
-  items: z
-    .array(z.object({ key: KeySchema, reason: z.string().check(z.minLength(1), z.maxLength(600)) }))
-    .check(z.minLength(1), z.maxLength(AUTO_ARCHIVE_MAX)),
-});
-
-export type AutoArchiveRequest = z.infer<typeof AutoArchiveRequestSchema>;
-
 export const isArchived = (item: { archivedAt?: string }) => Boolean(item.archivedAt);
 
 type Listed = { key: string; archivedAt?: string; runOf?: { key: string } };

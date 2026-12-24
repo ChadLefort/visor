@@ -1,3 +1,4 @@
+import { getLogger } from '@logtape/logtape';
 import { isArchived } from '@visor/shared/chats/archive';
 import { chatTickets } from '@visor/shared/chats/chats';
 import { isChat, waitsOnOwner } from '@visor/shared/chats/ticket';
@@ -8,10 +9,14 @@ import { conversationsOf } from '@visor/shared/home/dashboard';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { boardStage, JIRA_END_STAGES } from '@visor/shared/jira/jira-panel';
 import type { JiraBoard, JiraIssue, JiraStage } from '@visor/shared/jira/jira-panel';
+import { QUERY_TIMING } from '@visor/shared/streams/query-timing';
 
-import { pinnedKeys } from '~/web/pins/hooks';
+import { createPromiseCache } from '~/server/cache/promises';
+import type { NeedsService } from '~/server/needs/service';
 
-export type Reason = { key: string; reason: string };
+import type { ArchiveReason } from './archive';
+
+const logger = getLogger(['visor', 'archive']);
 
 const SHIPPED = new Set<JiraStage | undefined>(JIRA_END_STAGES);
 
@@ -31,7 +36,7 @@ const chatPull = (item: Ticket) => {
   return pull && `${pull.owner}/${pull.repo}#${pull.number}`;
 };
 
-// Only what's done with the owner for now; the server checks again.
+// Only what's done with the owner for now; `autoArchive` checks again.
 const candidates = (items: readonly Ticket[]) =>
   items.filter(
     (item) =>
@@ -41,35 +46,37 @@ const candidates = (items: readonly Ticket[]) =>
 const pullIds = (pulls: GithubPulls | undefined) => new Set((pulls?.authored ?? []).map(pullId));
 
 export const pullsToSettle = (items: readonly Ticket[], open: GithubPulls | undefined) => {
-  if (!open) return false;
+  if (!open) return [];
 
   const ids = pullIds(open);
 
-  return candidates(items).some((item) => {
+  return candidates(items).flatMap((item) => {
     const pull = chatPull(item);
 
-    return pull !== undefined && !ids.has(pull);
+    return pull === undefined || ids.has(pull) ? [] : [pull];
   });
 };
 
 export const archiveCandidates = (dashboard: Dashboard) => {
-  const pinned = pinnedKeys(dashboard.pins);
+  const pinned = new Set(
+    (dashboard.pins ?? []).flatMap((pin) => (pin.kind === 'item' ? [pin.key] : [])),
+  );
 
   return candidates(conversationsOf(dashboard)).filter((item) => !pinned.has(item.key));
 };
 
-export const autoArchiveReasons = (
+export const shippedReasons = (
   items: readonly Ticket[],
   {
     board,
     issues,
     merged,
   }: { board: JiraBoard; issues?: readonly JiraIssue[]; merged?: GithubPulls },
-): Reason[] => {
+): ArchiveReason[] => {
   const keyed = new Map(issues?.map((issue) => [issue.key, issue]));
   const landed = pullIds(merged);
 
-  return candidates(items).flatMap((item): Reason[] => {
+  return candidates(items).flatMap((item): ArchiveReason[] => {
     const [key, ...others] = jiraKeys(item);
     const issue = key ? keyed.get(key) : undefined;
 
@@ -88,4 +95,58 @@ export const autoArchiveReasons = (
 
     return pull && landed.has(pull) ? [{ key: item.key, reason: `pull:${pull}:merged` }] : [];
   });
+};
+
+type ShippedSources = {
+  dashboard: () => Promise<Dashboard>;
+  work: NeedsService['work'];
+  merged: () => Promise<GithubPulls>;
+  archive: (reasons: ArchiveReason[]) => Promise<unknown>;
+};
+
+const failed = (error: unknown) => {
+  logger.warning('Finished chats could not be checked for archiving: {error}', { error });
+
+  return undefined;
+};
+
+/** Archives conversations whose ticket or pull request shipped, with no app open. */
+export const createShippedArchive = ({ dashboard, work, merged, archive }: ShippedSources) => {
+  // Kept per set of pull requests that left the open list, so a new one is looked up at once.
+  const settled = createPromiseCache<string, GithubPulls>({
+    ttlMs: QUERY_TIMING.githubClosedPulls.fresh,
+  });
+
+  let timer: ReturnType<typeof setInterval> | undefined;
+
+  const check = async () => {
+    const board = await dashboard();
+
+    const items = archiveCandidates(board).filter(
+      (item) => jiraKeys(item).length > 0 || chatPull(item),
+    );
+
+    if (!items.length) return;
+
+    const { prs, tickets, board: jiraBoard } = await work(board);
+    const left = pullsToSettle(items, prs.value);
+
+    const reasons = shippedReasons(items, {
+      board: jiraBoard,
+      issues: tickets.value,
+      merged: left.length
+        ? await settled.read(left.toSorted().join(' '), merged).catch(failed)
+        : undefined,
+    });
+
+    if (reasons.length) await archive(reasons);
+  };
+
+  return {
+    start: () => {
+      timer = setInterval(() => check().catch(failed), QUERY_TIMING.githubPulls.every);
+      timer.unref();
+    },
+    close: () => clearInterval(timer),
+  };
 };

@@ -7,7 +7,12 @@ import { dashboard, generalTicket } from '@visor/shared/home/dashboard.fixture';
 import type { JiraBoard, JiraIssue } from '@visor/shared/jira/jira-panel';
 import { DELIVERY_BOARD } from '@visor/shared/jira/jira-panel.fixture';
 
-import { archiveCandidates, autoArchiveReasons, pullsToSettle } from './auto-archive';
+import { fakeInterval } from '~/server/interval.fixture';
+import { jiraDashboard, needsDependencies } from '~/server/needs/needs.fixture';
+import { createNeeds } from '~/server/needs/service';
+
+import type { ArchiveReason } from './archive';
+import { archiveCandidates, createShippedArchive, pullsToSettle, shippedReasons } from './shipped';
 
 const chat = (key: string, extra: Partial<Ticket> = {}): Ticket => ({
   ...generalTicket,
@@ -72,7 +77,7 @@ it('archives a conversation once its Jira ticket is released or done', () => {
   ];
 
   expect(
-    autoArchiveReasons(items, {
+    shippedReasons(items, {
       board: DELIVERY_BOARD,
       issues: [
         issue('PROJ-1', 'Ready to Release'),
@@ -103,7 +108,7 @@ it('archives a chat about several tickets once each the board lists has shipped'
   });
 
   expect(
-    autoArchiveReasons([both, waiting, unlisted], {
+    shippedReasons([both, waiting, unlisted], {
       board: DELIVERY_BOARD,
       issues: [
         issue('PROJ-1', 'Ready to Release'),
@@ -122,10 +127,12 @@ it('archives a ticketless chat once its pull request merges, reading the merged 
   const open = chat('open', onPull(2));
   const ticketed = chat('ticketed', { ...onPull(3), linkedTicket: { key: 'PROJ-9' } });
 
-  expect(pullsToSettle([open], pulls(pull('owner/app', 2)))).toBe(false);
-  expect(pullsToSettle([merged, open], pulls(pull('owner/app', 2)))).toBe(true);
+  expect(pullsToSettle([open], pulls(pull('owner/app', 2)))).toEqual([]);
+  expect(pullsToSettle([merged, open], pulls(pull('owner/app', 2)))).toEqual([
+    'owner/app#1',
+  ]);
   expect(
-    autoArchiveReasons([merged, open, ticketed], {
+    shippedReasons([merged, open, ticketed], {
       board: DELIVERY_BOARD,
       merged: pulls(pull('owner/app', 1), pull('owner/app', 3)),
     }),
@@ -158,7 +165,7 @@ it('leaves what is working, failed, needs the owner or is already archived', () 
     { archivedAt: '2026-01-01T00:00:00.000Z' },
   ]) {
     expect(
-      autoArchiveReasons([chat('a', { ...linked, ...extra })], {
+      shippedReasons([chat('a', { ...linked, ...extra })], {
         board: DELIVERY_BOARD,
         issues,
       }),
@@ -177,7 +184,7 @@ it('leaves a pinned conversation alone', () => {
   });
 
   expect(
-    autoArchiveReasons(items, {
+    shippedReasons(items, {
       board: DELIVERY_BOARD,
       issues: [issue('PROJ-1', 'Done', { statusCategory: 'done' })],
     }),
@@ -202,7 +209,7 @@ it("archives by the board's mapping, not by a status's name", () => {
   ];
 
   expect(
-    autoArchiveReasons(items, {
+    shippedReasons(items, {
       board,
       issues: [
         issue('TEST-1', 'Ready to Release', { statusId: '10003' }),
@@ -210,4 +217,83 @@ it("archives by the board's mapping, not by a status's name", () => {
       ],
     }),
   ).toEqual([{ key: 'released', reason: 'jira:TEST-2:Released soon' }]);
+});
+
+const watching = async (chats: Ticket[], off: string[] = []) => {
+  const archived: ArchiveReason[][] = [];
+  const reads = { pulls: 0, issues: 0, merged: 0 };
+  const board = { chats, sidebar: { off } };
+
+  const needs = createNeeds(
+    needsDependencies({
+      pulls: async () => {
+        reads.pulls += 1;
+
+        return pulls(pull('owner/app', 2));
+      },
+      issues: async () => {
+        reads.issues += 1;
+
+        return [issue('PROJ-1', 'Done', { statusCategory: 'done' })];
+      },
+    }),
+  );
+
+  const shipped = createShippedArchive({
+    dashboard: async () => jiraDashboard(board),
+    work: needs.work,
+    merged: async () => {
+      reads.merged += 1;
+
+      return pulls(pull('owner/app', 1), pull('owner/app', 3));
+    },
+    archive: async (reasons) => {
+      archived.push(reasons);
+    },
+  });
+
+  const timer = fakeInterval({ start: async () => shipped.start(), close: shipped.close });
+
+  await timer.start();
+
+  return { archived, reads, board, fire: timer.fire };
+};
+
+it('archives shipped work on its own, looking up merged pull requests once per set', async () => {
+  const { archived, reads, board, fire } = await watching([
+    chat('ticket', { linkedTicket: { key: 'PROJ-1' } }),
+    chat('merged', onPull(1)),
+    chat('open', onPull(2)),
+  ]);
+
+  const first = [
+    { key: 'ticket', reason: 'jira:PROJ-1:Done' },
+    { key: 'merged', reason: 'pull:owner/app#1:merged' },
+  ];
+
+  await fire();
+  await fire();
+  expect(archived).toEqual([first, first]);
+  expect(reads.merged).toBe(1);
+
+  board.chats = [chat('next', onPull(3))];
+  await fire();
+  expect(archived.at(-1)).toEqual([{ key: 'next', reason: 'pull:owner/app#3:merged' }]);
+  expect(reads.merged).toBe(2);
+});
+
+it('asks GitHub and Jira nothing with no work to follow, or with their views off', async () => {
+  const idle = await watching([chat('plain')]);
+
+  await idle.fire();
+  expect(idle.reads).toEqual({ pulls: 0, issues: 0, merged: 0 });
+
+  const off = await watching(
+    [chat('ticket', { linkedTicket: { key: 'PROJ-1' } }), chat('merged', onPull(1))],
+    ['github', 'jira'],
+  );
+
+  await off.fire();
+  expect(off.archived).toEqual([]);
+  expect(off.reads).toEqual({ pulls: 0, issues: 0, merged: 0 });
 });

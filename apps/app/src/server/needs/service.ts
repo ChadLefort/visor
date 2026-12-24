@@ -311,6 +311,7 @@ export const createNeeds = (dependencies: NeedsDependencies) => {
         revision: needsRevision(dashboard, input.linked, clock.now),
       };
     },
+    work: (dashboard: Dashboard) => readSources(dependencies, reads, dashboard),
     shared: () => sharedRows(dependencies, { pulls, issues }, now()),
     forget: (source: 'pulls' | 'issues') => {
       (source === 'pulls' ? pulls : issues).forget();
