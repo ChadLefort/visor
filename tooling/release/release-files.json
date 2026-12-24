@@ -7,8 +7,5 @@
     "Visor-Terminal-<version>-linux-arm64.tar.gz",
     "Visor-Terminal-<version>-linux-x64.tar.gz"
   ],
-  "mac": [
-    "Visor-<version>.dmg",
-    "Visor-Terminal-<version>-macos-arm64.tar.gz"
-  ]
+  "mac": ["Visor-<version>.dmg", "Visor-Terminal-<version>-macos-arm64.tar.gz"]
 }
