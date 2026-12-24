@@ -1,5 +1,7 @@
 import { expect, it } from 'bun:test';
 
+import { quickly } from '@visor/shared/time/quickly.fixture';
+
 import { CURSOR_MARK as MARK, withCursor, withoutCursor } from './stream-cursor';
 
 it('puts the cursor right after the last word, before the space or line break after it', () => {
@@ -20,6 +22,17 @@ it('goes inside a list item, heading or quote that has only just started', () =>
 it("stays off a fence or a table's divider, where it would change what the text means", () => {
   expect(withCursor('Here:\n\n```ts\n')).toBeUndefined();
   expect(withCursor('| cake | lie |\n| --- | ---')).toBeUndefined();
+});
+
+it('reads a table row that is mostly blank as fast as any other', () => {
+  const row = `| - |${'  |'.repeat(15)} lie |`;
+
+  expect(quickly(() => withCursor(row))).toBe(`${row}${MARK}`);
+
+  expect(withCursor('| cake | lie |\n|: -- |  | :-: | ---')).toBe(
+    `| cake | lie |\n|: -- |  | :-: | ---${MARK}`,
+  );
+  expect(withCursor('| cake | lie |\n| :-- |  | :-: | ---')).toBeUndefined();
 });
 
 it('comes out again for text that is not drawn as words', () => {

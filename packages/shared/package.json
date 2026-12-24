@@ -318,6 +318,7 @@
     "./terminal/terminals": "./src/terminal/terminals.ts",
     "./time/clock-time": "./src/time/clock-time.ts",
     "./time/display-time": "./src/time/display-time.ts",
+    "./time/quickly.fixture": "./src/time/quickly.fixture.ts",
     "./time/time-zone": "./src/time/time-zone.ts",
     "./todos/event-search": "./src/todos/event-search.ts",
     "./todos/placed-todo": "./src/todos/placed-todo.ts",
