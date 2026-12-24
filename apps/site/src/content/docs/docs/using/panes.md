@@ -5,7 +5,7 @@ description: Split the Mac app's window, move panes and tabs around, give a pane
 
 ![The Mac app's window split in two, with a ticket's conversation on the left, the page it's changing in the browser on the right, and two tabs at the top](../../../../media/app/pick-one-dark.webp)
 
-The Mac app's window splits into panes, and each pane holds a chat, a terminal, the browser or any other page. Press ⌘N to open a pane on the right, or ⌘⇧N to open one below. ⌘T opens a new tab. This page is about the Mac app. The web app splits only its [Code view](/docs/using/code/#split-panes).
+The Mac app's window splits into panes, and each pane holds a chat, a terminal, the browser or any other page. You can open, move, resize and close panes with the keyboard or the mouse. Press ⌘N to open a pane on the right, or ⌘⇧N to open one below. ⌘T opens a new tab. This page is about the Mac app. The web app splits only its [Code view](/docs/using/code/#split-panes).
 
 ## Open a pane
 
