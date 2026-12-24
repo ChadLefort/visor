@@ -436,7 +436,7 @@ try {
         home,
         database,
         playedWorktree: playedTerminal ? () => board?.worktree() : undefined,
-        playCommand: stories.play?.(() => app),
+        playCommand: stories.play(() => app),
       })
     : {};
 

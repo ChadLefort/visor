@@ -4,15 +4,18 @@ import { DEVBOX, MAC_MINI } from '../linked';
 import { callTool, reply, resultsIn, stageIn, textOf } from '../replies/replies';
 import type { Asked, Message } from '../replies/replies';
 import type { Story } from '../stories/story';
-import { FIX_FILES, FIX_PART, MACHINE_PARTS, OVEN_FILES } from './parts';
+import { HEAVY_RUN_FILES, playHeavyRuns } from './heavy-runs/heavy-runs';
+import { FIX_PART, MACHINE_PARTS, OVEN_FILES } from './parts';
+import type { MachinePart } from './parts';
 
 const ASKED = /^Split this: the e2e tests on mac-mini/i;
+const OVEN = 'src/oven.ts';
 const STARTED = 'The owner started ';
 const ALL_BACK = 'No run is still working.';
 
 const proposal = (repository: string, inProject: boolean) => [
   callTool('Looking at why chamber 09 has no cake.', 'read', {
-    path: inProject ? FIX_PART.path : join(repository, FIX_PART.path),
+    path: inProject ? OVEN : join(repository, OVEN),
   }),
   callTool('The oven gets one try. A small fix, with a lot to test around it.', 'tool_search', {
     query: 'runs',
@@ -44,30 +47,32 @@ const splitReply = (repository: string, { messages, results, prompt }: Asked) =>
   return proposal(repository, prompt?.includes(repository) ?? false)[results];
 };
 
-const fixSteps = () => [
-  callTool('Creating the worktree.', 'prepare_workspace', {
-    branch: FIX_PART.branch,
-    services: [],
-  }),
-  callTool('Giving the oven three tries.', 'write', {
-    path: FIX_PART.path,
-    content: FIX_FILES[FIX_PART.path],
-  }),
-];
-
-const FIX_REPORTS: Record<string, string> = {
-  research: 'One slow answer from the oven, and the cake is gone.',
-  branch: 'The branch is ready.',
-  implement: 'A slow oven gets another try.',
-  validate: FIX_PART.answer,
+type LocalPart = Pick<MachinePart, 'brief' | 'branch' | 'files' | 'answer'> & {
+  run?: string;
 };
 
-const fixReply = (messages: Message[]) => {
+const PARTS: LocalPart[] = [...MACHINE_PARTS, FIX_PART];
+
+const stepsOf = ({ files, run }: LocalPart) => [
+  ...Object.entries(files).map(([path, content]) =>
+    callTool(`Writing \`${path}\`.`, 'write', { path, content }),
+  ),
+  ...(run ? [callTool('Running all of it.', 'bash', { command: run })] : []),
+];
+
+const partReply = (part: LocalPart, messages: Message[]) => {
   const start = messages.findLastIndex((message) => stageIn(message));
   const stage = (messages[start] && stageIn(messages[start])) ?? 'research';
   const done = resultsIn(messages.slice(start + 1));
-  const next = stage === 'implement' ? fixSteps()[done] : undefined;
-  const summary = FIX_REPORTS[stage] ?? 'Done.';
+
+  const worktree = callTool('Creating the worktree.', 'prepare_workspace', {
+    branch: part.branch,
+    services: [],
+  });
+
+  const next = stage === 'implement' ? [worktree, ...stepsOf(part)][done] : undefined;
+
+  const summary = stage === 'implement' || stage === 'validate' ? part.answer : 'Ready to go on.';
 
   return (
     next ??
@@ -83,14 +88,17 @@ const fixReply = (messages: Message[]) => {
 
 export const splitPartsStory = (repository: string) =>
   ({
-    files: OVEN_FILES,
+    files: { ...OVEN_FILES, ...HEAVY_RUN_FILES },
     settings: { instanceName: 'MacBook' },
     machines: [MAC_MINI, DEVBOX],
+    play: () => playHeavyRuns(),
     reply: (asked) => {
       const [first = ''] = asked.owner;
 
       if (ASKED.test(first)) return splitReply(repository, asked);
 
-      return first.includes(FIX_PART.brief) ? fixReply(asked.messages) : undefined;
+      const part = PARTS.find(({ brief }) => first.includes(brief));
+
+      return part && partReply(part, asked.messages);
     },
   }) satisfies Story;

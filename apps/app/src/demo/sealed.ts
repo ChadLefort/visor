@@ -138,7 +138,10 @@ const createSealedTerminals = (home: string, playedWorktree?: PlayedWorktree): T
 
 export type PlayCommand = (
   command: string,
-) => { output: string | Promise<string>; done?: Promise<unknown> } | undefined;
+  signal?: AbortSignal,
+) =>
+  | { output: string | Promise<string> | ReadableStream<string>; done?: Promise<unknown> }
+  | undefined;
 
 const stopped = (signal: AbortSignal | undefined) =>
   new Promise<void>((resolve) => {
@@ -162,10 +165,17 @@ class SealedShell extends NodeExecutionEnv {
     options: ShellExecOptions | undefined,
     context: Context,
   ): Promise<Result<ShellExecResult, ExecutionError>> {
-    const played = this.play?.(typeof command === 'string' ? command : command.join(' '));
+    const played = this.play?.(
+      typeof command === 'string' ? command : command.join(' '),
+      context.abortSignal,
+    );
 
     if (played) {
-      options?.onOutput?.(await played.output, context, { stream: 'stdout' });
+      const output = await played.output;
+      const parts = typeof output === 'string' ? [output] : output;
+
+      for await (const text of parts) options?.onOutput?.(text, context, { stream: 'stdout' });
+
       await Promise.race([played.done, stopped(context.abortSignal)]);
 
       return ok({ exitCode: 0 });

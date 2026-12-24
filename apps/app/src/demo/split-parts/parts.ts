@@ -1,4 +1,5 @@
 import { DEVBOX, MAC_MINI } from '../linked';
+import { E2E_RUN, LOAD_RUN } from './heavy-runs/heavy-runs';
 
 export const OVEN_FILES = {
   'src/oven.ts': `const OVEN = 'http://cake-oven:4100';
@@ -53,7 +54,7 @@ export default defineConfig({
   projects: [
     { name: 'chrome', use: devices['Desktop Chrome'] },
     { name: 'firefox', use: devices['Desktop Firefox'] },
-    { name: 'safari', use: devices['Desktop Safari'] },
+    { name: 'webkit', use: devices['Desktop Safari'] },
     { name: 'iphone', use: devices['iPhone 15'] },
     { name: 'pixel', use: devices['Pixel 7'] },
   ],
@@ -121,6 +122,7 @@ export type MachinePart = {
   branch: string;
   commit: string;
   files: Record<string, string>;
+  run: string;
   answer: string;
   workMs: number;
 };
@@ -134,6 +136,7 @@ export const MACHINE_PARTS: MachinePart[] = [
     branch: 'e2e-every-browser',
     commit: 'Test every chamber with a slow oven, on every browser',
     files: E2E_FILES,
+    run: E2E_RUN.command,
     answer: 'All 640 e2e tests pass, on three browsers and two phones.',
     workMs: 14_000,
   },
@@ -145,6 +148,7 @@ export const MACHINE_PARTS: MachinePart[] = [
     branch: 'load-test-visitors',
     commit: 'Open the board for 10,000 visitors at once',
     files: LOAD_FILES,
+    run: LOAD_RUN.command,
     answer: '10,000 visitors at once, and the board holds.',
     workMs: 11_000,
   },
@@ -155,6 +159,6 @@ export const FIX_PART = {
   brief:
     'Chamber 09 has no cake because the oven timed out once. Make bakeCake in src/oven.ts try up to three times. The e2e tests and the load test are separate parts.',
   branch: 'fix-try-the-oven-again',
-  path: 'src/oven.ts' as const,
+  files: FIX_FILES,
   answer: 'The oven gets three tries now.',
 };

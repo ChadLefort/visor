@@ -13,6 +13,7 @@ import {
   OPEN_TICKET_CARDS,
   OPEN_TICKET_FILES,
 } from '../open-ticket';
+import type { PlayCommand } from '../sealed';
 import { splitPartsStory } from '../split-parts/split-parts-story';
 import { VM_STORY } from '../vm-chat/vm-chat-story';
 import type { Story } from './story';
@@ -53,7 +54,19 @@ export const demoStories = (flags: Flags, repository: string) => {
     machines: [...new Map(machines.map((machine) => [machine.url, machine])).values()],
     reports: told.flatMap((story) => story.reports ?? []),
     replies: told.flatMap((story) => story.reply ?? []),
-    play: told.find((story) => story.play)?.play,
+    play: (app: () => Application): PlayCommand => {
+      const plays = told.flatMap((story) => story.play?.(app) ?? []);
+
+      return (command, signal) => {
+        for (const play of plays) {
+          const played = play(command, signal);
+
+          if (played) return played;
+        }
+
+        return undefined;
+      };
+    },
     runs: (key: string) => told.every((story) => story.runs?.(key) ?? true),
     seed: async (app: Application) => {
       for (const story of told) await story.seed?.(app, repository);
