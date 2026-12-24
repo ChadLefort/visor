@@ -25,6 +25,8 @@ typedef struct {
       const char* error_text,
       const char* failed_url);
   void (*on_favicon_url_change)(void* user_data, const char* icon_url);
+  // Answers visor_cef_download_icon, unless the icon couldn't be read.
+  void (*on_favicon)(void* user_data, const char* icon_url, const void* png_bytes, size_t png_length);
   void (*on_before_popup)(void* user_data, const char* target_url);
   void (*on_before_close)(void* user_data);
   void (*on_inspect)(void* user_data, int x, int y);
@@ -79,6 +81,8 @@ void visor_cef_go_back(void* tab_handle);
 void visor_cef_go_forward(void* tab_handle);
 void visor_cef_reload(void* tab_handle);
 void visor_cef_stop_load(void* tab_handle);
+// Fetches the icon as the page would, inside Chromium's own network and image checks, without cookies.
+void visor_cef_download_icon(void* tab_handle, const char* icon_url);
 // Both answer on_page_hung. Ending the page is followed by on_page_ended.
 void visor_cef_wait_for_page(void* tab_handle);
 void visor_cef_end_page(void* tab_handle);
