@@ -52,8 +52,6 @@ const countCommit = (commits: CommitCounts, { changes }: CommitPublication) => {
 
   const settled = !changes.every(streaming);
 
-  if (settled) commits.settled++;
-
   for (const change of changes) {
     if (change.type === 'conversation' && change.value.owner) {
       commits.owners.set(change.value.id, change.value.owner.conversationId);
@@ -89,6 +87,8 @@ const countCommit = (commits: CommitCounts, { changes }: CommitPublication) => {
       commits.entryConversations.set(id, (commits.entryConversations.get(id) ?? 0) + 1);
     }
   }
+
+  return settled;
 };
 
 const BoardSchema = z.object({ tickets: z.record(z.string(), z.number()) });
@@ -135,7 +135,9 @@ const forget = (commits: CommitCounts, gone: ReadonlySet<ConversationId>) => {
   }
 };
 
-export const countCommits = (harness: Harness, settled = () => {}) => {
+export const countCommits = (harness: Harness) => {
+  const watchers = new Set<() => void>();
+
   const counts: CommitCounts = {
     count: 0,
     settled: 0,
@@ -145,13 +147,17 @@ export const countCommits = (harness: Harness, settled = () => {}) => {
     owners: new Map(),
   };
 
+  const settled = () => {
+    counts.settled++;
+
+    for (const watcher of watchers) watcher();
+  };
+
   let board: ReadonlySet<ConversationId> | undefined;
 
   const observation = harness.observeCommits({
     advance: (publication) => {
-      const before = counts.settled;
-
-      countCommit(counts, publication);
+      const settles = countCommit(counts, publication);
 
       const listed = boardConversations(publication.changes);
 
@@ -163,16 +169,21 @@ export const countCommits = (harness: Harness, settled = () => {}) => {
         board = listed;
       }
 
-      if (counts.settled !== before) settled();
+      if (settles) settled();
     },
     end: () => {},
   });
 
   return {
     counts,
-    settle: () => {
-      counts.settled++;
-      settled();
+    settle: settled,
+    // A commit that only streams a reply's text isn't told.
+    watch: (watcher: () => void) => {
+      watchers.add(watcher);
+
+      return () => {
+        watchers.delete(watcher);
+      };
     },
     stop: () => observation.detach(),
   };

@@ -1074,7 +1074,11 @@ const nowItemsOf = (core: ApplicationCore, parts: NowParts) => async () => {
     parts.dashboard(),
     Promise.resolve()
       .then(() => core.late.needs().shared())
-      .catch(() => undefined),
+      .catch((error: unknown) => {
+        logger.warning('Couldn’t read the Needs you rows to share: {error}', { error });
+
+        return undefined;
+      }),
     parts.dismissals.nowFields(),
     core.orchestration.peerRuns.commands(),
   ]);
@@ -1455,7 +1459,10 @@ const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts
   const projects = projectsOf(core);
 
   const lifecycle: ApplicationLifecycle = {};
-  const commits = countCommits(harness, () => opened.link?.sharedChanged());
+  const commits = countCommits(harness);
+
+  commits.watch(() => opened.link?.sharedChanged());
+
   const views = createConversationViews(core, usage, commits.counts);
 
   const vmVisors = vmVisorsOf({
@@ -1691,6 +1698,7 @@ const createApplicationReads = (
     dashboardConversations: parts.dashboardConversations,
     archived: archivedOf(core, parts),
     commits: parts.commits.counts,
+    watchCommits: parts.commits.watch,
     models,
     usageHistory: core.usageHistory,
     vault: core.vault,
