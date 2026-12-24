@@ -160,6 +160,8 @@ export const createDemoModels = (
   tokensPerSecond?: number,
   added: ProviderModels[] = [],
 ) => {
+  const pace = tokensPerSecond ?? 400;
+  const steadily = tokensPerSecond !== undefined && tokensPerSecond !== Infinity;
   const models = createModels();
   const listed = [...PROVIDERS, ...added];
 
@@ -167,7 +169,7 @@ export const createDemoModels = (
     const faux = fauxProvider({
       provider,
       models: listed.filter((item) => item.provider === provider).flatMap((item) => item.models),
-      tokensPerSecond: tokensPerSecond ? undefined : 400,
+      tokensPerSecond: steadily ? undefined : pace,
     });
 
     // Each reply queues the next when it runs, but a call takes its reply before then, so a few
@@ -180,7 +182,7 @@ export const createDemoModels = (
 
     faux.setResponses(Array.from({ length: 8 }, () => endless));
     models.setProvider(
-      tokensPerSecond
+      steadily
         ? {
             ...faux.provider,
             stream: (model, context, asked) =>
