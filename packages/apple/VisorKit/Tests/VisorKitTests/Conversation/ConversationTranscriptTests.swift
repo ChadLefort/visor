@@ -47,26 +47,87 @@ private func update(_ outcome: ConversationTranscript.Outcome?) throws -> Conver
   #expect(same.items == nil)
 }
 
-@Test func keepsEarlierMessagesAboveTheSnapshots() async throws {
+private struct EarlierCase: Decodable, Sendable {
+  struct Step: Decodable, Sendable {
+    let latest: [String]?
+    let page: [String]?
+    let before: String?
+  }
+
+  let name: String
+  let latest: [String]
+  let steps: [Step]
+  let shown: [String]
+}
+
+private func message(_ text: String) -> Message {
+  Message(id: String(text.prefix { $0 != " " }), role: .assistant, text: text)
+}
+
+private func snapshot(_ latest: [String]) throws -> ServerSentEvent {
+  let opened = try #require(JSONValue.parse(try demoSnapshot().data)?["value"]?.object)
+  let messages = latest.map(message).map { message in
+    JSONValue.object(["id": .string(message.id), "role": .string("assistant"), "text": .string(message.text)])
+  }
+  let value = opened.merging(["messages": .array(messages), "before": .string(message(latest[0]).id)]) { $1 }
+  let data = try JSONEncoder().encode(JSONValue.object(["revision": .number(0), "value": .object(value)]))
+
+  return ServerSentEvent(event: "snapshot", data: String(decoding: data, as: UTF8.self))
+}
+
+@Test(arguments: try sharedFixture(
+  "packages/shared/src/transcript/earlier-messages.fixtures.json", as: [EarlierCase].self))
+private func pagesBackAsTheWebDoes(_ each: EarlierCase) async throws {
   let transcript = ConversationTranscript()
+  var items = try update(await transcript.receive(snapshot(each.latest))).items ?? []
 
-  #expect(await transcript.showEarlier([Message(id: "old", role: .user, text: "Hi")]) == nil)
+  for step in each.steps {
+    if let latest = step.latest {
+      await transcript.reset()
+      items = try update(await transcript.receive(snapshot(latest))).items ?? items
+    } else {
+      let before = try #require(await transcript.nextEarlier())
+      let page = EarlierMessages(messages: (step.page ?? []).map(message), before: step.before)
+      let shown = try #require(await transcript.showEarlier(page, before: before))
 
-  let opened = try update(await transcript.receive(demoSnapshot()))
+      #expect(shown.hasEarlier == (step.before != nil), "\(each.name)")
+      items = shown.items ?? items
+    }
+  }
 
-  #expect(opened.items?.first?.id == "old")
+  let texts = items.compactMap { item in
+    if case .message(let message) = item { message.text } else { nil }
+  }
+
+  #expect(texts == each.shown, "\(each.name)")
+}
+
+@Test func leavesOutAnOlderPageThatArrivesAfterItsPlaceIsGone() async throws {
+  let transcript = ConversationTranscript()
+  let opened = try update(await transcript.receive(snapshot(["c", "d"])))
+  let before = try #require(await transcript.nextEarlier())
+
+  #expect(opened.hasEarlier)
+  await transcript.reset()
+  _ = await transcript.receive(try snapshot(["x", "y"]))
+
+  #expect(await transcript.showEarlier(EarlierMessages(messages: [message("a")]), before: before) == nil)
+  #expect(await transcript.nextEarlier() == "x")
 }
 
 @Test func aRevisitOpensTheChatAgain() async throws {
   let transcript = ConversationTranscript()
   let old = Message(id: "old", role: .user, text: "Hi")
 
-  _ = await transcript.receive(try demoSnapshot())
-  _ = await transcript.showEarlier([old])
+  _ = await transcript.receive(try snapshot(["c"]))
+
+  let before = try #require(await transcript.nextEarlier())
+
+  _ = await transcript.showEarlier(EarlierMessages(messages: [old]), before: before)
   await transcript.revisit()
   await transcript.reset()
 
-  let again = try update(await transcript.receive(demoSnapshot()))
+  let again = try update(await transcript.receive(snapshot(["c"])))
 
   #expect(again.items?.contains { $0.id == old.id } == false)
   #expect(again.replies != nil)

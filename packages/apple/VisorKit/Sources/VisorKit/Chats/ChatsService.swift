@@ -23,10 +23,9 @@ public enum ChatsService {
       fresh: Contract.shared.queryTiming.conversation.fresh, saved: false)
   }
 
-  public static func earlier(_ key: String, pages: Int) -> Query<(messages: [Message], more: Bool)> {
-    Query(conversation(key).appending("earlier", String(pages)), fresh: Contract.shared.queryTiming.conversation.fresh)
-    {
-      try await $0.earlierMessages(key, pages: pages)
+  public static func earlier(_ key: String, before: String) -> Query<EarlierMessages> {
+    Query(conversation(key).appending("earlier", before), fresh: Contract.shared.queryTiming.conversation.fresh) {
+      try await $0.earlierMessages(key, before: before)
     }
   }
 

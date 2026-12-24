@@ -88,7 +88,7 @@ const STEER_IMAGES_ERROR = 'A subagent takes text alone. Send the images without
 
 const earlierError = { error: `Ask for 1 to ${MAX_EARLIER_PAGES} pages of earlier messages.` };
 
-// oxlint-disable-next-line visor/comments -- the Mac and iPhone apps still ask by page number
+// oxlint-disable-next-line visor/comments -- an iPhone app older than the server asks by page number
 const EarlierQuerySchema = z.object({
   before: z
     .string()

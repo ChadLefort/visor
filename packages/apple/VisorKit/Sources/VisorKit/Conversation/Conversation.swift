@@ -515,7 +515,7 @@ public struct ConversationSnapshot: Decodable, Sendable, Hashable {
   public var agent: AgentStatus
   public var ticket: Ticket
   public var messages: [Message]
-  public var earlier: Bool?
+  public var before: String?
   public var partial: String
   public var partialThinking: String?
   public var tools: [LiveTool]
