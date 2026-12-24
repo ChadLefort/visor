@@ -16,27 +16,35 @@ export type ReportBlock =
 
 // A tick box marks a finding whatever its severity; without one, only a severity's own word does,
 // so a bold lead-in like **Strengths** stays Markdown.
-const TICKED = /^\s*[-*]\s+\[[ xX]\]\s+\*\*([^*]+?)\*\*:?\s*(.*)$/;
+const TICKED = /^\s*[-*]\s+\[[ xX]\]\s+\*\*([^*]+?)\*\*:?\s*(?!\s)(.*)$/;
 
 const SEVERE =
-  /^\s*[-*]\s+\*\*((?:critical|important|major|minor|high|medium|low|nit)[^*]*?)\*\*:?\s*(.*)$/i;
+  /^\s*[-*]\s+\*\*((?:critical|important|major|minor|high|medium|low|nit)[^*]*?)\*\*:?\s*(?!\s)(.*)$/i;
 
 const findingStart = (line = '') => TICKED.exec(line) ?? SEVERE.exec(line);
 const PATH = /^`([^`]+)`\s*/;
-const SOURCE = /\s*\(Source:\s*([^)]+)\)\s*\.?\s*$/i;
+const SOURCE = /\(Source:([^)]+)$/i;
+
+const sourceIn = (text: string) => {
+  const closed = /\)\s*\.?$/.exec(text)?.index ?? 0;
+  const from = text.lastIndexOf(')', closed - 1) + 1;
+  const found = SOURCE.exec(text.slice(from, closed));
+
+  return found?.[1] ? { at: from + found.index, name: found[1].trim() } : undefined;
+};
 
 const finding = (index: number, severity: string, body: string): Finding => {
   const path = PATH.exec(body);
   const rest = path ? body.slice(path[0].length) : body;
-  const source = SOURCE.exec(rest);
-  const text = source ? rest.slice(0, source.index) : rest;
+  const source = sourceIn(rest);
+  const text = source ? rest.slice(0, source.at) : rest;
 
   return {
     index,
     severity: severity.trim(),
     ...(path?.[1] ? { path: path[1] } : {}),
     text: text.trim(),
-    ...(source?.[1] ? { source: source[1].trim() } : {}),
+    ...(source ? { source: source.name } : {}),
   };
 };
 

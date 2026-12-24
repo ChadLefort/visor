@@ -29,7 +29,7 @@ import {
 } from '~/server/workflow/subagents/agent-catalog';
 import { newChatWorkflow, startWorkflowStages } from '~/server/workflow/workflow-mention';
 
-import type { ChatLimits } from './start-chat-tool';
+import type { ChatLimits, StartedUnder } from './start-chat-tool';
 import { firstLine } from './text';
 
 const logger = getLogger(['visor', 'chats', 'start']);
@@ -310,7 +310,7 @@ export const createChatStarter =
     { content: raw, planningSource, ...input }: StartingChat,
     owner = options.owner,
     origin?: ChatOrigin,
-    limits: ChatLimits = {},
+    limits: StartedUnder = {},
     key = newChatKey(),
   ) => {
     if (!owner) throw new RequestError('invalid-request', 'Sign in to start a chat.');

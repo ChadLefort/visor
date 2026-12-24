@@ -1,0 +1,27 @@
+[
+  {
+    "name": "an image its call shows goes, another stays",
+    "text": "Here it is.\n\n![cat](/tmp/cat.png) ![dog](/tmp/dog.png)",
+    "shown": "Here it is.\n\n ![dog](/tmp/dog.png)"
+  },
+  {
+    "name": "every copy goes, whatever its label",
+    "text": "![](/tmp/cat.png)One ![a [big cat](/tmp/cat.png) two",
+    "shown": "One  two"
+  },
+  {
+    "name": "a link to it stays",
+    "text": "See [cat](/tmp/cat.png) and ![dog] (/tmp/cat.png)",
+    "shown": "See [cat](/tmp/cat.png) and ![dog] (/tmp/cat.png)"
+  },
+  {
+    "name": "a label that closed earlier stays",
+    "text": "![dog] [cat](/tmp/cat.png)",
+    "shown": "![dog] [cat](/tmp/cat.png)"
+  },
+  {
+    "name": "a longer path stays",
+    "text": "![cat](/tmp/cat.png.bak)",
+    "shown": "![cat](/tmp/cat.png.bak)"
+  }
+]

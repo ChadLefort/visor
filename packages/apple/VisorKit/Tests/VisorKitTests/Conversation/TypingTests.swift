@@ -121,6 +121,14 @@ struct TypingTests {
     #expect(TypingUnits.withCursor("Above\n\n---") == nil)
   }
 
+  @Test func readsAMostlyBlankTableRowAsFastAsAnyOther() {
+    let row = "| - |" + String(repeating: "  |", count: 13) + " lie |"
+    let before = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)
+
+    #expect(TypingUnits.withCursor(row) == row + "\u{E000}")
+    #expect(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) - before < 100_000_000)
+  }
+
   @Test func theHeadSettlesAtTheLastBlankLineOutsideCode() {
     #expect(TypingUnits.settled("One\n\nTwo") == 5)
     #expect(TypingUnits.settled("One\n\n  indented") == 0)

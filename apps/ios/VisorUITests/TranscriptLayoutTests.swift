@@ -1,3 +1,4 @@
+import VisorKit
 import XCTest
 
 final class TranscriptLayoutTests: DemoTestCase {
@@ -53,7 +54,7 @@ final class TranscriptLayoutTests: DemoTestCase {
       listed.chats?.first { $0.summary.contains(chatTitle) }?.key,
       "The demo has no \(chatTitle), which bun run ios:ui adds with --shaped-chats")
 
-    visit("visor://chat/\(key)")
+    visit(.chat(key))
     XCTAssertTrue(app.buttons["composer-field"].waitForExistence(timeout: 20))
     XCTAssertTrue(
       waitUntil(timeout: 20) { self.atTheEnd() },

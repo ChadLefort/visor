@@ -1,6 +1,7 @@
 import { afterEach, expect, test } from 'bun:test';
 
 import { snippetLocation } from '@visor/shared/code/review';
+import { quickly } from '@visor/shared/time/quickly.fixture';
 
 import { snippetMessage } from './feedback';
 import {
@@ -46,6 +47,16 @@ test('nothing but blank lines adds nothing', () => {
   add('   \n');
 
   expect(pendingSnippets(DIRECTORY)).toEqual([]);
+});
+
+test('a selection keeps the blank lines inside it, up to where it is cut off', () => {
+  add('one\n\ntwo\n\n');
+  quickly(() => add(`one${'\n'.repeat(50_000)}two`));
+
+  const [short, long] = pendingSnippets(DIRECTORY).map(({ text }) => text);
+
+  expect(short).toBe('one\n\ntwo');
+  expect(long).toEndWith('\n… cut off here, src/app.ts has the rest');
 });
 
 test('past the limit the oldest makes room', () => {

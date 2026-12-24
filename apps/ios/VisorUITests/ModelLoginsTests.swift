@@ -7,7 +7,7 @@ import XCTest
 /// app, so these answer in the app's own fields.
 final class ModelLoginsTests: DemoTestCase {
   private func openProviders() {
-    visit("visor://settings")
+    visit(.settings)
     XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 15))
 
     let row = app.staticTexts["Model providers"].firstMatch

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 
 import { stripHtml } from '@visor/cli-shared/features/github/strip-html';
+import { quickly } from '@visor/shared/time/quickly.fixture';
 
 describe('stripHtml', () => {
   it('returns empty string unchanged', () => {
@@ -69,6 +70,12 @@ describe('stripHtml', () => {
     const input = 'before\n<!--\nline1\nline2\n-->\nafter';
 
     expect(stripHtml(input)).toBe('before\n\nafter');
+  });
+
+  it.each(['<a', '<!--'])('leaves %s that never closes as text, however often it comes', (open) => {
+    const input = open.repeat(120_000 / open.length);
+
+    expect(quickly(() => stripHtml(`<b>bold</b> <!-- gone -->${input}`))).toBe(`bold ${input}`);
   });
 
   it('preserves HTML comments inside fenced code blocks', () => {

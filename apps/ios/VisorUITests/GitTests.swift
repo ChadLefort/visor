@@ -63,7 +63,7 @@ final class GitTests: DemoTestCase {
   }
 
   private func openDirectory() {
-    visit("visor://code")
+    visit(.code)
 
     let directory = app.buttons.matching(NSPredicate(format: "label CONTAINS 'TEST-431'")).firstMatch
 
@@ -143,7 +143,7 @@ final class GitTests: DemoTestCase {
 
     XCTAssertEqual(rebased.outcome, "stopped", rebased.message ?? "")
 
-    visit("visor://chat/TEST-431")
+    visit(.chat("TEST-431"))
     app.buttons["Git"].firstMatch.tap()
 
     let banner = app.descendants(matching: .any)["git-operation"]
@@ -173,8 +173,7 @@ final class GitTests: DemoTestCase {
   }
 
   func testCompareAgainstACommit() {
-    app.launchArguments += ["-VisorOpen", "visor://chat/TEST-431"]
-    app.launch()
+    visit(.chat("TEST-431"))
 
     let git = app.buttons["Git"].firstMatch
 
@@ -221,8 +220,7 @@ final class GitTests: DemoTestCase {
   }
 
   func testConversationPanel() {
-    app.launchArguments += ["-VisorOpen", "visor://chat/TEST-431"]
-    app.launch()
+    visit(.chat("TEST-431"))
 
     let details = app.buttons["Details"].firstMatch
     let tabs = app.segmentedControls["conversation-panel-tab"]

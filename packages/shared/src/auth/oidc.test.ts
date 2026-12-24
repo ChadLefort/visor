@@ -1,10 +1,12 @@
 import { expect, test } from 'bun:test';
 
+import { quickly } from '../time/quickly.fixture';
 import {
   MICROSOFT_TENANT_ISSUER_ERROR,
   OIDC_PRESET_IDS,
   OidcConfigInputSchema,
   oidcDiscoveryUrl,
+  oidcIssuerMatches,
   oidcPreset,
 } from './oidc';
 import type { OidcPresetId } from './oidc';
@@ -26,6 +28,15 @@ test('derives well-known discovery URLs without duplicating the suffix', () => {
   expect(oidcDiscoveryUrl('https://auth.example.com/.well-known/openid-configuration')).toBe(
     'https://auth.example.com/.well-known/openid-configuration',
   );
+});
+
+test('matches an issuer whatever slashes end it, and however many are inside', () => {
+  const issuer = 'https://auth.example.com/application/o/visor';
+  const slashes = '/'.repeat(50_000);
+
+  expect(oidcIssuerMatches(`${issuer}/`, issuer)).toBe(true);
+  expect(oidcIssuerMatches(`${issuer}/.well-known/openid-configuration`, `${issuer}//`)).toBe(true);
+  expect(quickly(() => oidcIssuerMatches(issuer, `${issuer}${slashes}other`))).toBe(false);
 });
 
 test('validates OIDC configuration inputs and rejects Microsoft multi-tenant issuers', () => {

@@ -24,6 +24,7 @@ import { projectWorkflowOf } from '~/server/chats/projects';
 import { inheritedBy } from '~/server/chats/start-chat-tool';
 import type { StartChat } from '~/server/chats/start-chat-tool';
 import type { FeatureContext } from '~/server/runtime/feature-context';
+import { inheritedRuntime } from '~/server/vms/project-runtime';
 import { ItemDoc, requireItem, WORKFLOW_ENTRY } from '~/server/workflow/documents';
 import type { StoredItem } from '~/server/workflow/documents';
 import type { Engine } from '~/server/workflow/engine';
@@ -395,6 +396,7 @@ const admitStaged = async (
       runOf: { key: item.key, summary: item.summary, ...(run.stem ? { stem: run.stem } : {}) },
       origin: 'agent',
       ...inheritedBy(item),
+      ...inheritedRuntime(item, run.project),
       ...(model ? { agent: await dependencies.agentFor(model) } : {}),
     },
     item.owner,
@@ -421,7 +423,7 @@ const admitChat = async (
       mode: run.project ? 'worktree' : 'folder',
       ...(run.project ? { folder: run.project } : {}),
     },
-    inheritedBy(item),
+    { ...inheritedBy(item), ...inheritedRuntime(item, run.project) },
     model,
     run.key,
   );

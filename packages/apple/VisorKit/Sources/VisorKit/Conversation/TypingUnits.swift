@@ -39,7 +39,7 @@ public enum TypingUnits {
   private static let markup = Pattern(#"[*_`\[\]~<>&\\|!]"#)
   private static let tableRow = Pattern(#"^\s*\|"#)
   private static let fence = Pattern(#"^(\s*)(`{3,}|~{3,})"#)
-  static let tableDivider = Pattern(#"^(?=.*\|)\s*\|?\s*:?-+:?\s*(\|\s*:?-*:?\s*)*\|?\s*\z"#)
+  static let tableDivider = Pattern(#"^(?=.*\|)\s*(?:\|\s*)?:?-+:?\s*(?:\|\s*(?:(?::-*:?|-+:?)\s*)?)*\z"#)
   private static let blockMarker = Pattern(#"^\s*([-*+]|[0-9]+[.)]|#{1,6}|>)\z"#)
   // A fence, a rule or underline, or a table's divider line stops being one with anything else on it.
   private static let structure = [

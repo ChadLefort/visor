@@ -7,7 +7,7 @@ import { readInfoPlist, writeInfoPlist } from '@visor/app/desktop/info-plist';
 import { sha256 } from '@visor/app/desktop/runtime-integrity';
 import { stageCache } from '@visor/app/desktop/stage-cache';
 
-import { CEF } from './cef-pin';
+import { CEF, EARLY_MALLOC_ZONE } from './cef-pin';
 import { signChromium } from './cef-signing';
 
 const BRIDGE_DIR = join(import.meta.dir, 'cef');
@@ -65,6 +65,17 @@ const downloadCef = async (into: string) => {
     await rm(partial, { recursive: true, force: true });
     await mkdir(partial);
     await run(['tar', '-xjf', archive, '--strip-components=1', '-C', partial]);
+
+    const framework = await readFile(
+      join(partial, 'Release', CEF_FRAMEWORK, 'Chromium Embedded Framework'),
+    );
+
+    if (!framework.includes(EARLY_MALLOC_ZONE)) {
+      throw new Error(
+        `CEF ${CEF.version} doesn't know the malloc zone ${EARLY_MALLOC_ZONE}, so loading it could crash the app. Compare early-malloc-zone.c with Chromium's early_zone_registration_apple.cc.`,
+      );
+    }
+
     await rename(partial, into);
   } finally {
     await rm(archive, { force: true });
