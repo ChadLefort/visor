@@ -63,7 +63,7 @@ test('changes photo on a sideways swipe and opens the dashboard on a tap', async
   await expect.poll(() => front(page)).toEqual([{ id: 'two', fit: 'cover' }]);
   await expect(page.getByRole('heading', { name: 'Needs you' })).toBeHidden();
 
-  await moveTouches(page, [{ from: { x: 300, y: 400 }, to: { x: 900, y: 390 } }]);
+  await moveTouches(page, [{ from: { x: 300, y: 400 }, to: { x: 900, y: 390 } }], { rests: true });
   await expect.poll(() => front(page)).toEqual([{ id: 'one', fit: 'cover' }]);
 
   await page.getByRole('button', { name: 'Show today' }).tap();
