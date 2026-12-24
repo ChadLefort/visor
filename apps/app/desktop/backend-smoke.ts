@@ -90,9 +90,57 @@ const stopOnSignals = (cleanUp: () => Promise<void>) => {
   };
 };
 
-export const smokeTestBackend = async (app: string, deadlineMs = DEADLINE_MS) => {
+const shippedDaemon = async (app: string) => {
+  const layout = bundleLayout(desktopPlatform());
+  const backend = join(app, layout.backend);
+
+  return (await Bun.file(backend).exists())
+    ? backend
+    : join(app, layout.app, DESKTOP_RUNTIME.daemon);
+};
+
+type Launch = {
+  app: string;
+  daemon: string;
+  scratch: string;
+  home: string;
+  port: number;
+  signal: AbortSignal;
+  deadlineMs: number;
+};
+
+const launchBackend = ({ app, daemon, scratch, home, port, signal, deadlineMs }: Launch) => {
   const layout = bundleLayout(desktopPlatform());
   const resources = join(app, layout.app);
+
+  return capture(
+    [
+      join(app, layout.bun),
+      ...(daemonArguments(daemon) ?? []),
+      DESKTOP_RUNTIME.ownerEnvironmentReady,
+      '--root',
+      join(scratch, 'profile'),
+      '--resources',
+      resources,
+      '--port',
+      String(port),
+    ],
+    {
+      cwd: scratch,
+      env: {
+        HOME: home,
+        TMPDIR: scratch,
+        PATH: SYSTEM_PATH,
+        ...bundleEnvironment(appBundle(resources)),
+      },
+      signal,
+      timeout: deadlineMs,
+      maxBuffer: STDERR_LIMIT,
+    },
+  );
+};
+
+export const smokeTestBackend = async (app: string, deadlineMs = DEADLINE_MS) => {
   // A short path, since the profile's control socket must fit the system's limit.
   const scratch = await realpath(await mkdtemp('/tmp/visor-smoke-'));
   const home = join(scratch, 'home');
@@ -111,37 +159,9 @@ export const smokeTestBackend = async (app: string, deadlineMs = DEADLINE_MS) =>
   try {
     await mkdir(home, { mode: 0o700 });
 
-    const backend = join(app, layout.backend);
+    const daemon = await shippedDaemon(app);
 
-    const daemon = (await Bun.file(backend).exists())
-      ? backend
-      : join(resources, DESKTOP_RUNTIME.daemon);
-
-    run = capture(
-      [
-        join(app, layout.bun),
-        ...(daemonArguments(daemon) ?? []),
-        DESKTOP_RUNTIME.ownerEnvironmentReady,
-        '--root',
-        join(scratch, 'profile'),
-        '--resources',
-        resources,
-        '--port',
-        String(port),
-      ],
-      {
-        cwd: scratch,
-        env: {
-          HOME: home,
-          TMPDIR: scratch,
-          PATH: SYSTEM_PATH,
-          ...bundleEnvironment(appBundle(resources)),
-        },
-        signal: stop.signal,
-        timeout: deadlineMs,
-        maxBuffer: STDERR_LIMIT,
-      },
-    );
+    run = launchBackend({ app, daemon, scratch, home, port, signal: stop.signal, deadlineMs });
 
     const status = await firstAnswer(`http://127.0.0.1:${port}/`, run, Date.now() + deadlineMs);
 

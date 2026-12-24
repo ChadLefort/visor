@@ -379,13 +379,7 @@ const runClaudeCli = async (
   return { code, stdout, stderr, timedOut: deadline.aborted && !signal?.aborted };
 };
 
-export const publishClaudeArtifact = async (
-  input: PublishClaudeArtifactInput,
-): Promise<ClaudeArtifact> => {
-  const { signal } = input;
-
-  signal?.throwIfAborted();
-
+const signedInClaude = async (signal?: AbortSignal) => {
   const [{ getClaudeStatus, INSTALL_HINT, LOGIN_HINT }, { claudeCodeEnv }] = await Promise.all([
     import('@earendil-works/pi-claude-code/src/claude-cli.ts'),
     import('@earendil-works/pi-claude-code/src/provider.ts'),
@@ -398,6 +392,50 @@ export const publishClaudeArtifact = async (
 
   if (!status.loggedIn) throw new Error(status.detail ?? LOGIN_HINT);
 
+  return { command: status.command, envInput };
+};
+
+const publishedArtifact = (
+  result: Awaited<ReturnType<typeof runClaudeCli>>,
+  { title, artifactId }: PublishClaudeArtifactInput,
+) => {
+  if (result.timedOut) {
+    throw new Error('Claude Code timed out while publishing the artifact.');
+  }
+
+  const parsed = parseClaudeArtifactStream(result.stdout, title, artifactId);
+
+  if (parsed.isError || result.code !== 0) {
+    throw new Error(
+      parsed.resultError ?? tail(result.stderr) ?? `Claude Code exited with code ${result.code}.`,
+    );
+  }
+
+  if (!parsed.artifact) {
+    if (parsed.initHasArtifact === false) {
+      throw new Error(
+        'Claude Code did not expose the Artifact tool. Update Claude Code or check that artifacts are enabled on your Claude account.',
+      );
+    }
+
+    const said = tail(parsed.lastSaid ?? '');
+
+    throw new Error(
+      `Claude Code finished without returning a claude.ai artifact link.${said ? ` It said: ${said}` : ''}`,
+    );
+  }
+
+  return parsed.artifact;
+};
+
+export const publishClaudeArtifact = async (
+  input: PublishClaudeArtifactInput,
+): Promise<ClaudeArtifact> => {
+  const { signal } = input;
+
+  signal?.throwIfAborted();
+
+  const { command, envInput } = await signedInClaude(signal);
   const rawDir = await mkdtemp(join(tmpdir(), 'visor-claude-artifact-'));
 
   await chmod(rawDir, 0o700);
@@ -432,7 +470,7 @@ export const publishClaudeArtifact = async (
       update: Boolean(input.artifactId),
     });
 
-    const result = await runClaudeCli([status.command, ...args], {
+    const result = await runClaudeCli([command, ...args], {
       cwd,
       env: claudeArtifactEnvironment(envInput),
       stdin: stdinFrame(prompt),
@@ -441,35 +479,11 @@ export const publishClaudeArtifact = async (
 
     signal?.throwIfAborted();
 
-    if (result.timedOut) {
-      throw new Error('Claude Code timed out while publishing the artifact.');
-    }
+    const artifact = publishedArtifact(result, input);
 
-    const parsed = parseClaudeArtifactStream(result.stdout, input.title, input.artifactId);
+    logger.debug('Published Claude artifact {id}', { id: artifact.id });
 
-    if (parsed.isError || result.code !== 0) {
-      throw new Error(
-        parsed.resultError ?? tail(result.stderr) ?? `Claude Code exited with code ${result.code}.`,
-      );
-    }
-
-    if (!parsed.artifact) {
-      if (parsed.initHasArtifact === false) {
-        throw new Error(
-          'Claude Code did not expose the Artifact tool. Update Claude Code or check that artifacts are enabled on your Claude account.',
-        );
-      }
-
-      const said = tail(parsed.lastSaid ?? '');
-
-      throw new Error(
-        `Claude Code finished without returning a claude.ai artifact link.${said ? ` It said: ${said}` : ''}`,
-      );
-    }
-
-    logger.debug('Published Claude artifact {id}', { id: parsed.artifact.id });
-
-    return parsed.artifact;
+    return artifact;
   } finally {
     await rm(rawDir, { recursive: true, force: true });
   }

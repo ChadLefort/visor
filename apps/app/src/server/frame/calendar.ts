@@ -425,6 +425,12 @@ const collectCalendarItems = (
   const inRange = (item: FrameCalendarItem) => item.day >= range.start && item.day < range.end;
   const plannedMapped = mapPlanned(planned, plannedCtx).filter(inRange);
 
+  const external = (
+    source: Parameters<typeof externalEventItems>[0],
+    events: CalendarSources['home'],
+  ) =>
+    externalEventItems(source, events, windows, range.timeZone, fallback, byKey, resolver.markOf);
+
   const primary = [
     ...visorEventItems(
       sources.events,
@@ -433,24 +439,8 @@ const collectCalendarItems = (
       fallback,
       resolver.kindColors.event,
     ),
-    ...externalEventItems(
-      'home-assistant',
-      sources.home,
-      windows,
-      range.timeZone,
-      fallback,
-      byKey,
-      resolver.markOf,
-    ),
-    ...externalEventItems(
-      'google',
-      sources.google ?? [],
-      windows,
-      range.timeZone,
-      fallback,
-      byKey,
-      resolver.markOf,
-    ),
+    ...external('home-assistant', sources.home),
+    ...external('google', sources.google ?? []),
     ...plannedMapped.filter((item) => item.kind !== 'run'),
   ]
     .filter(inRange)
@@ -474,6 +464,33 @@ const collectCalendarItems = (
   });
 };
 
+const enabledSchedules = (crons: NonNullable<Dashboard['crons']>) =>
+  crons
+    .filter((cron) => cron.enabled)
+    .slice(0, FRAME_CALENDAR_LIMITS.schedules)
+    .map((cron) => ({
+      id: clip(cron.id, ID_MAX),
+      name: clip(cron.name, TITLE),
+      schedule: clip(describeSchedule(cron.schedule), TITLE),
+      enabled: cron.enabled,
+    }));
+
+const plannedContext = (
+  given: Pick<PlannedContext, 'dashboard' | 'archived' | 'clock' | 'today' | 'kindColors'>,
+): PlannedContext => ({
+  ...given,
+  cronsById: new Map((given.dashboard.crons ?? []).map((cron) => [cron.id, cron])),
+  conversationsByKey: new Map(
+    conversationsOf(given.dashboard).map((ticket) => [ticket.key, ticket]),
+  ),
+});
+
+const calendarErrors = (sources: CalendarSources, list: CalendarList) =>
+  [sources.homeError, sources.googleError, ...list.errors]
+    .filter((value): value is string => Boolean(value))
+    .map((value) => clip(value, TITLE))
+    .slice(0, FRAME_CALENDAR_LIMITS.errors);
+
 export const buildFrameCalendar = ({
   request,
   sources,
@@ -496,27 +513,14 @@ export const buildFrameCalendar = ({
   const calendars = buildCalendarInfos(list, resolver);
   const byKey = new Map(calendars.map((calendar) => [calendar.key, calendar]));
   const today = dayOf(clock.now, range.timeZone);
-  const crons = dashboard.crons ?? [];
 
-  const schedules = crons
-    .filter((cron) => cron.enabled)
-    .slice(0, FRAME_CALENDAR_LIMITS.schedules)
-    .map((cron) => ({
-      id: clip(cron.id, ID_MAX),
-      name: clip(cron.name, TITLE),
-      schedule: clip(describeSchedule(cron.schedule), TITLE),
-      enabled: cron.enabled,
-    }));
-
-  const plannedCtx: PlannedContext = {
+  const plannedCtx = plannedContext({
     dashboard,
     archived,
     clock,
     today,
     kindColors: resolver.kindColors,
-    cronsById: new Map(crons.map((cron) => [cron.id, cron])),
-    conversationsByKey: new Map(conversationsOf(dashboard).map((ticket) => [ticket.key, ticket])),
-  };
+  });
 
   const items = collectCalendarItems(
     sources,
@@ -528,11 +532,6 @@ export const buildFrameCalendar = ({
     plannedCtx,
   );
 
-  const errors = [sources.homeError, sources.googleError, ...list.errors]
-    .filter((value): value is string => Boolean(value))
-    .map((value) => clip(value, TITLE))
-    .slice(0, FRAME_CALENDAR_LIMITS.errors);
-
   return {
     start: range.start,
     end: range.end,
@@ -543,9 +542,9 @@ export const buildFrameCalendar = ({
     showsToday: showsDay(parseDate(today), date, view),
     kindColors: resolver.kindColors,
     calendars,
-    schedules,
+    schedules: enabledSchedules(dashboard.crons ?? []),
     items,
-    errors,
+    errors: calendarErrors(sources, list),
     ...(sources.reading ? { reading: true } : {}),
   };
 };

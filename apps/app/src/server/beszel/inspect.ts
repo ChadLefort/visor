@@ -198,6 +198,19 @@ const shortHash = (value: unknown) => {
   return clean.length > 12 ? clean.slice(0, 12) : clean;
 };
 
+const parseRestartPolicy = (raw: unknown) => {
+  const record = asRecord(raw);
+  const name = str(record?.Name);
+  const maxRetries = int(record?.MaximumRetryCount);
+
+  return name || maxRetries !== undefined
+    ? {
+        ...(name ? { name } : {}),
+        ...(maxRetries !== undefined && maxRetries > 0 ? { maxRetries } : {}),
+      }
+    : undefined;
+};
+
 export const parseContainerInspect = (
   raw: string,
   fallbackId: string,
@@ -217,7 +230,6 @@ export const parseContainerInspect = (
   const config = asRecord(root.Config);
   const hostConfig = asRecord(root.HostConfig);
   const networkSettings = asRecord(root.NetworkSettings);
-  const restartRecord = asRecord(hostConfig?.RestartPolicy);
 
   const id = shortHash(root.Id) ?? fallbackId.slice(0, SERVER_TEXT_MAX);
   const name = str(root.Name)?.replace(/^\/+/, '');
@@ -226,17 +238,7 @@ export const parseContainerInspect = (
   const created = instant(root.Created);
   const platform = str(root.Platform);
   const state = parseState(root.State, int(root.RestartCount));
-  const restartName = str(restartRecord?.Name);
-  const maxRetries = int(restartRecord?.MaximumRetryCount);
-
-  const restartPolicy =
-    restartName || maxRetries !== undefined
-      ? {
-          ...(restartName ? { name: restartName } : {}),
-          ...(maxRetries !== undefined && maxRetries > 0 ? { maxRetries } : {}),
-        }
-      : undefined;
-
+  const restartPolicy = parseRestartPolicy(hostConfig?.RestartPolicy);
   const command = stringList(config?.Cmd, 64);
   const entrypoint = stringList(config?.Entrypoint, 32);
   const workingDir = str(config?.WorkingDir);

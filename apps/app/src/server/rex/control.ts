@@ -78,42 +78,47 @@ const failAll = (pending: Map<string, Pending>, error: Error) => {
   pending.clear();
 };
 
+const callOver = (ws: WebSocket, pending: Map<string, Pending>): RexControl['call'] => {
+  let next = 0;
+
+  return (method, payload, schema) =>
+    new Promise((settled, failed) => {
+      const id = String(++next);
+
+      const deadline = setTimeout(() => {
+        pending.delete(id);
+        failed(new RexError('timeout', "Rex didn't answer."));
+        ws.close();
+      }, CALL_MS);
+
+      pending.set(id, {
+        // An answer that doesn't fit fails this call; thrown from the socket's handler, it
+        // would take the whole backend down.
+        resolve: (value) => {
+          clearTimeout(deadline);
+
+          const answer = schema.safeParse(value);
+
+          if (answer.success) settled(answer.data);
+          else failed(new RexError('unexpected', "Rex's answer isn't one Visor understands."));
+        },
+        reject: (error) => {
+          clearTimeout(deadline);
+          failed(error);
+        },
+      });
+      ws.send(JSON.stringify({ type: 'request', id, method, payload }));
+    });
+};
+
 const connect = (socket: string) =>
   new Promise<RexControl>((resolve, reject) => {
     const ws = new WebSocket(`ws+unix://${socket}:${CONTROL.path}`, [CONTROL.subprotocol]);
     const pending = new Map<string, Pending>();
-    let next = 0;
     let listener: Listener | undefined;
 
     const control: RexControl = {
-      call: (method, payload, schema) =>
-        new Promise((settled, failed) => {
-          const id = String(++next);
-
-          const deadline = setTimeout(() => {
-            pending.delete(id);
-            failed(new RexError('timeout', "Rex didn't answer."));
-            ws.close();
-          }, CALL_MS);
-
-          pending.set(id, {
-            // An answer that doesn't fit fails this call; thrown from the socket's handler, it
-            // would take the whole backend down.
-            resolve: (value) => {
-              clearTimeout(deadline);
-
-              const answer = schema.safeParse(value);
-
-              if (answer.success) settled(answer.data);
-              else failed(new RexError('unexpected', "Rex's answer isn't one Visor understands."));
-            },
-            reject: (error) => {
-              clearTimeout(deadline);
-              failed(error);
-            },
-          });
-          ws.send(JSON.stringify({ type: 'request', id, method, payload }));
-        }),
+      call: callOver(ws, pending),
       attach: (session) => control.call('session.attach', { session_id: session }, AnySchema),
       listen: (reader) => {
         listener = reader;

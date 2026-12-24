@@ -101,6 +101,23 @@ const searchedPulls = (searched: string, listed: PullState['listed']) => {
     : undefined;
 };
 
+const pullAnswer = (state: PullState, number: number) => {
+  const node = findPull(state, number);
+
+  return JSON.stringify({
+    data: {
+      viewer: { login: 'cjohnson' },
+      repository: {
+        viewerPermission: 'ADMIN',
+        squashMergeAllowed: true,
+        mergeCommitAllowed: true,
+        viewerDefaultMergeMethod: 'SQUASH',
+        pullRequest: node ? pullDetail(state, sinceOpened(state, node)) : null,
+      },
+    },
+  });
+};
+
 export const demoGraphql = (state: PullState, args: string[]) => {
   const query = args.find((arg) => arg.startsWith('query=')) ?? '';
   const number = args.find((arg) => arg.startsWith('number='));
@@ -128,20 +145,7 @@ export const demoGraphql = (state: PullState, args: string[]) => {
   if (thread) return thread;
 
   if (number) {
-    const node = findPull(state, Number(number.slice(7)));
-
-    return JSON.stringify({
-      data: {
-        viewer: { login: 'cjohnson' },
-        repository: {
-          viewerPermission: 'ADMIN',
-          squashMergeAllowed: true,
-          mergeCommitAllowed: true,
-          viewerDefaultMergeMethod: 'SQUASH',
-          pullRequest: node ? pullDetail(state, sinceOpened(state, node)) : null,
-        },
-      },
-    });
+    return pullAnswer(state, Number(number.slice(7)));
   }
 
   if (query.includes('review-requested')) {

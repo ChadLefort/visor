@@ -8,6 +8,24 @@ import { capture } from '../src/lib/processes/capture';
 import { SYSTEM_PATH } from './identity';
 import { allowedResourceLink, allowedResourcePath } from './resources';
 
+const refuseExisting = async (app: string) => {
+  try {
+    await lstat(app);
+    throw new Error('Standalone app destination already exists.');
+  } catch (error) {
+    if (!isMissing(error)) throw error;
+  }
+};
+
+// A link lists as `l… Visor/bin/libcef.so -> cef/libcef.so`; only CEF's loader links may stay.
+const allowedLink = (entry: string) => {
+  const link = / (\S+) -> (\S+)$/.exec(entry);
+
+  return (
+    entry.startsWith('l') && link !== null && allowedResourceLink(link[1] ?? '', link[2] ?? '')
+  );
+};
+
 export const materializeReleaseArchive = async (
   archive: string,
   destination: string,
@@ -16,12 +34,7 @@ export const materializeReleaseArchive = async (
 ) => {
   const app = join(destination, bundle);
 
-  try {
-    await lstat(app);
-    throw new Error('Standalone app destination already exists.');
-  } catch (error) {
-    if (!isMissing(error)) throw error;
-  }
+  await refuseExisting(app);
 
   const inspect = async (args: string[]) => {
     const { code, stdout, stderr } = await capture(['/usr/bin/tar', ...args], {
@@ -48,15 +61,6 @@ export const materializeReleaseArchive = async (
   }
 
   const types = (await inspect(['-tvf', archive])).trimEnd().split('\n');
-
-  // A link lists as `l… Visor/bin/libcef.so -> cef/libcef.so`; only CEF's loader links may stay.
-  const allowedLink = (entry: string) => {
-    const link = / (\S+) -> (\S+)$/.exec(entry);
-
-    return (
-      entry.startsWith('l') && link !== null && allowedResourceLink(link[1] ?? '', link[2] ?? '')
-    );
-  };
 
   const special = types.filter(
     (entry) => !['-', 'd'].includes(entry[0] ?? '') && !allowedLink(entry),

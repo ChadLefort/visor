@@ -414,6 +414,35 @@ export const createTurretRepository = async (path: string) => {
   );
 };
 
+const commitHistory = async (path: string) => {
+  for (const step of HISTORY) {
+    if ('branch' in step) await git(path, 'branch', step.branch, step.from);
+    else if ('tag' in step) {
+      await gitWith(
+        path,
+        signed({ by: 'cave', at: step.at }),
+        'tag',
+        '--annotate',
+        step.tag,
+        '--message',
+        `Release ${step.tag.slice(1)}`,
+      );
+    } else if ('merge' in step) {
+      await git(path, 'switch', '--quiet', 'main');
+      await gitWith(
+        path,
+        signed({ by: 'chell', at: step.at }),
+        'merge',
+        '--quiet',
+        '--no-ff',
+        '--message',
+        `Merge pull request #124 from ${step.merge}`,
+        step.merge,
+      );
+    } else await commitOn(path, step);
+  }
+};
+
 export const createDemoRepository = async (
   path: string,
   {
@@ -455,32 +484,7 @@ export const createDemoRepository = async (
     'Add the chamber board',
   );
 
-  for (const step of HISTORY) {
-    if ('branch' in step) await git(path, 'branch', step.branch, step.from);
-    else if ('tag' in step) {
-      await gitWith(
-        path,
-        signed({ by: 'cave', at: step.at }),
-        'tag',
-        '--annotate',
-        step.tag,
-        '--message',
-        `Release ${step.tag.slice(1)}`,
-      );
-    } else if ('merge' in step) {
-      await git(path, 'switch', '--quiet', 'main');
-      await gitWith(
-        path,
-        signed({ by: 'chell', at: step.at }),
-        'merge',
-        '--quiet',
-        '--no-ff',
-        '--message',
-        `Merge pull request #124 from ${step.merge}`,
-        step.merge,
-      );
-    } else await commitOn(path, step);
-  }
+  await commitHistory(path);
 
   await git(path, 'switch', '--quiet', 'main');
   await addOrigin(path);

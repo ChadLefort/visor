@@ -283,10 +283,61 @@ const heatAt = ({ tick, since }: Sample, core: number) =>
 
 const percent = (value: number) => `${Math.round(value)}%`;
 
+const drawCores = (screen: Screen, area: Box, samples: readonly Sample[], colors: Colors) => {
+  const { x, y, w, h } = area;
+  const now = samples.at(-1) ?? { tick: 0, since: undefined };
+
+  box(screen, area, colors.line);
+  tab(screen, x + 2, y, 'M4', -1, colors.line, colors);
+
+  const load = loadAt(now);
+  const heats = samples.map((sample) => heatAt(sample, 1));
+
+  screen.put(x + 1, y + 1, 'CPU', colors.text, { bold: true });
+  meter(screen, x + 5, y + 1, w - 23, load, colors.load, colors.empty);
+  screen.put(x + w - 17, y + 1, percent(load).padStart(4), shade(colors.load, load));
+  graph(screen, { x: x + w - 12, y: y + 1, w: 5, h: 1 }, heats, colors.heat);
+  screen.put(
+    x + w - 6,
+    y + 1,
+    `${heatAt(now, 1)}°C`.padStart(5),
+    shade(colors.heat, heatAt(now, 1)),
+  );
+
+  const half = Math.floor((w - 1) / 2);
+
+  for (let core = 0; core < CORES; core += 1) {
+    const left = x + 1 + (core < CORES / 2 ? 0 : half);
+    const row = y + 2 + (core % (CORES / 2));
+    const value = coreAt(now, core);
+
+    screen.put(left, row, `C${core}`, colors.text, { bold: true });
+    graph(
+      screen,
+      { x: left + 3, y: row, w: half - 14, h: 1 },
+      samples.map((sample) => coreAt(sample, core)),
+      colors.load,
+    );
+    screen.put(left + half - 11, row, percent(value).padStart(4), shade(colors.load, value));
+    screen.put(
+      left + half - 6,
+      row,
+      `${heatAt(now, core)}°C`,
+      shade(colors.heat, heatAt(now, core)),
+    );
+
+    if (core >= CORES / 2) screen.put(left - 1, row, '│', colors.line);
+  }
+
+  const average = now.since === undefined ? '14.20 9.35 4.12' : '13.68 9.31 4.13';
+
+  screen.put(x + w - 26, y + h - 2, 'Load avg:', colors.text);
+  screen.put(x + w - 16, y + h - 2, average, colors.muted);
+};
+
 const drawCpu = (screen: Screen, area: Box, samples: readonly Sample[], colors: Colors) => {
   const line = colors.boxes.cpu;
   const { x, y, w, h } = area;
-  const now = samples.at(-1) ?? { tick: 0, since: undefined };
   const loads = samples.map(loadAt);
 
   box(screen, area, line);
@@ -325,62 +376,39 @@ const drawCpu = (screen: Screen, area: Box, samples: readonly Sample[], colors: 
   graph(screen, { ...graphs, y: y + 1 + top, h: h - 2 - top }, loads, colors.load, true);
   screen.put(x + 2, y + h - 2, 'up 12d 04:17', colors.muted);
 
-  box(screen, inner, colors.line);
-  tab(screen, inner.x + 2, inner.y, 'M4', -1, colors.line, colors);
-
-  const load = loadAt(now);
-  const heats = samples.map((sample) => heatAt(sample, 1));
-
-  screen.put(inner.x + 1, inner.y + 1, 'CPU', colors.text, { bold: true });
-  meter(screen, inner.x + 5, inner.y + 1, inner.w - 23, load, colors.load, colors.empty);
-  screen.put(
-    inner.x + inner.w - 17,
-    inner.y + 1,
-    percent(load).padStart(4),
-    shade(colors.load, load),
-  );
-  graph(screen, { x: inner.x + inner.w - 12, y: inner.y + 1, w: 5, h: 1 }, heats, colors.heat);
-  screen.put(
-    inner.x + inner.w - 6,
-    inner.y + 1,
-    `${heatAt(now, 1)}°C`.padStart(5),
-    shade(colors.heat, heatAt(now, 1)),
-  );
-
-  const half = Math.floor((inner.w - 1) / 2);
-
-  for (let core = 0; core < CORES; core += 1) {
-    const left = inner.x + 1 + (core < CORES / 2 ? 0 : half);
-    const row = inner.y + 2 + (core % (CORES / 2));
-    const value = coreAt(now, core);
-
-    screen.put(left, row, `C${core}`, colors.text, { bold: true });
-    graph(
-      screen,
-      { x: left + 3, y: row, w: half - 14, h: 1 },
-      samples.map((sample) => coreAt(sample, core)),
-      colors.load,
-    );
-    screen.put(left + half - 11, row, percent(value).padStart(4), shade(colors.load, value));
-    screen.put(
-      left + half - 6,
-      row,
-      `${heatAt(now, core)}°C`,
-      shade(colors.heat, heatAt(now, core)),
-    );
-
-    if (core >= CORES / 2) screen.put(left - 1, row, '│', colors.line);
-  }
-
-  const average = now.since === undefined ? '14.20 9.35 4.12' : '13.68 9.31 4.13';
-
-  screen.put(inner.x + inner.w - 26, inner.y + inner.h - 2, 'Load avg:', colors.text);
-  screen.put(inner.x + inner.w - 16, inner.y + inner.h - 2, average, colors.muted);
+  drawCores(screen, inner, samples, colors);
 };
 
 const divide = (screen: Screen, { x, y, w }: Omit<Box, 'h'>, colors: Colors, line: string) => {
   screen.put(x, y, `├${'─'.repeat(w - 2)}┤`, colors.line);
   screen.put(x, y, '├', line);
+};
+
+const drawDisks = (screen: Screen, { x, y, w, h }: Box, tick: number, colors: Colors) => {
+  for (const [index, { name, size, used, left: rest }] of DISKS.entries()) {
+    const row = y + 1 + index * 4;
+    const start = x + 1;
+    const width = w - 2;
+
+    if (row + 2 >= y + h - 1) break;
+
+    divide(screen, { x, y: row, w: width + 2 }, colors, colors.line);
+    screen.put(x + w - 1, row, '│', colors.boxes.mem);
+    screen.put(start, row, name, colors.text, { bold: true });
+    screen.put(start + width - size.length - 1, row, size, colors.text);
+    screen.put(start, row + 1, ' IO', colors.text);
+    graph(
+      screen,
+      { x: start + 4, y: row + 1, w: width - 5, h: 1 },
+      Array.from({ length: width * 2 }, (_, at) =>
+        Math.max(0, wobble(tick + at, index + 50) * 60 - 20),
+      ),
+      colors.free,
+    );
+    screen.put(start, row + 2, 'U', colors.text);
+    meter(screen, start + 2, row + 2, width - 8, used, colors.used, colors.empty);
+    screen.put(start + width - 5, row + 2, rest.padStart(5), colors.text);
+  }
 };
 
 const drawMemory = (screen: Screen, area: Box, { tick }: Sample, colors: Colors) => {
@@ -422,36 +450,38 @@ const drawMemory = (screen: Screen, area: Box, { tick }: Sample, colors: Colors)
     screen.put(x + left, row, cell?.text === '┤' ? '┤' : '│', colors.line);
   }
 
-  for (const [index, { name, size, used, left: rest }] of DISKS.entries()) {
-    const row = y + 1 + index * 4;
-    const start = x + left + 1;
-    const width = w - left - 2;
+  drawDisks(screen, { x: x + left, y, w: w - left, h }, tick, colors);
+};
 
-    if (row + 2 >= y + h - 1) break;
+const drawTraffic = (screen: Screen, area: Box, tick: number, colors: Colors) => {
+  const { x, y, h } = area;
 
-    divide(screen, { x: x + left, y: row, w: width + 2 }, colors, colors.line);
-    screen.put(x + w - 1, row, '│', line);
-    screen.put(start, row, name, colors.text, { bold: true });
-    screen.put(start + width - size.length - 1, row, size, colors.text);
-    screen.put(start, row + 1, ' IO', colors.text);
-    graph(
-      screen,
-      { x: start + 4, y: row + 1, w: width - 5, h: 1 },
-      Array.from({ length: width * 2 }, (_, at) =>
-        Math.max(0, wobble(tick + at, index + 50) * 60 - 20),
-      ),
-      colors.free,
-    );
-    screen.put(start, row + 2, 'U', colors.text);
-    meter(screen, start + 2, row + 2, width - 8, used, colors.used, colors.empty);
-    screen.put(start + width - 5, row + 2, rest.padStart(5), colors.text);
+  box(screen, area, colors.line);
+  tab(screen, x + 2, y, 'download', -1, colors.line, colors);
+  tab(screen, x + 2, y + h - 1, 'upload', -1, colors.line, colors, true);
+
+  const lines = [
+    [
+      `▼ ${(412 + wobble(tick * 0.5, 61) * 180).toFixed(0)} KiB/s`,
+      '▼ Top:   1.21 MiB',
+      '▼ Total: 48.6 GiB',
+      '',
+    ],
+    [
+      `▲ ${(236 + wobble(tick * 0.5, 67) * 120).toFixed(0)} KiB/s`,
+      '▲ Top:    874 KiB',
+      '▲ Total: 21.3 GiB',
+    ],
+  ].flat();
+
+  for (const [index, words] of lines.slice(0, h - 2).entries()) {
+    screen.put(x + 1, y + 1 + index, words, index % 4 === 0 ? colors.text : colors.muted);
   }
 };
 
 const drawNetwork = (screen: Screen, area: Box, samples: readonly Sample[], colors: Colors) => {
   const line = colors.boxes.net;
   const { x, y, w, h } = area;
-  const tick = samples.at(-1)?.tick ?? 0;
 
   box(screen, area, line);
   tab(screen, x + 2, y, '³net', 0, line, colors);
@@ -488,33 +518,18 @@ const drawNetwork = (screen: Screen, area: Box, samples: readonly Sample[], colo
   );
   screen.put(x + 1, y + 1, '1.2M', colors.dim);
   screen.put(x + 1, y + h - 2, '1.2M', colors.dim);
-  box(screen, inner, colors.line);
-  tab(screen, inner.x + 2, inner.y, 'download', -1, colors.line, colors);
-  tab(screen, inner.x + 2, inner.y + inner.h - 1, 'upload', -1, colors.line, colors, true);
-
-  const lines = [
-    [
-      `▼ ${(412 + wobble(tick * 0.5, 61) * 180).toFixed(0)} KiB/s`,
-      '▼ Top:   1.21 MiB',
-      '▼ Total: 48.6 GiB',
-      '',
-    ],
-    [
-      `▲ ${(236 + wobble(tick * 0.5, 67) * 120).toFixed(0)} KiB/s`,
-      '▲ Top:    874 KiB',
-      '▲ Total: 21.3 GiB',
-    ],
-  ].flat();
-
-  for (const [index, words] of lines.slice(0, inner.h - 2).entries()) {
-    screen.put(
-      inner.x + 1,
-      inner.y + 1 + index,
-      words,
-      index % 4 === 0 ? colors.text : colors.muted,
-    );
-  }
+  drawTraffic(screen, inner, samples.at(-1)?.tick ?? 0, colors);
 };
+
+const processRows = (now: Sample) =>
+  [
+    { pid: 47_906, name: OVEN, mem: '1.9G', cpuAt: ovenAt },
+    ...PROCESSES.map(({ cpu, ...process }, index) => ({
+      ...process,
+      cpuAt: ({ tick }: Sample) =>
+        Math.max(0, cpu + wobble(Math.floor(tick / 5), index + 80) * 0.05 * Math.ceil(cpu)),
+    })),
+  ].toSorted((a, b) => b.cpuAt(now) - a.cpuAt(now));
 
 const drawProcesses = (screen: Screen, area: Box, samples: readonly Sample[], colors: Colors) => {
   const line = colors.boxes.proc;
@@ -536,15 +551,7 @@ const drawProcesses = (screen: Screen, area: Box, samples: readonly Sample[], co
     { bold: true },
   );
 
-  const rows = [
-    { pid: 47_906, name: OVEN, mem: '1.9G', cpuAt: ovenAt },
-    ...PROCESSES.map(({ cpu, ...process }, index) => ({
-      ...process,
-      cpuAt: ({ tick }: Sample) =>
-        Math.max(0, cpu + wobble(Math.floor(tick / 5), index + 80) * 0.05 * Math.ceil(cpu)),
-    })),
-  ].toSorted((a, b) => b.cpuAt(now) - a.cpuAt(now));
-
+  const rows = processRows(now);
   const room = h - 3;
 
   for (const [index, { pid, name, mem, cpuAt }] of rows.slice(0, room).entries()) {

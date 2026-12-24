@@ -322,11 +322,7 @@ export const linkedInReplies = (messages: readonly Message[]) =>
       .flatMap((message) => extractFromText(message.text).map(({ id }) => id)),
   );
 
-export const attachClaudeArtifacts = (
-  messages: Message[],
-  known: readonly ClaudeArtifact[] = [],
-  only?: ReadonlySet<string>,
-): { messages: Message[]; artifacts: ClaudeArtifact[] } => {
+const detectedInTools = (messages: readonly Message[], only?: ReadonlySet<string>) => {
   const callArgsById = new Map<string, string>();
   const latest = new Map<string, DetectedClaudeArtifact>();
   const byMessage = new Map<string, string[]>();
@@ -368,6 +364,16 @@ export const attachClaudeArtifacts = (
       found.map(({ id }) => id),
     );
   }
+
+  return { latest, byMessage };
+};
+
+export const attachClaudeArtifacts = (
+  messages: Message[],
+  known: readonly ClaudeArtifact[] = [],
+  only?: ReadonlySet<string>,
+): { messages: Message[]; artifacts: ClaudeArtifact[] } => {
+  const { latest, byMessage } = detectedInTools(messages, only);
 
   if (latest.size === 0) return { messages, artifacts: [] };
 

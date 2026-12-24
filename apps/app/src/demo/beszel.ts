@@ -502,6 +502,25 @@ const demoContainerLogs = (system: DemoSystem, item: DemoContainer, clock: Clock
   ].join('\n');
 };
 
+const containerState = (item: DemoContainer, startedAt: string) => ({
+  Status: item.status.startsWith('Exited') ? 'exited' : 'running',
+  Running: !item.status.startsWith('Exited'),
+  Paused: false,
+  Restarting: false,
+  OOMKilled: false,
+  ExitCode: 0,
+  StartedAt: startedAt,
+  FinishedAt: '0001-01-01T00:00:00Z',
+  ...(item.health > 0
+    ? {
+        Health: {
+          Status: item.health === 3 ? 'unhealthy' : item.health === 2 ? 'healthy' : 'starting',
+          FailingStreak: item.health === 3 ? 3 : 0,
+        },
+      }
+    : {}),
+});
+
 const demoContainerInfo = (system: DemoSystem, item: DemoContainer, clock: Clock) => {
   const startedAt = new Date(clock.now() - system.uptimeDays * DAY).toISOString();
 
@@ -521,24 +540,7 @@ const demoContainerInfo = (system: DemoSystem, item: DemoContainer, clock: Clock
     Platform: 'linux',
     RestartCount: 0,
     Image: `sha256:${item.id}abcdef1234567890`,
-    State: {
-      Status: item.status.startsWith('Exited') ? 'exited' : 'running',
-      Running: !item.status.startsWith('Exited'),
-      Paused: false,
-      Restarting: false,
-      OOMKilled: false,
-      ExitCode: 0,
-      StartedAt: startedAt,
-      FinishedAt: '0001-01-01T00:00:00Z',
-      ...(item.health > 0
-        ? {
-            Health: {
-              Status: item.health === 3 ? 'unhealthy' : item.health === 2 ? 'healthy' : 'starting',
-              FailingStreak: item.health === 3 ? 3 : 0,
-            },
-          }
-        : {}),
-    },
+    State: containerState(item, startedAt),
     HostConfig: {
       NetworkMode: `${item.composeProject}_default`,
       RestartPolicy: { Name: 'unless-stopped', MaximumRetryCount: 0 },

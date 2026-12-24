@@ -12,28 +12,7 @@ type PlanningClock = {
   at: (days: number, hour: number) => string;
 };
 
-const seedTodos = async (
-  app: Application,
-  repository: string,
-  { date, timeZone, at }: PlanningClock,
-  boardRuns: string[],
-) => {
-  const release = await app.todos.createTodo({
-    title: 'Review the release notes',
-    notes:
-      'Check the login fix and the phone layout for the chamber board before the chamber review. Keep the summary short enough to read on a phone.',
-    dueAt: at(0, 13),
-    timeZone,
-    urls: ['https://example.invalid/release-checklist'],
-  });
-
-  await app.chats.createChat({
-    content: 'Draft release notes from this week’s merged work.',
-    folder: repository,
-    mode: 'folder',
-    planningSource: { kind: 'todo', id: release.id },
-  });
-
+const seedDependencyReview = async (app: Application, { date, timeZone, at }: PlanningClock) => {
   const dependencies = await app.todos.createTodo({
     title: 'Weekly dependency review',
     notes: 'Check the updates, note anything risky, and leave publication to the owner.',
@@ -58,7 +37,31 @@ const seedTodos = async (
     enabled: true,
     context: { todoIds: [dependencies.id] },
   });
+};
 
+const seedTodos = async (
+  app: Application,
+  repository: string,
+  { date, timeZone, at }: PlanningClock,
+  boardRuns: string[],
+) => {
+  const release = await app.todos.createTodo({
+    title: 'Review the release notes',
+    notes:
+      'Check the login fix and the phone layout for the chamber board before the chamber review. Keep the summary short enough to read on a phone.',
+    dueAt: at(0, 13),
+    timeZone,
+    urls: ['https://example.invalid/release-checklist'],
+  });
+
+  await app.chats.createChat({
+    content: 'Draft release notes from this week’s merged work.',
+    folder: repository,
+    mode: 'folder',
+    planningSource: { kind: 'todo', id: release.id },
+  });
+
+  await seedDependencyReview(app, { date, timeZone, at });
   await app.todos.createTodo({ title: 'Collect ideas for the next iteration', notes: '' });
   await app.todos.createTodo({
     title: 'Follow up on the mobile screenshots',

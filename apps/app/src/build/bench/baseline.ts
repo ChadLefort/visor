@@ -30,6 +30,41 @@ const noiseOf = (values: number[]) => {
   return deviation ? factor * deviation * Math.sqrt(1 + 1 / values.length) : undefined;
 };
 
+const assertComparable = (latest: Result, result: Result) => {
+  const differences = environmentDifferences(latest.machine, result.machine);
+
+  if (differences.length) {
+    throw new Error(`Incompatible bench environments: ${differences.join(', ')}.`);
+  }
+
+  if (result.contractVersion !== latest.contractVersion) {
+    throw new Error('Incompatible measurement contract across baseline runs.');
+  }
+
+  const metrics = new Map(result.metrics.map((metric) => [metric.name, metric]));
+
+  if (
+    metrics.size !== latest.metrics.length ||
+    latest.metrics.some(({ name }) => !metrics.has(name))
+  ) {
+    throw new Error('Baseline runs have different required metrics.');
+  }
+
+  for (const metric of latest.metrics) {
+    const earlier = metrics.get(metric.name);
+
+    if (earlier) {
+      assertMetricMetadata(earlier, metric);
+    }
+  }
+
+  if (result.sha !== latest.sha || result.sourceFingerprint !== latest.sourceFingerprint) {
+    throw new Error(
+      'A baseline cannot combine different source fingerprints or commits. Measure the same working tree each time.',
+    );
+  }
+};
+
 export const combineRuns = (results: Result[]): Result => {
   const latest = results.at(-1);
 
@@ -42,38 +77,7 @@ export const combineRuns = (results: Result[]): Result => {
   }
 
   for (const result of results) {
-    const differences = environmentDifferences(latest.machine, result.machine);
-
-    if (differences.length) {
-      throw new Error(`Incompatible bench environments: ${differences.join(', ')}.`);
-    }
-
-    if (result.contractVersion !== latest.contractVersion) {
-      throw new Error('Incompatible measurement contract across baseline runs.');
-    }
-
-    const metrics = new Map(result.metrics.map((metric) => [metric.name, metric]));
-
-    if (
-      metrics.size !== latest.metrics.length ||
-      latest.metrics.some(({ name }) => !metrics.has(name))
-    ) {
-      throw new Error('Baseline runs have different required metrics.');
-    }
-
-    for (const metric of latest.metrics) {
-      const earlier = metrics.get(metric.name);
-
-      if (earlier) {
-        assertMetricMetadata(earlier, metric);
-      }
-    }
-
-    if (result.sha !== latest.sha || result.sourceFingerprint !== latest.sourceFingerprint) {
-      throw new Error(
-        'A baseline cannot combine different source fingerprints or commits. Measure the same working tree each time.',
-      );
-    }
+    assertComparable(latest, result);
   }
 
   return {
