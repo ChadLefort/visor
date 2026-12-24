@@ -2,7 +2,7 @@ import SwiftUI
 import VisorKit
 
 enum ReadingColumn {
-  static let side: CGFloat = 28
+  nonisolated static let side: CGFloat = 28
 
   static func widening(focusing: Bool) -> Double { focusing ? 0 : WindowLook.shared.readingWidth }
 
@@ -39,7 +39,7 @@ private struct ReadingColumnModifier: ViewModifier {
   }
 }
 
-private struct ReadingColumnLayout: Layout {
+private struct ReadingColumnLayout: PlainLayout {
   let side: CGFloat
   let widening: Double
   let pageWidth: CGFloat

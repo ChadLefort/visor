@@ -12,6 +12,23 @@ struct ConversationView: View {
   }
 }
 
+// oxlint-disable-next-line visor/comments -- SwiftUI runs a view again for each new value of the environment it reads
+/// Reads the pane's width in the page's place, so a pane that changes width doesn't run the whole page.
+private struct ConversationDrawer<Drawer: View>: ViewModifier {
+  let showsAgent: Bool
+  let open: Bool
+  @ViewBuilder let drawer: () -> Drawer
+  @Environment(DrawerWidths.self) private var drawers
+  @Environment(\.desktopLayout) private var layout
+  @Environment(\.paneWidth) private var paneWidth
+
+  func body(content: Content) -> some View {
+    let fits = paneWidth.map { $0 >= drawers.details.limits.min + layout.mainRoom } ?? true
+
+    content.slidingDetailsDrawer(isPresented: showsAgent || open && fits, covering: !fits, content: drawer)
+  }
+}
+
 private struct ConversationPage: View {
   @Environment(AppModel.self) private var app
   @Bindable var visit: ConversationVisit
@@ -19,12 +36,9 @@ private struct ConversationPage: View {
   @AppStorage("conversation.drawer") private var drawerOpen = true
   @AppStorage("review.layout") private var layout = DiffLayout.split
   @FocusState private var composing: Bool
-  @Environment(\.paneWidth) private var paneWidth
   @Environment(\.paneModel) private var paneModel
-  @Environment(DrawerWidths.self) private var drawers
   @Environment(Keyboard.self) private var keyboard
   @Environment(PaneStore.self) private var paneStore
-  @Environment(\.desktopLayout) private var desktopLayout
 
   private var model: ConversationModel { visit.model }
   private var git: GitModel { visit.git }
@@ -34,10 +48,6 @@ private struct ConversationPage: View {
 
   private var links: Cached<TicketLinks>? {
     model.client.map { app.queries(for: $0)[ChatsService.links(of: model.key)] }
-  }
-
-  private var drawerFits: Bool {
-    paneWidth.map { $0 >= drawers.details.limits.min + desktopLayout.mainRoom } ?? true
   }
 
   var body: some View {
@@ -55,9 +65,11 @@ private struct ConversationPage: View {
     .navigationSubtitle(subtitle)
     .paneTitle(PaneTitle(title: title, subtitle: subtitle))
     .toolbar(removing: .title)
-    .slidingDetailsDrawer(
-      isPresented: visit.agent != nil || drawerOpen && drawerFits && !keyboard.focusing, covering: !drawerFits
-    ) { drawer.id(visit.id) }
+    .modifier(
+      ConversationDrawer(showsAgent: visit.agent != nil, open: drawerOpen && !keyboard.focusing) {
+        drawer.id(visit.id)
+      }
+    )
     .pageTools { toolbar }
     .shownOnTop(visit.commit == nil)
     .gitDestinations(git, client: model.client)

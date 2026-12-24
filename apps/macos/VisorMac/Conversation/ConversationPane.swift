@@ -89,18 +89,23 @@ struct ConversationPane: View {
 private struct ConversationOutlineOverlay: View {
   let model: ConversationModel
   let scroll: TranscriptScroll
-  @State private var width: CGFloat = 0
+  @Environment(Keyboard.self) private var keyboard
+  @Environment(\.desktopLayout) private var desktopLayout
+  @State private var inset = Space.xxs
 
   var body: some View {
+    let widening = ReadingColumn.widening(focusing: keyboard.focusing)
+    let pageWidth = desktopLayout.pageWidth
+
     Color.clear
       .allowsHitTesting(false)
       .onGeometryChange(for: CGFloat.self) {
-        $0.size.width
+        ConversationOutlineRail.inset(in: $0.size.width, widening: widening, pageWidth: pageWidth)
       } action: {
-        width = $0
+        inset = $0
       }
       .overlay(alignment: .trailing) {
-        ConversationOutlineRail(model: model, scroll: scroll, pane: width)
+        ConversationOutlineRail(model: model, scroll: scroll).padding(.trailing, inset)
       }
   }
 }
