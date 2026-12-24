@@ -237,7 +237,7 @@ test('stops at the number of files a message holds, and says what the server ref
   await sees('ctrl+s Attach 11 files');
   await press('s', { ctrl: true });
   await sees('Attach up to 10 files.');
-  expect((await frame()).split(/(?<!\/)notes\.txt {2}/)).toHaveLength(11);
+  expect((await frame()).match(/notes\.txt {2}\d+ B ×/g)).toHaveLength(10);
 });
 
 test('sends a pasted path as text, and never the file behind it', async () => {
