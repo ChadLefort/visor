@@ -88,7 +88,7 @@ export const stageRefusal = (
 
 export const stagePolicyInstructions = (stage: WorkflowStage | undefined) =>
   !stage || stage.readOnly
-    ? 'This stage is read-only: no file edits, mutating commands, connected-tab changes, workspace preparation or starting chats. A shell command runs only when Visor knows every command in it only reads; a refusal names the first one it doesn’t and why, so change that one instead of respelling the same thing.'
+    ? 'This stage is read-only: no file edits, tests, builds, scripts, mutating commands, connected-tab changes, workspace preparation or starting chats. A shell command runs only when Visor knows every command in it only reads; a refusal names the first one it doesn’t and why, so change that one instead of respelling the same thing.'
     : undefined;
 
 const PUSH_HOLD_REFUSALS = {

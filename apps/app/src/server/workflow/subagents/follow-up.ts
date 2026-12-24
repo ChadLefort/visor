@@ -268,7 +268,7 @@ const workplace = (item: StoredItem | null | undefined) => {
 
 const permission = (readOnly: boolean) =>
   readOnly
-    ? 'You are read-only: inspect and report, never edit files or run mutating commands.'
+    ? 'You are read-only: inspect and report. Never edit files, and run only commands that read. Tests, builds and scripts are refused too, so check by reading the code.'
     : 'You may edit the shared worktree. Coordinate with the primary agent and keep to your assignment.';
 
 export const childInstructions = (
