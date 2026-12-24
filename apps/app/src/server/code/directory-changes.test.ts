@@ -76,6 +76,22 @@ it('shows a steady run of writes while it goes on, rather than once it stops', (
   expect(heard.length).toBeGreaterThanOrEqual(2);
 });
 
+it('lists the files again only when some may have come or gone', () => {
+  const { hub, heard, listing, listen } = setup();
+
+  listen();
+  hub.note([event('modified', 'a.ts')]);
+  vi.advanceTimersByTime(GATHERED_MS);
+  expect(heard).toEqual([{ changed: ['a.ts'], removed: [] }]);
+  expect(listing.reads).toBe(1);
+
+  listing.files = ['a.ts', 'b.ts', 'c.ts'];
+  hub.note([event('modified', 'c.ts')]);
+  vi.advanceTimersByTime(GATHERED_MS);
+  expect(heard.at(-1)).toEqual({ changed: ['c.ts'], removed: [] });
+  expect(listing.reads).toBe(2);
+});
+
 it('only passes on what the index lists', () => {
   const { hub, heard, listen } = setup();
 
