@@ -34,6 +34,7 @@ import {
   largePullSize,
   OVERSIZE_PULL,
 } from './large-pulls/large-pulls';
+import { PASSED_PULL, PASSED_TICKET } from './needs/needs-pulls';
 
 const LABELS = [
   { name: 'bug', color: 'd73a4a', description: "Something isn't working" },
@@ -170,6 +171,10 @@ const OPENED_BY_AGENTS = [
   openedByAgent(132, 'Show how many chambers are ready', 'TEST-429-show-ready-chambers'),
   openedByAgent(133, 'Check the sign-in page copy', 'TEST-433-fix-sign-in-copy'),
   CHAMBER_PULL,
+  pull(PASSED_PULL, 'Remember the last chamber a tester opened', {
+    review: 'APPROVED',
+    ticket: PASSED_TICKET,
+  }),
   openedByAgent(137, 'Fix the login redirect loop', 'fix-login-redirect-loop'),
 ];
 
@@ -194,6 +199,8 @@ const stackDetail = (node: ReturnType<typeof pull>) =>
     : null;
 
 const resolvedThreads = new Set<string>();
+
+const checkedAgain = new Set<number>();
 
 const threadReplies = new Map<
   string,
@@ -255,6 +262,14 @@ const reviewsDetail = (node: ReturnType<typeof pull>) => ({
   ],
 });
 
+const verifyCheck = (node: ReturnType<typeof pull>) => {
+  if (checkedAgain.has(node.number)) return { status: 'IN_PROGRESS', conclusion: null };
+
+  const failed = node.commits.nodes[0]?.commit.statusCheckRollup.state === 'FAILURE';
+
+  return { status: 'COMPLETED', conclusion: failed ? 'FAILURE' : 'SUCCESS' };
+};
+
 const checksDetail = (node: ReturnType<typeof pull>) => ({
   nodes: [
     {
@@ -264,11 +279,7 @@ const checksDetail = (node: ReturnType<typeof pull>) => ({
             nodes: [
               {
                 name: 'verify',
-                status: 'COMPLETED',
-                conclusion:
-                  node.commits.nodes[0]?.commit.statusCheckRollup.state === 'FAILURE'
-                    ? 'FAILURE'
-                    : 'SUCCESS',
+                ...verifyCheck(node),
                 detailsUrl: `https://github.com/${DEMO_REPO}/actions/runs/9001/job/71`,
                 checkSuite: { workflowRun: { workflow: { name: 'CI' } } },
               },
@@ -540,6 +551,19 @@ const mergePull = (path = '') => {
   return JSON.stringify({ status: 'merged', details: {} });
 };
 
+const RERUNNING = /^repos\/[^/]+\/[^/]+\/actions\/runs\/(\d+)\/rerun/;
+
+const rerunChecks = (path = '') => {
+  const run = RUNS.find(({ databaseId }) => databaseId === Number(RERUNNING.exec(path)?.[1]));
+  const node = LISTED_PULLS.find(({ headRefName }) => headRefName === run?.headBranch);
+
+  if (!run || !node) return;
+
+  checkedAgain.add(node.number);
+  node.commits = { nodes: [{ commit: { statusCheckRollup: { state: 'PENDING' } } }] };
+  Object.assign(run, { status: 'in_progress', conclusion: '' });
+};
+
 const ASKS_PULL_ID = /pullRequest\(number: \$number\) \{\s*id\s*\}/;
 
 const demoViewed = (query: string, args: string[]) => {
@@ -639,7 +663,7 @@ const searchedPulls = (searched: string, listed: typeof LISTED_PULLS) => {
     : undefined;
 };
 
-const demoGraphql = (args: string[], authored: typeof AUTHORED) => {
+const demoGraphql = (args: string[], authored: typeof AUTHORED, reviewing: typeof REVIEWING) => {
   const query = args.find((arg) => arg.startsWith('query=')) ?? '';
   const number = args.find((arg) => arg.startsWith('number='));
   const viewed = demoViewed(query, args);
@@ -683,10 +707,10 @@ const demoGraphql = (args: string[], authored: typeof AUTHORED) => {
   }
 
   if (query.includes('review-requested')) {
-    return JSON.stringify({ data: { search: { nodes: REVIEWING } } });
+    return JSON.stringify({ data: { search: { nodes: reviewing } } });
   }
 
-  const opened = openedPulls.has(CHAMBER_PULL.number) ? [sinceOpened(CHAMBER_PULL)] : [];
+  const opened = OPENED_BY_AGENTS.filter((node) => openedPulls.has(node.number)).map(sinceOpened);
   const searched = args.find((arg) => arg.startsWith('q=')) ?? '';
   const found = searchedPulls(searched, [...opened, ...LISTED_PULLS]);
 
@@ -706,17 +730,30 @@ const demoGraphql = (args: string[], authored: typeof AUTHORED) => {
 
 type PatchOf = (pull: number) => Promise<string> | undefined;
 
-export const createDemoGh = (rows = 0, patchOf?: PatchOf): GhCommand => {
-  const authored = [
-    ...AUTHORED,
-    ...Array.from({ length: rows }, (_, index) =>
-      pull(1000 + index, `Tidy the notes for test chamber ${index + 1}`),
-    ),
-    ...(rows ? LARGE_PULLS : []),
-  ];
+type DemoGhOptions = { patchOf?: PatchOf; needsStory?: boolean };
+
+const authoredPulls = (rows: number) => [
+  ...AUTHORED,
+  ...Array.from({ length: rows }, (_, index) =>
+    pull(1000 + index, `Tidy the notes for test chamber ${index + 1}`),
+  ),
+  ...(rows ? LARGE_PULLS : []),
+];
+
+export const createDemoGh = (
+  rows = 0,
+  { patchOf, needsStory = false }: DemoGhOptions = {},
+): GhCommand => {
+  const reviewing = needsStory ? [] : REVIEWING;
+
+  if (needsStory) openedPulls.set(PASSED_PULL, new Date().toISOString());
+
+  const authored = authoredPulls(rows);
 
   return async (args, options) => {
-    if (args[0] === 'api' && args[1] === 'graphql') return demoGraphql(args, authored);
+    if (args[0] === 'api' && args[1] === 'graphql') {
+      return demoGraphql(args, authored, reviewing);
+    }
 
     if (args[0] === 'api' && /^repos\/[^/]+\/[^/]+\/labels\?/.test(args[1] ?? '')) {
       return JSON.stringify(LABELS);
@@ -733,6 +770,8 @@ export const createDemoGh = (rows = 0, patchOf?: PatchOf): GhCommand => {
     const merged = args[2] === 'PUT' ? mergePull(args[3]) : undefined;
 
     if (merged) return merged;
+
+    if (needsStory && args[0] === 'api' && args[2] === 'POST') rerunChecks(args[3]);
 
     if (args[0] === 'api' && args[2] === 'PATCH') {
       editDescription(args[3], options?.input);
@@ -1058,8 +1097,10 @@ const demoJiraRequest =
   };
 
 export const createDemoJira = (rows = 0, more: readonly DemoCard[] = []) => {
+  const changed = new Set(more.map(([key]) => key));
+
   const issues = structuredClone([
-    ...ISSUES,
+    ...ISSUES.filter(({ key }) => !changed.has(key)),
     ...more.map((card) => issue(...card)),
     ...Array.from({ length: rows }, (_, index) =>
       issue(

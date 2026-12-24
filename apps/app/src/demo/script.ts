@@ -14,6 +14,7 @@ import { chamberRunReply } from './chamber-runs';
 import { demoCommentReply } from './comments';
 import { DEMO_REPO } from './github';
 import { livePassReply } from './heavy-chat/live-pass';
+import { WATCH_LOGIN_PULL } from './needs/needs-pulls';
 import { openTicketWork } from './open-ticket';
 import { reply, resultsIn, stageIn, textOf } from './replies/replies';
 import type { ChatReply, Message } from './replies/replies';
@@ -433,8 +434,23 @@ const readyCountScenario = (): Scenario => ({
   },
 });
 
-export const demoScenarios = (siteOrigin: string, openTicket = false): Scenario[] => [
-  loginRedirectScenario(),
+const watchedLoginScenario = (): Scenario => {
+  const scenario = loginRedirectScenario();
+
+  return {
+    ...scenario,
+    steps: {
+      ...scenario.steps,
+      babysit: [step('Watching its checks.', 'bash', { command: WATCH_LOGIN_PULL })],
+    },
+  };
+};
+
+export const demoScenarios = (
+  siteOrigin: string,
+  { openTicket = false, needsStory = false }: { openTicket?: boolean; needsStory?: boolean } = {},
+): Scenario[] => [
+  needsStory ? watchedLoginScenario() : loginRedirectScenario(),
   greetingBannerScenario(),
   signInCopyScenario(siteOrigin),
   openTicket

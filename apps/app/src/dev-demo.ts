@@ -38,7 +38,7 @@ const root = await realpath(await mkdtemp(join(tmpdir(), 'visor-demo-')));
 let stopChrome: (() => Promise<void>) | undefined;
 let stopSite: (() => Promise<unknown>) | undefined;
 let stopRuntime: (() => Promise<void>) | undefined;
-const stopRex: (() => Promise<void>)[] = [];
+const stops: (() => Promise<void>)[] = [];
 let cleaning: Promise<void> | undefined;
 
 const cleanup = () =>
@@ -47,7 +47,7 @@ const cleanup = () =>
       stopChrome?.(),
       stopSite?.(),
       stopRuntime?.(),
-      ...stopRex.map((stop) => stop()),
+      ...stops.map((stop) => stop()),
     ]);
     await rm(root, { recursive: true, force: true });
   })());
@@ -86,6 +86,9 @@ try {
     sitePort,
     tokensPerSecond,
     openTicket,
+    needsStory,
+    splitParts,
+    vmChat,
   } = options;
 
   // `--port 0` takes a free port from the system, held until the server binds it, so nothing else
@@ -113,7 +116,7 @@ try {
     ? await (await import('./demo/rex')).startDemoRex(home)
     : undefined;
 
-  if (fixtureRex) stopRex.push(() => fixtureRex[Symbol.asyncDispose]());
+  if (fixtureRex) stops.push(() => fixtureRex[Symbol.asyncDispose]());
 
   // A sealed demo reaches no real Rex, whose terminals are shells on this Mac.
   const rex =
@@ -136,6 +139,8 @@ try {
   // The demo's own fixture servers, the only ones a sealed demo reaches, added as each starts.
   const fixtureServers = new Set<number | string>(fixtureRex ? [fixtureRex.socket] : []);
 
+  if (linked) fixtureServers.add(PORT);
+
   // Before anything else loads, so nothing holds the unsealed fetch.
   if (sealed) sealConnections(() => fixtureServers);
 
@@ -149,6 +154,7 @@ try {
     { hashKey },
     { prepareLocalProfile },
     { defaultSettings },
+    { createSecretRows },
     { parseNewChat },
     { DEMO_MARKER },
     { DEMO_CI_JOBS, demoCiRunner },
@@ -163,15 +169,10 @@ try {
     { createDemoGoogle },
     { createDemoBeszel },
     { createDemoResponder, demoScenarios },
-    {
-      OPEN_TICKET,
-      OPEN_TICKET_BOARD,
-      OPEN_TICKET_CARDS,
-      OPEN_TICKET_PULL,
-      createBoardPreview,
-      OPEN_TICKET_FILES,
-      demoScreen,
-    },
+    { OPEN_TICKET, OPEN_TICKET_PULL, createBoardPreview, demoScreen },
+    { demoStories },
+    { createPartMachines },
+    { createDemoVmVisors },
     { createDemoBundledSkills, createDemoSkills },
     { createDemoMcp },
     { installDemoAgent },
@@ -187,7 +188,7 @@ try {
     },
     { createDemoSetup },
     { createDemoDevices },
-    { answerAsGlados, demoLinkedSecrets, PEER },
+    { answerAsMachines, demoLinkedSecrets, tellChanged },
     { demoMdnsTools },
     { seedLongChat },
     { LONG_LIST_ROWS, seedLongLists },
@@ -203,6 +204,7 @@ try {
     import('./server/auth/key-hash'),
     import('./server/auth/profiles/prepared-profile'),
     import('./server/settings/settings'),
+    import('./server/database/secret-rows'),
     import('./server/chats/actions'),
     import('./demo/desktop-home'),
     import('./demo/ci'),
@@ -218,6 +220,9 @@ try {
     import('./demo/beszel'),
     import('./demo/script'),
     import('./demo/open-ticket'),
+    import('./demo/stories/stories'),
+    import('./demo/split-parts/machines'),
+    import('./demo/vm-chat/vm-visor'),
     import('./demo/skills'),
     import('./demo/mcp'),
     import('./demo/agents'),
@@ -292,6 +297,8 @@ try {
   // Visor's data and Pi's fork storage live, so it can be a project.
   const repository = join(home, 'development', 'test-chambers');
 
+  const stories = demoStories(options, repository);
+
   // A sealed demo's Chrome would open any page, a file on this Mac included, for whoever reaches it.
   const chrome = desktop || !options.chrome || sealed ? undefined : await startChrome();
 
@@ -299,7 +306,7 @@ try {
   await createDemoRepository(repository, {
     codeFiles,
     chamberNotes: longLists ? LONG_LIST_ROWS : 0,
-    files: openTicket ? OPEN_TICKET_FILES : {},
+    files: stories.files,
   });
 
   const board = openTicket ? createBoardPreview(repository) : undefined;
@@ -325,6 +332,10 @@ try {
   await installDemoAgent(home);
 
   const origin = `http://127.0.0.1:${PORT}`;
+
+  const work = splitParts
+    ? await createPartMachines(repository, root, (machine) => tellChanged(machine, origin))
+    : undefined;
 
   // The canonical profile path for the demo HOME, so the backend publishes its control descriptor.
   const database = sharedProfilePaths(home).database;
@@ -362,9 +373,10 @@ try {
       // bench, whose idle measurement each poll would disturb.
       jiraEnabled: jira && !fresh,
       jiraIntervalMs: 15_000,
-      jiraBoard: openTicket ? OPEN_TICKET_BOARD : DEMO_JIRA_BOARD,
+      jiraBoard: DEMO_JIRA_BOARD,
       workflowDefaultMode: 'auto',
       workflow: demoWorkflow,
+      ...stories.settings,
       ...(fresh
         ? {}
         : {
@@ -398,22 +410,45 @@ try {
     );
 
     fixtureServers.add(machine.socket);
-    stopRex.push(() => machine[Symbol.asyncDispose]());
+    stops.push(() => machine[Symbol.asyncDispose]());
     console.log(`Visor demo's other Rex: ${machine.url}`);
   }
 
-  const scenarios = demoScenarios(site.url.origin, openTicket);
+  const scenarios = demoScenarios(site.url.origin, { openTicket, needsStory });
   const demoHome = createDemoHome(startedAt);
   const demoGoogle = createDemoGoogle(startedAt);
   const demoBeszel = createDemoBeszel();
   const longListRows = longLists ? LONG_LIST_ROWS : 0;
-  const demoJira = createDemoJira(longListRows, openTicket ? OPEN_TICKET_CARDS : []);
-  const models = createDemoModels(createDemoResponder(scenarios, repository), tokensPerSecond);
+  const demoJira = createDemoJira(longListRows, stories.cards);
+  const respond = createDemoResponder(scenarios, repository, stories.replies);
+  const models = () => createDemoModels(respond, tokensPerSecond, stories.models);
+
+  const sealing = sealed
+    ? sealedOverrides({
+        root,
+        home,
+        database,
+        playedWorktree: playedTerminal ? () => board?.worktree() : undefined,
+        playCommand: stories.play?.(() => app),
+      })
+    : {};
+
+  const vmVisors = vmChat
+    ? createDemoVmVisors({
+        root,
+        home,
+        origin,
+        models,
+        vms: async () => (await sealing.vms?.list()) ?? [],
+      })
+    : undefined;
+
+  if (vmVisors) stops.push(vmVisors.close);
 
   const { app } = await runtime.getRuntime({
     profile,
     overrides: {
-      modelOptions: models,
+      modelOptions: models(),
       desk: async () => AWAY,
       managedCli: () => demoManagedCli(board?.prepared),
       extensions: openTicket ? [demoScreen] : undefined,
@@ -422,9 +457,10 @@ try {
       repositoryProvider: demoRepositoryProvider,
       ciRun: demoCiRunner,
       integrationCommands: {
-        gh: createDemoGh(longListRows, (pull) =>
-          pull === OPEN_TICKET_PULL ? board?.patch() : undefined,
-        ),
+        gh: createDemoGh(longListRows, {
+          patchOf: (pull) => (pull === OPEN_TICKET_PULL ? board?.patch() : undefined),
+          needsStory,
+        }),
         jiraRest: demoJira.rest,
         github: createDemoGithub({ ...DEMO_CI_JOBS, ...DEMO_GITHUB_JOBS }),
         deploy: demoDeploy,
@@ -448,19 +484,13 @@ try {
       mdnsTools: demoMdnsTools,
       ...(linked
         ? {
-            secrets: demoLinkedSecrets(profile.store, options.devServers ? 'mac-mini' : PEER.name),
-            linkFetch: answerAsGlados(origin),
+            secrets: demoLinkedSecrets(createSecretRows(profile.store), stories.machines),
+            linkFetch: answerAsMachines(origin, { work, reports: stories.reports }),
           }
         : {}),
       setup: createDemoSetup(site.url.origin, fresh),
-      ...(sealed
-        ? sealedOverrides({
-            root,
-            home,
-            database,
-            playedWorktree: playedTerminal ? () => board?.worktree() : undefined,
-          })
-        : {}),
+      vmVisors: vmVisors?.visors,
+      ...sealing,
     },
   });
 
@@ -587,7 +617,11 @@ try {
 
   const seedChats = async () => {
     await app.chats.createChat(
-      parseNewChat({ content: 'Draft a short changelog entry for this week.', mode: 'folder' }),
+      parseNewChat(
+        needsStory
+          ? { content: 'Watch the cake for chamber 09.', folder: repository, mode: 'folder' }
+          : { content: 'Draft a short changelog entry for this week.', mode: 'folder' },
+      ),
     );
     await app.chats.createChat(
       parseNewChat({
@@ -623,18 +657,19 @@ try {
     await shareChamberMockup(app.conversations);
   };
 
+  const NOTHING_DUE_MS = 2 * 24 * 60 * 60_000;
+  const boardRuns = stories.runs(OPEN_TICKET);
+
   let mockupShared = Promise.resolve();
 
   // Needs you lists the longest waiting first, so each ticket finishes its scripted work before the
   // next starts, and every run stamps them in the same order.
-  const seedDemo = async () => {
-    await app.projects.addProjects({ paths: [repository, turrets] });
-
+  const seedTickets = async () => {
     for (const mode of ['manual', 'auto'] as const) {
       await setDefaultMode(mode);
 
       for (const { key, summary, description } of scenarios.filter(
-        (item) => item.mode === mode && !(openTicket && item.key === OPEN_TICKET),
+        (item) => item.mode === mode && stories.runs(item.key),
       )) {
         await app.jira.createTicket({ key, summary, description });
         await demoIdle(app);
@@ -643,9 +678,16 @@ try {
 
     await app.conversations.approve('TEST-429');
     await demoIdle(app);
+  };
+
+  const seedDemo = async () => {
+    await app.projects.addProjects({ paths: [repository, turrets] });
+
+    await seedTickets();
 
     await setDefaultMode('auto');
     await seedChats();
+    await stories.seed(app);
 
     if (longLists) await seedLongLists(app);
 
@@ -675,12 +717,17 @@ try {
     });
 
     await seedCrons();
-    await seedPlanning(app, repository, startedAt, openTicket ? [] : undefined);
-    await demoHome.seed(app);
+    await seedPlanning(
+      app,
+      repository,
+      needsStory ? startedAt + NOTHING_DUE_MS : startedAt,
+      boardRuns ? undefined : [],
+    );
+    await demoHome.seed(app, stories.settings.eventReminder);
     await demoGoogle.seed(app);
     await demoBeszel.seed(app);
 
-    if (!openTicket) mockupShared = shareMockupLater();
+    if (boardRuns) mockupShared = shareMockupLater();
   };
 
   if (!fresh) await seedDemo();
@@ -693,6 +740,7 @@ try {
 
   void mockupShared
     .then(() => demoIdle(app))
+    .then(() => stories.settle(app))
     .then(() => ageDemoWorktrees(repository, startedAt))
     .then(
       () => console.log(DEMO_IDLE),
