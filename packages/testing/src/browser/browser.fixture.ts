@@ -359,6 +359,17 @@ export const stampedKeys = async (page: Page) => {
   };
 };
 
+// oxlint-disable-next-line visor/comments -- Mod and Ctrl are one key off a Mac
+/**
+ * Vim's move up or right a pane, where the page also has an app shortcut on ⌘K or ⌘L. Off a Mac that
+ * shortcut is Ctrl+K or Ctrl+L and wins, so the move is Vim's longer way there.
+ */
+export const movePane = async (page: Page, key: 'k' | 'l') => {
+  if (process.platform !== 'darwin') await page.keyboard.press('Control+w');
+
+  await page.keyboard.press(process.platform === 'darwin' ? `Control+${key}` : key);
+};
+
 export const typeSequence = async (page: Page, sequence: Sequence) => {
   const keys = await stampedKeys(page);
 

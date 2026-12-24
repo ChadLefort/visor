@@ -1,5 +1,11 @@
 import type { Page } from '@playwright/test';
-import { expect, fakeBackend, keepScreen, test } from '@visor/testing/browser/browser.fixture';
+import {
+  expect,
+  fakeBackend,
+  keepScreen,
+  movePane,
+  test,
+} from '@visor/testing/browser/browser.fixture';
 
 import { newTabBackend } from './new-tab-backend.fixture';
 
@@ -85,7 +91,7 @@ test('Vim reaches every section and the panel, and j and k step rows', async ({
   await page.getByRole('button', { name: 'Customize' }).click();
   await field(page).click();
   await page.keyboard.press('Escape');
-  await page.keyboard.press('Control+l');
+  await movePane(page, 'l');
   await expect(
     page.getByRole('region', { name: 'Customize new tab' }).locator(':focus'),
   ).toBeAttached();

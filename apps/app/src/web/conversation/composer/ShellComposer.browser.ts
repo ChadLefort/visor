@@ -110,7 +110,7 @@ test.describe('at 1024px', () => {
     await page.keyboard.insertText('/he');
     await expect(content(page)).toHaveText('/he');
     await expect(page.locator('.slash-menu')).toHaveCount(0);
-    await page.keyboard.press('Meta+a');
+    await page.keyboard.press('ControlOrMeta+a');
     await page.keyboard.insertText('@to');
     await expect(content(page)).toHaveText('@to');
     await expect(content(page)).not.toHaveAttribute('role', 'combobox');
