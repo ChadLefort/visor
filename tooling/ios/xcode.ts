@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { homedir } from 'node:os';
 import { join } from 'node:path';
 
 import { withoutNotaryCredentials } from '@visor/app/desktop/notary-credentials';
@@ -55,8 +55,10 @@ const SIMULATOR_RUNTIME_BUILD = '24B8117';
 
 // oxlint-disable-next-line visor/comments
 // Kept between runs, outside the checkout so the demo's dev server never sees it, so a run after a
-// small change builds only what changed.
-export const keptDerivedData = (name: string) => join(tmpdir(), name);
+// small change builds only what changed. Not in the temp folder, where macOS deletes what nothing
+// has read for three days: half a package cache builds nothing.
+export const keptDerivedData = (name: string) =>
+  join(homedir(), 'Library/Caches/dev.visor.xcode', name);
 
 // oxlint-disable-next-line visor/comments -- ad-hoc signing ('-') needs no development team
 // Signed to run locally, so the Mac app's build needs no team.
