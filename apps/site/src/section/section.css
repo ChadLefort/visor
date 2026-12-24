@@ -10,6 +10,10 @@
   --hot: var(--blue);
 }
 
+#linked {
+  --hot: var(--green);
+}
+
 #orchestrate {
   --hot: var(--purple);
 }

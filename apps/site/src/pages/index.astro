@@ -2,6 +2,7 @@
 import { latestDownloads } from '../download/release';
 import { Features } from '../features/Features';
 import { Hero } from '../hero/Hero';
+import { Linked } from '../linked/Linked';
 import { NeedsYou } from '../needs/NeedsYou';
 import { Panes } from '../panes/Panes';
 import { Phone } from '../phone/Phone';
@@ -28,6 +29,7 @@ const description =
     <Hero client:load downloads={downloads} />
     <Panes client:visible />
     <Workflows client:visible />
+    <Linked client:visible />
     <Split client:visible />
     <Vms client:visible />
     <NeedsYou client:visible />
