@@ -1,3 +1,5 @@
+import { setTimeout as sleep } from 'node:timers/promises';
+
 import { fauxAssistantMessage, fauxText, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
 
 type Call = { say: string; name: string; args: Parameters<typeof fauxToolCall>[1] };
@@ -119,7 +121,12 @@ export const CHAMBER_SPLIT: { first: RegExp; calls: Call[]; answer: string; foll
     'All three are working, each in its own worktree. I read each one as it hands back, then line their pull requests up in the order they should merge.',
 };
 
-export const chamberRunReply = async (first: string, stage: string, results: number) => {
+export const chamberRunReply = async (
+  first: string,
+  stage: string,
+  results: number,
+  signal?: AbortSignal,
+) => {
   const part = PARTS.find(({ brief }) => first.includes(brief));
 
   if (!part) return undefined;
@@ -146,7 +153,7 @@ export const chamberRunReply = async (first: string, stage: string, results: num
     });
   }
 
-  await Bun.sleep(HOLD_MS);
+  await sleep(HOLD_MS, undefined, { signal }).catch(() => {});
 
   return fauxAssistantMessage('Still on it.');
 };

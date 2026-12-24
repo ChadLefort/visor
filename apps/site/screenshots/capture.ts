@@ -231,7 +231,7 @@ const SHOTS: Shot[] = [
     prepare: async (page) => {
       await page.getByRole('button', { name: 'New chat in test-chambers' }).click();
 
-      const composer = page.getByRole('textbox', { name: 'Message Visor' });
+      const composer = page.getByRole('textbox', { name: 'First message' });
 
       await composer.fill('Get the chamber board ready for the release.');
       await composer.press('Enter');

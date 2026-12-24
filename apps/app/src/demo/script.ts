@@ -761,7 +761,12 @@ const askedDuring = ({ steps, answer }: FollowUp, since: Message[]) => {
   return { next: steps[done], done: Math.min(done, steps.length), answer, afterwards };
 };
 
-const stageReply = async (scenarios: Scenario[], messages: Message[], start: number) => {
+const stageReply = async (
+  scenarios: Scenario[],
+  messages: Message[],
+  start: number,
+  signal?: AbortSignal,
+) => {
   const last = messages.at(-1);
   const stage = (start >= 0 && stageIn(messages[start])) || 'research';
   const key = /\bTEST-\d+\b/.exec(messages.map(textOf).join('\n'))?.[0] ?? '';
@@ -769,7 +774,12 @@ const stageReply = async (scenarios: Scenario[], messages: Message[], start: num
   const since = messages.slice(start + 1);
   const results = since.filter((message): message is ToolResult => message.role === 'toolResult');
 
-  const run = await chamberRunReply(messages[0] ? textOf(messages[0]) : '', stage, results.length);
+  const run = await chamberRunReply(
+    messages[0] ? textOf(messages[0]) : '',
+    stage,
+    results.length,
+    signal,
+  );
 
   if (run) return run;
 
@@ -823,7 +833,8 @@ const demoCommitMessage = (prompt: string) => {
 };
 
 export const createDemoResponder =
-  (scenarios: Scenario[], repository: string) => (transcript: TranscriptContext) => {
+  (scenarios: Scenario[], repository: string) =>
+  (transcript: TranscriptContext, options?: { signal?: AbortSignal }) => {
     // What was said, without the prompt and tool updates the runtime puts between messages. One can
     // follow the owner's message, like the section a todo linked to the conversation adds.
     const messages = transcript.messages.filter((message) => message.role !== 'system');
@@ -871,5 +882,5 @@ export const createDemoResponder =
       );
     }
 
-    return stageReply(scenarios, messages, start);
+    return stageReply(scenarios, messages, start, options?.signal);
   };
