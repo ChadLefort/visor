@@ -75,6 +75,10 @@ test('a backup holds the profile but its log, locks and sockets, and only what V
   ]);
 });
 
+// oxlint-disable-next-line visor/comments -- what stat says of a directory differs by filesystem
+// More than the kept folders come to, each of which ext4 counts as 4 KB and APFS as next to nothing.
+const DEPENDENCY = 200_000;
+
 test('a backup skips node_modules inside chat folders while keeping chat files, nested code, and symlinks', async () => {
   await using home = await temporaryHome();
 
@@ -83,15 +87,15 @@ test('a backup skips node_modules inside chat folders while keeping chat files, 
   await put(join(chats, 'note.txt'), 'hello');
   await put(join(chats, 'study-app/package.json'), '{"name":"study"}');
   await put(join(chats, 'study-app/src/index.ts'), 'export const x = 1;');
-  await put(join(chats, 'study-app/node_modules/pkg/index.js'), 'x'.repeat(20_000));
+  await put(join(chats, 'study-app/node_modules/pkg/index.js'), 'x'.repeat(DEPENDENCY));
   await put(join(chats, 'study-app/packages/web/src/app.ts'), 'export {};');
-  await put(join(chats, 'study-app/packages/web/node_modules/dep/index.js'), 'y'.repeat(20_000));
+  await put(join(chats, 'study-app/packages/web/node_modules/dep/index.js'), 'y'.repeat(DEPENDENCY));
   await symlink('/elsewhere/shared', join(chats, 'study-app/link'));
 
   const place = pretendPlace(home.path);
   const planned = await copySize(backupParts(place), (part) => part.live);
 
-  expect(planned).toBeLessThan(10_000);
+  expect(planned).toBeLessThan(DEPENDENCY);
 
   const { folder } = await createBackup(place, 'update', '0.1.0 (abc123def)');
   const copiedChats = join(folder, '.config/visor/chats');
