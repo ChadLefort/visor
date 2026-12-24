@@ -1,19 +1,10 @@
-/* oxlint-disable react-doctor/only-export-components -- The labels sit beside the glyphs they name. */
+/* oxlint-disable react-doctor/only-export-components -- The tones sit beside the glyphs they color. */
 import { agentTone } from '@visor/shared/agents/agent-tones';
 import type { AgentColor, StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import { Bot, Circle, CircleCheck, CirclePause } from 'lucide-react';
 import type { CSSProperties, FC } from 'react';
 
 import '../assets/agent-identity.css';
-
-const ROLE_LABELS: Record<StageAgentProgress['role'], string> = {
-  investigator: 'Investigator',
-  reviewer: 'Reviewer',
-  implementer: 'Implementer',
-};
-
-export const agentLabel = (agent: Pick<StageAgentProgress, 'agentName' | 'role'>) =>
-  agent.agentName ?? ROLE_LABELS[agent.role];
 
 export const agentToneStyle = (color?: AgentColor): CSSProperties & { '--agent-tone': string } => ({
   '--agent-tone': `var(--${agentTone(color)})`,

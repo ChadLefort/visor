@@ -20,7 +20,7 @@ it('names each linked machine once, however many stories use it', () => {
     '--linked',
     '--open-ticket',
     '--dev-servers',
-    '--end-to-end-tests',
+    '--e2e-tests',
     '--split-parts',
   );
 

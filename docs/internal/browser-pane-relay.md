@@ -70,7 +70,7 @@ Desktop host and page:
 
 - [`pane-views.ts`](../../apps/app/src/desktop/pane-views.ts) records views and sends `pane-seen`; [`host.ts`](../../apps/app/src/desktop/host.ts) forwards `paneHost` and `paneSeen`.
 - [`hooks.ts`](../../apps/app/src/web/browser/hooks.ts) reads host address from the bridge, [`views.ts`](../../apps/app/src/web/browser/views.ts) creates views, and [`PaneHost.tsx`](../../apps/app/src/web/browser/PaneHost.tsx) renders the badge in a relayed pane that says whose agent is using it. [`visibility.ts`](../../apps/app/src/web/browser/visibility.ts) names the **Open browser** button, and its `LEND_PANE` shows the toast when the setting is off.
-- `apps/app/src/server/browser/relay/relay.test.ts` runs the two-backend end-to-end fixture test over fake `fetch`.
+- `apps/app/src/server/browser/relay/relay.test.ts` runs the two-backend e2e fixture test over fake `fetch`.
 
 ## Trying it
 

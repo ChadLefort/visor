@@ -38,6 +38,7 @@ private struct ToolCode: View {
   let shown: ToolPresentation
   let running: Bool
   @State private var follows: Bool
+  @State private var place = ScrollPosition(edge: .top)
 
   init(shown: ToolPresentation, running: Bool) {
     self.shown = shown
@@ -72,11 +73,20 @@ private struct ToolCode: View {
       .padding(.horizontal, Space.md)
       .padding(.vertical, Space.sm + 2)
     }
-    .defaultScrollAnchor(follows ? .bottomLeading : .topLeading, for: .sizeChanges)
-    .onScrollPhaseChange { _, phase, context in
-      let end = context.geometry.contentSize.height - context.geometry.visibleRect.maxY
+    .scrollPosition($place)
+    .onScrollGeometryChange(for: CGFloat.self) {
+      $0.contentSize.height
+    } action: { _, _ in
+      if follows { place.scrollTo(edge: .bottom) }
+    }
+    .onScrollPhaseChange { before, phase, context in
+      let left = context.geometry.contentSize.height - context.geometry.visibleRect.maxY
 
-      if phase == .interacting { follows = false } else if phase == .idle { follows = end < 24 }
+      if phase == .interacting {
+        follows = false
+      } else if phase == .idle, before == .interacting || before == .decelerating {
+        follows = left < 24
+      }
     }
     .scrollBounceBehavior(.basedOnSize)
     .scrollEdgeFades([.vertical, .horizontal])

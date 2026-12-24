@@ -357,7 +357,13 @@ export const openInstance = async (
 
 export const git = (cwd: string, ...args: string[]) => {
   const ran = Bun.spawnSync(
-    ['git', '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.test', ...args],
+    [
+      'git',
+      ...['user.name=Fixture', 'user.email=fixture@example.test', 'maintenance.auto=false'].flatMap(
+        (each) => ['-c', each],
+      ),
+      ...args,
+    ],
     { cwd },
   );
 

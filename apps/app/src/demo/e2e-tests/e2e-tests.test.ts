@@ -1,14 +1,14 @@
 import { expect, test } from 'bun:test';
 
-import { END_TO_END_STORY } from './end-to-end-tests';
+import { E2E_STORY } from './e2e-tests';
 
 const answer = (...owner: string[]) => {
-  const reply = END_TO_END_STORY.reply({ owner, messages: [], results: 0 });
+  const reply = E2E_STORY.reply({ owner, messages: [], results: 0 });
 
   return reply && JSON.stringify(reply.content);
 };
 
-const ASKED = '@mac-mini run my end-to-end tests';
+const ASKED = '@mac-mini run my e2e tests';
 
 test('says who runs the tests, then adds nothing to the answer', () => {
   expect(answer(ASKED)).toContain('mac-mini is running them.');

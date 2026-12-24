@@ -14,6 +14,7 @@ struct ConversationRows: View {
   @Environment(\.windowVisibility) private var window
   #if os(macOS)
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(MentionLists.self) private var mentions: MentionLists?
     @State private var prewarmer = TranscriptPrewarmer()
     @State private var reuseKinds = ReuseKindCache()
   #endif
@@ -69,6 +70,7 @@ struct ConversationRows: View {
     TranscriptEntryView(entry: entry, model: model, restore: restore)
       #if os(macOS)
         .sceneObjects(app)
+        .environment(mentions)
       #else
         .environment(app)
       #endif

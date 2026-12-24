@@ -42,6 +42,7 @@ const SUITES = [
   'menus',
   'settings',
   'writing',
+  'mentions',
   'editor',
 ] as const;
 

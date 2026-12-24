@@ -15,6 +15,7 @@ public enum EditorMessage: Decodable, Sendable {
   case gitFile(GitFileReport)
   case review(drafts: Int)
   case unavailable(EditorUnavailable)
+  case history(EditorHistory)
   case log(String)
   case key(String)
 
@@ -38,6 +39,7 @@ public enum EditorMessage: Decodable, Sendable {
     case "gitFile": self = .gitFile(try GitFileReport(from: decoder))
     case "review": self = .review(drafts: try container.decode(Int.self, forKey: .drafts))
     case "unavailable": self = .unavailable(try EditorUnavailable(from: decoder))
+    case "history": self = .history(try EditorHistory(from: decoder))
     case "log": self = .log(try container.decode(String.self, forKey: .text))
     case "key": self = .key(try container.decode(String.self, forKey: .action))
     case let type:
@@ -60,9 +62,15 @@ public struct EditorUnavailable: Decodable, Sendable, Hashable {
   public let reason: String
 }
 
+public struct EditorHistory: Decodable, Sendable, Hashable {
+  public let folder: String
+  public let back: Bool
+  public let forward: Bool
+}
+
 public enum EditorMethod: String, CaseIterable, Sendable {
   case message, sent, dismiss, refresh, reveal, openTab, closeTab, closeOtherTabs, openFolder, showFile, scope, run,
-    side, layout, theme, scroll
+    side, layout, theme, scroll, scrollsSideways
   case readEdits, takeEdits, leaveTab
   case addToReview, sendReview
 }
@@ -79,4 +87,6 @@ public enum EditorCommand: String, CaseIterable, Sendable {
   case replace = "replace-code"
   case nextTab = "next-tab"
   case previousTab = "previous-tab"
+  case fileBack = "file-back"
+  case fileForward = "file-forward"
 }

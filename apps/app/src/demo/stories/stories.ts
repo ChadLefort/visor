@@ -4,7 +4,7 @@ import type { Application } from '~/server/runtime/application';
 
 import type { demoArguments } from '../arguments';
 import { COUNCIL_STORY } from '../council/council-story';
-import { END_TO_END_STORY } from '../end-to-end/end-to-end-tests';
+import { E2E_STORY } from '../e2e-tests/e2e-tests';
 import { MAC_MINI, PEER } from '../linked';
 import { NEEDS_STORY } from '../needs/needs-story';
 import {
@@ -13,9 +13,12 @@ import {
   OPEN_TICKET_CARDS,
   OPEN_TICKET_FILES,
 } from '../open-ticket';
+import type { PlayCommand } from '../sealed';
+import { SIDEBAR_STORY } from '../sidebar/sidebar-story';
 import { splitPartsStory } from '../split-parts/split-parts-story';
 import { VM_STORY } from '../vm-chat/vm-chat-story';
-import type { Story } from './story';
+import { TURRET_FILES } from '../workspace';
+import type { Files, Story } from './story';
 
 const OPEN_TICKET_STORY: Story = {
   files: OPEN_TICKET_FILES,
@@ -31,8 +34,9 @@ type Flags = Pick<
   | 'needsStory'
   | 'splitParts'
   | 'councilStory'
-  | 'endToEndTests'
+  | 'e2eTests'
   | 'vmChat'
+  | 'sidebarStory'
 >;
 
 export const demoStories = (flags: Flags, repository: string) => {
@@ -42,30 +46,52 @@ export const demoStories = (flags: Flags, repository: string) => {
     ...(flags.needsStory ? [NEEDS_STORY] : []),
     ...(flags.splitParts ? [splitPartsStory(repository)] : []),
     ...(flags.councilStory ? [COUNCIL_STORY] : []),
-    ...(flags.endToEndTests ? [END_TO_END_STORY] : []),
+    ...(flags.e2eTests ? [E2E_STORY] : []),
     ...(flags.vmChat ? [VM_STORY] : []),
+    ...(flags.sidebarStory ? [SIDEBAR_STORY] : []),
   ];
 
   const machines = [PEER, ...told.flatMap((story) => story.machines ?? [])];
   const settings: Partial<SettingsValues> = {};
 
-  for (const story of told) Object.assign(settings, story.settings);
+  const projects: Record<string, Files> = { 'turret-calibration': TURRET_FILES };
+
+  for (const story of told) {
+    Object.assign(settings, story.settings);
+
+    for (const [name, files] of Object.entries(story.projects ?? {})) {
+      projects[name] = { ...projects[name], ...files };
+    }
+  }
 
   return {
     files: Object.fromEntries(told.flatMap((story) => Object.entries(story.files ?? {}))),
+    projects,
     settings,
     cards: told.flatMap((story) => story.cards ?? []),
     models: told.flatMap((story) => story.models ?? []),
     machines: [...new Map(machines.map((machine) => [machine.url, machine])).values()],
     reports: told.flatMap((story) => story.reports ?? []),
     replies: told.flatMap((story) => story.reply ?? []),
-    play: told.find((story) => story.play)?.play,
+    play: (app: () => Application): PlayCommand => {
+      const plays = told.flatMap((story) => story.play?.(app) ?? []);
+
+      return (command, signal) => {
+        for (const play of plays) {
+          const played = play(command, signal);
+
+          if (played) return played;
+        }
+
+        return undefined;
+      };
+    },
     runs: (key: string) => told.every((story) => story.runs?.(key) ?? true),
     seed: async (app: Application) => {
       for (const story of told) await story.seed?.(app, repository);
     },
     settle: async (app: Application) => {
-      for (const story of told) await story.settle?.(app);
+      for (const story of told) await story.settle?.(app, repository);
     },
   };
 };

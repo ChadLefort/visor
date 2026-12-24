@@ -89,6 +89,7 @@ try {
     needsStory,
     splitParts,
     vmChat,
+    sidebarStory,
   } = options;
 
   // `--port 0` takes a free port from the system, held until the server binds it, so nothing else
@@ -167,7 +168,7 @@ try {
     { DEMO_GITHUB_JOBS },
     { DEMO_JIRA_BOARD },
     { DEMO_MODEL, createDemoModels },
-    { seedPlanning },
+    { seedPlanning, seedSnoozed },
     { createDemoHome },
     { createDemoGoogle },
     { createDemoBeszel },
@@ -184,7 +185,7 @@ try {
     {
       ageDemoWorktrees,
       createDemoRepository,
-      createTurretRepository,
+      createSideRepository,
       demoManagedCli,
       demoRepositoryProvider,
       shareChamberMockup,
@@ -200,7 +201,7 @@ try {
     { seedTerminalColorsChat },
     { seedRealChat },
     { seedUsageHistory },
-    { sealedOverrides, sealedSettings },
+    { playedChatShell, sealedOverrides, sealedSettings },
     { CHROME },
   ] = await Promise.all([
     import('./server/database/profile-paths'),
@@ -330,8 +331,15 @@ try {
   }
 
   const turrets = join(home, 'development', 'turret-calibration');
+  const sideProjects: string[] = [];
 
-  await createTurretRepository(turrets);
+  for (const [name, files] of Object.entries(stories.projects)) {
+    const path = join(home, 'development', name);
+
+    await createSideRepository(path, files);
+    sideProjects.push(path);
+  }
+
   await createDemoSkills(join(home, '.agents/skills'), fresh);
   await createDemoBundledSkills(join(root, 'bundled-skills'));
   await createDemoMcp({ agentDir, home });
@@ -430,15 +438,17 @@ try {
   const respond = createDemoResponder(scenarios, repository, stories.replies);
   const models = () => createDemoModels(respond, tokensPerSecond, stories.models);
 
-  const sealing = sealed
+  const playCommand = stories.play(() => app);
+
+  const sealing: Partial<ReturnType<typeof sealedOverrides>> = sealed
     ? sealedOverrides({
         root,
         home,
         database,
         playedWorktree: playedTerminal ? () => board?.worktree() : undefined,
-        playCommand: stories.play?.(() => app),
+        playCommand,
       })
-    : {};
+    : { chatShell: playedChatShell(playCommand) };
 
   const vmVisors = vmChat
     ? createDemoVmVisors({
@@ -679,7 +689,11 @@ try {
       for (const { key, summary, description } of scenarios.filter(
         (item) => item.mode === mode && stories.runs(item.key),
       )) {
-        await app.jira.createTicket({ key, summary, description });
+        await app.jira.createTicket({
+          key,
+          summary: stories.cards.find(([card]) => card === key)?.[1] ?? summary,
+          description,
+        });
         await demoIdle(app);
       }
     }
@@ -689,7 +703,7 @@ try {
   };
 
   const seedDemo = async () => {
-    await app.projects.addProjects({ paths: [repository, turrets] });
+    await app.projects.addProjects({ paths: [repository, ...sideProjects] });
 
     await seedTickets();
 
@@ -731,6 +745,9 @@ try {
       needsStory ? startedAt + NOTHING_DUE_MS : startedAt,
       boardRuns ? undefined : [],
     );
+
+    if (!sidebarStory) await seedSnoozed(app, startedAt);
+
     await demoHome.seed(app, stories.settings.eventReminder);
     await demoGoogle.seed(app);
     await demoBeszel.seed(app);

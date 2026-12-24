@@ -6,6 +6,8 @@ import {
 } from '@visor/shared/build/desktop-runtime';
 import { GITHUB, SITE_ORIGIN } from '@visor/shared/site';
 
+import { REPOSITORY } from './repository';
+
 // oxlint-disable-next-line visor/comments -- Homebrew's name for macOS 27, the app's minimum
 const MACOS = ':golden_gate';
 
@@ -45,7 +47,6 @@ end
 
 export const releaseSha256 = (version: string) => {
   const name = `${macDmgName(version)}.sha256`;
-  const repository = new URL(GITHUB).pathname.slice(1);
 
   const { exitCode, stdout, stderr } = Bun.spawnSync(
     [
@@ -54,7 +55,7 @@ export const releaseSha256 = (version: string) => {
       'download',
       `v${version}`,
       '--repo',
-      repository,
+      REPOSITORY,
       '--pattern',
       name,
       '--output',

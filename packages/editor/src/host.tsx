@@ -70,6 +70,7 @@ export type EditorSurface = {
   comments: NativeComments;
   tabs: NativeTabs;
   files: NativeFiles;
+  history: (directory: string, steps: { back: boolean; forward: boolean }) => void;
   movePane: (action: KeyAction) => void;
 };
 

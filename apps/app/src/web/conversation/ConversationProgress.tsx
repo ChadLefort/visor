@@ -1,3 +1,4 @@
+import { agentLabel } from '@visor/shared/agents/agent-label';
 import type { CouncilRun } from '@visor/shared/agents/council';
 import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import type { Ticket, TicketStage } from '@visor/shared/chats/ticket';
@@ -11,7 +12,7 @@ import { Button, Disclosure, DisclosurePanel, Heading } from 'react-aria-compone
 
 import { CouncilPanel } from '~/web/council/CouncilPanel';
 import { RunsPanel } from '~/web/orchestration/RunsPanel';
-import { AgentGlyph, agentLabel, agentToneStyle } from '~/web/runs/agents/agent-identity';
+import { AgentGlyph, agentToneStyle } from '~/web/runs/agents/agent-identity';
 import { StageAgents } from '~/web/runs/agents/StageAgents';
 
 import { markVerticalScrollEdges } from './composer/scroll-edges';

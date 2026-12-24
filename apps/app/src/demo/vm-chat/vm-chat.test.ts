@@ -34,7 +34,7 @@ afterEach(async () => {
   if (root) await rm(root, { recursive: true, force: true });
 });
 
-const VM_CHAT = 'API: try the oven again when it times out.';
+const VM_CHAT = 'Fix: try the oven again when it times out.';
 
 const answer = (owner: string[], results = 0) => {
   const messages: Message[] = [

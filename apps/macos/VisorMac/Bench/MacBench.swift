@@ -77,6 +77,22 @@
         report["browser"] = try await script.browser(page: try page(), blocks: scenario == "browser")
       case "browser-media":
         report["media"] = try await script.browserMedia(page: try page())
+      case "mention-check":
+        let checked = try await MentionCheck(script, in: try chat("VisorBenchChat")).run()
+
+        report["mentions"] = checked
+
+        if let failed = checked["failed"] as? Int, failed > 0 {
+          report["failure"] = "\(failed) of the mention check's steps failed."
+        }
+      case "new-chat-look":
+        let looked = try await script.newChatLook()
+
+        report["newChat"] = looked
+
+        if let failed = looked["failed"] as? Int, failed > 0 {
+          report["failure"] = "\(failed) of the new chats opened without the caret in their message box."
+        }
       case "editor":
         let checked = try await EditorCheck.run(window, frames)
 

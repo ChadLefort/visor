@@ -1,6 +1,6 @@
 import { typingTime } from '../motion/typed';
 
-export const REQUEST = 'Split this: the API on mac-mini, the front-end on devbox, the docs here';
+export const REQUEST = 'Split this: the e2e tests on mac-mini, a load test on devbox, the fix here';
 export const TYPE_AT = 0.3;
 const START_AT = TYPE_AT + typingTime(REQUEST) + 1.2;
 const TRAVEL = 0.6;
@@ -10,12 +10,28 @@ interface Line {
   model: string;
   instance: string;
   work: number;
+  runs?: string;
+  prints?: string;
 }
 
 const LINES: readonly Line[] = [
-  { title: 'API', model: 'GPT-6.2 Sol', instance: 'mac-mini', work: 2.2 },
-  { title: 'Front-end', model: 'Claude Opus 5.6', instance: 'devbox', work: 2.6 },
-  { title: 'Docs', model: 'Claude Opus 5.6', instance: 'This Mac', work: 2.4 },
+  {
+    title: 'E2E tests',
+    model: 'GPT-6.2 Sol',
+    instance: 'mac-mini',
+    work: 2.6,
+    runs: 'bunx playwright test',
+    prints: '640 passed (38.0m)',
+  },
+  {
+    title: 'Load test',
+    model: 'Claude Opus 5.6',
+    instance: 'devbox',
+    work: 2.4,
+    runs: 'k6 run --stage 15s:10000 load.js',
+    prints: '10000/10000 VUs',
+  },
+  { title: 'The fix', model: 'Claude Opus 5.6', instance: 'This Mac', work: 1.8 },
 ];
 
 const WORK_AT = START_AT + TRAVEL;
@@ -107,10 +123,18 @@ const LINE_WORDS: Record<LineState, string> = {
   back: 'Handed back',
 };
 
+const wordsAt = (line: Line, t: number) => {
+  const state = lineStateAt(line, t);
+  const own = { working: line.runs, done: line.prints, proposed: undefined, back: undefined };
+
+  return own[state] ?? LINE_WORDS[state];
+};
+
 export interface Seat {
   name: string;
   detail: string;
   status: string;
+  busy: boolean;
   written: number;
   pulse?: number;
 }
@@ -121,6 +145,7 @@ export const seatsAt = (t: number): Seat[] => {
       name: member.name,
       detail: member.model,
       status: memberStateAt(member, t),
+      busy: memberStateAt(member, t) === 'Working',
       written: finishedShare(member, t),
     }));
   }
@@ -128,14 +153,15 @@ export const seatsAt = (t: number): Seat[] => {
   return LINES.map((line) => ({
     name: line.instance,
     detail: `${line.title}, ${line.model}`,
-    status: LINE_WORDS[lineStateAt(line, t)],
+    status: wordsAt(line, t),
+    busy: lineStateAt(line, t) === 'working',
     written: progressAt(line, t),
     pulse: pulseAt(line, t),
   }));
 };
 
 const TOLD: Record<Stage, string> = {
-  Split: 'Three parts, each with its own branch, machine and model.',
+  Split: 'The heavy parts go to other machines. This one stays free.',
   Run: 'All three at once. Their questions come back to this chat.',
   Combine: 'Stacks the three branches and settles any conflicts.',
   Validate: 'Runs your checks on the whole stack.',

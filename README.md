@@ -18,12 +18,13 @@
   <img alt="Visor's Mac app: a chat working on a ticket, beside the page it's changing" src="apps/site/src/media/app/pick-one-dark.webp" width="100%">
 </p>
 
-- **Panes.** In the Mac app, open anything beside anything. Chats, files, terminals and the browser split the window, or take a tab of their own.
+- **Panes.** In the Mac app, open anything beside anything. Chats, files, terminals and the browser split the window, or take a tab of their own. Split, move and resize them with your keyboard or your mouse.
 - **Terminals.** Your [Rex](https://www.superlogical.com/rex) sessions from all your machines, as panes beside the chat in the Mac app and on your iPhone. Rex is by [Mitchell Hashimoto](https://github.com/mitchellh) and the team at Superlogical.
 - **Workflows.** Eight stages for a ticket, three for a small fix, one for research, or your own. Each stage waits for your OK, or runs on Auto.
 - **Orchestrate.** Big work splits up across the models and machines you pick, then comes back as one.
 - **VMs.** Give a chat its own VM, with its own checkout and dev servers. They run on [devvm](https://devvm.dev) by [CJ Reynolds](https://github.com/w3cj).
-- **Needs you.** One list of what's waiting on you. Answer it there and it clears.
+- **Sidebar.** It changes with where you are: projects and their chats in Work, pull requests in GitHub, files in Code, the changed files in a review.
+- **Needs you.** One list of what's waiting on you, at the top of that sidebar. Answer it there and it clears.
 - **iPhone.** The same chats in your pocket. TestFlight soon.
 
 There's also a code editor, a git graph, dev tools, emulators, crons, memory, GitHub and Jira pages and a chat for the terminal.

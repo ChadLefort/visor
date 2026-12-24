@@ -39,7 +39,7 @@ export const NeedsYou = () => {
       ref={ref}
       id="needs"
       name="needs you"
-      words="one list of everything that waits on you, from your agents, github and your servers. what can't wait comes first."
+      words="everything that waits on you, from your agents, github and your servers, on top of a sidebar that changes with where you are: projects, pull requests, files."
     >
       <div className="panel">
         <div className="panel-head">

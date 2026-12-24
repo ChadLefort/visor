@@ -89,6 +89,12 @@ export const openDemoApi = async (
       }),
     );
 
+  const receive = (sent: Request) => {
+    sent.headers.set('Host', new URL(config.origin).host);
+
+    return api.fetch(sent);
+  };
+
   const signed = await request('/api/auth/sign-in', owner.credentials);
 
   cookie = signed.headers.get('set-cookie')?.split(';')[0] ?? '';
@@ -100,5 +106,5 @@ export const openDemoApi = async (
     await rm(root, { recursive: true, force: true });
   };
 
-  return { ...paths, app, request, close };
+  return { ...paths, app, request, receive, close };
 };

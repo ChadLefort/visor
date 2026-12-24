@@ -227,6 +227,7 @@ import {
   MAX_INDENT_WIDTH,
   USUAL_LANGUAGES,
 } from '@visor/shared/code/editor-settings';
+import { FILE_CONTEXT } from '@visor/shared/code/file-context';
 import { MAX_FILE_MENTIONS } from '@visor/shared/code/file-mentions';
 import { MAX_HIGHLIGHT_LENGTH } from '@visor/shared/code/highlight';
 import { editorApiPath } from '@visor/shared/code/paths';
@@ -1650,6 +1651,7 @@ const promptToolsContract = () => ({
     councilPrefix: COUNCIL_PREFIX,
     agentPrefix: agentToken({ id: '' }).slice(1),
     newAgent: 'subagent',
+    fileContext: FILE_CONTEXT,
   },
   commentIds: { line: pattern(COMMENT_ID_LINE), hints: COMMENT_HINTS },
   ...githubContract(),

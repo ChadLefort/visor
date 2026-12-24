@@ -60,6 +60,7 @@ struct SelectableLine: NSViewRepresentable {
     private var picked = ""
     private let storage = NSTextStorage()
     private let layout = MarkdownLayoutManager()
+    private let glyphs = MarkdownGlyphDelegate()
     private let container = NSTextContainer(size: CGSize(width: 0, height: CGFloat.greatestFiniteMagnitude))
 
     // oxlint-disable-next-line visor/comments -- TextKit 1 lays out whole text for sizing and draws quote bars
@@ -112,6 +113,7 @@ struct SelectableLine: NSViewRepresentable {
 
       if view.selectedRange().length > 0 { view.setSelectedRange(NSRange(location: 0, length: 0)) }
 
+      layout.delegate = spec.text.hasChips ? glyphs : nil
       storage.setAttributedString(spec.text)
       shown = spec.text
       fits = [:]
@@ -201,6 +203,12 @@ struct SelectableLine: NSViewRepresentable {
 /// move the transcript.
 private final class StillTextView: NSTextView {
   private var resizing = false
+
+  override func draw(_ dirtyRect: NSRect) {
+    guard layoutManager?.delegate != nil else { return super.draw(dirtyRect) }
+
+    drawMentions(in: dirtyRect) { super.draw(dirtyRect) }
+  }
 
   override func setFrameSize(_ size: NSSize) { stayingPut { super.setFrameSize(size) } }
 

@@ -374,19 +374,13 @@ private struct DeployConfirm: View {
             .foregroundStyle(Palette.text)
         }
 
-        HStack(spacing: Space.xs) {
-          Spacer()
-          Button("Cancel", action: cancel)
-            .buttonStyle(BoardButtonStyle())
-            .keyboardShortcut(.cancelAction)
-          Button(
-            "Start \(plural(plan.dispatches.count, "workflow"))", role: plan.production ? .destructive : nil,
-            action: confirm
-          )
-          .buttonStyle(BoardButtonStyle(prominent: !plan.production))
-          .disabled(plan.production && !sure)
-          .keyboardShortcut(.defaultAction)
-        }
+        PopoverAnswers(
+          dismiss: PopoverAnswer(label: "Cancel", choose: cancel),
+          confirm: PopoverAnswer(
+            label: "Start \(plural(plan.dispatches.count, "workflow"))", role: plan.production ? .destructive : nil,
+            prominent: !plan.production, ready: !plan.production || sure, choose: confirm),
+          startsOnConfirm: !plan.production
+        )
         .padding(.top, Space.xs)
       }
       .font(.system(size: 13))

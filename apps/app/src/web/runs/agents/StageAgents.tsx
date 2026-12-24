@@ -1,3 +1,4 @@
+import { agentLabel } from '@visor/shared/agents/agent-label';
 import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import type { TicketStage } from '@visor/shared/chats/ticket';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
@@ -8,7 +9,7 @@ import { Button } from 'react-aria-components';
 
 import { ProgressSection } from '~/web/conversation/ProgressSection';
 
-import { AgentGlyph, agentLabel, AgentStatusIcon, agentToneStyle } from './agent-identity';
+import { AgentGlyph, AgentStatusIcon, agentToneStyle } from './agent-identity';
 import { AgentRuntime, AgentSheet } from './AgentSheet';
 
 type StageAgentsProps = {

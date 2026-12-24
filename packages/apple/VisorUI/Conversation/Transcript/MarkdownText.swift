@@ -7,6 +7,10 @@ struct MarkdownText: View {
   var images = ImagePolicy.none
   var hugs = false
   var plain = false
+  #if os(macOS)
+    var mentionedFiles: [String]?
+    @Environment(MentionLists.self) private var mentions: MentionLists?
+  #endif
   @Environment(CommitLinks.self) private var links: CommitLinks?
   @Environment(\.replyComment) private var comment
   @Environment(\.dynamicTypeSize) private var typeSize
@@ -50,7 +54,7 @@ struct MarkdownText: View {
 
   private var selectable: some View {
     let read = MarkdownRead.of(text)
-    let pieces = read.pieces(commits: commits(read), size: typeSize, bright: hugs)
+    let pieces = pieces(read)
 
     return VStack(alignment: .leading, spacing: 0) {
       ForEach(Array(pieces.enumerated()), id: \.offset) { _, piece in
@@ -67,6 +71,17 @@ struct MarkdownText: View {
         .padding(.top, piece.gap)
       }
     }
+  }
+
+  private func pieces(_ read: MarkdownRead) -> [MarkdownPiece] {
+    #if os(macOS)
+      if let mentionedFiles, let mentions, text.contains("@") {
+        return read.pieces(
+          naming: mentions.sources(files: mentionedFiles), commits: commits(read), size: typeSize, bright: hugs)
+      }
+    #endif
+
+    return read.pieces(commits: commits(read), size: typeSize, bright: hugs)
   }
 
   private func commits(_ read: MarkdownRead) -> [String: String] {

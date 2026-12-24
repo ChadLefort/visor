@@ -15,18 +15,11 @@ final class MentionSearch {
       case file = "Files"
     }
 
-    enum Mark: Hashable {
-      case symbol(String)
-      case agent(icon: String?, role: String?, color: String?)
-      case instance(LinkMember)
-      case provider(String)
-    }
-
     let kind: Kind
     let token: String
     let label: String
     var detail: String = ""
-    let mark: Mark
+    let mention: Mention
     var disabled = false
     var addsSpace = true
     var filePath: String?
@@ -34,19 +27,19 @@ final class MentionSearch {
     var id: String { kind.rawValue + ":" + token }
 
     #if os(macOS)
-      fileprivate var shown: (name: String, note: String) {
-        switch kind {
-        case .workflow: (detail, token)
-        case .council: ("Council · " + token.dropFirst(MentionRules.shared.councilPrefix.count), detail)
-        case .conversation: (detail, label == token ? "" : label)
-        case .file:
-          (
-            (token as NSString).lastPathComponent,
-            detail.isEmpty ? (token as NSString).deletingLastPathComponent : detail
-          )
-        case .agent where token == MentionRules.shared.newAgent: (detail, "Start a general helper")
-        case .instance, .runningAgent, .agent, .model:
-          (label.hasPrefix("@") ? String(label.dropFirst()) : label, detail)
+      fileprivate var shown: (name: String, note: String) { (name, note) }
+
+      private var name: String {
+        if case .remoteChat(let chat, _) = mention { chat.summary } else { mention.name }
+      }
+
+      private var note: String {
+        switch mention {
+        case .workflow, .remoteChat: token
+        case .chat: label == token ? "" : label
+        case .file: detail.isEmpty ? (token as NSString).deletingLastPathComponent : detail
+        case .newAgent: "Start a general helper"
+        case .instance, .agent, .definition, .council, .model: detail
         }
       }
     #else
@@ -62,14 +55,15 @@ final class MentionSearch {
     .instance, .runningAgent, .agent, .workflow, .council, .model, .file, .conversation,
   ]
 
-  @ObservationIgnored private var agents: [AgentDefinition]?
-  @ObservationIgnored private var remote: [RemoteChat]?
-  @ObservationIgnored private var workflows: [WorkflowName]?
-  @ObservationIgnored private var councils: [CouncilFile]?
-  @ObservationIgnored private var loading: Set<Source> = []
+  @ObservationIgnored private var queries: QueryStore?
   @ObservationIgnored private var asked: Asked?
 
-  private enum Source { case agents, workflows, councils, remote }
+  private var definitions: [AgentDefinition] { queries?[MentionService.definitions].value ?? [] }
+  private var workflows: [WorkflowName] { queries?[MentionService.workflows].value ?? [] }
+  private var councils: [CouncilFile] { queries?[MentionService.councils].value ?? [] }
+  private var remote: [RemoteChat] {
+    asked?.ticket.flatMap { queries?[MentionService.remoteChats($0)].value } ?? []
+  }
 
   private struct Asked {
     let query: String
@@ -106,38 +100,6 @@ final class MentionSearch {
     MentionQuery.find(in: text, selectionStart: text.utf16.count)?.query
   }
 
-  func knownTokens(
-    app: AppModel, instances: [LinkMember], runningAgents: [StageAgent], fileMentions: [FileMention]
-  ) -> Set<String> {
-    let rules = MentionRules.shared
-    var tokens: Set<String> = [rules.newAgent]
-
-    for file in fileMentions { tokens.insert(file.path) }
-
-    for agent in runningAgents { tokens.insert(rules.agentPrefix + agent.id) }
-
-    for definition in agents ?? [] { tokens.insert(MentionHandle.of(definition.name)) }
-
-    for member in instances { tokens.insert(MentionHandle.of(member.name)) }
-
-    for chat in remote ?? [] {
-      tokens.insert("\(MentionHandle.of(chat.instance.name)):\(chat.number)")
-    }
-
-    for conversation in app.dashboard?.conversations ?? [] { tokens.insert(conversation.key) }
-
-    for workflow in workflows ?? [] { tokens.insert(rules.workflowPrefix + workflow.id) }
-
-    for council in councils ?? [] { tokens.insert(rules.councilPrefix + council.name) }
-
-    for model in app.catalog.models {
-      tokens.insert(model.reference)
-      for level in model.thinkingLevels { tokens.insert("\(model.reference):\(level.rawValue)") }
-    }
-
-    return tokens
-  }
-
   func search(
     _ query: String, app: AppModel, client: VisorClient?, instances: [LinkMember], directory: String?, ticket: String?,
     runningAgents: [StageAgent] = [], fileLimitReached: Bool = false
@@ -151,7 +113,8 @@ final class MentionSearch {
       files: directory == nil ? [] : asked?.files ?? [])
 
     asked = asking
-    loadSources(client: client, ticket: ticket, linked: !instances.isEmpty)
+    queries = client.map { app.queries(for: $0) }
+    loadSources(ticket: ticket, linked: !instances.isEmpty)
     show()
 
     guard let directory, let client, asking.level == nil, narrowed(asking) == nil else { return }
@@ -164,7 +127,7 @@ final class MentionSearch {
       Option(
         kind: .file, token: path, label: path,
         detail: fileLimitReached ? "File limit reached" : "",
-        mark: .symbol("doc"), disabled: fileLimitReached, filePath: path)
+        mention: .file(path), disabled: fileLimitReached, filePath: path)
     }
     show()
   }
@@ -211,32 +174,23 @@ final class MentionSearch {
     guard !Task.isCancelled else { return }
 
     options = MentionQuery.rankFiles(query: query, paths: found).prefix(8).map {
-      Option(kind: .file, token: $0, label: $0, mark: .symbol("doc"), filePath: $0)
+      Option(kind: .file, token: $0, label: $0, mention: .file($0), filePath: $0)
     }
   }
 
-  private func loadSources(client: VisorClient?, ticket: String?, linked: Bool) {
-    guard let client else { return }
+  private func loadSources(ticket: String?, linked: Bool) {
+    load(MentionService.definitions)
+    load(MentionService.workflows)
+    load(MentionService.councils)
 
-    if agents == nil { load(.agents) { self.agents = try? await client.agentDefinitions() } }
-
-    if workflows == nil {
-      load(.workflows) { self.workflows = (try? await RunWorkflows.load(client))?.choices }
-    }
-
-    if councils == nil { load(.councils) { self.councils = try? await client.allCouncils() } }
-
-    if remote == nil, let ticket, linked {
-      load(.remote) { self.remote = try? await client.remoteChats(ticket) }
-    }
+    if let ticket, linked { load(MentionService.remoteChats(ticket)) }
   }
 
-  private func load(_ source: Source, _ read: @escaping () async -> Void) {
-    guard loading.insert(source).inserted else { return }
+  private func load<Value>(_ query: Query<Value>) {
+    guard let list = queries?[query], list.stale else { return }
 
     Task {
-      await read()
-      loading.remove(source)
+      await list.load()
       show()
     }
   }
@@ -256,7 +210,7 @@ final class MentionSearch {
       rows.append(
         Option(
           kind: .model, token: picked.reference, label: "@" + picked.shortName,
-          detail: "Default thinking", mark: .provider(picked.provider)))
+          detail: "Default thinking", mention: .model(picked, nil)))
     }
 
     rows += picked.thinkingLevels
@@ -265,7 +219,7 @@ final class MentionSearch {
         Option(
           kind: .model, token: "\(picked.reference):\(level.rawValue)",
           label: "@\(picked.shortName):\(level.rawValue)", detail: "Thinking \(level.rawValue)",
-          mark: .provider(picked.provider))
+          mention: .model(picked, level))
       }
 
     return rows
@@ -293,17 +247,19 @@ final class MentionSearch {
     }
 
     let handle = name.lowercased()
-    let chats = (remote ?? []).filter { MentionHandle.of($0.instance.name) == handle }
+    let chats = remote.filter { MentionHandle.of($0.instance.name) == handle }
 
     guard !chats.isEmpty else { return nil }
 
-    return chats.filter { String($0.number).hasPrefix(level) }.map { chat in
-      let token = "\(MentionHandle.of(chat.instance.name)):\(chat.number)"
-      let member =
-        instances.first { $0.url == chat.instance.url } ?? LinkMember(url: chat.instance.url, name: chat.instance.name)
+    return chats.filter { String($0.number).hasPrefix(level) }.map { remoteOption($0, instances: instances) }
+  }
 
-      return Option(kind: .instance, token: token, label: "@" + token, detail: chat.summary, mark: .instance(member))
-    }
+  private func remoteOption(_ chat: RemoteChat, instances: [LinkMember]) -> Option {
+    let token = "\(MentionHandle.of(chat.instance.name)):\(chat.number)"
+
+    return Option(
+      kind: .instance, token: token, label: "@" + token, detail: chat.summary,
+      mention: .remoteChat(chat, on: chat.member(among: instances)))
   }
 
   private func runningAgentOptions(
@@ -315,50 +271,51 @@ final class MentionSearch {
       .map { agent in
         Option(
           kind: .runningAgent, token: prefix + agent.id, label: "@" + agent.name, detail: agent.statusLabel,
-          mark: .agent(icon: agent.icon, role: agent.role, color: agent.color))
+          mention: .agent(agent))
       }
   }
 
   private func definitionOptions(matches: (String) -> Bool, newAgent: String) -> [Option] {
-    var result: [Option] = (agents ?? [])
+    var result: [Option] =
+      definitions
       .filter { matches($0.name) || matches($0.description) }
       .prefix(4)
       .map {
         Option(
           kind: .agent, token: MentionHandle.of($0.name), label: "@" + $0.name, detail: $0.description,
-          mark: .agent(icon: $0.icon, role: nil, color: $0.color))
+          mention: .definition($0))
       }
 
     if matches("New subagent") || matches("general helper") || matches(newAgent) {
       result.append(
         Option(
           kind: .agent, token: newAgent, label: "@" + newAgent, detail: "New subagent",
-          mark: .symbol("sparkles")))
+          mention: .newAgent))
     }
 
     return result
   }
 
   private func workflowOptions(matches: (String) -> Bool, prefix: String) -> [Option] {
-    (workflows ?? [])
+    workflows
       .filter { matches($0.name) || matches($0.id) || matches(prefix) }
       .prefix(4)
       .map { workflow in
         Option(
           kind: .workflow, token: prefix + workflow.id, label: "@" + prefix + workflow.id, detail: workflow.name,
-          mark: .symbol("arrow.triangle.branch"))
+          mention: .workflow(workflow))
       }
   }
 
   private func councilOptions(matches: (String) -> Bool, prefix: String) -> [Option] {
-    (councils ?? [])
+    councils
       .filter { matches($0.name) || matches($0.description ?? "") || matches(prefix) }
       .prefix(4)
       .map { council in
         Option(
           kind: .council, token: prefix + council.name, label: "@" + prefix + council.name,
           detail: Self.about(council),
-          mark: .symbol("person.3"), disabled: council.lineup == nil)
+          mention: .council(council), disabled: council.lineup == nil)
       }
   }
 
@@ -379,7 +336,7 @@ final class MentionSearch {
       .map {
         Option(
           kind: .conversation, token: $0.key, label: $0.shownKey ?? $0.key, detail: $0.summary,
-          mark: .symbol("bubble.left"))
+          mention: .chat(key: $0.key, summary: $0.summary))
       }
   }
 
@@ -398,7 +355,7 @@ final class MentionSearch {
           Option(
             kind: .model, token: "\(model.reference):\(option.rawValue)",
             label: "@\(model.shortName):\(option.rawValue)", detail: "Thinking \(option.rawValue)",
-            mark: .provider(model.provider))
+            mention: .model(model, option))
         }
       }
       .prefix(8)
@@ -408,7 +365,7 @@ final class MentionSearch {
     return matching.map { model in
       Option(
         kind: .model, token: model.reference, label: "@" + model.shortName,
-        detail: "Ask \(model.shortName) this once", mark: .provider(model.provider),
+        detail: "Ask \(model.shortName) this once", mention: .model(model, nil),
         addsSpace: model.thinkingLevels.isEmpty)
     }
   }
@@ -419,15 +376,11 @@ final class MentionSearch {
     let linked = instances.filter { matches($0.name) }.prefix(3).map {
       Option(
         kind: .instance, token: MentionHandle.of($0.name), label: MentionHandle.token($0.name),
-        detail: $0.place, mark: .instance($0))
+        detail: $0.place, mention: .instance($0))
     }
 
-    let chats = (remote ?? []).filter { matches($0.summary) || matches($0.instance.name) }.prefix(3).map {
-      let token = "\(MentionHandle.of($0.instance.name)):\($0.number)"
-      let url = $0.instance.url
-      let member = instances.first { $0.url == url } ?? LinkMember(url: url, name: $0.instance.name)
-
-      return Option(kind: .instance, token: token, label: "@" + token, detail: $0.summary, mark: .instance(member))
+    let chats = remote.filter { matches($0.summary) || matches($0.instance.name) }.prefix(3).map {
+      remoteOption($0, instances: instances)
     }
 
     return Array(linked) + Array(chats)
@@ -456,7 +409,7 @@ struct MentionPanel: View {
                   if !option.disabled { pick(option) }
                 } label: {
                   HStack(spacing: 10) {
-                    mark(option).frame(width: ComposerLook.mentionMark)
+                    MentionMark(mention: option.mention, inMenu: true).frame(width: ComposerLook.mentionMark)
                     Text(option.shown.name).font(ComposerLook.mentionName).foregroundStyle(labelColor(option))
                       .lineLimit(1)
                     Text(option.shown.note).font(ComposerLook.menuDetail).foregroundStyle(Palette.muted).lineLimit(1)
@@ -487,20 +440,6 @@ struct MentionPanel: View {
   }
 
   private func labelColor(_ option: MentionSearch.Option) -> Color {
-    if case .agent(_, _, let color) = option.mark { return Palette.named(StageAgent.tone(color)) }
-
-    return Palette.text
-  }
-
-  @ViewBuilder
-  private func mark(_ option: MentionSearch.Option) -> some View {
-    switch option.mark {
-    case .symbol(let name):
-      Image(systemName: name).foregroundStyle(Palette.blue)
-    case .agent(let icon, let role, let color):
-      SubagentIcon(icon: icon, role: role, color: color, size: 16).frame(width: 20)
-    case .instance(let member): InstanceBadge(instance: member, size: 20)
-    case .provider(let provider): ProviderMark(provider: provider, size: 16)
-    }
+    option.mention.tone.map(Palette.named) ?? Palette.text
   }
 }

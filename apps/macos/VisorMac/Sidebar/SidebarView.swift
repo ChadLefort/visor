@@ -61,6 +61,7 @@ private struct SidebarTree: View {
   @Environment(PaneStore.self) private var paneStore
   @Environment(\.accessibilityReduceMotion) private var still
   @State private var reads = SidebarReads()
+  @State private var opened = SidebarOpened()
 
   var body: some View {
     let sidebar = paneStore.sidebar
@@ -101,7 +102,7 @@ private struct SidebarTree: View {
           BrowserSidebar(session: BrowserPlace.shared.model.session).padding(.horizontal, Space.xs)
         } else {
           SearchedConversations(
-            search: search, reads: reads, place: place, selected: selected(on: sidebar.path.last),
+            search: search, reads: reads, opened: $opened, place: place, selected: selected(on: sidebar.path.last),
             starting: starting(on: sidebar.path.last)
           )
           .padding(.horizontal, Space.xs)
@@ -109,11 +110,11 @@ private struct SidebarTree: View {
       }
       .sidebarScroll(shown)
       .id(panel)
-      .transition(.asymmetric(insertion: .opacity, removal: .identity))
       .mounted(at: .sidebarList)
 
       if panel == .places || panel == .browser { SidebarFooter().mounted(at: .sidebarList) }
     }
+    .transaction(value: panel) { $0.animation = nil }
     .animation(still ? nil : DeskMotion.fade, value: shown)
     .onChange(of: place) {
       search.query = ""
@@ -136,11 +137,17 @@ private struct SidebarTree: View {
   }
 }
 
+private struct SidebarOpened {
+  var folds: Set<SidebarTarget.Fold> = []
+  var stacks: [String: Bool] = [:]
+}
+
 private struct SearchedConversations: View {
   @Environment(AppModel.self) private var app
   @Environment(Keyboard.self) private var keyboard
   let search: SidebarSearch
   let reads: SidebarReads
+  @Binding var opened: SidebarOpened
   let place: Place
   let selected: String?
   let starting: String?
@@ -162,7 +169,7 @@ private struct SearchedConversations: View {
         .onChange(of: typing) { _, now in if !now && !search.active { search.open = false } }
     }
     ConversationGroups(
-      found: found, place: place, search: search, reads: reads, selected: selected, starting: starting
+      found: found, place: place, search: search, reads: reads, opened: $opened, selected: selected, starting: starting
     )
     .onChange(of: keyboard.searching, initial: true) { _, asked in if asked { search.open = true } }
   }
@@ -179,6 +186,7 @@ private struct ConversationGroups: View {
   let place: Place
   let search: SidebarSearch
   let reads: SidebarReads
+  @Binding var opened: SidebarOpened
   let selected: String?
   let starting: String?
   @Environment(Keyboard.self) private var keyboard
@@ -190,8 +198,6 @@ private struct ConversationGroups: View {
   @State private var projects = ProjectMoves()
   // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var heldProject: String?
-  @State private var unfolded: Set<SidebarTarget.Fold> = []
-  @State private var stacks: [String: Bool] = [:]
   @State private var cursor: String?
 
   var body: some View {
@@ -200,10 +206,10 @@ private struct ConversationGroups: View {
     #endif
     let dashboard = app.dashboard.map(moves.shown)
     let scoped = SidebarScoped(
-      scope, search: search, reads: reads, app: app, viewing: selected, stacks: stacks)
+      scope, search: search, reads: reads, app: app, viewing: selected, stacks: opened.stacks)
     let all = SidebarGroup.all(
       dashboard, needs: app.live.needs, scope: scope, projects: dashboard?.projects.map(projects.order),
-      linked: app.group.now.flatMap(SidebarRow.working), own: scoped?.groups ?? [], unfolded: unfolded, runs: runs,
+      linked: app.group.now.flatMap(SidebarRow.working), own: scoped?.groups ?? [], unfolded: opened.folds, runs: runs,
       open: selected)
     let listed = found.map { Self.groups($0, under: all.first { $0.id == "needs" }) } ?? all
     let arranging = found == nil ? Arranging(groups: listed, dashboard: dashboard, moves: moves, app: app) : nil
@@ -342,8 +348,8 @@ private struct ConversationGroups: View {
     switch row.target {
     case .fold(.archived, _): Task { await archivedPages.more() }
     case .fold(let fold, let open):
-      DeskMotion.panel { if open { unfolded.remove(fold) } else { unfolded.insert(fold) } }
-    case .stack(let stack, let open): DeskMotion.panel { stacks[stack.id] = !open }
+      DeskMotion.panel { if open { opened.folds.remove(fold) } else { opened.folds.insert(fold) } }
+    case .stack(let stack, let open): DeskMotion.panel { opened.stacks[stack.id] = !open }
     default: row.open(app, from: place)
     }
   }

@@ -5,7 +5,6 @@ import {
   Bug,
   Camera,
   Clock,
-  Eye,
   FileCode,
   GitBranch,
   GitPullRequest,
@@ -18,6 +17,7 @@ import {
   MousePointerClick,
   Network,
   Palette,
+  PanelLeft,
   PanelsTopLeft,
   Puzzle,
   Scale,
@@ -54,9 +54,9 @@ export const FEATURE_GROUPS = [
         Icon: GitBranch,
       },
       {
-        name: 'worktrees',
-        line: "Give a task its own, and agents stay out of each other's way.",
-        Icon: Blocks,
+        name: 'sidebar',
+        line: 'It changes with where you are. Projects in Work, files in Code, pull requests in GitHub.',
+        Icon: PanelLeft,
       },
       {
         name: 'github',
@@ -98,7 +98,11 @@ export const FEATURE_GROUPS = [
         line: 'Work on a schedule. It runs while you sleep and reports back.',
         Icon: Clock,
       },
-      { name: 'read-only', line: 'A stage can look around, but not touch.', Icon: Eye },
+      {
+        name: 'worktrees',
+        line: "Give a task its own, and agents stay out of each other's way.",
+        Icon: Blocks,
+      },
       {
         name: 'other machines',
         line: 'Link your computers and hand work from one to the next.',

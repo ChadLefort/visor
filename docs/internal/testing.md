@@ -4,7 +4,7 @@ Tests run on Bun across three layers:
 
 1. **Bun tests** (`*.test.ts`, `*.test.tsx`) for unit, route, integration, and happy-dom component tests.
 2. **Browser tests** (`*.browser.ts`) for isolated components or pages in real Chrome with Playwright Test and a fixture backend.
-3. **End-to-end and visual tests** (`apps/app/e2e/*.e2e.ts`, `*.visual.ts`) for the full built app against the demo.
+3. **E2E and visual tests** (`apps/app/e2e/*.e2e.ts`, `*.visual.ts`) for the full built app against the demo.
 
 Only Playwright launches a browser; [`browser-tests.test.ts`](../../tooling/test-lanes/browser-tests.test.ts) fails if a Bun test tries.
 
@@ -16,7 +16,7 @@ Only Playwright launches a browser; [`browser-tests.test.ts`](../../tooling/test
 | `bun run test:browser:affected` | Same for browser tests (base ref first, then Playwright flags)                                    |
 | `bun run test` / `test:ci`      | Full suite across all lanes (4 workers locally, 1 on CI)                                          |
 | `bun run test:browser [file]`   | Browser tests (`-g <name>`, `--headed`, `--debug`)                                                |
-| `bun run e2e`, `e2e:visual`     | End-to-end and visual regression tests                                                            |
+| `bun run e2e`, `e2e:visual`     | E2E and visual regression tests                                                                   |
 | `bun run test:timings`          | Refreshes `tooling/test-lanes/test-timings.json` (orders slow files first and balances CI shards) |
 
 - Always run from the repo root, `tooling/` or a workspace package dir so `bunfig.toml` preloads the test guard, [`test-preload.fixture.ts`](../../packages/testing/src/isolation/test-preload.fixture.ts). It gives each file a temp home. The root and `apps/app` load it through `apps/app/src/test-setup.ts`, which adds the app's logging. Elsewhere, tests hit your real home. A new workspace needs a `bunfig.toml` of its own, which `test-preload.test.ts` checks.
@@ -83,7 +83,11 @@ Tests must never touch owner config, credentials, CLIs, or network (Git config, 
 ### CI and releases
 
 - [Checks workflow](../../.github/workflows/checks.yml) runs `check`, sharded Bun tests (2 shards), browser tests in Google Chrome (6 shards), and Kotlin when the change reaches it, all on Linux; PRs run affected tests only. Its `mac` job runs Swift's format and lint and the [Mac tests](#mac-tests), and asks for one of GitHub's few Macs only when the change reaches `apps/ios/`, `apps/macos/`, `packages/apple/`, `tooling/ios/`, a shared fixture or one of those tests. [`reach.ts`](../../tooling/test-lanes/reach.ts) decides that and Kotlin, on a push to `main` from what was pushed. When GitHub finds no Mac for a push to `main`, [Checks again](../../.github/workflows/checks-again.yml) asks for one again. On a private repository Checks and E2E run only when started by hand, and Release doesn't run.
-- Pushing a `v<version>` tag triggers [Release workflow](../../.github/workflows/release.yml) (requires matching `apps/app/package.json` version, `CHANGELOG.md` entry, and secrets from `bun run release:secrets`). The secrets live in the `release` environment, so the run waits until the owner approves it on GitHub. Run `notarytool` under `caffeinate -d` with screen unlocked, keep the frame keystore matching the installed app, and update Homebrew with `bun run release:cask`.
+- A release is built in two halves, and [`release-files.json`](../../tooling/release/release-files.json) lists the files of each. Nothing in it waits for a GitHub Mac.
+  1. Push the `v<version>` tag. It must match `apps/app/package.json`'s version, and `CHANGELOG.md` needs a section for it. The [Release workflow](../../.github/workflows/release.yml) builds the Linux packages, the frame's APK and the Linux terminal downloads, and leaves them in a draft release. Its secrets come from `bun run release:secrets` and live in the `release` environment, so the run waits until the owner approves it on GitHub. Keep the frame keystore matching the installed app.
+  2. Run `bun run release:mac` on the owner's Mac, with the screen unlocked. It builds, signs, notarizes and checks the DMG and the Mac terminal download in a worktree of the tag, waits for the draft, checks every file, writes `SHA256SUMS`, uploads and publishes. `--draft` stops before publishing. After a failure, run it again: finished files stay in `~/Library/Caches/dev.visor.release` until the release is public. If the workflow ran again and replaced the draft, run it again too.
+  3. Update Homebrew with `bun run release:cask`.
+- `release:mac` first says what's missing. It needs Xcode 27.3, the pinned Zig, uv, the Bun in `package.json`'s `engines`, `gh` signed in, one Developer ID Application identity (or `VISOR_SIGN_IDENTITY` naming one) and a notary profile. The profile is `visor-notary`, or the one `APPLE_NOTARY_PROFILE` names, or `APPLE_ID`, `APPLE_APP_PASSWORD` and `APPLE_TEAM_ID`. Save it once with `xcrun notarytool store-credentials visor-notary --apple-id <id> --team-id <team>`, which asks for the app-specific password itself.
 
 ## What to test
 
@@ -138,7 +142,7 @@ Never edit shipped migrations or run `drizzle-kit push`. Inspect profiles only o
 
 `bun run dev:demo` launches an isolated demo on port 3142 with scripted models and fixture services (`--help` for flags), printing `Visor demo is idle.` once seeded and deleting its data on Ctrl-C. Native menus, notifications, and the browser pane still require manual desktop verification.
 
-## End-to-end and visual tests
+## E2E and visual tests
 
 [`playwright.e2e.config.ts`](../../playwright.e2e.config.ts) builds this checkout and runs the demo frozen at [`demo-clock.ts`](../../packages/testing/src/demo/demo-clock.ts):
 

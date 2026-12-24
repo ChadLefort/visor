@@ -71,6 +71,7 @@ import { rememberCodeView } from './memory';
 import type { CodeViewSearch } from './search';
 import { useCodePanes } from './useCodePanes';
 import type { CodePanesState } from './useCodePanes';
+import { useFileSteps } from './useFileSteps';
 import { useSplitKeys } from './useSplitKeys';
 import './assets/code.css';
 
@@ -495,6 +496,7 @@ const useCodeBrowser = (
   });
 
   useFileOpener(directory, setPane, panes.showFile, props.stepHistory);
+  useFileSteps(directory, file, files.tree.data);
 
   const open = (path: string, line?: number) => {
     setPane('code');
