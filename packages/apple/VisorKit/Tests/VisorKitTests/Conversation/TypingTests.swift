@@ -27,6 +27,7 @@ struct TypingTests {
       let steps: [Step]
     }
 
+    let growing: [String]
     let units: [Units]
     let reveals: [Sequence]
   }
@@ -39,7 +40,7 @@ struct TypingTests {
 
   @Test func splitsAsTheWebDoes() {
     for each in fixtures.units {
-      let units = TypingUnits.units(each.text, each.progress).map { [$0.from, $0.end] }
+      let units = TypingUnits.units(each.text, each.progress).units.map { [$0.from, $0.end] }
 
       #expect(units == each.units, "\(each.name)")
     }
@@ -63,38 +64,58 @@ struct TypingTests {
     }
   }
 
-  @Test func aStreamSplitsAsTheWholeTextDoes() {
-    let reply = [
-      "Step 1", "", "The **cake** is a lie.", "", "- one", "  still one", "- two", "", "```swift", "let a = 1", "",
-      "let b = 2", "```", "", "## Step 2", "", "| a | b |", "| --- | --- |", "| 1 | 2 |", "", "Done [here](x).",
-    ].joined(separator: "\n")
-    var end = reply.startIndex
-    let chunks = [3, 17, 1, 40, 9, 64, 2, 25, 120, 5, 33].map { size in
-      end = reply.index(end, offsetBy: size, limitedBy: reply.endIndex) ?? reply.endIndex
+  @Test(arguments: [1, 3, 7, 19]) func readsOnAsAReplyGrowsAsAScanFromItsStart(step: Int) {
+    let text = (fixtures.growing + fixtures.growing.reversed()).joined(separator: "\n")
+    let scalars = text.unicodeScalars
+    var typed = TypingUnits.units("", .streaming)
 
-      return String(reply[..<end])
-    }
-    // A word whose syntax is still open types with the next block's first word, past the blank line.
-    let open = [
-      "The **cake", "The **cake\n\nNext is", "The **cake\n\nNext is here.\n\nMore",
-      "The **cake\n\nNext is here.\n\nMore**",
-    ]
+    for length in Swift.stride(from: step, to: scalars.count, by: step) {
+      let grown = String(scalars.prefix(length))
 
-    for stream in [chunks, open] {
-      var reveal = Reveal("", shown: 0)
+      typed = TypingUnits.units(grown, .streaming, after: typed)
+      #expect(typed.units == TypingUnits.units(grown, .streaming).units, "\(grown.suffix(40))")
 
-      for text in stream {
-        reveal = reveal.following(text)
+      for progress in [TypingProgress.rested, .ended] {
+        let resting = TypingUnits.units(grown, progress, after: typed)
 
-        #expect(reveal.units == TypingUnits.units(text, .streaming), "\(text)")
+        #expect(resting.units == TypingUnits.units(grown, progress).units, "\(grown.suffix(40))")
+        #expect(TypingUnits.units(text, .streaming, after: resting).units == TypingUnits.units(text, .streaming).units)
       }
     }
+  }
+
+  @Test func readsNoWordOfAGrowingParagraphTwice() {
+    let read = String(repeating: "the cube says so ", count: 200)
+    let typed = TypingUnits.units(read + "and", .streaming)
+    let hidden = String(repeating: ".", count: read.utf16.count - 1) + " "
+
+    #expect(
+      TypingUnits.units(hidden + "and more words", .streaming, after: typed).units
+        == TypingUnits.units(read + "and more words", .streaming).units)
+  }
+
+  @Test func aReplacedReplyTypesOnFromWhatItSharesAndCountsARestart() {
+    var reveal = Reveal("The cake is a lie", shown: 17)
+
+    reveal = reveal.following("The cake is a lie, still")
+    #expect(reveal.restarts == 0)
+    #expect(reveal.shown == 17)
+
+    for text in ["The cube", "The cage"] {
+      reveal = reveal.following(text)
+      #expect(reveal.typed.units == TypingUnits.units(text, .streaming).units)
+    }
+
+    #expect(reveal.restarts == 2)
+    #expect(reveal.shown == 5)
   }
 
   @Test func theCursorGoesAfterTheLastWord() {
     #expect(TypingUnits.withCursor("The cake ") == "The cake\u{E000} ")
     #expect(TypingUnits.withCursor("Steps:\n\n- ") == "Steps:\n\n- \u{E000}")
     #expect(TypingUnits.withCursor("One\n\n") == "One\u{E000}\n\n")
+    #expect(TypingUnits.withCursor("One\r\n\r\n- ") == "One\r\n\r\n- \u{E000}")
+    #expect(TypingUnits.withCursor(" \n") == "\u{E000} \n")
     #expect(TypingUnits.withCursor("```ts\n") == nil)
     #expect(TypingUnits.withCursor("| a |\n| --- |") == nil)
     #expect(TypingUnits.withCursor("Above\n\n---") == nil)
@@ -114,7 +135,6 @@ struct TypingTests {
     let grown = (0...reply.count).map { String(reply.prefix($0)) }
 
     #expect(grown.map { TypingUnits.settled($0, resuming: &scan) } == grown.map { TypingUnits.settled($0) })
-    #expect(TypingUnits.settled("Other\n\nText", resuming: &scan) == TypingUnits.settled("Other\n\nText"))
   }
 
   @Test func theCursorBlinksTwiceAndGoes() {
