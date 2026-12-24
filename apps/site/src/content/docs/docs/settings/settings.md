@@ -43,7 +43,9 @@ Settings, Appearance holds the theme, background, sidebar size and message sides
 
 **Auto**, the first theme, draws One Dark or GitHub Light as each device's system switches between dark and light. What can't tell, like the wall frame and a Voice PE's ring, stays in One Dark.
 
-To make your own theme, pick the one closest to it and click **New theme from** with its name. Set **Name**, **Kind**, **Code colors** and each color, then click **Save theme**. Visor lightens or darkens code colors that would be hard to read in a built-in theme's diffs. Visor wears your theme while you edit. **Edit** and **Delete** show up while a theme of yours is picked. You can keep 20.
+To make your own theme, pick the one closest to it and click **New theme from** with its name. Set **Name**, **Kind**, **Code colors** and each color, then click **Save theme**. Visor wears it while you edit. **Edit** and **Delete** show up while a theme of yours is picked. You can keep 20.
+
+Code colors follow the theme too. Ones that would be hard to read on a built-in theme's diffs are drawn a little lighter or darker, the same in every app.
 
 **Background** is **Dots**, faint dots behind every page and around the eye on Home, or **Plain**, with none. It applies on every device and linked instance, and the Mac and iPhone apps have the same choice.
 
