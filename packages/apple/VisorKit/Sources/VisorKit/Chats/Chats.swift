@@ -160,6 +160,17 @@ public struct AgentDefinition: Decodable, Sendable, Hashable {
   public let icon: String?
 }
 
+/// A page of the messages before the ones shown; `before` is where the next one starts, if there is more.
+public struct EarlierMessages: Decodable, Sendable {
+  public let messages: [Message]
+  public let before: String?
+
+  public init(messages: [Message], before: String? = nil) {
+    self.messages = messages
+    self.before = before
+  }
+}
+
 public struct StartedChat: Decodable, Sendable {
   public let key: String
   public let summary: String
@@ -209,7 +220,9 @@ extension VisorClient {
   // Asks for message pictures as paths the server serves rather than inline base64; a server
   // without it ignores the header and sends them inline.
   public func conversationStream(_ key: String) -> LiveStream {
-    LiveStream(client: self, path: Self.conversationPath(key, "events"), headers: Contract.shared.imageRefs.headers)
+    LiveStream(
+      client: self, path: Self.conversationPath(key, "events"),
+      headers: Contract.shared.imageRefs.headers.merging(Contract.shared.patchGrowth) { $1 })
   }
 
   public func startChat(_ chat: NewChat) async throws -> StartedChat {
@@ -227,18 +240,9 @@ extension VisorClient {
         readMentions: readMentions ? true : nil))
   }
 
-  public func earlierMessages(_ key: String, pages: Int) async throws -> (messages: [Message], more: Bool) {
-    nonisolated struct Page: Decodable {
-      let messages: [Message]
-      let earlier: Bool?
-    }
-
-    let page = try await get(
-      Self.conversationPath(key, "earlier") + "?pages=\(pages)",
-      headers: Contract.shared.imageRefs.headers,
-      as: Page.self)
-
-    return (page.messages, page.earlier == true)
+  public func earlierMessages(_ key: String, before: String) async throws -> EarlierMessages {
+    try await get(
+      Self.path(Self.conversationPath(key, "earlier"), ["before": before]), headers: Contract.shared.imageRefs.headers)
   }
 
   public func setMode(_ mode: WorkflowMode, of key: String) async throws {

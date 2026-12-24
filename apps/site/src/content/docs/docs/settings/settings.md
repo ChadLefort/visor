@@ -31,7 +31,7 @@ Bot connectors live on the Bot's Connectors page, including [Google](/docs/conne
 Saving works in two ways:
 
 - **Immediate.** Switches, small radio picks (like Manual or Auto) and Sidebar feature toggles save immediately. If a save fails, the control reverts and reports the error. **Start assigned Jira tickets automatically** asks for confirmation first, since agents then begin work without asking.
-- **Draft bar.** In the web app, text fields, numbers, rail order and Jira mappings collect in one shared draft across all sections. Use **Save changes** to apply them or **Discard** to drop them. Leaving Settings or an unsaved theme editor prompts you first. In the Mac app, Models, Workflow and Jira show the same two buttons, the Network fields in Advanced have **Discard** and **Save**, and most other text fields save when you press Return. Workflow stages save separately with **Save workflow**, switches included.
+- **Draft bar.** In the web app, text fields, numbers, rail order and Jira mappings collect in one shared draft across all sections. Use **Save changes** to apply them or **Discard** to drop them. Leaving Settings or an unsaved theme editor prompts you first. The Mac app doesn't ask. Models, Workflow and Jira share one draft with the same two buttons, and it waits there until you save it, discard it or quit. The Network fields in Advanced have **Discard** and **Save**, and most other text fields save when you press Return. Workflow stages save separately with **Save workflow**, switches included.
 
 Search in the sidebar matches setting names, section names and keywords. Picking a result in the web app jumps to and focuses the matching control. In the Mac app it opens the page.
 
@@ -65,7 +65,7 @@ GitHub requires the `gh` CLI and Jira requires a Jira token; without them, those
 
 ## Instructions and subagents
 
-Settings, Instructions and subagents edits your instructions files, [subagent definitions](/docs/using/subagents/) and [councils](/docs/using/councils/) in Markdown. **All projects** covers files shared by every conversation, while each project tab shows that project's files. Each file saves or discards independently, keeps unsaved edits when you switch files or projects, and prompts before you leave the page.
+Settings, Instructions and subagents edits your instructions files, [subagent definitions](/docs/using/subagents/) and [councils](/docs/using/councils/) in Markdown. **All projects** covers files shared by every conversation, while each project tab shows that project's files. Each file saves or discards independently, keeps unsaved edits when you switch files or projects, and prompts before you leave the page. In the Mac app the edits stay until you save, discard or quit, and a dot marks each file that has some.
 
 Markdown editors open saved files in Preview and empty or edited files in Write (press Enter on tabs, or `i` in Vim mode, to edit). Use **Focus** (**Full view** in the Mac app) to expand the editor to fill the window (Esc exits; in Vim mode, press Esc twice). Ctrl+S (⌘S on macOS) saves any Markdown editor whose page has a Save button, sharing the **Save the file or form you're editing** binding in Settings, Keyboard. It does nothing in Code comment boxes or todo notes.
 
@@ -162,7 +162,7 @@ Jira tickets follow their project key's workflow in [Settings, Jira](/docs/conne
 
 The canvas shows stages in order, with tags for their rules: **Off**, **Read-only**, **Can skip**, **Approval**, **Needs PR**, **Jira**, **Council** and the check count. **Worktree** tags the first writable stage, and the next ones while those before can be skipped. In the web app, narrow windows switch to a vertical list (and phones open stages in a sheet). The Mac app's canvas scrolls sideways instead.
 
-![Settings, Workflow stages in the web app: the Default workflow's eight stages from Research to Babysit on the canvas with their tags, the dashed way around Reproduce, Add stage at the end, and Tidy up and Fit to view above](../../../../assets/screenshots/settings-stages.webp)
+![Settings, Workflow stages in the web app: Default, Research only and Quick fix at the top, and Default's eight stages from Research to Babysit on the canvas with their tags, the dashed way around Reproduce, Add stage at the end, and Tidy up and Fit to view above](../../../../assets/screenshots/settings-stages.webp)
 
 On the canvas:
 
@@ -191,7 +191,7 @@ Each stage configures:
 
 Edits apply to tasks that haven't finished their first stage. Tasks past the first stage keep their planned stages (skipping any deleted stage) while picking up updated names, instructions and rules. Every workflow requires at least one enabled stage, the first enabled stage can't be skippable, and agents never merge, deploy or push the default branch.
 
-Use **Import workflow file** and **Export workflow file** (**Import…** and **Export…** in the Mac app) to share workflows as JSON (importing onto Default also updates global PR and Jira rules). **Use the default workflow** and **Use the shipped Research only** (or Quick fix) restore built-in defaults as unsaved drafts.
+Use **Import workflow file** and **Export workflow file** (**Import…** and **Export…** in the Mac app) to share workflows as JSON (importing onto Default also updates global PR and Jira rules). **Use the default workflow**, **Use the shipped Research only** and **Use the shipped Quick fix** restore built-in defaults as unsaved drafts.
 
 ```json
 {

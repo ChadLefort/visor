@@ -40,6 +40,10 @@ public struct SettingsSection: Decodable, Sendable, Hashable, Identifiable {
     Contract.shared.settingsSections.sections.filter { $0.shownWhen.map(places.contains) ?? true }
   }
 
+  public static func webPath(_ id: String) -> String? {
+    Contract.shared.settingsSections.sections.contains { $0.id == id } ? "settings/\(id)" : nil
+  }
+
   public var brandMark: String? { brand ? "Brand-\(icon)" : nil }
 
   public var systemImage: String { Self.symbols[icon] ?? "gearshape" }

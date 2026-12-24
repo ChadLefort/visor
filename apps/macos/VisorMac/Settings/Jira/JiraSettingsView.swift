@@ -77,7 +77,7 @@ struct JiraSettingsView: View {
       async let boardListLoad: Void = boardListRead.load()
       _ = await (connectionLoad, boardListLoad)
     }
-    .onDisappear { store.discard() }
+    .onDisappear { if inline { store.discard() } }
     .safeAreaInset(edge: .bottom, spacing: 0) {
       if !inline, !store.pending.isEmpty || saving || savedBanner {
         JiraSaveBar(

@@ -1,4 +1,4 @@
-import type { ModelMark } from '@visor/shared/models/model-availability';
+import type { ModelMark, Unavailable } from '@visor/shared/models/model-availability';
 import type { ModelOption } from '@visor/shared/models/model-options';
 import type { ModelPickerPreferences } from '@visor/shared/models/model-preferences';
 import { ProviderIcon } from '@visor/ui/marks/BrandIcons';
@@ -11,7 +11,6 @@ import { Button, DialogTrigger } from 'react-aria-components';
 
 import { useModelFavorites } from '~/web/runs/model/queries';
 
-import type { Unavailable } from './availability';
 import { useOfferModelPicker } from './model-picker-opener';
 import { ModelPickerContent } from './ModelPickerContent';
 import '../assets/model-picker.css';

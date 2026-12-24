@@ -38,6 +38,8 @@ struct AttachmentTray: View {
   var files: [UploadedFile] = []
   var removeFile: ((UploadedFile) -> Void)?
   var picks: [AttachedPick] = []
+  var snippets: [CodeSnippet] = []
+  var removeSnippet: ((CodeSnippet) -> Void)?
   var onDismiss: (() -> Void)?
   @State private var marking: Marking?
 
@@ -58,6 +60,10 @@ struct AttachmentTray: View {
 
         ForEach(files) { file in
           AttachedFileClip(file: file) { removeFile?(file) }
+        }
+
+        ForEach(snippets) { snippet in
+          AttachedSnippetClip(snippet: snippet) { removeSnippet?(snippet) }
         }
 
         ForEach(picks) { pick in
@@ -241,6 +247,22 @@ private struct AttachedFileClip: View {
         Button("Remove", systemImage: "trash", role: .destructive, action: remove)
       }
     #endif
+  }
+}
+
+private struct AttachedSnippetClip: View {
+  let snippet: CodeSnippet
+  let remove: () -> Void
+
+  var body: some View {
+    ClipTile(label: "Remove \(snippet.label)", remove: remove) {
+      Image(systemName: "text.alignleft").font(ChatFont.caption).foregroundStyle(Palette.dim)
+    } lines: {
+      Text(snippet.label).font(.mono(11.5, weight: .medium)).foregroundStyle(Palette.text).lineLimit(1)
+        .truncationMode(.head)
+      Text(snippet.text).font(ChatFont.caption).foregroundStyle(Palette.muted).lineLimit(2)
+    }
+    .accessibilityIdentifier("attached-snippet")
   }
 }
 

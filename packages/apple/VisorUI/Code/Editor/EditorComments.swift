@@ -31,11 +31,25 @@ extension EditorBridge {
   }
 
   func send(_ draft: CodeCommentDraft, note: String, to: CodeConversation?, app: AppModel) async -> Bool {
-    let lines = Lines(
+    await post(Self.lines(draft, note), to: to, app: app)
+  }
+
+  func addToReview(_ draft: CodeCommentDraft, note: String, app: AppModel) async -> Bool {
+    do {
+      try await call(.addToReview, Self.object(Self.lines(draft, note)))
+
+      return true
+    } catch {
+      app.failure = "Couldn't add the comment: \(error.localizedDescription)"
+
+      return false
+    }
+  }
+
+  private static func lines(_ draft: CodeCommentDraft, _ note: String) -> Lines {
+    Lines(
       path: draft.path, first: draft.first, last: draft.last, text: draft.text, note: note, whole: draft.whole,
       oldSide: draft.oldSide, scope: draft.scope)
-
-    return await post(lines, to: to, app: app)
   }
 
   func reply(to thread: CodeThread, note: String, app: AppModel) async -> Bool {

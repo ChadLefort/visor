@@ -17,7 +17,7 @@ Visor rejects missing paths and non-Git directories. New projects work right awa
 
 Projects follow chat-directory path rules and save by real path, rejecting symlinks to restricted locations. Visor refuses your home directory, hidden directories, `~/Library`, system directories like `/etc`, its own data directory, and any parent holding it like `~/.config`.
 
-Visor validates projects and worktree directories on startup without deleting legacy entries, since deleting a project deletes its chats. Rejected projects are blocked from chats, tickets, Board tasks, crons, and Code. The web app lists them under **Not used** in **Settings, Projects** with a reason and a Remove button. The Mac and iPhone apps leave them out. Rejected custom worktree directories fall back to the default location beside the project.
+Visor validates projects and worktree directories on startup without deleting legacy entries, since deleting a project deletes its chats. Rejected projects are blocked from chats, tickets, Board tasks, crons, and Code. **Settings, Projects** lists them under **Not used** with a reason and a Remove button. Rejected custom worktree directories fall back to the default location beside the project.
 
 ### Add repositories from a directory
 
@@ -41,7 +41,7 @@ Appearance stays local to this instance. Renaming never renames the directory on
 
 ### A project's workflow
 
-**Workflow** in the web app's **Edit project** picks the project's [workflow](/docs/settings/settings/#workflows), defaulting to **Default**. The Mac and iPhone apps follow it but can't change it. It applies when:
+**Workflow** in **Edit project**, in the web and Mac apps, picks the project's [workflow](/docs/settings/settings/#workflows), defaulting to **Default**. The iPhone app follows it but can't change it. It applies when:
 
 - A todo starts a local task in the project.
 - A chat in the project [splits its work](/docs/using/orchestration/).

@@ -1,18 +1,11 @@
 import SwiftUI
 import VisorKit
 
-enum PullDiffJump: Equatable {
-  case file(String)
-  case hunk(String)
-}
-
 struct PullDiffPane: View {
   @Environment(AppModel.self) private var app
   let model: PullFilesModel
   let layout: DiffLayout
-  @Binding var jump: PullDiffJump?
-  @Binding var activeFile: String?
-  @State private var visibleFiles: Set<String> = []
+  let place: DiffPlace
   @State private var draft = LineCommentDraft()
 
   var body: some View {
@@ -31,9 +24,9 @@ struct PullDiffPane: View {
               header(file)
                 .id(file.path)
                 .onFileVisibilityChange { visible in
-                  updateVisible(file.path, visible: visible)
+                  place.header(of: file.path, visible: visible, in: model.files ?? [])
                 }
-                .task(id: ThemeStore.shared.theme.syntax) { await model.color(file, app) }
+                .task(id: DiffColors.look(of: file)) { await model.color(file, app) }
             } footer: {
               Rectangle().fill(Palette.borderSubtle).frame(height: 1)
             }
@@ -43,20 +36,9 @@ struct PullDiffPane: View {
       }
       .scrollIndicators(.never)
       .scrollEdgeFades(pinnedTop: model.files?.isEmpty == false ? DiffFileHeader<EmptyView>.height : 0)
-      .onChange(of: model.files == nil ? nil : jump, initial: true) { _, target in
-        guard let target else { return }
-
-        switch target {
-        case .file(let path):
-          withAnimation(.snappy) { proxy.scrollTo(path, anchor: .top) }
-        case .hunk(let id):
-          withAnimation(.snappy) { proxy.scrollTo(id, anchor: .center) }
-        }
-
-        jump = nil
-      }
+      .scrollsDiff(to: place, of: model.files ?? [], with: proxy)
       .onChange(of: model.folded) { was, folded in
-        if let activeFile, folded.contains(activeFile), !was.contains(activeFile) { proxy.scrollTo(activeFile) }
+        if let file = place.file, folded.contains(file), !was.contains(file) { proxy.scrollTo(file) }
       }
     }
     .overlay(alignment: .top) {
@@ -123,9 +105,7 @@ struct PullDiffPane: View {
           case .hunk(let header): hunk(header).id(row.id)
           case .line(let line, let index):
             DiffLineCell(
-              line: line,
-              highlighted: colors?.attributed(line: index, text: line.text, fontSize: DiffLineCell.fontSize),
-              changed: words[row.id]
+              line: line, colors: colors, index: index, changed: words[row.id]
             )
             .commentable { comment(on: line, in: file) }
           case .thread, .pending: note(row).padding(.leading, DiffLineCell.gutter)
@@ -157,29 +137,13 @@ struct PullDiffPane: View {
     _ side: DiffSide?, in file: PatchFile, colors: CodeHighlight?, old: Bool, changed: Range<Int>?
   ) -> some View {
     DiffLineCell(
-      line: side?.line, old: old, new: !old,
-      highlighted: side.flatMap {
-        colors?.attributed(line: $0.index, text: $0.line.text, fontSize: DiffLineCell.fontSize)
-      },
-      changed: changed
+      line: side?.line, old: old, new: !old, colors: colors, index: side?.index ?? 0, changed: changed
     )
     .commentable { if let side { comment(on: side.line, in: file) } }
   }
 
   private func hunk(_ header: String) -> some View {
     DiffHunkHeader(header: header)
-  }
-
-  private func updateVisible(_ path: String, visible: Bool) {
-    if visible {
-      visibleFiles.insert(path)
-    } else {
-      visibleFiles.remove(path)
-    }
-
-    if let top = model.files?.first(where: { visibleFiles.contains($0.path) })?.path {
-      activeFile = top
-    }
   }
 
   private var pending: [GithubReviewComment] {

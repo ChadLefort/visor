@@ -7,7 +7,13 @@ import WhisperCore
 @Observable
 final class WhisperStore {
   struct NotInstalled: LocalizedError {
-    var errorDescription: String? { "Download a Whisper model in Settings, Voice first." }
+    #if os(macOS)
+      private static let place = "Bot"
+    #else
+      private static let place = "Settings"
+    #endif
+
+    var errorDescription: String? { "Download a Whisper model in \(Self.place), Voice first." }
   }
 
   static let shared = WhisperStore()

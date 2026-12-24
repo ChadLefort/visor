@@ -3,6 +3,7 @@ import VisorKit
 
 struct ToolBatchView: View {
   @Environment(TranscriptRowState.self) private var rows
+  @Environment(ConversationModel.self) private var model: ConversationModel?
   @Environment(\.accessibilityReduceMotion) private var still
   @Environment(\.rowChange) private var change
   let calls: [ToolCall]
@@ -83,7 +84,7 @@ struct ToolBatchView: View {
   @ViewBuilder private var unfolded: some View {
     #if os(macOS)
       if ProseLook.toolLines, let call = single {
-        ToolInline(call: call) { rows.show(call, onAsk: onAsk) }.transition(unfolding(0))
+        ToolInline(call: call) { rows.show(call, in: model, onAsk: onAsk) }.transition(unfolding(0))
       } else {
         rowsUnfolded
       }
@@ -101,10 +102,10 @@ struct ToolBatchView: View {
           if ProseLook.toolLines {
             CallFold(call: call, onAsk: onAsk)
           } else {
-            ToolCallRow(call: call).onTapGesture { rows.show(call, onAsk: onAsk) }
+            ToolCallRow(call: call).onTapGesture { rows.show(call, in: model, onAsk: onAsk) }
           }
         #else
-          ToolCallRow(call: call).onTapGesture { rows.show(call, onAsk: onAsk) }
+          ToolCallRow(call: call).onTapGesture { rows.show(call, in: model, onAsk: onAsk) }
         #endif
       }
       .transition(unfolding(index))
@@ -152,6 +153,7 @@ extension View {
 #if os(macOS)
   private struct CallFold: View {
     @Environment(TranscriptRowState.self) private var rows
+    @Environment(ConversationModel.self) private var model: ConversationModel?
     @Environment(\.accessibilityReduceMotion) private var still
     @Environment(\.rowChange) private var change
     let call: ToolCall
@@ -177,7 +179,7 @@ extension View {
         .buttonStyle(.plain)
         .accessibilityValue(open ? "Expanded" : "Collapsed")
 
-        if open { ToolInline(call: call) { rows.show(call, onAsk: onAsk) } }
+        if open { ToolInline(call: call) { rows.show(call, in: model, onAsk: onAsk) } }
       }
     }
 

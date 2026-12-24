@@ -48,6 +48,7 @@ export const SPEECH_WORDS = {
       'In every conversation, replies get a Listen button and a voice message gets a spoken reply.',
     command: '/voice',
     here: 'puts one conversation in voice mode: it listens, sends when you pause and reads each reply aloud.',
+    mac: 'turns spoken replies on or off for one conversation.',
   },
   setup: 'Finish setting up speech',
   setupAbout:

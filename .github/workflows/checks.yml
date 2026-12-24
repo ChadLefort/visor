@@ -43,7 +43,7 @@ jobs:
     timeout-minutes: 30
     steps:
       # Fallow's health score reads the history for change coupling.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
@@ -56,7 +56,7 @@ jobs:
       # .hutch/devkit, about 2 MB, so that's what's cached. A miss downloads the whole release once.
       - name: Restore Electrobun SDK
         id: electrobun-sdk
-        uses: actions/cache@v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: apps/app/.hutch/devkit
           key: electrobun-devkit-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('apps/app/hutch.config.ts', 'apps/app/desktop/stage-manifest.ts', 'node_modules/electrobun/package.json') }}
@@ -109,7 +109,7 @@ jobs:
         shard: [1, 2]
     steps:
       # The base is there to compare against.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
@@ -131,7 +131,7 @@ jobs:
       matrix:
         shard: [1, 2]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
@@ -159,13 +159,13 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
       # The same Bun as .github/actions/setup/action.yml. Gradle runs Bun to write the frame's
       # generated Kotlin.
-      - uses: oven-sh/setup-bun@v2
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.5.0
 
@@ -179,13 +179,13 @@ jobs:
         run: bun tooling/test-lanes/kotlin-changed.ts ${BASE:+"$BASE"} >> "$GITHUB_OUTPUT"
 
       - if: steps.reach.outputs.kotlin == 'true'
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: 17
 
       - if: steps.reach.outputs.kotlin == 'true'
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
 
       - name: Install the Android platform
         if: steps.reach.outputs.kotlin == 'true'

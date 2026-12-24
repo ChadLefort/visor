@@ -64,3 +64,22 @@ import Testing
   #expect(preferences.vim)
   #expect(preferences.keys.labels("app.palette") == ["⇧⌘P"])
 }
+
+@Test func carriesWhatStoppedJiraSyncProjectsAndModels() throws {
+  var json = try #require(JSONSerialization.jsonObject(with: fixture("dashboard.json")) as? [String: Any])
+
+  json["jira"] = ["enabled": true, "baseline": true, "error": "Jira said no", "waiting": "TEST-1 waits for a project"]
+  json["refusedProjects"] = [["path": "/etc/work", "name": "work", "reason": "Visor keeps out of /etc."]]
+  json["modelAvailability"] = [
+    "marks": [
+      ["provider": "openai-codex", "modelId": "gpt-6-luna", "kind": "refused", "reason": "No plan", "since": "now"]
+    ],
+    "fallbacks": [],
+  ]
+
+  let dashboard = try JSONDecoder().decode(Dashboard.self, from: JSONSerialization.data(withJSONObject: json))
+
+  #expect(dashboard.jira?.troubles == ["Jira sync: Jira said no", "Jira sync: TEST-1 waits for a project"])
+  #expect(dashboard.refusedProjects.map(\.reason) == ["Visor keeps out of /etc."])
+  #expect(dashboard.modelMarks.map(\.kind) == [.refused])
+}

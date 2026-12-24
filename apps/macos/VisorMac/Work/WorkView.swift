@@ -100,7 +100,7 @@ struct WorkView: View {
     }
     .pageTitle("Work", subtitle: listed.map { Self.subtitle($0.board) })
     .ringRefreshable {
-      async let assignedRead: Void = assigned.refresh()
+      async let assignedRead: Void = refreshAssigned()
 
       await app.refresh()
       await assignedRead
@@ -152,6 +152,12 @@ struct WorkView: View {
   private var searching: Bool { WorkListing.searching(query: query, chosen: chosen) }
 
   private var assigned: Cached<[Dashboard.JiraState.Candidate]> { app.queries[JiraService.assigned] }
+
+  private func refreshAssigned() async {
+    guard dashboard?.jira?.panel == true else { return }
+
+    await assigned.refresh()
+  }
 
   private func watchAssigned() async {
     guard dashboard?.jira?.panel == true else { return }

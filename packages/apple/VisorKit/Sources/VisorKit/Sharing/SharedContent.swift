@@ -70,7 +70,7 @@ public struct SharedContent: Sendable, Hashable {
 
   public func todo(task: String, project: String? = nil) -> NewTodo? {
     let typed = task.trimmingCharacters(in: .whitespacesAndNewlines)
-    let firstLine = texts.first?.split(separator: "\n", omittingEmptySubsequences: true).first.map(String.init)
+    let firstLine = texts.first?.textLines.first { !$0.isEmpty }.map(String.init)
     let title = [typed, links.first?.label ?? "", firstLine ?? ""].first { !$0.isEmpty }
 
     guard let title else { return nil }

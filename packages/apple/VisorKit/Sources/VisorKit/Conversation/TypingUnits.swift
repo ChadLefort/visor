@@ -23,7 +23,7 @@ public enum TypingProgress: String, Sendable, Decodable {
 /// The web's `typing-units.ts` and the parts of `streaming-markdown.ts` and `stream-cursor.ts` it
 /// needs, on UTF-16 offsets and the same regular expressions, so `typing.fixtures.json` holds both.
 public enum TypingUnits {
-  struct Fence {
+  struct Fence: Sendable, Equatable {
     let marker: String
     let indent: Int
   }
@@ -70,29 +70,24 @@ public enum TypingUnits {
     return settled(text, resuming: &scan)
   }
 
+  /// `text` has to start with what `scan` has read.
   public static func settled(_ text: String, resuming scan: inout SettledScan) -> Int {
-    if !text.hasPrefix(scan.read) { scan = SettledScan() }
-
     let whole = text as NSString
     let length = whole.length
-    let from = (scan.read as NSString).length
-    var lines = whole.substring(from: from).components(separatedBy: "\n")
+    var lines = whole.substring(from: scan.read).components(separatedBy: "\n")
     let arriving = lines.removeLast()
-    var offset = from
 
-    for line in lines { offset = scan.take(line, at: offset, of: length) }
-
-    scan.read += whole.substring(with: NSRange(location: from, length: offset - from))
+    for line in lines { scan.read = scan.take(line, at: scan.read, of: length) }
 
     var last = scan
 
-    _ = last.take(arriving, at: offset, of: length)
+    _ = last.take(arriving, at: scan.read, of: length)
 
     return last.split
   }
 
   public struct SettledScan: Sendable {
-    var read = ""
+    var read = 0
     var fence: Fence?
     var split = 0
     var blank: Int?
@@ -119,22 +114,23 @@ public enum TypingUnits {
   }
 
   public static func withCursor(_ text: String) -> String? {
-    let ns = text as NSString
-    let trailingStart = trailingSpace.first(in: text)?.range.location ?? ns.length
-    let body = ns.substring(to: trailingStart)
-    let trailing = ns.substring(from: trailingStart)
-    let lastBreak = (body as NSString).range(of: "\n", options: .backwards)
-    let line = (body as NSString).substring(from: lastBreak.location == NSNotFound ? 0 : lastBreak.upperBound)
+    let scalars = text.unicodeScalars
+    let end = scalars.lastIndex { !$0.properties.isWhitespace }.map(scalars.index(after:)) ?? text.startIndex
+    let body = text[..<end]
+    let trailing = text[end...]
+    let line = String(body.utf8.lastIndex(of: 10).map { body[body.utf8.index(after: $0)...] } ?? body)
 
     if structure.contains(where: { $0.matches(line) }) { return nil }
 
     // After the space that makes `-` or `##` a list item or heading; otherwise after the last word.
-    if !trailing.contains("\n") && blockMarker.matches(line) { return text + cursorMark }
+    if !trailing.utf8.contains(10) && blockMarker.matches(line) { return text + cursorMark }
 
-    return body + cursorMark + trailing
+    return "\(body)\(cursorMark)\(trailing)"
   }
 
   public static func opensInline(_ line: String) -> Bool {
+    guard line.utf8.contains(where: inline.contains) else { return false }
+
     if ticks.count(in: line) % 2 == 1 { return true }
 
     let plain = codeSpan.removing(from: line)
@@ -152,7 +148,7 @@ public enum TypingUnits {
     return (opened != NSNotFound && (closed == NSNotFound || opened > closed)) || openTarget.matches(plain)
   }
 
-  private static let trailingSpace = Pattern(#"\s*\z"#)
+  private static let inline = Set("`*_~[]".utf8)
   private static let ticks = Pattern(#"`+"#)
   private static let codeSpan = Pattern(#"(`+)[^`]*?\1"#)
   private static let strong = Pattern(#"\*\*"#)
@@ -172,25 +168,48 @@ public enum TypingUnits {
     )
   }
 
-  /// `from` must be a block start outside any code fence.
-  public static func units(_ text: String, _ progress: TypingProgress, from: Int = 0) -> [TypingUnit] {
-    var scan = Scan(text: text as NSString, progress: progress, start: from)
+  struct Place: Sendable {
+    var count = 0
+    var start = 0
+    var word: Int?
+    var fence: Fence?
+    var header: Int?
+    var row = false
+    var line = 0
+    var read = 0
+  }
+
+  struct Typed: Sendable {
+    let units: [TypingUnit]
+    let place: Place
+  }
+
+  /// Given what it returned for a text this one starts with, it reads on from there, so each word is
+  /// read once as a reply grows.
+  static func units(_ text: String, _ progress: TypingProgress, after typed: Typed? = nil) -> Typed {
+    let from = typed?.place ?? Place()
+    var scan = Scan(
+      text: text as NSString, progress: progress, units: Array(typed?.units.prefix(from.count) ?? []), place: from)
     let ended = progress == .ended
-    let lines = (text as NSString).substring(from: from).components(separatedBy: "\n")
-    var start = from
+    let lines = scan.text.substring(from: from.line).components(separatedBy: "\n")
+    var start = from.line
 
-    for (index, line) in lines.enumerated() {
+    for (index, content) in lines.enumerated() {
       let last = index == lines.count - 1
-      let end = start + (line as NSString).length + (last ? 0 : 1)
+      let end = start + (content as NSString).length + (last ? 0 : 1)
+      let line = Line(text: content, start: start, end: end, last: last, whole: !last || ended)
+      let read = index == 0 ? from.read : 0
 
-      if !scan.line(Line(text: line, start: start, end: end, last: last, whole: !last || ended)) { break }
+      if read == 0 { scan.keepPlace(line: start) }
+
+      if !(read == 0 ? scan.line(line) : scan.words(line, from: read)) { break }
 
       start = end
     }
 
     if ended && scan.start < scan.text.length { scan.push(scan.text.length, whole: true) }
 
-    return scan.units
+    return Typed(units: scan.units, place: scan.place)
   }
 
   struct Line {
@@ -204,17 +223,29 @@ public enum TypingUnits {
   private struct Scan {
     let text: NSString
     let progress: TypingProgress
-    var units: [TypingUnit] = []
+    var units: [TypingUnit]
+    var place: Place
     var start: Int
     var word: Int?
     var fence: Fence?
     var header: Int?
-    var row = false
+    var row: Bool
 
-    init(text: NSString, progress: TypingProgress, start: Int) {
+    init(text: NSString, progress: TypingProgress, units: [TypingUnit], place: Place) {
       self.text = text
       self.progress = progress
-      self.start = start
+      self.units = units
+      self.place = place
+      start = place.start
+      word = place.word
+      fence = place.fence
+      header = place.header
+      row = place.row
+    }
+
+    mutating func keepPlace(line: Int, read: Int = 0) {
+      place = Place(
+        count: units.count, start: start, word: word, fence: fence, header: header, row: row, line: line, read: read)
     }
 
     mutating func push(_ end: Int, whole: Bool) {
@@ -253,16 +284,20 @@ public enum TypingUnits {
       return words(line)
     }
 
-    private mutating func words(_ line: Line) -> Bool {
+    mutating func words(_ line: Line, from read: Int = 0) -> Bool {
       let ns = line.text as NSString
-      let tokens = TypingUnits.token.all(in: line.text).map(\.range)
+      let tokens = TypingUnits.token.all(in: line.text, from: read).map(\.range)
 
       for (index, token) in tokens.enumerated() {
         let word = ns.substring(with: token)
         let at = line.start + token.location
         let final = index == tokens.count - 1
 
-        if (index == 0 && TypingUnits.leadMarker.matches(word)) || !TypingUnits.wordy.matches(word) { continue }
+        if final && line.last && index > 0 { keepPlace(line: line.start, read: token.location) }
+
+        if (index == 0 && read == 0 && TypingUnits.leadMarker.matches(word)) || !TypingUnits.wordy.matches(word) {
+          continue
+        }
 
         if self.word == nil { self.word = at }
 
@@ -337,8 +372,8 @@ struct Pattern: @unchecked Sendable {
     assert(expression != nil, "\(pattern) doesn't compile")
   }
 
-  func all(in text: String) -> [NSTextCheckingResult] {
-    expression?.matches(in: text, range: NSRange(location: 0, length: (text as NSString).length)) ?? []
+  func all(in text: String, from start: Int = 0) -> [NSTextCheckingResult] {
+    expression?.matches(in: text, range: NSRange(start..<(text as NSString).length)) ?? []
   }
 
   func first(in text: String) -> NSTextCheckingResult? {

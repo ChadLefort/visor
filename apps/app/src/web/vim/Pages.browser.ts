@@ -4,8 +4,10 @@ import { Hono } from 'hono';
 
 import { DEMO_CI_JOBS } from '~/demo/ci';
 import { createDemoGithub } from '~/demo/github';
-import { createDemoGh, createDemoJira, DEMO_GITHUB_JOBS } from '~/demo/integrations';
 import { DEMO_JIRA_BOARD } from '~/demo/jira-boards';
+import { createDemoJira } from '~/demo/jira/jira';
+import { createDemoGh } from '~/demo/pulls/gh';
+import { DEMO_GITHUB_JOBS } from '~/demo/runs/runs';
 import type { ApiEnv } from '~/lib/http/middleware.server';
 import { createGithubPanel } from '~/server/github/panel';
 import { createPullChat } from '~/server/github/pull-chat';

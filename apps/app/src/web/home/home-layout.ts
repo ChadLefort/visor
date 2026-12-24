@@ -1,5 +1,5 @@
-import { homeCardsOf, homeUsageCornerOf } from '@visor/shared/home/home-cards';
-import type { HomeCard, HomeCardKind } from '@visor/shared/home/home-cards';
+import { HOME_CARD_VIEWS, homeCardsOf, homeUsageCornerOf } from '@visor/shared/home/home-cards';
+import type { HomeCard } from '@visor/shared/home/home-cards';
 import { viewOn } from '@visor/shared/navigation/views';
 import type { ViewId } from '@visor/shared/navigation/views';
 
@@ -7,11 +7,6 @@ import { useDashboardPart } from '~/web/data/dashboard';
 import { showSetting, usePendingSettings } from '~/web/settings/setting-changes';
 import { useSettings } from '~/web/settings/useSettings';
 import { useViewsOff } from '~/web/views/useViews';
-
-const HOME_CARD_VIEWS: Partial<Record<HomeCardKind, ViewId>> = {
-  today: 'calendar',
-  todos: 'todos',
-};
 
 export const hiddenBy = (card: HomeCard, off: readonly ViewId[]) => {
   const view = HOME_CARD_VIEWS[card.kind];

@@ -1,3 +1,5 @@
+import { unavailableModel } from '@visor/shared/models/model-availability';
+import type { Unavailable } from '@visor/shared/models/model-availability';
 import type { AgentSettings, ModelOption, ThinkingLevel } from '@visor/shared/models/model-options';
 import type { ModelPickerPreferences } from '@visor/shared/models/model-preferences';
 import { chooseThinkingLevel } from '@visor/shared/models/model-thinking';
@@ -17,8 +19,7 @@ import {
   SwitchField,
 } from 'react-aria-components';
 
-import { unavailableModel, useModelMarks } from './availability';
-import type { Unavailable } from './availability';
+import { useModelMarks } from './availability';
 import { useCatalogModel } from './catalog-model';
 import { ModelPicker } from './ModelPicker';
 import { ModelUnavailable } from './ModelUnavailable';

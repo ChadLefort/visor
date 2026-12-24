@@ -10,7 +10,7 @@ struct HomeView: View {
       VStack(spacing: 24) {
         greeting.padding(.top, HomeEye.gap).zIndex(app.start.flying ? 1 : 0)
 
-        if let problem = app.live.problem {
+        ForEach(app.homeProblems, id: \.self) { problem in
           Label(problem, systemImage: "exclamationmark.triangle")
             .font(.footnote)
             .foregroundStyle(Palette.yellow)
@@ -19,7 +19,7 @@ struct HomeView: View {
             .panel(radius: 12)
         }
 
-        ForEach(HomeGrid.phoneOrder(app.homeCards)) { card in HomeCardView(card: card) }
+        ForEach(HomeGrid.shown(app.homeCards, off: app.viewsOff)) { card in HomeCardView(card: card) }
       }
       .frame(maxWidth: .infinity)
       .padding(.horizontal, 16)

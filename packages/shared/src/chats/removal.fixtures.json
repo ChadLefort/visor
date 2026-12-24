@@ -1,0 +1,101 @@
+{
+  "cases": [
+    {
+      "tickets": [
+        {
+          "key": "chat-1",
+          "kind": "chat",
+          "summary": "Fix the login page",
+          "source": "local"
+        }
+      ],
+      "note": "Visor stops and “Fix the login page” leaves the list. Its artifacts are deleted. Its files, worktree and branch stay on disk."
+    },
+    {
+      "tickets": [
+        {
+          "key": "PROJ-1",
+          "kind": "coding",
+          "summary": "Fix the login page",
+          "source": "jira",
+          "workspace": "/work/shop.worktrees/fix",
+          "workspaceMode": "worktree"
+        }
+      ],
+      "note": "Visor stops and PROJ-1 leaves the list. Its artifacts are deleted. Its files, worktree and branch stay on disk, and Jira is not changed."
+    },
+    {
+      "tickets": [
+        {
+          "key": "TASK-local-1",
+          "kind": "coding",
+          "summary": "A local task with a title that runs on well past sixty characters",
+          "source": "local"
+        }
+      ],
+      "note": "Visor stops and “A local task with a title that runs on well past sixty char…” leaves the list. Its artifacts are deleted. Its files, worktree and branch stay on disk."
+    },
+    {
+      "tickets": [
+        {
+          "key": "chat-2",
+          "kind": "chat",
+          "summary": "Fix the cart",
+          "source": "local",
+          "workspace": "/in-vm/work/shop.worktrees/cart",
+          "workspaceMode": "worktree"
+        }
+      ],
+      "note": "Visor stops and “Fix the cart” leaves the list. Its artifacts are deleted. If its worktree has its own VM and no other chat uses it, both go too, and its commits stay in a branch on this computer."
+    },
+    {
+      "tickets": [
+        {
+          "key": "chat-3",
+          "kind": "chat",
+          "summary": "Fix the cart",
+          "source": "local",
+          "workspace": "/in-vm/work/shop",
+          "workspaceMode": "folder"
+        }
+      ],
+      "note": "Visor stops and “Fix the cart” leaves the list. Its artifacts are deleted. Its files, worktree and branch stay on disk."
+    },
+    {
+      "tickets": [
+        {
+          "key": "chat-1",
+          "kind": "chat",
+          "summary": "One",
+          "source": "local"
+        },
+        {
+          "key": "PROJ-2",
+          "kind": "coding",
+          "summary": "Two",
+          "source": "jira"
+        }
+      ],
+      "note": "Visor stops each one and they leave the list. Their artifacts are deleted. Their files, worktrees and branches stay on disk, and Jira is not changed."
+    },
+    {
+      "tickets": [
+        {
+          "key": "chat-1",
+          "kind": "chat",
+          "summary": "One",
+          "source": "local"
+        },
+        {
+          "key": "chat-2",
+          "kind": "chat",
+          "summary": "Two",
+          "source": "local",
+          "workspace": "/in-vm/work/shop.worktrees/cart",
+          "workspaceMode": "worktree"
+        }
+      ],
+      "note": "Visor stops each one and they leave the list. Their artifacts are deleted. A worktree with its own VM goes with its last chat, and its commits stay in a branch on this computer. Other files, worktrees and branches stay on disk."
+    }
+  ]
+}

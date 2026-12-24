@@ -7,6 +7,17 @@ extension View {
   }
 }
 
+struct CodeGitHint: ViewModifier {
+  let session: CodeSession
+  @Environment(Keyboard.self) private var keyboard
+
+  func body(content: Content) -> some View {
+    content.hint(
+      session.gitOpen ? "Hide Git" : "Show Git",
+      keys: keyboard.preferences.vim ? keyboard.preferences.keys.labels("leader.diff").first : nil)
+  }
+}
+
 private struct CodeGit: ViewModifier {
   let session: CodeSession
   let client: VisorClient?

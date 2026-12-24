@@ -7,7 +7,7 @@ Visor keeps each piece of work in a single conversation. Tickets and project tod
 
 ## The stages
 
-These are the stages in the built-in **Default** workflow (Visor also ships **Research only**, a single read-only stage, and **Quick fix**, which is Fix, Check and Publish). Edit them or add workflows in Settings, Workflow stages.
+These are the stages in the built-in **Default** workflow. Visor also ships **Research only**, a single read-only stage, and **Quick fix**, with the stages Fix, Check and Publish. Edit them or add workflows in Settings, Workflow stages.
 
 | Stage     | The agent                                                                                             |
 | --------- | ----------------------------------------------------------------------------------------------------- |

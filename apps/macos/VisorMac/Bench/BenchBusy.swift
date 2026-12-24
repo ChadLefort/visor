@@ -69,7 +69,7 @@
 
     /// Stops any reply in the streaming chat and starts the demo's longest scripted one, which streams at the
     /// demo's steady rate for longer than a step takes, so each sample starts with the same stream half a second in.
-    func restartStream(_ key: String) async throws {
+    func restartStream(_ key: String, asking: String = "Explain every chamber.") async throws {
       guard let client = app.client else { throw BenchFailure("Not connected to the demo.") }
 
       if streaming(key) {
@@ -77,7 +77,7 @@
         try await frames.until("The busy chat's reply didn't stop.", within: 15) { !self.streaming(key) }
       }
 
-      try await client.sendMessage("Explain every chamber.", to: key)
+      try await client.sendMessage(asking, to: key)
       try await frames.until("The busy chat's reply didn't start.", within: 15) { self.streaming(key) }
       try await rest(0.5)
     }

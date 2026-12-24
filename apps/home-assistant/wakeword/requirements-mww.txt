@@ -48,7 +48,7 @@ dill==0.3.8
     # via
     #   datasets
     #   multiprocess
-filelock==4.2.10
+filelock==4.7.0
     # via
     #   datasets
     #   huggingface-hub

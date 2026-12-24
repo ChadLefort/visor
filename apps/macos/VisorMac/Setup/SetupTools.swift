@@ -16,7 +16,7 @@ struct SetupTools: View {
 
         Spacer(minLength: Space.md)
 
-        Button("Check again", systemImage: "arrow.clockwise") { Task { await check() } }
+        Button("Check again", systemImage: "arrow.clockwise") { Task { await checkAgain() } }
           .buttonStyle(BoardButtonStyle())
           .disabled(draft.tools.loading)
       }
@@ -52,6 +52,13 @@ struct SetupTools: View {
   }
 
   private func check() async { await draft.tools.load(app.client) { try await $0.setupTools() } }
+
+  private func checkAgain() async {
+    async let tools: Void = app.loadTools()
+
+    await check()
+    await tools
+  }
 
   private func link(_ check: ToolCheck) async {
     await app.attempt("Couldn't link \(check.copy.name)") { client in

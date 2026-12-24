@@ -32,7 +32,8 @@ struct Composer: View {
   @State private var ownFileMentions: [FileMention] = []
   @State private var linking = false
   @State private var mentions = MentionSearch()
-  @State private var dictation = Dictation()
+  @State private var ownDictation = Dictation()
+  private let givenDictation: Dictation?
   @State private var links: TicketLinks?
   @State private var showsContext = false
   @State private var showsFork = false
@@ -41,13 +42,14 @@ struct Composer: View {
   @State private var hold = ComposerHold()
 
   init(
-    buffer: ComposerTextBuffer, focused: FocusState<Bool>.Binding, open: Binding<Bool>,
+    buffer: ComposerTextBuffer, dictation: Dictation, focused: FocusState<Bool>.Binding, open: Binding<Bool>,
     images: Binding<[ImageAttachment]>, files: Binding<[UploadedFile]>? = nil,
     fileMentions: Binding<[FileMention]>? = nil, atLatest: Bool = true, toLatest: @escaping () -> Void = {},
     voice: ChatVoiceSwitch? = nil, blurRequest: Int = 0, onStash: (() -> Void)? = nil, onUnstash: (() -> Void)? = nil,
     onPutBack: ((ComposerStash) -> Void)? = nil, onBtw: @escaping (String) -> Void
   ) {
     source = .buffer(buffer)
+    givenDictation = dictation
     self.focused = focused
     _open = open
     _images = images
@@ -71,6 +73,7 @@ struct Composer: View {
     onPutBack: ((ComposerStash) -> Void)? = nil, onBtw: @escaping (String) -> Void
   ) {
     source = .binding(text)
+    givenDictation = nil
     self.focused = focused
     _open = open
     _images = images
@@ -85,6 +88,8 @@ struct Composer: View {
     self.onPutBack = onPutBack
     self.onBtw = onBtw
   }
+
+  private var dictation: Dictation { givenDictation ?? ownDictation }
 
   private var isFocused: Bool {
     #if os(macOS)
@@ -211,10 +216,14 @@ struct Composer: View {
 
   private var drafting: Bool {
     shellMode != nil || !source.isEmpty || !images.isEmpty || !files.isEmpty || model.quote != nil
-      || (picks.waiting && !sendingPicks)
+      || (picks.waiting && !sendingPicks) || !snippets.isEmpty
   }
 
   private var picks: ComposerPicks { ComposerPicks(conversation: model.key) }
+
+  private var snippets: [CodeSnippet] {
+    WaitingSnippets.shared.items(in: directory, on: model.client?.server.origin)
+  }
 
   private var runningShell: Message.ShellCommand? { model.runningShell }
 
@@ -323,7 +332,7 @@ struct Composer: View {
     let inShell = shellMode != nil
     let hasClips =
       !images.isEmpty || !files.isEmpty || (picks.waiting && !sendingPicks)
-      || (ComposerLook.clipsInTray && model.quote != nil)
+      || (ComposerLook.clipsInTray && model.quote != nil) || !snippets.isEmpty
     let canSend = inShell ? (source.hasContent && !sendingShell) : (source.hasContent || hasClips)
 
     return ComposerCard(
@@ -349,8 +358,11 @@ struct Composer: View {
     let trayPicks = ComposerLook.clipsInTray && !inShell && !sendingPicks ? picks.clips : []
     let trayImages = ComposerLook.clipsInTray && inShell ? [] : images
     let trayQuote = ComposerLook.clipsInTray && inShell ? nil : model.quote
+    let traySnippets = inShell ? [] : snippets
 
-    guard !trayImages.isEmpty || trayQuote != nil || !trayFiles.isEmpty || !trayPicks.isEmpty else { return nil }
+    guard
+      !trayImages.isEmpty || trayQuote != nil || !trayFiles.isEmpty || !trayPicks.isEmpty || !traySnippets.isEmpty
+    else { return nil }
 
     return AttachmentTray(
       items: trayImages.enumerated().map { AttachmentThumb(id: "image-\($0.offset)", picture: .encoded($0.element)) },
@@ -363,7 +375,9 @@ struct Composer: View {
       },
       files: trayFiles,
       removeFile: { file in withAnimation(ComposerLook.clipChange) { files.removeAll { $0.id == file.id } } },
-      picks: trayPicks)
+      picks: trayPicks,
+      snippets: traySnippets,
+      removeSnippet: { snippet in withAnimation(ComposerLook.clipChange) { dropSnippets([snippet]) } })
   }
 
   @ViewBuilder private var chips: some View {
@@ -409,11 +423,20 @@ struct Composer: View {
 }
 
 extension Composer {
+  fileprivate func dropSnippets(_ gone: [CodeSnippet]) {
+    WaitingSnippets.shared.remove(gone, on: model.client?.server.origin)
+  }
+
   fileprivate func removeLastClip() -> Bool {
     guard ComposerLook.clipsInTray, shellMode == nil else { return false }
 
     return withAnimation(ComposerLook.clipChange) {
       if !sendingPicks, picks.removeLast() { return true }
+
+      if let last = snippets.last {
+        dropSnippets([last])
+        return true
+      }
 
       if !files.isEmpty {
         files.removeLast()
@@ -523,7 +546,9 @@ extension Composer {
       return
     }
 
-    let typed = model.quote.map { Quote.message($0, trimmed) } ?? trimmed
+    let sentSnippets = snippets
+    let server = model.client?.server.origin
+    let typed = sentSnippets.message(after: model.quote.map { Quote.message($0, trimmed) } ?? trimmed)
     let carrying = picks.waiting && !sendingPicks
     let message: ComposerPicks.Message
 
@@ -542,6 +567,7 @@ extension Composer {
 
     if carrying { sendingPicks = true }
 
+    dropSnippets(sentSnippets)
     model.quote = nil
     source.setText("")
     images = []
@@ -555,7 +581,13 @@ extension Composer {
       if delivered {
         message.sent()
         onUnstash?()
-      } else if let onPutBack {
+
+        return
+      }
+
+      WaitingSnippets.shared.add(sentSnippets, on: server)
+
+      if let onPutBack {
         onPutBack(sentStash)
       } else {
         let joined = ComposerStash.joined(

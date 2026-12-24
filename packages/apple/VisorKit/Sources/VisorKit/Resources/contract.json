@@ -4301,6 +4301,8 @@
     "status",
     "sessions",
     "chat_snapshot",
+    "notice",
+    "withdraw",
     "needs"
   ],
   "terminal": {
@@ -5414,15 +5416,30 @@
       "title": "Visor is working here",
       "confirm": "Run anyway"
     },
+    "handOffFailed": {
+      "start": "Couldn't start on",
+      "carryOn": "Couldn't carry on \"{chat}\" on"
+    },
     "jiraIntake": "Start assigned Jira tickets automatically",
+    "modelMissing": "{provider} isn't signed in here, or no longer offers it",
     "noLaterStage": "It stopped after its workflow's last stage.",
     "noTickets": {
       "none": "Nothing on the board is assigned to you.",
       "active": "No other active tickets."
     },
+    "passwordChange": "Signs out your other sessions. Passkeys and single sign-on stay.",
     "piFork": {
       "changed": "The conversation changed. Refresh to copy its latest state.",
       "run": "Run this on the computer hosting the app, with the Pi CLI installed."
+    },
+    "settingsFile": "Visor kept your last settings that read, and won't save until you fix",
+    "sharing": {
+      "ownCertificate": "Named by your own certificate in the profile's credentials/tls directory.",
+      "authority": {
+        "changed": "The linked group's certificates now come from {holder}, as {fingerprint} in place of {previous}.",
+        "check": "Take them only if this matches what {holder} shows in its own Settings. Phones and Macs that trusted the old ones need their old profile removed and setting up again.",
+        "take": "Take the new certificates"
+      }
     },
     "splitNote": "This chat stays a chat. Each run stops where its line says and reports back here.",
     "taskChanged": "The task changed. Cancel and review it before deleting.",
@@ -5445,6 +5462,7 @@
     "quote": 4000,
     "message": 20000,
     "fileMentions": 10,
+    "snippets": 10,
     "archivedKeys": 50,
     "attachments": {
       "images": 6,
@@ -6496,7 +6514,8 @@
     "listenAbout": {
       "everywhere": "In every conversation, replies get a Listen button and a voice message gets a spoken reply.",
       "command": "/voice",
-      "here": "puts one conversation in voice mode: it listens, sends when you pause and reads each reply aloud."
+      "here": "puts one conversation in voice mode: it listens, sends when you pause and reads each reply aloud.",
+      "mac": "turns spoken replies on or off for one conversation."
     },
     "setup": "Finish setting up speech",
     "setupAbout": "Whisper hears voice messages and Piper speaks, both on this computer. Still missing:"
@@ -6751,13 +6770,11 @@
       {
         "id": "app.terminal",
         "group": "app",
-        "label": "Toggle terminal",
+        "label": "Open terminal",
         "keys": [
-          "Mod+t",
           "Ctrl+`"
         ],
         "macLabels": [
-          "⌘T",
           "⌃`"
         ],
         "hosted": "app"
@@ -6871,7 +6888,7 @@
       {
         "id": "app.dictate",
         "group": "app",
-        "label": "Dictate, or mute voice mode",
+        "label": "Dictate",
         "keys": [
           "Mod+Ctrl+Alt+Shift+d"
         ],
@@ -8006,7 +8023,7 @@
       {
         "id": "leader.terminal",
         "group": "leader",
-        "label": "Toggle terminal",
+        "label": "Open terminal",
         "keys": [
           "Space t"
         ],
@@ -9471,10 +9488,8 @@
         "icon": "TextCursorInput"
       }
     },
-    "terminalActions": [
-      "app.terminal",
+    "codeTerminalActions": [
       "app.code-terminal",
-      "leader.terminal",
       "leader.code-terminal"
     ]
   },
@@ -9808,6 +9823,10 @@
       "server",
       "containers"
     ],
+    "views": {
+      "today": "calendar",
+      "todos": "todos"
+    },
     "shows": [
       "now",
       "hourly",
@@ -10465,6 +10484,27 @@
     },
     "here": "here",
     "addRun": "Add a run: "
+  },
+  "removal": {
+    "one": {
+      "note": "Visor stops and {name} leaves the list. Its artifacts are deleted.",
+      "stays": "Its files, worktree and branch stay on disk",
+      "vmGoes": "If its worktree has its own VM and no other chat uses it, both go too, and its commits stay in a branch on this computer",
+      "andRuns": " and its runs",
+      "runs": "Its runs leave with it.",
+      "tasks": "Its local task is deleted too."
+    },
+    "several": {
+      "note": "Visor stops each one and they leave the list. Their artifacts are deleted.",
+      "stays": "Their files, worktrees and branches stay on disk",
+      "vmGoes": "A worktree with its own VM goes with its last chat, and its commits stay in a branch on this computer. Other files, worktrees and branches stay on disk",
+      "andRuns": " and their runs",
+      "runs": "Their runs leave with them.",
+      "tasks": "Their local tasks are deleted too."
+    },
+    "jira": ", and Jira is not changed",
+    "kept": "Runs still working stay as conversations of their own.",
+    "titleLimit": 60
   },
   "chatFilters": [
     {
@@ -11497,6 +11537,9 @@
     "fast": {
       "description": "Turn fast mode {state}"
     },
+    "fork": {
+      "description": "Fork this conversation to Pi"
+    },
     "model": {
       "argument": "<model>",
       "description": "Switch the model"
@@ -11747,7 +11790,8 @@
       "refused",
       "start-failed",
       "no-claim"
-    ]
+    ],
+    "port": 3141
   },
   "thinkingFold": {
     "lines": 4,
@@ -12112,6 +12156,7 @@
       "bytes": 16
     },
     "verifiedKey": "visor.verified",
+    "linkRequest": "link request",
     "relay": {
       "url": "https://visor.chadlefort.com",
       "challengePath": "/push/challenge",
@@ -12124,6 +12169,10 @@
     "header": "X-Visor-Images",
     "value": "refs"
   },
+  "patchGrowth": {
+    "X-Visor-Patches": "grow"
+  },
+  "voiceReplyMs": 50000,
   "artifacts": {
     "saved": "^Saved artifact \"(.*)\" \\(id ([a-z0-9-]+), version (\\d+)\\)",
     "kinds": {

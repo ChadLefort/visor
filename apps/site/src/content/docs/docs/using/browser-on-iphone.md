@@ -18,7 +18,7 @@ To open an unlisted page, tap **New page** at the top right and type or paste it
 
 ## Phone and Desktop
 
-The browser bar shows the address, which you can tap, and a `...` menu. The menu has **Back**, **Forward**, **Reload**, **Copy address** and **Open in Safari**. For a dev server, **Copy address** gives the address on your computer, like `http://localhost:5173`, and Safari [can't open the page](#sites-on-your-network). **New** clears the page and shows running or recent sites. The menu also switches between two layouts and sets the desktop screen size:
+The browser bar shows the address, which you can tap, and a `...` menu. The menu has **Back**, **Forward**, **Reload**, **Copy address** and **Open in Safari**. For a dev server, **Copy address** gives the address on your computer, like `http://localhost:5173`, and **Open in Safari** is missing because Safari [can't open the page](#sites-on-your-network). **New** clears the page and shows running or recent sites. The menu also switches between two layouts and sets the desktop screen size:
 
 - **Phone** loads the mobile layout.
 - **Desktop** gives the page a desktop screen, 1440 × 900 unless you pick 1280 × 800 or 1920 × 1080 under **Screen**. The phone remembers the last size picked. The whole screen shows first; pinch or double tap to zoom in up to 100%. Zoomed in, a drag moves around the screen and then scrolls the page at its edge, a map in the corner shows where you are, and **Fit** shows the whole screen again. Swiping doesn't go back while zoomed in, so panning can't leave the page by accident.

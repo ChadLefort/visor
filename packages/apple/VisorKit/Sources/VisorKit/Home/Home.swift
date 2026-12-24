@@ -114,6 +114,7 @@ public enum HomeGrid {
     let cardRows: Int
     let most: Int
     let kinds: [String]
+    let views: [String: String]
     let shows: [String]
     let defaults: [JSONValue]
     let presets: [String: [String: Size]]
@@ -212,6 +213,35 @@ public enum HomeGrid {
   }
 
   public static func phoneOrder(_ cards: [HomeCard]) -> [HomeCard] { readingOrder(place(cards)) }
+
+  private static func hides(_ card: HomeCard, off: [String]) -> Bool {
+    Contract.shared.home.views[card.kind.rawValue].map(off.contains) ?? false
+  }
+
+  /// Every card placed, those Home shows first, so a card whose view is off leaves no hole.
+  public static func placed(_ cards: [HomeCard], off: [String]) -> [HomeCard] {
+    readingOrder(place(place(cards.filter { !hides($0, off: off) }) + cards.filter { hides($0, off: off) }))
+  }
+
+  // oxlint-disable-next-line visor/comments -- mirrors the shared TypeScript rule
+  /// The cards Home shows with these views off, as `shownHomeCards` lays them.
+  public static func shown(_ cards: [HomeCard], off: [String]) -> [HomeCard] {
+    let placed = place(cards.filter { !hides($0, off: off) })
+    let filled = Set(placed.compactMap(\.box).flatMap { $0.y..<$0.y + $0.h })
+    let empty = Set(
+      cards.filter { hides($0, off: off) }.compactMap { $0.box.map(clamp) }.flatMap { $0.y..<$0.y + $0.h }
+    )
+    .subtracting(filled)
+
+    return readingOrder(
+      placed.map { card in
+        guard var box = card.box else { return card }
+
+        box.y -= empty.count { $0 < box.y }
+
+        return card.placed(box)
+      })
+  }
 
   public static func move(_ cards: [HomeCard], id: String, to index: Int) -> [HomeCard] {
     let order = phoneOrder(cards)

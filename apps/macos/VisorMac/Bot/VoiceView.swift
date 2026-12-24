@@ -179,7 +179,7 @@ private struct ListenSection: View {
     Section {
       Toggle(isOn: Binding(get: { saving ?? app.dashboard?.speech?.listen ?? false }, set: save)) {
         Text(words.listen)
-        Text("\(about.everywhere) \(Text(about.command).font(.mono(12.5))) \(about.here)")
+        Text("\(about.everywhere) \(Text(about.command).font(.mono(12.5))) \(about.mac)")
           .fixedSize(horizontal: false, vertical: true)
       }
       .disabled(!speaking)

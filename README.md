@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="https://visor.chadlefort.com">Site</a> · <a href="https://visor.chadlefort.com/docs/">Docs</a> · <a href="https://www.youtube.com/watch?v=frw02vHWHIE">Watch the tour</a> · <a href="https://www.youtube.com/watch?v=Y-Fb-2DcvUE">Why I built it</a>
+  <a href="https://visor.chadlefort.com">Site</a> · <a href="https://visor.chadlefort.com/docs/">Docs</a> · <a href="https://www.youtube.com/watch?v=XONf9MItmjs">Watch the tour</a> · <a href="https://www.youtube.com/watch?v=1ubUP8oH_FA">Why I built it</a>
 </p>
 
 <p align="center">
@@ -99,8 +99,8 @@ Third-party licenses ship with each download and are summarized in [THIRD-PARTY-
 ## About this project
 
 <p align="center">
-  <a href="https://www.youtube.com/watch?v=frw02vHWHIE"><img alt="Watch the Visor tour on YouTube" src="packages/brand/media/tour-thumbnail.jpg" width="49%"></a>
-  <a href="https://www.youtube.com/watch?v=Y-Fb-2DcvUE"><img alt="Watch &quot;Why I built Visor&quot; on YouTube" src="packages/brand/media/intro-thumbnail.jpg" width="49%"></a>
+  <a href="https://www.youtube.com/watch?v=XONf9MItmjs"><img alt="Watch the Visor tour on YouTube" src="packages/brand/media/tour-thumbnail.jpg" width="49%"></a>
+  <a href="https://www.youtube.com/watch?v=1ubUP8oH_FA"><img alt="Watch &quot;Why I built Visor&quot; on YouTube" src="packages/brand/media/intro-thumbnail.jpg" width="49%"></a>
 </p>
 
 Visor is my personal development tool. I use it every day for my own work. The services and integrations it connects to are the ones I use myself.

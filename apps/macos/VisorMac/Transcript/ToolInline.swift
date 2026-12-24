@@ -2,13 +2,14 @@ import SwiftUI
 import VisorKit
 
 struct ToolInline: View {
+  @Environment(ConversationModel.self) private var model: ConversationModel?
   let call: ToolCall
   let expand: () -> Void
 
   private static let maxHeight: CGFloat = 360
 
   var body: some View {
-    let shown = ToolPresentationCache.of(call)
+    let shown = ToolPresentationCache.of(model?.current(call) ?? call)
 
     VStack(alignment: .leading, spacing: 0) {
       Divider().overlay(Palette.borderSubtle)
@@ -74,7 +75,7 @@ private struct NumberedCode: View {
   let from: Int
 
   var body: some View {
-    let count = code.text.split(separator: "\n", omittingEmptySubsequences: false).count
+    let count = code.text.textLines.count
 
     HStack(alignment: .top, spacing: Space.md) {
       Text((from..<from + max(count, 1)).map(String.init).joined(separator: "\n"))

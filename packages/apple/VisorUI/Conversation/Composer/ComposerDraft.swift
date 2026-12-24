@@ -6,6 +6,7 @@ import VisorKit
 final class ComposerDraft {
   let key: String?
   let buffer: ComposerTextBuffer
+  @ObservationIgnored let dictation = Dictation()
   var images: [ImageAttachment] {
     didSet { if let key { DraftStore.shared.setImages(images, for: key) } }
   }
@@ -47,6 +48,14 @@ final class ComposerDraft {
   }
 
   func clear() { apply(.empty) }
+
+  func dictate() {
+    if dictation.active {
+      dictation.finish()
+    } else {
+      dictation.start(into: ComposerTextSource.buffer(buffer).binding)
+    }
+  }
 
   func restore(_ message: WithdrawnMessage) {
     buffer.replaceAll(with: message.appended(to: buffer.text))

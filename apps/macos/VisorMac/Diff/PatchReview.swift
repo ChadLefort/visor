@@ -4,28 +4,21 @@ import VisorKit
 
 @Observable
 final class PatchReview {
-  enum JumpTarget: Equatable {
-    case file(String)
-    case hunk(String)
-  }
-
+  let place = DiffPlace()
   private(set) var files: [PatchFile] = []
-  private(set) var colors: [String: CodeHighlight] = [:]
+  private(set) var colors = DiffColors()
   private(set) var folded: Set<String> = []
-  var currentFile: String?
-  private var currentHunk: String?
-  var jumpTarget: JumpTarget?
   private var viewed: Set<String> = []
   @ObservationIgnored private var rowsCache: [String: [ReviewRow]] = [:]
   @ObservationIgnored private var splitCache: [String: [SplitRow<ReviewRow>]] = [:]
   @ObservationIgnored private var wordCache: [String: [String: Range<Int>]] = [:]
 
   func show(_ files: [PatchFile]) {
+    colors.keep(for: files, after: self.files)
     self.files = files
     rowsCache = [:]
     splitCache = [:]
     wordCache = [:]
-    colors = [:]
     viewed = Set(ViewedFiles.read())
 
     let first = files.first?.path
@@ -35,9 +28,7 @@ final class PatchReview {
         file.path != first && (isViewed(file) || ViewedFiles.isTestFile(file.path))
       }.map(\.path))
 
-    if !files.contains(where: { $0.path == currentFile }) { currentFile = first }
-
-    currentHunk = nil
+    place.show(files)
   }
 
   func isViewed(_ file: PatchFile) -> Bool {
@@ -61,44 +52,22 @@ final class PatchReview {
   func jumpToFile(_ path: String) {
     guard files.contains(where: { $0.path == path }) else { return }
 
-    folded.remove(path)
-    currentFile = path
-    currentHunk = nil
-    jumpTarget = .file(path)
+    place.jumpToFile(path)
+    unfold()
   }
 
   func stepFile(_ offset: Int) {
-    guard !files.isEmpty else { return }
-
-    let current =
-      currentFile.flatMap { path in files.firstIndex { $0.path == path } } ?? (offset > 0 ? -1 : files.count)
-    let next = min(max(current + offset, 0), files.count - 1)
-
-    jumpToFile(files[next].path)
+    place.stepFile(offset, in: files)
+    unfold()
   }
 
   func stepChange(_ offset: Int) {
-    let hunks = allHunks
+    place.stepChange(offset, in: files)
+    unfold()
+  }
 
-    guard !hunks.isEmpty else { return }
-
-    let index: Int
-
-    if let currentHunk, let found = hunks.firstIndex(where: { $0.id == currentHunk }) {
-      index = found
-    } else if let currentFile, let found = hunks.firstIndex(where: { $0.file == currentFile }) {
-      index = offset > 0 ? found - 1 : found
-    } else {
-      index = offset > 0 ? -1 : hunks.count
-    }
-
-    let next = min(max(index + offset, 0), hunks.count - 1)
-    let target = hunks[next]
-
-    folded.remove(target.file)
-    currentFile = target.file
-    currentHunk = target.id
-    jumpTarget = .hunk(target.id)
+  private func unfold() {
+    if let file = place.file { folded.remove(file) }
   }
 
   func rows(_ file: PatchFile) -> [ReviewRow] {
@@ -142,21 +111,11 @@ final class PatchReview {
   }
 
   func color(_ file: PatchFile, client: VisorClient?) async {
-    let shown = colors[file.path]?.theme
+    guard let highlight = await colors.highlight(file, client: client),
+      files.first(where: { $0.path == file.path })?.hunks == file.hunks
+    else { return }
 
-    guard shown == nil || shown != ThemeStore.shared.theme.syntax, !file.hunks.isEmpty else { return }
-
-    let text = file.hunks.flatMap { $0.lines.filter { $0.kind != .note }.map(\.text) }.joined(separator: "\n")
-
-    if let highlight = await Highlighter.highlight(.init(text: text, path: file.path), client: client) {
-      colors[file.path] = highlight
-    }
-  }
-
-  private var allHunks: [(file: String, id: String)] {
-    files.flatMap { file in
-      file.hunks.indices.map { (file.path, "\(file.path):\($0)") }
-    }
+    colors.set(highlight, for: file.path)
   }
 }
 

@@ -3,6 +3,22 @@ import Testing
 @testable import VisorKit
 
 struct PatchTests {
+  private struct Shared: Decodable {
+    let name: String
+    let patch: String
+    let lines: [[String]]
+  }
+
+  @Test func readsTheSameLinesAsTheWeb() throws {
+    let cases: [Shared] = try sharedFixture("apps/app/src/web/diff/patch-lines.fixtures.json")
+
+    for item in cases {
+      let lines = PatchFile.parse(item.patch).flatMap(\.hunks).flatMap(\.lines)
+
+      #expect(lines.map { ["\($0.kind)", $0.text] } == item.lines, "\(item.name)")
+    }
+  }
+
   private let patch = """
     diff --git a/src/login.ts b/src/login.ts
     index 1111111..2222222 100644

@@ -217,7 +217,7 @@ final class CEFRuntime {
 
   fileprivate func release(_ context: UnsafeMutableRawPointer) { fnReleaseContext?(context) }
 
-  func clearStorage(context: UnsafeMutableRawPointer? = nil) {
+  func clearStorage(context: UnsafeMutableRawPointer?) {
     guard started else { return }
 
     fnClearStorage?(context)

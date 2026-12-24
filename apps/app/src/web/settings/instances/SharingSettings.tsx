@@ -8,6 +8,7 @@ import {
   SHORT_NAME,
 } from '@visor/shared/sharing/network-names';
 import type { AuthorityChange, SharingView } from '@visor/shared/sharing/sharing';
+import { SHARING_WORDS } from '@visor/shared/sharing/sharing-words';
 import { errorText } from '@visor/ui/api';
 import { IconButton, Input } from '@visor/ui/controls/controls';
 import { useCopy } from '@visor/ui/controls/useCopy';
@@ -132,9 +133,7 @@ const OwnCertificateName: FC<{ view: SharingView }> = ({ view }) => (
       <div className="settings-share-name">
         <Input />
       </div>
-      <Text slot="description">
-        Named by your own certificate in the profile's credentials/tls directory.
-      </Text>
+      <Text slot="description">{SHARING_WORDS.ownCertificate}</Text>
     </TextField>
     <Advertising view={view} />
   </>
@@ -215,28 +214,27 @@ const Advertising: FC<{ view: SharingView }> = ({ view }) => {
 
 const AuthorityChangeNotice: FC<{ change: AuthorityChange }> = ({ change }) => {
   const confirm = useConfirmAuthority();
+  const words = SHARING_WORDS.authority;
+  const holder = hostnameOf(change.holder);
+  const [before, after = ''] = words.changed.split('{fingerprint}');
 
   return (
     <div className="notice notice-warning settings-trust-notice" role="note">
       <ShieldAlert size={18} aria-hidden="true" />
       <div>
         <p>
-          The linked group's certificates now come from {hostnameOf(change.holder)}, as{' '}
-          <strong>{shortFingerprint(change.fingerprint)}</strong> in place of{' '}
-          {shortFingerprint(change.previous)}.
+          {before?.replace('{holder}', () => holder)}
+          <strong>{shortFingerprint(change.fingerprint)}</strong>
+          {after.replace('{previous}', () => shortFingerprint(change.previous))}
         </p>
-        <p>
-          Take them only if this matches what {hostnameOf(change.holder)} shows in its own Settings.
-          Phones and Macs that trusted the old ones need their old profile removed and setting up
-          again.
-        </p>
+        <p>{words.check.replace('{holder}', () => holder)}</p>
       </div>
       <Button
         className="button"
         isDisabled={confirm.isPending}
         onPress={() => confirm.mutate({ fingerprint: change.fingerprint })}
       >
-        Take the new certificates
+        {words.take}
       </Button>
     </div>
   );

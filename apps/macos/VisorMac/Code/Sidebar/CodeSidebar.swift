@@ -40,7 +40,7 @@ struct CodeSidebar: View {
           ChangesFooter(status: status)
         }
         .buttonStyle(HoverRowStyle(radius: Space.sm))
-        .hint(session.gitOpen ? "Hide Git" : "Show Git", action: "app.diff")
+        .modifier(CodeGitHint(session: session))
       }
     }
     .padding(.horizontal, SidebarSectionInsets.pane)

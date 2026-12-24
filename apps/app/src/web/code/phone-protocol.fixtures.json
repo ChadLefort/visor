@@ -83,6 +83,19 @@
       "ids": ["a1", "s1"]
     },
     {
+      "type": "snippet",
+      "folder": "/repo",
+      "id": "y1",
+      "label": "src/banner.ts:2-3",
+      "text": "a\nb",
+      "content": "`src/banner.ts:2-3`\n```typescript\na\nb\n```"
+    },
+    {
+      "type": "reveal",
+      "folder": "/repo",
+      "path": "src"
+    },
+    {
       "type": "tabs",
       "folder": "/repo",
       "tabs": [
@@ -330,6 +343,14 @@
     "side": "staged",
     "layout": "split",
     "theme": "github-light",
+    "addToReview": {
+      "path": "src/cart.ts",
+      "first": 7,
+      "last": 8,
+      "text": "const total = 0;",
+      "note": "Why did this go?",
+      "scope": "branch"
+    },
     "sendReview": null,
     "run": "comment-lines"
   },

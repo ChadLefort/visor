@@ -1,6 +1,7 @@
 import { useForm, useSelector } from '@tanstack/react-form';
 import {
   CurrentPasswordSchema,
+  PASSWORD_CHANGE_NOTE,
   PASSWORD_LENGTH,
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
@@ -103,9 +104,7 @@ export const PasswordChange: FC<PasswordChangeProps> = (props) => {
         data-setting-id="account.password"
       >
         <legend>Change password</legend>
-        <p className="settings-section-description">
-          Signs out your other sessions. Passkeys and single sign-on stay.
-        </p>
+        <p className="settings-section-description">{PASSWORD_CHANGE_NOTE}</p>
         {!connected && <p>Password changes are unavailable.</p>}
         <OwnerUsername />
         <form.Field name="current">

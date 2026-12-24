@@ -91,6 +91,12 @@ export const startDemoSite = (stylesheet: string, port = 0, board?: BoardPreview
           return new Response(null, { status: 204 });
         }
 
+        if (pathname === '/chambers/09/cake' && request.method === 'PUT') {
+          board.deliverCake();
+
+          return new Response(null, { status: 204 });
+        }
+
         return board.page();
       }
 

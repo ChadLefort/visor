@@ -1,4 +1,4 @@
-import { CodeCommentSchema } from '@visor/shared/code/comments';
+import { CodeCommentSchema, MAX_SNIPPETS } from '@visor/shared/code/comments';
 import type { CodeComment } from '@visor/shared/code/comments';
 import {
   SentCommentSchema,
@@ -21,7 +21,6 @@ const SnippetsSchema = z.object({ folders: z.record(z.string(), DirectorySnippet
 
 type Snippets = z.infer<typeof SnippetsSchema>;
 
-const MAX_SNIPPETS = 10;
 const MAX_SNIPPET_LENGTH = 6000;
 const NONE: CodeComment[] = [];
 const NONE_SENT: SentComment[] = [];
@@ -82,10 +81,9 @@ const withRoom = (items: CodeComment[]) => {
   return oldest < 0 ? items : items.filter((_item, index) => index !== oldest);
 };
 
-export const addSnippet = (
-  directory: string,
-  snippet: Omit<CodeComment, 'id'> & { id?: string },
-) => {
+export type NewSnippet = Omit<CodeComment, 'id'> & { id?: string };
+
+export const snippetFrom = (snippet: NewSnippet): CodeComment | undefined => {
   const whole = snippet.text.replace(/\n+$/, '');
 
   const text =
@@ -93,23 +91,31 @@ export const addSnippet = (
       ? `${whole.slice(0, MAX_SNIPPET_LENGTH)}\n… cut off here, ${snippet.path} has the rest`
       : whole;
 
-  if (!text.trim() && !snippet.note && !snippet.whole) return;
+  if (!text.trim() && !snippet.note && !snippet.whole) return undefined;
+
+  return { ...snippet, text, id: snippet.id ?? crypto.randomUUID() };
+};
+
+export const addSnippet = (directory: string, added: NewSnippet) => {
+  const snippet = snippetFrom(added);
+
+  if (!snippet) return;
 
   // Editing keeps its id. A plain yank of the same lines is the same thing again, but a comment
   // says something of its own, so nothing replaces one but editing it.
   const others = pendingSnippets(directory).filter(
     (item) =>
       item.id !== snippet.id &&
-      (item.note || item.path !== snippet.path || item.line !== snippet.line || item.text !== text),
+      (item.note ||
+        item.path !== snippet.path ||
+        item.line !== snippet.line ||
+        item.text !== snippet.text),
   );
 
   const replyTo = pendingSnippets(directory).find(({ id }) => id === snippet.id)?.replyTo;
 
   change(directory, {
-    pending: [
-      ...withRoom(others),
-      { ...(replyTo ? { replyTo } : {}), ...snippet, text, id: snippet.id ?? crypto.randomUUID() },
-    ],
+    pending: [...withRoom(others), { ...(replyTo ? { replyTo } : {}), ...snippet }],
   });
 };
 

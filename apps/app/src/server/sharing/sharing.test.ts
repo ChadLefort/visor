@@ -2,9 +2,9 @@ import { afterEach, beforeAll, expect, it, setSystemTime, vi } from 'bun:test';
 import { execFileSync } from 'node:child_process';
 import { generateKeyPairSync } from 'node:crypto';
 import { chmod, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { connect } from 'node:http2';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { connect } from 'node:tls';
 import { zstdDecompressSync } from 'node:zlib';
 
 import type { ConversationId } from '@earendil-works/pi-durable';
@@ -508,7 +508,7 @@ it('retains real private-backend authentication without another application or d
   expect((await handler?.(request('session=fixture')))?.status).toBe(200);
 });
 
-it('speaks HTTP/2 to a client that offers it and HTTP/1.1 to any other', async () => {
+it('keeps a client that offers HTTP/2 on HTTP/1.1', async () => {
   const f = await fixture();
   const served = Promise.withResolvers<ReturnType<typeof Bun.serve>>();
 
@@ -526,27 +526,22 @@ it('speaks HTTP/2 to a client that offers it and HTTP/1.1 to any other', async (
   );
 
   const { port } = await served.promise;
-  const address = `https://127.0.0.1:${port}`;
-  const session = connect(address, { rejectUnauthorized: false });
+  const agreed = Promise.withResolvers<string | false | null>();
 
-  cleanup.push(async () => session.destroy());
-
-  const answered = Promise.withResolvers<unknown>();
-  const stream = session.request({ ':path': '/api/dashboard', ':authority': 'visor.local:3141' });
-
-  session.once('error', answered.reject);
-  stream.once('error', answered.reject);
-  stream.once('response', (headers) => answered.resolve(headers[':status']));
-
-  expect(await answered.promise).toBe(401);
-  expect(session.alpnProtocol).toBe('h2');
-
-  const older = await fetch(`${address}/api/dashboard`, {
-    headers: { host: 'visor.local:3141' },
-    tls: { rejectUnauthorized: false },
+  const socket = connect({
+    host: '127.0.0.1',
+    port,
+    rejectUnauthorized: false,
+    ALPNProtocols: ['h2', 'http/1.1'],
   });
 
-  expect(older.status).toBe(401);
+  cleanup.push(async () => {
+    socket.destroy();
+  });
+  socket.once('error', agreed.reject);
+  socket.once('secureConnect', () => agreed.resolve(socket.alpnProtocol));
+
+  expect(await agreed.promise).not.toBe('h2');
 });
 
 it('rejects foreign Host, Origin, Fetch-Site and originless mutations before the backend', async () => {

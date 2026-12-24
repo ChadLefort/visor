@@ -204,6 +204,36 @@ describe("the app's calls", () => {
     expect(scope.mock.calls).toEqual([['base']]);
   });
 
+  test('put a comment in the review, which is what Send review sends', () => {
+    const { win, diff } = hosted();
+    const addToReview = mock();
+
+    diff.serve();
+    diff.handleReview({ addToReview, sendReview: () => {} });
+    win.visorPhone?.addToReview?.({
+      path: 'src/app.ts',
+      first: 2,
+      last: 3,
+      text: 'const b = 2;',
+      note: 'Why?',
+      scope: 'branch',
+    });
+
+    expect(addToReview.mock.calls).toEqual([
+      [
+        {
+          id: expect.any(String),
+          path: 'src/app.ts',
+          line: 2,
+          endLine: 3,
+          text: 'const b = 2;',
+          note: 'Why?',
+          scope: 'branch',
+        },
+      ],
+    ]);
+  });
+
   test("write a diff's comment as the diff's own, naming its side", () => {
     const { win, diff } = hosted();
 

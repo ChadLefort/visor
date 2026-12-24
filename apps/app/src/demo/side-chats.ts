@@ -1,10 +1,9 @@
-import { fauxAssistantMessage, fauxText, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
-
+import { BUSY_CHATS } from './busy-chats/busy-chats';
 import { CHAMBER_SPLIT } from './chamber-runs';
 import { DEMO_REPO } from './github';
+import { callTool, reply } from './replies/replies';
+import type { Call } from './replies/replies';
 import { USAGE_TAKES } from './usage-takes';
-
-type Call = { say: string; name: string; args: Parameters<typeof fauxToolCall>[1] };
 
 type SideChat = {
   first: RegExp;
@@ -64,6 +63,7 @@ main{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
 
 const SIDE_CHATS: SideChat[] = [
   CHAMBER_SPLIT,
+  ...BUSY_CHATS,
   {
     first: /^how do other status boards stack on phones/i,
     answer: [
@@ -193,25 +193,18 @@ export const sideChatReply = (first: string, results: number, owners: number) =>
   const followUpCalls = owners > 1 ? (chat.followUpCalls ?? []) : [];
   const next = [...(chat.calls ?? []), ...followUpCalls][results];
 
-  if (next) {
-    return fauxAssistantMessage([fauxText(next.say), fauxToolCall(next.name, next.args)], {
-      stopReason: 'toolUse',
-    });
-  }
+  if (next) return callTool(next.say, next.name, next.args);
 
   if (owners > 1) {
-    return fauxAssistantMessage(chat.followUp ?? 'Noted. Anything else about this one?');
+    return reply(chat.followUp ?? 'Noted. Anything else about this one?');
   }
 
   if (chat.replies && results === (chat.calls ?? []).length) {
-    return fauxAssistantMessage(
-      [
-        fauxText(chat.answer),
-        fauxToolCall('ask', { waiting: false, options: chat.replies.map((label) => ({ label })) }),
-      ],
-      { stopReason: 'toolUse' },
-    );
+    return callTool(chat.answer, 'ask', {
+      waiting: false,
+      options: chat.replies.map((label) => ({ label })),
+    });
   }
 
-  return fauxAssistantMessage(chat.answer);
+  return reply(chat.answer);
 };

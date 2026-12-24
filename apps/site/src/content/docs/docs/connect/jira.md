@@ -141,4 +141,4 @@ On a ticket's Jira page, click the status to move the ticket, or the assignee fo
 | Board columns cannot be mapped | The board has no readable projects or has a status name containing a double quote.                           |
 | Ticket no longer assignable    | Someone moved or reassigned the ticket. Refresh assigned tickets.                                            |
 
-When automatic starts are on and ticket sync fails, the web app shows the error after **Jira sync:** at the top of the page. The Mac and iPhone apps don't show it, so run `jira me` if tickets stop starting.
+When automatic starts are on and ticket sync fails, Visor shows the error after **Jira sync:**, at the top of the page in the web app and on Home in the Mac and iPhone apps.

@@ -191,9 +191,9 @@ struct AuthenticationView: View {
 
   private func browser(_ title: String) -> some View {
     Button(title, systemImage: "arrow.up.forward") {
-      guard let origin = app.homeClient?.server.origin else { return }
+      guard let origin = app.homeClient?.server.origin, let page = SettingsSection.webPath("account") else { return }
 
-      NSWorkspace.shared.open(origin.appending(path: "settings/authentication"))
+      NSWorkspace.shared.open(origin.appending(path: page))
     }
   }
 

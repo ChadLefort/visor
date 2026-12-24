@@ -78,7 +78,7 @@ extension PaneCommandRunner {
     if let model = beside.flatMap({ store.models[$0] }), model.isPage,
       case .conversation(let key) = app.pages(in: model).last
     {
-      return .conversation(key)
+      return app.shellPlace(of: key)
     }
 
     return .home

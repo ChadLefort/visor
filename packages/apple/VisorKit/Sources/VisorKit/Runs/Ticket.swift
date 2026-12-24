@@ -51,6 +51,7 @@ struct TicketKindRules: Decodable, Sendable {
 public struct RuntimeWords: Decodable, Sendable {
   public let label: String
   public let description: String
+  let needsVm: Bool?
 }
 
 public enum WorkspaceRuntime: String, Sendable, CaseIterable {

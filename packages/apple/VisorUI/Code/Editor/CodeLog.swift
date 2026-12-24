@@ -31,6 +31,10 @@ enum CodeLog {
       logger.info("bridge<- compose path=\(request.draft.path, privacy: .public)")
     case .open(let ids):
       logger.info("bridge<- open count=\(ids.count)")
+    case .snippet(let snippet):
+      logger.info("bridge<- snippet \(snippet.label, privacy: .public)")
+    case .reveal(let reveal):
+      logger.info("bridge<- reveal path=\(reveal.path, privacy: .public)")
     case .tabs(let report):
       logger.info(
         "bridge<- tabs active=\(report.active ?? "none", privacy: .public) count=\(report.tabs.count)")

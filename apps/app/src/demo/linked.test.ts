@@ -2,14 +2,14 @@ import { afterEach, beforeEach, expect, test, vi } from 'bun:test';
 
 import { BackendStatusSchema, LINK_BACKEND_PATH } from '@visor/shared/link/link';
 
-import { answerAsGlados, PEER } from './linked';
+import { answerAsMachines, PEER } from './linked';
 
 beforeEach(() => vi.useFakeTimers());
 
 afterEach(() => vi.useRealTimers());
 
 const glados = () => {
-  const demoFetch = answerAsGlados('http://127.0.0.1:1');
+  const demoFetch = answerAsMachines('http://127.0.0.1:1');
 
   return (body: { action: string; bootId?: string }) =>
     demoFetch(`${PEER.url}${LINK_BACKEND_PATH}`, { method: 'POST', body: JSON.stringify(body) });

@@ -98,12 +98,15 @@ public struct Message: Decodable, Sendable, Hashable, Identifiable {
   public let thinking: String?
   public let council: CouncilReportNote?
   public let run: Ticket.RunRow?
+  let sendOutcome: SendOutcome?
+
+  struct SendOutcome: Decodable, Sendable, Hashable { let ids: [String] }
 
   public struct ShellCommand: Decodable, Sendable, Hashable {
     public let requestId: String?
     public let shared: Bool?
     public let command: String
-    public let output: String
+    public var output: String
     public let truncated: Bool?
     public let status: String
     public let exitCode: Int?
@@ -134,6 +137,7 @@ public struct Message: Decodable, Sendable, Hashable, Identifiable {
     thinking = nil
     council = nil
     run = nil
+    sendOutcome = nil
   }
 
   public struct Workflow: Decodable, Sendable, Hashable {
@@ -187,7 +191,7 @@ public struct LiveTool: Decodable, Sendable, Hashable, Identifiable {
   public let id: String
   public let name: String
   public let arguments: String
-  public let output: String
+  public var output: String
 }
 
 public struct PermissionRequest: Decodable, Sendable, Hashable, Identifiable {
@@ -510,15 +514,18 @@ public struct ConversationSnapshot: Decodable, Sendable, Hashable {
   public var todos: [ConversationTodo]?
   public var artifacts: [ArtifactSummary]?
   public var claudeArtifacts: [ClaudeArtifact]?
+  public var handOffs: [HandOff]?
   public var split: Split?
   public var council: Council?
   public var agent: AgentStatus
   public var ticket: Ticket
   public var messages: [Message]
-  public var earlier: Bool?
+  public var before: String?
   public var partial: String
   public var partialThinking: String?
   public var tools: [LiveTool]
+  /// What each running command has printed, by its message, which stays as it started until the command ends.
+  public var shells: [String: Message.ShellCommand]?
   public var permission: PermissionRequest?
   public var pending: [PendingMessage]
   public var usage: SessionUsage?

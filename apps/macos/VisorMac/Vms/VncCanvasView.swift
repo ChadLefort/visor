@@ -20,7 +20,7 @@ struct VncCanvasView: NSViewRepresentable {
   }
 }
 
-final class VncCanvasNSView: NSView {
+final class VncCanvasNSView: NSView, TakesEveryKey {
   private weak var model: VmDesktopPaneModel?
   private var bitmapContext: CGContext?
   private var fbWidth = 0

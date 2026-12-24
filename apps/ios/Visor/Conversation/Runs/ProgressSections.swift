@@ -126,7 +126,7 @@ private struct RunRow: View {
           }
         }
 
-        if run.active, !model.runPlaces(in: app).isEmpty {
+        if model.offersMove(run, in: app) {
           Button("Move to another instance", systemImage: "arrow.left.arrow.right") { moving = true }
         }
 

@@ -7,6 +7,8 @@ public enum EditorMessage: Decodable, Sendable {
   case comments(CodeCommentReport)
   case compose(CodeCommentRequest)
   case open([String])
+  case snippet(CodeSnippet)
+  case reveal(CodeReveal)
   case tabs(EditorTabsReport)
   case changes(DiffChangesReport)
   case commit(GitCommitReport)
@@ -28,6 +30,8 @@ public enum EditorMessage: Decodable, Sendable {
     case "comments": self = .comments(try CodeCommentReport(from: decoder))
     case "compose": self = .compose(try CodeCommentRequest(from: decoder))
     case "open": self = .open(try container.decode([String].self, forKey: .ids))
+    case "snippet": self = .snippet(try CodeSnippet(from: decoder))
+    case "reveal": self = .reveal(try CodeReveal(from: decoder))
     case "tabs": self = .tabs(try EditorTabsReport(from: decoder))
     case "changes": self = .changes(try DiffChangesReport(from: decoder))
     case "commit": self = .commit(try GitCommitReport(from: decoder))
@@ -60,7 +64,7 @@ public enum EditorMethod: String, CaseIterable, Sendable {
   case message, sent, dismiss, refresh, reveal, openTab, closeTab, closeOtherTabs, openFolder, showFile, scope, run,
     side, layout, theme
   case readEdits, takeEdits, leaveTab
-  case sendReview
+  case addToReview, sendReview
 }
 
 public enum EditorCommand: String, CaseIterable, Sendable {

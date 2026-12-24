@@ -78,6 +78,7 @@ type SplitKeys = {
   focusTree: () => void;
   focusCode: () => void;
   leave?: (target: Element, move: PaneMove) => boolean;
+  movePane?: ((action: KeyAction) => void) | undefined;
 };
 
 const moveToward = ({ split, moveTo }: SplitKeys, target: Element, move: PaneMove) => {
@@ -114,6 +115,12 @@ const claim = (event: KeyboardEvent<HTMLElement>) => {
 const runAction = (keys: SplitKeys, action: SplitAction, target: Element, sequence: boolean) => {
   if (!isMove(action)) {
     runCommand(COMMANDS[action]);
+
+    return true;
+  }
+
+  if (keys.movePane) {
+    keys.movePane(action);
 
     return true;
   }

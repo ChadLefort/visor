@@ -44,11 +44,15 @@ public struct Site: Codable, Sendable, Hashable, Identifiable {
       clean = parts.url ?? page
     }
 
-    let mirrored = address.map { $0.host() == page.host() && $0.port == page.port } ?? false
-
-    guard mirrored, let local = URL(string: localUrl) else { return clean }
+    guard mirrors(page), let local = URL(string: localUrl) else { return clean }
 
     return local.page(of: clean)
+  }
+
+  public func mirrors(_ page: URL) -> Bool {
+    guard let address, let local = URL(string: localUrl), !local.sameOrigin(as: address) else { return false }
+
+    return address.host() == page.host() && address.port == page.port
   }
 
   public func at(_ address: URL) -> Site {

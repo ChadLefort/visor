@@ -233,7 +233,7 @@ private struct KeyBindingsList: View {
 
     return KeyMap.groups.map { group in
       let actions = KeyMap.actions.filter { action in
-        guard action.group == group.id, !KeyBindings.needsTerminal(action) else { return false }
+        guard action.group == group.id, !KeyBindings.needsCodeTerminal(action) else { return false }
 
         if let view = action.view, !Rail.locked(view), off.contains(view) { return false }
 

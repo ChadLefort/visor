@@ -9,7 +9,7 @@ public enum Quote {
 
   public static func message(_ quote: String, _ content: String) -> String {
     quote.trimmingCharacters(in: .whitespacesAndNewlines)
-      .split(separator: "\n", omittingEmptySubsequences: false)
+      .textLines
       .map { $0.allSatisfy(\.isWhitespace) ? ">" : "> \($0)" }
       .joined(separator: "\n")
       + "\n\n" + content

@@ -10,7 +10,7 @@ struct KeyRules: Decodable, Sendable {
   let editing: Set<String>
   let ownPlainKey: [String: String]
   let groupLooks: [String: KeyGroupLook]
-  let terminalActions: Set<String>
+  let codeTerminalActions: Set<String>
 }
 
 public struct KeyGroupLook: Decodable, Sendable {
@@ -32,7 +32,7 @@ public struct KeyBindings: Equatable, Sendable {
   public static var maxKeysPerAction: Int { rules.maxKeysPerAction }
 
   public static func look(_ group: KeyGroup) -> KeyGroupLook? { rules.groupLooks[group.id] }
-  public static func needsTerminal(_ action: KeyAction) -> Bool { rules.terminalActions.contains(action.id) }
+  public static func needsCodeTerminal(_ action: KeyAction) -> Bool { rules.codeTerminalActions.contains(action.id) }
   public static var maxChords: Int { rules.maxChords }
   public static var sequenceWait: Duration { .milliseconds(rules.sequenceMs) }
 

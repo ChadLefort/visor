@@ -26,7 +26,8 @@ struct HomeView: View {
 
   private var overview: some View {
     let cards = edits.cards(app)
-    let shown = HomeGrid.arranged(cards, as: reorder.arranged(cards, id: \.id).map(\.id))
+    let order = HomeGrid.shown(cards, off: app.viewsOff).map(\.id)
+    let shown = HomeGrid.shown(HomeGrid.arranged(cards, as: reorder.arranged(order, id: \.self)), off: app.viewsOff)
 
     return GeometryReader { pane in
       let width = HomeGridLayout.width(in: pane.size.width)
@@ -36,7 +37,7 @@ struct HomeView: View {
 
       VStack(spacing: 0) {
         ScrollView {
-          page(cards, shown: shown, width: width, sizes: sizes)
+          page(cards, shown: shown, order: order, width: width, sizes: sizes)
             .homePage(width: width, height: pane.size.height - composer - HomeSizes.foot)
         }
         .scrollBounceBehavior(.basedOnSize)
@@ -53,7 +54,11 @@ struct HomeView: View {
     .animation(DeskMotion.enter, value: app.live.status.trouble == nil)
   }
 
-  private func page(_ cards: [HomeCard], shown: [HomeCard], width: CGFloat, sizes: HomeSizes) -> some View {
+  private func page(
+    _ cards: [HomeCard], shown: [HomeCard], order: [String], width: CGFloat, sizes: HomeSizes
+  )
+    -> some View
+  {
     VStack(spacing: HomeSizes.gap) {
       HomeGreeting(gaps: sizes.greeting) {
         HomeEye(
@@ -65,7 +70,7 @@ struct HomeView: View {
       .zIndex(app.start.flying ? 1 : 0)
       .onChange(of: sizes.eye, initial: true) { UserDefaults.standard.set(sizes.eye, forKey: HomeSizes.lastEye) }
 
-      if let problem = app.live.problem {
+      ForEach(app.homeProblems, id: \.self) { problem in
         Label(problem, systemImage: "exclamationmark.triangle")
           .foregroundStyle(Palette.yellow)
           .padding(Space.md)
@@ -82,7 +87,7 @@ struct HomeView: View {
         }
       }
       .animation(DeskMotion.enter, value: cards)
-      .reorderArea(reorder, order: cards.map(\.id), axis: HomeGridLayout.axis(shown.compactMap(\.box), width: width)) {
+      .reorderArea(reorder, order: order, axis: HomeGridLayout.axis(shown.compactMap(\.box), width: width)) {
         order in
         save(HomeGrid.arranged(cards, as: order), "Move Card")
       }

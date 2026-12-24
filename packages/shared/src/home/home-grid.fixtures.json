@@ -631,5 +631,174 @@
         }
       }
     }
+  ],
+  "shown": [
+    {
+      "name": "with every view on nothing moves",
+      "off": [],
+      "cards": [
+        {
+          "id": "needs",
+          "kind": "needs"
+        },
+        {
+          "id": "today",
+          "kind": "today"
+        },
+        {
+          "id": "todos",
+          "kind": "todos"
+        }
+      ],
+      "placed": [
+        {
+          "id": "needs",
+          "x": 0,
+          "y": 0,
+          "w": 4,
+          "h": 6
+        },
+        {
+          "id": "today",
+          "x": 4,
+          "y": 0,
+          "w": 4,
+          "h": 6
+        },
+        {
+          "id": "todos",
+          "x": 8,
+          "y": 0,
+          "w": 4,
+          "h": 6
+        }
+      ]
+    },
+    {
+      "name": "an unboxed card of a view that is off leaves no hole",
+      "off": ["calendar"],
+      "cards": [
+        {
+          "id": "needs",
+          "kind": "needs"
+        },
+        {
+          "id": "today",
+          "kind": "today"
+        },
+        {
+          "id": "todos",
+          "kind": "todos"
+        }
+      ],
+      "placed": [
+        {
+          "id": "needs",
+          "x": 0,
+          "y": 0,
+          "w": 4,
+          "h": 6
+        },
+        {
+          "id": "todos",
+          "x": 4,
+          "y": 0,
+          "w": 4,
+          "h": 6
+        }
+      ]
+    },
+    {
+      "name": "rows only a hidden card fills close up",
+      "off": ["calendar"],
+      "cards": [
+        {
+          "id": "needs",
+          "kind": "needs",
+          "x": 0,
+          "y": 0,
+          "w": 6,
+          "h": 3
+        },
+        {
+          "id": "today",
+          "kind": "today",
+          "x": 0,
+          "y": 3,
+          "w": 12,
+          "h": 4
+        },
+        {
+          "id": "clock",
+          "kind": "clock",
+          "x": 0,
+          "y": 7,
+          "w": 5,
+          "h": 3
+        }
+      ],
+      "placed": [
+        {
+          "id": "needs",
+          "x": 0,
+          "y": 0,
+          "w": 6,
+          "h": 3
+        },
+        {
+          "id": "clock",
+          "x": 0,
+          "y": 3,
+          "w": 5,
+          "h": 3
+        }
+      ]
+    },
+    {
+      "name": "rows another card still fills stay",
+      "off": ["todos"],
+      "cards": [
+        {
+          "id": "needs",
+          "kind": "needs",
+          "x": 0,
+          "y": 0,
+          "w": 6,
+          "h": 6
+        },
+        {
+          "id": "todos",
+          "kind": "todos",
+          "x": 6,
+          "y": 4,
+          "w": 6,
+          "h": 4
+        },
+        {
+          "id": "clock",
+          "kind": "clock",
+          "x": 0,
+          "y": 8,
+          "w": 5,
+          "h": 3
+        }
+      ],
+      "placed": [
+        {
+          "id": "needs",
+          "x": 0,
+          "y": 0,
+          "w": 6,
+          "h": 6
+        },
+        {
+          "id": "clock",
+          "x": 0,
+          "y": 6,
+          "w": 5,
+          "h": 3
+        }
+      ]
+    }
   ]
 }

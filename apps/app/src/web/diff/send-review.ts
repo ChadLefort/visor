@@ -40,9 +40,22 @@ export const useSendReview = ({ ticketKey, folder: directory, summary }: ReviewT
   });
 };
 
-export const usePhoneReview = (phone: PhoneDiff | undefined, drafts: number, send: () => void) => {
+export const usePhoneReview = (
+  phone: PhoneDiff | undefined,
+  { draft, save }: Pick<ReviewDraftState, 'draft' | 'save'>,
+  send: () => void,
+) => {
+  const drafts = draft.comments.length;
+  const saveNow = useEffectEvent(save);
   const sendNow = useEffectEvent(send);
 
-  useEffect(() => phone?.handleReview({ sendReview: () => sendNow() }), [phone]);
+  useEffect(
+    () =>
+      phone?.handleReview({
+        addToReview: (comment) => saveNow(comment),
+        sendReview: () => sendNow(),
+      }),
+    [phone],
+  );
   useEffect(() => phone?.showReview(drafts), [phone, drafts]);
 };

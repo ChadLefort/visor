@@ -1,7 +1,8 @@
+import CryptoKit
 import Foundation
 
 public struct SearchItem: Sendable, Hashable, Identifiable {
-  public enum Kind: String, Sendable {
+  public enum Kind: String, Codable, Sendable {
     case conversation, pullRequest, todo
   }
 
@@ -136,21 +137,47 @@ public enum SearchItems {
 
 public struct SearchIndexChanges: Sendable, Equatable {
   public let changed: [SearchItem]
-  public let removed: [SearchItem]
+  public let removed: [SearchItem.Key]
 
   public init(from old: [SearchItem], to new: [SearchItem]) {
-    let before = Dictionary(old.map { ($0.indexKey, $0) }, uniquingKeysWith: { first, _ in first })
-    let after = Set(new.map(\.indexKey))
+    let before = Dictionary(old.map { ($0.key, $0) }, uniquingKeysWith: { first, _ in first })
 
-    changed = new.filter { before[$0.indexKey] != $0 }
-    removed = old.filter { !after.contains($0.indexKey) }
+    self.init(from: old.map(\.key), to: new) { before[$0.key] != $0 }
+  }
+
+  /// From what an earlier launch indexed, as `fingerprints` kept it.
+  public init(from old: [SearchItem.Key: String], to new: [SearchItem]) {
+    self.init(from: Array(old.keys), to: new) { old[$0.key] != $0.fingerprint }
+  }
+
+  private init(from old: [SearchItem.Key], to new: [SearchItem], where differs: (SearchItem) -> Bool) {
+    let after = Set(new.map(\.key))
+
+    changed = new.filter(differs)
+    removed = old.filter { !after.contains($0) }
   }
 
   public var isEmpty: Bool { changed.isEmpty && removed.isEmpty }
 }
 
 extension SearchItem {
-  var indexKey: String { "\(kind.rawValue):\(id)" }
+  public struct Key: Codable, Sendable, Hashable {
+    public let kind: Kind
+    public let id: String
+  }
+
+  var key: Key { Key(kind: kind, id: id) }
+
+  // Swift's own hashes differ from launch to launch.
+  var fingerprint: String {
+    let parts = [title, subtitle, text, "\(link)", "\(due?.timeIntervalSince1970 ?? 0)"] + synonyms
+
+    return Data(SHA256.hash(data: Data(parts.joined(separator: "\u{1F}").utf8))).base64EncodedString()
+  }
+
+  public static func fingerprints(_ items: [SearchItem]) -> [Key: String] {
+    Dictionary(items.map { ($0.key, $0.fingerprint) }, uniquingKeysWith: { first, _ in first })
+  }
 }
 
 extension Needs {

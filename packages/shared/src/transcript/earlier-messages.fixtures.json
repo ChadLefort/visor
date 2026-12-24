@@ -1,0 +1,72 @@
+[
+  {
+    "name": "puts each older page in front, once",
+    "latest": ["e", "f"],
+    "steps": [
+      {
+        "page": ["c", "d"],
+        "before": "c"
+      },
+      {
+        "page": ["a", "b"]
+      }
+    ],
+    "shown": ["a", "b", "c", "d", "e", "f"]
+  },
+  {
+    "name": "keeps what the latest page lets go of",
+    "latest": ["c", "d", "e"],
+    "steps": [
+      {
+        "page": ["a", "b"]
+      },
+      {
+        "latest": ["d", "e", "f"]
+      },
+      {
+        "latest": ["f", "g", "h"]
+      }
+    ],
+    "shown": ["a", "b", "c", "d", "e", "f", "g", "h"]
+  },
+  {
+    "name": "joins overlapping pages with the newest copy of a message",
+    "latest": ["b", "c newer", "d"],
+    "steps": [
+      {
+        "page": ["a", "b", "c"]
+      }
+    ],
+    "shown": ["a", "b", "c newer", "d"]
+  },
+  {
+    "name": "drops older pages when the latest shares no message with the one before it",
+    "latest": ["c", "d"],
+    "steps": [
+      {
+        "page": ["a", "b"]
+      },
+      {
+        "latest": ["x", "y"]
+      }
+    ],
+    "shown": ["x", "y"]
+  },
+  {
+    "name": "pages back again from the latest page that dropped the older ones",
+    "latest": ["c", "d"],
+    "steps": [
+      {
+        "page": ["a", "b"]
+      },
+      {
+        "latest": ["x", "y"]
+      },
+      {
+        "page": ["v", "w"],
+        "before": "v"
+      }
+    ],
+    "shown": ["v", "w", "x", "y"]
+  }
+]

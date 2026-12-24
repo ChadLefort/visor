@@ -1,0 +1,42 @@
+[
+  {
+    "name": "a file that reads",
+    "file": {
+      "path": "/profile/config.json"
+    },
+    "problem": null
+  },
+  {
+    "name": "a place in the file",
+    "file": {
+      "path": "/profile/config.json",
+      "problem": {
+        "message": "Expected a comma",
+        "line": 3,
+        "column": 7
+      }
+    },
+    "problem": "/profile/config.json line 3, column 7: Expected a comma"
+  },
+  {
+    "name": "a line alone",
+    "file": {
+      "path": "/profile/local.json",
+      "problem": {
+        "message": "Not JSON",
+        "line": 2
+      }
+    },
+    "problem": "/profile/local.json line 2, column 1: Not JSON"
+  },
+  {
+    "name": "no place",
+    "file": {
+      "path": "/profile/config.json",
+      "problem": {
+        "message": "Others can change it"
+      }
+    },
+    "problem": "/profile/config.json: Others can change it"
+  }
+]

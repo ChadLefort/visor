@@ -1,8 +1,11 @@
 import { existsSync } from 'node:fs';
-import { copyFile, mkdir, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, utimes, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { worktreeRecord } from '@visor/shared/git/worktree-record.node';
+
 import type { RepositoryProvider } from '~/server/repositories/repositories';
+import { listWorktrees } from '~/server/repositories/worktrees';
 import type { Application } from '~/server/runtime/application';
 import type { ManagedCli } from '~/server/workspaces/managed-cli';
 
@@ -487,6 +490,23 @@ export const demoRepositoryProvider: RepositoryProvider = async () => ({
   id: 'generic',
   generic: true,
 });
+
+const HOUR = 3_600_000;
+const WORKTREE_AGES = [3 * HOUR, 26 * HOUR, 50 * HOUR, 96 * HOUR];
+
+export const ageDemoWorktrees = async (repository: string, startedAt: number) => {
+  const worktrees = await listWorktrees(repository);
+
+  for (const [index, { path }] of worktrees.entries()) {
+    const record = await worktreeRecord(path);
+    const age = WORKTREE_AGES[Math.min(index, WORKTREE_AGES.length - 1)] ?? 0;
+    const used = new Date(startedAt - age);
+
+    if (record) {
+      await Promise.all(['index', 'HEAD'].map((file) => utimes(join(record, file), used, used)));
+    }
+  }
+};
 
 type Prepared = (branch: string, workspace: string) => void;
 

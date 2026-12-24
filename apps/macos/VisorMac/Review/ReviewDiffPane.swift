@@ -6,7 +6,6 @@ struct ReviewDiffPane: View {
   @Environment(Keyboard.self) private var keyboard
   let review: ReviewDiff
   let layout: DiffLayout
-  @State private var visibleFiles: Set<String> = []
   @State private var editorFailure: String?
   @State private var pickingFile = false
 
@@ -20,7 +19,7 @@ struct ReviewDiffPane: View {
       .diffSidebar(
         files: patch.files,
         folder: model.folder,
-        current: patch.currentFile ?? patch.files.first?.path,
+        current: patch.place.file ?? patch.files.first?.path,
         isViewed: { patch.isViewed($0) },
         setViewed: { patch.mark($0, viewed: $1) },
         onSelect: { patch.jumpToFile($0) }
@@ -33,7 +32,7 @@ struct ReviewDiffPane: View {
             .frame(width: 0, height: 0)
             .accessibilityHidden(true)
             .anchoredPopover(isPresented: $pickingFile, arrowEdge: .bottom) {
-              ChangedFilesSheet(files: patch.files, current: patch.currentFile) { patch.jumpToFile($0) }
+              ChangedFilesSheet(files: patch.files, current: patch.place.file) { patch.jumpToFile($0) }
             }
         }
       }
@@ -73,9 +72,9 @@ struct ReviewDiffPane: View {
               fileHeader(file)
                 .id(file.path)
                 .onFileVisibilityChange { visible in
-                  updateVisible(file.path, visible: visible)
+                  patch.place.header(of: file.path, visible: visible, in: patch.files)
                 }
-                .task(id: ThemeStore.shared.theme.syntax) { await patch.color(file, client: model.client) }
+                .task(id: DiffColors.look(of: file)) { await patch.color(file, client: model.client) }
             } footer: {
               Rectangle().fill(Palette.borderSubtle).frame(height: 1)
             }
@@ -96,30 +95,7 @@ struct ReviewDiffPane: View {
       }
       .scrollIndicators(.never)
       .scrollEdgeFades(pinnedTop: patch.files.isEmpty ? 0 : DiffFileHeader<EmptyView>.height)
-      .onChange(of: patch.jumpTarget) { _, target in
-        guard let target else { return }
-
-        switch target {
-        case .file(let path):
-          withAnimation(.snappy) { proxy.scrollTo(path, anchor: .top) }
-        case .hunk(let id):
-          withAnimation(.snappy) { proxy.scrollTo(id, anchor: .center) }
-        }
-
-        patch.jumpTarget = nil
-      }
-    }
-  }
-
-  private func updateVisible(_ path: String, visible: Bool) {
-    if visible {
-      visibleFiles.insert(path)
-    } else {
-      visibleFiles.remove(path)
-    }
-
-    if let top = patch.files.first(where: { visibleFiles.contains($0.path) })?.path {
-      patch.currentFile = top
+      .scrollsDiff(to: patch.place, of: patch.files, with: proxy)
     }
   }
 

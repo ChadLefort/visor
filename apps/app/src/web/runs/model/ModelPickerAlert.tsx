@@ -1,7 +1,8 @@
+import type { Unavailable } from '@visor/shared/models/model-availability';
 import { TriangleAlert } from 'lucide-react';
 import type { FC } from 'react';
 
-import type { ChosenModel, Unavailable } from './availability';
+import type { ChosenModel } from './availability';
 import { RetryModel } from './ModelUnavailable';
 
 type ModelPickerAlertProps = {

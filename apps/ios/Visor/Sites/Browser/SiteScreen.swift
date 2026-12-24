@@ -124,9 +124,9 @@ private struct SiteMenu: View {
             }
           }
 
-          // Past the app's own link handling, which would open a site's address here again.
-          Button("Open in Safari", systemImage: "safari") {
-            if let address = browser.address { UIApplication.shared.open(address) }
+          if let address = browser.address, browser.site?.mirrors(address) != true {
+            // Past the app's own link handling, which would open a site's address here again.
+            Button("Open in Safari", systemImage: "safari") { UIApplication.shared.open(address) }
           }
         }
       }

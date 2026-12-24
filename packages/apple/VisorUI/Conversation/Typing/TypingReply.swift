@@ -10,8 +10,8 @@ final class ReplyTyping {
   @ObservationIgnored private var reveal: Reveal?
   @ObservationIgnored private var doneAt: Double?
   @ObservationIgnored private var settling = TypingUnits.SettledScan()
-  @ObservationIgnored private var settled = Settled(text: "", length: 0, parts: [])
-  @ObservationIgnored private var received = Received(text: "", from: 0, blocks: [])
+  @ObservationIgnored private var settled = Settled(length: 0, parts: [])
+  @ObservationIgnored private var received = Received(length: 0, from: 0, blocks: [])
   private(set) var finished = false
   // oxlint-disable-next-line visor/comments
   // SwiftUI reports a reply that starts off screen only once it comes on, so until then this is nil.
@@ -34,6 +34,12 @@ final class ReplyTyping {
     var next = reveal ?? Reveal(text, shown: fresh ? 0 : text.utf16.count, ended: ended)
 
     if next.text != text { next = next.following(text, ended: ended) }
+
+    if let reveal, next.restarts != reveal.restarts {
+      settling = TypingUnits.SettledScan()
+      settled = Settled(length: 0, parts: [])
+      received = Received(length: 0, from: 0, blocks: [])
+    }
 
     next = next.step(now, ended: ended)
     reveal = next
@@ -62,7 +68,6 @@ final class ReplyTyping {
   }
 
   struct Settled {
-    let text: String
     let length: Int
     let parts: [Part]
 
@@ -85,7 +90,7 @@ final class ReplyTyping {
   }
 
   private struct Received {
-    let text: String
+    let length: Int
     let from: Int
     let blocks: [MarkdownBlock]
   }
@@ -95,12 +100,12 @@ final class ReplyTyping {
   /// so a reply arriving in many small pieces doesn't lay its text out again for each one.
   func typed(_ shown: String, of text: String) -> (head: Settled, tail: String, blocks: [TypedBlock]) {
     let parts = split(shown)
-    let laidOut = received.text.utf16.count
 
-    if received.from != parts.head.length || shown.utf16.count >= laidOut || !text.hasPrefix(received.text) {
+    if received.from != parts.head.length || shown.utf16.count >= received.length {
       let rest = (text as NSString).substring(from: parts.head.length)
 
-      received = Received(text: text, from: parts.head.length, blocks: MarkdownBlocks.read(rest))
+      received = Received(
+        length: text.utf16.count, from: parts.head.length, blocks: MarkdownBlocks.read(rest))
     }
 
     let marked = TypingUnits.withCursor(parts.tail) ?? parts.tail
@@ -112,13 +117,10 @@ final class ReplyTyping {
     let offset = TypingUnits.settled(shown, resuming: &settling)
     let cut = Self.index(shown, utf16Offset: offset)
 
-    if offset != settled.length || !shown.hasPrefix(settled.text) {
-      let head = String(shown[..<cut])
-      let grown = offset > settled.length && head.hasPrefix(settled.text)
-      let added = grown ? (head as NSString).substring(from: settled.length) : head
-      let part = Settled.Part(added).map { [$0] } ?? []
+    if offset > settled.length {
+      let part = Settled.Part(String(shown[Self.index(shown, utf16Offset: settled.length)..<cut]))
 
-      settled = Settled(text: head, length: offset, parts: grown ? settled.parts + part : part)
+      settled = Settled(length: offset, parts: settled.parts + (part.map { [$0] } ?? []))
     }
 
     return (settled, String(shown[cut...]))

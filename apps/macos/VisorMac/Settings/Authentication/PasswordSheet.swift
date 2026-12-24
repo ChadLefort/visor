@@ -39,7 +39,7 @@ struct PasswordSheet: View {
       }
 
       SheetNote(
-        kind == .change ? "Other devices stay signed in." : "You'll sign in with it from other devices and browsers.",
+        kind == .change ? Sentences.shared.passwordChange : "You'll sign in with it from other devices and browsers.",
         problem: problem)
     } actions: {
       Button("Cancel") { dismiss() }

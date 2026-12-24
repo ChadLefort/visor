@@ -68,6 +68,15 @@ export const phoneComments = (
       })),
     }),
   open: (ids) => tell({ type: 'open', ids: [...ids] }),
+  attach: (directory, snippet) =>
+    tell({
+      type: 'snippet',
+      folder: directory,
+      id: snippet.id,
+      label: snippetLocation(snippet),
+      text: snippet.note ?? snippet.text,
+      content: feedbackMessage({ typed: '', snippets: [snippet] }),
+    }),
 });
 
 const conversationsFor = (client: QueryClient, directory: string, key: string) => {
@@ -100,11 +109,11 @@ export const diffComposing = (
   conversations: conversationsFor(client, directory, key),
 });
 
-const commentMessage = (input: unknown) => {
+export const writtenComment = (input: unknown): CodeComment => {
   const { path, first, last, text, note, whole, replyTo, oldSide, scope } =
     PhoneInputs.message.parse(input);
 
-  const comment: CodeComment = {
+  return {
     id: crypto.randomUUID(),
     path,
     line: commentLine({ first, whole }),
@@ -116,9 +125,15 @@ const commentMessage = (input: unknown) => {
     ...(oldSide ? { oldSide } : {}),
     ...(scope ? { scope } : {}),
   };
+};
+
+const commentMessage = (input: unknown) => {
+  const comment = writtenComment(input);
 
   const content = feedbackMessage(
-    scope && !replyTo ? { typed: '', comments: [comment] } : { typed: '', snippets: [comment] },
+    comment.scope && !comment.replyTo
+      ? { typed: '', comments: [comment] }
+      : { typed: '', snippets: [comment] },
   );
 
   assertFitsMessage(content);

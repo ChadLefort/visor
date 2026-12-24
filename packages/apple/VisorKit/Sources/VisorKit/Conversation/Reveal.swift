@@ -26,7 +26,7 @@ public struct Reveal: Sendable {
 
   public private(set) var text: String
   var progress: TypingProgress
-  var units: [TypingUnit]
+  var typed: TypingUnits.Typed
   public private(set) var shown: Int
   public private(set) var pace = Reveal.basePace
   var due = 0.0
@@ -34,38 +34,17 @@ public struct Reveal: Sendable {
   var arrivals: [Arrival] = []
   var counted = 0
   var changed: (length: Int, at: Double)?
-  var settling = TypingUnits.SettledScan()
+  /// How often the text was replaced rather than continued.
+  public private(set) var restarts = 0
 
   public init(_ text: String, shown: Int, ended: Bool = false) {
     self.text = text
     self.shown = shown
     progress = ended ? .ended : .streaming
-    units = TypingUnits.units(text, progress)
-    _ = TypingUnits.settled(text, resuming: &settling)
+    typed = TypingUnits.units(text, progress)
   }
 
   public var caughtUp: Bool { shown >= length(text) }
-
-  private mutating func units(for next: String, _ progress: TypingProgress) -> [TypingUnit] {
-    let split = TypingUnits.settled(next, resuming: &settling)
-
-    if length(text) >= split, next.utf16.starts(with: text.utf16.prefix(split)) {
-      return units.filter { $0.end <= split } + TypingUnits.units(next, progress, from: split)
-    }
-
-    // More than a block arrived at once. What `text` settled still holds, unless a word before it
-    // waits for syntax that closes past it.
-    let head = TypingUnits.settled(text)
-    let kept = units.filter { $0.end <= head }
-    let typed = kept.last?.end ?? 0
-    let waiting = text.utf16.dropFirst(typed).prefix(head - typed)
-
-    guard head > 0, next.utf16.starts(with: text.utf16), waiting.allSatisfy({ [9, 10, 13, 32].contains($0) }) else {
-      return TypingUnits.units(next, progress)
-    }
-
-    return kept + TypingUnits.units(next, progress, from: head)
-  }
 
   private static func typing(_ units: [TypingUnit], _ shown: Int) -> Int {
     var low = 0
@@ -81,7 +60,7 @@ public struct Reveal: Sendable {
   }
 
   private func pace(_ next: Int, _ now: Double) -> Double {
-    let waiting = Double(units.count - next)
+    let waiting = Double(typed.units.count - next)
     let wanted = min(Self.maxPace, max(Self.basePace, waiting * 1000 / Self.lagMs))
     let elapsed = now - (at ?? now)
     let eased = pace + (wanted - pace) * (1 - exp(-elapsed / Self.easeMs))
@@ -103,23 +82,24 @@ public struct Reveal: Sendable {
 
     if progress != self.progress {
       next.progress = progress
-      next.units = next.units(for: text, progress)
+      next.typed = TypingUnits.units(text, progress, after: typed)
     }
 
-    let arrived = next.units.count > counted
+    let count = next.typed.units.count
+    let arrived = count > counted
 
     guard lengthChanged || progress != self.progress || arrived else { return self }
 
-    if arrived { next.arrivals.append(Arrival(count: next.units.count, at: now)) }
+    if arrived { next.arrivals.append(Arrival(count: count, at: now)) }
 
-    next.counted = next.units.count
+    next.counted = count
 
     return next
   }
 
   public func step(_ now: Double, ended: Bool = false) -> Reveal {
     var current = following(now, ended: ended)
-    let units = current.units
+    let units = current.typed.units
     var next = Self.typing(units, current.shown)
 
     guard next < units.count else { return current }
@@ -149,19 +129,20 @@ public struct Reveal: Sendable {
   public func following(_ text: String, ended: Bool = false) -> Reveal {
     var next = self
     let progress: TypingProgress = ended ? .ended : .streaming
-    let units = next.units(for: text, progress)
+    let grew = text.utf8.starts(with: self.text.utf8)
+    let typed = TypingUnits.units(text, progress, after: grew ? self.typed : nil)
+    let count = typed.units.count
 
-    if text.hasPrefix(self.text) {
-      next.shown = shown
-    } else {
+    if !grew {
       next.shown = zip(text.utf16, self.text.utf16.prefix(shown)).prefix { $0 == $1 }.count
+      next.restarts += 1
     }
 
     next.text = text
     next.progress = progress
-    next.units = units
-    next.counted = min(counted, units.count)
-    next.arrivals = arrivals.map { Arrival(count: min($0.count, units.count), at: $0.at) }
+    next.typed = typed
+    next.counted = min(counted, count)
+    next.arrivals = arrivals.map { Arrival(count: min($0.count, count), at: $0.at) }
 
     return next
   }

@@ -575,6 +575,19 @@ private func history(_ commits: Commits) -> PagedQuery<CommitPage> {
 }
 
 @MainActor
+@Test func whatAStreamKeepsCurrentIsntReadAgainOnComingBack() throws {
+  let clock = Clock()
+  let queries = store(clock)
+
+  queries.set(ChatsService.dashboard, try fixture("dashboard.json"))
+  queries.set(NeedsService.needs, try fixture("needs.json"))
+  clock.pass(60)
+
+  #expect(!queries[ChatsService.dashboard].stale)
+  #expect(!queries[NeedsService.needs].stale)
+}
+
+@MainActor
 @Test func archivedPagesDeduplicateAndPrefetchNearEnd() async throws {
   let tickets = try (0..<15).map { try demoTicket(["key": "ARCH-\($0)"]) }
   let query = PagedQuery<ArchivedPage>(QueryKey("chats", "archived", "pages", "test"), next: \.next) { _, cursor in

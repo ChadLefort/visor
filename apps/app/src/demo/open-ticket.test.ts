@@ -7,13 +7,13 @@ import * as z from 'zod/mini';
 
 import { createGithubPanel } from '~/server/github/panel';
 
-import { createDemoGh } from './integrations';
 import {
   createBoardPreview,
   OPEN_TICKET_FILES,
   OPEN_TICKET_PULL,
   openTicketWork,
 } from './open-ticket';
+import { createDemoGh } from './pulls/gh';
 import { createDemoRepository } from './workspace';
 
 const cleanups: (() => unknown)[] = [];
@@ -28,7 +28,7 @@ const EditSchema = z.object({
 });
 
 const doneIn = async (repository: string) => {
-  const { steps, followUp } = openTicketWork('http://127.0.0.1:9');
+  const { steps, followUp } = openTicketWork('http://127.0.0.1:9', new Map());
 
   for (const { call } of [...steps.implement, ...followUp.steps]) {
     const { name, arguments: args } = call();

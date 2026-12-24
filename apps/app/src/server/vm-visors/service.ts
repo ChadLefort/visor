@@ -266,6 +266,7 @@ const createKnownChats = ({ list, guests, starts }: Chats) => {
 
   return {
     vmOf: async (key: string) => (await list.get(key))?.vm,
+    chatInVm: list.get,
     vmHolding: list.vmHolding,
     holds: async (key: string) => ((await list.get(key)) ?? (await starts.get(key))) !== undefined,
     keys: async () => (await all()).map(({ key }) => key),

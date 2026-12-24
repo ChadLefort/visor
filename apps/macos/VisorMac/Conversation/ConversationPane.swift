@@ -162,7 +162,8 @@ private struct DraftedReply: View {
 
     ConversationReplies(model: model) {
       Composer(
-        buffer: draft.buffer, focused: composing, open: $open, images: $draft.images, files: $draft.files,
+        buffer: draft.buffer, dictation: draft.dictation, focused: composing, open: $open, images: $draft.images,
+        files: $draft.files,
         fileMentions: $draft.fileMentions,
         voice: model.voiceOn(app, voice: voice).map { on in ChatVoiceSwitch(on: on) { voice.choose(!on) } },
         blurRequest: blurComposer, onStash: { draft.stash() }, onUnstash: { draft.unstash() },

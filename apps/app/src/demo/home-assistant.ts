@@ -1,3 +1,5 @@
+import type { Reminder } from '@visor/shared/calendar/calendar';
+
 import type { Application } from '~/server/runtime/application';
 
 import { demoClock, eventsBetween, MINUTE } from './calendar';
@@ -118,14 +120,14 @@ const homeFetch = (events: Record<string, DemoEvent[]>) =>
 
 export const createDemoHome = (startedAt = Date.now()) => ({
   fetch: homeFetch(demoEvents(startedAt)),
-  seed: async (app: Application) => {
+  seed: async (app: Application, reminder: Reminder = '30m') => {
     await app.homeAssistant.save({ url: DEMO_HOME, token: 'demo-home-assistant-token' });
 
     const start = new Date(startedAt + STANDUP_MINUTES * MINUTE).toISOString();
 
     await app.calendar.setExternalReminder({
       id: `calendar.work|demo-standup|${start}`,
-      reminder: '30m',
+      reminder,
       at: start,
     });
   },

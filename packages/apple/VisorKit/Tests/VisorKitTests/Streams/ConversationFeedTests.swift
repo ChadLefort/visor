@@ -31,6 +31,8 @@ private func demoSnapshot() throws -> String {
     "images":[{"mimeType":"image/png","data":"\#(picture)"}]}
     """#
   let tool = #"{"id":"next","name":"bash","arguments":"{}","output":"a"}"#
+  let shell =
+    #"{"requestId":"run","shared":true,"command":"ls","output":"a","truncated":false,"status":"running","exitCode":null,"durationMs":1}"#
   let steps: [(String, ConversationFeed.Change)] = [
     (#"{"revision":1,"set":{"partial":"Hel"}}"#, .head),
     (#"{"revision":2,"text":[["partial",3,"lo"]]}"#, .partial),
@@ -49,6 +51,11 @@ private func demoSnapshot() throws -> String {
       #"{"revision":8,"set":{"permission":{"id":"q","title":"Run ls","options":[{"id":"allow","label":"Allow"}]}}}"#,
       .head
     ),
+    (#"{"revision":9,"grow":[[["tools",0,"output"],1,0,"b🛹"]]}"#, .output),
+    (#"{"revision":10,"grow":[[["tools",0,"output"],4,2,"c"]]}"#, .output),
+    (#"{"revision":11,"grow":[[["tools",0,"arguments"],2,0," "]]}"#, .head),
+    (#"{"revision":12,"set":{"shells":{"7":\#(shell)}}}"#, .head),
+    (#"{"revision":13,"grow":[[["shells","7","output"],1,0,"b"]]}"#, .output),
   ]
 
   for (step, change) in steps {
@@ -62,7 +69,9 @@ private func demoSnapshot() throws -> String {
 
   #expect(feed.snapshot?.messages.last?.images?.first?.pixelSize == CGSize(width: 90, height: 160))
   #expect(feed.snapshot?.permission?.options.map(\.id) == ["allow"])
-  #expect(feed.receive(.init(event: "patch", data: #"{"revision":10,"set":{}}"#)) == .restart)
+  #expect(feed.snapshot?.tools.map(\.output) == ["🛹c"])
+  #expect(feed.snapshot?.shells?["7"]?.output == "ab")
+  #expect(feed.receive(.init(event: "patch", data: #"{"revision":15,"set":{}}"#)) == .restart)
 }
 
 @Test func rebuildsTheDemoConversation() throws {
@@ -174,11 +183,11 @@ private func demoSnapshot() throws -> String {
 }
 
 extension StubbedNetworkTests {
-  @Test func conversationStreamAsksForPicturesByReference() async throws {
-    let (heard, hearing) = AsyncStream<String?>.makeStream()
+  @Test func conversationStreamAsksForPicturesByReferenceAndOutputOnce() async throws {
+    let (heard, hearing) = AsyncStream<[String?]>.makeStream()
 
     StubProtocol.handler = { request in
-      hearing.yield(request.value(forHTTPHeaderField: "X-Visor-Images"))
+      hearing.yield(["X-Visor-Images", "X-Visor-Patches"].map(request.value(forHTTPHeaderField:)))
 
       return (200, ["Content-Type": "text/event-stream"], "")
     }
@@ -194,7 +203,7 @@ extension StubbedNetworkTests {
 
     var iterator = heard.makeAsyncIterator()
 
-    #expect(await iterator.next() == "refs")
+    #expect(await iterator.next() == ["refs", "grow"])
   }
 
   @Test func earlierMessagesAsksForPicturesByReference() async throws {
@@ -202,7 +211,7 @@ extension StubbedNetworkTests {
     let body = #"""
       {"messages":[{"id":"m1","role":"user","text":"Earlier","images":[
         {"mimeType":"image/png","url":"/api/tickets/TEST-1/images/12/0","width":800,"height":600}]}],
-      "earlier":true}
+      "before":"12"}
       """#
 
     StubProtocol.handler = { request in
@@ -215,14 +224,14 @@ extension StubbedNetworkTests {
     let client = VisorClient(
       server: Server(origin: try #require(URL(string: "https://glados.aperture.example"))), cookie: nil,
       configuration: stubConfiguration())
-    let page = try await client.earlierMessages("TEST-1", pages: 2)
+    let page = try await client.earlierMessages("TEST-1", before: "40")
 
     var iterator = heard.makeAsyncIterator()
     let seen = try #require(await iterator.next())
 
-    #expect(seen.0 == "https://glados.aperture.example/api/tickets/TEST-1/earlier?pages=2")
+    #expect(seen.0 == "https://glados.aperture.example/api/tickets/TEST-1/earlier?before=40")
     #expect(seen.1 == "refs")
-    #expect(page.more)
+    #expect(page.before == "12")
     #expect(page.messages.first?.images?.first?.url == "/api/tickets/TEST-1/images/12/0")
     #expect(page.messages.first?.images?.first?.pixelSize == CGSize(width: 800, height: 600))
   }

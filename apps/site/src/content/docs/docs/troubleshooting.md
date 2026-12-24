@@ -17,7 +17,7 @@ If your shell doesn't find `visor` for the commands below, run the copy the app 
 
 **"Visor couldn't open this profile" in the Mac app.** A newer Visor upgraded your data. Update the app or [restore an older backup](/docs/install/data/#upgrading-and-downgrading).
 
-**"Automatic sign-in is off" in the Mac app.** The profile doesn't trust this Mac, because you copied it from another machine or turned off sign-in from this computer. Click **Sign in with password** and enter `http://127.0.0.1:3141` as the server.
+**"Automatic sign-in is off" in the Mac app.** The profile doesn't trust this Mac, because you copied it from another machine or turned off sign-in from this computer. Click **Sign in with password**. The server is already filled in.
 
 **"Connection failed", or a bar with Try now in the Mac app.** The backend isn't responding. Quit and reopen Visor to start it, or check `visor durable status` and `backend.log`.
 
@@ -63,7 +63,7 @@ If a phone can't load `https://visor-m3.local:3141`, verify certificate trust or
 
 ## Models
 
-**A model says Unavailable on the web or in the terminal.** Its provider is signed out, dropped the model or blocked it on your plan. Sign in again in Settings, Providers, pick another model, or retry a refused one with **Try it again** on the web, or by picking it again in the terminal ([unavailable models](/docs/connect/models/#unavailable-models)).
+**A model says Unavailable.** Its provider is signed out, dropped the model or blocked it on your plan. Sign in again in Settings, Providers, pick another model, or retry a refused one with **Try it again** in the model picker, or by picking it again in the terminal ([unavailable models](/docs/connect/models/#unavailable-models)).
 
 **Send says "Pick another model to send", or a message fails with "Pick another model."** The web app says the first, the Mac app the second. Chats never switch models automatically; choose an available model from the picker.
 

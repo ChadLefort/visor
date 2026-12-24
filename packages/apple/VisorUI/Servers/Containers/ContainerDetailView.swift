@@ -459,7 +459,7 @@ private struct ContainerLogsSections: View {
 
     let needle = logFilter.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
 
-    return raw.split(separator: "\n", omittingEmptySubsequences: false).compactMap { line in
+    return raw.textLines.compactMap { line in
       let text = showTimestamps ? String(line) : stripTimestamp(String(line))
 
       if !needle.isEmpty && !text.lowercased().contains(needle) { return nil }

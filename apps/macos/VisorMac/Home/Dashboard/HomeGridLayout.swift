@@ -68,23 +68,35 @@ struct HomeGridLayout: Layout {
 }
 
 extension HomeGrid {
+  /// The cards in a new order of those Home shows; the others stay where they are.
   static func arranged(_ cards: [HomeCard], as order: [String]) -> [HomeCard] {
-    let ids = cards.map(\.id)
+    let shown = cards.filter { order.contains($0.id) }
+    let hidden = cards.filter { !order.contains($0.id) }
+    let ids = shown.map(\.id)
 
     guard order != ids else { return cards }
 
-    if let traded = traded(cards, as: order) { return traded }
+    if let traded = traded(shown, as: order, around: hidden) {
+      return hidden.isEmpty ? traded : phoneOrder(traded + hidden)
+    }
 
     guard let moved = order.first(where: { id in order.filter { $0 != id } == ids.filter { $0 != id } }),
       let index = order.firstIndex(of: moved)
     else { return cards }
 
-    return move(cards, id: moved, to: index)
+    let others = cards.map(\.id).filter { $0 != moved }
+    let before = index == 0 ? nil : others.firstIndex(of: order[index - 1])
+
+    return move(cards, id: moved, to: before.map { $0 + 1 } ?? 0)
   }
 
-  private static func traded(_ cards: [HomeCard], as order: [String]) -> [HomeCard]? {
+  private static func cells(_ box: HomeBox) -> [Int] {
+    (box.y..<box.y + box.h).flatMap { y in (box.x..<box.x + box.w).map { y * columns + $0 } }
+  }
+
+  private static func traded(_ cards: [HomeCard], as order: [String], around hidden: [HomeCard]) -> [HomeCard]? {
     let byID = Dictionary(cards.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-    var taken = Set<Int>()
+    var taken = Set(hidden.compactMap(\.box).flatMap(cells))
     var traded: [HomeCard] = []
 
     for (id, slot) in zip(order, cards) {
@@ -93,7 +105,7 @@ extension HomeGrid {
       else { return nil }
 
       let box = HomeBox(x: at.x, y: at.y, w: size.w, h: size.h)
-      let cells = (box.y..<box.y + box.h).flatMap { y in (box.x..<box.x + box.w).map { y * columns + $0 } }
+      let cells = cells(box)
 
       guard taken.isDisjoint(with: cells), let placed = card.at(box) else { return nil }
 

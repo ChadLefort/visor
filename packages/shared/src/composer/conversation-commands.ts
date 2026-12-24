@@ -109,7 +109,7 @@ const openCommands = ({ ticket }: Conversation, runs: ConversationRuns): SlashCo
   ...(hasRepository(ticket)
     ? [
         ...command('diff', 'Show the diff', runs.diff),
-        ...command('fork', 'Fork this conversation to Pi', runs.fork),
+        ...command('fork', SLASH_COMMANDS.fork.description, runs.fork),
       ]
     : []),
   ...command('pr', SLASH_COMMANDS.pr.description, runs.pr),

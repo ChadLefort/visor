@@ -117,7 +117,7 @@ private struct RunRow: View {
 
     if run.carryOn != nil { Button("Carry on", systemImage: "forward", action: carryOn) }
 
-    if run.active, !model.runPlaces(in: app).isEmpty {
+    if model.offersMove(run, in: app) {
       Button("Move to another instance", systemImage: "arrow.left.arrow.right", action: move)
     }
 

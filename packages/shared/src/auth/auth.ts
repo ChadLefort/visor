@@ -165,6 +165,9 @@ export const isPasskeyOriginSupported = (origin: string): boolean => {
   }
 };
 
+export const PASSWORD_CHANGE_NOTE =
+  'Signs out your other sessions. Passkeys and single sign-on stay.';
+
 export const PASSWORD_LENGTH = `${PASSWORD_MIN_LENGTH} to ${PASSWORD_MAX_LENGTH} characters`;
 
 export const PasswordSchema = z

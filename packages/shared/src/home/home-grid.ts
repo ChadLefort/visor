@@ -134,6 +134,33 @@ export const placeHomeCards = <Card extends StoredHomeCard>(
   });
 };
 
+/** Places the cards Home shows and closes up the rows only its hidden cards would fill. */
+export const shownHomeCards = <Card extends StoredHomeCard>(
+  shown: readonly Card[],
+  hidden: readonly StoredHomeCard[],
+): PlacedHomeCard<Card>[] => {
+  const placed = placeHomeCards(shown);
+
+  const empty = new Set(
+    hidden.flatMap((card) => {
+      const box = homeBoxOf(card);
+
+      if (!box) return [];
+
+      const { y, h } = clampHomeBox(box);
+
+      return Array.from({ length: h }, (_, index) => y + index).filter(
+        (row) => !placed.some((other) => row >= other.y && row < other.y + other.h),
+      );
+    }),
+  );
+
+  return placed.map((card) => ({
+    ...card,
+    y: card.y - [...empty].filter((gone) => gone < card.y).length,
+  }));
+};
+
 export const phoneHeight = (card: PlacedHomeCard) =>
   Math.min(card.h, homeCardPresets(card).medium.h);
 

@@ -6,6 +6,8 @@ import { join } from 'node:path';
 import { PANE_TERMINAL } from '@visor/shared/terminal/terminals';
 import type { PaneShellPlace } from '@visor/shared/terminal/terminals';
 
+import { vmSshCommand } from '~/server/vms/ssh';
+
 import { createPaneShells } from './pane-shells';
 import { createTerminals } from './sessions';
 
@@ -21,6 +23,15 @@ type Shell = {
 
 const MAC = '00000000-0000-4000-8000-000000000001';
 const OTHER = '00000000-0000-4000-8000-000000000002';
+
+const VM_FOLDER = '/work/shop.worktrees/fix';
+
+const vmChats = {
+  holds: async (key: string) => key === 'TEST-2' || key === 'TEST-3',
+  chatInVm: async (key: string) =>
+    key === 'TEST-2' ? { vm: VM_FOLDER, workspace: `/in-vm${VM_FOLDER}` } : undefined,
+  vmHolding: async (directory: string) => (directory.startsWith(VM_FOLDER) ? VM_FOLDER : undefined),
+};
 
 const shells = (open: Shell[] = []) => {
   const closed: string[] = [];
@@ -46,6 +57,18 @@ const shells = (open: Shell[] = []) => {
       return '/work/visor';
     },
     known: async (folder) => folder === KNOWN,
+    vmChats,
+    listVms: async () => [
+      {
+        name: 'shop-fix',
+        folder: VM_FOLDER,
+        running: true,
+        clone: false,
+        network: 'allowlist',
+        image: 'default',
+        desktop: false,
+      },
+    ],
     home: () => '/Users/owner',
     limit: 3,
     agentLimit: 1,
@@ -103,6 +126,28 @@ test('a folder that is gone, and a conversation nobody knows, open at home', asy
   expect(await start({ kind: 'conversation', key: '../etc' })).toMatchObject({
     folder: '/Users/owner',
   });
+});
+
+test('a chat that works in a VM opens in the VM, whether its key or its folder names it', async () => {
+  const { panes, start } = shells();
+
+  for (const place of [
+    { kind: 'conversation', key: 'TEST-2' },
+    { kind: 'folder', path: `/in-vm${VM_FOLDER}` },
+  ] as const) {
+    const opened = await start(place);
+
+    if ('error' in opened) throw new Error(opened.error);
+
+    expect(panes.consumeCommand(opened.id)).toBe(vmSshCommand('shop-fix', VM_FOLDER));
+  }
+});
+
+test('a chat whose VM is not there yet is refused instead of opening on this computer', async () => {
+  const { start } = shells();
+
+  expect(await start({ kind: 'conversation', key: 'TEST-3' })).toMatchObject({ status: 404 });
+  expect(await start({ kind: 'folder', path: '/in-vm/work/other' })).toMatchObject({ status: 404 });
 });
 
 test('a folder named from wherever the server runs opens at home', async () => {

@@ -49,3 +49,16 @@ private func cases() throws -> KeyCases {
     #expect(found == item.clashes, "\(item.action) \(item.key)")
   }
 }
+
+@Test func theMacNamesAndOffersTheKeysItAnswers() throws {
+  let terminal = try #require(KeyMap.action("app.terminal"))
+  let leader = try #require(KeyMap.action("leader.terminal"))
+  let tab = try #require(KeyMap.action("panes.new-tab"))
+
+  #expect(terminal.label == "Open terminal")
+  #expect(leader.label == "Open terminal")
+  #expect(!KeyBindings.needsCodeTerminal(terminal))
+  #expect(!KeyBindings.needsCodeTerminal(leader))
+  #expect(Set(terminal.keys).isDisjoint(with: tab.keys))
+  #expect(KeyMap.action("app.dictate")?.label == "Dictate")
+}

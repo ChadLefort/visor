@@ -21,7 +21,7 @@ Off macOS, use Ctrl instead of ⌘. Customize or disable shortcuts in **Settings
 | ⌘B    | Toggle the desktop browser                                                                                                                                                   |
 | ⌘L    | Go to the browser's address field                                                                                                                                            |
 | ⌘G    | Toggle the Git panel                                                                                                                                                         |
-| ⌘T    | Toggle terminal in the Linux app, or Ctrl+` in browsers. In the Mac app, open a new tab                                                                                      |
+| ⌘T    | Toggle terminal in the Linux app, or Ctrl+` in browsers. In the Mac app, open a new tab, and Ctrl+` opens a terminal                                                         |
 | ⌃⌥⇧⌘D | Dictate into the message box; press again to finish, Esc to cancel. Mutes voice mode                                                                                         |
 
 The Mac app's panes and tabs have [their own shortcuts](/docs/using/panes/#shortcuts).
@@ -42,7 +42,7 @@ With Vim mode on, Space is the leader outside text boxes and in normal mode in t
 | Space `e`                                    | Toggle sidebar                                                                 |
 | Space `w` `n`, `s` or `t`                    | Go to the rail, sidebar, or top bar                                            |
 | Space `w` `l`, `a`, `c`, `i` or `d` on a run | Go to the run header, conversation toolbar, conversation, composer, or details |
-| Space `t`                                    | Toggle terminal                                                                |
+| Space `t`                                    | Toggle terminal. In the Mac app, open one                                      |
 | Space `g g` on a run                         | Toggle Git                                                                     |
 | Space `d`, `b`, `z` on a run                 | Details, browser, focus                                                        |
 | Space `a` on a run                           | Archive or unarchive it                                                        |
@@ -204,7 +204,7 @@ Mentioning an instance in your [linked group](/docs/settings/instances/#link-ins
 
 Your [VMs](/docs/using/vms/#start-a-chat-in-a-vm-from-another-chat) are in the same list, linked or not, and so are those of linked instances. A chat in a VM works on that VM's project and runs only Claude Code's models. In a VM's own chat, `@` lists instances and other VMs only if you [let VMs use them](/docs/settings/instances/#let-vms-use-your-instances).
 
-In the web app and the terminal chat, a card under your message opens the remote chat. Answers and wait states report back under the instance badge. Once all remote chats from the message report back, the local agent speaks only if it has something to add. If an instance is unreachable or rejects the model, the card offers **Try again**, plus a default-model retry if the model failed. The Mac and iPhone apps don't show the card. If a remote chat doesn't start, open the conversation in the web app to see why and retry it.
+In the web app and the terminal chat, a card under your message opens the remote chat. Answers and wait states report back under the instance badge. Once all remote chats from the message report back, the local agent speaks only if it has something to add. If an instance is unreachable or rejects the model, the card offers **Try again**, plus a default-model retry if the model failed. The Mac and iPhone apps show the card only when the remote chat couldn't start.
 
 Example:
 

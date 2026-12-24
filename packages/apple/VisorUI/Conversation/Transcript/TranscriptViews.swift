@@ -43,7 +43,7 @@ struct TimelineRow: View {
         if let note = message.council {
           CouncilReportView(message: message, note: note)
         } else if let shell = message.shell {
-          ShellMessage(shell: shell)
+          ShellMessage(shell: model.shells[message.id] ?? shell)
         } else if message.isReport {
           #if os(macOS)
             ReportMessage(message: message)
@@ -57,7 +57,10 @@ struct TimelineRow: View {
 
           InstructionsRow(message: message, stage: stage)
         } else {
-          UserBubble(message: message)
+          VStack(alignment: .trailing, spacing: 8) {
+            UserBubble(message: message)
+            ForEach(message.failedHandOffs(among: model.handOffs)) { FailedHandOff(handOff: $0) }
+          }
         }
       case .assistant:
         if let thinking = message.thinking {
@@ -225,6 +228,7 @@ struct AssistantName: View {
 
 struct StandaloneTool: View {
   @Environment(TranscriptRowState.self) private var rows
+  @Environment(ConversationModel.self) private var model: ConversationModel?
   let call: ToolCall
   var onAsk: ((String) -> Void)?
 
@@ -233,7 +237,7 @@ struct StandaloneTool: View {
       VoiceNoteView(note: note).underAssistant()
     } else if !ProseLook.toolLines, (call.result?.images ?? []).isEmpty {
       ToolCallRow(call: call)
-        .onTapGesture { rows.show(call, onAsk: onAsk) }
+        .onTapGesture { rows.show(call, in: model, onAsk: onAsk) }
         .background(Palette.panel, in: .rect(cornerRadius: ProseLook.toolRadius))
         .overlay(RoundedRectangle(cornerRadius: ProseLook.toolRadius).stroke(ProseLook.toolEdge))
         .underAssistant()
@@ -585,81 +589,6 @@ private enum ToolSheetLook {
 
     static func titled(_ shown: ToolPresentation) -> Bool { false }
   #endif
-}
-
-struct ShellMessage: View {
-  @Environment(ConversationModel.self) private var model
-  let shell: Message.ShellCommand
-
-  var body: some View {
-    VStack(alignment: .leading, spacing: 8) {
-      HStack(spacing: 8) {
-        if shell.running {
-          LoadingRing(size: .mini)
-        } else if shell.status == "done", shell.exitCode == nil {
-          Image(systemName: "apple.terminal").foregroundStyle(Palette.dim)
-        } else {
-          Image(systemName: shell.exitCode == 0 ? "checkmark" : "xmark")
-            .foregroundStyle(shell.exitCode == 0 ? Palette.green : Palette.red)
-        }
-
-        Text("$ " + shell.command).font(.mono(14, weight: .medium)).foregroundStyle(Palette.text).lineLimit(2)
-
-        Spacer(minLength: 4)
-
-        if shell.running, let requestId = shell.requestId {
-          Button("Stop command") { model.stopShell(requestId) }
-            .font(ChatFont.caption.weight(.medium))
-            .foregroundStyle(Palette.purple)
-            .buttonStyle(.plain)
-        }
-      }
-
-      HStack(spacing: 8) {
-        if shell.shared == false {
-          Text("Not shared")
-            .font(ChatFont.caption2.weight(.semibold))
-            .foregroundStyle(Palette.purple)
-            .padding(.horizontal, 6)
-            .padding(.vertical, 2)
-            .background(Palette.purple.opacity(0.14), in: .capsule)
-        }
-
-        Text(statusLabel).font(ChatFont.caption).foregroundStyle(Palette.dim)
-
-        if let duration = shell.durationMs {
-          Text(String(format: "%.1fs", duration / 1000))
-            .font(ChatFont.caption.monospacedDigit())
-            .foregroundStyle(Palette.dim)
-        }
-
-        if shell.truncated == true {
-          Text("(earlier output truncated)").font(ChatFont.caption).foregroundStyle(Palette.dim)
-        }
-      }
-
-      if !shell.output.isEmpty {
-        Text(ToolPresentation.readable(shell.output))
-          .font(.mono(12))
-          .foregroundStyle(Palette.muted)
-          .lineLimit(12)
-          .textSelection(.enabled)
-      }
-    }
-    .padding(12)
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .background(Palette.panelDark, in: .rect(cornerRadius: 12))
-    .overlay(RoundedRectangle(cornerRadius: 12).stroke(Palette.borderSubtle))
-  }
-
-  private var statusLabel: String {
-    switch shell.status {
-    case "running": "Running"
-    case "stopped": "Stopped"
-    case "failed": "Failed"
-    default: shell.exitCode.map { "Exit \($0)" } ?? shell.status.capitalized
-    }
-  }
 }
 
 struct WorkingLabel: LabelStyle {

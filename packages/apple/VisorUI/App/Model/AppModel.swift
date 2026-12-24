@@ -88,7 +88,7 @@ final class AppModel {
   @ObservationIgnored private var renewing: Task<Void, Never>?
 
   init() {
-    connectivity.start { [weak self] in self?.wake() }
+    connectivity.start { [weak self] in self?.wake(onNewNetwork: true) }
 
     #if DEBUG
       if let server = DemoMode.server {
@@ -153,6 +153,7 @@ final class AppModel {
 
   var dashboard: Dashboard? { live.dashboard }
   var homeCards: [HomeCard] { homeSources.cards(dashboard) }
+  var viewsOff: [String] { dashboard?.sidebar?.off ?? [] }
   var dots: Bool { dashboard.map { $0.background == .dots } ?? Appearance.dots }
 
   func conversation(_ key: String) -> Ticket? { dashboard?.conversation(key) }
@@ -402,7 +403,7 @@ final class AppModel {
     ownerPhoto = (try? await client?.profilePhoto()).flatMap { PlatformImage(data: $0) }
   }
 
-  private func loadTools() async {
+  func loadTools() async {
     guard let client else { return }
 
     if let installed = try? await client.githubInstalled() {
@@ -411,24 +412,35 @@ final class AppModel {
     }
   }
 
-  func wake() {
+  /// The dashboard and Needs you come with their streams, which open again on another network at once:
+  /// one left from the last network looks open until it has been quiet too long.
+  func wake(onNewNetwork: Bool = false) {
     wakes += 1
 
-    Task { await refresh() }
+    if onNewNetwork { live.restart() } else { live.reconnect() }
+
+    Task { await reload() }
   }
 
   func refresh() async {
     live.reconnect()
-    queries.refetchStale()
 
     async let dashboard: Void = live.refresh()
+    async let rest: Void = reload()
+
+    _ = await (dashboard, rest)
+  }
+
+  private func reload() async {
+    queries.refetchStale()
+
     async let group: Void = group.load()
     async let models: Void = catalog.models.isEmpty ? catalog.load() : ()
     async let weather: Void = homeSources.loadWeather(self.dashboard)
     async let usage: Void = catalog.loadUsage()
     async let terminals: Void = self.terminals.wake()
 
-    _ = await (dashboard, group, models, weather, usage, terminals)
+    _ = await (group, models, weather, usage, terminals)
   }
 
   private func returnToShownInstance() async {
@@ -557,7 +569,8 @@ extension AppModel {
   }
 
   #if os(macOS)
-    func startSignedOut() {
+    func startSignedOut(at server: Server? = nil) {
+      signInServer = server
       signedOutReason = nil
       signedOut = true
     }
@@ -604,6 +617,7 @@ extension AppModel {
     terminals.forget()
     pullComment = nil
     DraftStore.shared.forget()
+    WaitingSnippets.shared.forget()
     RecentChats.shared.forget()
     reviewDrafts.forget()
     Task {

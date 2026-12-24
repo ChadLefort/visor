@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 
-import type { TextContent, ToolCall, TranscriptContext } from '@earendil-works/pi-ai';
-import { fauxAssistantMessage, fauxText, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
+import type { ToolCall, TranscriptContext } from '@earendil-works/pi-ai';
+import { fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
 import { getCurrentSystemPrompt } from '@earendil-works/pi-ai/utils/transcript';
 import type { Stage } from '@visor/shared/chats/ticket';
 import { parseSkillBlock, skillCommand } from '@visor/shared/skills/skill-block';
@@ -9,14 +9,17 @@ import * as z from 'zod/mini';
 
 import { COMMIT_MESSAGE_SYSTEM_PROMPT } from '~/server/git/commit-message';
 
+import { cakeChatReply } from './cake/cake-chat';
 import { chamberRunReply } from './chamber-runs';
 import { demoCommentReply } from './comments';
 import { DEMO_REPO } from './github';
 import { livePassReply } from './heavy-chat/live-pass';
+import { WATCH_LOGIN_PULL } from './needs/needs-pulls';
 import { openTicketWork } from './open-ticket';
+import type { OpenedPulls } from './pulls/pull-state';
+import { reply, resultsIn, stageIn, textOf } from './replies/replies';
+import type { ChatReply, Message } from './replies/replies';
 import { sideChatReply } from './side-chats';
-
-type Message = TranscriptContext['messages'][number];
 
 type ToolResult = Extract<Message, { role: 'toolResult' }>;
 
@@ -44,14 +47,6 @@ type Scenario = {
   followUp?: FollowUp;
 };
 
-const textOf = (message: Message) =>
-  typeof message.content === 'string'
-    ? message.content
-    : message.content
-        .filter((block): block is TextContent => block.type === 'text')
-        .map((block) => block.text)
-        .join('\n');
-
 const quote = (message: Message) => {
   const text = textOf(message);
   const skill = parseSkillBlock(text);
@@ -64,9 +59,6 @@ const quote = (message: Message) => {
 
 const hasImage = (message: Message) =>
   typeof message.content !== 'string' && message.content.some((block) => block.type === 'image');
-
-const stageIn = (message: Message) =>
-  [...textOf(message).matchAll(/## Stage: ([a-z][a-z0-9-]*)/g)].at(-1)?.[1];
 
 const step = (say: string, name: string, args: ToolCall['arguments']): Step => ({
   say,
@@ -443,12 +435,33 @@ const readyCountScenario = (): Scenario => ({
   },
 });
 
-export const demoScenarios = (siteOrigin: string, openTicket = false): Scenario[] => [
-  loginRedirectScenario(),
+const watchedLoginScenario = (): Scenario => {
+  const scenario = loginRedirectScenario();
+
+  return {
+    ...scenario,
+    steps: {
+      ...scenario.steps,
+      babysit: [step('Watching its checks.', 'bash', { command: WATCH_LOGIN_PULL })],
+    },
+  };
+};
+
+type ScenarioOptions = {
+  openTicket?: boolean;
+  needsStory?: boolean;
+  openedPulls?: OpenedPulls;
+};
+
+export const demoScenarios = (
+  siteOrigin: string,
+  { openTicket = false, needsStory = false, openedPulls = new Map() }: ScenarioOptions = {},
+): Scenario[] => [
+  needsStory ? watchedLoginScenario() : loginRedirectScenario(),
   greetingBannerScenario(),
   signInCopyScenario(siteOrigin),
   openTicket
-    ? { ...chamberBoardScenario(), ...openTicketWork(siteOrigin) }
+    ? { ...chamberBoardScenario(), ...openTicketWork(siteOrigin, openedPulls) }
     : chamberBoardScenario(),
   readyCountScenario(),
 ];
@@ -553,6 +566,14 @@ const LONG_REPLY = /explain it at length/i;
 
 const LONGER_REPLY = /explain every chamber/i;
 
+const PARAGRAPHS_REPLY = /in long paragraphs/i;
+
+// About 40 KB over 20 seconds, for as long as a bench step takes.
+const NOISY_TESTS = /run the noisy tests/i;
+
+const NOISY_COMMAND =
+  'for i in $(seq 400); do echo "pass  chamber $i keeps its lamp in step with the board, as it did in every run before this one"; sleep 0.05; done';
+
 const BRIEFING = /morning briefing/i;
 
 const briefing = (repository: string) =>
@@ -585,6 +606,20 @@ const chamberSteps = (count: number) =>
     (_, index) =>
       `### Step ${index + 1}\n\nThe chamber card wraps its note under the chamber name below 720px, so each column keeps the same height. The status filter stays above the cards, chambers in test move first on phones, and chamber 09 keeps its red border so it never blends in with the cards that are ready.`,
   ).join('\n\n');
+
+const LAMP_NOTE =
+  'The lamps in `chamber 09` follow the board, so a card that turns red dims the room and [the log](https://example.com/chambers/9) says when. Nobody has to press anything, and the cube keeps its own light on through the night. ';
+
+const longParagraphs = () =>
+  [
+    'Short answer — the board decides, and the lamps follow.',
+    ...[3, 4, 5].map((notes) => LAMP_NOTE.repeat(notes).trim()),
+    Array.from(
+      { length: 20 },
+      (_, index) => `- Chamber ${index + 1} **waits** for the lamp above its door to turn green.`,
+    ).join('\n'),
+    `\`\`\`ts\n${Array.from({ length: 300 }, (_, index) => `light(${index});`).join('\n')}\n\`\`\``,
+  ].join('\n\n');
 
 const CHANGELOG = /changelog/i;
 
@@ -627,6 +662,12 @@ const chatReply = (scenarios: Scenario[], repository: string, messages: Message[
   if (last?.role === 'user' && LONG_REPLY.test(textOf(last))) return reply(chamberSteps(17));
 
   if (last?.role === 'user' && LONGER_REPLY.test(textOf(last))) return reply(chamberSteps(68));
+
+  if (last?.role === 'user' && PARAGRAPHS_REPLY.test(textOf(last))) return reply(longParagraphs());
+
+  if (last?.role === 'user' && NOISY_TESTS.test(textOf(last))) {
+    return reply('Running them now.', fauxToolCall('bash', { command: NOISY_COMMAND }));
+  }
 
   if (last?.role === 'user' && BRIEFING.test(textOf(last))) return reply(briefing(repository));
 
@@ -691,11 +732,6 @@ const chatReply = (scenarios: Scenario[], repository: string, messages: Message[
         ].join('\n'),
   );
 };
-
-const reply = (say: string, call?: ToolCall) =>
-  call
-    ? fauxAssistantMessage([fauxText(say), call], { stopReason: 'toolUse' })
-    : fauxAssistantMessage(say);
 
 const report = (stage: string, result: Report) =>
   reply(
@@ -833,18 +869,28 @@ const demoCommitMessage = (prompt: string) => {
 };
 
 export const createDemoResponder =
-  (scenarios: Scenario[], repository: string) =>
+  (scenarios: Scenario[], repository: string, stories: ChatReply[] = []) =>
   (transcript: TranscriptContext, options?: { signal?: AbortSignal }) => {
     // What was said, without the prompt and tool updates the runtime puts between messages. One can
     // follow the owner's message, like the section a todo linked to the conversation adds.
     const messages = transcript.messages.filter((message) => message.role !== 'system');
     const last = messages.at(-1);
 
-    if (getCurrentSystemPrompt(transcript.messages) === COMMIT_MESSAGE_SYSTEM_PROMPT) {
+    const prompt = getCurrentSystemPrompt(transcript.messages);
+
+    if (prompt === COMMIT_MESSAGE_SYSTEM_PROMPT) {
       return reply(demoCommitMessage(last ? textOf(last) : ''));
     }
 
     const assigned = messages.filter((message) => message.role === 'user').map(textOf);
+    const results = resultsIn(messages);
+
+    for (const story of [...stories, cakeChatReply]) {
+      const told = story({ owner: assigned, messages, results, prompt });
+
+      if (told) return told;
+    }
+
     const asked = messages.findLastIndex((message) => message.role === 'user');
 
     const pass = livePassReply(
@@ -874,11 +920,8 @@ export const createDemoResponder =
 
     if (start === -1) {
       return (
-        sideChatReply(
-          assigned[0] ?? '',
-          messages.filter((message) => message.role === 'toolResult').length,
-          assigned.length,
-        ) ?? chatReply(scenarios, repository, messages)
+        sideChatReply(assigned[0] ?? '', results, assigned.length) ??
+        chatReply(scenarios, repository, messages)
       );
     }
 

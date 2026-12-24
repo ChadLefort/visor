@@ -66,6 +66,16 @@ struct CommentComposer: View {
         }
         .listRowBackground(Palette.panel)
 
+        if request.draft.isOnDiff {
+          Section {
+            Button("Add to review", systemImage: "text.badge.plus") {
+              finish { await editor.addToReview(request.draft, note: note, app: app) }
+            }
+            .disabled(incomplete)
+          }
+          .listRowBackground(Palette.panel)
+        }
+
         Section("Send to") {
           Picker("Conversation", selection: $to) {
             ForEach(request.conversations) { Text($0.summary).tag(Optional($0)) }
@@ -83,20 +93,26 @@ struct CommentComposer: View {
         ToolbarItem(placement: .cancellationAction) { Button("Cancel", systemImage: "xmark") { dismiss() } }
         ToolbarItem(placement: .confirmationAction) {
           Button("Send", systemImage: "arrow.up") {
-            Task {
-              sending = true
-
-              if await editor.send(request.draft, note: note, to: to, app: app) { dismiss() }
-
-              sending = false
-            }
+            finish { await editor.send(request.draft, note: note, to: to, app: app) }
           }
-          .disabled(sending || note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+          .disabled(incomplete)
         }
       }
       .onAppear { typing = true }
     }
     .drawer()
+  }
+
+  private var incomplete: Bool { sending || note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+
+  private func finish(_ action: @escaping () async -> Bool) {
+    Task {
+      sending = true
+
+      if await action() { dismiss() }
+
+      sending = false
+    }
   }
 }
 

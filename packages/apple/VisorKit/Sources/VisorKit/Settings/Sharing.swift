@@ -11,6 +11,27 @@ public struct SharingView: Decodable, Sendable, Hashable {
   public let certificate: String
   public let phones: Int
   public let problem: String?
+  let authority: String?
+  public let authorityChange: AuthorityChange?
+
+  public var fingerprint: String? { authority.map(CertificateFingerprint.short) }
+
+  public var ownsCertificate: Bool { certificate == "own" }
+}
+
+public struct AuthorityChange: Decodable, Sendable, Hashable {
+  let holder: String
+  let fingerprint: String
+  let previous: String
+
+  private func filled(_ words: String) -> String {
+    words.replacing("{holder}", with: URL(string: holder)?.host() ?? holder)
+      .replacing("{fingerprint}", with: CertificateFingerprint.short(fingerprint))
+      .replacing("{previous}", with: CertificateFingerprint.short(previous))
+  }
+
+  public var changed: String { filled(Sentences.shared.sharing.authority.changed) }
+  public var check: String { filled(Sentences.shared.sharing.authority.check) }
 }
 
 public struct NearbyInstance: Decodable, Sendable, Hashable, Identifiable {
@@ -51,6 +72,10 @@ extension VisorClient {
 
   public func renameOnNetwork(_ name: String) async throws -> SharingView {
     try await post("/api/sharing/name", ["name": name])
+  }
+
+  public func confirm(_ change: AuthorityChange) async throws -> SharingView {
+    try await post("/api/sharing/authority/confirm", ["fingerprint": change.fingerprint])
   }
 
   public func invitePhone() async throws -> PhoneInvite { try await post("/api/sharing/phone") }

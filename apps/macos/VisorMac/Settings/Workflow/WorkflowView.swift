@@ -25,24 +25,26 @@ struct WorkflowView: View {
         )
       }
 
-      Section {
-        Toggle(isOn: jira) {
-          Text(Sentences.shared.jiraIntake)
-          Text("Except sub-tasks and epics.")
-        }
-
-        if store.value(.jiraEnabled)?.bool == true {
-          LabeledContent("Check Jira every") {
-            NumberStepper(
-              "Check Jira every", value: jiraSeconds,
-              in: JiraInterval.server.minMs / 1000...JiraInterval.server.maxMs / 1000, unit: "seconds")
+      if jira.offered {
+        Section {
+          Toggle(isOn: jira.isOn) {
+            Text(Sentences.shared.jiraIntake)
+            Text("Except sub-tasks and epics.")
           }
-        }
-      } header: {
-        HStack(spacing: Space.xs) {
-          Image("Brand-Jira").renderingMode(.template).resizable().scaledToFit()
-            .frame(width: 16, height: 16).foregroundStyle(Palette.text)
-          Text("Jira")
+
+          if store.value(.jiraEnabled)?.bool == true {
+            LabeledContent("Check Jira every") {
+              NumberStepper(
+                "Check Jira every", value: jiraSeconds,
+                in: JiraInterval.server.minMs / 1000...JiraInterval.server.maxMs / 1000, unit: "seconds")
+            }
+          }
+        } header: {
+          HStack(spacing: Space.xs) {
+            Image("Brand-Jira").renderingMode(.template).resizable().scaledToFit()
+              .frame(width: 16, height: 16).foregroundStyle(Palette.text)
+            Text("Jira")
+          }
         }
       }
 
@@ -73,7 +75,6 @@ struct WorkflowView: View {
         Text("Clean up chats")
       }
     }
-    .onDisappear { store.discard() }
     .safeAreaInset(edge: .bottom, spacing: 0) {
       if !store.pending.isEmpty {
         SaveBar(count: store.pending.count, discard: store.discard) { await store.save(app.queries) }
@@ -81,11 +82,7 @@ struct WorkflowView: View {
           .frame(maxWidth: desktopLayout.pageWidth)
       }
     }
-    .confirmationDialog("\(Sentences.shared.jiraIntake)?", isPresented: $askingJira) {
-      Button("Turn on") { Task { await store.save(app.queries, now: [.jiraEnabled: .bool(true)]) } }
-    } message: {
-      Text("Once Visor's backend restarts, agents start work on new tickets assigned to you without asking.")
-    }
+    .asksBefore(jira)
   }
 
   private var mode: Binding<WorkflowMode> {
@@ -95,18 +92,7 @@ struct WorkflowView: View {
     )
   }
 
-  private var jira: Binding<Bool> {
-    Binding(
-      get: { store.value(.jiraEnabled)?.bool ?? false },
-      set: { on in
-        if on {
-          askingJira = true
-        } else {
-          Task { await store.save(app.queries, now: [.jiraEnabled: .bool(false)]) }
-        }
-      }
-    )
-  }
+  private var jira: JiraIntake { JiraIntake(app: app, store: store, asking: $askingJira) }
 
   private var jiraSeconds: Binding<Int> {
     Binding(

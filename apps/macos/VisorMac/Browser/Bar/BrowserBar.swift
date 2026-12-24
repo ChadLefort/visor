@@ -80,8 +80,8 @@ struct BrowserBar: View {
     .asksToAdd(adding)
     .confirmationDialog("Sign out of this browser?", isPresented: $signingOut) {
       Button("Sign out", role: .destructive) {
-        CEFRuntime.shared.clearStorage()
-        tab.reload()
+        CEFRuntime.shared.clearStorage(context: tab.context?.pointer)
+        BrowserTabRegistry.shared.reload(sharing: tab.context)
       }
     } message: {
       Text("Every site in this browser signs out, and its pages reload.")
