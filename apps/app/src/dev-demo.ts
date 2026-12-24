@@ -424,7 +424,7 @@ try {
   const scenarios = demoScenarios(site.url.origin, { openTicket, needsStory, openedPulls });
   const demoHome = createDemoHome(startedAt);
   const demoGoogle = createDemoGoogle(startedAt);
-  const demoBeszel = createDemoBeszel();
+  const demoBeszel = createDemoBeszel({ busy: longLists });
   const longListRows = longLists ? LONG_LIST_ROWS : 0;
   const demoJira = createDemoJira(longListRows, stories.cards);
   const respond = createDemoResponder(scenarios, repository, stories.replies);

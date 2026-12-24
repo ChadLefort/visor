@@ -84,6 +84,7 @@
         "dropped": late.reduce(0) { $0 + max(1, Int(($1 / refreshMs).rounded()) - 1) },
         "hangs": sample.stalls.count,
         "longestBusyMs": round(sample.stalls.max() ?? 0),
+        "mainMs": round(sample.mainMs),
         "timeP50Ms": round(percentile(walls, 0.5)),
         "timeMaxMs": round(walls.last ?? 0),
         "bodies": sample.bodies,

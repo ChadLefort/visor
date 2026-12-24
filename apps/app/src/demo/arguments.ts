@@ -29,7 +29,8 @@ Options:
                  entries, a ticket chat of 1,100 with about 100 pictures, which take a pass too,
                  and two ticket runs of 2,200 and 3,400 entries.
   --long-lists   Add ${LONG_LIST_ROWS} archived chats, todos, Jira tickets, pull requests and files, enough for
-                 each list to scroll a while, as the Mac bench's list steps do.
+                 each list to scroll a while, as the Mac bench's list steps do, and 60 containers
+                 on the server atlas.
   --terminal-colors
                  Add a chat whose commands print in terminal colors: bun test, git diff and ls.
   --code-files   Add a web client to the demo project, with files of every kind the editor opens:

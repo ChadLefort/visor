@@ -41,11 +41,12 @@ const SUITES = [
   'glass',
   'menus',
   'settings',
+  'servers',
   'writing',
   'editor',
 ] as const;
 
-const OWN_DEMOS = new Set<string>(['lists', 'sidebars', 'editor']);
+const OWN_DEMOS = new Set<string>(['lists', 'sidebars', 'servers', 'editor']);
 
 const SCENARIOS = [
   'launch',

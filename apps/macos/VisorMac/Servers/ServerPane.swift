@@ -17,6 +17,9 @@ struct ServerPane: View {
   @State private var width: CGFloat = 0
 
   var body: some View {
+    #if DEBUG
+      let _ = HitchMeter.body("ServerPane")
+    #endif
     let across = width >= Self.chartLeast * 2 + Space.lg ? 2 : 1
     let rangeChoices = ServerRanges.all.map { ($0, ServerRanges.label($0)) }
 

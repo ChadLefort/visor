@@ -7,6 +7,7 @@
   struct BenchSample {
     var frames: [Double]
     var stalls: [Double]
+    var mainMs = 0.0
     var walls: [Double] = []
     var phases: [String: [Double]] = [:]
     var readings: [String: Double] = [:]
@@ -20,7 +21,7 @@
 
     static func + (one: BenchSample, other: BenchSample) -> BenchSample {
       BenchSample(
-        frames: one.frames + other.frames, stalls: one.stalls + other.stalls, walls: one.walls + other.walls,
+        frames: one.frames + other.frames, stalls: one.stalls + other.stalls, mainMs: one.mainMs + other.mainMs, walls: one.walls + other.walls,
         phases: one.phases.merging(other.phases, uniquingKeysWith: +),
         readings: one.readings.merging(other.readings) { $1 },
         bodies: one.bodies.merging(other.bodies, uniquingKeysWith: +),
@@ -40,6 +41,7 @@
     private var observer: CFRunLoopObserver?
     private var defaultsWatch: (any NSObjectProtocol)?
     private let defaultsBefore = BenchMeter.storedDefaults()
+    private let mainBefore = BenchUsage.main
     private var stalls: [Double] = []
 
     init() {
@@ -88,7 +90,8 @@
       let after = Self.storedDefaults()
 
       return BenchSample(
-        frames: frames, stalls: stalls, walls: walls, bodies: HitchMeter.stopCounting(),
+        frames: frames, stalls: stalls, mainMs: BenchUsage.main - mainBefore, walls: walls,
+        bodies: HitchMeter.stopCounting(),
         defaultsChanged: Set(after.keys.filter { after[$0] != defaultsBefore[$0] }))
     }
 
