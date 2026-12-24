@@ -43,6 +43,10 @@ Only Playwright launches a browser; [`browser-tests.test.ts`](../../tooling/test
 - Tests reading built artifacts or fixture directories aren't auto-detected; run them directly.
 - [`browser-affected.ts`](../../tooling/test-lanes/browser-affected.ts) also traces fixture pages referenced by browser tests.
 
+### Mac tests
+
+Visor runs on Linux, so its tests do too. A test only a Mac can run, like one that signs with `codesign`, skips itself elsewhere with `macTest` ([`mac-app.fixture.ts`](../../apps/app/desktop/mac-app.fixture.ts)) or `test.skipIf(process.platform !== 'darwin')`. `macTests` in `lanes.ts` finds its file by that, and `bun tooling/test-lanes/test-lanes.ts --parallel=1 --mac` runs those files, as CI's `mac` job does. Never gate a test on whether a Mac's tool exists: the rule can't see it, and the test would run nowhere.
+
 ## Isolation
 
 Tests must never touch owner config, credentials, CLIs, or network (Git config, `~/.config`, `~/.pi/agent`, `~/.claude`, `~/.codex`, `~/.ssh`, Keychain, or real `gh`, `jira`, `glab`, `op`, `docker`, `visor`, `security`, `ssh`, `claude`, `codex`, and `pi`).
@@ -78,7 +82,7 @@ Tests must never touch owner config, credentials, CLIs, or network (Git config, 
 
 ### CI and releases
 
-- [Checks workflow](../../.github/workflows/checks.yml) runs `check`, sharded Bun tests (2 shards) and browser tests (4 shards), and Kotlin when the change reaches it; PRs run affected tests only. On a private repository Checks and E2E run only when started by hand, and Release doesn't run.
+- [Checks workflow](../../.github/workflows/checks.yml) runs `check`, sharded Bun tests (2 shards), browser tests in Google Chrome (4 shards), and Kotlin when the change reaches it, all on Linux; PRs run affected tests only. Its `mac` job runs Swift's format and lint and the [Mac tests](#mac-tests), and asks for one of GitHub's few Macs only when the change reaches `apps/ios/`, `apps/macos/`, `packages/apple/`, `tooling/ios/`, a shared fixture or one of those tests. [`reach.ts`](../../tooling/test-lanes/reach.ts) decides that and Kotlin, on a push to `main` from what was pushed. On a private repository Checks and E2E run only when started by hand, and Release doesn't run.
 - Pushing a `v<version>` tag triggers [Release workflow](../../.github/workflows/release.yml) (requires matching `apps/app/package.json` version, `CHANGELOG.md` entry, and secrets from `bun run release:secrets`). The secrets live in the `release` environment, so the run waits until the owner approves it on GitHub. Run `notarytool` under `caffeinate -d` with screen unlocked, keep the frame keystore matching the installed app, and update Homebrew with `bun run release:cask`.
 
 ## What to test
