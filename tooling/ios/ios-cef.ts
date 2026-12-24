@@ -130,7 +130,11 @@ const compileArtifacts = async (cefRoot: string, outDir: string) => {
 
 export const installCefIntoApp = async (
   app: string,
-  { identity = '-', sign: signAll = true }: { identity?: string; sign?: boolean } = {},
+  {
+    identity = '-',
+    sign: signAll = true,
+    devices = true,
+  }: { identity?: string; sign?: boolean; devices?: boolean } = {},
 ) => {
   const distDir = await cefDistribution();
   const buildDir = join(stageCache, 'cef-bridge', CEF.build);
@@ -200,7 +204,7 @@ export const installCefIntoApp = async (
     helperApps.push(helperApp);
   }
 
-  await signChromium(app, helperApps, { identity, everything: signAll, run });
+  await signChromium(app, helperApps, { identity, everything: signAll, devices, run });
 
   return { version: CEF.build, app, destFramework, destDylib, helpers: helperApps.length };
 };

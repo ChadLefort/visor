@@ -21,7 +21,7 @@ afterEach(async () => {
   for (const root of roots.splice(0)) await rm(root, { recursive: true, force: true });
 });
 
-const signedWith = async (identity: string, everything: boolean) => {
+const signedWith = async (identity: string, everything: boolean, devices = true) => {
   const app = join(await mkdtemp(join(tmpdir(), 'visor-cef-')), 'Visor.app');
   const frameworks = join(app, 'Contents/Frameworks');
   const libraries = join(frameworks, CEF_FRAMEWORK, 'Libraries');
@@ -37,6 +37,7 @@ const signedWith = async (identity: string, everything: boolean) => {
     {
       identity,
       everything,
+      devices,
       run: async (command) => {
         if (command.includes('--verify')) return;
 
@@ -60,19 +61,27 @@ const helperEntitlements = Object.fromEntries(
 );
 
 test.each(['-', 'Developer ID Application: Fixture (TEST)'])(
-  'only the app itself may use the microphone (%s)',
+  'only the app itself may use the microphone and camera (%s)',
   async (identity) => {
     expect(await signedWith(identity, true)).toEqual({
       [`Contents/Frameworks/${CEF_FRAMEWORK}/Libraries/libGLESv2.dylib`]: [],
       [`Contents/Frameworks/${CEF_FRAMEWORK}`]: [],
       'Contents/Frameworks/libVisorCEF.dylib': [],
       ...helperEntitlements,
-      '': [...CODE, 'com.apple.security.device.audio-input'],
+      '': [
+        ...CODE,
+        'com.apple.security.device.audio-input',
+        'com.apple.security.device.camera',
+      ],
     });
   },
 );
 
-test('a release gets its helpers without the microphone, to keep what they have', async () => {
+test("a test build can't make macOS ask for the microphone or camera", async () => {
+  expect((await signedWith('-', true, false))['']).toEqual(CODE);
+});
+
+test('a release gets its helpers without the microphone and camera, to keep what they have', async () => {
   expect(await signedWith('Developer ID Application: Fixture (TEST)', false)).toEqual(
     helperEntitlements,
   );

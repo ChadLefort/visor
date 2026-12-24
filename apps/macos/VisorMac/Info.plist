@@ -10,7 +10,9 @@
 	<key>VisorKeychainService</key>
 	<string>$(VISOR_KEYCHAIN_SERVICE)</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Visor listens when you dictate.</string>
+	<string>Visor listens when you dictate, and sites in its browser can when you allow them.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Sites in Visor's browser can use the camera when you allow them.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Visor transcribes what you say as you speak.</string>
 	<key>NSDownloadsFolderUsageDescription</key>
