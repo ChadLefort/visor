@@ -199,14 +199,12 @@ struct JiraView: View {
         }
         .scrollIndicators(.never)
         .scrollEdgeFades(.horizontal)
-        .focusable()
-        .focusSection()
-        .focusEffectDisabled()
-        .onMoveCommand { direction in
+        .stepsWithArrows { direction in
           step(direction, in: shown)
 
           if let cursor { withAnimation(.snappy) { proxy.scrollTo(cursor) } }
         }
+        .focusSection()
         .onKeyPress(.return) {
           guard let cursor else { return .ignored }
 

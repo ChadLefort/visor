@@ -31,6 +31,7 @@ private struct ServersBoard: View {
   @State private var feed = ServersFeed()
   @AppStorage("serversMode") private var mode = Mode.systems
   @State private var chosen: String?
+  @State private var cursor: String?
   @State private var inspected: ContainerItem?
   @State private var detailRange = ServerRanges.all.first ?? "1h"
   @State private var covered = false
@@ -168,7 +169,7 @@ private struct ServersBoard: View {
 
           HStack(spacing: 0) {
             if shown == nil || beside {
-              SystemsGrid(overview: overview, feed: feed, chosen: picked)
+              SystemsGrid(overview: overview, feed: feed, beside: beside, chosen: picked, cursor: $cursor)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .clipped()
                 .focusSection()
@@ -266,7 +267,9 @@ private struct SystemsGrid: View {
   @Environment(\.vimArea) private var area
   let overview: ServersOverview
   @Bindable var feed: ServersFeed
+  let beside: Bool
   @Binding var chosen: String?
+  @Binding var cursor: String?
   @State private var width: CGFloat = 0
 
   var body: some View {
@@ -317,13 +320,19 @@ private struct SystemsGrid: View {
       }
       .scrollEdgeFades()
       .ringRefreshable { await feed.loadSystems(app) }
-      .focusable()
-      .focusEffectDisabled()
-      .onMoveCommand { direction in
+      .stepsWithArrows { direction in
         guard let next = neighbour(direction) else { return }
 
-        chosen = next
+        cursor = next
+        if beside { chosen = next }
         withAnimation(.snappy) { scroll.scrollTo(next) }
+      }
+      .onKeyPress(.return) {
+        guard let cursor, cursor != chosen else { return .ignored }
+
+        chosen = cursor
+
+        return .handled
       }
     }
   }
@@ -343,7 +352,7 @@ private struct SystemsGrid: View {
     .buttonStyle(HoverRowStyle(radius: Self.radius))
     .boardCard()
     .overlay {
-      if picked {
+      if picked || !beside && system.id == cursor {
         let vimRing = area.map { vimFocus.showsRing(in: $0) } ?? vimFocus.showsRing
 
         RoundedRectangle(cornerRadius: Self.radius)
@@ -371,7 +380,7 @@ private struct SystemsGrid: View {
   private func neighbour(_ direction: MoveCommandDirection) -> String? {
     let ids = overview.systems.map(\.id)
 
-    guard let at = chosen.flatMap({ ids.firstIndex(of: $0) }) else { return ids.first }
+    guard let at = (chosen ?? cursor).flatMap({ ids.firstIndex(of: $0) }) else { return ids.first }
 
     let step =
       switch direction {

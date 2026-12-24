@@ -137,9 +137,10 @@ struct CalendarView: View {
         month: period, events: feed.days, calendars: feed.reading.value?.calendars.calendars ?? [],
         loading: feed.loading, listsDay: showsDayPanel, day: $day, open: open, create: create
       )
-      .stepsDays(move)
+      .stepsWithArrows(move)
     case .week:
-      WeekBoard(week: period, events: feed.days, loading: feed.loading, day: $day, open: open).stepsDays(move)
+      WeekBoard(week: period, events: feed.days, loading: feed.loading, day: $day, open: open)
+        .stepsWithArrows(move)
     case .agenda:
       AgendaList(
         period: period, events: feed.days, calendars: feed.reading.value?.calendars.calendars ?? [],
@@ -311,12 +312,6 @@ extension PlannedItem {
     case "snoozed": "alarm"
     default: "clock"
     }
-  }
-}
-
-extension View {
-  fileprivate func stepsDays(_ move: @escaping (MoveCommandDirection) -> Void) -> some View {
-    focusable().focusEffectDisabled().onMoveCommand(perform: move)
   }
 }
 
