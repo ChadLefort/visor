@@ -223,7 +223,6 @@ struct CodeLine: View {
       Text(marker).frame(width: Self.markerWidth).foregroundStyle(tint)
       Text(highlighted.flatMap { $0.characters.isEmpty ? nil : $0 } ?? AttributedString(text.isEmpty ? " " : text))
         .foregroundStyle(kind == .removed ? Palette.muted : Palette.text)
-        .opacity(kind == .removed && highlighted != nil ? 0.7 : 1)
         .fixedSize(horizontal: true, vertical: false)
         .textSelection(.enabled)
     }
@@ -231,7 +230,7 @@ struct CodeLine: View {
     .padding(.trailing, Self.trailing)
     .padding(.vertical, 1)
     .frame(maxWidth: .infinity, alignment: .leading)
-    .background(tint.opacity(0.13))
+    .background(tint.opacity(PaletteKeys.phoneLineTint))
   }
 
   private var marker: String {
