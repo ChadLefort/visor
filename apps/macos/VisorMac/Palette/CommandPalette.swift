@@ -9,7 +9,7 @@ struct CommandPalette: View {
   @State private var picked: String?
   @State private var scope = PaletteScope.all
   @FocusState private var typing: Bool
-  @State private var frame = CGRect(x: 0, y: 0, width: 1440, height: 900)
+  @State private var height: CGFloat = 900
   @State private var acting = false
   @State private var promptHost = ConversationPromptHost()
   @State private var model: PaletteModel
@@ -58,18 +58,18 @@ struct CommandPalette: View {
         }
       }
       .animation(DeskMotion.hover, value: acting)
-      .frame(width: Self.width, height: PaletteFrame.height(in: frame.maxY))
+      .frame(width: Self.width, height: PaletteFrame.height(in: height))
       .glassPanel(radius: Space.xl)
-      .padding(.top, PaletteFrame.top(in: frame.maxY))
+      .padding(.top, PaletteFrame.top(in: height))
       .conversationPromptHost(promptHost)
     }
     .background { PaletteSourceSync(model: model) }
-    .ignoresSafeArea()
-    .onGeometryChange(for: CGRect.self) {
-      $0.frame(in: .global)
+    .onGeometryChange(for: CGFloat.self) {
+      $0.size.height
     } action: {
-      frame = $0
+      height = $0
     }
+    .ignoresSafeArea()
     .takesWindowFocus { typing = true }
     .task(id: PaletteSearchKey(query: query, reach: shownScopes)) { await model.search.run(query, app: app) }
     .onChange(of: query) { _, next in
@@ -233,7 +233,7 @@ struct CommandPalette: View {
 
     if case .status(let item) = entry.mark {
       Divider()
-      ConversationActionItems(item: item) { promptHost.ask($0, for: item) }
+      ConversationActionItems(item: item) { promptHost.ask($0, for: item, on: entry.id) }
     }
   }
 
@@ -241,11 +241,11 @@ struct CommandPalette: View {
   private func actions(_ button: some View, for entry: PaletteEntry) -> some View {
     if case .status(let item) = entry.mark {
       button.itemActions {
-        ConversationActionItems(item: item) { promptHost.ask($0, for: item) }
+        ConversationActionItems(item: item) { promptHost.ask($0, for: item, on: entry.id) }
       } preview: {
         ConversationGlance(item: item)
       }
-      .conversationPromptAnchor(item)
+      .conversationPromptAnchor(entry.id)
     } else {
       button.itemActions {
         Button("Open", systemImage: "arrow.up.forward.square") { run(entry) }
@@ -318,7 +318,9 @@ private struct PaletteSourceSync: View {
   var body: some View {
     Color.clear
       .onAppear { model.load(app: app) }
-      .onChange(of: app.dashboard) { _, dashboard in model.setDashboard(dashboard, app: app) }
+      .onChange(of: app.dashboard?.conversations) { _, _ in model.takeChats(app: app) }
+      .onChange(of: app.dashboard?.projects) { _, _ in model.rebuild(app: app) }
+      .onChange(of: app.dashboard?.pins) { _, _ in model.rebuild(app: app) }
       .onChange(of: app.viewing == nil) { _, _ in model.refreshCommands(app: app) }
       .onChange(of: model.keyboard.preferences.vim) { _, _ in model.refreshCommands(app: app) }
       .onChange(of: app.group.now) { _, _ in model.rebuild(app: app) }
@@ -371,13 +373,12 @@ private final class PaletteModel {
   }
 
   func load(app: AppModel) {
-    sortedOpen = (app.dashboard?.conversations ?? []).filter { !$0.isArchived }.newestFirst
     cachedCommands = buildCommands(app: app)
-    rebuild(app: app)
+    takeChats(app: app)
   }
 
-  func setDashboard(_ dashboard: Dashboard?, app: AppModel) {
-    sortedOpen = (dashboard?.conversations ?? []).filter { !$0.isArchived }.newestFirst
+  func takeChats(app: AppModel) {
+    sortedOpen = (app.dashboard?.conversations ?? []).filter { !$0.isArchived }.newestFirst
     rebuild(app: app)
   }
 
@@ -387,7 +388,11 @@ private final class PaletteModel {
   }
 
   func setQuery(_ next: String, app: AppModel) {
-    query = next
+    let typed = next.trimmingCharacters(in: .whitespaces)
+
+    guard typed != query else { return }
+
+    query = typed
     rebuild(app: app)
   }
 
@@ -413,9 +418,10 @@ private final class PaletteModel {
   }
 
   func rebuild(app: AppModel) {
-    let typed = query.trimmingCharacters(in: .whitespaces)
+    guard app.paletteOpen else { return }
+
     let results = PaletteResults(app: app, query: query, search: search, preSortedOpen: sortedOpen)
-    let merged = withCommands(results.sections, typed: typed)
+    let merged = withCommands(results.sections, typed: query)
     let filtered = merged.filter { scope.shows($0) }
     let flat = filtered.flatMap(\.entries)
     var index: [String: Int] = [:]

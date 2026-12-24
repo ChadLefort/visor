@@ -36,6 +36,7 @@
     private static let limit = 1000.0 / 60
     private static let working = 4.0
     private(set) var lastBusy: CFTimeInterval = 0
+    private(set) var lastStretch = 0.0
     private var observer: CFRunLoopObserver?
     private var defaultsWatch: (any NSObjectProtocol)?
     private let defaultsBefore = BenchMeter.storedDefaults()
@@ -60,6 +61,7 @@
 
         MainActor.assumeIsolated {
           self?.lastBusy = now
+          self?.lastStretch = busy
 
           if busy > Self.limit { self?.stalls.append(busy) }
         }

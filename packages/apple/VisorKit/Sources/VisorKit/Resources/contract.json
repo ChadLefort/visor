@@ -5608,6 +5608,7 @@
   "siteTicketParam": "visor-site-ticket",
   "siteOrigin": "https://visor.chadlefort.com",
   "eventStream": {
+    "pingMs": 5000,
     "staleMs": 15000,
     "backoffFirstMs": 1000,
     "backoffMaxMs": 30000

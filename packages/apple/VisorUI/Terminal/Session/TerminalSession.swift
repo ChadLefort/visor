@@ -39,6 +39,7 @@ final class TerminalSession {
   @ObservationIgnored private var replaying = false
   @ObservationIgnored private var resizing: Task<Void, Never>?
   @ObservationIgnored private var measured = false
+  @ObservationIgnored private var hearing = TerminalHearing()
 
   var columns: Int? { measured ? size.columns : nil }
 
@@ -95,13 +96,23 @@ final class TerminalSession {
 
   func reconnect() {
     stop()
+    hearing.startOver()
     start()
+  }
+
+  /// Connects again at once when the connection is lost, or may be.
+  func wake() {
+    if status == .reconnecting || status == .live && hearing.quiet() { reconnect() }
   }
 
   private func receive(_ event: TerminalLinkEvent) {
     switch event {
-    case .output(let output): show(output)
+    case .output(let output):
+      hearing.hear(output)
+
+      if output != .ping { show(output) }
     case .reconnecting(let problem):
+      hearing.startOver()
       status = .reconnecting
       dropped = problem?.message
     case .failed(let message): status = .failed(message)
@@ -122,6 +133,7 @@ final class TerminalSession {
     case .resize(let columns, let rows): terminal.resize(columns: columns, rows: rows)
     case .foreground(let foreground): self.foreground = foreground
     case .exit: status = .ended
+    case .ping: break
     }
 
     canvas?.markDirty()

@@ -11,6 +11,10 @@ const launch = (firstFrameMs = 900, contentMs = 1000) => ({
   firstFrameMs,
   contentMs,
   interactiveMs: contentMs + 20,
+  sidebarMs: contentMs + 200,
+  composerMs: contentMs + 300,
+  allMountedMs: contentMs + 400,
+  longestPassMs: 130,
   openedAtSize: true,
 });
 
@@ -55,6 +59,7 @@ const clicked = (work = [click(REFRESH, 60, 200)]) => ({
   ...report(),
   navigation: { work: { first: click(REFRESH, 300, 900), again: work } },
   failures: {},
+  footprint: 420 * 1024 ** 2,
 });
 
 const suites = (): Suites => ({
@@ -99,6 +104,7 @@ const output = () => ({
     ...report(),
     idle: {
       visible: [40, 20, 30].map((cpuMs) => ({ cpuMs, wakeups: cpuMs * 2 })),
+      running: [300, 200, 250].map((cpuMs) => ({ cpuMs, wakeups: cpuMs })),
       occluded: [4, 2, 3].map((cpuMs) => ({ cpuMs, wakeups: cpuMs * 2 })),
     },
   },
@@ -129,6 +135,8 @@ const output = () => ({
     },
   ],
   busyLaunches: [{ ...report(), busy: { layoutMs: 4000, cpuMs: 300, footprint: 500 * 1024 ** 2 } }],
+  relaunches: [{ ...report(), relaunch: { shownMs: 700 } }],
+  paneRelaunches: [{ ...report(), relaunch: { shownMs: 900 } }],
   navigation: [clicked()],
   busyNavigation: [clicked([click(REFRESH, 90)])],
   soak: {
@@ -180,8 +188,16 @@ it("keeps each reading's median, with the app's size and where it ran", () => {
     'mac: cold launch': 910,
     'mac: launch to content': 1010,
     'mac: launch to interactive': 1030,
+    'mac: launch to sidebar': 1210,
+    'mac: launch to all mounted': 1410,
+    'mac: launch longest pass': 130,
+    'mac: fresh launch to composer': 1800,
     'mac: fresh launch to content': 1500,
+    'mac: relaunch into chat shown': 700,
+    'mac: relaunch into panes shown': 900,
+    'mac: relaunch into panes longest pass': 130,
     'mac: idle cpu': 30,
+    'mac: cpu beside a working chat': 250,
     'mac: idle wakeups occluded': 6,
     'mac: memory after browsing': 290 * 1024 ** 2,
     'mac: busy layout restore': 4000,
@@ -249,6 +265,20 @@ it('tells a first click from a later one, over every launch, and gates only what
   });
   expect(metric(measured, 'busy click work to content')?.value).toBe(90);
   expect(metric(measured, 'busy click work to settled')).toBeUndefined();
+});
+
+it('fails a comparison when going back to the last chat takes longer to settle', () => {
+  const measured = output();
+
+  Object.assign(measured.navigation[0].navigation, {
+    'back to the last chat': { again: [click(REFRESH, 60, 200)] },
+  });
+
+  const settled = metric(measured, 'click back to the last chat to settled');
+
+  expect(settled?.value).toBe(200);
+  expect(settled?.informational).toBeUndefined();
+  expect(metric(measured, 'memory with chats open')?.value).toBe(420 * 1024 ** 2);
 });
 
 it('names the steps that failed, and refuses an empty suite or a launch at another window size', () => {

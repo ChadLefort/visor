@@ -269,6 +269,7 @@ enum PageToolsBuilder {
 
 private struct PageToolbar<Tools: PageTools>: ViewModifier {
   let tools: Tools
+  @Environment(\.launchFrames) private var frames
   @Environment(Keyboard.self) private var keyboard
   @Environment(PaneStore.self) private var paneStore
   @Environment(\.paneModel) private var pane
@@ -277,7 +278,7 @@ private struct PageToolbar<Tools: PageTools>: ViewModifier {
   @ViewBuilder
   func body(content: Content) -> some View {
     if pane == nil {
-      content.toolbar { if !behind { tools.items } }
+      content.toolbar { if !behind, frames.opened(.toolbar) { tools.items } }
     } else if tools.isEmpty {
       content
     } else {

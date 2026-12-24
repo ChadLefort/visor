@@ -53,6 +53,7 @@ const SCENARIOS = [
   'idle',
   'browse',
   'busy-launch',
+  'relaunch',
   'visits',
   'navigation',
   'busy-navigation',
@@ -63,6 +64,9 @@ const SCENARIOS = [
 ] as const;
 
 const VISIT_LAUNCHES = 3;
+
+// Two chats side by side, saved as the panes to open again.
+const SAVED_PANES = 2;
 
 type Scenario = (typeof SCENARIOS)[number];
 
@@ -155,7 +159,7 @@ type Run = {
   out: string;
   scenarios: readonly Scenario[];
   shaped: string;
-  busy: { layout: string; stream: string };
+  busy: { layout: string; stream: string; chat: string };
   page: string;
 };
 
@@ -164,6 +168,8 @@ const windowSize = (helper: string) => {
 
   return `${Math.min(width, LARGEST_WINDOW.width)}x${Math.min(height, LARGEST_WINDOW.height)}`;
 };
+
+type Relaunched = 'chat' | 'panes';
 
 type Launch = {
   run: Run;
@@ -228,6 +234,20 @@ const busyLayout = (scenario: string, { busy }: Run) =>
       ]
     : [];
 
+const left = (chats: number) => ['-VisorBenchChatsShown', String(chats)];
+
+const RELAUNCHES: Record<Relaunched, (run: Run) => { leave: string[]; open: string[] }> = {
+  chat: () => ({ leave: left(1), open: left(1) }),
+  panes: ({ busy }) => {
+    const open = [...left(SAVED_PANES), '-keepPanes', 'YES'];
+
+    return {
+      leave: [...open, '-openPanes', `row(/chat/${busy.chat}*,/chat/${busy.stream})`],
+      open,
+    };
+  },
+};
+
 const target = (scenario: string, { run }: Launch) => [
   '-VisorServer',
   run.server,
@@ -282,7 +302,7 @@ const floatWindows = async (bundle: string, exited: Promise<unknown>) => {
   }
 };
 
-const launch = async (scenario: string, context: Launch) => {
+const launch = async (scenario: string, context: Launch, extra: string[] = []) => {
   const out = join(context.scratch, `${scenario}-${crypto.randomUUID()}.json`);
 
   // oxlint-disable-next-line visor/comments -- macOS only brings an app forward when launched through LaunchServices
@@ -296,6 +316,7 @@ const launch = async (scenario: string, context: Launch) => {
       APP,
       '--args',
       ...target(scenario, context),
+      ...extra,
       '-VisorBench',
       scenario,
       '-VisorBenchOut',
@@ -383,6 +404,19 @@ const requireEverySuite = (launched: unknown) => {
   }
 };
 
+// Leaves the app on a page, then opens it there again, with nothing of it kept for the launches after.
+const relaunch = async (kind: Relaunched, context: Launch, identity: Identity) => {
+  const { leave, open } = RELAUNCHES[kind](context.run);
+
+  await launch('leave', context, leave);
+
+  const reports = await repeated(ITERATIONS, () => launch('relaunch', context, open));
+
+  forget(identity);
+
+  return reports;
+};
+
 const measure = async (context: Launch, identity: Identity) => {
   const wanted = new Set(context.run.scenarios);
   const start = (scenario: string) => () => launch(scenario, context);
@@ -398,7 +432,12 @@ const measure = async (context: Launch, identity: Identity) => {
     });
   }
 
-  if (wanted.has('idle')) measured.idle = await launch('idle', context);
+  if (wanted.has('idle')) {
+    measured.idle = await launch('idle', context, [
+      '-VisorBenchStreamKey',
+      context.run.busy.stream,
+    ]);
+  }
 
   if (wanted.has('browse')) measured.browse = await repeated(ITERATIONS, start('browse'));
 
@@ -414,6 +453,11 @@ const measure = async (context: Launch, identity: Identity) => {
 
   if (wanted.has('busy-launch')) {
     measured.busyLaunches = await repeated(ITERATIONS, start('busy-launch'));
+  }
+
+  if (wanted.has('relaunch')) {
+    measured.relaunches = await relaunch('chat', context, identity);
+    measured.paneRelaunches = await relaunch('panes', context, identity);
   }
 
   if (wanted.has('soak')) measured.soak = await launch('soak', context);
@@ -485,7 +529,8 @@ const test = async (run: Run) => {
 
 const USAGE = `Usage: bun tooling/ios/mac-bench.ts build
        bun tooling/ios/mac-bench.ts test --server origin --chat title --heavy-chat title --out file
-                                         --shaped name|title|... --busy-layout panes --busy-stream key
+                                         --shaped name|title|... --busy-layout panes --busy-chat key
+                                         --busy-stream key
                                          [--scenarios ${SCENARIOS.join(',')}]`;
 
 const { positionals, values } = parseArgs({
@@ -502,6 +547,7 @@ const { positionals, values } = parseArgs({
     },
     shaped: { type: 'string' },
     'busy-layout': { type: 'string' },
+    'busy-chat': { type: 'string' },
     'busy-stream': { type: 'string' },
   },
 });
@@ -526,6 +572,7 @@ if (command === 'build' && positionals.length === 1) {
   values.out &&
   values.shaped &&
   values['busy-layout'] &&
+  values['busy-chat'] &&
   values['busy-stream'] &&
   scenarios.every(isScenario)
 ) {
@@ -538,7 +585,11 @@ if (command === 'build' && positionals.length === 1) {
     out: values.out,
     scenarios: scenarios.filter(isScenario),
     shaped: values.shaped,
-    busy: { layout: values['busy-layout'], stream: values['busy-stream'] },
+    busy: {
+      layout: values['busy-layout'],
+      chat: values['busy-chat'],
+      stream: values['busy-stream'],
+    },
     page: page.url.href,
   });
   await page.stop(true);

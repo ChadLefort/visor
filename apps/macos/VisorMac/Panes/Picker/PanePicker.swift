@@ -166,7 +166,7 @@ private struct PanePickerChoices: View {
   private func list(_ shown: Shown, current: PanePickerEntry?) -> some View {
     ScrollViewReader { scroller in
       ScrollView {
-        VStack(alignment: .leading, spacing: 0) {
+        LazyVStack(alignment: .leading, spacing: 0) {
           if shown.sections.isEmpty {
             PaletteEmpty(query: state.term, search: search).padding(.horizontal, 18).padding(.top, 4)
           }
@@ -210,27 +210,31 @@ private struct PanePickerChoices: View {
     .frame(maxHeight: .infinity)
   }
 
+  // oxlint-disable-next-line visor/comments -- a lazy stack builds all of a stack inside it at once
+  /// Its rows go straight into the list's lazy stack, which would build every row of a stack around them.
+  @ViewBuilder
   private func rows(_ entries: [PanePickerEntry], current: PanePickerEntry?) -> some View {
     let results = PaletteResults(app: app, query: state.term, search: search)
 
-    return VStack(spacing: 0) {
-      ForEach(entries) { entry in
-        PanePickerButton {
-          open(entry)
-        } label: { hovered in
-          PanePickerRow(entry: entry, title: results.lit(entry.title), lit: hovered || entry.id == current?.id)
-        }
-        .disabled(!entry.offered)
-        .contextMenu {
-          if let end = entry.end {
-            Button("End terminal", role: .destructive) { endShell(end) }
-          }
-        }
-        .id(entry.id)
+    Color.clear.frame(height: 6)
+
+    ForEach(entries) { entry in
+      PanePickerButton {
+        open(entry)
+      } label: { hovered in
+        PanePickerRow(entry: entry, title: results.lit(entry.title), lit: hovered || entry.id == current?.id)
       }
+      .disabled(!entry.offered)
+      .contextMenu {
+        if let end = entry.end {
+          Button("End terminal", role: .destructive) { endShell(end) }
+        }
+      }
+      .id(entry.id)
+      .padding(.horizontal, 10)
     }
-    .padding(.horizontal, 10)
-    .padding(.vertical, 6)
+
+    Color.clear.frame(height: 6)
   }
 
   private func endShell(_ end: @escaping () async -> Void) {

@@ -7,7 +7,7 @@ struct CodeFinderView: View {
   @Bindable var state: CodeFinderState
   @State private var model = CodeFinderModel()
   @FocusState private var typing: Bool
-  @State private var frame = CGRect(x: 0, y: 0, width: 1440, height: 900)
+  @State private var room = CGSize(width: 1440, height: 900)
 
   private static let rowHeight: CGFloat = 34
   private static let maxWidth: CGFloat = 1360
@@ -23,8 +23,8 @@ struct CodeFinderView: View {
 
   var body: some View {
     let active = model.active
-    let panelWidth = min(max(frame.width - 64, 680), Self.maxWidth)
-    let panelHeight = min(max(frame.height - 96, 420), Self.maxHeight)
+    let panelWidth = min(max(room.width - 64, 680), Self.maxWidth)
+    let panelHeight = min(max(room.height - 96, 420), Self.maxHeight)
 
     ZStack(alignment: .center) {
       ModalScrim(label: picker == .grep ? "Close Search code" : "Close Find file") { close() }
@@ -73,12 +73,12 @@ struct CodeFinderView: View {
     .opacity(state.lifting ? 0 : 1)
     .allowsHitTesting(!state.lifting)
     .animation(DeskMotion.fade, value: state.lifting)
-    .ignoresSafeArea()
-    .onGeometryChange(for: CGRect.self) {
-      $0.frame(in: .global)
+    .onGeometryChange(for: CGSize.self) {
+      $0.size
     } action: {
-      frame = $0
+      room = $0
     }
+    .ignoresSafeArea()
     .takesWindowFocus { typing = true }
     .onAppear {
       if directories.isEmpty {

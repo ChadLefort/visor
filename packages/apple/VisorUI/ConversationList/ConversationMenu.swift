@@ -40,6 +40,7 @@ enum ConversationList {
 
 private struct ConversationMenu: ViewModifier {
   @Environment(\.conversationPromptHost) private var promptHost
+  @Namespace private var row
   let item: Ticket
   let swipes: ConversationList?
   let steps: [RowStep]
@@ -47,9 +48,9 @@ private struct ConversationMenu: ViewModifier {
   func body(content: Content) -> some View {
     if let promptHost {
       content.modifier(
-        ConversationMenuBody(item: item, swipes: swipes, steps: steps) { promptHost.ask($0, for: item) }
+        ConversationMenuBody(item: item, swipes: swipes, steps: steps) { promptHost.ask($0, for: item, on: row) }
       )
-      .conversationPromptAnchor(item)
+      .conversationPromptAnchor(row)
     } else {
       content.modifier(LocalConversationMenu(item: item, swipes: swipes, steps: steps))
     }

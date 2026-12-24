@@ -19,6 +19,11 @@ export const SSE_EVENTS = {
   settingsChanged: 'settings-changed',
 } as const;
 
+/**
+ * A ping that keeps a quiet stream open and tells the page it's still alive. Bun, and so the LAN
+ * sharing proxy, drops a request that sends nothing for 10 seconds, so it comes well before that.
+ */
+export const SSE_PING_MS = 5000;
 export const SSE_STALE_MS = 15_000;
 export const SSE_BACKOFF_FIRST_MS = 1000;
 export const SSE_BACKOFF_MAX_MS = 30_000;

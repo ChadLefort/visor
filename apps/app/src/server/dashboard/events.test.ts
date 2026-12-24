@@ -11,11 +11,10 @@ import type { ConversationId, Harness } from '@earendil-works/pi-durable';
 import { DEFAULT_SEARCH_ENGINE } from '@visor/shared/browser/search-engine';
 import { INSTANCES_EVENT, LINKED_NOW_EVENT } from '@visor/shared/link/instances';
 import type { ProviderUsageAccount } from '@visor/shared/models/provider-usage';
-import { dashboardEventsPath, SSE_EVENTS } from '@visor/shared/streams/transport';
+import { dashboardEventsPath, SSE_EVENTS, SSE_PING_MS } from '@visor/shared/streams/transport';
 import type { TerminalChatStatus } from '@visor/shared/terminal/terminal-harness';
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import { HEARTBEAT_MS } from '~/lib/http/response.server';
 import { createBrowserActions } from '~/server/browser/actions';
 import { createChatPanes } from '~/server/browser/panes';
 import { MAC, relayedPanesFixture } from '~/server/browser/relay/link.fixture';
@@ -179,7 +178,7 @@ test('a quiet conversation sends only tiny keepalives for a fake-clocked minute'
 
     await stream.run(60_000);
 
-    expect(stream.sessionChecks() - checked).toBeLessThanOrEqual(60_000 / HEARTBEAT_MS);
+    expect(stream.sessionChecks() - checked).toBeLessThanOrEqual(60_000 / SSE_PING_MS);
     expect(stream.chunks.length).toBeGreaterThan(0);
     expect(stream.chunks.every((chunk) => chunk === PING)).toBe(true);
     expect(Buffer.byteLength(stream.chunks.join(''))).toBeLessThan(1024);

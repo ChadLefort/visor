@@ -217,10 +217,12 @@ private struct PaneBody: View {
     let picking = model.picking
 
     FilledSpace {
-      content(active: focused && !picking)
-        .opacity(picking ? 0 : 1)
-        .allowsHitTesting(!picking)
-        .accessibilityHidden(picking)
+      if !model.waiting {
+        content(active: focused && !picking)
+          .opacity(picking ? 0 : 1)
+          .allowsHitTesting(!picking)
+          .accessibilityHidden(picking)
+      }
 
       if picking {
         PanePicker(model: model, focused: focused || model.replacing || model.arriving)
@@ -230,6 +232,10 @@ private struct PaneBody: View {
           }
       }
     }
+    .background {
+      if !model.waiting { Color.clear.afterFirstFrame { store.openNextWaiting() } }
+    }
+    .onChange(of: focused) { _, now in if now { model.waiting = false } }
     .onChange(of: model.arriving && model.settled) { _, arrived in
       if arrived { store.arrive(model.id) }
     }

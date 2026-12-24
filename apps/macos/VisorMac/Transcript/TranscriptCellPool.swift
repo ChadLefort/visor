@@ -12,6 +12,10 @@ protocol TranscriptCellManaging: AnyObject {
   func frameAll(_ place: (String) -> CGRect?)
   func recycle(_ id: String)
   func recycleOutside(keeping: (String) -> Bool, focused: NSView?)
+  func forgetContent()
+  var built: [String] { get }
+  func release(_ id: String)
+  func releaseParked() -> Bool
   func removeAll()
 }
 
@@ -19,12 +23,14 @@ struct TranscriptCellRoot<Cell: View>: View {
   let id: String
   let ownerWidth: CGFloat?
   let content: Cell?
+  let seen: WindowVisibility
   let onResize: (String, CGFloat) -> Void
 
   var body: some View {
     content
       .id(id)
       .environment(\.ownerMessageWidth, ownerWidth)
+      .environment(\.windowVisibility, seen)
       .frame(maxWidth: .infinity, alignment: .leading)
       .fixedSize(horizontal: false, vertical: true)
       .onGeometryChange(for: CGFloat.self) {
@@ -59,11 +65,13 @@ final class TranscriptCellPool<Cell: View>: TranscriptCellManaging {
   private let nonPoolable: Set<String> = ["earlier", "typing", "thinking-live", "activity", "proposal", "sites"]
 
   var render: (String) -> Cell?
+  private let seen: WindowVisibility
   private var active: [String: CellHost] = [:]
   private var parked: [String: [CellHost]] = [:]
   private var parkedCount = 0
 
-  init(render: @escaping (String) -> Cell?) {
+  init(seen: WindowVisibility, render: @escaping (String) -> Cell?) {
+    self.seen = seen
     self.render = render
   }
 
@@ -76,7 +84,7 @@ final class TranscriptCellPool<Cell: View>: TranscriptCellManaging {
     in parent: NSViewController, document: NSView
   ) -> NSView {
     let root = TranscriptCellRoot(
-      id: id, ownerWidth: ownerWidth, content: render(id),
+      id: id, ownerWidth: ownerWidth, content: render(id), seen: seen,
       onResize: { [weak self] rowID, height in
         guard let self, let cell = self.active[rowID], !cell.isParked else { return }
 
@@ -133,13 +141,36 @@ final class TranscriptCellPool<Cell: View>: TranscriptCellManaging {
       cell.isParked = true
       cell.host.view.isHidden = true
       cell.host.rootView = TranscriptCellRoot(
-        id: id, ownerWidth: nil, content: nil, onResize: { _, _ in })
+        id: id, ownerWidth: nil, content: nil, seen: seen, onResize: { _, _ in })
       parked[cell.kind, default: []].append(cell)
       parkedCount += 1
 
       return
     }
 
+    drop(cell)
+  }
+
+  func forgetContent() { render = { _ in nil } }
+
+  var built: [String] { Array(active.keys) }
+
+  func release(_ id: String) {
+    if let cell = active.removeValue(forKey: id) { drop(cell) }
+  }
+
+  func releaseParked() -> Bool {
+    guard let kind = parked.first(where: { !$0.value.isEmpty })?.key, let cell = parked[kind]?.popLast() else {
+      return false
+    }
+
+    parkedCount -= 1
+    drop(cell)
+
+    return true
+  }
+
+  private func drop(_ cell: CellHost) {
     cell.host.view.removeFromSuperview()
     cell.host.removeFromParent()
   }
@@ -157,10 +188,7 @@ final class TranscriptCellPool<Cell: View>: TranscriptCellManaging {
   }
 
   func removeAll() {
-    for cell in Array(active.values) + parked.values.flatMap(\.self) {
-      cell.host.view.removeFromSuperview()
-      cell.host.removeFromParent()
-    }
+    for cell in Array(active.values) + parked.values.flatMap(\.self) { drop(cell) }
 
     active.removeAll()
     parked.removeAll()

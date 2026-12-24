@@ -60,14 +60,17 @@ final class PaletteSearch {
     let term = LinkSearch.term(query)
 
     guard on, !term.isEmpty else {
-      found.set([])
-      revision += 1
+      if found.value?.isEmpty == false || found.problem != nil {
+        found.set([])
+        revision += 1
+      }
 
       return
     }
 
     await found.load(after: LinkSearch.pause, app.client) { try await read($0, term) }
-    revision += 1
+
+    if !Task.isCancelled { revision += 1 }
   }
 }
 
@@ -76,6 +79,7 @@ struct PaletteResults {
   let query: String
   let search: PaletteSearch
   var preSortedOpen: [Ticket]?
+  var only: Set<String>?
 
   var sections: [PaletteSection] {
     let typed = query.trimmingCharacters(in: .whitespaces)
@@ -108,19 +112,15 @@ struct PaletteResults {
     let all: [PaletteSection?] =
       hasQuery
       ? [
-        PaletteSection(title: "Chats", entries: chats), PaletteSection(title: "Tickets", entries: tickets),
-        PaletteSection(title: "Linked", entries: linked), PaletteSection(title: "Archived", entries: archivedEntries),
-        PaletteSection(title: "Projects", entries: projects), openConversation,
-        PaletteSection(title: "Actions", entries: actions),
-        PaletteSection(title: "Go to", entries: places),
-        PaletteSection(title: "Jira", entries: issueEntries, note: search.issues.problem),
-        PaletteSection(title: "GitHub", entries: pullEntries, note: search.pulls.problem),
+        section("Chats", chats), section("Tickets", tickets), section("Linked", linked),
+        section("Archived", archivedEntries), section("Projects", projects), openConversation,
+        section("Actions", actions), section("Go to", places),
+        section("Jira", issueEntries, note: search.issues.problem),
+        section("GitHub", pullEntries, note: search.pulls.problem),
       ]
       : [
-        PaletteSection(title: "Recent chats", entries: Array(chats.prefix(3))), openConversation,
-        PaletteSection(title: "Actions", entries: actions),
-        PaletteSection(title: "Go to", entries: places), PaletteSection(title: "Tickets", entries: tickets),
-        PaletteSection(title: "Projects", entries: projects),
+        section("Recent chats", Array(chats.prefix(3))), openConversation, section("Actions", actions),
+        section("Go to", places), section("Tickets", tickets), section("Projects", projects),
       ]
 
     return all.compactMap { section in
@@ -149,8 +149,17 @@ struct PaletteResults {
   private var openConversation: PaletteSection? {
     guard case .conversation(let key)? = app.path.last, let item = app.conversation(key) else { return nil }
 
-    return PaletteSection(
-      title: item.isChat ? "This chat" : "This conversation", entries: PaletteEntry.actions(for: item, app: app))
+    return section(item.isChat ? "This chat" : "This conversation", PaletteEntry.actions(for: item, app: app))
+  }
+
+  private func section(
+    _ title: String, _ entries: @autoclosure () -> [PaletteEntry], note: String? = nil
+  )
+    -> PaletteSection?
+  {
+    guard only?.contains(title) != false else { return nil }
+
+    return PaletteSection(title: title, entries: entries(), note: note)
   }
 
   private var issueEntries: [PaletteEntry] {

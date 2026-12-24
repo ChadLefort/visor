@@ -13,9 +13,9 @@ import { HOME_ASSISTANT_VOICE_PATH } from '@visor/shared/integrations/home-assis
 import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira/jira-panel';
 import { LINK_SYNC_PATH, LINKED_SIGN_IN_PATH } from '@visor/shared/link/link';
 import { applyPatch, PATCH_GROWTH_HEADERS } from '@visor/shared/streams/snapshot-patch';
+import { SSE_PING_MS } from '@visor/shared/streams/transport';
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import { HEARTBEAT_MS } from '~/lib/http/response.server';
 import { createAuthFixture } from '~/server/auth/auth.fixture';
 import { session } from '~/server/database/schema';
 import { createMemorySecretRows } from '~/server/database/secret-rows';
@@ -1437,7 +1437,7 @@ const streamAuthorizationTests = () => {
 
     await reader.read();
     expire();
-    vi.advanceTimersByTime(HEARTBEAT_MS);
+    vi.advanceTimersByTime(SSE_PING_MS);
 
     let done = false;
 

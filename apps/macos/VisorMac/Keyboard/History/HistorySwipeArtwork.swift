@@ -15,7 +15,7 @@ extension HistorySwipeStageView {
 
     let wasHidden = isHidden
     let wasBlurHidden = behindBlur.isHidden
-    var hiddenSDF: [CALayer] = []
+    var leftOut: [CALayer] = []
 
     CATransaction.begin()
     CATransaction.setDisableActions(true)
@@ -23,14 +23,16 @@ extension HistorySwipeStageView {
     behindBlur.isHidden = true
     layer?.isHidden = true
 
-    if let targetLayer = target.layer { Self.hideSDFLayers(in: targetLayer, hidden: &hiddenSDF) }
+    Self.hideUnseen(under: target, hidden: &leftOut)
+
+    if let targetLayer = target.layer { Self.hideSDFLayers(in: targetLayer, hidden: &leftOut) }
 
     CATransaction.commit()
     defer {
       CATransaction.begin()
       CATransaction.setDisableActions(true)
 
-      for sdf in hiddenSDF { sdf.isHidden = false }
+      for layer in leftOut { layer.isHidden = false }
 
       isHidden = wasHidden
       behindBlur.isHidden = wasBlurHidden
@@ -105,6 +107,27 @@ extension HistorySwipeStageView {
       Log.browser.error("A page's picture couldn't be taken: \(error.localizedDescription, privacy: .public)")
 
       return nil
+    }
+  }
+
+  // oxlint-disable-next-line visor/comments -- AppKit draws every layer under the view into the bitmap, also what a scroll view cuts off
+  /// A scroll view's rows out of sight take no part in the picture, which a transcript keeps built for screens
+  /// around the shown ones. Only rows that clip what they draw, so none reaches into view from where it lies.
+  private static func hideUnseen(under view: NSView, hidden: inout [CALayer]) {
+    let clip = view.superview as? NSClipView
+    let visible = clip?.documentView === view ? clip?.documentVisibleRect : nil
+
+    for subview in view.subviews where !subview.isHidden {
+      guard let visible, subview.clipsToBounds, !subview.frame.intersects(visible), let layer = subview.layer else {
+        hideUnseen(under: subview, hidden: &hidden)
+
+        continue
+      }
+
+      if !layer.isHidden {
+        layer.isHidden = true
+        hidden.append(layer)
+      }
     }
   }
 

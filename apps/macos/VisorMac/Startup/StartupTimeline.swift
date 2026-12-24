@@ -5,9 +5,9 @@ import VisorKit
 
 // oxlint-disable-next-line visor/comments -- Instruments shows these as os_signpost subsystem com.visor.mac, category Startup
 /// The app's start, from the kernel starting the process to the first frame, the first meaningful content (the
-/// workspace with its dashboard, or sign-in) and the first moment the main thread waits for input. Signposts mark
-/// each step for Instruments; `-VisorStartupOut <file>` also writes them, with every main-thread stretch over a
-/// frame, as JSON.
+/// workspace with its dashboard, or sign-in) and the first moment the main thread waits for input, then the sidebar's
+/// list, Home's composer and the last piece `LaunchStages` mounts. Signposts mark each step for Instruments;
+/// `-VisorStartupOut <file>` also writes them, with every main-thread stretch over a frame, as JSON.
 enum StartupTimeline {
   nonisolated static let signposter = OSSignposter(subsystem: "com.visor.mac", category: "Startup")
 
@@ -15,7 +15,8 @@ enum StartupTimeline {
   private static let frame = 1000.0 / 60
   private static let settle = Duration.seconds(3)
   private static var marks: [String: Double] = [:]
-  private static var stalls: [[String: Double]] = []
+  private static let watches = out != nil || UserDefaults.standard.string(forKey: "VisorBench") != nil
+  private static var stalls: [(at: Double, ms: Double)] = []
   private static var launch: OSSignpostIntervalState?
   private static var watcher: CFRunLoopObserver?
   private static var waiting: CFRunLoopObserver?
@@ -44,7 +45,7 @@ enum StartupTimeline {
     launch = signposter.beginInterval("Launch")
     mark("appInit")
 
-    if out != nil { watchMainThread() }
+    if watches { watchMainThread() }
 
     NotificationCenter.default.addObserver(
       forName: NSApplication.willFinishLaunchingNotification, object: nil, queue: .main
@@ -91,9 +92,22 @@ enum StartupTimeline {
     return try await work()
   }
 
-  fileprivate static var waitingForContent: Bool { marks["content"] == nil }
+  /// The longest main-thread stretch between the window's first frame and the last piece mounted.
+  static var longestPass: Double? {
+    guard let shown = marks["firstFrame"], let mounted = marks["allMounted"] else { return nil }
 
-  fileprivate static func showedContent() {
+    return stalls.filter { $0.at >= shown && $0.at < mounted }.map(\.ms).max() ?? 0
+  }
+
+  static func mountedAll() {
+    mark("allMounted")
+
+    if out == nil { stopWatching() }
+  }
+
+  static func showedContent() {
+    guard marks["content"] == nil else { return }
+
     mark("content")
 
     let observer = CFRunLoopObserverCreateWithHandler(nil, CFRunLoopActivity.beforeWaiting.rawValue, false, 0) {
@@ -122,9 +136,9 @@ enum StartupTimeline {
     Task {
       try? await Task.sleep(for: settle)
 
-      if let watcher { CFRunLoopObserverInvalidate(watcher) }
+      stopWatching()
 
-      let report: [String: Any] = ["marks": marks, "stalls": stalls]
+      let report: [String: Any] = ["marks": marks, "stalls": stalls.map { ["at": $0.at, "ms": $0.ms] }]
 
       try? JSONSerialization.data(withJSONObject: report).write(to: URL(filePath: out))
     }
@@ -143,7 +157,7 @@ enum StartupTimeline {
       let now = sinceLaunch
 
       if let started, now - started > frame {
-        MainActor.assumeIsolated { stalls.append(["at": started, "ms": now - started]) }
+        MainActor.assumeIsolated { stalls.append((started, now - started)) }
       }
 
       started = activity == .beforeWaiting ? nil : now
@@ -153,16 +167,18 @@ enum StartupTimeline {
     watcher = observer
   }
 
+  private static func stopWatching() {
+    if let watcher { CFRunLoopObserverInvalidate(watcher) }
+
+    watcher = nil
+  }
+
   private nonisolated static func milliseconds(_ time: timeval) -> Double {
     Double(time.tv_sec) * 1000 + Double(time.tv_usec) / 1000
   }
 }
 
 extension View {
-  func timesStartup(content shown: Bool) -> some View {
-    background { StartupCommits(content: shown).allowsHitTesting(false).accessibilityHidden(true) }
-  }
-
   func afterFirstFrame(_ action: @escaping () -> Void) -> some View {
     background { FirstFrame(action: action).allowsHitTesting(false).accessibilityHidden(true) }
   }
@@ -203,38 +219,5 @@ private final class FirstFrameView: NSView {
 
     self.action = nil
     afterCommit(action)
-  }
-}
-
-private struct StartupCommits: NSViewRepresentable {
-  let content: Bool
-
-  func makeNSView(context: Context) -> StartupCommitsView { StartupCommitsView() }
-
-  func updateNSView(_ view: StartupCommitsView, context: Context) { view.content = content }
-}
-
-private final class StartupCommitsView: NSView {
-  var content = false {
-    didSet { drewContent() }
-  }
-
-  private var waiting = true
-
-  override func viewDidMoveToWindow() {
-    super.viewDidMoveToWindow()
-
-    guard window != nil, StartupTimeline.waitingForContent else { return }
-
-    StartupTimeline.mark("windowAttached")
-    afterCommit { StartupTimeline.mark("firstFrame") }
-    drewContent()
-  }
-
-  private func drewContent() {
-    guard content, window != nil, waiting, StartupTimeline.waitingForContent else { return }
-
-    waiting = false
-    afterCommit { StartupTimeline.showedContent() }
   }
 }

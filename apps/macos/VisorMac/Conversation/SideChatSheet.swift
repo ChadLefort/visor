@@ -40,6 +40,6 @@ private struct SideChat: View {
   }
 
   var body: some View {
-    ConversationPane(chat: chat, draft: draft, commit: $commit, composing: $composing)
+    ConversationPane(chat: chat, draft: draft, commit: $commit, composing: $composing).keepsTranscripts()
   }
 }

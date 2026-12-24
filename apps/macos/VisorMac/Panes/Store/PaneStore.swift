@@ -141,6 +141,14 @@ final class PaneStore {
 
   var docked: PaneModel { models[outline.shown.focused] ?? active }
 
+  var shownConversation: String? {
+    let navigation = docked.navigation
+
+    guard case .conversation(let key)? = navigation.paths[navigation.shown(among: app.tabs)]?.last else { return nil }
+
+    return key
+  }
+
   var sidebar: SidebarState {
     guard let page = sidebarPage else { return SidebarState(place: .home, path: []) }
 

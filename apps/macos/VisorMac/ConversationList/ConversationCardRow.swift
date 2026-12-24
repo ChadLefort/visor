@@ -20,12 +20,12 @@ struct ConversationCardRow<Label: View>: View {
         if let menu, menu.picked.count > 1, menu.picked.contains(item.key) {
           BulkMenuItems(picker: menu.picker)
         } else {
-          ConversationActionItems(item: item, steps: steps) { promptHost?.ask($0, for: item) }
+          ConversationActionItems(item: item, steps: steps) { promptHost?.ask($0, for: item, on: item.key) }
         }
       } preview: {
         ConversationGlance(item: item)
       }
-      .conversationPromptAnchor(item)
+      .conversationPromptAnchor(item.key)
       .tag(item.key)
   }
 }

@@ -4,9 +4,10 @@ import VisorKit
 struct WorkspaceView: View {
   @Environment(AppModel.self) private var app
   @Environment(DrawerWidths.self) private var drawers
+  @Environment(PaneStore.self) private var paneStore
   // oxlint-disable-next-line visor/comments -- a window's first frame waits until SwiftUI has built everything its first update holds
   /// The window goes on screen empty first, and the workspace, which takes a few hundred milliseconds to build, fills
-  /// it straight after.
+  /// it straight after with the page or panes last shown, when the saved dashboard already knows them.
   @State private var windowShown = false
   @AppStorage(HomeSizes.lastEye) private var startEye = HomeSizes.firstEye
 
@@ -15,13 +16,19 @@ struct WorkspaceView: View {
   var body: some View {
     Group {
       if showingSignIn {
-        SignInView().background { SheetKeys().id(app.pendingTwoFactor == nil) }
+        SignInView()
+          .background { SheetKeys().id(app.pendingTwoFactor == nil) }
+          .afterFirstFrame { StartupTimeline.showedContent() }
       } else if let problem = app.localBackend.failure {
         LocalBackendErrorView(failure: problem)
       } else if app.localBackend.stopped {
         LocalBackendStoppedView()
       } else if !windowShown {
-        Color.clear.afterFirstFrame { windowShown = true }
+        Color.clear.afterFirstFrame {
+          SavedPanes.restore(into: paneStore)
+          SavedPage.restore(in: paneStore)
+          windowShown = true
+        }
       } else if app.loadingWorkspace {
         StartLoading(
           caption: app.localBackend.starting
@@ -34,7 +41,7 @@ struct WorkspaceView: View {
     }
     .frame(minWidth: drawers.leastWindow, minHeight: 600)
     .background { if windowShown, !showingSignIn, app.dots { WindowDots() } }
-    .timesStartup(content: windowShown && !app.loadingWorkspace)
+    .afterFirstFrame { StartupTimeline.mark("firstFrame") }
     .onOpenURL { app.open($0) }
     .environment(\.openURL, OpenURLAction { app.openLink($0) })
     .failureAlert()
@@ -67,7 +74,6 @@ private struct Workspace: View {
   @Environment(DrawerWidths.self) private var drawers
   @Environment(Keyboard.self) private var keyboard
   @Environment(PaneStore.self) private var paneStore
-  @Environment(VimFocus.self) private var vimFocus
   @State private var settings = SettingsModel()
   @State private var kept = KeptPages()
   @State private var narrow = false
@@ -78,11 +84,6 @@ private struct Workspace: View {
     #if DEBUG
       let _ = HitchMeter.body("Workspace")
     #endif
-    let docked = paneStore.docked.navigation
-    let place = docked.shown(among: app.tabs)
-    let stack = docked.paths[place] ?? []
-    let paneChrome = paneStore.chrome
-
     NavigationSplitView(
       columnVisibility: Binding {
         keyboard.columns
@@ -94,70 +95,14 @@ private struct Workspace: View {
         .toolbar(removing: .sidebarToggle)
         .navigationDrawer()
     } detail: {
-      NavigationStack(path: path(of: place, in: docked)) {
-        ZStack(alignment: .topLeading) {
-          ForEach(kept.places(showing: place), id: \.self) { root in
-            let top = root == place && stack.isEmpty && !paneChrome
-            let size = root == place ? nil : kept.size(behind: root)
-
-            Group {
-              if let first = root.path.first { RouteScreen(route: first) } else { HomeView() }
-            }
-            .modifier(DeskMotion.PageArrival())
-            .shownOnTop(top)
-            .environment(\.placeBehind, root != place)
-            .modifier(PageSeen(shown: top))
-            .frame(width: size?.width, height: size?.height, alignment: .topLeading)
-            // oxlint-disable-next-line visor/comments -- a ZStack is as big as its biggest child
-            // A page behind takes only the room offered, so the size it froze at never widens the shown page.
-            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .topLeading)
-          }
-        }
-        .onGeometryChange(for: CGSize.self) {
-          $0.size
-        } action: {
-          kept.resize(place, to: $0)
-        }
-        // oxlint-disable-next-line visor/comments -- SwiftUI asks the root page about the Back button while a push starts
-        // While a page is being pushed SwiftUI asks this one, and AppKit crashes over a second Back button in one toolbar.
-        .navigationBarBackButtonHidden()
-        .navigationDestination(for: Route.self) { route in
-          let top = stack.last == route && !paneChrome
-
-          RouteScreen(route: route)
-            .shownOnTop(top)
-            .blursUnderModal()
-            .environment(\.toolbarNarrow, narrow)
-            .environment(\.toolbarRoomy, roomy)
-            .toolbarTitleDisplayMode(.inline)
-            .navigationBarBackButtonHidden()
-            .windowItems(app)
-            .modifier(WindowBackButton(app: app))
-        }
-      }
-      // oxlint-disable-next-line visor/comments -- NSSplitView gives a column at least its content's minimum width
-      // A page wider than the room it has would otherwise push the sidebar off the window's leading edge.
-      .frame(minWidth: 0, maxWidth: .infinity)
-      .onGeometryChange(for: Bool.self) { [room = ToolbarOverview.room(on: place)] in
-        $0.size.width < room
-      } action: {
-        narrow = $0
-      }
-      .onGeometryChange(for: Bool.self) { [room = JiraWatcher.room(on: place, pushed: !stack.isEmpty)] in
-        $0.size.width >= room
-      } action: {
-        roomy = $0
-      }
-      .id(app.server?.origin.absoluteString ?? "")
-      .vimFocusRing(!paneChrome && vimFocus.showsPaneBodyRing(for: .content), radius: Space.md)
-      .vimArea(.content, dims: !paneChrome)
-      .paneHost { PaneArea() }
-      // oxlint-disable-next-line visor/comments -- a pushed SwiftUI page hides the toolbar items around its NavigationStack
-      // Around the stack these stay put as places change, but a pushed page hides them, so each declares its own.
-      .windowItems(app)
-      .environment(\.toolbarNarrow, narrow)
-      .environment(\.toolbarRoomy, roomy)
-      .blursUnderModal()
+      DockedPages(kept: kept, narrow: $narrow, roomy: $roomy)
+        .paneHost { PaneArea() }
+        // oxlint-disable-next-line visor/comments -- a pushed SwiftUI page hides the toolbar items around its NavigationStack
+        // Around the stack these stay put as places change, but a pushed page hides them, so each declares its own.
+        .windowItems(app)
+        .environment(\.toolbarNarrow, narrow)
+        .environment(\.toolbarRoomy, roomy)
+        .blursUnderModal()
     }
     .overlay(alignment: .topLeading) {
       SidebarLayerOverlay()
@@ -169,7 +114,7 @@ private struct Workspace: View {
     .paneOverlay()
     .environment(settings)
     .windowChrome(sidebar: keyboard.columns != .detailOnly)
-    .receivesExtensionPicks(open: shownConversation)
+    .receivesExtensionPicks()
     .overlay { TodoComposer().mounted(at: .overlays) }
     .overlay { MarkdownFocusLayer().mounted(at: .overlays) }
     .modifier(ChatFocusPanes())
@@ -177,11 +122,6 @@ private struct Workspace: View {
     .background { IncomingPairing() }
     .modifier(WindowKeys())
     .modifier(PageKeys())
-    .onChange(of: place, initial: true) { left, place in
-      if left != place { drawers.slide.settleIfMoving(openWidth: drawers.navigationShown) }
-
-      kept.show(place)
-    }
     .onChange(of: app.server?.origin) {
       kept.forget()
       HistorySnapshotCache.shared.clear()
@@ -197,14 +137,82 @@ private struct Workspace: View {
     .talkDrawer()
     .savesSelection()
   }
+}
 
-  private var shownConversation: String? {
+/// The window's one page and the pages behind it, a view of its own so that nothing around the panes that take its
+/// place runs again when the focus moves between them.
+private struct DockedPages: View {
+  @Environment(AppModel.self) private var app
+  @Environment(PaneStore.self) private var paneStore
+  @Environment(VimFocus.self) private var vimFocus
+  let kept: KeptPages
+  @Binding var narrow: Bool
+  @Binding var roomy: Bool
+
+  var body: some View {
     let docked = paneStore.docked.navigation
     let place = docked.shown(among: app.tabs)
+    let stack = docked.paths[place] ?? []
+    let paneChrome = paneStore.chrome
 
-    guard case .conversation(let key)? = (docked.paths[place] ?? []).last else { return nil }
+    NavigationStack(path: path(of: place, in: docked)) {
+      ZStack(alignment: .topLeading) {
+        ForEach(kept.places(showing: place), id: \.self) { root in
+          let top = root == place && stack.isEmpty && !paneChrome
+          let size = root == place ? nil : kept.size(behind: root)
 
-    return key
+          Group {
+            if let first = root.path.first { RouteScreen(route: first) } else { HomeView() }
+          }
+          .modifier(DeskMotion.PageArrival())
+          .shownOnTop(top)
+          .environment(\.placeBehind, root != place)
+          .modifier(PageSeen(shown: top))
+          .frame(width: size?.width, height: size?.height, alignment: .topLeading)
+          // oxlint-disable-next-line visor/comments -- a ZStack is as big as its biggest child
+          // A page behind takes only the room offered, so the size it froze at never widens the shown page.
+          .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .topLeading)
+        }
+      }
+      .onGeometryChange(for: CGSize.self) {
+        $0.size
+      } action: {
+        kept.resize(place, to: $0)
+      }
+      // oxlint-disable-next-line visor/comments -- SwiftUI asks the root page about the Back button while a push starts
+      // While a page is being pushed SwiftUI asks this one, and AppKit crashes over a second Back button in one toolbar.
+      .navigationBarBackButtonHidden()
+      .navigationDestination(for: Route.self) { route in
+        let top = stack.last == route && !paneChrome
+
+        RouteScreen(route: route)
+          .shownOnTop(top)
+          .blursUnderModal()
+          .environment(\.toolbarNarrow, narrow)
+          .environment(\.toolbarRoomy, roomy)
+          .toolbarTitleDisplayMode(.inline)
+          .navigationBarBackButtonHidden()
+          .windowItems(app)
+          .modifier(WindowBackButton(app: app))
+      }
+    }
+    // oxlint-disable-next-line visor/comments -- NSSplitView gives a column at least its content's minimum width
+    // A page wider than the room it has would otherwise push the sidebar off the window's leading edge.
+    .frame(minWidth: 0, maxWidth: .infinity)
+    .onGeometryChange(for: Bool.self) { [room = ToolbarOverview.room(on: place)] in
+      $0.size.width < room
+    } action: {
+      narrow = $0
+    }
+    .onGeometryChange(for: Bool.self) { [room = JiraWatcher.room(on: place, pushed: !stack.isEmpty)] in
+      $0.size.width >= room
+    } action: {
+      roomy = $0
+    }
+    .id(app.server?.origin.absoluteString ?? "")
+    .vimFocusRing(!paneChrome && vimFocus.showsPaneBodyRing(for: .content), radius: Space.md)
+    .vimArea(.content, dims: !paneChrome)
+    .onChange(of: place, initial: true) { _, place in kept.show(place) }
   }
 
   // oxlint-disable-next-line visor/comments -- a replaced SwiftUI NavigationStack clears its path binding on the way out
@@ -228,6 +236,7 @@ private struct DockedSpot: ViewModifier {
   @Environment(AppModel.self) private var app
   @Environment(PaneStore.self) private var paneStore
   @Environment(Keyboard.self) private var keyboard
+  @Environment(DrawerWidths.self) private var drawers
 
   func body(content: Content) -> some View {
     let docked = paneStore.docked
@@ -235,6 +244,9 @@ private struct DockedSpot: ViewModifier {
 
     content
       .recordsHistory(docked, while: recording)
+      .onChange(of: docked.navigation.shown(among: app.tabs)) {
+        drawers.slide.settleIfMoving(openWidth: drawers.navigationShown)
+      }
       .onChange(of: docked.navigation.spot(among: app.tabs), initial: true) { _, spot in
         if !paneStore.chrome, !(spot.path.last?.isConversation ?? false) { keyboard.focusing = false }
       }

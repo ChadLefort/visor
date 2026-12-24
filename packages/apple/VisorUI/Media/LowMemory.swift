@@ -5,8 +5,10 @@ import Foundation
 #endif
 
 enum LowMemory {
-  // oxlint-disable-next-line visor/comments -- NSCache on macOS evicts under memory pressure
-  /// A Mac's NSCache gives memory back on its own.
+  #if os(macOS)
+    private static var sources: [any DispatchSourceMemoryPressure] = []
+  #endif
+
   static func clears(_ clear: @escaping @MainActor () -> Void) {
     #if canImport(UIKit)
       NotificationCenter.default.addObserver(
@@ -14,6 +16,12 @@ enum LowMemory {
       ) { _ in
         MainActor.assumeIsolated { clear() }
       }
+    #else
+      let source = DispatchSource.makeMemoryPressureSource(eventMask: [.warning, .critical], queue: .main)
+
+      source.setEventHandler { MainActor.assumeIsolated { clear() } }
+      source.resume()
+      sources.append(source)
     #endif
   }
 }

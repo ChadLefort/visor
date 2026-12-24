@@ -16,6 +16,7 @@ struct HomeComposer: View {
 
   var body: some View {
     composer
+      .fixedSize(horizontal: false, vertical: true)
       .onGeometryChange(for: CGFloat.self) {
         $0.size.height.rounded()
       } action: {
