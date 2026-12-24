@@ -15,7 +15,7 @@ Under **Sign in from your phone** (optional), you can set a 12 to 128 character 
 
 ## 2. Appearance
 
-Pick a theme (One Dark by default; custom themes live in Settings, Appearance). In the Mac app, **Opacity** and **Blur** adjust window translucency.
+Pick a theme. **Auto**, the default, follows your system: One Dark when it's dark, GitHub Light when it's light. Custom themes live in Settings, Appearance. In the Mac app, **Opacity** and **Blur** adjust window translucency.
 
 ## 3. Models
 

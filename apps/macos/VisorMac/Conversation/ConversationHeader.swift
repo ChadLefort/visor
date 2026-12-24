@@ -21,7 +21,8 @@ struct ConversationHeader: View {
   @ViewBuilder private var row: some View {
     if let ticket = model.ticket {
       let hasLinks =
-        ticket.vmFolder != nil || !ticket.pulls.isEmpty || !ticket.chatTickets.isEmpty || hasPlanning
+        (model.instance == nil && ticket.vmFolder != nil) || !ticket.pulls.isEmpty || !ticket.chatTickets.isEmpty
+        || hasPlanning
         || (!ticket.isChat && (external?.jira.available != nil || ticket.source == "jira"))
       let hasStages = ticket.kind.hasStages
 
@@ -30,10 +31,7 @@ struct ConversationHeader: View {
           HStack(spacing: Space.xs) {
             connectedTab.layoutPriority(1)
 
-            if hasLinks {
-              HeaderLinks(ticket: ticket, external: external, planning: planned?.value)
-                .frame(maxWidth: .infinity, alignment: .trailing)
-            }
+            if hasLinks { HeaderLinks(ticket: ticket, external: external, planning: planned?.value) }
           }
 
           if hasStages { StageBar(ticket: ticket).padding(.top, hasLinks ? Space.sm : 0) }
@@ -59,6 +57,8 @@ nonisolated private enum ChipFit: Equatable, Sendable {
 }
 
 private struct HeaderLinks: View {
+  static let height: CGFloat = 30
+
   @Environment(AppModel.self) private var app
   @Environment(ConversationModel.self) private var model
   @Environment(\.openURL) private var openURL
@@ -68,16 +68,23 @@ private struct HeaderLinks: View {
   @State private var board = JiraBoardModel()
   @State private var checking = false
   @State private var linking = false
+
+  // oxlint-disable-next-line visor/comments -- SwiftUI builds every choice of a ViewThatFits when none fits the width it is asked about
+  /// A stack asks what it holds for its least width. No choice fits that, so all of them would be built and dropped
+  /// several times in each layout. An overlay is only asked about the width the chips really get.
   var body: some View {
-    ViewThatFits(in: .horizontal) {
-      chips(.full)
-      chips(.short)
-      chips(.dots)
-      ScrollView(.horizontal) { chips(.dots) }.scrollIndicators(.hidden).scrollEdgeFades(.horizontal)
-    }
-    .frame(maxWidth: .infinity, alignment: .trailing)
-    .buttonStyle(.plain)
-    .task(id: "\(ticket.key) \(jiraKeys) \(ticket.pulls.map(\.url)) \(ticket.updatedAt)") { await load() }
+    Color.clear
+      .frame(height: Self.height)
+      .overlay(alignment: .trailing) {
+        ViewThatFits(in: .horizontal) {
+          chips(.full)
+          chips(.short)
+          chips(.dots)
+          ScrollView(.horizontal) { chips(.dots) }.scrollIndicators(.hidden).scrollEdgeFades(.horizontal)
+        }
+      }
+      .buttonStyle(.plain)
+      .task(id: "\(ticket.key) \(jiraKeys) \(ticket.pulls.map(\.url)) \(ticket.updatedAt)") { await load() }
   }
 
   private func chips(_ fit: ChipFit) -> some View {
@@ -318,7 +325,7 @@ extension View {
   fileprivate func headerChip(open: Bool = false) -> some View {
     let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
 
-    return frame(height: 30)
+    return frame(height: HeaderLinks.height)
       .clipShape(shape)
       .controlGlass(in: shape, tint: open ? Palette.accent.opacity(0.3) : nil)
       .contentShape(shape)

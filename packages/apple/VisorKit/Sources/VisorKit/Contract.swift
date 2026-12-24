@@ -8,6 +8,8 @@ struct Contract: Decodable, Sendable {
   let mcpConnectingPollMs: Int
   let mascot: [MascotLayer]
   let themes: [VisorTheme]
+  let autoTheme: AutoTheme
+  let defaultTheme: String
   let providerMarks: [ProviderMarkRule]
   let media: [String: [String]]
   let events: [String]

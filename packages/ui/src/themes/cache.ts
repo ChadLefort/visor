@@ -29,12 +29,13 @@ declare global {
 }
 
 // Pre-paint head script: adoptedStyleSheets avoids React hydration mismatches; guard against router re-runs.
-export const themeScript = `try {
+export const themeScript = (uncached = '') => `try {
   const cached = ${storedStateScript(THEME_CACHE)};
-  if (cached && cached.dots === true) document.documentElement.dataset.dots = '';
-  if (!window.__visorThemeSheet && cached && typeof cached.css === 'string') {
+  const css = cached?.css ?? ${JSON.stringify(uncached)};
+  if (cached?.dots === true) document.documentElement.dataset.dots = '';
+  if (!window.__visorThemeSheet && css && typeof css === 'string') {
     const sheet = new CSSStyleSheet();
-    sheet.replaceSync(cached.css);
+    sheet.replaceSync(css);
     document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
     window.__visorThemeSheet = sheet;
   }

@@ -5,7 +5,13 @@ import { createFileTreeIconResolver, getBuiltInSpriteSheet } from '@pierre/trees
 import { EYE_DOT } from '@visor/brand/dither/still-eye';
 import { stillEyePng } from '@visor/brand/dither/still-eye.node';
 import { iconPng, macIconset } from '@visor/brand/image.node';
-import { BUILT_IN_THEMES, contrast, readableColor } from '@visor/shared/appearance/themes';
+import {
+  autoTheme,
+  BUILT_IN_THEMES,
+  contrast,
+  readableColor,
+} from '@visor/shared/appearance/themes';
+import type { Scheme } from '@visor/shared/appearance/themes';
 import { SEARCH_ENGINES } from '@visor/shared/browser/search-engine';
 import { HOME_EYE } from '@visor/shared/layout/desktop-layout';
 import { objectKeys } from '@visor/shared/object-keys';
@@ -64,8 +70,15 @@ const rgb = (hex: string) => {
   return { red: red?.toFixed(3), green: green?.toFixed(3), blue: blue?.toFixed(3), alpha: '1.000' };
 };
 
-const colorSet = (hex: string) => ({
-  colors: [{ idiom: 'universal', color: { 'color-space': 'srgb', components: rgb(hex) } }],
+const srgb = (hex: string) => ({
+  idiom: 'universal',
+  color: { 'color-space': 'srgb', components: rgb(hex) },
+});
+
+const DARK = [{ appearance: 'luminosity', value: 'dark' }];
+
+const colorSet = (hex: string, dark?: string) => ({
+  colors: [srgb(hex), ...(dark ? [{ appearances: DARK, ...srgb(dark) }] : [])],
   info: INFO,
 });
 
@@ -136,7 +149,10 @@ const fileIconTable = async () => {
 export const fileIconsJson = async () => `${JSON.stringify(await fileIconTable(), null, 2)}\n`;
 
 export const colorSets = () => ({
-  [join(ASSETS, 'LaunchBackground.colorset')]: colorSet(ONE_DARK.bg),
+  [join(ASSETS, 'LaunchBackground.colorset')]: colorSet(
+    autoTheme('light').palette.bg,
+    autoTheme('dark').palette.bg,
+  ),
   [join(ASSETS, 'AccentColor.colorset')]: colorSet(ONE_DARK.accent),
   [join(WIDGET_ASSETS, 'AccentColor.colorset')]: colorSet(ONE_DARK.accent),
   [join(WIDGET_ASSETS, 'WidgetBackground.colorset')]: colorSet(ONE_DARK.bg),
@@ -146,8 +162,6 @@ type DrawnSet = {
   name: string;
   draw: () => Promise<{ contents: unknown; files: Record<string, Uint8Array> }>;
 };
-
-const DARK = [{ appearance: 'luminosity', value: 'dark' }];
 
 const imageSet = (
   name: string,
@@ -289,23 +303,21 @@ const fileTypes = () => {
   );
 };
 
+const launchMark = (scheme: Scheme) => () =>
+  Promise.resolve(
+    stillEyePng({
+      palette: autoTheme(scheme).palette,
+      width: HOME_EYE.phone * 3,
+      height: HOME_EYE.phone * 3,
+      cells: HOME_EYE.phone / EYE_DOT,
+      dot: EYE_DOT * 3,
+      radius: HOME_EYE.phone / EYE_DOT / 2,
+    }),
+  );
+
 export const drawnSets = (): DrawnSet[] => [
   ...appIcons(),
-  imageSet(
-    'LaunchMark.imageset',
-    'mark.png',
-    () =>
-      Promise.resolve(
-        stillEyePng({
-          width: HOME_EYE.phone * 3,
-          height: HOME_EYE.phone * 3,
-          cells: HOME_EYE.phone / EYE_DOT,
-          dot: EYE_DOT * 3,
-          radius: HOME_EYE.phone / EYE_DOT / 2,
-        }),
-      ),
-    false,
-  ),
+  imageSet('LaunchMark.imageset', 'mark.png', launchMark('light'), false, launchMark('dark')),
   ...providerMarks(),
   ...brandMarks(),
   ...searchEngines(),

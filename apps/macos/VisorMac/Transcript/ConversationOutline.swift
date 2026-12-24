@@ -10,9 +10,6 @@ protocol TranscriptShowing: TranscriptScrolling {
 struct ConversationOutlineRail: View {
   let model: ConversationModel
   let scroll: TranscriptScroll
-  let pane: CGFloat
-  @Environment(Keyboard.self) private var keyboard
-  @Environment(\.desktopLayout) private var desktopLayout
 
   var body: some View {
     let marks = model.outlineMarks
@@ -25,14 +22,12 @@ struct ConversationOutlineRail: View {
         .controlGlass(in: .capsule)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Conversation outline")
-        .padding(.trailing, inset)
     }
   }
 
-  private var inset: CGFloat {
+  nonisolated static func inset(in pane: CGFloat, widening: Double, pageWidth: CGFloat) -> CGFloat {
     let column = ReadingColumn.width(
-      in: max(pane - ReadingColumn.side * 2, 0), widening: ReadingColumn.widening(focusing: keyboard.focusing),
-      pageWidth: desktopLayout.pageWidth)
+      in: max(pane - ReadingColumn.side * 2, 0), widening: widening, pageWidth: pageWidth)
     let gutter = (pane - column) / 2
 
     return min(max((gutter - Tick.side) / 2, Space.xxs), Space.md)
@@ -65,7 +60,7 @@ private struct OutlineTicks: View {
 }
 
 private struct Tick: View {
-  static let side: CGFloat = 24
+  nonisolated static let side: CGFloat = 24
   static let railHeight: CGFloat = 120
 
   let kind: OutlineMark.Kind

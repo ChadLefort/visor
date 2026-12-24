@@ -1,8 +1,8 @@
 import { EYE_DOT } from '@visor/brand/dither/still-eye';
 import { stillEyePng } from '@visor/brand/dither/still-eye.node';
 import { appIconPng, iconPng } from '@visor/brand/image.node';
-import { LAUNCH_BACKGROUND } from '@visor/brand/palette';
 import { mascotIconSvg } from '@visor/brand/svg';
+import { autoTheme, readablePalette } from '@visor/shared/appearance/themes';
 import { APP_ICON, NOTIFICATION_ICON, pwaIconPath } from '@visor/shared/navigation/web-shell';
 
 import { securityHeaders } from '~/lib/http/response.server';
@@ -25,9 +25,7 @@ const assets = new Map<string, Asset>([
   ]),
 ]);
 
-const splashes = new Map(
-  splashImages.map((image) => [splashPath(image.width, image.height), image]),
-);
+const splashes = new Map(splashImages.map((image) => [splashPath(image), image]));
 
 const splashAsset = (path: string): Asset | undefined => {
   const image = splashes.get(path);
@@ -36,10 +34,11 @@ const splashAsset = (path: string): Asset | undefined => {
 
   const asset = {
     body: stillEyePng({
+      palette: readablePalette(autoTheme(image.scheme)),
       width: image.width,
       height: image.height,
       dot: EYE_DOT * image.ratio,
-      background: LAUNCH_BACKGROUND,
+      filled: true,
     }),
     type: 'image/png',
   };

@@ -1,10 +1,11 @@
 import { expect, test } from 'bun:test';
 
-import { cliColors, DEFAULT_THEME } from '@visor/cli-shared/theme/colors';
+import { cliColors } from '@visor/cli-shared/theme/colors';
+import { BUILT_IN_THEMES } from '@visor/shared/appearance/themes';
 
 import { terminalSpans } from './terminal-spans';
 
-const hex = cliColors(DEFAULT_THEME);
+const hex = cliColors(BUILT_IN_THEMES[0]);
 
 const read = (text: string) => terminalSpans(text, hex);
 

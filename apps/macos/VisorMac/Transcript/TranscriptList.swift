@@ -50,6 +50,14 @@ where Entry.ID == String {
     controller.show(shown.ids, changed: shown.changed, kinds: shown.kinds, outlineMarks: outlineMarkIDs)
   }
 
+  // oxlint-disable-next-line visor/comments -- AppKit adds up the constraints of every row to find a view's own size
+  /// The list takes the space it is given. Without an answer AppKit goes through every row's views for one.
+  func sizeThatFits(
+    _ proposal: ProposedViewSize, nsViewController: TranscriptController, context: Context
+  ) -> CGSize? {
+    proposal.replacingUnspecifiedDimensions(by: .zero)
+  }
+
   final class Coordinator {
     private let tracker: TranscriptEntries<Entry>
     private var lastEntries: [Entry] = []

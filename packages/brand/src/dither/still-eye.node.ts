@@ -1,4 +1,5 @@
-import { channels, ONE_DARK } from '@visor/shared/appearance/themes';
+import { channels } from '@visor/shared/appearance/themes';
+import type { Palette } from '@visor/shared/appearance/themes';
 
 import { rgbaPng } from '../image.node';
 import { STARTUP_MARK_SIZE } from '../mascot';
@@ -68,27 +69,29 @@ export const stillEye = () => {
 };
 
 type StillEye = {
+  palette: Palette;
   width: number;
   height: number;
   dot: number;
   cells?: number;
   radius?: number;
-  background?: string;
+  filled?: boolean;
 };
 
 export const stillEyePng = ({
+  palette,
   width,
   height,
   dot,
   cells = STILL_EYE_CELLS,
   radius,
-  background,
+  filled = false,
 }: StillEye) => {
   const inks = sentinelInks({
-    page: channels(ONE_DARK.bg),
-    text: channels(ONE_DARK.text),
-    dim: channels(ONE_DARK.dim),
-    accent: channels(ONE_DARK.accent),
+    page: channels(palette.bg),
+    text: channels(palette.text),
+    dim: channels(palette.dim),
+    accent: channels(palette.accent),
   });
 
   const at = stillEyeAt(cells, radius);
@@ -97,10 +100,10 @@ export const stillEyePng = ({
   const stride = width * 4 + 1;
   const rows = Buffer.alloc(stride * height);
 
-  if (background) {
+  if (filled) {
     const empty = Buffer.alloc(stride);
 
-    for (let x = 0; x < width; x++) empty.set([...channels(background), 255], 1 + x * 4);
+    for (let x = 0; x < width; x++) empty.set([...channels(palette.bg), 255], 1 + x * 4);
 
     for (let y = 0; y < height; y++) empty.copy(rows, y * stride);
   }

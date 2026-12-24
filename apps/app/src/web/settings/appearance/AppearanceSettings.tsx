@@ -1,4 +1,6 @@
 import {
+  AUTO_THEME,
+  autoTheme,
   BACKGROUND_LABELS,
   backgroundOf,
   BUILT_IN_THEMES,
@@ -6,12 +8,12 @@ import {
   DEFAULT_THEME_ID,
   MAX_CUSTOM_THEMES,
   MAX_THEME_NAME,
-  resolveTheme,
 } from '@visor/shared/appearance/themes';
 import type { Appearance, Theme } from '@visor/shared/appearance/themes';
 import { Segment } from '@visor/ui/controls/controls';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import { Bone } from '@visor/ui/feedback/Skeleton';
+import { systemScheme } from '@visor/ui/themes/system-scheme';
 import { toast } from '@visor/ui/toasts/toast';
 import { useEffect, useEffectEvent, useState } from 'react';
 import type { FC } from 'react';
@@ -30,10 +32,11 @@ import { useStore } from 'zustand';
 import { preferences } from '~/web/preferences/store';
 import { mutateWithRetry } from '~/web/shared/mutate-with-retry';
 import {
-  drawTheme,
+  drawAppearance,
   pickTheme,
   useAppearance,
   useSaveAppearance,
+  useTheme,
   useThemeSync,
 } from '~/web/themes/apply';
 
@@ -82,6 +85,17 @@ export const ThemeGrid: FC<ThemeGridProps> = ({ themes, value, isDisabled, onCha
     isDisabled={isDisabled}
     onChange={onChange}
   >
+    <RadioField value={AUTO_THEME}>
+      <RadioButton className="theme-card">
+        <span className="theme-swatch-auto">
+          <ThemeSwatch theme={autoTheme('dark')} />
+          <ThemeSwatch theme={autoTheme('light')} />
+        </span>
+        <span className="theme-card-name">
+          Auto <span className="theme-card-hint">Follows system</span>
+        </span>
+      </RadioButton>
+    </RadioField>
     {themes.map((theme) => (
       <RadioField key={theme.id} value={theme.id}>
         <RadioButton className="theme-card">
@@ -228,12 +242,12 @@ const BackgroundChoice: FC = () => {
 
 const useEditEndsWithPage = (
   onEditingChange: (editing: boolean) => void,
-  saved: Theme | undefined,
+  saved: Appearance | undefined,
 ) => {
   const editorGone = useEffectEvent(() => {
     onEditingChange(false);
 
-    if (saved) drawTheme(saved);
+    if (saved) drawAppearance(saved, systemScheme());
   });
 
   useEffect(() => () => editorGone(), []);
@@ -253,13 +267,13 @@ const useThemeSettings = ({ onEditingChange }: AppearanceSettingsProps) => {
     onEditingChange(Boolean(next));
   };
 
-  const current = resolveTheme(appearance);
+  const current = useTheme();
 
-  useEditEndsWithPage(onEditingChange, draft && current);
+  useEditEndsWithPage(onEditingChange, draft && appearance);
 
   const stopEditing = () => {
     edit();
-    drawTheme(current);
+    drawAppearance(appearance, systemScheme());
   };
 
   const keep = (theme: Theme) =>
@@ -365,7 +379,7 @@ export const AppearanceSettings: FC<AppearanceSettingsProps> = (props) => {
       <legend>Appearance</legend>
       <ThemeGrid
         themes={[...BUILT_IN_THEMES, ...appearance.custom]}
-        value={current.id}
+        value={appearance.theme}
         isDisabled={Boolean(draft) || !loaded}
         onChange={(id) => pickTheme(save, id)}
       />
@@ -393,7 +407,7 @@ export const AppearanceSettings: FC<AppearanceSettingsProps> = (props) => {
         error={save.error}
         onConfirm={() => remove(current.id)}
       >
-        <p>Every device on this instance goes back to One Dark if it was using it.</p>
+        <p>Every device on this instance goes back to Auto if it was using it.</p>
       </ConfirmDialog>
       <BackgroundChoice />
       <CardSize />

@@ -111,9 +111,12 @@ import { STAGE_AGENT_ROLES } from '@visor/shared/agents/stage-agents';
 import { SIDEBAR_LIMITS } from '@visor/shared/appearance/sidebar-widths';
 import { STAGE_COLORS } from '@visor/shared/appearance/stage-colors';
 import {
+  AUTO_THEME,
+  AUTO_THEMES,
   BACKGROUND_LABELS,
   BADGE_INK,
   BUILT_IN_THEMES,
+  DEFAULT_THEME_ID,
   MAX_CUSTOM_THEMES,
   MAX_THEME_NAME,
   PALETTE_KEYS,
@@ -1553,6 +1556,8 @@ const siteContract = () => ({
 
 const runContract = () => ({
   themes: themesContract(),
+  autoTheme: { id: AUTO_THEME, ...AUTO_THEMES },
+  defaultTheme: DEFAULT_THEME_ID,
   checkStates: CHECK_STATE,
   runPollMs: RUN_POLL_MS,
   voiceMarker: pattern(VOICE_MARKER),

@@ -15,7 +15,7 @@ struct SetupReady: View {
     VStack(alignment: .leading, spacing: Space.md) {
       VStack(spacing: 0) {
         line(.you, app.owner?.name ?? draft.name)
-        line(.appearance, ThemeStore.shared.theme.name)
+        line(.appearance, ThemeStore.shared.choice.name)
         line(.models, model ?? "Not signed in yet", ready: model != nil)
 
         if !tools.isEmpty {

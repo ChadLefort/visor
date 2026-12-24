@@ -1,9 +1,11 @@
 import { createHash } from 'node:crypto';
 
-import { DEFAULT_APPEARANCE, resolveTheme } from '@visor/shared/appearance/themes';
+import { autoTheme, onAccent, readablePalette } from '@visor/shared/appearance/themes';
+import type { Scheme } from '@visor/shared/appearance/themes';
 import { MAX_INSTANCE_NAME, MAX_INSTANCES, RECOVERY_KEY } from '@visor/shared/link/instances';
 import { APP_ICON } from '@visor/shared/navigation/web-shell';
 import { storedStateScript } from '@visor/ui/state/persisted';
+import { SYSTEM_LIGHT } from '@visor/ui/themes/system-scheme';
 
 import { safePage } from './offline-resume';
 
@@ -74,13 +76,18 @@ const script = String.raw`(() => {
 })();`;
 
 const hash = createHash('sha256').update(script).digest('base64');
-const palette = resolveTheme(DEFAULT_APPEARANCE).palette;
+
+const colors = (scheme: Scheme) => {
+  const palette = readablePalette(autoTheme(scheme));
+
+  return `:root{--bg:${palette.bg};--text:${palette.text};--muted:${palette.muted};--dim:${palette.dim};--accent:${palette.accent};--on-accent:${onAccent(palette)};--focus:${palette.blue};--border:${palette.borderSubtle};color-scheme:${scheme}}`;
+};
 
 export const offlineCsp = `default-src 'none'; script-src 'sha256-${hash}'; style-src 'unsafe-inline'; img-src https: http:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`;
 
 export const offlineHtml = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="referrer" content="no-referrer"><title>Visor: instance offline</title>
-<style>:root{--bg:${palette.bg};--text:${palette.text};--muted:${palette.muted};--dim:${palette.dim};--accent:${palette.accent};--focus:${palette.blue};--border:${palette.borderSubtle};color-scheme:dark}*{box-sizing:border-box}html{background:var(--bg);color:var(--text);font:16px/1.55 system-ui,-apple-system,sans-serif}body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:max(env(safe-area-inset-top),24px) max(env(safe-area-inset-right),24px) max(env(safe-area-inset-bottom),24px) max(env(safe-area-inset-left),24px)}main{display:grid;gap:20px;width:min(100%,30rem)}.copy{display:grid;gap:12px}h1{margin:0;font-size:1.75rem;font-weight:500;line-height:1.2;letter-spacing:-.02em;text-wrap:balance}h2{margin:0;color:var(--muted);font-size:.875rem;font-weight:500}p{margin:0;color:var(--muted)}.actions{display:flex;flex-wrap:wrap;gap:12px}#retry{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:8px;background:var(--accent);color:var(--bg);font-size:.875rem;font-weight:600;text-decoration:none}#other-instances:not([hidden]){display:grid;gap:12px;margin-top:4px;padding-top:20px;border-top:1px solid var(--border)}[hidden]{display:none}ul{display:grid;margin:0;padding:0;list-style:none}li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;min-height:44px;padding:8px 0;border-bottom:1px solid var(--border)}li a{color:var(--text);font-weight:500;text-decoration:none}li a:hover:not([aria-disabled]){color:var(--accent)}li a[aria-disabled]{color:var(--muted)}li span{color:var(--dim);font-size:.875rem}#check{justify-self:start;min-height:44px;padding:0;border:0;background:none;color:var(--accent);font:500 .875rem/1.5 inherit;cursor:pointer}a:focus-visible,button:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:4px}@media (max-width:760px){#retry{width:100%}}</style></head>
+<style>${colors('dark')}@media ${SYSTEM_LIGHT}{${colors('light')}}*{box-sizing:border-box}html{background:var(--bg);color:var(--text);font:16px/1.55 system-ui,-apple-system,sans-serif}body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:max(env(safe-area-inset-top),24px) max(env(safe-area-inset-right),24px) max(env(safe-area-inset-bottom),24px) max(env(safe-area-inset-left),24px)}main{display:grid;gap:20px;width:min(100%,30rem)}.copy{display:grid;gap:12px}h1{margin:0;font-size:1.75rem;font-weight:500;line-height:1.2;letter-spacing:-.02em;text-wrap:balance}h2{margin:0;color:var(--muted);font-size:.875rem;font-weight:500}p{margin:0;color:var(--muted)}.actions{display:flex;flex-wrap:wrap;gap:12px}#retry{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:8px;background:var(--accent);color:var(--on-accent);font-size:.875rem;font-weight:600;text-decoration:none}#other-instances:not([hidden]){display:grid;gap:12px;margin-top:4px;padding-top:20px;border-top:1px solid var(--border)}[hidden]{display:none}ul{display:grid;margin:0;padding:0;list-style:none}li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;min-height:44px;padding:8px 0;border-bottom:1px solid var(--border)}li a{color:var(--text);font-weight:500;text-decoration:none}li a:hover:not([aria-disabled]){color:var(--accent)}li a[aria-disabled]{color:var(--muted)}li span{color:var(--dim);font-size:.875rem}#check{justify-self:start;min-height:44px;padding:0;border:0;background:none;color:var(--accent);font:500 .875rem/1.5 inherit;cursor:pointer}a:focus-visible,button:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:4px}@media (max-width:760px){#retry{width:100%}}</style></head>
 <body><main><div class="copy"><h1><span id="instance-name">This instance</span> is not responding</h1>
 <p>The server may be offline, asleep or unreachable from this network. Make sure its backend is running, then try again.</p>
 <p>This page has no saved tickets or offline work queue. It cannot confirm whether an action completed. Reconnect and check the current state before trying again.</p></div>

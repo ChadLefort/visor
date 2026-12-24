@@ -19,7 +19,7 @@ extension VisorClient {
   public func removeTheme(_ id: String) async throws {
     try await changeAppearance { appearance in
       appearance["custom"] = .array(appearance["custom"]?.array?.filter { $0["id"]?.string != id } ?? [])
-      if appearance["theme"]?.string == id { appearance["theme"] = .string(VisorTheme.oneDark.id) }
+      if appearance["theme"]?.string == id { appearance["theme"] = .string(ThemeChoice.defaultId) }
     }
   }
 
@@ -30,7 +30,7 @@ extension VisorClient {
     struct Listed: Decodable { let appearance: JSONValue? }
 
     let listed: Listed = try await get("/api/dashboard")
-    var appearance = listed.appearance?.object ?? ["theme": .string(VisorTheme.oneDark.id), "custom": .array([])]
+    var appearance = listed.appearance?.object ?? ["theme": .string(ThemeChoice.defaultId), "custom": .array([])]
 
     change(&appearance)
 

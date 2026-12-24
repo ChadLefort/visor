@@ -16,6 +16,7 @@ import { animateDetails } from '@visor/ui/controls/disclosure-motion';
 import { useTabFocus } from '@visor/ui/controls/tab-focus';
 import { TooltipInset } from '@visor/ui/controls/tooltip-inset';
 import { themeScript } from '@visor/ui/themes/cache';
+import { autoThemeCss } from '@visor/ui/themes/css';
 import { Toasts } from '@visor/ui/toasts/Toasts';
 import { lazy, Suspense, useEffect, useState } from 'react';
 
@@ -199,7 +200,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     styles: [{ children: splashStyle }],
     scripts: [
       { children: jitlessScript },
-      { children: themeScript },
+      { children: themeScript(autoThemeCss) },
       { children: themeColorScript },
       { children: launchIntroScript },
     ],

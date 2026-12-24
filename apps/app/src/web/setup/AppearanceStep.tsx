@@ -1,4 +1,4 @@
-import { BUILT_IN_THEMES, DEFAULT_APPEARANCE, resolveTheme } from '@visor/shared/appearance/themes';
+import { BUILT_IN_THEMES, DEFAULT_APPEARANCE } from '@visor/shared/appearance/themes';
 import type { FC } from 'react';
 
 import { ThemeGrid } from '~/web/settings/appearance/AppearanceSettings';
@@ -19,7 +19,7 @@ export const AppearanceStep: FC = () => {
     <>
       <ThemeGrid
         themes={[...BUILT_IN_THEMES, ...appearance.custom]}
-        value={resolveTheme(appearance).id}
+        value={appearance.theme}
         isDisabled={!loaded}
         onChange={(id) => pickTheme(save, id)}
       />

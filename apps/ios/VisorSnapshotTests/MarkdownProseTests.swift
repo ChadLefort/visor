@@ -32,16 +32,16 @@ extension Snapshots {
   }
 
   @Test func editingACustomThemeRedrawsItsProse() throws {
-    let before = ThemeStore.shared.theme
+    let before = ThemeStore.shared.choice
     defer { ThemeStore.shared.apply(before) }
 
     let text = "A paragraph drawn in a theme edited under the same id."
 
-    ThemeStore.shared.apply(Self.edited("#ffffff"))
+    ThemeStore.shared.apply(.picked(Self.edited("#ffffff")))
 
     let light = try Self.ink(Self.prose(text))
 
-    ThemeStore.shared.apply(Self.edited("#101010"))
+    ThemeStore.shared.apply(.picked(Self.edited("#101010")))
 
     let dark = try Self.ink(Self.prose(text))
 
@@ -49,16 +49,17 @@ extension Snapshots {
   }
 
   @Test func editingACustomThemeRedrawsTheStillMascot() throws {
-    let before = ThemeStore.shared.theme
+    let before = ThemeStore.shared.choice
     defer { ThemeStore.shared.apply(before) }
 
     let base = VisorTheme.oneDark
 
     func drawn(_ accent: String) throws -> Data {
       ThemeStore.shared.apply(
-        VisorTheme(
-          id: "custom", name: "Custom", scheme: base.scheme,
-          palette: base.palette.merging(["accent": accent]) { $1 }))
+        .picked(
+          VisorTheme(
+            id: "custom", name: "Custom", scheme: base.scheme,
+            palette: base.palette.merging(["accent": accent]) { $1 })))
 
       return try #require(ImageRenderer(content: StillMascot(size: 40)).uiImage?.pngData())
     }

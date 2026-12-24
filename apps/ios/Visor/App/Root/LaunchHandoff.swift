@@ -15,13 +15,15 @@ struct LaunchHandoff: View {
   @State private var fading = false
 
   var body: some View {
+    let theme = ThemeChoice.auto.theme(light: ThemeStore.shared.systemLight)
+
     if shown && !reduceMotion {
       ZStack {
-        Color("LaunchBackground")
+        Color("bg", in: theme)
         if app.dots { LooseDots().transition(.opacity) }
         StartEye(eye: eye, size: HomeEye.size)
       }
-      .environment(\.ditherTheme, .oneDark)
+      .environment(\.ditherTheme, theme)
       .opacity(fading ? 0 : 1)
       .ignoresSafeArea()
       .contentShape(.rect)

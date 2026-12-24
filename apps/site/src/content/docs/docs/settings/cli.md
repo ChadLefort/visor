@@ -47,7 +47,7 @@ Running `visor` with no arguments opens Home beside a section rail: Home, Chat, 
 - **Mouse.** Click the rail, any row, or a key in the bottom line.
 - **Compact layout.** Terminals narrower than 80 columns or shorter than 20 rows collapse the rail into a menu. Direct subcommands like `visor usage` open standalone without the rail.
 
-The terminal UI inherits your Visor theme (including custom themes) or defaults to One Dark when Visor isn't running. Theme on the Tools page changes the theme in both the CLI and app. Icons require a Nerd Font (Nerd Fonts 3.5.1+ for provider marks).
+The terminal UI inherits your Visor theme (including custom themes). On Auto, and when Visor isn't running, it follows your terminal's background, or draws in One Dark if the terminal doesn't say. Theme on the Tools page changes the theme in both the CLI and app. Icons require a Nerd Font (Nerd Fonts 3.5.1+ for provider marks).
 
 ## GitHub
 

@@ -120,7 +120,7 @@ nonisolated extension StepRole: LayoutValueKey {
 // oxlint-disable-next-line visor/comments -- mirrors the desktop's flex: 1 1 auto stage grid in lifecycle.css
 /// Lays steps out as the web's stage bar does: each step's name, then a connector, with any badge under the name
 /// spanning the connector, so connectors share the spare width equally and a badge never widens its name.
-private struct StepStrip: Layout {
+private struct StepStrip: PlainLayout {
   let fill: CGFloat?
   let spacing: CGFloat
 

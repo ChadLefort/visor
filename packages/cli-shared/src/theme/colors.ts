@@ -47,7 +47,7 @@ export type CliColors = ReturnType<typeof cliColors>;
 
 export type CliColor = keyof CliColors;
 
-export const DEFAULT_THEME = BUILT_IN_THEMES[0];
+const DEFAULT_THEME = BUILT_IN_THEMES[0];
 
 const DEFAULT_COLORS = cliColors(DEFAULT_THEME);
 

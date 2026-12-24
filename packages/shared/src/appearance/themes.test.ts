@@ -5,6 +5,7 @@ import {
   badgeInk,
   BUILT_IN_THEMES,
   contrast,
+  DEFAULT_APPEARANCE,
   onAccent,
   PALETTE_KEYS,
   parseAppearance,
@@ -61,6 +62,14 @@ test('a chosen theme draws, and a missing one falls back to One Dark', () => {
   expect(resolveTheme({ theme: 'custom-mine', custom: [custom()] }).name).toBe('Mine');
   expect(resolveTheme({ theme: 'dracula', custom: [] }).name).toBe('Dracula');
   expect(resolveTheme({ theme: 'gone', custom: [] }).id).toBe('one-dark');
+});
+
+test("Auto is what nobody picked yet, and draws in the device's scheme, dark when it can't tell", () => {
+  expect(parseAppearance(DEFAULT_APPEARANCE)?.theme).toBe('auto');
+  expect(resolveTheme(DEFAULT_APPEARANCE, 'light').id).toBe('github-light');
+  expect(resolveTheme(DEFAULT_APPEARANCE, 'dark').id).toBe('one-dark');
+  expect(resolveTheme(DEFAULT_APPEARANCE).id).toBe('one-dark');
+  expect(resolveTheme({ theme: 'dracula', custom: [] }, 'light').id).toBe('dracula');
 });
 
 test('every built-in theme draws text that reads at AA on each surface, accent buttons included', () => {

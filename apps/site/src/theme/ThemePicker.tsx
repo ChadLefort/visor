@@ -1,11 +1,11 @@
-import { BUILT_IN_THEMES, readablePalette } from '@visor/shared/appearance/themes';
+import { AUTO_THEME, BUILT_IN_THEMES, readablePalette } from '@visor/shared/appearance/themes';
 import type { Theme } from '@visor/shared/appearance/themes';
 import { Check, ChevronDown, SunMoon } from 'lucide-react';
 import { useEffect } from 'react';
 import { Button, ListBox, ListBoxItem, Popover, Select, SelectValue } from 'react-aria-components';
 import { useStore } from 'zustand';
 
-import { AUTO_THEME, drawSiteTheme, followSiteTheme, siteTheme } from './site-theme';
+import { drawSiteTheme, followSiteTheme, siteTheme } from './site-theme';
 
 const Swatch = ({ theme }: { theme: Theme }) => {
   const palette = readablePalette(theme);

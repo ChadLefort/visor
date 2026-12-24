@@ -198,10 +198,9 @@ public struct Dashboard: Decodable, Sendable, Hashable {
     public let background: String?
   }
 
-  public var theme: VisorTheme {
-    let id = appearance?.theme
-
-    return appearance?.custom?.first { $0.id == id } ?? VisorTheme.builtIn.first { $0.id == id } ?? .oneDark
+  public var theme: ThemeChoice {
+    ThemeChoice(id: appearance?.theme ?? ThemeChoice.defaultId, among: (appearance?.custom ?? []) + VisorTheme.builtIn)
+      ?? .picked(.oneDark)
   }
 
   public var messageSides: Bool { appearance?.messageSides == true }

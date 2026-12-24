@@ -16,6 +16,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     center.setNotificationCategories(Notifications.categories)
     NSWorkspace.shared.notificationCenter.addObserver(
       self, selector: #selector(woke), name: NSWorkspace.didWakeNotification, object: nil)
+    DistributedNotificationCenter.default().addObserver(
+      self, selector: #selector(schemeChanged), name: Notification.Name("AppleInterfaceThemeChangedNotification"),
+      object: nil)
     following = Task { await followSignIn() }
   }
 
@@ -65,6 +68,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
     Diagnostics.breadcrumb(.lifecycle, "wake")
     app.wake()
   }
+
+  @objc private func schemeChanged() { ThemeStore.shared.follow(light: SystemScheme.light) }
 
   // oxlint-disable-next-line visor/comments -- NSToolbar keeps its overflow menu's items after closing it
   // AppKit fills a toolbar's overflow menu each time it opens but looks through what is left in it for every shortcut,

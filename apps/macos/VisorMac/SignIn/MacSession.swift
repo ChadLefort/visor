@@ -6,12 +6,16 @@ nonisolated enum AppGroup {
 
   static let session: MacSession? = MacSession()
 
-  static var theme: VisorTheme? {
+  static var themeChoice: ThemeChoice {
     UserDefaults.standard.data(forKey: themeKey).flatMap { try? JSONDecoder().decode(VisorTheme.self, from: $0) }
+      .map(ThemeChoice.picked) ?? .auto
   }
 
-  static func save(_ theme: VisorTheme) {
-    UserDefaults.standard.set(try? JSONEncoder().encode(theme), forKey: themeKey)
+  static func save(_ choice: ThemeChoice) {
+    switch choice {
+    case .auto: UserDefaults.standard.removeObject(forKey: themeKey)
+    case .picked(let theme): UserDefaults.standard.set(try? JSONEncoder().encode(theme), forKey: themeKey)
+    }
   }
 }
 
