@@ -3,11 +3,6 @@ import { afterEach, expect, mock, test } from 'bun:test';
 import { openChat } from '../app/chat-driver.fixture';
 import { conversationFixture } from '../backend/conversation.fixture';
 
-void mock.module('@visor/cli-shared/hooks/useSelectionClipboard', () => ({
-  copyText: () => {},
-  useSelectionClipboard: () => {},
-}));
-
 let chat: Awaited<ReturnType<typeof openChat>> | undefined;
 
 afterEach(async () => {
