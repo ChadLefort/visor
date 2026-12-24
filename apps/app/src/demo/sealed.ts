@@ -118,6 +118,7 @@ const createSealedTerminals = (home: string, playedWorktree?: PlayedWorktree): T
     },
     close,
     foreground: async () => undefined,
+    working: async () => false,
     watchHarnesses: () => () => {},
     folder: (id) => sessions.get(id)?.cwd,
     shells: () =>

@@ -142,6 +142,12 @@ const foregroundProgram = async (pid: number): Promise<ForegroundProgram | undef
   return output ? parseProcessTable(output, pid) : undefined;
 };
 
+const hasWork = async (pid: number) => {
+  const output = await readProcessTable();
+
+  return !output || collectDescendants(indexProcessTable(output, pid).byParent, pid).length > 0;
+};
+
 type Listener = {
   data: (text: string) => void;
   exit: () => void;
@@ -406,6 +412,11 @@ export const createTerminals = ({
     subscribe: (id: string, listener: Listener) => subscribe(sessions, id, listener),
     close,
     foreground: (id: string) => readForeground(context, id),
+    working: async (id: string) => {
+      const pid = sessions.get(id)?.process.pid;
+
+      return pid ? hasWork(pid) : false;
+    },
     watchHarnesses: (listener: HarnessListener) => watchSessionHarnesses(context, listener),
     folder: (id: string) => sessions.get(id)?.cwd,
     shells: () =>
