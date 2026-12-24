@@ -3,7 +3,7 @@ import type { Ticket } from '@visor/shared/chats/ticket';
 import { pathInVm } from '@visor/shared/vms/in-vm';
 import * as z from 'zod/mini';
 
-import { chatTitle } from '~/server/chats/actions';
+import { chatTitle } from '~/server/chats/chat-title';
 
 import { GuestChatSchema, GuestMessageSchema } from './guest-route';
 import { vmStartsPath } from './paths';

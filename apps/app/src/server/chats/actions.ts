@@ -29,8 +29,8 @@ import {
 } from '~/server/workflow/subagents/agent-catalog';
 import { newChatWorkflow, startWorkflowStages } from '~/server/workflow/workflow-mention';
 
+import { chatTitle } from './chat-title';
 import type { ChatLimits, StartedUnder } from './start-chat-tool';
-import { firstLine } from './text';
 
 const logger = getLogger(['visor', 'chats', 'start']);
 
@@ -38,8 +38,6 @@ export const NEW_CHAT_ERROR =
   'Start a chat with a message or an image, an optional repository, and directory or worktree mode. A worktree needs a repository.';
 
 export const parseNewChat = (input: unknown) => parseRequest(NewChatSchema, input, NEW_CHAT_ERROR);
-
-export const chatTitle = (content: string) => firstLine(content, 80, 'Chat');
 
 type ChatActionOptions = {
   engine: () => Engine;
@@ -327,7 +325,12 @@ export const createChatStarter =
         key,
         source: 'local',
         kind: 'chat',
-        summary: chatTitle(content),
+        summary: chatTitle(content, {
+          instances: options.mentionInstances?.(),
+          models: [input.agent, handOff?.model, ...(input.mentions?.models ?? [])].filter(
+            (model) => model !== undefined,
+          ),
+        }),
         description: message.text,
         sendNote: {
           ...message.note(),
