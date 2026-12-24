@@ -254,9 +254,7 @@ private struct TerminalContent: View {
         break
       }
     }
-    .onChange(of: app.wakes) {
-      if session.status == .reconnecting { session.reconnect() }
-    }
+    .wakes(session)
     .task(id: workspace?.current?.pane.paneKey) {
       guard let onScreen, let key = workspace?.current?.pane.paneKey else { return }
 

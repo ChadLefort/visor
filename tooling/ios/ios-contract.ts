@@ -524,6 +524,7 @@ import {
   SSE_BACKOFF_FIRST_MS,
   SSE_BACKOFF_MAX_MS,
   SSE_EVENTS,
+  SSE_PING_MS,
   SSE_STALE_MS,
   VIEW_STREAMS,
 } from '@visor/shared/streams/transport';
@@ -1239,6 +1240,7 @@ const mascotMotion = () => ({
 });
 
 const eventStream = () => ({
+  pingMs: SSE_PING_MS,
   staleMs: SSE_STALE_MS,
   backoffFirstMs: SSE_BACKOFF_FIRST_MS,
   backoffMaxMs: SSE_BACKOFF_MAX_MS,

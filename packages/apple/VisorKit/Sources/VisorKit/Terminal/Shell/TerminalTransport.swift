@@ -8,6 +8,7 @@ public enum TerminalOutput: Sendable, Equatable {
   case resize(columns: Int, rows: Int)
   case foreground(TerminalForeground)
   case exit
+  case ping
 
   var fromStream: Bool {
     if case .opened = self { return false }
@@ -78,6 +79,12 @@ extension VisorClient {
           var opening = true
 
           for try await event in events {
+            if event.kind == .ping {
+              continuation.yield(.ping)
+
+              continue
+            }
+
             guard let output = read(event, opening) else { continue }
 
             opening = false
@@ -107,6 +114,7 @@ public enum TerminalLink {
   public static func follow(
     _ transport: some TerminalTransport,
     size: () -> TerminalSize,
+    staleAfter: Duration = .milliseconds(Contract.shared.eventStream.staleMs),
     wait: (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
     receive: (TerminalLinkEvent) -> Void,
     isolation: isolated (any Actor)? = #isolation
@@ -117,7 +125,7 @@ public enum TerminalLink {
       var problem: VisorError?
 
       do {
-        for try await output in try await transport.connect(size()) {
+        for try await output in endingWhenSilent(try await transport.connect(size()), for: staleAfter) {
           guard !Task.isCancelled else { return }
 
           // A shell says it opened before its stream has said anything, so only what the stream says
@@ -145,6 +153,39 @@ public enum TerminalLink {
       } catch {
         return
       }
+    }
+  }
+
+  /// Ends a stream that stops saying anything, as one does whose network is gone. Only a stream that pings can be
+  /// told from a quiet terminal, which is all an older Visor sends.
+  private static func endingWhenSilent(
+    _ outputs: AsyncThrowingStream<TerminalOutput, any Error>, for limit: Duration
+  ) -> AsyncThrowingStream<TerminalOutput, any Error> {
+    AsyncThrowingStream { continuation in
+      let reading = Task {
+        let pulse = StreamPulse()
+        var watch: Task<Void, Never>?
+
+        defer { watch?.cancel() }
+
+        do {
+          for try await output in outputs {
+            pulse.beat()
+
+            if output == .ping, watch == nil {
+              watch = Task { if await pulse.fallsSilent(for: limit) { continuation.finish() } }
+            }
+
+            continuation.yield(output)
+          }
+
+          continuation.finish()
+        } catch {
+          continuation.finish(throwing: error)
+        }
+      }
+
+      continuation.onTermination = { _ in reading.cancel() }
     }
   }
 

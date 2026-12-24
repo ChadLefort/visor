@@ -5,6 +5,7 @@ import { BoundedBodyError, readBounded } from '@visor/shared/bounded-body';
 import { imageType } from '@visor/shared/images/local-images';
 import { contains } from '@visor/shared/profile/paths.node';
 import { parseRequest, RequestError } from '@visor/shared/responses';
+import { SSE_EVENTS, SSE_PING_MS } from '@visor/shared/streams/transport';
 import * as z from 'zod';
 
 const MAX_BODY_BYTES = 65_536;
@@ -165,11 +166,8 @@ const eventStream = (
   );
 };
 
-/**
- * A ping that keeps a quiet stream open and tells the page it's still alive. Bun, and so the LAN
- * sharing proxy, drops a request that sends nothing for 10 seconds, so it comes well before that.
- */
-export const HEARTBEAT_MS = 5000;
+/** Every heartbeat, named so that a client which drops a stream it hears nothing from hears it. */
+export const NAMED_PING = { text: `event: ${SSE_EVENTS.ping}\ndata: {}\n\n`, every: 1 };
 
 const encoder = new TextEncoder();
 
@@ -182,7 +180,7 @@ export type StreamHooks = {
 
 export const ownStream = (
   request: Request,
-  { streams, authorized, finish, heartbeat = HEARTBEAT_MS }: StreamHooks,
+  { streams, authorized, finish, heartbeat = SSE_PING_MS }: StreamHooks,
   end: () => void,
   beat?: () => void,
 ) => {

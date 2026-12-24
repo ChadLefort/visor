@@ -30,6 +30,7 @@ import {
   FrameUpdateReportSchema,
   FrameUpdateSendSchema,
 } from '@visor/frame-shared/wire/update';
+import { SSE_PING_MS } from '@visor/shared/streams/transport';
 import { TODO_ID } from '@visor/shared/todos/todo-list';
 import { Hono } from 'hono';
 import type { Context, MiddlewareHandler } from 'hono';
@@ -46,7 +47,7 @@ import {
   stillSignedIn,
 } from '~/lib/http/middleware.server';
 import type { ApiEnv, PublicEnv } from '~/lib/http/middleware.server';
-import { HEARTBEAT_MS, json, ownedEventStream } from '~/lib/http/response.server';
+import { json, NAMED_PING, ownedEventStream } from '~/lib/http/response.server';
 import type { StreamHooks } from '~/lib/http/response.server';
 
 import { createFrameCameraRoutes } from './camera-route';
@@ -78,9 +79,9 @@ const SETTINGS_BYTES =
  * A comment keeps the connection open each heartbeat without waking the page; a named ping, as
  * often as the frame expects one, lets it tell a dead link from a quiet one.
  */
-const NAMED_PING = {
-  text: 'event: ping\ndata: {}\n\n',
-  every: Math.round(FRAME_STREAM.pingMs / HEARTBEAT_MS),
+const FRAME_PING = {
+  text: NAMED_PING.text,
+  every: Math.round(FRAME_STREAM.pingMs / SSE_PING_MS),
 };
 
 const PHOTO_ID = /^[A-Za-z0-9-]{1,64}$/;
@@ -149,7 +150,7 @@ const frameStream =
     const response = ownedEventStream(
       c.req.raw,
       hooks(c.req.raw, authorized),
-      { backlog: STREAM_BACKLOG, namedPing: NAMED_PING },
+      { backlog: STREAM_BACKLOG, namedPing: FRAME_PING },
       (events) => {
         const open = streams.get(device) ?? new Set();
 

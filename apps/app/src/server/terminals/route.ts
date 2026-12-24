@@ -26,7 +26,7 @@ import type { Context } from 'hono';
 
 import { jsonBody, queryOf } from '~/lib/http/middleware.server';
 import type { ApiEnv } from '~/lib/http/middleware.server';
-import { json, ownedEventStream } from '~/lib/http/response.server';
+import { json, NAMED_PING, ownedEventStream } from '~/lib/http/response.server';
 import type { StreamHooks } from '~/lib/http/response.server';
 import type { KnownDirectory } from '~/server/code/directories';
 import { homeDirectory } from '~/server/runtime/home';
@@ -92,15 +92,19 @@ const terminalEvents = (terminals: Terminals, request: Request, id: string, hook
   }
 
   // Something like `yes` on a slow phone would otherwise pile up in memory without end.
-  return ownedEventStream(request, hooks, { backlog: MAX_BACKLOG_BYTES }, ({ send, close }) =>
-    terminals.subscribe(id, {
-      data: (text) => send(SSE_EVENTS.data, JSON.stringify(text)),
-      foreground: (foreground) => send(SSE_EVENTS.foreground, JSON.stringify(foreground)),
-      exit: () => {
-        send(SSE_EVENTS.exit, '{}');
-        close();
-      },
-    }),
+  return ownedEventStream(
+    request,
+    hooks,
+    { backlog: MAX_BACKLOG_BYTES, namedPing: NAMED_PING },
+    ({ send, close }) =>
+      terminals.subscribe(id, {
+        data: (text) => send(SSE_EVENTS.data, JSON.stringify(text)),
+        foreground: (foreground) => send(SSE_EVENTS.foreground, JSON.stringify(foreground)),
+        exit: () => {
+          send(SSE_EVENTS.exit, '{}');
+          close();
+        },
+      }),
   );
 };
 

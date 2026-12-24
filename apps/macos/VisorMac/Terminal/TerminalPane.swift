@@ -58,6 +58,7 @@ struct TerminalPane: View {
     .onChange(of: active, initial: true) { model.watched = active }
     .onChange(of: chatting) { if !chatting { model.chat.stop() } }
     .onChange(of: ThemeStore.shared.theme) { _, theme in model.session?.apply(theme) }
+    .wakes(model.session)
     .id(ObjectIdentifier(model))
   }
 }

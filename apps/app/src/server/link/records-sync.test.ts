@@ -12,10 +12,9 @@ import {
   LINK_SYNC_PATH,
   LINK_VERSION,
 } from '@visor/shared/link/link';
-import { SSE_STALE_MS } from '@visor/shared/streams/transport';
+import { SSE_PING_MS, SSE_STALE_MS } from '@visor/shared/streams/transport';
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import { HEARTBEAT_MS } from '~/lib/http/response.server';
 import { createMemorySecretRows } from '~/server/database/secret-rows';
 
 import type { LinkCaller } from './group-document';
@@ -214,8 +213,8 @@ const pushes = async () => {
 };
 
 const pass = async (ms: number) => {
-  for (let at = 0; at < ms; at += HEARTBEAT_MS) {
-    vi.advanceTimersByTime(HEARTBEAT_MS);
+  for (let at = 0; at < ms; at += SSE_PING_MS) {
+    vi.advanceTimersByTime(SSE_PING_MS);
     await pushes();
   }
 };
