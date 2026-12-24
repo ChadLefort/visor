@@ -23,6 +23,7 @@
     "./agents/subagent-files": "./src/agents/subagent-files.ts",
     "./api/api-paths": "./src/api/api-paths.ts",
     "./api/route-path": "./src/api/route-path.ts",
+    "./appearance/code-surfaces": "./src/appearance/code-surfaces.ts",
     "./appearance/css-vars": "./src/appearance/css-vars.ts",
     "./appearance/sidebar-widths": "./src/appearance/sidebar-widths.ts",
     "./appearance/stage-colors": "./src/appearance/stage-colors.ts",

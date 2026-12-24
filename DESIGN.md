@@ -6,13 +6,14 @@ Visor keeps the current stage, agent status, blockers and next action visible. L
 
 The default palette comes from Chad's One Dark Neovim theme. The default theme choice, Auto, draws it on a dark system and GitHub Light on a light one. Users can switch to a built-in or custom theme in Settings, Appearance.
 
-| Source                           | Location                                        |
-| -------------------------------- | ----------------------------------------------- |
-| Default palette                  | `packages/ui/src/assets/styles/base.css`        |
-| Theme definitions                | `packages/shared/src/appearance/themes.ts`      |
-| Derived colors and shared tokens | `packages/ui/src/assets/styles/tokens.css`      |
-| Code highlighting                | `packages/editor/src/code-view/highlights.ts`   |
-| Diff colors                      | `packages/editor/src/code-view/assets/diff.css` |
+| Source                           | Location                                          |
+| -------------------------------- | ------------------------------------------------- |
+| Default palette                  | `packages/ui/src/assets/styles/base.css`          |
+| Theme definitions                | `packages/shared/src/appearance/themes.ts`        |
+| Derived colors and shared tokens | `packages/ui/src/assets/styles/tokens.css`        |
+| Code highlighting                | `packages/editor/src/code-view/highlights.ts`     |
+| Diff colors                      | `packages/editor/src/code-view/assets/diff.css`   |
+| Backgrounds behind code          | `packages/shared/src/appearance/code-surfaces.ts` |
 
 The Mac and iPhone apps draw the same themes from Swift. `bun run ios:contract` carries the themes over, `packages/apple/VisorLook/Palette.swift` holds the colors, and `packages/apple/VisorUI/Theme` holds spacing, controls and loading marks.
 
@@ -38,7 +39,7 @@ Default palette values (reference only, do not hardcode in feature CSS):
 | Teal, blue       | `--teal`, `--blue`           | `#4ec9b0`, `#569cd6`            |
 | Yellow, red      | `--yellow`, `--red`          | `#dcdcaa`, `#ff8e87`            |
 
-Code and diffs sit on `--panel`. Code defaults to VS Code Dark Plus colors, and diffs use Neovim diff colors.
+Code and diffs sit on `--panel`. Code defaults to VS Code Dark Plus colors, and diffs use Neovim diff colors. A code color that reads below 4.5:1 on any of the backgrounds in `code-surfaces.ts` is nudged toward white or black once, where the theme loads (`packages/editor/src/code-view/readable-code.ts`), and every app gets the result.
 
 ### Type, spacing and controls
 
