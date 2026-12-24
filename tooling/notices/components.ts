@@ -150,18 +150,12 @@ const agentDesktop = (root: string) =>
     ],
   });
 
-const FONT_NAMES: Record<string, { name: string; license: string; flags?: Flag[] }> = {
+const FONT_NAMES: Record<string, { name: string; license: string }> = {
   'JetBrainsMono-OFL.txt': { name: 'JetBrains Mono', license: 'OFL-1.1' },
   'Roboto-OFL.txt': { name: 'Roboto', license: 'OFL-1.1' },
   'NerdFonts-LICENSE.txt': {
     name: 'Nerd Fonts glyphs',
     license: 'MIT AND Apache-2.0 AND CC-BY-4.0 AND OFL-1.1',
-    flags: [
-      flag(
-        'no-text',
-        'The file describes the glyph sources but holds no MIT, Apache 2.0 or CC BY 4.0 text; CC BY 4.0 (Codicons) needs attribution with a link to the licence.',
-      ),
-    ],
   },
 };
 
@@ -179,12 +173,10 @@ export const fonts = (root: string, only?: string[]) =>
         version: 'font',
         license: known.license,
         texts: [`${FONTS}/${file}`],
-        flags: [
-          ...(known.flags ?? []),
-          ...(known.license === 'OFL-1.1'
+        flags:
+          known.license === 'OFL-1.1'
             ? [flag('copyleft', 'OFL-1.1: the font stays under the OFL and may not be sold alone')]
-            : []),
-        ],
+            : [],
       });
     });
 
@@ -224,8 +216,7 @@ export const skills = (root: string) =>
     ];
   });
 
-/** Art and marks of other owners that the app draws. Nothing records them, so they're named here. */
-export const marks = (root: string) => [
+const pets = (root: string) =>
   declare(root, {
     name: 'Working pets',
     version: 'art',
@@ -238,7 +229,10 @@ export const marks = (root: string) => [
         'The characters are other companies’ mascots and trademarks, shown as fan art with no licence from their owners and no affiliation with them. The Codex pet is OpenAI’s own artwork and isn’t covered by this repository’s MIT licence. Any of them will be removed at its owner’s request.',
       ),
     ],
-  }),
+  });
+
+/** Other companies' logos, which every app draws. Nothing records them, so they're named here. */
+export const logos = (root: string) => [
   declare(root, {
     name: 'Brand marks',
     version: 'art',
@@ -258,9 +252,12 @@ export const marks = (root: string) => [
     license: 'MIT',
     copyright: ['Copyright (c) 2023 LobeHub'],
     texts: [`${TEXTS}/LobeIcons-MIT.txt`],
-    note: 'packages/ui/src/marks/BrandIcons.tsx: the Fireworks, Vercel and opencode marks, from @lobehub/icons-static-svg. The marks remain their owners’ trademarks.',
+    note: 'packages/ui/src/marks/BrandIcons.tsx: the Fireworks, Vercel, opencode and xAI marks, from @lobehub/icons-static-svg. The marks remain their owners’ trademarks.',
   }),
 ];
+
+/** Art and marks of other owners that the desktop app and the terminal download draw. */
+export const marks = (root: string) => [pets(root), ...logos(root)];
 
 const ANDROID_GRADLE = 'apps/frame/android/build.gradle.kts';
 
