@@ -7,9 +7,7 @@ struct PullFilesColumn: View {
   let model: PullFilesModel
   let detail: GithubPullDetail
   let layout: DiffLayout
-  @State private var activeFile: String?
-  @State private var currentHunk: String?
-  @State private var jump: PullDiffJump?
+  @State private var place = DiffPlace()
   @State private var pickingFile = false
 
   private var files: [PatchFile] { model.files ?? [] }
@@ -29,13 +27,13 @@ struct PullFilesColumn: View {
   }
 
   var body: some View {
-    PullDiffPane(model: model, layout: layout, jump: $jump, activeFile: $activeFile)
+    PullDiffPane(model: model, layout: layout, place: place)
       .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
       .clipped()
       .focusSection()
       .diffSidebar(
         files: files,
-        current: activeFile ?? files.first?.path,
+        current: place.file ?? files.first?.path,
         isViewed: { model.viewed.contains($0.path) },
         setViewed: { model.mark($0.path, viewed: $1, app) },
         commentCounts: commentCounts,
@@ -49,7 +47,7 @@ struct PullFilesColumn: View {
             .frame(width: 0, height: 0)
             .accessibilityHidden(true)
             .anchoredPopover(isPresented: $pickingFile, arrowEdge: .bottom) {
-              ChangedFilesSheet(files: files, current: activeFile) { jumpToFile($0) }
+              ChangedFilesSheet(files: files, current: place.file) { jumpToFile($0) }
             }
         }
       }
@@ -63,46 +61,21 @@ struct PullFilesColumn: View {
   }
 
   private func jumpToFile(_ path: String) {
-    model.folded.remove(path)
-    activeFile = path
-    currentHunk = nil
-    jump = .file(path)
+    place.jumpToFile(path)
+    unfold()
   }
 
   private func stepFile(_ offset: Int) {
-    guard !files.isEmpty else { return }
-
-    let current =
-      activeFile.flatMap { path in files.firstIndex { $0.path == path } }
-      ?? (offset > 0 ? -1 : files.count)
-    let next = min(max(current + offset, 0), files.count - 1)
-
-    jumpToFile(files[next].path)
+    place.stepFile(offset, in: files)
+    unfold()
   }
 
   private func stepChange(_ offset: Int) {
-    let hunks = files.flatMap { file in
-      file.hunks.indices.map { (file: file.path, id: "\(file.path):\($0)") }
-    }
+    place.stepChange(offset, in: files)
+    unfold()
+  }
 
-    guard !hunks.isEmpty else { return }
-
-    let index: Int
-
-    if let currentHunk, let found = hunks.firstIndex(where: { $0.id == currentHunk }) {
-      index = found
-    } else if let activeFile, let found = hunks.firstIndex(where: { $0.file == activeFile }) {
-      index = offset > 0 ? found - 1 : found
-    } else {
-      index = offset > 0 ? -1 : hunks.count
-    }
-
-    let next = min(max(index + offset, 0), hunks.count - 1)
-    let target = hunks[next]
-
-    model.folded.remove(target.file)
-    activeFile = target.file
-    currentHunk = target.id
-    jump = .hunk(target.id)
+  private func unfold() {
+    if let file = place.file { model.folded.remove(file) }
   }
 }

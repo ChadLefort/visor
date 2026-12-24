@@ -6,7 +6,6 @@ struct MacGitCommitView: View {
   let client: VisorClient
   let commit: GitCommitRef
   @State private var model: MacGitCommitModel
-  @State private var visibleFiles: Set<String> = []
   @State private var pickingFile = false
   @Environment(ConversationModel.self) private var conversation: ConversationModel?
   @Environment(Keyboard.self) private var keyboard
@@ -41,7 +40,7 @@ struct MacGitCommitView: View {
     .diffSidebar(
       files: patch.files,
       folder: conversation?.folder,
-      current: patch.currentFile ?? patch.files.first?.path,
+      current: patch.place.file ?? patch.files.first?.path,
       isViewed: { patch.isViewed($0) },
       setViewed: { patch.mark($0, viewed: $1) },
       onSelect: { patch.jumpToFile($0) }
@@ -85,7 +84,7 @@ struct MacGitCommitView: View {
           .frame(width: 0, height: 0)
           .accessibilityHidden(true)
           .anchoredPopover(isPresented: $pickingFile, arrowEdge: .bottom) {
-            ChangedFilesSheet(files: patch.files, current: patch.currentFile) { path in
+            ChangedFilesSheet(files: patch.files, current: patch.place.file) { path in
               patch.jumpToFile(path)
             }
           }
@@ -121,7 +120,7 @@ struct MacGitCommitView: View {
               fileHeader(file)
                 .id(file.path)
                 .onFileVisibilityChange { visible in
-                  updateVisible(file.path, visible: visible)
+                  patch.place.header(of: file.path, visible: visible, in: patch.files)
                 }
                 .task(id: ThemeStore.shared.theme.syntax) { await patch.color(file, client: client) }
             } footer: {
@@ -145,18 +144,7 @@ struct MacGitCommitView: View {
       }
       .scrollIndicators(.never)
       .scrollEdgeFades(pinnedTop: patch.files.isEmpty ? 0 : DiffFileHeader<EmptyView>.height)
-      .onChange(of: patch.jumpTarget) { _, target in
-        guard let target else { return }
-
-        switch target {
-        case .file(let path):
-          withAnimation(.snappy) { proxy.scrollTo(path, anchor: .top) }
-        case .hunk(let id):
-          withAnimation(.snappy) { proxy.scrollTo(id, anchor: .center) }
-        }
-
-        patch.jumpTarget = nil
-      }
+      .scrollsDiff(to: patch.place, of: patch.files, with: proxy)
     }
     .overlay { statusOverlay }
   }
@@ -172,18 +160,6 @@ struct MacGitCommitView: View {
         "No file changes", systemImage: "doc", description: Text("This commit changes no files."))
     } else if model.commit.value == nil {
       ResourceStatus(resource: model.commit, failure: "Can't read the commit", ghosted: true)
-    }
-  }
-
-  private func updateVisible(_ path: String, visible: Bool) {
-    if visible {
-      visibleFiles.insert(path)
-    } else {
-      visibleFiles.remove(path)
-    }
-
-    if let top = patch.files.first(where: { visibleFiles.contains($0.path) })?.path {
-      patch.currentFile = top
     }
   }
 
