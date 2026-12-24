@@ -173,14 +173,16 @@
     private static var ticket: String { UserDefaults.standard.string(forKey: "VisorBenchTicket") ?? "LAB-460" }
 
     private static func panes(_ script: BenchScript) -> [BenchStep] {
-      [
+      let onePage = { try await script.arrange(tabs: 1, panes: 1) }
+
+      return [
         BenchStep("pane divider drag", .init(hitch: 200)) { try await script.dragDivider() },
         BenchStep("maximize restore", .settling(hitch: 200)) { try await script.paneMotion("maximize-restore") },
         BenchStep("pane drag to dock", .init(hitch: 200)) { try await script.paneMotion("header-drag") },
         BenchStep("pane focus", .settling(hitch: 200, time: 200)) { try await script.focusPanes() },
-        BenchStep(
-          "pane picker typing", .init(answers: true), prepare: { try await script.arrange(tabs: 1, panes: 1) }
-        ) { try await script.typeInPanePicker() },
+        BenchStep("pane picker typing", .init(answers: true), prepare: onePage) {
+          try await script.typeInPanePicker()
+        },
       ]
     }
 
