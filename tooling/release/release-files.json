@@ -1,0 +1,14 @@
+{
+  "github": [
+    "visor-desktop_<version>_amd64.deb",
+    "visor-desktop-<version>-1.x86_64.rpm",
+    "visor-desktop-<version>-1-x86_64.pkg.tar.zst",
+    "Visor-Frame-<version>.apk",
+    "Visor-Terminal-<version>-linux-arm64.tar.gz",
+    "Visor-Terminal-<version>-linux-x64.tar.gz"
+  ],
+  "mac": [
+    "Visor-<version>.dmg",
+    "Visor-Terminal-<version>-macos-arm64.tar.gz"
+  ]
+}

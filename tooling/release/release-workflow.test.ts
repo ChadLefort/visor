@@ -1,12 +1,15 @@
 import { expect, test } from 'bun:test';
+import { rm } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 
+import { temporaryDirectories } from '@visor/app/desktop/temporary.fixture';
 import { terminalPackageName } from '@visor/shared/build/terminal-package.node';
 import { downloadsFor } from '@visor/site/src/download/release.fixture';
 import { LATEST_RELEASE } from '@visor/site/src/links';
 import * as z from 'zod/mini';
 
 import { visorCask } from './homebrew-cask';
+import { releaseFiles, withChecksums } from './release-files';
 import { REQUIRED_SECRETS } from './required-secrets';
 
 const root = join(import.meta.dir, '../..');
@@ -38,7 +41,21 @@ const WorkflowSchema = z.object({
 const workflow = WorkflowSchema.parse(Bun.YAML.parse(text));
 const steps = Object.values(workflow.jobs).flatMap((job) => job.steps);
 
-const files = (steps.find((step) => step.env?.FILES)?.env?.FILES ?? '').split(/\s+/);
+const { github, mac } = releaseFiles('<version>');
+const files = [...github, ...mac];
+
+const temporary = temporaryDirectories('visor-release-workflow-');
+
+const runStep = (name: string, cwd: string, env: Record<string, string>) => {
+  const script = steps.find((step) => step.name === name)?.run ?? 'exit 1';
+
+  const { exitCode, stdout } = Bun.spawnSync(['bash', '-e', '-o', 'pipefail', '-c', script], {
+    cwd,
+    env: { ...process.env, ...env },
+  });
+
+  return { passed: exitCode === 0, output: stdout.toString() };
+};
 
 const PAGES = [
   'README.md',
@@ -128,20 +145,71 @@ test('only a job in the release environment, which the owner approves, reads a s
   }
 });
 
-test.failing('no job waits for a GitHub Mac', () => {
+test("the tag's version names the files GitHub builds", async () => {
+  const directory = await temporary();
+  const output = join(directory, 'output');
+
+  const { version } = z
+    .object({ version: z.string() })
+    .parse(await Bun.file(join(root, 'apps/app/package.json')).json());
+
+  const checked = runStep('Check the tag, the version and the notes', root, {
+    GITHUB_REF_NAME: `v${version}`,
+    GITHUB_OUTPUT: output,
+    RUNNER_TEMP: directory,
+  });
+
+  expect(checked).toEqual({ passed: true, output: '' });
+  expect(await Bun.file(output).text()).toBe(
+    `version=${version}\nfiles=${releaseFiles(version).github.join(' ')}\n`,
+  );
+});
+
+test("the draft gets GitHub's files only when each is there, alone and whole", async () => {
+  const directory = await temporary();
+  const names = releaseFiles('0.1.0').github;
+  const [first = ''] = names;
+  const check = () => runStep('Check the files', directory, { FILES: names.join(' ') });
+
+  for (const name of names) {
+    const digest = new Bun.CryptoHasher('sha256').update(name).digest('hex');
+
+    await Bun.write(join(directory, name), name);
+    await Bun.write(join(directory, `${name}.sha256`), `${digest}  ${name}\n`);
+  }
+
+  expect(check().passed).toBe(true);
+
+  await Bun.write(join(directory, 'extra.txt'), '');
+  expect(check().passed).toBe(false);
+  await rm(join(directory, 'extra.txt'));
+
+  await Bun.write(join(directory, first), 'cut short');
+  expect(check().passed).toBe(false);
+
+  for (const name of withChecksums([first])) await rm(join(directory, name));
+
+  expect(check().passed).toBe(false);
+});
+
+test('GitHub only drafts a release', () => {
+  expect(text).not.toContain('--draft=false');
+});
+
+test('no job waits for a GitHub Mac', () => {
   const runners = Object.values(workflow.jobs).map((job) => job['runs-on']);
 
   expect(runners.filter((runner) => !runner.startsWith('ubuntu-'))).toEqual([]);
 });
 
-test('only a tag starts it, and only the publish job, which runs no checkout, writes', () => {
+test('only a tag starts it, and only the draft job, which runs no checkout, writes', () => {
   const writers = Object.entries(workflow.jobs).filter(([, job]) =>
     Object.values(job.permissions ?? {}).includes('write'),
   );
 
   expect(Object.keys(workflow.on)).toEqual(['push']);
   expect(workflow.permissions).toEqual({});
-  expect(writers.map(([name]) => name)).toEqual(['publish']);
+  expect(writers.map(([name]) => name)).toEqual(['draft']);
   expect(writers[0]?.[1].steps.some((step) => step.uses?.startsWith('actions/checkout'))).toBe(
     false,
   );
