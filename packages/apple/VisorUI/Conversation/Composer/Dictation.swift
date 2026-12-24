@@ -21,6 +21,8 @@ final class Dictation {
   private(set) var heard: Heard?
   var failure: Error?
 
+  static private(set) weak var listening: Dictation?
+
   var active: Bool { phase != .idle }
 
   @ObservationIgnored private var engine: DictationEngine = .apple
@@ -70,6 +72,7 @@ final class Dictation {
     engine = chosen
     self.done = done
     phase = .recording
+    Self.listening = self
 
     let current = recording
 
@@ -115,6 +118,7 @@ final class Dictation {
     let current = recording
 
     done = nil
+    if Self.listening === self { Self.listening = nil }
     phase = .transcribing(chosen.transcribingLabel)
     levels = VoiceLevels.thinking
 
@@ -179,6 +183,7 @@ final class Dictation {
   private func cleanup() {
     session?.stop()
     session = nil
+    if Self.listening === self { Self.listening = nil }
     phase = .idle
     levels = VoiceLevels.resting
   }

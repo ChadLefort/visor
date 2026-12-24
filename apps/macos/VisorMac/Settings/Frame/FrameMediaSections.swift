@@ -119,26 +119,17 @@ struct FramePhotosCard: View {
 
       Grid(horizontalSpacing: 10, verticalSpacing: 10) {
         GridRow {
-          fitOption(
-            id: "fit",
-            name: "Whole photo",
-            detail: "Shows all of it, on the theme's background.",
-            fill: false
-          )
-          fitOption(
-            id: "fill",
-            name: "Fill the screen",
-            detail: "Crops around faces Immich found, or keeps the top.",
-            fill: true
-          )
+          fitOption(id: "fit", fill: false)
+          fitOption(id: "fill", fill: true)
         }
       }
       .fixedSize(horizontal: false, vertical: true)
     }
   }
 
-  private func fitOption(id: String, name: String, detail: String, fill: Bool) -> some View {
+  private func fitOption(id: String, fill: Bool) -> some View {
     let selected = view.layout.photoFit == id
+    let words = FrameRules.server.photoFitWords[id]
 
     return Button {
       guard !selected else { return }
@@ -149,8 +140,8 @@ struct FramePhotosCard: View {
     } label: {
       VStack(alignment: .leading, spacing: 8) {
         fitArt(fill: fill)
-        Text(name).font(.system(size: 13.5, weight: .medium)).foregroundStyle(Palette.text)
-        Text(detail)
+        Text(words?.label ?? id).font(.system(size: 13.5, weight: .medium)).foregroundStyle(Palette.text)
+        Text(words?.about ?? "")
           .font(.system(size: 12.5))
           .foregroundStyle(Palette.dim)
           .fixedSize(horizontal: false, vertical: true)

@@ -90,6 +90,7 @@ private struct CodeEditor: View {
     }
     .animation(DeskMotion.enter, value: editor.selected)
     .commentSheets(editor)
+    .onChange(of: ObjectIdentifier(editor), initial: true) { editor.reveal = showInTree }
     .pageTitle(title, subtitle: subtitle)
     .pageTools {
       if !pushed {
@@ -210,6 +211,14 @@ private struct CodeEditor: View {
     ExternalEditor.isThisMac(client.server.origin) && ExternalEditorPreferences.saved.editor != .system
   }
 
+  private func showInTree(_ path: String) {
+    DeskMotion.panel {
+      session.show(path)
+
+      if paneStore.ownsSidebar(pane) { Keyboard.shared.show(.all) } else { paneTreeOpen = true }
+    }
+  }
+
   private var gitTool: some PageTools {
     PageTool {
       Button {
@@ -222,7 +231,7 @@ private struct CodeEditor: View {
         }
       }
       .buttonStyle(ToolbarButtonStyle())
-      .hint(session.gitOpen ? "Hide Git" : "Show Git", action: "app.diff")
+      .modifier(CodeGitHint(session: session))
     }
   }
 

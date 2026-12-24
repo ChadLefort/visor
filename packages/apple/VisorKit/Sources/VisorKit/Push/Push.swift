@@ -35,6 +35,7 @@ public struct PushDevice: Decodable, Sendable, Hashable, Identifiable {
 
 struct PushEndpoints: Decodable, Sendable {
   let settings: String
+  let notices: String
   let register: String
   let unregister: String
   let activity: String

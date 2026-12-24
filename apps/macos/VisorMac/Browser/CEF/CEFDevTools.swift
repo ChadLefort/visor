@@ -340,6 +340,10 @@ final class BrowserTabRegistry {
     entries.values.lazy.compactMap(\.tab).first { view.isDescendant(of: $0.hosts.page) }
   }
 
+  func reload(sharing context: BrowserContext?) {
+    for tab in entries.values.compactMap(\.tab) where tab.context === context && tab.address != nil { tab.reload() }
+  }
+
   func targets() -> [BrowserRelayTarget] {
     var live: [BrowserRelayTarget] = []
     var dead: [String] = []

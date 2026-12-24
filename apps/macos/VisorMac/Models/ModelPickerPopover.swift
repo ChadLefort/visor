@@ -72,18 +72,21 @@ struct ModelPopover: View {
   var body: some View {
     let snapshot = list
     let ids = snapshot.filtered.map(\.reference)
+    let refusedHere = VmModels.refuses(activeReference?.provider, inVm: inVm)
 
     VStack(alignment: .leading, spacing: 0) {
       header
 
-      if let missing = missingSelection {
-        Text(
-          "Current: \(missing.rawValue) · \(VmModels.refuses(missing.provider, inVm: inVm) ? VmModels.refusal : "Not listed")"
-        )
-        .font(.system(size: 12))
-        .foregroundStyle(Palette.muted)
-        .padding(.horizontal, Space.md)
-        .padding(.top, Space.xs)
+      if let active = activeReference, !refusedHere, let mark = app.unavailable(active) {
+        ModelUnavailableNote(model: active, mark: mark)
+          .padding(.horizontal, Space.md)
+          .padding(.bottom, Space.sm)
+      } else if let missing = missingSelection {
+        Text("Current: \(missing.rawValue) · \(refusedHere ? VmModels.refusal : "Not listed")")
+          .font(.system(size: 12))
+          .foregroundStyle(Palette.muted)
+          .padding(.horizontal, Space.md)
+          .padding(.top, Space.xs)
       }
 
       filters(providers: snapshot.providers)
@@ -309,6 +312,7 @@ struct ModelPopover: View {
       isCurrent: ref == activeReference,
       isStarred: isStarred,
       isHidden: snapshot.hiddenReference == ref,
+      isUnavailable: app.unavailable(ref) != nil,
       isHighlighted: option.reference == highlighted,
       selectable: context == .defaults || !option.thinkingLevels.isEmpty,
       select: { select(option) },
@@ -452,6 +456,7 @@ private struct ModelPickerRow: View {
   let isCurrent: Bool
   let isStarred: Bool
   let isHidden: Bool
+  let isUnavailable: Bool
   let isHighlighted: Bool
   let selectable: Bool
   let select: () -> Void
@@ -473,14 +478,9 @@ private struct ModelPickerRow: View {
             .foregroundStyle(isCurrent ? Palette.accent : Palette.text)
             .lineLimit(1)
 
-          if isHidden {
-            Text("hidden")
-              .font(.system(size: 10.5, weight: .medium))
-              .foregroundStyle(Palette.muted)
-              .padding(.horizontal, 6)
-              .padding(.vertical, 2)
-              .background(Palette.panelDark, in: Capsule())
-          }
+          if isUnavailable { tag("Unavailable", tint: Palette.yellow) }
+
+          if isHidden { tag("hidden", tint: Palette.muted) }
 
           if let distinction {
             Text(distinction)
@@ -540,6 +540,15 @@ private struct ModelPickerRow: View {
       chosen: isHighlighted, focused: isHighlighted && vimFocus.showsRing, in: Rectangle()
     )
     .accessibilityAddTraits(isCurrent ? .isSelected : [])
+  }
+
+  private func tag(_ text: String, tint: Color) -> some View {
+    Text(text)
+      .font(.system(size: 10.5, weight: .medium))
+      .foregroundStyle(tint)
+      .padding(.horizontal, 6)
+      .padding(.vertical, 2)
+      .background(Palette.panelDark, in: Capsule())
   }
 }
 

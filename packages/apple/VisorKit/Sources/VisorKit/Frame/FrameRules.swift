@@ -107,6 +107,11 @@ public struct FrameRules: Decodable, Sendable {
     public let `default`: Int
   }
 
+  public struct PhotoFitWords: Decodable, Sendable {
+    public let label: String
+    public let about: String
+  }
+
   public struct RecentPhotos: Decodable, Sendable {
     public let count: Int
     public let name: String
@@ -178,6 +183,7 @@ public struct FrameRules: Decodable, Sendable {
   public let scales: [String]
   public let scaleChoices: [ContractChoice]
   public let photoFits: [String]
+  public let photoFitWords: [String: PhotoFitWords]
   public let updateStates: [String]
   public let trusts: [String]
   public let cardKinds: [String]

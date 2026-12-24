@@ -16,10 +16,7 @@ struct HomepageConnector: View {
     ) {
       if let key {
         SetupCodeRow(code: key, name: "widget key")
-        Text(
-          "It's shown once. Homepage sends it as a bearer token; keep it in Homepage's environment, like HOMEPAGE_VAR_PI_KEY."
-        )
-        .font(.system(size: 12.5)).foregroundStyle(Palette.muted)
+        Text(HomepageSettings.keyAbout).font(.system(size: 12.5)).foregroundStyle(Palette.muted)
       }
 
       if let saved = read.value {

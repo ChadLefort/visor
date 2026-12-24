@@ -51,7 +51,7 @@ const useDiffReview = ({ ticketKey, folder: directory, summary, phone }: DiffRev
   const review = useReviewDraft(ticketKey);
   const sendReview = useSendReview({ ticketKey, folder: directory, summary });
 
-  usePhoneReview(phone, review.draft.comments.length, () => {
+  usePhoneReview(phone, review, () => {
     if (review.draft.comments.length && !sendReview.isPending) sendReview.mutate(review.draft);
   });
 

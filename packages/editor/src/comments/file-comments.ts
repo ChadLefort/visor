@@ -19,12 +19,21 @@ import {
   pendingSnippets,
   removeSnippets,
   sentComments,
+  snippetFrom,
 } from './snippets';
+import type { NewSnippet } from './snippets';
+
+const addToMessage = ({ native, folder: directory }: FileSession, added: NewSnippet) => {
+  const snippet = native && snippetFrom(added);
+
+  if (snippet) native.attach(directory, snippet);
+  else if (!native) addSnippet(directory, added);
+};
 
 export const addSelection = (session: FileSession, view: EditorView, text: string) => {
   const line = view.state.doc.lineAt(view.state.selection.main.from).number;
 
-  addSnippet(session.folder, { path: session.path, line, text });
+  addToMessage(session, { path: session.path, line, text });
 };
 
 export const reviewHost = (session: FileSession, id: string) => {
@@ -257,6 +266,13 @@ const snippetOf = ({ view, path }: FileSession, { first, last, note, id, whole }
 export const addLines = (session: FileSession, lines: AddedLines) => {
   const snippet = snippetOf(session, lines);
 
+  if (snippet) addToMessage(session, snippet);
+};
+
+// These go out with the question being asked, so they wait in the page.
+const holdLines = (session: FileSession, lines: AddedLines) => {
+  const snippet = snippetOf(session, lines);
+
   if (snippet) addSnippet(session.folder, snippet);
 };
 
@@ -338,7 +354,7 @@ export const askOrOpenBox = (
   if (session.agent.target()) {
     const written = snippetOf(session, { first, last, note: question });
 
-    addLines(session, { first, last });
+    holdLines(session, { first, last });
     void announceAsk(
       session,
       () => session.agent.ask(question),

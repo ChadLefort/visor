@@ -367,8 +367,11 @@ extension AppModel {
   }
 
   func signInManuallyFromLocalFailure() {
+    let local = localBackend.failure?.code == .noClaim
+    let saved = SavedSession.saved?.server
+
     localBackend.reset()
-    startSignedOut()
+    startSignedOut(at: local ? saved?.isLoopback == true ? saved : LocalBackendBundle.usualServer : nil)
   }
 
   func renewLocalBackend(for server: Server) async {

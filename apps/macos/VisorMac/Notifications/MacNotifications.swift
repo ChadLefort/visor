@@ -16,6 +16,7 @@ enum Notifications {
 
   static func requestPermission() async {
     _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
+    await DeskAlerts.shared.follow(.shared)
   }
 
   static func deliver(_ needs: Needs) {
@@ -29,7 +30,9 @@ enum Notifications {
 
     Task {
       let center = UNUserNotificationCenter.current()
-      let gone = await center.deliveredNotifications().map(\.request.identifier).filter { rows[$0] == nil }
+      let gone = await center.deliveredNotifications().map(\.request.identifier).filter {
+        rows[$0] == nil && $0 != DeskNotice.linkRequest
+      }
 
       center.removeDeliveredNotifications(withIdentifiers: gone)
 
@@ -37,6 +40,18 @@ enum Notifications {
         try? await center.add(UNNotificationRequest(identifier: id, content: content(row), trigger: nil))
       }
     }
+  }
+
+  static func deliver(_ notice: DeskNotice) async {
+    let content = UNMutableNotificationContent()
+
+    content.title = notice.title
+    content.body = notice.body
+    content.sound = .default
+    content.userInfo = ["link": (notice.link ?? .needs).url.absoluteString]
+
+    try? await UNUserNotificationCenter.current().add(
+      UNNotificationRequest(identifier: notice.tag, content: content, trigger: nil))
   }
 
   static func clear() {

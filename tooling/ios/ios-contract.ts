@@ -134,6 +134,7 @@ import {
   AUTH_ENDPOINTS,
   BACKUP_CODE_MIN_LENGTH,
   MOBILE_SIGN_IN_ERROR_CODES,
+  PASSWORD_CHANGE_NOTE,
   SERVER_API_LEVEL,
   SESSION_COOKIE_SUFFIX,
   TOTP_CODE_LENGTH,
@@ -194,9 +195,10 @@ import {
   EARLIER_SCROLL,
   MAX_EARLIER_PAGES,
 } from '@visor/shared/chats/conversation';
+import { HAND_OFF_FAILED } from '@visor/shared/chats/hand-offs';
 import { MAX_MESSAGE_LENGTH } from '@visor/shared/chats/messages';
 import { PI_FORK_WORDS } from '@visor/shared/chats/pi-handoff';
-import { TASK_CHANGED } from '@visor/shared/chats/removal';
+import { REMOVAL_WORDS, TASK_CHANGED } from '@visor/shared/chats/removal';
 import { THINKING_FOLD } from '@visor/shared/chats/thinking';
 import { TICKET_KINDS, TicketStatusSchema } from '@visor/shared/chats/ticket';
 import { MessageSchema } from '@visor/shared/chats/transcript';
@@ -213,6 +215,7 @@ import {
 import type { CliCapability } from '@visor/shared/cli/cli-capabilities';
 import { PROXY_DASHBOARD_HOST } from '@visor/shared/cli/managed-services';
 import { COMMENT_HINTS, COMMENT_ID_LINE } from '@visor/shared/code/comment-ids';
+import { MAX_SNIPPETS } from '@visor/shared/code/comments';
 import { EDITOR_LAUNCH_TIMEOUT_MS, EDITORS, SSH_HOST } from '@visor/shared/code/editor';
 import {
   AUTOSAVE_LABELS,
@@ -312,6 +315,7 @@ import {
   DEFAULT_HOME_USAGE_CORNER,
   HOME_CARD_KINDS,
   HOME_CARD_LABELS,
+  HOME_CARD_VIEWS,
   HOME_CARDS_MAX,
   HOME_GRID,
   HOME_USAGE_CORNER_LABELS,
@@ -392,6 +396,7 @@ import { PAIRING_STATES } from '@visor/shared/link/link';
 import { LINK_SYNC, LINK_WORDS, NEARBY_WORDS, VM_INSTANCES } from '@visor/shared/link/link-words';
 import { PAIRING_POLL_MS, PAIRING_WORDS } from '@visor/shared/link/pairing';
 import { OWN_MACHINE } from '@visor/shared/link/vm-address';
+import { MODEL_MISSING } from '@visor/shared/models/model-availability';
 import { THINKING_LEVELS } from '@visor/shared/models/model-options';
 import { MAX_MODEL_ID_LENGTH, MAX_PROVIDER_LENGTH } from '@visor/shared/models/model-preferences';
 import {
@@ -409,6 +414,7 @@ import {
 } from '@visor/shared/models/usage-history';
 import { USAGE_WORDS } from '@visor/shared/models/usage-labels';
 import {
+  CODE_TERMINAL_ACTIONS,
   definition,
   EDITING,
   hostedEditorOwner,
@@ -422,7 +428,6 @@ import {
   OWN_PLAIN_KEY,
   parseSequence,
   RESERVED,
-  TERMINAL_ACTIONS,
 } from '@visor/shared/navigation/keybindings';
 import type { KeyGroup } from '@visor/shared/navigation/keybindings';
 import { DEFAULT_RAIL, DIVIDER, PLACES, VIEWS } from '@visor/shared/navigation/views';
@@ -433,7 +438,7 @@ import {
   NEED_SNOOZE_SECONDS,
   NEEDS_EVENT,
 } from '@visor/shared/needs-you/needs-you-rows';
-import { LOOPBACK_HOSTS } from '@visor/shared/network';
+import { BACKEND_PORT, LOOPBACK_HOSTS } from '@visor/shared/network';
 import {
   ALERT_PLACEHOLDER,
   ALERT_UNREADABLE_BODY,
@@ -443,10 +448,12 @@ import {
   APNS_RELAY_REGISTER_PATH,
   APNS_VERIFIED_KEY,
   DEFAULT_APNS_RELAY_URL,
+  LINK_REQUEST_TAG,
   LIVE_ACTIVITY_DISMISS_S,
   LIVE_ACTIVITY_HIDDEN_ORIGINS,
   LIVE_ACTIVITY_LIMITS,
   LIVE_ACTIVITY_STATUSES,
+  NOTICE_EVENTS,
   PRESENCE_EVERY_MS,
   PUSH_ENVELOPE,
   PUSH_ROUTES,
@@ -503,6 +510,7 @@ import {
   WEB_SEARCH_PROVIDERS,
 } from '@visor/shared/settings/settings';
 import type { SettingId } from '@visor/shared/settings/settings';
+import { SETTINGS_FILE_KEPT } from '@visor/shared/settings/settings-file';
 import { PROVIDER_COPY } from '@visor/shared/setup/provider-copy';
 import {
   IMAGE_LOGIN,
@@ -515,6 +523,7 @@ import {
 import { SETUP_STEPS } from '@visor/shared/setup/steps';
 import { SETUP_TOOL_COPY } from '@visor/shared/setup/tool-copy';
 import { VISOR_SERVICE } from '@visor/shared/sharing/network-names';
+import { SHARING_WORDS } from '@visor/shared/sharing/sharing-words';
 import { SITE_ORIGIN } from '@visor/shared/site';
 import { SITE_TICKET_PARAM, VISOR_TITLE } from '@visor/shared/sites/sites';
 import { MANAGED_SKILL_STATUSES } from '@visor/shared/skills/managed-skills';
@@ -777,6 +786,7 @@ const limits = () => ({
   quote: MAX_QUOTE_LENGTH,
   message: MAX_MESSAGE_LENGTH,
   fileMentions: MAX_FILE_MENTIONS,
+  snippets: MAX_SNIPPETS,
   archivedKeys: ARCHIVED_KEYS_MAX,
   attachments: {
     images: MAX_IMAGES,
@@ -816,6 +826,7 @@ const homeContract = () => ({
   ...HOME_GRID,
   most: HOME_CARDS_MAX,
   kinds: HOME_CARD_KINDS,
+  views: HOME_CARD_VIEWS,
   shows: HOME_WEATHER_SHOWS,
   defaults: DEFAULT_HOME_CARDS,
   usageCorners: HOME_USAGE_CORNERS,
@@ -983,6 +994,7 @@ const notificationsContract = () => ({
   envelope: PUSH_ENVELOPE,
   runMac: PUSH_RUN_MAC,
   verifiedKey: APNS_VERIFIED_KEY,
+  linkRequest: LINK_REQUEST_TAG,
   relay: {
     url: DEFAULT_APNS_RELAY_URL,
     challengePath: APNS_RELAY_CHALLENGE_PATH,
@@ -1019,6 +1031,7 @@ const contractEvents = () => [
     ...Object.values(SSE_EVENTS),
     ...Object.values(REX_EVENTS),
     ...Object.values(TERMINAL_CHAT_EVENTS),
+    ...Object.values(NOTICE_EVENTS),
     NEEDS_EVENT,
   ]),
 ];
@@ -1066,6 +1079,7 @@ const ticketKinds = () =>
 
 const chatsContract = () => ({
   runs: runWords(),
+  removal: REMOVAL_WORDS,
   chatFilters: CHAT_FILTERS,
   workFilters: WORK_FILTERS,
   sections: {
@@ -1192,13 +1206,13 @@ const railContract = () => ({
 const keysContract = () => ({
   groups: Object.entries(KEY_GROUPS).map(([id, { label }]) => ({ id, label })),
   actions: keyActions().map((id) => {
-    const { group, label, keys: shared, macKeys, page, chain, runs } = definition(id);
+    const { group, label, macLabel, keys: shared, macKeys, page, chain, runs } = definition(id);
     const keys = macKeys ?? shared;
 
     return {
       id,
       group,
-      label,
+      label: macLabel ?? label,
       keys,
       macLabels: keys.map((text) => keyLabelOf(text, true)),
       page,
@@ -1229,7 +1243,7 @@ const keyRules = () => ({
   editing: [...EDITING],
   ownPlainKey: OWN_PLAIN_KEY,
   groupLooks: Object.fromEntries(objectKeys(KEY_GROUPS).map((id) => [id, keyGroupLook(id)])),
-  terminalActions: TERMINAL_ACTIONS,
+  codeTerminalActions: CODE_TERMINAL_ACTIONS,
 });
 
 const mascotMotion = () => ({
@@ -1528,6 +1542,7 @@ const localBackendContract = () => {
     profile: VISOR_PROFILE,
     logFile: BACKEND_LOG,
     errorCodes: LOCAL_LAUNCH_ERRORS,
+    port: BACKEND_PORT,
   };
 };
 
@@ -1551,10 +1566,15 @@ const connectors = () => ({
 
 const sentences = () => ({
   agentAsk: AGENT_ASK,
+  handOffFailed: HAND_OFF_FAILED,
   jiraIntake: JIRA_SETUP_COPY.intake,
+  modelMissing: MODEL_MISSING,
   noLaterStage: NO_LATER_STAGE,
   noTickets: NO_TICKETS,
+  passwordChange: PASSWORD_CHANGE_NOTE,
   piFork: { changed: PI_FORK_WORDS.changed, run: PI_FORK_WORDS.run },
+  settingsFile: SETTINGS_FILE_KEPT,
+  sharing: SHARING_WORDS,
   splitNote: CHAT_SPLIT_NOTE,
   taskChanged: TASK_CHANGED,
   todoRepeat: TODO_REPEAT_NOTE,

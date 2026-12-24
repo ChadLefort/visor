@@ -2,11 +2,14 @@ import SwiftUI
 import VisorKit
 
 struct RuntimePicker: View {
+  @Environment(AppModel.self) private var app
   @Binding var runtime: StartRuntime
   @State private var open = false
   @State private var keyed: StartRuntime?
 
   var body: some View {
+    let offered = StartRuntime.offered(app.queries[VmsService.tools].value)
+
     Button(runtime.title, systemImage: runtime.symbol) { open.toggle() }
       .buttonStyle(ToolbarButtonStyle())
       .help("Where the work runs")
@@ -14,7 +17,7 @@ struct RuntimePicker: View {
         PopoverPanel(width: PopoverWidth.rich) {
           PopoverHeading(VmWords.shared.runsIn)
 
-          ForEach(StartRuntime.allCases, id: \.self) { choice in
+          ForEach(offered, id: \.self) { choice in
             PopoverRow(
               choice.title, detail: choice.detail, selected: choice == runtime,
               highlighted: keyed == choice
@@ -25,8 +28,9 @@ struct RuntimePicker: View {
             }
           }
         }
-        .popoverKeys(StartRuntime.allCases, highlighted: $keyed, choose: pick)
+        .popoverKeys(offered, highlighted: $keyed, choose: pick)
       }
+      .task { await app.queries[VmsService.tools].load() }
   }
 
   private func pick(_ choice: StartRuntime) {

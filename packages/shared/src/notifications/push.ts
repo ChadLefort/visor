@@ -149,6 +149,8 @@ export const PUSH_NOTICES_PATH = `/api${PUSH_ROUTES.notices}`;
 export const terminalNoticesPath = (page: string) =>
   `${PUSH_NOTICES_PATH}?${new URLSearchParams({ terminal: page })}`;
 
+export const LINK_REQUEST_TAG = 'link request';
+
 export const NOTICE_EVENTS = { notice: 'notice', withdraw: 'withdraw' } as const;
 
 export const WithdrawnSchema = z.object({ ids: z.array(z.string()) });

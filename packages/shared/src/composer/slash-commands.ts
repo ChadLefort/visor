@@ -25,6 +25,7 @@ export const SLASH_COMMANDS = {
   },
   approve: { description: 'Approve the {stage} stage' },
   fast: { description: 'Turn fast mode {state}' },
+  fork: { description: 'Fork this conversation to Pi' },
   model: { argument: '<model>', description: 'Switch the model' },
   context: { description: "Show what's in the context window" },
   pr: { description: 'Open the pull request' },

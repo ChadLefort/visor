@@ -113,16 +113,29 @@ struct CommentComposer: View {
 
       DeskSection("Send to") { destination }
     } footer: {
-      SaveButton("Send") {
-        Task {
-          sending = true
+      HStack(spacing: Space.sm) {
+        if request.draft.isOnDiff {
+          Button("Add to review") {
+            finish { await editor.addToReview(request.draft, note: note, app: app) }
+          }
+          .buttonStyle(BoardButtonStyle())
+        }
 
-          if await editor.send(request.draft, note: note, to: to, app: app) { editor.composing = nil }
-
-          sending = false
+        SaveButton("Send") {
+          finish { await editor.send(request.draft, note: note, to: to, app: app) }
         }
       }
       .disabled(sending || note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+    }
+  }
+
+  private func finish(_ action: @escaping () async -> Bool) {
+    Task {
+      sending = true
+
+      if await action() { editor.composing = nil }
+
+      sending = false
     }
   }
 

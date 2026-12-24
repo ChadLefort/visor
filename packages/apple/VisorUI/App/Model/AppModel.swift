@@ -153,6 +153,7 @@ final class AppModel {
 
   var dashboard: Dashboard? { live.dashboard }
   var homeCards: [HomeCard] { homeSources.cards(dashboard) }
+  var viewsOff: [String] { dashboard?.sidebar?.off ?? [] }
   var dots: Bool { dashboard.map { $0.background == .dots } ?? Appearance.dots }
 
   func conversation(_ key: String) -> Ticket? { dashboard?.conversation(key) }
@@ -402,7 +403,7 @@ final class AppModel {
     ownerPhoto = (try? await client?.profilePhoto()).flatMap { PlatformImage(data: $0) }
   }
 
-  private func loadTools() async {
+  func loadTools() async {
     guard let client else { return }
 
     if let installed = try? await client.githubInstalled() {
@@ -568,7 +569,8 @@ extension AppModel {
   }
 
   #if os(macOS)
-    func startSignedOut() {
+    func startSignedOut(at server: Server? = nil) {
+      signInServer = server
       signedOutReason = nil
       signedOut = true
     }
@@ -615,6 +617,7 @@ extension AppModel {
     terminals.forget()
     pullComment = nil
     DraftStore.shared.forget()
+    WaitingSnippets.shared.forget()
     RecentChats.shared.forget()
     reviewDrafts.forget()
     Task {

@@ -61,6 +61,8 @@ struct VisorCommands: Commands {
       item("Search Conversations", "app.filter", commands)
       item("Toggle Run Details", "app.details", commands)
       item("Toggle Checklist", "mac.checklist", commands)
+      item("Dictate", "app.dictate", commands)
+      item("Open Terminal", "app.terminal", commands)
 
       Divider()
 

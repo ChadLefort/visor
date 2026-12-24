@@ -9,17 +9,7 @@ struct ProjectBar<Name: View>: View {
   let steps: [RowStep]
   @ViewBuilder let name: Name
   @State private var editing = false
-  @State private var removing: Removal?
-
-  private struct Removal {
-    let chats: Int
-
-    var note: String {
-      let gone = chats == 0 ? "" : chats == 1 ? "Its chat is deleted too. " : "Its \(chats) chats are deleted too. "
-
-      return gone + "The directory and any worktrees stay on disk."
-    }
-  }
+  @State private var removing: ProjectRemoval?
 
   var body: some View {
     HStack(spacing: Space.xs) {
@@ -50,19 +40,7 @@ struct ProjectBar<Name: View>: View {
     }
     .contentShape(.rect)
     .contextMenu { items }
-    .confirmationDialog(
-      "Remove \(project.name)?",
-      isPresented: Binding {
-        removing != nil
-      } set: {
-        if !$0 { removing = nil }
-      },
-      titleVisibility: .visible, presenting: removing
-    ) { _ in
-      Button("Remove", role: .destructive) { Task { await remove() } }
-    } message: {
-      Text($0.note)
-    }
+    .asksBeforeRemoving($removing)
   }
 
   @ViewBuilder private var items: some View {
@@ -81,23 +59,14 @@ struct ProjectBar<Name: View>: View {
       }
 
       Section {
-        Button("Remove project…", systemImage: "trash", role: .destructive) { Task { await askToRemove() } }
+        Button("Remove project…", systemImage: "trash", role: .destructive) {
+          Task { removing = await app.removal(of: project.path, named: project.name) }
+        }
       }
     }
   }
 
   private func start() { app.newChat(NewChatRequest(directory: project)) }
-
-  private func askToRemove() async {
-    let chats = await app.attempt("Couldn't read \(project.name)") { try await $0.projectChats(project.path) }
-
-    removing = chats.map(Removal.init)
-  }
-
-  private func remove() async {
-    await app.attempt("Couldn't remove \(project.name)") { try await $0.removeProject(project.path) }
-    await app.refresh()
-  }
 }
 
 private struct WorkingBadge: View {

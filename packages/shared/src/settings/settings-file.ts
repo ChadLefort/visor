@@ -15,6 +15,9 @@ export const SettingsFileSchema = z.object({
 
 export type SettingsFile = z.infer<typeof SettingsFileSchema>;
 
+export const SETTINGS_FILE_KEPT =
+  "Visor kept your last settings that read, and won't save until you fix";
+
 export const settingsFileProblem = ({ path, problem }: SettingsFile) =>
   problem &&
   `${path}${problem.line ? ` line ${problem.line}, column ${problem.column ?? 1}` : ''}: ${problem.message}`;

@@ -9,6 +9,7 @@ struct ConversationKeys {
   let conversation: String
   let toggleDetails: () -> Void
   let focusComposer: () -> Void
+  let dictate: () -> Void
   let toggleChecklist: () -> Void
   let dismissChecklist: () -> Bool
   var toggleBrowser: (() -> Void)?

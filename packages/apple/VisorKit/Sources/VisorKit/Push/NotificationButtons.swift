@@ -42,6 +42,7 @@ public struct NotificationButtons: Decodable, Sendable {
   let envelope: Envelope
   let runMac: RunMac
   let verifiedKey: String
+  let linkRequest: String
   let relay: Relay
 
   public static var server: NotificationButtons { Contract.shared.notifications }

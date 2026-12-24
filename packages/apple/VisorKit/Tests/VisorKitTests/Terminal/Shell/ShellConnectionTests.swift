@@ -48,6 +48,18 @@ private struct PaneShellFixtures: Decodable {
       == fixtures.places)
 }
 
+@Test func aChatInAVmOpensItsTerminalInThatVm() throws {
+  let working = try demoTicket(["workspace": "/in-vm/work/shop.worktrees/fix", "workspaceRuntime": "vm"])
+  let starting = try demoTicket(["key": "chat-1", "kind": "chat", "repository": "/work/shop", "workspaceRuntime": "vm"])
+  let here = try demoTicket(["workspace": "/work/shop.worktrees/fix"])
+
+  #expect(working.shellPlace == .folder("/in-vm/work/shop.worktrees/fix"))
+  #expect(working.shellPlace.vmFolder == "/work/shop.worktrees/fix")
+  #expect(starting.shellPlace == .conversation("chat-1"))
+  #expect(here.shellPlace == .folder("/work/shop.worktrees/fix"))
+  #expect(here.shellPlace.vmFolder == nil)
+}
+
 @Test func readsThePaneShellsTheServerLists() throws {
   let fixtures: PaneShellFixtures = try sharedFixture("packages/shared/src/terminal/pane-shells.fixtures.json")
 

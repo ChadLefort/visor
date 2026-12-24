@@ -323,6 +323,12 @@ final class CodeSession {
     updateVisibleRows()
   }
 
+  func show(_ path: String) {
+    reveal(path)
+
+    if browsing.open.insert(path).inserted { updateVisibleRows() }
+  }
+
   func collapseAll() {
     browsing.open = []
     updateVisibleRows()

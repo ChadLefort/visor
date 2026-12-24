@@ -90,7 +90,7 @@ Unrecognized properties like Pi's `cwd` are ignored.
 - Up to 8 workers and 4 reviewers per council, including `count` copies.
 - Up to 8,000 characters for request, `task`, or `taskSuffix`.
 - Up to 64 KB per file saved in Settings.
-- Up to 100 councils per directory and 2,000 scanned filesystem entries; the list in the web app's Settings warns when a directory goes over.
+- Up to 100 councils per directory and 2,000 scanned filesystem entries; the list in Settings, in the web and Mac apps, warns when a directory goes over.
 
 ### When a council has a mistake
 

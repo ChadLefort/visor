@@ -73,6 +73,7 @@ struct Contract: Decodable, Sendable {
   let rail: RailContract
   let keys: KeysContract
   let weatherWords: [String: String]
+  let homepageKeyAbout: String
   let search: SearchRules
   let snooze: SnoozeRules
   let greetings: GreetingRules
@@ -95,6 +96,7 @@ struct Contract: Decodable, Sendable {
   let burdenTones: [String: String]
   let stageColors: [String: String]
   let runs: RunWords
+  let removal: RemovalWords.Words
   let serverStatuses: [String]
   let containerHealths: [String]
   let beszel: ServerText.Rules
@@ -488,6 +490,7 @@ public struct ServerLimits: Decodable, Sendable {
   let quote: Int
   public let message: Int
   public let fileMentions: Int
+  let snippets: Int
   let archivedKeys: Int
   let attachments: AttachmentLimits
 
@@ -553,11 +556,32 @@ public struct Sentences: Decodable, Sendable {
     public let run: String
   }
 
+  struct HandOffFailed: Decodable, Sendable {
+    let start: String
+    let carryOn: String
+  }
+
+  public struct Sharing: Decodable, Sendable {
+    public struct Authority: Decodable, Sendable {
+      let changed: String
+      let check: String
+      public let take: String
+    }
+
+    public let ownCertificate: String
+    public let authority: Authority
+  }
+
   public let agentAsk: AgentAsk
+  let handOffFailed: HandOffFailed
   public let jiraIntake: String
+  let modelMissing: String
   public let noLaterStage: String
   public let noTickets: NoTickets
+  public let passwordChange: String
   public let piFork: PiFork
+  let settingsFile: String
+  public let sharing: Sharing
   public let splitNote: String
   public let taskChanged: String
   public let todoRepeat: String

@@ -35,7 +35,7 @@ A **Deploy** tab appears when the `visor` CLI [offers deploys](/docs/settings/cl
 
 A PR page shows conversation, file diffs, and check logs. You can comment, add inline comments, or submit a commenting, approving, or changes-requested review. In the web app, **Send now** sends an inline comment straight to a linked chat or [new side chat](/docs/using/code-review/#context-menus-and-ticket-diffs). **Ask Visor** and **Guided review** open a [chat about the PR](/docs/using/code-review/#chat-about-a-pr).
 
-- **Review threads.** Click **Resolve** or **Unresolve** in the conversation or diff. Outdated threads appear in the conversation only. In the Mac and iPhone apps, you can also reply to a thread on the diff.
+- **Review threads.** Click **Resolve** or **Unresolve** in the conversation or diff. Outdated threads appear in the conversation only. The iPhone app shows threads on the diff but not in the conversation, so it leaves out outdated ones. In the Mac and iPhone apps, you can also reply to a thread on the diff.
 - **Viewed files.** The **Viewed** box on a file in the diff marks it viewed on GitHub, and folds it. GitHub clears the mark when the file changes again.
 - **Merge.** Offers repository-allowed methods, confirms first, and checks the displayed head commit so newer pushes fail safely. In the web app it is under **Merge** beside the conversation. In the Mac app, click the PR's status, such as **Open**, and choose **Merge…**.
 - **Status.** Mark a draft ready, convert to draft, close while keeping the branch, or reopen if the branch still exists. Merged PRs cannot change.

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 
 import { overlapping } from '../grid/grid';
-import { HOME_GRID } from './home-cards';
+import { HOME_CARD_VIEWS, HOME_GRID } from './home-cards';
 import type { StoredHomeCard } from './home-cards';
 import {
   clampHomeBox,
@@ -11,6 +11,7 @@ import {
   moveInReadingOrder,
   phoneHeight,
   placeHomeCards,
+  shownHomeCards,
 } from './home-grid';
 import type { PlacedHomeCard } from './home-grid';
 import fixtures from './home-grid.fixtures.json';
@@ -306,6 +307,16 @@ describe('the layouts the phone shares', () => {
   test('move the same here', () => {
     for (const { cards, id, to, placed } of fixtures.moves) {
       expect(boxes(moveInReadingOrder(stored(cards), id, to))).toEqual(placed);
+    }
+  });
+
+  test('leave out the same cards here', () => {
+    for (const { cards, off, placed } of fixtures.shown) {
+      const [hidden, shown] = [true, false].map((gone) =>
+        stored(cards).filter(({ kind }) => off.includes(HOME_CARD_VIEWS[kind] ?? '') === gone),
+      );
+
+      expect(boxes(inReadingOrder(shownHomeCards(shown ?? [], hidden ?? [])))).toEqual(placed);
     }
   });
 

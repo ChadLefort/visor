@@ -137,7 +137,7 @@ A saved model becomes unavailable in two cases:
 
 Rate limits, quotas, timeouts, server errors and expired logins do not mark a model refused. An expired login removes the provider's models until you sign in again.
 
-The web app marks these models **Unavailable**, with the reason, in pickers and Settings, Models, and offers **Try it again** on refused ones. The Mac and iPhone apps don't mark them. In any app, signing in to the provider again clears all its refusals.
+Model pickers mark these models **Unavailable**. Open the picker while one is chosen to see the reason and, on a refused one, **Try it again**. The web app also shows both in Settings, Models. In any app, signing in to the provider again clears all its refusals.
 
 ### In a chat
 

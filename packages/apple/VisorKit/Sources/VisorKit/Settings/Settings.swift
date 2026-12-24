@@ -26,7 +26,7 @@ public enum SettingKey: String, CaseIterable, Sendable {
     calendarStyles, newEventCalendar, disabledMcpServers, sidebarOrder, sidebarOff, orchestrator, chromeEndpoint,
     managedPortRange, searchEngine, newTabSections, browserFavorites,
     disabledTools, disabledSkills, jiraWorkflows, editor, githubRepositories, host, port, origin, cloneFolder,
-    skillsRoot,
+    skillsRoot, declinedSkills,
     instanceName, instanceColor, instanceIcon, vmsUseInstances
 
   public var range: SettingRange? { Contract.shared.settings.ranges[rawValue] }

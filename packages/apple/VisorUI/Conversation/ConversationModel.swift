@@ -52,6 +52,7 @@ final class ConversationModel {
   private(set) var awaitsReply = false
   private(set) var loaded = false
   private(set) var latestClaudeArtifacts: [String: ClaudeArtifact] = [:]
+  private(set) var handOffs: [HandOff] = []
   private(set) var stages: [TicketStage] = []
   private(set) var liveStoredReplyIDs: Set<String> = []
   private(set) var voiceRoleIDs: Set<String> = []
@@ -360,6 +361,7 @@ final class ConversationModel {
     show(next.artifacts ?? [], in: \.artifacts)
     show(next.claudeArtifacts ?? [], in: \.claudeArtifacts)
     show(next.latestClaudeArtifacts, in: \.latestClaudeArtifacts)
+    show(next.handOffs ?? [], in: \.handOffs)
     show(next.partialThinking, in: \.partialThinking)
     show(next.tools, in: \.tools)
     show(next.shells ?? [:], in: \.shells)
@@ -454,9 +456,9 @@ final class ConversationModel {
 
     app.seen.read(ticket.key, completion: completion, in: app.queries(for: client))
   }
+}
 
-  // MARK: Actions
-
+extension ConversationModel {
   func send(
     _ text: String, images: [ImageAttachment] = [], files: [UploadedFile] = [],
     fileMentions: [FileMention] = [], typed: Bool = false,

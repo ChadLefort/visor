@@ -3,6 +3,8 @@ import Foundation
 public struct HomepageSettings: Decodable, Sendable, Hashable {
   public let keySet: Bool
   public let connection: Connection
+
+  public static var keyAbout: String { Contract.shared.homepageKeyAbout }
 }
 
 extension VisorClient {

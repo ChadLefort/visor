@@ -33,6 +33,8 @@ struct ProjectSheet: View {
 
       runsIn
 
+      if let saved = settings.value?.settings { workflow(WorkflowName.all(saved)) }
+
       PopoverHeading("Color")
       HStack(spacing: 0) {
         ForEach(ProjectRules.server.colors, id: \.self) { swatch($0) }
@@ -89,6 +91,26 @@ struct ProjectSheet: View {
         .padding(.horizontal, Space.sm)
         .padding(.vertical, Space.xs)
     }
+  }
+
+  private func workflow(_ choices: [WorkflowName]) -> some View {
+    VStack(alignment: .leading, spacing: 0) {
+      PopoverHeading("Workflow")
+
+      BoardPicker(
+        title: "Workflow",
+        selection: Binding {
+          choices.first { $0.id == edit.workflow }?.id ?? WorkflowDraft.defaultId
+        } set: {
+          edit.workflow = $0 == WorkflowDraft.defaultId ? nil : $0
+        },
+        choices: choices.map { ($0.id, $0.name) }
+      )
+      .padding(.horizontal, Space.sm)
+
+      note("For local tasks and chats in this project. Jira tickets follow their key's workflow.")
+    }
+    .padding(.bottom, Space.sm)
   }
 
   private func note(_ text: String) -> some View {

@@ -7,7 +7,7 @@ private func sent(_ edit: ProjectEdit) throws -> [String: String?] {
   try JSONDecoder().decode([String: String?].self, from: JSONEncoder().encode(edit))
 }
 
-@Test func anEditKeepsTheWorktreeDirectoryAndWorkflowItDoesNotShow() throws {
+@Test func anEditKeepsTheWorktreeDirectoryAndWorkflow() throws {
   let project = try JSONDecoder().decode(
     Project.self,
     from: Data(
@@ -23,6 +23,12 @@ private func sent(_ edit: ProjectEdit) throws -> [String: String?] {
       "path": "/work/visor", "name": "Visor app", "color": "teal", "icon": "code", "worktreeFolder": "/work/trees",
       "workflow": "ship", "vm": nil,
     ])
+
+  edit.workflow = "review"
+  #expect(try sent(edit)["workflow"] == "review")
+
+  edit.workflow = nil
+  #expect(try sent(edit).keys.contains("workflow") == false)
 }
 
 @Test func aProjectWithNoLookSavesTheDefaults() throws {

@@ -33,6 +33,10 @@ func readsEveryMessageThePagePosts(_ raw: JSONValue) throws {
     #expect(request.label == raw["label"]?.string)
     #expect(request.conversations.count == raw["conversations"]?.array?.count)
   case .open(let ids): #expect(ids.map(JSONValue.string) == raw["ids"]?.array)
+  case .snippet(let snippet):
+    #expect(snippet.label == raw["label"]?.string)
+    #expect(snippet.content == raw["content"]?.string)
+  case .reveal(let reveal): #expect(reveal.path == raw["path"]?.string)
   case .tabs(let report): #expect(report.tabs.map(\.path) == each(raw, "tabs", "path"))
   case .changes(let report):
     #expect(report.scope == raw["scope"]?.string)

@@ -1,6 +1,7 @@
 import { contextPercent, contextText } from '@visor/shared/chats/context-usage';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { isChat, isIdleChat, stageNameOf } from '@visor/shared/chats/ticket';
+import type { Unavailable } from '@visor/shared/models/model-availability';
 import { modelReference } from '@visor/shared/models/model-options';
 import { errorText } from '@visor/ui/api';
 import { useCommands } from '@visor/ui/commands/registry';
@@ -9,7 +10,7 @@ import { useEffect, useState } from 'react';
 
 import { useInComposerChips } from '~/web/conversation/composer/composer-chips';
 import { useUnavailable } from '~/web/runs/model/availability';
-import type { Unavailable, useModelMarks } from '~/web/runs/model/availability';
+import type { useModelMarks } from '~/web/runs/model/availability';
 import { useAgentPicks, useModelCatalog } from '~/web/runs/model/queries';
 
 import { FastToggle } from '../model/FastToggle';

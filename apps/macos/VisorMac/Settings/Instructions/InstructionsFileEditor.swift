@@ -30,9 +30,9 @@ struct InstructionsFileEditor: View {
   let writable: Bool
   let problem: String?
   let actions: InstructionsFileActions
+  @Binding var draft: String?
   let save: (String) async throws -> Void
 
-  @State private var draft: String?
   @State private var saving = false
   @State private var failure: String?
   @State private var checked: (text: String, result: DefinitionCheck)?

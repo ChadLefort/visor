@@ -4,6 +4,8 @@ public enum SettingsService {
   public static let snapshot = Query<SettingsSnapshot>.get(
     QueryKey(Contract.shared.queryRoots.settings), "/api/settings")
 
+  public static let file = Query<SettingsFile>.get(snapshot.key.appending("file"), "/api/settings/file")
+
   /// Saves these settings and shows them at once. A key without a value goes back to its default.
   public static func change(_ values: [String: JSONValue?]) -> Mutation<SettingsSnapshot> {
     show { settings in values.reduce(into: settings) { $0[$1.key] = $1.value } }

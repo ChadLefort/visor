@@ -40,6 +40,14 @@ import Testing
   #expect(StageAgent.tone(file.look?.color) == "green")
 }
 
+@Test func aCouncilsDirectoryOverItsLimitSaysSo() throws {
+  let json =
+    #"{"folders":[],"files":[],"limits":[{"scope":"global","path":"/councils","problem":"Too many councils"}]}"#
+  let decoded = try JSONDecoder().decode(DefinitionFiles.self, from: Data(json.utf8))
+
+  #expect(decoded.limits?.map(\.problem) == ["Too many councils"])
+}
+
 private struct CouncilSummaryCase: Decodable {
   let name: String
   let scope: String

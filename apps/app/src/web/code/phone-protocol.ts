@@ -86,6 +86,15 @@ export const PhoneMessageSchema = z.discriminatedUnion('type', [
   }),
   z.object({ type: z.literal('open'), ids: z.array(z.string()) }),
   z.object({
+    type: z.literal('snippet'),
+    folder: z.string(),
+    id: z.string(),
+    label: z.string(),
+    text: z.string(),
+    content: z.string(),
+  }),
+  z.object({ type: z.literal('reveal'), folder: z.string(), path: z.string() }),
+  z.object({
     type: z.literal('tabs'),
     folder: z.string(),
     tabs: z.array(PhoneTabSchema),
@@ -128,17 +137,20 @@ export type PhoneMessage = z.infer<typeof PhoneMessageSchema>;
 const DirectorySchema = z.string();
 const TabInputSchema = z.object({ path: z.string().check(z.minLength(1)) });
 
+const CommentInputSchema = z.object({
+  path: z.string().check(z.minLength(1)),
+  first: z.int(),
+  last: z.int(),
+  text: z.string(),
+  note: z.string().check(z.trim(), z.minLength(1)),
+  whole: z.optional(z.literal(true)),
+  replyTo: z.optional(z.object({ id: z.string(), text: z.string() })),
+  ...DiffSideFields,
+});
+
 export const PhoneInputs = {
-  message: z.object({
-    path: z.string().check(z.minLength(1)),
-    first: z.int(),
-    last: z.int(),
-    text: z.string(),
-    note: z.string().check(z.trim(), z.minLength(1)),
-    whole: z.optional(z.literal(true)),
-    replyTo: z.optional(z.object({ id: z.string(), text: z.string() })),
-    ...DiffSideFields,
-  }),
+  message: CommentInputSchema,
+  addToReview: CommentInputSchema,
   sent: z.object({ folder: DirectorySchema, comment: CodeCommentSchema, to: ConversationSchema }),
   dismiss: z.object({ folder: DirectorySchema, id: z.string() }),
   refresh: z.unknown(),
@@ -180,7 +192,7 @@ export type PhoneMethod = keyof typeof PhoneInputs;
 
 export type PhoneMethods = Record<PhoneMethod, (input: unknown) => unknown>;
 
-export type DiffMethod = 'showFile' | 'scope' | 'sendReview';
+export type DiffMethod = 'showFile' | 'scope' | 'addToReview' | 'sendReview';
 
 export type GitFileMethod = 'side' | 'layout';
 

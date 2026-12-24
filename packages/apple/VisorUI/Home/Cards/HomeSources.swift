@@ -127,3 +127,7 @@ final class HomeSources {
     await queries?[HomeService.weather].load()
   }
 }
+
+extension AppModel {
+  var homeProblems: [String] { [live.problem].compactMap { $0 } + (dashboard?.jira?.troubles ?? []) }
+}
