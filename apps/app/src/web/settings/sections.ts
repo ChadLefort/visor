@@ -3,6 +3,7 @@ import { MEMORY_WORDS } from '@visor/shared/agents/memory';
 import type { Session } from '@visor/shared/auth/auth';
 import { NEW_TAB_SECTIONS } from '@visor/shared/browser/new-tab-choices';
 import { SEARCH_ENGINES } from '@visor/shared/browser/search-engine';
+import { RELEASE_CHECK } from '@visor/shared/build/new-release';
 import { LINK_SYNC, NEARBY_WORDS, VM_INSTANCES } from '@visor/shared/link/link-words';
 import { VIEWS } from '@visor/shared/navigation/views';
 import type { SettingId, SettingsSnapshot, SettingsValues } from '@visor/shared/settings/settings';
@@ -507,9 +508,21 @@ const SECTION_LIST = [
       { id: 'managedPortRange.min', label: 'First port' },
       { id: 'managedPortRange.max', label: 'Last port' },
       { id: 'orchestrator', label: 'Orchestrator' },
+      { id: 'releaseCheck', label: RELEASE_CHECK.label },
       { id: 'errorReports', label: 'Send error reports' },
     ],
-    terms: ['network', 'host', 'ports', 'split', 'runs', 'sentry', 'crash', 'privacy'],
+    terms: [
+      'network',
+      'host',
+      'ports',
+      'split',
+      'runs',
+      'update',
+      'release',
+      'sentry',
+      'crash',
+      'privacy',
+    ],
     heading: true,
   },
 ] as const satisfies readonly SectionDefinition[];

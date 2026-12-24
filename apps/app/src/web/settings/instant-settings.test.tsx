@@ -105,6 +105,13 @@ const CONTROLS: Control[] = [
     failure: "Couldn't turn on error reports",
   },
   {
+    page: 'advanced',
+    role: 'switch',
+    name: /^Say when a new version is out/,
+    on: true,
+    failure: "Couldn't turn off new version notes",
+  },
+  {
     page: 'workflow',
     role: 'radio',
     name: /^Auto/,
