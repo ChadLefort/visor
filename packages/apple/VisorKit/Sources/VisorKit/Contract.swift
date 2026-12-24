@@ -502,11 +502,13 @@ extension DeviceInput {
 struct WorkflowLimits: Decodable, Sendable {
   let stages: Int
   let instructions: Int
+  let canvas: Int
 }
 
 extension WorkflowDraft {
   public static var stageLimit: Int { Contract.shared.workflowLimits.stages }
   public static var instructionsLimit: Int { Contract.shared.workflowLimits.instructions }
+  public static var canvasLimit: Int { Contract.shared.workflowLimits.canvas }
   public static var shippedDefault: WorkflowConfig? {
     try? Contract.shared.defaultWorkflowConfig.decode(WorkflowConfig.self)
   }

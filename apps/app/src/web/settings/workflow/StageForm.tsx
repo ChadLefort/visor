@@ -1,5 +1,9 @@
 import { useSelector } from '@tanstack/react-form';
-import { STAGE_INSTRUCTIONS_LIMIT } from '@visor/shared/workflow/workflow-config';
+import {
+  STAGE_COMMAND_LIMIT,
+  STAGE_COMMANDS_MAX,
+  STAGE_INSTRUCTIONS_LIMIT,
+} from '@visor/shared/workflow/workflow-config';
 import { IconButton, Input } from '@visor/ui/controls/controls';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { ArrowDown, ArrowUp, Check, Copy, Trash2 } from 'lucide-react';
@@ -180,8 +184,7 @@ const StageName: FC<StagePartProps> = ({ form, at, index, disabled }) => {
 
 const SHELL = { id: 'bash', label: 'Shell' };
 
-// Twice the most the workflow takes, 20 commands of up to 500 characters on a line each.
-const COMMANDS_LENGTH_BOUND = 2 * 20 * 501;
+const COMMANDS_LENGTH_BOUND = 2 * STAGE_COMMANDS_MAX * (STAGE_COMMAND_LIMIT + 1);
 
 const StageCommands: FC<StagePartProps> = ({ form, at, index, disabled }) => {
   const name = `${stagesBase(at)}[${index}].commands` as const;

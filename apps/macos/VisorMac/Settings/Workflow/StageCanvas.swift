@@ -499,7 +499,7 @@ private struct StageBoard {
 
     let x = (center.x + translation.width - Self.nodeWidth / 2 - origin.x) / stretch.width
     let y = (center.y + translation.height - Self.radius - origin.y) / stretch.height
-    let bound: CGFloat = 100_000
+    let bound = CGFloat(WorkflowDraft.canvasLimit)
 
     return WorkflowStage.Place(
       x: Int(min(bound, max(-bound, x)).rounded()), y: Int(min(bound, max(-bound, y)).rounded()))

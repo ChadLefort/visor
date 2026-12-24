@@ -12204,7 +12204,8 @@
   },
   "workflowLimits": {
     "stages": 24,
-    "instructions": 8000
+    "instructions": 8000,
+    "canvas": 100000
   },
   "defaultWorkflowConfig": {
     "stages": [
@@ -16705,7 +16706,7 @@
           },
           {
             "id": "jiraIntervalMs",
-            "label": "Check Jira every (seconds)"
+            "label": "Check Jira every"
           },
           {
             "id": "automaticRunsPaused",
@@ -16717,11 +16718,11 @@
           },
           {
             "id": "botChatRetentionDays",
-            "label": "Keep bot chats (days)"
+            "label": "Keep bot chats"
           },
           {
             "id": "projectChatRetentionDays",
-            "label": "Keep project chats (days)"
+            "label": "Keep project chats"
           }
         ]
       },
@@ -16792,7 +16793,7 @@
           },
           {
             "id": "stages.jira",
-            "label": "Jira ticket moves"
+            "label": "Pull requests and Jira"
           }
         ]
       },
@@ -16944,7 +16945,7 @@
           },
           {
             "id": "instances.nearby",
-            "label": "Nearby Visors"
+            "label": "Nearby"
           },
           {
             "id": "vmsUseInstances",

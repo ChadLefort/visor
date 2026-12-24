@@ -49,6 +49,7 @@ import {
   FRAME_GRID,
   FRAME_IDLE_AFTER,
   FRAME_IDLE_AFTER_DEFAULT,
+  FRAME_IDLE_CARDS_MAX,
   FRAME_IDLE_KINDS,
   FRAME_LIGHT_STEPS,
   FRAME_LIMITS,
@@ -573,6 +574,7 @@ import {
   DEFAULT_WORKFLOW_NAME,
   REVIEW_STAGE,
   SHIPPED_WORKFLOWS,
+  STAGE_CANVAS_LIMIT,
   STAGE_INSTRUCTIONS_LIMIT,
   STAGE_LIMIT,
 } from '@visor/shared/workflow/workflow-config';
@@ -1093,7 +1095,7 @@ const frameContract = () => ({
     pages: FRAME_PAGES_MAX,
     pageCards: FRAME_PAGE_CARDS_MAX,
     titleMax: FRAME_TITLE_MAX,
-    idleMax: 8,
+    idleMax: FRAME_IDLE_CARDS_MAX,
     pinned: FRAME_LIMITS.pinned,
     apkMaxBytes: FRAME_APK_MAX_BYTES,
   },
@@ -1299,7 +1301,11 @@ const browserContract = () => ({
 const workflowContract = () => ({
   reviewStage: REVIEW_STAGE,
   stageCanvas: { slot: SLOT, laneDrop: LANE_DROP, laneGutter: LANE_GUTTER },
-  workflowLimits: { stages: STAGE_LIMIT, instructions: STAGE_INSTRUCTIONS_LIMIT },
+  workflowLimits: {
+    stages: STAGE_LIMIT,
+    instructions: STAGE_INSTRUCTIONS_LIMIT,
+    canvas: STAGE_CANVAS_LIMIT,
+  },
   defaultWorkflowConfig: DEFAULT_WORKFLOW,
 });
 
