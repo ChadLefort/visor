@@ -188,9 +188,9 @@ final class PaneModel: Identifiable {
 
   func showPicker() { turn(to: .empty) }
 
-  func showNewChat(_ request: NewChatRequest = NewChatRequest()) {
+  func showNewChat() {
     turn(to: .newChat)
-    composing = request
+    composing = NewChatRequest()
   }
 
   @discardableResult

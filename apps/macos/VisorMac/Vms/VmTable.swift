@@ -41,19 +41,7 @@ struct VmsSection: View {
       }
     }
     .task { await vms.watch() }
-    .confirmationDialog(
-      removing.map { "Remove \($0.name)?" } ?? "Remove VM?",
-      isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
-      presenting: removing
-    ) { vm in
-      Button("Remove", role: .destructive) {
-        removing = nil
-        perform(.remove, on: vm)
-      }
-      Button("Cancel", role: .cancel) { removing = nil }
-    } message: { vm in
-      Text("This removes the VM for \(TerminalPaneModel.short(vm.folder)).")
-    }
+    .confirmsDeletion(of: $removing) { perform(.remove, on: $0) }
   }
 
   static func note(_ items: [Vm]) -> String {
@@ -104,7 +92,7 @@ struct VmsSection: View {
       case .stop: "Stopping…"
       case .restart: "Restarting…"
       case .rebuild: "Rebuilding…"
-      case .remove: "Removing…"
+      case .remove: "Deleting…"
       case .fetch: "Fetching…"
       }
 
@@ -114,12 +102,12 @@ struct VmsSection: View {
       defer { busy[vm.folder] = nil }
 
       switch action {
-      case .start: _ = await app.attempt("Couldn't start \(vm.name)", VmsService.start(vm.folder))
-      case .stop: _ = await app.attempt("Couldn't stop \(vm.name)", VmsService.stop(vm.folder))
-      case .restart: _ = await app.attempt("Couldn't restart \(vm.name)", VmsService.restart(vm.folder))
-      case .rebuild: _ = await app.attempt("Couldn't rebuild \(vm.name)", VmsService.rebuild(vm.folder))
-      case .remove: _ = await app.attempt("Couldn't remove \(vm.name)", VmsService.remove(vm.folder))
-      case .fetch: _ = await app.attempt("Couldn't fetch from \(vm.name)", VmsService.fetch(vm.folder))
+      case .start: _ = await app.attempt("Couldn't start \(vm.label)", VmsService.start(vm.folder))
+      case .stop: _ = await app.attempt("Couldn't stop \(vm.label)", VmsService.stop(vm.folder))
+      case .restart: _ = await app.attempt("Couldn't restart \(vm.label)", VmsService.restart(vm.folder))
+      case .rebuild: _ = await app.attempt("Couldn't rebuild \(vm.label)", VmsService.rebuild(vm.folder))
+      case .remove: _ = await app.attempt("Couldn't delete \(vm.label)", VmsService.remove(vm.folder))
+      case .fetch: _ = await app.attempt("Couldn't fetch from \(vm.label)", VmsService.fetch(vm.folder))
       }
     }
   }
@@ -154,7 +142,7 @@ private struct VmsTable: View {
         HStack(spacing: Space.xs) {
           Circle().fill(vm.running ? Palette.green : Palette.dim).frame(width: 8, height: 8)
             .accessibilityLabel(vm.running ? "Running" : "Stopped")
-          Text(vm.name).font(.mono(12.5)).foregroundStyle(Palette.text)
+          Text(vm.label).foregroundStyle(Palette.text).help(vm.name)
 
           if vm.clone {
             Text("clone")
@@ -244,7 +232,7 @@ private struct VmsTable: View {
             actionButton("Rebuild", symbol: "arrow.trianglehead.2.clockwise.rotate.90", disabled: working) {
               act(.rebuild, vm)
             }
-            actionButton("Remove", symbol: "trash", tint: Palette.red, disabled: working) { askRemove(vm) }
+            actionButton("Delete", symbol: "trash", tint: Palette.red, disabled: working) { askRemove(vm) }
           }
         }
         .frame(maxWidth: .infinity, alignment: .trailing)
@@ -297,7 +285,7 @@ private struct VmsTable: View {
     Button("Copy name", systemImage: "doc.on.doc") { Clipboard.copy(vm.name) }
     Button("Copy folder", systemImage: "doc.on.doc") { Clipboard.copy(vm.folder) }
     Divider()
-    Button("Remove VM…", systemImage: "trash", role: .destructive) { askRemove(vm) }
+    Button("Delete VM…", systemImage: "trash", role: .destructive) { askRemove(vm) }
   }
 
   private func actionButton(

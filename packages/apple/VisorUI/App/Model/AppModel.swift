@@ -696,6 +696,14 @@ struct NewChatRequest: Equatable {
   var instance: LinkMember?
   var link: LinkChoice?
   var text: String?
+
+  var page: String? {
+    #if os(macOS)
+      instance == nil ? directory?.path : nil
+    #else
+      nil
+    #endif
+  }
 }
 
 struct ConversationAsk: Equatable {

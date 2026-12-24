@@ -108,6 +108,10 @@ final class DraftStore {
     "chat:\(instance ?? "home"):\(key)"
   }
 
+  static func newChatKey(_ project: String, on server: URL) -> String {
+    "new-chat:\(server.absoluteString):\(project)"
+  }
+
   func draft(for key: String) -> String {
     drafts[key] ?? ""
   }

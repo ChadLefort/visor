@@ -5,6 +5,7 @@ struct ConversationTitlePill: View {
   let title: String
   let subtitle: String
   let project: Project?
+  let vm: String?
   let working: Bool
   let staged: Bool
   let todos: [ConversationTodo]
@@ -55,7 +56,7 @@ struct ConversationTitlePill: View {
           .lineLimit(1)
           .truncationMode(.tail)
 
-        if working || !subtitle.isEmpty || project != nil {
+        if working || !subtitle.isEmpty || project != nil || vm != nil {
           HStack(spacing: 5) {
             if working { LoadingRing(size: .mini) }
 
@@ -71,6 +72,8 @@ struct ConversationTitlePill: View {
 
               ProjectLabel(project: project, iconSize: 12, font: .mono(11.5), color: Palette.dim)
             }
+
+            VmMark(vm: vm)
           }
         }
       }
@@ -139,7 +142,9 @@ struct ConversationTitlePill: View {
   private var accessibilityText: String {
     let progress = todos.isEmpty ? nil : "\(done) of \(todos.count) checklist items done"
 
-    return [title, subtitle.isEmpty ? nil : subtitle, project?.name, progress].compactMap(\.self)
+    let runsIn = vm.map { "\(VmWords.shared.runsIn) \(RunsIn.label($0))" }
+
+    return [title, subtitle.isEmpty ? nil : subtitle, project?.name, runsIn, progress].compactMap(\.self)
       .joined(separator: ", ")
   }
 }

@@ -86,7 +86,7 @@ struct ProjectBar<Name: View>: View {
     }
   }
 
-  private func start() { app.compose = NewChatRequest(directory: project) }
+  private func start() { app.newChat(NewChatRequest(directory: project)) }
 
   private func askToRemove() async {
     let chats = await app.attempt("Couldn't read \(project.name)") { try await $0.projectChats(project.path) }

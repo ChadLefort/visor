@@ -2,7 +2,8 @@ import SwiftUI
 import VisorKit
 
 struct NewChatComposer: View {
-  var docked = false
+  private let docked: Bool
+  private let project: Project?
   @Environment(AppModel.self) private var app
   @Environment(\.desktopLayout) private var desktopLayout
   @FocusState private var focused: Bool
@@ -10,7 +11,7 @@ struct NewChatComposer: View {
   @State private var focusRequest = 0
   @State private var blurRequest = 0
   @State private var buffer = ComposerTextBuffer()
-  @State private var line = ComposerPlaceholder.newChat()
+  @State private var line: String
   @Environment(\.greetingDate) private var greetingDate
   @State private var directory: Project?
   @State private var picked: AgentSettings?
@@ -39,6 +40,13 @@ struct NewChatComposer: View {
     private let leads = true
   #endif
 
+  init(docked: Bool = false, project: Project? = nil) {
+    self.docked = docked
+    self.project = project
+    _directory = State(initialValue: project)
+    _line = State(initialValue: ComposerPlaceholder.newChat(project: project?.name))
+  }
+
   var body: some View {
     Group {
       if docked {
@@ -52,16 +60,18 @@ struct NewChatComposer: View {
           #endif
           .onChange(of: leads, initial: true) { was, now in
             if now { NewChatDock.shared.shown += 1 } else if was { NewChatDock.shared.shown -= 1 }
+
+            if now { take(app.compose) }
           }
           .onDisappear { if leads { NewChatDock.shared.shown -= 1 } }
       } else {
         // Always here, though empty while it's put away, so the draft and the sheets outlive it.
-        ComposerOverlay(shown: app.compose != nil && !NewChatDock.shared.answers, dismiss: dismiss) { card }
+        ComposerOverlay(shown: app.compose.map(answers) ?? false, dismiss: dismiss) { card }
       }
     }
     .attachmentPickers(
       $attaching, images: $images, files: $files, client: app.client, link: { linking = true },
-      directory: (directory?.name, { choosingDirectory = true })
+      directory: project == nil ? (directory?.name, { choosingDirectory = true }) : nil
     ) {
       #if os(macOS)
         focusRequest += 1
@@ -79,6 +89,10 @@ struct NewChatComposer: View {
       .sheet(isPresented: $linking, onDismiss: { focused = true }) { linkPicker }
       .onChange(of: picking) { if !picking { focused = true } }
     #endif
+    .onAppear(perform: restoreDraft)
+    .onChange(of: images) { if let draftKey { DraftStore.shared.setImages(images, for: draftKey) } }
+    .onChange(of: files) { if let draftKey { DraftStore.shared.setFiles(files, for: draftKey) } }
+    .onChange(of: fileMentions) { if let draftKey { DraftStore.shared.setFileMentions(fileMentions, for: draftKey) } }
     .onChange(of: app.compose, initial: true) { _, request in take(request) }
     .onChange(of: directory) {
       runsInPick = nil
@@ -103,6 +117,8 @@ struct NewChatComposer: View {
     .onDisappear { dictation.cancel() }
   }
 
+  private var placeAbove: Bool { ComposerLook.newChatPlaceAbove || directory != nil }
+
   private var isFocused: Bool {
     #if os(macOS)
       macFocused
@@ -119,7 +135,7 @@ struct NewChatComposer: View {
         textSource: .buffer(buffer), focused: $focused,
         placeholder: placeholder,
         dictation: dictation, canSend: canSend, attach: { attaching = true }, tray: tray,
-        lead: ComposerLook.newChatPlaceAbove ? AnyView(ComposerChips { placeChips }) : nil, chips: chips, send: send,
+        lead: placeAbove ? AnyView(ComposerChips { placeChips }) : nil, chips: chips, send: send,
         mentionTokens: mentions.knownTokens(
           app: app, instances: instances, runningAgents: [], fileMentions: fileMentions),
         macFocused: $macFocused, focusRequest: focusRequest, blurRequest: blurRequest,
@@ -196,7 +212,7 @@ struct NewChatComposer: View {
 
   private var chips: some View {
     ComposerChips {
-      if !ComposerLook.newChatPlaceAbove { placeChips }
+      if !placeAbove { placeChips }
 
       if !ComposerLook.clipsInTray {
         ForEach(files) { file in
@@ -243,15 +259,9 @@ struct NewChatComposer: View {
 
   @ViewBuilder private var placeChips: some View {
     #if os(macOS)
-      NewChatProjectChip(directory: $directory, choosing: $choosingDirectory, projects: app.dashboard?.projects ?? [])
-
-      Button {
-        linking = true
-      } label: {
-        ChipLabel("Link", systemImage: "plus", open: linking)
+      if project == nil {
+        NewChatProjectChip(directory: $directory, choosing: $choosingDirectory, projects: app.dashboard?.projects ?? [])
       }
-      .help("Link a ticket, pull request, todo or event")
-      .chipPopover(isPresented: $linking) { linkPicker }
     #else
       NewChatProjectChip(directory: $directory)
     #endif
@@ -281,6 +291,16 @@ struct NewChatComposer: View {
         #endif
       }
     }
+
+    #if os(macOS)
+      Button {
+        linking = true
+      } label: {
+        ChipLabel("Link", systemImage: "plus", open: linking)
+      }
+      .help("Link a ticket, pull request, todo or event")
+      .chipPopover(isPresented: $linking) { linkPicker }
+    #endif
   }
 
   private var runsInQuery: Query<RunsIn>? {
@@ -343,47 +363,22 @@ struct NewChatComposer: View {
     buffer.hasContent || !images.isEmpty || !files.isEmpty
   }
 
-  private var tray: AttachmentTray? {
-    let trayFiles = ComposerLook.clipsInTray ? files : []
+  private func answers(_ request: NewChatRequest) -> Bool {
+    if let page = request.page, page != project?.path { return false }
 
-    guard !images.isEmpty || !trayFiles.isEmpty else { return nil }
-
-    return AttachmentTray(
-      items: images.enumerated().map { AttachmentThumb(id: "image-\($0.offset)", picture: .encoded($0.element)) },
-      remove: { index in
-        withAnimation(ComposerLook.clipChange) { if images.indices.contains(index) { images.remove(at: index) } }
-      },
-      markUp: { if images.indices.contains($0) { images[$0] = $1 } },
-      files: trayFiles,
-      removeFile: { file in withAnimation(ComposerLook.clipChange) { files.removeAll { $0.id == file.id } } })
-  }
-
-  private func removeLastClip() -> Bool {
-    guard ComposerLook.clipsInTray else { return false }
-
-    return withAnimation(ComposerLook.clipChange) {
-      if !files.isEmpty {
-        files.removeLast()
-        return true
-      }
-
-      if !images.isEmpty {
-        images.removeLast()
-        return true
-      }
-
-      return false
-    }
+    return docked ? leads : !NewChatDock.shared.answers
   }
 
   private func take(_ request: NewChatRequest?) {
-    guard docked ? leads : !NewChatDock.shared.answers else { return }
-
     guard let request else {
       if !docked, dictation.active { dictation.cancel() }
 
       return
     }
+
+    guard answers(request) else { return }
+
+    restoreDraft()
 
     if !docked { ask() }
 
@@ -482,8 +477,70 @@ struct NewChatComposer: View {
       picked = nil
       ask()
       dismiss()
-      navigation.paths[navigation.shown(among: app.tabs), default: []].append(.conversation(key))
+      show(key, in: navigation)
     }
+  }
+}
+
+extension NewChatComposer {
+  fileprivate var tray: AttachmentTray? {
+    let trayFiles = ComposerLook.clipsInTray ? files : []
+
+    guard !images.isEmpty || !trayFiles.isEmpty else { return nil }
+
+    return AttachmentTray(
+      items: images.enumerated().map { AttachmentThumb(id: "image-\($0.offset)", picture: .encoded($0.element)) },
+      remove: { index in
+        withAnimation(ComposerLook.clipChange) { if images.indices.contains(index) { images.remove(at: index) } }
+      },
+      markUp: { if images.indices.contains($0) { images[$0] = $1 } },
+      files: trayFiles,
+      removeFile: { file in withAnimation(ComposerLook.clipChange) { files.removeAll { $0.id == file.id } } })
+  }
+
+  fileprivate func removeLastClip() -> Bool {
+    guard ComposerLook.clipsInTray else { return false }
+
+    return withAnimation(ComposerLook.clipChange) {
+      if !files.isEmpty {
+        files.removeLast()
+        return true
+      }
+
+      if !images.isEmpty {
+        images.removeLast()
+        return true
+      }
+
+      return false
+    }
+  }
+
+  fileprivate var draftKey: String? {
+    guard let project, let server = app.client?.server.origin else { return nil }
+
+    return DraftStore.newChatKey(project.path, on: server)
+  }
+
+  fileprivate func restoreDraft() {
+    guard let draftKey, buffer.onChange == nil else { return }
+
+    buffer.replaceAll(with: DraftStore.shared.draft(for: draftKey))
+    buffer.onChange = { _, next in DraftStore.shared.set(next, for: draftKey) }
+    images = DraftStore.shared.images(for: draftKey)
+    files = DraftStore.shared.files(for: draftKey)
+    fileMentions = DraftStore.shared.fileMentions(for: draftKey)
+  }
+
+  fileprivate func show(_ key: String, in navigation: Navigation) {
+    let shown = navigation.shown(among: app.tabs)
+    var path = navigation.paths[shown, default: []]
+
+    #if os(macOS)
+      if let project, path.last == .newChat(project.path) { path.removeLast() }
+    #endif
+
+    navigation.paths[shown] = path + [.conversation(key)]
   }
 }
 

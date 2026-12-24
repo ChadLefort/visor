@@ -96,7 +96,7 @@ struct LinkedWork: View {
       case .pull(let url): PullResult(url: url).map(LinkChoice.pull)
       }
 
-    app.compose = NewChatRequest(directory: project, general: project == nil, link: link)
+    app.newChat(NewChatRequest(directory: project, general: project == nil, link: link))
   }
 
   private var offer: LinkOffer {

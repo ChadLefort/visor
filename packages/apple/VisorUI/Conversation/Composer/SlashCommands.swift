@@ -42,7 +42,7 @@ enum SlashCommands {
 
     var commands: [SlashCommand] = [
       .init("new") { _ in
-        app.compose = NewChatRequest(directory: ticket.repository.map(Project.init(path:)), instance: model.instance)
+        app.newChat(NewChatRequest(directory: ticket.repository.map(Project.init(path:)), instance: model.instance))
       }
     ]
 

@@ -14,10 +14,6 @@ struct VmChip: View {
   private var vms: Cached<[Vm]> { app.queries[VmsService.list] }
   private var vm: Vm? { vms.value?.first { $0.folder == folder } }
 
-  private var name: String {
-    vm?.name ?? folder.split(separator: "/").last.map(String.init) ?? "VM"
-  }
-
   private var running: Bool { vm?.running ?? false }
 
   var body: some View {
@@ -31,7 +27,7 @@ struct VmChip: View {
           Image(systemName: "server.rack")
             .font(.system(size: 12))
             .foregroundStyle(Palette.muted)
-          Text(name).foregroundStyle(Palette.text)
+          Text(RunsIn.label(folder)).foregroundStyle(Palette.text)
         }
         .padding(.horizontal, 10)
 
@@ -75,7 +71,7 @@ struct VmChip: View {
 
   private var popover: some View {
     PopoverPanel(width: PopoverWidth.short) {
-      PopoverHeading(name, note: running ? "Running" : "Stopped")
+      PopoverHeading(RunsIn.label(folder), note: running ? "Running" : "Stopped")
 
       if let vm {
         VStack(alignment: .leading, spacing: 3) {
@@ -149,15 +145,22 @@ struct VmChip: View {
 
           if confirmingRemove {
             VStack(alignment: .leading, spacing: Space.xs) {
-              Text("Remove \(vm.name)?").font(.system(size: 12.5, weight: .medium)).foregroundStyle(Palette.text)
+              let deletion = app.deletion(of: vm)
+
+              Text(deletion.title).font(.system(size: 12.5, weight: .medium)).foregroundStyle(Palette.text)
+
+              Text(deletion.lines.joined(separator: "\n\n"))
+                .font(.system(size: 12))
+                .foregroundStyle(Palette.muted)
+                .fixedSize(horizontal: false, vertical: true)
 
               HStack(spacing: Space.xs) {
                 Button("Cancel") { confirmingRemove = false }
                   .buttonStyle(BoardButtonStyle(small: true))
 
-                Button("Remove", role: .destructive) {
+                Button(VmWords.shared.delete.action, role: .destructive) {
                   confirmingRemove = false
-                  run("Removing…", VmsService.remove(vm.folder))
+                  run("Deleting…", VmsService.remove(vm.folder))
                 }
                 .buttonStyle(BoardButtonStyle(prominent: true, small: true))
                 .tint(Palette.red)
@@ -166,7 +169,7 @@ struct VmChip: View {
             .padding(.horizontal, Space.sm)
             .padding(.vertical, Space.xs)
           } else {
-            PopoverRow("Remove VM…") {
+            PopoverRow("Delete VM…") {
               confirmingRemove = true
             } lead: {
               Image(systemName: "trash").font(.system(size: 13)).foregroundStyle(Palette.red)
