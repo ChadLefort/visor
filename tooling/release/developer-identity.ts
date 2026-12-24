@@ -1,6 +1,5 @@
 const IDENTITY = /^\s*\d+\) ([0-9A-F]{40}) "(Developer ID Application: .+ \([A-Z0-9]{10}\))"$/gm;
 
-/** The one valid Developer ID identity in `security find-identity`'s output, or the `wanted` one. */
 export const developerIdentity = (output: string, wanted?: string) => {
   const found = [...output.matchAll(IDENTITY)].map(([, hash = '', name = '']) => ({ hash, name }));
 

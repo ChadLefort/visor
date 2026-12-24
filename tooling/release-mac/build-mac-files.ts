@@ -67,10 +67,6 @@ type Build = {
   run?: Run;
 };
 
-/**
- * Builds the files in a worktree of the tagged commit, each kept in `directory` once it's whole. The
- * worktree stays after a failure, so the next try compiles only what's left, and goes once all are built.
- */
 export const buildMacFiles = async (build: Build) => {
   const { names, version, commit, directory, signing, repository = ROOT, run = runIn } = build;
   const checkout = join(directory, 'checkout');

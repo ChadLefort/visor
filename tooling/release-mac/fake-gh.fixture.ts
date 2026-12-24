@@ -13,9 +13,7 @@ export type FakeGithub = {
   tagCommit: string;
   release?: { isDraft: boolean; latest?: boolean };
   runs: Run[];
-  /** How the run ends once it's watched. A success drafts the release from `built`. */
   ends: string;
-  /** An upload that arrives with other bytes. */
   garbles?: string;
 };
 
@@ -26,7 +24,6 @@ const places = (root: string) => ({
   built: join(root, 'built'),
 });
 
-/** A `gh` that keeps one repository's release in a directory. */
 export const fakeGh = async (root: string, state: FakeGithub) => {
   const { state: statePath, calls, assets, built } = places(root);
   const program = join(root, 'gh');
@@ -86,8 +83,9 @@ const answer = async (root: string, args: string[]) => {
     const runs = state.runs.map((run) => ({ ...run, status: 'completed', conclusion: state.ends }));
 
     if (state.ends === 'success') {
-      for (const name of await readdir(built))
+      for (const name of await readdir(built)) {
         await copyFile(join(built, name), join(assets, name));
+      }
     }
 
     await Bun.write(

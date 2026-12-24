@@ -8,7 +8,6 @@ export const fileDigest = async (path: string) =>
 
 const LINE = /^([0-9a-f]{64}) {2}(.+)$/m;
 
-/** The file's SHA-256 when the .sha256 beside it names the file and matches it. */
 export const checkedDigest = async (path: string) => {
   const beside = Bun.file(`${path}.sha256`);
 

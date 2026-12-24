@@ -18,8 +18,7 @@ const NOTARY_PROFILE = 'visor-notary';
 
 const ManifestSchema = z.object({ engines: z.object({ bun: z.string() }) });
 
-/** Waits for every check, then says all of what's missing at once, a sentence each. */
-export const requireAll = async (checks: readonly Promise<unknown>[]) => {
+const requireAll = async (checks: readonly Promise<unknown>[]) => {
   const missing = (await Promise.allSettled(checks)).flatMap((check) =>
     check.status === 'rejected'
       ? [check.reason instanceof Error ? check.reason.message : String(check.reason)]
@@ -68,7 +67,6 @@ export const requireTools = (github: Github) =>
   requireAll([requireXcode(), requireZig(), requireUv(), requireBun(), github.requireWrite()]);
 
 export type Signing = {
-  /** What `mac:release` is told, and what it and `terminal:package` find in their environment. */
   options: readonly string[];
   env: NodeJS.ProcessEnv;
 };

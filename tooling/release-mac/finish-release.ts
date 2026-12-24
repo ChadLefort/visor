@@ -59,7 +59,6 @@ const writeSums = async (names: readonly string[], directory: string) => {
   await Bun.write(join(directory, SUMS), lines.join(''));
 };
 
-/** Adds the Mac's files to GitHub's draft, checks the whole release and publishes it as latest. */
 export const finishRelease = async (release: Finish) => {
   const { github, tag, commit, version, directory, draftOnly } = release;
   const files = releaseFiles(version);

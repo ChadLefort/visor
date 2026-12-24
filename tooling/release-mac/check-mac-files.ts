@@ -28,7 +28,6 @@ const requireDeveloperId = async (app: string) => {
   }
 };
 
-/** The DMG and its app as someone downloads them; without `notarized`, all but Apple's approval. */
 export const checkDmg = async (dmg: string, notarized: boolean) => {
   const mount = await realpath(await mkdtemp(join(tmpdir(), 'visor-dmg-')));
   const app = join(mount, MAC_APP);
@@ -118,7 +117,6 @@ const startAndStop = async (visor: string, scratch: string) => {
   }
 };
 
-/** Runs the package as someone who unpacked it, under a home of its own. */
 export const checkTerminal = async (archive: string, notarized: boolean) => {
   // oxlint-disable-next-line visor/comments -- macOS limits a socket's path to 104 characters
   // The profile's control socket needs a short path.

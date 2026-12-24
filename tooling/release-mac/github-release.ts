@@ -24,22 +24,29 @@ const RunsSchema = z.array(
 
 const COMMIT = /^[0-9a-f]{40}$/;
 
-/** GitHub's side of a release, through the `gh` at the given path or on PATH. */
-export const createGithub = (program = 'gh') => {
-  const gh = async (args: string[]) => {
-    const { ok, stdout, stderr } = await capture([program, ...args]);
+const createGh = (program: string) => {
+  const run = (args: string[]) => capture([program, ...args]);
+
+  const read = async (args: string[]) => {
+    const { ok, stdout, stderr } = await run(args);
 
     if (!ok) throw new Error(`gh ${args.slice(0, 2).join(' ')} failed: ${stderr.trim()}`);
 
     return stdout;
   };
 
+  return { program, run, read };
+};
+
+type Gh = ReturnType<typeof createGh>;
+
+const repositoryCalls = (gh: Gh) => {
   const requireWrite = async () => {
-    const allowed = await gh(['api', `repos/${REPOSITORY}`, '--jq', '.permissions.push']).catch(
-      (error: unknown) => {
+    const allowed = await gh
+      .read(['api', `repos/${REPOSITORY}`, '--jq', '.permissions.push'])
+      .catch((error: unknown) => {
         throw new Error('gh must be signed in and reach GitHub: gh auth login.', { cause: error });
-      },
-    );
+      });
 
     if (allowed.trim() !== 'true') {
       throw new Error(`gh must be signed in to an account that can write to ${REPOSITORY}.`);
@@ -47,8 +54,7 @@ export const createGithub = (program = 'gh') => {
   };
 
   const tagCommit = async (tag: string) => {
-    const { ok, stdout, stderr } = await capture([
-      program,
+    const { ok, stdout, stderr } = await gh.run([
       'api',
       `repos/${REPOSITORY}/commits/tags/${tag}`,
       '--jq',
@@ -64,9 +70,57 @@ export const createGithub = (program = 'gh') => {
     return commit;
   };
 
+  return { requireWrite, tagCommit };
+};
+
+const runCalls = (gh: Gh) => {
+  const releaseRun = async (tag: string, commit: string) => {
+    const listed = await gh.read([
+      'run',
+      'list',
+      ...IN_REPOSITORY,
+      '--workflow',
+      'release.yml',
+      '--event',
+      'push',
+      '--commit',
+      commit,
+      '--json',
+      'databaseId,headBranch,status,conclusion,url',
+    ]);
+
+    const found = RunsSchema.parse(JSON.parse(listed)).find(({ headBranch }) => headBranch === tag);
+
+    if (!found) {
+      throw new Error(`GitHub has no Release run for ${tag} yet: try again in a minute.`);
+    }
+
+    return found;
+  };
+
+  const waitForRun = async (tag: string, commit: string) => {
+    const started = await releaseRun(tag, commit);
+
+    if (started.status !== 'completed') {
+      console.log(`Waiting for GitHub's half, which needs your approval: ${started.url}`);
+      await run([gh.program, 'run', 'watch', String(started.databaseId), ...IN_REPOSITORY]);
+    }
+
+    const { status, conclusion, url } = await releaseRun(tag, commit);
+
+    if (status !== 'completed' || conclusion !== 'success') {
+      throw new Error(
+        `GitHub's Release run is ${conclusion || status}: see ${url}, re-run it if it failed, then run this again.`,
+      );
+    }
+  };
+
+  return { releaseRun, waitForRun };
+};
+
+const releaseCalls = (gh: Gh) => {
   const find = async (tag: string) => {
-    const { ok, stdout, stderr } = await capture([
-      program,
+    const { ok, stdout, stderr } = await gh.run([
       'release',
       'view',
       tag,
@@ -102,49 +156,8 @@ export const createGithub = (program = 'gh') => {
     return release;
   };
 
-  const releaseRun = async (tag: string, commit: string) => {
-    const listed = await gh([
-      'run',
-      'list',
-      ...IN_REPOSITORY,
-      '--workflow',
-      'release.yml',
-      '--event',
-      'push',
-      '--commit',
-      commit,
-      '--json',
-      'databaseId,headBranch,status,conclusion,url',
-    ]);
-
-    const found = RunsSchema.parse(JSON.parse(listed)).find(({ headBranch }) => headBranch === tag);
-
-    if (!found) {
-      throw new Error(`GitHub has no Release run for ${tag} yet: try again in a minute.`);
-    }
-
-    return found;
-  };
-
-  const waitForRun = async (tag: string, commit: string) => {
-    const started = await releaseRun(tag, commit);
-
-    if (started.status !== 'completed') {
-      console.log(`Waiting for GitHub's half, which needs your approval: ${started.url}`);
-      await run([program, 'run', 'watch', String(started.databaseId), ...IN_REPOSITORY]);
-    }
-
-    const { status, conclusion, url } = await releaseRun(tag, commit);
-
-    if (status !== 'completed' || conclusion !== 'success') {
-      throw new Error(
-        `GitHub's Release run is ${conclusion || status}: see ${url}, re-run it if it failed, then run this again.`,
-      );
-    }
-  };
-
   const download = (tag: string, names: readonly string[], directory: string) =>
-    gh([
+    gh.read([
       'release',
       'download',
       tag,
@@ -156,22 +169,26 @@ export const createGithub = (program = 'gh') => {
     ]);
 
   const upload = (tag: string, paths: readonly string[]) =>
-    gh(['release', 'upload', tag, ...paths, ...IN_REPOSITORY, '--clobber']);
+    gh.read(['release', 'upload', tag, ...paths, ...IN_REPOSITORY, '--clobber']);
 
   const publish = (tag: string) =>
-    gh(['release', 'edit', tag, ...IN_REPOSITORY, '--verify-tag', '--draft=false', '--latest']);
+    gh.read([
+      'release',
+      'edit',
+      tag,
+      ...IN_REPOSITORY,
+      '--verify-tag',
+      '--draft=false',
+      '--latest',
+    ]);
 
-  return {
-    requireWrite,
-    tagCommit,
-    refusePublished,
-    draft,
-    releaseRun,
-    waitForRun,
-    download,
-    upload,
-    publish,
-  };
+  return { refusePublished, draft, download, upload, publish };
+};
+
+export const createGithub = (program = 'gh') => {
+  const gh = createGh(program);
+
+  return { ...repositoryCalls(gh), ...runCalls(gh), ...releaseCalls(gh) };
 };
 
 export type Github = ReturnType<typeof createGithub>;
