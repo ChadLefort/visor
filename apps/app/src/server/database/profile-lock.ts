@@ -21,7 +21,7 @@ const lockIdentity = (database: string) => {
   try {
     const { dev, ino, birthtimeNs } = lstatSync(`${database}.lock`, { bigint: true });
 
-    return `${dev}:${ino}:${birthtimeNs}`;
+    return birthtimeNs ? `${dev}:${ino}:${birthtimeNs}` : undefined;
   } catch (error) {
     if (isMissing(error)) return undefined;
 

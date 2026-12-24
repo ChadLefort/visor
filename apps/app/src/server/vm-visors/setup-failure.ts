@@ -42,6 +42,5 @@ export const setupFailure = (step: VmSetupStep | undefined, error: unknown) => {
   return new RequestError(
     error instanceof RequestError ? error.code : 'unavailable',
     `${what}${said ? `: ${said}` : '.'} ${next}`,
-    { cause: error },
   );
 };

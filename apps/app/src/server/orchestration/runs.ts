@@ -235,17 +235,11 @@ export const sendToRun = async (
   message: string,
   { requestId, word }: { requestId?: string; word?: OwnersMessage | undefined } = {},
 ) => {
-  await restWatcher(dependencies, run);
+  await dependencies.sending.during(run.key, async () => {
+    if (isRemote(run)) await sendThere(dependencies, key, run, message, { requestId, word });
 
-  if (isRemote(run)) {
-    await sendThere(dependencies, key, run, message, { requestId, word }).catch(
-      async (error: unknown) => {
-        await watchAgain(dependencies, conversation, run);
-
-        throw error;
-      },
-    );
-  }
+    await restWatcher(dependencies, run);
+  });
 
   await markWorking(dependencies, conversation, run);
 

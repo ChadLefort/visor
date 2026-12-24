@@ -40,6 +40,7 @@ type RunReportDependencies = {
   ) => Promise<{ item?: StoredItem; run?: StoredRun; chat?: boolean }>;
   finishMove: (input: RunWatchInput, run: StoredRun, look: RunLook) => Promise<MoveOutcome>;
   noteRunState: (key: string, state: RunState) => Promise<void>;
+  isSending: (key: string) => boolean;
   pollMs?: number;
   idlePollMs?: number;
 };
@@ -432,6 +433,8 @@ export const createRunReportTask = (dependencies: RunReportDependencies) => {
         }
 
         if (!look) return sleep(now + idlePoll);
+
+        if (dependencies.isSending(run)) return sleep(now + poll);
 
         if (look.state === 'working') {
           if (stored.run.state !== 'working' || stored.run.note !== look.note) {

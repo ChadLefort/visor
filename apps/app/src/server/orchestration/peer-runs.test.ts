@@ -130,7 +130,9 @@ test('a run that hands back before its answer is known to have arrived still mov
   const [run] = (await tower.split.startSplit('PROJ-1'))?.runs ?? [];
   const key = run?.instance?.key ?? '';
   const serve = peers.get(MAC);
+  let finished = false;
   let answered = false;
+  let looks = 0;
 
   if (!serve) throw new Error('Mac is not open.');
 
@@ -151,6 +153,8 @@ test('a run that hands back before its answer is known to have arrived still mov
   peers.set(MAC, async (request) => {
     const { action } = z.looseObject({ action: z.string() }).parse(await request.clone().json());
 
+    if (action === 'look' && finished) looks += 1;
+
     if (action === 'look' && answered) await settle(tower, 'PROJ-1');
 
     const response = await serve(request);
@@ -158,9 +162,12 @@ test('a run that hands back before its answer is known to have arrived still mov
     if (action !== 'message') return response;
 
     await eventually(async () => (await itemOf(mac, key)).item?.status === 'completed');
+    finished = true;
     await eventually(
-      async () => (await tower.harness.getTask(watcher, context))?.state.status === 'terminal',
+      async () =>
+        looks > 1 || (await tower.harness.getTask(watcher, context))?.state.status === 'terminal',
     );
+
     answered = true;
 
     return response;
@@ -170,6 +177,39 @@ test('a run that hands back before its answer is known to have arrived still mov
   await eventually(
     async () => (await tower.conversations.snapshot('PROJ-1')).ticket.stage === 'combine',
   );
+}, 30_000);
+
+test('a message its instance refuses leaves a run that handed back as it was', async () => {
+  const { tower: home, mac: there } = await checkouts();
+
+  await openMac(there);
+
+  const tower = await openTower(home);
+  const [run] = (await tower.split.startSplit('PROJ-1'))?.runs ?? [];
+  const serve = peers.get(MAC);
+  const stateNow = async () => (await tower.split.readSplit('PROJ-1'))?.runs[0]?.state;
+
+  if (!run || !serve) throw new Error('Mac is not open.');
+
+  await eventually(async () => (await stateNow()) === 'waiting');
+  await tower.conversations.message('PROJ-1', 'Tell API part: Use v2.', 'followUp', 'owner-1', []);
+  await eventually(async () => (await stateNow()) === 'handed-back');
+  await settle(tower, 'PROJ-1');
+
+  let looks = 0;
+
+  peers.set(MAC, async (request) => {
+    const { action } = z.looseObject({ action: z.string() }).parse(await request.clone().json());
+
+    if (action === 'look') looks += 1;
+
+    return Response.json({ refused: 'That conversation is gone.' });
+  });
+
+  await tower.conversations.message('PROJ-1', 'Tell API part: Use v3.', 'followUp', 'owner-2', []);
+  await settle(tower, 'PROJ-1');
+  expect(await stateNow()).toBe('handed-back');
+  expect(looks).toBe(0);
 }, 30_000);
 
 test("a split named by its title, as a chat's is, names the run's branch, its landing and the combined branch so", async () => {
