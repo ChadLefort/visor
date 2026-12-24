@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path';
 
 import type { Outcome } from './cli';
 import type { Change } from './compare';
-import { historyValue, metricGroup, nightlyHistory } from './history';
+import { appLane, historyValue, metricGroup, nightlyHistory } from './history';
 import { formatValue, table } from './metrics';
 
 const compact = (value: string, limit: number) => {
@@ -71,7 +71,7 @@ export const formatNightly = async (
   const { lastOk, trends } = nightlyHistory(
     history,
     regressed.map(({ name }) => name),
-    outcome.result.date,
+    { runAt: outcome.result.date, app: appLane(outcome.result.machine.platform) },
   );
 
   const { series, nights } = historyLines(trends);

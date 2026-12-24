@@ -7,7 +7,7 @@ import { parseMacReleaseArgs } from './mac-release-args';
 
 test('build command reads identity from flag or env and keeps notarization off by default', () => {
   const fromFlag = parseMacReleaseArgs(
-    ['--identity', 'Apple Development: Chad', '--output', '/tmp/out', '--dry-run'],
+    ['--identity', 'Apple Development: Chad', '--output', '/tmp/out'],
     {},
   );
 
@@ -20,7 +20,6 @@ test('build command reads identity from flag or env and keeps notarization off b
   expect(fromFlag.bundleId).toBe(NATIVE_BUNDLE_ID);
   expect(fromFlag.output).toBe(resolve('/tmp/out'));
   expect(fromFlag.notarize).toBe(false);
-  expect(fromFlag.dryRun).toBe(true);
 
   const fromEnv = parseMacReleaseArgs([], {
     VISOR_SIGN_IDENTITY: 'Developer ID Application: Test (TEAM123456)',
@@ -44,9 +43,6 @@ test('build command requires an identity unless --ad-hoc is passed and rejects c
       ['--identity', 'Apple Development: Chad', '--notarize', '--no-notarize'],
       {},
     ),
-  ).toThrow('cannot be combined');
-  expect(() =>
-    parseMacReleaseArgs(['--identity', 'Apple Development: Chad', '--dry-run', '--notarize'], {}),
   ).toThrow('cannot be combined');
 });
 

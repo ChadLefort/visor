@@ -48,7 +48,6 @@ Build options:
   --payload <dir>          Reuse an existing backend payload directory
   --notarize               Submit to Apple notarytool and staple (off by default)
   --no-notarize            Skip notarization (default)
-  --dry-run                Local dry run (implies --no-notarize)
   --notary-profile <name>  Keychain profile name for xcrun notarytool (default: APPLE_NOTARY_PROFILE)
   -h, --help               Show this help`;
 
