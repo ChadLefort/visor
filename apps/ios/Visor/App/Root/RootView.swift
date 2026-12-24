@@ -12,7 +12,7 @@ struct RootView: View {
       if app.signedOut {
         SignInView()
       } else if app.connecting {
-        StartLoading(caption: "Connecting to \(app.server?.origin.host() ?? "Visor")", size: HomeEye.size)
+        StartLoading(caption: InstanceNames().startCaption(for: app.server), size: HomeEye.size)
           .ignoresSafeArea()
           .background { HomeBackground() }
       } else {

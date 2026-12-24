@@ -262,7 +262,6 @@ const settingsShot = (name: string, path: string, ready: (page: Page) => Promise
 });
 
 export const FRAME_SHOTS: Shot[] = [
-  frameShot('frame-photos', (page) => page.locator('.slide.is-front').waitFor()),
   tabShot('frame-today', 'Today', 'Needs you'),
   tabShot('frame-home', 'Home', 'Relaxation Vault'),
   tabShot('frame-weather', 'Weather', 'Next 12 hours'),
