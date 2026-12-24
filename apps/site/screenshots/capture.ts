@@ -23,10 +23,14 @@ const APPS = join(import.meta.dirname, '../..');
 const CHECKOUT = join(APPS, '..');
 const VIEW = { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 };
 
+const UNREACHABLE_CHROME = 'http://127.0.0.1:9';
+
 const FAKE_EXTENSION_CODE = encodeExtensionCode({
   origin: 'http://127.0.0.1:3141',
   claim: 'a'.repeat(43),
 });
+
+const hydrated = (page: Page) => page.locator('html[data-hydrated]').waitFor({ state: 'attached' });
 
 const continueTo = (steps: number, heading: string) => async (page: Page) => {
   for (let step = 0; step < steps; step += 1) {
@@ -227,8 +231,13 @@ const SHOTS: Shot[] = [
   {
     name: 'runs',
     demo: 'seeded',
-    path: () => viewById('work').path,
+    path: () => '/settings/browser',
     prepare: async (page) => {
+      await page.locator('input[name="chromeEndpoint"]').fill(UNREACHABLE_CHROME);
+      await page.getByRole('button', { name: 'Save changes' }).click();
+      await visible(page, /^Saved\./);
+      await page.goto(viewById('work').path);
+      await hydrated(page);
       await page.getByRole('button', { name: 'New chat in test-chambers' }).click();
 
       const composer = page.getByRole('textbox', { name: 'First message' });
@@ -237,6 +246,10 @@ const SHOTS: Shot[] = [
       await composer.press('Enter');
       await page.getByRole('button', { name: 'Start 3 runs' }).click();
       await visible(page, 'All three are working');
+      await page
+        .getByRole('region', { name: 'Development overview' })
+        .getByText(/^3\s*active runs$/)
+        .waitFor();
     },
   },
 ];
@@ -349,10 +362,11 @@ const take = async (browser: Browser, demo: Demo, shot: Shot) => {
 
     // The frame's page is its own small app, which never hydrates.
     if (shot.demo !== 'frame') {
-      await page.locator('html[data-hydrated]').waitFor({ state: 'attached' });
+      await hydrated(page);
     }
 
     await shot.prepare?.(page, demo);
+    await page.waitForFunction(() => !document.querySelector('.startup-mark, .launch-intro'));
     // Skeletons hold the place of what's still loading, like a chip's Jira status.
     await page.waitForFunction(
       () => ![...document.querySelectorAll('.bone')].some((bone) => bone.checkVisibility()),

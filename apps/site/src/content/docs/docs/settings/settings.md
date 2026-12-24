@@ -162,7 +162,7 @@ Jira tickets follow their project key's workflow in [Settings, Jira](/docs/conne
 
 The canvas shows stages in order, with tags for their rules: **Off**, **Read-only**, **Can skip**, **Approval**, **Needs PR**, **Jira**, **Council** and the check count. **Worktree** tags the first writable stage, and the next ones while those before can be skipped. In the web app, narrow windows switch to a vertical list (and phones open stages in a sheet). The Mac app's canvas scrolls sideways instead.
 
-![Settings, Workflow stages in the web app: the Default workflow's eight stages from Research to Babysit on the canvas with their tags, the dashed way around Reproduce, Add stage at the end, and Tidy up and Fit to view above](../../../../assets/screenshots/settings-stages.webp)
+![Settings, Workflow stages in the web app: Default, Research only and Quick fix at the top, and Default's eight stages from Research to Babysit on the canvas with their tags, the dashed way around Reproduce, Add stage at the end, and Tidy up and Fit to view above](../../../../assets/screenshots/settings-stages.webp)
 
 On the canvas:
 
@@ -191,7 +191,7 @@ Each stage configures:
 
 Edits apply to tasks that haven't finished their first stage. Tasks past the first stage keep their planned stages (skipping any deleted stage) while picking up updated names, instructions and rules. Every workflow requires at least one enabled stage, the first enabled stage can't be skippable, and agents never merge, deploy or push the default branch.
 
-Use **Import workflow file** and **Export workflow file** (**Import…** and **Export…** in the Mac app) to share workflows as JSON (importing onto Default also updates global PR and Jira rules). **Use the default workflow** and **Use the shipped Research only** (or Quick fix) restore built-in defaults as unsaved drafts.
+Use **Import workflow file** and **Export workflow file** (**Import…** and **Export…** in the Mac app) to share workflows as JSON (importing onto Default also updates global PR and Jira rules). **Use the default workflow**, **Use the shipped Research only** and **Use the shipped Quick fix** restore built-in defaults as unsaved drafts.
 
 ```json
 {

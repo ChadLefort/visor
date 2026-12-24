@@ -87,7 +87,7 @@ A chat starting runs stays unstaged and needs no Orchestrator toggle. Runs appea
 
 ### Where a chat's run stops
 
-Each chat split line stops after the stage chosen in **Stops after**. It starts at the workflow's **A run hands back after** stage in its [split lane](/docs/settings/settings/#the-split-lane), which is Validate in Default and Research in Research only. Visor never auto-selects a PR-creating stage. Picking a stage that opens a pull request, like Publish, marks the line **Opens a pull request** and lets that run open its own PR.
+Each chat split line stops after the stage chosen in **Stops after**. It starts at the workflow's **A run hands back after** stage in its [split lane](/docs/settings/settings/#the-split-lane), which is Validate in Default, Check in Quick fix and Research in Research only. Visor never auto-selects a PR-creating stage. Picking a stage that opens a pull request, like Publish, marks the line **Opens a pull request** and lets that run open its own PR.
 
 Changing project, workflow, or instance resets **Stops after** to the workflow default. Plain-chat and remote-instance lines have no stop selector; projectless lines run only stage one.
 
@@ -141,7 +141,7 @@ On [linked](/docs/settings/instances/#link-instances) instances, each split line
 | Doesn't have the repository | No checkout and no clone directory; unselectable.                                              |
 | Doesn't answer              | Unreachable; unselectable.                                                                     |
 | Needs an origin remote      | The line's project has no origin remote to match; unselectable.                                |
-| Can't tell                  | Older version.                                                                                 |
+| Can't tell                  | It runs an older version of Visor. You can still pick it.                                      |
 
 **Start** stays disabled while any remote line is checking, unreachable, or missing the repository without a clone directory. Visor rechecks every 15 seconds and re-enables Start automatically once resolved.
 

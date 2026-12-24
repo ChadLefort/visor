@@ -178,6 +178,7 @@ try {
     { startDemoSite },
     { startDemoSites },
     {
+      ageDemoWorktrees,
       createDemoRepository,
       createTurretRepository,
       demoManagedCli,
@@ -692,6 +693,7 @@ try {
 
   void mockupShared
     .then(() => demoIdle(app))
+    .then(() => ageDemoWorktrees(repository, startedAt))
     .then(
       () => console.log(DEMO_IDLE),
       async (error: unknown) => {
