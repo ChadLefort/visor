@@ -417,6 +417,20 @@ const relaunch = async (kind: Relaunched, context: Launch, identity: Identity) =
   return reports;
 };
 
+const measureSuites = async (context: Launch) => {
+  const suites: Record<string, unknown> = {};
+
+  for (const suite of SUITES) {
+    if (!context.run.scenarios.includes(suite)) continue;
+
+    const skipped = suite === 'editor' ? editorCheckBlocked(context.helper) : undefined;
+
+    suites[suite] = skipped ? { skipped } : await launch(suite, context);
+  }
+
+  return suites;
+};
+
 const measure = async (context: Launch, identity: Identity) => {
   const wanted = new Set(context.run.scenarios);
   const start = (scenario: string) => () => launch(scenario, context);
@@ -468,17 +482,7 @@ const measure = async (context: Launch, identity: Identity) => {
     measured.browserUnblocked = await launch('browser-unblocked', context);
   }
 
-  const suites: Record<string, unknown> = {};
-
-  for (const suite of SUITES) {
-    if (!wanted.has(suite)) continue;
-
-    const skipped = suite === 'editor' ? editorCheckBlocked(context.helper) : undefined;
-
-    suites[suite] = skipped ? { skipped } : await launch(suite, context);
-  }
-
-  return { ...measured, suites };
+  return { ...measured, suites: await measureSuites(context) };
 };
 
 const test = async (run: Run) => {
