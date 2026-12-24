@@ -25,6 +25,11 @@ private func settingsSearchFindsWhatTheDesktopFinds(_ test: SearchCase) {
   #expect(found.map(\.results) == test.found.map(\.results))
 }
 
+@Test func aLinkToTheWebsSettingsOpensAPageItHas() {
+  #expect(SettingsSection.webPath("account") == "settings/account")
+  #expect(SettingsSection.webPath("authentication") == nil)
+}
+
 @Test func settingsListsTheDesktopsPagesInItsGroups() {
   let sections = SettingsSection.shown(on: [])
 

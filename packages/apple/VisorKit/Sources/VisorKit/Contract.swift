@@ -556,6 +556,7 @@ public struct Sentences: Decodable, Sendable {
   public let jiraIntake: String
   public let noLaterStage: String
   public let noTickets: NoTickets
+  public let passwordChange: String
   public let piFork: PiFork
   public let splitNote: String
   public let taskChanged: String
