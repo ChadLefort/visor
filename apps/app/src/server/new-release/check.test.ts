@@ -50,7 +50,16 @@ const check = async (version: string, answer: () => Response, command?: string) 
     });
   };
 
-  return { releases, asked, github, save };
+  const nextDay = async () => {
+    const answered = Promise.withResolvers<void>();
+    const stop = releases.watch(answered.resolve);
+
+    await releases.fire();
+    await answered.promise;
+    stop();
+  };
+
+  return { releases, asked, github, save, nextDay };
 };
 
 test('a newer release is named with its notes, asked for without saying who asks', async () => {
@@ -99,16 +108,16 @@ test.each<[string, () => Response]>([
 });
 
 test('it asks once a day, and keeps what it knew while GitHub is away', async () => {
-  const { releases, asked, github } = await check('0.1.0', () => release('v0.1.0'));
+  const { releases, asked, github, nextDay } = await check('0.1.0', () => release('v0.1.0'));
 
   await releases.start();
   github.answer = () => release('v0.2.0');
-  await releases.fire();
+  await nextDay();
   expect(asked).toHaveLength(2);
   expect(releases.current()?.title).toBe('Version 0.2.0 is out');
 
   github.answer = () => new Response(null, { status: 503 });
-  await releases.fire();
+  await nextDay();
   expect(asked).toHaveLength(3);
   expect(releases.current()?.title).toBe('Version 0.2.0 is out');
 });

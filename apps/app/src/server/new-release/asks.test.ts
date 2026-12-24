@@ -3,6 +3,8 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { LATEST_RELEASE_API } from '@visor/shared/site';
+
 import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
 
@@ -19,7 +21,9 @@ test('a Visor a test or the demo opens asks GitHub for no release', async () => 
     expect(await app.dashboard()).toBeDefined();
     await app.close();
 
-    const asked = fetched.mock.calls.filter(([url]) => String(url).includes('api.github.com'));
+    const asked = fetched.mock.calls.filter(
+      ([input]) => new Request(input).url === LATEST_RELEASE_API,
+    );
 
     expect(asked).toHaveLength(0);
   } finally {

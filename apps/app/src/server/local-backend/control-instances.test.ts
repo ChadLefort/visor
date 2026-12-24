@@ -63,11 +63,11 @@ it('hands over the newer release the backend found, or none', async () => {
     command: 'brew upgrade --cask visor',
   };
 
-  let found: typeof release | undefined;
-  const client = await fixture({ newRelease: () => found });
+  const found: { release?: typeof release } = {};
+  const client = await fixture({ newRelease: () => found.release });
 
   expect(await client.newRelease()).toBeUndefined();
-  found = release;
+  found.release = release;
   expect(await client.newRelease()).toEqual(release);
 });
 

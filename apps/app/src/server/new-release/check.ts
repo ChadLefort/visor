@@ -109,8 +109,7 @@ export const createReleaseCheck = (
     stopWatching = settings.watch((values) => void follow(values));
     timer = setInterval(() => {
       asked = false;
-
-      return ask(from);
+      void ask(from);
     }, DAY_MS);
     timer.unref();
     await follow(saved);
