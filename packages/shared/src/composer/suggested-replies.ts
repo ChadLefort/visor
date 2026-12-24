@@ -2,7 +2,7 @@ import * as z from 'zod/mini';
 
 import { askMode } from '../agents/ask-question';
 import type { Message } from '../chats/transcript';
-import { MAX_PARSE_LENGTH } from '../wire';
+import { tryParseJson } from '../try-parse';
 
 const OfferSchema = z.object({
   question: z.optional(z.string()),
@@ -27,16 +27,6 @@ export const readSuggestedReplies = (input: unknown) => {
   const question = parsed.data.question?.trim();
 
   return replies.length ? { replies, ...(question ? { question } : {}) } : undefined;
-};
-
-const parse = (text: string | undefined): unknown => {
-  if (!text || text.length > MAX_PARSE_LENGTH) return undefined;
-
-  try {
-    return JSON.parse(text);
-  } catch {
-    return undefined;
-  }
 };
 
 export type SuggestedReplies = { id: string; replies: string[]; question?: string };
@@ -81,7 +71,7 @@ export const suggestedReplies = (
     return undefined;
   }
 
-  const offer = readSuggestedReplies(parse(message.toolArguments));
+  const offer = readSuggestedReplies(tryParseJson(message.toolArguments ?? ''));
 
   return offer && { id: message.id, ...offer };
 };

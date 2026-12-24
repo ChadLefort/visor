@@ -7,6 +7,7 @@ import { boardLanes } from '../jira/jira-panel';
 import type { JiraBoard, JiraIssue, JiraStage } from '../jira/jira-panel';
 import { LinkMemberSchema } from '../link/link';
 import { fallbackPath, ModelFallbackSchema } from '../models/model-availability';
+import { compareAscii } from '../order/order';
 import { calendarNeedPath, calendarNeeds, CalendarNeedTargetSchema } from './needs-you-calendar';
 import type { CalendarNeedsInput } from './needs-you-calendar';
 
@@ -149,8 +150,6 @@ export type NeedsYouInput = {
 };
 
 const STATE_RANK = new Map<NeedsYouState, number>(STATES.map((state, index) => [state, index]));
-
-const compareAscii = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
 export const byUrgency = (a: Pick<NeedsYouItem, 'state'>, b: Pick<NeedsYouItem, 'state'>) =>
   (STATE_RANK.get(a.state) ?? STATES.length) - (STATE_RANK.get(b.state) ?? STATES.length);

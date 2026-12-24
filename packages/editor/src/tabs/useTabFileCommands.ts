@@ -1,4 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
+import { definition } from '@visor/shared/navigation/keybindings';
 import { useCommands } from '@visor/ui/commands/registry';
 import type { Command } from '@visor/ui/commands/registry';
 import { ListX, RotateCcw, Save, SaveAll } from 'lucide-react';
@@ -89,7 +90,7 @@ export const useTabFileCommands = (options: TabFileCommands) => {
     {
       id: REOPEN_TAB,
       leader: 'leader.reopen-tab' as const,
-      label: 'Reopen closed tab',
+      label: definition('leader.reopen-tab').label,
       icon: RotateCcw,
       keys: 'app.reopen-tab',
       run: () => void reopen(),

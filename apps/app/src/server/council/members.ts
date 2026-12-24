@@ -14,7 +14,7 @@ import { answerText } from '~/server/workflow/subagents/ending';
 import { assign, settleRecord } from '~/server/workflow/subagents/follow-up';
 
 import { memberRule, ownWorktree, withheldTools } from './access';
-import { isWorking, TERMINAL } from './coordinator';
+import { TERMINAL, worksOnItsOwn } from './coordinator';
 import type { CoordinatorInput, CoordinatorState, Runtime } from './coordinator';
 import { CouncilDoc, findRun, readRun } from './documents';
 import type { StoredCouncilRun, StoredMember } from './documents';
@@ -303,7 +303,7 @@ export const startRole = async (
   await runtime.commit(async (tx) => {
     const stored = findRun((await tx.doc(CouncilDoc, owner)).runs, run.id);
 
-    if (!stored || !isWorking(stored)) return TERMINAL;
+    if (!stored || !worksOnItsOwn(stored)) return TERMINAL;
 
     stored.phase = PHASES[role];
 

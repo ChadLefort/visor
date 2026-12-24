@@ -198,7 +198,13 @@ const poll = async (state: PushState) => {
 
   state.polling = true;
 
-  if (!(await hears(state).catch(() => false))) {
+  const listening = await hears(state).catch((error: unknown) => {
+    logger.warning('Notifications could not tell who listens: {error}', { error });
+
+    return false;
+  });
+
+  if (!listening) {
     state.listening = false;
     state.polling = false;
 

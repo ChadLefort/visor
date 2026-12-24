@@ -11,10 +11,11 @@ import { Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
 import { createElement, Fragment } from 'react';
 import type { FC, ReactNode } from 'react';
 import { Link } from 'react-aria-components';
+
+import { trimUrl } from '~/web/shared/markdown/trim-url';
 import './assets/rich-text.css';
 
 const BARE_URL = /\bhttps?:\/\/[^\s<>"']+/g;
-const TRAILING_PUNCTUATION = /[.,;:!?)\]}'"]+$/;
 
 // A malformed escape, like `mailto:%`, keeps its raw form rather than failing the whole page.
 const decoded = (value: string) => {
@@ -49,7 +50,7 @@ const autolinked = (value: string) => {
   let last = 0;
 
   for (const match of value.matchAll(BARE_URL)) {
-    const href = match[0].replace(TRAILING_PUNCTUATION, '');
+    const href = trimUrl(match[0]);
     const url = linkTarget(href);
 
     if (!url) continue;

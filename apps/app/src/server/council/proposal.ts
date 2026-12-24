@@ -10,6 +10,7 @@ import type {
   CouncilSlot,
   EditCouncil,
 } from '@visor/shared/agents/council';
+import { councilWorking } from '@visor/shared/agents/council-progress';
 import { hasStages } from '@visor/shared/chats/ticket';
 import { modelReference } from '@visor/shared/models/model-options';
 import { RequestError } from '@visor/shared/responses';
@@ -32,10 +33,9 @@ import { publicDefinition } from './catalog';
 import {
   coordinatorRef,
   coordinatorTask,
-  isUnfinished,
-  isWorking,
   markStopped,
   workingCouncil,
+  worksOnItsOwn,
 } from './coordinator';
 import type { CoordinatorInput } from './coordinator';
 import { CouncilDoc, findRun } from './documents';
@@ -371,12 +371,14 @@ export const stopCouncil = async (
 
   const task = coordinatorTask(run);
 
-  if (task !== undefined && isUnfinished(run)) await harness.abortTask(task, dependencies.context);
+  if (task !== undefined && councilWorking(run)) {
+    await harness.abortTask(task, dependencies.context);
+  }
 
   await conversation.commit(async (tx) => {
     const stored = findRun((await tx.doc(CouncilDoc, conversation.id)).runs, runId);
 
-    if (stored && isUnfinished(stored)) markStopped(stored, Date.now());
+    if (stored && councilWorking(stored)) markStopped(stored, Date.now());
   }, dependencies.context);
 
   // A run waiting on the owner's pick has no task left to clean up after it.
@@ -396,7 +398,7 @@ export const stopCouncilMember = async (
   const doc = await harness.snapshot(CouncilDoc, conversation.id, dependencies.context);
   const run = doc && findRun(doc.runs, runId);
 
-  if (!run || !isWorking(run)) {
+  if (!run || !worksOnItsOwn(run)) {
     throw new RequestError('invalid-request', 'That council is not working.');
   }
 

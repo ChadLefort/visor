@@ -33,7 +33,7 @@ export type InstanceChoice = MentionInstance &
   InstanceVerdict & { online: boolean; todo: InstanceVerdict };
 
 export const useInstanceChoices = (project: string | undefined, vm?: string) => {
-  const link = useQuery({ ...linkOptions, staleTime: 60_000 }).data;
+  const link = useQuery(linkOptions).data;
   const members = link ? mentionInstances(link, vm) : [];
 
   const answers = useQuery({
@@ -63,7 +63,7 @@ const linkedSelf = (view: LinkView) =>
 type RunPlace = { url: string; name: string };
 
 export const useRunPlace = (instance: RunPlace | undefined): RunPlace | undefined => {
-  const self = useQuery({ ...linkOptions, staleTime: 60_000, select: linkedSelf }).data;
+  const self = useQuery({ ...linkOptions, select: linkedSelf }).data;
 
   return instance ?? (self && { url: self.url, name: self.name });
 };

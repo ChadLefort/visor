@@ -23,7 +23,7 @@ import { ItemDoc } from '~/server/workflow/documents';
 import { wordsFor } from '~/server/workflow/owners-word';
 import { refuseSubagent } from '~/server/workflow/primary-only';
 
-import { isWorking } from './coordinator';
+import { worksOnItsOwn } from './coordinator';
 import { CouncilDoc } from './documents';
 import { proposeCouncil, START_REFUSED, stopCouncil, stopCouncilMember } from './proposal';
 import { conversationSources } from './sources';
@@ -235,7 +235,7 @@ const stopAction = async (
 ) => {
   const { key } = await trackedItem(api, context);
   const { runs } = await readCouncil(dependencies, api.conversationId);
-  const run = runs.findLast(isWorking);
+  const run = runs.findLast(worksOnItsOwn);
 
   if (!run) throw new Error('No council of this conversation is working.');
 

@@ -148,9 +148,10 @@ export type FrameDependencies = {
   lan: () => FrameLan | undefined;
   authorities: FrameAuthoritiesSource;
   dashboard: () => Promise<Dashboard>;
-  commits: () => number;
+  watchCommits: (changed: () => void) => () => void;
   weather: () => Promise<FrameWeather | null>;
   linked: () => Promise<LinkedNeedsNow>;
+  watchLinked: (changed: () => void) => () => void;
   linkedChat: (url: string, key: string) => Promise<FrameChat | undefined>;
   archived: (keys: string[]) => Promise<readonly Ticket[]>;
   messages: (key: string) => Promise<readonly Message[]>;
@@ -176,8 +177,6 @@ export type FrameDependencies = {
   appDirectory: string;
 };
 
-const COMMIT_POLL_MS = 1000;
-const LINKED_POLL_MS = 10_000;
 const MINUTE = 60_000;
 
 const ALBUM_REFRESH_MS = 15 * MINUTE;
@@ -252,13 +251,13 @@ const clockOf = ({ dependencies, now }: Parts) => ({
   timeZone: dependencies.timeZone(),
 });
 
+// oxlint-disable-next-line visor/comments -- a linked instance can be asleep or gone
 /**
  * What the linked instances have on now, as last asked. Today reads it without waiting on a peer
- * that's asleep or gone; Today's watch asks again every few seconds, and says when it changed.
+ * that's asleep or gone; Today's watch asks again when one says it changed.
  */
 const createLinkedReader = (linked: FrameDependencies['linked']) => {
   let latest: LinkedNeedsNow = [];
-  let seen = JSON.stringify(latest);
 
   return {
     latest: () => latest,
@@ -267,13 +266,6 @@ const createLinkedReader = (linked: FrameDependencies['linked']) => {
         (now) => now.filter(({ error }) => !error),
         () => latest,
       );
-
-      const current = JSON.stringify(latest);
-      const changed = current !== seen;
-
-      seen = current;
-
-      return changed;
     },
   };
 };
@@ -319,35 +311,19 @@ const todaySource = (parts: Parts): FrameSources['today'] => ({
     );
   },
   watch: (changed) => {
-    let seen = parts.dependencies.commits();
-
-    const commits = every(COMMIT_POLL_MS, () => {
-      const current = parts.dependencies.commits();
-
-      if (current !== seen) changed();
-
-      seen = current;
-    });
-
-    // Events start and end, and todos come due, without a commit.
-    const minutes = every(MINUTE, changed);
-
-    // The linked instances commit elsewhere, so what they have on is asked for at once and again
-    // every few seconds instead.
-    const ask = () => {
-      void parts.linked.refresh().then((different) => {
-        if (different) changed();
-      });
-    };
+    const ask = () => void parts.linked.refresh().then(changed);
+    const stopCommits = parts.dependencies.watchCommits(changed);
+    const stopLinked = parts.dependencies.watchLinked(ask);
+    // oxlint-disable-next-line visor/comments -- an instance sends no word when only time passed
+    // Events start and end, and todos come due, here and on the linked instances without a word.
+    const stopMinutes = every(MINUTE, ask);
 
     ask();
 
-    const others = every(LINKED_POLL_MS, ask);
-
     return () => {
-      commits();
-      minutes();
-      others();
+      stopCommits();
+      stopLinked();
+      stopMinutes();
     };
   },
 });

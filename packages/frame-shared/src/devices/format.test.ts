@@ -4,6 +4,7 @@ import {
   agoText,
   clockText,
   dayNameText,
+  dueInText,
   dueLabel,
   FRAME_DUE_CASES,
   FRAME_DURATION_CASES,
@@ -27,14 +28,15 @@ it('says a reading to one decimal, with no space before ° or %, a space before 
   expect(readingText('unknown', 'W')).toBe('unknown W');
 });
 
-it('says when a todo is due the short way', () => {
-  for (const { due, overdue, today, label } of FRAME_DUE_CASES) {
-    expect({ due, label: dueLabel(due, overdue, new Date(`${today}T12:00:00`).getTime()) }).toEqual(
-      {
-        due,
-        label,
-      },
-    );
+it('says when a todo is due, the short way and the long way', () => {
+  for (const { due, overdue, today, label, long } of FRAME_DUE_CASES) {
+    const noon = new Date(`${today}T12:00:00`).getTime();
+
+    expect({
+      due,
+      label: dueLabel(due, overdue, noon),
+      long: dueInText(due, overdue, noon),
+    }).toEqual({ due, label, long });
   }
 });
 

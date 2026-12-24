@@ -19,6 +19,7 @@ import {
 import type { DayWindow } from '@visor/shared/calendar/calendar-view';
 import { PLANNED_KINDS } from '@visor/shared/calendar/planned';
 import type { PlannedItem } from '@visor/shared/calendar/planned';
+import { compareAscii } from '@visor/shared/order/order';
 import { tryParse } from '@visor/shared/try-parse';
 
 import { calendarLook } from './calendar-style';
@@ -126,8 +127,6 @@ export const externalLook = (item: CalendarItem) =>
 
 export const isEventItem = (item: CalendarItem): item is EventItem =>
   item.kind === 'event' || item.kind === 'home' || item.kind === 'google';
-
-const compareAscii = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
 export const calendarItems = (
   sources: Pick<CalendarSources, 'events' | 'home' | 'google' | 'reminder'>,

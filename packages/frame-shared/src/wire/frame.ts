@@ -609,7 +609,12 @@ export const FRAME_PHOTO_FIT = { cropLimit: 0.1, pairGap: 16 } as const;
 /** How long the slideshow's crossfade takes, as `idle.css` draws it, and how soon it moves past a photo that didn't load. */
 export const FRAME_SLIDESHOW = { fadeMs: 1200, retryMs: 10_000 } as const;
 
-export const FRAME_GATES = { voiceLingerMs: 8000, cameraLingerMs: 10_000 } as const;
+export const FRAME_GATES = {
+  voiceLingerMs: 8000,
+  cameraLingerMs: 10_000,
+  ringMs: 60_000,
+  climatePauseMs: 600,
+} as const;
 
 type FrameSize = { width: number; height: number };
 
@@ -876,6 +881,8 @@ export const FRAME_PAGE_CARDS_MAX = 32;
 
 export const FRAME_TABS_MAX = 6;
 
+export const FRAME_IDLE_CARDS_MAX = 8;
+
 export const FrameCardSchema = z.object({
   id: z.string().check(z.minLength(1), z.maxLength(64)),
   kind: FrameCardKindSchema,
@@ -951,7 +958,7 @@ export const FrameLayoutSchema = z.object({
   ),
   /** The tabs, in order; at least one. Row 0 of every tab is the header. */
   tabs: z.array(FrameScreenSchema).check(z.minLength(1), z.maxLength(FRAME_TABS_MAX)),
-  idle: z.array(FrameCardSchema).check(z.maxLength(8)),
+  idle: z.array(FrameCardSchema).check(z.maxLength(FRAME_IDLE_CARDS_MAX)),
   photoFit: z.enum(['fit', 'fill']),
   panelOpacity: z.optional(
     z.int().check(z.minimum(FRAME_PANEL.opacity.min), z.maximum(FRAME_PANEL.opacity.max)),

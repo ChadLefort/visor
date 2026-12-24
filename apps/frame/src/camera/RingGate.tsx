@@ -1,9 +1,10 @@
+import { FRAME_GATES } from '@visor/frame-shared/wire/frame';
 import { useEffect, useState } from 'react';
 
 import { useLayout } from '../data/layout';
 import { useFrame } from '../data/store';
 import { useCameraViews } from './lazy';
-import { cameraLabel, RING_MS } from './ring';
+import { cameraLabel } from './ring';
 
 /** A voice satellite in use comes first; the doorbell shows again if it's still ringing when the satellite is done. */
 export const RingGate = () => {
@@ -17,7 +18,10 @@ export const RingGate = () => {
   useEffect(() => {
     if (!ring) return undefined;
 
-    const timer = setTimeout(() => setExpired(ring.heard), ring.heard + RING_MS - Date.now());
+    const timer = setTimeout(
+      () => setExpired(ring.heard),
+      ring.heard + FRAME_GATES.ringMs - Date.now(),
+    );
 
     return () => clearTimeout(timer);
   }, [ring]);

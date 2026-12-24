@@ -3,6 +3,7 @@ import { BACKEND_RESTART } from '@visor/shared/link/backend-restart';
 import { LinkSyncSchema } from '@visor/shared/link/link';
 import type { LinkSync, LinkView } from '@visor/shared/link/link';
 import { LINK_SYNC } from '@visor/shared/link/link-words';
+import { QUERY_TIMING } from '@visor/shared/streams/query-timing';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 import { useState } from 'react';
@@ -21,6 +22,7 @@ const link = hc<LinkApp>('/api').link;
 export const linkOptions = queryOptions({
   queryKey: LINK_KEY,
   queryFn: ({ signal }) => call(link.$get(undefined, { init: { signal } })),
+  staleTime: 60_000,
 });
 
 /**
@@ -28,7 +30,7 @@ export const linkOptions = queryOptions({
  * whatever another instance names.
  */
 export const useIsLinked = () => {
-  const view = useQuery({ ...linkOptions, staleTime: 60_000 }).data;
+  const view = useQuery(linkOptions).data;
 
   return (url: string) =>
     Boolean(view?.linked && view.members.some((member) => member.url === url));
@@ -37,11 +39,14 @@ export const useIsLinked = () => {
 const membersOf = (view: LinkView) => (view.linked ? view.members : []);
 
 export const useLinkMember = (url: string) =>
-  useQuery({ ...linkOptions, staleTime: 60_000, select: membersOf }).data?.find(
-    (member) => member.url === url,
-  );
+  useQuery({ ...linkOptions, select: membersOf }).data?.find((member) => member.url === url);
 
-export const useLink = () => useQuery({ ...linkOptions, refetchInterval: 30_000 });
+export const useLink = () =>
+  useQuery({
+    ...linkOptions,
+    staleTime: QUERY_TIMING.standard.fresh,
+    refetchInterval: 30_000,
+  });
 
 export const useLinkedBackends = (enabled: boolean) =>
   useQuery({

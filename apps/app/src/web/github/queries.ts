@@ -2,6 +2,7 @@ import { keepPreviousData, queryOptions } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
 import { RUN_POLL_MS } from '@visor/shared/ci/ci-timing';
 import { splitRepository } from '@visor/shared/github/github';
+import { QUERY_TIMING } from '@visor/shared/streams/query-timing';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
@@ -36,8 +37,8 @@ const pull = github.pulls[':owner'][':name'][':number'];
 export const pullsOptions = queryOptions({
   queryKey: GITHUB_KEYS.pulls,
   queryFn: ({ signal }) => call(github.pulls.$get({ query: {} }, { init: { signal } })),
-  staleTime: 30_000,
-  refetchInterval: 60_000,
+  staleTime: QUERY_TIMING.githubPulls.fresh,
+  refetchInterval: QUERY_TIMING.githubPulls.every,
   meta: { links: true },
 });
 
@@ -46,7 +47,7 @@ export const pullHistoryOptions = (state: 'merged' | 'closed') =>
   queryOptions({
     queryKey: [...GITHUB_KEYS.pullHistory, state],
     queryFn: ({ signal }) => call(github.pulls.$get({ query: { state } }, { init: { signal } })),
-    staleTime: 10 * 60_000,
+    staleTime: QUERY_TIMING.githubClosedPulls.fresh,
     refetchInterval: false,
     meta: { links: true },
   });
@@ -56,8 +57,8 @@ export const everyPullOptions = (state: 'open' | 'merged' | 'closed') =>
     queryKey: [...GITHUB_KEYS.everyPull, state],
     queryFn: ({ signal }) =>
       call(github.pulls.all.$get({ query: { state } }, { init: { signal } })),
-    staleTime: state === 'open' ? 30_000 : 10 * 60_000,
-    refetchInterval: state === 'open' ? 60_000 : false,
+    staleTime: QUERY_TIMING[state === 'open' ? 'githubPulls' : 'githubClosedPulls'].fresh,
+    refetchInterval: state === 'open' ? QUERY_TIMING.githubPulls.every : false,
     meta: { links: true },
   });
 
@@ -82,7 +83,7 @@ export const reviewerCandidatesOptions = (repository: string, number: number, qu
           { init: { signal } },
         ),
       ),
-    staleTime: 5 * 60_000,
+    staleTime: QUERY_TIMING.lookups.fresh,
     placeholderData: keepPreviousData,
   });
 
@@ -99,8 +100,8 @@ export const pullOptions = (repository: string, number: number) =>
     queryKey: [...GITHUB_KEYS.pull, repository, number],
     queryFn: ({ signal }) =>
       call(pull.$get({ param: pullParam(repository, number), query: {} }, { init: { signal } })),
-    staleTime: 30_000,
-    refetchInterval: 60_000,
+    staleTime: QUERY_TIMING.githubPulls.fresh,
+    refetchInterval: QUERY_TIMING.githubPulls.every,
   });
 
 export const refreshPull = (client: QueryClient, repository: string, number: number) =>
@@ -123,8 +124,8 @@ export const ticketPullsOptions = (ticket: string) =>
     queryKey: [...GITHUB_KEYS.ticket, ticket],
     queryFn: ({ signal }) =>
       call(github.tickets[':key'].pulls.$get({ param: { key: ticket } }, { init: { signal } })),
-    staleTime: 60_000,
-    refetchInterval: 120_000,
+    staleTime: QUERY_TIMING.githubTicketPulls.fresh,
+    refetchInterval: QUERY_TIMING.githubTicketPulls.every,
   });
 
 export const invalidatePull = (client: QueryClient, repository: string, number: number) =>

@@ -1,8 +1,8 @@
 # Publishes the marketing site and its docs to Cloudflare, as the visor-site Worker serving its
 # static build (apps/site/wrangler.jsonc) at visor.chadlefort.com. It runs only by hand, to save
-# Actions minutes; `GITHUB_TOKEN=$(gh auth token) bun run site:deploy` does the same from the
-# owner's Mac. Run it after the site changes or a release is published, since the build reads that
-# release's files for the download buttons.
+# Actions minutes; `bun run site:deploy` does the same from the owner's Mac. Run it
+# after the site changes or a release is published, since the build reads that release's files for
+# the download buttons.
 #
 # Secrets:
 #   CLOUDFLARE_API_TOKEN   Workers Editor on the visor-site Worker (Editor can't create Workers, and
@@ -43,8 +43,7 @@ jobs:
 
       - name: Typecheck and build
         run: bun run site:typecheck && bun run site:build
-        # The build reads the latest release's files for the download buttons; the repository is
-        # private, so it needs the workflow's token.
+        # The build looks up the latest release's files for the download buttons only with a token.
         env:
           GITHUB_TOKEN: ${{ github.token }}
 

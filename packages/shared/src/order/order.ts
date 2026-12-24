@@ -6,6 +6,8 @@ export type Place = z.infer<typeof PlaceSchema>;
 
 export type Placement = { target: string; place: Place };
 
+export const compareAscii = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
 type Groups = readonly (readonly string[])[];
 
 export const moveWithin = (groups: Groups, item: string, { target, place }: Placement) => {

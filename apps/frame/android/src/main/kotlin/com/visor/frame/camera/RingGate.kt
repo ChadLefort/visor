@@ -7,7 +7,7 @@ import org.json.JSONTokener
 
 data class Ring(val camera: String, val heard: Long)
 
-class RingGate(private val holdMs: Long = HOLD_MS) {
+class RingGate(private val holdMs: Long = FrameWire.RING_MS) {
   var ring: Ring? = null
     private set
   private var dismissed: Long? = null
@@ -33,7 +33,6 @@ class RingGate(private val holdMs: Long = HOLD_MS) {
   }
 
   companion object {
-    const val HOLD_MS = 60_000L
     const val EVENT = FrameWire.RING_EVENT
 
     private val CAMERA = Regex(FrameWire.CAMERA_ENTITY_PATTERN)

@@ -1,0 +1,213 @@
+[
+  {
+    "name": "names a split column, and a status nobody has mapped",
+    "board": {
+      "id": 1,
+      "name": "TEST Sprint board",
+      "projectKeys": ["TEST"],
+      "columns": [
+        {
+          "name": "In Development",
+          "statuses": [
+            {
+              "id": "1",
+              "name": "In Development"
+            }
+          ]
+        },
+        {
+          "name": "In QA",
+          "statuses": [
+            {
+              "id": "2",
+              "name": "In QA"
+            },
+            {
+              "id": "3",
+              "name": "QA Passed"
+            }
+          ]
+        },
+        {
+          "name": "Done",
+          "statuses": [
+            {
+              "id": "4",
+              "name": "Done"
+            },
+            {
+              "id": "5",
+              "name": "Won't Do"
+            }
+          ]
+        },
+        {
+          "name": "In Progress",
+          "statuses": [
+            {
+              "id": "6",
+              "name": "In Progress"
+            }
+          ]
+        }
+      ],
+      "stages": {
+        "1": "building",
+        "2": "testing",
+        "3": "approved",
+        "4": "ignore",
+        "5": "ignore"
+      }
+    },
+    "cards": [
+      {
+        "id": "1",
+        "name": "In Development",
+        "place": "building"
+      },
+      {
+        "id": "2",
+        "name": "In QA",
+        "place": "testing"
+      },
+      {
+        "id": "3",
+        "name": "QA Passed",
+        "column": "In QA",
+        "place": "approved"
+      },
+      {
+        "id": "4",
+        "name": "Done",
+        "place": "ignore"
+      },
+      {
+        "id": "5",
+        "name": "Won't Do",
+        "place": "ignore"
+      },
+      {
+        "id": "6",
+        "name": "In Progress"
+      }
+    ],
+    "warnings": [
+      {
+        "kind": "unmapped",
+        "column": "In Progress",
+        "statuses": ["In Progress"],
+        "text": "In Progress is new. Visor won't act on it until you map it."
+      }
+    ]
+  },
+  {
+    "name": "lists stages whose columns left in the order of the stages, not of their status ids",
+    "board": {
+      "id": 2,
+      "name": "TEST Sprint board",
+      "projectKeys": ["TEST"],
+      "columns": [
+        {
+          "name": "To Do",
+          "statuses": [
+            {
+              "id": "1",
+              "name": "To Do"
+            }
+          ]
+        }
+      ],
+      "stages": {
+        "1": "new",
+        "2": "approved",
+        "10": "testing",
+        "11": "ignore"
+      }
+    },
+    "cards": [
+      {
+        "id": "1",
+        "name": "To Do",
+        "place": "new"
+      }
+    ],
+    "warnings": [
+      {
+        "kind": "uncovered",
+        "stage": "building",
+        "removed": false,
+        "text": "Building has no status, so intake can't start tickets."
+      },
+      {
+        "kind": "uncovered",
+        "stage": "testing",
+        "removed": true,
+        "text": "Testing has no status since its column left the board. Visor can't tell when a ticket gets there."
+      },
+      {
+        "kind": "uncovered",
+        "stage": "approved",
+        "removed": true,
+        "text": "QA passed has no status since its column left the board. Visor can't tell when a ticket gets there."
+      }
+    ]
+  },
+  {
+    "name": "says that building left, after the statuses that are new",
+    "board": {
+      "id": 3,
+      "name": "TEST Sprint board",
+      "projectKeys": ["TEST"],
+      "columns": [
+        {
+          "name": "QA",
+          "statuses": [
+            {
+              "id": "2",
+              "name": "In QA"
+            },
+            {
+              "id": "3",
+              "name": "QA Passed"
+            },
+            {
+              "id": "4",
+              "name": "QA Failed"
+            }
+          ]
+        }
+      ],
+      "stages": {
+        "9": "building"
+      }
+    },
+    "cards": [
+      {
+        "id": "2",
+        "name": "In QA"
+      },
+      {
+        "id": "3",
+        "name": "QA Passed"
+      },
+      {
+        "id": "4",
+        "name": "QA Failed"
+      }
+    ],
+    "warnings": [
+      {
+        "kind": "unmapped",
+        "column": "QA",
+        "statuses": ["In QA", "QA Passed", "QA Failed"],
+        "text": "In QA, QA Passed, and QA Failed are new. Visor won't act on them until you map them."
+      },
+      {
+        "kind": "uncovered",
+        "stage": "building",
+        "removed": true,
+        "text": "Building has no status since its column left the board, so intake can't start tickets."
+      }
+    ]
+  }
+]

@@ -1,3 +1,4 @@
+import { definition } from '@visor/shared/navigation/keybindings';
 import type { Command } from '@visor/ui/commands/registry';
 import { FlaskConical, TestTubeDiagonal } from 'lucide-react';
 
@@ -63,14 +64,14 @@ export const runCommands = (session: FileSession, type: TerminalTyping['type']):
   {
     id: RUN_TEST,
     leader: 'leader.run-test' as const,
-    label: 'Run the test under the cursor',
+    label: definition('leader.run-test').label,
     icon: FlaskConical,
     run: () => runTestHere(session, type),
   },
   {
     id: RUN_TEST_FILE,
     leader: 'leader.run-test-file' as const,
-    label: 'Run this file’s tests',
+    label: definition('leader.run-test-file').label,
     icon: TestTubeDiagonal,
     run: () => runFileTests(session, type),
   },

@@ -54,18 +54,34 @@ const openHarness = async () => {
       });
     }, context);
 
-  return { conversation, counts: commits.counts, note };
+  return { conversation, counts: commits.counts, watch: commits.watch, note };
 };
 
+it('tells every watcher of a settled commit until it stops watching', async () => {
+  const { note, watch } = await openHarness();
+  const heard = [0, 0];
+  const stop = watch(() => heard[0]++);
+
+  watch(() => heard[1]++);
+  await note('one');
+  stop();
+  await note('two');
+  expect(heard).toEqual([1, 2]);
+});
+
 it("counts a reply's streaming text for its conversation but not as settled", async () => {
-  const { conversation, counts } = await openHarness();
+  const { conversation, counts, watch } = await openHarness();
   const { id } = conversation;
+  let told = 0;
+
+  watch(() => told++);
 
   await conversation.commit(async (tx) => {
     (await tx.doc(LiveDoc, id)).generation = { attempt: 1 };
   }, context);
 
   expect(counts).toMatchObject({ count: 1, settled: 0 });
+  expect(told).toBe(0);
   expect(counts.conversations.get(id)).toBe(1);
 
   await conversation.commit(async (tx) => {

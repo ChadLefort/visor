@@ -33,7 +33,7 @@ export const buildGithubLogContentKeys = (lines: VisibleGithubLogLine[]) => {
   const lineKeyCounts = new Map<string, number>();
 
   return lines.map((line) => {
-    const signature = `${line.text}-${line.color}-${line.segments.length}`;
+    const signature = `${line.content}-${line.color}`;
     const occurrence = lineKeyCounts.get(signature) ?? 0;
 
     lineKeyCounts.set(signature, occurrence + 1);

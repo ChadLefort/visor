@@ -633,6 +633,50 @@ describe('the frame API', () => {
     ).toBe(404);
   });
 
+  test('shows what a linked instance has on as soon as it says that changed', async () => {
+    const f = await start();
+    const { cookie } = await pair(f, await f.signIn());
+    const instance = { url: 'https://lab.example.test', name: 'Lab Mac' };
+    const told = new Set<() => void>();
+    let items: object[] = [];
+
+    Object.assign(f.app.link, {
+      linkedNow: async () => [{ instance, items }],
+      watchLinked: (listener: () => void) => {
+        told.add(listener);
+
+        return () => told.delete(listener);
+      },
+    });
+
+    const stream = await f.request('/api/frame/stream', { headers: { cookie } });
+    const reader = stream.body?.pipeThrough(new TextDecoderStream()).getReader();
+
+    if (!reader) throw new Error('The stream has no body.');
+
+    let text = '';
+
+    while (!text.includes('event: today')) text += (await reader.read()).value ?? '';
+
+    items = [
+      {
+        key: 'chat-sync',
+        summary: 'Sync the photos',
+        status: 'running',
+        kind: 'chat',
+        readable: true,
+        updatedAt: new Date().toISOString(),
+      },
+    ];
+
+    for (const tell of told) tell();
+
+    while (!text.includes('Sync the photos')) text += (await reader.read()).value ?? '';
+
+    await reader.cancel();
+    expect(told.size).toBe(0);
+  });
+
   test('revoking a frame ends its open stream at once, not at the next session check', async () => {
     const f = await start();
     const owner = await f.signIn();

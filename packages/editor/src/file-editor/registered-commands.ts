@@ -1,3 +1,4 @@
+import { definition } from '@visor/shared/navigation/keybindings';
 import { FilePlus2, Redo2, Save, Undo2 } from 'lucide-react';
 
 import type { EditorPane } from '../browser/editor-pane';
@@ -25,7 +26,7 @@ const savingCommands = (
         {
           id: SAVE_FILE,
           leader: 'leader.save' as const,
-          label: 'Save file',
+          label: definition('leader.save').label,
           icon: Save,
           run: save,
         },
@@ -36,7 +37,7 @@ const savingCommands = (
         {
           id: UNDO_FILE_EDITS,
           leader: 'leader.undo-files' as const,
-          label: 'Undo that change in every file',
+          label: definition('leader.undo-files').label,
           icon: Undo2,
           run: () => void undoFileEdits(session),
         },

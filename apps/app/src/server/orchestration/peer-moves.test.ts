@@ -2,6 +2,8 @@ import { afterEach, expect, test } from 'bun:test';
 import { mkdir, readdir, utimes } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { configure, getConfig } from '@logtape/logtape';
+import type { LogRecord } from '@logtape/logtape';
 import { LINK_RUN_BUNDLE_PATH } from '@visor/shared/link/link';
 import { RequestError } from '@visor/shared/responses';
 import { eventually } from '@visor/testing/eventually.fixture';
@@ -649,6 +651,21 @@ test("a branch that can't come home keeps the run where it is, and a later move 
 
   await commitOnBranch(mac, run.instance?.key ?? '', there, 'PROJ-1-api');
 
+  const logging = getConfig();
+  const logged: LogRecord[] = [];
+
+  await configure({
+    sinks: { capture: (record) => void logged.push(record) },
+    loggers: [
+      { category: ['visor', 'orchestration', 'move'], sinks: ['capture'], lowestLevel: 'debug' },
+      { category: ['logtape', 'meta'], lowestLevel: 'warning' },
+    ],
+    reset: true,
+  });
+  opens.push(() => {
+    if (logging) void configure({ ...logging, reset: true });
+  });
+
   runGate.askOnMove = true;
 
   const mend = breakBundles(MAC);
@@ -657,6 +674,9 @@ test("a branch that can't come home keeps the run where it is, and a later move 
   await eventually(async () => (await runsOf(tower))[0]?.note?.startsWith("It wasn't moved"));
   expect(await runsOf(tower)).toHaveLength(1);
   expect((await runsOf(tower))[0]?.state).not.toBe('moved');
+  expect(logged.map(({ properties }) => properties)).toEqual([
+    { run: run.key, error: expect.any(RequestError) },
+  ]);
 
   mend();
   await tower.split.moveRun('PROJ-1', 'API part', TOWER);

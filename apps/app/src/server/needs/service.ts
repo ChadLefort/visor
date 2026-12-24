@@ -219,7 +219,11 @@ const ownRows = async (
 // on now.
 const sharedRows = (dependencies: NeedsDependencies, reads: OwnReads, now: number) =>
   within(
-    ownRows(dependencies, reads, now).catch(() => undefined),
+    ownRows(dependencies, reads, now).catch((error: unknown) => {
+      logger.warning('Couldn’t read the Needs you rows to share: {error}', { error });
+
+      return undefined;
+    }),
     SHARE_MS,
     undefined,
   );

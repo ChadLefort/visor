@@ -52,8 +52,6 @@ const countCommit = (commits: CommitCounts, { changes }: CommitPublication) => {
 
   const settled = !changes.every(streaming);
 
-  if (settled) commits.settled++;
-
   for (const change of changes) {
     if (change.type === 'conversation' && change.value.owner) {
       commits.owners.set(change.value.id, change.value.owner.conversationId);
@@ -90,7 +88,7 @@ const countCommit = (commits: CommitCounts, { changes }: CommitPublication) => {
     }
   }
 
-  return touched;
+  return settled ? touched : undefined;
 };
 
 const BoardSchema = z.object({ tickets: z.record(z.string(), z.number()) });
@@ -137,10 +135,11 @@ const forget = (commits: CommitCounts, gone: ReadonlySet<ConversationId>) => {
   }
 };
 
-export const countCommits = (
-  harness: Harness,
-  settled: (touched?: ReadonlySet<ConversationId>) => void = () => {},
-) => {
+type CommitWatcher = (touched?: ReadonlySet<ConversationId>) => void;
+
+export const countCommits = (harness: Harness) => {
+  const watchers = new Set<CommitWatcher>();
+
   const counts: CommitCounts = {
     count: 0,
     settled: 0,
@@ -150,13 +149,18 @@ export const countCommits = (
     owners: new Map(),
   };
 
+  const settled: CommitWatcher = (touched) => {
+    counts.settled++;
+
+    for (const watcher of watchers) watcher(touched);
+  };
+
   let board: ReadonlySet<ConversationId> | undefined;
 
   const observation = harness.observeCommits({
     advance: (publication) => {
-      const before = counts.settled;
-
       const touched = countCommit(counts, publication);
+
       const listed = boardConversations(publication.changes);
 
       if (listed) {
@@ -167,16 +171,20 @@ export const countCommits = (
         board = listed;
       }
 
-      if (counts.settled !== before) settled(touched);
+      if (touched) settled(touched);
     },
     end: () => {},
   });
 
   return {
     counts,
-    settle: () => {
-      counts.settled++;
-      settled();
+    settle: () => settled(),
+    watch: (watcher: CommitWatcher) => {
+      watchers.add(watcher);
+
+      return () => {
+        watchers.delete(watcher);
+      };
     },
     stop: () => observation.detach(),
   };

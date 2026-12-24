@@ -9,6 +9,8 @@ import { streamingMarkdownExtension } from '@tanstack/markdown/extensions/stream
 import { fileAt, MENTION_TOKEN, mentionStartsAt } from '@visor/shared/composer/mentions';
 import { decodeNamedCharacterReference } from 'decode-named-character-reference';
 
+import { trimUrl } from './trim-url';
+
 // TanStack's own screen drops executable schemes but keeps tel:, so links also have to be web,
 // mail or relative.
 const safeUrl: UrlTransform = (_url, _kind, screened) =>
@@ -20,21 +22,6 @@ export const LINK_SCHEME = /https?:\/\//i;
 
 const BARE_URL = new RegExp(`${LINK_SCHEME.source}[^\\s<>\`"]+`, 'iy');
 const ANGLE_URL = /<(https?:\/\/[^\s<>]+)>/iy;
-const TRAILING = /[.,:;!?*_~'"]+$/;
-
-const count = (text: string, character: string) => text.split(character).length - 1;
-
-// Like GitHub, punctuation ending a sentence isn't part of the URL, and a closing parenthesis is
-// only when the URL opened one.
-const trimUrl = (url: string) => {
-  let trimmed = url.replace(TRAILING, '');
-
-  while (trimmed.endsWith(')') && count(trimmed, '(') < count(trimmed, ')')) {
-    trimmed = trimmed.slice(0, -1).replace(TRAILING, '');
-  }
-
-  return trimmed;
-};
 
 const matchUrl = ({ source, index }: InlineParseContext) => {
   ANGLE_URL.lastIndex = index;

@@ -21,17 +21,32 @@ import Testing
   #expect(UsageRange.standard.days == 30)
 }
 
+private struct PaceCase: Decodable {
+  let name: String
+  let limit: ProviderUsage.Limit
+  let now: String
+  let fullAt: String?
+}
+
+@Test func saysWhenALimitFillsLikeTheWeb() throws {
+  let cases: [PaceCase] = try sharedFixture("apps/app/src/web/usage/usage-pace.fixtures.json")
+
+  for item in cases {
+    let now = try #require(ISO8601.date(item.now))
+
+    #expect(item.limit.fullAt(now) == item.fullAt.flatMap(ISO8601.date), "\(item.name)")
+  }
+}
+
 @Test func namesALimitsWindowAsTheDesktopDoes() throws {
   let json = """
     {"label":"Weekly limit","kind":"window","windowMinutes":10080,"percentage":50,
      "resetAt":"2026-12-22T00:00:00.000Z"}
     """
   let limit = try JSONDecoder().decode(ProviderUsage.Limit.self, from: Data(json.utf8))
-  let now = try #require(ISO8601.date("2026-12-18T00:00:00.000Z"))
 
   #expect(limit.windowName == "Weekly")
   #expect(limit.window == .calendar)
-  #expect(limit.fullAt(now) == ISO8601.date("2026-12-21T00:00:00.000Z"))
 }
 
 @Test func saysHowManyResetsAreBanked() throws {

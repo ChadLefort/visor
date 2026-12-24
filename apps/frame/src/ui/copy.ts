@@ -16,6 +16,7 @@ export const FRAME_COPY = {
   waitingOnYou: 'Waiting on you',
   chatGone: 'No longer on Today',
   chatGoneDetail: 'This chat finished or moved on, so the frame no longer shows it.',
+  someoneAtDoor: 'Someone’s at the front door',
   readOnlyHere: 'Read only here',
   talkHint: 'Talk about it, and the Voice PE listens. What you say goes to this chat.',
   sayReply: 'Say your reply…',

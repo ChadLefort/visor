@@ -32,11 +32,12 @@ export type FrameApplication = {
   dashboard: () => Promise<Dashboard>;
   link: {
     linkedNow: () => Promise<LinkedNeedsNow>;
+    watchLinked: (changed: () => void) => () => void;
     frameChatOn: (url: string, key: string) => Promise<FrameChat | undefined>;
     view: () => LinkView;
   };
   archived: (query: ArchivedQuery) => Promise<ArchivedPage>;
-  commits: { settled: number };
+  watchCommits: (changed: () => void) => () => void;
   conversations: {
     approve: (key: string) => Promise<void>;
     message: (
@@ -95,9 +96,10 @@ export const openFrame = (
         ...(chats ? { chats: chats.filter(shown) } : {}),
       };
     },
-    commits: () => app.commits.settled,
+    watchCommits: (changed) => app.watchCommits(changed),
     weather: app.homeAssistant.weather,
     linked: () => app.link.linkedNow(),
+    watchLinked: (changed) => app.link.watchLinked(changed),
     linkedChat: (url, key) => app.link.frameChatOn(url, key),
     archived: async (keys) => {
       const [{ items }, shown] = await Promise.all([

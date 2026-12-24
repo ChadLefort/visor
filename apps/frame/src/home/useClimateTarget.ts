@@ -1,9 +1,8 @@
+import { FRAME_GATES } from '@visor/frame-shared/wire/frame';
 import type { FrameEntity, FrameHomeCall } from '@visor/frame-shared/wire/frame';
 import { useEffect, useRef } from 'react';
 
 import { useHeld } from './useHeld';
-
-const PAUSE_MS = 600;
 
 export const useClimateTarget = (
   entity: FrameEntity,
@@ -28,7 +27,7 @@ export const useClimateTarget = (
         void send({ entity: entity.id, service: 'set_temperature', data: { temperature } }).then(
           settle,
         ),
-      PAUSE_MS,
+      FRAME_GATES.climatePauseMs,
     );
   };
 

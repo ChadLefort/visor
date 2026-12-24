@@ -2,6 +2,7 @@ import type { FrameIconName } from '@visor/frame-shared/icons/icons';
 import { useContext, useEffect, useRef } from 'react';
 
 import { DashboardShown } from '../active/shown';
+import { FRAME_COPY } from '../ui/copy';
 import { OwnerIcon } from '../ui/OwnerIcon';
 import { LiveVideo } from './LiveVideo';
 import { cameraError } from './signalling';
@@ -76,7 +77,7 @@ export const Takeover = ({
           <OwnerIcon name={icon} size={24} />
           {title}
         </span>
-        <strong>Someone’s at the front door</strong>
+        <strong>{FRAME_COPY.someoneAtDoor}</strong>
       </div>
     </dialog>
   );

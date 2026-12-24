@@ -8,6 +8,7 @@ import {
   namedWorkflows,
   reachable,
   SHIPPED_WORKFLOWS,
+  STAGE_CANVAS_LIMIT,
   STAGE_ID_LIMIT,
   stageLanes,
   WORKFLOW_NAME_LIMIT,
@@ -557,10 +558,8 @@ export const setReturn = (
   );
 };
 
-const CANVAS_LIMIT = 100_000;
-
 const canvasNumber = (value: number) =>
-  Math.min(CANVAS_LIMIT, Math.max(-CANVAS_LIMIT, Math.round(value)));
+  Math.min(STAGE_CANVAS_LIMIT, Math.max(-STAGE_CANVAS_LIMIT, Math.round(value)));
 
 export const placeStages = (
   stages: readonly StageDraft[],

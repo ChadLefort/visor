@@ -10,16 +10,21 @@ const attributesOf = ({ bold, dim, italic, underline }: TerminalLook) =>
   (italic ? TextAttributes.ITALIC : 0) |
   (underline ? TextAttributes.UNDERLINE : 0);
 
-export const TerminalOutput = ({ text, color }: { text: string; color: string }) => {
-  const hex = useHex();
+type TerminalTextProps = { text: string; color: string; bold?: boolean };
 
-  return (
-    <text fg={color} wrapMode="word">
-      {terminalSpans(text, hex).map((span, index) => (
-        <span key={index} fg={span.color ?? color} attributes={attributesOf(span)}>
-          {span.text}
-        </span>
-      ))}
-    </text>
-  );
-};
+export const TerminalText = ({ text, color, bold = false }: TerminalTextProps) =>
+  terminalSpans(text, useHex()).map((span, index) => (
+    <span
+      key={index}
+      fg={span.color ?? color}
+      attributes={attributesOf({ ...span, bold: bold || span.bold })}
+    >
+      {span.text}
+    </span>
+  ));
+
+export const TerminalOutput = ({ text, color }: { text: string; color: string }) => (
+  <text fg={color} wrapMode="word">
+    <TerminalText text={text} color={color} />
+  </text>
+);

@@ -24,6 +24,12 @@ export const StageIdSchema = z
 
 export const STAGE_INSTRUCTIONS_LIMIT = 8000;
 
+export const STAGE_COMMAND_LIMIT = 500;
+
+export const STAGE_COMMANDS_MAX = 20;
+
+export const STAGE_CANVAS_LIMIT = 100_000;
+
 // Prompt text: lines and tabs, but no other control characters.
 const InstructionsSchema = z.string().check(
   z.maxLength(STAGE_INSTRUCTIONS_LIMIT, `Write up to ${STAGE_INSTRUCTIONS_LIMIT} characters.`),
@@ -42,11 +48,11 @@ const StageNameSchema = z.string().check(
 const CommandSchema = z.string().check(
   z.trim(),
   z.minLength(1, 'Write a command.'),
-  z.maxLength(500, 'Write up to 500 characters.'),
+  z.maxLength(STAGE_COMMAND_LIMIT, `Write up to ${STAGE_COMMAND_LIMIT} characters.`),
   z.refine((value) => !/\p{Cc}/u.test(value), 'Write the command on one line.'),
 );
 
-const CanvasSchema = z.int().check(z.gte(-100_000), z.lte(100_000));
+const CanvasSchema = z.int().check(z.gte(-STAGE_CANVAS_LIMIT), z.lte(STAGE_CANVAS_LIMIT));
 
 /**
  * What a stage does when it isn't the work itself: `split` waits for the owner to start a split,
@@ -69,7 +75,9 @@ export const WorkflowStageSchema = z.strictObject({
   id: StageIdSchema,
   name: StageNameSchema,
   instructions: InstructionsSchema,
-  commands: z.array(CommandSchema).check(z.maxLength(20, 'List up to 20 commands.')),
+  commands: z
+    .array(CommandSchema)
+    .check(z.maxLength(STAGE_COMMANDS_MAX, `List up to ${STAGE_COMMANDS_MAX} commands.`)),
   enabled: z.boolean(),
   /** No file edits, mutating commands, workspace preparation or starting chats. */
   readOnly: z.boolean(),

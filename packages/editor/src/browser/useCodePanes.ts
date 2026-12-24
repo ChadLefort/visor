@@ -1,3 +1,4 @@
+import { definition } from '@visor/shared/navigation/keybindings';
 import { useCommands } from '@visor/ui/commands/registry';
 import type { Command } from '@visor/ui/commands/registry';
 import { Columns2, ListChecks, Rows2, SquareTerminal, SwitchCamera, X } from 'lucide-react';
@@ -69,14 +70,14 @@ const paneCommands = (
         {
           id: CLOSE_PANE,
           leader: 'leader.close-pane' as const,
-          label: 'Close this pane',
+          label: definition('leader.close-pane').label,
           icon: X,
           run: closePane,
         },
         {
           id: OTHER_PANE,
           leader: 'leader.other-pane' as const,
-          label: 'Other pane',
+          label: definition('leader.other-pane').label,
           icon: SwitchCamera,
           run: () => moveTo(split.focus === 'first' ? 'second' : 'first'),
         },
@@ -85,14 +86,14 @@ const paneCommands = (
         {
           id: SPLIT_RIGHT,
           leader: 'leader.split-right' as const,
-          label: 'Split to the right',
+          label: definition('leader.split-right').label,
           icon: Columns2,
           run: () => openSplit('right'),
         },
         {
           id: SPLIT_BELOW,
           leader: 'leader.split-below' as const,
-          label: 'Split below',
+          label: definition('leader.split-below').label,
           icon: Rows2,
           run: () => openSplit('below'),
         },
@@ -114,7 +115,7 @@ const terminalCommands = (
   {
     id: RUN_TASK,
     leader: 'leader.run-task' as const,
-    label: 'Run a task',
+    label: definition('leader.run-task').label,
     icon: ListChecks,
     run: runTask,
   },

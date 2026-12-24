@@ -148,15 +148,19 @@ export const startBackgroundTask = <I, S extends { phase: string }, R, H extends
 ) =>
   tx.createTask(task, input, { ownership: { kind: 'conversation' }, background: true, ...options });
 
+export const taskLive = async (tx: Tx, id: TaskId) => {
+  const task = await tx.task(id);
+
+  return task !== undefined && !['completing', 'terminal'].includes(task.state.status);
+};
+
 export const ensureTask = async <I, S extends { phase: string }, R, H extends object>(
   tx: Tx,
   stored: string | undefined,
   task: Task<I, S, R, H>,
   input: I,
 ) => {
-  const live = stored && (await tx.task(durableId<TaskId>(Number(stored))));
-
-  if (live && !['completing', 'terminal'].includes(live.state.status)) return undefined;
+  if (stored && (await taskLive(tx, durableId<TaskId>(Number(stored))))) return undefined;
 
   return String(await startBackgroundTask(tx, task, input));
 };

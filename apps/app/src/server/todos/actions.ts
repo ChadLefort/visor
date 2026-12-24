@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 import type { Context } from '@earendil-works/chord/context';
 import type { ConversationId, Tx } from '@earendil-works/pi-durable';
+import { compareAscii } from '@visor/shared/order/order';
 import { RequestError } from '@visor/shared/responses';
 import { MAX_LINKS } from '@visor/shared/todos/planning-links';
 import { recentTodo } from '@visor/shared/todos/todo-list';
@@ -38,8 +39,6 @@ type TodoActionOptions = FeatureContext & {
   owner?: OwnerPrincipal;
   now?: () => number;
 };
-
-const compareAscii = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
 const orderTodos = (doc: TodoList | undefined, list: StoredTodo[]) => {
   const position = new Map(doc?.order.map((id, index) => [id, index]));

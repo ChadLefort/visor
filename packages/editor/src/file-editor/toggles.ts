@@ -1,3 +1,4 @@
+import { definition } from '@visor/shared/navigation/keybindings';
 import type { Command } from '@visor/ui/commands/registry';
 import { AlignLeft, ChevronsRight, ListOrdered, Sparkles, WrapText } from 'lucide-react';
 
@@ -25,7 +26,7 @@ export const viewToggleCommands = (session: FileSession): Command[] => [
   {
     id: TOGGLE_WORD_WRAP,
     leader: 'leader.word-wrap' as const,
-    label: 'Toggle word wrap',
+    label: definition('leader.word-wrap').label,
     icon: WrapText,
     run: () => {
       const on = !wrapsIn(session.path);
@@ -37,14 +38,14 @@ export const viewToggleCommands = (session: FileSession): Command[] => [
   {
     id: TOGGLE_RELATIVE_NUMBERS,
     leader: 'leader.relative-numbers' as const,
-    label: 'Toggle relative line numbers',
+    label: definition('leader.relative-numbers').label,
     icon: ListOrdered,
     run: toggle(session, 'relativeNumbers', 'Relative line numbers'),
   },
   {
     id: TOGGLE_INDENT_GUIDES,
     leader: 'leader.indent-guides' as const,
-    label: 'Toggle indent guides',
+    label: definition('leader.indent-guides').label,
     icon: AlignLeft,
     run: toggle(session, 'indentGuides', 'Indent guides'),
   },

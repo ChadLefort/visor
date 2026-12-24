@@ -16,7 +16,7 @@ Static HTML powers the tour and footer with zero client JavaScript, and the nav 
 
 The site imports One Dark tokens, fonts, buttons, and `MascotMark` from `@visor/ui`, the tagline and video thumbnails from `@visor/brand`, and `@visor/shared` beneath them. `tooling/lint/package-boundaries.ts` blocks imports from the app, editor, or CLIs.
 
-Each scene runs a pure timeline (`workflows-timeline.ts`, `split-timeline.ts`, `vms-timeline.ts`, `needs-timeline.ts`, `mascot-look.ts`) ticked only while centered in the viewport and frozen on a final frame under reduced motion. Each is unit-tested without a browser, and the matching `*-dots.ts` turns its state into dithered dots. Download buttons resolve the latest release assets when `GITHUB_TOKEN` is set (linking the releases page offline) and auto-select the DMG, `.deb`, `.rpm` or Arch package in the browser. The hero's install tabs open on the visitor's system.
+Each scene runs a pure timeline (`workflows-timeline.ts`, `split-timeline.ts`, `vms-timeline.ts`, `needs-timeline.ts`, `mascot-look.ts`) ticked only while centered in the viewport and frozen on a final frame under reduced motion. Each is unit-tested without a browser, and the matching `*-dots.ts` turns its state into dithered dots. Download buttons resolve the latest release assets when `GITHUB_TOKEN` is set, which `site:deploy` takes from `gh` (other builds link the releases page) and auto-select the DMG, `.deb`, `.rpm` or Arch package in the browser. The hero's install tabs open on the visitor's system.
 
 ## For agents
 
@@ -49,7 +49,7 @@ Because `astro check` does not support TypeScript 7, `site:typecheck` runs `tsc 
 
 The site deploys as a static-assets Cloudflare Worker (`visor-site` in `wrangler.jsonc`) serving `dist` with no Worker code. `public/_headers` caches hashed `/_astro/` assets for one year and revalidates HTML. `not_found_handling` serves `src/pages/404.astro` for all missing routes, with Starlight's 404 disabled.
 
-Deploys run manually to conserve Actions minutes. Sign in with `bunx wrangler@4.168.0 login` and run `GITHUB_TOKEN=$(gh auth token) bun run site:deploy`, or trigger `.github/workflows/site.yml` (which uses `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`). Scripts invoke pinned `bunx wrangler@4.168.0` with telemetry disabled so Wrangler is not a root dependency.
+Deploys run manually to conserve Actions minutes. Sign in with `bunx wrangler@4.168.0 login` and run `bun run site:deploy`, which stops when neither `GITHUB_TOKEN` nor `gh` has a token, or trigger `.github/workflows/site.yml` (which uses `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`). Scripts invoke pinned `bunx wrangler@4.168.0` with telemetry disabled so Wrangler is not a root dependency.
 
 Configure the CI token with Cloudflare's [Workers roles](https://developers.cloudflare.com/workers/authorization/workers/):
 

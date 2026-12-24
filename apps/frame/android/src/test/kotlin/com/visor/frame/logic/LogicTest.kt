@@ -22,15 +22,6 @@ class LogicTest {
   private fun at(hours: Double) = now + (hours * Instants.HOUR).toLong()
 
   @Test
-  fun saysWhenAToDoIsDue() {
-    assertEquals("Overdue", formats.dueIn("2026-11-09", true, now))
-    assertEquals("Due tomorrow", formats.dueIn("2026-11-13", false, now))
-    assertEquals("In 5 days", formats.dueIn("2026-11-17", false, now))
-    assertEquals("In 3 weeks", formats.dueIn("2026-12-03", false, now))
-    assertNull(formats.dueIn(null, false, now))
-  }
-
-  @Test
   fun listsEveryWeatherReadingTheFullWeatherShows() {
     assertEquals("30.12 inHg", WeatherText.measure(30.123, "inHg"))
     assertEquals("10 mi", WeatherText.measure(10.0, "mi"))

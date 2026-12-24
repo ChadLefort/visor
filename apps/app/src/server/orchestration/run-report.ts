@@ -1,6 +1,7 @@
 import type { Context } from '@earendil-works/chord/context';
 import { defineTask } from '@earendil-works/pi-durable';
 import type { Conversation, Tx } from '@earendil-works/pi-durable';
+import { getLogger } from '@logtape/logtape';
 import { MAX_MESSAGE_LENGTH } from '@visor/shared/chats/messages';
 import { hasStages } from '@visor/shared/chats/ticket';
 import type { LinkedWaiting, RunState, TicketState } from '@visor/shared/chats/ticket';
@@ -19,6 +20,8 @@ import type { StoredItem } from '~/server/workflow/documents';
 import { noteRuns, RUN_REPORT_ENTRY, runCopy, SplitDoc } from './documents';
 import type { StoredRun } from './documents';
 import type { RunWatchInput } from './split';
+
+const logger = getLogger(['visor', 'orchestration', 'run-report']);
 
 export type RunRead = {
   ticket: TicketState;
@@ -387,9 +390,16 @@ const moveStep = async (
   if (!pending.next && !over && !told) return 'waiting';
 
   // Whatever goes wrong keeps the run where it is, never leaving a move nothing finishes.
-  const moved = await dependencies.finishMove(input, run, look).catch((): MoveOutcome => ({
-    kept: "It wasn't moved: something went wrong on this instance.",
-  }));
+  const moved = await dependencies
+    .finishMove(input, run, look)
+    .catch((error: unknown): MoveOutcome => {
+      logger.warning('The move of run {run} could not be finished: {error}', {
+        run: run.key,
+        error,
+      });
+
+      return { kept: "It wasn't moved: something went wrong on this instance." };
+    });
 
   if (moved === 'moved' || moved === 'waiting') return moved;
 

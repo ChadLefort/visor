@@ -16,6 +16,7 @@ import type { ModelOption, ThinkingLevel } from '@visor/shared/models/model-opti
 import type { ModelPickerPreferences } from '@visor/shared/models/model-preferences';
 import { settingsForModel } from '@visor/shared/models/model-settings';
 import { selectModelUsage } from '@visor/shared/models/provider-usage';
+import { QUERY_TIMING } from '@visor/shared/streams/query-timing';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 import * as z from 'zod/mini';
@@ -38,7 +39,7 @@ export const useModelCatalog = (key: string) =>
     queryKey: modelCatalogKey(key),
     queryFn: ({ signal }) => call(conversation.models.$get(keyed(key), { init: { signal } })),
     enabled: Boolean(key),
-    staleTime: 5 * 60_000,
+    staleTime: QUERY_TIMING.lookups.fresh,
   });
 
 const AgentPickSchema = z.object({
@@ -122,7 +123,7 @@ export const useAgentPicks = (key: string) => {
 export const availableModelCatalogOptions = queryOptions({
   queryKey: modelCatalogKey('available'),
   queryFn: ({ signal }) => call(models.models.available.$get(undefined, { init: { signal } })),
-  staleTime: 5 * 60_000,
+  staleTime: QUERY_TIMING.lookups.fresh,
   retry: false,
 });
 

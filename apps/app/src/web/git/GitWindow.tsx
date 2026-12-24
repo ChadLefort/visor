@@ -5,6 +5,7 @@ import { commitScope, DEFAULT_SCOPE } from '@visor/shared/git/diff-scopes';
 import type { DiffScope } from '@visor/shared/git/diff-scopes';
 import type { GitStatus } from '@visor/shared/git/git';
 import { conversationsOf } from '@visor/shared/home/dashboard';
+import { definition } from '@visor/shared/navigation/keybindings';
 import { useCommands } from '@visor/ui/commands/registry';
 import { IconButton, Modal, ToggleIconButton } from '@visor/ui/controls/controls';
 import { morph } from '@visor/ui/controls/disclosure-motion';
@@ -221,7 +222,7 @@ const usePanelCommands = (tab: GitPanelTab, setTab: (tab: GitPanelTab) => void) 
     },
     {
       id: 'git-window-go-git',
-      label: 'Go to Git',
+      label: definition('leader.go-git').label,
       icon: GitBranch,
       leader: 'leader.go-git',
       replaces: ['leader.go-git', SHOW_GIT],
@@ -230,7 +231,7 @@ const usePanelCommands = (tab: GitPanelTab, setTab: (tab: GitPanelTab) => void) 
     },
     {
       id: 'git-window-history',
-      label: 'Git history',
+      label: definition('leader.git-history').label,
       icon: History,
       leader: 'leader.git-history',
       replaces: ['leader.git-history', SHOW_GIT_HISTORY],

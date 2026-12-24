@@ -152,14 +152,14 @@ const lineCommands = (session: FileSession): Command[] => [
   {
     id: SHOW_CHANGE,
     leader: 'leader.show-change' as const,
-    label: 'Show what HEAD has here',
+    label: definition('leader.show-change').label,
     icon: Eye,
     run: () => void showChange(session),
   },
   {
     id: REVERT_CHANGE,
     leader: 'leader.revert-change' as const,
-    label: 'Revert this change',
+    label: definition('leader.revert-change').label,
     icon: Undo2,
     run: () => void revertChangeAtCursor(session),
   },
@@ -173,7 +173,7 @@ const lineCommands = (session: FileSession): Command[] => [
   {
     id: OPEN_FILE_DIFF,
     leader: 'leader.file-diff' as const,
-    label: 'Open this file’s changes in the diff',
+    label: definition('leader.file-diff').label,
     icon: FileDiff,
     run: () => openFileDiff(session),
   },

@@ -1,3 +1,4 @@
+import { DICTATION } from '@visor/shared/speech/dictation';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
@@ -6,7 +7,6 @@ import { blobBase64 } from '~/web/shared/blob-base64';
 
 const speech = hc<SpeechApp>('/api').speech;
 
-const MODEL_POLL_MS = 1500;
 const NOT_SET_UP = 'Dictation needs whisper-cli and ffmpeg. Set up speech under Bot, Voice.';
 const NO_MODEL = 'Whisper’s model didn’t download. Try again, or pick another under Bot, Voice.';
 
@@ -36,7 +36,7 @@ const modelReady = async (onWaiting: (waiting: boolean) => void) => {
     }
 
     await new Promise<void>((resolve) => {
-      setTimeout(resolve, MODEL_POLL_MS);
+      setTimeout(resolve, DICTATION.installPollMs);
     });
   }
 };
