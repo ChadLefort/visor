@@ -3,7 +3,7 @@ title: Run from source
 description: Build Visor from a checkout, run it in a browser, install the Mac app you built, or run it as an always-on service.
 ---
 
-Run Visor from a Git checkout on headless servers, to test a branch, or to build the Mac app yourself.
+Run Visor from a Git checkout to test a branch, to change it, or to build the Mac app yourself. For a server without a screen, [Visor for the terminal](/docs/install/terminal/) needs no build.
 
 ## Before you start
 

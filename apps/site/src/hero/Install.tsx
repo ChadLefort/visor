@@ -6,7 +6,7 @@ import { Link, Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 
 import type { Downloads } from '../download/release';
 import { usePlatform } from '../download/usePlatform';
-import { INSTALL_STEPS } from '../links';
+import { INSTALL_STEPS, TERMINAL_STEPS } from '../links';
 
 const Copied = ({ text }: { text: string }) => (
   <>
@@ -35,7 +35,7 @@ export const Install = ({ downloads }: { downloads: Downloads }) => {
       onSelectionChange={(key) => setPicked(key.toString())}
     >
       <TabList aria-label="How to install">
-        {['mac', 'linux', 'agent'].map((id) => (
+        {['mac', 'linux', 'terminal', 'agent'].map((id) => (
           <Tab key={id} id={id} className="install-tab">
             {id}
           </Tab>
@@ -45,7 +45,7 @@ export const Install = ({ downloads }: { downloads: Downloads }) => {
         id="mac"
         note={
           <>
-            apple silicon. <Link href={INSTALL_STEPS}>install steps ↗</Link>
+            macos 27, apple silicon. <Link href={INSTALL_STEPS}>install steps ↗</Link>
           </>
         }
       >
@@ -55,6 +55,18 @@ export const Install = ({ downloads }: { downloads: Downloads }) => {
         <Link href={downloads.deb}>ubuntu or debian ↓</Link>
         <Link href={downloads.rpm}>fedora ↓</Link>
         <Link href={downloads.arch}>arch ↓</Link>
+      </Way>
+      <Way
+        id="terminal"
+        note={
+          <>
+            visor without the desktop app. <Link href={TERMINAL_STEPS}>install steps ↗</Link>
+          </>
+        }
+      >
+        <Link href={downloads.terminalMac}>mac ↓</Link>
+        <Link href={downloads.terminalX64}>linux x86-64 ↓</Link>
+        <Link href={downloads.terminalArm64}>linux arm64 ↓</Link>
       </Way>
       <Way id="agent" note="paste it into your coding agent and it sets visor up with you.">
         <Copied text={`Read ${SITE_ORIGIN}/llms.txt, then help me install Visor.`} />

@@ -10,9 +10,9 @@ Start with the [introduction](https://visor.chadlefort.com/docs/getting-started/
 
 ### Installing
 
-- **macOS on Apple silicon.** Open `Visor-0.1.0.dmg` and drag Visor to Applications. The app is signed with an Apple Developer ID and notarized by Apple. See [install on macOS](https://visor.chadlefort.com/docs/install/macos/).
+- **macOS 27 or newer on Apple silicon.** Open `Visor-Native-0.1.0.dmg` and drag Visor Native to Applications. The app is signed with an Apple Developer ID and notarized by Apple. See [install on macOS](https://visor.chadlefort.com/docs/install/macos/).
 - **Linux on x86-64.** Install the `.deb` on Ubuntu 24.04 or newer, the `.rpm` on Fedora 42 or newer, or the Arch package, then open Visor from your app menu. See [install on Linux](https://visor.chadlefort.com/docs/install/linux/).
-- **VMs.** `Visor-VM-0.1.0-arm64.tar.gz` and `Visor-VM-0.1.0-x64.tar.gz` are the copy of Visor that runs inside a VM. The app downloads the one your computer needs by itself, the first time you start a chat in a VM.
+- **The terminal.** `Visor-Terminal-0.1.0-macos-arm64.tar.gz`, `-linux-x64.tar.gz` and `-linux-arm64.tar.gz` are Visor without the desktop app, also for a server without a screen. See [install for the terminal](https://visor.chadlefort.com/docs/install/terminal/). The app puts the Linux ones in VMs by itself, the first time you start a chat in one.
 - **Wall frame.** `Visor-Frame-0.1.0.apk` is the Android app for a wall photo frame. See [the frame's install steps](https://visor.chadlefort.com/docs/frame/overview/#install-the-app).
 - Each download has a `.sha256` beside it, to check with `sha256sum -c`.
 - First launch walks you through your profile, a model sign-in, a theme, your tools, skills and directories. You need `git`; `gh` and `jira` are optional, and Visor leaves out its GitHub and Jira pages without them.

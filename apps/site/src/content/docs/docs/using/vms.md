@@ -132,7 +132,7 @@ A project's VM stays when you remove its chats. To delete it, open **Edit projec
 
 ### Visor's copy in the VM
 
-Each VM runs its own Visor, which yours talks to over SSH. The app downloads it once per version from Visor's GitHub release and checks it against its `.sha256`. It's about 200 MB, as `Visor-VM-<version>-arm64.tar.gz` for a Mac with Apple silicon and `Visor-VM-<version>-x64.tar.gz` for Linux on x86-64. A Visor you run [from a checkout](/docs/install/from-source/) builds its own instead. If you built the desktop app yourself, `bun run desktop:install` builds the copy too, but only when devvm is already installed, so run it again if you add devvm later. A VM gets the new copy when you next use it after an update.
+Each VM runs its own Visor, which yours talks to over SSH. The app downloads it once per version from Visor's GitHub release and checks it against its `.sha256`. It's the Linux download [for the terminal](/docs/install/terminal/), about 200 MB: `Visor-Terminal-<version>-linux-arm64.tar.gz` for a Mac with Apple silicon and `Visor-Terminal-<version>-linux-x64.tar.gz` for Linux on x86-64. A Visor you run [from a checkout](/docs/install/from-source/) builds its own instead. If you built the desktop app yourself, `bun run desktop:install` builds the copy too, but only when devvm is already installed, so run it again if you add devvm later. A VM gets the new copy when you next use it after an update.
 
 ## Run a cron in a VM
 

@@ -57,6 +57,7 @@ export default defineConfig({
           items: [
             'docs/install/macos',
             'docs/install/linux',
+            'docs/install/terminal',
             'docs/install/from-source',
             'docs/install/first-launch',
             'docs/install/signing-in',
