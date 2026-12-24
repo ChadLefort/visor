@@ -224,7 +224,7 @@ private struct DeviceSurface: NSViewRepresentable {
     view.send = send
   }
 
-  final class SurfaceView: NSView {
+  final class SurfaceView: NSView, TakesEveryKey {
     var send: (DeviceInput) -> Void = { _ in }
     private var touching = false
 

@@ -6755,13 +6755,11 @@
       {
         "id": "app.terminal",
         "group": "app",
-        "label": "Toggle terminal",
+        "label": "Open terminal",
         "keys": [
-          "Mod+t",
           "Ctrl+`"
         ],
         "macLabels": [
-          "⌘T",
           "⌃`"
         ],
         "hosted": "app"
@@ -6875,7 +6873,7 @@
       {
         "id": "app.dictate",
         "group": "app",
-        "label": "Dictate, or mute voice mode",
+        "label": "Dictate",
         "keys": [
           "Mod+Ctrl+Alt+Shift+d"
         ],
@@ -8010,7 +8008,7 @@
       {
         "id": "leader.terminal",
         "group": "leader",
-        "label": "Toggle terminal",
+        "label": "Open terminal",
         "keys": [
           "Space t"
         ],
@@ -9475,10 +9473,8 @@
         "icon": "TextCursorInput"
       }
     },
-    "terminalActions": [
-      "app.terminal",
+    "codeTerminalActions": [
       "app.code-terminal",
-      "leader.terminal",
       "leader.code-terminal"
     ]
   },

@@ -49,6 +49,13 @@ final class KeyMonitor {
   fileprivate func answer(_ event: NSEvent) -> Answer {
     if synthesizing { return .pass }
 
+    if event.keyCode == 53, let dictation = Dictation.listening {
+      reset()
+      dictation.cancel()
+
+      return .take
+    }
+
     if VimGlide.shared.holds(event) { return .take }
 
     if let taken = VimControls.shared.answer(event), taken { return .take }
@@ -124,6 +131,13 @@ final class KeyMonitor {
       return .take
     }
 
+    if vim, event.window?.firstResponder is CodeEditorWebView {
+      reset()
+      VimFocus.shared.keyboardActed(in: event.window, lift: true)
+
+      return .pass
+    }
+
     if vim, pressed.isEmpty, let answer = answerPage(chord, in: event.window) { return answer }
 
     let web = webTypes(event.window?.firstResponder)
@@ -175,7 +189,9 @@ final class KeyMonitor {
         return .take
       }
 
-      if let responder = window.firstResponder, responder is TerminalCanvas || inWebView(responder) {
+      if let responder = window.firstResponder,
+        responder is TerminalCanvas || responder is any TakesEveryKey || inWebView(responder)
+      {
         synthesizing = true
         responder.keyDown(with: event)
         synthesizing = false
@@ -525,7 +541,7 @@ final class KeyMonitor {
   private func textInput(_ responder: NSResponder?) -> Bool {
     guard let view = responder as? NSView else { return false }
 
-    return view is NSText || view is any NSTextInputClient || (view as? NSTextField)?.isEditable == true
+    return view is NSText || view is any NSTextInputClient || view is any TakesEveryKey || (view as? NSTextField)?.isEditable == true
   }
 }
 

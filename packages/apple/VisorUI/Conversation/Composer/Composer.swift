@@ -32,7 +32,8 @@ struct Composer: View {
   @State private var ownFileMentions: [FileMention] = []
   @State private var linking = false
   @State private var mentions = MentionSearch()
-  @State private var dictation = Dictation()
+  @State private var ownDictation = Dictation()
+  private let givenDictation: Dictation?
   @State private var links: TicketLinks?
   @State private var showsContext = false
   @State private var showsFork = false
@@ -41,13 +42,14 @@ struct Composer: View {
   @State private var hold = ComposerHold()
 
   init(
-    buffer: ComposerTextBuffer, focused: FocusState<Bool>.Binding, open: Binding<Bool>,
+    buffer: ComposerTextBuffer, dictation: Dictation, focused: FocusState<Bool>.Binding, open: Binding<Bool>,
     images: Binding<[ImageAttachment]>, files: Binding<[UploadedFile]>? = nil,
     fileMentions: Binding<[FileMention]>? = nil, atLatest: Bool = true, toLatest: @escaping () -> Void = {},
     voice: ChatVoiceSwitch? = nil, blurRequest: Int = 0, onStash: (() -> Void)? = nil, onUnstash: (() -> Void)? = nil,
     onPutBack: ((ComposerStash) -> Void)? = nil, onBtw: @escaping (String) -> Void
   ) {
     source = .buffer(buffer)
+    givenDictation = dictation
     self.focused = focused
     _open = open
     _images = images
@@ -71,6 +73,7 @@ struct Composer: View {
     onPutBack: ((ComposerStash) -> Void)? = nil, onBtw: @escaping (String) -> Void
   ) {
     source = .binding(text)
+    givenDictation = nil
     self.focused = focused
     _open = open
     _images = images
@@ -85,6 +88,8 @@ struct Composer: View {
     self.onPutBack = onPutBack
     self.onBtw = onBtw
   }
+
+  private var dictation: Dictation { givenDictation ?? ownDictation }
 
   private var isFocused: Bool {
     #if os(macOS)

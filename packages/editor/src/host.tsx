@@ -3,6 +3,7 @@ import type { CodeChanges } from '@visor/shared/code/code';
 import type { CodeComment } from '@visor/shared/code/comments';
 import type { EditorSelection } from '@visor/shared/code/editor';
 import type { AgentCard, DirectoryComments, SentCard } from '@visor/shared/comment-threads/threads';
+import type { KeyAction } from '@visor/shared/navigation/keybindings';
 import { createContext, use } from 'react';
 import type { ComponentType, ReactNode } from 'react';
 
@@ -65,7 +66,12 @@ export type NativeFiles = {
   reveal: (directory: string, path: string) => void;
 };
 
-export type EditorSurface = { comments: NativeComments; tabs: NativeTabs; files: NativeFiles };
+export type EditorSurface = {
+  comments: NativeComments;
+  tabs: NativeTabs;
+  files: NativeFiles;
+  movePane: (action: KeyAction) => void;
+};
 
 type GitPanelProps = {
   directory: string;

@@ -408,6 +408,7 @@ import {
 } from '@visor/shared/models/usage-history';
 import { USAGE_WORDS } from '@visor/shared/models/usage-labels';
 import {
+  CODE_TERMINAL_ACTIONS,
   definition,
   EDITING,
   hostedEditorOwner,
@@ -421,7 +422,6 @@ import {
   OWN_PLAIN_KEY,
   parseSequence,
   RESERVED,
-  TERMINAL_ACTIONS,
 } from '@visor/shared/navigation/keybindings';
 import type { KeyGroup } from '@visor/shared/navigation/keybindings';
 import { DEFAULT_RAIL, DIVIDER, PLACES, VIEWS } from '@visor/shared/navigation/views';
@@ -1196,13 +1196,13 @@ const railContract = () => ({
 const keysContract = () => ({
   groups: Object.entries(KEY_GROUPS).map(([id, { label }]) => ({ id, label })),
   actions: keyActions().map((id) => {
-    const { group, label, keys: shared, macKeys, page, chain, runs } = definition(id);
+    const { group, label, macLabel, keys: shared, macKeys, page, chain, runs } = definition(id);
     const keys = macKeys ?? shared;
 
     return {
       id,
       group,
-      label,
+      label: macLabel ?? label,
       keys,
       macLabels: keys.map((text) => keyLabelOf(text, true)),
       page,
@@ -1233,7 +1233,7 @@ const keyRules = () => ({
   editing: [...EDITING],
   ownPlainKey: OWN_PLAIN_KEY,
   groupLooks: Object.fromEntries(objectKeys(KEY_GROUPS).map((id) => [id, keyGroupLook(id)])),
-  terminalActions: TERMINAL_ACTIONS,
+  codeTerminalActions: CODE_TERMINAL_ACTIONS,
 });
 
 const mascotMotion = () => ({

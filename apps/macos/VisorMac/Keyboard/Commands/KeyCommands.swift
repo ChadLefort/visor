@@ -109,6 +109,8 @@ struct KeyCommands {
           && (app.localBackend.stopped || app.localBackend.failure != nil))
     case "app.details":
       KeyCommand(doing: .run { conversationKeys?.toggleDetails() }, enabled: conversationKeys != nil)
+    case "app.dictate":
+      KeyCommand(doing: .run { conversationKeys?.dictate() }, enabled: conversationKeys != nil)
     case "mac.checklist":
       KeyCommand(doing: .run { conversationKeys?.toggleChecklist() }, enabled: conversationKeys != nil)
     case "leader.composer":

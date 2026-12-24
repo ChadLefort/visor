@@ -7,7 +7,7 @@ description: Dictate messages, talk with Visor in voice mode, hear its replies a
 
 Voice runs locally via ffmpeg, Whisper for transcription, and Piper for speech, storing data in `~/.config/visor/voice`. See [Set up voice](/docs/connect/voice/) to install them. The Mac app's mic needs none of them, because the app has its own dictation engine.
 
-Press the composer mic, or ⌃⌥⇧⌘D anywhere in the app, to dictate into the message box, as on iPhone. The bar shows the mic's level while you talk; press the key again or the check to finish, or Esc or the cross to cancel. Your words fade in after whatever you'd typed, ready to edit and send. The desktop app requests macOS microphone access on first use. Rebind the key in **Settings, Keyboard**.
+Press the composer mic, or ⌃⌥⇧⌘D, to dictate into the message box, as on iPhone. The bar shows the mic's level while you talk; press the key again or the check to finish, or Esc or the cross to cancel. Your words fade in after whatever you'd typed, ready to edit and send. The desktop app requests macOS microphone access on first use. In the Mac app the key works in a chat. Rebind it in **Settings, Keyboard**.
 
 Dictation in the web app uses its own light Whisper model, the iPhone's list: Tiny (75 MB), Base (142 MB, the default) or Small (466 MB). Pick one under Bot, Voice, **Dictation model**. The first dictation downloads it in the background from a pinned whisper.cpp commit and checks its SHA-256; until then, any model already downloaded stands in.
 

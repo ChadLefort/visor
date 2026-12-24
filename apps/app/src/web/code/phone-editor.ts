@@ -23,6 +23,7 @@ export const phoneEditor = (
   const surface: EditorSurface = {
     comments: phoneComments(client, host),
     tabs,
+    movePane: (action) => host.tell({ type: 'key', action }),
     files: {
       unavailable: (folder, path, reason) =>
         host.report({ type: 'unavailable', folder, path, reason }),

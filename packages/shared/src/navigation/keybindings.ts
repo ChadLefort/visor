@@ -44,6 +44,7 @@ type KeyActionDefinition = {
   label: string;
   keys: readonly string[];
   macKeys?: readonly string[];
+  macLabel?: string;
   page?: 'code' | 'lists' | 'runs' | 'outside-code' | 'composer' | 'forms';
   runs?: ShortcutAction;
   chain?: LeaderChain;
@@ -62,7 +63,13 @@ const APP_ACTIONS = {
   },
   'app.replace-code': { group: 'app', label: 'Replace in files', keys: ['Mod+Shift+h'] },
   'app.sidebar': { group: 'app', label: 'Toggle sidebar', keys: ['Mod+e'] },
-  'app.terminal': { group: 'app', label: 'Toggle terminal', keys: ['Mod+t', 'Ctrl+`'] },
+  'app.terminal': {
+    group: 'app',
+    label: 'Toggle terminal',
+    macLabel: 'Open terminal',
+    keys: ['Mod+t', 'Ctrl+`'],
+    macKeys: ['Ctrl+`'],
+  },
   'app.code-terminal': {
     group: 'app',
     label: 'Terminal beside the file',
@@ -95,6 +102,7 @@ const APP_ACTIONS = {
   'app.dictate': {
     group: 'app',
     label: 'Dictate, or mute voice mode',
+    macLabel: 'Dictate',
     keys: ['Mod+Ctrl+Alt+Shift+d'],
   },
 } as const;
@@ -316,6 +324,7 @@ const KEY_ACTIONS = {
   'leader.terminal': {
     group: 'leader',
     label: 'Toggle terminal',
+    macLabel: 'Open terminal',
     keys: ['Space t'],
     page: 'outside-code',
     runs: 'app.terminal',
@@ -792,10 +801,8 @@ const KEY_ACTIONS = {
 
 export type KeyAction = keyof typeof KEY_ACTIONS;
 
-export const TERMINAL_ACTIONS = [
-  'app.terminal',
+export const CODE_TERMINAL_ACTIONS = [
   'app.code-terminal',
-  'leader.terminal',
   'leader.code-terminal',
 ] as const satisfies readonly KeyAction[];
 

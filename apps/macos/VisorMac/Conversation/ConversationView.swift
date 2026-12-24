@@ -80,7 +80,7 @@ private struct ConversationPage: View {
       \.conversationKeys,
       ConversationKeys(
         conversation: model.key, toggleDetails: { showsDrawer.wrappedValue.toggle() },
-        focusComposer: { composing = true },
+        focusComposer: { composing = true }, dictate: { [visit] in visit.draft.dictate() },
         toggleChecklist: { toggleChecklist() }, dismissChecklist: { [visit] in visit.dismissChecklist() },
         toggleBrowser: model.instance == nil
           ? { paneStore.toggleLinkedPane(for: model.key, kind: .browser, from: paneModel?.id) } : nil)

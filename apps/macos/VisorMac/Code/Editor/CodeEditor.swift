@@ -231,7 +231,7 @@ private struct CodeEditor: View {
         }
       }
       .buttonStyle(ToolbarButtonStyle())
-      .hint(session.gitOpen ? "Hide Git" : "Show Git", action: "app.diff")
+      .modifier(CodeGitHint(session: session))
     }
   }
 

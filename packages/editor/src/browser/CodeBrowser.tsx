@@ -483,12 +483,15 @@ const useCodeBrowser = (
 
   const file = panes.focusedFile;
 
+  const movePane = useEditorHost().surface?.movePane;
+
   const onKeyDownCapture = useSplitKeys({
     split: panes.split,
     moveTo: panes.moveTo,
     focusTree,
     focusCode,
     leave: (target, direction) => leaveCodePane(target, direction, setPane),
+    movePane,
   });
 
   useFileOpener(directory, setPane, panes.showFile, props.stepHistory);

@@ -21,7 +21,7 @@ Off macOS, use Ctrl instead of ⌘. Customize or disable shortcuts in **Settings
 | ⌘B    | Toggle the desktop browser                                                                                                                                                   |
 | ⌘L    | Go to the browser's address field                                                                                                                                            |
 | ⌘G    | Toggle the Git panel                                                                                                                                                         |
-| ⌘T    | Toggle terminal in the Linux app, or Ctrl+` in browsers. In the Mac app, open a new tab                                                                                      |
+| ⌘T    | Toggle terminal in the Linux app, or Ctrl+` in browsers. In the Mac app, open a new tab, and Ctrl+` opens a terminal                                                         |
 | ⌃⌥⇧⌘D | Dictate into the message box; press again to finish, Esc to cancel. Mutes voice mode                                                                                         |
 
 The Mac app's panes and tabs have [their own shortcuts](/docs/using/panes/#shortcuts).
@@ -42,7 +42,7 @@ With Vim mode on, Space is the leader outside text boxes and in normal mode in t
 | Space `e`                                    | Toggle sidebar                                                                 |
 | Space `w` `n`, `s` or `t`                    | Go to the rail, sidebar, or top bar                                            |
 | Space `w` `l`, `a`, `c`, `i` or `d` on a run | Go to the run header, conversation toolbar, conversation, composer, or details |
-| Space `t`                                    | Toggle terminal                                                                |
+| Space `t`                                    | Toggle terminal. In the Mac app, open one                                      |
 | Space `g g` on a run                         | Toggle Git                                                                     |
 | Space `d`, `b`, `z` on a run                 | Details, browser, focus                                                        |
 | Space `a` on a run                           | Archive or unarchive it                                                        |
