@@ -82,6 +82,7 @@ import { codemodeGuidanceExtension, codemodeListing } from '~/server/runtime/cod
 import type { Config } from '~/server/runtime/config';
 import { homeDirectory, piAgentDir } from '~/server/runtime/home';
 import type { ApplicationOptions } from '~/server/runtime/options';
+import { steadyRunSections } from '~/server/runtime/run-sections';
 import { scriptedScreens } from '~/server/runtime/scripted-screens';
 import { toolOrderExtension } from '~/server/runtime/tool-order';
 import { createToolSearchExtension } from '~/server/runtime/tool-search';
@@ -332,7 +333,7 @@ const createExtensions = (dependencies: ExtensionDependencies, handOff: HandOffT
   // After the list, which holds the extension that asks it.
   const toolName = ownToolNames(extensions);
 
-  return extensions;
+  return steadyRunSections(extensions);
 };
 
 const withTools = (extensions: readonly Extension[], tools: readonly ToolRegistration[]) => {

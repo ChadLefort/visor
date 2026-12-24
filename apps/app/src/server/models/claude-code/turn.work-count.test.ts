@@ -1,10 +1,14 @@
 import { afterEach, expect, setSystemTime, test } from 'bun:test';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { LiveDoc } from '@earendil-works/pi-durable';
 import * as z from 'zod/mini';
 
-import { settleChat } from '~/server/runtime/application.fixture';
+import { parseNewChat } from '~/server/chats/actions';
+import { seedProjects, settleChat } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
 import { openCountedApplication, seedChats } from '~/server/work-count.fixture';
 
@@ -125,4 +129,33 @@ test('after a sign-out the next message says so, and one after signing in again 
   await claude.signIn(true);
   expect((await send('And now?')).status).toBe(202);
   expect(await failure()).toBeUndefined();
+});
+
+test('a tool call in a project chat starts nothing but Claude Code again', async () => {
+  const { counted } = await openChat();
+  const repository = await mkdtemp(join(tmpdir(), 'visor-turn-'));
+
+  cleanups.push(() => rm(repository, { recursive: true, force: true }));
+  Bun.spawnSync(['git', 'init', '-q', repository]);
+  await seedProjects(counted.app, [repository]);
+
+  const spawnedBy = async (rounds: number) => {
+    const { work } = await counted.work(async () => {
+      const { key } = await counted.app.chats.createChat(
+        parseNewChat({ content: `Look in ${rounds} rounds.`, mode: 'folder', folder: repository }),
+      );
+
+      await settleChat(counted.app, key);
+    });
+
+    return Object.fromEntries(
+      Object.entries(Object.groupBy(work.spawned, (program) => program)).map(([name, all]) => [
+        name,
+        all?.length,
+      ]),
+    );
+  };
+
+  expect(await spawnedBy(1)).toEqual({ git: 1, claude: 2 });
+  expect(await spawnedBy(4)).toEqual({ git: 1, claude: 5 });
 });
