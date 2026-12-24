@@ -409,6 +409,7 @@ struct StageReportCard: View {
             if shown.removed > 0 { Text("−\(shown.removed)").foregroundStyle(Palette.red) }
           }
           .font(.mono(13))
+          .fixedSize()
         }
       }
     }
