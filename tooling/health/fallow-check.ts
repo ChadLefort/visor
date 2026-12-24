@@ -42,7 +42,8 @@ const run = (name: string, commands: string[][]) => {
 const [name = ''] = process.argv.slice(2);
 const commands = CHECKS[name];
 
-if (!commands)
+if (!commands) {
   throw new Error(`Usage: bun tooling/health/fallow-check.ts ${Object.keys(CHECKS).join('|')}`);
+}
 
 process.exit(run(name, commands));

@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { isSkippedLine } from '@visor/shared/build/skipped';
@@ -6,7 +7,7 @@ import { isSkippedLine } from '@visor/shared/build/skipped';
 const withoutFallow = (check: string, ci?: string) => {
   const { exitCode, stdout, stderr } = Bun.spawnSync(
     [process.execPath, join(import.meta.dir, 'fallow-check.ts'), check],
-    { env: { HOME: process.env.HOME, PATH: '/usr/bin:/bin', ...(ci ? { CI: ci } : {}) } },
+    { env: { HOME: tmpdir(), PATH: '/usr/bin:/bin', ...(ci ? { CI: ci } : {}) } },
   );
 
   return { exitCode, stdout: stdout.toString().trim(), stderr: stderr.toString() };

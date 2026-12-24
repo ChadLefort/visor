@@ -54,9 +54,9 @@ test('an install can keep the identity of the app it replaces', () => {
   const installed = parseMacReleaseArgs(
     [
       '--local-signing',
-      ...['--name', 'Visor Preview'],
-      ...['--bundle-id', 'com.example.preview'],
-      ...['--keychain-service', 'preview'],
+      '--name=Visor Preview',
+      '--bundle-id=com.example.preview',
+      '--keychain-service=preview',
     ],
     { VISOR_SIGN_IDENTITY: 'Developer ID Application: Test (TEAM123456)' },
   );

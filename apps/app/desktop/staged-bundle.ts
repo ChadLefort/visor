@@ -61,10 +61,8 @@ const verifyBundleIdentifier = async (app: string) => {
   const info = await readInfoPlist(join(app, 'Contents/Info.plist'));
 
   if (info?.CFBundleIdentifier !== BUNDLE_ID) {
-    const id = info?.CFBundleIdentifier ?? 'no bundle ID';
-
     throw new Error(
-      `desktop:install won't replace ${app}, because it's another app (${id}): move it away first.`,
+      `desktop:install won't replace ${app}, because it's another app (${JSON.stringify(info?.CFBundleIdentifier)}): move it away first.`,
     );
   }
 };

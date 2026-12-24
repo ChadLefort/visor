@@ -323,7 +323,7 @@ test.each(['unrelated.app', 'dev.visor.native'])('refuses to replace %s', async 
     `<plist><dict><key>CFBundleIdentifier</key><string>${id}</string></dict></plist>`,
   );
   await expect(installDesktop(options)).rejects.toThrow(
-    process.platform === 'darwin' ? `it's another app (${id})` : 'Packaged symlink',
+    process.platform === 'darwin' ? `it's another app ("${id}")` : 'Packaged symlink',
   );
   expect(await readFile(join(options.destination, 'Contents/Info.plist'), 'utf8')).toContain(id);
 });

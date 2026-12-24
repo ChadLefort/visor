@@ -112,6 +112,7 @@ test('on a Mac it opens the app for a backend left running after the window clos
     '/usr/bin/pgrep -f': [1],
     '/usr/bin/open /Applications/Visor.app': [1],
   });
+
   const lines: string[] = [];
 
   const visor = visorControl({
