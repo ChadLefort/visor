@@ -24,7 +24,7 @@ public struct PaneDropIndex: Sendable {
     guard bounds.contains(point) else { return nil }
 
     if let maximized = workspace.maximized {
-      return PaneDrop(target: .onto(maximized), lit: bounds, dimmed: nil, full: false)
+      return PaneDrop(target: .onto(maximized), lit: bounds, full: false)
     }
 
     if let side = PaneDrop.nearest(to: point, in: bounds, within: { _ in PaneDrop.edgeReach }),
@@ -43,7 +43,7 @@ public struct PaneDropIndex: Sendable {
       min(max(length / 4, PaneDrop.zoneDepth.lowerBound), PaneDrop.zoneDepth.upperBound)
     }
 
-    guard let side else { return PaneDrop(target: .onto(pane), lit: frame, dimmed: nil, full: false) }
+    guard let side else { return PaneDrop(target: .onto(pane), lit: frame, full: false) }
 
     return resolveBeside(pane, side, frame: frame)
   }
@@ -54,7 +54,7 @@ public struct PaneDropIndex: Sendable {
     let probe = PaneID()
     let resolved: PaneDrop? =
       workspace.splittingRoot(side, new: probe, in: bounds)?.frames(in: bounds).panes[probe]
-      .map { PaneDrop(target: .along(side), lit: $0, dimmed: nil, full: false) }
+      .map { PaneDrop(target: .along(side), lit: $0, full: false) }
 
     alongCache[side] = resolved
 
@@ -71,9 +71,9 @@ public struct PaneDropIndex: Sendable {
       if let split = workspace.splitting(pane, side, new: probe, in: bounds)?.frames(in: bounds).panes,
         let lit = split[probe]
       {
-        PaneDrop(target: key, lit: lit, dimmed: split[pane], full: false)
+        PaneDrop(target: key, lit: lit, full: false)
       } else {
-        PaneDrop(target: .onto(pane), lit: frame, dimmed: nil, full: workspace.panes.count >= PaneLimits.shared.panes)
+        PaneDrop(target: .onto(pane), lit: frame, full: workspace.panes.count >= PaneLimits.shared.panes)
       }
 
     targetCache[key] = resolved
@@ -88,7 +88,6 @@ public struct PaneDrop: Equatable, Sendable {
 
   public let target: PaneDropTarget
   public let lit: CGRect
-  public let dimmed: CGRect?
   public let full: Bool
 
   public static func find(at point: CGPoint, in workspace: PaneWorkspace, bounds: CGRect) -> PaneDrop? {

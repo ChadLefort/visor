@@ -185,6 +185,7 @@ private struct Workspace: View {
       HistorySnapshotCache.shared.clear()
       for model in paneStore.models.values { model.history.forget() }
     }
+    .task(id: MacRexMachines.asked(app)) { await MacRexMachines.shared.load(app) }
     .modifier(DockedSpot())
     .onGeometryChange(for: Double.self) {
       $0.size.width

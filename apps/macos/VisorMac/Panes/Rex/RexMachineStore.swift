@@ -12,9 +12,16 @@ struct MacRexMachine: Identifiable, Equatable {
 
 @Observable
 final class MacRexMachines {
+  static let shared = MacRexMachines()
+
   private(set) var machines: [MacRexMachine] = []
   private(set) var loading = false
   @ObservationIgnored private var generation = 0
+  @ObservationIgnored private var origin: URL?
+
+  static func asked(_ app: AppModel) -> [String] {
+    [app.client?.server.origin.absoluteString].compactMap(\.self) + (app.group.link?.members.map(\.url) ?? [])
+  }
 
   static func shownName(_ app: AppModel) -> String {
     if let viewing = app.viewing { return viewing.name }
@@ -51,6 +58,9 @@ final class MacRexMachines {
     let run = generation
     let origin = client.server.origin
 
+    if self.origin != origin { machines = [] }
+
+    self.origin = origin
     loading = true
     defer { if generation == run { loading = false } }
 

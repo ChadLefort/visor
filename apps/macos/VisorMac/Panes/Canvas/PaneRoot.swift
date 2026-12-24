@@ -76,7 +76,7 @@ private struct PaneFrameView: View {
     .overlay { PanePulseEdge(pane: model.id, radius: radius) }
     .vimArea(.pane(model.id), dims: false)
     .opacity(dragging ? 0.4 : 1)
-    .animation(DeskMotion.hover, value: dragging)
+    .animation(dragging ? DeskMotion.hover : nil, value: dragging)
     .onHover { hovering = $0 }
     .onChange(of: floating) { hovering = false }
     .onGeometryChange(for: Double.self) {
@@ -84,7 +84,7 @@ private struct PaneFrameView: View {
     } action: {
       measured.value = $0
 
-      if !store.isResizingDivider, width != $0 { width = $0 }
+      if !PaneDividerOverlay.shared.resizing, width != $0 { width = $0 }
     }
     .onChange(of: PaneDividerOverlay.shared.resizeRevision) {
       if let latest = measured.value, width != latest { width = latest }
@@ -197,7 +197,7 @@ struct PaneEdge: View {
     .opacity(dragging ? 0.4 : 1)
     .animation(still ? nil : DeskMotion.hover, value: focused)
     .animation(still ? nil : DeskMotion.hover, value: jumped)
-    .animation(DeskMotion.hover, value: dragging)
+    .animation(dragging ? DeskMotion.hover : nil, value: dragging)
     .vimLandingDim(.pane(pane))
     .environment(\.vimKeys, VimFocus.shared)
     .accessibilityHidden(true)
@@ -205,6 +205,8 @@ struct PaneEdge: View {
 }
 
 private struct PaneBody: View {
+  private static let patience = Duration.milliseconds(400)
+
   let model: PaneModel
   let focused: Bool
   let floating: Bool
@@ -212,27 +214,37 @@ private struct PaneBody: View {
   @Environment(Keyboard.self) private var keyboard
 
   var body: some View {
-    let replacing = model.replacing
+    let picking = model.picking
 
     FilledSpace {
-      content(active: focused && !replacing)
-        .opacity(replacing ? 0 : 1)
-        .allowsHitTesting(!replacing)
-        .accessibilityHidden(replacing)
+      content(active: focused && !picking)
+        .opacity(picking ? 0 : 1)
+        .allowsHitTesting(!picking)
+        .accessibilityHidden(picking)
 
-      if replacing {
-        PanePicker(model: model, focused: true)
+      if picking {
+        PanePicker(model: model, focused: focused || model.replacing || model.arriving)
+          .allowsHitTesting(!model.arriving)
           .onChange(of: focused) { _, now in
             if !now { store.keepContent(model.id) }
           }
       }
+    }
+    .onChange(of: model.arriving && model.settled) { _, arrived in
+      if arrived { store.arrive(model.id) }
+    }
+    .task(id: model.arriving) {
+      guard model.arriving else { return }
+
+      try? await Task.sleep(for: Self.patience)
+      store.arrive(model.id)
     }
   }
 
   @ViewBuilder
   private func content(active: Bool) -> some View {
     switch model.showing {
-    case .empty: PanePicker(model: model, focused: focused)
+    case .empty: EmptyView()
     case .newChat: PaneNewChat(model: model, focused: active)
     case .terminal(let terminal):
       TerminalPane(
@@ -262,13 +274,13 @@ private struct PanePage: View {
       Group {
         if let root = place.path.first { RouteScreen(route: root) } else { HomeView() }
       }
-      .modifier(ShownOnTop(route: nil, place: place, navigation: navigation))
+      .modifier(ShownOnTop(route: nil, place: place, model: model))
       // oxlint-disable-next-line visor/comments -- SwiftUI asks the root page about the Back button while a push starts
       // While a page is being pushed SwiftUI asks this one, and AppKit crashes over a second Back button in one toolbar.
       .navigationBarBackButtonHidden()
       .navigationDestination(for: Route.self) { route in
         screen(route)
-          .modifier(ShownOnTop(route: route, place: place, navigation: navigation))
+          .modifier(ShownOnTop(route: route, place: place, model: model))
           .environment(\.paneDepth, (navigation.paths[place]?.firstIndex(of: route) ?? 0) + 1)
           .navigationBarBackButtonHidden()
       }
@@ -317,11 +329,15 @@ private struct PanePage: View {
 private struct ShownOnTop: ViewModifier {
   let route: Route?
   let place: Place
-  let navigation: Navigation
+  let model: PaneModel
 
   func body(content: Content) -> some View {
-    let top = navigation.paths[place]?.last == route
+    let path = model.navigation.paths[place] ?? []
+    let top = path.last == route
 
     content.shownOnTop(top)
+      .onChange(of: top ? path : nil, initial: true) { _, path in
+        if let path { model.land(on: place, path) }
+      }
   }
 }

@@ -52,10 +52,10 @@ final class PaneCanvasView: NSView {
   var bars: [PaneDividerView] = []
   var workspace: PaneWorkspace?
   var run: PaneFrameRun?
+  var turn: PaneCanvasTurn?
   var link: CADisplayLink?
   var dragLink: CADisplayLink?
   var liveDrag: PaneLiveDividerDrag?
-  var reflowTask: Task<Void, Never>?
   private var monitor: Any?
   private var wantsKeys: PaneID?
   private var laid = CGSize.zero
@@ -84,7 +84,6 @@ final class PaneCanvasView: NSView {
 
   isolated deinit {
     PaneDividerOverlay.shared.onMarkChange = nil
-    reflowTask?.cancel()
     dragLink?.invalidate()
     link?.invalidate()
 
@@ -106,6 +105,8 @@ final class PaneCanvasView: NSView {
   }
 
   func show(_ next: PaneWorkspace, models: [PaneID: PaneModel], animated: Bool) {
+    defer { store.followBar() }
+
     let before = workspace
     let hostsMatch = next.panes.allSatisfy { pane in
       hosts[pane]?.model === models[pane] && hosts[pane]?.superview === self && !store.floats(pane)
@@ -123,7 +124,7 @@ final class PaneCanvasView: NSView {
     let sameStructure =
       before?.id == next.id && before?.root == next.root && before?.maximized == next.maximized && hostsMatch
 
-    if sameStructure, run != nil {
+    if sameStructure, run != nil || turn != nil {
       workspace = next
 
       if let pane = wantsKeys, hosts[pane]?.superview === self {
@@ -133,6 +134,13 @@ final class PaneCanvasView: NSView {
 
       return
     }
+
+    let turns = before.map { $0.id != next.id } == true && seen && !bounds.isEmpty
+    var onScreen: [PaneContainerView] = []
+
+    if turns, let before { onScreen = takeShown(of: before) } else if turn != nil { finish() }
+
+    let leaving = onScreen.filter { !next.panes.contains($0.pane) || models[$0.pane] !== $0.model }
 
     let old = Dictionary(
       uniqueKeysWithValues: hosts.filter {
@@ -150,6 +158,8 @@ final class PaneCanvasView: NSView {
     for (pane, host) in hosts where models[pane] !== host.model || !tabbed.contains(pane) {
       hosts[pane] = nil
 
+      if leaving.contains(host) { continue }
+
       if animated, before?.id == next.id, models[pane] == nil, host.superview === self, !host.isHidden {
         departing.append(host)
       } else {
@@ -165,7 +175,7 @@ final class PaneCanvasView: NSView {
     // A pane dragged onto another tab stays in the window unseen until it is let go, so its drag goes on.
     let dragged = PaneDrag.shared.item?.pane
 
-    for (pane, host) in hosts {
+    for (pane, host) in hosts where !leaving.contains(host) {
       if !next.panes.contains(pane) {
         if pane == dragged, host.superview === self { host.alphaValue = 0 } else { host.removeFromSuperview() }
       } else if host.superview !== self {
@@ -175,11 +185,15 @@ final class PaneCanvasView: NSView {
 
     layoutBars(next)
 
-    let switched = before != nil && before?.id != next.id
     let moved = before?.id == next.id && (before?.root != next.root || before?.maximized != next.maximized)
+    let arrives = before.map { !Set(next.panes).isSubset(of: $0.panes) } ?? true
 
-    if animated, switched || moved, window != nil, !bounds.isEmpty {
-      animate(next, from: old, departing: departing, switched: switched)
+    if turns {
+      turn(to: next, leaving: leaving, carries: leaving.count < onScreen.count)
+    } else if animated, moved, !arrives, window != nil, !bounds.isEmpty {
+      // oxlint-disable-next-line visor/comments -- the first pass of a new hosting view or Chromium page can hold the main thread for several frames
+      // A new pane stands in its place at its full size from its first frame, so only panes that were there glide.
+      animate(next, from: old, departing: departing)
     } else {
       for host in departing { remove(host) }
 
@@ -196,7 +210,7 @@ final class PaneCanvasView: NSView {
   func releaseDragged() {
     guard let workspace else { return }
 
-    for (pane, host) in hosts where host.superview === self && !workspace.panes.contains(pane) {
+    for (pane, host) in hosts where host.superview === self && !workspace.panes.contains(pane) && !leaves(host) {
       host.removeFromSuperview()
     }
   }
@@ -208,7 +222,7 @@ final class PaneCanvasView: NSView {
   }
 
   func giveKeys(to pane: PaneID) {
-    guard let window, let host = hosts[pane], host.superview === self else {
+    guard let window, let host = hosts[pane], host.superview === self, workspace?.panes.contains(pane) == true else {
       wantsKeys = pane
 
       return
@@ -243,7 +257,8 @@ final class PaneCanvasView: NSView {
 
     guard let workspace else { return }
 
-    finish()
+    if turn == nil { finish() }
+
     layoutBars(workspace)
     place(workspace)
   }
@@ -258,6 +273,7 @@ final class PaneCanvasView: NSView {
     guard window != nil else {
       endDividerDrag()
       finish()
+      store.followBar()
 
       return store.leaveAll()
     }
@@ -270,6 +286,9 @@ final class PaneCanvasView: NSView {
       return taken ? nil : event
     }
   }
+
+  // oxlint-disable-next-line visor/comments -- a display link stands still while its window can't be seen
+  var seen: Bool { window?.occlusionState.contains(.visible) == true }
 
   private func host(_ model: PaneModel) -> PaneContainerView {
     let pane = model.id
@@ -305,6 +324,7 @@ final class PaneCanvasView: NSView {
 
   func place(_ workspace: PaneWorkspace) {
     let frames = frames(workspace)
+    let opacity: Float = opening ? 0 : 1
 
     for pane in workspace.panes {
       guard let host = hosts[pane] else { continue }
@@ -315,12 +335,12 @@ final class PaneCanvasView: NSView {
 
       if host.alphaValue != 1 { host.alphaValue = 1 }
 
-      if host.layer?.opacity != 1 { host.layer?.opacity = 1 }
+      if host.layer?.opacity != opacity { host.layer?.opacity = opacity }
 
       if let frame = frames[pane], host.frame != frame { host.frame = frame }
     }
 
-    let hideBars = workspace.maximized != nil
+    let hideBars = workspace.maximized != nil || opening
 
     for bar in bars where bar.isHidden != hideBars { bar.isHidden = hideBars }
   }

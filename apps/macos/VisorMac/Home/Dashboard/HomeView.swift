@@ -153,7 +153,7 @@ struct HomeView: View {
   }
 
   @PageToolsBuilder private var homeTools: some PageTools {
-    PageGap(flexible: true)
+    PageGap()
 
     PageTool {
       Button("Customize Home", systemImage: "pencil") { customizing = true }
@@ -174,7 +174,7 @@ struct HomeView: View {
   }
 
   @PageToolsBuilder private var editorTools: some PageTools {
-    PageGap(flexible: true)
+    PageGap()
 
     PageTool {
       Button("Reset") { edits.reset(in: app, undo: undo) }.buttonStyle(ToolbarButtonStyle())

@@ -19,7 +19,8 @@ final class TranscriptGlide {
 
     let until = slideUntil()
     let forced = laid > 0 && now < until
-    let sliding = forced || (laid > 0 && now - changed < Self.quiet)
+    let rapid = !PaneDividerOverlay.shared.resizing && now - changed < Self.quiet
+    let sliding = forced || (laid > 0 && rapid)
 
     seen = width
     changed = now

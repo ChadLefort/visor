@@ -29,6 +29,23 @@ struct BrowserPickDraftTests {
     #expect(element.label == "Save.tsx:12")
   }
 
+  @Test func queuedMessageShowsItsPickAsTheSentOneDoes() throws {
+    let page = try pick(
+      #"{"kind":"view","url":"https://example.com/a","title":"A","image":"iVBORw0KGgo","size":{"width":1,"height":1}}"#)
+    let queued: [String: Any] = [
+      "id": "1", "mode": "steer", "images": 1, "text": "Make this one full width.\n\n\(page.message)",
+    ]
+    let data = try JSONSerialization.data(withJSONObject: queued)
+
+    for content in [
+      try JSONDecoder().decode(PendingMessage.self, from: data).content,
+      try JSONDecoder().decode(TerminalChatQueued.self, from: data).content,
+    ] {
+      #expect(content.text == "Make this one full width.")
+      #expect(content.picks.map(\.pick.page) == ["https://example.com/a"])
+    }
+  }
+
   @Test func pageBlockSaysItIsAScreenshot() throws {
     let page = try pick(
       #"{"kind":"view","url":"https://example.com/a","title":"A","image":"iVBORw0KGgo","size":{"width":1,"height":1}}"#)

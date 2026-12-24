@@ -192,7 +192,7 @@ enum PaneKeys {
         if Keyboard.shared.sidebarShown {
           PaneFocus.focus(.sidebar, in: window)
         } else if store.chrome {
-          store.jump(Self.edgePane(.left, in: store))
+          store.jump(leftPane(in: store))
         } else {
           PaneFocus.focus(.content, in: window)
         }
@@ -208,19 +208,19 @@ enum PaneKeys {
 
       return run {
         if store.chrome {
-          store.jump(Self.edgePane(.left, in: store))
+          store.jump(leftPane(in: store))
         } else {
           PaneFocus.focus(.content, in: window)
         }
       }
     }
 
-    if PaneFocus.inInspector(in: window) {
+    if PaneFocus.inInspector(in: window), side == .left || !store.chrome {
       guard side == .left else { return nil }
 
       return run {
         if store.chrome {
-          store.jump(Self.edgePane(.right, in: store))
+          store.jump(store.shown.focused)
         } else {
           PaneFocus.focus(.content, in: window)
         }
@@ -248,32 +248,18 @@ enum PaneKeys {
     return store.outline.shown.panes.count > 1 || BrowserFocus.editsAddress(in: window) ? run {} : nil
   }
 
-  private static func edgePane(_ edge: PaneSide, in store: PaneStore) -> PaneID {
-    if store.outline.shown.maximized != nil { return store.shown.focused }
+  private static func leftPane(in store: PaneStore) -> PaneID {
+    let focused = store.shown.focused
+
+    if store.outline.shown.maximized != nil { return focused }
 
     let frames = store.shown.frames(in: store.bounds).panes
 
-    guard !frames.isEmpty else { return store.shown.focused }
+    guard let minX = frames.values.map(\.minX).min() else { return focused }
 
-    let focused = store.shown.focused
+    if let frame = frames[focused], frame.minX <= minX + 2 { return focused }
 
-    if edge == .left, let minX = frames.values.map(\.minX).min() {
-      if let frame = frames[focused], frame.minX <= minX + 2 { return focused }
-
-      let leftEdge = store.shown.focusOrder.first { pane in frames[pane].map { $0.minX <= minX + 2 } == true }
-
-      return leftEdge ?? focused
-    }
-
-    if edge == .right, let maxX = frames.values.map(\.maxX).max() {
-      if let frame = frames[focused], frame.maxX >= maxX - 2 { return focused }
-
-      let rightEdge = store.shown.focusOrder.first { pane in frames[pane].map { $0.maxX >= maxX - 2 } == true }
-
-      return rightEdge ?? focused
-    }
-
-    return focused
+    return store.shown.focusOrder.first { pane in frames[pane].map { $0.minX <= minX + 2 } == true } ?? focused
   }
 
   private static func chord(_ action: String, _ keys: KeyMap) -> KeyChord? {

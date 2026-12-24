@@ -9,14 +9,12 @@ enum LinkedPaneKind {
 
 enum LinkedConversationState: Equatable {
   case open
-  case closed
   case archived
   case deleted
 
   var notice: String? {
     switch self {
     case .open: nil
-    case .closed: "Conversation closed"
     case .archived: "Conversation archived"
     case .deleted: "Conversation deleted"
     }
@@ -54,20 +52,10 @@ extension PaneStore {
     floating.first { showsConversation($0.pane, key: conversation) }?.pane
   }
 
-  func isConversationOpen(_ conversation: String) -> Bool {
-    conversationPane(for: conversation) != nil || floatingConversationPane(for: conversation) != nil
-  }
-
   func conversationState(for conversation: String) -> LinkedConversationState {
-    if let ticket = app.conversation(conversation) {
-      if ticket.isArchived { return .archived }
+    if let ticket = app.conversation(conversation) { return ticket.isArchived ? .archived : .open }
 
-      return isConversationOpen(conversation) ? .open : .closed
-    }
-
-    if app.dashboard != nil { return .deleted }
-
-    return isConversationOpen(conversation) ? .open : .closed
+    return app.dashboard == nil ? .open : .deleted
   }
 
   func isLinkedPaneFocused(_ pane: PaneID) -> Bool {

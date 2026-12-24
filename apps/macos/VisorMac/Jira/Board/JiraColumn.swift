@@ -41,6 +41,9 @@ struct JiraColumn: View {
                 .frame(width: 300)
                 .rotationEffect(.degrees(-2))
                 .shadow(color: .black.opacity(0.35), radius: 18, y: 10)
+                // oxlint-disable-next-line visor/comments -- macOS cuts a drag picture off at its layout size
+                .padding(48)
+                .contentShape(.dragPreview, .rect)
             }
             .onDragSessionUpdated { session in
               switch session.phase {

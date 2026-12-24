@@ -26,10 +26,12 @@ struct PaneMapScrim: View {
   @Environment(\.accessibilityReduceTransparency) private var plain
 
   var body: some View {
+    let veil = ThemeStore.shared.theme.light ? Palette.bg : PaneLook.shade
+
     ZStack {
       if !plain { PaneMapBlur() }
 
-      plain ? Palette.bg.opacity(0.92) : PaneLook.shade.opacity(0.45)
+      plain ? Palette.bg.opacity(0.92) : veil.opacity(0.45)
     }
     .ignoresSafeArea()
     .contentShape(.rect)

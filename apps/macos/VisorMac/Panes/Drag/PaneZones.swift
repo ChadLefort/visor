@@ -190,14 +190,12 @@ private struct PaneZonesOverlay: NSViewRepresentable {
 }
 
 private final class PaneZonesOverlayView: NSView {
-  private let dimmedLayer = CALayer()
   private let litFillLayer = CALayer()
   private let litStrokeLayer = CAShapeLayer()
   private let edgeLayers: [PaneSide: CALayer]
   private let pillView = PaneDropPillView()
   private var lastActive = false
   private var lastDrop: PaneDrop?
-  private var lastLitRect: CGRect?
 
   override init(frame frameRect: NSRect) {
     var edges: [PaneSide: CALayer] = [:]
@@ -215,11 +213,6 @@ private final class PaneZonesOverlayView: NSView {
     super.init(frame: frameRect)
     wantsLayer = true
     layer?.masksToBounds = false
-
-    dimmedLayer.cornerRadius = PaneLook.radius
-    dimmedLayer.cornerCurve = .continuous
-    dimmedLayer.opacity = 0
-    layer?.addSublayer(dimmedLayer)
 
     litFillLayer.cornerRadius = PaneLook.radius
     litFillLayer.cornerCurve = .continuous
@@ -259,7 +252,7 @@ private final class PaneZonesOverlayView: NSView {
     if lastActive {
       layoutEdges(active: true, drop: lastDrop, animated: false)
 
-      if let drop = lastDrop { placePill(in: drop.lit, animated: false) }
+      if let drop = lastDrop { placePill(in: drop.lit) }
     }
   }
 
@@ -268,7 +261,6 @@ private final class PaneZonesOverlayView: NSView {
 
     CATransaction.begin()
     CATransaction.setDisableActions(true)
-    dimmedLayer.backgroundColor = NSColor(PaneLook.shade.opacity(0.35)).cgColor
     litFillLayer.backgroundColor = NSColor(Palette.accent.opacity(0.13)).cgColor
     litStrokeLayer.strokeColor = accent
 
@@ -280,8 +272,6 @@ private final class PaneZonesOverlayView: NSView {
 
   func apply(active: Bool, drop: PaneDrop?, pillText: String?, pillSymbol: String?, animated: Bool) {
     let wasActive = lastActive
-    let hadDrop = lastDrop != nil
-    let animateMove = animated && active && hadDrop && drop != nil
 
     if active && !wasActive { applyPalette() }
 
@@ -289,45 +279,21 @@ private final class PaneZonesOverlayView: NSView {
     lastDrop = active ? drop : nil
 
     CATransaction.begin()
-    CATransaction.setDisableActions(!animateMove && !(animated && wasActive != active))
-    CATransaction.setAnimationDuration(wasActive != active && !animateMove ? DeskMotion.fast : DeskMotion.base)
-    CATransaction.setAnimationTimingFunction(DeskMotion.easeOutTiming)
-
-    if active, let dimmed = drop?.dimmed {
-      dimmedLayer.frame = dimmed
-      dimmedLayer.opacity = 1
-    } else {
-      dimmedLayer.opacity = 0
-    }
+    CATransaction.setDisableActions(true)
 
     if active, let drop {
       let inset = drop.lit.insetBy(dx: 0.75, dy: 0.75)
       let radius = max(0, PaneLook.radius - 0.75)
-      let nextPath = CGPath(roundedRect: inset, cornerWidth: radius, cornerHeight: radius, transform: nil)
 
       litFillLayer.frame = drop.lit
       litFillLayer.opacity = 1
       litStrokeLayer.frame = bounds
       litStrokeLayer.opacity = 1
 
-      if animateMove, let previous = litStrokeLayer.presentation()?.path ?? litStrokeLayer.path,
-        lastLitRect != drop.lit
-      {
-        let morph = CABasicAnimation(keyPath: "path")
-
-        morph.fromValue = previous
-        morph.toValue = nextPath
-        morph.duration = DeskMotion.base
-        morph.timingFunction = DeskMotion.easeOutTiming
-        litStrokeLayer.add(morph, forKey: "path")
-      }
-
-      litStrokeLayer.path = nextPath
-      lastLitRect = drop.lit
+      litStrokeLayer.path = CGPath(roundedRect: inset, cornerWidth: radius, cornerHeight: radius, transform: nil)
     } else {
       litFillLayer.opacity = 0
       litStrokeLayer.opacity = 0
-      lastLitRect = nil
     }
 
     CATransaction.commit()
@@ -336,7 +302,7 @@ private final class PaneZonesOverlayView: NSView {
 
     if active, let drop, let pillText, let pillSymbol {
       pillView.configure(text: pillText, symbol: pillSymbol, maxWidth: max(drop.lit.width - 24, 48))
-      placePill(in: drop.lit, animated: animateMove)
+      placePill(in: drop.lit)
       CATransaction.begin()
       CATransaction.setDisableActions(!animated)
       CATransaction.setAnimationDuration(DeskMotion.fast)
@@ -351,38 +317,22 @@ private final class PaneZonesOverlayView: NSView {
     }
   }
 
-  private func placePill(in lit: CGRect, animated: Bool) {
+  private func placePill(in lit: CGRect) {
     let size = pillView.pillSize
     let x = (lit.midX - size.width / 2).rounded()
     let y = (lit.midY - size.height / 2).rounded()
     let nextTransform = CATransform3DMakeTranslation(x, y, 0)
 
+    CATransaction.begin()
+    CATransaction.setDisableActions(true)
+
     if pillView.bounds.size != size {
-      CATransaction.begin()
-      CATransaction.setDisableActions(true)
       pillView.layer?.transform = CATransform3DIdentity
       pillView.frame = CGRect(origin: .zero, size: size)
-      pillView.layer?.transform = nextTransform
-      CATransaction.commit()
-    } else if animated, let layer = pillView.layer {
-      let current = layer.presentation()?.transform ?? layer.transform
-      let slide = CABasicAnimation(keyPath: "transform")
-
-      slide.fromValue = NSValue(caTransform3D: current)
-      slide.toValue = NSValue(caTransform3D: nextTransform)
-      slide.duration = DeskMotion.base
-      slide.timingFunction = DeskMotion.easeOutTiming
-      layer.add(slide, forKey: "transform")
-      CATransaction.begin()
-      CATransaction.setDisableActions(true)
-      layer.transform = nextTransform
-      CATransaction.commit()
-    } else {
-      CATransaction.begin()
-      CATransaction.setDisableActions(true)
-      pillView.layer?.transform = nextTransform
-      CATransaction.commit()
     }
+
+    pillView.layer?.transform = nextTransform
+    CATransaction.commit()
   }
 
   private func layoutEdges(active: Bool, drop: PaneDrop?, animated: Bool) {
@@ -451,7 +401,7 @@ private final class PaneDropPillView: NSView {
   func applyPalette() {
     CATransaction.begin()
     CATransaction.setDisableActions(true)
-    layer?.backgroundColor = NSColor(PaneLook.shade.opacity(0.85)).cgColor
+    layer?.backgroundColor = NSColor(Palette.panel).cgColor
     layer?.borderColor = NSColor(Palette.accent.opacity(0.53)).cgColor
     iconView.contentTintColor = NSColor(Palette.accent)
     label.textColor = NSColor(Palette.text)

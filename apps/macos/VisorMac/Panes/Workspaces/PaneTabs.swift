@@ -7,7 +7,7 @@ struct PaneToolbarLeading: View {
   var body: some View {
 
     VStack(alignment: .leading, spacing: 2) {
-      Text("Tab \(store.tabNumber(store.shownID) ?? 1)").font(.system(size: 14, weight: .bold))
+      Text("Tab \(store.bar.number(of: store.bar.shownID))").font(.system(size: 14, weight: .bold))
         .foregroundStyle(Palette.text)
 
       Text(store.countLine)
@@ -36,18 +36,19 @@ struct PaneTabs: View {
   @State private var plusHovered = false
 
   var body: some View {
+    let bar = store.bar
     let hovered = store.dropTab
     let full = store.workspaces.count >= PaneLimits.shared.workspaces
     let key = keyboard.preferences.keys.labels("panes.new-tab").first
     let tip = full ? "\(PaneLimits.shared.workspaces) tabs is the most" : "New tab"
-    let compact = store.area.width < Self.otherChrome + Double(store.workspaces.count) * Self.roomPerTab
+    let compact = store.area.width < Self.otherChrome + Double(bar.workspaces.count) * Self.roomPerTab
 
     HStack(spacing: 2) {
       HStack(spacing: 2) {
-        ForEach(reorder.arranged(store.workspaces, id: \.id)) { workspace in
+        ForEach(reorder.arranged(bar.workspaces, id: \.id)) { workspace in
           PaneTab(
-            workspace: workspace, shown: workspace.id == store.shownID,
-            dropping: hovered == workspace.id && workspace.id != store.shownID, compact: compact
+            workspace: workspace, shown: workspace.id == bar.shownID,
+            dropping: hovered == workspace.id && workspace.id != bar.shownID, compact: compact
           )
           .background {
             Color.clear.onGeometryChange(for: CGRect.self) {
@@ -69,7 +70,7 @@ struct PaneTabs: View {
           .reorderItem(workspace.id, disabled: store.renamingTab != nil, shape: AnyShape(Capsule()))
         }
       }
-      .reorderArea(reorder, order: store.workspaces.map(\.id), axis: .horizontal) { store.arrange($0) }
+      .reorderArea(reorder, order: bar.workspaces.map(\.id), axis: .horizontal) { store.arrange($0) }
 
       Button {
         _ = store.newTab()
@@ -128,7 +129,7 @@ private struct PaneTab: View {
     let alone = store.workspaces.count == 1
     let editing = store.renamingTab == workspace.id
     let active = editing && typing
-    let number = store.tabNumber(workspace.id) ?? 1
+    let number = store.bar.number(of: workspace.id)
     let name = store.tabName(workspace)
     let key = number < 9 ? "panes.tab-\(number)" : "panes.last-tab"
     let tip = [store.tabLabel(workspace), keyboard.preferences.keys.labels(key).first].compactMap(\.self)
