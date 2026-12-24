@@ -22,6 +22,7 @@ type View = {
   split?: string;
   /** The split list's items never change once listed with an `id`, so each is serialized once. */
   stable?: Stable;
+  grows?: boolean;
   watch?: (changed: () => void) => () => void;
   notices?: (notify: (event: string, data: unknown) => void) => () => void;
   onClose?: () => void;
@@ -70,7 +71,7 @@ const serialize = (value: unknown) => {
 const RecordSchema = z.record(z.string(), z.unknown());
 
 const changes = (pump: StreamPump, value: unknown) => {
-  const { split, stable } = pump.view;
+  const { split, stable, grows } = pump.view;
 
   const record = split ? RecordSchema.safeParse(value).data : undefined;
 
@@ -88,7 +89,10 @@ const changes = (pump: StreamPump, value: unknown) => {
     return { data };
   }
 
-  const { held, event, data } = splitChanges(pump.held, record, split, items, stable);
+  const { held, event, data } = splitChanges(pump.held, record, split, items, {
+    stable,
+    grows,
+  });
 
   pump.held = held;
   pump.previous = '';

@@ -131,6 +131,7 @@ const dataListener =
 const isLivePartialGrowth = (previous: Record<string, unknown>, patch: SnapshotPatch): boolean =>
   patch.drop === undefined &&
   patch.append === undefined &&
+  patch.grow === undefined &&
   Object.keys(patch.set).length === 0 &&
   patch.unset.length === 0 &&
   patch.text?.length === 1 &&

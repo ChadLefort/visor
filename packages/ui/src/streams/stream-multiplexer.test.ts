@@ -2,6 +2,7 @@ import { afterEach, expect, test, vi } from 'bun:test';
 
 import { IMAGE_REFS_HEADER, IMAGE_REFS_VALUE } from '@visor/shared/images/attachments';
 import { MULTIPLEX_EVENTS, MULTIPLEX_STREAM_PATH } from '@visor/shared/streams/multiplex';
+import { wantsPatchGrowth } from '@visor/shared/streams/snapshot-patch';
 import { SSE_STALE_MS } from '@visor/shared/streams/transport';
 
 import { createStreamMultiplexer } from './stream-multiplexer';
@@ -780,7 +781,7 @@ test('410 on a control request reconnects the parent instead of closing channels
   mux.reset();
 });
 
-test('channel opens ask for image refs', async () => {
+test('channel opens ask for image refs and for only what text gained', async () => {
   const sent: Headers[] = [];
 
   const mux = createStreamMultiplexer({
@@ -797,6 +798,7 @@ test('channel opens ask for image refs', async () => {
   await flush();
 
   expect(sent.map((headers) => headers.get(IMAGE_REFS_HEADER))).toEqual([IMAGE_REFS_VALUE]);
+  expect(sent.map(wantsPatchGrowth)).toEqual([true]);
   expect(sent[0]?.get('content-type')).toBe('application/json');
 
   mux.reset();

@@ -4,14 +4,15 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import { MemoryStorage, UserEntry } from '@earendil-works/pi-durable';
+import { LiveDoc, MemoryStorage, UserEntry } from '@earendil-works/pi-durable';
+import type { TaskId } from '@earendil-works/pi-durable';
 import { SERVER_API_LEVEL } from '@visor/shared/auth/auth';
 import { MERMAID_SCRIPT_PATH } from '@visor/shared/chats/artifacts';
 import type { CreateTicket } from '@visor/shared/chats/ticket';
 import { HOME_ASSISTANT_VOICE_PATH } from '@visor/shared/integrations/home-assistant';
 import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira/jira-panel';
 import { LINK_SYNC_PATH, LINKED_SIGN_IN_PATH } from '@visor/shared/link/link';
-import { applyPatch } from '@visor/shared/streams/snapshot-patch';
+import { applyPatch, PATCH_GROWTH_HEADERS } from '@visor/shared/streams/snapshot-patch';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { HEARTBEAT_MS } from '~/lib/http/response.server';
@@ -27,6 +28,7 @@ import {
   settleChat,
 } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
+import { durableId } from '~/server/runtime/durable-ids';
 import { TRANSCRIPT_PAGE } from '~/server/runtime/snapshot/snapshot-messages';
 import { createMemorySettings } from '~/server/settings/settings.fixture';
 import { sharingClientHeader } from '~/server/sharing/client-header';
@@ -1665,7 +1667,11 @@ const liveSnapshotTests = () => {
 };
 
 const rebuildStream = (reader: ReturnType<typeof streamReader>) => {
-  const state: { value?: Record<string, unknown>; events: string[] } = { events: [] };
+  const state: { value?: Record<string, unknown>; events: string[]; patches: string[] } = {
+    events: [],
+    patches: [],
+  };
+
   const decoder = new TextDecoder();
   let buffer = '';
 
@@ -1674,6 +1680,7 @@ const rebuildStream = (reader: ReturnType<typeof streamReader>) => {
 
     if (event === 'snapshot') state.value = JSON.parse(data).value;
     else if (event === 'patch' && state.value) {
+      state.patches.push(data);
       state.value = applyPatch(state.value, JSON.parse(data), 'messages');
     }
   };
@@ -1755,6 +1762,54 @@ const rebuiltSnapshotTests = () => {
     expect(state.events).toContain('patch');
     await reader.cancel();
     await done;
+  });
+
+  it('sends a running tool only its new output when the client asks, and rebuilds it for both', async () => {
+    const fixture = await start();
+    const { request, login, app } = fixture;
+    const { cookie } = await login();
+    const [id] = await settledTickets(fixture, ['PROJ-1']);
+
+    if (!id) throw new Error('Missing fixture ticket.');
+
+    const open = async (headers: Record<string, string>) => {
+      const reader = streamReader(
+        await request('/api/tickets/PROJ-1/events', { headers: { Cookie: cookie, ...headers } }),
+      );
+
+      return { reader, ...rebuildStream(reader) };
+    };
+
+    const streams = [await open({}), await open(PATCH_GROWTH_HEADERS)];
+
+    const show = async (output: string) => {
+      await app.harness.commit(async (tx) => {
+        (await tx.doc(LiveDoc, id)).tools = [
+          { taskId: durableId<TaskId>(1), callId: 'call', name: 'bash', status: 'running', output },
+        ];
+      }, BACKGROUND_CONTEXT);
+
+      const expected = await app.conversations.snapshot('PROJ-1');
+
+      for (const { state } of streams) {
+        await eventually(() => Bun.deepEquals(state.value, expected));
+      }
+    };
+
+    const output = 'ok the pricing card\n'.repeat(500);
+
+    await show(output);
+    await show(`${output.slice(100)}done\n`);
+
+    const [whole, grown] = streams.map(({ state }) => state.patches.at(-1)?.length ?? 0);
+
+    expect(whole).toBeGreaterThan(output.length);
+    expect(grown).toBeLessThan(200);
+
+    for (const { reader, done } of streams) {
+      await reader.cancel();
+      await done;
+    }
   });
 
   it('keeps patching a chat past its first page as each new picture slides the page', async () => {

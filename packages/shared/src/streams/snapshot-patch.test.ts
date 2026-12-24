@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 
 import { applyPatch, splitChanges } from './snapshot-patch';
 import type { HeldValue } from './snapshot-patch';
+import growFixtures from './snapshot-patch-grow.fixtures.json';
 import fixtures from './snapshot-patch.fixtures.json';
 
 type Value = Record<string, unknown> & { messages: unknown[] };
@@ -275,7 +276,7 @@ describe('splitChanges with stable items', () => {
     let held: HeldValue | undefined;
 
     return values.map((value) => {
-      const update = splitChanges(held, value, 'messages', value.messages, true);
+      const update = splitChanges(held, value, 'messages', value.messages, { stable: true });
 
       held = update.held;
 
@@ -292,7 +293,7 @@ describe('splitChanges with stable items', () => {
   it('sends the whole value exactly as JSON.stringify writes it', () => {
     const value = { partial: 'a', messages: [message('1'), undefined], gone: undefined, n: 1 };
 
-    expect(splitChanges(undefined, value, 'messages', value.messages, true).data).toBe(
+    expect(splitChanges(undefined, value, 'messages', value.messages, { stable: true }).data).toBe(
       `{"revision":0,"value":${JSON.stringify(value)}}`,
     );
   });
@@ -314,7 +315,7 @@ describe('splitChanges with stable items', () => {
     for (const partial of ['H', 'He', 'Hel']) {
       const value = { messages: [settled], partial };
 
-      held = splitChanges(held, value, 'messages', value.messages, true).held;
+      held = splitChanges(held, value, 'messages', value.messages, { stable: true }).held;
     }
 
     expect(serialized).toBe(1);
@@ -393,9 +394,91 @@ it('keeps settled messages by reference when only a text tail changes', () => {
 
 // The iPhone app's patcher runs the same cases, so the two can't drift apart.
 describe('applyPatch fixtures', () => {
-  for (const { name, base, patch, split, expected } of fixtures) {
+  for (const { name, base, patch, split, expected } of [...fixtures, ...growFixtures]) {
     it(name, () => {
       expect(applyPatch(base, patch, split) ?? null).toEqual(expected);
     });
   }
+});
+
+describe('growing tool output', () => {
+  const WINDOW = 50_000;
+  const line = (index: number) => `ok ${index} the pricing card wraps on narrow screens "🛹"\n`;
+
+  const running = (lines: number, others: unknown[] = []): Value => {
+    const output = Array.from({ length: lines }, (_, index) => line(index))
+      .join('')
+      .slice(-WINDOW);
+
+    return { messages: [], partial: '', tools: [...others, { id: 'call', name: 'bash', output }] };
+  };
+
+  const follow = (values: Value[], grows: boolean) => {
+    let held: HeldValue | undefined;
+    let rebuilt: Record<string, unknown> | undefined;
+    const patches: string[] = [];
+
+    for (const value of values) {
+      const update = splitChanges(held, value, 'messages', value.messages, { grows });
+
+      held = update.held;
+
+      if (!update.data) continue;
+
+      if (update.event) {
+        patches.push(update.data);
+        rebuilt = applyPatch(rebuilt ?? {}, JSON.parse(update.data), 'messages');
+      } else rebuilt = JSON.parse(update.data).value;
+
+      expect(rebuilt).toEqual(value);
+    }
+
+    return patches;
+  };
+
+  it('sends only the new lines, also once the window slides', () => {
+    const values = Array.from({ length: 200 }, (_, tick) => running(1 + tick * 10));
+    const patches = follow(values, true);
+
+    expect(patches).toHaveLength(199);
+    expect(Math.max(...patches.map((patch) => patch.length))).toBeLessThan(1000);
+    expect(patches.every((patch) => JSON.parse(patch).set === undefined)).toBe(true);
+  });
+
+  it('finds the slide in output that repeats itself', () => {
+    const repeated = (last: string) => ({
+      messages: [],
+      tools: [{ id: 'call', output: `${'.'.repeat(1000)}${last}` }],
+    });
+
+    const next = { messages: [], tools: [{ id: 'call', output: `${'.'.repeat(900)}ab` }] };
+
+    expect(JSON.parse(follow([repeated('a'), next], true)[0]).grow).toEqual([
+      [['tools', 0, 'output'], 1001, 100, 'b'],
+    ]);
+  });
+
+  it('sends the list whole when a tool starts, and always to a client that does not ask', () => {
+    const second = { id: 'second', name: 'read', output: '' };
+
+    expect(JSON.parse(follow([running(2), running(2, [second])], true)[0]).set.tools).toHaveLength(
+      2,
+    );
+    expect(JSON.parse(follow([running(2), running(3)], false)[0])).toEqual({
+      revision: 1,
+      set: { tools: running(3).tools },
+    });
+  });
+
+  it('sends a value whole when more than its text changed', () => {
+    const value = (output: string, status: string) => ({
+      messages: [],
+      shells: { '7': { output, status } },
+    });
+
+    expect(JSON.parse(follow([value('a', 'running'), value('ab', 'done')], true)[0])).toEqual({
+      revision: 1,
+      set: { shells: { '7': { output: 'ab', status: 'done' } } },
+    });
+  });
 });

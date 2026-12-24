@@ -1,0 +1,223 @@
+[
+  {
+    "name": "grows a running tool inside the list",
+    "split": "messages",
+    "base": {
+      "messages": [],
+      "tools": [
+        {
+          "id": "a",
+          "name": "bash",
+          "arguments": "",
+          "output": "one\n"
+        },
+        {
+          "id": "b",
+          "name": "bash",
+          "arguments": "",
+          "output": "x"
+        }
+      ]
+    },
+    "patch": {
+      "revision": 1,
+      "grow": [[["tools", 0, "output"], 4, 0, "two\n"]]
+    },
+    "expected": {
+      "messages": [],
+      "tools": [
+        {
+          "id": "a",
+          "name": "bash",
+          "arguments": "",
+          "output": "one\ntwo\n"
+        },
+        {
+          "id": "b",
+          "name": "bash",
+          "arguments": "",
+          "output": "x"
+        }
+      ]
+    }
+  },
+  {
+    "name": "drops from the front as the window slides, by UTF-16 units",
+    "split": "messages",
+    "base": {
+      "messages": [],
+      "tools": [
+        {
+          "id": "a",
+          "name": "bash",
+          "arguments": "",
+          "output": "🛹 one\ntwo\n"
+        }
+      ]
+    },
+    "patch": {
+      "revision": 1,
+      "grow": [[["tools", 0, "output"], 11, 7, "three\n"]]
+    },
+    "expected": {
+      "messages": [],
+      "tools": [
+        {
+          "id": "a",
+          "name": "bash",
+          "arguments": "",
+          "output": "two\nthree\n"
+        }
+      ]
+    }
+  },
+  {
+    "name": "grows two texts and a command by its key",
+    "split": "messages",
+    "base": {
+      "messages": [],
+      "tools": [
+        {
+          "id": "a",
+          "name": "bash",
+          "arguments": "",
+          "output": "1"
+        },
+        {
+          "id": "b",
+          "name": "bash",
+          "arguments": "",
+          "output": "2"
+        }
+      ],
+      "shells": {
+        "7": {
+          "output": "$"
+        }
+      }
+    },
+    "patch": {
+      "revision": 1,
+      "grow": [
+        [["tools", 0, "output"], 1, 0, "1"],
+        [["tools", 1, "output"], 1, 0, "2"],
+        [["shells", "7", "output"], 1, 0, " ls"]
+      ]
+    },
+    "expected": {
+      "messages": [],
+      "tools": [
+        {
+          "id": "a",
+          "name": "bash",
+          "arguments": "",
+          "output": "11"
+        },
+        {
+          "id": "b",
+          "name": "bash",
+          "arguments": "",
+          "output": "22"
+        }
+      ],
+      "shells": {
+        "7": {
+          "output": "$ ls"
+        }
+      }
+    }
+  },
+  {
+    "name": "refuses growth at the wrong length",
+    "split": "messages",
+    "base": {
+      "messages": [],
+      "tools": [
+        {
+          "id": "a",
+          "name": "bash",
+          "arguments": "",
+          "output": "one"
+        }
+      ]
+    },
+    "patch": {
+      "revision": 1,
+      "grow": [[["tools", 0, "output"], 2, 0, "x"]]
+    },
+    "expected": null
+  },
+  {
+    "name": "refuses a drop past the end",
+    "split": "messages",
+    "base": {
+      "messages": [],
+      "tools": [
+        {
+          "id": "a",
+          "name": "bash",
+          "arguments": "",
+          "output": "one"
+        }
+      ]
+    },
+    "patch": {
+      "revision": 1,
+      "grow": [[["tools", 0, "output"], 3, 4, "x"]]
+    },
+    "expected": null
+  },
+  {
+    "name": "refuses growth where nothing is held",
+    "split": "messages",
+    "base": {
+      "messages": [],
+      "tools": []
+    },
+    "patch": {
+      "revision": 1,
+      "grow": [[["tools", 0, "output"], 0, 0, "x"]]
+    },
+    "expected": null
+  },
+  {
+    "name": "refuses growth inside the split list",
+    "split": "messages",
+    "base": {
+      "messages": [
+        {
+          "id": "a",
+          "text": "x"
+        }
+      ]
+    },
+    "patch": {
+      "revision": 1,
+      "grow": [[["messages", 0, "text"], 1, 0, "y"]]
+    },
+    "expected": null
+  },
+  {
+    "name": "refuses growth inside a key it also sets",
+    "split": "messages",
+    "base": {
+      "messages": [],
+      "tools": [
+        {
+          "id": "a",
+          "name": "bash",
+          "arguments": "",
+          "output": "one"
+        }
+      ]
+    },
+    "patch": {
+      "revision": 1,
+      "grow": [[["tools", 0, "output"], 3, 0, "x"]],
+      "set": {
+        "tools": []
+      }
+    },
+    "expected": null
+  }
+]

@@ -10,6 +10,7 @@ import {
   multiplexOpenPath,
   StreamOpenResponseSchema,
 } from '@visor/shared/streams/multiplex';
+import { PATCH_GROWTH_HEADERS } from '@visor/shared/streams/snapshot-patch';
 import { backoffDelay, SSE_STALE_MS } from '@visor/shared/streams/transport';
 import * as z from 'zod/mini';
 
@@ -229,7 +230,11 @@ const postJson = (
     credentials: 'same-origin',
     // oxlint-disable-next-line visor/comments -- the server hub hands each channel the open request's headers
     // Channels reach their routes with the open request's headers, so every one gets image refs.
-    headers: { 'Content-Type': 'application/json', ...IMAGE_REFS_HEADERS },
+    headers: {
+      'Content-Type': 'application/json',
+      ...IMAGE_REFS_HEADERS,
+      ...PATCH_GROWTH_HEADERS,
+    },
     body: JSON.stringify(body),
     signal,
   });
