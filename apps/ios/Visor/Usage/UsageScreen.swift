@@ -4,8 +4,9 @@ import VisorKit
 struct UsageScreen: View {
   @Environment(AppModel.self) private var app
   @State private var range = UsageRange.standard
-  @State private var history = Resource<UsageHistory>()
   @State private var provider: String?
+
+  private var history: Cached<UsageHistory> { app.queries[UsageService.history(range)] }
 
   var body: some View {
     let allLimits = app.catalog.usage.value ?? []
@@ -14,8 +15,8 @@ struct UsageScreen: View {
     let accounts = UsageAccounts(app)
     let cards = UsageCard.all(
       limits: usage, history: history.value, reading: Set(coming.compactMap(\.providerId)))
-    let reading = history.loading && history.value == nil || accounts.loading && usage.isEmpty
-    let refreshing = accounts.busy || history.loading || !coming.isEmpty
+    let reading = history.loading || accounts.loading && usage.isEmpty
+    let refreshing = accounts.busy || history.fetching || !coming.isEmpty
 
     List {
       if let value = history.value {
@@ -24,7 +25,7 @@ struct UsageScreen: View {
           title: "Spend over time", days: value.days, series: UsageSeries.providers(value), look: .bars,
           format: UsageScale.cost)
       } else if let problem = history.problem {
-        UsageProblem(text: problem) { Task { await load() } }
+        UsageProblem(text: problem) { Task { await history.refresh() } }
       } else {
         UsageTotalsGrid.ghost(["Spend", "Tokens", "Cache hits", "Top model"])
         UsageChartSection.ghost("Spend over time")
@@ -60,7 +61,7 @@ struct UsageScreen: View {
         Button("Refresh usage", systemImage: "arrow.clockwise") {
           Task {
             await accounts.refresh?()
-            await load()
+            await history.refresh()
           }
         }
         .disabled(refreshing)
@@ -70,10 +71,10 @@ struct UsageScreen: View {
     }
     .ringRefreshable {
       await accounts.refresh?()
-      await load()
+      await history.refresh()
     }
     .navigationDestination(item: $provider) { UsageProviderScreen(provider: $0, range: $range) }
-    .task(id: range) { await follow() }
+    .task(id: range) { await history.watch() }
     #if DEBUG
       .task { if let asked = UsageCard.providerAtLaunch { provider = asked } }
     #endif
@@ -92,21 +93,6 @@ struct UsageScreen: View {
       UsageCardHeader(card: card) { provider = card.provider }
     }
     .listRowBackground(Palette.panel)
-  }
-
-  private func load() async {
-    let range = range
-
-    await history.load(app.client) { _ in try await app.queries.fetch(UsageService.history(range)) }
-  }
-
-  private func follow() async {
-    let range = range
-
-    await load()
-    await history.poll(app.client, every: .seconds(60)) { _ in
-      try await app.queries.fetch(UsageService.history(range))
-    }
   }
 }
 
