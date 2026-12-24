@@ -17,8 +17,6 @@ const CHROMIUM_FLAGS = {
   'remote-debugging-port': String(DESKTOP_DEBUG_PORT),
   'no-first-run': true,
   'no-default-browser-check': true,
-  // CEF has no permission prompt, so this lets voice messages use the microphone.
-  'enable-media-stream': true,
 };
 
 export default {

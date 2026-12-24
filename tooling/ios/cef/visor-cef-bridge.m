@@ -228,7 +228,6 @@ static void CEF_CALLBACK on_before_cmd_line(
     cef_app_t* self, const cef_string_t* process_type, cef_command_line_t* cmd) {
   (void)self;
   (void)process_type;
-  add_switch(cmd, "enable-media-stream", NULL);
   disable_native_notifications(cmd);
 
   // An extension that can't load would otherwise stop the app with an alert of Chromium's own.
