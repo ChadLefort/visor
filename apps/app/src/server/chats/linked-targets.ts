@@ -39,10 +39,6 @@ const repositoryAnswers = async (
   );
 };
 
-/**
- * What the linked instances last said, by address. One that's slow or just fell asleep holds up
- * only a project's first read: later ones settle for the answer before while it's asked again.
- */
 const createLinkedFacts = ({
   link,
   instancesFor,

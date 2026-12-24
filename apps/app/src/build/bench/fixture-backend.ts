@@ -10,7 +10,6 @@ import { childMetrics } from './child-timings';
 import type { ExpectedTimings } from './child-timings';
 import { runChild } from './process';
 
-/** Runs `<bench>-backend.ts` in a throwaway home and reads the timings it prints. */
 export const measureFixtureBackend = async (bench: TimedBench, expected: ExpectedTimings) => {
   const home = await mkdtemp(join(tmpdir(), `visor-bench-${bench}-`));
 

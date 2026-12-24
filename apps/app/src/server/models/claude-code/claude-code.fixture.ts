@@ -101,11 +101,6 @@ for await (const line of readline.createInterface({ input: process.stdin, crlfDe
 }
 `;
 
-/**
- * A scripted Claude Code that Visor runs in place of the installed one, and what it was run for.
- * `statusMs` is how long `claude auth status` takes, and `answerMs` how long an answer goes on
- * after its first word.
- */
 export const installFakeClaude = async ({ statusMs = 0, answerMs = 0 } = {}) => {
   const directory = await mkdtemp(join(tmpdir(), 'visor-fake-claude-'));
 
@@ -145,7 +140,6 @@ exec '${process.execPath}' '${script}'
 
   return {
     signIn,
-    /** What `claude auth status` prints, word for word. */
     answerStatus: (text: string) => writeFile(login, text),
     steps,
     count: async (kind: z.infer<typeof StepSchema>['kind']) =>
@@ -161,7 +155,6 @@ exec '${process.execPath}' '${script}'
   };
 };
 
-/** Pi's own runtime with the providers Visor ships, starting on Claude Code. */
 export const claudeCodeModels: ApplicationModelsOptions = {
   readGlobalSettings: () => ({
     defaultProvider: 'claude-code',

@@ -105,8 +105,9 @@ const send = async (key: string, content: string) => {
     requestId: crypto.randomUUID(),
   });
 
-  if (answered.status >= 300)
+  if (answered.status >= 300) {
     throw new Error(`A send answered ${answered.status}: ${answered.text}`);
+  }
 
   await settleChat(counted.app, key);
 
@@ -141,7 +142,6 @@ const toolCall = async (key: string) => {
   return (await at('query', 1)) - (await at('answered'));
 };
 
-// A chat open in a client from before the message until its first word shows there.
 const firstWord = async (key: string) => {
   const leave = new AbortController();
 
@@ -219,5 +219,4 @@ try {
   await rm(directory, { recursive: true, force: true });
 }
 
-// Timers the application left behind don't hold the bench.
 process.exit(0);

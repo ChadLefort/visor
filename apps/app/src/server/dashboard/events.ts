@@ -92,7 +92,6 @@ const snapshotReader = (
   };
 };
 
-// Nothing yet, its thinking, or its text.
 const replyShows = (live: Readonly<LiveState>) => {
   if (liveText(live)) return 2;
 
@@ -152,7 +151,6 @@ const followLive = (app: Application, conversationId: ConversationId, pace: Repl
   return {
     changes: () => changes,
     latest: () => latest,
-    /** Tells `listener` as a reply starts to show its thinking, and again as it starts its text. */
     onFirstWords: (listener: () => void) => {
       firstWords = listener;
 
@@ -191,7 +189,6 @@ const snapshotStream =
         conversationCommits(app.commits, conversationId) +
         conversationCommits(app.commits, app.root.id) +
         live.changes(),
-      // The rest of a reply keeps the interval's pace, but its first words don't wait for a tick.
       watch: live.onFirstWords,
       onClose: () => {
         live.stop();

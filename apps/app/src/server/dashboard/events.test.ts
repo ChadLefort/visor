@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import type { AssistantMessage } from '@earendil-works/pi-ai';
+import type { TextContent, ThinkingContent } from '@earendil-works/pi-ai';
 import { fauxAssistantMessage } from '@earendil-works/pi-ai/providers/faux';
 import { LiveDoc, MemoryStorage } from '@earendil-works/pi-durable';
 import type { ConversationId, Harness } from '@earendil-works/pi-durable';
@@ -387,11 +387,14 @@ test("a reply's first thinking and first text go out at once, and the rest at th
 
   expect(await stream.next()).toStartWith('event: snapshot\n');
 
-  const show = (content: AssistantMessage['content']) =>
+  const { role, api, provider, model, usage, timestamp } = fauxAssistantMessage([]);
+  const reply = { role, api, provider, model, usage, timestamp };
+
+  const show = (content: (TextContent | ThinkingContent)[]) =>
     app.harness.commit(async (tx) => {
       (await tx.doc(LiveDoc, id)).generation = {
         attempt: 1,
-        message: { ...fauxAssistantMessage(content), stopReason: 'pending' },
+        message: { ...reply, content, stopReason: 'pending' as const },
       };
     }, BACKGROUND_CONTEXT);
 

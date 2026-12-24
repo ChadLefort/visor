@@ -86,7 +86,6 @@ test('each answer keeps how long it waited for Claude Code, and how much was rep
     return relay ? [TimingsSchema.parse(relay.details).timings] : [];
   });
 
-  // The first two come from one process; the tool call throws it away, so the last one replays.
   expect(timings.map(({ replayedMessages }) => replayedMessages)).toEqual([0, 0, 2]);
 
   for (const { process, replayed, done } of timings) {
@@ -104,7 +103,6 @@ test('nothing a send or a tool call does waits for the sign-in once it is known'
   await send('Look in 3 rounds.');
   expect(await claude.count('auth')).toBe(0);
 
-  // A minute later one look runs beside the send, however many places ask.
   setSystemTime(new Date(Date.now() + 61_000));
   await send('Look in 3 rounds.');
   expect(await claude.count('auth')).toBe(1);
@@ -148,14 +146,9 @@ test('a tool call in a project chat starts Claude Code again and nothing else', 
       await settleChat(counted.app, key);
     });
 
-    return Object.fromEntries(
-      Object.entries(Object.groupBy(work.spawned, (program) => program)).map(([name, all]) => [
-        name,
-        all?.length,
-      ]),
-    );
+    return work.spawned;
   };
 
-  expect(await spawnedBy(1)).toEqual({ claude: 2 });
-  expect(await spawnedBy(4)).toEqual({ claude: 5 });
+  expect(await spawnedBy(1)).toEqual(['claude', 'claude']);
+  expect(await spawnedBy(4)).toEqual(Array.from({ length: 5 }, () => 'claude'));
 });

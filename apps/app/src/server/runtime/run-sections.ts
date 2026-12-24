@@ -15,11 +15,6 @@ const RUN_SECTIONS = new Set([
 
 const KEPT_SECTIONS = 500;
 
-/**
- * Renders the sections that change by themselves once per run, so a tool call doesn't wait for them
- * and the prompt stays the same until the run ends. A run that moves to another model or folder, or
- * whose prompt a compaction cleared, gets them afresh.
- */
 export const steadyRunSections = (extensions: readonly Extension[]): Extension[] => {
   const kept = createPromiseCache<string, string | undefined>({ maxEntries: KEPT_SECTIONS });
 
