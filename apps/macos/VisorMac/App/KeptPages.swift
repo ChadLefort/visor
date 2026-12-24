@@ -1,4 +1,3 @@
-import Dispatch
 import Observation
 import SwiftUI
 
@@ -18,19 +17,8 @@ final class KeptPages {
   @ObservationIgnored private var sizes: [Place: CGSize] = [:]
   @ObservationIgnored private var size = CGSize.zero
   @ObservationIgnored private var recent: [Place] = []
-  @ObservationIgnored private var pressure: DispatchSourceMemoryPressure?
 
-  init() {
-    let source = DispatchSource.makeMemoryPressureSource(eventMask: [.warning, .critical], queue: .main)
-
-    source.setEventHandler { [weak self] in
-      MainActor.assumeIsolated { self?.dropHidden() }
-    }
-    source.resume()
-    pressure = source
-  }
-
-  isolated deinit { pressure?.cancel() }
+  init() { LowMemory.clears { [weak self] in self?.dropHidden() } }
 
   func places(showing place: Place) -> [Place] { places.contains(place) ? places : places + [place] }
 

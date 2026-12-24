@@ -25,29 +25,13 @@ struct HistorySnapshot {
 final class HistorySnapshotCache {
   static let shared = HistorySnapshotCache()
 
-  private let maxEntries: Int
-  private let maxBytes: Int
+  private let maxEntries = 8
+  private let maxBytes = 240 * 1024 * 1024
   private var entries: [HistorySnapshotKey: HistorySnapshot] = [:]
   private var order: [HistorySnapshotKey] = []
   private var totalBytes = 0
-  private var pressureSource: DispatchSourceMemoryPressure?
 
-  init(maxEntries: Int = 8, maxBytes: Int = 240 * 1024 * 1024, observeMemoryPressure: Bool = true) {
-    self.maxEntries = maxEntries
-    self.maxBytes = maxBytes
-
-    if observeMemoryPressure {
-      let source = DispatchSource.makeMemoryPressureSource(eventMask: [.warning, .critical], queue: .main)
-
-      source.setEventHandler { [weak self] in
-        MainActor.assumeIsolated { self?.clear() }
-      }
-      source.resume()
-      pressureSource = source
-    }
-  }
-
-  isolated deinit { pressureSource?.cancel() }
+  private init() { LowMemory.clears { [weak self] in self?.clear() } }
 
   func store(_ snapshot: HistorySnapshot, for key: HistorySnapshotKey) {
     remove(key)
