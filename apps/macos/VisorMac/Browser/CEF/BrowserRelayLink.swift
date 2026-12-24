@@ -62,6 +62,8 @@ final class BrowserRelayLink {
     restart()
   }
 
+  func drives(_ tab: BrowserTab) -> Bool { sessions.values.contains { $0.tab === tab } }
+
   private func setAwake(_ value: Bool) {
     guard awake != value else { return }
 
@@ -183,6 +185,12 @@ final class BrowserRelayLink {
   ) async {
     guard let active = sessions[sessionId], let devTools = try? active.tab.ensureDevTools() else {
       await sendError(requestId: requestId, error: "session-closed", client: client)
+      return
+    }
+
+    guard BrowserRelayWire.admits(method) else {
+      await sendError(
+        requestId: requestId, error: "Visor doesn't let agents change where downloads go.", client: client)
       return
     }
 

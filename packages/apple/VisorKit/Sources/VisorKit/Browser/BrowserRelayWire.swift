@@ -56,6 +56,10 @@ public struct BrowserRelayTarget: Codable, Equatable, Sendable {
 public enum BrowserRelayWire {
   public static func passesOn(_ event: String) -> Bool { BrowserRelayRules.shared.pageEvents.contains(event) }
 
+  // oxlint-disable-next-line visor/comments -- both Page and Browser have the command, and either overrules Visor's own download handling
+  /// An agent may do anything to a page except say where its downloads go.
+  public static func admits(_ method: String) -> Bool { !method.hasSuffix(".setDownloadBehavior") }
+
   private struct TargetsResult: Encodable {
     let targets: [BrowserRelayTarget]
   }

@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import VisorKit
 
 enum CDPError: LocalizedError {
@@ -334,6 +334,10 @@ final class BrowserTabRegistry {
 
     entries.removeValue(forKey: id)
     return nil
+  }
+
+  func tab(holding view: NSView) -> BrowserTab? {
+    entries.values.lazy.compactMap(\.tab).first { view.isDescendant(of: $0.hosts.page) }
   }
 
   func targets() -> [BrowserRelayTarget] {

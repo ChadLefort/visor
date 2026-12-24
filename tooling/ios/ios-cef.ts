@@ -1,4 +1,4 @@
-import { copyFile, lstat, mkdir, readdir, readFile, rename, rm } from 'node:fs/promises';
+import { copyFile, lstat, mkdir, readFile, rename, rm } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 
 import { keepEnglishLocales } from '@visor/app/desktop/cef-locales';
@@ -8,10 +8,9 @@ import { sha256 } from '@visor/app/desktop/runtime-integrity';
 import { stageCache } from '@visor/app/desktop/stage-cache';
 
 import { CEF } from './cef-pin';
+import { signChromium } from './cef-signing';
 
-const REPO_ROOT = resolve(import.meta.dir, '../..');
 const BRIDGE_DIR = join(import.meta.dir, 'cef');
-const ENTITLEMENTS = join(REPO_ROOT, 'apps/macos/VisorMac/VisorMac.entitlements');
 
 const HELPERS = [
   ['', 'helper'],
@@ -190,37 +189,7 @@ export const installCefIntoApp = async (
     helperApps.push(helperApp);
   }
 
-  const signTarget = async (target: string, targetIdentity: string, withEntitlements = false) => {
-    const args = ['codesign', '--force', '--sign', targetIdentity, '--options', 'runtime'];
-
-    // Notarization rejects code without a secure timestamp; ad hoc signatures can't carry one.
-    if (targetIdentity !== '-') args.push('--timestamp');
-
-    if (withEntitlements) args.push('--entitlements', ENTITLEMENTS);
-
-    args.push(target);
-    await run(args);
-  };
-
-  if (signAll) {
-    const libsDir = join(destFramework, 'Libraries');
-
-    if (await exists(libsDir)) {
-      for (const file of await readdir(libsDir)) {
-        if (file.endsWith('.dylib')) await signTarget(join(libsDir, file), identity);
-      }
-    }
-
-    await signTarget(destFramework, identity);
-    await signTarget(destDylib, identity);
-
-    for (const helperApp of helperApps) await signTarget(helperApp, identity, true);
-
-    await signTarget(app, identity, true);
-    await run(['codesign', '--verify', '--deep', '--strict', app]);
-  } else {
-    for (const helperApp of helperApps) await signTarget(helperApp, '-', true);
-  }
+  await signChromium(app, helperApps, { identity, everything: signAll, run });
 
   return { version: CEF.build, app, destFramework, destDylib, helpers: helperApps.length };
 };

@@ -39,6 +39,12 @@ struct BrowserRelayWireTests {
     #expect(!BrowserRelayWire.passesOn("Network.dataReceived"))
   }
 
+  @Test func anAgentCannotSayWhereDownloadsGo() {
+    #expect(!BrowserRelayWire.admits("Page.setDownloadBehavior"))
+    #expect(!BrowserRelayWire.admits("Browser.setDownloadBehavior"))
+    #expect(BrowserRelayWire.admits("Page.navigate"))
+  }
+
   @Test func rawEventPreservesMethodAndParams() throws {
     let host = try #require(UUID(uuidString: "4a8f12c0-7d3e-4b2a-9c51-6e0f3d1a2b4c"))
     let body = try BrowserRelayWire.encodeRawEvent(
