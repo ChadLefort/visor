@@ -14,10 +14,12 @@ import * as z from 'zod';
 import { createGithubPanel } from '~/server/github/panel';
 import { createJiraWatcher, JiraDoc } from '~/server/jira/jira';
 import { createJiraPanel } from '~/server/jira/panel';
+import { parsePatch } from '~/web/diff/parse-patch';
 
 import { openedPulls } from './github';
 import { createDemoGh, createDemoJira } from './integrations';
 import { DEMO_JIRA_BOARD } from './jira-boards';
+import { LARGE_PULL, OVERSIZE_PULL } from './large-pulls/large-pulls';
 import { demoScenarios } from './script';
 
 const TransitionsSchema = z.object({
@@ -172,6 +174,25 @@ it('dates everything on a pull request from when the agent opened it', async () 
     expect(said.map(({ createdAt }) => createdAt)).toEqual([opened, opened, opened]);
   } finally {
     openedPulls.delete(135);
+  }
+});
+
+it('has a pull request at the size of diff GitHub still sends, and one past it', async () => {
+  const github = createGithubPanel(createDemoGh());
+
+  for (const number of [LARGE_PULL, OVERSIZE_PULL]) {
+    const { pull, threads } = await github.readPull('aperture/test-chambers', number);
+    const { patch } = await github.readPullDiff('aperture/test-chambers', number);
+    const files = parsePatch(patch);
+    const shown = new Map(files.map((file) => [file.name, file]));
+
+    expect(files).toHaveLength(300);
+    expect(threads).toHaveLength(80);
+    expect(threads.every(({ path }) => shown.has(path))).toBe(true);
+    expect(patch.split('\n').length > 20_000).toBe(number === OVERSIZE_PULL);
+    expect(
+      files.flatMap(({ hunks }) => hunks).reduce((sum, hunk) => sum + hunk.additionLines, 0),
+    ).toBe(pull.additions);
   }
 });
 

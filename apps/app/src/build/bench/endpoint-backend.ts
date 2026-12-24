@@ -11,6 +11,10 @@ import { PROFILE_DATABASE } from '@visor/shared/build/desktop-runtime';
 import { guardIsolation } from '@visor/testing/isolation/isolation';
 import * as z from 'zod/mini';
 
+import { DEMO_REPO } from '~/demo/github';
+import { createDemoGh } from '~/demo/integrations';
+import { LARGE_PULL } from '~/demo/large-pulls/large-pulls';
+import type { GhCommand } from '~/server/github/commands';
 import { resolveDatabase } from '~/server/runtime/config';
 import type { Config } from '~/server/runtime/config';
 import { defaultSettings } from '~/server/settings/settings';
@@ -118,6 +122,35 @@ const chamberFile = () => ({
   path: 'src/chamber.ts',
   text: `// Sample ${(highlights += 1)}\n${"export const chamber = async (subject: string) => ['Test', subject].join(' ');\n".repeat(1000)}`,
 });
+
+const demoGh = createDemoGh();
+
+// oxlint-disable-next-line visor/comments -- GitHub takes far longer; this only has to show in a reading
+const GITHUB_MS = 25;
+
+const largePullGh: GhCommand = async (args, options) => {
+  if (!args.includes(String(LARGE_PULL)) && !args.includes(`number=${LARGE_PULL}`)) {
+    throw new Error('The endpoint bench reads one pull request.');
+  }
+
+  await Bun.sleep(GITHUB_MS);
+
+  return demoGh(args, options);
+};
+
+const pullEndpoints = ({ request }: CountedApplication): Endpoint[] => {
+  const pull = `/api/github/pulls/${DEMO_REPO}/${LARGE_PULL}`;
+  const diff = () => request('GET', `${pull}/diff`);
+
+  return [
+    {
+      name: 'pull request diff (300 files)',
+      before: () => request('GET', `${pull}?fresh=1`),
+      run: diff,
+    },
+    { name: 'pull request diff again (300 files)', run: diff },
+  ];
+};
 
 const followed = async (counted: CountedApplication, key: string) => {
   const { harness, conversations } = counted.app;
@@ -320,6 +353,7 @@ const config: Config = {
 const counted = await openCountedApplication({
   config,
   storage: await openNodeSqliteStorage(join(directory, 'durable.sqlite')),
+  integrationCommands: { gh: largePullGh },
 });
 
 try {
@@ -328,6 +362,7 @@ try {
   const timings = await time([
     ...endpoints(counted, seeded, agingClock()),
     ...(await earlierEndpoints(counted, seeded)),
+    ...pullEndpoints(counted),
     ...(await followEndpoints(counted, seeded)),
   ]);
 

@@ -2,6 +2,9 @@ import { ticketPath } from '@visor/shared/chats/ticket-path';
 import type { Page } from 'playwright';
 import * as z from 'zod/mini';
 
+import { DEMO_REPO } from '~/demo/github';
+import { LARGE_PULL } from '~/demo/large-pulls/large-pulls';
+
 import { openSettled, settled, timed } from './browser';
 import type { Sample } from './browser';
 import { measured, percentile } from './metrics';
@@ -230,7 +233,60 @@ const palette: Interaction = {
   }),
 };
 
-const INTERACTIONS = [palette, switching, opening, checking, typing, sending];
+const DIFF = '.diff-preview';
+
+const largePull = (page: Page, tab = '') =>
+  page.evaluate(
+    `window.__TSR_ROUTER__.navigate({ href: '/github/${DEMO_REPO}/pull/${LARGE_PULL}${tab}' })`,
+  );
+
+const FILES_TAB = '.pull-tabs a[href*="tab=files"]';
+
+const openingDiff: Interaction = {
+  name: 'opening the files of a large pull request',
+  start: async () => ({
+    path: `/github/${DEMO_REPO}/pull/${LARGE_PULL}`,
+    round: async (page) => {
+      const samples = await timed(page, 'Opening Files', async () => {
+        await click(page, FILES_TAB);
+        await until(page, `Boolean(document.querySelector('${DIFF}'))`, 'Opening Files');
+      });
+
+      await largePull(page);
+      await settled(page, 'the pull request', 30_000, 250);
+
+      return samples;
+    },
+  }),
+};
+
+const pagingDiff: Interaction = {
+  name: 'paging through a large diff and back',
+  start: async () => ({
+    path: `/github/${DEMO_REPO}/pull/${LARGE_PULL}?tab=files`,
+    round: async (page) => {
+      await until(page, `Boolean(document.querySelector('${DIFF}'))`, 'Reading the diff');
+      await page.evaluate(`document.querySelector('${DIFF}').focus()`);
+
+      return timed(page, 'Paging through the diff', async () => {
+        for (const key of ['PageDown', 'PageUp']) {
+          for (let press = 0; press < 20; press += 1) await page.keyboard.press(key);
+        }
+      });
+    },
+  }),
+};
+
+const INTERACTIONS = [
+  openingDiff,
+  pagingDiff,
+  palette,
+  switching,
+  opening,
+  checking,
+  typing,
+  sending,
+];
 
 const measureOne = async (origin: string, { name, start }: Interaction) => {
   const { path, round } = await start(origin);
