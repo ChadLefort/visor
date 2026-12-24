@@ -647,6 +647,48 @@ const changelogDraft = (grouping: string) =>
     'Want it shorter?',
   ].join('\n');
 
+const fixedAnswer = (key: string) =>
+  [
+    `Fixed: \`redirectAfterLogin\` now falls back to \`/\`. The pull request is ${CHAT_PR}, linked to ${key} so its checks and diff show up here.`,
+    '',
+    '```ts',
+    "export const redirectAfterLogin = (next: string | null) => next ?? '/';",
+    '```',
+    '',
+    '| Signed in from | Before | After |',
+    '| -------------- | ------ | ----- |',
+    '| `/chambers` | `/chambers` | `/chambers` |',
+    '| No `next` | `/login` | `/` |',
+  ].join('\n');
+
+const CHANGELOG_ANSWER = [
+  'Here is a first draft:',
+  '',
+  '### This week',
+  '',
+  '- **Saved carts**: shoppers find carts they saved on their account page.',
+  '- **Checkout**: pressing Pay twice no longer charges twice.',
+  '- **Chambers**: the chamber board fits on phones.',
+  '',
+  'Want it shorter, or grouped by area?',
+].join('\n');
+
+const askedReply = (text: string, repository: string) => {
+  if (LONG_REPLY.test(text)) return reply(chamberSteps(17));
+
+  if (LONGER_REPLY.test(text)) return reply(chamberSteps(68));
+
+  if (PARAGRAPHS_REPLY.test(text)) return reply(longParagraphs());
+
+  if (NOISY_TESTS.test(text)) {
+    return reply('Running them now.', fauxToolCall('bash', { command: NOISY_COMMAND }));
+  }
+
+  if (BRIEFING.test(text)) return reply(briefing(repository));
+
+  return undefined;
+};
+
 const chatReply = (scenarios: Scenario[], repository: string, messages: Message[]) => {
   const owners = messages.filter((message) => message.role === 'user').map(textOf);
   const key = owners.map((text) => /\bTEST-\d+\b/.exec(text)?.[0]).find(Boolean);
@@ -659,17 +701,9 @@ const chatReply = (scenarios: Scenario[], repository: string, messages: Message[
   // A prompt section that changed mid-chat, like the seeded memory, lands after the owner's message.
   const last = messages.findLast((message) => message.role !== 'system');
 
-  if (last?.role === 'user' && LONG_REPLY.test(textOf(last))) return reply(chamberSteps(17));
+  const asked = last?.role === 'user' ? askedReply(textOf(last), repository) : undefined;
 
-  if (last?.role === 'user' && LONGER_REPLY.test(textOf(last))) return reply(chamberSteps(68));
-
-  if (last?.role === 'user' && PARAGRAPHS_REPLY.test(textOf(last))) return reply(longParagraphs());
-
-  if (last?.role === 'user' && NOISY_TESTS.test(textOf(last))) {
-    return reply('Running them now.', fauxToolCall('bash', { command: NOISY_COMMAND }));
-  }
-
-  if (last?.role === 'user' && BRIEFING.test(textOf(last))) return reply(briefing(repository));
+  if (asked) return asked;
 
   const slow = owners.some((text) => SLOW_CHAT.test(text));
   const changelog = owners.some((text) => CHANGELOG.test(text));
@@ -705,32 +739,7 @@ const chatReply = (scenarios: Scenario[], repository: string, messages: Message[
 
   if (slow && !scenario) return reply('Done looking. Nothing on the chamber board needs a change.');
 
-  return reply(
-    scenario
-      ? [
-          `Fixed: \`redirectAfterLogin\` now falls back to \`/\`. The pull request is ${CHAT_PR}, linked to ${scenario.key} so its checks and diff show up here.`,
-          '',
-          '```ts',
-          "export const redirectAfterLogin = (next: string | null) => next ?? '/';",
-          '```',
-          '',
-          '| Signed in from | Before | After |',
-          '| -------------- | ------ | ----- |',
-          '| `/chambers` | `/chambers` | `/chambers` |',
-          '| No `next` | `/login` | `/` |',
-        ].join('\n')
-      : [
-          'Here is a first draft:',
-          '',
-          '### This week',
-          '',
-          '- **Saved carts**: shoppers find carts they saved on their account page.',
-          '- **Checkout**: pressing Pay twice no longer charges twice.',
-          '- **Chambers**: the chamber board fits on phones.',
-          '',
-          'Want it shorter, or grouped by area?',
-        ].join('\n'),
-  );
+  return reply(scenario ? fixedAnswer(scenario.key) : CHANGELOG_ANSWER);
 };
 
 const report = (stage: string, result: Report) =>

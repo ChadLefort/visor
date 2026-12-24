@@ -1029,6 +1029,40 @@ test("Combine stacks a chat's runs that handed back in one more run, in the orde
   );
 });
 
+test("a VM ticket's parts, chats among them, and what Combine starts all run in a VM", async () => {
+  const { app, key } = await chatWithRuns([
+    { title: 'API part', brief: 'Change the API.', stopsAfter: 'implement' },
+    { title: 'Web part', brief: 'Change the page.', stopsAfter: 'implement' },
+    { title: 'Chat part', brief: 'Look around.', chat: true },
+  ]);
+
+  await app.workspaces.setWorkspaceRuntime(key, 'vm');
+
+  const [api, web, chat] = (await app.split.startSplit(key))?.runs ?? [];
+
+  if (!api || !web || !chat) throw new Error('No runs.');
+
+  await handedBack(app, key);
+
+  const id = await app.conversations.conversationId(key);
+
+  await app.harness.commit(async (tx) => {
+    (await tx.doc(SplitDoc, id)).runs.forEach((run, index) => {
+      run.branch = `split-this-part-${index}`;
+    });
+  }, context);
+
+  const combined = (await app.split.combineRuns(key, { runs: [api.key, web.key] }))?.runs.at(-1);
+
+  const runtimes = await Promise.all(
+    [api, web, chat, combined].map(
+      async (run) => (await item(app, run?.key ?? ''))?.workspaceRuntime,
+    ),
+  );
+
+  expect(runtimes).toEqual(['vm', 'vm', 'vm', 'vm']);
+});
+
 const NO_COUNCIL =
   "The nobody council named for this stage can't run: it isn’t one of the owner’s councils. Do the stage yourself.";
 

@@ -122,6 +122,34 @@ const createPartRuns = (changed: (instance: string) => void, pace: number) => {
   };
 };
 
+const runFor = (
+  runs: ReturnType<typeof createPartRuns>,
+  machine: Pick<PartRun, 'instance' | 'checkout'>,
+  body: unknown,
+): LinkedRunReply => {
+  const request = parseLinkedRun(body);
+  const id = `${machine.instance} ${request.origin} ${request.run}`;
+  const run = runs.find(id);
+
+  if (request.action === 'start') {
+    const part = MACHINE_PARTS.find(({ brief }) => brief === request.brief);
+
+    if (!part) return { refused: 'This machine only takes the parts of the demo.' };
+
+    const { key } = run ?? runs.start(id, machine, { part, stem: request.stem ?? request.origin });
+
+    return withPage({ key }, request);
+  }
+
+  if (!run) return { refused: 'That run is gone from this instance.' };
+
+  if (request.action === 'look') return { key: run.key, look: run.look };
+
+  if (request.action === 'message') return { refused: 'This machine is done with its part.' };
+
+  return { key: run.key };
+};
+
 export const createPartMachines = async (
   repository: string,
   root: string,
@@ -130,32 +158,6 @@ export const createPartMachines = async (
 ): Promise<LinkedWork> => {
   const checkouts = await cloneCheckouts(repository, root);
   const runs = createPartRuns(changed, pace);
-
-  const runFor = (instance: string, checkout: string, body: unknown): LinkedRunReply => {
-    const request = parseLinkedRun(body);
-    const id = `${instance} ${request.origin} ${request.run}`;
-    const run = runs.find(id);
-
-    if (request.action === 'start') {
-      const part = MACHINE_PARTS.find(({ brief }) => brief === request.brief);
-
-      if (!part) return { refused: 'This machine only takes the parts of the demo.' };
-
-      const { key } =
-        run ??
-        runs.start(id, { instance, checkout }, { part, stem: request.stem ?? request.origin });
-
-      return withPage({ key }, request);
-    }
-
-    if (!run) return { refused: 'That run is gone from this instance.' };
-
-    if (request.action === 'look') return { key: run.key, look: run.look };
-
-    if (request.action === 'message') return { refused: 'This machine is done with its part.' };
-
-    return { key: run.key };
-  };
 
   const bundleFor = (instance: string, body: unknown) => {
     const request = parseLinkedRunBundle(body);
@@ -178,7 +180,7 @@ export const createPartMachines = async (
     }
 
     if (pathname === LINK_RUN_PATH) {
-      return Response.json(runFor(instance, checkout, await request.json()));
+      return Response.json(runFor(runs, { instance, checkout }, await request.json()));
     }
 
     return pathname === LINK_RUN_BUNDLE_PATH

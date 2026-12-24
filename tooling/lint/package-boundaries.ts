@@ -72,8 +72,7 @@ export const packageOf = (specifier: string) => {
   return name === 'bun' ? undefined : name;
 };
 
-// fallow-ignore-next-line unused-export -- the boundary check runs only from its test in the always-run repository lane
-export const packageViolations = (root: string) => {
+const layerViolations = (root: string) => {
   const violations: string[] = [];
 
   for (const [rank, name] of PACKAGE_ORDER.entries()) {
@@ -110,12 +109,11 @@ export const packageViolations = (root: string) => {
     }
   }
 
-  violations.push(
-    ...sharedRuntimeViolations(root),
-    ...siteViolations(root),
-    ...frameViolations(root),
-  );
+  return violations;
+};
 
+const workspaceViolations = (root: string) => {
+  const violations: string[] = [];
   const workspaces = workspacesIn(root);
 
   for (const directory of ['apps', 'packages']) {
@@ -138,6 +136,15 @@ export const packageViolations = (root: string) => {
 
   return violations;
 };
+
+// fallow-ignore-next-line unused-export -- the boundary check runs only from its test in the always-run repository lane
+export const packageViolations = (root: string) => [
+  ...layerViolations(root),
+  ...sharedRuntimeViolations(root),
+  ...siteViolations(root),
+  ...frameViolations(root),
+  ...workspaceViolations(root),
+];
 
 // Shared and brand code run in client bundles too, so only `*.node.ts` files may reach for Node or Bun.
 const RUNTIME_USE = /\b(?:Buffer|Bun)\./;

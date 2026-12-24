@@ -207,6 +207,55 @@ const panelAt = (root: string, worktree: string, agents: string[], prompts: stri
     },
   });
 
+const previewAndStop = async (git: Panel) => {
+  const target = { key: 'TEST-431' };
+
+  const previews = {
+    rebase: await git.preview(target, { kind: 'rebase', onto: 'TEST-433-sign-in-copy' }),
+    deleteBranch: await git.preview(target, {
+      kind: 'branch-delete',
+      name: 'TEST-433-sign-in-copy',
+    }),
+    pull: await git.preview(target, { kind: 'pull' }),
+  };
+
+  const stopped = await git.action(target, {
+    action: { kind: 'rebase', onto: 'TEST-433-sign-in-copy' },
+    confirm: previews.rebase.confirm,
+    override: false,
+  });
+
+  const stoppedStatus = await git.status(target);
+
+  await git.action(target, {
+    action: { kind: 'abort' },
+    confirm: (await git.preview(target, { kind: 'abort' })).confirm,
+    override: false,
+  });
+
+  return { previews, stopped, stoppedStatus };
+};
+
+const readGraphs = async (git: Panel) => {
+  const target = { key: 'TEST-431' };
+  const all = { scope: 'all', lanes: 2, remotes: true, others: 'dim' } as const;
+  const graph = await git.graph(target, all);
+
+  const found = graph.rows.find(
+    ({ subject }) => subject === 'TEST-431: Greet test subjects by name',
+  );
+
+  if (!found) throw new Error('The demo repository has no commit greeting test subjects.');
+
+  const graphs = {
+    search: await git.graph(target, { ...all, query: found.short }),
+    focus: await git.graph(target, { ...all, focus: 'TEST-433-sign-in-copy' }),
+    author: await git.graph(target, { ...all, author: found.author.email, others: 'hide' }),
+  };
+
+  return { graph, graphs, found };
+};
+
 export const captureGitFixtures = async () => {
   const root = await realpath(await mkdtemp(join(tmpdir(), 'visor-git-fixtures-')));
 
@@ -230,47 +279,11 @@ export const captureGitFixtures = async () => {
     pushElsewhere(repository);
     await conflictingBranch(repository, worktree);
 
-    const all = { scope: 'all', lanes: 2, remotes: true, others: 'dim' } as const;
-    const graph = await git.graph(target, all);
-
-    const found = graph.rows.find(
-      ({ subject }) => subject === 'TEST-431: Greet test subjects by name',
-    );
-
-    if (!found) throw new Error('The demo repository has no commit greeting test subjects.');
-
-    const graphs = {
-      search: await git.graph(target, { ...all, query: found.short }),
-      focus: await git.graph(target, { ...all, focus: 'TEST-433-sign-in-copy' }),
-      author: await git.graph(target, { ...all, author: found.author.email, others: 'hide' }),
-    };
-
+    const { graph, graphs, found } = await readGraphs(git);
     const authors = await git.authors(target, { query: '' });
     const asks = await askAndResolve(git, merge, found.short);
 
-    const previews = {
-      rebase: await git.preview(target, { kind: 'rebase', onto: 'TEST-433-sign-in-copy' }),
-      deleteBranch: await git.preview(target, {
-        kind: 'branch-delete',
-        name: 'TEST-433-sign-in-copy',
-      }),
-      pull: await git.preview(target, { kind: 'pull' }),
-    };
-
-    const stopped = await git.action(target, {
-      action: { kind: 'rebase', onto: 'TEST-433-sign-in-copy' },
-      confirm: previews.rebase.confirm,
-      override: false,
-    });
-
-    const stoppedStatus = await git.status(target);
-
-    await git.action(target, {
-      action: { kind: 'abort' },
-      confirm: (await git.preview(target, { kind: 'abort' })).confirm,
-      override: false,
-    });
-
+    const { previews, stopped, stoppedStatus } = await previewAndStop(git);
     const changes = await changesAndCommits(git, panel(['TEST-431']), repository, worktree);
     const compare = await compareWith(worktree, found.short);
 

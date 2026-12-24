@@ -1,6 +1,7 @@
 import { ownerPushPass } from '~/server/workspaces/push-hook';
 
 import { tag } from '../reflog';
+import type { RefEntry } from '../refs';
 import { READ_TIMEOUT_MS } from '../run';
 import { commitLines, count, localBranch, outcome, plan, plural, refusal } from './plan';
 import type { Kind, PlanContext, Planner } from './plan';
@@ -59,6 +60,36 @@ export const pull: Planner<Kind<'pull'>> = async (context) => {
   });
 };
 
+type Push = { remote: string; there: string | undefined; force: boolean; isDefault: boolean };
+
+const runPush = async (
+  context: PlanContext,
+  local: RefEntry,
+  { remote, there, force, isDefault }: Push,
+) => {
+  const branch = local.name;
+  const tracking = await remoteOf(context, branch);
+  const pass = isDefault ? await ownerPushPass(context.passes) : undefined;
+
+  try {
+    const pushed = await context.git.run(
+      [
+        'push',
+        ...(force ? [`--force-with-lease=${local.ref}:${there ?? ''}`] : []),
+        ...(tracking ? [] : ['--set-upstream']),
+        '--end-of-options',
+        remote,
+        `${local.ref}:${local.ref}`,
+      ],
+      { env: pass?.env, timeout: FETCH_TIMEOUT_MS },
+    );
+
+    return await outcome(context, pushed, `Pushed ${branch} to ${remote}.`);
+  } finally {
+    await pass?.release();
+  }
+};
+
 export const push: Planner<Kind<'push'>> = async (context, { branch, remote, force }) => {
   const summary = `Push ${branch} to ${remote}${force ? ' with force' : ''}`;
   const local = localBranch(context.refs, branch);
@@ -100,27 +131,6 @@ export const push: Planner<Kind<'push'>> = async (context, { branch, remote, for
     lost: onlyThere.map((line) => `${line}, only on ${remote}`),
     destructive: force || isDefault,
     state: `${local.target} ${there}`,
-    run: async () => {
-      const tracking = await remoteOf(context, branch);
-      const pass = isDefault ? await ownerPushPass(context.passes) : undefined;
-
-      try {
-        const pushed = await context.git.run(
-          [
-            'push',
-            ...(force ? [`--force-with-lease=${local.ref}:${there ?? ''}`] : []),
-            ...(tracking ? [] : ['--set-upstream']),
-            '--end-of-options',
-            remote,
-            `${local.ref}:${local.ref}`,
-          ],
-          { env: pass?.env, timeout: FETCH_TIMEOUT_MS },
-        );
-
-        return await outcome(context, pushed, `Pushed ${branch} to ${remote}.`);
-      } finally {
-        await pass?.release();
-      }
-    },
+    run: () => runPush(context, local, { remote, there, force, isDefault }),
   });
 };

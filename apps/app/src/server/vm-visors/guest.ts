@@ -288,6 +288,30 @@ const signIn = async (vm: Vm, base: string, password: string) => {
   return (path: string, init?: GuestRequest) => call(path, cookie, init);
 };
 
+const giveOwnersThings = async (
+  run: ReturnType<typeof runUntil>,
+  vm: Vm,
+  { owner, onStep, signal }: OpenOptions,
+  known: boolean,
+) => {
+  const withheld = (what: string) => (error: unknown) => {
+    signal.throwIfAborted();
+    logger.warning('Couldn’t give the VM at {folder} your {what}: {error}', {
+      folder: vm.folder,
+      what,
+      error,
+    });
+  };
+
+  await Promise.all([
+    owner
+      .skills()
+      .then((skills) => installSkills(run, vm, skills, onStep))
+      .catch(withheld('skills')),
+    known && giveVmLogins(vm.folder, signal).catch(withheld('registry logins')),
+  ]);
+};
+
 const setUp = async (folder: string, options: OpenOptions) => {
   const { profile, visor, onStep, makes, starts, ports, owner, signal } = options;
   const run = runUntil(signal);
@@ -326,22 +350,7 @@ const setUp = async (folder: string, options: OpenOptions) => {
   await installVisor(run, vm, await untilStopped(copy, signal), onStep);
   await installOwnCli(run, vm, onStep);
 
-  const withheld = (what: string) => (error: unknown) => {
-    signal.throwIfAborted();
-    logger.warning('Couldn’t give the VM at {folder} your {what}: {error}', {
-      folder,
-      what,
-      error,
-    });
-  };
-
-  await Promise.all([
-    owner
-      .skills()
-      .then((skills) => installSkills(run, vm, skills, onStep))
-      .catch(withheld('skills')),
-    whole && giveVmLogins(folder, signal).catch(withheld('registry logins')),
-  ]);
+  await giveOwnersThings(run, vm, options, Boolean(whole));
   onStep('starting');
   await run(vm, startIn(vm), new Blob([password]));
 

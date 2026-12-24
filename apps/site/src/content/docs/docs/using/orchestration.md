@@ -40,7 +40,7 @@ Pressing Start launches each run, moves staged work from Split to Run, and marks
 
 ## Runs
 
-Each project run gets its own conversation, worktree, and branch. Ticket run branches use the ticket key and part name like `PROJ-123-api`; chat and local task branches use words from the title plus four key characters like `test-split-runs-f8ff-api`. Only committed changes return.
+Each project run gets its own conversation, worktree, and branch. Ticket run branches use the ticket key and part name like `PROJ-123-api`; chat and local task branches use words from the title plus four key characters like `test-split-runs-f8ff-api`. Only committed changes return. Runs of a ticket or chat that works in a VM [run in VMs too](/docs/using/vms/#run-a-tickets-worktree-in-a-vm), often one each, and every VM uses memory.
 
 Staged runs execute in Auto mode under the line's workflow, falling back to the project's or orchestrator's workflow, while projectless chat runs use Research only. Ticket and local task runs execute through the stage configured in **A run hands back after**, such as Branch, Reproduce, Implement, and Validate in Default, and never publish PRs or move Jira tickets. Chat runs stop at [their configured stage](#where-a-chats-run-stops).
 

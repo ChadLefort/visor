@@ -159,7 +159,7 @@ const morning = async (page: Page, frame: FrameServer) => {
   };
 };
 
-const idle = async (page: Page, frame: FrameServer) => {
+const openIdle = async (page: Page, frame: FrameServer) => {
   // At the start of a minute, with photos that never swap, so only what's measured runs.
   await page.clock.install({ time: new Date('2026-11-11T12:00:01Z') });
   frame.push('layout', {
@@ -178,6 +178,11 @@ const idle = async (page: Page, frame: FrameServer) => {
 
   await session.send('Performance.enable');
 
+  return session;
+};
+
+const idle = async (page: Page, frame: FrameServer) => {
+  const session = await openIdle(page, frame);
   const today = FrameTodaySchema.parse(frame.section('today'));
 
   const showToday = async (needs: number) => {

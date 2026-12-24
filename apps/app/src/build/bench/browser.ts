@@ -359,6 +359,45 @@ const navigateLoop = async (page: Page, urls: readonly string[], backTo: string)
   }
 };
 
+type ChromeMetrics = Awaited<ReturnType<typeof chromeMetrics>>;
+
+const mainGrowth = (before: ChromeMetrics, after: ChromeMetrics) => [
+  measured(
+    'heap',
+    `load: js heap growth over ${NAVIGATION_ROUNDS} rounds`,
+    after.JSHeapUsedSize - before.JSHeapUsedSize,
+  ),
+  measured(
+    'retained',
+    `load: resources growth over ${NAVIGATION_ROUNDS} rounds`,
+    after.Resources - before.Resources,
+  ),
+  measured(
+    'dom nodes',
+    `load: dom nodes growth over ${NAVIGATION_ROUNDS} rounds`,
+    after.Nodes - before.Nodes,
+  ),
+  measured(
+    'dom nodes',
+    `load: event listeners growth over ${NAVIGATION_ROUNDS} rounds`,
+    after.JSEventListeners - before.JSEventListeners,
+  ),
+];
+
+const secondaryGrowth = (before: ChromeMetrics, after: ChromeMetrics) => [
+  measured(
+    'retained',
+    `load: secondary pages resources growth over ${SECONDARY_ROUNDS} rounds`,
+    after.Resources - before.Resources,
+    5,
+  ),
+  measured(
+    'dom nodes',
+    `load: secondary pages event listeners growth over ${SECONDARY_ROUNDS} rounds`,
+    after.JSEventListeners - before.JSEventListeners,
+  ),
+];
+
 export const measureGrowth = async (origin: string): Promise<Metric[]> => {
   const urls = Object.values(PAGES).map(({ url }) => url);
   const { page, session, close } = await openSettled(origin + urls[0]);
@@ -392,37 +431,8 @@ export const measureGrowth = async (origin: string): Promise<Metric[]> => {
     const afterSecondary = await retained();
 
     return [
-      measured(
-        'heap',
-        `load: js heap growth over ${NAVIGATION_ROUNDS} rounds`,
-        after.JSHeapUsedSize - before.JSHeapUsedSize,
-      ),
-      measured(
-        'retained',
-        `load: resources growth over ${NAVIGATION_ROUNDS} rounds`,
-        after.Resources - before.Resources,
-      ),
-      measured(
-        'dom nodes',
-        `load: dom nodes growth over ${NAVIGATION_ROUNDS} rounds`,
-        after.Nodes - before.Nodes,
-      ),
-      measured(
-        'dom nodes',
-        `load: event listeners growth over ${NAVIGATION_ROUNDS} rounds`,
-        after.JSEventListeners - before.JSEventListeners,
-      ),
-      measured(
-        'retained',
-        `load: secondary pages resources growth over ${SECONDARY_ROUNDS} rounds`,
-        afterSecondary.Resources - beforeSecondary.Resources,
-        5,
-      ),
-      measured(
-        'dom nodes',
-        `load: secondary pages event listeners growth over ${SECONDARY_ROUNDS} rounds`,
-        afterSecondary.JSEventListeners - beforeSecondary.JSEventListeners,
-      ),
+      ...mainGrowth(before, after),
+      ...secondaryGrowth(beforeSecondary, afterSecondary),
       measured('retained', 'load: open event stream connections', peakStreams(), 1),
     ];
   } finally {

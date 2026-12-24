@@ -373,6 +373,55 @@ new EventSource('/chambers/live').onmessage = ({ data }) => {
 /** The files its pull request changes, in the order they are worth reading. */
 const CHANGED = ['src/board.ts', 'styles/site.css'];
 
+const stylesIn = (root: string) => readFile(join(root, 'styles/site.css'), 'utf8');
+
+const boardPage = async (root: string, drawn: Promise<string | undefined>) => {
+  const [html, css, board] = await Promise.all([
+    readFile(join(root, 'chambers.html'), 'utf8'),
+    stylesIn(root),
+    drawn,
+  ]);
+
+  const live = `<style id="live">${css}</style><script>${LIVE}</script>`;
+
+  return new Response(
+    html
+      .replace('<link rel="stylesheet" href="/styles/site.css" />', () => live)
+      .replace(/<section class="chamber-grid"[\s\S]*<\/section>/, (markup) => board ?? markup),
+    { headers: { 'Content-Type': 'text/html; charset=utf-8' } },
+  );
+};
+
+const boardChanges = (
+  listeners: Set<() => void>,
+  read: () => Promise<[css: string, board: string | undefined]>,
+  signal: AbortSignal,
+) =>
+  new Response(
+    new ReadableStream<string>({
+      start: (controller) => {
+        let sent = '';
+
+        const send = async () => {
+          const [css, board] = await read();
+          const data = JSON.stringify({ css, board });
+
+          if (!css || !board || data === sent || signal.aborted) return;
+
+          sent = data;
+          controller.enqueue(`data: ${data}\n\n`);
+        };
+
+        const listener = () => void send();
+
+        listeners.add(listener);
+        signal.addEventListener('abort', () => listeners.delete(listener));
+        listener();
+      },
+    }),
+    { headers: { 'Content-Type': 'text/event-stream' } },
+  );
+
 /**
  * The board as its own files have it: the repository's until the ticket has a worktree, and that
  * worktree's from then on, as a dev server started in it would serve them.
@@ -383,7 +432,6 @@ export const createBoardPreview = (repository: string) => {
   let ninth: object = WITH_CAKE;
 
   const listeners = new Set<() => void>();
-  const styles = () => readFile(join(root, 'styles/site.css'), 'utf8');
   const draw = () => drawBoard(root, [...OTHERS, ninth]);
 
   const follow = (workspace: string) => {
@@ -406,49 +454,6 @@ export const createBoardPreview = (repository: string) => {
     for (const listener of listeners) listener();
   };
 
-  const page = async () => {
-    const [html, css, board] = await Promise.all([
-      readFile(join(root, 'chambers.html'), 'utf8'),
-      styles(),
-      draw(),
-    ]);
-
-    const live = `<style id="live">${css}</style><script>${LIVE}</script>`;
-
-    return new Response(
-      html
-        .replace('<link rel="stylesheet" href="/styles/site.css" />', () => live)
-        .replace(/<section class="chamber-grid"[\s\S]*<\/section>/, (markup) => board ?? markup),
-      { headers: { 'Content-Type': 'text/html; charset=utf-8' } },
-    );
-  };
-
-  const changes = (signal: AbortSignal) =>
-    new Response(
-      new ReadableStream<string>({
-        start: (controller) => {
-          let sent = '';
-
-          const send = async () => {
-            const [css, board] = await Promise.all([styles(), draw()]);
-            const data = JSON.stringify({ css, board });
-
-            if (!css || !board || data === sent || signal.aborted) return;
-
-            sent = data;
-            controller.enqueue(`data: ${data}\n\n`);
-          };
-
-          const listener = () => void send();
-
-          listeners.add(listener);
-          signal.addEventListener('abort', () => listeners.delete(listener));
-          listener();
-        },
-      }),
-      { headers: { 'Content-Type': 'text/event-stream' } },
-    );
-
   follow(repository);
 
   return {
@@ -457,8 +462,9 @@ export const createBoardPreview = (repository: string) => {
     },
     /** The ticket's worktree, once its work has begun. */
     worktree: () => (root === repository ? undefined : { folder: root, branch: BRANCH }),
-    page,
-    changes,
+    page: () => boardPage(root, draw()),
+    changes: (signal: AbortSignal) =>
+      boardChanges(listeners, () => Promise.all([stylesIn(root), draw()]), signal),
     deliverCake: () => putCake(WITH_CAKE),
     missCake: () => putCake(WITHOUT_CAKE),
     patch: async () => {

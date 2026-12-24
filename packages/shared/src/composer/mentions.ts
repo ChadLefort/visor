@@ -128,6 +128,29 @@ export const COUNCIL_PREFIX = 'council:';
 export const councilToken = (council: Pick<CouncilChoice, 'name'>) =>
   `@${COUNCIL_PREFIX}${council.name}`;
 
+const resolveModel = (
+  token: string,
+  models: MentionSources['models'],
+  hidden: NonNullable<MentionSources['hidden']>,
+) => {
+  const parsed = parseModelReference(token);
+
+  if (!parsed) return undefined;
+
+  const matchModel = (item: ModelOption) =>
+    item.provider === parsed.provider && item.id === parsed.modelId;
+
+  const model = models.find(matchModel) ?? hidden.find(matchModel);
+
+  if (!model || (parsed.thinkingLevel && !model.thinkingLevels.includes(parsed.thinkingLevel))) {
+    return undefined;
+  }
+
+  return parsed.thinkingLevel
+    ? ({ kind: 'model', model, thinkingLevel: parsed.thinkingLevel } as const)
+    : ({ kind: 'model', model } as const);
+};
+
 const resolveToken = (
   token: string,
   {
@@ -182,22 +205,7 @@ const resolveToken = (
     return definition ? ({ kind: 'definition', definition } as const) : undefined;
   }
 
-  const parsed = parseModelReference(token);
-
-  if (!parsed) return undefined;
-
-  const matchModel = (item: ModelOption) =>
-    item.provider === parsed.provider && item.id === parsed.modelId;
-
-  const model = models.find(matchModel) ?? hidden.find(matchModel);
-
-  if (!model || (parsed.thinkingLevel && !model.thinkingLevels.includes(parsed.thinkingLevel))) {
-    return undefined;
-  }
-
-  return parsed.thinkingLevel
-    ? ({ kind: 'model', model, thinkingLevel: parsed.thinkingLevel } as const)
-    : ({ kind: 'model', model } as const);
+  return resolveModel(token, models, hidden);
 };
 
 export const resolveMention = (

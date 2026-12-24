@@ -24,6 +24,21 @@ const answers = async (endpoint: string) => {
   }
 };
 
+const statusText = (
+  endpoint: string,
+  reachable: boolean,
+  clients: Awaited<ReturnType<BackendClient['mcpClients']>>,
+) =>
+  [
+    `Visor's MCP endpoint: ${endpoint}`,
+    reachable
+      ? 'It answers, and asks every caller for a token.'
+      : 'It did not answer as expected. Check the backend log.',
+    clients.length
+      ? `Clients:\n${clients.map((item) => `  ${clientLine(item)}`).join('\n')}`
+      : 'No MCP clients.',
+  ].join('\n');
+
 export const runMcpCommand = async (
   client: Pick<BackendClient, 'origin' | 'mcpClients' | 'createMcpClient' | 'revokeMcpClient'>,
   command: McpCommand,
@@ -77,15 +92,5 @@ export const runMcpCommand = async (
     return;
   }
 
-  log(
-    [
-      `Visor's MCP endpoint: ${endpoint}`,
-      reachable
-        ? 'It answers, and asks every caller for a token.'
-        : 'It did not answer as expected. Check the backend log.',
-      clients.length
-        ? `Clients:\n${clients.map((item) => `  ${clientLine(item)}`).join('\n')}`
-        : 'No MCP clients.',
-    ].join('\n'),
-  );
+  log(statusText(endpoint, reachable, clients));
 };

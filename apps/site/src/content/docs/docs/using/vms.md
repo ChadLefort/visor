@@ -159,6 +159,8 @@ Crons from before this switch have it on if they used a VM or the sandbox. If on
 
 A ticket starts on **Project default**. If its project runs in a VM, the ticket's worktree gets a VM of its own when Visor prepares it. If that VM's folder already holds the worktree, the ticket shares it instead. A todo's worktree follows its project the same way, with no choice when you start it. To give one ticket a VM, change **Project default** to **VM** beside its start button. Until the worktree exists, a ticket that gets its own VM runs its commands on your computer.
 
+When a ticket or chat in a VM [splits its work](/docs/using/orchestration/) or its agent starts another chat here, that work runs in a VM too. It shares the VM if the VM's folder holds its worktree, and otherwise gets one of its own. Each part's own VM uses memory while it runs, so a split into six parts can mean six more VMs. If a part's VM can't be made, the part says why, and its agent can't move it to your computer. A part you send to a linked instance runs where that instance's own project settings say.
+
 For a chat that's already on your computer, choose the VM under **Runs in** in its details, before its worktree exists:
 
 - **Its own VM.** Visor makes a VM just for this worktree and deletes it when you remove the worktree. Each one costs a VM's memory while it runs.
@@ -234,6 +236,7 @@ devvm remembers the choice when the VM restarts. With the locks off, an agent in
 - A chat in a VM can change the memory it was given, and later chats on your computer read what it saved. If a cron reads untrusted text, look at its entries in **Settings, Memory** now and then, or switch those memories off.
 - A VM that shares a folder can read and write all of it. One for `~/development` can change every repository there, Git hooks included. A chat's VM with its own copy can't.
 - Code in a ticket's VM can change the `.git` file of its worktree, which Git on your computer reads when you, Visor or the agent runs it there. Malicious code could use that to run a program on your computer.
+- Opening a VM ticket's files on the **Code** page runs that project's lint, format and language server setup on your computer, not in the VM. Malicious code in the worktree could use that the same way.
 - A VM reaches whatever its network tier allows, so an agent in it can send what it reads to those hosts.
 - A VM has only the logins you give devvm, such as a coding agent's login or a [secret](https://devvm.dev/docs/cli/devvm_secret/) like a GitHub token. Without a secret, `git push`, `gh`, `npm publish` and `ssh` from inside fail as if you never signed in.
 - Visor gives a VM your login for a private registry when the project's `.npmrc` or `.yarnrc.yml` names one, so both Visor and the agent can install packages. For GitHub Packages that's `gh`'s token. Visor saves the login as a devvm secret, which devvm keeps on your computer (in the Keychain on a Mac). The VM only gets a placeholder, and devvm swaps in the login as requests leave for that registry.
