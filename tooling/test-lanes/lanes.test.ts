@@ -27,8 +27,6 @@ import {
 // Bun gives a DOM to any test file whose text asks for one, even in a string, so the ask these
 // tests look for is put together rather than written out.
 const DOM_COMMENT = ['@vitest', 'environment happy-dom'].join('-');
-
-// Likewise what makes a file one for a Mac, which this one isn't.
 const ON_A_MAC = ["process.platform === 'dar", "win'"].join('');
 const SIGNS = ['mac', 'Test'].join('');
 

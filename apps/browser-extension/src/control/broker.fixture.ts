@@ -110,7 +110,6 @@ export const controlBroker = () => {
     return { outcome };
   };
 
-  /** Aims at the last grant given, also once it was revoked, where `queue` waits for the next one. */
   const queueForLast = async (action: ExtensionControlAction) => {
     if (!latest) throw new Error('No grant was given yet.');
 

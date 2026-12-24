@@ -293,6 +293,22 @@ test('only reports comments on added lines in a git diff while leaving existing 
   ]);
 });
 
+test('checks what is committed but not in origin/main yet', async () => {
+  const { reported } = await inCheckout(
+    { 'a.ts': '// Already pushed.\nexport const a = 1;\n' },
+    (cwd) => {
+      commitAll(cwd, 'pushed');
+      gitIn(cwd, ['update-ref', 'refs/remotes/origin/main', 'HEAD']);
+      writeFiles(cwd, { 'b.ts': '// Committed without a reason.\nexport const b = 1;\n' });
+      commitAll(cwd, 'not pushed');
+
+      return lint(cwd);
+    },
+  );
+
+  expect(reported).toEqual(['b.ts:1  // Committed without a reason.']);
+});
+
 test('leaves re-indented lines alone and numbers added lines across hunks', async () => {
   const { reported } = await lintChange(
     {

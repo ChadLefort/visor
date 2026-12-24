@@ -345,6 +345,7 @@
   grid-template-columns: minmax(0, 1fr) auto;
 }
 
+/* oxlint-disable-next-line visor/comments -- scrollbars take up room on Linux and none on a Mac */
 /* Reaches into the dialog's padding so its scrollbar draws there. On Linux it takes a gutter and on a Mac
    none, so the rows keep the width they have without one and the counts stay in line with the parts'. */
 .burden-items[data-all] {

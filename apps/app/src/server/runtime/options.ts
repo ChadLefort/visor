@@ -123,7 +123,6 @@ export type ApplicationOptions = {
   devServers?: (signal: AbortSignal) => Promise<DevServer[]>;
   trash?: (paths: readonly string[]) => Promise<void>;
   siteHost?: () => SiteHost | undefined;
-  /** Where to ask for Visor's latest release; without it, like in tests and the demo, never. */
   releases?: ReleaseSource;
   /** Stateless APNs relay URL for iPhone push notifications; empty disables the relay. */
   apnsRelayUrl?: string;

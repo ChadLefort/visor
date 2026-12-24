@@ -144,7 +144,7 @@ const inspectViaTempCopy = (database: string, expected: ExpectedStorageFormat): 
   }
 };
 
-// oxlint-disable-next-line visor/comments
+// oxlint-disable-next-line visor/comments -- Apple's SQLite and others differ on a closed WAL file
 // On a cleanly closed WAL file, SQLITE_OPEN_READONLY is refused by Apple's SQLite, and leaves a -wal
 // and a -shm behind with others. immutable=1 does neither, but replays no -wal or -journal, and
 // only Apple's SQLite reads a file: URL without being told to.

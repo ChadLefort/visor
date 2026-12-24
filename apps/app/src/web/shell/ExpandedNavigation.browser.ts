@@ -126,7 +126,6 @@ test("moves between an expanded PR's panes with Ctrl+H and Ctrl+L, never into th
       };
     });
 
-  // Until the panel has glided to its new size, the tree can still lie outside it.
   await expect.poll(hit).toEqual({ tree: true, sidebar: false });
 
   await fold.focus();

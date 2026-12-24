@@ -148,7 +148,6 @@ test('in the Git window, Ctrl+H/L walk the files, the diff and Git beside them, 
   await expect(side.locator('.git-graph')).toHaveAttribute('data-vim-landed');
   await page.keyboard.type(' gg');
   await expect(side).toHaveCount(0);
-  // Focus was in what closed. The dialog takes it back, and a move of focus ends a key sequence.
   await expect(git.locator(':focus')).toBeAttached();
   await page.keyboard.type(' wg');
   await expect(side.locator('.git-panel-head')).toHaveAttribute('data-vim-landed');

@@ -150,7 +150,6 @@ export const testLanes = (
     : []),
 ];
 
-/** The lanes for only `files`, each file in the lane a full run gives it. */
 export const lanesOf = (
   parallel: number,
   files: readonly string[],
@@ -196,7 +195,6 @@ export const kotlinLane = (root: string, files: readonly string[]): Lane[] =>
 
 const SWIFT_CHECKS = /^(?:tooling\/ios\/|\.swift-format$|\.swiftlint\.yml$)/;
 
-/** Whether a change reaches what only a Mac checks: the Swift, its tooling, or a test of `macTests`. */
 export const reachesMac = (root: string, tests: readonly string[], files: readonly string[]) =>
   files.some((file) => SWIFT_CHECKS.test(file)) ||
   swiftLane(files).length > 0 ||
