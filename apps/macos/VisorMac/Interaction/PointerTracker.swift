@@ -21,6 +21,9 @@ private final class PointerTrackingView: NSView {
 
   override init(frame: CGRect) {
     super.init(frame: frame)
+    // oxlint-disable-next-line visor/comments -- since macOS 14 a view that doesn't clip has a visibleRect larger than its bounds
+    // Without it the tracked rect reaches past the control, and neighbours light up together.
+    clipsToBounds = true
     addTrackingArea(
       NSTrackingArea(
         rect: .zero, options: [.mouseEnteredAndExited, .activeInActiveApp, .inVisibleRect], owner: self))

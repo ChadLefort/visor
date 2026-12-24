@@ -82,6 +82,11 @@ final class KeyMonitor {
 
     if let hosted = handleHostedEditorKey(event) { return hosted }
 
+    if answersForOnePage(event) {
+      reset()
+      return .take
+    }
+
     if let sidebarAnswer = handleSidebarKey(event) { return sidebarAnswer }
 
     if PaneStore.shared.takesBrowserKey(event) || ExtensionBridge.shared.takesKey(event) {
@@ -145,6 +150,14 @@ final class KeyMonitor {
     if vim, !web, pressed.isEmpty, let answer = handleMotion(chord, event: event, commands: commands) { return answer }
 
     return handleActions(chord, event: event, commands: commands, vim: vim, web: web)
+  }
+
+  private func answersForOnePage(_ event: NSEvent) -> Bool {
+    guard let window = event.window, PaneWindows.shared.isMain(window), !PaneStore.shared.chrome,
+      commands?.app.signedOut == false, window.attachedSheet == nil, let chord = KeyChord(event)
+    else { return false }
+
+    return PaneKeys.answers(chord)
   }
 
   private func leavesFocus(_ event: NSEvent) -> Bool {
@@ -514,7 +527,9 @@ final class KeyMonitor {
   private func textInput(_ responder: NSResponder?) -> Bool {
     guard let view = responder as? NSView else { return false }
 
-    return view is NSText || view is any NSTextInputClient || view is any TakesEveryKey
+    if let text = view as? NSText { return text.isEditable }
+
+    return view is any NSTextInputClient || view is any TakesEveryKey
       || (view as? NSTextField)?.isEditable == true
   }
 }
