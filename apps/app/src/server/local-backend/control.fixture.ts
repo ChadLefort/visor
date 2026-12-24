@@ -11,6 +11,7 @@ type Services = Pick<
   | 'paneHost'
   | 'paneSeen'
   | 'mcpClients'
+  | 'newRelease'
 >;
 
 const missing = () => {
@@ -29,4 +30,5 @@ export const fixtureServices: Services = {
   paneHost: missingAsync,
   paneSeen: () => {},
   mcpClients: { list: missingAsync, create: missingAsync, revoke: missingAsync },
+  newRelease: missing,
 };

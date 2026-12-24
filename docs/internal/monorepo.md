@@ -79,6 +79,10 @@ Error reporting is opt-in to Sentry. [`apps/app/src/server/error-reports`](../..
   - **Backend (`visor-server`).** Not uploaded because Vite minifies before Bun rebundles without reading Vite's map.
 - **Adding capture points.** Server calls `logger.error` or `logger.fatal` with `{ error }` (sends template and `Error` only); web adds capture points in `web/error-reports/apply.ts`. See [iOS error reports](ios-app.md#error-reports).
 
+### New versions
+
+[`apps/app/src/server/new-release`](../../apps/app/src/server/new-release) asks GitHub for the latest release once the listener is up and once a day, and compares it with the running build. Clients never ask: the answer is the dashboard's `newRelease`, pushed over its stream, and the control socket's `new-release` for `visor durable status`. `runtime.server.ts` passes `releases` only for a build with a recorded version outside a VM, so checkouts, tests and the demo never ask. The setting is the local `releaseCheck`.
+
 ### Processes and safety
 
 - `Bun.spawn` and `Bun.which` miss variables loaded later by the owner's shell. Run processes via [`processes/capture.ts`](../../apps/app/src/lib/processes/capture.ts) or pass `env: process.env`, and resolve binaries with `which` from [`processes/search-path.ts`](../../apps/app/src/server/processes/search-path.ts).

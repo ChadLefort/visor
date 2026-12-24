@@ -36,11 +36,13 @@ export {
   bindRuntimeListener,
   closeRuntime,
   enableRuntimeRestart,
-  getRuntime as startRuntime,
   getRuntimeConfig,
   onRuntimeClose,
   runtimeEnded,
 } from ${source('src/server/runtime/runtime.server.ts')};
+
+export const startRuntime = (options) =>
+  getRuntime({ ...options, overrides: { releases: undefined } });
 
 export default {
   fetch: async (request, options) =>

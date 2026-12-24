@@ -17,7 +17,7 @@ Visor is a single-maintainer hobby project with no bounty or guaranteed response
 
 ## Supported versions
 
-Only the latest release receives fixes.
+Only the latest release receives fixes. Visor asks GitHub for the latest release when it starts and once a day, and Settings, the Mac app's About window and `visor durable status` say when a newer one is out. The request carries no sign-in and nothing about you, and a switch in Settings, Advanced turns it off.
 
 ## What counts
 

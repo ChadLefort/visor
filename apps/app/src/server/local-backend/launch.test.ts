@@ -55,6 +55,7 @@ const client: BackendClient = {
     throw new Error('unused');
   },
   revokeMcpClient: async () => false,
+  newRelease: async () => undefined,
 };
 
 const fixture = async () => {

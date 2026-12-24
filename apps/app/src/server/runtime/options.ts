@@ -30,6 +30,7 @@ import type { LinkedProfile } from '~/server/link/application-link';
 import type { BackendRestart } from '~/server/local-backend/restart';
 import type { McpClientRows } from '~/server/mcp/client-rows';
 import type { ApplicationModelsOptions } from '~/server/models/model-runtime';
+import type { ReleaseSource } from '~/server/new-release/check';
 import type { CloneRepository } from '~/server/orchestration/clone';
 import type { OrchestrationTimings } from '~/server/orchestration/runtime';
 import type { Desk } from '~/server/push/desk';
@@ -122,6 +123,8 @@ export type ApplicationOptions = {
   devServers?: (signal: AbortSignal) => Promise<DevServer[]>;
   trash?: (paths: readonly string[]) => Promise<void>;
   siteHost?: () => SiteHost | undefined;
+  /** Where to ask for Visor's latest release; without it, like in tests and the demo, never. */
+  releases?: ReleaseSource;
   /** Stateless APNs relay URL for iPhone push notifications; empty disables the relay. */
   apnsRelayUrl?: string;
 };

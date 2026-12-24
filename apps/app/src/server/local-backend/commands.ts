@@ -1,6 +1,7 @@
 import { access } from 'node:fs/promises';
 
 import type { BackendSignIn } from '@visor/shared/auth/backend-sign-in';
+import type { NewRelease } from '@visor/shared/build/new-release';
 import { docsUrl } from '@visor/shared/site';
 import { DEFAULT_MCP_TIER, MCP_TIER_INFO } from '@visor/shared/tools/agent-mcp';
 import { MCP_TIERS } from '@visor/shared/tools/tool-catalog';
@@ -157,12 +158,24 @@ export const shareBackend = async (
 
 type CliDependencies = {
   log?: (message: string) => void;
+  isTty?: () => boolean;
 };
 
 type ParsedBackendCommand = Exclude<ReturnType<typeof parseBackendArguments>, { help: true }>;
 
 const sharingLine = (sharing: SharingStatus) =>
   `Visor LAN sharing: ${sharing.state}${sharing.url ? ` at ${sharing.url}` : ''}.`;
+
+const releaseLine = ({ title, url, command }: NewRelease) =>
+  command ? `${title}. Update with ${command}, or see ${url}` : `${title}: ${url}`;
+
+const logNewRelease = async (client: BackendClient, log: (message: string) => void) => {
+  // oxlint-disable-next-line visor/comments -- the CLI can be newer than the backend that runs
+  // A backend from before this question refuses it.
+  const release = await client.newRelease().catch(() => undefined);
+
+  if (release) log(releaseLine(release));
+};
 
 const openBackendClient = async (
   parsed: ParsedBackendCommand,
@@ -267,7 +280,7 @@ const executeBackendCommand = async (
   client: BackendClient,
   parsed: ParsedBackendCommand,
   root: string,
-  log: (message: string) => void,
+  { log, isTty }: Required<CliDependencies>,
 ) => {
   if (parsed.command === 'appearance') {
     log(
@@ -330,11 +343,14 @@ const executeBackendCommand = async (
 
   if (parsed.command === 'status') {
     log(sharingLine(await client.sharingStatus()));
+
+    if (isTty()) await logNewRelease(client, log);
   }
 };
 
 export const runBackendCli = async (args: string[], dependencies: CliDependencies = {}) => {
   const log = dependencies.log ?? console.log;
+  const isTty = dependencies.isTty ?? (() => process.stdout.isTTY);
 
   if (args[0] === 'auth') {
     // Loaded on demand so the recovery CLI's store and settings code stays out of the window bundle.
@@ -402,5 +418,5 @@ export const runBackendCli = async (args: string[], dependencies: CliDependencie
     return;
   }
 
-  await executeBackendCommand(client, parsed, root, log);
+  await executeBackendCommand(client, parsed, root, { log, isTty });
 };

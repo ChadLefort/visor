@@ -10,6 +10,8 @@ import { readBoundedJson } from '@visor/shared/bounded-body';
 import type { BoundedBodyOptions } from '@visor/shared/bounded-body';
 import { compiledBackend, isCompiled } from '@visor/shared/build/bun-executable.node';
 import { PROFILE_DATABASE } from '@visor/shared/build/desktop-runtime';
+import { NewReleaseSchema } from '@visor/shared/build/new-release';
+import type { NewRelease } from '@visor/shared/build/new-release';
 import { isMissing } from '@visor/shared/fs-errors';
 import { InstanceListSchema } from '@visor/shared/link/instances';
 import { isSafeNext, LinkMemberChoiceSchema } from '@visor/shared/link/link';
@@ -89,6 +91,7 @@ export type BackendClient = {
   mcpClients: () => Promise<McpClient[]>;
   createMcpClient: (client: Pick<McpClient, 'name' | 'tier'>) => Promise<CreatedMcpClient>;
   revokeMcpClient: (name: string) => Promise<boolean>;
+  newRelease: () => Promise<NewRelease | undefined>;
 };
 
 type OwnerInput = {
@@ -124,6 +127,7 @@ type OwnerInput = {
     create: (client: Pick<McpClient, 'name' | 'tier'>) => Promise<CreatedMcpClient>;
     revoke: (name: string) => Promise<boolean>;
   };
+  newRelease: () => NewRelease | undefined;
 };
 
 type ControlAction = keyof typeof CONTROL_ACTIONS;
@@ -154,6 +158,7 @@ const DaemonFileSchema = z.object({
 });
 
 const PaneHostReplySchema = z.object({ address: z.url().max(2048).optional() });
+const NewReleaseReplySchema = z.object({ release: z.optional(NewReleaseSchema) });
 const LinkSignInReplySchema = z.object({ url: z.url().max(4096).optional() });
 
 const SessionClaimSchema = z.object({
@@ -497,6 +502,12 @@ const backendClient = (
         await call('link-sign-in', { target: { url, ...(next ? { next } : {}) } }),
         'Local backend returned an invalid instance sign-in.',
       ).url,
+    newRelease: async () =>
+      replyOf(
+        NewReleaseReplySchema,
+        await call('new-release'),
+        'Local backend returned an invalid release.',
+      ).release,
     usage: async () =>
       replyOf(
         z.array(ProviderUsageSnapshotSchema),
@@ -827,6 +838,9 @@ const CONTROL_ACTIONS = {
   },
   'mcp-create': { keys: ['client'], run: mcpCreateControl },
   'mcp-revoke': { keys: ['name'], run: mcpRevokeControl },
+  'new-release': {
+    run: ({ state, response }) => Response.json({ ...response, release: state.input.newRelease() }),
+  },
 } satisfies Record<string, ControlActionSpec>;
 
 const ACTION_SPECS = new Map<string, ControlActionSpec>(Object.entries(CONTROL_ACTIONS));

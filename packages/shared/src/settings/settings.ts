@@ -325,6 +325,8 @@ export const SETTINGS = {
   editor: { schema: z.optional(SharedEditorSettingsSchema), restart: 'live' },
   /** Sends crash and error reports to Sentry. Unset is off, and it's this machine's choice alone. */
   errorReports: { schema: z.optional(z.boolean()), restart: 'live' },
+  /** False stops asking GitHub whether a newer Visor is out. */
+  releaseCheck: { schema: z.optional(z.boolean()), restart: 'live' },
   [MEMORY_BUDGET_SETTINGS.memory]: memoryBudget,
   [MEMORY_BUDGET_SETTINGS.user]: memoryBudget,
   [MEMORY_BUDGET_SETTINGS.project]: memoryBudget,

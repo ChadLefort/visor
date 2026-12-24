@@ -11291,6 +11291,7 @@
       "showThinking",
       "editor",
       "errorReports",
+      "releaseCheck",
       "memoryBudget",
       "userMemoryBudget",
       "projectMemoryBudget",
@@ -12297,6 +12298,11 @@
     "unavailable": "This build of Visor has no Sentry address, so it can't send reports.",
     "blocked": "{variable} is set in the environment Visor runs in, so reports stay off. Remove it and restart Visor to turn them on.",
     "canStop": "Turn it off any time and Visor stops sending right away."
+  },
+  "releaseCheck": {
+    "label": "Say when a new version is out",
+    "note": "Asks GitHub for the latest release when Visor starts and once a day.",
+    "link": "Release notes"
   },
   "searchEngines": {
     "choices": [
@@ -17413,6 +17419,8 @@
           "ports",
           "split",
           "runs",
+          "update",
+          "release",
           "sentry",
           "crash",
           "privacy"
@@ -17441,6 +17449,10 @@
           {
             "id": "orchestrator",
             "label": "Orchestrator"
+          },
+          {
+            "id": "releaseCheck",
+            "label": "Say when a new version is out"
           },
           {
             "id": "errorReports",

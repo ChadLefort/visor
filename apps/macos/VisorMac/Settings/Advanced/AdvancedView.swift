@@ -53,6 +53,8 @@ struct AdvancedView: View {
         Text("Dev servers Visor starts for a workspace take ports from this range. Press Return to save.")
       }
       .listRowBackground(Palette.panel)
+
+      UpdatesSection(store: store)
     }
     .onAppear(perform: showRange)
     .onChange(of: store.value(.managedPortRange)) { showRange() }

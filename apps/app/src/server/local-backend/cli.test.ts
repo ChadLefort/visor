@@ -177,6 +177,7 @@ const cliFixture = async (status: SharingStatus = { state: 'off' }) => {
       throw new Error('unused');
     },
     revokeMcpClient: async () => false,
+    newRelease: async () => undefined,
   };
 
   const root = await mkdtemp(join(tmpdir(), 'visor-cli-profile-'));
@@ -224,6 +225,31 @@ test('session prints the running backend and a one-time claim, and never starts 
     'Visor backend is not running.',
   );
   expect(ensure).not.toHaveBeenCalled();
+});
+
+test('status names a newer release in a terminal, and never in piped output', async () => {
+  const { client, root, log, dependencies } = await cliFixture();
+  const args = ['status', '--root', root];
+  const url = 'https://github.com/ChadLefort/visor/releases/tag/v0.2.0';
+  const lastLine = () => log.mock.lastCall?.[0];
+
+  client.newRelease = async () => ({ title: 'Version 0.2.0 is out', url });
+
+  await runBackendCli(args, { ...dependencies, isTty: () => false });
+  expect(lastLine()).toBe('Visor LAN sharing: off.');
+
+  await runBackendCli(args, { ...dependencies, isTty: () => true });
+  expect(lastLine()).toBe(`Version 0.2.0 is out: ${url}`);
+
+  client.newRelease = async () => ({ title: 'Version 0.2.0 is out', url, command: 'brew upgrade' });
+  await runBackendCli(args, { ...dependencies, isTty: () => true });
+  expect(lastLine()).toBe(`Version 0.2.0 is out. Update with brew upgrade, or see ${url}`);
+
+  client.newRelease = async () => {
+    throw new Error('An older backend refuses it.');
+  };
+  await runBackendCli(args, { ...dependencies, isTty: () => true });
+  expect(lastLine()).toBe('Visor LAN sharing: off.');
 });
 
 test('at-login leaves a checkout and the app to their own ways of starting', async () => {
