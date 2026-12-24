@@ -12,6 +12,10 @@ import { signChromium } from './cef-signing';
 
 const BRIDGE_DIR = join(import.meta.dir, 'cef');
 
+// oxlint-disable-next-line visor/comments -- Chromium looks this name up in early_zone_registration_utils_apple.h
+/** The malloc zone `early-malloc-zone.c` registers, which Chromium has to know to load safely beside other threads. */
+export const EARLY_MALLOC_ZONE = 'DelegatingDefaultZoneForPartitionAlloc';
+
 const HELPERS = [
   ['', 'helper'],
   [' (Alerts)', 'helper.alerts'],
@@ -65,6 +69,17 @@ const downloadCef = async (into: string) => {
     await rm(partial, { recursive: true, force: true });
     await mkdir(partial);
     await run(['tar', '-xjf', archive, '--strip-components=1', '-C', partial]);
+
+    const framework = await readFile(
+      join(partial, 'Release', CEF_FRAMEWORK, 'Chromium Embedded Framework'),
+    );
+
+    if (!framework.includes(EARLY_MALLOC_ZONE)) {
+      throw new Error(
+        `CEF ${CEF.version} doesn't know the malloc zone ${EARLY_MALLOC_ZONE}, so loading it could crash the app. Compare early-malloc-zone.c with Chromium's early_zone_registration_apple.cc.`,
+      );
+    }
+
     await rename(partial, into);
   } finally {
     await rm(archive, { force: true });
