@@ -33,6 +33,8 @@ struct BrowserPaneView: View {
 
           if let status = status(tab) { statusLine(status) }
 
+          DownloadNotices(downloads: tab.downloads)
+
           BrowserPage(tab: tab, picked: session.picker?.outline)
             .id(tab.id)
             .task(id: tab.browserReady && keyboard.preferences.vim) {
@@ -107,15 +109,7 @@ struct BrowserPaneView: View {
 
   private func statusLine(_ text: String) -> some View {
     Text(text)
-      .font(.system(size: 12.5))
-      .foregroundStyle(Palette.text)
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .padding(.horizontal, Space.md)
-      .padding(.vertical, Space.xs)
-      .background(Palette.accentSoft, in: .rect(cornerRadius: Space.xs))
-      .overlay { RoundedRectangle(cornerRadius: Space.xs).strokeBorder(Palette.borderSubtle) }
-      .padding(.horizontal, Space.floatInset)
-      .padding(.top, Space.xs)
+      .browserStatusLine()
       .accessibilityAddTraits(.updatesFrequently)
   }
 

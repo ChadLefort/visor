@@ -79,6 +79,11 @@ final class LiveDashboard {
     needsStream?.reconnect()
   }
 
+  func restart() {
+    stream?.restart()
+    needsStream?.restart()
+  }
+
   func refresh() async {
     guard let queries, let dashboard = dashboardCell, let needs = needsCell else { return }
 

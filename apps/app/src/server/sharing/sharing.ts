@@ -668,9 +668,10 @@ const listenForSharing = (
 ) =>
   (deps.listen ?? ((listenerOptions) => Bun.serve(listenerOptions)))({
     ...options,
-    // oxlint-disable-next-line visor/comments -- browsers open at most six HTTP/1.1 connections to a server
-    // A page asks for over a hundred files. HTTP/1.1 would fetch them six at a time.
-    http2: true,
+    // oxlint-disable-next-line visor/comments -- how URLSession and OkHttp pool HTTP/2 connections
+    // When a network goes silent, both put a reopened stream back on the same dead HTTP/2 connection,
+    // so the iPhone app and a wall frame stayed offline for minutes. Over HTTP/1.1 they connect anew.
+    http2: false,
     idleTimeout: IDLE_SECONDS,
     // oxlint-disable-next-line visor/comments
     // Bun refuses a body over 128 MB by default, and an upload of any size passes through here.

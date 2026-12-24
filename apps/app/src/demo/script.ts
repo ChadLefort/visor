@@ -553,6 +553,14 @@ const LONG_REPLY = /explain it at length/i;
 
 const LONGER_REPLY = /explain every chamber/i;
 
+const PARAGRAPHS_REPLY = /in long paragraphs/i;
+
+// About 40 KB over 20 seconds, for as long as a bench step takes.
+const NOISY_TESTS = /run the noisy tests/i;
+
+const NOISY_COMMAND =
+  'for i in $(seq 400); do echo "pass  chamber $i keeps its lamp in step with the board, as it did in every run before this one"; sleep 0.05; done';
+
 const BRIEFING = /morning briefing/i;
 
 const briefing = (repository: string) =>
@@ -585,6 +593,20 @@ const chamberSteps = (count: number) =>
     (_, index) =>
       `### Step ${index + 1}\n\nThe chamber card wraps its note under the chamber name below 720px, so each column keeps the same height. The status filter stays above the cards, chambers in test move first on phones, and chamber 09 keeps its red border so it never blends in with the cards that are ready.`,
   ).join('\n\n');
+
+const LAMP_NOTE =
+  'The lamps in `chamber 09` follow the board, so a card that turns red dims the room and [the log](https://example.com/chambers/9) says when. Nobody has to press anything, and the cube keeps its own light on through the night. ';
+
+const longParagraphs = () =>
+  [
+    'Short answer — the board decides, and the lamps follow.',
+    ...[3, 4, 5].map((notes) => LAMP_NOTE.repeat(notes).trim()),
+    Array.from(
+      { length: 20 },
+      (_, index) => `- Chamber ${index + 1} **waits** for the lamp above its door to turn green.`,
+    ).join('\n'),
+    `\`\`\`ts\n${Array.from({ length: 300 }, (_, index) => `light(${index});`).join('\n')}\n\`\`\``,
+  ].join('\n\n');
 
 const CHANGELOG = /changelog/i;
 
@@ -627,6 +649,12 @@ const chatReply = (scenarios: Scenario[], repository: string, messages: Message[
   if (last?.role === 'user' && LONG_REPLY.test(textOf(last))) return reply(chamberSteps(17));
 
   if (last?.role === 'user' && LONGER_REPLY.test(textOf(last))) return reply(chamberSteps(68));
+
+  if (last?.role === 'user' && PARAGRAPHS_REPLY.test(textOf(last))) return reply(longParagraphs());
+
+  if (last?.role === 'user' && NOISY_TESTS.test(textOf(last))) {
+    return reply('Running them now.', fauxToolCall('bash', { command: NOISY_COMMAND }));
+  }
 
   if (last?.role === 'user' && BRIEFING.test(textOf(last))) return reply(briefing(repository));
 

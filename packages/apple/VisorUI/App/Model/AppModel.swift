@@ -88,7 +88,7 @@ final class AppModel {
   @ObservationIgnored private var renewing: Task<Void, Never>?
 
   init() {
-    connectivity.start { [weak self] in self?.wake() }
+    connectivity.start { [weak self] in self?.wake(onNewNetwork: true) }
 
     #if DEBUG
       if let server = DemoMode.server {
@@ -411,24 +411,35 @@ final class AppModel {
     }
   }
 
-  func wake() {
+  /// The dashboard and Needs you come with their streams, which open again on another network at once:
+  /// one left from the last network looks open until it has been quiet too long.
+  func wake(onNewNetwork: Bool = false) {
     wakes += 1
 
-    Task { await refresh() }
+    if onNewNetwork { live.restart() } else { live.reconnect() }
+
+    Task { await reload() }
   }
 
   func refresh() async {
     live.reconnect()
-    queries.refetchStale()
 
     async let dashboard: Void = live.refresh()
+    async let rest: Void = reload()
+
+    _ = await (dashboard, rest)
+  }
+
+  private func reload() async {
+    queries.refetchStale()
+
     async let group: Void = group.load()
     async let models: Void = catalog.models.isEmpty ? catalog.load() : ()
     async let weather: Void = homeSources.loadWeather(self.dashboard)
     async let usage: Void = catalog.loadUsage()
     async let terminals: Void = self.terminals.wake()
 
-    _ = await (dashboard, group, models, weather, usage, terminals)
+    _ = await (group, models, weather, usage, terminals)
   }
 
   private func returnToShownInstance() async {

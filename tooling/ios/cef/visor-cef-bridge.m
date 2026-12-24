@@ -14,6 +14,7 @@
 #include "include/capi/cef_cookie_capi.h"
 #include "include/capi/cef_devtools_message_observer_capi.h"
 #include "include/capi/cef_display_handler_capi.h"
+#include "include/capi/cef_download_handler_capi.h"
 #include "include/capi/cef_image_capi.h"
 #include "include/capi/cef_life_span_handler_capi.h"
 #include "include/capi/cef_load_handler_capi.h"
@@ -246,6 +247,16 @@ static cef_browser_process_handler_t* CEF_CALLBACK get_bph(cef_app_t* self) {
   return &gBrowserProcessHandler;
 }
 
+typedef struct VisorDownload {
+  uint32_t id;
+  // Set until it is said where the download goes. Released unused, it cancels the download.
+  cef_before_download_callback_t* undecided;
+  cef_download_item_callback_t* control;
+  BOOL held;
+  BOOL paused;
+  struct VisorDownload* next;
+} VisorDownload;
+
 // Per-tab ref-counted state shared between Swift and CEF handlers.
 typedef struct VisorCefTab {
   _Atomic int ref_count;
@@ -255,6 +266,7 @@ typedef struct VisorCefTab {
   __weak NSView* parent_view;
   NSString* pending_url;
   cef_unresponsive_process_callback_t* hang;
+  VisorDownload* downloads;
   BOOL closed;
 } VisorCefTab;
 
@@ -275,6 +287,30 @@ static void tab_forget_hang(VisorCefTab* tab) {
   if (!tab->hang) return;
   tab->hang->base.release(&tab->hang->base);
   tab->hang = NULL;
+}
+
+static VisorDownload* tab_find_download(VisorCefTab* tab, uint32_t id) {
+  VisorDownload* download = tab->downloads;
+  while (download && download->id != id) download = download->next;
+  return download;
+}
+
+static void tab_end_download(VisorCefTab* tab, uint32_t id, BOOL cancel) {
+  VisorDownload** link = &tab->downloads;
+  while (*link && (*link)->id != id) link = &(*link)->next;
+  VisorDownload* download = *link;
+  if (!download) return;
+  *link = download->next;
+  if (download->control) {
+    if (cancel) download->control->cancel(download->control);
+    download->control->base.release(&download->control->base);
+  }
+  if (download->undecided) download->undecided->base.release(&download->undecided->base);
+  free(download);
+}
+
+static void tab_cancel_downloads(VisorCefTab* tab) {
+  while (tab->downloads) tab_end_download(tab, tab->downloads->id, YES);
 }
 
 typedef struct {
@@ -308,6 +344,12 @@ typedef struct {
 } VisorRequestHandler;
 
 typedef struct {
+  cef_download_handler_t handler;
+  _Atomic int ref_count;
+  VisorCefTab* tab;
+} VisorDownloadHandler;
+
+typedef struct {
   cef_download_image_callback_t handler;
   _Atomic int ref_count;
   VisorCefTab* tab;
@@ -322,6 +364,7 @@ typedef struct {
   VisorLifeSpanHandler* life;
   VisorMenuHandler* menu;
   VisorRequestHandler* request;
+  VisorDownloadHandler* download;
 } VisorClient;
 
 #define DEFINE_REFCOUNT(Type, field)                                                    \
@@ -352,6 +395,7 @@ DEFINE_REFCOUNT(VisorLoadHandler, handler)
 DEFINE_REFCOUNT(VisorLifeSpanHandler, handler)
 DEFINE_REFCOUNT(VisorMenuHandler, handler)
 DEFINE_REFCOUNT(VisorRequestHandler, handler)
+DEFINE_REFCOUNT(VisorDownloadHandler, handler)
 DEFINE_REFCOUNT(VisorIconDownload, handler)
 
 static void CEF_CALLBACK VisorClient_add_ref(cef_base_ref_counted_t* base) {
@@ -366,6 +410,7 @@ static int CEF_CALLBACK VisorClient_release(cef_base_ref_counted_t* base) {
     self->life->handler.base.release(&self->life->handler.base);
     self->menu->handler.base.release(&self->menu->handler.base);
     self->request->handler.base.release(&self->request->handler.base);
+    self->download->handler.base.release(&self->download->handler.base);
     tab_release(self->tab);
     free(self);
     return 1;
@@ -648,6 +693,7 @@ static void CEF_CALLBACK lsh_on_before_close(
   tab_retain(tab);
   if (browser) browser->base.release(&browser->base);
   on_main(^{
+    tab_cancel_downloads(tab);
     if (tab->browser) {
       tab->browser->base.release(&tab->browser->base);
       tab->browser = NULL;
@@ -755,6 +801,84 @@ static void CEF_CALLBACK rh_on_render_process_responsive(cef_request_handler_t* 
   });
 }
 
+// Download handler callbacks
+// CEF takes a missing callback for a no and drops the download without a word.
+static int CEF_CALLBACK dlh_can_download(
+    cef_download_handler_t* base, cef_browser_t* browser, const cef_string_t* url, const cef_string_t* method) {
+  (void)url;
+  (void)method;
+  if (browser) browser->base.release(&browser->base);
+  return ((VisorDownloadHandler*)base)->tab->callbacks.on_download != NULL;
+}
+
+static int CEF_CALLBACK dlh_on_before_download(
+    cef_download_handler_t* base,
+    cef_browser_t* browser,
+    cef_download_item_t* item,
+    const cef_string_t* suggested_name,
+    cef_before_download_callback_t* callback) {
+  NSString* name = nsstring_from_cef(suggested_name);
+  uint32_t id = item->get_id(item);
+  VisorCefTab* tab = ((VisorDownloadHandler*)base)->tab;
+  item->base.release(&item->base);
+  if (browser) browser->base.release(&browser->base);
+  tab_retain(tab);
+  on_main(^{
+    if (tab->closed || !tab->callbacks.on_download) {
+      callback->base.release(&callback->base);
+    } else {
+      VisorDownload* download = (VisorDownload*)calloc(1, sizeof(VisorDownload));
+      download->id = id;
+      download->undecided = callback;
+      download->next = tab->downloads;
+      tab->downloads = download;
+      tab->callbacks.on_download(tab->user_data, id, name.UTF8String);
+    }
+    tab_release(tab);
+  });
+  return 1;
+}
+
+static void CEF_CALLBACK dlh_on_download_updated(
+    cef_download_handler_t* base,
+    cef_browser_t* browser,
+    cef_download_item_t* item,
+    cef_download_item_callback_t* callback) {
+  uint32_t id = item->get_id(item);
+  int64_t received = item->get_received_bytes(item);
+  int64_t total = item->get_total_bytes(item);
+  int reason = (int)item->get_interrupt_reason(item);
+  visor_cef_download_state_t state = item->is_complete(item)      ? VISOR_CEF_DOWNLOAD_COMPLETE
+                                     : item->is_canceled(item)    ? VISOR_CEF_DOWNLOAD_CANCELED
+                                     : item->is_interrupted(item) ? VISOR_CEF_DOWNLOAD_INTERRUPTED
+                                                                  : VISOR_CEF_DOWNLOAD_RUNNING;
+  VisorCefTab* tab = ((VisorDownloadHandler*)base)->tab;
+  item->base.release(&item->base);
+  if (browser) browser->base.release(&browser->base);
+  tab_retain(tab);
+  on_main(^{
+    VisorDownload* download = tab_find_download(tab, id);
+    if (download && !download->control) {
+      download->control = callback;
+    } else {
+      callback->base.release(&callback->base);
+    }
+    if (download && !tab->closed) {
+      if (state != VISOR_CEF_DOWNLOAD_RUNNING) {
+        // Chromium keeps the part of an interrupted download it has until that is canceled.
+        tab_end_download(tab, id, state == VISOR_CEF_DOWNLOAD_INTERRUPTED);
+      } else if (download->held && !download->paused) {
+        download->paused = YES;
+        download->control->pause(download->control);
+      }
+      if (tab->callbacks.on_download_changed) {
+        tab->callbacks.on_download_changed(tab->user_data, id, state, received, total, reason);
+      }
+    }
+    tab_release(tab);
+  });
+}
+
 // Client getters
 static cef_display_handler_t* CEF_CALLBACK client_get_display(cef_client_t* base) {
   VisorClient* self = (VisorClient*)base;
@@ -781,13 +905,22 @@ static cef_request_handler_t* CEF_CALLBACK client_get_request(cef_client_t* base
   self->request->handler.base.add_ref(&self->request->handler.base);
   return &self->request->handler;
 }
+static cef_download_handler_t* CEF_CALLBACK client_get_download(cef_client_t* base) {
+  VisorClient* self = (VisorClient*)base;
+  self->download->handler.base.add_ref(&self->download->handler.base);
+  return &self->download->handler;
+}
 
-// Pages that ask to send notifications get "denied" at once, since nothing here shows the question or a notification.
-static void block_page_notifications(void) {
+// Answers questions pages would otherwise wait on forever, since nothing here shows Chromium's own. Private contexts
+// take their defaults from this one.
+static void answer_page_questions(void) {
   cef_request_context_t* ctx = p_cef_request_context_get_global_context();
   if (!ctx) return;
   ctx->set_content_setting(ctx, NULL, NULL, CEF_CONTENT_SETTING_TYPE_NOTIFICATIONS,
                            CEF_CONTENT_SETTING_VALUE_BLOCK);
+  // Chromium holds back every download after one that no click led to. on_download decides about each instead.
+  ctx->set_content_setting(ctx, NULL, NULL, CEF_CONTENT_SETTING_TYPE_AUTOMATIC_DOWNLOADS,
+                           CEF_CONTENT_SETTING_VALUE_ALLOW);
   ctx->base.base.release(&ctx->base.base);
 }
 
@@ -896,7 +1029,7 @@ int visor_cef_init(
   if (!ok) return 0;
 
   gInitialized = YES;
-  block_page_notifications();
+  answer_page_questions();
   allow_unpacked_extensions();
   // Light fallback pump keeps CEF responsive if a timer coalesces while hidden.
   gFallbackPumpTimer = [NSTimer scheduledTimerWithTimeInterval:0.05
@@ -1133,6 +1266,19 @@ void* visor_cef_create_browser(
   rh->handler.on_render_process_unresponsive = rh_on_render_process_unresponsive;
   rh->handler.on_render_process_responsive = rh_on_render_process_responsive;
 
+  VisorDownloadHandler* dlh = (VisorDownloadHandler*)calloc(1, sizeof(VisorDownloadHandler));
+  atomic_init(&dlh->ref_count, 1);
+  dlh->tab = tab;
+  tab_retain(tab);
+  dlh->handler.base.size = sizeof(cef_download_handler_t);
+  dlh->handler.base.add_ref = VisorDownloadHandler_add_ref;
+  dlh->handler.base.release = VisorDownloadHandler_release;
+  dlh->handler.base.has_one_ref = VisorDownloadHandler_has_one_ref;
+  dlh->handler.base.has_at_least_one_ref = VisorDownloadHandler_has_at_least_one_ref;
+  dlh->handler.can_download = dlh_can_download;
+  dlh->handler.on_before_download = dlh_on_before_download;
+  dlh->handler.on_download_updated = dlh_on_download_updated;
+
   VisorClient* client = (VisorClient*)calloc(1, sizeof(VisorClient));
   atomic_init(&client->ref_count, 1);
   client->tab = tab;
@@ -1142,6 +1288,7 @@ void* visor_cef_create_browser(
   client->life = lsh;
   client->menu = mh;
   client->request = rh;
+  client->download = dlh;
   client->client.base.size = sizeof(cef_client_t);
   client->client.base.add_ref = VisorClient_add_ref;
   client->client.base.release = VisorClient_release;
@@ -1152,6 +1299,7 @@ void* visor_cef_create_browser(
   client->client.get_life_span_handler = client_get_life_span;
   client->client.get_context_menu_handler = client_get_menu;
   client->client.get_request_handler = client_get_request;
+  client->client.get_download_handler = client_get_download;
 
   NSView* parent = (__bridge NSView*)parent_nsview;
   NSRect bounds = parent.bounds;
@@ -1251,6 +1399,35 @@ void visor_cef_download_icon(void* tab_handle, const char* icon_url) {
   host->base.release(&host->base);
 }
 
+void visor_cef_save_download(void* tab_handle, uint32_t id, const char* path, bool held) {
+  VisorCefTab* tab = (VisorCefTab*)tab_handle;
+  if (!tab || !path) return;
+  VisorDownload* download = tab_find_download(tab, id);
+  if (!download || !download->undecided) return;
+  cef_before_download_callback_t* decide = download->undecided;
+  download->undecided = NULL;
+  download->held = held;
+  cef_string_t target = make_cef_string(path);
+  decide->cont(decide, &target, 0);
+  p_cef_string_utf16_clear(&target);
+  decide->base.release(&decide->base);
+}
+
+void visor_cef_release_download(void* tab_handle, uint32_t id) {
+  VisorCefTab* tab = (VisorCefTab*)tab_handle;
+  VisorDownload* download = tab ? tab_find_download(tab, id) : NULL;
+  if (!download) return;
+  BOOL paused = download->paused;
+  download->held = NO;
+  download->paused = NO;
+  if (paused) download->control->resume(download->control);
+}
+
+void visor_cef_cancel_download(void* tab_handle, uint32_t id) {
+  VisorCefTab* tab = (VisorCefTab*)tab_handle;
+  if (tab) tab_end_download(tab, id, YES);
+}
+
 void visor_cef_wait_for_page(void* tab_handle) {
   VisorCefTab* tab = (VisorCefTab*)tab_handle;
   if (!tab || !tab->hang) return;
@@ -1285,6 +1462,7 @@ void visor_cef_close_browser(void* tab_handle) {
   tab->closed = YES;
   tab->user_data = NULL;
   tab_forget_hang(tab);
+  tab_cancel_downloads(tab);
   if (tab->browser) {
     cef_browser_host_t* host = tab->browser->get_host(tab->browser);
     if (host) {

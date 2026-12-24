@@ -109,20 +109,10 @@ it.each(fixtures.units)('splits as the phone does: $name', ({ text, progress, un
   expect(typed.units.map(({ from, end }) => [from, end])).toEqual(units);
 });
 
-const GROWING = [
-  'The cube is **not a lie**, it says so in `chamber 09` and [the notes](https://a.b/c d), 5 * 3 _yes_ no. ',
-  '- One **item** here\n- Two `half code\n1. Three\n   more of it\n',
-  '| Cake | Lie |\n| --- | --- |\n| yes | `no` |\n\n| not a table\nJust text\n',
-  'Run:\r\n\r\n```ts\r\nconst a = 1;\r\n\r\n  b();\r\n```\r\nDone\r\n',
-  '~~~~\n~~~\nstill code\n~~~~\nout of it\n``````\n```\n``````\n',
-  '🎂 é שלום עולם 👩‍🚀 &amp; ~~gone~~ \\*kept\\* [half](http://x\n',
-  '\n\n---\n\n## Title #\n> quoted **text\n>\n',
-];
-
 it.each([1, 3, 7, 19])(
   'reads on as a reply grows %i at a time, as a scan from its start',
   (step) => {
-    const text = [...GROWING, ...GROWING.toReversed()].join('\n');
+    const text = [...fixtures.growing, ...fixtures.growing.toReversed()].join('\n');
     let typed = typingUnits('', 'streaming');
 
     for (let length = step; length < text.length; length += step) {

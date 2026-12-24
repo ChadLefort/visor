@@ -122,7 +122,7 @@ struct MacGitCommitView: View {
                 .onFileVisibilityChange { visible in
                   patch.place.header(of: file.path, visible: visible, in: patch.files)
                 }
-                .task(id: ThemeStore.shared.theme.syntax) { await patch.color(file, client: client) }
+                .task(id: DiffColors.look(of: file)) { await patch.color(file, client: client) }
             } footer: {
               Rectangle().fill(Palette.borderSubtle).frame(height: 1)
             }

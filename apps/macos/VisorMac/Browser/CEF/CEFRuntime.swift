@@ -23,6 +23,14 @@ struct VisorCEFCallbacks {
   var onPageRecovered: (@convention(c) (UnsafeMutableRawPointer?) -> Void)?
   var onAutoResize: (@convention(c) (UnsafeMutableRawPointer?, Int32, Int32) -> Void)?
   var onCloseAsked: (@convention(c) (UnsafeMutableRawPointer?) -> Void)?
+  var onDownload: (@convention(c) (UnsafeMutableRawPointer?, UInt32, UnsafePointer<CChar>?) -> Void)?
+  var onDownloadChanged: (@convention(c) (UnsafeMutableRawPointer?, UInt32, Int32, Int64, Int64, Int32) -> Void)?
+}
+
+// oxlint-disable-next-line visor/comments -- Swift reads the C header of a dylib it opens at run time only by hand
+// Must match visor_cef_download_state_t in tooling/ios/cef/visor-cef-bridge.h.
+enum CEFDownloadState: Int32 {
+  case running, complete, canceled, interrupted
 }
 
 /// A ticket chat's own profile, which lasts for as long as one of its sessions or tabs holds it.
@@ -54,6 +62,8 @@ final class CEFRuntime {
     ) -> UnsafeMutableRawPointer?
   typealias FitContentFn = @convention(c) (UnsafeMutableRawPointer?, Int32, Int32, Int32, Int32) -> Void
   typealias NavigateFn = @convention(c) (UnsafeMutableRawPointer?, UnsafePointer<CChar>) -> Void
+  typealias SaveDownloadFn = @convention(c) (UnsafeMutableRawPointer?, UInt32, UnsafePointer<CChar>, Bool) -> Void
+  typealias DownloadFn = @convention(c) (UnsafeMutableRawPointer?, UInt32) -> Void
   typealias VoidTabFn = @convention(c) (UnsafeMutableRawPointer?) -> Void
   typealias GetURLFn = @convention(c) (UnsafeMutableRawPointer?, UnsafeMutablePointer<CChar>, Int) -> Int
   typealias DevToolsMessageCallback = @convention(c) (UnsafeMutableRawPointer?, UnsafeRawPointer?, Int) -> Void
@@ -86,6 +96,9 @@ final class CEFRuntime {
   private var fnGoForward: VoidTabFn?
   private var fnReload: VoidTabFn?
   private var fnDownloadIcon: NavigateFn?
+  private var fnSaveDownload: SaveDownloadFn?
+  private var fnReleaseDownload: DownloadFn?
+  private var fnCancelDownload: DownloadFn?
   private var fnWaitForPage: VoidTabFn?
   private var fnEndPage: VoidTabFn?
   private var fnFitContent: FitContentFn?
@@ -176,6 +189,7 @@ final class CEFRuntime {
         }
       }
       watchSwipes()
+      DownloadClicks.start()
       ExtensionBridge.shared.start()
       ExtensionLibrary.shared.start()
       Log.browser.info("CEF started (in-process DevTools, keychain: \(keychainService, privacy: .public))")
@@ -241,6 +255,11 @@ final class CEFRuntime {
   func goForward(_ tab: UnsafeMutableRawPointer?) { fnGoForward?(tab) }
   func reload(_ tab: UnsafeMutableRawPointer?) { fnReload?(tab) }
   func downloadIcon(_ tab: UnsafeMutableRawPointer?, from url: String) { url.withCString { fnDownloadIcon?(tab, $0) } }
+  func saveDownload(_ tab: UnsafeMutableRawPointer?, id: UInt32, to file: URL, held: Bool) {
+    file.path(percentEncoded: false).withCString { fnSaveDownload?(tab, id, $0, held) }
+  }
+  func releaseDownload(_ tab: UnsafeMutableRawPointer?, id: UInt32) { fnReleaseDownload?(tab, id) }
+  func cancelDownload(_ tab: UnsafeMutableRawPointer?, id: UInt32) { fnCancelDownload?(tab, id) }
   func waitForPage(_ tab: UnsafeMutableRawPointer?) { fnWaitForPage?(tab) }
   func endPage(_ tab: UnsafeMutableRawPointer?) { fnEndPage?(tab) }
 
@@ -308,6 +327,9 @@ final class CEFRuntime {
     fnGoForward = loadSymbol(handle, "visor_cef_go_forward")
     fnReload = loadSymbol(handle, "visor_cef_reload")
     fnDownloadIcon = loadSymbol(handle, "visor_cef_download_icon")
+    fnSaveDownload = loadSymbol(handle, "visor_cef_save_download")
+    fnReleaseDownload = loadSymbol(handle, "visor_cef_release_download")
+    fnCancelDownload = loadSymbol(handle, "visor_cef_cancel_download")
     fnWaitForPage = loadSymbol(handle, "visor_cef_wait_for_page")
     fnEndPage = loadSymbol(handle, "visor_cef_end_page")
     fnFitContent = loadSymbol(handle, "visor_cef_fit_content")

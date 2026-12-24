@@ -21,13 +21,14 @@ final class BrowserTab: Identifiable {
   private(set) var painted = false
   private(set) var context: BrowserContext?
 
+  let downloads = BrowserDownloads()
   @ObservationIgnored let start = BrowserStart()
   @ObservationIgnored let keys: BrowserPageKeys
   @ObservationIgnored let hosts: BrowserPageHosts
   @ObservationIgnored private var cefHandle: UnsafeMutableRawPointer?
   @ObservationIgnored private var devTools: CEFDevToolsClient?
   @ObservationIgnored private var selfBox: Unmanaged<BrowserTab>?
-  @ObservationIgnored private let onPopup: (URL) -> Void
+  @ObservationIgnored private let onPopup: (URL) -> BrowserTab?
   @ObservationIgnored private let onInspect: (CGPoint) -> Void
   @ObservationIgnored private let onClose: (UUID) -> Void
   @ObservationIgnored private var created = false
@@ -41,7 +42,7 @@ final class BrowserTab: Identifiable {
 
   init(
     url: URL?, conversation: String?, isGeneral: Bool, serverTabID: String? = nil,
-    opensPopup: @escaping (URL) -> Void, inspects: @escaping (CGPoint) -> Void, closes: @escaping (UUID) -> Void
+    opensPopup: @escaping (URL) -> BrowserTab?, inspects: @escaping (CGPoint) -> Void, closes: @escaping (UUID) -> Void
   ) {
     let keys = BrowserPageKeys()
 
@@ -132,7 +133,7 @@ final class BrowserTab: Identifiable {
 
   func inspect(at element: CGPoint? = nil) {
     if tools == nil, let page = try? ensureDevTools() {
-      tools = BrowserTools(for: page, in: context, opensPage: onPopup)
+      tools = BrowserTools(for: page, in: context) { [onPopup] in _ = onPopup($0) }
     }
 
     if let element { tools?.inspect(element) }
@@ -167,6 +168,7 @@ final class BrowserTab: Identifiable {
   private func end() {
     if let cefHandle {
       CEFRuntime.shared.closeBrowser(cefHandle)
+      downloads.close()
       CEFRuntime.shared.destroyTab(cefHandle)
       self.cefHandle = nil
     }
@@ -244,6 +246,8 @@ final class BrowserTab: Identifiable {
 
     cefHandle = CEFRuntime.shared.createBrowser(
       in: hosts.page, url: initial, context: context?.pointer, callbacks: callbacks, userData: box.toOpaque())
+
+    downloads.page = cefHandle
 
     if cefHandle == nil {
       selfBox?.release()
@@ -327,7 +331,13 @@ final class BrowserTab: Identifiable {
   private func handlePopup(_ raw: String) {
     guard let url = URL(string: raw) else { return }
 
-    onPopup(url)
+    if let opened = onPopup(url) { downloads.handClick(to: opened.downloads) }
+  }
+
+  private func handleDownload(_ id: UInt32, suggested: String) {
+    downloads.start(
+      id, suggested: suggested, site: address?.host(percentEncoded: false) ?? "This page",
+      byAgent: serverTabID != nil || BrowserRelayLink.shared.drives(self))
   }
 
   private static func isMarkerTitle(_ text: String) -> Bool {
@@ -414,6 +424,16 @@ final class BrowserTab: Identifiable {
         guard let tab = BrowserTab.tab(from: user), tab.problem == .hung else { return }
 
         tab.problem = nil
+      },
+      onDownload: { user, id, cName in
+        guard let tab = BrowserTab.tab(from: user) else { return }
+
+        tab.handleDownload(id, suggested: cName.map { String(cString: $0) } ?? "")
+      },
+      onDownloadChanged: { user, id, state, received, total, reason in
+        guard let tab = BrowserTab.tab(from: user), let state = CEFDownloadState(rawValue: state) else { return }
+
+        tab.downloads.changed(id, state, received: received, total: total, reason: reason)
       }
     )
   }

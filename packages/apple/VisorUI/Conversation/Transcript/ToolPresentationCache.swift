@@ -16,7 +16,9 @@ enum ToolPresentationCache {
   private static var entries: [Key: ToolPresentation] = [:]
 
   static func of(_ call: ToolCall) -> ToolPresentation {
-    let rawOutput = call.live?.output ?? call.result?.text ?? ""
+    if let live = call.live, !live.output.isEmpty { return ToolPresentation(call) }
+
+    let rawOutput = call.result?.text ?? ""
     let arguments = call.message.toolArguments ?? ""
     let key = Key(
       id: call.id,

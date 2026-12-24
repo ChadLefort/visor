@@ -6,7 +6,7 @@ import VisorKit
 final class PatchReview {
   let place = DiffPlace()
   private(set) var files: [PatchFile] = []
-  private(set) var colors: [String: CodeHighlight] = [:]
+  private(set) var colors = DiffColors()
   private(set) var folded: Set<String> = []
   private var viewed: Set<String> = []
   @ObservationIgnored private var rowsCache: [String: [ReviewRow]] = [:]
@@ -14,11 +14,11 @@ final class PatchReview {
   @ObservationIgnored private var wordCache: [String: [String: Range<Int>]] = [:]
 
   func show(_ files: [PatchFile]) {
+    colors.keep(for: files, after: self.files)
     self.files = files
     rowsCache = [:]
     splitCache = [:]
     wordCache = [:]
-    colors = [:]
     viewed = Set(ViewedFiles.read())
 
     let first = files.first?.path
@@ -111,15 +111,11 @@ final class PatchReview {
   }
 
   func color(_ file: PatchFile, client: VisorClient?) async {
-    let shown = colors[file.path]?.theme
+    guard let highlight = await colors.highlight(file, client: client),
+      files.first(where: { $0.path == file.path })?.hunks == file.hunks
+    else { return }
 
-    guard shown == nil || shown != ThemeStore.shared.theme.syntax, !file.hunks.isEmpty else { return }
-
-    let text = file.hunks.flatMap { $0.lines.filter { $0.kind != .note }.map(\.text) }.joined(separator: "\n")
-
-    if let highlight = await Highlighter.highlight(.init(text: text, path: file.path), client: client) {
-      colors[file.path] = highlight
-    }
+    colors.set(highlight, for: file.path)
   }
 }
 

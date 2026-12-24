@@ -116,6 +116,16 @@ When a page crashes in the Mac app, the pane says so and offers **Reload**; it n
 
 Pages in the native Mac app can't use the microphone or camera for now. A page can open a new tab only when you click something.
 
+### Downloads
+
+In the Mac app, a file you download by clicking in a page, or pressing Return or Space there, goes to your **Downloads** folder. A line under the toolbar shows its progress, with **Cancel**. Once it's saved, the line has **Show in Finder**. If it failed, it says why. The first time, macOS may ask whether Visor can use the folder.
+
+- One click saves one file. If a page tries to save a file without a click, or a second one after it, the line asks first, with **Save** and **Don't Save**. After **Don't Save**, that site can't ask again in the tab until you click in it.
+- A file never replaces another. If the name is taken, it gets a number, like `report (1).pdf`.
+- macOS treats the file as downloaded from the internet and checks it before you first open it.
+- Closing the tab stops any unfinished download and deletes what it had saved so far.
+- A tab an agent opened or is using saves nothing, not even when you click. Open the page in a tab of your own instead.
+
 ### Sign-in popups
 
 In the Mac app, a popup opens as an ordinary new tab with no link to the page that opened it, so a sign-in that has to report back to that page can't finish.

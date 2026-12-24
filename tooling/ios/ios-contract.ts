@@ -358,7 +358,10 @@ import {
 } from '@visor/shared/integrations/beszel-system';
 import { ConnectionSchema } from '@visor/shared/integrations/connection';
 import { CONNECTOR_WORDS } from '@visor/shared/integrations/connector-words';
-import { MIN_HOME_ASSISTANT_TOKEN } from '@visor/shared/integrations/home-assistant';
+import {
+  HOME_ASSISTANT_VOICE_REPLY_MS,
+  MIN_HOME_ASSISTANT_TOKEN,
+} from '@visor/shared/integrations/home-assistant';
 import { HOMEPAGE_KEY_ABOUT } from '@visor/shared/integrations/homepage';
 import { JIRA_ATTACHMENT_PATH } from '@visor/shared/jira/jira-attachments';
 import { CATEGORY_STAGES, COMMON_STAGES, JIRA_BOARD_TYPES } from '@visor/shared/jira/jira-boards';
@@ -519,6 +522,7 @@ import { SKILL_BLOCK, SKILL_COMMAND } from '@visor/shared/skills/skill-block';
 import { DICTATION } from '@visor/shared/speech/dictation';
 import { SPEECH_WORDS, VOICE_MARKER } from '@visor/shared/speech/speech';
 import { QUERY_TIMING } from '@visor/shared/streams/query-timing';
+import { PATCH_GROWTH_HEADERS } from '@visor/shared/streams/snapshot-patch';
 import { DASHBOARD_NOTICES, QUERY_ROOTS } from '@visor/shared/streams/stream-notices';
 import {
   SSE_BACKOFF_FIRST_MS,
@@ -1473,6 +1477,8 @@ const ownContract = () => ({
   notifications: notificationsContract(),
   savedImage: pattern(SAVED_IMAGE),
   imageRefs: { header: IMAGE_REFS_HEADER, value: IMAGE_REFS_VALUE },
+  patchGrowth: PATCH_GROWTH_HEADERS,
+  voiceReplyMs: HOME_ASSISTANT_VOICE_REPLY_MS,
   artifacts: { saved: pattern(SAVED_ARTIFACT), kinds: ARTIFACT_KIND_LABELS },
   ...errorReportsContract(),
 });

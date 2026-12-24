@@ -18,8 +18,7 @@ final class ConversationModel {
   private(set) var sendRevision = 0
   private(set) var items: [TimelineItem] = []
   private(set) var status: StreamStatus = .connecting
-  private var moreEarlier: Bool?
-  private var startsEarlier = false
+  private(set) var hasEarlier = false
   private(set) var loadingEarlier = false
   #if os(macOS)
     private(set) var earlierFailed = false
@@ -46,6 +45,7 @@ final class ConversationModel {
   private(set) var runningShell: Message.ShellCommand?
   private(set) var partialThinking: String?
   private(set) var tools: [LiveTool] = []
+  private(set) var shells: [String: Message.ShellCommand] = [:]
   private(set) var activity: ResponseActivity?
   private(set) var working = false
   private(set) var isThinking = false
@@ -56,7 +56,6 @@ final class ConversationModel {
   private(set) var liveStoredReplyIDs: Set<String> = []
   private(set) var voiceRoleIDs: Set<String> = []
   @ObservationIgnored private var waiting: ConversationTranscript.Update?
-  @ObservationIgnored private var earlierPages = 0
   @ObservationIgnored private var readingEarlier: Task<Void, Never>?
   @ObservationIgnored private var screens = 0
   @ObservationIgnored private var revisited = false
@@ -128,8 +127,7 @@ final class ConversationModel {
     drafted = nil
     newVoiceReply = nil
     readingEarlier?.cancel()
-    earlierPages = 0
-    moreEarlier = nil
+    show(left.before != nil, in: \.hasEarlier)
     #if os(macOS)
       earlierFailed = false
     #endif
@@ -294,7 +292,13 @@ final class ConversationModel {
       }
     }
 
+    if let next = update.tools { show(next, in: \.tools) }
+
+    if let next = update.shells { show(next, in: \.shells) }
+
     if partial != update.partial { partial = update.partial }
+
+    show(update.hasEarlier, in: \.hasEarlier)
 
     let nextHasPartial = !update.partial.isEmpty
 
@@ -358,10 +362,10 @@ final class ConversationModel {
     show(next.latestClaudeArtifacts, in: \.latestClaudeArtifacts)
     show(next.partialThinking, in: \.partialThinking)
     show(next.tools, in: \.tools)
+    show(next.shells ?? [:], in: \.shells)
     show(next.partialThinking != nil, in: \.isThinking)
     show(next.responseActivity, in: \.activity)
     show(next.responseActivity != nil && next.tools.isEmpty, in: \.awaitsReply)
-    show(next.earlier == true, in: \.startsEarlier)
     show(true, in: \.loaded)
   }
 
@@ -388,6 +392,13 @@ final class ConversationModel {
     }
   #endif
 
+  /// `call` with what it has printed so far, which the transcript's items leave out.
+  func current(_ call: ToolCall) -> ToolCall {
+    guard let live = call.live else { return call }
+
+    return tools.first { $0.id == live.id }.map(call.with(live:)) ?? call
+  }
+
   func typing(_ reply: LiveReply) -> ReplyTyping {
     if let typing = typings[reply.key] { return typing }
 
@@ -400,10 +411,6 @@ final class ConversationModel {
     return typing
   }
 
-  var hasEarlier: Bool {
-    earlierPages < EarlierMessagesRules.shared.maxPages && (moreEarlier ?? startsEarlier)
-  }
-
   #if os(macOS)
     var canLoadEarlier: Bool { hasEarlier && !loadingEarlier && !earlierFailed }
   #endif
@@ -411,40 +418,33 @@ final class ConversationModel {
   func loadEarlier() {
     guard let client, !loadingEarlier, hasEarlier else { return }
 
-    earlierPages += 1
     loadingEarlier = true
     #if os(macOS)
       if earlierFailed { earlierFailed = false }
     #endif
 
-    let pages = earlierPages
-
     readingEarlier = Task {
       defer { loadingEarlier = false }
 
-      await transcript.keepSlidMessages(true)
+      guard let before = await transcript.nextEarlier() else { return }
 
-      var read: (messages: [Message], more: Bool)?
+      var read: EarlierMessages?
 
       await app?.attempt("Couldn't show earlier messages", on: client) { [key, app] in
-        read = try await app?.queries(for: $0).fetch(ChatsService.earlier(key, pages: pages))
+        read = try await app?.queries(for: $0).fetch(ChatsService.earlier(key, before: before))
       }
 
       guard !Task.isCancelled else { return }
 
       guard let page = read else {
-        earlierPages -= 1
         #if os(macOS)
           earlierFailed = true
         #endif
-        await transcript.keepSlidMessages(earlierPages > 0)
 
         return
       }
 
-      moreEarlier = page.more
-
-      if let update = await transcript.showEarlier(page.messages) { apply(update) }
+      if let update = await transcript.showEarlier(page, before: before) { apply(update) }
     }
   }
 

@@ -14,6 +14,7 @@ public struct ConversationFeed: Sendable {
 
   public enum Change: Sendable, Equatable {
     case partial
+    case output
     case head
     case messages
   }
@@ -114,7 +115,7 @@ public struct ConversationFeed: Sendable {
 
     let texts = patch.text ?? []
 
-    if patch.onlyGrowsText, texts.count == 1, let append = texts.first, append.key == "partial" {
+    if patch.onlyGrowsText, patch.grow.isEmpty, texts.count == 1, let append = texts.first, append.key == "partial" {
       guard case .string = head["partial"], append.from == partialUTF16Count else { return restart() }
 
       snapshot = nil
@@ -138,11 +139,14 @@ public struct ConversationFeed: Sendable {
       let next = patch.fields(head, split: Self.split)
     else { return restart() }
 
-    if patch.onlyGrowsText && texts.allSatisfy({ $0.key == "partial" }) {
+    if patch.onlyGrowsText && patch.grow.isEmpty && texts.allSatisfy({ $0.key == "partial" }) {
       typed.partial = next["partial"]?.string ?? typed.partial
       change = .partial
+    } else if patch.onlyGrowsText, texts.isEmpty, let printed = Self.printed(typed, grownBy: patch.grow, in: next) {
+      typed = printed
+      change = .output
     } else {
-      if !patch.set.isEmpty || !patch.unset.isEmpty || !texts.isEmpty {
+      if !patch.set.isEmpty || !patch.unset.isEmpty || !texts.isEmpty || !patch.grow.isEmpty {
         var empty = next
 
         empty[Self.split] = .array([])
@@ -159,6 +163,31 @@ public struct ConversationFeed: Sendable {
     snapshot = typed
 
     return .updated
+  }
+
+  private static func printed(
+    _ snapshot: ConversationSnapshot, grownBy growths: [SnapshotPatch<Message>.Growth], in head: [String: JSONValue]
+  ) -> ConversationSnapshot? {
+    var snapshot = snapshot
+
+    for growth in growths {
+      guard growth.path.count == 3, growth.path[2] == .key("output") else { return nil }
+
+      switch (growth.path[0], growth.path[1]) {
+      case (.key("tools"), .index(let index)):
+        guard snapshot.tools.indices.contains(index), let output = head["tools"]?.array?[index]["output"]?.string
+        else { return nil }
+
+        snapshot.tools[index].output = output
+      case (.key("shells"), .key(let id)):
+        guard snapshot.shells?[id] != nil, let output = head["shells"]?[id]?["output"]?.string else { return nil }
+
+        snapshot.shells?[id]?.output = output
+      default: return nil
+      }
+    }
+
+    return snapshot
   }
 
   private mutating func restart() -> Outcome {

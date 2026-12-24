@@ -26,7 +26,7 @@ struct PullDiffPane: View {
                 .onFileVisibilityChange { visible in
                   place.header(of: file.path, visible: visible, in: model.files ?? [])
                 }
-                .task(id: ThemeStore.shared.theme.syntax) { await model.color(file, app) }
+                .task(id: DiffColors.look(of: file)) { await model.color(file, app) }
             } footer: {
               Rectangle().fill(Palette.borderSubtle).frame(height: 1)
             }
@@ -105,9 +105,7 @@ struct PullDiffPane: View {
           case .hunk(let header): hunk(header).id(row.id)
           case .line(let line, let index):
             DiffLineCell(
-              line: line,
-              highlighted: colors?.attributed(line: index, text: line.text, fontSize: DiffLineCell.fontSize),
-              changed: words[row.id]
+              line: line, colors: colors, index: index, changed: words[row.id]
             )
             .commentable { comment(on: line, in: file) }
           case .thread, .pending: note(row).padding(.leading, DiffLineCell.gutter)
@@ -139,11 +137,7 @@ struct PullDiffPane: View {
     _ side: DiffSide?, in file: PatchFile, colors: CodeHighlight?, old: Bool, changed: Range<Int>?
   ) -> some View {
     DiffLineCell(
-      line: side?.line, old: old, new: !old,
-      highlighted: side.flatMap {
-        colors?.attributed(line: $0.index, text: $0.line.text, fontSize: DiffLineCell.fontSize)
-      },
-      changed: changed
+      line: side?.line, old: old, new: !old, colors: colors, index: side?.index ?? 0, changed: changed
     )
     .commentable { if let side { comment(on: side.line, in: file) } }
   }

@@ -30,7 +30,7 @@ private struct TranscriptActions: ViewModifier {
       }
     case .tool(let call):
       content.itemActions {
-        Button("Show details", systemImage: "info.circle") { rows.show(call, onAsk: { model.send($0) }) }
+        Button("Show details", systemImage: "info.circle") { rows.show(call, in: model, onAsk: { model.send($0) }) }
         Button("Copy summary", systemImage: "doc.on.doc") { Clipboard.copy(Timeline.summary([call])) }
       }
     default:

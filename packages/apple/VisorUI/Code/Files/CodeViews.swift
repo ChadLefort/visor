@@ -189,13 +189,31 @@ struct CodeLine: View {
 
   // oxlint-disable-next-line visor/comments -- a SwiftUI lazy stack is only as wide as the rows it drew
   // A lazy stack is only as wide as the rows it has drawn, so it's sized to the widest line up front.
-  static func width(_ lines: [String]) -> CGFloat {
+  static func width(_ lines: some Sequence<String>) -> CGFloat {
     let font = CodeFont.scaled(13)
-    let widest = lines.sorted { $0.count > $1.count }.prefix(20).map { line in
+    let widest = longest(20, of: lines).map { line in
       (line.replacingOccurrences(of: "\t", with: "        ") as NSString).size(withAttributes: [.font: font]).width
     }
 
     return numberWidth + markerWidth + spacing * 2 + trailing + (widest.max() ?? 0).rounded(.up)
+  }
+
+  static func longest(_ limit: Int, of lines: some Sequence<String>) -> [String] {
+    var longest: [(length: Int, line: String)] = []
+
+    for line in lines {
+      let length = line.utf16.count
+
+      if longest.count == limit {
+        guard length > longest[limit - 1].length else { continue }
+
+        longest.removeLast()
+      }
+
+      longest.insert((length, line), at: longest.firstIndex { $0.length < length } ?? longest.count)
+    }
+
+    return longest.map(\.line)
   }
 
   var body: some View {

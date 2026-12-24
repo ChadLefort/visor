@@ -4,6 +4,10 @@ public actor ConversationTranscript {
   public struct Update: Sendable {
     public let snapshot: ConversationSnapshot?
     public let partial: String
+    /// The running calls and commands, when all that changed is what they printed.
+    public let tools: [LiveTool]?
+    public let shells: [String: Message.ShellCommand]?
+    public let hasEarlier: Bool
     public let items: [TimelineItem]?
     public let replies: LiveReplies?
     public let voiceRoles: VoiceRoles?
@@ -11,8 +15,11 @@ public actor ConversationTranscript {
 
     public func merging(over earlier: Update) -> Update {
       Update(
-        snapshot: snapshot ?? earlier.snapshot, partial: partial, items: items ?? earlier.items,
-        replies: replies ?? earlier.replies, voiceRoles: voiceRoles ?? earlier.voiceRoles,
+        snapshot: snapshot ?? earlier.snapshot, partial: partial,
+        tools: tools ?? (snapshot == nil ? earlier.tools : nil),
+        shells: shells ?? (snapshot == nil ? earlier.shells : nil), hasEarlier: hasEarlier,
+        items: items ?? earlier.items, replies: replies ?? earlier.replies,
+        voiceRoles: voiceRoles ?? earlier.voiceRoles,
         newVoiceReply: newVoiceReply ?? earlier.newVoiceReply)
     }
   }
@@ -23,11 +30,17 @@ public actor ConversationTranscript {
     case unreadable(String)
   }
 
+  /// The messages before the latest page: the older pages read, and what the latest page has let go of since.
+  private struct Earlier {
+    var before: String?
+    var pages = 0
+    var messages: [Message] = []
+    var slid: [Message] = []
+  }
+
   private var feed = ConversationFeed()
   private var timeline = TimelineBuilder()
-  private var earlier: [Message] = []
-  private var keepsSlid = false
-  private var slid: [Message] = []
+  private var earlier: Earlier?
   private var latest: [Message] = []
   private var shown: [Message] = []
   private var replies: LiveReplies?
@@ -41,14 +54,18 @@ public actor ConversationTranscript {
   public func reset() { feed.reset() }
 
   public func revisit() {
-    earlier = []
-    slid = []
-    keepsSlid = false
+    earlier = nil
     replies = nil
     rolesRead = false
   }
 
-  public func keepSlidMessages(_ keep: Bool) { keepsSlid = keep }
+  /// Where the next older page starts. The first ask fixes where the latest page starts, so what it
+  /// lets go of from then on is kept.
+  public func nextEarlier() -> String? {
+    if earlier == nil, let before = feed.snapshot?.before { earlier = Earlier(before: before) }
+
+    return earlier?.before
+  }
 
   public func receive(_ event: ServerSentEvent) -> Outcome? {
     guard !Task.isCancelled else { return nil }
@@ -62,18 +79,23 @@ public actor ConversationTranscript {
 
     guard let snapshot = feed.snapshot else { return nil }
 
-    let partialOnly = feed.change == .partial
+    let whole = feed.change != .partial && feed.change != .output
 
     if feed.change == .messages { slide(snapshot.messages) }
 
-    let nextReplies =
-      partialOnly && replies?.partial != nil && !snapshot.partial.isEmpty ? nil : follow(snapshot)
+    let typesOn = feed.change == .partial && replies?.partial != nil && !snapshot.partial.isEmpty
+    let nextReplies = typesOn || feed.change == .output ? nil : follow(snapshot)
 
-    return .updated(update(snapshot, whole: !partialOnly, rebuilds: !partialOnly, replies: nextReplies))
+    return .updated(update(snapshot, whole: whole, rebuilds: whole, replies: nextReplies))
   }
 
-  public func showEarlier(_ messages: [Message]) -> Update? {
-    earlier = messages
+  public func showEarlier(_ page: EarlierMessages, before: String) -> Update? {
+    guard var earlier, earlier.before == before else { return nil }
+
+    earlier.before = page.before
+    earlier.pages += 1
+    earlier.messages = page.messages + earlier.messages
+    self.earlier = earlier
     reshow()
 
     return feed.snapshot.map { update($0, whole: false, rebuilds: true, replies: nil) }
@@ -87,8 +109,17 @@ public actor ConversationTranscript {
     let roles = !rolesRead || rolesStale || settled != lastSettled ? readVoiceRoles(settled: settled) : nil
 
     return Update(
-      snapshot: whole ? snapshot : nil, partial: snapshot.partial, items: changed ? timeline.items : nil,
-      replies: replies, voiceRoles: roles?.roles, newVoiceReply: roles?.reply)
+      snapshot: whole ? snapshot : nil, partial: snapshot.partial,
+      tools: feed.change == .output ? snapshot.tools : nil,
+      shells: feed.change == .output ? snapshot.shells : nil, hasEarlier: hasEarlier(snapshot),
+      items: changed ? timeline.items : nil, replies: replies, voiceRoles: roles?.roles,
+      newVoiceReply: roles?.reply)
+  }
+
+  private func hasEarlier(_ snapshot: ConversationSnapshot) -> Bool {
+    guard let earlier else { return snapshot.before != nil }
+
+    return earlier.before != nil && earlier.pages < EarlierMessagesRules.shared.maxPages
   }
 
   private func follow(_ snapshot: ConversationSnapshot) -> LiveReplies? {
@@ -104,10 +135,12 @@ public actor ConversationTranscript {
   }
 
   private func slide(_ messages: [Message]) {
-    if keepsSlid {
+    if earlier != nil {
       let ids = Set(messages.map(\.id))
+      let slid = latest.filter { !ids.contains($0.id) }
 
-      slid += latest.filter { !ids.contains($0.id) }
+      // Nothing says what came between two pages that share no message.
+      if slid.count == latest.count { earlier = nil } else { earlier?.slid += slid }
     }
 
     latest = messages
@@ -115,9 +148,10 @@ public actor ConversationTranscript {
   }
 
   private func reshow() {
+    let messages = (earlier?.messages ?? []) + (earlier?.slid ?? []) + latest
     var seen = Set<String>()
 
-    shown = (earlier + slid + latest).filter { seen.insert($0.id).inserted }
+    shown = messages.reversed().filter { seen.insert($0.id).inserted }.reversed()
     rolesStale = true
   }
 
