@@ -65,7 +65,7 @@ val generateFrameSources = tasks.register<GenerateFrameSources>("generateFrameSo
   outputDir.set(layout.buildDirectory.dir("generated/visor"))
 }
 
-/** The release keystore from the environment, as build.sh took it; without one, the debug key signs. */
+/** The release keystore from the environment; without one, the debug key signs. */
 val keystore: String? = System.getenv("VISOR_FRAME_KEYSTORE")
 
 android {
@@ -173,7 +173,7 @@ dependencies {
   androidTestImplementation("junit:junit:4.13.2")
 }
 
-/** The signed release APK at the path the README and the old build.sh used. */
+/** The signed release APK at the path the README names. */
 val copyApk = tasks.register("copyApk") {
   val from = layout.buildDirectory.dir("outputs/apk/release")
   val to = layout.buildDirectory.file("visor-frame.apk")

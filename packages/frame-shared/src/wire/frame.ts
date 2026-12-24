@@ -1048,7 +1048,7 @@ export const FrameEventNames = [
 /**
  * Beszel's servers, sent on the same stream but not in `FrameEventNames`: a frame keeps the event's
  * text at first paint and only its server cards' chunk checks it against `FrameServersSchema`
- * (`frame-servers.ts`), so those schemas stay out of the first paint.
+ * (`servers.ts`), so those schemas stay out of the first paint.
  */
 export const FRAME_SERVERS_EVENT = 'servers';
 

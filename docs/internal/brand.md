@@ -22,6 +22,7 @@ Brand assets under `packages/brand/` cover the mascot, its colors and wordmark, 
 | `packages/brand/tooling/assets.ts`            | Manifest of every committed brand file and how it is built                              |
 | `packages/brand/tooling/build.ts`, `check.ts` | Entrypoints for `bun run brand:build` and `bun run brand:check`                         |
 | `packages/brand/tooling/portrait.ts`          | Draws the speaker of "Why I built Visor" in the mascot's dots                           |
+| `media/app-store/`                            | iPhone screenshots for the App Store listing                                            |
 | `renders.json`                                | Input and output hashes for each rendered raster                                        |
 
 `MascotMark` lives in `@visor/ui` because it uses theme tokens, and loader CSS animates its pupil. Its accent glow is `MASCOT_GLOW` in `src/mascot.ts`, which the app, the desktop launch page and, through the iOS contract, the iPhone app draw. The CLI draws the mascot in half blocks in `packages/cli-shared/src/theme/logo.ts`. Both read their dots from this package.

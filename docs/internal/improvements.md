@@ -30,26 +30,17 @@ Left on the web on purpose:
 
 ## Mac app parity
 
-The native Mac app (`apps/macos/VisorMac`) should match the web feature for feature. These are the known gaps.
-
-### Settings to add
-
-The Mac's Settings (`apps/macos/VisorMac/Settings/Page/SettingsModel.swift`) lacks these web sections (`apps/app/src/web/settings/sections.ts`). Until then they're set on the web.
-
-- Jira: the connection, the on or off switch, board, projects, workflows and column mapping, and how often it checks. This is the largest one; agree on its layout first.
-- GitHub: the account and repositories.
-- Image generation.
-- Frame.
+The native Mac app (`apps/macos/VisorMac`) should match the web feature for feature.
 
 ### Native release
 
-- Ship the native app as just "Visor": a notarized DMG and the Homebrew cask, with the Electrobun Mac build kept as a secondary download for older Macs.
+- Ship the native app as just "Visor", with the Electrobun Mac build kept as a secondary download for older Macs.
 - Still open: the bundle ID, the macOS 27 minimum shown on the site, and an updater.
 - Sign builds with a stable identity, so a redeploy doesn't drop the backend's Local Network permission.
 
 ### Native extras
 
-Planned after parity, in no set order: actionable notifications, a Dock badge and menu, a Share extension and Services item ("Send to Visor"), separate windows and tabs, launch at login, Quick Look, and offering a just-taken screenshot in the composer. App Intents should surface through Shortcuts and Raycast rather than a Spotlight index.
+Planned after parity, in no set order: actionable notifications, a Dock badge and menu, a Share extension and Services item ("Send to Visor"), separate windows and tabs, Quick Look, and offering a just-taken screenshot in the composer. App Intents should surface through Shortcuts and Raycast rather than a Spotlight index.
 
 ## Later features
 

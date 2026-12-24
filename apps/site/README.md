@@ -16,7 +16,7 @@ Static HTML powers the tour and footer with zero client JavaScript, and the nav 
 
 The site imports One Dark tokens, fonts, buttons, and `MascotMark` from `@visor/ui`, the tagline and video thumbnails from `@visor/brand`, and `@visor/shared` beneath them. `tooling/lint/package-boundaries.ts` blocks imports from the app, editor, or CLIs.
 
-Each scene runs a pure timeline (`workflows-timeline.ts`, `split-timeline.ts`, `vms-timeline.ts`, `needs-timeline.ts`, `mascot-look.ts`) ticked only while centered in the viewport and frozen on a final frame under reduced motion. Each is unit-tested without a browser, and the matching `*-dots.ts` turns its state into dithered dots. Download buttons resolve the latest release assets when `GITHUB_TOKEN` is set (linking the releases page offline) and auto-select the DMG, `.deb`, `.rpm` or Arch package in the browser. The hero's install tabs open on the visitor's system.
+Each scene runs a pure timeline (`workflows-timeline.ts`, `split-timeline.ts`, `vms-timeline.ts`, `needs-timeline.ts`) ticked only while centered in the viewport and frozen on a final frame under reduced motion. Each is unit-tested without a browser, and the matching `*-dots.ts` turns its state into dithered dots. Download buttons resolve the latest release assets when `GITHUB_TOKEN` is set (linking the releases page offline) and auto-select the DMG, `.deb`, `.rpm` or Arch package in the browser. The hero's install tabs open on the visitor's system.
 
 ## For agents
 

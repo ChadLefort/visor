@@ -1,6 +1,6 @@
 # Visor
 
-Visor is an app for working with coding agents side by side, built on Pi Durable and Bun. The repo covers the web/desktop app (`apps/app`), CLI/TUI (`apps/cli`), native iPhone app (`apps/ios`), the native Mac app in progress (`apps/macos`), what both are built from (`packages/apple`), wall frame web and Android apps (`apps/frame`), Chrome extension (`apps/browser-extension`), Home Assistant integration (`apps/home-assistant`), APNs push relay (`apps/push-relay`), and docs site (`apps/site`).
+Visor is an app for working with coding agents side by side, built on Pi Durable and Bun. The repo covers the web/desktop app (`apps/app`), CLI/TUI (`apps/cli`), native iPhone app (`apps/ios`), native Mac app (`apps/macos`), what both are built from (`packages/apple`), wall frame web and Android apps (`apps/frame`), Chrome extension (`apps/browser-extension`), Home Assistant integration (`apps/home-assistant`), APNs push relay (`apps/push-relay`), and docs site (`apps/site`).
 
 ## Read when relevant
 
@@ -23,7 +23,7 @@ Visor is an app for working with coding agents side by side, built on Pi Durable
 
 ## Code
 
-- Follow nearby code and the `personal-code-style` skill. Prefer direct solutions and established packages over custom machinery.
+- Follow nearby code. Prefer direct solutions and established packages over custom machinery.
 - Keep TypeScript unit and component tests beside their source (E2E lives in `apps/app/e2e/`, Swift tests in `apps/ios/` targets and `packages/apple` packages, Android tests in `apps/frame/android/src/`). No barrel files, compatibility forwarding modules or dead replacement code.
 - Use Bun with the repo's scripts and lockfile. Use Bun APIs on the server and web-standard APIs in browser code. Do not upgrade global Bun.
 - Match each platform's UI stack: React Aria, TanStack Form and `DESIGN.md` tokens in `apps/app/src/web`; OpenTUI in `apps/cli`; SwiftUI, Observation and Swift 6 (Liquid Glass on controls only) in `apps/ios`, `apps/macos` and `packages/apple`; Chrome 106-safe CSS without React Aria/`@visor/ui` in `apps/frame` web and Kotlin Views/Canvas in `apps/frame/android`; Astro/Starlight in `apps/site`.

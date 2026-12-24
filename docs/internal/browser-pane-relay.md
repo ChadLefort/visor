@@ -76,7 +76,6 @@ Rebuild and install the Mac app so the desktop host updates, and deploy the new 
 
 ## Known gaps
 
-- Public hostnames resolving to loopback pass the URL check; blocking them requires CDP network events or DNS resolution.
 - Any page in the window can open a view in any partition with its own preload and read this Mac's pane sessions until Electrobun request 1 lands.
 - `clear-browser` accepts the switching token for any `persist:visor-*` partition (`interaction-host.ts`), letting another instance clear this Mac's sign-ins.
 - A page flooding forged events can temporarily hide relayed panes.
