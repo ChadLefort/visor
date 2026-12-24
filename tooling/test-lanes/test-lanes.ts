@@ -6,6 +6,8 @@ import {
   componentTests,
   kotlinLane,
   laneOptions,
+  lanesOf,
+  macTests,
   repositoryTests,
   runsEverything,
   shardLanes,
@@ -17,10 +19,12 @@ import {
 import type { LaneOptions } from './lanes';
 
 const usage =
-  'Usage: bun tooling/test-lanes/test-lanes.ts --parallel=N [--update-timings | --changed [base]] [--shard=I/N]';
+  'Usage: bun tooling/test-lanes/test-lanes.ts --parallel=N [--update-timings | --changed [base] | --mac] [--shard=I/N]';
 
-const chooseLanes = async (cwd: string, { parallel, flags, changed }: LaneOptions) => {
+const chooseLanes = async (cwd: string, { parallel, flags, changed, mac }: LaneOptions) => {
   const components = await componentTests(cwd);
+
+  if (mac) return lanesOf(parallel, await macTests(cwd), components);
 
   if (!changed) return testLanes(parallel, flags, components);
 

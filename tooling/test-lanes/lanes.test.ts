@@ -13,6 +13,9 @@ import {
   componentTests,
   kotlinLane,
   laneOptions,
+  lanesOf,
+  macTests,
+  reachesMac,
   runsEverything,
   shardLanes,
   startedTests,
@@ -157,6 +160,8 @@ it('reads --changed with the branch to compare against, main unless one is named
   expect(laneOptions(['--parallel=4', '--changed', 'main', 'extra'])).toBeUndefined();
   expect(laneOptions(['--parallel=0', '--changed'])).toBeUndefined();
   expect(laneOptions(['--parallel=4', '--bail'])).toBeUndefined();
+  expect(laneOptions(['--parallel=1', '--mac'])).toEqual({ parallel: 1, flags: [], mac: true });
+  expect(laneOptions(['--parallel=1', '--mac', '--changed'])).toBeUndefined();
 });
 
 it('runs only what a change reaches in every lane, and the repository tests whatever changed', () => {
@@ -251,6 +256,54 @@ it('runs the Swift tests only when an app or what it shares changed', () => {
       'apps/iosx/readme.md',
     ]),
   ).toEqual([]);
+});
+
+it('runs a file with a test only a Mac runs there, in the lane it has elsewhere', async () => {
+  const directory = await repository();
+
+  const files = {
+    'apps/app/icon.test.ts': "test.skipIf(process.platform !== 'darwin')('packs', () => {});\n",
+    'apps/app/signing.test.ts': "macTest('signs', () => {});\n",
+    'apps/app/Rows.test.tsx': `/** ${DOM_COMMENT} */\ntest.if(process.platform === 'darwin')('x', () => {});\n`,
+    'apps/app/fake.test.ts': "launch({ platform: 'darwin' });\n",
+  };
+
+  for (const [file, source] of Object.entries(files)) {
+    await mkdir(dirname(join(directory, file)), { recursive: true });
+    await writeFile(join(directory, file), source);
+  }
+
+  const mac = await macTests(directory);
+
+  expect(mac).toEqual([
+    'apps/app/Rows.test.tsx',
+    'apps/app/icon.test.ts',
+    'apps/app/signing.test.ts',
+  ]);
+
+  const heavy = HEAVY_TESTS.slice(0, 1);
+  const lanes = lanesOf(1, [...mac, ...heavy], await componentTests(directory));
+
+  expect(lanes.map(({ name, args }) => [name, named(args)])).toEqual([
+    ['main', ['apps/app/icon.test.ts', 'apps/app/signing.test.ts']],
+    ['components', ['apps/app/Rows.test.tsx']],
+    ['heavy', heavy],
+  ]);
+  expect(lanesOf(1, [], [])).toEqual([]);
+});
+
+it('asks for a Mac when the change reaches Swift, its tooling or a test only a Mac runs', () => {
+  const tests = ['apps/app/desktop/framework-signing.test.ts'];
+  const reaches = (file: string) => reachesMac(root, tests, [file]);
+
+  expect(reaches('apps/ios/Visor/App/AppModel.swift')).toBe(true);
+  expect(reaches('packages/apple/VisorKit/Sources/VisorKit/Resources/contract.json')).toBe(true);
+  expect(reaches('tooling/ios/ios-ghostty.ts')).toBe(true);
+  expect(reaches('.swiftlint.yml')).toBe(true);
+  expect(reaches('bun.lock')).toBe(true);
+  expect(reaches('apps/app/desktop/framework-signing.ts')).toBe(true);
+  expect(reaches('apps/app/src/web/home/home-card-size.ts')).toBe(false);
+  expect(reaches('docs/internal/testing.md')).toBe(false);
 });
 
 const sharedFixtures = () =>
