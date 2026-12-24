@@ -69,6 +69,15 @@ struct DiffFileHeader<Actions: View>: View {
   }
 }
 
+extension View {
+  // oxlint-disable-next-line visor/comments -- a lazy stack drops a header that a jump scrolls far past without calling it hidden
+  /// Says whether a file's header is on screen, also once a jump has scrolled it out of the lazy stack.
+  func onFileVisibilityChange(_ changed: @escaping (Bool) -> Void) -> some View {
+    onScrollVisibilityChange(threshold: 0.01, changed)
+      .onDisappear { changed(false) }
+  }
+}
+
 struct DiffBlocks: View {
   let added: Int
   let removed: Int
