@@ -3,7 +3,7 @@ import VisorKit
 
 // oxlint-disable-next-line visor/comments -- SwiftUI builds everything an update adds within one main-thread pass
 /// The workspace mounts a piece per frame, page first, so no single pass builds all of it. Home's cards take a
-/// frame each after `cards`, so `overlays` waits out the most cards Home holds.
+/// frame each after `cards`, and `overlays` follows the last one it shows.
 enum LaunchStage {
   case page
   case sidebar
@@ -47,10 +47,12 @@ final class LaunchFrames {
     gates[min(max(frame, 0), gates.count - 1)]
   }
 
-  func advance() {
-    reached += 1
+  func advance(cards: Int) {
+    let next = reached + 1
 
-    if gates.indices.contains(reached) { gates[reached].open = true }
+    reached = next > LaunchStage.cards.frame + cards ? max(next, LaunchStage.overlays.frame) : next
+
+    for gate in gates.prefix(reached + 1) where !gate.open { gate.open = true }
   }
 }
 
@@ -89,12 +91,18 @@ private struct LaunchStages: ViewModifier {
 
 private struct NextFrame: View {
   let frames: LaunchFrames
+  @Environment(AppModel.self) private var app
+  @Environment(PaneStore.self) private var paneStore
+
+  private var cards: Int {
+    paneStore.chrome || app.shownTab != .home || !app.path.isEmpty ? 0 : app.homeCards.count
+  }
 
   var body: some View {
     if frames.reached <= LaunchStage.overlays.frame {
       Color.clear.afterFirstFrame {
         committed()
-        frames.advance()
+        frames.advance(cards: cards)
       }
       .id(frames.reached)
     }
