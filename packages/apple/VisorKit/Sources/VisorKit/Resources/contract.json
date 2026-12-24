@@ -6459,7 +6459,7 @@
     "idle": 60000,
     "instances": 15000
   },
-  "voiceMarker": "\\s*<!-- voice:([a-f0-9]{32}) -->\\s*$",
+  "voiceMarker": "<!-- voice:([a-f0-9]{32}) -->\\s*$",
   "dictation": {
     "revision": "5359861c739e955e79d9a303bcbc70fb988958b1",
     "defaultModel": "base.en",
