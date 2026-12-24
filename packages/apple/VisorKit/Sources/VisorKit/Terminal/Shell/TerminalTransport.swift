@@ -114,11 +114,12 @@ public enum TerminalLink {
   public static func follow(
     _ transport: some TerminalTransport,
     size: () -> TerminalSize,
-    staleAfter: Duration = .milliseconds(Contract.shared.eventStream.staleMs),
+    staleAfter: Duration? = nil,
     wait: (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
     receive: (TerminalLinkEvent) -> Void,
     isolation: isolated (any Actor)? = #isolation
   ) async {
+    let staleAfter = staleAfter ?? .milliseconds(Contract.shared.eventStream.staleMs)
     var backoff = Backoff()
 
     while !Task.isCancelled {
