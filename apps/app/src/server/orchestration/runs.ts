@@ -116,11 +116,22 @@ export const reopen = async (
 };
 
 // Its watcher may be resting until its next look; a new one watches from the message on.
-const restWatcher = async (dependencies: SplitDependencies, run: StoredRun) => {
-  if (run.watcher) {
+const restWatcher = async (
+  dependencies: SplitDependencies,
+  conversation: Conversation,
+  run: StoredRun,
+) => {
+  let watcher: string | undefined;
+
+  await changeRun(dependencies, conversation, run.key, (stored) => {
+    watcher = stored.watcher;
+    delete stored.watcher;
+  });
+
+  if (watcher) {
     await dependencies
       .harness()
-      .abortTask(durableId<TaskId>(Number(run.watcher)), dependencies.context)
+      .abortTask(durableId<TaskId>(Number(watcher)), dependencies.context)
       .catch(() => undefined);
   }
 };
@@ -133,16 +144,13 @@ const markWorking = (dependencies: SplitDependencies, conversation: Conversation
     delete stored.waiting;
     delete stored.waitingSince;
     delete stored.reported;
-    delete stored.watcher;
     delete stored.stoppedAt;
   });
 
 // Watched again only once the message is in, so it never reads the run as still settled.
 const watchAgain = (dependencies: SplitDependencies, conversation: Conversation, run: StoredRun) =>
   changeRun(dependencies, conversation, run.key, async (stored, tx, item) => {
-    const watcher = await dependencies.watch(tx, undefined, watchInput(item, stored));
-
-    if (watcher) stored.watcher = watcher;
+    stored.watcher ??= await dependencies.watch(tx, undefined, watchInput(item, stored));
   });
 
 const sendHere = async (
@@ -238,7 +246,7 @@ export const sendToRun = async (
   await dependencies.sending.during(run.key, async () => {
     if (isRemote(run)) await sendThere(dependencies, key, run, message, { requestId, word });
 
-    await restWatcher(dependencies, run);
+    await restWatcher(dependencies, conversation, run);
   });
 
   await markWorking(dependencies, conversation, run);

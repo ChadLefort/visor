@@ -315,7 +315,9 @@ const lookAt = async (dependencies: RunReportDependencies, input: RunWatchInput)
   if (input.instance) {
     const look = await dependencies.lookRemote(input);
 
-    return { orchestrator, look: look && (await dependencies.landRemote(input, look)) };
+    if (!look || dependencies.isSending(input.run)) return { orchestrator };
+
+    return { orchestrator, look: await dependencies.landRemote(input, look) };
   }
 
   const read = await dependencies.readRun(input.run).catch(() => undefined);
@@ -433,8 +435,6 @@ export const createRunReportTask = (dependencies: RunReportDependencies) => {
         }
 
         if (!look) return sleep(now + idlePoll);
-
-        if (dependencies.isSending(run)) return sleep(now + poll);
 
         if (look.state === 'working') {
           if (stored.run.state !== 'working' || stored.run.note !== look.note) {
