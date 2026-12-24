@@ -5,7 +5,10 @@ const ESCAPE = '\u001b';
 const LONGEST_STRING = 4096;
 
 // oxlint-disable-next-line visor/comments -- ESC c resets a terminal, CSI ? … h/l sets private modes, CSI >, < and = … u is the Kitty keyboard protocol
-const MODE_CHANGE = /\u001b(?:c|\[(?:\?([\d;]+)([hl])|([<=>])(\d*)(?:;(\d+))?u))/g;
+const MODE_CHANGE = new RegExp(
+  `${ESCAPE}(?:c|\\[(?:\\?([\\d;]+)([hl])|([<=>])(\\d*)(?:;(\\d+))?u))`,
+  'g',
+);
 
 const UNFINISHED = new RegExp(`^(?:\\[[ -?]*|[\\]PX^_][^\\u0007]{0,${LONGEST_STRING}})?$`);
 

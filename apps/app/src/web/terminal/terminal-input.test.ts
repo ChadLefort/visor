@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import { fileURLToPath } from 'node:url';
 
+import { eventually } from '@visor/testing/eventually.fixture';
 import { Ghostty } from 'ghostty-web';
 
 import { createTerminalInput } from './terminal-input';
@@ -40,7 +41,7 @@ test('a query in the replay is not typed into the shell, and one asked now is an
   answer('ls');
   emulator.write(CURSOR_QUERY);
   answer(emulator.readResponse() ?? '');
-  await Bun.sleep(0);
-  expect(posted.join('')).toBe('ls\u001b[1;6R');
+  await eventually(() => posted.length === 2);
+  expect(posted).toEqual(['ls', '\u001b[1;6R']);
   emulator.free();
 });
