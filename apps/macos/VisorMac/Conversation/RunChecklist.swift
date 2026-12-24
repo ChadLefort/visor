@@ -163,7 +163,7 @@ struct TodoLine: View {
       }
 
       if expanded, let detail = todo.detail {
-        Text(RunDetails.inline(detail))
+        Text(InlineMarkdown.read(detail))
           .font(.system(size: 12.5))
           .lineSpacing(2)
           .foregroundStyle(Palette.muted)

@@ -41,11 +41,7 @@ struct CronCardShell<Notes: View, Footer: View>: View {
   }
 
   private func plain(_ prompt: String) -> String {
-    let inline =
-      (try? AttributedString(markdown: prompt, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)))
-      .map { String($0.characters) } ?? prompt
-
-    return inline.split(whereSeparator: \.isNewline)
+    String(InlineMarkdown.read(prompt).characters).split(whereSeparator: \.isNewline)
       .map { $0.trimmingPrefix(/\s*(#+|[-*>]|\d+\.)\s+/) }
       .filter { !$0.isEmpty }
       .joined(separator: " ")
