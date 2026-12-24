@@ -296,14 +296,9 @@ const webLoads = async () => {
   return loaded ?? (await readResult(BASELINE));
 };
 
-const measureMacGroup = async (
-  result: Result,
-  step: Step,
-  demoLog: string[],
-  watch: MachineWatch,
-  progress: (message: string) => void,
-) => {
-  const withDemo = async <T>(
+const macDemos =
+  (step: Step, demoLog: string[]) =>
+  async <T>(
     name: string,
     flags: ('--long-lists' | '--code-files')[],
     measure: (origin: string) => Promise<T>,
@@ -320,6 +315,15 @@ const measureMacGroup = async (
       await demo.stop();
     }
   };
+
+const measureMacGroup = async (
+  result: Result,
+  step: Step,
+  demoLog: string[],
+  watch: MachineWatch,
+  progress: (message: string) => void,
+) => {
+  const withDemo = macDemos(step, demoLog);
 
   const measured = (
     name: string,
@@ -486,21 +490,7 @@ const timedStep =
     return value;
   };
 
-const measure = async (
-  groups: readonly Group[],
-  result: Result,
-  progress: (message: string) => void,
-  demoLog: string[],
-  watch: MachineWatch,
-  device: string | undefined,
-) => {
-  const { metrics } = result;
-  const step = timedStep(progress);
-  const asked = new Set(groups);
-  const wants = (...names: Group[]) => names.some((name) => asked.has(name));
-
-  await watch.ready('start');
-
+const measureUnbuilt = async (metrics: Metric[], wants: Wants, step: Step) => {
   if (wants('micro')) {
     metrics.push(...(await step('micro', runMicroBenchmarks)).metrics);
   }
@@ -516,6 +506,24 @@ const measure = async (
   if (wants('frame')) {
     metrics.push(...(await step('frame', measureFrame)));
   }
+};
+
+const measure = async (
+  groups: readonly Group[],
+  result: Result,
+  progress: (message: string) => void,
+  demoLog: string[],
+  watch: MachineWatch,
+  device: string | undefined,
+) => {
+  const { metrics } = result;
+  const step = timedStep(progress);
+  const asked = new Set(groups);
+  const wants = (...names: Group[]) => names.some((name) => asked.has(name));
+
+  await watch.ready('start');
+
+  await measureUnbuilt(metrics, wants, step);
 
   if (!wants(...BUILT_GROUPS)) {
     return;
@@ -799,6 +807,22 @@ export const runBench = async (args: string[], quiet = false): Promise<Outcome> 
 
 const APP_NAMES = { ios: 'iPhone', mac: 'Mac' } as const;
 
+const withoutUnfit = (results: Result[]) => {
+  const refused = results.flatMap(({ date, machine }) => {
+    const reasons = machine.state ? unfit(machine) : ["the machine's state wasn't recorded"];
+
+    return reasons.length ? [{ date, reasons }] : [];
+  });
+
+  for (const { date, reasons } of refused) {
+    console.log(`Left out the run of ${date}: ${reasons.join('; ')}.`);
+  }
+
+  const unfitDates = new Set(refused.map(({ date }) => date));
+
+  return results.filter(({ date }) => !unfitDates.has(date));
+};
+
 const writeBaseline = async (
   runs: number,
   baseline: string,
@@ -827,24 +851,12 @@ const writeBaseline = async (
   const { sha } = latest;
   const measuredHere = full.filter((result) => result.sha === sha);
 
-  const refused = app
-    ? measuredHere.flatMap(({ date, machine }) => {
-        const reasons = machine.state ? unfit(machine) : ["the machine's state wasn't recorded"];
-
-        return reasons.length ? [{ date, reasons }] : [];
-      })
-    : [];
-
-  for (const { date, reasons } of refused) {
-    console.log(`Left out the run of ${date}: ${reasons.join('; ')}.`);
-  }
-
-  const unfitDates = new Set(refused.map(({ date }) => date));
-  const results = measuredHere.filter(({ date }) => !unfitDates.has(date)).slice(-runs);
+  const fit = app ? withoutUnfit(measuredHere) : measuredHere;
+  const results = fit.slice(-runs);
 
   if (results.length < runs) {
     fail(
-      `perf/results has ${results.length} of the ${runs} ${kind} runs of ${sha.slice(0, 12)}${refused.length ? ', not counting those left out' : ''}.`,
+      `perf/results has ${results.length} of the ${runs} ${kind} runs of ${sha.slice(0, 12)}${fit.length < measuredHere.length ? ', not counting those left out' : ''}.`,
     );
   }
 

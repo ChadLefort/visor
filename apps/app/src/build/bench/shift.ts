@@ -213,6 +213,14 @@ export const screenshotPath = (
   state: string,
 ) => join(directory, `${slug(page)}-${size}-${visit === 'return' ? 'return-' : ''}${state}.png`);
 
+const sizedContext = (browser: Browser, size: Size) =>
+  benchContext(browser, {
+    viewport: { width: size.width, height: size.height },
+    deviceScaleFactor: size.phone ? 2 : 1,
+    isMobile: size.phone,
+    hasTouch: size.phone,
+  });
+
 const measurePage = async (
   browser: Browser,
   shiftPage: ShiftPage,
@@ -221,12 +229,7 @@ const measurePage = async (
   visit: Visit,
   { screenshots }: MeasureOptions = {},
 ): Promise<PageShift> => {
-  const context = await benchContext(browser, {
-    viewport: { width: size.width, height: size.height },
-    deviceScaleFactor: size.phone ? 2 : 1,
-    isMobile: size.phone,
-    hasTouch: size.phone,
-  });
+  const context = await sizedContext(browser, size);
 
   try {
     if (visit === 'return') await warmUp(context, shiftPage, url);
