@@ -12,7 +12,7 @@ import { buildMacFiles, unfinished } from './build-mac-files';
 import { checkDmg, checkTerminal } from './check-mac-files';
 import { finishRelease } from './finish-release';
 import type { Github } from './github-release';
-import { requireTools } from './requirements';
+import { requireSpace, requireTools } from './requirements';
 import type { Signing } from './requirements';
 
 const ManifestSchema = z.object({ version: z.string() });
@@ -66,6 +66,8 @@ export const releaseFromMac = async ({ github, sign, notarized, draftOnly }: Rel
   const names = await unfinished(releaseFiles(version).mac, directory);
 
   if (names.length) {
+    await requireSpace();
+
     const signing = await sign();
 
     console.log(`Building ${names.join(' and ')} from ${tag} in ${directory}...`);

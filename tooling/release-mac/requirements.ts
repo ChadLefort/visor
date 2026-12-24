@@ -1,4 +1,4 @@
-import { cp, mkdtemp, rm } from 'node:fs/promises';
+import { cp, mkdtemp, rm, statfs } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -15,6 +15,7 @@ import type { Github } from './github-release';
 
 const XCODE_VERSION = '27.3';
 const NOTARY_PROFILE = 'visor-notary';
+const BUILD_GB = 18;
 
 const ManifestSchema = z.object({ engines: z.object({ bun: z.string() }) });
 
@@ -65,6 +66,15 @@ const requireBun = async () => {
 
 export const requireTools = (github: Github) =>
   requireAll([requireXcode(), requireZig(), requireUv(), requireBun(), github.requireWrite()]);
+
+export const requireSpace = async () => {
+  const { bavail, bsize } = await statfs(ROOT);
+  const free = Math.floor((bavail * bsize) / 1e9);
+
+  if (free < BUILD_GB) {
+    throw new Error(`Building the Mac files needs ${BUILD_GB} GB free, and this Mac has ${free}.`);
+  }
+};
 
 export type Signing = {
   options: readonly string[];
