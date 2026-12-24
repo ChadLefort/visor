@@ -77,7 +77,7 @@
         try self.expect(self.chips(field) == 2, "It drew \(self.chips(field)) chips.")
         try self.expect(field.string == words.text, "The text became \(field.string).")
       }
-      await picture(place)
+      await script.picture(place)
       try await check("\(place): no spelling line under a mention") {
         let model = (field.string as NSString).range(of: words.model)
         let state = NSAttributedString.SpellingState.spelling.rawValue
@@ -140,7 +140,7 @@
         }
       }
       try await script.rest(1)
-      await picture("sent")
+      await script.picture("sent")
     }
 
     private func bubble(in view: NSView, _ words: Words) -> Bool {
@@ -202,21 +202,6 @@
         x: box.minX + box.width * across + field.textContainerOrigin.x, y: box.midY + field.textContainerOrigin.y)
 
       await EditorInput(window: script.window).click(at: field.convert(point, to: nil))
-    }
-
-    // oxlint-disable-next-line visor/comments -- screencapture must run outside the app to see the window as shown
-    /// Asks whatever launched the check for a picture of the window, and goes on without one after five seconds.
-    private func picture(_ name: String) async {
-      guard let out = UserDefaults.standard.string(forKey: "VisorBenchOut") else { return }
-
-      let request = out + ".shot"
-      let picture = "\(out).\(name.replacing(" ", with: "-")).png"
-
-      try? Data("\(script.window.windowNumber) \(picture)".utf8).write(to: URL(filePath: request))
-
-      for _ in 0..<50 where FileManager.default.fileExists(atPath: request) { try? await script.rest(0.1) }
-
-      try? FileManager.default.removeItem(atPath: request)
     }
   }
 #endif
