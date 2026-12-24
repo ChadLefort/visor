@@ -6,6 +6,7 @@ struct PullFilesView: View {
   let repository: String
   let number: Int
   @State private var model: PullFilesModel
+  @State private var width: CGFloat = 0
   @State private var onScreen: Set<String> = []
   @State private var picked: String?
   @State private var picking = false
@@ -36,6 +37,10 @@ struct PullFilesView: View {
       PullLineCommentSheet(comment: comment) {
         app.reviewDrafts.save($0, on: model.draftKey, head: pull.value?.merge?.head)
       }
+    }
+    .onChange(of: files, initial: true) { _, files in
+      width = CodeLine.width(
+        (files ?? []).lazy.flatMap(\.hunks).flatMap(\.lines).filter { $0.kind != .note }.map(\.text))
     }
     .screenBackground()
     .navigationTitle("Files")
@@ -134,11 +139,11 @@ struct PullFilesView: View {
             .offset(x: across)
             .onAppear { onScreen.insert(file.path) }
             .onDisappear { onScreen.remove(file.path) }
-            .task(id: ThemeStore.shared.theme.syntax) { await model.color(file, app) }
+            .task(id: DiffColors.look(of: file)) { await model.color(file, app) }
           }
         }
       }
-      .frame(minWidth: model.diff.value?.width ?? 0, alignment: .topLeading)
+      .frame(minWidth: width, alignment: .topLeading)
       .padding(.bottom, 24)
     }
     .onScrollGeometryChange(for: CGFloat.self) {

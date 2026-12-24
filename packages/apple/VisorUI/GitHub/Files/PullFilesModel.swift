@@ -16,18 +16,13 @@ final class PullFilesModel {
     let content: Content
   }
 
-  struct Diff {
-    let files: [PatchFile]
-    let width: CGFloat
-  }
-
   let repository: String
   let number: Int
-  let diff = Resource<Diff>()
+  let diff = Resource<[PatchFile]>()
   let pull = Resource<GithubPullDetail>()
   var folded: Set<String> = []
   var writing: GithubReviewComment?
-  private(set) var colors: [String: CodeHighlight] = [:]
+  private(set) var colors = DiffColors()
   private(set) var viewed: Set<String> = []
   private(set) var resolving: Set<String> = []
   @ObservationIgnored private var confirmed: Set<String> = []
@@ -39,7 +34,7 @@ final class PullFilesModel {
     self.number = number
   }
 
-  var files: [PatchFile]? { diff.value?.files }
+  var files: [PatchFile]? { diff.value }
   var draftKey: String { PullReviewDrafts.key(repository, number) }
   private var threads: [GithubThread] { pull.value?.threads ?? [] }
 
@@ -128,9 +123,10 @@ final class PullFilesModel {
 
     await diff.load(app.client) { [repository, number] _ in
       let files = try await queries.fetch(GitHubService.diff(repository, number))
-      let lines = files.flatMap { $0.hunks.flatMap { $0.lines.filter { $0.kind != .note }.map(\.text) } }
 
-      return Diff(files: files, width: CodeLine.width(lines))
+      colors.keep(for: files, after: self.files ?? [])
+
+      return files
     }
 
     await marks
@@ -184,14 +180,10 @@ final class PullFilesModel {
   }
 
   func color(_ file: PatchFile, _ app: AppModel) async {
-    let shown = colors[file.path]?.theme
+    guard let highlight = await colors.highlight(file, client: app.client),
+      files?.first(where: { $0.path == file.path })?.hunks == file.hunks
+    else { return }
 
-    guard shown == nil || shown != ThemeStore.shared.theme.syntax, !file.hunks.isEmpty else { return }
-
-    let text = file.hunks.flatMap { $0.lines.filter { $0.kind != .note }.map(\.text) }.joined(separator: "\n")
-
-    if let highlight = await Highlighter.highlight(.init(text: text, path: file.path), client: app.client) {
-      colors[file.path] = highlight
-    }
+    colors.set(highlight, for: file.path)
   }
 }
