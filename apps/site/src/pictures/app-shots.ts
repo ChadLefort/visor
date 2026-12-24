@@ -5,7 +5,7 @@ const FILES = import.meta.glob<ImageMetadata>('../media/app/*.webp', {
   import: 'default',
 });
 
-export type Screen = 'chat' | 'split' | 'pick' | 'code' | 'needs' | 'question' | 'answer' | 'diff';
+export type Screen = 'pick' | 'needs' | 'answer' | 'diff';
 
 export const appShot = (screen: Screen, theme: string) => {
   const file = FILES[`../media/app/${screen}-${theme}.webp`];
