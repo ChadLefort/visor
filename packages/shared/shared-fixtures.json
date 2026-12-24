@@ -42,6 +42,7 @@
   "packages/shared/src/chats/remove-runs.fixtures.json",
   "packages/shared/src/chats/thinking.fixtures.json",
   "packages/shared/src/ci/checks-by-workflow.fixtures.json",
+  "packages/shared/src/composer/mention-chips.fixtures.json",
   "packages/shared/src/composer/mention-handles.fixtures.json",
   "packages/shared/src/composer/mention-instances.fixtures.json",
   "packages/shared/src/composer/placeholders.fixtures.json",

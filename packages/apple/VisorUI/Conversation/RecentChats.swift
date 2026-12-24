@@ -8,6 +8,7 @@ final class OpenChat {
   let rows = TranscriptRowState()
   #if os(macOS)
     let scroll = TranscriptScroll()
+    let mentions = MentionLists()
   #endif
   fileprivate weak var session: QueryStore?
   fileprivate var signIn = 0

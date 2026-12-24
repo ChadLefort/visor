@@ -40,6 +40,9 @@ import VisorKit
 
       return EdgeInsets(top: spare, leading: 0, bottom: spare, trailing: 0)
     }()
+    // oxlint-disable-next-line visor/comments -- NSScrollView clips its text view to its own bounds
+    /// A mention's chip is taller than its line, and the field would cut it off on the first and last one.
+    static let chipRoom = EdgeInsets(top: Space.xxs, leading: 0, bottom: Space.xxs, trailing: 0)
     static let restsSlim = true
     static var opening: Animation { DeskMotion.panel() }
     static let clipsInTray = true

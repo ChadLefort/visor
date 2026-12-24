@@ -8,7 +8,7 @@ import Foundation
 #endif
 
 // oxlint-disable-next-line visor/comments -- TextKit paragraph styles can't draw quote bars or code-fence boxes
-/// Draws quote bars, rounded inline code chips, code-fence boxes, and mention pills in TextKit.
+/// Draws quote bars, rounded inline code chips, code-fence boxes, and mention chips in TextKit.
 nonisolated final class MarkdownLayoutManager: NSLayoutManager {
   override func fillBackgroundRectArray(
     _ rects: UnsafePointer<CGRect>, count: Int, forCharacterRange range: NSRange, color: ProseColor
@@ -92,7 +92,6 @@ nonisolated final class MarkdownLayoutManager: NSLayoutManager {
 
       drawCodeBlocks(in: storage, characters: characters, origin: origin, context: context)
       drawCodeChips(in: storage, characters: characters, origin: origin, context: context)
-      drawMentions(in: storage, characters: characters, origin: origin, context: context)
     }
 
     super.drawBackground(forGlyphRange: glyphsToShow, at: origin)
@@ -177,33 +176,26 @@ nonisolated final class MarkdownLayoutManager: NSLayoutManager {
     }
   }
 
-  private func drawMentions(
-    in storage: NSTextStorage, characters: NSRange, origin: CGPoint, context: CGContext
-  ) {
-    guard let container = textContainers.first else { return }
+  func mentions(at origin: CGPoint, in rect: CGRect) -> [(chip: MentionChip, box: CGRect, baseline: CGFloat)] {
+    guard let storage = textStorage else { return [] }
 
-    storage.enumerateAttribute(.markdownMention, in: characters) { value, range, _ in
-      guard let color = value as? ProseColor else { return }
+    let padding = textContainers.first?.lineFragmentPadding ?? 0
+    var found: [(chip: MentionChip, box: CGRect, baseline: CGFloat)] = []
 
-      let glyphs = glyphRange(forCharacterRange: range, actualCharacterRange: nil)
+    storage.enumerateAttribute(.markdownMention, in: NSRange(location: 0, length: storage.length)) { value, range, _ in
+      guard let chip = value as? MentionChip else { return }
 
-      guard glyphs.length > 0 else { return }
+      let glyph = glyphIndexForCharacter(at: range.location)
+      let line = lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil)
+      let place = location(forGlyphAt: glyph)
+      let baseline = origin.y + line.minY + place.y
+      let box = chip.box(
+        left: origin.x + line.minX + place.x, baseline: baseline, room: line.width - padding * 2)
 
-      let rect = boundingRect(forGlyphRange: glyphs, in: container)
-
-      guard !rect.isNull, rect.width > 0 else { return }
-
-      let pill = CGRect(
-        x: origin.x + rect.minX - 3, y: origin.y + rect.minY + 1,
-        width: rect.width + 6, height: max(0, rect.height - 2))
-      let path = CGPath(roundedRect: pill, cornerWidth: 5, cornerHeight: 5, transform: nil)
-
-      context.saveGState()
-      context.setFillColor(color.cgColor)
-      context.addPath(path)
-      context.fillPath()
-      context.restoreGState()
+      if box.intersects(rect) { found.append((chip, box, baseline)) }
     }
+
+    return found
   }
 
   private func drawTaskCheckboxes(
@@ -268,50 +260,75 @@ nonisolated final class MarkdownGlyphDelegate: NSObject, NSLayoutManagerDelegate
 
     let count = glyphRange.length
     let length = storage.length
-    var modified = false
+    var changed: (glyphs: [CGGlyph], properties: [NSLayoutManager.GlyphProperty])?
+    var index = 0
 
-    for index in 0..<count {
-      let charIndex = charIndexes[index]
+    while index < count, charIndexes[index] >= 0, charIndexes[index] < length {
+      var run = NSRange()
+      let attributes = storage.attributes(at: charIndexes[index], effectiveRange: &run)
+      let first = index
 
-      guard charIndex >= 0, charIndex < length else { continue }
+      while index < count, NSLocationInRange(charIndexes[index], run) { index += 1 }
 
-      if storage.attribute(.markdownHidden, at: charIndex, effectiveRange: nil) as? Bool == true
-        || storage.attribute(.markdownSymbol, at: charIndex, effectiveRange: nil) is String
-      {
-        modified = true
+      let property: NSLayoutManager.GlyphProperty? =
+        attributes[.markdownHidden] as? Bool == true
+        ? .null : attributes[.markdownMention] is MentionChip ? .controlCharacter : nil
+      let symbol =
+        property == nil ? (attributes[.markdownSymbol] as? String).flatMap { Self.glyph($0, in: aFont) } : nil
 
-        break
+      guard property != nil || symbol != nil else { continue }
+
+      var next =
+        changed ?? (
+          Array(UnsafeBufferPointer(start: glyphs, count: count)),
+          Array(UnsafeBufferPointer(start: props, count: count))
+        )
+
+      for at in first..<index {
+        if let property { next.properties[at] = property }
+
+        if let symbol { next.glyphs[at] = symbol }
       }
+
+      changed = next
     }
 
-    guard modified else { return 0 }
-
-    var mutableGlyphs = Array(UnsafeBufferPointer(start: glyphs, count: count))
-    var mutableProps = Array(UnsafeBufferPointer(start: props, count: count))
-
-    for index in 0..<count {
-      let charIndex = charIndexes[index]
-
-      guard charIndex >= 0, charIndex < length else { continue }
-
-      if storage.attribute(.markdownHidden, at: charIndex, effectiveRange: nil) as? Bool == true {
-        mutableProps[index] = .null
-      } else if let symbol = storage.attribute(.markdownSymbol, at: charIndex, effectiveRange: nil) as? String,
-        let utf16 = symbol.utf16.first
-      {
-        var codeUnit = utf16
-        var replacement: CGGlyph = 0
-
-        if CTFontGetGlyphsForCharacters(aFont as CTFont, &codeUnit, &replacement, 1), replacement != 0 {
-          mutableGlyphs[index] = replacement
-        }
-      }
-    }
+    guard let changed else { return 0 }
 
     layoutManager.setGlyphs(
-      mutableGlyphs, properties: mutableProps, characterIndexes: charIndexes, font: aFont,
+      changed.glyphs, properties: changed.properties, characterIndexes: charIndexes, font: aFont,
       forGlyphRange: glyphRange)
 
     return count
+  }
+
+  private static func glyph(_ symbol: String, in font: PlatformFont) -> CGGlyph? {
+    guard var codeUnit = symbol.utf16.first else { return nil }
+
+    var glyph: CGGlyph = 0
+
+    return CTFontGetGlyphsForCharacters(font as CTFont, &codeUnit, &glyph, 1) && glyph != 0 ? glyph : nil
+  }
+
+  func layoutManager(
+    _ layoutManager: NSLayoutManager, shouldUse action: NSLayoutManager.ControlCharacterAction,
+    forControlCharacterAt charIndex: Int
+  ) -> NSLayoutManager.ControlCharacterAction {
+    chip(at: charIndex, in: layoutManager) == nil ? action : .whitespace
+  }
+
+  func layoutManager(
+    _ layoutManager: NSLayoutManager, boundingBoxForControlGlyphAt glyphIndex: Int,
+    for textContainer: NSTextContainer, proposedLineFragment proposedRect: CGRect, glyphPosition: CGPoint,
+    characterIndex charIndex: Int
+  ) -> CGRect {
+    let width = chip(at: charIndex, in: layoutManager)?.width ?? 0
+    let room = proposedRect.width - textContainer.lineFragmentPadding * 2
+
+    return CGRect(x: glyphPosition.x, y: 0, width: min(width, room), height: 1)
+  }
+
+  private func chip(at index: Int, in layoutManager: NSLayoutManager) -> MentionChip? {
+    layoutManager.textStorage?.attribute(.markdownMention, at: index, effectiveRange: nil) as? MentionChip
   }
 }
