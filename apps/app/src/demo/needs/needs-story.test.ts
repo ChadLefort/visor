@@ -5,8 +5,9 @@ import { needsYouItems } from '@visor/shared/needs-you/needs-you';
 import { createGithubPanel } from '~/server/github/panel';
 import { createJiraPanel } from '~/server/jira/panel';
 
-import { createDemoGh, createDemoJira } from '../integrations';
 import { DEMO_JIRA_BOARD } from '../jira-boards';
+import { createDemoJira } from '../jira/jira';
+import { createDemoGh } from '../pulls/gh';
 import { NEEDS_STORY } from './needs-story';
 
 const answer = (owner: string[], results: number) =>

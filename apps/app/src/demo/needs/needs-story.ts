@@ -1,6 +1,6 @@
 import { watchesCake } from '../cake/cake-chat';
-import type { DemoCard } from '../integrations';
 import { DEMO_JIRA_BOARD } from '../jira-boards';
+import type { DemoCard } from '../jira/issues';
 import { callTool } from '../replies/replies';
 import type { ChatReply } from '../replies/replies';
 import type { PlayCommand } from '../sealed';

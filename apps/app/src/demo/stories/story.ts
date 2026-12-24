@@ -2,7 +2,7 @@ import type { SettingsValues } from '@visor/shared/settings/settings';
 
 import type { Application } from '~/server/runtime/application';
 
-import type { DemoCard } from '../integrations';
+import type { DemoCard } from '../jira/issues';
 import type { HandOffReport, Machine } from '../linked';
 import type { ProviderModels } from '../models';
 import type { ChatReply } from '../replies/replies';
