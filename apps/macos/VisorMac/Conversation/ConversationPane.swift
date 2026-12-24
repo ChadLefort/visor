@@ -3,7 +3,7 @@ import VisorKit
 
 struct ConversationPane: View {
   let chat: OpenChat
-  let draft: ConversationDraft
+  let draft: ComposerDraft
   var showsChecklist = false
   @Environment(\.openAgent) private var openAgent
   @State private var scroll = TranscriptScroll()
@@ -144,7 +144,7 @@ private struct LatestButtonOverlay: View {
 private struct DraftedReply: View {
   @Environment(AppModel.self) private var app
   let model: ConversationModel
-  @Bindable var draft: ConversationDraft
+  @Bindable var draft: ComposerDraft
   let voice: ReplyVoice
   var composing: FocusState<Bool>.Binding
   let blurComposer: Int
@@ -166,7 +166,7 @@ private struct DraftedReply: View {
       .environment(model)
     }
     .composerControls()
-    .onChange(of: model.quote) { _, next in DraftStore.shared.setQuote(next, for: draft.key) }
+    .onChange(of: model.quote) { _, next in if let key = draft.key { DraftStore.shared.setQuote(next, for: key) } }
     .onChange(of: model.drafted) { _, next in
       guard let next else { return }
 

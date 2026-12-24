@@ -10,7 +10,7 @@ struct NewChatComposer: View {
   @State private var macFocused = false
   @State private var focusRequest = 0
   @State private var blurRequest = 0
-  @State private var buffer = ComposerTextBuffer()
+  @State private var draft: ComposerDraft
   @State private var line: String
   @Environment(\.greetingDate) private var greetingDate
   @State private var directory: Project?
@@ -24,9 +24,6 @@ struct NewChatComposer: View {
   @State private var runsInPick: RunsIn.Pick?
   @State private var runsInBefore: RunsIn?
   @State private var choosingRunsIn = false
-  @State private var images: [ImageAttachment] = []
-  @State private var files: [UploadedFile] = []
-  @State private var fileMentions: [FileMention] = []
   @State private var picking = false
   @State private var sending = false
   @State private var dictation = Dictation()
@@ -40,9 +37,10 @@ struct NewChatComposer: View {
     private let leads = true
   #endif
 
-  init(docked: Bool = false, project: Project? = nil) {
+  init(docked: Bool = false, project: Project? = nil, draft: ComposerDraft = ComposerDraft()) {
     self.docked = docked
     self.project = project
+    _draft = State(initialValue: draft)
     _directory = State(initialValue: project)
     _line = State(initialValue: ComposerPlaceholder.newChat(project: project?.name))
   }
@@ -59,18 +57,20 @@ struct NewChatComposer: View {
             .frame(maxWidth: .infinity)
           #endif
           .onChange(of: leads, initial: true) { was, now in
-            if now { NewChatDock.shared.shown += 1 } else if was { NewChatDock.shared.shown -= 1 }
+            if project == nil {
+              if now { NewChatDock.shared.shown += 1 } else if was { NewChatDock.shared.shown -= 1 }
+            }
 
             if now { take(app.compose) }
           }
-          .onDisappear { if leads { NewChatDock.shared.shown -= 1 } }
+          .onDisappear { if leads, project == nil { NewChatDock.shared.shown -= 1 } }
       } else {
         // Always here, though empty while it's put away, so the draft and the sheets outlive it.
         ComposerOverlay(shown: app.compose.map(answers) ?? false, dismiss: dismiss) { card }
       }
     }
     .attachmentPickers(
-      $attaching, images: $images, files: $files, client: app.client, link: { linking = true },
+      $attaching, images: $draft.images, files: $draft.files, client: app.client, link: { linking = true },
       directory: project == nil ? (directory?.name, { choosingDirectory = true }) : nil
     ) {
       #if os(macOS)
@@ -89,10 +89,6 @@ struct NewChatComposer: View {
       .sheet(isPresented: $linking, onDismiss: { focused = true }) { linkPicker }
       .onChange(of: picking) { if !picking { focused = true } }
     #endif
-    .onAppear(perform: restoreDraft)
-    .onChange(of: images) { if let draftKey { DraftStore.shared.setImages(images, for: draftKey) } }
-    .onChange(of: files) { if let draftKey { DraftStore.shared.setFiles(files, for: draftKey) } }
-    .onChange(of: fileMentions) { if let draftKey { DraftStore.shared.setFileMentions(fileMentions, for: draftKey) } }
     .onChange(of: app.compose, initial: true) { _, request in take(request) }
     .onChange(of: directory) {
       runsInPick = nil
@@ -100,9 +96,9 @@ struct NewChatComposer: View {
       move(to: .directory)
       ask()
     }
-    .task(id: buffer.mentionQuery) {
-      if let query = buffer.mentionQuery {
-        let mentionedCount = MentionQuery.mentionedFiles(in: buffer.text, from: fileMentions).count
+    .task(id: draft.buffer.mentionQuery) {
+      if let query = draft.buffer.mentionQuery {
+        let mentionedCount = MentionQuery.mentionedFiles(in: draft.buffer.text, from: draft.fileMentions).count
 
         await mentions.search(
           query, app: app, client: app.client, instances: instances, directory: directory?.path, ticket: nil,
@@ -132,12 +128,12 @@ struct NewChatComposer: View {
       if ComposerLook.menusInStack { menus }
 
       ComposerCard(
-        textSource: .buffer(buffer), focused: $focused,
+        textSource: .buffer(draft.buffer), focused: $focused,
         placeholder: placeholder,
         dictation: dictation, canSend: canSend, attach: { attaching = true }, tray: tray,
         lead: placeAbove ? AnyView(ComposerChips { placeChips }) : nil, chips: chips, send: send,
         mentionTokens: mentions.knownTokens(
-          app: app, instances: instances, runningAgents: [], fileMentions: fileMentions),
+          app: app, instances: instances, runningAgents: [], fileMentions: draft.fileMentions),
         macFocused: $macFocused, focusRequest: focusRequest, blurRequest: blurRequest,
         removeLastClip: removeLastClip
       )
@@ -149,9 +145,9 @@ struct NewChatComposer: View {
   }
 
   @ViewBuilder private var menus: some View {
-    if buffer.isSlashQuery || buffer.activeMention != nil {
+    if draft.buffer.isSlashQuery || draft.buffer.activeMention != nil {
       ComposerMenus(
-        textSource: .buffer(buffer), commands: commands, mentions: mentions, focused: isFocused,
+        textSource: .buffer(draft.buffer), commands: commands, mentions: mentions, focused: isFocused,
         onPickFile: addFileMention)
     }
   }
@@ -159,9 +155,9 @@ struct NewChatComposer: View {
   private func addFileMention(_ path: String) {
     guard let folder = directory?.path else { return }
 
-    let kept = MentionQuery.mentionedFiles(in: buffer.text, from: fileMentions).filter { $0.path != path }
+    let kept = MentionQuery.mentionedFiles(in: draft.buffer.text, from: draft.fileMentions).filter { $0.path != path }
 
-    fileMentions = kept + [FileMention(folder: folder, path: path)]
+    draft.fileMentions = kept + [FileMention(folder: folder, path: path)]
   }
 
   private var capabilities: Cached<Capabilities>? {
@@ -175,7 +171,7 @@ struct NewChatComposer: View {
       setMode: directory == nil ? nil : { mode in move(to: mode == .worktree ? .newWorktree : .directory) },
       skills: capabilities?.value?.skills ?? [],
       runSkill: { name, request in
-        buffer.replaceAll(with: "/\(SlashCommandWords.skill(name))" + (request.isEmpty ? "" : " \(request)"))
+        draft.buffer.replaceAll(with: "/\(SlashCommandWords.skill(name))" + (request.isEmpty ? "" : " \(request)"))
         send(runCommands: false)
       })
   }
@@ -215,9 +211,9 @@ struct NewChatComposer: View {
       if !placeAbove { placeChips }
 
       if !ComposerLook.clipsInTray {
-        ForEach(files) { file in
+        ForEach(draft.files) { file in
           Button {
-            files.removeAll { $0.id == file.id }
+            draft.files.removeAll { $0.id == file.id }
           } label: {
             ChipLabel(file.name, systemImage: "xmark", active: true)
           }
@@ -360,11 +356,11 @@ struct NewChatComposer: View {
   }
 
   private var canSend: Bool {
-    buffer.hasContent || !images.isEmpty || !files.isEmpty
+    draft.buffer.hasContent || !draft.images.isEmpty || !draft.files.isEmpty
   }
 
   private func answers(_ request: NewChatRequest) -> Bool {
-    if let page = request.page, page != project?.path { return false }
+    guard request.page == project?.path else { return false }
 
     return docked ? leads : !NewChatDock.shared.answers
   }
@@ -377,8 +373,6 @@ struct NewChatComposer: View {
     }
 
     guard answers(request) else { return }
-
-    restoreDraft()
 
     if !docked { ask() }
 
@@ -393,13 +387,13 @@ struct NewChatComposer: View {
 
     if let instance = request.instance {
       let mentioned = app.group.link?.mentioned(inVm: nil) ?? []
-      let lead = mentioned.map { MentionHandle.token($0.name) + " " }.first { buffer.text.hasPrefix($0) }
+      let lead = mentioned.map { MentionHandle.token($0.name) + " " }.first { draft.buffer.text.hasPrefix($0) }
 
-      buffer.text = MentionHandle.token(instance.name) + " " + buffer.text.dropFirst(lead?.count ?? 0)
+      draft.buffer.text = MentionHandle.token(instance.name) + " " + draft.buffer.text.dropFirst(lead?.count ?? 0)
     }
 
     if let text = request.text, !text.isEmpty {
-      buffer.text = buffer.text.isEmpty ? text : buffer.text + "\n\n" + text
+      draft.buffer.text = draft.buffer.text.isEmpty ? text : draft.buffer.text + "\n\n" + text
     }
 
     #if os(macOS)
@@ -409,7 +403,7 @@ struct NewChatComposer: View {
     #endif
     // oxlint-disable-next-line visor/comments -- SwiftUI puts the caret near the start on focus
     // SwiftUI puts the caret near the start as the field takes focus, so it moves to the end after.
-    buffer.moveCaretToEnd()
+    draft.buffer.moveCaretToEnd()
 
     if docked { app.compose = nil }
   }
@@ -425,14 +419,14 @@ struct NewChatComposer: View {
   private func send() { send(runCommands: true) }
 
   private func send(runCommands: Bool) {
-    let content = buffer.text.trimmingCharacters(in: .whitespacesAndNewlines)
+    let content = draft.buffer.text.trimmingCharacters(in: .whitespacesAndNewlines)
 
     guard canSend else { return }
 
     if dictation.active { dictation.cancel() }
 
     if runCommands, SlashCommands.run(content, in: commands) {
-      buffer.replaceAll(with: "")
+      draft.buffer.replaceAll(with: "")
 
       return
     }
@@ -446,15 +440,15 @@ struct NewChatComposer: View {
     sending = true
 
     let navigation = app.navigation
-    let mentioned = MentionQuery.mentionedFiles(in: content, from: fileMentions)
+    let mentioned = MentionQuery.mentionedFiles(in: content, from: draft.fileMentions)
 
     Task {
       defer { sending = false }
 
       let agent = current?.settings(thinking: thinking, fast: current?.fast == true ? fast : nil)
       var chat = NewChat(
-        content: UploadedFile.withFiles(content, files), links: links.request, planningSource: links.source,
-        images: images.isEmpty ? nil : images, fileMentions: mentioned.isEmpty ? nil : mentioned,
+        content: UploadedFile.withFiles(content, draft.files), links: links.request, planningSource: links.source,
+        images: draft.images.isEmpty ? nil : draft.images, fileMentions: mentioned.isEmpty ? nil : mentioned,
         folder: directory?.path, agent: agent)
 
       chat.readMentions = true
@@ -467,10 +461,7 @@ struct NewChatComposer: View {
 
       guard let key = await app.attempt("Couldn't start the chat", { try await $0.startChat(chat).key }) else { return }
 
-      buffer.replaceAll(with: "")
-      images = []
-      files = []
-      fileMentions = []
+      draft.clear()
       links = NewChatDraft()
       place = .directory
       runsInPick = nil
@@ -484,52 +475,38 @@ struct NewChatComposer: View {
 
 extension NewChatComposer {
   fileprivate var tray: AttachmentTray? {
-    let trayFiles = ComposerLook.clipsInTray ? files : []
+    let trayFiles = ComposerLook.clipsInTray ? draft.files : []
 
-    guard !images.isEmpty || !trayFiles.isEmpty else { return nil }
+    guard !draft.images.isEmpty || !trayFiles.isEmpty else { return nil }
 
     return AttachmentTray(
-      items: images.enumerated().map { AttachmentThumb(id: "image-\($0.offset)", picture: .encoded($0.element)) },
+      items: draft.images.enumerated().map { AttachmentThumb(id: "image-\($0.offset)", picture: .encoded($0.element)) },
       remove: { index in
-        withAnimation(ComposerLook.clipChange) { if images.indices.contains(index) { images.remove(at: index) } }
+        withAnimation(ComposerLook.clipChange) {
+          if draft.images.indices.contains(index) { draft.images.remove(at: index) }
+        }
       },
-      markUp: { if images.indices.contains($0) { images[$0] = $1 } },
+      markUp: { if draft.images.indices.contains($0) { draft.images[$0] = $1 } },
       files: trayFiles,
-      removeFile: { file in withAnimation(ComposerLook.clipChange) { files.removeAll { $0.id == file.id } } })
+      removeFile: { file in withAnimation(ComposerLook.clipChange) { draft.files.removeAll { $0.id == file.id } } })
   }
 
   fileprivate func removeLastClip() -> Bool {
     guard ComposerLook.clipsInTray else { return false }
 
     return withAnimation(ComposerLook.clipChange) {
-      if !files.isEmpty {
-        files.removeLast()
+      if !draft.files.isEmpty {
+        draft.files.removeLast()
         return true
       }
 
-      if !images.isEmpty {
-        images.removeLast()
+      if !draft.images.isEmpty {
+        draft.images.removeLast()
         return true
       }
 
       return false
     }
-  }
-
-  fileprivate var draftKey: String? {
-    guard let project, let server = app.client?.server.origin else { return nil }
-
-    return DraftStore.newChatKey(project.path, on: server)
-  }
-
-  fileprivate func restoreDraft() {
-    guard let draftKey, buffer.onChange == nil else { return }
-
-    buffer.replaceAll(with: DraftStore.shared.draft(for: draftKey))
-    buffer.onChange = { _, next in DraftStore.shared.set(next, for: draftKey) }
-    images = DraftStore.shared.images(for: draftKey)
-    files = DraftStore.shared.files(for: draftKey)
-    fileMentions = DraftStore.shared.fileMentions(for: draftKey)
   }
 
   fileprivate func show(_ key: String, in navigation: Navigation) {
