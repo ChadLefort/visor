@@ -4,6 +4,7 @@ import { deleteMarkupBackward, insertNewlineContinueMarkup } from '@codemirror/l
 import { Compartment, EditorSelection } from '@codemirror/state';
 import type { Extension, StateCommand } from '@codemirror/state';
 import type { EditorView, KeyBinding } from '@codemirror/view';
+import { replaceEqualDeep } from '@tanstack/react-query';
 import { fileSyntax } from '@visor/editor/file-editor/file-syntax';
 import type { MentionSources } from '@visor/shared/composer/mentions';
 import { useSyntaxTheme } from '@visor/ui/themes/syntax';
@@ -119,47 +120,15 @@ const composerKeys = (keys: readonly KeyBinding[]): readonly KeyBinding[] => [
   ...keys,
 ];
 
-const mentionExtensionFor = (
-  instances: MentionSources['instances'] | undefined,
-  conversations: MentionSources['conversations'] | undefined,
-  models: MentionSources['models'] | undefined,
-  agents: MentionSources['agents'] | undefined,
-  definitions: MentionSources['definitions'] | undefined,
-  files: string,
-) =>
-  instances && models
-    ? mentionChips({
-        instances,
-        conversations,
-        models,
-        agents,
-        definitions,
-        files: files ? files.split('\n') : [],
-      })
-    : [];
+const mentionExtensionFor = (mentions: MentionSources | undefined) =>
+  mentions ? mentionChips(mentions) : [];
 
-// Sources change only when their lists do; the files' paths arrive as a fresh list each render.
 const useMentionChips = (
   view: RefObject<EditorView | null>,
   settings: EditorSettings,
   mentions: MentionSources | undefined,
 ) => {
-  const instances = mentions?.instances;
-  const conversations = mentions?.conversations;
-  const models = mentions?.models;
-  const agents = mentions?.agents;
-  const definitions = mentions?.definitions;
-  const files = mentions?.files?.join('\n') ?? '';
-
-  const applied = useRef<{
-    view: EditorView;
-    instances: typeof instances;
-    conversations: typeof conversations;
-    models: typeof models;
-    agents: typeof agents;
-    definitions: typeof definitions;
-    files: string;
-  } | null>(null);
+  const applied = useRef<{ view: EditorView; mentions: MentionSources | undefined } | null>(null);
 
   useLayoutEffect(() => {
     const editor = view.current;
@@ -168,38 +137,19 @@ const useMentionChips = (
 
     const previous = applied.current;
 
-    if (
-      previous?.view === editor &&
-      previous.instances === instances &&
-      previous.conversations === conversations &&
-      previous.models === models &&
-      previous.agents === agents &&
-      previous.definitions === definitions &&
-      previous.files === files
-    ) {
+    if (previous?.view !== editor) {
+      applied.current = { view: editor, mentions };
+
       return;
     }
 
-    const firstMount = previous?.view !== editor;
+    const next = replaceEqualDeep(previous.mentions, mentions);
 
-    applied.current = {
-      view: editor,
-      instances,
-      conversations,
-      models,
-      agents,
-      definitions,
-      files,
-    };
+    if (next === previous.mentions) return;
 
-    if (firstMount) return;
-
-    editor.dispatch({
-      effects: settings.mentions.reconfigure(
-        mentionExtensionFor(instances, conversations, models, agents, definitions, files),
-      ),
-    });
-  }, [view, settings, instances, conversations, models, agents, definitions, files]);
+    applied.current = { view: editor, mentions: next };
+    editor.dispatch({ effects: settings.mentions.reconfigure(mentionExtensionFor(next)) });
+  }, [view, settings, mentions]);
 };
 
 const useComposerLanguage = (
@@ -249,16 +199,7 @@ export const ComposerEditor: FC<ComposerEditorProps> = (props) => {
     keyBindings: composerKeys,
     extensions: [
       settings.language.of(composerMarkdown()),
-      settings.mentions.of(
-        mentionExtensionFor(
-          mentions?.instances,
-          mentions?.conversations,
-          mentions?.models,
-          mentions?.agents,
-          mentions?.definitions,
-          mentions?.files?.join('\n') ?? '',
-        ),
-      ),
+      settings.mentions.of(mentionExtensionFor(mentions)),
       dictatedReveal,
     ],
     onChange: props.onChange,

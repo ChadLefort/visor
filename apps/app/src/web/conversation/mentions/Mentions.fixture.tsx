@@ -24,7 +24,9 @@ import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
 
+import { councilsOptions } from '~/web/council/council-api';
 import { DashboardSearchSchema } from '~/web/router/search';
+import { SETTINGS_KEY } from '~/web/settings/data';
 import { linkOptions } from '~/web/settings/instances/link-hooks';
 import { ToolDirectory } from '~/web/shared/markdown/tool-directory';
 
@@ -98,6 +100,14 @@ const ticket: Ticket = {
   results: [],
   repository: '/project-a',
 };
+
+client.setQueryData(SETTINGS_KEY, {
+  revision: '1',
+  settings: { workflows: [{ id: 'research-only', name: 'Research only', stages: [] }] },
+});
+client.setQueryData(councilsOptions(ticket.key).queryKey, [
+  { name: 'co-review', source: 'visor', scope: 'global', path: '/councils/co-review.md' },
+]);
 
 const agent: AgentStatus = {
   model: { ...opus, provider: 'fixture', id: 'fixture', name: 'Fixture' },
@@ -247,6 +257,7 @@ const sent: Message[] = [
     text: `Started the chat "Run the migration audit." (chat-remote) on Tower: ${TOWER}/chat/chat-remote. Its answer comes back here as a report when it finishes.`,
   },
   { id: 'delegated', role: 'user', text: 'Ask @reviewer to check it, or a @subagent.' },
+  { id: 'staged', role: 'user', text: 'Run @workflow:research-only, then @council:co-review.' },
 ];
 
 const FixtureComposer = () => {

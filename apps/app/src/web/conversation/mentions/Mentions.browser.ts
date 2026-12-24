@@ -220,6 +220,21 @@ const sendModels = async (page: Page) => {
   });
 };
 
+const pickWorkflowAndCouncil = async (page: Page) => {
+  await next(page, 'Run @research-only');
+  await waitForOption(page, 'Research only, a workflow');
+  await page.keyboard.press('Enter');
+  await page.keyboard.insertText('then @co-review');
+  await waitForOption(page, 'co-review, a council');
+  await page.keyboard.press('Enter');
+  await expect
+    .poll(() => chips(page, '.cm-content'))
+    .toEqual([
+      ['workflow', 'Research only'],
+      ['council', 'Council · co-review'],
+    ]);
+};
+
 const sendToSubagent = async (page: Page) => {
   await next(page, '@rev');
   await waitForOption(page, 'Reviewer, working');
@@ -247,6 +262,8 @@ const checkTranscriptChips = async (page: Page) => {
     ['model', 'DeepSeek-V4.1-Flash[1m]'],
     ['definition', `${REVIEWER_ICON}Reviewer`],
     ['new-agent', 'New subagent'],
+    ['workflow', 'Research only'],
+    ['council', 'Council · co-review'],
   ]);
   expect(await identity(page, `${TRANSCRIPT} [data-mention="definition"]`)).toEqual({
     agent: true,
@@ -330,6 +347,7 @@ for (const viewport of [
       expect((await sent(page)).agent).toBeUndefined();
       await sendModels(page);
       await sendToSubagent(page);
+      await pickWorkflowAndCouncil(page);
     });
 
     test(`a sent message shows its mentions as chips and the chat Visor started at ${viewport.width}px`, async ({
@@ -768,7 +786,7 @@ const checkMenuStyles = async (page: Page) => {
           return Math.max(...positions) - Math.min(...positions) <= 1;
         }),
       ),
-  ).toEqual([true, true, true, true, true, true]);
+  ).toEqual([true, true, true, true, true, true, true, true]);
 
   expect(
     await menu(page)
