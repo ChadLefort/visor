@@ -1,11 +1,16 @@
-import { expect, it } from 'bun:test';
+import { afterEach, expect, it } from 'bun:test';
+import { join } from 'node:path';
 
 import { inVm } from '@visor/shared/vms/in-vm';
 import { pickedRunsIn } from '@visor/shared/vms/runs-in';
 import { NEW_VM } from '@visor/shared/vms/vm-protocol';
 import type { Vm } from '@visor/shared/vms/vm-protocol';
 
+import { makeRepo, removeRepos } from '~/server/git/repo.fixture';
+
 import { createRunsIn } from './runs-in';
+
+afterEach(removeRepos);
 
 const SITE = '/work/site';
 const PORTAL = '/work/site.worktrees/portal';
@@ -25,8 +30,13 @@ const mounted = vmAt(SITE, false);
 const copy = vmAt(SITE, true);
 const ownVm = vmAt(PORTAL, true);
 
-const runsIn = (vms: Vm[] | undefined, project: { path: string; vm?: string } | undefined) =>
+const runsIn = (
+  vms: Vm[] | undefined,
+  project: { path: string; vm?: string } | undefined,
+  hasRepository = async () => true,
+) =>
   createRunsIn({
+    hasRepository,
     projects: async () => (project ? [project] : []),
     vms: async () => {
       if (!vms) throw new Error('devvm isn’t installed.');
@@ -74,6 +84,38 @@ it('offers nothing outside a project or a repository, nor without devvm', async 
   expect(await runsIn([], undefined).read(inFolder)).toEqual({ vm: null, choices: [] });
   expect(await runsIn(undefined, { path: SITE }).read(inFolder)).toEqual({ vm: null, choices: [] });
   expect(await runsIn([copy], saved).read({ mode: 'folder' })).toEqual({ vm: null, choices: [] });
+});
+
+it('makes no VM for a project that is not in a Git repository, as there is nothing to copy', async () => {
+  const plain = runsIn([], saved, async () => false);
+
+  expect(await plain.read(inFolder)).toEqual({ vm: null, choices: [] });
+  expect(await plain.read(inNewWorktree)).toEqual({ vm: null, choices: [] });
+
+  const shared = runsIn([mounted], { path: SITE }, async () => false);
+
+  expect((await shared.read(inFolder)).choices.map(({ label }) => label)).toEqual([
+    'This computer',
+    'site VM',
+  ]);
+});
+
+it('looks for the repository above a project, and takes a directory outside one for what it is', async () => {
+  const { root, path } = await makeRepo({ 'packages/shop/README.md': 'hello\n' });
+
+  const labels = async (folder: string) => {
+    const place = createRunsIn({
+      projects: async () => [{ path: folder }],
+      vms: async () => [],
+      vmHolding: async () => undefined,
+    });
+
+    return (await place.read({ folder, mode: 'folder' })).choices.map(({ label }) => label);
+  };
+
+  expect(await labels(path)).toEqual(['This computer', 'New VM']);
+  expect(await labels(join(path, 'packages/shop'))).toEqual(['This computer', 'New VM']);
+  expect(await labels(root)).toEqual([]);
 });
 
 it('names the project’s VM while devvm can’t be asked', async () => {

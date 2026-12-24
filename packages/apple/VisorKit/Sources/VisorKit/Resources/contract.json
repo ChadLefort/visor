@@ -10753,7 +10753,8 @@
     },
     "vm": {
       "label": "VM",
-      "description": "A Linux VM with its own packages"
+      "description": "A Linux VM with its own packages",
+      "needsVm": true
     }
   },
   "vms": {

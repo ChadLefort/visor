@@ -98,6 +98,16 @@ test('shows a ticket before starting it, in the runtime picked', async () => {
   await gone('It fires sideways.');
 });
 
+test("a ticket offers no VM where devvm isn't installed", async () => {
+  const { click, press, sees, frame } = await openWork({ ...JIRA, '/api/tools': { vm: false } });
+
+  await click('PROJ-1 Portal gun misfires');
+  await sees('It fires sideways.');
+  await press('r');
+  await sees('Runs beside your own files');
+  expect(await frame()).not.toContain('A Linux VM');
+});
+
 test('a ticket with work going opens it, and tab shows the ticket', async () => {
   const { searchFor, type, press, enter, sees, frame, gone } = await openWork(JIRA, {
     tickets: [{ ...chatTicket, key: 'PROJ-1', kind: 'coding', summary: 'Portal gun misfires' }],

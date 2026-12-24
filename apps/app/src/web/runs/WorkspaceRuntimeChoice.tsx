@@ -1,4 +1,4 @@
-import { objectKeys, ownKey } from '@visor/shared/object-keys';
+import { objectKeys } from '@visor/shared/object-keys';
 import { IconButton } from '@visor/ui/controls/controls';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { ChevronDown } from 'lucide-react';
@@ -8,6 +8,8 @@ import type { RuntimeOption } from './workspace-runtimes';
 
 type WorkspaceRuntimeChoiceProps<K extends string> = {
   options: Record<K, RuntimeOption>;
+  /** Which of them the menu lists; all without it. */
+  offered?: readonly K[];
   value: K;
   onChange: (value: K) => void;
   isDisabled?: boolean;
@@ -16,6 +18,7 @@ type WorkspaceRuntimeChoiceProps<K extends string> = {
 
 export const WorkspaceRuntimeChoice = <K extends string>({
   options,
+  offered = objectKeys(options),
   value,
   onChange,
   isDisabled,
@@ -48,12 +51,12 @@ export const WorkspaceRuntimeChoice = <K extends string>({
           disallowEmptySelection
           selectedKeys={[value]}
           onAction={(key) => {
-            const runtime = ownKey(options, String(key));
+            const runtime = offered.find((id) => id === key);
 
             if (runtime) onChange(runtime);
           }}
         >
-          {objectKeys(options).map((id) => {
+          {offered.map((id) => {
             const runtime = options[id];
 
             return (

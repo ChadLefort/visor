@@ -6,16 +6,16 @@ import { useBrowse } from '@visor/cli-shared/navigation/useBrowse';
 import { useOpenLink } from '@visor/cli-shared/navigation/useOpenLink';
 import { Picker } from '@visor/cli-shared/popup/Picker';
 import type { PickerItem } from '@visor/cli-shared/popup/Picker';
-import { START_RUNTIME_WORDS } from '@visor/shared/chats/workspace-runtimes';
+import { offeredRuntimes, START_RUNTIME_WORDS } from '@visor/shared/chats/workspace-runtimes';
 import type { StartRuntime } from '@visor/shared/chats/workspace-runtimes';
 import { conversationsOf } from '@visor/shared/home/dashboard';
 import { isStartableJiraIssue } from '@visor/shared/jira/jira-panel';
 import type { JiraIssueDetail } from '@visor/shared/jira/jira-panel';
-import { objectKeys } from '@visor/shared/object-keys';
 import { useState } from 'react';
 
 import { startTicket } from '../backend/actions';
 import { useDashboardPart } from '../backend/live';
+import { useVmsInstalled } from '../facts/vms';
 import { useJiraBoard } from '../links/useJiraBoard';
 import { useIssue } from '../links/useWorkState';
 import { RuntimePicker } from '../pickers/RuntimePicker';
@@ -122,6 +122,7 @@ type TicketViewProps = { id: string; onLeave: () => void };
 export const TicketView = ({ id: ticket, onLeave }: TicketViewProps) => {
   const [runtime, setRuntime] = useState<StartRuntime>('project');
   const [choosing, setChoosing] = useState(false);
+  const runtimes = offeredRuntimes(useVmsInstalled());
 
   const { issue, error, items } = useTicket({
     ticket,
@@ -135,7 +136,7 @@ export const TicketView = ({ id: ticket, onLeave }: TicketViewProps) => {
     return (
       <RuntimePicker
         about={ticket}
-        choices={objectKeys(START_RUNTIME_WORDS).map((id) => ({ id, ...START_RUNTIME_WORDS[id] }))}
+        choices={runtimes.map((id) => ({ id, ...START_RUNTIME_WORDS[id] }))}
         picked={runtime}
         onPick={({ id }) => {
           setRuntime(id);

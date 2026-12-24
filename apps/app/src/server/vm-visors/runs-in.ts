@@ -5,6 +5,7 @@ import { runsInLabel, vmChoices, withVmInUse } from '@visor/shared/vms/runs-in';
 import type { RunsIn, VmChoice } from '@visor/shared/vms/runs-in';
 import { vmHolds } from '@visor/shared/vms/vm-holds';
 
+import { captureGit } from '~/server/processes/git';
 import { isRepository } from '~/server/repositories/repositories';
 import type { listVms } from '~/server/vms/vm-cli';
 
@@ -16,7 +17,12 @@ type Options = {
   projects: () => Promise<readonly SavedProject[]>;
   vms: typeof listVms;
   vmHolding: (directory: string) => Promise<string | undefined>;
+  hasRepository?: (project: string) => Promise<boolean>;
 };
+
+// A saved project can also be a directory inside a repository.
+const inRepository = async (path: string) =>
+  (await captureGit(['-C', path, 'rev-parse', '--git-dir'], { stderr: 'ignore' })).ok;
 
 const usualVm = (
   directory: string,
@@ -35,7 +41,12 @@ const usualVm = (
   return unmade ? unmade.folder : null;
 };
 
-export const createRunsIn = ({ projects, vms, vmHolding }: Options) => {
+export const createRunsIn = ({
+  projects,
+  vms,
+  vmHolding,
+  hasRepository = inRepository,
+}: Options) => {
   const projectAt = async (path: string) => (await projects()).find((each) => each.path === path);
 
   const read = async ({ folder, mode, worktree }: NewChatPlace): Promise<RunsIn> => {
@@ -48,7 +59,7 @@ export const createRunsIn = ({ projects, vms, vmHolding }: Options) => {
     const project = await projectAt(folder);
     const directory = worktree ?? folder;
     const listed = await vms().catch(() => undefined);
-    const copied = project !== undefined || (await isRepository(folder));
+    const copied = await (project ? hasRepository(folder) : isRepository(folder));
 
     const offered = vmChoices(listed, directory, mode === 'worktree' && !worktree).filter(
       ({ made }) => made || copied,

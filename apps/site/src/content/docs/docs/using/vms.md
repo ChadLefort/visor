@@ -30,7 +30,7 @@ Or use devvm's install script, which also offers to install Lima if you don't ha
 curl -fsSL https://github.com/devvmhq/devvm/releases/latest/download/install.sh | bash
 ```
 
-[devvm's install page](https://devvm.dev/docs/getting-started/install/) lists what it needs. Visor looks for `devvm` on your `PATH` and in Homebrew's folders. Until it finds it, new chats don't offer a VM and a cron's **Run in a VM** stays disabled. If you use [your own `visor`](/docs/settings/cli/#using-your-own-visor), rebuild it when Visor says to update it.
+[devvm's install page](https://devvm.dev/docs/getting-started/install/) lists what it needs. Visor looks for `devvm` on your `PATH` and in Homebrew's folders. Until it finds it, new chats and Jira tickets don't offer a VM and a cron's **Run in a VM** stays disabled. If you use [your own `visor`](/docs/settings/cli/#using-your-own-visor), rebuild it when Visor says to update it.
 
 The first VM is slow, because devvm builds its base image first. That took about 20 minutes on an Apple silicon Mac. VMs made after that are ready in half a minute to a minute and a half, plus the time your project's packages take to install.
 
@@ -67,7 +67,7 @@ devvm keeps the login on your computer. The VM holds a placeholder, and devvm sw
 
 The chat is in the sidebar right away, under its project and with a VM mark beside its name. While Visor makes the VM, the chat says what it's doing. You can leave the page or close Visor, because the chat starts by itself once the VM is ready. If something goes wrong, the chat keeps your message and says which step failed, why and what to check, with **Try again** and **Remove this chat**.
 
-The button beside **This computer** sets where Visor edits. With **In the directory**, the VM belongs to the project, and later chats in the project can share it. With **New worktree**, **New VM** makes one for that worktree alone. That way a project can have as many VMs as it has worktrees. If a VM that works on your own files already holds the project, Visor offers that one and no **New VM**.
+The button beside **This computer** sets where Visor edits. With **In the directory**, the VM belongs to the project, and later chats in the project can share it. With **New worktree**, **New VM** makes one for that worktree alone. That way a project can have as many VMs as it has worktrees. If a VM that works on your own files already holds the project, Visor offers that one and no **New VM**. A project outside a Git repository has no **New VM** either, because there's nothing for the VM to copy.
 
 In a VM's chat you can:
 
