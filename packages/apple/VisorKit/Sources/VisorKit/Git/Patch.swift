@@ -52,7 +52,7 @@ public struct PatchFile: Sendable, Hashable, ChangedFile {
       return value.hasPrefix(prefix) ? String(value.dropFirst(prefix.count)) : value
     }
 
-    for line in patch.split(omittingEmptySubsequences: false, whereSeparator: { $0 == "\n" || $0 == "\r\n" }) {
+    for line in patch.textLines {
       if line.hasPrefix("diff --git ") {
         let parts = line.dropFirst("diff --git ".count).components(separatedBy: " b/")
 

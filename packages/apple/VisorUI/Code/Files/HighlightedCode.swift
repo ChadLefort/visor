@@ -123,7 +123,7 @@ enum Highlighter {
   @concurrent private static func build(
     _ highlight: CodeHighlight, text: String, fontSize: CGFloat, monoFace: String
   ) async -> ColoredCode {
-    let lines = text.split(separator: "\n", omittingEmptySubsequences: false).enumerated().map { index, line in
+    let lines = text.textLines.enumerated().map { index, line in
       highlight.buildAttributedLine(index, text: String(line), fontSize: fontSize, monoFace: monoFace)
         ?? AttributedString(line)
     }

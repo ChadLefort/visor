@@ -75,7 +75,7 @@ private struct NumberedCode: View {
   let from: Int
 
   var body: some View {
-    let count = code.text.split(separator: "\n", omittingEmptySubsequences: false).count
+    let count = code.text.textLines.count
 
     HStack(alignment: .top, spacing: Space.md) {
       Text((from..<from + max(count, 1)).map(String.init).joined(separator: "\n"))
