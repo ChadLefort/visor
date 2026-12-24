@@ -27,7 +27,7 @@ const isChoice = (value: string) =>
 
 export const siteTheme = persistedStore<SiteTheme>({
   key: SITE_THEME,
-  defaults: { id: 'one-dark' },
+  defaults: { id: AUTO_THEME },
   schema: z.object({ id: z.optional(z.string().check(z.refine(isChoice))) }),
 });
 
@@ -65,7 +65,7 @@ const AUTO_CSS = {
 
 const chosenThemeScript = `(() => {
   const stored = ${storedStateScript(SITE_THEME)}?.id;
-  return stored === ${JSON.stringify(AUTO_THEME)} || ${JSON.stringify(BUILT_IN_THEMES.map((theme) => theme.id))}.includes(stored) ? stored : 'one-dark';
+  return ${JSON.stringify(BUILT_IN_THEMES.map((theme) => theme.id))}.includes(stored) ? stored : ${JSON.stringify(AUTO_THEME)};
 })()`;
 
 // Pre-paint head script: for Auto it injects the current system scheme inline because themeCache

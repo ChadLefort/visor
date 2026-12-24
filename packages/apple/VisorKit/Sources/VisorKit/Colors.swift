@@ -5,7 +5,7 @@ public struct RGB: Hashable, Sendable {
   public let green: UInt8
   public let blue: UInt8
 
-  init(red: UInt8, green: UInt8, blue: UInt8) {
+  public init(red: UInt8, green: UInt8, blue: UInt8) {
     self.red = red
     self.green = green
     self.blue = blue
@@ -41,7 +41,7 @@ public struct RGB: Hashable, Sendable {
 
   public var hex: String { String(format: "#%02x%02x%02x", red, green, blue) }
 
-  func mixed(toward other: RGB, by share: Double) -> RGB {
+  public func mixed(toward other: RGB, by share: Double) -> RGB {
     let mix = { (from: UInt8, to: UInt8) in UInt8((Double(from) + (Double(to) - Double(from)) * share).rounded()) }
 
     return RGB(red: mix(red, other.red), green: mix(green, other.green), blue: mix(blue, other.blue))
@@ -72,18 +72,21 @@ extension VisorTheme {
   public func readable(_ color: String) -> String {
     guard let base = RGB(hex: color) else { return color }
 
-    let rule = Contract.shared.readable
-    let surfaces = rule.surfaces.compactMap { hex($0).flatMap(RGB.init(hex:)) }
+    return readable(base, on: Contract.shared.readable.surfaces.compactMap { hex($0).flatMap(RGB.init(hex:)) }).hex
+  }
+
+  public func readable(_ base: RGB, on surfaces: [RGB]) -> RGB {
     let toward = light ? RGB(red: 0, green: 0, blue: 0) : RGB(red: 255, green: 255, blue: 255)
+    let contrast = Contract.shared.readable.contrast
     var adjusted = base
     var share = 0.0
 
-    while !surfaces.allSatisfy({ adjusted.contrast(with: $0) >= rule.contrast }) && share < 1 {
+    while !surfaces.allSatisfy({ adjusted.contrast(with: $0) >= contrast }) && share < 1 {
       share = min(1, share + 0.05)
       adjusted = base.mixed(toward: toward, by: share)
     }
 
-    return adjusted.hex
+    return adjusted
   }
 
   public var onAccent: String {
