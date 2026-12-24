@@ -1,3 +1,4 @@
+import { desktopAppName } from '@visor/shared/build/desktop-runtime';
 import {
   bindingProblem,
   definition,
@@ -87,8 +88,8 @@ const instanceItems = (instances: readonly DesktopInstance[]): MenuItem[] =>
       ]
     : [];
 
-const appMenu = (keys: MenuKeys): MenuItem => ({
-  label: 'Visor',
+const appMenu = (keys: MenuKeys, name: string): MenuItem => ({
+  label: name,
   submenu: [
     { role: 'about' },
     SEPARATOR,
@@ -101,7 +102,7 @@ const appMenu = (keys: MenuKeys): MenuItem => ({
     { role: 'hideOthers', accelerator: 'Option+Command+h' },
     { role: 'showAll' },
     SEPARATOR,
-    { label: 'Quit Visor', action: HOST_ACTIONS.quit, accelerator: 'q' },
+    { label: `Quit ${name}`, action: HOST_ACTIONS.quit, accelerator: 'q' },
   ],
 });
 
@@ -171,8 +172,9 @@ export const desktopMenu = (
   instances: readonly DesktopInstance[] = [],
   keys: MenuKeys = {},
   views: readonly ViewId[] = offeredViews(),
+  platform: string = process.platform,
 ): MenuItem[] => [
-  appMenu(keys),
+  appMenu(keys, desktopAppName(platform)),
   fileMenu(keys),
   EDIT_MENU,
   VIEW_MENU,

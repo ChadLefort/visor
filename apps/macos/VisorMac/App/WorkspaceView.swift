@@ -30,11 +30,7 @@ struct WorkspaceView: View {
           windowShown = true
         }
       } else if app.loadingWorkspace {
-        StartLoading(
-          caption: app.localBackend.starting
-            ? "Starting Visor"
-            : "Connecting to \(app.server?.origin.host() ?? "Visor")",
-          size: startEye)
+        StartLoading(caption: InstanceNames().startCaption(for: app.server), size: startEye)
       } else {
         Workspace().setupGate().stagesLaunch()
       }

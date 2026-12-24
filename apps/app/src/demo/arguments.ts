@@ -53,14 +53,13 @@ Options:
   --needs-story  Leave four things in Needs you: a publish, failing checks, a ticket that passed
                  QA and a question. Each goes once it's handled. Needs --sealed.
   --split-parts  With --linked and --open-ticket, link a second machine, devbox, beside mac-mini.
-                 Ask a new chat to "Split this: the API on mac-mini, the front-end on devbox, the
-                 docs here." and each takes its part and hands it back.
+                 Ask a new chat to "Split this: the e2e tests on mac-mini, a load test on devbox, the
+                 fix here." The heavy parts go to the machines, and all three hand back.
   --council-story
                  Add a chat whose council waits to start: two models read the chamber board and a
                  third checks them, which leaves one finding to fix.
-  --end-to-end-tests
-                 With --linked, name the second machine mac-mini and have it answer a chat that asks
-                 it to "run my end-to-end tests".
+  --e2e-tests    With --linked, name the second machine mac-mini and have it answer a chat that asks
+                 it to "run my e2e tests".
   --vm-chat      Start a chat about the oven in a VM of its own. Tell it "Try whatever you like, it's
                  your own VM." and it deletes src, puts it back, runs its tests and asks a
                  question. Needs --sealed.
@@ -96,14 +95,14 @@ const portOf = (value: string | undefined, name: string, least: 0 | 1) => {
   return port;
 };
 
-type StoryFlag = 'needs-story' | 'vm-chat' | 'end-to-end-tests' | 'split-parts';
+type StoryFlag = 'needs-story' | 'vm-chat' | 'e2e-tests' | 'split-parts';
 
 type NeededFlag = 'sealed' | 'linked' | 'open-ticket';
 
 const NEEDED: [flag: StoryFlag, others: NeededFlag[], message: string][] = [
   ['needs-story', ['sealed'], 'The needs story plays its commands, so it needs --sealed.'],
   ['vm-chat', ['sealed'], 'A chat in a VM plays its commands, so it needs --sealed.'],
-  ['end-to-end-tests', ['linked'], 'Tests on another machine need --linked.'],
+  ['e2e-tests', ['linked'], 'Tests on another machine need --linked.'],
   [
     'split-parts',
     ['linked', 'open-ticket'],
@@ -152,7 +151,7 @@ export const demoArguments = (args: string[]) => {
       'needs-story': { type: 'boolean' },
       'split-parts': { type: 'boolean' },
       'council-story': { type: 'boolean' },
-      'end-to-end-tests': { type: 'boolean' },
+      'e2e-tests': { type: 'boolean' },
       'vm-chat': { type: 'boolean' },
       'tokens-per-second': { type: 'string' },
       'site-port': { type: 'string' },
@@ -190,7 +189,7 @@ export const demoArguments = (args: string[]) => {
     needsStory: Boolean(values['needs-story']),
     splitParts: Boolean(values['split-parts']),
     councilStory: Boolean(values['council-story']),
-    endToEndTests: Boolean(values['end-to-end-tests']),
+    e2eTests: Boolean(values['e2e-tests']),
     vmChat: Boolean(values['vm-chat']),
     tokensPerSecond: paceOf(values['tokens-per-second']),
     sitePort: portOf(values['site-port'], 'site port', 1),

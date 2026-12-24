@@ -6,18 +6,18 @@ import { GPT_SOL } from '../models';
 import { reply } from '../replies/replies';
 import type { Story } from '../stories/story';
 
-const ASKED = /run my end-to-end tests/i;
+const ASKED = /run my e2e tests/i;
 
-export const END_TO_END_STORY = {
+export const E2E_STORY = {
   machines: [MAC_MINI],
   models: [GPT_SOL],
   reports: [
     {
       asked: ASKED,
       report: [
-        '**All 64 end-to-end tests pass.**',
+        '**All 640 e2e tests pass.**',
         '',
-        'The slowest is the chamber board on a phone, at 9 seconds.',
+        'Three browsers and two phones, 38 minutes. Your Mac stayed free.',
       ].join('\n'),
     },
   ],

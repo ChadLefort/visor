@@ -14,7 +14,7 @@ const step = (number: number, name: string, conclusion = 'success') => ({
 
 const RUNS = [
   { databaseId: 101, name: 'CI', status: 'completed', conclusion: 'success' },
-  { databaseId: 102, name: 'End-to-end', status: 'completed', conclusion: 'failure' },
+  { databaseId: 102, name: 'E2E', status: 'completed', conclusion: 'failure' },
 ];
 
 type Step = ReturnType<typeof step>;
@@ -42,7 +42,7 @@ const JOBS: Record<number, { id: number; name: string; conclusion: string; steps
       steps: [
         step(1, 'Set up job'),
         step(2, 'Install browsers'),
-        step(3, 'Run end-to-end tests', 'failure'),
+        step(3, 'Run e2e tests', 'failure'),
       ],
     },
   ],
@@ -91,7 +91,7 @@ const LOGS: Record<number, string> = {
 const CHECKS = [
   { name: 'lint', workflow: 'CI', bucket: 'pass', state: 'SUCCESS' },
   { name: 'unit tests', workflow: 'CI', bucket: 'pass', state: 'SUCCESS' },
-  { name: 'playwright', workflow: 'End-to-end', bucket: 'fail', state: 'FAILURE' },
+  { name: 'playwright', workflow: 'E2E', bucket: 'fail', state: 'FAILURE' },
 ];
 
 const git = async (cwd: string | undefined, args: string[]) => {

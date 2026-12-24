@@ -3,24 +3,38 @@ import { expect, test } from 'bun:test';
 import { developerIdentity } from './developer-identity';
 
 const NAME = 'Developer ID Application: Ada Lovelace (AB12CD34EF)';
+const OLD = 'A'.repeat(40);
+const RENEWED = 'B'.repeat(40);
 
-// `security find-identity -p codesigning` lists each identity once as matching and once as valid.
-const listing = (...names: string[]) => {
-  const rows = names.map((name, index) => `  ${index + 1}) ${'0'.repeat(40)} "${name}"`).join('\n');
+const listing = (...identities: [hash: string, name: string][]) => {
+  const rows = identities.map(([hash, name], index) => `  ${index + 1}) ${hash} "${name}"\n`);
 
-  return `Policy: Code Signing\n  Matching identities\n${rows}\n\n  Valid identities only\n${rows}\n`;
+  return `${rows.join('')}     ${identities.length} valid identities found\n`;
 };
 
-test('the one Developer ID identity, with its team', () => {
-  expect(developerIdentity(listing(NAME))).toEqual({ identity: NAME, team: 'AB12CD34EF' });
+test('the one Developer ID identity, beside the ones for development', () => {
+  const output = listing(
+    [OLD, 'Apple Development: Ada Lovelace (ZY98XW76VU)'],
+    [RENEWED, NAME],
+    [OLD, 'Visor Local Signing'],
+  );
+
+  expect(developerIdentity(output)).toBe(NAME);
 });
 
-test('refuses a .p12 without exactly one Developer ID identity', () => {
-  expect(() => developerIdentity(listing(NAME, 'Visor Local Signing'))).toThrow(
-    `It holds: ${NAME}, Visor Local Signing.`,
+test('a renewed certificate has the same name, so its hash picks it', () => {
+  const output = listing([OLD, NAME], [RENEWED, NAME]);
+
+  expect(() => developerIdentity(output)).toThrow('needs one Developer ID Application identity');
+  expect(() => developerIdentity(output, NAME)).toThrow('must name one');
+  expect(developerIdentity(output, RENEWED)).toBe(RENEWED);
+});
+
+test('refuses a Mac without one, and a choice that is no Developer ID', () => {
+  const development = 'Apple Development: Ada Lovelace (ZY98XW76VU)';
+
+  expect(() => developerIdentity(listing())).toThrow('this Mac has: none.');
+  expect(() => developerIdentity(listing([OLD, development]), development)).toThrow(
+    'must name one',
   );
-  expect(() => developerIdentity(listing('Apple Development: Ada Lovelace (AB12CD34EF)'))).toThrow(
-    'exactly one Developer ID Application identity',
-  );
-  expect(() => developerIdentity(listing())).toThrow('It holds: none.');
 });

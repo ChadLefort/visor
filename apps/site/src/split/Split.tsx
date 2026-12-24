@@ -22,7 +22,7 @@ export const Split = () => {
       ref={ref}
       id="orchestrate"
       name="orchestrate"
-      words="ask for a split. each part runs on the machine and model you pick, then combine stacks their branches and a council of models can read the result."
+      words="send heavy work to other machines. each part runs on the model you pick, then combine stacks the branches and a council of models can read the result."
     >
       <div className="panel">
         <div className="panel-head">

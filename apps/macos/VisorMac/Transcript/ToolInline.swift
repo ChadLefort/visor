@@ -37,6 +37,13 @@ struct ToolInline: View {
 private struct ToolCode: View {
   let shown: ToolPresentation
   let running: Bool
+  @State private var follows: Bool
+
+  init(shown: ToolPresentation, running: Bool) {
+    self.shown = shown
+    self.running = running
+    _follows = State(initialValue: running)
+  }
 
   var body: some View {
     let output = shown.output
@@ -64,6 +71,12 @@ private struct ToolCode: View {
       .textSelection(.enabled)
       .padding(.horizontal, Space.md)
       .padding(.vertical, Space.sm + 2)
+    }
+    .defaultScrollAnchor(follows ? .bottomLeading : .topLeading, for: .sizeChanges)
+    .onScrollPhaseChange { _, phase, context in
+      let end = context.geometry.contentSize.height - context.geometry.visibleRect.maxY
+
+      if phase == .interacting { follows = false } else if phase == .idle { follows = end < 24 }
     }
     .scrollBounceBehavior(.basedOnSize)
     .scrollEdgeFades([.vertical, .horizontal])

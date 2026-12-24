@@ -12,12 +12,12 @@ bun run dev:demo         # fixture data and no real services, on port 3142
 bun run build            # the frame page and the production build, plus typecheck, the CLI and the extension
 bun run test             # every workspace's tests
 bun run mac:release --local-signing  # build the Mac app people download, as a DMG in apps/app/desktop-release
-bun run desktop:install  # build and install the web-based Mac app, which isn't the one in the download
+bun run desktop:install  # build and install Visor Web, the web-based Mac app, for testing
 bun run desktop:signing  # once per Mac: a local identity so installs keep macOS permissions
 bun run storybook        # the shared controls and their states
 ```
 
-Both Mac apps are called Visor.app, and `desktop:install` won't replace the downloaded one: move that away first. See [building the Mac app](https://visor.chadlefort.com/docs/install/from-source/#build-the-mac-app) for what each needs.
+`desktop:install` installs `Visor Web.app`, beside the downloaded `Visor.app`. See [building the Mac app](https://visor.chadlefort.com/docs/install/from-source/#build-the-mac-app) for what each needs.
 
 Run `bun run db:generate` to generate a migration after a schema change. See [testing](../../docs/internal/testing.md#database-migrations).
 

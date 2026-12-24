@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, realpath, rename, rm, writeFile } from 'node:fs/promise
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 
-import { DESKTOP_RUNTIME } from '@visor/shared/build/desktop-runtime';
+import { DESKTOP_RUNTIME, WEB_MAC_APP } from '@visor/shared/build/desktop-runtime';
 import { DEMO_IDLE, demoBanner } from '@visor/testing/demo/demo-output';
 import {
   forgetOwnerEnvironment,
@@ -200,7 +200,7 @@ try {
     { seedTerminalColorsChat },
     { seedRealChat },
     { seedUsageHistory },
-    { sealedOverrides, sealedSettings },
+    { playedChatShell, sealedOverrides, sealedSettings },
     { CHROME },
   ] = await Promise.all([
     import('./server/database/profile-paths'),
@@ -430,15 +430,17 @@ try {
   const respond = createDemoResponder(scenarios, repository, stories.replies);
   const models = () => createDemoModels(respond, tokensPerSecond, stories.models);
 
-  const sealing = sealed
+  const playCommand = stories.play(() => app);
+
+  const sealing: Partial<ReturnType<typeof sealedOverrides>> = sealed
     ? sealedOverrides({
         root,
         home,
         database,
         playedWorktree: playedTerminal ? () => board?.worktree() : undefined,
-        playCommand: stories.play?.(() => app),
+        playCommand,
       })
-    : {};
+    : { chatShell: playedChatShell(playCommand) };
 
   const vmVisors = vmChat
     ? createDemoVmVisors({
@@ -564,7 +566,7 @@ try {
 
   if (desktop) {
     console.log(
-      `Waiting for the desktop app. Launch it with: open --env HOME=${home} "<path to Visor.app>"`,
+      `Waiting for the desktop app. Launch it with: open --env HOME=${home} "<path to ${WEB_MAC_APP}>"`,
     );
 
     while (!(await app.dashboard()).capabilities.chrome) await Bun.sleep(500);

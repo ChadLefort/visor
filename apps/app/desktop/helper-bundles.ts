@@ -2,7 +2,7 @@ import { copyFile, lstat, mkdir, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { BUILD_COMMIT, RELEASE_VERSION } from '@visor/shared/build/build-version';
-import { APP_NAME } from '@visor/shared/build/desktop-runtime';
+import { APP_NAME, WEB_APP_NAME } from '@visor/shared/build/desktop-runtime';
 
 import { optionalStat } from '../src/server/local-backend/control-files';
 import { assertBundleDirectory, inspectBundleFiles } from './bundle-files';
@@ -129,8 +129,8 @@ const prepareHelperBundle = async (
   const info: InfoPlist = {
     CFBundleIdentifier: `${mainInfo.CFBundleIdentifier}.${suffix}`,
     CFBundleExecutable: executable,
-    CFBundleName: `${APP_NAME} Helper${variant}`,
-    CFBundleDisplayName: `${APP_NAME} Helper${variant}`,
+    CFBundleName: `${WEB_APP_NAME} Helper${variant}`,
+    CFBundleDisplayName: `${WEB_APP_NAME} Helper${variant}`,
     CFBundlePackageType: 'APPL',
     CFBundleVersion: mainInfo.CFBundleVersion,
     CFBundleShortVersionString: mainInfo.CFBundleShortVersionString ?? mainInfo.CFBundleVersion,

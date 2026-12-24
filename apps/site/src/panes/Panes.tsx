@@ -29,7 +29,7 @@ export const Panes = () => {
       ref={ref}
       id="panes"
       name="panes"
-      words="open anything beside anything. chats, files, terminals and the browser split the window, or take a tab of their own."
+      words="open anything beside anything. chats, files, terminals and the browser split the window, or take a tab of their own. split, move and resize it all with your keyboard or your mouse."
     >
       <p className="part-hint" data-words>
         <TypedLine text={line} elapsed={second - at} />
