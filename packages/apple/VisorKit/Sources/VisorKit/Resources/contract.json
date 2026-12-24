@@ -10831,6 +10831,27 @@
           "enabled": true
         }
       ]
+    },
+    {
+      "id": "quick-fix",
+      "name": "Quick fix",
+      "stages": [
+        {
+          "id": "fix",
+          "name": "Fix",
+          "enabled": true
+        },
+        {
+          "id": "check",
+          "name": "Check",
+          "enabled": true
+        },
+        {
+          "id": "publish",
+          "name": "Publish",
+          "enabled": true
+        }
+      ]
     }
   ],
   "crons": {

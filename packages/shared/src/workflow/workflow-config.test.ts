@@ -11,6 +11,7 @@ import {
   RESEARCH_ONLY_WORKFLOW,
   runsStage,
   runStages,
+  SHIPPED_WORKFLOWS,
   splitStage,
   STAGE_LIMIT,
   stageNeedsApproval,
@@ -322,10 +323,11 @@ const ownWorkflows = { workflow: DEFAULT_WORKFLOW, workflows: [hotfix] };
 test('the shipped workflows sit beside the default until the owner changes them', () => {
   const untouched = { workflow: DEFAULT_WORKFLOW };
 
-  expect(namedWorkflows(untouched)).toEqual([RESEARCH_ONLY_WORKFLOW]);
+  expect(namedWorkflows(untouched)).toEqual(SHIPPED_WORKFLOWS);
   expect(workflowChoices(untouched)).toEqual([
     { id: 'default', name: 'Default' },
     { id: 'research-only', name: 'Research only' },
+    { id: 'quick-fix', name: 'Quick fix' },
   ]);
   expect(workflowChoices(ownWorkflows)).toEqual([
     { id: 'default', name: 'Default' },
@@ -343,7 +345,7 @@ test('settings that name no workflows beside the default are valid, and have the
   expect(SettingsValuesSchema.shape.workflows.safeParse(undefined).success).toBe(true);
   expect(SettingsValuesSchema.shape.jiraWorkflows.safeParse(undefined).success).toBe(true);
   expect(settingsDefaults()).not.toHaveProperty('workflows');
-  expect(ids(namedWorkflows({ workflow }))).toEqual(['research-only']);
+  expect(ids(namedWorkflows({ workflow }))).toEqual(['research-only', 'quick-fix']);
 });
 
 test('work follows its own workflow under the default rules, and the default when its own is gone', () => {
@@ -492,6 +494,24 @@ test('a run does the stages the split lane stands in for, through the one it han
   };
 
   expect(ids(runStages(implementOnly))).toEqual(['branch', 'reproduce', 'implement']);
+});
+
+test('Quick fix makes its worktree in Fix, checks and needs a pull request, and its runs each fix and check', () => {
+  expect(WorkflowsSchema.safeParse(SHIPPED_WORKFLOWS).success).toBe(true);
+
+  const quick = workflowLookup({ workflow: DEFAULT_WORKFLOW })('quick-fix');
+
+  expect(ids(quick.stages)).toEqual(['fix', 'check', 'publish']);
+  expect(ids(worktreeStages(quick))).toEqual(['fix']);
+  expect(quick.stages.at(-1)?.requiresPullRequest).toBe(true);
+
+  const split = workflowLookup({ workflow: DEFAULT_WORKFLOW, orchestrator: true })('quick-fix');
+
+  expect(
+    WorkflowsSchema.safeParse([{ id: 'quick-fix', name: 'Quick fix', stages: split.stages }])
+      .success,
+  ).toBe(true);
+  expect(ids(runStages(split))).toEqual(['fix', 'check']);
 });
 
 test('a workflow that changes no files splits into runs that each do its first stage, then one report', () => {
