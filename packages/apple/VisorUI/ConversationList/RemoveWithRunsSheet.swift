@@ -21,7 +21,7 @@ struct RemoveWithRunsSheet: View {
   #if os(macOS)
     private var desk: some View {
       DeskSheet(RemovalWords.title(item)) {
-        Text(RemovalWords.outcome).foregroundStyle(Palette.muted)
+        Text(RemovalWords.outcome([item])).foregroundStyle(Palette.muted)
 
         if let choice = removable?.choice {
           let withRuns = chosen ?? choice.ticked
@@ -46,7 +46,7 @@ struct RemoveWithRunsSheet: View {
       NavigationStack {
         List {
           Section {
-            Text(RemovalWords.outcome).foregroundStyle(Palette.muted)
+            Text(RemovalWords.outcome([item])).foregroundStyle(Palette.muted)
           }
           .listRowBackground(Palette.panel)
 

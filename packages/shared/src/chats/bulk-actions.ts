@@ -5,7 +5,7 @@ import { isSnoozed } from '../notifications/notices';
 import type { LocalTask } from '../tasks/local-tasks';
 import { isArchived, removeTakesRuns } from './archive';
 import type { RemovableRuns } from './chats';
-import { removeNote, taskForRemoval, whatStaysOf } from './removal';
+import { REMOVAL_WORDS, removeAllNote, removeNote, taskForRemoval } from './removal';
 import { canMarkDone, isChat } from './ticket';
 import type { Ticket } from './ticket';
 
@@ -84,22 +84,8 @@ export const defaultRunsChoice = ({ runs, choice }: RemovableRuns): RunsChoice =
   seen: runs.map(({ key }) => key),
 });
 
-const REMOVAL_WORDS = {
-  one: {
-    andRuns: ' and its runs',
-    runs: 'Its runs leave with it.',
-    tasks: 'Its local task is deleted too.',
-  },
-  several: {
-    andRuns: ' and their runs',
-    runs: 'Their runs leave with them.',
-    tasks: 'Their local tasks are deleted too.',
-  },
-};
-
 export const bulkRemoval = (items: readonly Picked[], choices: readonly RunsChoice[]) => {
   const taking = choices.some(({ runs }) => runs);
-  const jira = items.some(({ ticket }) => ticket.source === 'jira');
   const [first, ...others] = items;
   const only = others.length ? undefined : first;
   const words = REMOVAL_WORDS[only ? 'one' : 'several'];
@@ -108,13 +94,9 @@ export const bulkRemoval = (items: readonly Picked[], choices: readonly RunsChoi
     verb: removeVerb(items),
     title: `${bulkRemoveLabel(items)}${taking ? words.andRuns : ''}?`,
     notes: [
-      only
-        ? removeNote(only.ticket)
-        : `Visor stops each one and they leave the list. Their artifacts are deleted. ${whatStaysOf(items.map(({ ticket }) => ticket))}${jira ? ', and Jira is not changed' : ''}.`,
+      only ? removeNote(only.ticket) : removeAllNote(items.map(({ ticket }) => ticket)),
       ...(taking ? [words.runs] : []),
-      ...(choices.some(({ runs }) => !runs)
-        ? ['Runs still working stay as conversations of their own.']
-        : []),
+      ...(choices.some(({ runs }) => !runs) ? [REMOVAL_WORDS.kept] : []),
       ...(items.some(({ task }) => task) ? [words.tasks] : []),
     ],
   };

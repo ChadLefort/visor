@@ -164,7 +164,7 @@ struct RemovalPlan {
     return Removal(
       requests: requests, title: RemovalWords.title(items, runs: taking),
       outcome: RemovalWords.outcome(
-        count: items.count, runs: taking, kept: kept,
+        items, runs: taking, kept: kept,
         tasks: steps.contains { if case .task = $0.step { true } else { false } }))
   }
 }

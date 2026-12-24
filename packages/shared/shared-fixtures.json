@@ -36,6 +36,7 @@
   "packages/shared/src/chats/chat-filters.fixtures.json",
   "packages/shared/src/chats/conversation-search.fixtures.json",
   "packages/shared/src/chats/lifecycle-steps.fixtures.json",
+  "packages/shared/src/chats/removal.fixtures.json",
   "packages/shared/src/chats/remove-runs.fixtures.json",
   "packages/shared/src/chats/thinking.fixtures.json",
   "packages/shared/src/ci/checks-by-workflow.fixtures.json",

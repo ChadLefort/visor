@@ -195,7 +195,7 @@ import {
 } from '@visor/shared/chats/conversation';
 import { MAX_MESSAGE_LENGTH } from '@visor/shared/chats/messages';
 import { PI_FORK_WORDS } from '@visor/shared/chats/pi-handoff';
-import { TASK_CHANGED } from '@visor/shared/chats/removal';
+import { REMOVAL_WORDS, TASK_CHANGED } from '@visor/shared/chats/removal';
 import { THINKING_FOLD } from '@visor/shared/chats/thinking';
 import { TICKET_KINDS, TicketStatusSchema } from '@visor/shared/chats/ticket';
 import { MessageSchema } from '@visor/shared/chats/transcript';
@@ -1060,6 +1060,7 @@ const ticketKinds = () =>
 
 const chatsContract = () => ({
   runs: runWords(),
+  removal: REMOVAL_WORDS,
   chatFilters: CHAT_FILTERS,
   workFilters: WORK_FILTERS,
   sections: {

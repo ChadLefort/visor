@@ -10465,6 +10465,27 @@
     "here": "here",
     "addRun": "Add a run: "
   },
+  "removal": {
+    "one": {
+      "note": "Visor stops and {name} leaves the list. Its artifacts are deleted.",
+      "stays": "Its files, worktree and branch stay on disk",
+      "vmGoes": "If its worktree has its own VM and no other chat uses it, both go too, and its commits stay in a branch on this computer",
+      "andRuns": " and its runs",
+      "runs": "Its runs leave with it.",
+      "tasks": "Its local task is deleted too."
+    },
+    "several": {
+      "note": "Visor stops each one and they leave the list. Their artifacts are deleted.",
+      "stays": "Their files, worktrees and branches stay on disk",
+      "vmGoes": "A worktree with its own VM goes with its last chat, and its commits stay in a branch on this computer. Other files, worktrees and branches stay on disk",
+      "andRuns": " and their runs",
+      "runs": "Their runs leave with them.",
+      "tasks": "Their local tasks are deleted too."
+    },
+    "jira": ", and Jira is not changed",
+    "kept": "Runs still working stay as conversations of their own.",
+    "titleLimit": 60
+  },
   "chatFilters": [
     {
       "label": "Status",

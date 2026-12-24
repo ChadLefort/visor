@@ -95,6 +95,7 @@ struct Contract: Decodable, Sendable {
   let burdenTones: [String: String]
   let stageColors: [String: String]
   let runs: RunWords
+  let removal: RemovalWords.Words
   let serverStatuses: [String]
   let containerHealths: [String]
   let beszel: ServerText.Rules

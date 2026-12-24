@@ -24,6 +24,58 @@ public struct LocalTask: Decodable, Sendable, Hashable, Identifiable {
   public let revision: Int
 }
 
+public enum RemovalWords {
+  struct Words: Decodable, Sendable {
+    struct Count: Decodable, Sendable {
+      let note: String
+      let stays: String
+      let vmGoes: String
+      let runs: String
+      let tasks: String
+    }
+
+    let one: Count
+    let several: Count
+    let jira: String
+    let kept: String
+    let titleLimit: Int
+  }
+
+  public static func title(_ item: Ticket) -> String { item.isChat ? "Remove this chat?" : "Remove this conversation?" }
+
+  public static func title(_ items: [Ticket], runs: Bool) -> String {
+    if let only = items.first, items.count == 1 {
+      return runs ? "Remove this \(only.isChat ? "chat" : "conversation") and its runs?" : title(only)
+    }
+
+    let noun = items.allSatisfy(\.isChat) ? "chats" : "conversations"
+
+    return "Remove \(items.count) \(noun)\(runs ? " and their runs" : "")?"
+  }
+
+  public static func outcome(_ items: [Ticket], runs: Bool = false, kept: Bool = false, tasks: Bool = false) -> String {
+    let words = Contract.shared.removal
+    let count = items.count == 1 ? words.one : words.several
+    let note = items.count == 1 ? count.note.replacing("{name}", with: items.first.map(name) ?? "") : count.note
+    let stays = items.contains { $0.worksInVm && $0.workspaceMode == "worktree" } ? count.vmGoes : count.stays
+    let jira = items.contains { $0.source == "jira" } ? words.jira : ""
+
+    return
+      (["\(note) \(stays)\(jira)."] + (runs ? [count.runs] : []) + (kept ? [words.kept] : [])
+      + (tasks ? [count.tasks] : [])).joined(separator: " ")
+  }
+
+  private static func name(_ item: Ticket) -> String {
+    if !item.isChat, JiraKey.matches(item.key) { return item.key }
+
+    let limit = Contract.shared.removal.titleLimit
+
+    guard !item.isChat, item.summary.utf16.count > limit else { return "“\(item.summary)”" }
+
+    return "“\(item.summary.prefix(limit - 1).trimmingCharacters(in: .whitespaces))…”"
+  }
+}
+
 extension Ticket {
   public func removeTakesRuns(among conversations: [Ticket]) -> Bool {
     runs?.isEmpty == false || conversations.contains { $0.runOf?.key == key && !$0.isArchived }
