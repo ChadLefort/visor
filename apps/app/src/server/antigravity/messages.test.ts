@@ -10,8 +10,8 @@ const step = {
   kind: 'other',
   status: 'completed',
   input: {
-    arguments: { action: 'list_entities', domain: 'light' },
-    action: 'list_entities',
+    arguments: { action: 'list', domain: 'light' },
+    action: 'list',
     domain: 'light',
   },
   output: 'Home Assistant light listing',
@@ -22,7 +22,7 @@ it("shows a call to one of Visor's tools as that tool, with what it was called w
 
   expect(call?.toolName).toBe('home_assistant');
   expect(JSON.parse(call?.toolArguments ?? '{}')).toEqual({
-    action: 'list_entities',
+    action: 'list',
     domain: 'light',
   });
 });

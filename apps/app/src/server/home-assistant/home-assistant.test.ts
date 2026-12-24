@@ -99,10 +99,10 @@ const textOf = (message: TranscriptContext['messages'][number]) =>
 const LOAD = fauxToolCall('tool_search', { query: 'home assistant' });
 
 const CHECKS: Parameters<typeof fauxToolCall>[] = [
-  ['home_assistant', { action: 'list_entities' }],
+  ['home_assistant', { action: 'list' }],
   ['tool_search', { query: 'home assistant' }],
-  ['home_assistant', { action: 'list_entities', query: 'kitchen' }],
-  ['home_assistant', { action: 'list_entities', domain: 'climate' }],
+  ['home_assistant', { action: 'list', query: 'lights kitchen' }],
+  ['home_assistant', { action: 'list', domain: 'climate' }],
   ['home_assistant', { action: 'get_state', entity_id: 'light.kitchen' }],
   ['home_assistant', { action: 'list_services', domain: 'light' }],
   // Home Assistant finds a service whatever its case, so the block has to as well.

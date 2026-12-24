@@ -36,7 +36,12 @@ const matches = (entity: EntityState, domain?: string, query?: string) => {
   const name =
     typeof entity.attributes.friendly_name === 'string' ? entity.attributes.friendly_name : '';
 
-  return `${entity.entity_id} ${name}`.toLowerCase().includes(query.toLowerCase());
+  const text = `${entity.entity_id} ${name}`.toLowerCase();
+
+  return query
+    .toLowerCase()
+    .split(/\s+/)
+    .every((word) => text.includes(word));
 };
 
 // Without a filter the whole home is too long to read, so it's counted by domain instead.
@@ -80,7 +85,7 @@ const serviceLines = (domain: string, services: Services) =>
     .join('\n');
 
 const PARAMETERS = obj({
-  action: StringEnum(['list_entities', 'get_state', 'list_services', 'call_service'] as const),
+  action: StringEnum(['list', 'get_state', 'list_services', 'call_service'] as const),
   domain: opt(str({ minLength: 1, maxLength: 60 })),
   query: opt(str({ minLength: 1, maxLength: 100 })),
   entity_id: opt(union([str({ minLength: 1 }), arr(str({ minLength: 1 }))])),
@@ -94,7 +99,7 @@ type Action = Args['action'];
 
 // What each action takes, so a field meant for another one is refused rather than ignored.
 const FIELDS: Record<Action, ReadonlySet<string>> = {
-  list_entities: new Set(['domain', 'query']),
+  list: new Set(['domain', 'query']),
   get_state: new Set(['entity_id']),
   list_services: new Set(['domain']),
   call_service: new Set(['domain', 'service', 'entity_id', 'data']),
@@ -147,7 +152,7 @@ const callService = async (client: HomeAssistantClient, args: Args) => {
 };
 
 const ACTIONS: Record<Action, (client: HomeAssistantClient, args: Args) => Promise<string>> = {
-  list_entities: async (client, args) => {
+  list: async (client, args) => {
     const [states, home] = await Promise.all([client.states(), units(client)]);
 
     return listing(states, home, args.domain, args.query);
@@ -163,7 +168,7 @@ const homeAssistantTool = (client: HomeAssistantClient) =>
     ...toolRegistration('home_assistant'),
     description: [
       "Look at and control the owner's home through Home Assistant.",
-      '`list_entities` lists entities and their states, filtered by `domain` (light, switch, climate, sensor, cover, lock, media_player...) and by words in the entity id or name as `query`, such as a room.',
+      '`list` lists entities and their states, all of them or filtered by `domain` (light, switch, climate, sensor, cover, lock, media_player...) and by words in the entity id or name as `query`, such as a room.',
       "`get_state` reads one `entity_id`'s state and attributes, such as a thermostat's target, a light's brightness or a sensor's reading.",
       "`list_services` lists the services a `domain` offers and the fields they take, before calling one you haven't used.",
       "`call_service` runs a `domain`'s `service`, such as light.turn_on, climate.set_temperature or lock.lock, with an optional `entity_id` and `data`. Check the entity's state first.",
@@ -189,7 +194,7 @@ const ASSIST = [
 const home = (voice: boolean) =>
   [
     `The owner's home runs on Home Assistant. Look at it and control it with home_assistant${voice ? '' : ', loaded with tool_search'}.`,
-    'Every call is a round trip the owner waits on, so use as few as you can. Its list_entities action already shows states, and call_service returns the new ones.',
+    'Every call is a round trip the owner waits on, so use as few as you can. Its list action already shows states, and call_service returns the new ones.',
     'Standard services like light.turn_on, switch.turn_off, cover.open_cover and climate.set_temperature need no list_services lookup.',
   ].join(' ');
 
