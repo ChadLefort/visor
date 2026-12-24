@@ -10,6 +10,7 @@ import { setGitIdentity } from '~/server/git/repo.fixture';
 
 import { openDemoApi } from '../api.fixture';
 import { createDemoModels, VM_MODELS } from '../models';
+import { NEEDS_STORY } from '../needs/needs-story';
 import type { Message } from '../replies/replies';
 import { createDemoResponder } from '../script';
 import { OVEN_FILES } from '../split-parts/parts';
@@ -87,6 +88,8 @@ test('the chat does its part in the Visor of a VM and asks its question there', 
   const [chat] = await chats();
 
   expect(chat).toMatchObject({ workspaceRuntime: 'vm' });
+  expect(chat?.unseenCompletion).toBe(true);
+  await NEEDS_STORY.settle(demo.app);
 
   const sent = await demo.request(`/api/tickets/${chat?.key}/messages`, {
     content: TRY,

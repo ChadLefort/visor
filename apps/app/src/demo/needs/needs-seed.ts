@@ -13,8 +13,8 @@ export const pushToFailingPull = async (app: Application) => {
 export const readFinishedAnswers = async (app: Application) => {
   const { tickets, chats = [] } = await app.dashboard();
 
-  for (const { key, unseenCompletion, completion } of [...tickets, ...chats]) {
-    if (unseenCompletion && completion) {
+  for (const { key, vm, unseenCompletion, completion } of [...tickets, ...chats]) {
+    if (!vm && unseenCompletion && completion) {
       await markCompletionViewed(app.context, { key, completion: completion.id });
     }
   }
