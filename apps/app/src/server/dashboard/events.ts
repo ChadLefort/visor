@@ -14,7 +14,7 @@ import type { ViewStreams } from '~/lib/http/view-stream.server';
 import { createPromiseCache } from '~/server/cache/promises';
 import type { Application } from '~/server/runtime/application.ts';
 import { conversationCommits } from '~/server/runtime/commits';
-import { liveText } from '~/server/runtime/snapshot/snapshot';
+import { liveText, liveThinking } from '~/server/runtime/snapshot/snapshot';
 import { GUEST_ASKS_EVENT, GUEST_MEMORY_EVENT } from '~/server/vm-visors/guest-route';
 
 import { followReplyPace } from './reply-pace';
@@ -92,6 +92,13 @@ const snapshotReader = (
   };
 };
 
+// Nothing yet, its thinking, or its text.
+const replyShows = (live: Readonly<LiveState>) => {
+  if (liveText(live)) return 2;
+
+  return liveThinking(live) ? 1 : 0;
+};
+
 /**
  * How often a conversation's live state has changed since its stream opened. Pi Durable stores a
  * reply's streaming text and tool output about once a second, so the stored commits alone would
@@ -100,6 +107,8 @@ const snapshotReader = (
 const followLive = (app: Application, conversationId: ConversationId, pace: ReplyPaces) => {
   let changes = 0;
   let stopped = false;
+  let shown = 0;
+  let firstWords = () => {};
   let observation: { detach: () => void } | undefined;
   let latest: Readonly<LiveState> | undefined;
 
@@ -113,6 +122,12 @@ const followLive = (app: Application, conversationId: ConversationId, pace: Repl
           latest = call.kind === 'value' && !call.retired ? call.value : undefined;
 
           if (latest) pace.live(liveText(latest).length);
+
+          const showing = latest ? replyShows(latest) : 0;
+
+          if (showing > shown) firstWords();
+
+          shown = showing;
         },
         end: () => {
           latest = undefined;
@@ -137,6 +152,14 @@ const followLive = (app: Application, conversationId: ConversationId, pace: Repl
   return {
     changes: () => changes,
     latest: () => latest,
+    /** Tells `listener` as a reply starts to show its thinking, and again as it starts its text. */
+    onFirstWords: (listener: () => void) => {
+      firstWords = listener;
+
+      return () => {
+        firstWords = () => {};
+      };
+    },
     stop: () => {
       stopped = true;
       observation?.detach();
@@ -168,6 +191,8 @@ const snapshotStream =
         conversationCommits(app.commits, conversationId) +
         conversationCommits(app.commits, app.root.id) +
         live.changes(),
+      // The rest of a reply keeps the interval's pace, but its first words don't wait for a tick.
+      watch: live.onFirstWords,
       onClose: () => {
         live.stop();
         finished?.();
