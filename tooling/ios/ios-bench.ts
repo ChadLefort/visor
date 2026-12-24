@@ -138,7 +138,7 @@ const test = async (run: Run) => {
 
   try {
     if (run.device) {
-      record(run.device, { platform: 'iphoneos', name: `iPhone ${run.device}`, os: 'iOS' });
+      record(run.device, { platform: 'iphoneos', name: 'iPhone', os: 'iOS' });
     } else {
       const runtime = requirePinnedRuntime('The bench runs');
 

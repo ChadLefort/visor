@@ -251,7 +251,7 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = VisorMac/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "Visor Native";
+				INFOPLIST_KEY_CFBundleDisplayName = Visor;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -279,7 +279,7 @@
 				ENABLE_PREVIEWS = NO;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = VisorMac/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "Visor Native";
+				INFOPLIST_KEY_CFBundleDisplayName = Visor;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",

@@ -4,20 +4,19 @@ Each version's section becomes its GitHub release notes, so write it for the peo
 
 ## 0.1.0
 
-The first public release of Visor, a local development dashboard for macOS and Linux. It walks Jira tickets and local tasks from Todos through Research, Branch, Reproduce, Implement, Validate, Review, Publish and Babysit, with one [Pi](https://pi.dev) agent per item. It uses your own `gh` and `jira` logins and the model providers you already pay for. It's an early version: expect rough edges, and please report what you find.
+The first public release of Visor, an app for working with coding agents side by side. It takes tasks from research to green pull requests, on the model accounts you already have. Mac, Linux and the terminal all show the same chats. It's an early version: expect rough edges, and please report what you find.
 
 Start with the [introduction](https://visor.chadlefort.com/docs/getting-started/introduction/) and [how Visor works](https://visor.chadlefort.com/docs/getting-started/how-visor-works/).
 
 ### Installing
 
-- **macOS 27 or newer on Apple silicon.** Open `Visor-Native-0.1.0.dmg` and drag Visor Native to Applications. The app is signed with an Apple Developer ID and notarized by Apple. See [install on macOS](https://visor.chadlefort.com/docs/install/macos/).
+- **macOS 27 or newer on Apple silicon.** Open `Visor-0.1.0.dmg` and drag Visor to Applications. The app is signed with an Apple Developer ID and notarized by Apple. See [install on macOS](https://visor.chadlefort.com/docs/install/macos/).
 - **Linux on x86-64.** Install the `.deb` on Ubuntu 24.04 or newer, the `.rpm` on Fedora 42 or newer, or the Arch package, then open Visor from your app menu. See [install on Linux](https://visor.chadlefort.com/docs/install/linux/).
 - **The terminal.** `Visor-Terminal-0.1.0-macos-arm64.tar.gz`, `-linux-x64.tar.gz` and `-linux-arm64.tar.gz` are Visor without the desktop app, also for a server without a screen. See [install for the terminal](https://visor.chadlefort.com/docs/install/terminal/). The app puts the Linux ones in VMs by itself, the first time you start a chat in one.
 - **Wall frame.** `Visor-Frame-0.1.0.apk` is the Android app for a wall photo frame. See [the frame's install steps](https://visor.chadlefort.com/docs/frame/overview/#install-the-app).
 - Each download has a `.sha256` beside it, to check with `sha256sum -c`.
 - First launch walks you through your profile, a model sign-in, a theme, your tools, skills and directories. You need `git`; `gh` and `jira` are optional, and Visor leaves out its GitHub and Jira pages without them.
 - Or [run it from a checkout](https://visor.chadlefort.com/docs/install/from-source/), in a browser, as the Mac app you built yourself, or as an always-on service.
-- **Upgrading from an earlier build.** This release upgrades `state.sqlite` one way, so older builds cannot open data after launch. Visor saves a pre-upgrade backup in `~/.visor-backups` that stays until you delete it, even when **Back up before each update** is off; to downgrade later, stop Visor and restore it with `visor durable restore <name>` or `bun run profile restore <name>`.
 
 ### Tickets and tasks
 

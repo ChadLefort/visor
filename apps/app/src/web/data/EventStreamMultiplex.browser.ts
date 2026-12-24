@@ -66,11 +66,11 @@ test('eight concurrent event streams share one HTTP/1.1 connection without stall
   expect(count).toBe(8);
   expect(parentConnections).toBe(1);
 
-  const file = await page.evaluate(() => window.fetchFile('apps/teacher-api/src/mtw/mtw.vm.ts'));
+  const file = await page.evaluate(() => window.fetchFile('apps/board-api/src/rewards/rewards.ts'));
 
   expect(file).toEqual({
     status: 200,
-    body: { path: 'apps/teacher-api/src/mtw/mtw.vm.ts', text: 'export const ok = true;\n' },
+    body: { path: 'apps/board-api/src/rewards/rewards.ts', text: 'export const ok = true;\n' },
   });
 
   await writers.get(STREAM_PATHS[0])?.write('event: update\ndata: dash\n\n');

@@ -7,7 +7,7 @@ import { NEEDS_EVENT, NeedsSchema } from '@visor/shared/needs-you/needs-you-rows
 import { SnapshotPatchSchema, StreamSnapshotSchema } from '@visor/shared/streams/snapshot-patch';
 import * as z from 'zod/mini';
 
-import { CAPTURES, FIXTURES } from './ios-fixture-captures';
+import { captured, CAPTURES, FIXTURES } from './ios-fixture-captures';
 
 // oxlint-disable-next-line visor/comments -- streams have no captured fixtures
 // The streams aren't captured, so only these schemas keep them to what the server sends.
@@ -25,6 +25,22 @@ const STREAMS: Record<string, Record<string, z.ZodMiniType>> = {
 // Capturing needs a demo running, so this checks what's committed still matches the server's schemas.
 test.each(Object.entries(CAPTURES))('%s is what the server sends', async (name, { schema }) => {
   expect(z.safeParse(schema, await Bun.file(join(FIXTURES, name)).json()).error).toBeUndefined();
+});
+
+test("a captured reply names the demo's home, not the temp folder it ran from", async () => {
+  const home = '/private/var/folders/ab/cd/T/visor-demo-3gBkxk/home';
+  const reply = { folder: `${home}/.config/visor/memory`, error: `spawn '${home}/.local/bin/mcp'` };
+
+  using server = Bun.serve({
+    hostname: '127.0.0.1',
+    port: 0,
+    fetch: () => Response.json(reply),
+  });
+
+  expect(await captured(server.url.origin, { path: '/api/memory', schema: z.unknown() })).toEqual({
+    folder: '/home/chell/.config/visor/memory',
+    error: "spawn '/home/chell/.local/bin/mcp'",
+  });
 });
 
 test.each(Object.entries(STREAMS))('%s streams what the server sends', async (name, schemas) => {

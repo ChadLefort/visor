@@ -26,6 +26,8 @@ tar -xzf Visor-Terminal-*.tar.gz -C ~/.local/share
 ln -s ~/.local/share/visor/visor ~/.local/bin/visor
 ```
 
+If your shell doesn't find `visor`, add `export PATH="$HOME/.local/bin:$PATH"` to `~/.zshrc` (or `~/.bashrc`) and open a new terminal ([put it on your PATH](/docs/settings/cli/#put-it-on-your-path)).
+
 On Linux, `sha256sum -c` does the same check. The Mac download is signed with Visor's Apple Developer ID and notarized.
 
 ## Start it
@@ -39,20 +41,9 @@ visor
 
 ## Sign in to a model
 
-Chats need a [model provider](/docs/connect/models/). If you use Claude Code on this computer, `claude auth login` is enough. For any other provider, use the web app:
+Chats need a [model provider](/docs/connect/models/). On a new profile, `visor` opens setup, where you set a password and sign in to a model ([setup in the terminal](/docs/install/first-launch/#in-the-terminal)). That works over SSH too.
 
-1. Set a password, which browsers sign in with:
-
-   ```sh
-   visor durable stop
-   visor auth reset-password
-   visor durable start
-   ```
-
-2. Open `http://127.0.0.1:3141` and sign in with your account name on this computer and that password.
-3. Follow the [setup page](/docs/install/first-launch/).
-
-For a server, forward the port first with `ssh -L 3141:127.0.0.1:3141 <server>`, or [share it on your network](/docs/install/signing-in/#reach-visor-from-your-phone) with `visor durable share`.
+To open the web app of a server, forward the port with `ssh -L 3141:127.0.0.1:3141 <server>` and go to `http://127.0.0.1:3141`, or [share it on your network](/docs/install/signing-in/#reach-visor-from-your-phone) with `visor durable share`.
 
 ## Beside the desktop app
 

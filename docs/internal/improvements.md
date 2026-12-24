@@ -25,17 +25,17 @@ Left on the web on purpose:
 
 ## Mac app parity
 
-The native Mac app (`apps/macos/VisorMac`) should match the web feature for feature. This is still open.
+The native Mac app (`apps/macos/VisorMac`) should match the web feature for feature.
 
 ### Native release
 
-- Ship the native app as just "Visor": a notarized DMG and the Homebrew cask, with the Electrobun Mac build kept as a secondary download for older Macs.
-- Still open: the bundle ID, the macOS 27 minimum shown on the site, and an updater.
+- Keep the Electrobun Mac build as a secondary download for older Macs.
+- Still open: the macOS 27 minimum shown on the site, and an updater.
 - Sign builds with a stable identity, so a redeploy doesn't drop the backend's Local Network permission.
 
 ### Native extras
 
-Planned after parity, in no set order: actionable notifications, a Dock badge and menu, a Share extension and Services item ("Send to Visor"), separate windows and tabs, launch at login, Quick Look, and offering a just-taken screenshot in the composer. App Intents should surface through Shortcuts and Raycast rather than a Spotlight index.
+Planned after parity, in no set order: actionable notifications, a Dock badge and menu, a Share extension and Services item ("Send to Visor"), separate windows and tabs, Quick Look, and offering a just-taken screenshot in the composer. App Intents should surface through Shortcuts and Raycast rather than a Spotlight index.
 
 ## Later features
 
@@ -54,10 +54,10 @@ Todos never self-start; that violates the [product contract](north-star.md).
 
 ### Rex hosts without Visor
 
-Removed from main on 2026-12-05 to cut SSH and socket handling the owner rarely needed; the code is on the local branch `rex-hosts`. Until then, a pane on any linked Visor reaches a host with `ssh` or `rex -S`.
+Removed from main on 2026-12-05 (commit 1ee926ff6) to cut SSH and socket handling the owner rarely needed. Until then, a pane on any linked Visor reaches a host with `ssh` or `rex -S`.
 
 - If it returns, adding a host is a deliberate step: the owner adds it from the app, confirms it, and it's saved, with Rex's `hosts.put` and `hosts.remove` keeping Rex's list in step.
-- Don't list every host in Rex's list automatically. It holds duplicates, such as an auto-added `chad@atlas` beside a labelled "Atlas" for the same endpoint.
+- Don't list every host in Rex's list automatically. It holds duplicates, such as an auto-added `user@atlas` beside a labelled "Atlas" for the same endpoint.
 
 ### Pane chat on machines without Visor
 

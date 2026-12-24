@@ -34,7 +34,7 @@ Read [how Visor works](https://visor.chadlefort.com/docs/getting-started/how-vis
 
 Download from the [latest release](../../releases/latest) (a DMG for macOS 27 on Apple silicon, `.deb`, `.rpm` and Arch packages for Linux x86-64, or Visor for the terminal). Verify any download against its `.sha256` file with `sha256sum -c`.
 
-- [macOS](https://visor.chadlefort.com/docs/install/macos/): open `Visor-Native-<version>.dmg` and drag Visor Native to Applications, or run `brew install --cask chadlefort/visor/visor`. Releases are Developer ID signed and notarized, so updates keep macOS permissions. See [how the Mac app is signed](https://visor.chadlefort.com/docs/install/macos/#how-the-mac-app-is-signed).
+- [macOS](https://visor.chadlefort.com/docs/install/macos/): open `Visor-<version>.dmg` and drag Visor to Applications, or run `brew install --cask chadlefort/visor/visor`. Releases are Developer ID signed and notarized, so updates keep macOS permissions. See [how the Mac app is signed](https://visor.chadlefort.com/docs/install/macos/#how-the-mac-app-is-signed).
 - [Linux](https://visor.chadlefort.com/docs/install/linux/): install with your distro's package manager, then launch Visor from your app menu.
 - [Terminal](https://visor.chadlefort.com/docs/install/terminal/): Visor without the desktop app, for macOS and Linux, or for a server without a screen.
 - [Wall frame](https://visor.chadlefort.com/docs/frame/overview/#install-the-app): install `Visor-Frame-<version>.apk` with `adb install -r`, then pair it from Settings, Frame.
@@ -43,7 +43,7 @@ You need `git`. `gh` and `jira` are optional. First launch walks through profile
 
 ## Run from a checkout
 
-Install `git` and [Bun](https://bun.sh) 1.5.0 or later. On Linux, run `bun run setup` first to create the owner password account.
+Install `git` and [Bun](https://bun.sh) 1.5.0 or later. On Linux, run `bun run setup --no-voice` first to build Visor and create the owner password account. Without `--no-voice` it also installs the voice tools (ffmpeg, Piper and whisper.cpp), which can ask for your `sudo` password.
 
 ```sh
 bun install --frozen-lockfile
@@ -70,6 +70,8 @@ bun run format:spacing && bun run format
 bun run check
 bun run test
 ```
+
+`bun install` adds a commit hook that runs `bun run check`. It skips what this computer has no tools for, such as [Fallow](https://github.com/fallow-rs/fallow) (`bun add --global fallow@3.46.0`) or Xcode, and says so.
 
 ## Docs
 
@@ -107,4 +109,4 @@ It was built with heavy use of AI. I direct it, test it and use it daily, and I 
 
 ## License
 
-[MIT](LICENSE).
+[MIT](LICENSE), except the wake word models in [`apps/home-assistant/wakeword`](apps/home-assistant/wakeword/README.md) (`hey_visor.*` and `ok_visor.*`), which are CC BY-NC 4.0 for non-commercial use only, and other companies' logos and characters, listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

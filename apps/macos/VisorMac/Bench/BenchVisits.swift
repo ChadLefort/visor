@@ -2,7 +2,7 @@
   import AppKit
   import VisorKit
 
-  /// A screen the bench visits, with the web page `apps/app/src/build/bench/mac-web.ts` sets it beside.
+  /// A screen the bench visits, with the web page `apps/app/src/build/bench/mac/web.ts` sets it beside.
   struct BenchScreen {
     let name: String
     let show: @MainActor (BenchScript) -> Void

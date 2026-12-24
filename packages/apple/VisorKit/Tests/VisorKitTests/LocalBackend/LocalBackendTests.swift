@@ -95,20 +95,20 @@ import Testing
 
 #if os(macOS)
   @Test func locatesBundledPayloadAndBuildsLaunchArguments() throws {
-    let app = URL(filePath: "/Applications/Visor Native.app", directoryHint: .isDirectory)
+    let app = URL(filePath: "/Applications/Visor.app", directoryHint: .isDirectory)
     let bundle = try #require(LocalBackendBundle.locate(in: app, isExecutable: { _ in true }, exists: { _ in true }))
 
-    #expect(bundle.bun.path == "/Applications/Visor Native.app/Contents/MacOS/bun")
-    #expect(bundle.cli.path == "/Applications/Visor Native.app/Contents/Resources/app/server/backend-cli.js")
-    #expect(bundle.resources?.path == "/Applications/Visor Native.app/Contents/Resources/app")
-    #expect(bundle.workingDirectory.path == "/Applications/Visor Native.app/Contents/Resources/app")
+    #expect(bundle.bun.path == "/Applications/Visor.app/Contents/MacOS/bun")
+    #expect(bundle.cli.path == "/Applications/Visor.app/Contents/Resources/app/server/backend-cli.js")
+    #expect(bundle.resources?.path == "/Applications/Visor.app/Contents/Resources/app")
+    #expect(bundle.workingDirectory.path == "/Applications/Visor.app/Contents/Resources/app")
     #expect(
       bundle.arguments(profile: nil) == [
         "--no-env-file",
-        "/Applications/Visor Native.app/Contents/Resources/app/server/backend-cli.js",
+        "/Applications/Visor.app/Contents/Resources/app/server/backend-cli.js",
         "launch",
         "--resources",
-        "/Applications/Visor Native.app/Contents/Resources/app",
+        "/Applications/Visor.app/Contents/Resources/app",
       ])
 
     let profile = URL(filePath: "/tmp/private-profile", directoryHint: .isDirectory)
@@ -165,17 +165,17 @@ import Testing
 
 #if os(macOS)
   @Test func buildsStopArgumentsForBundledPayload() throws {
-    let app = URL(filePath: "/Applications/Visor Native.app", directoryHint: .isDirectory)
+    let app = URL(filePath: "/Applications/Visor.app", directoryHint: .isDirectory)
     let bundle = try #require(LocalBackendBundle.locate(in: app, isExecutable: { _ in true }, exists: { _ in true }))
     let profile = URL(filePath: "/tmp/private-profile", directoryHint: .isDirectory)
 
     #expect(
       bundle.arguments(command: .stop, profile: profile) == [
         "--no-env-file",
-        "/Applications/Visor Native.app/Contents/Resources/app/server/backend-cli.js",
+        "/Applications/Visor.app/Contents/Resources/app/server/backend-cli.js",
         "stop",
         "--resources",
-        "/Applications/Visor Native.app/Contents/Resources/app",
+        "/Applications/Visor.app/Contents/Resources/app",
         "--root",
         "/tmp/private-profile",
       ])

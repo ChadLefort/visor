@@ -3,7 +3,7 @@ title: Conversations
 description: Write messages, run shell commands, mention models and instances, and use shortcuts and the terminal.
 ---
 
-![A ticket's conversation waiting at the Branch stage, with the stage bar, the agent's research, a Start Branch button and the ticket details panel](../../../../assets/screenshots/conversation.webp)
+![A ticket's conversation waiting at the Publish stage, with the stage bar, the agent's work, a Start Publish button and the ticket details panel](../../../../assets/screenshots/conversation.webp)
 
 ## App shortcuts
 

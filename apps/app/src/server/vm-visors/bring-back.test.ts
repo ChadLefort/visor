@@ -5,12 +5,15 @@ import { join } from 'node:path';
 import { singleQuote } from '@visor/shared/terminal/shell-quote';
 
 import { commitIn, gitAt, makeRepo, removeRepos, writeIn } from '~/server/git/repo.fixture';
+import { putDevvmOnPath } from '~/server/vms/devvm.fixture';
 
 import { bringBack } from './bring-back';
 
-const { VISOR_CLI_PATH } = process.env;
+const { PATH, VISOR_CLI_PATH } = process.env;
 
 afterEach(async () => {
+  process.env.PATH = PATH;
+
   if (VISOR_CLI_PATH === undefined) delete process.env.VISOR_CLI_PATH;
   else process.env.VISOR_CLI_PATH = VISOR_CLI_PATH;
 
@@ -61,6 +64,7 @@ esac
   );
   await chmod(cli, 0o755);
   process.env.VISOR_CLI_PATH = cli;
+  await putDevvmOnPath(root);
 
   return { folder, there, head: () => gitAt(folder, 'rev-parse', 'HEAD') };
 };

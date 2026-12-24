@@ -124,7 +124,7 @@ test('the payload refuses a Bun its build did not record, and a directory in use
 });
 
 const builtNativeApp = async (root: string, executable = 'VisorMac') => {
-  const app = join(root, 'Visor Native.app');
+  const app = join(root, 'Preview.app');
 
   await mkdir(join(app, 'Contents/MacOS'), { recursive: true });
   await mkdir(join(app, 'Contents/Resources'), { recursive: true });

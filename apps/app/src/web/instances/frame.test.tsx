@@ -186,9 +186,9 @@ it('leaves the installed app for an instance on another site, which would refuse
   expect(render()).toContain('<iframe src="https://10.0.1.20:3142/"');
 });
 
-const cake = 'https://visor-cake.local.home.example';
-const m3 = 'https://visor-mac-m3.local.home.example';
-const m1 = 'https://visor-mac-m1.local:3141';
+const studio = 'https://visor-studio.local.home.example';
+const lab = 'https://visor-lab.local.home.example';
+const den = 'https://visor-den.local:3141';
 
 const signsInFrom = (from: string) => {
   globalThis.fetch = (async (path, init) =>
@@ -207,31 +207,31 @@ for (const [where, installed] of [
   it(`frames an instance beside it on the proxy domain in ${where}, and leaves between a proxy and a .local name`, async () => {
     const stub = stubWindow(installed);
 
-    stub.location.origin = cake;
-    signsInFrom(cake);
-    await switchInstance(m3);
-    expect(render()).toContain(`<iframe src="${m3}/api/auth/linked?claim=abc"`);
+    stub.location.origin = studio;
+    signsInFrom(studio);
+    await switchInstance(lab);
+    expect(render()).toContain(`<iframe src="${lab}/api/auth/linked?claim=abc"`);
     expect(stub.location.assign).not.toHaveBeenCalled();
 
-    await switchInstance(m1);
-    expect(stub.location.assign).toHaveBeenCalledWith(`${m1}/api/auth/linked?claim=abc`);
+    await switchInstance(den);
+    expect(stub.location.assign).toHaveBeenCalledWith(`${den}/api/auth/linked?claim=abc`);
 
     showInstance(null);
-    stub.location.origin = m1;
-    signsInFrom(m1);
-    await switchInstance(cake);
-    expect(stub.location.assign).toHaveBeenLastCalledWith(`${cake}/api/auth/linked?claim=abc`);
+    stub.location.origin = den;
+    signsInFrom(den);
+    await switchInstance(studio);
+    expect(stub.location.assign).toHaveBeenLastCalledWith(`${studio}/api/auth/linked?claim=abc`);
     expect(render()).toBe('');
   });
 
   it(`leaves ${where} from a proxy address the group does not know this instance by, which the others would not let frame them`, async () => {
     const stub = stubWindow(installed);
 
-    stub.location.origin = cake;
-    signsInFrom('https://visor-cake.local:3141');
-    await switchInstance(m3);
+    stub.location.origin = studio;
+    signsInFrom('https://visor-studio.local:3141');
+    await switchInstance(lab);
 
-    expect(stub.location.assign).toHaveBeenCalledWith(`${m3}/api/auth/linked?claim=abc`);
+    expect(stub.location.assign).toHaveBeenCalledWith(`${lab}/api/auth/linked?claim=abc`);
     expect(render()).toBe('');
   });
 }

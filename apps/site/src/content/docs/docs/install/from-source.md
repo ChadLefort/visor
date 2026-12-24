@@ -65,7 +65,17 @@ Closing the browser or desktop app leaves the backend running. See [machines and
 
 ## Build the Mac app
 
-On Apple silicon:
+You can build two Mac apps on Apple silicon: the one in the download, or an older one that shows the web app. Both are called Visor.app, so only one of them fits in Applications.
+
+### The app in the download
+
+```sh
+bun run mac:release --local-signing
+```
+
+This needs Xcode 27, Zig 0.17.1 (`brew install zig`) and [uv](https://docs.astral.sh/uv/). It writes a DMG with `Visor.app` to `apps/app/desktop-release`.
+
+### The web-based app
 
 ```sh
 bun run backend:stop
@@ -73,7 +83,7 @@ bun run desktop:install
 bun run desktop:open
 ```
 
-Stop the backend and quit Visor before reinstalling. `desktop:install` bundles the `visor` CLI from `cli:build` (or use [your own visor](/docs/settings/cli/#using-your-own-visor)), smoke-tests the build on a temporary profile, then replaces `/Applications/Visor.app`. See [the desktop app](/docs/settings/desktop/).
+This is a different app from the download, and `desktop:install` won't replace the downloaded one: move that one away first. Stop the backend and quit Visor before reinstalling. `desktop:install` bundles the `visor` CLI from `cli:build` (or use [your own visor](/docs/settings/cli/#using-your-own-visor)), smoke-tests the build on a temporary profile, then replaces `/Applications/Visor.app`. See [the desktop app](/docs/settings/desktop/).
 
 ### Keep macOS permissions across builds
 
@@ -107,4 +117,4 @@ git pull
 bun run setup
 ```
 
-Restart the backend afterward, and re-run `bun run desktop:install` if you use the self-built Mac app (without a [local signing identity](#keep-macos-permissions-across-builds), macOS will re-prompt for permissions).
+Restart the backend afterward, and build the Mac app again if you use one you built (without a [local signing identity](#keep-macos-permissions-across-builds), macOS will re-prompt for permissions).

@@ -43,7 +43,7 @@ jobs:
 
       - name: Typecheck and build
         run: bun run site:typecheck && bun run site:build
-        # The build looks up the latest release's files for the download buttons only with a token.
+        # The build reads the latest release's files for the download buttons, only with a token.
         env:
           GITHUB_TOKEN: ${{ github.token }}
 

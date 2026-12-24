@@ -2,12 +2,11 @@
 export const APP_NAME = 'Visor';
 export const MAC_APP = `${APP_NAME}.app`;
 export const BUNDLE_ID = 'dev.visor.desktop';
-export const NATIVE_APP_NAME = 'Visor Native';
-export const NATIVE_MAC_APP = `${NATIVE_APP_NAME}.app`;
 
-export const macDmgName = (version: string) =>
-  `${NATIVE_APP_NAME.replaceAll(' ', '-')}-${version}.dmg`;
+export const macDmgName = (version: string) => `${APP_NAME}-${version}.dmg`;
 
+// oxlint-disable-next-line visor/comments -- both Mac apps are called Visor.app
+/** The Mac app a release ships. `BUNDLE_ID` is the one `desktop:install` builds. */
 export const NATIVE_BUNDLE_ID = 'dev.visor.native';
 export const NATIVE_KEYCHAIN_SERVICE = 'visor.native';
 

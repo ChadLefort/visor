@@ -69,7 +69,7 @@ test('desktop focus mode lays the title and linked ticket inline and truncates t
 
   await expect(meta).toHaveAttribute(
     'title',
-    'AP-5457 · CI i18n job silently fails to commit translations since the @formatjs/cli-lib 9 upgrade',
+    'TEST-457 · Cube dropper silently fails to reset the pressure plates since the turret 9 upgrade',
   );
   await expect(page.locator('[aria-label="Focus plain title"] .run-title-meta')).toHaveCount(0);
 
@@ -124,7 +124,7 @@ test('desktop focus mode lays the title and linked ticket inline and truncates t
   expect(narrow.key.right).toBeLessThanOrEqual(narrow.headingRight + 1);
   await expect(detail).toHaveAttribute(
     'title',
-    'AP-5457 · CI i18n job silently fails to commit translations since the @formatjs/cli-lib 9 upgrade',
+    'TEST-457 · Cube dropper silently fails to reset the pressure plates since the turret 9 upgrade',
   );
   await expect(detail).toHaveCSS('text-overflow', 'ellipsis');
   await expect(summary).toHaveCSS('text-overflow', 'ellipsis');

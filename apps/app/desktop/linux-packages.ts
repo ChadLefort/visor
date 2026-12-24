@@ -50,7 +50,7 @@ const DEPENDS: Record<Packager, string[]> = {
 const desktopEntry = (title: string) => `[Desktop Entry]
 Type=Application
 Name=${title}
-Comment=Local development dashboard
+Comment=Work with your agents side by side
 Exec=${LINUX_APP_DIRECTORY}/bin/launcher
 Icon=${LINUX_PACKAGE}
 Categories=Development;
@@ -66,7 +66,7 @@ const packageConfig = ({ app, icon, entry, version }: PackageFiles) => {
     platform: 'linux',
     version,
     maintainer: 'Chad Lefort',
-    description: 'Local development dashboard',
+    description: 'Work with your agents side by side',
     overrides: Object.fromEntries(
       PACKAGERS.map((packager) => [packager, { depends: DEPENDS[packager] }]),
     ),

@@ -3,12 +3,15 @@ import { chmod } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { commitIn, gitAt, makeRepo, removeRepos, writeIn } from '~/server/git/repo.fixture';
+import { putDevvmOnPath } from '~/server/vms/devvm.fixture';
 
 import { discardVmWorktree, retireVmWorktree } from './worktree';
 
-const { VISOR_CLI_PATH } = process.env;
+const { PATH, VISOR_CLI_PATH } = process.env;
 
 afterEach(async () => {
+  process.env.PATH = PATH;
+
   if (VISOR_CLI_PATH === undefined) delete process.env.VISOR_CLI_PATH;
   else process.env.VISOR_CLI_PATH = VISOR_CLI_PATH;
 
@@ -34,6 +37,7 @@ esac
   );
   await chmod(cli, 0o755);
   process.env.VISOR_CLI_PATH = cli;
+  await putDevvmOnPath(root);
   gitAt(project, 'worktree', 'add', '-q', '-b', 'PROJ-1', path);
 
   return {

@@ -7,10 +7,10 @@ Visor for macOS needs macOS 27 or newer on Apple silicon, and bundles its own Bu
 
 ## Install
 
-1. Download `Visor-Native-<version>.dmg` from the [latest release](https://github.com/ChadLefort/visor/releases/latest) or [visor.chadlefort.com](https://visor.chadlefort.com).
+1. Download `Visor-<version>.dmg` from the [latest release](https://github.com/ChadLefort/visor/releases/latest) or [visor.chadlefort.com](https://visor.chadlefort.com).
 2. [Check the download](#check-the-download).
-3. Open the DMG and drag Visor Native to Applications.
-4. Open Visor Native from Applications and click **Open** on macOS's first-launch prompt.
+3. Open the DMG and drag Visor to Applications.
+4. Open Visor from Applications and click **Open** on macOS's first-launch prompt.
 
 ### Install with Homebrew
 
@@ -25,14 +25,14 @@ Homebrew adds the `chadlefort/visor` tap, verifies the release checksum and inst
 Download the `.sha256` file alongside the DMG and run:
 
 ```sh
-shasum -a 256 -c Visor-Native-<version>.dmg.sha256
+shasum -a 256 -c Visor-<version>.dmg.sha256
 ```
 
-`OK` confirms the DMG matches the release checksum (guarding against corrupt or tampered downloads, though not a compromised release page). To skip downloaded binaries altogether, [build Visor from source](/docs/install/from-source/#build-the-mac-app).
+`OK` confirms the DMG matches the release checksum (guarding against corrupt or tampered downloads, though not a compromised release page). To skip downloaded binaries altogether, [build the same app from source](/docs/install/from-source/#build-the-mac-app).
 
 ### How the Mac app is signed
 
-Inspect the signature with `codesign -dv --verbose=2 "/Applications/Visor Native.app"` and Gatekeeper status with `spctl -a -vv "/Applications/Visor Native.app"`:
+Inspect the signature with `codesign -dv --verbose=2 /Applications/Visor.app` and Gatekeeper status with `spctl -a -vv /Applications/Visor.app`:
 
 - **Release downloads.** Signed with Visor's Apple Developer ID, notarized and stapled for offline Gatekeeper checks (`Authority=Developer ID Application`, `accepted` with `source=Notarized Developer ID`). Because every release shares the same Developer ID, macOS permissions carry over across updates.
 - **Source builds.** Signed ad hoc by default (resetting permissions on each rebuild), unless you configure a [local signing identity](/docs/install/from-source/#keep-macos-permissions-across-builds).
@@ -45,12 +45,12 @@ Visor signs in automatically with your Mac's device key and opens the [setup pag
 
 Closing the window (⌘W) hides it while Visor and notifications keep running; click the Dock icon to restore it. Pressing ⌘Q quits the window while leaving the backend running for crons, Discord and remote devices.
 
-To stop the backend, choose **Stop Backend** from the Visor menu or **Stop Visor's backend** in Settings, Background (where you can also enable **Start Visor when you log in**).
+To stop the backend, choose **Stop Backend** from the Visor menu. To start Visor when you log in, turn on **Launch Visor at login** in Settings, General.
 
 ## Update
 
-Stop the backend, quit Visor, then replace `/Applications/Visor Native.app` with the new DMG, or run `brew upgrade --cask visor`. macOS permissions stay intact.
+Stop the backend, quit Visor, then replace `/Applications/Visor.app` with the new DMG, or run `brew upgrade --cask visor`. macOS permissions stay intact.
 
 ## Uninstall
 
-Stop the backend, quit Visor and remove `/Applications/Visor Native.app` (or run `brew uninstall --cask visor`). Delete `~/.config/visor` to remove conversations, settings and connector secrets, or run `brew uninstall --zap --cask visor` to also remove the app's own files, such as its browser profile in `~/Library/Application Support/dev.visor.native` ([where your data lives](/docs/install/data/)). Delete the `visor.native` items in Keychain Access to clear the app's saved sign-ins.
+Stop the backend, quit Visor and remove `/Applications/Visor.app` (or run `brew uninstall --cask visor`). Delete `~/.config/visor` to remove conversations, settings and connector secrets, or run `brew uninstall --zap --cask visor` to also remove the app's own files, such as its browser profile in `~/Library/Application Support/dev.visor.native` ([where your data lives](/docs/install/data/)). Delete the `visor.native` items in Keychain Access to clear the app's saved sign-ins.

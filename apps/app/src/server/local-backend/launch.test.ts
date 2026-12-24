@@ -687,7 +687,7 @@ test('bundledKeeper uses launcher only when it is the Mac bundle executable', as
   };
 
   const electrobun = await bundle('Visor.app', 'launcher');
-  const native = await bundle('Visor Native.app', 'VisorMac');
+  const native = await bundle('Released.app', 'VisorMac');
   const unbundled = await bundle('Loose.app');
 
   expect(await bundledKeeper(electrobun.bun, 'linux')).toEqual({});

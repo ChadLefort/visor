@@ -1,7 +1,7 @@
 # Builds every download the docs promise and publishes them as one GitHub release, with that
 # version's CHANGELOG.md section as its notes:
 #
-#   Visor-Native-<version>.dmg                    macOS on Apple silicon     mac, on macOS
+#   Visor-<version>.dmg                           macOS on Apple silicon     mac, on macOS
 #   visor-desktop_<version>_amd64.deb             Ubuntu and Debian, x86-64  linux, in desktop/linux.Dockerfile
 #   visor-desktop-<version>-1.x86_64.rpm          Fedora, x86-64             linux
 #   visor-desktop-<version>-1-x86_64.pkg.tar.zst  Arch, x86-64               linux
@@ -443,7 +443,7 @@ jobs:
         env:
           VERSION: ${{ needs.preflight.outputs.version }}
           FILES: >-
-            Visor-Native-<version>.dmg
+            Visor-<version>.dmg
             visor-desktop_<version>_amd64.deb
             visor-desktop-<version>-1.x86_64.rpm
             visor-desktop-<version>-1-x86_64.pkg.tar.zst

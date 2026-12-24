@@ -12,6 +12,7 @@ import {
   desktopComponents,
   fonts,
   iosLibraries,
+  logos,
   marks,
   skills,
 } from './components';
@@ -220,7 +221,13 @@ export const downloads = async (root: string): Promise<Download[]> => {
       file: 'packages/apple/VisorUI/Licenses/THIRD-PARTY-NOTICES.md',
       title: 'the Visor apps for iPhone and Mac',
       where: 'the app, under Settings, Open-source notices',
-      entries: [...iosLibraries(root), ...fonts(root, IOS_FONTS)],
+      entries: [
+        ...iosLibraries(root),
+        // tooling/ios/ios-icon-sets.ts draws the apps' icons from these.
+        ...logos(root),
+        ...reader.licensed(reader.named(['lucide-react', '@pierre/trees'])),
+        ...fonts(root, IOS_FONTS),
+      ],
     },
   ];
 };

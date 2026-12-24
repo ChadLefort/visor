@@ -2,7 +2,11 @@ import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { RELEASE } from '@visor/app/desktop/stage-layout';
-import { NATIVE_BUNDLE_ID, NATIVE_KEYCHAIN_SERVICE } from '@visor/shared/build/desktop-runtime';
+import {
+  APP_NAME,
+  NATIVE_BUNDLE_ID,
+  NATIVE_KEYCHAIN_SERVICE,
+} from '@visor/shared/build/desktop-runtime';
 
 import { ROOT } from '../repo';
 import { keptDerivedData } from './xcode';
@@ -14,6 +18,7 @@ export type BuildCommand = {
   identity?: string;
   adHoc: boolean;
   localSigning: boolean;
+  name: string;
   bundleId: string;
   keychainService: string;
   output: string;
@@ -46,6 +51,7 @@ const BUILD_OPTIONS = {
   identity: { type: 'string' },
   'ad-hoc': { type: 'boolean', default: false },
   'local-signing': { type: 'boolean', default: false },
+  name: { type: 'string', default: APP_NAME },
   'bundle-id': { type: 'string', default: NATIVE_BUNDLE_ID },
   'keychain-service': { type: 'string', default: NATIVE_KEYCHAIN_SERVICE },
   output: { type: 'string', default: DEFAULT_OUTPUT },
@@ -105,6 +111,7 @@ const parseBuildArgs = (args: string[], env: NodeJS.ProcessEnv): BuildCommand =>
     identity,
     adHoc,
     localSigning,
+    name: values.name,
     bundleId: values['bundle-id'],
     keychainService: values['keychain-service'],
     output: resolve(values.output),

@@ -6,7 +6,7 @@
       "transport": "stdio",
       "status": "error",
       "tools": 0,
-      "error": "ENOENT: no such file or directory, posix_spawn '/private/var/folders/jn/9h72l74108s91prlrkvsv71r0000gq/T/visor-demo-3gBkxk/home/.local/bin/turret-mcp'"
+      "error": "ENOENT: no such file or directory, posix_spawn '/home/chell/.local/bin/turret-mcp'"
     },
     {
       "name": "chamber-docs",

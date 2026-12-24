@@ -1,7 +1,7 @@
 // oxlint-disable-next-line visor/comments -- usage for site screenshots and launchers
 // Usage: bun shell-driver.fixture.tsx '<json script>' — prints one JSON line with frames before and
-// after each key; apps/site/screenshots/terminal.ts consumes the same output. Its launchers point
-// XDG_CONFIG_HOME at an empty home, so the shell loads the default config.
+// after each key. Its launchers point XDG_CONFIG_HOME at an empty home, so the shell loads the
+// default config.
 
 import type { RGBA } from '@opentui/core';
 import { testRender } from '@opentui/react/test-utils';

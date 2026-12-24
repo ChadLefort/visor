@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { knownCommit } from '@visor/shared/build/build-version';
-import { BUNDLE_ID, DEFAULT_APPLICATIONS, MAC_APP } from '@visor/shared/build/desktop-runtime';
+import { DEFAULT_APPLICATIONS, MAC_APP } from '@visor/shared/build/desktop-runtime';
 import { BACKEND_PORT } from '@visor/shared/network';
 import type { Platform } from '@visor/shared/profile/profile-files.node';
 import { parse } from 'plist';
@@ -46,12 +46,13 @@ const waitFor = async (
 const succeeds = async (run: Run, command: string[]) => (await run(command)).exitCode === 0;
 
 const quitApp = async ({ run, tick, say, app = APP }: Options) => {
-  const open = () => succeeds(run, ['/usr/bin/pgrep', '-f', `${app}/Contents/MacOS/launcher$`]);
+  const open = () =>
+    succeeds(run, ['/usr/bin/pgrep', '-f', `${app}/Contents/MacOS/(launcher|VisorMac)$`]);
 
   if (!(await open())) return false;
 
   say('== asking Visor to quit');
-  await run(['/usr/bin/osascript', '-e', `tell application id "${BUNDLE_ID}" to quit`]);
+  await run(['/usr/bin/osascript', '-e', `tell application "${app}" to quit`]);
 
   if (!(await waitFor(async () => !(await open()), 30, tick))) {
     throw new Error('Visor is still open. Quit it, then run this again.');
@@ -124,16 +125,16 @@ const runningBuild = async ({ platform, home, run, app = APP }: Options) => {
 };
 
 // The Mac app starts its own backend, with the Local Network access a checkout's backend lacks.
-const startAgain = async ({ platform, run, say }: Options, { app, service, backend }: Stopped) => {
+const startAgain = async ({ platform, run, say, app = APP }: Options, stopped: Stopped) => {
   const command =
-    platform === 'darwin' && (app || backend)
-      ? ['/usr/bin/open', '-b', BUNDLE_ID]
-      : service
+    platform === 'darwin' && (stopped.app || stopped.backend)
+      ? ['/usr/bin/open', app]
+      : stopped.service
         ? ['systemctl', '--user', 'start', SYSTEMD_SERVICE]
         : undefined;
 
   if (!command) {
-    if (backend) say('   The backend was stopped; start it again the way you started it.');
+    if (stopped.backend) say('   The backend was stopped; start it again the way you started it.');
 
     return;
   }

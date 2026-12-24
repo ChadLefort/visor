@@ -1,8 +1,8 @@
 import {
   APP_NAME,
+  MAC_APP,
   macDmgName,
   NATIVE_BUNDLE_ID,
-  NATIVE_MAC_APP,
 } from '@visor/shared/build/desktop-runtime';
 import { GITHUB, SITE_ORIGIN } from '@visor/shared/site';
 
@@ -20,7 +20,7 @@ export const visorCask = ({ version, sha256 }: { version: string; sha256: string
 
   url "${GITHUB}/releases/download/v#{version}/${macDmgName('#{version}')}"
   name "${APP_NAME}"
-  desc "Local development dashboard that works tickets with coding agents"
+  desc "App for working with coding agents side by side"
   homepage "${SITE_ORIGIN}/"
 
   livecheck do
@@ -31,7 +31,7 @@ export const visorCask = ({ version, sha256 }: { version: string; sha256: string
   depends_on arch: :arm64
   depends_on macos: ${MACOS}
 
-  app "${NATIVE_MAC_APP}"
+  app "${MAC_APP}"
 
   zap trash: [
     "~/.config/visor",

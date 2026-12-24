@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, mock, spyOn } from 'bun:test';
-import { chmod, mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
@@ -92,7 +92,7 @@ it.each(['executable', 'backend'])(
 
     expect(await runDurableCli(['status'], { applications })).toBe(1);
     expect(process.stderr.write).toHaveBeenCalledWith(
-      expect.stringContaining(`Install Visor Native.app in ${applications}`),
+      expect.stringContaining(`Install Visor.app in ${applications}`),
     );
     expect(await Bun.file(`${output}.args`).exists()).toBe(false);
   },
@@ -119,7 +119,7 @@ it('reads what the backend CLI prints, and throws when it fails or is missing', 
 
   await rm(backend);
   await expect(readDurableCli(['appearance'], { applications })).rejects.toThrow(
-    `Install Visor Native.app in ${applications}`,
+    `Install Visor.app in ${applications}`,
   );
 });
 
@@ -127,12 +127,6 @@ it('starts nothing where Visor is not installed', async () => {
   await rm(backend);
 
   expect(await startDurable({ applications })).toBe(false);
-});
-
-it('finds the backend in the Mac app a release installs', async () => {
-  await rename(join(applications, 'Visor.app'), join(applications, 'Visor Native.app'));
-
-  expect(await runDurableCli(['status'], { applications })).toBe(17);
 });
 
 it('runs the backend unpacked beside it, whatever app is installed', async () => {

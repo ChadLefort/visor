@@ -245,7 +245,7 @@ const openPane = async (
 ) => {
   const { browsers } = registry;
 
-  // Visor Native starts Chromium with a chat's first pane, so nothing answers until that pane appears.
+  // The Mac app starts Chromium with a chat's first pane, so nothing answers until that pane appears.
   const targets = await listTargets(registry, signal).catch((error: unknown) => {
     if (error instanceof BrowserUnreachable) return [];
 

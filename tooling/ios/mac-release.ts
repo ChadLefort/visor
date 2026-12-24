@@ -13,12 +13,11 @@ import {
 import { sha256 } from '@visor/app/desktop/runtime-integrity';
 import { RELEASE } from '@visor/app/desktop/stage-layout';
 import {
+  APP_NAME,
   desktopPlatform,
   macDmgName,
-  NATIVE_APP_NAME,
   NATIVE_BUNDLE_ID,
   NATIVE_KEYCHAIN_SERVICE,
-  NATIVE_MAC_APP,
 } from '@visor/shared/build/desktop-runtime';
 import * as z from 'zod/mini';
 
@@ -41,6 +40,7 @@ Build options:
   --identity <name>        Codesign identity (default: VISOR_SIGN_IDENTITY)
   --local-signing          Sign with this Mac's own identity (bun run desktop:signing)
   --ad-hoc                 Allow ad-hoc signing when no identity is provided
+  --name <name>            App name, also of the .app (default: ${APP_NAME})
   --bundle-id <id>         Release bundle identifier (default: ${NATIVE_BUNDLE_ID})
   --keychain-service <id>  Keychain service for the app's sign-ins (default: ${NATIVE_KEYCHAIN_SERVICE})
   --output <dir>           Output directory for DMG and .sha256 (default: apps/app/${RELEASE})
@@ -74,7 +74,7 @@ const buildNativeApp = async (command: BuildCommand, version: string) => {
     command.derivedData,
     ...MAC_SIGNING,
     `PRODUCT_BUNDLE_IDENTIFIER=${command.bundleId}`,
-    `INFOPLIST_KEY_CFBundleDisplayName=${NATIVE_APP_NAME}`,
+    `INFOPLIST_KEY_CFBundleDisplayName=${command.name}`,
     `MARKETING_VERSION=${version}`,
     `VISOR_KEYCHAIN_SERVICE=${command.keychainService}`,
   ]);
@@ -84,7 +84,7 @@ const buildNativeApp = async (command: BuildCommand, version: string) => {
 
 const stageBundleMetadata = async (
   app: string,
-  { bundleId, keychainService }: BuildCommand,
+  { name, bundleId, keychainService }: BuildCommand,
   version: string,
 ) => {
   const plistPath = join(app, 'Contents/Info.plist');
@@ -94,8 +94,8 @@ const stageBundleMetadata = async (
 
   await writeInfoPlist(plistPath, {
     ...info,
-    CFBundleName: NATIVE_APP_NAME,
-    CFBundleDisplayName: NATIVE_APP_NAME,
+    CFBundleName: name,
+    CFBundleDisplayName: name,
     CFBundleIdentifier: bundleId,
     CFBundleShortVersionString: version,
     VisorKeychainService: keychainService,
@@ -133,7 +133,7 @@ const runBuildCommand = async (command: BuildCommand) => {
   await mkdir(command.output, { recursive: true });
 
   const contents = await realpath(await mkdtemp(join(tmpdir(), 'visor-mac-release-')));
-  const app = join(contents, NATIVE_MAC_APP);
+  const app = join(contents, `${command.name}.app`);
   const dmg = join(command.output, macDmgName(version));
 
   try {
@@ -147,7 +147,7 @@ const runBuildCommand = async (command: BuildCommand) => {
     await installCefIntoApp(app, { sign: false });
 
     await packageMacRelease(app, {
-      title: NATIVE_APP_NAME,
+      title: command.name,
       dmg,
       contents,
       identity,
