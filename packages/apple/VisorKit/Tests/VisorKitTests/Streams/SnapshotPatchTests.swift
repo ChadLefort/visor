@@ -21,8 +21,12 @@ func applyPatch(_ base: [String: JSONValue], _ patch: SnapshotPatch<JSONValue>, 
   return value
 }
 
-@Test(arguments: ["snapshot-patch", "snapshot-patch-grow"]) func appliesPatchesLikeTypeScript(file: String) throws {
-  let cases = try sharedFixture("packages/shared/src/streams/\(file).fixtures.json", as: [PatchCase].self)
+@Test(arguments: [
+  "packages/shared/src/streams/snapshot-patch.fixtures.json",
+  "packages/shared/src/streams/snapshot-patch-grow.fixtures.json",
+])
+func appliesPatchesLikeTypeScript(fixture: String) throws {
+  let cases = try sharedFixture(fixture, as: [PatchCase].self)
 
   try #require(!cases.isEmpty)
 
