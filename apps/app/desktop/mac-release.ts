@@ -41,6 +41,39 @@ export type NotarizeOptions = {
   run?: (command: string[]) => Promise<void>;
 };
 
+const submitZipped = async (
+  path: string,
+  credentials: string[],
+  run: (command: string[]) => Promise<void>,
+) => {
+  const scratch = await mkdtemp(join(tmpdir(), 'visor-notarize-'));
+  const zip = join(scratch, `${basename(path, '.app')}.zip`);
+
+  try {
+    await run(['/usr/bin/ditto', '-c', '-k', '--keepParent', path, zip]);
+    await run(['/usr/bin/xcrun', 'notarytool', 'submit', zip, ...credentials, '--wait']);
+  } finally {
+    await rm(scratch, { recursive: true, force: true });
+  }
+};
+
+// oxlint-disable-next-line visor/comments -- a ticket can't be stapled to a folder or a bare program, so macOS asks Apple for it
+export const notarizeFolder = async (
+  folder: string,
+  program: string,
+  { profile, run = runCommand }: NotarizeOptions = {},
+) => {
+  await submitZipped(folder, notaryCredentials(profile), run);
+  await run([
+    '/usr/bin/codesign',
+    '--verify',
+    '--strict',
+    '-R=notarized',
+    '--check-notarization',
+    program,
+  ]);
+};
+
 export const notarizeAndStaple = async (
   path: string,
   { profile, run = runCommand }: NotarizeOptions = {},
@@ -50,16 +83,8 @@ export const notarizeAndStaple = async (
   if (path.endsWith('.app')) {
     // oxlint-disable-next-line visor/comments -- stapler staples an app, not a zip
     // Notarizing a zip of the app lets its ticket be stapled before it goes in the DMG.
-    const scratch = await mkdtemp(join(tmpdir(), 'visor-notarize-'));
-    const zip = join(scratch, `${basename(path, '.app')}.zip`);
-
-    try {
-      await run(['/usr/bin/ditto', '-c', '-k', '--keepParent', path, zip]);
-      await run(['/usr/bin/xcrun', 'notarytool', 'submit', zip, ...credentials, '--wait']);
-      await run(['/usr/bin/xcrun', 'stapler', 'staple', path]);
-    } finally {
-      await rm(scratch, { recursive: true, force: true });
-    }
+    await submitZipped(path, credentials, run);
+    await run(['/usr/bin/xcrun', 'stapler', 'staple', path]);
 
     return;
   }
@@ -143,16 +168,15 @@ export const verifyMacRelease = async (
 
 type MacRelease = {
   title: string;
-  version: string;
-  output: string;
+  dmg: string;
   contents: string;
   identity?: string | SigningIdentity;
-  notarize?: boolean;
+  notarize: boolean;
   notaryProfile?: string;
 } & Pick<Parameters<typeof signMacRelease>[1], 'entitlements' | 'host'>;
 
-const signAndNotarize = async (app: string, release: MacRelease, shouldNotarize: boolean) => {
-  const { identity, entitlements, host, notaryProfile } = release;
+const signAndNotarize = async (app: string, release: MacRelease) => {
+  const { identity, entitlements, host, notarize, notaryProfile } = release;
 
   const signer = typeof identity === 'string' ? identity : LOCAL_SIGNING_NAME;
 
@@ -160,7 +184,7 @@ const signAndNotarize = async (app: string, release: MacRelease, shouldNotarize:
 
   await signMacRelease(app, { identity, entitlements, host, run: runCommand });
 
-  if (shouldNotarize) await notarizeAndStaple(app, { profile: notaryProfile });
+  if (notarize) await notarizeAndStaple(app, { profile: notaryProfile });
 };
 
 export const packageMacRelease = async (app: string, release: MacRelease) => {
@@ -168,16 +192,13 @@ export const packageMacRelease = async (app: string, release: MacRelease) => {
 
   if (!dmgbuild) throw new Error('Building the DMG needs uv: brew install uv.');
 
-  const { title, version, output, contents, identity, notaryProfile } = release;
-  const shouldNotarize = release.notarize ?? Boolean(identity);
+  const { title, dmg, contents, identity, notarize, notaryProfile } = release;
 
-  if (shouldNotarize && !identity) {
+  if (notarize && !identity) {
     throw new Error('Notarizing requires a signing identity.');
   }
 
-  await signAndNotarize(app, release, shouldNotarize);
-
-  const dmg = join(output, `${title.replaceAll(' ', '-')}-${version}.dmg`);
+  await signAndNotarize(app, release);
 
   // oxlint-disable-next-line visor/comments -- dmgbuild writes .DS_Store without Finder
   // Finder's window for the DMG: the app and Applications on the background's tiles. dmgbuild writes
@@ -203,7 +224,5 @@ export const packageMacRelease = async (app: string, release: MacRelease) => {
     await runCommand(['/usr/bin/codesign', '--timestamp', ...identityArguments(identity), dmg]);
   }
 
-  if (shouldNotarize) await notarizeAndStaple(dmg, { profile: notaryProfile });
-
-  return dmg;
+  if (notarize) await notarizeAndStaple(dmg, { profile: notaryProfile });
 };

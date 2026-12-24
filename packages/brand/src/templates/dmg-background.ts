@@ -11,7 +11,7 @@ export const DMG_BACKGROUND = { width: 2560, height: 1600 };
 
 // oxlint-disable-next-line visor/comments -- Finder and dmgbuild layout quirks
 /**
- * Finder's window, which desktop/release.ts hands dmgbuild: Visor.app and Applications sit on the
+ * Finder's window, which desktop/mac-release.ts hands dmgbuild: the app and Applications sit on the
  * tiles at `icons`, and the background and volume icon dmgbuild adds go to `hidden`, the
  * background's far corner, out of sight when Finder shows hidden files, even in a window a tiling
  * window manager stretches.

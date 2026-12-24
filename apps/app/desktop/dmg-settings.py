@@ -1,4 +1,4 @@
-# dmgbuild settings for the release DMG (desktop/release.ts runs it with -D app=… -D background=…
+# dmgbuild settings for the release DMG (desktop/mac-release.ts runs it with -D app=… -D background=…
 # -D window=…). dmgbuild writes Finder's layout itself, so the DMG builds without a GUI session or
 # Automation access.
 import json
@@ -7,7 +7,7 @@ import os.path
 app = defines["app"]  # noqa: F821, dmgbuild supplies `defines`
 name = os.path.basename(app)
 
-# LZMA, which macOS mounts from 10.15 on; Visor needs Sequoia anyway.
+# LZMA, which macOS mounts from 10.15 on; Visor needs macOS 27 anyway.
 format = "ULMO"
 files = [app]
 symlinks = {"Applications": "/Applications"}

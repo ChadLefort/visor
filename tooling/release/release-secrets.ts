@@ -1,3 +1,4 @@
+// oxlint-disable-next-line visor/comments -- how to run it, and what Apple and Android ask for
 // Sets the Release workflow's secrets on GitHub, from a Developer ID .p12 and the frame's keystore.
 // Either half can be skipped, and running it again replaces what it sets. On a Mac:
 //
@@ -6,7 +7,8 @@
 // The .p12 goes into a throwaway keychain, as the workflow imports it, and must hold exactly one
 // Developer ID Application identity; the identity and team ID come from it. Apple checks the Apple
 // ID and app-specific password as they're saved in the visor-notary keychain profile, which
-// `APPLE_NOTARY_PROFILE=visor-notary bun run desktop:release` signs and notarizes with on this Mac.
+// `APPLE_NOTARY_PROFILE=visor-notary bun run mac:release --notarize` signs and notarizes with on
+// this Mac.
 // The frame's keystore must be the one the installed frame app is signed with: Android refuses an
 // update signed with another key.
 import { mkdtemp, rm } from 'node:fs/promises';

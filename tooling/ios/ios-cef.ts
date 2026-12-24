@@ -1,17 +1,17 @@
-import { copyFile, lstat, mkdir, readdir, readFile, rm } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
+import { copyFile, lstat, mkdir, readdir, readFile, rename, rm } from 'node:fs/promises';
+import { dirname, join, resolve } from 'node:path';
 
 import { keepEnglishLocales } from '@visor/app/desktop/cef-locales';
 import { CEF_FRAMEWORK } from '@visor/app/desktop/framework-signing';
 import { readInfoPlist, writeInfoPlist } from '@visor/app/desktop/info-plist';
-import { hutchHome, stageCache } from '@visor/app/desktop/stage-cache';
+import { sha256 } from '@visor/app/desktop/runtime-integrity';
+import { stageCache } from '@visor/app/desktop/stage-cache';
+
+import { CEF } from './cef-pin';
 
 const REPO_ROOT = resolve(import.meta.dir, '../..');
 const BRIDGE_DIR = join(import.meta.dir, 'cef');
 const ENTITLEMENTS = join(REPO_ROOT, 'apps/macos/VisorMac/VisorMac.entitlements');
-
-// Matches Electrobun 2.0.6's pinned CEF release when Hutch's local cache is absent.
-const FALLBACK_CEF_VERSION = '156.0.7+g47dbc1d+chromium-156.0.8078.17';
 
 const HELPERS = [
   ['', 'helper'],
@@ -47,55 +47,37 @@ const exists = async (path: string) => {
   }
 };
 
-// Reads the CEF version and cached framework from Hutch's Electrobun cache (one owner).
-const locateElectrobunCef = async () => {
-  const releasesDir = join(hutchHome, 'releases/electrobun');
-  let version = FALLBACK_CEF_VERSION;
-  let framework: string | undefined;
+const downloadCef = async (into: string) => {
+  const archive = `${into}.tar.bz2`;
+  const partial = `${into}.partial`;
+  const url = `https://cef-builds.spotifycdn.com/cef_binary_${encodeURIComponent(CEF.build)}_macosarm64_minimal.tar.bz2`;
 
-  if (await exists(releasesDir)) {
-    const entries = (await readdir(releasesDir)).sort().reverse();
+  await mkdir(dirname(into), { recursive: true });
 
-    for (const entry of entries) {
-      const root = join(releasesDir, entry, 'macos-arm64');
-      const versionFile = join(root, 'api/shared/cef-version.ts');
-      const fw = join(root, 'cef', CEF_FRAMEWORK);
+  try {
+    await run(['curl', '-fsSL', '-o', archive, url]);
 
-      if (await exists(versionFile)) {
-        const text = await readFile(versionFile, 'utf8');
-        const cef = /CEF_VERSION\s*=\s*[`'"]([^`'"]+)[`'"]/.exec(text)?.[1];
-        const chromium = /CHROMIUM_VERSION\s*=\s*[`'"]([^`'"]+)[`'"]/.exec(text)?.[1];
+    const found = sha256(await readFile(archive));
 
-        if (cef && chromium) version = `${cef}+chromium-${chromium}`;
-      }
-
-      if (await exists(fw)) {
-        framework = fw;
-        break;
-      }
+    if (found !== CEF.sha256) {
+      throw new Error(`CEF's download has the SHA-256 ${found}, not the pinned ${CEF.sha256}.`);
     }
-  }
 
-  return { version, framework };
+    await rm(partial, { recursive: true, force: true });
+    await mkdir(partial);
+    await run(['tar', '-xjf', archive, '--strip-components=1', '-C', partial]);
+    await rename(partial, into);
+  } finally {
+    await rm(archive, { force: true });
+  }
 };
 
-const ensureCefDistribution = async (version: string) => {
-  const cacheDir = join(stageCache, 'cef-headers', version);
-  const includeDir = join(cacheDir, 'include');
+const cefDistribution = async () => {
+  const directory = join(stageCache, 'cef', CEF.sha256);
 
-  if (await exists(includeDir)) return cacheDir;
+  if (!(await exists(directory))) await downloadCef(directory);
 
-  await mkdir(cacheDir, { recursive: true });
-
-  const encoded = encodeURIComponent(version);
-  const url = `https://cef-builds.spotifycdn.com/cef_binary_${encoded}_macosarm64_minimal.tar.bz2`;
-  const archive = join(cacheDir, 'cef.tar.bz2');
-
-  await run(['curl', '-fsSL', '-o', archive, url]);
-  await run(['tar', '-xjf', archive, '--strip-components=1', '-C', cacheDir]);
-  await rm(archive, { force: true });
-
-  return cacheDir;
+  return directory;
 };
 
 const compileArtifacts = async (cefRoot: string, outDir: string) => {
@@ -140,15 +122,8 @@ export const installCefIntoApp = async (
   app: string,
   { identity = '-', sign: signAll = true }: { identity?: string; sign?: boolean } = {},
 ) => {
-  const { version, framework: cachedFramework } = await locateElectrobunCef();
-  const distDir = await ensureCefDistribution(version);
-  const frameworkSrc = cachedFramework ?? join(distDir, 'Release', CEF_FRAMEWORK);
-
-  if (!(await exists(frameworkSrc))) {
-    throw new Error(`CEF framework not found at ${frameworkSrc}`);
-  }
-
-  const buildDir = join(stageCache, 'cef-bridge', version);
+  const distDir = await cefDistribution();
+  const buildDir = join(stageCache, 'cef-bridge', CEF.build);
   const { dylib, helper } = await compileArtifacts(distDir, buildDir);
 
   const info = await readInfoPlist(join(app, 'Contents/Info.plist'));
@@ -174,7 +149,7 @@ export const installCefIntoApp = async (
 
   await rm(destFramework, { recursive: true, force: true });
   // APFS clone avoids copying 276 MB on local dev builds.
-  await run(['cp', '-cR', frameworkSrc, destFramework]);
+  await run(['cp', '-cR', join(distDir, 'Release', CEF_FRAMEWORK), destFramework]);
   await keepEnglishLocales(destFramework);
 
   // oxlint-disable-next-line visor/comments -- CEF's README lists these two as optional, for software rendering only
@@ -182,6 +157,11 @@ export const installCefIntoApp = async (
   for (const file of ['libvk_swiftshader.dylib', 'vk_swiftshader_icd.json']) {
     await rm(join(destFramework, 'Libraries', file), { force: true });
   }
+
+  await copyFile(
+    join(distDir, 'CREDITS.html'),
+    join(app, 'Contents/Resources/Chromium-CREDITS.html'),
+  );
 
   const destDylib = join(frameworks, 'libVisorCEF.dylib');
 
@@ -242,7 +222,7 @@ export const installCefIntoApp = async (
     for (const helperApp of helperApps) await signTarget(helperApp, '-', true);
   }
 
-  return { version, app, destFramework, destDylib, helpers: helperApps.length };
+  return { version: CEF.build, app, destFramework, destDylib, helpers: helperApps.length };
 };
 
 if (import.meta.main) {
