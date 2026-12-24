@@ -68,6 +68,7 @@ nonisolated struct DotPatch: Hashable, Sendable {
 struct DitherDots: View {
   let shape: DotPatch.Shape
   let size: CGSize
+  var onDraw: (CGImage) -> Void = { _ in }
   @State private var drawn: CGImage?
 
   var body: some View {
@@ -89,6 +90,7 @@ struct DitherDots: View {
         guard let image = await patch.image(), !Task.isCancelled else { return }
 
         drawn = image
+        onDraw(image)
       }
   }
 }
