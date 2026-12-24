@@ -65,7 +65,7 @@ export const FEATURE_GROUPS = [
       },
       {
         name: 'jira',
-        line: 'Start a ticket from your board, and its chat stays linked to it.',
+        line: 'Your boards, in the app. Move tickets, comment on them and start one.',
         Icon: SquareKanban,
       },
     ],

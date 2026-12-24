@@ -28,6 +28,7 @@ struct AttachedPick: Identifiable {
 
 struct AttachmentTray: View {
   static let size: CGFloat = 72
+  static let widest: CGFloat = 168
   static let radius: CGFloat = 14
 
   let items: [AttachmentThumb]
@@ -175,7 +176,7 @@ private struct ClipTile<Icon: View, Lines: View>: View {
     .padding(.leading, 10)
     .padding(.trailing, 22)
     .padding(.vertical, 9)
-    .frame(width: 168, height: AttachmentTray.size, alignment: .topLeading)
+    .frame(width: AttachmentTray.widest, height: AttachmentTray.size, alignment: .topLeading)
     .background(Palette.panelLight, in: .rect(cornerRadius: AttachmentTray.radius))
     .contentShape(.rect(cornerRadius: AttachmentTray.radius))
     .overlay(alignment: .topTrailing) {
@@ -255,9 +256,11 @@ private struct AttachedPickClip: View {
     if pick.image.data != nil {
       Button(action: open) {
         PictureView(
-          picture: .attached(pick.image), box: CGSize(width: AttachmentTray.size * 1.5, height: AttachmentTray.size),
-          fill: true
+          picture: .attached(pick.image), box: CGSize(width: AttachmentTray.widest, height: AttachmentTray.size),
+          radius: 0
         )
+        .frame(minWidth: AttachmentTray.size * 1.5, minHeight: AttachmentTray.size)
+        .background(Palette.panelLight)
         .clipShape(.rect(cornerRadius: AttachmentTray.radius))
         .contentShape(.rect(cornerRadius: AttachmentTray.radius))
       }

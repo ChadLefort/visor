@@ -224,6 +224,16 @@ it('gives the reason devvm failed without its progress', async () => {
   await expect(listVms(run)).rejects.toThrow(/^devvm failed: The copy failed\. Run devvm again\.$/);
 });
 
+it('keeps a token devvm printed out of the reason it failed', async () => {
+  const run = mock<DevvmRun>(async () => ({
+    stdout: '',
+    output: 'npm error 401 for _authToken=abcdef123456',
+    exitCode: 1,
+  }));
+
+  await expect(listVms(run)).rejects.toThrow(/401 for _authToken=\[redacted\]$/);
+});
+
 const OWNERS = { stripe: [], 'visor-login-elsewhere': ['devvm-other'] };
 
 const deleting = (refusal?: string) => {

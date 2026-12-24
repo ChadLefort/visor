@@ -22,6 +22,7 @@ final class BrowserTools {
   init(for page: CEFDevToolsClient, in context: BrowserContext?, opensPage: @escaping (URL) -> Void) {
     self.page = page
     self.opensPage = opensPage
+    hosts.draws = { [weak self] in try? await self?.front?.drawn() }
 
     let box = Unmanaged.passRetained(self)
 
@@ -145,9 +146,10 @@ final class BrowserTools {
     guard front != nil else { return page.closeSession(opened) }
 
     session = opened
-    ready = true
     run(try? DevToolsLink.attach(opened))
     reveal()
+    try? await front?.drawn()
+    ready = true
   }
 
   private func reveal() {

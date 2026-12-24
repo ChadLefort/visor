@@ -77,6 +77,8 @@ final class ExtensionPage {
     CEFRuntime.shared.fitContent(handle, between: smallest, and: largest)
   }
 
+  func drawn() async { try? await page?.drawn() }
+
   func onClose(_ close: @escaping () -> Void) { asksToClose = close }
 
   func close() {

@@ -1,4 +1,5 @@
-import { isProfileLocked, withProfileLock } from '~/server/database/owned-store';
+import { withProfileLock } from '~/server/database/owned-store';
+import { isProfileLocked } from '~/server/database/profile-lock';
 import { sharedProfilePaths } from '~/server/database/profile-paths';
 import { clearStartupError } from '~/server/local-backend/startup-error';
 

@@ -32,6 +32,11 @@ final class PaneModel: Identifiable {
     var before: PaneWorkspace?
   }
 
+  struct Held {
+    let face: PaneFace
+    let tab: String
+  }
+
   let id: PaneID
   let navigation: Navigation
   let history: History
@@ -39,6 +44,9 @@ final class PaneModel: Identifiable {
   var origin: Origin?
   var choosing = false
   var replacing = false
+  private(set) var arriving = false
+  private(set) var held: Held?
+  private var landed: History.Spot?
   var gone: String?
   var composing: NewChatRequest?
   var companion: PaneID?
@@ -90,6 +98,10 @@ final class PaneModel: Identifiable {
       navigation.paths[place] = paths.compactMap(PaneRoutes.route)
       self.init(id: id, navigation: navigation, showing: .page)
     }
+  }
+
+  var picking: Bool {
+    if case .empty = showing { true } else { replacing || arriving }
   }
 
   var isPage: Bool {
@@ -247,16 +259,55 @@ final class PaneModel: Identifiable {
 
   func published(at depth: Int) -> PaneTitle? { titles[depth]?.title }
 
+  // oxlint-disable-next-line visor/comments -- SwiftUI draws a page a pass or more after it was asked for
+  /// Whether the content has something of its own to show, so the picker over it can go.
+  var settled: Bool {
+    switch showing {
+    case .page: landed == spot
+    case .terminal(let terminal): terminal.activity != .starting
+    case .rex(let rex): rex.settled
+    case .browser(let browser): browser.session.shown?.drawing != true
+    case .empty, .newChat, .tools, .device, .vmDesktop: true
+    }
+  }
+
+  func land(on place: Place, _ path: [Route]) { landed = History.Spot(place: place, path: path) }
+
+  // oxlint-disable-next-line visor/comments -- Observation tells of a navigation change only in a later pass, after SwiftUI has drawn
+  /// Runs a choice from the picker and turns to the page it went to in the same pass, so what the pane held before is
+  /// never drawn again.
+  func take(_ choice: () -> Void, calling name: Held) {
+    let before = Shown(navigation)
+
+    choice()
+
+    defer { held = arriving ? name : nil }
+
+    guard Shown(navigation) != before else { return }
+
+    if isPage { arriving = !settled } else { turnToPage() }
+  }
+
   private func turn(to next: Showing) {
+    let picked = picking
+
     end()
+    showing = next
+
+    if picked, !settled { arriving = true } else { settle() }
+
+    watch()
+  }
+
+  func settle() {
+    arriving = false
+    held = nil
     origin = nil
     choosing = false
     replacing = false
     gone = nil
     composing = nil
     companion = nil
-    showing = next
-    watch()
   }
 
   func move(_ direction: HistoryDirection, among tabs: [Place]) -> History.Move? {

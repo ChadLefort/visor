@@ -7,7 +7,8 @@ import * as z from 'zod/mini';
 import { strictArguments } from '~/server/cli/arguments';
 
 import { embeddedSource } from './embedded-source';
-import { isProfileLocked, openOwnedStore, withPinnedProfile } from './owned-store';
+import { openOwnedStore, withPinnedProfile } from './owned-store';
+import { isProfileLocked } from './profile-lock';
 
 const databaseHelp = `Visor database tools
 

@@ -10,6 +10,11 @@ import SwiftUI
 final class BrowserPageHosts {
   let page: NSView
   let keys: BrowserPageKeys?
+  var draws: (() async -> Void)?
+  var paced = false {
+    didSet { if !paced { fit() } }
+  }
+  private var drawing = false
   private var hosts: [Held] = []
   private var waiting: ((NSWindow?) -> Void)?
 
@@ -21,7 +26,6 @@ final class BrowserPageHosts {
     self.keys = keys
     page = NSView(frame: NSRect(x: 0, y: 0, width: 1024, height: 768))
     page.wantsLayer = true
-    page.autoresizingMask = [.width, .height]
   }
 
   fileprivate func shown(_ host: BrowserTabHost) {
@@ -47,6 +51,25 @@ final class BrowserPageHosts {
     if let act = waiting {
       waiting = nil
       act(page.window)
+    }
+  }
+
+  // oxlint-disable-next-line visor/comments -- Chromium lays a page out in another process, and sizes sent faster than it draws pile up
+  /// Gives the page the size of its host. While a divider is dragged the next size waits until the page has drawn
+  /// the last one.
+  fileprivate func fit() {
+    guard let host = page.superview, page.frame != host.bounds, !(paced && drawing) else { return }
+
+    page.frame = host.bounds
+
+    guard paced, let draws else { return }
+
+    drawing = true
+
+    Task { [weak self] in
+      await draws()
+      self?.drawing = false
+      self?.fit()
     }
   }
 
@@ -84,6 +107,14 @@ final class BrowserTabHost: NSView {
   private var watch: NSKeyValueObservation?
 
   var keys: BrowserPageKeys? { hosts.keys }
+
+  static func pages(in view: NSView) -> [BrowserPageHosts] {
+    if view.isHidden { return [] }
+
+    if let host = view as? BrowserTabHost { return host.showing ? [host.hosts] : [] }
+
+    return view.subviews.flatMap(pages)
+  }
 
   fileprivate init(hosts: BrowserPageHosts, place: BrowserTabPlace) {
     self.hosts = hosts
@@ -124,7 +155,7 @@ final class BrowserTabHost: NSView {
     super.layout()
     follow()
 
-    if hosts.page.superview === self { hosts.page.frame = bounds }
+    if hosts.page.superview === self { hosts.fit() }
   }
 
   // oxlint-disable-next-line visor/comments -- Chromium draws each new document in a view of its own, and AppKit gives a removed view's keys to the window

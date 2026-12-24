@@ -7,7 +7,6 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { SqliteStorage } from '@earendil-works/pi-durable/storage/sqlite';
 import { errorCode, isMissing } from '@visor/shared/fs-errors';
 import { drizzle } from 'drizzle-orm/bun-sqlite';
-import lockfile from 'proper-lockfile';
 
 import { isPrivate } from '~/server/files/private-files';
 import type { PrivateKind } from '~/server/files/private-files';
@@ -15,6 +14,7 @@ import { timeStartup } from '~/server/runtime/startup-timing';
 
 import { DatabaseAccess } from './access';
 import { migrateDatabase } from './migrate';
+import { lockProfile } from './profile-lock';
 import * as schema from './schema';
 import { createSqliteFacade } from './sqlite-facade';
 import { inspectDatabaseFormat, NewerStorageError, UpgradeRequiredError } from './storage-format';
@@ -76,32 +76,19 @@ const canonicalProfilePath = async (input: ProfileOwnershipOptions) => {
   return path;
 };
 
-const PROFILE_LOCK = { realpath: false, stale: 10_000 } as const;
-
-export const PROFILE_LOCK_STALE_MS = PROFILE_LOCK.stale;
-
-export const profileHeld = (database: string) => lockfile.check(database, PROFILE_LOCK);
-
-export const isProfileLocked = (error: unknown) => errorCode(error) === 'ELOCKED';
-
-const lockProfile = (
+const ownProfile = (
   path: string,
   input: ProfileOwnershipOptions,
   compromised: AbortController,
   state: ProfileState,
 ) =>
-  lockfile.lock(path, {
-    ...PROFILE_LOCK,
-    retries: 0,
-    update: 2000,
-    onCompromised: () => {
-      compromised.abort(new Error('Exclusive application storage ownership was lost.'));
+  lockProfile(path, () => {
+    compromised.abort(new Error('Exclusive application storage ownership was lost.'));
 
-      if (input.onCompromised) input.onCompromised();
-      else if (state.published) {
-        throw new Error('Exclusive application storage ownership was lost.');
-      }
-    },
+    if (input.onCompromised) input.onCompromised();
+    else if (state.published) {
+      throw new Error('Exclusive application storage ownership was lost.');
+    }
   });
 
 const createProfileFile = async (path: string) => {
@@ -186,7 +173,7 @@ const acquireProfile = async (input: ProfileOwnershipOptions) => {
     : compromised.signal;
 
   const state: ProfileState = { published: false, active: true };
-  const release = await lockProfile(path, input, compromised, state);
+  const release = await ownProfile(path, input, compromised, state);
   let file: ProfileFile | undefined;
 
   try {
@@ -257,7 +244,7 @@ export const withProfileLock = async <T>(
     : compromised.signal;
 
   const state: ProfileState = { published: false, active: true };
-  const release = await lockProfile(path, { database, ...options }, compromised, state);
+  const release = await ownProfile(path, { database, ...options }, compromised, state);
 
   try {
     signal.throwIfAborted();

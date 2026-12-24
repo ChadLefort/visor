@@ -1,5 +1,7 @@
 import { afterEach, expect, test } from 'bun:test';
 
+import { configure, getConfig } from '@logtape/logtape';
+import type { LogRecord } from '@logtape/logtape';
 import {
   LINK_ACCEPT_PATH,
   LINK_MEMBERSHIP_PATH,
@@ -18,11 +20,29 @@ import { isNewerRecord, parseRecordsRequest } from './records';
 import { createLinkService, parseChange } from './service';
 import { parseExchange } from './trade';
 
-const cleanups: (() => void)[] = [];
+const cleanups: (() => unknown)[] = [];
 
-afterEach(() => {
-  for (const close of cleanups.splice(0)) close();
+afterEach(async () => {
+  for (const close of cleanups.splice(0)) await close();
 });
+
+const captureLogs = async () => {
+  const logging = getConfig();
+  const records: LogRecord[] = [];
+
+  await configure({
+    sinks: { capture: (record) => void records.push(record) },
+    loggers: [
+      { category: ['visor', 'link', 'records'], sinks: ['capture'], lowestLevel: 'info' },
+      { category: ['logtape', 'meta'], lowestLevel: 'warning' },
+    ],
+    reset: true,
+  });
+
+  cleanups.push(() => logging && configure({ ...logging, reset: true }));
+
+  return records;
+};
 
 type Copies = Record<RecordKind, Map<string, SyncRecord>>;
 
@@ -250,6 +270,34 @@ test('only the leader fires synced reminders, held here while it’s away, until
   tower.online = true;
   await macbook.service.setMaster({ url: macbookUrl });
   expect(macbook.service.heldReminders()).toEqual(none);
+});
+
+test('a leader that is switched off is logged once, and once more when it is back', async () => {
+  const { tower, macbook } = await linkedTrio();
+
+  await tower.service.setSync({ todos: true });
+  await settle(macbook);
+
+  const records = await captureLogs();
+  const levels = () => records.map((record) => record.level);
+
+  tower.online = false;
+
+  for (let round = 0; round < 3; round += 1) await macbook.service.fire();
+
+  expect(levels()).toEqual(['warning']);
+  expect(records[0]?.properties.reason).toBe("visor-tower.example.com isn't answering.");
+
+  tower.online = true;
+
+  for (let round = 0; round < 3; round += 1) await macbook.service.fire();
+
+  expect(levels()).toEqual(['warning', 'info']);
+
+  tower.online = false;
+  await macbook.service.fire();
+
+  expect(levels()).toEqual(['warning', 'info', 'warning']);
 });
 
 test('records the other side refuses are skipped, so they never hold up the rest', async () => {

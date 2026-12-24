@@ -39,6 +39,7 @@ import { checkLines } from './lines';
 import { isRemote, placedOn, startRemote } from './remote-runs';
 import type { Peers } from './remote-runs';
 import { askInstance } from './run-instances';
+import type { Sending } from './sending';
 import { branchStem } from './stem';
 
 export type RunWatchInput = {
@@ -59,6 +60,7 @@ export type SplitDependencies = FeatureContext & {
   startChat: StartChat;
   forgetAnswers?: (repository: string) => void;
   watch: (tx: Tx, stored: string | undefined, input: RunWatchInput) => Promise<string | undefined>;
+  sending: Sending;
 };
 
 const logger = getLogger(['visor', 'orchestration']);

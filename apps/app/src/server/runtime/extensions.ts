@@ -69,6 +69,7 @@ import type { McpServers } from '~/server/mcp/servers';
 import { createMemoryExtension } from '~/server/memory/extension';
 import type { MemoryExtensionOptions } from '~/server/memory/extension';
 import type { MemoryReviewTask } from '~/server/memory/review/task';
+import type { ManualCompactions } from '~/server/models/compaction/manual';
 import type { FastMode } from '~/server/models/fast-mode';
 import { createAvailabilityWatch } from '~/server/models/model-availability';
 import type { ModelAvailabilityStore } from '~/server/models/model-availability';
@@ -120,6 +121,7 @@ import type { Workspaces } from '~/server/workspaces/managed';
 type ExtensionDependencies = {
   shellTask: ShellTask;
   sendNow: Pick<SendNow, 'extension'>;
+  compactions: Pick<ManualCompactions, 'extension'>;
   connectedTabs: () => ConnectedTabControl;
   windowPanes: () => WindowPanes;
   deviceScreens: () => DeviceScreens;
@@ -279,6 +281,7 @@ const createExtensions = (dependencies: ExtensionDependencies, handOff: HandOffT
     defineExtension({ name: 'owner-shell', tasks: [dependencies.shellTask] }),
     defineExtension({ name: 'durable.mcp-call', tasks: [mcpCallTask] }),
     dependencies.sendNow.extension,
+    dependencies.compactions.extension,
     createGuardExtension(readWorkflows(readSettings)),
     dependencies.fast.extension,
     dependencies.nativeTools.extension,

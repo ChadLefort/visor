@@ -79,8 +79,14 @@ const world = async (
 
   folders.push(temp);
 
+  let looked = 0;
+
   const store = {
-    all: async () => passed,
+    all: async () => {
+      looked += 1;
+
+      return passed;
+    },
     change: async (id: string, change: (current: Passed) => void) => {
       const current = passed[id];
 
@@ -111,7 +117,7 @@ const world = async (
     );
   };
 
-  return { passed, asks, wants, guest, hear: (by = guest) => hear(VM, by) };
+  return { passed, asks, wants, guest, looks: () => looked, hear: (by = guest) => hear(VM, by) };
 };
 
 const sending =
@@ -229,6 +235,46 @@ test('one command’s files are fetched one at a time, and a VM only so many at 
   expect(await Promise.all(bundles)).toEqual(bundles.map(() => 'files'));
   expect(mostOfOne).toBe(1);
   expect(most).toBe(8);
+});
+
+test('an older answer that lands late doesn’t leave the next file waiting', async () => {
+  const older = Promise.withResolvers<void>();
+  const files = Promise.withResolvers<void>();
+  let fetching = false;
+
+  const { wants, hear, guest, looks } = await world(async (url, request, dest) => {
+    fetching = true;
+    await files.promise;
+
+    return sending('files')(url, request, dest);
+  });
+
+  let read = false;
+
+  const slow = {
+    request: async (path, init) => {
+      const answer = await guest.request(path, init);
+
+      read = true;
+      await older.promise;
+
+      return answer;
+    },
+  } as Guest;
+
+  const first = wants('one');
+
+  hear(slow);
+  await eventually(() => read);
+
+  const second = wants('one');
+
+  hear();
+  await eventually(() => fetching);
+  older.resolve();
+  await eventually(() => looks() === 2);
+  files.resolve();
+  expect(await Promise.all([first, second])).toEqual(['files', 'files']);
 });
 
 test('a caller that’s away is asked again, and one with nothing to send says so', async () => {

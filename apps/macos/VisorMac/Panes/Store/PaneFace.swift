@@ -30,6 +30,8 @@ extension Route {
 
 extension AppModel {
   func face(of pane: PaneModel) -> PaneFace {
+    if let held = pane.held { return held.face }
+
     switch pane.showing {
     case .empty:
       return PaneFace(icon: Image(systemName: "plus"), title: "New pane")

@@ -12,6 +12,7 @@ import type { Vm, VmDesktop, VmRequest } from '@visor/shared/vms/vm-protocol';
 import { execa } from 'execa';
 import * as z from 'zod/mini';
 
+import { redact } from '../managed/redact/redact';
 import { forwardSignals, SUPERVISE } from '../supervise/supervise';
 import type { SuperviseOptions } from '../supervise/supervise';
 
@@ -79,7 +80,7 @@ const messageIn = (output: string) =>
 const devvm = async (args: string[], run: DevvmRun, cwd?: string, input?: string) => {
   const { stdout, output, exitCode } = await run('devvm', args, { cwd, input });
 
-  if (exitCode !== 0) throw new VmError(`devvm failed: ${messageIn(output)}`);
+  if (exitCode !== 0) throw new VmError(`devvm failed: ${redact(messageIn(output))}`);
 
   return stdout;
 };

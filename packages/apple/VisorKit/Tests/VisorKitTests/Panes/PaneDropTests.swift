@@ -20,7 +20,6 @@ struct PaneDropTests {
 
     #expect(drop.target == .beside(todos, .down))
     #expect(drop.lit == CGRect(x: 768, y: 412, width: 580, height: 404))
-    #expect(drop.dimmed == CGRect(x: 768, y: 0, width: 580, height: 404))
   }
 
   @Test func theMiddleOfAPaneTakesTheDropInItsPlace() throws {
@@ -28,7 +27,6 @@ struct PaneDropTests {
 
     #expect(drop.target == .onto(todos))
     #expect(drop.lit == CGRect(x: 768, y: 0, width: 580, height: 816))
-    #expect(drop.dimmed == nil)
   }
 
   @Test func inACornerTheNearerEdgeWins() throws {

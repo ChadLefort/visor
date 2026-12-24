@@ -1134,7 +1134,7 @@ test("a model the other instance can't use fails clearly, and a retry on its def
   expect(refused.status).toBe(400);
   expect(await refused.json()).toEqual({
     code: 'invalid-request',
-    error: "anthropic/claude-opus-5-5 isn't signed in on this instance.",
+    error: "anthropic/claude-opus-5-5 isn't available on this instance.",
   });
 
   const chat = await app.chats.createChat({ content: 'Plan the release', mode: 'folder' }, owner);
@@ -1496,7 +1496,7 @@ test('a chat a linked conversation started here carries on when it asks: revived
   expect((await carry({ origin: { ...ORIGIN, key: 'chat-other' } })).status).toBe(400);
   expect(
     await (await carry({ model: { provider: 'anthropic', modelId: 'claude-opus-5-5' } })).json(),
-  ).toMatchObject({ error: "anthropic/claude-opus-5-5 isn't signed in on this instance." });
+  ).toMatchObject({ error: "anthropic/claude-opus-5-5 isn't available on this instance." });
 
   const again = { idempotencyKey: 'send-2-0', model: { ...model, thinkingLevel: 'low' } };
 

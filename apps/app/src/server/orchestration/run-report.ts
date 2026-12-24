@@ -40,6 +40,7 @@ type RunReportDependencies = {
   ) => Promise<{ item?: StoredItem; run?: StoredRun; chat?: boolean }>;
   finishMove: (input: RunWatchInput, run: StoredRun, look: RunLook) => Promise<MoveOutcome>;
   noteRunState: (key: string, state: RunState) => Promise<void>;
+  isSending: (key: string) => boolean;
   pollMs?: number;
   idlePollMs?: number;
 };
@@ -314,7 +315,9 @@ const lookAt = async (dependencies: RunReportDependencies, input: RunWatchInput)
   if (input.instance) {
     const look = await dependencies.lookRemote(input);
 
-    return { orchestrator, look: look && (await dependencies.landRemote(input, look)) };
+    if (!look || dependencies.isSending(input.run)) return { orchestrator };
+
+    return { orchestrator, look: await dependencies.landRemote(input, look) };
   }
 
   const read = await dependencies.readRun(input.run).catch(() => undefined);

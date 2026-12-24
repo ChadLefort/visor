@@ -7,8 +7,9 @@ import { RequestError } from '@visor/shared/responses';
 import { eq, like } from 'drizzle-orm';
 
 import { strictArguments } from '~/server/cli/arguments';
-import { isProfileLocked, openOwnedStore, profileHeld } from '~/server/database/owned-store';
+import { openOwnedStore } from '~/server/database/owned-store';
 import type { OwnedStore } from '~/server/database/owned-store';
+import { isProfileLocked, profileHeld } from '~/server/database/profile-lock';
 import { sharedProfilePaths } from '~/server/database/profile-paths';
 import {
   passkey,

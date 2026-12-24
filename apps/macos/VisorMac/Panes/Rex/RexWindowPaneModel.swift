@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 import Observation
 import VisorKit
@@ -104,6 +105,16 @@ final class RexWindowPaneModel {
     if activities.contains(.live) { return .live }
 
     return .connecting
+  }
+
+  var settled: Bool {
+    if failure != nil || closedInRex { return true }
+
+    guard let window else { return false }
+
+    let shown = window.resolvedFrames(in: CGRect(x: 0, y: 0, width: 1, height: 1), gap: 0).keys.compactMap { panes[$0] }
+
+    return !shown.isEmpty && shown.allSatisfy { $0.activity != .starting }
   }
 
   func open(_ app: AppModel) {

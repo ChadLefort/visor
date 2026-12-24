@@ -44,6 +44,7 @@ import { CouncilDoc } from '~/server/council/documents';
 import { removeRunWorktrees } from '~/server/council/worktrees';
 import { fitStoredImages } from '~/server/images/oversized';
 import { configureModel } from '~/server/models/agent-model';
+import type { ManualCompactions } from '~/server/models/compaction/manual';
 import { FastDoc } from '~/server/models/fast-mode';
 import { providerTraits } from '~/server/models/provider-traits';
 import { SplitDoc } from '~/server/orchestration/documents';
@@ -214,6 +215,7 @@ const userContent = async (text: string, images: ImageAttachment[] = []) =>
 
 type EngineOptions = FeatureContext & {
   sendNow: Pick<SendNow, 'send'>;
+  compactions: Pick<ManualCompactions, 'compact'>;
   runCommand: RunCommand;
   workspaces: () => Workspaces;
   agentDefaults: (requested?: AgentSettings) => Promise<AgentSettings>;
@@ -890,7 +892,7 @@ const compact = async (options: EngineOptions, key: string, instructions?: strin
     return;
   }
 
-  await conversation.compact(instructions, options.context);
+  await options.compactions.compact(conversation, instructions, options.context);
 };
 
 const withdraw = async (

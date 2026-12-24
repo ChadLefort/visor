@@ -14,7 +14,7 @@ struct PaneLayoutChip: View {
       PaneMap.shared.toggle()
     } label: {
       HStack(spacing: 8) {
-        PaneMiniMap(workspace: store.shown).frame(width: 44, height: 28)
+        PaneMiniMap(workspace: store.bar.shown).frame(width: 44, height: 28)
 
         Text(store.count).font(.system(size: 12, weight: .medium)).foregroundStyle(
           hovered ? Palette.text : Palette.muted)

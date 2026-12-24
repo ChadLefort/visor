@@ -39,6 +39,8 @@ import { createRunInstances } from './run-instances';
 import { createRunReportTask } from './run-report';
 import type { MoveOutcome, RunLook, RunRead } from './run-report';
 import { stopRun } from './runs';
+import { createSending } from './sending';
+import type { Sending } from './sending';
 import { editSplit, readSplit, startSplit } from './split';
 import type { RunWatchInput, SplitDependencies } from './split';
 import { createRunTools } from './tools';
@@ -127,6 +129,7 @@ const selfOf = (link: () => LinkService) => () => {
 
 const createWatcher = (
   options: OrchestrationOptions,
+  isSending: Sending['has'],
   finish: (input: RunWatchInput, run: StoredRun, look: RunLook) => Promise<MoveOutcome>,
 ) => {
   const { late, readSettings, timings } = options;
@@ -138,6 +141,7 @@ const createWatcher = (
     landRemote: (input, look) => landRemote(landingOf(options), input, look),
     finishMove: finish,
     noteRunState: runStateNoter(late),
+    isSending,
     stored: async (orchestrator, key) => {
       const harness = late.harness();
       const item = (await harness.snapshot(ItemDoc, orchestrator.id, context))?.item;
@@ -208,7 +212,9 @@ export const createOrchestration = (options: OrchestrationOptions) => {
   const { late, modelState, readSettings, startChat, route } = options;
 
   // The watcher only finishes a move once a run is under way, long after `moving` is set below.
-  const runReportTask = createWatcher(options, (input, run, look) =>
+  const sending = createSending();
+
+  const runReportTask = createWatcher(options, sending.has, (input, run, look) =>
     finishMove(moving, input, run, look),
   );
 
@@ -227,6 +233,7 @@ export const createOrchestration = (options: OrchestrationOptions) => {
     agentFor: (model) => chosenAgentSettings(modelState, model),
     startChat,
     watch: (tx, stored, input) => ensureTask(tx, stored, runReportTask, input),
+    sending,
   };
 
   const moving: MoveDependencies = {

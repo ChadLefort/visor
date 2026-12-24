@@ -8,7 +8,7 @@ import { defaultWorktreeDirectory } from '@visor/shared/projects/projects';
 import { RequestError } from '@visor/shared/responses';
 import { singleQuote } from '@visor/shared/terminal/shell-quote';
 import { devvmSshConfig } from '@visor/shared/vms/ssh-config.node';
-import type { Vm } from '@visor/shared/vms/vm-protocol';
+import type { Vm, VmSetupStep } from '@visor/shared/vms/vm-protocol';
 
 import type { CliCapabilitiesReader } from '~/server/cli/capabilities';
 import { captureGit } from '~/server/processes/git';
@@ -21,6 +21,7 @@ import { forgetGonePasswords, hasPassword, passwordOf } from './passwords';
 import { cronsVmPath } from './paths';
 import { installOwnCli, installSkills, installVisor, stopVisor } from './put';
 import type { OnStep, RunIn } from './put';
+import { setupFailure } from './setup-failure';
 import type { VmPorts } from './vm-ports';
 
 const logger = getLogger(['visor', 'vm-visors']);
@@ -100,7 +101,7 @@ const runUntil =
     if (exitCode !== 0) {
       throw new RequestError(
         'unavailable',
-        `Visor couldn't start in ${vm.name}: ${stderr.trim().slice(-300) || `exit ${exitCode}`}`,
+        stderr.trim() || `A command in ${vm.name} stopped with exit code ${exitCode}.`,
       );
     }
 
@@ -131,9 +132,9 @@ const requireVmCopies = async (capabilities: CliCapabilitiesReader) => {
 
 const make = async (folder: string, { profile, capabilities, onStep, signal }: OpenOptions) => {
   await requireVmCopies(capabilities);
-  onStep('making');
 
   if (folder === cronsVmPath(profile)) {
+    onStep('making');
     await forgetGonePasswords(profile, () => listVms(signal));
 
     return createVm({ folder, network: 'allowlist', clone: false }, signal);
@@ -144,6 +145,8 @@ const make = async (folder: string, { profile, capabilities, onStep, signal }: O
     gitIn(folder, ['--abbrev-ref', 'HEAD']),
     forgetGonePasswords(profile, () => listVms(signal)),
   ]);
+
+  onStep('making');
 
   // oxlint-disable-next-line visor/comments -- the owner's setup files can hold keys to real services
   await managedCli().prepare(
@@ -285,7 +288,7 @@ const signIn = async (vm: Vm, base: string, password: string) => {
   return (path: string, init?: GuestRequest) => call(path, cookie, init);
 };
 
-export const openGuest = async (folder: string, options: OpenOptions) => {
+const setUp = async (folder: string, options: OpenOptions) => {
   const { profile, visor, onStep, makes, starts, ports, owner, signal } = options;
   const run = runUntil(signal);
   const made = (await listVms(signal)).find((item) => item.folder === folder);
@@ -357,6 +360,23 @@ export const openGuest = async (folder: string, options: OpenOptions) => {
     tunnel.close();
 
     throw error;
+  }
+};
+
+export const openGuest = async (folder: string, options: OpenOptions) => {
+  let step: VmSetupStep | undefined;
+
+  const onStep = (next: VmSetupStep) => {
+    step = next;
+    options.onStep(next);
+  };
+
+  try {
+    return await setUp(folder, { ...options, onStep });
+  } catch (error) {
+    options.signal.throwIfAborted();
+
+    throw setupFailure(step, error);
   }
 };
 

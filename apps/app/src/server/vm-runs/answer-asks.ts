@@ -152,6 +152,8 @@ type Line = {
   taken: Set<string>;
   busy: Record<Lane, Set<string>>;
   more: boolean;
+  reads: number;
+  heard: number;
 };
 
 const EndSchema = z.object({ action: z.enum(['stop', 'release']) });
@@ -190,11 +192,13 @@ export const createAskAnswers = (options: AnswerOptions) => {
     }
   };
 
-  const heard = async (vm: string, line: Line) => {
-    const answer = await answerOf(await line.guest.request(GUEST_ASKS_PATH));
-    const { asks } = z.parse(AsksSchema, answer);
-    const passed = Object.entries(await store.all());
+  const askedBy = async ({ guest }: Line) => {
+    const { asks } = z.parse(AsksSchema, await answerOf(await guest.request(GUEST_ASKS_PATH)));
 
+    return { asks, passed: Object.entries(await store.all()) };
+  };
+
+  const take = (vm: string, line: Line, { asks, passed }: Awaited<ReturnType<typeof askedBy>>) => {
     line.more = false;
 
     for (const id of line.taken) if (!asks.some((ask) => ask.id === id)) line.taken.delete(id);
@@ -224,9 +228,20 @@ export const createAskAnswers = (options: AnswerOptions) => {
   };
 
   const read = (vm: string, line: Line) => {
-    heard(vm, line).catch((error: unknown) => {
-      logger.info('Couldn’t read what the VM at {vm} asks for: {error}', { vm, error });
-    });
+    line.reads += 1;
+
+    const turn = line.reads;
+
+    askedBy(line)
+      .then((asked) => {
+        if (turn < line.heard) return;
+
+        line.heard = turn;
+        take(vm, line, asked);
+      })
+      .catch((error: unknown) => {
+        logger.info('Couldn’t read what the VM at {vm} asks for: {error}', { vm, error });
+      });
   };
 
   return (vm: string, guest: Guest) => {
@@ -235,6 +250,8 @@ export const createAskAnswers = (options: AnswerOptions) => {
       taken: new Set(),
       busy: { work: new Set(), ends: new Set() },
       more: false,
+      reads: 0,
+      heard: 0,
     };
 
     line.guest = guest;
