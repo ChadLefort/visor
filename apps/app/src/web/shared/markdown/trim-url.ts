@@ -8,6 +8,7 @@ const OPENERS = new Map([
 
 const count = (text: string, character: string) => text.split(character).length - 1;
 
+// oxlint-disable-next-line visor/comments -- how GitHub links bare addresses
 // Like GitHub, punctuation ending a sentence isn't part of the URL, and a closing bracket is only
 // when the URL opened one.
 export const trimUrl = (url: string) => {

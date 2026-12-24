@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 import * as z from 'zod/mini';
 
-const read = (path: string) => Bun.file(join(import.meta.dir, '../../..', path)).text();
+const read = (path: string) => Bun.file(join(import.meta.dir, '../../../..', path)).text();
 
 it('the site, the relay and the iPhone app name the same app', async () => {
   const relay = z

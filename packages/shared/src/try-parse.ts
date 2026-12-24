@@ -9,4 +9,4 @@ export const tryParse = <T>(parse: () => T): T | undefined => {
 };
 
 export const tryParseJson = (text: string): unknown =>
-  text.length > MAX_PARSE_LENGTH ? undefined : tryParse(() => JSON.parse(text));
+  text.length > MAX_PARSE_LENGTH ? undefined : tryParse((): unknown => JSON.parse(text));

@@ -30,7 +30,6 @@ export const coordinatorRef: (task: TaskId) => string = String;
 export const coordinatorTask = (run: Pick<StoredCouncilRun, 'coordinator'>) =>
   run.coordinator === undefined ? undefined : durableId<TaskId>(Number(run.coordinator));
 
-/** Working, and not waiting for the owner's decision. */
 export const worksOnItsOwn = (run: Pick<CouncilRun, 'phase'>) =>
   councilWorking(run) && run.phase !== 'decide';
 
@@ -38,6 +37,7 @@ export const coordinatorAlive = async (tx: Tx, run: Pick<StoredCouncilRun, 'coor
   const task = coordinatorTask(run);
   const found = task === undefined ? undefined : await tx.task(task);
 
+  // oxlint-disable-next-line visor/comments -- when Pi Durable calls a task completing
   // A completing coordinator still has members running.
   return found !== undefined && found.state.status !== 'terminal';
 };

@@ -45,6 +45,7 @@ const pickDownloads = (assets: readonly Asset[]): Downloads => {
   };
 };
 
+// oxlint-disable-next-line visor/comments -- GitHub answers 404 before the first release
 /**
  * The latest release's files, looked up while the site builds. Only with a GitHub token, which the
  * deploy provides, so tests and offline builds make no network calls.

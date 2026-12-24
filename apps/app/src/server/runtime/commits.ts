@@ -177,7 +177,6 @@ export const countCommits = (harness: Harness) => {
   return {
     counts,
     settle: settled,
-    // A commit that only streams a reply's text isn't told.
     watch: (watcher: () => void) => {
       watchers.add(watcher);
 

@@ -10,6 +10,7 @@ export type GithubLogLine = {
 
 const ESCAPE = String.fromCharCode(0x1b);
 
+// oxlint-disable-next-line visor/comments -- how gh run view --log prints colors
 // gh prints colors in caret form (^[[36;1m).
 const withEscapes = (raw: string) => raw.replaceAll(/\^\[\[([0-9;]*)m/g, `${ESCAPE}[$1m`);
 

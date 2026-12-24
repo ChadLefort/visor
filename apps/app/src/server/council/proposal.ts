@@ -371,8 +371,9 @@ export const stopCouncil = async (
 
   const task = coordinatorTask(run);
 
-  if (task !== undefined && councilWorking(run))
+  if (task !== undefined && councilWorking(run)) {
     await harness.abortTask(task, dependencies.context);
+  }
 
   await conversation.commit(async (tx) => {
     const stored = findRun((await tx.doc(CouncilDoc, conversation.id)).runs, runId);

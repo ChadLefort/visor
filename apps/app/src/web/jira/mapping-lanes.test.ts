@@ -11,10 +11,12 @@ const [split] = cases;
 test.each(cases)('$name', ({ board, cards, warnings }) => {
   const parsed = JiraBoardSchema.parse(board);
 
-  expect<unknown>(mappingCards(parsed)).toEqual(cards);
-  expect<unknown>(
-    boardWarnings(parsed).map((warning) => ({ ...warning, text: warningText(warning) })),
-  ).toEqual(warnings);
+  const shown: unknown = {
+    cards: mappingCards(parsed),
+    warnings: boardWarnings(parsed).map((warning) => ({ ...warning, text: warningText(warning) })),
+  };
+
+  expect(shown).toEqual({ cards, warnings });
 });
 
 test('moving one status of a column to a stage of its own splits the column', () => {
