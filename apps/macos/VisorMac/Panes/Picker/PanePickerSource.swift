@@ -53,8 +53,7 @@ struct PanePickerSource {
       .filter { !$0.entries.isEmpty || !$0.rex.isEmpty }
     }
 
-    let found = PaletteResults(app: app, query: query, search: search).sections
-      .filter { Self.kept.contains($0.title) }
+    let found = PaletteResults(app: app, query: query, search: search, only: Self.kept).sections
       .map { PanePickerSection(title: $0.title, entries: $0.entries.filter(goes).map(entry), note: $0.note) }
     let own = [
       PanePickerSection(title: Self.places, entries: picks.filter { $0.title.localizedStandardContains(query) }),
