@@ -115,17 +115,20 @@
       try await frames.until("Home showed no demo row.", within: 90) {
         !app.connecting && app.dashboard != nil && !app.live.needs.rows.isEmpty
       }
-      try await frames.until("Visor never mounted its last piece.") { StartupTimeline.longestPass != nil }
-
       let named = [
         "firstFrameMs": "firstFrame", "contentMs": "content", "interactiveMs": "interactive", "sidebarMs": "sidebar",
         "composerMs": "composer", "allMountedMs": "allMounted",
       ]
-      let marks = named.compactMapValues { StartupTimeline.marked($0) }
 
-      guard marks.count == named.count, let longest = StartupTimeline.longestPass else {
-        throw BenchFailure("The startup timeline marked only \(marks.keys.sorted()).")
+      try await frames.until("Visor never mounted its last piece.") {
+        StartupTimeline.longestPass != nil && named.values.allSatisfy { StartupTimeline.marked($0) != nil }
       }
+
+      guard let longest = StartupTimeline.longestPass else {
+        throw BenchFailure("The startup timeline lost its longest pass.")
+      }
+
+      let marks = named.compactMapValues { StartupTimeline.marked($0) }
 
       return (marks as [String: Any]).merging(["longestPassMs": longest, "openedAtSize": openedAtSize]) { $1 }
     }
