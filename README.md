@@ -109,4 +109,4 @@ It was built with heavy use of AI. I direct it, test it and use it daily, and I 
 
 ## License
 
-[MIT](LICENSE), except the wake word models in [`apps/home-assistant/wakeword`](apps/home-assistant/wakeword/README.md) (`hey_visor.*` and `ok_visor.*`), which are CC BY-NC 4.0 for non-commercial use only, and other companies' logos and characters, listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+[MIT](LICENSE), except other companies' logos and characters, listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
