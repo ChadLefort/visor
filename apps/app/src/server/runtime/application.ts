@@ -1148,7 +1148,7 @@ const linkedInstanceStatus = (
 
 const createInstanceServices = (
   core: ApplicationCore,
-  dashboard: Pick<ReturnType<typeof createDashboardReader>, 'read' | 'shared'>,
+  dashboard: Pick<ReturnType<typeof createDashboardReader>, 'shared'>,
   commits: CommitCounts,
   snapshot: (key: string) => Promise<{ messages: readonly Message[] }>,
   agentPanes: AgentPanes,
@@ -1220,7 +1220,7 @@ const createInstanceServices = (
     logger.warning('Couldn’t read whether VMs can use other instances: {error}', { error });
   });
 
-  const push = createInstancePush(core, link, dashboard.read, commits, agentPanes);
+  const push = createInstancePush(core, link, dashboard.shared.read, commits, agentPanes);
 
   const instanceStatus = linkedInstanceStatus(core, link);
   const shared = createSharingParts(core, link);
