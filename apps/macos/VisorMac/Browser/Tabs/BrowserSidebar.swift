@@ -127,6 +127,8 @@ private struct BrowserTabRow: View {
       Text(tab.label).font(.system(size: 14)).foregroundStyle(Palette.text).lineLimit(1)
         .frame(maxWidth: .infinity, alignment: .leading)
 
+      MediaUseBadge(media: tab.media)
+
       Button("Close \(tab.label)", systemImage: "xmark", action: close)
         .labelStyle(.iconOnly)
         .font(.system(size: 10, weight: .bold))

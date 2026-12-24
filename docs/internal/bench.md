@@ -272,6 +272,8 @@ What the app wrote stays in ignored `apps/app/perf/results/mac/`, one file a dem
 
 Chromium draws pages in processes of its own, so the app's frames say little about them. `browser` measures from the outside, on a page the bench serves from this Mac ([`bench-page.ts`](../../tooling/ios/bench-page.ts)), and `browser without uBlock` does the same with uBlock off: `first start` (the browser's page asked for, until Chromium has started and its first tab can take an address), `open tab`, `switch tab`, `reload page`, `open developer tools`, dragging the divider beside its pane, and the memory of the app and every process Chromium starts with six tabs open, with developer tools open, after ten more tabs were opened and closed, and after all but one are closed. The bench packages Chromium into its own build, and deletes the app before the next build, since Xcode won't build over an app that holds it. It deletes the key Chromium keeps in the login keychain after each run, as macOS would ask before letting another build read it.
 
+`browser-media` checks rather than measures, and runs only when `--scenarios` names it. Pages the bench serves ask for the microphone and camera, and it checks what the person is asked and what the page is told. Chromium gets made-up devices, and the bench's build has no entitlement for the real ones, so macOS refuses them without asking.
+
 ### Memory after long use
 
 `soak` opens the long and heavy chats, four other pages, and a tab with two panes, then closes the tab, ten times over after one round to warm the caches. It reads the footprint before and after, each time once it has stopped moving, so it shows what the app fails to give back.

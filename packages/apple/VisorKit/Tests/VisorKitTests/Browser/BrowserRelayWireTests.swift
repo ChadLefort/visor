@@ -45,6 +45,14 @@ struct BrowserRelayWireTests {
     #expect(BrowserRelayWire.admits("Page.navigate"))
   }
 
+  @Test(arguments: [
+    "Browser.setPermission", "Browser.grantPermissions", "Browser.resetPermissions", "Target.sendMessageToTarget",
+    "Target.exposeDevToolsProtocol",
+  ])
+  func anAgentCannotAnswerForThePerson(method: String) {
+    #expect(!BrowserRelayWire.admits(method))
+  }
+
   @Test func rawEventPreservesMethodAndParams() throws {
     let host = try #require(UUID(uuidString: "4a8f12c0-7d3e-4b2a-9c51-6e0f3d1a2b4c"))
     let body = try BrowserRelayWire.encodeRawEvent(

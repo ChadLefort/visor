@@ -47,6 +47,10 @@ const SUITES = [
 
 const OWN_DEMOS = new Set<string>(['lists', 'sidebars', 'editor']);
 
+// oxlint-disable-next-line visor/comments -- the scenario checks what pages are told and measures nothing
+/** Checks rather than measures, so it runs only when named. */
+const NAMED_ONLY = 'browser-media';
+
 const SCENARIOS = [
   'launch',
   'fresh',
@@ -60,6 +64,7 @@ const SCENARIOS = [
   'soak',
   'browser',
   'browser-unblocked',
+  NAMED_ONLY,
   ...SUITES,
 ] as const;
 
@@ -141,6 +146,10 @@ const built = (key: string) =>
   read(['/usr/libexec/PlistBuddy', '-c', `Print :${key}`, join(APP, 'Contents/Info.plist')]);
 
 const benchIdentity = () => {
+  if (read(['codesign', '-d', '--entitlements', '-', '--xml', APP]).includes('security.device')) {
+    throw new Error(`${APP} may ask macOS for the microphone or camera. Run the build step again.`);
+  }
+
   const identity = { id: built('CFBundleIdentifier'), keychain: built('VisorKeychainService') };
 
   if (!identity.id.includes('.bench.') || !identity.keychain.includes('bench')) {
@@ -468,6 +477,10 @@ const measure = async (context: Launch, identity: Identity) => {
     measured.browserUnblocked = await launch('browser-unblocked', context);
   }
 
+  if (wanted.has(NAMED_ONLY)) {
+    measured.browserMedia = await launch(NAMED_ONLY, context, ['-VisorFakeMedia', 'YES']);
+  }
+
   const suites: Record<string, unknown> = {};
 
   for (const suite of SUITES) {
@@ -543,7 +556,7 @@ const { positionals, values } = parseArgs({
     out: { type: 'string' },
     scenarios: {
       type: 'string',
-      default: SCENARIOS.filter((name) => !OWN_DEMOS.has(name)).join(','),
+      default: SCENARIOS.filter((name) => !OWN_DEMOS.has(name) && name !== NAMED_ONLY).join(','),
     },
     shaped: { type: 'string' },
     'busy-layout': { type: 'string' },
@@ -562,7 +575,7 @@ const scenarios = values.scenarios.split(',');
 if (command === 'build' && positionals.length === 1) {
   await linkGhostty();
   build();
-  await installCefIntoApp(APP, { identity: '-' });
+  await installCefIntoApp(APP, { identity: '-', devices: false });
 } else if (
   command === 'test' &&
   positionals.length === 1 &&

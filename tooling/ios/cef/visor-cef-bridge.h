@@ -55,6 +55,15 @@ typedef struct {
       int64_t received,
       int64_t total,
       int interrupt_reason);
+  // The tab shows a new document, or the same one again.
+  void (*on_page_started)(void* user_data);
+  // A frame of origin inside the page at page_url asks for permissions, cef_media_access_permission_types_t bits.
+  // It waits for visor_cef_answer_media. Without this, every page is refused.
+  void (*on_media_asked)(
+      void* user_data, uint32_t request, const char* origin, const char* page_url, uint32_t permissions);
+  // The frame that asked is gone or shows something else, so nobody waits for the answer.
+  void (*on_media_over)(void* user_data, uint32_t request);
+  void (*on_media_use)(void* user_data, bool microphone, bool camera);
 } visor_cef_callbacks_t;
 
 typedef void (*visor_cef_devtools_message_fn)(
@@ -64,14 +73,16 @@ typedef void (*visor_cef_devtools_message_fn)(
 
 typedef void (*visor_cef_devtools_detached_fn)(void* user_data);
 
-// extension_pipe is true when descriptors 3 and 4 are ready for Chromium's DevTools pipe.
+// extension_pipe is true when descriptors 3 and 4 are ready for Chromium's DevTools pipe. fake_media gives pages
+// Chromium's made-up microphone and camera instead of this Mac's, for tests.
 int visor_cef_init(
     const char* framework_dir,
     const char* main_bundle_dir,
     const char* cache_dir,
     const char* keychain_service_name,
     const char* keychain_account_name,
-    bool extension_pipe);
+    bool extension_pipe,
+    bool fake_media);
 
 void visor_cef_shutdown(void);
 
@@ -107,6 +118,8 @@ void visor_cef_download_icon(void* tab_handle, const char* icon_url);
 void visor_cef_save_download(void* tab_handle, uint32_t download, const char* path, bool held);
 void visor_cef_release_download(void* tab_handle, uint32_t download);
 void visor_cef_cancel_download(void* tab_handle, uint32_t download);
+// Answers on_media_asked. Does nothing once the request is over.
+void visor_cef_answer_media(void* tab_handle, uint32_t request, bool allowed);
 // Both answer on_page_hung. Ending the page is followed by on_page_ended.
 void visor_cef_wait_for_page(void* tab_handle);
 void visor_cef_end_page(void* tab_handle);

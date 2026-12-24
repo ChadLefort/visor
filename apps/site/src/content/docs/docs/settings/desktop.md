@@ -114,7 +114,22 @@ In the Mac app, Settings, Browser lists the Chrome extensions in Visor's own bro
 
 When a page crashes in the Mac app, the pane says so and offers **Reload**; it never reloads by itself. A page that ignores your clicks or typing for 15 seconds offers **Wait** and **Reload**. Chromium can't notice that in a tab where Vim keys, the developer tools or an agent's browser tools are in use.
 
-Pages in the native Mac app can't use the microphone or camera for now. A page can open a new tab only when you click something.
+In the Mac app, a page can open a new tab only when you click something.
+
+### Microphone and camera
+
+In the Mac app, a site has to ask before it can use the microphone or camera. A line under the toolbar names the site, with **Allow** and **Don't allow**. The page waits until you answer, and the line goes away when you leave the page.
+
+- Visor remembers the answer for that exact address: `https` or `http`, host and port. Another subdomain or port asks for itself.
+- With the keyboard, move up from the page to reach the line. Escape there means not now: the site is refused this time and can ask again when you open or reload the page.
+- Only `https` pages can ask, and pages on this Mac (`localhost`, names ending in `.localhost`, `127.0.0.1` and `::1`). Visor refuses all others without asking, and also refuses any page that wants to record the screen.
+- A page of another site inside the one you opened asks in its own name, and the line says where it's shown.
+- While a page uses the microphone or camera, its tab shows a small icon.
+- To change an answer, open the **More** menu on that site. Turn the microphone or camera on or off there, or pick **Ask again next time**. A page that still uses what you turned off reloads. **Sign out of this browser** clears all answers. A ticket's or local task's answers end with its pane.
+- A page an agent opens asks you in the same way. Agents can't answer, but once you've allowed a site, that also counts for its pages in an agent's tab.
+- macOS also asks once whether Visor itself can use the microphone or camera. For the microphone it can ask as soon as a page does, before you've answered the line. If you refuse it there, the line says so when you allow a site, and has **Open System Settings**.
+
+On Linux and in the web-based Mac app, the browser asks in a window of its own, which doesn't name the site. It asks for the microphone and camera together and remembers the answer for up to a day, until you quit the app. Visor can't change or show those answers.
 
 ### Downloads
 

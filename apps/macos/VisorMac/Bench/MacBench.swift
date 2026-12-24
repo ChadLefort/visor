@@ -74,11 +74,9 @@
       case "soak":
         report["soak"] = try await script.soak([try chat("VisorBenchChat"), try chat("VisorBenchHeavyChat")])
       case "browser", "browser-unblocked":
-        guard let page = defaults.string(forKey: "VisorBenchPage").flatMap(URL.init) else {
-          throw BenchFailure("-VisorBenchPage names no page.")
-        }
-
-        report["browser"] = try await script.browser(page: page, blocks: scenario == "browser")
+        report["browser"] = try await script.browser(page: try page(), blocks: scenario == "browser")
+      case "browser-media":
+        report["media"] = try await script.browserMedia(page: try page())
       case "editor":
         let checked = try await EditorCheck.run(window, frames)
 
@@ -211,6 +209,14 @@
       guard let title = defaults.string(forKey: argument) else { throw BenchFailure("-\(argument) names no chat.") }
 
       return title
+    }
+
+    private static func page() throws -> URL {
+      guard let page = defaults.string(forKey: "VisorBenchPage").flatMap(URL.init) else {
+        throw BenchFailure("-VisorBenchPage names no page.")
+      }
+
+      return page
     }
 
     private static func idle(_ window: NSWindow, _ script: BenchScript) async throws -> [String: Any] {
