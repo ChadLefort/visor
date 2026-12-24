@@ -10,9 +10,10 @@ import { obj, opt, str } from '@earendil-works/pi-schema';
 import type { JiraBoard } from '@visor/shared/jira/jira-panel';
 import * as z from 'zod/mini';
 
-import { DEMO_REPO, openedPulls } from './github';
-import type { DemoCard } from './integrations';
+import { DEMO_REPO } from './github';
 import { DEMO_JIRA_BOARD } from './jira-boards';
+import type { DemoCard } from './jira/issues';
+import type { OpenedPulls } from './pulls/pull-state';
 import { git } from './workspace';
 
 export const OPEN_TICKET = 'TEST-436';
@@ -229,7 +230,7 @@ const boardAddress = (siteOrigin: string) =>
   `http://${BOARD_HOST}:${new URL(siteOrigin).port}/chambers`;
 
 /** The work on the ticket once it is started: short, and seen on its page from the first edit. */
-export const openTicketWork = (siteOrigin: string) => ({
+export const openTicketWork = (siteOrigin: string, openedPulls: OpenedPulls) => ({
   steps: {
     research: [],
     implement: [

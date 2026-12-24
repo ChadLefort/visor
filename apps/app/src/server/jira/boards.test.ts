@@ -2,8 +2,8 @@ import { expect, test } from 'bun:test';
 
 import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira/jira-panel';
 
-import { createDemoJira } from '~/demo/integrations';
 import { DEMO_JIRA_BOARD } from '~/demo/jira-boards';
+import { createDemoJira } from '~/demo/jira/jira';
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';
 
 import { createJiraView } from './board-reads';

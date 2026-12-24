@@ -161,7 +161,10 @@ try {
     { demoCliCapabilities, demoCliInUse, demoDeploy },
     { createDemoGithub },
     { demoGitAvatars },
-    { DEMO_GITHUB_JOBS, DEMO_JIRA_SITE, createDemoGh, createDemoJira },
+    { DEMO_JIRA_SITE },
+    { createDemoJira },
+    { createDemoGh },
+    { DEMO_GITHUB_JOBS },
     { DEMO_JIRA_BOARD },
     { DEMO_MODEL, createDemoModels },
     { seedPlanning },
@@ -211,7 +214,10 @@ try {
     import('./demo/deploy'),
     import('./demo/github'),
     import('./demo/avatars'),
-    import('./demo/integrations'),
+    import('./demo/jira/issues'),
+    import('./demo/jira/jira'),
+    import('./demo/pulls/gh'),
+    import('./demo/runs/runs'),
     import('./demo/jira-boards'),
     import('./demo/models'),
     import('./demo/planning'),
@@ -414,7 +420,8 @@ try {
     console.log(`Visor demo's other Rex: ${machine.url}`);
   }
 
-  const scenarios = demoScenarios(site.url.origin, { openTicket, needsStory });
+  const openedPulls = new Map<number, string>();
+  const scenarios = demoScenarios(site.url.origin, { openTicket, needsStory, openedPulls });
   const demoHome = createDemoHome(startedAt);
   const demoGoogle = createDemoGoogle(startedAt);
   const demoBeszel = createDemoBeszel();
@@ -460,6 +467,7 @@ try {
         gh: createDemoGh(longListRows, {
           patchOf: (pull) => (pull === OPEN_TICKET_PULL ? board?.patch() : undefined),
           needsStory,
+          openedPulls,
         }),
         jiraRest: demoJira.rest,
         github: createDemoGithub({ ...DEMO_CI_JOBS, ...DEMO_GITHUB_JOBS }),

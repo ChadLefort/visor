@@ -1,7 +1,7 @@
 import type { SettingsSnapshot, SettingsValues } from '@visor/shared/settings/settings';
 
-import { createDemoJira } from '~/demo/integrations';
 import { DEMO_JIRA_BOARD } from '~/demo/jira-boards';
+import { createDemoJira } from '~/demo/jira/jira';
 import { mountRoutes } from '~/lib/http/routes.fixture';
 import { createPanelRoutes } from '~/server/integrations/panel-http.fixture';
 import { memoryJira } from '~/server/jira/boards.fixture';

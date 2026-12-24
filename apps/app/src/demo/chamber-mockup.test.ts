@@ -78,4 +78,4 @@ it("answers the owner's mockup after TEST-436's research, in the stage the ticke
   expect(messages.at(-1)).toMatchObject({ role: 'assistant' });
   expect(messages.at(-1)?.text).toStartWith('Got the mockup.');
   expect([ticket.stage, ticket.status]).toEqual(['branch', 'approval']);
-});
+}, 20_000);

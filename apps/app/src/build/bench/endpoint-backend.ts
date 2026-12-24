@@ -12,8 +12,8 @@ import { guardIsolation } from '@visor/testing/isolation/isolation';
 import * as z from 'zod/mini';
 
 import { DEMO_REPO } from '~/demo/github';
-import { createDemoGh } from '~/demo/integrations';
 import { LARGE_PULL } from '~/demo/large-pulls/large-pulls';
+import { createDemoGh } from '~/demo/pulls/gh';
 import type { GhCommand } from '~/server/github/commands';
 import { resolveDatabase } from '~/server/runtime/config';
 import type { Config } from '~/server/runtime/config';

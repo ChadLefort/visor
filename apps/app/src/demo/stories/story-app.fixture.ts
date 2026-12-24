@@ -7,9 +7,10 @@ import { createMemorySettings } from '~/server/settings/settings.fixture';
 
 import { openDemoApi } from '../api.fixture';
 import { demoArguments } from '../arguments';
-import { createDemoGh, createDemoJira } from '../integrations';
+import { createDemoJira } from '../jira/jira';
 import { answerAsMachines, demoLinkedSecrets } from '../linked';
 import { createDemoModels } from '../models';
+import { createDemoGh } from '../pulls/gh';
 import { createDemoResponder, demoScenarios } from '../script';
 import { sealedOverrides } from '../sealed';
 import { createPartMachines } from '../split-parts/machines';
@@ -47,7 +48,14 @@ export const openStory = async (...flags: string[]) => {
         )
       : undefined;
 
-    const scenarios = demoScenarios('http://127.0.0.1:9', { needsStory, openTicket });
+    const openedPulls = new Map<number, string>();
+
+    const scenarios = demoScenarios('http://127.0.0.1:9', {
+      needsStory,
+      openTicket,
+      openedPulls,
+    });
+
     const settings = createMemorySettings(config);
     const { revision, settings: values } = await settings.read();
 
@@ -62,7 +70,7 @@ export const openStory = async (...flags: string[]) => {
       ),
       managedCli: () => demoManagedCli(),
       integrationCommands: {
-        gh: createDemoGh(0, { needsStory }),
+        gh: createDemoGh(0, { needsStory, openedPulls }),
         jiraRest: createDemoJira(0, stories.cards).rest,
       },
       ...(options.linked

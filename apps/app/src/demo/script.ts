@@ -16,6 +16,7 @@ import { DEMO_REPO } from './github';
 import { livePassReply } from './heavy-chat/live-pass';
 import { WATCH_LOGIN_PULL } from './needs/needs-pulls';
 import { openTicketWork } from './open-ticket';
+import type { OpenedPulls } from './pulls/pull-state';
 import { reply, resultsIn, stageIn, textOf } from './replies/replies';
 import type { ChatReply, Message } from './replies/replies';
 import { sideChatReply } from './side-chats';
@@ -446,15 +447,21 @@ const watchedLoginScenario = (): Scenario => {
   };
 };
 
+type ScenarioOptions = {
+  openTicket?: boolean;
+  needsStory?: boolean;
+  openedPulls?: OpenedPulls;
+};
+
 export const demoScenarios = (
   siteOrigin: string,
-  { openTicket = false, needsStory = false }: { openTicket?: boolean; needsStory?: boolean } = {},
+  { openTicket = false, needsStory = false, openedPulls = new Map() }: ScenarioOptions = {},
 ): Scenario[] => [
   needsStory ? watchedLoginScenario() : loginRedirectScenario(),
   greetingBannerScenario(),
   signInCopyScenario(siteOrigin),
   openTicket
-    ? { ...chamberBoardScenario(), ...openTicketWork(siteOrigin) }
+    ? { ...chamberBoardScenario(), ...openTicketWork(siteOrigin, openedPulls) }
     : chamberBoardScenario(),
   readyCountScenario(),
 ];
