@@ -1,4 +1,4 @@
-import { keepScreen } from '@visor/testing/browser/browser.fixture';
+import { animationsDone, keepScreen } from '@visor/testing/browser/browser.fixture';
 
 import { expect, openNavigation, sidebarRoot, test } from '~/web/shell/sidebar-routes-page.fixture';
 
@@ -46,6 +46,7 @@ test('shows 50 archived rows on a phone that fit its width and scroll to Show mo
 
   await root.locator('.ticket-heading-toggle', { hasText: 'Archived' }).click();
   await expect(list.getByRole('row')).toHaveCount(50);
+  await animationsDone(root);
 
   const overflow = await list
     .getByRole('row')
