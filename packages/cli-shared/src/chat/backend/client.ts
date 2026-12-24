@@ -2,13 +2,13 @@ import { openInBrowser } from '@visor/cli-shared/process/shell';
 import { IMAGE_REFS_HEADERS } from '@visor/shared/images/attachments';
 import { isAppPage } from '@visor/shared/navigation/app-page';
 import { ErrorSchema, RequestError } from '@visor/shared/responses';
+import { followStream } from '@visor/shared/streams/follow-stream.node';
+import type { StreamHandlers } from '@visor/shared/streams/follow-stream.node';
 import { webUrl } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
 import { openSession } from './session';
 import type { Session, SignIn } from './session';
-import { followStream } from './stream';
-import type { StreamHandlers } from './stream';
 
 type Input = {
   method?: 'GET' | 'POST' | 'PUT';

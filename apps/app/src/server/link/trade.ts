@@ -79,7 +79,8 @@ export type LinkState = {
   rejected: Map<Field, number>;
   vms: Map<string, readonly LinkedVm[]>;
   serial: ReturnType<typeof createSerial>;
-  round?: Promise<void>;
+  changed: () => Promise<void>;
+  unsaved?: boolean;
   saved?: string;
 };
 
@@ -158,6 +159,7 @@ export const save = async (state: LinkState) => {
 
   await state.options.row.write(row);
   state.saved = value;
+  void state.changed();
 };
 
 export type ReceivedCall = { method: string; path: string; headers: Headers; body: Uint8Array };
@@ -272,6 +274,45 @@ type CallOptions = {
   name?: string;
 };
 
+const refusal = (url: string, { status }: Response, value: unknown, name?: string) => {
+  const error = PeerErrorSchema.safeParse(value).data?.error;
+  const refused = status < 500 && status !== 408 && status !== 429;
+
+  return (
+    unknownRequest(url, status, error, name) ??
+    new RequestError(refused ? 'invalid-request' : 'unavailable', peerRefusal(url, value, name))
+  );
+};
+
+export const holdOpen = async (
+  state: LinkState,
+  url: string,
+  path: string,
+  signal: AbortSignal,
+) => {
+  const slow = new AbortController();
+  const timer = setTimeout(() => slow.abort(), PEER_CALL_MS);
+
+  const response = await send(
+    state,
+    url,
+    path,
+    {},
+    {
+      signal: AbortSignal.any([signal, slow.signal]),
+      signedBy: state.config,
+    },
+  ).finally(() => clearTimeout(timer));
+
+  if (response.ok) return response;
+
+  throw refusal(
+    url,
+    response,
+    await readBoundedJson(response.body, { limit: LINK_BODY_BYTES, signal }).catch(() => undefined),
+  );
+};
+
 export const call = async (
   state: LinkState,
   url: string,
@@ -295,13 +336,7 @@ export const call = async (
 
   if (response.ok) return value;
 
-  const error = PeerErrorSchema.safeParse(value).data?.error;
-  const refused = response.status < 500 && response.status !== 408 && response.status !== 429;
-
-  throw (
-    unknownRequest(url, response.status, error, name) ??
-    new RequestError(refused ? 'invalid-request' : 'unavailable', peerRefusal(url, value, name))
-  );
+  throw refusal(url, response, value, name);
 };
 
 // A default nobody has changed isn't shared, so it never overrides what another one set. A change
@@ -422,7 +457,7 @@ const install = async (
   } catch (error) {
     if (error instanceof RequestError && error.code === 'invalid-request') {
       state.rejected.set(field, entry.at);
-    }
+    } else state.unsaved = true;
 
     logger.warning('A linked {field} could not be saved here: {reason}', {
       field,
@@ -458,7 +493,12 @@ export const adopt = async (
 
   if (!current.group.members.some((member) => member.url === current.self)) return unlink(state);
 
-  await state.options.setInstances(others(current.group, current.self));
+  await state.options.setInstances(others(current.group, current.self)).catch((error: unknown) => {
+    state.unsaved = true;
+    logger.warning('The linked instances could not be saved here: {reason}', {
+      reason: error instanceof Error ? error.message : String(error),
+    });
+  });
 };
 
 export const trade = async (state: LinkState, current: LinkConfig, url: string) =>
@@ -468,7 +508,7 @@ export const trade = async (state: LinkState, current: LinkConfig, url: string) 
     parseExchange(await call(state, url, LINK_SYNC_PATH, exchangeBody(current))),
   );
 
-const tradeWith = async (state: LinkState, current: LinkConfig, url: string) => {
+export const tradeWith = async (state: LinkState, current: LinkConfig, url: string) => {
   // The call itself waits outside the lock, so a peer that hangs never holds up the owner's actions
   // or another instance joining.
   const remote = parseExchange(await call(state, url, LINK_SYNC_PATH, exchangeBody(current)));
@@ -476,38 +516,6 @@ const tradeWith = async (state: LinkState, current: LinkConfig, url: string) => 
   await state.serial(async () => {
     if (state.config === current) await adopt(state, current, remote);
   });
-};
-
-const tradeRound = async (state: LinkState) => {
-  const current = state.config;
-
-  if (!current) return;
-
-  await state.serial(() => notice(state, current));
-
-  const targets = leads(current)
-    ? others(current.group, current.self).map((member) => member.url)
-    : [current.group.master];
-
-  for (const url of targets) {
-    if (state.config !== current) break;
-
-    await tradeWith(state, current, url).catch(() => {
-      logger.debug('A linked-instance exchange could not complete.');
-    });
-  }
-
-  await state.serial(async () => {
-    if (state.config) await save(state);
-  });
-};
-
-export const tick = (state: LinkState) => {
-  state.round ??= tradeRound(state).finally(() => {
-    state.round = undefined;
-  });
-
-  return state.round;
 };
 
 const RUN_BUNDLE_BYTES = 512 * 1024 * 1024;

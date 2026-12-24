@@ -2,7 +2,7 @@ import { afterEach, expect, test } from 'bun:test';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { LINK_TODO_PATH } from '@visor/shared/link/link';
+import { LINK_RECORDS_PATH, LINK_TODO_PATH } from '@visor/shared/link/link';
 import type { Todo, TodoInput } from '@visor/shared/todos/todo-list';
 
 import {
@@ -471,10 +471,25 @@ test('the ordinary path: Mac asleep refuses, awake starts once, a press again op
   await settle(mac, again.key);
 });
 
-test('picking another instance and pressing at once starts it there, before any sync round', async () => {
+const holdRecords = () => {
+  for (const url of [TOWER, MAC]) {
+    const serve = peers.get(url);
+
+    if (!serve) throw new Error(`${url} is not open.`);
+
+    peers.set(url, (request) =>
+      new URL(request.url).pathname === LINK_RECORDS_PATH
+        ? Response.json({ error: 'Held.' }, { status: 503 })
+        : serve(request),
+    );
+  }
+};
+
+test('picking another instance and pressing at once starts it there, before any sync', async () => {
   const { tower, mac } = await pair(checkouts);
 
   await todoSyncOn(tower, mac);
+  holdRecords();
 
   const todo = await tower.todos.createTodo(
     { title: 'Tidy the site', notes: '' },
@@ -519,9 +534,8 @@ test('picking another instance and pressing at once starts it there, before any 
     notes: '',
     revision: copy?.revision ?? 0,
   });
-  // A round of the group's settings names Mac by the fixture's group name, Visor.
   await expect(pressIn(tower, later)).rejects.toThrow(
-    ': It has another version of this todo. Try again once todos have synced.',
+    'Mac: It has another version of this todo. Try again once todos have synced.',
   );
 });
 

@@ -41,6 +41,30 @@ test('a photo is kept private beside the profile, and only real images are', asy
   expect(await photo.read()).toBeUndefined();
 });
 
+test('a new name, photo or password tells whoever shares them, until it stops listening', async () => {
+  const fixture = await createLocalFixture();
+
+  cleanups.push(fixture.close);
+
+  const { headers } = await fixture.login();
+  let told = 0;
+
+  const stop = fixture.auth.watchLinkedFields(() => {
+    told += 1;
+  });
+
+  await fixture.auth.rename('Rick Adventure');
+  await fixture.auth.photo.write(PNG);
+  await fixture.auth.photo.remove();
+  await fixture.auth.setPassword(headers, 'fixture-password-one');
+  await fixture.auth.changePassword(headers, 'fixture-password-one', 'fixture-password-two');
+  expect(told).toBe(5);
+
+  stop();
+  await fixture.auth.rename('Morty');
+  expect(told).toBe(5);
+});
+
 test('renaming changes the display name everywhere the session shows it, never the username', async () => {
   const fixture = await createLocalFixture();
 

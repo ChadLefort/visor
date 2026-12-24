@@ -296,6 +296,7 @@ test('the proxy address a group knew this instance by stays its own once the gro
 
 test("a linked rename the group's holder won't sign is refused, and sharing stays under the old name", async () => {
   const told: (string | undefined)[] = [];
+  const asked: (string | undefined)[] = [];
 
   const linked = fixture({
     linked: true,
@@ -305,6 +306,8 @@ test("a linked rename the group's holder won't sign is refused, and sharing stay
       certificate: createAuthority('Visor on Den').certificate,
     },
     ask: async () => {
+      asked.push(linked.service.hostname());
+
       throw new Error('Ask for your own network name.');
     },
     tellGroup: async () => {
@@ -312,10 +315,13 @@ test("a linked rename the group's holder won't sign is refused, and sharing stay
     },
   });
 
+  await linked.service.serverCertificate('visor-lab-mac.local');
   await linked.service.setEnabled(true);
+  expect(told).toEqual(['visor-lab-mac.local']);
 
   await expect(linked.service.setName('tower')).rejects.toThrow('keeps its current name');
-  expect(told).toEqual(['visor-tower.local']);
+  expect(asked.at(-1)).toBe('visor-tower.local');
+  expect(told).toEqual(['visor-lab-mac.local', 'visor-tower.local', 'visor-lab-mac.local']);
   expect((await linked.service.view()).name).toBe('lab-mac');
   expect(linked.shared.at(-1)).toEqual({ address: '10.0.1.20', hostname: 'visor-lab-mac.local' });
   linked.service.close();

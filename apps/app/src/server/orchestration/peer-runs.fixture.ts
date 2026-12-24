@@ -272,6 +272,7 @@ const routePeers = () =>
             method: init?.method ?? 'POST',
             headers: init?.headers,
             body: init?.body,
+            signal: init?.signal,
           }),
         );
       },
@@ -347,6 +348,7 @@ export const openInstance = async (
         headers: { ...Object.fromEntries(request.headers), host: new URL(config.origin).host },
         body: request.body,
         duplex: 'half',
+        signal: request.signal,
       } as RequestInit),
     );
 
@@ -419,7 +421,7 @@ export const openMac = async (
 ) => {
   const mac = await openInstance(
     MAC,
-    { orchestrator: false, workflows: [MAC_FLOW], ...change },
+    { instanceName: 'Mac', orchestrator: false, workflows: [MAC_FLOW], ...change },
     agentFor(),
     extra,
   );
@@ -447,7 +449,12 @@ export const openTower = async (
 ) => {
   const tower = await openInstance(
     TOWER,
-    { orchestrator: true, workflowDefaultMode: 'auto', jiraProjects: { PROJ: [repository] } },
+    {
+      instanceName: 'Tower',
+      orchestrator: true,
+      workflowDefaultMode: 'auto',
+      jiraProjects: { PROJ: [repository] },
+    },
     agentFor(lines),
     extra,
   );

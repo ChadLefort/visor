@@ -262,14 +262,25 @@ test('with the leader away each keeps working, and the newer change wins when it
   await macbook.tick();
 
   tower.online = true;
-  await imac.tick();
-  await macbook.tick();
+  await tower.service.linkedNow();
   await tower.tick();
   expect([tower.values.name, imac.values.name, macbook.values.name]).toEqual([
     'Chell Johnson',
     'Chell Johnson',
     'Chell Johnson',
   ]);
+});
+
+test('one taken for away shows as back once it trades, with no wait to be asked again', async () => {
+  const { tower, macbook } = await linkedTrio();
+
+  macbook.online = false;
+  expect((await tower.service.linkedNow())[0]?.error).toContain("isn't answering");
+
+  macbook.online = true;
+  macbook.values.name = 'Chell Johnson';
+  await macbook.tick();
+  expect((await tower.service.linkedNow())[0]?.error).toBeUndefined();
 });
 
 test('any instance can be made the leader, and a removed one stands alone again', async () => {
@@ -564,6 +575,23 @@ test('a value that can’t be saved is tried again, and never undoes the newer c
   expect(macbook.values.name).toBe('Newer name');
 });
 
+test('an instance list that can’t be saved holds up no trade, and is saved once it can be', async () => {
+  const { tower, macbook, imac } = await linkedTrio();
+  const badge = () => macbook.instances.find(({ url }) => url === imacUrl)?.icon;
+
+  macbook.failing = new Set(['instances']);
+  imac.badge = { icon: 'laptop' };
+  await imac.tick();
+  tower.values.name = 'Newer name';
+  await tower.tick();
+  expect(macbook.values.name).toBe('Newer name');
+  expect(badge()).toBeUndefined();
+
+  macbook.failing = undefined;
+  await macbook.service.trade();
+  expect(badge()).toBe('laptop');
+});
+
 test('a value turned down here isn’t taken or tried again until a newer one comes', async () => {
   const { tower, macbook } = await linkedTrio();
 
@@ -726,6 +754,7 @@ test('a member away while the lead changed hands twice follows both, each signed
   expect(imac.service.view()).toMatchObject({ master: towerUrl });
 
   imac.online = true;
+  await imac.service.linkedNow();
   await imac.tick();
   expect(imac.service.view()).toMatchObject({ master: macbookUrl });
 });

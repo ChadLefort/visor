@@ -4,12 +4,12 @@ import { DEFAULT_WINDOW_LOOK, WindowLookSchema } from '@visor/shared/appearance/
 import type { WindowLook } from '@visor/shared/appearance/window-look';
 import { writeFileAtomic } from '@visor/shared/files/write-atomic.node';
 
-const FILE = 'desktop-window.json';
+export const WINDOW_LOOK_FILE = 'desktop-window.json';
 
 export const readWindowLook = async (root: string): Promise<WindowLook> => {
   try {
     return (
-      WindowLookSchema.safeParse(await Bun.file(join(root, FILE)).json()).data ??
+      WindowLookSchema.safeParse(await Bun.file(join(root, WINDOW_LOOK_FILE)).json()).data ??
       DEFAULT_WINDOW_LOOK
     );
   } catch {
@@ -18,4 +18,4 @@ export const readWindowLook = async (root: string): Promise<WindowLook> => {
 };
 
 export const writeWindowLook = (root: string, look: WindowLook) =>
-  writeFileAtomic(join(root, FILE), `${JSON.stringify(look)}\n`);
+  writeFileAtomic(join(root, WINDOW_LOOK_FILE), `${JSON.stringify(look)}\n`);

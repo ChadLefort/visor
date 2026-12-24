@@ -89,6 +89,8 @@ const countCommit = (commits: CommitCounts, { changes }: CommitPublication) => {
       commits.entryConversations.set(id, (commits.entryConversations.get(id) ?? 0) + 1);
     }
   }
+
+  return touched;
 };
 
 const BoardSchema = z.object({ tickets: z.record(z.string(), z.number()) });
@@ -135,7 +137,10 @@ const forget = (commits: CommitCounts, gone: ReadonlySet<ConversationId>) => {
   }
 };
 
-export const countCommits = (harness: Harness, settled = () => {}) => {
+export const countCommits = (
+  harness: Harness,
+  settled: (touched?: ReadonlySet<ConversationId>) => void = () => {},
+) => {
   const counts: CommitCounts = {
     count: 0,
     settled: 0,
@@ -151,8 +156,7 @@ export const countCommits = (harness: Harness, settled = () => {}) => {
     advance: (publication) => {
       const before = counts.settled;
 
-      countCommit(counts, publication);
-
+      const touched = countCommit(counts, publication);
       const listed = boardConversations(publication.changes);
 
       if (listed) {
@@ -163,7 +167,7 @@ export const countCommits = (harness: Harness, settled = () => {}) => {
         board = listed;
       }
 
-      if (counts.settled !== before) settled();
+      if (counts.settled !== before) settled(touched);
     },
     end: () => {},
   });

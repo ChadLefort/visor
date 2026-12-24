@@ -1,7 +1,7 @@
 import { setTimeout as delay } from 'node:timers/promises';
 
-import { readEventStream } from '@visor/shared/streams/read-event-stream';
-import { backoffDelay, SSE_EVENTS, SSE_STALE_MS } from '@visor/shared/streams/transport';
+import { readEventStream } from './read-event-stream';
+import { backoffDelay, SSE_EVENTS, SSE_STALE_MS } from './transport';
 
 export type StreamHandlers = {
   headers?: Record<string, string>;

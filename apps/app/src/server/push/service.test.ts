@@ -78,6 +78,7 @@ const UNLINKED: Link = {
   forward: () => undefined,
   forwardNotice: async () => {},
   held: () => ({ todos: false, events: false, away: false }),
+  askLeader: async () => {},
   now: async () => [],
   desks: async () => [],
   desktops: async () => [],
@@ -700,6 +701,64 @@ it('a reminder held while the leader is away fires late once this instance is ma
   await push.fire();
   expect(reads).toBe(3);
   expect(forwarded.map((body) => JSON.parse(body).title)).toEqual(['Water the plants is due']);
+});
+
+it('a synced reminder coming due asks once whether the leader answers, holds up no poll meanwhile, and waits here when it does not', async () => {
+  const forwarded: string[] = [];
+  let asked = 0;
+  let held = { todos: true, events: false, away: false };
+
+  const push = fakePush({
+    row: createMemorySecretRows()('push'),
+    dashboard: async (): Promise<Dashboard> => ({
+      tickets: [],
+      chats: [],
+      todos: [
+        {
+          id: 'todo-12345678-1234-4234-8234-123456789abc',
+          revision: 0,
+          title: 'Water the plants',
+          notes: '',
+          dueAt: '2026-11-01T12:05:00.000Z',
+          createdAt: '2026-11-01T09:00:00.000Z',
+          updatedAt: '2026-11-01T09:00:00.000Z',
+        },
+      ],
+      reminderNotices: { events: true, todos: true, homeAssistant: true, held },
+      jira: { enabled: false, baseline: false },
+      archivedCount: 0,
+      doneTodos: 0,
+      capabilities: { chrome: false },
+    }),
+    quietChats: async () => new Set(),
+    instances: async () => [],
+    link: {
+      forward: () => 'https://lead.example.com',
+      forwardNotice: async (notice) => {
+        forwarded.push(notice.title);
+      },
+      held: () => held,
+      askLeader: async () => {
+        asked += 1;
+        held = { ...held, away: true };
+        await new Promise(() => {});
+      },
+    },
+  });
+
+  setSystemTime(new Date('2026-11-01T12:00:00Z'));
+  await push.start();
+  expect(asked).toBe(0);
+
+  setSystemTime(new Date('2026-11-01T12:05:00Z'));
+  await push.fire();
+  await push.fire();
+  expect(asked).toBe(1);
+
+  setSystemTime(new Date('2026-11-01T13:00:00Z'));
+  held = { todos: false, events: false, away: false };
+  await push.fire();
+  expect(forwarded).toEqual(['Water the plants is due']);
 });
 
 const phoneToken = 'ab'.repeat(32);

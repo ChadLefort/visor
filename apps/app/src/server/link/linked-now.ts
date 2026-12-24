@@ -26,7 +26,7 @@ type Instance = LinkedEntry['instance'];
  */
 const LINKED_NOW_MS = 30_000;
 
-const TELL_REST_MS = 750;
+export const TELL_REST_MS = 750;
 
 const readShared = (answer: unknown) => {
   const now = LinkedItemsSchema.safeParse(answer).data;
@@ -65,16 +65,24 @@ const position = (state: LinkState, url: string) =>
 
 type HeardVms = (url: string, vms: readonly LinkedVm[]) => void;
 
+type Heard = {
+  back: (url: string) => unknown;
+  answered: (url: string, answer: unknown) => void;
+  say: (url: string) => boolean;
+};
+
 const askNow = async (
   state: LinkState,
   instance: Instance,
   heardVms: HeardVms,
+  heard: Heard,
 ): Promise<LinkedEntry> => {
   const options = { timeoutMs: BRIEF_CALL_MS, name: instance.name };
   const answer = await call(state, instance.url, LINK_NOW_PATH, {}, options);
   const shared = readShared(answer);
 
   state.options.heardNow(instance.url, answer);
+  heard.answered(instance.url, answer);
 
   if (!shared) {
     return {
@@ -128,9 +136,9 @@ const createVms = (state: LinkState) => {
   };
 };
 
-const createReading = (state: LinkState, heardVms: HeardVms) => {
+const createReading = (state: LinkState, heardVms: HeardVms, heard: Heard) => {
   const watchers = createWatchers();
-  const heard = new Map<string, string>();
+  const signatures = new Map<string, string>();
 
   const answers = createPromiseCache<string, LinkedEntry>({
     ttlMs: LINKED_NOW_MS,
@@ -139,11 +147,11 @@ const createReading = (state: LinkState, heardVms: HeardVms) => {
   });
 
   const ask = async (instance: Instance) => {
-    const entry = await askNow(state, instance, heardVms);
+    const entry = await askNow(state, instance, heardVms, heard);
     const signature = JSON.stringify(entry);
-    const before = heard.get(instance.url);
+    const before = signatures.get(instance.url);
 
-    heard.set(instance.url, signature);
+    signatures.set(instance.url, signature);
 
     if (before !== undefined && before !== signature) watchers.changed();
 
@@ -166,7 +174,10 @@ const createReading = (state: LinkState, heardVms: HeardVms) => {
           position: position(state, url),
           reason: away.reason(url),
         });
-      } else logger.info('Linked instance {position} is back.', { position: position(state, url) });
+      } else {
+        logger.info('Linked instance {position} is back.', { position: position(state, url) });
+        void heard.back(url);
+      }
 
       watchers.changed();
     },
@@ -188,7 +199,17 @@ const createReading = (state: LinkState, heardVms: HeardVms) => {
     }
   };
 
+  const look = (url: string) => {
+    const instance = otherInstance(state, url);
+
+    if (!instance) return;
+
+    if (away.reason(url)) away.retry(url);
+    else void read(instance, true);
+  };
+
   return {
+    look,
     linkedNow: async (): Promise<LinkedNeedsNow> => {
       const entries = await Promise.all(peersOf(state).map((instance) => read(instance)));
 
@@ -197,20 +218,23 @@ const createReading = (state: LinkState, heardVms: HeardVms) => {
     linkedChanges: watchers.count,
     watchLinked: watchers.watch,
     heardFrom: away.retry,
-    heardChange: (url: string) => {
+    isAway: (url: string) => away.reason(url) !== undefined,
+    answers: async (url: string) => {
       const instance = otherInstance(state, url);
 
-      if (!instance) return;
+      if (instance) await read(instance, true);
 
-      if (away.reason(url)) away.retry(url);
-      else if (watchers.any()) void read(instance, true);
+      return away.reason(url) === undefined;
+    },
+    heardChange: (url: string) => {
+      if (away.reason(url) || watchers.any()) look(url);
       else answers.forget(url);
     },
     close: away.close,
   };
 };
 
-const createTelling = (state: LinkState) => {
+const createTelling = (state: LinkState, say: Heard['say']) => {
   const answered = new Map<string, string>();
   let resting: ReturnType<typeof setTimeout> | undefined;
   let telling = false;
@@ -218,7 +242,7 @@ const createTelling = (state: LinkState) => {
   let changes = 0;
 
   const tell = (url: string) => {
-    if (!otherInstance(state, url)) return;
+    if (!otherInstance(state, url) || say(url)) return;
 
     void call(state, url, LINK_CHANGED_PATH, {}, { timeoutMs: BRIEF_CALL_MS }).catch(
       (error: unknown) => {
@@ -288,13 +312,14 @@ const createTelling = (state: LinkState) => {
   };
 };
 
-export const createLinkedNow = (state: LinkState) => {
+export const createLinkedNow = (state: LinkState, heard: Heard) => {
   const { heardVms, vmsChanged, watchVms } = createVms(state);
-  const { heardFrom, close: stopReading, ...reading } = createReading(state, heardVms);
-  const { nowFor, close: stopTelling, ...telling } = createTelling(state);
+  const { heardFrom, close: stopReading, ...reading } = createReading(state, heardVms, heard);
+  const { nowFor, close: stopTelling, ...telling } = createTelling(state, heard.say);
 
   return {
     watchVms,
+    heardFrom,
     ...reading,
     ...telling,
     vmsChanged: () => {

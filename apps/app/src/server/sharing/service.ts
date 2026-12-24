@@ -81,6 +81,7 @@ const createParts = (options: SharingServiceOptions) => {
     saved.name ?? defaultShortName((await options.own()).name);
 
   let renaming: string | undefined;
+  let told: string | undefined;
 
   return {
     platform: tools.platform,
@@ -116,14 +117,30 @@ const createParts = (options: SharingServiceOptions) => {
       now,
       announce: async (hostname) => {
         renaming = hostname;
-
-        try {
-          await options.tellGroup();
-        } finally {
-          renaming = undefined;
-        }
+        await options.tellGroup();
       },
     }),
+    tellGroup: (certificate: string | undefined) => {
+      const facts = JSON.stringify([listener.current()?.hostname, certificate]);
+
+      if (facts === told) return;
+
+      told = facts;
+      options.tellGroup().catch(warn('Telling the group how this instance shares'));
+    },
+    keepingName: async (rename: () => Promise<void>) => {
+      try {
+        await rename();
+      } finally {
+        const announced = renaming;
+
+        renaming = undefined;
+
+        if (announced && announced !== listener.current()?.hostname) {
+          options.tellGroup().catch(warn('Telling the group the name stays'));
+        }
+      }
+    },
     hostname: () => renaming ?? listener.current()?.hostname,
     linked: options.linked,
     members: options.members,
@@ -358,6 +375,7 @@ const sync = async (parts: Parts) => {
   parts.advertiser.update(advert);
   parts.bootstrap.update(advert ? await phoneMaterial(parts, advert) : undefined);
   await keepGroupCertificate(parts);
+  parts.tellGroup((await parts.group.issuing())?.certificate);
 };
 
 const createNearby = (parts: Parts, members: () => string[]) => {
@@ -503,11 +521,13 @@ const createSettings = (options: SharingServiceOptions, parts: Parts) => {
           throw refuse(`${hostname} is taken by another device.`);
         }
 
-        if (listener.current()) await parts.group.rename(hostname);
+        await parts.keepingName(async () => {
+          if (listener.current()) await parts.group.rename(hostname);
 
-        const saved = await prefs.save({ name: short });
+          const saved = await prefs.save({ name: short });
 
-        if (listener.current()) await syncAfter(parts, parts.start(saved));
+          if (listener.current()) await syncAfter(parts, parts.start(saved));
+        });
 
         return view();
       }),

@@ -10,6 +10,7 @@ import {
   calendarNeedPath,
   calendarNeeds,
   createReminderQueue,
+  heldNow,
   nextCalendarNeed,
 } from '@visor/shared/needs-you/needs-you-calendar';
 import type { CalendarNeed } from '@visor/shared/needs-you/needs-you-calendar';
@@ -52,6 +53,9 @@ const calendarNow = (dashboard: Dashboard, now: number) =>
 /** When the next event or todo comes due for a notice, so a poll with nothing new reads again then. */
 export const nextNotice = (dashboard: Dashboard, now: number) =>
   nextCalendarNeed(calendarNow(dashboard, now));
+
+export const heldReminderIds = (dashboard: Dashboard, now: number) =>
+  heldNow(calendarNow(dashboard, now), dashboard.reminderNotices).map((need) => need.id);
 
 // Events and todos already notified, so one that leaves and comes back, as when Home Assistant
 // can't be read for a moment, isn't news again. Synced ones a linked instance holds for the leader

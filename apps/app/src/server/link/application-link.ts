@@ -1,9 +1,12 @@
+import { watch } from 'node:fs';
+
 import { DEFAULT_APPEARANCE } from '@visor/shared/appearance/themes';
 import { DEFAULT_WINDOW_LOOK, WindowLookSchema } from '@visor/shared/appearance/window-look';
+import { isMissing } from '@visor/shared/fs-errors';
 import type { LinkMember } from '@visor/shared/link/link';
 import { parseRequest } from '@visor/shared/responses';
 
-import { readWindowLook, writeWindowLook } from '~/desktop/window-look';
+import { readWindowLook, WINDOW_LOOK_FILE, writeWindowLook } from '~/desktop/window-look';
 import { parseAppearanceInput } from '~/server/appearance/appearance';
 import {
   parseKeybindingsInput,
@@ -24,6 +27,7 @@ import type { FieldStore, LinkOptions } from './trade';
 export type LinkedProfile = {
   fields: Partial<Record<Field, FieldStore>>;
   issueClaim: () => string;
+  watch: (changed: () => void) => () => void;
 };
 
 type ApplicationLinkInput = FeatureContext &
@@ -119,6 +123,30 @@ const instanceList =
     });
   };
 
+const watchWindowLook = (folder: string, changed: () => void) => {
+  try {
+    const files = watch(folder, { persistent: false }, (_event, name) => {
+      if (!name || name === WINDOW_LOOK_FILE) changed();
+    });
+
+    return () => files.close();
+  } catch (error) {
+    if (isMissing(error)) return () => {};
+
+    throw error;
+  }
+};
+
+const watchFields = (
+  { folder, settings, profile }: ApplicationLinkInput,
+  changed: () => void,
+): (() => void)[] => [
+  watchWindowLook(folder, changed),
+  settings.watch(changed),
+  settings.appearance.watch(changed),
+  ...(profile ? [profile.watch(changed)] : []),
+];
+
 type Identity = {
   instanceName?: string | undefined;
   instanceColor?: LinkMember['color'];
@@ -132,7 +160,7 @@ export const linkIdentity = (settings: Identity) => ({
 });
 
 export const linkForSharing = (
-  link: Pick<LinkService, 'view' | 'groupAuthority' | 'askCertificate' | 'memberHost' | 'trade'>,
+  link: Pick<LinkService, 'view' | 'groupAuthority' | 'askCertificate' | 'memberHost' | 'announce'>,
 ) => ({
   linked: () => link.view().linked,
   members: () => {
@@ -148,7 +176,7 @@ export const linkForSharing = (
   groupAuthority: () => link.groupAuthority(),
   memberHost: (url: string) => link.memberHost(url),
   ask: (holder: string, body: unknown) => link.askCertificate(holder, body),
-  tellGroup: () => link.trade(),
+  tellGroup: () => link.announce(),
 });
 
 export const pairingSelf =
@@ -207,9 +235,17 @@ export const createApplicationLink = (input: ApplicationLinkInput) => {
     issueClaim: input.profile?.issueClaim,
   });
 
+  let watching: (() => void)[] = [];
+
   return {
     ...link,
+    close: () => {
+      for (const stop of watching.splice(0)) stop();
+
+      link.close();
+    },
     start: async () => {
+      watching = watchFields(input, () => void link.trade());
       await link.start();
 
       const view = link.view();

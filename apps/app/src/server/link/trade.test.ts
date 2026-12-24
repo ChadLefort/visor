@@ -24,6 +24,7 @@ const answering = (status: number): LinkState => ({
   rejected: new Map(),
   vms: new Map(),
   serial: createSerial(),
+  changed: async () => {},
 });
 
 const refusal = (status: number) =>
