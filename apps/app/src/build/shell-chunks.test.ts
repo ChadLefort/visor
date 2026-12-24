@@ -1,9 +1,14 @@
 import { expect, it } from 'bun:test';
+import { join } from 'node:path';
 
-import { shellChunkGroup } from './shell-chunks';
+import { shellChunks } from './shell-chunks';
 
-const SOURCE = '/visor/apps/app/src';
-const UI = '/visor/packages/ui/src';
+const SOURCE = join(import.meta.dir, '..');
+const UI = join(SOURCE, '../../../packages/ui/src');
+
+type Name = (id: string, modules: object) => string | undefined;
+
+type RolldownOptions = { output: { codeSplitting: { groups: { name: Name }[] } } };
 
 const route = (name: string) => `${SOURCE}/routes/${name}.tsx`;
 const component = (name: string) => `${route(name)}?tsr-split=component`;
@@ -44,7 +49,26 @@ const graph = {
   }),
 };
 
-const chunkOf = (id: string) => shellChunkGroup(SOURCE).name(id, graph);
+const groupFor = (environment: string) => {
+  const { configEnvironment } = shellChunks();
+
+  if (typeof configEnvironment !== 'function') throw new Error('The plugin configures nothing.');
+
+  const config = configEnvironment.call({} as never, environment, {}, {} as never);
+
+  return (config as { build: { rolldownOptions: RolldownOptions } } | undefined)?.build
+    .rolldownOptions.output.codeSplitting.groups[0];
+};
+
+const nameIn = (id: string, modules: typeof graph | { getModuleInfo: () => null }) => {
+  const group = groupFor('client');
+
+  if (!group) throw new Error('The client has no shell chunks.');
+
+  return group.name(id, modules);
+};
+
+const chunkOf = (id: string) => nameIn(id, graph);
 
 it("joins the workspace shell's own modules and stylesheets", () => {
   expect(chunkOf(web('Sidebar.tsx'))).toBe('workspace-shell');
@@ -65,7 +89,11 @@ it("leaves the entry's modules, routes, packages and one page's own code where t
 });
 
 it('stops the build when a page it names has moved', () => {
-  expect(() =>
-    shellChunkGroup(SOURCE).name(web('Sidebar.tsx'), { getModuleInfo: () => null }),
-  ).toThrow('review shell-chunks.ts');
+  expect(() => nameIn(web('Sidebar.tsx'), { getModuleInfo: () => null })).toThrow(
+    'review shell-chunks.ts',
+  );
+});
+
+it('leaves the server build alone', () => {
+  expect(groupFor('ssr')).toBeUndefined();
 });

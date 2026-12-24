@@ -4,11 +4,30 @@ import type { Page } from '@playwright/test';
 import { expect, test } from '@visor/testing/browser/browser.fixture';
 import type * as GhosttyWeb from 'ghostty-web';
 
-import { patchGhosttyWeb } from './ghostty-web';
+import { ghosttyWebFixes } from './ghostty-web';
 
 const DIST = new URL('../../../../node_modules/ghostty-web/dist/', import.meta.url);
 
 const dist = (file: string) => Bun.file(fileURLToPath(new URL(file, DIST)));
+
+const patched = async () => {
+  const { transform } = ghosttyWebFixes();
+
+  if (!transform || typeof transform === 'function') throw new Error('The plugin has no handler.');
+
+  const result = await transform.handler.call(
+    {} as never,
+    await dist('ghostty-web.js').text(),
+    '/node_modules/ghostty-web/dist/ghostty-web.js',
+    undefined as never,
+  );
+
+  if (!result || typeof result === 'string' || typeof result.code !== 'string') {
+    throw new Error('The plugin left ghostty-web as it was.');
+  }
+
+  return result.code;
+};
 
 const JS = 'text/javascript';
 
@@ -20,9 +39,7 @@ const openTerminal = async (page: Page) => {
     const { pathname } = new URL(route.request().url());
 
     if (pathname === MODULE) {
-      const body = patchGhosttyWeb(await dist('ghostty-web.js').text());
-
-      return route.fulfill({ contentType: JS, body });
+      return route.fulfill({ contentType: JS, body: await patched() });
     }
 
     if (pathname === WASM) {

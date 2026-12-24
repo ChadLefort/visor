@@ -64,7 +64,7 @@ const CHANGED = 'ghostty-web changed; review the build patches in ghostty-web.ts
 //   glyphs (drawn to the full line) overhang their row's background. Rows use the line instead.
 // - It draws on every display frame, and the cursor's row each time. It draws after output, a
 //   scroll, a selection, a hover or a blink instead.
-export const patchGhosttyWeb = (source: string) =>
+const patchGhosttyWeb = (source: string) =>
   [
     [INLINE_WASM, 'data:application/wasm;base64,'] as const,
     [INK_METRICS, LINE_METRICS] as const,

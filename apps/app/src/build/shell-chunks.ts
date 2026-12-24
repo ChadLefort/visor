@@ -82,7 +82,7 @@ const shellChunkNames = (source: string, graph: Graph) => {
   );
 };
 
-export const shellChunkGroup = (source: string) => {
+const shellChunkGroup = (source: string) => {
   let names: Map<string, string> | undefined;
 
   return {
