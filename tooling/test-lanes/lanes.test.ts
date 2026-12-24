@@ -28,6 +28,10 @@ import {
 // tests look for is put together rather than written out.
 const DOM_COMMENT = ['@vitest', 'environment happy-dom'].join('-');
 
+// Likewise what makes a file one for a Mac, which this one isn't.
+const ON_A_MAC = ["process.platform === 'dar", "win'"].join('');
+const SIGNS = ['mac', 'Test'].join('');
+
 const root = fileURLToPath(new URL('../..', import.meta.url));
 
 const IGNORED = '--path-ignore-patterns=';
@@ -262,9 +266,9 @@ it('runs a file with a test only a Mac runs there, in the lane it has elsewhere'
   const directory = await repository();
 
   const files = {
-    'apps/app/icon.test.ts': "test.skipIf(process.platform !== 'darwin')('packs', () => {});\n",
-    'apps/app/signing.test.ts': "macTest('signs', () => {});\n",
-    'apps/app/Rows.test.tsx': `/** ${DOM_COMMENT} */\ntest.if(process.platform === 'darwin')('x', () => {});\n`,
+    'apps/app/icon.test.ts': `test.if(${ON_A_MAC})('packs', () => {});\n`,
+    'apps/app/signing.test.ts': `${SIGNS}('signs', () => {});\n`,
+    'apps/app/Rows.test.tsx': `/** ${DOM_COMMENT} */\ntest.if(${ON_A_MAC})('x', () => {});\n`,
     'apps/app/fake.test.ts': "launch({ platform: 'darwin' });\n",
   };
 
