@@ -88,6 +88,16 @@
       return sample
     }
 
+    func openDiff(_ route: Route) async throws -> BenchSample {
+      try await show([])
+      try await rest(0.5)
+
+      return try await frames.timed(
+        "The diff didn't open.",
+        until: { [window] in BenchWindow.pageList(in: window).map(BenchWindow.room) ?? 0 > Self.largeDiffRoom },
+        act: { self.app.show([route]) })
+    }
+
     func scrollTranscript(for seconds: Double, speed: Double) async throws -> BenchSample {
       guard let list = BenchWindow.transcript(in: window) else { throw BenchFailure("No transcript to scroll.") }
 
@@ -292,6 +302,7 @@
     }
 
     private static let listSeconds = 1.0
+    private static let largeDiffRoom: CGFloat = 20_000
     private static let minListTravel: CGFloat = 500
 
     // oxlint-disable-next-line visor/comments -- macOS autocorrect would change the typed text

@@ -169,9 +169,13 @@
           }
 
           return await script.scroll(page, for: 3, speed: BenchScript.fast)
-        }
+        },
+        BenchStep("open large diff", .settling()) { try await script.openDiff(largeDiff) },
+        BenchStep("scroll large diff", prepare: showing(script, [largeDiff])) { try await script.scrollList() },
       ]
     }
+
+    private static let largeDiff = Route.pullFiles("aperture/test-chambers", 1300)
 
     // oxlint-disable-next-line visor/comments -- -VisorBenchTicket names another ticket for a survey against a real backend
     /// The large demo ticket, or the one `-VisorBenchTicket` names.
