@@ -226,6 +226,8 @@ export const linkNetwork = () => {
       },
       own: async () => ({ name, ...node.badge }),
       setInstances: async (members) => {
+        if (node.failing?.has('instances')) throw new Error('The disk is full.');
+
         node.instances = members;
       },
       issueClaim: () => `claim-for-${name}`,

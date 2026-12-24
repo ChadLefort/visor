@@ -460,7 +460,12 @@ export const adopt = async (
 
   if (!current.group.members.some((member) => member.url === current.self)) return unlink(state);
 
-  await state.options.setInstances(others(current.group, current.self));
+  await state.options.setInstances(others(current.group, current.self)).catch((error: unknown) => {
+    state.unsaved = true;
+    logger.warning('The linked instances could not be saved here: {reason}', {
+      reason: error instanceof Error ? error.message : String(error),
+    });
+  });
 };
 
 export const trade = async (state: LinkState, current: LinkConfig, url: string) =>

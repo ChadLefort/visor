@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from 'bun:test';
+import { readFile, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 
 import { DEFAULT_APPEARANCE } from '@visor/shared/appearance/themes';
@@ -16,6 +17,7 @@ import {
   peers,
 } from '~/server/orchestration/peer-runs.fixture';
 import type { Application } from '~/server/runtime/application';
+import { TodoListDoc } from '~/server/todos/documents';
 
 const checkouts = holdCheckouts();
 
@@ -89,6 +91,49 @@ test('a pushed edit settles in a few requests, and then both stay quiet', async 
   expect(spent).toBeLessThanOrEqual(12);
   await settled(tower, mac);
   expect(trades()).toBe(spent);
+});
+
+test('a todo stamped years ahead reaches the other as of now, and both stay quiet', async () => {
+  const { tower, mac } = await linkedPair();
+
+  await tower.link.setSync({ todos: true });
+
+  const made = await mac.todos.createTodo({ title: 'Water the plants', notes: '' });
+
+  await mac.root.commit(async (tx) => {
+    const stored = (await tx.doc(TodoListDoc, mac.root.id)).todos[made.id];
+
+    if (stored) {
+      stored.title = 'Water the garden';
+      stored.updatedAt = '2126-01-01T00:00:00.000Z';
+    }
+  }, context);
+
+  const onTower = async () => (await tower.todos.findTodos([made.id])).items[0];
+
+  await eventually(async () => (await onTower())?.title === 'Water the garden');
+  expect(Date.parse((await onTower())?.updatedAt ?? '')).toBeLessThan(Date.now() + 6 * 60_000);
+  await settled(tower, mac);
+
+  const trades = countTrades();
+
+  await settled(tower, mac);
+  expect(trades()).toBe(0);
+});
+
+test('a setting that came while config.json had a typo is taken once the file reads again', async () => {
+  const { tower, mac } = await linkedPair();
+  const { path } = await mac.settings.file();
+  const good = await readFile(path, 'utf8');
+
+  await settled(tower, mac);
+  await writeFile(path, '{ "settings": ');
+  await tower.settings.appearance.update(() => ({ ...DEFAULT_APPEARANCE, theme: 'dracula' }));
+  await settled(tower, mac);
+  expect((await mac.settings.appearance.read()).theme).not.toBe('dracula');
+
+  await writeFile(path, good);
+  await eventually(async () => (await mac.settings.appearance.read()).theme === 'dracula');
 });
 
 test('a shared setting changed on one instance reaches the other right away, wherever it is kept', async () => {

@@ -575,6 +575,23 @@ test('a value that can’t be saved is tried again, and never undoes the newer c
   expect(macbook.values.name).toBe('Newer name');
 });
 
+test('an instance list that can’t be saved holds up no trade, and is saved once it can be', async () => {
+  const { tower, macbook, imac } = await linkedTrio();
+  const badge = () => macbook.instances.find(({ url }) => url === imacUrl)?.icon;
+
+  macbook.failing = new Set(['instances']);
+  imac.badge = { icon: 'laptop' };
+  await imac.tick();
+  tower.values.name = 'Newer name';
+  await tower.tick();
+  expect(macbook.values.name).toBe('Newer name');
+  expect(badge()).toBeUndefined();
+
+  macbook.failing = undefined;
+  await macbook.service.trade();
+  expect(badge()).toBe('laptop');
+});
+
 test('a value turned down here isn’t taken or tried again until a newer one comes', async () => {
   const { tower, macbook } = await linkedTrio();
 

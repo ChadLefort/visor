@@ -4,6 +4,7 @@ import { getLogger } from '@logtape/logtape';
 import type { LinkSync } from '@visor/shared/link/link';
 import type { HeldReminders } from '@visor/shared/needs-you/needs-you-calendar';
 import { RequestError } from '@visor/shared/responses';
+import * as z from 'zod/mini';
 
 import { createKeyedRateLimit } from '~/server/runtime/rate-limit';
 
@@ -18,6 +19,8 @@ import type { LinkState } from './trade';
 const logger = getLogger(['visor', 'link', 'records']);
 
 const TRADES_PER_MINUTE = 60;
+
+const AnswerSchema = z.object({ digest: z.string().check(z.maxLength(64)) });
 
 export type Channel = {
   isAway: (url: string) => boolean;
@@ -112,6 +115,24 @@ const exchange = async (
   }
 };
 
+const createPace = () => {
+  const trades = createKeyedRateLimit({ limit: TRADES_PER_MINUTE });
+  const warnings = createKeyedRateLimit({ limit: 1 });
+
+  return async (peer: string) => {
+    if (!trades.take(peer)) {
+      if (warnings.take(peer)) {
+        logger.warning(
+          'The linked-instance sync traded {limit} times in a minute with {peer}, so it slows down.',
+          { limit: TRADES_PER_MINUTE, peer },
+        );
+      }
+
+      await Bun.sleep(TELL_REST_MS);
+    }
+  };
+};
+
 const createTrading = (
   state: LinkState,
   channel: Channel,
@@ -122,11 +143,11 @@ const createTrading = (
   const failed = new Map<string, string>();
   const again = new Set<string>();
   const away = createAway();
-  const trades = createKeyedRateLimit({ limit: TRADES_PER_MINUTE });
+  const pace = createPace();
   let closed = false;
 
   const mayTrade = async (peer: string) => {
-    if (!trades.take(peer)) await Bun.sleep(TELL_REST_MS);
+    await pace(peer);
 
     return !closed;
   };
@@ -154,7 +175,8 @@ const createTrading = (
       if (untraded) await failedWith(peer, digest);
       else {
         failed.delete(peer);
-        agreed.set(peer, settled);
+
+        if (!state.unsaved) agreed.set(peer, settled);
       }
     } catch (error) {
       if (follows) away.missed(error);
@@ -220,6 +242,8 @@ export const createInStep = (state: LinkState, channel: Channel) => {
   let due = false;
   let closed = false;
 
+  const digests = new Map<string, string>();
+
   const trading = createTrading(state, channel, refused, () => {
     due = true;
   });
@@ -253,14 +277,31 @@ export const createInStep = (state: LinkState, channel: Channel) => {
 
   return {
     changed,
-    channelMoved: retry,
+    retry,
+    digest: async () => {
+      const { config } = state;
+
+      return config && leads(config) ? digestOf(state, config) : undefined;
+    },
+    answered: (peer: string, answer: unknown) => {
+      const digest = AnswerSchema.safeParse(answer).data?.digest;
+
+      if (!digest || peer !== state.config?.group.master) return;
+
+      const missed = trading.failed(peer) && !running;
+
+      if (digests.get(peer) === digest && !missed) return;
+
+      digests.set(peer, digest);
+      void retry(peer);
+    },
     heard: (peer: string) => {
       if (trading.failed(peer)) void retry(peer);
     },
     askLeader: async () => {
       const { config } = state;
 
-      if (config && !leads(config)) await retry(config.group.master);
+      if (config && !leads(config)) await channel.answers(config.group.master);
     },
     setSwitches: async (choice: Partial<LinkSync>) => {
       await setSwitches(state, choice);
@@ -276,7 +317,7 @@ export const createInStep = (state: LinkState, channel: Channel) => {
       return {
         todos: following && sync.todos,
         events: following && sync.calendar,
-        away: following && trading.away.known(),
+        away: following && (trading.away.known() || channel.isAway(config?.group.master ?? '')),
       };
     },
     close: () => {

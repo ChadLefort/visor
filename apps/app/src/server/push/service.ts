@@ -128,26 +128,17 @@ const unchanged = (state: PushState, commits: number, looked: string) =>
   state.read.looked === looked &&
   Date.now() < state.read.until;
 
-const askLeaderOnceDue = async (
-  state: PushState,
-  dashboard: Dashboard,
-  now: number,
-): Promise<Dashboard> => {
+const askLeaderOnceDue = (state: PushState, dashboard: Dashboard, now: number) => {
   const due = heldReminderIds(dashboard, now);
   const fresh = due.some((id) => !state.leaderAsked.has(id));
 
   state.leaderAsked = new Set(due);
 
-  if (!fresh || !dashboard.reminderNotices || dashboard.reminderNotices.held?.away) {
-    return dashboard;
-  }
+  if (!fresh || dashboard.reminderNotices?.held?.away) return;
 
-  await state.options.link.askLeader();
-
-  return {
-    ...dashboard,
-    reminderNotices: { ...dashboard.reminderNotices, held: state.options.link.held() },
-  };
+  void state.options.link.askLeader().catch((error: unknown) => {
+    logger.warning('The leading instance could not be asked about a reminder: {error}', { error });
+  });
 };
 
 const readAndTell = async (
@@ -166,7 +157,7 @@ const readAndTell = async (
 ) => {
   state.read = undefined;
 
-  const [read, quiet, external] = await Promise.all([
+  const [dashboard, quiet, external] = await Promise.all([
     state.options.dashboard(),
     state.options.quietChats(),
     state.options.externalCalendars(),
@@ -175,7 +166,8 @@ const readAndTell = async (
   // One time for both, so a snooze ending between two looks at the clock is neither still quiet
   // nor already over, which would leave nothing to read the dashboard again for it.
   const now = Date.now();
-  const dashboard = await askLeaderOnceDue(state, read, now);
+
+  askLeaderOnceDue(state, dashboard, now);
 
   // What the owner has in view is taken as seen, so it never comes back as a notice later.
   const seen = new Set([...quiet, ...state.presence.viewing()]);

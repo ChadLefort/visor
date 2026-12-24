@@ -703,7 +703,7 @@ it('a reminder held while the leader is away fires late once this instance is ma
   expect(forwarded.map((body) => JSON.parse(body).title)).toEqual(['Water the plants is due']);
 });
 
-it('a synced reminder coming due asks once whether the leader answers, and waits here when it does not', async () => {
+it('a synced reminder coming due asks once whether the leader answers, holds up no poll meanwhile, and waits here when it does not', async () => {
   const forwarded: string[] = [];
   let asked = 0;
   let held = { todos: true, events: false, away: false };
@@ -741,6 +741,7 @@ it('a synced reminder coming due asks once whether the leader answers, and waits
       askLeader: async () => {
         asked += 1;
         held = { ...held, away: true };
+        await new Promise(() => {});
       },
     },
   });

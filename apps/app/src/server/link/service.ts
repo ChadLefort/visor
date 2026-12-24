@@ -706,9 +706,10 @@ export const createLinkService = (options: LinkOptions) => {
 
   const backends = createLinkedBackends(state);
 
-  const { closeNow, isAway, answers, heardFrom, ...now } = createLinkedNow(state, (url) =>
-    inStep.channelMoved(url),
-  );
+  const { closeNow, isAway, answers, heardFrom, ...now } = createLinkedNow(state, {
+    back: (url) => inStep.retry(url),
+    answered: (url, answer) => inStep.answered(url, answer),
+  });
 
   const inStep = createInStep(state, { isAway, answers });
   const group = membership(state);
@@ -760,6 +761,11 @@ export const createLinkService = (options: LinkOptions) => {
     claim: () => (options.issueClaim ? { claim: options.issueClaim() } : undefined),
     signIn: ({ url, next }: { url?: string; next?: string }) => signIn(state, url, next),
     ...now,
+    nowFor: async (url: string) => {
+      const [answer, digest] = await Promise.all([now.nowFor(url), inStep.digest()]);
+
+      return { ...answer, ...(digest ? { digest } : {}) };
+    },
     ...createLinkedFrameChats(state),
     linkedDesks: cachedDesks(state),
     tellDesktops: (notice: ShownNotice, except?: string) => tellDesktops(state, notice, except),

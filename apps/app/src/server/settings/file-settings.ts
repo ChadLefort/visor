@@ -128,7 +128,7 @@ const saveAppearance = async (
 const createListeners = (place: SettingsPlace, settle: () => Promise<void>) => {
   const settingsListeners = new Set<(values: SettingsValues) => void>();
   const appearanceListeners = new Set<() => void>();
-  let heard: { revision: number; appearance: Appearance } | undefined;
+  let heard: Pick<Loaded, 'revision' | 'appearance' | 'problem'> | undefined;
   let stop: (() => void) | undefined;
 
   const listen = <T>(listeners: Set<T>, listener: T) => {
@@ -149,9 +149,15 @@ const createListeners = (place: SettingsPlace, settle: () => Promise<void>) => {
     notify: (current: Loaded) => {
       const before = heard;
 
-      heard = { revision: current.revision, appearance: current.appearance };
+      heard = {
+        revision: current.revision,
+        appearance: current.appearance,
+        problem: current.problem,
+      };
 
-      if (before && before.revision !== current.revision) {
+      const mended = before?.problem && !current.problem;
+
+      if (before && (mended || before.revision !== current.revision)) {
         for (const listener of settingsListeners) listener(current.settings);
       }
 
@@ -182,6 +188,16 @@ export const openSettingsFiles = async (store: Pick<OwnedStore, 'db' | 'path' | 
 
   listeners.notify(await run(load));
 
+  const saved = async (save: () => Promise<Loaded>) => {
+    try {
+      return listeners.notify(await run(save));
+    } catch (error) {
+      listeners.notify(await run(load));
+
+      throw error;
+    }
+  };
+
   return {
     read: async () => {
       const { revision, settings } = await run(load);
@@ -189,15 +205,13 @@ export const openSettingsFiles = async (store: Pick<OwnedStore, 'db' | 'path' | 
       return { revision, settings: structuredClone(settings) };
     },
     write: async (revision: number, values: SettingsValues) => {
-      listeners.notify(await run(() => saveSettings(place, load, revision, values)));
+      await saved(() => saveSettings(place, load, revision, values));
     },
     watch: listeners.settings,
     appearance: {
       read: async () => structuredClone((await run(load)).appearance),
       update: async (change: (current: Appearance) => Appearance) =>
-        structuredClone(
-          listeners.notify(await run(() => saveAppearance(place, load, change))).appearance,
-        ),
+        structuredClone((await saved(() => saveAppearance(place, load, change))).appearance),
       watch: listeners.appearance,
     },
     status: async (): Promise<SettingsFile> => {

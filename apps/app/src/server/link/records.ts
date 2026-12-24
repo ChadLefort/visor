@@ -100,14 +100,23 @@ export const answerOffer = (
   return { records: batch(records), want: want.slice(0, RECORD_BATCH) };
 };
 
+const EditedSchema = z.looseObject({ updatedAt: z.string() });
+
 /**
  * Another instance's records, each stamped no later than a little past this instance's clock, so
  * one stamped far ahead can't hold its place against every later edit.
  */
 export const clampStamps = (records: SyncRecord[], now: number) =>
-  records.map((record) =>
-    record.at > now + STAMP_SKEW_MS ? { ...record, at: now + STAMP_SKEW_MS } : record,
-  );
+  records.map((record) => {
+    const at = now + STAMP_SKEW_MS;
+
+    if (record.at <= at) return record;
+
+    const { data } = EditedSchema.safeParse(record.value);
+    const updatedAt = new Date(at).toISOString();
+
+    return { ...record, at, ...(data ? { value: { ...data, updatedAt } } : {}) };
+  });
 
 export const rememberRefused = (memory: Map<string, string>, refused: SyncRecord[]) => {
   for (const record of refused) {
@@ -124,7 +133,12 @@ export const rememberRefused = (memory: Map<string, string>, refused: SyncRecord
 
 type Keeping = { store: RecordStore; memory: Map<string, string>; self: string; now: number };
 
-const contentOf = (record: SyncRecord) => stampParts(recordStamp(record)).hash;
+const contentOf = (record: SyncRecord) => {
+  const { data } = EditedSchema.safeParse(record.value);
+  const value = data ? { ...data, updatedAt: undefined } : record.value;
+
+  return record.deleted ? 'deleted' : canonical(value);
+};
 
 // oxlint-disable-next-line visor/comments -- a clamped stamp moves on with the clock, so keeping what's already held would write, and tell the group, again each time
 const withoutHeld = async (

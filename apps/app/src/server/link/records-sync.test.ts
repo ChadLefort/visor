@@ -77,7 +77,7 @@ type Node = {
 const group = () => {
   const nodes = new Map<string, Node>();
   const replies = { rewrite: (reply: unknown) => reply };
-  let calls = 0;
+  const calls: string[] = [];
   let clock = 1000;
 
   const fetcher = (async (input: string | URL | Request, init?: RequestInit) => {
@@ -87,7 +87,7 @@ const group = () => {
 
     const node = nodes.get(url.origin);
 
-    calls += 1;
+    calls.push(url.pathname);
 
     if (!node?.online) throw new TypeError('fetch failed');
 
@@ -140,7 +140,11 @@ const group = () => {
     return node;
   };
 
-  return { add, replies, calls: () => calls };
+  return {
+    add,
+    replies,
+    calls: (path?: string) => (path ? calls.filter((each) => each === path) : calls).length,
+  };
 };
 
 const towerUrl = 'https://visor-tower.example.com';
@@ -415,6 +419,9 @@ test('two that can never agree on a record slow down instead of trading without 
         }
       : reply;
   };
+
+  const records = await captureLogs();
+
   edit(macbook, todo('todo-b', 1, 'Water the plants'));
 
   for (let turn = 0; turn < 20; turn += 1) await pushes();
@@ -423,6 +430,55 @@ test('two that can never agree on a record slow down instead of trading without 
 
   await pushes();
   expect(calls()).toBe(traded);
+  expect(records.map(({ level, properties }) => [level, properties.peer])).toEqual([
+    ['warning', towerUrl],
+  ]);
+});
+
+test('a follower the leader can’t call takes its edits once it asks what the leader has on', async () => {
+  vi.useFakeTimers();
+
+  const { tower, imac, calls } = await linkedTrio();
+
+  await tower.service.setSync({ todos: true });
+  await pushes();
+  imac.online = false;
+  edit(tower, todo('todo-a', 1, 'Water the plants'));
+  await pushes();
+  expect(titles(imac)).toEqual({});
+
+  await imac.service.askLeader();
+  await pushes();
+  expect(titles(imac)).toEqual({ 'todo-a': 'Water the plants' });
+
+  edit(tower, todo('todo-a', 2, 'Water the garden'));
+  await pushes();
+  await imac.service.askLeader();
+  await pushes();
+  expect(titles(imac)).toEqual({ 'todo-a': 'Water the garden' });
+
+  const before = calls(LINK_SYNC_PATH);
+
+  await imac.service.askLeader();
+  await pushes();
+  expect(calls(LINK_SYNC_PATH)).toBe(before);
+});
+
+test('finding the leader away costs one call and holds reminders, with no trade tried', async () => {
+  vi.useFakeTimers();
+
+  const { tower, macbook, calls } = await linkedTrio();
+
+  await tower.service.setSync({ todos: true });
+  await pushes();
+  tower.online = false;
+
+  const before = calls();
+
+  await macbook.service.askLeader();
+  await pushes();
+  expect(macbook.service.heldReminders()).toEqual({ todos: true, events: false, away: true });
+  expect(calls() - before).toBe(1);
 });
 
 test('only the leader fires synced reminders, held here while it’s away, until a new leader takes them', async () => {
@@ -448,7 +504,7 @@ test('only the leader fires synced reminders, held here while it’s away, until
 });
 
 test('a leader that is switched off is logged once, and once more when it is back', async () => {
-  const { tower, macbook } = await linkedTrio();
+  const { tower, macbook, imac } = await linkedTrio();
 
   await tower.service.setSync({ todos: true });
   await settle(macbook);
@@ -456,21 +512,30 @@ test('a leader that is switched off is logged once, and once more when it is bac
   const records = await captureLogs();
   const levels = () => records.map((record) => record.level);
 
+  let edits = 0;
+
+  const change = async () => {
+    edits += 1;
+    macbook.copies.todos.set('todo-a', todo('todo-a', edits, `Edit ${edits}`));
+    await macbook.service.trade();
+  };
+
   tower.online = false;
 
-  for (let round = 0; round < 3; round += 1) await macbook.service.askLeader();
+  for (let round = 0; round < 3; round += 1) await change();
 
   expect(levels()).toEqual(['warning']);
   expect(records[0]?.properties.reason).toBe("visor-tower.example.com isn't answering.");
 
   tower.online = true;
 
-  for (let round = 0; round < 3; round += 1) await macbook.service.askLeader();
+  for (let round = 0; round < 3; round += 1) await change();
 
   expect(levels()).toEqual(['warning', 'info']);
 
+  await settle(tower, macbook, imac);
   tower.online = false;
-  await macbook.service.askLeader();
+  await change();
 
   expect(levels()).toEqual(['warning', 'info', 'warning']);
 });
