@@ -1,4 +1,4 @@
-import { Database } from 'bun:sqlite';
+import { constants, Database } from 'bun:sqlite';
 import { chmodSync, copyFileSync, existsSync, mkdtempSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -100,7 +100,7 @@ const errorMessage = (error: unknown) => (error instanceof Error ? error.message
 
 const openAndInspect = (
   target: string,
-  options: { readonly: true; strict: true } | { create: false; strict: true },
+  options: { readonly: true; strict: true } | { create: false; strict: true } | number,
   expected: ExpectedStorageFormat,
   queryOnly = false,
 ) => {
@@ -146,12 +146,13 @@ const inspectViaTempCopy = (database: string, expected: ExpectedStorageFormat): 
 
 // oxlint-disable-next-line visor/comments
 // On a cleanly closed WAL file, SQLITE_OPEN_READONLY is refused by Apple's SQLite, and leaves a -wal
-// and a -shm behind with others. immutable=1 does neither, but replays no -wal or -journal.
+// and a -shm behind with others. immutable=1 does neither, but replays no -wal or -journal, and
+// only Apple's SQLite reads a file: URL without being told to.
 const inspectAtRest = (database: string, expected: ExpectedStorageFormat) => {
   try {
     const format = openAndInspect(
       `${pathToFileURL(resolve(database)).href}?immutable=1`,
-      { readonly: true, strict: true },
+      constants.SQLITE_OPEN_READONLY | constants.SQLITE_OPEN_URI,
       expected,
     );
 
