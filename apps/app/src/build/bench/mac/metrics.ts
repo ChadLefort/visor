@@ -144,7 +144,11 @@ const MeasurementsSchema = z.object({
   fresh: LaunchesSchema,
   idle: z.object({
     ...ReportSchema.shape,
-    idle: z.object({ visible: IdleWindowsSchema, occluded: IdleWindowsSchema }),
+    idle: z.object({
+      visible: IdleWindowsSchema,
+      running: IdleWindowsSchema,
+      occluded: IdleWindowsSchema,
+    }),
   }),
   browse: z
     .array(
@@ -376,6 +380,11 @@ const idleReadings = ({ idle }: Measurements['idle']) => [
     'mac cpu',
     'idle cpu',
     idle.visible.map(({ cpuMs }) => cpuMs),
+  ),
+  mac(
+    'mac cpu',
+    'cpu beside a working chat',
+    idle.running.map(({ cpuMs }) => cpuMs),
   ),
   mac(
     'mac cpu',

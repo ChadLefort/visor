@@ -222,7 +222,7 @@ If `VISOR_BENCH_REAL` is set here, the run passes its value through, and it name
 
 ### Idle and memory
 
-- `idle cpu` is the CPU time (`getrusage`, every thread) the app uses in 10 seconds on Home, and `idle wakeups` its interrupt wakeups (`proc_pid_rusage`) in the same 10 seconds, 5 windows in one process after 3 seconds of rest. The `occluded` pair is the same with another window over the whole of this one, once macOS reports the window hidden (`occlusionState`). The bench's display link is paused through both.
+- `idle cpu` is the CPU time (`getrusage`, every thread) the app uses in 10 seconds on Home, and `idle wakeups` its interrupt wakeups (`proc_pid_rusage`) in the same 10 seconds, 5 windows in one process after 3 seconds of rest. The `occluded` pair is the same with another window over the whole of this one, once macOS reports the window hidden (`occlusionState`). The bench's display link is paused through both. `cpu beside a working chat` is the CPU time of 6 seconds on Home while a chat nobody has open writes the demo's longest reply, so what moves is its ring in the sidebar and on Home.
 - `memory after browsing` is the app's footprint (`phys_footprint`, Activity Monitor's Memory column) after a walk through Home, Work, the long chat and the heavy chat with two seconds of scrolling each way in each, back on Home, and `peak memory while browsing` the most it was since launch. Each of the 5 walks is a fresh process.
 
 ### Visits, beside the web

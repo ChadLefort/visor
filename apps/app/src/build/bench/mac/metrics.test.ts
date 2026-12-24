@@ -103,6 +103,7 @@ const output = () => ({
     ...report(),
     idle: {
       visible: [40, 20, 30].map((cpuMs) => ({ cpuMs, wakeups: cpuMs * 2 })),
+      running: [300, 200, 250].map((cpuMs) => ({ cpuMs, wakeups: cpuMs })),
       occluded: [4, 2, 3].map((cpuMs) => ({ cpuMs, wakeups: cpuMs * 2 })),
     },
   },
@@ -195,6 +196,7 @@ it("keeps each reading's median, with the app's size and where it ran", () => {
     'mac: relaunch into panes shown': 900,
     'mac: relaunch into panes longest pass': 130,
     'mac: idle cpu': 30,
+    'mac: cpu beside a working chat': 250,
     'mac: idle wakeups occluded': 6,
     'mac: memory after browsing': 290 * 1024 ** 2,
     'mac: busy layout restore': 4000,

@@ -429,7 +429,12 @@ const measure = async (context: Launch, identity: Identity) => {
     });
   }
 
-  if (wanted.has('idle')) measured.idle = await launch('idle', context);
+  if (wanted.has('idle')) {
+    measured.idle = await launch('idle', context, [
+      '-VisorBenchStreamKey',
+      context.run.busy.stream,
+    ]);
+  }
 
   if (wanted.has('browse')) measured.browse = await repeated(ITERATIONS, start('browse'));
 

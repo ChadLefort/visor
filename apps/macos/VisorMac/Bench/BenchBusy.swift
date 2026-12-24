@@ -72,14 +72,17 @@
     func restartStream(_ key: String) async throws {
       guard let client = app.client else { throw BenchFailure("Not connected to the demo.") }
 
-      if streaming(key) {
-        try await client.stop(key)
-        try await frames.until("The busy chat's reply didn't stop.", within: 15) { !self.streaming(key) }
-      }
-
+      try await stopStream(key)
       try await client.sendMessage("Explain every chamber.", to: key)
       try await frames.until("The busy chat's reply didn't start.", within: 15) { self.streaming(key) }
       try await rest(0.5)
+    }
+
+    func stopStream(_ key: String) async throws {
+      guard streaming(key) else { return }
+
+      try await app.client?.stop(key)
+      try await frames.until("The busy chat's reply didn't stop.", within: 15) { !self.streaming(key) }
     }
 
     func streaming(_ key: String) -> Bool {

@@ -211,28 +211,38 @@
     }
 
     private static func idle(_ window: NSWindow, _ script: BenchScript) async throws -> [String: Any] {
-      func windows() async throws -> [[String: Double]] {
+      func windows(of seconds: Double = 10, before: () async throws -> Void = {}) async throws -> [[String: Double]] {
         try await script.rest(3)
 
         var readings: [[String: Double]] = []
 
         for _ in 0..<iterations {
+          try await before()
+
           let (cpu, wakeups) = (BenchUsage.cpu, BenchUsage.wakeups)
 
-          try await script.rest(10)
+          try await script.rest(seconds)
           readings.append(["cpuMs": BenchUsage.cpu - cpu, "wakeups": BenchUsage.wakeups - wakeups])
         }
 
         return readings
       }
 
+      guard let key = defaults.string(forKey: "VisorBenchStreamKey") else {
+        throw BenchFailure("-VisorBenchStreamKey names no chat.")
+      }
+
       let visible = try await windows()
+      let running = try await windows(of: 6) { try await script.restartStream(key) }
+
+      try await script.stopStream(key)
+
       let cover = try await BenchWindow.cover(window)
       let occluded = try await windows()
 
       cover.close()
 
-      return ["visible": visible, "occluded": occluded]
+      return ["visible": visible, "running": running, "occluded": occluded]
     }
 
     private static func browse(_ script: BenchScript) async throws -> [String: Any] {
