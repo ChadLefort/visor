@@ -203,7 +203,15 @@ extension PaneStore {
       focus(shown.focused)
     }
 
+    for pane in shown.panes where pane != shown.focused { models[pane]?.waiting = true }
+
     return true
+  }
+
+  func openNextWaiting() {
+    let next = shown.panes.lazy.compactMap { self.models[$0] }.first(where: \.waiting) ?? models.values.first(where: \.waiting)
+
+    next?.waiting = false
   }
 
   func reset() {
