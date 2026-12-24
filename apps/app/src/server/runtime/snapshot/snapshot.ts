@@ -98,7 +98,7 @@ const liveTextEnded = (live: Readonly<LiveState>) => {
   return last !== undefined && last.type !== 'text';
 };
 
-const liveThinking = (live: Readonly<LiveState>) =>
+export const liveThinking = (live: Readonly<LiveState>) =>
   live.generation?.message?.content
     .flatMap((block) => (block.type === 'thinking' && !block.redacted ? [block.thinking] : []))
     .join('\n\n')

@@ -1,9 +1,9 @@
 import { modelReference } from '@visor/shared/models/model-options';
 import type { InstanceAnswer } from '@visor/shared/workflow/orchestration';
 
-import type { Targets } from '~/server/chats/targets-section';
+import { createPromiseCache, within } from '~/server/cache/promises';
+import type { TargetInstance, Targets } from '~/server/chats/targets-section';
 import { repositoryIdentity } from '~/server/git/repository-identity';
-import { createInstanceStatus } from '~/server/instances/status';
 import type { LinkService } from '~/server/link/service';
 import { modelOption } from '~/server/models/agent';
 import type { ApplicationModelState } from '~/server/models/application-models';
@@ -14,39 +14,76 @@ export type InstancesFor = (
 ) => Promise<InstanceAnswer[]>;
 
 type TargetsDependencies = {
-  link: () => Pick<LinkService, 'peers' | 'linkedNow' | 'peerFetch'>;
+  link: () => Pick<LinkService, 'peers' | 'linkedNow'>;
   listed: () => { places: string[]; vms: string[] };
   modelState: Pick<ApplicationModelState, 'initialize' | 'availableModels'>;
   instancesFor: InstancesFor;
 };
 
-const runningCounts = async (link: TargetsDependencies['link']) =>
-  new Map(
-    (await link().linkedNow()).flatMap(({ instance, items, commands, error }) =>
-      error
-        ? []
-        : [
-            [
-              instance.url,
-              items.filter((item) => item.status === 'running').length + (commands ?? 0),
-            ],
-          ],
-    ),
-  );
+type LinkedFacts = Omit<TargetInstance, 'name'>;
+
+const WAIT_MS = 150;
 
 const repositoryAnswers = async (
   instancesFor: InstancesFor,
   project: string | undefined,
-  online: Record<string, boolean>,
+  online: ReadonlySet<string>,
 ) => {
-  const repository = project && (await repositoryIdentity(project));
+  const repository = project && online.size > 0 && (await repositoryIdentity(project));
 
   return new Map(
-    (repository ? await instancesFor(repository, (url) => online[url]) : []).map((answer) => [
+    (repository ? await instancesFor(repository, (url) => online.has(url)) : []).map((answer) => [
       answer.url,
       answer,
     ]),
   );
+};
+
+const createLinkedFacts = ({
+  link,
+  instancesFor,
+}: Pick<TargetsDependencies, 'link' | 'instancesFor'>) => {
+  const reads = createPromiseCache<string | undefined, Map<string, LinkedFacts>>({
+    ttlMs: 0,
+    maxEntries: Infinity,
+    cacheErrors: true,
+    lastGood: true,
+  });
+
+  const read = async (project: string | undefined) => {
+    const entries = await link().linkedNow();
+
+    const online = new Set(
+      entries
+        .filter(({ error, unreadable }) => !error || unreadable)
+        .map(({ instance }) => instance.url),
+    );
+
+    const repositories = await repositoryAnswers(instancesFor, project, online);
+
+    return new Map(
+      entries.map(({ instance: { url }, items, commands = 0, error }): [string, LinkedFacts] => {
+        const answer = repositories.get(url);
+        const running = items.filter((item) => item.status === 'running').length + commands;
+
+        return [
+          url,
+          {
+            online: online.has(url),
+            ...(answer ? { repository: answer.repository, canClone: answer.canClone } : {}),
+            ...(error ? {} : { busy: running > 0 }),
+          },
+        ];
+      }),
+    );
+  };
+
+  return (project: string | undefined) => {
+    const reading = reads.read(project, () => read(project));
+    const last = reads.last(project);
+
+    return last ? within(reading, WAIT_MS, last.value) : reading;
+  };
 };
 
 export const createTargets = ({
@@ -55,37 +92,20 @@ export const createTargets = ({
   modelState,
   instancesFor,
 }: TargetsDependencies): Targets => {
-  const others = async () => link().peers();
-
-  const status = createInstanceStatus(others, (url, init) => link().peerFetch(url, init));
+  const linkedFacts = createLinkedFacts({ link, instancesFor });
 
   return async (project) => {
     await modelState.initialize();
 
-    const online = await status.all();
-
-    const [instances, models, running, repositories] = await Promise.all([
-      others(),
-      modelState.availableModels(),
-      runningCounts(link),
-      repositoryAnswers(instancesFor, project, online),
-    ]);
+    const [facts, models] = await Promise.all([linkedFacts(project), modelState.availableModels()]);
 
     const { places, vms } = listed();
 
     const inReach = places.map((name) => ({ name, online: true }));
 
-    const linked = instances.map(({ name, url }) => {
-      const answer = repositories.get(url);
-      const count = running.get(url);
-
-      return {
-        name,
-        online: online[url] ?? false,
-        ...(answer ? { repository: answer.repository, canClone: answer.canClone } : {}),
-        ...(count === undefined ? {} : { busy: count > 0 }),
-      };
-    });
+    const linked = link()
+      .peers()
+      .map(({ name, url }) => ({ name, ...(facts.get(url) ?? { online: false }) }));
 
     return {
       instances: [...linked, ...inReach],

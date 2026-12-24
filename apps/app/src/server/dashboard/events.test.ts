@@ -4,7 +4,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import { MemoryStorage } from '@earendil-works/pi-durable';
+import type { TextContent, ThinkingContent } from '@earendil-works/pi-ai';
+import { fauxAssistantMessage } from '@earendil-works/pi-ai/providers/faux';
+import { LiveDoc, MemoryStorage } from '@earendil-works/pi-durable';
 import type { ConversationId, Harness } from '@earendil-works/pi-durable';
 import { DEFAULT_SEARCH_ENGINE } from '@visor/shared/browser/search-engine';
 import { INSTANCES_EVENT, LINKED_NOW_EVENT } from '@visor/shared/link/instances';
@@ -369,6 +371,43 @@ test("a conversation's stream rereads only after its own commits", async () => {
   await tick(150);
   expect(await watched.next()).toContain('Watched work');
   expect(reads('PROJ-1')).toBe(2);
+});
+
+test("a reply's first thinking and first text go out at once, and the rest at the stream's pace", async () => {
+  const { app, tickets, events, request, reader, tick } = await openStreams(['PROJ-1']);
+  const [id] = tickets;
+
+  if (!id) throw new Error('Missing fixture ticket.');
+
+  const { revision, settings } = await app.settings.snapshot();
+
+  await app.settings.update({ revision, settings: { ...settings, showThinking: true } });
+
+  const stream = reader(events.snapshot(request(), 'PROJ-1', id));
+
+  expect(await stream.next()).toStartWith('event: snapshot\n');
+
+  const { role, api, provider, model, usage, timestamp } = fauxAssistantMessage([]);
+  const reply = { role, api, provider, model, usage, timestamp };
+
+  const show = (content: (TextContent | ThinkingContent)[]) =>
+    app.harness.commit(async (tx) => {
+      (await tx.doc(LiveDoc, id)).generation = {
+        attempt: 1,
+        message: { ...reply, content, stopReason: 'pending' as const },
+      };
+    }, BACKGROUND_CONTEXT);
+
+  await show([{ type: 'thinking', thinking: 'The chamber' }]);
+  expect(await stream.next()).toContain('The chamber');
+
+  await show([{ type: 'text', text: 'It' }]);
+  expect(await stream.next()).toContain('"It"');
+
+  await show([{ type: 'text', text: 'It is' }]);
+  await show([{ type: 'text', text: 'It is open.' }]);
+  await tick(150);
+  expect(await stream.next()).toContain('" is open."');
 });
 
 test('a stream that falls behind gets nothing new until it catches up, and ends after half a minute', async () => {

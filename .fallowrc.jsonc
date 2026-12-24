@@ -25,8 +25,9 @@
     "tooling/lint/visor-plugin.ts",
     // The Android build runs it by path to generate the mascot and the default theme.
     "apps/frame/android/tools/generate.ts",
-    // The bench runs its endpoint backend in a Bun process of its own, by path.
+    // The bench runs its endpoint and turn backends in Bun processes of their own, by path.
     "apps/app/src/build/bench/endpoint-backend.ts",
+    "apps/app/src/build/bench/turn-backend.ts",
     // The demo's mcp.json runs its working MCP server in a Bun process of its own, by path.
     "apps/app/src/demo/mcp-server.ts",
     // The desktop app and `visor backend` start the daemon by path, and setup runs the local owner

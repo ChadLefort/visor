@@ -1,8 +1,151 @@
 diff --git a/src/claude-cli.ts b/src/claude-cli.ts
-index 5109e69..fe88a58 100644
+index 5109e69..e6d543c 100644
 --- a/src/claude-cli.ts
 +++ b/src/claude-cli.ts
-@@ -1135,12 +1135,18 @@ class ClaudeProcess {
+@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
+ import { createInterface } from "node:readline";
+ import { spawn, type ChildProcess } from "node:child_process";
+ import { registerSessionResourceCleanup } from "@earendil-works/pi-ai";
++import { operationSignal, raceWithAbortSignal } from "@earendil-works/pi-ai/utils/abort";
+ import { TurnRelay } from "./turn-relay.ts";
+ import { usageCreditsAllowed, usageCreditsChargeError, type RateLimitInfo } from "./billing.ts";
+ import { envFlagEnabled } from "./env.ts";
+@@ -67,15 +68,31 @@ export interface RunClaudeInput {
+   sessionId?: string;
+ }
+ 
++export interface TurnTimings {
++  /** A process to talk to was there: a warm one, or a new one spawned. */
++  process: number;
++  /** Claude Code had taken in the earlier messages. */
++  replayed: number;
++  replayedMessages: number;
++  /** Claude Code's request went out to Anthropic, and its answer's first and last bytes came. */
++  request?: number;
++  firstByte?: number;
++  lastByte?: number;
++  /** The answer was handed on, with the process it came from kept or gone. */
++  done: number;
++}
++
+ export interface RunClaudeOutput {
+   message: NativeMessage;
+   result: NativeResult;
+   usage: NativeUsage;
+   exitCode: number;
+   relay: {
+     upstreamRequests: number;
+     blockedRequests: number;
+     requestId?: string;
++    /** Where the time went, in milliseconds since the request was asked for. */
++    timings?: TurnTimings;
+   };
+   initialSystemMessages?: unknown[];
+   /** Latest plan-limit status Claude Code reported for this turn. */
+@@ -270,36 +287,72 @@ export async function getClaudeStatus(
+   };
+ }
+ 
+-const READY_STATUS_TTL_MS = 60_000;
+-const readyStatusCache = new Map<string, { command: string; expires: number }>();
++const LOGIN_FRESH_MS = 60_000;
++const keptLogins = new Map<string, { status: ClaudeStatus; checkedAt: number }>();
++const loginChecks = new Map<string, Promise<ClaudeStatus>>();
+ 
+-/**
+- * Resolve a logged-in Claude Code executable. Successful checks are cached
+- * briefly because a fresh worker is spawned after every tool call, and an
+- * extra `claude auth status` process on each of those turns adds latency.
+- */
+-async function readyClaudeCommand(
+-  envInput: Record<string, string | undefined>,
+-  signal?: AbortSignal,
+-): Promise<string> {
+-  const env = claudeEnvironment(envInput);
+-  const key = JSON.stringify([
++function loginKey(env: Record<string, string>): string {
++  return JSON.stringify([
+     configuredCommand(env),
+     envValue(env, "PATH"),
+     envValue(env, "HOME") ?? envValue(env, "USERPROFILE"),
+     env.CLAUDE_CONFIG_DIR,
+     envValue(env, POWERSHELL_ENV),
+   ]);
+-  const cached = readyStatusCache.get(key);
+-  if (cached && cached.expires > Date.now()) return cached.command;
++}
++
++/** Ask Claude Code itself, once for everyone asking meanwhile. Only a login is kept. */
++function checkLogin(key: string, env: Record<string, string>): Promise<ClaudeStatus> {
++  const running = loginChecks.get(key);
++  if (running) return running;
++
++  const check = getClaudeStatus(env)
++    .then((status) => {
++      if (status.available && status.loggedIn) keptLogins.set(key, { status, checkedAt: Date.now() });
++      else keptLogins.delete(key);
++      return status;
++    })
++    .finally(() => loginChecks.delete(key));
++  loginChecks.set(key, check);
++  return check;
++}
++
++/**
++ * Whether Claude Code is installed and logged in. Every request asks, several times over, and
++ * `claude auth status` takes a while, so a login found once answers at once and is checked again
++ * behind the scenes when it is a minute old. Anything else is asked afresh, so logging in works
++ * immediately; a logout nobody noticed yet is caught when the request fails.
++ */
++export async function claudeLogin(
++  envInput: Record<string, string | undefined> = process.env,
++  signal?: AbortSignal,
++): Promise<ClaudeStatus> {
++  const env = claudeEnvironment(envInput);
++  const key = loginKey(env);
++  const kept = keptLogins.get(key);
++  if (!kept) return raceWithAbortSignal(checkLogin(key, env), operationSignal(signal));
+ 
+-  const status = await getClaudeStatus(env, signal);
++  signal?.throwIfAborted();
++  if (Date.now() - kept.checkedAt >= LOGIN_FRESH_MS) void checkLogin(key, env);
++  return kept.status;
++}
++
++/** The error a failed request has when Claude Code turns out to be gone or logged out. */
++async function loginError(envInput: Record<string, string | undefined>): Promise<Error | undefined> {
++  const env = claudeEnvironment(envInput);
++  const status = await checkLogin(loginKey(env), env);
++  if (!status.available) return new Error(INSTALL_HINT);
++  return status.loggedIn || status.diagnostic ? undefined : new Error(LOGIN_HINT);
++}
++
++/** Resolve a logged-in Claude Code executable. */
++async function readyClaudeCommand(
++  envInput: Record<string, string | undefined>,
++  signal?: AbortSignal,
++): Promise<string> {
++  const status = await claudeLogin(envInput, signal);
+   if (!status.available || !status.command) throw new Error(INSTALL_HINT);
+-  if (!status.loggedIn) {
+-    readyStatusCache.delete(key);
+-    throw new Error(status.detail ?? LOGIN_HINT);
+-  }
+-  readyStatusCache.set(key, { command: status.command, expires: Date.now() + READY_STATUS_TTL_MS });
++  if (!status.loggedIn) throw new Error(status.detail ?? LOGIN_HINT);
+   return status.command;
+ }
+ 
+@@ -1099,6 +1152,8 @@ class ClaudeProcess {
+   private closed = false;
+   private delivered = false;
+   private stderr = "";
++  private replayedAt = 0;
++  private replayedMessages = 0;
+ 
+   private constructor(
+     readonly fingerprint: string,
+@@ -1135,12 +1190,18 @@ class ClaudeProcess {
  
        relay = new TurnRelay(input.upstreamUrl ?? "https://api.anthropic.com", plan.timeoutMs);
        const env = { ...plan.env, ANTHROPIC_BASE_URL: await relay.start() };
@@ -23,3 +166,162 @@ index 5109e69..fe88a58 100644
          },
        };
        const args = [
+@@ -1266,6 +1327,7 @@ class ClaudeProcess {
+ 
+     let sawMessageStop = false;
+     this.delivered = false;
++    this.replayedMessages = 0;
+     const deliver = (event: AnthropicStreamEvent) => {
+       this.delivered = true;
+       if (event.type === "message_stop") sawMessageStop = true;
+@@ -1303,10 +1365,12 @@ class ClaudeProcess {
+               break;
+             }
+           }
++          this.replayedMessages += 1;
+         } else {
+           turnUuid = uuid;
+         }
+       }
++      this.replayedAt = performance.now();
+ 
+       for (;;) {
+         const event = await this.queue.next(input.signal, this.timeoutMs);
+@@ -1411,6 +1475,21 @@ class ClaudeProcess {
+     }
+   }
+ 
++  /** The last turn's timings, counted from `startedAt`. */
++  timings(startedAt: number, acquiredAt: number): TurnTimings {
++    const since = (at: number) => Math.round(at - startedAt);
++    const { requestAt, firstByteAt, lastByteAt } = this.relay;
++    return {
++      process: since(acquiredAt),
++      replayed: since(this.replayedAt),
++      replayedMessages: this.replayedMessages,
++      ...(requestAt === undefined ? {} : { request: since(requestAt) }),
++      ...(firstByteAt === undefined ? {} : { firstByte: since(firstByteAt) }),
++      ...(lastByteAt === undefined ? {} : { lastByte: since(lastByteAt) }),
++      done: since(performance.now()),
++    };
++  }
++
+   async close(): Promise<void> {
+     this.closeNow();
+     await Promise.allSettled([this.readTask, this.exitOutcome, this.relay.close()]);
+@@ -1541,32 +1620,44 @@ registerSessionResourceCleanup((sessionId) => {
+ });
+ 
+ export async function runClaudeRequest(input: RunClaudeInput): Promise<RunClaudeOutput> {
++  try {
++    return await requestClaude(input);
++  } catch (error) {
++    if (input.signal?.aborted) throw error;
++    throw (await loginError({ ...process.env, ...input.env })) ?? error;
++  }
++}
++
++async function requestClaude(input: RunClaudeInput): Promise<RunClaudeOutput> {
+   input.signal?.throwIfAborted();
++  const startedAt = performance.now();
+   const plan = launchPlan(input);
+   const acquired = await acquireProcess(input, plan);
++  const acquiredAt = performance.now();
+   try {
+     const output = await acquired.worker.run(input, acquired.continuation);
+     const stable = acquired.worker.commit(input, output.message);
+     if (
+       stable &&
+       acquired.retained &&
+       acquired.sessionId &&
+       processCache.get(acquired.sessionId) === acquired.worker
+     ) {
+       acquired.worker.busy = false;
+       acquired.worker.armExpiryTimer(() => {
+         void expireProcess(acquired.sessionId!, acquired.worker);
+       });
+     } else {
+       await discardProcess(acquired);
+     }
++    output.relay.timings = acquired.worker.timings(startedAt, acquiredAt);
+     return output;
+   } catch (error) {
+     await discardProcess(acquired);
+     // A warm process can hold stale hidden state. If it failed before streaming
+     // or reaching the API, nothing was shown or charged, so replay once on a fresh process.
+     if (acquired.continuation && !acquired.worker.startedOutput && !input.signal?.aborted) {
+-      return runClaudeRequest(input);
++      return requestClaude(input);
+     }
+     throw error;
+   }
+diff --git a/src/provider.ts b/src/provider.ts
+index e15020d..3330783 100644
+--- a/src/provider.ts
++++ b/src/provider.ts
+@@ -1,5 +1,5 @@
+ import { createProvider, type AuthContext, type ProviderEnv } from "@earendil-works/pi-ai";
+-import { discoverClaudeModels, getClaudeStatus, LOGIN_HINT, POWERSHELL_ENV } from "./claude-cli.ts";
++import { claudeLogin, discoverClaudeModels, getClaudeStatus, LOGIN_HINT, POWERSHELL_ENV } from "./claude-cli.ts";
+ import { API_ID, CLAUDE_CODE_MODELS, modelFromDiscovery, PROVIDER_ID } from "./model-catalog.ts";
+ import { streamClaudeCode } from "./stream.ts";
+ 
+@@ -52,7 +52,7 @@ export function createClaudeCodeProvider() {
+         async check({ ctx, signal }) {
+           const providerEnv = await providerEnvironment(ctx);
+           lastProviderEnv = providerEnv;
+-          const status = await getClaudeStatus(claudeCodeEnv(), signal);
++          const status = await claudeLogin(claudeCodeEnv(), signal);
+           // Only report the provider as configured when Claude Code is
+           // installed and logged in, so Pi hides its models otherwise.
+           if (!status.available || !status.loggedIn) return undefined;
+diff --git a/src/turn-relay.ts b/src/turn-relay.ts
+index cb52d22..1811c43 100644
+--- a/src/turn-relay.ts
++++ b/src/turn-relay.ts
+@@ -137,6 +137,10 @@ export class TurnRelay {
+   status?: number;
+   requestId?: string;
+   failure?: string;
++  /** When the upstream request was sent, and when its answer's first and last bytes came, on `performance.now()`. */
++  requestAt?: number;
++  firstByteAt?: number;
++  lastByteAt?: number;
+   /** The upstream request failed before Anthropic sent a response status. */
+   upstreamFailed = false;
+   errorBody = Buffer.alloc(0);
+@@ -195,6 +199,9 @@ export class TurnRelay {
+     this.status = undefined;
+     this.requestId = undefined;
+     this.failure = undefined;
++    this.requestAt = undefined;
++    this.firstByteAt = undefined;
++    this.lastByteAt = undefined;
+     this.upstreamFailed = false;
+     this.errorBody = Buffer.alloc(0);
+     this.originalRequestBody = undefined;
+@@ -320,21 +327,24 @@ export class TurnRelay {
+       const upstreamResponse = await new Promise<http.IncomingMessage>((resolve, reject) => {
+         upstreamRequest!.once("response", resolve);
+         upstreamRequest!.once("error", reject);
++        this.requestAt = performance.now();
+         upstreamRequest!.end(body);
+       });
+       this.sockets.add(upstreamResponse);
+       this.status = upstreamResponse.statusCode;
+       this.requestId =
+         String(upstreamResponse.headers["request-id"] ?? upstreamResponse.headers["x-request-id"] ?? "") || undefined;
+ 
+       const responseHeaders: http.OutgoingHttpHeaders = {};
+       for (const [name, value] of Object.entries(upstreamResponse.headers)) {
+         if (!STRIPPED_RESPONSE_HEADERS.has(name.toLowerCase()) && value !== undefined) responseHeaders[name] = value;
+       }
+       responseHeaders.connection = "close";
+       response.writeHead(upstreamResponse.statusCode ?? 502, responseHeaders);
+ 
+       for await (const rawChunk of upstreamResponse) {
++        this.lastByteAt = performance.now();
++        this.firstByteAt ??= this.lastByteAt;
+         const chunk = Buffer.isBuffer(rawChunk) ? rawChunk : Buffer.from(rawChunk);
+         if (this.status === 200) this.capture.feed(chunk);
+         else if (this.errorBody.length < 65_536) {

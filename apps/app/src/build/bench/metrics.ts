@@ -8,6 +8,7 @@ export const CONTRACT_VERSION = 2;
 export const GROUPS = {
   micro: ['micro: '],
   endpoints: ['endpoint: '],
+  turn: ['turn: '],
   frame: ['frame: '],
   bundle: ['bundle: '],
   visor: ['visor: '],
@@ -43,6 +44,7 @@ const KINDS = {
   server: { unit: 'ms', relative: 0.2, absolute: 2 },
   'server tail': { unit: 'ms', relative: 0.2, absolute: 4 },
   endpoint: { unit: 'ms', relative: 0.2, absolute: 1 },
+  turn: { unit: 'ms', relative: 0.2, absolute: 25 },
   render: { unit: 'ms', relative: 0.2, absolute: 2 },
   lcp: { unit: 'ms', relative: 0.2, absolute: 50 },
   script: { unit: 'ms', relative: 0.2, absolute: 50 },

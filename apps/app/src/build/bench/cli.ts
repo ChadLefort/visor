@@ -44,6 +44,7 @@ import { measureOnHost } from './remote';
 import { measureIdle, measureRender, measureServer, seeded, settle } from './server';
 import { measureShift } from './shift';
 import { readSource } from './source';
+import { measureTurn } from './turn';
 import { measureVisor } from './visor';
 
 const GROUP_NAMES = objectKeys(GROUPS);
@@ -506,6 +507,10 @@ const measure = async (
 
   if (wants('endpoints')) {
     metrics.push(...(await step('endpoints', measureEndpoints)));
+  }
+
+  if (wants('turn')) {
+    metrics.push(...(await step('turn', measureTurn)));
   }
 
   if (wants('frame')) {

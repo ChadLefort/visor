@@ -41,6 +41,7 @@ await mock.module('./build', () => ({
 }));
 await mock.module('./micro', () => ({ runMicroBenchmarks: async () => ({ metrics: [] }) }));
 await mock.module('./endpoints', () => ({ measureEndpoints: async () => [] }));
+await mock.module('./turn', () => ({ measureTurn: async () => [] }));
 await mock.module('./frame', () => ({ measureFrame: async () => [] }));
 await mock.module('./backend', () => ({ measureBackend: async () => [] }));
 await mock.module('./visor', () => ({

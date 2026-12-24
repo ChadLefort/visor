@@ -4,7 +4,7 @@ const TimingsSchema = z.array(z.object({ name: z.string(), ms: z.number() }));
 
 type Timing = z.infer<typeof TimingsSchema>[number];
 
-export type TimedBench = 'frame' | 'endpoint';
+export type TimedBench = 'frame' | 'endpoint' | 'turn';
 
 const marker = (bench: TimedBench) => `${bench} timings: `;
 
