@@ -149,12 +149,16 @@ jobs:
 
       - uses: ./.github/actions/setup
 
+      # The shell wrapper and the completions are tested in zsh, which Ubuntu doesn't bring.
+      - name: Install zsh
+        run: sudo apt-get update && sudo apt-get install --yes zsh
+
       # One file at a time: each drives its own language servers, and a small runner shared
       # between several stretches every wait the tests make.
       - name: Test
         env:
           BASE: ${{ needs.plan.outputs.base }}
-        run: bun tooling/test-lanes/test-lanes.ts --parallel=1 ${BASE:+--changed "$BASE"} --shard=${{ matrix.shard }}/2
+        run: bun tooling/test-lanes/test-lanes.ts --parallel=1 ${BASE:+--changed "$BASE"} --shard=${{ matrix.shard }}/${{ strategy.job-total }}
 
   # What only a Mac checks: Swift's format and lint, and the test files `macTests` in
   # tooling/test-lanes/lanes.ts finds, like those that sign and pack the desktop app.
@@ -177,6 +181,7 @@ jobs:
       - name: Mac tests
         run: bun tooling/test-lanes/test-lanes.ts --parallel=1 --mac
 
+  # Six shares, so each ends within about 12 minutes.
   browser:
     needs: plan
     runs-on: ubuntu-24.04
@@ -184,7 +189,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -203,9 +208,9 @@ jobs:
           BASE: ${{ needs.plan.outputs.base }}
         run: |
           if [ -n "$BASE" ]; then
-            bun run test:browser:affected "$BASE" --shard=${{ matrix.shard }}/4
+            bun run test:browser:affected "$BASE" --shard=${{ matrix.shard }}/${{ strategy.job-total }}
           else
-            bun run test:browser --shard=${{ matrix.shard }}/4
+            bun run test:browser --shard=${{ matrix.shard }}/${{ strategy.job-total }}
           fi
 
   # The frame app's Kotlin unit tests, when the change reaches its Android project or the TypeScript
