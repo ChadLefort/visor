@@ -4,11 +4,24 @@ import SwiftUI
 final class TranscriptScroll {
   static let typingRow = "partial-reply"
 
-  var atLatest = true
+  var atLatest = true {
+    didSet {
+      #if os(macOS)
+        untrackedAtLatest = atLatest
+
+        if oldValue != atLatest { onReadingChange?() }
+      #endif
+    }
+  }
   var userScrolling = false
   var typingVisible = true
   #if os(macOS)
-    var readingMark: String?
+    @ObservationIgnored private(set) var untrackedAtLatest = true
+    @ObservationIgnored var readingMark: String? {
+      didSet { if oldValue != readingMark { onReadingChange?() } }
+    }
+    @ObservationIgnored var onReadingChange: (() -> Void)?
+    @ObservationIgnored weak var readingObserver: AnyObject?
   #endif
   @ObservationIgnored weak var owner: (any TranscriptScrolling)?
 
