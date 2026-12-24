@@ -39,7 +39,6 @@ final class SetupDraft {
   let skills = Resource<SkillChecks>()
   let settings = SettingsStore()
   var linked: LinkedTool?
-  var declined: Set<String> = []
 
   func implicitModel(_ logins: ModelLogins) -> ImplicitModel? {
     logins.status.value?.implicitModel(current: settings.value(.provider)?.string)
@@ -67,6 +66,7 @@ final class SetupDraft {
 
       return await app.attempt("Couldn't save your name") { _ = try await $0.rename(owner: typed) } != nil
     case .skills:
+      let declined = settings.names(.declinedSkills)
       let install = (skills.value?.skills ?? []).filter { !$0.installed && !declined.contains($0.name) }.map(\.name)
 
       guard !install.isEmpty else { return true }
@@ -127,7 +127,7 @@ struct SetupStepBody: View {
     VStack(spacing: Space.xl) {
       JiraSettingsView(store: draft.settings)
 
-      if draft.settings.value(.jiraBoard)?["id"]?.number != nil {
+      if (try? draft.settings.value(.jiraBoard)?.decode(JiraBoard.self))?.startsWork == true {
         SettingsList {
           Section {
             Toggle(isOn: startsTickets) {
@@ -196,9 +196,9 @@ private struct SetupSkills: View {
 
   private func chosen(_ skill: SkillCheck) -> Binding<Bool> {
     Binding {
-      skill.installed || !draft.declined.contains(skill.name)
+      skill.installed || !draft.settings.names(.declinedSkills).contains(skill.name)
     } set: { on in
-      if on { draft.declined.remove(skill.name) } else { draft.declined.insert(skill.name) }
+      Task { await draft.settings.save(app.queries, skill.name, in: .declinedSkills, included: !on) }
     }
   }
 }

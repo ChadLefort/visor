@@ -16,4 +16,5 @@ private struct AssignedEmptyCase: Decodable, Sendable, CustomTestStringConvertib
     "packages/shared/src/jira/jira-assigned-empty.fixtures.json", as: [AssignedEmptyCase].self))
 private func saysWhereAssignedTicketsComeFromLikeTypeScript(_ item: AssignedEmptyCase) {
   #expect(item.board.assignedEmpty == item.expected)
+  #expect(item.board.startsWork == (item.expected != Contract.shared.assignedEmpty.none))
 }

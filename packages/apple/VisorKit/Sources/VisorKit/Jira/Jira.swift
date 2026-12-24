@@ -231,11 +231,15 @@ public struct JiraBoard: Decodable, Sendable, Hashable {
     lanes.first { holds($0, status: status, statusId: statusId) }?.stage
   }
 
+  private var building: [String] { lanes.filter { $0.stage == "building" }.map(\.name) }
+
+  /// Whether a status maps to Building, so there's somewhere for a ticket to start.
+  public var startsWork: Bool { !building.isEmpty }
+
   public var assignedEmpty: String {
-    let building = lanes.filter { $0.stage == "building" }.map(\.name)
     let words = Contract.shared.assignedEmpty
 
-    guard !building.isEmpty else { return words.none }
+    guard startsWork else { return words.none }
 
     return words.some.replacingOccurrences(
       of: "{building}", with: building.formatted(.list(type: .or).locale(Locale(identifier: "en_US"))))

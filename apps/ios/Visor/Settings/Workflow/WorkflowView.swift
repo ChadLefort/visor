@@ -4,8 +4,11 @@ import VisorKit
 struct WorkflowView: View {
   @Environment(AppModel.self) private var app
   let store: SettingsStore
+  @State private var askingJira = false
 
   var body: some View {
+    let intake = JiraIntake(app: app, store: store, asking: $askingJira)
+
     SettingsList {
       if store.restartRequired { RestartNotice() }
 
@@ -29,16 +32,12 @@ struct WorkflowView: View {
       }
 
       Section("Jira") {
-        Toggle(
-          "Start assigned tickets automatically",
-          isOn: Binding(
-            get: { store.value(.jiraEnabled)?.bool ?? false },
-            set: { on in Task { await store.save(app.queries, now: [.jiraEnabled: .bool(on)]) } }
-          ))
+        Toggle("Start assigned tickets automatically", isOn: intake.isOn)
+          .asksBefore(intake)
 
         Stepper(
           value: Binding(
-            get: { jiraMinutes },
+            get: { jiraMs / 60_000 },
             set: {
               store.stage(.jiraIntervalMs, .number(Double(max(JiraInterval.server.minutes.lowerBound, $0)) * 60_000))
             }
@@ -47,7 +46,7 @@ struct WorkflowView: View {
           HStack {
             Text("Check Jira every")
             Spacer()
-            Text(jiraMinutes == 0 ? "Off" : "\(jiraMinutes) min").foregroundStyle(Palette.muted)
+            Text(JiraInterval.label(ms: jiraMs)).foregroundStyle(Palette.muted)
           }
         }
       }
@@ -86,8 +85,8 @@ struct WorkflowView: View {
 
   private var stages: [JSONValue] { store.value(.workflow)?["stages"]?.array ?? [] }
 
-  private var jiraMinutes: Int {
-    Int((store.value(.jiraIntervalMs)?.number ?? Double(JiraInterval.server.defaultMs)) / 60_000)
+  private var jiraMs: Int {
+    store.value(.jiraIntervalMs)?.number.map(Int.init) ?? JiraInterval.server.defaultMs
   }
 }
 
