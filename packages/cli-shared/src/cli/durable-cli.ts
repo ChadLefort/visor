@@ -97,6 +97,24 @@ export const runDurableCli = async (args: string[], applications?: string) => {
   return 1;
 };
 
+// oxlint-disable-next-line visor/comments -- how long the backend CLI itself waits
+// A first start creates the profile and waits up to 15 seconds for the backend to answer.
+const START_TIMEOUT_MS = 30_000;
+
+export const startDurable = async (applications?: string) => {
+  const bundled = await bundledBackend(applications);
+
+  if ('missing' in bundled) return false;
+
+  await execa(bundled.executable, [...bundled.args, 'start'], {
+    ...backendEnvironment(),
+    stdin: 'ignore',
+    timeout: START_TIMEOUT_MS,
+  });
+
+  return true;
+};
+
 // The backend answers its control socket in a few seconds or not at all.
 const READ_TIMEOUT_MS = 10_000;
 

@@ -33,14 +33,14 @@ source ~/development/visor/apps/cli/bin/visor-wrapper.sh
 
 ## Terminal UI
 
-Running `visor` with no arguments opens Home beside a section rail: Home, Chat, GitHub, Worktrees, AI usage and Tools.
+Running `visor` with no arguments opens Home beside a section rail: Home, Chat, GitHub, Worktrees, AI usage and Tools. On a new profile it opens [setup](/docs/install/first-launch/#in-the-terminal) first. In a pipe or a script it only says that it needs a terminal window.
 
 - **Home.** Shows what needs you, the worktrees that are running with their ports, and each provider's fullest usage limit. What needs you is pull requests to merge, fix or review, and chats waiting for your answer. `Enter` or a click opens any row, and `r` reads everything again.
 - **Chat.** Starts a chat in this project (`n`) or opens one that's already going. See [Chat](#chat).
 - **GitHub.** Lists the pull requests waiting for your review, your own, and recent Actions runs, with the selected one beside the list. See [GitHub](#github).
 - **Worktrees.** Lists this repository's worktrees with what runs in each. See [Worktrees](#worktrees).
 - **AI usage.** Shows how much of each provider's limits you've used. See [AI usage](#ai-usage).
-- **Tools.** Frees ports, upgrades packages, installs everything again and changes the theme. See [Tools](#tools).
+- **Tools.** Frees ports, upgrades packages, installs everything again, changes the theme and runs setup again. See [Tools](#tools).
 - **Navigation.** `j` and `k` move on the rail, section letters jump directly, `Enter`, `l`, `Tab` or `Ctrl-L` enter the pane, and `Ctrl-H` or `Tab` return. On a pull request `Tab` switches between its tabs instead. Backing out of a section's root view returns to the rail.
 - **Shortcuts.** `Space` or `?` lists what this page can do and the sections, each with its key, so `Space g` opens GitHub from anywhere. `q` on the rail quits, and so does `Ctrl-C` anywhere.
 - **Go to.** `Ctrl-P` finds a section, chat, pull request or worktree by name and opens it.

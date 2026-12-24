@@ -125,6 +125,7 @@ export const createChatBackend = (signIn: SignIn, openUrl = openInBrowser) => {
     put: send('PUT'),
     upload: <T>(path: string, body: Blob, schema: z.core.$ZodType<T>) =>
       read(path, schema, { method: 'POST', body }),
+    address,
     browse: (target: string) => openTarget(target, address, openUrl),
     follow: (path: string, handlers: StreamHandlers) =>
       followStream(

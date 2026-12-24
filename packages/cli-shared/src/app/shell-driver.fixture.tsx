@@ -12,6 +12,7 @@ import { queryClient } from '@visor/cli-shared/query-client';
 import { act } from 'react';
 
 import { noChats } from '../chat/backend/backend.fixture';
+import { setupFixture } from '../setup/client/client.fixture';
 import { AppShell } from './AppShell';
 import type { AppShellProps } from './AppShell';
 
@@ -49,6 +50,7 @@ type ShellOptions = Pick<AppShellProps, 'definition'> &
       | 'managed'
       | 'tools'
       | 'usage'
+      | 'setup'
       | 'appearance'
       | 'onExit'
     >
@@ -72,6 +74,7 @@ export const openShell = async ({
         github={noGithub}
         tools={noTools}
         usage={usageFixture(() => [])}
+        setup={setupFixture()}
         config={{
           environments: [],
           process_matchers: [],

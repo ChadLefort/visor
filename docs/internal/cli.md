@@ -130,6 +130,17 @@ A section other than chat is a `Page` (`packages/cli-shared/src/page`). Home, th
 - **AI usage.** Reads through `features/ai-usage/client.ts`, given in the same way. All its rows are text, so there is nothing to move between.
 - **GitHub.** `features/github/client.ts` holds every `gh` call a view makes, and views reach it only through `useGithubQueries` and `useApp().github`. Tests pass `githubFixture` instead, so none can reach GitHub. Merging sends the commit the page showed, so GitHub refuses if the branch moved.
 
+## Setup
+
+`setup/gate/SetupGate.tsx` stands in front of the shell when `visor` runs without a command. It opens setup while the server's `setupComplete` is false, as the web app does.
+
+- **First start.** `setup/client/client.ts` holds what setup asks of this computer. Without a `backend.log` in the profile it runs `visor durable start` once. It never does in a VM.
+- **Shared with the web app.** The steps and their texts are in `packages/shared/src/setup`, with `auth/owner-password.ts` and `jira/jira-setup.ts` beside it. Change a rule or a text there.
+- **Steps.** Each is a `StepPage`: rows, and the `onward` rows pinned under them. `useSetupFlow` knows the step you're on and how far you got. Each step keeps its own page store.
+- **Secrets.** `popup/HiddenInput.tsx` draws a dot for each character. Give a `Picker` a `field` with `hidden`.
+- **Sign-ins.** The server has no event for a sign-in that moves on in the browser, so `useWatchLogin` asks on a timer. TanStack Query's `refetchInterval` never runs in a terminal.
+- **Tests.** `openSetup` (`setup/frame/setup-driver.fixture.ts`) runs setup against a backend that keeps what you save.
+
 ## Machine interfaces
 
 Visor invokes these subcommands with stable arguments and JSON shapes:

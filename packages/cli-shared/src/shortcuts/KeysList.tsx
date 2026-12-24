@@ -11,7 +11,7 @@ export type KeysListProps = {
   moves: readonly PaneMove[];
   sections: readonly Section[];
   navigate: (view: View) => void;
-  openGoTo: () => void;
+  openGoTo?: () => void;
 };
 
 export const KeysList = ({ moves, sections, navigate, openGoTo }: KeysListProps) => {
@@ -42,14 +42,18 @@ export const KeysList = ({ moves, sections, navigate, openGoTo }: KeysListProps)
           group: 'Go to',
           run: () => navigate(rootView(section)),
         })),
-        {
-          id: 'go to',
-          label: 'Anything, by name',
-          mark: <span fg={hex.muted}>{icons.search}</span>,
-          key: 'ctrl+p',
-          group: 'Go to',
-          run: openGoTo,
-        },
+        ...(openGoTo
+          ? [
+              {
+                id: 'go to',
+                label: 'Anything, by name',
+                mark: <span fg={hex.muted}>{icons.search}</span>,
+                key: 'ctrl+p',
+                group: 'Go to',
+                run: openGoTo,
+              },
+            ]
+          : []),
       ]}
       empty=""
     />

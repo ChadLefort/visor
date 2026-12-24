@@ -28,6 +28,8 @@ const RailRow = ({ section, selected, focused, iconsOnly, onOpen }: RailRowProps
   const hex = useHex();
   const { fill, ...hover } = useHover();
   const lit = selected && focused;
+  const quiet = selected ? hex.muted : hex.secondary;
+  const label = section.labelColor ? paint(hex, section.labelColor) : quiet;
 
   return (
     <box
@@ -47,7 +49,7 @@ const RailRow = ({ section, selected, focused, iconsOnly, onOpen }: RailRowProps
         <text
           flexGrow={1}
           wrapMode="none"
-          fg={lit ? hex.primary : selected ? hex.muted : hex.secondary}
+          fg={lit ? hex.primary : label}
           attributes={lit ? TextAttributes.BOLD : undefined}
         >
           {section.label}

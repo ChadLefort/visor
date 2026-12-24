@@ -11,6 +11,7 @@ import { usageClient } from '../features/ai-usage/client';
 import { githubClient } from '../features/github/client';
 import { toolsClient } from '../features/tools/client';
 import type { ManagedClient } from '../managed/client';
+import { setupClient } from '../setup/client/client';
 import { backendAppearance } from '../theme/appearance';
 import { AppShell } from './AppShell';
 import type { AppDefinition } from './definition';
@@ -57,6 +58,7 @@ export const renderApp = async (
         github={githubClient}
         tools={toolsClient}
         usage={usageClient}
+        setup={setupClient}
         initialView={initialView}
         onExit={exit}
       />,

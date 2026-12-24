@@ -11,6 +11,7 @@ import { useHover } from '@visor/cli-shared/theme/useHover';
 import type { ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
 
+import { HiddenInput } from './HiddenInput';
 import { usePopupHost, usePopupKeys } from './host';
 import { matching } from './matching';
 import { PickerNote, SCROLL_HINT, scrollNote, wrappedNote } from './PickerNote';
@@ -32,7 +33,7 @@ export type PickerItem = {
 
 type Search = { placeholder?: string; first?: string; onText: (text: string) => void };
 
-type Field = Search & { icon: string; placeholder: string };
+type Field = Search & { icon: string; placeholder: string; hidden?: boolean };
 
 type PickerProps = {
   title: string;
@@ -243,7 +244,7 @@ const usePicker = (props: PickerProps) => {
 type WritingLineProps = Field & { writeKey: string; writing: boolean; onWrite: () => void };
 
 const WritingLine = (props: WritingLineProps) => {
-  const { icon, placeholder, first, onText, writeKey, writing, onWrite } = props;
+  const { icon, placeholder, first, onText, hidden, writeKey, writing, onWrite } = props;
   const hex = useHex();
 
   return (
@@ -256,19 +257,23 @@ const WritingLine = (props: WritingLineProps) => {
       onMouseUp={press(onWrite)}
     >
       <text fg={hex.muted}>{icon}</text>
-      <input
-        focused={writing}
-        flexGrow={1}
-        value={first}
-        placeholder={placeholder}
-        placeholderColor={hex.muted}
-        textColor={hex.text}
-        focusedTextColor={hex.text}
-        backgroundColor={hex.panel}
-        focusedBackgroundColor={hex.panel}
-        cursorColor={hex.primary}
-        onInput={onText}
-      />
+      {hidden ? (
+        <HiddenInput focused={writing} placeholder={placeholder} onText={onText} />
+      ) : (
+        <input
+          focused={writing}
+          flexGrow={1}
+          value={first}
+          placeholder={placeholder}
+          placeholderColor={hex.muted}
+          textColor={hex.text}
+          focusedTextColor={hex.text}
+          backgroundColor={hex.panel}
+          focusedBackgroundColor={hex.panel}
+          cursorColor={hex.primary}
+          onInput={onText}
+        />
+      )}
       {!writing && (
         <text fg={hex.blue} flexShrink={0}>
           {writeKey}

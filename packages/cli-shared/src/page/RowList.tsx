@@ -75,7 +75,8 @@ const Row = ({ shown, first, lit, chosen, onPress, onFold }: RowProps) => {
 
 const foldsOnRun = ({ row, folds }: ShownRow) => folds && row.run === undefined;
 
-const runLabel = (shown: ShownRow) => (foldsOnRun(shown) && shown.open ? 'Close' : 'Open');
+const runLabel = (shown: ShownRow) =>
+  shown.row.does ?? (foldsOnRun(shown) && shown.open ? 'Close' : 'Open');
 
 type RowKeysOptions = {
   name: string;
@@ -158,9 +159,10 @@ const useRowKeys = (options: RowKeysOptions) => {
 type RowListProps = Pick<RowKeysOptions, 'name' | 'enter' | 'extra' | 'acts'> & {
   start?: string;
   rows: readonly PageRow[];
+  pinned?: readonly PageRow[];
 };
 
-export const RowList = ({ name, start, rows, enter, extra, acts }: RowListProps) => {
+export const RowList = ({ name, start, rows, pinned = [], enter, extra, acts }: RowListProps) => {
   const hex = useHex();
   const box = useRef<ScrollBoxRenderable>(null);
   const { pick, fold } = usePageStore().getState();
@@ -175,8 +177,10 @@ export const RowList = ({ name, start, rows, enter, extra, acts }: RowListProps)
     pick(name, id);
   };
 
-  const shown = shownRows(rows, { folded: (id) => folds[foldId(id)], fold: setFold });
-  const stops = shown.filter(isStop);
+  const turns = { folded: (id: string) => folds[foldId(id)], fold: setFold };
+  const shown = shownRows(rows, turns);
+  const below = shownRows(pinned, turns);
+  const stops = [...shown, ...below].filter(isStop);
 
   const chosen = useLitId(
     name,
@@ -198,39 +202,48 @@ export const RowList = ({ name, start, rows, enter, extra, acts }: RowListProps)
     if (litId) box.current?.scrollChildIntoView(litId);
   }, [litId]);
 
+  const draw = (each: ShownRow, index: number) => {
+    const { row } = each;
+    const isLit = each === lit;
+
+    return (
+      <Row
+        key={row.id}
+        shown={each}
+        first={index === 0}
+        lit={isLit && active}
+        chosen={isLit && pane === 'list'}
+        onFold={() => {
+          takeFocus();
+          setFold(row.id, !each.open);
+        }}
+        onPress={() => {
+          takeFocus();
+          pick(name, row.id, stops.indexOf(each));
+
+          if (row.press) row.press();
+          else run(each);
+        }}
+      />
+    );
+  };
+
   return (
-    <scrollbox
-      ref={box}
-      flexGrow={1}
-      flexShrink={1}
-      focusable={false}
-      verticalScrollbarOptions={scrollbar(hex)}
-    >
-      {shown.map((each) => {
-        const { row } = each;
-        const isLit = each === lit;
-
-        return (
-          <Row
-            key={row.id}
-            shown={each}
-            first={each === shown[0]}
-            lit={isLit && active}
-            chosen={isLit && pane === 'list'}
-            onFold={() => {
-              takeFocus();
-              setFold(row.id, !each.open);
-            }}
-            onPress={() => {
-              takeFocus();
-              pick(name, row.id, stops.indexOf(each));
-
-              if (row.press) row.press();
-              else run(each);
-            }}
-          />
-        );
-      })}
-    </scrollbox>
+    <>
+      <scrollbox
+        ref={box}
+        flexGrow={1}
+        flexShrink={1}
+        focusable={false}
+        verticalScrollbarOptions={scrollbar(hex)}
+      >
+        {shown.map(draw)}
+      </scrollbox>
+      {below.length > 0 && (
+        <box flexDirection="column" flexShrink={0} marginTop={1}>
+          {below.map(draw)}
+        </box>
+      )}
+    </>
   );
 };

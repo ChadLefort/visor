@@ -19,15 +19,23 @@ const git = async (...args: string[]) => {
   return exitCode === 0 ? stdout.trim() : undefined;
 };
 
-export const readChatPlace = async (): Promise<ChatPlace> => {
-  const [top, common, branch] = await Promise.all([
+const readCheckout = async () => {
+  const [top, common] = await Promise.all([
     git('--show-toplevel'),
     git('--path-format=absolute', '--git-common-dir'),
-    git('--abbrev-ref', 'HEAD'),
   ]);
 
-  const folder = top ?? process.cwd();
-  const repository = top && common && basename(common) === '.git' ? dirname(common) : folder;
+  if (!top) return undefined;
+
+  return { top, repository: common && basename(common) === '.git' ? dirname(common) : top };
+};
+
+export const readRepositoryHere = async () => (await readCheckout())?.repository;
+
+export const readChatPlace = async (): Promise<ChatPlace> => {
+  const [checkout, branch] = await Promise.all([readCheckout(), git('--abbrev-ref', 'HEAD')]);
+  const folder = checkout?.top ?? process.cwd();
+  const repository = checkout?.repository ?? folder;
 
   return { folder, repository, name: basename(repository), branch };
 };

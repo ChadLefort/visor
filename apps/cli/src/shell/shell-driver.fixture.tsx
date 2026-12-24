@@ -12,6 +12,7 @@ import { usageFixture } from '@visor/cli-shared/features/ai-usage/client.fixture
 import { portFixture, toolsFixture } from '@visor/cli-shared/features/tools/client.fixture';
 import { managedClient } from '@visor/cli-shared/managed/client';
 import { queryClient } from '@visor/cli-shared/query-client';
+import { setupFixture } from '@visor/cli-shared/setup/client/client.fixture';
 import { z } from 'zod';
 
 import { loadConfig } from '~/config';
@@ -55,6 +56,7 @@ const setup = await testRender(
     config={loadConfig()}
     chats={noChats}
     ring={() => {}}
+    setup={setupFixture()}
     initialView={script.view}
     managed={offline}
     appearance={{

@@ -49,6 +49,8 @@ export type CommandContext<Config extends CliConfig> = {
 /** Exits with the command's code; background handles such as a pending browser open must not keep it alive. */
 export const exitWith = (code: number): never => process.exit(code);
 
+const canDraw = () => process.stdin.isTTY && process.stdout.isTTY && process.env.TERM !== 'dumb';
+
 const view = <Config extends CliConfig>(
   context: CommandContext<Config>,
   description: string,
@@ -410,6 +412,12 @@ const commandContext = <Config extends CliConfig>(
       }
     },
     openView: async (initialView) => {
+      if (!canDraw()) {
+        return exitWith(
+          fail('Open visor in a terminal window. Commands that print are in visor --help.'),
+        );
+      }
+
       const { renderApp } = await import('@visor/cli-shared/app/render');
 
       const run = await renderApp(definition, context.config(), managed, initialView);

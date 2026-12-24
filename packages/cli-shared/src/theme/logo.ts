@@ -83,7 +83,7 @@ export const markPixels = (accent: string, size: number, eyeX = 0, eyeY = 0) => 
   return pixels;
 };
 
-const toHex = (pixel: readonly number[]) =>
+export const toHex = (pixel: readonly number[]) =>
   `#${pixel.map((value) => Math.round(value).toString(16).padStart(2, '0')).join('')}`;
 
 export type HalfBlock = { char: '▀' | '▄' | ' '; fg?: string; bg?: string };

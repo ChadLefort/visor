@@ -16,9 +16,9 @@ const entryOf = (view: View): StackEntry => ({
   page: createPageStore(),
 });
 
-export const useNavigation = (initialView: View) => {
+export const useNavigation = (initialView: View, opened?: View) => {
   const [first] = useState(() => entryOf(initialView));
-  const [stack, setStack] = useState([first]);
+  const [stack, setStack] = useState(() => (opened ? [first, entryOf(opened)] : [first]));
 
   const push = useCallback((view: View) => {
     setStack((prev) => [...prev, entryOf(view)]);

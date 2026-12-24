@@ -19,7 +19,7 @@ export const useShortcuts = ({ page, ...places }: ShortcutsOptions) => {
   const keys: Record<string, () => void> = {
     space: openKeys,
     '?': openKeys,
-    'ctrl+p': places.openGoTo,
+    ...(places.openGoTo && { 'ctrl+p': places.openGoTo }),
   };
 
   const takeKey = (event: KeyEvent) => {

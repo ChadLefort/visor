@@ -11,7 +11,7 @@ const usePopupStore = create<{ popup?: ReactNode }>()(() => ({}));
 
 export const showPopup = (popup: ReactNode) => usePopupStore.setState({ popup });
 
-const closePopup = () => usePopupStore.setState({ popup: undefined });
+export const closePopup = () => usePopupStore.setState({ popup: undefined });
 
 export const isPopupOpen = () => usePopupStore.getState().popup !== undefined;
 

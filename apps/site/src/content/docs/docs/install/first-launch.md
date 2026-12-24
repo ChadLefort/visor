@@ -85,4 +85,14 @@ Clicking **Start using Visor** reloads your shell environment and model logins f
 
 ## Run setup again
 
-Open Settings, Account and choose **Run setup again** (or run it from the command palette) to revisit setup with existing values intact. Save or discard any unsaved Settings changes first.
+Open Settings, Account and choose **Run setup again** (or run it from the command palette) to revisit setup with existing values intact. Save or discard any unsaved Settings changes first. In the terminal, **Run setup again** is on the Tools page.
+
+## In the terminal
+
+Run `visor` on a new profile and it opens the same eight steps in your terminal, such as on a Linux server or over SSH. If Visor has never run on this computer, `visor` starts it first. Whichever you finish, the app and the terminal don't ask again.
+
+- **Moving.** `Enter` goes on and `Esc` goes back. The number of a step you've reached, or a click on it, opens it. You can click everything.
+- **Quitting.** Each step saves what you chose. If you quit halfway, setup opens at the first step again with your choices in place.
+- **Password.** On Linux or over SSH, set one in step 1. Your browser and phone sign in with it.
+- **Signing in to a model.** Setup shows the address, and the code if there is one, with a key to copy each. Open the address in a browser on any device. Some providers send the browser back to the computer Visor runs on. When that can't work, paste the address you end up at.
+- **Only in the app.** Your photo, window opacity and blur, moving Jira statuses between stages, and **Use in Terminal too**.

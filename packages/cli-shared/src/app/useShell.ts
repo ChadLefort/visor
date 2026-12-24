@@ -17,6 +17,7 @@ const PANE_KEYS = new Set(['return', 'l', 'right', 'tab']);
 type UseShellOptions = {
   definition: AppDefinition;
   initialView?: View;
+  arrival?: View;
   exit: () => void;
 };
 
@@ -24,12 +25,13 @@ const useSectionViews = (
   sections: Section[],
   views: ViewTable,
   start: View,
+  opened: View | undefined,
   railless: boolean,
   exit: () => void,
 ) => {
-  const [sectionId, setSectionId] = useState(() => sectionFor(sections, views, start).id);
+  const [sectionId, setSectionId] = useState(() => sectionFor(sections, views, opened ?? start).id);
 
-  const { entry, depth, pop, reset, ...navigation } = useNavigation(start);
+  const { entry, depth, pop, reset, ...navigation } = useNavigation(start, opened);
 
   const push = (view: View) => {
     navigation.push(view);
@@ -127,12 +129,13 @@ const useShellKeys = ({
   });
 };
 
-export const useShell = ({ definition, initialView, exit }: UseShellOptions) => {
+export const useShell = ({ definition, initialView, arrival, exit }: UseShellOptions) => {
   const groups = [[homeSection], ...definition.sections];
   const sections = groups.flat();
   const railless = Boolean(initialView);
-  const start = initialView ?? rootView(homeSection);
-  const views = useSectionViews(sections, definition.views, start, railless, exit);
+  const home = arrival ? sectionFor(sections, definition.views, arrival) : homeSection;
+  const start = initialView ?? rootView(home);
+  const views = useSectionViews(sections, definition.views, start, arrival, railless, exit);
   const { section, entry, push, pop, back, navigate } = views;
   const paneFocused = useFocusStore((state) => state.pane);
   const fullScreen = definition.views[entry.view.name]?.fullScreen === true;
@@ -144,9 +147,11 @@ export const useShell = ({ definition, initialView, exit }: UseShellOptions) => 
     openGoTo: () => showGoTo({ sections, navigate }),
   });
 
+  const startsInPane = railless || arrival !== undefined;
+
   useEffect(() => {
-    focusPane(railless);
-  }, [railless]);
+    focusPane(startsInPane);
+  }, [startsInPane]);
 
   useShellKeys({
     fullScreen,

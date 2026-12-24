@@ -3,7 +3,7 @@ import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
-import { readDurableCli, runDurableCli } from '@visor/cli-shared/cli/durable-cli';
+import { readDurableCli, runDurableCli, startDurable } from '@visor/cli-shared/cli/durable-cli';
 
 import { restoreEnv } from '../env.fixture';
 
@@ -121,4 +121,10 @@ it('reads what the backend CLI prints, and throws when it fails or is missing', 
   await expect(readDurableCli(['appearance'], applications)).rejects.toThrow(
     `Install Visor.app in ${applications}`,
   );
+});
+
+it('starts nothing where Visor is not installed', async () => {
+  await rm(backend);
+
+  expect(await startDurable(applications)).toBe(false);
 });

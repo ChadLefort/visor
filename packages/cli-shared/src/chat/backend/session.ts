@@ -11,7 +11,7 @@ export type Session = { origin: string; cookie: string };
 // An older Visor answers a command it doesn't have with the ones it does.
 const UNKNOWN_COMMAND = 'Expected start,';
 
-const signInError = (error: unknown) => {
+export const durableError = (error: unknown) => {
   if (!(error instanceof ExecaError)) return error;
 
   const said = String(error.stderr).trim();
@@ -27,7 +27,7 @@ export const durableSignIn: SignIn = async () => {
   try {
     return BackendSignInSchema.parse(JSON.parse(await readDurableCli(['session'])));
   } catch (error) {
-    throw signInError(error);
+    throw durableError(error);
   }
 };
 

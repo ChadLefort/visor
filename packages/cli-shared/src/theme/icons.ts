@@ -76,6 +76,8 @@ export const icons = {
   more: '\u{22EF}',
   user: '\u{F007}',
   circleFilled: '\u{25CF}',
+  switchOn: '\u{F205}',
+  switchOff: '\u{F204}',
   // Brand marks, Codicons and Font Awesome's Google, checked against Nerd Fonts 3.5.1.
   openai: '\u{EC81}',
   claude: '\u{EC82}',

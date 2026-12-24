@@ -9,6 +9,7 @@ export type PageRow = {
   under?: boolean;
   start: ReactNode;
   end?: ReactNode;
+  does?: string;
   run?: () => void;
   press?: () => void;
   inside?: ReactNode;

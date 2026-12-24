@@ -31,6 +31,7 @@ export type Section = {
   label: string;
   icon: string;
   iconColor: Paint;
+  labelColor?: Paint;
   key: string;
   hint: string;
   view?: View;
