@@ -144,6 +144,23 @@ const inspectViaTempCopy = (database: string, expected: ExpectedStorageFormat): 
   }
 };
 
+// oxlint-disable-next-line visor/comments
+// On a cleanly closed WAL file, SQLITE_OPEN_READONLY is refused by Apple's SQLite, and leaves a -wal
+// and a -shm behind with others. immutable=1 does neither, but replays no -wal or -journal.
+const inspectAtRest = (database: string, expected: ExpectedStorageFormat) => {
+  try {
+    const format = openAndInspect(
+      `${pathToFileURL(resolve(database)).href}?immutable=1`,
+      { readonly: true, strict: true },
+      expected,
+    );
+
+    return existsSync(`${database}-wal`) ? undefined : format;
+  } catch {
+    return undefined;
+  }
+};
+
 export const inspectStorageFormat = (
   database: string,
   expected: ExpectedStorageFormat = defaultExpected(),
@@ -167,26 +184,15 @@ export const inspectStorageFormat = (
     }
   }
 
+  if (!hasWal && !hasShm && !existsSync(`${database}-journal`)) {
+    const atRest = inspectAtRest(database, expected);
+
+    if (atRest) return atRest;
+  }
+
   try {
     return openAndInspect(database, { readonly: true, strict: true }, expected);
   } catch (readonlyError) {
-    // oxlint-disable-next-line visor/comments
-    // SQLite refuses SQLITE_OPEN_READONLY on a cleanly closed WAL file with no -shm sidecar;
-    // immutable=1 reads it without creating sidecars, only when no -wal exists to replay.
-    if (!existsSync(`${database}-wal`) && !existsSync(`${database}-shm`)) {
-      try {
-        const result = openAndInspect(
-          `${pathToFileURL(resolve(database)).href}?immutable=1`,
-          { readonly: true, strict: true },
-          expected,
-        );
-
-        if (!existsSync(`${database}-wal`)) return result;
-      } catch (immutableError) {
-        return { status: 'unreadable', reason: errorMessage(immutableError) };
-      }
-    }
-
     try {
       return inspectViaTempCopy(database, expected);
     } catch {
