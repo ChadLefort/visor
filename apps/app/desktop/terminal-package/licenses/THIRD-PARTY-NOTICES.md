@@ -210,8 +210,8 @@ This file lists the third-party software in Visor for the terminal, which also r
 | @opentui/core-linux-x64 (linux-x64 only) (copied whole) | 0.9.19 | MIT AND LGPL-2.1-or-later | Copyright (c) 2025 opentui; Copyright (C) 1998, 1999 by Lucent Technologies; Copyright (c) 2024 Mitchell Hashimoto, Ghostty contributors; Copyright (c) 2026 Jacob Sandlund; Copyright (c) 2008-2009 Bjoern Hoehrmann <bjoern@hoehrmann.de>; Copyright (c) 1991-2025 Unicode, Inc. |
 | @opentui/react (copied whole) | 0.9.19 | MIT | Copyright (c) 2025 opentui |
 | @oxc-parser/binding-darwin-arm64 (darwin-arm64 only) (copied whole) | 0.152.0 | MIT | Copyright (c) Boshen and oxc contributors |
-| @oxc-parser/binding-linux-arm64-gnu (linux-arm64 only) (copied whole) | 0.148.0 | MIT | Copyright (c) Boshen and oxc contributors |
-| @oxc-parser/binding-linux-x64-gnu (linux-x64 only) (copied whole) | 0.148.0 | MIT | Copyright (c) Boshen and oxc contributors |
+| @oxc-parser/binding-linux-arm64-gnu (linux-arm64 only) (copied whole) | 0.152.0 | MIT | Copyright (c) Boshen and oxc contributors |
+| @oxc-parser/binding-linux-x64-gnu (linux-x64 only) (copied whole) | 0.152.0 | MIT | Copyright (c) Boshen and oxc contributors |
 | @oxc-project/types (copied whole) | 0.152.0 | MIT | Copyright (c) 2024-present VoidZero Inc. & Contributors; Copyright (c) 2023 Boshen |
 | @peculiar/asn1-android (copied whole) | 2.11.1 | MIT | Copyright (c) 2020 |
 | @peculiar/asn1-cms (copied whole) | 2.11.1 | MIT | Copyright (c) 2020 |
@@ -786,7 +786,7 @@ This file lists the third-party software in Visor for the terminal, which also r
 
 ## Licences without their text
 
-These state a licence but ship no text of it, so none is reproduced here: @aws-sdk/credential-provider-http 3.972.86 (Apache-2.0), @aws-sdk/credential-provider-login 3.972.92 (Apache-2.0), @aws-sdk/nested-clients 3.998.3 (Apache-2.0), @ff-labs/fff-bin-darwin-arm64 0.12.1 (MIT), @ff-labs/fff-bin-linux-arm64-gnu 0.12.1 (MIT), @ff-labs/fff-bin-linux-x64-gnu 0.12.1 (MIT), @ff-labs/fff-bun 0.12.1 (MIT), @oxc-parser/binding-darwin-arm64 0.152.0 (MIT), @oxc-parser/binding-linux-arm64-gnu 0.148.0 (MIT), @oxc-parser/binding-linux-x64-gnu 0.148.0 (MIT), @sapphire/async-queue 1.5.5 (MIT), @sapphire/snowflake 3.5.5 (MIT), @tanstack/markdown 1.2.3 (MIT), Brand marks art (CC0-1.0), client-only 0.0.1 (MIT), data-uri-to-buffer 4.0.1 (MIT), drizzle-orm 0.45.4 (Apache-2.0), http_ece 1.2.1 (MIT), isarray 1.0.0 (MIT), lru_map 0.4.1 (MIT), proxy-agent-negotiate 1.1.0 (MIT), react-compiler-runtime 1.0.0 (MIT), standardwebhooks 1.1.1 (MIT).
+These state a licence but ship no text of it, so none is reproduced here: @aws-sdk/credential-provider-http 3.972.86 (Apache-2.0), @aws-sdk/credential-provider-login 3.972.92 (Apache-2.0), @aws-sdk/nested-clients 3.998.3 (Apache-2.0), @ff-labs/fff-bin-darwin-arm64 0.12.1 (MIT), @ff-labs/fff-bin-linux-arm64-gnu 0.12.1 (MIT), @ff-labs/fff-bin-linux-x64-gnu 0.12.1 (MIT), @ff-labs/fff-bun 0.12.1 (MIT), @oxc-parser/binding-darwin-arm64 0.152.0 (MIT), @oxc-parser/binding-linux-arm64-gnu 0.152.0 (MIT), @oxc-parser/binding-linux-x64-gnu 0.152.0 (MIT), @sapphire/async-queue 1.5.5 (MIT), @sapphire/snowflake 3.5.5 (MIT), @tanstack/markdown 1.2.3 (MIT), Brand marks art (CC0-1.0), client-only 0.0.1 (MIT), data-uri-to-buffer 4.0.1 (MIT), drizzle-orm 0.45.4 (Apache-2.0), http_ece 1.2.1 (MIT), isarray 1.0.0 (MIT), lru_map 0.4.1 (MIT), proxy-agent-negotiate 1.1.0 (MIT), react-compiler-runtime 1.0.0 (MIT), standardwebhooks 1.1.1 (MIT).
 
 ## Notes
 

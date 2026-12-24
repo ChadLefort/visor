@@ -1,14 +1,15 @@
 import { afterEach, beforeEach, expect, it } from 'bun:test';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { readLicense } from './licenses';
+import { createInstall } from './packages';
 
 let root: string;
 
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), 'visor-notices-'));
+  root = realpathSync(mkdtempSync(join(tmpdir(), 'visor-notices-')));
 });
 
 afterEach(() => {
@@ -78,6 +79,56 @@ it('flags copyleft, a missing licence and a licence without its text', () => {
   expect(kinds(writePackage('nameless', {}, {}))).toEqual(['no-licence']);
   expect(kinds(writePackage('bare', { license: 'MIT', author: 'Someone <a@b.c>' }, {}))).toEqual([
     'no-text',
+  ]);
+});
+
+it("lists another platform's build with its own version, and the licence of its own kind of build", () => {
+  const { platform, arch } = process;
+  const elsewhere = platform === 'darwin' ? 'linux' : 'darwin';
+
+  const optional = [platform, elsewhere].flatMap((os) => [
+    `@img/sharp-${os}-${arch}`,
+    `@img/sharp-libvips-${os}-${arch}`,
+  ]);
+
+  writePackage(
+    'sharp',
+    {
+      optionalDependencies: Object.fromEntries(optional.map((name) => [name, '1.0.0'])),
+    },
+    {},
+  );
+
+  for (const name of optional.slice(0, 2)) writePackage(name, {}, {});
+
+  const locked = (name: string, version: string, os: string) => [
+    `${name}@${version}`,
+    '',
+    { os, cpu: arch },
+  ];
+
+  writeFileSync(
+    join(root, 'bun.lock'),
+    JSON.stringify({
+      packages: {
+        ...Object.fromEntries(
+          optional.map((name, index) => [
+            name,
+            locked(name, index < 2 ? '1.0.0' : '0.9.0', index < 2 ? platform : elsewhere),
+          ]),
+        ),
+        [`sharp/${optional[3]}`]: locked(optional[3] ?? '', '1.0.0', elsewhere),
+      },
+    }),
+  );
+
+  const builds = createInstall(root).platformBuilds('node_modules/sharp', [
+    { os: elsewhere, cpu: arch },
+  ]);
+
+  expect(builds.map(({ name, version, folder }) => ({ name, version, folder }))).toEqual([
+    { name: optional[2], version: '0.9.0', folder: `node_modules/${optional[0]}` },
+    { name: optional[3], version: '1.0.0', folder: `node_modules/${optional[1]}` },
   ]);
 });
 

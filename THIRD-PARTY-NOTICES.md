@@ -18,7 +18,7 @@ Visor is MIT licensed; see [LICENSE](LICENSE). Its downloads also carry other pe
 | Licence | Components |
 | --- | --- |
 | MIT | 607 |
-| Apache-2.0 | 90 |
+| Apache-2.0 | 89 |
 | ISC | 49 |
 | BSD-3-Clause | 27 |
 | BlueOak-1.0.0 | 8 |
@@ -27,10 +27,10 @@ Visor is MIT licensed; see [LICENSE](LICENSE). Its downloads also carry other pe
 | Unlicense | 3 |
 | 0BSD | 2 |
 | BSD-2-Clause | 2 |
+| LGPL-3.0-or-later | 2 |
 | OFL-1.1 | 2 |
 | CC-BY-4.0 | 1 |
 | CC0-1.0 | 1 |
-| LGPL-3.0-or-later | 1 |
 | MIT AND Apache-2.0 AND CC-BY-4.0 AND OFL-1.1 | 1 |
 | MIT AND LGPL-2.0-only AND LGPL-2.1-only | 1 |
 | Python-2.0 | 1 |
@@ -38,9 +38,10 @@ Visor is MIT licensed; see [LICENSE](LICENSE). Its downloads also carry other pe
 
 ## Needs attention
 
-### Copyleft and weak copyleft (13)
+### Copyleft and weak copyleft (14)
 
 - **@img/sharp-libvips-darwin-arm64 1.3.5**: LGPL-3.0-or-later: the LGPL part must stay replaceable by the user, and its source (or a written offer of it) must come with the download.
+- **@img/sharp-libvips-linux-x64 1.3.5**: LGPL-3.0-or-later: the LGPL part must stay replaceable by the user, and its source (or a written offer of it) must come with the download.
 - **@node-datachannel/darwin-arm64 0.33.6**: MPL-2.0: file-level copyleft. Visor ships the files unchanged; where they're bundled or minified, the download must say where their source is, which this file does by naming the npm release, and a changed file would have to stay MPL.
 - **@node-datachannel/linux-x64-gnu 0.33.6**: MPL-2.0: file-level copyleft. Visor ships the files unchanged; where they're bundled or minified, the download must say where their source is, which this file does by naming the npm release, and a changed file would have to stay MPL.
 - **@opentui/core-darwin-arm64 0.9.19**: MIT AND LGPL-2.1-or-later: the LGPL part must stay replaceable by the user, and its source (or a written offer of it) must come with the download.
@@ -64,7 +65,7 @@ Visor is MIT licensed; see [LICENSE](LICENSE). Its downloads also carry other pe
 - **argparse 2.0.1**: Python-2.0 isn't one of the common permissive licences.
 - **caniuse-lite 1.0.30001826**: CC-BY-4.0 isn't one of the common permissive licences.
 
-### Licence text missing (30)
+### Licence text missing (31)
 
 - **@aws-sdk/credential-provider-http 3.972.86**: the package ships no licence text.
 - **@aws-sdk/credential-provider-login 3.972.92**: the package ships no licence text.
@@ -74,11 +75,12 @@ Visor is MIT licensed; see [LICENSE](LICENSE). Its downloads also carry other pe
 - **@ff-labs/fff-bin-linux-x64-gnu 0.12.1**: the package ships no licence text.
 - **@ff-labs/fff-bun 0.12.1**: the package ships no licence text.
 - **@img/sharp-libvips-darwin-arm64 1.3.5**: the package ships no licence text.
+- **@img/sharp-libvips-linux-x64 1.3.5**: the package ships no licence text.
 - **@node-datachannel/darwin-arm64 0.33.6**: the package ships no licence text.
 - **@node-datachannel/linux-x64-gnu 0.33.6**: the package ships no licence text.
 - **@oxc-parser/binding-darwin-arm64 0.152.0**: the package ships no licence text.
-- **@oxc-parser/binding-linux-arm64-gnu 0.148.0**: the package ships no licence text.
-- **@oxc-parser/binding-linux-x64-gnu 0.148.0**: the package ships no licence text.
+- **@oxc-parser/binding-linux-arm64-gnu 0.152.0**: the package ships no licence text.
+- **@oxc-parser/binding-linux-x64-gnu 0.152.0**: the package ships no licence text.
 - **@sapphire/async-queue 1.5.5**: the package ships no licence text.
 - **@sapphire/snowflake 3.5.5**: the package ships no licence text.
 - **@tanstack/markdown 1.2.3**: the package ships no licence text.
