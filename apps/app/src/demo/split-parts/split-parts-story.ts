@@ -4,7 +4,7 @@ import { DEVBOX, MAC_MINI } from '../linked';
 import { callTool, reply, resultsIn, stageIn, textOf } from '../replies/replies';
 import type { Asked, Message } from '../replies/replies';
 import type { Story } from '../stories/story';
-import { HEAVY_RUN_FILES, playHeavyRuns } from './heavy-runs/heavy-runs';
+import { playHeavyRuns } from './heavy-runs/heavy-runs';
 import { FIX_PART, MACHINE_PARTS, OVEN_FILES } from './parts';
 import type { MachinePart } from './parts';
 
@@ -88,7 +88,7 @@ const partReply = (part: LocalPart, messages: Message[]) => {
 
 export const splitPartsStory = (repository: string) =>
   ({
-    files: { ...OVEN_FILES, ...HEAVY_RUN_FILES },
+    files: OVEN_FILES,
     settings: { instanceName: 'MacBook' },
     machines: [MAC_MINI, DEVBOX],
     play: () => playHeavyRuns(),

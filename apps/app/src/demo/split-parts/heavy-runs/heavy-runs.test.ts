@@ -1,13 +1,15 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
-import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 
-import { sealedOverrides } from '~/demo/sealed';
+import { playedChatShell, sealedOverrides } from '~/demo/sealed';
 
-import { E2E_RUN, HEAVY_RUN_FILES, LOAD_RUN, playHeavyRuns } from './heavy-runs';
+import { E2E_RUN, LOAD_RUN, playHeavyRuns } from './heavy-runs';
+
+const WIDEST = 33;
 
 let root = '';
 
@@ -43,27 +45,32 @@ const outputOf = async (command: string) => {
 };
 
 test.each([
-  [E2E_RUN.command, '640 passed (38m)', 20],
-  [LOAD_RUN.command, '10,000 visitors, 0 errors', 4],
-])('%s prints line by line, in lines a narrow chat holds', async (command, end, least) => {
+  [E2E_RUN.command, 'Running 640 tests using 8 workers', '  640 passed (38.0m)', 20],
+  [LOAD_RUN.command, 'running (0m01s), 00667/10000 VUs', '  vus_max...........: 10000', 15],
+])('%s prints line by line, in lines a narrow chat holds', async (command, first, last, least) => {
   const { heard, lines } = await outputOf(command);
 
   expect(heard.length).toBeGreaterThanOrEqual(least);
-  expect(lines.at(-1)).toBe(end);
-  expect(lines.filter((line) => line.length > 32)).toEqual([]);
-  expect(new Set(lines).size).toBe(lines.length);
+  expect(lines.find(Boolean)).toBe(first);
+  expect(lines.at(-1)).toBe(last);
+  expect(lines.filter((line) => line.length > WIDEST)).toEqual([]);
 });
 
-test("a sealed demo never runs the repository's own copy", async () => {
-  await mkdir(join(root, 'e2e'), { recursive: true });
-  await Bun.write(join(root, E2E_RUN.path), "console.log('changed by a visitor');");
-  await Bun.write(join(root, 'package.json'), HEAVY_RUN_FILES['package.json']);
-
-  const { lines } = await outputOf(E2E_RUN.command);
-
-  expect(lines).not.toContain('changed by a visitor');
-  expect(lines.at(-1)).toBe('640 passed (38m)');
+test('a sealed demo runs nothing but what it plays', async () => {
   expect((await outputOf(`${E2E_RUN.command}; echo more`)).lines).toEqual([
     'This demo runs no commands on this Mac.',
   ]);
+});
+
+test('an open demo still runs what no story plays', async () => {
+  const heard: string[] = [];
+  const shell = playedChatShell(() => undefined)(root);
+
+  const onOutput = (text: string) => {
+    heard.push(text);
+  };
+
+  await shell.exec('echo chamber', { onOutput }, BACKGROUND_CONTEXT);
+
+  expect(heard.join('')).toBe('chamber\n');
 });

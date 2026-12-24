@@ -52,7 +52,7 @@ export default defineConfig({
   webServer: { command: 'bun run dev', port: 4173 },
   use: { baseURL: 'http://localhost:4173' },
   projects: [
-    { name: 'chrome', use: devices['Desktop Chrome'] },
+    { name: 'chromium', use: devices['Desktop Chrome'] },
     { name: 'firefox', use: devices['Desktop Firefox'] },
     { name: 'webkit', use: devices['Desktop Safari'] },
     { name: 'iphone', use: devices['iPhone 15'] },
@@ -96,22 +96,21 @@ for (const chamber of CHAMBERS) {
 };
 
 const LOAD_FILES = {
-  'load/board.ts': `const BOARD = Bun.env.BOARD_URL ?? 'http://localhost:4173/chambers';
-const VISITORS = 10_000;
+  'load.js': `import { check, sleep } from 'k6';
+import http from 'k6/http';
 
-const visit = async () => {
-  const response = await fetch(BOARD).catch(() => undefined);
+const BOARD = __ENV.BOARD_URL ?? 'http://localhost:4173';
 
-  await response?.text();
+export default function () {
+  const board = http.get(\`\${BOARD}/chambers\`);
 
-  return response?.ok ?? false;
-};
+  check(board, { 'board loads': ({ status }) => status === 200 });
 
-const visits = await Promise.all(Array.from({ length: VISITORS }, visit));
-const served = visits.filter(Boolean).length;
+  const cake = http.post(\`\${BOARD}/chambers/09/cake\`);
 
-console.log(\`\${served} of \${VISITORS} visitors saw the board\`);
-process.exit(served === VISITORS ? 0 : 1);
+  check(cake, { 'cake ordered': ({ status }) => status === 200 });
+  sleep(1);
+}
 `,
 };
 
@@ -143,7 +142,7 @@ export const MACHINE_PARTS: MachinePart[] = [
   {
     title: 'Load test: 10,000 visitors at once',
     brief:
-      'In a branch of its own, write load/board.ts, which opens the chamber board for 10,000 visitors at once, and run it. The fix and the e2e tests are separate parts.',
+      'In a branch of its own, write load.js, a k6 test that opens the chamber board for 10,000 visitors at once, and run it. The fix and the e2e tests are separate parts.',
     instance: DEVBOX.url,
     branch: 'load-test-visitors',
     commit: 'Open the board for 10,000 visitors at once',

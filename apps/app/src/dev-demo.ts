@@ -200,7 +200,7 @@ try {
     { seedTerminalColorsChat },
     { seedRealChat },
     { seedUsageHistory },
-    { sealedOverrides, sealedSettings },
+    { playedChatShell, sealedOverrides, sealedSettings },
     { CHROME },
   ] = await Promise.all([
     import('./server/database/profile-paths'),
@@ -430,15 +430,17 @@ try {
   const respond = createDemoResponder(scenarios, repository, stories.replies);
   const models = () => createDemoModels(respond, tokensPerSecond, stories.models);
 
-  const sealing = sealed
+  const playCommand = stories.play(() => app);
+
+  const sealing: Partial<ReturnType<typeof sealedOverrides>> = sealed
     ? sealedOverrides({
         root,
         home,
         database,
         playedWorktree: playedTerminal ? () => board?.worktree() : undefined,
-        playCommand: stories.play(() => app),
+        playCommand,
       })
-    : {};
+    : { chatShell: playedChatShell(playCommand) };
 
   const vmVisors = vmChat
     ? createDemoVmVisors({

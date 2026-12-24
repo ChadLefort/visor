@@ -1,22 +1,31 @@
-const LINES_A_SECOND = 3.8;
+const VISITORS = 10_000;
+const STAGE_SECONDS = 15;
 
-const argument = (name: string) => Number(Bun.argv[Bun.argv.indexOf(name) + 1]);
+const SUMMARY = `
+  █ TOTAL RESULTS
 
-const visitors = argument('--visitors');
-const lines = Math.max(1, Math.round(argument('--seconds') * LINES_A_SECOND));
+  ✓ board loads
+  ✓ cake ordered
 
-const shown = (count: number) => count.toLocaleString('en-US');
+  HTTP
+  http_req_duration.: p(95)=112ms
+  http_req_failed...: 0.00%
+  http_reqs.........: 124870
 
+  EXECUTION
+  vus_max...........: ${VISITORS}`;
+
+const seconds = Number(Bun.argv[Bun.argv.indexOf('--seconds') + 1]);
 const started = performance.now();
 
-for (let line = 1; line <= lines; line += 1) {
-  const share = line / lines;
-  const slowest = Math.round(38 + 74 * share + ((line * 5) % 7));
+for (let second = 1; second <= STAGE_SECONDS; second += 1) {
+  await Bun.sleep(started + (second / STAGE_SECONDS) * seconds * 1000 - performance.now());
 
-  await Bun.sleep(started + (line * 1000) / LINES_A_SECOND - performance.now());
-  console.log(`${shown(Math.round(visitors * share)).padStart(6)} visitors  p95 ${slowest} ms`);
+  const visitors = String(Math.round((VISITORS * second) / STAGE_SECONDS)).padStart(5, '0');
+
+  console.log(`running (0m${String(second).padStart(2, '0')}s), ${visitors}/${VISITORS} VUs`);
 }
 
-console.log(`\n${shown(visitors)} visitors, 0 errors`);
+console.log(SUMMARY);
 
 export {};

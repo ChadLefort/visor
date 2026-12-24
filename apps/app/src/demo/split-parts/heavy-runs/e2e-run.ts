@@ -1,38 +1,27 @@
 const TESTS = 640;
+const WORKERS = 8;
 const LINES_A_SECOND = 14;
-const COUNT_EVERY = 6;
 
-const BROWSERS = ['chrome', 'webkit', 'firefox', 'iphone', 'pixel'];
-
-const PAGES = [
-  'board opens',
-  'sign in',
-  'cube prices',
-  'cake countdown',
-  'portal map',
-  'turret count',
-  'lobby screen',
-];
+const PROJECTS = ['chromium', 'webkit', 'firefox', 'iphone', 'pixel'];
+const TITLES = ['board', 'login', 'cubes', 'cake', 'map', 'doors', 'lobby'];
 
 const seconds = Number(Bun.argv[Bun.argv.indexOf('--seconds') + 1]);
 const lines = Math.max(1, Math.round(seconds * LINES_A_SECOND));
-
 const started = performance.now();
 
-for (let line = 0; line < lines; line += 1) {
-  const browser = BROWSERS[line % BROWSERS.length] ?? '';
-  const page = PAGES[line % PAGES.length] ?? '';
-  const took = (0.6 + ((line * 7) % 23) / 10).toFixed(1);
+console.log(`\nRunning ${TESTS} tests using ${WORKERS} workers\n`);
 
-  console.log(`✓ ${browser.padEnd(9)}${page.padEnd(15)}${took}s`);
+for (let line = 1; line <= lines; line += 1) {
+  await Bun.sleep(started + (line * 1000) / LINES_A_SECOND - performance.now());
 
-  if (line % COUNT_EVERY === COUNT_EVERY - 1) {
-    console.log(`  ${Math.round((TESTS * (line + 1)) / lines)} of ${TESTS}`);
-  }
+  const index = String(Math.round((TESTS * line) / lines)).padStart(3);
+  const project = PROJECTS[line % PROJECTS.length] ?? '';
+  const title = TITLES[line % TITLES.length] ?? '';
+  const took = (1.1 + ((line * 7) % 23) / 10).toFixed(1);
 
-  await Bun.sleep(started + ((line + 1) * 1000) / LINES_A_SECOND - performance.now());
+  console.log(`  ✓ ${index} [${project}] › ${title} (${took}s)`);
 }
 
-console.log(`\n${TESTS} passed (38m)`);
+console.log(`\n  ${TESTS} passed (38.0m)`);
 
 export {};
