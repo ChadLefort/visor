@@ -214,6 +214,7 @@ private struct ComposerTextField: View {
         case .shell: .shell
         case .terminal: .plain
         }
+      let chipRoom = slim ? 0 : ComposerLook.chipRoom.top + ComposerLook.chipRoom.bottom
 
       StoredComposerRoom { storedHeight in
         ZStack(alignment: .topLeading) {
@@ -222,15 +223,16 @@ private struct ComposerTextField: View {
             isFocused: $macFocused, focusTrigger: focused, focusRequest: focusRequest, blurRequest: blurRequest,
             placeholder: placeholder, mode: editorMode, baseSize: ComposerText.size,
             lineSpacing: slim ? 0 : MarkdownLook.lineSpacing,
-            inset: slim ? ComposerLook.slimField : EdgeInsets(),
-            minHeight: slim ? 0 : storedHeight,
-            maxHeight: slim ? ComposerLook.control.height : max(320, storedHeight),
+            inset: slim ? ComposerLook.slimField : ComposerLook.chipRoom,
+            minHeight: slim ? 0 : storedHeight + chipRoom,
+            maxHeight: slim ? ComposerLook.control.height : max(320, storedHeight) + chipRoom,
             maxLength: ServerLimits.server.message, submitsOnReturn: true, commandToken: ComposerLook.commandToken,
             mentions: mode.isShell ? MentionSources() : mentions, caretRevision: source.caretRevision,
             selectionRevision: source.selectionRevision, accessibilityLabelText: placeholder,
             accessibilityIdentifierText: "composer-field", onShellTrigger: onShellTrigger,
             onCaretAcross: caretEye.map { eye in { eye.follow($0) } }
           )
+          .padding(.vertical, -chipRoom / 2)
           .animation(nil) { $0.opacity(revealing == nil ? 1 : 0) }
 
           if let revealing {

@@ -38,7 +38,7 @@
 
       guard let field = window.firstResponder as? LiveMarkdownNSTextView else {
         entry["focused"] = false
-        entry["keys"] = "\(type(of: window.firstResponder))"
+        entry["keys"] = "\(Swift.type(of: window.firstResponder))"
 
         return entry
       }

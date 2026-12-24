@@ -25,6 +25,9 @@
 
       try await composer(home, "new chat", words)
       clear(home)
+      try await script.frames.until("The demo never listed \(title).", within: 60) {
+        self.script.app.dashboard?.conversations.contains { $0.summary == self.title } == true
+      }
       try await script.open(title)
 
       let field = try script.composer()
