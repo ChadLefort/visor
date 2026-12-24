@@ -54,6 +54,7 @@
     "./build/build-version": "./src/build/build-version.ts",
     "./build/bun-executable.node": "./src/build/bun-executable.node.ts",
     "./build/desktop-runtime": "./src/build/desktop-runtime.ts",
+    "./build/new-release": "./src/build/new-release.ts",
     "./build/production-build": "./src/build/production-build.ts",
     "./build/skipped": "./src/build/skipped.ts",
     "./build/terminal-package.node": "./src/build/terminal-package.node.ts",

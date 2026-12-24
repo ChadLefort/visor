@@ -1,4 +1,4 @@
-import { GITHUB } from '@visor/shared/site';
+import { LATEST_RELEASE_API } from '@visor/shared/site';
 import { keepValid } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
@@ -54,9 +54,7 @@ const pickDownloads = (assets: readonly Asset[]): Downloads => {
 export const latestDownloads = async (token = process.env.GITHUB_TOKEN): Promise<Downloads> => {
   if (!token) return pickDownloads([]);
 
-  const api = GITHUB.replace('https://github.com/', 'https://api.github.com/repos/');
-
-  const response = await fetch(`${api}/releases/latest`, {
+  const response = await fetch(LATEST_RELEASE_API, {
     headers: { authorization: `Bearer ${token}`, accept: 'application/vnd.github+json' },
   });
 

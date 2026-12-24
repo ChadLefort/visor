@@ -20,8 +20,23 @@ export type BuildVersion = z.infer<typeof BuildVersionSchema>;
 
 export const describeBuild = ({ version, commit }: BuildVersion) => `${version} (${commit})`;
 
-export const isReleaseBuild = (build: string) =>
-  new RegExp(`^${RELEASE_VERSION.source.slice(1, -1)} \\(`).test(build);
+const RELEASE_BUILD = new RegExp(`^(${RELEASE_VERSION.source.slice(1, -1)}) \\(`);
+
+export const releaseOf = (build: string | undefined) => RELEASE_BUILD.exec(build ?? '')?.[1];
+
+export const isReleaseBuild = (build: string) => releaseOf(build) !== undefined;
+
+export const isNewerVersion = (version: string, than: string) => {
+  const [theirs, ours] = [version, than].map((each) => each.split('.').map(Number));
+
+  for (let index = 0; index < 3; index += 1) {
+    const difference = (theirs?.[index] ?? 0) - (ours?.[index] ?? 0);
+
+    if (difference) return difference > 0;
+  }
+
+  return false;
+};
 
 export const knownCommit = (build: string | undefined) => {
   const commit = build && (/\(([^()]+)\)$/.exec(build)?.[1] ?? build);

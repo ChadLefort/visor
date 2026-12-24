@@ -74,6 +74,7 @@ const SCOPES = {
   memoryEntryLength: 'portable',
   projectInstructionsLimit: 'portable',
   errorReports: 'local',
+  releaseCheck: 'local',
   editor: 'portable',
 } as const satisfies Record<SettingId, 'portable' | 'local'>;
 
