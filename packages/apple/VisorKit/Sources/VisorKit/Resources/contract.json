@@ -6500,7 +6500,8 @@
     "listenAbout": {
       "everywhere": "In every conversation, replies get a Listen button and a voice message gets a spoken reply.",
       "command": "/voice",
-      "here": "puts one conversation in voice mode: it listens, sends when you pause and reads each reply aloud."
+      "here": "puts one conversation in voice mode: it listens, sends when you pause and reads each reply aloud.",
+      "mac": "turns spoken replies on or off for one conversation."
     },
     "setup": "Finish setting up speech",
     "setupAbout": "Whisper hears voice messages and Piper speaks, both on this computer. Still missing:"
@@ -9808,6 +9809,10 @@
       "server",
       "containers"
     ],
+    "views": {
+      "today": "calendar",
+      "todos": "todos"
+    },
     "shows": [
       "now",
       "hourly",
@@ -11517,6 +11522,9 @@
     },
     "fast": {
       "description": "Turn fast mode {state}"
+    },
+    "fork": {
+      "description": "Fork this conversation to Pi"
     },
     "model": {
       "argument": "<model>",

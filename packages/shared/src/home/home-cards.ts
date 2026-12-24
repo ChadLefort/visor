@@ -1,5 +1,7 @@
 import * as z from 'zod/mini';
 
+import type { ViewId } from '../navigation/views';
+
 export const HOME_CARD_KINDS = [
   'needs',
   'today',
@@ -14,6 +16,12 @@ export const HOME_CARD_KINDS = [
 export const HomeCardKindSchema = z.enum(HOME_CARD_KINDS);
 
 export type HomeCardKind = z.infer<typeof HomeCardKindSchema>;
+
+/** The view a card shows a part of. With that view off, Home leaves the card out. */
+export const HOME_CARD_VIEWS: Partial<Record<HomeCardKind, ViewId>> = {
+  today: 'calendar',
+  todos: 'todos',
+};
 
 export const HOME_CARD_LABELS = {
   needs: { title: 'Needs you', hint: "What's waiting on you" },

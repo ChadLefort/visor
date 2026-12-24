@@ -128,9 +128,17 @@ private struct HomeCases: Decodable {
     let sizes: [String: Size]
   }
 
+  struct Shown: Decodable {
+    let name: String
+    let off: [String]
+    let cards: [JSONValue]
+    let placed: [Placed]
+  }
+
   let places: [Place]
   let moves: [Move]
   let presets: [Presets]
+  let shown: [Shown]
 
   static func placed(_ cards: [HomeCard]) -> [Placed] {
     cards.compactMap { card in card.box.map { Placed(id: card.id, x: $0.x, y: $0.y, w: $0.w, h: $0.h) } }
@@ -140,7 +148,7 @@ private struct HomeCases: Decodable {
 @Test func laysOutHomeLikeTypeScript() throws {
   let cases = try sharedFixture("packages/shared/src/home/home-grid.fixtures.json", as: HomeCases.self)
 
-  try #require(!cases.places.isEmpty && !cases.moves.isEmpty && !cases.presets.isEmpty)
+  try #require(!cases.places.isEmpty && !cases.moves.isEmpty && !cases.presets.isEmpty && !cases.shown.isEmpty)
 
   for item in cases.places {
     let cards = item.cards.compactMap(HomeCard.init)
@@ -152,6 +160,15 @@ private struct HomeCases: Decodable {
     let cards = item.cards.compactMap(HomeCard.init)
 
     #expect(HomeCases.placed(HomeGrid.move(cards, id: item.id, to: item.to)) == item.placed, "\(item.name)")
+  }
+
+  for item in cases.shown {
+    let cards = item.cards.compactMap(HomeCard.init)
+
+    #expect(HomeCases.placed(HomeGrid.shown(cards, off: item.off)) == item.placed, "\(item.name)")
+    #expect(
+      HomeCases.placed(HomeGrid.shown(HomeGrid.placed(cards, off: item.off), off: item.off)) == item.placed,
+      "\(item.name), placed first")
   }
 
   for item in cases.presets {

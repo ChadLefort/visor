@@ -13,7 +13,7 @@ final class HomeEdits {
   @ObservationIgnored private var resting: Task<Void, Never>?
   @ObservationIgnored private var saving: Task<Void, Never>?
 
-  func cards(_ app: AppModel) -> [HomeCard] { HomeGrid.phoneOrder(ahead ?? app.homeCards) }
+  func cards(_ app: AppModel) -> [HomeCard] { HomeGrid.placed(ahead ?? app.homeCards, off: app.viewsOff) }
 
   func change(_ next: [HomeCard], _ name: String, in app: AppModel, undo: UndoManager?) {
     let before = cards(app)

@@ -19,7 +19,7 @@ struct HomeView: View {
             .panel(radius: 12)
         }
 
-        ForEach(HomeGrid.phoneOrder(app.homeCards)) { card in HomeCardView(card: card) }
+        ForEach(HomeGrid.shown(app.homeCards, off: app.viewsOff)) { card in HomeCardView(card: card) }
       }
       .frame(maxWidth: .infinity)
       .padding(.horizontal, 16)
