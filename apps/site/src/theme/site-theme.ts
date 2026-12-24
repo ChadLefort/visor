@@ -1,4 +1,9 @@
-import { AUTO_THEME, AUTO_THEMES, BUILT_IN_THEMES } from '@visor/shared/appearance/themes';
+import {
+  AUTO_THEME,
+  AUTO_THEMES,
+  BUILT_IN_THEMES,
+  readablePalette,
+} from '@visor/shared/appearance/themes';
 import type { Theme } from '@visor/shared/appearance/themes';
 import { persistedStore, storedStateScript } from '@visor/ui/state/persisted';
 import { paintTheme, themeCache, themeScript } from '@visor/ui/themes/cache';
@@ -30,10 +35,20 @@ export const siteTheme = persistedStore<SiteTheme>({
 const chosenTheme = (id: string, systemDark: boolean) =>
   builtIn(id === AUTO_THEME ? AUTO_THEMES[systemDark ? 'dark' : 'light'] : id);
 
+export const AUTO_COLORS = {
+  dark: readablePalette(builtIn(AUTO_THEMES.dark)).bg,
+  light: readablePalette(builtIn(AUTO_THEMES.light)).bg,
+};
+
 export const drawSiteTheme = (theme: Theme) => {
   const css = themeCss(theme);
 
   document.documentElement.dataset.siteTheme = theme.id;
+
+  for (const meta of document.querySelectorAll('meta[name=theme-color]')) {
+    meta.setAttribute('content', readablePalette(theme).bg);
+  }
+
   paintTheme(css);
   themeCache.setState({ css, syntax: theme.syntax, scheme: theme.scheme });
 };

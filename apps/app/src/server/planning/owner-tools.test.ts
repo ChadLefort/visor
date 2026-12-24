@@ -4,7 +4,9 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { createModels } from '@earendil-works/pi-ai/models';
 import { createRegistry, Harness, MemoryStorage } from '@earendil-works/pi-durable';
 import type { ToolExecutionApi } from '@earendil-works/pi-durable';
+import { today } from '@internationalized/date';
 import type { CalendarSources } from '@visor/shared/calendar/calendar-sources';
+import { localTimeZone } from '@visor/shared/time/time-zone';
 
 import { createCalendarActions } from '~/server/calendar/actions';
 import { createTodoActions } from '~/server/todos/actions';
@@ -47,7 +49,13 @@ const fixture = async (sources: Partial<CalendarSources> = {}) => {
   const extension = createOwnerPlanningExtension({
     todos,
     events,
-    calendars: { read: async () => ({ events: [], home: [], ...sources }) },
+    calendars: {
+      read: async (range) => ({
+        events: await events.listCalendarEvents(range),
+        home: [],
+        ...sources,
+      }),
+    },
   });
 
   const tool = (name: string) => {
@@ -110,6 +118,31 @@ test('a todo is marked done by the id the list gives', async () => {
   await expect(
     tool('todos').execute({ action: 'list', title: 'Stray' }, voiceChat, context),
   ).rejects.toThrow("list doesn't take `title`.");
+});
+
+test('a finished todo is found, put back and cleared', async () => {
+  const { todos, tool } = await fixture();
+  const painter = await todos.createTodo({ title: 'Call the painter', notes: '' });
+  const stamps = await todos.createTodo({ title: 'Buy stamps', notes: '' });
+
+  const act = async (args: Record<string, unknown>) =>
+    text(await tool('todos').execute(args, voiceChat, context));
+
+  expect(await act({ action: 'list', done: true })).toBe('There are no finished todos.');
+
+  await act({ action: 'complete', id: painter.id });
+  await act({ action: 'complete', id: stamps.id });
+
+  expect(await act({ action: 'list' })).toBe('There are no open todos.');
+  expect(await act({ action: 'list', done: true })).toContain(
+    `${painter.id}: Call the painter (done`,
+  );
+
+  expect(await act({ action: 'reopen', id: painter.id })).toBe('Open again: Call the painter');
+  expect(await act({ action: 'delete', id: stamps.id })).toBe('Deleted: Buy stamps');
+
+  expect(await todos.listTodos()).toMatchObject([{ id: painter.id, title: 'Call the painter' }]);
+  expect(await act({ action: 'list', done: true })).toBe('There are no finished todos.');
 });
 
 test('a todo is changed or dropped without being marked done', async () => {
@@ -250,7 +283,7 @@ test("the list has every calendar's events, soonest first", async () => {
 
   const listed = text(
     await tool('calendar').execute(
-      { action: 'list', start: '2026-11-13', end: '2026-11-14', timeZone: 'America/Chicago' },
+      { action: 'list', from: '2026-11-13', to: '2026-11-14', timeZone: 'America/Chicago' },
       voiceChat,
       context,
     ),
@@ -262,7 +295,7 @@ test("the list has every calendar's events, soonest first", async () => {
   ]);
   await expect(
     tool('calendar').execute(
-      { action: 'list', start: '2026-11-14', end: '2026-11-13', timeZone: 'America/Chicago' },
+      { action: 'list', from: '2026-11-14', to: '2026-11-13', timeZone: 'America/Chicago' },
       voiceChat,
       context,
     ),
@@ -270,6 +303,30 @@ test("the list has every calendar's events, soonest first", async () => {
   await expect(
     tool('calendar').execute({ action: 'add', title: 'No time' }, voiceChat, context),
   ).rejects.toThrow('add needs `time`.');
+});
+
+test('without dates the list covers the coming month', async () => {
+  const { events, tool } = await fixture();
+  const day = (ahead: number) => today(localTimeZone()).add({ days: ahead }).toString();
+
+  for (const [title, ahead] of [
+    ['Haircut', 3],
+    ['Holiday', 60],
+  ] as const) {
+    await events.createCalendarEvent({
+      title,
+      time: { kind: 'all-day', startDate: day(ahead), endDate: day(ahead + 1) },
+      body: '',
+    });
+  }
+
+  const list = async (args: Record<string, unknown> = {}) =>
+    text(await tool('calendar').execute({ action: 'list', ...args }, voiceChat, context));
+
+  expect(await list()).toStartWith('Haircut');
+  expect(await list()).not.toContain('Holiday');
+  expect(await list({ from: day(50) })).toStartWith('Holiday');
+  expect(await list({ from: day(10), to: day(12) })).toContain('Nothing on the calendar');
 });
 
 test("a sandboxed chat can't read or change the owner's todos or calendar", async () => {
