@@ -6,7 +6,6 @@ import { firstLine } from './text';
 
 type Named = { instances?: readonly MentionInstance[]; models?: readonly ModelChoice[] };
 
-/** What a message asks for, without the machine and model it's sent to first. */
 const asked = (content: string, { instances = [], models = [] }: Named) => {
   const tokens = new Set(
     [
