@@ -29,6 +29,8 @@ const SOL = {
   thinkingLevels: [],
 };
 
+const LUNA = { ...SOL, id: 'gpt-6-luna', name: 'GPT-6 Luna' };
+
 const openModels = async (waiting: Partial<ModelLoginState>) => {
   let login: ModelLoginState | undefined;
   let configured = false;
@@ -44,7 +46,7 @@ const openModels = async (waiting: Partial<ModelLoginState>) => {
 
     return {
       providers: [{ ...COPILOT, ...signedIn }, OPENROUTER],
-      models: configured ? [SOL] : [],
+      models: configured ? [SOL, LUNA] : [],
       login,
     };
   };
@@ -106,6 +108,19 @@ test('shows the address and code to type, and moves on by itself once the browse
   await page.enter();
   await page.sees('Step 4 of 8');
   expect(page.settings()).toMatchObject({ provider: 'github-copilot', model: 'gpt-6.2-sol' });
+});
+
+test('new tasks start on the model picked from those signed in to', async () => {
+  const page = await openModels({});
+
+  page.signedIn();
+  await page.press('r');
+  await page.click('Default model');
+  await page.sees('New tasks start on it');
+  await page.click('GPT-6 Luna');
+  await page.until(() => page.settings().model === LUNA.id);
+  await page.gone('New tasks start on it');
+  await page.sees('Default model  GPT-6 Luna');
 });
 
 test('tries a sign-in that failed again in the same place', async () => {

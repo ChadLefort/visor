@@ -1,4 +1,3 @@
-import { ModelPicker } from '@visor/cli-shared/chat/pickers/ModelPicker';
 import { ThinkingPicker } from '@visor/cli-shared/chat/pickers/ThinkingPicker';
 import { useRun } from '@visor/cli-shared/hooks/useRun';
 import { groupRows } from '@visor/cli-shared/page/groups';
@@ -28,6 +27,7 @@ import type { StepProps } from '../flow/useSetupFlow';
 import { CHECK_AGAIN, checkingRow, failedRow } from '../frame/rows';
 import { StepPage } from '../frame/StepPage';
 import { ClaudePlan } from './ClaudePlan';
+import { DefaultModel } from './DefaultModel';
 import { SignIn } from './SignIn';
 import { useLogins, useStartLogin } from './useLogins';
 
@@ -116,10 +116,9 @@ const useDefaultRows = ({ settings }: StepProps['flow'], logins: typeof NONE): P
       ),
       run: () =>
         showPopup(
-          <ModelPicker
-            about="New tasks start on it"
-            catalog={API_PATHS.availableModels}
-            used={selected && favoriteKey(selected)}
+          <DefaultModel
+            models={logins.models}
+            chosen={selected && favoriteKey(selected)}
             onPick={(picked) =>
               run(() =>
                 save({
