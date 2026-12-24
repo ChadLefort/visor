@@ -64,7 +64,7 @@
       case "frames": chat(script, long: long, heavy: heavy)
       case "places": places(script)
       case "lists": lists(script)
-      case "panes": panes(script)
+      case "panes": panes(script) + paneKeys(script, chat: long)
       case "code": code(script)
       case "sidebars": sidebars(script)
       case "chats": chats(script, long: long, heavy: heavy)
