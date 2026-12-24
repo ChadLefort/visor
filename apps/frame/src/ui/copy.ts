@@ -5,6 +5,7 @@ export const FRAME_COPY = {
   nothingNeedsYou: 'Nothing needs you right now.',
   freeToday: 'Free for the rest of today',
   nothingElseToday: 'Nothing else on your calendar.',
+  todos: 'Todos',
   nothingToDo: 'Nothing to do',
   askToAddTodo: 'Ask Visor to add one when something comes up.',
   noContainers: 'No containers running.',
