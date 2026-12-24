@@ -105,6 +105,15 @@ const SHOTS: Shot[] = [
   settings('github', 'Only mine'),
   settings('projects', 'Visor CLI'),
   settings('workflow', 'Default mode for new tasks'),
+  {
+    name: 'settings-stages',
+    demo: 'seeded',
+    path: () => '/settings/stages',
+    prepare: async (page) => {
+      await page.getByRole('button', { name: 'Fit to view' }).click();
+      await visible(page, 'Needs PR');
+    },
+  },
   { ...settings('jira', 'Project keys Visor links'), realClock: true },
   {
     name: 'settings-jira-workflow',
@@ -150,8 +159,9 @@ const SHOTS: Shot[] = [
     demo: 'seeded',
     path: () => viewById('work').path,
     prepare: async (page) => {
-      await page.getByRole('button', { name: 'New chat' }).first().click();
-      await visible(page, 'In the directory');
+      await page.getByRole('button', { name: 'New chat in test-chambers' }).click();
+      await page.getByRole('button', { name: 'Where Visor edits: In the directory' }).click();
+      await page.getByRole('menuitemradio', { name: 'New worktree' }).waitFor();
     },
   },
   {
@@ -164,7 +174,10 @@ const SHOTS: Shot[] = [
     name: 'projects',
     demo: 'seeded',
     path: () => viewById('work').path,
-    prepare: (page) => visible(page, 'test-chambers'),
+    prepare: async (page) => {
+      await page.getByRole('button', { name: 'Add a project' }).click();
+      await page.getByRole('button', { name: 'Choose a repository' }).waitFor();
+    },
   },
   {
     name: 'github',
@@ -209,6 +222,22 @@ const SHOTS: Shot[] = [
     demo: 'seeded',
     path: () => '/calendar',
     prepare: (page) => visible(page, 'March'),
+  },
+  // Starts runs in the demo, so it comes after the shots that show its chats.
+  {
+    name: 'runs',
+    demo: 'seeded',
+    path: () => viewById('work').path,
+    prepare: async (page) => {
+      await page.getByRole('button', { name: 'New chat in test-chambers' }).click();
+
+      const composer = page.getByRole('textbox', { name: 'Message Visor' });
+
+      await composer.fill('Get the chamber board ready for the release.');
+      await composer.press('Enter');
+      await page.getByRole('button', { name: 'Start 3 runs' }).click();
+      await visible(page, 'All three are working');
+    },
   },
 ];
 
