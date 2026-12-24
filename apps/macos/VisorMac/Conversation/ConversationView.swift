@@ -146,7 +146,7 @@ private struct ConversationPage: View {
   }
 
   private var reviewSummary: String {
-    let files = review.files
+    let files = review.patch.files
     let added = files.map(\.added).reduce(0, +)
     let removed = files.map(\.removed).reduce(0, +)
     let against = review.diff.value?.baseBranch.map { " against \($0)" } ?? ""

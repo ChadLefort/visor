@@ -10,28 +10,30 @@ struct ReviewDiffPane: View {
   @State private var editorFailure: String?
   @State private var pickingFile = false
 
+  private var patch: PatchReview { review.patch }
+
   var body: some View {
     diffScroller
       .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
       .clipped()
       .focusSection()
       .diffSidebar(
-        files: review.files,
+        files: patch.files,
         folder: model.folder,
-        current: review.currentFile ?? review.files.first?.path,
-        isViewed: { review.isViewed($0) },
-        setViewed: { review.mark($0, viewed: $1) },
-        onSelect: { review.jumpToFile($0) }
+        current: patch.currentFile ?? patch.files.first?.path,
+        isViewed: { patch.isViewed($0) },
+        setViewed: { patch.mark($0, viewed: $1) },
+        onSelect: { patch.jumpToFile($0) }
       )
       .overlay(alignment: .topLeading) {
-        if !review.files.isEmpty {
+        if !patch.files.isEmpty {
           Button("Find files") { pickingFile = true }
             .shortcut("app.find-files", in: keyboard.preferences.keys)
             .opacity(0)
             .frame(width: 0, height: 0)
             .accessibilityHidden(true)
             .anchoredPopover(isPresented: $pickingFile, arrowEdge: .bottom) {
-              ChangedFilesSheet(files: review.files, current: review.currentFile) { review.jumpToFile($0) }
+              ChangedFilesSheet(files: patch.files, current: patch.currentFile) { patch.jumpToFile($0) }
             }
         }
       }
@@ -39,9 +41,9 @@ struct ReviewDiffPane: View {
       .paneValue(
         \.diffKeys,
         DiffKeys(
-          hasFiles: !review.files.isEmpty,
-          stepFile: { review.stepFile($0) },
-          stepChange: { review.stepChange($0) })
+          hasFiles: !patch.files.isEmpty,
+          stepFile: { patch.stepFile($0) },
+          stepChange: { patch.stepChange($0) })
       )
       .alert(
         "Couldn't open the editor",
@@ -62,10 +64,10 @@ struct ReviewDiffPane: View {
             DiffGhost(label: "Loading the changes")
           }
 
-          ForEach(review.files, id: \.path) { file in
+          ForEach(patch.files, id: \.path) { file in
             Section {
-              if !review.folded.contains(file.path) {
-                lines(file)
+              if !patch.folded.contains(file.path) {
+                PatchLines(patch: patch, file: file, layout: layout)
               }
             } header: {
               fileHeader(file)
@@ -73,7 +75,7 @@ struct ReviewDiffPane: View {
                 .onScrollVisibilityChange(threshold: 0.01) { visible in
                   updateVisible(file.path, visible: visible)
                 }
-                .task(id: ThemeStore.shared.theme.syntax) { await review.color(file, client: model.client) }
+                .task(id: ThemeStore.shared.theme.syntax) { await patch.color(file, client: model.client) }
             } footer: {
               Rectangle().fill(Palette.borderSubtle).frame(height: 1)
             }
@@ -93,8 +95,8 @@ struct ReviewDiffPane: View {
         .padding(.bottom, Space.pageBottom)
       }
       .scrollIndicators(.never)
-      .scrollEdgeFades(pinnedTop: review.files.isEmpty ? 0 : DiffFileHeader<EmptyView>.height)
-      .onChange(of: review.jumpTarget) { _, target in
+      .scrollEdgeFades(pinnedTop: patch.files.isEmpty ? 0 : DiffFileHeader<EmptyView>.height)
+      .onChange(of: patch.jumpTarget) { _, target in
         guard let target else { return }
 
         switch target {
@@ -104,7 +106,7 @@ struct ReviewDiffPane: View {
           withAnimation(.snappy) { proxy.scrollTo(id, anchor: .center) }
         }
 
-        review.jumpTarget = nil
+        patch.jumpTarget = nil
       }
     }
   }
@@ -116,21 +118,21 @@ struct ReviewDiffPane: View {
       visibleFiles.remove(path)
     }
 
-    if let top = review.files.first(where: { visibleFiles.contains($0.path) })?.path {
-      review.currentFile = top
+    if let top = patch.files.first(where: { visibleFiles.contains($0.path) })?.path {
+      patch.currentFile = top
     }
   }
 
   private func fileHeader(_ file: PatchFile) -> some View {
-    let open = !review.folded.contains(file.path)
-    let seen = review.isViewed(file)
+    let open = !patch.folded.contains(file.path)
+    let seen = patch.isViewed(file)
 
     return DiffFileHeader(
       file: file,
       open: open,
-      viewed: Binding(get: { seen }, set: { review.mark(file, viewed: $0) })
+      viewed: Binding(get: { seen }, set: { patch.mark(file, viewed: $0) })
     ) {
-      review.toggleFold(file)
+      patch.toggleFold(file)
     } actions: {
       HStack(spacing: Space.xs) {
         if let openEditor = openInEditor(file) {
@@ -157,7 +159,7 @@ struct ReviewDiffPane: View {
   @ViewBuilder
   private func fileActions(_ file: PatchFile, seen: Bool) -> some View {
     Button(seen ? "Mark as not viewed" : "Mark as viewed", systemImage: seen ? "eye.slash" : "eye") {
-      review.mark(file, viewed: !seen)
+      patch.mark(file, viewed: !seen)
     }
 
     if let openEditor = openInEditor(file) {
@@ -182,71 +184,12 @@ struct ReviewDiffPane: View {
     }
   }
 
-  @ViewBuilder
-  private func lines(_ file: PatchFile) -> some View {
-    let rows = review.rows(file)
-    let colors = review.colors[file.path]
-    let words = review.wordDiffs(file)
-
-    switch layout {
-    case .unified:
-      ForEach(rows, id: \.id) { row in
-        Group {
-          switch row.part {
-          case .hunk(let header):
-            DiffHunkHeader(header: header).id(row.id)
-          case .line(let line, let index):
-            DiffLineCell(
-              line: line,
-              highlighted: colors?.attributed(line: index, text: line.text, fontSize: DiffLineCell.fontSize),
-              changed: words[row.id]
-            )
-          case .note:
-            EmptyView()
-          }
-        }
-        .background(Palette.panel)
-      }
-    case .split:
-      ForEach(review.splitRows(file)) { row in
-        Group {
-          switch row {
-          case .hunk(let id, let header):
-            DiffHunkHeader(header: header).id(id)
-          case .pair(let old, let new):
-            HStack(spacing: 0) {
-              DiffLineCell(
-                line: old?.line, old: true, new: false,
-                highlighted: old.flatMap {
-                  colors?.attributed(line: $0.index, text: $0.line.text, fontSize: DiffLineCell.fontSize)
-                },
-                changed: old.flatMap { words[$0.id] }
-              )
-              Rectangle().fill(Palette.borderSubtle).frame(width: 1)
-              DiffLineCell(
-                line: new?.line, old: false, new: true,
-                highlighted: new.flatMap {
-                  colors?.attributed(line: $0.index, text: $0.line.text, fontSize: DiffLineCell.fontSize)
-                },
-                changed: new.flatMap { words[$0.id] }
-              )
-            }
-            .fixedSize(horizontal: false, vertical: true)
-          case .note:
-            EmptyView()
-          }
-        }
-        .background(Palette.panel)
-      }
-    }
-  }
-
   @ViewBuilder private var status: some View {
     if let diff = review.diff.value {
       if !diff.available {
         ContentUnavailableView(
           "Can't compare", systemImage: "arrow.left.arrow.right", description: Text(diff.reason ?? ""))
-      } else if review.files.isEmpty {
+      } else if patch.files.isEmpty {
         ContentUnavailableView(
           diff.patch?.isEmpty == false ? "No text preview" : "No tracked changes", systemImage: "doc",
           description: Text(emptyDescription(diff)))
