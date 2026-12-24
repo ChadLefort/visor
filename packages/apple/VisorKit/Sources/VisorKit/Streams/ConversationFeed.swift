@@ -142,8 +142,8 @@ public struct ConversationFeed: Sendable {
     if patch.onlyGrowsText && patch.grow.isEmpty && texts.allSatisfy({ $0.key == "partial" }) {
       typed.partial = next["partial"]?.string ?? typed.partial
       change = .partial
-    } else if patch.onlyGrowsText, texts.isEmpty, let tools = Self.tools(typed.tools, grownBy: patch.grow, in: next) {
-      typed.tools = tools
+    } else if patch.onlyGrowsText, texts.isEmpty, let printed = Self.printed(typed, grownBy: patch.grow, in: next) {
+      typed = printed
       change = .output
     } else {
       if !patch.set.isEmpty || !patch.unset.isEmpty || !texts.isEmpty || !patch.grow.isEmpty {
@@ -165,22 +165,29 @@ public struct ConversationFeed: Sendable {
     return .updated
   }
 
-  private static func tools(
-    _ tools: [LiveTool], grownBy growths: [SnapshotPatch<Message>.Growth], in head: [String: JSONValue]
-  ) -> [LiveTool]? {
-    var tools = tools
+  private static func printed(
+    _ snapshot: ConversationSnapshot, grownBy growths: [SnapshotPatch<Message>.Growth], in head: [String: JSONValue]
+  ) -> ConversationSnapshot? {
+    var snapshot = snapshot
 
     for growth in growths {
-      guard
-        growth.path.count == 3, growth.path[0] == .key("tools"), case .index(let index) = growth.path[1],
-        growth.path[2] == .key("output"), tools.indices.contains(index),
-        let output = head["tools"]?.array?[index]["output"]?.string
-      else { return nil }
+      guard growth.path.count == 3, growth.path[2] == .key("output") else { return nil }
 
-      tools[index].output = output
+      switch (growth.path[0], growth.path[1]) {
+      case (.key("tools"), .index(let index)):
+        guard snapshot.tools.indices.contains(index), let output = head["tools"]?.array?[index]["output"]?.string
+        else { return nil }
+
+        snapshot.tools[index].output = output
+      case (.key("shells"), .key(let id)):
+        guard snapshot.shells?[id] != nil, let output = head["shells"]?[id]?["output"]?.string else { return nil }
+
+        snapshot.shells?[id]?.output = output
+      default: return nil
+      }
     }
 
-    return tools
+    return snapshot
   }
 
   private mutating func restart() -> Outcome {

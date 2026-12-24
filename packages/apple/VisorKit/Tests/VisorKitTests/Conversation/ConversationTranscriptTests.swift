@@ -56,6 +56,20 @@ private func update(_ outcome: ConversationTranscript.Outcome?) throws -> Conver
   #expect(printed.replies == nil)
   #expect(typed.merging(over: printed).tools == printed.tools)
   #expect(running.merging(over: printed).tools == nil)
+
+  let shell = #"{"command":"ls","output":"a","status":"running"}"#
+
+  _ = try update(
+    await transcript.receive(
+      .init(event: "patch", data: #"{"revision":6,"set":{"shells":{"7":\#(shell)}}}"#)))
+
+  let listed = try update(
+    await transcript.receive(
+      .init(event: "patch", data: #"{"revision":7,"grow":[[["shells","7","output"],1,0,"b"]]}"#)))
+
+  #expect(listed.shells?["7"]?.output == "ab")
+  #expect(listed.items == nil)
+  #expect(typed.merging(over: listed).shells == listed.shells)
 }
 
 private struct EarlierCase: Decodable, Sendable {

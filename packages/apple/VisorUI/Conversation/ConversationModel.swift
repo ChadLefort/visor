@@ -45,6 +45,7 @@ final class ConversationModel {
   private(set) var runningShell: Message.ShellCommand?
   private(set) var partialThinking: String?
   private(set) var tools: [LiveTool] = []
+  private(set) var shells: [String: Message.ShellCommand] = [:]
   private(set) var activity: ResponseActivity?
   private(set) var working = false
   private(set) var isThinking = false
@@ -293,6 +294,8 @@ final class ConversationModel {
 
     if let next = update.tools { show(next, in: \.tools) }
 
+    if let next = update.shells { show(next, in: \.shells) }
+
     if partial != update.partial { partial = update.partial }
 
     show(update.hasEarlier, in: \.hasEarlier)
@@ -359,6 +362,7 @@ final class ConversationModel {
     show(next.latestClaudeArtifacts, in: \.latestClaudeArtifacts)
     show(next.partialThinking, in: \.partialThinking)
     show(next.tools, in: \.tools)
+    show(next.shells ?? [:], in: \.shells)
     show(next.partialThinking != nil, in: \.isThinking)
     show(next.responseActivity, in: \.activity)
     show(next.responseActivity != nil && next.tools.isEmpty, in: \.awaitsReply)

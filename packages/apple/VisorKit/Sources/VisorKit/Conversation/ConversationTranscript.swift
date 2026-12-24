@@ -4,8 +4,9 @@ public actor ConversationTranscript {
   public struct Update: Sendable {
     public let snapshot: ConversationSnapshot?
     public let partial: String
-    /// The running calls, when all that changed is what they printed.
+    /// The running calls and commands, when all that changed is what they printed.
     public let tools: [LiveTool]?
+    public let shells: [String: Message.ShellCommand]?
     public let hasEarlier: Bool
     public let items: [TimelineItem]?
     public let replies: LiveReplies?
@@ -15,7 +16,8 @@ public actor ConversationTranscript {
     public func merging(over earlier: Update) -> Update {
       Update(
         snapshot: snapshot ?? earlier.snapshot, partial: partial,
-        tools: tools ?? (snapshot == nil ? earlier.tools : nil), hasEarlier: hasEarlier,
+        tools: tools ?? (snapshot == nil ? earlier.tools : nil),
+        shells: shells ?? (snapshot == nil ? earlier.shells : nil), hasEarlier: hasEarlier,
         items: items ?? earlier.items, replies: replies ?? earlier.replies,
         voiceRoles: voiceRoles ?? earlier.voiceRoles,
         newVoiceReply: newVoiceReply ?? earlier.newVoiceReply)
@@ -108,7 +110,8 @@ public actor ConversationTranscript {
 
     return Update(
       snapshot: whole ? snapshot : nil, partial: snapshot.partial,
-      tools: feed.change == .output ? snapshot.tools : nil, hasEarlier: hasEarlier(snapshot),
+      tools: feed.change == .output ? snapshot.tools : nil,
+      shells: feed.change == .output ? snapshot.shells : nil, hasEarlier: hasEarlier(snapshot),
       items: changed ? timeline.items : nil, replies: replies, voiceRoles: roles?.roles,
       newVoiceReply: roles?.reply)
   }

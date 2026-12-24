@@ -31,6 +31,8 @@ private func demoSnapshot() throws -> String {
     "images":[{"mimeType":"image/png","data":"\#(picture)"}]}
     """#
   let tool = #"{"id":"next","name":"bash","arguments":"{}","output":"a"}"#
+  let shell =
+    #"{"requestId":"run","shared":true,"command":"ls","output":"a","truncated":false,"status":"running","exitCode":null,"durationMs":1}"#
   let steps: [(String, ConversationFeed.Change)] = [
     (#"{"revision":1,"set":{"partial":"Hel"}}"#, .head),
     (#"{"revision":2,"text":[["partial",3,"lo"]]}"#, .partial),
@@ -52,6 +54,8 @@ private func demoSnapshot() throws -> String {
     (#"{"revision":9,"grow":[[["tools",0,"output"],1,0,"b🛹"]]}"#, .output),
     (#"{"revision":10,"grow":[[["tools",0,"output"],4,2,"c"]]}"#, .output),
     (#"{"revision":11,"grow":[[["tools",0,"arguments"],2,0," "]]}"#, .head),
+    (#"{"revision":12,"set":{"shells":{"7":\#(shell)}}}"#, .head),
+    (#"{"revision":13,"grow":[[["shells","7","output"],1,0,"b"]]}"#, .output),
   ]
 
   for (step, change) in steps {
@@ -66,7 +70,8 @@ private func demoSnapshot() throws -> String {
   #expect(feed.snapshot?.messages.last?.images?.first?.pixelSize == CGSize(width: 90, height: 160))
   #expect(feed.snapshot?.permission?.options.map(\.id) == ["allow"])
   #expect(feed.snapshot?.tools.map(\.output) == ["🛹c"])
-  #expect(feed.receive(.init(event: "patch", data: #"{"revision":13,"set":{}}"#)) == .restart)
+  #expect(feed.snapshot?.shells?["7"]?.output == "ab")
+  #expect(feed.receive(.init(event: "patch", data: #"{"revision":15,"set":{}}"#)) == .restart)
 }
 
 @Test func rebuildsTheDemoConversation() throws {

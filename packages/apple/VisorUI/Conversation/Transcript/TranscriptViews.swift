@@ -43,7 +43,7 @@ struct TimelineRow: View {
         if let note = message.council {
           CouncilReportView(message: message, note: note)
         } else if let shell = message.shell {
-          ShellMessage(shell: shell)
+          ShellMessage(shell: model.shells[message.id] ?? shell)
         } else if message.isReport {
           #if os(macOS)
             ReportMessage(message: message)
