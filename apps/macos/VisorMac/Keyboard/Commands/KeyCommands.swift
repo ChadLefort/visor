@@ -110,7 +110,7 @@ struct KeyCommands {
     case "app.details":
       KeyCommand(doing: .run { conversationKeys?.toggleDetails() }, enabled: conversationKeys != nil)
     case "app.dictate":
-      KeyCommand(doing: .run { conversationKeys?.dictate() }, enabled: conversationKeys != nil)
+      KeyCommand(doing: .run { conversationKeys?.dictate() }, enabled: conversationKeys?.focusComposer != nil)
     case "mac.checklist":
       KeyCommand(doing: .run { conversationKeys?.toggleChecklist() }, enabled: conversationKeys != nil)
     case "leader.composer":

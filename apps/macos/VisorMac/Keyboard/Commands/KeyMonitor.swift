@@ -82,11 +82,6 @@ final class KeyMonitor {
 
     if let hosted = handleHostedEditorKey(event) { return hosted }
 
-    if answersForOnePage(event) {
-      reset()
-      return .take
-    }
-
     if let sidebarAnswer = handleSidebarKey(event) { return sidebarAnswer }
 
     if PaneStore.shared.takesBrowserKey(event) || ExtensionBridge.shared.takesKey(event) {
@@ -150,14 +145,6 @@ final class KeyMonitor {
     if vim, !web, pressed.isEmpty, let answer = handleMotion(chord, event: event, commands: commands) { return answer }
 
     return handleActions(chord, event: event, commands: commands, vim: vim, web: web)
-  }
-
-  private func answersForOnePage(_ event: NSEvent) -> Bool {
-    guard let window = event.window, PaneWindows.shared.isMain(window), !PaneStore.shared.chrome,
-      commands?.app.signedOut == false, window.attachedSheet == nil, let chord = KeyChord(event)
-    else { return false }
-
-    return PaneKeys.answers(chord)
   }
 
   private func leavesFocus(_ event: NSEvent) -> Bool {
@@ -573,11 +560,20 @@ extension KeyMonitor {
     if case .pass = answer {
       BrowserFocus.pressed(event, taken: false)
       BrowserFocus.keys(window?.firstResponder)?.passed()
+      refreshMenus(for: event)
     } else {
       BrowserFocus.pressed(event, taken: true)
     }
 
     return answer
+  }
+
+  // oxlint-disable-next-line visor/comments -- SwiftUI refreshes a menu item's key and enabled state only when AppKit is about to open its menu
+  /// A key a menu may own finds its item as the open menu would show it.
+  private func refreshMenus(for event: NSEvent) {
+    guard !event.modifierFlags.isDisjoint(with: [.command, .control]) else { return }
+
+    for menu in NSApp.mainMenu?.items.compactMap(\.submenu) ?? [] { menu.delegate?.menuNeedsUpdate?(menu) }
   }
 
   fileprivate func answerPage(_ chord: KeyChord, in window: NSWindow?) -> Answer? {
