@@ -837,7 +837,6 @@ int visor_cef_init(
 
   cef_settings_t settings = {0};
   settings.size = sizeof(cef_settings_t);
-  settings.no_sandbox = 1;
   settings.external_message_pump = 1;
   settings.remote_debugging_port = 0;
   settings.log_severity = LOGSEVERITY_WARNING;
