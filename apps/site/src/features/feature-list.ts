@@ -35,12 +35,12 @@ export const FEATURE_GROUPS = [
     features: [
       {
         name: 'editor',
-        line: 'Language servers, rename, lint and tests, with format on save.',
+        line: 'For when you still want to look at the code. Language servers, rename, lint and tests.',
         Icon: FileCode,
       },
       {
         name: 'vim keys',
-        line: 'In the editor, in the message box and between panes.',
+        line: 'In the editor, in the message box and between panes. You know who you are.',
         Icon: Keyboard,
       },
       {
@@ -93,8 +93,12 @@ export const FEATURE_GROUPS = [
         line: 'It keeps what matters about you and about each project.',
         Icon: Brain,
       },
-      { name: 'crons', line: 'Work that starts on a schedule and reports back.', Icon: Clock },
-      { name: 'read-only', line: 'Let a stage look around without changing a thing.', Icon: Eye },
+      {
+        name: 'crons',
+        line: 'Work on a schedule. It runs while you sleep and reports back.',
+        Icon: Clock,
+      },
+      { name: 'read-only', line: 'A stage can look around, but not touch.', Icon: Eye },
       {
         name: 'other machines',
         line: 'Link your computers and hand work from one to the next.',
