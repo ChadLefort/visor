@@ -156,12 +156,6 @@ public enum AvatarSource: String, Sendable {
 }
 
 extension VisorClient {
-  public func askVoice(_ text: String) async throws -> String {
-    nonisolated struct Answer: Decodable { let speech: String }
-
-    return try await post("/api/voice/ask", ["text": text], as: Answer.self).speech
-  }
-
   public func voiceClip(_ id: String) async throws -> VoiceClip {
     try await get("/api/speech/clips/\(Self.escape(id))")
   }
