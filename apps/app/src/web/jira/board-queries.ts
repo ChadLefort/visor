@@ -1,6 +1,7 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
 import type { JiraBoardOpened } from '@visor/shared/jira/jira-boards';
+import { QUERY_TIMING } from '@visor/shared/streams/query-timing';
 import { call } from '@visor/ui/api';
 import { toast } from '@visor/ui/toasts/toast';
 import { useEffect, useRef } from 'react';
@@ -19,7 +20,7 @@ const CONNECTION_KEY = ['jira', 'connection'] as const;
 const boardListOptions = queryOptions({
   queryKey: BOARDS_KEY,
   queryFn: ({ signal }) => call(boards.$get(undefined, { init: { signal } })),
-  staleTime: 5 * 60_000,
+  staleTime: QUERY_TIMING.lookups.fresh,
 });
 
 export const boardSearchOptions = (query: string) =>
@@ -27,7 +28,7 @@ export const boardSearchOptions = (query: string) =>
     queryKey: [...BOARDS_KEY, 'search', query],
     queryFn: ({ signal }) =>
       call(boards.search.$get({ query: { q: query } }, { init: { signal } })),
-    staleTime: 5 * 60_000,
+    staleTime: QUERY_TIMING.lookups.fresh,
   });
 
 const connectionOptions = queryOptions({
