@@ -7,19 +7,19 @@ description: Write messages, run shell commands, mention models and instances, a
 
 ## App shortcuts
 
-Off macOS, use Ctrl instead of ⌘. Customize or disable shortcuts in **Settings, Keyboard**.
+Off macOS, use Ctrl instead of ⌘. Customize or disable shortcuts in **Settings, Keyboard**. The Mac app also lists them under **View, Show All Keys**.
 
-| Key   | Action                                                                                             |
-| ----- | -------------------------------------------------------------------------------------------------- |
-| ⌘P    | Open the command palette for chats, tickets, projects, and actions                                 |
-| ⌘E    | Toggle sidebar                                                                                     |
-| ⌘D    | Toggle run details                                                                                 |
-| ⌘F    | Focus conversation, which a page without one leaves, or the page filter on GitHub, Jira, and Crons |
-| ⌘B    | Toggle the desktop browser                                                                         |
-| ⌘L    | Go to the browser's address field                                                                  |
-| ⌘G    | Toggle the Git panel                                                                               |
-| ⌘T    | Toggle terminal in the desktop app, or Ctrl+` in browsers                                          |
-| ⌃⌥⇧⌘D | Dictate into the message box; press again to finish, Esc to cancel. Mutes voice mode               |
+| Key   | Action                                                                                                                                                                       |
+| ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ⌘P    | Open the command palette for chats, tickets, projects, and actions                                                                                                           |
+| ⌘E    | Toggle sidebar                                                                                                                                                               |
+| ⌘D    | Toggle run details. In the Mac app that's ⇧⌘D, and ⌘D closes a pane                                                                                                          |
+| ⌘F    | Focus conversation, which a page without one leaves, or the page filter on GitHub, Jira, and Crons. In the Mac app, a page without a conversation opens the sidebar's search |
+| ⌘B    | Toggle the desktop browser                                                                                                                                                   |
+| ⌘L    | Go to the browser's address field                                                                                                                                            |
+| ⌘G    | Toggle the Git panel                                                                                                                                                         |
+| ⌘T    | Toggle terminal in the Linux app, or Ctrl+` in browsers. In the Mac app, open a new tab                                                                                      |
+| ⌃⌥⇧⌘D | Dictate into the message box; press again to finish, Esc to cancel. Mutes voice mode                                                                                         |
 
 ### Vim navigation
 
@@ -43,6 +43,8 @@ With Vim mode on, Space is the leader outside text boxes and in normal mode in t
 | Ctrl+O / Ctrl+I                              | Back / forward                                                                 |
 | `i`                                          | Focus the composer in insert mode                                              |
 
+In the Mac app, finding files and searching code work only while Code is open. Space `t` opens a terminal below, or goes to the one that's already open.
+
 Which-key pops up after a short pause on a leader sequence until you press the next key, Escape, or click. Ctrl+H/J/K/L move between adjacent panes, while Space `w` jumps straight to a region and restores its last focus, dimming other areas while you navigate.
 
 In the Mac app's browser, Ctrl+H goes to the tab list, Ctrl+K from the page to the controls above it, and Ctrl+J back to the page. On the controls, `h` and `l` step, Enter or Space presses, `i` or Enter edits the address, and Esc returns to the page. On the page, `j`, `k`, `gg`, `G`, Ctrl+D/U/F/B and Ctrl+E/Y scroll, with counts, and Shift+H/L switch tabs. Text fields get every key you type. `i` hands the page all plain keys until Esc.
@@ -53,7 +55,7 @@ In pickers like the palette, finder, and Jira boards, Esc enters normal mode. Fr
 
 ![A new chat in a project, with the directory path and the choice between In the directory and New worktree above the composer](../../../../assets/screenshots/new-chat.webp)
 
-The composer formats Markdown live, including bold, italics, strikethrough, inline code, fenced blocks with Dark Plus highlighting, quotes, lists, and links, and sends plain Markdown. Selecting text and typing a backtick wraps it in inline code.
+The composer formats Markdown live, including bold, italics, strikethrough, inline code, fenced blocks highlighted in your theme's colors, quotes, lists, and links, and sends plain Markdown. Selecting text and typing a backtick wraps it in inline code.
 
 On desktop, Enter sends and Shift+Enter inserts a newline, continuing lists and quotes until an empty item. On phones and iPads, Return inserts a newline; use the send button or ⌘Return on an iPad keyboard. Conversation links open in a new tab, and external links open in your default browser from the desktop app.
 
@@ -61,20 +63,22 @@ In the iPhone app, tap an attached photo to mark it up full screen before sendin
 
 ### Start a chat where it works
 
-The **Where** chip above a new chat's composer sets its working directory:
+A chip by a new chat's message box shows where it works, such as **In the directory** or **No directory**. Click it to change that:
 
-- **In a project.** Pick **In the directory** for your checkout, **New worktree** branched from main on first edit, or an existing worktree showing branch, last activity, linked Jira ticket, and open PR. Chats in existing worktrees stay in the project's section in [Work](/docs/using/sidebar-and-needs-you/#chats-and-work).
-- **Outside projects.** Pick **No directory**, a recent directory, or **Choose directory...**, which opens a native directory dialog in the desktop app or path autocomplete in a browser. The chat works there without adding it as a project, and non-Git directories edit directly without worktree options. A chat with **No directory** lists under Chats, and one in a chosen directory under Work.
+- **In a project.** Pick **In the directory** for your checkout, **New worktree** branched from main on first edit, or an existing worktree showing branch, last activity, and linked Jira ticket. The web app shows its open PR too. Chats in existing worktrees stay in the project's section in [Work](/docs/using/sidebar-and-needs-you/#chats-and-work).
+- **Outside projects.** Pick **No directory**, a recent directory, or **Choose directory…**, which opens a directory dialog in the Linux app or path autocomplete in a browser. The chat works there without adding it as a project, and non-Git directories edit directly without worktree options. A chat with **No directory** lists under Chats, and one in a chosen directory under Work. The Mac and iPhone apps offer only **No directory** and your projects, so [add the directory as a project](/docs/using/projects-and-worktrees/#add-a-project) first.
 
-In the native Mac app, a project's **+** opens a page for a new chat in that project. The menu at the top of the page switches to another project. Each project keeps the message you started there until you send it, even after you quit Visor.
+In a project, if you've [set up VMs](/docs/using/vms/#set-up-devvm), a second chip picks **This computer** or a VM.
 
-On the iPhone, a new chat in a project shows a **Where** chip beside the project's chip. Tap it to pick **In the directory** for your checkout, **New worktree** branched from main on first edit, or one of the project's existing worktrees. Each worktree shows its branch, when it was last used and its Jira ticket. Picking an existing worktree links its ticket.
+In the Mac app, a project's **+** opens a page for a new chat in that project. The menu at the top of the page switches to another project. Each project keeps the message you started there until you send it, even after you quit Visor.
+
+On the iPhone, a new chat in a project shows the same chip beside the project's. Tap it to pick **In the directory** for your checkout, **New worktree** branched from main on first edit, or one of the project's existing worktrees. Each worktree shows its branch, when it was last used and its Jira ticket. Picking an existing worktree links its ticket.
 
 Visor validates chosen directories before starting. The directory must exist and be readable. It can't be your home directory, a parent of home or Visor data, or `~/Library`. System directories like `/usr`, `/etc` and `/System` are out too, and so are hidden home directories like `~/.ssh` and `~/.config`. Symlinks are resolved before checking. Only you can pick a chat's directory; remote instances can only clone into the [clone directory](/docs/using/orchestration/#the-clone-directory) you configured.
 
 ### Link a chat to tickets, pull requests, todos and events
 
-A new chat's links appear as chips above the composer. Picking an existing worktree automatically links its branch's Jira ticket and open pull request, showing **finding PR...** while GitHub responds without blocking send.
+A new chat's links appear as chips above the composer. Picking an existing worktree automatically links its branch's Jira ticket. The web app links its open pull request too, showing **finding PR…** while GitHub responds without blocking send.
 
 Use **+ Link** to search open todos, Visor events from one month back to three months ahead, Jira tickets, and pull requests. Entering a Jira key like `PROJ-5011` also lists every PR whose title or branch matches it, and full ticket keys or PR URLs link directly.
 
@@ -84,31 +88,33 @@ The same **+ Link** picker works across Visor, using radio selection where only 
 
 ### Link a running chat
 
-Once started, a chat's linked tickets, pull requests, todos, and events move to the conversation header alongside **+ Link**, or under **+** in the composer on phones. Adding or removing links updates immediately, and removing the primary ticket promotes the next ticket. Right-click a chip to open it locally, open it in Jira or GitHub, or remove the link.
+Once started, a chat's linked tickets, pull requests, todos, and events move to the conversation header alongside **+ Link**, or under **+** in the composer on phones. The Mac app's header shows **+ Link** only once the chat has a link or a VM. Until then, use **Link a ticket or page…** in the toolbar's **More** menu, or **+** in the composer, then **Link**. Adding or removing links updates immediately, and removing the primary ticket promotes the next ticket.
+
+In the web app, right-click a chip to open it locally, open it in Jira or GitHub, or remove the link. In the Mac app, right-click a ticket or pull request chip to open it or copy its link. To remove a link there, open the **+ Link** picker and click the checked row.
 
 Visor notifies the agent about ticket or PR link changes on its next turn in a hidden note; todos and events arrive via linked planning context.
 
 ### Stash a draft
 
-Press Option+S, or Alt+S off macOS, or use the command palette's **Stash the draft** and **Bring back the stashed draft** actions to park your current text, mentions, and attachments while you send another message. The stashed draft restores automatically after that message sends, or press the shortcut again to restore or swap drafts immediately. Each conversation stores one local stash across reloads. Customize the shortcut in **Settings, Keyboard**.
+Press Option+S, or Alt+S off macOS, to park your current text, mentions, and attachments while you send another message. The web app's command palette has the same as **Stash the draft** and **Bring back the stashed draft**. The stashed draft restores automatically after that message sends, or press the shortcut again to restore or swap drafts immediately. Each conversation stores one local stash across reloads. Customize the shortcut in **Settings, Keyboard**.
 
 ### Run a shell command
 
 Type `!` in an empty composer, or use **+** on a phone, to enter shell mode with monospace bash highlighting. Press Enter to run, Shift+Enter for newlines, and Backspace when empty, Escape, or **Exit shell mode** to leave.
 
-Commands run on the owning instance in the conversation's worktree, directory, or container workspace, with Git and managed commands routed to the host. The conversation's sandbox still applies, but the agent's stage and workflow guard do not restrict your commands. You must be signed in as the owner to run or stop commands.
+Commands run on the owning instance in the conversation's worktree, directory, or VM, with Git and managed commands routed to the host. The conversation's sandbox still applies, but the agent's stage and workflow guard do not restrict your commands. You must be signed in as the owner to run or stop commands.
 
-Output streams live under **Output**, keeping the last 2000 lines or 50 KB, with exit code and duration. Stop a command from its entry, the stop button, or Ctrl+C. Commands run independently of active agent responses and do not interrupt them.
+Output streams live, under **Output** in the web app, keeping the last 2000 lines or 50 KB, with exit code and duration. The Mac and iPhone apps show only its first 12 lines. Stop a command from its entry, the stop button, or Ctrl+C. Commands run independently of active agent responses and do not interrupt them.
 
 Finished output enters Visor's context for the next turn by default. Type `!` again or toggle the badge to **bash, not shared** to exclude it from context while still saving it in the transcript. Interrupted commands stay stopped after a restart.
 
 ### Interrupt a response
 
-Messages sent while Visor is working wait to steer it after the current step. Unread queued messages offer **Send now** and **Cancel**:
+Messages sent while Visor is working wait to steer it after the current step. Unread queued messages offer **Send now** and **Cancel**, which is **Withdraw** in the Mac and iPhone apps:
 
 - **Send now** interrupts the active turn and sends the message immediately with its images. Foreground subagents stop with the turn; background subagents keep running. Already-completed side effects are not undone.
-- **Send all now** interrupts once and combines multiple pending messages in order.
-- **Cancel** pulls an unread message back into the composer, appending below any existing draft. It fails if Visor has already read the message.
+- **Send all now** interrupts once and combines multiple pending messages in order. The Mac and iPhone apps don't have it.
+- **Cancel** or **Withdraw** pulls an unread message back into the composer, appending below any existing draft. It fails if Visor has already read the message.
 
 ### Ask on the side
 
@@ -120,7 +126,7 @@ Use **Open as a conversation** to view it full-screen, or close the drawer and f
 
 When Visor ends a turn with a decision, it can show 2 to 4 reply buttons above the composer under the question, or "Suggested replies" when no question is set. Clicking a button sends it as your message. Buttons hide while you type in the composer and disappear once anyone sends a message.
 
-Reach them with Shift+Tab and arrow keys, or in Vim normal mode with Ctrl+J from the conversation or Ctrl+K from the composer, then `h`, `l`, and Enter. Blocking questions replace the composer instead. Suggested replies appear in the app only, not on Discord or in voice replies.
+In the web app, reach them with Shift+Tab and arrow keys, or in Vim normal mode with Ctrl+J from the conversation or Ctrl+K from the composer, then `h`, `l`, and Enter. Blocking questions replace the composer instead. Suggested replies appear in the app only, not on Discord or in voice replies.
 
 If a turn ends or stops without written text, Visor shows "The model ended without writing a reply" under your message. Thinking and suggested replies do not count as a reply.
 
@@ -136,7 +142,7 @@ Type `@` in the composer, including a chat's first message, to insert chips for 
 
 Sent messages keep raw syntax such as `@studio` for an instance, `@studio:2` for a remote chat, `@anthropic/claude-opus-5-6:high` for a model and thinking level, `@agent:7` for an existing subagent, `@workflow:research-only`, `@council:co-review`, and `@src/app.ts`. Visor appends an internal note describing what each mention triggered. Plain-text requests also work via [`hand_off`](/docs/using/agent-tools/#chats-on-other-instances).
 
-On the iPhone, `@` in a conversation's composer or a new chat's first message offers linked instances and their chats, models, subagent definitions and files. The phone inserts the raw syntax, and it takes effect the same way. A leading model switches the conversation's model, instance and remote chat mentions hand off, and a leading `@agent:7` steers that subagent, quote included. A steer takes text alone, so one with images attached is refused. Typed mentions the menu doesn't offer, like `@workflow:` and `@council:`, work too. Text you didn't type in the composer, like Siri requests and notification replies, never switches the model, hands off or steers a subagent.
+On the iPhone, `@` in a conversation's composer or a new chat's first message offers linked instances and their chats, models, subagents, workflows, councils, conversations and files. The phone inserts the raw syntax, and it takes effect the same way. A leading model switches the conversation's model, instance and remote chat mentions hand off, and a leading `@agent:7` steers that subagent, quote included. A steer takes text alone, so one with images attached is refused. Text you didn't type in the composer, like Siri requests and notification replies, never switches the model, hands off or steers a subagent.
 
 #### Models
 
@@ -150,7 +156,7 @@ Mentioning an instance in your [linked group](/docs/settings/instances/#link-ins
 
 Your [VMs](/docs/using/vms/#start-a-chat-in-a-vm-from-another-chat) are in the same list, linked or not, and so are those of linked instances. A chat in a VM works on that VM's project and runs only Claude Code's models. In a VM's own chat, `@` lists instances and other VMs only if you [let VMs use them](/docs/settings/instances/#let-vms-use-your-instances).
 
-A card under your message opens the remote chat. Answers and wait states report back under the instance badge. Once all remote chats from the message report back, the local agent speaks only if it has something to add. If an instance is unreachable or rejects the model, the card offers **Try again**, plus a default-model retry if the model failed.
+In the web app and the terminal chat, a card under your message opens the remote chat. Answers and wait states report back under the instance badge. Once all remote chats from the message report back, the local agent speaks only if it has something to add. If an instance is unreachable or rejects the model, the card offers **Try again**, plus a default-model retry if the model failed. The Mac and iPhone apps don't show the card. If a remote chat doesn't start, open the conversation in the web app to see why and retry it.
 
 Example:
 
@@ -168,7 +174,7 @@ The message appends to that remote chat with its full context, unarchiving it if
 
 The `@` menu lists **New subagent**, named definitions from global directories and project `.visor/agents` or `.pi/agents`, with project overriding global, and existing subagents. Projectless chats see global definitions only. See [subagents](/docs/using/subagents/#where-definitions-come-from).
 
-- **Starting a new subagent.** Start a message with `@Reviewer <task>` or `@subagent <task>` to instruct the agent to call `hand_off` with `action: subagent` (background by default). Selecting a subagent in the `@` menu offers an optional model override right after it.
+- **Starting a new subagent.** Start a message with `@Reviewer <task>` or `@subagent <task>` to instruct the agent to call `hand_off` with `action: subagent` (background by default). In the web app and the terminal chat, selecting a subagent in the `@` menu offers an optional model override right after it.
 - **Pairing with a model.** A model mention placed directly before or after a subagent with only spaces between overrides the definition's model for that subagent without changing the conversation's model. Words between them break the pairing, except a leading subagent with one model elsewhere in the message like `@Reviewer use @anthropic/claude-opus-5-6:high to review`.
 - **Messaging an existing subagent.** Starting a message with `@agent:7` steers that subagent if it's running, or resumes it in the background if it finished or stopped. It reports back to the conversation when done. Council members can't be resumed. Mentioning an existing subagent elsewhere references it and passes its id for `hand_off`'s `resume`.
 
@@ -203,7 +209,7 @@ Run `/compact`, with an optional focus like `/compact the open review threads`, 
 
 ## Use the terminal
 
-The built-in terminal runs Ghostty's emulator with your login shell, including your zsh profile, in the conversation's worktree, project directory, or home directory. Hiding the panel keeps the shell alive until the backend stops. Code view shares the same shell [beside a file and type test commands](/docs/using/code/#terminal-and-test-commands).
+The built-in terminal runs Ghostty's emulator with your login shell, including your zsh profile, in the conversation's worktree, project directory, or home directory. In the web app, hiding the panel keeps the shell alive until the backend stops. In the Mac app a terminal is a pane: press ⌘T and pick **Terminal**. Closing the pane ends its shell, and Visor asks first if a program is running. Code view shares the same shell [beside a file and type test commands](/docs/using/code/#terminal-and-test-commands).
 
 ### Chat view for agent CLIs
 

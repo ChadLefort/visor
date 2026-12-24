@@ -42,7 +42,7 @@ Running `visor` with no arguments opens Home beside a section rail: Home, Chat, 
 - **AI usage.** Shows how much of each provider's limits you've used. See [AI usage](#ai-usage).
 - **Tools.** Frees ports, upgrades packages, installs everything again, changes the theme and runs setup again. See [Tools](#tools).
 - **Navigation.** `j` and `k` move on the rail, section letters jump directly, `Enter`, `l`, `Tab` or `Ctrl-L` enter the pane, and `Ctrl-H` or `Tab` return. On a pull request `Tab` switches between its tabs instead. Backing out of a section's root view returns to the rail.
-- **Shortcuts.** `Space` or `?` lists what this page can do and the sections, each with its key, so `Space g` opens GitHub from anywhere. `q` on the rail quits, and so does `Ctrl-C` anywhere.
+- **Shortcuts.** `Space` or `?` lists what this page can do and the sections, each with its key, so `Space g` opens GitHub from anywhere. `q` on the rail quits, and so does `Ctrl-C` on every page but a chat, where it first stops or closes what's open.
 - **Go to.** `Ctrl-P` finds a section, chat, pull request or worktree by name and opens it.
 - **Mouse.** Click the rail, any row, or a key in the bottom line.
 - **Compact layout.** Terminals narrower than 80 columns or shorter than 20 rows collapse the rail into a menu. Direct subcommands like `visor usage` open standalone without the rail.
@@ -55,18 +55,18 @@ The GitHub section uses the `gh` CLI, so sign in there first. It shows the repos
 
 - **Moving around.** `j` and `k` move through the list, and the pull request or run beside it follows. `Enter` or `l` moves into it and `h` goes back. `Ctrl-E` hides the list, and it stays hidden the next time. In a window under 100 columns, the list and the pull request take turns. `/` finds a pull request or run in the list. You can also click anything.
 - **Reading a pull request.** Overview has the description, checks and comments. `Tab` switches to Changes, which lists the files. `Enter` folds a file or a check open and closed. A check opens on the last lines of its log up to the error, and `v` shows the whole log. A pull request whose branch has a worktree here links it at the top, and `w` opens it.
-- **Acting on it.** `a` approves someone else's pull request. `m` merges yours once it's ready, the way the repository merges by default. Both ask first. `c` starts a chat with the pull request linked, `f` starts one to fix its failing checks, and `o` opens it in your browser.
+- **Acting on it.** `a` approves someone else's pull request. `m` merges yours once it's ready, the way the repository merges by default. Both ask first. `c` starts a chat with the pull request linked, `f` starts one to fix the failing checks on yours, and `o` opens it in your browser.
 
 ## Worktrees
 
-The Worktrees section lists the worktrees of the repository in `visor config`, or of the folder you're in. The ones with services running come first, and the ones whose pull request has merged come last.
+The Worktrees section lists the worktrees of the repository in `visor config`, or of the folder you're in. It shows the main checkout and the worktrees in `<repo>.worktrees` or the folder your config names, and leaves out any you made elsewhere. The ones with services running come first, and the ones whose pull request has merged come last.
 
-- **What each one shows.** `Enter` unfolds a worktree: where it runs, how many files aren't committed, its path, its services, its pull request and its ticket. A service running on this computer unfolds to the end of its log, and `o` opens it in your browser.
-- **Services.** `s` starts or stops them. On one service's row it starts or stops only that one.
-- **New worktree.** `n` makes one. Type a name for a new branch, or pick one you have or one on origin. With devvm installed, it then asks where the worktree runs: this computer, or [its own VM](/docs/using/vms/). That VM gets the project's packages, but not untracked files such as `.env` unless your `visor` names them. A slow start or install keeps going when you leave the page, and `R` tries again if it fails. It also finishes a VM that says it isn't ready, such as after you quit partway.
+- **What each one shows.** `Enter` unfolds a worktree: where it runs, how many files aren't committed, its path, its services, its pull request, and its ticket if your CLI has a Jira screen. A service running on this computer unfolds to the end of its log, and `o` opens it in your browser.
+- **Services.** `s` starts or stops them. On one service's row it starts or stops only that one. The bundled `visor` knows one kind of service, the dev server of a project with `astro` in its root `package.json`. For any other, [use your own `visor`](#using-your-own-visor).
+- **New worktree.** `n` makes one. Type a name for a new branch, or pick one you have or one on origin. With devvm installed, it then asks where the worktree runs: this computer, or [its own VM](/docs/using/vms/). That VM gets the project's packages, but not untracked files such as `.env` unless your `visor` names them. A slow start or install keeps going when you leave the page. `R` tries again when the worktree couldn't be made, and finishes a VM that says it isn't ready, such as after you quit partway. If only the install on this computer failed, the worktree stays in the list with the error. Press `t` for a shell there and install again.
 - **Removing one.** `x` asks first and says how many files would be lost. It stops the worktree's services and deletes a [VM](/docs/using/vms/) made just for it, then removes the worktree. The branch goes too only if you choose that, and Git keeps one that isn't merged.
 - **From a worktree.** `c` starts a chat in it and `t` opens a shell there, inside its VM if it has one. Git doesn't work in a VM's shell, so use it in a shell on your computer.
-- **Local addresses.** The last row turns the proxy behind the `.localhost` names on and off, and lists names nothing uses any more, which `x` removes.
+- **Local addresses.** `s` on the last row turns the proxy behind the `.localhost` names on and off. The proxy needs Docker running. The row also lists names nothing uses any more, which `x` removes.
 
 ## Chat
 
@@ -78,9 +78,9 @@ visor chat "Fix the login page" # start it with a message
 visor chat --continue           # this project's last chat
 ```
 
-A new chat works in the folder you're in. Click the branch under the message box, or press `Space f`, to run it somewhere else: a new or existing worktree, another project, any directory, or no directory. `/worktree` picks a new worktree straight away. With devvm installed, the same list picks whether the chat runs on this computer or in a [VM](/docs/using/vms/#run-a-chat-in-a-vm), and can make a new one. To link tickets, pull requests, and a todo or calendar event to the chat, click **Link** or press `Space L`.
+A new chat works in the folder you're in. Click the branch under the message box, or type `/where`, to run it somewhere else: a new or existing worktree, another project, any directory, or no directory. `/worktree` picks a new worktree straight away. With devvm installed, the same list picks whether the chat runs on this computer or in a [VM](/docs/using/vms/#run-a-chat-in-a-vm), and can make a new one. To link tickets, pull requests, and a todo or calendar event to the chat, click **Link** or type `/link`. With Vim keys on, `Esc` and then `Space f` or `Space L` open the same lists.
 
-The window has the conversation in the middle, your chats on the left and the details panel on the right. The panels open by themselves when there's room, chats from 150 columns and details from about 100. In a smaller window they open over the conversation. If you hide the chats with `Ctrl-E`, they stay hidden the next time you open `visor chat`, until you show them again.
+The window has the conversation in the middle, your chats on the left and the details panel on the right. Once a chat has started, the panels open by themselves when there's room, chats from 150 columns and details from about 100. In a smaller window they open over the conversation. On a new chat, `Ctrl-E` shows your chats. If you hide the chats with `Ctrl-E`, they stay hidden the next time you open `visor chat`, until you show them again.
 
 - **Message box.** Markdown and `!` commands are colored as you type, and `Shift-Enter` carries on a list, checkbox or quote. `@` names a file, a linked Visor, a subagent, a model, a workflow or a council. `/skill:` runs a skill, and `/btw` asks a side question in a chat of its own. If you're already writing something else when it starts, you stay where you are, and `Ctrl-P` finds the side chat. `Ctrl-B` there goes back.
 - **Images and files.** Drag an image onto the terminal or paste its path, press `Ctrl-V` for one you copied, or type `/attach` with the path of any file. The path of a file that isn't an image goes in as text when you drag or paste it, and `Ctrl-S` attaches the file instead until you change that text. It takes the same types, sizes and numbers of images and files as the app. Click one to open it, and take it off with its `×` or with `Backspace` at the start of the box. In the conversation, `Enter` or a click opens an image in your default viewer and any other file in your browser, where you need to be signed in to Visor. `Ctrl-V` can't read a copied image on Linux, and subagents take text only.
@@ -117,7 +117,7 @@ The window has the conversation in the middle, your chats on the left and the de
 - **Stages.** When a stage waits for your approval, `Ctrl-Y` or the button starts it. `Enter` never does.
 - **Questions.** Choices replace the message box. Pick one by number, or write your own answer. If one comes up while you have a message written or something attached, nothing is picked until you press `↓`, and your message comes back afterwards. An answer you're writing is kept until the question is answered or gone, even if you quit.
 - **Chat actions.** `Space r` lists what you can do with the open chat: pin, snooze, archive, rename, move to a project, copy its ticket key and links, link and remove, and on staged work, continue as a chat or mark done. In the chat list, `r`, a right-click or `⋯` opens the same menu for the selected chat. `Esc` goes back a step. The search has these actions too.
-- **Needs you.** The top of the chat list has everything the app's **Needs you** has: chats waiting for you, pull requests to merge or review, failing checks, due todos and events, and work on linked instances. `Enter` opens a chat, ticket, todo or pull request in the terminal, and anything else in your browser. The first seven show, with the rest behind **Show more**. `r` or a right-click on a row that isn't a chat dismisses it, as in the app. `Space y` lists them all, with the dismissed ones to bring back.
+- **Needs you.** The top of the chat list has everything the app's **Needs you** has: chats waiting for you, pull requests to merge or review, failing checks, due todos and events, and work on linked instances. `Enter` opens a chat, ticket, todo or pull request in the terminal, and anything else in your browser. The first seven show, and a row such as **Show 3 more** opens the rest. On a row that isn't a chat, `r` or a right-click offers **Dismiss** and **Don't suggest this**, which [hide it as in the app](/docs/using/sidebar-and-needs-you/#dismiss-a-row). `Space y` lists them all, with the dismissed ones to bring back.
 - **Projects.** Other projects' chats are grouped under their project's name, below the project you're in. `h` folds the group you're in, and `Enter` or a click on its name folds or opens it. Folded groups stay folded the next time you open `visor chat`.
 - **Pinned and snoozed chats.** Each has its own group in the chat list. A snoozed chat shows when it comes back, and **Unsnooze** wakes it early.
 - **Order.** `K` and `J` move the chat with the cursor up or down in its group, and so do **Move up** and **Move down** in its menu. The app shows the same order.
@@ -161,7 +161,7 @@ The window has the conversation in the middle, your chats on the left and the de
 | `]]`, `[[`, `t`             | Next turn, previous turn, list the turns               |
 | `y`, `Y`                    | In Details, copy a ticket's key or its link            |
 | `Space w`                   | Your tickets and todos                                 |
-| `Space f`, `Space L`        | On a new chat, where it runs and what it links         |
+| `Space f`, `Space L`        | With Vim keys, where a new chat runs and what it links |
 | `Space`                     | Every other key, outside the message box               |
 
 Leaving doesn't stop anything. Your chats keep running in Visor, and `visor chat --continue` picks up the last one. Dictation needs the app.
@@ -170,22 +170,24 @@ Leaving doesn't stop anything. Your chats keep running in Visor, and `visor chat
 
 Run `visor --help` or `visor <command> --help` for full options.
 
-| Command                                                      | What it does                                                            |
-| ------------------------------------------------------------ | ----------------------------------------------------------------------- |
-| `wt create [local\|origin] <ref> [name]`, `wt remove [name]` | Create or remove worktrees, by argument or in the terminal UI           |
-| `chat [message]`                                             | Start a chat here, or go on with the last one (`--continue`)            |
-| `gh [pr]`                                                    | Open GitHub, or a pull request by number                                |
-| `usage`                                                      | Show AI provider usage                                                  |
-| `upgrade`                                                    | Upgrade a package                                                       |
-| `status`                                                     | Show dev servers, setup files, env files and tool checks                |
-| `ports [range]`, `kill [port\|all]`                          | List dev servers and their ports, or stop them                          |
-| `fresh`                                                      | Remove `node_modules` and build output, then reinstall                  |
-| `proxy [status\|start\|stop]`                                | Open Local addresses under Worktrees, or check, start or stop the proxy |
-| `timeline`, `config`, `completions`                          | Command history, edit the config file, shell completions                |
-| `licenses`                                                   | Print the licenses of the third-party code visor carries                |
-| `mcp connect`, `mcp token`, `mcp status`                     | Let other agents use Visor's tools over MCP                             |
+| Command                                                      | What it does                                                                    |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| `wt create [local\|origin] <ref> [name]`, `wt remove [name]` | Create or remove worktrees, by argument or in the terminal UI                   |
+| `chat [message]`                                             | Start a chat here, or go on with the last one (`--continue`)                    |
+| `gh [pr]`                                                    | Open GitHub, or a pull request by number                                        |
+| `usage`                                                      | Show AI provider usage                                                          |
+| `upgrade`                                                    | Upgrade a package                                                               |
+| `status`                                                     | Show dev servers, setup files, env files and tool checks                        |
+| `ports [range]`, `kill [port\|all]`                          | List dev servers and their ports, or stop them                                  |
+| `fresh`                                                      | Remove `node_modules` and build output, then reinstall                          |
+| `proxy [status\|start\|stop]`                                | Open Local addresses under Worktrees, or check, start or stop the proxy         |
+| `timeline`, `config`, `completions`                          | A custom `visor`'s command history, edit the config, shell completions          |
+| `licenses`                                                   | Print the licenses of the third-party code visor carries                        |
+| `mcp connect`, `mcp token`, `mcp status`                     | Let other agents use Visor's tools over MCP                                     |
+| `durable`                                                    | Start, stop, check or share the backend                                         |
+| `auth`                                                       | [Recover your sign-in](/docs/settings/machines/#change-or-recover-the-password) |
 
-`visor gh` targets the current repository or lets you pick one. New worktrees default to `<repo>.worktrees` beside the repo unless overridden via `worktree` in `visor config`.
+`visor gh` targets the current repository or lets you pick one. New worktrees default to `<repo>.worktrees` beside the repo unless overridden via `worktree` in `visor config`, which opens the config file in `$EDITOR`, or in VS Code through `code` when that isn't set.
 
 ```sh
 visor wt create PROJ-123              # a local branch or ref
@@ -193,6 +195,8 @@ visor wt create PROJ-123 PROJ-123-fix # ref, then worktree name
 visor wt create origin PROJ-123       # from origin
 visor wt remove PROJ-123-fix
 ```
+
+`wt remove` with a name doesn't ask first. It refuses when the worktree has uncommitted files, and it keeps the branch.
 
 Running `wt create` or `wt remove` without arguments opens the [Worktrees page](#worktrees). With `gh` signed in, it shows each branch's latest pull request and lists the merged ones together, so you can see which are safe to remove.
 
@@ -204,7 +208,7 @@ visor completions > "$ZSH_CACHE_DIR/completions/_visor"
 
 ## MCP clients
 
-`visor mcp` manages the [MCP clients](/docs/using/agent-tools/#visor-as-an-mcp-server) that may use Visor's tools, the same ones as **Settings, Tools, skills and MCP, MCP**. It asks the running Visor, which must be the installed app.
+`visor mcp` manages the [MCP clients](/docs/using/agent-tools/#visor-as-an-mcp-server) that may use Visor's tools, the same ones as in **Settings, Tools, skills and MCP**, under **Clients** in the Mac app and **MCP** in the web app. It asks the running Visor, which must be the installed app or the terminal download.
 
 ```sh
 visor mcp connect claude              # or codex, or pi
@@ -223,7 +227,7 @@ visor mcp status
 
 - **Ports in use.** Lists the dev servers listening on this computer, with the worktree or folder each runs in and when it started. `Enter` shows the command, process id and folder. `x` frees the port after asking, which stops the whole process, so any other ports it holds are freed too. `visor kill` opens this page, and `visor kill 3000` frees a port right away.
 - **Upgrade a package.** Lists the project's packages, the ones behind first. Pick one to read what changed, then press `Enter` to choose a version. `visor upgrade` opens this list.
-- **Fresh install.** Deletes `node_modules` in the current folder, every `node_modules` and `out-tsc` folder in `packages` and `apps`, and the Nx cache if there is one, then installs again. It asks first, and shows its progress on the page.
+- **Fresh install.** Deletes `node_modules` in the current folder, every `node_modules` and `out-tsc` folder in `packages` and `apps`, and the Nx cache if there is one, then installs again. It asks first, and shows its progress on the page. `visor fresh` starts right away without asking.
 - **Theme.** Shows each theme as you move through the list. `Enter` keeps it, for the app too.
 
 `r` looks for ports again.
@@ -232,7 +236,7 @@ visor mcp status
 
 `visor usage` mirrors the app's Usage page, showing the primary limit to watch followed by each provider's usage windows sorted by fullness with reset times. Press `r` to read them again and `m` to show hidden windows. Anthropic results cache for one minute and back off on rate limits to avoid exhausting account-wide quotas.
 
-It reads Anthropic, Claude Code and every signed-in Pi provider supported by [pi-usage](https://github.com/narumiruna/pi-extensions/tree/main/packages/pi-usage), refreshing expiring Claude Code credentials automatically. Disable `anthropic` or `claude-code` via `ai_usage` in `config.json`. When Settings, Providers reads GitHub Copilot usage from an organization, `visor usage` uses that same GitHub CLI login. See [Copilot through an organization](/docs/connect/models/#copilot-through-an-organization).
+It reads Anthropic, Claude Code and every signed-in Pi provider supported by [pi-usage](https://github.com/narumiruna/pi-extensions/tree/main/packages/pi-usage). It refreshes Claude Code's login before it expires when that login is in a credentials file, as on Linux. On a Mac the login is in the Keychain, which `visor` only reads, so Claude Code has to refresh it. Disable `anthropic` or `claude-code` via `ai_usage` in `config.json`. When Settings, Providers reads GitHub Copilot usage from an organization, `visor usage` uses that same GitHub CLI login. See [Copilot through an organization](/docs/connect/models/#copilot-through-an-organization).
 
 ## What it offers Visor
 
@@ -263,4 +267,4 @@ Visor calls `visor capabilities`, `visor managed provider` and `visor skill` on 
 
 ## Where it keeps its files
 
-The CLI stores its config and history in `~/.config/visor/default/`, separate from the app profile in `~/.config/visor/`. Unsent chat drafts are in `~/.config/visor/chat-drafts/`, in files only you can read.
+The CLI stores its config in `~/.config/visor/default/`, separate from the app profile in `~/.config/visor/`. Unsent chat drafts are in `~/.config/visor/chat-drafts/`, in files only you can read.

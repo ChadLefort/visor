@@ -3,7 +3,7 @@ title: 'Code: editing and saving'
 description: Save files, format on save, set indentation, edit with Vim and replace across files.
 ---
 
-Enable **Edit files in Visor** in Settings, Editor to edit files. The setting is off by default and saved per device.
+Enable **Edit files in Visor** in Settings, Editor to edit files. The setting is off by default and the same on every device. The other editor settings on these pages show in Settings, Editor only while it is on.
 
 ## Save a file
 
@@ -12,8 +12,10 @@ Enable **Edit files in Visor** in Settings, Editor to edit files. The setting is
 | `:w`, Ctrl+S, ⌘S, Space `f s` | Save                                                      |
 | `:w!`                         | Overwrite current file                                    |
 | `:w path`                     | Write copy, stay on current file                          |
-| `:saveas path`, Save as       | Save new file and switch tab; keep old file as last saved |
-| `:wa`, Save all               | Save every edited tab and report failures                 |
+| `:saveas path`, **Save as…**  | Save new file and switch tab; keep old file as last saved |
+| `:wa`, **Save all**           | Save every edited tab and report failures                 |
+
+**Save as…** and **Save all** are in the web app's palette. In the Mac app, use `:saveas path` and `:wa`.
 
 Writing to another path never overwrites an existing file, even with `:w! path`. Saves check file revisions and offer Overwrite, Reload, or Compare on disk changes; see [disk conflicts](/docs/using/code-review/#resolve-a-save-conflict).
 
@@ -23,7 +25,7 @@ Edits and undo persist across tab switches. Leaving the page with unsaved edits 
 
 Saving runs Bun's formatter using Prettier, oxfmt, or `bunfig.toml` config, keeping line endings and skipping unconfigured or unformattable files. Disable it in Settings, Editor, **Format on save**. Visor runs `prettier.config.js` in a minimal environment.
 
-Autosave is off by default and saved per device. It saves 1 second after typing pauses or on file or window blur, using normal revision checks and formatting. With Vim on, it waits for insert mode, selections, and incomplete commands to end, and skips conflicts and read-only files.
+Autosave is off by default and the same on every device. It saves 1 second after typing pauses or on file or window blur, using normal revision checks and formatting. With Vim on, it waits for insert mode, selections, and incomplete commands to end, and skips conflicts and read-only files.
 
 ## Indentation and language preferences
 
@@ -36,7 +38,7 @@ Indentation follows this order:
 
 Visor reads `indent_style`, `indent_size`, `tab_width`, and `end_of_line` from `.editorconfig` files up to the project root, including `root = true`, globs, and Git-ignored `.editorconfig` files. Lookup runs after opening, so indentation can update just afterward. `end_of_line` applies only to files without line endings.
 
-Settings, Editor, **Languages** sets per-device width, tabs or spaces, wrap, and format-on-save per language. Leave a field on Default to follow the rules above. Space `u w` or `:set wrap` updates that language's wrap choice.
+Settings, Editor, **Languages** sets width, tabs or spaces, wrap, and format-on-save per language, the same on every device. Leave a field on Default to follow the rules above. Space `u w` or `:set wrap` updates that language's wrap choice.
 
 ## Vim editing
 
@@ -101,7 +103,7 @@ Without Vim, ⌘D or Ctrl+D selects the next match, ⌘-click adds a cursor, and
 
 The Grep finder supports Match case with Alt+C, Whole word with Alt+W, and path globs like `src/**, !*.test.ts`.
 
-1. Press Space `s r`, ⌘⇧H, Ctrl+Shift+H, or run **Replace in files**.
+1. Press Space `s r`, ⌘⇧H, Ctrl+Shift+H, or run **Replace in files** from the web app's palette.
 2. Enter a replacement to preview matches; regex mode supports `$1`.
 3. Exclude matches or files with checkboxes, Alt+X, or Space in Vim normal mode.
 4. Press Enter or ⌘Enter; multi-file replacements confirm first.

@@ -8,21 +8,23 @@ Every request identifies a repo via `sourceRepo` (`provider`, `services`, `prepa
 
 All paths are absolute POSIX paths, running on macOS and Linux. Full field definitions live in [shared schemas](#source-and-builds).
 
-| Command    | Input                                                         | Result                                                           |
-| ---------- | ------------------------------------------------------------- | ---------------------------------------------------------------- |
-| `provider` | `{sourceRepo}`                                                | `{id, generic}`                                                  |
-| `doctor`   | `{sourceRepo}`                                                | `{ok, problems}` against the provider's VM plan                  |
-| `services` | `{sourceRepo}`                                                | `[{id, kind, dependencies, setupFiles}]`                         |
-| `prepare`  | `{sourceRepo, root, name, branch, setupFiles?, host?, mode?}` | `{workspace, branch, baseCommit, created?, copied?, installed?}` |
-| `start`    | `{workspace, services, portRange?, host?, mode?}`             | `{services: [{service, port, origin}], notes?}`                  |
-| `restart`  | `{workspace, services?}`                                      | Restarted services                                               |
-| `phone`    | `{workspace, service}`                                        | `{service, port, urls}`                                          |
-| `status`   | `{workspace}`                                                 | `{running, services, phone?}`                                    |
-| `stop`     | `{workspace, services?}`                                      | `{stopped}`; `services` stops only those                         |
-| `remove`   | `{workspace}`                                                 | `{removed: true}`                                                |
-| `exec`     | `{workspace, argv, cwd?}`                                     | Raw output and child exit code                                   |
+| Command    | Input                                                                      | Result                                                                 |
+| ---------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `provider` | `{sourceRepo}`                                                             | `{id, generic}`                                                        |
+| `doctor`   | `{sourceRepo}`                                                             | `{ok, problems}` against the provider's VM plan                        |
+| `services` | `{sourceRepo}`                                                             | `[{id, kind, dependencies, setupFiles}]`                               |
+| `prepare`  | `{sourceRepo, root, name, branch, setupFiles?, host?, mode?, vm?, clone?}` | `{workspace, branch, baseCommit?, created?, copied?, installed?, vm?}` |
+| `start`    | `{workspace, services, portRange?, host?, mode?}`                          | `{services: [{service, port, origin}], notes?}`                        |
+| `publish`  | `{workspace, portRange}`                                                   | `{services: [{service, port, origin}]}`                                |
+| `restart`  | `{workspace, services?}`                                                   | Restarted services                                                     |
+| `phone`    | `{workspace, service}`                                                     | `{service, port, urls}`                                                |
+| `status`   | `{workspace}`                                                              | `{running, services, phone?}`                                          |
+| `stop`     | `{workspace, services?}`                                                   | `{stopped}`; `services` stops only those                               |
+| `remove`   | `{workspace}`                                                              | `{removed: true}`                                                      |
+| `exec`     | `{workspace, argv, cwd?}`                                                  | Raw output and child exit code                                         |
 
-- `portRange` defaults to 3000-3999.
+- `start`'s `portRange` defaults to 3000-3999. `publish` has no default.
+- `remove` leaves the worktree itself in place. The caller removes it with Git afterwards, as `removeWithServices` does for the CLI.
 - Endpoints report the real listening `port` even when `origin` is a proxy URL.
 
 ## Files visor keeps
@@ -51,13 +53,13 @@ Machine-wide state lives under `$XDG_CONFIG_HOME/visor` (default `~/.config/viso
 - After prep, agents may inspect, stop, and restart **only this workspace's managed host services** without asking (never create or remove worktrees).
 - Check health with `managed status` (`{"workspace": "/absolute/path"}`) and inspect logs in the Git dir.
 - `managed restart` (`{"workspace": "...", "services": ["api"]}`) restarts only those recorded services without dependencies (omit `services` for all), keeping env, ports, and URLs. `stop` plus `start` affects all services and may reassign ports.
-- Restart fails without killing anything if a stopped service's port stays occupied after 2 s, and never touches `visor-managed-proxy`.
+- Restart stops the chosen services first. If one of their ports is still taken after 2 s, it fails with those services stopped and leaves the process on that port alone. It restarts `visor-managed-proxy` only when the proxy doesn't serve the routes in time.
 - Restart services after editing API code, migrations, or env files since dev servers may not reload them.
 - Never kill arbitrary ports or other workspaces' services; report port conflicts and leave managed env files untouched.
 
 ## Phone mode
 
-- Providers with a `phone` hook advertise the `phone` capability. `generic` refuses, and so do VM worktrees.
+- Phone mode needs a `phone` hook on the provider, and `phone` in the `capabilities` of the CLI's entry. The hook alone doesn't advertise it. `generic` refuses, and so do VM worktrees.
 - Phone servers bind `0.0.0.0` on a leased port in 3100-3199, returning a URL per non-internal IPv4 interface (reusing an active one if present).
 - Requires running API ports and won't auto-start them (errors name the missing service, such as `Start api first.`).
 - `status` reports phone servers separately from `running` and `services`. Stopping, removing, or restarting APIs with a different service set also stops phone servers.
@@ -88,7 +90,7 @@ Machine-wide state lives under `$XDG_CONFIG_HOME/visor` (default `~/.config/viso
 - `exec` runs argv in the VM at the same path. `remove` stops services and deletes the VM when it was made for this worktree alone, and succeeds when that VM is already gone.
 - Each install gets [the owner's registry logins](vms.md#registry-logins) as placeholders.
 - Commands run under a Bash supervisor in the VM while the CLI sends a heartbeat every 500 ms. A signal, closed stdin, 2 s without a heartbeat or the parent's exit sends SIGTERM to the command's process group, then SIGKILL 500 ms later. A child that leaves the process group escapes it.
-- Protocol errors from `exec` exit 2, and its `cwd` stays inside the worktree. In a host worktree it runs the command on the host.
+- Protocol errors from `exec` exit 2, and its `cwd` stays inside the worktree. It runs commands only in a VM, so in a host worktree it fails with exit 2.
 
 ## Source and builds
 

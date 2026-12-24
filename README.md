@@ -18,9 +18,9 @@
   <img alt="Visor's Mac app: a chat working on a ticket, beside the page it's changing" src="apps/site/src/media/app/pick-one-dark.webp" width="100%">
 </p>
 
-- **Panes.** Open anything beside anything. Chats, files, terminals and the browser split the window, or take a tab of their own.
-- **Terminals.** Your [Rex](https://www.superlogical.com/rex) sessions from all your machines, as panes beside the chat and on your iPhone. Rex is by [Mitchell Hashimoto](https://github.com/mitchellh) and the team at Superlogical.
-- **Workflows.** Three stages for a small fix, eight for a ticket, or your own. Each stage waits for your OK, or runs on Auto.
+- **Panes.** In the Mac app, open anything beside anything. Chats, files, terminals and the browser split the window, or take a tab of their own.
+- **Terminals.** Your [Rex](https://www.superlogical.com/rex) sessions from all your machines, as panes beside the chat in the Mac app and on your iPhone. Rex is by [Mitchell Hashimoto](https://github.com/mitchellh) and the team at Superlogical.
+- **Workflows.** Eight stages for a ticket, one for research, or your own. Each stage waits for your OK, or runs on Auto.
 - **Orchestrate.** Big work splits up across the models and machines you pick, then comes back as one.
 - **VMs.** Give a chat its own VM, with its own checkout and dev servers. They run on [devvm](https://devvm.dev) by [CJ Reynolds](https://github.com/w3cj).
 - **Needs you.** One list of what's waiting on you. Answer it there and it clears.
@@ -39,7 +39,7 @@ Download from the [latest release](../../releases/latest) (a DMG for macOS 27 on
 - [Terminal](https://visor.chadlefort.com/docs/install/terminal/): Visor without the desktop app, for macOS and Linux, or for a server without a screen.
 - [Wall frame](https://visor.chadlefort.com/docs/frame/overview/#install-the-app): install `Visor-Frame-<version>.apk` with `adb install -r`, then pair it from Settings, Frame.
 
-You need `git`. `gh` and `jira` are optional. First launch walks through profile, theme, model sign-in, tools, Jira, skills and project directories. See [first launch](https://visor.chadlefort.com/docs/install/first-launch/) and [model providers](https://visor.chadlefort.com/docs/connect/models/).
+You need `git`. `gh` and `jira` are optional. First launch walks through profile, theme, model sign-in, tools, projects, Jira and skills, and the Mac app adds a step for macOS permissions. See [first launch](https://visor.chadlefort.com/docs/install/first-launch/) and [model providers](https://visor.chadlefort.com/docs/connect/models/).
 
 ## Run from a checkout
 

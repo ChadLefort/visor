@@ -26,7 +26,7 @@ Build forms with TanStack Form, React Aria fields, and [`packages/ui/src/forms/f
 
 Call `toast` from [`toast.ts`](../../packages/ui/src/toasts/toast.ts). The app root mounts `Toasts` once so notifications survive unmounts:
 
-- Supports `show`, `success`, `info`, `warning`, and `error` (warnings and errors persist until dismissed).
+- Supports `show`, `success`, `info`, `warning`, and `error` (warnings and errors persist until dismissed). `toast.promise(work, { working, success, error, retry })` shows one toast that turns into the result, and `toast.update` and `toast.close` take the key each call returns.
 - Plain text only. Pass `error` (formatted via `errorText`) or `detail`, and at most one action (`retry` adds "Try again").
 - Duplicate plain toasts refresh in place; toasts with actions never auto-merge so Undo rows stay distinct (pass `id` to update explicitly).
 - Up to 3 display at once, pausing timers on hover, focus, or hidden tabs. `F6` focuses the region, which sits above popovers/dialogs below `--toast-inset-top`.
@@ -51,7 +51,7 @@ Editable shortcuts live in [the shared keymap](../../packages/shared/src/navigat
 When Vim is enabled, one capture-phase listener (`apps/app/src/web/vim/key-order.ts`) offers each key to the leader keys first, then to Vim navigation (`useVimNavigation.ts`), which intercepts unclaimed keys. `packages/ui/src/vim` detects panes from DOM structure:
 
 - **Always panes.** `aside`, `#main-content`, and `[data-vim-pane]`.
-- **Structural panes.** `main`, `nav`, `header`, `footer`, `[role="toolbar"]`, `[role="region"]`, and `section`/`article` with `h1`-`h3` or `aria-labelledby`.
+- **Structural panes.** `main`, `nav`, `header`, `footer`, `[role="toolbar"]`, `[role="region"]`, and `section`/`article` with `aria-label`, `aria-labelledby`, or an `h1`-`h3` directly inside it or in its direct child `header`.
 - **Dialogs.** Only an open dialog's panes (including standalone tab lists, listboxes, grids, and trees) are active. Dialogs marked `data-vim-window` (like Git) act as full windows with pane dimming, leader keys, and which-key.
 - **Exclusions.** Never inside a marked pane, `data-vim-list`, control, scroll/scope view, widget, `article`, or `li`.
 
@@ -63,7 +63,7 @@ Navigation starts from the innermost focused pane; container panes land only on 
 - `Space w <key>` jumps to regions registered with `usePaneJump` (`apps/app/src/web/vim/usePaneJump.ts`; Code reserves `Space w` for splits except `Space w g` for Git). Commands using `replaces` can reveal hidden areas and call `jumpOnceShown`. The landed pane gets `data-vim-landed` and dims siblings until next input (`liftPane` in `packages/ui/src/vim/regions.ts`).
 - Inside a pane, `j`/`k` step rows, `h`/`l` step controls, `gg`/`G` jump ends, `{`/`}` jump sections, `Enter` activates, and `H`/`L` switch tabs (or history). `Space` opens the leader on buttons, links, tabs and rows, and keeps its native behavior on checkboxes, switches, radios, sliders and options.
 - Normal-mode text inputs accept pane keys. Picker prompts keep `Ctrl+J`/`Ctrl+K` for results unless marked as their own pane; `data-vim-scope` views keep all keys except pane jumps.
-- Shared `Input` enables picker-style Vim via `useTextFieldVim` (`Esc` or `insert.leave`, default `jj`, sets `data-vim="normal"`), skipping fields where `Esc` closes a dialog, popover, combo box, or scope view. Pass `vim={false}` to disable.
+- Shared `Input` enables picker-style Vim via `useTextFieldVim` (`Esc` or `insert.leave`, default `jj` or `hh`, sets `data-vim="normal"`), skipping fields where `Esc` closes a dialog, popover, combo box, or scope view. Pass `vim={false}` to disable.
 - One-line Vim (`prompt-keys.ts`, shared by these fields and picker prompts) has visual mode too. `v` and `V` select, motions and counts extend, `o` swaps ends, `y` yanks to the clipboard, `d`/`x` delete and `c`/`s` change. It stays separate from the composer's CodeMirror Vim to keep that out of the initial bundle. The field's ring takes its badge's mode color.
 
 ### Overrides

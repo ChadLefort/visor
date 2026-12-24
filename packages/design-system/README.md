@@ -23,9 +23,9 @@ Every screen answers four questions: the current stage, what the agent is doing,
 
 ### Color
 
-Visor is dark first. The default theme, **One Dark**, comes from the owner's One Dark style Neovim theme. Settings, Appearance can switch to a built-in theme or a custom one, and every color in the app, hovers and tints included, follows from the theme's palette. This system carries eight of the eleven built-in themes.
+Visor is dark first. The default theme is Auto: **One Dark**, from the owner's One Dark style Neovim theme, on a dark system and GitHub Light on a light one. Settings, Appearance can switch to a built-in theme or a custom one, and every color in the app, hovers and tints included, follows from the theme's palette. This system carries eight of the eleven built-in themes.
 
-- **Surfaces.** Page on `bg`, the sidebar and tooltips on `sidebar`, cards, popovers, menus, dialogs, code and diffs on `panel`, inset wells on `panel-dark`, badges and the selected row on `panel-light`. Surfaces are flat token colors.
+- **Surfaces.** Page on `bg`, the sidebar and tooltips on `sidebar`, cards, popovers, menus, dialogs, the code editor and diffs on `panel`, inset wells on `panel-dark`, badges and the selected row on `panel-light`. Surfaces are flat token colors.
 - **Text.** `text` for primary copy, `muted` for secondary text and section headings, `dim` for faint text such as placeholders, keys and resting icons. Each reads at 4.5:1 on `bg`, `sidebar`, `panel` and `panel-dark` in every theme, because the app nudges a theme's text colors toward black or white until they do (`readablePalette`). The values here are those drawn values; each note lists what was nudged.
 - **Teal is the next action.** `accent` (teal in One Dark, each theme's own accent elsewhere) fills the primary button and marks what is selected or current. Label it with `on-accent`. Use `teal`, not a similar `green`, for anything running: spinners, running status, progress.
 - **Warning means approval.** Approval and waiting use `warning` (yellow): Needs-you marks, approval prompts, overdue dates.
@@ -34,14 +34,14 @@ Visor is dark first. The default theme, **One Dark**, comes from the owner's One
 - **Magenta is shell mode.** The composer's shell mode rings in `purple`, so a command never looks like a message. `purple` also tints the owner's avatar and marks merged pull requests.
 - **Stages** use the `stage-*` aliases (pull requests keep GitHub's colors: draft gray, review yellow, changes red, approved green, merged purple) and always carry the stage name. **Git** decorations use `git-added`, `git-modified` and `git-deleted`.
 - **Tints, not rails.** Show a kind or a state with a soft tint (`accent-soft`, `warning-soft`, `danger-soft`, `info-soft`), an icon, a dot or text.
-- **Code** sits on `panel`. Highlighting starts from VS Code Dark Plus in One Dark (each theme picks its syntax theme); diffs use the Neovim diff colors. `string` colors strings and inline code.
+- **Code** sits on `panel` in the editor, diffs and tool output, and on `bg-solid` in messages and the composer. Highlighting starts from VS Code Dark Plus in One Dark (each theme picks its syntax theme); diffs use the Neovim diff colors. `string` colors strings and inline code.
 - Feature CSS uses tokens or a `color-mix` of tokens, never hardcoded colors. Content with its own colors, such as an image, keeps them.
 
 ### Type
 
 - **Roboto** for the interface and **JetBrains Mono** for code, keys, badges and the Vim badge. Both ship with the app as variable woff2 files (Roboto 100 to 900, JetBrains Mono 100 to 800); nothing loads from Google Fonts.
 - The base is **16px** (`body`, line height 1.55). Don't shrink text to fit more on screen. Small fields are `text-sm` on desktop and 16px on phones, where iOS would otherwise zoom.
-- Scale: `text-xs` 12px, `text-sm` 14px (labels, buttons, meta), `text-md` 16px (body, field values), `text-lg` 18px (dialog and form headings), `text-xl` 22px (page titles), `text-2xl` 28px (Settings and setup titles).
+- Scale: `text-xs` 12px, `text-sm` 14px (labels, buttons, meta), `text-md` 16px (body, field values), `text-lg` 18px (form and sheet headings; a confirm dialog's is 20px), `text-xl` 22px (page titles), `text-2xl` 28px (Settings and setup titles).
 - Weights: 400 body, 500 labels and buttons, 600 primary buttons, section headings and titles.
 - Sentence case everywhere. No eyebrow labels above headings.
 
@@ -72,12 +72,12 @@ Visor is dark first. The default theme, **One Dark**, comes from the owner's One
 
 ### Layout
 
-- A sidebar (a 60px rail of workspace views plus the work list, Needs you on top) beside the main view under a pinned top bar. Settings leads with Models and Workflow; rarely changed settings go under Advanced.
+- A sidebar (a 60px rail of workspace views plus the work list, Needs you on top) beside the main view under a pinned top bar. Settings has one page per section, starting with the General group; rarely changed settings go under Advanced.
 - On narrow screens, use sheets and disclosures instead of page-wide horizontal scrolling. Popovers become sheets on phones.
 
 ## Iconography
 
-- Interface icons are **Lucide** (`lucide-react`): 24px grid, 2px stroke, round caps and joins, drawn in `currentColor` at 14 to 18px. Icons take the color of their text; status icons take the status token (`teal` running, `warning` approval, `danger` blocked, `dim` queued).
+- Interface icons are **Lucide** (`lucide-react`): 24px grid, 2px stroke, round caps and joins, drawn in `currentColor` at 14 to 18px. Icons take the color of their text; status icons take the status token (`teal` running, `warning` approval, `danger` blocked, `dim` stopped).
 - **Brand marks** for providers, editors and services (Claude, OpenAI, GitHub, Jira, VS Code, Zed, Neovim and others) are Simple Icons and Lobe Icons paths in `packages/ui/src/marks/BrandIcons.tsx`, padded to match Lucide's visual size and drawn in `currentColor` unless shown in their brand color.
 - The **Visor mark** identifies the agent (see Logos). The owner is shown by their photo or initials in `Avatar`.
 - No emoji as icons, no illustrations, no decorative icon badges.

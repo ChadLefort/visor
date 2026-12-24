@@ -34,18 +34,18 @@ The Jira page, Needs you rows and Jira settings also require `JIRA_API_TOKEN` in
 export JIRA_API_TOKEN=your-token
 ```
 
-Restart the backend so it reloads your shell environment. Quitting and reopening the window is not enough because the backend keeps running. Use **Restart Backend** from the Visor menu on a Mac. On Linux, choose **Stop Visor's backend** in Settings, Background and reopen Visor. From a checkout, run `bun run backend:stop` then `bun run backend:start`. Visor pairs the token with the CLI's site and login against Jira's REST API, and **Jira** appears in the rail (`⌘7`).
+Restart the backend so it reloads your shell environment. Quitting and reopening the window is not enough because the backend keeps running. Use **Restart Backend** from the Visor menu on a Mac. On Linux, choose **Stop Visor's backend** in Settings, Background and reopen Visor. From a checkout, run `bun run backend:stop` then `bun run backend:start`. Visor pairs the token with the CLI's site and login against Jira's REST API, and **Jira** appears in the rail (`⌘7`). With several tabs or panes open in the Mac app, `⌘7` goes to a tab instead.
 
 ![Settings, Workflow, with Default mode for new tasks, Start assigned Jira tickets automatically, Pause automatic runs, the daily spend cap and how long chats are kept](../../../../assets/screenshots/settings-workflow.webp)
 
 ## Pick your board
 
-Visor follows one Jira board at a time. Click the board name beside **Jira** at the top of the Jira page to switch:
+Visor follows one Jira board at a time. Click the board name beside **Jira** at the top of the Jira page to switch. On iPhone, open the **Filter** menu and choose **Switch board**.
 
-- **Recent** lists boards picked on this device plus the default board.
+- **Recent** lists up to three boards in the web app: the ones you picked last on this device, then the default board. The Mac and iPhone apps have **Saved** instead, with every board opened on this Visor.
 - Below that, every accessible board is grouped by project.
 - **Find a board** filters by name or project. With Vim on, press `Esc` for normal mode, `Ctrl+J` to move down and `Ctrl+K` to move up.
-- Hover or arrow to a row to **Set as default**.
+- **Set as default** makes a board the default. In the web app, hover or arrow to its row. In the Mac app, right-click the row. On iPhone, swipe the row left.
 
 ![The Jira page with its board list open under TEST Sprint board: Recent, then the Test Chambers, Repulsion Gel and Core Systems projects with their boards, Find a board at the top, and TEST Sprint board checked and marked Default](../../../../assets/screenshots/jira-boards.webp)
 
@@ -53,7 +53,7 @@ Each device remembers its own board and opens the default board until you pick o
 
 Visor refreshes a board's columns each time you open it while keeping your status mappings. First-time opens get automatic stage guesses that you can adjust under [Map the workflow](#map-the-workflow).
 
-A board's backlog is hidden until toggled via the **Backlog** chip in the toolbar, which shows the count of hidden filtered tickets per device and board. Visor uses Jira's Kanban backlog if present, otherwise a first column named Backlog or a first To do column followed by another To do column. Search, Needs you, My tickets and intake still include backlog tickets.
+A board's backlog is hidden until you click the **Backlog** chip in the toolbar, which counts the tickets it hides. On iPhone, it's **Show the backlog** in the **Filter** menu. Each device remembers your choice, for each board in the web app and for all boards at once in the Mac and iPhone apps. Visor uses Jira's Kanban backlog if present, otherwise a first column named Backlog or a first To do column followed by another To do column. Search, Needs you, My tickets and intake still include backlog tickets.
 
 ## Settings, Jira
 
@@ -68,11 +68,11 @@ Under Settings, Work, **Jira**:
 
 If the default board has an unmapped column, a banner offers **Map it** to jump directly to mapping.
 
-In the iPhone app, Settings, **Connectors** shows the same Jira connection (site, account and **Connected** or **Not connected**, with the reason), so an empty board can be told apart from a missing `JIRA_API_TOKEN`.
+The iPhone app has the same settings under Settings, Work, **Jira**. The connection, with the reason when it's **Not connected**, also shows in the iPhone app's Settings, **Connectors** and the Mac app's Bot, **Connectors**, so you can tell an empty board from a missing `JIRA_API_TOKEN`.
 
 ## Map the workflow
 
-**Workflow for** displays Visor's stages as lanes holding your Jira statuses. Use **Board to map** to edit another opened board without making it the default. Move statuses by dragging, using the `...` menu, tapping on a phone, or using `Tab`, `Enter` and `Esc`. Statuses from split columns display their column name.
+**Workflow for** displays Visor's stages as lanes holding your Jira statuses. Use **Board to map** to edit another opened board without making it the default. Drag a status to move it, or use its `...` menu, which the Mac app shows when you point at the status. In the web app, `Tab`, `Enter` and `Esc` work too. On a phone, tap the status, or **Move** beside it in the iPhone app. Statuses from split columns display their column name.
 
 ![Workflow for TEST Sprint board: To Do in To do, In Progress in Building, Code Review and Ready for QA in In review, the QA column's In QA in Testing and QA Passed in QA passed, Ready to Release in Merged, and Done and Won't Do in Ignored](../../../../assets/screenshots/settings-jira-workflow.webp)
 
@@ -88,19 +88,19 @@ In the iPhone app, Settings, **Connectors** shows the same Jira connection (site
 | Stopped   | Won't be done (optional).                                        |
 | Ignored   | Hidden from Visor's board, sidebar and Needs you.                |
 
-Merged, Done and Stopped close the ticket, remove it from My tickets and archive its chat. Empty optional lanes show **Not used**.
+Merged, Done and Stopped close the ticket and remove it from My tickets. Its chat [archives](#stages-and-statuses) while the web app is open. Empty optional lanes show **Not used**.
 
 Mappings bind to **Jira status IDs**, so renaming columns, moving statuses between columns, or renaming a status preserves lanes (only the built-in placeholder `PROJ` board matches by status name). Visor flags two issues:
 
 - **Not mapped** holds new statuses. Their tickets appear on the board, but Visor does not act on them until mapped.
-- **Empty required lanes** (such as Testing or Building) are highlighted because features like intake depend on them.
+- **Needs a status** marks an empty Building lane, because intake starts tickets from it. It also marks any other lane whose statuses have all left the board.
 
 Choose **Save changes** when done.
 
 ## Intake
 
-- **Automatic starts.** Under Settings, Workflow, **Start assigned Jira tickets automatically** starts assigned tickets in the default board's Building statuses (skipping sub-tasks and epics, which you can start manually). The switch saves after confirmation, **Check Jira every** sets the polling interval in seconds, and changing either requires a restart. The iPhone's Settings, Workflow has the same switch and interval, and shows a restart notice after you save either.
-- **Assigned list.** The sidebar's **Assigned** section lists unstarted tickets assigned to you in the default board's Building statuses after a refresh or poll. In the iPhone app, Work shows the same list under its stages on the Open filter. Pull to refresh it. Change **Project default** if you want another runtime, then tap **Start** to open the new ticket's chat. Tap a ticket to open its Jira page.
+- **Automatic starts.** Under Settings, Workflow, **Start assigned Jira tickets automatically** starts assigned tickets in the default board's Building statuses (skipping sub-tasks and epics, which you can start manually). Turning it on asks first, then shows **Check Jira every**, the polling interval in seconds, which you save with **Save changes**. Changing either requires a restart. In the iPhone app's Settings, Workflow, the switch is **Start assigned tickets automatically** and the interval is in minutes. A restart notice shows after you save either.
+- **Assigned list.** The sidebar's **Assigned** section lists unstarted tickets assigned to you in the default board's Building statuses after a refresh or poll. In the iPhone app, Work shows the same list under **Assigned**, below your projects, while you aren't searching or filtering. Pull to refresh it. Change **Project default** if you want another runtime, then tap **Start** to open the new ticket's chat. Tap a ticket to open its Jira page.
 - **Linked projects.** Under Settings, Jira, **Project keys Visor links**, use **Project** beside a key to link repositories. Tickets start in the first linked project. When multiple projects are linked, the agent reads the ticket and switches to the right project before creating a worktree, or you can switch manually. Keys without a linked project do not start tickets.
 - **Per-key workflow.** **Workflow** beside each key selects the [workflow](/docs/settings/settings/#workflows) its tickets follow (defaulting to **Default**), overriding any project workflow. Deleting a workflow resets its keys to Default.
 
@@ -124,9 +124,9 @@ Visor's default stages (Research, Branch, Reproduce, Implement, Validate, Review
 
 - **Agent limits.** On their own, agents can only transition ticket status (by default at Publish and Babysit once a PR is open). For a comment, a new ticket or any other change, the agent asks with the exact `jira` command; **Allow** runs it once, and **Decline** or your own answer leaves it unrun. Configure allowed stages and target statuses in Settings, Workflow stages under **Jira tickets can move here** and **Statuses tickets can move to**. See [workflow stages](/docs/settings/settings/#workflow-stages).
 - **Suggestions.** Needs you suggests transitions (such as **Move to** your first Testing status when all PRs on an In review ticket pass and are approved) without moving tickets automatically.
-- **Auto-archiving.** A linked chat archives when its ticket reaches Merged, Done, Stopped or a Jira done status on the default board. Multi-ticket chats wait until every listed ticket finishes. Needs you and archiving follow the default board on every device. The check runs from an open browser or desktop window with the Jira view on; see [Archive](/docs/using/sidebar-and-needs-you/#archive).
+- **Auto-archiving.** A linked chat archives when its ticket reaches Merged, Done, Stopped or a Jira done status on the default board. Multi-ticket chats wait until every listed ticket finishes. Needs you and archiving follow the default board on every device. The check runs only while the web app is open, in a browser or the Linux app, with the Jira view on. The Mac and iPhone apps don't run it. See [Archive](/docs/using/sidebar-and-needs-you/#archive).
 
-On a ticket's Jira page, you can use **Move to status**, **Assign to me**, **Unassign** and `@`-mention comments. See [GitHub, Jira and usage](/docs/using/github-and-jira/#jira).
+On a ticket's Jira page, click the status to move the ticket, or the assignee for **Assign to me** and **Unassign**. Comments take `@` mentions. See [GitHub, Jira and usage](/docs/using/github-and-jira/#jira).
 
 ## When it fails
 
@@ -141,4 +141,4 @@ On a ticket's Jira page, you can use **Move to status**, **Assign to me**, **Una
 | Board columns cannot be mapped | The board has no readable projects or has a status name containing a double quote.                           |
 | Ticket no longer assignable    | Someone moved or reassigned the ticket. Refresh assigned tickets.                                            |
 
-When automatic starts are on and ticket sync fails, the error appears after **Jira sync:** at the top of the page.
+When automatic starts are on and ticket sync fails, the web app shows the error after **Jira sync:** at the top of the page. The Mac and iPhone apps don't show it, so run `jira me` if tickets stop starting.

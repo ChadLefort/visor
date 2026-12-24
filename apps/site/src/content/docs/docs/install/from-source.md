@@ -46,12 +46,12 @@ bun run setup
 
 It installs dependencies, builds the app and CLI, creates `~/.config/visor`, and installs [voice tools](/docs/connect/voice/) via Homebrew or `apt-get` where available. For a new profile, it creates an owner account (username, display name, local-only email and 12 to 128 character password). For a profile copied from another machine, it stops the backend, backs up the database and prompts to trust this machine.
 
-| Option            | What it does                                                        |
-| ----------------- | ------------------------------------------------------------------- |
-| `--service`       | Installs Visor as a service that starts at boot and shares over LAN |
-| `--hostname NAME` | The name the service shares under, like `visor-server.local`        |
-| `--no-start`      | Installs the service without starting it                            |
-| `--no-voice`      | Skips the voice tools                                               |
+| Option            | What it does                                                                                    |
+| ----------------- | ----------------------------------------------------------------------------------------------- |
+| `--service`       | Installs Visor as a service that shares over LAN and starts at login on a Mac, at boot on Linux |
+| `--hostname NAME` | The name the service shares under, like `visor-server.local`                                    |
+| `--no-start`      | Installs the service without starting it                                                        |
+| `--no-voice`      | Skips the voice tools                                                                           |
 
 Without `--service`, control the backend manually:
 
@@ -87,18 +87,18 @@ This is a different app from the download, and `desktop:install` won't replace t
 
 ### Keep macOS permissions across builds
 
-By default, `desktop:install` signs builds ad hoc, so macOS treats each rebuild as a new app and re-prompts for Accessibility, Full Disk Access and Microphone permissions. Create a local signing identity once to avoid this:
+By default, `desktop:install` and `mac:release --local-signing` sign builds ad hoc, so macOS treats each rebuild as a new app and re-prompts for Accessibility, Full Disk Access and Microphone permissions. Create a local signing identity once to avoid this:
 
 ```sh
 bun run desktop:signing
 ```
 
-This creates a 10-year self-signed certificate (`Visor Local Signing`) in a dedicated keychain under `~/Library/Application Support/Visor Local Signing`. Subsequent `desktop:install` runs sign with it, keeping app identifiers stable so you grant permissions only once more per Mac.
+This creates a 10-year self-signed certificate (`Visor Local Signing`) in a dedicated keychain under `~/Library/Application Support/Visor Local Signing`. Later runs of either command sign with it, keeping app identifiers stable so you grant permissions only once more per Mac.
 
 - `bun run desktop:signing show` prints the SHA-1 fingerprint and expiry (matching `codesign -d -r- /Applications/Visor.app` and `Authority=Visor Local Signing` in `codesign -dv --verbose=2 /Applications/Visor.app`).
 - `bun run desktop:signing remove` deletes it and returns to ad hoc signing.
 
-If the keychain is missing, locked or expired, `desktop:install` fails instead of silently falling back to ad hoc signing; remove and recreate the identity to recover. `VISOR_SIGN_IDENTITY` (used for Developer ID releases) doesn't apply to `desktop:install`.
+If the keychain is missing, locked or expired, both commands fail instead of silently falling back to ad hoc signing; remove and recreate the identity to recover. `VISOR_SIGN_IDENTITY` (used for Developer ID releases) doesn't apply to either.
 
 The dedicated keychain stays off your search list. Its random unlock password sits beside it, readable only by your user, so builds work over SSH without GUI prompts. Protect that directory like an SSH key, because any process running as your user can sign with it and inherit Visor's local permissions on this Mac. Signing with it doesn't get an app past Gatekeeper or let it run on other Macs. This is not an Apple Developer ID and doesn't notarize builds ([how the Mac app is signed](/docs/install/macos/#how-the-mac-app-is-signed)).
 

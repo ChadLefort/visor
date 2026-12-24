@@ -7,18 +7,21 @@ Visor stores all local data in `~/.config/visor/` on macOS and Linux, readable o
 
 ## The profile directory
 
-| Path                  | Contents                                                                       |
-| --------------------- | ------------------------------------------------------------------------------ |
-| `config.json`         | Portable settings. See [settings in your dotfiles](#settings-in-your-dotfiles) |
-| `local.json`          | Machine-specific settings                                                      |
-| `state.sqlite`        | Conversations, sign-ins, connector secrets and favorites                       |
-| `credentials/`        | Device sign-in keys, and `tls/` for the LAN certificate                        |
-| `uploads/`            | Non-image files attached to messages                                           |
-| `voice/`              | Whisper's model, Piper voices and recordings                                   |
-| `memory/`, `scripts/` | The persona, bot and project memory, and scripts                               |
-| `AGENTS.md`           | Global instructions from Settings, Instructions and subagents                  |
-| `agents/`             | Global [subagent definitions](/docs/using/subagents/)                          |
-| `backend.log`         | Backend log, rotated to `backend.log.1` after 10 MB                            |
+| Path                   | Contents                                                                                    |
+| ---------------------- | ------------------------------------------------------------------------------------------- |
+| `config.json`          | Portable settings. See [settings in your dotfiles](#settings-in-your-dotfiles)              |
+| `local.json`           | Machine-specific settings                                                                   |
+| `state.sqlite`         | Conversations, sign-ins, connector secrets and favorites                                    |
+| `credentials/`         | Device sign-in keys, and `tls/` for the LAN certificate                                     |
+| `uploads/`             | Non-image files attached to messages                                                        |
+| `chats/`               | Where chats without a project run                                                           |
+| `generated-images/`    | Images made by image generation                                                             |
+| `vault/`               | The Bitwarden CLI's own data, if you connected Vaultwarden                                  |
+| `voice/`               | Whisper's model, Piper voices and recordings                                                |
+| `memory/`, `scripts/`  | The persona, bot and project memory, and scripts                                            |
+| `AGENTS.md`            | Global instructions from Settings, Instructions and subagents                               |
+| `agents/`, `councils/` | Global [subagent definitions](/docs/using/subagents/) and [councils](/docs/using/councils/) |
+| `backend.log`          | Backend log, rotated to `backend.log.1` after 10 MB                                         |
 
 Images attach inline to messages; other files save to `uploads/` on attach (10 per message) and delete when the conversation is removed.
 
@@ -50,7 +53,7 @@ cd ~/dotfiles && stow visor
 - **Live reload.** Manual edits or `git pull` sync to open pages, wall frames and Home Assistant within seconds without restarting (except settings that require a restart).
 - **Comments preserved.** UI, CLI and menu changes rewrite only modified keys in place through the symlink, keeping your comments and formatting.
 - **Linked appearance.** In a [linked group](/docs/settings/instances/#link-instances), the `appearance` section (theme, custom themes, background, sidebar layout, message sides) syncs automatically with newest-wins resolution. Other sections travel via your dotfiles.
-- **Safe on errors.** Visor keeps the last valid settings if `config.json` or `local.json` has a syntax error or a misplaced machine-only key (like `port` in `config.json`), or vanishes briefly during stowing. It logs the file, line and column, and won't overwrite the broken file. A deleted `local.json` is written back from the last valid settings.
+- **Safe on errors.** Visor keeps the last valid settings if `config.json` or `local.json` has a syntax error or a misplaced machine-only key (like `port` in `config.json`), or vanishes briefly during stowing. It logs the file, line and column, and saves no settings until you fix the file. A deleted `local.json` is written back from the last valid settings.
 
 ## Outside the profile
 
@@ -62,19 +65,19 @@ cd ~/dotfiles && stow visor
 | `~/.agents/skills/`       | Installed and custom skills                                  |
 | `~/.local/bin/visor`      | Symlink to `visor`, if **Use in Terminal too** was enabled   |
 
-On macOS, the desktop app also caches your shell environment in your login keychain under `dev.visor.desktop` ([your shell environment](/docs/settings/desktop/#your-shell-environment)).
+On macOS, the [web-based app](/docs/install/from-source/#the-web-based-app) you build from source also caches your shell environment in your login keychain under `dev.visor.desktop` ([your shell environment](/docs/settings/desktop/#your-shell-environment)).
 
 Set `PI_CODING_AGENT_DIR` to move Pi's directory. Visor stores no GitHub or Jira credentials; it uses `gh`, `jira` and `JIRA_API_TOKEN` from your shell ([where accounts and secrets live](/docs/settings/machines/#where-accounts-and-secrets-live)).
 
 ## Ports
 
-| Port               | Used by                                                                                |
-| ------------------ | -------------------------------------------------------------------------------------- |
-| 3140               | Plain HTTP phone certificate setup page when LAN sharing is enabled (`BOOTSTRAP_PORT`) |
-| 3141               | The backend, on 127.0.0.1, and over HTTPS when shared on your network                  |
-| 3142               | The demo, `bun run dev:demo`                                                           |
-| 1455               | The image generation sign-in callback, while signing in                                |
-| A range you choose | Dev servers in worktrees, under Settings, Advanced, **Ports**                          |
+| Port               | Used by                                                               |
+| ------------------ | --------------------------------------------------------------------- |
+| 3140               | Plain HTTP phone certificate setup page when LAN sharing is enabled   |
+| 3141               | The backend, on 127.0.0.1, and over HTTPS when shared on your network |
+| 3142               | The demo, `bun run dev:demo`                                          |
+| 1455               | The image generation sign-in callback, while signing in               |
+| A range you choose | Dev servers in worktrees, under Settings, Advanced, **Ports**         |
 
 Change **Listen address**, **Port** and **Browser address** in Settings, Advanced (requires a restart).
 
@@ -83,18 +86,18 @@ Change **Listen address**, **Port** and **Browser address** in Settings, Advance
 Settings, Backups snapshots `~/.config/visor` and Visor's Pi config files (`auth.json`, `models.json`, `models-store.json`, `settings.json`, `mcp.json`, `agents/` and `prompts/`) into `~/.visor-backups`. Pi sessions, packages, caches, `node_modules` in chat folders, `backend.log` and lock files are excluded.
 
 - **Back up now.** Restarts Visor briefly (stopping active replies) to create a manual backup, kept until you delete it.
-- **Back up before each update.** Automatically backs up on the first launch of a new build, pruning the oldest past **Keep**.
+- **Back up before updates**, or **Back up before each update** on the web and Linux. Automatically backs up on the first launch of a new build, pruning the oldest past **Keep**.
 - **Restore.** Restarts Visor with the selected snapshot (including sign-ins, linked instances and certificates) and moves the previous data to `~/.visor-backups/replaced-<time>`. Failed restores roll back automatically.
 - **Free space guard.** Skips backups and restores when free space would drop below 1 GB on macOS or 2 GB on Linux.
 
-Backups require the Mac app or a backend started with `bun run backend:start`, and use copy-on-write clones where supported. With Visor stopped, run `visor durable restore <name>` (from an installed app) or `bun run profile backup` / `bun run profile restore <name>` (from a checkout).
+Backups work in the Mac and Linux apps, the terminal download and a backend started with `bun run backend:start`, but not under `bun run dev`. They use copy-on-write clones where supported. With Visor stopped, run `visor durable restore <name>` (from an installed app or the terminal download) or `bun run profile backup` / `bun run profile restore <name>` (from a checkout).
 
 ### Upgrading and downgrading
 
-Some releases migrate `state.sqlite` forward one way. Before opening a profile whose Pi Durable schema or database migrations will advance, Visor always saves a backup in `~/.visor-backups`, even when **Back up before each update** is off. It marks that backup **Before data upgrade**, so **Keep** never deletes it. If that backup cannot be saved, the upgrade still proceeds and Settings, Backups keeps a warning that there is no backup from before the upgrade.
+Some releases migrate `state.sqlite` forward one way. Before opening a profile whose Pi Durable schema or database migrations will advance, Visor always saves a backup in `~/.visor-backups`, even when backups before updates are off. It marks that backup **Before data upgrade**, so **Keep** never deletes it. If that backup cannot be saved, the upgrade still proceeds and Settings, Backups keeps a warning that there is no backup from before the upgrade.
 
 An older build refuses to open data upgraded by a newer Visor instead of corrupting it, and names the newest pre-upgrade backup. To downgrade, stop Visor, install the older build, restore that backup with `visor durable restore <name>` or `bun run profile restore <name>`, and start Visor again.
 
 ## Move to another machine
 
-Stop the backend before copying `~/.config/visor` so SQLite isn't mid-write. On the new machine, run `bun run setup` from a checkout to back up the copied database and trust the new device. Copy `~/.pi/agent/auth.json` too to carry over model sign-ins.
+Stop the backend before copying `~/.config/visor` so SQLite isn't mid-write. On the new machine, run `bun run setup` from a checkout to back up the copied database and trust the new device. Without a checkout, set a password on the old machine before you copy, then open Visor on the new one and sign in with it. In the Mac app, click **Sign in with password** and enter `http://127.0.0.1:3141` as the server. Copy `~/.pi/agent/auth.json` too to carry over model sign-ins.

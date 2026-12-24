@@ -8,7 +8,7 @@ Components installed into Home Assistant rather than run inside Visor. Visor's s
 
 ## The integration
 
-Pair the integration with a setup code from Visor's Bot, Connectors, Home Assistant, **Set up voice**. The code contains Visor's LAN address, a voice key, and the SHA-256 fingerprint of Visor's certificate, which the integration pins instead of using a CA. That certificate changes when Visor renews it (about once a year), its `.local` name changes, or it joins or leaves an instance group. The assistant then says the certificate changed, and pairing needs a new setup code.
+Pair the integration with a setup code from Visor's Bot, Connectors, Home Assistant, **Set up voice**. The button works once **Share on this network** is on in Settings, Instances and Visor has a password. When voice is already set up, it reads **New setup code**. The code contains Visor's LAN address, a voice key, and the SHA-256 fingerprint of Visor's certificate, which the integration pins instead of using a CA. That certificate changes when Visor renews it (about once a year), its `.local` name changes, or it joins or leaves an instance group. The assistant then says the certificate changed, and pairing needs a new setup code.
 
 Visor stores only the key's hash. New keys start with `vsv_`, and the integration rejects setup codes without that prefix. Visor validates keys by hash alone, so older keys keep working.
 

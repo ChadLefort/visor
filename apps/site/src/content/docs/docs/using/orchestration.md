@@ -21,20 +21,20 @@ Agents propose runs only when you ask or confirm. If work splits naturally, the 
 - **Chats.** Ask in plain words, such as "start a run for the API part and one for the page". The agent calls `run` with `start`, and the chat stays unstaged.
 - **Tickets and local tasks.** Ask during the first stage, Research by default. The agent reports the stage with `split: true`, moving into the split lane. In Manual mode, Visor pauses for approval before Split without starting any runs yet.
 
-Staged work cannot split past its first stage or while Orchestrator is off. Sandboxed chats, [memory reviews](/docs/using/memory/), and chats Visor started can never start runs. Once split, staged work displays an **Orchestrator** badge.
+Staged work cannot split past its first stage or while Orchestrator is off. Sandboxed chats, [memory reviews](/docs/using/memory/), and chats Visor started can never start runs. Once split, staged work shows an **Orchestrator** badge in the web app.
 
 ## The split card
 
-Proposed runs appear in a card above the composer. Each line configures one run:
+Proposed runs appear in a card above the composer. The Mac and iPhone apps first show a bar there that says **Runs ready to start** or **A split is ready to start**. Press **Review** on it to open the card. Each line configures one run:
 
 - **Title** and **Brief**, folded by default. Runs see only this brief, not the orchestrator's transcript.
 - **Project**, defaulting to the orchestrator's project.
 - **Workflow**, chosen from **Project's workflow**, **Chat** for an unstaged chat, or a named workflow.
 - **Stops after**, shown in chats only. See [where a chat's run stops](#where-a-chats-run-stops).
-- **Model**, defaulting to the conversation's model, plus **Thinking level** when the model has multiple levels.
-- **Instance**, shown when linked to other instances. See [runs on other instances](#runs-on-other-instances).
+- **Model**, defaulting to the conversation's model. If you pick another one with several thinking levels, you can set the level too.
+- **Instance**, shown when linked to other instances or when this computer has a [VM](/docs/using/vms/). See [runs on other instances](#runs-on-other-instances).
 
-Use **Add a part** to append up to 12 lines, or remove lines down to one. Edits save and validate immediately. Nothing starts until you press **Start**; Auto mode and stage approvals never auto-start splits. If the agent updates the proposal before you click, Start asks you to review the updated lines first.
+Use **Add a part** to append up to 12 lines, or remove lines down to one. Edits save and validate immediately. Nothing starts until you press **Start**, which says how many, like **Start 2 runs** in a chat or **Start 2 conversations** on a ticket; Auto mode and stage approvals never auto-start splits. If the agent updates the proposal before you click, Start asks you to review the updated lines first.
 
 Pressing Start launches each run, moves staged work from Split to Run, and marks any run that could not launch as **Failed** in the Runs panel.
 
@@ -46,13 +46,15 @@ Staged runs execute in Auto mode under the line's workflow, falling back to the 
 
 Lines set to **Chat** run without stages in a new worktree or directory and hand back when their turn ends without a question.
 
-Runs can use subagents and inherit the orchestrator's guard rules, but cannot split or start chats. Each run's header links back to its orchestrator.
+Runs can use subagents and inherit the orchestrator's guard rules, but cannot split or start chats. In the web app, each run's header links back to its orchestrator. In the Mac app, you find the run under its orchestrator in the sidebar.
 
 ## Steer the runs
 
 ### The Runs panel
 
-The Runs panel sits above conversation progress, showing each run's status, title, current stage, differing project, linked instance badge when linked, and for chats its workflow and stop stage. Click a title to open the run.
+In the web app, the Runs panel sits at the top of the progress block above the composer. In the Mac and iPhone apps, **Runs** is a section in **Details** and in the checklist, which opens when you click the conversation's title. ⌘⇧C opens the checklist on the Mac too.
+
+The panel shows each run's status, title, current stage, differing project, linked instance badge when linked, and for chats its workflow and stop stage. Click a title to open the run.
 
 | Status                                                           | Means                                                    |
 | ---------------------------------------------------------------- | -------------------------------------------------------- |
@@ -63,7 +65,7 @@ The Runs panel sits above conversation progress, showing each run's status, titl
 | Failed                                                           | It failed to start or continue.                          |
 | Moved to Studio                                                  | A new run on Studio took over from its branch.           |
 
-Use a run's menu for **Open**, **Move to another instance**, **Stop** while working or waiting, and **Carry on** on handed-back chat runs. **Stop** acts immediately without confirmation and counts the run as settled.
+Use a run's menu for **Open**, **Move to another instance**, **Stop** while working or waiting, and **Carry on** on handed-back chat runs. On the iPhone, **Carry on** is a button beside the run. **Stop** acts immediately without confirmation and counts the run as settled.
 
 **Add a run** prefills `"Add a run: "` in the composer so the agent can propose additional runs. Staged work accepts new runs during Split and Run; chats accept them anytime.
 
@@ -95,7 +97,7 @@ You can also ask in words, such as "take the API part through Review", so the ag
 
 ### Combine into one stack
 
-When two or more chat runs in the same project have handed back with branches, **Combine into one stack** appears in the Runs panel. Pick at least two branches in stack order and a **Stops after** stage, then press **Combine**.
+When two or more chat runs in the same project have handed back with branches, **Combine into one stack** appears in the Runs panel. Its dialog lists the branches in the order they stack, all ticked. Untick any you want to leave out, keep at least two, pick a **Stops after** stage, then press **Combine**.
 
 Visor launches a new run that stacks those branches in order using the `gh-stack` skill on a fresh branch, then continues to the chosen stop stage. Only runs in the same project can combine.
 
@@ -138,7 +140,7 @@ On [linked](/docs/settings/instances/#link-instances) instances, each split line
 | Doesn't answer              | Unreachable; unselectable.                                                                     |
 | Can't tell                  | Older version or the line's project lacks an origin remote.                                    |
 
-**Start** stays disabled while any remote line is checking, unreachable, missing the repository without a clone directory, or missing an origin remote. Visor rechecks every 15 seconds and re-enables Start automatically once resolved.
+**Start** stays disabled while any remote line is checking, unreachable, or missing the repository without a clone directory. Visor rechecks every 15 seconds and re-enables Start automatically once resolved. If the line's project has no origin remote, you can pick an instance, but Visor refuses to save the line and says why.
 
 Remote runs use the target instance's workflow for that project, matching a line's workflow only if the same workflow ID exists there, even if Orchestrator is off on the remote instance. The target must support the selected model.
 
@@ -168,9 +170,9 @@ The run stays marked working until the branch arrives. Visor retries unreachable
 
 Choose **Move to another instance** from a working or waiting run's menu, pick the destination instance, and click **Move**.
 
-Visor tells the run to stop, commit all changes, and summarize progress. Once that turn ends, a new run starts on the target instance with the brief, handoff summary, and branch, and the old run shows as moved. Moves between two remote instances route through this instance. If the target does not respond within 10 minutes or fails to start the new run, the move aborts and leaves the old run stopped on its branch.
+Visor tells the run to stop, commit all changes, and summarize progress. Once that turn ends, a new run starts on the target instance with the brief, handoff summary, and branch, and the old run shows as moved. Moves between two remote instances route through this instance. If the target does not answer for 10 minutes, the move ends and the old run stays as it was. If the target refuses the new run or can't start it, Visor stops the old run on its branch, and you can write to it to carry on.
 
-Moves are refused if the run is not working or waiting, already runs on or is moving to that instance, or has uncommitted worktree changes, because uncommitted changes and transcript history do not travel. Moves are also refused if the target is unreachable, outdated, or lacks the repository and a clone directory. Agents can also call `run` with `move` once you have written since the split started.
+Moves are refused if the run is not working or waiting, already runs on that instance, or is already moving. If its worktree still has uncommitted changes after that turn, the run stays where it is, because uncommitted changes and transcript history do not travel. Moves are also refused if the target is unreachable, outdated, or lacks the repository and a clone directory. Agents can also call `run` with `move` once you have written since the split started.
 
 ### Run a command on another instance
 
@@ -190,7 +192,7 @@ Visor clones into a subdirectory named for the repository, appending `-2` on col
 
 Choosing **Continue as chat** on staged work, or deleting an orchestrator while keeping its runs, releases every run to stand alone. Active runs stop, and all released runs enter Needs you and notify normally; unreachable remote instances cannot be released.
 
-Deleting an orchestrator prompts **Remove its N runs too**, checked by default only when all runs have finished. When checked, it deletes runs locally and on reachable remote instances while leaving worktrees and branches on disk. Removing several rows at once takes each orchestrator's runs only when all of them have finished; otherwise its runs stay as conversations of their own.
+Removing a chat or Jira ticket that has runs prompts **Remove its N runs too**, checked by default only when all runs have finished. When checked, it deletes runs locally and on reachable remote instances while leaving worktrees and branches on disk. Removing several rows at once takes each orchestrator's runs only when all of them have finished; otherwise its runs stay as conversations of their own. **Delete local task** doesn't ask about runs and always keeps them as conversations of their own.
 
 Turning Orchestrator off leaves in-progress splits intact. Active splits finish Run and Combine, pending splits can still start, and the agent can still message, stop, and move existing runs, but cannot propose new staged splits.
 

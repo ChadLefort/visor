@@ -90,7 +90,7 @@ Unrecognized properties like Pi's `cwd` are ignored.
 - Up to 8 workers and 4 reviewers per council, including `count` copies.
 - Up to 8,000 characters for request, `task`, or `taskSuffix`.
 - Up to 64 KB per file saved in Settings.
-- Up to 100 councils per directory and 2,000 scanned filesystem entries; truncation warns in the list.
+- Up to 100 councils per directory and 2,000 scanned filesystem entries; the list in the web app's Settings warns when a directory goes over.
 
 ### When a council has a mistake
 
@@ -104,7 +104,7 @@ Mention `@council:<name>` anywhere in your message, or pick under **Councils** i
 @council:co-review the uncommitted changes to the auth flow
 ```
 
-If multiple councils are mentioned, the first counts. Either way, Visor shows a confirmation card above the composer and ends the turn; nothing starts until you click **Start**. Empty requests prompt you for what to work on, and active councils block starting another until finished.
+If multiple councils are mentioned, the first counts. Either way, Visor shows a confirmation card above the composer and ends the turn. In the Mac app, press **Review** on the bar that says **A council is ready to start** to open the card. On the iPhone, the card is at the end of the conversation. Nothing starts until you click **Start**, which says how many workers, like **Start 2 workers**. Empty requests prompt you for what to work on, and active councils block starting another until finished.
 
 You can also ask in plain words. Ask to run or retry a council, like "run the co-review council", and the conversation's agent starts it with the `council` tool's `start`, with the same checks as **Start**. Ask for a few independent opinions without naming a council, and the agent looks through yours for one that fits. Name a council to look at first, and it shows the card with `propose`. Subagents have neither. Councils from a project's own `.visor/councils` or `.pi/prompts` always go through the card.
 
@@ -112,19 +112,19 @@ The agent starts a council only after you write, once per message: a council tha
 
 ### The card
 
-Before pressing **Start**, you can edit **Request** and add, remove or configure **Workers** and **Reviewers**. Each one has an agent, model, copy count and **Focus**. You can also set **Apply** for write councils, and toggle **Give reviewers a short digest of this conversation**. Edits save for this run without changing the council file.
+Before pressing **Start**, you can edit **Request** and add, remove or configure **Workers** and **Reviewers**. Each one has an agent, model, copy count and **Focus**. You can also set **Apply** for write councils, and toggle **Give reviewers a short digest of this conversation**. Edits save for this run without changing the council file. On the iPhone, you can only start or dismiss the council, so change the card in the Mac or web app.
 
 **Start** disables when the request is empty or any slot names a missing subagent or unavailable model. Start also refuses if the proposal changed since you viewed it, another council is still running, or a write council lacks a prepared worktree or a write-capable stage. Click **Dismiss** to cancel.
 
 ## While it runs
 
-The **Council** panel tracks **Workers**, **Reviewers**, and **Apply** separately from the Agents panel. Each row shows state (Working, Done, Failed, Waiting, or Stopped), model, diff stats for write councils, turns, tool calls, output tokens, and duration. Select any started member to view its transcript.
+A panel headed **Council:** and the council's name tracks **Workers**, **Reviewers**, and **Apply** separately from other subagents. The web app shows it above the composer. The Mac app has it in **Details** and in the checklist that opens from the conversation's title, and the iPhone app in the checklist. Each row shows state (Working, Done, Failed, Waiting, or Stopped), model, diff stats for write councils, turns, tool calls, output tokens, and duration. Select any started member to view its transcript.
 
-Stop a running or waiting council from the panel menu's **Stop council** or the conversation's Stop button, which cleans up worker worktrees immediately. You can also ask the conversation's agent how the council is going or to stop it, or only one member like Worker 2; it uses the `council` tool's `status` and `stop`. A stopped member counts as failed for the reviewers. Individual failed workers are excluded and reported to reviewers; if every worker or every reviewer fails, the council fails. When only the reviewers of a read-only council fail, the agent still gets the workers' answers, marked as unchecked.
+Stop a council from the panel menu's **Stop council**, which cleans up worker worktrees immediately. The Mac and iPhone apps ask you to confirm. The conversation's Stop button also stops a council that is still working, but not one that waits for you to pick what to apply. You can also ask the conversation's agent how the council is going or to stop it, or only one member like Worker 2; it uses the `council` tool's `status` and `stop`. A stopped member counts as failed for the reviewers. Individual failed workers are excluded and reported to reviewers; if every worker or every reviewer fails, the council fails. When only the reviewers of a read-only council fail, the agent still gets the workers' answers, marked as unchecked.
 
 ## Review results
 
-Reports appear with a **Council report** badge, using tabs when multiple reviewers run. Findings formatted as Markdown checklist items with bold severity, like ``- [ ] **Critical** `src/auth.ts:42` The token check runs after the redirect. (Source: Worker 1)``, render as selectable rows highlighting Critical and Important items.
+Reports appear with a **Council report** badge, using tabs when multiple reviewers run. Findings formatted as Markdown checklist items with bold severity, like ``- [ ] **Critical** `src/auth.ts:42` The token check runs after the redirect. (Source: Worker 1)``, render as selectable rows in the web and Mac apps, with Critical and Important items highlighted. The iPhone app shows the report as text, without the rows or **Fix N findings**.
 
 Click **Fix N findings** to draft a message in the composer listing the checked findings without auto-sending. In chats and Manual mode, the agent waits for your instructions; in Auto mode, staged work fixes verified findings within stage rules.
 
@@ -140,10 +140,10 @@ Workers edit only their own worktree and temp directory under the conversation's
 
 ### Compare and apply
 
-Write-council reports compare workers side by side with models, diff stats, and reviewer analyses. Under **Apply to**, pick what lands on your branch:
+Write-council reports show each worker's model and diff stats, side by side in the web app, with the reviewers' analyses. Under **Apply to** and your branch's name, pick what lands there:
 
 - **The reviewers' plan.** Runs the Apply agent, or a general helper if none is set, in your worktree to apply or merge worker changes and verify them.
-- **One worker as it is.** Applies one changed worker's diff directly.
+- **One worker as it is.** Applies the diff of one worker that you pick.
 - **None of them.** Discards all worker changes. Say "drop these and run it again" and the agent does both.
 
 Pick and click **Apply**, or tell the agent in words, like "apply worker 2", and it calls the `council` tool's `apply`. Only a message you write after the council finished counts as your pick, so what you said while it worked doesn't, and neither does a cron's prompt. Staged work in Auto mode with a configured `finalApplier` applies the reviewers' plan without waiting.

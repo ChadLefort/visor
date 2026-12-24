@@ -1,6 +1,6 @@
 # Visor Frame
 
-Web dashboard served by Visor at `/frame/` for wall photo frames and browsers. It crossfades an album behind time, weather, upcoming items, and alerts, dims to a night clock, opens Today, Home, and Weather tabs on tap, and shows the mascot during Home Assistant voice phases.
+Web dashboard served by Visor at `/frame/` for wall photo frames and browsers. It crossfades an album behind time, weather, upcoming items, and alerts, dims to a night clock, opens its tabs on tap (Today, Calendar, Home, and Weather by default), and shows the mascot during Home Assistant voice phases.
 
 The wall frame runs the native Android app in `android/` against the same stream. Its **Use web version** menu toggle loads this page inside a WebView.
 
@@ -34,7 +34,7 @@ The page targets Android System WebView 106 on a 1 GB ARM board at 1280x800 (DPR
 
 ## Where it fits
 
-`@visor/frame` is a private workspace app built with React and the React Compiler. It may use only `@visor/shared`, `@visor/brand`, and `@visor/design-system` (enforced by `tooling/lint/package-boundaries.ts`), avoiding React Aria and `@visor/ui` because their CSS uses `color-mix()`.
+`@visor/frame` is a private workspace app built with React and the React Compiler. It may use only `@visor/shared`, `@visor/frame-shared`, `@visor/brand`, and `@visor/design-system`, plus `@visor/testing` in tests (enforced by `tooling/lint/package-boundaries.ts`), avoiding React Aria and `@visor/ui` because their CSS uses `color-mix()`.
 
 - **Icons.** Schema and theme code import lightweight icon-name (`@visor/frame-shared/icons/icon-names`) and weather-color (`@visor/frame-shared/weather/colors`) modules so glyph paths load lazily with the dashboard. Run `bun run --cwd apps/frame icons` to regenerate the Lucide glyph tables (`src/ui/glyphs.ts`, and `icons/icons.ts`, `icons/icon-names.ts` and `weather/glyphs.ts` in `packages/frame-shared/src`); `tooling/frame-icons/frame-icon-files.test.ts` checks for drift.
 - **Themes and fonts.** `build/tokens.ts` emits One Dark CSS variables from `packages/design-system/tokens.json`; live stream `theme` updates replace `:root` variables (`src/theme/`, `src/theme/derived.ts`). `build/fonts.ts` subsets Roboto and JetBrains Mono into `src/assets/fonts/`; rerun `bun run --cwd apps/frame fonts` (requires `uvx`) when app fonts change.

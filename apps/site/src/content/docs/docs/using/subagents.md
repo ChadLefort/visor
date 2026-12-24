@@ -9,9 +9,10 @@ A subagent is a helper conversation started for one assignment. It shares the pa
 
 - Agents spawn subagents with `hand_off`, or you can request one directly by starting a message with `@<Name>` or `@subagent`. See [mentions](/docs/using/conversations/#subagents).
 - Top-level subagents run in the background by default, report back as a message, keep the conversation running until they finish, and prevent a workflow stage from ending until reported. Pass `background: false` to block until the subagent replies; nested subagents always run in the foreground.
-- Pass `resume` with an existing subagent's id to continue a finished or stopped subagent with its history, or steer one that is still running. You can also steer or resume non-council subagents from the Agents sheet or with a leading `@agent:<id>`.
+- Pass `resume` with an existing subagent's id to continue a finished or stopped subagent with its history, or steer one that is still running. You can also open a subagent and write in the box at its foot, or start a message with `@agent:<id>`. A council member takes messages from you only while it runs.
 - Subagents inherit the parent's tools, optionally narrowed by definition, and read-only stage limits, but never receive conversation-only tools like `stage` or `ask`. See [agent tools](/docs/using/agent-tools/#chats-on-other-instances).
-- Each subagent appears in the Agents panel (which reopens automatically when a subagent starts or resumes) and opens in its own sheet.
+- In the web app, each subagent appears in the Agents panel above the composer, which reopens when a subagent starts or resumes, and opens in its own sheet.
+- In the Mac app, subagents are behind a button at the top right of the conversation, under **Subagents** in **Details**, and under **Agents** in the checklist that opens from the conversation's title. One opens in the drawer on the right, with **Transcript** and **Result** once it has reported. The iPhone app has the same button and checklist, and opens a subagent in a sheet.
 
 Without a definition, a subagent runs as a general helper using the conversation's model and tools.
 
@@ -51,16 +52,16 @@ The filename sets the agent's name using letters, numbers, hyphens, dots, and un
 
 Every field is optional:
 
-| Property           | Value                                                                                   | What it sets                                                                     |
-| ------------------ | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `description`      | Text, up to 6,000 characters                                                            | Shown in the `@` menu and the agents listed for `hand_off`; defaults to the name |
-| `icon`             | One glyph                                                                               | Icon beside the subagent name; defaults to robot                                 |
-| `color`            | `red`, `orange`, `yellow`, `green`, `cyan`, `teal`, `blue`, `purple`, `magenta`, `gray` | Icon and name color; defaults to teal                                            |
-| `model`            | `provider/model-id`, like `anthropic/claude-opus-5-6`                                   | Model override; defaults to conversation model                                   |
-| `thinking`         | `off`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`                               | Thinking level; defaults to conversation level                                   |
-| `tools`            | YAML list, comma-separated names, or `none`                                             | Allowlist drawn from parent's tools; defaults to all                             |
-| `disallowed_tools` | YAML list or comma-separated names                                                      | Tools removed from the subagent                                                  |
-| `enabled`          | `true` or `false`                                                                       | `false` hides the definition from `@` and `hand_off`                             |
+| Property           | Value                                                                                   | What it sets                                                                                                          |
+| ------------------ | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `description`      | Text, up to 6,000 characters                                                            | Shown in the `@` menu and the agents listed for `hand_off`; defaults to the name                                      |
+| `icon`             | One glyph                                                                               | Icon beside the subagent name; defaults to a robot in the web app and an icon for its role in the Mac and iPhone apps |
+| `color`            | `red`, `orange`, `yellow`, `green`, `cyan`, `teal`, `blue`, `purple`, `magenta`, `gray` | Icon and name color; defaults to teal                                                                                 |
+| `model`            | `provider/model-id`, like `anthropic/claude-opus-5-6`                                   | Model override; defaults to conversation model                                                                        |
+| `thinking`         | `off`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`                               | Thinking level; defaults to conversation level                                                                        |
+| `tools`            | YAML list, comma-separated names, or `none`                                             | Allowlist drawn from parent's tools; defaults to all                                                                  |
+| `disallowed_tools` | YAML list or comma-separated names                                                      | Tools removed from the subagent                                                                                       |
+| `enabled`          | `true` or `false`                                                                       | `false` hides the definition from `@` and `hand_off`                                                                  |
 
 Unknown keys like Pi's `prompt_mode`, `skills`, or `max_turns` are ignored.
 
@@ -78,13 +79,13 @@ Setting `enabled: false` hides a definition while still shadowing lower-preceden
 
 ## When a definition has a mistake
 
-One invalid file blocks loading the entire directory for `hand_off` and its agent list, the `@` menu, and new chats until fixed. Validation fails on:
+One invalid file blocks every subagent, not only those in its directory, for `hand_off` and its agent list, the `@` menu, and new chats until fixed. A file in a global directory does this in every conversation, and one in a project does it in that project's conversations. Validation fails on:
 
 - Missing front matter or invalid YAML.
 - Empty `description` or one over 6,000 characters.
 - `model` without a provider prefix like `claude-opus-5-6`.
 - Invalid `thinking` level or non-boolean `enabled`.
-- Invalid list or string types, empty strings, or entries of 200 or more characters in `tools` or `disallowed_tools` (validation checks format and length, not tool catalog membership).
+- Invalid list or string types, empty strings, or entries of more than 200 characters in `tools` or `disallowed_tools` (validation checks format and length, not tool catalog membership).
 - Files over 64 KB, more than 100 definitions in one directory, or a symlink pointing to a non-`.md` file.
 
 A tool name Visor no longer has, in `tools` or `disallowed_tools`, matches nothing, so name the current tool.

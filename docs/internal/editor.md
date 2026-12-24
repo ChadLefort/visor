@@ -22,7 +22,7 @@ Features live under `src/` with colocated tests and per-feature CSS in `assets/`
 | `review/`      | Disk diffs, Accept/Reject, and Compare                                                                                                                      |
 | `git/`         | Gutter change markers, popup, and commands                                                                                                                  |
 | `run/`         | Running tests and tasks in the side terminal                                                                                                                |
-| `open-in/`     | Opening files in external editors (Zed, VS Code)                                                                                                            |
+| `open-in/`     | Opening files in VS Code, Zed, Neovim or the system's default app                                                                                           |
 | `code-view/`   | Read-only code and diff viewer (`@pierre/diffs`, `@pierre/highlights`, the diff worker pool, and the language list)                                         |
 | `copilot/`     | GitHub Copilot ghost text over the language server connection                                                                                               |
 | `settings/`    | Per-device editor settings (`store.ts`), such as in-app editing and autosave                                                                                |
@@ -55,6 +55,8 @@ import { EditorHostContext } from '@visor/editor/host';
 ```
 
 [`apps/app/src/web/code/editor-host.ts`](../../apps/app/src/web/code/editor-host.ts) implements `EditorHost`, supplying navigation, agent actions, comment/diff/Markdown views, directory watching, and the terminal pane.
+
+The iPhone and Mac apps show this same editor in a web view on `/code`. There the app also passes a `surface` (`apps/app/src/web/code/phone-editor.ts`), and Swift draws the tabs, comments and unavailable files, so a change to those needs both sides.
 
 ### Routing and backend
 

@@ -29,13 +29,13 @@ The native Mac app (`apps/macos/VisorMac`) should match the web feature for feat
 
 ### Native release
 
-- Keep the Electrobun Mac build as a secondary download for older Macs.
-- Still open: the macOS 27 minimum shown on the site, and an updater.
+- Decide whether older Macs get the Electrobun build as a second download. The release has one DMG, for macOS 27, and the install page sends older Macs to Visor for the terminal.
+- Add an updater ([the plan](ios-app.md#native-mac-release)).
 - Sign builds with a stable identity, so a redeploy doesn't drop the backend's Local Network permission.
 
 ### Native extras
 
-Planned after parity, in no set order: actionable notifications, a Dock badge and menu, a Share extension and Services item ("Send to Visor"), separate windows and tabs, Quick Look, and offering a just-taken screenshot in the composer. App Intents should surface through Shortcuts and Raycast rather than a Spotlight index.
+Planned after parity, in no set order: a Share extension, and offering a just-taken screenshot in the composer. App Intents should surface through Shortcuts and Raycast rather than a Spotlight index.
 
 ## Later features
 
@@ -77,8 +77,8 @@ Bring the Mac's Talk to Visor drawer to the web desktop. The mascot button in th
 
 ### Panes and tiling on the web
 
-Bring the Mac's panes to the web desktop. That means splitting the window into tiled panes of any place (chat, terminal, code, todos and the rest), the pane map and pane mode keys, and Ctrl+H/J/K/L across panes. It also means saved workspaces, and popping a pane out into its own window where the browser allows. Reuse the pane layout rules the Mac app keeps in `packages/shared`, so the Mac and the web keep one model.
+Bring the Mac's panes to the web desktop. That means splitting the window into tiled panes of any place (chat, terminal, code, todos and the rest), the pane map and pane mode keys, and Ctrl+H/J/K/L across panes. It also means saved workspaces, and popping a pane out into its own window where the browser allows. The Mac's layout rules are Swift, in `packages/apple/VisorKit/Sources/VisorKit/Panes`, and `packages/shared/src/panes` holds only the limits and the panes tool's wire format. Give those rules one owner both can use, so the Mac and the web keep one model.
 
 ### Update all instances
 
-- Trigger a coordinated update across linked Visor instances (Settings → Instances / Linked machines) instead of updating each machine by hand. Peers pull and install the latest release or build, drain running work and restart cleanly. They then report version and sharing health back to the instance that started it.
+- Trigger a coordinated update across linked Visor instances (Settings, Instances) instead of updating each machine by hand. Peers pull and install the latest release or build, drain running work and restart cleanly. They then report version and sharing health back to the instance that started it.

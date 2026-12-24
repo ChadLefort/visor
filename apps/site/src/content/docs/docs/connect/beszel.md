@@ -19,26 +19,26 @@ Tokens cannot be renewed. They stop working when they expire or when the user's 
 
 ## Connect
 
-1. Open **Bot**, **Connectors**, **Beszel**.
+1. Open **Bot**, **Connectors**, **Beszel**. On iPhone, open **Settings**, **Connectors**, **Beszel**.
 2. Enter your hub's browser URL in **Address**, such as `https://beszel.example.com`.
-3. Paste the token into **API token** and choose **Save changes**.
+3. Paste the token into **API token** and choose **Save changes**, or **Save** on iPhone.
 
 Visor shows **Connected** with the visible system count and expiry date, and keeps the token in its database. Changing the address later requires pasting the token again, because Visor never sends a saved token to a different hub.
 
 ## Servers
 
-Switch between **Systems** and **Containers** in the **Servers** view on desktop, web and iPhone:
+Switch between **Systems** and **Containers** in the **Servers** view. The Mac and iPhone apps also have [**VMs**](/docs/using/vms/) there.
 
 - **Systems** shows each host's status, uptime, OS, network traffic, temperature and container count, and calls out unhealthy containers. A CPU sparkline covers **1 hour**, **24 hours** or **1 week**, with its peak. The CPU, memory and disk meters turn yellow at 80% and red at 90%. A banner above the cards links to any down system, disk at 80% or higher, or unhealthy container, and **Open Beszel** opens the hub.
 - **Containers** lists every Docker or Podman container across your hosts with search, host filtering, quick filters (**Unhealthy**, **Updates**, **Stopped**) and sorting by CPU, memory, network, name or uptime.
 
-Click a system card to open its detail page:
+Click a system card to open its details. In the Mac app they open beside the cards, or over them in a narrow window, and Escape closes them. They show:
 
 - Current CPU, memory, disk, swap, extra filesystems (with byte usage when reported), GPUs and hardware temperature sensors, alongside kernel, systemd service and pending OS update summaries.
 - CPU, memory, network, disk I/O, temperature, GPU and top-container CPU/memory charts over **1 hour**, **12 hours**, **24 hours**, **1 week** or **30 days**. Beszel stores 1-minute samples for the last hour, then averages over 10, 20, 120 and 480 minutes for longer ranges.
 - Searchable, sortable containers list with health status, image, update indicators and published ports.
 
-Click or tap any container to open its inspector:
+In the Mac app, double-click a container to open its inspector. In the web and iPhone apps, click or tap it. The inspector has:
 
 - **Metrics.** Per-container CPU, memory and network history over **1 hour** to **30 days**.
 - **Logs.** Searchable recent container stdout/stderr from Beszel (requires `CONTAINER_DETAILS` enabled on the hub, which is Beszel's default).
@@ -54,7 +54,7 @@ Add **Server** cards (one per system) and a **Busiest containers** card to any f
 
 ## Disconnect
 
-Choose **Disconnect**, then **Save changes**. Visor deletes the hub address and token without touching Beszel.
+Choose **Disconnect**, then **Save changes**. On iPhone, confirm with **Disconnect** instead. Visor deletes the hub address and token without touching Beszel.
 
 ## When it fails
 

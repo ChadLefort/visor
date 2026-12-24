@@ -14,6 +14,8 @@ The default palette comes from Chad's One Dark Neovim theme. The default theme c
 | Code highlighting                | `packages/editor/src/code-view/highlights.ts`   |
 | Diff colors                      | `packages/editor/src/code-view/assets/diff.css` |
 
+The Mac and iPhone apps draw the same themes from Swift. `bun run ios:contract` carries the themes over, `packages/apple/VisorLook/Palette.swift` holds the colors, and `packages/apple/VisorUI/Theme` holds spacing, controls and loading marks.
+
 Themes define the base palette below plus cyan, green, orange and purple. Hover, tint, Git and diff colors derive from those tokens. Feature CSS must use tokens or `color-mix()` of tokens, never hardcoded colors.
 
 The mascot (`packages/ui/src/marks/MascotMark.tsx`) identifies the app and the agent. It is a white sphere drawn in dithered dots, with a glowing accent eye and a soft halo, the only glow Visor draws. Its halo scales with the mark size, fades on light themes and disappears with reduced transparency. Home draws a larger one (`packages/ui/src/marks/MascotHero.tsx`) with scattered accent dots around it instead of the halo.

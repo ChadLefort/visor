@@ -15,7 +15,7 @@ Memory reviews run sandboxed on your computer, because they read chats that may 
 
 Any other sandboxed chat, such as one a sandboxed cron started before crons moved into VMs, can't use files or run commands. Chats that a sandboxed chat starts are sandboxed too.
 
-Sandboxed chats also lose tools that act on your computer. They can't write memory, prepare workspaces or services, control browser tabs or devices, open `file://` pages, or use Google Drive, attachments, or file operations in Google Workspace. With the `cron` tool they can only list crons and turn them off, because a cron reaches more than they can. [Antigravity models](/docs/connect/models/) are refused, because their own file and shell tools run outside the sandbox.
+Sandboxed chats also lose tools that act on your computer. They can't write memory, prepare workspaces or services, control devices or tabs connected from Chrome, open `file://` pages, or use Google Drive, attachments, or file operations in Google Workspace. With the `cron` tool they can only list crons and turn them off, because a cron reaches more than they can. [Antigravity models](/docs/connect/models/) are refused, because their own file and shell tools run outside the sandbox.
 
 No chat, sandboxed or not, can change Antigravity's runtime or sign-in under `~/.local/opt/agy-acp`, `~/.local/bin/agy_acp_server.par`, and `~/.gemini/antigravity-acp`.
 
@@ -63,7 +63,7 @@ All chats have `run`, even without a project or with Orchestrator off. `move`, `
 `hand_off` with `action: chat` starts a new chat with an optional `model`, written as `provider/model` or `provider/model:level`, and on linked instances an optional `instance` name. Agents use it for plain-text requests; [`@` mentions](/docs/using/conversations/#mention-instances-models-subagents-and-files) start remote chats immediately on send.
 
 - **Local vs. remote.** Without `instance`, the chat starts locally. With `instance`, Visor sends the request over the instance link and matches the project by Git origin remote, falling back to a general chat. The remote chat inherits the asking conversation's limits and sandbox, links back, and uses the target's default model if none is specified. `instance` also takes a [VM](/docs/using/vms/#start-a-chat-in-a-vm-from-another-chat), here or on a linked instance, whose chat works on that VM's project.
-- **Reports and completion.** A card links to the remote chat. Every completed turn or wait for a question, approval, or blocker reports back once as written, under the instance badge. Visor retries unreachable instances every minute for a day and stops watching after a week of inactivity.
+- **Reports and completion.** A card links to the remote chat. Every completed turn or wait for a question, approval, or blocker reports back once as written, under the instance badge. Visor retries an unreachable instance every minute until the report gets through or that instance refuses it.
 - **Coordinating multiple remote chats.** While other remote chats are still active, incoming reports enter context without triggering a turn. The last report wakes the agent once, with a one-hour timeout per chat so stragglers do not block forever. The agent replies only if it has something to add; otherwise it calls `nothing_to_add`, available once a conversation hands work to another instance, to stay silent.
 - **Continuing a remote chat.** Pass `chat` with the key of a chat this conversation started to send a follow-up message instead of starting a new chat. It keeps context, unarchives archived chats, and accepts a new `model`.
 - **Restrictions.** Chats started by Visor, including remote chats, agent-started chats, and [split](/docs/using/orchestration/) runs, cannot start further chats. Read-only stages and tasks without a repository cannot start chats. Only authenticated linked instances can start, continue, or report on chats they own.
@@ -78,12 +78,12 @@ Each conversation's instructions include a short, capped list of linked instance
 
 ## Enable tools and skills
 
-Open **Settings, Tools, skills and MCP** to toggle tools, skills, and MCP servers without restarting. The Skills tab also sets the Skills directory. Each tab has a text filter and a status or scope menu for **Every chat**, **Project chats and tickets**, or **General chats**.
+Open **Settings, Tools, skills and MCP** to toggle tools, skills, and MCP servers without restarting. The Skills tab also sets the Skills directory. In the Mac app the tabs are **Web**, **Tools**, **Skills**, **Servers** and **Clients**, with a search field on the middle three. In the web app they are **Tools**, **Skills** and **MCP**, each with a text filter and a menu to show what's on or off. The Tools menu also filters by **Every chat**, **Project chats and tickets**, or **General chats**.
 
-- **Groups.** Tools split into **Sent with every chat** and **Loaded on demand**. Skills split into **Bundled with Visor** and **Your own**. Each group header shows its count, enabled count, and estimated token cost. Select a row to inspect its full description, scope, load mode, size, or source.
+- **Groups.** Tools split into **Sent with every chat** and **Loaded on demand**. Skills split into **Bundled with Visor** and **Your own**. In the web app each group header shows its count, enabled count, and estimated token cost. The Mac app shows the token cost under each group of tools. Select a row to read its full description and how it loads.
 - **Chat scopes.** **General chats** are chats outside projects, including voice, the heartbeat, and projectless Discord chats and crons. **Project chats and tickets** cover project chats and all tickets. Subagents inherit their parent's enabled tools.
 - **Locked tools.** `stage` and `prepare_workspace` stay locked on for stages, and core routing and orchestration tools (`tool_search`, `choose_project`, `choose_workflow`, `council`, and `run`) are also locked on. `nothing_to_add` is hidden and always enabled so agents do not echo remote reports. Disabling any other tool takes effect on the next agent reply. A name Visor no longer has, in Settings or an agent's `disallowed_tools`, turns nothing off, and older conversations show calls to such tools as plain tool calls.
-- **Skills.** Agents see enabled skills' descriptions and `SKILL.md` paths and read them as needed. Disabling a skill here affects Visor only. Skills with `disable-model-invocation` in front matter show a lock and run only via slash command; toggling **On slash command only** in the skill's details edits `SKILL.md` directly. You can run any skill manually, even disabled ones, with `/skill:name`.
+- **Skills.** Agents see enabled skills' descriptions and `SKILL.md` paths and read them as needed. Disabling a skill here affects Visor only. Skills with `disable-model-invocation` in front matter run only via slash command. To change that, use **Slash only** on the skill's row in the Mac app, or **On slash command only** in its details in the web app. Both edit `SKILL.md` directly. You can run any skill manually, even disabled ones, with `/skill:name`.
 
 ## Questions and suggested replies
 
@@ -103,7 +103,7 @@ Agents search with `web_search` and read pages with `web_fetch`.
 
 Both keys are read from your shell profile like `JIRA_API_TOKEN`, never stored by Visor, and cleared in demo mode.
 
-To switch providers, for example when one runs out of credits, pick **Web search** or **Reading web pages**. They're in **Settings, Tools, skills and MCP** on the web and desktop, and in **Settings, Web search** in the iPhone app. **Automatic**, the default, follows the order above: search tries Brave, then Firecrawl, and page reads try Firecrawl, then read the page directly. A pinned provider is used alone: if its key is missing, the tool fails instead of falling back. Both show whether Visor found each key.
+To switch providers, for example when one runs out of credits, pick **Web search** or **Reading web pages**. They're in **Settings, Tools, skills and MCP**, on the **Web** tab in the Mac app and the **Tools** tab in the web app. In the iPhone app they're in **Settings, Web search**. **Automatic**, the default, follows the order above: search tries Brave, then Firecrawl, and page reads try Firecrawl, then read the page directly. A pinned provider is used alone: if its key is missing, the tool fails instead of falling back. Both show whether Visor found each key.
 
 ## Artifacts
 
@@ -162,7 +162,7 @@ Agents load `generate_image` via `tool_search`, call it only when asked, accept 
 
 In chats without a project, scripts call your todos, calendar, crons, home and other personal tools right away, without a `tool_search` first.
 
-`tool_search` loads deferred tools on demand, including `deferred` MCP tools, bot crons, vault logins, Google, Home Assistant, voice notes, scripts, image generation, `planning_context`, and `tidy_up`. `connected_tab` loads only when it is the best match. Empty searches remind the agent to run `jira` and `gh` with bash, or a script when several commands are needed, and to start services with `prepare_workspace`.
+`tool_search` loads deferred tools on demand, including `deferred` MCP tools, bot crons, vault logins, Google, Home Assistant, voice notes, scripts, image generation, `planning_context`, `tidy_up`, and `panes`, which arranges the Mac app's window when you ask. `connected_tab` loads only when it is the best match. Empty searches remind the agent to run `jira` and `gh` with bash, or a script when several commands are needed, and to start services with `prepare_workspace`.
 
 ## MCP servers
 
@@ -183,7 +183,7 @@ Visor serves its tools over MCP at `http://127.0.0.1:<port>/api/mcp`, for both t
 
 Claude Code, Codex, Pi and other agents can use Visor's tools. Each one you let in is an **MCP client** with a name, a token of its own, and a tier.
 
-- **In Settings.** Open **Settings, Tools, skills and MCP, MCP**, name the client under **MCP clients**, pick its tier, type your current password and choose **Create token**. A token works without signing in, so being signed in alone can't make one, and with no password set only the terminal can. Copy the token then: Visor keeps only its SHA-256 hash and never shows it again. **Remove** stops a client's token at once.
+- **In Settings.** Open **Settings, Tools, skills and MCP**. In the Mac app, press **Add a client…** on the **Clients** tab. In the web app, go to **MCP clients** on the **MCP** tab. Name the client, pick its tier under **Access**, type your current password and choose **Create token**. A token works without signing in, so being signed in alone can't make one, and with no password set only the terminal can. Copy the token then: Visor keeps only its SHA-256 hash and never shows it again. **Remove** asks you to confirm, then stops the client's token at once.
 - **From a terminal.** `visor mcp connect claude`, `visor mcp connect codex` or `visor mcp connect pi` makes the client and writes that agent's entry for you. See [the CLI's MCP commands](/docs/settings/cli/#mcp-clients).
 
 The tier decides which tools a client is given:
@@ -248,12 +248,12 @@ Antigravity needs no setup: Visor hands each of its chats' servers the endpoint 
 
 ### Keep tokens safe
 
-A token works from any process that has it. Changing or resetting your password, or clearing two-factor authentication offline, removes every MCP client, so make new tokens afterward. Treat a token like a password: [sandboxed chats](#sandbox) cannot read the files `visor mcp connect` writes, cannot reach Visor's port on macOS, and cannot reach the control socket that creates tokens. Remove a client you no longer use.
+A token works from any process that has it. Changing or resetting your password, or clearing two-factor authentication offline, removes every MCP client, so make new tokens afterward. Treat a token like a password: [sandboxed chats](#sandbox) run no commands, so they cannot reach the control socket that creates tokens, and their file tools cannot read the files `visor mcp connect` writes. Remove a client you no longer use.
 
 ## Desktop automation
 
 On Apple silicon Macs, Visor bundles Vercel's `agent-desktop` CLI on the agent's PATH along with its skill. Chats invoke it via bash to read accessibility trees and interact with apps in the background, or send real cursor and keyboard input when needed.
 
-Grant Accessibility permission to Visor in System Settings, Privacy & Security, or via [Visor's permissions page](/docs/settings/desktop/#macos-permissions), then restart the backend.
+Grant Accessibility permission to Visor in System Settings, Privacy & Security. [Visor's permissions page](/docs/settings/desktop/#macos-permissions) links there, and is **Permissions** in the Mac app's Settings and **macOS permissions** in the web app's. Then restart the backend, with **Restart Backend** in the Mac app's Visor menu. Quitting the app isn't enough, because the backend keeps running.
 
 Never type passwords through `agent-desktop`; use vault tools for sign-ins. Tickets and tasks cannot run `agent-desktop` because they run in parallel on a single desktop.

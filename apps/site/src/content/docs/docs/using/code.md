@@ -7,7 +7,7 @@ description: Open files in the Code view, work with tabs and split panes, manage
 
 ## Open a file
 
-Code uses CodeMirror with syntax colors from `@pierre/highlights`, tokenized in a worker. Enable **Edit files in Visor** in Settings, Editor to edit files; it is off by default and saved per device.
+Code uses CodeMirror with syntax colors from `@pierre/highlights`, tokenized in a worker. Enable **Edit files in Visor** in Settings, Editor to edit files; it is off by default and the same on every device.
 
 Read-only mode keeps comments, chips, `:ask`, tabs, Vim motions, yanks, the context menu, and disk updates. Typing, saving, tree edits, rename, code actions, and the touch keyboard stay off.
 
@@ -18,7 +18,9 @@ Reading a file does not start a language server. Running `gd`, `gr`, `K`, or sym
 - Press Space `f r` for this project's recent files, per device.
 - Press Space `f n` or use the palette to create a file when editing is on.
 
-Toggle the file tree from the sidebar rail on desktop or the Code toolbar on phones. Press Space `?` for all shortcuts; which-key shows leader sequences plus `g`, `[`, `]`, and text objects.
+Palette commands on the Code pages are in the web app. The Mac app's Command Menu (⌘P) has no editor commands.
+
+In the web app, toggle the file tree from the sidebar rail, or from the Code toolbar on phones. In the Mac app the tree is the sidebar, which ⌘E toggles. In a split window, a Code pane without the sidebar has a **Show file tree** button. Press Space `?` for all shortcuts; which-key shows leader sequences plus `g`, `[`, `]`, and text objects.
 
 ## File limits and previews
 
@@ -38,9 +40,9 @@ SVG opens as an image under a script-blocking policy; press Space `c p` or click
 
 ## Tabs
 
-Tabs persist per project and device with cursor, scroll, and undo history. A dot marks unsaved edits, closing unsaved tabs prompts, and deleted files drop their tabs unless unsaved.
+Tabs persist per project and device with cursor, scroll, and undo history. The status line says **Unsaved** when a file has unsaved edits, and in the web app its tab shows a dot. Closing unsaved tabs prompts, and deleted files drop their tabs unless unsaved.
 
-Right-click a tab to close it, its neighbors, or others, copy its path, or reveal it in the tree. Drag tabs to reorder.
+Right-click a tab to close it or the others, or to copy its path. In the web app you can also close the tabs to its left or right, reveal it in the tree, and drag tabs to reorder them. In the Mac app, dragging a tab opens it in its own [pane](#split-panes).
 
 | Key                               | Action                                      |
 | --------------------------------- | ------------------------------------------- |
@@ -56,7 +58,7 @@ Right-click a tab to close it, its neighbors, or others, copy its path, or revea
 | `:qa`                             | Close all tabs, prompting if unsaved        |
 | `:wqa`                            | Save all and close; leave failed saves open |
 
-Bulk close skips unsaved tabs. Reopen history persists per project and device and skips missing files. ⌘⇧T or Ctrl+Shift+T also reopens when not captured by the browser; browsers reserve ⌘⇧T, and Ctrl+Shift+T off macOS.
+Bulk close skips unsaved tabs. Reopen history persists per project and device and skips missing files. ⌘⇧T or Ctrl+Shift+T also reopens when not captured by the browser; browsers reserve ⌘⇧T, and Ctrl+Shift+T off macOS. In the Mac app, ⌘⇧T first reopens a pane you closed.
 
 ## Split panes
 
@@ -72,11 +74,17 @@ Code supports up to two panes sharing one tab list per project. Phones use one p
 
 Splits open the current file unless given a path like `:vs src/a.ts`. Moving left from the first pane focuses the tree. Browsers outside macOS reserve Ctrl-W, while the desktop app passes it through.
 
+The Mac app also splits its window into panes that hold any page. Use **Split Right** (⌘N), **Split Down** (⌘⇧N) and **Close Pane** (⌘D) in the Panes menu, or drag in a tab or a file from the tree. There, Ctrl-H/J/K/L and Ctrl-W h/j/k/l go to the sidebar or a neighboring pane first, and Space `w w` switches between the editor's own two panes.
+
 Open actions target the focused pane, and closing a tab updates every pane showing it. Drag the divider to resize; splits persist per project and device. One file in both panes shares text, saves, comments, and disk updates, with independent cursor, folds, Vim mode, and pane-local `u` undo.
 
 ## File tree
 
-Long names truncate in the middle to keep extensions visible. With editing on, right-click a row or empty space for actions, or focus a row for keyboard shortcuts.
+Long names truncate in the middle to keep extensions visible.
+
+In the Mac app, right-click a file to open it, preview it with **Quick Look**, open it in your desktop editor or copy its path. **Collapse all** is beside **Files**. The rest of this section, including renaming, moving and trashing files, is about the web app.
+
+With editing on, right-click a row or empty space for actions, or focus a row for keyboard shortcuts.
 
 | Action           | Key or behavior                                    |
 | ---------------- | -------------------------------------------------- |
@@ -112,7 +120,7 @@ The menu also offers **Duplicate** under a free name, **Collapse all**, **Copy p
 
 ## Terminal and test commands
 
-Press Space `f t`, Ctrl-/ with Vim on, or the status-line button to toggle the directory's terminal below or in place of the second pane. It shares the docked terminal shell. Without Vim, Ctrl-/ toggles comments.
+Press Space `f t`, Ctrl-/ with Vim on, or the status-line button to toggle the directory's terminal below or in place of the second pane. In the web app it shares the docked terminal's shell. Without Vim, Ctrl-/ toggles comments.
 
 | Key         | Command typed in terminal                                  |
 | ----------- | ---------------------------------------------------------- |

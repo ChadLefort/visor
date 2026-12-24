@@ -16,16 +16,16 @@
 | `bun run profile backup`               | Copies [backup entries](../../apps/site/src/content/docs/docs/install/data.md#backups) to `~/.visor-backups/<YYYYMMDD-HHMMSS>-<commit>` |
 | `bun run profile backups`              | Lists backups and sizes                                                                                                                 |
 | `bun run profile restore <name>`       | Restores entries, moving replaced ones to `~/.visor-backups/replaced-<time>`                                                            |
-| `bun run profile prune --keep <count>` | Keeps the newest N backups total across `manual` and `update`, leaving `replaced-` directories alone                                    |
+| `bun run profile prune --keep <count>` | Keeps the newest N backups total across `manual` and `update`, leaving `upgrade` backups and `replaced-` directories alone              |
 
 - Both the CLI and Settings > Backups share `apps/app/src/server/backups`; the CLI only adds stop/start handling.
 - Uses copy-on-write clones (`cp -c` on APFS, `cp --reflink=auto` on Linux) for near-zero initial disk cost, checking free space on the `~/.visor-backups` volume first.
-- `backup.json` records `manual` or `update`, build commit (`CFBundleVersion` on macOS, service checkout on Linux), and timestamp.
+- `backup.json` records `manual`, `update` or `upgrade`, build commit (`CFBundleVersion` on macOS, service checkout on Linux), and timestamp.
 - Pi follows `PI_CODING_AGENT_DIR`; a Pi directory outside your home is skipped and noted.
 - In-app backups and restores run only on backend startup before opening the profile. The backend writes `~/.visor-backups/pending.json` (10-minute expiry) and restarts; if another backend holds the lock past stale time, the request waits for the next start.
-- Startup writes an `update` backup when the build differs from `state.json` (unless a manual backup ran in that start) and prunes `update` backups using the machine-local count in `~/.visor-backups/settings.json`.
+- Startup writes an `update` backup when the build differs from `state.json` (unless a manual backup ran in that start), or an `upgrade` backup when the stored data needs upgrading. It prunes `update` backups using the machine-local count in `~/.visor-backups/settings.json`.
 - Settings split across `config.json` (portable, may be a dotfiles symlink) and `local.json` (machine-local), owned by `apps/app/src/server/settings/file-settings.ts` and `scope.ts`. Backups preserve a symlinked `config.json` as a symlink and restores put the link back.
-- Restore swaps only entries present in the backup (copying to `<directory>.restoring` then renaming). Mid-restore failures roll everything back, keep partial copies in `replaced-<time>/unfinished`, leave Visor stopped, and leave the backup intact.
+- Restore replaces every entry in each part the backup holds (the Visor profile or Pi's directory), so an entry the backup lacks moves to `replaced-<time>` too. A part missing from the backup stays as it is. It works by swapping (copying to `<directory>.restoring` then renaming). Mid-restore failures roll everything back, keep partial copies in `replaced-<time>/unfinished`, leave Visor stopped, and leave the backup intact.
 
 ## Try Visor as a fresh user
 

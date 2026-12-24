@@ -18,7 +18,7 @@ A separate default-off switch lets that conversation control the source tab. Nei
 Synced instances populate the list, marking the paired backend as "This system" and labeling offline or unchecked ones. Restricted pages like `chrome://`, closed tabs, or navigating to another site disable destination selection.
 
 - **Capture page.** Captures the visible viewport only.
-- **Pick element.** Closes the popup so you pick an element with the mouse or Tab and Enter, or Esc to cancel. Captures a cropped visible screenshot plus selector, text, HTML, and styles for top-level elements only, skipping embedded frames and framework source.
+- **Pick element.** Closes the popup so you pick an element with the mouse or Tab and Enter, or Esc to cancel. You have 20 seconds to pick. Captures a cropped visible screenshot plus selector, text, HTML, and styles for top-level elements only, skipping embedded frames and framework source.
 - **Redaction.** Captures are unredacted, so form values, overlapping UI, and embedded frames inside the bounds stay visible. Hide sensitive content first.
 
 Destinations belong to one tab and origin. **Change conversation** resets the target; closing the tab, leaving its origin, or revoking backend host permission clears it.
@@ -34,14 +34,14 @@ The agent can read visible content, take unredacted viewport screenshots while t
 The agent cannot export cookies or browser storage, run arbitrary JavaScript, or fill password or protected fields.
 
 - **Scope.** Grants cover one conversation, tab, and origin. Disconnecting, reconnecting, re-pairing, closing the tab, leaving its origin, restarting the worker, or grant expiry requires fresh approval. Sandboxed chats cannot use connected tabs, and ticket or task agents keep their workflow limits.
-- **Indicators.** While active, the toolbar badge switches from **Visor** to **Ctrl**, and the chat header shows the Chrome logo and site, or logo only on phones. The chip updates live over the event stream, or on reopen or reconnect when paired with a linked instance.
+- **Indicators.** While active, the toolbar badge switches from **Visor** to **Ctrl**, and the chat header shows the site, or how many tabs when there are several. The web app puts the Chrome logo beside it, alone on phones, and the Mac app a globe. The chip updates live over the event stream, or on reopen or reconnect when paired with a linked instance.
 - **Stopping.** Toggle off to stop new commands immediately. Already-dispatched actions may still finish and cannot be undone. Visor never retries timed-out actions automatically, so inspect the page first.
 
 See the [connected-tab tool reference](/docs/using/agent-tools/#connected-chrome-tabs) for tool details and snapshot rules.
 
 ## Revoke access
 
-In Settings, **Browser extension**, click **Revoke** on a connection, listed by connect time. Revoking ends its agent-control grants while keeping other connections and drafts; reconnecting needs a new code.
+In Settings, **Browser extension**, click **Revoke** on a connection, listed by connect time, then confirm with **Revoke access**. Revoking ends its agent-control grants while keeping other connections and drafts; reconnecting needs a new code.
 
 The popup's **Disconnect** also removes its pairing. If the backend is offline, revoke it in Settings later. If verification fails, click **Try again** or **Reconnect** with a new code.
 
@@ -60,7 +60,7 @@ Element metadata is filtered and size-limited, and captured URLs strip query str
 ## Troubleshooting
 
 - **Missing Browser extension in Settings.** Update both the desktop app and backend.
-- **Expired code or denied host access.** Generate a new code, or click **Allow access to** or allow the host at `chrome://extensions`.
+- **Expired code or denied host access.** Make a new code with **New connection code** in the Mac app or **Generate connection code** in the web app. For host access, click **Allow access to** or allow the host at `chrome://extensions`.
 - **403 on a reverse-proxy URL.** Pair with the local desktop backend instead; Visor reverse proxies reject extension-origin POST requests.
 - **Offline instance or failed delivery.** Confirm the backend and linked instance are online and the destination instance is open in the desktop app.
 - **Full draft.** Send or remove existing picks before capturing again.

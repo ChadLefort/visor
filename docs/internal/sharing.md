@@ -4,17 +4,20 @@ How Visor shares itself on a LAN without a reverse proxy, covering `.local` nami
 
 ## Where it lives
 
-| Path                                         | Role                                                      |
-| -------------------------------------------- | --------------------------------------------------------- |
-| `apps/app/src/server/sharing/`               | LAN HTTPS proxy, Host/Origin policy, runtime, and service |
-| `apps/app/src/server/sharing/authority.ts`   | Internal CA and server cert generation in raw DER         |
-| `apps/app/src/server/link/pairing.ts`        | Code-matched instance linking                             |
-| `apps/app/src/server/link/signing.ts`        | Ed25519 keys, signed calls and the nonce memory           |
-| `apps/app/src/server/link/group-document.ts` | The leader-signed group and how a member checks one       |
-| `apps/app/src/web/settings/instances/`       | Sharing, Nearby, pairing dialogs, and Add a phone UI      |
-| `packages/shared/src/sharing/sharing.ts`     | Wire schemas and network name validation                  |
+| Path                                         | Role                                                             |
+| -------------------------------------------- | ---------------------------------------------------------------- |
+| `apps/app/src/server/sharing/`               | LAN HTTPS proxy, Host/Origin policy, runtime, and service        |
+| `apps/app/src/server/sharing/authority.ts`   | Internal CA and server cert generation in raw DER                |
+| `apps/app/src/server/link/pairing.ts`        | Code-matched instance linking                                    |
+| `apps/app/src/server/link/signing.ts`        | Ed25519 keys, signed calls and the nonce memory                  |
+| `apps/app/src/server/link/group-document.ts` | The leader-signed group and how a member checks one              |
+| `apps/app/src/web/settings/instances/`       | Sharing, Nearby, pairing dialogs, and Add a phone in the web app |
+| `apps/macos/VisorMac/Settings/Instances/`    | The same screens in the Mac app                                  |
+| `packages/shared/src/sharing/sharing.ts`     | Wire schemas and network name validation                         |
 
 Only the real backend runs the LAN listener; dev servers, tests, and the demo report sharing unavailable.
+
+Two buttons are only in the web app's Settings, so someone who uses the Mac app has to open the web app for them: **Trust on this Mac**, and **Take the new certificates** after a group's CA changed.
 
 ## The network name
 
@@ -29,13 +32,13 @@ Only the real backend runs the LAN listener; dev servers, tests, and the demo re
 - **No IP SANs.** Bun's BoringSSL rejects IP SANs under CAs with IP constraints, so IP-addressed callers cannot verify hostnames.
 - **Never overwrite an unreadable `sharing-tls` row.** Replacing the CA breaks every paired phone, keychain, frame, and member; signing fails with `UnreadableCertificatesError` for Settings to display.
 - User-provided files in `credentials/tls` override built-in certs, preserving reverse proxy and `mkcert` setups.
-- On macOS, Settings trusts the CA in the login keychain (never the system keychain) and removes it when sharing stops.
+- On macOS, **Trust on this Mac** trusts the CA in the login keychain (never the system keychain), and turning sharing off removes it.
 
 ## Wall frames
 
 - A frame setup code carries the server cert's SHA-256 and `ca` (the CA fingerprint) via `frame/pairing.ts`.
 - Public `GET /api/frame/authorities` (`FrameAuthorities`) returns `authorities`, the group CA when linked, then this instance's CA, and `keys`, the SHA-256 of the server key's SPKI DER. Both come even while serving custom TLS files, and the key is made then if there's none, so frames learn them ahead of migration.
-- `Trust.kt` (`apps/frame/android`) fetches both on startup and every 6 hours over its trusted connection, storing them only if its setup code's `ca` is present and `keys` names at least one. Besides its pin, it accepts a cert only if a listed CA signed it **and** its key is listed. No dates or hostnames, since frames connect by IP. Another cert from the same CA, like a removed member's of the group, fails the key check.
+- `MainActivity.kt` (`apps/frame/android`) fetches both over its trusted connection, on startup and every 6 hours, or 5 minutes after a failed try. `Trust.kt` keeps them only if `keys` names at least one and the setup code's `ca`, when it had one, is among the authorities. Besides its pin, it accepts a cert only if a listed CA signed it **and** its key is listed. No dates or hostnames, since frames connect by IP. Another cert from the same CA, like a removed member's of the group, fails the key check.
 - **Renewal.** Visor lists the key, not each cert, and keeps the key. A renewed or renamed cert, or the group's cert once the instance links, is then for a key the frame already holds. That's simpler than listing each next cert before it serves, and it doesn't need the frame to poll inside a window. Replacing the key means pairing frames again.
 - **Upgrading.** A frame that kept authorities before Visor named keys trusts them as it did until its next fetch, on launch, and keeps the keys from then on. A Visor that names no keys leaves it that way. Until that fetch, a removed member on the path still passes, and can answer the fetch itself with its own key or none; a new setup code closes that.
 
@@ -76,7 +79,7 @@ The commitment prevents an active MITM from choosing a CA or nonce after seeing 
 - A member asks the leader for changes over `LINK_MEMBERSHIP_PATH`: adding an instance it accepted an invite from, removing one, or handing the lead on. Members report their own name, badge, CA and `.local` name with each sync, and the leader writes them into the group.
 - Removing a member sends it the new group in a signed call and ignores the answer, then trades with everyone else at once. From then its calls are refused everywhere: it is no longer a member, so no signature of its checks out.
 - An instance joining has no leader yet, so it takes the group in the accept response on the strength of the invite. First it checks that the leader the group names signed it, and that it lists the joiner under the key it just made.
-- A stored link from before calls were signed cannot be carried over. At startup it is cleared, the instance list is emptied, the owner is told once, and Settings shows a note until the instance links again.
+- A stored link that `parseLinkConfig` can't read, such as one from before calls were signed, counts as no link. Visor doesn't tell the owner, and the instance has to link again.
 
 ## One authority for a group
 
@@ -84,7 +87,7 @@ The commitment prevents an active MITM from choosing a CA or nonce after seeing 
 - Every CA taken from another instance must be a CA with exactly Visor's critical name constraints, or it is dropped or refused. That goes for a member's, the group's, one pinned by pairing and one an issued certificate claims. One that could vouch for any site never reaches a pin, a served list, a keychain or a phone profile.
 - Members sharing with built-in certs request signing from `LINK_CERTIFICATE_PATH` on the 30 s sharing watch (2-minute retry on failure) when missing a group-signed cert or nearing expiry.
 - The holder signs one name per member: the host of its `.local` address, or for a member the group knows by another address the one `.local` name it registered. Registration is first come; a name that is another member's address or registration is not given out.
-- A first group certificate, taken as the owner links, needs no second word. If the group's CA changes after that, nothing from the new one is asked for or served until the owner confirms it in Settings, which shows the holder and both fingerprints.
+- A first group certificate, taken as the owner links, needs no second word. If the group's CA changes after that, nothing from the new one is asked for or served until the owner presses **Take the new certificates** in the web app's Settings, which shows the holder and both fingerprints.
 - Phone setup, mDNS `ca`, and **Trust on this Mac** always use the CA behind the currently served cert. Trusting a new one takes every authority this Mac trusted before back out of the login keychain, and turning sharing off takes out all of them.
 
 ## Calls between instances

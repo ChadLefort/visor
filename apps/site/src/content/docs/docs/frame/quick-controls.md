@@ -3,7 +3,7 @@ title: Quick controls
 description: Change the wall frame's brightness, photos and slideshow from the frame itself, and its brightness in Settings, Frame.
 ---
 
-Tap the gear icon in the [wall frame](/docs/frame/overview/)'s header to open **Quick controls**. Tap the close button, outside the panel, the gear again or any tab to close it.
+Tap the gear icon in the [wall frame](/docs/frame/overview/)'s header to open **Quick controls**. Tap the close button, outside the panel, the gear again or any tab to close it. The photos button beside the gear goes back to the photos.
 
 ## Screen
 
@@ -24,6 +24,10 @@ Brightness syncs across all frames and Settings, Frame. **Stay awake** and **Nig
 ## Frame info
 
 Shows connection status, Visor address, app version (or **Web version** in a browser) and last sync time. Tap **Reload** to reconnect and refresh stale data.
+
+## The frame's menu
+
+Hold two fingers still on a paired frame for 1.5 seconds to open **Visor frame**, with **Reload**, **Use web version** (**Use native version** to switch back), **Android settings** and **Forget pairing**.
 
 ## Brightness in Settings
 

@@ -1,6 +1,6 @@
 # Visor frame app
 
-Native Android app for Visor's wall photo frame. It displays crossfading photos with time, weather, upcoming items, and alerts, dims to a night clock, opens Today, Home, and Weather tabs on tap, and renders the mascot during Home Assistant voice phases. The owner menu can switch to the **web version**, which loads `<origin>/frame/` in a WebView against the same stream (`packages/frame-shared/src/wire/frame.ts`).
+Native Android app for Visor's wall photo frame. It displays crossfading photos with time, weather, upcoming items, and alerts, dims to a night clock, opens its tabs on tap (Today, Calendar, Home, and Weather by default), and renders the mascot during Home Assistant voice phases. The owner menu can switch to the **web version**, which loads `<origin>/frame/` in a WebView against the same stream (`packages/frame-shared/src/wire/frame.ts`).
 
 The app supports Android 6 (API 23) and later and targets API 28. It uses Kotlin with Android Views and Canvas only (no Jetpack Compose or AndroidX in production code; instrumented tests use the AndroidX test runner). OkHttp and its SSE module are the only runtime dependencies.
 
@@ -20,7 +20,7 @@ Live `layout` updates from Settings, Frame arrange tabs and idle cards on a 16x1
 - **Card layouts.** Thermostats scale from a numeric readout to a stepped row (>=6 wide) to a Canvas three-quarter dial (>=5x4, with minus/plus placed inside, beside, or below the ring). Numeric sensors add a `history` graph at >=5 wide; weather cards expand from sky and condition to full details; lists show as many rows as fit; area chips filter a tab; camera slots host live views while visible.
 - **Lights.** Dimmable lights under 4 cells tall show a horizontal slider (throttled to 250 ms plus release, icon toggles power); >=4 tall show a vertical bar. Sliders mark five configurable `steps` (default `10, 30, 50, 75, 100`) that snap on tap or within 3% on drag, and render step buttons at >=4x3.
 - **Quick controls and state.** The header button opens `ui/QuickSheet.kt` for brightness, Stay awake, night clock, photo source/order, local pause, and Reload. Every request sends `x-visor-frame-app`, and settled screen changes post to `POST /api/frame/showing` (`idle`, `night`, tab ID, or `voice`). The dashboard returns to idle after `idleAfter` seconds (default 60, `0` disables) or at night hours.
-- **Shared definitions.** Custom card `title`/`icon` and tab `icon` override defaults. `tools/generate.ts` generates icons, weather data, layout defaults, calendar kinds and views, API paths, server text units and thresholds, the timings and limits both frames share (`packages/frame-shared/src/wire/frame.ts`, `apps/frame/src/home/covers.ts`), the words both frame clients show (`apps/frame/src/ui/copy.ts`), and shared card and server text test cases from `@visor/shared`. Kotlin checks each fixture listed in `packages/shared/shared-fixtures.json` whose rule it ports by importing it in `tools/generate.ts`, which a test in `tooling/test-lanes` enforces. Parsing tests read fixtures written by `bun run --cwd apps/frame sections`.
+- **Shared definitions.** Custom card `title`/`icon` and tab `icon` override defaults. `tools/generate.ts` generates icons, weather data, layout defaults, calendar kinds and views, API paths, server text units and thresholds, the timings and limits both frames share (`packages/frame-shared/src/wire/frame.ts`, `apps/frame/src/home/covers.ts`), the words both frame clients show (`apps/frame/src/ui/copy.ts`), and the shared test cases for cards (`@visor/frame-shared`) and server text (`@visor/shared`). Kotlin checks each fixture listed in `packages/shared/shared-fixtures.json` whose rule it ports by importing it in `tools/generate.ts`, which a test in `tooling/test-lanes` enforces. Parsing tests read fixtures written by `bun run --cwd apps/frame sections`.
 - **Photos.** Photos fill the screen only when cropping stays under 10% (unless fill mode is set), otherwise they fit whole. Consecutive portrait photos pair on one slide. Horizontal swipes change slides, a tap opens the dashboard, and a two-finger hold opens the owner menu.
 
 ## Build
@@ -54,7 +54,7 @@ Connect the frame via USB or `adb connect <frame-ip>:5555` and install:
 adb install -r apps/frame/android/build/visor-frame.apk
 ```
 
-Create a single-use setup code (valid 10 minutes) in Visor's **Settings, Frame** and run:
+Create a single-use setup code (valid 10 minutes) with **Pair a frame** in Visor's **Settings, Frame** and run:
 
 ```sh
 adb shell am start -n com.visor.frame/.Setup --es setup <code>
@@ -137,7 +137,7 @@ adb shell am start -n com.visor.frame/.Setup --ez web false
 
 ### JVM tests
 
-`./gradlew testReleaseUnitTest` tests setup codes, pinning, origin locking, stream parsing, markdown parsing (`src/today/markdown-cases.ts`), QR encoding (`src/today/qr-cases.ts`), speaker rules (`src/home/media-cases.ts`), fan and cover rules (`src/home/device-cases.ts`), vacuum and upkeep wording, rain hints, weather readings, the week's bar and sensor graph scales (`apps/frame/src/home/vacuum-text.ts`, `frame-forecast` and `frame-sensor-graph`), SSE reconnects, cookies, API calls, formatting, night hours, weather wording, entity states, motion rules, voice gating, optimistic updates, derived theme colors, and the mascot pixels.
+`./gradlew testReleaseUnitTest` tests setup codes, pinning, origin locking, stream parsing, markdown parsing (`today/markdown-cases.ts`), QR encoding (`today/qr-cases.ts`), speaker rules (`home/media-cases.ts`), fan and cover rules (`home/device-cases.ts`), vacuum and upkeep wording, rain hints, weather readings, the week's bar and sensor graph scales (`home/vacuum-text.ts`, `weather/hours.ts` and `home/sensor-graph.ts`), SSE reconnects, cookies, API calls, formatting, night hours, weather wording, entity states, motion rules, voice gating, optimistic updates, derived theme colors, and the mascot pixels. The files named here are in `apps/frame/src`.
 
 ### Emulator tests
 

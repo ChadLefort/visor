@@ -19,7 +19,7 @@ Only `apps/cli` and external custom CLIs import this package. The main Visor app
 
 An external CLI is an entry file that passes its configuration to `runVisor` from `cli/visor`. `runVisor` handles Visor's machine interfaces and runs the shared commands and terminal UI.
 
-- `id` and `version` report in `visor capabilities` and determine the CLI's state directory.
+- `id` and `version` appear in `visor capabilities`. `id` also names the CLI's state directory.
 - `name` (optional) sets the display label in Settings, Projects (single line, up to 32 printable characters, such as `'Acme'`).
 - `definition`, `loadConfig`, and `status` configure the terminal UI, config loading, and `visor status`. A worktree profile's `services` name what it starts in a VM, where `startCommand` can't run. A new worktree in a VM offers only the profiles that have them.
 - `providers` configures `claimed` providers (checked in order for matching repositories) and a `generic` fallback. `managed/generic-provider` exports the default generic provider, which runs `astro dev` for a repository whose root `package.json` depends on `astro` and nothing for any other.
