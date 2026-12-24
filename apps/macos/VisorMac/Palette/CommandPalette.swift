@@ -9,7 +9,7 @@ struct CommandPalette: View {
   @State private var picked: String?
   @State private var scope = PaletteScope.all
   @FocusState private var typing: Bool
-  @State private var frame = CGRect(x: 0, y: 0, width: 1440, height: 900)
+  @State private var height: CGFloat = 900
   @State private var acting = false
   @State private var promptHost = ConversationPromptHost()
   @State private var model: PaletteModel
@@ -58,18 +58,18 @@ struct CommandPalette: View {
         }
       }
       .animation(DeskMotion.hover, value: acting)
-      .frame(width: Self.width, height: PaletteFrame.height(in: frame.maxY))
+      .frame(width: Self.width, height: PaletteFrame.height(in: height))
       .glassPanel(radius: Space.xl)
-      .padding(.top, PaletteFrame.top(in: frame.maxY))
+      .padding(.top, PaletteFrame.top(in: height))
       .conversationPromptHost(promptHost)
     }
     .background { PaletteSourceSync(model: model) }
-    .ignoresSafeArea()
-    .onGeometryChange(for: CGRect.self) {
-      $0.frame(in: .global)
+    .onGeometryChange(for: CGFloat.self) {
+      $0.size.height
     } action: {
-      frame = $0
+      height = $0
     }
+    .ignoresSafeArea()
     .takesWindowFocus { typing = true }
     .task(id: PaletteSearchKey(query: query, reach: shownScopes)) { await model.search.run(query, app: app) }
     .onChange(of: query) { _, next in
