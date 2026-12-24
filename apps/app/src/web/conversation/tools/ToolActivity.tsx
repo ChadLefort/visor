@@ -29,6 +29,7 @@ import { useState } from 'react';
 import { ImageGallery } from '~/web/shared/attachments/ImageAttachments';
 
 import { skillReader, useSkillYaml } from '../messages/skill-presentation';
+import { OutputBox } from './OutputBox';
 import { ToolFullScreen } from './ToolFullScreen';
 import { ToolOutput } from './ToolOutput';
 import '../assets/activity.css';
@@ -188,7 +189,7 @@ const ToolActivity: React.FC<ToolActivityProps> = ({
               {shown}
             </ToolFullScreen>
           )}
-          <div className="activity-output">{expanded && shown}</div>
+          {expanded && <OutputBox running={state === 'running'}>{shown}</OutputBox>}
         </div>
       </details>
       {images && <ImageGallery images={images} label={`Images from ${presentation.label}`} />}

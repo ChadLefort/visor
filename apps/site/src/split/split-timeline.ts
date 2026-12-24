@@ -10,11 +10,27 @@ interface Line {
   model: string;
   instance: string;
   work: number;
+  runs?: string;
+  prints?: string;
 }
 
 const LINES: readonly Line[] = [
-  { title: 'E2E tests', model: 'GPT-6.2 Sol', instance: 'mac-mini', work: 2.6 },
-  { title: 'Load test', model: 'Claude Opus 5.6', instance: 'devbox', work: 2.4 },
+  {
+    title: 'E2E tests',
+    model: 'GPT-6.2 Sol',
+    instance: 'mac-mini',
+    work: 2.6,
+    runs: 'bunx playwright test',
+    prints: '640 passed (38.0m)',
+  },
+  {
+    title: 'Load test',
+    model: 'Claude Opus 5.6',
+    instance: 'devbox',
+    work: 2.4,
+    runs: 'k6 run --stage 15s:10000 load.js',
+    prints: '10000/10000 VUs',
+  },
   { title: 'The fix', model: 'Claude Opus 5.6', instance: 'This Mac', work: 1.8 },
 ];
 
@@ -107,10 +123,18 @@ const LINE_WORDS: Record<LineState, string> = {
   back: 'Handed back',
 };
 
+const wordsAt = (line: Line, t: number) => {
+  const state = lineStateAt(line, t);
+  const own = { working: line.runs, done: line.prints, proposed: undefined, back: undefined };
+
+  return own[state] ?? LINE_WORDS[state];
+};
+
 export interface Seat {
   name: string;
   detail: string;
   status: string;
+  busy: boolean;
   written: number;
   pulse?: number;
 }
@@ -121,6 +145,7 @@ export const seatsAt = (t: number): Seat[] => {
       name: member.name,
       detail: member.model,
       status: memberStateAt(member, t),
+      busy: memberStateAt(member, t) === 'Working',
       written: finishedShare(member, t),
     }));
   }
@@ -128,7 +153,8 @@ export const seatsAt = (t: number): Seat[] => {
   return LINES.map((line) => ({
     name: line.instance,
     detail: `${line.title}, ${line.model}`,
-    status: LINE_WORDS[lineStateAt(line, t)],
+    status: wordsAt(line, t),
+    busy: lineStateAt(line, t) === 'working',
     written: progressAt(line, t),
     pulse: pulseAt(line, t),
   }));

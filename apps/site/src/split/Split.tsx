@@ -39,11 +39,11 @@ export const Split = () => {
         </div>
         <DotCanvas className="split-dots" scene={splitDots(seats, t)}>
           <ul className="seats">
-            {seats.map(({ name, detail, status }) => (
+            {seats.map(({ name, detail, status, busy }) => (
               <li key={name}>
                 <b>{name}</b>
                 <span>{detail}</span>
-                <span className={status === 'Working' ? 'seat-busy' : ''}>{status}</span>
+                <span className={busy ? 'seat-busy' : ''}>{status}</span>
               </li>
             ))}
           </ul>

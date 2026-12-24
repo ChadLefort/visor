@@ -70,7 +70,7 @@ const inEarlier = (element: HTMLElement, target: Element) => {
   );
 };
 
-const fromEnd = (element: HTMLElement) =>
+export const fromEnd = (element: HTMLElement) =>
   element.scrollHeight - element.scrollTop - element.clientHeight;
 
 const atEnd = (element: HTMLElement) => fromEnd(element) < 1;
