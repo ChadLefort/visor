@@ -5,6 +5,7 @@ import { join } from 'node:path';
 
 import { singleQuote } from '@visor/shared/terminal/shell-quote';
 
+import { putDevvmOnPath } from './devvm.fixture';
 import { createVms } from './vms';
 
 const cleanup: (() => Promise<void>)[] = [];
@@ -41,10 +42,13 @@ const fakeCli = async () => {
   );
   await chmod(binary, 0o755);
 
-  const named = process.env.VISOR_CLI_PATH;
+  const { PATH, VISOR_CLI_PATH: named } = process.env;
 
   process.env.VISOR_CLI_PATH = binary;
+  await putDevvmOnPath(root);
   cleanup.push(async () => {
+    process.env.PATH = PATH;
+
     if (named === undefined) delete process.env.VISOR_CLI_PATH;
     else process.env.VISOR_CLI_PATH = named;
 

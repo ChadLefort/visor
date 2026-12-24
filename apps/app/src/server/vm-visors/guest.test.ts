@@ -40,6 +40,7 @@ if (forwarded) {
 `,
   );
 
+  await command('devvm', '#!/bin/sh\nexit 1\n');
   process.env.PATH = `${root}:${PATH}`;
 });
 
