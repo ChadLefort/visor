@@ -33,7 +33,7 @@ Brand assets under `packages/brand/` cover the mascot, its colors and wordmark, 
 
 ## Changing the speaker's photo
 
-Replace `src/templates/intro-photo.webp` with another square cutout, run `bun run brand:portrait` (it needs ImageMagick) and then `bun run brand:build`. The portrait stores which ink each dot takes, and the thumbnail template gives the inks each theme's colors.
+The photo itself isn't in the repository. Run `bun run brand:portrait <photo>` with a square cutout (it needs ImageMagick) and then `bun run brand:build`. The portrait stores which ink each dot takes, and the thumbnail template gives the inks each theme's colors.
 
 ## Adding an asset
 

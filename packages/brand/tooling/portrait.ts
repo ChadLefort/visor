@@ -5,9 +5,12 @@ import { rgbaPng } from '../src/image.node';
 import { INTRO_FILES, PORTRAIT_DOTS } from '../src/templates/thumbnails';
 
 const ROOT = join(import.meta.dir, '../../..');
-const PHOTO = join(ROOT, 'packages/brand/src/templates/intro-photo.webp');
 const OUTLINE = 2;
 const RIM = 5;
+
+const photoPath = process.argv[2];
+
+if (!photoPath) throw new Error('Usage: bun run brand:portrait <square cutout photo>');
 
 const INK = { shell: [255, 0, 0, 255], accent: [0, 255, 0, 255], shade: [0, 0, 255, 255] };
 
@@ -15,7 +18,7 @@ const pixels = async (format: 'rgba' | 'gray', filters: string[]) => {
   const size = `${PORTRAIT_DOTS}x${PORTRAIT_DOTS}!`;
   const box = ['-filter', 'Box', '-resize', size, '-depth', '8', `${format}:-`];
 
-  return new Uint8Array(await Bun.$`magick ${PHOTO} ${filters} ${box}`.quiet().arrayBuffer());
+  return new Uint8Array(await Bun.$`magick ${photoPath} ${filters} ${box}`.quiet().arrayBuffer());
 };
 
 const photo = await pixels('rgba', []);
