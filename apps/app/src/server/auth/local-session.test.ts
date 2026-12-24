@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { MemoryStorage } from '@earendil-works/pi-durable';
+import { AUTH_ENDPOINTS } from '@visor/shared/auth/auth';
 import { eq } from 'drizzle-orm';
 
 import { HEARTBEAT_MS } from '~/lib/http/response.server';
@@ -130,6 +131,74 @@ it('persists the real local session across a strict close/reopen and canonical a
     owner: f.owner,
     authSource: 'trusted-local',
   });
+});
+
+it('ends notifications and dev site sign-ins once the password changes, here or on a linked instance', async () => {
+  const f = await createLocalFixture();
+
+  cleanups.push(f.close);
+
+  const config = loadConfig({ PUBLIC_ORIGIN: f.origin });
+
+  const app = await openApplication({
+    config,
+    settings: createMemorySettings(config),
+    secrets: createMemorySecretRows(),
+    storage: new MemoryStorage(),
+  });
+
+  const api = createApiHandler(app, config, f.auth);
+  const endSites = vi.spyOn(app.sites, 'endSessions');
+
+  cleanups.push(async () => {
+    await api.close();
+    await app.close();
+  });
+
+  const { headers } = await f.login();
+  const password = 'fixture-stolen-password';
+
+  await f.auth.setPassword(headers, password);
+
+  const subscribe = () =>
+    app.push.subscribe({
+      subscription: {
+        endpoint: 'https://fcm.googleapis.com/fcm/send/stolen',
+        keys: {
+          p256dh: Buffer.alloc(65, 1).toString('base64url'),
+          auth: Buffer.alloc(16, 1).toString('base64url'),
+        },
+      },
+      origin: 'https://visor.example.com',
+    });
+
+  expect((await subscribe()).devices).toHaveLength(1);
+  headers.set('host', new URL(f.origin).host);
+  headers.set('content-type', 'application/json');
+
+  const changed = await api.fetch(
+    new Request(`${f.origin}${AUTH_ENDPOINTS.passwordChange}`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ currentPassword: password, newPassword: 'fixture-changed-password' }),
+    }),
+    '127.0.0.1',
+  );
+
+  expect(changed.status).toBe(200);
+  expect(app.push.settings().devices).toEqual([]);
+  expect(endSites).toHaveBeenCalled();
+
+  endSites.mockClear();
+  await subscribe();
+
+  const { password: linked } = f.auth.linkedFields();
+  const before = (await linked.read()) as { hash: string; changed: number };
+
+  await linked.write({ ...before, changed: before.changed + 1 }, before);
+
+  expect(app.push.settings().devices).toEqual([]);
+  expect(endSites).toHaveBeenCalled();
 });
 
 it("answers this machine's sign-in on this machine only", async () => {

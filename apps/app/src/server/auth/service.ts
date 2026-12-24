@@ -99,6 +99,7 @@ type AuthContext = {
   verify: () => Promise<string | null>;
   verifyNow: () => Promise<string | null>;
   passwordConfigured: () => boolean;
+  passwordListeners: Set<() => void>;
 };
 
 const VALID_AUTH_SOURCES = new Set<AuthenticationSource>(AuthenticationSourceSchema.options);
@@ -420,9 +421,11 @@ const twoFactorAuth = (context: AuthContext) => {
 const dropMobileClaims = (context: AuthContext, source: MobileClaim['source']) =>
   context.mobileClaims.drop((claim) => claim.source === source);
 
-const dropPasswordClaims = (context: AuthContext) => {
+const endPasswordAccess = (context: AuthContext) => {
   context.linkedClaims.drop();
   context.mobileClaims.drop();
+
+  for (const listener of context.passwordListeners) listener();
 };
 
 const passkeyAuth = (context: AuthContext) => ({
@@ -566,7 +569,7 @@ const changeOwnerPassword = (
     }
 
     passwordChanged(context.store, context.principal.id, authenticated.sessionId);
-    dropPasswordClaims(context);
+    endPasswordAccess(context);
   });
 
 const checkOwnerPassword = (context: AuthContext, password: string, signal?: AbortSignal) =>
@@ -715,8 +718,14 @@ const buildProfileAuth = (context: AuthContext, photo: ReturnType<typeof createO
       principal: context.principal,
       rename: (name) => renameOwner(context, name),
       photo,
-      onSignedOut: () => dropPasswordClaims(context),
+      onSignedOut: () => endPasswordAccess(context),
     }),
+  /** Told when a password changed here or on a linked instance ends the access it gave. */
+  onPasswordChanged: (listener: () => void) => {
+    context.passwordListeners.add(listener);
+
+    return () => context.passwordListeners.delete(listener);
+  },
   close: () => {
     context.claims.close();
     context.linkedClaims.close();
@@ -790,6 +799,7 @@ export const openProfileAuthentication = async (
     verify,
     verifyNow,
     passwordConfigured,
+    passwordListeners: new Set(),
   };
 
   return buildProfileAuth(context, photo);

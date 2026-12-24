@@ -4,6 +4,7 @@ import { hc } from 'hono/client';
 
 import type { PushApp } from '~/server/push/route';
 import { inInstanceFrame } from '~/web/instances/frame';
+import { preferences } from '~/web/preferences/store';
 import { inDesktopApp } from '~/web/shared/desktop-bridge';
 
 const api = hc<PushApp>('/api');
@@ -60,6 +61,19 @@ export const subscribePush = async () => {
     subscription: subscription.toJSON(),
     origin: location.origin,
   });
+};
+
+/** Signs this browser up again where the owner has notifications on, after the server let it go. */
+export const keepSubscribed = async () => {
+  if (
+    !preferences.getState().notifications ||
+    !pushSupport() ||
+    Notification.permission !== 'granted'
+  ) {
+    return;
+  }
+
+  await subscribePush().catch(() => {});
 };
 
 export const unsubscribePush = async () => {

@@ -170,6 +170,7 @@ import { linkedSourceNote } from '~/server/planning/content';
 import { createLinkedRecords } from '~/server/planning/linked-records';
 import { ownerPlanning } from '~/server/planning/owner-tools';
 import { createPushService } from '~/server/push/service';
+import { PUSH_ROW } from '~/server/push/stored-devices';
 import { projectWorktrees } from '~/server/repositories/worktrees';
 import { createAgentPanes } from '~/server/rex/agent-panes';
 import type { AgentPanes } from '~/server/rex/agent-panes';
@@ -1101,7 +1102,7 @@ const createInstancePush = (
   agentPanes: AgentPanes,
 ) =>
   createPushService({
-    row: core.secrets('push'),
+    row: core.secrets(PUSH_ROW),
     dashboard,
     commits: () => commits.settled,
     quietChats: () => quietChats(core),
