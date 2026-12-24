@@ -16,4 +16,4 @@ export const HOME_WIDE = 752;
 
 export const HOME_WIDEST = 1200;
 
-export const HOME_EYE = { least: 96, most: 228, small: 150, across: 0.4, down: 0.25 };
+export const HOME_EYE = { least: 96, most: 228, small: 150, across: 0.4, down: 0.25, phone: 112 };

@@ -14,7 +14,7 @@ import { useSiteTheme } from '../theme/useSiteTheme';
 import { closeAt, lineAt, PANES_REST } from './panes-timeline';
 
 const ALT =
-  'A chat in Visor gets a browser and a terminal beside it, and a part of the page is picked';
+  'A ticket goes from the board to a merged pull request in one Visor window, through a chat, a browser, a terminal and a Rex session in panes and tabs';
 
 export const Panes = () => {
   const ref = useRef<HTMLElement>(null);

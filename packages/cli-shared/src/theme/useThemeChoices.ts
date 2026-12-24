@@ -1,26 +1,29 @@
 import { useApp } from '@visor/cli-shared/app/context';
 import { useToast } from '@visor/cli-shared/components/Toast';
-import { BUILT_IN_THEMES } from '@visor/shared/appearance/themes';
+import { AUTO_THEME, autoTheme, BUILT_IN_THEMES } from '@visor/shared/appearance/themes';
 import { useEffect } from 'react';
 
 import { currentTheme, useThemeStore } from './appearance';
 import { wearTheme } from './colors';
 
-const wearCurrent = () => wearTheme(currentTheme(useThemeStore.getState().appearance));
+const wearCurrent = () => wearTheme(currentTheme(useThemeStore.getState()));
 
 export const useThemeChoices = () => {
   const { appearance: client } = useApp();
   const appearance = useThemeStore((state) => state.appearance);
+  const scheme = useThemeStore((state) => state.scheme);
   const { toast } = useToast();
-  const chosen = currentTheme(appearance).id;
+  const chosen = appearance?.theme ?? AUTO_THEME;
 
-  const choices = [...BUILT_IN_THEMES, ...(appearance?.custom ?? [])].map((theme) => ({
-    id: theme.id,
-    label: theme.name,
-    theme,
-    detail: theme.scheme,
-    current: theme.id === chosen,
-  }));
+  const choices = [
+    { id: AUTO_THEME, label: 'Auto', theme: autoTheme(scheme), detail: 'follows the terminal' },
+    ...[...BUILT_IN_THEMES, ...(appearance?.custom ?? [])].map((theme) => ({
+      id: theme.id,
+      label: theme.name,
+      theme,
+      detail: theme.scheme,
+    })),
+  ].map((choice) => ({ ...choice, current: choice.id === chosen }));
 
   useEffect(() => wearCurrent, []);
 

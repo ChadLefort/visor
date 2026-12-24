@@ -369,8 +369,15 @@
   }
 
   .app-shell {
-    background: var(--bg) content-box;
-    isolation: isolate;
+    position: relative;
+  }
+
+  .app-shell::before {
+    content: '';
+    position: absolute;
+    z-index: -2;
+    inset: 0 var(--safe-right) 0 var(--safe-left);
+    background: var(--bg);
   }
 
   .app-shell .topbar {

@@ -4,10 +4,11 @@ import { useRead } from '@visor/cli-shared/chat/backend/useRead';
 import { Line } from '@visor/cli-shared/components/Line';
 import { useRun } from '@visor/cli-shared/hooks/useRun';
 import type { PageRow } from '@visor/cli-shared/page/rows';
-import { currentTheme, useThemeStore } from '@visor/cli-shared/theme/appearance';
+import { useThemeStore } from '@visor/cli-shared/theme/appearance';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 import { API_PATHS } from '@visor/shared/api/api-paths';
+import { DEFAULT_APPEARANCE, themeChoiceName } from '@visor/shared/appearance/themes';
 import { AUTH_ENDPOINTS, SessionSchema } from '@visor/shared/auth/auth';
 import { BackgroundStatusSchema } from '@visor/shared/background/background';
 import { implicitModel } from '@visor/shared/setup/implicit-model';
@@ -46,7 +47,7 @@ const SummaryLine = ({ step, ready, text }: Summary) => {
 
 const useSummaries = ({ settings }: StepProps['flow']): Summary[] => {
   const name = useRead({ path: AUTH_ENDPOINTS.session, schema: SessionSchema })?.owner?.name;
-  const theme = useThemeStore((state) => currentTheme(state.appearance).name);
+  const appearance = useThemeStore((state) => state.appearance);
   const logins = useLogins().data;
   const tools = useToolChecks().data;
   const skills = useSkillChecks().data?.skills;
@@ -57,7 +58,7 @@ const useSummaries = ({ settings }: StepProps['flow']): Summary[] => {
 
   return [
     { step: 'you', ready: Boolean(name), text: name ?? '' },
-    { step: 'appearance', ready: true, text: theme },
+    { step: 'appearance', ready: true, text: themeChoiceName(appearance ?? DEFAULT_APPEARANCE) },
     { step: 'models', ready: Boolean(model), text: chosen?.name ?? model ?? READY_COPY.noModel },
     ...(needed
       ? [

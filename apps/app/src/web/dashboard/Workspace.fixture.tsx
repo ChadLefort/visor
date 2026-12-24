@@ -4,6 +4,7 @@ import {
   createRootRoute,
   createRoute,
   createRouter,
+  Outlet,
   RouterProvider,
 } from '@tanstack/react-router';
 import { EditorHostContext } from '@visor/editor/host';
@@ -15,6 +16,7 @@ import { editorHost } from '~/web/code/editor-host';
 import { BulkActions } from '~/web/conversation-actions/BulkActions';
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 import { DashboardSearchSchema } from '~/web/router/search';
+import { PageDots } from '~/web/window-dots/PageDots';
 
 import { Workspace } from './Workspace';
 import '~/web/assets/styles/styles.css';
@@ -33,7 +35,15 @@ if (container) {
   document.head.append(viewport);
 
   const at = new URLSearchParams(location.search).get('at') ?? '/work';
-  const root = createRootRoute();
+
+  const root = createRootRoute({
+    component: () => (
+      <>
+        <PageDots />
+        <Outlet />
+      </>
+    ),
+  });
 
   const workspace = createRoute({
     getParentRoute: () => root,

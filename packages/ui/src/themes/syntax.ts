@@ -1,8 +1,9 @@
-import { SYNTAX_THEMES } from '@visor/shared/appearance/themes';
+import { autoTheme, SYNTAX_THEMES } from '@visor/shared/appearance/themes';
 import type { Scheme, SyntaxTheme } from '@visor/shared/appearance/themes';
 import { createStore, useStore } from 'zustand';
 
 import { themeCache } from './cache';
+import { systemScheme } from './system-scheme';
 
 type Syntax = { theme: SyntaxTheme; themeType: Scheme };
 
@@ -16,7 +17,13 @@ const cached = (): Syntax | undefined => {
     : undefined;
 };
 
-const syntax = createStore<Syntax>()(() => cached() ?? { theme: 'dark-plus', themeType: 'dark' });
+const fromSystem = (): Syntax => {
+  const { syntax: theme, scheme: themeType } = autoTheme(systemScheme());
+
+  return { theme, themeType };
+};
+
+const syntax = createStore<Syntax>()(() => cached() ?? fromSystem());
 
 export const setSyntaxTheme = (next: Syntax) => {
   const current = syntax.getState();

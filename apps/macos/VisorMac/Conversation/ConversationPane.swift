@@ -3,7 +3,7 @@ import VisorKit
 
 struct ConversationPane: View {
   let chat: OpenChat
-  let draft: ConversationDraft
+  let draft: ComposerDraft
   var showsChecklist = false
   @Environment(\.openAgent) private var openAgent
   @State private var scroll = TranscriptScroll()
@@ -89,18 +89,23 @@ struct ConversationPane: View {
 private struct ConversationOutlineOverlay: View {
   let model: ConversationModel
   let scroll: TranscriptScroll
-  @State private var width: CGFloat = 0
+  @Environment(Keyboard.self) private var keyboard
+  @Environment(\.desktopLayout) private var desktopLayout
+  @State private var inset = Space.xxs
 
   var body: some View {
+    let widening = ReadingColumn.widening(focusing: keyboard.focusing)
+    let pageWidth = desktopLayout.pageWidth
+
     Color.clear
       .allowsHitTesting(false)
       .onGeometryChange(for: CGFloat.self) {
-        $0.size.width
+        ConversationOutlineRail.inset(in: $0.size.width, widening: widening, pageWidth: pageWidth)
       } action: {
-        width = $0
+        inset = $0
       }
       .overlay(alignment: .trailing) {
-        ConversationOutlineRail(model: model, scroll: scroll, pane: width)
+        ConversationOutlineRail(model: model, scroll: scroll).padding(.trailing, inset)
       }
   }
 }
@@ -144,7 +149,7 @@ private struct LatestButtonOverlay: View {
 private struct DraftedReply: View {
   @Environment(AppModel.self) private var app
   let model: ConversationModel
-  @Bindable var draft: ConversationDraft
+  @Bindable var draft: ComposerDraft
   let voice: ReplyVoice
   var composing: FocusState<Bool>.Binding
   let blurComposer: Int
@@ -166,7 +171,7 @@ private struct DraftedReply: View {
       .environment(model)
     }
     .composerControls()
-    .onChange(of: model.quote) { _, next in DraftStore.shared.setQuote(next, for: draft.key) }
+    .onChange(of: model.quote) { _, next in if let key = draft.key { DraftStore.shared.setQuote(next, for: key) } }
     .onChange(of: model.drafted) { _, next in
       guard let next else { return }
 

@@ -3,22 +3,15 @@ import { expect, it } from 'bun:test';
 import { BUILT_IN_THEMES, contrast } from '@visor/shared/appearance/themes';
 import type { Theme } from '@visor/shared/appearance/themes';
 
-import {
-  cliColors,
-  currentColors,
-  DEFAULT_THEME,
-  paint,
-  providerColors,
-  wearTheme,
-} from './colors';
+import { cliColors, currentColors, paint, providerColors, wearTheme } from './colors';
 
 const builtIn = (id: string) => BUILT_IN_THEMES.find((theme) => theme.id === id) as Theme;
 
 it('wears a built-in theme by default, with focus raised off the panel it paints itself', () => {
-  const colors = cliColors(DEFAULT_THEME);
+  const colors = cliColors(BUILT_IN_THEMES[0]);
 
-  expect(builtIn(DEFAULT_THEME.id)).toEqual(DEFAULT_THEME);
-  expect(colors.panel).toBe(DEFAULT_THEME.palette.panel);
+  expect(currentColors()).toEqual(colors);
+  expect(colors.panel).toBe(BUILT_IN_THEMES[0].palette.panel);
   expect(colors.focusBg).not.toBe(colors.panel);
 });
 
@@ -51,11 +44,11 @@ it('wears new colours for every reader, and leaves the same ones alone', () => {
   const before = currentColors();
 
   try {
-    wearTheme({ ...DEFAULT_THEME });
+    wearTheme({ ...BUILT_IN_THEMES[0] });
     expect(currentColors()).toBe(before);
     wearTheme(builtIn('nord'));
     expect(currentColors()).toEqual(cliColors(builtIn('nord')));
   } finally {
-    wearTheme(DEFAULT_THEME);
+    wearTheme(BUILT_IN_THEMES[0]);
   }
 });

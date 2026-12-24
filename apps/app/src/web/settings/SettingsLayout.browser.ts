@@ -63,22 +63,24 @@ test('long Settings content scrolls without moving the Mac nav or document', asy
   expect(await navTop()).toBe(top);
   await expectSettingsDocumentStill(page);
 
-  const backgrounds = await page.evaluate(() => {
+  const surface = await page.evaluate(() => {
     const probe = document.createElement('div');
 
     probe.style.background = 'var(--bg)';
     document.body.append(probe);
 
-    const surface = getComputedStyle(probe).backgroundColor;
+    const { backgroundColor } = getComputedStyle(probe);
 
     probe.remove();
 
-    return [document.documentElement, document.body, document.getElementById('root')].map(
-      (element) => !!element && getComputedStyle(element).backgroundColor === surface,
-    );
+    return backgroundColor;
   });
 
-  expect(backgrounds).toEqual([true, true, true]);
+  expect(await documentBackgrounds(page)).toEqual([
+    surface,
+    'rgba(0, 0, 0, 0)',
+    'rgba(0, 0, 0, 0)',
+  ]);
   await page.locator('.settings-nav-groups').evaluate((groups) => groups.scrollTo(0, 100_000));
   expect(
     await page.locator('.settings-search').evaluate((search) => search.getBoundingClientRect().top),

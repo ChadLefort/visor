@@ -8,6 +8,7 @@ struct WorkspaceView: View {
   /// The window goes on screen empty first, and the workspace, which takes a few hundred milliseconds to build, fills
   /// it straight after.
   @State private var windowShown = false
+  @AppStorage(HomeSizes.lastEye) private var startEye = HomeSizes.firstEye
 
   private var showingSignIn: Bool { app.signedOut }
 
@@ -22,16 +23,17 @@ struct WorkspaceView: View {
       } else if !windowShown {
         Color.clear.afterFirstFrame { windowShown = true }
       } else if app.loadingWorkspace {
-        MascotLoading(
+        StartLoading(
           caption: app.localBackend.starting
             ? "Starting Visor"
             : "Connecting to \(app.server?.origin.host() ?? "Visor")",
-          size: 120)
+          size: startEye)
       } else {
         Workspace().setupGate().stagesLaunch()
       }
     }
     .frame(minWidth: drawers.leastWindow, minHeight: 600)
+    .background { if windowShown, !showingSignIn, app.dots { WindowDots() } }
     .timesStartup(content: windowShown && !app.loadingWorkspace)
     .onOpenURL { app.open($0) }
     .environment(\.openURL, OpenURLAction { app.openLink($0) })
@@ -194,7 +196,6 @@ private struct Workspace: View {
     }
     .talkDrawer()
     .savesSelection()
-    .background { if app.dots { WindowDots().mounted(at: .overlays) } }
   }
 
   private var shownConversation: String? {

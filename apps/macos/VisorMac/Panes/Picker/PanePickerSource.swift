@@ -200,7 +200,7 @@ struct PanePickerSource {
           id: "project:\(project.path)", title: "New chat in \(project.name)", kind: "Project",
           mark: .project(project)
         ) {
-          pane.showNewChat(NewChatRequest(directory: project))
+          app.newChat(NewChatRequest(directory: project))
         },
         PanePickerEntry(
           id: "terminal:\(project.path)", title: "Terminal in \(project.name)", kind: "Project",

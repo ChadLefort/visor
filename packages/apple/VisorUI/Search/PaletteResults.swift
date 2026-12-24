@@ -204,7 +204,7 @@ struct PaletteResults {
         id: "project:\(project.path)", label: "New chat in \(project.name)", detail: "Project",
         mark: .project(project)
       ) {
-        app.compose = NewChatRequest(directory: project)
+        app.newChat(NewChatRequest(directory: project))
       }
     }
   }

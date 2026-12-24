@@ -1,10 +1,10 @@
-import { STARTUP_MARK_SIZE } from '@visor/brand/mascot';
 import type { TicketStatus } from '@visor/shared/chats/ticket';
 import { Radio } from 'lucide-react';
 import { lazy, Suspense } from 'react';
 import type { ReactNode } from 'react';
 
-import { LiveMascot } from '../marks/LiveMascot';
+import { SCAN_CSS } from '../marks/mascot-life';
+import { SplashEye } from '../marks/SplashEye';
 import { useWorkingPet } from '../pets/useWorkingPet';
 import { LoadingRing } from './LoadingRing';
 import { Bone, lineWidth, range, skeleton, wave } from './Skeleton';
@@ -83,7 +83,12 @@ const keepTime = (screen: HTMLDivElement | null) => {
 
 export const StartupLoading = ({ label, quiet }: { label: string; quiet?: boolean }) => (
   <div ref={keepTime} className="full-loading" role="status" aria-label={label}>
-    {!quiet && <LiveMascot className="startup-mark" size={STARTUP_MARK_SIZE} state="thinking" />}
+    {!quiet && (
+      <>
+        <style>{SCAN_CSS}</style>
+        <SplashEye className="startup-mark mascot-scanning" />
+      </>
+    )}
   </div>
 );
 

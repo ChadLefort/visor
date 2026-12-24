@@ -33,6 +33,7 @@ enum Route: Hashable {
   case usage
   #if os(macOS)
     case bot
+    case newChat(String)
   #endif
 
   var hidesTabBar: Bool {
@@ -75,6 +76,7 @@ enum Route: Hashable {
     case .usage: "usage"
     #if os(macOS)
       case .bot: "bot"
+      case .newChat: "newChat"
     #endif
     }
   }
@@ -171,6 +173,14 @@ extension AppModel {
     default:
       if let routes = link.routes { show(routes) }
     }
+  }
+
+  func newChat(_ request: NewChatRequest) {
+    compose = request
+
+    #if os(macOS)
+      if let page = request.page { show(Place.work.path + [.newChat(page)]) }
+    #endif
   }
 
   #if canImport(UIKit)

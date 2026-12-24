@@ -100,8 +100,11 @@ private struct SidebarTree: View {
         } else if panel == .browser {
           BrowserSidebar(session: BrowserPlace.shared.model.session).padding(.horizontal, Space.xs)
         } else {
-          SearchedConversations(search: search, reads: reads, place: place, selected: selected(on: sidebar.path.last))
-            .padding(.horizontal, Space.xs)
+          SearchedConversations(
+            search: search, reads: reads, place: place, selected: selected(on: sidebar.path.last),
+            starting: starting(on: sidebar.path.last)
+          )
+          .padding(.horizontal, Space.xs)
         }
       }
       .sidebarScroll(shown)
@@ -117,6 +120,10 @@ private struct SidebarTree: View {
       search.chosen = []
       search.open = false
     }
+  }
+
+  private func starting(on page: Route?) -> String? {
+    if case .newChat(let project)? = SidebarGoing.shared.page ?? page { project } else { nil }
   }
 
   private func selected(on page: Route?) -> String? {
@@ -136,6 +143,7 @@ private struct SearchedConversations: View {
   let reads: SidebarReads
   let place: Place
   let selected: String?
+  let starting: String?
   @FocusState private var typing: Bool
 
   var body: some View {
@@ -153,8 +161,10 @@ private struct SearchedConversations: View {
         .onAppear { typing = true }
         .onChange(of: typing) { _, now in if !now && !search.active { search.open = false } }
     }
-    ConversationGroups(found: found, place: place, search: search, reads: reads, selected: selected)
-      .onChange(of: keyboard.searching, initial: true) { _, asked in if asked { search.open = true } }
+    ConversationGroups(
+      found: found, place: place, search: search, reads: reads, selected: selected, starting: starting
+    )
+    .onChange(of: keyboard.searching, initial: true) { _, asked in if asked { search.open = true } }
   }
 }
 
@@ -170,6 +180,7 @@ private struct ConversationGroups: View {
   let search: SidebarSearch
   let reads: SidebarReads
   let selected: String?
+  let starting: String?
   @Environment(Keyboard.self) private var keyboard
   @AppStorage("sidebar.runs") private var runs = SidebarRuns()
   @AppStorage("sidebar.folded") private var folded = Folded()
@@ -313,7 +324,7 @@ private struct ConversationGroups: View {
     } header: {
       SidebarHeader(
         group: group, open: open, ruled: ruled(group, in: groups), steps: steps(group, arranging),
-        active: group.rows.contains { $0.shows(selected) }
+        active: group.rows.contains { $0.shows(selected) } || (starting != nil && group.project == starting)
       )
       .projectReorderable(group, arranging, projects: projects, held: $heldProject)
       .pinLanding(group.id == SidebarGroup.pinned ? arranging?.rows : nil)

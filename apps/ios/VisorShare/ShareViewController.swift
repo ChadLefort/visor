@@ -17,11 +17,29 @@ final class ShareViewController: UIViewController {
     }
     let host = UIHostingController(rootView: ShareView(model: model))
 
-    overrideUserInterfaceStyle = ThemeStore.shared.theme.light ? .light : .dark
     addChild(host)
     host.view.frame = view.bounds
     host.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
     view.addSubview(host.view)
     host.didMove(toParent: self)
+    registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (self: Self, _: UITraitCollection) in self.wearTheme() }
+  }
+
+  override func viewIsAppearing(_ animated: Bool) {
+    super.viewIsAppearing(animated)
+    wearTheme()
+  }
+
+  private func wearTheme() {
+    let store = ThemeStore.shared
+
+    store.reload()
+
+    if case .picked(let theme) = store.choice {
+      overrideUserInterfaceStyle = theme.light ? .light : .dark
+    } else {
+      overrideUserInterfaceStyle = .unspecified
+      store.follow(light: traitCollection.userInterfaceStyle == .light)
+    }
   }
 }

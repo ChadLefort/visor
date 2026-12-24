@@ -8,10 +8,11 @@ import { RowsPage } from '@visor/cli-shared/page/RowsPage';
 import { usePopupOnArrival } from '@visor/cli-shared/page/usePopupOnArrival';
 import { showPopup } from '@visor/cli-shared/popup/page-popups';
 import { useSaveSettings } from '@visor/cli-shared/setup/flow/settings';
-import { currentTheme, useThemeStore } from '@visor/cli-shared/theme/appearance';
+import { useThemeStore } from '@visor/cli-shared/theme/appearance';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 import { ThemeList } from '@visor/cli-shared/theme/ThemeList';
+import { DEFAULT_APPEARANCE, themeChoiceName } from '@visor/shared/appearance/themes';
 
 import { FreshInstall } from './fresh/FreshInstall';
 import { useJob } from './job/job';
@@ -46,8 +47,11 @@ const useRerunRow = () => {
 const useMoreRows = () => {
   const hex = useHex();
   const entries = useEntryRows(sharedSections.tools.id);
-  const theme = useThemeStore((state) => currentTheme(state.appearance).name);
   const rerun = useRerunRow();
+
+  const theme = useThemeStore(({ appearance }) =>
+    themeChoiceName(appearance ?? DEFAULT_APPEARANCE),
+  );
 
   return [
     {

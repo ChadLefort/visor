@@ -1,9 +1,11 @@
 import { afterEach, expect, it, vi } from 'bun:test';
 import { setImmediate } from 'node:timers';
 
+import type { ThemeMode } from '@opentui/core';
 import { testRender } from '@opentui/react/test-utils';
 import { act, createElement, useEffect, useState } from 'react';
 
+import { useThemeStore } from './appearance';
 import type { AppearanceClient } from './appearance';
 import { useThemeSync } from './useThemeSync';
 
@@ -77,6 +79,7 @@ const sync = async (client: AppearanceClient) => {
 
   return {
     focus: () => renderer.emit('focus'),
+    turn: (mode: ThemeMode) => act(() => void renderer.emit('theme_mode', mode)),
     close: () => act(close),
   };
 };
@@ -114,4 +117,18 @@ it('reads once the cooldown ends after focus that came during it, and not once c
   close();
   vi.advanceTimersByTime(2000);
   expect(theme.count()).toBe(2);
+});
+
+it('takes up what the terminal says its background turned to, until it closes', async () => {
+  const { turn, close } = await sync(visor().client);
+
+  turn('light');
+  expect(useThemeStore.getState().scheme).toBe('light');
+
+  turn('dark');
+  expect(useThemeStore.getState().scheme).toBe('dark');
+
+  close();
+  turn('light');
+  expect(useThemeStore.getState().scheme).toBe('dark');
 });

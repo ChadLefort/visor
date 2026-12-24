@@ -1,9 +1,9 @@
-import { parseAppearance, resolveTheme } from '@visor/shared/appearance/themes';
-import type { Appearance } from '@visor/shared/appearance/themes';
+import { DEFAULT_APPEARANCE, parseAppearance, resolveTheme } from '@visor/shared/appearance/themes';
+import type { Appearance, Scheme } from '@visor/shared/appearance/themes';
 import { create } from 'zustand';
 
 import { readDurableCli } from '../cli/durable-cli';
-import { DEFAULT_THEME, wearTheme } from './colors';
+import { wearTheme } from './colors';
 
 export type AppearanceClient = {
   read: () => Promise<Appearance | undefined>;
@@ -37,15 +37,25 @@ export const backendAppearance = (): AppearanceClient => ({
 
 type ThemeState = {
   appearance?: Appearance;
+  scheme: Scheme;
   revision: number;
   apply: (appearance: Appearance) => void;
+  follow: (scheme: Scheme) => void;
 };
 
+export const currentTheme = ({ appearance, scheme }: Pick<ThemeState, 'appearance' | 'scheme'>) =>
+  resolveTheme(appearance ?? DEFAULT_APPEARANCE, scheme);
+
 export const useThemeStore = create<ThemeState>()((set, get) => ({
+  scheme: 'dark',
   revision: 0,
   apply: (appearance) => {
-    wearTheme(resolveTheme(appearance));
     set({ appearance, revision: get().revision + 1 });
+    wearTheme(currentTheme(get()));
+  },
+  follow: (scheme) => {
+    set({ scheme });
+    wearTheme(currentTheme(get()));
   },
 }));
 
@@ -56,6 +66,3 @@ export const refreshAppearance = async (client: AppearanceClient) => {
 
   if (appearance && revision === started) apply(appearance);
 };
-
-export const currentTheme = (appearance?: Appearance) =>
-  appearance ? resolveTheme(appearance) : DEFAULT_THEME;

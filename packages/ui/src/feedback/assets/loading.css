@@ -80,10 +80,6 @@
   min-width: 0;
 }
 
-:root:has(.full-loading) {
-  background: var(--panel);
-}
-
 /* After a switch between instances, the loading screen shows only the theme, without the mascot. The
    head script sets the attribute, by the name apps/app/src/web/pwa/launch-protocol.ts gives it. */
 :root[data-quiet-start] .full-loading > .startup-mark {
@@ -95,14 +91,12 @@
   inset: 0;
   display: grid;
   place-items: center;
-  background: var(--panel);
 }
 
 /* A phone's browser tab has no launch image, so it loads in the colour the app's edges take, which
    Safari tints its bars from (apps/app/src/web/pwa/theme-color.ts). */
 @media (--phone) and (display-mode: browser) {
-  :root:has(.full-loading),
-  .full-loading {
+  :root:has(.full-loading) {
     background: var(--sidebar);
   }
 }

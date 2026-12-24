@@ -16,6 +16,7 @@ import { animateDetails } from '@visor/ui/controls/disclosure-motion';
 import { useTabFocus } from '@visor/ui/controls/tab-focus';
 import { TooltipInset } from '@visor/ui/controls/tooltip-inset';
 import { themeScript } from '@visor/ui/themes/cache';
+import { autoThemeCss } from '@visor/ui/themes/css';
 import { Toasts } from '@visor/ui/toasts/Toasts';
 import { lazy, Suspense, useEffect, useState } from 'react';
 
@@ -53,6 +54,7 @@ import { useVisualViewport } from '~/web/shared/layout/useVisualViewport';
 import { useDesktopFrame } from '~/web/shell/useDesktopFrame';
 import { ThemeChoice } from '~/web/themes/apply';
 import { AppKeys } from '~/web/vim/AppKeys';
+import { PageDots } from '~/web/window-dots/PageDots';
 import { useWindowLookSync } from '~/web/window-look/useWindowLook';
 import '~/web/assets/styles/react-aria.css';
 import '~/web/assets/styles/styles.css';
@@ -110,6 +112,7 @@ const RootPage = () => {
         <HeadContent />
       </head>
       <body>
+        {!phone && !mac && <PageDots />}
         <LaunchIntro />
         <TooltipInset value={tooltipInset}>
           <QueryClientProvider client={queryClient}>
@@ -197,7 +200,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     styles: [{ children: splashStyle }],
     scripts: [
       { children: jitlessScript },
-      { children: themeScript },
+      { children: themeScript(autoThemeCss) },
       { children: themeColorScript },
       { children: launchIntroScript },
     ],

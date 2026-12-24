@@ -7,14 +7,13 @@ struct ThemeGrid<Actions: View>: View {
   @ViewBuilder let actions: Actions
 
   var body: some View {
-    let visor = app.dashboard?.theme ?? .oneDark
-
     Section {
       LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: Space.sm)], spacing: Space.sm) {
-        card(id: "", title: "Match Visor", theme: visor)
+        card(id: "", title: "Match Visor", choice: app.dashboard?.theme ?? .auto)
+        card(.auto, hint: "Follows macOS")
 
         ForEach(Appearance.choices(app.dashboard)) { theme in
-          card(id: theme.id, title: theme.name, theme: theme)
+          card(.picked(theme))
         }
       }
       .padding(.vertical, Space.xs)
@@ -28,7 +27,11 @@ struct ThemeGrid<Actions: View>: View {
     .settingsSpan()
   }
 
-  private func card(id: String, title: String, theme: VisorTheme) -> some View {
+  private func card(_ choice: ThemeChoice, hint: String? = nil) -> some View {
+    card(id: choice.id, title: choice.name, hint: hint, choice: choice)
+  }
+
+  private func card(id: String, title: String, hint: String? = nil, choice: ThemeChoice) -> some View {
     let chosen = override == id
     let shape = RoundedRectangle(cornerRadius: Space.rowRadius, style: .continuous)
 
@@ -36,8 +39,14 @@ struct ThemeGrid<Actions: View>: View {
       override = id
     } label: {
       VStack(alignment: .leading, spacing: Space.xs) {
-        ThemeSwatch(theme: theme)
-        Text(title).font(.system(size: 13)).foregroundStyle(Palette.text).lineLimit(1).padding(.horizontal, 2)
+        ThemeChoiceSwatch(choice: choice) { ThemeSwatch(theme: $0) }
+
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+          Text(title).font(.system(size: 13)).foregroundStyle(Palette.text)
+          if let hint { Text(hint).font(.system(size: 11)).foregroundStyle(Palette.muted) }
+        }
+        .lineLimit(1)
+        .padding(.horizontal, 2)
       }
       .padding(Space.xs)
       .background(Palette.text.opacity(0.03), in: shape)

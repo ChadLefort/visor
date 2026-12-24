@@ -7,7 +7,7 @@ import SwiftUI
     }
 
     func paperGlass(_ paper: Color, in shape: some Shape) -> some View {
-      modifier(ControlGlass(shape: shape, tint: nil, paper: paper, interactive: true))
+      modifier(ControlGlass(shape: shape, tint: nil, paper: paper, interactive: false))
     }
   }
 

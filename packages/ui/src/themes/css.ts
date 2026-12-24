@@ -1,4 +1,5 @@
 import {
+  autoTheme,
   onAccent,
   PALETTE_KEYS,
   readablePalette,
@@ -7,6 +8,8 @@ import {
   terminalVariable,
 } from '@visor/shared/appearance/themes';
 import type { PaletteKey, Scheme, Theme } from '@visor/shared/appearance/themes';
+
+import { SYSTEM_LIGHT } from './system-scheme';
 
 const VARIABLES: Record<PaletteKey, string> = {
   bg: 'bg-solid',
@@ -59,3 +62,5 @@ export const themeCss = (theme: Theme) =>
   `:root{${themeDeclarations(theme)
     .map(([name, value]) => `${name}:${value}`)
     .join(';')}}`;
+
+export const autoThemeCss = `${themeCss(autoTheme('dark'))}@media ${SYSTEM_LIGHT}{${themeCss(autoTheme('light'))}}`;

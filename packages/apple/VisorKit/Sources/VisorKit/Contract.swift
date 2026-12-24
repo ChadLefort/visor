@@ -8,6 +8,8 @@ struct Contract: Decodable, Sendable {
   let mcpConnectingPollMs: Int
   let mascot: [MascotLayer]
   let themes: [VisorTheme]
+  let autoTheme: AutoTheme
+  let defaultTheme: String
   let providerMarks: [ProviderMarkRule]
   let media: [String: [String]]
   let events: [String]
@@ -342,7 +344,6 @@ public struct MascotGlowRules: Decodable, Sendable {
 public struct MascotIntro: Decodable, Sendable {
   public struct Step: Decodable, Sendable {
     public let ms: Int
-    public let lit: Bool
     public let eye: Int
   }
 

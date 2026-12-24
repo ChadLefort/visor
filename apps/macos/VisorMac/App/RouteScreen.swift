@@ -46,6 +46,7 @@ struct RouteScreen: View {
     case .terminal, .terminals, .rexTerminal: TerminalRouteScreen(route: route)
     case .usage: UsagePage()
     case .bot: BotPage()
+    case .newChat(let project): ProjectNewChat(path: project)
     }
   }
 }

@@ -69,10 +69,11 @@ struct DitherDots: View {
   let shape: DotPatch.Shape
   let size: CGSize
   var onDraw: (CGImage) -> Void = { _ in }
+  @Environment(\.ditherTheme) private var theme
   @State private var drawn: CGImage?
 
   var body: some View {
-    let patch = DotPatch(shape: shape, size: size, inks: DitherInks(ThemeStore.shared.theme))
+    let patch = DotPatch(shape: shape, size: size, inks: DitherInks(theme ?? ThemeStore.shared.theme))
 
     Color.clear
       .frame(width: size.width, height: size.height)
@@ -92,6 +93,14 @@ struct DitherDots: View {
         drawn = image
         onDraw(image)
       }
+  }
+}
+
+struct LooseDots: View {
+  var onDraw: (CGImage) -> Void = { _ in }
+
+  var body: some View {
+    GeometryReader { room in DitherDots(shape: .loose, size: room.size, onDraw: onDraw) }.ignoresSafeArea()
   }
 }
 

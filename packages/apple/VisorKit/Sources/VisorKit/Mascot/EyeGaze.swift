@@ -23,12 +23,14 @@ public struct EyeGaze: Sendable {
   private var target = CGPoint.zero
   private var pointer: CGPoint?
   private var started = false
-  private var moved = -TimeInterval.infinity
+  private var moved: TimeInterval = 0
   private var reading = false
 
   public init() {}
 
   public mutating func step(at time: TimeInterval, pointer next: CGPoint?, typed: CGPoint?) {
+    if !started { moved = time }
+
     if let typed {
       target = typed
       moved = time

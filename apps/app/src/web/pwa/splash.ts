@@ -1,4 +1,6 @@
-import { LAUNCH_BACKGROUND } from '@visor/brand/palette';
+import { autoTheme } from '@visor/shared/appearance/themes';
+import type { Scheme } from '@visor/shared/appearance/themes';
+import { SYSTEM_LIGHT } from '@visor/ui/themes/system-scheme';
 
 import { edgeBackground, PHONE_TAB } from './theme-color';
 
@@ -47,25 +49,33 @@ const screens: Screen[] = [
 const imageSize = ({ width, height, ratio, landscape }: Screen) =>
   landscape ? [height * ratio, width * ratio] : [width * ratio, height * ratio];
 
-export const splashPath = (width: number, height: number) => `/pwa/splash-${width}x${height}.png`;
+const SCHEMES = ['dark', 'light'] as const satisfies Scheme[];
 
-export const splashImages = screens.map((screen) => {
-  const [width, height] = imageSize(screen);
+type SplashImage = { width: number; height: number; ratio: number; scheme: Scheme };
 
-  return { width, height };
-});
+export const splashPath = ({ width, height, scheme }: Omit<SplashImage, 'ratio'>) =>
+  `/pwa/splash-${scheme}-${width}x${height}.png`;
 
-export const splashLinks = screens.map((screen) => {
-  const [width, height] = imageSize(screen);
+const splashes = SCHEMES.flatMap((scheme) =>
+  screens.map((screen) => {
+    const [width, height] = imageSize(screen);
 
-  return {
-    rel: 'apple-touch-startup-image',
-    href: splashPath(width, height),
-    media: `(device-width: ${screen.width}px) and (device-height: ${screen.height}px) and (-webkit-device-pixel-ratio: ${screen.ratio}) and (orientation: ${screen.landscape ? 'landscape' : 'portrait'})`,
-  };
-});
+    return { screen, image: { width, height, ratio: screen.ratio, scheme } };
+  }),
+);
+
+export const splashImages: SplashImage[] = splashes.map(({ image }) => image);
+
+export const splashLinks = splashes.map(({ screen, image }) => ({
+  rel: 'apple-touch-startup-image',
+  href: splashPath(image),
+  media: `(device-width: ${screen.width}px) and (device-height: ${screen.height}px) and (-webkit-device-pixel-ratio: ${screen.ratio}) and (orientation: ${screen.landscape ? 'landscape' : 'portrait'}) and (prefers-color-scheme: ${image.scheme})`,
+}));
+
+const launchIn = (scheme: Scheme) =>
+  `:where(html){background:var(--bg-solid,${autoTheme(scheme).palette.bg});color-scheme:${scheme}}`;
 
 // Until the stylesheets arrive, the page is the launch image's colour, so iOS fades from one to the
 // other without a white frame, or in a phone's browser tab the colour the app's edges take. It has
 // no specificity, so the app's own background takes over.
-export const splashStyle = `:where(html){background:${LAUNCH_BACKGROUND};color-scheme:dark}@media ${PHONE_TAB}{:where(html){background:${edgeBackground}}}`;
+export const splashStyle = `${launchIn('dark')}@media ${SYSTEM_LIGHT}{${launchIn('light')}}@media ${PHONE_TAB}{:where(html){background:${edgeBackground}}}`;

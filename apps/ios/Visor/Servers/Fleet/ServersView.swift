@@ -21,8 +21,7 @@ struct ServersView: View {
   @State private var mode: ServersMode = .systems
   @State private var feed = ServersFeed()
   @State private var narrowing = ContainerNarrowing()
-  // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
-  @State private var vmQuery = ""
+  @State private var phoneVms = PhoneVms()
 
   private var vms: Cached<[Vm]> { app.queries[VmsService.list] }
 
@@ -34,10 +33,11 @@ struct ServersView: View {
       case .containers:
         containersBody
       case .vms:
-        PhoneVmsSection(query: $vmQuery)
+        PhoneVmsSection(model: phoneVms)
       }
     }
     .listScreen()
+    .presents(phoneVms, in: app)
     .pageTitle("Servers")
     .pinnedBar(.top) {
       Picker("View", selection: $mode) {

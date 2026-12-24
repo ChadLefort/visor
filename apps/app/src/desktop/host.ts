@@ -15,7 +15,7 @@ import type { LaunchTiming } from '~/server/runtime/launch-timing';
 
 import { desktopInstances } from './instances';
 import type { DesktopInstance } from './interactions';
-import { DEFAULT_LAUNCH_COLORS } from './launch-colors-schema';
+import { autoLaunchColors } from './launch-colors-schema';
 import type { LaunchColors } from './launch-colors-schema';
 import { launchPage } from './launch-page';
 import { createDesktopLifecycle } from './lifecycle';
@@ -177,12 +177,12 @@ const bindDesktopLifetime = (
 
 // The page sends its theme's colors on every load, so only a change is written.
 const launchColorsOf = (setup: DesktopWindowSetup) => {
-  let kept = setup.launchColors ?? DEFAULT_LAUNCH_COLORS;
+  let kept = setup.launchColors ?? autoLaunchColors('dark');
 
   return {
     launchColors: kept,
     saveLaunchColors: (colors: LaunchColors) => {
-      if (colors.background === kept.background && colors.accent === kept.accent) return;
+      if (Bun.deepEquals(colors, kept)) return;
 
       kept = colors;
       void setup.saveLaunchColors(colors).catch((error: unknown) => {

@@ -9,7 +9,7 @@ struct HomeEye: View {
   @State private var onScreen = true
   @State private var saving = ProcessInfo.processInfo.isLowPowerModeEnabled
 
-  private static let size: CGFloat = 112
+  static let size = DesktopLayout.shared.home.eye.phone
   private static let bar: CGFloat = 44
   private static let words: ClosedRange<CGFloat> = 68...178
 
@@ -23,6 +23,7 @@ struct HomeEye: View {
     .background {
       if app.dots { EyeGlow(eye: Self.size, top: Self.bar + Self.gap + Self.size / 2, words: Self.words) }
     }
+    .setsOff(from: app.start.eye)
     .onScrollVisibilityChange(threshold: 0.05) { onScreen = $0 }
     .onReceive(
       NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange).receive(on: DispatchQueue.main)
@@ -34,10 +35,6 @@ struct HomeBackground: View {
   @Environment(AppModel.self) private var app
 
   var body: some View {
-    Palette.bg
-      .overlay {
-        if app.dots { GeometryReader { room in DitherDots(shape: .loose, size: room.size) } }
-      }
-      .ignoresSafeArea()
+    Palette.bg.ignoresSafeArea().overlay { if app.dots { LooseDots() } }
   }
 }

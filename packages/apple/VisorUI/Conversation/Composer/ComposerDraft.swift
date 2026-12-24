@@ -3,19 +3,19 @@ import Observation
 import VisorKit
 
 @Observable @MainActor
-final class ConversationDraft {
-  let key: String
+final class ComposerDraft {
+  let key: String?
   let buffer: ComposerTextBuffer
   var images: [ImageAttachment] {
-    didSet { DraftStore.shared.setImages(images, for: key) }
+    didSet { if let key { DraftStore.shared.setImages(images, for: key) } }
   }
 
   var files: [UploadedFile] {
-    didSet { DraftStore.shared.setFiles(files, for: key) }
+    didSet { if let key { DraftStore.shared.setFiles(files, for: key) } }
   }
 
   var fileMentions: [FileMention] {
-    didSet { DraftStore.shared.setFileMentions(fileMentions, for: key) }
+    didSet { if let key { DraftStore.shared.setFileMentions(fileMentions, for: key) } }
   }
 
   private(set) var stashed: Bool
@@ -25,17 +25,28 @@ final class ConversationDraft {
     set { buffer.replaceAll(with: newValue) }
   }
 
-  init(key: String, instance: LinkMember?) {
-    let draftKey = DraftStore.chatKey(key, instance: instance?.id)
-    self.key = draftKey
-    let buffer = ComposerTextBuffer(DraftStore.shared.draft(for: draftKey))
-    buffer.onChange = { _, next in DraftStore.shared.set(next, for: draftKey) }
+  init(key: String) {
+    let buffer = ComposerTextBuffer(DraftStore.shared.draft(for: key))
+
+    buffer.onChange = { _, next in DraftStore.shared.set(next, for: key) }
+    self.key = key
     self.buffer = buffer
-    images = DraftStore.shared.images(for: draftKey)
-    files = DraftStore.shared.files(for: draftKey)
-    fileMentions = DraftStore.shared.fileMentions(for: draftKey)
-    stashed = DraftStore.shared.hasStash(for: draftKey)
+    images = DraftStore.shared.images(for: key)
+    files = DraftStore.shared.files(for: key)
+    fileMentions = DraftStore.shared.fileMentions(for: key)
+    stashed = DraftStore.shared.hasStash(for: key)
   }
+
+  init() {
+    key = nil
+    buffer = ComposerTextBuffer()
+    images = []
+    files = []
+    fileMentions = []
+    stashed = false
+  }
+
+  func clear() { apply(.empty) }
 
   func restore(_ message: WithdrawnMessage) {
     buffer.replaceAll(with: message.appended(to: buffer.text))
@@ -43,6 +54,8 @@ final class ConversationDraft {
   }
 
   func stash() {
+    guard let key else { return }
+
     let current = ComposerStash(content: buffer.text, images: images, files: files, fileMentions: fileMentions)
 
     guard let swapped = DraftStore.shared.swapStash(current, for: key) else { return }
@@ -52,7 +65,7 @@ final class ConversationDraft {
   }
 
   func unstash() {
-    guard let parked = DraftStore.shared.takeStash(for: key) else { return }
+    guard let key, let parked = DraftStore.shared.takeStash(for: key) else { return }
 
     let current = ComposerStash(content: buffer.text, images: images, files: files, fileMentions: fileMentions)
 

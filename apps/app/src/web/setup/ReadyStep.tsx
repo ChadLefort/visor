@@ -1,4 +1,4 @@
-import { DEFAULT_APPEARANCE, resolveTheme } from '@visor/shared/appearance/themes';
+import { DEFAULT_APPEARANCE, themeChoiceName } from '@visor/shared/appearance/themes';
 import { initialsOf } from '@visor/shared/avatars/initials';
 import { implicitModel } from '@visor/shared/setup/implicit-model';
 import { jiraSummary, READY_COPY } from '@visor/shared/setup/ready-copy';
@@ -93,7 +93,7 @@ export const ReadyStep: FC<StepProps> = ({ value, onEdit }) => {
   const photo = useOwnerPhoto();
   const logins = useModelLogins().data;
   const chosen = { ...value, ...implicitModel(value, logins) };
-  const theme = resolveTheme(useAppearance() ?? DEFAULT_APPEARANCE);
+  const appearance = useAppearance() ?? DEFAULT_APPEARANCE;
 
   const model = logins?.models.find(
     (item) => item.provider === chosen.provider && item.id === chosen.model,
@@ -109,7 +109,7 @@ export const ReadyStep: FC<StepProps> = ({ value, onEdit }) => {
           {name}
         </SummaryRow>
         <SummaryRow step="appearance" label="Theme" ready onEdit={onEdit}>
-          {theme.name}
+          {themeChoiceName(appearance)}
         </SummaryRow>
         <SummaryRow step="models" label="Model" ready={Boolean(chosen.model)} onEdit={onEdit}>
           {model?.name ?? chosen.model ?? READY_COPY.noModel}

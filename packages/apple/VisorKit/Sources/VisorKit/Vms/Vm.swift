@@ -55,6 +55,8 @@ public struct Vm: Decodable, Sendable, Hashable, Identifiable {
 
   public var id: String { folder }
 
+  public var label: String { RunsIn.label(folder) }
+
   public var folderName: String {
     let last = folder.split(separator: "/").last
     return last.map(String.init) ?? folder

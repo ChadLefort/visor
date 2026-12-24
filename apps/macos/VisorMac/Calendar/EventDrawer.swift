@@ -107,7 +107,7 @@ struct EventDrawer: View {
 
   private func start(_ request: NewChatRequest) {
     close()
-    app.compose = request
+    app.newChat(request)
   }
 
   // Visor keeps this reminder, since the event itself is Home Assistant's or Google's.

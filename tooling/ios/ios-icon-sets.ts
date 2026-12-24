@@ -2,10 +2,18 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { createFileTreeIconResolver, getBuiltInSpriteSheet } from '@pierre/trees';
+import { EYE_DOT } from '@visor/brand/dither/still-eye';
+import { stillEyePng } from '@visor/brand/dither/still-eye.node';
 import { iconPng, macIconset } from '@visor/brand/image.node';
-import { mascotPaths } from '@visor/brand/svg';
-import { BUILT_IN_THEMES, contrast, readableColor } from '@visor/shared/appearance/themes';
+import {
+  autoTheme,
+  BUILT_IN_THEMES,
+  contrast,
+  readableColor,
+} from '@visor/shared/appearance/themes';
+import type { Scheme } from '@visor/shared/appearance/themes';
 import { SEARCH_ENGINES } from '@visor/shared/browser/search-engine';
+import { HOME_EYE } from '@visor/shared/layout/desktop-layout';
 import { objectKeys } from '@visor/shared/object-keys';
 import {
   BeszelIcon,
@@ -54,9 +62,6 @@ const TEMPLATE = { 'template-rendering-intent': 'template' };
 
 const iconName = (id: string) => (id === 'one-dark' ? 'AppIcon' : `AppIcon-${id}`);
 
-const markSvg = (accent: string, size: number) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="${size}" height="${size}">${mascotPaths(accent)}</svg>`;
-
 const rgb = (hex: string) => {
   const [red, green, blue] = [1, 3, 5].map(
     (at) => Number.parseInt(hex.slice(at, at + 2), 16) / 255,
@@ -65,8 +70,15 @@ const rgb = (hex: string) => {
   return { red: red?.toFixed(3), green: green?.toFixed(3), blue: blue?.toFixed(3), alpha: '1.000' };
 };
 
-const colorSet = (hex: string) => ({
-  colors: [{ idiom: 'universal', color: { 'color-space': 'srgb', components: rgb(hex) } }],
+const srgb = (hex: string) => ({
+  idiom: 'universal',
+  color: { 'color-space': 'srgb', components: rgb(hex) },
+});
+
+const DARK = [{ appearance: 'luminosity', value: 'dark' }];
+
+const colorSet = (hex: string, dark?: string) => ({
+  colors: [srgb(hex), ...(dark ? [{ appearances: DARK, ...srgb(dark) }] : [])],
   info: INFO,
 });
 
@@ -137,7 +149,10 @@ const fileIconTable = async () => {
 export const fileIconsJson = async () => `${JSON.stringify(await fileIconTable(), null, 2)}\n`;
 
 export const colorSets = () => ({
-  [join(ASSETS, 'LaunchBackground.colorset')]: colorSet(ONE_DARK.bg),
+  [join(ASSETS, 'LaunchBackground.colorset')]: colorSet(
+    autoTheme('light').palette.bg,
+    autoTheme('dark').palette.bg,
+  ),
   [join(ASSETS, 'AccentColor.colorset')]: colorSet(ONE_DARK.accent),
   [join(WIDGET_ASSETS, 'AccentColor.colorset')]: colorSet(ONE_DARK.accent),
   [join(WIDGET_ASSETS, 'WidgetBackground.colorset')]: colorSet(ONE_DARK.bg),
@@ -147,8 +162,6 @@ type DrawnSet = {
   name: string;
   draw: () => Promise<{ contents: unknown; files: Record<string, Uint8Array> }>;
 };
-
-const DARK = [{ appearance: 'luminosity', value: 'dark' }];
 
 const imageSet = (
   name: string,
@@ -290,14 +303,21 @@ const fileTypes = () => {
   );
 };
 
+const launchMark = (scheme: Scheme) => () =>
+  Promise.resolve(
+    stillEyePng({
+      palette: autoTheme(scheme).palette,
+      width: HOME_EYE.phone * 3,
+      height: HOME_EYE.phone * 3,
+      cells: HOME_EYE.phone / EYE_DOT,
+      dot: EYE_DOT * 3,
+      radius: HOME_EYE.phone / EYE_DOT / 2,
+    }),
+  );
+
 export const drawnSets = (): DrawnSet[] => [
   ...appIcons(),
-  imageSet(
-    'LaunchMark.imageset',
-    'mark.png',
-    () => render(markSvg(ONE_DARK.accent, 360), 360),
-    false,
-  ),
+  imageSet('LaunchMark.imageset', 'mark.png', launchMark('light'), false, launchMark('dark')),
   ...providerMarks(),
   ...brandMarks(),
   ...searchEngines(),
