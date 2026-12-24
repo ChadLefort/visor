@@ -171,7 +171,6 @@ test('only timed meetings starting soon are news', () => {
 
 test('a source that fails, or isn’t watched, keeps its news as it was', async () => {
   const collect = createCollector({
-    tickets: async () => [],
     pulls: async () => {
       throw new Error('gh is signed out');
     },
@@ -185,6 +184,31 @@ test('a source that fails, or isn’t watched, keeps its news as it was', async 
   expect(
     await collect({ ...hours, sources: ['tickets', 'pulls'] } as never, chicago('09:00')),
   ).toEqual({ signals: [], unread: ['pull:', 'review:', 'fix:', 'calendar:'] });
+});
+
+test('reads the board once however many sources need it', async () => {
+  let reads = 0;
+
+  const collect = createCollector({
+    items: async () => {
+      reads += 1;
+
+      return [];
+    },
+    pulls: async () => ({ login: 'owner', authored: [], reviewing: [] }),
+    calendar: async () => [],
+    pull: async () => {
+      throw new Error('Not read.');
+    },
+  });
+
+  const { unread } = await collect(
+    { ...hours, sources: ['tickets', 'feedback'] } as never,
+    chicago('09:00'),
+  );
+
+  expect(unread).toEqual(['pull:', 'review:', 'calendar:']);
+  expect(reads).toBe(1);
 });
 
 test('a ticket finished more than a day ago is old news', () => {
