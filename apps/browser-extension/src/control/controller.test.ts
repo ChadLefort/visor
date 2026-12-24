@@ -307,12 +307,13 @@ test('mutation UUIDs are never replayed after an unknown Chrome response', async
   await f.arrived('control-result');
   f.control.failScript = true;
   f.control.duplicate = true;
+  await advance(0);
 
   const click = await f.queue({ type: 'click', node: crypto.randomUUID() });
 
-  await advance(CONTROL_POLL_MS);
   await f.arrived('control-result', 2);
   expect(await click.outcome).toEqual({ type: 'error', code: 'uncertain' });
+  await advance(0);
   await advance(CONTROL_POLL_MS);
   await f.arrived('control-result', 3);
   expect(f.injections.filter((request) => request.action.type === 'click')).toHaveLength(1);
@@ -325,6 +326,49 @@ test('mutation UUIDs are never replayed after an unknown Chrome response', async
     { type: 'error', code: 'uncertain' },
     { type: 'error', code: 'uncertain' },
   ]);
+});
+
+test('steps in a row start without waiting for a poll timer', async () => {
+  const f = await fixture();
+
+  vi.useFakeTimers();
+  await f.request(true);
+  await advance(0);
+
+  const started = Date.now();
+
+  for (let step = 1; step <= 3; step++) {
+    const { outcome } = await f.queue({ type: 'snapshot' });
+
+    expect(await outcome).toMatchObject({ type: 'text' });
+    await f.arrived('control-result', step);
+    await advance(0);
+  }
+
+  expect(Date.now()).toBe(started);
+  expect(f.injections).toHaveLength(3);
+});
+
+test.each([
+  ['holds the poll', false],
+  ['is older and answers at once', true],
+])('an idle tab asks 12 times a minute when Visor %s', async (_visor, answersAtOnce) => {
+  const f = await fixture();
+
+  f.control.answersAtOnce = answersAtOnce;
+  vi.useFakeTimers();
+  await f.request(true);
+  await advance(0);
+
+  for (let polls = 1; polls <= 12; polls++) {
+    await advance(CONTROL_POLL_MS);
+    await f.arrived('control-poll', polls);
+    await advance(0);
+  }
+
+  await nextTurn();
+  expect(f.polls).toHaveLength(answersAtOnce ? 13 : 12);
+  expect(await f.status()).toMatchObject({ state: { control: { enabled: true, error: null } } });
 });
 
 const renewals = (f: ReturnType<typeof controlFixture>) =>
@@ -413,6 +457,7 @@ test('one renewal runs at a time, and renewals stop with control', async () => {
   // A renewal still running for the old grant would reach the broker before the new grant's poll.
   await f.request(true);
   await advance(0);
+  await advance(CONTROL_POLL_MS);
   await f.arrived('control-poll', 4);
   expect(f.grantId).not.toBe(before);
   expect(f.polls[3]).toMatchObject({ renew: false, grantId: f.grantId });

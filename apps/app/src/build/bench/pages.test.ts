@@ -31,6 +31,9 @@ it('counts entry and route static imports once without unrelated routes', () => 
 
   expect(metrics.find(({ name }) => name === 'bundle: /settings js')).toMatchObject({ value: 130 });
   expect(metrics.find(({ name }) => name === 'bundle: /settings css')).toMatchObject({ value: 5 });
+  expect(metrics.find(({ name }) => name === 'bundle: /settings files')).toMatchObject({
+    value: 5,
+  });
 });
 
 for (const suffix of ['', '?tsr-split=component']) {

@@ -117,7 +117,7 @@ const PasswordFields: FC = () => {
   }
 
   if (metadata.data && !canSetOwnerPassword(metadata.data)) {
-    return <p className="setup-muted">Set a password from the desktop app in Settings, Account.</p>;
+    return <p className="setup-muted">Set a password from the desktop app, in its Settings.</p>;
   }
 
   return (

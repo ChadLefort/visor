@@ -3,7 +3,7 @@ title: Model providers
 description: Use Claude Code's sign-in, or sign in to Anthropic, OpenAI, GitHub Copilot or an API-key provider, choose a default model, and what happens when a model stops working.
 ---
 
-Visor runs conversations on models from providers you sign in to through [Pi](https://github.com/earendil-works/pi). Visor saves credentials in `~/.pi/agent/auth.json`, so sign-ins work in both Visor and Pi in your terminal.
+Visor runs conversations on models from providers you sign in to through [Pi](https://github.com/earendil-works/pi). Visor saves credentials in `~/.pi/agent/auth.json`, so sign-ins work in both Visor and Pi in your terminal. The pictures here show the web app.
 
 ## Sign in
 
@@ -22,7 +22,7 @@ The iPhone app's Settings, **Model providers** lists **Connected** and **Add a p
 
 You do not need Pi installed. Visor bundles Pi's libraries along with its own [Claude Code](#claude-through-claude-code) and [Antigravity](#antigravity) providers. If you already use Pi, Visor reads `~/.pi/agent/auth.json`, custom models in `models.json`, and your default model, thinking level and `enabledModels` in `settings.json`. Provider packages installed with `pi install` appear without restarting Visor (only the provider loads, not Pi terminal commands).
 
-![Settings, Models, with the Default model picker, Thinking, Fast mode, Keep conversations cached for, Custom model IDs and the top of Models in the picker](../../../../assets/screenshots/settings-models.webp)
+![Settings, Models in the web app, with the Default model picker, Thinking, Fast mode, Keep conversations cached for, Summarize long chats early, Custom model IDs and the top of Models in the picker](../../../../assets/screenshots/settings-models.webp)
 
 ### Anthropic
 
@@ -116,7 +116,7 @@ Settings, Models configures defaults for new chats and tasks:
 
 ### Favorites and models in the picker
 
-![Settings, Models, Models in the picker: Find a model… above the providers, Anthropic on Only chosen with Claude Haiku 5.5 switched off, and Ollama on All models](../../../../assets/screenshots/settings-models-picker.webp)
+![Settings, Models, Models in the picker: Find a model… above the providers, anthropic on Only chosen with Claude Haiku 5.5 switched off, and ollama on All models](../../../../assets/screenshots/settings-models-picker.webp)
 
 Star any model in a picker to list it under **Favorites** and filter with the **Favorites** toggle. On iPhone, that's **Favorites only** in the picker's **Filter** menu.
 

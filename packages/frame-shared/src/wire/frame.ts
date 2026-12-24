@@ -592,6 +592,14 @@ export const FRAME_PHOTO_ORDERS = [
   { id: 'shuffle', label: 'Shuffled' },
 ] as const satisfies readonly { id: FramePhotoOrder; label: string }[];
 
+export const FRAME_PHOTO_FITS = {
+  fit: { label: 'Whole photo', about: "Shows all of it, on the theme's background." },
+  fill: {
+    label: 'Fill the screen',
+    about: 'Crops around faces Immich found, or what stands out.',
+  },
+} as const;
+
 /**
  * Where to keep a photo when it's cropped and nothing better is known: centered across and a little
  * above the middle, where a subject usually sits.

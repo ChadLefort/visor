@@ -11,6 +11,7 @@ import { ghosttyWebFixes } from './src/build/ghostty-web.ts';
 import { reactAriaEnglishOnly } from './src/build/react-aria-locales.ts';
 import { reactCompilerOptions } from './src/build/react-compiler.ts';
 import { externalizeServerPackages, RESOURCE_PACKAGES } from './src/build/server-externals.ts';
+import { shellChunks } from './src/build/shell-chunks.ts';
 import { sqlText } from './src/build/sql-text.ts';
 import { textImports } from './src/build/text-imports.ts';
 import type * as RuntimeModule from './src/server/runtime/runtime.server.ts';
@@ -66,7 +67,7 @@ const HIGHLIGHTS_WASM_GROUP = {
 const CHUNK_GROUPS = [
   // React on its own, so no React Aria group pulls it in and every page loads that group.
   { name: 'react', test: /\/node_modules\/(?:react|react-dom|scheduler)\// },
-  // React Aria is over the 500 kB budget as one chunk. Its date and calendar code splits
+  // React Aria is over the file budget as one chunk. Its date and calendar code splits
   // off without what it depends on, so it imports from the rest and never the other way:
   // no page but those with a date field loads it, and no chunk cycle can run code before
   // it's ready. Every component formats dates, so the formatter stays with the rest.
@@ -225,6 +226,7 @@ export default defineConfig(async ({ command }): Promise<UserConfig> => {
       sqlText(),
       textImports(),
       externalizeServerPackages(RESOURCE_PACKAGES),
+      shellChunks(),
       lifecyclePlugin(runtime, config),
     ],
     resolve: resolveOptions(),

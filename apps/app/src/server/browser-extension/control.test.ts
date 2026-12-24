@@ -3,6 +3,7 @@ import { afterEach, expect, setSystemTime, test, vi } from 'bun:test';
 import {
   CONTROL_COMMAND_MS,
   CONTROL_LEASE_MS,
+  CONTROL_POLL_MS,
 } from '@visor/shared/browser/browser-extension-control';
 import { eventually } from '@visor/testing/eventually.fixture';
 
@@ -45,6 +46,11 @@ const fixture = async () => {
 // oxlint-disable-next-line visor/test-sleeps -- execute queues its command behind an async grant check, and nothing shows a queued command without dispatching it.
 const queued = () => Bun.sleep(1);
 
+const settled = () =>
+  new Promise<void>((resolve) => {
+    setImmediate(resolve);
+  });
+
 const dispatch = (f: Awaited<ReturnType<typeof fixture>>) =>
   eventually(async () => (await f.broker.poll(pairingId, f.grant.grantId)).command, {
     message: 'No command dispatched',
@@ -85,6 +91,88 @@ test('a renewal extends the lease and never hands out a queued command', async (
     expect((await f.broker.poll(pairingId, f.grant.grantId)).command?.action).toEqual(click);
     f.broker.close();
     expect(await result).toEqual({ type: 'error', code: 'uncertain' });
+  } finally {
+    f.broker.close();
+  }
+});
+
+test('a held poll gets its command the moment it is sent, and answers empty after the poll time', async () => {
+  const f = await fixture();
+  const held = new AbortController().signal;
+
+  vi.useFakeTimers();
+
+  try {
+    const waiting = f.broker.poll(pairingId, f.grant.grantId, { held });
+
+    await settled();
+
+    const result = f.broker.execute(origin, key, f.grant.grantId, click);
+    const { command } = await waiting;
+
+    expect(command?.action).toEqual(click);
+    expect(command?.expiresAt).toBe(start + CONTROL_COMMAND_MS);
+
+    if (!command) throw new Error('No command dispatched');
+
+    await f.broker.result(pairingId, { grantId: f.grant.grantId, id: command.id, output });
+    expect(await result).toEqual(output);
+
+    const idle = f.broker.poll(pairingId, f.grant.grantId, { held });
+
+    await settled();
+    vi.advanceTimersByTime(CONTROL_POLL_MS);
+    expect(await idle).toEqual({ expiresAt: Date.now() + CONTROL_LEASE_MS, command: null });
+  } finally {
+    f.broker.close();
+  }
+});
+
+test('only the latest held poll takes a command, and a lost caller never does', async () => {
+  const f = await fixture();
+  const lost = new AbortController();
+  const held = new AbortController().signal;
+
+  try {
+    const first = f.broker.poll(pairingId, f.grant.grantId, { held: lost.signal });
+
+    await settled();
+    lost.abort();
+    expect((await first).command).toBeNull();
+
+    const replaced = f.broker.poll(pairingId, f.grant.grantId, { held });
+
+    await settled();
+
+    const latest = f.broker.poll(pairingId, f.grant.grantId, { held });
+
+    expect((await replaced).command).toBeNull();
+    await settled();
+
+    const result = f.broker.execute(origin, key, f.grant.grantId, click);
+
+    expect((await latest).command?.action).toEqual(click);
+    f.broker.close();
+    expect(await result).toEqual({ type: 'error', code: 'uncertain' });
+  } finally {
+    f.broker.close();
+  }
+});
+
+test.each(['revoke', 'close'] as const)('a held poll is refused at once on %s', async (change) => {
+  const f = await fixture();
+
+  try {
+    const waiting = f.broker.poll(pairingId, f.grant.grantId, {
+      held: new AbortController().signal,
+    });
+
+    await settled();
+
+    if (change === 'revoke') f.broker.revoke(pairingId, f.grant.grantId);
+    else f.broker.close();
+
+    await expect(waiting).rejects.toThrow();
   } finally {
     f.broker.close();
   }
@@ -171,9 +259,7 @@ test('timeout never redelivers a dispatched mutation and late results fail close
   try {
     const result = f.broker.execute(origin, key, f.grant.grantId, click);
 
-    await new Promise((resolve) => {
-      setImmediate(resolve);
-    });
+    await settled();
 
     const { command } = await f.broker.poll(pairingId, f.grant.grantId);
 

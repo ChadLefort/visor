@@ -6,8 +6,10 @@ import { useRead } from '../backend/useRead';
 
 const ToolsSchema = z.object({ vm: z.boolean() });
 
+export const useVmsInstalled = () => useRead({ path: API_PATHS.tools, schema: ToolsSchema })?.vm;
+
 export const useVms = () => {
-  const installed = useRead({ path: API_PATHS.tools, schema: ToolsSchema })?.vm;
+  const installed = useVmsInstalled();
 
   return useRead({
     path: API_PATHS.vms,

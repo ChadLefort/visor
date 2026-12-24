@@ -92,17 +92,20 @@ const prompted = async (command: string[], failure: string) => {
   if ((await prompt.exited) !== 0) throw new Error(failure);
 };
 
-// A profile copied from another machine has no device key for this one, so local sign-in is refused.
+// A profile copied from another machine has no working device key here, so local sign-in is refused.
 const enrollCopiedProfile = async (database: string) => {
   // Imported here because setup installs the packages it needs.
-  const [{ sharedDeviceCredential }, canonical] = await Promise.all([
-    import('../server/auth/profiles/shared-profile'),
-    realpath(database),
-  ]);
+  const [{ sharedDeviceCredential }, { trustsThisDevice }, { lazyOsIdentity }, canonical] =
+    await Promise.all([
+      import('../server/auth/profiles/shared-profile'),
+      import('../server/auth/profiles/device-trust'),
+      import('../server/auth/os-identity'),
+      realpath(database),
+    ]);
 
   const credential = sharedDeviceCredential(canonical);
 
-  if (await exists(credential)) return;
+  if (await trustsThisDevice(canonical, { credential, identity: lazyOsIdentity() })) return;
 
   console.log("  Copied profile: trust this machine as the owner's device.");
   // Enrollment needs the database to itself.

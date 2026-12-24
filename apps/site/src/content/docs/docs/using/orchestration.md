@@ -54,6 +54,8 @@ Runs can use subagents and inherit the orchestrator's guard rules, but cannot sp
 
 In the web app, the Runs panel sits at the top of the progress block above the composer. In the Mac and iPhone apps, **Runs** is a section in **Details** and in the checklist, which opens when you click the conversation's title. ⌘⇧C opens the checklist on the Mac too.
 
+![A chat in the web app whose three runs are working: the Runs panel above the composer lists each with its workflow and Review as the stage it stops after, and Add a run beside the heading](../../../../assets/screenshots/runs.webp)
+
 The panel shows each run's status, title, current stage, differing project, linked instance badge when linked, and for chats its workflow and stop stage. Click a title to open the run.
 
 | Status                                                           | Means                                                    |
@@ -138,13 +140,14 @@ On [linked](/docs/settings/instances/#link-instances) instances, each split line
 | Will clone it               | No checkout exists, but the instance has a [Clone directory](#the-clone-directory) configured. |
 | Doesn't have the repository | No checkout and no clone directory; unselectable.                                              |
 | Doesn't answer              | Unreachable; unselectable.                                                                     |
-| Can't tell                  | Older version or the line's project lacks an origin remote.                                    |
+| Needs an origin remote      | The line's project has no origin remote to match; unselectable.                                |
+| Can't tell                  | Older version.                                                                                 |
 
-**Start** stays disabled while any remote line is checking, unreachable, or missing the repository without a clone directory. Visor rechecks every 15 seconds and re-enables Start automatically once resolved. If the line's project has no origin remote, you can pick an instance, but Visor refuses to save the line and says why.
+**Start** stays disabled while any remote line is checking, unreachable, or missing the repository without a clone directory. Visor rechecks every 15 seconds and re-enables Start automatically once resolved.
 
 Remote runs use the target instance's workflow for that project, matching a line's workflow only if the same workflow ID exists there, even if Orchestrator is off on the remote instance. The target must support the selected model.
 
-Visor polls remote runs every 30 seconds and brings reports and questions back under the remote instance's name. Runs that need to clone first or pull a branch show a status note while preparing.
+The other instance or VM says when a run asks something or hands back, and its report or question comes back right away under that instance's name. If that message gets lost, Visor looks at the run itself within 2 minutes. Runs that need to clone first or pull a branch show a status note while preparing.
 
 ### Runs in VMs
 

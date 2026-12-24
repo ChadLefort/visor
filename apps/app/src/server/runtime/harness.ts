@@ -98,7 +98,7 @@ export const openHarness = async (
         toolExecution: 'sequential',
         // Read on every request so cache retention changes in Settings apply on the next turn.
         get stream() {
-          return { cacheRetention: cacheRetention() };
+          return { cacheRetention: cacheRetention(), transport: 'auto' as const };
         },
         retry: { maxRetries: 3 },
         // Pi Durable flushes progress ~1/s; conversation streams follow live state meanwhile.

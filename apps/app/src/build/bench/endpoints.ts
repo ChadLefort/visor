@@ -1,14 +1,5 @@
-import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-
-import { refusingTools, testEnvironment } from '@visor/testing/isolation/isolation';
-
-import { root } from './build';
-import { childMetrics } from './child-timings';
 import type { ExpectedTimings } from './child-timings';
-import type { Metric } from './metrics';
-import { runChild } from './process';
+import { measureFixtureBackend } from './fixture-backend';
 
 /**
  * The most each request may take, in milliseconds of the backend's own time, on a profile with 300
@@ -23,6 +14,12 @@ const ENDPOINT_BUDGETS: Record<string, number> = {
   'archived page (50 rows)': 15,
   'conversation open (300 turns)': 3,
   'conversation open after a commit (300 turns)': 3,
+  'conversation earlier page 1 (3,000 calls)': 15,
+  'conversation earlier page 8 (3,000 calls)': 15,
+  'pull request diff (300 files)': 200,
+  'pull request diff again (300 files)': 100,
+  'conversation follow after a step (30 pictures)': 3,
+  'conversation follow after a step (3,000 calls)': 3,
   'conversation settings (300 turns)': 3,
   'send message (300 turns)': 5,
   'rename chat': 3,
@@ -46,27 +43,4 @@ const ENDPOINT_TIMINGS = Object.fromEntries(
   ]),
 ) satisfies ExpectedTimings;
 
-export const measureEndpoints = async (): Promise<Metric[]> => {
-  const home = await mkdtemp(join(tmpdir(), 'visor-bench-endpoints-'));
-
-  try {
-    const output = await runChild(
-      'The endpoint backend',
-      [process.execPath, '--no-env-file', join(import.meta.dir, 'endpoint-backend.ts')],
-      {
-        cwd: root,
-        env: {
-          ...testEnvironment(home, refusingTools(home)),
-          PI_CODING_AGENT_DIR: join(home, '.pi/agent'),
-          CLAUDE_CONFIG_DIR: join(home, '.claude'),
-          TMPDIR: tmpdir(),
-          NO_COLOR: '1',
-        },
-      },
-    );
-
-    return childMetrics('endpoint', output, ENDPOINT_TIMINGS);
-  } finally {
-    await rm(home, { recursive: true, force: true });
-  }
-};
+export const measureEndpoints = () => measureFixtureBackend('endpoint', ENDPOINT_TIMINGS);

@@ -225,7 +225,8 @@ it("keeps the apps' runs out of the web's trends and nightly's last good run", a
   expect(mac).toContain('1 runs');
   expect(mac).toContain('mac: cold launch');
 
-  const nightly = nightlyHistory(path, ['bundle: total js'], '2026-11-28T12:00:00.000Z');
+  const runAt = '2026-11-28T12:00:00.000Z';
+  const nightly = nightlyHistory(path, ['bundle: total js'], { runAt });
 
   expect(nightly.lastOk).toEqual({ sha: 'web' });
   expect(nightly.trends[0].points).toHaveLength(1);

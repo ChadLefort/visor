@@ -5,6 +5,8 @@ import { join } from 'node:path';
 
 import type { InstanceAnswer } from '@visor/shared/workflow/orchestration';
 
+import type { LinkedNeedsNow } from '~/server/needs/linked-needs';
+
 import { createTargets } from './linked-targets';
 
 const TOWER = { url: 'https://visor-tower.example.test', name: 'Tower' };
@@ -36,21 +38,15 @@ const checkout = async () => {
   return directory;
 };
 
-const targets = (asked: string[]) =>
-  createTargets({
-    link: () => ({
-      peers: () => [TOWER, STUDIO, ATTIC],
-      linkedNow: async () => [
-        { instance: TOWER, items: [], commands: 1 },
-        { instance: STUDIO, items: [] },
-        { instance: ATTIC, items: [], error: 'timed out' },
-      ],
-      peerFetch: async (url) => {
-        if (url.startsWith(ATTIC.url)) throw new TypeError('That instance is offline.');
+const NOW: LinkedNeedsNow = [
+  { instance: TOWER, items: [], commands: 1 },
+  { instance: STUDIO, items: [] },
+  { instance: ATTIC, items: [], error: 'timed out' },
+];
 
-        return new Response(null, { status: 200 });
-      },
-    }),
+const targets = (asked: string[], linkedNow = async () => NOW) =>
+  createTargets({
+    link: () => ({ peers: () => [TOWER, STUDIO, ATTIC], linkedNow }),
     listed: () => ({ places: [], vms: [] }),
     modelState: { initialize: async () => {}, availableModels: async () => [] },
     instancesFor: async (repository, online) =>
@@ -79,4 +75,26 @@ test('an instance running only commands is busy, even for a conversation outside
     { name: 'Studio', online: true, busy: false },
     { name: 'Attic', online: false },
   ]);
+});
+
+test('an instance whose answer cannot be read is online, though nobody knows how busy', async () => {
+  const { instances } = await targets([], async () => [
+    { instance: TOWER, items: [], unreadable: true, error: "Tower sent an answer it can't read." },
+  ])(undefined);
+
+  expect(instances).toContainEqual({ name: 'Tower', online: true });
+});
+
+test('one that fell asleep holds up nobody once it was heard from, and its next answer counts', async () => {
+  const asleep = Promise.withResolvers<LinkedNeedsNow>();
+  let answer = async () => NOW;
+  const read = targets([], () => answer());
+  const known = await read(undefined);
+
+  answer = () => asleep.promise;
+  expect(await read(undefined)).toEqual(known);
+
+  asleep.resolve([{ instance: TOWER, items: [], error: 'timed out' }]);
+  answer = async () => [{ instance: TOWER, items: [], error: 'timed out' }];
+  expect((await read(undefined)).instances).toContainEqual({ name: 'Tower', online: false });
 });

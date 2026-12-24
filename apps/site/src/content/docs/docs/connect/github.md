@@ -28,7 +28,7 @@ Once signed in, setup's Tools step marks **GitHub CLI** as **Ready** and **GitHu
 
 Visor runs `gh` using the backend's `PATH`. Running `gh auth refresh` or signing in again takes effect without restarting Visor.
 
-![Settings, GitHub, where Repositories is set to All, Only mine or Only my organizations'](../../../../assets/screenshots/settings-github.webp)
+![Settings, GitHub in the web app, where Repositories is set to All, Only mine or Only my organizations'](../../../../assets/screenshots/settings-github.webp)
 
 ## Choose whose pull requests show
 

@@ -4,7 +4,7 @@ import { cameraVariant } from '@visor/frame-shared/layout/cards';
 import { DEFAULT_FRAME_LAYOUT } from '@visor/frame-shared/wire/frame';
 import type { FrameLayout } from '@visor/frame-shared/wire/frame';
 
-import { cameraLabel, lastEvent, parseRing } from './ring';
+import { cameraLabel, FRAME_CAMERA_EVENT_CASES, lastEventText, parseRing } from './ring';
 
 const DOOR = 'camera.front_gate_doorbell';
 
@@ -48,20 +48,18 @@ describe('doorbell rings', () => {
     expect(cameraLabel(DOOR, layoutWith({}), undefined).title).toBe('Front door');
   });
 
-  test('picks the later of the last ring and motion', () => {
-    const ring = '2026-11-12T19:00:00.000Z';
-    const motion = '2026-11-12T19:30:00.000Z';
+  test('says the later of the last ring and motion, and when', () => {
+    for (const { ring, motion, now, shows } of FRAME_CAMERA_EVENT_CASES) {
+      const camera = { id: DOOR, name: 'Door', ring, motion };
 
-    expect(lastEvent({ id: DOOR, name: 'Door', ring, motion })).toEqual({
-      kind: 'motion',
-      at: new Date(motion),
-    });
-    expect(lastEvent({ id: DOOR, name: 'Door', ring })).toEqual({
-      kind: 'ring',
-      at: new Date(ring),
-    });
-    expect(lastEvent({ id: DOOR, name: 'Door' })).toBeUndefined();
-    expect(lastEvent(undefined)).toBeUndefined();
+      expect({ ring, motion, shows: lastEventText(camera, new Date(now)) }).toEqual({
+        ring,
+        motion,
+        shows,
+      });
+    }
+
+    expect(lastEventText(undefined, new Date())).toBe('Nothing yet');
   });
 
   test('shows live video from 4 by 3', () => {

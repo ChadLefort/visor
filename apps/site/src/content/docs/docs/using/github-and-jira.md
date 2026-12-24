@@ -39,11 +39,14 @@ A PR page shows conversation, file diffs, and check logs. You can comment, add i
 - **Viewed files.** The **Viewed** box on a file in the diff marks it viewed on GitHub, and folds it. GitHub clears the mark when the file changes again.
 - **Merge.** Offers repository-allowed methods, confirms first, and checks the displayed head commit so newer pushes fail safely. In the web app it is under **Merge** beside the conversation. In the Mac app, click the PR's status, such as **Open**, and choose **Merge…**.
 - **Status.** Mark a draft ready, convert to draft, close while keeping the branch, or reopen if the branch still exists. Merged PRs cannot change.
+- **Stacks.** Merging a pull request in a stack also merges the ones below it, from the bottom up, and stops at the first one a rule blocks. The button says how many, like **Merge 3 pull requests**.
+- **Reviewers, labels and description.** Click **Request a reviewer** to add one. Beside each reviewer you can ask again or take the request back. **Edit labels** and **Edit description** change the rest.
+- **Re-run checks.** Under **Re-run**, pick one job, the failed jobs or all of them. Visor asks first, because it uses the repository's Actions minutes.
 - **Logs and images.** Job logs load per job via GitHub's REST API using an in-memory `gh` token that is never stored, keeping duplicate step names separate. Private images resolve server-side without passing credentials to downloads; unavailable images link to GitHub.
 
 ## Jira
 
-![The Jira page's board, filterable by person, with To Do, In Progress, Code Review and a QA column that holds In QA and QA Passed](../../../../assets/screenshots/jira.webp)
+![The Jira page's board, filterable by person, with To Do, In Progress, Code Review and QA columns, and one ticket in QA marked QA Passed](../../../../assets/screenshots/jira.webp)
 
 Jira loads your board when `JIRA_API_TOKEN` is set, using the jira CLI site and login from [Connect Jira](/docs/connect/jira/). Click the board name beside **Jira** to switch boards, saved per device; see [Pick your board](/docs/connect/jira/#pick-your-board).
 

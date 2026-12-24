@@ -137,6 +137,8 @@ export type AppLane = keyof typeof APP_RUNS;
 
 const WEB_RUNS = `NOT (${APP_RUNS.ios} OR ${APP_RUNS.mac})`;
 
+const laneRuns = (app: AppLane | undefined) => (app ? APP_RUNS[app] : WEB_RUNS);
+
 export const appLane = (platform: string): AppLane | undefined => {
   if (platform.startsWith('iphone')) return 'ios';
 
@@ -156,7 +158,7 @@ const readHistory = (path: string, last: number, app: AppLane | undefined) => {
 
     const runs = db
       .query<{ id: string; sha: string; run_at: string }, [number]>(
-        `SELECT id, sha, run_at FROM runs WHERE ${app ? APP_RUNS[app] : WEB_RUNS} ORDER BY run_at DESC, rowid DESC LIMIT ?`,
+        `SELECT id, sha, run_at FROM runs WHERE ${laneRuns(app)} ORDER BY run_at DESC, rowid DESC LIMIT ?`,
       )
       .all(last)
       .reverse();
@@ -224,7 +226,11 @@ export const formatHistory = async (path: string, last: number, app?: AppLane) =
   ].join('\n');
 };
 
-export const nightlyHistory = (path: string, names: string[], runAt: string) => {
+export const nightlyHistory = (
+  path: string,
+  names: string[],
+  { runAt, app }: { runAt: string; app?: AppLane },
+) => {
   if (!existsSync(path)) return { lastOk: undefined, trends: [] };
 
   const db = new Database(path, { readonly: true });
@@ -235,7 +241,7 @@ export const nightlyHistory = (path: string, names: string[], runAt: string) => 
     const lastOk =
       db
         .query<{ sha: string }, [string]>(
-          `SELECT sha FROM runs WHERE status = 'ok' AND run_at < ? AND ${WEB_RUNS} ORDER BY run_at DESC, rowid DESC LIMIT 1`,
+          `SELECT sha FROM runs WHERE status = 'ok' AND run_at < ? AND ${laneRuns(app)} ORDER BY run_at DESC, rowid DESC LIMIT 1`,
         )
         .get(runAt) ?? undefined;
 
@@ -243,7 +249,7 @@ export const nightlyHistory = (path: string, names: string[], runAt: string) => 
       { run_at: string; status: RunStatus; value: number | null; unit: string | null },
       [string, string]
     >(
-      `SELECT r.run_at, r.status, m.value, m.unit FROM runs r LEFT JOIN metrics m ON m.run_id = r.id AND m.name = ? WHERE r.run_at <= ? AND ${WEB_RUNS} ORDER BY r.run_at DESC, r.rowid DESC LIMIT 7`,
+      `SELECT r.run_at, r.status, m.value, m.unit FROM runs r LEFT JOIN metrics m ON m.run_id = r.id AND m.name = ? WHERE r.run_at <= ? AND ${laneRuns(app)} ORDER BY r.run_at DESC, r.rowid DESC LIMIT 7`,
     );
 
     return {

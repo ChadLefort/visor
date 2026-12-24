@@ -271,7 +271,7 @@ class WorkingCard(deps: CardDeps) : ListCard(deps, "Working", null, false) {
   }
 }
 
-class TodosCard(deps: CardDeps, idle: Boolean, titled: Boolean = true) : ListCard(deps, "To-dos", "check", idle, titled) {
+class TodosCard(deps: CardDeps, idle: Boolean, titled: Boolean = true) : ListCard(deps, FrameCopy.TODOS, "check", idle, titled) {
   private val ticks = HashMap<String, Pair<Boolean, Boolean>>()
 
   override fun bind(now: Long) {

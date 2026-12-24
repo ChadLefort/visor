@@ -4,6 +4,7 @@ import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import com.visor.frame.data.Card as LayoutCard
+import com.visor.frame.logic.CameraText
 import com.visor.frame.logic.CardSizes
 import com.visor.frame.logic.Entities
 
@@ -47,6 +48,7 @@ class CameraCard(private val deps: CardDeps, private val card: LayoutCard) : Car
   override fun bind(now: Long) {
     val name = card.title ?: card.entity?.let { deps.store.cameras[it]?.name } ?: card.entity ?: "Camera"
     header.name.say(name)
+    if (!live) header.status(CameraText.lastEvent(card.entity?.let { deps.store.cameras[it] }, now, deps.formats))
     header.more.contentDescription = "$name settings"
   }
 

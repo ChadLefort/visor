@@ -91,12 +91,12 @@ test('the bar stays pinned at the top while scrolling the transcript, without sh
   expect(await heading(page).boundingBox()).toEqual(initialHeading);
   expect(await timeline(page).boundingBox()).toEqual(initialTimeline);
 
-  const [first, bar] = await Promise.all([
-    page.getByText('Question 1?', { exact: true }).boundingBox(),
-    heading(page).boundingBox(),
-  ]);
+  const bar = await heading(page).boundingBox();
+  const first = page.getByText('Question 1?', { exact: true });
 
-  expect(first?.y).toBeGreaterThanOrEqual((bar?.y ?? 0) + (bar?.height ?? 0));
+  await expect
+    .poll(async () => (await first.boundingBox())?.y)
+    .toBeGreaterThanOrEqual((bar?.y ?? 0) + (bar?.height ?? 0));
   expect(
     await page.evaluate(() => ({
       windowY: scrollY,

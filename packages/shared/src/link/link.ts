@@ -203,6 +203,7 @@ export const LinkedItemsSchema = z.object({
   items: z.array(LinkedItemSchema),
   splits: z.catch(z.optional(z.array(LinkedItemSchema)), undefined),
   commands: z.catch(z.optional(z.number().check(z.int(), z.minimum(0))), undefined),
+  standings: z.catch(z.optional(z.record(z.string(), z.string())), undefined),
   vms: z.catch(z.optional(z.array(LinkedVmSchema)), undefined),
 });
 

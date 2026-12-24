@@ -30,7 +30,7 @@ struct PullDiffPane: View {
             } header: {
               header(file)
                 .id(file.path)
-                .onScrollVisibilityChange(threshold: 0.01) { visible in
+                .onFileVisibilityChange { visible in
                   updateVisible(file.path, visible: visible)
                 }
                 .task(id: ThemeStore.shared.theme.syntax) { await model.color(file, app) }

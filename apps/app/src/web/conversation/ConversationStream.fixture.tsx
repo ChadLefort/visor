@@ -82,6 +82,13 @@ export const openFixtureStream = (client: QueryClient) => {
           : initial.messages,
         partial: settled ? '' : text,
       }),
+    streamThinking: (partialThinking: string) =>
+      send({
+        ...initial,
+        ticket: { ...initial.ticket, status: 'running' },
+        partial: '',
+        partialThinking,
+      }),
     reconnectReply: () => {
       held = undefined;
       FixtureSource.current.dispatchEvent(new Event('open'));

@@ -6,6 +6,7 @@ import { LRUCache } from 'lru-cache';
 
 import { readImageDimensions } from './dimensions';
 import { chatSizedImage, decodable } from './screenshot';
+import { smallerImage } from './webp';
 
 type Block = TextContent | ImageContent;
 
@@ -48,7 +49,7 @@ const fitImage = async (block: ImageContent, maxSide: number): Promise<Block> =>
 
 const fitBlocks = async (
   content: readonly Block[],
-  maxSide: number,
+  fit: (block: ImageContent) => Promise<Block>,
   failed: (block: ImageContent) => Block,
 ) => {
   const fitted: Block[] = [];
@@ -56,7 +57,7 @@ const fitBlocks = async (
   for (const block of content) {
     fitted.push(
       block.type === 'image'
-        ? await fitImage(block, maxSide).catch((error: unknown) => {
+        ? await fit(block).catch((error: unknown) => {
             logger.warning('Visor could not shrink an image: {error}', { error });
 
             return failed(block);
@@ -68,8 +69,14 @@ const fitBlocks = async (
   return fitted.every((block, index) => block === content[index]) ? undefined : fitted;
 };
 
+const storedImage = async (block: ImageContent) => {
+  const fitted = await fitImage(block, CHAT_IMAGE_SIDE);
+
+  return fitted.type === 'image' ? smallerImage(fitted) : fitted;
+};
+
 const fitForStorage = (content: readonly Block[]) =>
-  fitBlocks(content, CHAT_IMAGE_SIDE, (block) => block);
+  fitBlocks(content, storedImage, (block) => block);
 
 export const fitStoredImages = async (content: Block[]) =>
   (await fitForStorage(content)) ?? content;
@@ -79,14 +86,14 @@ const fitMessage = async (message: Message): Promise<Message> => {
 
   if (typeof message.content === 'string') return message;
 
-  const content = await fitBlocks(message.content, MAX_SIDE, leftOut);
+  const content = await fitBlocks(message.content, (block) => fitImage(block, MAX_SIDE), leftOut);
 
   return content ? { ...message, content } : message;
 };
 
 // oxlint-disable-next-line visor/comments -- Claude Code shrinks only the copy it sends, and one refused image fails every later turn
 /**
- * Shrinks every tool result image over chat size before it is stored, and before each request every
+ * Shrinks every tool result image over chat size and packs PNGs tighter before they are stored, and before each request every
  * image in the history over the limit, returning the same array when none is. History saved before
  * entries were shrunk, or moved off Claude Code, can hold larger ones; history within the limit stays
  * as it is so its prompt cache holds.

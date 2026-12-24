@@ -1,7 +1,7 @@
 import { defineDoc } from '@earendil-works/pi-durable';
 import type { ConversationId, Harness, Tx } from '@earendil-works/pi-durable';
-import { ArchiveRequestSchema, AutoArchiveRequestSchema } from '@visor/shared/chats/archive';
-import type { ArchiveRequest, AutoArchiveRequest } from '@visor/shared/chats/archive';
+import { ArchiveRequestSchema } from '@visor/shared/chats/archive';
+import type { ArchiveRequest } from '@visor/shared/chats/archive';
 import { needsOwnerDecision, waitsOnOwner } from '@visor/shared/chats/ticket';
 import type { TicketState } from '@visor/shared/chats/ticket';
 import { ticketNoticeId } from '@visor/shared/notifications/notices';
@@ -169,9 +169,6 @@ export const withArchiveMark = async <Item extends TicketState>(
 export const parseArchive = (input: unknown) =>
   parseRequest(ArchiveRequestSchema, input, 'Choose a conversation to archive or bring back.');
 
-export const parseAutoArchive = (input: unknown) =>
-  parseRequest(AutoArchiveRequestSchema, input, 'Provide the conversations to archive and why.');
-
 export const setArchived = async (
   { root, context }: FeatureContext,
   { key, archived }: ArchiveRequest,
@@ -200,9 +197,15 @@ export const setArchived = async (
   }, context);
 };
 
+/**
+ * A conversation whose work shipped, with what says so, like its Jira ticket's status. A reason
+ * archives a conversation once, so one the owner brings back stays until a new reason comes.
+ */
+export type ArchiveReason = { key: string; reason: string };
+
 export const autoArchive = async (
   { root, context }: FeatureContext,
-  { items }: AutoArchiveRequest,
+  items: readonly ArchiveReason[],
 ) => {
   const conversation = root();
 

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'bun:test';
 
-import { LINK_CHANGED_PATH, LINK_NOW_PATH } from '@visor/shared/link/link';
+import { LINK_CHANGED_PATH, LINK_LINE_PATH, LINK_NOW_PATH } from '@visor/shared/link/link';
 import type { LinkedItem } from '@visor/shared/link/link';
 
 import { mountRoutes } from '~/lib/http/routes.fixture';
@@ -9,7 +9,7 @@ import { needsDependencies } from '~/server/needs/needs.fixture';
 import { createNeedsRoutes } from '~/server/needs/route';
 import { createNeeds } from '~/server/needs/service';
 
-import { closeLinked, imacUrl, linkedTrio, towerUrl } from './link-network.fixture';
+import { closeLinked, imacUrl, linkedTrio, macbookUrl, towerUrl } from './link-network.fixture';
 import type { LinkedNode } from './link-network.fixture';
 
 const finished: LinkedItem = {
@@ -45,6 +45,7 @@ const followNeeds = async ({ service }: LinkedNode) => {
     '/api',
     createNeedsRoutes(needs, {
       commits: service.linkedChanges,
+      wake: () => () => {},
       watch: service.watchLinked,
       streams: new Set(),
       reads: new Set(),
@@ -173,4 +174,25 @@ test('one on an older Visor is read again once its answer is old, and telling it
   advance(30_000);
   expect((await tower.service.linkedNow())[0]?.items).toEqual([]);
   expect(calls(macbook, LINK_NOW_PATH)).toBe(asked + 1);
+});
+
+test('one that opens its line is read again while someone follows, since a restart forgets whom it was to tell', async () => {
+  const { tower, macbook } = await linkedTrio();
+  const stop = tower.service.watchLinked(() => undefined);
+
+  await tower.service.linkedNow();
+  await settle();
+
+  const read = calls(macbook, LINK_NOW_PATH);
+  const closing = new AbortController();
+
+  tower.service.openLine(
+    { url: macbookUrl, name: 'MacBook', key: '' },
+    new Request(`${towerUrl}${LINK_LINE_PATH}`, { method: 'POST', signal: closing.signal }),
+    { streams: new Set() },
+  );
+  await settle();
+  expect(calls(macbook, LINK_NOW_PATH)).toBe(read + 1);
+  closing.abort();
+  stop();
 });

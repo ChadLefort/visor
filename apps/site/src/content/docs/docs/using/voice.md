@@ -19,7 +19,7 @@ Discord voice messages use `whisper.bin`, receive voice replies, and save in `vo
 
 In the web app, `/voice` in a chat turns on voice mode for it. The message box becomes the dictation bar and keeps listening: pause for a moment after you speak and Visor sends what you said, reads its reply aloud, then listens again. It stops listening while it talks, so it never hears itself. Press ⌃⌥⇧⌘D or the mic in the bar to mute and unmute; the cross, or `/voice` again, ends voice mode. A chat you come back to in voice mode opens muted, so the mic only opens when you ask.
 
-The Mac app has **Talk to Visor** instead. Press ⌥Space in any app, or choose it from the toolbar, the File menu or the menu bar, then ask out loud. Visor answers once you pause. With Visor's window in front it opens a drawer, where **Hands-free** keeps listening after each answer. The iPhone app has it too, and **Action button** in its Settings shows how to start it from that button.
+The Mac app has **Talk to Visor** instead. Press ⌥Space in any app, or choose it from the toolbar, the File menu or the menu bar, then ask out loud. Visor answers once you pause. With Visor's window in front it opens a drawer, where **Hands-free** keeps listening after each answer. The iPhone app has it too, and **Action button** in its Settings shows how to start it from that button. There are [widgets, controls and Siri phrases](/docs/using/iphone/#widgets-and-controls) for it too.
 
 ### Enable spoken replies in the app
 

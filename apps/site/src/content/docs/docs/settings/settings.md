@@ -5,7 +5,7 @@ description: Where each setting lives, how saving works, and the sidebar, instru
 
 ## Pages and search
 
-Settings has one page per section, grouped in the sidebar. The web app gives each page an address, `/settings/<section>`, and has these groups:
+Settings has one page per section, grouped in the sidebar. The pictures here show the web app. The web app gives each page an address, `/settings/<section>`, and has these groups:
 
 | Group         | Sections                                                                                                                  |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------- |
@@ -42,6 +42,8 @@ To revisit first-run setup without losing existing values, open Settings, Accoun
 Settings, Appearance holds the theme, background, sidebar size and message sides. The sidebar size is **Density** in the Mac app, and the iPhone app has none. **Working pets** is only in the web app.
 
 **Auto**, the first theme, draws One Dark or GitHub Light as each device's system switches between dark and light. What can't tell, like the wall frame and a Voice PE's ring, stays in One Dark.
+
+To make your own theme, pick the one closest to it and click **New theme from** with its name. Set **Name**, **Kind**, **Code colors** and each color, then click **Save theme**. Visor wears it while you edit. **Edit** and **Delete** show up while a theme of yours is picked. You can keep 20.
 
 **Background** is **Dots**, faint dots behind every page and around the eye on Home, or **Plain**, with none. It applies on every device and linked instance, and the Mac and iPhone apps have the same choice.
 
@@ -141,7 +143,7 @@ Cleanup runs hourly and never removes tickets, local tasks, or chats that are:
 
 ## Workflow stages
 
-Settings, Workflow stages configures the ordered stages for tickets and coding tasks. Visor ships two workflows: **Default** (Research through Babysit) and **Research only** (one read-only Research stage). Choose **Save workflow** to apply changes.
+Settings, Workflow stages configures the ordered stages for tickets and coding tasks. Visor ships three workflows: **Default** (Research through Babysit), **Research only** (one read-only Research stage) and **Quick fix** (Fix, Check and Publish, for a small change). If you've changed the workflows beside Default, yours stay as they are and Quick fix isn't added. Choose **Save workflow** to apply changes.
 
 ### Workflows
 
@@ -150,7 +152,7 @@ Select a workflow from the top bar to edit its stages:
 - **New workflow** creates a workflow copied from Default's stages.
 - **Duplicate** copies the selected workflow.
 - **Rename** changes the name without changing the ID, so existing references stay intact.
-- **Remove** deletes the workflow after confirmation, reassigning its projects, Jira keys and work to Default. Default can't be renamed or removed; Research only can.
+- **Remove** deletes the workflow after confirmation, reassigning its projects, Jira keys and work to Default. Default can't be renamed or removed; Research only and Quick fix can.
 
 **Save workflow** saves all workflows at once. Visor supports up to 10 custom workflows beside Default, sharing a combined limit of about 24,000 characters. In the web app, you can't edit workflows while another Settings section has unsaved changes.
 
@@ -159,6 +161,8 @@ Jira tickets follow their project key's workflow in [Settings, Jira](/docs/conne
 ### Stages
 
 The canvas shows stages in order, with tags for their rules: **Off**, **Read-only**, **Can skip**, **Approval**, **Needs PR**, **Jira**, **Council** and the check count. **Worktree** tags the first writable stage, and the next ones while those before can be skipped. In the web app, narrow windows switch to a vertical list (and phones open stages in a sheet). The Mac app's canvas scrolls sideways instead.
+
+![Settings, Workflow stages in the web app: the Default workflow's eight stages from Research to Babysit on the canvas with their tags, the dashed way around Reproduce, Add stage at the end, and Tidy up and Fit to view above](../../../../assets/screenshots/settings-stages.webp)
 
 On the canvas:
 
@@ -187,7 +191,7 @@ Each stage configures:
 
 Edits apply to tasks that haven't finished their first stage. Tasks past the first stage keep their planned stages (skipping any deleted stage) while picking up updated names, instructions and rules. Every workflow requires at least one enabled stage, the first enabled stage can't be skippable, and agents never merge, deploy or push the default branch.
 
-Use **Import workflow file** and **Export workflow file** (**Import…** and **Export…** in the Mac app) to share workflows as JSON (importing onto Default also updates global PR and Jira rules). **Use the default workflow** and **Use the shipped Research only** restore built-in defaults as unsaved drafts.
+Use **Import workflow file** and **Export workflow file** (**Import…** and **Export…** in the Mac app) to share workflows as JSON (importing onto Default also updates global PR and Jira rules). **Use the default workflow** and **Use the shipped Research only** (or Quick fix) restore built-in defaults as unsaved drafts.
 
 ```json
 {
@@ -246,13 +250,13 @@ The **Orchestrator** switch in Settings, Advanced enables the [split lane](#the-
 
 ## Models
 
-![Settings, Models, with the Default model picker, Thinking, Fast mode, Keep conversations cached for, Custom model IDs and the top of Models in the picker](../../../../assets/screenshots/settings-models.webp)
+![Settings, Models in the web app, with the Default model picker, Thinking, Fast mode, Keep conversations cached for, Summarize long chats early, Custom model IDs and the top of Models in the picker](../../../../assets/screenshots/settings-models.webp)
 
 Settings, Models configures the default model, thinking level, fast mode, provider cache duration and whether [long chats are summarized early](/docs/connect/models/#choose-a-default-model). **Models in the picker** controls which models appear per provider. In the Mac app, **Commit messages** sets the model that writes Visor's commit messages. See [favorites and models in the picker](/docs/connect/models/#favorites-and-models-in-the-picker) and [model providers](/docs/connect/models/).
 
 ## GitHub
 
-![Settings, GitHub, where Repositories is set to All, Only mine or Only my organizations'](../../../../assets/screenshots/settings-github.webp)
+![Settings, GitHub in the web app, where Repositories is set to All, Only mine or Only my organizations'](../../../../assets/screenshots/settings-github.webp)
 
 Settings, GitHub filters which pull requests and workflow runs appear on this instance: **All**, **Only mine** or **Only my organizations'**. This setting stays local to the instance and doesn't restrict Visor's own `gh` calls. See [GitHub](/docs/connect/github/).
 

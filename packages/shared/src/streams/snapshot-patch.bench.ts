@@ -19,10 +19,14 @@ const conversation = (partial: string) => ({
 
 const before = conversation(reply.slice(0, -40));
 const after = conversation(reply);
-const held = splitChanges(undefined, before, 'messages', messages, true).held;
-const patch: unknown = JSON.parse(splitChanges(held, after, 'messages', messages, true).data ?? '');
+const held = splitChanges(undefined, before, 'messages', messages, { stable: true }).held;
+
+const patch: unknown = JSON.parse(
+  splitChanges(held, after, 'messages', messages, { stable: true }).data ?? '',
+);
 
 export const benchmarks: Record<string, () => unknown> = {
-  'snapshot-patch: split 5 KB tail': () => splitChanges(held, after, 'messages', messages, true),
+  'snapshot-patch: split 5 KB tail': () =>
+    splitChanges(held, after, 'messages', messages, { stable: true }),
   'snapshot-patch: apply': () => applyPatch(before, patch, 'messages'),
 };

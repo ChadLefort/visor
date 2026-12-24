@@ -56,7 +56,7 @@ final class HistorySwipe {
     var arm = HistorySwipeArm()
   }
 
-  var commands: KeyCommands?
+  private var app: AppModel?
   private var monitor: Any?
   private var stages: [PaneID: WeakStage] = [:]
   private var watchedPanes: Set<PaneID> = []
@@ -74,7 +74,9 @@ final class HistorySwipe {
 
   private init() {}
 
-  func start() {
+  func start(_ app: AppModel) {
+    self.app = app
+
     guard monitor == nil else { return }
 
     CEFRuntime.shared.onSwipeSpent = { [weak self] in self?.pageLeft($0) }
@@ -498,8 +500,8 @@ final class HistorySwipe {
     let location = event.locationInWindow
 
     guard PaneWindows.shared.holdsPanes(window), window.attachedSheet == nil,
-      let commands, !commands.app.paletteOpen, !CodeFinderState.shared.isOpen, !commands.keyboard.guideOpen,
-      !PaneMap.shared.open, !PictureLightbox.shared.isOpen, commands.app.compose == nil
+      let app, !app.paletteOpen, !CodeFinderState.shared.isOpen, !Keyboard.shared.guideOpen,
+      !PaneMap.shared.open, !PictureLightbox.shared.isOpen, app.compose == nil
     else { return nil }
 
     let model: PaneModel

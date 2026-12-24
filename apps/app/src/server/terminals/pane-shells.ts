@@ -13,7 +13,6 @@ import type { Vm } from '@visor/shared/vms/vm-protocol';
 
 import type { KnownDirectory } from '~/server/code/directories';
 import { directoryOrHome, homeDirectory } from '~/server/runtime/home';
-import type { VmVisors } from '~/server/vm-visors/service';
 import { vmSshCommand } from '~/server/vms/ssh';
 
 import type { Terminals } from './sessions';
@@ -32,7 +31,9 @@ type WaitingShell = { folder: string; since: number; command?: string };
 
 type ShellOwner = { host: string; agent: boolean };
 
-export type VmChatPlaces = Pick<VmVisors, 'holds' | 'vmHolding'> & {
+export type VmChatPlaces = {
+  holds: (key: string) => Promise<boolean>;
+  vmHolding: (directory: string) => Promise<string | undefined>;
   chatInVm: (key: string) => Promise<Pick<Ticket, 'vm' | 'workspace'> | undefined>;
 };
 

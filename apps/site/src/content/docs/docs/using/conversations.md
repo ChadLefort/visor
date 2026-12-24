@@ -11,7 +11,10 @@ Off macOS, use Ctrl instead of ⌘. Customize or disable shortcuts in **Settings
 
 | Key   | Action                                                                                                                                                                       |
 | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ⌘P    | Open the command palette for chats, tickets, projects, and actions                                                                                                           |
+| ⌘P    | Open the [command palette](#command-palette)                                                                                                                                 |
+| ⌥⌘N   | Start a new chat in the Mac app                                                                                                                                              |
+| ⌘,    | Open Settings in the Mac app                                                                                                                                                 |
+| ⇧⌘C   | Show or hide a conversation's checklist in the Mac app                                                                                                                       |
 | ⌘E    | Toggle sidebar                                                                                                                                                               |
 | ⌘D    | Toggle run details. In the Mac app that's ⇧⌘D, and ⌘D closes a pane                                                                                                          |
 | ⌘F    | Focus conversation, which a page without one leaves, or the page filter on GitHub, Jira, and Crons. In the Mac app, a page without a conversation opens the sidebar's search |
@@ -20,6 +23,12 @@ Off macOS, use Ctrl instead of ⌘. Customize or disable shortcuts in **Settings
 | ⌘G    | Toggle the Git panel                                                                                                                                                         |
 | ⌘T    | Toggle terminal in the Linux app, or Ctrl+` in browsers. In the Mac app, open a new tab                                                                                      |
 | ⌃⌥⇧⌘D | Dictate into the message box; press again to finish, Esc to cancel. Mutes voice mode                                                                                         |
+
+The Mac app's panes and tabs have [their own shortcuts](/docs/using/panes/#shortcuts).
+
+### Command palette
+
+⌘P searches chats, tickets, projects, Jira and GitHub, and runs actions such as opening a page. In the Mac app's menus it's called **Command Menu**. Narrow it with **All**, **Chats**, **Tickets**, **Projects**, **Jira**, **GitHub** or **Actions** under the search field. In the Mac app, Tab and Shift+Tab switch between them.
 
 ### Vim navigation
 
@@ -53,13 +62,52 @@ In pickers like the palette, finder, and Jira boards, Esc enters normal mode. Fr
 
 ## Write a message
 
-![A new chat in a project, with the directory path and the choice between In the directory and New worktree above the composer](../../../../assets/screenshots/new-chat.webp)
+![A new chat in a project in the web app, with the menu open that chooses between In the directory, New worktree and existing worktrees](../../../../assets/screenshots/new-chat.webp)
 
 The composer formats Markdown live, including bold, italics, strikethrough, inline code, fenced blocks highlighted in your theme's colors, quotes, lists, and links, and sends plain Markdown. Selecting text and typing a backtick wraps it in inline code.
 
 On desktop, Enter sends and Shift+Enter inserts a newline, continuing lists and quotes until an empty item. On phones and iPads, Return inserts a newline; use the send button or ⌘Return on an iPad keyboard. Conversation links open in a new tab, and external links open in your default browser from the desktop app.
 
 In the iPhone app, tap an attached photo to mark it up full screen before sending. Draw arrows, boxes, circles, freehand lines and text labels in red, undo the last mark, and tap **Done** to replace the attachment with the marked-up copy, or **Cancel** to keep the original.
+
+### Slash commands
+
+Type `/` in the message box to list the commands that apply to the chat. Keep typing to narrow the list, and press Enter to pick one.
+
+| Command                          | What it does                                                                                      |
+| -------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `/new`                           | Start a new chat                                                                                  |
+| `/resume`                        | Find another conversation                                                                         |
+| `/btw <question>`                | [Ask on the side](#ask-on-the-side)                                                               |
+| `/todo <text>`                   | Add an item to the chat's checklist                                                               |
+| `/stop`                          | Stop the current response                                                                         |
+| `/copy`                          | Copy Visor's last reply                                                                           |
+| `/model <model>`                 | Switch the model                                                                                  |
+| `/fast`                          | Turn fast mode on or off, on models that have it                                                  |
+| `/thinking [on, off or a level]` | [Show or hide thinking](#manage-context-and-panels), or set its level                             |
+| `/context`                       | Show what's in the context window                                                                 |
+| `/compact [focus]`               | [Summarize the chat](#manage-context-and-panels) to free up context                               |
+| `/auto`, `/manual`               | Continue through a ticket's stages, or pause after each one                                       |
+| `/approve`                       | Approve the stage that's waiting                                                                  |
+| `/worktree <branch>`             | Move a project chat into its own worktree                                                         |
+| `/worktree`, `/folder`           | In a new project chat, pick a new worktree or the project directory                               |
+| `/code`, `/diff`                 | Open the chat's directory in Code, or its diff. Not on the iPhone                                 |
+| `/pr`, `/jira`                   | Open the linked pull request or Jira ticket                                                       |
+| `/fork`                          | [Fork the chat to Pi](#fork-a-chat-to-pi). Not on the iPhone                                      |
+| `/voice`                         | Turn on [voice mode](/docs/using/voice/#voice-mode), or spoken replies in the Mac and iPhone apps |
+| `/progress`                      | Show or hide the todos, agents and review sections. Not on the iPhone                             |
+| `/keys`, `/vim`                  | Show all shortcuts, or turn Vim keys on or off. Not on the iPhone                                 |
+| `/skill:<name>`                  | Run a skill                                                                                       |
+
+The terminal chat has [its own list](/docs/settings/cli/), and an agent CLI's [chat view](#chat-view-for-agent-clis) lists that agent's commands.
+
+### Quote part of a reply
+
+Select text in a message, right-click it and choose **Comment** to quote it in the message box. On a phone, a **Comment** button shows when you select text. In the Mac app, right-click a message for **Quote in reply**, which quotes all of it.
+
+### Attach a screenshot
+
+In the Mac app, press ⇧⌘S and drag over part of the screen. The picture is attached to your message. **Screenshot** is also under **+** in the message box, with **Photo**, **File**, **Link** and **Shell mode**.
 
 ### Start a chat where it works
 
@@ -201,15 +249,29 @@ In project conversations, `@` matches files from the instance's FFF index, exclu
 
 Long conversations load the latest messages first and fetch older pages as you scroll up or jump via the outline's first mark. On phones, the title bar hides while scrolling down and reappears on scroll up, showing a count of other chats with unread completions.
 
+In the Mac app, click a picture to open it larger. The left and right arrow keys step through several, ⌘0 fits a zoomed picture to the window, and **Open in Preview** opens it there.
+
 ### Manage context and panels
+
+The ring by the message box shows how full the model's context is. Click it to see what takes up the space. In the Mac and iPhone apps you can also press **Compact now** there, and say **What to keep in mind** in the summary.
 
 Run `/thinking` to show or hide the model's thinking in every chat, the same switch as [Show thinking](/docs/settings/settings/#appearance), and `/thinking on` or `/thinking off` to set it. `/thinking high`, or any level the chat's model offers, sets this chat's thinking level for the next request; a level it doesn't offer lists the ones it does. Pick **off** from the **Thinking level** chip, since `/thinking off` hides thinking.
 
 Run `/compact`, with an optional focus like `/compact the open review threads`, to summarize history and free context once the conversation is idle. If the chat is still too short to summarize, Visor says there's nothing to compact yet. Visor also summarizes long chats by itself, and [Summarize long chats early](/docs/connect/models/#choose-a-default-model) sets whether it does so early to lower cost. Agents can load `tidy_up` via `tool_search` to clear completed checklist items and finished subagents while keeping open items and active subagents.
 
+### Fork a chat to Pi
+
+To carry on in the Pi CLI, choose **Fork to Pi** in the **More** menu of a project's chat. Visor copies the conversation into a Pi session and gives you the command that resumes it, which you run on the computer that hosts Visor. You can also download the session. Changes don't sync back. The iPhone app doesn't have it.
+
 ## Use the terminal
 
-The built-in terminal runs Ghostty's emulator with your login shell, including your zsh profile, in the conversation's worktree, project directory, or home directory. In the web app, hiding the panel keeps the shell alive until the backend stops. In the Mac app a terminal is a pane: press ⌘T and pick **Terminal**. Closing the pane ends its shell, and Visor asks first if a program is running. Code view shares the same shell [beside a file and type test commands](/docs/using/code/#terminal-and-test-commands).
+The built-in terminal runs Ghostty's emulator with your login shell, including your zsh profile, in the conversation's worktree, project directory, or home directory. In the web app, hiding the panel keeps the shell alive until the backend stops. In the Mac app a terminal is a pane: press ⌘N and pick **Terminal**. Closing the pane keeps its shell, and **Reopen Closed Pane** (⌘⇧T) brings it back. If a program is running, Visor asks first, and closing ends it. See [closed panes](/docs/using/panes/#closed-panes-and-restarts). Code view shares the same shell [beside a file and type test commands](/docs/using/code/#terminal-and-test-commands).
+
+In the Mac app, right-click the terminal for **Bigger text**, **Smaller text** and **Usual text size**. The iPhone app has [keys and snippets you can arrange](/docs/using/iphone/#terminal-keys).
+
+### Rex
+
+[Rex](https://www.superlogical.com/rex) is a separate terminal app that keeps your terminal sessions running, and you install it yourself. The Mac app shows its windows as [panes](/docs/using/panes/), and the iPhone app lists them under **Terminal**, from this computer and your [linked instances](/docs/settings/instances/#name-and-switch-instances).
 
 ### Chat view for agent CLIs
 

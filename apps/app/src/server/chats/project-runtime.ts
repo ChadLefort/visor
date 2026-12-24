@@ -10,8 +10,8 @@ import { createProjectIcons } from './project-icon';
 export const createProjectActionsView = (projects: ProfileProjects) => {
   const projectIcons = createProjectIcons();
 
-  const readIcon = (path: string) =>
-    projectIcons(path).catch(
+  const optional = <Icon>(icon: Promise<Icon>) =>
+    icon.catch(
       () => /* The project still opens when its optional icon cannot be read. */ undefined,
     );
 
@@ -22,12 +22,12 @@ export const createProjectActionsView = (projects: ProfileProjects) => {
         return undefined;
       }
 
-      return readIcon(path);
+      return optional(projectIcons.read(path));
     },
     readProjectsWithIcons: async () =>
       Promise.all(
         (await projects.readProjects()).map(async (project) => {
-          const version = (await readIcon(project.path))?.version;
+          const version = (await optional(projectIcons.lastKnown(project.path)))?.version;
 
           return version ? { ...project, iconVersion: version } : project;
         }),

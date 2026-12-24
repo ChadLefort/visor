@@ -77,5 +77,6 @@ export const pageBytes = (manifest: Record<string, Chunk>, sizes: Sizes) =>
     return [
       measured('bundle', `bundle: ${page} js`, totalOf(files, sizes, '.js')),
       measured('bundle', `bundle: ${page} css`, totalOf(files, sizes, '.css')),
+      measured('bundle files', `bundle: ${page} files`, files.size),
     ];
   });

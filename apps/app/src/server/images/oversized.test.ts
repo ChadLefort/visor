@@ -6,6 +6,7 @@ import type { GenerationHooks, HookApi, ToolHooks } from '@earendil-works/pi-dur
 
 import { readImageDimensions } from './dimensions';
 import { oversizedImagesExtension } from './oversized';
+import { decodePng } from './png';
 import { encodePng, gradientPng, paint } from './png.fixture';
 
 const [generation, tool] = oversizedImagesExtension.hooks ?? [];
@@ -100,6 +101,36 @@ test('a tool result image over chat size is stored shrunk, and later turns send 
   ).toBeUndefined();
 });
 
-test('a tool result image within chat size is stored as it came', async () => {
-  expect(await screenshot(gradientPng(2000, 12))).toBeUndefined();
+test('a tool result PNG is stored as WebP with the same pixels in fewer bytes', async () => {
+  const shot = paint(640, 400, (x, y) => [(x >> 3) * 3, (y >> 3) * 5, (x * y) % 7, 255]);
+  const png = Buffer.from(encodePng(shot)).toString('base64');
+  const image = (await screenshot(png))?.output?.[0];
+
+  if (image?.type !== 'image') throw new Error('The picture was not stored.');
+
+  const stored = Buffer.from(image.data, 'base64');
+
+  expect(image.mimeType).toBe('image/webp');
+  expect(image.data.length).toBeLessThan(png.length);
+  expect(readImageDimensions(image.data)).toEqual({ width: 640, height: 400 });
+  expect(decodePng(await new Bun.Image(stored).png().bytes())).toEqual(shot);
+});
+
+test('a JPEG, and a PNG that WebP cannot make smaller or whole, are stored as they came', async () => {
+  const png = Buffer.from(gradientPng(300, 200), 'base64');
+  const jpeg = Buffer.from(await new Bun.Image(png).jpeg().bytes()).toString('base64');
+  const animation = Buffer.concat([png.subarray(0, 33), Buffer.alloc(12), png.subarray(33)]);
+  const deep = Buffer.from(png);
+
+  animation.write('acTL', 37);
+  deep[24] = 16;
+
+  for (const data of [
+    jpeg,
+    animation.toString('base64'),
+    deep.toString('base64'),
+    png.subarray(0, 40).toString('base64'),
+  ]) {
+    expect(await screenshot(data)).toBeUndefined();
+  }
 });

@@ -15,10 +15,10 @@ const jiraConfigLocation = () => ({
   configHome: process.env.XDG_CONFIG_HOME || resolve(homeDirectory(), '.config'),
 });
 
-// The Jira view uses the jira CLI's site and login with the owner's API token, when one is set.
-const ownerJiraRest = (location: ReturnType<typeof jiraConfigLocation>) => {
-  if (!process.env.JIRA_API_TOKEN) return undefined;
+const token = () => process.env.JIRA_API_TOKEN;
 
+// The Jira view uses the jira CLI's site and login with the owner's API token.
+const ownerJiraRest = (location: ReturnType<typeof jiraConfigLocation>) => {
   const readAccount = createJiraConfigReader(location, (raw) => ({
     server: parseJiraServer(raw),
     login: parseJiraLogin(raw),
@@ -26,7 +26,7 @@ const ownerJiraRest = (location: ReturnType<typeof jiraConfigLocation>) => {
 
   return createJiraRest({
     readAccount: async (signal) => (await readAccount(signal)) ?? {},
-    token: () => process.env.JIRA_API_TOKEN,
+    token,
   });
 };
 
@@ -35,6 +35,7 @@ export const ownerJira = (): Pick<ApplicationOptions, 'readJiraSite' | 'integrat
 
   return {
     readJiraSite: createJiraSiteReader(location),
-    integrationCommands: { jiraRest: ownerJiraRest(location) },
+    // Asked each time, as setup reads the owner's shell again while the backend runs.
+    integrationCommands: { jiraRest: ownerJiraRest(location), jiraReady: () => Boolean(token()) },
   };
 };

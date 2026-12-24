@@ -22,8 +22,9 @@ import { workflowLookup } from '@visor/shared/workflow/workflow-config';
 import { localImage } from '~/lib/http/response.server';
 import { createAntigravity } from '~/server/antigravity/antigravity';
 import { chatReadOnly } from '~/server/antigravity/limits';
-import { createArchive } from '~/server/archive/archive';
+import { autoArchive, createArchive } from '~/server/archive/archive';
 import { readArchivedPage } from '~/server/archive/page';
+import { createShippedArchive } from '~/server/archive/shipped';
 import type { OwnerPrincipal } from '~/server/auth/principal';
 import { createAutomaticRunGate } from '~/server/automation/gate';
 import { createBackupService } from '~/server/backups/service';
@@ -126,7 +127,7 @@ import {
   linkIdentity,
   pairingSelf,
 } from '~/server/link/application-link';
-import { linkedItems, runsInVms } from '~/server/link/items';
+import { linkedItems, runsInVms, standingsIn } from '~/server/link/items';
 import { createPairing } from '~/server/link/pairing';
 import type { LinkService } from '~/server/link/service';
 import { createBackground } from '~/server/local-backend/background';
@@ -1093,7 +1094,8 @@ const nowItemsOf = (core: ApplicationCore, parts: NowParts) => async () => {
     ),
     ...needs,
     ...fields,
-    commands,
+    commands: commands.length,
+    standings: standingsIn(current, commands),
     ...(vms.last().length ? { vms: [...vms.last()] } : {}),
   };
 };
@@ -1148,7 +1150,7 @@ const linkedInstanceStatus = (
 
 const createInstanceServices = (
   core: ApplicationCore,
-  dashboard: () => Promise<Dashboard>,
+  dashboard: Pick<ReturnType<typeof createDashboardReader>, 'shared'>,
   commits: CommitCounts,
   snapshot: (key: string) => Promise<{ messages: readonly Message[] }>,
   agentPanes: AgentPanes,
@@ -1179,7 +1181,7 @@ const createInstanceServices = (
     backendRestart: core.options.backendRestart,
     nowItems: nowItemsOf(core, {
       view: () => link.view(),
-      dashboard,
+      dashboard: dashboard.shared.read,
       dismissals,
       activities: (current) => push.linkedActivities(current),
     }),
@@ -1191,7 +1193,7 @@ const createInstanceServices = (
     frameChat: (key) =>
       readFrameChat(
         {
-          dashboard,
+          dashboard: dashboard.shared.read,
           messages: async (chat) => (await snapshot(chat)).messages,
           instances: () => mentionInstances(link.view()),
         },
@@ -1220,7 +1222,7 @@ const createInstanceServices = (
     logger.warning('Couldn’t read whether VMs can use other instances: {error}', { error });
   });
 
-  const push = createInstancePush(core, link, dashboard, commits, agentPanes);
+  const push = createInstancePush(core, link, dashboard.shared.read, commits, agentPanes);
 
   const instanceStatus = linkedInstanceStatus(core, link);
   const shared = createSharingParts(core, link);
@@ -1491,19 +1493,18 @@ const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts
     held: late.link().heldReminders(),
   }));
 
-  const dashboard = dashboardReader.read;
   const dashboardConversations = dashboardReader.conversations;
 
   const conversationKeys = async () =>
     new Set([...(await readBoardKeys(harness, core.root)), ...(await vmVisors.keys())]);
 
-  const archivedReuse = conversationCache<Ticket>(commits.counts, Number.POSITIVE_INFINITY);
+  const archivedReuse = conversationCache<Ticket>(commits.counts);
 
   const agentPanes = createAgentPanes();
 
   const instances = createInstanceServices(
     core,
-    dashboard,
+    dashboardReader,
     commits.counts,
     views.snapshot,
     agentPanes,
@@ -1539,7 +1540,8 @@ const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts
     views,
     lifecycle,
     commits,
-    dashboard,
+    dashboard: dashboardReader.read,
+    sharedDashboard: dashboardReader.shared,
     dashboardConversations,
     conversationKeys,
     archivedReuse,
@@ -1660,9 +1662,7 @@ const createJiraFeature = (core: ApplicationCore, shutdown: AbortSignal) => {
   const jira = {
     createTicket: core.createTicket,
     readAssignedJiraTickets: core.integrations.jiraReader,
-    ...(core.integrations.jiraTicketReader
-      ? { readAssignedJiraTicket: core.integrations.jiraTicketReader }
-      : {}),
+    assignedTicketReader: core.integrations.jiraTicketReader,
     beginAssignedRefresh: candidates.begin,
     saveAssignedJiraCandidates: candidates.save,
     syncAssigned: () => candidates.sync((signal) => jira.readAssignedJiraTickets(signal), shutdown),
@@ -1701,6 +1701,7 @@ const createApplicationReads = (
     repositoryProvider: core.integrations.repositoryProvider,
     jira: createJiraFeature(core, jiraSyncSignal),
     dashboard: parts.dashboard,
+    sharedDashboard: parts.sharedDashboard,
     dashboardConversations: parts.dashboardConversations,
     archived: archivedOf(core, parts),
     commits: parts.commits.counts,
@@ -1842,6 +1843,7 @@ const ownerChatOptions = (
 
 const ownerSetupActions = (
   core: ApplicationCore,
+  commits: ApplicationParts['commits'],
   agentServers: Readonly<Record<string, () => Promise<void>>>,
 ) => {
   const { readSettings, options } = core;
@@ -1868,6 +1870,10 @@ const ownerSetupActions = (
 
   return {
     ...setup,
+    refresh: async () => {
+      await setup.refresh();
+      commits.settle();
+    },
     capabilities: createCapabilitiesReader(core, () => setup.skills()),
     setSkillSlashOnly: async (name: string, slashOnly: boolean) =>
       setSkillSlashOnly((await readSettings()).skillsRoot, name, slashOnly),
@@ -1907,7 +1913,7 @@ const createApplicationActions = (
     browser,
     sites: parts.sites,
     devices: parts.devices,
-    setup: ownerSetupActions(core, agentServers),
+    setup: ownerSetupActions(core, parts.commits, agentServers),
     workspaces: createWorkspaceActions(core, parts.views.snapshot),
     localTasks,
     calendar: createCalendarFeature(core),
@@ -2090,6 +2096,16 @@ const assembleApplication = (
   lateOpened.needs = needs;
   lateOpened.windowPanes = windowPanes;
 
+  const shipped = createShippedArchive({
+    dashboard: opened.dashboard,
+    work: needs.work,
+    merged: () => opened.panels.github.readPulls(undefined, 'merged'),
+    archive: (reasons) => autoArchive(core.late, reasons),
+  });
+
+  // A VM's chats keep the VM around, so only the owner archives them.
+  if (!core.insideVm) shipped.start();
+
   return {
     ...opened,
     frame,
@@ -2105,6 +2121,7 @@ const assembleApplication = (
     browserRelay,
     background: createBackground(),
     close: () => {
+      shipped.close();
       browserRelay.close();
       windowPanes.hosts.close();
       frame.close();

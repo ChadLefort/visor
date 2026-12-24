@@ -75,6 +75,21 @@ test("a command runs on Mac against the conversation's uncommitted work, reports
   expect(git(there, 'branch', '--list', 'visor-exec-*')).toBe('');
 }, 60_000);
 
+test('a command reports back the moment it ends, long before it is looked at again', async () => {
+  const { tower: home, mac: there } = await checkouts();
+
+  await openMac(there);
+
+  const tower = await openTower(home, undefined, { timings: { pollMs: 10 * 60_000 } });
+
+  await tower.conversations.message('PROJ-1', `${RUN_ON_MAC}sleep 1`, 'followUp', 'owner-1', []);
+  await eventually(async () =>
+    (await tower.conversations.snapshot('PROJ-1')).messages.some((message) =>
+      message.text.includes('It exited with 0.'),
+    ),
+  );
+}, 60_000);
+
 test("a Mac that can't find the repository says so, and the work it was sent goes", async () => {
   const { tower: home } = await checkouts();
 

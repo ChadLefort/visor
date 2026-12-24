@@ -1,10 +1,10 @@
 import { afterEach, expect, setSystemTime, test } from 'bun:test';
-import { chmod, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 
 import type { Context, Model, Models } from '@earendil-works/pi-ai';
 import { PROVIDER_ID as CLAUDE_CODE_PROVIDER_ID } from '@earendil-works/pi-claude-code/src/model-catalog.ts';
+import { eventually } from '@visor/testing/eventually.fixture';
+
+import { installFakeClaude } from '~/server/models/claude-code/claude-code.fixture';
 
 import {
   gateClaudeArtifactTool,
@@ -36,62 +36,50 @@ afterEach(async () => {
   for (const close of cleanup.splice(0)) await close();
 });
 
-const fakeClaude = async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'visor-claude-status-'));
-  const command = join(directory, 'claude');
-  const answer = join(directory, 'answer');
-  const runs = join(directory, 'runs');
-  const previous = process.env.PI_CLAUDE_CODE_COMMAND;
+const signedOutClaude = async () => {
+  const claude = await installFakeClaude();
 
-  await writeFile(runs, '');
-  await writeFile(command, `#!/bin/sh\necho run >> '${runs}'\ncat '${answer}'\n`);
-  await chmod(command, 0o755);
-  process.env.PI_CLAUDE_CODE_COMMAND = command;
-  cleanup.push(async () => {
-    if (previous === undefined) delete process.env.PI_CLAUDE_CODE_COMMAND;
-    else process.env.PI_CLAUDE_CODE_COMMAND = previous;
+  cleanup.push(claude.close);
+  await claude.signIn(false);
 
-    await rm(directory, { recursive: true, force: true });
-  });
-
-  return {
-    answer: (status: string) => writeFile(answer, status),
-    runs: async () => (await readFile(runs, 'utf8')).split('\n').filter(Boolean).length,
-  };
+  return claude;
 };
 
-test('caches Claude Code login state, deduplicates concurrent checks, and treats failures as signed out', async () => {
-  const claude = await fakeClaude();
-  // oxlint-disable-next-line visor/comments -- bun runs every test file in one process, sharing this module
-  // Past anything another test file left cached.
-  const start = Date.now() + 86_400_000;
-  const at = (offset: number) => setSystemTime(new Date(start + offset));
+test('a sign-in counts at once, and one look serves everyone asking meanwhile', async () => {
+  const claude = await signedOutClaude();
 
-  at(0);
-  await claude.answer('{"loggedIn":true}');
+  expect(await hasClaudeArtifactLogin()).toBe(false);
+  await claude.signIn(true);
+  await claude.forget();
+
   expect(await Promise.all([hasClaudeArtifactLogin(), hasClaudeArtifactLogin()])).toEqual([
     true,
     true,
   ]);
-  expect(await claude.runs()).toBe(1);
-
-  at(59_000);
   expect(await hasClaudeArtifactLogin()).toBe(true);
-  expect(await claude.runs()).toBe(1);
+  expect(await claude.count('auth')).toBe(1);
+});
 
-  at(61_000);
-  await claude.answer('');
-  expect(await hasClaudeArtifactLogin()).toBe(false);
-  expect(await claude.runs()).toBe(2);
+test('a login a minute old answers while it is checked again, and a sign-out shows after that', async () => {
+  const claude = await signedOutClaude();
 
-  at(70_000);
-  expect(await hasClaudeArtifactLogin()).toBe(false);
-  expect(await claude.runs()).toBe(2);
+  await claude.signIn(true);
+  expect(await hasClaudeArtifactLogin()).toBe(true);
 
-  at(72_000);
-  await claude.answer('{"loggedIn":false}');
+  await claude.signIn(false);
+  await claude.forget();
+  setSystemTime(new Date(Date.now() + 61_000));
+
+  expect(await hasClaudeArtifactLogin()).toBe(true);
+  await eventually(async () => !(await hasClaudeArtifactLogin()));
+  expect(await claude.count('auth')).toBeGreaterThan(0);
+});
+
+test('a Claude Code that cannot say counts as signed out', async () => {
+  const claude = await signedOutClaude();
+
+  await claude.answerStatus('');
   expect(await hasClaudeArtifactLogin()).toBe(false);
-  expect(await claude.runs()).toBe(3);
 });
 
 const offered = async (provider: string, signedIn: () => Promise<boolean>, names: string[]) => {

@@ -506,11 +506,12 @@ export type PeerPath = VmPath | typeof LINK_CHATS_PATH | typeof LINK_REPORT_PATH
 
 const VM_CALL_MS = 2 * 60_000;
 
-const briefly = (path: PeerPath) =>
-  path === LINK_REPOSITORY_PATH ? { timeoutMs: BRIEF_CALL_MS } : undefined;
+const isBrief = (path: PeerPath) => path === LINK_CHATS_PATH || path === LINK_REPOSITORY_PATH;
+
+const briefly = (path: PeerPath) => (isBrief(path) ? { timeoutMs: BRIEF_CALL_MS } : undefined);
 
 const waitForVm = ({ path, vm }: FromVmRequest) => {
-  if (path === LINK_CHATS_PATH || path === LINK_REPOSITORY_PATH) return BRIEF_CALL_MS;
+  if (isBrief(path)) return BRIEF_CALL_MS;
 
   return vm ? VM_CALL_MS : PEER_CALL_MS;
 };
@@ -739,6 +740,7 @@ const connect = (options: LinkOptions) => {
     inStep,
     lines,
     heardFrom,
+    isAway,
     now,
     close: () => {
       leader.close();
@@ -750,7 +752,7 @@ const connect = (options: LinkOptions) => {
 };
 
 export const createLinkService = (options: LinkOptions) => {
-  const { state, inStep, lines, heardFrom, now, close } = connect(options);
+  const { state, inStep, lines, heardFrom, isAway, now, close } = connect(options);
   const backends = createLinkedBackends(state);
   const group = membership(state);
 
@@ -761,6 +763,7 @@ export const createLinkService = (options: LinkOptions) => {
       void state.changed();
     },
     close,
+    isAway,
     view: () => view(state),
     loadVms: options.loadVms,
     trade: inStep.changed,
@@ -782,7 +785,13 @@ export const createLinkService = (options: LinkOptions) => {
     peerStatus: backends.status,
     backendFor: backends.receive,
     ...group,
-    openLine: lines.open,
+    openLine: (...opening: Parameters<typeof lines.open>) => {
+      now.heardChange(opening[0].url);
+
+      return lines.open(...opening);
+    },
+    reachesHere: (url: string) =>
+      state.config !== undefined && (leads(state.config) || state.config.group.master === url),
     receive: async (caller: LinkCaller, remote: Exchange) => {
       const answer = await group.receive(caller, remote);
 

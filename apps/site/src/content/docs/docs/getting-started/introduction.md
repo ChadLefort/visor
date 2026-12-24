@@ -3,7 +3,7 @@ title: Introduction
 description: What Visor is, what it runs on, and the shortest path from download to your first chat.
 ---
 
-Visor is an app for working with coding agents side by side. Chats, files, terminals and the browser open beside each other in panes. A [workflow](/docs/getting-started/how-visor-works/) can take a ticket or a todo from research to a green pull request, and big work can [split up](/docs/using/orchestration/) across models and machines. It also has a code editor, GitHub and Jira pages, todos, a calendar and scheduled agent work.
+Visor is an app for working with coding agents side by side. Chats, files, terminals and the browser open beside each other in [panes](/docs/using/panes/). A [workflow](/docs/getting-started/how-visor-works/) can take a ticket or a todo from research to a green pull request, and big work can [split up](/docs/using/orchestration/) across models and machines. It also has a code editor, GitHub and Jira pages, todos, a calendar and scheduled agent work.
 
 Visor's backend keeps your conversations in a private profile directory, uses your own `gh` and `jira` logins, and signs in to the model providers you already pay for. The desktop app is a window onto that backend. Phones and other computers can reach it over your local network once you set a password and turn on [sharing](/docs/settings/instances/#share-on-this-network).
 

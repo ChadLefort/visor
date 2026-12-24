@@ -1,5 +1,6 @@
 package com.visor.frame.logic
 
+import com.visor.frame.data.Camera
 import com.visor.frame.data.DockFact
 import com.visor.frame.data.Entity
 import com.visor.frame.data.EntityKind
@@ -124,6 +125,18 @@ class SharedCasesTest {
       }
       assertEquals("${case.say} ${case.ms}", case.text, said)
     }
+  }
+
+  @Test
+  fun saysACamerasLastRingOrMotionAsTheSharedRulesDo() {
+    val zone = TimeZone.getTimeZone("America/New_York")
+    val formats = Formats(Locale.US, zone, is24 = false)
+    fun local(text: String) = Instants.parse(text, zone) ?: error("Bad time $text")
+    for (case in FrameCardRules.CAMERA_EVENT_CASES) {
+      val camera = Camera("Door", null, ring = case.ring?.let(::local), motion = case.motion?.let(::local))
+      assertEquals(case.shows, case.shows, CameraText.lastEvent(camera, local(case.now), formats))
+    }
+    assertEquals("Nothing yet", CameraText.lastEvent(null, 0, formats))
   }
 
   @Test

@@ -3,7 +3,7 @@ title: Jira
 description: Sign in to the Jira CLI, give Visor an API token, pick your board, map its columns to Visor's stages, and how ticket keys link.
 ---
 
-Visor connects to Jira using the [Jira CLI](https://github.com/ankitpokhrel/jira-cli) sign-in and a `JIRA_API_TOKEN` environment variable. It stores neither. Chats, projects and todos work without Jira.
+Visor connects to Jira using the [Jira CLI](https://github.com/ankitpokhrel/jira-cli) sign-in and a `JIRA_API_TOKEN` environment variable. It stores neither. Chats, projects and todos work without Jira. The pictures here show the web app.
 
 ## Install and sign in to the CLI
 
@@ -34,7 +34,7 @@ The Jira page, Needs you rows and Jira settings also require `JIRA_API_TOKEN` in
 export JIRA_API_TOKEN=your-token
 ```
 
-Restart the backend so it reloads your shell environment. Quitting and reopening the window is not enough because the backend keeps running. Use **Restart Backend** from the Visor menu on a Mac. On Linux, choose **Stop Visor's backend** in Settings, Background and reopen Visor. From a checkout, run `bun run backend:stop` then `bun run backend:start`. Visor pairs the token with the CLI's site and login against Jira's REST API, and **Jira** appears in the rail (`⌘7`). With several tabs or panes open in the Mac app, `⌘7` goes to a tab instead.
+Then press **Check again** in setup's Jira step, which reads your shell again, or restart the backend. Quitting and reopening the window is not enough because the backend keeps running. Use **Restart Backend** from the Visor menu on a Mac. On Linux, choose **Stop Visor's backend** in Settings, Background and reopen Visor. From a checkout, run `bun run backend:stop` then `bun run backend:start`. Visor pairs the token with the CLI's site and login against Jira's REST API, and **Jira** appears in the rail (`⌘7`). With several tabs or panes open in the Mac app, `⌘7` goes to a tab instead.
 
 ![Settings, Workflow, with Default mode for new tasks, Start assigned Jira tickets automatically, Pause automatic runs, the daily spend cap and how long chats are kept](../../../../assets/screenshots/settings-workflow.webp)
 
@@ -74,7 +74,7 @@ The iPhone app has the same settings under Settings, Work, **Jira**. The connect
 
 **Workflow for** displays Visor's stages as lanes holding your Jira statuses. Use **Board to map** to edit another opened board without making it the default. Drag a status to move it, or use its `...` menu, which the Mac app shows when you point at the status. In the web app, `Tab`, `Enter` and `Esc` work too. On a phone, tap the status, or **Move** beside it in the iPhone app. Statuses from split columns display their column name.
 
-![Workflow for TEST Sprint board: To Do in To do, In Progress in Building, Code Review and Ready for QA in In review, the QA column's In QA in Testing and QA Passed in QA passed, Ready to Release in Merged, and Done and Won't Do in Ignored](../../../../assets/screenshots/settings-jira-workflow.webp)
+![Workflow for TEST Sprint board: To Do and Solutioning in To do, In Progress in Building, Code Review and Ready for QA in In review, the QA column's In QA in Testing and QA Passed in QA passed, Ready to Release in Merged, and Done and Won't Do in Ignored](../../../../assets/screenshots/settings-jira-workflow.webp)
 
 | Lane      | Meaning in Visor                                                 |
 | --------- | ---------------------------------------------------------------- |
@@ -88,7 +88,7 @@ The iPhone app has the same settings under Settings, Work, **Jira**. The connect
 | Stopped   | Won't be done (optional).                                        |
 | Ignored   | Hidden from Visor's board, sidebar and Needs you.                |
 
-Merged, Done and Stopped close the ticket and remove it from My tickets. Its chat [archives](#stages-and-statuses) while the web app is open. Empty optional lanes show **Not used**.
+Merged, Done and Stopped close the ticket and remove it from My tickets. Its chat [archives](#stages-and-statuses). Empty optional lanes show **Not used**.
 
 Mappings bind to **Jira status IDs**, so renaming columns, moving statuses between columns, or renaming a status preserves lanes (only the built-in placeholder `PROJ` board matches by status name). Visor flags two issues:
 
@@ -124,7 +124,7 @@ Visor's default stages (Research, Branch, Reproduce, Implement, Validate, Review
 
 - **Agent limits.** On their own, agents can only transition ticket status (by default at Publish and Babysit once a PR is open). For a comment, a new ticket or any other change, the agent asks with the exact `jira` command; **Allow** runs it once, and **Decline** or your own answer leaves it unrun. Configure allowed stages and target statuses in Settings, Workflow stages under **Jira tickets can move here** and **Statuses tickets can move to**. See [workflow stages](/docs/settings/settings/#workflow-stages).
 - **Suggestions.** Needs you suggests transitions (such as **Move to** your first Testing status when all PRs on an In review ticket pass and are approved) without moving tickets automatically.
-- **Auto-archiving.** A linked chat archives when its ticket reaches Merged, Done, Stopped or a Jira done status on the default board. Multi-ticket chats wait until every listed ticket finishes. Needs you and archiving follow the default board on every device. The check runs only while the web app is open, in a browser or the Linux app, with the Jira view on. The Mac and iPhone apps don't run it. See [Archive](/docs/using/sidebar-and-needs-you/#archive).
+- **Auto-archiving.** A linked chat archives when its ticket reaches Merged, Done, Stopped or a Jira done status on the default board. Multi-ticket chats wait until every listed ticket finishes. Needs you and archiving follow the default board on every device. The check runs on the backend about once a minute while the Jira view is on. See [Archive](/docs/using/sidebar-and-needs-you/#archive).
 
 On a ticket's Jira page, click the status to move the ticket, or the assignee for **Assign to me** and **Unassign**. Comments take `@` mentions. See [GitHub, Jira and usage](/docs/using/github-and-jira/#jira).
 
@@ -132,7 +132,7 @@ On a ticket's Jira page, click the status to move the ticket, or the assignee fo
 
 | Problem                        | What to do                                                                                                   |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------ |
-| `JIRA_API_TOKEN` missing       | Export `JIRA_API_TOKEN` in your shell profile and restart the backend.                                       |
+| `JIRA_API_TOKEN` missing       | Export `JIRA_API_TOKEN` in your shell profile, then [turn on the Jira page](#turn-on-the-jira-page).         |
 | Jira read failed               | Run `jira me` and verify the token is valid and matches the CLI's login email.                               |
 | Assigned ticket sync failed    | Run `jira me` (or `jira init` if it fails), and confirm the default board's Building statuses exist in Jira. |
 | `jira` CLI not found           | Follow [Install and sign in to the CLI](#install-and-sign-in-to-the-cli), then restart the backend.          |

@@ -1,11 +1,10 @@
-import { whenText } from '@visor/frame-shared/devices/format';
 import { cameraVariant } from '@visor/frame-shared/layout/cards';
 import type { CardSize } from '@visor/frame-shared/layout/cards';
 import type { FrameCard } from '@visor/frame-shared/wire/frame';
 
 import type { View } from '../active/view';
 import { useCameraViews } from '../camera/lazy';
-import { lastEvent } from '../camera/ring';
+import { lastEventText } from '../camera/ring';
 import { useFrame } from '../data/store';
 import { CardHead } from '../home/SmallCards';
 import { useMinute } from '../time/clock';
@@ -15,15 +14,9 @@ import '../camera/card.css';
 
 const LastEvent = ({ camera }: { camera: string | undefined }) => {
   const minute = useMinute();
-  const event = lastEvent(useFrame('cameras')?.find(({ id }) => id === camera));
+  const info = useFrame('cameras')?.find(({ id }) => id === camera);
 
-  if (!event) return <span className="card-status">Nothing yet</span>;
-
-  return (
-    <span className="card-status">
-      {event.kind === 'ring' ? 'Rang' : 'Motion'} {whenText(event.at, new Date(minute))}
-    </span>
-  );
+  return <span className="card-status">{lastEventText(info, new Date(minute))}</span>;
 };
 
 export const CameraSlot = ({

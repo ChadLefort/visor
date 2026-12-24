@@ -25,7 +25,6 @@ export type BuildCommand = {
   derivedData: string;
   payload?: string;
   notarize: boolean;
-  dryRun: boolean;
   notaryProfile?: string;
 };
 
@@ -59,7 +58,6 @@ const BUILD_OPTIONS = {
   payload: { type: 'string' },
   notarize: { type: 'boolean', default: false },
   'no-notarize': { type: 'boolean', default: false },
-  'dry-run': { type: 'boolean', default: false },
 } as const;
 
 const parseNotarizeArgs = (args: string[], env: NodeJS.ProcessEnv): NotarizeCommand => {
@@ -86,10 +84,9 @@ const parseBuildArgs = (args: string[], env: NodeJS.ProcessEnv): BuildCommand =>
   const localSigning = values['local-signing'];
   const identity = values.identity ?? (localSigning ? undefined : env.VISOR_SIGN_IDENTITY);
   const adHoc = values['ad-hoc'];
-  const dryRun = values['dry-run'];
 
-  if (notarize && (values['no-notarize'] || dryRun)) {
-    throw new Error('--notarize cannot be combined with --no-notarize or --dry-run.');
+  if (notarize && values['no-notarize']) {
+    throw new Error('--notarize cannot be combined with --no-notarize.');
   }
 
   if (values.identity && localSigning) {
@@ -118,7 +115,6 @@ const parseBuildArgs = (args: string[], env: NodeJS.ProcessEnv): BuildCommand =>
     derivedData: resolve(values['derived-data'] ?? keptDerivedData('visor-mac-release')),
     payload: payload && resolve(payload),
     notarize,
-    dryRun,
     notaryProfile: values['notary-profile'] ?? env.APPLE_NOTARY_PROFILE,
   };
 };

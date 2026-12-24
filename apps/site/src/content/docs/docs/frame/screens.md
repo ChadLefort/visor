@@ -5,7 +5,7 @@ description: Arrange the wall frame's tabs, pages and cards in the Screens edito
 
 Every screen on the [wall frame](/docs/frame/overview/) is a 16-by-10 card grid configured in Settings, Frame. New frames start with Today, Calendar, an empty Home tab and Weather, with the clock and upcoming events over photos.
 
-![The Screens editor on the Home tab: the strip of screens along the top, Cards on the left, the Home tab drawn as the frame draws it with its room chips, and the tab's Name, Icon, rooms and Center the cards on the right](../../../../assets/screenshots/frame-screens.webp)
+![The Screens editor in the web app, on the Home tab: the strip of screens along the top, Cards on the left, the Home tab drawn as the frame draws it with its room chips, and the tab's Name, Icon, rooms and Center the cards on the right](../../../../assets/screenshots/frame-screens.webp)
 
 Under Settings, Frame, **Screens**, click any miniature screen or **Edit screens** to open the editor. **Size** sets compact, standard or large scale. **Back to photos after** sets the idle timeout (30 seconds, 1, 2, 5 or 10 minutes, or **Never**). With **Never**, the tabs stay up until someone taps the photos button in the frame's header. [Night](/docs/frame/night/) still takes over on schedule, and live cameras do not prevent idle timeout.
 

@@ -23,6 +23,7 @@ import {
   LINK_CHAT_PATH,
   LINK_CHATS_PATH,
   LINK_INSTANCE_HEADER,
+  LINK_NOW_PATH,
   LINK_REPORT_PATH,
   LinkedReportSchema,
 } from '@visor/shared/link/link';
@@ -1618,7 +1619,7 @@ test('a chat carries on a chat it started on another instance, which lists them 
 
     if (url === `${MAC}${LINK_CHATS_PATH}`) return offline ? undefined : states;
 
-    return undefined;
+    return url === `${MAC}${LINK_NOW_PATH}` ? { items: [] } : undefined;
   });
 
   const chat = await app.chats.createChat({ content: 'Plan the release', mode: 'folder' }, owner);
@@ -1702,9 +1703,11 @@ test('a chat carries on a chat it started on another instance, which lists them 
 test("a report that a chat on another instance waits on the owner makes the asking chat's Needs you row", async () => {
   const states: { chats: object[] } = { chats: [] };
 
-  const { app, owner, request } = await fixture((url) =>
-    url === `${MAC}${LINK_CHATS_PATH}` ? states : undefined,
-  );
+  const { app, owner, request } = await fixture((url) => {
+    if (url === `${MAC}${LINK_CHATS_PATH}`) return states;
+
+    return url === `${MAC}${LINK_NOW_PATH}` ? { items: [] } : undefined;
+  });
 
   const chat = await app.chats.createChat({ content: 'Plan the release', mode: 'folder' }, owner);
 

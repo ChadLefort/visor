@@ -132,7 +132,11 @@ it('reads a profile saved before there were several workflows as the default and
 
   expect(read.workflows).toBeUndefined();
   expect(read.jiraWorkflows).toBeUndefined();
-  expect(workflowChoices(read).map((choice) => choice.id)).toEqual(['default', 'research-only']);
+  expect(workflowChoices(read).map((choice) => choice.id)).toEqual([
+    'default',
+    'research-only',
+    'quick-fix',
+  ]);
   expect(workflowLookup(read)('research-only').stages).toEqual(RESEARCH_ONLY_WORKFLOW.stages);
 });
 

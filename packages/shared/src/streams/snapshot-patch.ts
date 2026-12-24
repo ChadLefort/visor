@@ -14,6 +14,18 @@ export type HeldValue = {
   revision: number;
 };
 
+const PATCH_GROWTH_HEADER = 'X-Visor-Patches';
+const PATCH_GROWTH_VALUE = 'grow';
+
+// oxlint-disable-next-line visor/comments -- installed apps drop a patch key they don't know without failing
+/** Only a client that sends these gets `grow`. */
+export const PATCH_GROWTH_HEADERS = { [PATCH_GROWTH_HEADER]: PATCH_GROWTH_VALUE } as const;
+
+export const wantsPatchGrowth = (headers: Headers) =>
+  headers.get(PATCH_GROWTH_HEADER)?.trim() === PATCH_GROWTH_VALUE;
+
+const PathSchema = z.array(z.union([z.string(), z.int().check(z.gte(0))])).check(z.minLength(2));
+
 export const StreamSnapshotSchema = z.object({
   revision: z.int().check(z.gte(0)),
   value: JsonObjectSchema,
@@ -26,6 +38,14 @@ export const SnapshotPatchSchema = z.object({
   revision: z.int().check(z.gt(0)),
   /** Text appends as [key, UTF-16 offset, tail], without repeating field names per chunk. */
   text: z.optional(z.array(z.tuple([z.string(), z.int().check(z.gte(0)), z.string()]))),
+  // oxlint-disable-next-line visor/comments -- the wire contract with the apps
+  /**
+   * Text inside another key's value, like a running tool's output, as [path, length held, UTF-16
+   * units dropped from its front, tail]. Only for a client that sends `PATCH_GROWTH_HEADERS`.
+   */
+  grow: z.optional(
+    z.array(z.tuple([PathSchema, z.int().check(z.gte(0)), z.int().check(z.gte(0)), z.string()])),
+  ),
   // oxlint-disable-next-line visor/comments
   /** Items dropped from the front of the split list as a window of the latest slides; `append.from` counts after them. */
   drop: z.optional(z.int().check(z.gt(0))),
@@ -130,22 +150,114 @@ const textTail = (before: string | undefined, data: string) => {
   return data.startsWith(open) ? `"${data.slice(open.length)}` : undefined;
 };
 
+type Growth = [path: (string | number)[], length: number, drop: number, tail: string];
+
+// oxlint-disable-next-line visor/comments -- Knuth-Morris-Pratt; a plain search goes quadratic on a progress bar's dots
+const overlap = (before: string, after: string) => {
+  const shorter = new Uint32Array(after.length);
+
+  const extend = (matched: number, unit: number) => {
+    let length = matched;
+
+    while (length && (length === after.length || after.charCodeAt(length) !== unit)) {
+      length = shorter[length - 1] ?? 0;
+    }
+
+    return after.charCodeAt(length) === unit ? length + 1 : length;
+  };
+
+  let matched = 0;
+
+  for (let at = 1; at < after.length; at++) {
+    matched = extend(matched, after.charCodeAt(at));
+    shorter[at] = matched;
+  }
+
+  matched = 0;
+
+  for (let at = 0; at < before.length; at++) matched = extend(matched, before.charCodeAt(at));
+
+  return matched;
+};
+
+// oxlint-disable-next-line visor/comments -- Swift's JSON decoder refuses a lone surrogate
+const LONE_SURROGATE = /\p{Surrogate}/u;
+
+const textGrowth = (path: Growth[0], before: string, after: string): Growth[] | undefined => {
+  const kept = after.startsWith(before) ? before.length : overlap(before, after);
+  const tail = after.slice(kept);
+
+  if (!kept || LONE_SURROGATE.test(tail)) return undefined;
+
+  return [[path, before.length, before.length - kept, tail]];
+};
+
+const growthBetween = (path: Growth[0], before: unknown, after: unknown): Growth[] | undefined => {
+  if (before === after) return [];
+
+  if (typeof before === 'string' && typeof after === 'string') {
+    return textGrowth(path, before, after);
+  }
+
+  if (typeof before !== 'object' || typeof after !== 'object' || !before || !after) {
+    return undefined;
+  }
+
+  const isList = Array.isArray(before);
+  const held = new Map(Object.entries(before));
+  const entries = Object.entries(after);
+
+  if (isList !== Array.isArray(after) || held.size !== entries.length) return undefined;
+
+  const grown: Growth[] = [];
+
+  for (const [key, entry] of entries) {
+    const inside = held.has(key)
+      ? growthBetween([...path, isList ? Number(key) : key], held.get(key), entry)
+      : undefined;
+
+    if (!inside) return undefined;
+
+    grown.push(...inside);
+  }
+
+  return grown;
+};
+
+const nestedGrowth = (key: string, before: string, data: string) => {
+  const grown = growthBetween([key], JSON.parse(before), JSON.parse(data));
+  const parts = grown?.map((growth) => JSON.stringify(growth)).join(',');
+
+  return parts && parts.length < data.length ? parts : undefined;
+};
+
 const patchData = (
   previous: HeldValue,
   next: HeldValue,
-  { drop, from }: { drop: number; from: number },
+  { drop, from, grows }: { drop: number; from: number; grows: boolean },
 ) => {
   const parts: [string, string][] = [];
   const changed = [...next.keys].filter(([key, data]) => previous.keys.get(key) !== data);
   const text: string[] = [];
+  const grown: string[] = [];
 
   const set = changed.filter(([key, data]) => {
     const before = previous.keys.get(key);
     const tail = textTail(before, data);
 
-    if (before === undefined || tail === undefined) return true;
+    if (before === undefined) return true;
 
-    text.push(`[${JSON.stringify(key)},${textLength(before)},${tail}]`);
+    if (tail !== undefined) {
+      text.push(`[${JSON.stringify(key)},${textLength(before)},${tail}]`);
+
+      return false;
+    }
+
+    const growth = grows && !data.startsWith('"') ? nestedGrowth(key, before, data) : undefined;
+
+    if (growth === undefined) return true;
+
+    grown.push(growth);
 
     return false;
   });
@@ -159,6 +271,8 @@ const patchData = (
   }
 
   if (text.length) parts.push(['text', `[${text.join(',')}]`]);
+
+  if (grown.length) parts.push(['grow', `[${grown.join(',')}]`]);
 
   if (set.length) parts.push(['set', jsonObject(set)]);
 
@@ -191,7 +305,7 @@ export const splitChanges = (
   value: Record<string, unknown>,
   split: string,
   items: unknown[],
-  stable: Stable = false,
+  { stable = false, grows = false }: { stable?: Stable; grows?: boolean } = {},
 ) => {
   const next = heldValue(value, split, items, stable, previous?.ids);
   const slide = previous && slideFrom(previous.items, next.items);
@@ -204,7 +318,7 @@ export const splitChanges = (
 
   next.revision = previous.revision;
 
-  const data = patchData(previous, next, slide);
+  const data = patchData(previous, next, { ...slide, grows });
 
   return { held: next, event: SSE_EVENTS.patch, data };
 };
@@ -226,12 +340,54 @@ const appended = (
   return [...kept.slice(0, append.from), ...append.items];
 };
 
+const grownText = (value: unknown, [path, ...change]: Growth): unknown => {
+  const [key, ...rest] = path;
+
+  if (key === undefined) {
+    const [length, drop, tail] = change;
+
+    return typeof value === 'string' && value.length === length && drop <= length
+      ? value.slice(drop) + tail
+      : undefined;
+  }
+
+  if (typeof value !== 'object' || value === null || !Object.hasOwn(value, key)) return undefined;
+
+  const entries = new Map<string | number, unknown>(
+    isUnknownArray(value) ? value.entries() : Object.entries(value),
+  );
+
+  const inside = grownText(entries.get(key), [rest, ...change]);
+
+  if (inside === undefined) return undefined;
+
+  entries.set(key, inside);
+
+  return isUnknownArray(value) ? [...entries.values()] : Object.fromEntries(entries);
+};
+
+const withGrowth = (
+  base: Record<string, unknown>,
+  growth: Growth[],
+  isTaken: (key: string) => boolean,
+) => {
+  let value: unknown = base;
+
+  for (const [path, ...change] of growth) {
+    if (isTaken(String(path[0]))) return undefined;
+
+    value = grownText(value, [path, ...change]);
+  }
+
+  return JsonObjectSchema.safeParse(value).data;
+};
+
 export const applyPatch = (base: Record<string, unknown>, patch: unknown, split: string) => {
   const parsed = SnapshotPatchSchema.safeParse(patch);
 
   if (!parsed.success) return undefined;
 
-  const { drop, append, text, set, unset } = parsed.data;
+  const { drop, append, text, grow, set, unset } = parsed.data;
   const list = appended(base[split], { drop, append });
 
   if (!list) return undefined;
@@ -256,8 +412,15 @@ export const applyPatch = (base: Record<string, unknown>, patch: unknown, split:
     tails.set(key, current + tail);
   }
 
+  const isTaken = (key: string) =>
+    key === split || tails.has(key) || Object.hasOwn(set, key) || removed.has(key);
+
+  const grown = grow ? withGrowth(base, grow, isTaken) : base;
+
+  if (!grown) return undefined;
+
   // Spread rather than assigned, so a key like __proto__ stays an own property, as JSON has it.
-  const value = { ...base, ...set, ...Object.fromEntries(tails), [split]: list };
+  const value = { ...grown, ...set, ...Object.fromEntries(tails), [split]: list };
 
   for (const key of removed) delete value[key];
 

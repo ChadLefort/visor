@@ -4,7 +4,7 @@ import type { Models } from '@earendil-works/pi-ai/models';
 import { getCurrentSystemMessage } from '@earendil-works/pi-ai/utils/transcript';
 import type { calculateContextTokens as piCalculateContextTokens } from '@earendil-works/pi-coding-agent';
 import { AgentDoc } from '@earendil-works/pi-durable';
-import type { ContextView, ConversationId, Tx } from '@earendil-works/pi-durable';
+import type { ContextView, ConversationId, EntryRecord, Tx } from '@earendil-works/pi-durable';
 import type { AgentStatus } from '@visor/shared/chats/conversation';
 import { AgentSettingsSchema } from '@visor/shared/models/model-options';
 import type { ModelOption } from '@visor/shared/models/model-options';
@@ -78,6 +78,33 @@ export const estimateActiveContext = async (view: ContextView): Promise<number> 
   return view.messages
     .filter((message) => message.role !== 'system')
     .reduce((sum, message) => sum + estimateTokens(message), system ? estimateTokens(system) : 0);
+};
+
+const LEFT_OUT = new Set<string>(['aborted', 'error', 'deferred']);
+
+export type ContextCounter = (tokens: number | undefined, entry: EntryRecord) => number | undefined;
+
+// oxlint-disable-next-line visor/comments -- which replies Pi Durable leaves out of the context
+/**
+ * Counts `estimateActiveContext` on by one entry, from the provider's latest report. Unknown, so
+ * only the whole context can tell, from a compaction or context edit until the next report.
+ */
+export const loadContextCounter = async (): Promise<ContextCounter> => {
+  const { calculateContextTokens, estimateTokens } =
+    await import('@earendil-works/pi-coding-agent');
+
+  return (tokens, { head, edits, model = [] }) => {
+    if (head !== undefined || edits?.length) return undefined;
+
+    return model
+      .filter((message) => message.role !== 'assistant' || !LEFT_OUT.has(message.stopReason))
+      .reduce<number | undefined>(
+        (total, message) =>
+          reportedTokens(message, calculateContextTokens) ||
+          (total === undefined ? undefined : total + estimateTokens(message)),
+        tokens,
+      );
+  };
 };
 
 export const readAgentStatus = async (

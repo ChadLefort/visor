@@ -1,5 +1,9 @@
+import { setImmediate as nextTurn } from 'node:timers/promises';
+
 import type {
   FileFinder,
+  GrepCursor,
+  GrepOptions,
   Result,
   WatchBatchCallback,
   WatchEvent,
@@ -36,6 +40,41 @@ export const unwrap = <T>(result: { ok: true; value: T } | { ok: false; error: s
   if (!result.ok) throw new RequestError('unavailable', result.error);
 
   return result.value;
+};
+
+const GREP_TURN_MS = 200;
+
+export const grepFiles = async (
+  finder: Pick<CodeIndex, 'grep'>,
+  pattern: string,
+  { pageSize, timeBudgetMs, ...options }: GrepOptions & { pageSize: number; timeBudgetMs: number },
+) => {
+  const deadline = performance.now() + timeBudgetMs;
+
+  const search = (cursor: GrepCursor | null, found: number) =>
+    unwrap(
+      finder.grep(pattern, {
+        ...options,
+        cursor,
+        pageSize: pageSize - found,
+        timeBudgetMs: Math.min(GREP_TURN_MS, timeBudgetMs),
+        enforceTimeBudget: true,
+      }),
+    );
+
+  const { items, regexFallbackError, nextCursor } = search(null, 0);
+  const found = { items: [...items], regexFallbackError, nextCursor };
+
+  while (found.nextCursor && found.items.length < pageSize && performance.now() < deadline) {
+    await nextTurn();
+
+    const next = search(found.nextCursor, found.items.length);
+
+    found.items.push(...next.items);
+    found.nextCursor = next.nextCursor;
+  }
+
+  return found;
 };
 
 export type WatchTiming = { retry: number; tries: number };

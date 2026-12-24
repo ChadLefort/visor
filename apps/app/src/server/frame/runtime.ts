@@ -29,7 +29,7 @@ type FrameHomeAssistant = Pick<
 
 export type FrameApplication = {
   vmVisors: { keys: () => Promise<readonly string[]> };
-  dashboard: () => Promise<Dashboard>;
+  sharedDashboard: { read: () => Promise<Dashboard> };
   link: {
     linkedNow: () => Promise<LinkedNeedsNow>;
     watchLinked: (changed: () => void) => () => void;
@@ -87,7 +87,7 @@ export const openFrame = (
     authorities,
     appDirectory,
     dashboard: async () => {
-      const [dashboard, shown] = await Promise.all([app.dashboard(), keptHere(app)]);
+      const [dashboard, shown] = await Promise.all([app.sharedDashboard.read(), keptHere(app)]);
       const { tickets, chats } = dashboard;
 
       return {

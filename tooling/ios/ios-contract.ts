@@ -57,6 +57,7 @@ import {
   FRAME_PAGE_PATH,
   FRAME_PAGES_MAX,
   FRAME_PANEL,
+  FRAME_PHOTO_FITS,
   FRAME_PHOTO_ORDERS,
   FRAME_PHOTO_SECONDS,
   FRAME_RECENT_PHOTOS,
@@ -358,6 +359,7 @@ import {
 import { ConnectionSchema } from '@visor/shared/integrations/connection';
 import { CONNECTOR_WORDS } from '@visor/shared/integrations/connector-words';
 import { MIN_HOME_ASSISTANT_TOKEN } from '@visor/shared/integrations/home-assistant';
+import { HOMEPAGE_KEY_ABOUT } from '@visor/shared/integrations/homepage';
 import { JIRA_ATTACHMENT_PATH } from '@visor/shared/jira/jira-attachments';
 import { CATEGORY_STAGES, COMMON_STAGES, JIRA_BOARD_TYPES } from '@visor/shared/jira/jira-boards';
 import {
@@ -1112,6 +1114,7 @@ const frameContract = () => ({
   brightness: FRAME_BRIGHTNESS_RANGE,
   photoSeconds: FRAME_PHOTO_SECONDS,
   photoOrders: FRAME_PHOTO_ORDERS,
+  photoFitWords: FRAME_PHOTO_FITS,
   recentPhotos: { count: FRAME_RECENT_PHOTOS, name: FRAME_RECENT_PHOTOS_NAME },
   idleAfter: { choices: FRAME_IDLE_AFTER, default: FRAME_IDLE_AFTER_DEFAULT },
   idleKinds: FRAME_IDLE_KINDS,
@@ -1599,6 +1602,7 @@ const runContract = () => ({
   voiceMarker: pattern(VOICE_MARKER),
   dictation: DICTATION,
   speechWords: SPEECH_WORDS,
+  homepageKeyAbout: HOMEPAGE_KEY_ABOUT,
   ...keyboardContract(),
   weatherWords: weatherWords(),
   search: search(),

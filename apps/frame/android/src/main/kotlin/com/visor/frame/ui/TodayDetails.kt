@@ -240,7 +240,7 @@ class ItemModal(
       button.isEnabled = !busy
       button.alpha = if (busy) 0.5f else 1f
     }
-    facts(todo, listOfNotNull("List" to "To-dos", if (todo.repeats) "Repeats" to "Comes back once it's done" else null), todo.notes, todo.links)
+    facts(todo, listOfNotNull("List" to FrameCopy.TODOS, if (todo.repeats) "Repeats" to "Comes back once it's done" else null), todo.notes, todo.links)
   }
 
   private fun head(iconName: String, titleText: String, whenLine: String, tint: Int? = null) {

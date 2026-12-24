@@ -40,9 +40,6 @@ export const useSetPins = () => {
   });
 };
 
-export const pinnedKeys = (pins: readonly Pin[] | undefined) =>
-  new Set((pins ?? []).flatMap((pin) => (pin.kind === 'item' ? [pin.key] : [])));
-
 export const emptyListText = (noun: string, pinned: number) =>
   pinned ? `No other ${noun}.` : `No ${noun} yet.`;
 

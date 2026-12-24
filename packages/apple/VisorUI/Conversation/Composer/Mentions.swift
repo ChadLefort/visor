@@ -66,6 +66,41 @@ final class MentionSearch {
   @ObservationIgnored private var remote: [RemoteChat]?
   @ObservationIgnored private var workflows: [WorkflowName]?
   @ObservationIgnored private var councils: [CouncilFile]?
+  @ObservationIgnored private var loading: Set<Source> = []
+  @ObservationIgnored private var asked: Asked?
+
+  private enum Source { case agents, workflows, councils, remote }
+
+  private struct Asked {
+    let query: String
+    let name: String
+    let level: String?
+    let wanted: String
+    let app: AppModel
+    let instances: [LinkMember]
+    let ticket: String?
+    let runningAgents: [StageAgent]
+    var files: [Option]
+
+    init(
+      _ query: String, app: AppModel, instances: [LinkMember], ticket: String?, runningAgents: [StageAgent],
+      files: [Option]
+    ) {
+      let colon = query.lastIndex(of: ":")
+
+      self.query = query
+      name = colon.map { String(query[..<$0]) } ?? query
+      level = colon.map { String(query[query.index(after: $0)...]) }
+      wanted = MentionQuery.squash(name)
+      self.app = app
+      self.instances = instances
+      self.ticket = ticket
+      self.runningAgents = runningAgents
+      self.files = files
+    }
+
+    func matches(_ text: String) -> Bool { wanted.isEmpty || MentionQuery.squash(text).contains(wanted) }
+  }
 
   static func query(in text: String) -> String? {
     MentionQuery.find(in: text, selectionStart: text.utf16.count)?.query
@@ -111,58 +146,59 @@ final class MentionSearch {
 
     guard !Task.isCancelled else { return }
 
-    let rules = MentionRules.shared
-    let colonIndex = query.lastIndex(of: ":")
-    let levelPart = colonIndex.map { String(query[query.index(after: $0)...]) }
-    let namePart = colonIndex.map { String(query[..<$0]) } ?? query
-    let wanted = MentionQuery.squash(namePart)
-    let matches = { (text: String) in wanted.isEmpty || MentionQuery.squash(text).contains(wanted) }
+    let asking = Asked(
+      query, app: app, instances: instances, ticket: ticket, runningAgents: runningAgents,
+      files: directory == nil ? [] : asked?.files ?? [])
 
-    if let modelMatch = modelThinkingOptions(query: query, name: namePart, level: levelPart, models: app.catalog.models)
-    {
-      guard !Task.isCancelled else { return }
+    asked = asking
+    loadSources(client: client, ticket: ticket, linked: !instances.isEmpty)
+    show()
 
-      options = modelMatch
+    guard let directory, let client, asking.level == nil, narrowed(asking) == nil else { return }
 
-      return
-    }
-
-    await loadCachedSources(client: client, ticket: ticket, linked: !instances.isEmpty)
+    let found = (try? await client.searchCode(query, in: directory)) ?? []
 
     guard !Task.isCancelled else { return }
 
-    if let prefixed = prefixedOptions(name: namePart, level: levelPart, rules: rules, instances: instances) {
-      options = prefixed
-
-      return
+    asked?.files = MentionQuery.rankFiles(query: query, paths: found).prefix(12).map { path in
+      Option(
+        kind: .file, token: path, label: path,
+        detail: fileLimitReached ? "File limit reached" : "",
+        mark: .symbol("doc"), disabled: fileLimitReached, filePath: path)
     }
+    show()
+  }
 
+  private func show() {
+    guard let asked else { return }
+
+    options = narrowed(asked) ?? everything(asked)
+  }
+
+  private func narrowed(_ asked: Asked) -> [Option]? {
+    modelThinkingOptions(
+      query: asked.query, name: asked.name, level: asked.level, models: asked.app.catalog.models)
+      ?? prefixedOptions(
+        name: asked.name, level: asked.level, rules: MentionRules.shared, instances: asked.instances)
+  }
+
+  private func everything(_ asked: Asked) -> [Option] {
+    let rules = MentionRules.shared
+    let matches = asked.matches
     var found: [Option] = []
 
-    found += instanceOptions(instances, matches: matches)
-    found += runningAgentOptions(runningAgents, matches: matches, prefix: rules.agentPrefix)
+    found += instanceOptions(asked.instances, matches: matches)
+    found += runningAgentOptions(asked.runningAgents, matches: matches, prefix: rules.agentPrefix)
     found += definitionOptions(matches: matches, newAgent: rules.newAgent)
     found += workflowOptions(matches: matches, prefix: rules.workflowPrefix)
     found += councilOptions(matches: matches, prefix: rules.councilPrefix)
-    found += modelOptions(models: app.catalog.models, query: namePart, level: levelPart)
+    found += modelOptions(models: asked.app.catalog.models, query: asked.name, level: asked.level)
 
-    if let directory, levelPart == nil, let client {
-      let rawFiles = (try? await client.searchCode(query, in: directory)) ?? []
-      let ranked = MentionQuery.rankFiles(query: query, paths: rawFiles)
+    if asked.level == nil { found += asked.files }
 
-      found += ranked.prefix(12).map { path in
-        Option(
-          kind: .file, token: path, label: path,
-          detail: fileLimitReached ? "File limit reached" : "",
-          mark: .symbol("doc"), disabled: fileLimitReached, filePath: path)
-      }
-    }
+    found += localConversationOptions(app: asked.app, ticket: asked.ticket, matches: matches)
 
-    found += localConversationOptions(app: app, ticket: ticket, matches: matches)
-
-    guard !Task.isCancelled else { return }
-
-    options = found
+    return found
   }
 
   func files(_ query: String, client: VisorClient?, directory: String) async {
@@ -179,17 +215,29 @@ final class MentionSearch {
     }
   }
 
-  private func loadCachedSources(client: VisorClient?, ticket: String?, linked: Bool) async {
+  private func loadSources(client: VisorClient?, ticket: String?, linked: Bool) {
     guard let client else { return }
 
-    if agents == nil { agents = try? await client.agentDefinitions() }
+    if agents == nil { load(.agents) { self.agents = try? await client.agentDefinitions() } }
 
-    if workflows == nil { workflows = (try? await RunWorkflows.load(client))?.choices }
+    if workflows == nil {
+      load(.workflows) { self.workflows = (try? await RunWorkflows.load(client))?.choices }
+    }
 
-    if councils == nil { councils = try? await client.allCouncils() }
+    if councils == nil { load(.councils) { self.councils = try? await client.allCouncils() } }
 
     if remote == nil, let ticket, linked {
-      remote = try? await client.remoteChats(ticket)
+      load(.remote) { self.remote = try? await client.remoteChats(ticket) }
+    }
+  }
+
+  private func load(_ source: Source, _ read: @escaping () async -> Void) {
+    guard loading.insert(source).inserted else { return }
+
+    Task {
+      await read()
+      loading.remove(source)
+      show()
     }
   }
 

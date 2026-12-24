@@ -1,8 +1,7 @@
 import { open, realpath } from 'node:fs/promises';
 import { join, sep } from 'node:path';
 
-import { LRUCache } from 'lru-cache';
-
+import { createPromiseCache } from '~/server/cache/promises';
 import { sniffImageType } from '~/server/images/sniff';
 import { captureGit } from '~/server/processes/git';
 
@@ -171,20 +170,22 @@ const readVersionedIcon = async (directory: string) => {
 };
 
 export const createProjectIcons = (limit = ICON_LIMIT) => {
-  const icons = new LRUCache<string, ReturnType<typeof readVersionedIcon>>({
-    max: limit,
-    ttl: ICON_MS,
+  const icons = createPromiseCache<string, Awaited<ReturnType<typeof readVersionedIcon>>>({
+    ttlMs: ICON_MS,
+    maxEntries: limit,
+    cacheErrors: true,
+    lastGood: true,
   });
 
-  return async (directory: string) => {
-    const cached = icons.get(directory);
+  const read = (directory: string) => icons.read(directory, () => readVersionedIcon(directory));
 
-    if (cached) return cached;
+  return {
+    read,
+    lastKnown: async (directory: string) => {
+      const reading = read(directory);
+      const last = icons.last(directory);
 
-    const icon = readVersionedIcon(directory);
-
-    icons.set(directory, icon);
-
-    return icon;
+      return last ? last.value : reading;
+    },
   };
 };

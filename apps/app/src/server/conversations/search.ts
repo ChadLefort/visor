@@ -1,3 +1,5 @@
+import { setImmediate as nextTurn } from 'node:timers/promises';
+
 import type { Context } from '@earendil-works/chord/context';
 import type { Conversation, ConversationId, Harness } from '@earendil-works/pi-durable';
 import { isChat } from '@visor/shared/chats/ticket';
@@ -48,6 +50,8 @@ export const createChatSearch =
 
     for (const [key, id] of Object.entries(board?.tickets ?? {})) {
       if (id === exclude) continue;
+
+      await nextTurn();
 
       const chat = await harness().commit(async (tx) => {
         const { item } = await tx.doc(ItemDoc, id);

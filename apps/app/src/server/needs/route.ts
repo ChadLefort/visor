@@ -12,6 +12,7 @@ import type { NeedsService } from './service';
 
 export type NeedsStreamContext = ViewStreams & {
   commits: () => number;
+  wake: (woken: () => void) => () => void;
   watch: (changed: () => void) => () => void;
   authenticated: (request: Request) => Promise<boolean>;
   finish: (request: Request) => (() => void) | undefined;
@@ -20,9 +21,11 @@ export type NeedsStreamContext = ViewStreams & {
 // About one tick, so every page and phone in one time zone reads once between them.
 const SHARED_READ_MS = 750;
 
+type NeedsReader = Pick<NeedsService, 'read'>;
+
 const needsEvents = (
-  needs: NeedsService,
-  { commits, watch, authenticated, finish, ...streams }: NeedsStreamContext,
+  needs: NeedsReader,
+  { commits, wake, watch, authenticated, finish, ...streams }: NeedsStreamContext,
 ) => {
   const reads = createPromiseCache<string, Needs>({ ttlMs: SHARED_READ_MS, maxEntries: 8 });
 
@@ -33,15 +36,16 @@ const needsEvents = (
       event: NEEDS_EVENT,
       value: () => reads.read(`${commits()}:${timeZone ?? ''}`, () => needs.read(timeZone)),
       authorized: () => authenticated(request),
-      intervalMs: 750,
+      gapMs: 750,
       commits,
+      wake,
       watch,
       onClose: () => finished?.(),
     });
   };
 };
 
-export const createNeedsRoutes = (needs: NeedsService, stream: NeedsStreamContext) => {
+export const createNeedsRoutes = (needs: NeedsReader, stream: NeedsStreamContext) => {
   const events = needsEvents(needs, stream);
 
   return new Hono<ApiEnv>()

@@ -1,3 +1,5 @@
+import { setImmediate as nextTurn } from 'node:timers/promises';
+
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { Conversation, ConversationId, Harness, Tx } from '@earendil-works/pi-durable';
 import type { Ticket, TicketState } from '@visor/shared/chats/ticket';
@@ -42,6 +44,58 @@ export type DashboardReuse = {
   archived: ConversationReuse<Ticket>;
 };
 
+const CHECKED_AT_ONCE = 20;
+
+type BoardIds = Record<string, ConversationId>;
+
+const readRows = async (
+  tx: Tx,
+  root: ConversationId,
+  ids: BoardIds,
+  workflowOf: WorkflowOf,
+  reuse: DashboardReuse,
+) => {
+  const tickets = await ownerView(tx, root, await readTickets(tx, ids, workflowOf, reuse.open));
+
+  for (const ticket of tickets) {
+    const id = ids[ticket.key];
+
+    if (id && ticket.archivedAt && ticket.status !== 'running') reuse.archived.set(id, ticket);
+  }
+
+  return tickets;
+};
+
+const checkArchived = async (
+  harness: Harness,
+  root: ConversationId,
+  tickets: BoardIds,
+  workflowOf: WorkflowOf,
+  reuse: DashboardReuse,
+) => {
+  const marked = await harness.commit(
+    (tx) => readArchiveMarks(tx, root).then(Object.keys),
+    context,
+  );
+
+  const unchecked = marked.flatMap((key) => {
+    const id = tickets[key];
+
+    return id && !reuse.archived.get(id) ? [[key, id] as const] : [];
+  });
+
+  for (let at = 0; at + CHECKED_AT_ONCE < unchecked.length; at += CHECKED_AT_ONCE) {
+    await harness.commit(async (tx) => {
+      const batch = unchecked
+        .slice(at, at + CHECKED_AT_ONCE)
+        .filter(([, id]) => !reuse.archived.get(id));
+
+      await readRows(tx, root, Object.fromEntries(batch), workflowOf, reuse);
+    }, context);
+    await nextTurn();
+  }
+};
+
 export const readDashboardBoard = async (
   harness: Harness,
   root: Conversation,
@@ -50,12 +104,14 @@ export const readDashboardBoard = async (
 ) => {
   const board = await harness.snapshot(BoardDoc, root.id, context);
 
+  await checkArchived(harness, root.id, board?.tickets ?? {}, workflowOf, reuse);
+
   return harness.commit(async (tx) => {
     // Read once as plain keys; the marks document is large and each look into it costs.
     const marked = new Set(Object.keys(await readArchiveMarks(tx, root.id)));
     let archived = 0;
     const shown: Ticket[] = [];
-    const read: Record<string, ConversationId> = {};
+    const read: BoardIds = {};
 
     for (const [key, id] of Object.entries(board?.tickets ?? {})) {
       const checked = marked.has(key) ? reuse.archived.get(id) : undefined;
@@ -70,21 +126,9 @@ export const readDashboardBoard = async (
       if (browsing(String(id))) shown.push(checked);
     }
 
-    const tickets = await ownerView(
-      tx,
-      root.id,
-      await readTickets(tx, read, workflowOf, reuse.open),
-    );
+    const tickets = await readRows(tx, root.id, read, workflowOf, reuse);
 
-    for (const ticket of tickets) {
-      if (!ticket.archivedAt) continue;
-
-      const id = read[ticket.key];
-
-      archived++;
-
-      if (id && ticket.status !== 'running') reuse.archived.set(id, ticket);
-    }
+    archived += tickets.filter((ticket) => ticket.archivedAt).length;
 
     const items = [
       ...tickets.filter(

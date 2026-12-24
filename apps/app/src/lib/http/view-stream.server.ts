@@ -13,8 +13,9 @@ type View = {
   event: string;
   value: () => Promise<unknown>;
   authorized: () => Promise<boolean>;
-  intervalMs: number;
+  gapMs: number;
   commits: () => number;
+  wake: (woken: () => void) => () => void;
   /**
    * A large list in the value, like a conversation's messages. After the first whole value, `patch`
    * events send only its new tail and the other keys that changed (`packages/shared/src/streams/snapshot-patch.ts`).
@@ -22,6 +23,7 @@ type View = {
   split?: string;
   /** The split list's items never change once listed with an `id`, so each is serialized once. */
   stable?: Stable;
+  grows?: boolean;
   watch?: (changed: () => void) => () => void;
   notices?: (notify: (event: string, data: unknown) => void) => () => void;
   onClose?: () => void;
@@ -47,8 +49,12 @@ const reread = (pump: StreamPump) => {
   pump.readAt = { commits: -1, time: 0 };
 };
 
-const unchanged = (pump: StreamPump) =>
-  pump.readAt.commits === pump.view.commits() && Date.now() - pump.readAt.time < REFRESH_MS;
+const unchanged = (pump: StreamPump) => pump.readAt.commits === pump.view.commits();
+
+const SETTLE_MS = 30;
+
+const untilNextRead = ({ view, readAt }: StreamPump) =>
+  Math.min(Math.max(readAt.time + view.gapMs - Date.now(), SETTLE_MS), view.gapMs);
 
 // Streams sharing one read, like the dashboard's, serialize it once between them.
 const serialized = new WeakMap<object, string>();
@@ -70,7 +76,7 @@ const serialize = (value: unknown) => {
 const RecordSchema = z.record(z.string(), z.unknown());
 
 const changes = (pump: StreamPump, value: unknown) => {
-  const { split, stable } = pump.view;
+  const { split, stable, grows } = pump.view;
 
   const record = split ? RecordSchema.safeParse(value).data : undefined;
 
@@ -88,7 +94,10 @@ const changes = (pump: StreamPump, value: unknown) => {
     return { data };
   }
 
-  const { held, event, data } = splitChanges(pump.held, record, split, items, stable);
+  const { held, event, data } = splitChanges(pump.held, record, split, items, {
+    stable,
+    grows,
+  });
 
   pump.held = held;
   pump.previous = '';
@@ -133,7 +142,6 @@ const sendUpdate = async (pump: StreamPump) => {
 };
 
 const failRead = async (pump: StreamPump, error: unknown) => {
-  // Tried again after the next commit or refresh, not on every tick.
   pump.readAt = { commits: pump.view.commits(), time: Date.now() };
 
   if (pump.events.closed()) return;
@@ -164,6 +172,54 @@ const send = async (pump: StreamPump) => {
   }
 };
 
+const startPump = (pump: StreamPump, reads: ViewStreams['reads']) => {
+  let next: ReturnType<typeof setTimeout> | undefined;
+  let refresh: ReturnType<typeof setTimeout> | undefined;
+
+  const stop = () => {
+    clearTimeout(next);
+    clearTimeout(refresh);
+    next = undefined;
+  };
+
+  const readIn = (ms: number) => {
+    next = setTimeout(read, ms);
+  };
+
+  const wake = () => {
+    if (!pump.pending && next === undefined && !unchanged(pump)) readIn(untilNextRead(pump));
+  };
+
+  const readAgain = () => {
+    reread(pump);
+    read();
+  };
+
+  const wait = () => {
+    if (pump.events.closed()) return;
+
+    if (pump.behindSince !== undefined) {
+      readIn(pump.view.gapMs);
+
+      return;
+    }
+
+    refresh = setTimeout(readAgain, REFRESH_MS);
+    wake();
+  };
+
+  function read() {
+    stop();
+
+    const reading = send(pump).then(wait);
+
+    reads.add(reading);
+    void reading.finally(() => reads.delete(reading));
+  }
+
+  return { read, readAgain, wake, stop };
+};
+
 export type ViewStreams = { streams: Set<() => void>; reads: Set<Promise<void>> };
 
 export const viewStream = ({ streams, reads }: ViewStreams, request: Request, view: View) => {
@@ -183,14 +239,8 @@ export const viewStream = ({ streams, reads }: ViewStreams, request: Request, vi
         readAt: { commits: -1, time: 0 },
       };
 
-      const startSend = () => {
-        const read = send(pump);
-
-        reads.add(read);
-        void read.finally(() => reads.delete(read));
-      };
-
-      const timer = setInterval(startSend, view.intervalMs);
+      const { read, readAgain, wake, stop } = startPump(pump, reads);
+      const unwake = view.wake(wake);
 
       const unwatch = view.watch?.(() => {
         if (pump.pending) {
@@ -199,16 +249,16 @@ export const viewStream = ({ streams, reads }: ViewStreams, request: Request, vi
           return;
         }
 
-        reread(pump);
-        startSend();
+        readAgain();
       });
 
       const unsubscribe = view.notices?.((event, data) => events.send(event, JSON.stringify(data)));
 
-      startSend();
+      read();
 
       return () => {
-        clearInterval(timer);
+        stop();
+        unwake();
         unwatch?.();
         unsubscribe?.();
       };

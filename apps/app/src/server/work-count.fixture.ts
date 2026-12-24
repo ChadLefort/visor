@@ -225,15 +225,81 @@ export const seedChats = async ({ app }: Pick<CountedApplication, 'app'>, count:
   return keys;
 };
 
+const conversationOf = async ({ app }: Pick<CountedApplication, 'app'>, key: string) => {
+  const board = await app.harness.snapshot(BoardDoc, app.root.id, BACKGROUND_CONTEXT);
+  const id = board?.tickets[key];
+
+  if (!id) throw new Error(`No conversation for ${key}.`);
+
+  return id;
+};
+
+const NO_COST = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 };
+
+type ToolRun = { text?: string; image?: string; tokens?: number };
+
+export const seedToolCalls = async (
+  { app }: Pick<CountedApplication, 'app'>,
+  key: string,
+  calls: number,
+  { text = 'chamber open', image, tokens = 0 }: ToolRun = {},
+) => {
+  const id = await conversationOf({ app }, key);
+
+  await app.harness.commit(async (tx) => {
+    for (let call = 0; call < calls; call += 1) {
+      const toolCallId = `fixture-run-${call}`;
+
+      await tx.appendEntry(id, {
+        kind: 'fixture.call',
+        model: [
+          {
+            role: 'assistant',
+            content: [
+              { type: 'toolCall', id: toolCallId, name: 'bash', arguments: { command: 'ls' } },
+            ],
+            api: 'anthropic-messages',
+            provider: 'fixture',
+            model: 'fixture',
+            usage: {
+              input: tokens,
+              output: 0,
+              cacheRead: 0,
+              cacheWrite: 0,
+              totalTokens: tokens,
+              cost: NO_COST,
+            },
+            stopReason: 'toolUse',
+            timestamp: call,
+          },
+        ],
+      });
+      await tx.appendEntry(id, {
+        kind: 'fixture.result',
+        model: [
+          {
+            role: 'toolResult',
+            toolCallId,
+            toolName: 'bash',
+            content: [
+              { type: 'text', text },
+              ...(image ? [{ type: 'image' as const, mimeType: 'image/png', data: image }] : []),
+            ],
+            isError: false,
+            timestamp: call,
+          },
+        ],
+      });
+    }
+  }, BACKGROUND_CONTEXT);
+};
+
 export const seedTurns = async (
   { app }: Pick<CountedApplication, 'app'>,
   key: string,
   turns: number,
 ) => {
-  const board = await app.harness.snapshot(BoardDoc, app.root.id, BACKGROUND_CONTEXT);
-  const id = board?.tickets[key];
-
-  if (!id) throw new Error(`No conversation for ${key}.`);
+  const id = await conversationOf({ app }, key);
 
   await app.harness.commit(async (tx) => {
     for (let turn = 0; turn < turns; turn += 1) {

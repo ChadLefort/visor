@@ -8,6 +8,7 @@ export const CONTRACT_VERSION = 2;
 export const GROUPS = {
   micro: ['micro: '],
   endpoints: ['endpoint: '],
+  turn: ['turn: '],
   frame: ['frame: '],
   bundle: ['bundle: '],
   visor: ['visor: '],
@@ -37,12 +38,14 @@ type Unit = 'B' | 'ms' | 'µs' | 'count' | '/s' | 'score' | 'ms/s';
  */
 const KINDS = {
   bundle: { unit: 'B', relative: 0, absolute: 1024 },
+  'bundle files': { unit: 'count', relative: 0, absolute: 5 },
   micro: { unit: 'µs', relative: 0.2, absolute: 0.5 },
   visor: { unit: 'ms', relative: 0.2, absolute: 10 },
   backend: { unit: 'ms', relative: 0.2, absolute: 25 },
   server: { unit: 'ms', relative: 0.2, absolute: 2 },
   'server tail': { unit: 'ms', relative: 0.2, absolute: 4 },
   endpoint: { unit: 'ms', relative: 0.2, absolute: 1 },
+  turn: { unit: 'ms', relative: 0.2, absolute: 25 },
   render: { unit: 'ms', relative: 0.2, absolute: 2 },
   lcp: { unit: 'ms', relative: 0.2, absolute: 50 },
   script: { unit: 'ms', relative: 0.2, absolute: 50 },

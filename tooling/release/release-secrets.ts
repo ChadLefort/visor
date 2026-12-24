@@ -1,6 +1,6 @@
 // oxlint-disable-next-line visor/comments -- how to run it, and what Apple and Android ask for
 // Sets the Release workflow's secrets on GitHub, from a Developer ID .p12 and the frame's keystore.
-// Either half can be skipped, and running it again replaces what it sets. On a Mac:
+// They go into the repository's `release` environment, which must exist. Either half can be skipped, and running it again replaces what it sets. On a Mac:
 //
 //   bun run release:secrets
 //
@@ -24,6 +24,7 @@ import { REQUIRED_SECRETS } from './required-secrets';
 
 const REPOSITORY = new URL(GITHUB).pathname.slice(1);
 const NOTARY_PROFILE = 'visor-notary';
+const IN_RELEASE = ['--repo', REPOSITORY, '--env', 'release'];
 
 // A failure names only the command, never its arguments, which hold secrets.
 const run = (command: string[], input?: string) => {
@@ -66,7 +67,7 @@ const base64 = async (file: string) =>
   Buffer.from(await Bun.file(file).arrayBuffer()).toString('base64');
 
 const setSecret = (name: string, value: string) => {
-  run(['gh', 'secret', 'set', name, '--repo', REPOSITORY], value);
+  run(['gh', 'secret', 'set', name, ...IN_RELEASE], value);
   console.log(`Set ${name}.`);
 };
 
@@ -158,7 +159,7 @@ await setDeveloperId();
 await setFrameKeystore();
 
 const set = new Set(
-  run(['gh', 'secret', 'list', '--repo', REPOSITORY])
+  run(['gh', 'secret', 'list', ...IN_RELEASE])
     .split('\n')
     .map((line) => line.split('\t')[0]),
 );

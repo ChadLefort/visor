@@ -326,11 +326,15 @@ it('adds a workflow with the default’s stages, and copies one under a free nam
   const first = addWorkflow(draft());
   const second = addWorkflow({ ...draft(), workflows: first.workflows });
 
-  expect(first.workflows.map(({ name }) => name)).toEqual(['Research only', 'New workflow']);
+  expect(first.workflows.map(({ name }) => name)).toEqual([
+    'Research only',
+    'Quick fix',
+    'New workflow',
+  ]);
   expect(first.id).toMatch(/^new-workflow-[a-z0-9]{8}$/);
   expect(second.workflows.at(-1)?.name).toBe('New workflow 2');
   expect(second.id).toMatch(idShape);
-  expect(ids(first.workflows[1]?.stages ?? [])).toEqual(ids(draft().stages));
+  expect(ids(first.workflows[2]?.stages ?? [])).toEqual(ids(draft().stages));
 
   const copied = duplicateWorkflow(draft(), 0);
 
@@ -355,8 +359,8 @@ it('refuses a name another workflow or the default has, whichever comes first', 
   expect(renameProblem(workflows, 0, 'hotfix')).toBe('Another workflow has this name.');
   expect(renameProblem(workflows, 1, 'DEFAULT')).toBe('Another workflow has this name.');
   expect(renameProblem(workflows, 1, '  ')).toBe('Name the workflow.');
-  expect(renameProblem(workflows, 1, 'Hotfix')).toBeUndefined();
-  expect(renameProblem(workflows, 1, 'Urgent fix')).toBeUndefined();
+  expect(renameProblem(workflows, 2, 'Hotfix')).toBeUndefined();
+  expect(renameProblem(workflows, 2, 'Urgent fix')).toBeUndefined();
 });
 
 it('names the workflow a problem is in, and marks its field', () => {
@@ -376,7 +380,7 @@ it('names the workflow a problem is in, and marks its field', () => {
     ),
   };
 
-  expect(workflowFieldError(broken, 'workflows[1].stages[0].skippable')).toStartWith(
+  expect(workflowFieldError(broken, 'workflows[2].stages[0].skippable')).toStartWith(
     'The first stage that runs plans the work',
   );
   expect(workflowFieldError(broken, 'stages[0].skippable')).toBeUndefined();
@@ -422,11 +426,15 @@ it('leaves the workflows beside the default unset until they change, so the ship
   expect(untouched.workflow.pullRequests.draft).toBe(true);
   expect(withWorkflows(settings, saving(withHotfix())).workflows?.map(({ id }) => id)).toEqual([
     'research-only',
+    'quick-fix',
     'hotfix',
   ]);
-  expect(
-    withWorkflows({ ...settings, workflows: [RESEARCH_ONLY_WORKFLOW] }, saving(draft())).workflows,
-  ).toEqual([RESEARCH_ONLY_WORKFLOW]);
+
+  const changed = { ...settings, workflows: [RESEARCH_ONLY_WORKFLOW] };
+
+  expect(withWorkflows(changed, saving(workflowDraft(changed))).workflows).toEqual([
+    RESEARCH_ONLY_WORKFLOW,
+  ]);
 });
 
 it('sends a Jira key whose workflow is removed back to the default, and keeps the rest', () => {

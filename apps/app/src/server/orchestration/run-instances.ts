@@ -3,6 +3,7 @@ import type { LinkView } from '@visor/shared/link/link';
 import { OWN_MACHINE } from '@visor/shared/link/vm-address';
 import { RequestError } from '@visor/shared/responses';
 import { NEW_VM } from '@visor/shared/vms/vm-protocol';
+import { NO_ORIGIN } from '@visor/shared/workflow/orchestration';
 import type { InstanceAnswer, RunInstances } from '@visor/shared/workflow/orchestration';
 
 import { repositoryIdentity } from '~/server/git/repository-identity';
@@ -91,9 +92,10 @@ export const createRunInstances = (
 
     if (!repository) {
       return {
-        instances: members.map(({ url, name }) =>
-          withVerdicts({ url, name, online: true, repository: 'unknown', canClone: false }),
-        ),
+        instances: members.map(({ url, name }) => ({
+          ...withVerdicts({ url, name, online: true, repository: 'unknown', canClone: false }),
+          run: NO_ORIGIN,
+        })),
       };
     }
 

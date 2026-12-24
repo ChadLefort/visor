@@ -175,7 +175,7 @@ private struct Workspace: View {
     .modifier(ChatFocusPanes())
     .overlay { PullCommentComposer().mounted(at: .overlays) }
     .background { IncomingPairing() }
-    .modifier(WindowKeys(shownConversation: shownConversation))
+    .modifier(WindowKeys())
     .modifier(PageKeys())
     .onChange(of: place, initial: true) { left, place in
       if left != place { drawers.slide.settleIfMoving(openWidth: drawers.navigationShown) }
@@ -446,46 +446,22 @@ private struct PageKeys: ViewModifier {
 }
 
 private struct WindowKeys: ViewModifier {
-  let shownConversation: String?
+  @Environment(AppModel.self) private var app
   @Environment(Keyboard.self) private var keyboard
   private var shown = ShownCommands()
 
-  init(shownConversation: String?) { self.shownConversation = shownConversation }
-
   func body(content: Content) -> some View {
-    let commands = shown.commands
-
     content
       .overlay(alignment: .bottomTrailing) {
         if !keyboard.leading.isEmpty {
-          WhichKey(commands: commands, pressed: keyboard.leading)
+          WhichKey(commands: shown.commands, pressed: keyboard.leading)
             .transition(.asymmetric(insertion: .opacity.animation(DeskMotion.hover.delay(0.3)), removal: .identity))
         }
       }
       .onAppear {
-        KeyMonitor.shared.start()
-        HistorySwipe.shared.start()
+        KeyMonitor.shared.start(app)
+        HistorySwipe.shared.start(app)
       }
-      .onChange(of: KeysReach(commands, shown: shownConversation), initial: true) {
-        KeyMonitor.shared.commands = commands
-        HistorySwipe.shared.commands = commands
-      }
-  }
-}
-
-private struct KeysReach: Equatable {
-  let shown: String?
-  let conversation: ConversationKeys.Reach?
-  let git: GitTarget?
-  let pageBack: Bool?
-  let pageForward: Bool?
-
-  init(_ commands: KeyCommands, shown: String?) {
-    self.shown = shown
-    conversation = commands.conversationKeys?.reach
-    git = commands.gitKeys?.target
-    pageBack = commands.pageHistory?.canGoBack
-    pageForward = commands.pageHistory?.canGoForward
   }
 }
 

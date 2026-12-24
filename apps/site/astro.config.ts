@@ -104,6 +104,7 @@ export default defineConfig({
           items: [
             'docs/using/projects-and-worktrees',
             'docs/using/conversations',
+            'docs/using/panes',
             'docs/using/sidebar-and-needs-you',
             'docs/using/orchestration',
             'docs/using/github-and-jira',
@@ -120,6 +121,7 @@ export default defineConfig({
             'docs/using/councils',
             'docs/using/browser-extension',
             'docs/using/devices',
+            'docs/using/iphone',
             'docs/using/browser-on-iphone',
             'docs/using/voice',
             'docs/using/vms',

@@ -61,6 +61,55 @@ test.each([false, true])(
   },
 );
 
+test('a Jira token that comes while Visor runs turns the Jira view on, and one that goes turns it off', async () => {
+  let ready = false;
+  let found = false;
+
+  const offline = async (): Promise<never> => {
+    throw new Error('Nothing answers in this test.');
+  };
+
+  const app = await openFixtureApplication({
+    config: await testConfig(),
+    storage: new MemoryStorage(),
+    modelOptions: createFixtureModels().options,
+    integrationCommands: {
+      jiraRest: { request: offline, site: offline, avatar: offline, attachment: offline },
+      jiraReady: () => ready,
+    },
+    setup: {
+      refreshEnvironment: async () => {
+        ready = found;
+
+        return 0;
+      },
+    },
+  });
+
+  cleanups.push(() => app.close());
+
+  const shown = async () => (await app.dashboard()).jira.panel;
+
+  expect(await shown()).toBe(false);
+  expect(() => app.panels.jira()).toThrow('Set JIRA_API_TOKEN to use the Jira view.');
+
+  const changed = mock(() => {});
+
+  const stop = app.watchCommits(changed);
+
+  cleanups.push(async () => stop());
+  found = true;
+  changed.mockClear();
+  await app.setup.refresh();
+  expect(changed).toHaveBeenCalled();
+  expect(await shown()).toBe(true);
+  await expect(app.panels.jira().board()).rejects.toThrow('Jira read failed.');
+
+  found = false;
+  await app.setup.refresh();
+  expect(await shown()).toBe(false);
+});
+
 test.each([
   [['workspaces', 'vm-copies'], true, true],
   [['workspaces', 'vm-copies'], false, false],

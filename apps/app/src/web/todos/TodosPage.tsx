@@ -1,5 +1,7 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
+import { conversationsOf } from '@visor/shared/home/dashboard';
+import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { Project } from '@visor/shared/projects/projects';
 import { projectName } from '@visor/shared/todos/start-words';
 import { dayLabel } from '@visor/shared/todos/todo-dates';
@@ -14,8 +16,8 @@ import type { FC, ReactNode } from 'react';
 import { Button } from 'react-aria-components';
 import { createStore, useStore } from 'zustand';
 
-import { useConversationsWith } from '~/web/archive/archive';
-import { useDashboard } from '~/web/data/dashboard';
+import { useArchivedLookup } from '~/web/archive/archive';
+import { useDashboard, useDashboardPart } from '~/web/data/dashboard';
 import { typedTicketKey } from '~/web/link-picker/typed-ticket';
 import { useSelectedTicket } from '~/web/router/workspace-state';
 import { SectionToggle } from '~/web/shared/SectionToggle';
@@ -143,6 +145,33 @@ const PageCompletionStatus: FC = () => {
   return <CompletionStatus message={message} />;
 };
 
+const useLinkedConversations = (
+  dashboard: Dashboard | undefined,
+  todos: readonly Todo[],
+  states: States,
+) => {
+  const linked = todos.flatMap((todo) => [
+    ...(todo.conversationKeys ?? []),
+    ...todoConversationKeys(todo),
+  ]);
+
+  const shown = new Set(linked);
+
+  for (const { work } of states.values()) {
+    if (work && 'key' in work && work.key) shown.add(work.key);
+  }
+
+  const listed = useDashboardPart((current) =>
+    conversationsOf(current).filter((item) => shown.has(item.key)),
+  ).data;
+
+  const archived = useArchivedLookup(dashboard, linked);
+
+  return [...(listed ?? []), ...archived].filter(
+    (item, index, all) => all.findIndex((other) => other.key === item.key) === index,
+  );
+};
+
 const useTodosPage = () => {
   const dashboard = useDashboard().data;
   const search = useSearch({ from: '/_workspace/todos' });
@@ -154,15 +183,10 @@ const useTodosPage = () => {
 
   const named = useTodoLookup(dashboard?.todos, search.todo ? [search.todo] : []).items;
 
-  const conversations = useConversationsWith(
-    dashboard,
-    [...todos, ...completed.todos].flatMap((todo) => [
-      ...(todo.conversationKeys ?? []),
-      ...todoConversationKeys(todo),
-    ]),
-  ).filter((item, index, all) => all.findIndex((other) => other.key === item.key) === index);
-
   const states = useTodoStates([...todos, ...completed.todos]);
+
+  const conversations = useLinkedConversations(dashboard, [...todos, ...completed.todos], states);
+
   const list = useFilteredList(todos, completed.todos, states, dashboard?.projects ?? []);
 
   const show = (todo?: string) => {

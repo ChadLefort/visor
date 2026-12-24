@@ -15,6 +15,7 @@ import {
   ticketImagePath,
 } from '@visor/shared/images/attachments';
 import type { ImageAttachment, MessageImage } from '@visor/shared/images/attachments';
+import { ShellCommandSchema } from '@visor/shared/terminal/shell-command';
 import type { ShellCommand } from '@visor/shared/terminal/shell-command';
 import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
 import * as z from 'zod/mini';
@@ -296,7 +297,7 @@ const modelMessages = (
 
 export const messageIdOf = (entry: EntryRecord['id'], index = 0) => `${entry}:${index}`;
 
-const entryMessages = (entry: EntryRecord, options: TranscriptOptions): Message[] => {
+const modelEntryMessages = (entry: EntryRecord, options: TranscriptOptions): Message[] => {
   const messages: Message[] = [];
   let imageOffset = 0;
 
@@ -310,29 +311,45 @@ const entryMessages = (entry: EntryRecord, options: TranscriptOptions): Message[
   return messages;
 };
 
+const entryMessages = (entry: EntryRecord, options: TranscriptOptions): Message[] => {
+  if (
+    entry.kind === SHELL_CONTEXT_ENTRY ||
+    entry.kind === TICKET_CONTEXT_ENTRY ||
+    entry.kind === SHELL_ENTRY
+  ) {
+    return [];
+  }
+
+  if (CompactionEntry.is(entry)) {
+    return [{ id: `${entry.id}:compacted`, role: 'system', text: 'Conversation compacted' }];
+  }
+
+  return entry.kind === MCP_CALL_ENTRY
+    ? mcpCallMessages(entry)
+    : modelEntryMessages(entry, options);
+};
+
+export type EntryMessages = {
+  id: EntryRecord['id'];
+  messages: Message[];
+  command?: ShellCommand;
+};
+
+export const readEntryMessages = (
+  entry: EntryRecord,
+  options: TranscriptOptions = {},
+): EntryMessages => {
+  const command =
+    entry.kind === SHELL_ENTRY ? ShellCommandSchema.safeParse(entry.data).data : undefined;
+
+  return {
+    id: entry.id,
+    messages: entryMessages(entry, options),
+    ...(command ? { command } : {}),
+  };
+};
+
 export const snapshotMessages = (
   entries: readonly EntryRecord[],
-  shells: Record<string, ShellCommand> = {},
   options: TranscriptOptions = {},
-): Message[] =>
-  [...entries].reverse().flatMap((entry) => {
-    if (entry.kind === SHELL_CONTEXT_ENTRY || entry.kind === TICKET_CONTEXT_ENTRY) return [];
-
-    if (CompactionEntry.is(entry)) {
-      return [
-        { id: `${entry.id}:compacted`, role: 'system' as const, text: 'Conversation compacted' },
-      ];
-    }
-
-    if (entry.kind === MCP_CALL_ENTRY) return mcpCallMessages(entry);
-
-    if (entry.kind === SHELL_ENTRY) {
-      const shell = shells[String(entry.id)];
-
-      return shell
-        ? [{ id: String(entry.id), role: 'user' as const, text: shell.command, shell }]
-        : [];
-    }
-
-    return entryMessages(entry, options);
-  });
+): Message[] => entries.toReversed().flatMap((entry) => entryMessages(entry, options));

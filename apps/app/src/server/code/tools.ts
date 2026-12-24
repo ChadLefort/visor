@@ -12,6 +12,7 @@ import type { Confinement } from '~/server/files/confinement';
 import { textOutput } from '~/server/tools/text-output';
 import { readOwnedItem } from '~/server/workflow/documents';
 
+import { grepFiles } from './search/code-index';
 import type { CodeFinders } from './search/finders';
 
 const MAX_LINE = 240;
@@ -145,29 +146,26 @@ const grepTool = (finders: CodeFinders, confinement: Confinement) =>
       const pageSize = args.limit ?? 50;
       const lines = Math.min(args.context ?? 0, MAX_CONTEXT);
 
-      const search = (grepMode: typeof mode) => {
-        const result = finder.grep(args.query, {
+      const search = async (grepMode: typeof mode) => {
+        const result = await grepFiles(finder, args.query, {
           mode: grepMode,
           pageSize,
           beforeContext: lines,
           afterContext: lines,
           timeBudgetMs: 5000,
-          enforceTimeBudget: true,
         });
 
-        if (!result.ok) throw new Error(result.error);
-
         return {
-          ...result.value,
-          items: result.value.items.filter((match) => shown(match.relativePath)),
+          ...result,
+          items: result.items.filter((match) => shown(match.relativePath)),
         };
       };
 
-      const found = search(mode);
+      const found = await search(mode);
       const matches = found.items.slice(0, pageSize);
 
       const fuzzy =
-        matches.length || mode !== 'plain' ? [] : search('fuzzy').items.slice(0, pageSize);
+        matches.length || mode !== 'plain' ? [] : (await search('fuzzy')).items.slice(0, pageSize);
 
       const report = grepReport(matches, fuzzy, found);
 

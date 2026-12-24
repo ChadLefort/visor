@@ -171,7 +171,7 @@ test('with Vim on, H and L pick a workflow, and its stages show below', async ({
   await expect(workflowTab(page, 'Default')).toHaveAttribute('aria-selected', 'true');
   await expect(stageNode(page, 'branch')).toBeVisible();
   await page.keyboard.press('Shift+H');
-  await expect(workflowTab(page, 'Research only')).toHaveAttribute('aria-selected', 'true');
+  await expect(workflowTab(page, 'Quick fix')).toHaveAttribute('aria-selected', 'true');
 });
 
 test('on a phone, the workflows wrap within the page, with room for a finger', async ({

@@ -1,5 +1,3 @@
-import { isChat } from '@visor/shared/chats/ticket';
-
 import type { AutomaticRunGate } from '~/server/automation/gate';
 import type { CalendarSourcesReader } from '~/server/calendar/sources';
 import { startDailyChat } from '~/server/chats/daily';
@@ -32,7 +30,6 @@ export const createHeartbeat = (
 
   return createHeartbeatTask({
     collect: createCollector({
-      tickets: async () => (await items()).filter((item) => !isChat(item)),
       pulls: () => github.readPulls(),
       items,
       pull: (repository, number) => github.readPull(repository, number),

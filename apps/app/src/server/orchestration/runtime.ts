@@ -36,6 +36,8 @@ import { landRemote } from './remote-landing';
 import type { LandingDependencies } from './remote-landing';
 import { lookRemote, peersOf } from './remote-runs';
 import { createRunInstances } from './run-instances';
+import { createRunNews } from './run-news';
+import type { NewsSources, RunNews } from './run-news';
 import { createRunReportTask } from './run-report';
 import type { MoveOutcome, RunLook, RunRead } from './run-report';
 import { stopRun } from './runs';
@@ -59,6 +61,7 @@ type OrchestrationOptions = {
     engine: () => Engine;
     link: () => LinkService;
     removeChat: (key: string) => Promise<unknown>;
+    vmVisors: NewsSources['vmVisors'];
   };
   route: InstanceRoute;
   inVm: boolean;
@@ -129,6 +132,7 @@ const selfOf = (link: () => LinkService) => () => {
 
 const createWatcher = (
   options: OrchestrationOptions,
+  newsOf: RunNews,
   isSending: Sending['has'],
   finish: (input: RunWatchInput, run: StoredRun, look: RunLook) => Promise<MoveOutcome>,
 ) => {
@@ -138,6 +142,7 @@ const createWatcher = (
   return createRunReportTask({
     readRun: runReader(late),
     lookRemote: (input) => lookRemote(peers, input),
+    newsOf,
     landRemote: (input, look) => landRemote(landingOf(options), input, look),
     finishMove: finish,
     noteRunState: runStateNoter(late),
@@ -214,7 +219,9 @@ export const createOrchestration = (options: OrchestrationOptions) => {
   // The watcher only finishes a move once a run is under way, long after `moving` is set below.
   const sending = createSending();
 
-  const runReportTask = createWatcher(options, sending.has, (input, run, look) =>
+  const newsOf = createRunNews(late, options.timings?.pollMs);
+
+  const runReportTask = createWatcher(options, newsOf, sending.has, (input, run, look) =>
     finishMove(moving, input, run, look),
   );
 
@@ -247,6 +254,7 @@ export const createOrchestration = (options: OrchestrationOptions) => {
 
   const execWatchTask = createExecWatchTask({
     peers,
+    newsOf,
     pollMs: options.timings?.pollMs,
   });
 

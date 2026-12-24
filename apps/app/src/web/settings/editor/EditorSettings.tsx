@@ -60,7 +60,7 @@ export const EditorSettings: FC<EditorSettingsProps> = ({ editor, saving }) => {
   return (
     <fieldset className="settings-section" disabled={saving}>
       <legend>Editor</legend>
-      <p className="settings-section-description">This computer only.</p>
+      <p className="settings-section-description">All devices.</p>
       <InAppEditorSwitch />
       {inApp && <FormatOnSaveSwitch />}
       {inApp && <AutosaveChoice />}
@@ -100,11 +100,9 @@ const EditorFields: FC<EditorSettingsProps> = ({ editor, saving: busy }) => {
 
   return (
     <div className="settings-editor-fields">
-      {!editable && (
-        <p className="settings-section-description">
-          Change the editor from this computer’s own Visor.
-        </p>
-      )}
+      <p className="settings-section-description">
+        {editable ? 'This computer only.' : 'Change the editor from this computer’s own Visor.'}
+      </p>
       <EditorChoice
         value={value.editor}
         installed={installed}

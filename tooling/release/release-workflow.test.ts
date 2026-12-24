@@ -27,6 +27,7 @@ const WorkflowSchema = z.object({
   jobs: z.record(
     z.string(),
     z.object({
+      environment: z.optional(z.string()),
       permissions: z.optional(z.record(z.string(), z.string())),
       steps: z.array(StepSchema),
     }),
@@ -98,12 +99,32 @@ test('release:secrets sets the secrets the jobs use', async () => {
   expect([...new Set(set)].toSorted()).toEqual(used.toSorted());
 });
 
-test('the preflight checks the secrets release:secrets says a release needs', () => {
-  const check = steps.find((step) => step.name === 'Check the secrets');
+test('the jobs check the secrets release:secrets says a release needs, before they build', () => {
+  const checks = Object.values(workflow.jobs).flatMap(({ steps: [first] }) =>
+    /^Check the .*secrets$/.test(first?.name ?? '') ? [first] : [],
+  );
 
-  expect(Object.keys(check?.env ?? {}).toSorted()).toEqual([...REQUIRED_SECRETS].toSorted());
+  const checked = checks.flatMap(({ env }) => Object.keys(env ?? {}));
 
-  for (const name of REQUIRED_SECRETS) expect(check?.run).toContain(name);
+  expect(checked.toSorted()).toEqual([...REQUIRED_SECRETS].toSorted());
+
+  for (const { env, run } of checks) {
+    for (const name of Object.keys(env ?? {})) {
+      expect(run).toContain(name);
+    }
+  }
+});
+
+test('only a job in the release environment, which the owner approves, reads a secret', () => {
+  const readers = Object.values(workflow.jobs).filter((job) =>
+    JSON.stringify(job.steps).includes('secrets.'),
+  );
+
+  expect(readers.length).toBeGreaterThan(0);
+
+  for (const job of readers) {
+    expect(job.environment).toBe('release');
+  }
 });
 
 test('only a tag starts it, and only the publish job, which runs no checkout, writes', () => {

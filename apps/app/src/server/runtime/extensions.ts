@@ -56,6 +56,7 @@ import { generatedImagesDirectory } from '~/server/images/directory';
 import { imageLabelsExtension } from '~/server/images/labels';
 import { oversizedImagesExtension } from '~/server/images/oversized';
 import { createImageExtension } from '~/server/images/tool';
+import { webpExtension } from '~/server/images/webp';
 import { createInstructionsExtension } from '~/server/instructions/instructions';
 import type { Instructions } from '~/server/instructions/instructions';
 import {
@@ -82,6 +83,7 @@ import { codemodeGuidanceExtension, codemodeListing } from '~/server/runtime/cod
 import type { Config } from '~/server/runtime/config';
 import { homeDirectory, piAgentDir } from '~/server/runtime/home';
 import type { ApplicationOptions } from '~/server/runtime/options';
+import { steadyRunSections } from '~/server/runtime/run-sections';
 import { scriptedScreens } from '~/server/runtime/scripted-screens';
 import { toolOrderExtension } from '~/server/runtime/tool-order';
 import { createToolSearchExtension } from '~/server/runtime/tool-search';
@@ -289,6 +291,7 @@ const createExtensions = (dependencies: ExtensionDependencies, handOff: HandOffT
     createAvailabilityWatch(dependencies.modelAvailability),
     imageLabelsExtension,
     oversizedImagesExtension,
+    webpExtension,
     createRunStatsExtension(dependencies.runStats, (tool) => toolName(tool)),
     createWorkflowExtension(dependencies, handOff),
     defineExtension({ name: 'durable.crons', tasks: [dependencies.cronTask] }),
@@ -332,7 +335,7 @@ const createExtensions = (dependencies: ExtensionDependencies, handOff: HandOffT
   // After the list, which holds the extension that asks it.
   const toolName = ownToolNames(extensions);
 
-  return extensions;
+  return steadyRunSections(extensions);
 };
 
 const withTools = (extensions: readonly Extension[], tools: readonly ToolRegistration[]) => {

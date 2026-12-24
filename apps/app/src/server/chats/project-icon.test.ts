@@ -1,4 +1,4 @@
-import { expect, it } from 'bun:test';
+import { expect, it, setSystemTime } from 'bun:test';
 import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -25,11 +25,11 @@ const gitRoot = async (prefix: string) => {
   return root;
 };
 
-const uncachedIcon = (root: string) => createProjectIcons()(root);
+const uncachedIcon = (root: string) => createProjectIcons().read(root);
 
 it('discovers only project favicons Git shows and falls back when none is safe', async () => {
   const root = await mkdtemp(join(tmpdir(), 'pi-project-icon-'));
-  const projectIcon = createProjectIcons();
+  const { read: projectIcon } = createProjectIcons();
 
   try {
     await Bun.spawn(['git', 'init', '--quiet', root]).exited;
@@ -53,8 +53,8 @@ it('keeps only the icons of the projects asked about last', async () => {
     mkdtemp(join(tmpdir(), 'pi-project-icon-')),
   ]);
 
-  const kept = createProjectIcons(2);
-  const bounded = createProjectIcons(1);
+  const { read: kept } = createProjectIcons(2);
+  const { read: bounded } = createProjectIcons(1);
 
   try {
     await Promise.all([first, second].map((root) => Bun.spawn(['git', 'init', '-q', root]).exited));
@@ -73,9 +73,30 @@ it('keeps only the icons of the projects asked about last', async () => {
   }
 });
 
+it('answers with the last known icon while an old one is read again', async () => {
+  const root = await gitRoot('pi-project-icon-known-');
+  const { read, lastKnown } = createProjectIcons();
+
+  try {
+    await writeIcons(root, { 'public/favicon.png': PNG });
+
+    expect((await lastKnown(root))?.type).toBe('image/png');
+
+    await rm(join(root, 'public/favicon.png'));
+    setSystemTime(new Date(Date.now() + 10 * 60_000));
+
+    expect((await lastKnown(root))?.type).toBe('image/png');
+    expect(await read(root)).toBeUndefined();
+    expect(await lastKnown(root)).toBeUndefined();
+  } finally {
+    setSystemTime();
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 it('finds a monorepo app icon without exposing ignored assets or dependencies', async () => {
   const root = await mkdtemp(join(tmpdir(), 'pi-monorepo-icon-'));
-  const projectIcon = createProjectIcons();
+  const { read: projectIcon } = createProjectIcons();
 
   try {
     await Bun.spawn(['git', 'init', '--quiet', root]).exited;
@@ -106,7 +127,7 @@ it.each([
   'services/web/static/favicon.ico',
 ])('finds fallback layout %s without ignored assets', async (path) => {
   const root = await mkdtemp(join(tmpdir(), 'pi-fallback-icon-'));
-  const projectIcon = createProjectIcons();
+  const { read: projectIcon } = createProjectIcons();
 
   try {
     await Bun.spawn(['git', 'init', '--quiet', root]).exited;

@@ -47,6 +47,7 @@ export const controlBroker = () => {
     beforeResult: async () => {},
     failGrant: false,
     duplicate: false,
+    answersAtOnce: false,
     foreignGrant: false,
   };
 
@@ -136,13 +137,17 @@ export const controlBroker = () => {
     return Response.json(granted);
   };
 
-  const poll = async (body: unknown) => {
+  const poll = async (body: unknown, signal: AbortSignal) => {
     const { grantId, renew = false } = ExtensionControlPollRequestSchema.parse(body);
     const at = Date.now();
 
     await faults.beforePoll(renew);
 
-    const answer = await broker.poll(pairingId, grantId, { renew });
+    const answer = await broker.poll(pairingId, grantId, {
+      renew,
+      ...(faults.answersAtOnce ? {} : { held: signal }),
+    });
+
     let command = answer.command;
 
     if (!command && !renew && faults.duplicate && last?.grantId === grantId) command = last;
@@ -184,19 +189,19 @@ export const controlBroker = () => {
     return Response.json(broker.revoke(pairingId, grantId));
   };
 
-  const answer = (endpoint: Endpoint, body: unknown) => {
+  const answer = (endpoint: Endpoint, body: unknown, signal: AbortSignal) => {
     if (endpoint === 'control-grant') return grant(body);
 
-    if (endpoint === 'control-poll') return poll(body);
+    if (endpoint === 'control-poll') return poll(body, signal);
 
     if (endpoint === 'control-result') return result(body);
 
     return revoke(body);
   };
 
-  const handle = async (endpoint: Endpoint, body: unknown) => {
+  const handle = async (endpoint: Endpoint, body: unknown, signal: AbortSignal) => {
     try {
-      return await answer(endpoint, body);
+      return await answer(endpoint, body, signal);
     } catch (error) {
       if (error instanceof ExtensionControlRefusedError) return refused();
 

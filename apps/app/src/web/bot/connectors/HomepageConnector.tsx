@@ -1,5 +1,5 @@
 import type { HomepageSettingsView } from '@visor/shared/integrations/homepage';
-import { HOMEPAGE_STATUS_PATH } from '@visor/shared/integrations/homepage';
+import { HOMEPAGE_KEY_ABOUT, HOMEPAGE_STATUS_PATH } from '@visor/shared/integrations/homepage';
 import { HomepageIcon } from '@visor/ui/marks/BrandIcons';
 import { toast } from '@visor/ui/toasts/toast';
 import type { FC } from 'react';
@@ -30,11 +30,7 @@ export const HomepageConnector: FC<{ saved: HomepageSettingsView }> = ({ saved }
       }
     >
       {create.data && (
-        <CopyCode
-          label="Widget key"
-          code={create.data.key}
-          description="It's shown once. Homepage sends it as a bearer token; keep it in Homepage's environment, like HOMEPAGE_VAR_PI_KEY."
-        />
+        <CopyCode label="Widget key" code={create.data.key} description={HOMEPAGE_KEY_ABOUT} />
       )}
       <div className="bot-card-footer">
         {saved.keySet && (
