@@ -174,6 +174,9 @@ export const ADD_RUN = 'Add a run: ';
 
 export const UNASKED_INSTANCE: InstanceVerdict = { status: "Can't tell", pickable: true };
 
+/** Every instance's for a run, which another instance finds its checkout for by the origin remote. */
+export const NO_ORIGIN: InstanceVerdict = { status: 'Needs an origin remote', pickable: false };
+
 export type InstanceStart = { state: 'blocked' | 'clones'; text: string };
 
 export type RunInstances = {
