@@ -1,6 +1,7 @@
-import { Database } from 'bun:sqlite';
+import { constants, Database } from 'bun:sqlite';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { basename, join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 import type { Message } from '@visor/shared/chats/transcript';
 import { ThinkingLevelSchema } from '@visor/shared/models/model-options';
@@ -83,12 +84,29 @@ export const recordModel = (state: TranscriptParseState, model: string, timestam
   if (ts > 0) state.lastModelAtMs = Math.max(state.lastModelAtMs ?? 0, ts);
 };
 
+const openAndRead = (address: string, flags: number) => {
+  const db = new Database(address, flags);
+
+  try {
+    // oxlint-disable-next-line visor/comments -- SQLite opens the file at the first read, not in the constructor
+    db.query('PRAGMA schema_version').get();
+
+    return db;
+  } catch (error) {
+    db.close();
+    throw error;
+  }
+};
+
 export const openReadonlySqlite = (dbPath: string): Database | undefined => {
   try {
-    return new Database(dbPath, { readonly: true });
+    return openAndRead(dbPath, constants.SQLITE_OPEN_READONLY);
   } catch {
     try {
-      return new Database(`file:${encodeURI(dbPath)}?mode=ro&immutable=1`, { readonly: true });
+      return openAndRead(
+        `${pathToFileURL(dbPath).href}?immutable=1`,
+        constants.SQLITE_OPEN_READONLY | constants.SQLITE_OPEN_URI,
+      );
     } catch {
       return undefined;
     }

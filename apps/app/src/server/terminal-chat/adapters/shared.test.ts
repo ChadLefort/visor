@@ -1,7 +1,33 @@
-import { expect, test } from 'bun:test';
+import { Database } from 'bun:sqlite';
+import { expect, onTestFinished, test } from 'bun:test';
+import { chmodSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 import { piAdapter } from './pi';
-import { metaByModification } from './shared';
+import { metaByModification, openReadonlySqlite } from './shared';
+
+test("reads another agent's closed database in a folder it can't write to", () => {
+  const folder = mkdtempSync(join(tmpdir(), 'visor-closed-db-'));
+  const file = join(folder, 'agent chats.db');
+  const written = new Database(file, { create: true });
+
+  onTestFinished(() => {
+    chmodSync(folder, 0o700);
+    rmSync(folder, { recursive: true });
+  });
+
+  written.run('PRAGMA journal_mode = WAL');
+  written.run("CREATE TABLE chats AS SELECT 'Bake the cake' AS title");
+  written.close();
+  for (const suffix of ['-wal', '-shm']) rmSync(`${file}${suffix}`, { force: true });
+  chmodSync(folder, 0o500);
+
+  const database = openReadonlySqlite(file);
+
+  expect(database?.query('SELECT title FROM chats').get()).toEqual({ title: 'Bake the cake' });
+  database?.close();
+});
 
 test('reads a transcript head again only after the file changes', async () => {
   const reads: string[] = [];
