@@ -9,11 +9,8 @@ final class EditorTests: DemoTestCase {
   @MainActor
   private func open(_ file: String) async throws {
     let directory = try await worktree(folder)
-    var link = try XCTUnwrap(URLComponents(string: "visor://editor"))
 
-    link.queryItems = [.init(name: "folder", value: directory), .init(name: "file", value: file)]
-    app.launchArguments += ["-VisorOpen", try XCTUnwrap(link.url).absoluteString]
-    app.launch()
+    visit(.editor(directory: directory, file: file))
   }
 
   private func line(_ text: String) -> XCUIElement { app.webViews.firstMatch.staticTexts[text].firstMatch }

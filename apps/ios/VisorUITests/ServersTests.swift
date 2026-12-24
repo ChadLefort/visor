@@ -1,8 +1,9 @@
+import VisorKit
 import XCTest
 
 final class ServersTests: DemoTestCase {
   func testNoticeOpensItsSystem() {
-    visit("visor://servers")
+    visit(.servers)
     XCTAssertTrue(labelled("Loading servers").waitForNonExistence(timeout: 15))
 
     let notice = app.buttons["atlas's disk is 81% full: 206 of 254 GB."].firstMatch
@@ -15,7 +16,7 @@ final class ServersTests: DemoTestCase {
   }
 
   func testContainersTabOpensContainerInspector() {
-    visit("visor://servers")
+    visit(.servers)
     XCTAssertTrue(labelled("Loading servers").waitForNonExistence(timeout: 15))
 
     let containersTab = app.buttons["Containers"].firstMatch

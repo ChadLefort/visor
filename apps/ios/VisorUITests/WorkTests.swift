@@ -1,3 +1,4 @@
+import VisorKit
 import XCTest
 
 // oxlint-disable-next-line visor/comments -- the demo's shared tickets
@@ -10,13 +11,13 @@ final class WorkTests: DemoTestCase {
   private var chambersFirst: Bool { chambers.frame.minY < turrets.frame.minY }
 
   private func openWork() {
-    visit("visor://work")
+    visit(.work)
     XCTAssertTrue(chambers.waitForExistence(timeout: 20))
     XCTAssertTrue(turrets.waitForExistence(timeout: 5))
   }
 
   func testAssignedTickets() {
-    visit("visor://work")
+    visit(.work)
 
     let start = app.buttons["assigned-start-TEST-415"]
 

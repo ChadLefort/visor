@@ -1,3 +1,4 @@
+import VisorKit
 import XCTest
 
 final class NavigationTests: DemoTestCase {
@@ -112,7 +113,7 @@ final class NavigationTests: DemoTestCase {
   }
 
   private func signsOut() {
-    visit("visor://settings")
+    visit(.settings)
 
     let account = app.buttons.matching(NSPredicate(format: "label CONTAINS ', Account'")).firstMatch
     let signOut = app.buttons["Sign out"].firstMatch
