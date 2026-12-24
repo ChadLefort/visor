@@ -1108,7 +1108,7 @@ test("a new chat's first message hands its words to the instance, not its mentio
     model: { provider: 'anthropic', modelId: 'claude-opus-5-5', thinkingLevel: 'medium' },
     origin: {
       key: chat.key,
-      summary: '@mac use @anthropic/claude-opus-5-5:medium to tell me a joke',
+      summary: 'use @anthropic/claude-opus-5-5:medium to tell me a joke',
       path: `/chat/${chat.key}`,
     },
   });
