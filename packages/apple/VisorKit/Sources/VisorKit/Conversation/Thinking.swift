@@ -14,7 +14,7 @@ public enum ThinkingFold {
     let rules = Contract.shared.thinkingFold
 
     return trimmed.utf16.count > rules.characters
-      || trimmed.split(separator: "\n", omittingEmptySubsequences: false).count > rules.lines
+      || trimmed.textLines.count > rules.lines
   }
 }
 

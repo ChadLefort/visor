@@ -81,12 +81,8 @@ public struct ToolPresentation: Sendable, Hashable {
         guard let before, let after else { continue }
 
         changes.append((before: before, after: after))
-        lines += before.split(separator: "\n", omittingEmptySubsequences: false).map {
-          .init(kind: .removed, text: String($0))
-        }
-        lines += after.split(separator: "\n", omittingEmptySubsequences: false).map {
-          .init(kind: .added, text: String($0))
-        }
+        lines += before.textLines.map { .init(kind: .removed, text: String($0)) }
+        lines += after.textLines.map { .init(kind: .added, text: String($0)) }
       }
     }
 

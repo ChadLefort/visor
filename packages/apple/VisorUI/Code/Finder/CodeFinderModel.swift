@@ -241,7 +241,7 @@ final class CodeFinderModel {
       return
     }
 
-    let plainLines = text.split(separator: "\n", omittingEmptySubsequences: false).map { AttributedString($0) }
+    let plainLines = text.textLines.map { AttributedString($0) }
 
     preview = Preview(path: path, line: line, lines: plainLines, unavailable: nil, loading: false)
     scrollLine = line ?? 1
