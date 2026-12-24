@@ -1,3 +1,4 @@
+import VisorKit
 import XCTest
 
 // oxlint-disable-next-line visor/comments -- the bench's environment variables
@@ -18,6 +19,13 @@ final class PerformanceTests: DemoTestCase {
   private enum BenchList: String {
     case chats = "Chats"
     case work = "Work"
+
+    var link: DeepLink {
+      switch self {
+      case .chats: .chats
+      case .work: .work
+      }
+    }
   }
 
   private var longChat = BenchChat()
@@ -67,7 +75,7 @@ final class PerformanceTests: DemoTestCase {
   }
 
   private func openList(of chat: BenchChat) {
-    visit("visor://\(chat.list.rawValue.lowercased())")
+    visit(chat.list.link)
     XCTAssertTrue(app.navigationBars[chat.list.rawValue].waitForExistence(timeout: 15))
   }
 

@@ -1,3 +1,4 @@
+import VisorKit
 import XCTest
 
 final class LinkedInstanceTests: DemoTestCase {
@@ -31,7 +32,7 @@ final class LinkedInstanceTests: DemoTestCase {
   }
 
   func testRestartLinkedBackend() {
-    visit("visor://settings")
+    visit(.settings)
     XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 15))
 
     let glados = app.buttons.matching(identifier: "linked-backend").matching(
@@ -72,7 +73,7 @@ final class LinkedInstanceTests: DemoTestCase {
     let showing = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Showing '")).firstMatch
 
     XCTAssertTrue(showing.waitForExistence(timeout: 10))
-    app.open(try XCTUnwrap(URL(string: "visor://home")))
+    app.open(DeepLink.home.url)
     XCTAssertTrue(app.buttons["Sidebar"].firstMatch.waitForExistence(timeout: 10))
     XCTAssertTrue(showing.waitForNonExistence(timeout: 5), "The link opened on the linked instance")
   }

@@ -1,3 +1,4 @@
+import VisorKit
 import XCTest
 
 /// What the UI tests run against, from the test runner's environment. xcodebuild passes each one
@@ -178,11 +179,11 @@ class DemoTestCase: XCTestCase {
     }
   }
 
-  func visit(_ link: String, _ arguments: [String] = [], on server: String = Demo.server) {
+  func visit(_ link: DeepLink, _ arguments: [String] = [], on server: String = Demo.server) {
     app.terminate()
     app.launchArguments =
-      ["-VisorServer", server, "-account.shownInstance", "", "-VisorOpen", link] + fresh + Demo.steadyIcon + Demo.header
-      + arguments
+      ["-VisorServer", server, "-account.shownInstance", "", "-VisorOpen", link.url.absoluteString] + fresh
+      + Demo.steadyIcon + Demo.header + arguments
     app.launch()
   }
 

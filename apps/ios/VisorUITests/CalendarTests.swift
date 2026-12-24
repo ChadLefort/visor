@@ -3,7 +3,7 @@ import XCTest
 
 final class CalendarTests: DemoTestCase {
   func testAddsAnEventTheCalendarShows() {
-    visit("visor://calendar")
+    visit(.calendar)
 
     let add = app.buttons["New event"].firstMatch
 
@@ -46,7 +46,7 @@ final class CalendarTests: DemoTestCase {
         "/api/settings", SettingsUpdate(settings: start.settings, revision: now.revision))
     }
 
-    visit("visor://settings")
+    visit(.settings)
     XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 15))
 
     let row = app.staticTexts["Calendars"].firstMatch

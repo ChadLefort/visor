@@ -8,8 +8,7 @@ final class ConversationTests: DemoTestCase {
   }
 
   func testArtifact() throws {
-    app.launchArguments += ["-VisorOpen", "visor://chat/TEST-431"]
-    app.launch()
+    visit(.chat("TEST-431"))
 
     let compose = app.buttons["composer-field"]
 
@@ -57,7 +56,7 @@ final class ConversationTests: DemoTestCase {
     let text = try await upload("chamber notes.txt", Data("Chamber 09: the companion cube stays put.\n".utf8))
     let voice = try await upload("memo.m4a", try tone())
 
-    visit("visor://chat/\(try await startChat(UploadedFile.withFiles("Here are my notes and a memo.", [text, voice])))")
+    visit(.chat(try await startChat(UploadedFile.withFiles("Here are my notes and a memo.", [text, voice]))))
 
     let notes = app.buttons["Open chamber notes.txt"].firstMatch
 
@@ -78,7 +77,7 @@ final class ConversationTests: DemoTestCase {
     XCTAssertTrue(app.buttons["Pause memo.m4a"].waitForExistence(timeout: 5), "The memo didn't play")
     app.buttons["Close"].firstMatch.tap()
 
-    visit("visor://chat/\(try await startChat("What's my morning briefing?"))")
+    visit(.chat(try await startChat("What's my morning briefing?")))
     XCTAssertTrue(showing("☕ Home").waitForExistence(timeout: 30), "The briefing didn't arrive")
 
     let picture = app.buttons["Open the picture"].firstMatch
@@ -90,7 +89,7 @@ final class ConversationTests: DemoTestCase {
     XCTAssertTrue(app.buttons["Copy"].waitForExistence(timeout: 5), "The picture opened no viewer")
     app.buttons["Close"].firstMatch.tap()
 
-    visit("visor://chat/TEST-436")
+    visit(.chat("TEST-436"))
 
     let mockup = app.buttons["Open the picture"].firstMatch
 
@@ -102,7 +101,7 @@ final class ConversationTests: DemoTestCase {
   }
 
   func testLeadingModelMentionSwitchesModel() async throws {
-    visit("visor://chat/\(try await startChat("Plan the chamber tour"))")
+    visit(.chat(try await startChat("Plan the chamber tour")))
 
     let compose = app.buttons["composer-field"]
 
@@ -129,7 +128,7 @@ final class ConversationTests: DemoTestCase {
   func testQuestionAndReplies() async throws {
     let option = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'By area'")).firstMatch
 
-    visit("visor://chat/\(try await startChat("Draft this week's changelog"))")
+    visit(.chat(try await startChat("Draft this week's changelog")))
     XCTAssertTrue(option.waitForExistence(timeout: 20))
     option.tap()
 
@@ -140,7 +139,7 @@ final class ConversationTests: DemoTestCase {
     reply.tap()
     XCTAssertTrue(reply.waitForNonExistence(timeout: 10))
 
-    visit("visor://chat/\(try await startChat("Draft this week's changelog"))")
+    visit(.chat(try await startChat("Draft this week's changelog")))
 
     let own = app.textFields["Your own answer"].firstMatch
 
@@ -161,7 +160,7 @@ final class ConversationTests: DemoTestCase {
     let appearance = try XCTUnwrap(listed.appearance.object, "The dashboard has no appearance")
     let before = appearance["messageSides"]?.bool ?? false
 
-    visit("visor://chat/\(try await startChat(prompt))")
+    visit(.chat(try await startChat(prompt)))
     XCTAssertTrue(waitUntil(timeout: 30) { self.bubble() != nil && self.lowest(start) != nil }, "No reply came")
 
     let mine = try XCTUnwrap(bubble())
@@ -211,7 +210,7 @@ final class ConversationTests: DemoTestCase {
   }
 
   func testTranscriptFollowsRepliesItDidNotSend() async throws {
-    visit("visor://chat/TEST-428")
+    visit(.chat("TEST-428"))
     XCTAssertTrue(app.buttons["composer-field"].waitForExistence(timeout: 15))
 
     let run = UUID().uuidString.prefix(8)

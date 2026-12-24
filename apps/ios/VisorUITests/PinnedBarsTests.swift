@@ -1,3 +1,4 @@
+import VisorKit
 import XCTest
 
 final class PinnedBarsTests: DemoTestCase {
@@ -54,7 +55,7 @@ final class PinnedBarsTests: DemoTestCase {
   }
 
   func testServers() {
-    visit("visor://servers")
+    visit(.servers)
     XCTAssertTrue(labelled("Loading servers").waitForNonExistence(timeout: 15))
 
     let system = app.buttons.matching(
