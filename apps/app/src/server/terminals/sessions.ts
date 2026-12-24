@@ -10,6 +10,7 @@ import { homeDirectory } from '~/server/runtime/home';
 
 import { createHarnessWatch } from './harness-watch';
 import type { HarnessWatch } from './harness-watch';
+import { createReplay } from './replay';
 
 const SCRIPT_RUNTIMES = new Set(['node', 'bun', 'deno', 'python', 'python3', 'env']);
 
@@ -126,9 +127,6 @@ const foregroundProgram = async (pid: number): Promise<ForegroundProgram | undef
   return output ? parseProcessTable(output, pid) : undefined;
 };
 
-// Enough scrollback to redraw a reopened panel without keeping a whole session in memory.
-const REPLAY_BYTES = 256 * 1024;
-
 type Listener = {
   data: (text: string) => void;
   exit: () => void;
@@ -140,8 +138,7 @@ type Session = {
   process: Subprocess;
   cwd: string;
   decoder: TextDecoder;
-  replay: string[];
-  replayBytes: number;
+  replay: ReturnType<typeof createReplay>;
   listeners: Set<Listener>;
   unwatchedSince: number;
   foreground?: TerminalForeground;
@@ -206,15 +203,6 @@ const showForeground = (session: Session, foreground: TerminalForeground | undef
   }
 };
 
-const remember = (session: Session, text: string) => {
-  session.replay.push(text);
-  session.replayBytes += text.length;
-
-  while (session.replayBytes > REPLAY_BYTES && session.replay.length > 1) {
-    session.replayBytes -= session.replay.shift()?.length ?? 0;
-  }
-};
-
 const handleTerminalData = (sessions: Sessions, id: string, bytes: Uint8Array) => {
   const session = sessions.get(id);
 
@@ -224,7 +212,7 @@ const handleTerminalData = (sessions: Sessions, id: string, bytes: Uint8Array) =
 
   const text = session.decoder.decode(bytes, { stream: true });
 
-  remember(session, text);
+  session.replay.add(text);
   session.harness.output();
 
   for (const listener of session.listeners) {
@@ -288,8 +276,7 @@ const openSession = (context: TerminalContext, id: string, cwd: string, size: Te
     process: child,
     cwd,
     decoder: new TextDecoder(),
-    replay: [],
-    replayBytes: 0,
+    replay: createReplay(),
     listeners: new Set(),
     unwatchedSince: Date.now(),
     harness: createHarnessWatch(
@@ -318,7 +305,7 @@ const subscribe = (sessions: Sessions, id: string, listener: Listener) => {
     return () => {};
   }
 
-  listener.data(session.replay.join(''));
+  listener.data(session.replay.text());
 
   if (session.foreground) listener.foreground?.(session.foreground);
 
@@ -413,7 +400,7 @@ export const createTerminals = ({
         unwatchedSince: session.unwatchedSince,
         busy: session.foreground?.busy ?? false,
       })),
-    replay: (id: string) => sessions.get(id)?.replay.join('') ?? '',
+    replay: (id: string) => sessions.get(id)?.replay.text() ?? '',
     write: (id: string, data: string) => {
       const session = sessions.get(id);
 
