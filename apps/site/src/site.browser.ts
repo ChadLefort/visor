@@ -85,6 +85,20 @@ test('loads without script errors and hydrates the hero at once', async ({ page,
   expect(errors).toEqual([]);
 });
 
+test('loads its scripts only once the text is on screen', async ({ page, openSite }) => {
+  await openSite();
+  await hydrated(page, '.opening');
+
+  const { painted, hero } = await page.evaluate(() => ({
+    painted: performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? Infinity,
+    hero: performance
+      .getEntriesByType('resource')
+      .find(({ name }) => /\/Hero\.[^/]+\.js$/.test(name))?.startTime,
+  }));
+
+  expect(hero).toBeGreaterThanOrEqual(painted);
+});
+
 test('keeps the docs one tap away on a phone', async ({ page, openSite }) => {
   for (const width of [390, 320]) {
     await page.setViewportSize({ width, height: 700 });
@@ -218,6 +232,12 @@ test('repaints the page in a picked theme and keeps it on the next visit', async
 
   await page.reload();
   expect(await background()).toBe(light);
+  await expect(trigger).toContainText('GitHub Light');
+  expect(
+    await page
+      .locator('meta[name=theme-color]')
+      .evaluateAll((metas) => new Set(metas.map((meta) => meta.getAttribute('content'))).size),
+  ).toBe(1);
   expect(errors).toEqual([]);
 });
 

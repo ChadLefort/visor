@@ -25,8 +25,8 @@ const description =
   structuredData={[softwareLd(description), websiteLd()]}
 >
   <main>
-    <!-- The hero watches the pointer from the start; the other scenes wake as they scroll in. -->
-    <Hero client:load downloads={downloads} />
+    <!-- The hero wakes once it is painted; the other scenes wake as they scroll in. -->
+    <Hero client:painted downloads={downloads} />
     <Panes client:visible />
     <Workflows client:visible />
     <Linked client:visible />

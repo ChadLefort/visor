@@ -9,6 +9,8 @@
     // Starlight loads these by path from the site config.
     "apps/site/src/content.config.ts",
     "apps/site/src/docs/*.astro",
+    // Astro loads the island directive by path from its integration.
+    "apps/site/src/islands/painted.ts",
     "apps/site/screenshots/capture.ts",
     "apps/browser-extension/src/worker.ts",
     "apps/browser-extension/src/popup.tsx",

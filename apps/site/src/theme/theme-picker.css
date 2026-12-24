@@ -1,9 +1,5 @@
-/* Holds the picker's place in the nav until it loads, so the links don't shift. */
-.theme-picker-fallback {
-  width: 190px;
-  height: 34px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+[ssr] .react-aria-SelectValue {
+  visibility: hidden;
 }
 
 /* The docs set a taller line height for reading; the picker keeps the page's. */
@@ -60,9 +56,5 @@
 @media (max-width: 760px) {
   .theme-picker .select-trigger {
     min-width: 0;
-  }
-
-  .theme-picker-fallback {
-    width: 140px;
   }
 }

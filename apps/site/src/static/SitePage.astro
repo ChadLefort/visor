@@ -5,10 +5,10 @@ import '@visor/ui/assets/styles/components.css';
 import '../site.css';
 
 import { WORDMARK } from '@visor/brand/wordmark';
-import { ONE_DARK } from '@visor/shared/appearance/themes';
 
 import { canonical } from '../seo/seo';
 import Share from '../seo/Share.astro';
+import BrowserColors from '../theme/BrowserColors.astro';
 import { siteThemeScript } from '../theme/site-theme';
 import Footer from './Footer.astro';
 import Nav from './Nav.astro';
@@ -52,7 +52,7 @@ const shared =
       )
     }
     <slot name="head" />
-    <meta name="theme-color" content={ONE_DARK.bg} />
+    <BrowserColors />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     {shared && <Share structuredData={shared.structuredData} />}
     <!-- The visitor's last theme, drawn before the page paints, exactly as the app does. -->
