@@ -70,7 +70,7 @@ final class TerminalPaneModel {
   }
 
   var vmFolder: String? {
-    if case .own(_, .vm(let folder)) = shell { folder } else { nil }
+    if case .own(_, let place) = shell { place.vmFolder } else { nil }
   }
 
   var ownsShell: Bool {
@@ -124,7 +124,9 @@ final class TerminalPaneModel {
   var stored: PaneContent? {
     guard case .own(let id, let place) = shell else { return nil }
 
-    return .terminal(shell: id ?? "", folder: folder ?? place.folder, fontSize: fontSize)
+    let kept = place.vmFolder == nil ? folder ?? place.folder : place.folder
+
+    return .terminal(shell: id ?? "", folder: kept, fontSize: fontSize)
   }
 
   var title: String {
@@ -134,7 +136,8 @@ final class TerminalPaneModel {
 
     return switch shell {
     case .shown(.rex): rexPane?.label ?? "Rex pane"
-    case .own(_, .vm(let folder)): vmLabel ?? folder.split(separator: "/").last.map(String.init) ?? "VM"
+    case .own(_, let place) where place.vmFolder != nil:
+      vmLabel ?? place.vmFolder?.split(separator: "/").last.map(String.init) ?? "VM"
     #if DEBUG
       case .shown(.sample): "Sample"
     #endif
@@ -215,8 +218,7 @@ final class TerminalPaneModel {
 
     session?.stop()
 
-    let next: PaneShellPlace =
-      if case .vm = place { place } else { folder.map(PaneShellPlace.folder) ?? place }
+    let next = place.vmFolder == nil ? folder.map(PaneShellPlace.folder) ?? place : place
 
     shell = .own(id: nil, place: next)
     session = nil

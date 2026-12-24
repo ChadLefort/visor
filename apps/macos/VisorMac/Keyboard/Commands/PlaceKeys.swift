@@ -46,7 +46,7 @@ extension KeyCommands {
     let open = store.shown.panes.first { pane in
       if case .terminal? = store.models[pane]?.showing { true } else { false }
     }
-    let place = shellPlace
+    let place = conversation?.shellPlace ?? .home
 
     return KeyCommand(
       doing: .run {
@@ -56,11 +56,5 @@ extension KeyCommands {
 
         store.models[pane]?.show(TerminalPaneModel(in: place))
       }, enabled: store.keyed == nil && !onCode)
-  }
-
-  private var shellPlace: PaneShellPlace {
-    if let checkout = conversation?.checkout { return .folder(checkout) }
-
-    return .home
   }
 }

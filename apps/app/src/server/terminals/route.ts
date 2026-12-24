@@ -34,6 +34,7 @@ import { paneComposer } from '~/server/terminal-chat/agent-skills';
 import type { TerminalChatService } from '~/server/terminal-chat/service';
 import type { AgentLauncher } from '~/server/terminals/agents';
 import { createPaneShells } from '~/server/terminals/pane-shells';
+import type { VmChatPlaces } from '~/server/terminals/pane-shells';
 import type { Terminals } from '~/server/terminals/sessions';
 import type { Vms } from '~/server/vms/route';
 
@@ -48,6 +49,7 @@ type TerminalDirectories = {
   conversations: { workingDirectory: (key: string) => Promise<string> };
   agents: Pick<AgentLauncher, 'installed' | 'start'>;
   vms?: Pick<Vms, 'list'>;
+  vmVisors?: VmChatPlaces;
 };
 
 const kindOf = (id: string) => {
@@ -304,6 +306,7 @@ export const createTerminalRoutes = (
     workingDirectory: (key) => directories.conversations.workingDirectory(key),
     known,
     listVms: vms ? () => vms.list() : undefined,
+    vmChats: directories.vmVisors,
   });
 
   return new Hono<ApiEnv>()

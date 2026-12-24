@@ -1,5 +1,9 @@
 import VisorKit
 
+extension AppModel {
+  func shellPlace(of key: String) -> PaneShellPlace { conversation(key)?.shellInVm ?? .conversation(key) }
+}
+
 extension PaneStore {
   func openVmTerminal(folder: String, name: String, from source: PaneID? = nil) {
     let all = workspaces.flatMap(\.panes) + floating.map(\.pane)
@@ -32,7 +36,7 @@ extension PaneStore {
     if case .terminal(let terminal) = beside?.showing, let shell = terminal.shellID {
       model.show(TerminalPaneModel(in: .here(from: shell), fontSize: terminal.fontSize, agent: agent))
     } else if let beside, beside.isPage, case .conversation(let key) = AppModel.shared.pages(in: beside).last {
-      model.show(TerminalPaneModel(in: .conversation(key), agent: agent))
+      model.show(TerminalPaneModel(in: AppModel.shared.shellPlace(of: key), agent: agent))
     } else {
       model.show(TerminalPaneModel(agent: agent))
     }

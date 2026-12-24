@@ -95,6 +95,26 @@ public enum PaneShellPlace: Encodable, Sendable, Hashable {
   }
 }
 
+extension PaneShellPlace {
+  public var vmFolder: String? {
+    switch self {
+    case .vm(let folder): folder
+    case .folder(let path) where path.hasPrefix(Contract.shared.vms.filesIn): RunsIn.shown(path)
+    default: nil
+    }
+  }
+}
+
+extension Ticket {
+  public var shellInVm: PaneShellPlace? {
+    if worksInVm, let workspace { return .folder(workspace) }
+
+    return runsInVm ? .conversation(key) : nil
+  }
+
+  public var shellPlace: PaneShellPlace { shellInVm ?? checkout.map(PaneShellPlace.folder) ?? .home }
+}
+
 extension ShellConnection {
   public static func startPaneShell(
     _ client: VisorClient, in place: PaneShellPlace, host: UUID, agent: Bool = false
