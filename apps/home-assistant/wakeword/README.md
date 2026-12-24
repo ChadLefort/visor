@@ -52,7 +52,7 @@ ESPHome compiles the models into the Voice PE firmware to run directly on the ES
          id: ok_visor
    ```
 
-   Once this repository is public, `github://ChadLefort/visor/apps/home-assistant/wakeword/hey_visor.json@<commit>` (and `ok_visor.json`) works without copying files.
+   With read access to this repository, `github://ChadLefort/visor/apps/home-assistant/wakeword/hey_visor.json@<commit>` (and `ok_visor.json`) works without copying files.
 
 3. Install the firmware wirelessly from Device Builder.
 4. Select **Hey Visor** and/or **OK Visor** on the Voice PE device page in Home Assistant.

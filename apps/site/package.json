@@ -5,15 +5,11 @@
   "type": "module",
   "scripts": {
     "build": "ASTRO_TELEMETRY_DISABLED=1 bun --bun astro build",
-    "deploy": "bun run build && WRANGLER_SEND_METRICS=false bunx wrangler@4.168.0 deploy",
+    "deploy": "export GITHUB_TOKEN=\"${GITHUB_TOKEN:-$(gh auth token)}\" && test -n \"$GITHUB_TOKEN\" && bun run build && WRANGLER_SEND_METRICS=false bunx wrangler@4.168.0 deploy",
     "dev": "ASTRO_TELEMETRY_DISABLED=1 bun --bun astro dev --force",
     "typecheck": "ASTRO_TELEMETRY_DISABLED=1 bun --bun astro sync && tsc --noEmit --runExternalCode -p tsconfig.json",
     "screenshots": "bun screenshots/capture.ts",
     "test": "cd ../.. && bun test apps/site/",
-    "check": "cd ../.. && bun run check",
-    "lint": "cd ../.. && bun run lint",
-    "format:spacing": "cd ../.. && bun run format:spacing",
-    "format": "cd ../.. && bun run format",
     "preview": "bun run build && WRANGLER_SEND_METRICS=false bunx wrangler@4.168.0 dev"
   },
   "dependencies": {
