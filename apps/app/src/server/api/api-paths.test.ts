@@ -23,6 +23,7 @@ import type { RepositoriesApp } from '~/server/repositories/route';
 import type { SectionsApp } from '~/server/sections/route';
 import type { SettingsApp } from '~/server/settings/route';
 import type { CapabilitiesApp, SetupApp } from '~/server/setup/route';
+import type { SharingApp } from '~/server/sharing/route';
 import type { SitesApp } from '~/server/sites/route';
 import type { TodosApp } from '~/server/todos/route';
 import type { UploadsApp } from '~/server/uploads/route';
@@ -53,6 +54,7 @@ type ServedApp =
   | SectionsApp
   | SettingsApp
   | SetupApp
+  | SharingApp
   | SitesApp
   | TodosApp
   | UploadsApp

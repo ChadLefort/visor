@@ -15,6 +15,7 @@ import { linkedProjectKeys } from '@visor/shared/jira/jira-panel';
 import { JIRA_SETUP_COPY, jiraReady, keyProjectsNote } from '@visor/shared/jira/jira-setup';
 import { JIRA_DISCONNECTED } from '@visor/shared/jira/my-tickets';
 import { repositoryName } from '@visor/shared/projects/project-groups';
+import { SHARING_STATES } from '@visor/shared/sharing/sharing';
 import * as z from 'zod/mini';
 
 import { JIRA_SETTINGS_KEY } from '../client/query-keys';
@@ -29,18 +30,38 @@ import { KeyProjects } from './KeyProjects';
 const whoOf = ({ site, account }: JiraConnection) =>
   [site && URL.canParse(site) && new URL(site).host, account?.name].filter(Boolean).join(' · ');
 
+const JIRA_SETTINGS = '/settings/jira';
+
+const SharedAtSchema = z.object({ state: z.enum(SHARING_STATES), url: z.optional(z.string()) });
+
 const useWhereToMove = () => {
   const { chats, setup } = useApp();
 
-  const { data: address } = useQuery({
-    queryKey: JIRA_SETTINGS_KEY,
-    queryFn: () => chats.address('/settings/jira'),
-    enabled: !setup.hasApp,
+  const { data: sharing, isPending } = useReadQuery({
+    path: API_PATHS.sharing,
+    schema: SharedAtSchema,
+    wanted: !setup.hasApp,
   });
 
-  return address
-    ? `You can move them in your browser:\n${address}`
-    : 'The Visor app can move them, in Settings, Jira.';
+  const shared = sharing?.state === 'advertising' ? sharing.url : undefined;
+
+  const { data: local } = useQuery({
+    queryKey: JIRA_SETTINGS_KEY,
+    queryFn: () => chats.address(JIRA_SETTINGS),
+    enabled: !setup.hasApp && !setup.overSsh,
+  });
+
+  if (setup.hasApp) return 'The Visor app can move them, in Settings, Jira.';
+
+  if (isPending) return '';
+
+  const address = shared ? new URL(JIRA_SETTINGS, shared).href : local;
+
+  if (address) return `You can move them in your browser:\n${address}`;
+
+  return setup.overSsh
+    ? 'To move them in your browser, turn on sharing with: visor durable share'
+    : '';
 };
 
 const useBoardRows = ({ settings }: StepProps['flow']): PageRow[] => {
@@ -128,7 +149,7 @@ export const JiraStep = ({ flow }: StepProps) => {
 
   const check = async () => {
     await chats.post(API_PATHS.refreshSetup, {}, z.unknown());
-    await readAgain(API_PATHS.jiraConnection, API_PATHS.jiraBoards);
+    await readAgain(API_PATHS.jiraConnection, API_PATHS.jiraBoards, API_PATHS.sharing);
   };
 
   const connected: PageRow[] = data?.connected

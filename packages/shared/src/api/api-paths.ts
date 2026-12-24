@@ -100,6 +100,7 @@ export const API_PATHS = {
   setupModels: '/api/setup/models',
   setupSkills: '/api/setup/skills',
   setupTools: '/api/setup/tools',
+  sharing: '/api/sharing',
   sites: '/api/sites',
   snooze: '/api/conversations/snooze',
   split: '/api/tickets/:key/split',

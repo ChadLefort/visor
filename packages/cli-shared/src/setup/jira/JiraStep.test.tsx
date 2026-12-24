@@ -84,6 +84,29 @@ test('sends someone without the app to the address their browser can open', asyn
   await page.sees('in your browser');
 });
 
+const SHARED = 'https://visor-aperture.local:3141';
+
+const openOverSsh = (state: string) =>
+  openJira({
+    settings: { jiraBoard: BOARD },
+    setup: { hasApp: false, overSsh: true },
+    answers: { [API_PATHS.sharing]: { state, url: SHARED } },
+  });
+
+test('gives someone over SSH the shared address', async () => {
+  const page = await openOverSsh('advertising');
+
+  await page.sees(`${SHARED}/settings/jira`);
+});
+
+test('asks someone over SSH to turn on sharing when it is off', async () => {
+  const page = await openOverSsh('off');
+  const frame = await page.until((drawn) => drawn.includes('visor durable share') && drawn);
+
+  expect(frame).not.toContain('/settings/jira');
+  expect(frame).not.toContain('127.0.0.1');
+});
+
 test('says what is missing when Jira is not connected, and checks again', async () => {
   let connected = false;
 

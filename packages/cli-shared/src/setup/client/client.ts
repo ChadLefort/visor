@@ -14,6 +14,8 @@ const gitName = async () => {
   return exitCode === 0 ? stdout.trim() || undefined : undefined;
 };
 
+const overSsh = Boolean(process.env.SSH_CONNECTION);
+
 export const setupClient = {
   // oxlint-disable-next-line visor/comments -- what other commands leave in a profile
   // Its log is there from the first start, while a password reset can make the database before it.
@@ -23,8 +25,9 @@ export const setupClient = {
   start: startDurable,
   gitName,
   repositoryHere: readRepositoryHere,
-  hasApp: !process.env.SSH_CONNECTION && existsSync(join(DEFAULT_APPLICATIONS, MAC_APP)),
-  needsPassword: process.platform === 'linux' || Boolean(process.env.SSH_CONNECTION),
+  overSsh,
+  hasApp: !overSsh && existsSync(join(DEFAULT_APPLICATIONS, MAC_APP)),
+  needsPassword: process.platform === 'linux' || overSsh,
 };
 
 export type SetupClient = typeof setupClient;

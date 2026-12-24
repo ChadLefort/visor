@@ -5,6 +5,7 @@ export const setupFixture = (given: Partial<SetupClient> = {}): SetupClient => (
   start: async () => false,
   gitName: async () => undefined,
   repositoryHere: async () => undefined,
+  overSsh: false,
   hasApp: true,
   needsPassword: false,
   ...given,
