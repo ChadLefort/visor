@@ -63,6 +63,9 @@ Options:
   --vm-chat      Start a chat about the oven in a VM of its own. Tell it "Try whatever you like, it's
                  your own VM." and it deletes src, puts it back, runs its tests and asks a
                  question. Needs --sealed.
+  --sidebar-story
+                 Fill the sidebar: a third project, an icon and a color for each, short chat titles,
+                 one chat that keeps working and nothing snoozed. Needs --sealed.
   --tokens-per-second N
                  Write the scripted answers at this pace instead of 400, as a model would.
   -h, --help     Show this help.`;
@@ -95,13 +98,14 @@ const portOf = (value: string | undefined, name: string, least: 0 | 1) => {
   return port;
 };
 
-type StoryFlag = 'needs-story' | 'vm-chat' | 'e2e-tests' | 'split-parts';
+type StoryFlag = 'needs-story' | 'vm-chat' | 'e2e-tests' | 'split-parts' | 'sidebar-story';
 
 type NeededFlag = 'sealed' | 'linked' | 'open-ticket';
 
 const NEEDED: [flag: StoryFlag, others: NeededFlag[], message: string][] = [
   ['needs-story', ['sealed'], 'The needs story plays its commands, so it needs --sealed.'],
   ['vm-chat', ['sealed'], 'A chat in a VM plays its commands, so it needs --sealed.'],
+  ['sidebar-story', ['sealed'], 'The sidebar story plays its commands, so it needs --sealed.'],
   ['e2e-tests', ['linked'], 'Tests on another machine need --linked.'],
   [
     'split-parts',
@@ -153,6 +157,7 @@ export const demoArguments = (args: string[]) => {
       'council-story': { type: 'boolean' },
       'e2e-tests': { type: 'boolean' },
       'vm-chat': { type: 'boolean' },
+      'sidebar-story': { type: 'boolean' },
       'tokens-per-second': { type: 'string' },
       'site-port': { type: 'string' },
       help: { type: 'boolean', short: 'h' },
@@ -191,6 +196,7 @@ export const demoArguments = (args: string[]) => {
     councilStory: Boolean(values['council-story']),
     e2eTests: Boolean(values['e2e-tests']),
     vmChat: Boolean(values['vm-chat']),
+    sidebarStory: Boolean(values['sidebar-story']),
     tokensPerSecond: paceOf(values['tokens-per-second']),
     sitePort: portOf(values['site-port'], 'site port', 1),
     port: portOf(values.port, 'port', 0) ?? DEMO_PORT,

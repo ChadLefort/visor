@@ -14,9 +14,11 @@ import {
   OPEN_TICKET_FILES,
 } from '../open-ticket';
 import type { PlayCommand } from '../sealed';
+import { SIDEBAR_STORY } from '../sidebar/sidebar-story';
 import { splitPartsStory } from '../split-parts/split-parts-story';
 import { VM_STORY } from '../vm-chat/vm-chat-story';
-import type { Story } from './story';
+import { TURRET_FILES } from '../workspace';
+import type { Files, Story } from './story';
 
 const OPEN_TICKET_STORY: Story = {
   files: OPEN_TICKET_FILES,
@@ -27,7 +29,14 @@ const OPEN_TICKET_STORY: Story = {
 
 type Flags = Pick<
   Extract<ReturnType<typeof demoArguments>, { help: false }>,
-  'devServers' | 'openTicket' | 'needsStory' | 'splitParts' | 'councilStory' | 'e2eTests' | 'vmChat'
+  | 'devServers'
+  | 'openTicket'
+  | 'needsStory'
+  | 'splitParts'
+  | 'councilStory'
+  | 'e2eTests'
+  | 'vmChat'
+  | 'sidebarStory'
 >;
 
 export const demoStories = (flags: Flags, repository: string) => {
@@ -39,15 +48,25 @@ export const demoStories = (flags: Flags, repository: string) => {
     ...(flags.councilStory ? [COUNCIL_STORY] : []),
     ...(flags.e2eTests ? [E2E_STORY] : []),
     ...(flags.vmChat ? [VM_STORY] : []),
+    ...(flags.sidebarStory ? [SIDEBAR_STORY] : []),
   ];
 
   const machines = [PEER, ...told.flatMap((story) => story.machines ?? [])];
   const settings: Partial<SettingsValues> = {};
 
-  for (const story of told) Object.assign(settings, story.settings);
+  const projects: Record<string, Files> = { 'turret-calibration': TURRET_FILES };
+
+  for (const story of told) {
+    Object.assign(settings, story.settings);
+
+    for (const [name, files] of Object.entries(story.projects ?? {})) {
+      projects[name] = { ...projects[name], ...files };
+    }
+  }
 
   return {
     files: Object.fromEntries(told.flatMap((story) => Object.entries(story.files ?? {}))),
+    projects,
     settings,
     cards: told.flatMap((story) => story.cards ?? []),
     models: told.flatMap((story) => story.models ?? []),
@@ -72,7 +91,7 @@ export const demoStories = (flags: Flags, repository: string) => {
       for (const story of told) await story.seed?.(app, repository);
     },
     settle: async (app: Application) => {
-      for (const story of told) await story.settle?.(app);
+      for (const story of told) await story.settle?.(app, repository);
     },
   };
 };

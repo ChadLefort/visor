@@ -10,6 +10,7 @@ import type { Application } from '~/server/runtime/application';
 import type { ManagedCli } from '~/server/workspaces/managed-cli';
 
 import { LOOK_FILES, LOOK_HEAD } from './chamber-site/look';
+import type { Files } from './stories/story';
 
 export const CHAMBERS_MOCKUP = join(import.meta.dir, 'assets/chambers-mobile.png');
 
@@ -194,13 +195,17 @@ const signed = ({ by, at }: Pick<Change, 'by' | 'at'>) => {
   };
 };
 
-const commitOn = async (path: string, change: Change) => {
-  await git(path, 'switch', '--quiet', change.on);
-
-  for (const [file, content] of Object.entries(change.files)) {
+const writeFiles = async (path: string, files: Files) => {
+  for (const [file, content] of Object.entries(files)) {
     await mkdir(join(path, file, '..'), { recursive: true });
     await writeFile(join(path, file), content);
   }
+};
+
+const commitOn = async (path: string, change: Change) => {
+  await git(path, 'switch', '--quiet', change.on);
+
+  await writeFiles(path, change.files);
 
   await git(path, 'add', '.');
   await gitWith(path, signed(change), 'commit', '--quiet', '--message', change.message);
@@ -396,12 +401,12 @@ const addOrigin = async (path: string) => {
   }
 };
 
-export const createTurretRepository = async (path: string) => {
-  await mkdir(path, { recursive: true });
-  await writeFile(
-    join(path, 'README.md'),
-    '# Turret calibration\n\nAim and voice checks for the chamber turrets.\n',
-  );
+export const TURRET_FILES = {
+  'README.md': '# Turret calibration\n\nAim and voice checks for the chamber turrets.\n',
+};
+
+export const createSideRepository = async (path: string, files: Files) => {
+  await writeFiles(path, files);
   await git(path, 'init', '--quiet', '--initial-branch=main');
   await git(path, 'add', '.');
   await gitWith(
@@ -410,7 +415,7 @@ export const createTurretRepository = async (path: string) => {
     'commit',
     '--quiet',
     '--message',
-    'Start the turret checks',
+    'Start the project',
   );
 };
 
@@ -449,7 +454,7 @@ export const createDemoRepository = async (
     codeFiles = false,
     chamberNotes = 0,
     files = {},
-  }: { codeFiles?: boolean; chamberNotes?: number; files?: Record<string, string> } = {},
+  }: { codeFiles?: boolean; chamberNotes?: number; files?: Files } = {},
 ) => {
   const notes = Object.fromEntries(
     Array.from({ length: chamberNotes }, (_, index) => [
@@ -458,15 +463,12 @@ export const createDemoRepository = async (
     ]),
   );
 
-  for (const [file, content] of Object.entries({
+  await writeFiles(path, {
     ...FILES,
     ...(codeFiles ? CODE_FILES : {}),
     ...notes,
     ...files,
-  })) {
-    await mkdir(join(path, file, '..'), { recursive: true });
-    await writeFile(join(path, file), content);
-  }
+  });
 
   await mkdir(join(path, 'designs'), { recursive: true });
   await copyFile(CHAMBERS_MOCKUP, join(path, 'designs/chambers-mobile.png'));

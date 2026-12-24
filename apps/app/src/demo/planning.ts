@@ -94,22 +94,28 @@ const seedReminders = async (app: Application, { timeZone, at: soon }: DemoClock
   });
 };
 
+const planningClock = (startedAt: number) => {
+  const clock = demoClock(startedAt);
+
+  const at = (days: number, hour: number) => {
+    const value = clock.date.add({ days }).toDate(clock.timeZone);
+
+    value.setHours(hour, 0, 0, 0);
+
+    return value.toISOString();
+  };
+
+  return { clock, at };
+};
+
 export const seedPlanning = async (
   app: Application,
   repository: string,
   startedAt: number,
   boardRuns = ['TEST-436'],
 ) => {
-  const clock = demoClock(startedAt);
+  const { clock, at } = planningClock(startedAt);
   const { timeZone, date } = clock;
-
-  const at = (days: number, hour: number) => {
-    const value = date.add({ days }).toDate(timeZone);
-
-    value.setHours(hour, 0, 0, 0);
-
-    return value.toISOString();
-  };
 
   const release = await seedTodos(app, repository, { date, timeZone, at }, boardRuns);
 
@@ -145,6 +151,10 @@ export const seedPlanning = async (
     enabled: false,
     context: { todoIds: [release.id], eventIds: [event.id] },
   });
+};
+
+export const seedSnoozed = async (app: Application, startedAt: number) => {
+  const { at } = planningClock(startedAt);
 
   const reminder = await app.chats.createChat({
     content: 'Remind me to revisit the release plan tomorrow.',
