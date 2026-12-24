@@ -114,7 +114,7 @@ export const controlBroker = () => {
   const queueForLast = async (action: ExtensionControlAction) => {
     if (!latest) throw new Error('No grant was given yet.');
 
-    send(latest, action);
+    void send(latest, action);
     await nextTurn();
   };
 
