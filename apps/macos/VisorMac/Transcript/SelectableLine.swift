@@ -204,6 +204,12 @@ struct SelectableLine: NSViewRepresentable {
 private final class StillTextView: NSTextView {
   private var resizing = false
 
+  override func draw(_ dirtyRect: NSRect) {
+    guard layoutManager?.delegate != nil else { return super.draw(dirtyRect) }
+
+    drawMentions(in: dirtyRect) { super.draw(dirtyRect) }
+  }
+
   override func setFrameSize(_ size: NSSize) { stayingPut { super.setFrameSize(size) } }
 
   override func viewDidEndLiveResize() { stayingPut { super.viewDidEndLiveResize() } }

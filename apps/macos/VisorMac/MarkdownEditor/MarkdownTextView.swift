@@ -11,6 +11,10 @@ final class LiveMarkdownNSTextView: NSTextView {
   var onPasteboardAttach: ((NSPasteboard) -> Bool)?
   var onFocusChange: ((Bool) -> Void)?
 
+  override func draw(_ dirtyRect: NSRect) {
+    drawMentions(in: dirtyRect) { super.draw(dirtyRect) }
+  }
+
   override func becomeFirstResponder() -> Bool {
     let became = super.becomeFirstResponder()
 

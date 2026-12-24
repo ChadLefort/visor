@@ -93,7 +93,7 @@
 
         field.selectAll(nil)
         board.clearContents()
-        field.writeSelection(to: board, type: .string)
+        field.writeSelection(to: board, types: field.writablePasteboardTypes)
         field.setSelectedRange(NSRange(location: words.length, length: 0))
         try self.expect(
           board.string(forType: .string) == words.text, "It copied \(board.string(forType: .string) ?? "").")

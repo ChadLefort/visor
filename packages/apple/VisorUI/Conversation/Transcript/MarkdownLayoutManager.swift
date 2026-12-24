@@ -92,8 +92,6 @@ nonisolated final class MarkdownLayoutManager: NSLayoutManager {
 
       drawCodeBlocks(in: storage, characters: characters, origin: origin, context: context)
       drawCodeChips(in: storage, characters: characters, origin: origin, context: context)
-      eachMention(in: storage, characters: characters, origin: origin) { chip, box, _ in chip.drawFill(in: box, context)
-      }
     }
 
     super.drawBackground(forGlyphRange: glyphsToShow, at: origin)
@@ -178,35 +176,26 @@ nonisolated final class MarkdownLayoutManager: NSLayoutManager {
     }
   }
 
-  override func drawGlyphs(forGlyphRange glyphsToShow: NSRange, at origin: CGPoint) {
-    super.drawGlyphs(forGlyphRange: glyphsToShow, at: origin)
+  func mentions(at origin: CGPoint, in rect: CGRect) -> [(chip: MentionChip, box: CGRect, baseline: CGFloat)] {
+    guard let storage = textStorage else { return [] }
 
-    guard let storage = textStorage else { return }
-
-    let characters = characterRange(forGlyphRange: glyphsToShow, actualGlyphRange: nil)
-
-    eachMention(in: storage, characters: characters, origin: origin) { chip, box, baseline in
-      chip.drawContent(in: box, baseline: baseline)
-    }
-  }
-
-  private func eachMention(
-    in storage: NSTextStorage, characters: NSRange, origin: CGPoint, draw: (MentionChip, CGRect, CGFloat) -> Void
-  ) {
     let padding = textContainers.first?.lineFragmentPadding ?? 0
+    var found: [(chip: MentionChip, box: CGRect, baseline: CGFloat)] = []
 
-    storage.enumerateAttribute(.markdownMention, in: characters) { value, range, _ in
+    storage.enumerateAttribute(.markdownMention, in: NSRange(location: 0, length: storage.length)) { value, range, _ in
       guard let chip = value as? MentionChip else { return }
 
       let glyph = glyphIndexForCharacter(at: range.location)
       let line = lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil)
       let place = location(forGlyphAt: glyph)
       let baseline = origin.y + line.minY + place.y
+      let box = chip.box(
+        left: origin.x + line.minX + place.x, baseline: baseline, room: line.width - padding * 2)
 
-      draw(
-        chip, chip.box(left: origin.x + line.minX + place.x, baseline: baseline, room: line.width - padding * 2),
-        baseline)
+      if box.intersects(rect) { found.append((chip, box, baseline)) }
     }
+
+    return found
   }
 
   private func drawTaskCheckboxes(
