@@ -120,6 +120,12 @@
         BenchStep("typing", .init(hitch: 850, time: 150, answers: true), prepare: plain) {
           try await script.type(into: try await script.opened(long))
         },
+        BenchStep("typing while a command prints", .init(answers: true)) {
+          try await script.typeWhileACommandPrints(in: try await script.opened(long))
+        },
+        BenchStep("streaming long paragraphs") {
+          try await script.stream(into: try await script.opened(long), asking: "Explain it in long paragraphs.")
+        },
       ]
     }
 
@@ -163,9 +169,13 @@
           }
 
           return await script.scroll(page, for: 3, speed: BenchScript.fast)
-        }
+        },
+        BenchStep("open large diff", .settling()) { try await script.openDiff(largeDiff) },
+        BenchStep("scroll large diff", prepare: showing(script, [largeDiff])) { try await script.scrollList() },
       ]
     }
+
+    private static let largeDiff = Route.pullFiles("aperture/test-chambers", 1300)
 
     // oxlint-disable-next-line visor/comments -- -VisorBenchTicket names another ticket for a survey against a real backend
     /// The large demo ticket, or the one `-VisorBenchTicket` names.

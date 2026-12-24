@@ -103,7 +103,7 @@ public struct Message: Decodable, Sendable, Hashable, Identifiable {
     public let requestId: String?
     public let shared: Bool?
     public let command: String
-    public let output: String
+    public var output: String
     public let truncated: Bool?
     public let status: String
     public let exitCode: Int?
@@ -187,7 +187,7 @@ public struct LiveTool: Decodable, Sendable, Hashable, Identifiable {
   public let id: String
   public let name: String
   public let arguments: String
-  public let output: String
+  public var output: String
 }
 
 public struct PermissionRequest: Decodable, Sendable, Hashable, Identifiable {
@@ -515,10 +515,12 @@ public struct ConversationSnapshot: Decodable, Sendable, Hashable {
   public var agent: AgentStatus
   public var ticket: Ticket
   public var messages: [Message]
-  public var earlier: Bool?
+  public var before: String?
   public var partial: String
   public var partialThinking: String?
   public var tools: [LiveTool]
+  /// What each running command has printed, by its message, which stays as it started until the command ends.
+  public var shells: [String: Message.ShellCommand]?
   public var permission: PermissionRequest?
   public var pending: [PendingMessage]
   public var usage: SessionUsage?

@@ -43,7 +43,7 @@ struct TimelineRow: View {
         if let note = message.council {
           CouncilReportView(message: message, note: note)
         } else if let shell = message.shell {
-          ShellMessage(shell: shell)
+          ShellMessage(shell: model.shells[message.id] ?? shell)
         } else if message.isReport {
           #if os(macOS)
             ReportMessage(message: message)
@@ -225,6 +225,7 @@ struct AssistantName: View {
 
 struct StandaloneTool: View {
   @Environment(TranscriptRowState.self) private var rows
+  @Environment(ConversationModel.self) private var model: ConversationModel?
   let call: ToolCall
   var onAsk: ((String) -> Void)?
 
@@ -233,7 +234,7 @@ struct StandaloneTool: View {
       VoiceNoteView(note: note).underAssistant()
     } else if !ProseLook.toolLines, (call.result?.images ?? []).isEmpty {
       ToolCallRow(call: call)
-        .onTapGesture { rows.show(call, onAsk: onAsk) }
+        .onTapGesture { rows.show(call, in: model, onAsk: onAsk) }
         .background(Palette.panel, in: .rect(cornerRadius: ProseLook.toolRadius))
         .overlay(RoundedRectangle(cornerRadius: ProseLook.toolRadius).stroke(ProseLook.toolEdge))
         .underAssistant()

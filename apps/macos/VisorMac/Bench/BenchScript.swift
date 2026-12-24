@@ -88,6 +88,16 @@
       return sample
     }
 
+    func openDiff(_ route: Route) async throws -> BenchSample {
+      try await show([])
+      try await rest(0.5)
+
+      return try await frames.timed(
+        "The diff didn't open.",
+        until: { [window] in BenchWindow.pageList(in: window).map(BenchWindow.room) ?? 0 > Self.largeDiffRoom },
+        act: { self.app.show([route]) })
+    }
+
     func scrollTranscript(for seconds: Double, speed: Double) async throws -> BenchSample {
       guard let list = BenchWindow.transcript(in: window) else { throw BenchFailure("No transcript to scroll.") }
 
@@ -159,10 +169,10 @@
       return sample
     }
 
-    func stream(into key: String) async throws -> BenchSample {
+    func stream(into key: String, asking: String = "Explain it at length.") async throws -> BenchSample {
       guard let client = app.client else { throw BenchFailure("Not connected to the demo.") }
 
-      try await client.sendMessage("Explain it at length.", to: key)
+      try await client.sendMessage(asking, to: key)
 
       var began = false
       var ended = false
@@ -194,6 +204,19 @@
       await frames.next()
 
       guard draft().isEmpty else { throw BenchFailure("The cleared draft stayed.") }
+
+      return sample
+    }
+
+    func typeWhileACommandPrints(in key: String) async throws -> BenchSample {
+      try await restartStream(key, asking: "Run the noisy tests.")
+      try await rest(2)
+
+      let sample = try await type(into: key)
+
+      guard streaming(key) else { throw BenchFailure("The command ended before the typing did.") }
+
+      try await app.client?.stop(key)
 
       return sample
     }
@@ -279,6 +302,7 @@
     }
 
     private static let listSeconds = 1.0
+    private static let largeDiffRoom: CGFloat = 20_000
     private static let minListTravel: CGFloat = 500
 
     // oxlint-disable-next-line visor/comments -- macOS autocorrect would change the typed text

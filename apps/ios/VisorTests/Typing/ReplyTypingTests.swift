@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 import VisorKit
 
@@ -38,12 +39,17 @@ struct ReplyTypingTests {
   }
 
   @Test @MainActor func aReplyWrittenAnewSettlesAnew() {
-    let typing = ReplyTyping(fresh: true)
+    for replacement in ["New words.\n\nMore", "Anew.\n\nMore"] {
+      let typing = ReplyTyping(fresh: false)
+      let old = "Old words.\n\nMost"
 
-    _ = typing.typed("Old words.\n\nMore", of: "Old words.\n\nMore")
+      _ = typing.typed(typing.frame(old, ended: false, at: .now).shown, of: old)
+      _ = typing.frame(replacement, ended: false, at: .now)
 
-    let anew = typing.typed("New words.\n\nMore", of: "New words.\n\nMore").head
+      let anew = typing.typed(replacement, of: replacement)
 
-    #expect(anew.parts.map(\.text) == ["New words.\n\n"])
+      #expect(anew.head.parts.map(\.text) == [String(replacement.dropLast(4))])
+      #expect(anew.blocks.map(\.block) == [.paragraph("More")])
+    }
   }
 }

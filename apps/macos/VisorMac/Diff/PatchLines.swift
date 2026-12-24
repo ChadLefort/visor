@@ -20,9 +20,7 @@ struct PatchLines: View {
             DiffHunkHeader(header: header).id(row.id)
           case .line(let line, let index):
             DiffLineCell(
-              line: line,
-              highlighted: colors?.attributed(line: index, text: line.text, fontSize: DiffLineCell.fontSize),
-              changed: words[row.id]
+              line: line, colors: colors, index: index, changed: words[row.id]
             )
           case .note:
             EmptyView()
@@ -39,18 +37,12 @@ struct PatchLines: View {
           case .pair(let old, let new):
             HStack(spacing: 0) {
               DiffLineCell(
-                line: old?.line, old: true, new: false,
-                highlighted: old.flatMap {
-                  colors?.attributed(line: $0.index, text: $0.line.text, fontSize: DiffLineCell.fontSize)
-                },
+                line: old?.line, old: true, new: false, colors: colors, index: old?.index ?? 0,
                 changed: old.flatMap { words[$0.id] }
               )
               Rectangle().fill(Palette.borderSubtle).frame(width: 1)
               DiffLineCell(
-                line: new?.line, old: false, new: true,
-                highlighted: new.flatMap {
-                  colors?.attributed(line: $0.index, text: $0.line.text, fontSize: DiffLineCell.fontSize)
-                },
+                line: new?.line, old: false, new: true, colors: colors, index: new?.index ?? 0,
                 changed: new.flatMap { words[$0.id] }
               )
             }

@@ -1,4 +1,13 @@
 {
+  "growing": [
+    "The cube is **not a lie**, it says so in `chamber 09` and [the notes](https://a.b/c d), 5 * 3 _yes_ no. ",
+    "- One **item** here\n- Two `half code\n1. Three\n   more of it\n",
+    "| Cake | Lie |\n| --- | --- |\n| yes | `no` |\n\n| not a table\nJust text\n",
+    "Run:\r\n\r\n```ts\r\nconst a = 1;\r\n\r\n  b();\r\n```\r\nDone\r\n",
+    "~~~~\n~~~\nstill code\n~~~~\nout of it\n``````\n```\n``````\n",
+    "🎂 é שלום עולם 👩‍🚀 &amp; ~~gone~~ \\*kept\\* [half](http://x\n",
+    "\n\n---\n\n## Title #\n> quoted **text\n>\n"
+  ],
   "units": [
     {
       "name": "each word types with the space after it, the last waiting until whole",

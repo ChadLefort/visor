@@ -49,6 +49,13 @@ public enum GitHubService {
       every: Contract.shared.queryTiming.githubPulls.every)
   }
 
+  static func pullAnew(_ repository: String, _ number: Int) -> Query<GithubPullDetail> {
+    let kept = pull(repository, number)
+
+    return .get(
+      kept.key, VisorClient.path(VisorClient.repositoryPath("pulls", repository, "/\(number)"), ["fresh": "1"]))
+  }
+
   public static func viewedFiles(_ repository: String, _ number: Int) -> Query<Set<String>> {
     nonisolated struct Viewed: Decodable { let paths: [String] }
 
@@ -109,5 +116,21 @@ public enum GitHubService {
   public static func rerun(_ repository: String, job: Int, of run: Int) -> Mutation<Void> {
     Mutation { try await $0.send(VisorClient.repositoryPath("jobs", repository, "/\(job)/rerun")) }
       .invalidating(root.appending("run", repository, String(run)), root.appending("runs"))
+  }
+}
+
+extension QueryStore {
+  /// Reads the pull request from GitHub past what the server kept. The server lets go of the diff then too, so that
+  /// and the viewed marks count as old only once the answer is here.
+  public func refreshPull(_ repository: String, _ number: Int) async throws -> GithubPullDetail {
+    guard let client else { throw VisorError(status: 401, message: "Sign in to Visor first.") }
+
+    let detail = try await GitHubService.pullAnew(repository, number).run(on: client)
+
+    set(GitHubService.pull(repository, number), detail)
+    invalidate(GitHubService.diff(repository, number).key)
+    invalidate(GitHubService.viewedFiles(repository, number).key)
+
+    return detail
   }
 }

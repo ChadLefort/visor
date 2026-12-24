@@ -149,6 +149,8 @@ struct Contract: Decodable, Sendable {
   let notifications: NotificationButtons
   let savedImage: String
   let imageRefs: ImageRefsHeader
+  let patchGrowth: [String: String]
+  let voiceReplyMs: Double
   let artifacts: ArtifactWords
   let errorReportScrub: ReportScrubRules
   let errorReportingOffVariables: [String]

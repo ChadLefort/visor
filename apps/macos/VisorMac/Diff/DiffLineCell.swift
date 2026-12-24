@@ -13,7 +13,8 @@ struct DiffLineCell: View {
   let line: PatchFile.Line?
   var old: Bool = true
   var new: Bool = true
-  var highlighted: AttributedString?
+  var colors: CodeHighlight?
+  var index = 0
   var changed: Range<Int>?
 
   var body: some View {
@@ -39,6 +40,7 @@ struct DiffLineCell: View {
   }
 
   private var shown: AttributedString {
+    let highlighted = line.flatMap { colors?.attributed(line: index, text: $0.text, fontSize: Self.fontSize) }
     var shown = highlighted.flatMap { $0.characters.isEmpty ? nil : $0 } ?? AttributedString(text)
 
     if let changed, changed.upperBound <= shown.characters.count, !changed.isEmpty {

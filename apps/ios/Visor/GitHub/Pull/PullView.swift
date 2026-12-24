@@ -45,7 +45,7 @@ struct PullView: View {
       .overlay {
         ResourceStatus(resource: pull, failure: "Can't read \(number.issueReference)", ghosted: true)
       }
-      .ringRefreshable { await load() }
+      .ringRefreshable { await refresh() }
       .task { await load() }
       .sheet(isPresented: $reviewing) {
         if let detail {
@@ -262,6 +262,10 @@ struct PullView: View {
     defer { changing = false }
 
     if await app.changePull(repository, number, action) { await load() }
+  }
+
+  private func refresh() async {
+    await pull.load(app.client) { _ in try await app.queries.refreshPull(repository, number) }
   }
 
   private func load() async {
