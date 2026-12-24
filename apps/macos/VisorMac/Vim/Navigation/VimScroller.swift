@@ -19,7 +19,7 @@ enum VimScroller {
       return true
     }
 
-    guard let document = window?.firstResponder as? NSView, !(document is NSTableView), !(document is NSTextView),
+    guard let document = window?.firstResponder as? NSView, !(document is any KeyedRows), !(document is NSTextView),
       let surface = document.enclosingScrollView, surface.documentView === document
     else { return false }
 
@@ -129,7 +129,7 @@ final class VimGlide: NSObject {
 
     guard !event.isARepeat else { return }
 
-    if let table = window?.firstResponder as? NSTableView, motion == .down || motion == .up {
+    if let table = window?.firstResponder as? any KeyedRows, motion == .down || motion == .up {
       return repeatRows(motion == .down ? 1 : -1, in: table, for: event)
     }
 
@@ -160,7 +160,7 @@ final class VimGlide: NSObject {
     }
   }
 
-  private func repeatRows(_ by: Int, in table: NSTableView, for event: NSEvent) {
+  private func repeatRows(_ by: Int, in table: any KeyedRows, for event: NSEvent) {
     hold(event)
     begin = Task { [weak table] in
       try? await Task.sleep(for: .seconds(NSEvent.keyRepeatDelay))
@@ -212,7 +212,7 @@ final class VimGlide: NSObject {
   }
 
   private func surface(in window: NSWindow?) -> NSScrollView? {
-    guard let responder = window?.firstResponder as? NSView, !(responder is NSTableView), !(responder is NSTextView)
+    guard let responder = window?.firstResponder as? NSView, !(responder is any KeyedRows), !(responder is NSTextView)
     else { return nil }
 
     return responder as? NSScrollView ?? responder.enclosingScrollView

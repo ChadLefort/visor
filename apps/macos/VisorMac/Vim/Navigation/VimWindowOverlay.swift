@@ -102,7 +102,7 @@ final class VimWindowOverlay: NSView {
 
     guard let responder = window.firstResponder as? NSView else { return clear() }
 
-    if let table = responder as? NSTableView, table.selectedRow >= 0 {
+    if let table = responder as? any KeyedRows, table.selectedRow >= 0 {
       guard !Self.drawsOwnRowRing(table) else { return clear() }
 
       let rowRect = table.rect(ofRow: table.selectedRow)

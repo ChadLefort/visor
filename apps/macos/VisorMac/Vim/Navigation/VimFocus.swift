@@ -55,7 +55,7 @@ final class VimFocus {
     if let responder = window.firstResponder as? NSView {
       if responder is NSTextView || responder is NSTextField { return false }
 
-      if let table = responder as? NSTableView, table.selectedRow >= 0 { return false }
+      if let table = responder as? any KeyedRows, table.selectedRow >= 0 { return false }
     }
 
     return true
@@ -258,7 +258,7 @@ final class VimFocus {
 
     let now = Synced(
       window: window?.windowNumber, responder: responder.map(ObjectIdentifier.init),
-      row: (responder as? NSTableView)?.selectedRow)
+      row: (responder as? any KeyedRows)?.selectedRow)
 
     guard now != synced else { return VimWindowOverlay.refreshAll() }
 

@@ -141,7 +141,7 @@ private struct ServerContainers: View {
 
     ServerPanel(title: "Containers", note: "\(items.count) running") {
       ContainerControls(narrowing: $narrowing, items: items)
-      ContainersTable(items: shown, showsHost: false, inspect: inspect, openHost: { _ in })
+      ContainersTable(items: shown, showsHost: false, scrolls: false, inspect: inspect, openHost: { _ in })
         .frame(height: ContainersTable.height(rows: shown.count))
     }
   }

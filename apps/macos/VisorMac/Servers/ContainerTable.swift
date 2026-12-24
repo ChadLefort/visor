@@ -17,7 +17,7 @@ struct ContainerTable: View {
 
       ServerPanel(title: nil) {
         ContainerControls(narrowing: $narrowing, items: items, hosts: fleet.hosts)
-        ContainersTable(items: shown, showsHost: true, inspect: inspect, openHost: openHost)
+        ContainersTable(items: shown, showsHost: true, scrolls: true, inspect: inspect, openHost: openHost)
           .frame(maxHeight: ContainersTable.height(rows: shown.count))
       }
     }
@@ -175,130 +175,6 @@ extension View {
       .overlay { Capsule().strokeBorder(on ? tint.opacity(0.35) : .clear) }
       .contentShape(.capsule)
       .fixedSize()
-  }
-}
-
-struct ContainersTable: View {
-  private static let cell: CGFloat = 36
-  fileprivate static let row: CGFloat = 44
-  fileprivate static let head: CGFloat = 32
-  private static let portsRoom: CGFloat = 1120
-  private static let detailRoom: CGFloat = 820
-  private static let hostRoom: CGFloat = 600
-  private static let rebuildStep: CGFloat = 80
-
-  let items: [ContainerItem]
-  let showsHost: Bool
-  let inspect: (ContainerItem) -> Void
-  let openHost: (String) -> Void
-  // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
-  @State private var selected: ContainerItem.ID?
-  @State private var width: CGFloat = 0
-
-  static func height(rows: Int) -> CGFloat { head + CGFloat(max(rows, 2)) * row }
-
-  var body: some View {
-    let busiest = max(1, items.map(\.cpu).max() ?? 1)
-    let roomy = width >= Self.portsRoom
-
-    Table(items, selection: $selected) {
-      TableColumn("Name") { item in
-        HStack(spacing: Space.xs) {
-          Circle().fill(ServerState.healthColor(item.health)).frame(width: 8, height: 8)
-            .accessibilityLabel(ServerText.containerHealth(item.health))
-          Text(item.name).font(.mono(12.5)).foregroundStyle(Palette.text)
-
-          if item.updatable {
-            Image(systemName: "arrow.up.circle.fill").foregroundStyle(Palette.teal)
-              .help("Image update available")
-              .accessibilityLabel("Image update available")
-          }
-        }
-        .frame(minHeight: Self.cell)
-      }
-      .width(min: 110, ideal: roomy ? 170 : 120)
-
-      if showsHost, width == 0 || width >= Self.hostRoom {
-        TableColumn("Host") { item in
-          Text(item.systemName).foregroundStyle(Palette.muted)
-        }
-        .width(76)
-      }
-
-      if width == 0 || width >= Self.detailRoom {
-        TableColumn("Status") { item in
-          Text(item.status ?? "").foregroundStyle(item.health == .unhealthy ? Palette.red : Palette.muted)
-            .help(item.status ?? "")
-        }
-        .width(roomy ? 150 : 128)
-
-        TableColumn("Image") { item in
-          Text(item.image.map(ServerText.shortImage) ?? "")
-            .font(.mono(12.5))
-            .foregroundStyle(Palette.dim)
-            .truncationMode(.middle)
-            .help(item.image ?? "")
-        }
-        .width(min: 80, ideal: 96)
-      }
-
-      if roomy {
-        TableColumn("Ports") { item in
-          Text(item.ports ?? "–").foregroundStyle(Palette.dim).monospacedDigit().help(item.ports ?? "")
-        }
-        .width(56)
-      }
-
-      TableColumn("CPU") { item in
-        HStack(spacing: Space.xs) {
-          SegmentedBar(fraction: item.cpu / busiest, tint: Palette.teal).frame(maxWidth: 77)
-            .accessibilityHidden(true)
-          number(ServerText.containerCPU(item.cpu)).fixedSize()
-        }
-      }
-      .width(roomy ? 125 : 85)
-
-      TableColumn("Memory") { item in
-        number(ServerText.bytes(item.memory)).frame(maxWidth: .infinity, alignment: .trailing)
-      }
-      .width(66)
-
-      TableColumn("Network") { item in
-        number("↓ \(ServerText.rate(item.recv))  ↑ \(ServerText.rate(item.sent))")
-          .frame(maxWidth: .infinity, alignment: .trailing)
-      }
-      .width(roomy ? 156 : 160)
-    }
-    // oxlint-disable-next-line visor/comments -- NSTableView grows columns to fill when made but never shrinks them back
-    .id(Int(width / Self.rebuildStep))
-    .font(.system(size: 13))
-    .lineLimit(1)
-    .tableStyle(.inset(alternatesRowBackgrounds: false))
-    .scrollContentBackground(.hidden)
-    .tableEdgeFades()
-    .onGeometryChange(for: CGFloat.self) {
-      $0.size.width
-    } action: {
-      width = $0
-    }
-    .contextMenu(forSelectionType: ContainerItem.ID.self) { ids in
-      if let item = items.first(where: { ids.contains($0.id) }) {
-        Button("Inspect", systemImage: "info.circle") { inspect(item) }
-        if showsHost { Button("Open \(item.systemName)", systemImage: "server.rack") { openHost(item.systemId) } }
-        Divider()
-        Button("Copy name", systemImage: "doc.on.doc") { Clipboard.copy(item.name) }
-        if let image = item.image { Button("Copy image", systemImage: "doc.on.doc") { Clipboard.copy(image) } }
-      }
-    } primaryAction: { ids in
-      if let item = items.first(where: { ids.contains($0.id) }) { inspect(item) }
-    }
-    .overlay {
-      if items.isEmpty { Text("No matching containers.").font(.system(size: 13)).foregroundStyle(Palette.dim) }
-    }
-  }
-
-  private func number(_ text: String) -> some View {
-    Text(text).foregroundStyle(Palette.text).monospacedDigit()
   }
 }
 

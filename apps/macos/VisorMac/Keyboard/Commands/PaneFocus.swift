@@ -39,7 +39,7 @@ enum PaneFocus {
   static func focusPaneBody(_ pane: PaneID, in given: NSWindow? = nil) {
     guard let window = Self.window(given), let room = room(of: .pane(pane), in: window) else { return }
 
-    if let table = window.firstResponder as? NSTableView, holds(table, in: .pane(pane), of: window) == true { return }
+    if let table = window.firstResponder as? any KeyedRows, holds(table, in: .pane(pane), of: window) == true { return }
 
     if let table = tableView(in: room.view, inside: room.frame) {
       window.makeFirstResponder(table)
@@ -51,7 +51,7 @@ enum PaneFocus {
   static func focusVisibleTable(in given: NSWindow? = nil) -> Bool {
     guard let window = Self.window(given) else { return false }
 
-    if window.firstResponder is NSTableView { return false }
+    if window.firstResponder is any KeyedRows { return false }
 
     let area: VimArea =
       VimFocus.shared.focusedArea
@@ -191,7 +191,7 @@ enum PaneFocus {
   /// Whether a click reaches the view. The workspace keeps a place it left built behind the shown one, so a list or
   /// an editor counts only then.
   private static func isShown(_ view: NSView) -> Bool {
-    let target = drawn(view)
+    let target = view is any KeyedRows ? view.enclosingScrollView ?? view : view
     let frame = target.convert(target.bounds, to: nil)
     let hit = view.window?.contentView?.superview?.hitTest(CGPoint(x: frame.midX, y: frame.midY))
 
@@ -307,8 +307,8 @@ enum PaneFocus {
     window.makeFirstResponder(target)
   }
 
-  private static func tableView(in view: NSView, inside rect: CGRect? = nil) -> NSTableView? {
-    if let table = view as? NSTableView, !table.isHiddenOrHasHiddenAncestor, table.acceptsFirstResponder {
+  private static func tableView(in view: NSView, inside rect: CGRect? = nil) -> (any KeyedRows)? {
+    if let table = view as? any KeyedRows, !table.isHiddenOrHasHiddenAncestor, table.acceptsFirstResponder {
       if let rect {
         if contains(table, in: rect), isShown(table) { return table }
       } else {
@@ -335,8 +335,10 @@ enum PaneFocus {
     return nil
   }
 
-  private static func selectFirstRow(in table: NSTableView) {
+  private static func selectFirstRow(in table: any KeyedRows) {
     guard table.selectedRow < 0, table.numberOfRows > 0 else { return }
+
+    let system = table as? NSTableView
 
     let outline = table as? NSOutlineView
 
@@ -345,7 +347,7 @@ enum PaneFocus {
         if outline.delegate?.outlineView?(outline, isGroupItem: item) == true { continue }
 
         if outline.delegate?.outlineView?(outline, shouldSelectItem: item) == false { continue }
-      } else if table.delegate?.tableView?(table, shouldSelectRow: row) == false {
+      } else if let system, system.delegate?.tableView?(system, shouldSelectRow: row) == false {
         continue
       }
 
