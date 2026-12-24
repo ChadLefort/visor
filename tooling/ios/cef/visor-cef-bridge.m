@@ -14,6 +14,7 @@
 #include "include/capi/cef_cookie_capi.h"
 #include "include/capi/cef_devtools_message_observer_capi.h"
 #include "include/capi/cef_display_handler_capi.h"
+#include "include/capi/cef_image_capi.h"
 #include "include/capi/cef_life_span_handler_capi.h"
 #include "include/capi/cef_load_handler_capi.h"
 #include "include/capi/cef_registration_capi.h"
@@ -228,7 +229,6 @@ static void CEF_CALLBACK on_before_cmd_line(
     cef_app_t* self, const cef_string_t* process_type, cef_command_line_t* cmd) {
   (void)self;
   (void)process_type;
-  add_switch(cmd, "enable-media-stream", NULL);
   disable_native_notifications(cmd);
 
   // An extension that can't load would otherwise stop the app with an alert of Chromium's own.
@@ -308,6 +308,12 @@ typedef struct {
 } VisorRequestHandler;
 
 typedef struct {
+  cef_download_image_callback_t handler;
+  _Atomic int ref_count;
+  VisorCefTab* tab;
+} VisorIconDownload;
+
+typedef struct {
   cef_client_t client;
   _Atomic int ref_count;
   VisorCefTab* tab;
@@ -346,6 +352,7 @@ DEFINE_REFCOUNT(VisorLoadHandler, handler)
 DEFINE_REFCOUNT(VisorLifeSpanHandler, handler)
 DEFINE_REFCOUNT(VisorMenuHandler, handler)
 DEFINE_REFCOUNT(VisorRequestHandler, handler)
+DEFINE_REFCOUNT(VisorIconDownload, handler)
 
 static void CEF_CALLBACK VisorClient_add_ref(cef_base_ref_counted_t* base) {
   VisorClient* self = (VisorClient*)base;
@@ -448,6 +455,29 @@ static void CEF_CALLBACK dh_on_favicon_urlchange(
   });
 }
 
+static void CEF_CALLBACK icon_on_download_finished(
+    cef_download_image_callback_t* base, const cef_string_t* image_url, int http_status_code, cef_image_t* image) {
+  (void)http_status_code;
+  if (!image) return;
+  VisorCefTab* tab = ((VisorIconDownload*)base)->tab;
+  int width = 0;
+  int height = 0;
+  cef_binary_value_t* png = image->get_as_png(image, 2, 1, &width, &height);
+  image->base.release(&image->base);
+  if (!png) return;
+  NSMutableData* data = [NSMutableData dataWithLength:png->get_size(png)];
+  png->get_data(png, data.mutableBytes, data.length, 0);
+  png->base.release(&png->base);
+  NSString* url = nsstring_from_cef(image_url);
+  tab_retain(tab);
+  on_main(^{
+    if (!tab->closed && tab->callbacks.on_favicon) {
+      tab->callbacks.on_favicon(tab->user_data, url.UTF8String, data.bytes, data.length);
+    }
+    tab_release(tab);
+  });
+}
+
 static void CEF_CALLBACK dh_on_loading_progress_change(
     cef_display_handler_t* base, cef_browser_t* browser, double progress) {
   VisorCefTab* tab = ((VisorDisplayHandler*)base)->tab;
@@ -521,7 +551,6 @@ static int CEF_CALLBACK lsh_on_before_popup(
   (void)popup_id;
   (void)target_frame_name;
   (void)target_disposition;
-  (void)user_gesture;
   (void)popupFeatures;
   (void)windowInfo;
   (void)client;
@@ -534,7 +563,7 @@ static int CEF_CALLBACK lsh_on_before_popup(
   tab_retain(tab);
   if (frame) frame->base.release(&frame->base);
   if (browser) browser->base.release(&browser->base);
-  if (url.length > 0) {
+  if (user_gesture && url.length > 0) {
     on_main(^{
       if (!tab->closed && tab->callbacks.on_before_popup) {
         tab->callbacks.on_before_popup(tab->user_data, url.UTF8String);
@@ -837,7 +866,6 @@ int visor_cef_init(
 
   cef_settings_t settings = {0};
   settings.size = sizeof(cef_settings_t);
-  settings.no_sandbox = 1;
   settings.external_message_pump = 1;
   settings.remote_debugging_port = 0;
   settings.log_severity = LOGSEVERITY_WARNING;
@@ -1200,6 +1228,27 @@ void visor_cef_stop_load(void* tab_handle) {
   if (!tab_handle) return;
   VisorCefTab* tab = (VisorCefTab*)tab_handle;
   if (!tab->closed && tab->browser) tab->browser->stop_load(tab->browser);
+}
+
+void visor_cef_download_icon(void* tab_handle, const char* icon_url) {
+  VisorCefTab* tab = (VisorCefTab*)tab_handle;
+  if (!tab || !icon_url || tab->closed || !tab->browser) return;
+  cef_browser_host_t* host = tab->browser->get_host(tab->browser);
+  if (!host) return;
+  VisorIconDownload* download = (VisorIconDownload*)calloc(1, sizeof(VisorIconDownload));
+  atomic_init(&download->ref_count, 1);
+  download->tab = tab;
+  tab_retain(tab);
+  download->handler.base.size = sizeof(cef_download_image_callback_t);
+  download->handler.base.add_ref = VisorIconDownload_add_ref;
+  download->handler.base.release = VisorIconDownload_release;
+  download->handler.base.has_one_ref = VisorIconDownload_has_one_ref;
+  download->handler.base.has_at_least_one_ref = VisorIconDownload_has_at_least_one_ref;
+  download->handler.on_download_image_finished = icon_on_download_finished;
+  cef_string_t url = make_cef_string(icon_url);
+  host->download_image(host, &url, 1, 32, 0, &download->handler);
+  p_cef_string_utf16_clear(&url);
+  host->base.release(&host->base);
 }
 
 void visor_cef_wait_for_page(void* tab_handle) {

@@ -258,12 +258,6 @@ struct RunDetails: View {
     if model.instance == nil { app.path.append(.jiraIssue(key)) } else if let url { openURL(url) }
   }
 
-  static func inline(_ markdown: String) -> AttributedString {
-    (try? AttributedString(
-      markdown: markdown, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)))
-      ?? AttributedString(markdown)
-  }
-
   private var next: String? {
     guard ticket.status == .running, let index = ticket.stageIndex, ticket.stages.indices.contains(index + 1)
     else { return nil }
@@ -362,7 +356,7 @@ private struct StageResultRow: View {
 
       if expanded {
         VStack(alignment: .leading, spacing: Space.xs) {
-          Text(RunDetails.inline(result.summary)).lineLimit(full ? nil : 3).lineSpacing(2)
+          Text(InlineMarkdown.read(result.summary)).lineLimit(full ? nil : 3).lineSpacing(2)
             .foregroundStyle(Palette.muted).textSelection(.enabled)
 
           ForEach(result.blockers ?? [], id: \.self) { Text($0).foregroundStyle(Palette.red) }

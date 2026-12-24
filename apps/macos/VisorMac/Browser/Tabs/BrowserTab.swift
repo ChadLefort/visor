@@ -33,7 +33,6 @@ final class BrowserTab: Identifiable {
   @ObservationIgnored private var created = false
   @ObservationIgnored private var closed = false
   private(set) var iconURL: String?
-  @ObservationIgnored private var iconTask: Task<Void, Never>?
   @ObservationIgnored private let ownsAddress: Bool
   @ObservationIgnored private var landed = false
   @ObservationIgnored private var replacement: (@MainActor () -> Void)?
@@ -57,10 +56,6 @@ final class BrowserTab: Identifiable {
     hosts.draws = { [weak self] in try? await self?.drawn() }
 
     startCEF(initialURL: url, conversation: conversation, isGeneral: isGeneral)
-  }
-
-  deinit {
-    iconTask?.cancel()
   }
 
   var drawing: Bool { address != nil && problem == nil && !painted }
@@ -157,8 +152,6 @@ final class BrowserTab: Identifiable {
   func close() {
     stopInspecting()
     keys.stop()
-    iconTask?.cancel()
-    iconTask = nil
     browserReady = false
     BrowserTabRegistry.shared.unregister(relayTargetID)
     devTools?.invalidate()
@@ -325,23 +318,10 @@ final class BrowserTab: Identifiable {
   }
 
   private func handleFaviconURL(_ raw: String) {
-    guard raw != iconURL, let url = URL(string: raw), ["http", "https"].contains(url.scheme?.lowercased()) else {
-      return
-    }
+    guard raw != iconURL, ["http", "https"].contains(URL(string: raw)?.scheme?.lowercased()) else { return }
 
     iconURL = raw
-    iconTask?.cancel()
-    iconTask = Task { [weak self] in
-      guard
-        let (data, response) = try? await URLSession.shared.data(from: url),
-        let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode),
-        data.count <= 262_144,
-        let image = NSImage(data: data),
-        !Task.isCancelled
-      else { return }
-
-      self?.favicon = image
-    }
+    CEFRuntime.shared.downloadIcon(cefHandle, from: raw)
   }
 
   private func handlePopup(_ raw: String) {
@@ -398,6 +378,13 @@ final class BrowserTab: Identifiable {
         guard let tab = BrowserTab.tab(from: user), let cIcon else { return }
 
         tab.handleFaviconURL(String(cString: cIcon))
+      },
+      onFavicon: { user, cIcon, png, length in
+        guard let tab = BrowserTab.tab(from: user), let cIcon, let png, String(cString: cIcon) == tab.iconURL else {
+          return
+        }
+
+        tab.favicon = NSImage(data: Data(bytes: png, count: length))
       },
       onBeforePopup: { user, cUrl in
         guard let tab = BrowserTab.tab(from: user), let cUrl else { return }
