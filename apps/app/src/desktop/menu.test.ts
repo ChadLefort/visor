@@ -10,7 +10,9 @@ const INSTANCES = [
 ];
 
 const submenu = (label: string, instances = INSTANCES) =>
-  desktopMenu(instances).find((item) => 'label' in item && item.label === label);
+  desktopMenu(instances, {}, undefined, 'darwin').find(
+    (item) => 'label' in item && item.label === label,
+  );
 
 const itemsIn = (entry: unknown): object[] => {
   if (Array.isArray(entry)) return entry.flatMap(itemsIn);
@@ -77,8 +79,16 @@ test('File has Close Window on ⌘W, which the host handles by hiding the window
   });
 });
 
-test('the Visor menu restarts or stops the shared backend, which the host confirms first', () => {
-  const visor = submenu('Visor');
+test('the app menu carries the name macOS shows, and Linux keeps Visor', () => {
+  const [linux] = desktopMenu(INSTANCES, {}, undefined, 'linux');
+
+  expect(labelled(submenu('Visor Web'), 'Quit Visor Web')).toBeDefined();
+  expect(linux).toMatchObject({ label: 'Visor' });
+  expect(labelled(linux, 'Quit Visor')).toBeDefined();
+});
+
+test('the app menu restarts or stops the shared backend, which the host confirms first', () => {
+  const visor = submenu('Visor Web');
 
   expect(labelled(visor, 'Restart Backend…')).toEqual({
     label: 'Restart Backend…',

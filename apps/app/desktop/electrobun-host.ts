@@ -4,6 +4,7 @@ import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 import type { WindowLook } from '@visor/shared/appearance/window-look';
+import { desktopAppName } from '@visor/shared/build/desktop-runtime';
 import type { ViewId } from '@visor/shared/navigation/views';
 import { isApiPath } from '@visor/shared/navigation/web-shell';
 import Electrobun, {
@@ -46,10 +47,12 @@ import { setWindowBlur } from './window-blur';
 import { clearWindowBackground, fillWindowBackground } from './window-clear';
 import { writingToolsAffordanceHider } from './writing-tools-affordance';
 
+const APP_TITLE = desktopAppName(process.platform);
+
 export const reportDesktopStartupFailure = async (failure: StartupFailure) => {
   const { response } = await Utils.showMessageBox({
     type: 'error',
-    title: 'Visor',
+    title: APP_TITLE,
     message: failure.message,
     detail: failure.detail,
     buttons: ['Quit'],
@@ -122,7 +125,7 @@ const confirmStopBackend = (state: HostState, restart = false) => {
   state.confirmingStop = true;
   void Utils.showMessageBox({
     type: 'warning',
-    title: 'Visor',
+    title: APP_TITLE,
     message: prompt.message,
     detail: prompt.detail,
     buttons: ['Cancel', prompt.button],
@@ -191,7 +194,7 @@ const openVisorWindow = (
   platform: NodeJS.Platform,
 ) =>
   new BrowserWindow({
-    title: 'Visor',
+    title: APP_TITLE,
     // On macOS the page draws its own top edge, with the window buttons over its first row. Linux
     // keeps the system's title bar, with its buttons and a place to drag the window by.
     titleBarStyle: platform === 'darwin' ? 'hiddenInset' : 'default',
@@ -740,7 +743,7 @@ const relaunch = () => {
 const reportShutdownFailure = () => {
   void Utils.showMessageBox({
     type: 'error',
-    title: 'Visor',
+    title: APP_TITLE,
     message: 'Visor could not stop safely.',
     detail:
       'The backend has retained ownership. This window will stay open. Resolve the shutdown failure before trying Stop Backend again. No process was forcibly stopped.',

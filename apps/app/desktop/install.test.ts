@@ -14,7 +14,7 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 import { bundleLayout, desktopPlatform } from '@visor/shared/build/desktop-runtime';
 import { eventually } from '@visor/testing/eventually.fixture';
@@ -165,14 +165,25 @@ test('installs into an isolated test destination without creating a profile', as
   expect(result).toEqual({ app: options.destination });
   expect(await inspectResources(options.destination)).toEqual(options.manifest.files);
   expect(await readdir(options.home)).toEqual(['Applications']);
-  expect(options.destination).toBe(join(options.home, 'Applications/Visor.app'));
-  expect(await readdir(options.applications)).toEqual(['Visor.app']);
+  expect(options.destination).toBe(join(options.home, 'Applications/Visor Web.app'));
+  expect(await readdir(options.applications)).toEqual(['Visor Web.app']);
   expect(await inspectResources(options.app)).toEqual(options.manifest.files);
   expect(opens).toBe(0);
   expect(await openDesktop({ applications: options.applications, opener })).toEqual({
     app: options.destination,
   });
   expect(opens).toBe(1);
+});
+
+test('installs beside the native Visor.app without touching it', async () => {
+  const options = await fixture();
+  const native = join(options.applications, 'Visor.app/Contents/Info.plist');
+
+  await mkdir(dirname(native), { recursive: true });
+  await writeFile(native, 'native app');
+  await installDesktop(options);
+  expect((await readdir(options.applications)).toSorted()).toEqual(['Visor Web.app', 'Visor.app']);
+  expect(await readFile(native, 'utf8')).toBe('native app');
 });
 
 test('replaces a stopped verified Visor bundle with the staged copy', async () => {
@@ -182,7 +193,7 @@ test('replaces a stopped verified Visor bundle with the staged copy', async () =
   await writeFile(join(options.destination, `${resources}/main.js`), '/* previous version */');
   await installDesktop(options);
   expect(await inspectResources(options.destination)).toEqual(options.manifest.files);
-  expect(await readdir(options.applications)).toEqual(['Visor.app']);
+  expect(await readdir(options.applications)).toEqual(['Visor Web.app']);
 });
 
 test('replaces an earlier Visor that kept its backend somewhere else', async () => {
@@ -246,7 +257,7 @@ test('failed atomic replacement rolls back the last good bundle', async () => {
   ).rejects.toThrow('fixture rename failure');
   expect(moves).toBe(3);
   expect(await inspectResources(options.destination)).toEqual(options.manifest.files);
-  expect(await readdir(options.applications)).toEqual(['Visor.app']);
+  expect(await readdir(options.applications)).toEqual(['Visor Web.app']);
 });
 
 test('rollback failure retains the previous bundle and reports its recovery path', async () => {
@@ -369,7 +380,7 @@ test('an empty lock nobody has kept fresh is taken over', async () => {
   await utimes(lock, new Date(0), new Date(0));
   await installDesktop(options);
 
-  expect(await readdir(options.applications)).toEqual(['Visor.app']);
+  expect(await readdir(options.applications)).toEqual(['Visor Web.app']);
 });
 
 test('a fresh empty lock is left for its installer to claim', async () => {
@@ -422,7 +433,7 @@ test('an install keeps its lock past the first refresh', async () => {
     },
   });
 
-  expect(await readdir(options.applications)).toEqual(['Visor.app']);
+  expect(await readdir(options.applications)).toEqual(['Visor Web.app']);
 });
 
 test('an install that loses its lock replaces nothing', async () => {
@@ -701,7 +712,7 @@ test.each(['exit', 'spawn'])(
 
       expect(result.app).toBe(options.destination);
       expect(await inspectResources(options.destination)).toEqual(options.manifest.files);
-      expect(await readdir(options.applications)).toEqual(['Visor.app']);
+      expect(await readdir(options.applications)).toEqual(['Visor Web.app']);
       expect(commands).toContainEqual(['-u', options.app]);
       expect(
         commands.some(([flag, path]) => flag === '-u' && path?.endsWith('/previous.app')),
@@ -743,7 +754,7 @@ test.each([
     await restage(options, backend);
     await expect(installDesktop(options)).rejects.toThrow(reason);
     expect(await inspectResources(options.destination)).toEqual(options.manifest.files);
-    expect(await readdir(options.applications)).toEqual(['Visor.app']);
+    expect(await readdir(options.applications)).toEqual(['Visor Web.app']);
   },
 );
 

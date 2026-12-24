@@ -5,7 +5,8 @@ import {
   bundleLayout,
   DEFAULT_APPLICATIONS,
   desktopPlatform,
-  MAC_APP,
+  WEB_APP_NAME,
+  WEB_MAC_APP,
 } from '@visor/shared/build/desktop-runtime';
 import { errorCode } from '@visor/shared/fs-errors';
 import lockfile from 'proper-lockfile';
@@ -137,7 +138,7 @@ const prepareApplications = async (directory: string) => {
 const assertNotRunning = async (isRunning: (app: string) => Promise<boolean>, app: string) => {
   if (await isRunning(app)) {
     throw new Error(
-      'Quit Visor and stop its backend (bun run backend:stop) before installing; nothing was stopped.',
+      `Quit ${WEB_APP_NAME} and stop its backend (bun run backend:stop) before installing; nothing was stopped.`,
     );
   }
 };
@@ -266,7 +267,7 @@ export const installDesktop = async ({
 
     state.temporary = temporary;
 
-    const candidate = join(temporary, MAC_APP);
+    const candidate = join(temporary, WEB_MAC_APP);
     const backup = join(temporary, 'previous.app');
 
     await copyCandidate(staged, candidate);
