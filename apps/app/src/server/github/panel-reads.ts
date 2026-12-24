@@ -375,13 +375,15 @@ const pullImageSources = (node: PullNode) => {
   return new Map(bodies.flatMap((body) => [...githubImageSources(body.body, body.bodyHTML)]));
 };
 
+const DIFF_LIMIT = { files: 300, lines: 20_000 };
+
 const PULL_DETAIL_QUERY = `query($owner: String!, $name: String!, $number: Int!) {
         viewer { login }
         repository(owner: $owner, name: $name) {
           mergeCommitAllowed squashMergeAllowed rebaseMergeAllowed viewerDefaultMergeMethod
           viewerPermission
           pullRequest(number: $number) {
-          ${PULL_FIELDS} body bodyHTML mergeStateStatus viewerCanMergeAsAdmin
+          ${PULL_FIELDS} changedFiles body bodyHTML mergeStateStatus viewerCanMergeAsAdmin
           mergedAt mergedBy { login } mergeCommit { oid } closedAt
           author { avatarUrl }
           stack { number baseRefName entries(first: 50) { nodes {
@@ -456,7 +458,12 @@ export const readPull = async (
     ...(stack ? { stack } : {}),
   };
 
-  return { detail, images: pullImageSources(node) };
+  return {
+    detail,
+    images: pullImageSources(node),
+    diffTooLarge:
+      node.changedFiles > DIFF_LIMIT.files || pull.additions + pull.deletions > DIFF_LIMIT.lines,
+  };
 };
 
 export const readRuns = async (
@@ -617,6 +624,10 @@ const filePatch = ({ filename, previous_filename: renamed, status, patch }: Pull
   const moved = from !== filename;
   const header = [`diff --git a/${from} b/${filename}`];
 
+  if (status === 'added') header.push('new file mode 100644');
+
+  if (status === 'removed') header.push('deleted file mode 100644');
+
   if (moved) header.push(...renameLines(from, filename, patch));
 
   if (!patch) {
@@ -631,18 +642,14 @@ const filePatch = ({ filename, previous_filename: renamed, status, patch }: Pull
   return [...header, `--- ${before}`, `+++ ${after}`, patch].join('\n');
 };
 
-const readPullFiles = async (
-  command: GhCommand,
-  repository: string,
-  number: number,
-  signal?: AbortSignal,
-) => {
+const readPullFiles = async (command: GhCommand, repository: string, number: number) => {
   const pages = looseList(looseList(PullFileSchema)).parse(
-    await read(
-      command,
-      ['api', '--paginate', '--slurp', `repos/${repository}/pulls/${number}/files?per_page=100`],
-      signal,
-    ),
+    await read(command, [
+      'api',
+      '--paginate',
+      '--slurp',
+      `repos/${repository}/pulls/${number}/files?per_page=100`,
+    ]),
   );
 
   return `${pages
@@ -656,15 +663,15 @@ export const readPullDiff = async (
   command: GhCommand,
   repository: string,
   number: number,
-  signal?: AbortSignal,
+  tooLarge = false,
 ) => {
+  if (tooLarge) return { patch: await readPullFiles(command, repository, number) };
+
   try {
-    return {
-      patch: await command(['pr', 'diff', String(number), '--repo', repository], { signal }),
-    };
+    return { patch: await command(['pr', 'diff', String(number), '--repo', repository]) };
   } catch (error) {
     if (error instanceof GithubFailure && DIFF_TOO_LARGE.test(error.reason ?? '')) {
-      return { patch: await readPullFiles(command, repository, number, signal) };
+      return { patch: await readPullFiles(command, repository, number) };
     }
 
     throw githubError(error);

@@ -88,12 +88,18 @@ const STEER_IMAGES_ERROR = 'A subagent takes text alone. Send the images without
 
 const earlierError = { error: `Ask for 1 to ${MAX_EARLIER_PAGES} pages of earlier messages.` };
 
+// oxlint-disable-next-line visor/comments -- the Mac and iPhone apps still ask by page number
 const EarlierQuerySchema = z.object({
+  before: z
+    .string()
+    .regex(/^[1-9]\d{0,14}$/)
+    .optional(),
   pages: z.coerce
     .number(earlierError)
     .int(earlierError)
     .min(1, earlierError)
-    .max(MAX_EARLIER_PAGES, earlierError),
+    .max(MAX_EARLIER_PAGES, earlierError)
+    .default(1),
 });
 
 const DiffQuerySchema = z.object({
@@ -138,12 +144,14 @@ const createReadRoutes = (app: Conversations, events: TicketEvents) =>
       c.json(await app.conversations.contextBurden(c.req.param('key'))),
     )
     .get(`${TICKET}/earlier`, queryOf(EarlierQuerySchema), async (c) => {
+      const { before, pages } = c.req.valid('query');
+
       c.header('Vary', IMAGE_REFS_HEADER);
 
       return c.json(
         await app.conversations.earlier(
           c.req.param('key'),
-          c.req.valid('query').pages,
+          before ? { before: Number(before) } : { pages },
           wantsImageRefs(c.req.raw.headers) ? { imageRefs: true } : undefined,
         ),
       );

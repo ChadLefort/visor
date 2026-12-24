@@ -29,12 +29,12 @@ const page = (from: string, count = 40): ConversationSnapshot['messages'] =>
     text: `${from} message ${at}.`,
   }));
 
-const EARLIER = '/api/tickets/chat-1/earlier?pages=';
+const EARLIER = '/api/tickets/chat-1/earlier?before=9';
 
 test('reads older messages on the way up, and keeps the reader where they were', async () => {
   const { press, sees, gone, rowOf } = await open(
-    { messages: page('new'), earlier: true },
-    { [`${EARLIER}1`]: { messages: page('old') } },
+    { messages: page('new'), before: '9' },
+    { [EARLIER]: { messages: page('old') } },
   );
 
   await sees('new message 39.');
@@ -55,8 +55,8 @@ test('reads older messages on the way up, and keeps the reader where they were',
 
 test('says what went wrong, and reads them again when asked', async () => {
   const { press, sees, gone, refuse, allow } = await open(
-    { messages: page('new'), earlier: true },
-    { [`${EARLIER}2`]: { messages: page('old', 2) } },
+    { messages: page('new'), before: '9' },
+    { [EARLIER]: { messages: page('old', 2) } },
   );
 
   refuse('earlier', 'The disk is full.');
@@ -74,12 +74,12 @@ test('says what went wrong, and reads them again when asked', async () => {
 
 test('fills a chat too short to scroll, and follows the newest message after', async () => {
   const { sees, show } = await open(
-    { messages: page('new', 2), earlier: true },
-    { [`${EARLIER}1`]: { messages: page('old', 3) } },
+    { messages: page('new', 2), before: '9' },
+    { [EARLIER]: { messages: page('old', 3) } },
   );
 
   await sees('old message 0.');
-  show(conversationFixture({ messages: [...page('new', 2), ...page('then')], earlier: true }));
+  show(conversationFixture({ messages: [...page('new', 2), ...page('then')], before: '9' }));
   await sees('then message 39.');
 });
 

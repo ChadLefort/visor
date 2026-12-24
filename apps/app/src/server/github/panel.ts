@@ -60,6 +60,8 @@ import type { GithubFetch } from './rest';
 // The pulls and runs views poll together, so they share one read of the owner's pull requests.
 const AUTHORED_FRESH = 15_000;
 
+const DIFF_KEPT = 10 * 60_000;
+
 const SEARCH_ATTEMPTS = 3;
 
 const STATE_SEARCH: Record<GithubPullsQuery['state'], string> = {
@@ -128,10 +130,60 @@ export const createGithubPanel = (
     maxEntries: 9,
   });
 
-  const pullReads = createPromiseCache<string, Awaited<ReturnType<typeof readPull>>['detail']>({
+  const pullReads = createPromiseCache<
+    string,
+    Pick<Awaited<ReturnType<typeof readPull>>, 'detail' | 'diffTooLarge'>
+  >({
     ttlMs: AUTHORED_FRESH,
     maxEntries: 32,
+    lastGood: true,
   });
+
+  const detailOf = async (repository: string, number: number, fresh = false) => {
+    const { detail } = await pullReads.read(
+      `${repository}#${number}`,
+      async () => {
+        const { images: _images, ...read } = await readPull(command, repository, number);
+
+        return read;
+      },
+      fresh,
+    );
+
+    return detail;
+  };
+
+  const diffReads = createPromiseCache<string, { patch: string; head?: string; base?: string }>({
+    ttlMs: DIFF_KEPT,
+    maxEntries: 4,
+  });
+
+  const diffOf = async (repository: string, number: number) => {
+    const key = `${repository}#${number}`;
+    const detail = detailOf(repository, number).catch(() => undefined);
+
+    const load = async () => {
+      const [{ patch }, read] = await Promise.all([
+        readPullDiff(command, repository, number, pullReads.last(key)?.value.diffTooLarge),
+        detail,
+      ]);
+
+      if (!read) diffReads.forget(key);
+
+      return { patch, head: read?.merge.head, base: read?.pull.base };
+    };
+
+    const reading = diffReads.read(key, load);
+    const [kept, current] = await Promise.all([reading, detail]);
+
+    if (!current || (kept.head === current.merge.head && kept.base === current.pull.base)) {
+      return { patch: kept.patch };
+    }
+
+    const { patch } = await diffReads.read(key, load, diffReads.read(key, load) === reading);
+
+    return { patch };
+  };
 
   // Search sometimes answers with nothing and doesn't say so. Empty is the usual answer, so it's
   // only asked again when the last answer had review requests.
@@ -257,16 +309,11 @@ export const createGithubPanel = (
       signal?: AbortSignal,
       { fresh = false }: { fresh?: boolean } = {},
     ) =>
-      shown(repository, () =>
-        abortable(
-          pullReads.read(
-            `${repository}#${number}`,
-            async () => (await readPull(command, repository, number)).detail,
-            fresh,
-          ),
-          signal,
-        ),
-      ),
+      shown(repository, () => {
+        if (fresh) diffReads.forget(`${repository}#${number}`);
+
+        return abortable(detailOf(repository, number, fresh), signal);
+      }),
     readImage: (repository: string, number: number, source: string, signal: AbortSignal) =>
       shown(repository, async () => {
         const original = githubImageUrl(source);
@@ -300,7 +347,7 @@ export const createGithubPanel = (
         await markViewed(command, id, path, viewed);
       }),
     readPullDiff: (repository: string, number: number, signal?: AbortSignal) =>
-      shown(repository, () => readPullDiff(command, repository, number, signal)),
+      shown(repository, () => abortable(diffOf(repository, number), signal)),
     readRuns: async (signal?: AbortSignal) => readRuns(command, await visibleAuthored(), signal),
     readTicketPulls: async (key: string, signal?: AbortSignal) => {
       const [account, current] = await Promise.all([accounts(), scope()]);

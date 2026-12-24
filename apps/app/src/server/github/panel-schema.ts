@@ -113,6 +113,7 @@ export const PullNodeSchema = lenient({
   baseRefName: LooseTextSchema,
   additions: LooseCountSchema,
   deletions: LooseCountSchema,
+  changedFiles: LooseCountSchema,
   reviewDecision: LooseTextSchema,
   mergeable: LooseTextSchema,
   author: PersonSchema,

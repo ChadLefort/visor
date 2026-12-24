@@ -129,6 +129,7 @@ export const ConversationSnapshotSchema = z.object({
   ticket: TicketSchema,
   messages: z.array(MessageSchema),
   earlier: z.optional(z.literal(true)),
+  before: z.optional(z.string()),
   partial: z.string(),
   partialEnded: z.optional(z.literal(true)),
   partialThinking: z.optional(z.string()),

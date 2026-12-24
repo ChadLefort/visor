@@ -26,6 +26,14 @@ import {
   LARGE_TICKET_DESCRIPTION,
   LARGE_TICKET_KEY,
 } from './jira-large-ticket';
+import {
+  LARGE_PULL,
+  largePullDiff,
+  largePullFilePages,
+  largePullRemarks,
+  largePullSize,
+  OVERSIZE_PULL,
+} from './large-pulls/large-pulls';
 
 const LABELS = [
   { name: 'bug', color: 'd73a4a', description: "Something isn't working" },
@@ -208,33 +216,32 @@ const OTHER_REMARKS: Record<number, typeof CART_REMARK> = {
   },
 };
 
-const reviewThreadsDetail = (
-  number: number,
-  { path, line, body } = OTHER_REMARKS[number] ?? CART_REMARK,
-) => ({
-  nodes: [
-    {
-      id: `demo-thread-${number}`,
-      path,
-      line,
-      diffSide: 'RIGHT',
-      isResolved: resolvedThreads.has(`demo-thread-${number}`),
-      isOutdated: false,
-      viewerCanResolve: true,
-      viewerCanUnresolve: true,
-      viewerCanReply: true,
-      comments: {
-        nodes: [
-          {
-            author: { login: 'clindqvist' },
-            body,
-            createdAt: writtenAt(number, 4),
-          },
-          ...(threadReplies.get(`demo-thread-${number}`) ?? []),
-        ],
+const threadDetail = (number: number, id: string, { path, line, body }: typeof CART_REMARK) => ({
+  id,
+  path,
+  line,
+  diffSide: 'RIGHT',
+  isResolved: resolvedThreads.has(id),
+  isOutdated: false,
+  viewerCanResolve: true,
+  viewerCanUnresolve: true,
+  viewerCanReply: true,
+  comments: {
+    nodes: [
+      {
+        author: { login: 'clindqvist' },
+        body,
+        createdAt: writtenAt(number, 4),
       },
-    },
-  ],
+      ...(threadReplies.get(id) ?? []),
+    ],
+  },
+});
+
+const reviewThreadsDetail = (number: number) => ({
+  nodes: largePullRemarks(number)?.map((remark, index) =>
+    threadDetail(number, `demo-thread-${number}-${index}`, remark),
+  ) ?? [threadDetail(number, `demo-thread-${number}`, OTHER_REMARKS[number] ?? CART_REMARK)],
 });
 
 const reviewsDetail = (node: ReturnType<typeof pull>) => ({
@@ -468,8 +475,16 @@ const runDetail = (id: number) => {
 
 const LISTED_PULLS = [...AUTHORED, ...REVIEWING, ...ENDED];
 
+const LARGE_PULLS = [
+  { ...pull(LARGE_PULL, 'Relight every chamber'), ...largePullSize(LARGE_PULL) },
+  {
+    ...pull(OVERSIZE_PULL, 'Relight every chamber and its corridor'),
+    ...largePullSize(OVERSIZE_PULL),
+  },
+];
+
 const findPull = (number: number) =>
-  [...LISTED_PULLS, ...OPENED_BY_AGENTS].find((item) => item.number === number);
+  [...LISTED_PULLS, ...OPENED_BY_AGENTS, ...LARGE_PULLS].find((item) => item.number === number);
 
 const LabelsBodySchema = z.object({ labels: z.array(z.unknown()) });
 
@@ -564,13 +579,10 @@ const demoViewed = (query: string, args: string[]) => {
 };
 
 const demoThread = (query: string, args: string[]) => {
-  const number = /^id=demo-thread-(\d+)$/.exec(
-    args.find((arg) => arg.startsWith('id=')) ?? '',
-  )?.[1];
+  const [, id, number] =
+    /^id=(demo-thread-(\d+)(?:-\d+)?)$/.exec(args.find((arg) => arg.startsWith('id=')) ?? '') ?? [];
 
-  if (!number) return undefined;
-
-  const id = `demo-thread-${number}`;
+  if (!id) return undefined;
 
   if (query.includes('unresolveReviewThread')) {
     resolvedThreads.delete(id);
@@ -700,6 +712,7 @@ export const createDemoGh = (rows = 0, patchOf?: PatchOf): GhCommand => {
     ...Array.from({ length: rows }, (_, index) =>
       pull(1000 + index, `Tidy the notes for test chamber ${index + 1}`),
     ),
+    ...(rows ? LARGE_PULLS : []),
   ];
 
   return async (args, options) => {
@@ -727,9 +740,17 @@ export const createDemoGh = (rows = 0, patchOf?: PatchOf): GhCommand => {
       return '{}';
     }
 
+    const pages = args[0] === 'api' && args[1] === '--paginate' && largePullFilePages(args[3]);
+
+    if (pages) return pages;
+
     if (args[0] === 'api' || (args[0] === 'pr' && args[1] === 'comment')) return '{}';
 
-    if (args[0] === 'pr' && args[1] === 'diff') return patchOf?.(Number(args[2])) ?? PATCH;
+    if (args[0] === 'pr' && args[1] === 'diff') {
+      const number = Number(args[2]);
+
+      return patchOf?.(number) ?? largePullDiff(number) ?? PATCH;
+    }
 
     if (args[0] === 'run' && args[1] === 'list') {
       return JSON.stringify(args.includes(DEMO_REPO) ? RUNS : []);

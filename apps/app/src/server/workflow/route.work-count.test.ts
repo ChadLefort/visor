@@ -2,12 +2,15 @@ import { afterEach, expect, it } from 'bun:test';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { CompactionEntry } from '@earendil-works/pi-durable';
+import * as z from 'zod/mini';
 
 import { loadConfig } from '~/server/runtime/config.fixture';
 import { createCacheMissCounter } from '~/server/runtime/snapshot/session-usage';
 import { TRANSCRIPT_PAGE } from '~/server/runtime/snapshot/snapshot-messages';
 import { openCountedApplication, seedChats, seedTurns } from '~/server/work-count.fixture';
 import type { CountedApplication } from '~/server/work-count.fixture';
+
+const PageSchema = z.object({ before: z.string() });
 
 const cleanups: (() => Promise<void>)[] = [];
 
@@ -60,6 +63,32 @@ it('reads one more page for Show earlier, not the whole history', async () => {
 
   expect(long.result.status).toBe(200);
   expect(long.work.rows).toBe(short.work.rows);
+});
+
+it('reads as much for the eighth page back as for the first', async () => {
+  const counted = await openCountedApplication({ config: loadConfig() });
+
+  cleanups.push(counted.close);
+
+  const [key] = await seedChats(counted, 1);
+
+  await seedTurns(counted, key, TRANSCRIPT_PAGE * 5);
+
+  const snapshot = await counted.request('GET', `/api/tickets/${key}`);
+  const rows: number[] = [];
+  let { before } = PageSchema.parse(JSON.parse(snapshot.text));
+
+  while (rows.length < 8) {
+    const { result, work } = await counted.work(() =>
+      counted.request('GET', `/api/tickets/${key}/earlier?before=${before}`),
+    );
+
+    ({ before } = PageSchema.parse(JSON.parse(result.text)));
+    rows.push(work.rows);
+  }
+
+  expect(new Set(rows).size).toBe(1);
+  expect(rows[0]).toBeLessThanOrEqual(TRANSCRIPT_PAGE + 10);
 });
 
 it('takes a message with the same reads however long the conversation is', async () => {

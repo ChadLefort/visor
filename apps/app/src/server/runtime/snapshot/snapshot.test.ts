@@ -40,8 +40,16 @@ it('pages back through a conversation longer than the latest messages', async ()
 
     const { id } = conversation;
     const latest = await conversation.commit((tx) => readTranscript(tx, id), BACKGROUND_CONTEXT);
-    const page = await conversation.commit((tx) => readEarlier(tx, id, 1), BACKGROUND_CONTEXT);
-    const rest = await conversation.commit((tx) => readEarlier(tx, id, 2), BACKGROUND_CONTEXT);
+
+    const page = await conversation.commit(
+      (tx) => readEarlier(tx, id, { pages: 1 }),
+      BACKGROUND_CONTEXT,
+    );
+
+    const rest = await conversation.commit(
+      (tx) => readEarlier(tx, id, { pages: 2 }),
+      BACKGROUND_CONTEXT,
+    );
 
     expect(latest.earlier).toBe(true);
     expect(latest.messages[0]?.text).toBe('message 250');
@@ -51,6 +59,58 @@ it('pages back through a conversation longer than the latest messages', async ()
     expect(rest.earlier).toBeUndefined();
     expect(rest.messages).toHaveLength(250);
     expect(rest.messages[0]?.text).toBe('message 0');
+  } finally {
+    await harness.close(BACKGROUND_CONTEXT);
+  }
+});
+
+it('reads on from the entry a page starts at, past entries that show nothing', async () => {
+  const harness = await Harness.open(
+    new MemoryStorage(),
+    { models: createModels(), registry: createRegistry() },
+    BACKGROUND_CONTEXT,
+  );
+
+  try {
+    const conversation = await harness.root(BACKGROUND_CONTEXT);
+    const { id } = conversation;
+
+    const append = (count: number, text?: string) =>
+      conversation.commit(async (tx) => {
+        for (let index = 0; index < count; index++) {
+          await tx.appendEntry(id, {
+            kind: 'fixture.message',
+            ...(text
+              ? { model: [{ role: 'user', content: `${text} ${index}`, timestamp: index }] }
+              : {}),
+          });
+        }
+      }, BACKGROUND_CONTEXT);
+
+    const before = async (entry: string | undefined) =>
+      conversation.commit(
+        (tx) => readEarlier(tx, id, { before: Number(entry) }),
+        BACKGROUND_CONTEXT,
+      );
+
+    await append(50, 'first');
+    await append(450);
+    await append(300, 'later');
+
+    const latest = await conversation.commit((tx) => readTranscript(tx, id), BACKGROUND_CONTEXT);
+
+    await append(30, 'new');
+
+    const page = await before(latest.before);
+    const rest = await before(page.before);
+
+    expect(latest.messages[0]?.text).toBe('later 100');
+    expect(page.messages.map(({ text }) => text)).toEqual(
+      Array.from({ length: 100 }, (_, index) => `later ${index}`),
+    );
+    expect(rest.messages).toHaveLength(50);
+    expect(rest.before).toBeUndefined();
+    expect(await before('1')).toEqual({ messages: [] });
   } finally {
     await harness.close(BACKGROUND_CONTEXT);
   }
@@ -314,7 +374,11 @@ it('attaches Claude artifact cards across earlier and latest pages using the lat
     }, BACKGROUND_CONTEXT);
 
     const latest = await conversation.commit((tx) => readTranscript(tx, id), BACKGROUND_CONTEXT);
-    const earlier = await conversation.commit((tx) => readEarlier(tx, id, 1), BACKGROUND_CONTEXT);
+
+    const earlier = await conversation.commit(
+      (tx) => readEarlier(tx, id, { pages: 1 }),
+      BACKGROUND_CONTEXT,
+    );
 
     const stored = await conversation.commit(
       (tx) => readClaudeArtifacts(tx, id),

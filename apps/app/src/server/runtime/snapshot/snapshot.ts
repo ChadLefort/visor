@@ -1,6 +1,6 @@
 import type { Models } from '@earendil-works/pi-ai/models';
 import { InboxDoc, LiveDoc } from '@earendil-works/pi-durable';
-import type { ConversationId, InboxItem, LiveState, Tx } from '@earendil-works/pi-durable';
+import type { ConversationId, EntryId, InboxItem, LiveState, Tx } from '@earendil-works/pi-durable';
 import type { PermissionRequest } from '@visor/shared/agents/agent-access';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import type { Ticket } from '@visor/shared/chats/ticket';
@@ -24,6 +24,7 @@ import { publicSplit, SplitDoc } from '~/server/orchestration/documents';
 import { ArtifactsDoc, isOwnerMessage, TodosDoc, userText } from '~/server/workflow/documents';
 import { publicAgents } from '~/server/workflow/subagents/documents';
 
+import { durableId } from '../durable-ids';
 import { readSessionUsage } from './session-usage';
 import { readEntryMessages, TRANSCRIPT_PAGE } from './snapshot-messages';
 import type { TranscriptOptions } from './snapshot-messages';
@@ -64,20 +65,25 @@ const shownMessages = async (
 
   return {
     messages: attachClaudeArtifacts(shown, known).messages,
-    ...(earlier ? { earlier: true as const } : {}),
+    ...(earlier && entries[0] ? { earlier: true as const, before: String(entries[0].id) } : {}),
     ...(Object.keys(running).length ? { shells: running } : {}),
   };
 };
 
+type EntryRange = { pages?: number; skip?: number; before?: number };
+
 const readMessages = async (
   tx: Tx,
   id: ConversationId,
-  pages: number,
-  skip: number,
+  { pages = 1, skip = 0, before }: EntryRange,
   options: TranscriptOptions,
 ) => {
   const { items, next } = await tx.scanEntries(
-    { conversationId: id, order: 'descending' },
+    {
+      conversationId: id,
+      order: 'descending',
+      ...(before === undefined ? {} : { maxEntryId: durableId<EntryId>(before - 1) }),
+    },
     PAGE * pages + skip,
   );
 
@@ -89,13 +95,21 @@ const readMessages = async (
   return shownMessages(tx, id, { entries, earlier: Boolean(next) });
 };
 
+export type EarlierAsk = { before: number } | { pages: number };
+
 export const readEarlier = async (
   tx: Tx,
   id: ConversationId,
-  pages: number,
+  ask: EarlierAsk,
   options: TranscriptOptions = {},
 ) => {
-  const { shells: _shells, ...earlier } = await readMessages(tx, id, pages, PAGE, options);
+  let page = await readMessages(tx, id, 'before' in ask ? ask : { ...ask, skip: PAGE }, options);
+
+  while ('before' in ask && !page.messages.length && page.before) {
+    page = await readMessages(tx, id, { before: Number(page.before) }, options);
+  }
+
+  const { shells: _shells, ...earlier } = page;
 
   return earlier;
 };
@@ -152,7 +166,7 @@ export const readTranscript = async (
   id: ConversationId,
   options: TranscriptOptions = {},
 ) => ({
-  ...(await readMessages(tx, id, 1, 0, options)),
+  ...(await readMessages(tx, id, {}, options)),
   ...liveTranscript(await tx.doc(LiveDoc, id), options.thinking),
 });
 

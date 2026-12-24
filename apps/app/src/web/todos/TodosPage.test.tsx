@@ -1,15 +1,18 @@
 /** @vitest-environment happy-dom */
-import { afterEach, expect, it } from 'bun:test';
+import { afterEach, expect, it, mock } from 'bun:test';
 
+import { notifyManager } from '@tanstack/react-query';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { generalTicket } from '@visor/shared/home/dashboard.fixture';
 import type { Todo } from '@visor/shared/todos/todo-list';
 import { todo } from '@visor/shared/todos/todo.fixture';
 import { toastViews } from '@visor/ui/toasts/toast';
+import type { ComponentProps } from 'react';
 
 import { cronFixture } from '~/web/crons/sidebar-conversations.fixture';
 import { DASHBOARD_KEY } from '~/web/data/query-keys';
 
+import * as RowChips from './TodoRowChips';
 import type { TodosSeed } from './todos-backend.fixture';
 import {
   backlog,
@@ -22,6 +25,18 @@ import {
   titles,
 } from './todos-page.fixture';
 import type { TodosView } from './todos-page.fixture';
+
+const DrawnChips = RowChips.TodoRowChips;
+let rowRenders = 0;
+
+await mock.module('./TodoRowChips', () => ({
+  ...RowChips,
+  TodoRowChips: (props: ComponentProps<typeof RowChips.TodoRowChips>) => {
+    rowRenders += 1;
+
+    return DrawnChips(props);
+  },
+}));
 
 let rejected = 0;
 
@@ -280,6 +295,44 @@ it('a row redraws its chat when only the chat changes', async () => {
 
   await waitFor(() => screen.getByLabelText('Open Drafted'));
   expect(document.querySelector('.todo-chip[data-tone="accent"]')).not.toBeNull();
+});
+
+it('leaves every row alone when a chat no todo links changes', async () => {
+  const chat = { ...generalTicket, kind: 'chat' as const, status: 'running' as const };
+  const linked = { ...chat, key: 'chat-run', summary: 'Drafting' };
+
+  const seed: TodosSeed = {
+    todos: [item('a', { conversationKeys: ['chat-run'] }), item('b')],
+    dashboard: { chats: [linked, { ...chat, key: 'chat-other', summary: 'Elsewhere' }] },
+  };
+
+  const page = await openTodos('', seed);
+
+  await waitFor(() => screen.getByLabelText('Open Drafting'));
+
+  const show = (summary: string, other: string) =>
+    act(async () => {
+      const told = Promise.withResolvers<void>();
+
+      seed.dashboard = {
+        chats: [
+          { ...linked, summary },
+          { ...chat, key: 'chat-other', summary: other },
+        ],
+      };
+      page.queryClient.setQueryData(DASHBOARD_KEY, page.current());
+      notifyManager.schedule(told.resolve);
+      await told.promise;
+    });
+
+  rowRenders = 0;
+  await show('Drafted', 'Elsewhere');
+  expect(screen.getByLabelText('Open Drafted')).not.toBeNull();
+  expect(rowRenders).toBeGreaterThan(0);
+
+  rowRenders = 0;
+  await show('Drafted', 'Elsewhere still');
+  expect(rowRenders).toBe(0);
 });
 
 it('a failed completion stays visible and can be retried without a rejected event promise', async () => {

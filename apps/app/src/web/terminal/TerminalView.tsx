@@ -12,7 +12,7 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { FC } from 'react';
 import { Button } from 'react-aria-components';
 
-import { useAppearance } from '~/web/themes/apply';
+import { useTheme } from '~/web/themes/apply';
 
 import { shellRoutes } from './api';
 import type { ShellRoutes } from './api';
@@ -215,7 +215,7 @@ export const TerminalView: FC<TerminalViewProps> = ({
   const ended = useEffectEvent(onExit);
   const wantsFocus = useEffectEvent(() => takeFocus);
   // A terminal can't recolor itself, so a new theme reconnects it, which redraws the running shell.
-  const theme = JSON.stringify(useAppearance());
+  const theme = JSON.stringify(useTheme());
 
   useEffect(() => {
     const element = host.current;

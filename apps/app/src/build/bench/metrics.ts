@@ -38,6 +38,7 @@ type Unit = 'B' | 'ms' | 'µs' | 'count' | '/s' | 'score' | 'ms/s';
  */
 const KINDS = {
   bundle: { unit: 'B', relative: 0, absolute: 1024 },
+  'bundle files': { unit: 'count', relative: 0, absolute: 5 },
   micro: { unit: 'µs', relative: 0.2, absolute: 0.5 },
   visor: { unit: 'ms', relative: 0.2, absolute: 10 },
   backend: { unit: 'ms', relative: 0.2, absolute: 25 },
