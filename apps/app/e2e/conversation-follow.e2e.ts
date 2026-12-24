@@ -184,12 +184,22 @@ for (const phone of [false, true]) {
         // A finger drags the transcript down the screen, which scrolls it up.
         const session = await page.context().newCDPSession(page);
 
-        await session.send('Input.synthesizeScrollGesture', {
-          x: box.x + box.width / 2,
-          y: box.y + box.height / 3,
-          yDistance: 300,
-          gestureSourceType: 'touch',
+        const x = box.x + box.width / 2;
+        const y = box.y + box.height / 3;
+
+        await session.send('Input.dispatchTouchEvent', {
+          type: 'touchStart',
+          touchPoints: [{ x, y }],
         });
+
+        for (let down = 20; down <= 300; down += 20) {
+          await session.send('Input.dispatchTouchEvent', {
+            type: 'touchMove',
+            touchPoints: [{ x, y: y + down }],
+          });
+        }
+
+        await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
       } else {
         await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
         await page.mouse.wheel(0, -600);
