@@ -67,6 +67,20 @@ it('tells every watcher of a settled commit until it stops watching', async () =
   expect(heard).toEqual([1, 2]);
 });
 
+it('goes on counting and telling the others when a watcher fails', async () => {
+  const { counts, note, watch } = await openHarness();
+  let told = 0;
+
+  watch(() => {
+    throw new Error('The watcher failed.');
+  });
+  watch(() => told++);
+  await note('one');
+  await note('two');
+  expect(told).toBe(2);
+  expect(counts.settled).toBe(2);
+});
+
 it("counts a reply's streaming text for its conversation but not as settled", async () => {
   const { conversation, counts, watch } = await openHarness();
   const { id } = conversation;

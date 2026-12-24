@@ -91,6 +91,7 @@ const snapshotReader = (
  * show them in steps; the live state changes as each part streams.
  */
 const followLive = (app: Application, conversationId: ConversationId, pace: ReplyPaces) => {
+  let changed = () => {};
   let changes = 0;
   let stopped = false;
   let observation: { detach: () => void } | undefined;
@@ -106,6 +107,8 @@ const followLive = (app: Application, conversationId: ConversationId, pace: Repl
           latest = call.kind === 'value' && !call.retired ? call.value : undefined;
 
           if (latest) pace.live(liveText(latest).length);
+
+          changed();
         },
         end: () => {
           latest = undefined;
@@ -129,6 +132,9 @@ const followLive = (app: Application, conversationId: ConversationId, pace: Repl
 
   return {
     changes: () => changes,
+    wake: (woken: () => void) => {
+      changed = woken;
+    },
     latest: () => latest,
     stop: () => {
       stopped = true;
@@ -158,11 +164,16 @@ const snapshotStream =
       event: VIEW_STREAMS.snapshot.event,
       value: snapshotReader(followed.read, live.latest, pace),
       authorized: () => authenticated(request),
-      intervalMs: 150,
+      gapMs: 150,
       commits: () =>
         conversationCommits(app.commits, conversationId) +
         conversationCommits(app.commits, app.root.id) +
         live.changes(),
+      wake: (woken) => {
+        live.wake(woken);
+
+        return app.watchCommits(woken);
+      },
       onClose: () => {
         live.stop();
         followed.release();
@@ -194,9 +205,10 @@ export const createEvents = (context: EventsContext) => {
       event: VIEW_STREAMS.dashboard.event,
       value: app.sharedDashboard.read,
       authorized: () => authenticated(request),
-      intervalMs: 750,
+      gapMs: 750,
       // A reply's streaming text shows only in its conversation, so it doesn't wake the dashboard.
       commits: () => app.commits.settled,
+      wake: app.watchCommits,
       watch: app.sharedDashboard.watch,
       notices: (notify) => {
         const pairings = app.browserExtension.pairings.subscribe(() =>

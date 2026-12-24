@@ -68,8 +68,15 @@ const openUsageStream = async (ttlMs: number, transport: () => Promise<ProviderU
     owners: new Map(),
   };
 
+  const watchers = new Set<() => void>();
+
   const app = {
     root: { id: 2 },
+    watchCommits: (watcher: () => void) => {
+      watchers.add(watcher);
+
+      return () => watchers.delete(watcher);
+    },
     harness: { observeDoc: async () => undefined },
     commits,
     conversations: {
@@ -125,7 +132,11 @@ const openUsageStream = async (ttlMs: number, transport: () => Promise<ProviderU
     run: async (ms: number) => {
       for (let step = 0; step < ms / 150; step++) await tick();
     },
-    commit: () => commits.conversations.set(id, (commits.conversations.get(id) ?? 0) + 1),
+    commit: () => {
+      commits.conversations.set(id, (commits.conversations.get(id) ?? 0) + 1);
+
+      for (const watcher of watchers) watcher();
+    },
     close: async () => {
       abort.abort();
       await reading;
@@ -411,7 +422,9 @@ test('a stream that falls behind gets nothing new until it catches up, and ends 
 
   // One that stays behind for half a minute is.
   await poll();
-  await tick(31_000);
+
+  for (let step = 0; step < 42; step++) await tick(750);
+
   expect(await closed).toContain('Stream consumer is too slow');
 });
 
@@ -432,6 +445,7 @@ const windowOf = async (query: string) => {
 
   const app = {
     commits: { settled: 0 },
+    watchCommits: () => () => {},
     sharedDashboard: { read: async () => ({}), watch: () => () => {} },
     browserExtension: { pairings: { subscribe: () => () => {} } },
     terminals: { watchHarnesses: () => () => {} },
@@ -503,6 +517,7 @@ test('the dashboard stream tells a page what each open shell runs, then each cha
 
   const app = {
     commits: { settled: 0 },
+    watchCommits: () => () => {},
     sharedDashboard: { read: async () => ({}), watch: () => () => {} },
     browserExtension: { pairings: { subscribe: () => () => {} } },
     terminals: {

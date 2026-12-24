@@ -477,6 +477,7 @@ const createApi = (context: ApiContext) => {
     '/api',
     createNeedsRoutes(app.needs, {
       commits: () => app.commits.settled + app.link.linkedChanges(),
+      wake: app.watchCommits,
       watch: app.link.watchLinked,
       ...streamed,
     }),

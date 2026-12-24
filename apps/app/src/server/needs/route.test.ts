@@ -27,6 +27,7 @@ const service = (read: NeedsService['read']): NeedsService => ({
 
 const mount = (needs: NeedsService, { signedIn = true } = {}) => {
   let commits = 0;
+  let wake = () => {};
   const finished: string[] = [];
   const streams = new Set<() => void>();
 
@@ -34,6 +35,11 @@ const mount = (needs: NeedsService, { signedIn = true } = {}) => {
     '/api',
     createNeedsRoutes(needs, {
       commits: () => commits,
+      wake: (woken) => {
+        wake = woken;
+
+        return () => {};
+      },
       watch: () => () => {},
       streams,
       reads: new Set(),
@@ -46,6 +52,7 @@ const mount = (needs: NeedsService, { signedIn = true } = {}) => {
     request: routes.request,
     commit: () => {
       commits += 1;
+      wake();
     },
     finished,
     streams,

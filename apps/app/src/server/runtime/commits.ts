@@ -5,10 +5,13 @@ import type {
   ConversationId,
   Harness,
 } from '@earendil-works/pi-durable';
+import { getLogger } from '@logtape/logtape';
 import * as z from 'zod/mini';
 
 import { durableId } from '~/server/runtime/durable-ids';
 import { BoardDoc } from '~/server/workflow/documents';
+
+const logger = getLogger(['visor', 'commits']);
 
 export type CommitCounts = {
   count: number;
@@ -146,7 +149,15 @@ export const countCommits = (harness: Harness) => {
   const settled: CommitWatcher = (touched) => {
     counts.settled++;
 
-    for (const watcher of watchers) watcher(touched);
+    for (const watcher of watchers) {
+      try {
+        watcher(touched);
+      } catch (error) {
+        // oxlint-disable-next-line visor/comments -- Pi Durable drops an observer that throws
+        // Thrown on, it would end every count here for good.
+        logger.error('A commit could not be passed on: {error}', { error });
+      }
+    }
   };
 
   let board: ReadonlySet<ConversationId> | undefined;

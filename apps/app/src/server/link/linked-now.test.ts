@@ -45,6 +45,7 @@ const followNeeds = async ({ service }: LinkedNode) => {
     '/api',
     createNeedsRoutes(needs, {
       commits: service.linkedChanges,
+      wake: () => () => {},
       watch: service.watchLinked,
       streams: new Set(),
       reads: new Set(),
