@@ -1,4 +1,5 @@
 import { basename } from 'node:path';
+import { setImmediate as nextTurn } from 'node:timers/promises';
 
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { usageAccountLabel } from '@visor/shared/models/provider-usage';
@@ -66,8 +67,10 @@ const createChatReader = (feature: FeatureContext) => {
     if (!conversation) return new Map();
 
     return ledger(
-      (minEntryId, cursor) =>
-        conversation.entries(
+      async (minEntryId, cursor) => {
+        await nextTurn();
+
+        return conversation.entries(
           {
             order: 'ascending',
             ...(minEntryId === undefined ? {} : { minEntryId }),
@@ -75,7 +78,8 @@ const createChatReader = (feature: FeatureContext) => {
           SCAN_PAGE,
           cursor,
           feature.context,
-        ),
+        );
+      },
       id,
       timeZone,
     );
