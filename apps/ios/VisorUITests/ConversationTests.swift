@@ -28,7 +28,7 @@ final class ConversationTests: DemoTestCase {
     card.tap()
 
     let page = app.webViews.descendants(matching: .any)
-      .matching(NSPredicate(format: "label BEGINSWITH 'The same four chambers'")).firstMatch
+      .matching(NSPredicate(format: "label BEGINSWITH 'The same chambers'")).firstMatch
 
     XCTAssertTrue(page.waitForExistence(timeout: 15), "The artifact opened no page")
     XCTAssertFalse(app.staticTexts["Can't show the artifact"].exists)
@@ -115,6 +115,13 @@ final class ConversationTests: DemoTestCase {
 
     XCTAssertTrue(hittable(option), "The mention panel didn't offer GPT-6.3 Astra")
     option.tap()
+
+    let level = app.buttons.matching(
+      NSPredicate(format: "label BEGINSWITH '@GPT-6.3 Astra' AND label CONTAINS 'Default thinking'")
+    ).firstMatch
+
+    XCTAssertTrue(hittable(level), "The mention panel didn't ask how much it thinks")
+    level.tap()
     app.typeText("review the chamber plan")
     app.buttons["Send"].tap()
     XCTAssertTrue(

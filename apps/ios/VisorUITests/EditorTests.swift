@@ -51,16 +51,13 @@ final class EditorTests: DemoTestCase {
     app.buttons["More"].firstMatch.tap()
     app.buttons["Find file"].firstMatch.tap()
 
-    let query = app.webViews.firstMatch.textFields.firstMatch
+    let query = app.searchFields.firstMatch
 
     XCTAssertTrue(query.waitForExistence(timeout: 10), "Find file didn't open")
     query.tap()
     query.typeText("greeting.ts")
 
-    let found = app.webViews.firstMatch.descendants(matching: .any).matching(
-      NSPredicate(
-        format: "label BEGINSWITH 'greeting.ts' AND elementType != %d", XCUIElement.ElementType.textField.rawValue)
-    ).firstMatch
+    let found = app.buttons.matching(NSPredicate(format: "label CONTAINS 'greeting.ts'")).firstMatch
 
     XCTAssertTrue(found.waitForExistence(timeout: 10), "Find file found no greeting.ts")
     found.tap()
