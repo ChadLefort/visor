@@ -103,7 +103,12 @@
       guard let arrived = content.at else {
         let missed = lit.filter { $0.at == nil }.count
 
-        throw BenchFailure(missed > 0 ? "\(what): \(missed) clicks weren't taken." : "\(what) didn't show.")
+        let open = RequestTally.open(after: requested).joined(separator: ", ")
+
+        throw BenchFailure(
+          missed > 0
+            ? "\(what): \(missed) clicks weren't taken."
+            : "\(what) didn't show\(open.isEmpty ? "" : ", waiting for \(open)").")
       }
 
       let lastClick = started + every * Double(clicks.count - 1)
