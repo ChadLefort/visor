@@ -1,5 +1,10 @@
 import { getLogger } from '@logtape/logtape';
-import { EMPTY_OIDC_STATUS, oidcPreset, OidcPresetIdSchema } from '@visor/shared/auth/oidc';
+import {
+  EMPTY_OIDC_STATUS,
+  oidcPreset,
+  OidcPresetIdSchema,
+  plainIssuer,
+} from '@visor/shared/auth/oidc';
 import type { OidcConfigInput, OidcPublicMethod, OidcStatus } from '@visor/shared/auth/oidc';
 import { and, eq } from 'drizzle-orm';
 import * as z from 'zod/mini';
@@ -26,8 +31,6 @@ const StoredOidcSchema = z.object({
 });
 
 export type StoredOidcConfig = z.infer<typeof StoredOidcSchema>;
-
-const normalizeIssuer = (url: string) => url.trim().replace(/\/+$/, '');
 
 const readStoredOidc = (store: Pick<OwnedStore, 'db'>): StoredOidcConfig | null => {
   const row = store.db
@@ -111,7 +114,7 @@ const saveOidcConfig = (store: OwnedStore, ownerId: string, input: OidcConfigInp
 
   const identityChanged =
     existing !== null &&
-    (normalizeIssuer(existing.issuerUrl) !== normalizeIssuer(issuerUrl) ||
+    (plainIssuer(existing.issuerUrl) !== plainIssuer(issuerUrl) ||
       existing.clientId !== clientId ||
       oidcPreset(existing.preset).protocol !== preset.protocol);
 

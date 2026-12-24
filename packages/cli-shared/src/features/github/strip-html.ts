@@ -9,6 +9,16 @@ const HTML_TAG_PATTERN = /<\/?[a-zA-Z][^>]*>/g;
  */
 const CODE_SPLIT_PATTERN = /(```[\s\S]*?```|`[^`\n]*`)/;
 
+const withoutClosed = (text: string, pattern: RegExp, closer: string) => {
+  const last = text.lastIndexOf(closer);
+
+  if (last < 0) return text;
+
+  const end = last + closer.length;
+
+  return text.slice(0, end).replace(pattern, '') + text.slice(end);
+};
+
 export const stripHtml = (content: string): string => {
   if (!content) return content;
 
@@ -17,7 +27,7 @@ export const stripHtml = (content: string): string => {
     .map((part, index) => {
       if (index % 2 !== 0) return part;
 
-      return part.replace(HTML_COMMENT_PATTERN, '').replace(HTML_TAG_PATTERN, '');
+      return withoutClosed(withoutClosed(part, HTML_COMMENT_PATTERN, '-->'), HTML_TAG_PATTERN, '>');
     })
     .join('');
 

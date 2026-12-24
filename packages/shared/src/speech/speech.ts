@@ -71,7 +71,7 @@ export const RecordingSchema = z.object({ data: z.string() });
 
 export const SpokenSchema = z.object({ text: z.string(), voice: z.optional(VoiceIdSchema) });
 
-export const VOICE_MARKER = /\s*<!-- voice:([a-f0-9]{32}) -->\s*$/;
+export const VOICE_MARKER = /<!-- voice:([a-f0-9]{32}) -->\s*$/;
 
 export const voiceMessage = (words: string, clip: string) =>
   `🎙️ ${words}\n\n<!-- voice:${clip} -->`;

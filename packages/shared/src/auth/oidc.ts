@@ -146,19 +146,20 @@ export const oidcPreset = (id: OidcPresetId): OidcPreset =>
 
 const WELL_KNOWN = '/.well-known/openid-configuration';
 
+export const plainIssuer = (url: string) => url.trim().replace(/(?<!\/)\/+$/, '');
+
 export const oidcDiscoveryUrl = (issuerUrl: string) => {
-  const trimmed = issuerUrl.trim().replace(/\/+$/, '');
+  const trimmed = plainIssuer(issuerUrl);
 
   return trimmed.endsWith(WELL_KNOWN) ? trimmed : `${trimmed}${WELL_KNOWN}`;
 };
 
 export const oidcIssuerMatches = (saved: string, discovered: string) => {
-  const plain = (url: string) => url.trim().replace(/\/+$/, '');
-  const issuer = plain(saved);
+  const issuer = plainIssuer(saved);
 
   return (
-    plain(discovered) ===
-    plain(issuer.endsWith(WELL_KNOWN) ? issuer.slice(0, -WELL_KNOWN.length) : issuer)
+    plainIssuer(discovered) ===
+    plainIssuer(issuer.endsWith(WELL_KNOWN) ? issuer.slice(0, -WELL_KNOWN.length) : issuer)
   );
 };
 

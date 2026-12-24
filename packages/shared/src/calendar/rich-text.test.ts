@@ -1,5 +1,6 @@
 import { expect, it } from 'bun:test';
 
+import { quickly } from '../time/quickly.fixture';
 import { richTextPlain } from './rich-text';
 
 it('turns a Google invite into plain text with its breaks, lists and link addresses', () => {
@@ -34,4 +35,10 @@ it('leaves a plain text description as it was written', () => {
 
   expect(richTextPlain(text, 'text')).toBe(text);
   expect(richTextPlain('First line\nSecond line', 'html')).toBe('First line\nSecond line');
+});
+
+it('reads brackets that never close as text, however many there are', () => {
+  const text = `1 > 0 ${'<a'.repeat(60_000)}`;
+
+  expect(quickly(() => richTextPlain(text, 'html'))).toBe(text);
 });

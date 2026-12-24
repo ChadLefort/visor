@@ -84,7 +84,7 @@ const withRoom = (items: CodeComment[]) => {
 export type NewSnippet = Omit<CodeComment, 'id'> & { id?: string };
 
 export const snippetFrom = (snippet: NewSnippet): CodeComment | undefined => {
-  const whole = snippet.text.replace(/\n+$/, '');
+  const whole = snippet.text.replace(/(?<!\n)\n+$/, '');
 
   const text =
     whole.length > MAX_SNIPPET_LENGTH

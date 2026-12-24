@@ -73,7 +73,7 @@ export const instanceHandle = (name: string) =>
     .trim()
     .toLowerCase()
     .replaceAll(/[^\p{L}\p{N}._-]+/gu, '-')
-    .replaceAll(/^-+|-+$/g, '');
+    .replaceAll(/^-+|(?<!-)-+$/g, '');
 
 // oxlint-disable-next-line visor/comments -- what a VM's own Visor is linked to
 /** The instances a chat can reach. One in a VM reaches none: the VM's own Visor is linked to nothing. */
