@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="https://visor.chadlefort.com">Site</a> · <a href="https://visor.chadlefort.com/docs/">Docs</a> · <a href="https://www.youtube.com/watch?v=FvyYdJSnC8k">Watch the tour</a> · <a href="https://www.youtube.com/watch?v=1ubUP8oH_FA">Why I built it</a>
+  <a href="https://visor.chadlefort.com">Site</a> · <a href="https://visor.chadlefort.com/docs/">Docs</a> · <a href="https://www.youtube.com/watch?v=tQlHmlC6Rn8">Watch the tour</a> · <a href="https://www.youtube.com/watch?v=1ubUP8oH_FA">Why I built it</a>
 </p>
 
 <p align="center">
@@ -100,7 +100,7 @@ Third-party licenses ship with each download and are summarized in [THIRD-PARTY-
 ## About this project
 
 <p align="center">
-  <a href="https://www.youtube.com/watch?v=FvyYdJSnC8k"><img alt="Watch the Visor tour on YouTube" src="packages/brand/media/tour-thumbnail.jpg" width="49%"></a>
+  <a href="https://www.youtube.com/watch?v=tQlHmlC6Rn8"><img alt="Watch the Visor tour on YouTube" src="packages/brand/media/tour-thumbnail.jpg" width="49%"></a>
   <a href="https://www.youtube.com/watch?v=1ubUP8oH_FA"><img alt="Watch &quot;Why I built Visor&quot; on YouTube" src="packages/brand/media/intro-thumbnail.jpg" width="49%"></a>
 </p>
 
