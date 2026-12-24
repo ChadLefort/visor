@@ -157,6 +157,7 @@ struct Contract: Decodable, Sendable {
   let errorReportScrub: ReportScrubRules
   let errorReportingOffVariables: [String]
   let errorReportFacts: ErrorReportFacts
+  let releaseCheck: ReleaseCheckWords
   let git: GitContract
   let pushEndpoints: PushEndpoints
   let vim: VimRules

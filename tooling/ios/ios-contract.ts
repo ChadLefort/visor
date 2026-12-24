@@ -167,6 +167,7 @@ import {
   DESKTOP_RUNTIME,
   LOCAL_LAUNCH_ERRORS,
 } from '@visor/shared/build/desktop-runtime';
+import { RELEASE_CHECK } from '@visor/shared/build/new-release';
 import {
   DEFAULT_REMINDER,
   MAX_CALENDAR_RANGE_DAYS,
@@ -1497,6 +1498,7 @@ const ownContract = () => ({
   voiceReplyMs: HOME_ASSISTANT_VOICE_REPLY_MS,
   artifacts: { saved: pattern(SAVED_ARTIFACT), kinds: ARTIFACT_KIND_LABELS },
   ...errorReportsContract(),
+  releaseCheck: RELEASE_CHECK,
 });
 
 const keyboardContract = () => ({
