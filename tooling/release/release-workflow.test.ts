@@ -108,8 +108,11 @@ test('the jobs check the secrets release:secrets says a release needs, before th
 
   expect(checked.toSorted()).toEqual([...REQUIRED_SECRETS].toSorted());
 
-  for (const { env, run } of checks)
-    for (const name of Object.keys(env ?? {})) expect(run).toContain(name);
+  for (const { env, run } of checks) {
+    for (const name of Object.keys(env ?? {})) {
+      expect(run).toContain(name);
+    }
+  }
 });
 
 test('only a job in the release environment, which the owner approves, reads a secret', () => {
@@ -118,7 +121,10 @@ test('only a job in the release environment, which the owner approves, reads a s
   );
 
   expect(readers.length).toBeGreaterThan(0);
-  for (const job of readers) expect(job.environment).toBe('release');
+
+  for (const job of readers) {
+    expect(job.environment).toBe('release');
+  }
 });
 
 test('only a tag starts it, and only the publish job, which runs no checkout, writes', () => {
