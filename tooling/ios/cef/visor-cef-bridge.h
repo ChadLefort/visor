@@ -81,7 +81,7 @@ void visor_cef_go_back(void* tab_handle);
 void visor_cef_go_forward(void* tab_handle);
 void visor_cef_reload(void* tab_handle);
 void visor_cef_stop_load(void* tab_handle);
-// Fetches the icon as the page would, inside Chromium's own network and image checks, without cookies.
+// Chromium fetches and reads the icon, so a page can't pick an address for the app itself to ask.
 void visor_cef_download_icon(void* tab_handle, const char* icon_url);
 // Both answer on_page_hung. Ending the page is followed by on_page_ended.
 void visor_cef_wait_for_page(void* tab_handle);
