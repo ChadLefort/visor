@@ -252,10 +252,11 @@ const SHARED_KEYS = [
 ];
 
 // Without Mac's Emacs keys, which would edit the file from normal mode, and Tab indents only while
-// inserting: elsewhere it moves on, as any other focus would. Off a Mac Mod-/ is Ctrl-/, which shows
-// the terminal here; Vim comments a line with gcc.
+// inserting: elsewhere it moves on, as any other focus would.
 const VIM_KEYS = [
   ...closeBracketsKeymap,
+  // oxlint-disable-next-line visor/comments -- CodeMirror's Mod is Ctrl off a Mac
+  // Its Mod-/ comments a line, and off a Mac that's Ctrl-/, the terminal's key.
   ...defaultKeymap.filter(
     ({ key, mac }) => !mac?.startsWith('Ctrl-') && (isMac() || key !== 'Mod-/'),
   ),
