@@ -1,9 +1,10 @@
-import { afterEach, expect, test } from 'bun:test';
+import { afterEach, expect, spyOn, test } from 'bun:test';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { fixMessage, parseReport, reportFindings } from '@visor/shared/agents/council-findings';
 import { eventually } from '@visor/testing/eventually.fixture';
+import * as z from 'zod/mini';
 
 import { parseNewChat } from '~/server/chats/actions';
 
@@ -82,22 +83,20 @@ test('a split over two machines and this one brings every branch back', async ()
     '--sealed',
   );
 
-  const key = await ask('Split this: the API on mac-mini, the front-end on devbox, the docs here.');
+  const key = await ask(
+    'Split this: the e2e tests on mac-mini, a load test on devbox, the fix here.',
+  );
 
   const { lines } = await eventually(
     async () => (await app.conversations.snapshot(key)).split?.proposal,
   );
 
   await app.split.startSplit(key, lines);
-  await says(key, 'All three are back, and chamber 09 gets its cake.');
+  await says(key, 'All three are back. Together they pass, and chamber 09 gets its cake.');
 
   const branches = await git(repository, 'branch', '--list', '--format=%(refname:short)');
 
-  for (const part of [
-    'api-try-the-oven-again',
-    'front-end-say-the-cake-is-late',
-    'docs-slow-oven',
-  ]) {
+  for (const part of ['e2e-every-browser', 'load-test-visitors', 'fix-try-the-oven-again']) {
     expect(branches).toContain(part);
   }
 }, 30_000);
@@ -125,3 +124,47 @@ test('the cake chat asks, then tries the board with a late cake', async () => {
   await answer(key, '10 minutes');
   await says(key, 'Trying it with a late cake.');
 }, 30_000);
+
+test.each([
+  ['@mac-mini run my e2e tests', {}],
+  [
+    '@mac-mini @openai-codex/gpt-6.2-sol:high run my e2e tests',
+    { model: { provider: 'openai-codex', modelId: 'gpt-6.2-sol', thinkingLevel: 'high' } },
+  ],
+])(
+  'the other machine takes "%s" and its report comes back',
+  async (content, sent) => {
+    const { app, request, receive, says } = await play('--linked', '--e2e-tests', '--sealed');
+    const send = globalThis.fetch;
+
+    const posted = spyOn(globalThis, 'fetch').mockImplementation(
+      Object.assign(
+        (...[input, init]: Parameters<typeof fetch>) => {
+          const call = new Request(input, init);
+
+          return new URL(call.url).pathname.startsWith('/api/link/')
+            ? Promise.resolve(receive(call))
+            : send(call);
+        },
+        { preconnect: send.preconnect },
+      ),
+    );
+
+    cleanups.push(async () => posted.mockRestore());
+
+    const started = await request('/api/chats', {
+      content,
+      mode: 'folder',
+      readMentions: true,
+    });
+
+    const { key } = z.object({ key: z.string() }).parse(await started.json());
+    const { handOffs = [] } = await app.conversations.snapshot(key);
+
+    expect(handOffs).toMatchObject([
+      { status: 'started', instance: { name: 'mac-mini' }, ...sent },
+    ]);
+    await says(key, 'All 640 e2e tests pass.');
+  },
+  30_000,
+);

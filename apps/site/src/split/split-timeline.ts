@@ -1,6 +1,6 @@
 import { typingTime } from '../motion/typed';
 
-export const REQUEST = 'Split this: the API on mac-mini, the front-end on devbox, the docs here';
+export const REQUEST = 'Split this: the e2e tests on mac-mini, a load test on devbox, the fix here';
 export const TYPE_AT = 0.3;
 const START_AT = TYPE_AT + typingTime(REQUEST) + 1.2;
 const TRAVEL = 0.6;
@@ -13,9 +13,9 @@ interface Line {
 }
 
 const LINES: readonly Line[] = [
-  { title: 'API', model: 'GPT-6.2 Sol', instance: 'mac-mini', work: 2.2 },
-  { title: 'Front-end', model: 'Claude Opus 5.6', instance: 'devbox', work: 2.6 },
-  { title: 'Docs', model: 'Claude Opus 5.6', instance: 'This Mac', work: 2.4 },
+  { title: 'E2E tests', model: 'GPT-6.2 Sol', instance: 'mac-mini', work: 2.6 },
+  { title: 'Load test', model: 'Claude Opus 5.6', instance: 'devbox', work: 2.4 },
+  { title: 'The fix', model: 'Claude Opus 5.6', instance: 'This Mac', work: 1.8 },
 ];
 
 const WORK_AT = START_AT + TRAVEL;
@@ -135,7 +135,7 @@ export const seatsAt = (t: number): Seat[] => {
 };
 
 const TOLD: Record<Stage, string> = {
-  Split: 'Three parts, each with its own branch, machine and model.',
+  Split: 'The heavy parts go to other machines. This one stays free.',
   Run: 'All three at once. Their questions come back to this chat.',
   Combine: 'Stacks the three branches and settles any conflicts.',
   Validate: 'Runs your checks on the whole stack.',

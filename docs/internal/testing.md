@@ -4,7 +4,7 @@ Tests run on Bun across three layers:
 
 1. **Bun tests** (`*.test.ts`, `*.test.tsx`) for unit, route, integration, and happy-dom component tests.
 2. **Browser tests** (`*.browser.ts`) for isolated components or pages in real Chrome with Playwright Test and a fixture backend.
-3. **End-to-end and visual tests** (`apps/app/e2e/*.e2e.ts`, `*.visual.ts`) for the full built app against the demo.
+3. **E2E and visual tests** (`apps/app/e2e/*.e2e.ts`, `*.visual.ts`) for the full built app against the demo.
 
 Only Playwright launches a browser; [`browser-tests.test.ts`](../../tooling/test-lanes/browser-tests.test.ts) fails if a Bun test tries.
 
@@ -16,7 +16,7 @@ Only Playwright launches a browser; [`browser-tests.test.ts`](../../tooling/test
 | `bun run test:browser:affected` | Same for browser tests (base ref first, then Playwright flags)                                    |
 | `bun run test` / `test:ci`      | Full suite across all lanes (4 workers locally, 1 on CI)                                          |
 | `bun run test:browser [file]`   | Browser tests (`-g <name>`, `--headed`, `--debug`)                                                |
-| `bun run e2e`, `e2e:visual`     | End-to-end and visual regression tests                                                            |
+| `bun run e2e`, `e2e:visual`     | E2E and visual regression tests                                                                   |
 | `bun run test:timings`          | Refreshes `tooling/test-lanes/test-timings.json` (orders slow files first and balances CI shards) |
 
 - Always run from the repo root, `tooling/` or a workspace package dir so `bunfig.toml` preloads the test guard, [`test-preload.fixture.ts`](../../packages/testing/src/isolation/test-preload.fixture.ts). It gives each file a temp home. The root and `apps/app` load it through `apps/app/src/test-setup.ts`, which adds the app's logging. Elsewhere, tests hit your real home. A new workspace needs a `bunfig.toml` of its own, which `test-preload.test.ts` checks.
@@ -142,7 +142,7 @@ Never edit shipped migrations or run `drizzle-kit push`. Inspect profiles only o
 
 `bun run dev:demo` launches an isolated demo on port 3142 with scripted models and fixture services (`--help` for flags), printing `Visor demo is idle.` once seeded and deleting its data on Ctrl-C. Native menus, notifications, and the browser pane still require manual desktop verification.
 
-## End-to-end and visual tests
+## E2E and visual tests
 
 [`playwright.e2e.config.ts`](../../playwright.e2e.config.ts) builds this checkout and runs the demo frozen at [`demo-clock.ts`](../../packages/testing/src/demo/demo-clock.ts):
 
