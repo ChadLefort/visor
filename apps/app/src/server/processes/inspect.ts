@@ -54,7 +54,7 @@ export const readProcessCwd = async (pid: number): Promise<string | undefined> =
 };
 
 export const readProcessTable = (): Promise<string | undefined> =>
-  runBoundedCommand(['ps', '-eo', 'pid=,ppid=,comm=,args=']);
+  runBoundedCommand(['ps', '-eo', 'pid=,ppid=,pgid=,tpgid=,comm=,args=']);
 
 export const readProcessLaunch = (pid: number): Promise<string | undefined> =>
   validPid(pid)

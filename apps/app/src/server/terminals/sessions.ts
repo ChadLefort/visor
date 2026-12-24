@@ -14,7 +14,14 @@ import { createReplay } from './replay';
 
 const SCRIPT_RUNTIMES = new Set(['node', 'bun', 'deno', 'python', 'python3', 'env']);
 
-type ProcessRow = { pid: number; ppid: number; comm: string; args: string };
+type ProcessRow = {
+  pid: number;
+  ppid: number;
+  group: number;
+  front: number;
+  comm: string;
+  args: string;
+};
 
 const cleanCommand = (name: string) =>
   basename(name)
@@ -39,8 +46,8 @@ const indexProcessTable = (output: string, rootPid: number) => {
   let rootRow: ProcessRow | undefined;
 
   for (const line of output.split('\n')) {
-    const match = /^\s*(\d+)\s+(\d+)\s+(\S+)\s*(.*)$/.exec(line);
-    const comm = match?.[3];
+    const match = /^\s*(\d+)\s+(\d+)\s+(\d+)\s+(-?\d+)\s+(\S+)\s*(.*)$/.exec(line);
+    const comm = match?.[5];
 
     if (!match || !comm) {
       continue;
@@ -49,8 +56,10 @@ const indexProcessTable = (output: string, rootPid: number) => {
     const row: ProcessRow = {
       pid: Number(match[1]),
       ppid: Number(match[2]),
+      group: Number(match[3]),
+      front: Number(match[4]),
       comm,
-      args: match[4] ?? '',
+      args: match[6] ?? '',
     };
 
     if (row.pid === rootPid) {
@@ -94,7 +103,13 @@ const parseProcessTable = (
   rootPid: number,
 ): { pid: number; program: string } | undefined => {
   const { byParent, rootRow } = indexProcessTable(output, rootPid);
-  const descendants = collectDescendants(byParent, rootPid);
+
+  // oxlint-disable-next-line visor/comments -- a shell runs a command in a process group it puts in front, and what its prompt and startup files read, like fnm's, in its own
+  // Only the group the terminal has in front runs in it. At the prompt that's the shell's own.
+  const descendants =
+    !rootRow || rootRow.front === rootRow.group
+      ? []
+      : collectDescendants(byParent, rootPid).filter(({ group }) => group === rootRow.front);
 
   for (let index = descendants.length - 1; index >= 0; index -= 1) {
     const row = descendants[index];
