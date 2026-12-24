@@ -43,6 +43,16 @@ export const transportHeaders = (headers: Headers, address: string) => {
 
 export const cameOverNetwork = (headers: Headers) => headers.get(LOOPBACK_HEADER) !== LOOPBACK_MARK;
 
+// A claim is redeemed without the request's cookies, but still from where the request came.
+export const claimHeaders = (request: Headers, claim: Record<string, string>) => {
+  const headers = new Headers(claim);
+  const mark = request.get(LOOPBACK_HEADER);
+
+  if (mark) headers.set(LOOPBACK_HEADER, mark);
+
+  return headers;
+};
+
 export const atHost = (request: Request, origin: string) =>
   request.headers.get('host') === new URL(origin).host;
 

@@ -9,13 +9,14 @@ import { eq } from 'drizzle-orm';
 import { HEARTBEAT_MS } from '~/lib/http/response.server';
 import { createApiHandler } from '~/server/api/api';
 import { openOwnedStore } from '~/server/database/owned-store';
-import { session } from '~/server/database/schema';
+import { session, sessionContext } from '~/server/database/schema';
 import { createMemorySecretRows } from '~/server/database/secret-rows';
 import { openApplication } from '~/server/runtime/application';
 import { loadConfig } from '~/server/runtime/config.fixture';
 import { createMemorySettings } from '~/server/settings/settings.fixture';
 
 import { createLocalFixture } from './local.fixture';
+import { transportHeaders } from './request-policy';
 import { openProfileAuthentication } from './service';
 
 const cleanups: (() => Promise<void>)[] = [];
@@ -156,12 +157,16 @@ it("answers this machine's sign-in on this machine only", async () => {
 
   await f.auth.setPassword(device.headers, 'fixture-network-password');
 
-  const password = f.cookieHeaders(
-    await f.auth.signIn(new Headers({ origin: f.origin }), {
-      username: f.owner.username,
-      password: 'fixture-network-password',
-    }),
-  );
+  const signInFrom = async (address: string) =>
+    f.cookieHeaders(
+      await f.auth.signIn(transportHeaders(new Headers({ origin: f.origin }), address), {
+        username: f.owner.username,
+        password: 'fixture-network-password',
+      }),
+    );
+
+  const phone = await signInFrom('192.168.1.20');
+  const browser = await signInFrom('127.0.0.1');
 
   const signedIn = async (headers: Headers, address: string) => {
     const sent = new Headers(headers);
@@ -177,6 +182,22 @@ it("answers this machine's sign-in on this machine only", async () => {
   };
 
   expect(await signedIn(device.headers, '127.0.0.1')).toBe(true);
-  expect(await signedIn(password, '192.168.1.20')).toBe(true);
   expect(await signedIn(device.headers, '192.168.1.20')).toBe(false);
+  expect(await signedIn(phone, '192.168.1.20')).toBe(true);
+  expect(await signedIn(browser, '127.0.0.1')).toBe(true);
+  expect(await signedIn(browser, '192.168.1.20')).toBe(false);
+
+  const linked = f.cookieHeaders(
+    await f.auth.redeemLinkedClaim(
+      transportHeaders(new Headers(), '127.0.0.1'),
+      f.auth.issueLinkedClaim(),
+    ),
+  );
+
+  expect(await signedIn(linked, '127.0.0.1')).toBe(true);
+  expect(await signedIn(linked, '192.168.1.20')).toBe(false);
+
+  await f.store.access.run(() => f.store.db.update(sessionContext).set({ loopback: null }).run());
+
+  expect(await signedIn(phone, '192.168.1.20')).toBe(true);
 });

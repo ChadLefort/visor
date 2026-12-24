@@ -20,7 +20,7 @@ export const handleLinkedSignIn = async (
   });
 
   if (CLAIM.test(claim)) {
-    const response = await auth.redeemLinkedClaim(claim, request.signal);
+    const response = await auth.redeemLinkedClaim(request.headers, claim, request.signal);
 
     if (response.ok) {
       for (const cookie of response.headers.getSetCookie()) headers.append('Set-Cookie', cookie);

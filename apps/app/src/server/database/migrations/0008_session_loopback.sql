@@ -1,0 +1,1 @@
+ALTER TABLE `durable_session_context` ADD `loopback` integer;

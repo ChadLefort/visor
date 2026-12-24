@@ -200,7 +200,12 @@ const handleMobileRedeem = async (
   auth: ProfileAuthentication,
   { claim, codeVerifier }: z.output<typeof MobileRedeemSchema>,
 ) => {
-  const response = await auth.redeemMobileClaim(claim, codeVerifier, request.signal);
+  const response = await auth.redeemMobileClaim(
+    request.headers,
+    claim,
+    codeVerifier,
+    request.signal,
+  );
 
   if (!response.ok) return json(401, { error: 'Invalid or expired sign-in claim.' });
 

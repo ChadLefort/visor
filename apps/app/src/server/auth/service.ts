@@ -148,10 +148,15 @@ const readOwnerSession = async (
 
   if (!context || !VALID_AUTH_SOURCES.has(context.source)) return null;
 
-  // This machine's own sign-in never answers another machine, even one holding its cookie.
+  // A sign-in made on this machine never answers another one. Browsers send a cookie of 127.0.0.1
+  // to every port there, so any dev server the owner opens can read it.
+  if ((context.loopback || context.source === 'trusted-local') && cameOverNetwork(headers)) {
+    return null;
+  }
+
   if (
     context.source === 'trusted-local' &&
-    (cameOverNetwork(headers) || !context.deviceId || (await verify()) !== context.deviceId)
+    (!context.deviceId || (await verify()) !== context.deviceId)
   ) {
     return null;
   }
@@ -687,12 +692,21 @@ const buildProfileAuth = (context: AuthContext, photo: ReturnType<typeof createO
   rename: (name: string) => renameOwner(context, name),
   photo,
   issueLinkedClaim: () => context.linkedClaims.issue(),
-  redeemLinkedClaim: (claim: string, signal?: AbortSignal) =>
-    inResponseTransaction(context.facade, () => context.engine.redeemLinkedClaim(claim), signal),
-  redeemMobileClaim: (claim: string, codeVerifier: string, signal?: AbortSignal) =>
+  redeemLinkedClaim: (headers: Headers, claim: string, signal?: AbortSignal) =>
     inResponseTransaction(
       context.facade,
-      () => context.engine.redeemMobileClaim(claim, codeVerifier),
+      () => context.engine.redeemLinkedClaim(headers, claim),
+      signal,
+    ),
+  redeemMobileClaim: (
+    headers: Headers,
+    claim: string,
+    codeVerifier: string,
+    signal?: AbortSignal,
+  ) =>
+    inResponseTransaction(
+      context.facade,
+      () => context.engine.redeemMobileClaim(headers, claim, codeVerifier),
       signal,
     ),
   linkedFields: () =>

@@ -38,6 +38,7 @@ import { mobileCallback, redirectResponse } from './mobile-sign-in';
 import { OIDC_PROVIDER_ID } from './oidc-store';
 import type { OidcStore, StoredOidcConfig } from './oidc-store';
 import { SHORT_SESSION_LIFETIME_SECONDS } from './policy';
+import { cameOverNetwork } from './request-policy';
 
 const GITHUB_FETCH_TIMEOUT_MS = 10_000;
 const SYNTHETIC_EMAIL_SUFFIX = '@oidc.visor.invalid';
@@ -360,7 +361,7 @@ const oidcDatabaseHooks = (
   session: {
     create: {
       before: beforeOidcSessionCreate(input, config),
-      after: async (session) => {
+      after: async (session, ctx) => {
         const state = context.getStore();
 
         if (!state) throw new APIError('UNAUTHORIZED');
@@ -369,7 +370,12 @@ const oidcDatabaseHooks = (
         await runDb(() => {
           input.store.db
             .insert(sessionContext)
-            .values({ sessionId: session.id, source: 'oidc', deviceId: null })
+            .values({
+              sessionId: session.id,
+              source: 'oidc',
+              deviceId: null,
+              loopback: !cameOverNetwork(ctx?.headers ?? new Headers()),
+            })
             .run();
         });
       },

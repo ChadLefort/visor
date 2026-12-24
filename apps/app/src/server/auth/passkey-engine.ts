@@ -20,6 +20,7 @@ import { applyRememberMeHook } from './cookie-utils';
 import { baseAuthOptions } from './engine-options';
 import { revokeSessionsBySource } from './local-sessions';
 import { SHORT_SESSION_LIFETIME_SECONDS } from './policy';
+import { cameOverNetwork } from './request-policy';
 
 export const PASSKEY_ORIGIN_UNSUPPORTED =
   'Passkeys require localhost or a domain name, not an IP address.';
@@ -153,7 +154,7 @@ const passkeyDatabaseHooks = (
           };
         }
       },
-      after: async (session) => {
+      after: async (session, ctx) => {
         const state = context.getStore();
 
         if (!state) throw new APIError('UNAUTHORIZED');
@@ -161,7 +162,12 @@ const passkeyDatabaseHooks = (
         state.createdSessionId = session.id;
         input.store.db
           .insert(sessionContext)
-          .values({ sessionId: session.id, source: 'passkey', deviceId: null })
+          .values({
+            sessionId: session.id,
+            source: 'passkey',
+            deviceId: null,
+            loopback: !cameOverNetwork(ctx?.headers ?? new Headers()),
+          })
           .run();
       },
     },

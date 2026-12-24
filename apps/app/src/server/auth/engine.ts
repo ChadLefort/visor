@@ -24,6 +24,7 @@ import type { MobileClaim } from './mobile-sign-in';
 import { readPasswordHash } from './passwords/password-hash';
 import { SHORT_SESSION_LIFETIME_SECONDS } from './policy';
 import type { LocalOwnerName } from './policy';
+import { cameOverNetwork, claimHeaders } from './request-policy';
 
 export type Authentication =
   | { kind: 'password' }
@@ -215,7 +216,7 @@ const databaseHooks = (
   session: {
     create: {
       before: beforeSessionCreate(input, authentication),
-      after: async (session) => {
+      after: async (session, ctx) => {
         const provenance = authentication.getStore();
 
         if (!provenance) throw new APIError('UNAUTHORIZED');
@@ -226,6 +227,7 @@ const databaseHooks = (
             sessionId: session.id,
             source: SESSION_SOURCES[provenance.kind],
             deviceId: provenance.kind === 'trusted-device' ? provenance.deviceId : null,
+            loopback: !cameOverNetwork(ctx?.headers ?? new Headers()),
           })
           .run();
       },
@@ -320,14 +322,14 @@ export const createAuthEngine = (input: EngineInput) => {
         headers: new Headers({ 'x-durable-private-claim': claim }),
         asResponse: true,
       }),
-    redeemLinkedClaim: (claim: string) =>
+    redeemLinkedClaim: (headers: Headers, claim: string) =>
       engine.api.linkedOwnerClaim({
-        headers: new Headers({ 'x-durable-linked-claim': claim }),
+        headers: claimHeaders(headers, { 'x-durable-linked-claim': claim }),
         asResponse: true,
       }),
-    redeemMobileClaim: (claim: string, codeVerifier: string) =>
+    redeemMobileClaim: (headers: Headers, claim: string, codeVerifier: string) =>
       engine.api.mobileOwnerClaim({
-        headers: new Headers({
+        headers: claimHeaders(headers, {
           'x-durable-mobile-claim': claim,
           'x-durable-mobile-verifier': codeVerifier,
         }),
