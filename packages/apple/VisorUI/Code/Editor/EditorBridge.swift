@@ -42,6 +42,7 @@ final class EditorBridge {
     self.web = web
     origin = client.server.origin
     ready = false
+    if let changes { comparing = changes.scope }
     followTheme()
 
     let request = URLRequest(url: url.appending(queryItems: [.init(name: "theme", value: ThemeStore.shared.theme.id)]))

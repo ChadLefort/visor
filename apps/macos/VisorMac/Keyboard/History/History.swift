@@ -108,6 +108,8 @@ private struct HistoryRecorder: ViewModifier {
   func body(content: Content) -> some View {
     content.onChange(of: model.navigation.spot(among: app.tabs), initial: true) { _, spot in
       if recording { model.history.saw(spot) }
+
+      model.conversations.leave(for: spot.path)
     }
   }
 }
