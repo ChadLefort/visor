@@ -85,6 +85,8 @@
         if let failed = checked["failed"] as? Int, failed > 0 {
           report["failure"] = "\(failed) of the mention check's steps failed."
         }
+      case "mention-look":
+        report["mentions"] = try await script.mentionLook(in: try chat("VisorBenchHeavyChat"))
       case "new-chat-look":
         let looked = try await script.newChatLook()
 
