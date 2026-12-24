@@ -55,6 +55,25 @@ test.describe('at 1280px', () => {
   });
 });
 
+test.describe('at 1280 by 900', () => {
+  test.use({ viewport: { width: 1280, height: 900 } });
+
+  test('the next-file key goes on from the file it picked, however short the last files are', async ({
+    page,
+  }) => {
+    await page.locator('.diff-review-preview').focus();
+
+    for (let index = 1; index < 12; index += 1) {
+      await page.keyboard.press('}');
+      await expect(
+        page.locator(`[data-item-path="src/file-${index}.spec.ts"][aria-selected="true"]`),
+      ).toBeAttached();
+    }
+
+    await expect(page.locator('[aria-label="Collapse src/file-11.spec.ts"]')).toBeAttached();
+  });
+});
+
 test.describe('at 1280 by 800', () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
