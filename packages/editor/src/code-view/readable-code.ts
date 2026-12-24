@@ -26,11 +26,6 @@ const codeThemeSurfaces = (syntax: SyntaxTheme) => {
 const drawnOn = (color: string, surface: string) =>
   mixHex(surface, color.slice(0, 7), Number.parseInt(color.slice(7) || 'ff', 16) / 255);
 
-/**
- * A syntax theme whose colors read on every background Visor draws code on. A color that doesn't
- * is nudged as the palette's text colors are, code a little further than comments so they stay
- * the quieter of the two. It runs once for each theme.
- */
 export const readableCodeTheme = (syntax: SyntaxTheme, theme: CodeTheme): CodeTheme => {
   const { scheme, surfaces } = codeThemeSurfaces(syntax);
   const drawn = Object.values(surfaces);

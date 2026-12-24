@@ -22,11 +22,6 @@ const fadeUntil = (reads: (color: string) => boolean, at: (share: number) => str
   return at(share);
 };
 
-/**
- * Every background code is drawn on, from the theme's palette. A changed word and a selected line
- * leave as much room for text as the added and removed lines do, so one set of code colors reads
- * on all of them.
- */
 export const codeSurfaces = (theme: Pick<Theme, 'palette' | 'scheme'>) => {
   const { scheme } = theme;
   const { bg, panel, panelDark, green, red, orange } = readablePalette(theme);
