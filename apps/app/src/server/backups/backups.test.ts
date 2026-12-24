@@ -89,7 +89,10 @@ test('a backup skips node_modules inside chat folders while keeping chat files, 
   await put(join(chats, 'study-app/src/index.ts'), 'export const x = 1;');
   await put(join(chats, 'study-app/node_modules/pkg/index.js'), 'x'.repeat(DEPENDENCY));
   await put(join(chats, 'study-app/packages/web/src/app.ts'), 'export {};');
-  await put(join(chats, 'study-app/packages/web/node_modules/dep/index.js'), 'y'.repeat(DEPENDENCY));
+  await put(
+    join(chats, 'study-app/packages/web/node_modules/dep/index.js'),
+    'y'.repeat(DEPENDENCY),
+  );
   await symlink('/elsewhere/shared', join(chats, 'study-app/link'));
 
   const place = pretendPlace(home.path);
