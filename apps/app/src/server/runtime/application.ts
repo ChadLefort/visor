@@ -147,6 +147,7 @@ import { createApplicationModelState, harnessModels } from '~/server/models/appl
 import type { ApplicationModelState } from '~/server/models/application-models';
 import { createCommitMessageCompleter } from '~/server/models/commit-completion';
 import { compactionSettings, createEarlySummaries } from '~/server/models/compaction/compaction';
+import { createManualCompactions } from '~/server/models/compaction/manual';
 import { createFastMode } from '~/server/models/fast-mode';
 import { keepGivenModels } from '~/server/models/given-models';
 import { createModelAvailability } from '~/server/models/model-availability';
@@ -690,6 +691,7 @@ const createAgentServices = (
     agentMcp: createAgentMcp(visorTools({ gate, chatFor })),
     mcpTokens,
     antigravity,
+    compactions: createManualCompactions(late.harness),
     runStats: createRunStats(errorReporter),
   };
 };
@@ -833,6 +835,7 @@ const openRuntime = async (
     managedCli: options.managedCli,
     runCommand: options.runCommand ?? runCommand,
     sendNow: services.sendNow,
+    compactions: services.compactions,
     scopes: createChatScopes(services.tools.extensions),
     stageCouncil: services.council.stageCouncil,
     releaseRemote: (origin, runs, remove) =>

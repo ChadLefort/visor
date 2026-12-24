@@ -11,6 +11,7 @@ final class PaneDividerOverlay {
   @ObservationIgnored private(set) var mark: PaneDividerMark?
   @ObservationIgnored var onMarkChange: ((PaneDividerMark?) -> Void)?
   private(set) var resizeRevision = 0
+  @ObservationIgnored private(set) var resizing = false
   @ObservationIgnored private var flashTask: Task<Void, Never>?
 
   func set(_ next: PaneDividerMark?) {
@@ -35,7 +36,12 @@ final class PaneDividerOverlay {
     flashTask = nil
   }
 
-  func didEndResize() { resizeRevision += 1 }
+  func beginResize() { resizing = true }
+
+  func didEndResize() {
+    resizing = false
+    resizeRevision += 1
+  }
 }
 
 final class PaneDividerView: NSView {

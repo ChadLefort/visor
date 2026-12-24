@@ -8,15 +8,13 @@ struct PanePicker: View {
   @Environment(AppModel.self) private var app
   @State private var state = PanePickerState()
   @State private var search = PaletteSearch()
-  @State private var rexMachines = MacRexMachines()
 
   var body: some View {
     GeometryReader { space in
       Group {
         if focused {
           PanePickerChoices(
-            model: model, sections: sections, room: PanePickerRoom(space.size), state: state, search: search,
-            rexMachines: rexMachines)
+            model: model, sections: sections, room: PanePickerRoom(space.size), state: state, search: search)
         } else {
           PaneWaiting(reason: model.gone)
         }
@@ -31,7 +29,7 @@ struct PanePicker: View {
   private var sections: [PanePickerSection] {
     PanePickerSource(
       app: app, pane: model, query: state.term, search: search, detached: state.detached,
-      machines: rexMachines.machines
+      machines: MacRexMachines.shared.machines
     )
     .sections
   }
@@ -67,7 +65,6 @@ private struct PanePickerChoices: View {
   let room: PanePickerRoom
   @Bindable var state: PanePickerState
   let search: PaletteSearch
-  let rexMachines: MacRexMachines
   @Environment(AppModel.self) private var app
   @Environment(Keyboard.self) private var keyboard
   @Environment(PaneStore.self) private var store
@@ -120,7 +117,7 @@ private struct PanePickerChoices: View {
     }
     .task {
       async let shells = store.detachedShells()
-      async let loadRex: Void = rexMachines.load(app)
+      async let loadRex: Void = MacRexMachines.shared.load(app)
       state.detached = await shells
       await loadRex
     }
@@ -396,17 +393,19 @@ private struct PanePickerChoices: View {
 
   private func openRexWindow(machine: String?, session: String, window: String) {
     store.focus(model.id, keys: false)
-    model.show(RexWindowPaneModel(machine: machine, session: session, window: window))
-    Task { store.focus(model.id) }
+    store.take(model) { model.show(RexWindowPaneModel(machine: machine, session: session, window: window)) }
   }
 
   private func open(_ entry: PanePickerEntry, staying: Bool = false) {
-    guard entry.offered else { return }
+    guard entry.offered, !model.arriving else { return }
 
     let origin = model.origin?.pane
 
     store.focus(model.id, keys: false)
-    entry.open()
+    store.take(model, entry.open)
+
+    if model.arriving, !staying { return }
+
     model.replacing = false
 
     // oxlint-disable-next-line visor/comments -- the picker's field leaves the window with the keys
@@ -415,7 +414,9 @@ private struct PanePickerChoices: View {
   }
 
   private func cancel() {
-    if model.replacing {
+    if model.arriving {
+      store.arrive(model.id)
+    } else if model.replacing {
       store.keepContent(model.id)
     } else if model.origin != nil {
       store.cancelSplit(model.id)

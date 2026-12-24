@@ -10,6 +10,7 @@ import * as z from 'zod/mini';
 import { capture } from '~/lib/processes/capture';
 import { builtFrom } from '~/server/runtime/build-version';
 import { startupBuild } from '~/server/runtime/startup-timing';
+import { lastWords } from '~/server/vms/last-words';
 
 import { vmPackageName, vmPackagePath, vmPackageRecordPath } from './paths';
 
@@ -32,7 +33,7 @@ const packCheckout: Pack = async ({ checkout, profile, build }) => {
   if (!ok) {
     throw new RequestError(
       'unavailable',
-      `Visor couldn’t pack its copy for VMs: ${stderr.trim().slice(-300) || 'it was stopped.'}`,
+      `Visor couldn’t pack its copy for VMs: ${lastWords(stderr) || 'it was stopped.'} Try again.`,
     );
   }
 };
@@ -57,7 +58,7 @@ const releaseFile = async (download: typeof fetch, url: string) => {
 
   if (response.status === 404) throw noCopy();
 
-  if (!response.ok) throw refused(`GitHub answered ${response.status}.`);
+  if (!response.ok) throw refused(`GitHub answered ${response.status}. Try again later.`);
 
   return response;
 };
@@ -103,7 +104,7 @@ const downloadRelease = async (download: typeof fetch, build: string, profile: s
   try {
     const sha256 = await save(await releaseFile(download, url), part);
 
-    if (sha256 !== published) throw refused('it didn’t match its published checksum.');
+    if (sha256 !== published) throw refused('it didn’t match its published checksum. Try again.');
 
     await rename(part, path);
     await Bun.write(vmPackageRecordPath(profile), JSON.stringify({ build, sha256 }));

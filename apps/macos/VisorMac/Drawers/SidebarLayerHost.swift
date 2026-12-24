@@ -70,7 +70,7 @@ struct SidebarLayerHost<Content: View>: NSViewRepresentable {
   }
 }
 
-final class SidebarLayerContainer<Content: View>: NSView {
+final class SidebarLayerContainer<Content: View>: NSView, WindowPart {
   private var slide: SidebarSlide
   private let host: NSHostingView<HostedRoot<Content>>
   private var openWidth: CGFloat

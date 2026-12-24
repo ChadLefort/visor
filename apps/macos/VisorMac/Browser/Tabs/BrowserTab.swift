@@ -1,6 +1,7 @@
 import AppKit
 import SwiftUI
 import VisorKit
+import os
 
 @Observable
 final class BrowserTab: Identifiable {
@@ -17,6 +18,7 @@ final class BrowserTab: Identifiable {
   private(set) var favicon: NSImage?
   private(set) var tools: BrowserTools?
   private(set) var browserReady = false
+  private(set) var painted = false
   private(set) var context: BrowserContext?
 
   @ObservationIgnored let start = BrowserStart()
@@ -52,6 +54,7 @@ final class BrowserTab: Identifiable {
     onInspect = inspects
     onClose = closes
     ownsAddress = url == nil && serverTabID == nil
+    hosts.draws = { [weak self] in try? await self?.drawn() }
 
     startCEF(initialURL: url, conversation: conversation, isGeneral: isGeneral)
   }
@@ -59,6 +62,8 @@ final class BrowserTab: Identifiable {
   deinit {
     iconTask?.cancel()
   }
+
+  var drawing: Bool { address != nil && problem == nil && !painted }
 
   var awaitsAddress: Bool { address == nil && ownsAddress }
 
@@ -188,6 +193,19 @@ final class BrowserTab: Identifiable {
     return created
   }
 
+  private func drawn() async throws {
+    if address != nil, problem == nil { try await ensureDevTools().drawn() }
+  }
+
+  private func uncover() async {
+    do {
+      try await drawn()
+      painted = true
+    } catch {
+      Log.browser.info("A page left before it was drawn: \(error.localizedDescription)")
+    }
+  }
+
   func removeDevToolsListener(_ token: UUID) {
     devTools?.removeListener(token)
   }
@@ -262,6 +280,8 @@ final class BrowserTab: Identifiable {
       address = parsed
       problem = nil
       replacement = nil
+
+      if !painted { Task { await uncover() } }
     }
   }
 
@@ -277,7 +297,12 @@ final class BrowserTab: Identifiable {
     loading = isLoading
     self.canGoBack = canGoBack
     self.canGoForward = canGoForward
-    if !isLoading { progress = 1 }
+
+    if !isLoading {
+      progress = 1
+
+      if landed, !painted { Task { await uncover() } }
+    }
   }
 
   private func handleProgress(_ value: Double) {

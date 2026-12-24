@@ -17,6 +17,7 @@ import { createChatScopes } from '~/server/chats/scope';
 import { readTicketState } from '~/server/conversations/tickets';
 import { readImageDimensions } from '~/server/images/dimensions';
 import { gradientPng } from '~/server/images/png.fixture';
+import { createManualCompactions } from '~/server/models/compaction/manual';
 import { createPlanningActions } from '~/server/planning/actions';
 import { createPlanningContext } from '~/server/planning/context';
 import { PlanningSourcesSchema } from '~/server/planning/sources';
@@ -62,6 +63,7 @@ const fixture = async (workspaces?: Pick<Workspaces, 'startServices'>) => {
   const engine = createEngine({
     ...options,
     sendNow: createSendNow(options.harness),
+    compactions: createManualCompactions(options.harness),
     runCommand: async () => {
       throw new Error('Admission must not run a command.');
     },

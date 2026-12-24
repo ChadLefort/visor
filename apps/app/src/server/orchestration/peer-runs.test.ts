@@ -2,6 +2,7 @@ import { afterEach, expect, test } from 'bun:test';
 import { utimes } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import type { TaskId } from '@earendil-works/pi-durable';
 import { needsOwner } from '@visor/shared/chats/ticket';
 import { LINK_REPOSITORY_PATH, LINK_RUN_PATH } from '@visor/shared/link/link';
 import {
@@ -28,6 +29,7 @@ import {
   openMac,
   openTower,
   peers,
+  runGate,
   settle,
   TELL_TWICE,
   TOWER,
@@ -122,6 +124,112 @@ test('a part runs on another instance with its workflow, reports back, and its b
   expect((await itemOf(mac, key)).item?.runOf?.state).toBe('handed-back');
 }, 60_000);
 
+test('a run that hands back before its answer is known to have arrived still moves the work on', async () => {
+  const { tower: home, mac: there } = await checkouts();
+  const mac = await openMac(there);
+  const tower = await openTower(home);
+  const [run] = (await tower.split.startSplit('PROJ-1'))?.runs ?? [];
+  const key = run?.instance?.key ?? '';
+  const serve = peers.get(MAC);
+  let finished = false;
+  let answered = false;
+  let looks = 0;
+
+  if (!serve) throw new Error('Mac is not open.');
+
+  const { id } = await itemOf(tower, 'PROJ-1');
+  const { id: runId } = await itemOf(mac, key);
+
+  git(there, 'checkout', '-q', '-b', 'PROJ-1-api');
+  await Bun.write(join(there, 'a.txt'), 'two\n');
+  git(there, 'commit', '-q', '-am', 'The API part');
+  git(there, 'checkout', '-q', 'main');
+  await mac.harness.commit(async (tx) => {
+    const item = await requireItem(tx, runId ?? ('' as never));
+
+    item.branch = 'PROJ-1-api';
+    item.workspace = there;
+  }, context);
+
+  const storedRun = async () =>
+    id ? (await tower.harness.snapshot(SplitDoc, id, context))?.runs[0] : undefined;
+
+  await eventually(async () => {
+    const stored = await storedRun();
+
+    return stored && stored.state === 'waiting' && stored.reported;
+  });
+  await settle(tower, 'PROJ-1');
+
+  const watcher = Number((await storedRun())?.watcher) as TaskId;
+
+  peers.set(MAC, async (request) => {
+    const { action } = z
+      .looseObject({ action: z.optional(z.string()) })
+      .parse(await request.clone().json());
+
+    if (action === 'look' && finished) looks += 1;
+
+    if (action === 'look' && answered) await settle(tower, 'PROJ-1');
+
+    const response = await serve(request);
+
+    if (action !== 'message') return response;
+
+    await eventually(async () => (await itemOf(mac, key)).item?.status === 'completed');
+    finished = true;
+    await eventually(
+      async () =>
+        looks > 1 || (await tower.harness.getTask(watcher, context))?.state.status === 'terminal',
+    );
+
+    answered = true;
+
+    return response;
+  });
+
+  await tower.conversations.message('PROJ-1', 'Tell API part: Use v2.', 'followUp', 'owner-1', []);
+  await eventually(
+    async () => (await tower.conversations.snapshot('PROJ-1')).ticket.stage === 'combine',
+  );
+  expect(git(home, 'branch', '--list', '--format=%(refname:short)', 'PROJ-1-api-mac*')).toBe(
+    'PROJ-1-api-mac',
+  );
+}, 30_000);
+
+test('a message its instance refuses leaves a run that handed back as it was', async () => {
+  const { tower: home, mac: there } = await checkouts();
+
+  await openMac(there);
+
+  const tower = await openTower(home);
+  const [run] = (await tower.split.startSplit('PROJ-1'))?.runs ?? [];
+  const serve = peers.get(MAC);
+  const stateNow = async () => (await tower.split.readSplit('PROJ-1'))?.runs[0]?.state;
+
+  if (!run || !serve) throw new Error('Mac is not open.');
+
+  await eventually(async () => (await stateNow()) === 'waiting');
+  await tower.conversations.message('PROJ-1', 'Tell API part: Use v2.', 'followUp', 'owner-1', []);
+  await eventually(async () => (await stateNow()) === 'handed-back');
+  await settle(tower, 'PROJ-1');
+
+  const asked: string[] = [];
+
+  peers.set(MAC, async (request) => {
+    const { action } = z.looseObject({ action: z.string() }).parse(await request.clone().json());
+
+    asked.push(action);
+
+    return Response.json({ refused: 'That conversation is gone.' });
+  });
+
+  await tower.conversations.message('PROJ-1', 'Tell API part: Use v3.', 'followUp', 'owner-2', []);
+  await settle(tower, 'PROJ-1');
+  expect(await stateNow()).toBe('handed-back');
+  expect(asked).toEqual(['message']);
+}, 30_000);
+
 test("a split named by its title, as a chat's is, names the run's branch, its landing and the combined branch so", async () => {
   const { tower: home, mac: there } = await checkouts();
   const mac = await openMac(there);
@@ -198,6 +306,55 @@ test('the same answer given to two questions reaches a run on another instance b
         text.includes('Yes, go ahead.'),
       ).length === 2,
   );
+}, 60_000);
+
+test('two messages to one run at once leave it watched once', async () => {
+  const { tower: home, mac: there } = await checkouts();
+
+  await openMac(there);
+
+  const tower = await openTower(home);
+
+  await tower.split.startSplit('PROJ-1');
+  await eventually(
+    async () => (await tower.conversations.snapshot('PROJ-1')).ticket.runsWaiting?.length,
+  );
+  await settle(tower, 'PROJ-1');
+
+  const serve = peers.get(MAC);
+  const working = Promise.withResolvers<void>();
+  let arrived = 0;
+
+  if (!serve) throw new Error('Mac is not open.');
+
+  runGate.held = working.promise;
+  peers.set(MAC, async (request) => {
+    const { action } = z
+      .looseObject({ action: z.optional(z.string()) })
+      .parse(await request.clone().json());
+
+    const response = await serve(request);
+
+    if (action === 'message') {
+      arrived += 1;
+      await eventually(() => arrived === 2);
+    }
+
+    return response;
+  });
+
+  await tower.conversations.message('PROJ-1', 'Tell API part: Go on.', 'followUp', 'owner-1', []);
+  await eventually(() => arrived === 1);
+  await tower.split.moveRun('PROJ-1', 'API part', TOWER);
+  await settle(tower, 'PROJ-1');
+
+  const { items } = await tower.harness.commit(
+    (tx) => tx.scanTasks({ kind: 'durable.run-report' }, 20),
+    context,
+  );
+
+  working.resolve();
+  expect(items.filter(({ state }) => state.status !== 'terminal')).toHaveLength(1);
 }, 60_000);
 
 test('Start still starts a part on an instance too old to say whether it has the repository', async () => {

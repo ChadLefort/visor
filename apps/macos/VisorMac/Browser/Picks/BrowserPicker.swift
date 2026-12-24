@@ -8,9 +8,11 @@ final class BrowserPicker {
   let conversation: String
   private(set) var mode: Mode?
   private(set) var problem: String?
+  private(set) var outline: CGRect?
+  @ObservationIgnored private var pointed: Int?
   @ObservationIgnored private var running: Task<Void, Never>?
   @ObservationIgnored private weak var targetTab: BrowserTab?
-  @ObservationIgnored private var escape: Any?
+  @ObservationIgnored private var watch: Any?
 
   init(conversation: String) { self.conversation = conversation }
 
@@ -58,7 +60,7 @@ final class BrowserPicker {
     mode = next
     problem = nil
     targetTab = tab
-    watchEscape()
+    startWatching()
     running = Task { [weak self] in
       do {
         try await work(tab)
@@ -77,9 +79,26 @@ final class BrowserPicker {
       return false
     }
 
-    guard let chosen = try await ElementPicker.choose(in: tab), !Task.isCancelled else { return false }
+    guard let chosen = try await ElementPicker.choose(in: tab, over: { [weak self] in self?.point(at: $0) }),
+      !Task.isCancelled
+    else { return false }
 
     return add(try await ElementPicker.capture(tab, backendNodeID: chosen))
+  }
+
+  private func point(at node: Int) {
+    pointed = node
+    drawOutline()
+  }
+
+  private func drawOutline() {
+    guard let pointed, let targetTab else { return }
+
+    Task {
+      let frame = try? await ElementPicker.frame(of: pointed, in: targetTab)
+
+      if self.pointed == pointed { outline = frame }
+    }
   }
 
   @discardableResult
@@ -97,14 +116,22 @@ final class BrowserPicker {
     running = nil
     targetTab = nil
     mode = nil
+    pointed = nil
+    outline = nil
 
-    if let escape { NSEvent.removeMonitor(escape) }
+    if let watch { NSEvent.removeMonitor(watch) }
 
-    escape = nil
+    watch = nil
   }
 
-  private func watchEscape() {
-    escape = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+  private func startWatching() {
+    watch = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .scrollWheel]) { [weak self] event in
+      if event.type == .scrollWheel {
+        MainActor.assumeIsolated { self?.drawOutline() }
+
+        return event
+      }
+
       guard event.keyCode == 53 else { return event }
 
       MainActor.assumeIsolated { self?.stop() }

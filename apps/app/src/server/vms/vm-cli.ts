@@ -10,15 +10,22 @@ import { readReply } from '~/server/cli/reply';
 import { BACKEND_ONLY_ENVIRONMENT } from '~/server/processes/environment';
 import { which } from '~/server/processes/search-path';
 
+import { lastWords } from './last-words';
+
 // oxlint-disable-next-line visor/comments -- devvm builds its base image on first use
 // Making a VM can build devvm's base image first, which takes many minutes the first time.
 export const VM_BUILD_TIMEOUT_MS = 40 * 60_000;
 const TIMEOUT_MS = 2 * 60_000;
 
-const parseReply = (stdout: string) => {
+const parseReply = (stdout: string, stderr = '') => {
   const reply = readReply(stdout);
 
-  if (!reply) throw new RequestError('unavailable', "The visor CLI didn't answer about VMs.");
+  if (!reply) {
+    throw new RequestError(
+      'unavailable',
+      `The visor CLI didn't answer about VMs. ${lastWords(stderr)}`.trim(),
+    );
+  }
 
   if (!reply.ok) throw new RequestError('invalid-request', reply.error);
 
@@ -33,15 +40,21 @@ const call = async <C extends VmCommand>(
   timeout = TIMEOUT_MS,
   signal?: AbortSignal,
 ): Promise<VmResult<C>> => {
-  const { stdout } = await capture([cliExecutable(), 'vm', command], {
+  const timer = AbortSignal.timeout(timeout);
+
+  const { stdout, stderr } = await capture([cliExecutable(), 'vm', command], {
     env: { ...process.env, ...BACKEND_ONLY_ENVIRONMENT },
     input: JSON.stringify(input),
-    signal: AbortSignal.any([AbortSignal.timeout(timeout), ...(signal ? [signal] : [])]),
+    signal: AbortSignal.any([timer, ...(signal ? [signal] : [])]),
   });
 
   signal?.throwIfAborted();
 
-  return z.parse(results[command], parseReply(stdout));
+  if (timer.aborted) {
+    throw new RequestError('unavailable', `devvm didn't finish in ${timeout / 60_000} minutes.`);
+  }
+
+  return z.parse(results[command], parseReply(stdout, stderr));
 };
 
 export const listVms = async (signal?: AbortSignal) => {

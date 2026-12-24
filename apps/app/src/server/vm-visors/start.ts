@@ -8,6 +8,7 @@ import { NEW_VM } from '@visor/shared/vms/vm-protocol';
 import type { OwnerPrincipal } from '~/server/auth/principal';
 import type { StartingChat } from '~/server/chats/actions';
 import type { OutsideWork } from '~/server/vm-outside/outside';
+import { lastWords } from '~/server/vms/last-words';
 
 import type { VmChatList } from './chat-list';
 import type { VmFiles } from './files';
@@ -85,9 +86,11 @@ const createRuns = ({ saved, guests, list, worktrees, postTo, deliver, tidy }: R
 
     logger.warning('Couldn’t start {key} in its VM: {error}', { key, error });
 
+    const said = lastWords(error instanceof Error ? error.message : String(error));
+
     const unanswered = (await list.get(key))
-      ? 'The chat’s VM didn’t answer.'
-      : 'The chat couldn’t start in its VM.';
+      ? 'The chat’s VM didn’t answer. Send a message to try again.'
+      : `The chat couldn’t start in its VM: ${said} Try again.`;
 
     await put({ ...start, error: error instanceof RequestError ? error.message : unanswered });
   };

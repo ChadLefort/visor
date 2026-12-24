@@ -147,6 +147,8 @@ extension HistorySwipeStageView {
     stageLayer.masksToBounds = true
     root.addSublayer(stageLayer)
     stageLayer.addSublayer(backdropLayer)
+    dotsLayer.magnificationFilter = .nearest
+    stageLayer.addSublayer(dotsLayer)
 
     underClipLayer.masksToBounds = true
     underImageLayer.contentsGravity = .resize
@@ -197,6 +199,7 @@ extension HistorySwipeStageView {
       underSnapshot = current
     }
 
+    dotsLayer.contents = window.map(PaneWindows.shared.isMain) == true ? WindowDotsPicture.shared.image : nil
     topImageLayer.contents = topSnapshot?.image
     topImageLayer.contentsScale = topSnapshot?.scale ?? 1
     underImageLayer.contents = underSnapshot?.image
@@ -218,6 +221,9 @@ extension HistorySwipeStageView {
     CATransaction.setDisableActions(true)
     stageLayer.frame = CGRect(origin: .zero, size: size)
     backdropLayer.frame = CGRect(origin: .zero, size: size)
+
+    if let window { dotsLayer.frame = convert(WindowDotsPicture.shared.frame(in: window), from: nil) }
+
     underDimLayer.frame = CGRect(origin: .zero, size: size)
     Self.place(shadowLayer, at: CGRect(x: 0, y: 0, width: HistorySwipePhysics.shadowWidth, height: size.height))
     Self.place(topSheetLayer, at: CGRect(origin: .zero, size: size))
@@ -331,6 +337,7 @@ extension HistorySwipeStageView {
 
     CATransaction.begin()
     CATransaction.setDisableActions(true)
+    dotsLayer.contents = nil
     topImageLayer.contents = nil
     underImageLayer.contents = nil
     topSheetLayer.transform = CATransform3DIdentity

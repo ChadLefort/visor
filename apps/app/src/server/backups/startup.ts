@@ -9,7 +9,7 @@ import { backupsDirectory } from '@visor/shared/profile/profile-directories.node
 import type { Platform } from '@visor/shared/profile/profile-files.node';
 import { VISOR_PROFILE } from '@visor/shared/profile/profile-layout';
 
-import { PROFILE_LOCK_STALE_MS, profileHeld } from '~/server/database/owned-store';
+import { PROFILE_LOCK_STALE_MS, profileHeld } from '~/server/database/profile-lock';
 import { sharedProfilePaths } from '~/server/database/profile-paths';
 import { inspectStorageFormat } from '~/server/database/storage-format';
 import type { StorageFormat } from '~/server/database/storage-format';

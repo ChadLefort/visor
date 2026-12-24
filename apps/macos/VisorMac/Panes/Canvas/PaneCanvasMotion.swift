@@ -6,7 +6,7 @@ import VisorKit
 // oxlint-disable-next-line visor/comments -- AppKit asks every view in a window for a key equivalent
 /// AppKit offers a ⌘ key to every view in the window, so a pane that isn't the focused one turns it down for the
 /// page inside it.
-final class PaneContainerView: NSView {
+final class PaneContainerView: NSView, WindowPart {
   let pane: PaneID
   weak var model: PaneModel?
   let page: PanePageView
@@ -15,7 +15,8 @@ final class PaneContainerView: NSView {
   private let focused: () -> Bool
   private var motionBaseFrame: CGRect?
   private var motionTargetFrame: CGRect?
-  private let clipMask = CALayer()
+  private var pace = PanePace()
+  private let clipMask = CAShapeLayer()
 
   init(model: PaneModel, page: PanePageView, focused: @escaping () -> Bool) {
     pane = model.id
@@ -29,9 +30,6 @@ final class PaneContainerView: NSView {
     layer?.cornerCurve = .continuous
     layer?.masksToBounds = true
     clipsToBounds = true
-    clipMask.backgroundColor = NSColor.white.cgColor
-    clipMask.cornerRadius = PaneLook.radius
-    clipMask.cornerCurve = .continuous
     addSubview(page)
     addSubview(edge)
   }
@@ -46,6 +44,15 @@ final class PaneContainerView: NSView {
   var motionBaseSize: CGSize { motionBaseFrame?.size ?? bounds.size }
 
   var visualFrame: CGRect { motionTargetFrame ?? frame }
+
+  func isLaidOut(at target: CGRect) -> Bool { motionBaseFrame == target && motionTargetFrame == target }
+
+  // oxlint-disable-next-line visor/comments -- a terminal's program gets a resize signal for each new size
+  /// Whether the pane may take its new size during a drag. A live terminal waits for the pointer to rest, since its
+  /// program redraws for every size.
+  func mayLayOut(at time: Double, resting: Bool) -> Bool {
+    model?.showsLiveTerminal == true ? resting : pace.isReady(at: time)
+  }
 
   override func layout() {
     super.layout()
@@ -73,7 +80,7 @@ final class PaneContainerView: NSView {
     CATransaction.commit()
   }
 
-  func setMotionFrame(_ target: CGRect) {
+  func setMotionFrame(_ target: CGRect, uncovered: CGPath? = nil) {
     guard let base = motionBaseFrame else { return }
 
     motionTargetFrame = target
@@ -83,8 +90,10 @@ final class PaneContainerView: NSView {
 
     layer?.transform = CATransform3DMakeTranslation(dx, dy, 0)
 
-    if target.width < base.width - 0.5 || target.height < base.height - 0.5 {
-      clipMask.frame = CGRect(origin: .zero, size: target.size)
+    let smaller = target.width < base.width - 0.5 || target.height < base.height - 0.5
+
+    if let shape = uncovered ?? (smaller ? PaneFrames.shape(target, radius: PaneLook.radius) : nil) {
+      clipMask.path = shape.moved(from: target)
 
       if layer?.mask !== clipMask { layer?.mask = clipMask }
     } else if layer?.mask != nil {
@@ -95,6 +104,8 @@ final class PaneContainerView: NSView {
   func syncMotionBase(to current: CGRect) {
     guard motionBaseFrame != nil else { return }
 
+    let started = CACurrentMediaTime()
+
     CATransaction.begin()
     CATransaction.setDisableActions(true)
     layer?.transform = CATransform3DIdentity
@@ -104,6 +115,9 @@ final class PaneContainerView: NSView {
     motionTargetFrame = current
 
     if frame != current { frame = current }
+
+    layoutSubtreeIfNeeded()
+    pace.laidOut(from: started, to: CACurrentMediaTime())
   }
 
   func endMotion(finalFrame: CGRect? = nil) {
@@ -133,6 +147,10 @@ final class PaneContainerView: NSView {
     if edge.frame != bounds { edge.frame = bounds }
   }
 
+  override func hitTest(_ point: NSPoint) -> NSView? {
+    (superview as? PaneCanvasView)?.leaves(self) == true ? nil : super.hitTest(point)
+  }
+
   override func performKeyEquivalent(with event: NSEvent) -> Bool {
     focused() && super.performKeyEquivalent(with: event)
   }
@@ -153,18 +171,26 @@ final class PaneLayerStageView: NSView {
   override func hitTest(_ point: NSPoint) -> NSView? { nil }
 }
 
+extension CGPath {
+  fileprivate func moved(from frame: CGRect) -> CGPath? {
+    var shift = CGAffineTransform(translationX: -frame.minX, y: -frame.minY)
+
+    return copy(using: &shift)
+  }
+}
+
 final class PaneMotionDecoration {
   let backdrop = CALayer()
   let border = CALayer()
+  private let backdropMask = CAShapeLayer()
+  private let borderMask = CAShapeLayer()
   private let rightStrip = CALayer()
   private let bottomStrip = CALayer()
-  private let surfaceColor: CGColor
   private let translucent: Bool
 
   init(
     surfaceColor: CGColor, translucent: Bool, borderColor: CGColor, backdropParent: CALayer?, borderParent: CALayer?
   ) {
-    self.surfaceColor = surfaceColor
     self.translucent = translucent
     backdrop.cornerRadius = PaneLook.radius
     backdrop.cornerCurve = .continuous
@@ -189,19 +215,16 @@ final class PaneMotionDecoration {
     borderParent?.addSublayer(border)
   }
 
-  func update(target: CGRect, baseSize: CGSize, content: CGFloat = 1) {
-    border.frame = target
-    border.opacity = target.width >= 2 && target.height >= 2 ? 1 : 0
+  func update(target: CGRect, baseSize: CGSize, uncovered: CGPath? = nil) {
+    let shape = uncovered?.moved(from: target)
 
-    if content < 1 {
-      stand(behind: content, at: target)
-
-      return
+    for (layer, mask) in [(backdrop, backdropMask), (border, borderMask)] {
+      mask.path = shape
+      layer.mask = shape == nil ? nil : mask
     }
 
-    if translucent { backdrop.backgroundColor = nil }
-
-    backdrop.opacity = 1
+    border.frame = target
+    border.opacity = target.width >= 2 && target.height >= 2 ? 1 : 0
 
     let extraWidth = target.width - baseSize.width
     let extraHeight = target.height - baseSize.height
@@ -231,19 +254,6 @@ final class PaneMotionDecoration {
     }
   }
 
-  // oxlint-disable-next-line visor/comments -- Core Animation adds up the colors of see-through layers
-  /// The pane's surface behind a page that is still fading in. Two see-through layers show darker than one, so this
-  /// one gives way as the page's own surface comes.
-  private func stand(behind content: CGFloat, at target: CGRect) {
-    let alpha = surfaceColor.alpha
-
-    backdrop.isHidden = false
-    backdrop.frame = target
-    backdrop.backgroundColor = surfaceColor.copy(alpha: 1 - (1 - alpha) / (1 - alpha * content))
-    rightStrip.isHidden = true
-    bottomStrip.isHidden = true
-  }
-
   func remove() {
     backdrop.removeFromSuperlayer()
     border.removeFromSuperlayer()
@@ -254,8 +264,10 @@ struct PaneLiveDividerDrag {
   let workspace: PaneWorkspace
   let divider: PaneDivider
   let decorations: [PaneID: PaneMotionDecoration]
-  var lastFrames: [PaneID: CGRect]
-  var appliedShare: Double?
+  let pages: [BrowserPageHosts]
+  var frames: [PaneID: CGRect]
+  var share: Double?
+  var movedAt = 0.0
   var pendingShare: Double?
   var pendingMark: PaneDividerMark?
 }
@@ -267,19 +279,16 @@ struct PaneFrameRun {
     let host: PaneContainerView
     let from: CGRect
     let to: CGRect
-    var fadesIn = false
     var end = End.stays
     var decoration: PaneMotionDecoration?
   }
 
   let moves: [Move]
-  let switched: Bool
-  let duration: Double
-  var started: CFTimeInterval?
+  var glide = PaneGlide()
 }
 
 extension PaneCanvasView {
-  private static let dividerReflowDelay = Duration.milliseconds(220)
+  private static let dividerRest = 0.22
 
   // MARK: Live divider drag
 
@@ -287,9 +296,7 @@ extension PaneCanvasView {
     guard let workspace else { return }
 
     finish()
-    reflowTask?.cancel()
-    reflowTask = nil
-    store.isResizingDivider = true
+    PaneDividerOverlay.shared.beginResize()
 
     var decorations: [PaneID: PaneMotionDecoration] = [:]
     var currentFrames: [PaneID: CGRect] = [:]
@@ -311,8 +318,12 @@ extension PaneCanvasView {
 
     CATransaction.commit()
 
+    let pages = workspace.panes.compactMap { hosts[$0] }.flatMap(BrowserTabHost.pages)
+
+    for page in pages { page.paced = true }
+
     liveDrag = PaneLiveDividerDrag(
-      workspace: workspace, divider: divider, decorations: decorations, lastFrames: currentFrames)
+      workspace: workspace, divider: divider, decorations: decorations, pages: pages, frames: currentFrames)
 
     if dragLink == nil {
       let nextLink = displayLink(target: self, selector: #selector(dragTick))
@@ -327,12 +338,9 @@ extension PaneCanvasView {
 
     liveDrag?.pendingShare = share
     liveDrag?.pendingMark = mark
-    scheduleDividerReflow()
   }
 
   func endDividerDrag() {
-    reflowTask?.cancel()
-    reflowTask = nil
     dragLink?.invalidate()
     dragLink = nil
 
@@ -340,7 +348,7 @@ extension PaneCanvasView {
 
     liveDrag = nil
 
-    let finalShare = live.pendingShare ?? live.appliedShare
+    let finalShare = live.pendingShare ?? live.share
     var solved: PaneFrames?
 
     if let finalShare {
@@ -355,19 +363,20 @@ extension PaneCanvasView {
 
     for decoration in live.decorations.values { decoration.remove() }
 
+    for pane in live.workspace.panes {
+      hosts[pane]?.endMotion(finalFrame: solved?.panes[pane] ?? live.frames[pane])
+      hosts[pane]?.layoutSubtreeIfNeeded()
+    }
+
     CATransaction.commit()
 
-    for pane in live.workspace.panes {
-      hosts[pane]?.endMotion(finalFrame: solved?.panes[pane] ?? live.lastFrames[pane])
-    }
+    for page in live.pages { page.paced = false }
 
     if let solved {
       for (bar, barDivider) in zip(bars, solved.dividers) where bar.divider != barDivider {
         bar.divider = barDivider
       }
     }
-
-    store.isResizingDivider = false
 
     if let finalShare, store.shown.id == live.workspace.id, store.shown.root == live.workspace.root {
       workspace?.resize(live.divider, to: finalShare)
@@ -380,11 +389,19 @@ extension PaneCanvasView {
   @objc private func dragTick() {
     guard var live = liveDrag else { return }
 
-    if let share = live.pendingShare, share != live.appliedShare {
-      live.lastFrames = applyDividerShare(share, from: live)
-      live.appliedShare = share
+    let now = CACurrentMediaTime()
+
+    if let share = live.pendingShare, share != live.share {
+      var next = live.workspace
+
+      next.resize(live.divider, to: share)
+      live.frames = next.frames(in: bounds).panes
+      live.share = share
+      live.movedAt = now
       liveDrag = live
     }
+
+    follow(live, at: now)
 
     if let mark = live.pendingMark {
       PaneDividerOverlay.shared.set(mark)
@@ -392,47 +409,25 @@ extension PaneCanvasView {
     }
   }
 
-  private func scheduleDividerReflow() {
-    reflowTask?.cancel()
-    reflowTask = Task { [weak self] in
-      try? await Task.sleep(for: Self.dividerReflowDelay)
-
-      guard !Task.isCancelled, let self, let live = self.liveDrag else { return }
-
-      CATransaction.begin()
-      CATransaction.setDisableActions(true)
-
-      for (pane, frame) in live.lastFrames {
-        guard let host = self.hosts[pane] else { continue }
-
-        host.syncMotionBase(to: frame)
-        live.decorations[pane]?.update(target: frame, baseSize: frame.size)
-      }
-
-      CATransaction.commit()
-    }
-  }
-
-  private func applyDividerShare(_ share: Double, from live: PaneLiveDividerDrag) -> [PaneID: CGRect] {
-    var next = live.workspace
-
-    next.resize(live.divider, to: share)
-
-    let solved = next.frames(in: bounds)
+  private func follow(_ live: PaneLiveDividerDrag, at now: Double) {
+    let resting = now - live.movedAt >= Self.dividerRest
 
     CATransaction.begin()
     CATransaction.setDisableActions(true)
 
-    for (pane, frame) in solved.panes {
-      guard let host = hosts[pane] else { continue }
+    for (pane, frame) in live.frames {
+      guard let host = hosts[pane], !host.isLaidOut(at: frame) else { continue }
 
-      host.setMotionFrame(frame)
+      if host.mayLayOut(at: now, resting: resting) {
+        host.syncMotionBase(to: frame)
+      } else {
+        host.setMotionFrame(frame)
+      }
+
       live.decorations[pane]?.update(target: frame, baseSize: host.motionBaseSize)
     }
 
     CATransaction.commit()
-
-    return solved.panes
   }
 
   private static func paneSurface() -> (color: CGColor, translucent: Bool) {
@@ -449,9 +444,7 @@ extension PaneCanvasView {
 
   // MARK: Layout glide
 
-  func animate(
-    _ workspace: PaneWorkspace, from old: [PaneID: CGRect], departing: [PaneContainerView], switched: Bool
-  ) {
+  func animate(_ workspace: PaneWorkspace, from old: [PaneID: CGRect], departing: [PaneContainerView]) {
     // oxlint-disable-next-line visor/comments -- Core Animation shows a transaction as soon as it commits
     // The panes go to their final sizes and are laid out unseen, so the window keeps its picture until they glide.
     CATransaction.begin()
@@ -460,7 +453,7 @@ extension PaneCanvasView {
 
     let targets = frames(workspace)
 
-    let moves = switched ? rise(targets) : glide(workspace, from: old, to: targets, departing: departing)
+    let moves = glide(workspace, from: old, to: targets, departing: departing)
 
     for bar in bars { bar.isHidden = true }
 
@@ -468,25 +461,9 @@ extension PaneCanvasView {
 
     CATransaction.commit()
 
-    run = PaneFrameRun(
-      moves: moves, switched: switched, duration: switched ? DeskMotion.base : DeskMotion.panelDuration)
+    run = PaneFrameRun(moves: moves)
     link = displayLink(target: self, selector: #selector(tick))
     link?.add(to: .main, forMode: .common)
-  }
-
-  private func rise(_ targets: [PaneID: CGRect]) -> [PaneFrameRun.Move] {
-    targets.compactMap { pane, target in
-      guard let host = hosts[pane] else { return nil }
-
-      host.isHidden = false
-
-      if host.frame != target { host.frame = target }
-
-      host.layer?.opacity = 0
-      host.layer?.transform = CATransform3DMakeTranslation(0, 4, 0)
-
-      return PaneFrameRun.Move(host: host, from: target, to: target)
-    }
   }
 
   private func glide(
@@ -499,13 +476,12 @@ extension PaneCanvasView {
       guard let host = hosts[pane] else { continue }
 
       let start = old[pane] ?? Self.pushed(target, among: targets, by: old) ?? target
-      let fadesIn = old[pane] == nil && !host.isHidden
 
       host.isHidden = false
       host.beginMotion(baseFrame: target, zPosition: 1)
       moves.append(
         PaneFrameRun.Move(
-          host: host, from: start, to: target, fadesIn: fadesIn, decoration: decoration(pane == workspace.focused)))
+          host: host, from: start, to: target, decoration: decoration(pane == workspace.focused)))
     }
 
     for pane in workspace.panes where targets[pane] == nil {
@@ -530,7 +506,14 @@ extension PaneCanvasView {
       moves.append(move)
     }
 
-    for move in moves { show(move, at: 0) }
+    // oxlint-disable-next-line visor/comments -- the panes are see-through, so one lying over another would show it
+    // The focused pane passes in front of the ones that move, and those in front of the ones that stay.
+    func depth(_ move: PaneFrameRun.Move) -> Int {
+      move.host.pane == workspace.focused ? 0 : move.from != move.to ? 1 : 2
+    }
+
+    moves.sort { depth($0) < depth($1) }
+    show(moves, at: 0)
 
     return moves
   }
@@ -555,15 +538,17 @@ extension PaneCanvasView {
       backdropParent: backdropView.layer, borderParent: borderView.layer)
   }
 
-  private func show(_ move: PaneFrameRun.Move, at part: Double) {
-    let current = PaneFrames.lerp(move.from, to: move.to, by: part)
-    let content = move.fadesIn ? part : 1
+  private func show(_ moves: [PaneFrameRun.Move], at part: Double) {
+    var front: [CGRect] = []
 
-    move.host.setMotionFrame(current)
+    for move in moves {
+      let current = PaneFrames.lerp(move.from, to: move.to, by: part)
+      let uncovered = PaneFrames.uncovered(current, by: front, radius: PaneLook.radius)
 
-    if move.fadesIn { move.host.layer?.opacity = Float(content) }
-
-    move.decoration?.update(target: current, baseSize: move.host.motionBaseSize, content: content)
+      move.host.setMotionFrame(current, uncovered: uncovered)
+      move.decoration?.update(target: current, baseSize: move.host.motionBaseSize, uncovered: uncovered)
+      front.append(current)
+    }
   }
 
   func remove(_ host: PaneContainerView) {
@@ -612,27 +597,16 @@ extension PaneCanvasView {
   @objc private func tick(_ displayLink: CADisplayLink) {
     guard var run else { return }
 
-    let start = run.started ?? displayLink.timestamp
+    run.glide.advance(from: displayLink.timestamp, to: displayLink.targetTimestamp)
+    self.run = run
 
-    if run.started == nil {
-      run.started = start
-      self.run = run
-    }
-
-    let part = min((displayLink.targetTimestamp - start) / run.duration, 1)
+    let part = min(run.glide.elapsed / DeskMotion.panelDuration, 1)
     let eased = DeskMotion.panelCurve.value(at: part)
 
     CATransaction.begin()
     CATransaction.setDisableActions(true)
 
-    for move in run.moves {
-      if run.switched {
-        move.host.layer?.transform = CATransform3DMakeTranslation(0, CGFloat(4 * (1 - eased)), 0)
-        move.host.layer?.opacity = Float(eased)
-      } else {
-        show(move, at: eased)
-      }
-    }
+    show(run.moves, at: eased)
 
     if part >= 1, let workspace {
       finish()
@@ -665,5 +639,6 @@ extension PaneCanvasView {
     }
 
     run = nil
+    endTurn()
   }
 }

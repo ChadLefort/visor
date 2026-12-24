@@ -70,6 +70,7 @@ final class HistorySwipeStageView: NSView {
   let stageContentView = NSView()
   let stageLayer = CALayer()
   let backdropLayer = CALayer()
+  let dotsLayer = CALayer()
   let underClipLayer = CALayer()
   let underImageLayer = CALayer()
   let underDimLayer = CALayer()

@@ -68,6 +68,7 @@ nonisolated struct DotPatch: Hashable, Sendable {
 struct DitherDots: View {
   let shape: DotPatch.Shape
   let size: CGSize
+  var onDraw: (CGImage) -> Void = { _ in }
   @Environment(\.ditherTheme) private var theme
   @State private var drawn: CGImage?
 
@@ -90,13 +91,16 @@ struct DitherDots: View {
         guard let image = await patch.image(), !Task.isCancelled else { return }
 
         drawn = image
+        onDraw(image)
       }
   }
 }
 
 struct LooseDots: View {
+  var onDraw: (CGImage) -> Void = { _ in }
+
   var body: some View {
-    GeometryReader { room in DitherDots(shape: .loose, size: room.size) }.ignoresSafeArea()
+    GeometryReader { room in DitherDots(shape: .loose, size: room.size, onDraw: onDraw) }.ignoresSafeArea()
   }
 }
 
