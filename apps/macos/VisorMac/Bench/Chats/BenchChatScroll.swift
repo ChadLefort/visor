@@ -11,6 +11,7 @@
         BenchStep("scroll while reply streams", prepare: opening(script, heavy)) {
           try await script.scrollWhileStreaming(heavy)
         },
+        BenchStep("tab switch between chats", .settling()) { try await script.switchChatTabs(long, heavy) },
       ]
     }
   }
@@ -33,6 +34,22 @@
       guard RequestTally.made > before else { throw BenchFailure("The chat asked for no older messages.") }
 
       return sample
+    }
+
+    func switchChatTabs(_ first: String, _ second: String) async throws -> BenchSample {
+      let store = PaneStore.shared
+
+      if store.workspaces.count < 2 {
+        try await open(first)
+
+        guard store.newTab() != nil else { throw BenchFailure("Visor opened no second tab.") }
+
+        try await open(second)
+        store.showTab(1)
+        try await rest(1)
+      }
+
+      return try await switchTabs()
     }
 
     func scrollWhileStreaming(_ title: String) async throws -> BenchSample {

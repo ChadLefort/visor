@@ -59,6 +59,52 @@
       return sample
     }
 
+    func typeMatchesInPalette() async throws -> BenchSample {
+      let field = try await paletteField()
+      let sample = try await typeMatches(in: field)
+
+      try await closePalette()
+
+      return sample
+    }
+
+    /// Types a word many titles hold, five times, so every key changes the rows.
+    private func typeMatches(in field: NSTextView) async throws -> BenchSample {
+      var sample = BenchSample(frames: [], stalls: [])
+
+      for _ in 0..<5 {
+        sample = sample + (try await press("the"))
+        field.insertText("", replacementRange: NSRange(location: 0, length: field.string.utf16.count))
+        await frames.next()
+      }
+
+      return sample
+    }
+
+    func typeInPanePicker() async throws -> BenchSample {
+      let store = PaneStore.shared
+
+      guard let pane = store.open(.right, beside: store.shown.focused) else {
+        throw BenchFailure("Visor opened no pane to pick for.")
+      }
+
+      try await frames.until("The pane picker didn't take the keys.") { [window] in
+        (window.firstResponder as? NSTextView)?.isFieldEditor == true
+      }
+      try await rest(0.3)
+
+      guard let field = window.firstResponder as? NSTextView else {
+        throw BenchFailure("The pane picker didn't take the keys.")
+      }
+
+      let sample = try await typeMatches(in: field)
+
+      store.close(pane)
+      try await rest(0.5)
+
+      return sample
+    }
+
     func toggleSidebar() async throws -> BenchSample {
       let keyboard = Keyboard.shared
       let hidden = try await frames.timed("", settle: 0.6, act: { keyboard.toggleSidebar() })

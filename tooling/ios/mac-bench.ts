@@ -241,7 +241,10 @@ const RELAUNCHES: Record<Relaunched, (run: Run) => { leave: string[]; open: stri
   panes: ({ busy }) => {
     const open = [...left(SAVED_PANES), '-keepPanes', 'YES'];
 
-    return { leave: [...open, '-openPanes', `row(/chat/${busy.chat}*,/chat/${busy.stream})`], open };
+    return {
+      leave: [...open, '-openPanes', `row(/chat/${busy.chat}*,/chat/${busy.stream})`],
+      open,
+    };
   },
 };
 

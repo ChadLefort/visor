@@ -130,6 +130,7 @@
           try await script.switchFromPalette(to: .todos)
         },
         BenchStep("palette typing", .init(hitch: 900, time: 150, answers: true)) { try await script.typeInPalette() },
+        BenchStep("palette typing matches", .init(answers: true)) { try await script.typeMatchesInPalette() },
         BenchStep("sidebar toggle", .settling(hitch: 350, time: 200), prepare: showing(script, Place.chats.path)) {
           try await script.toggleSidebar()
         },
@@ -177,6 +178,7 @@
         BenchStep("maximize restore", .settling(hitch: 200)) { try await script.paneMotion("maximize-restore") },
         BenchStep("pane drag to dock", .init(hitch: 200)) { try await script.paneMotion("header-drag") },
         BenchStep("pane focus", .settling(hitch: 200, time: 200)) { try await script.focusPanes() },
+        BenchStep("pane picker typing", .init(answers: true)) { try await script.typeInPanePicker() },
       ]
     }
 

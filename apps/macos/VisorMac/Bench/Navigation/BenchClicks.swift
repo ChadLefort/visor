@@ -120,7 +120,11 @@
         let end = max(meter.lastBusy, answered, arrived)
 
         guard CACurrentMediaTime() - end >= Self.quiet else {
-          throw BenchFailure("\(what) was still working after \(Int(Self.longestSettle)) s.")
+          let open = RequestTally.open(after: requested)
+          let last =
+            open.isEmpty ? "a main-thread stretch of \(Int(meter.lastStretch)) ms" : open.joined(separator: ", ")
+
+          throw BenchFailure("\(what) was still working after \(Int(Self.longestSettle)) s, last on \(last).")
         }
 
         sample.phases["settled"] = [(end - lastClick) * 1000]

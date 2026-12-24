@@ -209,7 +209,8 @@ extension PaneStore {
   }
 
   func openNextWaiting() {
-    let next = shown.panes.lazy.compactMap { self.models[$0] }.first(where: \.waiting) ?? models.values.first(where: \.waiting)
+    let next =
+      shown.panes.lazy.compactMap { self.models[$0] }.first(where: \.waiting) ?? models.values.first(where: \.waiting)
 
     next?.waiting = false
   }

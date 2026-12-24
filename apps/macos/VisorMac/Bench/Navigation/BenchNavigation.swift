@@ -12,9 +12,11 @@
 
   extension BenchScript {
     private static let rounds = 4
+    private static let returns = 10
     private static let quickly = 0.12
 
-    func navigation(stream: String?) async throws -> (clicks: [String: Any], failures: [String: String]) {
+    func navigation(stream: String?) async throws -> (clicks: [String: Any], failures: [String: String], memory: Double)
+    {
       let pump = try stream.map { _ in try liveTerminal() }
       var measured: [String: (first: [String: Any]?, again: [[String: Any]])] = [:]
       var failures: [String: String] = [:]
@@ -74,13 +76,23 @@
           try await rest(0.6)
           await take("five \(group) quickly", five, round: round)
         }
+
+        guard group == "chats", targets.count >= 2 else { continue }
+
+        for round in 0..<Self.returns {
+          await take("back to the last chat", [targets[round % 2]], round: max(round - 1, 0))
+        }
       }
+
+      try await rest(2)
+
+      let memory = BenchUsage.footprint
 
       let clicks = measured.mapValues { visits in
         visits.first.map { ["first": $0, "again": visits.again] } ?? ["again": visits.again]
       }
 
-      return (clicks, failures)
+      return (clicks, failures, memory)
     }
 
     private func places() async throws -> [BenchTarget] {

@@ -70,7 +70,7 @@
           try await frames.until("The busy layout didn't show all its panes.", within: 60) { script.busyShown }
         }
 
-        (report["navigation"], report["failures"]) = try await script.navigation(stream: stream)
+        (report["navigation"], report["failures"], report["footprint"]) = try await script.navigation(stream: stream)
       case "soak":
         report["soak"] = try await script.soak([try chat("VisorBenchChat"), try chat("VisorBenchHeavyChat")])
       case "browser", "browser-unblocked":

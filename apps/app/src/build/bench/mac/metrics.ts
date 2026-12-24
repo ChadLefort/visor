@@ -105,6 +105,7 @@ const NavigationSchema = z
         }),
       ),
       failures: z.record(z.string(), z.string()),
+      footprint: z.number(),
     }),
   )
   .check(z.minLength(1));
@@ -436,6 +437,11 @@ const readings = (measurements: Measurements, suites: Suites): Metric[] => [
   ),
   ...screenReadings(measurements.visits),
   ...navigationReadings('', measurements.navigation),
+  mac(
+    'mac memory',
+    'memory with chats open',
+    measurements.navigation.map(({ footprint }) => footprint),
+  ),
   ...navigationReadings('busy ', measurements.busyNavigation),
   ...suiteReadings(suites),
   ...soakReadings(measurements.soak.soak),
@@ -490,6 +496,9 @@ const screenReadings = (launches: Measurements['visits']) =>
     ];
   });
 
+// A chat left a moment ago is the one click whose settling says something: whether its rows were still there.
+const RETURN = 'click back to the last chat';
+
 const clickReadings = (name: string, clicks: Click[], refreshMs: number, gates: boolean) =>
   PHASES.flatMap((phase) => {
     const values = clicks.flatMap(({ phases }) => phases[phase] ?? []);
@@ -501,7 +510,7 @@ const clickReadings = (name: string, clicks: Click[], refreshMs: number, gates: 
       ...(phase === 'highlight' ? { target: refreshMs } : {}),
     };
 
-    return [gates && phase !== 'settled' ? reading : shown(reading)];
+    return [gates && (phase !== 'settled' || name === RETURN) ? reading : shown(reading)];
   });
 
 const navigationReadings = (prefix: string, launches: Navigation) => {

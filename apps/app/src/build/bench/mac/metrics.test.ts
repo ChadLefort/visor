@@ -59,6 +59,7 @@ const clicked = (work = [click(REFRESH, 60, 200)]) => ({
   ...report(),
   navigation: { work: { first: click(REFRESH, 300, 900), again: work } },
   failures: {},
+  footprint: 420 * 1024 ** 2,
 });
 
 const suites = (): Suites => ({
@@ -264,6 +265,20 @@ it('tells a first click from a later one, over every launch, and gates only what
   });
   expect(metric(measured, 'busy click work to content')?.value).toBe(90);
   expect(metric(measured, 'busy click work to settled')).toBeUndefined();
+});
+
+it('fails a comparison when going back to the last chat takes longer to settle', () => {
+  const measured = output();
+
+  Object.assign(measured.navigation[0].navigation, {
+    'back to the last chat': { again: [click(REFRESH, 60, 200)] },
+  });
+
+  const settled = metric(measured, 'click back to the last chat to settled');
+
+  expect(settled?.value).toBe(200);
+  expect(settled?.informational).toBeUndefined();
+  expect(metric(measured, 'memory with chats open')?.value).toBe(420 * 1024 ** 2);
 });
 
 it('names the steps that failed, and refuses an empty suite or a launch at another window size', () => {
