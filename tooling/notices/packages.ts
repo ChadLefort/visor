@@ -121,6 +121,16 @@ const buildsFor = (meta: LockMeta | undefined, platform: Platform) =>
   matches(meta?.cpu, platform.cpu) &&
   matches(meta?.libc, platform.libc);
 
+type Build = { name: string; path?: string | undefined; meta?: LockMeta | undefined };
+
+const installedLike = (builds: Build[], { name, meta }: Build, host: Platform) =>
+  builds.find(
+    (each) =>
+      each.path &&
+      buildsFor(each.meta, host) &&
+      family(each.name, each.meta) === family(name, meta),
+  )?.path;
+
 const restricted = (meta: LockMeta | undefined) => Boolean(meta?.os || meta?.cpu);
 
 // oxlint-disable-next-line visor/comments -- sharp's builds and libvips's are optional siblings
@@ -183,12 +193,6 @@ export const createInstall = (root: string) => {
 
     const builds = optional.filter(({ meta }) => restricted(meta));
 
-    const installedLike = (build: (typeof builds)[number]) =>
-      builds.find(
-        ({ name, path, meta }) =>
-          path && buildsFor(meta, host) && family(name, meta) === family(build.name, build.meta),
-      )?.path;
-
     return builds.flatMap((build): Shipped[] => {
       const { name, path, meta, key } = build;
       const targets = platforms.filter((platform) => buildsFor(meta, platform));
@@ -199,7 +203,7 @@ export const createInstall = (root: string) => {
         return [{ ...installed(relative(root, dirname(path))), platforms: targets.map(label) }];
       }
 
-      const sibling = installedLike(build);
+      const sibling = installedLike(builds, build, host);
 
       if (!sibling) {
         throw new Error(`${name}, which ${directory} loads, has no installed build to read.`);
