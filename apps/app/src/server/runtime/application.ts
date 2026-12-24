@@ -1661,9 +1661,7 @@ const createJiraFeature = (core: ApplicationCore, shutdown: AbortSignal) => {
   const jira = {
     createTicket: core.createTicket,
     readAssignedJiraTickets: core.integrations.jiraReader,
-    ...(core.integrations.jiraTicketReader
-      ? { readAssignedJiraTicket: core.integrations.jiraTicketReader }
-      : {}),
+    assignedTicketReader: core.integrations.jiraTicketReader,
     beginAssignedRefresh: candidates.begin,
     saveAssignedJiraCandidates: candidates.save,
     syncAssigned: () => candidates.sync((signal) => jira.readAssignedJiraTickets(signal), shutdown),
@@ -1843,6 +1841,7 @@ const ownerChatOptions = (
 
 const ownerSetupActions = (
   core: ApplicationCore,
+  commits: ApplicationParts['commits'],
   agentServers: Readonly<Record<string, () => Promise<void>>>,
 ) => {
   const { readSettings, options } = core;
@@ -1869,6 +1868,10 @@ const ownerSetupActions = (
 
   return {
     ...setup,
+    refresh: async () => {
+      await setup.refresh();
+      commits.settle();
+    },
     capabilities: createCapabilitiesReader(core, () => setup.skills()),
     setSkillSlashOnly: async (name: string, slashOnly: boolean) =>
       setSkillSlashOnly((await readSettings()).skillsRoot, name, slashOnly),
@@ -1908,7 +1911,7 @@ const createApplicationActions = (
     browser,
     sites: parts.sites,
     devices: parts.devices,
-    setup: ownerSetupActions(core, agentServers),
+    setup: ownerSetupActions(core, parts.commits, agentServers),
     workspaces: createWorkspaceActions(core, parts.views.snapshot),
     localTasks,
     calendar: createCalendarFeature(core),

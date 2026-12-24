@@ -16,7 +16,7 @@ import type { TicketAdmission } from '~/server/jira/runtime';
 type AssignedJira = {
   createTicket: TicketAdmission;
   readAssignedJiraTickets: JiraReader;
-  readAssignedJiraTicket?: JiraTicketReader;
+  assignedTicketReader?: () => JiraTicketReader | undefined;
   beginAssignedRefresh: () => number;
   saveAssignedJiraCandidates: (
     run: number,

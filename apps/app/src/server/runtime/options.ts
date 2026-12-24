@@ -84,6 +84,8 @@ export type ApplicationOptions = {
   integrationCommands?: {
     gh?: GhCommand;
     jiraRest?: JiraRest;
+    /** Whether Jira's REST API can be asked now; without it, always. */
+    jiraReady?: () => boolean;
     github?: GithubFetch;
     deploy?: DeployJson;
   };

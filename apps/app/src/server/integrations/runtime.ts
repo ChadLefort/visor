@@ -61,7 +61,9 @@ export const createIntegrations = (
     return savedBoard(settings, id) ?? settings.jiraBoard;
   };
 
-  const jiraView = jiraRest ? createJiraView(jiraRest, jiraBoard) : undefined;
+  const jiraRestView = jiraRest ? createJiraView(jiraRest, jiraBoard) : undefined;
+  const jiraView = () => (commands?.jiraReady?.() === false ? undefined : jiraRestView);
+  const readInProgress = createInProgressReader(() => jiraBoard());
 
   return {
     cliCapabilities,
@@ -88,14 +90,8 @@ export const createIntegrations = (
     jiraView,
     jiraReader:
       options.jiraReader ??
-      (jiraView
-        ? (signal) => jiraView.assigned(signal)
-        : createInProgressReader(() => jiraBoard())),
-    jiraTicketReader:
-      !options.jiraReader && jiraView
-        ? (key: string, board: Awaited<ReturnType<typeof jiraBoard>>, signal: AbortSignal) =>
-            jiraView.assignedIssue(key, board, signal)
-        : undefined,
+      ((signal: AbortSignal) => jiraView()?.assigned(signal) ?? readInProgress(signal)),
+    jiraTicketReader: () => (options.jiraReader ? undefined : jiraView()?.assignedIssue),
     findTicket: createTicketFinder({
       keys: async () => {
         const { jiraBoard: board, jiraBoards = [] } = await readSettings();
@@ -103,7 +99,7 @@ export const createIntegrations = (
         return linkedProjectKeys([board, ...jiraBoards]);
       },
       // Short, since a list of worktrees waits on it; a failure is remembered for a minute.
-      exists: async (key) => jiraView?.exists(key, AbortSignal.timeout(3000)),
+      exists: async (key) => jiraView()?.exists(key, AbortSignal.timeout(3000)),
     }),
   };
 };
@@ -116,11 +112,13 @@ export const createPanels = (
   settings: Parameters<typeof createJiraBoards>[0]['settings'],
 ) => {
   const jira = () => {
-    if (!jiraView) {
+    const view = jiraView();
+
+    if (!view) {
       throw new RequestError('unavailable', 'Set JIRA_API_TOKEN to use the Jira view.');
     }
 
-    return jiraView;
+    return view;
   };
 
   return {

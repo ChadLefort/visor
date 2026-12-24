@@ -6,6 +6,7 @@ import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
 import type { SetupApp } from '~/server/setup/route';
+import { installedToolsOptions } from '~/web/data/installed-tools';
 
 const TOOLS_KEY = ['setup', 'tools'] as const;
 export const SKILLS_KEY = ['setup', 'skills'] as const;
@@ -18,6 +19,16 @@ export const useToolChecks = () =>
     queryFn: ({ signal }) => call(setup.tools.$get(undefined, { init: { signal } })),
     staleTime: 0,
   });
+
+/** Checks the tools again, and whether to show what needs one, like the GitHub page. */
+export const useCheckToolsAgain = () => {
+  const client = useQueryClient();
+
+  return () => {
+    void client.invalidateQueries({ queryKey: TOOLS_KEY });
+    void client.invalidateQueries({ queryKey: installedToolsOptions.queryKey });
+  };
+};
 
 export const useLinkTool = () => {
   const client = useQueryClient();

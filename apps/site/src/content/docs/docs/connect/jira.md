@@ -34,7 +34,7 @@ The Jira page, Needs you rows and Jira settings also require `JIRA_API_TOKEN` in
 export JIRA_API_TOKEN=your-token
 ```
 
-Restart the backend so it reloads your shell environment. Quitting and reopening the window is not enough because the backend keeps running. Use **Restart Backend** from the Visor menu on a Mac. On Linux, choose **Stop Visor's backend** in Settings, Background and reopen Visor. From a checkout, run `bun run backend:stop` then `bun run backend:start`. Visor pairs the token with the CLI's site and login against Jira's REST API, and **Jira** appears in the rail (`⌘7`). With several tabs or panes open in the Mac app, `⌘7` goes to a tab instead.
+Then press **Check again** in setup's Jira step, which reads your shell again, or restart the backend. Quitting and reopening the window is not enough because the backend keeps running. Use **Restart Backend** from the Visor menu on a Mac. On Linux, choose **Stop Visor's backend** in Settings, Background and reopen Visor. From a checkout, run `bun run backend:stop` then `bun run backend:start`. Visor pairs the token with the CLI's site and login against Jira's REST API, and **Jira** appears in the rail (`⌘7`). With several tabs or panes open in the Mac app, `⌘7` goes to a tab instead.
 
 ![Settings, Workflow, with Default mode for new tasks, Start assigned Jira tickets automatically, Pause automatic runs, the daily spend cap and how long chats are kept](../../../../assets/screenshots/settings-workflow.webp)
 
@@ -132,7 +132,7 @@ On a ticket's Jira page, click the status to move the ticket, or the assignee fo
 
 | Problem                        | What to do                                                                                                   |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------ |
-| `JIRA_API_TOKEN` missing       | Export `JIRA_API_TOKEN` in your shell profile and restart the backend.                                       |
+| `JIRA_API_TOKEN` missing       | Export `JIRA_API_TOKEN` in your shell profile, then [turn on the Jira page](#turn-on-the-jira-page).         |
 | Jira read failed               | Run `jira me` and verify the token is valid and matches the CLI's login email.                               |
 | Assigned ticket sync failed    | Run `jira me` (or `jira init` if it fails), and confirm the default board's Building statuses exist in Jira. |
 | `jira` CLI not found           | Follow [Install and sign in to the CLI](#install-and-sign-in-to-the-cli), then restart the backend.          |

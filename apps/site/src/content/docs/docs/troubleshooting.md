@@ -87,14 +87,14 @@ If GitHub is missing from the rail, Visor can't find `gh`. Install it and click 
 
 ## Jira
 
-| Message                                                                                     | What to do                                                                                                                     |
-| ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| Set JIRA_API_TOKEN to use the Jira view.                                                    | Export `JIRA_API_TOKEN` in your shell profile, then [restart the backend](#tokens-and-your-shell).                             |
-| Jira read failed. Check JIRA_API_TOKEN and the jira CLI login.                              | Run `jira me` and confirm the token matches the CLI's account.                                                                 |
-| The Jira CLI couldn't read your assigned tickets. Run `jira me` to check it can reach Jira. | Run `jira me` (and `jira init` if it fails), then verify the default board's Building statuses still exist.                    |
-| Visor can't find the Jira CLI, jira. Install it and run `jira init`.                        | Follow [Connect Jira](/docs/connect/jira/#install-and-sign-in-to-the-cli), then [restart the backend](#tokens-and-your-shell). |
-| Jira didn't answer in time.                                                                 | The Jira CLI timed out after 30 seconds. Retry and check Jira availability.                                                    |
-| Jira didn't accept that status change. Check the issue's workflow.                          | Your Jira workflow blocks that transition from the issue's current status.                                                     |
+| Message                                                                                     | What to do                                                                                                                                       |
+| ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Set JIRA_API_TOKEN to use the Jira view.                                                    | Export `JIRA_API_TOKEN` in your shell profile, then press **Check again** in setup's Jira step or [restart the backend](#tokens-and-your-shell). |
+| Jira read failed. Check JIRA_API_TOKEN and the jira CLI login.                              | Run `jira me` and confirm the token matches the CLI's account.                                                                                   |
+| The Jira CLI couldn't read your assigned tickets. Run `jira me` to check it can reach Jira. | Run `jira me` (and `jira init` if it fails), then verify the default board's Building statuses still exist.                                      |
+| Visor can't find the Jira CLI, jira. Install it and run `jira init`.                        | Follow [Connect Jira](/docs/connect/jira/#install-and-sign-in-to-the-cli), then [restart the backend](#tokens-and-your-shell).                   |
+| Jira didn't answer in time.                                                                 | The Jira CLI timed out after 30 seconds. Retry and check Jira availability.                                                                      |
+| Jira didn't accept that status change. Check the issue's workflow.                          | Your Jira workflow blocks that transition from the issue's current status.                                                                       |
 
 **Jira isn't in the rail after you set up the CLI and the token.** Restart the backend so it reads the updated shell ([tokens and your shell](#tokens-and-your-shell)). See [Jira](/docs/connect/jira/).
 
