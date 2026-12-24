@@ -1,0 +1,109 @@
+[
+  {
+    "name": "fills before the reset at the pace kept since the window opened",
+    "limit": {
+      "label": "Weekly limit",
+      "kind": "window",
+      "windowMinutes": 10080,
+      "percentage": 80,
+      "resetAt": "2026-12-21T12:00:00.000Z"
+    },
+    "now": "2026-12-18T12:00:00.000Z",
+    "fullAt": "2026-12-19T12:00:00.000Z"
+  },
+  {
+    "name": "lasts past the reset",
+    "limit": {
+      "label": "Weekly limit",
+      "kind": "window",
+      "windowMinutes": 10080,
+      "percentage": 40,
+      "resetAt": "2026-12-21T12:00:00.000Z"
+    },
+    "now": "2026-12-18T12:00:00.000Z",
+    "fullAt": null
+  },
+  {
+    "name": "is already full",
+    "limit": {
+      "label": "Weekly limit",
+      "kind": "window",
+      "windowMinutes": 10080,
+      "percentage": 100,
+      "resetAt": "2026-12-21T12:00:00.000Z"
+    },
+    "now": "2026-12-18T12:00:00.000Z",
+    "fullAt": null
+  },
+  {
+    "name": "is unused",
+    "limit": {
+      "label": "Weekly limit",
+      "kind": "window",
+      "windowMinutes": 10080,
+      "percentage": 0,
+      "resetAt": "2026-12-21T12:00:00.000Z"
+    },
+    "now": "2026-12-18T12:00:00.000Z",
+    "fullAt": null
+  },
+  {
+    "name": "has no reading",
+    "limit": {
+      "label": "Weekly limit",
+      "kind": "window",
+      "windowMinutes": 10080,
+      "percentage": null,
+      "resetAt": "2026-12-21T12:00:00.000Z"
+    },
+    "now": "2026-12-18T12:00:00.000Z",
+    "fullAt": null
+  },
+  {
+    "name": "has no reset",
+    "limit": {
+      "label": "Weekly limit",
+      "kind": "window",
+      "windowMinutes": 10080,
+      "percentage": 80,
+      "resetAt": null
+    },
+    "now": "2026-12-18T12:00:00.000Z",
+    "fullAt": null
+  },
+  {
+    "name": "has no known window",
+    "limit": {
+      "label": "Weekly limit",
+      "kind": "window",
+      "percentage": 80,
+      "resetAt": "2026-12-21T12:00:00.000Z"
+    },
+    "now": "2026-12-18T12:00:00.000Z",
+    "fullAt": null
+  },
+  {
+    "name": "has already reset",
+    "limit": {
+      "label": "Weekly limit",
+      "kind": "window",
+      "windowMinutes": 10080,
+      "percentage": 80,
+      "resetAt": "2026-12-18T11:00:00.000Z"
+    },
+    "now": "2026-12-18T12:00:00.000Z",
+    "fullAt": null
+  },
+  {
+    "name": "has not opened yet",
+    "limit": {
+      "label": "Weekly limit",
+      "kind": "window",
+      "windowMinutes": 10080,
+      "percentage": 80,
+      "resetAt": "2026-12-26T12:00:00.000Z"
+    },
+    "now": "2026-12-18T12:00:00.000Z",
+    "fullAt": null
+  }
+]

@@ -275,14 +275,12 @@ export const boardWarnings = (board: JiraBoard): BoardWarning[] => {
   }
 
   // Intake starts tickets from a building lane, so the board always needs one.
-  const needed: JiraStage[] = [
-    ...new Set<JiraStage>([
-      'building',
-      ...[...lost].filter((place): place is JiraStage => place !== 'ignore'),
-    ]),
-  ];
+  const needed = new Set<JiraStage>([
+    'building',
+    ...JIRA_STAGES.filter((stage) => lost.has(stage)),
+  ]);
 
-  const uncovered = needed.flatMap((stage): BoardWarning[] =>
+  const uncovered = [...needed].flatMap((stage): BoardWarning[] =>
     covered.has(stage) ? [] : [{ kind: 'uncovered', stage, removed: lost.has(stage) }],
   );
 

@@ -43,6 +43,51 @@ private struct BoardListFixtures: Decodable {
   let groups: [Case]
 }
 
+private struct MappingCase: Decodable {
+  struct Card: Decodable, Equatable {
+    let id: String
+    let name: String
+    let column: String?
+    let place: String?
+  }
+
+  struct Warning: Decodable {
+    let kind: String
+    let column: String?
+    let statuses: [String]?
+    let stage: String?
+    let removed: Bool?
+    let text: String
+
+    var warning: JiraBoardWarning? {
+      if kind == "unmapped", let column, let statuses { return .unmapped(column: column, statuses: statuses) }
+
+      if kind == "uncovered", let stage, let removed { return .uncovered(stage: stage, removed: removed) }
+
+      return nil
+    }
+  }
+
+  let name: String
+  let board: JiraBoard
+  let cards: [Card]
+  let warnings: [Warning]
+}
+
+@Test func mapsStatusesAndWarnsLikeTheWeb() throws {
+  let cases: [MappingCase] = try sharedFixture("apps/app/src/web/jira/jira-mapping.fixtures.json")
+
+  for item in cases {
+    let cards = item.board.mappingCards.map {
+      MappingCase.Card(id: $0.id, name: $0.name, column: $0.column, place: $0.place)
+    }
+
+    #expect(cards == item.cards, "\(item.name)")
+    #expect(item.board.warnings == item.warnings.map(\.warning), "\(item.name)")
+    #expect(item.board.warnings.map(\.message) == item.warnings.map(\.text), "\(item.name)")
+  }
+}
+
 @Test func narrowsTheBoardLikeTheWeb() throws {
   let fixtures: BoardFilterFixtures = try sharedFixture("packages/shared/src/jira/board-filter.fixtures.json")
 
@@ -102,7 +147,7 @@ private struct BoardListFixtures: Decodable {
   #expect(list.boards.first?.typeLabel == "Scrum")
 }
 
-@Test func mapsStatusesAndReportsBoardWarnings() throws {
+@Test func placingAStatusSettlesItsWarnings() throws {
   let board = JiraBoard(
     id: 42,
     name: "Sprint",
@@ -114,14 +159,6 @@ private struct BoardListFixtures: Decodable {
     ],
     stages: ["1": "new", "2": "testing", "3": "approved"]
   )
-
-  let cards = board.mappingCards
-
-  #expect(cards.first { $0.id == "2" }?.column == "QA")
-  #expect(cards.first { $0.id == "1" }?.column == nil)
-  #expect(cards.first { $0.id == "4" }?.place == nil)
-  #expect(board.warnings.contains(.unmapped(column: "Review", statuses: ["Code Review"])))
-  #expect(board.warnings.contains(.uncovered(stage: "building", removed: false)))
 
   let moved = board.placing("4", in: "building")
 
@@ -142,23 +179,6 @@ private struct BoardListFixtures: Decodable {
   #expect(JiraMappingRules.shared.endStages == ["merged", "done", "stopped"])
   #expect(JiraMappingRules.shared.isOptional("done"))
   #expect(!JiraMappingRules.shared.isOptional("building"))
-
-  let removedColumns = JiraBoard(
-    id: 43,
-    name: "Sprint",
-    projectKeys: ["TEST"],
-    columns: [
-      .init(name: "To Do", statuses: [.init(id: "1", name: "To Do")]),
-      .init(name: "In Progress", statuses: [.init(id: "2", name: "In Progress")]),
-    ],
-    stages: ["1": "new", "2": "building", "10": "testing", "11": "approved"]
-  )
-
-  #expect(
-    removedColumns.warnings == [
-      .uncovered(stage: "testing", removed: true),
-      .uncovered(stage: "approved", removed: true),
-    ])
 }
 
 @Test func readsWhetherTheDescriptionCanBeEdited() throws {
