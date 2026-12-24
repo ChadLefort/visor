@@ -60,14 +60,17 @@ final class PaletteSearch {
     let term = LinkSearch.term(query)
 
     guard on, !term.isEmpty else {
-      found.set([])
-      revision += 1
+      if found.value?.isEmpty == false || found.problem != nil {
+        found.set([])
+        revision += 1
+      }
 
       return
     }
 
     await found.load(after: LinkSearch.pause, app.client) { try await read($0, term) }
-    revision += 1
+
+    if !Task.isCancelled { revision += 1 }
   }
 }
 

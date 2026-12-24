@@ -318,7 +318,9 @@ private struct PaletteSourceSync: View {
   var body: some View {
     Color.clear
       .onAppear { model.load(app: app) }
-      .onChange(of: app.dashboard) { _, dashboard in model.setDashboard(dashboard, app: app) }
+      .onChange(of: app.dashboard?.conversations) { _, _ in model.takeChats(app: app) }
+      .onChange(of: app.dashboard?.projects) { _, _ in model.rebuild(app: app) }
+      .onChange(of: app.dashboard?.pins) { _, _ in model.rebuild(app: app) }
       .onChange(of: app.viewing == nil) { _, _ in model.refreshCommands(app: app) }
       .onChange(of: model.keyboard.preferences.vim) { _, _ in model.refreshCommands(app: app) }
       .onChange(of: app.group.now) { _, _ in model.rebuild(app: app) }
@@ -371,13 +373,12 @@ private final class PaletteModel {
   }
 
   func load(app: AppModel) {
-    sortedOpen = (app.dashboard?.conversations ?? []).filter { !$0.isArchived }.newestFirst
     cachedCommands = buildCommands(app: app)
-    rebuild(app: app)
+    takeChats(app: app)
   }
 
-  func setDashboard(_ dashboard: Dashboard?, app: AppModel) {
-    sortedOpen = (dashboard?.conversations ?? []).filter { !$0.isArchived }.newestFirst
+  func takeChats(app: AppModel) {
+    sortedOpen = (app.dashboard?.conversations ?? []).filter { !$0.isArchived }.newestFirst
     rebuild(app: app)
   }
 
@@ -387,7 +388,11 @@ private final class PaletteModel {
   }
 
   func setQuery(_ next: String, app: AppModel) {
-    query = next
+    let typed = next.trimmingCharacters(in: .whitespaces)
+
+    guard typed != query else { return }
+
+    query = typed
     rebuild(app: app)
   }
 
@@ -413,9 +418,10 @@ private final class PaletteModel {
   }
 
   func rebuild(app: AppModel) {
-    let typed = query.trimmingCharacters(in: .whitespaces)
+    guard app.paletteOpen else { return }
+
     let results = PaletteResults(app: app, query: query, search: search, preSortedOpen: sortedOpen)
-    let merged = withCommands(results.sections, typed: typed)
+    let merged = withCommands(results.sections, typed: query)
     let filtered = merged.filter { scope.shows($0) }
     let flat = filtered.flatMap(\.entries)
     var index: [String: Int] = [:]
