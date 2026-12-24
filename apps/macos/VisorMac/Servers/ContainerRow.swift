@@ -4,16 +4,15 @@ import VisorKit
 struct ContainersHeader: View {
   static let height: CGFloat = 28
   let columns: ContainerColumns
+  @Binding var dragged: [ContainerColumn: CGFloat]
+  @State private var start: CGFloat?
 
   var body: some View {
     HStack(spacing: ContainerColumns.gap) {
       ForEach(columns.sized) { sized in
         Text(sized.column.rawValue).padding(.leading, 2).frame(width: sized.width, alignment: .leading)
           .overlay(alignment: .trailing) {
-            if sized != columns.sized.last {
-              Rectangle().fill(.primary.opacity(0.17)).frame(width: 1, height: 16)
-                .offset(x: ContainerColumns.gap / 2 + 0.5)
-            }
+            if sized != columns.sized.last { divider(after: sized) }
           }
       }
     }
@@ -22,6 +21,25 @@ struct ContainersHeader: View {
     .frame(maxWidth: .infinity, minHeight: Self.height, maxHeight: Self.height, alignment: .leading)
     .overlay(alignment: .bottom) { ContainerLine() }
     .accessibilityHidden(true)
+  }
+
+  private func divider(after sized: ContainerColumns.Sized) -> some View {
+    Rectangle().fill(.primary.opacity(0.17)).frame(width: 1, height: 16)
+      .frame(width: 9, height: Self.height)
+      .contentShape(.rect)
+      .pointerStyle(sized.column.drags ? .columnResize : nil)
+      .gesture(
+        DragGesture(minimumDistance: 1, coordinateSpace: .global)
+          .onChanged { drag in
+            let from = start ?? sized.width
+
+            start = from
+            dragged[sized.column] = from + drag.translation.width
+          }
+          .onEnded { _ in start = nil },
+        isEnabled: sized.column.drags
+      )
+      .offset(x: ContainerColumns.gap / 2 + 4.5)
   }
 }
 

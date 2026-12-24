@@ -10,6 +10,8 @@ enum ContainerColumn: String {
   case memory = "Memory"
   case network = "Network"
 
+  var drags: Bool { least != nil }
+
   fileprivate var least: CGFloat? {
     switch self {
     case .name: 110
@@ -48,7 +50,7 @@ struct ContainerColumns: Equatable {
 
   let sized: [Sized]
 
-  init(width: CGFloat, showsHost: Bool) {
+  init(width: CGFloat, showsHost: Bool, dragged: [ContainerColumn: CGFloat]) {
     let roomy = width >= Self.portsRoom
     var columns = [ContainerColumn.name]
 
@@ -61,12 +63,23 @@ struct ContainerColumns: Equatable {
     columns += [.cpu, .memory, .network]
 
     let taken = columns.map { $0.ideal(roomy: roomy) }.reduce(0, +) + Self.gap * CGFloat(columns.count - 1)
-    let share = (width - Self.inset * 2 - taken) / CGFloat(columns.count { $0.least != nil })
+    let sharing = columns.filter { $0.least != nil }
+    let share = (width - Self.inset * 2 - taken) / CGFloat(sharing.count)
+    var room = sharing.map { $0.ideal(roomy: roomy) + share }.reduce(0, +)
+    var least = sharing.compactMap(\.least).reduce(0, +)
 
     sized = columns.map { column in
       let ideal = column.ideal(roomy: roomy)
 
-      return Sized(column: column, width: column.least.map { max($0, ideal + share) } ?? ideal)
+      guard let narrowest = column.least else { return Sized(column: column, width: ideal) }
+
+      least -= narrowest
+
+      let taken = max(narrowest, min(dragged[column] ?? ideal + share, room - least))
+
+      room -= taken
+
+      return Sized(column: column, width: taken)
     }
   }
 }

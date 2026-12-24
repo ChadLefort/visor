@@ -16,14 +16,15 @@ struct ContainersTable: View {
   @State private var focus = PageRowsFocus()
   @State private var selected: ContainerItem.ID?
   @State private var width: CGFloat = 0
+  @State private var dragged: [ContainerColumn: CGFloat] = [:]
 
   static func height(rows: Int) -> CGFloat { head + CGFloat(max(rows, 2)) * row }
 
   var body: some View {
-    let columns = ContainerColumns(width: width, showsHost: showsHost)
+    let columns = ContainerColumns(width: width, showsHost: showsHost, dragged: dragged)
 
     VStack(spacing: 0) {
-      ContainersHeader(columns: columns)
+      ContainersHeader(columns: columns, dragged: $dragged)
 
       if scrolls {
         ScrollView { rows(columns) }.scrollEdgeFades()
