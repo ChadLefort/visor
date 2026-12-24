@@ -48,10 +48,9 @@ extension NSView {
       guard let self, let window, PaneFocus.isShown(enclosingScrollView ?? self) else { return }
 
       let focus = VimFocus.shared
-      let holder = window.firstResponder as? NSView
 
-      guard focus.area(of: holder, in: window) == focus.area(of: self, in: window),
-        holder.map({ $0 is PanePageView || !PaneFocus.isShown($0) }) ?? true
+      guard let holder = window.firstResponder as? NSView, !PaneFocus.isShown(holder),
+        focus.area(of: holder, in: window) == focus.area(of: self, in: window)
       else { return }
 
       window.makeFirstResponder(self)

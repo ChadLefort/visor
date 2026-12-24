@@ -389,6 +389,7 @@ final class KeyMonitor {
   private func perform(_ hit: VimMotionKey, like event: NSEvent, in window: NSWindow?) -> Answer {
     let steps = min(max(hit.count ?? 1, 1), 200)
 
+    PaneFocus.focusUnclaimed(in: window)
     VimGlide.shared.arm(hit.motion, for: event, in: window)
 
     if VimScroller.read(hit.motion, count: steps, in: window) { return .take }

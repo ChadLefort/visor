@@ -46,6 +46,16 @@ enum PaneFocus {
     }
   }
 
+  // oxlint-disable-next-line visor/comments -- AppKit gives the keys to the window or a hosting view when no view inside asks for them
+  /// Hands keys nothing on the page holds to the text it shows.
+  static func focusUnclaimed(in window: NSWindow?) {
+    guard let window, window.firstResponder === window || window.firstResponder is PanePageView,
+      let area = VimFocus.shared.area(of: window.firstResponder, in: window)
+    else { return }
+
+    focusReader(of: area, in: window)
+  }
+
   static func focusReader(of area: VimArea, in window: NSWindow) {
     if let room = room(of: area, in: window), let reader = readingView(in: room.view, inside: room.frame) {
       window.makeFirstResponder(reader)
