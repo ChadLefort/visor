@@ -12,6 +12,7 @@ const diffPoolSize = () => {
 export const WORKER_OPTIONS = {
   workerFactory: () => new DiffWorker(),
   poolSize: diffPoolSize(),
+  mainThreadMaxCharacters: 50_000,
 } satisfies WorkerPoolOptions;
 
 export const highlightOptions = (theme: SyntaxTheme): WorkerInitializationRenderOptions => ({
