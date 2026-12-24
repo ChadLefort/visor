@@ -15,7 +15,7 @@ struct EditorVimMappingsSection: View {
       }
       .onDelete { offsets in
         for index in offsets where mappings.indices.contains(index) {
-          remove(mappings[index])
+          model.remove(mappings[index], app: app)
         }
       }
 
@@ -34,7 +34,7 @@ struct EditorVimMappingsSection: View {
 
   private func mappingRow(_ mapping: VimMapping) -> some View {
     let checked = VimMappingValidator.check(mapping)
-    let taken = takeover(mapping)
+    let taken = model.takeover(mapping)
 
     return VStack(alignment: .leading, spacing: 4) {
       HStack(spacing: 8) {
@@ -58,28 +58,6 @@ struct EditorVimMappingsSection: View {
       }
     }
     .padding(.vertical, 2)
-  }
-
-  private func takeover(_ mapping: VimMapping) -> String? {
-    let actions = model.bindings.leaderKeysTaken(by: mapping)
-
-    guard !actions.isEmpty else { return nil }
-
-    let described = actions.map { action in
-      let label = model.bindings.keys(action).first.map(KeyAction.label) ?? ""
-
-      return label.isEmpty ? action.label : "\(label), \(action.label)"
-    }
-
-    return "Takes over \(described.joined(separator: "; "))."
-  }
-
-  private func remove(_ mapping: VimMapping) {
-    model.change(app: app) { current in
-      let next = current.vimMappings.filter { !($0.mode == mapping.mode && $0.from == mapping.from) }
-
-      return current.setting(vimMappings: next)
-    }
   }
 }
 
@@ -159,41 +137,15 @@ private struct AddVimMappingSheet: View {
     warned = nil
   }
 
-  private func takeover(_ mapping: VimMapping) -> String? {
-    let actions = model.bindings.leaderKeysTaken(by: mapping)
-
-    guard !actions.isEmpty else { return nil }
-
-    let described = actions.map { action in
-      let label = model.bindings.keys(action).first.map(KeyAction.label) ?? ""
-
-      return label.isEmpty ? action.label : "\(label), \(action.label)"
-    }
-
-    return "Takes over \(described.joined(separator: "; "))."
-  }
-
   private func add() {
-    switch VimMappingValidator.check(VimMapping(mode: mode, from: from, to: to)) {
-    case .problem(let message):
-      problem = message
-      warned = nil
-    case .valid(let checked):
-      let warning = takeover(checked)
-      let previous = warned
+    let outcome = model.add(VimMapping(mode: mode, from: from, to: to), seen: warned, app: app)
 
-      problem = nil
-      warned = warning
+    clearFeedback()
 
-      if let warning, warning != previous { return }
-
-      model.change(app: app) { current in
-        let filtered = current.vimMappings.filter { !($0.mode == checked.mode && $0.from == checked.from) }
-
-        return current.setting(vimMappings: filtered + [checked])
-      }
-
-      dismiss()
+    switch outcome {
+    case .refused(let message): problem = message
+    case .takesOver(let warning): warned = warning
+    case .added: dismiss()
     }
   }
 }

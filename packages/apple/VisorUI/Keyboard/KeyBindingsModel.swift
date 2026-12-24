@@ -48,4 +48,41 @@ final class KeyBindingsModel {
       await app.live.refresh()
     }
   }
+
+  enum AddedMapping {
+    case refused(String)
+    case takesOver(String)
+    case added
+  }
+
+  func takeover(_ mapping: VimMapping) -> String? {
+    let actions = bindings.leaderKeysTaken(by: mapping)
+
+    guard !actions.isEmpty else { return nil }
+
+    let described = actions.map { action in
+      let label = bindings.keys(action).first.map(KeyAction.label) ?? ""
+
+      return label.isEmpty ? action.label : "\(label), \(action.label)"
+    }
+
+    return "Takes over \(described.joined(separator: "; "))."
+  }
+
+  /// A mapping that takes over a shortcut is added only once its warning, `seen`, was shown.
+  func add(_ mapping: VimMapping, seen: String?, app: AppModel) -> AddedMapping {
+    switch VimMappingValidator.check(mapping) {
+    case .problem(let message): return .refused(message)
+    case .valid(let checked):
+      if let warning = takeover(checked), warning != seen { return .takesOver(warning) }
+
+      change(app: app) { $0.setting(vimMappings: $0.vimMappings.filter { $0.id != checked.id } + [checked]) }
+
+      return .added
+    }
+  }
+
+  func remove(_ mapping: VimMapping, app: AppModel) {
+    change(app: app) { $0.setting(vimMappings: $0.vimMappings.filter { $0.id != mapping.id }) }
+  }
 }
