@@ -46,7 +46,7 @@ A PR page shows conversation, file diffs, and check logs. You can comment, add i
 
 ## Jira
 
-![The Jira page's board, filterable by person, with To Do, In Progress, Code Review and a QA column that holds In QA and QA Passed](../../../../assets/screenshots/jira.webp)
+![The Jira page's board, filterable by person, with To Do, In Progress, Code Review and QA columns, and one ticket in QA marked QA Passed](../../../../assets/screenshots/jira.webp)
 
 Jira loads your board when `JIRA_API_TOKEN` is set, using the jira CLI site and login from [Connect Jira](/docs/connect/jira/). Click the board name beside **Jira** to switch boards, saved per device; see [Pick your board](/docs/connect/jira/#pick-your-board).
 

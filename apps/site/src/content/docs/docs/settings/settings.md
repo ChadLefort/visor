@@ -162,6 +162,8 @@ Jira tickets follow their project key's workflow in [Settings, Jira](/docs/conne
 
 The canvas shows stages in order, with tags for their rules: **Off**, **Read-only**, **Can skip**, **Approval**, **Needs PR**, **Jira**, **Council** and the check count. **Worktree** tags the first writable stage, and the next ones while those before can be skipped. In the web app, narrow windows switch to a vertical list (and phones open stages in a sheet). The Mac app's canvas scrolls sideways instead.
 
+![Settings, Workflow stages in the web app: the Default workflow's eight stages from Research to Babysit on the canvas with their tags, the dashed way around Reproduce, Add stage at the end, and Tidy up and Fit to view above](../../../../assets/screenshots/settings-stages.webp)
+
 On the canvas:
 
 - Drag a stage's right handle onto another stage to change order.
