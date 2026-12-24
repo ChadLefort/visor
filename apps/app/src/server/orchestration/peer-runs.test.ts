@@ -124,6 +124,24 @@ test('a part runs on another instance with its workflow, reports back, and its b
   expect((await itemOf(mac, key)).item?.runOf?.state).toBe('handed-back');
 }, 60_000);
 
+test('a run is heard of the moment it asks and the moment it hands back, long before it is looked at again', async () => {
+  const { tower: home, mac: there } = await checkouts();
+
+  await openMac(there);
+
+  const tower = await openTower(home, undefined, { timings: { pollMs: 10 * 60_000 } });
+
+  await tower.split.startSplit('PROJ-1');
+  await eventually(
+    async () => (await tower.conversations.snapshot('PROJ-1')).ticket.runsWaiting?.length,
+  );
+  await settle(tower, 'PROJ-1');
+  await tower.conversations.message('PROJ-1', 'Tell API part: Use v2.', 'followUp', 'owner-1', []);
+  await eventually(
+    async () => (await tower.split.readSplit('PROJ-1'))?.runs[0]?.state === 'handed-back',
+  );
+}, 60_000);
+
 test('a run that hands back before its answer is known to have arrived still moves the work on', async () => {
   const { tower: home, mac: there } = await checkouts();
   const mac = await openMac(there);

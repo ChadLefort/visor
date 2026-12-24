@@ -47,6 +47,7 @@ type RemoteChatsOptions = {
   harness: () => Harness;
   other: (url: string) => LinkMember | undefined;
   ask: (url: string, path: typeof LINK_CHATS_PATH, body: unknown) => Promise<unknown>;
+  isAway: (url: string) => boolean;
   context: Context;
 };
 
@@ -59,12 +60,11 @@ const numbered = (chats: readonly RemoteChatRecord[]) =>
     number: chats.slice(0, index + 1).filter((item) => item.url === chat.url).length,
   }));
 
-const statesOn = async (
-  { ask }: Pick<RemoteChatsOptions, 'ask'>,
-  url: string,
-  origin: string,
-  keys: string[],
-) => {
+type Asking = Pick<RemoteChatsOptions, 'ask' | 'isAway'>;
+
+const statesOn = async ({ ask, isAway }: Asking, url: string, origin: string, keys: string[]) => {
+  if (isAway(url)) return undefined;
+
   try {
     const answer = LinkedChatStatesSchema.safeParse(
       await ask(url, LINK_CHATS_PATH, { origin, keys }),
@@ -161,7 +161,7 @@ const goneWith =
     !other(url) || answers.get(url)?.every((state) => state.key !== key) === true;
 
 const statesOf = async (
-  options: Pick<RemoteChatsOptions, 'ask'>,
+  options: Asking,
   key: string,
   chats: readonly RemoteChatRecord[],
 ): Promise<States> => {

@@ -13,6 +13,8 @@ import { runsInLabel } from '@visor/shared/vms/runs-in';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
 import { buildableCheckout } from '~/server/cli/executable';
+import { standingOf } from '~/server/orchestration/run-news';
+import { createNews } from '~/server/runtime/news';
 import type { OutsideWork } from '~/server/vm-outside/outside';
 import { actOnVm, listVms } from '~/server/vms/vm-cli';
 import { publishVm } from '~/server/workspaces/managed-cli';
@@ -46,7 +48,7 @@ import type { ReadUsage } from './shown-here';
 import { createVmChatStarts } from './start';
 import type { VmChatStarts } from './start';
 import type { LinkPlanning } from './start-post';
-import { createNews, createVmTurns } from './turns';
+import { createVmTurns } from './turns';
 import { createUndelivered } from './undelivered';
 import { createVmPorts } from './vm-ports';
 import type { VmPorts } from './vm-ports';
@@ -424,6 +426,14 @@ export const createVmVisors = (given: Options & Partial<Outside>) => {
     placesChanged: parts.owner.placesChanged,
     ...turns,
     linked: createVmLinkedChats({ ...parts, readAwake }),
+    standings: {
+      news: parts.news,
+      of: async (key: string) => {
+        const chat = await list.get(key);
+
+        return chat && standingOf(chat);
+      },
+    },
     passing: createPassing(parts),
     wake: async (vm: string) => {
       if ((await list.chatsIn(vm)).length) await guests.to(vm, { wakes: true });

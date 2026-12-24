@@ -19,6 +19,7 @@ import type { StoredItem } from '~/server/workflow/documents';
 
 import { noteRuns, RUN_REPORT_ENTRY, runCopy, SplitDoc } from './documents';
 import type { StoredRun } from './documents';
+import type { RunChanged, RunNews } from './run-news';
 import type { RunWatchInput } from './split';
 
 const logger = getLogger(['visor', 'orchestration', 'run-report']);
@@ -36,6 +37,7 @@ type RunReportDependencies = {
   conversationFor: (key: string) => Promise<Conversation>;
   readWorkflows: () => Promise<WorkflowOf>;
   lookRemote: (input: RunWatchInput) => Promise<RunLook | undefined>;
+  newsOf: RunNews;
   landRemote: (input: RunWatchInput, look: RunLook) => Promise<RunLook>;
   stored: (
     orchestrator: Conversation,
@@ -303,7 +305,12 @@ const notFound = (error: unknown) => error instanceof RequestError && error.code
 
 const GONE: RunLook = { state: 'stopped', mark: 'gone' };
 
-const lookAt = async (dependencies: RunReportDependencies, input: RunWatchInput) => {
+type LookedAt = { orchestrator: Conversation | null; look?: RunLook; changed?: RunChanged };
+
+const lookAt = async (
+  dependencies: RunReportDependencies,
+  input: RunWatchInput,
+): Promise<LookedAt> => {
   const orchestrator = await dependencies
     .conversationFor(input.orchestrator)
     .catch((error: unknown) => {
@@ -316,11 +323,17 @@ const lookAt = async (dependencies: RunReportDependencies, input: RunWatchInput)
 
   // A run on another instance is never gone for not answering: that's only no news.
   if (input.instance) {
+    const { run } = await dependencies.stored(orchestrator, input.run);
+
+    const changed =
+      run?.instance?.key && (await dependencies.newsOf(input.instance, run.instance.key));
+
+    const listening = { orchestrator, ...(changed ? { changed } : {}) };
     const look = await dependencies.lookRemote(input);
 
-    if (!look || dependencies.isSending(input.run)) return { orchestrator };
+    if (!look || dependencies.isSending(input.run)) return listening;
 
-    return { orchestrator, look: await dependencies.landRemote(input, look) };
+    return { ...listening, look: await dependencies.landRemote(input, look) };
   }
 
   const read = await dependencies.readRun(input.run).catch(() => undefined);
@@ -430,7 +443,15 @@ export const createRunReportTask = (dependencies: RunReportDependencies) => {
             context,
           );
 
-        const { orchestrator, look } = await lookAt(dependencies, task.input);
+        const { orchestrator, look, changed } = await lookAt(dependencies, task.input);
+
+        const rest = async () => {
+          if (!changed) return sleep(runtime.now() + idlePoll);
+
+          await changed(idlePoll, context);
+
+          return sleep(runtime.now());
+        };
 
         if (!orchestrator) return finish('orchestrator gone');
 
@@ -444,17 +465,18 @@ export const createRunReportTask = (dependencies: RunReportDependencies) => {
           return finish('done');
         }
 
-        if (!look) return sleep(now + idlePoll);
+        if (!look) return rest();
 
         if (look.state === 'working') {
           if (stored.run.state !== 'working' || stored.run.note !== look.note) {
             await orchestrator.commit((tx) => record(tx, orchestrator, run, look), context);
           }
 
-          // One on another instance is looked at again after a while; one here once it settles.
-          const idle = !instance && (await dependencies.waitForIdle(run, idlePoll, context));
+          if (instance) return rest();
 
-          return sleep(runtime.now() + (instance ? idlePoll : idle ? poll : 0));
+          const idle = await dependencies.waitForIdle(run, idlePoll, context);
+
+          return sleep(runtime.now() + (idle ? poll : 0));
         }
 
         const seen = await moveStep(dependencies, task.input, stored.run, look);
@@ -465,7 +487,7 @@ export const createRunReportTask = (dependencies: RunReportDependencies) => {
 
         // Nothing new: a run that handed back already said so, and its watch is over.
         if (stored.run.reported === seen.mark) {
-          return seen.state === 'handed-back' ? finish('settled') : sleep(now + idlePoll);
+          return seen.state === 'handed-back' ? finish('settled') : rest();
         }
 
         const more = await settled({
@@ -476,7 +498,7 @@ export const createRunReportTask = (dependencies: RunReportDependencies) => {
           context,
         });
 
-        return more ? sleep(now + idlePoll) : finish('settled');
+        return more ? rest() : finish('settled');
       },
     },
     abort: abortTask,

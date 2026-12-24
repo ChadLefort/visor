@@ -32,6 +32,7 @@ import type {
 import { turnedAway } from './remote-runs';
 import type { Peers } from './remote-runs';
 import { bundleReply, execRef } from './run-bundle';
+import type { RunNews } from './run-news';
 
 type StoredExec = {
   id: string;
@@ -278,7 +279,9 @@ const ended = (runtime: Runtime, context: Context) =>
     context,
   );
 
-export const createExecWatchTask = ({ peers, pollMs = 5000 }: { peers: Peers; pollMs?: number }) =>
+type ExecWatch = { peers: Peers; newsOf: RunNews; pollMs?: number | undefined };
+
+export const createExecWatchTask = ({ peers, newsOf, pollMs = 5000 }: ExecWatch) =>
   defineTask<ExecInput, { phase: 'send' | 'wait' }, string>({
     name: 'durable.run-exec',
     version: 1,
@@ -318,6 +321,8 @@ export const createExecWatchTask = ({ peers, pollMs = 5000 }: { peers: Peers; po
 
         if (!exec) return ended(runtime, context);
 
+        const changed = await newsOf(exec.instance.url, exec.id);
+
         const answer = await asked(peers, exec, {
           action: 'look',
           origin: task.input.conversation,
@@ -339,7 +344,9 @@ export const createExecWatchTask = ({ peers, pollMs = 5000 }: { peers: Peers; po
           );
         }
 
-        return runtime.sleepUntil(runtime.now() + pollMs, { phase: 'wait' }, context);
+        await changed(pollMs, context);
+
+        return runtime.sleepUntil(runtime.now(), { phase: 'wait' }, context);
       },
     },
     abort: async (task, runtime, context) => {
