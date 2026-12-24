@@ -24,6 +24,8 @@ const openEmphasis = (text: string, mark: string) => {
 };
 
 const opensInline = (line: string) => {
+  if (!/[`*_~[\]]/.test(line)) return false;
+
   if (count(line, /`+/g) % 2) return true;
 
   const plain = line.replaceAll(/(`+)[^`]*?\1/g, '');
@@ -39,18 +41,33 @@ const opensInline = (line: string) => {
 
 export type Progress = 'streaming' | 'rested' | 'ended';
 
-type Scan = {
-  text: string;
-  progress: Progress;
-  units: TypingUnit[];
+type Place = {
+  count: number;
   start: number;
   word?: number;
   fence?: Fence;
   header?: number;
   row: boolean;
+  line: number;
+  read: number;
 };
 
+type Scan = Omit<Place, 'count' | 'line' | 'read'> & {
+  text: string;
+  progress: Progress;
+  units: TypingUnit[];
+  place: Place;
+};
+
+export type TypedUnits = { units: readonly TypingUnit[]; place: Place };
+
 type Line = { text: string; start: number; end: number; last: boolean; whole: boolean };
+
+const keepPlace = (scan: Scan, line: number, read = 0) => {
+  const { units, start, word, fence, header, row } = scan;
+
+  scan.place = { count: units.length, start, word, fence, header, row, line, read };
+};
 
 const push = (scan: Scan, end: number, whole: boolean) => {
   const word = scan.word ?? end;
@@ -60,15 +77,21 @@ const push = (scan: Scan, end: number, whole: boolean) => {
   scan.word = undefined;
 };
 
-const scanWords = (scan: Scan, { text: line, start, last }: Line) => {
-  const tokens = [...line.matchAll(/\S+/g)];
+const scanWords = (scan: Scan, { text: line, start, last }: Line, read = 0) => {
+  const words = /\S+/g;
+
+  words.lastIndex = read;
+
+  const tokens = [...line.matchAll(words)];
 
   for (const [index, token] of tokens.entries()) {
     const text = token[0];
     const at = start + token.index;
     const final = index === tokens.length - 1;
 
-    if ((index === 0 && LEAD_MARKER.test(text)) || !WORDY.test(text)) continue;
+    if (final && last && index > 0) keepPlace(scan, start, token.index);
+
+    if ((index === 0 && read === 0 && LEAD_MARKER.test(text)) || !WORDY.test(text)) continue;
 
     scan.word ??= at;
 
@@ -149,30 +172,50 @@ const scanLine = (scan: Scan, line: Line) => {
   return scanWords(scan, line);
 };
 
+// oxlint-disable-next-line visor/comments -- VisorKit's TypingUnits.swift follows the same rules
 /**
  * Splits a streaming reply into what types as one word: each word with the space after it, a code
  * block a line at a time, and a word that would show broken Markdown halfway (a link, a code span,
  * emphasis) whole, through where its syntax closes. A table's header waits for the divider under
  * it, so it never shows as a line of pipes. Until the reply has ended, a last line still arriving
- * isn't a unit, and neither is anything waiting for its syntax to close. It starts at `from`, which
- * has to be where a block starts, outside any code fence, like `splitStreaming`'s split.
+ * isn't a unit, and neither is anything waiting for its syntax to close. Given what it returned for
+ * a text this one starts with, it reads on from there, so each word is read once as a reply grows.
  */
-export const typingUnits = (text: string, progress: Progress, from = 0): TypingUnit[] => {
-  const scan: Scan = { text, progress, units: [], start: from, row: false };
+export const typingUnits = (text: string, progress: Progress, typed?: TypedUnits): TypedUnits => {
+  const from = typed?.place ?? { count: 0, start: 0, row: false, line: 0, read: 0 };
+  const units = typed ? typed.units.slice(0, from.count) : [];
+  const { start: unit, word, fence, header, row } = from;
+
+  const scan: Scan = {
+    text,
+    progress,
+    units,
+    start: unit,
+    word,
+    fence,
+    header,
+    row,
+    place: from,
+  };
+
   const ended = progress === 'ended';
-  const lines = text.slice(from).split('\n');
-  let start = from;
+  const lines = text.slice(from.line).split('\n');
+  let start = from.line;
 
-  for (const [index, line] of lines.entries()) {
+  for (const [index, content] of lines.entries()) {
     const last = index === lines.length - 1;
-    const end = start + line.length + (last ? 0 : 1);
+    const end = start + content.length + (last ? 0 : 1);
+    const line = { text: content, start, end, last, whole: !last || ended };
+    const read = index === 0 ? from.read : 0;
 
-    if (!scanLine(scan, { text: line, start, end, last, whole: !last || ended })) break;
+    if (read === 0) keepPlace(scan, start);
+
+    if (!(read === 0 ? scanLine(scan, line) : scanWords(scan, line, read))) break;
 
     start = end;
   }
 
   if (ended && scan.start < text.length) push(scan, text.length, true);
 
-  return scan.units;
+  return { units, place: scan.place };
 };

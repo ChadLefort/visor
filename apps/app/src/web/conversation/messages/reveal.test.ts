@@ -170,7 +170,7 @@ it('carries on from what shows when the text continues, and from where they agre
   expect(followText(reveal, 'Hello world').shown).toBe(6);
 });
 
-it('scans only the newest block again as a long reply grows, to the same units as a whole scan', () => {
+it('follows a growing reply to the same units as a whole scan', () => {
   const text = Array.from(
     { length: 12 },
     (_, index) =>
@@ -181,7 +181,15 @@ it('scans only the newest block again as a long reply grows, to the same units a
 
   for (let length = 7; length <= text.length; length += 37) {
     reveal = followText(reveal, text.slice(0, length));
-    expect(reveal.units).toEqual(typingUnits(text.slice(0, length), 'streaming'));
+    expect(reveal.typed.units).toEqual(typingUnits(text.slice(0, length), 'streaming').units);
+  }
+});
+
+it('reads a replaced reply from its start again', () => {
+  const reveal = startReveal('The cake is a lie, says the cube. ', 0);
+
+  for (const text of ['The cake is **real**, says the cub', 'Short one ', '']) {
+    expect(followText(reveal, text).typed).toEqual(typingUnits(text, 'streaming'));
   }
 });
 

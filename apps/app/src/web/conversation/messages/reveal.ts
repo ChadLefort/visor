@@ -1,8 +1,7 @@
 import { LINK_SCHEME } from '~/web/shared/markdown/syntax';
 
-import { splitStreaming } from './streaming-markdown';
 import { typingUnits } from './typing-units';
-import type { Progress, TypingUnit } from './typing-units';
+import type { Progress, TypedUnits, TypingUnit } from './typing-units';
 
 const BASE_PACE = 16;
 
@@ -23,7 +22,7 @@ const FRAME_MS = 16;
 type Reveal = {
   text: string;
   progress: Progress;
-  units: readonly TypingUnit[];
+  typed: TypedUnits;
   shown: number;
   pace: number;
   due: number;
@@ -38,25 +37,13 @@ const progressOf = (ended: boolean): Progress => (ended ? 'ended' : 'streaming')
 export const startReveal = (text: string, shown: number, ended = false): Reveal => ({
   text,
   progress: progressOf(ended),
-  units: typingUnits(text, progressOf(ended)),
+  typed: typingUnits(text, progressOf(ended)),
   shown,
   pace: BASE_PACE,
   due: 0,
   arrivals: [],
   counted: 0,
 });
-
-const unitsFor = (reveal: Reveal, text: string, progress: Progress) => {
-  const split = splitStreaming(text).head.length;
-
-  if (reveal.text.length < split || !text.startsWith(reveal.text.slice(0, split))) {
-    return typingUnits(text, progress);
-  }
-
-  const kept = reveal.units.filter((unit) => unit.end <= split);
-
-  return [...kept, ...typingUnits(text, progress, split)];
-};
 
 const typing = (units: readonly TypingUnit[], shown: number) => {
   let low = 0;
@@ -73,7 +60,7 @@ const typing = (units: readonly TypingUnit[], shown: number) => {
 };
 
 const paceFor = (reveal: Reveal, next: number, now: number) => {
-  const waiting = reveal.units.length - next;
+  const waiting = reveal.typed.units.length - next;
   const wanted = Math.min(MAX_PACE, Math.max(BASE_PACE, (waiting * 1000) / LAG_MS));
   const elapsed = now - (reveal.at ?? now);
   const eased = reveal.pace + (wanted - reveal.pace) * (1 - Math.exp(-elapsed / EASE_MS));
@@ -95,16 +82,20 @@ const follow = (reveal: Reveal, now: number, ended: boolean): Reveal => {
     reveal.changed?.length === text.length ? reveal.changed : { length: text.length, at: now };
 
   const progress = ended ? 'ended' : now - changed.at >= REST_MS ? 'rested' : 'streaming';
-  const units = progress === reveal.progress ? reveal.units : unitsFor(reveal, text, progress);
+
+  const typed =
+    progress === reveal.progress ? reveal.typed : typingUnits(text, progress, reveal.typed);
+
+  const { units } = typed;
   const arrived = units.length > reveal.counted;
 
-  if (changed === reveal.changed && units === reveal.units && !arrived) return reveal;
+  if (changed === reveal.changed && typed === reveal.typed && !arrived) return reveal;
 
   return {
     ...reveal,
     changed,
     progress,
-    units,
+    typed,
     counted: units.length,
     arrivals: arrived ? [...reveal.arrivals, { count: units.length, at: now }] : reveal.arrivals,
   };
@@ -112,7 +103,7 @@ const follow = (reveal: Reveal, now: number, ended: boolean): Reveal => {
 
 export const stepReveal = (reveal: Reveal, now: number, ended = false): Reveal => {
   const current = follow(reveal, now, ended);
-  const { units } = current;
+  const { units } = current.typed;
   let next = typing(units, current.shown);
 
   if (next >= units.length) return current;
@@ -152,18 +143,20 @@ export const commonLength = (a: string, b: string) => {
 
 export const followText = (reveal: Reveal, text: string, ended = false): Reveal => {
   const shown = commonLength(text, reveal.text.slice(0, reveal.shown));
-  const units = unitsFor(reveal, text, progressOf(ended));
+  const grew = text.startsWith(reveal.text);
+  const typed = typingUnits(text, progressOf(ended), grew ? reveal.typed : undefined);
+  const { length } = typed.units;
 
   return {
     ...reveal,
     text,
     shown,
     progress: progressOf(ended),
-    units,
-    counted: Math.min(reveal.counted, units.length),
+    typed,
+    counted: Math.min(reveal.counted, length),
     arrivals: reveal.arrivals.map((arrival) => ({
       ...arrival,
-      count: Math.min(arrival.count, units.length),
+      count: Math.min(arrival.count, length),
     })),
   };
 };

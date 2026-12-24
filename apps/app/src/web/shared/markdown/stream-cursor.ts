@@ -12,8 +12,8 @@ export const TABLE_DIVIDER = /^(?=.*\|)\s*\|?\s*:?-+:?\s*(\|\s*:?-*:?\s*)*\|?\s*
 const STRUCTURE = [/^\s*(`{3,}|~{3,})/, /^\s*(-{2,}|={2,}|\*{3,}|_{3,})\s*$/, TABLE_DIVIDER];
 
 export const withCursor = (text: string) => {
-  const trailing = /\s*$/.exec(text)?.[0] ?? '';
-  const body = text.slice(0, text.length - trailing.length);
+  const body = text.trimEnd();
+  const trailing = text.slice(body.length);
   const line = body.slice(body.lastIndexOf('\n') + 1);
 
   if (STRUCTURE.some((pattern) => pattern.test(line))) return undefined;
