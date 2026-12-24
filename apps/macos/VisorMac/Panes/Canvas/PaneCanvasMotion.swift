@@ -284,7 +284,7 @@ struct PaneFrameRun {
   }
 
   let moves: [Move]
-  var started: CFTimeInterval?
+  var glide = PaneGlide()
 }
 
 extension PaneCanvasView {
@@ -597,14 +597,10 @@ extension PaneCanvasView {
   @objc private func tick(_ displayLink: CADisplayLink) {
     guard var run else { return }
 
-    let start = run.started ?? displayLink.timestamp
+    run.glide.advance(from: displayLink.timestamp, to: displayLink.targetTimestamp)
+    self.run = run
 
-    if run.started == nil {
-      run.started = start
-      self.run = run
-    }
-
-    let part = min((displayLink.targetTimestamp - start) / DeskMotion.panelDuration, 1)
+    let part = min(run.glide.elapsed / DeskMotion.panelDuration, 1)
     let eased = DeskMotion.panelCurve.value(at: part)
 
     CATransaction.begin()

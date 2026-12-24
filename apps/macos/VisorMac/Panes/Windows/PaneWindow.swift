@@ -15,7 +15,7 @@ final class PaneWindow: NSWindow {
   private struct Travel {
     let from: CGPoint
     let to: CGPoint
-    var started: CFTimeInterval?
+    var glide = PaneGlide()
   }
 
   private struct TitleDrag {
@@ -70,7 +70,7 @@ final class PaneWindow: NSWindow {
   func travel(to destination: CGPoint) {
     arrive()
     traveling = true
-    travel = Travel(from: frame.origin, to: destination, started: nil)
+    travel = Travel(from: frame.origin, to: destination)
     link = displayLink(target: self, selector: #selector(step))
     link?.add(to: .main, forMode: .common)
   }
@@ -78,14 +78,10 @@ final class PaneWindow: NSWindow {
   @objc private func step(_ displayLink: CADisplayLink) {
     guard var travel else { return }
 
-    let start = travel.started ?? displayLink.timestamp
+    travel.glide.advance(from: displayLink.timestamp, to: displayLink.targetTimestamp)
+    self.travel = travel
 
-    if travel.started == nil {
-      travel.started = start
-      self.travel = travel
-    }
-
-    let elapsed = max(0, displayLink.timestamp - start)
+    let elapsed = travel.glide.elapsed
     let part = min(elapsed / DeskMotion.panelDuration, 1)
     let eased = DeskMotion.panelCurve.value(at: part)
     let next = CGPoint(
