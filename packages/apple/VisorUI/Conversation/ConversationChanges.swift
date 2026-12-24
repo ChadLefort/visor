@@ -116,9 +116,6 @@ struct ConversationChanges: View {
 
     parts?.path = "/changes/\(model.key)"
     parts?.queryItems = [.init(name: "phone", value: "true")]
-    #if os(macOS)
-      parts?.queryItems?.append(.init(name: "mac", value: "true"))
-    #endif
 
     return parts?.url
   }

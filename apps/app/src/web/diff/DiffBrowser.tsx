@@ -19,7 +19,6 @@ import { slideStartColumn } from '@visor/ui/controls/disclosure-motion';
 import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 import { useSyntaxTheme } from '@visor/ui/themes/syntax';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
-import { scrollDistance } from '@visor/ui/vim/scroll-distance';
 import {
   Check,
   ChevronDown,
@@ -48,7 +47,7 @@ import {
   ToggleButtonGroup,
 } from 'react-aria-components';
 
-import { createScrollKeys, isJump } from '~/web/conversation/scroll-keys';
+import { createScrollKeys, isJump, scrollMove } from '~/web/conversation/scroll-keys';
 import {
   commitSidebarWidth,
   setSidebarWidth,
@@ -705,9 +704,7 @@ const useDiffScrollKeys = (
     event.preventDefault();
 
     if (isJump(action)) onStep(action === 'next-item' ? 1 : -1);
-    else if (action === 'top' || action === 'bottom') {
-      element.scrollTo({ top: action === 'top' ? 0 : element.scrollHeight });
-    } else element.scrollBy({ top: scrollDistance(action, element.clientHeight) });
+    else scrollMove(element, action);
   });
 
   useEffect(() => {

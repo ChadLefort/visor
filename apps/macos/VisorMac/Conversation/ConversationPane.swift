@@ -10,6 +10,7 @@ struct ConversationPane: View {
   @State private var sideChat: String?
   @State private var vimHost = ComposerVimHost()
   @State private var blurComposer = 0
+  @Environment(\.isEnabled) private var enabled
   @Binding var commit: GitCommitRef?
   var composing: FocusState<Bool>.Binding
 
@@ -46,6 +47,7 @@ struct ConversationPane: View {
       .speaksReplies(model, voice: chat.voice)
       .onChange(of: model.sendRevision) { scroll.toLatest() }
       .onChange(of: showsChecklist) { _, open in if open { blurComposer += 1 } }
+      .onChange(of: enabled) { if !enabled { blurComposer += 1 } }
       .environment(\.mediaClient, .resolved(model.client))
       .environment(\.artifactCardWidth, 420)
       .environment(\.composerVimHost, vimHost)

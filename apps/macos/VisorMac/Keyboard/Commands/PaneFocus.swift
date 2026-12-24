@@ -47,15 +47,20 @@ enum PaneFocus {
   }
 
   // oxlint-disable-next-line visor/comments -- AppKit gives the keys to the window or a hosting view when no view inside asks for them
-  /// Hands keys nothing on the page holds, or a chat a diff covers, to the text it shows.
-  static func focusUnclaimed(in window: NSWindow?) {
+  /// Hands keys nothing on the page holds, or a chat a diff covers, to the text it shows. A diff a web page draws is
+  /// only scrolled, since WebKit would give that page every key before the app.
+  static func readUnclaimed(_ motion: VimMotion, count: Int, in window: NSWindow?) -> Bool {
     guard let window, unclaimed(window.firstResponder, in: window),
       let area = VimFocus.shared.area(of: window.firstResponder, in: window),
       let room = room(of: area, in: window) ?? page(as: area, in: window),
       let reader = readingView(in: room.view, inside: room.frame)
-    else { return }
+    else { return false }
+
+    if let page = reader as? DiffWebView { return page.read(motion, count: count) }
 
     window.makeFirstResponder(reader)
+
+    return false
   }
 
   private static func unclaimed(_ holder: NSResponder?, in window: NSWindow) -> Bool {

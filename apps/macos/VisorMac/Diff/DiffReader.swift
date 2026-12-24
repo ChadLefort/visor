@@ -17,6 +17,14 @@ final class DiffReaderView: NSView, VimReadingTarget {
 }
 
 final class DiffWebView: WKWebView, VimReadingTarget {
-  /// The page scrolls itself with the keys it gets.
-  func read(_ motion: VimMotion, count: Int) -> Bool { false }
+  weak var editor: EditorBridge?
+
+  func read(_ motion: VimMotion, count: Int) -> Bool {
+    switch motion {
+    case .left, .right, .center: return false
+    default: editor?.scroll(by: motion, count: count)
+    }
+
+    return editor != nil
+  }
 }
