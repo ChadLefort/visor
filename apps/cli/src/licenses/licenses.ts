@@ -6,8 +6,8 @@ import notices from './THIRD-PARTY-NOTICES.md' with { type: 'text' };
 
 export const licensesCommand = defineCommand({
   meta: { description: 'Print the licences of the third-party code visor carries' },
-  run() {
-    process.stdout.write(notices);
+  async run() {
+    await new Promise((written) => process.stdout.write(notices, written));
 
     return exitWith(0);
   },
