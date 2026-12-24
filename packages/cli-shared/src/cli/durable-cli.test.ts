@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
 import { readDurableCli, runDurableCli, startDurable } from '@visor/cli-shared/cli/durable-cli';
+import { pathAsSet } from '@visor/testing/isolation/isolation';
 
 import { restoreEnv } from '../env.fixture';
 
@@ -64,7 +65,8 @@ it('passes only a minimal environment to the backend', async () => {
     (await lines(`${output}.env`)).map((line) => line.split(/=(.*)/s).slice(0, 2)),
   );
 
-  expect(variables).toMatchObject({ TMPDIR: tmpdir(), PATH: '/usr/bin:/bin:/usr/sbin:/sbin' });
+  expect(variables.TMPDIR).toBe(tmpdir());
+  expect(pathAsSet(variables.PATH ?? '')).toBe('/usr/bin:/bin:/usr/sbin:/sbin');
   expect(variables.HOME).toBeString();
 
   for (const key of blocked) expect(variables).not.toHaveProperty(key);

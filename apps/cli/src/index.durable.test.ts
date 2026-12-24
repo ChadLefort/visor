@@ -69,7 +69,7 @@ describe.each(entries)('$entry', ({ entry }) => {
       const result = await run(entry, ['durable', ...args]);
 
       expect(result.code).toBe(1);
-      expect(result.stderr).toContain('macOS');
+      expect(result.stderr).toContain('Visor is unavailable.');
       expect(result.stdout).toBe('');
       expect(await readdir(home)).not.toContain('.config');
     },

@@ -13,6 +13,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
 import { DEFAULT_APPEARANCE } from '@visor/shared/appearance/themes';
+import { pathAsSet } from '@visor/testing/isolation/isolation';
 
 import { daemonFile } from './control';
 import type { BackendClient } from './control';
@@ -393,12 +394,7 @@ test('detached daemon receives no inherited secrets or dotenv, and argv preserve
   expect(result.args).toEqual(['--root', options.root, '--resources', options.resourcesPath]);
   expect(result.noEnv).toBe(true);
   expect(result.env.HOME).toBe(ownerHome);
-  // Less the refusing stand-ins the test harness puts ahead of any real CLI on a child's PATH.
-  expect(
-    result.env.PATH.split(':')
-      .filter((directory: string) => !directory.endsWith('/.refusing-bin'))
-      .join(':'),
-  ).toBe(
+  expect(pathAsSet(result.env.PATH)).toBe(
     [
       dirname(process.execPath),
       join(ownerHome, '.local/bin'),
@@ -491,7 +487,7 @@ test('a backend started with the environment the launcher read skips its login s
     options.resourcesPath,
   ]);
   expect(result.env.OWNER_FIXTURE).toBe('kept');
-  expect(result.env.PATH).toStartWith('/owner/bin:/usr/bin:/bin');
+  expect(pathAsSet(result.env.PATH)).toStartWith('/owner/bin:/usr/bin:/bin');
 });
 
 test("a login shell the launcher couldn't read is left to the backend's first process", async () => {

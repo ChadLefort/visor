@@ -3,7 +3,7 @@ import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixtur
 import type { OpenFixture } from '@visor/testing/browser/browser.fixture';
 
 const FIXTURE = new URL('./ComposerSend.fixture.tsx', import.meta.url);
-const HYPER_D = 'Control+Alt+Shift+Meta+KeyD';
+const HYPER_D = 'Control+ControlOrMeta+Alt+Shift+KeyD';
 const HEARD = 'run the tests';
 
 const fakeMicrophone = () => {

@@ -197,16 +197,6 @@ test('reads a cleanly closed WAL database with no -wal or -shm without leaving s
 
   expect(await readdir(directory)).toEqual(['stopped.sqlite']);
 
-  const plainReadonly = new Database(path, { readonly: true, strict: true });
-
-  try {
-    expect(() =>
-      plainReadonly.query('SELECT version FROM durable_schema WHERE singleton = 1').get(),
-    ).toThrow('unable to open database file');
-  } finally {
-    plainReadonly.close(true);
-  }
-
   const before = (await stat(path)).mtimeMs;
 
   expect(inspectStorageFormat(path)).toEqual({

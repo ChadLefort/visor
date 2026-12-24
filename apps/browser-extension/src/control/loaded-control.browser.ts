@@ -37,7 +37,7 @@ test('restarting the real extension worker never restores control', async ({
 
   const before = f.broker.grantId;
 
-  await f.broker.queue({ type: 'snapshot' });
+  await f.broker.queueForLast({ type: 'snapshot' });
   expect(await f.send({ action: 'set-control', tabId: f.tabId, enabled: true })).toMatchObject({
     ok: true,
   });
