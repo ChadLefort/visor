@@ -120,10 +120,8 @@ private struct CodeEditor: View {
     PageHistory(
       canGoBack: editor.history?.back == true, canGoForward: editor.history?.forward == true,
       back: { editor.run(.fileBack) }, forward: { editor.run(.fileForward) },
-      web: editor.ready ? session.shownWebView : nil
-    ) { direction, point in
-      await editor.scrollsSideways(at: point, towardsStart: direction == .back)
-    }
+      web: editor.ready ? session.shownWebView : nil,
+      scrolls: { await editor.scrollsSideways(at: $1, towardsStart: $0 == .back) })
   }
 
   private func editorBody(_ editor: EditorBridge) -> some View {

@@ -13,20 +13,20 @@ extension HistorySwipeStageView {
     showStage()
   }
 
-  func updateArrow(rawTranslation: CGFloat, armed: Bool) {
-    guard case .arrow(var state) = mode else { return }
+  func follow(_ state: ArrowState, rawTranslation: CGFloat, armed: Bool) {
+    var next = state
 
-    state.gap = max(0, rawTranslation * state.direction.sign)
-    state.armed = armed
-    mode = .arrow(state)
-    applyArrow(state, left: 1)
+    next.gap = max(0, rawTranslation * state.direction.sign)
+    next.armed = armed
+    mode = .arrow(next)
+    applyArrow(next, left: 1)
   }
 
-  func finishArrow(commit: Bool) {
-    guard case .arrow(var state) = mode else { return }
+  func finish(_ state: ArrowState, commit: Bool) {
+    var next = state
 
-    state.leaving = ArrowState.Leaving(started: nil, stays: commit || state.reduceMotion)
-    mode = .arrow(state)
+    next.leaving = ArrowState.Leaving(started: nil, stays: commit || state.reduceMotion)
+    mode = .arrow(next)
     startLink()
   }
 

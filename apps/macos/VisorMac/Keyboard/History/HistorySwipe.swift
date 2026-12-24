@@ -53,7 +53,6 @@ final class HistorySwipe {
     let direction: HistoryDirection
     let step: Step?
     let overPage: Bool
-    let drawn: Bool
     var travel: Travel
     var arm = HistorySwipeArm()
   }
@@ -396,8 +395,7 @@ final class HistorySwipe {
     _ step: Step?, on stage: HistorySwipeStageView, direction: HistoryDirection, travel: Travel,
     from current: HistorySnapshot?, overPage: Bool
   ) {
-    var active = ActiveGesture(
-      stage: stage, direction: direction, step: step, overPage: overPage, drawn: current != nil, travel: travel)
+    var active = ActiveGesture(stage: stage, direction: direction, step: step, overPage: overPage, travel: travel)
     let fired = active.arm.update(
       travel: travel.x * direction.sign, width: stage.stageWidth, canNavigate: step != nil)
 
@@ -405,16 +403,15 @@ final class HistorySwipe {
 
     gesture = active
 
-    guard let current else {
+    if let current {
+      stage.beginInteractive(
+        direction: direction, current: current,
+        destination: step.flatMap { pictures(for: $0, leaving: current, on: stage) },
+        hasDestination: step != nil, reduceMotion: reduceMotion)
+    } else {
       stage.beginArrow(direction: direction, reduceMotion: reduceMotion)
-
-      return stage.updateArrow(rawTranslation: travel.x, armed: active.arm.armed)
     }
 
-    stage.beginInteractive(
-      direction: direction, current: current,
-      destination: step.flatMap { pictures(for: $0, leaving: current, on: stage) },
-      hasDestination: step != nil, reduceMotion: reduceMotion)
     stage.updateInteractive(rawTranslation: travel.x, armed: active.arm.armed, hapticFired: fired)
   }
 
@@ -432,12 +429,8 @@ final class HistorySwipe {
 
       if fired { Haptics.levelChange() }
 
-      if active.drawn {
-        active.stage.updateInteractive(
-          rawTranslation: active.travel.x, armed: active.arm.armed, hapticFired: fired)
-      } else {
-        active.stage.updateArrow(rawTranslation: active.travel.x, armed: active.arm.armed)
-      }
+      active.stage.updateInteractive(
+        rawTranslation: active.travel.x, armed: active.arm.armed, hapticFired: fired)
 
       gesture = active
 
@@ -465,14 +458,6 @@ final class HistorySwipe {
       && HistorySwipePhysics.shouldCommit(
         rawTranslation: active.travel.x, velocity: velocity, direction: active.direction,
         width: active.stage.stageWidth, canNavigate: active.step != nil)
-
-    guard active.drawn else {
-      active.stage.finishArrow(commit: commit)
-
-      if commit, let step = active.step { runCommit(step) }
-
-      return
-    }
 
     active.stage.finishInteractive(commit: commit, velocity: velocity) { [weak self] in
       if let step = active.step { self?.runCommit(step) }
