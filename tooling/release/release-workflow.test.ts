@@ -27,6 +27,7 @@ const WorkflowSchema = z.object({
   jobs: z.record(
     z.string(),
     z.object({
+      'runs-on': z.string(),
       environment: z.optional(z.string()),
       permissions: z.optional(z.record(z.string(), z.string())),
       steps: z.array(StepSchema),
@@ -125,6 +126,12 @@ test('only a job in the release environment, which the owner approves, reads a s
   for (const job of readers) {
     expect(job.environment).toBe('release');
   }
+});
+
+test.failing('no job waits for a GitHub Mac', () => {
+  const runners = Object.values(workflow.jobs).map((job) => job['runs-on']);
+
+  expect(runners.filter((runner) => !runner.startsWith('ubuntu-'))).toEqual([]);
 });
 
 test('only a tag starts it, and only the publish job, which runs no checkout, writes', () => {
