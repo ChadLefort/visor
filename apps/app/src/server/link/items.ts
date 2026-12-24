@@ -8,6 +8,8 @@ import { itemPage } from '@visor/shared/navigation/web-shell';
 import type { LinkedActivity } from '@visor/shared/notifications/push';
 import type { Run } from '@visor/shared/workflow/orchestration';
 
+import { standingOf, WORKING } from '~/server/orchestration/run-news';
+
 type Self = Pick<LinkMember, 'url' | 'name'>;
 
 type RunRow = NonNullable<Ticket['runs']>[number];
@@ -126,6 +128,17 @@ const linkedItem = (
     updatedAt,
   };
 };
+
+export const standingsIn = (
+  dashboard: Pick<Dashboard, 'tickets' | 'chats'>,
+  commands: readonly string[],
+) =>
+  Object.fromEntries([
+    ...conversationsOf(dashboard).flatMap((item) =>
+      item.runOf?.instance && !item.archivedAt ? [[item.key, standingOf(item)] as const] : [],
+    ),
+    ...commands.map((id) => [id, WORKING] as const),
+  ]);
 
 const onNow = (item: Ticket) =>
   Boolean(item.snoozedUntil || needsOwner(item) || item.status === 'running');

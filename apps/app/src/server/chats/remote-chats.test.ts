@@ -22,7 +22,7 @@ afterEach(async () => {
   setSystemTime();
 });
 
-const fixture = async () => {
+const fixture = async (away: string[] = []) => {
   setSystemTime(1000);
 
   const harness = await Harness.open(
@@ -45,16 +45,24 @@ const fixture = async () => {
     } as StoredItem;
   }, BACKGROUND_CONTEXT);
 
+  const asked: string[] = [];
+
   const remote = createRemoteChats({
     conversationFor: async () => conversation,
     harness: () => harness,
     other: (url) => [MAC, STUDIO].find((member) => member.url === url),
-    ask: async () => ({ chats: [] }),
+    ask: async (url) => {
+      asked.push(url);
+
+      return { chats: [] };
+    },
+    isAway: (url) => away.includes(url),
     context: BACKGROUND_CONTEXT,
   });
 
   return {
     remote,
+    asked,
     advance: (ms: number) => {
       setSystemTime(Date.now() + ms);
     },
@@ -153,6 +161,18 @@ test('startOn passes continue through to remote.record so only carries-on re-mar
   await linked.startOn('Mac', { prompt: 'Follow up', origin, continue: macChat.key });
   await remote.record('chat-1', { ...STUDIO, ...studioChat });
   expect((await remote.note(STUDIO, reportFor(studioChat, 'idle:2'))).round).toBeUndefined();
+});
+
+test('a chat on an instance known to be away is listed without asking it', async () => {
+  const { remote, asked } = await fixture([MAC.url]);
+
+  await remote.record('chat-1', { ...MAC, key: 'chat-mac', summary: 'Audit' });
+  await remote.record('chat-1', { ...STUDIO, key: 'chat-studio', summary: 'Check' });
+
+  expect(await remote.list('chat-1')).toEqual([
+    { instance: MAC, key: 'chat-mac', summary: 'Audit', number: 1 },
+  ]);
+  expect(asked).toEqual([STUDIO.url]);
 });
 
 test('a removed chat that still owed an answer closes the round others waited in', async () => {

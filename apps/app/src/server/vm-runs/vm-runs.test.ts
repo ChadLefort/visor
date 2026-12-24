@@ -32,14 +32,16 @@ afterEach(closePeers);
 
 const linesOn = (instance: string) => [{ title: 'API part', brief: 'Change the API.', instance }];
 
-const world = async () => {
+const RARELY = { pollMs: 10 * 60_000 };
+
+const world = async (timings = {}) => {
   const { tower: home, mac: there } = await checkouts();
   const vm = await openVmVisor(there);
 
   const mac = await openMac(there, {}, { vmVisors: vm.outside, timings: { vmRetryMs: 20 } });
 
   const url = vmAddress({ folder: there, machine: MAC });
-  const tower = await openTower(home, linesOn(url));
+  const tower = await openTower(home, linesOn(url), { timings });
 
   return { vm, mac, tower, url, home, there };
 };
@@ -51,14 +53,14 @@ const keyIn = async ({ app }: VmVisor) =>
     return Object.keys(tickets)[0];
   });
 
-const ownVm = async (lines: Parameters<typeof openTower>[1]) => {
+const ownVm = async (lines: Parameters<typeof openTower>[1], timings = {}) => {
   const { tower: home } = await checkouts();
   const vm = await openVmVisor(home);
   const url = vmAddress({ folder: home, machine: '' });
 
   const tower = await openTower(home, lines ?? linesOn(url), {
     vmVisors: vm.outside,
-    timings: { vmRetryMs: 20 },
+    timings: { vmRetryMs: 20, ...timings },
   });
 
   return { vm, tower, url, home };
@@ -120,6 +122,33 @@ test('a part runs in a linked machine’s VM, asks its owner there, and its bran
     expect(vm.words()).not.toContain(outside);
   }
 }, 60_000);
+
+test.each([
+  ['a linked machine’s VM', () => world(RARELY)],
+  ['this machine’s own VM', () => ownVm(undefined, RARELY)],
+])(
+  'a part in %s is heard of the moment it hands back, long before it is looked at again',
+  async (_, open) => {
+    const { tower } = await open();
+
+    await tower.split.startSplit('PROJ-1');
+    await eventually(
+      async () => (await tower.conversations.snapshot('PROJ-1')).ticket.runsWaiting?.length,
+    );
+    await settle(tower, 'PROJ-1');
+    await tower.conversations.message(
+      'PROJ-1',
+      'Tell API part: Use v2.',
+      'followUp',
+      'owner-1',
+      [],
+    );
+    await eventually(
+      async () => (await tower.split.readSplit('PROJ-1'))?.runs[0]?.state === 'handed-back',
+    );
+  },
+  60_000,
+);
 
 test('a command runs in the VM against the conversation’s uncommitted work', async () => {
   const { vm, tower } = await world();

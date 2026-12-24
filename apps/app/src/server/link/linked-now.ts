@@ -37,6 +37,7 @@ const readShared = (answer: unknown) => {
       items: now.items,
       ...(now.splits ? { splits: now.splits } : {}),
       ...(now.commands === undefined ? {} : { commands: now.commands }),
+      ...(now.standings ? { standings: now.standings } : {}),
       ...(now.vms ? { vms: now.vms } : {}),
       ...(shared?.needs ? { needs: shared.needs } : {}),
       ...(shared?.hiding ? { hiding: shared.hiding } : {}),
@@ -214,6 +215,11 @@ const createReading = (state: LinkState, heardVms: HeardVms, heard: Heard) => {
       const entries = await Promise.all(peersOf(state).map((instance) => read(instance)));
 
       return entries.filter(({ instance }) => otherInstance(state, instance.url));
+    },
+    nowOn: async (url: string) => {
+      const instance = otherInstance(state, url);
+
+      return instance && read(instance);
     },
     linkedChanges: watchers.count,
     watchLinked: watchers.watch,

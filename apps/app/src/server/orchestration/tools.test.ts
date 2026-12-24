@@ -25,7 +25,14 @@ const toolsOf = (dependencies: MoveDependencies) =>
     exec: {
       peers: dependencies.peers,
       temp: tmpdir(),
-      task: createExecWatchTask({ peers: dependencies.peers }),
+      task: createExecWatchTask({
+        peers: dependencies.peers,
+        newsOf: async () => ({
+          settling: false,
+          within: (ms) => ms,
+          changed: async () => undefined,
+        }),
+      }),
     },
   });
 

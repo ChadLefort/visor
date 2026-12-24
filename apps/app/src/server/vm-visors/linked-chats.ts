@@ -2,6 +2,7 @@ import type { Ticket } from '@visor/shared/chats/ticket';
 import { RequestError } from '@visor/shared/responses';
 
 import type { ChatTurn } from '~/server/chats/turn';
+import type { News } from '~/server/runtime/news';
 
 import type { VmChatList } from './chat-list';
 import type { VmFiles } from './files';
@@ -13,7 +14,7 @@ import type { VmChatStarts } from './start';
 import type { GuestMessage } from './start-follow-ups';
 import { createMessenger } from './start-post';
 import { createMovingWait } from './turns';
-import type { createNews, createVmTurns } from './turns';
+import type { createVmTurns } from './turns';
 import type { UndeliveredMessages } from './undelivered';
 import { unsentSince } from './unsent';
 
@@ -24,7 +25,7 @@ type Options = {
   files: VmFiles;
   undelivered: Pick<UndeliveredMessages, 'of'>;
   listed: ListedVms;
-  news: ReturnType<typeof createNews>;
+  news: News;
   readAwake: ReturnType<typeof createVmTurns>['readAwake'];
 };
 

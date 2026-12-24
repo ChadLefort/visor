@@ -144,7 +144,7 @@ On [linked](/docs/settings/instances/#link-instances) instances, each split line
 
 Remote runs use the target instance's workflow for that project, matching a line's workflow only if the same workflow ID exists there, even if Orchestrator is off on the remote instance. The target must support the selected model.
 
-Visor polls remote runs every 30 seconds and brings reports and questions back under the remote instance's name. Runs that need to clone first or pull a branch show a status note while preparing.
+The other instance or VM says when a run asks something or hands back, and its report or question comes back right away under that instance's name. If that message gets lost, Visor looks at the run itself within 2 minutes. Runs that need to clone first or pull a branch show a status note while preparing.
 
 ### Runs in VMs
 

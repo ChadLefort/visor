@@ -43,6 +43,8 @@ type ExecState = { phase: 'prepare' } | ({ phase: 'add' | 'run' | 'running' | 'c
 const execKey = (caller: Peer, request: Pick<LinkedRunExecRequest, 'origin' | 'exec'>) =>
   `${caller.url} ${request.origin} ${request.exec}`;
 
+const execIn = (key: string) => key.slice(key.lastIndexOf(' ') + 1);
+
 const replyOf = ({ at: _at, task: _task, ...reply }: PeerExec): LinkedRunExecReply => reply;
 
 const git = (args: readonly string[]) => captureGit(args, { stderr: 'ignore', timeout: 120_000 });
@@ -345,7 +347,9 @@ export const createPeerExec = (
   return {
     task,
     working: async () =>
-      Object.values(await store.read()).filter((exec) => exec.state === 'working').length,
+      Object.entries(await store.read()).flatMap(([key, exec]) =>
+        exec.state === 'working' ? [execIn(key)] : [],
+      ),
     execFor: async (caller: Peer, request: LinkedRunExecRequest): Promise<LinkedRunExecReply> => {
       await store.prune();
 

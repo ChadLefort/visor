@@ -1,4 +1,3 @@
-import { withAbortSignal } from '@earendil-works/chord/context';
 import { CouncilSchema } from '@visor/shared/agents/council';
 import { apiPath } from '@visor/shared/api/api-paths';
 import { isArchived } from '@visor/shared/chats/archive';
@@ -11,6 +10,8 @@ import * as z from 'zod/mini';
 import type { IdleChatWait } from '~/server/chats/read-turn';
 import type { ChatTurn } from '~/server/chats/turn';
 import { ownerWaitWords } from '~/server/conversations/owner-wait';
+import { waitWhile } from '~/server/runtime/news';
+import type { News } from '~/server/runtime/news';
 
 import { answerOf } from './answers';
 import type { VmChatList } from './chat-list';
@@ -24,46 +25,18 @@ const SnapshotSchema = z.object({
   council: z.optional(CouncilSchema),
 });
 
-export const createNews = () => {
-  let next = Promise.withResolvers<void>();
-
-  return {
-    next: () => next.promise,
-    tell: () => {
-      next.resolve();
-      next = Promise.withResolvers();
-    },
-  };
-};
-
 type Options = {
   list: VmChatList;
   guests: Guests;
   starts: Pick<VmChatStarts, 'get'>;
-  news: ReturnType<typeof createNews>;
+  news: News;
   forward: (request: Request, key: string) => Promise<Response>;
 };
 
 export const createMovingWait =
-  (news: ReturnType<typeof createNews>, moving: (key: string) => Promise<boolean>): IdleChatWait =>
-  async (key, ms, context) => {
-    const timeout = AbortSignal.timeout(ms);
-    const { abortSignal } = withAbortSignal(timeout, context);
-    const stopped = Promise.withResolvers<void>();
-
-    abortSignal?.addEventListener('abort', () => stopped.resolve(), { once: true });
-
-    for (;;) {
-      const next = news.next();
-
-      if (!(await moving(key))) return true;
-
-      await Promise.race([next, stopped.promise]);
-      context.abortSignal?.throwIfAborted();
-
-      if (timeout.aborted) return false;
-    }
-  };
+  (news: News, moving: (key: string) => Promise<boolean>): IdleChatWait =>
+  (key, ms, context) =>
+    waitWhile(news, () => moving(key), ms, context);
 
 export const createVmTurns = ({ list, guests, starts, news, forward }: Options) => {
   const ask = async (key: string, path: string, init?: RequestInit) =>

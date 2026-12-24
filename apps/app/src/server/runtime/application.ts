@@ -126,7 +126,7 @@ import {
   linkIdentity,
   pairingSelf,
 } from '~/server/link/application-link';
-import { linkedItems, runsInVms } from '~/server/link/items';
+import { linkedItems, runsInVms, standingsIn } from '~/server/link/items';
 import { createPairing } from '~/server/link/pairing';
 import type { LinkService } from '~/server/link/service';
 import { createBackground } from '~/server/local-backend/background';
@@ -1093,7 +1093,8 @@ const nowItemsOf = (core: ApplicationCore, parts: NowParts) => async () => {
     ),
     ...needs,
     ...fields,
-    commands,
+    commands: commands.length,
+    standings: standingsIn(current, commands),
     ...(vms.last().length ? { vms: [...vms.last()] } : {}),
   };
 };

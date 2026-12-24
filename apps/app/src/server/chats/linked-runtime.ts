@@ -1,6 +1,6 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { LINK_REPORT_PATH } from '@visor/shared/link/link';
-import { vmAt } from '@visor/shared/link/vm-address';
+import { machineOf, vmAt } from '@visor/shared/link/vm-address';
 import type { ModelChoice } from '@visor/shared/models/model-options';
 
 import { setArchived } from '~/server/archive/archive';
@@ -118,6 +118,7 @@ export const createLinkedChatServices = (
     harness: late.harness,
     other: route.other,
     ask: route.ask,
+    isAway: (url) => late.link().isAway(machineOf(url)),
     context,
   });
 

@@ -11,4 +11,5 @@ export const SharedNeedsSchema = z.object({
 
 export type SharedNeeds = z.infer<typeof SharedNeedsSchema>;
 
-export type LinkedNeedsNow = (LinkedNow[number] & SharedNeeds & { commands?: number })[];
+export type LinkedNeedsNow = (LinkedNow[number] &
+  SharedNeeds & { commands?: number; standings?: Record<string, string> })[];
