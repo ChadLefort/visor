@@ -108,15 +108,23 @@ final class PullFilesModel {
   }
 
   func load(_ app: AppModel) async {
-    async let detail: Void = loadPull(app)
+    async let detail: Void = showPull(app)
 
     await loadDiff(app)
     await detail
   }
 
+  func refresh(_ app: AppModel, withDiff: Bool) async {
+    await pull.load(app.client) { [repository, number] _ in
+      try await app.queries.refreshPull(repository, number)
+    }
+
+    if withDiff { await loadDiff(app) }
+  }
+
   func loadDiff(_ app: AppModel) async {
     let queries = app.queries
-    async let marks = Task { try? await queries.fetch(GitHubService.viewedFiles(repository, number)) }
+    async let marks: Void = loadMarks(queries)
 
     await diff.load(app.client) { [repository, number] _ in
       let files = try await queries.fetch(GitHubService.diff(repository, number))
@@ -125,11 +133,22 @@ final class PullFilesModel {
       return Diff(files: files, width: CodeLine.width(lines))
     }
 
-    if let seen = await marks.value {
-      viewed = seen
-      confirmed = seen
-      folded.formUnion(seen)
-    }
+    await marks
+  }
+
+  private func loadMarks(_ queries: QueryStore) async {
+    let marks = GitHubService.viewedFiles(repository, number)
+    let held = queries[marks].value ?? []
+
+    if !held.isEmpty { show(held, folding: held) }
+
+    if let seen = try? await queries.fetch(marks) { show(seen, folding: seen.subtracting(held)) }
+  }
+
+  private func show(_ seen: Set<String>, folding: Set<String>) {
+    viewed = seen
+    confirmed = seen
+    folded.formUnion(folding)
   }
 
   func showPull(_ app: AppModel) async {

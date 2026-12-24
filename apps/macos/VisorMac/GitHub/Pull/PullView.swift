@@ -81,11 +81,11 @@ struct PullView: View {
     .pageTitle(repository, subtitle: "Pull request \(number.issueReference)")
     .overlay { ResourceStatus(resource: model.pull, failure: "Can't read \(number.issueReference)", ghosted: true) }
     .task {
-      await model.showPull(app)
-
-      if model.diff.value == nil { await model.loadDiff(app) }
+      if model.diff.value == nil { await model.load(app) } else { await model.showPull(app) }
     }
-    .task(id: tab) { if tab == .files, model.diff.value == nil { await model.loadDiff(app) } }
+    .onChange(of: tab) {
+      if tab == .files, model.diff.problem != nil { Task { await model.loadDiff(app) } }
+    }
   }
 
   private func top(_ detail: GithubPullDetail) -> some View {
@@ -289,9 +289,7 @@ struct PullView: View {
   private var detail: GithubPullDetail? { model.pull.value }
 
   private func refresh() async {
-    await model.loadPull(app)
-
-    if tab == .files { await model.loadDiff(app) }
+    await model.refresh(app, withDiff: tab == .files)
   }
 
   private func change(_ action: GithubPullStatusAction) async {
