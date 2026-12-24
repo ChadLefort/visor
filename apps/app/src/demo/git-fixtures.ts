@@ -236,6 +236,26 @@ const previewAndStop = async (git: Panel) => {
   return { previews, stopped, stoppedStatus };
 };
 
+const readGraphs = async (git: Panel) => {
+  const target = { key: 'TEST-431' };
+  const all = { scope: 'all', lanes: 2, remotes: true, others: 'dim' } as const;
+  const graph = await git.graph(target, all);
+
+  const found = graph.rows.find(
+    ({ subject }) => subject === 'TEST-431: Greet test subjects by name',
+  );
+
+  if (!found) throw new Error('The demo repository has no commit greeting test subjects.');
+
+  const graphs = {
+    search: await git.graph(target, { ...all, query: found.short }),
+    focus: await git.graph(target, { ...all, focus: 'TEST-433-sign-in-copy' }),
+    author: await git.graph(target, { ...all, author: found.author.email, others: 'hide' }),
+  };
+
+  return { graph, graphs, found };
+};
+
 export const captureGitFixtures = async () => {
   const root = await mkdtemp(join(tmpdir(), 'visor-git-fixtures-'));
 
@@ -259,21 +279,7 @@ export const captureGitFixtures = async () => {
     pushElsewhere(repository);
     await conflictingBranch(repository, worktree);
 
-    const all = { scope: 'all', lanes: 2, remotes: true, others: 'dim' } as const;
-    const graph = await git.graph(target, all);
-
-    const found = graph.rows.find(
-      ({ subject }) => subject === 'TEST-431: Greet test subjects by name',
-    );
-
-    if (!found) throw new Error('The demo repository has no commit greeting test subjects.');
-
-    const graphs = {
-      search: await git.graph(target, { ...all, query: found.short }),
-      focus: await git.graph(target, { ...all, focus: 'TEST-433-sign-in-copy' }),
-      author: await git.graph(target, { ...all, author: found.author.email, others: 'hide' }),
-    };
-
+    const { graph, graphs, found } = await readGraphs(git);
     const authors = await git.authors(target, { query: '' });
     const asks = await askAndResolve(git, merge, found.short);
 

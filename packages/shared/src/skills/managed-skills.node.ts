@@ -266,6 +266,42 @@ const baseStatus = (directory: string, bundle: SkillBundle) => ({
 const errorText = (error: unknown) =>
   error instanceof Error ? error.message : 'Could not read skill.';
 
+const inspectLinked = async (
+  item: ReturnType<typeof baseStatus>,
+  home: string,
+): Promise<SkillStatusItem> => {
+  const { path: target } = item;
+
+  try {
+    const raw = await readlink(target);
+    const targetInfo = await stat(target).catch(() => undefined);
+
+    const resolved = targetInfo
+      ? await realpath(target).catch(() => resolve(dirname(target), raw))
+      : resolve(dirname(target), raw);
+
+    const canonicalHome = targetInfo ? await realpath(home).catch(() => home) : home;
+
+    const linkTarget = contains(home, resolved)
+      ? abbreviateHome(resolved, home)
+      : abbreviateHome(resolved, canonicalHome);
+
+    if (!targetInfo?.isDirectory() || !(await hasReadableSkillFile(target))) {
+      return {
+        ...item,
+        status: 'unreadable',
+        installed: false,
+        linkTarget,
+        error: 'Broken symlink or missing SKILL.md.',
+      };
+    }
+
+    return { ...item, status: 'linked', installed: true, linkTarget };
+  } catch (error) {
+    return { ...item, status: 'unreadable', installed: false, error: errorText(error) };
+  }
+};
+
 const inspectSkill = async (
   directory: string,
   bundle: SkillBundle,
@@ -287,34 +323,7 @@ const inspectSkill = async (
   }
 
   if (entry.isSymbolicLink()) {
-    try {
-      const raw = await readlink(target);
-      const targetInfo = await stat(target).catch(() => undefined);
-
-      const resolved = targetInfo
-        ? await realpath(target).catch(() => resolve(dirname(target), raw))
-        : resolve(dirname(target), raw);
-
-      const canonicalHome = targetInfo ? await realpath(home).catch(() => home) : home;
-
-      const linkTarget = contains(home, resolved)
-        ? abbreviateHome(resolved, home)
-        : abbreviateHome(resolved, canonicalHome);
-
-      if (!targetInfo?.isDirectory() || !(await hasReadableSkillFile(target))) {
-        return {
-          ...item,
-          status: 'unreadable',
-          installed: false,
-          linkTarget,
-          error: 'Broken symlink or missing SKILL.md.',
-        };
-      }
-
-      return { ...item, status: 'linked', installed: true, linkTarget };
-    } catch (error) {
-      return { ...item, status: 'unreadable', installed: false, error: errorText(error) };
-    }
+    return inspectLinked(item, home);
   }
 
   if (!entry.isDirectory()) return { ...item, status: 'foreign', installed: false };
@@ -395,6 +404,37 @@ export const inspectSkills = async (
   };
 };
 
+const stageSkill = async (
+  staging: string,
+  bundle: SkillBundle,
+  cliId: string,
+  preserveSlashOnly: boolean,
+) => {
+  await mkdir(staging, { recursive: true });
+
+  for (const [file, raw] of Object.entries(bundle.files)) {
+    const content =
+      file === 'SKILL.md' && preserveSlashOnly && !hasSlashOnly(raw)
+        ? (withSlashOnly(raw, true) ?? raw)
+        : raw;
+
+    const destination = join(staging, file);
+
+    await mkdir(dirname(destination), { recursive: true });
+    await writeFile(destination, content, 'utf8');
+  }
+
+  const manifest: SkillManifest = {
+    version: SKILL_MANIFEST_VERSION,
+    name: bundle.name,
+    cli: cliId,
+    ...(bundle.version === undefined ? {} : { bundleVersion: bundle.version }),
+    files: bundleHashes(bundle.files),
+  };
+
+  await writeFile(join(staging, SKILL_MANIFEST_FILE), `${JSON.stringify(manifest, null, 2)}\n`);
+};
+
 const writeManagedSkill = async (
   directory: string,
   bundle: SkillBundle,
@@ -409,29 +449,7 @@ const writeManagedSkill = async (
   const backup = join(directory, `.visor-skill-backup-${token}`);
 
   try {
-    await mkdir(staging, { recursive: true });
-
-    for (const [file, raw] of Object.entries(bundle.files)) {
-      const content =
-        file === 'SKILL.md' && preserveSlashOnly && !hasSlashOnly(raw)
-          ? (withSlashOnly(raw, true) ?? raw)
-          : raw;
-
-      const destination = join(staging, file);
-
-      await mkdir(dirname(destination), { recursive: true });
-      await writeFile(destination, content, 'utf8');
-    }
-
-    const manifest: SkillManifest = {
-      version: SKILL_MANIFEST_VERSION,
-      name: bundle.name,
-      cli: cliId,
-      ...(bundle.version === undefined ? {} : { bundleVersion: bundle.version }),
-      files: bundleHashes(bundle.files),
-    };
-
-    await writeFile(join(staging, SKILL_MANIFEST_FILE), `${JSON.stringify(manifest, null, 2)}\n`);
+    await stageSkill(staging, bundle, cliId, preserveSlashOnly);
 
     const existing = await lstat(target).catch(() => undefined);
 

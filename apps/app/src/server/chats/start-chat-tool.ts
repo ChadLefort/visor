@@ -147,22 +147,37 @@ const carryOn = async (
 const PRIMARY_ONLY_CHAT =
   'Only the primary starts chats. End your turn and say in your answer what the chat should do.';
 
+const primaryItem = async (
+  api: ToolExecutionApi,
+  readWorkflows: ReadWorkflows,
+  context: Context,
+) => {
+  const { owner, item } = await readOwnedItem(api, api.conversationId, context);
+
+  if (owner !== api.conversationId) throw new Error(PRIMARY_ONLY_CHAT);
+
+  if (!item) throw new Error('Only the primary agent can start a chat.');
+
+  const refused = await startRefusal(item, readWorkflows);
+
+  if (refused) throw new Error(refused);
+
+  return item;
+};
+
+const modelNamed = (name: string | undefined) => {
+  const model = name === undefined ? undefined : parseModelReference(name);
+
+  if (name !== undefined && !model) throw new Error(MODEL_FORMAT);
+
+  return model;
+};
+
 export const startChatFor =
   ({ start, startOn, readWorkflows }: StartChatDependencies) =>
   async (args: ChatArgs, api: ToolExecutionApi, context: Context) => {
-    const { owner, item } = await readOwnedItem(api, api.conversationId, context);
-
-    if (owner !== api.conversationId) throw new Error(PRIMARY_ONLY_CHAT);
-
-    if (!item) throw new Error('Only the primary agent can start a chat.');
-
-    const refused = await startRefusal(item, readWorkflows);
-
-    if (refused) throw new Error(refused);
-
-    const model = args.model === undefined ? undefined : parseModelReference(args.model);
-
-    if (args.model !== undefined && !model) throw new Error(MODEL_FORMAT);
+    const item = await primaryItem(api, readWorkflows, context);
+    const model = modelNamed(args.model);
 
     // A call the model made while this instance was still linked to another.
     if ((args.chat || args.instance) && !startOn) throw new Error(NOT_LINKED);
