@@ -45,7 +45,7 @@ const candidates = (items: readonly Ticket[]) =>
 
 const pullIds = (pulls: GithubPulls | undefined) => new Set((pulls?.authored ?? []).map(pullId));
 
-export const pullsToSettle = (items: readonly Ticket[], open: GithubPulls | undefined) => {
+const pullsToSettle = (items: readonly Ticket[], open: GithubPulls | undefined) => {
   if (!open) return [];
 
   const ids = pullIds(open);
@@ -57,7 +57,7 @@ export const pullsToSettle = (items: readonly Ticket[], open: GithubPulls | unde
   });
 };
 
-export const archiveCandidates = (dashboard: Dashboard) => {
+const archiveCandidates = (dashboard: Dashboard) => {
   const pinned = new Set(
     (dashboard.pins ?? []).flatMap((pin) => (pin.kind === 'item' ? [pin.key] : [])),
   );
@@ -65,7 +65,7 @@ export const archiveCandidates = (dashboard: Dashboard) => {
   return candidates(conversationsOf(dashboard)).filter((item) => !pinned.has(item.key));
 };
 
-export const shippedReasons = (
+const shippedReasons = (
   items: readonly Ticket[],
   {
     board,
@@ -143,8 +143,9 @@ export const createShippedArchive = ({ dashboard, work, merged, archive }: Shipp
   };
 
   return {
+    check,
     start: () => {
-      timer = setInterval(() => check().catch(failed), QUERY_TIMING.githubPulls.every);
+      timer = setInterval(() => void check().catch(failed), QUERY_TIMING.githubPulls.every);
       timer.unref();
     },
     close: () => clearInterval(timer),
