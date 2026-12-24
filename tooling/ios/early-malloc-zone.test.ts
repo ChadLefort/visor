@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { ROOT } from '../repo';
-import { EARLY_MALLOC_ZONE } from './ios-cef';
+import { EARLY_MALLOC_ZONE } from './cef-pin';
 
 const roots: string[] = [];
 

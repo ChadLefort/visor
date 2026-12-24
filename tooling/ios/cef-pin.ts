@@ -6,3 +6,7 @@ export const CEF = {
   build: '156.0.7+g47dbc1d+chromium-156.0.8078.17',
   sha256: 'd9a4e98dfde499bfecc49ec2290395fbfffc3923fed5f967bb95c6e05e03e903',
 };
+
+// oxlint-disable-next-line visor/comments -- Chromium looks this name up in early_zone_registration_utils_apple.h
+/** The malloc zone `early-malloc-zone.c` registers, which Chromium has to know to load safely beside other threads. */
+export const EARLY_MALLOC_ZONE = 'DelegatingDefaultZoneForPartitionAlloc';
