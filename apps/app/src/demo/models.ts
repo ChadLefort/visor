@@ -6,6 +6,7 @@ import type {
 } from '@earendil-works/pi-ai/providers/faux';
 import { usageAccountsPath, usageResetLabel } from '@visor/shared/models/provider-usage';
 import type { ProviderUsageAccount } from '@visor/shared/models/provider-usage';
+import { VM_PROVIDER } from '@visor/shared/vms/vm-models';
 
 import type { ApplicationModelsOptions } from '~/server/models/model-runtime';
 import { homeDirectory } from '~/server/runtime/home';
@@ -16,33 +17,34 @@ const IMAGES: FauxModelDefinition['input'] = ['text', 'image'];
 
 export const DEMO_MODEL = 'claude-opus-5-6';
 
-const PROVIDERS: { provider: string; models: FauxModelDefinition[] }[] = [
+export type ProviderModels = { provider: string; models: FauxModelDefinition[] };
+
+const CLAUDE_MODELS: FauxModelDefinition[] = [
   {
-    provider: 'anthropic',
-    models: [
-      {
-        id: DEMO_MODEL,
-        name: 'Claude Opus 5.6',
-        reasoning: true,
-        input: IMAGES,
-        contextWindow: 1_000_000,
-      },
-      {
-        id: 'claude-sonnet-5-6',
-        name: 'Claude Sonnet 5.6',
-        reasoning: true,
-        input: IMAGES,
-        contextWindow: 1_000_000,
-      },
-      {
-        id: 'claude-haiku-5-5',
-        name: 'Claude Haiku 5.5',
-        reasoning: true,
-        input: IMAGES,
-        contextWindow: 200_000,
-      },
-    ],
+    id: DEMO_MODEL,
+    name: 'Claude Opus 5.6',
+    reasoning: true,
+    input: IMAGES,
+    contextWindow: 1_000_000,
   },
+  {
+    id: 'claude-sonnet-5-6',
+    name: 'Claude Sonnet 5.6',
+    reasoning: true,
+    input: IMAGES,
+    contextWindow: 1_000_000,
+  },
+  {
+    id: 'claude-haiku-5-5',
+    name: 'Claude Haiku 5.5',
+    reasoning: true,
+    input: IMAGES,
+    contextWindow: 200_000,
+  },
+];
+
+const PROVIDERS: ProviderModels[] = [
+  { provider: 'anthropic', models: CLAUDE_MODELS },
   {
     provider: 'openai-codex',
     models: [
@@ -55,6 +57,13 @@ const PROVIDERS: { provider: string; models: FauxModelDefinition[] }[] = [
     models: [{ id: 'qwen3-coder:30b', name: 'Qwen3 Coder 30B', contextWindow: 128_000 }],
   },
 ];
+
+export const GPT_SOL: ProviderModels = {
+  provider: 'openai-codex',
+  models: [{ id: 'gpt-6.2-sol', name: 'GPT-6.2 Sol', reasoning: true, contextWindow: 272_000 }],
+};
+
+export const VM_MODELS: ProviderModels = { provider: VM_PROVIDER, models: CLAUDE_MODELS };
 
 // From when the demo starts, as a provider's reset times stay put between reads.
 const resetIn = (startedAt: number, minutes: number) =>
@@ -146,12 +155,18 @@ const demoUsage = (): NonNullable<ApplicationModelsOptions['providerUsage']>['tr
   };
 };
 
-export const createDemoModels = (respond: FauxResponseFactory, tokensPerSecond?: number) => {
+export const createDemoModels = (
+  respond: FauxResponseFactory,
+  tokensPerSecond?: number,
+  added: ProviderModels[] = [],
+) => {
   const models = createModels();
+  const listed = [...PROVIDERS, ...added];
 
-  for (const definition of PROVIDERS) {
+  for (const provider of new Set(listed.map((item) => item.provider))) {
     const faux = fauxProvider({
-      ...definition,
+      provider,
+      models: listed.filter((item) => item.provider === provider).flatMap((item) => item.models),
       tokensPerSecond: tokensPerSecond ? undefined : 400,
     });
 

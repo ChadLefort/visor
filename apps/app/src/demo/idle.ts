@@ -2,7 +2,7 @@ import type { Application } from '~/server/runtime/application';
 
 const isIdle = async (app: Application) => {
   const { tickets, chats = [] } = await app.dashboard();
-  const items = [...tickets, ...chats];
+  const items = [...tickets, ...chats].filter(({ vm }) => !vm);
 
   if (items.some(({ status }) => status === 'running')) return false;
 
