@@ -177,6 +177,19 @@ struct InstanceSwitchingTests {
     #expect(sources.weather == nil)
   }
 
+  @Test func homeLoadsItsCardsAgainOnceItReachesAServer() throws {
+    let (home, _) = try makeClients()
+    let sources = HomeSources()
+    let unreached = sources.origin(of: HomeCard.defaults, dashboard: nil)
+
+    sources.attach(QueryStore(client: home, disk: nil))
+
+    let reached = sources.origin(of: HomeCard.defaults, dashboard: nil)
+
+    #expect(reached != unreached)
+    #expect(sources.origin(of: HomeCard.defaults, dashboard: nil) == reached)
+  }
+
   @Test func appModelPreservesNavigationAndCachedGroupAcrossInstanceSwitches() async throws {
     let (home, remote) = try makeClients()
     let app = AppModel(showing: home)

@@ -56,6 +56,7 @@ final class PaneCanvasView: NSView {
   var link: CADisplayLink?
   var dragLink: CADisplayLink?
   var liveDrag: PaneLiveDividerDrag?
+  var pace = PanePace()
   private var monitor: Any?
   private var wantsKeys: PaneID?
   private var laid = CGSize.zero

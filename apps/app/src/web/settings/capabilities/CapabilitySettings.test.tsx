@@ -279,11 +279,11 @@ it('shows bundled skill actions for missing, outdated, and installed skills', as
     },
     {
       name: 'visor-private-cli',
-      description: 'Use the DESSA visor commands.',
+      description: 'Use the Acme visor commands.',
       installed: false,
       status: 'missing',
       origin: 'cli',
-      cliName: 'DESSA',
+      cliName: 'Acme',
     },
   ];
 
@@ -316,7 +316,7 @@ it('shows bundled skill actions for missing, outdated, and installed skills', as
 
   const panel = await page.findByRole('region', { name: 'Bundled skills' });
 
-  expect(panel.textContent).toContain('DESSA');
+  expect(panel.textContent).toContain('Acme');
   expect(panel.textContent).toContain('1 not installed · 1 update available');
 
   await page.user.click(within(panel).getByRole('button', { name: 'Install visor-private-cli' }));

@@ -15,9 +15,10 @@
 </p>
 
 - **Panes.** Open anything beside anything. Chats, files, terminals and the browser split the window, or take a tab of their own.
+- **Terminals.** Your [Rex](https://www.superlogical.com/rex) sessions from all your machines, as panes beside the chat and on your iPhone. Rex is by [Mitchell Hashimoto](https://github.com/mitchellh) and the team at Superlogical.
 - **Workflows.** Three stages for a small fix, eight for a ticket, or your own. Each stage waits for your OK, or runs on Auto.
 - **Orchestrate.** Big work splits up across the models and machines you pick, then comes back as one.
-- **VMs.** Give a chat its own VM, with its own checkout and dev servers.
+- **VMs.** Give a chat its own VM, with its own checkout and dev servers. They run on [devvm](https://devvm.dev) by [CJ Reynolds](https://github.com/w3cj).
 - **Needs you.** One list of what's waiting on you. Answer it there and it clears.
 - **iPhone.** The same chats in your pocket. TestFlight soon.
 
@@ -51,11 +52,11 @@ Visor uses its own built `visor` CLI, your existing `jira` and `gh` logins, and 
 
 ## How it works
 
-- Each task is one Pi Durable conversation, with its stage, mode and results stored on that conversation (`apps/app/src/server/workflow`).
+- Each task is one [Pi Durable](https://pi.dev/durable) conversation, with its stage, mode and results stored on that conversation (`apps/app/src/server/workflow`).
 - The agent finishes each stage with `stage`. Manual mode pauses for approval; Auto mode advances to the next stage. A blocked stage waits for your reply.
 - `prepare_workspace` creates a worktree via the CLI, installs dependencies, starts dev servers and moves the agent into it (`apps/app/src/server/workspaces/managed.ts`).
 - `apps/app/src/server/workflow/guard.ts` keeps Research and Branch read-only, requires a worktree for edits, blocks merges and default-branch pushes, and limits Jira writes to the Publish and Babysit handoff.
-- Pi Durable handles persistence, recovery and cancellation.
+- Pi Durable handles persistence, recovery and cancellation, so a chat goes on where it stopped. It and Pi are by [Mario Zechner](https://github.com/badlogic), [Armin Ronacher](https://github.com/mitsuhiko) and the team at [Earendil](https://github.com/earendil-works), and Visor wouldn't exist without them.
 
 ## Checks
 
@@ -80,9 +81,11 @@ For contributors: [contributor docs](docs/internal/README.md), [design](DESIGN.m
 
 ## Built on
 
-- [Pi](https://github.com/earendil-works/pi) and [Pi Durable](https://github.com/earendil-works/pi/tree/main/packages/durable) by Mario Zechner and Earendil (MIT).
+- [Pi](https://github.com/earendil-works/pi) and [Pi Durable](https://github.com/earendil-works/pi/tree/main/packages/durable) by Mario Zechner, Armin Ronacher and Earendil (MIT), for every chat and every run.
+- [Rex](https://www.superlogical.com/rex) by Mitchell Hashimoto and the Superlogical team for terminal sessions, which you install separately.
+- [Ghostty](https://github.com/ghostty-org/ghostty)'s terminal library by Mitchell Hashimoto and its contributors (MIT), for terminals in the Mac and iPhone apps.
 - [Electrobun](https://electrobun.dev), [TanStack Start](https://tanstack.com/start), [React Aria](https://react-spectrum.adobe.com/react-aria/) and [Bun](https://bun.sh).
-- [devvm](https://devvm.dev) by [w3cj](https://github.com/w3cj) (MIT) for VMs, which you install separately.
+- [devvm](https://devvm.dev) by CJ Reynolds (MIT) for VMs, which you install separately.
 
 Third-party licenses ship with each download and are summarized in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 

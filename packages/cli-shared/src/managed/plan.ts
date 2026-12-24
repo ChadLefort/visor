@@ -152,7 +152,11 @@ export const planServices = (provider: Pick<ManagedProvider, 'services'>, reques
   const visit = (id: string) => {
     const service = provider.services.find((item) => item.id === id);
 
-    if (!service) throw new ManagedError(`Unknown service: ${id}`);
+    if (!service) {
+      const known = provider.services.map((item) => item.id).join(', ');
+
+      throw new ManagedError(`Unknown service: ${id}. This project has ${known || 'none'}.`);
+    }
 
     if (ordered.includes(id)) return;
 

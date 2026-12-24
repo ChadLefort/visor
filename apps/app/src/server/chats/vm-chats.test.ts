@@ -348,7 +348,7 @@ test('a follow-up with a model that isn’t listed is refused before it’s sent
       chats: [{ url, key }],
       model: { provider: 'claude-code', modelId: 'claude-unlisted', thinkingLevel: 'high' },
     }),
-  ).toMatchObject({ status: 'failed', error: expect.stringContaining("isn't signed in") });
+  ).toMatchObject({ status: 'failed', error: expect.stringContaining("isn't available") });
   expect(vm.posted(GUEST_MESSAGES_PATH)).toEqual([]);
 });
 
