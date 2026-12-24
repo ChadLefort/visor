@@ -56,6 +56,15 @@ it('links bare web addresses in plain text and keeps everything else escaped', (
   expect(html('Bring <b>notes</b>')).toContain('Bring <b>notes</b>');
 });
 
+it('keeps a closing bracket the address opened, and leaves out one around it', () => {
+  const linked = (text: string) => /href="([^"]*)"/.exec(plain(text))?.[1];
+
+  expect(linked('See https://wiki.test/Portal_(game).')).toBe('https://wiki.test/Portal_(game)');
+  expect(linked('(see https://wiki.test/Portal_(game))')).toBe('https://wiki.test/Portal_(game)');
+  expect(linked('[https://meet.test/abc]')).toBe('https://meet.test/abc');
+  expect(linked('https://meet.test/find?id[]')).toBe('https://meet.test/find?id[]');
+});
+
 it('renders a Google invite with its breaks, links and list', () => {
   expect(
     html(
