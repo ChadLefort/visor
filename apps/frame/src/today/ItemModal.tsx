@@ -1,4 +1,4 @@
-import { dayNameText, spanText, untilText } from '@visor/frame-shared/devices/format';
+import { dayNameText, dueInText, spanText, untilText } from '@visor/frame-shared/devices/format';
 import { FRAME_LINK_TITLE_MAX } from '@visor/frame-shared/wire/frame';
 import type { FrameEvent, FrameToday } from '@visor/frame-shared/wire/frame';
 import { useEffect, useId, useRef, useState } from 'react';
@@ -7,7 +7,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { setTodoDone } from '../data/details-api';
 import { showNotice, useFrame } from '../data/store';
 import { useMinute } from '../time/clock';
-import { dayKeyText, dueInText } from '../time/format';
+import { dayKeyText } from '../time/format';
 import { FRAME_COPY } from '../ui/copy';
 import { Glyph } from '../ui/Glyph';
 import { Icon } from '../ui/Icon';
@@ -253,7 +253,7 @@ const TodoModal = ({
   if (!todo) return null;
 
   const done = marked ?? (found ? found.done : false);
-  const due = dueInText(todo.due, todo.overdue, new Date(minute));
+  const due = dueInText(todo.due, todo.overdue, minute);
 
   const toggle = () => {
     setBusy(true);

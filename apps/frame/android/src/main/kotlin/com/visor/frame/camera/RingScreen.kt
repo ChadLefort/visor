@@ -3,6 +3,7 @@ package com.visor.frame.camera
 import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
+import com.visor.frame.generated.FrameCopy
 import com.visor.frame.ui.IconView
 import com.visor.frame.ui.Ui
 import com.visor.frame.ui.pad
@@ -14,7 +15,7 @@ class RingScreen(private val ui: Ui, private val onDismiss: () -> Unit) {
   val slot: FrameLayout = ui.layer()
   private val icon: IconView = ui.icon("video", 24f)
   private val title = ui.text(18f, "muted", 500)
-  private val line = ui.text(30f, "text", 500, lines = 2).apply { text = "Someone’s at the front door" }
+  private val line = ui.text(30f, "text", 500, lines = 2).apply { text = FrameCopy.SOMEONE_AT_DOOR }
 
   init {
     ui.bind(view) { view.setBackgroundColor(it["bg-solid"]) }

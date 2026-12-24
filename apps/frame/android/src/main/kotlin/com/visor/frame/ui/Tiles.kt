@@ -12,6 +12,7 @@ import com.visor.frame.Actions
 import com.visor.frame.data.Entity
 import com.visor.frame.data.EntityKind
 import com.visor.frame.data.HomeCall
+import com.visor.frame.generated.FrameWire
 import com.visor.frame.logic.Devices
 import com.visor.frame.logic.Entities
 import com.visor.frame.logic.Formats
@@ -49,12 +50,10 @@ class ClimateTarget(private val actions: Actions, private val redraw: () -> Unit
           redraw()
         }
       }
-    }.also { main.postDelayed(it, PAUSE_MS) }
+    }.also { main.postDelayed(it, FrameWire.CLIMATE_PAUSE_MS) }
   }
 
   companion object {
-    const val PAUSE_MS = 600L
-
     fun key(entity: Entity) = "${entity.id}#target"
   }
 }

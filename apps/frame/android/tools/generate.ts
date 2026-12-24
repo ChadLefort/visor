@@ -890,12 +890,12 @@ ${FRAME_FAN_SPEED_CASES.map(
 
   val TILT_CASES: List<TiltCase> = listOf(${FRAME_TILT_CASES.map(({ tilt, shows }) => `TiltCase(${kotlinDouble(tilt)}, ${shows})`).join(', ')})
 
-  class DueCase(val due: String?, val overdue: Boolean, val today: String, val label: String?)
+  class DueCase(val due: String?, val overdue: Boolean, val today: String, val label: String?, val long: String?)
 
   val DUE_CASES: List<DueCase> = listOf(
 ${FRAME_DUE_CASES.map(
-  ({ due, overdue, today, label }) =>
-    `    DueCase(${due === undefined ? 'null' : kotlinString(due)}, ${overdue}, ${kotlinString(today)}, ${label === undefined ? 'null' : kotlinString(label)}),`,
+  ({ due, overdue, today, label, long }) =>
+    `    DueCase(${due === undefined ? 'null' : kotlinString(due)}, ${overdue}, ${kotlinString(today)}, ${label === undefined ? 'null' : kotlinString(label)}, ${long === undefined ? 'null' : kotlinString(long)}),`,
 ).join('\n')}
   )
 
@@ -1073,6 +1073,8 @@ object FrameWire {
   const val SLIDE_RETRY_MS = ${FRAME_SLIDESHOW.retryMs}L
   const val VOICE_LINGER_MS = ${FRAME_GATES.voiceLingerMs}L
   const val CAMERA_LINGER_MS = ${FRAME_GATES.cameraLingerMs}L
+  const val RING_MS = ${FRAME_GATES.ringMs}L
+  const val CLIMATE_PAUSE_MS = ${FRAME_GATES.climatePauseMs}L
   const val NOTICE_MS = ${FRAME_NOTICE_MS}L
   const val HOME_SETTLE_MS = ${FRAME_HOME_SETTLE_MS}L
   const val CHAT_POLL_MS = ${FRAME_CHAT.pollMs}L

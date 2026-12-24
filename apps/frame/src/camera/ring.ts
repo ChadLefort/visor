@@ -5,8 +5,6 @@ import type { FrameLayout } from '@visor/frame-shared/wire/frame';
 
 export type HeardRing = FrameRing & { heard: number };
 
-export const RING_MS = 60_000;
-
 export const parseRing = (data: string): FrameRing | undefined => {
   try {
     const parsed = FrameRingSchema.safeParse(JSON.parse(data));

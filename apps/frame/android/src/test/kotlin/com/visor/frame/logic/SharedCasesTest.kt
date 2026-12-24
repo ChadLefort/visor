@@ -90,6 +90,7 @@ class SharedCasesTest {
     for (case in FrameCardRules.DUE_CASES) {
       val noon = Instants.parse("${case.today}T12:00:00", zone) ?: error("Bad day ${case.today}")
       assertEquals("${case.due} on ${case.today}", case.label, formats.due(case.due, case.overdue, noon))
+      assertEquals("${case.due} on ${case.today}", case.long, formats.dueIn(case.due, case.overdue, noon))
     }
   }
 

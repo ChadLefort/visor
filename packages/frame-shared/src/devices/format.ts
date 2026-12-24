@@ -77,21 +77,46 @@ export const dueLabel = (due: string | undefined, overdue: boolean, now: number)
   return days < 7 ? shortWeekday.format(dayOf(due)) : monthDay.format(dayOf(due));
 };
 
+export const dueInText = (due: string | undefined, overdue: boolean, now: number) => {
+  if (overdue) return 'Overdue';
+
+  if (!due) return undefined;
+
+  const days = dueDays(due, now);
+
+  if (days <= 0) return 'Due today';
+
+  if (days === 1) return 'Due tomorrow';
+
+  if (days < 14) return `In ${days} days`;
+
+  return `In ${Math.round(days / 7)} weeks`;
+};
+
 export const FRAME_DUE_CASES: readonly {
   due: string | undefined;
   overdue: boolean;
   today: string;
   label: string | undefined;
+  long: string | undefined;
 }[] = [
-  { due: '2026-11-01', overdue: true, today: '2026-11-11', label: 'Overdue' },
-  { due: undefined, overdue: false, today: '2026-11-11', label: undefined },
-  { due: '2026-11-10', overdue: false, today: '2026-11-11', label: 'Today' },
-  { due: '2026-11-11', overdue: false, today: '2026-11-11', label: 'Today' },
-  { due: '2026-11-12', overdue: false, today: '2026-11-11', label: 'Tomorrow' },
-  { due: '2026-11-14', overdue: false, today: '2026-11-11', label: 'Sat' },
-  { due: '2026-11-17', overdue: false, today: '2026-11-11', label: 'Tue' },
-  { due: '2026-11-18', overdue: false, today: '2026-11-11', label: 'Nov 18' },
-  { due: '2027-01-02', overdue: false, today: '2026-12-30', label: 'Sat' },
+  { due: '2026-11-01', overdue: true, today: '2026-11-11', label: 'Overdue', long: 'Overdue' },
+  { due: undefined, overdue: false, today: '2026-11-11', label: undefined, long: undefined },
+  { due: '2026-11-10', overdue: false, today: '2026-11-11', label: 'Today', long: 'Due today' },
+  { due: '2026-11-11', overdue: false, today: '2026-11-11', label: 'Today', long: 'Due today' },
+  {
+    due: '2026-11-12',
+    overdue: false,
+    today: '2026-11-11',
+    label: 'Tomorrow',
+    long: 'Due tomorrow',
+  },
+  { due: '2026-11-14', overdue: false, today: '2026-11-11', label: 'Sat', long: 'In 3 days' },
+  { due: '2026-11-17', overdue: false, today: '2026-11-11', label: 'Tue', long: 'In 6 days' },
+  { due: '2026-11-18', overdue: false, today: '2026-11-11', label: 'Nov 18', long: 'In 7 days' },
+  { due: '2026-11-24', overdue: false, today: '2026-11-11', label: 'Nov 24', long: 'In 13 days' },
+  { due: '2026-11-25', overdue: false, today: '2026-11-11', label: 'Nov 25', long: 'In 2 weeks' },
+  { due: '2027-01-02', overdue: false, today: '2026-12-30', label: 'Sat', long: 'In 3 days' },
 ];
 
 const periodOf = (date: Date) =>
