@@ -244,7 +244,7 @@ private struct LinkedConversationChip: View {
       .contentShape(.capsule)
     }
     .buttonStyle(.plain)
-    .onHover { hovered = $0 }
+    .onPointer { hovered = $0 }
     .animation(DeskMotion.hover, value: hovered)
     .help(state.notice.map { "\($0) - click to reopen \(label)" } ?? "Focus conversation \(label)")
     .accessibilityLabel("Linked conversation \(label)")
@@ -285,7 +285,7 @@ struct PaneHeaderButton: View {
         .contentShape(shape)
     }
     .buttonStyle(.plain)
-    .onHover { hovered = $0 }
+    .onPointer { hovered = $0 }
     .animation(DeskMotion.hover, value: hovered)
     .hint(label, keys: key.flatMap { keyboard.preferences.keys.labels($0).first })
   }
