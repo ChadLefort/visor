@@ -345,7 +345,7 @@ it('Start refuses a workflow or model this instance lacks, and makes nothing', a
   const unusable = await press(started, await create({ ...draft, start: { model } }));
 
   expect(unusable.status).toBe(400);
-  expect((await unusable.json()).error).toContain("isn't signed in");
+  expect((await unusable.json()).error).toContain("isn't available on this instance");
 
   const dashboard = await app.dashboard();
 
