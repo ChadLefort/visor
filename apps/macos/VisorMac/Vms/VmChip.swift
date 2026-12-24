@@ -150,15 +150,12 @@ struct VmChip: View {
 
               PopoverAnswers(
                 dismiss: PopoverAnswer(label: "Cancel") { confirmingRemove = false },
-                confirm: PopoverAnswer(
-                  label: VmWords.shared.delete.action, role: .destructive, prominent: true
-                ) {
+                confirm: PopoverAnswer(label: VmWords.shared.delete.action, role: .destructive) {
                   confirmingRemove = false
                   run("Deleting…", VmsService.remove(vm.folder))
                 },
                 small: true, startsOnConfirm: false
               )
-              .tint(Palette.red)
             }
             .padding(.horizontal, Space.sm)
             .padding(.vertical, Space.xs)
