@@ -336,6 +336,10 @@ final class BrowserTabRegistry {
     return nil
   }
 
+  func reload(sharing context: BrowserContext?) {
+    for tab in entries.values.compactMap(\.tab) where tab.context === context && tab.address != nil { tab.reload() }
+  }
+
   func targets() -> [BrowserRelayTarget] {
     var live: [BrowserRelayTarget] = []
     var dead: [String] = []
