@@ -631,18 +631,14 @@ const filePatch = ({ filename, previous_filename: renamed, status, patch }: Pull
   return [...header, `--- ${before}`, `+++ ${after}`, patch].join('\n');
 };
 
-const readPullFiles = async (
-  command: GhCommand,
-  repository: string,
-  number: number,
-  signal?: AbortSignal,
-) => {
+const readPullFiles = async (command: GhCommand, repository: string, number: number) => {
   const pages = looseList(looseList(PullFileSchema)).parse(
-    await read(
-      command,
-      ['api', '--paginate', '--slurp', `repos/${repository}/pulls/${number}/files?per_page=100`],
-      signal,
-    ),
+    await read(command, [
+      'api',
+      '--paginate',
+      '--slurp',
+      `repos/${repository}/pulls/${number}/files?per_page=100`,
+    ]),
   );
 
   return `${pages
@@ -652,19 +648,12 @@ const readPullFiles = async (
     .join('\n')}\n`;
 };
 
-export const readPullDiff = async (
-  command: GhCommand,
-  repository: string,
-  number: number,
-  signal?: AbortSignal,
-) => {
+export const readPullDiff = async (command: GhCommand, repository: string, number: number) => {
   try {
-    return {
-      patch: await command(['pr', 'diff', String(number), '--repo', repository], { signal }),
-    };
+    return { patch: await command(['pr', 'diff', String(number), '--repo', repository]) };
   } catch (error) {
     if (error instanceof GithubFailure && DIFF_TOO_LARGE.test(error.reason ?? '')) {
-      return { patch: await readPullFiles(command, repository, number, signal) };
+      return { patch: await readPullFiles(command, repository, number) };
     }
 
     throw githubError(error);

@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { parsePatchFiles } from '@pierre/diffs';
+import { eventually } from '@visor/testing/eventually.fixture';
 
 import { ghAt } from './commands';
 import type { GhCommand } from './commands';
@@ -1433,6 +1434,112 @@ test("the GitHub page shows only your own repositories, or only your organizatio
 
   scope = undefined;
   expect(await repositories()).toHaveLength(4);
+});
+
+const pushed = () => {
+  const answers = { head: HEAD, base: 'main' };
+  const held = Promise.withResolvers<void>();
+  let holding = false;
+  const calls: string[] = [];
+
+  const panel = createGithubPanel(async (args) => {
+    if (args[1] === 'comment') return '';
+
+    const what = args[0] === 'pr' ? 'diff' : 'detail';
+    const { head, base } = answers;
+
+    calls.push(what);
+
+    if (holding) await held.promise;
+
+    if (what === 'diff') return `diff of ${head} on ${base}`;
+
+    const detail = pullDetail();
+
+    Object.assign(detail.data.repository.pullRequest, { headRefOid: head, baseRefName: base });
+
+    return JSON.stringify(detail);
+  });
+
+  return {
+    answers,
+    calls,
+    panel,
+    hold: () => {
+      holding = true;
+
+      return held.resolve;
+    },
+    diffs: () => calls.filter((what) => what === 'diff').length,
+    fresh: () => panel.readPull('example/site', 4, undefined, { fresh: true }),
+    diff: async (signal?: AbortSignal) =>
+      (await panel.readPullDiff('example/site', 4, signal)).patch,
+  };
+};
+
+test('a diff is read once for every client until the pull request moves', async () => {
+  const { answers, diff, diffs, panel } = pushed();
+  const first = await diff();
+
+  expect(await Promise.all([diff(), diff()])).toEqual([first, first]);
+  expect(diffs()).toBe(1);
+
+  answers.head = 'b'.repeat(40);
+  await panel.comment('example/site', 4, 'Pushed.');
+
+  const next = `diff of ${answers.head} on main`;
+
+  expect(await Promise.all([diff(), diff()])).toEqual([next, next]);
+  expect(diffs()).toBe(2);
+
+  answers.base = 'release';
+  await panel.comment('example/site', 4, 'Moved.');
+  expect(await diff()).toBe(`diff of ${answers.head} on release`);
+  expect(diffs()).toBe(3);
+});
+
+test('a refresh reads the diff again, and the first read starts it beside the detail', async () => {
+  const { calls, diff, diffs, fresh, hold } = pushed();
+  const release = hold();
+  const reading = diff();
+
+  await eventually(() => calls.length === 2);
+  expect(calls.toSorted()).toEqual(['detail', 'diff']);
+  release();
+  await reading;
+  await fresh();
+  await diff();
+  expect(diffs()).toBe(2);
+});
+
+test('a client that leaves does not stop the diff for the others', async () => {
+  const { calls, diff, diffs, hold } = pushed();
+  const release = hold();
+  const leaving = new AbortController();
+  const left = diff(leaving.signal);
+  const stays = diff();
+
+  await eventually(() => calls.length === 2);
+  leaving.abort(new Error('Left.'));
+  await expect(left).rejects.toThrow('Left.');
+  release();
+  expect(await stays).toContain('diff of');
+  expect(diffs()).toBe(1);
+});
+
+test("a diff is shown but not kept while the pull request itself can't be read", async () => {
+  let diffs = 0;
+
+  const { panel } = fake((args) => {
+    if (args[0] !== 'pr') return {};
+
+    diffs += 1;
+
+    return `diff ${diffs}`;
+  });
+
+  expect((await panel.readPullDiff('example/site', 4)).patch).toBe('diff 1');
+  expect((await panel.readPullDiff('example/site', 4)).patch).toBe('diff 2');
 });
 
 test("a pull request too big for GitHub's diff still shows, from each file's own patch", async () => {
