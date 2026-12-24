@@ -198,6 +198,19 @@
       return sample
     }
 
+    func typeWhileACommandPrints(in key: String) async throws -> BenchSample {
+      try await restartStream(key, asking: "Run the noisy tests.")
+      try await rest(2)
+
+      let sample = try await type(into: key)
+
+      guard streaming(key) else { throw BenchFailure("The command ended before the typing did.") }
+
+      try await app.client?.stop(key)
+
+      return sample
+    }
+
     /// The message box of the chat the step uses, the largest transcript's, focused.
     func composer() throws -> NSTextView {
       guard let list = BenchWindow.transcripts(in: window).max(by: { $0.frame.height < $1.frame.height }),

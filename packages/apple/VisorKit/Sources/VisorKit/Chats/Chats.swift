@@ -220,7 +220,9 @@ extension VisorClient {
   // Asks for message pictures as paths the server serves rather than inline base64; a server
   // without it ignores the header and sends them inline.
   public func conversationStream(_ key: String) -> LiveStream {
-    LiveStream(client: self, path: Self.conversationPath(key, "events"), headers: Contract.shared.imageRefs.headers)
+    LiveStream(
+      client: self, path: Self.conversationPath(key, "events"),
+      headers: Contract.shared.imageRefs.headers.merging(Contract.shared.patchGrowth) { $1 })
   }
 
   public func startChat(_ chat: NewChat) async throws -> StartedChat {

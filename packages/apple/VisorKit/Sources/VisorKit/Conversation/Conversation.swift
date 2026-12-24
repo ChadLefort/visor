@@ -187,7 +187,7 @@ public struct LiveTool: Decodable, Sendable, Hashable, Identifiable {
   public let id: String
   public let name: String
   public let arguments: String
-  public let output: String
+  public var output: String
 }
 
 public struct PermissionRequest: Decodable, Sendable, Hashable, Identifiable {

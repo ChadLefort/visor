@@ -12124,6 +12124,9 @@
     "header": "X-Visor-Images",
     "value": "refs"
   },
+  "patchGrowth": {
+    "X-Visor-Patches": "grow"
+  },
   "artifacts": {
     "saved": "^Saved artifact \"(.*)\" \\(id ([a-z0-9-]+), version (\\d+)\\)",
     "kinds": {

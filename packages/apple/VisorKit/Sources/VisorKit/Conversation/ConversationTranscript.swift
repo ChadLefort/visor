@@ -4,6 +4,8 @@ public actor ConversationTranscript {
   public struct Update: Sendable {
     public let snapshot: ConversationSnapshot?
     public let partial: String
+    /// The running calls, when all that changed is what they printed.
+    public let tools: [LiveTool]?
     public let hasEarlier: Bool
     public let items: [TimelineItem]?
     public let replies: LiveReplies?
@@ -12,7 +14,8 @@ public actor ConversationTranscript {
 
     public func merging(over earlier: Update) -> Update {
       Update(
-        snapshot: snapshot ?? earlier.snapshot, partial: partial, hasEarlier: hasEarlier,
+        snapshot: snapshot ?? earlier.snapshot, partial: partial,
+        tools: tools ?? (snapshot == nil ? earlier.tools : nil), hasEarlier: hasEarlier,
         items: items ?? earlier.items, replies: replies ?? earlier.replies, voiceRoles: voiceRoles ?? earlier.voiceRoles,
         newVoiceReply: newVoiceReply ?? earlier.newVoiceReply)
     }
@@ -73,14 +76,14 @@ public actor ConversationTranscript {
 
     guard let snapshot = feed.snapshot else { return nil }
 
-    let partialOnly = feed.change == .partial
+    let whole = feed.change != .partial && feed.change != .output
 
     if feed.change == .messages { slide(snapshot.messages) }
 
-    let nextReplies =
-      partialOnly && replies?.partial != nil && !snapshot.partial.isEmpty ? nil : follow(snapshot)
+    let typesOn = feed.change == .partial && replies?.partial != nil && !snapshot.partial.isEmpty
+    let nextReplies = typesOn || feed.change == .output ? nil : follow(snapshot)
 
-    return .updated(update(snapshot, whole: !partialOnly, rebuilds: !partialOnly, replies: nextReplies))
+    return .updated(update(snapshot, whole: whole, rebuilds: whole, replies: nextReplies))
   }
 
   public func showEarlier(_ page: EarlierMessages, before: String) -> Update? {
@@ -103,7 +106,8 @@ public actor ConversationTranscript {
     let roles = !rolesRead || rolesStale || settled != lastSettled ? readVoiceRoles(settled: settled) : nil
 
     return Update(
-      snapshot: whole ? snapshot : nil, partial: snapshot.partial, hasEarlier: hasEarlier(snapshot),
+      snapshot: whole ? snapshot : nil, partial: snapshot.partial,
+      tools: feed.change == .output ? snapshot.tools : nil, hasEarlier: hasEarlier(snapshot),
       items: changed ? timeline.items : nil, replies: replies, voiceRoles: roles?.roles,
       newVoiceReply: roles?.reply)
   }

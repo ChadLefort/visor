@@ -20,7 +20,9 @@ final class TranscriptRowState {
 
   func closeTool() { tool = nil }
 
-  func show(_ call: ToolCall, onAsk: ((String) -> Void)?) { tool = ShownTool(call: call, onAsk: onAsk) }
+  func show(_ call: ToolCall, in model: ConversationModel?, onAsk: ((String) -> Void)?) {
+    tool = ShownTool(call: model?.current(call) ?? call, onAsk: onAsk)
+  }
 }
 
 private struct ShownTool: Identifiable {

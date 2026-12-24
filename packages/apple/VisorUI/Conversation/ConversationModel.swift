@@ -291,6 +291,8 @@ final class ConversationModel {
       }
     }
 
+    if let next = update.tools { show(next, in: \.tools) }
+
     if partial != update.partial { partial = update.partial }
 
     show(update.hasEarlier, in: \.hasEarlier)
@@ -385,6 +387,13 @@ final class ConversationModel {
       outlineMarkIDs = Set(next.map(\.id))
     }
   #endif
+
+  /// `call` with what it has printed so far, which the transcript's items leave out.
+  func current(_ call: ToolCall) -> ToolCall {
+    guard let live = call.live else { return call }
+
+    return tools.first { $0.id == live.id }.map(call.with(live:)) ?? call
+  }
 
   func typing(_ reply: LiveReply) -> ReplyTyping {
     if let typing = typings[reply.key] { return typing }

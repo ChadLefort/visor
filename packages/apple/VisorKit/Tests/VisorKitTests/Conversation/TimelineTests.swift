@@ -176,7 +176,6 @@ private func result(_ id: String, _ name: String, _ text: String = "ok", error: 
     id: "rs", role: .tool, text: "", toolName: "browser", toolCallId: "s", toolPhase: "result", images: [picture])
   let steps: [([Message], [LiveTool], Bool)] = [
     (opening, [LiveTool(id: "b", name: "bash", arguments: #"{"command":"ls"}"#, output: "a")], true),
-    (opening, [LiveTool(id: "b", name: "bash", arguments: #"{"command":"ls"}"#, output: "ab")], true),
     (opening, [LiveTool(id: "b", name: "bash", arguments: #"{"command":"ls"}"#, output: "ab")], false),
     (
       opening,
@@ -190,7 +189,7 @@ private func result(_ id: String, _ name: String, _ text: String = "ok", error: 
       [
         LiveTool(id: "b", name: "bash", arguments: #"{"command":"ls"}"#, output: "abc"),
         LiveTool(id: "c", name: "read", arguments: "{}", output: "line"),
-      ], true
+      ], false
     ),
     (opening + [result("b", "bash"), call("s", "browser", args: #"{"action":"screenshot"}"#), shot], [], true),
     (
@@ -198,10 +197,13 @@ private func result(_ id: String, _ name: String, _ text: String = "ok", error: 
       true
     ),
   ]
+  let silent = { (tools: [LiveTool]) in
+    tools.map { LiveTool(id: $0.id, name: $0.name, arguments: $0.arguments, output: "") }
+  }
   var builder = TimelineBuilder()
 
   for (index, (messages, tools, changes)) in steps.enumerated() {
     #expect(builder.update(messages, tools: tools) == changes, "step \(index)")
-    #expect(builder.items == Timeline.items(messages, tools: tools), "step \(index)")
+    #expect(builder.items == Timeline.items(messages, tools: silent(tools)), "step \(index)")
   }
 }

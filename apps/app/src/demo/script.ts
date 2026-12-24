@@ -555,6 +555,12 @@ const LONGER_REPLY = /explain every chamber/i;
 
 const PARAGRAPHS_REPLY = /in long paragraphs/i;
 
+// About 40 KB over 20 seconds, for as long as a bench step takes.
+const NOISY_TESTS = /run the noisy tests/i;
+
+const NOISY_COMMAND =
+  'for i in $(seq 400); do echo "pass  chamber $i keeps its lamp in step with the board, as it did in every run before this one"; sleep 0.05; done';
+
 const BRIEFING = /morning briefing/i;
 
 const briefing = (repository: string) =>
@@ -645,6 +651,10 @@ const chatReply = (scenarios: Scenario[], repository: string, messages: Message[
   if (last?.role === 'user' && LONGER_REPLY.test(textOf(last))) return reply(chamberSteps(68));
 
   if (last?.role === 'user' && PARAGRAPHS_REPLY.test(textOf(last))) return reply(longParagraphs());
+
+  if (last?.role === 'user' && NOISY_TESTS.test(textOf(last))) {
+    return reply('Running them now.', fauxToolCall('bash', { command: NOISY_COMMAND }));
+  }
 
   if (last?.role === 'user' && BRIEFING.test(textOf(last))) return reply(briefing(repository));
 

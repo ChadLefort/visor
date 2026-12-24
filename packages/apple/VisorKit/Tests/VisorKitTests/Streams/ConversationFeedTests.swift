@@ -49,6 +49,9 @@ private func demoSnapshot() throws -> String {
       #"{"revision":8,"set":{"permission":{"id":"q","title":"Run ls","options":[{"id":"allow","label":"Allow"}]}}}"#,
       .head
     ),
+    (#"{"revision":9,"grow":[[["tools",0,"output"],1,0,"b🛹"]]}"#, .output),
+    (#"{"revision":10,"grow":[[["tools",0,"output"],4,2,"c"]]}"#, .output),
+    (#"{"revision":11,"grow":[[["tools",0,"arguments"],2,0," "]]}"#, .head),
   ]
 
   for (step, change) in steps {
@@ -62,7 +65,8 @@ private func demoSnapshot() throws -> String {
 
   #expect(feed.snapshot?.messages.last?.images?.first?.pixelSize == CGSize(width: 90, height: 160))
   #expect(feed.snapshot?.permission?.options.map(\.id) == ["allow"])
-  #expect(feed.receive(.init(event: "patch", data: #"{"revision":10,"set":{}}"#)) == .restart)
+  #expect(feed.snapshot?.tools.map(\.output) == ["🛹c"])
+  #expect(feed.receive(.init(event: "patch", data: #"{"revision":13,"set":{}}"#)) == .restart)
 }
 
 @Test func rebuildsTheDemoConversation() throws {
@@ -174,11 +178,11 @@ private func demoSnapshot() throws -> String {
 }
 
 extension StubbedNetworkTests {
-  @Test func conversationStreamAsksForPicturesByReference() async throws {
-    let (heard, hearing) = AsyncStream<String?>.makeStream()
+  @Test func conversationStreamAsksForPicturesByReferenceAndOutputOnce() async throws {
+    let (heard, hearing) = AsyncStream<[String?]>.makeStream()
 
     StubProtocol.handler = { request in
-      hearing.yield(request.value(forHTTPHeaderField: "X-Visor-Images"))
+      hearing.yield(["X-Visor-Images", "X-Visor-Patches"].map(request.value(forHTTPHeaderField:)))
 
       return (200, ["Content-Type": "text/event-stream"], "")
     }
@@ -194,7 +198,7 @@ extension StubbedNetworkTests {
 
     var iterator = heard.makeAsyncIterator()
 
-    #expect(await iterator.next() == "refs")
+    #expect(await iterator.next() == ["refs", "grow"])
   }
 
   @Test func earlierMessagesAsksForPicturesByReference() async throws {
