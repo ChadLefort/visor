@@ -177,6 +177,10 @@
       shown(in: window, within: xs)
     }
 
+    static func pageRows(in window: NSWindow) -> PageRowsView? {
+      shown(in: window, within: -.infinity ... .infinity).first
+    }
+
     static func scrollers(in window: NSWindow, within xs: ClosedRange<CGFloat>) -> [NSScrollView] {
       shown(in: window, within: xs)
     }

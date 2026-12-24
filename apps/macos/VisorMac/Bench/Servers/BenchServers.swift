@@ -16,6 +16,7 @@
         BenchStep("scroll server under the pointer", prepare: page) {
           try await script.scrollServerUnderPointer()
         },
+        BenchStep("walk containers", prepare: page) { try await script.walkContainers() },
       ]
     }
   }
@@ -40,6 +41,47 @@
       let rest = CGPoint(x: shown.minX + shown.width / 4, y: shown.midY)
 
       return try await scrollServer { [pointer] _ in pointer.post(.mouseMoved, at: rest) }
+    }
+
+    func walkContainers() async throws -> BenchSample {
+      let list = try await settledList { [window] in BenchWindow.pageList(in: window) }
+
+      list.contentView.scroll(to: CGPoint(x: list.contentView.bounds.minX, y: BenchWindow.room(list)))
+      list.reflectScrolledClipView(list.contentView)
+      try await rest(0.3)
+
+      guard let rows = BenchWindow.pageRows(in: window) else { throw BenchFailure("No containers to walk.") }
+
+      rows.selectRowIndexes([0], byExtendingSelection: false)
+      rows.scrollRowToVisible(0)
+      window.makeFirstResponder(rows)
+      try await rest(0.3)
+
+      let last = rows.numberOfRows - 1
+      var frame = 0
+      let sample = await frames.sample { [window] elapsed in
+        frame += 1
+
+        if frame.isMultiple(of: 2) { Self.arrowDown(in: window) }
+
+        return rows.selectedRow < last && elapsed < 10
+      }
+
+      guard rows.selectedRow == last, rows.visibleRect.contains(rows.rect(ofRow: last)) else {
+        throw BenchFailure("The arrow keys stopped at container \(rows.selectedRow + 1) of \(last + 1).")
+      }
+
+      return sample
+    }
+
+    private static func arrowDown(in window: NSWindow) {
+      let arrow = String(UnicodeScalar(UInt16(NSDownArrowFunctionKey)).map(Character.init) ?? " ")
+      let event = NSEvent.keyEvent(
+        with: .keyDown, location: .zero, modifierFlags: [.function, .numericPad],
+        timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil,
+        characters: arrow, charactersIgnoringModifiers: arrow, isARepeat: true, keyCode: 125)
+
+      if let event { NSApp.sendEvent(event) }
     }
 
     /// Two answers take turns on the page, twice a second, as a fresh one does each minute.
