@@ -1,0 +1,89 @@
+import { afterEach, expect, test } from 'bun:test';
+
+import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
+import * as z from 'zod/mini';
+
+import { settleChat } from '~/server/runtime/application.fixture';
+import { loadConfig } from '~/server/runtime/config.fixture';
+import { openCountedApplication, seedChats } from '~/server/work-count.fixture';
+
+import { claudeCodeModels, installFakeClaude } from './claude-code.fixture';
+
+const cleanups: (() => Promise<void>)[] = [];
+
+afterEach(async () => {
+  for (const close of cleanups.splice(0).reverse()) await close();
+});
+
+const openChat = async () => {
+  const claude = await installFakeClaude();
+
+  cleanups.push(claude.close);
+
+  const counted = await openCountedApplication({
+    config: loadConfig(),
+    modelOptions: claudeCodeModels,
+  });
+
+  cleanups.push(counted.close);
+
+  const [key = ''] = await seedChats(counted, 1);
+
+  const send = async (content: string) => {
+    await claude.forget();
+
+    const { result, work } = await counted.work(async () => {
+      const answered = await counted.request('POST', `/api/tickets/${key}/messages`, {
+        content,
+        requestId: crypto.randomUUID(),
+      });
+
+      await settleChat(counted.app, key);
+
+      return answered;
+    });
+
+    return { ...result, spawned: work.spawned };
+  };
+
+  return { claude, counted, key, send };
+};
+
+const TimedAnswerSchema = z.object({
+  role: z.literal('assistant'),
+  diagnostics: z.array(z.object({ type: z.string(), details: z.unknown() })),
+});
+
+const TimingsSchema = z.object({
+  timings: z.object({
+    process: z.number(),
+    replayed: z.number(),
+    replayedMessages: z.number(),
+    done: z.number(),
+  }),
+});
+
+test('each answer keeps how long it waited for Claude Code, and how much was replayed', async () => {
+  const { counted, key, send } = await openChat();
+
+  await send('Look in 1 rounds.');
+
+  const id = await counted.app.conversations.conversationId(key);
+  const conversation = await counted.app.harness.conversation(id, BACKGROUND_CONTEXT);
+  const { messages } = await conversation!.context(BACKGROUND_CONTEXT);
+
+  const timings = messages.flatMap((message) => {
+    const answer = TimedAnswerSchema.safeParse(message).data;
+    const relay = answer?.diagnostics.find(({ type }) => type === 'claude-code.turn-relay');
+
+    return relay ? [TimingsSchema.parse(relay.details).timings] : [];
+  });
+
+  // The first two come from one process; the tool call throws it away, so the last one replays.
+  expect(timings.map(({ replayedMessages }) => replayedMessages)).toEqual([0, 0, 2]);
+
+  for (const { process, replayed, done } of timings) {
+    expect(process).toBeLessThanOrEqual(replayed);
+    expect(replayed).toBeLessThanOrEqual(done);
+  }
+});
