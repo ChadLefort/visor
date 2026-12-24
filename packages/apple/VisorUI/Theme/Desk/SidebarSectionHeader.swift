@@ -45,7 +45,7 @@
         if let open {
           Image(systemName: "chevron.right")
             .font(.system(size: 10.5, weight: .semibold))
-            .foregroundStyle(Palette.muted)
+            .foregroundStyle(accent ? Palette.accent : Palette.muted)
             .rotationEffect(.degrees(open ? 90 : 0))
             .animation(DeskMotion.hover, value: open)
             .frame(width: 14)
