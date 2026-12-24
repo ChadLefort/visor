@@ -11,21 +11,15 @@ enum PaneFocus {
   }
 
   static func inRail(in window: NSWindow) -> Bool {
-    guard let responder = responderView(window.firstResponder),
-      let rail = VimFocus.shared.anchorFrame(for: .rail, in: window)
-    else { return false }
-
-    return contains(responder, in: rail)
+    responderView(window.firstResponder).flatMap { holds($0, in: .rail, of: window) } ?? false
   }
 
   static func inSidebar(in window: NSWindow) -> Bool {
     guard let responder = responderView(window.firstResponder) else { return false }
 
-    if let sidebar = VimFocus.shared.anchorFrame(for: .sidebar, in: window) {
-      return contains(responder, in: sidebar)
-    }
+    if let held = holds(responder, in: .sidebar, of: window) { return held }
 
-    if let rail = VimFocus.shared.anchorFrame(for: .rail, in: window), contains(responder, in: rail) { return false }
+    if holds(responder, in: .rail, of: window) == true { return false }
 
     guard let sidebar = columns(in: window).first(where: { kind($0) == .sidebar }) else { return false }
 
@@ -35,9 +29,7 @@ enum PaneFocus {
   static func inInspector(in window: NSWindow) -> Bool {
     guard let responder = responderView(window.firstResponder) else { return false }
 
-    if let inspector = VimFocus.shared.anchorFrame(for: .inspector, in: window) {
-      return contains(responder, in: inspector)
-    }
+    if let held = holds(responder, in: .inspector, of: window) { return held }
 
     guard let inspector = columns(in: window).first(where: { kind($0) == .inspector }) else { return false }
 
@@ -45,23 +37,19 @@ enum PaneFocus {
   }
 
   static func focusPaneBody(_ pane: PaneID, in given: NSWindow? = nil) {
-    guard let window = Self.window(given), let root = window.contentView,
-      let frame = VimFocus.shared.anchorFrame(for: .pane(pane), in: window)
-    else { return }
+    guard let window = Self.window(given), let room = room(of: .pane(pane), in: window) else { return }
 
-    if let responder = window.firstResponder as? NSView, responder is NSTableView, contains(responder, in: frame) {
-      return
-    }
+    if let table = window.firstResponder as? NSTableView, holds(table, in: .pane(pane), of: window) == true { return }
 
-    if let table = tableView(in: root, inside: frame) {
+    if let table = tableView(in: room.view, inside: room.frame) {
       window.makeFirstResponder(table)
-    } else if window.firstResponder is PanePageView, let reader = readingView(in: root, inside: frame) {
+    } else if window.firstResponder is PanePageView, let reader = readingView(in: room.view, inside: room.frame) {
       window.makeFirstResponder(reader)
     }
   }
 
   static func focusVisibleTable(in given: NSWindow? = nil) -> Bool {
-    guard let window = Self.window(given), let root = window.contentView else { return false }
+    guard let window = Self.window(given) else { return false }
 
     if window.firstResponder is NSTableView { return false }
 
@@ -69,9 +57,9 @@ enum PaneFocus {
       VimFocus.shared.focusedArea
       ?? (PaneStore.shared.chrome ? .pane(PaneStore.shared.shown.focused) : .content)
 
-    guard let frame = VimFocus.shared.anchorFrame(for: area, in: window),
-      let table = tableView(in: root, inside: frame)
-    else { return false }
+    guard let room = room(of: area, in: window), let table = tableView(in: room.view, inside: room.frame) else {
+      return false
+    }
 
     return window.makeFirstResponder(table)
   }
@@ -115,9 +103,7 @@ enum PaneFocus {
   }
 
   private static func focusRail(in window: NSWindow) {
-    if let root = window.contentView, let frame = VimFocus.shared.anchorFrame(for: .rail, in: window),
-      let target = keyView(in: root, inside: frame)
-    {
+    if let room = room(of: .rail, in: window), let target = keyView(in: room.view, inside: room.frame) {
       window.makeFirstResponder(target)
       VimFocus.shared.land(on: .rail, in: window)
       return
@@ -130,15 +116,15 @@ enum PaneFocus {
   }
 
   private static func focusSidebar(in window: NSWindow) {
-    if let root = window.contentView, let frame = VimFocus.shared.anchorFrame(for: .sidebar, in: window) {
-      if let table = tableView(in: root, inside: frame) {
+    if let room = room(of: .sidebar, in: window) {
+      if let table = tableView(in: room.view, inside: room.frame) {
         VimFocus.shared.land(on: .sidebar, in: window)
         window.makeFirstResponder(table)
         selectFirstRow(in: table)
         return
       }
 
-      if let target = keyView(in: root, inside: frame) {
+      if let target = keyView(in: room.view, inside: room.frame) {
         prepareIfText(target)
         VimFocus.shared.land(on: .sidebar, in: window)
         window.makeFirstResponder(target)
@@ -161,21 +147,21 @@ enum PaneFocus {
 
     if BrowserFocus.arrive(in: window) { return }
 
-    if let root = window.contentView, let frame = VimFocus.shared.anchorFrame(for: .content, in: window) {
-      if let editor = codeEditor(in: root, inside: frame) {
+    if let room = room(of: .content, in: window) {
+      if let editor = codeEditor(in: room.view, inside: room.frame) {
         VimFocus.shared.land(on: .content, in: window)
         window.makeFirstResponder(editor)
         return
       }
 
-      if let table = tableView(in: root, inside: frame) {
+      if let table = tableView(in: room.view, inside: room.frame) {
         VimFocus.shared.land(on: .content, in: window)
         window.makeFirstResponder(table)
         selectFirstRow(in: table)
         return
       }
 
-      if let target = keyView(in: root, inside: frame) {
+      if let target = keyView(in: room.view, inside: room.frame) {
         prepareIfText(target)
         VimFocus.shared.land(on: .content, in: window)
         window.makeFirstResponder(target)
@@ -189,9 +175,7 @@ enum PaneFocus {
   }
 
   private static func focusInspector(in window: NSWindow) {
-    if let root = window.contentView, let frame = VimFocus.shared.anchorFrame(for: .inspector, in: window),
-      let target = keyView(in: root, inside: frame)
-    {
+    if let room = room(of: .inspector, in: window), let target = keyView(in: room.view, inside: room.frame) {
       prepareIfText(target)
       window.makeFirstResponder(target)
       VimFocus.shared.land(on: .inspector, in: window)
@@ -204,17 +188,38 @@ enum PaneFocus {
   }
 
   // oxlint-disable-next-line visor/comments -- the workspace keeps places it left built, faded and deaf to clicks
-  /// The Code editor's web view, which takes the keys when the content shows Code, before any of its controls. The
-  /// workspace keeps a place it left built behind the shown one, so the editor counts only where a click reaches it.
+  /// Whether a click reaches the view. The workspace keeps a place it left built behind the shown one, so a list or
+  /// an editor counts only then.
+  private static func isShown(_ view: NSView) -> Bool {
+    let target = drawn(view)
+    let frame = target.convert(target.bounds, to: nil)
+    let hit = view.window?.contentView?.superview?.hitTest(CGPoint(x: frame.midX, y: frame.midY))
+
+    return hit?.isDescendant(of: target) == true
+  }
+
   private static func codeEditor(in view: NSView, inside rect: CGRect) -> CodeEditorWebView? {
-    if let editor = view as? CodeEditorWebView, contains(editor, in: rect) {
-      let frame = editor.convert(editor.bounds, to: nil)
-      let hit = editor.window?.contentView?.superview?.hitTest(CGPoint(x: frame.midX, y: frame.midY))
+    if let editor = view as? CodeEditorWebView { return contains(editor, in: rect) && isShown(editor) ? editor : nil }
 
-      return hit.map { $0 === editor || $0.isDescendant(of: editor) } == true ? editor : nil
-    }
+    return children(of: view).lazy.compactMap { codeEditor(in: $0, inside: rect) }.first
+  }
 
-    return view.subviews.lazy.compactMap { codeEditor(in: $0, inside: rect) }.first
+  private static func room(of area: VimArea, in window: NSWindow) -> (view: NSView, frame: CGRect)? {
+    guard let anchor = VimFocus.shared.anchorView(for: area, in: window),
+      let view = anchor.windowPart ?? window.contentView
+    else { return nil }
+
+    return (view, anchor.convert(anchor.bounds, to: nil))
+  }
+
+  private static func holds(_ view: NSView, in area: VimArea, of window: NSWindow) -> Bool? {
+    guard let anchor = VimFocus.shared.anchorView(for: area, in: window) else { return nil }
+
+    return view.windowPart === anchor.windowPart && contains(view, in: anchor.convert(anchor.bounds, to: nil))
+  }
+
+  private static func children(of view: NSView) -> [NSView] {
+    view.subviews.filter { !$0.isHidden && !($0 is any WindowPart) }
   }
 
   private static func window(_ given: NSWindow?) -> NSWindow? {
@@ -236,17 +241,19 @@ enum PaneFocus {
       return view
     }
 
-    return view.subviews.lazy.compactMap { readingView(in: $0, inside: rect) }.first
+    return children(of: view).lazy.compactMap { readingView(in: $0, inside: rect) }.first
   }
 
   private static func contains(_ view: NSView, in rect: CGRect) -> Bool {
-    let target = (view as? NSTableView)?.enclosingScrollView ?? view
+    let target = drawn(view)
     let frame = target.convert(target.bounds, to: nil)
 
     guard !frame.isEmpty else { return false }
 
     return rect.insetBy(dx: -4, dy: -4).contains(CGPoint(x: frame.midX, y: frame.midY))
   }
+
+  private static func drawn(_ view: NSView) -> NSView { (view as? NSTableView)?.enclosingScrollView ?? view }
 
   private static func prepareIfText(_ view: NSView) {
     if view is NSTextView || (view as? NSTextField)?.isEditable == true { TextVim.shared.prepareLandingNormal() }
@@ -303,13 +310,13 @@ enum PaneFocus {
   private static func tableView(in view: NSView, inside rect: CGRect? = nil) -> NSTableView? {
     if let table = view as? NSTableView, !table.isHiddenOrHasHiddenAncestor, table.acceptsFirstResponder {
       if let rect {
-        if contains(table, in: rect) { return table }
+        if contains(table, in: rect), isShown(table) { return table }
       } else {
         return table
       }
     }
 
-    for child in view.subviews where !child.isHidden {
+    for child in children(of: view) {
       if let found = tableView(in: child, inside: rect) { return found }
     }
 
@@ -321,7 +328,7 @@ enum PaneFocus {
       return view
     }
 
-    for child in view.subviews where !child.isHidden {
+    for child in children(of: view) {
       if let found = keyView(in: child, inside: rect) { return found }
     }
 

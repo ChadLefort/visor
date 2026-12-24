@@ -6,7 +6,7 @@ import VisorKit
 // oxlint-disable-next-line visor/comments -- AppKit asks every view in a window for a key equivalent
 /// AppKit offers a ⌘ key to every view in the window, so a pane that isn't the focused one turns it down for the
 /// page inside it.
-final class PaneContainerView: NSView {
+final class PaneContainerView: NSView, WindowPart {
   let pane: PaneID
   weak var model: PaneModel?
   let page: PanePageView
