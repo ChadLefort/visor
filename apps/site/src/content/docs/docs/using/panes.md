@@ -49,7 +49,7 @@ With one pane and one tab, ⌘1 to ⌘9 open pages in the rail, and ⌘[ and ⌘
 - **Move.** Drag a pane by its header to another pane's edge. Drop it in the middle of another pane to swap the two.
 - **Resize.** Drag the divider between two panes. Double-click it to make them equal, or hold ⌥ and double-click to even out every pane.
 - **Maximize.** Double-click a pane's header. Do it again to bring the others back.
-- **Go back.** Swipe with two fingers on the trackpad to go back or forward in a pane. In the browser, the swipe goes through the page's own history first.
+- **Go back.** Swipe with two fingers on the trackpad to go back or forward in a pane. In the browser, the swipe goes through the page's own history first, and in the editor through the files you had open.
 
 ## Tabs
 

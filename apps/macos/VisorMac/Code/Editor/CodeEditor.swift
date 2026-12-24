@@ -92,6 +92,7 @@ private struct CodeEditor: View {
     .commentSheets(editor)
     .onChange(of: ObjectIdentifier(editor), initial: true) { editor.reveal = showInTree }
     .pageTitle(title, subtitle: subtitle)
+    .paneValue(\.pageHistory, pushed ? nil : fileHistory(editor))
     .pageTools {
       if !pushed {
         if !usesWindowSidebar { treeToggle }
@@ -114,6 +115,14 @@ private struct CodeEditor: View {
   }
 
   private static let radius: CGFloat = 18
+
+  private func fileHistory(_ editor: EditorBridge) -> PageHistory {
+    PageHistory(
+      canGoBack: editor.history?.back == true, canGoForward: editor.history?.forward == true,
+      back: { editor.run(.fileBack) }, forward: { editor.run(.fileForward) },
+      web: editor.ready ? session.shownWebView : nil,
+      scrolls: { await editor.scrollsSideways(at: $1, towardsStart: $0 == .back) })
+  }
 
   private func editorBody(_ editor: EditorBridge) -> some View {
     let bodyBranch: String =

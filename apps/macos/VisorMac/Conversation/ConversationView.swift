@@ -3,12 +3,14 @@ import VisorKit
 
 struct ConversationView: View {
   @Environment(AppModel.self) private var app
+  @Environment(PaneStore.self) private var paneStore
+  @Environment(\.paneModel) private var pane
   @State private var visits = ConversationVisits()
   let key: String
   var instance: LinkMember?
 
   var body: some View {
-    ConversationPage(visit: visits.visit(key, on: instance, in: app.queries))
+    ConversationPage(visit: visits.visit(key, on: instance, in: app.queries, of: pane ?? paneStore.docked))
   }
 }
 

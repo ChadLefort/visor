@@ -244,3 +244,24 @@ test('the foreground program is the shell until it runs one, and a CLI a runtime
     await rm(directory, { recursive: true, force: true });
   }
 });
+
+test.each([
+  ['what its prompt and startup files read', 'x=$(echo helper-up > /dev/tty; exec sleep 30)'],
+  ['a job in the background', 'sleep 30 & echo helper-"up"'],
+])('the shell stays in front of %s', async (_name, command) => {
+  const { directory, terminals } = await fixture();
+
+  try {
+    terminals.open('home', directory, { cols: 80, rows: 24 });
+
+    const viewer = view(terminals, 'home');
+
+    await viewer.shows('$ ');
+    terminals.write('home', `${command}\n`);
+    await viewer.shows('\nhelper-up');
+    expect(await terminals.foreground('home')).toMatchObject({ program: 'sh', busy: false });
+  } finally {
+    terminals.closeAll();
+    await rm(directory, { recursive: true, force: true });
+  }
+});

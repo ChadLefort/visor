@@ -249,10 +249,12 @@
 
   extension View {
     func popoverKeys<ID: Hashable>(
-      _ ids: [ID], highlighted: Binding<ID?>, vim: Bool? = nil, close: (() -> Void)? = nil,
+      _ ids: [ID], highlighted: Binding<ID?>, vim: Bool? = nil, across: Bool = false, close: (() -> Void)? = nil,
       choose: @escaping (ID) -> Void
     ) -> some View {
-      modifier(PopoverKeys(ids: ids, highlighted: highlighted, vimOverride: vim, close: close, choose: choose))
+      modifier(
+        PopoverKeys(
+          ids: ids, highlighted: highlighted, vimOverride: vim, across: across, close: close, choose: choose))
     }
   }
 
@@ -260,6 +262,7 @@
     let ids: [ID]
     @Binding var highlighted: ID?
     let vimOverride: Bool?
+    let across: Bool
     let close: (() -> Void)?
     let choose: (ID) -> Void
     @Environment(\.vimKeys) private var vim
@@ -279,6 +282,8 @@
         }
         .onKeyPress(.downArrow) { step(1) }
         .onKeyPress(.upArrow) { step(-1) }
+        .onKeyPress(.rightArrow) { across ? step(1) : .ignored }
+        .onKeyPress(.leftArrow) { across ? step(-1) : .ignored }
         .onKeyPress(.return) {
           guard let target = highlighted ?? (moves ? ids.first : nil) else { return .ignored }
 
@@ -297,6 +302,10 @@
     }
 
     private func handle(_ press: KeyPress) -> KeyPress.Result {
+      if across, press.key == .tab || press.characters == "\u{19}" {
+        return cycle(press.modifiers.contains(.shift) ? -1 : 1)
+      }
+
       if press.modifiers == .control {
         switch press.characters.lowercased() {
         case "n", "j": return step(1)
@@ -318,6 +327,8 @@
       switch press.characters {
       case "j": return step(1)
       case "k": return step(-1)
+      case "l": return across ? step(1) : .ignored
+      case "h": return across ? step(-1) : .ignored
       case "g":
         guard let first = ids.first else { return .ignored }
 
@@ -334,6 +345,14 @@
         return .handled
       default: return .ignored
       }
+    }
+
+    private func cycle(_ by: Int) -> KeyPress.Result {
+      guard let at = highlighted.flatMap(ids.firstIndex(of:)) else { return step(by) }
+
+      highlighted = ids[(at + by + ids.count) % ids.count]
+
+      return .handled
     }
 
     private func step(_ by: Int) -> KeyPress.Result {

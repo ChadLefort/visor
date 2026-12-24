@@ -22,9 +22,11 @@ struct HistorySwipeTarget {
     var view = hit
 
     while let next = view {
-      // oxlint-disable-next-line visor/comments -- WebKit and terminal views scroll inside themselves
-      // The editor's or a terminal's own scrolling is out of AppKit's sight. The terminal takes text input itself,
-      // unlike a text view.
+      if let terminal = next as? TerminalCanvas { return terminal.keepsSideScroll }
+
+      // oxlint-disable-next-line visor/comments -- WebKit and Chromium views scroll inside themselves
+      // A web page's own scrolling is out of AppKit's sight. Chromium's view takes text input itself, unlike a text
+      // view.
       if next is WKWebView || (next is any NSTextInputClient && !(next is NSText)) { return true }
 
       if let scroller = next as? NSScrollView, Self.scrolls(scroller, back: back) { return true }

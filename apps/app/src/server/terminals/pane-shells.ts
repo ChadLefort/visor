@@ -25,7 +25,7 @@ const UNOPENED_MS = 10_000;
 const IDLE_MS = 60 * 60 * 1000;
 const SWEEP_EVERY_MS = 5 * 60 * 1000;
 
-type PaneShellTerminals = Pick<Terminals, 'close' | 'shells' | 'folder' | 'foreground'>;
+type PaneShellTerminals = Pick<Terminals, 'close' | 'shells' | 'folder' | 'foreground' | 'working'>;
 
 type WaitingShell = { folder: string; since: number; command?: string };
 
@@ -173,15 +173,28 @@ const listHostShells = (state: PaneShellState, host: string): Promise<PaneShell[
       }),
   );
 
-const sweepIdleShells = (state: PaneShellState) => {
+const sweepIdleShells = async (state: PaneShellState) => {
   const idle = state.now() - IDLE_MS;
-
-  for (const { id, watched, busy, unwatchedSince } of openPaneShells(state)) {
-    if (!watched && !busy && unwatchedSince <= idle) state.terminals.close(id);
-  }
 
   for (const [id, { since }] of state.waiting) {
     if (since <= idle) forgetShell(state, id);
+  }
+
+  const unwatched = () =>
+    openPaneShells(state)
+      .filter(({ watched, unwatchedSince }) => !watched && unwatchedSince <= idle)
+      .map(({ id }) => id);
+
+  const working = new Set<string>();
+
+  await Promise.all(
+    unwatched().map(async (id) => {
+      if (await state.terminals.working(id)) working.add(id);
+    }),
+  );
+
+  for (const id of unwatched()) {
+    if (!working.has(id)) state.terminals.close(id);
   }
 };
 
@@ -265,8 +278,8 @@ export const createPaneShells = ({
 
   let timer: ReturnType<typeof setInterval> | undefined;
 
-  const sweep = () => {
-    sweepIdleShells(state);
+  const sweep = async () => {
+    await sweepIdleShells(state);
 
     if (openPaneShells(state).length + state.waiting.size === 0) {
       clearInterval(timer);
@@ -288,7 +301,7 @@ export const createPaneShells = ({
 
       state.waiting.set(id, { ...opening, since: now() });
       state.owners.set(id, { host, agent });
-      timer ??= setInterval(sweep, SWEEP_EVERY_MS).unref();
+      timer ??= setInterval(() => void sweep(), SWEEP_EVERY_MS).unref();
 
       return { id, folder: opening.folder };
     },
