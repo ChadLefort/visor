@@ -4,7 +4,7 @@ import type { CodeComment } from '@visor/shared/code/comments';
 import { memoryStorage } from '@visor/testing/memory-storage.fixture';
 
 import { clearSentReview, reviewDraftOf } from '~/web/shared/review/draft';
-import { readViewed, review, saveViewed } from '~/web/shared/review/store';
+import { readViewed, review, saveViewedMark } from '~/web/shared/review/store';
 
 const saved = memoryStorage();
 
@@ -49,8 +49,20 @@ test('sending all of a draft leaves nothing kept, and another ticket’s draft s
 });
 
 test('only the latest viewed marks are kept', () => {
-  saveViewed(Array.from({ length: 2001 }, (_item, index) => `f${index}`));
+  review.setState({ viewed: Array.from({ length: 2000 }, (_item, index) => `f${index}`) });
+  saveViewedMark('f2000', true);
 
   expect(readViewed()).toHaveLength(2000);
   expect(readViewed()[0]).toBe('f1');
+});
+
+test('a viewed mark keeps the ones another window made since', () => {
+  saveViewedMark('here', true);
+  saved.set(
+    'visor:review:state',
+    JSON.stringify({ state: { viewed: ['here', 'there'], drafts: {} }, version: 1 }),
+  );
+
+  expect(saveViewedMark('later', true)).toEqual(['here', 'there', 'later']);
+  expect(readViewed()).toEqual(['here', 'there', 'later']);
 });

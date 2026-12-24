@@ -182,7 +182,7 @@ struct SidebarScoped {
       ? nil
       : find.active
         ? "No matching tickets."
-        : mine.isEmpty ? "Nothing on the board is assigned to you." : "No other active tickets."
+        : mine.isEmpty ? Sentences.shared.noTickets.none : Sentences.shared.noTickets.active
   }
 
   private init(_ dashboard: Dashboard?, archived: [Ticket], needs: Needs, find: Find) {

@@ -34,7 +34,7 @@ struct SplitCard: View {
       title: split.heading, symbol: "arrow.triangle.branch", hides: "Hide the split", problem: editing.problem,
       busy: editing.starting, follows: adding ? SplitField.newTitle : nil, close: close
     ) {
-      if split.chat { Text(Split.chatNote).proposalNote() }
+      if split.chat { Text(Sentences.shared.splitNote).proposalNote() }
     } rows: {
       parts
     } foot: {
@@ -45,7 +45,7 @@ struct SplitCard: View {
     .task(id: projects) {
       while !Task.isCancelled {
         await places.ask(about: projects, in: model)
-        try? await Task.sleep(for: .seconds(15))
+        try? await Task.sleep(for: RunPoll.instances)
       }
     }
     .onDisappear { Task { [editing, model] in await editing.saveNow(in: model) } }

@@ -13,8 +13,10 @@ import {
   runRowStatus,
   runStatus,
   runTitle,
+  splitTitle,
   startLabel,
 } from './runs';
+import splitWords from './split-words.fixtures.json';
 
 test('Needs you says which run waits and how many more do', () => {
   const run = (summary: string) => ({ key: summary, summary, kind: 'question' as const });
@@ -42,10 +44,11 @@ test('Needs you says which run waits and how many more do', () => {
   ).toBe('Proposed a split into 2 parts, waiting for you to start it.');
 });
 
-test('the Start button counts the conversations, or the ones a split under way adds', () => {
-  expect(startLabel(1, false)).toBe('Start 1 conversation');
-  expect(startLabel(3, false)).toBe('Start 3 conversations');
-  expect(startLabel(2, true)).toBe('Start 2 more');
+test('a split names itself and its Start button counts what it adds', () => {
+  for (const { chat, more, count, title, start } of splitWords) {
+    expect(splitTitle(more, chat)).toBe(title);
+    expect(startLabel(count, more, chat)).toBe(start);
+  }
 });
 
 test("a run's line names its stage, a project apart from the orchestrator's, and why it waits", () => {

@@ -25,7 +25,7 @@ struct CarryOnSheet: View {
           }
         }
       } else {
-        Text("It stopped after its workflow's last stage.").foregroundStyle(Palette.muted)
+        Text(Sentences.shared.noLaterStage).foregroundStyle(Palette.muted)
       }
     }
   }

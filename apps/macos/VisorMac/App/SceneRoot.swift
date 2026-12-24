@@ -55,5 +55,6 @@ private struct SceneRoot: ViewModifier {
       .preferredColorScheme(ThemeStore.shared.theme.light ? .light : .dark)
       .onAppear { MainWindowOpener.open = { openWindow(id: VisorWindow.main) } }
       .onChange(of: app.dashboard?.keyPreferences, initial: true) { Keyboard.shared.load(app.dashboard) }
+      .onChange(of: Keyboard.shared.preferences.vim) { VimFocus.shared.vimChanged($1) }
   }
 }

@@ -18,7 +18,7 @@ struct CarryOnSheet: View {
     List {
       Section {
         if later.isEmpty {
-          Text("It stopped after its workflow's last stage.").foregroundStyle(Palette.muted)
+          Text(Sentences.shared.noLaterStage).foregroundStyle(Palette.muted)
         } else {
           Picker("Carry on to", selection: Binding(get: { stage?.id ?? "" }, set: { chosen = $0 })) {
             ForEach(later) { Text($0.name).tag($0.id) }

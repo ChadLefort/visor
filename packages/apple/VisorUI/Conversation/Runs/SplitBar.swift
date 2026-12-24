@@ -32,21 +32,3 @@ struct ProposalBar: View {
     .composerBar()
   }
 }
-
-extension Split {
-  static let chatNote = "This chat stays a chat. Each run stops where its line says and reports back here."
-
-  var heading: String {
-    chat
-      ? "Start runs from this chat"
-      : runs.isEmpty ? "Split into separate conversations" : "More runs for this split"
-  }
-
-  func startLabel(_ count: Int) -> String {
-    if chat { return count == 1 ? "Start 1 run" : "Start \(count) runs" }
-
-    if !runs.isEmpty { return "Start \(count) more" }
-
-    return count == 1 ? "Start 1 conversation" : "Start \(count) conversations"
-  }
-}

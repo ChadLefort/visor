@@ -1,11 +1,15 @@
 import { Link } from '@tanstack/react-router';
 import type { BeszelSettingsView } from '@visor/shared/integrations/beszel';
+import { CONNECTOR_WORDS } from '@visor/shared/integrations/connector-words';
 import { BeszelIcon } from '@visor/ui/marks/BrandIcons';
 import type { FC } from 'react';
 
 import type { ConnectorForm } from './ConnectorSection';
 import { HubConnector } from './HubConnector';
 import type { HubDraft } from './HubConnector';
+
+const { about, fields } = CONNECTOR_WORDS.beszel;
+const [before, after] = about.split('{servers}');
 
 const day = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 
@@ -37,9 +41,9 @@ export const BeszelConnector: FC<BeszelConnectorProps> = ({
     icon={<BeszelIcon size={20} colored />}
     description={
       <>
-        Visor reads your servers&apos; systems, stats and containers from Beszel every minute for{' '}
-        <Link to="/servers">Servers</Link>, the wall frame and Needs you. The token stays on
-        Visor&apos;s server.
+        {before}
+        <Link to="/servers">Servers</Link>
+        {after}
       </>
     }
     url={saved.url}
@@ -47,9 +51,7 @@ export const BeszelConnector: FC<BeszelConnectorProps> = ({
     connection={saved.connection}
     problem={saved.status?.error}
     facts={facts(saved)}
-    placeholder="https://beszel.example.com"
-    secretLabel="API token"
-    secretDescription="Make one in Beszel's PocketBase admin, at /_/ on the hub: open Users, a read-only user who can see every system you want here, and choose Impersonate with a long duration. It stops working when it expires or the user's password changes."
+    words={{ url: fields.url, secret: fields.token }}
     value={value}
     onChange={onChange}
     disabled={disabled}

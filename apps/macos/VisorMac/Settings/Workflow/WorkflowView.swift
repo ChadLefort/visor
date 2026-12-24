@@ -27,7 +27,7 @@ struct WorkflowView: View {
 
       Section {
         Toggle(isOn: jira) {
-          Text("Start assigned Jira tickets automatically")
+          Text(Sentences.shared.jiraIntake)
           Text("Except sub-tasks and epics.")
         }
 
@@ -81,7 +81,7 @@ struct WorkflowView: View {
           .frame(maxWidth: desktopLayout.pageWidth)
       }
     }
-    .confirmationDialog("Start assigned Jira tickets automatically?", isPresented: $askingJira) {
+    .confirmationDialog("\(Sentences.shared.jiraIntake)?", isPresented: $askingJira) {
       Button("Turn on") { Task { await store.save(app.queries, now: [.jiraEnabled: .bool(true)]) } }
     } message: {
       Text("Once Visor's backend restarts, agents start work on new tickets assigned to you without asking.")

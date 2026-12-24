@@ -140,25 +140,32 @@ struct TodayCard: View {
 
   var body: some View {
     HomeCardFrame(kind: .today, link: ("Calendar", Route.calendar)) {
-      if let today = app.homeSources.today {
-        if today.isEmpty {
-          HomeEmpty(
-            symbol: "calendar.badge.checkmark", title: "Free for the rest of today",
-            detail: "Nothing else on your calendar.")
-        }
+      TimelineView(.everyMinute) { context in
+        VStack(alignment: .leading, spacing: 0) {
+          switch app.homeSources.today(app.dashboard, live: app.live, now: context.date) {
+          case .events(let today):
+            if today.isEmpty {
+              HomeEmpty(
+                symbol: "calendar.badge.checkmark", title: "Free for the rest of today",
+                detail: "Nothing else on your calendar.")
+            }
 
-        ForEach(today.prefix(4)) { event in
-          NavigationLink(value: Route.calendar) {
-            HomeRow(
-              leading: {
-                Text(event.startTime)
-                  .font(.mono(13)).foregroundStyle(EventRow.tint(event))
-              }, title: event.title, detail: event.location)
+            ForEach(today.prefix(4)) { event in
+              NavigationLink(value: Route.calendar) {
+                HomeRow(
+                  leading: {
+                    Text(event.startTime)
+                      .font(.mono(13)).foregroundStyle(EventRow.tint(event))
+                  }, title: event.title, detail: event.location)
+              }
+              .buttonStyle(.plain)
+            }
+          case .unreadable(let problem):
+            HomeEmpty(symbol: "exclamationmark.triangle", title: "Can't read your calendar", detail: problem)
+          case .reading:
+            HomeRowsGhost(label: "Loading today", rows: 2)
           }
-          .buttonStyle(.plain)
         }
-      } else {
-        HomeRowsGhost(label: "Loading today", rows: 2)
       }
     }
   }

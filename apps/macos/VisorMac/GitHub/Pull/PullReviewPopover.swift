@@ -62,7 +62,7 @@ struct PullReviewPopover: View {
     switch event {
     case .comment: "General feedback, without approving"
     case .approve: "Give your approval to merge"
-    case .requestChanges: "Feedback that must be addressed first"
+    case .requestChanges: "Feedback that must be addressed"
     }
   }
 

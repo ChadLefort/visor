@@ -37,5 +37,10 @@
       "additionLines": ["🚀"],
       "expected": "emoji.txt:bgwub3"
     }
+  ],
+  "marks": [
+    { "saved": ["a", "b"], "fingerprint": "c", "viewed": true, "expected": ["a", "b", "c"] },
+    { "saved": ["a", "b"], "fingerprint": "a", "viewed": true, "expected": ["b", "a"] },
+    { "saved": ["a", "b"], "fingerprint": "a", "viewed": false, "expected": ["b"] }
   ]
 }

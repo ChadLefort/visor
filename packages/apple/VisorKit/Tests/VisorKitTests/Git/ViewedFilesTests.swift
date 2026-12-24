@@ -20,8 +20,16 @@ struct ViewedFilesTests {
       let expected: String
     }
 
+    struct MarkCase: Decodable {
+      let saved: [String]
+      let fingerprint: String
+      let viewed: Bool
+      let expected: [String]
+    }
+
     let testFiles: [TestCase]
     let fingerprints: [FingerprintCase]
+    let marks: [MarkCase]
   }
 
   private func loadFixtures() throws -> Fixtures {
@@ -55,6 +63,19 @@ struct ViewedFilesTests {
         deletionLines: item.deletionLines, additionLines: item.additionLines)
 
       #expect(actual == item.expected, "name: \(item.name)")
+    }
+  }
+
+  @Test func aMarkKeepsWhatAnotherReviewSavedMeanwhile() throws {
+    let suite = "viewed-\(UUID().uuidString)"
+    let defaults = try #require(UserDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite) }
+
+    for item in try loadFixtures().marks {
+      defaults.set(item.saved, forKey: ViewedFiles.storageKey)
+
+      #expect(ViewedFiles.mark(item.fingerprint, viewed: item.viewed, in: defaults) == item.expected)
+      #expect(ViewedFiles.read(from: defaults) == item.expected)
     }
   }
 }

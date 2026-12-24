@@ -244,7 +244,11 @@ extension AppModel {
 
         guard !Task.isCancelled else { return }
 
-        if await holdsSession(at: claimed.server) { return localBackend.finished() }
+        if await holdsSession(at: claimed.server) {
+          if owner == nil, let client { connect(client) }
+
+          return localBackend.finished()
+        }
 
         let cookie = try await StartupTimeline.measure("localSignIn") {
           try await SavedSession.signInLocally(server: claimed.server, claim: claimed.claim)
