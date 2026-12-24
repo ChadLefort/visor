@@ -85,8 +85,8 @@ public enum CouncilReportBlock: Sendable, Hashable {
   }
 
   private static func start(of line: String) -> (severity: String, body: String)? {
-    let ticked = /^\s*[-*]\s+\[[ xX]\]\s+\*\*([^*]+?)\*\*:?\s*(.*)$/
-    let severe = /^\s*[-*]\s+\*\*((?:critical|important|major|minor|high|medium|low|nit)[^*]*?)\*\*:?\s*(.*)$/
+    let ticked = /^\s*[-*]\s+\[[ xX]\]\s+\*\*([^*]+?)\*\*:?\s*(?!\s)(.*)$/
+    let severe = /^\s*[-*]\s+\*\*((?:critical|important|major|minor|high|medium|low|nit)[^*]*?)\*\*:?\s*(?!\s)(.*)$/
 
     guard let match = line.wholeMatch(of: ticked) ?? line.wholeMatch(of: severe.ignoresCase()) else { return nil }
 
@@ -96,12 +96,21 @@ public enum CouncilReportBlock: Sendable, Hashable {
   private static func finding(_ index: Int, _ severity: String, _ body: String) -> CouncilFinding {
     let path = body.prefixMatch(of: /`([^`]+)`\s*/)
     let rest = path.map { body[$0.range.upperBound...] } ?? body[...]
-    let source = rest.firstMatch(of: /\s*\(Source:\s*([^)]+)\)\s*\.?\s*$/.ignoresCase())
+    let source = source(in: rest)
     let text = source.map { rest[..<$0.range.lowerBound] } ?? rest
 
     return CouncilFinding(
       index: index, severity: severity.trimmingCharacters(in: .whitespaces), path: path.map { String($0.1) },
       text: text.trimmingCharacters(in: .whitespaces),
       source: source.map { $0.1.trimmingCharacters(in: .whitespaces) })
+  }
+
+  private static func source(in text: Substring) -> Regex<(Substring, Substring)>.Match? {
+    guard let closed = text.firstMatch(of: /\)\s*(?:\.\s*)?$/) else { return nil }
+
+    let before = text[..<closed.range.lowerBound]
+    let from = before.lastIndex(of: ")").map { before.index(after: $0) } ?? before.startIndex
+
+    return before[from...].firstMatch(of: /\(Source:([^)]+)$/.ignoresCase())
   }
 }
