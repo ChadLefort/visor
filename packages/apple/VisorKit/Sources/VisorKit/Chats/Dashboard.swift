@@ -69,7 +69,8 @@ public struct Dashboard: Decodable, Sendable, Hashable {
   private var conversationIndex: ConversationIndex
 
   private enum CodingKeys: String, CodingKey {
-    case tickets, chats, archivedCount, projects, speech, appearance, homeAssistant, discord, crons, todos, home, upcoming,
+    case tickets, chats, archivedCount, projects, speech, appearance, homeAssistant, discord, crons, todos, home,
+      upcoming,
       sidebar,
       browser, pins,
       sections, localTasks, scripts, keybindings, vim, clearedNotices, jira
