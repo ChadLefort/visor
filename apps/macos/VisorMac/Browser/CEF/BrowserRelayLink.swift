@@ -190,7 +190,7 @@ final class BrowserRelayLink {
 
     guard BrowserRelayWire.admits(method) else {
       await sendError(
-        requestId: requestId, error: "Visor doesn't let agents change where downloads go.", client: client)
+        requestId: requestId, error: "Visor doesn't let agents change downloads or permissions.", client: client)
       return
     }
 

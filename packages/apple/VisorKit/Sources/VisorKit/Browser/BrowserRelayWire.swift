@@ -56,9 +56,15 @@ public struct BrowserRelayTarget: Codable, Equatable, Sendable {
 public enum BrowserRelayWire {
   public static func passesOn(_ event: String) -> Bool { BrowserRelayRules.shared.pageEvents.contains(event) }
 
-  // oxlint-disable-next-line visor/comments -- both Page and Browser have the command, and either overrules Visor's own download handling
-  /// An agent may do anything to a page except say where its downloads go.
-  public static func admits(_ method: String) -> Bool { !method.hasSuffix(".setDownloadBehavior") }
+  // oxlint-disable-next-line visor/comments -- these DevTools commands overrule what Visor asks the person, or wrap or hand a page commands that do
+  /// What an agent may not do to a page: say where its downloads go or what it may use, or have another command
+  /// carry one that does.
+  private static let refused: Set = [
+    "Page.setDownloadBehavior", "Browser.setDownloadBehavior", "Browser.setPermission", "Browser.grantPermissions",
+    "Browser.resetPermissions", "Target.sendMessageToTarget", "Target.exposeDevToolsProtocol",
+  ]
+
+  public static func admits(_ method: String) -> Bool { !refused.contains(method) }
 
   private struct TargetsResult: Encodable {
     let targets: [BrowserRelayTarget]
