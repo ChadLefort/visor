@@ -64,6 +64,7 @@ type ListenerOptions = {
   hostname: string;
   port: number;
   tls: { cert: string; key: string };
+  http2?: boolean;
   idleTimeout?: number;
   maxRequestBodySize?: number;
   fetch: (
@@ -667,6 +668,9 @@ const listenForSharing = (
 ) =>
   (deps.listen ?? ((listenerOptions) => Bun.serve(listenerOptions)))({
     ...options,
+    // oxlint-disable-next-line visor/comments -- browsers open at most six HTTP/1.1 connections to a server
+    // A page asks for over a hundred files. HTTP/1.1 would fetch them six at a time.
+    http2: true,
     idleTimeout: IDLE_SECONDS,
     // oxlint-disable-next-line visor/comments
     // Bun refuses a body over 128 MB by default, and an upload of any size passes through here.
