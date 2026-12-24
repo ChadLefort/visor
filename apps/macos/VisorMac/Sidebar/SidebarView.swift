@@ -496,7 +496,7 @@ private struct SidebarHeader: View {
           }
         }
       }
-      .frame(minHeight: 28)
+      .frame(minHeight: project == nil ? 28 : 44)
       .padding(.horizontal, Space.xs)
       .background {
         if let wash = project?.wash(0.12) {

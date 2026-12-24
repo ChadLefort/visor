@@ -97,6 +97,7 @@ extension CardTitle where Icon == Image {
 struct HeaderButton: View {
   let title: String
   let symbol: String
+  var size: CGFloat = 22
   let action: () -> Void
 
   var body: some View {
@@ -104,7 +105,7 @@ struct HeaderButton: View {
       .labelStyle(.iconOnly)
       .font(.system(size: 13, weight: .medium))
       .foregroundStyle(Palette.muted)
-      .frame(width: 22, height: 22)
+      .frame(width: size, height: size)
       .contentShape(.rect)
       .buttonStyle(HoverRowStyle(radius: 6))
       .hint(title)

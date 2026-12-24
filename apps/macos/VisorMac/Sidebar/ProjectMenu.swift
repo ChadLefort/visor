@@ -20,13 +20,14 @@ struct ProjectBar<Name: View>: View {
       if working > 0 { WorkingBadge(count: working) }
 
       HStack(spacing: 0) {
-        HeaderButton(title: "New chat in \(project.name)", symbol: "plus", action: start)
+        HeaderButton(title: "New chat in \(project.name)", symbol: "plus", size: ControlHeight.small, action: start)
 
         if known {
           Menu {
             items
           } label: {
-            Image(systemName: "ellipsis").font(.system(size: 13, weight: .medium)).frame(width: 22, height: 22)
+            Image(systemName: "ellipsis").font(.system(size: 13, weight: .medium))
+              .frame(width: ControlHeight.small, height: ControlHeight.small)
           }
           .menuStyle(.button)
           .buttonStyle(HoverRowStyle(radius: 6))
