@@ -1,3 +1,4 @@
+import { mentionShown } from '@visor/shared/composer/mention-rows';
 import type { Mention } from '@visor/shared/composer/mentions';
 import { Cpu } from 'lucide-react';
 import type { CSSProperties, FC, ReactNode } from 'react';
@@ -39,7 +40,7 @@ export const InlineMention: FC<InlineMentionProps> = ({ mention, inMenu = false 
       identity={kind.identity?.(mention)}
       title={kind.title(mention)}
       mark={kind.mark(mention, inMenu)}
-      name={kind.name(mention, inMenu)}
+      name={kind.name ? kind.name(mention, inMenu) : mentionShown(mention).name}
       after={kind.after?.(mention)}
     />
   );
