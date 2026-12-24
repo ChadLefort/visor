@@ -20,7 +20,9 @@ test("reads another agent's closed database in a folder it can't write to", () =
   written.run('PRAGMA journal_mode = WAL');
   written.run("CREATE TABLE chats AS SELECT 'Bake the cake' AS title");
   written.close();
+
   for (const suffix of ['-wal', '-shm']) rmSync(`${file}${suffix}`, { force: true });
+
   chmodSync(folder, 0o500);
 
   const database = openReadonlySqlite(file);
