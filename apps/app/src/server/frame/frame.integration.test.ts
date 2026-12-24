@@ -207,6 +207,21 @@ const firstSections = async (response: Response) => {
 };
 
 describe('the frame API', () => {
+  test('keeps answering a paired frame while strangers stall its pairing', async () => {
+    const f = await start();
+    const { cookie } = await pair(f, await f.signIn());
+
+    const stalled = Array.from({ length: 40 }, () =>
+      f.request('/api/frame/pair', {
+        method: 'POST',
+        body: new ReadableStream<Uint8Array>(),
+      }),
+    );
+
+    expect((await Promise.race(stalled)).status).toBe(429);
+    expect((await f.request('/api/frame/authorities', { headers: { cookie } })).status).toBe(200);
+  });
+
   test('leaves out chats in VMs, which a frame can’t open or answer yet', async () => {
     const key = 'chat-11111111-1111-4111-8111-111111111111';
 

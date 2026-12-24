@@ -139,7 +139,7 @@ type ApiContext = {
   streams: Set<() => void>;
   reads: Set<Promise<void>>;
   controllers: Set<AbortController>;
-  operations: Set<Promise<Response>>;
+  operations: Map<Promise<Response>, string>;
   finishes: WeakMap<Request, () => void>;
   kept: WeakSet<Request>;
   authRoutes: AuthRoutes;
@@ -527,10 +527,21 @@ const admitRequest = ({ controllers, finishes }: ApiContext, request: Request, a
   return { admitted, finish };
 };
 
+const MAX_OPERATIONS = 256;
+
+// High enough for every device behind the owner's own proxy, which share its address.
+const MAX_PER_CLIENT = 64;
+
+const tooBusy = (operations: ApiContext['operations'], client: string) =>
+  operations.size >= MAX_OPERATIONS ||
+  (!isLoopbackAddress(client) &&
+    [...operations.values()].filter((other) => other === client).length >= MAX_PER_CLIENT);
+
 const admit = async (context: ApiContext, api: Api, request: Request, address = 'unknown') => {
   const { operations } = context;
+  const client = clientAddress(request, address);
 
-  if (context.closed || operations.size >= 256) {
+  if (context.closed || tooBusy(operations, client)) {
     discardBody(request);
 
     return json(503, {
@@ -544,7 +555,7 @@ const admit = async (context: ApiContext, api: Api, request: Request, address = 
   const ended = context.rechecks.admitted(admitted);
   const operation = handle(context, api, admitted, address);
 
-  operations.add(operation);
+  operations.set(operation, client);
   let streaming = false;
 
   try {
@@ -569,7 +580,7 @@ const closeApi = async (context: ApiContext) => {
 
   closeStreams(context.streams);
   context.authRoutes.clearAttempts();
-  await Promise.allSettled([...context.operations, ...context.reads]);
+  await Promise.allSettled([...context.operations.keys(), ...context.reads]);
 };
 
 export const createApiHandler = (app: Application, config: Config, auth: ProfileAuthentication) => {
@@ -596,7 +607,7 @@ export const createApiHandler = (app: Application, config: Config, auth: Profile
     streams,
     reads: new Set(),
     controllers: new Set(),
-    operations: new Set(),
+    operations: new Map(),
     finishes: new WeakMap(),
     kept: new WeakSet(),
     authRoutes: createAuthRoutes({

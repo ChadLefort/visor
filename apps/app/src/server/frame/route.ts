@@ -68,6 +68,7 @@ export type FrameStreamHooks = (
 const COOKIE_SECONDS = 400 * 24 * 60 * 60;
 const STREAM_BACKLOG = 1024 * 1024;
 const MAX_IN_FLIGHT = 32;
+const MAX_PAIRING = 8;
 
 const SETTINGS_BYTES =
   FRAME_TABS_MAX * FRAME_PAGES_MAX * FRAME_PAGE_CARDS_MAX * FRAME_CARD_BYTES + 65_536;
@@ -203,17 +204,23 @@ const pairedOnly = (frame: Frame, ownerSession: FrameOwnerSession) =>
     await next();
   });
 
-const createFramePublicRoutes = (frame: Frame) =>
-  new Hono<FrameEnv>()
-    .post(FRAME_ROUTES.pair, jsonBody(FramePairSchema, { limit: 1024 }), async (c) => {
+const inFlight = (max: number) =>
+  inFlightLimit<FrameEnv>(max, () => json(429, { error: 'Visor is busy. Try again shortly.' }));
+
+const createFramePairRoute = (frame: Frame) =>
+  new Hono<FrameEnv>().post(
+    FRAME_ROUTES.pair,
+    inFlight(MAX_PAIRING),
+    jsonBody(FramePairSchema, { limit: 1024 }),
+    async (c) => {
       const { code, ...as } = c.req.valid('json');
       const paired = await frame.pairings.redeem(code, as);
 
       return c.json({ id: paired.id, name: paired.name }, 200, {
         'Set-Cookie': frameCookie(paired.token),
       });
-    })
-    .get(FRAME_ROUTES.authorities, async (c) => c.json(await frame.authorities()));
+    },
+  );
 
 /**
  * The frame's own API at `/api/frame`, for a paired frame's cookie or the signed-in owner's
@@ -237,79 +244,79 @@ export const createFrameClientRoutes = (
     for (const close of streams.get(device) ?? []) close();
   });
 
-  const admitted = inFlightLimit<FrameEnv>(MAX_IN_FLIGHT, () =>
-    json(429, { error: 'Visor is busy. Try again shortly.' }),
-  );
-
   const paired = pairedOnly(frame, ownerSession);
   const stream = frameStream(frame, hooks, streams, active);
 
-  return new Hono<FrameEnv>()
-    .basePath(FRAME_API_PATH)
-    .use('*', noQuery('Frame requests take no URL parameters.'))
-    .use('*', admitted)
-    .route('/', createFramePublicRoutes(frame))
-    .get('/stream', paired, stream)
-    .get('/calendar/:view/:day', paired, paramOf(FrameCalendarParamsSchema), async (c) => {
-      const { view, day } = c.req.valid('param');
+  return (
+    new Hono<FrameEnv>()
+      .basePath(FRAME_API_PATH)
+      .use('*', noQuery('Frame requests take no URL parameters.'))
+      // Anyone may pair, so it comes before the limit the paired frames share and has its own.
+      .route('/', createFramePairRoute(frame))
+      .use('*', inFlight(MAX_IN_FLIGHT))
+      .get(FRAME_ROUTES.authorities, async (c) => c.json(await frame.authorities()))
+      .get('/stream', paired, stream)
+      .get('/calendar/:view/:day', paired, paramOf(FrameCalendarParamsSchema), async (c) => {
+        const { view, day } = c.req.valid('param');
 
-      return c.json(await frame.calendar(view, day));
-    })
-    .post(
-      '/todos/:id',
-      paired,
-      paramOf(z.object({ id: z.string().check(z.regex(TODO_ID)) }), notFound),
-      jsonBody(FrameTodoDoneSchema, { limit: 256 }),
-      async (c) => {
-        await frame.todo(c.req.valid('param').id, c.req.valid('json').done);
-
-        return c.json({ ok: true as const });
-      },
-    )
-    .post('/brightness', paired, jsonBody(FrameBrightnessSchema, { limit: 256 }), async (c) => {
-      await frame.brightness(c.req.valid('json'));
-
-      return c.json({ ok: true as const });
-    })
-    .route('/photo-source', createFramePhotoSourceRoutes(frame, paired))
-    .post('/showing', paired, jsonBody(FrameShowingSchema, { limit: 256 }), (c) => {
-      const device = c.get('device');
-
-      if (!device.startsWith(OWNER)) frame.presence.show(device, c.req.valid('json').screen);
-
-      return c.json({ ok: true as const });
-    })
-    .post(
-      '/needs/:id',
-      paired,
-      paramOf(z.object({ id: z.string().check(z.minLength(1), z.maxLength(200)) }), notFound),
-      jsonBody(FrameNeedDoSchema, { limit: 512 }),
-      async (c) => {
-        await frame.need(c.req.valid('param').id, c.req.valid('json').action);
-
-        return c.json({ ok: true as const });
-      },
-    )
-    .route('/update', createFrameUpdateRoutes(frame, paired))
-    .route('/chats', createFrameChatRoutes(frame, paired))
-    .route('/home', createFrameHomeRoutes(frame, paired))
-    .get(
-      '/photos/:id',
-      paired,
-      paramOf(z.object({ id: z.string().check(z.regex(PHOTO_ID)) }), notFound),
-      async (c) =>
-        frame.photo(c.req.valid('param').id, c.req.raw.signal, c.req.header('if-none-match')),
-    )
-    .route(
-      '/camera',
-      createFrameCameraRoutes(
-        frame.cameras,
-        { today: frame.cameraToday, change: frame.changeCamera },
+        return c.json(await frame.calendar(view, day));
+      })
+      .post(
+        '/todos/:id',
         paired,
-        (request, device) => hooks(request, () => active(request, device)),
-      ),
-    )
-    .all('*', notFound);
+        paramOf(z.object({ id: z.string().check(z.regex(TODO_ID)) }), notFound),
+        jsonBody(FrameTodoDoneSchema, { limit: 256 }),
+        async (c) => {
+          await frame.todo(c.req.valid('param').id, c.req.valid('json').done);
+
+          return c.json({ ok: true as const });
+        },
+      )
+      .post('/brightness', paired, jsonBody(FrameBrightnessSchema, { limit: 256 }), async (c) => {
+        await frame.brightness(c.req.valid('json'));
+
+        return c.json({ ok: true as const });
+      })
+      .route('/photo-source', createFramePhotoSourceRoutes(frame, paired))
+      .post('/showing', paired, jsonBody(FrameShowingSchema, { limit: 256 }), (c) => {
+        const device = c.get('device');
+
+        if (!device.startsWith(OWNER)) frame.presence.show(device, c.req.valid('json').screen);
+
+        return c.json({ ok: true as const });
+      })
+      .post(
+        '/needs/:id',
+        paired,
+        paramOf(z.object({ id: z.string().check(z.minLength(1), z.maxLength(200)) }), notFound),
+        jsonBody(FrameNeedDoSchema, { limit: 512 }),
+        async (c) => {
+          await frame.need(c.req.valid('param').id, c.req.valid('json').action);
+
+          return c.json({ ok: true as const });
+        },
+      )
+      .route('/update', createFrameUpdateRoutes(frame, paired))
+      .route('/chats', createFrameChatRoutes(frame, paired))
+      .route('/home', createFrameHomeRoutes(frame, paired))
+      .get(
+        '/photos/:id',
+        paired,
+        paramOf(z.object({ id: z.string().check(z.regex(PHOTO_ID)) }), notFound),
+        async (c) =>
+          frame.photo(c.req.valid('param').id, c.req.raw.signal, c.req.header('if-none-match')),
+      )
+      .route(
+        '/camera',
+        createFrameCameraRoutes(
+          frame.cameras,
+          { today: frame.cameraToday, change: frame.changeCamera },
+          paired,
+          (request, device) => hooks(request, () => active(request, device)),
+        ),
+      )
+      .all('*', notFound)
+  );
 };
 
 const frameOnly = defineMiddleware<FrameEnv>(async (c, next) => {
