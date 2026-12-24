@@ -235,6 +235,9 @@ const palette: Interaction = {
 
 const DIFF = '.diff-preview';
 
+const DIFF_PANE = '.diff-review-preview';
+const DIFF_TOP = `document.querySelector('${DIFF_PANE} [data-code-preview]')?.scrollTop`;
+
 const largePull = (page: Page, tab = '') =>
   page.evaluate(
     `window.__TSR_ROUTER__.navigate({ href: '/github/${DEMO_REPO}/pull/${LARGE_PULL}${tab}' })`,
@@ -266,12 +269,16 @@ const pagingDiff: Interaction = {
     path: `/github/${DEMO_REPO}/pull/${LARGE_PULL}?tab=files`,
     round: async (page) => {
       await until(page, `Boolean(document.querySelector('${DIFF}'))`, 'Reading the diff');
-      await page.evaluate(`document.querySelector('${DIFF}').focus()`);
+      await page.evaluate(`document.querySelector('${DIFF_PANE}').focus()`);
 
       return timed(page, 'Paging through the diff', async () => {
-        for (const key of ['PageDown', 'PageUp']) {
-          for (let press = 0; press < 20; press += 1) await page.keyboard.press(key);
-        }
+        for (let press = 0; press < 20; press += 1) await page.keyboard.press('PageDown');
+
+        await until(page, `${DIFF_TOP} > 0`, 'Paging down the diff');
+
+        for (let press = 0; press < 20; press += 1) await page.keyboard.press('PageUp');
+
+        await until(page, `${DIFF_TOP} === 0`, 'Paging back up the diff');
       });
     },
   }),
