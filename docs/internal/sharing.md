@@ -109,11 +109,12 @@ When sharing with built-in certs, Visor serves plain HTTP on port 3140 (`GET` on
 - `/phone/visor.mobileconfig` for an unsigned profile with the CA and web clip
 - `/phone/ca.der` and `/phone/ca.pem` for the raw CA
 
-The QR itself carries `ca`, the CA's SHA-256, beside the code, and **Add a phone** shows the start of it. The QR is read off the owner's screen, so that fingerprint is one the network cannot change; anything the plain HTTP page says, including the `ca` in its `visor://pair?origin=...&ca=...&code=...&caUrl=...` link, is not. An app that scans the QR should pin by the QR's `ca`, and the owner can compare the fingerprint the phone shows with the one in Settings. Codes gate public setup assets only; login still requires the owner password.
+The QR opens the computer's LAN IP address, not its `.local` name, which any device on the network can answer for. It carries `ca`, the CA's SHA-256, beside the code, and **Add a phone** shows the start of it. The QR is read off the owner's screen, so that fingerprint is one the network cannot change; anything the plain HTTP page says, including the `ca` in its `visor://pair?origin=...&ca=...&code=...&caUrl=...` link, is not. An app that scans the QR should pin by the QR's `ca`, and the owner can compare the fingerprint the phone shows with the one in Settings. Codes gate public setup assets only; login still requires the owner password.
 
 ## Known gaps
 
-- Port 3140 setup is plain HTTP, so a LAN attacker can tamper with the delivered CA and page. Only the QR's own `ca` and the fingerprint shown in Settings are out of its reach, and a phone set up through Safari checks neither unless the owner compares them.
+- Port 3140 setup is plain HTTP, so a LAN attacker who gets between the phone and the computer (ARP spoofing) can tamper with the delivered CA and page. Only the QR's own `ca` and the fingerprint shown in Settings are out of its reach, and a phone set up through Safari checks neither unless the owner compares them.
+- The sign-in page names every linked instance's address to whoever loads it. Its Content-Security-Policy has to list the instances that may frame it, and a framed instance shows that page before its owner signs in.
 - A crashed backend leaves orphaned `dns-sd`/`avahi-publish` processes until sharing restarts and kills stale publishers.
 - If the CA holder leaves, the leader's own CA becomes the group's. Each member waits for its owner to confirm the new fingerprint, and phones and Macs must re-trust it. The old CA stays trusted on phones until the owner removes its profile, and its former holder still has its key. A Mac drops it the next time **Trust on this Mac** is pressed or sharing is turned off.
 - Only the leader changes the group. With the leader gone for good, nobody can be removed or made lead: each remaining instance has to leave and link again.

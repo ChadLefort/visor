@@ -151,7 +151,7 @@ it('Add a phone shows a QR code, and the hint follows the phone', async () => {
 
   const dialog = within(await screen.findByRole('dialog', { name: 'Add a phone' }));
 
-  await dialog.findByRole('img', { name: /QR code for http:\/\/visor-loft\.local:3140/ });
+  await dialog.findByRole('img', { name: /QR code for http:\/\/10\.0\.1\.30:3140/ });
   expect(
     dialog.getByText("Open it in Safari: other browsers can't install profiles."),
   ).toBeTruthy();

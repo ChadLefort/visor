@@ -69,7 +69,7 @@ test('it serves only at the LAN address, on 3140, while there is something to se
   f.bootstrap.update(material);
   expect(f.listened).toEqual([{ hostname: '10.0.1.20', port: BOOTSTRAP_PORT }]);
   expect(f.bootstrap.issue()?.url).toMatch(
-    /^http:\/\/visor-lab\.local:3140\/phone\?code=[\w-]{16}&ca=[0-9a-f]{64}$/,
+    /^http:\/\/10\.0\.1\.20:3140\/phone\?code=[\w-]{16}&ca=[0-9a-f]{64}$/,
   );
 });
 

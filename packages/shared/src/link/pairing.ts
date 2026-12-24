@@ -23,7 +23,7 @@ export const PAIRING_WORDS = {
   incoming: {
     confirm: {
       title: '{name} wants to link',
-      body: "This instance joins {name}'s group and shares your profile and preferences with it. Notifications go to the instance that leads.",
+      body: "{name} will lead this instance. It and the Visors linked to it can run commands on this computer and sign in as you, and its password replaces yours. You share your profile and preferences, and notifications go to {name}.",
     },
     waiting: {
       title: 'Link with {name}?',
@@ -33,7 +33,7 @@ export const PAIRING_WORDS = {
       title: '{name} is linked',
       body: 'This instance shares your profile and preferences with the group now.',
     },
-    code: '{name} at {host} wants to link. Approve only if {name} shows the same code, and only link a Visor that is yours.',
+    code: "{name} at {host} wants to link. Approve only if {name} shows the same code, and only link a Visor that is yours. If you didn't start this, press Deny.",
     accept: 'Approve',
     dismiss: 'Deny',
   },

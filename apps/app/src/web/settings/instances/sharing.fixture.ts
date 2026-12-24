@@ -100,7 +100,7 @@ export const sharingBackend = (initial = sharing) => {
 
     if (pathname === '/api/sharing/phone') {
       return Response.json({
-        url: `http://visor-loft.local:3140/phone?code=abcdefghijklmnop&ca=${sharing.authority}`,
+        url: `http://10.0.1.30:3140/phone?code=abcdefghijklmnop&ca=${sharing.authority}`,
         fingerprint: sharing.authority,
         until: Date.now() + 600_000,
         svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="5" height="5"/></svg>',
