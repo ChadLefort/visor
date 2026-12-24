@@ -65,7 +65,7 @@ Closing the browser or desktop app leaves the backend running. See [machines and
 
 ## Build the Mac app
 
-You can build two Mac apps on Apple silicon: the one in the download, or an older one that shows the web app. Both are called Visor.app, so only one of them fits in Applications.
+You can build two Mac apps on Apple silicon: Visor, the one in the download, and Visor Web, an older one that shows the web app. They can be installed side by side.
 
 ### The app in the download
 
@@ -83,7 +83,7 @@ bun run desktop:install
 bun run desktop:open
 ```
 
-This is a different app from the download, and `desktop:install` won't replace the downloaded one: move that one away first. Stop the backend and quit Visor before reinstalling. `desktop:install` bundles the `visor` CLI from `cli:build` (or use [your own visor](/docs/settings/cli/#using-your-own-visor)), smoke-tests the build on a temporary profile, then replaces `/Applications/Visor.app`. See [the desktop app](/docs/settings/desktop/).
+This installs `Visor Web.app` beside `Visor.app`. Both use the same backend: the app you open first starts it, and the other joins. Before reinstalling, quit Visor Web and stop the backend if Visor Web started it. `desktop:install` bundles the `visor` CLI from `cli:build` (or use [your own visor](/docs/settings/cli/#using-your-own-visor)), smoke-tests the build on a temporary profile, then replaces `/Applications/Visor Web.app`. If an older build left the web-based app at `/Applications/Visor.app`, move it away yourself. See [the desktop app](/docs/settings/desktop/).
 
 ### Keep macOS permissions across builds
 

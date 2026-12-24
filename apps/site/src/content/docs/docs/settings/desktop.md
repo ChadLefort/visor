@@ -5,7 +5,7 @@ description: How the desktop app runs, closing versus quitting, your shell envir
 
 The desktop app is a window onto Visor's backend, which keeps running after the window closes. See [macOS](/docs/install/macos/), [Linux](/docs/install/linux/) or [run from source](/docs/install/from-source/) to install it.
 
-On a Mac, this page is about the app you download. The [web-based app](/docs/install/from-source/#the-web-based-app), which you build from source, is a different one. Only the Linux app and the web-based app have Settings, Background, and only the web-based app has the saved shell environment and **Show Visor in Finder**.
+On a Mac, this page is about the app you download. [Visor Web](/docs/install/from-source/#the-web-based-app), the web-based app you build from source, is a different one. Only the Linux app and the web-based app have Settings, Background, and only the web-based app has the saved shell environment and **Show Visor in Finder**.
 
 ## Update the app
 
@@ -27,7 +27,7 @@ On Linux, Settings, Background controls **Start Visor when you log in** and lets
 
 The backend runs with your login shell's environment (`PATH`, tokens like `JIRA_API_TOKEN` and other exports from your shell profile). Reading a login shell can take a couple of seconds, so the web-based Mac app caches the last read and starts the backend with it immediately. It then reads your shell again in the background for the next start. Every other Visor reads your shell each time the backend starts, so the rest of this section is only about the web-based Mac app.
 
-- **Reloading shell changes.** Choose **Stop Backend…** or **Restart Backend…** from the Visor menu, or **Stop Visor's backend** in Settings, Background, to discard the cached copy and read your shell fresh. Running `bun run backend:stop` from a checkout stops the backend without clearing the cache.
+- **Reloading shell changes.** Choose **Stop Backend…** or **Restart Backend…** from the Visor Web menu, or **Stop Visor's backend** in Settings, Background, to discard the cached copy and read your shell fresh. Running `bun run backend:stop` from a checkout stops the backend without clearing the cache.
 - **Detecting drift.** Quitting the window leaves the backend running. When the backend later starts from the cache, such as after a reboot, the background shell read may find differences. `backend.log` and Settings, Background then list the changed variable names, never their values, and Settings offers **Restart backend**.
 - **Shell read failures.** If your shell profile fails or times out after 15 seconds, the backend keeps the cached environment and reports the reason in `backend.log` and Settings, Background until a read succeeds. While broken, restarting keeps the working cache instead of clearing it.
 - **Exceptions.** First launch and login startup read your shell directly without caching.
@@ -36,7 +36,7 @@ The backend runs with your login shell's environment (`PATH`, tokens like `JIRA_
 
 The web-based app stores the cached environment in one login keychain item (`dev.visor.desktop`, labeled "login environment" with the Bun build that wrote it). Visor never triggers a Keychain prompt; if reading would prompt, fails or takes over 2 seconds, Visor falls back to reading your shell and logs why in `backend.log`.
 
-macOS allows the exact Bun binary inside `Visor.app` (and any matching Bun build or binary signed by Bun's makers) to read that item without prompting. Other programs trigger a macOS prompt, and [sandboxed agents](/docs/using/agent-tools/#sandbox) can't reach the Keychain at all.
+macOS allows the exact Bun binary inside `Visor Web.app` (and any matching Bun build or binary signed by Bun's makers) to read that item without prompting. Other programs trigger a macOS prompt, and [sandboxed agents](/docs/using/agent-tools/#sandbox) can't reach the Keychain at all.
 
 If your shell profile fetches secrets behind an interactive prompt (such as `op read` with Touch ID, `security find-generic-password` or `pass`), the Keychain cache stores the resolved values. To preserve those prompts on every start, disable **Start with the environment from the last launch** in Settings, Background. Turning it off clears the cache, stops using the Keychain and reads your shell on every start.
 
@@ -54,7 +54,7 @@ In the web-based app, App Management, Full Disk Access and Accessibility include
 
 The backend needs Local Network permission to reach addresses on your LAN, such as linked instances, Home Assistant, Beszel and Immich. Internet services don't require it.
 
-The web-based app launches the backend through a background helper inside the app bundle, which stays alive with the backend. That way the backend keeps Visor's Local Network and Full Disk Access after you quit the window, and appears as Visor in System Settings. The Mac app starts the backend itself, without the helper.
+The web-based app launches the backend through a background helper inside the app bundle, which stays alive with the backend. That way the backend keeps Visor Web's Local Network and Full Disk Access after you quit the window, and appears as Visor Web in System Settings. The Mac app starts the backend itself, without the helper.
 
 If you denied Local Network access, linked instances show as away and LAN services fail while internet access still works. Enable Visor in System Settings, Privacy & Security, Local Network, then click **Check again**. If the toggle is already on after an ad hoc source build, toggle it off and on, then choose **Restart Backend** from the Visor menu.
 
