@@ -33,7 +33,7 @@ struct RunView: View {
     .overlay { ResourceStatus(resource: run, failure: "Can't read this run", ghosted: true) }
     .ringRefreshable { await load() }
     .task(id: detail?.run.state) {
-      await run.poll(app.client, every: .seconds(10), while: detail?.run.state == .running) { _ in
+      await run.poll(app.client, every: RunPoll.running, while: detail?.run.state == .running) { _ in
         try await app.queries.fetch(GitHubService.run(repository, id))
       }
     }

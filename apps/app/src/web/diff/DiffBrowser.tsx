@@ -11,7 +11,7 @@ import { commentEndLine } from '@visor/shared/code/comments';
 import type { CodeComment } from '@visor/shared/code/comments';
 import { commentLocation, commentRange, REVIEW_RANGE_ERROR } from '@visor/shared/code/review';
 import type { DiffScope } from '@visor/shared/git/diff-scopes';
-import { fileFingerprint, isTestFile, withViewed } from '@visor/shared/git/viewed-files';
+import { fileFingerprint, isTestFile } from '@visor/shared/git/viewed-files';
 import { fnv1a } from '@visor/shared/hashing/fnv1a';
 import { useCommands } from '@visor/ui/commands/registry';
 import { SegmentToggle } from '@visor/ui/controls/controls';
@@ -56,7 +56,7 @@ import {
 } from '~/web/preferences/sidebar-widths';
 import { ReviewCommentCard, ReviewCommentEditor } from '~/web/shared/review/Comment';
 import type { ReviewDraftState } from '~/web/shared/review/draft';
-import { readViewed, saveViewed } from '~/web/shared/review/store';
+import { readViewed, saveViewedMark } from '~/web/shared/review/store';
 
 import { ChangedFileTree } from './ChangedFileTree';
 import { FileTreeDrawer } from './FileTreeDrawer';
@@ -203,10 +203,7 @@ const useFileFolding = (firstFile: string | undefined, marks: ViewedMarks | unde
 
     if (marks) return marks.set(file.name, value);
 
-    const next = withViewed(viewed, fileFingerprint(file), value);
-
-    setViewed(new Set(next));
-    saveViewed(next);
+    setViewed(new Set(saveViewedMark(fileFingerprint(file), value)));
   };
 
   return { isViewed, isCollapsed, fold, markViewed };

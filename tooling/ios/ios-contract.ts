@@ -194,6 +194,8 @@ import {
   MAX_EARLIER_PAGES,
 } from '@visor/shared/chats/conversation';
 import { MAX_MESSAGE_LENGTH } from '@visor/shared/chats/messages';
+import { PI_FORK_WORDS } from '@visor/shared/chats/pi-handoff';
+import { TASK_CHANGED } from '@visor/shared/chats/removal';
 import { THINKING_FOLD } from '@visor/shared/chats/thinking';
 import { TICKET_KINDS, TicketStatusSchema } from '@visor/shared/chats/ticket';
 import { MessageSchema } from '@visor/shared/chats/transcript';
@@ -274,7 +276,7 @@ import {
   ErrorReportsStatusSchema,
   REPORTING_OFF_VARIABLES,
 } from '@visor/shared/error-reports/error-reports';
-import { GIT_ACTION_VERBS } from '@visor/shared/git/action-words';
+import { AGENT_ASK, GIT_ACTION_VERBS } from '@visor/shared/git/action-words';
 import { COMMIT_IN_TEXT, COMMIT_RESOLVE_LIMIT } from '@visor/shared/git/commit-ids';
 import { DEFAULT_SCOPE, DIFF_SCOPE_LABELS, DIFF_SCOPES } from '@visor/shared/git/diff-scopes';
 import {
@@ -354,6 +356,7 @@ import {
   TEMP_WARN_C,
 } from '@visor/shared/integrations/beszel-system';
 import { ConnectionSchema } from '@visor/shared/integrations/connection';
+import { CONNECTOR_WORDS } from '@visor/shared/integrations/connector-words';
 import { MIN_HOME_ASSISTANT_TOKEN } from '@visor/shared/integrations/home-assistant';
 import { JIRA_ATTACHMENT_PATH } from '@visor/shared/jira/jira-attachments';
 import { CATEGORY_STAGES, COMMON_STAGES, JIRA_BOARD_TYPES } from '@visor/shared/jira/jira-boards';
@@ -364,6 +367,8 @@ import {
   JIRA_MAPPINGS,
   JIRA_WORK_STAGES,
 } from '@visor/shared/jira/jira-panel';
+import { JIRA_SETUP_COPY } from '@visor/shared/jira/jira-setup';
+import { NO_TICKETS } from '@visor/shared/jira/my-tickets';
 import {
   CONVERSATION_ROOM,
   DEVICE_PANE_WIDTH,
@@ -541,6 +546,8 @@ import {
   TERMINAL_LIMITS,
 } from '@visor/shared/terminal/terminals';
 import { MAX_LINKS, MAX_WEB_URL } from '@visor/shared/todos/planning-links';
+import { TODO_SYNC_OFF } from '@visor/shared/todos/start-words';
+import { TODO_REPEAT_NOTE } from '@visor/shared/todos/todo-draft';
 import { MAX_TODO_NOTES, MAX_TODO_TITLE } from '@visor/shared/todos/todo-list';
 import { MCP_TIER_INFO } from '@visor/shared/tools/agent-mcp';
 import {
@@ -557,6 +564,7 @@ import { NOT_IN_VM, VM_PROVIDER } from '@visor/shared/vms/vm-models';
 import { NEW_VM, VM_ACTIONS, VmNetworkSchema } from '@visor/shared/vms/vm-protocol';
 import { VM_SETUP_WORDS } from '@visor/shared/vms/vm-setup';
 import { VM_WORDS } from '@visor/shared/vms/vm-words';
+import { INSTANCE_ANSWERS } from '@visor/shared/workflow/held-start';
 import {
   ADD_RUN,
   CRON_THINKING_LEVEL,
@@ -567,6 +575,7 @@ import {
   THIS_INSTANCE,
   UNASKED_INSTANCE,
 } from '@visor/shared/workflow/orchestration';
+import { CHAT_SPLIT_NOTE, NO_LATER_STAGE } from '@visor/shared/workflow/runs';
 import { LANE_DROP, LANE_GUTTER, SLOT } from '@visor/shared/workflow/stage-canvas-units';
 import {
   DEFAULT_WORKFLOW,
@@ -1523,6 +1532,26 @@ const desktopWindowContract = () => ({
   localBackend: localBackendContract(),
 });
 
+const connectors = () => ({
+  ...CONNECTOR_WORDS,
+  beszel: {
+    ...CONNECTOR_WORDS.beszel,
+    about: CONNECTOR_WORDS.beszel.about.replace('{servers}', 'Servers'),
+  },
+});
+
+const sentences = () => ({
+  agentAsk: AGENT_ASK,
+  jiraIntake: JIRA_SETUP_COPY.intake,
+  noLaterStage: NO_LATER_STAGE,
+  noTickets: NO_TICKETS,
+  piFork: { changed: PI_FORK_WORDS.changed, run: PI_FORK_WORDS.run },
+  splitNote: CHAT_SPLIT_NOTE,
+  taskChanged: TASK_CHANGED,
+  todoRepeat: TODO_REPEAT_NOTE,
+  todoSyncOff: TODO_SYNC_OFF,
+});
+
 const memoryContract = () => ({ memory: MEMORY_WORDS, memoryBudgets: memoryBudgets() });
 
 const needsContract = () => ({
@@ -1565,7 +1594,7 @@ const runContract = () => ({
   autoTheme: { id: AUTO_THEME, ...AUTO_THEMES },
   defaultTheme: DEFAULT_THEME_ID,
   checkStates: CHECK_STATE,
-  runPollMs: RUN_POLL_MS,
+  runPollMs: { ...RUN_POLL_MS, instances: INSTANCE_ANSWERS.refetchInterval },
   voiceMarker: pattern(VOICE_MARKER),
   dictation: DICTATION,
   speechWords: SPEECH_WORDS,
@@ -1630,6 +1659,8 @@ export const iosContract = () =>
         stageCopy: STAGE_COPY,
       },
       assignedEmpty: ASSIGNED_EMPTY,
+      connectors: connectors(),
+      sentences: sentences(),
       limits: limits(),
       heartbeat: heartbeat(),
       ...usageContract(),

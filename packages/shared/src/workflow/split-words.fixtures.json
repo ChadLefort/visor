@@ -1,0 +1,37 @@
+[
+  {
+    "chat": false,
+    "more": false,
+    "count": 1,
+    "title": "Split into separate conversations",
+    "start": "Start 1 conversation"
+  },
+  {
+    "chat": false,
+    "more": false,
+    "count": 3,
+    "title": "Split into separate conversations",
+    "start": "Start 3 conversations"
+  },
+  {
+    "chat": false,
+    "more": true,
+    "count": 2,
+    "title": "More runs for this split",
+    "start": "Start 2 more"
+  },
+  {
+    "chat": true,
+    "more": false,
+    "count": 1,
+    "title": "Start runs from this chat",
+    "start": "Start 1 run"
+  },
+  {
+    "chat": true,
+    "more": true,
+    "count": 2,
+    "title": "Start runs from this chat",
+    "start": "Start 2 runs"
+  }
+]

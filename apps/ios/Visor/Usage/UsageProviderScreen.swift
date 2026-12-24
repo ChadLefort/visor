@@ -5,8 +5,9 @@ struct UsageProviderScreen: View {
   @Environment(AppModel.self) private var app
   let provider: String
   @Binding var range: UsageRange
-  @State private var history = Resource<UsageProviderHistory>()
   @State private var conversation: String?
+
+  private var history: Cached<UsageProviderHistory> { app.queries[UsageService.history(of: provider, range)] }
 
   var body: some View {
     let accounts = UsageAccounts(app)
@@ -18,7 +19,7 @@ struct UsageProviderScreen: View {
       if let value = history.value {
         spending(value)
       } else if let problem = history.problem {
-        UsageProblem(text: problem) { Task { await load() } }
+        UsageProblem(text: problem) { Task { await history.refresh() } }
       } else {
         UsageTotalsGrid.ghost(["Spend", "Tokens", "Cache hits", "Per day"])
         UsageChartSection.ghost("Spend by model")
@@ -36,17 +37,17 @@ struct UsageProviderScreen: View {
         Button("Refresh usage", systemImage: "arrow.clockwise") {
           Task {
             await accounts.refresh?()
-            await load()
+            await history.refresh()
           }
         }
-        .disabled(accounts.busy || history.loading || usage?.loading == true)
+        .disabled(accounts.busy || history.fetching || usage?.loading == true)
       }
     }
     .ringRefreshable {
       await accounts.refresh?()
-      await load()
+      await history.refresh()
     }
-    .task(id: range) { await follow() }
+    .task(id: range) { await history.watch() }
     .navigationDestination(item: $conversation) {
       RouteScreen(route: .conversation($0)).toolbarTitleDisplayMode(.inline)
     }
@@ -83,21 +84,6 @@ struct UsageProviderScreen: View {
       UsageModelsSection(models: value.models)
 
       if !value.places.isEmpty { UsagePlacesSection(places: value.places) { conversation = $0 } }
-    }
-  }
-
-  private func load() async {
-    let range = range
-
-    await history.load(app.client) { _ in try await app.queries.fetch(UsageService.history(of: provider, range)) }
-  }
-
-  private func follow() async {
-    let range = range
-
-    await load()
-    await history.poll(app.client, every: .seconds(60)) { _ in
-      try await app.queries.fetch(UsageService.history(of: provider, range))
     }
   }
 }

@@ -1,3 +1,4 @@
+import { CONNECTOR_WORDS } from '@visor/shared/integrations/connector-words';
 import type { GoogleSettingsView } from '@visor/shared/integrations/google';
 import { GoogleIcon } from '@visor/ui/marks/BrandIcons';
 import type { FC } from 'react';
@@ -7,10 +8,13 @@ import type { GoogleDraft } from './connectors-draft';
 import { ConnectorSection } from './ConnectorSection';
 import type { ConnectorForm } from './ConnectorSection';
 
+const { about, fields } = CONNECTOR_WORDS.google;
+const [signIn, login, paste, exported, kept] = fields.credentials.note.split('`');
+
 const placeholder = (saved: boolean, removing: boolean) => {
   if (removing) return 'Removed when you save.';
 
-  return saved ? 'Saved. Paste a new export to replace it.' : '{"type": "authorized_user", …}';
+  return saved ? 'Saved. Paste a new export to replace it.' : fields.credentials.prompt;
 };
 
 type GoogleConnectorProps = {
@@ -36,7 +40,7 @@ export const GoogleConnector: FC<GoogleConnectorProps> = ({
     status={saved.connection.text}
     facts={saved.facts}
     problem={saved.status?.error}
-    description="The agent's own Google account: Visor reads and sends its email, keeps its calendar and works in its Drive, in chats without a project."
+    description={about}
   >
     <TextField
       className="field field-mono connector-wide"
@@ -45,13 +49,14 @@ export const GoogleConnector: FC<GoogleConnectorProps> = ({
       isDisabled={disabled || value.remove}
       autoComplete="off"
     >
-      <Label>Login</Label>
+      <Label>{fields.credentials.title}</Label>
       <TextArea rows={4} placeholder={placeholder(saved.credentialsSet, value.remove)} />
       <Text slot="description">
-        On any computer with gws, sign in as the agent with{' '}
-        <code>gws auth login -s gmail,calendar,drive</code>, then paste what{' '}
-        <code>gws auth export --unmasked</code> prints. Visor keeps it in its database and never
-        shows it again.
+        {signIn}
+        <code>{login}</code>
+        {paste}
+        <code>{exported}</code>
+        {kept}
       </Text>
     </TextField>
     {saved.credentialsSet && (

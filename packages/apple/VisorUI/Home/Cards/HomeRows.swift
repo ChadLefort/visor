@@ -24,11 +24,7 @@ private struct FollowsHomeSources: ViewModifier {
 
   func body(content: Content) -> some View {
     content.task(id: app.homeSources.origin(of: app.homeCards, dashboard: app.dashboard)) {
-      while !Task.isCancelled {
-        await app.homeSources.load(for: app.homeCards, dashboard: app.dashboard)
-        try? await Task.sleep(for: .seconds(60))
-        await window.seen()
-      }
+      await app.homeSources.follow(app.homeCards, dashboard: app.dashboard, in: window)
     }
   }
 }

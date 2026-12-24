@@ -1,3 +1,4 @@
+import { CONNECTOR_WORDS } from '@visor/shared/integrations/connector-words';
 import type { HomeAssistantSettingsView } from '@visor/shared/integrations/home-assistant';
 import type { AgentSettings } from '@visor/shared/models/model-options';
 import { Input } from '@visor/ui/controls/controls';
@@ -15,6 +16,8 @@ import type { ConnectorForm } from './ConnectorSection';
 import { useRemoveVoiceKey, useVoiceSetup } from './home-assistant-hooks';
 import { TokenField } from './TokenField';
 import { VoicePeRingSettings } from './VoicePeRingSettings';
+
+const { about, fields } = CONNECTOR_WORDS['home-assistant'];
 
 const facts = ({ tokenSet, status, voiceKeySet }: HomeAssistantSettingsView) => {
   if (!tokenSet) return [];
@@ -140,7 +143,7 @@ export const HomeAssistantConnector: FC<HomeAssistantConnectorProps> = ({
     status={saved.connection.text}
     facts={facts(saved)}
     problem={saved.status?.error}
-    description="Visor can see and control your home in chats without a project, on Discord and in crons."
+    description={about}
   >
     <TextField
       className="field field-mono"
@@ -148,17 +151,17 @@ export const HomeAssistantConnector: FC<HomeAssistantConnectorProps> = ({
       onChange={(url) => onChange({ url })}
       isDisabled={disabled}
     >
-      <Label>Address</Label>
-      <Input placeholder="http://homeassistant.local:8123" inputMode="url" />
-      <Text slot="description">Where Home Assistant opens in your browser.</Text>
+      <Label>{fields.url.title}</Label>
+      <Input placeholder={fields.url.prompt} inputMode="url" />
+      <Text slot="description">{fields.url.note}</Text>
     </TextField>
     <TokenField
-      label="Access token"
+      label={fields.token.title}
       saved={saved.tokenSet}
       value={value}
       onChange={onChange}
       disabled={disabled}
-      description="Make a long-lived access token at the bottom of the Security tab of your Home Assistant profile. Visor keeps it in its database and never shows it again."
+      description={fields.token.note}
     />
     <VoiceSettings
       saved={saved}

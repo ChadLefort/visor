@@ -53,7 +53,6 @@ final class Keyboard {
     guard let dashboard, dashboard.keyPreferences != preferences else { return }
 
     preferences = dashboard.keyPreferences
-    VimFocus.shared.vimChanged(preferences.vim)
   }
 
   func setVim(_ on: Bool, app: AppModel) async {
@@ -61,7 +60,6 @@ final class Keyboard {
       let saved = try await app.ownClient().saveVim(on)
 
       preferences = KeyPreferences(keys: preferences.keys, vim: saved)
-      VimFocus.shared.vimChanged(saved)
     } catch {
       app.failure = "Couldn't turn Vim keys \(on ? "on" : "off"): \(error.localizedDescription)"
     }

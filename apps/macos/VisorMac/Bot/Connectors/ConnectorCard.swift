@@ -102,15 +102,15 @@ struct ServiceConnector<Extra: View>: View {
   }
 
   private func row(_ field: Connector.Field, _ saved: Connector.Settings) -> some View {
-    let copy = form.connector.copy(field)
+    let words = form.connector.words(field)
     let kept = field.savedKey.flatMap { saved.values[$0]?.bool } ?? false
     let locked = form.draft?.removing == true && (field.kind != .text || !form.connector.keepsAddress)
     let prompt =
       locked && field.kind != .text
-      ? "Removed when you save." : kept ? "Saved. Paste a new one to replace it." : copy.prompt
+      ? "Removed when you save." : kept ? "Saved. Paste a new one to replace it." : words.prompt ?? ""
 
     return ConnectorField(
-      title: copy.title, note: copy.note, prompt: prompt, kind: field.kind,
+      title: words.title, note: LocalizedStringKey(words.note), prompt: prompt, kind: field.kind,
       text: Binding(get: { form.draft?.text[field.key] ?? "" }, set: { form.draft?.text[field.key] = $0 })
     )
     .disabled(locked)

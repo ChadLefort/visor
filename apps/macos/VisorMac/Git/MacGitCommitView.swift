@@ -20,6 +20,8 @@ struct MacGitCommitView: View {
     _model = State(initialValue: MacGitCommitModel(target: git.target, commitID: commit.id))
   }
 
+  private var patch: PatchReview { model.patch }
+
   var body: some View {
     VStack(spacing: 0) {
       ViewThatFits(in: .horizontal) {
@@ -37,19 +39,19 @@ struct MacGitCommitView: View {
     .gitPageDrawer(drawer)
     .pageTitle(commit.short, subtitle: headerSubtitle)
     .diffSidebar(
-      files: model.files,
+      files: patch.files,
       folder: conversation?.folder,
-      current: model.currentFile ?? model.files.first?.path,
-      isViewed: { model.isViewed($0) },
-      setViewed: { model.mark($0, viewed: $1) },
-      onSelect: { model.jumpToFile($0) }
+      current: patch.currentFile ?? patch.files.first?.path,
+      isViewed: { patch.isViewed($0) },
+      setViewed: { patch.mark($0, viewed: $1) },
+      onSelect: { patch.jumpToFile($0) }
     )
     .paneValue(
       \.diffKeys,
       DiffKeys(
-        hasFiles: !model.files.isEmpty,
-        stepFile: { model.stepFile($0) },
-        stepChange: { model.stepChange($0) })
+        hasFiles: !patch.files.isEmpty,
+        stepFile: { patch.stepFile($0) },
+        stepChange: { patch.stepChange($0) })
     )
     .task(id: commit.id) {
       await model.load(client, commitID: commit.id)
@@ -57,12 +59,12 @@ struct MacGitCommitView: View {
   }
 
   private var headerSubtitle: String {
-    guard !model.files.isEmpty else { return commit.subject }
+    guard !patch.files.isEmpty else { return commit.subject }
 
-    let added = model.files.map(\.added).reduce(0, +)
-    let removed = model.files.map(\.removed).reduce(0, +)
+    let added = patch.files.map(\.added).reduce(0, +)
+    let removed = patch.files.map(\.removed).reduce(0, +)
 
-    return "\(model.files.count) \(model.files.count == 1 ? "file" : "files") · +\(added) −\(removed)"
+    return "\(patch.files.count) \(patch.files.count == 1 ? "file" : "files") · +\(added) −\(removed)"
   }
 
   private func bar(choosesLayout: Bool) -> some View {
@@ -76,15 +78,15 @@ struct MacGitCommitView: View {
         .help("Show changes unified or side by side")
       }
 
-      if !model.files.isEmpty {
+      if !patch.files.isEmpty {
         Button("Find files") { pickingFile = true }
           .shortcut("app.find-files", in: keyboard.preferences.keys)
           .opacity(0)
           .frame(width: 0, height: 0)
           .accessibilityHidden(true)
           .anchoredPopover(isPresented: $pickingFile, arrowEdge: .bottom) {
-            ChangedFilesSheet(files: model.files, current: model.currentFile) { path in
-              model.jumpToFile(path)
+            ChangedFilesSheet(files: patch.files, current: patch.currentFile) { path in
+              patch.jumpToFile(path)
             }
           }
       }
@@ -110,10 +112,10 @@ struct MacGitCommitView: View {
             DiffGhost(label: "Reading the commit")
           }
 
-          ForEach(model.files, id: \.path) { file in
+          ForEach(patch.files, id: \.path) { file in
             Section {
-              if !model.folded.contains(file.path) {
-                lines(file)
+              if !patch.folded.contains(file.path) {
+                PatchLines(patch: patch, file: file, layout: layout)
               }
             } header: {
               fileHeader(file)
@@ -121,7 +123,7 @@ struct MacGitCommitView: View {
                 .onScrollVisibilityChange(threshold: 0.01) { visible in
                   updateVisible(file.path, visible: visible)
                 }
-                .task(id: ThemeStore.shared.theme.syntax) { await model.color(file, client: client) }
+                .task(id: ThemeStore.shared.theme.syntax) { await patch.color(file, client: client) }
             } footer: {
               Rectangle().fill(Palette.borderSubtle).frame(height: 1)
             }
@@ -142,8 +144,8 @@ struct MacGitCommitView: View {
         .padding(.bottom, Space.pageBottom)
       }
       .scrollIndicators(.never)
-      .scrollEdgeFades(pinnedTop: model.files.isEmpty ? 0 : DiffFileHeader<EmptyView>.height)
-      .onChange(of: model.jumpTarget) { _, target in
+      .scrollEdgeFades(pinnedTop: patch.files.isEmpty ? 0 : DiffFileHeader<EmptyView>.height)
+      .onChange(of: patch.jumpTarget) { _, target in
         guard let target else { return }
 
         switch target {
@@ -153,7 +155,7 @@ struct MacGitCommitView: View {
           withAnimation(.snappy) { proxy.scrollTo(id, anchor: .center) }
         }
 
-        model.jumpTarget = nil
+        patch.jumpTarget = nil
       }
     }
     .overlay { statusOverlay }
@@ -164,7 +166,7 @@ struct MacGitCommitView: View {
       ContentUnavailableView(
         "Can't show the commit", systemImage: "exclamationmark.triangle", description: Text(patchFailure))
     } else if !model.commit.loading, !model.loadingPatches, model.commit.value != nil,
-      model.files.isEmpty, model.binaryFiles.isEmpty
+      patch.files.isEmpty, model.binaryFiles.isEmpty
     {
       ContentUnavailableView(
         "No file changes", systemImage: "doc", description: Text("This commit changes no files."))
@@ -180,25 +182,25 @@ struct MacGitCommitView: View {
       visibleFiles.remove(path)
     }
 
-    if let top = model.files.first(where: { visibleFiles.contains($0.path) })?.path {
-      model.currentFile = top
+    if let top = patch.files.first(where: { visibleFiles.contains($0.path) })?.path {
+      patch.currentFile = top
     }
   }
 
   private func fileHeader(_ file: PatchFile) -> some View {
-    let open = !model.folded.contains(file.path)
-    let seen = model.isViewed(file)
+    let open = !patch.folded.contains(file.path)
+    let seen = patch.isViewed(file)
 
     return DiffFileHeader(
       file: file,
       open: open,
-      viewed: Binding(get: { seen }, set: { model.mark(file, viewed: $0) })
+      viewed: Binding(get: { seen }, set: { patch.mark(file, viewed: $0) })
     ) {
-      model.toggleFold(file)
+      patch.toggleFold(file)
     } actions: {
       Menu("More", systemImage: "ellipsis") {
         Button(seen ? "Mark as not viewed" : "Mark as viewed", systemImage: seen ? "eye.slash" : "eye") {
-          model.mark(file, viewed: !seen)
+          patch.mark(file, viewed: !seen)
         }
         Divider()
         Button("Copy path", systemImage: "doc.on.doc") { Clipboard.copy(file.path) }
@@ -213,69 +215,10 @@ struct MacGitCommitView: View {
     }
     .itemActions {
       Button(seen ? "Mark as not viewed" : "Mark as viewed", systemImage: seen ? "eye.slash" : "eye") {
-        model.mark(file, viewed: !seen)
+        patch.mark(file, viewed: !seen)
       }
       Divider()
       Button("Copy path", systemImage: "doc.on.doc") { Clipboard.copy(file.path) }
-    }
-  }
-
-  @ViewBuilder
-  private func lines(_ file: PatchFile) -> some View {
-    let rows = model.rows(file)
-    let colors = model.colors[file.path]
-    let words = model.wordDiffs(file)
-
-    switch layout {
-    case .unified:
-      ForEach(rows, id: \.id) { row in
-        Group {
-          switch row.part {
-          case .hunk(let header):
-            DiffHunkHeader(header: header).id(row.id)
-          case .line(let line, let index):
-            DiffLineCell(
-              line: line,
-              highlighted: colors?.attributed(line: index, text: line.text, fontSize: DiffLineCell.fontSize),
-              changed: words[row.id]
-            )
-          case .note:
-            EmptyView()
-          }
-        }
-        .background(Palette.panel)
-      }
-    case .split:
-      ForEach(model.splitRows(file)) { row in
-        Group {
-          switch row {
-          case .hunk(let id, let header):
-            DiffHunkHeader(header: header).id(id)
-          case .pair(let old, let new):
-            HStack(spacing: 0) {
-              DiffLineCell(
-                line: old?.line, old: true, new: false,
-                highlighted: old.flatMap {
-                  colors?.attributed(line: $0.index, text: $0.line.text, fontSize: DiffLineCell.fontSize)
-                },
-                changed: old.flatMap { words[$0.id] }
-              )
-              Rectangle().fill(Palette.borderSubtle).frame(width: 1)
-              DiffLineCell(
-                line: new?.line, old: false, new: true,
-                highlighted: new.flatMap {
-                  colors?.attributed(line: $0.index, text: $0.line.text, fontSize: DiffLineCell.fontSize)
-                },
-                changed: new.flatMap { words[$0.id] }
-              )
-            }
-            .fixedSize(horizontal: false, vertical: true)
-          case .note:
-            EmptyView()
-          }
-        }
-        .background(Palette.panel)
-      }
     }
   }
 }

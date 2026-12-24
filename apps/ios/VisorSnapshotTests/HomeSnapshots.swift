@@ -9,8 +9,6 @@ extension Snapshots {
     let app = try await FixtureVisor.app()
     let morning = try #require(Calendar.current.date(bySettingHour: 10, minute: 0, second: 0, of: .now))
 
-    await app.homeSources.load(for: app.homeCards, dashboard: app.dashboard)
-
     try assertLook(
       NavigationStack { HomeView() }.environment(app).environment(\.greetingDate, morning), named: "home")
   }

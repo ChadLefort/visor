@@ -29,7 +29,7 @@ struct VimMappingsSection: View {
 
   private func mappingRow(_ mapping: VimMapping) -> some View {
     let checked = VimMappingValidator.check(mapping)
-    let taken = takeover(mapping)
+    let taken = model.takeover(mapping)
 
     return VStack(alignment: .leading, spacing: Space.xxs) {
       HStack(spacing: Space.sm) {
@@ -48,7 +48,7 @@ struct VimMappingsSection: View {
         Spacer(minLength: Space.md)
 
         Button("Remove \(mapping.from)", systemImage: "xmark") {
-          remove(mapping)
+          model.remove(mapping, app: app)
         }
         .labelStyle(.iconOnly)
         .font(.system(size: 11, weight: .semibold))
@@ -133,51 +133,17 @@ struct VimMappingsSection: View {
     warned = nil
   }
 
-  private func takeover(_ mapping: VimMapping) -> String? {
-    let actions = model.bindings.leaderKeysTaken(by: mapping)
-
-    guard !actions.isEmpty else { return nil }
-
-    let described = actions.map { action in
-      let label = model.bindings.keys(action).first.map(KeyAction.label) ?? ""
-
-      return label.isEmpty ? action.label : "\(label), \(action.label)"
-    }
-
-    return "Takes over \(described.joined(separator: "; "))."
-  }
-
   private func add() {
-    switch VimMappingValidator.check(VimMapping(mode: mode, from: from, to: to)) {
-    case .problem(let message):
-      problem = message
-      warned = nil
-    case .valid(let checked):
-      let warning = takeover(checked)
-      let previous = warned
+    let outcome = model.add(VimMapping(mode: mode, from: from, to: to), seen: warned, app: app)
 
-      problem = nil
-      warned = warning
+    clearFeedback()
 
-      if let warning, warning != previous { return }
-
-      model.change(app: app) { current in
-        let filtered = current.vimMappings.filter { !($0.mode == checked.mode && $0.from == checked.from) }
-
-        return current.setting(vimMappings: filtered + [checked])
-      }
-
+    switch outcome {
+    case .refused(let message): problem = message
+    case .takesOver(let warning): warned = warning
+    case .added:
       from = ""
       to = ""
-      warned = nil
-    }
-  }
-
-  private func remove(_ mapping: VimMapping) {
-    model.change(app: app) { current in
-      let next = current.vimMappings.filter { !($0.mode == mapping.mode && $0.from == mapping.from) }
-
-      return current.setting(vimMappings: next)
     }
   }
 }

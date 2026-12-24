@@ -46,13 +46,15 @@ private struct GitPrompts: ViewModifier {
         GitPreviewSheet(git: git, pending: $0, client: client)
       }
       .alert(
-        "Visor is working here",
+        Sentences.shared.agentAsk.title,
         isPresented: Binding(
           get: { shown(git.pending)?.isAgents == true },
           set: { if isActive, !$0 { git.pending = nil } }),
         presenting: git.pending
       ) { pending in
-        Button("Run anyway", role: .destructive) { Task { await git.confirm(pending, override: true, client) } }
+        Button(Sentences.shared.agentAsk.confirm, role: .destructive) {
+          Task { await git.confirm(pending, override: true, client) }
+        }
         Button("Cancel", role: .cancel) {}
       } message: { _ in
         Text("Git waits until the agent stops, unless you run it now.")
