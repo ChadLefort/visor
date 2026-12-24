@@ -280,6 +280,21 @@ const handleOpenCodeToolPart = (partRow: PartRow, part: PartData, state: Transcr
   state.openTools.set(callId, { name, args });
 };
 
+const recordFailure = (
+  state: TranscriptParseState,
+  id: string,
+  failure: NonNullable<ReturnType<typeof extractOpenCodeError>>,
+) => {
+  const aborted = failure.name === 'MessageAbortedError';
+
+  state.messages.push({
+    id: `${id}:${aborted ? 'aborted' : 'error'}`,
+    role: 'system',
+    text: aborted && failure.text === failure.name ? 'Message aborted.' : failure.text,
+    ...(aborted ? {} : { error: true }),
+  });
+};
+
 const handleOpenCodeAssistant = (
   row: MessageRow,
   data: MessageData,
@@ -325,14 +340,7 @@ const handleOpenCodeAssistant = (
   const finalError = extractOpenCodeError(data.error);
 
   if (finalError) {
-    const aborted = finalError.name === 'MessageAbortedError';
-
-    state.messages.push({
-      id: `${row.id}:${aborted ? 'aborted' : 'error'}`,
-      role: 'system',
-      text: aborted && finalError.text === finalError.name ? 'Message aborted.' : finalError.text,
-      ...(aborted ? {} : { error: true }),
-    });
+    recordFailure(state, row.id, finalError);
 
     return;
   }
