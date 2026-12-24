@@ -22,11 +22,12 @@ export const verifyOwnBundle = async (app: string) => {
     throw new Error('Unsafe application bundle.');
   }
 
-  const files = await inspectResources(app);
   const platform = desktopPlatform();
-  const { binaries, bun, resources } = bundleLayout(platform);
 
   if (platform === 'macos-arm64') await verifyBundleIdentifier(app);
+
+  const files = await inspectResources(app);
+  const { binaries, bun, resources } = bundleLayout(platform);
 
   for (const path of [`${binaries}/launcher`, bun, `${resources}/main.js`]) {
     if (!files.some((file) => file.path === path)) {
@@ -60,7 +61,11 @@ const verifyBundleIdentifier = async (app: string) => {
   const info = await readInfoPlist(join(app, 'Contents/Info.plist'));
 
   if (info?.CFBundleIdentifier !== BUNDLE_ID) {
-    throw new Error('Refusing an unrelated application bundle.');
+    const id = info?.CFBundleIdentifier ?? 'no bundle ID';
+
+    throw new Error(
+      `desktop:install won't replace ${app}, because it's another app (${id}): move it away first.`,
+    );
   }
 };
 

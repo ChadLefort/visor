@@ -10,7 +10,7 @@ import {
 } from 'node:fs/promises';
 import { delimiter, isAbsolute, join, normalize } from 'node:path';
 
-import { BUNDLE_ID } from '@visor/shared/build/desktop-runtime';
+import { BUNDLE_ID, NATIVE_BUNDLE_ID } from '@visor/shared/build/desktop-runtime';
 import { writeFileAtomic } from '@visor/shared/files/write-atomic.node';
 import { contains } from '@visor/shared/profile/paths.node';
 import {
@@ -31,8 +31,8 @@ import type { Profile } from './files';
 
 export type Scenario = 'no-pi' | 'with-pi';
 
-const MAC_APP_DIRECTORIES = ['Application Support', 'WebKit', 'Caches'].map(
-  (directory) => `Library/${directory}/${BUNDLE_ID}`,
+const MAC_APP_DIRECTORIES = ['Application Support', 'WebKit', 'Caches'].flatMap((directory) =>
+  [BUNDLE_ID, NATIVE_BUNDLE_ID].map((id) => `Library/${directory}/${id}`),
 );
 
 const statePaths = (home: string, platform: Platform) =>

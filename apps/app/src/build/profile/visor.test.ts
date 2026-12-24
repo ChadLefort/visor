@@ -47,11 +47,12 @@ test('on a Mac it quits the app, then asks the backend to stop, and opens the ap
     '/usr/bin/pgrep',
     process.execPath,
   ]);
+  expect(ran[0]).toContain('/Applications/Visor.app/Contents/MacOS/(launcher|VisorMac)$');
   expect(ran.at(-1)).toEndWith('run backend:stop');
 
   await visor.start(stopped);
 
-  expect(ran.at(-1)).toBe('/usr/bin/open -b dev.visor.desktop');
+  expect(ran.at(-1)).toBe('/usr/bin/open /Applications/Visor.app');
 });
 
 test('on Linux it stops the service and starts only that again', async () => {
@@ -107,7 +108,10 @@ test("on Linux the build is the commit of the service's checkout", async () => {
 });
 
 test('on a Mac it opens the app for a backend left running after the window closed', async () => {
-  const { ran, run } = fakeRun({ '/usr/bin/pgrep -f': [1], '/usr/bin/open -b': [1] });
+  const { ran, run } = fakeRun({
+    '/usr/bin/pgrep -f': [1],
+    '/usr/bin/open /Applications/Visor.app': [1],
+  });
   const lines: string[] = [];
 
   const visor = visorControl({
@@ -120,7 +124,7 @@ test('on a Mac it opens the app for a backend left running after the window clos
 
   await visor.start(await visor.stop());
 
-  expect(ran.at(-1)).toBe('/usr/bin/open -b dev.visor.desktop');
+  expect(ran.at(-1)).toBe('/usr/bin/open /Applications/Visor.app');
   expect(lines.at(-1)).toContain("Visor isn't running");
 });
 

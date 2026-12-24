@@ -312,21 +312,20 @@ test('rejects symlink application and Applications targets without changing thei
   expect(await inspectResources(options.app)).toEqual(options.manifest.files);
 });
 
-test('refuses unrelated existing application directories', async () => {
+test.each(['unrelated.app', 'dev.visor.native'])('refuses to replace %s', async (id) => {
   const options = await fixture();
 
   await mkdir(options.destination, { recursive: true });
   await mkdir(join(options.destination, 'Contents'));
+  await symlink('Contents', join(options.destination, 'Current'));
   await writeFile(
     join(options.destination, 'Contents/Info.plist'),
-    '<plist><dict><key>CFBundleIdentifier</key><string>unrelated.app</string></dict></plist>',
+    `<plist><dict><key>CFBundleIdentifier</key><string>${id}</string></dict></plist>`,
   );
   await expect(installDesktop(options)).rejects.toThrow(
-    process.platform === 'darwin' ? 'unrelated' : 'Incomplete Visor bundle',
+    process.platform === 'darwin' ? `it's another app (${id})` : 'Packaged symlink',
   );
-  expect(await readFile(join(options.destination, 'Contents/Info.plist'), 'utf8')).toContain(
-    'unrelated.app',
-  );
+  expect(await readFile(join(options.destination, 'Contents/Info.plist'), 'utf8')).toContain(id);
 });
 
 test('rejects missing, malformed or linked staging manifests and modified staged resources', async () => {

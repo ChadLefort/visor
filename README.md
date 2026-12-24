@@ -34,7 +34,7 @@ Read [how Visor works](https://visor.chadlefort.com/docs/getting-started/how-vis
 
 Download from the [latest release](../../releases/latest) (a DMG for macOS 27 on Apple silicon, `.deb`, `.rpm` and Arch packages for Linux x86-64, or Visor for the terminal). Verify any download against its `.sha256` file with `sha256sum -c`.
 
-- [macOS](https://visor.chadlefort.com/docs/install/macos/): open `Visor-Native-<version>.dmg` and drag Visor Native to Applications, or run `brew install --cask chadlefort/visor/visor`. Releases are Developer ID signed and notarized, so updates keep macOS permissions. See [how the Mac app is signed](https://visor.chadlefort.com/docs/install/macos/#how-the-mac-app-is-signed).
+- [macOS](https://visor.chadlefort.com/docs/install/macos/): open `Visor-<version>.dmg` and drag Visor to Applications, or run `brew install --cask chadlefort/visor/visor`. Releases are Developer ID signed and notarized, so updates keep macOS permissions. See [how the Mac app is signed](https://visor.chadlefort.com/docs/install/macos/#how-the-mac-app-is-signed).
 - [Linux](https://visor.chadlefort.com/docs/install/linux/): install with your distro's package manager, then launch Visor from your app menu.
 - [Terminal](https://visor.chadlefort.com/docs/install/terminal/): Visor without the desktop app, for macOS and Linux, or for a server without a screen.
 - [Wall frame](https://visor.chadlefort.com/docs/frame/overview/#install-the-app): install `Visor-Frame-<version>.apk` with `adb install -r`, then pair it from Settings, Frame.

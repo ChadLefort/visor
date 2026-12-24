@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { resolve } from 'node:path';
 
-import { NATIVE_BUNDLE_ID } from '@visor/shared/build/desktop-runtime';
+import { APP_NAME, NATIVE_BUNDLE_ID } from '@visor/shared/build/desktop-runtime';
 
 import { parseMacReleaseArgs } from './mac-release-args';
 
@@ -16,6 +16,7 @@ test('build command reads identity from flag or env and keeps notarization off b
   if (fromFlag.kind !== 'build') throw new Error('expected build');
 
   expect(fromFlag.identity).toBe('Apple Development: Chad');
+  expect(fromFlag.name).toBe(APP_NAME);
   expect(fromFlag.bundleId).toBe(NATIVE_BUNDLE_ID);
   expect(fromFlag.output).toBe(resolve('/tmp/out'));
   expect(fromFlag.notarize).toBe(false);
@@ -51,13 +52,19 @@ test('build command requires an identity unless --ad-hoc is passed and rejects c
 
 test('an install can keep the identity of the app it replaces', () => {
   const installed = parseMacReleaseArgs(
-    ['--local-signing', '--bundle-id', 'com.example.preview', '--keychain-service', 'preview'],
+    [
+      '--local-signing',
+      ...['--name', 'Visor Preview'],
+      ...['--bundle-id', 'com.example.preview'],
+      ...['--keychain-service', 'preview'],
+    ],
     { VISOR_SIGN_IDENTITY: 'Developer ID Application: Test (TEAM123456)' },
   );
 
   expect(installed).toMatchObject({
     localSigning: true,
     identity: undefined,
+    name: 'Visor Preview',
     bundleId: 'com.example.preview',
     keychainService: 'preview',
   });

@@ -34,8 +34,8 @@ The native Mac app (`apps/macos/VisorMac`) should match the web feature for feat
 
 ### Native release
 
-- Ship the native app as just "Visor", with the Electrobun Mac build kept as a secondary download for older Macs.
-- Still open: the bundle ID, the macOS 27 minimum shown on the site, and an updater.
+- Keep the Electrobun Mac build as a secondary download for older Macs.
+- Still open: the macOS 27 minimum shown on the site, and an updater.
 - Sign builds with a stable identity, so a redeploy doesn't drop the backend's Local Network permission.
 
 ### Native extras

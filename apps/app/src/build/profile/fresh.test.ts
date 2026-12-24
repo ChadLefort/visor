@@ -142,9 +142,11 @@ test('each platform sets aside only its own directories', async () => {
   await using home = await temporaryDirectory();
 
   const mac = join(home.path, 'Library/Application Support/dev.visor.desktop/data');
+  const released = join(home.path, 'Library/Application Support/dev.visor.native/data');
   const cache = join(home.path, '.cache/visor/usage.json');
 
   await put(mac);
+  await put(released);
   await put(cache);
 
   const { profile } = pretendProfile(home.path, { platform: 'linux' });
@@ -161,6 +163,7 @@ test('each platform sets aside only its own directories', async () => {
   await stash(onMac, 'no-pi');
 
   expect(await exists(mac)).toBe(false);
+  expect(await exists(released)).toBe(false);
   expect(await exists(cache)).toBe(false);
 });
 

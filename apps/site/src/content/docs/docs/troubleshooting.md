@@ -21,7 +21,7 @@ Check the backend log first at `~/.config/visor/backend.log` (or the terminal wh
 
 **A token or variable you added to your shell isn't picked up.** Choose **Restart Backend** from the Visor menu on a Mac. On Linux, choose **Stop Visor's backend** in Settings, Background, then reopen Visor. Quitting the window alone leaves the backend running.
 
-The backend reads your shell once on startup, so restarting it from the app reads your shell fresh (covers `JIRA_API_TOKEN`, provider keys, `PATH` and newly installed CLIs). If Settings, Background on Linux or in [Visor.app](/docs/settings/desktop/) reports a shell read error, fix your shell profile first ([your shell environment](/docs/settings/desktop/#your-shell-environment)).
+The backend reads your shell once on startup, so restarting it from the app reads your shell fresh (covers `JIRA_API_TOKEN`, provider keys, `PATH` and newly installed CLIs). If Settings, Background reports a shell read error, fix your shell profile first ([your shell environment](/docs/settings/desktop/#your-shell-environment)).
 
 ## Signing in
 

@@ -10,7 +10,6 @@ import {
   LINUX_APP_DIRECTORY,
   LINUX_PACKAGE,
   MAC_APP,
-  NATIVE_MAC_APP,
 } from '@visor/shared/build/desktop-runtime';
 import { TERMINAL_PACKAGE, unpackedDownload } from '@visor/shared/build/terminal-package.node';
 import { execa } from 'execa';
@@ -20,50 +19,43 @@ type Places = { applications?: string; from?: string };
 const onLinux = ({ applications }: Places) =>
   process.platform === 'linux' && applications === undefined;
 
-const candidates = (places: Places) => {
+const installed = (places: Places) => {
   const { applications, from = import.meta.dir } = places;
   const unpacked = applications === undefined ? unpackedDownload(from) : undefined;
 
   if (unpacked) {
-    return [
-      {
-        executable: join(unpacked, TERMINAL_PACKAGE.bun),
-        backend: join(unpacked, TERMINAL_PACKAGE.backendCli),
-      },
-    ];
+    return {
+      executable: join(unpacked, TERMINAL_PACKAGE.bun),
+      backend: join(unpacked, TERMINAL_PACKAGE.backendCli),
+    };
   }
 
   const linux = onLinux(places);
   const layout = bundleLayout(linux ? 'linux-x64' : 'macos-arm64');
+  const app = linux ? LINUX_APP_DIRECTORY : join(applications ?? DEFAULT_APPLICATIONS, MAC_APP);
 
-  const apps = linux
-    ? [LINUX_APP_DIRECTORY]
-    : [MAC_APP, NATIVE_MAC_APP].map((app) => join(applications ?? DEFAULT_APPLICATIONS, app));
-
-  return apps.map((app) => ({
+  return {
     executable: join(app, layout.bun),
     backend: join(app, layout.app, DESKTOP_RUNTIME.cli),
-  }));
+  };
 };
 
 const missing = (places: Places) =>
   onLinux(places)
     ? `Visor is unavailable. Install ${LINUX_PACKAGE} in ${LINUX_APP_DIRECTORY}, or run bun run profile from a checkout.`
-    : `Visor is unavailable. Install ${NATIVE_MAC_APP} in ${places.applications ?? DEFAULT_APPLICATIONS} (macOS) with its bundled backend CLI.`;
+    : `Visor is unavailable. Install ${MAC_APP} in ${places.applications ?? DEFAULT_APPLICATIONS} (macOS) with its bundled backend CLI.`;
 
 const bundledBackend = async (places: Places) => {
-  for (const { executable, backend } of candidates(places)) {
-    try {
-      await access(executable, fsConstants.X_OK);
-      await access(backend, fsConstants.R_OK);
-    } catch {
-      continue;
-    }
+  const { executable, backend } = installed(places);
 
-    return { executable, args: ['--no-env-file', backend] };
+  try {
+    await access(executable, fsConstants.X_OK);
+    await access(backend, fsConstants.R_OK);
+  } catch {
+    return { missing: missing(places) };
   }
 
-  return { missing: missing(places) };
+  return { executable, args: ['--no-env-file', backend] };
 };
 
 const agentDirectoryEnvironment = () => {

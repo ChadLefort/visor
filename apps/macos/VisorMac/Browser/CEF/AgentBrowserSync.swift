@@ -1,6 +1,6 @@
 import VisorKit
 
-// Mirrors server-opened chat browser panes into Visor Native's chat-linked BrowserPaneModels so
+// Mirrors server-opened chat browser panes into the Mac app's chat-linked BrowserPaneModels so
 // agents' navigation, clicks and typing appear live in that conversation's pane.
 enum AgentBrowserSync {
   private static var watch = AgentBrowserWatch()

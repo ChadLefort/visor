@@ -5,7 +5,7 @@ description: How the desktop app runs, closing versus quitting, your shell envir
 
 The desktop app is a window onto Visor's backend, which keeps running after the window closes. See [macOS](/docs/install/macos/), [Linux](/docs/install/linux/) or [run from source](/docs/install/from-source/) to install it.
 
-The Mac download is Visor Native. Visor.app is a different Mac app, which shows the web app and which you [build from source](/docs/install/from-source/#build-the-mac-app). Settings, Background exists only in the Linux app and Visor.app, and the saved shell environment and **Show Visor in Finder** only in Visor.app.
+On a Mac, this page is about the app you download. The [web-based app](/docs/install/from-source/#the-web-based-app), which you build from source, is a different one. Only the Linux app and the web-based app have Settings, Background, and only the web-based app has the saved shell environment and **Show Visor in Finder**.
 
 ## Update the app
 
@@ -23,7 +23,7 @@ On Linux, Settings, Background controls **Start Visor when you log in** and lets
 
 ## Your shell environment
 
-The backend runs with your login shell's environment (`PATH`, tokens like `JIRA_API_TOKEN` and other exports from your shell profile). Reading a login shell can take a couple of seconds, so Visor.app caches the last read and starts the backend with it immediately. It then reads your shell again in the background for the next start. Every other Visor reads your shell each time the backend starts, so the rest of this section is only about Visor.app.
+The backend runs with your login shell's environment (`PATH`, tokens like `JIRA_API_TOKEN` and other exports from your shell profile). Reading a login shell can take a couple of seconds, so the web-based Mac app caches the last read and starts the backend with it immediately. It then reads your shell again in the background for the next start. Every other Visor reads your shell each time the backend starts, so the rest of this section is only about the web-based Mac app.
 
 - **Reloading shell changes.** Choose **Stop Backend** or **Restart Backend** from the Visor menu or Settings, Background to discard the cached copy and read your shell fresh. Running `bun run backend:stop` from a checkout stops the backend without clearing the cache.
 - **Detecting drift.** Quitting the window leaves the backend running. When the backend later starts from the cache, such as after a reboot, the background shell read may find differences. `backend.log` and Settings, Background then list the changed variable names, never their values, and Settings offers **Restart backend**.
@@ -32,7 +32,7 @@ The backend runs with your login shell's environment (`PATH`, tokens like `JIRA_
 
 ### The copy in the Keychain
 
-Visor.app stores the cached environment in one login keychain item (`dev.visor.desktop`, labeled "login environment" with the Bun build that wrote it). Visor never triggers a Keychain prompt; if reading would prompt, fails or takes over 2 seconds, Visor falls back to reading your shell and logs why in `backend.log`.
+The web-based app stores the cached environment in one login keychain item (`dev.visor.desktop`, labeled "login environment" with the Bun build that wrote it). Visor never triggers a Keychain prompt; if reading would prompt, fails or takes over 2 seconds, Visor falls back to reading your shell and logs why in `backend.log`.
 
 macOS allows the exact Bun binary inside `Visor.app` (and any matching Bun build or binary signed by Bun's makers) to read that item without prompting. Other programs trigger a macOS prompt, and [sandboxed agents](/docs/using/agent-tools/#sandbox) can't reach the Keychain at all.
 
@@ -44,7 +44,7 @@ Stopping or restarting the backend from the app, or signing out of the Mac app's
 
 Settings, macOS permissions appears in the desktop app when viewing this Mac's own instance. Each row describes a permission and links to its System Settings pane.
 
-In Visor.app, App Management, Full Disk Access and Accessibility include **Show Visor in Finder** so you can add Visor with **+** or drag it into System Settings. Visor never modifies macOS's permission database. **Allow notifications** requests notification access (or opens Notifications settings if denied), and **Request access** under Local Network triggers a brief browse so macOS can prompt.
+In the web-based app, App Management, Full Disk Access and Accessibility include **Show Visor in Finder** so you can add Visor with **+** or drag it into System Settings. Visor never modifies macOS's permission database. **Allow notifications** requests notification access (or opens Notifications settings if denied), and **Request access** under Local Network triggers a brief browse so macOS can prompt.
 
 ### Local Network
 
@@ -92,7 +92,7 @@ On macOS, System default opens projects in Finder and files in the default text 
 
 ## Conversation browser
 
-Click the globe button or press ⌘B to toggle a conversation's browser pane. Hiding it preserves open pages, sign-ins and scroll position; closing it with X clears the tabs while keeping sign-ins. In Visor.app, linked instances' chats can also use this pane when enabled ([chats from linked instances](#chats-from-linked-instances)). To connect a tab in your own Chrome browser instead, see the [browser extension](/docs/using/browser-extension/).
+Click the globe button or press ⌘B to toggle a conversation's browser pane. Hiding it preserves open pages, sign-ins and scroll position; closing it with X clears the tabs while keeping sign-ins. In the web-based Mac app, linked instances' chats can also use this pane when enabled ([chats from linked instances](#chats-from-linked-instances)). To connect a tab in your own Chrome browser instead, see the [browser extension](/docs/using/browser-extension/).
 
 The pane supports multiple tabs, `window.open` and `window.close()` (only for script-opened tabs), and developer tools via the code button.
 
@@ -136,7 +136,7 @@ The toolbar's **Sign out of this browser** button clears the active profile afte
 
 ### Chats from linked instances
 
-Enable **Let linked instances use this Mac's browser pane** in Settings, Browser to let a [linked instance's](/docs/settings/instances/) chats open a browser pane in this window. It's off by default, and only works in Visor.app on its own backend.
+Enable **Let linked instances use this Mac's browser pane** in Settings, Browser to let a [linked instance's](/docs/settings/instances/) chats open a browser pane in this window. It's off by default, and only works in the [web-based Mac app](/docs/install/from-source/#the-web-based-app) on its own backend.
 
 The remote agent drives the pane over the link without accessing this Mac's DevTools port or cookies. Each remote instance and chat gets its own isolated profile, with these limits:
 
@@ -153,9 +153,9 @@ The pane can take up to 2 seconds to appear after opening a remote chat. When th
 Known limits:
 
 - A DNS name that changes its answer between Visor's check and the pane's own lookup can still reach loopback.
-- In Visor.app and the Linux app, any page shown in the window can open a pane in any profile and read its sign-in state; this setting doesn't change that.
+- In the web-based Mac app and the Linux app, any page shown in the window can open a pane in any profile and read its sign-in state; this setting doesn't change that.
 - **Sign out of this browser** currently doesn't clear macOS pane sign-ins (a known bug), and deleting a remote chat doesn't clear its local pane profile.
 
 ## Licenses
 
-Third-party notices (Bun, Chromium Embedded Framework, npm packages and fonts) ship in `THIRD-PARTY-NOTICES.md` under `Visor Native.app/Contents/Resources/app/licenses` (macOS, with Chromium's own in `Contents/Resources/Chromium-CREDITS.html`) and `Resources/app/licenses` (Linux). The [repository's notices](https://github.com/ChadLefort/visor/blob/main/THIRD-PARTY-NOTICES.md) cover every release.
+Third-party notices (Bun, Chromium Embedded Framework, npm packages and fonts) ship in `THIRD-PARTY-NOTICES.md` under `Visor.app/Contents/Resources/app/licenses` (macOS, with Chromium's own in `Contents/Resources/Chromium-CREDITS.html`) and `Resources/app/licenses` (Linux). The [repository's notices](https://github.com/ChadLefort/visor/blob/main/THIRD-PARTY-NOTICES.md) cover every release.
