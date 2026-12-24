@@ -52,7 +52,7 @@ export const controlBroker = () => {
   };
 
   let current: { grantId: string; origin: string; key: string } | undefined;
-  let latest: string | undefined;
+  let latest: typeof current;
   let last: Awaited<ReturnType<typeof broker.poll>>['command'] = null;
   const early: (() => void)[] = [];
   const polls: Poll[] = [];
@@ -110,6 +110,14 @@ export const controlBroker = () => {
     return { outcome };
   };
 
+  /** Aims at the last grant given, also once it was revoked, where `queue` waits for the next one. */
+  const queueForLast = async (action: ExtensionControlAction) => {
+    if (!latest) throw new Error('No grant was given yet.');
+
+    send(latest, action);
+    await nextTurn();
+  };
+
   const grant = async (body: unknown) => {
     const input = ExtensionControlGrantSchema.parse(body);
 
@@ -126,7 +134,7 @@ export const controlBroker = () => {
     });
 
     current = { grantId: granted.grantId, origin: input.origin, key: input.key };
-    latest = granted.grantId;
+    latest = current;
 
     if (early.length) {
       for (const start of early.splice(0)) start();
@@ -214,12 +222,13 @@ export const controlBroker = () => {
   return {
     handle,
     queue,
+    queueForLast,
     arrived,
     faults,
     polls,
     results,
     get grantId() {
-      return latest;
+      return latest?.grantId;
     },
     close: () => broker.close(),
   };
