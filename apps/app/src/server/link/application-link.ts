@@ -160,7 +160,7 @@ export const linkIdentity = (settings: Identity) => ({
 });
 
 export const linkForSharing = (
-  link: Pick<LinkService, 'view' | 'groupAuthority' | 'askCertificate' | 'memberHost' | 'trade'>,
+  link: Pick<LinkService, 'view' | 'groupAuthority' | 'askCertificate' | 'memberHost' | 'announce'>,
 ) => ({
   linked: () => link.view().linked,
   members: () => {
@@ -176,7 +176,7 @@ export const linkForSharing = (
   groupAuthority: () => link.groupAuthority(),
   memberHost: (url: string) => link.memberHost(url),
   ask: (holder: string, body: unknown) => link.askCertificate(holder, body),
-  tellGroup: () => link.trade(),
+  tellGroup: () => link.announce(),
 });
 
 export const pairingSelf =

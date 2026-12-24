@@ -10,6 +10,7 @@ import { createKeyedRateLimit } from '~/server/runtime/rate-limit';
 
 import { nextStamp } from './config';
 import type { LinkConfig } from './config';
+import { groupAuthority } from './group-document';
 import { TELL_REST_MS } from './linked-now';
 import { linkSync, manifest, receiveRecords, syncedKinds, syncRecords } from './records';
 import type { parseRecordsRequest, Refused } from './records';
@@ -120,8 +121,9 @@ const exchange = async (
 const createPace = () => {
   const trades = createKeyedRateLimit({ limit: TRADES_PER_MINUTE });
   const warnings = createKeyedRateLimit({ limit: 1 });
+  let closed = false;
 
-  return async (peer: string) => {
+  const mayTrade = async (peer: string) => {
     if (!trades.take(peer)) {
       if (warnings.take(peer)) {
         logger.warning(
@@ -132,6 +134,53 @@ const createPace = () => {
 
       await Bun.sleep(TELL_REST_MS);
     }
+
+    return !closed;
+  };
+
+  return {
+    mayTrade,
+    close: () => {
+      closed = true;
+    },
+  };
+};
+
+const createAgreements = () => {
+  const agreed = new Map<string, string>();
+  const failed = new Map<string, string>();
+  const forgotten = new Set<string>();
+
+  return {
+    begin: (peer: string) => {
+      forgotten.delete(peer);
+    },
+    agree: (peer: string, digest: string) => {
+      failed.delete(peer);
+
+      if (!forgotten.has(peer)) agreed.set(peer, digest);
+    },
+    fail: (peer: string, digest: string) => {
+      const first = failed.get(peer) !== digest;
+
+      agreed.delete(peer);
+      failed.set(peer, digest);
+
+      return first;
+    },
+    agrees: (peer: string, digest: string) => agreed.get(peer) === digest,
+    failedAt: (peer: string, digest: string) => failed.get(peer) === digest,
+    failed: (peer: string) => failed.has(peer),
+    forget: (peer: string) => {
+      agreed.delete(peer);
+      failed.delete(peer);
+      forgotten.add(peer);
+    },
+    startOver: () => agreed.clear(),
+    clear: () => {
+      agreed.clear();
+      failed.clear();
+    },
   };
 };
 
@@ -141,24 +190,14 @@ const createTrading = (
   refused: Refused,
   tradeAgain: () => void,
 ) => {
-  const agreed = new Map<string, string>();
-  const failed = new Map<string, string>();
+  const agreements = createAgreements();
   const again = new Set<string>();
+  const direct = new Set<string>();
   const away = createAway();
-  const pace = createPace();
-  let closed = false;
-
-  const mayTrade = async (peer: string) => {
-    await pace(peer);
-
-    return !closed;
-  };
+  const { mayTrade, close } = createPace();
 
   const failedWith = async (peer: string, digest: string) => {
-    const first = failed.get(peer) !== digest;
-
-    agreed.delete(peer);
-    failed.set(peer, digest);
+    const first = agreements.fail(peer, digest);
 
     if ((await channel.answers(peer)) && first) {
       again.add(peer);
@@ -169,17 +208,16 @@ const createTrading = (
   const tradeOne = async (current: LinkConfig, peer: string, digest: string) => {
     const follows = !leads(current);
 
+    agreements.begin(peer);
+
     try {
       const { digest: settled, untraded } = await exchange(state, refused, current, peer, mayTrade);
 
       if (follows) away.answered();
 
       if (untraded) await failedWith(peer, digest);
-      else {
-        failed.delete(peer);
-
-        if (!state.unsaved) agreed.set(peer, settled);
-      }
+      else if (state.unsaved) agreements.forget(peer);
+      else agreements.agree(peer, settled);
     } catch (error) {
       if (follows) away.missed(error);
 
@@ -190,23 +228,26 @@ const createTrading = (
   const waits = (current: LinkConfig, peer: string, digest: string) => {
     if (again.delete(peer)) return false;
 
-    return failed.get(peer) === digest || (leads(current) && channel.isAway(peer));
+    return agreements.failedAt(peer, digest) || (leads(current) && channel.isAway(peer));
   };
 
   const pass = async () => {
     const current = state.config;
 
     if (!current) {
-      agreed.clear();
-      failed.clear();
+      agreements.clear();
       away.answered();
 
       return;
     }
 
-    if (state.unsaved) agreed.clear();
+    if (state.unsaved) agreements.startOver();
 
     state.unsaved = false;
+
+    const asked = new Set(direct);
+
+    direct.clear();
     await state.serial(() => notice(state, current));
 
     const digest = await digestOf(state, current);
@@ -217,7 +258,9 @@ const createTrading = (
 
     const peers = targetsOf(current).filter(
       (peer) =>
-        !channel.lined(peer) && agreed.get(peer) !== digest && !waits(current, peer, digest),
+        (!channel.lined(peer) || asked.has(peer)) &&
+        !agreements.agrees(peer, digest) &&
+        !waits(current, peer, digest),
     );
 
     await Promise.all(peers.map((peer) => tradeOne(current, peer, digest)));
@@ -230,14 +273,14 @@ const createTrading = (
   return {
     pass,
     away,
-    failed: (peer: string) => failed.has(peer),
-    forget: (peer: string) => {
-      agreed.delete(peer);
-      failed.delete(peer);
+    failed: agreements.failed,
+    forget: agreements.forget,
+    reachHolder: () => {
+      const holder = state.config && groupAuthority(state.config.group)?.holder;
+
+      if (holder) direct.add(holder);
     },
-    close: () => {
-      closed = true;
-    },
+    close,
   };
 };
 
@@ -283,6 +326,11 @@ export const createInStep = (state: LinkState, channel: Channel) => {
   return {
     changed,
     retry,
+    announce: () => {
+      trading.reachHolder();
+
+      return changed();
+    },
     digest: async () => {
       const { config } = state;
 

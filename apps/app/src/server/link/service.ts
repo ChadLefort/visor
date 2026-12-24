@@ -757,6 +757,7 @@ export const createLinkService = (options: LinkOptions) => {
     view: () => view(state),
     loadVms: options.loadVms,
     trade: inStep.changed,
+    announce: inStep.announce,
     backends: backends.all,
     extensionRequest: <O extends ExtensionLinkedOperation>(
       url: string,

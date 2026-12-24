@@ -117,12 +117,7 @@ const createParts = (options: SharingServiceOptions) => {
       now,
       announce: async (hostname) => {
         renaming = hostname;
-
-        try {
-          await options.tellGroup();
-        } finally {
-          renaming = undefined;
-        }
+        await options.tellGroup();
       },
     }),
     tellGroup: (certificate: string | undefined) => {
@@ -132,6 +127,19 @@ const createParts = (options: SharingServiceOptions) => {
 
       told = facts;
       options.tellGroup().catch(warn('Telling the group how this instance shares'));
+    },
+    keepingName: async (rename: () => Promise<void>) => {
+      try {
+        await rename();
+      } finally {
+        const announced = renaming;
+
+        renaming = undefined;
+
+        if (announced && announced !== listener.current()?.hostname) {
+          options.tellGroup().catch(warn('Telling the group the name stays'));
+        }
+      }
     },
     hostname: () => renaming ?? listener.current()?.hostname,
     linked: options.linked,
@@ -513,11 +521,13 @@ const createSettings = (options: SharingServiceOptions, parts: Parts) => {
           throw refuse(`${hostname} is taken by another device.`);
         }
 
-        if (listener.current()) await parts.group.rename(hostname);
+        await parts.keepingName(async () => {
+          if (listener.current()) await parts.group.rename(hostname);
 
-        const saved = await prefs.save({ name: short });
+          const saved = await prefs.save({ name: short });
 
-        if (listener.current()) await syncAfter(parts, parts.start(saved));
+          if (listener.current()) await syncAfter(parts, parts.start(saved));
+        });
 
         return view();
       }),

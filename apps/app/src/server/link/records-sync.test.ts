@@ -84,7 +84,7 @@ type Node = {
 
 const group = () => {
   const nodes = new Map<string, Node>();
-  const replies = { rewrite: (reply: unknown) => reply };
+  const replies = { rewrite: (reply: unknown): unknown => reply };
   const calls: string[] = [];
   let clock = 1000;
 
@@ -129,7 +129,7 @@ const group = () => {
     };
 
     const answered = caller ? await routes[url.pathname]?.(caller) : undefined;
-    const reply = url.pathname === LINK_RECORDS_PATH ? replies.rewrite(answered) : answered;
+    const reply = url.pathname === LINK_RECORDS_PATH ? await replies.rewrite(answered) : answered;
 
     return reply ? Response.json(reply) : Response.json({ error: 'No.' }, { status: 401 });
   }) as typeof fetch;
@@ -392,6 +392,34 @@ test('a follower the leader can’t call hears of each edit at once, with nobody
 
   await pass(5 * 60_000);
   expect(calls()).toBe(before);
+});
+
+test('a word that lands while the trade before it is finishing is still acted on', async () => {
+  vi.useFakeTimers();
+
+  const { tower, imac, replies } = await linkedTrio();
+  const finishing = Promise.withResolvers<void>();
+  let held = false;
+
+  await tower.service.setSync({ todos: true });
+  await pushes();
+  imac.online = false;
+  replies.rewrite = (reply) => {
+    if (!imac.copies.todos.has('todo-a')) return reply;
+
+    held = true;
+
+    return finishing.promise.then(() => reply);
+  };
+  edit(tower, todo('todo-a', 1, 'Water the plants'));
+  await pushes();
+  expect(held).toBe(true);
+
+  edit(tower, todo('todo-b', 1, 'Call the dentist'));
+  await pushes();
+  finishing.resolve();
+  await pushes();
+  expect(titles(imac)).toEqual({ 'todo-a': 'Water the plants', 'todo-b': 'Call the dentist' });
 });
 
 test('a line that went quiet without closing is opened again, and what changed meanwhile arrives', async () => {

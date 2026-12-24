@@ -43,6 +43,7 @@ type Node = {
   trades: Promise<void>[];
   restarts: number;
   servers: Map<string, ReturnType<typeof Bun.serve>>;
+  lines: Set<() => void>;
 };
 
 const world = {
@@ -130,7 +131,7 @@ const handle = (node: Node) => {
 
   const routes = new Hono<PublicEnv>().onError(failure).route(
     '/',
-    createLinkedServerRoutes(app, () => ({ streams: new Set() })),
+    createLinkedServerRoutes(app, () => ({ streams: node.lines })),
   );
 
   return (request: Request) => routes.fetch(request, { address: '127.0.0.1' });
@@ -268,6 +269,7 @@ const instance = async (name: string, url: string, hostname: string) => {
     heard: [],
     trades: [],
     restarts: 0,
+    lines: new Set(),
     servers: new Map(),
   } as Omit<Node, 'link' | 'sharing' | 'pairing' | 'dismissals'> as Node;
 
@@ -539,6 +541,21 @@ test('Mac Mini links a .local Visor and one behind its own address from Nearby, 
     linked: true,
   });
   await mini.sharing.setOwnAddress(null);
+});
+
+test("a leader behind its own address takes a new name another member's authority signs, line open or not", async () => {
+  const { studio, lab } = nodes;
+
+  await studio.link.setMaster({ url: lab.url });
+  await eventually(() => lab.lines.size === 4);
+  expect(lab.link.groupAuthority()?.holder).toBe(studio.url);
+
+  await lab.sharing.setName('lab-two');
+  expect(studio.link.memberHost(lab.url)).toBe('visor-lab-two.local');
+
+  await lab.sharing.setName('lab-mac');
+  await lab.link.setMaster({ url: studio.url });
+  await eventually(() => studio.lines.size === 4);
 });
 
 test('the check says how each instance is reached and trusted, and prints no secrets', async () => {
