@@ -56,7 +56,7 @@ final class KeyMonitor {
       return .take
     }
 
-    if VimGlide.shared.holds(event) { return .take }
+    if VimGlide.shared.holds(event) || PaneStore.shared.canvas?.keyHold.takes(event) == true { return .take }
 
     if let taken = VimControls.shared.answer(event), taken { return .take }
 

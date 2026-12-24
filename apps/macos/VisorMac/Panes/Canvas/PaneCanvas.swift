@@ -59,6 +59,7 @@ final class PaneCanvasView: NSView {
   var pace = PanePace()
   private var monitor: Any?
   private var wantsKeys: PaneID?
+  private(set) lazy var keyHold = PaneKeyHold(self)
   private var laid = CGSize.zero
 
   init(store: PaneStore, environment: PaneEnvironment) {
@@ -225,12 +226,15 @@ final class PaneCanvasView: NSView {
   func giveKeys(to pane: PaneID) {
     guard let window, let host = hosts[pane], host.superview === self, workspace?.panes.contains(pane) == true else {
       wantsKeys = pane
+      keyHold.start(for: pane)
 
       return
     }
 
     if !host.page.takeKeys(for: host.model, last: host.lastResponder) { window.makeFirstResponder(host) }
   }
+
+  func forgetKeys(of pane: PaneID) { hosts[pane]?.lastResponder = nil }
 
   /// Lets go of a pane's page for the window its pane moves to.
   func handOver(_ pane: PaneID) -> PaneHandedPage? {

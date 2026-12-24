@@ -20,7 +20,13 @@ enum PaneKeys {
 
     if id == "panes.map" { return run { PaneMap.shared.toggle() } }
 
-    if id == "leader.go-conversation" { return store.chrome ? run { store.jump(store.shown.focused) } : nil }
+    if id == "leader.go-conversation" {
+      return store.chrome
+        ? run {
+          store.canvas?.forgetKeys(of: store.shown.focused)
+          store.jump(store.shown.focused)
+        } : nil
+    }
 
     if let (action, side) = sided(id) { return sideAction(action, side, store) }
 

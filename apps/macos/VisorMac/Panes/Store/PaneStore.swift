@@ -201,8 +201,10 @@ final class PaneStore {
   }
 
   func jump(_ pane: PaneID) {
-    focus(pane)
-    PaneFocus.focusPaneBody(pane, in: canvas?.window)
+    TextVim.shared.landNormal(in: canvas?.window) {
+      focus(pane)
+      PaneFocus.focusPaneBody(pane, in: canvas?.window)
+    }
     VimFocus.shared.land(on: .pane(pane), in: canvas?.window)
     BrowserFocus.arrive(in: canvas?.window)
     jumpFlash?.cancel()

@@ -39,11 +39,15 @@ enum PaneFocus {
   static func focusPaneBody(_ pane: PaneID, in given: NSWindow? = nil) {
     guard let window = Self.window(given), let room = room(of: .pane(pane), in: window) else { return }
 
-    if let table = window.firstResponder as? NSTableView, holds(table, in: .pane(pane), of: window) == true { return }
+    guard window.firstResponder is PanePageView else { return }
 
-    if let table = tableView(in: room.view, inside: room.frame) {
-      window.makeFirstResponder(table)
-    } else if window.firstResponder is PanePageView, let reader = readingView(in: room.view, inside: room.frame) {
+    if let body = readingView(in: room.view, inside: room.frame) ?? tableView(in: room.view, inside: room.frame) {
+      window.makeFirstResponder(body)
+    }
+  }
+
+  static func focusReader(of area: VimArea, in window: NSWindow) {
+    if let room = room(of: area, in: window), let reader = readingView(in: room.view, inside: room.frame) {
       window.makeFirstResponder(reader)
     }
   }
@@ -154,6 +158,12 @@ enum PaneFocus {
         return
       }
 
+      if let reader = readingView(in: room.view, inside: room.frame) {
+        VimFocus.shared.land(on: .content, in: window)
+        window.makeFirstResponder(reader)
+        return
+      }
+
       if let table = tableView(in: room.view, inside: room.frame) {
         VimFocus.shared.land(on: .content, in: window)
         window.makeFirstResponder(table)
@@ -190,7 +200,7 @@ enum PaneFocus {
   // oxlint-disable-next-line visor/comments -- the workspace keeps places it left built, faded and deaf to clicks
   /// Whether a click reaches the view. The workspace keeps a place it left built behind the shown one, so a list or
   /// an editor counts only then.
-  private static func isShown(_ view: NSView) -> Bool {
+  static func isShown(_ view: NSView) -> Bool {
     let target = drawn(view)
     let frame = target.convert(target.bounds, to: nil)
     let hit = view.window?.contentView?.superview?.hitTest(CGPoint(x: frame.midX, y: frame.midY))
@@ -235,13 +245,19 @@ enum PaneFocus {
   }
 
   private static func readingView(in view: NSView, inside rect: CGRect) -> NSView? {
-    if view is any VimReadingTarget, !view.isHiddenOrHasHiddenAncestor,
-      contains(view.enclosingScrollView ?? view, in: rect)
-    {
-      return view
+    let readers = readingViews(in: view, inside: rect)
+
+    return readers.first { isShown($0.enclosingScrollView ?? $0) } ?? readers.first
+  }
+
+  private static func readingViews(in view: NSView, inside rect: CGRect) -> [NSView] {
+    if view is any VimReadingTarget {
+      let shown = !view.isHiddenOrHasHiddenAncestor && contains(view.enclosingScrollView ?? view, in: rect)
+
+      return shown ? [view] : []
     }
 
-    return children(of: view).lazy.compactMap { readingView(in: $0, inside: rect) }.first
+    return children(of: view).flatMap { readingViews(in: $0, inside: rect) }
   }
 
   private static func contains(_ view: NSView, in rect: CGRect) -> Bool {

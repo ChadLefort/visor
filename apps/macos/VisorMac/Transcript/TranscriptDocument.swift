@@ -1,7 +1,7 @@
 import AppKit
 import VisorKit
 
-final class TranscriptDocument: NSView, VimReadingTarget {
+final class TranscriptDocument: NSView, VimJumpingTarget {
   var laidOut: () -> Void = {}
   var pressed: () -> Void = {}
   var scrolled: (VimMotion, Int) -> Bool = { _, _ in false }

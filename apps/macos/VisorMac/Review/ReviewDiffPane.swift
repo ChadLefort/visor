@@ -92,6 +92,7 @@ struct ReviewDiffPane: View {
           }
         }
         .padding(.bottom, Space.pageBottom)
+        .background { DiffReader() }
       }
       .scrollIndicators(.never)
       .scrollEdgeFades(pinnedTop: patch.files.isEmpty ? 0 : DiffFileHeader<EmptyView>.height)
