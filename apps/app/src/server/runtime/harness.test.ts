@@ -19,6 +19,7 @@ const cleanups: (() => Promise<void>)[] = [];
 
 afterEach(async () => {
   for (const harness of harnesses.splice(0)) await harness.close(CONTEXT);
+
   for (const cleanup of cleanups.splice(0)) await cleanup();
 });
 
@@ -51,6 +52,7 @@ const chatGptPlan = () => {
     websocket: {
       message(socket, message) {
         requests.push(codexRequest.parse(JSON.parse(String(message))));
+
         for (const event of answer(requests.length)) socket.send(JSON.stringify(event));
       },
     },

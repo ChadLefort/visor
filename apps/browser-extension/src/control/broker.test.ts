@@ -219,7 +219,8 @@ describe.each(Object.keys(brokers))('%s', (name) => {
 
     expect(await broker.report({ grantId, id, output: text })).toBe(true);
     expect(await first.outcome).toEqual(text);
-    expect(await broker.poll(grantId)).toBeNull();
+    await broker.send(grantId, snapshot);
+    expect((await command(grantId)).id).not.toBe(id);
   });
 
   test('a result counts only for the command handed out, in kind, and once', async () => {

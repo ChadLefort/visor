@@ -262,13 +262,14 @@ describe('stale tab', () => {
         await pending.promise;
       };
       first.resolve();
-      await f.arrived('control-poll');
       await advance(CONTROL_POLL_MS);
+      await f.arrived('control-poll');
+      await advance(0);
       await entered.promise;
       await f.queue({ type: 'snapshot' });
       f.updated.emit(1, { title: 'Renamed' }, f.tabs.get(1));
       pending.resolve();
-      await advance(CONTROL_POLL_MS);
+      await advance(1000);
       await f.arrived('control-result');
     } finally {
       vi.useRealTimers();

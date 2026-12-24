@@ -1,6 +1,7 @@
 import {
   CONTROL_COMMAND_MS,
   CONTROL_LEASE_MS,
+  CONTROL_POLL_MS,
   ExtensionControlActionSchema,
   ExtensionControlRefusedError,
   ExtensionControlResultSchema,
@@ -29,7 +30,28 @@ type Grant = {
   page?: ExtensionControlTab['page'];
   authorized: () => Promise<boolean>;
   pending?: Pending;
+  answerHeld?: (asking: boolean) => void;
 };
+
+/** Settles false when the caller left or asked again, so only its latest poll takes a command. */
+const hold = (grant: Grant, signal: AbortSignal) =>
+  new Promise<boolean>((resolve) => {
+    const answer = (asking: boolean) => {
+      clearTimeout(timeout);
+      signal.removeEventListener('abort', left);
+      grant.answerHeld = undefined;
+      resolve(asking);
+    };
+
+    const left = () => answer(false);
+    const timeout = setTimeout(() => answer(true), CONTROL_POLL_MS);
+
+    grant.answerHeld?.(false);
+    grant.answerHeld = answer;
+    signal.addEventListener('abort', left, { once: true });
+
+    if (signal.aborted) left();
+  });
 
 const unavailable = () =>
   new ExtensionControlRefusedError(
@@ -51,6 +73,7 @@ export const createExtensionControl = ({
     if (grants.delete(grant.id)) onChange?.(grant.origin, grant.key);
 
     grant.pending?.finish(failure(grant.pending));
+    grant.answerHeld?.(true);
   };
 
   const live = (grant: Grant) =>
@@ -143,12 +166,26 @@ export const createExtensionControl = ({
 
       return { grants: active.filter((tab): tab is ExtensionControlTab => tab !== undefined) };
     },
-    poll: async (pairingId: string, id: string, { renew = false }: { renew?: boolean } = {}) => {
+    poll: async (
+      pairingId: string,
+      id: string,
+      { renew = false, held }: { renew?: boolean; held?: AbortSignal } = {},
+    ) => {
       const grant = owned(id, pairingId);
 
       if (!(await valid(grant))) throw unavailable();
 
       grant.expiresAt = Date.now() + CONTROL_LEASE_MS;
+
+      if (!renew && held && !grant.pending) {
+        const asking = await hold(grant, held);
+
+        if (!asking) return { expiresAt: grant.expiresAt, command: null };
+
+        if (!(await valid(grant))) throw unavailable();
+
+        grant.expiresAt = Date.now() + CONTROL_LEASE_MS;
+      }
 
       const pending = grant.pending;
 
@@ -261,6 +298,8 @@ export const createExtensionControl = ({
         signal?.addEventListener('abort', aborted, { once: true });
 
         if (signal?.aborted) aborted();
+
+        grant.answerHeld?.(true);
       });
 
       if (!(await valid(grant))) return failure({ dispatched });

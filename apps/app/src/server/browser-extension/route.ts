@@ -11,7 +11,10 @@ import {
   EXTENSION_CLIENT_OPERATIONS,
   isExtensionClientOperation,
 } from '@visor/shared/browser/browser-extension-client';
-import { ExtensionControlLookupSchema } from '@visor/shared/browser/browser-extension-control';
+import {
+  ExtensionControlLookupSchema,
+  MAX_CONTROL_GRANTS,
+} from '@visor/shared/browser/browser-extension-control';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 import { defineMiddleware } from 'hono/handler';
@@ -60,7 +63,7 @@ export const createExtensionClientRoutes = (service: BrowserExtensionService) =>
     // A paired extension's captures have room of their own, so requests from anyone who can reach
     // the address can't use it up.
     capture: budget(8, 120),
-    control: budget(24, 900),
+    control: budget(24 + MAX_CONTROL_GRANTS, 900),
   };
 
   const admitted = defineMiddleware<ClientEnv>(async (c, next) => {
@@ -146,7 +149,7 @@ export const createExtensionClientRoutes = (service: BrowserExtensionService) =>
 
       return c.body(null, 204);
     })
-    .use('*', inFlightLimit(32, limited), admitted)
+    .use('*', inFlightLimit(32 + MAX_CONTROL_GRANTS, limited), admitted)
     .post(
       EXTENSION_CLIENT_OPERATIONS['redeem'].suffix,
       operationBody(EXTENSION_CLIENT_OPERATIONS.redeem),
@@ -209,7 +212,9 @@ export const createExtensionClientRoutes = (service: BrowserExtensionService) =>
       async (c) => {
         const { grantId, renew } = c.req.valid('json');
 
-        return c.json(await service.control.poll(c.var.pairingId, grantId, { renew }));
+        return c.json(
+          await service.control.poll(c.var.pairingId, grantId, { renew, held: c.req.raw.signal }),
+        );
       },
     )
     .post(

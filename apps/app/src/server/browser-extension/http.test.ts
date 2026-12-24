@@ -468,15 +468,37 @@ test('twenty approved tabs can poll without consuming the unauthenticated reques
     grants.push(ExtensionControlGrantedSchema.parse(await response.json()).grantId);
   }
 
-  for (let tick = 0; tick < 12; tick++) {
+  for (let tick = 0; tick < 11; tick++) {
     const polls = await Promise.all(
-      grants.map((grantId) => f.client('/control-poll', { grantId }, pairing.token)),
+      grants.map((grantId) => f.client('/control-poll', { grantId, renew: true }, pairing.token)),
     );
 
     expect(polls.map((response) => response.status)).toEqual(Array(20).fill(200));
   }
 
-  expect((await f.client('/instances', {}, pairing.token)).status).toBe(200);
+  const held = grants.map((grantId) => f.client('/control-poll', { grantId }, pairing.token));
+
+  const result = f.app.browserExtension.control.execute(
+    chat.key,
+    { type: 'snapshot' },
+    undefined,
+    grants.at(-1),
+  );
+
+  const answered = ExtensionControlPollSchema.parse(await (await held.at(-1))?.json());
+
+  expect(answered.command?.action).toEqual({ type: 'snapshot' });
+
+  const others = await Promise.all(
+    Array.from({ length: 20 }, () => f.client('/instances', {}, pairing.token)),
+  );
+
+  expect(others.map((response) => response.status)).toEqual(Array(20).fill(200));
+  expect((await f.owner(`/pairings/${pairing.id}`, undefined, 'DELETE')).status).toBe(200);
+  expect(await result).toEqual({ type: 'error', code: 'uncertain' });
+  expect((await Promise.all(held)).slice(0, -1).map((response) => response.status)).toEqual(
+    Array(19).fill(503),
+  );
 });
 
 test('paired control requires opt-in, exact origin and scoped grant; revoked grants do not revoke pairing', async () => {
