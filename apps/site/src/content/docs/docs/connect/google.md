@@ -38,7 +38,7 @@ Calendar displays events from every Google calendar the agent can see. Selecting
 
 In Settings, Calendars, each calendar has its own switch, and the one at the top of the **Google** group covers them all. Use **New events go to** to choose whether new events default to Visor or a writable Google calendar. See [todos and calendar](/docs/using/planning/#google-calendars).
 
-![Calendar's month view for March 2036, with today's hourly triage run, release go/no-go, standup and incident review in the agenda beside it, and agent runs and team events across the month](../../../../assets/screenshots/calendar.webp)
+![Calendar's month view for March 2036, with today's hourly triage run, go/no-go, standup and incident review in the agenda beside it, and agent runs and team events across the month](../../../../assets/screenshots/calendar.webp)
 
 ## Disconnect
 

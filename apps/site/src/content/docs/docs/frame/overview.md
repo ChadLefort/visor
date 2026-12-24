@@ -61,7 +61,7 @@ Each setup code works once and expires after 10 minutes. It embeds Visor's addre
 
 ## Settings, Frame
 
-![Settings, Frame: On the wall now previews the Home tab, and Where it shows lists the Wall frame online showing Home, the Relaxation Vault frame offline, any signed-in browser, the Observation Deck Voice satellite and Brightness under them](../../../../assets/screenshots/settings-frame.webp)
+![Settings, Frame in the web app: On the wall now previews the Home tab, and Where it shows lists the Wall frame online showing Home, the Relaxation Vault frame offline, any signed-in browser, the Observation Deck Voice satellite and Brightness under them](../../../../assets/screenshots/settings-frame.webp)
 
 Settings, Frame shows a live **On the wall now** preview beside **Where it shows**. That list has each paired frame's online state, current view, model and app version, with a rename button and a **...** menu. It also has signed-in browsers, with **Copy link**, and Home Assistant voice satellites. Below are [Brightness](/docs/frame/quick-controls/#brightness-in-settings), [Photos](/docs/frame/photos/), [Screens](/docs/frame/screens/), [Night](/docs/frame/night/) and [Frame app](#update-the-app-from-visor).
 
@@ -75,7 +75,7 @@ Under **Where it shows**, open a frame's **...** menu, choose **Revoke…** and 
 
 ## Update the app from Visor
 
-![The Frame app card in Settings, Frame: the APK Visor holds with its version, build and signing key, the Wall frame waiting for a tap on Install, and the Relaxation Vault frame offline with its Update button off](../../../../assets/screenshots/settings-frame-app.webp)
+![The Frame app card in the web app's Settings, Frame: the APK Visor holds with its version, build and signing key, the Wall frame waiting for a tap on Install, and the Relaxation Vault frame offline with its Update button off](../../../../assets/screenshots/settings-frame-app.webp)
 
 Once a frame runs an update-capable build (installed once via `adb install -r` as in [Install the app](#install-the-app)), Visor can push future APKs over the network:
 

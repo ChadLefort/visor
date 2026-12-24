@@ -7,7 +7,7 @@ The iPhone app opens your computer's dev servers and regular web pages inside Vi
 
 ## The Browser list
 
-Open **Browser** from the slide-out or command palette, or pin it to the tab bar. The list shows:
+Open **Browser** from the slide-out or command palette, or [add it to the tab bar](/docs/using/iphone/#choose-your-tabs). The list shows:
 
 - **Running now** holds running dev servers, labeled with the chat whose worktree started them. Worktree APIs are hidden, though APIs discovered outside worktrees still appear. A running server Visor can't offer to the phone shows dimmed with **Can't open on iPhone**.
 - **Recently open** holds stopped servers, dimmed with **Stopped** until restarted, and pages remembered on this phone. **Clear** forgets the remembered pages, or swipe one to remove it.

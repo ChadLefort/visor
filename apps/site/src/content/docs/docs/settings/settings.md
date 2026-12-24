@@ -5,7 +5,7 @@ description: Where each setting lives, how saving works, and the sidebar, instru
 
 ## Pages and search
 
-Settings has one page per section, grouped in the sidebar. The web app gives each page an address, `/settings/<section>`, and has these groups:
+Settings has one page per section, grouped in the sidebar. The pictures here show the web app. The web app gives each page an address, `/settings/<section>`, and has these groups:
 
 | Group         | Sections                                                                                                                  |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------- |
@@ -42,6 +42,8 @@ To revisit first-run setup without losing existing values, open Settings, Accoun
 Settings, Appearance holds the theme, background, sidebar size and message sides. The sidebar size is **Density** in the Mac app, and the iPhone app has none. **Working pets** is only in the web app.
 
 **Auto**, the first theme, draws One Dark or GitHub Light as each device's system switches between dark and light. What can't tell, like the wall frame and a Voice PE's ring, stays in One Dark.
+
+To make your own theme, pick the one closest to it and click **New theme from** with its name. Set **Name**, **Kind**, **Code colors** and each color, then click **Save theme**. Visor wears it while you edit. **Edit** and **Delete** show up while a theme of yours is picked. You can keep 20.
 
 **Background** is **Dots**, faint dots behind every page and around the eye on Home, or **Plain**, with none. It applies on every device and linked instance, and the Mac and iPhone apps have the same choice.
 
@@ -246,13 +248,13 @@ The **Orchestrator** switch in Settings, Advanced enables the [split lane](#the-
 
 ## Models
 
-![Settings, Models, with the Default model picker, Thinking, Fast mode, Keep conversations cached for, Custom model IDs and the top of Models in the picker](../../../../assets/screenshots/settings-models.webp)
+![Settings, Models in the web app, with the Default model picker, Thinking, Fast mode, Keep conversations cached for, Summarize long chats early, Custom model IDs and the top of Models in the picker](../../../../assets/screenshots/settings-models.webp)
 
 Settings, Models configures the default model, thinking level, fast mode, provider cache duration and whether [long chats are summarized early](/docs/connect/models/#choose-a-default-model). **Models in the picker** controls which models appear per provider. In the Mac app, **Commit messages** sets the model that writes Visor's commit messages. See [favorites and models in the picker](/docs/connect/models/#favorites-and-models-in-the-picker) and [model providers](/docs/connect/models/).
 
 ## GitHub
 
-![Settings, GitHub, where Repositories is set to All, Only mine or Only my organizations'](../../../../assets/screenshots/settings-github.webp)
+![Settings, GitHub in the web app, where Repositories is set to All, Only mine or Only my organizations'](../../../../assets/screenshots/settings-github.webp)
 
 Settings, GitHub filters which pull requests and workflow runs appear on this instance: **All**, **Only mine** or **Only my organizations'**. This setting stays local to the instance and doesn't restrict Visor's own `gh` calls. See [GitHub](/docs/connect/github/).
 

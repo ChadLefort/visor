@@ -15,7 +15,9 @@ Because the backend runs from inside the app bundle, stop it and quit Visor befo
 
 ## Close versus quit
 
-On macOS, closing the window (⌘W) hides it while Visor keeps running and delivering notifications. Click the Dock icon to reopen it, or press ⌘Q to quit the window. With the window closed, the Mac app's menu bar icon still shows what needs you and what's running, and can start a new chat.
+On macOS, closing the window (⌘W) hides it while Visor keeps running and delivering notifications. Click the Dock icon to reopen it, or press ⌘Q to quit the window. With the window closed, the Mac app's menu bar icon still shows what needs you and what's running. From there you can approve a stage, start a chat, choose **Talk to Visor**, or **Pause automatic runs**. The Dock icon counts what needs you, and its right-click menu has **New Chat** and **Recent Chats**.
+
+To start a chat with text from another app, select it there and choose **Services**, **Send to Visor** from that app's menu.
 
 On Linux, closing the window quits the desktop app because there is no Dock to restore hidden windows. The backend keeps running; relaunch Visor from your app menu.
 

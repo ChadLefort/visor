@@ -21,7 +21,7 @@ General chats have no repository. To work on code:
 
 1. Open **Work**, click **Add a project** and select a repository directory.
 2. Start a project chat and choose **In the directory** (edits your checkout) or **New worktree** (isolates changes).
-3. Ask for a change. ⌘G (Ctrl+G on Linux) toggles the Git panel, which the Mac app calls **Changes**. For a terminal, press Ctrl+` on the web or in the Linux app. In the Mac app, click **New pane** (⌘N) and pick **Terminal**. The code editor is **Code** in the rail.
+3. Ask for a change. ⌘G (Ctrl+G on Linux) toggles the Git panel, which the Mac app calls **Changes**. For a terminal, press Ctrl+` on the web or in the Linux app. In the Mac app, click **New pane** (⌘N) and pick **Terminal** ([panes and tabs](/docs/using/panes/)). The code editor is **Code** in the rail.
 
 Type `@` to mention a file, model, subagent or linked instance, or `!` in an empty composer to run a shell command directly ([conversations](/docs/using/conversations/)).
 

@@ -66,6 +66,8 @@ In the web app, opening Work with nothing selected opens the newest ticket. With
 
 ### Chats and Work on the iPhone
 
+![The iPhone app's Needs you page, with an approval, a blocked ticket, a question and what's coming up, above the Home, Chats, Work and Terminal tabs](../../../../media/app/needs-one-dark.webp)
+
 The iPhone app has the same two tabs:
 
 - **Chats** shows Needs you, Pinned, Chats and Snoozed, then a section for each linked Visor, then Archived. Snoozed here holds only chats with no project, and Work's Snoozed holds the rest. Another Visor's section shows only when it has chats or can't be reached. After 30 seconds without an answer, as when a laptop sleeps or the phone is away from its network, a section with no chats hides until that Visor answers again. It carries that Visor's badge, and its **+** opens a new chat with `@name` already typed, so sending it starts the chat on that Visor.
@@ -153,6 +155,8 @@ Right-click a chat, long-press on phone, or open **More -> Rename**. The command
 ### Archive
 
 Archive conversations from the context menu, **More**, or Space `a` in Vim mode, including bulk selections. Archived items leave all active sections, stop notifying, disappear from linked instances, and move to the collapsible **Archived** section at the bottom, loading 50 per click of **Show more**. Search still finds them. Unarchive via menus, Space `a`, or any new reply, error, approval, or blocker.
+
+To pick several chats, ⌘-click or Shift-click them. In the web app, do it in the sidebar and right-click the selection. In the Mac app, do it on the Chats or Work page, where a bar shows how many are selected and what you can do with them. On the iPhone, tap **Select** in Chats or Work.
 
 Visor auto-archives finished work once per trigger, skipping pinned items, active turns, unread answers, errors, and open decisions:
 

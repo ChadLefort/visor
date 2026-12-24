@@ -259,6 +259,14 @@ h1#_top[data-part] {
   border-radius: var(--radius-md);
 }
 
+/* A phone's picture is tall and has its own rounded corners. */
+.sl-markdown-content img[src*='needs-one-dark'] {
+  width: auto;
+  max-height: 36rem;
+  border: 0;
+  border-radius: 0;
+}
+
 /* JetBrains Mono's ligatures would draw `Visor-<version>` with an arrow in it. */
 .sl-markdown-content code {
   font-variant-ligatures: none;

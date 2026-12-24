@@ -3,7 +3,7 @@ title: Jira
 description: Sign in to the Jira CLI, give Visor an API token, pick your board, map its columns to Visor's stages, and how ticket keys link.
 ---
 
-Visor connects to Jira using the [Jira CLI](https://github.com/ankitpokhrel/jira-cli) sign-in and a `JIRA_API_TOKEN` environment variable. It stores neither. Chats, projects and todos work without Jira.
+Visor connects to Jira using the [Jira CLI](https://github.com/ankitpokhrel/jira-cli) sign-in and a `JIRA_API_TOKEN` environment variable. It stores neither. Chats, projects and todos work without Jira. The pictures here show the web app.
 
 ## Install and sign in to the CLI
 
@@ -74,7 +74,7 @@ The iPhone app has the same settings under Settings, Work, **Jira**. The connect
 
 **Workflow for** displays Visor's stages as lanes holding your Jira statuses. Use **Board to map** to edit another opened board without making it the default. Drag a status to move it, or use its `...` menu, which the Mac app shows when you point at the status. In the web app, `Tab`, `Enter` and `Esc` work too. On a phone, tap the status, or **Move** beside it in the iPhone app. Statuses from split columns display their column name.
 
-![Workflow for TEST Sprint board: To Do in To do, In Progress in Building, Code Review and Ready for QA in In review, the QA column's In QA in Testing and QA Passed in QA passed, Ready to Release in Merged, and Done and Won't Do in Ignored](../../../../assets/screenshots/settings-jira-workflow.webp)
+![Workflow for TEST Sprint board: To Do and Solutioning in To do, In Progress in Building, Code Review and Ready for QA in In review, the QA column's In QA in Testing and QA Passed in QA passed, Ready to Release in Merged, and Done and Won't Do in Ignored](../../../../assets/screenshots/settings-jira-workflow.webp)
 
 | Lane      | Meaning in Visor                                                 |
 | --------- | ---------------------------------------------------------------- |

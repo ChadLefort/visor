@@ -3,7 +3,7 @@ title: Projects and worktrees
 description: Add repositories from anywhere as projects, and choose whether work happens in the directory or its own worktree.
 ---
 
-![The Projects page, with one project, its New chat button and Add a project](../../../../assets/screenshots/projects.webp)
+![Work in the web app, with its projects in the sidebar and Add a project open on Choose a repository and Add repositories from a directory](../../../../assets/screenshots/projects.webp)
 
 ## Add a project
 

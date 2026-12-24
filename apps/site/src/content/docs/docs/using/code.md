@@ -74,7 +74,7 @@ Code supports up to two panes sharing one tab list per project. Phones use one p
 
 Splits open the current file unless given a path like `:vs src/a.ts`. Moving left from the first pane focuses the tree. Browsers outside macOS reserve Ctrl-W, while the desktop app passes it through.
 
-The Mac app also splits its window into panes that hold any page. Use **Split Right** (⌘N), **Split Down** (⌘⇧N) and **Close Pane** (⌘D) in the Panes menu, or drag in a tab or a file from the tree. There, Ctrl-H/J/K/L and Ctrl-W h/j/k/l go to the sidebar or a neighboring pane first, and Space `w w` switches between the editor's own two panes.
+The Mac app also splits its window into [panes that hold any page](/docs/using/panes/). Drag in a tab or a file from the tree to open it in one. There, Ctrl-H/J/K/L and Ctrl-W h/j/k/l go to the sidebar or a neighboring pane first, and Space `w w` switches between the editor's own two panes.
 
 Open actions target the focused pane, and closing a tab updates every pane showing it. Drag the divider to resize; splits persist per project and device. One file in both panes shares text, saves, comments, and disk updates, with independent cursor, folds, Vim mode, and pane-local `u` undo.
 

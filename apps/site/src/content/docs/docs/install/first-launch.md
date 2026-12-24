@@ -19,7 +19,7 @@ Pick a theme. **Auto**, the default on the web, follows your system: One Dark wh
 
 ## 3. Models
 
-Connect at least one model provider. The Mac app lists them all under **Add a provider**. On the web and in the terminal, Claude Code, Codex, GitHub Copilot and Antigravity appear first, with **More providers** for the rest. Already signed-in providers (including existing Pi logins, without needing Pi installed) appear under **Connected**; others offer **Sign in** or **Add key**.
+Connect at least one model provider. The Mac app lists them all under **Add a provider**. On the web and in the terminal, Claude Code, Codex, GitHub Copilot and Antigravity appear first, with **More providers** for the rest. While Claude Code isn't signed in, the web shows it below the others instead, as **Use your Claude subscription**. Already signed-in providers (including existing Pi logins, without needing Pi installed) appear under **Connected**; others offer **Sign in** or **Add key**.
 
 Once connected, pick your **Default model** and **Thinking** level (otherwise Visor defaults to the first connected provider). If Claude Code is installed and signed in, it appears under **Connected** automatically. **Anthropic bills at API rates, not against your Claude subscription**, while Claude Code uses your plan. See [model providers](/docs/connect/models/).
 

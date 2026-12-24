@@ -5,6 +5,8 @@ description: Download the DMG for Apple silicon, check it, and know how it's sig
 
 Visor for macOS needs macOS 27 or newer on Apple silicon, and bundles its own Bun, `visor` CLI and backend. For an older macOS, use [Visor for the terminal](/docs/install/terminal/). You only need `git` (run `xcode-select --install` if `git --version` prompts for Xcode Command Line Tools).
 
+![The Mac app with a ticket's conversation on the left and the page it's changing in the browser on the right](../../../../media/app/pick-one-dark.webp)
+
 ## Install
 
 1. Download `Visor-<version>.dmg` from the [latest release](https://github.com/ChadLefort/visor/releases/latest) or [visor.chadlefort.com](https://visor.chadlefort.com).
@@ -39,7 +41,7 @@ Inspect the signature with `codesign -dv --verbose=2 /Applications/Visor.app` an
 
 ## First launch
 
-Visor signs in automatically with your Mac's device key and opens the [setup page](/docs/install/first-launch/) ([signing in](/docs/install/signing-in/)). Setup's **Permissions** step lists the macOS permissions Visor can use, with a button to the System Settings pane of each one that isn't on yet. Turn on what you'll use. The same list stays in Settings, Permissions ([macOS permissions](/docs/settings/desktop/#macos-permissions)).
+Visor signs in automatically with your Mac's device key and opens the [setup page](/docs/install/first-launch/) ([signing in](/docs/install/signing-in/)). Setup's **Permissions** step lists the macOS permissions Visor can use, with a button to the System Settings pane of each one that isn't on yet. Turn on what you'll use. [Panes and tabs](/docs/using/panes/) covers the window. The same list stays in Settings, Permissions ([macOS permissions](/docs/settings/desktop/#macos-permissions)).
 
 ## Close and quit
 
