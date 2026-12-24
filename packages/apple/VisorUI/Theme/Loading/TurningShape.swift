@@ -1,0 +1,182 @@
+import SwiftUI
+
+#if os(macOS)
+  import AppKit
+#endif
+
+/// A shape that turns around its middle for as long as it can be seen, such as a loading ring's arc. With reduced
+/// motion it fades to `pulse` and back instead, or stands still without one.
+struct TurningShape<Outline: Shape>: View {
+  struct Pulse: Equatable {
+    let opacity: Double
+    let duration: Double
+  }
+
+  let outline: Outline
+  var stroke: StrokeStyle?
+  let tint: Color
+  let turn: Double
+  var pulse: Pulse?
+  var moves = true
+  @Environment(\.accessibilityReduceMotion) private var still
+  @Environment(\.windowVisibility) private var window
+
+  private var moving: Bool { moves && window.visible }
+
+  #if os(macOS)
+    var body: some View {
+      if moves {
+        TurningLayer(outline: outline, stroke: stroke, tint: tint, motion: motion).allowsHitTesting(false)
+      } else {
+        drawn
+      }
+    }
+
+    private var motion: TurningMotion {
+      guard moving else { return .still }
+
+      return still ? pulse.map { .pulsing($0.opacity, $0.duration) } ?? .still : .turning(turn)
+    }
+  #else
+    var body: some View {
+      drawn
+        .keyframeAnimator(initialValue: 0.0, repeating: moving && !still) { shape, angle in
+          shape.rotationEffect(.degrees(angle))
+        } keyframes: { _ in
+          LinearKeyframe(360, duration: turn)
+        }
+        .keyframeAnimator(initialValue: 1.0, repeating: moving && still && pulse != nil) { shape, shade in
+          shape.opacity(shade)
+        } keyframes: { _ in
+          CubicKeyframe(pulse?.opacity ?? 1, duration: pulse?.duration ?? 1)
+          CubicKeyframe(1, duration: pulse?.duration ?? 1)
+        }
+    }
+  #endif
+
+  @ViewBuilder private var drawn: some View {
+    if let stroke { outline.stroke(tint, style: stroke) } else { outline.fill(tint) }
+  }
+}
+
+#if os(macOS)
+  private enum TurningMotion: Equatable {
+    case still
+    case turning(Double)
+    case pulsing(Double, Double)
+  }
+
+  // oxlint-disable-next-line visor/comments -- AppKit lays the whole window out for each frame SwiftUI animates
+  /// Core Animation turns the shape in the render server, so a running agent's ring costs the app nothing per frame.
+  private struct TurningLayer<Outline: Shape>: NSViewRepresentable {
+    let outline: Outline
+    let stroke: StrokeStyle?
+    let tint: Color
+    let motion: TurningMotion
+
+    func makeNSView(context: Context) -> TurningLayerView { TurningLayerView() }
+
+    func updateNSView(_ view: TurningLayerView, context: Context) {
+      let color = tint.resolve(in: context.environment).cgColor
+
+      view.outline = { outline.path(in: $0).cgPath }
+      view.paint(stroke, color)
+      view.motion = motion
+    }
+  }
+
+  private final class TurningLayerView: NSView {
+    var outline: (CGRect) -> CGPath = { CGPath(rect: $0, transform: nil) } { didSet { needsLayout = true } }
+    var motion = TurningMotion.still { didSet { if motion != oldValue { play() } } }
+    private let shape = CAShapeLayer()
+
+    init() {
+      super.init(frame: .zero)
+      wantsLayer = true
+      layer?.addSublayer(shape)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { nil }
+
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+    func paint(_ stroke: StrokeStyle?, _ color: CGColor) {
+      unanimated {
+        shape.fillColor = stroke == nil ? color : nil
+        shape.strokeColor = stroke == nil ? nil : color
+        shape.lineWidth = stroke?.lineWidth ?? 0
+        shape.lineCap = stroke?.lineCap == .round ? .round : .butt
+      }
+    }
+
+    override func layout() {
+      super.layout()
+
+      // oxlint-disable-next-line visor/comments -- SwiftUI paths grow downward, an unflipped NSView's layer upward
+      var upright = CGAffineTransform(scaleX: 1, y: -1).translatedBy(x: 0, y: -bounds.height)
+
+      unanimated {
+        shape.frame = bounds
+        shape.path = outline(bounds).copy(using: &upright)
+      }
+    }
+
+    override func viewDidMoveToWindow() {
+      super.viewDidMoveToWindow()
+      sharpen()
+      play()
+    }
+
+    override func viewDidChangeBackingProperties() {
+      super.viewDidChangeBackingProperties()
+      sharpen()
+    }
+
+    private func sharpen() {
+      guard let window else { return }
+
+      unanimated { shape.contentsScale = window.backingScaleFactor }
+    }
+
+    // oxlint-disable-next-line visor/comments -- Core Animation drops a layer's animations once it leaves the window
+    private func play() {
+      shape.removeAllAnimations()
+
+      guard window != nil, let animation else { return }
+
+      animation.repeatCount = .infinity
+      animation.isRemovedOnCompletion = false
+      shape.add(animation, forKey: "motion")
+    }
+
+    private var animation: CAAnimation? {
+      switch motion {
+      case .still: return nil
+      case .turning(let period):
+        let turn = CABasicAnimation(keyPath: "transform.rotation.z")
+
+        turn.byValue = -2 * Double.pi
+        turn.duration = period
+
+        return turn
+      case .pulsing(let opacity, let half):
+        let pulse = CABasicAnimation(keyPath: "opacity")
+
+        pulse.toValue = opacity
+        pulse.duration = half
+        pulse.autoreverses = true
+        pulse.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+
+        return pulse
+      }
+    }
+
+    private func unanimated(_ change: () -> Void) {
+      CATransaction.begin()
+      CATransaction.setDisableActions(true)
+      change()
+      CATransaction.commit()
+    }
+  }
+#endif

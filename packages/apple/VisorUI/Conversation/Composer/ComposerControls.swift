@@ -369,7 +369,6 @@ struct StopButton: View {
   var label = "Stop"
   let action: () -> Void
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @State private var spinning = false
 
   var body: some View {
     Button(action: action) {
@@ -386,13 +385,11 @@ struct StopButton: View {
           .stroke(Palette.accent.opacity(0.6), lineWidth: 2)
           .padding(-2)
       } else {
-        Circle()
-          .trim(from: 0, to: 0.28)
-          .stroke(Palette.accent, style: StrokeStyle(lineWidth: 2, lineCap: .round))
-          .padding(-2)
-          .rotationEffect(.degrees(spinning ? 360 : 0))
-          .animation(.linear(duration: 0.9).repeatForever(autoreverses: false), value: spinning)
-          .onAppear { spinning = true }
+        TurningShape(
+          outline: Circle().trim(from: 0, to: 0.28), stroke: StrokeStyle(lineWidth: 2, lineCap: .round),
+          tint: Palette.accent, turn: 0.9
+        )
+        .padding(-2)
       }
     }
     .hint(label)
