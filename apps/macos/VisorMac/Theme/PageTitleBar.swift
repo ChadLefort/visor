@@ -10,6 +10,7 @@ struct PageTitleBar<TitleMenu: View>: ViewModifier {
   @Environment(\.pageTitled) private var titled
   @Environment(\.paneModel) private var pane
   @Environment(\.placeBehind) private var behind
+  @Environment(\.launchFrames) private var frames
 
   @ViewBuilder
   func body(content: Content) -> some View {
@@ -26,7 +27,7 @@ struct PageTitleBar<TitleMenu: View>: ViewModifier {
         .navigationSubtitle(behind ? "" : subtitle ?? "")
         .toolbar(removing: .title)
         .toolbar {
-          if !behind {
+          if !behind, frames.opened(.toolbar) {
             ToolbarItem(placement: .navigation) { label(shown).windowLightsClearance() }
               .sharedBackgroundVisibility(.hidden)
           }

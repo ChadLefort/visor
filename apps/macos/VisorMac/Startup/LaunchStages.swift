@@ -6,18 +6,18 @@ import VisorKit
 /// frame each after `cards`, and `overlays` follows the last one it shows.
 enum LaunchStage {
   case page
+  case toolbar
   case sidebar
   case sidebarList
-  case toolbar
   case cards
   case overlays
 
   var frame: Int {
     switch self {
     case .page: 0
-    case .sidebar: 1
-    case .sidebarList: 2
-    case .toolbar: 3
+    case .toolbar: 1
+    case .sidebar: 2
+    case .sidebarList: 3
     case .cards: 4
     case .overlays: Self.cards.frame + 1 + HomeGrid.most
     }
@@ -46,6 +46,8 @@ final class LaunchFrames {
   func gate(at frame: Int) -> LaunchGate {
     gates[min(max(frame, 0), gates.count - 1)]
   }
+
+  func opened(_ stage: LaunchStage) -> Bool { gate(at: stage.frame).open }
 
   func advance(cards: Int) {
     let next = reached + 1
