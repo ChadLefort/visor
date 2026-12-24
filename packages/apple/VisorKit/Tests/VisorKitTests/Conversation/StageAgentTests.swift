@@ -59,7 +59,7 @@ private struct ToneCase: Decodable {
       "id": "48384",
       "role": "implementer",
       "assignment": "Build side nav.",
-      "agentName": "DESSA-Frontend",
+      "agentName": "Acme-Frontend",
       "color": "blue",
       "icon": "󰇄",
       "status": "running",

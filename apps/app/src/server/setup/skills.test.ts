@@ -143,11 +143,11 @@ test('installing creates the skills directory when the owner has none yet', asyn
 
 const standInCli = async (owner: string) => {
   const folder = await mkdtemp(join(tmpdir(), 'visor-setup-cli-'));
-  const cli = { id: 'dessa', name: 'DESSA' };
+  const cli = { id: 'acme', name: 'Acme' };
 
   const skill = {
     name: 'visor-private-cli',
-    description: 'DESSA commands.',
+    description: 'Acme commands.',
     origin: 'cli',
     files: ['SKILL.md'],
     path: `${owner}/visor-private-cli`,
@@ -212,7 +212,7 @@ test('delegates to visor skill when the CLI advertises skills, including externa
 
   const cli = createCliSkills(async () => ({
     status: 'ready',
-    cli: { id: 'dessa', version: '0.1.0', name: 'DESSA' },
+    cli: { id: 'acme', version: '0.1.0', name: 'Acme' },
     capabilities: ['workspaces', 'environment-check', 'skills'],
     others: [],
   }));
@@ -222,11 +222,11 @@ test('delegates to visor skill when the CLI advertises skills, including externa
   expect((await manager.check(owner)).skills).toEqual([
     {
       name: 'visor-private-cli',
-      description: 'DESSA commands.',
+      description: 'Acme commands.',
       installed: false,
       status: 'missing',
       origin: 'cli',
-      cliName: 'DESSA',
+      cliName: 'Acme',
     },
   ]);
 
