@@ -178,7 +178,7 @@ private struct TerminalChatPlace: Equatable {
   }
 }
 
-private struct TerminalChatRow: View, Equatable {
+struct TerminalChatRow: View, Equatable {
   let item: TimelineItem
   let assistantName: String
   let mark: String
@@ -208,7 +208,7 @@ private struct TerminalChatRow: View, Equatable {
       switch message.role {
       case .user:
         if let shell = message.shell {
-          ShellMessage(shell: shell)
+          ShellMessage(shell: shell, stop: nil)
         } else if message.isReport {
           NoteMessage(message: message, sender: assistantName)
         } else {

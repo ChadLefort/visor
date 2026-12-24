@@ -8,10 +8,12 @@ private final class ScriptedTransport: TerminalTransport {
   enum Connection {
     case refused(any Error)
     case outputs([TerminalOutput])
+    case silentAfter([TerminalOutput])
   }
 
   private let script: Mutex<[Connection]>
   let sizes = Mutex<[TerminalSize]>([])
+  private let held = Mutex<[AsyncThrowingStream<TerminalOutput, any Error>.Continuation]>([])
 
   init(_ script: [Connection]) {
     self.script = Mutex(script)
@@ -32,6 +34,12 @@ private final class ScriptedTransport: TerminalTransport {
 
         continuation.finish()
       }
+    case .silentAfter(let outputs):
+      return AsyncThrowingStream { continuation in
+        held.withLock { $0.append(continuation) }
+
+        for output in outputs { continuation.yield(output) }
+      }
     }
   }
 
@@ -49,11 +57,13 @@ private struct Followed {
   var waits: [Duration] = []
 }
 
-private func follow(_ transport: ScriptedTransport, cancelAfterWaits: Int = .max) async -> Followed {
+private func follow(
+  _ transport: ScriptedTransport, staleAfter: Duration = .seconds(60), cancelAfterWaits: Int = .max
+) async -> Followed {
   var followed = Followed()
 
   await TerminalLink.follow(
-    transport, size: { TerminalSize(columns: 80, rows: 24) },
+    transport, size: { TerminalSize(columns: 80, rows: 24) }, staleAfter: staleAfter,
     wait: { duration in
       followed.waits.append(duration)
 
@@ -128,4 +138,43 @@ private let dropped = URLError(.networkConnectionLost)
     transport, size: { TerminalSize(columns: columns, rows: 24) }, wait: { _ in columns = 48 }, receive: { _ in })
 
   #expect(transport.sizes.withLock { $0.map(\.cols) } == [80, 48])
+}
+
+@Test func connectsAgainOnceAStreamThatPingedFallsSilent() async {
+  let transport = ScriptedTransport([.silentAfter([.replay(Data("$ ".utf8)), .ping]), .outputs([.exit])])
+  let followed = await follow(transport, staleAfter: .milliseconds(50))
+
+  #expect(
+    followed.events == [
+      .output(.replay(Data("$ ".utf8))), .output(.ping), .reconnecting(nil), .output(.exit),
+    ])
+}
+
+@Test func leavesAQuietTerminalOfAnOlderVisorOpen() async {
+  let transport = ScriptedTransport([.silentAfter([.replay(Data("$ ".utf8))]), .outputs([.exit])])
+  let following = Task { await follow(transport, staleAfter: .milliseconds(20)) }
+
+  try? await Task.sleep(for: .milliseconds(200))
+  following.cancel()
+
+  #expect(await following.value.events == [.output(.replay(Data("$ ".utf8)))])
+}
+
+@Test func aTerminalIsQuietOnlyOnceTwoPingsDidNotCome() {
+  let start = ContinuousClock.now
+  let ping = Duration.milliseconds(Contract.shared.eventStream.pingMs)
+  var hearing = TerminalHearing()
+
+  hearing.hear(.data(Data()), at: start)
+  #expect(!hearing.quiet(at: start + ping * 10))
+
+  hearing.hear(.ping, at: start)
+  #expect(!hearing.quiet(at: start + ping * 1.5))
+  #expect(hearing.quiet(at: start + ping * 2.5))
+
+  hearing.hear(.data(Data()), at: start + ping * 2)
+  #expect(!hearing.quiet(at: start + ping * 2.5))
+
+  hearing.startOver()
+  #expect(!hearing.quiet(at: start + ping * 10))
 }

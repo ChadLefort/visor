@@ -9,14 +9,66 @@ extension View {
 }
 
 private struct Selection: Codable, Equatable {
+  static let key = AccountDefaults.key("macSelection")
+
   let place: Place
   let conversation: String?
+
+  static func all(in saved: Data) -> [String: Selection] {
+    (try? JSONDecoder().decode([String: Selection].self, from: saved)) ?? [:]
+  }
+}
+
+/// The page the window last showed, opened again unless something else was opened first: a link, a linked Visor or
+/// panes.
+enum SavedPage {
+  /// Whether there's nothing left to open. A place that can't be reached yet may come later.
+  @discardableResult
+  static func restore(in store: PaneStore) -> Bool {
+    let app = store.app
+
+    guard let origin = app.server?.origin, app.dashboard != nil else { return false }
+
+    #if DEBUG
+      if skipsRestoreForLaunch { return true }
+    #endif
+
+    let returning = app.viewing == nil && UserDefaults.standard.string(forKey: AppModel.shownInstanceKey) != nil
+    let saved = UserDefaults.standard.data(forKey: Selection.key).map(Selection.all) ?? [:]
+
+    guard !returning, !moved(store), let selection = saved[origin.absoluteString] else { return true }
+
+    let routes = selection.place.path + (selection.conversation.map { [.conversation($0)] } ?? [])
+
+    guard opens(routes, app) else { return false }
+
+    store.docked.history.saw(store.docked.navigation.spot(among: app.tabs))
+    app.show(routes)
+
+    return true
+  }
+
+  fileprivate static func moved(_ store: PaneStore) -> Bool {
+    store.chrome || store.app.tab != .home || !store.app.paths.values.allSatisfy(\.isEmpty)
+  }
+
+  private static func opens(_ routes: [Route], _ app: AppModel) -> Bool {
+    routes.first.flatMap(Place.init(root:)).map(app.tabs.contains) ?? true
+  }
+
+  #if DEBUG
+    private static var skipsRestoreForLaunch: Bool {
+      let defaults = UserDefaults.standard
+
+      return defaults.object(forKey: "openPanes") != nil || defaults.object(forKey: "paneWorkspaces") != nil
+    }
+  #endif
 }
 
 private struct SavedSelection: ViewModifier {
   @Environment(AppModel.self) private var app
   @Environment(PaneStore.self) private var paneStore
-  @AppStorage(AccountDefaults.key("macSelection")) private var saved = Data()
+  @AppStorage(Selection.key) private var saved = Data()
   @State private var restored: Set<URL> = []
 
   func body(content: Content) -> some View {
@@ -24,13 +76,21 @@ private struct SavedSelection: ViewModifier {
       .onChange(of: shown) { _, now in
         guard let origin = app.server?.origin, restored.contains(origin), let now else { return }
 
-        var all = selections
+        var all = Selection.all(in: saved)
 
         all[origin.absoluteString] = now
         saved = (try? JSONEncoder().encode(all)) ?? saved
       }
-      .task(id: Ready(origin: app.server?.origin, loaded: app.dashboard != nil, places: app.tabs, moved: moved)) {
-        restore()
+      .task(
+        id: Ready(
+          origin: app.server?.origin, loaded: app.dashboard != nil, places: app.tabs,
+          moved: SavedPage.moved(paneStore))
+      ) {
+        guard let origin = app.server?.origin, !restored.contains(origin), SavedPage.restore(in: paneStore) else {
+          return
+        }
+
+        restored.insert(origin)
       }
   }
 
@@ -39,10 +99,6 @@ private struct SavedSelection: ViewModifier {
     let loaded: Bool
     let places: [Place]
     let moved: Bool
-  }
-
-  private var moved: Bool {
-    paneStore.chrome || app.tab != .home || !app.paths.values.allSatisfy(\.isEmpty)
   }
 
   private var shown: Selection? {
@@ -54,47 +110,4 @@ private struct SavedSelection: ViewModifier {
 
     return Selection(place: sidebar.place, conversation: key)
   }
-
-  private var selections: [String: Selection] {
-    (try? JSONDecoder().decode([String: Selection].self, from: saved)) ?? [:]
-  }
-
-  private func restore() {
-    guard let origin = app.server?.origin, app.dashboard != nil, !restored.contains(origin) else { return }
-
-    #if DEBUG
-      if skipsRestoreForLaunch {
-        restored.insert(origin)
-
-        return
-      }
-    #endif
-
-    let returning = app.viewing == nil && UserDefaults.standard.string(forKey: AppModel.shownInstanceKey) != nil
-
-    guard !returning, !moved, let selection = selections[origin.absoluteString] else {
-      restored.insert(origin)
-
-      return
-    }
-
-    let routes = selection.place.path + (selection.conversation.map { [.conversation($0)] } ?? [])
-
-    guard opens(routes) else { return }
-
-    restored.insert(origin)
-    app.show(routes)
-  }
-
-  private func opens(_ routes: [Route]) -> Bool {
-    routes.first.flatMap(Place.init(root:)).map(app.tabs.contains) ?? true
-  }
-
-  #if DEBUG
-    private var skipsRestoreForLaunch: Bool {
-      let defaults = UserDefaults.standard
-
-      return defaults.object(forKey: "openPanes") != nil || defaults.object(forKey: "paneWorkspaces") != nil
-    }
-  #endif
 }

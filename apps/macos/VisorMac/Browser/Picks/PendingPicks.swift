@@ -79,15 +79,17 @@ final class PendingPicks {
 }
 
 extension View {
-  func receivesExtensionPicks(open conversation: String?) -> some View {
-    modifier(ExtensionReceiver(open: conversation))
+  func receivesExtensionPicks() -> some View {
+    modifier(ExtensionReceiver())
   }
 }
 
 private struct ExtensionReceiver: ViewModifier {
   @Environment(AppModel.self) private var app
-  let open: String?
+  @Environment(PaneStore.self) private var paneStore
   @State private var receiver = UUID()
+
+  private var open: String? { paneStore.shownConversation }
 
   func body(content: Content) -> some View {
     let origin = app.client?.server.origin.absoluteString ?? ""

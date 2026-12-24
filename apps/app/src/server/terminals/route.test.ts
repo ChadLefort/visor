@@ -48,6 +48,21 @@ test('a terminal stream nobody reads ends instead of piling up output', async ()
   expect(streams.size).toBe(0);
 });
 
+test('a quiet terminal stream pings by name, so the apps can tell it from a dead one', async () => {
+  const terminals = { folder: () => '/tmp', subscribe: () => () => {} } as unknown as Terminals;
+
+  const response = await homeEvents(terminals, {
+    streams: new Set(),
+    authorized: async () => true,
+    heartbeat: 5,
+  });
+
+  const reader = response.body?.getReader();
+
+  expect(new TextDecoder().decode((await reader?.read())?.value)).toBe('event: ping\ndata: {}\n\n');
+  await reader?.cancel();
+});
+
 test('a terminal stream ends once its session has expired', async () => {
   vi.useFakeTimers();
 

@@ -33,7 +33,7 @@ import type { Context } from 'hono';
 
 import { jsonBody, queryOf } from '~/lib/http/middleware.server';
 import type { ApiEnv } from '~/lib/http/middleware.server';
-import { ownedEventStream } from '~/lib/http/response.server';
+import { NAMED_PING, ownedEventStream } from '~/lib/http/response.server';
 import type { StreamHooks } from '~/lib/http/response.server';
 import type { KnownDirectory } from '~/server/code/directories';
 import { paneComposer } from '~/server/terminal-chat/agent-skills';
@@ -80,28 +80,29 @@ const rexEvents = (
   { session, block }: { session: string; block: string },
   hooks: StreamHooks,
 ) =>
-  ownedEventStream(request, hooks, { backlog: MAX_BACKLOG_BYTES }, ({ send, close }) =>
-    rex.follow(session, block, {
-      part: (part) => {
-        send(...event(part));
+  ownedEventStream(
+    request,
+    hooks,
+    { backlog: MAX_BACKLOG_BYTES, namedPing: NAMED_PING },
+    ({ send, close }) =>
+      rex.follow(session, block, {
+        part: (part) => {
+          send(...event(part));
 
-        if (part.type === 'exit') close();
-      },
-      ended: () => {
-        send(...exited(null));
-        close();
-      },
-    }),
+          if (part.type === 'exit') close();
+        },
+        ended: () => {
+          send(...exited(null));
+          close();
+        },
+      }),
   );
-
-// Named, because the phone treats a stream with no event for 15 seconds as dead.
-const PING = { text: 'event: ping\ndata: {}\n\n', every: 1 };
 
 const statusEvents = (rex: RexBridge, request: Request, hooks: StreamHooks) =>
   ownedEventStream(
     request,
     hooks,
-    { backlog: MAX_STATUS_BACKLOG_BYTES, namedPing: PING },
+    { backlog: MAX_STATUS_BACKLOG_BYTES, namedPing: NAMED_PING },
     ({ send, close }) =>
       rex.watch({
         status: (block, status) =>
@@ -164,7 +165,7 @@ const rexChatEvents = (
   ownedEventStream(
     request,
     hooks,
-    { backlog: MAX_CHAT_BACKLOG_BYTES, namedPing: PING },
+    { backlog: MAX_CHAT_BACKLOG_BYTES, namedPing: NAMED_PING },
     ({ send }) => {
       let currentStatus: RexStatus = info.status;
       const closeChat = rex.openChat(session, block);

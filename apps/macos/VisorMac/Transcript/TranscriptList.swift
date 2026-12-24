@@ -2,12 +2,13 @@ import AppKit
 import SwiftUI
 import VisorKit
 
-struct TranscriptList<Entry: Identifiable & Equatable, Cell: View>: NSViewControllerRepresentable
+struct TranscriptList<Entry: Identifiable & Equatable, Cell: View>: NSViewRepresentable
 where Entry.ID == String {
   let entries: [Entry]
   let scroll: TranscriptScroll
   let heights: TranscriptRowHeights
   let insets: EdgeInsets
+  let seen: Bool
   let hasEarlier: Bool
   let loadingEarlier: Bool
   let outlineMarkIDs: Set<String>
@@ -18,28 +19,38 @@ where Entry.ID == String {
   @ViewBuilder let cell: (Entry) -> Cell
   @Environment(DrawerWidths.self) private var drawers
   @Environment(Keyboard.self) private var keyboard
+  @Environment(\.transcriptDeck) private var deck
 
-  func makeCoordinator() -> Coordinator { Coordinator() }
+  func makeNSView(context: Context) -> TranscriptSlot { TranscriptSlot() }
 
-  func makeNSViewController(context: Context) -> TranscriptController {
-    let coordinator = context.coordinator
-    let pool = TranscriptCellPool<Cell> { id in coordinator.entries[id].map(cell) }
+  static func dismantleNSView(_ slot: TranscriptSlot, coordinator: ()) {
+    slot.deck?.leave(slot)
+  }
+
+  func updateNSView(_ slot: TranscriptSlot, context: Context) {
+    guard let deck else {
+      assertionFailure("A transcript list draws on the stage of the keepsTranscripts() around it")
+
+      return
+    }
+
     let drawers = drawers
+    let transcript = deck.show(scroll, in: slot, seen: seen) { seen in
+      let parts = Parts(seen: seen)
+      let controller = TranscriptController(scroll: scroll, heights: heights, pool: parts.pool) {
+        drawers.slideHeldUntil
+      }
 
-    coordinator.pool = pool
+      return (controller, parts)
+    }
 
-    return TranscriptController(scroll: scroll, heights: heights, pool: pool) { drawers.slideHeldUntil }
-  }
+    guard let (controller, parts) = transcript else { return }
 
-  static func dismantleNSViewController(_ controller: TranscriptController, coordinator: Coordinator) {
-    controller.cleanup()
-  }
+    let shown = parts.take(entries, reuseKind: reuseKind)
 
-  func updateNSViewController(_ controller: TranscriptController, context: Context) {
-    let coordinator = context.coordinator
-    let shown = coordinator.take(entries, reuseKind: reuseKind)
+    slot.deck = deck
 
-    coordinator.pool?.render = { id in coordinator.entries[id].map(cell) }
+    parts.pool.render = { [weak parts] id in parts?.entries[id].map(cell) }
     controller.tapped = tapped
     controller.loadEarlier = loadEarlier
     controller.prewarm = prewarm
@@ -50,22 +61,17 @@ where Entry.ID == String {
     controller.show(shown.ids, changed: shown.changed, kinds: shown.kinds, outlineMarks: outlineMarkIDs)
   }
 
-  // oxlint-disable-next-line visor/comments -- AppKit adds up the constraints of every row to find a view's own size
-  /// The list takes the space it is given. Without an answer AppKit goes through every row's views for one.
-  func sizeThatFits(
-    _ proposal: ProposedViewSize, nsViewController: TranscriptController, context: Context
-  ) -> CGSize? {
-    proposal.replacingUnspecifiedDimensions(by: .zero)
-  }
-
-  final class Coordinator {
+  final class Parts {
+    let pool: TranscriptCellPool<Cell>
     private let tracker: TranscriptEntries<Entry>
     private var lastEntries: [Entry] = []
     private var lastIDs: [String] = []
     private var lastKinds: [String: String] = [:]
-    var pool: TranscriptCellPool<Cell>?
 
-    init() { tracker = TranscriptEntries() }
+    init(seen: WindowVisibility) {
+      pool = TranscriptCellPool(seen: seen) { _ in nil }
+      tracker = TranscriptEntries()
+    }
 
     var entries: [String: Entry] { tracker.entries }
 

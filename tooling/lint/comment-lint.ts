@@ -578,10 +578,12 @@ const checkFileComments = async (
 
 const ignoringPaths = (line: string) => line.replaceAll(/\S*\/\S*/g, '/');
 
-const parseAddedLines = (diff: string): Map<string, Set<number>> => {
-  const added = new Map<string, Array<{ line: number; trimmed: string }>>();
+type AddedLine = { line: number; trimmed: string };
+
+const changedLines = (diff: string) => {
+  const added = new Map<string, AddedLine[]>();
   const removed = new Map<string, number>();
-  let current: Array<{ line: number; trimmed: string }> | undefined;
+  let current: AddedLine[] | undefined;
   let lineNo = 0;
 
   for (const line of diff.split('\n')) {
@@ -621,6 +623,11 @@ const parseAddedLines = (diff: string): Map<string, Set<number>> => {
     }
   }
 
+  return { added, removed };
+};
+
+const parseAddedLines = (diff: string): Map<string, Set<number>> => {
+  const { added, removed } = changedLines(diff);
   const result = new Map<string, Set<number>>();
 
   for (const [path, lines] of added) {

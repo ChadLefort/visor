@@ -6,6 +6,9 @@ final class OpenChat {
   let commitLinks: CommitLinks
   let voice: ReplyVoice
   let rows = TranscriptRowState()
+  #if os(macOS)
+    let scroll = TranscriptScroll()
+  #endif
   fileprivate weak var session: QueryStore?
   fileprivate var signIn = 0
 

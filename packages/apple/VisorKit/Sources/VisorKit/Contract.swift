@@ -272,6 +272,7 @@ struct ImageRefsHeader: Decodable, Sendable {
 }
 
 struct EventStreamRules: Decodable, Sendable {
+  let pingMs: Int
   let staleMs: Int
   let backoffFirstMs: Int
   let backoffMaxMs: Int

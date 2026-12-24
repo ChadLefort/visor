@@ -59,6 +59,7 @@ private struct ConversationPage: View {
       composing: $composing, showChanges: { open(.changes) }
     )
     .id(visit.id)
+    .keepsTranscripts(covered: showsDiff)
     // oxlint-disable-next-line visor/comments -- macOS lists windows in the Window menu by title
     // The window keeps the title for its Window menu.
     .navigationTitle(title)

@@ -213,6 +213,56 @@ export const fastForward: Planner<Kind<'fast-forward'>> = async (context, { bran
   );
 };
 
+type Incoming = {
+  name: string;
+  incoming: string;
+  merged: Awaited<ReturnType<typeof mergeConflicts>>;
+};
+
+const mergePlan = (
+  context: PlanContext,
+  target: RefEntry,
+  { name, incoming, merged }: Incoming,
+): Plan => {
+  const { git } = context;
+  const into = target.name;
+  const summary = `Merge ${name} into ${into}`;
+  const message = `Merge branch '${name}' into ${into}`;
+
+  return plan({
+    summary,
+    conflicts: merged?.conflicts,
+    undoable: true,
+    state: `${target.target} ${incoming}`,
+    run: target.current
+      ? async () => {
+          const tagged = tag('merge', summary);
+
+          const result = await git.run(['merge', '--no-edit', '-m', message, incoming], {
+            env: tagged.env,
+          });
+
+          return outcome(context, result, `Merged ${name} into ${into}.`, tagged.id);
+        }
+      : moveElsewhere(context, target, summary, async () =>
+          merged
+            ? (
+                await git.read([
+                  'commit-tree',
+                  merged.tree,
+                  '-p',
+                  target.target,
+                  '-p',
+                  incoming,
+                  '-m',
+                  message,
+                ])
+              ).trim()
+            : undefined,
+        ),
+  });
+};
+
 export const merge: Planner<Kind<'merge'>> = async (context, { branch: name, into }) => {
   const { git } = context;
   const target = localBranch(context.refs, into);
@@ -255,40 +305,7 @@ export const merge: Planner<Kind<'merge'>> = async (context, { branch: name, int
 
   if (blocking) return refusal(summary, blocking);
 
-  const message = `Merge branch '${name}' into ${into}`;
-
-  return plan({
-    summary,
-    conflicts,
-    undoable: true,
-    state: `${target.target} ${incoming}`,
-    run: target.current
-      ? async () => {
-          const tagged = tag('merge', summary);
-
-          const result = await git.run(['merge', '--no-edit', '-m', message, incoming], {
-            env: tagged.env,
-          });
-
-          return outcome(context, result, `Merged ${name} into ${into}.`, tagged.id);
-        }
-      : moveElsewhere(context, target, summary, async () =>
-          merged
-            ? (
-                await git.read([
-                  'commit-tree',
-                  merged.tree,
-                  '-p',
-                  target.target,
-                  '-p',
-                  incoming,
-                  '-m',
-                  message,
-                ])
-              ).trim()
-            : undefined,
-        ),
-  });
+  return mergePlan(context, target, { name, incoming, merged });
 };
 
 type PlannedCopy = { commit: string; tree: string };
@@ -395,6 +412,37 @@ export const cherryPick: Planner<Kind<'cherry-pick'>> = async (context, { commit
 
 const STEP_WORDS = { squash: 'squash', fixup: 'fix up' } as const;
 
+const runRewrite = async (context: PlanContext, action: Kind<'rewrite'>, summary: string) => {
+  const directory = await mkdtemp(join(tmpdir(), 'visor-rewrite-'));
+  const todo = join(directory, 'todo');
+
+  try {
+    await writeFile(todo, action.steps.map((step) => `${step.step} ${step.commit}\n`).join(''));
+
+    const tagged = tag('rewrite', summary);
+
+    const result = await context.git.run(
+      ['rebase', '--interactive', '--no-autosquash', ...stashing(action), action.base],
+      {
+        env: {
+          ...tagged.env,
+          ...NO_EDITOR,
+          GIT_SEQUENCE_EDITOR: `cp ${singleQuote(todo)}`,
+        },
+      },
+    );
+
+    return await replayOutcome(
+      context,
+      result,
+      `Rewrote ${context.status.branch ?? 'HEAD'}.`,
+      tagged.id,
+    );
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+};
+
 export const rewrite: Planner<Kind<'rewrite'>> = async (context, action) => {
   const { base, steps } = action;
   const { git, status } = context;
@@ -442,30 +490,6 @@ export const rewrite: Planner<Kind<'rewrite'>> = async (context, action) => {
     destructive: lost.length > 0,
     lost,
     state: `${status.head}`,
-    run: async () => {
-      const directory = await mkdtemp(join(tmpdir(), 'visor-rewrite-'));
-      const todo = join(directory, 'todo');
-
-      try {
-        await writeFile(todo, steps.map((step) => `${step.step} ${step.commit}\n`).join(''));
-
-        const tagged = tag('rewrite', summary);
-
-        const result = await git.run(
-          ['rebase', '--interactive', '--no-autosquash', ...stashing(action), base],
-          {
-            env: {
-              ...tagged.env,
-              ...NO_EDITOR,
-              GIT_SEQUENCE_EDITOR: `cp ${singleQuote(todo)}`,
-            },
-          },
-        );
-
-        return await replayOutcome(context, result, `Rewrote ${branch}.`, tagged.id);
-      } finally {
-        await rm(directory, { recursive: true, force: true });
-      }
-    },
+    run: () => runRewrite(context, action, summary),
   });
 };

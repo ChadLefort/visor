@@ -158,9 +158,11 @@ In the web-based and Linux apps, sign-ins persist on disk by profile:
 
 ### Chats from linked instances
 
-Enable **Let linked instances use this Mac's browser pane** in Settings, Browser to let a [linked instance's](/docs/settings/instances/) chats open a browser pane in this window. It's off by default, and only the [web-based Mac app](/docs/install/from-source/#the-web-based-app) and the Linux app have it, on their own backend. On Linux it says **this computer's browser pane**.
+While the native Mac app shows a [linked instance](/docs/settings/instances/), that instance can see and use every tab open in the app's browser, including sites you're signed in to. There's no switch for it, so link only instances you trust that far.
 
-The remote agent drives the pane over the link without accessing this Mac's DevTools port or cookies. Each remote instance and chat gets its own isolated profile, with these limits:
+The [web-based Mac app](/docs/install/from-source/#the-web-based-app) and the Linux app limit it. There, **Let linked instances use this Mac's browser pane** in Settings, Browser lets a linked instance's chats open a browser pane in this window. It's off by default, and works only on the app's own backend. On Linux it says **this computer's browser pane**.
+
+With it on, the remote agent drives the pane over the link without accessing this Mac's DevTools port or cookies. Each remote instance and chat gets its own isolated profile, with these limits:
 
 - Opens only `http` and `https` URLs, blocking local files and loopback addresses (`localhost`, `*.localhost`, `127.0.0.0/8`, `0.0.0.0`, `::`, `::1`, including IPv4-mapped IPv6), and names this Mac resolves to one. Navigating to a blocked address stops agent access.
 - Agents can't fill credentials or vault logins, and simulator/emulator tools stay on the remote instance.

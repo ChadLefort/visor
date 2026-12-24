@@ -229,7 +229,7 @@ public final class LiveStream: Sendable {
   private static func read(
     _ events: AsyncThrowingStream<ServerSentEvent, any Error>, path: String, staleAfter: Duration, handlers: Handlers
   ) async -> Ending {
-    let heardAt = Shared(ContinuousClock.now)
+    let pulse = StreamPulse()
     let heard = Shared(false)
 
     await handlers.onOpen()
@@ -238,7 +238,7 @@ public final class LiveStream: Sendable {
       group.addTask {
         do {
           for try await event in events {
-            heardAt.value = .now
+            pulse.beat()
 
             if !heard.value {
               heard.value = true
@@ -258,13 +258,7 @@ public final class LiveStream: Sendable {
       }
 
       group.addTask {
-        while !Task.isCancelled {
-          let deadline = heardAt.value + staleAfter
-
-          guard (try? await Task.sleep(until: deadline, clock: .continuous)) != nil else { break }
-
-          if heardAt.value + staleAfter <= .now { break }
-        }
+        _ = await pulse.fallsSilent(for: staleAfter)
 
         return heard.value ? .heard("stale") : .failed(nil)
       }

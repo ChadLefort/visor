@@ -5,9 +5,9 @@ import { join } from 'node:path';
 
 import { MemoryStorage } from '@earendil-works/pi-durable';
 import { AUTH_ENDPOINTS } from '@visor/shared/auth/auth';
+import { SSE_PING_MS } from '@visor/shared/streams/transport';
 import { eq } from 'drizzle-orm';
 
-import { HEARTBEAT_MS } from '~/lib/http/response.server';
 import { createApiHandler } from '~/server/api/api';
 import { openOwnedStore } from '~/server/database/owned-store';
 import { session, sessionContext } from '~/server/database/schema';
@@ -84,7 +84,7 @@ for (const reason of ['expiry', 'revocation'] as const) {
       );
     }
 
-    vi.advanceTimersByTime(HEARTBEAT_MS);
+    vi.advanceTimersByTime(SSE_PING_MS);
 
     let done = false;
 

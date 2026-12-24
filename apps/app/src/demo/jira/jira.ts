@@ -106,6 +106,46 @@ const avatarSvg = (id: Person) => {
 
 const DemoSearchSchema = z.object({ issues: z.array(z.unknown()) });
 
+const searchIssues = (issues: DemoIssues, body: unknown) => {
+  const jql = z.object({ jql: z.string() }).safeParse(body).data?.jql ?? '';
+  const key = /^key = (\S+)/.exec(jql)?.[1];
+  const text = /text ~ "(.+)"/.exec(jql)?.[1]?.toLowerCase();
+
+  if (key) return issues.filter((item) => item.key === key).map(answer(issues));
+
+  if (text) {
+    return issues
+      .filter((item) => item.fields.summary.toLowerCase().includes(text))
+      .map(answer(issues));
+  }
+
+  return boardIssues(issues, jql);
+};
+
+const issueTransitions = (
+  moved: DemoIssue | undefined,
+  { method, body }: NonNullable<Parameters<JiraRest['request']>[1]>,
+) => {
+  if (method !== 'POST') {
+    return {
+      transitions: demoTransitions(moved?.fields.status.name ?? '').map(({ id, status }) => ({
+        id,
+        name: `Move to ${status}`,
+        to: { name: status },
+      })),
+    };
+  }
+
+  const status = demoTransitionStatus(
+    z.object({ transition: z.object({ id: z.string() }) }).safeParse(body).data?.transition.id ??
+      '',
+  );
+
+  if (status && moved) moved.fields.status = demoStatus(status);
+
+  return {};
+};
+
 const demoJiraRequest =
   (issues: DemoIssues): JiraRest['request'] =>
   async (path, options = {}) => {
@@ -124,21 +164,7 @@ const demoJiraRequest =
     }
 
     if (path === '/search/jql') {
-      const jql = z.object({ jql: z.string() }).safeParse(options.body).data?.jql ?? '';
-      const key = /^key = (\S+)/.exec(jql)?.[1];
-      const text = /text ~ "(.+)"/.exec(jql)?.[1]?.toLowerCase();
-
-      if (key) return { issues: issues.filter((item) => item.key === key).map(answer(issues)) };
-
-      if (text) {
-        return {
-          issues: issues
-            .filter((item) => item.fields.summary.toLowerCase().includes(text))
-            .map(answer(issues)),
-        };
-      }
-
-      return { issues: boardIssues(issues, jql) };
+      return { issues: searchIssues(issues, options.body) };
     }
 
     if (/^\/issue\/[A-Z]+-\d+\/(comment|assignee)$/.test(path)) return {};
@@ -146,26 +172,10 @@ const demoJiraRequest =
     const moving = /^\/issue\/([A-Z]+-\d+)\/transitions$/.exec(path)?.[1];
 
     if (moving) {
-      const moved = issues.find((item) => item.key === moving);
-
-      if (options.method !== 'POST') {
-        return {
-          transitions: demoTransitions(moved?.fields.status.name ?? '').map(({ id, status }) => ({
-            id,
-            name: `Move to ${status}`,
-            to: { name: status },
-          })),
-        };
-      }
-
-      const status = demoTransitionStatus(
-        z.object({ transition: z.object({ id: z.string() }) }).safeParse(options.body).data
-          ?.transition.id ?? '',
+      return issueTransitions(
+        issues.find((item) => item.key === moving),
+        options,
       );
-
-      if (status && moved) moved.fields.status = demoStatus(status);
-
-      return {};
     }
 
     const described = issues.find((item) => path === `/issue/${item.key}`);

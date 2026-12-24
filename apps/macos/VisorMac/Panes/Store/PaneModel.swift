@@ -45,6 +45,8 @@ final class PaneModel: Identifiable {
   var choosing = false
   var replacing = false
   private(set) var arriving = false
+  /// Drawn as an empty pane until its turn to build its page comes, when a whole layout opens at once.
+  var waiting = false
   private(set) var held: Held?
   private var landed: History.Spot?
   var gone: String?

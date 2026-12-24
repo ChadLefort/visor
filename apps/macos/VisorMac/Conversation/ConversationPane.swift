@@ -6,7 +6,6 @@ struct ConversationPane: View {
   let draft: ComposerDraft
   var showsChecklist = false
   @Environment(\.openAgent) private var openAgent
-  @State private var scroll = TranscriptScroll()
   // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var sideChat: String?
   @State private var vimHost = ComposerVimHost()
@@ -15,6 +14,7 @@ struct ConversationPane: View {
   var composing: FocusState<Bool>.Binding
 
   private var model: ConversationModel { chat.model }
+  private var scroll: TranscriptScroll { chat.scroll }
 
   var body: some View {
     vimHost.scroll = { (scroll.owner as? any TranscriptShowing)?.scroll(by: $0) }

@@ -2,8 +2,8 @@ import SwiftUI
 import VisorKit
 
 struct ShellMessage: View {
-  @Environment(ConversationModel.self) private var model
   let shell: Message.ShellCommand
+  let stop: ((String) -> Void)?
 
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
@@ -21,8 +21,8 @@ struct ShellMessage: View {
 
         Spacer(minLength: 4)
 
-        if shell.running, let requestId = shell.requestId {
-          Button("Stop command") { model.stopShell(requestId) }
+        if shell.running, let requestId = shell.requestId, let stop {
+          Button("Stop command") { stop(requestId) }
             .font(ChatFont.caption.weight(.medium))
             .foregroundStyle(Palette.purple)
             .buttonStyle(.plain)

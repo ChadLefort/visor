@@ -111,6 +111,15 @@ const waiting = (provider: string, method: LoginMethod, siteOrigin: string): Mod
   };
 };
 
+const providersWith = (configured: ReadonlySet<string>): ModelProvider[] =>
+  PROVIDERS.map((provider) => ({
+    ...provider,
+    configured: configured.has(provider.id),
+    ...(configured.has(provider.id) ? { signOut: true } : {}),
+    // The demo's scripted model answers as Claude whichever provider signs in.
+    ...(configured.has(provider.id) ? { defaultModel: DEMO_MODEL } : {}),
+  }));
+
 const createDemoModelLogin = (siteOrigin: string, fresh: boolean): ModelLogin => {
   const configured = new Set<string>(fresh ? [] : SEEDED);
   let state: ModelLoginState | undefined;
@@ -129,13 +138,7 @@ const createDemoModelLogin = (siteOrigin: string, fresh: boolean): ModelLogin =>
 
   return {
     status: async () => ({
-      providers: PROVIDERS.map((provider) => ({
-        ...provider,
-        configured: configured.has(provider.id),
-        ...(configured.has(provider.id) ? { signOut: true } : {}),
-        // The demo's scripted model answers as Claude whichever provider signs in.
-        ...(configured.has(provider.id) ? { defaultModel: DEMO_MODEL } : {}),
-      })),
+      providers: providersWith(configured),
       models: DEMO_MODELS.filter((model) => configured.has(model.provider)),
       login: state,
     }),

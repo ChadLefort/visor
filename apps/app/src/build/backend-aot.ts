@@ -72,6 +72,28 @@ const checkBuild = (result: Bun.BuildOutput, stage: string, { aot = false } = {}
   }
 };
 
+const bundleBackend = async (sources: string[], bundleDir: string, external: string[]) => {
+  const bundled = await Bun.build({
+    entrypoints: sources,
+    outdir: bundleDir,
+    target: 'bun',
+    splitting: true,
+    minify: { whitespace: true, syntax: true },
+    naming: {
+      entry: '[name].js',
+      chunk: 'chunk-[hash].js',
+      asset: 'asset-[hash].[ext]',
+    },
+    plugins: [browserOnlyStandIns],
+    throw: false,
+    external,
+  });
+
+  checkBuild(bundled, 'Backend AOT bundle');
+
+  return sources.map((source) => join(bundleDir, `${basename(source, extname(source))}.js`));
+};
+
 export const compileBackendAot = async ({
   daemonSource,
   serverEntry,
@@ -89,30 +111,10 @@ export const compileBackendAot = async ({
     await writeFile(entry, entrySource(daemonSource, serverEntry));
     await mkdir(dirname(outfile), { recursive: true });
 
-    const bundled = await Bun.build({
-      entrypoints: [entry, ...workers],
-      outdir: bundleDir,
-      target: 'bun',
-      splitting: true,
-      minify: { whitespace: true, syntax: true },
-      naming: {
-        entry: '[name].js',
-        chunk: 'chunk-[hash].js',
-        asset: 'asset-[hash].[ext]',
-      },
-      plugins: [browserOnlyStandIns],
-      throw: false,
-      external,
-    });
-
-    checkBuild(bundled, 'Backend AOT bundle');
-
-    const workerOutputs = workers.map((worker) =>
-      join(bundleDir, `${basename(worker, extname(worker))}.js`),
-    );
+    const entrypoints = await bundleBackend([entry, ...workers], bundleDir, external);
 
     const result = await Bun.build({
-      entrypoints: [join(bundleDir, 'backend.js'), ...workerOutputs],
+      entrypoints,
       // oxlint-disable-next-line visor/comments -- BunFS external resolution joins paths relative to root against cwd
       // Flattened chunks under bundleDir resolve external RESOURCE_PACKAGES from cwd even after build dirs are removed.
       root: bundleDir,

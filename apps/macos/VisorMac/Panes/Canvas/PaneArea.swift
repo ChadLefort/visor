@@ -62,15 +62,12 @@ private struct PaneHost<Panes: View>: ViewModifier {
 }
 
 struct PaneArea: View {
-  @Environment(PaneStore.self) private var store
-
   static func room(in size: CGSize) -> CGRect {
     CGRect(x: 0, y: 0, width: max(0, size.width - PaneFrames.gap), height: max(0, size.height - PaneFrames.gap))
   }
 
   var body: some View {
     Color.clear
-      .navigationTitle(store.tabLabel(store.shown))
       .toolbar(removing: .title)
       .toolbar {
         ToolbarItem(placement: .navigation) {
@@ -84,7 +81,15 @@ struct PaneArea: View {
 
         ToolbarItem(placement: .primaryAction) { PaneLayoutChip() }.sharedBackgroundVisibility(.hidden)
       }
+      .modifier(PaneWindowTitle())
   }
+}
+
+/// Follows the shown tab's name, which follows the focus, without declaring the toolbar again.
+private struct PaneWindowTitle: ViewModifier {
+  @Environment(PaneStore.self) private var store
+
+  func body(content: Content) -> some View { content.navigationTitle(store.tabLabel(store.shown)) }
 }
 
 private struct PaneLayer: View {
@@ -105,7 +110,7 @@ private struct PaneLayer: View {
       let origin = proxy.frame(in: .global).origin
       let area = store.area.offsetBy(dx: -origin.x, dy: -origin.y)
 
-      if store.chrome {
+      if store.chrome, !store.area.isEmpty {
         let room = PaneArea.room(in: area.size)
 
         PaneCanvas(workspace: store.shown, models: store.models, environment: environment)

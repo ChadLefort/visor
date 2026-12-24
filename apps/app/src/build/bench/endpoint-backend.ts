@@ -218,38 +218,19 @@ const idle = async ({ app }: CountedApplication) => {
   }
 };
 
-const endpoints = (
+const requests = ({ request }: CountedApplication) => ({
+  get: (path: string) => () => request('GET', path),
+  post: (path: string, body: () => unknown) => () => request('POST', path, body()),
+});
+
+const conversationEndpoints = (
   counted: CountedApplication,
-  { long, open, todo }: Awaited<ReturnType<typeof seed>>,
-  age: () => void,
+  long: string,
+  toggle: () => boolean,
 ): Endpoint[] => {
-  const { request } = counted;
-  const get = (path: string) => () => request('GET', path);
-  const post = (path: string, body: () => unknown) => () => request('POST', path, body());
-  let flip = false;
-  const toggle = () => (flip = !flip);
-  const rename = post(`/api/tickets/${open}/title`, () => ({ title: `Chamber ${toggle()}` }));
-  const stored = { ...todo };
-
-  const checkOff = async () => {
-    const answered = await request(
-      'POST',
-      `/api/todos/${stored.id}/${toggle() ? 'complete' : 'reopen'}`,
-      { revision: stored.revision },
-    );
-
-    if (answered.status < 300) {
-      stored.revision = TodoSchema.parse(JSON.parse(answered.text)).revision;
-    }
-
-    return answered;
-  };
+  const { get, post } = requests(counted);
 
   return [
-    { name: 'dashboard', run: get('/api/dashboard') },
-    { name: 'dashboard after a change', before: rename, run: get('/api/dashboard') },
-    { name: 'dashboard full reread', before: async () => age(), run: get('/api/dashboard') },
-    { name: 'archived page (50 rows)', run: get('/api/conversations/archived') },
     { name: 'conversation open (300 turns)', run: get(`/api/tickets/${long}`) },
     {
       name: 'conversation open after a commit (300 turns)',
@@ -272,6 +253,43 @@ const endpoints = (
       })),
       after: () => idle(counted),
     },
+  ];
+};
+
+const checkOff = ({ request }: CountedApplication, todo: Todo, toggle: () => boolean) => {
+  const stored = { ...todo };
+
+  return async () => {
+    const answered = await request(
+      'POST',
+      `/api/todos/${stored.id}/${toggle() ? 'complete' : 'reopen'}`,
+      { revision: stored.revision },
+    );
+
+    if (answered.status < 300) {
+      stored.revision = TodoSchema.parse(JSON.parse(answered.text)).revision;
+    }
+
+    return answered;
+  };
+};
+
+const endpoints = (
+  counted: CountedApplication,
+  { long, open, todo }: Awaited<ReturnType<typeof seed>>,
+  age: () => void,
+): Endpoint[] => {
+  const { get, post } = requests(counted);
+  let flip = false;
+  const toggle = () => (flip = !flip);
+  const rename = post(`/api/tickets/${open}/title`, () => ({ title: `Chamber ${toggle()}` }));
+
+  return [
+    { name: 'dashboard', run: get('/api/dashboard') },
+    { name: 'dashboard after a change', before: rename, run: get('/api/dashboard') },
+    { name: 'dashboard full reread', before: async () => age(), run: get('/api/dashboard') },
+    { name: 'archived page (50 rows)', run: get('/api/conversations/archived') },
+    ...conversationEndpoints(counted, long, toggle),
     { name: 'rename chat', run: rename },
     {
       name: 'pin',
@@ -293,7 +311,7 @@ const endpoints = (
       name: 'clear notice',
       run: post('/api/notifications/clear', () => ({ ids: [`done:${open}`] })),
     },
-    { name: 'todo check off', run: checkOff },
+    { name: 'todo check off', run: checkOff(counted, todo, toggle) },
     { name: 'todo list (300)', run: get('/api/todos') },
     { name: 'code folders', run: get('/api/code/folders') },
     { name: 'code highlight (1,000 lines)', run: post('/api/code/highlight', chamberFile) },

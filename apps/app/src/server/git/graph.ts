@@ -224,6 +224,31 @@ const keepCursor = (cursors: Map<string, Cursor>, cursor: Cursor) => {
   return id;
 };
 
+type Drawn = { refs: RefMap; own: ReadonlySet<string>; settings: Settings; state: LaneState };
+
+const laidRows = (
+  page: Awaited<ReturnType<typeof readCommits>>,
+  { refs, own, settings, state }: Drawn,
+) => {
+  const pills = pillsByCommit(refs);
+  const dim = dimmer(settings);
+  const flat = isFlat(settings);
+
+  return page.map((commit) => {
+    const { focused, ...laid } = flat
+      ? { lane: 0, color: GIT_LANE_COLORS[0], segments: [], hidden: 0, focused: false }
+      : layOut(state, commit, settings.lanes);
+
+    return {
+      ...commit,
+      pills: pills.get(commit.id) ?? [],
+      ...laid,
+      own: own.has(commit.id),
+      dim: !flat && dim(focused, commit.author.email),
+    };
+  });
+};
+
 export const createGraphReader = (commitGraph: CommitGraph = createCommitGraph()) => {
   // Open lane state across 2,000+ refs is too large for a URL cursor.
   const cursors = new Map<string, Cursor>();
@@ -258,24 +283,7 @@ export const createGraphReader = (commitGraph: CommitGraph = createCommitGraph()
     ]);
 
     const page = commits.slice(0, PAGE);
-    const pills = pillsByCommit(refs);
-    const dim = dimmer(settings);
-    const flat = isFlat(settings);
-
-    const rows = page.map((commit) => {
-      const { focused, ...laid } = flat
-        ? { lane: 0, color: GIT_LANE_COLORS[0], segments: [], hidden: 0, focused: false }
-        : layOut(state, commit, settings.lanes);
-
-      return {
-        ...commit,
-        pills: pills.get(commit.id) ?? [],
-        ...laid,
-        own: own.has(commit.id),
-        dim: !flat && dim(focused, commit.author.email),
-      };
-    });
-
+    const rows = laidRows(page, { refs, own, settings, state });
     const folded = rows.some((row) => row.hidden > 0);
 
     return {

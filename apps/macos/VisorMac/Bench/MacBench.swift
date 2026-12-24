@@ -4,7 +4,7 @@
 
   // oxlint-disable-next-line visor/comments -- the bench's launch arguments
   /// What `bun run bench --only mac` has the app do (`tooling/ios/mac-bench.ts`). Launched with `-VisorBench` and a
-  /// script (`launch`, `navigation`, `busy-launch`, `busy-navigation`, `idle`, `browse`, `editor`, or a suite `BenchSuites` names) against the demo
+  /// script (`launch`, `navigation`, `busy-launch`, `busy-navigation`, `idle`, `browse`, `leave`, `relaunch`, `editor`, or a suite `BenchSuites` names) against the demo
   /// `-VisorServer` names, it sizes its window to `-captureFrame`, runs that script with no input from outside, writes
   /// what it measured as JSON to the file `-VisorBenchOut` names, and quits. `-VisorBenchChat` and `-VisorBenchHeavyChat` are the titles of the demo's long
   /// and heavy chats.
@@ -41,6 +41,8 @@
       let window = try await BenchWindow.main()
       let openedAtSize = try BenchWindow.size(window)
       let frames = try BenchFrames(window: window)
+      let chats = defaults.integer(forKey: "VisorBenchChatsShown")
+      let shown = try await relaunched(scenario, chats, window, frames)
       var report: [String: Any] = ["launch": try await launch(frames, openedAtSize)]
 
       try await BenchWindow.bringToFront(window)
@@ -50,6 +52,14 @@
       switch scenario {
       case "launch": report["suites"] = BenchSuites.all
       case "busy-launch": report["busy"] = try await busyLaunch(script)
+      case "leave":
+        if chats == 1 { try await script.open(try chat("VisorBenchChat")) }
+
+        try await frames.until("The chats to leave open didn't show.") {
+          BenchWindow.transcripts(in: window).count >= chats
+        }
+        try await script.rest(1)
+      case "relaunch": report["relaunch"] = ["shownMs": shown]
       case "idle": report["idle"] = try await idle(window, script)
       case "browse": report["browse"] = try await browse(script)
       case "visits": report["visits"] = try await script.visits(heavy: try chat("VisorBenchHeavyChat"))
@@ -60,7 +70,7 @@
           try await frames.until("The busy layout didn't show all its panes.", within: 60) { script.busyShown }
         }
 
-        (report["navigation"], report["failures"]) = try await script.navigation(stream: stream)
+        (report["navigation"], report["failures"], report["footprint"]) = try await script.navigation(stream: stream)
       case "soak":
         report["soak"] = try await script.soak([try chat("VisorBenchChat"), try chat("VisorBenchHeavyChat")])
       case "browser", "browser-unblocked":
@@ -97,22 +107,43 @@
       return report
     }
 
-    /// `StartupTimeline`'s marks for the launch: the window's first frame, its first content and the first time it
-    /// waited for input, in milliseconds since the kernel started the process, once Home shows the demo's rows.
+    /// `StartupTimeline`'s marks for the launch, in milliseconds since the kernel started the process, and its longest
+    /// main-thread stretch, once the dashboard has the demo's rows and every piece is mounted.
     private static func launch(_ frames: BenchFrames, _ openedAtSize: Bool) async throws -> [String: Any] {
       let app = AppModel.shared
 
       try await frames.until("Home showed no demo row.", within: 90) {
         !app.connecting && app.dashboard != nil && !app.live.needs.rows.isEmpty
       }
-      try await frames.until("Visor never waited for input.") { StartupTimeline.marked("interactive") != nil }
+      let named = [
+        "firstFrameMs": "firstFrame", "contentMs": "content", "interactiveMs": "interactive", "sidebarMs": "sidebar",
+        "composerMs": "composer", "allMountedMs": "allMounted",
+      ]
 
-      let marks = ["firstFrameMs": "firstFrame", "contentMs": "content", "interactiveMs": "interactive"]
-        .compactMapValues { StartupTimeline.marked($0) }
+      try await frames.until("Visor never mounted its last piece.") {
+        StartupTimeline.longestPass != nil && named.values.allSatisfy { StartupTimeline.marked($0) != nil }
+      }
 
-      guard marks.count == 3 else { throw BenchFailure("The startup timeline marked only \(marks.keys.sorted()).") }
+      guard let longest = StartupTimeline.longestPass else {
+        throw BenchFailure("The startup timeline lost its longest pass.")
+      }
 
-      return (marks as [String: Any]).merging(["openedAtSize": openedAtSize]) { $1 }
+      let marks = named.compactMapValues { StartupTimeline.marked($0) }
+
+      return (marks as [String: Any]).merging(["longestPassMs": longest, "openedAtSize": openedAtSize]) { $1 }
+    }
+
+    /// When a launch showed the chats the last one was left on, none of which Home stands in for.
+    private static func relaunched(
+      _ scenario: String, _ chats: Int, _ window: NSWindow, _ frames: BenchFrames
+    ) async throws -> Double {
+      guard scenario == "relaunch" else { return 0 }
+
+      try await frames.until("The launch didn't open the \(chats) chats left open.") {
+        BenchWindow.transcripts(in: window).count >= chats
+      }
+
+      return StartupTimeline.sinceLaunch
     }
 
     private static func measure(_ steps: [BenchStep], _ script: BenchScript) async -> ([String: Any], [String: String])
@@ -183,28 +214,38 @@
     }
 
     private static func idle(_ window: NSWindow, _ script: BenchScript) async throws -> [String: Any] {
-      func windows() async throws -> [[String: Double]] {
+      func windows(of seconds: Double = 10, before: () async throws -> Void = {}) async throws -> [[String: Double]] {
         try await script.rest(3)
 
         var readings: [[String: Double]] = []
 
         for _ in 0..<iterations {
+          try await before()
+
           let (cpu, wakeups) = (BenchUsage.cpu, BenchUsage.wakeups)
 
-          try await script.rest(10)
+          try await script.rest(seconds)
           readings.append(["cpuMs": BenchUsage.cpu - cpu, "wakeups": BenchUsage.wakeups - wakeups])
         }
 
         return readings
       }
 
+      guard let key = defaults.string(forKey: "VisorBenchStreamKey") else {
+        throw BenchFailure("-VisorBenchStreamKey names no chat.")
+      }
+
       let visible = try await windows()
+      let running = try await windows(of: 6) { try await script.restartStream(key) }
+
+      try await script.stopStream(key)
+
       let cover = try await BenchWindow.cover(window)
       let occluded = try await windows()
 
       cover.close()
 
-      return ["visible": visible, "occluded": occluded]
+      return ["visible": visible, "running": running, "occluded": occluded]
     }
 
     private static func browse(_ script: BenchScript) async throws -> [String: Any] {

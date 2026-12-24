@@ -78,7 +78,7 @@ Tests must never touch owner config, credentials, CLIs, or network (Git config, 
 
 ### CI and releases
 
-- [Checks workflow](../../.github/workflows/checks.yml) runs `check`, sharded Bun and browser tests (2 shards), and Kotlin when the change reaches it; PRs run affected tests only. On a private repository Checks and E2E run only when started by hand, and Release doesn't run.
+- [Checks workflow](../../.github/workflows/checks.yml) runs `check`, sharded Bun tests (2 shards) and browser tests (4 shards), and Kotlin when the change reaches it; PRs run affected tests only. On a private repository Checks and E2E run only when started by hand, and Release doesn't run.
 - Pushing a `v<version>` tag triggers [Release workflow](../../.github/workflows/release.yml) (requires matching `apps/app/package.json` version, `CHANGELOG.md` entry, and secrets from `bun run release:secrets`). The secrets live in the `release` environment, so the run waits until the owner approves it on GitHub. Run `notarytool` under `caffeinate -d` with screen unlocked, keep the frame keystore matching the installed app, and update Homebrew with `bun run release:cask`.
 
 ## What to test

@@ -48,6 +48,7 @@ const busyLayout = async (origin: string) => {
 
   return {
     layout: `row(column(/chat/${design}*@0.55,/chat/${handoff})@0.6,column(terminal:sample,code))`,
+    chat: design,
     stream: handoff,
   };
 };
@@ -72,6 +73,8 @@ export const runMac = async (origin: string, scenarios?: string[]): Promise<unkn
     Object.entries(SHAPED).flat().join('|'),
     '--busy-layout',
     busy.layout,
+    '--busy-chat',
+    busy.chat,
     '--busy-stream',
     busy.stream,
     '--out',

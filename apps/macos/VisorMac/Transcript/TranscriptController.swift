@@ -4,6 +4,7 @@ import VisorKit
 
 final class TranscriptController: NSViewController, TranscriptShowing {
   static let earlierRowID = "earlier"
+  static let slice = 0.0025
 
   var tapped: () -> Void = {}
   var loadEarlier: () -> Void = {}
@@ -15,7 +16,7 @@ final class TranscriptController: NSViewController, TranscriptShowing {
   private let pool: any TranscriptCellManaging
   private let rows: TranscriptRowFrames
   private var widening = WindowLook.shared.readingWidth
-  private let list = NSScrollView()
+  private let list = TranscriptScrollView()
   private let edge = TranscriptEdgeFade()
   private let document = TranscriptDocument()
   private var ids: [String] = []
@@ -32,9 +33,10 @@ final class TranscriptController: NSViewController, TranscriptShowing {
   private var insets: (top: CGFloat, bottom: CGFloat) = (0, 0)
   private var held: [(id: String, y: CGFloat)]?
   private var owed: CGFloat = 0
-  private var following = true
+  private(set) var following = true
   private var jumping = false
   private var arranging = false
+  private var resting = false
   private var deferredFillScheduled = false
   private let glide: TranscriptGlide
   private var measuringAhead = false
@@ -55,6 +57,10 @@ final class TranscriptController: NSViewController, TranscriptShowing {
     self.glide = TranscriptGlide(slideUntil: slideUntil)
     super.init(nibName: nil, bundle: nil)
     scroll.owner = self
+
+    if !scroll.atLatest { scroll.atLatest = true }
+
+    if scroll.userScrolling { scroll.userScrolling = false }
   }
 
   @available(*, unavailable)
@@ -85,6 +91,7 @@ final class TranscriptController: NSViewController, TranscriptShowing {
       self.arrange()
     }
     document.pressed = { [weak self] in self?.tapped() }
+    document.leaves = { [weak self] in self?.trimSoon() }
     document.scrolled = { [weak self] motion, count in self?.read(motion, count: count) ?? false }
     document.jumped = { [weak self] forward, sections in self?.jump(forward: forward, sections: sections) }
 
@@ -265,7 +272,7 @@ final class TranscriptController: NSViewController, TranscriptShowing {
   private func arrange() {
     let viewport = list.contentView.bounds
 
-    guard !arranging, viewport.width > 0, view.window != nil else { return }
+    guard !resting, !arranging, viewport.width > 0, view.window != nil else { return }
 
     arranging = true
     arrangedIn = viewport.size
@@ -387,7 +394,7 @@ final class TranscriptController: NSViewController, TranscriptShowing {
 
       let knownHeight = !isStale && rows.hasHeight(id, across: across)
 
-      if !mustMeasure.contains(index) && (CACurrentMediaTime() - budgetStart) > 0.0025 {
+      if !mustMeasure.contains(index) && (CACurrentMediaTime() - budgetStart) > Self.slice {
         deferred = true
 
         continue
@@ -463,7 +470,7 @@ final class TranscriptController: NSViewController, TranscriptShowing {
   }
 
   private func measureAhead() {
-    guard !scroll.userScrolling, !jumping, !arranging, view.window != nil, across > 0 else { return }
+    guard !resting, !scroll.userScrolling, !jumping, !arranging, view.window != nil, across > 0 else { return }
 
     let started = CACurrentMediaTime()
     let width = rows.rowWidth(across: across)
@@ -507,6 +514,82 @@ final class TranscriptController: NSViewController, TranscriptShowing {
 }
 
 extension TranscriptController {
+  func rest() {
+    guard !resting else { return }
+
+    resting = true
+    tapped = {}
+    loadEarlier = {}
+    prewarm = { _ in }
+    pool.forgetContent()
+
+    if scroll.owner === self, scroll.userScrolling { scroll.userScrolling = false }
+
+    // oxlint-disable-next-line visor/comments -- AppKit hands the focus to the next key view when the view holding it is hidden
+    if let window = view.window, let focused = window.firstResponder as? NSView, focused.isDescendant(of: view) {
+      window.makeFirstResponder(nil)
+    }
+
+    view.isHidden = true
+    trimSoon()
+  }
+
+  func wake() {
+    guard resting else { return }
+
+    resting = false
+    scroll.owner = self
+    view.isHidden = false
+
+    for id in ids where pool.hasActive(id) { stale.insert(id) }
+
+    following = true
+    jumping = false
+    held = nil
+    owed = 0
+    needsArrange = true
+    view.needsLayout = true
+    updateScrollState(checkPrefetch: false)
+  }
+
+  func releaseRow() -> Bool {
+    guard let id = pool.built.first else { return pool.releaseParked() }
+
+    pool.release(id)
+
+    return true
+  }
+
+  /// Once the frame without the transcript has left, lets go of the rows it won't need first when it's back.
+  private func trimSoon() {
+    let holding = Set(pool.built.filter { pool.view(for: $0).map(holdsAttention) == true })
+
+    afterCommit { [weak self] in self?.trim(holding) }
+  }
+
+  private func trim(_ holding: Set<String>) {
+    guard view.window == nil || resting, placed else { return }
+
+    let started = CACurrentMediaTime()
+    var unneeded = TranscriptTrim.unneeded(pool.built, at: indexByID, near: nearby(), holding: holding)[...]
+
+    while CACurrentMediaTime() - started < Self.slice {
+      if let id = unneeded.popFirst() { pool.release(id) } else if !pool.releaseParked() { return }
+    }
+
+    DispatchQueue.main.async { [weak self] in self?.trim(holding) }
+  }
+
+  private func holdsAttention(_ row: NSView) -> Bool {
+    if row.window?.firstResponder === row || (row as? NSTextView).map({ $0.selectedRange().length > 0 }) == true {
+      return true
+    }
+
+    return row.subviews.contains(where: holdsAttention)
+  }
+}
+
+extension TranscriptController {
   private func resized(_ id: String, to height: CGFloat) {
     guard let view = pool.view(for: id), abs(view.frame.width - rows.rowWidth(across: across)) < 0.5,
       let index = indexByID[id], take(rounded(height), at: index, id: id)
@@ -533,7 +616,7 @@ extension TranscriptController {
 
   private var typesAtTheEnd: Bool {
     typingIndex == ids.count - 1 && pool.hasActive(TranscriptScroll.typingRow) && following && !jumping
-      && !scroll.userScrolling && !arranging && view.window != nil
+      && !scroll.userScrolling && !arranging && !resting && view.window != nil
   }
 
   func toLatest() {
@@ -628,7 +711,7 @@ extension TranscriptController {
   }
 
   @objc private func moved() {
-    guard !arranging else { return }
+    guard !arranging, !resting else { return }
 
     if !jumping, list.contentView.bounds.size == arrangedIn {
       following = distanceToBottom <= (scroll.userScrolling ? near : 1)

@@ -7,6 +7,10 @@ const LaunchSchema = z.object({
   firstFrameMs: z.number(),
   contentMs: z.number(),
   interactiveMs: z.number(),
+  sidebarMs: z.number(),
+  composerMs: z.number(),
+  allMountedMs: z.number(),
+  longestPassMs: z.number(),
   openedAtSize: z.boolean(),
 });
 
@@ -101,6 +105,7 @@ const NavigationSchema = z
         }),
       ),
       failures: z.record(z.string(), z.string()),
+      footprint: z.number(),
     }),
   )
   .check(z.minLength(1));
@@ -129,6 +134,10 @@ const SuitesSchema = z.record(z.string(), SuiteSchema);
 
 type Suites = z.infer<typeof SuitesSchema>;
 
+const RelaunchesSchema = z
+  .array(z.object({ ...ReportSchema.shape, relaunch: z.object({ shownMs: z.number() }) }))
+  .check(z.minLength(1));
+
 const MeasurementsSchema = z.object({
   os: z.string(),
   appBytes: z.number(),
@@ -136,7 +145,11 @@ const MeasurementsSchema = z.object({
   fresh: LaunchesSchema,
   idle: z.object({
     ...ReportSchema.shape,
-    idle: z.object({ visible: IdleWindowsSchema, occluded: IdleWindowsSchema }),
+    idle: z.object({
+      visible: IdleWindowsSchema,
+      running: IdleWindowsSchema,
+      occluded: IdleWindowsSchema,
+    }),
   }),
   browse: z
     .array(
@@ -154,6 +167,8 @@ const MeasurementsSchema = z.object({
       }),
     )
     .check(z.minLength(1)),
+  relaunches: RelaunchesSchema,
+  paneRelaunches: RelaunchesSchema,
   visits: z.array(VisitsSchema).check(z.minLength(1)),
   navigation: NavigationSchema,
   busyNavigation: NavigationSchema,
@@ -319,21 +334,45 @@ const suiteReadings = (suites: Suites) =>
     Object.entries(steps).flatMap(([name, step]) => stepReadings(name, step, display.refreshMs)),
   );
 
-const launchReadings = (prefix: string, launches: Measurements['launches']) => [
+const LAUNCH_READINGS = [
+  { name: 'launch to content', kind: 'mac timing', mark: 'contentMs' },
+  { name: 'launch to interactive', kind: 'mac timing', mark: 'interactiveMs' },
+  { name: 'launch to sidebar', kind: 'mac timing', mark: 'sidebarMs' },
+  { name: 'launch to composer', kind: 'mac timing', mark: 'composerMs' },
+  { name: 'launch to all mounted', kind: 'mac timing', mark: 'allMountedMs' },
+  { name: 'launch longest pass', kind: 'mac worst', mark: 'longestPassMs' },
+] as const satisfies { name: string; kind: Kind; mark: keyof Report['launch'] }[];
+
+const launchReadings = (prefix: string, launches: Report[]) => [
   mac(
     'mac timing',
     prefix ? `${prefix} launch` : 'cold launch',
     launches.map(({ launch }) => launch.firstFrameMs),
   ),
+  ...LAUNCH_READINGS.map(({ name, kind, mark }) =>
+    mac(
+      kind,
+      prefix ? `${prefix} ${name}` : name,
+      launches.map(({ launch }) => launch[mark]),
+    ),
+  ),
+];
+
+const relaunchReadings = (name: string, launches: Measurements['relaunches']) => [
   mac(
     'mac timing',
-    `${prefix ? `${prefix} ` : ''}launch to content`,
-    launches.map(({ launch }) => launch.contentMs),
+    `${name} shown`,
+    launches.map(({ relaunch }) => relaunch.shownMs),
   ),
   mac(
     'mac timing',
-    `${prefix ? `${prefix} ` : ''}launch to interactive`,
-    launches.map(({ launch }) => launch.interactiveMs),
+    `${name} to all mounted`,
+    launches.map(({ launch }) => launch.allMountedMs),
+  ),
+  mac(
+    'mac worst',
+    `${name} longest pass`,
+    launches.map(({ launch }) => launch.longestPassMs),
   ),
 ];
 
@@ -342,6 +381,11 @@ const idleReadings = ({ idle }: Measurements['idle']) => [
     'mac cpu',
     'idle cpu',
     idle.visible.map(({ cpuMs }) => cpuMs),
+  ),
+  mac(
+    'mac cpu',
+    'cpu beside a working chat',
+    idle.running.map(({ cpuMs }) => cpuMs),
   ),
   mac(
     'mac cpu',
@@ -363,6 +407,8 @@ const idleReadings = ({ idle }: Measurements['idle']) => [
 const readings = (measurements: Measurements, suites: Suites): Metric[] => [
   ...launchReadings('', measurements.launches),
   ...launchReadings('fresh', measurements.fresh),
+  ...relaunchReadings('relaunch into chat', measurements.relaunches),
+  ...relaunchReadings('relaunch into panes', measurements.paneRelaunches),
   ...idleReadings(measurements.idle),
   mac(
     'mac memory',
@@ -391,6 +437,11 @@ const readings = (measurements: Measurements, suites: Suites): Metric[] => [
   ),
   ...screenReadings(measurements.visits),
   ...navigationReadings('', measurements.navigation),
+  mac(
+    'mac memory',
+    'memory with chats open',
+    measurements.navigation.map(({ footprint }) => footprint),
+  ),
   ...navigationReadings('busy ', measurements.busyNavigation),
   ...suiteReadings(suites),
   ...soakReadings(measurements.soak.soak),
@@ -445,6 +496,9 @@ const screenReadings = (launches: Measurements['visits']) =>
     ];
   });
 
+// A chat left a moment ago is the one click whose settling says something: whether its rows were still there.
+const RETURN = 'click back to the last chat';
+
 const clickReadings = (name: string, clicks: Click[], refreshMs: number, gates: boolean) =>
   PHASES.flatMap((phase) => {
     const values = clicks.flatMap(({ phases }) => phases[phase] ?? []);
@@ -456,7 +510,7 @@ const clickReadings = (name: string, clicks: Click[], refreshMs: number, gates: 
       ...(phase === 'highlight' ? { target: refreshMs } : {}),
     };
 
-    return [gates && phase !== 'settled' ? reading : shown(reading)];
+    return [gates && (phase !== 'settled' || name === RETURN) ? reading : shown(reading)];
   });
 
 const navigationReadings = (prefix: string, launches: Navigation) => {

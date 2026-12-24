@@ -275,7 +275,7 @@ struct ContainersTable: View {
     .lineLimit(1)
     .tableStyle(.inset(alternatesRowBackgrounds: false))
     .scrollContentBackground(.hidden)
-    .scrollEdgeFades()
+    .tableEdgeFades()
     .onGeometryChange(for: CGFloat.self) {
       $0.size.width
     } action: {
