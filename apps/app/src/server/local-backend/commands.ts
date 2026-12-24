@@ -17,7 +17,9 @@ import { connectBackend } from './control';
 import type { BackendClient } from './control';
 import { ensureBackend, spawnDaemon } from './launch';
 import { launchBackend } from './launch-command';
+import { createLoginAgent, daemonLaunch, userSystemctl } from './login-agent';
 import { runMcpCommand } from './mcp-cli';
+import { resolveOwnerAccount } from './owner-environment';
 
 const INSTANCES_DOCS_URL = docsUrl('settings/instances/');
 const SIGN_IN_DOCS_URL = docsUrl('install/signing-in/#device-sign-in');
@@ -37,6 +39,7 @@ Usage: backend-cli start [--share] [--root PATH] [--resources PATH]
        backend-cli mcp token list [--json]
        backend-cli mcp token revoke NAME
        backend-cli mcp status [--json]
+       backend-cli at-login <on|off>
        backend-cli backups
        backend-cli restore NAME
        backend-cli auth <status|reset-password|reset-2fa|clear-passkeys|disable-oidc|unlock|recover> [--root PATH]
@@ -78,6 +81,8 @@ ${MCP_TIERS.map((tier) => `                ${tier.padEnd(11)}${MCP_TIER_INFO[tie
               revoke stops a client's token at once. --json prints one line of JSON.
   mcp status  Say where the MCP endpoint is, whether it answers, and which clients
               the owner let in.
+  at-login    Start the backend when you log in, or stop doing so. For the terminal
+              download; the app has it in Settings, Background.
   backups     List backups in ~/.visor-backups without starting the backend.
   restore     Restore a backup while the backend is stopped.
   --root      Absolute private profile directory (default: ~/.config/visor).
@@ -199,6 +204,33 @@ const shareFromCli = async (
   }
 };
 
+const startAtLogin = async (
+  enabled: boolean,
+  { root, resourcesPath }: { root: string; resourcesPath: string },
+) => {
+  const daemon = await backendDaemonPath(resourcesPath);
+  const launch = daemonLaunch(['', daemon, '--root', root, '--resources', resourcesPath]);
+
+  if (!launch) {
+    throw new BackendCliError(
+      'Only the terminal download sets this here. In the app, use Settings, Background. From a checkout, run bun run setup --service.',
+    );
+  }
+
+  const agent = createLoginAgent({
+    launch,
+    account: resolveOwnerAccount,
+    platform: process.platform,
+    systemctl: userSystemctl,
+  });
+
+  await agent.setEnabled(enabled).catch((error: unknown) => {
+    throw new BackendCliError(error instanceof Error ? error.message : String(error));
+  });
+};
+
+const NOT_RUNNING = 'Visor backend is not running. Start it with visor durable start.';
+
 const handleMissingBackend = (
   command: ParsedBackendCommand['command'],
   log: (message: string) => void,
@@ -208,10 +240,10 @@ const handleMissingBackend = (
   }
 
   if (['appearance', 'instances', 'usage', 'session', 'mcp'].includes(command)) {
-    throw new BackendCliError('Visor backend is not running.');
+    throw new BackendCliError(NOT_RUNNING);
   }
 
-  log('Visor backend is not running.');
+  log(NOT_RUNNING);
 };
 
 const readInstancesReport = (client: BackendClient) =>
@@ -347,6 +379,17 @@ export const runBackendCli = async (args: string[], dependencies: CliDependencie
 
   if (parsed.command === 'launch') {
     await launchBackend({ root, resourcesPath, log });
+
+    return;
+  }
+
+  if (parsed.command === 'at-login') {
+    await startAtLogin(parsed.enabled, { root, resourcesPath });
+    log(
+      parsed.enabled
+        ? 'Visor starts when you log in, from the next login on.'
+        : 'Visor no longer starts when you log in.',
+    );
 
     return;
   }

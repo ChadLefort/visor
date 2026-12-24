@@ -1,6 +1,8 @@
 import { existsSync } from 'node:fs';
+import { dirname } from 'node:path';
 
 import type { BackgroundStatus, EnvironmentNotice } from '@visor/shared/background/background';
+import { unpackedDownload } from '@visor/shared/build/terminal-package.node';
 
 import { readKeepEnvironment, writeKeepEnvironment } from '~/desktop/environment-setting';
 import type { LaunchEnvironment } from '~/server/runtime/launch-timing';
@@ -27,7 +29,10 @@ export const createBackground = () => {
 
   // The profile the Mac app's launcher reads the environment switch from, beside its window's look.
   // Only the Mac app keeps a copy of the environment, so only its backend offers the switch.
-  const launcherProfile = process.platform === 'darwin' ? launch?.root : undefined;
+  const launcherProfile =
+    process.platform === 'darwin' && launch && !unpackedDownload(dirname(launch.daemon))
+      ? launch.root
+      : undefined;
 
   const withEnvironment = async (
     status: Omit<BackgroundStatus, 'environment' | 'keepEnvironment'>,

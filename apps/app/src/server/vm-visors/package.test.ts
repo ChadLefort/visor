@@ -9,7 +9,7 @@ import { vmPackagePath, vmPackageRecordPath } from './paths';
 const BUILD = '0.1.0 (abc123def)';
 const COPY = 'a copy of Visor';
 const SHA256 = new Bun.CryptoHasher('sha256').update(COPY).digest('hex');
-const NAME = `Visor-VM-0.1.0-${process.arch}.tar.gz`;
+const NAME = `Visor-Terminal-0.1.0-linux-${process.arch}.tar.gz`;
 const CHECKSUM = `# abc123def\n${SHA256}  ${NAME}\n`;
 
 const roots: string[] = [];

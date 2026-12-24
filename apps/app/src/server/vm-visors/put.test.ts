@@ -9,7 +9,7 @@ import { givenSkillsRoots } from '~/server/runtime/vm-folder';
 import { readSkills } from '~/server/skills/catalog';
 import { skillsToGive } from '~/server/skills/given-skills';
 
-import { installSkills } from './put';
+import { installSkills, installVisor } from './put';
 import type { RunIn } from './put';
 
 const VM: Vm = {
@@ -35,16 +35,9 @@ afterEach(async () => {
 const skill = (name: string, from: string) =>
   `---\nname: ${name}\ndescription: The one from ${from}.\n---\n\nDo it.\n`;
 
-it('gives a VM the owner’s skills beside its own, again only once they change', async () => {
-  const mine = join(root, 'mine');
-  const home = join(root, 'vm');
-  const theirs = join(root, 'theirs');
-  const running = Bun.spawn(['sleep', '60']);
-  let sent = 0;
-
-  const run: RunIn = async (_vm, command, stdin = 'ignore') => {
-    if (stdin !== 'ignore') sent++;
-
+const runIn =
+  (home: string): RunIn =>
+  async (_vm, command, stdin = 'ignore') => {
     const child = Bun.spawn(['bash', '-c', command], {
       env: { ...process.env, HOME: home },
       stdin,
@@ -56,6 +49,30 @@ it('gives a VM the owner’s skills beside its own, again only once they change'
     expect(await child.exited).toBe(0);
 
     return text.trim();
+  };
+
+it('unpacks the terminal download, which holds one folder, where the VM runs it from', async () => {
+  const home = join(root, 'vm');
+  const path = join(root, 'visor.tar.gz');
+
+  await Bun.write(join(root, 'visor/apps/app/build.json'), '{}');
+  await Bun.$`tar -czf ${path} -C ${root} visor`;
+  await installVisor(runIn(home), VM, { path, version: 'one' }, () => {});
+
+  expect(await readdir(join(home, '.visor-vm/visor'))).toEqual(['apps']);
+});
+
+it('gives a VM the owner’s skills beside its own, again only once they change', async () => {
+  const mine = join(root, 'mine');
+  const home = join(root, 'vm');
+  const theirs = join(root, 'theirs');
+  const running = Bun.spawn(['sleep', '60']);
+  let sent = 0;
+
+  const run: RunIn = (vm, command, stdin = 'ignore') => {
+    if (stdin !== 'ignore') sent++;
+
+    return runIn(home)(vm, command, stdin);
   };
 
   const install = async () => installSkills(run, VM, await skillsToGive(mine), () => {});

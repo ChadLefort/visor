@@ -6,6 +6,7 @@ import release from '@visor/app/desktop/release.json';
 import { VOICES } from '@visor/app/src/server/speech/voices';
 import * as z from 'zod/mini';
 
+import { CEF } from '../ios/cef-pin';
 import { GHOSTTY_COMMIT } from '../ios/ghostty-pin';
 import { copyrightLines } from './licenses';
 import type { Flag, Licensed, Text } from './licenses';
@@ -197,7 +198,7 @@ const SkillFrontMatterSchema = z.object({
 const frontMatter = (source: string) =>
   SkillFrontMatterSchema.parse(Bun.YAML.parse(source.split(/^---$/m)[1] ?? ''));
 
-const skills = (root: string) =>
+export const skills = (root: string) =>
   release.skills.flatMap((name) => {
     const directory = `apps/app/desktop/skills/${name}`;
     const source = readFileSync(join(root, directory, 'SKILL.md'), 'utf8');
@@ -224,7 +225,7 @@ const skills = (root: string) =>
   });
 
 /** Art and marks of other owners that the app draws. Nothing records them, so they're named here. */
-const marks = (root: string) => [
+export const marks = (root: string) => [
   declare(root, {
     name: 'Working pets',
     version: 'art',
@@ -355,7 +356,14 @@ const iosPin = (root: string, name: keyof typeof IOS_PINS) => {
 };
 
 export const iosLibraries = (root: string) => [
-  { ...chromium(root), platforms: ['Mac'] },
+  declare(root, {
+    name: 'Chromium Embedded Framework',
+    version: CEF.version,
+    license: 'BSD-3-Clause',
+    texts: [`${TEXTS}/CEF-LICENSE.txt`],
+    platforms: ['Mac'],
+    note: 'The browser pane. The notices of Chromium and its own third-party code are in the app as `Contents/Resources/Chromium-CREDITS.html`.',
+  }),
   declare(root, {
     name: 'libghostty-vt (Ghostty)',
     version: GHOSTTY_COMMIT.slice(0, 12),

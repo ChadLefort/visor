@@ -1,0 +1,29 @@
+import { existsSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+
+export type TerminalPlatform = 'macos-arm64' | 'linux-arm64' | 'linux-x64';
+
+export const terminalPackageName = (version: string, platform: TerminalPlatform) =>
+  `Visor-Terminal-${version}-${platform}.tar.gz`;
+
+export const TERMINAL_PACKAGE = {
+  directory: 'visor',
+  visor: 'visor',
+  bun: 'bun',
+  app: 'apps/app',
+  build: 'apps/app/build.json',
+  backendCli: 'apps/app/src/server/local-backend/cli.ts',
+} as const;
+
+// oxlint-disable-next-line visor/comments -- how it differs from a checkout on disk
+/**
+ * The unpacked download that the code at `from` runs in. It's laid out like a checkout, but it
+ * records its build, and has no Git history and nothing to build with.
+ */
+export const unpackedDownload = (from: string) => {
+  for (let root = from; ; root = dirname(root)) {
+    if (existsSync(join(root, TERMINAL_PACKAGE.build))) return root;
+
+    if (dirname(root) === root) return undefined;
+  }
+};

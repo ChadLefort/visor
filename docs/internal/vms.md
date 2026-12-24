@@ -104,11 +104,12 @@ An agent in a VM can change the Visor there, so nothing it answers is trusted:
 
 ## The Linux package
 
-`apps/app/desktop/vm-package/pack.ts` builds it in a directory of its own, so it never changes a `dist` that a running Visor serves.
+It's the Linux download [for the terminal](../../apps/site/src/content/docs/docs/install/terminal.md): one file for people and VMs. `apps/app/desktop/terminal-package/pack.ts` builds it in a directory of its own, so it never changes a `dist` that a running Visor serves. The unpacked folder is laid out like a checkout, and the build it records in `apps/app` tells them apart (`unpackedDownload` in `packages/shared/src/build/terminal-package.node.ts`).
 
 ```sh
-bun run --cwd apps/app vm:package             # for this computer's VMs, into the default profile
-bun run --cwd apps/app vm:package --release   # for arm64 and x64, into desktop-release
+bun run --cwd apps/app terminal:package                                  # for this computer's VMs, into the default profile
+bun run --cwd apps/app terminal:package --release linux-arm64 linux-x64  # into desktop-release
+bun run --cwd apps/app terminal:package --release macos-arm64            # on a Mac, signed with VISOR_SIGN_IDENTITY or ad hoc
 ```
 
 An installed app downloads its version from the GitHub release. The `.sha256` beside it starts with the commit it was built from, and an app built from another commit refuses it. A checkout packs its own copy when it first needs one, and `bun run desktop:install` packs one when devvm is installed.

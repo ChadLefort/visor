@@ -29,7 +29,7 @@ const launch = {
   resources: '/Applications/Visor.app/Contents/Resources/app',
 };
 
-test('only the desktop app’s backend daemon can start at login', () => {
+test('a checkout, a dev server and a one-off port never start at login', () => {
   const argv = ['bun', launch.daemon, '--root', launch.root, '--resources', launch.resources];
 
   expect(daemonLaunch(argv, launch.executable, 'darwin')).toEqual(launch);
@@ -50,6 +50,23 @@ test('only the desktop app’s backend daemon can start at login', () => {
   ).toBeUndefined();
   // Nor does the installer's smoke run on a one-off port.
   expect(daemonLaunch([...argv, '--port', '4100'], launch.executable, 'darwin')).toBeUndefined();
+});
+
+test('the terminal download’s backend starts at login too', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'pi-login-download-'));
+  const daemon = join(root, 'apps/app/src/server/local-backend/daemon.ts');
+  const argv = ['bun', daemon, '--root', launch.root, '--resources', launch.resources];
+
+  homes.push(root);
+  await Bun.write(daemon, '');
+  expect(daemonLaunch(argv, join(root, 'bun'), 'linux')).toBeUndefined();
+
+  await Bun.write(join(root, 'apps/app/build.json'), '{}');
+  expect(daemonLaunch(argv, join(root, 'bun'), 'linux')).toEqual({
+    ...launch,
+    daemon,
+    executable: join(root, 'bun'),
+  });
 });
 
 test("the app's compiled backend starts at login as the program its Bun runs", async () => {

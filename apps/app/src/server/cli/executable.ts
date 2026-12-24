@@ -3,6 +3,7 @@ import { stat } from 'node:fs/promises';
 import { dirname, isAbsolute, join } from 'node:path';
 
 import { isCompiled } from '@visor/shared/build/bun-executable.node';
+import { unpackedDownload } from '@visor/shared/build/terminal-package.node';
 
 import { runningBundle } from '~/server/runtime/app-bundle';
 
@@ -33,13 +34,16 @@ const ownCliProblem = (named: string) => {
 
 const runningFrom = () => (isCompiled() ? dirname(process.execPath) : import.meta.dir);
 
-export const checkoutDirectory = (from = runningFrom()) => {
+const checkoutDirectory = (from = runningFrom()) => {
   for (let root = from; ; root = dirname(root)) {
     if (existsSync(join(root, 'apps', 'cli', 'package.json'))) return root;
 
     if (dirname(root) === root) return undefined;
   }
 };
+
+export const buildableCheckout = (from = runningFrom()) =>
+  unpackedDownload(from) ? undefined : checkoutDirectory(from);
 
 type CliPlaces = { from?: string; bundled?: string; named?: string };
 

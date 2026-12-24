@@ -1,7 +1,7 @@
 import { constants as fsConstants } from 'node:fs';
 import { access } from 'node:fs/promises';
 import { constants as osConstants, homedir, tmpdir } from 'node:os';
-import { isAbsolute, join, resolve } from 'node:path';
+import { dirname, isAbsolute, join, resolve } from 'node:path';
 
 import {
   bundleLayout,
@@ -10,32 +10,60 @@ import {
   LINUX_APP_DIRECTORY,
   LINUX_PACKAGE,
   MAC_APP,
+  NATIVE_MAC_APP,
 } from '@visor/shared/build/desktop-runtime';
+import { TERMINAL_PACKAGE, unpackedDownload } from '@visor/shared/build/terminal-package.node';
 import { execa } from 'execa';
 
-const bundledBackend = async (applications: string | undefined) => {
-  const linux = process.platform === 'linux' && applications === undefined;
-  const layout = bundleLayout(linux ? 'linux-x64' : 'macos-arm64');
+type Places = { applications?: string; from?: string };
 
-  const app = linux
-    ? LINUX_APP_DIRECTORY
-    : join(applications ?? DEFAULT_APPLICATIONS, layout.bundle);
+const onLinux = ({ applications }: Places) =>
+  process.platform === 'linux' && applications === undefined;
 
-  const executable = join(app, layout.bun);
-  const backend = join(app, layout.app, DESKTOP_RUNTIME.cli);
+const candidates = (places: Places) => {
+  const { applications, from = import.meta.dir } = places;
+  const unpacked = applications === undefined ? unpackedDownload(from) : undefined;
 
-  try {
-    await access(executable, fsConstants.X_OK);
-    await access(backend, fsConstants.R_OK);
-  } catch {
-    return {
-      missing: linux
-        ? `Visor is unavailable. Install ${LINUX_PACKAGE} in ${LINUX_APP_DIRECTORY}, or run bun run profile from a checkout.`
-        : `Visor is unavailable. Install ${MAC_APP} in ${applications ?? DEFAULT_APPLICATIONS} (macOS) with its bundled backend CLI.`,
-    };
+  if (unpacked) {
+    return [
+      {
+        executable: join(unpacked, TERMINAL_PACKAGE.bun),
+        backend: join(unpacked, TERMINAL_PACKAGE.backendCli),
+      },
+    ];
   }
 
-  return { executable, args: ['--no-env-file', backend] };
+  const linux = onLinux(places);
+  const layout = bundleLayout(linux ? 'linux-x64' : 'macos-arm64');
+
+  const apps = linux
+    ? [LINUX_APP_DIRECTORY]
+    : [MAC_APP, NATIVE_MAC_APP].map((app) => join(applications ?? DEFAULT_APPLICATIONS, app));
+
+  return apps.map((app) => ({
+    executable: join(app, layout.bun),
+    backend: join(app, layout.app, DESKTOP_RUNTIME.cli),
+  }));
+};
+
+const missing = (places: Places) =>
+  onLinux(places)
+    ? `Visor is unavailable. Install ${LINUX_PACKAGE} in ${LINUX_APP_DIRECTORY}, or run bun run profile from a checkout.`
+    : `Visor is unavailable. Install ${NATIVE_MAC_APP} in ${places.applications ?? DEFAULT_APPLICATIONS} (macOS) with its bundled backend CLI.`;
+
+const bundledBackend = async (places: Places) => {
+  for (const { executable, backend } of candidates(places)) {
+    try {
+      await access(executable, fsConstants.X_OK);
+      await access(backend, fsConstants.R_OK);
+    } catch {
+      continue;
+    }
+
+    return { executable, args: ['--no-env-file', backend] };
+  }
+
+  return { missing: missing(places) };
 };
 
 const agentDirectoryEnvironment = () => {
@@ -53,7 +81,10 @@ const agentDirectoryEnvironment = () => {
   };
 };
 
-const backendEnvironment = () => ({
+// oxlint-disable-next-line visor/comments -- Bun's own config lookup
+// Bun reads the bunfig.toml of the directory it starts in, which here would be a project's own.
+const backendProcess = (executable: string) => ({
+  cwd: dirname(executable),
   extendEnv: false,
   env: {
     HOME: homedir(),
@@ -63,8 +94,8 @@ const backendEnvironment = () => ({
   },
 });
 
-export const runDurableCli = async (args: string[], applications?: string) => {
-  const bundled = await bundledBackend(applications);
+export const runDurableCli = async (args: string[], places: Places = {}) => {
+  const bundled = await bundledBackend(places);
 
   if ('missing' in bundled) {
     process.stderr.write(`${bundled.missing}\n`);
@@ -72,10 +103,10 @@ export const runDurableCli = async (args: string[], applications?: string) => {
     return 1;
   }
 
-  let environment: ReturnType<typeof backendEnvironment>;
+  let options: ReturnType<typeof backendProcess>;
 
   try {
-    environment = backendEnvironment();
+    options = backendProcess(bundled.executable);
   } catch (error) {
     process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
 
@@ -83,7 +114,7 @@ export const runDurableCli = async (args: string[], applications?: string) => {
   }
 
   const result = await execa(bundled.executable, [...bundled.args, ...args], {
-    ...environment,
+    ...options,
     stdio: 'inherit',
     reject: false,
   });
@@ -100,13 +131,13 @@ export const runDurableCli = async (args: string[], applications?: string) => {
 // The backend answers its control socket in a few seconds or not at all.
 const READ_TIMEOUT_MS = 10_000;
 
-export const readDurableCli = async (args: string[], applications?: string) => {
-  const bundled = await bundledBackend(applications);
+export const readDurableCli = async (args: string[], places: Places = {}) => {
+  const bundled = await bundledBackend(places);
 
   if ('missing' in bundled) throw new Error(bundled.missing);
 
   const { stdout } = await execa(bundled.executable, [...bundled.args, ...args], {
-    ...backendEnvironment(),
+    ...backendProcess(bundled.executable),
     stdin: 'ignore',
     timeout: READ_TIMEOUT_MS,
   });

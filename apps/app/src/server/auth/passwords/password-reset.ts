@@ -17,12 +17,14 @@ export const resetOwnerPassword = async (database: string, password: string) => 
   try {
     const principal = readOwnerRow(store);
 
-    if (!principal) throw new Error('No owner is configured.');
+    if (!principal?.username) throw new Error('No owner is configured.');
 
     const hash = await hashPassword(password);
 
     await store.assertOwner();
     storePasswordHash(store, principal.id, hash, { at: Date.now(), signOut: true });
+
+    return principal.username;
   } finally {
     await store.close();
   }

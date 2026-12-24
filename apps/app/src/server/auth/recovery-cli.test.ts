@@ -310,6 +310,23 @@ it('supports unlock, clear-passkeys, disable-oidc [--unlink], reset-2fa, and res
   await store.close();
 });
 
+it('reset-password makes the profile first where Visor never ran, for a server without a screen', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'visor-auth-first-'));
+  const logs: string[] = [];
+
+  cleanups.push(() => rm(root, { recursive: true, force: true }));
+
+  await runAuthRecoveryCli(['reset-password', '--root', root], {
+    log: (message) => logs.push(message),
+    promptPassword: async () => 'first-password-on-a-server',
+    identity: async () => ({ uid: process.getuid?.() ?? 0, device: hashKey('fixture-server') }),
+  });
+  await runAuthRecoveryCli(['status', '--root', root], { log: (message) => logs.push(message) });
+
+  expect(logs[0]).toMatch(/^Owner password reset for \S+\. /);
+  expect(logs[1]).toContain('Password:   configured');
+});
+
 it('requires confirmation or --yes for recover and clears 2FA, passkeys, and OIDC together', async () => {
   const f = await createSeededProfile();
 
