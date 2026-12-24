@@ -1,13 +1,27 @@
 /** @vitest-environment happy-dom */
-import { afterEach, beforeEach, expect, test } from 'bun:test';
+import { afterEach, beforeEach, expect, mock, test } from 'bun:test';
 
 import { QueryClient } from '@tanstack/react-query';
 import { act, waitFor } from '@testing-library/react';
+import type { ComponentProps } from 'react';
 
 import { DashboardSearchSchema } from '~/web/router/search';
 import { renderWebComponent } from '~/web/testing/render.fixture';
 
-import { openFixtureStream, StreamFixture } from './ConversationStream.fixture';
+import { MessageItem } from './messages/MessageItem';
+
+const DrawnMessage = MessageItem;
+let messageRenders = 0;
+
+await mock.module('./messages/MessageItem', () => ({
+  MessageItem: (props: ComponentProps<typeof MessageItem>) => {
+    messageRenders += 1;
+
+    return DrawnMessage(props);
+  },
+}));
+
+const { openFixtureStream, StreamFixture } = await import('./ConversationStream.fixture');
 
 let stream: ReturnType<typeof openFixtureStream> | undefined;
 
@@ -69,4 +83,28 @@ test('a long reply renders fully once through reconnect, resume and settlement',
   expect(count('.message-assistant')).toBe(1);
   await waitFor(() => expect(count('.message-partial')).toBe(0));
   expect(count('.message-assistant')).toBe(1);
+});
+
+test('thinking that streams in renders no message again', async () => {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { enabled: false, retry: false } },
+  });
+
+  stream = openFixtureStream(queryClient);
+
+  const { streamThinking } = stream;
+
+  await renderWebComponent(<StreamFixture />, {
+    queryClient,
+    validateSearch: DashboardSearchSchema,
+  });
+
+  act(() => streamThinking('Reading'));
+  await waitFor(() => expect(document.body.textContent).toContain('Reading'));
+  expect(messageRenders).toBeGreaterThan(0);
+  messageRenders = 0;
+
+  act(() => streamThinking('Reading the tests'));
+  await waitFor(() => expect(document.body.textContent).toContain('Reading the tests'));
+  expect(messageRenders).toBe(0);
 });
