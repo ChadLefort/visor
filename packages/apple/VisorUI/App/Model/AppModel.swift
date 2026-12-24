@@ -64,6 +64,7 @@ final class AppModel {
   var addingTodo = false
   var pullComment: PullCommentRequest?
   let homeEye = MascotEye()
+  let start = StartPlace()
   var mascot: MascotRequest?
   var replying: ReplyRequest?
   var conversationAsk: ConversationAsk?
@@ -152,7 +153,7 @@ final class AppModel {
 
   var dashboard: Dashboard? { live.dashboard }
   var homeCards: [HomeCard] { homeSources.cards(dashboard) }
-  var dots: Bool { dashboard?.background == .dots }
+  var dots: Bool { dashboard.map { $0.background == .dots } ?? Appearance.dots }
 
   func conversation(_ key: String) -> Ticket? { dashboard?.conversation(key) }
 
@@ -695,6 +696,14 @@ struct NewChatRequest: Equatable {
   var instance: LinkMember?
   var link: LinkChoice?
   var text: String?
+
+  var page: String? {
+    #if os(macOS)
+      instance == nil ? directory?.path : nil
+    #else
+      nil
+    #endif
+  }
 }
 
 struct ConversationAsk: Equatable {

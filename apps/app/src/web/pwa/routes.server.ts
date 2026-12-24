@@ -1,4 +1,7 @@
-import { appIconPng, iconPng, mascotPng } from '@visor/brand/image.node';
+import { EYE_DOT } from '@visor/brand/dither/still-eye';
+import { stillEyePng } from '@visor/brand/dither/still-eye.node';
+import { appIconPng, iconPng } from '@visor/brand/image.node';
+import { LAUNCH_BACKGROUND } from '@visor/brand/palette';
 import { mascotIconSvg } from '@visor/brand/svg';
 import { APP_ICON, NOTIFICATION_ICON, pwaIconPath } from '@visor/shared/navigation/web-shell';
 
@@ -26,15 +29,18 @@ const splashes = new Map(
   splashImages.map((image) => [splashPath(image.width, image.height), image]),
 );
 
-// Launch images are drawn the first time a device asks for its size. They're only the panel: the
-// app's intro builds the mascot on it.
 const splashAsset = (path: string): Asset | undefined => {
   const image = splashes.get(path);
 
   if (!image) return;
 
   const asset = {
-    body: mascotPng({ width: image.width, height: image.height }),
+    body: stillEyePng({
+      width: image.width,
+      height: image.height,
+      dot: EYE_DOT * image.ratio,
+      background: LAUNCH_BACKGROUND,
+    }),
     type: 'image/png',
   };
 

@@ -27,10 +27,18 @@ test("it plays the app's intro, then the loader's scan, on the launch background
   expect(page).toContain('@media (prefers-reduced-motion: no-preference){');
 });
 
+const LIGHT = { background: '#f4f5f8', text: '#1f2328', dim: '#8c959f', accent: '#7c3aed' };
+
 test("it opens in the colors the theme was last drawn in, the mascot's eye in its accent", () => {
-  const light = launchPage({ background: '#f4f5f8', accent: '#7c3aed' });
+  const light = launchPage({ ...LIGHT, dots: true });
 
   expect(light).toContain('background:#f4f5f8');
-  expect(light).toContain('color-mix(in srgb, #7c3aed 18%, transparent)');
+  expect(light).toContain('stroke="rgb(124,58,237)"');
   expect(light).not.toContain(LAUNCH_BACKGROUND);
+});
+
+test('the dots are there from the first paint, and a plain background has none', () => {
+  expect(page).toContain('<svg class="dots"');
+  expect(page).toContain('<svg class="glow"');
+  expect(launchPage({ ...LIGHT, dots: false }).match(/<svg/g)).toHaveLength(1);
 });

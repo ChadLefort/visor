@@ -25,15 +25,26 @@ test('the window opens in One Dark until a theme is drawn, then in that theme', 
 
   expect(await readLaunchColors(root)).toEqual(DEFAULT_LAUNCH_COLORS);
 
-  await writeLaunchColors(root, { background: '#f4f5f8', accent: '#7c3aed' });
+  const latte = {
+    background: '#f4f5f8',
+    text: '#1f2328',
+    dim: '#8c959f',
+    accent: '#7c3aed',
+    dots: false,
+  };
 
-  expect(await readLaunchColors(root)).toEqual({ background: '#f4f5f8', accent: '#7c3aed' });
+  await writeLaunchColors(root, latte);
+
+  expect(await readLaunchColors(root)).toEqual(latte);
 });
 
 test('a damaged file opens the window in One Dark', async () => {
   const root = await profile();
 
-  await writeFile(join(root, 'desktop-launch.json'), '{"background":"white","accent":"#7c3aed"}');
+  await writeFile(
+    join(root, 'desktop-launch.json'),
+    '{"background":"white","text":"#1f2328","dim":"#8c959f","accent":"#7c3aed","dots":true}',
+  );
   expect(await readLaunchColors(root)).toEqual(DEFAULT_LAUNCH_COLORS);
 
   await writeFile(join(root, 'desktop-launch.json'), 'not json');

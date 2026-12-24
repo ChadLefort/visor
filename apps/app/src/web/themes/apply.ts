@@ -1,9 +1,14 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { parseAppearance, resolveTheme } from '@visor/shared/appearance/themes';
+import {
+  backgroundOf,
+  parseAppearance,
+  readablePalette,
+  resolveTheme,
+} from '@visor/shared/appearance/themes';
 import type { Appearance, Theme } from '@visor/shared/appearance/themes';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { call } from '@visor/ui/api';
-import { paintTheme, themeCache } from '@visor/ui/themes/cache';
+import { keepTheme, paintTheme } from '@visor/ui/themes/cache';
 import { themeCss } from '@visor/ui/themes/css';
 import { setSyntaxTheme } from '@visor/ui/themes/syntax';
 import { hc } from 'hono/client';
@@ -19,21 +24,21 @@ import { mutateWithRetry } from '~/web/shared/mutate-with-retry';
 
 const api = hc<AppearanceApp>('/api');
 
-export const drawTheme = (theme: Theme, preview = false) => {
-  const css = themeCss(theme);
-
-  paintTheme(css);
+export const drawTheme = (theme: Theme) => {
+  paintTheme(themeCss(theme));
   followThemeColor(theme.palette.sidebar);
   setSyntaxTheme({ theme: theme.syntax, themeType: theme.scheme });
+};
 
-  if (preview) return;
+const drawAppearance = (appearance: Appearance) => {
+  const theme = resolveTheme(appearance);
+  const { bg, text, dim, accent } = readablePalette(theme);
+  const dots = backgroundOf(appearance) === 'dots';
 
+  drawTheme(theme);
   // Without storage the theme still draws now; the next load just starts in One Dark.
-  themeCache.setState({ css, syntax: theme.syntax, scheme: theme.scheme });
-  desktopBridge()?.setLaunchColors?.({
-    background: theme.palette.panel,
-    accent: theme.palette.accent,
-  });
+  keepTheme({ css: themeCss(theme), syntax: theme.syntax, scheme: theme.scheme, dots });
+  desktopBridge()?.setLaunchColors?.({ background: bg, text, dim, accent, dots });
 };
 
 export const useAppearance = (): Appearance | undefined =>
@@ -54,7 +59,7 @@ export const useThemeSync = () => {
   useLayoutEffect(() => {
     const parsed = signature ? parseAppearance(JSON.parse(signature)) : undefined;
 
-    if (parsed) drawTheme(resolveTheme(parsed));
+    if (parsed) drawAppearance(parsed);
   }, [signature]);
 };
 
@@ -72,7 +77,7 @@ export const useSaveAppearance = () => {
       return call(api.appearance.$post({ json: change(saved) }));
     },
     onSuccess: (appearance) => {
-      drawTheme(resolveTheme(appearance));
+      drawAppearance(appearance);
       updateDashboard(client, (dashboard) => ({ ...dashboard, appearance }));
     },
   });

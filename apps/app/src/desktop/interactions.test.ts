@@ -439,13 +439,19 @@ test("only this Mac's page keeps launch colors, and only plain hex ones", () => 
     adapter: { setLaunchColors: (colors) => kept.push(colors) },
   });
 
-  const colors = { background: '#f4f5f8', accent: '#7c3aed' };
+  const colors = {
+    background: '#f4f5f8',
+    text: '#1f2328',
+    dim: '#8c959f',
+    accent: '#7c3aed',
+    dots: true,
+  };
 
   host.receive({ token: tokens.switching, kind: 'launch-colors', payload: colors });
   host.receive({
     token,
     kind: 'launch-colors',
-    payload: { background: 'red;}</style><script>', accent: '#7c3aed' },
+    payload: { ...colors, background: 'red;}</style><script>' },
   });
   expect(kept).toEqual([]);
 

@@ -15,7 +15,6 @@ final class PaneContainerView: NSView, WindowPart {
   private let focused: () -> Bool
   private var motionBaseFrame: CGRect?
   private var motionTargetFrame: CGRect?
-  private var pace = PanePace()
   private let clipMask = CAShapeLayer()
 
   init(model: PaneModel, page: PanePageView, focused: @escaping () -> Bool) {
@@ -47,12 +46,9 @@ final class PaneContainerView: NSView, WindowPart {
 
   func isLaidOut(at target: CGRect) -> Bool { motionBaseFrame == target && motionTargetFrame == target }
 
-  // oxlint-disable-next-line visor/comments -- a terminal's program gets a resize signal for each new size
-  /// Whether the pane may take its new size during a drag. A live terminal waits for the pointer to rest, since its
-  /// program redraws for every size.
-  func mayLayOut(at time: Double, resting: Bool) -> Bool {
-    model?.showsLiveTerminal == true ? resting : pace.isReady(at: time)
-  }
+  // oxlint-disable-next-line visor/comments -- a web page is laid out by the browser's own process
+  /// A web page follows a divider live. The other panes slide with it and take their new size once the pointer rests.
+  var laysOutLive: Bool { if case .browser = model?.showing { true } else { false } }
 
   override func layout() {
     super.layout()
@@ -104,8 +100,6 @@ final class PaneContainerView: NSView, WindowPart {
   func syncMotionBase(to current: CGRect) {
     guard motionBaseFrame != nil else { return }
 
-    let started = CACurrentMediaTime()
-
     CATransaction.begin()
     CATransaction.setDisableActions(true)
     layer?.transform = CATransform3DIdentity
@@ -117,7 +111,6 @@ final class PaneContainerView: NSView, WindowPart {
     if frame != current { frame = current }
 
     layoutSubtreeIfNeeded()
-    pace.laidOut(from: started, to: CACurrentMediaTime())
   }
 
   func endMotion(finalFrame: CGRect? = nil) {
@@ -270,6 +263,7 @@ struct PaneLiveDividerDrag {
   var movedAt = 0.0
   var pendingShare: Double?
   var pendingMark: PaneDividerMark?
+  var laidOut: (pane: PaneID, from: Double, to: Double)?
 }
 
 struct PaneFrameRun {
@@ -326,7 +320,7 @@ extension PaneCanvasView {
       workspace: workspace, divider: divider, decorations: decorations, pages: pages, frames: currentFrames)
 
     if dragLink == nil {
-      let nextLink = displayLink(target: self, selector: #selector(dragTick))
+      let nextLink = displayLink(target: self, selector: #selector(dragTick(_:)))
 
       nextLink.add(to: .main, forMode: .common)
       dragLink = nextLink
@@ -386,10 +380,19 @@ extension PaneCanvasView {
     PaneDividerOverlay.shared.didEndResize()
   }
 
-  @objc private func dragTick() {
+  @objc private func dragTick(_ link: CADisplayLink) {
     guard var live = liveDrag else { return }
 
     let now = CACurrentMediaTime()
+
+    // oxlint-disable-next-line visor/comments -- SwiftUI finishes most of a hosting view's layout when the transaction commits
+    // Most of a layout's cost comes after it, as the window commits, so it counts until the next frame, which the
+    // main thread then gets to late.
+    if let laid = live.laidOut {
+      pace.laidOut(laid.pane, from: laid.from, to: max(laid.to, now - (link.targetTimestamp - link.timestamp)))
+      live.laidOut = nil
+      liveDrag = live
+    }
 
     if let share = live.pendingShare, share != live.share {
       var next = live.workspace
@@ -411,6 +414,9 @@ extension PaneCanvasView {
 
   private func follow(_ live: PaneLiveDividerDrag, at now: Double) {
     let resting = now - live.movedAt >= Self.dividerRest
+    let behind = live.frames.filter { hosts[$0.key]?.isLaidOut(at: $0.value) == false }.keys
+    let turn = behind.filter { resting || (hosts[$0]?.laysOutLive == true && pace.mayLayOut(at: now)) }
+      .min { pace.lastLayout(of: $0) < pace.lastLayout(of: $1) }
 
     CATransaction.begin()
     CATransaction.setDisableActions(true)
@@ -418,8 +424,9 @@ extension PaneCanvasView {
     for (pane, frame) in live.frames {
       guard let host = hosts[pane], !host.isLaidOut(at: frame) else { continue }
 
-      if host.mayLayOut(at: now, resting: resting) {
+      if pane == turn {
         host.syncMotionBase(to: frame)
+        liveDrag?.laidOut = (pane, now, CACurrentMediaTime())
       } else {
         host.setMotionFrame(frame)
       }

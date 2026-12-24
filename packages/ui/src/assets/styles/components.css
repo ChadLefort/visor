@@ -1127,6 +1127,22 @@ input[data-vim]:not([data-vim='insert']) {
   translate: -50%;
 }
 
+.splash-eye {
+  position: relative;
+  isolation: isolate;
+  display: block;
+}
+
+.still-eye,
+.splash-eye > .mascot-glow {
+  display: block;
+  fill: none;
+}
+
+:root:not([data-dots]) .splash-eye > .mascot-glow {
+  display: none;
+}
+
 .mascot-hop,
 .dither-eye {
   display: block;

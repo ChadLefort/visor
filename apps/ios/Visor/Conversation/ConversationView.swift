@@ -220,6 +220,8 @@ private struct ConversationTitlePill: View {
             .font(ChatFont.caption2)
             .foregroundStyle(working ? Palette.accent : Palette.muted)
             .lineLimit(1)
+
+          VmMark(vm: ticket.vm)
         }
       }
     }

@@ -359,8 +359,8 @@ final class PaneDividerOverlayView: NSView {
     gripIcon.contentTintColor = accent
     gripView.layer?.backgroundColor = NSColor(Palette.panel.opacity(0.95)).cgColor
     gripView.layer?.borderColor = accent.cgColor
-    chipLabel.textColor = NSColor(Palette.muted)
-    chipView.layer?.backgroundColor = NSColor(Palette.bg.mix(with: .black, by: 0.25)).cgColor
+    chipLabel.textColor = NSColor(Palette.text)
+    chipView.layer?.backgroundColor = NSColor(Palette.panel).cgColor
     chipView.layer?.borderColor = NSColor(Palette.text.opacity(0.12)).cgColor
     CATransaction.commit()
   }

@@ -23,6 +23,7 @@ extension Route {
     case .pull, .pullFiles: Image(systemName: "arrow.triangle.pull")
     case .run: Image(systemName: "play.circle")
     case .server: Image(systemName: Place.servers.symbol)
+    case .newChat: Image(systemName: "square.and.pencil")
     default: nil
     }
   }
@@ -88,6 +89,8 @@ extension AppModel {
       return name.isEmpty ? nil : PaneTitle(title: name, subtitle: nil)
     case .site(let site, _):
       return PaneTitle(title: site.shownTitle, subtitle: site.address?.host(percentEncoded: false))
+    case .newChat(let path):
+      return PaneTitle(title: (project(at: path) ?? Project(path: path)).name, subtitle: "New chat")
     case .editor(_, let path, _):
       return PaneTitle(title: (path as NSString).lastPathComponent, subtitle: nil)
     default: return nil

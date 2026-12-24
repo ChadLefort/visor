@@ -12,8 +12,9 @@ struct RootView: View {
       if app.signedOut {
         SignInView()
       } else if app.connecting {
-        MascotLoading(caption: "Connecting to \(app.server?.origin.host() ?? "Visor")", size: 120)
+        StartLoading(caption: "Connecting to \(app.server?.origin.host() ?? "Visor")", size: HomeEye.size)
           .ignoresSafeArea()
+          .background { HomeBackground() }
       } else {
         AppStack()
       }

@@ -23,7 +23,7 @@ private struct FollowsHomeSources: ViewModifier {
   @Environment(\.windowVisibility) private var window
 
   func body(content: Content) -> some View {
-    content.task(id: [app.viewing?.url ?? ""] + app.homeCards.map(\.id)) {
+    content.task(id: app.homeSources.origin(of: app.homeCards, dashboard: app.dashboard)) {
       while !Task.isCancelled {
         await app.homeSources.load(for: app.homeCards, dashboard: app.dashboard)
         try? await Task.sleep(for: .seconds(60))

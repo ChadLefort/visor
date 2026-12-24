@@ -1,0 +1,88 @@
+import Foundation
+import Observation
+import VisorKit
+
+@Observable @MainActor
+final class ComposerDraft {
+  let key: String?
+  let buffer: ComposerTextBuffer
+  var images: [ImageAttachment] {
+    didSet { if let key { DraftStore.shared.setImages(images, for: key) } }
+  }
+
+  var files: [UploadedFile] {
+    didSet { if let key { DraftStore.shared.setFiles(files, for: key) } }
+  }
+
+  var fileMentions: [FileMention] {
+    didSet { if let key { DraftStore.shared.setFileMentions(fileMentions, for: key) } }
+  }
+
+  private(set) var stashed: Bool
+
+  var text: String {
+    get { buffer.text }
+    set { buffer.replaceAll(with: newValue) }
+  }
+
+  init(key: String) {
+    let buffer = ComposerTextBuffer(DraftStore.shared.draft(for: key))
+
+    buffer.onChange = { _, next in DraftStore.shared.set(next, for: key) }
+    self.key = key
+    self.buffer = buffer
+    images = DraftStore.shared.images(for: key)
+    files = DraftStore.shared.files(for: key)
+    fileMentions = DraftStore.shared.fileMentions(for: key)
+    stashed = DraftStore.shared.hasStash(for: key)
+  }
+
+  init() {
+    key = nil
+    buffer = ComposerTextBuffer()
+    images = []
+    files = []
+    fileMentions = []
+    stashed = false
+  }
+
+  func clear() { apply(.empty) }
+
+  func restore(_ message: WithdrawnMessage) {
+    buffer.replaceAll(with: message.appended(to: buffer.text))
+    images += message.images
+  }
+
+  func stash() {
+    guard let key else { return }
+
+    let current = ComposerStash(content: buffer.text, images: images, files: files, fileMentions: fileMentions)
+
+    guard let swapped = DraftStore.shared.swapStash(current, for: key) else { return }
+
+    apply(swapped)
+    stashed = DraftStore.shared.hasStash(for: key)
+  }
+
+  func unstash() {
+    guard let key, let parked = DraftStore.shared.takeStash(for: key) else { return }
+
+    let current = ComposerStash(content: buffer.text, images: images, files: files, fileMentions: fileMentions)
+
+    apply(ComposerStash.joined(current, parked))
+    stashed = false
+  }
+
+  func putBack(_ failed: ComposerStash) {
+    let current = ComposerStash(content: buffer.text, images: images, files: files, fileMentions: fileMentions)
+
+    apply(ComposerStash.joined(failed, current))
+  }
+
+  private func apply(_ draft: ComposerStash) {
+    buffer.replaceAll(with: draft.content)
+    images = draft.images
+    files = draft.files
+    fileMentions = draft.fileMentions
+  }
+}

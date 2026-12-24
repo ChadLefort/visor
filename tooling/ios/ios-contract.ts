@@ -706,8 +706,8 @@ const webProviders = () => ({
 });
 
 const introSteps = () =>
-  Array.from({ length: INTRO_MS + 1 }, (_, ms) => ({ ms, ...introFrame(ms) })).filter(
-    (step, ms, all) => ms === 0 || step.lit !== all[ms - 1]?.lit || step.eye !== all[ms - 1]?.eye,
+  Array.from({ length: INTRO_MS + 1 }, (_, ms) => ({ ms, eye: introFrame(ms).eye })).filter(
+    ({ eye }, ms, all) => ms === 0 || eye !== all[ms - 1]?.eye,
   );
 
 const git = () => ({

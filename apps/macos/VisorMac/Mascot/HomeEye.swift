@@ -17,6 +17,7 @@ struct HomeEye: View {
       .background {
         if app.dots { HomeGlow(eye: size, words: words).mounted(at: .overlays) }
       }
+      .setsOff(from: app.start.eye)
       .frame(height: size - lift, alignment: .bottom)
   }
 }

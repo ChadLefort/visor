@@ -30,6 +30,30 @@ export const haloAt = (x: number, y: number, eye: Source, open = 1) => {
   return { ink: 'accent', strength: Math.min(1, strength * open) } as const;
 };
 
+const HALO = { reach: 3.3, below: 16, fade: 5 };
+
+export const GLOW_DOT = 3;
+
+export const eyeHalo = (size: number) => {
+  const radius = size / 2 / GLOW_DOT;
+  const columns = Math.ceil((size * HALO.reach) / GLOW_DOT);
+  const rows = Math.ceil((size * (HALO.reach + 1)) / 2 / GLOW_DOT + HALO.below / GLOW_DOT);
+
+  const eye = {
+    x: columns / 2 - 0.5,
+    y: rows - HALO.below / GLOW_DOT - radius - 0.5,
+    radius,
+    span: radius * HALO.reach,
+  };
+
+  return {
+    columns,
+    rows,
+    below: HALO.below,
+    at: (x: number, y: number) => haloAt(x, y, eye, Math.min(1, (rows - y) / HALO.fade)),
+  };
+};
+
 const strayAt = (x: number, y: number) => {
   if (speckle(x * 3, y * 7) <= 0.9985) return undefined;
 

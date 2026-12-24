@@ -18,3 +18,10 @@ export const sentinelInks = ({
 
   return { accent, dim, shell, shade, hollow: shell === text ? page : dim };
 };
+
+export const EYE_INK_CSS = {
+  shell: 'light-dark(var(--bg-solid), var(--text))',
+  shade: 'color-mix(in srgb, light-dark(var(--text), var(--bg-solid)) 55%, black)',
+  hollow: 'light-dark(var(--dim), var(--bg-solid))',
+  accent: 'var(--accent)',
+} as const;

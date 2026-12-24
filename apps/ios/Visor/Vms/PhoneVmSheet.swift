@@ -5,16 +5,12 @@ struct PhoneVmSheet: View {
   @Environment(AppModel.self) private var app
   @Environment(\.dismiss) private var dismiss
   let folder: String
-  @State private var busy: String?
-  @State private var confirmingRemove = false
+  let model: PhoneVms
+  @State private var deleting: Vm?
   @State private var openingShell = false
 
   private var vms: Cached<[Vm]> { app.queries[VmsService.list] }
   private var vm: Vm? { vms.value?.first { $0.folder == folder } }
-
-  private var title: String {
-    vm?.name ?? folder.split(separator: "/").last.map(String.init) ?? "VM"
-  }
 
   var body: some View {
     NavigationStack {
@@ -34,7 +30,7 @@ struct PhoneVmSheet: View {
           .listRowBackground(Palette.panel)
         }
       }
-      .navigationTitle(title)
+      .navigationTitle(RunsIn.label(folder))
       .inlineBarTitle()
       .toolbar {
         ToolbarItem(placement: .barClose) {
@@ -42,19 +38,7 @@ struct PhoneVmSheet: View {
         }
       }
       .task(id: folder) { await vms.load() }
-      .confirmationDialog(
-        "Remove \(vm?.name ?? "VM")?",
-        isPresented: $confirmingRemove,
-        titleVisibility: .visible
-      ) {
-        if let vm {
-          Button("Remove VM", role: .destructive) {
-            run("Removing...", VmsService.remove(vm.folder)) { dismiss() }
-          }
-        }
-      } message: {
-        Text("This removes the VM for \(shortPath(folder)).")
-      }
+      .confirmsDeletion(of: $deleting) { model.perform(.remove, on: $0, app) }
     }
     .drawer()
   }
@@ -94,7 +78,7 @@ struct PhoneVmSheet: View {
 
   private func actionsSection(_ vm: Vm) -> some View {
     Section("Controls") {
-      if let busy {
+      if let busy = model.busy[vm.folder] {
         HStack(spacing: 10) {
           ProgressView().controlSize(.small)
           Text(busy).foregroundStyle(Palette.muted)
@@ -113,19 +97,21 @@ struct PhoneVmSheet: View {
 
         if vm.running {
           Button("Stop", systemImage: "stop.fill") {
-            run("Stopping...", VmsService.stop(vm.folder))
+            model.perform(.stop, on: vm, app)
           }
           Button("Restart", systemImage: "arrow.clockwise") {
-            run("Restarting...", VmsService.restart(vm.folder))
+            model.perform(.restart, on: vm, app)
           }
         } else {
           Button("Start", systemImage: "play.fill") {
-            run("Starting...", VmsService.start(vm.folder))
+            model.perform(.start, on: vm, app)
           }
         }
 
+        if vm.clone, vm.running { BringBackButton(vm: vm) }
+
         Button("Rebuild", systemImage: "arrow.trianglehead.2.clockwise.rotate.90") {
-          run("Rebuilding...", VmsService.rebuild(vm.folder))
+          model.perform(.rebuild, on: vm, app)
         }
       }
     }
@@ -136,10 +122,8 @@ struct PhoneVmSheet: View {
     Section {
       Button("Copy name", systemImage: "doc.on.doc") { Clipboard.copy(vm.name) }
       Button("Copy folder", systemImage: "folder") { Clipboard.copy(vm.folder) }
-      Button("Remove VM...", systemImage: "trash", role: .destructive) {
-        confirmingRemove = true
-      }
-      .disabled(busy != nil)
+      Button("Delete VM...", systemImage: "trash", role: .destructive) { deleting = vm }
+        .disabled(model.busy[vm.folder] != nil)
     }
     .listRowBackground(Palette.panel)
   }
@@ -160,18 +144,6 @@ struct PhoneVmSheet: View {
       {
         dismiss()
         app.path.append(.terminal(id))
-      }
-    }
-  }
-
-  private func run<Value>(_ label: String, _ mutation: Mutation<Value>, onDone: (() -> Void)? = nil) {
-    busy = label
-
-    Task {
-      defer { busy = nil }
-
-      if await app.attempt("VM action failed", mutation) != nil {
-        onDone?()
       }
     }
   }
