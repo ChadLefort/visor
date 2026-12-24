@@ -187,6 +187,7 @@
     "./integrations/beszel-format.fixtures.json": "./src/integrations/beszel-format.fixtures.json",
     "./integrations/beszel-system": "./src/integrations/beszel-system.ts",
     "./integrations/connection": "./src/integrations/connection.ts",
+    "./integrations/connector-words": "./src/integrations/connector-words.ts",
     "./integrations/discord": "./src/integrations/discord.ts",
     "./integrations/google": "./src/integrations/google.ts",
     "./integrations/home-assistant": "./src/integrations/home-assistant.ts",

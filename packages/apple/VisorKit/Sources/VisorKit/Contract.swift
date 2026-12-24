@@ -109,6 +109,8 @@ struct Contract: Decodable, Sendable {
   let council: CouncilWords
   let definitions: DefinitionRules
   let memory: MemoryWords.Words
+  let connectors: [String: Connector.Words]
+  let sentences: Sentences
   let workflowModes: [String]
   let shippedWorkflows: [JSONValue]
   let crons: CronLimits
@@ -525,8 +527,39 @@ extension BackupsSnapshot {
 
 public struct RunPoll: Decodable, Sendable {
   let running: Int
+  let instances: Int
 
   public static var running: Duration { .milliseconds(Contract.shared.runPollMs.running) }
+  public static var instances: Duration { .milliseconds(Contract.shared.runPollMs.instances) }
+}
+
+public struct Sentences: Decodable, Sendable {
+  public struct AgentAsk: Decodable, Sendable {
+    public let title: String
+    public let confirm: String
+  }
+
+  public struct NoTickets: Decodable, Sendable {
+    public let none: String
+    public let active: String
+  }
+
+  public struct PiFork: Decodable, Sendable {
+    public let changed: String
+    public let run: String
+  }
+
+  public let agentAsk: AgentAsk
+  public let jiraIntake: String
+  public let noLaterStage: String
+  public let noTickets: NoTickets
+  public let piFork: PiFork
+  public let splitNote: String
+  public let taskChanged: String
+  public let todoRepeat: String
+  public let todoSyncOff: String
+
+  public static var shared: Sentences { Contract.shared.sentences }
 }
 
 public struct SidePaneWidths: Decodable, Sendable {

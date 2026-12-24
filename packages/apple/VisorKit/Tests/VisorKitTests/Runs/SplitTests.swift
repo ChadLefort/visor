@@ -32,6 +32,25 @@ private func newPartsTakeAnIdFromTheirTitleThatIsntTaken(_ item: LineIdCase) {
   #expect(SplitLine.newId(item.title, taken: Set(item.taken)) == item.id, "\(item.title)")
 }
 
+private struct SplitWordsCase: Decodable, Sendable {
+  let chat: Bool
+  let more: Bool
+  let count: Int
+  let title: String
+  let start: String
+}
+
+@Test(arguments: try sharedFixture("packages/shared/src/workflow/split-words.fixtures.json", as: [SplitWordsCase].self))
+private func aSplitNamesItselfAndCountsWhatItsStartAdds(_ item: SplitWordsCase) throws {
+  let run = #"{"key":"run","title":"Run","state":"working"}"#
+  let split = try JSONDecoder().decode(
+    Split.self,
+    from: Data(#"{"mode":"\#(item.chat ? "chat" : "split")","runs":[\#(item.more ? run : "")]}"#.utf8))
+
+  #expect(split.heading == item.title)
+  #expect(split.startLabel(item.count) == item.start)
+}
+
 private let workflows = try? JSONDecoder().decode(
   RunWorkflows.self,
   from: Data(

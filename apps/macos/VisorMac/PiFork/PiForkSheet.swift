@@ -48,7 +48,7 @@ struct PiForkSheet: View {
       .foregroundStyle(Palette.text)
 
       if fork.stale {
-        Text("The conversation changed. Refresh to copy its latest state.").foregroundStyle(Palette.muted)
+        Text(Sentences.shared.piFork.changed).foregroundStyle(Palette.muted)
       }
 
       made
@@ -100,7 +100,7 @@ struct PiForkSheet: View {
   private func resume(_ command: PiForkCommand) -> some View {
     VStack(alignment: .leading, spacing: Space.sm) {
       Text("Resume in Pi").heading(.section)
-      Text("Run this on the computer hosting the app, with the Pi CLI installed.").foregroundStyle(Palette.muted)
+      Text(Sentences.shared.piFork.run).foregroundStyle(Palette.muted)
 
       HStack(alignment: .top, spacing: Space.sm) {
         Text(command.command)

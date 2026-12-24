@@ -37,7 +37,7 @@ struct SplitSheet: View {
     VStack(alignment: .leading, spacing: 12) {
       VStack(alignment: .leading, spacing: 3) {
         Text(split?.heading ?? "").font(.title3.weight(.bold))
-        if chat { Text(Split.chatNote).font(.footnote).foregroundStyle(Palette.muted) }
+        if chat { Text(Sentences.shared.splitNote).font(.footnote).foregroundStyle(Palette.muted) }
       }
       .padding(.horizontal, 4)
 
@@ -61,7 +61,7 @@ struct SplitSheet: View {
     .task(id: projects) {
       while !Task.isCancelled {
         await places.ask(about: projects, in: model)
-        try? await Task.sleep(for: .seconds(15))
+        try? await Task.sleep(for: RunPoll.instances)
       }
     }
     .onChange(of: proposed.isEmpty) { _, empty in if empty { close() } }

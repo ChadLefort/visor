@@ -107,5 +107,6 @@
   "packages/shared/src/vms/runs-in.fixtures.json",
   "packages/shared/src/workflow/run-detail.fixtures.json",
   "packages/shared/src/workflow/run-fold.fixtures.json",
-  "packages/shared/src/workflow/split-line-ids.fixtures.json"
+  "packages/shared/src/workflow/split-line-ids.fixtures.json",
+  "packages/shared/src/workflow/split-words.fixtures.json"
 ]

@@ -476,6 +476,20 @@ public struct Split: Decodable, Sendable, Hashable {
   public var chat: Bool { mode == "chat" }
 
   public var combinableRuns: [Run] { runs.filter { combinable?.contains($0.key) == true } }
+
+  public var heading: String {
+    if chat { return "Start runs from this chat" }
+
+    return runs.isEmpty ? "Split into separate conversations" : "More runs for this split"
+  }
+
+  public func startLabel(_ count: Int) -> String {
+    if chat { return count == 1 ? "Start 1 run" : "Start \(count) runs" }
+
+    if !runs.isEmpty { return "Start \(count) more" }
+
+    return count == 1 ? "Start 1 conversation" : "Start \(count) conversations"
+  }
 }
 
 public struct ResponseActivity: Decodable, Sendable, Hashable {

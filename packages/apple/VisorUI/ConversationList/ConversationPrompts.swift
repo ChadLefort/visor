@@ -166,7 +166,7 @@ private struct ConversationPrompts: ViewModifier {
         if app.dashboard?.localTask(task.id)?.revision == task.revision {
           Text("Remove “\(task.title)” from the list? Running work stops; the worktree is kept.")
         } else {
-          Text("The task changed. Cancel and review it before deleting.")
+          Text(Sentences.shared.taskChanged)
         }
       }
       .sheet(isPresented: showing(.removeWithRuns)) {

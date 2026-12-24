@@ -39,7 +39,7 @@ struct TodoRepeatSection: View {
     #endif
   }
 
-  private static let note = "Completing an occurrence keeps it under Completed and adds the next one."
+  private static let note = Sentences.shared.todoRepeat
 
   @ViewBuilder private var details: some View {
     if TodoRepeat(schedule) == .weekly { WeekdayPicker(days: days) }
@@ -187,7 +187,7 @@ struct TodoStartSection: View {
       return "\(gone.name) isn't linked any more."
     }
 
-    return instances.isEmpty || syncsTodos ? nil : "Turn on Sync todos in Settings to run it on another instance."
+    return instances.isEmpty || syncsTodos ? nil : Sentences.shared.todoSyncOff
   }
 
   private var instance: Binding<String?> {

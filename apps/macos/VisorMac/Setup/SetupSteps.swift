@@ -131,7 +131,7 @@ struct SetupStepBody: View {
         SettingsList {
           Section {
             Toggle(isOn: startsTickets) {
-              Text("Start assigned Jira tickets automatically")
+              Text(Sentences.shared.jiraIntake)
               Text("New tickets assigned to you start on their own. Agents start work on them without asking.")
             }
           }

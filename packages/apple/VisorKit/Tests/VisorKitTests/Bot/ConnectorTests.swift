@@ -56,3 +56,10 @@ private func settings(_ saved: String) throws -> Connector.Settings {
   #expect(Connector.discord.update(discord) == ["homeChannel": .string("general"), "removeToken": .bool(true)])
   #expect(Connector.immich.update(immich) == ["remove": .bool(true)])
 }
+
+@Test(arguments: Connector.allCases)
+func everyConnectorAndItsFieldsHaveWords(_ connector: Connector) {
+  #expect(!connector.about.isEmpty && !connector.about.contains("{"))
+
+  for field in connector.fields { #expect(!connector.words(field).note.isEmpty, "\(field.key)") }
+}

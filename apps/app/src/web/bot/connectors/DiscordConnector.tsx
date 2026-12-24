@@ -1,3 +1,4 @@
+import { CONNECTOR_WORDS } from '@visor/shared/integrations/connector-words';
 import type { DiscordSettingsView } from '@visor/shared/integrations/discord';
 import { Input } from '@visor/ui/controls/controls';
 import { DiscordIcon } from '@visor/ui/marks/BrandIcons';
@@ -8,6 +9,8 @@ import type { DiscordDraft } from './connectors-draft';
 import { ConnectorSection } from './ConnectorSection';
 import type { ConnectorForm } from './ConnectorSection';
 import { TokenField } from './TokenField';
+
+const { about, fields } = CONNECTOR_WORDS.discord;
 
 const facts = ({ tokenSet, homeChannel }: DiscordSettingsView) => {
   if (!tokenSet) return [];
@@ -41,15 +44,15 @@ export const DiscordConnector: FC<DiscordConnectorProps> = ({
     status={saved.connection.text}
     facts={facts(saved)}
     problem={saved.status?.error}
-    description="DM Visor, or mention it in a server channel to start a thread. It answers only you, the bot's owner on Discord. Each DM or thread is a chat you can open here too, and /new in a DM starts a fresh one."
+    description={about}
   >
     <TokenField
-      label="Bot token"
+      label={fields.token.title}
       saved={saved.tokenSet}
       value={value}
       onChange={onChange}
       disabled={disabled}
-      description="From the Bot tab in the Discord developer portal. Visor keeps it in its database and never shows it again."
+      description={fields.token.note}
     />
     <TextField
       className="field field-mono"
@@ -57,11 +60,9 @@ export const DiscordConnector: FC<DiscordConnectorProps> = ({
       onChange={(channel) => onChange({ channel })}
       isDisabled={disabled}
     >
-      <Label>Home channel (optional)</Label>
+      <Label>{fields.homeChannel.title}</Label>
       <Input />
-      <Text slot="description">
-        Where crons post their replies. Right-click a channel or DM and choose Copy Channel ID.
-      </Text>
+      <Text slot="description">{fields.homeChannel.note}</Text>
     </TextField>
   </ConnectorSection>
 );

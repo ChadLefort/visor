@@ -18,9 +18,7 @@ type HubConnectorProps = {
   connection: Connection;
   problem: string | undefined;
   facts: string[];
-  placeholder: string;
-  secretLabel: string;
-  secretDescription: string;
+  words: { url: { prompt: string; note: string }; secret: { title: string; note: string } };
   value: HubDraft;
   onChange: (patch: Partial<HubDraft>) => void;
   disabled: boolean;
@@ -28,7 +26,7 @@ type HubConnectorProps = {
 };
 
 export const HubConnector: FC<HubConnectorProps> = (props) => {
-  const { name, value, onChange, disabled } = props;
+  const { name, words, value, onChange, disabled } = props;
 
   return (
     <ConnectorSection
@@ -48,11 +46,11 @@ export const HubConnector: FC<HubConnectorProps> = (props) => {
         isDisabled={disabled || value.remove}
       >
         <Label>Address</Label>
-        <Input placeholder={props.placeholder} inputMode="url" />
-        <Text slot="description">Where {name} opens in your browser.</Text>
+        <Input placeholder={words.url.prompt} inputMode="url" />
+        <Text slot="description">{words.url.note}</Text>
       </TextField>
       <TokenField
-        label={props.secretLabel}
+        label={words.secret.title}
         saved={props.secretSet}
         value={{ token: value.secret, removeToken: value.remove }}
         onChange={({ token }) => {
@@ -60,7 +58,7 @@ export const HubConnector: FC<HubConnectorProps> = (props) => {
         }}
         disabled={disabled}
         removable={false}
-        description={props.secretDescription}
+        description={words.secret.note}
       />
       {props.url && (
         <div className="bot-card-footer">

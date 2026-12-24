@@ -23,7 +23,9 @@ final class HomeAssistantForm {
   }
 
   var voiceNote: String {
-    if saved?.address == nil { return "Voice needs LAN sharing on, so Home Assistant can reach Visor." }
+    if saved?.address == nil {
+      return "Voice needs Share on this network, in Settings, Instances, so Home Assistant can reach Visor."
+    }
 
     if setupCode != nil {
       return
