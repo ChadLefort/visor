@@ -91,7 +91,7 @@
 
     func wheel(
       _ list: NSScrollView, for seconds: Double, speed: Double, back: Bool = true,
-      each: @escaping (Double, CGPoint) -> Void = { _, _ in }
+      each: @escaping (Double) -> Void = { _ in }
     ) async throws -> BenchSample {
       let shown = list.convert(list.visibleRect, to: nil)
 
@@ -117,7 +117,7 @@
 
         if whole != 0 { BenchPointer.turn(whole, over: list) }
 
-        each(elapsed, middle)
+        each(elapsed)
 
         travelled += abs(clip.bounds.minY - last)
         last = clip.bounds.minY

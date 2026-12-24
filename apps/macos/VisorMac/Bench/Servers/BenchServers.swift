@@ -14,7 +14,7 @@
           try await script.scrollServerWhileValuesArrive()
         },
         BenchStep("scroll server under the pointer", prepare: page) {
-          try await script.scrollServer { [pointer = script.pointer] _, middle in pointer.post(.mouseMoved, at: middle) }
+          try await script.scrollServerUnderPointer()
         },
       ]
     }
@@ -24,7 +24,7 @@
     fileprivate static let busyServer = "at1as0000000002"
     private static let arrivals = 0.5
 
-    func scrollServer(each: @escaping (Double, CGPoint) -> Void = { _, _ in }) async throws -> BenchSample {
+    func scrollServer(each: @escaping (Double) -> Void = { _ in }) async throws -> BenchSample {
       let list = try await settledList { [window] in BenchWindow.pageList(in: window) }
 
       list.contentView.scroll(to: CGPoint(x: list.contentView.bounds.minX, y: 0))
@@ -32,6 +32,14 @@
       try await rest(0.3)
 
       return try await wheel(list, for: BenchWindow.room(list) / Self.fast, speed: Self.fast, each: each)
+    }
+
+    func scrollServerUnderPointer() async throws -> BenchSample {
+      let list = try await settledList { [window] in BenchWindow.pageList(in: window) }
+      let shown = list.convert(list.visibleRect, to: nil)
+      let rest = CGPoint(x: shown.minX + shown.width / 4, y: shown.midY)
+
+      return try await scrollServer { [pointer] _ in pointer.post(.mouseMoved, at: rest) }
     }
 
     /// Two answers take turns on the page, twice a second, as a fresh one does each minute.
@@ -45,7 +53,7 @@
 
       var arrived = 0
 
-      return try await scrollServer { [app] elapsed, _ in
+      return try await scrollServer { [app] elapsed in
         guard elapsed >= Double(arrived + 1) * Self.arrivals else { return }
 
         app.queries.set(shown, answers[arrived % answers.count])

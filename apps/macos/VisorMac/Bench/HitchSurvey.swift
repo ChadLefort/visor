@@ -22,6 +22,9 @@
       Task {
         do {
           let window = try await BenchWindow.main()
+
+          try await BenchWindow.bringToFront(window)
+
           let script = BenchScript(window: window, frames: try BenchFrames(window: window))
           let steps = try BenchSuites.all.flatMap { suite in
             BenchSuites.steps(

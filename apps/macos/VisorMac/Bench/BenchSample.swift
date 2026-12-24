@@ -21,7 +21,8 @@
 
     static func + (one: BenchSample, other: BenchSample) -> BenchSample {
       BenchSample(
-        frames: one.frames + other.frames, stalls: one.stalls + other.stalls, mainMs: one.mainMs + other.mainMs, walls: one.walls + other.walls,
+        frames: one.frames + other.frames, stalls: one.stalls + other.stalls, mainMs: one.mainMs + other.mainMs,
+        walls: one.walls + other.walls,
         phases: one.phases.merging(other.phases, uniquingKeysWith: +),
         readings: one.readings.merging(other.readings) { $1 },
         bodies: one.bodies.merging(other.bodies, uniquingKeysWith: +),
