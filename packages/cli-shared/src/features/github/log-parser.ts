@@ -1,19 +1,23 @@
-import { parseAnsiSegments, stripAnsi } from '@visor/cli-shared/features/github/ansi';
-import type { AnsiSegment } from '@visor/cli-shared/features/github/ansi';
 import type { CliColor } from '@visor/cli-shared/theme/colors';
+import { logLineParts } from '@visor/shared/ci/log';
 
 export type GithubLogLine = {
   text: string;
   color: CliColor;
-  segments: AnsiSegment[];
+  content: string;
+  bold: boolean;
 };
+
+const ESCAPE = String.fromCharCode(0x1b);
+
+// gh prints colors in caret form (^[[36;1m).
+const withEscapes = (raw: string) => raw.replaceAll(/\^\[\[([0-9;]*)m/g, `${ESCAPE}[$1m`);
 
 const extractMessage = (raw: string): string => {
   const parts = raw.split('\t');
   const message = parts.length >= 3 ? parts.slice(2).join('\t') : raw;
-  const timestampMatch = message.match(/^\uFEFF?\d{4}-\d{2}-\d{2}T[\d:.]+Z\s?(.*)/);
 
-  return timestampMatch ? timestampMatch[1] : message;
+  return message.slice(logLineParts(message).prefix);
 };
 
 const withPrefix = (content: string, marker: string, replacement: string): string =>
@@ -58,8 +62,8 @@ const resolveContentColor = (text: string, initialColor: CliColor): CliColor => 
 };
 
 export const parseGithubLogLine = (raw: string): GithubLogLine | null => {
-  const message = extractMessage(raw);
-  const plainMessage = stripAnsi(message);
+  const message = extractMessage(withEscapes(raw));
+  const plainMessage = Bun.stripANSI(message);
 
   if (!plainMessage.trim()) return null;
 
@@ -67,18 +71,14 @@ export const parseGithubLogLine = (raw: string): GithubLogLine | null => {
 
   if (!prefixed) return null;
 
-  const text = stripAnsi(prefixed.content);
+  const text = Bun.stripANSI(prefixed.content);
 
   if (!text.trim()) return null;
-
-  const segments = parseAnsiSegments(prefixed.content).map((segment) => ({
-    ...segment,
-    bold: prefixed.forceBold || segment.bold,
-  }));
 
   return {
     text,
     color: resolveContentColor(text, prefixed.color),
-    segments,
+    content: prefixed.content,
+    bold: prefixed.forceBold,
   };
 };

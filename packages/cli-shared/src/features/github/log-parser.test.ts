@@ -12,7 +12,7 @@ describe('parseGithubLogLine', () => {
 
     expect(line.text).toBe('Install deps');
     expect(line.color).toBe('primary');
-    expect(line.segments[0].bold).toBe(true);
+    expect(line.bold).toBe(true);
   });
 
   it('converts command markers into command-prefixed lines', () => {
@@ -26,16 +26,15 @@ describe('parseGithubLogLine', () => {
     expect(line.color).toBe('secondary');
   });
 
-  it('preserves ANSI colors inside the rendered segments', () => {
-    const line = parseGithubLogLine('\u001b[31mFAILED\u001b[0m plain');
-
-    expect(line).not.toBeNull();
-
-    if (!line) return;
-
-    expect(line.text).toBe('FAILED plain');
-    expect(line.segments[0].fg).toBe('#cd3131');
-    expect(line.color).toBe('error');
+  it.each([
+    '\u001b[31mFAILED\u001b[0m plain',
+    'unit\tTests\t2026-04-02T20:00:00Z ^[[31mFAILED^[[0m plain',
+  ])('keeps the colors of %j out of its text', (raw) => {
+    expect(parseGithubLogLine(raw)).toMatchObject({
+      text: 'FAILED plain',
+      content: '\u001b[31mFAILED\u001b[0m plain',
+      color: 'error',
+    });
   });
 
   it('drops endgroup markers and empty lines', () => {
