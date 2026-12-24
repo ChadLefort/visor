@@ -71,10 +71,15 @@ struct BrowserPaneView: View {
     .onChange(of: focused && !covered, initial: true) { _, inUse in
       if inUse { ExtensionWindows.shared.use(session) }
     }
-    .task(id: app.client?.server.origin) {
-      guard let client = app.client else { return }
+    .background {
+      // oxlint-disable-next-line visor/comments -- SwiftUI can drop a window's first page when a task changes it before it was drawn
+      Color.clear
+        .task(id: app.client?.server.origin) {
+          guard let client = app.client else { return }
 
-      model.start(BrowserReach(client: client, linkedHosts: app.group.hosts))
+          model.start(BrowserReach(client: client, linkedHosts: app.group.hosts))
+        }
+        .mounted(at: .sidebar)
     }
     .paneValue(
       \.pageHistory,
