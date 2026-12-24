@@ -48,8 +48,9 @@ const keepWhileSame = () => {
   let last: readonly unknown[] = [];
 
   return (next: readonly unknown[]) => {
-    if (next.length !== last.length || next.some((item, index) => item !== last[index]))
+    if (next.length !== last.length || next.some((item, index) => item !== last[index])) {
       last = next;
+    }
 
     return last;
   };
