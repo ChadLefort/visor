@@ -14,11 +14,11 @@ import { DEMO_MODEL, VM_MODELS } from '../models';
 import { callTool, reply, resultsIn } from '../replies/replies';
 import type { ChatReply } from '../replies/replies';
 import type { PlayCommand } from '../sealed';
-import { API_FILES, OVEN_FILES } from '../split-parts/parts';
+import { FIX_FILES, OVEN_FILES } from '../split-parts/parts';
 import type { Story } from '../stories/story';
 import { git } from '../workspace';
 
-const VM_CHAT = 'API: try the oven again when it times out.';
+const VM_CHAT = 'Fix: try the oven again when it times out.';
 
 const OVEN = 'src/oven.ts';
 const MESSAGE = 'Try the oven again when it times out';
@@ -35,7 +35,7 @@ const run = (say: string, command: string) => callTool(say, 'bash', { command })
 const part = () => [
   callTool('One slow answer and the cake is gone. Giving the oven three tries.', 'write', {
     path: OVEN,
-    content: API_FILES[OVEN],
+    content: FIX_FILES[OVEN],
   }),
   run('Keeping that.', COMMIT),
   reply('The oven gets three tries now.'),

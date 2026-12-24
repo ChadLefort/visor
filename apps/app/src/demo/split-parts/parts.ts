@@ -1,5 +1,4 @@
 import { DEVBOX, MAC_MINI } from '../linked';
-import { OPEN_TICKET_FILES } from '../open-ticket';
 
 export const OVEN_FILES = {
   'src/oven.ts': `const OVEN = 'http://cake-oven:4100';
@@ -17,7 +16,7 @@ export const bakeCake = async (chamber: string) => {
 `,
 };
 
-export const API_FILES = {
+export const FIX_FILES = {
   'src/oven.ts': `const OVEN = 'http://cake-oven:4100';
 const TIMEOUT_MS = 30_000;
 const TRIES = 3;
@@ -42,12 +41,77 @@ export const bakeCake = async (chamber: string) => {
 `,
 };
 
-const late = (file: 'src/board.ts' | 'src/board.test.ts') =>
-  OPEN_TICKET_FILES[file].replaceAll('Cake missing', 'Cake is late');
+const E2E_FILES = {
+  'playwright.config.ts': `import { defineConfig, devices } from '@playwright/test';
 
-const FRONT_END_FILES = {
-  'src/board.ts': late('src/board.ts'),
-  'src/board.test.ts': late('src/board.test.ts'),
+export default defineConfig({
+  testDir: './e2e',
+  testMatch: '**/*.e2e.ts',
+  timeout: 60_000,
+  webServer: { command: 'bun run dev', port: 4173 },
+  use: { baseURL: 'http://localhost:4173' },
+  projects: [
+    { name: 'chrome', use: devices['Desktop Chrome'] },
+    { name: 'firefox', use: devices['Desktop Firefox'] },
+    { name: 'safari', use: devices['Desktop Safari'] },
+    { name: 'iphone', use: devices['iPhone 15'] },
+    { name: 'pixel', use: devices['Pixel 7'] },
+  ],
+});
+`,
+  'e2e/slow-oven.ts': `/** An oven that bakes every cake, and takes its time over each. */
+export const startSlowOven = (delayMs: number) =>
+  Bun.serve({
+    port: 4100,
+    fetch: async () => {
+      await Bun.sleep(delayMs);
+
+      return Response.json({ baked: true });
+    },
+  });
+`,
+  'e2e/slow-oven.e2e.ts': `import { expect, test } from '@playwright/test';
+
+import { startSlowOven } from './slow-oven';
+
+const CHAMBERS = ['01', '04', '07', '09', '11', '12'];
+
+for (const chamber of CHAMBERS) {
+  test(\`chamber \${chamber} gets its cake from a slow oven\`, async ({ page }) => {
+    const oven = startSlowOven(20_000);
+
+    try {
+      await page.goto('/chambers');
+
+      const card = page.getByRole('article').filter({ hasText: \`Chamber \${chamber}\` });
+
+      await expect(card).not.toContainText('Cake missing', { timeout: 30_000 });
+    } finally {
+      await oven.stop(true);
+    }
+  });
+}
+`,
+};
+
+const LOAD_FILES = {
+  'load/board.ts': `const BOARD = Bun.env.BOARD_URL ?? 'http://localhost:4173/chambers';
+const VISITORS = 10_000;
+
+const visit = async () => {
+  const response = await fetch(BOARD).catch(() => undefined);
+
+  await response?.text();
+
+  return response?.ok ?? false;
+};
+
+const visits = await Promise.all(Array.from({ length: VISITORS }, visit));
+const served = visits.filter(Boolean).length;
+
+console.log(\`\${served} of \${VISITORS} visitors saw the board\`);
+process.exit(served === VISITORS ? 0 : 1);
+`,
 };
 
 export type MachinePart = {
@@ -63,44 +127,34 @@ export type MachinePart = {
 
 export const MACHINE_PARTS: MachinePart[] = [
   {
-    title: 'API: try the oven again',
+    title: 'E2E: every page, every browser',
     brief:
-      'Chamber 09 has no cake because the oven timed out once. Make bakeCake in src/oven.ts try up to three times. The board and the docs are separate parts.',
+      'In a branch of its own, write e2e tests for a slow oven on every chamber, and run the whole suite on three browsers and two phones. The fix and the load test are separate parts.',
     instance: MAC_MINI.url,
-    branch: 'api-try-the-oven-again',
-    commit: 'Try the oven again when it times out',
-    files: API_FILES,
-    answer: 'The oven gets three tries now.',
-    workMs: 3000,
+    branch: 'e2e-every-browser',
+    commit: 'Test every chamber with a slow oven, on every browser',
+    files: E2E_FILES,
+    answer: 'All 640 e2e tests pass, on three browsers and two phones.',
+    workMs: 14_000,
   },
   {
-    title: 'Front-end: say the cake is late',
+    title: 'Load test: 10,000 visitors at once',
     brief:
-      'The chamber board says Cake missing while the oven is still trying. Make it say Cake is late in src/board.ts. The oven and the docs are separate parts.',
+      'In a branch of its own, write load/board.ts, which opens the chamber board for 10,000 visitors at once, and run it. The fix and the e2e tests are separate parts.',
     instance: DEVBOX.url,
-    branch: 'front-end-say-the-cake-is-late',
-    commit: 'Say the cake is late while the oven tries again',
-    files: FRONT_END_FILES,
-    answer: 'The board says the cake is late, not missing.',
-    workMs: 4500,
+    branch: 'load-test-visitors',
+    commit: 'Open the board for 10,000 visitors at once',
+    files: LOAD_FILES,
+    answer: '10,000 visitors at once, and the board holds.',
+    workMs: 11_000,
   },
 ];
 
-export const DOCS_PART = {
-  title: 'Docs: what a slow oven does',
+export const FIX_PART = {
+  title: 'Fix: try the oven again',
   brief:
-    'Write docs/oven.md: what happens to a chamber when the oven is slow, and how to restart it. The oven and the board are separate parts.',
-  branch: 'docs-slow-oven',
-  path: 'docs/oven.md',
-  content: `# The cake oven
-
-A slow oven gets three tries of 30 seconds each. Until one works, the board says the cake is late.
-
-If all three fail, restart it:
-
-\`\`\`sh
-bun run oven:restart
-\`\`\`
-`,
-  answer: '`docs/oven.md` says what a slow oven does.',
+    'Chamber 09 has no cake because the oven timed out once. Make bakeCake in src/oven.ts try up to three times. The e2e tests and the load test are separate parts.',
+  branch: 'fix-try-the-oven-again',
+  path: 'src/oven.ts' as const,
+  answer: 'The oven gets three tries now.',
 };

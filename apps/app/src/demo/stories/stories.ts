@@ -4,7 +4,7 @@ import type { Application } from '~/server/runtime/application';
 
 import type { demoArguments } from '../arguments';
 import { COUNCIL_STORY } from '../council/council-story';
-import { END_TO_END_STORY } from '../end-to-end/end-to-end-tests';
+import { E2E_STORY } from '../e2e-tests/e2e-tests';
 import { MAC_MINI, PEER } from '../linked';
 import { NEEDS_STORY } from '../needs/needs-story';
 import {
@@ -26,13 +26,7 @@ const OPEN_TICKET_STORY: Story = {
 
 type Flags = Pick<
   Extract<ReturnType<typeof demoArguments>, { help: false }>,
-  | 'devServers'
-  | 'openTicket'
-  | 'needsStory'
-  | 'splitParts'
-  | 'councilStory'
-  | 'endToEndTests'
-  | 'vmChat'
+  'devServers' | 'openTicket' | 'needsStory' | 'splitParts' | 'councilStory' | 'e2eTests' | 'vmChat'
 >;
 
 export const demoStories = (flags: Flags, repository: string) => {
@@ -42,7 +36,7 @@ export const demoStories = (flags: Flags, repository: string) => {
     ...(flags.needsStory ? [NEEDS_STORY] : []),
     ...(flags.splitParts ? [splitPartsStory(repository)] : []),
     ...(flags.councilStory ? [COUNCIL_STORY] : []),
-    ...(flags.endToEndTests ? [END_TO_END_STORY] : []),
+    ...(flags.e2eTests ? [E2E_STORY] : []),
     ...(flags.vmChat ? [VM_STORY] : []),
   ];
 
