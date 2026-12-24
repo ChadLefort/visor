@@ -520,7 +520,6 @@ static int CEF_CALLBACK lsh_on_before_popup(
   (void)popup_id;
   (void)target_frame_name;
   (void)target_disposition;
-  (void)user_gesture;
   (void)popupFeatures;
   (void)windowInfo;
   (void)client;
@@ -533,7 +532,7 @@ static int CEF_CALLBACK lsh_on_before_popup(
   tab_retain(tab);
   if (frame) frame->base.release(&frame->base);
   if (browser) browser->base.release(&browser->base);
-  if (url.length > 0) {
+  if (user_gesture && url.length > 0) {
     on_main(^{
       if (!tab->closed && tab->callbacks.on_before_popup) {
         tab->callbacks.on_before_popup(tab->user_data, url.UTF8String);
