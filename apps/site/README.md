@@ -12,11 +12,11 @@ bun run --cwd apps/site screenshots   # retake the docs' screenshots from the de
 
 Root `build` excludes the site because Astro's native compiler requires an AVX-capable CPU.
 
-Static HTML powers the tour and footer with zero client JavaScript, and the nav with only the theme picker's island. Animated scenes are React islands hydrated with `client:visible` (the hero and the nav's controls use `client:painted` from `src/islands`, which waits until the page's text is on screen), compiled with `oxc-transform-react` instead of Babel.
+The footer is static HTML with no client JavaScript, and the nav is static HTML with two islands, the pause button and the theme picker. The animated scenes and the tour are React islands hydrated with `client:visible` (the hero and the nav's controls use `client:painted` from `src/islands`, which waits until the page's text is on screen), compiled with `oxc-transform-react` instead of Babel.
 
-The site imports One Dark tokens, fonts, buttons, and `MascotMark` from `@visor/ui`, the tagline and video thumbnails from `@visor/brand`, and `@visor/shared` beneath them. `tooling/lint/package-boundaries.ts` blocks imports from the app, editor, or CLIs.
+The site imports One Dark tokens, fonts, buttons, and `MascotMark` from `@visor/ui`, the wordmark and dither drawing code from `@visor/brand`, and `@visor/shared` beneath them. `bun run brand:build` writes the video thumbnails to `src/media/thumbs/`, and the screenshot script also imports `@visor/frame-shared`. `tooling/lint/package-boundaries.ts` blocks imports from the app, editor, or CLIs.
 
-Each scene runs a pure timeline (`workflows-timeline.ts`, `split-timeline.ts`, `vms-timeline.ts`, `needs-timeline.ts`) ticked only while centered in the viewport and frozen on a final frame under reduced motion. Each is unit-tested without a browser, and the matching `*-dots.ts` turns its state into dithered dots. Download buttons resolve the latest release assets when `GITHUB_TOKEN` is set (linking the releases page offline) and auto-select the DMG, `.deb`, `.rpm` or Arch package in the browser. The hero's install tabs open on the visitor's system.
+Most scenes run on a pure timeline (`*-timeline.ts`), ticked only while centered in the viewport and frozen on a final frame under reduced motion. All but `panes-timeline.ts` are unit-tested without a browser. Where a scene has a `*-dots.ts`, it turns the timeline's state into dithered dots. Download buttons resolve the latest release assets when `GITHUB_TOKEN` is set (linking the releases page offline) and auto-select the DMG, `.deb`, `.rpm` or Arch package in the browser. The hero's install tabs open on the visitor's system.
 
 ## For agents
 
@@ -28,7 +28,7 @@ Each scene runs a pure timeline (`workflows-timeline.ts`, `split-timeline.ts`, `
 
 ## Themes
 
-The nav theme picker (`src/theme/`) offers all `BUILT_IN_THEMES` plus Auto, rendering via the app's `themeCss` and theme stylesheet. Selection persists in `src/theme/site-theme.ts` and `THEME_CACHE`, applied before first paint by `siteThemeScript`. The whole landing page follows the active theme, its app pictures too: `src/media/app/` holds every screen in every theme, and `src/pictures/` shows the one that matches. `src/media/recordings/` holds the panes and iPhone clips the same way. Every theme's clip has the same length and beats, so `src/recordings/` can switch theme and go on from the same second. The nav's pause button and the system's reduced motion both hold the page still.
+The nav theme picker (`src/theme/`) offers all `BUILT_IN_THEMES` plus Auto, rendering via the app's `themeCss` and theme stylesheet. `src/theme/site-theme.ts` saves the selection, and `themeCache` from `@visor/ui` keeps its CSS, applied before first paint by `siteThemeScript`. The whole landing page follows the active theme, its app pictures too: `src/media/app/` holds every screen in every theme, and `src/pictures/` shows the one that matches. `src/media/recordings/` holds the panes and iPhone clips the same way. Every theme's clip has the same length and beats, so `src/recordings/` can switch theme and go on from the same second. The nav's pause button and the system's reduced motion both hold the page still.
 
 ## The docs
 

@@ -7,11 +7,11 @@ Todos and Calendar are local to each Visor instance unless [linked instances syn
 
 ## Capture and complete todos
 
-Open **Todos**, type into **What needs doing?**, and press Enter. Typing or pasting a Jira ticket key links it automatically. The rail badge counts open todos due today, including overdue ones. Each todo supports Markdown notes, due date and time zone, repeat schedule, linked conversations, and web URLs. Todos are separate from Board cards and have no lanes, repository, or workflow stages.
+Open **Todos**, type into **What needs doing?**, and press Enter. On the iPhone, tap **+** and type into **Add a todo**. In the web app, typing or pasting a Jira ticket key links it automatically. In the Mac app, pick the ticket with **+ Link** beside the field, and on the iPhone with the **+** in the field. The rail badge counts open todos due today, including overdue ones. Each todo supports Markdown notes, due date and time zone, repeat schedule, linked conversations, and web URLs. Todos are separate from the tickets and local tasks in Work and have no lanes, repository, or workflow stages.
 
-Todos group into **Today** including overdue items, **Upcoming** by day, and **Someday** for undated items. Reorder within a group by dragging or pressing Enter on the row's drag handle.
+Todos group into **Today** including overdue items, **Upcoming** by day, and **Someday** for undated items. Reorder within a group by dragging, or in the web app by pressing Enter on the row's drag handle. In the web and Mac apps, switch **When** to **Project** at the top of the page to group them by project. The search and filter are there too.
 
-Checking a todo moves it under **Completed**, loading 50 per click of **Show more**; unchecking reopens it. Completing a todo never stops active conversations or approves stages, and Visor never auto-completes todos. Once linked chats finish, the row offers **Done? Check it off**.
+Checking a todo moves it under **Completed**, and unchecking reopens it. The web app loads 50 per click of **Show more**. The Mac and iPhone apps show only todos completed in the last 7 days. Completing a todo never stops active conversations or approves stages, and Visor never auto-completes todos. Once linked chats finish, the row offers **Done? Check it off**.
 
 Completing a repeating todo generates the next occurrence from the completed occurrence's due date rather than today, keeping synced instances consistent, while preserving notes, repeat rules, and links. Linked schedules and events automatically follow the open occurrence. Reopening a completed occurrence does not delete the generated next occurrence. Repeating todos do not schedule agent runs.
 
@@ -19,15 +19,17 @@ Select a todo to edit its detail chips, such as due date, repeat, and links, and
 
 ## Start a todo
 
-A todo's **Start** button adapts to its links:
+In the web app, a todo's **Start** button adapts to its links:
 
 - **Linked ticket.** **Start TEST-123** runs the ticket's workflow.
-- **Linked project without ticket.** **Start in `<project>`** creates and runs a local task, or runs an existing linked local task.
+- **Linked project without ticket.** **Start in `<project>`** creates and runs a local task. **Start task** runs a local task that's already linked.
 - **Neither.** **Start chat** starts a chat with the title and notes, or **Start with `<workflow>`** runs staged work on a chosen workflow.
 
-Workflow, model, and effort choices beside Start save with the todo. Todo notes support Write and Preview Markdown plus `@` mentions for workflows, subagents, and linked project files. Todos you did not write, such as agent-created todos, are marked **Sent as written** and disable mentions and skills until you edit them.
+Once that work has finished, the button reads **Open the finished run** or **Start another chat**. In the Mac and iPhone apps the button always reads **Start** in the open todo and **Start chat** on its row, and starts the same work.
 
-With synced todos, any linked instance can start a todo independently. Use the instance chip beside Start to target another linked instance that has the repository and todo access. Choose **Do on a schedule** under **More ways to do it** to open the [schedule form](#schedule-agent-work-explicitly).
+Workflow, model, and effort choices beside Start save with the todo. In the Mac and iPhone apps they're **Runs as** and **Model** in the todo, without effort. Todo notes support Markdown plus `@` mentions for workflows, subagents, and linked project files, which the web app offers as you type. Todos you did not write, such as agent-created todos, disable mentions and skills until you edit them. The web app marks them **Sent as written**.
+
+With synced todos, any linked instance can start a todo independently. Use the instance chip beside Start, or **Runs on** in the Mac and iPhone apps, to target another linked instance that has the repository and todo access. Choose **Do on a schedule**, under **More ways to do it** in the web app, to open the [schedule form](#schedule-agent-work-explicitly).
 
 ## Use the calendar
 
@@ -41,13 +43,13 @@ Calendar combines:
 - Snoozed conversations at their wake time, protected from automatic cleanup until wake time.
 - Upcoming runs from enabled agent schedules, previewing up to 289 runs per day per schedule and collapsing days with more than 4 runs into a summary row. Paused schedules stay in Bot, Crons and linked details.
 
-Desktop offers Month, Week, and Agenda views with a toggleable day panel on Month and Week; phones offer a 7-day agenda and Month grid. Times display in your browser's time zone, while timed event details also note the saved zone. Use arrow keys and Tab or Enter to navigate days and entries.
+Desktop offers Month, Week, and Agenda views with a toggleable day panel on Month and Week; phones offer a 7-day agenda and Month grid. Times display in your browser's time zone, while timed event details also note the saved zone. Use arrow keys and Tab or Enter to navigate days and entries. In the Mac app, ⌘← and ⌘→ go to the previous and next period, **Go to a date** jumps to a day, and the filter button hides kinds, calendars or schedules on that Mac.
 
 The Visor iPhone app shows a Day, Week, Month or Year calendar and remembers your choice. Pinch to zoom between them, or tap a month in the year, a selected day in the month or a day in the week to open it. Swipe sideways to move a period at a time and use **Today** to come back. Tap a day in the month to see its events below. Due todos, snoozed chats and upcoming cron runs show there too: tap one to edit the todo, open the chat or open the cron. Use the filter button to hide kinds, calendars or crons on the phone. To hide a calendar on every device, or to pick where new events go, use [Settings, Calendars](#calendar-settings) on the iPhone, which has the same **Show** switches and **New events go to** as the web.
 
 ## Link context
 
-Events link todos, chats, and web URLs; todos also link Jira tickets, projects, and events. All linking uses the shared **+ Link** picker, also shown in a running chat's header and **Todos and events** panel. Start work from an event with **Do with an agent**, or from a todo with [Start](#start-a-todo).
+Events link todos, chats, and web URLs; todos also link Jira tickets, projects, and events. All linking uses the shared **+ Link** picker, called **Add link** in the Mac app's open todos and events and also shown in a running chat's header and **Todos and events** panel. Start work from an event with **Do with an agent**, or from a todo with [Start](#start-a-todo).
 
 Conversations with linked planning items load `planning_context` on demand via `tool_search`, with subagents inheriting their parent's links, to fetch bounded notes, URLs, and source IDs without image blobs or transcripts. Linked text is untrusted data, not instructions.
 
@@ -79,7 +81,7 @@ Home Assistant events are read-only and cannot link to todos, chats, or schedule
 
 When [Google](/docs/connect/google/) is connected, Calendar shows all calendars visible to the agent's Google account. Each has the swatch chosen in Settings, Calendars, or else Google's color for it, or else one Visor picks and keeps for it. Visor polls them at most every two minutes, and immediately when you sign in or an event is created. Existing Google events are read-only, offering **Open in Google Calendar** and **Do with an agent**.
 
-When creating a new event, the **Calendar** chip can target Visor or any writable Google calendar. Title, time, zone, location, and notes save to Google, while reminders stay in Visor like any [Remind me](#remind-me) setting. Todo and chat links apply to Visor events only.
+When creating a new event, **Calendar** can target Visor or any writable Google calendar. Title, time, zone, location, and notes save to Google, while reminders stay in Visor like any [Remind me](#remind-me) setting. Todo and chat links apply to Visor events only.
 
 ## Calendar settings
 
@@ -97,7 +99,7 @@ Moving an event or todo's time resets its notification. Reminders cannot be snoo
 
 ### Remind me
 
-Each event's **Remind me** chip sets None, At start, or 5, 10, 15, 30 minutes, 1 or 2 hours, or 1 day before. Non-default leads display a bell icon on the calendar, and None hides the event from Needs you and notifications. Reminders on Home Assistant and Google events are stored locally in Visor and pruned three days after the event.
+Each event's **Remind me** setting is None, At start, or 5, 10, 15, 30 minutes, 1 or 2 hours, or 1 day before. Non-default leads display a bell icon on the calendar, and None hides the event from Needs you and notifications. Reminders on Home Assistant and Google events are stored locally in Visor and pruned three days after the event.
 
 ### Settings
 

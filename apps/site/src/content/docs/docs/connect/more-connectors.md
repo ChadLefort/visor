@@ -3,7 +3,7 @@ title: Vaultwarden and Homepage
 description: Give the agent its own password vault, and show Visor's status in a Homepage dashboard.
 ---
 
-Both connectors live under **Bot**, **Connectors**, belong to this instance, and never send saved secrets back to the browser.
+Both connectors live under **Bot**, **Connectors**, belong to this instance, and never send saved secrets back to the browser. The iPhone app shows only Vaultwarden's status, under **Settings**, **Connectors**.
 
 ## Vaultwarden
 
@@ -31,7 +31,7 @@ Chats without a project get the `vault` tool, whose `action` picks what it does:
 
 - `logins` lists entry names, usernames and sites, never passwords.
 - `fill_login` fills a username, password or one-time code only on the login's matching site over HTTPS or a local address.
-- `save_login` generates a password, saves the login to the shared collection and fills the form.
+- `save_login` generates a password, saves the login and fills the new-password field. The login goes to the shared collection if you set one, otherwise to the agent's own vault.
 
 Visor redacts filled values from all subsequent page reads.
 

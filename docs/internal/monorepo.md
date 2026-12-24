@@ -5,13 +5,13 @@ Visor is a single Bun workspace with one lockfile and root-level checks. `apps/`
 ## Layout
 
 - Apps import packages, never other apps (only tests and fixtures may load another built app). Packages never import apps.
-- `apps/app` is the dashboard, server, and desktop app; root scripts delegate to it.
+- `apps/app` is the dashboard, the server, and the Linux desktop app; root scripts delegate to it.
 - `apps/cli` is the `visor` CLI (`apps/cli/tooling` + `packages/cli-shared`). See [CLI internals](cli.md).
 - `apps/browser-extension` is the Chrome MV3 extension, importing only shared schemas and small UI controls.
 - `apps/frame` holds the `/frame/` wall-frame page for Chrome 106 WebView (budgets in `build/bundle.test.ts`) and its Kotlin app in `android/` ([README](../../apps/frame/README.md)).
 - `apps/home-assistant` holds the Home Assistant integration and Voice PE firmware with no workspace imports.
 - `apps/push-relay` is the stateless Cloudflare Worker that signs iPhone pushes and delivers them to APNs. See [Notifications](ios-app.md#notifications-and-the-live-activity).
-- `apps/ios` is the native SwiftUI iPhone app and `apps/macos` the native Mac app, each its own Xcode project outside the Bun workspace. Neither reads the other's files. See [iOS app](ios-app.md).
+- `apps/ios` is the native SwiftUI iPhone app and `apps/macos` the native Mac app, each its own Xcode project outside the Bun workspace. Neither reads the other's files. The Mac download is `apps/macos` with the backend from `apps/app` inside. See [iOS app](ios-app.md).
 - `packages/apple` holds the Swift both build: `VisorKit` (the client, its models and rules, no views), `VisorUI` (views and state), `VisorLook` (the colors and marks the phone's widgets draw with too), `GhosttyVT` and `WhisperCore`. It has no `package.json`.
 - `apps/site` is the Astro marketing site and Starlight docs. See [Marketing site](#marketing-site).
 - The root holds the lockfile, `bunfig.toml`, Fallow/React Doctor/Playwright configs, docs, and repo-wide `tooling/`. Per-app build tooling stays in the app (like `apps/app/src/build`).
@@ -23,17 +23,18 @@ Visor is a single Bun workspace with one lockfile and root-level checks. `apps/`
 
 Packages export TypeScript source directly with no build step.
 
-| Package                                                          | Contents                                                                                   | May import                     |
-| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------ |
-| [`@visor/shared`](../../packages/shared/README.md)               | Client/server types, schemas, and rules (no React)                                         | npm only                       |
-| [`@visor/frame-shared`](../../packages/frame-shared/README.md)   | What the server, web settings, iPhone app and the wall frame's clients agree on (no React) | shared                         |
-| [`@visor/antigravity`](antigravity.md)                           | Antigravity ACP agent relay, session runner, and turn tool (no React)                      | shared                         |
-| [`@visor/brand`](../../packages/brand/README.md)                 | the mascot, palette, wordmark, and brand asset renderers (no React)                        | shared, antigravity            |
-| [`@visor/ui`](../../packages/ui/README.md)                       | Controls, overlays, commands, keymap, Vim, themes, styles, API helpers ([UI](ui.md))       | shared, antigravity, brand     |
-| [`@visor/testing`](../../packages/testing/README.md)             | Shared test utilities (tests and test tooling only)                                        | shared, antigravity, brand, ui |
-| [`@visor/editor`](../../packages/editor/README.md)               | In-app editor and Code view                                                                | shared, antigravity, brand, ui |
-| [`@visor/design-system`](../../packages/design-system/README.md) | Tokens, brand book, guidelines, and logos (readable anywhere)                              | nothing (tooling: shared, ui)  |
-| `@visor/app`                                                     | Everything else                                                                            | all of the above               |
+| Package                                                          | Contents                                                                                   | May import                                   |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------- |
+| [`@visor/shared`](../../packages/shared/README.md)               | Client/server types, schemas, and rules (no React)                                         | npm only                                     |
+| [`@visor/frame-shared`](../../packages/frame-shared/README.md)   | What the server, web settings, iPhone app and the wall frame's clients agree on (no React) | shared                                       |
+| [`@visor/antigravity`](antigravity.md)                           | Antigravity ACP agent relay, session runner, and turn tool (no React)                      | shared, frame-shared                         |
+| [`@visor/brand`](../../packages/brand/README.md)                 | the mascot, palette, wordmark, and brand asset renderers (no React)                        | shared, frame-shared, antigravity            |
+| [`@visor/ui`](../../packages/ui/README.md)                       | Controls, overlays, commands, keymap, Vim, themes, styles, API helpers ([UI](ui.md))       | shared, frame-shared, antigravity, brand     |
+| [`@visor/testing`](../../packages/testing/README.md)             | Shared test utilities (tests and test tooling only)                                        | shared, frame-shared, antigravity, brand, ui |
+| [`@visor/editor`](../../packages/editor/README.md)               | In-app editor and Code view                                                                | shared, frame-shared, antigravity, brand, ui |
+| [`@visor/design-system`](../../packages/design-system/README.md) | Tokens, brand book, guidelines, and logos (readable anywhere)                              | nothing (tooling: shared, ui)                |
+| `@visor/app`                                                     | Everything else                                                                            | all of the above                             |
+| [`@visor/cli-shared`](../../packages/cli-shared/README.md)       | Commands and TUI of the `visor` CLI, which only CLIs import                                | shared, brand                                |
 
 - `tooling/lint/package-boundaries.test.ts` enforces this table, blocks package imports into `apps/app/src/`, checks declared npm deps, and blocks shipping code from importing `@visor/testing`.
 - Export only cross-package entrypoints in `package.json`; use relative imports internally. `@visor/editor` exposes internal test helpers to app tests via one `testing/*` export.
@@ -46,7 +47,7 @@ Packages export TypeScript source directly with no build step.
 ### HTTP and wire data
 
 - [`apps/app/src/server/api/api.ts`](../../apps/app/src/server/api/api.ts) is the Hono composition root behind TanStack Start's `/api/$` route, owning admission limits, aborts, and shutdown drain. [`apps/app/src/lib/http`](../../apps/app/src/lib/http) provides HTTP helpers and imports no feature code beyond types.
-- Preserve middleware order (logging, security headers, Host, keyed routes, Origin, sign-in/out, owner session) and central error handling. [`request-policy.ts`](../../apps/app/src/server/auth/request-policy.ts) owns Host, Origin, and Sec-Fetch-Site rules; [`keyed-routes.ts`](../../apps/app/src/server/api/keyed-routes.ts) mounts key-authenticated routes.
+- Preserve middleware order (logging, security headers, MCP and local launch, Host, routes other sites may call, foreign Origin, keyed routes, full Origin check, frame and sign-in/out, owner session) and central error handling. [`request-policy.ts`](../../apps/app/src/server/auth/request-policy.ts) owns Host, Origin, and Sec-Fetch-Site rules; [`keyed-routes.ts`](../../apps/app/src/server/api/keyed-routes.ts) mounts key-authenticated routes.
 - Each feature's `route.ts` mounts full paths under `/api` so clients always use `hc<FeatureApp>('/api')`. Inject narrow services only, never `Application`.
 - Validate HTTP, linked-instance, and URL data with `zod/mini` schemas in `packages/shared`, deriving types via `z.infer`.
 - Use [shared middleware](../../apps/app/src/lib/http/middleware.server.ts) (`jsonBody`, `parsedBody` with byte limits, `queryOf`, `paramOf`, `c.req.valid`, and `requestContext(c)` for aborts).
@@ -57,7 +58,7 @@ Packages export TypeScript source directly with no build step.
 ### Data and runtime
 
 - Only [`owned-store.ts`](../../apps/app/src/server/database/owned-store.ts) opens and locks the app SQLite database. Use Drizzle for app tables and reserve raw SQL for migrations, setup, and backups ([migration workflow](testing.md#database-migrations)).
-- Access Pi Durable tables only through its APIs. Register tools and prompt sections in `apps/app/src/server/runtime/application.ts`, deferring seldom-used tools behind `tool_search` with a prompt summary.
+- Access Pi Durable tables only through its APIs. Register tools and prompt sections in `apps/app/src/server/runtime/extensions.ts`, deferring seldom-used tools behind `tool_search` with a prompt summary.
 
 ### Error reports
 
@@ -97,7 +98,7 @@ Error reporting is opt-in to Sentry. [`apps/app/src/server/error-reports`](../..
 [`apps/site/README.md`](../../apps/site/README.md) covers site dev (Astro static site with Starlight docs at `/docs`).
 
 - `bun run site:dev` runs on port 3180, and `bun run check` runs `bun run site:typecheck`. Root `build` and `typecheck` skip the site because deploy machines don't serve it and Astro requires AVX.
-- `tooling/lint/package-boundaries.ts` restricts site imports to `@visor/design-system`, `@visor/ui`, `@visor/brand`, `@visor/shared`, and its own packages.
+- `tooling/lint/package-boundaries.ts` restricts site imports to `@visor/design-system`, `@visor/ui`, `@visor/brand`, `@visor/shared`, `@visor/frame-shared`, and its own packages, plus `@visor/testing` in tests.
 - Commit encoded web media under `apps/site/src/media`; keep masters out of Git. Deploy manually to Cloudflare (`apps/site/wrangler.jsonc`) with `bun run site:deploy` or the manual Site workflow.
 
 ## Chrome extension

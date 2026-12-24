@@ -4,7 +4,7 @@ Storybook: [`packages/ui/src/controls/controls.Switch.stories.tsx`](../../../../
 
 An on or off setting that applies at once, with its label on the left and the track on the right.
 
-**Use it** for settings that take effect immediately ("Auto mode", "Compact sidebar"). React Aria `Switch` with class `switch` and a `.switch-track` child.
+**Use it** for settings that take effect immediately ("Messages on opposite sides", "System alerts"). React Aria's `SwitchField` around a `SwitchButton` with class `switch` and a `.switch-track` child.
 
 - Track: 36 by 20px pill, `panel-light` with a 1px inset `border`; the 14px knob is `muted`.
 - On: the track fills `accent` and the knob turns `on-accent`, sliding 16px right.

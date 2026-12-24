@@ -19,7 +19,7 @@ Only Playwright launches a browser; [`browser-tests.test.ts`](../../tooling/test
 | `bun run e2e`, `e2e:visual`     | End-to-end and visual regression tests                                                            |
 | `bun run test:timings`          | Refreshes `tooling/test-lanes/test-timings.json` (orders slow files first and balances CI shards) |
 
-- Always run from the repo root, `tooling/` or a workspace package dir so `bunfig.toml` preloads the test guard, [`test-preload.ts`](../../packages/testing/src/isolation/test-preload.fixture.ts). It gives each file a temp home. The root and `apps/app` load it through `apps/app/src/test-setup.ts`, which adds the app's logging. Elsewhere, tests hit your real home. A new workspace needs a `bunfig.toml` of its own, which `test-preload.test.ts` checks.
+- Always run from the repo root, `tooling/` or a workspace package dir so `bunfig.toml` preloads the test guard, [`test-preload.fixture.ts`](../../packages/testing/src/isolation/test-preload.fixture.ts). It gives each file a temp home. The root and `apps/app` load it through `apps/app/src/test-setup.ts`, which adds the app's logging. Elsewhere, tests hit your real home. A new workspace needs a `bunfig.toml` of its own, which `test-preload.test.ts` checks.
 - Plain multi-file `bun test` requires `--isolate`. React Aria checks DOM presence once at import, so a non-DOM file breaks later component tests, and only the first file receives the 30 s default timeout. Never set custom timeouts.
 - Run the full suite only before releases or when requested.
 - Local runs use 4 workers (6 flaked on shared fixtures/timers on a 12-core Mac; CI uses 1). If a test flakes under parallelism, fix its timing or shared state rather than lowering workers.
@@ -67,7 +67,7 @@ Tests must never touch owner config, credentials, CLIs, or network (Git config, 
 
 `bun install` wires Git hooks via `tooling/git-hooks.ts`. Fix reported issues instead of suppressing them.
 
-- `pre-commit` runs statement spacing, Bun formatting on staged files, and `bun run check`; `pre-merge-commit` checks merges (cherry-picks, rebases, and fast-forwards skip hooks).
+- `pre-commit` runs statement spacing, Bun and Swift formatting on staged files, and `bun run check`; `pre-merge-commit` checks merges (cherry-picks, rebases, and fast-forwards skip hooks).
 - `bun run check` ([`tooling/check/check.ts`](../../tooling/check/check.ts), ~20 s) validates types, formatting, generated files, lint, Fallow, React Compiler, size budgets, and the `bun run` commands, links and repo paths docs name, against the working tree. Its generated-file, budget and docs stages run test files of their own.
 - After an agent CLI updates, run `bun run agent-commands`. It compares the terminal agents' `/` menus in [`terminal-agent-commands.ts`](../../packages/shared/src/terminal/terminal-agent-commands.ts) with the agents installed on this Mac (Codex's from its published source for that version). It fails on a listed command the agent dropped, and lists the ones it added.
 - Run `bun run frame:test:kotlin`, E2E/visual tests, `bun run storybook:test`, `bun run build`, bench, and `bun run health:coverage` manually (`health:coverage` writes `coverage/`, reused until deleted).
@@ -78,7 +78,7 @@ Tests must never touch owner config, credentials, CLIs, or network (Git config, 
 
 ### CI and releases
 
-- [Checks workflow](../../.github/workflows/checks.yml) runs `check`, sharded Bun and browser tests (2 shards), and Kotlin when the change reaches it; PRs run affected tests only.
+- [Checks workflow](../../.github/workflows/checks.yml) runs `check`, sharded Bun and browser tests (2 shards), and Kotlin when the change reaches it; PRs run affected tests only. On a private repository Checks and E2E run only when started by hand, and Release doesn't run.
 - Pushing a `v<version>` tag triggers [Release workflow](../../.github/workflows/release.yml) (requires matching `apps/app/package.json` version, `CHANGELOG.md` entry, and secrets from `bun run release:secrets`). Run `notarytool` under `caffeinate -d` with screen unlocked, keep the frame keystore matching the installed app, and update Homebrew with `bun run release:cask`.
 
 ## What to test
@@ -146,12 +146,12 @@ Never edit shipped migrations or run `drizzle-kit push`. Inspect profiles only o
 ### iPhone snapshots
 
 - `apps/ios/VisorSnapshotTests` renders key views with pinned `swift-snapshot-testing` against PNGs in `__Snapshots__`:
-  - Home greeting and cards, Needs you rows, chats select mode, and Work's Assigned tickets.
-  - Transcript with tool call, chat and new-chat composers, and the new chat's Where sheet.
-  - Terminal composer and key bar, Rex pane peek and move overlay, and linked Visors' Rex sections.
-  - Linked instances' backend status, and Lock Screen and island Live Activities.
+  - Sign-in screen, Home greeting and cards, Needs you rows, chats select mode, Work's Assigned tickets, and a bar pinned over a list.
+  - Transcript with tool call, message with a file chip, chat and new-chat composers, the new chat's Where sheet, the tool and context sheets, and the model picker.
+  - Terminal composer and key bar, terminal chat approval and problem, Rex pane peek and move overlay, and linked Visors' Rex sections.
+  - Linked instances' backend status, Lock Screen and island Live Activities, and the Ask Visor, Needs you and Working widgets.
   - Usage sheet, and model providers and their sign-in sheet with a code to paste or a device code.
-- Uses `FixtureVisor` over `VisorKit`'s captured fixtures, debug stand-in Live Activities, and a fixed 10:00 AM test clock.
+- Uses `FixtureVisor` over `VisorKit`'s captured fixtures and debug stand-in Live Activities. Only the Home greeting has a fixed time, 10:00 AM. Other views read the real clock, so give a fixture's relative dates a set distance from now.
 - Run `bun run ios:snapshots` (`--update` to record). [`ios-snapshots.ts`](../../tooling/ios/ios-snapshots.ts) boots a fresh iPhone 17 on iOS 27.2 (24B8117) in dark mode (One Dark, Reduce Motion on) and deletes it afterward; running outside this script fails. Tolerance allows CIE delta E of 5 per pixel and 1 in 10,000 pixels (~300 px) beyond that for glass antialiasing.
 - Snapshot PNGs sit beside source and are excluded from the app bundle via `EXCLUDED_SOURCE_FILE_NAMES` (Xcode ignores directory exceptions and emits libpng warnings).
 - Record and compare on the same Mac, inspect diffs before committing, and check failures in `test-results/ios-snapshots`. The run builds from scratch and fails on any compiler or concurrency warning.
@@ -162,5 +162,5 @@ See [bench](bench.md) for commands and metrics.
 
 - Prove performance changes with `bun run bench --compare`. After intentional shifts, run three times, update with `bun run bench:baseline`, and commit.
 - Prove native Mac app performance changes with `bun run bench --only mac --compare` on the Mac its baseline comes from (an M1 Pro; `bun run bench:baseline --only mac` after three runs there), or on yours against your own `--baseline <file>`. `bun run bench:nightly --only mac` is its nightly lane. See [Mac](bench.md#mac).
-- Bundle sizes gate first loads, failing the build past [`first-load-budget.ts`](../../apps/app/desktop/first-load-budget.ts) or 500 kB per chunk (raise budgets only for pre-render necessities).
+- Bundle sizes gate first loads, failing the build past the limits in [`first-load-budget.ts`](../../apps/app/desktop/first-load-budget.ts) for a page's first load or for one file, now 577 kB (raise budgets only for pre-render necessities).
 - Count operations instead of timing them via [`work-count.fixture.ts`](../../apps/app/src/server/work-count.fixture.ts), marking known costs with `it.failing`. Colocate microbenchmarks as `<module>.bench.ts`.

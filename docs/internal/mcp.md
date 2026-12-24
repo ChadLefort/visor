@@ -41,7 +41,7 @@ A client's chat (`chats.ts`) has the key `mcp-<client id>` and the client's name
 
 The API leaves an event-stream response's request to the route that sent it, so `route.ts` releases a 2025 client's request once its stream was read or dropped.
 
-The MCP tasks extension is not built (the pinned `@modelcontextprotocol/server` ships only `ext/skills`), so every tool returns a single synchronous result.
+Visor doesn't use the MCP tasks extension (`ext/tasks` in `@modelcontextprotocol/server`), so every tool returns a single synchronous result.
 
 ## Visor's own MCP servers
 

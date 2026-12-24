@@ -36,16 +36,15 @@ Bypassing any of these boundaries is a vulnerability:
 
 - Ordinary chats using their allowed tools. Ordinary chats run unsandboxed by design; only memory reviews run in a sandbox, and chats and crons you put in a VM run there.
 - Users you allowed to message the bot via Discord or voice exercising ordinary chat capabilities.
-- Documented sandbox limits. The sandbox protects listed secret stores, not the whole machine or the network.
+- Documented sandbox limits. The sandbox closes off files and commands, not the web. A sandboxed chat can still open pages, also on this machine's own ports, where Visor's sign-in is the boundary.
 - Documented workflow guard limits. The guard inspects top-level commands, not what invoked scripts do internally. Protect your default branch on GitHub as well.
-- The local DevTools port of the desktop browser pane or a configured Chrome instance. Chrome exposes DevTools locally without auth, so other local processes can reach it.
+- The local DevTools port of the Linux app's browser pane or of a Chrome instance you configured. Chrome exposes DevTools locally without auth, so other local processes can reach it. The Mac app's browser pane opens no port.
 - A reverse proxy on the same machine making its clients look local: they share one sign-in rate limit, and device sign-in can't tell them apart.
 - Anything a process holding a valid MCP token does within that token's tier. A client token is briefly visible to other local users in the process list while `visor mcp connect claude` runs.
-- On Linux, the sandbox can't block Visor's own port; the MCP token and sign-in are the boundary there.
 - An Antigravity model's own shell and file tools. They run outside the workflow guard and the sandbox; the guard covers only the calls Antigravity makes to Visor's tools.
 - Browsers sending cookies by host, not port: a program serving another port on the same host can receive the session cookie if you visit it in the same browser profile. Visor refuses background requests from other ports' pages, but not a replayed cookie.
 - DNS rebinding between Visor's check and the browser's own lookup when opening a page-named favicon or a lent pane address.
-- iPhone notifications go through the publisher's relay and Apple, which can read the alert text after Visor masks what looks like a secret. Anyone holding a phone's push token can make an unsigned alert appear; the app won't act on it.
+- iPhone notifications go through the publisher's relay and Apple. Alerts are encrypted for the phone, so both see only a placeholder. Live Activities can't be encrypted, so both can read their text after Visor masks what looks like a secret. Anyone holding a phone's push token and the credential the relay gave that phone can make an unsigned alert appear; the app won't act on it.
 - Phone setup on port 3140 is plain HTTP; only the certificate fingerprint in the QR code and in Settings is out of a network attacker's reach. A removed instance keeps what it already synced, so change the password after removing a machine you no longer control.
 - Two-factor backup codes and the authenticator secret are encrypted with a key in the same profile database. Reading that database is already owner access.
 - A person holding an unlocked phone that is signed in.

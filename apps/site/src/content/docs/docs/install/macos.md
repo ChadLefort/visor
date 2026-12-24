@@ -39,7 +39,7 @@ Inspect the signature with `codesign -dv --verbose=2 /Applications/Visor.app` an
 
 ## First launch
 
-Visor signs in automatically with your Mac's device key and opens the [setup page](/docs/install/first-launch/) ([signing in](/docs/install/signing-in/)). Setup doesn't request macOS permissions upfront; macOS prompts when needed, and Settings, macOS permissions links to each System Settings pane ([macOS permissions](/docs/settings/desktop/#macos-permissions)).
+Visor signs in automatically with your Mac's device key and opens the [setup page](/docs/install/first-launch/) ([signing in](/docs/install/signing-in/)). Setup's **Permissions** step lists the macOS permissions Visor can use, with a button to the System Settings pane of each one that isn't on yet. Turn on what you'll use. The same list stays in Settings, Permissions ([macOS permissions](/docs/settings/desktop/#macos-permissions)).
 
 ## Close and quit
 
@@ -54,3 +54,5 @@ Stop the backend, quit Visor, then replace `/Applications/Visor.app` with the ne
 ## Uninstall
 
 Stop the backend, quit Visor and remove `/Applications/Visor.app` (or run `brew uninstall --cask visor`). Delete `~/.config/visor` to remove conversations, settings and connector secrets, or run `brew uninstall --zap --cask visor` to also remove the app's own files, such as its browser profile in `~/Library/Application Support/dev.visor.native` ([where your data lives](/docs/install/data/)). Delete the `visor.native` items in Keychain Access to clear the app's saved sign-ins.
+
+None of that removes your [backups](/docs/install/data/#backups) in `~/.visor-backups`, which hold copies of your chats, connector secrets and model sign-ins. The model sign-ins themselves are in `~/.pi/agent/auth.json`, which Pi uses too. If you clicked **Use in Terminal too**, also delete the `~/.local/bin/visor` link.

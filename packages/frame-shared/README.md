@@ -1,6 +1,6 @@
 # @visor/frame-shared
 
-The wall frame's contract: what Visor's server, web settings, iPhone app and the frame's own web and Android clients agree on.
+The wall frame's contract: what Visor's server, web settings, iPhone and Mac apps and the frame's own web and Android clients agree on.
 
 ## Run, build and test
 

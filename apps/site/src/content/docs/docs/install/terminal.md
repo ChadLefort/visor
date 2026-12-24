@@ -72,4 +72,4 @@ visor durable stop
 rm -rf ~/.local/share/visor ~/.local/bin/visor
 ```
 
-Delete `~/.config/visor` too if you want to remove your chats and settings ([where your data lives](/docs/install/data/)).
+Delete `~/.config/visor` too if you want to remove your chats and settings ([where your data lives](/docs/install/data/)). [Backups](/docs/install/data/#backups) in `~/.visor-backups` hold copies of them and your model sign-ins, and the sign-ins themselves are in `~/.pi/agent/auth.json`, which Pi uses too.

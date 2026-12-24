@@ -14,11 +14,11 @@ Open **Browser** from the slide-out or command palette, or pin it to the tab bar
 
 With nothing running or remembered, the list says so, and in a linked group it names the instance you're viewing, like **No sites running on Mac M3**, so you know which machine was asked. Switch instances from the top of the slide-out to check another.
 
-Type or paste any URL to open an unlisted page. Worktree dev servers also show as chips under replies and in ticket details; tapping a chip or any localhost or network server link in chat opens Browser.
+To open an unlisted page, tap **New page** at the top right and type or paste its URL. Worktree dev servers also show as chips under replies and in ticket details; tapping a chip or any localhost or network server link in chat opens Browser.
 
 ## Phone and Desktop
 
-The browser bar shows the address, which you can tap, and a `...` menu. The menu has **Back**, **Forward**, **Reload**, **Copy address** and **Open in Safari**. **New** clears the page and shows running or recent sites. The menu also switches between two layouts and sets the desktop screen size:
+The browser bar shows the address, which you can tap, and a `...` menu. The menu has **Back**, **Forward**, **Reload**, **Copy address** and **Open in Safari**. For a dev server, **Copy address** gives the address on your computer, like `http://localhost:5173`, and Safari [can't open the page](#sites-on-your-network). **New** clears the page and shows running or recent sites. The menu also switches between two layouts and sets the desktop screen size:
 
 - **Phone** loads the mobile layout.
 - **Desktop** gives the page a desktop screen, 1440 × 900 unless you pick 1280 × 800 or 1920 × 1080 under **Screen**. The phone remembers the last size picked. The whole screen shows first; pinch or double tap to zoom in up to 100%. Zoomed in, a drag moves around the screen and then scrolls the page at its edge, a map in the corner shows where you are, and **Fit** shows the whole screen again. Swiping doesn't go back while zoomed in, so panning can't leave the page by accident.
@@ -32,6 +32,7 @@ Load failures show an error message, and HTTP error responses appear in a top ba
 Visor detects web servers listening on your computer, including worktree servers and managed proxy hosts, and proxies each on your computer's network hostname at its own port when free, like `https://visor-mac.local:5173`. A server on a port below 1024, like a managed proxy host on port 80, gets a free port of its own instead. Each site keeps its own origin so sign-in, cookies, redirects, and live reload work normally.
 
 - Turn on [Share on this network](/docs/install/signing-in/#reach-visor-from-your-phone) so the phone can reach your computer.
+- Allow Local Network access when iOS asks. If you turned it down, these sites don't load, and the error page has **Open Settings** to change it.
 - Only the Visor app can open these addresses. Opening a site uses a 1-minute one-time ticket that signs the app in to every site on that instance or linked instance for 12 hours, or until you sign out of Visor. Copied URLs and Safari are rejected, Visor never forwards its own sign-in to the site, and only the sites' own pages can open live connections to them.
 - Stopping a dev server removes its address.
 - Visor never exposes its own ports or the desktop app's browser debugging port.

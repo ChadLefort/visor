@@ -7,14 +7,14 @@ description: Home, Needs you, the Chats and Work views, handoffs, pinning, snooz
 
 ![Home, with the greeting, the Needs you, Today and Todos cards above the composer, and the Needs you list in the sidebar](../../../../assets/screenshots/needs-you.webp)
 
-New chats outside a project open on Home. Above the cards, Home shows a greeting, current weather from Home Assistant's first `weather.*` entity polled every 10 minutes, and a summary of items needing you plus your next meeting. Empty header lines collapse.
+New chats outside a project open on Home. Above the cards, Home shows a greeting, current weather from Home Assistant's first `weather.*` entity, read at most every 10 minutes, and a summary of items needing you plus your next meeting. Empty header lines collapse.
 
 Home lays cards onto a 12-column grid up to 1200px wide with 46px rows, stacking vertically below 752px. Default cards are Needs you, Today, and Todos; use [Customize Home](#customize-home) to change them:
 
 - **Needs you.** Sidebar Needs you rows scaled to card height, with inline approvals and **All** to view the rest.
 - **Today.** Remaining today events and up to two crons finished today, scaled to card height.
 - **Todos.** Open todos scaled to card height with due dates, checkboxes, and an inline input to add new ones.
-- **Working.** Active local and linked-instance chats and tickets, followed by upcoming scheduled crons.
+- **Working.** Active local and linked-instance chats and tickets, followed by upcoming scheduled crons. The Mac app's card has only local ones, and linked ones show under Working in its sidebar.
 - **Weather.** Current, hourly, or daily forecast from Home Assistant's first `weather.*` entity.
 - **Clock.** Current time and date.
 - **Server.** Status for one Beszel system.
@@ -26,9 +26,11 @@ Turning off Calendar or Todos in [Settings, Sidebar](/docs/settings/settings/#si
 
 Click the pencil icon on Home to open **Customize Home**. Changes save immediately and sync across devices.
 
-- Add cards by clicking or dragging from the catalog; card types can appear more than once.
+- Add cards by clicking them in the catalog, or by dragging them from it in the web app; card types can appear more than once.
 - Drag cards to reposition, shifting overlapping cards down, drag corners or use the panel to resize, or use the keyboard with arrow keys to move, Shift+arrow to resize, and Delete to remove.
-- **Reset** restores Needs you, Today, and Todos; removals, reorders, and resets offer **Undo**.
+- **Usage ring** puts your tightest model limit at the top left or top right of Home, or turns it off.
+- **Reset** restores Needs you, Today, Todos, and the ring at the top right. Removals, reorders, and resets offer **Undo** in the web app. In the Mac app, undo them with ⌘Z.
+- **Done** at the top right closes the page, and so does Esc in the Mac app.
 
 On phones, reordering the stacked list updates the desktop layout to match. The phone composer stays on one row with model, effort, context-usage, and quota rings above it, and hides when you type into a card field like a new todo.
 
@@ -54,11 +56,13 @@ The rail has two views for conversations. Tickets, and chats in a project or a c
 - **Chats** (⌘1, `/chat`) lists chats started with **No directory**. Below Needs you it shows Working, Pinned, **Chats**, Snoozed and Archived.
 - **Work** (⌘3, `/work`) lists tickets and every chat in a repository or directory. Below Needs you it shows Working, Pinned and **Unsorted**, then the **Projects** heading with **Add a project**, one section per project, **Assigned** Jira tickets, Snoozed and Archived.
 
+The paths are the web app's. In the Mac app, once you have several panes or tabs open, ⌘1 to ⌘9 switch tabs instead.
+
 Needs you, Working, Pinned, Snoozed and Archived look the same in both views. A row shows in one place only. While a chat or ticket sits in Needs you, Working, Pinned or Snoozed, it leaves its section, and it comes back to its old spot afterwards.
 
 Unsorted holds tickets with no repository, such as a todo started as a [projectless local task](/docs/using/projects-and-worktrees/#work-in-the-directory-or-a-worktree), and only shows when it has some. Each project's section holds its tickets and chats in one list, under a header with the project's icon and color, a **+** for a new chat in it, and its menu. Ticket rows show their stage, and a folded project counts what's running beside its name. A chat in a directory that isn't a project gets a section of its own while it has rows, with no menu.
 
-Opening Work with nothing selected opens the newest ticket. With no tickets at all it shows a card per project with its chats and tickets, plus **Add a project**.
+In the web app, opening Work with nothing selected opens the newest ticket. With no tickets at all it shows a card per project with its chats and tickets, plus **Add a project**. In the Mac app, Work opens as a page with the sidebar's sections and a **Search work** field.
 
 ### Chats and Work on the iPhone
 
@@ -108,7 +112,7 @@ Open a non-agent row's context menu via right-click, long-press, Shift+F10, or t
 | **Don't suggest this** | One action on a ticket or PR, like Move to QA | When the item needs a different action                |
 |                        | An event series or todo                       | Only when restored                                    |
 
-Use **Show dismissed** at the bottom of Needs you to view and **Restore** hidden rows. Dismissals drop items from Needs you counts and return hidden PRs to the GitHub list.
+Use **Show dismissed** at the bottom of Needs you to view and **Restore** hidden rows. On the iPhone, the eye button at the top right of Needs you opens them. Dismissals drop items from Needs you counts and return hidden PRs to the GitHub list.
 
 Dismissals persist on the backend across devices. The originating instance clears expired dismissals once the underlying item leaves, after a one-hour grace window while all linked instances answer. Event series rules stay until manually restored, and restores are remembered for 90 days. The `visor` CLI Home view reads GitHub and Jira directly and ignores dismissals.
 
@@ -120,7 +124,7 @@ Replies delivered directly to [Home Assistant](/docs/using/voice/#home-assistant
 
 ### Answer what Visor asked
 
-Conversations ending in a question or suggested replies show as **Asked you** in Needs you until you send a message. Viewing alone does not clear them, though suggested replies also clear on any later message, like a subagent report. Press the X on the suggested replies card to put them away without answering. The chat leaves Needs you and the replies disappear on every device, and the next replies Visor suggests show as usual. A question Visor is waiting on has no X. Notifications display the question or options. Open linked rows on their owning instance to clear viewed state.
+Conversations ending in a question or suggested replies stay in Needs you until you send a message. The web app marks them **Asked you**, and the Mac and iPhone apps show the question itself. Viewing alone does not clear them, though suggested replies also clear on any later message, like a subagent report. Press the X on the suggested replies card to put them away without answering. The chat leaves Needs you and the replies disappear on every device, and the next replies Visor suggests show as usual. A question Visor is waiting on has no X. Notifications display the question or options. Open linked rows on their owning instance to clear viewed state.
 
 ### Chats on other instances
 
@@ -144,7 +148,7 @@ Use a row's right-click menu or a project's menu to pin, remove, or snooze items
 
 ### Rename a chat
 
-Right-click a chat, long-press on phone, open **More -> Rename**, or run **Rename chat** from the command palette with ⌘P or Space `:`. Names trim to 120 characters and update across the sidebar, search, header, and linked instances without moving the chat in its list. Jira tickets and local tasks keep their source titles. Rename linked chats on their owning instance.
+Right-click a chat, long-press on phone, or open **More -> Rename**. The command palette, on ⌘P or Space `:`, can do it too. In the web app, run **Rename chat**. In the Mac app, highlight the chat and press ⌘K for its actions, which also include **Pin**, **Snooze** and **Archive**. Names trim to 120 characters and update across the sidebar, search, header, and linked instances without moving the chat in its list. Jira tickets and local tasks keep their source titles. Rename linked chats on their owning instance.
 
 ### Archive
 
@@ -156,7 +160,7 @@ Visor auto-archives finished work once per trigger, skipping pinned items, activ
 - Ticketless chats whose pull request merges on GitHub.
 - Clean [cron runs](/docs/using/bot/#schedule-a-cron).
 
-Visor checks Jira tickets and pull requests from an open browser or desktop window, with the Jira view on for tickets and the GitHub view on for pull requests (see [Settings, Sidebar](/docs/settings/settings/#sidebar)). Until such a window opens, those chats stay where they are.
+Visor checks Jira tickets and pull requests from an open web app, in a browser or the Linux app, with the Jira view on for tickets and the GitHub view on for pull requests (see [Settings, Sidebar](/docs/settings/settings/#sidebar)). Until one opens, those chats stay where they are. The Mac and iPhone apps don't check, so open this Visor in a browser too, or archive those chats yourself.
 
 Archiving does not delete chats; [chat cleanup](/docs/settings/settings/#chat-cleanup) handles retention normally.
 
@@ -192,7 +196,7 @@ In Work, hold a project's name and drag it onto another project, where it takes 
 
 ## Search conversations
 
-Click **Search conversations** below Needs you to filter local tickets and chats by title, key, linked ticket, project name or path, or branch, plus up to 50 matching archived chats. The [command palette](/docs/using/conversations/) matches the same fields. Search does not index message bodies or remote instances.
+Click the magnifying glass at the top of the sidebar to filter local tickets and chats by title, key, linked ticket, project name or path, or branch, plus up to 50 matching archived chats. The [command palette](/docs/using/conversations/) matches the same fields. Search does not index message bodies or remote instances.
 
 Chats and Work each keep their own search and filters. Chats searches chats outside any project, and Work searches its projects and Unsorted. Other views that show this bar search everything with Work's filters. The filter button next to it groups its choices:
 
@@ -200,12 +204,13 @@ Chats and Work each keep their own search and filters. Chats searches chats outs
 - In Work: **Project** (every project on the board, plus Unsorted), **Type** (Tickets, Chats) and **Source** (Jira, Local tasks). Also **Stage** (each stage a ticket is in), **Pull request** (has a pull request or linked ticket) and **Status** (Needs you, Working, Done).
 
 Choices under one heading widen the list, and headings narrow each other, so picking Alpha, Unsorted and Working shows the running rows from either place. Each count covers the rows the search leaves, so picking a choice doesn't change the other counts. A choice that matches no rows, or every row, stays hidden unless you picked it, and a heading with nothing left goes away. Projects are the exception: every project on the board stays listed, even one holding every row, and a project with no matching rows shows greyed out unless you already picked it. With fewer than two choices left and none picked, the filter button goes away too. The iPhone tabs use the same menus, with each group under its name. While filters are picked, the filter button fills in; **Clear filters** at the bottom of the menu drops them all.
-On Jira, the same bar searches and filters board tickets. Clicking a ticket opens its Jira page; only the play button starts work. The filter button groups options into Statuses, Sources, and Linked using OR within a section and AND across sections, hiding filters that would match everything or nothing. See [addresses and saved filters](/docs/using/github-and-jira/#addresses-and-saved-filters).
+
+On Jira, the same search covers your own tickets, and the filter button narrows them by status. Clicking a ticket opens its Jira page, where **Start in Work** in the web app or **Start with Visor** in the Mac app starts work. See [addresses and saved filters](/docs/using/github-and-jira/#addresses-and-saved-filters).
 
 ## Adjust layout
 
-Set row density to **Compact** or **Comfortable** in **Settings, Appearance**. Density and dragged sidebar and details widths sync across linked instances via the leader, where the latest change wins; collapsed sections stay per-browser.
+Set row density to **Compact** or **Comfortable** in **Settings, Appearance**. Density syncs across linked instances via the leader, where the latest change wins, and so do sidebar and details widths you drag in the web app. The Mac app keeps its widths on that Mac. Collapsed sections stay per-browser.
 
-Drag dividers or use keyboard resize shortcuts in **Settings, Keyboard** to resize navigation and details independently. Narrow viewports shrink sidebars temporarily while keeping saved widths. Focus mode hides sidebars until toggled; when headers hide the title, links, or stages in focus mode or on phones, the details panel displays them.
+Drag dividers to resize navigation and details independently. The web app also has keyboard shortcuts for it in **Settings, Keyboard**. In the Mac app, double-click a divider to reset it. Narrow viewports shrink sidebars temporarily while keeping saved widths. Focus mode hides sidebars until toggled; when headers hide the title, links, or stages in focus mode or on phones, the details panel displays them.
 
 Overflowing conversation toolbar controls move into **More**. Phones use swipe-dismissible bottom sheets for menus and pickers, while desktop uses anchored popovers.

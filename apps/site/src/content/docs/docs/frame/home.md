@@ -15,9 +15,9 @@ Tap a light card's icon to toggle power. Dimmable lights show a brightness slide
 
 ## Covers, locks and fans
 
-- **Covers.** Position-aware covers (like blinds) let you drag to position or pick 0, 25, 50, 75 or 100%, sending on release, with Up, Stop (if supported), Down and **Tilt** (if supported). Covers without position or tilt stay on the card with no detail screen.
+- **Covers.** Position-aware covers (like blinds) let you drag to position or pick 0, 25, 50, 75 or 100%, sending on release, with **Open**, **Stop** (if supported), **Close** and **Tilt** (if supported). Covers with no device class in Home Assistant say **Up** and **Down** instead. Covers without position or tilt stay on the card with no detail screen.
 - **Locks.** Show lock state with one toggle button, plus door sensor and battery status when present.
-- **Fans.** Show speeds (on cards 5 wide and up), presets, oscillation and direction when reported. Plain switch fans have no detail screen.
+- **Fans.** Show speeds (on cards [wide enough for the buttons](/docs/frame/screens/#what-a-card-shows-at-each-size)), presets, oscillation and direction when reported. Plain switch fans have no detail screen.
 
 Unlocking a lock, opening or closing a garage door, gate or door, and disarming an alarm require confirmation on the frame within about 30 seconds. Locking and arming happen immediately.
 

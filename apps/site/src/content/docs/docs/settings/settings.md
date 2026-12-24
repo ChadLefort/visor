@@ -5,33 +5,41 @@ description: Where each setting lives, how saving works, and the sidebar, instru
 
 ## Pages and search
 
-Settings uses one page per section at `/settings/<section>`, grouped in the sidebar:
+Settings has one page per section, grouped in the sidebar. The web app gives each page an address, `/settings/<section>`, and has these groups:
 
 | Group         | Sections                                                                                                                  |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | General       | Account, Appearance, Keyboard, Editor, Notifications, Calendars, Sidebar                                                  |
-| AI            | Providers, Models, Instructions and subagents, Memory, Image generation, Tools, skills and MCP                            |
+| AI            | Models, Instructions and subagents, Memory, Providers, Image generation, Tools, skills and MCP                            |
 | Work          | Workflow, Workflow stages, Projects, GitHub, Jira                                                                         |
 | Connections   | Instances, Browser, Browser extension, [Frame](/docs/frame/overview/)                                                     |
 | This computer | Mac app window, Background, macOS permissions, Simulators                                                                 |
 | Advanced      | [Backups](/docs/install/data/#backups), Advanced (listen address, ports, browser address, Orchestrator and error reports) |
 
-`/settings` opens the first section, or the section list on a phone. Image generation appears only in builds that include its sign-in. Mac app window, macOS permissions and Browser's **Let linked instances use this Mac's browser pane** ([which shares the pane](/docs/settings/desktop/#chats-from-linked-instances)) appear only in the Mac app on its own backend. Background appears in the Mac and Linux desktop apps on their own backend, and **Simulators** under **This computer** appears everywhere.
+`/settings` opens the first section, or the section list on a phone. Image generation appears only in builds that include its sign-in. Mac app window and macOS permissions appear only in the [web-based Mac app](/docs/install/from-source/#the-web-based-app) on its own backend. Background and Browser's **Let linked instances use this Mac's browser pane** ([which shares the pane](/docs/settings/desktop/#chats-from-linked-instances)) appear in that app and in the Linux app, on their own backend.
+
+The Mac app has the same groups and opens on the page you last used. It differs in these:
+
+- **General** also has General, with **Launch Visor at login**, and Authentication, with your password, two-factor codes, passkeys and single sign-on.
+- **This computer** has only Permissions and Simulators. The window's look is in Appearance.
+- **Advanced** also has Error reports, and an **About** group has Diagnostics, Privacy policy and Open-source notices.
+
+The iPhone app groups its pages differently and has no Simulators page.
 
 Bot connectors live on the Bot's Connectors page, including [Google](/docs/connect/google/), [Home Assistant](/docs/connect/home-assistant/), [Discord](/docs/connect/discord/), Vaultwarden, Homepage, [Immich](/docs/connect/immich/) and [Beszel](/docs/connect/beszel/).
 
 Saving works in two ways:
 
 - **Immediate.** Switches, small radio picks (like Manual or Auto) and Sidebar feature toggles save immediately. If a save fails, the control reverts and reports the error. **Start assigned Jira tickets automatically** asks for confirmation first, since agents then begin work without asking.
-- **Draft bar.** Text fields, numbers, rail order and Jira mappings collect in one shared draft across all sections. Use **Save changes** to apply them or **Discard** to drop them. Leaving Settings or an unsaved theme editor prompts you first. Workflow stages save separately with **Save workflow**, switches included.
+- **Draft bar.** In the web app, text fields, numbers, rail order and Jira mappings collect in one shared draft across all sections. Use **Save changes** to apply them or **Discard** to drop them. Leaving Settings or an unsaved theme editor prompts you first. In the Mac app, Models, Workflow and Jira show the same two buttons, the Network fields in Advanced have **Discard** and **Save**, and most other text fields save when you press Return. Workflow stages save separately with **Save workflow**, switches included.
 
-Search in the sidebar matches setting names, section names and keywords, then jumps to and focuses the matching control.
+Search in the sidebar matches setting names, section names and keywords. Picking a result in the web app jumps to and focuses the matching control. In the Mac app it opens the page.
 
 To revisit first-run setup without losing existing values, open Settings, Account and choose **Run setup again**.
 
 ## Appearance
 
-Settings, Appearance holds the theme, background, sidebar size, working pets and message sides.
+Settings, Appearance holds the theme, background, sidebar size and message sides. The sidebar size is **Density** in the Mac app, and the iPhone app has none. **Working pets** is only in the web app.
 
 **Auto**, the first theme, draws One Dark or GitHub Light as each device's system switches between dark and light. What can't tell, like the wall frame and a Voice PE's ring, stays in One Dark.
 
@@ -39,7 +47,7 @@ Settings, Appearance holds the theme, background, sidebar size, working pets and
 
 **Messages on opposite sides** puts your messages on the right and replies on the left, like a messaging app. It applies on every device and linked instance, and the iPhone app has the same switch in Settings, Appearance. When it's off, your messages sit in the same column as replies.
 
-**Glass**, in the native Mac app and for that Mac only, sets how much shows through Visor's buttons, bars and composer. **Clear** lets more through, and **Solid** draws them opaque.
+**Glass**, in the Mac app and for that Mac only, sets how much shows through the sidebar, popups and controls. **Clear** lets the most through, **Regular** is the default, and **Solid** draws them opaque. **Window opacity** and **Conversation width** are beside it, under **Window**.
 
 **Show thinking** shows the model's thinking in Visor's chats, in faint text above each reply and while it streams, on every device and linked instance. It's off until you turn it on, and `/thinking` in a chat flips it too. Providers that redact or encrypt their thinking show nothing for it. An open chat shows the change with its next update. Agent CLIs in the terminal's [chat view](/docs/using/conversations/#chat-view-for-agent-clis) show their thinking whenever they write it, whatever this switch says.
 
@@ -47,7 +55,7 @@ Settings, Appearance holds the theme, background, sidebar size, working pets and
 
 Settings, Sidebar lets you reorder the rail and toggle features without restarting.
 
-- **Toggles and order.** Feature switches apply immediately. Drag rows (or press Alt+Up / Alt+Down, which Settings, Keyboard can change) to reorder, and add or remove dividers to group them. Order and dividers wait for **Save changes**. **Reset to default** restores the original groups as a draft and re-enables every feature immediately.
+- **Toggles and order.** Feature switches apply immediately. Drag rows (or press Alt+Up / Alt+Down, which the web app's Settings, Keyboard can change) to reorder, and add or remove dividers to group them. In the web app, order and dividers wait for **Save changes**, and **Reset to default** restores the original groups as a draft and re-enables every feature immediately. In the Mac app, all of these save immediately.
 - **Hidden features.** Chats and Work stay on. Turning off another feature removes it from the rail, command palette, Mac Go menu, Needs you and Settings, Keyboard. Direct links to disabled pages explain that the feature is off.
 - **Background behavior.** Turning Calendar or Todos off stops their reminders and Needs you rows across devices. Turning Bot off hides its pages and cron list, while its crons, heartbeat and connectors keep running.
 
@@ -57,7 +65,7 @@ GitHub requires the `gh` CLI and Jira requires a Jira token; without them, those
 
 Settings, Instructions and subagents edits your instructions files, [subagent definitions](/docs/using/subagents/) and [councils](/docs/using/councils/) in Markdown. **All projects** covers files shared by every conversation, while each project tab shows that project's files. Each file saves or discards independently, keeps unsaved edits when you switch files or projects, and prompts before you leave the page.
 
-Markdown editors open saved files in Preview and empty or edited files in Write (press Enter on tabs, or `i` in Vim mode, to edit). Use **Focus** to expand the editor to fill the window (Esc exits; in Vim mode, press Esc twice). Ctrl+S (⌘S on macOS) saves any Markdown editor whose page has a Save button, sharing the **Save the file or form you're editing** binding in Settings, Keyboard. It does nothing in Code comment boxes or todo notes.
+Markdown editors open saved files in Preview and empty or edited files in Write (press Enter on tabs, or `i` in Vim mode, to edit). Use **Focus** (**Full view** in the Mac app) to expand the editor to fill the window (Esc exits; in Vim mode, press Esc twice). Ctrl+S (⌘S on macOS) saves any Markdown editor whose page has a Save button, sharing the **Save the file or form you're editing** binding in Settings, Keyboard. It does nothing in Code comment boxes or todo notes.
 
 ### Global instructions
 
@@ -73,7 +81,7 @@ A project tab opens `AGENTS.md` at the project root. Visor loads it on every tur
 - If a directory has no `AGENTS.md`, Visor falls back to `CLAUDE.md`. Saving an `AGENTS.md` replaces it.
 - Nested directory instruction files load once the agent reads, edits or writes a file in that directory, and stay loaded for the conversation. Shell commands, `grep` and `find_files` don't trigger them.
 - Git-ignored directories (such as `node_modules`) are skipped. Ignored files inside non-ignored directories still load.
-- **Limits.** 60,000 characters per file by default, changed with **Project instructions length** from 10,000 to 200,000. Project root files and nested directories each load up to twice that per conversation, across up to 30 nested directories.
+- **Limits.** 60,000 characters per file by default. Click **Project files load up to 60,000 characters** at the top of the page to set it from 10,000 to 200,000. Project root files and nested directories each load up to twice that per conversation, across up to 30 nested directories.
 - Chats outside projects or in your home directory load no project instructions. Memory reviews skip files outside the project they review, symlinks included.
 
 ### Subagents
@@ -106,7 +114,7 @@ If a directory exceeds Visor's scan limit, the list notes it below that director
 | Agents directory, under Instructions and subagents | Global subagent definitions offered by `@` and listed for `hand_off`                    |
 | Ports, under Advanced                              | The range assigned to dev servers                                                       |
 
-Settings, Projects lists your repositories with **Add a project** and shows the worktree provider from the [`visor` CLI](/docs/settings/cli/#what-it-offers-visor). Worktrees default to a sibling directory such as `~/development/site.worktrees` for `~/development/site`. Use **Edit project** to override a project's worktree directory or workflow. See [projects and worktrees](/docs/using/projects-and-worktrees/).
+Settings, Projects lists your repositories with **Add a project** and shows the worktree provider from the [`visor` CLI](/docs/settings/cli/#what-it-offers-visor). Worktrees default to a sibling directory such as `~/development/site.worktrees` for `~/development/site`. To override a project's worktree directory, click the pencil beside it (**Edit…** in the Mac app). The web app also sets the project's workflow there. See [projects and worktrees](/docs/using/projects-and-worktrees/).
 
 **Clone directory**, below the project list, sets where this instance clones missing repositories for runs sent by linked instances. It's empty by default, which refuses incoming clones. See [the clone directory](/docs/using/orchestration/#the-clone-directory).
 
@@ -114,15 +122,15 @@ Settings, Jira maps each Jira project key to its repositories and workflow. See 
 
 Agents directory lives on the All projects tab of Instructions and subagents (Skills directory lives on Tools, skills and MCP). It defaults to `~/.pi/agent/agents`, or `agents` under `PI_CODING_AGENT_DIR`, and takes effect without restarting. Visor also reads `<profile>/agents`, `.visor/agents` and `.pi/agents`, with project definitions overriding global ones. See [subagents](/docs/using/subagents/#where-definitions-come-from).
 
-Project, directory and port range changes apply immediately to new tasks. Network, browser and Jira intake changes require a restart. After you save one, Settings says so in the web app and the iPhone app until the backend restarts. The iPhone shows the notice without a restart button.
+Project, directory and port range changes apply immediately to new tasks. Network, browser and Jira intake changes require a restart. After you save one, Settings says so until the backend restarts. The Mac and iPhone apps show the notice without a restart button. In the Mac app, choose **Restart Backend** from the Visor menu.
 
 ## Workflow
 
-Settings, Workflow sets **Default mode for new tasks** to Manual (pause after each stage) or Auto (continue until Visor needs you). With a Jira token configured, it also controls **Start assigned Jira tickets automatically** and the **Check Jira every** polling interval. See [how Visor works](/docs/getting-started/how-visor-works/).
+Settings, Workflow sets **Default mode for new tasks** to Manual (pause after each stage) or Auto (continue until Visor needs you). With a Jira token configured, it also has **Start assigned Jira tickets automatically** and, while that's on, the **Check Jira every** polling interval. **Pause automatic runs** skips scheduled crons and heartbeat checks, and **Daily spend cap for automatic runs** skips them until tomorrow once they've spent that much. See [how Visor works](/docs/getting-started/how-visor-works/).
 
 ### Chat cleanup
 
-Settings, Workflow sets how long Visor retains chats before deleting them. Defaults are 2 days after the last message for non-project chats (cron runs, Discord DMs, voice chats) and 30 days for project chats. Set either to `0` to keep chats indefinitely.
+Settings, Workflow sets how long Visor retains chats before deleting them. **Keep bot chats** covers non-project chats (cron runs, Discord DMs, voice chats) and defaults to 2 days after the last message. **Keep project chats** defaults to 30 days. Set either to `0` to keep chats indefinitely.
 
 Cleanup runs hourly and never removes tickets, local tasks, or chats that are:
 
@@ -144,19 +152,19 @@ Select a workflow from the top bar to edit its stages:
 - **Rename** changes the name without changing the ID, so existing references stay intact.
 - **Remove** deletes the workflow after confirmation, reassigning its projects, Jira keys and work to Default. Default can't be renamed or removed; Research only can.
 
-**Save workflow** saves all workflows at once. Visor supports up to 10 custom workflows beside Default, sharing a combined limit of about 24,000 characters. You can't edit workflows while another Settings section has unsaved changes.
+**Save workflow** saves all workflows at once. Visor supports up to 10 custom workflows beside Default, sharing a combined limit of about 24,000 characters. In the web app, you can't edit workflows while another Settings section has unsaved changes.
 
 Jira tickets follow their project key's workflow in [Settings, Jira](/docs/connect/jira/#intake), local tasks and project chats follow [Edit project](/docs/using/projects-and-worktrees/#a-projects-workflow), and everything else uses Default. Conversations can also pick one inline with `@workflow:` ([workflows](/docs/using/conversations/#workflows)).
 
 ### Stages
 
-The canvas shows stages in order, with tags for their rules: **Off**, **Read-only**, **Can skip**, **Approval**, **Needs PR**, **Jira**, **Council** and the check count. **Worktree** tags the first writable stage, and the next ones while those before can be skipped. Narrow windows switch to a vertical list (and phones open stages in a sheet).
+The canvas shows stages in order, with tags for their rules: **Off**, **Read-only**, **Can skip**, **Approval**, **Needs PR**, **Jira**, **Council** and the check count. **Worktree** tags the first writable stage, and the next ones while those before can be skipped. In the web app, narrow windows switch to a vertical list (and phones open stages in a sheet). The Mac app's canvas scrolls sideways instead.
 
 On the canvas:
 
 - Drag a stage's right handle onto another stage to change order.
-- Drag its top handle onto an earlier writable stage to allow returning there. Press Delete on a return arc to remove it.
-- Drag stages to reposition them. **Tidy up** or **Fit to view** resets the layout.
+- Drag its top handle onto an earlier writable stage to allow returning there. To remove a return, press Delete on its arc in the web app, or turn the stage off under **Can go back to** in the Mac app, where Delete removes the picked stage.
+- Drag stages to reposition them. **Tidy up** puts them back in line. In the web app, **Fit to view** zooms until every stage shows.
 
 All changes are also available in the stage form.
 
@@ -175,11 +183,11 @@ Each stage configures:
 - **Can go back to.** Earlier writable stages the agent may return to for rework. Stacked pull request parts restart at the earliest selected stage.
 - **Move earlier**, **Move later**, **Duplicate** and **Remove.** Reorder, copy or delete the stage.
 
-**Pull requests and Jira** settings apply globally across all workflows. **Open pull requests as drafts** creates draft PRs, and **Statuses tickets can move to** restricts allowed Jira transitions (pick from board chips or add names under **Add status**; empty allows any). On their own, agents only transition tickets; any other Jira change needs you to allow the command they ask to run.
+**Pull requests and Jira** settings apply globally across all workflows. **Open pull requests as drafts** creates draft PRs, and **Statuses tickets can move to** restricts allowed Jira transitions (pick from board chips or type a name; empty allows any). On their own, agents only transition tickets; any other Jira change needs you to allow the command they ask to run.
 
 Edits apply to tasks that haven't finished their first stage. Tasks past the first stage keep their planned stages (skipping any deleted stage) while picking up updated names, instructions and rules. Every workflow requires at least one enabled stage, the first enabled stage can't be skippable, and agents never merge, deploy or push the default branch.
 
-Use **Import workflow file** and **Export workflow file** to share workflows as JSON (importing onto Default also updates global PR and Jira rules). **Use the default workflow** and **Use the shipped Research only** restore built-in defaults as unsaved drafts.
+Use **Import workflow file** and **Export workflow file** (**Import…** and **Export…** in the Mac app) to share workflows as JSON (importing onto Default also updates global PR and Jira rules). **Use the default workflow** and **Use the shipped Research only** restore built-in defaults as unsaved drafts.
 
 ```json
 {
@@ -240,7 +248,7 @@ The **Orchestrator** switch in Settings, Advanced enables the [split lane](#the-
 
 ![Settings, Models, with the Default model picker, Thinking, Fast mode, Keep conversations cached for, Custom model IDs and the top of Models in the picker](../../../../assets/screenshots/settings-models.webp)
 
-Settings, Models configures the default model, thinking level, fast mode, provider cache duration and whether [long chats are summarized early](/docs/connect/models/#choose-a-default-model). **Models in the picker** controls which models appear per provider. See [favorites and models in the picker](/docs/connect/models/#favorites-and-models-in-the-picker) and [model providers](/docs/connect/models/).
+Settings, Models configures the default model, thinking level, fast mode, provider cache duration and whether [long chats are summarized early](/docs/connect/models/#choose-a-default-model). **Models in the picker** controls which models appear per provider. In the Mac app, **Commit messages** sets the model that writes Visor's commit messages. See [favorites and models in the picker](/docs/connect/models/#favorites-and-models-in-the-picker) and [model providers](/docs/connect/models/).
 
 ## GitHub
 
@@ -260,7 +268,7 @@ Appearance stays local to this instance. Changing a display name doesn't rename 
 
 ## Error reports
 
-Visor can send crash and error reports to Sentry (sentry.io). Reporting is off by default; nothing loads or leaves your computer until you enable **Send error reports** in Settings, Advanced (saves immediately).
+Visor can send crash and error reports to Sentry (sentry.io). Reporting is off by default; nothing loads or leaves your computer until you enable **Send error reports** (saves immediately). It's in Settings, Advanced in the web app and Settings, Error reports in the Mac and iPhone apps.
 
 Reports include:
 
@@ -269,11 +277,11 @@ Reports include:
 
 Reports never include code, file contents, prompts, chat messages, tool arguments or results, token counts or file paths. They never say who you are, which screens you open or what you click. They also leave out IP addresses, hostnames, session recordings, screenshots, HTTP requests, breadcrumbs, and the device's name, model or language.
 
-Three clients report when enabled:
+These report when enabled:
 
 - **Backend.** Uncaught errors, failed requests, Pi Durable failures (with model and provider), error-level logs and run stats.
 - **Web app.** Uncaught errors, page errors and unexpected failed requests.
-- **iPhone app.** Crashes and server-error responses. Its switch lives in Settings, Error reports. The app keeps no copy of the setting. It starts reporting only once your Visor server says reports are on, and stops whenever it can't reach the server. A crash before that answer goes unreported.
+- **Mac and iPhone apps.** Crashes, server-error responses and other failures the app records, such as a live connection that keeps failing, a Keychain error or a reply it can't read. The app keeps no copy of the setting. It starts reporting only once your Visor server says reports are on, and stops whenever it can't reach the server. A crash before that answer goes unreported.
 
 Toggling the switch on one client updates the others the next time they open.
 
@@ -281,6 +289,6 @@ Toggling the switch on one client updates the others the next time they open.
 
 Setting `DO_NOT_TRACK` or `DISABLE_ERROR_REPORTING` to anything other than empty, `0` or `false` (for example `export DO_NOT_TRACK=1` in `~/.zshrc`) disables reporting regardless of the switch, showing it off and disabled in Settings.
 
-The backend reads these variables on startup. On macOS, the desktop app uses [the environment from the last launch](/docs/settings/desktop/#your-shell-environment), so stop or restart the backend to pick up a newly added variable immediately.
+The backend reads these variables on startup, so restart it after you add one. In the web-based Mac app, choose **Restart Backend…** from the Visor menu, since an ordinary start uses [the environment from the last launch](/docs/settings/desktop/#your-shell-environment).
 
 Source builds include no Sentry DSN, so reporting shows as unavailable. Set `VISOR_SENTRY_DSN_SERVER`, `VISOR_SENTRY_DSN_WEB`, `VISOR_SENTRY_DSN_IOS` and `VISOR_SENTRY_DSN_MAC` to send reports to your own Sentry project or override release defaults.

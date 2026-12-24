@@ -10,14 +10,14 @@ description: Add repositories from anywhere as projects, and choose whether work
 A project is a Git repository registered with Visor. Chats, Jira tickets, and local tasks only work inside registered projects.
 
 1. Open **Work** in the sidebar rail or **Settings, Projects**.
-2. Click **Add a project** (the **+** beside Projects in Work's sidebar), then **Choose a repository**.
-3. Pick a directory in the Mac app dialog, or type a path like `~/homelab` with home-directory suggestions, then press Enter.
+2. Click **Add a project** (the folder button beside Projects in Work's sidebar), then **Choose a repository**.
+3. Pick a directory in the Mac app's dialog, or type a path like `~/homelab`, then press Enter. The web app suggests directories as you type. The Mac app asks for a path only when it's connected to a Visor on another computer.
 
-Visor rejects missing paths and non-Git directories. New projects work right away without restarting.
+Visor rejects missing paths and non-Git directories. New projects work right away without restarting. The iPhone app can't add projects.
 
 Projects follow chat-directory path rules and save by real path, rejecting symlinks to restricted locations. Visor refuses your home directory, hidden directories, `~/Library`, system directories like `/etc`, its own data directory, and any parent holding it like `~/.config`.
 
-Visor validates projects and worktree directories on startup without deleting legacy entries, since deleting a project deletes its chats. Rejected projects move under **Not used** in **Settings, Projects** with a reason and Remove button, blocked from chats, tickets, Board tasks, crons, and Code. Rejected custom worktree directories fall back to the default location beside the project.
+Visor validates projects and worktree directories on startup without deleting legacy entries, since deleting a project deletes its chats. Rejected projects are blocked from chats, tickets, Board tasks, crons, and Code. The web app lists them under **Not used** in **Settings, Projects** with a reason and a Remove button. The Mac and iPhone apps leave them out. Rejected custom worktree directories fall back to the default location beside the project.
 
 ### Add repositories from a directory
 
@@ -31,7 +31,7 @@ Each project is a section in [Work](/docs/using/sidebar-and-needs-you/#chats-and
 
 ## Project appearance
 
-Open **Edit project** from a project's menu to set its display name, theme bar color, icon, and **Worktree directory**.
+Open **Edit project** from a project's menu to set its display name, color, icon, [memory budget](/docs/using/memory/#which-conversations-read-what), and **Worktree directory**. The iPhone app has no **Worktree directory**.
 
 Visor defaults to the repository's favicon, preferring the root over nested directories, and falls back to the directory icon if missing, unsafe, oversized, or SVG-only. You can pick Directory, Code, Globe, Terminal, or Book instead.
 
@@ -41,7 +41,7 @@ Appearance stays local to this instance. Renaming never renames the directory on
 
 ### A project's workflow
 
-**Workflow** in **Edit project** picks the project's [workflow](/docs/settings/settings/#workflows), defaulting to **Default**. It applies when:
+**Workflow** in the web app's **Edit project** picks the project's [workflow](/docs/settings/settings/#workflows), defaulting to **Default**. The Mac and iPhone apps follow it but can't change it. It applies when:
 
 - A todo starts a local task in the project.
 - A chat in the project [splits its work](/docs/using/orchestration/).
@@ -55,13 +55,11 @@ Jira tickets use their key's workflow from [Settings, Jira](/docs/connect/jira/#
 
 ## Work in the directory or a worktree
 
-The composer's **Where** chip picks where a project chat runs:
+A chip in the composer shows where a project chat runs, such as **In the directory**. Click it to choose:
 
 - **In the directory.** Edits your checkout directly.
 - **New worktree.** Creates an isolated Git worktree so your checkout and uncommitted edits stay untouched.
-- **Existing worktree.** Resumes that worktree, linked to its branch's ticket and open pull request; see [starting a chat where it works](/docs/using/conversations/#start-a-chat-where-it-works).
-
-The iPhone's new chat offers the same choices from its **Where** chip, though picking an existing worktree there links only its ticket.
+- **Existing worktrees.** Pick a branch to resume its worktree, linked to the branch's ticket and, in the web app, its open pull request; see [starting a chat where it works](/docs/using/conversations/#start-a-chat-where-it-works).
 
 Jira tickets and local tasks always use a worktree. Visor prepares it at the first mutating stage, Reproduce or Implement by default, installs dependencies, and starts [the dev servers it manages](#open-a-worktrees-dev-servers) on separate ports so several items can run at once.
 
@@ -81,7 +79,7 @@ Worktrees run on your computer, or in a [VM](/docs/using/vms/#run-a-tickets-work
 
 ## Open a worktree's dev servers
 
-A conversation's header links the dev servers that Visor runs in its worktree, and its details show their full URLs.
+In the web app, a conversation's header links the dev servers that Visor runs in its worktree, and its details show their full URLs. In the Mac and iPhone apps, running ones are buttons at the end of the conversation that open in Visor's browser.
 
 Visor runs the dev server of an Astro project, one with `astro` in its root `package.json`. A `visor` CLI built for your own repositories can add their servers. In any other project the agent starts the project's own dev script when its work needs one, and Visor doesn't list, name or stop that server.
 
@@ -91,10 +89,10 @@ The names need Docker, because the proxy behind them is a container called `viso
 
 Run `visor proxy`, or open **Local addresses** on the terminal's [Worktrees page](/docs/settings/cli/#worktrees), to turn the proxy on or off, restart it or remove names nothing serves any more. `visor proxy status` prints its state without the terminal UI, and `visor proxy start` or `visor proxy stop` manage it directly.
 
-**Open on phone** turns on local network access for a client and lists its URLs for your phone until the services stop or you remove the conversation. It works for worktrees on your computer, not for ones in a VM.
+**Open on phone**, in the web app's header links and details and in the terminal chat, turns on local network access for a client and lists its URLs for your phone until the services stop or you remove the conversation. It works for worktrees on your computer, not for ones in a VM.
 
 ## Remove work and clean up
 
-**Remove** removes a ticket, task, or chat from the list and stops its services while leaving files, worktrees, and branches on disk. If stopping services fails, Remove reports what may still be running and retrying removes the item anyway.
+**Remove**, or **Delete local task** on a local task, takes a ticket, task, or chat off the list, stops its services and deletes its artifacts. Files, worktrees, and branches stay on disk, except for [a worktree with its own VM](/docs/using/vms/#get-the-work-back), which goes with its last chat. If stopping services fails, Remove reports what may still be running and retrying removes the item anyway.
 
 [Chat cleanup](/docs/settings/settings/#chat-cleanup) skips tickets, local tasks, and any chat whose worktree has uncommitted changes.

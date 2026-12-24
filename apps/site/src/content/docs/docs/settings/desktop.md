@@ -11,21 +11,21 @@ On a Mac, this page is about the app you download. The [web-based app](/docs/ins
 
 Because the backend runs from inside the app bundle, stop it and quit Visor before replacing the app. On macOS, choose **Stop Backend** from the Visor menu, or run `bun run backend:stop` from a checkout. Stopping drains active work first.
 
-**About Visor** shows the version and build commit (such as **Version 0.1.0 (abc123def)**). `-dirty` marks uncommitted source changes and `no-commit` marks a build without git. The backend logs the same build string on startup.
+**About Visor** shows the version. In the web-based app it also has the build commit (such as **Version 0.1.0 (abc123def)**), where `-dirty` marks uncommitted source changes and `no-commit` marks a build without git. In every app, the backend logs the version and commit on startup.
 
 ## Close versus quit
 
-On macOS, closing the window (⌘W) hides it while Visor keeps running and delivering notifications. Click the Dock icon to reopen it, or press ⌘Q to quit the window.
+On macOS, closing the window (⌘W) hides it while Visor keeps running and delivering notifications. Click the Dock icon to reopen it, or press ⌘Q to quit the window. With the window closed, the Mac app's menu bar icon still shows what needs you and what's running, and can start a new chat.
 
 On Linux, closing the window quits the desktop app because there is no Dock to restore hidden windows. The backend keeps running; relaunch Visor from your app menu.
 
-On Linux, Settings, Background controls **Start Visor when you log in** and lets you stop the backend. On macOS, turn on **Launch Visor at login** in Settings, General, and use **Restart Backend** and **Stop Backend** in the Visor menu. Restarting drains running work and starts a fresh backend.
+On Linux, Settings, Background controls **Start Visor when you log in** and lets you stop the backend. On macOS, turn on **Launch Visor at login** in Settings, General, and use **Restart Backend** and **Stop Backend** in the Visor menu. Restarting drains running work and starts a fresh backend. Stopping asks first if chats are running. Once the backend has stopped, the menu has **Start Backend**.
 
 ## Your shell environment
 
 The backend runs with your login shell's environment (`PATH`, tokens like `JIRA_API_TOKEN` and other exports from your shell profile). Reading a login shell can take a couple of seconds, so the web-based Mac app caches the last read and starts the backend with it immediately. It then reads your shell again in the background for the next start. Every other Visor reads your shell each time the backend starts, so the rest of this section is only about the web-based Mac app.
 
-- **Reloading shell changes.** Choose **Stop Backend** or **Restart Backend** from the Visor menu or Settings, Background to discard the cached copy and read your shell fresh. Running `bun run backend:stop` from a checkout stops the backend without clearing the cache.
+- **Reloading shell changes.** Choose **Stop Backend…** or **Restart Backend…** from the Visor menu, or **Stop Visor's backend** in Settings, Background, to discard the cached copy and read your shell fresh. Running `bun run backend:stop` from a checkout stops the backend without clearing the cache.
 - **Detecting drift.** Quitting the window leaves the backend running. When the backend later starts from the cache, such as after a reboot, the background shell read may find differences. `backend.log` and Settings, Background then list the changed variable names, never their values, and Settings offers **Restart backend**.
 - **Shell read failures.** If your shell profile fails or times out after 15 seconds, the backend keeps the cached environment and reports the reason in `backend.log` and Settings, Background until a read succeeds. While broken, restarting keeps the working cache instead of clearing it.
 - **Exceptions.** First launch and login startup read your shell directly without caching.
@@ -42,23 +42,25 @@ Stopping or restarting the backend from the app, or signing out of the Mac app's
 
 ## macOS permissions
 
-Settings, macOS permissions appears in the desktop app when viewing this Mac's own instance. Each row describes a permission and links to its System Settings pane.
+Settings, Permissions lists what Visor needs on this Mac and whether each permission is on. When the Mac app uses a backend on another computer, it lists only Notifications and Microphone. In the web-based app the page is called macOS permissions, and it appears only when viewing this Mac's own instance.
 
-In the web-based app, App Management, Full Disk Access and Accessibility include **Show Visor in Finder** so you can add Visor with **+** or drag it into System Settings. Visor never modifies macOS's permission database. **Allow notifications** requests notification access (or opens Notifications settings if denied), and **Request access** under Local Network triggers a brief browse so macOS can prompt.
+In the Mac app, **Allow…** asks macOS for a permission you haven't been asked about. **Open System Settings** opens the right pane for one that's off or can't be confirmed, with a small guide that says what to do there. Visor never modifies macOS's permission database.
+
+In the web-based app, App Management, Full Disk Access and Accessibility include **Show Visor in Finder** so you can add Visor with **+** or drag it into System Settings. **Allow notifications** requests notification access (or opens Notifications settings if denied), and **Request access** under Local Network triggers a brief browse so macOS can prompt.
 
 ### Local Network
 
 The backend needs Local Network permission to reach addresses on your LAN, such as linked instances, Home Assistant, Beszel and Immich. Internet services don't require it.
 
-Visor launches the backend through a background helper inside the app bundle, which stays alive with the backend. That way the backend keeps Visor's Local Network and Full Disk Access after you quit the window, and appears as Visor in System Settings.
+The web-based app launches the backend through a background helper inside the app bundle, which stays alive with the backend. That way the backend keeps Visor's Local Network and Full Disk Access after you quit the window, and appears as Visor in System Settings. The Mac app starts the backend itself, without the helper.
 
 If you denied Local Network access, linked instances show as away and LAN services fail while internet access still works. Enable Visor in System Settings, Privacy & Security, Local Network, then click **Check again**. If the toggle is already on after an ad hoc source build, toggle it off and on, then choose **Restart Backend** from the Visor menu.
 
-macOS can refuse the local network to a backend that **Start Visor when you log in** starts, even with the toggle on, until that backend restarts. For its first minutes after login, that backend checks your router. If macOS refuses the connection twice in a row, launchd restarts the backend, once per boot. `backend.log` records the check and why each instance went offline, such as `EHOSTUNREACH`.
+macOS can refuse the local network to a backend that the web-based app's **Start Visor when you log in** starts, even with the toggle on, until that backend restarts. For its first minutes after login, that backend checks your router. If macOS refuses the connection twice in a row, launchd restarts the backend, once per boot. `backend.log` records the check and why each instance went offline, such as `EHOSTUNREACH`.
 
 ### What the checks can confirm
 
-Notifications and **Accessibility** (via `AXIsProcessTrusted()`) report their status directly. For the other permissions, opening the section, returning to Visor or clicking **Check again** runs probes and shows **Confirmed** only when a test passes:
+Notifications, Microphone (only in the Mac app) and **Accessibility** (via `AXIsProcessTrusted()`) report their status directly. For the other permissions, opening the section, returning to Visor or clicking **Check again** runs probes and shows **On** (**Confirmed** in the web-based app) only when a test passes:
 
 | Permission       | Check                                                                                                                                      |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -92,25 +94,29 @@ On macOS, System default opens projects in Finder and files in the default text 
 
 ## Conversation browser
 
-Click the globe button or press ⌘B to toggle a conversation's browser pane. Hiding it preserves open pages, sign-ins and scroll position; closing it with X clears the tabs while keeping sign-ins. In the web-based Mac app, linked instances' chats can also use this pane when enabled ([chats from linked instances](#chats-from-linked-instances)). To connect a tab in your own Chrome browser instead, see the [browser extension](/docs/using/browser-extension/).
+Click the globe button or press ⌘B to open a conversation's browser pane. In the Mac app, doing it again moves to the pane, or closes the pane and its tabs if you're already in it. **Reopen Closed Pane** (⌘⇧T) brings the tabs back and reloads them.
 
-The pane supports multiple tabs, `window.open` and `window.close()` (only for script-opened tabs), and developer tools via the code button.
+In the web-based and Linux apps, the button and the key hide the pane and show it again. Hiding it preserves open pages, sign-ins and scroll position; closing it with X clears the tabs while keeping sign-ins. Linked instances' chats can also use this pane when enabled ([chats from linked instances](#chats-from-linked-instances)). To connect a tab in your own Chrome browser instead, see the [browser extension](/docs/using/browser-extension/).
+
+The pane supports multiple tabs, `window.open` and `window.close()` (only for script-opened tabs), and developer tools via the wrench button (the code button in the web-based and Linux apps).
 
 The address field opens an address, or searches for anything else with the engine you pick under **Search engine** in Settings, Browser: DuckDuckGo (the default), Google, Bing or Brave. In the Mac app, suggestions come only from that engine, so what you type goes to no other. Brave refuses suggestion requests from Visor, so with Brave only your open tabs, sites and history are suggested. A plain name like `example.com` opens over https. Anything on this Mac or your local network, or typed with a port, opens over http.
 
-In the native Mac app, ⌘R or F5 reloads the page, and F12 or ⌥⌘I opens and closes its developer tools. Right-click a toolbar button to hide it, or pick **Customize toolbar…** in the **More** menu to show, hide and reorder them all. Hidden extensions move to the extensions menu (the puzzle piece) and hidden buttons to **More**, as do any that don't fit.
+In the Mac app, ⌘R or F5 reloads the page, and F12 or ⌥⌘I opens and closes its developer tools. Right-click a toolbar button to hide it, or pick **Customize toolbar…** in the **More** menu to show, hide and reorder them all. Hidden extensions move to the extensions menu (the puzzle piece) and hidden buttons to **More**, as do any that don't fit.
 
-A new tab is a page with its own address field (**⌘L** goes to it) and up to four sections: **Favorites**, **Proxied** (a card per ticket or project behind the `.localhost` proxy, with a button per service, plus **Proxy dashboard**), **Localhost** (servers on a port) and **Recent**. Typing filters all of them, and a line under the field says what Return opens. Star a row to add it to Favorites, or use **Add to Favorites** on an open page (the star in the toolbar, or the **More** menu in the native Mac app). **Customize** turns sections on and off, reorders them, removes favorites and picks the search engine; Settings, Browser has the same section choices. In the native Mac app, **New tab** (⌥⌘T) opens a small search box over the page you're on instead: type an address or a search, or pick an open tab, a site or a page from your history. Return opens it in a new tab, or switches to a tab that's already open, and Escape closes the box. You get the full page when no tab is open. With **Proxied** off, its servers show under Localhost by port. Sections and favorites save with your portable settings, while Recent stays on that device.
+A new tab is a page with its own address field (**⌘L** goes to it) and up to four sections: **Favorites**, **Proxied** (a card per ticket or project behind the `.localhost` proxy, with a button per service, plus **Proxy dashboard**), **Localhost** (servers on a port) and **Recent**. Typing filters all of them, and a line under the field says what Return opens. Star a row to add it to Favorites, or use **Add to Favorites** on an open page (the star in the toolbar, or the **More** menu in the Mac app). **Customize** turns sections on and off, reorders them, removes favorites and picks the search engine; Settings, Browser has the same section choices. In the Mac app, **New tab** (⌥⌘T) opens a small search box over the page you're on instead: type an address or a search, or pick an open tab, a site or a page from your history. Return opens it in a new tab, or switches to a tab that's already open, and Escape closes the box. You get the full page when no tab is open. With **Proxied** off, its servers show under Localhost by port. Sections and favorites save with your portable settings, while Recent stays on that device.
 
 Visor's browser tools inspect all tabs and navigate the active tab. If an agent opens a page while the pane is hidden or the chat isn't open, the tools use the Chrome debugging address in Settings, Browser until a pane exists. If neither is available, they report an error.
 
-In the native Mac app, Settings, Browser lists the Chrome extensions in Visor's own browser. **uBlock Origin Lite** comes with Visor and is on by default. To add another, paste its Chrome Web Store link there, or open its store page in Visor's browser and click **Add to Visor**. Visor says what the extension can read and change before you add it. Each one has a switch, **Remove**, and **Allow in ticket chats**, which is off at first. Settings also lists the shortcuts an extension asks for; Visor's own keys win when both want the same one. New versions arrive the next time Visor starts, and one that asks for more access waits until you agree. An extension that reads a page only when you click its button in Chrome can read every page you open here, and items that extensions add to the right-click menu don't appear.
+In the Mac app, Settings, Browser lists the Chrome extensions in Visor's own browser. **uBlock Origin Lite** comes with Visor and is on by default. To add another, paste its Chrome Web Store link there and click **Add…**, or open its store page in Visor's browser and click **Add to Visor**. Visor says what the extension can read and change before you add it. Each one has a switch and, while it's on, **Allow in ticket chats**, which is off at first. **Remove…** deletes one you added. Settings also lists the shortcuts an extension asks for; Visor's own keys win when both want the same one. New versions arrive the next time Visor starts, and one that asks for more access waits until you agree. An extension that reads a page only when you click its button in Chrome can read every page you open here, and items that extensions add to the right-click menu don't appear.
 
-When a page crashes in the native Mac app, the pane says so and offers **Reload**; it never reloads by itself. A page that ignores your clicks or typing for 15 seconds offers **Wait** and **Reload**. Chromium can't notice that in a tab where Vim keys, the developer tools or an agent's browser tools are in use.
+When a page crashes in the Mac app, the pane says so and offers **Reload**; it never reloads by itself. A page that ignores your clicks or typing for 15 seconds offers **Wait** and **Reload**. Chromium can't notice that in a tab where Vim keys, the developer tools or an agent's browser tools are in use.
 
 ### Sign-in popups
 
-Popup-based sign-ins (such as Firebase) open as a linked tab via `window.open`:
+In the Mac app, a popup opens as an ordinary new tab with no link to the page that opened it, so a sign-in that has to report back to that page can't finish.
+
+In the web-based and Linux apps, popup-based sign-ins (such as Firebase) open as a linked tab via `window.open`:
 
 - The opener gets a handle with `closed`, `close()` and `postMessage`; the popup gets `window.opener` (setting it to `null` breaks the link).
 - Popups can read same-origin frames from the opener and send them messages (including one `MessagePort`). Cross-origin frames throw and reject messages.
@@ -126,17 +132,19 @@ Popup-based sign-ins (such as Firebase) open as a linked tab via `window.open`:
 
 A message accepts up to 4 browser picks, counted toward the 6-image limit.
 
-Sign-ins persist on disk by profile:
+In the Mac app, all chats share one profile saved on disk, whether or not they're in a project. Each ticket and local task has its own profile, kept only in memory, so its sign-ins end with its pane.
+
+In the web-based and Linux apps, sign-ins persist on disk by profile:
 
 - **Projects.** All tickets and chats in a project share one profile. Signing out affects every conversation in that project; removing the project clears it.
 - **General chats.** Share one dedicated profile. See [general chats and memory](/docs/using/bot/#general-chats-and-memory).
 - **Other conversations.** Non-project directory chats get an isolated profile removed with the conversation.
 
-The toolbar's **Sign out of this browser** button clears the active profile after confirmation and reloads open pages.
+**Sign out of this browser**, in the toolbar (the **More** menu in the Mac app), clears the active profile after confirmation and reloads open pages.
 
 ### Chats from linked instances
 
-Enable **Let linked instances use this Mac's browser pane** in Settings, Browser to let a [linked instance's](/docs/settings/instances/) chats open a browser pane in this window. It's off by default, and only works in the [web-based Mac app](/docs/install/from-source/#the-web-based-app) on its own backend.
+Enable **Let linked instances use this Mac's browser pane** in Settings, Browser to let a [linked instance's](/docs/settings/instances/) chats open a browser pane in this window. It's off by default, and only the [web-based Mac app](/docs/install/from-source/#the-web-based-app) and the Linux app have it, on their own backend. On Linux it says **this computer's browser pane**.
 
 The remote agent drives the pane over the link without accessing this Mac's DevTools port or cookies. Each remote instance and chat gets its own isolated profile, with these limits:
 
@@ -158,4 +166,4 @@ Known limits:
 
 ## Licenses
 
-Third-party notices (Bun, Chromium Embedded Framework, npm packages and fonts) ship in `THIRD-PARTY-NOTICES.md` under `Visor.app/Contents/Resources/app/licenses` (macOS, with Chromium's own in `Contents/Resources/Chromium-CREDITS.html`) and `Resources/app/licenses` (Linux). The [repository's notices](https://github.com/ChadLefort/visor/blob/main/THIRD-PARTY-NOTICES.md) cover every release.
+Third-party notices (Bun, Chromium Embedded Framework, npm packages and fonts) ship in `THIRD-PARTY-NOTICES.md` under `Visor.app/Contents/Resources/app/licenses` (macOS, with Chromium's own in `Contents/Resources/Chromium-CREDITS.html`) and `Resources/app/licenses` (Linux). The Mac app also shows them in Settings, Open-source notices. The [repository's notices](https://github.com/ChadLefort/visor/blob/main/THIRD-PARTY-NOTICES.md) cover every release.

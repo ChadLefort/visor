@@ -4,7 +4,7 @@ Storybook: [`apps/app/src/web/shared/SectionToggle.stories.tsx`](../../../../app
 
 A sidebar section's heading: a toggle that folds the list, its name, a count, and actions on the right.
 
-**Use it** above each sidebar list (Needs you, Tickets, Chats, Projects). `ticket-heading` holds a `ticket-heading-toggle` (React Aria button, `SectionToggle` in `apps/app/src/web/shared/SectionToggle.tsx`) and `ticket-heading-actions`.
+**Use it** above each sidebar list (Needs you, Working, Chats, Projects). `ticket-heading` holds a `ticket-heading-toggle` (React Aria button, `SectionToggle` in `apps/app/src/web/shared/SectionToggle.tsx`) and `ticket-heading-actions`.
 
 - Name: `nav-heading`, `text-sm` at 600 in `muted`, `space-3` side padding; hover turns it `text`.
 - Chevron: a 14px Lucide `chevron-right`, turned 90 degrees while expanded (120ms).

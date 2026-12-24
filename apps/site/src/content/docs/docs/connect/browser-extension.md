@@ -23,9 +23,9 @@ Keep `apps/browser-extension/dist` in place. After an update, rebuild and choose
 
 ## Connect to Visor
 
-![Settings, Browser extension, after Generate connection code, with the code, a Copy button, when it expires and an empty Connected extensions list](../../../../assets/screenshots/settings-browser-extension.webp)
+![The web app's Settings, Browser extension, after Generate connection code, with the code, a Copy button, when it expires and an empty Connected extensions list](../../../../assets/screenshots/settings-browser-extension.webp)
 
-1. In the desktop app, open **Settings, Browser extension** and choose **Generate connection code**.
+1. In Visor, open **Settings, Browser extension** and choose **New connection code** in the Mac app, or **Generate connection code** in the web app. Keep Visor open there, because captures arrive in its window.
 2. Open the Visor extension in Chrome and paste the code under **Connect your desktop app**. The popup shows the detected backend, such as `Backend: http://127.0.0.1:3141`.
 3. Choose **Allow access to 127.0.0.1** and approve Chrome's prompt. If Chrome already allows that host, the button reads **Connect**.
 4. Reopen the popup if Chrome's prompt closed it. It will show as paired or **Connecting...**.

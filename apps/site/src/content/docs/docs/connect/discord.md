@@ -22,18 +22,20 @@ Turn on **Developer Mode** under Discord's User Settings, Advanced so you can ri
 3. Optionally add a channel or DM ID in **Home channel (optional)** for cron replies.
 4. Choose **Save changes** to connect immediately.
 
+The iPhone app shows Discord's status under **Settings**, **Connectors** but can't set it up.
+
 ## Use it
 
 - A DM starts a chat and continues it until you send `/new`.
 - Mention the bot in a server channel to open a thread, then talk in the thread without mentions.
 - Visor reacts with eyes while working and a check mark when done. Questions with options render as buttons, and replies never ping.
 - Replies delivered in Discord stay out of [Needs you](/docs/using/sidebar-and-needs-you/#read-finished-answers) and do not notify you. Failed posts show a warning in Needs you instead. Cron posts still appear in Needs you.
-- Voice messages get transcribed replies and, with [voice](/docs/connect/voice/) configured, spoken replies.
+- With [voice](/docs/connect/voice/) set up, Visor transcribes your voice messages and answers them with text and a spoken reply.
 - Crons set to post to Discord reply in a thread in the home channel, or directly if the home channel is a DM. Crons set to DM message you.
 
 ## Disconnect
 
-Choose **Remove** under the bot token, then **Save changes**.
+In the Mac app, choose **Disconnect** on the Discord card, then **Save changes**. In the web app, choose **Remove** beside the bot token, then **Save changes**.
 
 ## When it fails
 

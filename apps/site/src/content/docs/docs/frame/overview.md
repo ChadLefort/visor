@@ -9,19 +9,19 @@ We use the **AiMOR PF1007L**, a 10.1-inch frame running Android 6.0.1 on an Allw
 
 ![The wall frame idle: a black forest cake with cherries, cream swirls and one lit candle, the clock at the bottom left, the weather now at the top right and the day's events under it, with Cake, as promised at 11:00](../../../../assets/screenshots/frame-photos.webp)
 
-While idle, the frame shows [Immich](/docs/connect/immich/) photos with the clock, weather and upcoming events. Tap to open tabs for Today, [Home Assistant](/docs/connect/home-assistant/) devices, Weather and custom tabs like [Beszel](/docs/connect/beszel/) servers. Active Home Assistant voice satellites display live transcripts and replies. After idle timeout it returns to photos, switching to a dim clock at night. The frame tracks your theme in Settings, Appearance.
+While idle, the frame shows [Immich](/docs/connect/immich/) photos with the clock, weather and upcoming events. Tap to open tabs for Today, Calendar, [Home Assistant](/docs/connect/home-assistant/) devices, Weather and custom tabs like [Beszel](/docs/connect/beszel/) servers. Active Home Assistant voice satellites display live transcripts and replies. After idle timeout it returns to photos, switching to a dim clock at night. The frame draws the theme picked in the web app's Settings, Appearance. A theme picked in the Mac or iPhone app changes only that device.
 
-| Page                                             | What it covers                                                    |
-| ------------------------------------------------ | ----------------------------------------------------------------- |
-| [Photos](/docs/frame/photos/)                    | Recent photos or an album, their order and how each photo fits    |
-| [Quick controls](/docs/frame/quick-controls/)    | Brightness, Stay awake, the photo source and Reload on the frame  |
-| [Screens and cards](/docs/frame/screens/)        | Tabs, pages, cards and the Screens editor                         |
-| [Today](/docs/frame/today/)                      | Needs you, events, todos and Working, and what a tap does on each |
-| [Home devices](/docs/frame/home/)                | Lights, covers, locks, fans, sensors, speakers and vacuums        |
-| [Cameras and the doorbell](/docs/frame/cameras/) | Live video, and the doorbell filling the frame                    |
-| [Voice](/docs/frame/voice/)                      | Visor and the reply while a voice satellite talks to Visor        |
-| [Servers](/docs/frame/servers/)                  | Beszel's systems and busiest containers as cards                  |
-| [Night](/docs/frame/night/)                      | The dim clock between the night hours                             |
+| Page                                             | What it covers                                                                       |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------ |
+| [Photos](/docs/frame/photos/)                    | Recent photos or an album, their order and how each photo fits                       |
+| [Quick controls](/docs/frame/quick-controls/)    | Brightness, Stay awake, the photo source and Reload on the frame                     |
+| [Screens and cards](/docs/frame/screens/)        | Tabs, pages, cards and the Screens editor                                            |
+| [Today](/docs/frame/today/)                      | Needs you, events, todos, Working, the calendar and the weather, and what a tap does |
+| [Home devices](/docs/frame/home/)                | Lights, covers, locks, fans, sensors, speakers and vacuums                           |
+| [Cameras and the doorbell](/docs/frame/cameras/) | Live video, and the doorbell filling the frame                                       |
+| [Voice](/docs/frame/voice/)                      | Visor and the reply while a voice satellite talks to Visor                           |
+| [Servers](/docs/frame/servers/)                  | Beszel's systems and busiest containers as cards                                     |
+| [Night](/docs/frame/night/)                      | The dim clock between the night hours                                                |
 
 ## Open it in a browser
 
@@ -63,13 +63,15 @@ Each setup code works once and expires after 10 minutes. It embeds Visor's addre
 
 ![Settings, Frame: On the wall now previews the Home tab, and Where it shows lists the Wall frame online showing Home, the Relaxation Vault frame offline, any signed-in browser, the Observation Deck Voice satellite and Brightness under them](../../../../assets/screenshots/settings-frame.webp)
 
-Settings, Frame shows a live **On the wall now** preview beside **Where it shows**. That list has each paired frame's online state, current view, model and app version, with a rename button and a **More** menu. It also has signed-in browsers, with **Copy link**, and Home Assistant voice satellites. Below are [Brightness](/docs/frame/quick-controls/#brightness-in-settings), [Photos](/docs/frame/photos/), [Screens](/docs/frame/screens/), [Night](/docs/frame/night/) and [Frame app](#update-the-app-from-visor).
+Settings, Frame shows a live **On the wall now** preview beside **Where it shows**. That list has each paired frame's online state, current view, model and app version, with a rename button and a **...** menu. It also has signed-in browsers, with **Copy link**, and Home Assistant voice satellites. Below are [Brightness](/docs/frame/quick-controls/#brightness-in-settings), [Photos](/docs/frame/photos/), [Screens](/docs/frame/screens/), [Night](/docs/frame/night/) and [Frame app](#update-the-app-from-visor).
 
 Changes save immediately, push live to every frame, and offer a brief **Undo**.
 
+The iPhone app's list leaves out voice satellites and keeps **Rename**, **Send app update** and **Revoke** in each frame's **...** menu. It can't add an APK or reinstall the version a frame already runs. Its [screens editor](/docs/frame/screens/#on-the-iphone) differs too.
+
 ## Revoke a frame
 
-Under **Where it shows**, open a frame's **More** menu and choose **Revoke**. It disconnects immediately and requires a new setup code to reconnect.
+Under **Where it shows**, open a frame's **...** menu, choose **Revoke…** and confirm. The frame disconnects immediately and requires a new setup code to reconnect.
 
 ## Update the app from Visor
 
@@ -77,12 +79,12 @@ Under **Where it shows**, open a frame's **More** menu and choose **Revoke**. It
 
 Once a frame runs an update-capable build (installed once via `adb install -r` as in [Install the app](#install-the-app)), Visor can push future APKs over the network:
 
-1. In **Settings, Frame**, under **Frame app**, choose **Add the APK** and select `Visor-Frame-<version>.apk`. Visor verifies the package and signing key.
-2. Choose **Update** beside a paired frame.
+1. In **Settings, Frame**, under **Frame app**, choose **Add the APK** (**Replace the APK** once Visor holds one) and select `Visor-Frame-<version>.apk`. Visor verifies the package and signing key.
+2. Choose **Update** beside a paired frame. The button includes the frame's name, such as **Update Wall frame**.
 3. The frame downloads the APK over its pinned connection, verifies the hash and signing key, and hands it to Android.
 4. Tap **Install** on the frame. The app restarts automatically.
 
-**Update** stays disabled if the signing key differs, the APK is older, the frame is offline, or the frame's build predates OTA updates. Tick **Reinstall this version** to push the same version. Downgrading requires `adb install -r -d` over USB. Only native paired frames can install updates, not browser sessions.
+**Update** stays disabled if the signing key differs, the APK is older, the frame is offline, or the frame's build predates OTA updates. When the frame already runs the version Visor holds, turn on **Reinstall this version** to push it again. Downgrading requires `adb install -r -d` over USB. Only native paired frames can install updates, not browser sessions.
 
 ### Allow installs on the frame
 

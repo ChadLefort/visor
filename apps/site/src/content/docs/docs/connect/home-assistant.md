@@ -11,9 +11,9 @@ Create a long-lived access token in Home Assistant. Open your profile, go to the
 
 ## Connect
 
-1. Open **Bot**, **Connectors**, **Home Assistant**.
+1. Open **Bot**, **Connectors**, **Home Assistant**. On iPhone, open **Settings**, **Connectors**, **Home Assistant**.
 2. Enter your Home Assistant URL in **Address**, such as `http://homeassistant.local:8123`.
-3. Paste the token into **Access token** and choose **Save changes**.
+3. Paste the token into **Access token** and choose **Save changes**, or **Save** on iPhone.
 
 Visor shows the connected location, version and voice status. Changing the address later requires pasting the token again, because Visor never sends a saved token to a different server.
 
@@ -33,7 +33,7 @@ A [wall frame](/docs/frame/overview/) displays pinned devices on its [Home tab](
 
 ## Disconnect
 
-Choose **Remove** under the access token, then **Save changes**. **Keep** cancels before saving. **Turn off voice** removes only the voice key.
+In the Mac app, choose **Disconnect** on the Home Assistant card, then **Save changes**. **Keep it** cancels before saving. In the web app, the buttons are **Remove** and **Keep** beside the access token. The iPhone app can't disconnect it. **Turn off voice** removes only the voice key.
 
 ## When it fails
 

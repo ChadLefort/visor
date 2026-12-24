@@ -9,7 +9,7 @@ Visor runs conversations on models from providers you sign in to through [Pi](ht
 
 Sign in during setup's **Models** step or in Settings, Providers. Visor lists the providers it can track usage for, plus any other provider you signed in to with Pi. It tracks usage for Claude Code, Anthropic, Codex, OpenAI, GitHub Copilot, Antigravity, xAI, OpenRouter, Fireworks, Vercel AI Gateway and OpenCode Go.
 
-**Connected** lists active providers with **Reconnect** and **Sign out** actions (Claude Code manages its own sign-in). **Add a provider** offers **Sign in**, **Add key**, or **Use an API key instead** inside the sign-in sheet. Setup shows Claude Code, Codex, GitHub Copilot and Antigravity first and the rest behind **More providers**, while Settings, Providers lists all of them.
+**Connected** lists active providers with **Reconnect** and **Sign out** actions (Claude Code manages its own sign-in). **Add a provider** offers **Sign in**, **Add key**, or **Use an API key instead** inside the sign-in sheet. Setup in the web app shows Claude Code, Codex, GitHub Copilot and Antigravity first and the rest behind **More providers**. The Mac app's setup lists all of them, as Settings, Providers does.
 
 ### On iPhone
 
@@ -69,7 +69,7 @@ Key differences with Antigravity:
 
 Visor runs Claude on your Claude plan through Claude Code's existing sign-in. Once Claude Code is installed and signed in, **Claude Code** appears under **Connected** with `claude-code` models.
 
-To connect it:
+The Mac and iPhone apps have no button for this. To connect it:
 
 1. Install Claude Code.
 2. Sign in from a terminal:
@@ -101,7 +101,7 @@ Add unlisted providers or OpenAI-compatible local servers to `~/.pi/agent/models
 
 ### Sign out
 
-Use **Sign out** from a provider's menu under **Connected** in Settings, Providers, or from the row's menu in the iPhone app's Settings, **Model providers** (sign out of Claude Code in Claude Code itself). You can also sign out with Pi in a terminal or remove the entry from `~/.pi/agent/auth.json`.
+In the Mac app, choose **Sign out…** on a provider's row under **Connected** in Settings, Providers. In the web app, **Sign out** is in the row's menu, as it is in the iPhone app's Settings, **Model providers**. Sign out of Claude Code in Claude Code itself. You can also sign out with Pi in a terminal or remove the entry from `~/.pi/agent/auth.json`.
 
 ## Choose a default model
 
@@ -112,20 +112,21 @@ Settings, Models configures defaults for new chats and tasks:
 - **Fast mode** requests faster responses at roughly twice the usage on models with a fast tier (such as OpenAI GPT models).
 - **Keep conversations cached for** chooses five minutes or one hour (default). Keeping the cache warm for an hour costs slightly more to write, but avoids slow resumes on long threads.
 - **Summarize long chats early** is on by default. Every reply rereads the whole chat, so a long one costs more with each message. With this on, Visor summarizes older messages in the background sooner, but only on models where that lowers the cost. Those are Claude models with a large context window, and models billed per token whose price goes up for long prompts. Other models keep their usual timing. The full chat stays there to scroll back through. Turn it off to wait until the window is nearly full. A change applies to existing chats from their next reply. In the iPhone app, the switch is in Settings, **Models**.
+- **Commit messages** sets the model that writes Visor's commit messages, **Same as new chats** by default. The web app has this choice in the Git panel's commit box instead.
 
 ### Favorites and models in the picker
 
 ![Settings, Models, Models in the picker: Find a model… above the providers, Anthropic on Only chosen with Claude Haiku 5.5 switched off, and Ollama on All models](../../../../assets/screenshots/settings-models-picker.webp)
 
-Star any model in a picker to list it under **Favorites** and filter with the **Favorites** toggle.
+Star any model in a picker to list it under **Favorites** and filter with the **Favorites** toggle. On iPhone, that's **Favorites only** in the picker's **Filter** menu.
 
-Under Settings, Models, **Models in the picker** sets each provider to **All models** (including future additions) or **Only chosen** (manual per-model switches, hiding new additions until enabled). Use **Find a model...** to search across providers, or open this section from **Choose models** at the bottom of any picker. An active default or chat model that is hidden remains visible tagged **hidden**.
+Under Settings, Models, **Models in the picker** sets each provider to **All models** (including future additions) or **Only chosen** (manual per-model switches, hiding new additions until enabled). Use **Find a model...** to search across providers, or open this section from **Choose models** at the bottom of a picker in the web and Mac apps. An active default or chat model that is hidden remains visible tagged **hidden**.
 
 Visor stores favorites and picker visibility in its database, seeded initially from `enabledModels` in `~/.pi/agent/settings.json`.
 
 ## Pick a model for one chat
 
-Use the model chip in a conversation's status line (with **Search models...**, **Favorites** and provider filters) and the **Thinking level** chip to set the model for the next request without interrupting a running one. You can also start a message with a model mention such as `@anthropic/claude-opus-5-6:high`. See [mentions](/docs/using/conversations/#mention-instances-models-subagents-and-files).
+Use the model chip in a conversation's status line to pick a model, with search, favorites and provider filters, and the chip beside it to pick the thinking level. On iPhone, the model chip opens both. Your choice applies to the next request without interrupting a running one. You can also start a message with a model mention such as `@anthropic/claude-opus-5-6:high`. See [mentions](/docs/using/conversations/#mention-instances-models-subagents-and-files).
 
 ## Unavailable models
 
@@ -136,11 +137,11 @@ A saved model becomes unavailable in two cases:
 
 Rate limits, quotas, timeouts, server errors and expired logins do not mark a model refused. An expired login removes the provider's models until you sign in again.
 
-Unavailable models display **Unavailable** with the reason in pickers and Settings, Models. Refused models offer **Try it again** (and re-signing clears all refusals for that provider).
+The web app marks these models **Unavailable**, with the reason, in pickers and Settings, Models, and offers **Try it again** on refused ones. The Mac and iPhone apps don't mark them. In any app, signing in to the provider again clears all its refusals.
 
 ### In a chat
 
-Chats never switch models automatically. The model chip reads **Unavailable** and Send opens the picker unless your message starts with another model's mention.
+Chats never switch models automatically. In the web app, the model chip reads **Unavailable** and Send opens the picker unless your message starts with another model's mention. In the Mac and iPhone apps, sending fails with the reason until you pick another model.
 
 ### In crons, the heartbeat and voice
 
@@ -148,20 +149,20 @@ Automated runs fall back to your default model, note the fallback in chat (for e
 
 ## Image generation
 
-In builds that include it, Settings, Image generation lets agents generate images using your ChatGPT image quota via a separate sign-in. On remote machines where the browser callback fails to load, paste the callback URL into Visor.
+Settings, Image generation lets agents generate images using your ChatGPT image quota via a separate sign-in. On remote machines where the browser callback fails to load, paste the callback URL into Visor.
 
 ## Usage
 
-The **Usage** page (`⌘9`) shows spend for the last 7, 30 or 90 days. It has totals for spend, tokens, cache hits and the top model, and a daily spend chart by provider. Each provider gets a card with its limits, reset times and spend over the range. Spend is priced at API rates, even on a subscription, and counts chats Visor ran, so Claude Code and Codex CLI sessions show their limits but no spend. Click a card for the provider's own page. It shows the limits, with a note when one is on pace to run out before it resets. It also has spend by model and tokens by kind over time, a table of the provider's models, and the projects and chats that spent the most. The range stays in the page's address. Visor polls providers about every five minutes, even when the page is closed, and marks stale readings out of date. It refreshes Pi and Claude Code credentials itself, and asks you to sign in again when a sign-in has expired. On iPhone, the usage sheet offers **Sign in** for an account whose sign-in expired.
+The **Usage** page (`⌘9`) shows spend for the last 7, 30 or 90 days. It has totals for spend, tokens, cache hits and the top model, and a daily spend chart by provider. Each provider gets a card with its limits, reset times and spend over the range. Spend is priced at API rates, even on a subscription, and counts chats Visor ran, so Claude Code and Codex CLI sessions show their limits but no spend. Click a card for the provider's own page. It shows the limits, with a note when one is on pace to run out before it resets. It also has spend by model and tokens by kind over time, a table of the provider's models, and the projects and chats that spent the most. In the web app, the range stays in the page's address. Visor polls providers about every five minutes, even when the page is closed, and marks stale readings out of date. It refreshes Pi and Claude Code credentials itself, and asks you to sign in again when a sign-in has expired. For an account whose sign-in expired, a chat's usage ring offers **Sign in again** in the Mac app, and the usage sheet offers **Sign in** on iPhone. With several tabs or panes open in the Mac app, `⌘9` goes to the last tab instead of Usage.
 
 - **Anthropic and Claude Code** appear on separate cards with plan windows and **Extra usage** spend against monthly caps. When extra usage is active, a chat's usage ring tracks it. Claude plans with separate model limits (such as Fable's weekly window) show them beside the main weekly window.
 - **Antigravity** reports 5-hour and weekly limits per model group without consuming quota once signed in through Visor, read from Antigravity's CLI (`agy usage`). Without the CLI, or with one too old to report usage, they show as unavailable until you install or update it.
 - **Other providers** (Codex, OpenAI, GitHub Copilot, OpenRouter, Fireworks, Vercel AI Gateway, OpenCode Go, xAI) read through [pi-usage](https://github.com/narumiruna/pi-extensions/tree/main/packages/pi-usage), showing percentages, allowances or balances as reported. Use **Codex** for ChatGPT plan usage, because the newer OpenAI sign-in does not report usage. Codex accounts with banked resets show the count and next expiry.
 
-**Refresh usage** reads every signed-in account again now. Visor asks a provider at most once every 30 seconds however often you press it, so a second press soon after shows the same numbers. In the iPhone app, tap the usage ring on Home to open **Account limits**, where you can refresh or tap **Open Usage** for the full page.
+**Refresh usage** reads every signed-in account again now. Visor asks a provider at most once every 30 seconds however often you press it, so a second press soon after shows the same numbers. The usage ring on Home opens **Account limits**, with **Open Usage** for the full page. In the iPhone app, you can refresh there too.
 
 ### Copilot through an organization
 
-Organization-paid Copilot seats share a monthly AI credit pool instead of per-seat limits. To track it, open the GitHub Copilot menu in Settings, Providers and switch **Usage from** from **Personal** to your organization.
+Organization-paid Copilot seats share a monthly AI credit pool instead of per-seat limits. To track it, open the GitHub Copilot menu in the web app's Settings, Providers and switch **Usage from** from **Personal** to your organization. The Mac and iPhone apps don't have this choice, so make it in a browser.
 
 Reading organization billing requires an organization owner or billing manager signed in via `gh auth login`, because Pi's Copilot sign-in cannot read billing. The card displays **Included credits** (resetting at midnight UTC on the 1st) and **Additional usage**. Because GitHub does not report total pool size, Visor estimates 1,900 credits per Business seat and 3,900 per Enterprise seat, showing only usage for other plans. `visor usage` and `visor --ai-usage-json` read the same pool.

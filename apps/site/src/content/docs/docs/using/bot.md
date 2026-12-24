@@ -3,9 +3,11 @@ title: 'Bot: crons, memory and scripts'
 description: Schedule crons, run the heartbeat, give general chats memory and run your own scripts.
 ---
 
-Bot includes tabs for Crons, Heartbeat, Persona, Voice, and Connectors, covering Discord, Google, Home Assistant, Immich, Beszel, Homepage, and Vaultwarden.
+Bot includes tabs for Crons, Heartbeat, Persona, Voice, and Connectors, covering Discord, Google, Home Assistant, Immich, Beszel, Homepage, and Vaultwarden. The iPhone app has no Bot page and keeps Crons, Heartbeat, Persona and Connectors in Settings.
 
 ## Schedule a cron
+
+Open Bot, Crons and choose **New cron**. While you have none, the page suggests some you can switch on. **Repeats** sets the schedule, and **Post replies to Discord** sends each reply to your home channel or a DM.
 
 By default, each cron tick starts a new chat in its configured project if one is set. Change **Runs** to append to an earlier chat instead:
 
@@ -28,13 +30,13 @@ The first fallback, or any new failure reason, triggers a push notification and 
 
 ### Pause and spend cap
 
-**Settings, Workflow** offers **Pause automatic runs** and **Daily spend cap for automatic runs**. While paused or over cap, scheduled crons and heartbeat checks record as **Skipped**. **Run now**, **Check now**, and the `cron` tool's `run` from user-started chats still execute, while a `run` called from a cron or heartbeat respects the limit. Daily spend counts cron and heartbeat chats, plus their subagents and spawned chats, since local midnight. Runs in a VM don't count toward it.
+**Settings, Workflow** offers **Pause automatic runs** and **Daily spend cap for automatic runs**. While paused or over cap, scheduled crons, heartbeat checks and memory reviews are skipped. **Run now**, **Check now**, and the `cron` tool's `run` from user-started chats still execute, while a `run` called from a cron or heartbeat respects the limit. Daily spend counts cron, heartbeat and memory review chats, plus their subagents and spawned chats, since local midnight. Runs in a VM don't count toward it.
 
 Projectless chats can list, save, run, and delete crons with the `cron` tool. A cron's prompt can ask for a [council](/docs/using/councils/#start-a-council). While its chat waits on a card or a council's pick, scheduled ticks that would continue it skip. Todos and events can also attach live context to crons. See [linked planning and schedules](/docs/using/planning/#schedule-agent-work-explicitly). For jobs reading untrusted input, [run the cron in a VM](/docs/using/vms/#run-a-cron-in-a-vm).
 
 ### Find runs
 
-Filter the Crons page by text across name, prompt, script, or project, and by status and scope toggles. **Needs attention**, **On**, and **Off** use OR logic, narrowed by **Discord**, **Scripts**, and **In a project**. **Needs attention** matches enabled crons whose last run failed, missed, or skipped due to a completed or deleted linked source.
+In the Mac app, filter the Crons page by name or prompt, and pick **Needs attention**, **On** or **Off** under **Show crons**. In the web app the text also matches the script and project, and you can pick several of the three, narrowed by **Discord**, **Scripts**, and **In a project**. **Needs attention** matches enabled crons whose last run failed, missed, or skipped for a reason, such as a completed or deleted linked source, paused automatic runs or an earlier run still going.
 
 The Bot sidebar lists local cron chats under **Needs attention** for approvals, blockers, and failed chats, followed by **Recent runs**. Failed, skipped, and missed runs without a chat stay in the cron card's history.
 
@@ -53,7 +55,7 @@ Projectless chats, including Discord, voice, and projectless crons, load persona
 | `SOUL.md`              | Bot, Persona     |
 | `USER.md`, `MEMORY.md` | Settings, Memory |
 
-Visor updates `USER.md` and `MEMORY.md` via `memory` within Hermes size limits and searches past chats via `search_chats`. Default cleanup removes general chats after two days, so durable facts belong in memory.
+Visor updates `USER.md` and `MEMORY.md` via `memory` and searches past chats via `search_chats`. Each file holds 5,000 characters unless you change its **Memory budget** in Settings, Memory. Default cleanup removes general chats after two days, so durable facts belong in memory. To change that, set **Keep bot chats** in Settings, Workflow, where 0 keeps them.
 
 Project chats and tickets never load personal memory or Home Assistant tools, reading [project memory](/docs/using/memory/) instead. Subagents inherit their parent's scope. General chats run in `~/.config/visor/chats` without `prepare_workspace` or `link`, share Chrome's main profile while project chats and tickets use private browser contexts, and support `/new` in Discord DMs to start fresh.
 

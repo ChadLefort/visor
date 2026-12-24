@@ -3,7 +3,7 @@ title: Voice
 description: Install the local speech tools Visor uses to hear and speak, allow the microphone, and connect Home Assistant's voice assistants.
 ---
 
-Visor transcribes speech with Whisper and speaks replies with Piper through ffmpeg, all locally with no cloud speech service. [Using voice](/docs/using/voice/) covers recording, playback and picking voices.
+Visor speaks replies with Piper, and uses Whisper to transcribe Discord voice messages and what you dictate in a browser. Both work through ffmpeg on the machine running Visor, with no cloud speech service. The Mac and iPhone apps have their own dictation engine, so dictating there needs none of the tools below. [Using voice](/docs/using/voice/) covers recording, playback and picking voices.
 
 ## Install the speech tools
 
@@ -16,17 +16,23 @@ brew install ffmpeg whisper-cpp uv
 uv tool install piper-tts
 ```
 
-Save a Whisper ggml model (such as `ggml-base.en.bin` from [whisper.cpp's models](https://huggingface.co/ggerganov/whisper.cpp)) as `~/.config/visor/voice/whisper.bin`.
+To let Visor hear Discord voice messages, save a Whisper ggml model (such as `ggml-base.en.bin` from [whisper.cpp's models](https://huggingface.co/ggerganov/whisper.cpp)) as `~/.config/visor/voice/whisper.bin`. Nothing else uses that file.
 
-Check **Bot**, **Voice** to verify setup. Hearing and speaking are checked independently, so you can enable either alone.
+Check **Bot**, **Voice** to verify setup. Hearing and speaking are checked independently, so you can enable either alone. If you skip `whisper.bin`, the page keeps listing it as missing.
 
 ## Allow the microphone
 
 The desktop app requests macOS microphone permission on your first recording. If denied, enable Visor under System Settings, Privacy & Security, Microphone and try again. In a browser, allow the microphone in the site's settings. Browsers offer it only on https or localhost.
 
+## Set up dictation
+
+For dictation in a browser, pick a Whisper model under Bot, Voice, **Dictation model**. It downloads the first time you dictate.
+
+The Mac app sets its own **Speech engine** under Bot, Voice, **Dictation in this app**. **Apple** is the default. If you pick **Whisper**, download one of the models listed below it first. On iPhone, the same choice is in Settings, **Voice**.
+
 ## Turn on spoken replies
 
-Under Bot, Voice, enable **Listen on Visor's replies** to read new replies aloud and add a Listen button to the rest (`/voice` puts one chat in voice mode). Pick the Whisper model dictation uses under **Dictation model**; it downloads the first time you dictate. Pick a voice under **Visor speaks as** with **Preview**. Voices download on first use.
+Under Bot, Voice, enable **Listen on Visor's replies** to add a Listen button to replies. The web app also reads each new reply aloud. The Mac and iPhone apps do that only for replies to voice messages. In the web app, `/voice` puts one chat in voice mode. In the Mac and iPhone apps, it turns spoken replies on or off for one chat. Pick a voice under **Visor speaks as** with **Preview**. Voices download on first use.
 
 ## Connect Home Assistant voice
 
@@ -77,10 +83,10 @@ To revert to official firmware, restore the step 1 YAML (`packages:` pointing to
 
 ## When it fails
 
-| Problem                  | What to do                                                                |
-| ------------------------ | ------------------------------------------------------------------------- |
-| Speech input unavailable | Install `ffmpeg` and `whisper.cpp`, and add `whisper.bin` as above.       |
-| No words recognized      | Recording was silent or too quiet. Speak closer to the microphone.        |
-| Voice download failed    | Check your network and preview the voice again.                           |
-| Voice checksum mismatch  | Retry later. Visor deletes downloads that fail verification.              |
-| Network sharing disabled | Set a password, turn on **Share on this network**, then **Set up voice**. |
+| Problem                  | What to do                                                                          |
+| ------------------------ | ----------------------------------------------------------------------------------- |
+| Speech input unavailable | Install `ffmpeg` and `whisper.cpp`. Discord voice messages also need `whisper.bin`. |
+| No words recognized      | Recording was silent or too quiet. Speak closer to the microphone.                  |
+| Voice download failed    | Check your network and preview the voice again.                                     |
+| Voice checksum mismatch  | Retry later. Visor deletes downloads that fail verification.                        |
+| Network sharing disabled | Set a password, turn on **Share on this network**, then **Set up voice**.           |

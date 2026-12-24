@@ -36,11 +36,11 @@ Logs rotate past 10 MB, keeping one backup (`backend.log.1`). The default level 
 
 ## Change or recover the password
 
-Change your password in Settings, Account with the current password. This signs out every other session, forgets browsers trusted to skip two-factor codes and removes every [MCP client](/docs/using/agent-tools/#let-another-agent-in), while keeping device sign-in.
+Change your password in Settings, Account (Settings, Authentication in the Mac app) with the current password. This signs out every other session, forgets browsers trusted to skip two-factor codes and removes every [MCP client](/docs/using/agent-tools/#let-another-agent-in), while keeping device sign-in.
 
 To recover access after a forgotten password, a lost authenticator, a broken single sign-on provider or a passkey lockout, work on the machine Visor runs on:
 
-1. Stop the backend. In the Mac app, choose **Stop Backend** from the Visor menu. In the Linux app, stop it in Settings, Background. The app stays signed in on its own machine, so this needs no password. For a systemd service, run `systemctl --user stop visor`. From a checkout, run `bun run backend:stop`. Recovery needs the backend stopped, and stopping it lets running work finish first.
+1. Stop the backend. In the Mac app, choose **Stop Backend** from the Visor menu. In the Linux app, choose **Stop Visor's backend** in Settings, Background. The app stays signed in on its own machine, so this needs no password. For a systemd service, run `systemctl --user stop visor`. From a checkout, run `bun run backend:stop`. Recovery needs the backend stopped, and stopping it lets running work finish first.
 2. Run a recovery command with `visor auth`. If `visor` isn't on your PATH, run the copy the app carries: `/Applications/Visor.app/Contents/Resources/app/bin/visor` on a Mac, or `/opt/visor-desktop/Resources/app/bin/visor` from the Linux package. From a checkout, `bun run auth` takes the same commands.
    - `visor auth status`: show the owner's sign-in state without printing secrets.
    - `visor auth reset-password`: set a new password, sign out every session but this machine's, forget trusted browsers and remove every MCP client.
@@ -49,11 +49,11 @@ To recover access after a forgotten password, a lost authenticator, a broken sin
    - `visor auth disable-oidc`: turn off single sign-on. Add `--unlink` to remove the linked identity too.
    - `visor auth unlock`: clear a 2FA attempt lockout.
    - `visor auth recover`: an interactive emergency unlock that turns off 2FA, clears passkeys, turns off single sign-on and clears lockouts. Like `reset-2fa`, it also signs out every session but this machine's, forgets trusted browsers and removes every MCP client.
-3. Start Visor again: open the app, run `systemctl --user start visor`, or run `bun run backend:start`.
+3. Start Visor again: choose **Start Backend** from the Mac app's Visor menu, open the Linux app, run `systemctl --user start visor`, or run `bun run backend:start`.
 
 ## Where accounts and secrets live
 
-- **GitHub and Jira.** Not stored by Visor. Agents run `gh` and `jira` with your shell environment. On macOS, the desktop app caches that environment in your login keychain ([your shell environment](/docs/settings/desktop/#your-shell-environment)).
+- **GitHub and Jira.** Not stored by Visor. Agents run `gh` and `jira` with your shell environment. The web-based Mac app caches that environment in your login keychain ([your shell environment](/docs/settings/desktop/#your-shell-environment)).
 - **Models.** Stored by Pi in `~/.pi/agent/auth.json` ([model providers](/docs/connect/models/)).
 - **Connectors.** Saved in `state.sqlite` and never sent back to the browser. Covers Discord, Home Assistant, Vaultwarden (API key and master password), Google, [Immich](/docs/connect/immich/) and [Beszel](/docs/connect/beszel/). The Home Assistant voice key is stored only as a hash. Changing a connector's server URL clears the saved secret so Visor never sends credentials to a different host.
 

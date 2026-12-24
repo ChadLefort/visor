@@ -24,7 +24,7 @@ Pick GitHub.com and HTTPS, then finish in the browser. The default scopes (`repo
 gh auth status --active
 ```
 
-Once signed in, setup's Tools step marks **GitHub CLI** as **Ready** and **GitHub** appears in the rail (`⌘6`). You can revisit setup via **Run setup again** in Settings, Account and choose **Check again**.
+Once signed in, setup's Tools step marks **GitHub CLI** as **Ready** and **GitHub** appears in the rail (`⌘6`). With several tabs or panes open in the Mac app, `⌘6` goes to a tab instead. You can revisit setup via **Run setup again** in Settings, Account and choose **Check again**.
 
 Visor runs `gh` using the backend's `PATH`. Running `gh auth refresh` or signing in again takes effect without restarting Visor.
 

@@ -41,7 +41,7 @@ A blocked stage waits for the owner's next message, continuing the same stage in
 ### Stop and Remove
 
 - **Stop** halts the current turn and leaves the item waiting while keeping its worktree and dev servers running; the next message resumes the session.
-- **Remove** removes the item from the list and stops its services while leaving files, worktrees, and branches on disk.
+- **Remove** (**Delete local task** for a local task) takes the item off the list, stops its services, and deletes its artifacts. Files, worktrees, and branches stay on disk. A worktree with its own VM goes with the last chat that uses it, and its commits stay in a branch on this computer.
 
 ## Concurrency
 

@@ -16,7 +16,7 @@ TypeScript and JavaScript use the bundled TypeScript 7 server. Other languages u
 
 Visor checks the login shell PATH captured at backend start, then Homebrew, Cargo, and Go install directories. These optional servers are not bundled.
 
-When an optional server for a mapped language (`.rs`, `.py`, `.go`, `.json`, `.css`, `.html`) is missing, those files stay plain with no error. For file types without a built-in LSP language mapping, insert-mode Ctrl-N or Ctrl-Space completes words from the file. **Language server status** in the palette explains what to install.
+When an optional server for a mapped language (`.rs`, `.py`, `.go`, `.json`, `.css`, `.html`) is missing, those files stay plain with no error. For file types without a built-in LSP language mapping, insert-mode Ctrl-N or Ctrl-Space completes words from the file. **Language server status** in the web app's palette, or restarting the server with Space `c R`, says what to install.
 
 The backend selects binaries and settings by language; page requests cannot pick executables. Servers run in a minimal environment with relocated Rust or Go toolchain paths when needed, and never receive tokens. Like any editor, servers can execute project code, such as `rust-analyzer` reading `rust-analyzer.toml` and running `cargo check`, build scripts, and macros on save.
 
@@ -54,17 +54,17 @@ Esc closes hover and signatures. Call hierarchy skips unlisted files, and diagno
 
 Jump history lasts per project until reload. With Vim on, Ctrl-O and Ctrl-I also navigate pages elsewhere, including from composer normal mode, like H and L.
 
-Other occurrences of the symbol under the cursor highlight after a pause. Space `u h` toggles inlay hints, off by default and saved per device.
+Other occurrences of the symbol under the cursor highlight after a pause. Space `u h` toggles inlay hints, off by default and the same on every device.
 
 Alt-o or Ctrl-Space outside insert mode expands the selection; Alt-i or Backspace contracts it, using a running server or the syntax tree. Without Vim, use Alt-o and Alt-i.
 
 ## Symbol panel and breadcrumbs
 
-Press Space `c s`, click the status-line button, or use the palette to toggle the right-hand symbol tree. It starts closed, is omitted on phones, and saves width and state per device.
+Press Space `c s`, click the status-line button, or use the web app's palette to toggle the right-hand symbol tree. It starts closed and is omitted on phones. Opening it opens it on every device, while each device keeps its own width.
 
 The panel tracks the cursor and refreshes after typing pauses or file switches. It makes no requests unless the panel or breadcrumbs are enabled, and opening it starts the server even in read-only mode. Press Ctrl+L to focus it from the editor, navigate with `j`, `k`, `h`, `l`, `gg`, `G`, filter with `/` or letters, press Enter to jump, and press Esc to return.
 
-Breadcrumbs above the editor share the same server response and show no symbols in read-only mode until a server runs. Click a symbol crumb to jump or a directory crumb to reveal it in the tree. Disable breadcrumbs per device in Settings, Editor or the palette.
+Breadcrumbs above the editor share the same server response and show no symbols in read-only mode until a server runs. Click a symbol crumb to jump or a directory crumb to reveal it in the tree. Turn breadcrumbs off for every device in Settings, Editor or the web app's palette.
 
 ## Rename, code actions and undo
 
@@ -97,7 +97,7 @@ The desktop app does not bundle the ~100 MB server. Download it during setup Too
 - Alt+→ accepts the next word.
 - Esc or cursor movement dismisses it.
 
-Rebind the first two keys in Settings, Keyboard. Toggle per device in Settings, Editor or via **Toggle Copilot suggestions** in the palette. The status line notes sign-out. Copilot runs up to two directory processes on indexed files only, and page requests cannot alter its sign-in path or settings.
+Rebind the first two keys in Settings, Keyboard. Toggle suggestions for every device in Settings, Editor, or with **Toggle Copilot suggestions** in the web app's palette. Settings, Editor shows the Copilot and breadcrumbs switches only while **Edit files in Visor** is on. The status line notes sign-out. Copilot runs up to two directory processes on indexed files only, and page requests cannot alter its sign-in path or settings.
 
 ## Server lifetime and failures
 

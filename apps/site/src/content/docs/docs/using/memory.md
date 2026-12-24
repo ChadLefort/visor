@@ -37,7 +37,7 @@ What a chat in a VM saves comes back as that one entry, so entries saved in both
 
 ## Review on a schedule
 
-Enable **Review on a schedule** in **Settings, Memory**, or click **Review now**, to audit enabled memories for stale notes. Each enabled memory runs in its own [sandboxed](/docs/using/agent-tools/#sandbox), read-only chat. Project memories check against the repo, while others check against your instructions and each other. Memories whose entries and latest commit have not changed since the last review are skipped.
+Turn on **Review on a schedule** in **Settings, Memory** and press **Save**, or click **Review now**, to audit enabled memories for stale notes. The review runs at 03:00 every day unless you set another time or other days. On the iPhone, the switch is behind **Edit**. Each enabled memory runs in its own [sandboxed](/docs/using/agent-tools/#sandbox), read-only chat. Project memories check against the repo, while others check against your instructions and each other. A scheduled review skips memories whose entries and latest commit have not changed since the last review, while **Review now** checks them all.
 
 | Result     | Meaning                                                             |
 | ---------- | ------------------------------------------------------------------- |

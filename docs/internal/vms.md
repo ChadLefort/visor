@@ -42,6 +42,7 @@ It also leaves out the tools that reach the owner's own things, such as crons an
 | Claude Code's models, the owner's own subagents and councils | At each connect and before each new chat                   |
 | The settings in `agentSettings` (`server/settings/scope.ts`) | At each connect and when they change here                  |
 | Memory                                                       | At each connect, before each new chat, and when it changes |
+| The places outside the VM that it may use                    | At each connect and when they change                       |
 
 A project's subagents are among its files, so a VM has those already. A setting that's cleared here is cleared there too.
 
@@ -71,6 +72,16 @@ The schedule and the script stay here. Only the chat goes to the VM.
 - `cron-runs.ts` picks the VM and starts the run through `start.ts`. A project uses what `runs-in.ts` answers for its chats. Crons without a project share the VM at `<profile>/vms/crons`, which `guest.ts` makes with `visor vm create` because that folder is no repository.
 - A run always waits in `starting.json` first. When Visor quits, the start carries on afterwards and the retried run joins it by its key. When a cron is switched off mid-start, the start is dropped.
 - `turns.ts` answers whether a chat still works from the list its VM pushes, and wakes the VM only to read a finished reply. A finished run is archived by the VM's own Visor, so archiving never starts a VM.
+
+## Work outside the VM
+
+With **Let VMs use your instances** on in Settings, Instances, a chat in a VM can start chats, runs and commands on this computer, on linked instances and in other VMs. The VM can't reach any of them itself, so its Visor asks this one.
+
+- `vm-outside/places.ts` works out the places each VM may use. A place is a name and a made-up address, so the VM never gets the real one. The VM that crons share gets none.
+- The VM's Visor holds each request and sends a `vm-asks` event on `/api/events`, which `follow.ts` reads. `vm-runs/answer-asks.ts` then fetches the waiting requests and posts the answers back.
+- `vm-outside/calls.ts` checks each request before passing it on. New work needs a place the VM has now and a chat that is in that VM, and a run or command needs a repository the VM works on. `sends.ts` limits how much a VM can start.
+
+`vm-runs` also starts runs and commands inside a VM, for this computer and linked instances.
 
 ## A worktree in a VM
 

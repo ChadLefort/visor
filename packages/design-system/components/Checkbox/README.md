@@ -2,7 +2,7 @@
 
 Storybook: [`packages/ui/src/controls/controls.Checkbox.stories.tsx`](../../../../packages/ui/src/controls/controls.Checkbox.stories.tsx) (`bun run storybook`).
 
-A labelled checkbox for confirming one thing, as in the Mac sign-in confirmation in Settings.
+A labelled checkbox for confirming one thing, as under Device sign-in in Settings, Account.
 
 **Use it** when the owner must tick a statement before acting. For settings that apply at once, use a Switch.
 
@@ -11,4 +11,4 @@ A labelled checkbox for confirming one thing, as in the Mac sign-in confirmation
 - Row: 36px minimum, `space-3` from box to label, label wraps.
 - Keyboard focus rings the box with the `info` focus ring.
 
-**The consumer provides** the label text, `isSelected` and `onChange`. Render React Aria's `Checkbox` with class `checkbox` and a `.checkbox-indicator` child (`packages/ui/src/controls/assets/checkbox.css`).
+**The consumer provides** the label text, `isSelected` and `onChange`. Render React Aria's `CheckboxField` around a `CheckboxButton` with class `checkbox` and a `.checkbox-indicator` child (`packages/ui/src/controls/assets/checkbox.css`).

@@ -1,5 +1,7 @@
 # Pane popups
 
+This page is about the web-based Mac app and the Linux app. In the Mac app a release ships, a popup only opens its address in a new tab (`BrowserTab.swift`), with no `window.opener` and no messages between the two.
+
 Electrobun's CEF cancels popups and fires a new-window event instead, leaving `window.open` returning `null` and opened pages without `window.opener`. Preloads ([`popups.ts`](../../apps/app/src/web/browser/popups.ts)) emulate both, while the pane ([`views.ts`](../../apps/app/src/web/browser/views.ts)) relays messages between tabs. See the user docs for [sign-in popups](../../apps/site/src/content/docs/docs/settings/desktop.md#sign-in-popups).
 
 ## Messages between the two tabs

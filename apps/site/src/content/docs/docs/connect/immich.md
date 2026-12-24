@@ -3,7 +3,7 @@ title: Immich
 description: Show your recent Immich photos or an album on a wall frame paired with Visor.
 ---
 
-Connect Immich under **Bot**, **Connectors**, **Immich** to show recent photos or an album on a paired [wall frame](/docs/frame/photos/). Visor fetches and resizes photos on the backend so the frame never contacts Immich directly. Choose Recent photos or an album under Settings, Frame.
+Connect Immich under **Bot**, **Connectors**, **Immich** to show recent photos or an album on a paired [wall frame](/docs/frame/photos/). Visor fetches and resizes photos on the backend so the frame never contacts Immich directly. Choose Recent photos or an album under Settings, Frame. The iPhone app shows Immich's status under **Settings**, **Connectors** but can't set it up.
 
 ## Before you start
 
@@ -30,7 +30,7 @@ Visor shows **Connected** with the album count and stores the key in its databas
 
 - **Selection.** Visor sends only photos, skipping videos and archived, hidden, locked or trashed items. It sends up to 500 photos from an album in album order, or your newest 120 timeline photos. The frame can shuffle either.
 - **Caching.** Each photo uses Immich's preview fitted inside 1280 by 800 pixels as a JPEG, never enlarged, stored in the `frame-photos` directory of Visor's profile. The cache holds up to 400 MB, evicting the oldest-shown photos first, and clears on address change or disconnect.
-- **Smart cropping.** When filling the screen, Visor centers crops on faces from Immich (weighting larger faces higher). Without faces, it centers on a prominent subject, or slightly above center if none stands out. Visor caches crop results per photo and rechecks photos without faces once after a day. Without `face.read`, crops center slightly above the middle.
+- **Smart cropping.** When filling the screen, Visor centers crops on faces from Immich (weighting larger faces higher). Without faces, it centers on a prominent subject, or slightly above center if none stands out. Visor caches crop results per photo and checks photos without faces again every day. Without `face.read`, crops center slightly above the middle.
 
 ## Disconnect
 

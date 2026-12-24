@@ -5,13 +5,13 @@ description: Filter pull requests and runs, review and merge, read the Jira boar
 
 ## Addresses and saved filters
 
-Each view has its own route, `/chat`, `/work`, `/todos`, `/calendar`, `/code`, `/github`, `/jira`, `/servers`, `/bot`, `/usage`, and `/settings`, followed by an ID like `/work/PROJ-123`.
+In the web app, each view has its own route, `/chat`, `/work`, `/todos`, `/calendar`, `/code`, `/github`, `/jira`, `/servers`, `/bot`, `/usage`, and `/settings`, followed by an ID like `/work/PROJ-123`.
 
 URL search parameters keep layout choices, including collapsed sidebars and terminals, plus filters on GitHub, Jira, and Crons like `?show=ready` or multi-value lists.
 
 Filter menus take multiple picks. Choices within one menu or section match any pick, while separate menus or sections narrow each other. For example, Working and Jira shows working Jira tickets, while Jira and Crons shows both.
 
-List and sidebar filters persist in origin-scoped browser storage and do not sync across linked instances. Search text is not saved; clicking X clears filters without clearing search text. Returning without URL filters restores saved filters.
+In the web app, list and sidebar filters persist in origin-scoped browser storage and do not sync across linked instances. Search text is not saved; clicking X clears filters without clearing search text. Returning without URL filters restores saved filters. In the Mac app, GitHub and Jira filters last while the page is open.
 
 ## GitHub
 
@@ -23,21 +23,21 @@ GitHub uses your `gh` login from [Connect GitHub](/docs/connect/github/) to list
 | --------------- | ------------------------------------------------------------------------------------------- |
 | Your PRs        | Needs attention for changes requested, failing checks, or conflicts; Waiting; Ready; Drafts |
 | Review requests | Ready to review; Needs work                                                                 |
-| Actions runs    | Failed; Running; Passed                                                                     |
+| Actions         | Failed; Running; Passed                                                                     |
 
-Multi-select pickers filter by repository across all lists, by label on PRs, and by workflow on runs. Your PRs and All PRs can combine open states with Merged and Closed, loading history only when chosen.
+Multi-select pickers filter by repository across all lists, by label on PRs, and by workflow on runs. Your PRs and All PRs can combine open states with Merged and Closed, loading history only when chosen. The Mac app has no filters on Review requests, and lists your 10 latest merged PRs under **Recently merged** while no filter is on.
 
 **Ready** means approved, passing checks, and mergeable; running checks, pending mergeability, or missing approvals count as **Waiting**, matching [Needs you](/docs/using/sidebar-and-needs-you/#handoffs-prs-and-reviews).
 
-A **Deploy** tab appears when the `visor` CLI [offers deploys](/docs/settings/cli/#what-it-offers-visor). Pick environments and a tag with its apps, verify planned workflows, and confirm; production deploys ask twice. **Recent deploys** tracks started runs.
+A **Deploy** tab appears when the `visor` CLI [offers deploys](/docs/settings/cli/#what-it-offers-visor). Pick environments and a tag with its apps, verify planned workflows, and confirm. For production, first turn on **I'm deploying to production** in the confirmation. **Recent deploys** tracks started runs.
 
 ### Review and merge a PR
 
-A PR page shows conversation, file diffs, and check logs. You can comment, add inline comments, submit a commenting, approving, or changes-requested review, or send an inline comment straight to a linked chat or [new side chat](/docs/using/code-review/#context-menus-and-ticket-diffs) with **Send now**. **Ask Visor** and **Guided review** open a [chat about the PR](/docs/using/code-review/#chat-about-a-pr).
+A PR page shows conversation, file diffs, and check logs. You can comment, add inline comments, or submit a commenting, approving, or changes-requested review. In the web app, **Send now** sends an inline comment straight to a linked chat or [new side chat](/docs/using/code-review/#context-menus-and-ticket-diffs). **Ask Visor** and **Guided review** open a [chat about the PR](/docs/using/code-review/#chat-about-a-pr).
 
-- **Review threads.** Click **Resolve** or **Unresolve** in the conversation or diff. Outdated threads appear in the conversation only. In the iPhone app, you can also reply to a thread on the diff.
+- **Review threads.** Click **Resolve** or **Unresolve** in the conversation or diff. Outdated threads appear in the conversation only. In the Mac and iPhone apps, you can also reply to a thread on the diff.
 - **Viewed files.** The **Viewed** box on a file in the diff marks it viewed on GitHub, and folds it. GitHub clears the mark when the file changes again.
-- **Merge.** Offers repository-allowed methods, confirms first, and checks the displayed head commit so newer pushes fail safely.
+- **Merge.** Offers repository-allowed methods, confirms first, and checks the displayed head commit so newer pushes fail safely. In the web app it is under **Merge** beside the conversation. In the Mac app, click the PR's status, such as **Open**, and choose **Merge…**.
 - **Status.** Mark a draft ready, convert to draft, close while keeping the branch, or reopen if the branch still exists. Merged PRs cannot change.
 - **Logs and images.** Job logs load per job via GitHub's REST API using an in-memory `gh` token that is never stored, keeping duplicate step names separate. Private images resolve server-side without passing credentials to downloads; unavailable images link to GitHub.
 
@@ -47,11 +47,11 @@ A PR page shows conversation, file diffs, and check logs. You can comment, add i
 
 Jira loads your board when `JIRA_API_TOKEN` is set, using the jira CLI site and login from [Connect Jira](/docs/connect/jira/). Click the board name beside **Jira** to switch boards, saved per device; see [Pick your board](/docs/connect/jira/#pick-your-board).
 
-Columns follow Jira's order and may group several statuses; cards outside the first status show their status label. Move cards by dragging to valid workflow drop zones, using the `...` menu, or pressing Tab to the drag handle, Enter, Tab to a status, and Enter, with Esc to cancel.
+Columns follow Jira's order and may group several statuses; cards outside the first status show their status label. Move cards by dragging to valid workflow drop zones. In the web app you can also use the `...` menu, or press Tab to the drag handle, Enter, Tab to a status, and Enter, with Esc to cancel. In the Mac app, hover or right-click a card and choose **Move to…**.
 
 Sub-tasks get their own cards labeled **Sub-task of** with a parent link when in a different column or when their parent is off the board. Otherwise the parent card counts them, such as **1 of 5 sub-tasks done**. Filtering by a parent key includes its sub-tasks.
 
-Filter the board by people, including yourself or Unassigned, and by issue types, then narrow search results by status. Issue pages support Markdown comments with `@` mentions, and avatars proxy through the backend for same-origin policy.
+Filter the board by people, including yourself or Unassigned, and by issue types, then narrow search results by status. **Backlog** shows or hides the backlog column. Issue pages support Markdown comments with `@` mentions, and avatars proxy through the backend for same-origin policy.
 
 Click the pencil icon to edit a description as Markdown with `@` mentions when Jira permits. Mentions, links, code, and attached images round-trip cleanly, and deleting an image removes it. Descriptions with unsupported Jira blocks like tables, panels, or file cards stay read-only with a link to Jira. Concurrent edits in Jira block overwrites.
 
@@ -59,7 +59,7 @@ Click the pencil icon to edit a description as Markdown with `@` mentions when J
 
 On a PR or issue, **Linked work** starts a linked chat or attaches existing ones via **+ Link**. You can select several, click `x` to remove one, and failed saves revert with an error. Issue chats run in any project or none, and one chat can link multiple issues and PRs.
 
-Copy a ticket key or link from its Jira page, details panel, or sidebar menu, and a pull request number or link from its page or a linked chat's sidebar menu. Agents set links with `link` using `ticket` or `pull_request`, keeping the first ticket primary. Header edits notify the agent; see [linking a running chat](/docs/using/conversations/#link-a-running-chat).
+Copy a ticket key or link from its Jira page, details panel, or sidebar menu, and a pull request number or link from its page or a linked chat's sidebar menu. In the Mac app, the sidebar menu copies the ticket key only, and a PR page copies its branch and link. Agents set links with `link` using `ticket` or `pull_request`, keeping the first ticket primary. Header edits notify the agent; see [linking a running chat](/docs/using/conversations/#link-a-running-chat).
 
 ## Read usage and cache metrics
 

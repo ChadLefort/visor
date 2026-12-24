@@ -6,7 +6,7 @@ A modal sheet rising from the bottom edge of the screen, paired with `Responsive
 
 **Use it** for mobile menus, filters and secondary editors. `BottomSheet` in `packages/ui/src/bottom-sheet/BottomSheet.tsx` wraps React Aria's `SheetOverlay`, `SheetBackdrop`, `Sheet` and `SheetContent`; `ResponsivePopover` and `ResponsiveSelectPopover` in `packages/ui/src/responsive/ResponsivePopover.tsx` render a `Popover` on wide viewports and switch to `BottomSheet` below the phone breakpoint.
 
-- Surface: `panel` fill marked `data-popup` so it stays solid over translucent Mac windows, with a dimmed backdrop behind it and no blur.
+- Surface: `panel` fill marked `data-popup` so it stays solid over translucent Mac windows, over the same faint `overlay-tint` and 6px `overlay-blur` as dialogs.
 - Header: `.bottom-sheet-heading` with the sheet `Heading` and a right-aligned close button labelled `"Close <title>"`.
 - Entrance and focus: content stays `inert` while the sheet enters so autofocus never interrupts the native entrance scroll, then moves focus to the first enabled input or menu item once settled. `keepAtRest` keeps the sheet aligned if the keyboard hides or late data resizes it.
 

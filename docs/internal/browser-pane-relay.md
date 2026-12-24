@@ -1,5 +1,7 @@
 # Browser pane relay
 
+This page is about the web-based Mac app, which `bun run desktop:install` builds, and the Linux app. The Mac app a release ships has its own browser pane (`apps/macos/VisorMac/Browser`), without this relay or its setting.
+
 A linked instance's chat open in this Mac's window can use this Mac's browser pane once the owner enables **Let linked instances use this Mac's browser pane** in Settings > Browser. See the user docs for [chats from linked instances](../../apps/site/src/content/docs/docs/settings/desktop.md#chats-from-linked-instances).
 
 Built and verified with a two-backend fixture test, not yet run on real machines (see [Trying it](#trying-it)). Examples below call the chat's owner **Cake** and the machine showing the window **the Mac**.
@@ -27,7 +29,7 @@ Built and verified with a two-backend fixture test, not yet run on real machines
 
 ## Gotchas
 
-- **Electrobun 2.0.6 doesn't identify which page created a view.** Every page sends the same `hostWebviewId`, with no pre-creation hook to block views or override partitions. The nonce check proves a target's partition, not its creator.
+- **Electrobun 2.0.6 doesn't identify which page created a view.** Visor now pins 2.0.8, which hasn't been checked for this. Every page sends the same `hostWebviewId`, with no pre-creation hook to block views or override partitions. The nonce check proves a target's partition, not its creator.
 - **`Session` targets WebKit, not CEF.** On macOS, `Session.fromPartition(p).cookies` and `clearStorageData` hit WebKit's store, so `clearBrowser` leaves CEF sign-ins intact (unfixed).
 - **First CEF view in a partition is dead.** On each launch, the first view in a saved partition never registers as a browser target. `views.ts` works around this.
 - **Message size cap.** Link messages cap at `LINK_BODY_BYTES` (~1.4 MB). The Mac shrinks screenshots before sending and returns `refused` with `too-large` if an image still exceeds the limit.
@@ -67,12 +69,12 @@ Cake side:
 Desktop host and page:
 
 - [`pane-views.ts`](../../apps/app/src/desktop/pane-views.ts) records views and sends `pane-seen`; [`host.ts`](../../apps/app/src/desktop/host.ts) forwards `paneHost` and `paneSeen`.
-- [`hooks.ts`](../../apps/app/src/web/browser/hooks.ts) reads host address from the bridge, [`views.ts`](../../apps/app/src/web/browser/views.ts) creates views, [`PaneHost.tsx`](../../apps/app/src/web/browser/PaneHost.tsx) renders the globe button, and `LEND_PANE` in [`visibility.ts`](../../apps/app/src/web/browser/visibility.ts) handles the disabled toast.
+- [`hooks.ts`](../../apps/app/src/web/browser/hooks.ts) reads host address from the bridge, [`views.ts`](../../apps/app/src/web/browser/views.ts) creates views, and [`PaneHost.tsx`](../../apps/app/src/web/browser/PaneHost.tsx) renders the badge in a relayed pane that says whose agent is using it. [`visibility.ts`](../../apps/app/src/web/browser/visibility.ts) names the **Open browser** button, and its `LEND_PANE` shows the toast when the setting is off.
 - `apps/app/src/server/browser/relay/relay.test.ts` runs the two-backend end-to-end fixture test over fake `fetch`.
 
 ## Trying it
 
-Rebuild and install the Mac app so the desktop host updates, and deploy the new backend build to both machines. Enable the setting on the Mac, switch its window to Cake, open a chat, and click the globe.
+Rebuild and install the web-based Mac app with `bun run desktop:install` so the desktop host updates, and deploy the new backend build to both machines. Enable the setting on the Mac, switch its window to Cake, open a chat, and click **Open browser** (the globe).
 
 ## Known gaps
 

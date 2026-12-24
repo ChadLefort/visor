@@ -25,11 +25,13 @@ Open Visor from your app menu. The desktop app signs in automatically with your 
 
 ## Close and quit
 
-Closing the window quits the desktop app while leaving the backend running for crons, Discord and remote devices. Relaunch from your app menu, or stop the backend from Settings, Background (**Stop Visor's backend**).
+Closing the window quits the desktop app while leaving the backend running for crons, Discord and remote devices. Relaunch from your app menu, or stop the backend from Settings, Background (**Stop Visor's backend**). The same page has **Start Visor when you log in**.
 
 ## Update and uninstall
 
-Install newer packages with the same install command. To uninstall, stop the backend in Settings, Background, then run `sudo apt remove visor-desktop`, `sudo dnf remove visor-desktop` or `sudo pacman -R visor-desktop`. Delete `~/.config/visor` if you also want to remove your profile data ([where your data lives](/docs/install/data/)).
+Before you install a newer package, choose **Stop Visor's backend** in Settings, Background, which also quits the app. Otherwise the old version's backend keeps running. Then use the same install command.
+
+To uninstall, stop the backend in Settings, Background, then run `sudo apt remove visor-desktop`, `sudo dnf remove visor-desktop` or `sudo pacman -R visor-desktop`. Delete `~/.config/visor` if you also want to remove your profile data ([where your data lives](/docs/install/data/)). [Backups](/docs/install/data/#backups) in `~/.visor-backups` hold copies of that data and your model sign-ins, and the sign-ins themselves are in `~/.pi/agent/auth.json`, which Pi uses too. If you clicked **Use in Terminal too**, also delete the `~/.local/bin/visor` link.
 
 ## Voice tools
 

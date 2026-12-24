@@ -6,7 +6,7 @@ A compact single-choice strip where a raised highlight slides to the selected op
 
 **Use it** for 2 to 4 short, mutually exclusive views or modes. `packages/ui/src/controls/controls.tsx` exports three React Aria wrappers that share `.segmented`, `.segment` and the sliding `.segment-indicator` (`SelectionIndicator`):
 
-- `Segment`: inside a `RadioGroup` for form choices and settings (Manual / Auto / Paused).
+- `Segment`: inside a `RadioGroup` for form choices and settings (Manual / Auto).
 - `SegmentTab`: inside `Tabs` / `TabList` when each choice switches a `TabPanel` (Overview / Changes / Checks).
 - `SegmentToggle`: inside a single-selection `ToggleButtonGroup` (`disallowEmptySelection`) for view toggles (Unified / Side by side).
 
