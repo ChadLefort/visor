@@ -9,6 +9,14 @@
 extern "C" {
 #endif
 
+typedef enum {
+  VISOR_CEF_DOWNLOAD_RUNNING,
+  VISOR_CEF_DOWNLOAD_COMPLETE,
+  VISOR_CEF_DOWNLOAD_CANCELED,
+  // interrupt_reason is then a cef_download_interrupt_reason_t.
+  VISOR_CEF_DOWNLOAD_INTERRUPTED,
+} visor_cef_download_state_t;
+
 typedef struct {
   void (*on_created)(void* user_data, void* browser_handle);
   void (*on_address_change)(void* user_data, const char* url);
@@ -37,6 +45,16 @@ typedef struct {
   void (*on_auto_resize)(void* user_data, int width, int height);
   // With this, a page that closes itself stays until its owner closes it.
   void (*on_close_asked)(void* user_data);
+  // Nothing is saved until visor_cef_save_download. Without this, a page can't download at all.
+  void (*on_download)(void* user_data, uint32_t download, const char* suggested_name);
+  // total is 0 while the size is unknown. After any state but running, the download is over.
+  void (*on_download_changed)(
+      void* user_data,
+      uint32_t download,
+      visor_cef_download_state_t state,
+      int64_t received,
+      int64_t total,
+      int interrupt_reason);
 } visor_cef_callbacks_t;
 
 typedef void (*visor_cef_devtools_message_fn)(
@@ -83,6 +101,12 @@ void visor_cef_reload(void* tab_handle);
 void visor_cef_stop_load(void* tab_handle);
 // Chromium fetches and reads the icon, so a page can't pick an address for the app itself to ask.
 void visor_cef_download_icon(void* tab_handle, const char* icon_url);
+// Both answer on_download, and canceling also stops one that is running. Closing the tab cancels all of them.
+// A held download pauses at its first news, the earliest CEF can pause one, until it is released. A small one can be
+// complete by then.
+void visor_cef_save_download(void* tab_handle, uint32_t download, const char* path, bool held);
+void visor_cef_release_download(void* tab_handle, uint32_t download);
+void visor_cef_cancel_download(void* tab_handle, uint32_t download);
 // Both answer on_page_hung. Ending the page is followed by on_page_ended.
 void visor_cef_wait_for_page(void* tab_handle);
 void visor_cef_end_page(void* tab_handle);
