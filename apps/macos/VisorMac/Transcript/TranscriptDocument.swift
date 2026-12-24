@@ -33,3 +33,8 @@ final class TranscriptDocument: NSView, VimReadingTarget {
     super.mouseDown(with: event)
   }
 }
+
+final class TranscriptScrollView: NSScrollView {
+  // oxlint-disable-next-line visor/comments -- AppKit walks every subview of a view that answers mouseDownCanMoveWindow during _resetDragMargins
+  override var mouseDownCanMoveWindow: Bool { false }
+}

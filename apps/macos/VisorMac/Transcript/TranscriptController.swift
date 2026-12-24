@@ -75,52 +75,6 @@ final class TranscriptController: NSViewController, TranscriptShowing {
     pool.removeAll()
   }
 
-  func rest() {
-    guard !resting else { return }
-
-    resting = true
-    tapped = {}
-    loadEarlier = {}
-    prewarm = { _ in }
-    pool.forgetContent()
-
-    if scroll.owner === self, scroll.userScrolling { scroll.userScrolling = false }
-
-    // oxlint-disable-next-line visor/comments -- AppKit hands the focus to the next key view when the view holding it is hidden
-    if let window = view.window, let focused = window.firstResponder as? NSView, focused.isDescendant(of: view) {
-      window.makeFirstResponder(nil)
-    }
-
-    view.isHidden = true
-    trimSoon()
-  }
-
-  func wake() {
-    guard resting else { return }
-
-    resting = false
-    scroll.owner = self
-    view.isHidden = false
-
-    for id in ids where pool.hasActive(id) { stale.insert(id) }
-
-    following = true
-    jumping = false
-    held = nil
-    owed = 0
-    needsArrange = true
-    view.needsLayout = true
-    updateScrollState(checkPrefetch: false)
-  }
-
-  func releaseRow() -> Bool {
-    guard let id = pool.built.first else { return pool.releaseParked() }
-
-    pool.release(id)
-
-    return true
-  }
-
   override func loadView() {
     list.drawsBackground = false
     list.hasVerticalScroller = true
@@ -535,6 +489,77 @@ final class TranscriptController: NSViewController, TranscriptShowing {
     arrange()
   }
 
+  private func lay() {
+    let kept = around(1.75)
+
+    // oxlint-disable-next-line visor/comments -- removing a hosting view closes its sheet or drag
+    if view.window?.attachedSheet == nil {
+      let focused = view.window?.firstResponder as? NSView
+
+      pool.recycleOutside(keeping: { [indexByID] id in indexByID[id].map(kept.contains) == true }, focused: focused)
+    }
+
+    pool.frameAll { [indexByID] id in indexByID[id].flatMap(frame) }
+  }
+
+  private func ownerWidth(in row: CGFloat) -> CGFloat? {
+    ReadingColumn.ownerWidth(in: row, widening: widening)
+  }
+
+  private func rounded(_ height: CGFloat) -> CGFloat {
+    let scale = max(1, view.window?.backingScaleFactor ?? 2)
+
+    return (height * scale).rounded(.up) / scale
+  }
+}
+
+extension TranscriptController {
+  func rest() {
+    guard !resting else { return }
+
+    resting = true
+    tapped = {}
+    loadEarlier = {}
+    prewarm = { _ in }
+    pool.forgetContent()
+
+    if scroll.owner === self, scroll.userScrolling { scroll.userScrolling = false }
+
+    // oxlint-disable-next-line visor/comments -- AppKit hands the focus to the next key view when the view holding it is hidden
+    if let window = view.window, let focused = window.firstResponder as? NSView, focused.isDescendant(of: view) {
+      window.makeFirstResponder(nil)
+    }
+
+    view.isHidden = true
+    trimSoon()
+  }
+
+  func wake() {
+    guard resting else { return }
+
+    resting = false
+    scroll.owner = self
+    view.isHidden = false
+
+    for id in ids where pool.hasActive(id) { stale.insert(id) }
+
+    following = true
+    jumping = false
+    held = nil
+    owed = 0
+    needsArrange = true
+    view.needsLayout = true
+    updateScrollState(checkPrefetch: false)
+  }
+
+  func releaseRow() -> Bool {
+    guard let id = pool.built.first else { return pool.releaseParked() }
+
+    pool.release(id)
+
+    return true
+  }
+
   /// Once the frame without the transcript has left, lets go of the rows it won't need first when it's back.
   private func trimSoon() {
     let holding = Set(pool.built.filter { pool.view(for: $0).map(holdsAttention) == true })
@@ -561,29 +586,6 @@ final class TranscriptController: NSViewController, TranscriptShowing {
     }
 
     return row.subviews.contains(where: holdsAttention)
-  }
-
-  private func lay() {
-    let kept = around(1.75)
-
-    // oxlint-disable-next-line visor/comments -- removing a hosting view closes its sheet or drag
-    if view.window?.attachedSheet == nil {
-      let focused = view.window?.firstResponder as? NSView
-
-      pool.recycleOutside(keeping: { [indexByID] id in indexByID[id].map(kept.contains) == true }, focused: focused)
-    }
-
-    pool.frameAll { [indexByID] id in indexByID[id].flatMap(frame) }
-  }
-
-  private func ownerWidth(in row: CGFloat) -> CGFloat? {
-    ReadingColumn.ownerWidth(in: row, widening: widening)
-  }
-
-  private func rounded(_ height: CGFloat) -> CGFloat {
-    let scale = max(1, view.window?.backingScaleFactor ?? 2)
-
-    return (height * scale).rounded(.up) / scale
   }
 }
 
@@ -820,9 +822,4 @@ extension TranscriptController {
 
     prewarm(Array(ids[start..<end]))
   }
-}
-
-private final class TranscriptScrollView: NSScrollView {
-  // oxlint-disable-next-line visor/comments -- AppKit walks every subview of a view that answers mouseDownCanMoveWindow during _resetDragMargins
-  override var mouseDownCanMoveWindow: Bool { false }
 }
