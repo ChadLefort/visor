@@ -50,7 +50,8 @@ export const SPEECH_WORDS = {
     here: 'puts one conversation in voice mode: it listens, sends when you pause and reads each reply aloud.',
   },
   setup: 'Finish setting up speech',
-  setupAbout: 'Whisper hears voice messages and Piper speaks, both on this Mac. Still missing:',
+  setupAbout:
+    'Whisper hears voice messages and Piper speaks, both on this computer. Still missing:',
 } as const;
 
 export const VoiceClipSchema = z.object({

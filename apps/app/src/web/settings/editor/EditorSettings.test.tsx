@@ -16,10 +16,11 @@ afterEach(() => {
   delete window.visorEditor;
 });
 
-test('the editor section keeps preferences on this computer, and Visor’s own editor needs no desktop app', () => {
+test('Visor’s own editor needs no desktop app, and its settings are for all devices', () => {
   renderComponent(<EditorSection />);
 
-  expect(screen.getByText(/This computer only/)).toBeTruthy();
+  expect(screen.getByText('All devices.')).toBeTruthy();
+  expect(screen.queryByText('This computer only.')).toBeNull();
   expect(screen.getByText(/Edit files in Visor/)).toBeTruthy();
   expect(screen.queryByText(/Finding installed editors/)).toBeNull();
 });
@@ -47,6 +48,7 @@ test('each editor brings its own note and remote fields', () => {
     return text;
   };
 
+  expect(page('system')).toContain('This computer only.');
   expect(page('system')).toContain('Projects open in Finder');
   expect(page('system')).not.toContain('Remote projects');
   expect(page('vscode')).toContain('SSH host for https://remote.test');
