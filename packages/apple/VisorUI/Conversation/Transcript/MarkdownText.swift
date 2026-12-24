@@ -8,7 +8,6 @@ struct MarkdownText: View {
   var hugs = false
   var plain = false
   #if os(macOS)
-    /// The files the owner's message mentions; other text names nothing.
     var mentionedFiles: [String]?
     @Environment(MentionLists.self) private var mentions: MentionLists?
   #endif

@@ -7,8 +7,6 @@ import VisorKit
   import AppKit
 #endif
 
-/// A mention drawn in the place of its syntax, which stays the text: its mark, its name and what comes after it, as on
-/// the web. `MarkdownLayoutManager` draws it, and `MarkdownGlyphDelegate` gives it its width in the line.
 nonisolated final class MentionChip: NSObject, @unchecked Sendable {
   private enum Tail {
     case level(NSAttributedString)
@@ -170,7 +168,6 @@ extension NSAttributedString {
 }
 
 extension NSMutableAttributedString {
-  /// Draws a mention as its chip, whose place in the line its first character takes.
   func drawChip(for found: FoundMention) {
     let first = NSRange(location: found.range.location, length: 1)
     let rest = NSRange(location: found.range.location + 1, length: found.range.length - 1)

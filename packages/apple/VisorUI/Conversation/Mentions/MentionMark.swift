@@ -1,7 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// What stands for a mention, in the @ menu and at the front of its chip.
 struct MentionMark: View {
   let mention: Mention
   var inMenu = false

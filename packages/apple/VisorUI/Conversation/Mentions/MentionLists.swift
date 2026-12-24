@@ -2,7 +2,6 @@ import SwiftUI
 import VisorKit
 
 #if os(macOS)
-  /// What the mentions of one composer or transcript can name. `readsMentions` keeps it up to date.
   @Observable
   final class MentionLists {
     fileprivate(set) var sources = MentionSources()
@@ -21,7 +20,6 @@ import VisorKit
     let chat: String?
     let instances: () -> [LinkMember]
     let agents: () -> [StageAgent]
-    /// Whether anything shown has an `@` in it, so a chat without one asks the server for nothing.
     let mentions: () -> Bool
   }
 

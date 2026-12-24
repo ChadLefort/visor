@@ -15,8 +15,6 @@
   extension BenchScript {
     private static let mentioned = 40
 
-    /// Types into the middle of a draft of forty model mentions. Each key's time is what it held the main thread for,
-    /// styling and layout included, not the wait for the next frame.
     func typeAmongMentions() async throws -> BenchSample {
       let field = try composer()
 

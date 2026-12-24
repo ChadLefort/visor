@@ -276,7 +276,8 @@ final class MentionSearch {
   }
 
   private func definitionOptions(matches: (String) -> Bool, newAgent: String) -> [Option] {
-    var result: [Option] = definitions
+    var result: [Option] =
+      definitions
       .filter { matches($0.name) || matches($0.description) }
       .prefix(4)
       .map {

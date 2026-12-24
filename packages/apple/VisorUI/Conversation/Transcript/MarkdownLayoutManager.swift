@@ -92,7 +92,8 @@ nonisolated final class MarkdownLayoutManager: NSLayoutManager {
 
       drawCodeBlocks(in: storage, characters: characters, origin: origin, context: context)
       drawCodeChips(in: storage, characters: characters, origin: origin, context: context)
-      eachMention(in: storage, characters: characters, origin: origin) { chip, box, _ in chip.drawFill(in: box, context) }
+      eachMention(in: storage, characters: characters, origin: origin) { chip, box, _ in chip.drawFill(in: box, context)
+      }
     }
 
     super.drawBackground(forGlyphRange: glyphsToShow, at: origin)
@@ -202,7 +203,9 @@ nonisolated final class MarkdownLayoutManager: NSLayoutManager {
       let place = location(forGlyphAt: glyph)
       let baseline = origin.y + line.minY + place.y
 
-      draw(chip, chip.box(left: origin.x + line.minX + place.x, baseline: baseline, room: line.width - padding * 2), baseline)
+      draw(
+        chip, chip.box(left: origin.x + line.minX + place.x, baseline: baseline, room: line.width - padding * 2),
+        baseline)
     }
   }
 
@@ -281,13 +284,15 @@ nonisolated final class MarkdownGlyphDelegate: NSObject, NSLayoutManagerDelegate
       let property: NSLayoutManager.GlyphProperty? =
         attributes[.markdownHidden] as? Bool == true
         ? .null : attributes[.markdownMention] is MentionChip ? .controlCharacter : nil
-      let symbol = property == nil ? (attributes[.markdownSymbol] as? String).flatMap { Self.glyph($0, in: aFont) } : nil
+      let symbol =
+        property == nil ? (attributes[.markdownSymbol] as? String).flatMap { Self.glyph($0, in: aFont) } : nil
 
       guard property != nil || symbol != nil else { continue }
 
       var next =
         changed ?? (
-          Array(UnsafeBufferPointer(start: glyphs, count: count)), Array(UnsafeBufferPointer(start: props, count: count))
+          Array(UnsafeBufferPointer(start: glyphs, count: count)),
+          Array(UnsafeBufferPointer(start: props, count: count))
         )
 
       for at in first..<index {

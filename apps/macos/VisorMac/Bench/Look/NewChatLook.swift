@@ -2,8 +2,6 @@
   import AppKit
   import VisorKit
 
-  /// The bench's `new-chat-look` script: a new chat alone, beside a pane, in a narrow pane and in a low one, each empty
-  /// and with a line typed, which only a focused message box takes.
   extension BenchScript {
     func newChatLook() async throws -> [String: Any] {
       let store = PaneStore.shared

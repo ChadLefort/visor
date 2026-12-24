@@ -186,7 +186,6 @@ nonisolated final class MarkdownRead: @unchecked Sendable {
   }
 
   #if os(macOS)
-    /// The pieces with what they mention drawn as chips, kept while they name the same things.
     @MainActor
     func pieces(
       naming sources: MentionSources, commits: [String: String], size: DynamicTypeSize, bright: Bool

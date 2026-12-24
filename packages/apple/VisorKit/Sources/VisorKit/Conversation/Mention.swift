@@ -40,7 +40,6 @@ public enum Mention: Sendable, Hashable {
     }
   }
 
-  /// The palette color of a subagent's name and mark; anything else is in the text's own.
   public var tone: String? {
     switch self {
     case .agent(let agent): agent.tone
@@ -145,7 +144,6 @@ public struct MentionSources: Sendable, Equatable {
     return found
   }
 
-  // A full stop, colon or bracket after a mention isn't part of it, though a model id can end in a bracket.
   private func resolve(_ typed: String) -> (Mention, length: Int)? {
     var token = typed[...]
 

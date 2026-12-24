@@ -2,8 +2,6 @@
   import AppKit
   import VisorKit
 
-  /// The bench's `mention-check` script, against a demo started with `--linked`: it writes an instance and a model with
-  /// its thinking level into both composers and checks that each is a chip whose text stays its syntax.
   final class MentionCheck {
     private let script: BenchScript
     private let title: String
@@ -97,7 +95,8 @@
         board.clearContents()
         field.writeSelection(to: board, type: .string)
         field.setSelectedRange(NSRange(location: words.length, length: 0))
-        try self.expect(board.string(forType: .string) == words.text, "It copied \(board.string(forType: .string) ?? "").")
+        try self.expect(
+          board.string(forType: .string) == words.text, "It copied \(board.string(forType: .string) ?? "").")
       }
       try await check("\(place): a click on a chip puts the caret at its edge and shows its syntax") {
         try await self.click(field, chip: 0, across: 0.8)

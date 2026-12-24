@@ -1,7 +1,5 @@
 import Foundation
 
-/// A sent message as its bubble shows it: without the contents of the files it mentions, which the server put behind
-/// its text for the agent.
 public struct SentMessage: Sendable, Equatable {
   private struct File: Decodable { let path: String }
 

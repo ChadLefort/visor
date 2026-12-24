@@ -93,7 +93,6 @@ public struct MentionQuery: Equatable, Sendable {
     return attached.filter { named.contains($0.path) }
   }
 
-  /// Whether `range` is part of an `@` token, whatever it names.
   public static func inToken(_ range: NSRange, of text: String) -> Bool {
     let source = text as NSString
 

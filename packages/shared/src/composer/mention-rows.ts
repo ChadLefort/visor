@@ -63,7 +63,6 @@ const conversationDetail = (conversation: MentionConversation) => {
 
 export const mentionFolder = (path: string) => path.slice(0, path.lastIndexOf('/') + 1);
 
-/** What a mention shows in place of its syntax, and the thinking level or subagent status behind it. */
 export const mentionShown = (mention: Mention): { name: string; after?: string } => {
   switch (mention.kind) {
     case 'instance':

@@ -83,7 +83,6 @@ final class MarkdownLiveStyler {
       parsedDocument = MarkdownLiveDocument.parse(text)
     }
 
-    // As on the web, a mention shows as typed while the caret is on it, and as its chip in a field left alone.
     let chips = found.filter { !asked.focused || !MarkdownLiveDocument.touching(selection, range: $0.range) }
     let glyphs = Glyphs(
       hidden: computeGlyphMask(text: text, mode: mode, isCommand: isCommand, selection: selection), chips: chips)
@@ -141,7 +140,6 @@ final class MarkdownLiveStyler {
     found.contains { NSIntersectionRange($0.range, range).length > 0 }
   }
 
-  /// Where a click or drag lands: a chip is one thing to the pointer, so it never stops inside its hidden syntax.
   func landing(_ range: NSRange) -> NSRange {
     let chips = lastGlyphs.chips.map(\.range)
     let end = NSMaxRange(range)
