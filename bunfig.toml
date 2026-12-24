@@ -4,6 +4,9 @@ env = false
 # Packages link from the top of node_modules; apps/app/desktop/stage.ts and Vite's chunk rules expect it.
 [install]
 linker = "hoisted"
+# A hijacked package is mostly found within days, so only versions out for 3 days (in seconds) are picked. bun.lock's
+# own versions still install. For an urgent security fix, name its exact version in minimumReleaseAgeExcludes.
+minimumReleaseAge = 259200
 
 [test]
 preload = ["./apps/app/src/test-setup.ts"]

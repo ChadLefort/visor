@@ -7,14 +7,10 @@ import { readInfoPlist, writeInfoPlist } from '@visor/app/desktop/info-plist';
 import { sha256 } from '@visor/app/desktop/runtime-integrity';
 import { stageCache } from '@visor/app/desktop/stage-cache';
 
-import { CEF } from './cef-pin';
+import { CEF, EARLY_MALLOC_ZONE } from './cef-pin';
 import { signChromium } from './cef-signing';
 
 const BRIDGE_DIR = join(import.meta.dir, 'cef');
-
-// oxlint-disable-next-line visor/comments -- Chromium looks this name up in early_zone_registration_utils_apple.h
-/** The malloc zone `early-malloc-zone.c` registers, which Chromium has to know to load safely beside other threads. */
-export const EARLY_MALLOC_ZONE = 'DelegatingDefaultZoneForPartitionAlloc';
 
 const HELPERS = [
   ['', 'helper'],
