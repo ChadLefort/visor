@@ -207,6 +207,11 @@ export const packageMacRelease = async (app: string, release: MacRelease) => {
     dmgbuild,
     '--from',
     'dmgbuild==1.6.5',
+    // uvx takes the newest of what dmgbuild itself needs unless they are named.
+    '--with',
+    'ds_store==1.3.4',
+    '--with',
+    'mac_alias==2.2.4',
     'dmgbuild',
     '-s',
     join(import.meta.dir, 'dmg-settings.py'),

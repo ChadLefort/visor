@@ -1,6 +1,12 @@
 import { expect, test } from 'bun:test';
 
-import { notaryCredentials } from './notary-credentials';
+import { notaryCredentials, withoutNotaryCredentials } from './notary-credentials';
+
+test('build tools get the environment without the Apple sign-in', () => {
+  const apple = { APPLE_ID: 'owner', APPLE_APP_PASSWORD: 'app-password', APPLE_TEAM_ID: 'TEAM' };
+
+  expect(withoutNotaryCredentials({ ...apple, PATH: '/usr/bin' })).toEqual({ PATH: '/usr/bin' });
+});
 
 test('notaryCredentials prefers explicit profile, then env profile, then Apple ID credentials', () => {
   expect(notaryCredentials('visor-notary', {})).toEqual(['--keychain-profile', 'visor-notary']);
