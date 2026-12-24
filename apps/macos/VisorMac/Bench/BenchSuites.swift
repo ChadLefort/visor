@@ -178,7 +178,9 @@
         BenchStep("maximize restore", .settling(hitch: 200)) { try await script.paneMotion("maximize-restore") },
         BenchStep("pane drag to dock", .init(hitch: 200)) { try await script.paneMotion("header-drag") },
         BenchStep("pane focus", .settling(hitch: 200, time: 200)) { try await script.focusPanes() },
-        BenchStep("pane picker typing", .init(answers: true)) { try await script.typeInPanePicker() },
+        BenchStep(
+          "pane picker typing", .init(answers: true), prepare: { try await script.arrange(tabs: 1, panes: 1) }
+        ) { try await script.typeInPanePicker() },
       ]
     }
 
