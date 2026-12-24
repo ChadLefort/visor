@@ -17,8 +17,6 @@ struct VmChip: View {
   private var running: Bool { vm?.running ?? false }
 
   var body: some View {
-    let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
-
     Button {
       open.toggle()
     } label: {
@@ -47,11 +45,7 @@ struct VmChip: View {
       }
       .font(.system(size: 12))
       .lineLimit(1)
-      .frame(height: 30)
-      .clipShape(shape)
-      .controlGlass(in: shape, tint: open ? Palette.accent.opacity(0.3) : nil)
-      .contentShape(shape)
-      .fixedSize()
+      .headerChip(open: open)
     }
     .buttonStyle(.plain)
     .help(vm.map { "\($0.name) · \($0.running ? "Running" : "Stopped") · \($0.networkLabel)" } ?? "VM")

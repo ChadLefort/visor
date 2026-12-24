@@ -322,7 +322,7 @@ private struct HeaderChipLabelStyle: LabelStyle {
 }
 
 extension View {
-  fileprivate func headerChip(open: Bool = false) -> some View {
+  func headerChip(open: Bool = false) -> some View {
     let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
 
     return frame(height: HeaderLinks.height)
