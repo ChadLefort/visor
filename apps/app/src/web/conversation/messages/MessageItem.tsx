@@ -192,7 +192,6 @@ const InstanceAvatar = ({ url, name }: InstanceAvatarProps) => {
   const member = useQuery({
     ...linkOptions,
     select: mentionInstances,
-    staleTime: 60_000,
   }).data?.find((item) => item.url === url);
 
   return (

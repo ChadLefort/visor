@@ -2,7 +2,7 @@ import * as z from 'zod/mini';
 
 import type { Message } from '../chats/transcript';
 import { callFlag, TOOL_NAMES } from '../tools/tool-catalog';
-import { MAX_PARSE_LENGTH } from '../wire';
+import { tryParseJson } from '../try-parse';
 import { PERMISSION_ALLOW, PERMISSION_DECLINE } from './agent-access';
 
 const QuestionSchema = z.object({
@@ -51,16 +51,6 @@ const readAskedQuestion = (input: unknown): AskedQuestion | undefined => {
   return { question, options };
 };
 
-const parse = (text: string): unknown => {
-  if (text.length > MAX_PARSE_LENGTH) return undefined;
-
-  try {
-    return JSON.parse(text);
-  } catch {
-    return undefined;
-  }
-};
-
 // oxlint-disable-next-line visor/comments
 // Questions from other agents' transcripts carry no flag, and every one of them waits.
 export const askMode = ({
@@ -95,7 +85,7 @@ export const openQuestion = (messages: readonly Message[]): OpenQuestion | undef
 
   if (call?.role !== 'tool') return undefined;
 
-  const asked = readAskedQuestion(parse(call.toolArguments ?? ''));
+  const asked = readAskedQuestion(tryParseJson(call.toolArguments ?? ''));
 
   return asked && { id: call.id, ...asked };
 };

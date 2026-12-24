@@ -18,7 +18,7 @@ import { refreshTodoProgress } from './progress-cache';
 import { holdFor, isHeld, letGo, PRESS_LIMIT_MS } from './start-hold';
 
 export const useInstanceNames = () => {
-  const members = useQuery({ ...linkOptions, staleTime: 60_000, select: otherInstances }).data;
+  const members = useQuery({ ...linkOptions, select: otherInstances }).data;
 
   return (url: string) =>
     members?.find((member) => member.url === url)?.name ?? URL.parse(url)?.host ?? url;
@@ -33,7 +33,7 @@ export const useInstanceName = (url: string | undefined) => {
 // The other instance chosen to run it, when one is, linked still or not: one that isn't any more
 // is refused here rather than by the server. Nothing until this instance's link has been read.
 const useChosenInstance = (todo: Todo) => {
-  const link = useQuery({ ...linkOptions, staleTime: 60_000 }).data;
+  const link = useQuery(linkOptions).data;
   const chosen = todo.start?.instance;
   const other = link && chosen && !(link.linked && chosen === link.self) ? chosen : undefined;
   const { choices } = useInstanceChoices(other ? todo.project : undefined);

@@ -6,6 +6,7 @@ import { calendarKey } from '../calendar/calendar-sources';
 import type { CalendarSources } from '../calendar/calendar-sources';
 import { sidebarLayout, viewOn } from '../navigation/views';
 import type { ViewId } from '../navigation/views';
+import { compareAscii } from '../order/order';
 import type { Todo } from '../todos/todo-list';
 
 const MINUTE = 60_000;
@@ -214,8 +215,6 @@ const reminderWindow = (
     ? undefined
     : { from: start - lead * MINUTE, until: start + GRACE, notify: true };
 };
-
-const compareAscii = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
 const eventWording = (event: Occurrence, start: number, minutes: number, timeZone: string) => {
   const { time, calendar } = event;

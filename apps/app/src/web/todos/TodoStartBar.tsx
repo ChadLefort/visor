@@ -30,7 +30,7 @@ type Draft = ReturnType<typeof useTodoForm>;
 type ChoicesProps = { draft: Draft; title: string };
 
 const useInstanceOptions = (project: string | undefined, chosen: string | undefined) => {
-  const sync = useQuery({ ...linkOptions, staleTime: 60_000 }).data;
+  const sync = useQuery(linkOptions).data;
   const { self, choices } = useInstanceChoices(project);
   const name = useInstanceName(chosen);
   const on = sync?.linked ? sync.sync.todos : false;
@@ -137,7 +137,7 @@ const SentAsWritten: FC<SentAsWrittenProps> = ({ instance }) => {
 };
 
 const useOtherInstance = (url: string | undefined): OtherInstance | undefined => {
-  const link = useQuery({ ...linkOptions, staleTime: 60_000 }).data;
+  const link = useQuery(linkOptions).data;
   const name = useInstanceName(url);
 
   return link?.linked && url && name && url !== link.self ? { url, name } : undefined;

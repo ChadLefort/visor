@@ -54,7 +54,6 @@ export const useMentionSources = ({ project, vm }: NewChatPlace = {}): MentionSo
   const instances = useQuery({
     ...linkOptions,
     select: (view) => mentionInstances(view, conversation ? conversation.vm : vm),
-    staleTime: 60_000,
   }).data;
 
   const catalog = useAvailableModelCatalog().data;

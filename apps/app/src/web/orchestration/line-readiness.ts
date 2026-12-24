@@ -15,7 +15,7 @@ const hostOf = (url: string) => URL.parse(url)?.host ?? url;
 type Home = Pick<Ticket, 'repository' | 'workspace' | 'vm'>;
 
 export const useLineReadiness = (lines: readonly SplitLine[], home: Home) => {
-  const link = useQuery({ ...linkOptions, staleTime: 60_000 }).data;
+  const link = useQuery(linkOptions).data;
   const members = link && mentionInstances(link, vmOf(home));
   const placed = lines.filter((line) => line.instance);
   const projectOf = (line: SplitLine) => line.project ?? home.repository ?? '';
