@@ -46,37 +46,37 @@ type SealedSession = {
   played?: ReturnType<typeof createPlayedTerminal>;
 };
 
+const startSession = (home: string, asked: string, playedWorktree?: PlayedWorktree) => {
+  const worktree = playedWorktree?.();
+  const cwd = worktree?.folder ?? asked;
+
+  const session: SealedSession = {
+    cwd,
+    label: folderLabel(cwd, home),
+    listeners: new Set(),
+    screen: SEALED_SCREEN,
+  };
+
+  if (!playedWorktree) return session;
+
+  if (!worktree) session.label = PLAYED_FOLDER;
+
+  session.screen = '';
+  session.played = createPlayedTerminal(
+    (text) => {
+      session.screen += text;
+
+      for (const listener of session.listeners) listener.data(text);
+    },
+    { branch: worktree?.branch },
+  );
+  session.played.start();
+
+  return session;
+};
+
 const createSealedTerminals = (home: string, playedWorktree?: PlayedWorktree): Terminals => {
   const sessions = new Map<string, SealedSession>();
-
-  const start = (asked: string) => {
-    const worktree = playedWorktree?.();
-    const cwd = worktree?.folder ?? asked;
-
-    const session: SealedSession = {
-      cwd,
-      label: folderLabel(cwd, home),
-      listeners: new Set(),
-      screen: SEALED_SCREEN,
-    };
-
-    if (!playedWorktree) return session;
-
-    if (!worktree) session.label = PLAYED_FOLDER;
-
-    session.screen = '';
-    session.played = createPlayedTerminal(
-      (text) => {
-        session.screen += text;
-
-        for (const listener of session.listeners) listener.data(text);
-      },
-      { branch: worktree?.branch },
-    );
-    session.played.start();
-
-    return session;
-  };
 
   const close = (id: string) => {
     const session = sessions.get(id);
@@ -90,7 +90,7 @@ const createSealedTerminals = (home: string, playedWorktree?: PlayedWorktree): T
 
   return {
     open: (id, cwd) => {
-      const session = sessions.get(id) ?? start(cwd);
+      const session = sessions.get(id) ?? startSession(home, cwd, playedWorktree);
 
       sessions.set(id, session);
 

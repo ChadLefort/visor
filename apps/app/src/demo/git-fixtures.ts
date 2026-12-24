@@ -207,6 +207,35 @@ const panelAt = (root: string, worktree: string, agents: string[], prompts: stri
     },
   });
 
+const previewAndStop = async (git: Panel) => {
+  const target = { key: 'TEST-431' };
+
+  const previews = {
+    rebase: await git.preview(target, { kind: 'rebase', onto: 'TEST-433-sign-in-copy' }),
+    deleteBranch: await git.preview(target, {
+      kind: 'branch-delete',
+      name: 'TEST-433-sign-in-copy',
+    }),
+    pull: await git.preview(target, { kind: 'pull' }),
+  };
+
+  const stopped = await git.action(target, {
+    action: { kind: 'rebase', onto: 'TEST-433-sign-in-copy' },
+    confirm: previews.rebase.confirm,
+    override: false,
+  });
+
+  const stoppedStatus = await git.status(target);
+
+  await git.action(target, {
+    action: { kind: 'abort' },
+    confirm: (await git.preview(target, { kind: 'abort' })).confirm,
+    override: false,
+  });
+
+  return { previews, stopped, stoppedStatus };
+};
+
 export const captureGitFixtures = async () => {
   const root = await mkdtemp(join(tmpdir(), 'visor-git-fixtures-'));
 
@@ -248,29 +277,7 @@ export const captureGitFixtures = async () => {
     const authors = await git.authors(target, { query: '' });
     const asks = await askAndResolve(git, merge, found.short);
 
-    const previews = {
-      rebase: await git.preview(target, { kind: 'rebase', onto: 'TEST-433-sign-in-copy' }),
-      deleteBranch: await git.preview(target, {
-        kind: 'branch-delete',
-        name: 'TEST-433-sign-in-copy',
-      }),
-      pull: await git.preview(target, { kind: 'pull' }),
-    };
-
-    const stopped = await git.action(target, {
-      action: { kind: 'rebase', onto: 'TEST-433-sign-in-copy' },
-      confirm: previews.rebase.confirm,
-      override: false,
-    });
-
-    const stoppedStatus = await git.status(target);
-
-    await git.action(target, {
-      action: { kind: 'abort' },
-      confirm: (await git.preview(target, { kind: 'abort' })).confirm,
-      override: false,
-    });
-
+    const { previews, stopped, stoppedStatus } = await previewAndStop(git);
     const changes = await changesAndCommits(git, panel(['TEST-431']), repository, worktree);
     const compare = await compareWith(worktree, found.short);
 

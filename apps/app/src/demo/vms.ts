@@ -35,6 +35,41 @@ const initialVms = (home: string): Vm[] => [
   },
 ];
 
+const actOn = (items: Vm[], vm: Vm, action: VmAction) => {
+  switch (action) {
+    case 'start':
+    case 'restart':
+    case 'rebuild':
+      vm.running = true;
+
+      return { ...vm };
+    case 'stop': {
+      const stopped = vm.running;
+
+      vm.running = false;
+
+      return { stopped };
+    }
+    case 'remove': {
+      const index = items.indexOf(vm);
+
+      if (index >= 0) items.splice(index, 1);
+
+      return { removed: true as const };
+    }
+    case 'fetch':
+      return {
+        repos: [
+          { path: vm.folder, remote: 'vm', branches: ['fix/login-redirect', 'feat/vm-cache'] },
+        ],
+        branches: [
+          { name: 'fix/login-redirect', repos: [vm.folder] },
+          { name: 'feat/vm-cache', repos: [vm.folder] },
+        ],
+      };
+  }
+};
+
 export const createDemoVms = (home: string): Vms => {
   const items = initialVms(home);
 
@@ -67,41 +102,6 @@ export const createDemoVms = (home: string): Vms => {
         detail: `To merge one, run git merge devvm/main in ${folder}.`,
       };
     },
-    act: async (action: VmAction, folder: string) => {
-      const vm = find(folder);
-
-      switch (action) {
-        case 'start':
-        case 'restart':
-        case 'rebuild':
-          vm.running = true;
-
-          return { ...vm };
-        case 'stop': {
-          const stopped = vm.running;
-
-          vm.running = false;
-
-          return { stopped };
-        }
-        case 'remove': {
-          const index = items.indexOf(vm);
-
-          if (index >= 0) items.splice(index, 1);
-
-          return { removed: true as const };
-        }
-        case 'fetch':
-          return {
-            repos: [
-              { path: folder, remote: 'vm', branches: ['fix/login-redirect', 'feat/vm-cache'] },
-            ],
-            branches: [
-              { name: 'fix/login-redirect', repos: [folder] },
-              { name: 'feat/vm-cache', repos: [folder] },
-            ],
-          };
-      }
-    },
+    act: async (action, folder) => actOn(items, find(folder), action),
   };
 };

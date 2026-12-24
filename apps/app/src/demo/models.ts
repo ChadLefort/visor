@@ -155,6 +155,16 @@ const demoUsage = (): NonNullable<ApplicationModelsOptions['providerUsage']>['tr
   };
 };
 
+type FauxProvider = ReturnType<typeof fauxProvider>['provider'];
+
+const steadyProvider = (provider: FauxProvider, tokensPerSecond: number): FauxProvider => ({
+  ...provider,
+  stream: (model, context, asked) =>
+    steady(provider.stream(model, context, asked), tokensPerSecond, asked?.signal),
+  streamSimple: (model, context, asked) =>
+    steady(provider.streamSimple(model, context, asked), tokensPerSecond, asked?.signal),
+});
+
 export const createDemoModels = (
   respond: FauxResponseFactory,
   tokensPerSecond?: number,
@@ -181,21 +191,7 @@ export const createDemoModels = (
     };
 
     faux.setResponses(Array.from({ length: 8 }, () => endless));
-    models.setProvider(
-      steadily
-        ? {
-            ...faux.provider,
-            stream: (model, context, asked) =>
-              steady(faux.provider.stream(model, context, asked), tokensPerSecond, asked?.signal),
-            streamSimple: (model, context, asked) =>
-              steady(
-                faux.provider.streamSimple(model, context, asked),
-                tokensPerSecond,
-                asked?.signal,
-              ),
-          }
-        : faux.provider,
-    );
+    models.setProvider(steadily ? steadyProvider(faux.provider, tokensPerSecond) : faux.provider);
   }
 
   const options: ApplicationModelsOptions = {

@@ -119,6 +119,78 @@ type Appearances = {
   watch: (changed: () => void) => () => void;
 };
 
+const playApi = () => {
+  let cakeMissing = true;
+  let at = 0;
+
+  // Every third line is about the cake, and nothing once there is one.
+  const nextLine = () => {
+    at += 1;
+
+    if (at % 3 === 0) return cakeMissing ? NO_CAKE : undefined;
+
+    const request = REQUESTS[(at - Math.ceil(at / 3)) % REQUESTS.length];
+
+    return request && requestLine(request);
+  };
+
+  const earlier = Array.from({ length: EARLIER }, nextLine).filter((line) => line !== undefined);
+  const api = playedScreen([...BACK_END, ...earlier]);
+
+  // Requests only come in while somebody looks, so the pane never fills up before.
+  const serve = () => {
+    const line = api.watched() ? nextLine() : undefined;
+
+    if (line) api.print(`${line}\r\n`);
+
+    timer = setTimeout(serve, PAUSES_MS[at % PAUSES_MS.length]);
+  };
+
+  let timer = setTimeout(serve, PAUSES_MS[0]);
+
+  return {
+    play: api.play,
+    postCake: () => {
+      cakeMissing = false;
+      api.print(`${CAKE_POSTED}\r\n`);
+    },
+    stop: () => clearTimeout(timer),
+  };
+};
+
+type Played = {
+  btop: ReturnType<typeof createPlayedBtop>;
+  api: { play: Play };
+  shell: { play: Play };
+  typing: ReturnType<typeof createPlayedTerminal>;
+};
+
+const playedRex = async (home: string, { btop, api, shell, typing }: Played) => {
+  const { blocks, view } = threeTerminals('chambers', 'kitchen', ['btop', 'api', 'shell']);
+  const cwd = join(home, 'development', 'test-chambers');
+
+  await mkdir(home, { recursive: true });
+
+  return rexFixture({
+    within: home,
+    view,
+    plays: { [blocks[0]]: btop.play, [blocks[1]]: api.play, [blocks[2]]: shell.play },
+    typed: (block, data) => {
+      if (block === blocks[2]) typing.type(data);
+    },
+    sized: (block, size) => {
+      if (block === blocks[0]) btop.sized(size);
+    },
+    processes: {
+      [blocks[0]]: { cwd, name: 'btop', argv0: 'btop' },
+      [blocks[1]]: { cwd, name: 'bun', argv0: 'bun' },
+      [blocks[2]]: { cwd, name: 'zsh', argv0: 'zsh' },
+    },
+    titles: { [blocks[0]]: 'btop', [blocks[1]]: 'api', [blocks[2]]: 'shell' },
+    statuses: {},
+  });
+};
+
 /**
  * Another machine's Rex with one session: btop, the site's API and a shell, all three played. An oven
  * is stuck and chamber 09 gets no cake, until somebody restarts the oven in the shell.
@@ -137,34 +209,8 @@ export const startDemoDevServers = async (
   });
 
   const btop = createPlayedBtop(() => theme);
-  let cakeMissing = true;
-  let at = 0;
-
-  // Every third line is about the cake, and nothing once there is one.
-  const nextLine = () => {
-    at += 1;
-
-    if (at % 3 === 0) return cakeMissing ? NO_CAKE : undefined;
-
-    const request = REQUESTS[(at - Math.ceil(at / 3)) % REQUESTS.length];
-
-    return request && requestLine(request);
-  };
-
-  const earlier = Array.from({ length: EARLIER }, nextLine).filter((line) => line !== undefined);
-  const api = playedScreen([...BACK_END, ...earlier]);
+  const api = playApi();
   const shell = playedScreen();
-
-  // Requests only come in while somebody looks, so the pane never fills up before.
-  const serve = () => {
-    const line = api.watched() ? nextLine() : undefined;
-
-    if (line) api.print(`${line}\r\n`);
-
-    timer = setTimeout(serve, PAUSES_MS[at % PAUSES_MS.length]);
-  };
-
-  let timer = setTimeout(serve, PAUSES_MS[0]);
 
   const typing = createPlayedTerminal(shell.print, {
     commands: { [RESTART]: RESTARTED },
@@ -172,46 +218,22 @@ export const startDemoDevServers = async (
     ran: (command) => {
       if (command !== RESTART) return;
 
-      cakeMissing = false;
       btop.restartOven();
-      api.print(`${CAKE_POSTED}\r\n`);
+      api.postCake();
       cakeDelivered();
     },
   });
 
   typing.start();
 
-  const { blocks, view } = threeTerminals('chambers', 'kitchen', ['btop', 'api', 'shell']);
-  const cwd = join(home, 'development', 'test-chambers');
-
-  await mkdir(home, { recursive: true });
-
-  const rex = await rexFixture({
-    within: home,
-    view,
-    plays: { [blocks[0]]: btop.play, [blocks[1]]: api.play, [blocks[2]]: shell.play },
-    typed: (block, data) => {
-      if (block === blocks[2]) typing.type(data);
-    },
-    sized: (block, size) => {
-      if (block === blocks[0]) btop.sized(size);
-    },
-    processes: {
-      [blocks[0]]: { cwd, name: 'btop', argv0: 'btop' },
-      [blocks[1]]: { cwd, name: 'bun', argv0: 'bun' },
-      [blocks[2]]: { cwd, name: 'zsh', argv0: 'zsh' },
-    },
-    titles: { [blocks[0]]: 'btop', [blocks[1]]: 'api', [blocks[2]]: 'shell' },
-    statuses: {},
-  });
-
+  const rex = await playedRex(home, { btop, api, shell, typing });
   const server = serveRex(rex.socket);
 
   return {
     socket: rex.socket,
     url: server.url.origin,
     [Symbol.asyncDispose]: async () => {
-      clearTimeout(timer);
+      api.stop();
       btop.stop();
       stopWatching();
       await server.stop(true);
