@@ -53,6 +53,9 @@
   --red: #ff8e87;
   --purple: #ddb5f2;
   --string: #ce9178;
+  --code-added-word: #2c4c37;
+  --code-removed-word: #663936;
+  --code-selected: #4f453e;
   --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 }
 

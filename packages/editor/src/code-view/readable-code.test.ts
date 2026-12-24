@@ -1,63 +1,71 @@
-import { expect, test } from "bun:test";
+import { expect, test } from 'bun:test';
 
-import { codeSurfaces } from "@visor/shared/appearance/code-surfaces";
-import {
-  autoTheme,
-  BUILT_IN_THEMES,
-  contrast,
-  mixHex,
-  READABLE_CONTRAST,
-  SYNTAX_THEMES,
-} from "@visor/shared/appearance/themes";
+import { getSharedHighlighter } from '@pierre/diffs';
+import type { ThemeSyntaxSettings } from '@pierre/highlights';
+import dracula from '@pierre/highlights/themes/dracula';
+import nord from '@pierre/highlights/themes/nord';
+import { contrast, READABLE_CONTRAST, SYNTAX_THEMES } from '@visor/shared/appearance/themes';
+import type { SyntaxTheme } from '@visor/shared/appearance/themes';
 
-import { loadHighlightTheme } from "./highlights";
+import './diff-themes';
+import { loadHighlightTheme } from './highlights';
+import { codeThemeSurfaces, drawnOn, readableCodeTheme } from './readable-code';
 
-const drawn = (color: string, under: string) =>
-  mixHex(under, color.slice(0, 7), Number.parseInt(color.slice(7) || "ff", 16) / 255);
+const colorOf = (set: string | ThemeSyntaxSettings | undefined) =>
+  (typeof set === 'string' ? set : set?.color) ?? '';
 
-const readTheme = async ([id, , scheme]: (typeof SYNTAX_THEMES)[number]) => {
+const colorsOf = async (id: SyntaxTheme) => {
   const { style } = await loadHighlightTheme(id);
 
-  const scopes = Object.entries(style.syntax ?? {}).flatMap(([scope, set]) => {
-    const color = typeof set === "string" ? set : set.color;
-
-    return color ? [[scope, color] as const] : [];
-  });
-
-  const surfaces = codeSurfaces(
-    BUILT_IN_THEMES.find(({ syntax }) => syntax === id) ?? autoTheme(scheme),
-  );
-
-  return { foreground: style["editor.foreground"] ?? "", scopes, surfaces };
+  return new Map([
+    ['foreground', style['editor.foreground'] ?? ''],
+    ...Object.entries(style.syntax ?? {}).map(([scope, set]) => [scope, colorOf(set)] as const),
+  ]);
 };
 
-const unreadable = async (theme: (typeof SYNTAX_THEMES)[number]) => {
-  const { foreground, scopes, surfaces } = await readTheme(theme);
-  const colors = new Set([foreground, ...scopes.map(([, color]) => color)]);
+const themes = SYNTAX_THEMES.map(([id]) => id);
 
-  return Object.values(surfaces).flatMap((surface) =>
-    [...colors].filter((color) => contrast(drawn(color, surface), surface) < READABLE_CONTRAST),
-  ).length;
-};
+test.each(themes)('%s reads on every background code is drawn on', async (id) => {
+  const { surfaces } = codeThemeSurfaces(id);
+  const colors = [...(await colorsOf(id))].filter(([, color]) => color);
 
-test("counts the code colors that are hard to read, over every background", async () => {
-  const counts = await Promise.all(
-    SYNTAX_THEMES.map(async (theme) => [theme[0], await unreadable(theme)] as const),
+  const hard = Object.entries(surfaces).flatMap(([name, surface]) =>
+    colors
+      .filter(([, color]) => contrast(drawnOn(color, surface), surface) < READABLE_CONTRAST)
+      .map(([scope, color]) => `${scope} ${color} on ${name} ${surface}`),
   );
 
-  expect(Object.fromEntries(counts)).toEqual({
-    "catppuccin-latte": 152,
-    "catppuccin-mocha": 51,
-    "dark-plus": 83,
-    dracula: 37,
-    "github-dark": 26,
-    "github-light": 65,
-    "gruvbox-dark-medium": 58,
-    nord: 65,
-    "one-dark-pro": 99,
-    "one-light": 68,
-    "rose-pine": 37,
-    "solarized-light": 118,
-    "tokyo-night": 61,
+  expect(colors.length).toBeGreaterThan(10);
+  expect(hard).toEqual([]);
+});
+
+test.each(themes)('%s keeps comments quieter than its code', async (id) => {
+  const { panel } = codeThemeSurfaces(id).surfaces;
+  const colors = await colorsOf(id);
+  const loudness = (scope: string) => contrast((colors.get(scope) ?? '').slice(0, 7), panel);
+
+  for (const scope of ['foreground', 'keyword', 'string', 'function', 'type']) {
+    expect([scope, loudness(scope) > loudness('comment')]).toEqual([scope, true]);
+  }
+});
+
+test('a color that already reads is left exactly as its theme has it', () => {
+  const readable = readableCodeTheme('dracula', dracula).style.syntax;
+
+  expect(colorOf(readable?.string)).toBe(colorOf(dracula.style.syntax?.string));
+  expect(colorOf(readable?.comment)).not.toBe(colorOf(dracula.style.syntax?.comment));
+});
+
+test('diffs draw with the same colors as the editor', async () => {
+  const highlighter = await getSharedHighlighter({
+    themes: ['nord'],
+    langs: [],
+    preferredHighlighter: 'highlights',
   });
+
+  const [resolved] = highlighter.themeResolver.getResolvedThemes(['nord']);
+  const comment = colorOf(resolved?.zed?.style.syntax?.comment);
+
+  expect(comment).toBe((await colorsOf('nord')).get('comment') ?? 'none');
+  expect(comment).not.toBe(colorOf(nord.style.syntax?.comment));
 });

@@ -209,10 +209,8 @@ diffs-container.themed-diff {
   /* Pierre blends a share of these into the panel, so they're the full colors. */
   --diffs-bg-addition-override: var(--green);
   --diffs-bg-deletion-override: var(--red);
-  /* A changed word's highlight sits on its line's tint and is used as given, so it's a light
-     tint too: the code's own colors stay readable on it. */
-  --diffs-bg-addition-emphasis-override: color-mix(in srgb, var(--green) 28%, transparent);
-  --diffs-bg-deletion-emphasis-override: color-mix(in srgb, var(--red) 28%, transparent);
+  --diffs-bg-addition-emphasis-override: var(--code-added-word);
+  --diffs-bg-deletion-emphasis-override: var(--code-removed-word);
 }
 
 .diff-preview pre {

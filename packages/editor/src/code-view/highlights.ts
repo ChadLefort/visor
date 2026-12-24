@@ -8,6 +8,8 @@ import type { Lang, Theme, ThemedToken } from '@pierre/highlights';
 import type { SyntaxTheme } from '@visor/shared/appearance/themes';
 import type { CodeRun } from '@visor/shared/code/highlight';
 
+import { readableCodeTheme } from './readable-code';
+
 const MAX_TOKENIZE_LINE_LENGTH = 2000;
 
 const THEME_LOADERS = {
@@ -43,7 +45,7 @@ const loadEntry = async (theme: SyntaxTheme) => {
   if (!loading) {
     loading = THEME_LOADERS[theme]()
       .then((module) => {
-        const loaded = module.default;
+        const loaded = readableCodeTheme(theme, module.default);
         const { fg = '', bg = '' } = codeToTokens('', { lang: 'text', theme: loaded });
         const entry: ThemeEntry = { theme: loaded, foreground: fg, background: bg };
 

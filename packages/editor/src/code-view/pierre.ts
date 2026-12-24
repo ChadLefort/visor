@@ -3,6 +3,8 @@ import type { WorkerInitializationRenderOptions, WorkerPoolOptions } from '@pier
 import DiffWorker from '@pierre/diffs/worker/worker.js?worker';
 import type { SyntaxTheme } from '@visor/shared/appearance/themes';
 
+import './diff-themes';
+
 const diffPoolSize = () => {
   const cores = typeof navigator === 'undefined' ? 4 : navigator.hardwareConcurrency || 4;
 

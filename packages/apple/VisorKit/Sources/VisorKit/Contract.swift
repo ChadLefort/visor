@@ -144,6 +144,7 @@ struct Contract: Decodable, Sendable {
   let pickedCalendarColors: [String]
   let calendarIconWords: [String: [String]]
   let roseRedShare: Double
+  let phoneLineTint: Double
   let plannedKinds: [PlannedItem.Filter]
   let instanceIcons: [String]
   let instanceColors: [String]
@@ -459,6 +460,8 @@ public struct BadgeInk: Decodable, Sendable {
 }
 
 public enum PaletteKeys {
+  public static var phoneLineTint: Double { Contract.shared.phoneLineTint }
+
   public static func stage(_ stage: String) -> String { Contract.shared.stageColors[stage] ?? "dim" }
 
   public static func burden(_ label: String) -> String? { Contract.shared.burdenTones[label] }
